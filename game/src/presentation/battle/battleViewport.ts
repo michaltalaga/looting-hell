@@ -1,5 +1,5 @@
 import type { BattleFighter } from "../../domain/battle/battleState";
-import { HeldKeys, movesCamera } from "../dom/cameraKeys";
+import { hearHeldKeys, HeldKeys, movesCamera } from "../dom/cameraKeys";
 import type { CameraMove } from "../dom/cameraKeys";
 import { listenForClicks } from "../dom/clicks";
 import { listenForDrags } from "../dom/dragging";
@@ -43,8 +43,7 @@ export class BattleViewport<Stage extends BoardStage> {
   private readonly meter = new FrameRateMeter();
   private readonly keys = new HeldKeys();
   private readonly hand: BoardHand;
-  private readonly letGo: () => void;
-  private readonly listening = new AbortController();
+  private readonly stopListening: readonly (() => void)[];
   private input: BoardInput | null = null;
 
   /** `keysFrom` is where held keys are heard: the board alone, or the whole page where nothing else needs them, so that they work after a click on a panel too. */
@@ -54,12 +53,16 @@ export class BattleViewport<Stage extends BoardStage> {
     this.frameRate = el("div", { className: "frame-rate", attrs: { "data-testid": "frame-rate", title: "Frame rate" } });
     this.engine = makeEngine(this.canvas);
     this.shown = makeStage(this.engine);
-    const View = this.canvas.ownerDocument.defaultView;
-    this.resizes = View && "ResizeObserver" in View ? new View.ResizeObserver(() => this.engine.resize()) : null;
+    const View = this.canvas.ownerDocument.defaultView ?? window;
+    this.resizes = "ResizeObserver" in View ? new View.ResizeObserver(() => this.engine.resize()) : null;
     this.resizes?.observe(this.canvas);
     this.hand = new BoardHand(this.canvas, () => this.shown);
-    this.letGo = listenForDrags(this.canvas, this.hand);
-    this.listen(keysFrom ?? this.canvas);
+    listenForClicks(this.canvas, (event) => this.input?.click(event.offsetX, event.offsetY, event.shiftKey));
+    this.canvas.addEventListener("keydown", (event) => this.keyDown(event));
+    this.stopListening = [
+      listenForDrags(this.canvas, this.hand),
+      hearHeldKeys(this.keys, { view: View, from: keysFrom ?? this.canvas, holdable: () => this.input?.holdable ?? [] }),
+    ];
   }
 
   get stage(): Stage {
@@ -127,8 +130,7 @@ export class BattleViewport<Stage extends BoardStage> {
   }
 
   dispose(): void {
-    this.listening.abort();
-    this.letGo();
+    for (const stop of this.stopListening) stop();
     this.resizes?.disconnect();
     retireEngine(this.engine, () => this.stage.dispose());
   }
@@ -143,34 +145,11 @@ export class BattleViewport<Stage extends BoardStage> {
     this.stage.zoom(zoom * ZOOM_SPEED * seconds);
   }
 
-  /** Clicks on the board and keys pressed there are passed on. */
-  private listen(keys: GlobalEventHandlers): void {
-    const { signal } = this.listening;
-    listenForClicks(this.canvas, (event) => this.input?.click(event.offsetX, event.offsetY, event.shiftKey));
-    keys.addEventListener("keydown", (event) => this.keyDown(event), { signal });
-    keys.addEventListener("keyup", (event) => {
-      // Let go on its own, Alt opens the browser's menu.
-      if (this.keys.letGo(event.code) && isAlt(event.code)) event.preventDefault();
-    }, { signal });
-    for (const left of [keys, this.canvas.ownerDocument.defaultView]) left?.addEventListener("blur", () => this.keys.letGoOfAll(), { signal });
-    // Firefox may open its menu all the same, and then the page never hears that Alt was let go: the mouse tells.
-    this.canvas.addEventListener("pointermove", (event) => {
-      if (!event.altKey) this.keys.letGoOfAll(isAlt);
-    });
-  }
-
+  /** A key pressed on the board that isn't one to hold is passed on. */
   private keyDown(event: KeyboardEvent): void {
     const { code } = event;
-    if (movesCamera(code) || this.input?.holdable.includes(code)) {
-      this.keys.press(code);
-      // Held with Alt, these keys are the browser's too: its menu, the page before this one, the address bar.
-      if (event.altKey) event.preventDefault();
-    } else if (event.target === this.canvas && this.input?.key(code)) event.preventDefault();
+    if (!movesCamera(code) && !this.input?.holdable.includes(code) && this.input?.key(code)) event.preventDefault();
   }
-}
-
-function isAlt(code: string): boolean {
-  return code.startsWith("Alt");
 }
 
 /** Up to this many wounds are drawn one dot each; more would wrap into rows, so they are drawn as a bar. */

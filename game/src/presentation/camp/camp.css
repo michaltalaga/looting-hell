@@ -103,16 +103,28 @@
 }
 .camp-overlay > :hover .plate,
 .camp-overlay > .pointed .plate,
-.camp-overlay > .selected .plate {
+.camp-overlay > .selected .plate,
+.all-lit .plate {
   border-color: var(--gold);
   color: var(--gold);
 }
-.camp-overlay > :not(.camp-covering):is(.selected, .pointed, :hover, :focus-visible) {
+.camp-overlay > :not(.camp-coverings):is(.selected, .pointed, :hover, :focus-visible) {
   z-index: 2000 !important;
 }
-/* What covers a thing in the picture takes the pointer within the thing's own outline. */
-.camp-overlay > .camp-covering {
+/* What covers a thing in the picture takes the pointer within the thing's own outline. All of it lies under every button. */
+.camp-overlay > .camp-coverings,
+.camp-covering {
   pointer-events: none;
+}
+.camp-overlay > .camp-coverings {
+  inset: 0;
+  z-index: 0;
+}
+.camp-covering {
+  position: absolute;
+  left: 0;
+  top: 0;
+  cursor: pointer;
 }
 .camp-covering::before {
   content: "";
@@ -121,12 +133,16 @@
   clip-path: var(--outline);
   pointer-events: auto;
 }
-/* Whatever the pointer is on lights up, and its name with it, and so does what is picked: the picture is brighter there, soft at the edge. The nearer the viewer, the weaker the light (`--light`), or it would hide what they came to see. A building that the player watches go up doesn't light up (`unlit`). */
-.camp-covering:not(.unlit):is(.pointed, .selected) {
+/* Whatever the pointer is on lights up, and its name with it, and so does what is picked: the picture is brighter there, soft at the edge. The nearer the viewer, the weaker the light (`--light`), or it would hide what they came to see. A building that the player watches go up doesn't light up (`unlit`). While the player asks to see all there is (`all-lit`), everything lights up so, and where two things overlap the light is that of one. */
+.camp-coverings:has(.pointed, .selected),
+.all-lit > .camp-coverings {
   mix-blend-mode: color-dodge;
+}
+.camp-covering:not(.unlit):is(.pointed, .selected, .all-lit *) {
+  mix-blend-mode: lighten;
   filter: blur(5px);
 }
-.camp-covering:not(.unlit):is(.pointed, .selected)::before {
+.camp-covering:not(.unlit):is(.pointed, .selected, .all-lit *)::before {
   background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) calc(47% * var(--light)), black) 58%, transparent);
 }
 /* The way to another part of the camp: an arrow at the edge of the picture it is off, clear of the card open there. */
@@ -210,7 +226,8 @@
   line-height: 1;
 }
 .camp-hire:hover .hire-mark,
-.camp-hire.selected .hire-mark {
+.camp-hire.selected .hire-mark,
+.all-lit .hire-mark {
   border-style: solid;
   background: rgb(60 40 20 / 0.85);
   box-shadow: 0 0 18px 2px color-mix(in srgb, var(--glow) 55%, transparent);

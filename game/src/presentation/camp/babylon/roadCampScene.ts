@@ -4,7 +4,7 @@ import { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { ReadModel } from "../../battle/babylon/modelLibrary";
 import { retireEngine } from "../../battle/babylon/retireEngine";
 import type { Corners } from "../../dom/board/missionBoardView";
-import { hearCameraKeys, HeldKeys } from "../../dom/cameraKeys";
+import { hearHeldKeys, HeldKeys, SHOWS_MORE } from "../../dom/cameraKeys";
 import { el } from "../../dom/elements";
 import { isSameTarget } from "../campScene";
 import type { CampListener, Steered } from "../campMoments";
@@ -132,6 +132,8 @@ class RoadCampScene implements CampScene {
   /** Whether the player has seen the camp since they last came to it: only then does anybody walk. */
   private isLookedAt = false;
   private pointed: CampTarget | null = null;
+  /** Whether everything that can be picked is lit up, as the player asks for it with a key held. */
+  private isAllLit = false;
   private stale = true;
   private last = performance.now();
 
@@ -173,7 +175,7 @@ class RoadCampScene implements CampScene {
         },
         look: (turn, tilt) => this.steer("looksRound", ({ camera }) => camera.look(turn, tilt)),
       }),
-      hearCameraKeys(this.element.ownerDocument.defaultView ?? window, this.keys),
+      hearHeldKeys(this.keys, { view: this.element.ownerDocument.defaultView ?? window, holdable: () => [SHOWS_MORE] }),
     ];
     this.resize.observe(this.element);
     this.setShown(true);
@@ -293,6 +295,7 @@ class RoadCampScene implements CampScene {
     this.last = now;
     const stage = this.stage;
     if (!stage) return;
+    this.lightAll(this.keys.isHeld(SHOWS_MORE));
     for (const seconds of this.pace(passed)) this.moveOn(stage, seconds);
     this.curtain.draw({ loading: this.loading, isReady: () => stage.isReady(), draw: () => stage.draw() }, passed);
     // Where things are on the screen is known only once they have been drawn.
@@ -300,6 +303,14 @@ class RoadCampScene implements CampScene {
     this.isLookedAt = !this.curtain.isClosed;
     this.laySheets(stage);
     this.sayState();
+  }
+
+  private lightAll(isLit: boolean): void {
+    if (this.isAllLit === isLit) return;
+    this.isAllLit = isLit;
+    this.overlay.lightAll(isLit);
+    // Everybody may hold themselves otherwise than when they were covered last.
+    this.stale = true;
   }
 
   private moveOn(stage: CampStage, seconds: number): void {
