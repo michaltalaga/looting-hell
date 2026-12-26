@@ -33,8 +33,6 @@ export interface GateSetting {
   /** The class of the view's element, and what is read over it until it can be seen. */
   readonly className: string;
   readonly waiting: string;
-  /** For a band whose moves flow into each other: how many of it may be seen at once. */
-  readonly flowing?: number;
 }
 
 /** What goes on before the gate: who is there and what is laid over them, asked anew at each drawing. */
@@ -79,7 +77,7 @@ export class GateStage {
   private restood = true;
   private last = performance.now();
 
-  constructor({ makeEngine, readModel, drawn, still, pace }: CampDrawnWith, { look, lamp, daylight = 1, className, waiting, flowing }: GateSetting) {
+  constructor({ makeEngine, readModel, drawn, still, pace }: CampDrawnWith, { look, lamp, daylight = 1, className, waiting }: GateSetting) {
     this.still = still();
     this.pace = pace;
     const canvas = el("canvas", { className: "camp-canvas", attrs: { "aria-hidden": "true" } });
@@ -105,7 +103,7 @@ export class GateStage {
     }, (at) => this.heightAt(at));
     this.models.place("gate", { ...gate, model: look.models.gate, height: this.ground.heightAt(gate) });
     for (const [index, { model, ...at }] of look.roadside.entries()) if (at.z > SCENERY_FROM) this.models.place(`roadside ${index}`, { ...at, model: look.sceneryModel(model), height: this.ground.heightAt(at) });
-    this.band = new CampBand(this.scene, this.library, this.drawing, flowing);
+    this.band = new CampBand(this.scene, this.library, this.drawing);
   }
 
   /** Puts a ring round somebody pointed at there, or none. */

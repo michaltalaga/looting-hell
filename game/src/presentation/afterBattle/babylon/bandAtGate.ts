@@ -77,7 +77,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
       open = resolve;
     });
     this.onOpen = open;
-    this.stage = new GateStage(drawing, { look, lamp: LIGHT, className: "after-battle-view", waiting: "Counting heads…", flowing: fought.length });
+    this.stage = new GateStage(drawing, { look, lamp: LIGHT, className: "after-battle-view", waiting: "Counting heads…" });
     this.rooms = roomsOf(this.stage.band, (id) => this.figureOf(id));
     this.spoils = new Spoils(this.stage.scene, this.stage.library, this.stage.drawing);
     this.spoils.makeReady(loot.flatMap(({ lootId }) => look.lootModel(lootId) ?? []));
