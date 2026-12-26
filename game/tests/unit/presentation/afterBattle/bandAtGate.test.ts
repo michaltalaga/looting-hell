@@ -7,11 +7,11 @@ import type { AfterBattleView, Fought, Spoil } from "../../../../src/presentatio
 import { bandAtGate } from "../../../../src/presentation/afterBattle/babylon/bandAtGate";
 import { injured } from "../../../../src/presentation/battle/injuredFigure";
 import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
+import { neverJumps } from "../../../../src/presentation/camp/framePace";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { CAMP_CLIPS, LOOK, PICTURES } from "../camp/campFixtures";
 import { NullStage } from "../camp/nullStage";
 
-const PATIENCE_MS = 15_000;
 const FRAME_TIME = 100;
 const SECOND = 10;
 /** Frames enough to have everybody made ready, or to be done with whatever moves. */
@@ -42,7 +42,7 @@ const read = (url: string) => {
   return Promise.resolve(url === CAMP_CLIPS ? tinyClips(CLIPS) : url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
 const show = (still = false) => {
-  view = bandAtGate({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still })({ look: { ...LOOK, figureOf: onceBlinded }, pictures: PICTURES }, fought, loot);
+  view = bandAtGate({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still, pace: neverJumps })({ look: { ...LOOK, figureOf: onceBlinded }, pictures: PICTURES }, fought, loot);
   document.body.append(view.element);
 };
 const draw = (frames: number) => stage.draw(frames, FRAME_TIME);
@@ -71,7 +71,7 @@ afterEach(async () => {
   await stage.leave();
 });
 
-describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the band before the gate in %s", { timeout: PATIENCE_MS }, (_, drawnIn) => {
+describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the band before the gate in %s", (_, drawnIn) => {
   beforeAll(() => {
     art = drawnIn;
   });
@@ -149,7 +149,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the ban
   });
 });
 
-describe("the fallen before the gate", { timeout: PATIENCE_MS }, () => {
+describe("the fallen before the gate", () => {
   // Pixel art draws no fires and embers, which take most of a test's time.
   beforeEach(() => {
     art = pixelArt(3);

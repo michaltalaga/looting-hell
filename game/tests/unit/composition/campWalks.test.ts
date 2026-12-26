@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NullEngine, Ray, Scene, Vector3 } from "@babylonjs/core";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { homeForWarband } from "../../../src/domain/model/home";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
@@ -59,7 +59,7 @@ function pointsOf(stage: CampStage, plan: RoadPlan): (x: number, z: number) => r
 }
 
 describe("walking about the camp", () => {
-  it.each(LOOTING_HELL.warbandTypes)("takes nobody of $id through anything that stands there, nor into the stream", { timeout: 60_000 }, async (warband) => {
+  it.each(LOOTING_HELL.warbandTypes)("takes nobody of $id through anything that stands there, nor into the stream", async (warband) => {
     // How they look has no part in where they go.
     const look = { ...campLooks().lookFor(warband.id), figureOf: () => null };
     const improvements = homeForWarband(LOOTING_HELL.home, warband.id).improvements;
@@ -80,7 +80,7 @@ describe("walking about the camp", () => {
     // Everybody well, three hurt, the buildings raised, all of them torn down round the hurt, the healer's back, everybody well again.
     for (const model of [camp(0, healers), camp(3, healers), camp(3, all), camp(3, []), camp(3, healers), camp(0, all), camp(0, healers)]) {
       stage.build(model.buildings);
-      await vi.waitFor(() => expect(stage.loading).toBe(false), { timeout: 30_000 });
+      await expect.poll(() => stage.loading).toBe(false);
       const from = new Map(stage.places.map(({ id, ground }) => [id, ground]));
       const bound = stage.settle(model, true);
       const near = pointsOf(stage, plan);

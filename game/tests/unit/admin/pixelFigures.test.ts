@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { isSafeId } from "../../../admin/editor/ids.ts";
 import type { JsonObject } from "../../../admin/editor/json.ts";
 import { pixelDraftsFolder } from "../../../admin/lootingHell/looks/pixelDraftsFolder.ts";
@@ -51,7 +51,7 @@ describe("a figure's model for pixel art", () => {
   async function ended(): Promise<void> {
     const before = told;
     files.release();
-    await vi.waitFor(() => expect(told).toBeGreaterThan(before));
+    await expect.poll(() => told).toBeGreaterThan(before);
   }
 
   it("is the game's own while that shows the figure as it is, and nothing is made then", () => {
@@ -93,7 +93,7 @@ describe("a figure's model for pixel art", () => {
     pixels.modelOf("hag", outfit({ right: "knife" }));
     expect(files.asked).toHaveLength(1);
     await ended();
-    await vi.waitFor(() => expect(files.asked).toHaveLength(2));
+    await expect.poll(() => files.asked).toHaveLength(2);
     await ended();
     expect([...drafts().values()]).toEqual([outfitJson(booted), outfitJson(outfit({ right: "knife" }))]);
   });

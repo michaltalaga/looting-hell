@@ -300,7 +300,7 @@ describe("the hex battle's screen", () => {
     expect(ending()).toBe("told");
     button("Count the losses").click();
     expect(reports).toHaveLength(0);
-    await vi.waitFor(() => expect(reports).toHaveLength(1));
+    await expect.poll(() => reports).toHaveLength(1);
     expect(heard).toEqual(["lastFall", "victory", "leavingField"]);
   });
 

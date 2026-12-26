@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NullEngine, Ray, Scene, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh } from "@babylonjs/core";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { homeForWarband } from "../../../src/domain/model/home";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
@@ -64,7 +64,7 @@ function hiddenFrom(eye: Vector3, building: readonly AbstractMesh[], others: rea
 describe("watching a building go up or come down", () => {
   const camps = LOOTING_HELL.warbandTypes.flatMap(({ id }) => WINDOWS.map((window) => ({ id, name: window.name, window })));
 
-  it.each(camps)("shows all of it on $name in $id's camp, with nothing before it, at every level, from before the first piece moves", { timeout: 60_000 }, async ({ id, window: { aspect, free } }) => {
+  it.each(camps)("shows all of it on $name in $id's camp, with nothing before it, at every level, from before the first piece moves", async ({ id, window: { aspect, free } }) => {
     const look = campLooks().lookFor(id);
     const { improvements } = homeForWarband(LOOTING_HELL.home, id);
     const plan = layRoad(improvements.map((improvement) => ({ id: improvement.id, heals: Boolean(look.lifeAt(improvement.id).beds) })));
@@ -76,7 +76,7 @@ describe("watching a building go up or come down", () => {
     const turnTo = async (buildingId: string, level: number) => {
       levels.set(buildingId, level);
       stage.build([...levels].map(([each, at]) => building(each, at)));
-      await vi.waitFor(() => expect(stage.loading).toBe(false), 20_000);
+      await expect.poll(() => stage.loading).toBe(false);
     };
     const pass = (frames: number) => {
       for (let frame = 0; frame < frames; frame++) stage.update(FRAME, aspect, true);

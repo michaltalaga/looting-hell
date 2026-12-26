@@ -52,7 +52,7 @@ function mounted(view: FakeView, { inSection = false } = {}): void {
 
 const stage = () => host.querySelector(".stage")!;
 const notes = () => [...host.querySelectorAll('[data-testid="panel-notes"] li')].map((note) => note.textContent);
-const shown = () => vi.waitFor(() => expect(stage().getAttribute("data-state")).not.toBe("loading"));
+const shown = () => expect.poll(() => stage().getAttribute("data-state")).not.toBe("loading");
 const versions = () => host.querySelector<HTMLElement>(".version-switch")!;
 const work = () => host.querySelector<HTMLElement>(".stage-work")!;
 const tag = () => host.querySelector<HTMLElement>(".version-tag")!;
@@ -95,7 +95,7 @@ describe("a warband's page", () => {
     expect(filesRead()).not.toContain("boots.glb");
     view.turnedTo.set("recruits", "b");
     view.changed();
-    await vi.waitFor(() => expect(filesRead()).toContain("boots.glb"));
+    await expect.poll(() => filesRead()).toContain("boots.glb");
   });
 
   it("lays what the fighter has on over it, in pixel art too", async () => {
@@ -115,7 +115,7 @@ describe("a warband's page", () => {
     const view = band();
     mounted(view);
     pressVersion(host, pixel.label);
-    await vi.waitFor(() => expect(filesRead()).toContain("hag.glb"));
+    await expect.poll(() => filesRead()).toContain("hag.glb");
     expect(work().hidden).toBe(true);
     pixels.stands = () => ({ model: "/models/trial/dressed/sculpted/hag.glb", making: "" });
     pixels.changed();
@@ -123,7 +123,7 @@ describe("a warband's page", () => {
     pixels.stands = () => ({ model: "/models/trial/dressed/sculpted/hag-in-boots.glb" });
     pixels.changed();
     expect(work().hidden).toBe(true);
-    await vi.waitFor(() => expect(filesRead()).toContain("hag-in-boots.glb"));
+    await expect.poll(() => filesRead()).toContain("hag-in-boots.glb");
     pixels.stands = () => ({ model: "/models/trial/dressed/sculpted/hag-in-boots.glb", failed: "no Blender" });
     pixels.changed();
     expect(notes()).toEqual([expect.stringContaining("no Blender")]);
@@ -151,7 +151,7 @@ describe("a figure dressed from the wardrobe", () => {
     reads.length = 0;
     meg(view, { ...figure("meg", { feet: "boots" }), hands: { right: "ladle" } });
     view.changed();
-    await vi.waitFor(() => expect(filesRead()).toEqual(["boots.glb"]));
+    await expect.poll(() => filesRead()).toEqual(["boots.glb"]);
   });
 
   it("is drawn again after an edit once the typing stops, and only when what it shows changed", async () => {
@@ -165,7 +165,7 @@ describe("a figure dressed from the wardrobe", () => {
     expect(filesRead()).not.toContain("boots.glb");
     vi.advanceTimersByTime(AFTER_EDITS);
     vi.useRealTimers();
-    await vi.waitFor(() => expect(filesRead()).toContain("boots.glb"));
+    await expect.poll(() => filesRead()).toContain("boots.glb");
     await shown();
     const before = reads.length;
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -210,7 +210,7 @@ describe("the version a panel shows", () => {
     expect(filesRead()).toContain("dress.glb");
     reads.length = 0;
     pressVersion(host, pixel.label);
-    await vi.waitFor(() => expect(stage().getAttribute("data-version")).toBe("pixel"));
+    await expect.poll(() => stage().getAttribute("data-version")).toBe("pixel");
     await shown();
     expect(filesRead()[0]).toBe("hag.glb");
     stop!();
@@ -235,8 +235,8 @@ describe("the version a panel shows", () => {
     open("matriarch");
     expect(button().hidden).toBe(false);
     button().click();
-    await vi.waitFor(() => expect(stage().getAttribute("data-version")).toBe("drawn"));
-    await vi.waitFor(() => expect(reads.filter((url) => url.includes("/drawn/matriarch.glb"))).toHaveLength(1));
+    await expect.poll(() => stage().getAttribute("data-version")).toBe("drawn");
+    await expect.poll(() => reads.filter((url) => url.includes("/drawn/matriarch.glb"))).toHaveLength(1);
   });
 
   it("can't be chosen for what was never made in pixel art, which stays in full quality", async () => {
@@ -294,7 +294,7 @@ describe("the big 3D view of a made model", () => {
     expect(stage().getAttribute("data-figures")).toBe("1");
     expect(reads).toEqual(["/bodies/fighter.glb"]);
     view.show(null);
-    await vi.waitFor(() => expect(stage().getAttribute("data-figures")).toBe("0"));
+    await expect.poll(() => stage().getAttribute("data-figures")).toBe("0");
     view.dispose();
     expect(host.children).toHaveLength(0);
   });

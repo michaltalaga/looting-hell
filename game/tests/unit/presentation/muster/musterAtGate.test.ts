@@ -4,6 +4,7 @@ import type { Mesh } from "@babylonjs/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { MusterChoiceModel } from "../../../../src/application/view/viewModel";
 import { drawnArt, pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
+import { neverJumps } from "../../../../src/presentation/camp/framePace";
 import { musterAtGate } from "../../../../src/presentation/muster/babylon/musterAtGate";
 import type { MusterView } from "../../../../src/presentation/muster/musterView";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
@@ -11,7 +12,6 @@ import { CAMP_CLIPS, LOOK, PICTURES } from "../camp/campFixtures";
 import { NullStage } from "../camp/nullStage";
 import { choice, hurt } from "./musterModels";
 
-const PATIENCE_MS = 15_000;
 const FRAME_TIME = 100;
 /** Frames enough to have everybody made ready, or to walk there. */
 const LONG = 18;
@@ -28,7 +28,7 @@ const read = (url: string) => {
   return Promise.resolve(url === CAMP_CLIPS ? tinyClips(["idle", "sit"]) : url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
 const show = async (choices: readonly MusterChoiceModel[], still = false) => {
-  view = musterAtGate({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still })({ look: LOOK, pictures: PICTURES }, { room: document.createElement("div"), press: (each) => pressed.push(each) });
+  view = musterAtGate({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still, pace: neverJumps })({ look: LOOK, pictures: PICTURES }, { room: document.createElement("div"), press: (each) => pressed.push(each) });
   document.body.append(view.element);
   view.show(choices);
   await draw(LONG);
@@ -58,7 +58,7 @@ afterEach(async () => {
   await stage.leave();
 });
 
-describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)], ["squares, drawn by an AI", drawnArt(2)]])("picking a team before the gate in %s", { timeout: PATIENCE_MS }, (_, drawnIn) => {
+describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)], ["squares, drawn by an AI", drawnArt(2)]])("picking a team before the gate in %s", (_, drawnIn) => {
   beforeAll(() => {
     art = drawnIn;
   });
@@ -76,7 +76,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)], ["squares
   });
 });
 
-describe("the band before the gate as a team is picked", { timeout: PATIENCE_MS }, () => {
+describe("the band before the gate as a team is picked", () => {
   beforeAll(() => {
     art = smoothArt;
   });
