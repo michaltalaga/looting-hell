@@ -16,6 +16,11 @@ export function focusKey(intent: unknown): string {
   return JSON.stringify(intent);
 }
 
+/** Puts the keyboard's focus on what has this key in a part of the page, if anything there does. */
+export function focusOn(part: HTMLElement, key: string): void {
+  [...part.querySelectorAll<HTMLElement>("[data-focus]")].find((element) => element.getAttribute("data-focus") === key)?.focus();
+}
+
 /** A button for an action, in the colour of what it does. `also` are the classes of its place on the screen. */
 export function actionButton<I = Intent>(action: ActionModel<I>, emit: (intent: I) => void, meaning: ButtonMeaning, also = ""): HTMLButtonElement {
   return bareActionButton(action, emit, buttonClass(meaning, also));

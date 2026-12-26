@@ -1,6 +1,7 @@
 import type { MusterChoiceModel } from "../../application/view/viewModel";
 import { el } from "../dom/elements";
 import { withGold } from "../dom/goldText";
+import { statRow } from "../dom/statRow";
 
 /** What is read and clicked of somebody in the band, laid where they are seen: who they are, and what sending them costs or why they stay. */
 export class MusterTag {
@@ -45,7 +46,7 @@ function tip({ name, figure, level, wounds, stats, gear, checked, note, wage }: 
     { className: "muster-tip", attrs: { role: "tooltip" } },
     el("strong", { className: "fell" }, name),
     el("span", { className: "small" }, `${figure.role} · ${level} · `, el("span", { className: wounds.length > 0 ? "muster-wounds" : "" }, wounds.join(", ") || "unhurt")),
-    el("span", { className: "muster-stats num" }, ...stats.map(({ label, text, boosted }) => el("span", {}, el("b", { className: boosted ? "green" : "" }, text), el("small", {}, label)))),
+    statRow(stats),
     gear.length > 0 && el("span", { className: "small muted" }, gear.join(", ")),
     el("span", { className: `muster-act small${note ? " muster-wounds" : ""}` }, ...withGold(note ?? (checked ? "Click: step back" : `Click: step forward, ${lowered(wage)}`))),
   );

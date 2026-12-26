@@ -66,6 +66,21 @@ export interface RosterRowModel extends LinedUpFighterModel {
   readonly statuses: readonly StatusModel[];
   /** Whether they are dead, and no more of the band. */
   readonly dead: boolean;
+  /** What they bring into a battle, told of somebody the player has yet to hire; null for the band's own. */
+  readonly facts: FighterFactsModel | null;
+}
+
+/** An ability, and what it does. */
+export interface AbilityModel {
+  readonly name: string;
+  readonly rule: string;
+}
+
+/** What a fighter brings into a battle. */
+export interface FighterFactsModel {
+  readonly stats: readonly StatModel[];
+  readonly gear: readonly string[];
+  readonly abilities: readonly AbilityModel[];
 }
 
 export type ImprovementStatus = "unbuilt" | "built" | "complete" | "locked" | "dormant" | "building";
@@ -123,10 +138,14 @@ export interface FundsModel {
   readonly stash: readonly { readonly name: string; readonly amount: string }[];
 }
 
-/** A kind of fighter to hire: the button, and what they will be paid. */
+/** Somebody to hire: as they are lined up with the others, and all there is to tell of them before they are hired. */
 export interface HireModel {
-  readonly action: ActionModel;
-  readonly wage: string;
+  /** Tells them from the others to hire: for now each is any fighter of a type, whose id it is. */
+  readonly id: string;
+  /** What hiring them costs. */
+  readonly price: string;
+  /** As on the cards of the band, with hiring them as what can be done. Whoever has no name of their own yet goes by their type's. */
+  readonly fighter: RosterRowModel & { readonly action: ActionModel };
 }
 
 /** One group of a mission's guards, as a scout counted them. */
@@ -220,9 +239,7 @@ export interface RosterTableRowModel {
   readonly gear: readonly { readonly name: string; readonly fromHome: string | null }[];
 }
 
-export interface AbilityCardModel {
-  readonly name: string;
-  readonly rule: string;
+export interface AbilityCardModel extends AbilityModel {
   readonly source: string;
 }
 

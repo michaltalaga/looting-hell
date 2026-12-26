@@ -9,6 +9,8 @@ import type { ImprovementTool } from "../debug/improvementTools";
 import { homeRulesOf, wagesOf, warbandTypeOf } from "../campaignContext";
 import { fighterCapacity, healCost, hireCost, missionsOffered } from "../queries";
 import { READY, wagesOwed } from "../../domain/model/fighter";
+import { newFighter } from "../fighterFactory";
+import { fighterFacts } from "./fighterFacts";
 import { linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
 import type { ActionModel, BadgeModel, CampScreenModel, HireModel, ImprovementCardModel, ImprovementStatus, RosterRowModel, StatusModel, TearDownModel } from "./viewModel";
@@ -43,10 +45,10 @@ export function campModel(state: CampaignState, context: CampaignContext, { stat
   };
 }
 
-/** "Paid 1 gold in camp, 4 gold on a mission", or that the fighter takes no wage. */
+/** "Paid 1 gold in camp, 4 on a mission", or that the fighter takes no wage. What it is counted in is told once, so that one icon stands for both. */
 export function wageWords(wage: Wage, context: CampaignContext): string {
   if (wage.camp === 0 && wage.mission === 0) return "Takes no wage";
-  return `Paid ${money(wage.camp, context)} in camp, ${money(wage.mission, context)} on a mission`;
+  return `Paid ${money(wage.camp, context)} in camp, ${wage.mission} on a mission`;
 }
 
 function rosterRow(fighter: Fighter, statuses: readonly FighterStatus[], state: CampaignState, context: CampaignContext): RosterRowModel {
@@ -60,6 +62,7 @@ function rosterRow(fighter: Fighter, statuses: readonly FighterStatus[], state: 
     action: healAction(fighter, state, context),
     statuses: statuses.map((status) => statusModel(status, fighter, state, context)),
     dead: false,
+    facts: null,
   };
 }
 
@@ -120,13 +123,17 @@ function hireableRecruits(state: CampaignState, context: CampaignContext): reado
 
 function hireModel(recruit: RecruitType, capacity: number, state: CampaignState, context: CampaignContext): HireModel {
   const cost = hireCost(context, state, recruit);
-  const label = `Hire a ${recruit.name.toLowerCase()} · ${money(cost, context)}`;
+  const price = money(cost, context);
+  const label = `Hire · ${price}`;
   const intent = { type: "hire", recruitId: recruit.id } as const;
   const full = state.warband.fighters.length >= capacity ? describeRefusal({ code: "rosterFull", capacity }, state, context) : null;
   const blockedBy = full ?? debtReason(state, context);
+  const action = blockedBy ? { label, intent, enabled: false, reason: blockedBy } : fundedAction(label, intent, cost, state, context);
+  const newcomer = newFighter(state.warband, recruit, recruit.name);
   return {
-    action: blockedBy ? { label, intent, enabled: false, reason: blockedBy } : fundedAction(label, intent, cost, state, context),
-    wage: wageWords(recruit.wage ?? context.theme.wage, context),
+    id: recruit.id,
+    price,
+    fighter: { ...rosterRow(newcomer, [], state, context), detail: "", badge: null, action, facts: fighterFacts(newcomer, context) },
   };
 }
 

@@ -1,8 +1,10 @@
+import type { AbilityGrant } from "../../domain/model/abilities";
 import type { CampaignState } from "../../domain/model/campaign";
 import type { Refusal } from "../../domain/model/refusal";
 import { findDead, findFighter } from "../../domain/model/warband";
 import type { CampaignContext } from "../campaignContext";
 import { missionsMissed } from "../queries";
+import type { AbilityModel } from "./viewModel";
 
 const MINUS = "−";
 const SECONDS_A_MINUTE = 60;
@@ -83,6 +85,18 @@ export function injuryName(context: CampaignContext, injuryId: string): string {
 
 export function abilityName(context: CampaignContext, abilityId: string): string {
   return context.theme.abilities.find((ability) => ability.id === abilityId)?.name ?? abilityId;
+}
+
+/** Abilities by their names, and what each does; one the theme doesn't know is left out. */
+export function abilitiesOf(context: CampaignContext, grants: readonly AbilityGrant[]): readonly AbilityModel[] {
+  return grants.flatMap(({ id }) => {
+    const ability = context.theme.abilities.find((candidate) => candidate.id === id);
+    return ability ? [{ name: ability.name, rule: ability.rule }] : [];
+  });
+}
+
+export function equipmentName(context: CampaignContext, equipmentId: string): string {
+  return context.theme.equipment.find((item) => item.id === equipmentId)?.name ?? equipmentId;
 }
 
 export function lootName(context: CampaignContext, lootId: string): string {

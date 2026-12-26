@@ -1,4 +1,4 @@
-import { band, building, chooseMission, coffer, hires, learnAll, missions, readMission } from "./campPage.ts";
+import { band, building, chooseMission, coffer, hires, learnAll, missions, readMission, recruit } from "./campPage.ts";
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
@@ -66,6 +66,10 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
     await expectToFit(page, "a fighter's card");
     await hires(page);
     await expectToFit(page, "the hires");
+    for (const name of await page.locator("[data-recruit] .line-up-name").allTextContents()) {
+      await recruit(page, name);
+      await expectToFit(page, `the card of a ${name} to hire`);
+    }
     await coffer(page);
     await expectToFit(page, "the ledger");
     await missions(page);

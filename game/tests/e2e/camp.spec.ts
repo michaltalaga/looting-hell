@@ -1,10 +1,13 @@
 import type { Page } from "@playwright/test";
-import { KIT_LAYOUT, band, building, card, chooseMission, coffer, funds, hires, learnAll, lineUp, missions, scene, takeMission } from "./campPage.ts";
+import { KIT_LAYOUT, band, building, card, chooseMission, coffer, funds, hire, hires, hiring, learnAll, lineUp, missions, recruit, scene, takeMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { isSave, startGame } from "./newGame.ts";
 import { openOptions } from "./optionsTray.ts";
 import { expectPicturesShown } from "./pictures.ts";
+
+/** How the screenshot of a card alone is compared. */
+const CARD_LAYOUT = { threshold: KIT_LAYOUT.threshold, stylePath: KIT_LAYOUT.stylePath };
 
 // In a browser that draws no 3D, where the buildings and the band are laid out plainly. What the 3D camp shows is looked at in camp3d.spec.ts.
 test.use({ draws3d: false });
@@ -46,7 +49,7 @@ test("a building is torn down at a click on its card, for the gold told on the b
   await expect(jaw.getByRole("button", { name: "Upgrade · 200 gold" })).toBeVisible();
   await expect(jaw.locator(".admin-tool")).toHaveCount(0);
   await page.mouse.move(0, 0);
-  await expect(jaw).toHaveScreenshot("building-card.png", { threshold: KIT_LAYOUT.threshold, stylePath: KIT_LAYOUT.stylePath });
+  await expect(jaw).toHaveScreenshot("building-card.png", CARD_LAYOUT);
 
   const saved = page.waitForResponse(isSave);
   await tearDown.click();
@@ -77,9 +80,26 @@ test("beside the gold stands what a turn costs with nobody sent out, in red, whi
   expect(before).toBeGreaterThan(0);
   const [red = 0, green = 0] = await perTurn.evaluate((sum) => (getComputedStyle(sum).color.match(/\d+/g) ?? []).map(Number));
   expect(red).toBeGreaterThan(green * 1.5);
-  await (await hires(page)).getByRole("button", { name: "Hire a ringer · 55 gold" }).click();
+  await hire(page, "Ringer");
   await expect(funds(page)).toHaveText("445");
   expect(await cost()).toBeGreaterThan(before);
+});
+
+test("whoever is to be hired is seen first: a click on them opens their card, and only its button hires them", async ({ page }) => {
+  const lined = (await hires(page)).locator("[data-recruit]");
+  await expect(lined).toHaveCount(5);
+  await expectPicturesShown(lined.locator("img"));
+  const hag = await recruit(page, "Hag");
+  await expectPicturesShown(hag.locator("img"));
+  for (const told of ["Toughness", "Ladle", "Evil eye", "on a mission"]) await expect(hag).toContainText(told);
+  await expect(hag).toHaveScreenshot("recruit-card.png", CARD_LAYOUT);
+  await hag.getByRole("button", { name: "Back" }).click();
+  await expect(await hires(page)).toHaveScreenshot("hires.png", CARD_LAYOUT);
+  await expect(funds(page)).toHaveText("500");
+  await expect(band(page)).toHaveCount(6);
+  await hire(page, "Hag");
+  await expect(funds(page)).toHaveText("435");
+  await expect(band(page)).toHaveCount(7);
 });
 
 test("nothing over the camp tells of the game around it: no logo, and the way out is in the options", async ({ page }) => {
@@ -159,7 +179,7 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   await expect(funds(page)).toHaveText("340");
   await expect(card(page, "gaping-jaw")).toContainText("Level 1 of 3");
 
-  await (await hires(page)).getByRole("button", { name: "Hire a rioter · 55 gold" }).click();
+  await hire(page, "Rioter");
   await expect(funds(page)).toHaveText("285");
   await expect(band(page)).toHaveCount(7);
   await expect(await coffer(page)).toContainText("The Gaping Jaw");
@@ -241,13 +261,12 @@ test("locked and unaffordable choices are disabled and say why", async ({ page }
 });
 
 test("the band can't outgrow its camp, until a tavern makes room", async ({ page }) => {
-  const rioter = async () => (await hires(page)).getByRole("button", { name: /Hire a rioter/ });
-  for (let hired = 0; hired < 4; hired++) await (await rioter()).click();
+  const rioter = async () => hiring(await recruit(page, "Rioter"));
+  for (let hired = 0; hired < 4; hired++) await hire(page, "Rioter");
   await expect(band(page)).toHaveCount(10);
   await expect(await hires(page)).toContainText("10 of 10 places");
   await expect(await rioter()).toBeDisabled();
   await expect(await rioter()).toHaveAttribute("title", "No free places: the warband holds 10.");
-  await page.keyboard.press("Escape");
   await (await building(page, "gaping-jaw")).getByRole("button", { name: /Build/ }).click();
   await expect(await hires(page)).toContainText("10 of 12 places");
   await expect(await rioter()).toBeEnabled();
@@ -291,11 +310,14 @@ test("an address naming no saved game leads to the list of games", async ({ page
 test("the keyboard can drive the camp", async ({ page }) => {
   await scene(page).locator(".camp-hire").focus();
   await page.keyboard.press("Enter");
-  const hire = (await hires(page)).getByRole("button", { name: "Hire a ringer · 55 gold" });
-  await hire.focus();
+  const ringer = (await hires(page)).getByRole("button", { name: "Ringer" });
+  await ringer.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Back", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(funds(page)).toHaveText("445");
-  await expect(page.getByRole("button", { name: "Hire a ringer · 55 gold" })).toBeFocused();
+  await expect(ringer).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.locator(".camp-card")).toHaveCount(0);
 });

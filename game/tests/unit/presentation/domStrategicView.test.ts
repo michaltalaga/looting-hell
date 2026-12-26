@@ -81,6 +81,23 @@ const open = (selector: string) => {
   if (!found) throw new Error(`No ${selector}`);
   found.click();
 };
+/** Somebody lined up on the card of hires. */
+const recruit = (id: string) => {
+  const found = root.querySelector<HTMLButtonElement>(`[data-recruit="${id}"]`);
+  if (!found) throw new Error(`No ${id} to hire`);
+  return found;
+};
+/** Goes to hire, and opens the card of somebody there. */
+const lookAt = (id: string) => {
+  open(".camp-hire");
+  recruit(id).click();
+};
+/** What hires whoever the player looks at. */
+const hireButton = () => {
+  const found = root.querySelector<HTMLButtonElement>(".fighter-card .button-make");
+  if (!found) throw new Error("Nobody to hire is looked at");
+  return found;
+};
 describe("DOM strategic view: camp", () => {
   it("draws the camp's buildings and band, and the gold over them", async () => {
     await show(modelOf(withLevels(camp, { "gaping-jaw": 1, "cauldron-forge": 1, reliquary: 1 })));
@@ -105,8 +122,8 @@ describe("DOM strategic view: camp", () => {
 
   it("sends an intent for each click", async () => {
     await show(modelOf(camp));
-    open(".camp-hire");
-    button("Hire a rioter").click();
+    lookAt("rioter");
+    hireButton().click();
     open('[data-plot="gaping-jaw"]');
     root.querySelector<HTMLButtonElement>('[data-improvement="gaping-jaw"] button')?.click();
     expect(intents).toEqual([
@@ -117,11 +134,12 @@ describe("DOM strategic view: camp", () => {
 
   it("disables what cannot be done and says why", async () => {
     await show(modelOf(withLevels(withFunds(camp, 20), { "bell-of-alarms": 2 })));
+    const tooDear = `Too dear: it costs ${MAD_MEGS_MOB.recruits.find((recruit) => recruit.id === "brute")!.cost} gold and you have 20 gold.`;
     open(".camp-hire");
-    const brute = button("Hire a brute");
-    expect(brute.disabled).toBe(true);
-    expect(brute.title).toBe(`Too dear: it costs ${MAD_MEGS_MOB.recruits.find((recruit) => recruit.id === "brute")!.cost} gold and you have 20 gold.`);
-    expect(button("Hire a rioter").hasAttribute("title")).toBe(true);
+    expect(recruit("brute").title).toBe(tooDear);
+    recruit("brute").click();
+    expect(hireButton().disabled, "looked at, but not hired").toBe(true);
+    expect(hireButton().title).toBe(tooDear);
     open('[data-plot="bell-of-alarms"]');
     expect(root.querySelectorAll('[data-improvement="bell-of-alarms"] .button-make'), "it can't be raised any higher").toHaveLength(0);
   });
@@ -390,11 +408,11 @@ describe("DOM strategic view: behaviour", () => {
   it("puts keyboard focus back on the same action after a redraw", async () => {
     const rich = withFunds(camp, 500);
     await show(modelOf(rich));
-    open(".camp-hire");
-    button("Hire a looter").focus();
+    lookAt("looter");
+    hireButton().focus();
     view.render(modelOf(run(rich, { type: "hire", recruitId: "rioter" }, ctx)));
-    expect(document.activeElement?.textContent).toContain("Hire a looter");
-    expect(root.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).toBe(hireButton());
+    expect(root.querySelector(".fighter-card")?.getAttribute("aria-label")).toBe("Looter");
   });
 
   it("leaves focus alone when it was elsewhere or its action is gone", async () => {
@@ -404,8 +422,8 @@ describe("DOM strategic view: behaviour", () => {
     await show(modelOf(camp));
     expect(document.activeElement).toBe(outside);
     outside.remove();
-    open(".camp-hire");
-    button("Hire a looter").focus();
+    lookAt("looter");
+    hireButton().focus();
     view.render(modelOf(mustered(ctx, camp)));
     expect(root.contains(document.activeElement)).toBe(false);
   });
@@ -415,8 +433,8 @@ describe("DOM strategic view: behaviour", () => {
     const stop = view.onIntent((intent) => heard.push(intent));
     stop();
     await show(modelOf(camp));
-    open(".camp-hire");
-    button("Hire a rioter").click();
+    lookAt("rioter");
+    hireButton().click();
     expect(heard).toEqual([]);
     expect(intents).toHaveLength(1);
   });

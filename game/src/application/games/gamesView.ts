@@ -1,5 +1,6 @@
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { FigureModel } from "../figures";
+import type { AbilityModel } from "../view/viewModel";
 
 /** What the player asks for on the games screen. */
 export type GamesIntent =
@@ -39,11 +40,6 @@ export interface SavedGameCardModel {
   /** When it was last played, in milliseconds since 1970; the view writes it in the player's own time. */
   readonly savedAt: number;
   readonly confirmingDelete: boolean;
-}
-
-export interface AbilityModel {
-  readonly name: string;
-  readonly rule: string;
 }
 
 export interface WarbandChoiceModel {

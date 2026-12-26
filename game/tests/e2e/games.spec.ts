@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { answerLate } from "./pace.ts";
 import { signInAs } from "./signInPage.ts";
-import { chooseMission, funds, hires } from "./campPage.ts";
+import { chooseMission, funds, hiring, recruit } from "./campPage.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { GAMES_LAYOUT, leadWarband, SEED, startGame } from "./newGame.ts";
 import { expectPicturesShown } from "./pictures.ts";
@@ -134,7 +134,7 @@ test("a button's colour says what it does, before a warband is chosen and in the
   await expectToWear(named(/^Delete/), "button-destroy-normal");
   await expectToWear(named("Main menu"), "button-other-normal");
   await named("Continue").click();
-  await expectToWear((await hires(page)).getByRole("button", { name: /Hire a halberdier/ }), "button-make-normal");
+  await expectToWear(hiring(await recruit(page, "Halberdier")), "button-make-normal");
 });
 
 test("the games screens are laid out tidily on a desktop and a phone", async ({ page }) => {

@@ -22,6 +22,7 @@ const ctx = context();
 const camp = newCampaign(ctx);
 const matriarch = fighterNamed(camp, "Mother Geertruy");
 const costOf = (recruitId: string) => MAD_MEGS_MOB.recruits.find((recruit) => recruit.id === recruitId)!.cost;
+const hireOf = (model: CampScreenModel, id: string) => model.hires.find((hire) => hire.id === id)!;
 const card = (model: CampScreenModel, id: string) => {
   const found = model.improvements.find((c) => c.improvementId === id);
   if (!found) throw new Error(id);
@@ -103,10 +104,21 @@ describe("camp screen", () => {
       badge: { text: "0 XP", tone: "muted" },
       action: null,
     });
-    expect(model.roster[1]?.wage).toMatch(/^Paid \d+ gold in camp, \d+ gold on a mission$/);
+    expect(model.roster[1]?.wage).toMatch(/^Paid \d+ gold in camp, \d+ on a mission$/);
     const hireable = MAD_MEGS_MOB.recruits.filter((recruit) => recruit.hireable);
-    expect(model.hires.map((h) => h.action.label)).toEqual(hireable.map((recruit) => `Hire a ${recruit.name.toLowerCase()} · ${recruit.cost} gold`));
-    expect(model.hires[0]?.wage).toBe("Paid 3 gold in camp, 12 gold on a mission");
+    expect(model.hires.map(({ price, fighter }) => [fighter.name, price, fighter.action.label])).toEqual(hireable.map(({ name, cost }) => [name, `${cost} gold`, `Hire · ${cost} gold`]));
+  });
+
+  it("tells all there is of somebody to hire before they are hired", () => {
+    const ringer = MAD_MEGS_MOB.recruits.find(({ id }) => id === "ringer")!;
+    const { fighter } = hireOf(campModel(camp, ctx), "ringer");
+    expect(fighter).toMatchObject({ recruitId: "ringer", level: "Level 1", wounds: [], recovering: false, dead: false, badge: null, statuses: [], action: { intent: { type: "hire", recruitId: "ringer" }, enabled: true } });
+    expect(fighter.wage).toMatch(/^Paid \d+ gold in camp, \d+ on a mission$/);
+    expect(fighter.facts?.stats.map(({ text }) => text)).toEqual(ctx.ruleset.stats.map(({ id }) => String(ringer.stats[id])));
+    expect(fighter.facts?.gear).toEqual(["Handbell"]);
+    expect(fighter.facts?.abilities.map(({ name }) => name), "their own, and what their bell can do").toEqual(["Mob rush", "Ring the bell"]);
+    const hired = run(camp, { type: "hire", recruitId: "ringer" }, ctx).warband.fighters.at(-1)!;
+    expect(campModel({ ...camp, warband: { ...camp.warband, fighters: [hired] } }, ctx).roster[0], "paid what the card said").toMatchObject({ level: fighter.level, wage: fighter.wage });
   });
 
   it("says who went to the last battle, and how manieth that was, once the band is home from it", () => {
@@ -121,24 +133,24 @@ describe("camp screen", () => {
 
   it("explains why an action is disabled", () => {
     const poor = campModel(withFunds(camp, 35), ctx);
-    expect(poor.hires.find((h) => h.action.label.includes("brute"))?.action).toMatchObject({
+    expect(hireOf(poor, "brute").fighter.action).toMatchObject({
       enabled: false,
       reason: `Too dear: it costs ${costOf("brute")} gold and you have 35 gold.`,
     });
     expect(card(poor, "gaping-jaw").action).toMatchObject({ label: "Build · 160 gold", enabled: false });
     const big = run(run(run(withFunds(camp, 500), { type: "hire", recruitId: "rioter" }, ctx), { type: "hire", recruitId: "rioter" }, ctx), { type: "hire", recruitId: "rioter" }, ctx);
-    expect(campModel(big, ctx).hires[0]?.action.enabled).toBe(true);
+    expect(campModel(big, ctx).hires[0]?.fighter.action.enabled).toBe(true);
   });
 
   it("blocks hiring once every place is taken, and hiring and building while wages are owed", () => {
     const crowded = { ...camp, warband: { ...camp.warband, fighters: [...camp.warband.fighters, ...camp.warband.fighters.slice(1, 5).map((fighter) => ({ ...fighter, id: `${fighter.id}-twin` }))] } };
     const full = campModel(crowded, ctx);
     expect(full.bandLabel).toBe("10 of 10 places");
-    expect(full.hires.every((hire) => !hire.action.enabled && hire.action.reason === "No free places: the warband holds 10.")).toBe(true);
+    expect(full.hires.every(({ fighter: { action } }) => !action.enabled && action.reason === "No free places: the warband holds 10.")).toBe(true);
     const owing = updateFighter(camp, fighterNamed(camp, "Neel Ladle").id, { owed: 9 });
     const model = campModel(owing, ctx);
     expect(model.roster.find((row) => row.name === "Neel Ladle")).toMatchObject({ owed: true, badge: { text: "Owed 9 gold", tone: "ember" } });
-    expect(model.hires[0]?.action).toMatchObject({ enabled: false, reason: "Your fighters are owed 9 gold in wages: pay them first." });
+    expect(model.hires[0]?.fighter.action).toMatchObject({ enabled: false, reason: "Your fighters are owed 9 gold in wages: pay them first." });
     expect(card(model, "gaping-jaw").action).toMatchObject({ enabled: false, reason: "Your fighters are owed 9 gold in wages: pay them first." });
     expect(fundsModel(owing, ctx).ledger?.note).toContain("owed 9 gold");
     expect(fundsModel(camp, ctx).ledger?.note).not.toContain("owed");
