@@ -1,12 +1,12 @@
 import { blankGroup } from "../blank.ts";
-import { asArray, isJsonObject, textOf } from "../json.ts";
+import { asArray, isJsonObject, isSameJson, textOf } from "../json.ts";
 import type { Path } from "../paths.ts";
 import { placeToHash } from "../places.ts";
 import { headingField, isCover, isShown, lookedAt } from "../schema.ts";
 import type { ChoiceField, ColorsField, Field, GroupField, NumberField, Place, RecordSchema, RefField, TextsField } from "../schema.ts";
 import { choiceButtons, choicesNow, chosenId } from "./choices.ts";
 import { button, h } from "./dom.ts";
-import { followValue, followWhileShown, recordOf, setValue, valueAt } from "./editTarget.ts";
+import { besideGroup, followValue, followWhileShown, recordOf, setValue, valueAt } from "./editTarget.ts";
 import type { EditTarget } from "./editTarget.ts";
 import { fileEditor } from "./fileInputs.ts";
 import { foldable } from "./foldable.ts";
@@ -94,15 +94,22 @@ function advancedSection(editors: readonly HTMLElement[], target: EditTarget, pa
 
 /**
  * Editors for the fields shown in the object at the path, as the fields they depend on stand now; none for those hidden.
- * Changing a field others depend on, or whose choices do, draws the view again, so they come or go.
+ * Changing a field others depend on, or whose choices do, draws the view again, so they come or go; so does one that
+ * changed what stands beside its group, as that is shown elsewhere on the page.
  */
 export function shownEditors(fields: readonly Field[], target: EditTarget, path: Path, siblings: readonly Field[] = fields): HTMLElement[] {
   const place = placeAt(target, path, siblings);
+  const beside = besideGroup(target);
   return fields
     .filter((field) => !field.hidden && isShown(field, place))
     .map((field) => {
       const editor = fieldEditor(field, target, [...path, field.key], place);
-      if (decides(field, target, path, siblings)) editor.addEventListener("change", () => target.redraw());
+      const isLookedAt = decides(field, target, path, siblings);
+      // A group's own fields tell of this themselves.
+      const hasChangedBeside = () => field.kind !== "group" && !isSameJson(besideGroup(target), beside);
+      editor.addEventListener("change", () => {
+        if (isLookedAt || hasChangedBeside()) target.redraw();
+      });
       return editor;
     });
 }
@@ -162,8 +169,8 @@ function groupFieldEditors(field: GroupField, target: EditTarget, path: Path): H
 }
 
 /** Edits within a group that stands apart from the rest of its record: what its fields' conditions look at is in it. */
-export function apart({ fields }: GroupField, target: EditTarget, path: Path): EditTarget {
-  return { ...target, within: { path, fields } };
+export function apart({ fields, keptBeside }: GroupField, target: EditTarget, path: Path): EditTarget {
+  return { ...target, within: { path, fields, keptBeside } };
 }
 
 /** The box that puts an optional group in its record, or takes it out of it, and draws the view again. */

@@ -911,9 +911,12 @@ input[type="range"]::-webkit-slider-thumb {
 
 .ref-card header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 8px;
+}
+
+.ref-card header .chip-remove {
+  margin-left: auto;
 }
 
 .ref-card header a {

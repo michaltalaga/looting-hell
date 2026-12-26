@@ -9,6 +9,8 @@ export interface Condition {
   readonly in?: string;
   readonly key: string;
   readonly is?: readonly string[];
+  /** Holds the other way round: while that field holds none of them, or nothing. */
+  readonly not?: boolean;
 }
 
 /**
@@ -100,6 +102,8 @@ export interface RefField extends FieldBase {
   readonly collection: string;
   /** Only the records that hold this value at this key, such as parts worn on the head. */
   readonly where?: { readonly key: string; readonly value: string };
+  /** Only the records this lets through, where one value of theirs doesn't tell, such as the weapons that take only one hand. */
+  readonly offers?: (record: JsonObject, content: ContentSnapshot) => boolean;
   /** The words for no record, stored as null. Without them a reference must name something. */
   readonly none?: string;
   /** Values offered besides the records, first, such as "No head". */
@@ -136,6 +140,8 @@ export interface RefsPart {
   readonly only: RecordsWith;
   /** Each record shown as a card with the numbers of its group field of this key, such as a weapon's, rather than as a chip; its name opens the record. */
   readonly cards?: string;
+  /** Where the entry at a place in the list is, in a word or two after its name, such as the hand a weapon is in: worked out from the object that holds the list. */
+  readonly whereabouts?: (index: number, holder: JsonObject, content: ContentSnapshot) => string | undefined;
 }
 
 /** One id of an item in a list of the same record, such as one of the warband's own fighter types. */
@@ -190,6 +196,16 @@ export interface GroupField extends FieldBase {
   readonly folded?: boolean;
   /** A whole of its own within the record, such as how a fighter looks: its fields' conditions see only this group, and its groups, as those of a record see the record. */
   readonly apart?: boolean;
+  /** For a group that stands apart: some of what it offers is kept beside it, in the object that holds it, so that what shows in two places is one choice. */
+  readonly keptBeside?: KeptBeside;
+}
+
+/** How a group is read out of the object that holds it and put back, where not all of it is kept in the group, such as what a fighter has in its hands: the weapons it carries. */
+export interface KeptBeside {
+  /** The group as its fields show it. */
+  read(holder: JsonObject, content: ContentSnapshot): JsonObject;
+  /** The holder once its group stands so. What didn't change stays as it was kept. */
+  write(holder: JsonObject, group: JsonObject, content: ContentSnapshot): JsonObject;
 }
 
 /** A list of objects, each edited like a record, such as a warband's fighter types. */
@@ -257,6 +273,10 @@ export function standsAt(field: Field, place: Place): Json | undefined {
 }
 
 function holds(condition: Condition, place: Place): boolean {
+  return isMet(condition, place) !== (condition.not === true);
+}
+
+function isMet(condition: Condition, place: Place): boolean {
   if (condition.in !== undefined) {
     const group = place.record?.[condition.in];
     return isJsonObject(group) && isOneOf(condition.is, group[condition.key]);
