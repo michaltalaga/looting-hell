@@ -67,6 +67,11 @@ export class JobBoard {
     return job && summary(job);
   }
 
+  /** Whether any job is still running. */
+  isBusy(): boolean {
+    return this.jobs.some((job) => job.state === "running");
+  }
+
   /** Waits for a job to end, however it ends. */
   async ended(id: string): Promise<void> {
     await this.jobs.find((job) => job.id === id)?.ended;

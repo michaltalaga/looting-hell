@@ -60,7 +60,8 @@ const blender = new SerialBlender(chosenBlender({
   fetch: (url) => fetch(url),
 }));
 const ai = chosenAiJobs(env, PROJECT_TAG, runProcess, taivernsClient);
-const board = new JobBoard();
+/** What the server is working on for the editor's pages. */
+export const board = new JobBoard();
 /** Where the makers find the pipeline, write into the checkout, and keep the files models are made from. */
 const pipelineFolders = { pipeline: PIPELINE_FOLDER, contentRoot: CONTENT_ROOT, sources: sourcesRoot };
 const SOURCE_FILES = [...MODEL_FILES, ...PICTURE_FILES];

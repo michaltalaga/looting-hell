@@ -4,7 +4,8 @@ import { startLocalSignIn } from "../infra/signIn/localSignIn.ts";
 import { gameRelease } from "../tools/site/gameRelease.ts";
 import { keptFiles } from "../tools/site/keptFiles.ts";
 import { listsAnew } from "../tools/site/listsAnew.ts";
-import { CONTENT_ROOT, EDITOR_SERVER, GAME_FOLDER } from "./editorServer.ts";
+import { restartsWithItsCode } from "./editor/server/restartsWithItsCode.ts";
+import { CONTENT_ROOT, EDITOR_SERVER, GAME_FOLDER, board } from "./editorServer.ts";
 import { ADMIN_ACCOUNT, PLAYER_ACCOUNTS, signedInFromTheStart } from "./localAccounts.ts";
 
 /**
@@ -21,6 +22,6 @@ export default defineConfig(async () => {
     // A page changes only when it is opened again: a file saved meanwhile would throw the player out of a battle.
     server: { port: 5174, strictPort: true, hmr: false },
     // No debugger for the Worker: two such servers started at once, as the browser tests' are, would both take the same port for it.
-    plugins: [gameRelease(GAME_FOLDER), keptFiles("models"), listsAnew("src"), signedInFromTheStart(signIn), cloudflare({ config: { vars: signIn.settings }, inspectorPort: false }), ...EDITOR_SERVER],
+    plugins: [gameRelease(GAME_FOLDER), keptFiles("models"), listsAnew("src"), signedInFromTheStart(signIn), cloudflare({ config: { vars: signIn.settings }, inspectorPort: false }), restartsWithItsCode(board), ...EDITOR_SERVER],
   };
 });

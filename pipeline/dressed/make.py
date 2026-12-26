@@ -87,22 +87,26 @@ def make_alone(id: str, out: Path) -> str:
     return subprocess.run([sys.executable, __file__, "--to", out, "--models-only", id], check=True, stdout=subprocess.PIPE, text=True).stdout.strip()
 
 
-def make_moves(records: list[dict], out: Path) -> None:
+def make_moves(records: list[dict], out: Path, only_missing: bool = False) -> None:
     """The moves no battle plays, on bones in the proportions of pixel art."""
     for file, record in {moves_file(record): record for record in records}.items():
+        if only_missing and (out / MOVES / file).exists():
+            continue
         outfit = outfit_of(record["outfit"], PUBLIC)
         bones, library = grown(outfit.skeleton, [])[0], Glb(outfit.clips)
         write_moves(out / MOVES / file, bones.nodes, bones.root, lambda writer: clips_of(writer, bones.nodes, library, clips_for(record, played=False), KEYS_A_SECOND))
 
 
-def make_held(records: list[dict], out: Path) -> None:
+def make_held(records: list[dict], out: Path, only_missing: bool = False) -> None:
     """What is held, for pixel art: copies in plain colours of those painted with a picture, and those sculpted for it."""
     for model in {thing["model"] for record in records for thing in record["attached"]}:
-        thing = Glb(PUBLIC / model.lstrip("/"))
-        if is_painted(thing):
-            write_plain(thing, out / PIXEL / HELD / Path(model).name)
+        thing, copy = Glb(PUBLIC / model.lstrip("/")), out / PIXEL / HELD / Path(model).name
+        if is_painted(thing) and not (only_missing and copy.exists()):
+            write_plain(thing, copy)
     for name, parts in TOOLS.items():
-        write_tool(parts(), out / SCULPTED / HELD / f"{name}.glb")
+        path = out / SCULPTED / HELD / f"{name}.glb"
+        if not (only_missing and path.exists()):
+            write_tool(parts(), path)
 
 
 def main(wanted: list[str], out: Path, models_only: bool) -> None:
