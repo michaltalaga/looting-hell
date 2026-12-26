@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { KIT_LAYOUT, chooseMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { startGame } from "./newGame.ts";
@@ -26,6 +26,15 @@ const fallen = (page: Page, name: string) => page.getByTestId("after-battle").lo
 /** How tall somebody is on the screen, in pixels. */
 const tallness = async (page: Page, name: string) => (await fallen(page, name).boundingBox())?.height ?? Number.NaN;
 
+/** Has the page itself mark each relic seen as it lands: it is shown for less than half a second, which a slow machine's looks now and then miss. */
+const markRelicsSeen = (screen: Locator) =>
+  screen.evaluate((element) => {
+    const mark = () => {
+      for (const picture of element.querySelectorAll(".takings-relic.landed img")) picture.closest(".takings-relic")?.setAttribute("data-seen", "");
+    };
+    new MutationObserver(mark).observe(element, { subtree: true, childList: true, attributeFilter: ["class"] });
+  });
+
 test("after a battle the fallen lie before the gate, a click on one shows whether they get up, and everybody brings the loot to the chest", async ({ page }) => {
   await startGame(page);
   await chooseMission(page, "Waylay the relic procession");
@@ -47,11 +56,12 @@ test("after a battle the fallen lie before the gate, a click on one shows whethe
   await fallen(page, "Mother Geertruy").click();
   await expect(fallen(page, "Mother Geertruy")).toHaveAttribute("data-fate", "dead", PLAYED_OUT);
   await expect(screen).toHaveAttribute("data-phase", "choosing", DRAWN);
+  await markRelicsSeen(screen);
   await screen.locator("button[data-fighter]:not([data-fate])").click();
   await expect(screen).toHaveAttribute("data-phase", "looting", PLAYED_OUT);
   await expect(page.getByTestId("aftermath-total")).toHaveText("0");
   // The relic lands last, and is seen only until all of it is counted.
-  await screen.locator('.landed[data-relic="toe-of-st-servatius"] img').waitFor(PLAYED_OUT);
+  await expect(screen.locator('[data-relic="toe-of-st-servatius"][data-seen]')).toHaveCount(1, PLAYED_OUT);
   await expect(page.getByTestId("takings")).toHaveText(/^[1-9]\d*$/);
   await expect(screen).toHaveAttribute("data-phase", "known", PLAYED_OUT);
   await expect(screen.locator(".takings-relic.landed")).toHaveCount(0);
