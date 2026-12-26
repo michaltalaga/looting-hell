@@ -1,11 +1,12 @@
 import type { RecruitType, WarbandType } from "../domain/model/warband";
 import { injured } from "../presentation/battle/injuredFigure";
 import type { CampFigure, CampLook, CampLooks } from "../presentation/camp/road/campLook";
-import type { BuildingLife, Gathering } from "../presentation/camp/road/gathering";
+import type { BuildingLife, CemeteryLife, Gathering } from "../presentation/camp/road/gathering";
 import type { TrialFigures } from "../presentation/battle/trialFigure";
-import { CAMP_BUILDINGS, GATHERINGS, LOOT_MODELS, ROADSIDE } from "../themes/lootingHell/camp";
+import { CAMP_BUILDINGS, CEMETERY_LIFE, GATHERINGS, LOOT_MODELS, ROADSIDE } from "../themes/lootingHell/camp";
 import { FIGURE_BUILDS } from "../themes/lootingHell/figures";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
+import { VILLAGERS } from "../themes/lootingHell/villagers";
 import { STAND_IN_FIGURE } from "../themes/trialBattle/dressedModels";
 import { TRIAL_FIGURES } from "./trialFigures";
 
@@ -21,6 +22,7 @@ interface CampBuilding extends BuildingLife {
 // A JSON file's types are guessed loosely: a test checks what the camp's files hold.
 const BUILDINGS = CAMP_BUILDINGS as Readonly<Record<string, CampBuilding>>;
 const PLACES = GATHERINGS as Readonly<Record<string, Gathering>>;
+const CEMETERY = CEMETERY_LIFE as CemeteryLife;
 /** Where a band gathers whose type doesn't say. */
 const USUAL_PLACE = "street";
 /** What is done in camp, for the wardrobe's bodies that have moves for it. A skeleton stands on a man's bones, so his are its own. */
@@ -62,9 +64,12 @@ function lookOf(warband: WarbandType, figures: TrialFigures): CampLook {
     sceneryModel: modelAt,
     buildingModel: (id, level) => ((BUILDINGS[id]?.models ?? 0) >= level ? campModel(`${id}-${level}`) : null),
     lifeAt: (id) => BUILDINGS[id] ?? {},
-    figureOf: ({ recruitId, lastingInjuries }) => {
-      const figure = recruits.get(recruitId) ?? standIn;
-      return figure && injured(figure, lastingInjuries);
+    cemeteryLife: CEMETERY,
+    villager: (id) => VILLAGERS.get(id) ?? null,
+    figureOf: (likeness) => {
+      if ("villagerId" in likeness) return VILLAGERS.has(likeness.villagerId) ? dressed(likeness.villagerId, figures) ?? standIn : null;
+      const figure = recruits.get(likeness.recruitId) ?? standIn;
+      return figure && injured(figure, likeness.lastingInjuries);
     },
   };
 }

@@ -8,12 +8,15 @@ import { homeForWarband } from "../../../src/domain/model/home";
 import { piecesOf } from "../../../src/presentation/camp/babylon/raising/pieces";
 import { arrangeBand } from "../../../src/presentation/camp/road/arrangeBand";
 import type { CampFighter } from "../../../src/presentation/camp/road/arrangeBand";
+import { arrangeVillagers, villagersOf } from "../../../src/presentation/camp/road/arrangeVillagers";
+import { layCemetery } from "../../../src/presentation/camp/road/cemetery";
 import { DOINGS, missionBoardOf } from "../../../src/presentation/camp/road/gathering";
 import { besideOf } from "../../../src/presentation/camp/road/ground";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
 import { PLANKS } from "../../../src/presentation/camp/road/missionBoard";
 import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
 import { CAMP_BUILDINGS, GATHERINGS } from "../../../src/themes/lootingHell/camp";
+import { VILLAGERS } from "../../../src/themes/lootingHell/villagers";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 
 const PUBLIC = fileURLToPath(new URL("../../../public/", import.meta.url));
@@ -43,6 +46,25 @@ describe("what each warband's camp is made of", () => {
       const figure = look.figureOf({ recruitId: id });
       expect(figure && [figure.body, figure.campClips ?? "no moves for the camp", ...figure.held.map(({ model }) => model)].every(isMade), id).toBe(true);
     }
+  });
+
+  it.each(warbands)("has somebody at every building of $warband.id's camp, and villagers about whatever was built, some of whom lend a hand", ({ look, buildings }) => {
+    for (const { id } of buildings) expect(villagersOf(look, [id]).length, id).toBeGreaterThan(villagersOf(look, []).length);
+    const everybody = villagersOf(look, buildings.map(({ id }) => id)).map((id) => ({ id, villager: look.villager(id), figure: look.figureOf({ villagerId: id }) }));
+    for (const { id, villager, figure } of everybody) {
+      expect(villager?.sayings.length, id).toBeGreaterThan(1);
+      expect(figure?.body, id).toContain(id);
+      expect(figure && [figure.body, figure.campClips ?? "no moves for the camp", ...figure.held.map(({ model }) => model)].every(isMade), id).toBe(true);
+    }
+    // Two carry a stretcher when nobody in the band can.
+    expect(look.gathering.villagers.filter(({ villager }) => look.villager(villager)?.lendsAHand).length).toBeGreaterThanOrEqual(2);
+    expect(look.villager("nobody")).toBeNull();
+    expect(look.figureOf({ villagerId: "nobody" })).toBeNull();
+  });
+
+  it("has a place in some camp for every villager there is", () => {
+    const seen = new Set(warbands.flatMap(({ look, buildings }) => villagersOf(look, buildings.map(({ id }) => id))));
+    expect([...VILLAGERS.keys()].filter((id) => !seen.has(id))).toEqual([]);
   });
 
   it.each(warbands)("has every building of $warband.id's camp go up piece by piece, and keep some of the level below where the model says so", async ({ look, buildings }) => {
@@ -110,7 +132,8 @@ describe("what each warband's camp is made of", () => {
   });
 
   it("names only things there are: what one does, the groups one sits with, the fighters a building suits", () => {
-    for (const { seats, groups, leader, scenery } of Object.values(GATHERINGS)) {
+    for (const { seats, groups, leader, scenery, villagers } of Object.values(GATHERINGS)) {
+      for (const { doing } of villagers) expect(DOINGS).toContain(doing);
       expect(DOINGS).toContain(leader.doing);
       for (const seat of seats) {
         expect(DOINGS).toContain(seat.doing);
@@ -120,7 +143,8 @@ describe("what each warband's camp is made of", () => {
       expect(scenery.filter((thing) => "opens" in thing)).toHaveLength(1);
     }
     for (const life of Object.values(CAMP_BUILDINGS)) {
-      for (const post of "posts" in life ? life.posts : []) {
+      for (const { doing } of life.keepers) expect(DOINGS).toContain(doing);
+      for (const post of life.posts) {
         expect(DOINGS).toContain(post.doing);
         for (const recruit of post.suits) expect(recruits).toContain(recruit);
       }
@@ -137,18 +161,21 @@ describe("what each warband's camp is made of", () => {
       const aside = Math.abs((x - reader.x) * towards.z - (z - reader.z) * towards.x);
       return ahead > READER.behind && ahead < along - READER.behind && aside < (PLANKS.wide / 2) * (ahead / along) + READER.shoulder;
     };
-    const things = [...gathering.scenery.filter((thing) => thing !== board), ...gathering.seats, ...gathering.beds, gathering.leader, gathering.hire];
+    const things = [...gathering.scenery.filter((thing) => thing !== board), ...gathering.seats, ...gathering.beds, ...gathering.villagers, gathering.leader, gathering.hire];
     expect(things.filter(between)).toEqual([]);
   });
 
   it.each(warbands)("finds room for a full band of $warband.id, wounded or not, with nobody on anybody's toes", ({ warband, look, buildings }) => {
     const plan = layRoad(buildings.map(({ id }) => ({ id, heals: Boolean(look.lifeAt(id).beds) })));
     const apart = (a: GroundPoint, b: GroundPoint) => Math.hypot(a.x - b.x, a.z - b.z);
-    for (const hurt of [0, 1, 4]) {
+    for (const [hurt, level, dead] of [[0, 2, 0], [1, 1, 1], [4, 2, 30], [0, 3, 0], [4, 0, 0]] as const) {
       const band = Array.from({ length: FULL_BAND }, (_, index): CampFighter => ({ id: `f${index}`, recruitId: warband.recruits[index % warband.recruits.length]?.id ?? "", leads: index === 0, recovering: index > 0 && index <= hurt, owed: false }));
-      const { fighters } = arrangeBand(band, look.gathering, plan.plots.map((plot) => ({ plot, level: 2, life: look.lifeAt(plot.id) })));
+      const places = plan.plots.map((plot) => ({ plot, level, life: look.lifeAt(plot.id) }));
+      const { fighters, bedside } = arrangeBand(band, look.gathering, places);
+      const villagers = arrangeVillagers(look, { buildings: places, cemetery: layCemetery(dead), bedside });
       expect(fighters).toHaveLength(FULL_BAND);
-      for (const one of fighters) for (const other of fighters) if (one.id < other.id) expect(apart(one, other), `${one.id} ${one.doing}, ${other.id} ${other.doing}`).toBeGreaterThan(ELBOW_ROOM);
+      const everybody = [...fighters, ...villagers];
+      for (const one of everybody) for (const other of everybody) if (one.id < other.id) expect(apart(one, other), `${one.id} ${one.doing}, ${other.id} ${other.doing}`).toBeGreaterThan(ELBOW_ROOM);
     }
   });
 });

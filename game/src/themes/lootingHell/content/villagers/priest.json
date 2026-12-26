@@ -1,0 +1,56 @@
+{
+  "id": "priest",
+  "name": "The Priest",
+  "trade": "Buries the dead, and says a word for them",
+  "sayings": [
+    "I came to save souls. So far I have saved candles.",
+    "Hell is just up the road. It does wonders for attendance.",
+    "I bury them all the same: the brave, the drunk, and the ones who paid.",
+    "Pray if you like. I am told somebody reads them."
+  ],
+  "figure": {
+    "id": "priest",
+    "body": {
+      "build": "man",
+      "skin": "#d2a98c",
+      "bone": "#d6c69e",
+      "stoutness": 55
+    },
+    "head": {
+      "head": "head-old",
+      "furColour": "#6b5a4a",
+      "scar": "none",
+      "mark": "none",
+      "hair": "none",
+      "hairColour": "#4a3a2e",
+      "beard": "none",
+      "beardColour": "#4a3a2e",
+      "hat": "none",
+      "hatColour": "#6e6558",
+      "mask": "none"
+    },
+    "clothes": {
+      "main": "dress",
+      "mainColour": "#1f1d22",
+      "legs": "trousers",
+      "legsColour": "#4a4038",
+      "over": "none",
+      "apron": "none",
+      "belt": "belt",
+      "ribs": "none",
+      "neck": "scarf",
+      "neckColour": "#5a2348",
+      "back": "cloak",
+      "backColour": "#2a272c",
+      "shoulder": "none",
+      "arms": "none",
+      "armsColour": "#d8cbb0",
+      "feet": "boots",
+      "feetColour": "#b5a68c"
+    },
+    "hands": {
+      "right": "handbell",
+      "left": null
+    }
+  }
+}

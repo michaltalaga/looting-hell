@@ -39,6 +39,8 @@ PLAYED = ("idle", "idle-shift", "idle-look", "walk", "run", "attack", "hit", "de
 SMOOTH, PIXEL, SCULPTED, HELD, MOVES = "smooth", "pixel", "sculpted", "held", "moves"
 MADE_FROM = "made.json"
 """Beside the sculpted models: what each was made from, by which the content editor knows whether one still shows its figure."""
+FROM_AFAR = 0.5
+"""How large the pictures are, beside a fighter's, of somebody who never fights: they are only seen across a camp."""
 AT_ONCE = 3
 """How many figures are made at the same time."""
 
@@ -59,13 +61,15 @@ def make_folders(out: Path) -> None:
 
 
 def make_figure(record: dict, out: Path) -> str:
-    """Writes a figure's models and says how large they came out."""
+    """Writes a figure's models, the one cut down for pixel art only of who may be seen in a battle, and says how large they came out."""
     faces = json.loads(FACES.read_text(encoding="utf8"))
     outfit = outfit_of(record["outfit"], PUBLIC)
     library, clips = Glb(outfit.clips), clips_for(record, played=True)
     for_pixels = replace(outfit, skeleton=outfit.skeleton.with_moves_in(f"../{MOVES}/{moves_file(record)}"))
     said = [record["id"]]
-    writers = {SMOOTH: (write_whole, outfit), PIXEL: (partial(write_for_pixels, faces=faces), for_pixels), SCULPTED: (write_sculpted, for_pixels)}
+    writers = {SMOOTH: (partial(write_whole, detail=1.0 if record["fights"] else FROM_AFAR), outfit), SCULPTED: (write_sculpted, for_pixels)}
+    if record["fights"]:
+        writers[PIXEL] = (partial(write_for_pixels, faces=faces), for_pixels)
     for look, (write, made) in writers.items():
         path = out / look / f"{record['id']}.glb"
         triangles = write(made, library, clips, path=path)

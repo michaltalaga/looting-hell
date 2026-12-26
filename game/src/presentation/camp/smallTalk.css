@@ -1,0 +1,13 @@
+/* Whatever a villager says stands in a place of one height, so the way to hear more stays under the pointer. */
+.saying {
+  min-height: 4.2em;
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.35;
+}
+.saying::before {
+  content: "“";
+}
+.saying::after {
+  content: "”";
+}

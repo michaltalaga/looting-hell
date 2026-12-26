@@ -1,0 +1,56 @@
+{
+  "id": "smith",
+  "name": "The Smith",
+  "trade": "Beats kettles into cleavers",
+  "sayings": [
+    "It was a cauldron. Now it is a cleaver. It cooks just the same.",
+    "Hell is good for one thing. The coal is free.",
+    "Hold this. The hot end. No? Nobody ever does.",
+    "Sharp enough to shave with. I would not, though."
+  ],
+  "figure": {
+    "id": "smith",
+    "body": {
+      "build": "man",
+      "skin": "#a87058",
+      "bone": "#d6c69e",
+      "stoutness": 85
+    },
+    "head": {
+      "head": "head-young",
+      "furColour": "#6b5a4a",
+      "scar": "none",
+      "mark": "none",
+      "hair": "none",
+      "hairColour": "#4a3a2e",
+      "beard": "beard",
+      "beardColour": "#1f1812",
+      "hat": "none",
+      "hatColour": "#6e6558",
+      "mask": "none"
+    },
+    "clothes": {
+      "main": "tunic",
+      "mainColour": "#4a3a2c",
+      "legs": "trousers",
+      "legsColour": "#3a3430",
+      "over": "none",
+      "apron": "apron",
+      "belt": "none",
+      "ribs": "none",
+      "neck": "none",
+      "neckColour": "#6b2a22",
+      "back": "none",
+      "backColour": "#3a3430",
+      "shoulder": "none",
+      "arms": "wraps-arms",
+      "armsColour": "#7a5a3c",
+      "feet": "boots",
+      "feetColour": "#b5a68c"
+    },
+    "hands": {
+      "right": "mallet",
+      "left": null
+    }
+  }
+}

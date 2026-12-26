@@ -24,6 +24,9 @@ describe("a camp's models fetched ahead", () => {
     expect(mob.some((model) => model.includes("gate-of-hell"))).toBe(true);
     expect(mob.some((model) => model.includes("rioter"))).toBe(true);
     expect(mob.some((model) => model.includes("halberdier"))).toBe(false);
+    // The villagers who are there whatever was built, and none who keep a building.
+    expect(mob.some((model) => model.includes("undertaker"))).toBe(true);
+    expect(mob.some((model) => model.includes("smith"))).toBe(false);
     expect(ahead("landsknechts").some((model) => model.includes("halberdier"))).toBe(true);
     expect(ahead("gone")).toEqual([]);
   });

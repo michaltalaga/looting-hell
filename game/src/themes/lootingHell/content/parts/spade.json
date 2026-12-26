@@ -1,0 +1,21 @@
+{
+  "id": "spade",
+  "name": "Spade",
+  "place": "hand",
+  "handling": "pole",
+  "source": "shape",
+  "shape": "halberd",
+  "length": 1.35,
+  "fit": {
+    "turn": {
+      "x": 0,
+      "y": -90,
+      "z": 0
+    },
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  }
+}

@@ -18,6 +18,7 @@ import { PROPS } from "./terrain/props.ts";
 import { SOUNDS, WEAPON_SOUND } from "./sounds/sounds.ts";
 import { TERRAINS, TERRAINS_CHECK } from "./terrain/terrains.ts";
 import { UI_COMPONENTS } from "./uiKit/uiComponents.ts";
+import { VILLAGERS } from "./villagers.ts";
 import { WARBAND_TABS } from "./warbandTabs.ts";
 import { BODIES as MODEL_BODIES } from "./wardrobe/bodies.ts";
 import { FIGURES, FIGURES_CHECK, figureField, newFigure } from "./wardrobe/figures.ts";
@@ -225,7 +226,7 @@ const LOOKS_CHECK: ContentCheck = {
 
 /**
  * What Looting Hell lets the editor change: its warbands, whose fighter types are dressed from its
- * wardrobe, equipment and abilities, checked by the game's own theme check; the weapons and tools they
+ * wardrobe, as the villagers of their camps are, equipment and abilities, checked by the game's own theme check; the weapons and tools they
  * hold; the props and terrain types its battlefields are generated from; and the generic pieces of its
  * interface, which each warband's art draws in its own style. The models fighters and foes are made of,
  * what their lasting injuries leave to be seen and its camp's are there to be looked at, and its sounds to be listened to. What the first fighters were made from, the way the design given says, is put away. The
@@ -234,7 +235,7 @@ const LOOKS_CHECK: ContentCheck = {
 export function lootingHellContent(numbers: GameNumbers, themeCheck: ContentCheck, fighters: FighterDesign, panels: readonly RecordPanel[] = []): EditorContent {
   return {
     title: "Looting Hell · content",
-    collections: [warbands(numbers, fighters), MODELS, lastingInjuries(numbers.injuries), equipment(numbers), ABILITY_TEXTS, PARTS, PROPS, TERRAINS, CAMP_MODELS, SOUNDS, UI_COMPONENTS, FIGURES, ...[BODIES, ...(fighters.collections ?? []), GARMENTS].map(putAway)],
+    collections: [warbands(numbers, fighters), VILLAGERS, MODELS, lastingInjuries(numbers.injuries), equipment(numbers), ABILITY_TEXTS, PARTS, PROPS, TERRAINS, CAMP_MODELS, SOUNDS, UI_COMPONENTS, FIGURES, ...[BODIES, ...(fighters.collections ?? []), GARMENTS].map(putAway)],
     comparisons: [fighterTypesSideBySide(numbers.stats)],
     menu: MENU,
     grids: [UI_KIT_GRID_OF, { ...fighterGrid(fighters), putAway: true }],

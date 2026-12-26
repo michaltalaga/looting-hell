@@ -119,11 +119,11 @@ def placed(cells: list[Cell], scale: float) -> bool:
     return True
 
 
-def sheet_of(cells: list[Cell], kind: str) -> np.ndarray | None:
-    """The sheet of one kind of picture; None where no layer has one."""
+def sheet_of(cells: list[Cell], kind: str, size: float = 1.0) -> np.ndarray | None:
+    """The sheet of one kind of picture, at this share of its usual size; None where no layer has one."""
     if not any(kind in cell.layer.pictures for cell in cells):
         return None
-    side = SIDES[kind]
+    side = round(SIDES[kind] * size)
     sheet = np.empty((side, side, 3), np.uint8)
     sheet[:] = EMPTY[kind]
     for cell in {id(cell): cell for cell in cells}.values():
@@ -132,8 +132,8 @@ def sheet_of(cells: list[Cell], kind: str) -> np.ndarray | None:
             continue
         if kind == COLOUR:
             picture = dyed(picture, cell.layer.dye)
-        size = np.array(picture.shape[1::-1])
+        own = np.array(picture.shape[1::-1])
         start, end = np.rint(cell.corner * side / SIDE).astype(int), np.rint((cell.corner + cell.points) * side / SIDE).astype(int)
-        cut = Image.fromarray(picture).resize(tuple(end - start), Image.LANCZOS, box=(*(cell.low * size), *(cell.high * size)))
+        cut = Image.fromarray(picture).resize(tuple(end - start), Image.LANCZOS, box=(*(cell.low * own), *(cell.high * own)))
         sheet[start[1] : end[1], start[0] : end[0]] = cut
     return sheet

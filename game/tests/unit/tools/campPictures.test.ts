@@ -7,6 +7,7 @@ import type { Likeness } from "../../../src/presentation/camp/road/campLook";
 import { CAMP_PICTURES } from "../../../src/themes/lootingHell/campPictures";
 import MADE from "../../../src/themes/lootingHell/campPictures/3d/made.json";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+import { whoIsIn } from "../presentation/camp/campFixtures";
 import { fingerprint } from "../../../tools/campPictures/madeFrom.ts";
 
 const PUBLIC = fileURLToPath(new URL("../../../public/", import.meta.url));
@@ -30,9 +31,10 @@ describe("the camp's pictures made ahead", () => {
   });
 
   it("asks the studio for what the picture is named for", async () => {
-    const taker = { fighter: vi.fn((_look, { recruitId }: Likeness, wounded: boolean) => Promise.resolve(`${recruitId} ${wounded}`)) };
+    const taker = { fighter: vi.fn((_look, likeness: Likeness, wounded: boolean) => Promise.resolve(`${whoIsIn(likeness)} ${wounded}`)) };
     const take = (name: string) => pictures.find((picture) => picture.name === name)?.take(taker);
     expect(await take("trial/dressed/smooth/hag")).toBe("hag false");
     expect(await take("trial/dressed/smooth/rioter-wounded")).toBe("rioter true");
+    expect(await take("trial/dressed/smooth/undertaker")).toBe("undertaker false");
   });
 });

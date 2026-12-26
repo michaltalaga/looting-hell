@@ -10,9 +10,9 @@ import type { FighterFigure } from "../../../src/presentation/battle/fighterFigu
 import type { Pace } from "../../../src/domain/battle/pace";
 import { PACES } from "../../../src/rules/battle/tactics/paces";
 import { stepByStep } from "../../../src/rules/battle/tactics/stepByStepPlayback";
-import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
 import { battleOf, fighterOf } from "../support/battleFixtures";
+import { DRESSED_FIGHTERS } from "../support/dressedFighters";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
 const FRAME = 1 / 60;
@@ -33,7 +33,7 @@ const FOOTLESS = new Set(["worm"]);
 const NEVER_RUN = new Set(["hellhound", "dog", "worm", "three-armed-man", "peasant-woman"]);
 const PATTER = 3.5;
 /** Everyone a battle fields in these looks: the trial's fighters, and those that only missions field. */
-const KINDS = [...new Set([...TRIAL_BANDS.flatMap((band) => band.recruits.map((recruit) => recruit.id)), ...Object.keys(DRESSED_MODELS.smooth)])];
+const KINDS = [...new Set([...TRIAL_BANDS.flatMap((band) => band.recruits.map((recruit) => recruit.id)), ...DRESSED_FIGHTERS])];
 
 let engine: NullEngine;
 let scene: Scene;

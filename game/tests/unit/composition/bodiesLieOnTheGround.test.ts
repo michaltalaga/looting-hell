@@ -9,10 +9,10 @@ import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBo
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { injuryMeshes } from "../../../src/presentation/battle/injuredFigure";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
 import { skinOf } from "../support/bakedSkin";
 import { atOnce } from "../support/atOnce";
+import { DRESSED_FIGHTERS } from "../support/dressedFighters";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
 /** The share of a body's skin and clothes that may be in the ground, such as hands, heels and the hem of a cloak, and how deep the rest may be, in metres. */
@@ -23,7 +23,7 @@ const HIGH = 0.4;
 /** Comes out of the ground, so it lies half in it. */
 const FROM_THE_GROUND = new Set(["worm"]);
 /** Everyone a battle fields in these looks: the trial's fighters, and those that only missions field. */
-const KINDS = [...new Set([...TRIAL_BANDS.flatMap((band) => band.recruits.map((recruit) => recruit.id)), ...Object.keys(DRESSED_MODELS.smooth)])].filter((kind) => !FROM_THE_GROUND.has(kind));
+const KINDS = [...new Set([...TRIAL_BANDS.flatMap((band) => band.recruits.map((recruit) => recruit.id)), ...DRESSED_FIGHTERS])].filter((kind) => !FROM_THE_GROUND.has(kind));
 
 let engine: NullEngine;
 let scene: Scene;

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BandMemberModel, FigureModel, GamesIntent, GamesViewModel, StartsModel } from "../../../../src/application/games/gamesView";
 import { DomGamesView } from "../../../../src/presentation/games/domGamesView";
-import { LOOK } from "../camp/campFixtures";
+import { LOOK, whoIsIn } from "../camp/campFixtures";
 
 const LEADER: FigureModel = { name: "Mother Geertruy", role: "Matriarch", leader: true, skin: "#d9a882", upper: "#8a3a2a", lower: "#4a3b30", skirt: true, armour: "#6e6e6e", feet: "#3a2a1e", hat: true };
 const RIOTER: FigureModel = { ...LEADER, name: "Grietje", role: "Rioter", leader: false, skirt: false, armour: null, hat: false };
@@ -55,8 +55,8 @@ describe("games screen in the DOM", () => {
       settingFor: (warband) => ({
         look: LOOK,
         pictures: {
-          fighter: (_look, { recruitId }, recovering) => {
-            pictured.push([warband, recruitId, recovering]);
+          fighter: (_look, likeness, recovering) => {
+            pictured.push([warband, whoIsIn(likeness), recovering]);
             return Promise.resolve(null);
           },
         },

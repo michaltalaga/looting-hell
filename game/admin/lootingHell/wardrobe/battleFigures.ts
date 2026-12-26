@@ -15,6 +15,8 @@ export interface BattleFigure {
   readonly id: string;
   /** Whose figure it is, in words. */
   readonly owner: string;
+  /** Whether it is ever seen in a battle: one that isn't gets pictures half as large, no pixel art but that sculpted for it, and nothing to show injuries by. */
+  readonly fights: boolean;
   /** How it uses what it holds, which says what moves it has. */
   readonly handling: string;
   readonly outfit: Outfit;
@@ -35,7 +37,7 @@ const EMPTY_HAND = "empty-handed";
 
 export const battleModel = (look: BattleLook, id: string): string => `${BATTLE_MODELS}/${look}/${id}.glb`;
 
-/** Every dressed figure of the content, a fighter type's or a ready one, by its id. A creature is none: its model is made whole. */
+/** Every dressed figure of the content, a fighter type's, a villager's or a ready one, by its id. A creature is none: its model is made whole. */
 export function battleFigures(content: ContentSnapshot, hasModel: HasModel): readonly BattleFigure[] {
   const modelUrl = (collection: string, id: string) => {
     const address = `/models/${collection}/${id}.glb`;
@@ -43,9 +45,10 @@ export function battleFigures(content: ContentSnapshot, hasModel: HasModel): rea
   };
   const handlingOf = partHandlings(content);
   const byId = figuresIn(content).filter(({ figure }) => !bodyOf(figure).whole).toSorted((one, other) => idOf(one.figure).localeCompare(idOf(other.figure), "en"));
-  return byId.map(({ figure, owner }) => {
+  return byId.map(({ figure, owner, fights }) => {
     const shown = dressedFigure(figure, modelUrl, partFits(content), handlingOf);
-    return { id: idOf(figure), owner, handling: handlingOf(heldInUse(figure))?.id ?? EMPTY_HAND, outfit: outfitOf(figure, shown), attached: shown.attached ?? [] };
+    const outfit = outfitOf(figure, shown);
+    return { id: idOf(figure), owner, fights, handling: handlingOf(heldInUse(figure))?.id ?? EMPTY_HAND, outfit: fights ? outfit : { ...outfit, injuries: [] }, attached: shown.attached ?? [] };
   });
 }
 

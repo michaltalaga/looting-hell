@@ -1,0 +1,56 @@
+{
+  "id": "watchman",
+  "name": "The Watchman",
+  "trade": "Listens for what comes through the gate",
+  "sayings": [
+    "Quiet night. I don't like quiet nights.",
+    "I ring once for demons and twice for the tax collector.",
+    "Something moved up there. It waved. I did not wave back.",
+    "Sleep? I tried it once. Missed a siege."
+  ],
+  "figure": {
+    "id": "watchman",
+    "body": {
+      "build": "man",
+      "skin": "#a87058",
+      "bone": "#d6c69e",
+      "stoutness": 10
+    },
+    "head": {
+      "head": "head-young",
+      "furColour": "#6b5a4a",
+      "scar": "none",
+      "mark": "none",
+      "hair": "none",
+      "hairColour": "#4a3a2e",
+      "beard": "none",
+      "beardColour": "#4a3a2e",
+      "hat": "hat-kettle",
+      "hatColour": "#6e6558",
+      "mask": "none"
+    },
+    "clothes": {
+      "main": "tunic",
+      "mainColour": "#4a4c3a",
+      "legs": "trousers",
+      "legsColour": "#5a4a35",
+      "over": "jerkin",
+      "apron": "none",
+      "belt": "belt",
+      "ribs": "none",
+      "neck": "none",
+      "neckColour": "#6b2a22",
+      "back": "cloak",
+      "backColour": "#4a3a26",
+      "shoulder": "none",
+      "arms": "none",
+      "armsColour": "#d8cbb0",
+      "feet": "boots",
+      "feetColour": "#b5a68c"
+    },
+    "hands": {
+      "right": "halberd",
+      "left": null
+    }
+  }
+}

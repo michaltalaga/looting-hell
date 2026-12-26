@@ -24,7 +24,7 @@ import { layRoad } from "../road/roadPlan";
 import type { CampDrawingMaker, Ringed } from "./campDrawing";
 import { pointAt } from "./campModels";
 import { CampStage } from "./campStage";
-import type { FighterPlace, GravePlace } from "./campStage";
+import type { GravePlace, PersonsPlace } from "./campStage";
 import { Curtain } from "./curtain";
 import { lookOf, Overlay, seenBy } from "./overlay";
 import type { PicturePart, PicturePoint } from "./roadCamera";
@@ -43,7 +43,7 @@ export interface CampDrawnWith {
 }
 
 /** How wide the rings are round what can be picked, in metres. */
-const RING = { fighter: 1.15, hire: 1, board: 3.6, building: 6.2, grave: 2.1 } as const;
+const RING = { person: 1.15, hire: 1, board: 3.6, building: 6.2, grave: 2.1 } as const;
 /** How high over a building's top its plate hangs, in metres. */
 const PLATE_ABOVE = 0.35;
 /** What a grave covers to the pointer: from this far before its middle, so tall, both in metres, and this share of it wide. */
@@ -71,6 +71,14 @@ interface Pickable extends Ringed {
   readonly target: CampTarget;
   readonly button: HTMLButtonElement;
   readonly covering: HTMLElement;
+}
+
+/** Somebody on their feet in the camp: one of the band, or a villager. */
+interface Person {
+  readonly kind: "fighter" | "villager";
+  readonly id: string;
+  readonly name: string;
+  readonly role: string;
 }
 
 /** The viewer before the mission board, on the way there or on the way back. */
@@ -113,9 +121,9 @@ class RoadCampScene implements CampScene {
   private nailing = false;
   private visit: Visit | null = null;
   private model: CampSceneModel | null = null;
-  /** Where each fighter belonged, or lay in their grave, when last shown, by id. */
+  /** Where everybody belonged, or lay in their grave, when last shown, by id. */
   private belonged: ReadonlyMap<string, GroundPoint> = new Map();
-  /** The fighter whom the viewer goes with to where they were sent, until the player goes elsewhere or picks another. */
+  /** Whom the viewer goes with to where they were sent, until the player goes elsewhere or picks another. */
   private followed: string | null = null;
   /** What the viewer goes up to with the wheel, for as long as the pointer stays where it was: on the way it is seen elsewhere. */
   private goal: { readonly pointer: PointerPlace; readonly spot: Vector3 | null } | null = null;
@@ -199,10 +207,10 @@ class RoadCampScene implements CampScene {
     this.showBuildings(model.buildings, plan);
     const bound = stage.settle(model, this.isLookedAt && !this.still());
     const { places } = stage;
-    const present = new Set(["missions", "hire", ...model.buildings.map(({ id }) => `building ${id}`), ...places.map(({ id }) => `fighter ${id}`)]);
+    const present = new Set(["missions", "hire", ...model.buildings.map(({ id }) => `building ${id}`), ...places.map(({ id }) => this.nameOf(id))]);
     const graves = stage.bury(model.dead, this.look);
     for (const { id } of graves) present.add(`grave ${id}`);
-    for (const place of places) this.showFighter(place);
+    for (const place of places) this.showPerson(place);
     for (const grave of graves) this.showGrave(grave);
     this.showSigns(stage);
     this.showHire(pointAt(this.look.gathering.hire, groundUnderfoot(plan, this.look.gathering.hire)));
@@ -240,9 +248,10 @@ class RoadCampScene implements CampScene {
     retireEngine(this.engine, () => this.scene.dispose());
   }
 
-  /** Has the viewer go to the fighter picked, and with them, when something has sent them elsewhere, such as a wound to a sickbed or a death to their grave. */
+  /** Has the viewer go to whoever is picked, and with them, when something has sent them elsewhere, such as a wound to a sickbed or a death to their grave. */
   private followPicked(belong: ReadonlyMap<string, GroundPoint>, places: readonly { readonly id: string; readonly ground: Vector3 }[]): void {
-    const picked = this.model?.selected?.kind === "fighter" ? this.model.selected.id : "";
+    const selected = this.model?.selected;
+    const picked = selected?.kind === "fighter" || selected?.kind === "villager" ? selected.id : "";
     const [before, now] = [this.belonged.get(picked), belong.get(picked)];
     this.belonged = belong;
     if (this.followed !== picked) this.followed = null;
@@ -253,10 +262,10 @@ class RoadCampScene implements CampScene {
   }
 
   /** Keeps the buttons and rings of those on the move with them, and the viewer with the one they go with. */
-  private goWith(walkers: readonly FighterPlace[]): void {
+  private goWith(walkers: readonly PersonsPlace[]): void {
     if (walkers.length === 0) return;
     for (const place of walkers) {
-      this.layFighter(place);
+      this.layPerson(place);
       if (place.id === this.followed) this.stage?.camera.see(place.ground);
     }
     this.ringPicked();
@@ -435,19 +444,30 @@ class RoadCampScene implements CampScene {
     }
   }
 
-  private showFighter(place: FighterPlace): void {
-    const { id, ground } = place;
-    const fighter = this.model?.band.find((member) => member.id === id);
-    if (!fighter) return;
-    const { name, role } = fighter.figure;
-    const button = this.pickable(`fighter ${id}`, { kind: "fighter", id }, "camp-figure-button", `${name}, ${role}`, ground, RING.fighter, { "data-fighter": id, "data-focus": `fighter:${id}` });
+  private showPerson(place: PersonsPlace): void {
+    const person = this.whoIs(place.id);
+    if (!person) return;
+    const { kind, id, name, role } = person;
+    const button = this.pickable(this.nameOf(id), { kind, id }, "camp-figure-button", `${name}, ${role}`, place.ground, RING.person, { [`data-${kind}`]: id, "data-focus": `${kind}:${id}` });
     button.replaceChildren(el("span", { className: "plate" }, name));
-    this.layFighter(place);
+    this.layPerson(place);
   }
 
-  /** Lays a fighter's button and ring where they are. */
-  private layFighter({ id, ground, raised, tall, wide }: FighterPlace): void {
-    const name = `fighter ${id}`;
+  /** What somebody on their feet is called among what can be picked. */
+  private nameOf(id: string): string {
+    return `${this.look.villager(id) ? "villager" : "fighter"} ${id}`;
+  }
+
+  private whoIs(id: string): Person | null {
+    const fighter = this.model?.band.find((member) => member.id === id);
+    if (fighter) return { kind: "fighter", id, name: fighter.figure.name, role: fighter.figure.role };
+    const villager = this.look.villager(id);
+    return villager && { kind: "villager", id, name: villager.name, role: villager.trade };
+  }
+
+  /** Lays somebody's button and ring where they are. */
+  private layPerson({ id, ground, raised, tall, wide }: PersonsPlace): void {
+    const name = this.nameOf(id);
     const pickable = this.pickables.get(name);
     if (!pickable) return;
     this.pickables.set(name, { ...pickable, at: ground.add(new Vector3(0, raised, 0)) });

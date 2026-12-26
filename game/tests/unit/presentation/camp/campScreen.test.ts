@@ -255,6 +255,28 @@ describe("the camp screen", () => {
     expect(sceneNow().shown.at(-1)?.selected).toBeNull();
   });
 
+  it("has a villager who is picked say something, something else each time, and tell no more of the game than that", async () => {
+    open();
+    await settle();
+    const said = () => card()?.querySelector(".saying")?.textContent;
+    const goOn = () => card()?.querySelector<HTMLButtonElement>("button")?.click();
+    sceneNow().pick({ kind: "villager", id: "smith" });
+    expect(card()?.getAttribute("data-villager-card")).toBe("smith");
+    expect(card()?.textContent).toContain("Work of a smith");
+    const first = said();
+    screen.render(model, (intent) => intents.push(intent));
+    expect(said()).toBe(first);
+    goOn();
+    expect(said()).not.toBe(first);
+    sceneNow().pick(null);
+    sceneNow().pick({ kind: "villager", id: "smith" });
+    expect(said()).toBe(first);
+    expect(intents).toEqual([]);
+    // Nobody by that name lives here.
+    sceneNow().pick({ kind: "villager", id: "stranger" });
+    expect(card()).toBeNull();
+  });
+
   it("closes the card on a click beside everything in the camp, with a click's sound only where there is one to close", async () => {
     open();
     await settle();

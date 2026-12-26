@@ -5,7 +5,7 @@ import type { MissionCardModel } from "../../../../src/application/view/viewMode
 import type { CampPictures, CampSceneMaker, CampSceneModel, SceneBuilding, SceneFighter, SheetMaker } from "../../../../src/presentation/camp/campScene";
 import type { CampStyle } from "../../../../src/presentation/camp/campStyles";
 import { CampStyles } from "../../../../src/presentation/camp/campStyles";
-import type { CampFigure, CampLook } from "../../../../src/presentation/camp/road/campLook";
+import type { CampFigure, CampLook, Likeness, Villager } from "../../../../src/presentation/camp/road/campLook";
 import type { BuildingLife, Gathering } from "../../../../src/presentation/camp/road/gathering";
 
 // A small made-up camp for the camp's tests: two groups to sit in, a healer, a smithy and a shrine.
@@ -23,17 +23,22 @@ export const YARD: Gathering = {
     { group: "dice", x: 4, z: 0, doing: "nod", alone: "lean" },
   ],
   beds: [{ x: -6, z: 0, turn: 0 }, { x: -7, z: 0, turn: 0 }],
+  villagers: [{ villager: "porter", x: 6, z: -2, turn: 10, doing: "fold-arms" }],
   hire: { x: 1, z: -3 },
 };
 
 const LIVES: Readonly<Record<string, BuildingLife>> = {
-  healer: { beds: [{ x: 1, out: 3, turn: 0 }, { x: 2.5, out: 3, turn: 0 }], posts: [{ x: 0, out: 2, turn: 0, doing: "stand", suits: ["hag"] }] },
-  smithy: { posts: [{ x: 0, out: 2, turn: 180, doing: "hammer", suits: ["brute"], levels: [1] }, { x: 0, out: 3, turn: 180, doing: "hammer", suits: ["brute"], levels: [2] }] },
+  healer: { keepers: [{ villager: "bonesetter", x: 1, out: 2, turn: 0, doing: "stand", tends: true }], beds: [{ x: 1, out: 3, turn: 0 }, { x: 2.5, out: 3, turn: 0 }], posts: [{ x: 0, out: 2, turn: 0, doing: "stand", suits: ["hag"] }] },
+  smithy: { keepers: [{ villager: "smith", x: 1, out: 2, turn: 180, doing: "hammer", levels: [1] }, { villager: "smith", x: 1, out: 3, turn: 180, doing: "hammer", levels: [2] }], posts: [{ x: 0, out: 2, turn: 180, doing: "hammer", suits: ["brute"], levels: [1] }, { x: 0, out: 3, turn: 180, doing: "hammer", suits: ["brute"], levels: [2] }] },
 };
 
 /** Where the camp's moves are. */
 export const CAMP_CLIPS = "/clips.glb";
 export const WOMAN: CampFigure = { body: "/figure.glb", show: ["body", "head"], tints: {}, held: [{ model: "/pan.glb", bone: "socket_hand_r", fit: null }], campClips: CAMP_CLIPS };
+
+const VILLAGERS: Readonly<Record<string, Villager>> = Object.fromEntries(["porter", "bonesetter", "smith", "priest", "undertaker"].map((id) => [id, { id, name: `The ${id}`, trade: `Work of a ${id}`, sayings: ["Hot today.", "Hotter tomorrow."], lendsAHand: id === "porter" }]));
+/** Whose likeness it is: the fighter's type or the villager. */
+export const whoIsIn = (likeness: Likeness): string => ("villagerId" in likeness ? likeness.villagerId : likeness.recruitId);
 
 /** What the made-up camp is made of; fighters of the type "ghost" have no figure. */
 export const LOOK: CampLook = {
@@ -45,7 +50,9 @@ export const LOOK: CampLook = {
   sceneryModel: (model) => `/${model}.glb`,
   buildingModel: (id, level) => (id === "shrine" ? null : `/${id}-${level}.glb`),
   lifeAt: (id) => LIVES[id] ?? {},
-  figureOf: ({ recruitId }) => (recruitId === "ghost" ? null : WOMAN),
+  cemeteryLife: { gate: [{ villager: "priest", x: -2, out: 1, turn: 0, doing: "stand" }], graveside: [{ villager: "undertaker", x: -1, out: 1.5, turn: 135, doing: "stand" }] },
+  villager: (id) => VILLAGERS[id] ?? null,
+  figureOf: (likeness) => (whoIsIn(likeness) === "ghost" ? null : WOMAN),
 };
 
 export const building = (id: string, level: number, more: Partial<SceneBuilding> = {}): SceneBuilding => ({
@@ -77,7 +84,7 @@ export const CAMP: CampSceneModel = {
 
 /** Pictures named for whom they show; none of a "ghost". */
 export const PICTURES: CampPictures = {
-  fighter: (_look, { recruitId }, wounded) => Promise.resolve(recruitId === "ghost" ? null : `${recruitId}${wounded ? "-hurt" : ""}.png`),
+  fighter: (_look, likeness, wounded) => Promise.resolve(whoIsIn(likeness) === "ghost" ? null : `${whoIsIn(likeness)}${wounded ? "-hurt" : ""}.png`),
 };
 
 const notDrawnHere = () => Promise.reject(new Error("not drawn here"));

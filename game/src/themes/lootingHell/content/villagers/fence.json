@@ -1,0 +1,56 @@
+{
+  "id": "fence",
+  "name": "The Fence",
+  "trade": "Asks no questions about what you bring",
+  "sayings": [
+    "Never seen it before. Neither have you. Good.",
+    "That is a saint's toe? I have nine of those.",
+    "The price is the price. The other price is for friends. We are not friends.",
+    "If anybody asks, I sell turnips."
+  ],
+  "figure": {
+    "id": "fence",
+    "body": {
+      "build": "man",
+      "skin": "#c79a7c",
+      "bone": "#d6c69e",
+      "stoutness": 0
+    },
+    "head": {
+      "head": "head-young",
+      "furColour": "#6b5a4a",
+      "scar": "eye",
+      "mark": "none",
+      "hair": "none",
+      "hairColour": "#4a3a2e",
+      "beard": "none",
+      "beardColour": "#4a3a2e",
+      "hat": "hat-hood",
+      "hatColour": "#4a2a3a",
+      "mask": "none"
+    },
+    "clothes": {
+      "main": "tunic",
+      "mainColour": "#6a5226",
+      "legs": "trousers",
+      "legsColour": "#2f2b2e",
+      "over": "jerkin",
+      "apron": "none",
+      "belt": "belt",
+      "ribs": "none",
+      "neck": "none",
+      "neckColour": "#6b2a22",
+      "back": "cloak",
+      "backColour": "#4a2a3a",
+      "shoulder": "none",
+      "arms": "none",
+      "armsColour": "#d8cbb0",
+      "feet": "boots",
+      "feetColour": "#b5a68c"
+    },
+    "hands": {
+      "right": null,
+      "left": null
+    }
+  }
+}

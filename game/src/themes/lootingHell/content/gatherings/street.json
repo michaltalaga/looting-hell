@@ -60,5 +60,9 @@
     { "x": -11.1, "z": 0.5, "turn": 28 },
     { "x": -12.6, "z": 0.2, "turn": 28 }
   ],
+  "villagers": [
+    { "villager": "ragpicker", "x": 10.5, "z": -2.2, "turn": 150, "doing": "crouch" },
+    { "villager": "porter", "x": -11.3, "z": -1.5, "turn": 20, "doing": "fold-arms" }
+  ],
   "hire": { "x": 2.9, "z": -4.8 }
 }

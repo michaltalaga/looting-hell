@@ -12,6 +12,7 @@ import { injured } from "../../../src/presentation/battle/injuredFigure";
 import { openingOnBand } from "../../../src/presentation/battle/tactics/openingView";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
+import { DRESSED_FIGHTERS } from "../support/dressedFighters";
 import { context, mustered, updateFighter } from "../support/fixtures";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
@@ -28,8 +29,8 @@ function meshesIn(url: string): ReadonlySet<string> {
 }
 
 describe("the lasting injuries of the rules", () => {
-  it.each(LOOKS)("all show on every dressed figure in %s, by meshes its model has", (_look, figures, models) => {
-    for (const [id, { body }] of Object.entries(models)) {
+  it.each(LOOKS)("all show on every dressed figure that fights in %s, by meshes its model has", (_look, figures, models) => {
+    for (const [id, { body }] of Object.entries(models).filter(([kind]) => DRESSED_FIGHTERS.includes(kind))) {
       const whole = figures(id)!;
       const meshes = meshesIn(body);
       for (const injury of LASTING) {

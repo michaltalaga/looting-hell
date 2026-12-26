@@ -1,0 +1,56 @@
+{
+  "id": "bonesetter",
+  "name": "The Bonesetter",
+  "trade": "Mends whoever can still be mended",
+  "sayings": [
+    "Two arms, two legs. You would be surprised how rarely I count to four.",
+    "Bite on this. No, not yet. I am only cleaning it.",
+    "I trained in Leuven. Until they asked me to stop.",
+    "Wine for the wound, wine for the patient, and what is left for me."
+  ],
+  "figure": {
+    "id": "bonesetter",
+    "body": {
+      "build": "man",
+      "skin": "#c9a68c",
+      "bone": "#d6c69e",
+      "stoutness": 15
+    },
+    "head": {
+      "head": "head-young",
+      "furColour": "#6b5a4a",
+      "scar": "none",
+      "mark": "none",
+      "hair": "none",
+      "hairColour": "#4a3a2e",
+      "beard": "beard",
+      "beardColour": "#2f2620",
+      "hat": "hat-coif",
+      "hatColour": "#a39a86",
+      "mask": "none"
+    },
+    "clothes": {
+      "main": "dress",
+      "mainColour": "#4a3230",
+      "legs": "trousers",
+      "legsColour": "#4a4038",
+      "over": "none",
+      "apron": "apron",
+      "belt": "belt",
+      "ribs": "none",
+      "neck": "none",
+      "neckColour": "#6b2a22",
+      "back": "none",
+      "backColour": "#3a3430",
+      "shoulder": "none",
+      "arms": "wraps-arms",
+      "armsColour": "#b5a68c",
+      "feet": "boots",
+      "feetColour": "#b5a68c"
+    },
+    "hands": {
+      "right": "knife",
+      "left": null
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "id": "relic-keeper",
+  "name": "The Relic Keeper",
+  "trade": "Dusts the saints, or what there is of them",
+  "sayings": [
+    "Touch the toe for luck. Not that one. That one is mine.",
+    "Saint Servatius had three elbows. I have the papers.",
+    "The candles burn low when a demon lies. Or when there is a draught.",
+    "Leave a coin. The saints notice. So do I."
+  ],
+  "figure": {
+    "id": "relic-keeper",
+    "body": {
+      "build": "woman",
+      "skin": "#cdb8a4",
+      "bone": "#d6c69e",
+      "stoutness": 5
+    },
+    "head": {
+      "head": "head-old",
+      "furColour": "#6b5a4a",
+      "scar": "none",
+      "mark": "none",
+      "hair": "hair-matted",
+      "hairColour": "#a39a86",
+      "beard": "none",
+      "beardColour": "#4a3a2e",
+      "hat": "hat-candles",
+      "hatColour": "#6e6558",
+      "mask": "none"
+    },
+    "clothes": {
+      "main": "dress",
+      "mainColour": "#8d8372",
+      "legs": "trousers",
+      "legsColour": "#4a4038",
+      "over": "none",
+      "apron": "none",
+      "belt": "none",
+      "ribs": "none",
+      "neck": "scarf",
+      "neckColour": "#4a3a4a",
+      "back": "cloak",
+      "backColour": "#5a5248",
+      "shoulder": "none",
+      "arms": "none",
+      "armsColour": "#d8cbb0",
+      "feet": "wraps-feet",
+      "feetColour": "#b5a68c"
+    },
+    "hands": {
+      "right": null,
+      "left": null
+    }
+  }
+}

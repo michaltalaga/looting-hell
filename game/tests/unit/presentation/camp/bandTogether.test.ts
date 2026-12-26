@@ -1,13 +1,12 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import type { CampPictures } from "../../../../src/presentation/camp/campScene";
 import { bandTogether, nobodyTogether } from "../../../../src/presentation/camp/bandTogether";
 import type { StandingBand } from "../../../../src/presentation/camp/bandTogether";
 import { largestIn } from "../../../../src/presentation/camp/groupPortrait";
-import { fighter, LOOK, settle } from "./campFixtures";
+import { fighter, LOOK, PICTURES, settle } from "./campFixtures";
 
 const BAND = [fighter("Griet", { leader: true, recruitId: "leader" }), fighter("Aechte", { recovering: true }), fighter("Baet"), fighter("Trui", { recruitId: "ghost" }), fighter("Lijn"), fighter("Neel")];
-const pictures: CampPictures = { fighter: (_look, { recruitId }, recovering) => Promise.resolve(recruitId === "ghost" ? null : `${recruitId}${recovering ? "-hurt" : ""}.png`) };
+const pictures = PICTURES;
 
 describe("a band shown together", () => {
   let band: StandingBand;

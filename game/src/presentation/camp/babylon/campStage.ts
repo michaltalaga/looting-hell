@@ -8,6 +8,7 @@ import type { Stance } from "../onFoot/performer";
 import { isLow } from "../onFoot/upAndDown";
 import type { Obstacle } from "../onFoot/wayRound";
 import { arrangeBand } from "../road/arrangeBand";
+import { arrangeVillagers } from "../road/arrangeVillagers";
 import { worksOf } from "../road/buildingWorks";
 import type { CampFigure, CampLook } from "../road/campLook";
 import { CEMETERY_GATE, layCemetery, markerOf, MARKERS } from "../road/cemetery";
@@ -32,13 +33,13 @@ import { RoadCamera } from "./roadCamera";
 import type { PicturePart } from "./roadCamera";
 import { groundUnderfoot } from "./roadLand";
 
-/** What a fighter covers to the pointer, from the ground up: so tall, in metres, and this share of it wide. Whoever lies down covers their bed. */
+/** What somebody covers to the pointer, from the ground up: so tall, in metres, and this share of it wide. Whoever lies down covers their bed. */
 const TAKES = { standing: { tall: 1.85, wide: 0.62 }, low: { tall: 1.25, wide: 0.62 }, lying: { tall: 1, wide: 1.5 } } as const;
 /** So many of one figure may be on the move at once with each move flowing into the next; the moves of any more change at once. */
 const FLOWING = 8;
 
-/** Where a fighter is in the camp, and what they cover there to the pointer. */
-export interface FighterPlace {
+/** Where a fighter or a villager is in the camp, and what they cover there to the pointer. */
+export interface PersonsPlace {
   readonly id: string;
   readonly ground: Vector3;
   /** How high over the ground what they are on is, such as a bed, in metres. */
@@ -48,7 +49,7 @@ export interface FighterPlace {
   readonly wide: number;
 }
 
-export function placeOf({ id, x, z, pose }: Stance & { readonly id: string }, plan: RoadPlan): FighterPlace {
+export function placeOf({ id, x, z, pose }: Stance & { readonly id: string }, plan: RoadPlan): PersonsPlace {
   const takes = pose.raised > 0 ? TAKES.lying : isLow(pose) ? TAKES.low : TAKES.standing;
   return { id, ground: pointAt({ x, z }, groundUnderfoot(plan, { x, z })), raised: pose.raised, ...takes };
 }
@@ -96,7 +97,7 @@ export class CampStage implements Curtained {
   private readonly onlooker: Onlooker;
   private readonly goings: Goings;
   private readonly stream = theStream();
-  /** How everybody in the band looks, by their ids; null for one with no figure. */
+  /** How everybody in the camp looks, by their ids; null for one with no figure. */
   private figures: ReadonlyMap<string, CampFigure | null> = new Map();
   /** Each of the dead's grave, by their ids: what it was put down as, and which of the graves of that kind it is. */
   private graves: ReadonlyMap<string, { readonly of: string; readonly copy: number }> = new Map();
@@ -189,6 +190,8 @@ export class CampStage implements Curtained {
         const grave = this.graves.get(target.id);
         return grave ? this.models.outlineOf(grave.of, grave.copy) : this.band.roomOf(target.id);
       }
+      case "villager":
+        return this.band.roomOf(target.id);
       case "hire":
         return [];
     }
@@ -205,21 +208,22 @@ export class CampStage implements Curtained {
       const standing = this.sites.levelOf(id);
       return plot && standing > 0 ? [{ plot, level: standing, life: look.lifeAt(id) }] : [];
     });
-    const arrangement = this.whereabouts.band = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively, this.whereabouts.band);
-    this.figures = new Map(model.band.map((fighter) => [fighter.id, look.figureOf(fighter)]));
-    this.goings.settle(arrangement, isLookedAt && this.isPeopled ? look.gathering.hire : null);
+    const band = this.whereabouts.band = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively, this.whereabouts.band);
+    const villagers = arrangeVillagers(look, { buildings: lively, cemetery: layCemetery(model.dead.length), bedside: band.bedside });
+    this.figures = new Map([...model.band.map((fighter) => [fighter.id, look.figureOf(fighter)] as const), ...villagers.map(({ id }) => [id, look.figureOf({ villagerId: id })] as const)]);
+    this.goings.settle({ ...band, villagers }, isLookedAt && this.isPeopled ? look.gathering.hire : null);
     this.isPeopled = true;
     this.stand();
-    return new Map(arrangement.fighters.map(({ id, x, z }) => [id, { x, z }]));
+    return new Map([...band.fighters, ...villagers].map(({ id, x, z }) => [id, { x, z }]));
   }
 
   /** Where everybody is now, and how much of the picture they take there. */
-  get places(): readonly FighterPlace[] {
+  get places(): readonly PersonsPlace[] {
     return [...this.figures.keys()].flatMap((id) => this.placeNow(id));
   }
 
   /** The same of those who moved in the last update. */
-  get walkers(): readonly FighterPlace[] {
+  get walkers(): readonly PersonsPlace[] {
     return this.walking.flatMap((id) => this.placeNow(id));
   }
 
@@ -270,7 +274,7 @@ export class CampStage implements Curtained {
     this.drawing.draw(this.band);
   }
 
-  private placeNow(id: string): readonly FighterPlace[] {
+  private placeNow(id: string): readonly PersonsPlace[] {
     const stance = this.goings.stanceOf(id);
     return stance ? [placeOf({ ...stance, id }, this.plan)] : [];
   }

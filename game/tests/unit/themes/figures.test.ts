@@ -22,5 +22,6 @@ describe("the dressed figures a warband's file holds", () => {
   it("each say which body they stand on, a skeleton that foes field among them", () => {
     for (const { figure } of [...MAD_MEGS_MOB.recruits, ...LANDSKNECHTS.recruits]) expect(FIGURE_BUILDS.get(figure!)).toMatch(/^(woman|man)$/);
     expect(FIGURE_BUILDS.get("nailed-skeleton")).toBe("skeleton");
+    expect(FIGURE_BUILDS.get("undertaker")).toBe("man");
   });
 });

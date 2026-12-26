@@ -28,6 +28,13 @@ export interface Seat extends GroundPoint {
   readonly turn?: number;
 }
 
+/** Where a villager stands, and what they do there. */
+export interface VillagerPlace extends Standing {
+  /** Who of the villagers, by id. */
+  readonly villager: string;
+  readonly doing: Doing;
+}
+
 /** Where a band gathers, such as a street or a tavern: what stands there, and where fighters stand, sit and lie among it. Data, chosen for each warband. */
 export interface Gathering {
   readonly id: string;
@@ -40,8 +47,18 @@ export interface Gathering {
   readonly seats: readonly Seat[];
   /** Where the wounded lie while the camp has no healer. */
   readonly beds: readonly Standing[];
+  /** Those of the villagers who are about whatever was built: some can always lend a hand. */
+  readonly villagers: readonly VillagerPlace[];
   /** Where somebody new would come in. */
   readonly hire: GroundPoint;
+}
+
+/** Who looks after the cemetery. */
+export interface CemeteryLife {
+  /** By its gate. */
+  readonly gate: readonly Keeper[];
+  /** By the grave dug for the next, or by the last one once there is no more room. */
+  readonly graveside: readonly Keeper[];
 }
 
 /** The board the missions are nailed to, where one stands. */
@@ -49,17 +66,32 @@ export function missionBoardOf({ scenery }: Gathering): Scenery | undefined {
   return scenery.find(({ opens }) => opens === "missions");
 }
 
-/** A place at a building, for the kinds of fighter it suits. */
-export interface Post extends Beside {
+/** A place beside something in the camp where somebody does something. */
+export interface Job extends Beside {
   readonly doing: Doing;
-  /** The fighter types that take it, by id. */
-  readonly suits: readonly string[];
   /** The levels of the building it is there at; without them, all. */
   readonly levels?: readonly number[];
 }
 
-/** What goes on at one building: who works or idles there, and, at a healer's, where the wounded lie. */
+export const isThere = ({ levels }: Job, level: number): boolean => level > 0 && (levels?.includes(level) ?? true);
+
+/** A place at a building, for the kinds of fighter it suits. */
+export interface Post extends Job {
+  /** The fighter types that take it, by id. */
+  readonly suits: readonly string[];
+}
+
+/** A villager's place at what they look after. */
+export interface Keeper extends Job {
+  /** Who of the villagers, by id. */
+  readonly villager: string;
+  /** Whether they look after the wounded whenever there are any. */
+  readonly tends?: boolean;
+}
+
+/** What goes on at one building: who keeps it, which of the band work or idle there, and, at a healer's, where the wounded lie. */
 export interface BuildingLife {
+  readonly keepers?: readonly Keeper[];
   readonly posts?: readonly Post[];
   readonly beds?: readonly Beside[];
 }

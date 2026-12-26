@@ -10,7 +10,7 @@ import { BATTLE_MODELS, battleFigures, battleModel, drawnFrom } from "./battleFi
 import type { BattleFigure } from "./battleFigures.ts";
 
 /** The content a figure is put together from. */
-const COLLECTIONS: readonly string[] = ["parts", "warbands", "figures"];
+const COLLECTIONS: readonly string[] = ["parts", "warbands", "villagers", "figures"];
 /** Where the game reads which models each look draws a figure from. */
 const LIST = "src/themes/trialBattle/content/dressedFigures.json";
 /** Pictures of the camp's fighters taken ahead (`npm run bake:pictures`), each named for the model it shows and what is wrong with them (`src/presentation/camp/pictureNames.ts`). */

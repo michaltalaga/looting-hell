@@ -1,4 +1,48 @@
 {
+  "alewife": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/alewife.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/ladle.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/alewife.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/sculpted/held/ladle.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
   "arquebusier": {
     "smooth": {
       "body": "models/trial/dressed/smooth/arquebusier.glb",
@@ -47,6 +91,50 @@
       "held": [
         {
           "model": "models/trial/dressed/sculpted/held/arquebus.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "bonesetter": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/bonesetter.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/knife.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/bonesetter.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/sculpted/held/knife.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -437,6 +525,16 @@
       ]
     }
   },
+  "drillmaster": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/drillmaster.glb",
+      "held": []
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/drillmaster.glb",
+      "held": []
+    }
+  },
   "drummer": {
     "smooth": {
       "body": "models/trial/dressed/smooth/drummer.glb",
@@ -500,6 +598,16 @@
           }
         }
       ]
+    }
+  },
+  "fence": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/fence.glb",
+      "held": []
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/fence.glb",
+      "held": []
     }
   },
   "fiend": {
@@ -1005,6 +1113,16 @@
       ]
     }
   },
+  "laundress": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/laundress.glb",
+      "held": []
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/laundress.glb",
+      "held": []
+    }
+  },
   "looter": {
     "smooth": {
       "body": "models/trial/dressed/smooth/looter.glb",
@@ -1494,6 +1612,80 @@
       ]
     }
   },
+  "porter": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/porter.glb",
+      "held": []
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/porter.glb",
+      "held": []
+    }
+  },
+  "priest": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/priest.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/handbell.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/priest.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/sculpted/held/handbell.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "ragpicker": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/ragpicker.glb",
+      "held": []
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/ragpicker.glb",
+      "held": []
+    }
+  },
+  "relic-keeper": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/relic-keeper.glb",
+      "held": []
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/relic-keeper.glb",
+      "held": []
+    }
+  },
   "ringer": {
     "smooth": {
       "body": "models/trial/dressed/smooth/ringer.glb",
@@ -1680,6 +1872,148 @@
             "turn": {
               "x": 0,
               "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "smith": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/smith.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/mallet.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/smith.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/sculpted/held/mallet.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "sutler": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/sutler.glb",
+      "held": []
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/sutler.glb",
+      "held": []
+    }
+  },
+  "undertaker": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/undertaker.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/spade.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/undertaker.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/sculpted/held/spade.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "watchman": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/watchman.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/halberd.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/watchman.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/sculpted/held/halberd.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
               "z": 0
             },
             "offset": {

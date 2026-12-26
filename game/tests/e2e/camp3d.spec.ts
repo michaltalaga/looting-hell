@@ -1,4 +1,4 @@
-import { KIT_LAYOUT, band, card, funds, scene } from "./campPage.ts";
+import { KIT_LAYOUT, band, card, funds, scene, villagers } from "./campPage.ts";
 import type { Locator, Page } from "@playwright/test";
 import { drawingsWhile } from "./drawings.ts";
 import { expectToFit } from "./fit.ts";
@@ -52,6 +52,8 @@ const plate = (page: Page, id: string) => scene(page).locator(`[data-plot="${id}
 /** What covers a thing itself in the picture, such as `fighter <id>`. */
 const covering = (page: Page, thing: string) => scene(page).locator(`[data-covers="${thing}"]`);
 const house = (page: Page, id: string) => covering(page, `building ${id}`);
+/** Somebody of the camp who isn't in the band. */
+const villager = (page: Page, id: string) => villagers(page).and(page.locator(`[data-villager="${id}"]`));
 
 async function openCamp(page: Page, warband?: string): Promise<void> {
   await startGame(page, warband);
@@ -125,12 +127,13 @@ test("the camp opens on its road, where every building and every fighter can be 
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("camp-3d.png", { ...KIT_LAYOUT, ...DRAWN });
 
-  // Nobody stands so that another can't be clicked.
-  const hidden = await fighters.evaluateAll((all) =>
-    all.filter((fighter) => {
-      const { x, y, width, height } = fighter.getBoundingClientRect();
-      return document.elementFromPoint(x + width / 2, y + height / 2)?.closest("button") !== fighter;
-    }).map((fighter) => fighter.getAttribute("aria-label"))
+  // Nobody stands so that another can't be clicked. The villagers of the cemetery are out of the picture here.
+  const hidden = await fighters.or(villagers(page)).evaluateAll((all) =>
+    all.filter((person) => {
+      const { x, y, width, height } = person.getBoundingClientRect();
+      const [across, down] = [x + width / 2, y + height / 2];
+      return across > 0 && document.elementFromPoint(across, down)?.closest("button") !== person;
+    }).map((person) => person.getAttribute("aria-label"))
   );
   expect(hidden).toEqual([]);
 
@@ -157,6 +160,7 @@ test("the camp opens on its road, where every building and every fighter can be 
   await page.mouse.click(BARE.x, BARE.y);
   await expect(page.locator("[data-fighter-card]")).toHaveCount(0);
   await expect(fighters.last()).toHaveAttribute("aria-pressed", "false");
+  await expect(villager(page, "alewife")).toHaveCount(0);
   await house(page, "gaping-jaw").click();
   await page.getByRole("button", { name: "Build · 160 gold" }).click();
   await expect(funds(page)).toHaveText("340");
@@ -164,15 +168,35 @@ test("the camp opens on its road, where every building and every fighter can be 
   await expect(scene(page)).toHaveAttribute("data-state", "building", LOADED);
   await expect(scene(page)).toHaveAttribute("data-state", "ready", BUILT);
   await expect(plate(page, "gaping-jaw")).toHaveClass(/status-built/);
+  // Whoever keeps it comes with it.
+  await expect(villager(page, "alewife")).toHaveCount(1);
 
   await page.reload();
   await expect(scene(page)).toHaveAttribute("data-scene", "camp", LOADED);
 });
 
-test("whatever the mouse is on in the camp lights up: a fighter, the board of missions", async ({ page }) => {
+test("whatever the mouse is on in the camp lights up: a fighter, a villager, the board of missions", async ({ page }) => {
   await openCamp(page);
   const leader = await band(page).first().getAttribute("data-fighter");
-  for (const thing of [`fighter ${leader}`, "missions"]) await expectToLightUp(page, thing);
+  for (const thing of [`fighter ${leader}`, "villager porter", "missions"]) await expectToLightUp(page, thing);
+});
+
+test("a click on a villager has them talk, and on again", async ({ page }) => {
+  await openCamp(page);
+  const porter = villager(page, "porter");
+  await porter.click();
+  await expect(porter).toHaveAttribute("aria-pressed", "true");
+  const talk = page.locator("[data-villager-card='porter']");
+  await expectPicturesShown(talk.locator("img"));
+  await expect(talk).toHaveScreenshot("villager.png", { ...KIT_LAYOUT, ...DRAWN });
+  const saying = talk.getByRole("status");
+  const first = await saying.textContent();
+  expect(first).not.toBe("");
+  await talk.getByRole("button", { name: "Talk on" }).click();
+  await expect(saying).not.toHaveText(first ?? "");
+  await page.mouse.click(BARE.x, BARE.y);
+  await expect(talk).toHaveCount(0);
+  await expect(porter).toHaveAttribute("aria-pressed", "false");
 });
 
 /** Writes down in every frame from now on how far the last fighter of the band is seen from the bonesetter's tent: so many times its width, wherever they are looked at from. */

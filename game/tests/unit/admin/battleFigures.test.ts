@@ -36,7 +36,7 @@ describe("the game's models of its dressed figures", () => {
 
   beforeEach(() => {
     game = mkdtempSync(join(tmpdir(), "figures-"));
-    for (const folder of ["parts", "warbands", "figures"]) cpSync(join(GAME, "src/themes/lootingHell/content", folder), join(game, "src/themes/lootingHell/content", folder), { recursive: true });
+    for (const folder of ["parts", "warbands", "villagers", "figures"]) cpSync(join(GAME, "src/themes/lootingHell/content", folder), join(game, "src/themes/lootingHell/content", folder), { recursive: true });
     for (const folder of ["public/models/parts", "public/models/wardrobe", MODELS, PICTURES]) emptyCopy(game, folder);
     for (const file of [LIST, MADE_FROM]) cpSync(join(GAME, file), join(game, file));
     files = new FigureFiles(game);

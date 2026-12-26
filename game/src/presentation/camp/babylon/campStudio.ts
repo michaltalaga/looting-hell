@@ -19,6 +19,8 @@ const SHOT = { width: 360, height: 640, metres: 2, away: 9, down: 0.06 } as cons
 const WITH_WEAPON = 1.25;
 /** How much floor shows before a fighter's feet, in metres. */
 const FLOOR = 0.12;
+/** Whoever has their picture taken stands alone, so any name does. */
+const SITTER = "sitter";
 /** The way a fighter is turned to the camera, in degrees. */
 const TURNED = -26;
 
@@ -46,7 +48,7 @@ export class CampStudio implements PictureTaker {
       const band = new CampBand(scene, new ModelLibrary(scene, this.readModel), drawing);
       // Held at its start, or the picture would show whatever it does by the way.
       const pose = { ...POSES[wounded ? "crouch" : "stand"], at: 0 };
-      band.show([{ id: fighter.recruitId, figure, pose, x: 0, z: 0, turn: TURNED, height: 0 }]);
+      band.show([{ id: SITTER, figure, pose, x: 0, z: 0, turn: TURNED, height: 0 }]);
       await until(() => {
         band.update(0);
         return !band.loading;

@@ -1,0 +1,57 @@
+{
+  "id": "porter",
+  "name": "The Porter",
+  "trade": "Carries whatever needs carrying",
+  "lendsAHand": true,
+  "sayings": [
+    "Everything is lighter downhill. Mind you, downhill from here is Hell.",
+    "A chest, a barrel, a cousin: it's all one to my back.",
+    "They say the Devil has a cart. I'd settle for the cart.",
+    "Ask me tomorrow. Today my knees do the talking."
+  ],
+  "figure": {
+    "id": "porter",
+    "body": {
+      "build": "man",
+      "skin": "#b98468",
+      "bone": "#d6c69e",
+      "stoutness": 40
+    },
+    "head": {
+      "head": "head-young",
+      "furColour": "#6b5a4a",
+      "scar": "none",
+      "mark": "none",
+      "hair": "hair-cropped",
+      "hairColour": "#5a3a20",
+      "beard": "beard",
+      "beardColour": "#5a3a20",
+      "hat": "none",
+      "hatColour": "#6e6558",
+      "mask": "none"
+    },
+    "clothes": {
+      "main": "tunic",
+      "mainColour": "#6a5a40",
+      "legs": "trousers",
+      "legsColour": "#3f3a33",
+      "over": "none",
+      "apron": "none",
+      "belt": "belt",
+      "ribs": "none",
+      "neck": "scarf",
+      "neckColour": "#4a4a3a",
+      "back": "none",
+      "backColour": "#3a3430",
+      "shoulder": "none",
+      "arms": "wraps-arms",
+      "armsColour": "#8d8372",
+      "feet": "wraps-feet",
+      "feetColour": "#8d8372"
+    },
+    "hands": {
+      "right": null,
+      "left": null
+    }
+  }
+}

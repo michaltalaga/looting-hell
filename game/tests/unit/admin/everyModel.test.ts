@@ -5,7 +5,7 @@ import { menuTree } from "../../../admin/editor/menu.ts";
 import type { MenuLeaf, MenuNode } from "../../../admin/editor/menu.ts";
 import { lootingHellContent } from "../../../admin/lootingHell/content.ts";
 import { drawnDesign } from "../../../admin/lootingHell/fighters/drawn/drawnDesign.ts";
-import { bandScene, campScene, figureScene, injuryScene, modelScene, partScene, propScene } from "../../../admin/lootingHell/looks/scenes.ts";
+import { bandScene, campScene, figureScene, injuryScene, modelScene, partScene, propScene, villagerScene } from "../../../admin/lootingHell/looks/scenes.ts";
 import type { Describe } from "../../../admin/lootingHell/looks/scenes.ts";
 import { wardrobeModel } from "../../../admin/lootingHell/wardrobe/figure.ts";
 import { BODIES } from "../../../admin/lootingHell/wardrobe/bodies.ts";
@@ -15,7 +15,7 @@ import { FilesView, MODELS, fileAt, gamePixels, gameRecords } from "./gameFiles.
 import { piecesFor } from "./wearable.ts";
 
 /** How each collection with models of its own shows a record. */
-const SCENES: Readonly<Record<string, Describe>> = { models: modelScene, injuries: injuryScene, warbands: bandScene, parts: partScene, props: propScene, camp: campScene };
+const SCENES: Readonly<Record<string, Describe>> = { models: modelScene, injuries: injuryScene, warbands: bandScene, villagers: villagerScene, parts: partScene, props: propScene, camp: campScene };
 
 /** The models no page of the editor shows, on purpose. Anything else in the game's models folder must be on one. */
 const NOT_SHOWN: Readonly<Record<string, RegExp>> = {

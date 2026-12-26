@@ -47,6 +47,16 @@
   "trial/dressed/smooth/brute-smashed-leg-wounded": "2e69c842b8055513",
   "trial/dressed/smooth/brute-mangled-hand": "39f6c65b86d3aaf8",
   "trial/dressed/smooth/brute-mangled-hand-wounded": "2e69c842b8055513",
+  "trial/dressed/smooth/ragpicker": "48309e725f90c76b",
+  "trial/dressed/smooth/porter": "7ec5896d159113e1",
+  "trial/dressed/smooth/priest": "6d9794579494db99",
+  "trial/dressed/smooth/undertaker": "be77f201324d58cf",
+  "trial/dressed/smooth/bonesetter": "6c4157d5c0395496",
+  "trial/dressed/smooth/watchman": "694e7d1f9dccbd33",
+  "trial/dressed/smooth/alewife": "81e0649955321a92",
+  "trial/dressed/smooth/smith": "95699dc4e9b8df45",
+  "trial/dressed/smooth/fence": "8c2cac12489cd5ff",
+  "trial/dressed/smooth/relic-keeper": "78f1e970ba94ea50",
   "trial/dressed/smooth/captain": "86e88caf18435e82",
   "trial/dressed/smooth/captain-wounded": "4d0d5a37e6dc1129",
   "trial/dressed/smooth/captain-lost-eye": "86e88caf18435e82",
@@ -94,5 +104,8 @@
   "trial/dressed/smooth/camp-follower-smashed-leg": "f723fd774a8aa67b",
   "trial/dressed/smooth/camp-follower-smashed-leg-wounded": "a9ea32c21434350d",
   "trial/dressed/smooth/camp-follower-mangled-hand": "f723fd774a8aa67b",
-  "trial/dressed/smooth/camp-follower-mangled-hand-wounded": "a9ea32c21434350d"
+  "trial/dressed/smooth/camp-follower-mangled-hand-wounded": "a9ea32c21434350d",
+  "trial/dressed/smooth/sutler": "937c2201874f333c",
+  "trial/dressed/smooth/laundress": "d6f46e69cdc3e23c",
+  "trial/dressed/smooth/drillmaster": "cbb4c18ae5e6fb44"
 }

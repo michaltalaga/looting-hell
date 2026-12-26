@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { arrangeBand } from "../../../../src/presentation/camp/road/arrangeBand";
+import type { CampFighter, LivelyPlace } from "../../../../src/presentation/camp/road/arrangeBand";
+import { arrangeVillagers, villagersOf } from "../../../../src/presentation/camp/road/arrangeVillagers";
+import { CEMETERY_GATE, layCemetery } from "../../../../src/presentation/camp/road/cemetery";
+import { layRoad } from "../../../../src/presentation/camp/road/roadPlan";
+import { LOOK, YARD } from "./campFixtures";
+
+const plan = layRoad([{ id: "smithy", heals: false }, { id: "healer", heals: true }]);
+const standing = (...levels: readonly (readonly [id: string, level: number])[]): readonly LivelyPlace[] => levels.map(([id, level]) => ({ plot: plan.plots.find((plot) => plot.id === id)!, level, life: LOOK.lifeAt(id) }));
+const ALWAYS = ["porter", "priest", "undertaker"];
+
+/** Who of the villagers is where, with these buildings, this many wounded and this many dead. */
+function about(buildings: readonly LivelyPlace[], { hurt = 0, dead = 0 } = {}) {
+  const band = Array.from({ length: hurt }, (_, index): CampFighter => ({ id: `f${index}`, recruitId: "rioter", leads: false, recovering: true, owed: false }));
+  const { bedside, beds } = arrangeBand(band, YARD, buildings);
+  const cemetery = layCemetery(dead);
+  const villagers = arrangeVillagers(LOOK, { buildings, cemetery, bedside });
+  return { ids: villagers.map(({ id }) => id).sort(), at: (id: string) => villagers.find((villager) => villager.id === id)!, beds, cemetery };
+}
+
+describe("the villagers about the camp", () => {
+  it("are there whatever was built and whoever is in the band, and more of them with every building that has a keeper", () => {
+    expect(about([]).ids).toEqual(ALWAYS);
+    expect(about(standing(["smithy", 1])).ids).toEqual([...ALWAYS, "smith"].sort());
+    expect(about(standing(["smithy", 0], ["healer", 1])).ids).toEqual([...ALWAYS, "bonesetter"].sort());
+    expect(about([]).at("porter")).toMatchObject({ x: 6, z: -2, turn: 10, doing: "fold-arms" });
+  });
+
+  it("have another place where their building has grown", () => {
+    const [low, high] = [about(standing(["smithy", 1])), about(standing(["smithy", 2]))];
+    expect(high.ids).toEqual(low.ids);
+    expect(high.at("smith").z).toBeLessThan(low.at("smith").z);
+  });
+
+  it("tend the wounded in the tent, one of the band doing it only without a healer", () => {
+    const tent = standing(["healer", 1]);
+    expect(about(tent).at("bonesetter").doing).toBe("stand");
+    const { at, beds } = about(tent, { hurt: 2 });
+    expect(at("bonesetter").doing).toBe("tend");
+    expect(Math.min(...beds.map(({ x, z }) => Math.hypot(at("bonesetter").x - x, at("bonesetter").z - z)))).toBeLessThan(1.2);
+    const band = ["hurt", "friend"].map((id): CampFighter => ({ id, recruitId: "rioter", leads: false, recovering: id === "hurt", owed: false }));
+    const doingOfFriend = (buildings: readonly LivelyPlace[]) => arrangeBand(band, YARD, buildings).fighters.find(({ id }) => id === "friend")?.doing;
+    expect(doingOfFriend([])).toBe("tend");
+    expect(doingOfFriend(tent)).not.toBe("tend");
+  });
+
+  it("keep the cemetery: one by its gate, and one by the grave dug for the next, however many lie there", () => {
+    for (const dead of [0, 1, 30]) {
+      const { at, cemetery: { open } } = about([], { dead });
+      expect(Math.hypot(at("priest").x - CEMETERY_GATE.x, at("priest").z - CEMETERY_GATE.z)).toBeLessThan(3);
+      expect(at("undertaker").x).toBeCloseTo(open!.x - 1);
+      expect(at("undertaker").z).toBeCloseTo(open!.z - 1.5);
+    }
+    // Once there is no more room, by the last grave.
+    const full = about([], { dead: 200 });
+    expect(full.cemetery.open).toBeNull();
+    expect(Math.hypot(full.at("undertaker").x - full.cemetery.graves.at(-1)!.x, full.at("undertaker").z - full.cemetery.graves.at(-1)!.z)).toBeLessThan(2);
+  });
+
+  it("are known before anything is built: each once, whatever levels a building may have", () => {
+    expect(villagersOf(LOOK, []).toSorted()).toEqual(ALWAYS);
+    expect(villagersOf(LOOK, ["smithy", "healer", "nowhere"]).toSorted()).toEqual([...ALWAYS, "bonesetter", "smith"].sort());
+  });
+});

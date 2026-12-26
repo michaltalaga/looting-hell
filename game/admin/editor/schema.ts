@@ -379,8 +379,8 @@ export interface RecordPanel {
   readonly section?: string;
   /** What its record's page is mostly looked at for, such as a figure being dressed: given more of the page's width, and taller. */
   readonly large?: boolean;
-  /** What of the item it shows is changed over it too, besides on the item's card: a group of the items of this list, such as how a fighter looks. */
-  readonly edits?: { readonly list: string; readonly group: string };
+  /** What of the thing it shows is changed over it too, besides on its card: a group of the items of this list, such as how a fighter looks, or without a list, of the record itself. */
+  readonly edits?: { readonly list?: string; readonly group: string };
   /** Draws into the element and keeps it up to date; returns what stops it. */
   mount(host: HTMLElement, view: PanelView): () => void;
 }

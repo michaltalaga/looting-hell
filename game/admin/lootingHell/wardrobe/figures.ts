@@ -47,15 +47,19 @@ export function newFigure(name: string, build: string, content: ContentSnapshot 
 /** A dressed figure, and whose it is in words. */
 export interface OwnedFigure {
   readonly figure: JsonObject;
+  /** Whether it is ever seen in a battle; if not, only across a camp. */
+  readonly fights: boolean;
   readonly owner: string;
   /** What it is called, without whose band it is in. */
   readonly name: string;
 }
 
-/** Every figure of the content: each warband's fighter types', then those put together ready, for foes. */
+/** Every figure of the content: each warband's fighter types', then the villagers' of their camps, then those put together ready, for foes. */
 export function figuresIn(content: ContentSnapshot): readonly OwnedFigure[] {
-  const fighters = (content.get("warbands") ?? []).flatMap((warband) => asArray(warband["recruits"]).filter(isJsonObject).filter((recruit) => isJsonObject(recruit["figure"])).map((recruit) => ({ figure: objectAt(recruit, "figure"), name: textOf(recruit["name"], idOf(recruit)) })).map((own) => ({ ...own, owner: `${textOf(warband["name"])}: ${own.name}` })));
-  return [...fighters, ...(content.get("figures") ?? []).map((figure) => ({ figure, name: textOf(figure["name"], idOf(figure)) })).map((own) => ({ ...own, owner: own.name }))];
+  const fighters = (content.get("warbands") ?? []).flatMap((warband) => asArray(warband["recruits"]).filter(isJsonObject).filter((recruit) => isJsonObject(recruit["figure"])).map((recruit) => ({ figure: objectAt(recruit, "figure"), name: textOf(recruit["name"], idOf(recruit)) })).map((own) => ({ ...own, owner: `${textOf(warband["name"])}: ${own.name}`, fights: true })));
+  const villagers = (content.get("villagers") ?? []).filter((villager) => isJsonObject(villager["figure"])).map((villager) => ({ figure: objectAt(villager, "figure"), name: textOf(villager["name"], idOf(villager)), fights: false }));
+  const ready = (content.get("figures") ?? []).map((figure) => ({ figure, name: textOf(figure["name"], idOf(figure)), fights: true }));
+  return [...fighters, ...[...villagers, ...ready].map((own) => ({ ...own, owner: own.name }))];
 }
 
 /** Figures put together ready, for foes and the trial battle. They are put away until it is settled where foes are composed. */

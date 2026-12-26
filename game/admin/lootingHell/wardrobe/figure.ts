@@ -17,7 +17,7 @@ const STOUT = "stout";
 const BARE = "skin";
 const DYED = "dyed";
 /** What is carried made in the wardrobe's look, held in place of the plain part of the same id: kitchen things sculpted anew, plain tools and weapons painted anew. */
-export const WARDROBE_PARTS: readonly string[] = ["frying-pan", "ladle", "knife", "cleaver", "mallet", "handbell", "halberd", "two-handed-sword", "arquebus", "notched-sword"];
+export const WARDROBE_PARTS: readonly string[] = ["frying-pan", "ladle", "knife", "cleaver", "mallet", "handbell", "halberd", "two-handed-sword", "arquebus", "notched-sword", "spade"];
 
 /** What a figure's own body is pointed at as, and each thing on it: the place its choice is kept at in the figure's record. */
 export const BODY_PART = "body.build";

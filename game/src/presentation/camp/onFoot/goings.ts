@@ -31,7 +31,7 @@ const ROOM_ENOUGH = 0.6;
 const COMES_TO_REST = 0.5;
 const EVERYBODYS_MOVES: readonly string[] = [POSES.stand.clip, "walk"];
 
-/** Somebody of the band: where they belong, and how they get there. */
+/** Somebody in the camp: where they belong, and how they get there. */
 interface Goer {
   readonly bound: Placement;
   readonly performer: Performer;
@@ -68,10 +68,10 @@ export class Goings {
   }
 
   /** Everybody is to be in these places from now on. They go there on foot, whoever is new from where one comes into the camp; with no such place, everybody is where they belong at once. */
-  settle({ fighters, beds }: Pick<Arrangement, "fighters" | "beds">, comesIn: GroundPoint | null): void {
+  settle({ fighters, villagers, beds }: Arrangement, comesIn: GroundPoint | null): void {
     const before = this.goers;
     this.beds = beds;
-    this.goers = new Map(fighters.map((bound) => {
+    this.goers = new Map([...fighters, ...villagers].map((bound) => {
       const goer = before.get(bound.id);
       if (!comesIn) return [bound.id, atRest(bound)];
       if (!goer) return [bound.id, { ...atRest(bound), performer: new Performer(standing({ ...comesIn, turn: 0 })), waits: true }];

@@ -27,7 +27,7 @@ const person = (id: string, fell: boolean, recruitId = "rioter"): Fought => ({ i
 /** The made-up figure, its model's head being the patch that shows once an eye is lost. */
 const onceBlinded: typeof LOOK.figureOf = (fighter) => {
   const figure = LOOK.figureOf(fighter);
-  return figure && injured({ ...figure, show: ["body"], marks: { blinded: { adds: ["head"] } } }, fighter.lastingInjuries);
+  return figure && injured({ ...figure, show: ["body"], marks: { blinded: { adds: ["head"] } } }, "villagerId" in fighter ? [] : fighter.lastingInjuries);
 };
 
 let art = smoothArt;

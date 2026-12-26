@@ -6,10 +6,11 @@ import type { CampLook, Likeness } from "./road/campLook";
 import type { Room } from "./road/missionBoard";
 import type { Whereabouts } from "./road/whereabouts";
 
-/** What the player can pick in the camp, a fighter alive or dead: the missions are a way out of it, and everything else shows its card beside the scene. */
+/** What the player can pick in the camp, a fighter alive or dead and a villager among it: the missions are a way out of it, and everything else shows its card beside the scene. */
 export type CampTarget =
   | { readonly kind: "building"; readonly id: string }
   | { readonly kind: "fighter"; readonly id: string }
+  | { readonly kind: "villager"; readonly id: string }
   | { readonly kind: "hire" }
   | { readonly kind: "missions" };
 
@@ -69,9 +70,9 @@ export interface PictureRoom {
   laidOut(): Promise<PictureSize>;
 }
 
-/** Pictures of the band's figures, each taken the first time it is asked for; null where one can't be, or isn't wanted any more by the time its turn comes. */
+/** Pictures of the camp's people, each taken the first time it is asked for; null where one can't be, or isn't wanted any more by the time its turn comes. */
 export interface CampPictures {
-  /** A fighter head to toe, with what they carry and the injuries they have for good; a wounded one is down on a knee. */
+  /** A fighter, or a villager, head to toe, with what they carry and the injuries they have for good; a wounded one is down on a knee. */
   fighter(look: CampLook, fighter: Likeness, wounded: boolean, room: PictureRoom): Promise<string | null>;
 }
 

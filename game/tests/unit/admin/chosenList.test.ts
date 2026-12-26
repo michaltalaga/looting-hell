@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { ItemPictures } from "../../../admin/editor/itemPictures.ts";
 import { asArray, isJsonObject, textOf } from "../../../admin/editor/json.ts";
 import type { JsonObject } from "../../../admin/editor/json.ts";
-import type { ChosenThings, EditorContent, GroupField, ItemStarts, RecordSchema } from "../../../admin/editor/schema.ts";
+import type { ChosenThings, EditorContent, GroupField, ItemStarts, PanelView, RecordSchema } from "../../../admin/editor/schema.ts";
 import { uniqueName } from "../../../admin/editor/ids.ts";
 import { EditorApp } from "../../../admin/editor/view/editorApp.ts";
 import type { Place } from "../../../admin/editor/view/editorApp.ts";
@@ -88,22 +88,19 @@ const CHOIRS: EditorContent = {
         blank: (_existing, name) => ({ id: name, name, singers: [], solos: [] }),
       },
     },
+    { id: "soloists", label: "Soloists", itemLabel: "soloist", canAdd: false, schema: SINGER },
     { id: "props", label: "Props", itemLabel: "prop", canAdd: true, schema: { titleKey: "name", fields: [], blank: (_existing, name) => ({ id: name, name }) } },
   ],
   comparisons: [],
   check: { problems: () => [] },
-  panels: [
-    {
-      collection: "choirs",
-      edits: { list: "singers", group: "dress" },
-      mount: (host, view) => {
-        chosen = view.chosen!;
-        host.append(chosen.element);
-        return () => {};
-      },
-    },
-  ],
+  panels: [{ collection: "choirs", edits: { list: "singers", group: "dress" }, mount: showChosen }, { collection: "soloists", edits: { group: "dress" }, mount: showChosen }],
 };
+
+function showChosen(host: HTMLElement, view: PanelView): () => void {
+  chosen = view.chosen!;
+  host.append(chosen.element);
+  return () => {};
+}
 
 const PICTURES: ItemPictures = {
   pictureOf: (list, item, record) => {
@@ -116,13 +113,17 @@ beforeEach(async () => {
   root = document.createElement("div");
   document.body.append(root);
   pictured = [];
-  store = new MemoryStore({ choirs: [MARY, { ...MARY, id: "empty", name: "Empty", singers: [] }], props: [{ id: "bell", name: "Bell" }, { id: "book", name: "Book" }] });
+  store = new MemoryStore({ choirs: [MARY, { ...MARY, id: "empty", name: "Empty", singers: [] }], soloists: [singer("Eve", { hat: "cap" }, "bell")], props: [{ id: "bell", name: "Bell" }, { id: "book", name: "Book" }] });
   workspace = new Workspace(CHOIRS, store);
   await workspace.load();
-  let place: Place | null = { kind: "record", collection: "choirs", id: "mary" };
+  openAt("choirs", "mary");
+});
+
+function openAt(collection: string, id: string): void {
+  let place: Place | null = { kind: "record", collection, id };
   app = new EditorApp(workspace, { get: () => place, set: (next) => (place = next) }, { pictures: PICTURES });
   unmount = app.mount(root);
-});
+}
 
 afterEach(() => {
   unmount();
@@ -268,5 +269,21 @@ describe("adding an item by what it starts as", () => {
     picker.value = "bo";
     picker.dispatchEvent(new Event("change", { bubbles: true }));
     expect(workspace.record("choirs", "mary")!["solos"]).toEqual([{ id: "bo", name: "Solo of Bo" }]);
+  });
+});
+
+describe("what a thing with a page of its own has on, laid over that page's panel", () => {
+  beforeEach(() => {
+    unmount();
+    openAt("soloists", "eve");
+  });
+
+  it("lists it and changes it, on the page and in the list at once", () => {
+    expect(said()).toEqual(["head.hat: Cap", "hands.right: Bell"]);
+    expect(over().getAttribute("aria-label")).toContain("Eve");
+    head("head.hat").click();
+    press(line("head.hat"), "Crown");
+    expect(said()).toContain("head.hat: Crown");
+    expect((workspace.record("soloists", "eve")!["dress"] as { head: JsonObject }).head["hat"]).toBe("crown");
   });
 });

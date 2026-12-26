@@ -18,6 +18,7 @@ import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
 import { boardOf, fighterOf, USUAL_PLAYBACK } from "../support/battleFixtures";
+import { DRESSED_FIGHTERS } from "../support/dressedFighters";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
 const read = (url: string) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url))));
@@ -25,7 +26,7 @@ const BIGGEST = MOST_A_SIDE;
 const PLACES = trialPlaces("bright");
 const KINDS = [...new Set(TRIAL_BANDS.flatMap((band) => band.recruits.map((recruit) => recruit.id)))];
 /** Everyone the figures on trial draw: the trial's own fighters, and those that only missions field. */
-const EVERYONE = [...new Set([...KINDS, ...Object.keys(DRESSED_MODELS.smooth)])];
+const EVERYONE = [...new Set([...KINDS, ...DRESSED_FIGHTERS])];
 const CREATURES = ["flayer", "hellhound"];
 const PLAYED = ["idle", "walk", "attack", "hit", "death"];
 /** The bone a figure strikes with: at the tip of what it strikes with, or where it holds the weapon the game gives it. */
@@ -91,7 +92,7 @@ describe("the trial battle", () => {
     const { state } = trial(TRIAL_BAND_SIZES[0]).battle;
     const fielded = state.reserve.map((fighter) => fighter.recruitId);
     expect(fielded).toEqual(expect.arrayContaining(CREATURES));
-    expect([...Object.keys(DRESSED_MODELS.smooth), ...CREATURES]).toEqual(expect.arrayContaining(fielded));
+    expect([...DRESSED_FIGHTERS, ...CREATURES]).toEqual(expect.arrayContaining(fielded));
   });
 
   it("draws in pixel art the figures sculpted for it, where there are any, and the script's elsewhere", () => {

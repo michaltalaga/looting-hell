@@ -7,13 +7,14 @@ import { SOUND_KINDS, SOUNDS } from "./sounds/sounds.ts";
 import { hasGrimTwin, PROP_KINDS } from "./terrain/props.ts";
 import { UI_COMPONENTS_ID } from "./uiKit/uiComponents.ts";
 import { UI_KIT_GRID } from "./uiKit/uiKitGrid.ts";
+import { VILLAGERS_ID } from "./villagers.ts";
 import { isInWardrobe } from "./wardrobe/figure.ts";
 
 /** Where models wait that were made simple, for pixel art, and not in full quality yet. */
 const NOT_YET = "Not in full quality yet";
 
 /**
- * The editor's menu: the warbands, with what is made for all of them in bulk; the items their fighters
+ * The editor's menu: the warbands, with what is made for all of them in bulk and who else lives in their camps; the items their fighters
  * carry and what they can do; and the assets the game is built from, those seen most first, each thing
  * once, those in full quality before the rest. A new kind of content gets its line here; until it has one,
  * the editor lists it at the end.
@@ -26,6 +27,7 @@ export const MENU: readonly MenuEntry[] = [
     entries: [
       { kind: "records", collection: "warbands", inline: true },
       { kind: "group", label: "All warbands", entries: [{ kind: "comparison", id: "fighter-types" }, { kind: "grid", id: UI_KIT_GRID }] },
+      { kind: "records", collection: VILLAGERS_ID },
     ],
   },
   {

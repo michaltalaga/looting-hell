@@ -196,6 +196,9 @@ export const fighterScene: Describe = (warband, view, pixels) => {
 /** A fighter type by itself, one that isn't in its warband yet too. */
 export const fighterAlone = (recruit: JsonObject, view: PanelView): Figure => figureNow(view, objectAt(recruit, "figure"));
 
+/** Somebody who lives in the camp, as they stand there. */
+export const villagerScene: Describe = (villager, view, pixels) => figureScene(objectAt(villager, "figure"), view, pixels);
+
 /** All of a warband's fighter types. */
 export const bandScene: Describe = (warband, view, pixels) => fighters(recruitsOf(warband), view, pixels);
 

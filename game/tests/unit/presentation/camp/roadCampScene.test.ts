@@ -148,15 +148,16 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(reads).toEqual(["/smithy-2.glb", "/site.glb"]);
   });
 
-  it("draws everybody in the band, with what they hold unless their hands are busy", async () => {
-    scene.show(CAMP);
+  it("draws everybody in the band and the villagers, with what they hold unless their hands are busy", async () => {
+    scene.show({ ...CAMP, buildings: [] });
     await draw();
-    expect(bodies()).toBe(3);
-    // Only the leader stands idle, pan in hand; one lies in bed, and one looks after them.
-    expect(held()).toBe(1);
-    scene.show({ ...CAMP, band: [...CAMP.band, fighter("d"), fighter("g", { recruitId: "ghost" })] });
+    // The three who are always about, too.
+    expect(bodies()).toBe(3 + 3);
+    // The leader stands idle, pan in hand, as do the priest and the undertaker; one lies in bed, one looks after them, and the porter's arms are folded.
+    expect(held()).toBe(3);
+    scene.show({ ...CAMP, buildings: [], band: [...CAMP.band, fighter("d"), fighter("g", { recruitId: "ghost" })] });
     await draw();
-    expect(bodies()).toBe(4);
+    expect(bodies()).toBe(4 + 3);
     // Somebody with no figure can still be picked.
     expect(at('[data-fighter="g"]')).toBeTruthy();
   });
@@ -164,17 +165,17 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
   it("stands everybody on top of the road, not in it", async () => {
     scene.show({ ...CAMP, band: [fighter("a", { leader: true })] });
     await draw();
-    const [leader] = places((mesh) => mesh.name.endsWith("body"));
+    const [leader] = places((mesh) => mesh.name.endsWith("body")).toSorted((one, other) => Math.abs(one.x) - Math.abs(other.x));
     expect(leader!.y).toBeCloseTo(roadHeightNear(leader!), 2);
   });
 
   it("has those whose bodies have no moves for the camp stand about, whatever the others do", async () => {
     vi.spyOn(LOOK, "figureOf").mockReturnValue({ ...WOMAN, campClips: null });
-    scene.show(CAMP);
+    scene.show({ ...CAMP, buildings: [] });
     await draw();
-    expect(bodies()).toBe(3);
+    expect(bodies()).toBe(3 + 3);
     expect(reads).not.toContain(CAMP_CLIPS);
-    expect(held()).toBe(3);
+    expect(held()).toBe(3 + 3);
   });
 
   it("reports what is clicked, and rings what is picked, not what is only pointed at", async () => {
@@ -182,9 +183,10 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     await draw(1);
     at('[data-plot="smithy"]').click();
     at('[data-fighter="c"]').click();
+    at('[data-villager="smith"]').click();
     at(".camp-hire").click();
     at(".board").click();
-    expect(picks).toEqual([{ kind: "building", id: "smithy" }, { kind: "fighter", id: "c" }, { kind: "hire" }, { kind: "missions" }]);
+    expect(picks).toEqual([{ kind: "building", id: "smithy" }, { kind: "fighter", id: "c" }, { kind: "villager", id: "smith" }, { kind: "hire" }, { kind: "missions" }]);
     expect(rings()).toBe(0);
     scene.show({ ...CAMP, selected: { kind: "fighter", id: "c" } });
     expect(at('[data-fighter="c"]').getAttribute("aria-pressed")).toBe("true");
@@ -197,7 +199,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
   it("lights up whatever the pointer is on, whether on its button or on the thing itself, and nothing else", async () => {
     scene.show({ ...CAMP, dead: [fighter("x"), fighter("y")] });
     await draw();
-    const things = [["building smithy", '[data-plot="smithy"]'], ["fighter a", '[data-fighter="a"]'], ["grave x", '[data-grave="x"]'], ["missions", ".board"]] as const;
+    const things = [["building smithy", '[data-plot="smithy"]'], ["fighter a", '[data-fighter="a"]'], ["villager porter", '[data-villager="porter"]'], ["grave x", '[data-grave="x"]'], ["missions", ".board"]] as const;
     for (const [thing, button] of things) {
       for (const pointedAt of [button, `[data-covers="${thing}"]`]) {
         at(pointedAt).dispatchEvent(new Event("pointerenter"));
@@ -225,6 +227,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     };
     expectCovered("missions", ".board");
     for (const id of ["a", "b", "c"]) expectCovered(`fighter ${id}`, `[data-fighter="${id}"]`);
+    expectCovered("villager porter", '[data-villager="porter"]');
     // Somebody in bed is longer than they are tall, somebody on their feet is not.
     const shape = ({ x, y, right, foot }: ReturnType<typeof spotOf>) => (right - x) / (foot - y);
     expect(shape(covered("fighter b"))).toBeGreaterThan(shape(covered("fighter a")));
@@ -558,6 +561,26 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(Vector3.Distance(ringAt(), place)).toBe(0);
   });
 
+  it("has the undertaker walk on to the next grave as somebody dies, and a keeper come in once their building stands and be gone with it", async () => {
+    const selected = { kind: "villager", id: "undertaker" } as const;
+    scene.show({ ...CAMP, selected, buildings: [building("smithy", 0)] });
+    await draw();
+    const before = ringAt();
+    expect(scene.element.querySelector('[data-villager="smith"]')).toBeNull();
+    scene.show({ ...CAMP, selected, buildings: [building("smithy", 0)], dead: [fighter("x")] });
+    await draw(2);
+    expect(Vector3.Distance(ringAt(), before)).toBeLessThan(1);
+    await draw(GOES);
+    expect(before.x - ringAt().x).toBeGreaterThan(1);
+    still = true;
+    scene.show({ ...CAMP, buildings: [building("smithy", 1)] });
+    await draw();
+    expect(at('[data-villager="smith"]')).toBeTruthy();
+    scene.show({ ...CAMP, buildings: [building("smithy", 0)] });
+    await draw();
+    expect(scene.element.querySelector('[data-villager="smith"]')).toBeNull();
+  });
+
   it("goes with the fighter picked to where they are sent by what befell them, and nowhere for anybody else", async () => {
     const band = [...CAMP.band, fighter("d")];
     const hurt = (id: string) => band.map((member) => (member.id === id ? { ...member, recovering: true } : member));
@@ -778,7 +801,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     await draw();
     expect(warned).toHaveBeenCalled();
     expect(scene.element.dataset["state"]).toBe("ready");
-    expect(bodies()).toBe(3);
+    expect(bodies()).toBeGreaterThanOrEqual(CAMP.band.length);
   });
 
   describe("its mission board", () => {

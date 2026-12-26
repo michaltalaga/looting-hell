@@ -18,6 +18,9 @@ export const card = (page: Page, id: string) => page.locator(`[data-improvement=
 /** Everybody in the band, each with something to click. */
 export const band = (page: Page) => scene(page).locator("[data-fighter]");
 
+/** The people of the camp who aren't in the band, each with something to click. */
+export const villagers = (page: Page) => scene(page).locator("[data-villager]");
+
 /** Opens a building's card by clicking it in the camp, unless it is open already. */
 export async function building(page: Page, id: string) {
   if (!(await card(page, id).isVisible())) await scene(page).locator(`[data-plot="${id}"]`).click();

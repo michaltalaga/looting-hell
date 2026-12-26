@@ -761,6 +761,20 @@ test.describe("dressed figures", () => {
     expect((await recruit("mad-megs-mob", "leader"))?.figure).toMatchObject({ head: { hat: "hat-kettle", scar: "eye" }, clothes: { apron: "apron" } });
   });
 
+  test("a villager has a page: what they say to the player, and how they are dressed, on their 3D view too", async ({ page }) => {
+    await page.goto("/");
+    await (await openMenu(page, "Warbands", "Villagers")).getByRole("button", { name: "The Undertaker" }).click();
+    await expect(viewer(page)).toHaveAttribute("data-state", "shown", DRAWN);
+    const hat = page.getByTestId("chosen").locator('[data-place="head.hat"]');
+    await expect(hat).toHaveText("HatHood");
+    await hat.locator(".chosen-head").click();
+    await choose(hat, "Hat", "Kettle hat");
+    await page.getByLabel("What they do").fill("Digs");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(unsaved(page)).toHaveText("All saved");
+    expect(await savedContent("villagers/undertaker.json")).toMatchObject({ trade: "Digs", figure: { head: { hat: "hat-kettle" }, hands: { right: "spade" } } });
+  });
+
   test("a fighter type is dressed in pixel art too, where its model is made again to show it as it is now", async ({ page }) => {
     await page.goto("/#record/warbands/mad-megs-mob");
     await expect(viewer(page)).toHaveAttribute("data-state", "shown", DRAWN);

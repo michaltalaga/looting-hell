@@ -131,10 +131,14 @@ export class ChosenList implements ChosenThings {
     return item ? apart(item.group, this.target, item.path) : this.target;
   }
 
-  /** The item shown, as it is in its list now, and the group of it that is edited. */
+  /** The item shown, as it is in its list now, or the record itself, and the group of it that is edited. */
   private item(): { readonly id: string; readonly name: string; readonly path: Path; readonly group: GroupField } | null {
     const { list, group: key } = this.edits;
     const schema = this.target.workspace.collection(this.target.collectionId)?.schema;
+    if (list === undefined) {
+      const [group, record] = [schema ? fieldAt(schema, key) : undefined, recordOf(this.target)];
+      return schema && record && group?.kind === "group" ? { id: idOf(record), name: textOf(record[schema.titleKey], idOf(record)), path: [key], group } : null;
+    }
     const [listField, group] = schema ? [fieldAt(schema, list), fieldAt(schema, `${list}.${key}`)] : [];
     const id = this.view.previewedItem(list);
     const items = asArray(getAt(recordOf(this.target), [list]));

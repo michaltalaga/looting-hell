@@ -5,13 +5,15 @@ import { describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { homeForWarband } from "../../../src/domain/model/home";
 import { placeOf } from "../../../src/presentation/camp/babylon/campStage";
-import type { FighterPlace } from "../../../src/presentation/camp/babylon/campStage";
+import type { PersonsPlace } from "../../../src/presentation/camp/babylon/campStage";
 import { pointAt } from "../../../src/presentation/camp/babylon/campModels";
 import { Overlay } from "../../../src/presentation/camp/babylon/overlay";
 import { RoadCamera } from "../../../src/presentation/camp/babylon/roadCamera";
 import { inPlace } from "../../../src/presentation/camp/onFoot/goings";
 import { arrangeBand } from "../../../src/presentation/camp/road/arrangeBand";
 import type { CampFighter } from "../../../src/presentation/camp/road/arrangeBand";
+import { arrangeVillagers } from "../../../src/presentation/camp/road/arrangeVillagers";
+import { layCemetery } from "../../../src/presentation/camp/road/cemetery";
 import type { RoadPlan } from "../../../src/presentation/camp/road/roadPlan";
 import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
 import { Whereabouts } from "../../../src/presentation/camp/road/whereabouts";
@@ -37,7 +39,7 @@ interface Box {
 }
 
 /** Where the game lays everybody's button, and the one to hire, for a viewer who has just come into the camp. */
-function buttonsOf(places: readonly FighterPlace[], hire: Vector3, plan: RoadPlan, { width, height }: { readonly width: number; readonly height: number }): readonly Box[] {
+function buttonsOf(places: readonly PersonsPlace[], hire: Vector3, plan: RoadPlan, { width, height }: { readonly width: number; readonly height: number }): readonly Box[] {
   const engine = new NullEngine({ renderWidth: width, renderHeight: height, textureSize: 256, deterministicLockstep: false, lockstepMaxSteps: 1 });
   const viewer = new RoadCamera(new Scene(engine), plan, new Whereabouts());
   viewer.update(1, width / height);
@@ -79,11 +81,12 @@ describe("picking fighters in the camp", () => {
         for (const hurt of HURT)
           for (const places of [[], plan.plots.map((plot) => ({ plot, level: 1, life: look.lifeAt(plot.id) }))]) {
             const band = Array.from({ length: size }, (_, index): CampFighter => ({ id: `f${index}`, recruitId: warband.recruits[index % warband.recruits.length]?.id ?? "", leads: index === 0, recovering: index > 0 && index <= Math.min(hurt, size - 2), owed: false }));
-            const { fighters } = arrangeBand(band, look.gathering, places);
-            const boxes = buttonsOf(fighters.map((fighter) => placeOf({ ...inPlace(fighter), id: fighter.id }, plan)), pointAt(look.gathering.hire, plan.heightAt(look.gathering.hire)), plan, screen);
+            const { fighters, bedside } = arrangeBand(band, look.gathering, places);
+            const everybody = [...fighters, ...arrangeVillagers(look, { buildings: places, cemetery: layCemetery(0), bedside })];
+            const boxes = buttonsOf(everybody.map((person) => placeOf({ ...inPlace(person), id: person.id }, plan)), pointAt(look.gathering.hire, plan.heightAt(look.gathering.hire)), plan, screen);
             for (const box of boxes) {
               const clear = clearOf(box, boxes);
-              const { doing = "" } = fighters.find(({ id }) => id === box.id) ?? {};
+              const { doing = "" } = everybody.find(({ id }) => id === box.id) ?? {};
               if (clear < CLEAR) hidden.add(`${box.id}, ${doing}, ${Math.round(clear * 100)}% clear, ${size} fighters, ${hurt} hurt, ${places.length} buildings, ${screen.width} px`);
             }
           }

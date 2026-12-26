@@ -8,7 +8,7 @@ from glb import GlbWriter
 from sheet import linear
 
 STEEL, EDGE, IRON, WOOD, GRIP, BLOOD = "#7c7f86", "#e4e6e8", "#4b4a50", "#a5743e", "#5a3a22", "#8f0f0d"
-RUST, DARK_IRON, POLE = "#8a4a2a", "#565459", "#7d5630"
+RUST, DARK_IRON, POLE, EARTH = "#8a4a2a", "#565459", "#7d5630", "#4a3a2b"
 BRASS, SHINE, BLACK = "#c79a3e", "#f0d27a", "#170a09"
 Part = tuple[str, np.ndarray, np.ndarray]
 """A colour, points, and triangles."""
@@ -144,6 +144,17 @@ def handbell() -> list[Part]:
     ]
 
 
+def spade() -> list[Part]:
+    """A gravedigger's: a broad wooden blade shod with bright iron, earth on it, on a pole with a crosspiece."""
+    return edgewise(
+        round_thing(POLE, (0, 0, 0), "y", [(-0.58, 0.026), (0.42, 0.026)], 6),
+        round_thing(POLE, (0, 0.43, 0), "z", [(-0.10, 0.028), (0.10, 0.028)], 6),
+        plate(WOOD, [(-0.125, -0.52), (-0.125, -0.74), (0.125, -0.74), (0.125, -0.52)], 0.020),
+        plate(EDGE, [(-0.130, -0.72), (-0.130, -0.84), (0.0, -0.92), (0.130, -0.84), (0.130, -0.72)], 0.022),
+        plate(EARTH, [(-0.100, -0.66), (-0.070, -0.80), (0.060, -0.83), (0.110, -0.70), (0.020, -0.62)], 0.026),
+    )
+
+
 def edgewise(*parts: Part) -> list[Part]:
     return [(colour, points @ ACROSS.T, triangles) for colour, points, triangles in parts]
 
@@ -159,6 +170,7 @@ TOOLS = {
     "halberd": halberd,
     "arquebus": arquebus,
     "handbell": handbell,
+    "spade": spade,
 }
 
 

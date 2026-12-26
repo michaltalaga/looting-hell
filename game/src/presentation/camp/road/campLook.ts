@@ -1,6 +1,6 @@
 import type { FighterFigure } from "../../battle/fighterFigure";
 import type { Marker } from "./cemetery";
-import type { BuildingLife, Gathering, Scenery } from "./gathering";
+import type { BuildingLife, CemeteryLife, Gathering, Scenery } from "./gathering";
 
 /** A fighter type as it is drawn in camp. */
 export interface CampFigure extends FighterFigure {
@@ -8,8 +8,26 @@ export interface CampFigure extends FighterFigure {
   readonly campClips: string | null;
 }
 
-/** What says how somebody of the band is drawn. */
-export interface Likeness {
+/** Somebody who lives in the camp and is not of the band. */
+export interface Villager {
+  readonly id: string;
+  readonly name: string;
+  /** What they do, in a few words. */
+  readonly trade: string;
+  /** What they say to whoever speaks to them, one thing at a time. */
+  readonly sayings: readonly string[];
+  /** Whether they do what the band has nobody left to do, such as carrying its dead; the others have work of their own. */
+  readonly lendsAHand: boolean;
+}
+
+/** What says how somebody in the camp is drawn: a fighter or a villager. */
+export type Likeness = FighterLikeness | VillagerLikeness;
+
+export interface VillagerLikeness {
+  readonly villagerId: string;
+}
+
+export interface FighterLikeness {
   /** Their fighter type, by id. */
   readonly recruitId: string;
   /** The injuries they carry for good, by id, which show on their figure; none: they are whole. */
@@ -34,8 +52,12 @@ export interface CampLook {
   buildingModel(buildingId: string, level: number): string | null;
   /** What goes on at a building. */
   lifeAt(buildingId: string): BuildingLife;
-  /** A fighter's figure, or null while their type has none. */
-  figureOf(fighter: Likeness): CampFigure | null;
+  /** Who looks after the cemetery. */
+  readonly cemeteryLife: CemeteryLife;
+  /** Somebody of the villagers, or null for an id none of them has. */
+  villager(villagerId: string): Villager | null;
+  /** Somebody's figure, or null while there is none: for a fighter, of their type. */
+  figureOf(likeness: Likeness): CampFigure | null;
 }
 
 /** Where the camp finds what a warband's camp is made of, by its type's id. */

@@ -1,0 +1,56 @@
+{
+  "id": "laundress",
+  "name": "The Laundress",
+  "trade": "Gets the blood out",
+  "sayings": [
+    "Blood comes out with cold water. Pitch comes out with a knife.",
+    "I know every one of them by the holes in their shirts.",
+    "Four shirts went out this morning. Three to wash now.",
+    "Brimstone. You never get the smell out. Never."
+  ],
+  "figure": {
+    "id": "laundress",
+    "body": {
+      "build": "woman",
+      "skin": "#d2a98c",
+      "bone": "#d6c69e",
+      "stoutness": 30
+    },
+    "head": {
+      "head": "head-old",
+      "furColour": "#6b5a4a",
+      "scar": "none",
+      "mark": "none",
+      "hair": "none",
+      "hairColour": "#4a3a2e",
+      "beard": "none",
+      "beardColour": "#4a3a2e",
+      "hat": "hat-coif",
+      "hatColour": "#b0a68e",
+      "mask": "none"
+    },
+    "clothes": {
+      "main": "tunic",
+      "mainColour": "#6a6a62",
+      "legs": "skirt",
+      "legsColour": "#4a4a5a",
+      "over": "none",
+      "apron": "apron",
+      "belt": "none",
+      "ribs": "none",
+      "neck": "none",
+      "neckColour": "#6b2a22",
+      "back": "none",
+      "backColour": "#3a3430",
+      "shoulder": "none",
+      "arms": "wraps-arms",
+      "armsColour": "#d8cbb0",
+      "feet": "wraps-feet",
+      "feetColour": "#b5a68c"
+    },
+    "hands": {
+      "right": null,
+      "left": null
+    }
+  }
+}

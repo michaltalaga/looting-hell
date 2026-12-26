@@ -10,6 +10,7 @@ import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget
 import type { CampStyles } from "./campStyles";
 import type { Room } from "./road/missionBoard";
 import { Whereabouts } from "./road/whereabouts";
+import { SmallTalk } from "./smallTalk";
 import { StatusFold } from "./statusFold";
 import type { SteeringHint } from "./steeringHint";
 import type { FighterTypeEditor } from "./typeEditor";
@@ -62,6 +63,7 @@ export class CampScreen {
   private warband: string | null = null;
   /** Where in this warband's camp the player is, whatever it is drawn in. */
   private whereabouts = new Whereabouts();
+  private readonly smallTalk = new SmallTalk();
   private readonly statuses = new StatusFold();
   /** The missions laid out to be read, and where; null while the player is about the camp. */
   private laid: LaidBoard | null = null;
@@ -267,6 +269,7 @@ export class CampScreen {
   }
 
   private select(target: CampTarget | null): void {
+    if (target?.kind === "villager") this.smallTalk.comeUpTo(target.id);
     this.selected = target;
     this.draw();
   }
@@ -274,7 +277,7 @@ export class CampScreen {
   private draw(): void {
     const model = this.model;
     if (!model) return;
-    const card = this.selected ? campCard(this.selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { statuses: this.statuses, editor: this.typeEditor }) : null;
+    const card = this.selected ? campCard(this.selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { smallTalk: this.smallTalk, statuses: this.statuses, editor: this.typeEditor }) : null;
     if (this.selected && !card) this.selected = null;
     this.scene?.show(sceneModelOf(model, this.selected));
     this.element.setAttribute("aria-label", model.homeName);

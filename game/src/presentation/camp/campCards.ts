@@ -5,20 +5,24 @@ import { withGold } from "../dom/goldText";
 import { figureSvg } from "../games/figure";
 import type { CampSetting, CampTarget } from "./campScene";
 import { pictureSlot } from "./picture";
+import type { Villager } from "./road/campLook";
+import type { SmallTalk } from "./smallTalk";
 import type { StatusFold } from "./statusFold";
 import type { FighterTypeEditor } from "./typeEditor";
 
 /** How tall a painted figure stands in for a fighter's picture on their card, in pixels. */
 const STAND_IN_HEIGHT = 200;
 
-/** What whoever makes the game finds on a fighter's card besides. */
-export interface FighterCardTools {
+/** What the cards are made with, and remember from one drawing to the next. */
+export interface CardParts {
+  readonly smallTalk: SmallTalk;
+  /** What whoever makes the game finds on a fighter's card besides. */
   readonly statuses: StatusFold;
   readonly editor?: FighterTypeEditor | undefined;
 }
 
-/** The card of what the player picked in the camp, a fighter alive or dead among it, or null when it has none or is gone. */
-export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit, setting: CampSetting, { statuses, editor }: FighterCardTools): HTMLElement | null {
+/** The card of what the player picked in the camp, a fighter alive or dead and a villager among it, or null when it has none or is gone. */
+export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit, setting: CampSetting, { smallTalk, statuses, editor }: CardParts): HTMLElement | null {
   switch (target.kind) {
     case "building": {
       const card = model.improvements.find((improvement) => improvement.improvementId === target.id);
@@ -27,6 +31,10 @@ export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit,
     case "fighter": {
       const row = [...model.roster, ...model.dead].find((fighter) => fighter.fighterId === target.id);
       return row ? fighterCard(row, emit, setting, statuses, editor && (() => editor.open(model.warbandType, row))) : null;
+    }
+    case "villager": {
+      const villager = setting.look.villager(target.id);
+      return villager && villagerCard(villager, setting, smallTalk);
     }
     case "hire":
       return hireCard(model, emit);
@@ -74,6 +82,17 @@ function fighterCard(row: RosterRowModel, emit: Emit, { look, pictures }: CampSe
     row.badge && el("div", { className: "tags" }, badge(row.badge)),
     el("p", { className: "small", attrs: { "data-testid": "wage" } }, row.wage),
     (heal ?? editType) && el("div", { className: "card-foot" }, heal, editType),
+  );
+}
+
+function villagerCard(villager: Villager, { look, pictures }: CampSetting, smallTalk: SmallTalk): HTMLElement {
+  const { id, name, trade } = villager;
+  return el(
+    "article",
+    { className: "card camp-card fighter-card", attrs: { "data-villager-card": id, "aria-label": name } },
+    pictureSlot("fighter-card-figure", (room) => pictures.fighter(look, { villagerId: id }, false, room), () => el("span", {})),
+    el("div", { className: "card-top" }, el("h3", { className: "fell" }, name), el("span", { className: "muted" }, trade)),
+    ...smallTalk.render(villager),
   );
 }
 

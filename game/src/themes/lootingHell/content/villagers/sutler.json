@@ -1,0 +1,56 @@
+{
+  "id": "sutler",
+  "name": "The Sutler",
+  "trade": "Sells soldiers what they have already drunk",
+  "sayings": [
+    "On credit? Go and look at the cemetery. That is my credit book.",
+    "Sausage. Don't ask. The dog didn't.",
+    "I have followed six captains. I am still walking.",
+    "Buttons, brandy, bootlaces. Everything a dead man wishes he had bought."
+  ],
+  "figure": {
+    "id": "sutler",
+    "body": {
+      "build": "woman",
+      "skin": "#c79a7c",
+      "bone": "#d6c69e",
+      "stoutness": 50
+    },
+    "head": {
+      "head": "head-young",
+      "furColour": "#6b5a4a",
+      "scar": "none",
+      "mark": "none",
+      "hair": "hair-braids",
+      "hairColour": "#2f2620",
+      "beard": "none",
+      "beardColour": "#4a3a2e",
+      "hat": "none",
+      "hatColour": "#6e6558",
+      "mask": "none"
+    },
+    "clothes": {
+      "main": "dress",
+      "mainColour": "#3f4a35",
+      "legs": "trousers",
+      "legsColour": "#4a4038",
+      "over": "jerkin",
+      "apron": "none",
+      "belt": "belt",
+      "ribs": "none",
+      "neck": "scarf",
+      "neckColour": "#8a6a24",
+      "back": "none",
+      "backColour": "#3a3430",
+      "shoulder": "none",
+      "arms": "wraps-arms",
+      "armsColour": "#8d8372",
+      "feet": "boots",
+      "feetColour": "#b5a68c"
+    },
+    "hands": {
+      "right": null,
+      "left": null
+    }
+  }
+}

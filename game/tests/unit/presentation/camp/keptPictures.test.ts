@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { KeptPictures } from "../../../../src/presentation/camp/keptPictures";
 import type { PictureTaker } from "../../../../src/presentation/camp/keptPictures";
-import { LOOK, WOMAN } from "./campFixtures";
+import { LOOK, whoIsIn, WOMAN } from "./campFixtures";
 
 const taker = { fighter: vi.fn<PictureTaker["fighter"]>(() => Promise.resolve("fighter.png")) };
 /** A place on the page, laid out at a size and wanted for as long as it is said to be. */
 const place = (isWanted: () => boolean, width = 300, height = 200) => ({ isWanted, laidOut: () => Promise.resolve({ width, height }) });
 const wanted = place(() => true);
 /** A look in which each type is drawn as a figure of its own. */
-const APART: typeof LOOK = { ...LOOK, figureOf: ({ recruitId }) => ({ ...WOMAN, body: `/${recruitId}.glb` }) };
+const APART: typeof LOOK = { ...LOOK, figureOf: (likeness) => ({ ...WOMAN, body: `/${whoIsIn(likeness)}.glb` }) };
 
 afterEach(() => {
   vi.clearAllMocks();

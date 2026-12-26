@@ -64,8 +64,8 @@ def joined(layers: list[Layer], cells: list[Cell]) -> OnBones:
     )
 
 
-def write_whole(outfit: Outfit, library: Glb, clips: dict[str, str], path: Path) -> int:
-    """Writes the model and gives its triangles, those of one who is hurt not counted."""
+def write_whole(outfit: Outfit, library: Glb, clips: dict[str, str], path: Path, detail: float = 1.0) -> int:
+    """Writes the model, its pictures at this share of their usual size, and gives its triangles, those of one who is hurt not counted."""
     marks = [layer for injury in outfit.injuries for layer in injury.layers]
     cells = laid_out(outfit.layers, marks)
     writer = GlbWriter()
@@ -75,7 +75,7 @@ def write_whole(outfit: Outfit, library: Glb, clips: dict[str, str], path: Path)
     for injury in outfit.injuries:
         mark, rest = joined(injury.layers, rest[: len(injury.layers)]), rest[len(injury.layers) :]
         meshes[injury.id] = Drawn(mark.fields(writer), mark.triangles)
-    sheets = {kind: sheet for kind in (COLOUR, NORMAL, SURFACE, GLOW) if (sheet := sheet_of(cells, kind)) is not None}
+    sheets = {kind: sheet for kind in (COLOUR, NORMAL, SURFACE, GLOW) if (sheet := sheet_of(cells, kind, detail)) is not None}
     write_figure(writer, outfit.skeleton, meshes, [painted_with(writer, sheets)])
     writer.json["animations"] = clips_of(writer, outfit.skeleton.nodes, library, clips, KEYS_A_SECOND)
     writer.write(path)

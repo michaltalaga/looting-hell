@@ -1,0 +1,56 @@
+{
+  "id": "undertaker",
+  "name": "The Undertaker",
+  "trade": "Digs the graves",
+  "sayings": [
+    "Good earth, this. Soft. They could have built the gate of Hell on worse.",
+    "I dig one ahead. It is never wasted.",
+    "Tall, are you? No reason. No reason at all.",
+    "They all complain about the food here. Nobody ever complains about my work."
+  ],
+  "figure": {
+    "id": "undertaker",
+    "body": {
+      "build": "man",
+      "skin": "#b3a08c",
+      "bone": "#d6c69e",
+      "stoutness": 0
+    },
+    "head": {
+      "head": "head-old",
+      "furColour": "#6b5a4a",
+      "scar": "none",
+      "mark": "none",
+      "hair": "none",
+      "hairColour": "#4a3a2e",
+      "beard": "beard",
+      "beardColour": "#8a857b",
+      "hat": "hat-hood",
+      "hatColour": "#26242a",
+      "mask": "none"
+    },
+    "clothes": {
+      "main": "tunic",
+      "mainColour": "#35323a",
+      "legs": "trousers",
+      "legsColour": "#2a2725",
+      "over": "none",
+      "apron": "none",
+      "belt": "belt",
+      "ribs": "none",
+      "neck": "none",
+      "neckColour": "#6b2a22",
+      "back": "none",
+      "backColour": "#3a3430",
+      "shoulder": "none",
+      "arms": "wraps-arms",
+      "armsColour": "#7a6a54",
+      "feet": "boots",
+      "feetColour": "#b5a68c"
+    },
+    "hands": {
+      "right": "spade",
+      "left": null
+    }
+  }
+}
