@@ -33,6 +33,10 @@ class MusterCards implements MusterView {
     if (buttons.length !== this.element.children.length || buttons.some((button, index) => button !== this.element.children[index])) this.element.replaceChildren(...buttons);
   }
 
+  setOut(): Promise<void> {
+    return Promise.resolve();
+  }
+
   dispose(): void {
     this.element.remove();
   }

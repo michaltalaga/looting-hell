@@ -34,6 +34,14 @@ const show = async (choices: readonly MusterChoiceModel[], still = false) => {
   await draw(LONG);
 };
 const draw = (frames: number) => stage.draw(frames, FRAME_TIME);
+/** Has them set out, and tells whether that has been seen. */
+const seenOnceSetOut = () => {
+  let isSeen = false;
+  void view.setOut().then(() => {
+    isSeen = true;
+  });
+  return () => isSeen;
+};
 const button = (id: string) => view.element.querySelector<HTMLButtonElement>(`[data-fighter="${id}"]`);
 
 /** Everybody drawn, by how far from the gate they stand, nearest the viewer first: where, how much light they show, and whether they walk. */
@@ -135,6 +143,42 @@ describe("the band before the gate as a team is picked", () => {
     expect(asked).toContain(BENCH);
     expect(button("b")!.disabled).toBe(true);
     expect(button("a")!.disabled).toBe(false);
+  });
+
+  it("has those who go walk off to the gate, the viewer after them, while the others stay", async () => {
+    await show([choice("a", { checked: true }), choice("b", { checked: true }), choice("c")]);
+    const [viewer, before] = [stage.scene.activeCamera!, drawn()];
+    const lookedFrom = viewer.globalPosition.z;
+    const isSeen = seenOnceSetOut();
+    await draw(2);
+    expect(isSeen()).toBe(false);
+    for (let frames = 0; frames < LONG * 4 && !isSeen(); frames += 1) await draw(1);
+    expect(isSeen()).toBe(true);
+    const [stays, ...gone] = drawn();
+    expect(stays!.z).toBeCloseTo(before[2]!.z, 1);
+    for (const { z } of gone) expect(z).toBeGreaterThan(before[2]!.z + 2);
+    expect(viewer.globalPosition.z).toBeGreaterThan(lookedFrom + 2);
+  });
+
+  it("keeps nobody waiting where nobody sets out, or no motion is wanted", async () => {
+    await show([choice("a")]);
+    await view.setOut();
+    view.dispose();
+    await stage.leave();
+    stage = new NullStage(1200, 800);
+    await show([choice("a", { checked: true })], true);
+    const before = drawn();
+    await view.setOut();
+    await draw(1);
+    expect(drawn()[0]!.z).toBeCloseTo(before[0]!.z);
+  });
+
+  it("lets whoever waits for them go on once it is gone itself", async () => {
+    await show([choice("a", { checked: true })]);
+    const isSeen = seenOnceSetOut();
+    view.dispose();
+    await draw(1);
+    expect(isSeen()).toBe(true);
   });
 
   it("drops whoever left the band, and names nobody's price where many stand close", async () => {

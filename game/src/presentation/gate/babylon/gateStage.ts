@@ -117,6 +117,11 @@ export class GateStage {
     return clientWidth > 0 && clientHeight > 0 ? clientWidth / clientHeight : 1;
   }
 
+  /** Where the gate stands. */
+  get gate(): GroundPoint {
+    return this.ground.gate;
+  }
+
   /** The curtain is up, and everybody in sight. */
   get isOpen(): boolean {
     return !this.curtain.isClosed;

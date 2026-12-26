@@ -20,6 +20,7 @@ import { musterLine } from "../musterLineUp";
 import type { MusterLine, Places, Room } from "../musterLineUp";
 import { MusterTag } from "../musterTag";
 import type { MusterPlace, MusterView, MusterViewMaker } from "../musterView";
+import { isFarEnough, lookedAfter, middleOf, placesInTheMouth } from "../settingOut";
 
 /** Where the lamp hangs whose light those who go step into, in metres: over the middle of their row, only so far before it that their faces are lit. */
 const LAMP = { x: 0, z: FIRST_ROW - 1.6, high: 5.4 } as const;
@@ -63,6 +64,8 @@ class MusterAtGate implements MusterView, GatePlay {
   private laidFor = "";
   private pointed: string | null = null;
   private hasBegun = false;
+  /** Those on their way into Hell, how far up the road their middle was as they set out, and what is told once they have been looked after; null until then. */
+  private setsOut: { readonly going: readonly string[]; readonly from: number; readonly seen: () => void } | null = null;
 
   constructor(drawing: CampDrawnWith, look: CampLook, place: MusterPlace) {
     this.look = look;
@@ -104,12 +107,31 @@ class MusterAtGate implements MusterView, GatePlay {
     }
   }
 
+  setOut(): Promise<void> {
+    const going = [...this.band.values()].flatMap(({ choice: { checked, fighterId } }) => (checked ? [{ id: fighterId, from: this.stanceOf(fighterId) }] : []));
+    if (going.length === 0 || !this.isMoving) return Promise.resolve();
+    for (const [id, place] of placesInTheMouth(this.stage.gate, going)) this.goings.send(id, { ...place, doing: "stand" });
+    const ids = going.map(({ id }) => id);
+    const before = { ...this.line, over: this.over };
+    let looked = 0;
+    const seen = () => lookedAfter(before, this.middleOf(ids), looked);
+    this.stage.viewer.look(() => this.stage.footOf(seen().at), (seconds) => {
+      looked = seconds;
+      return seen().framing;
+    });
+    return new Promise((resolve) => {
+      this.setsOut = { going: ids, from: this.middleOf(ids), seen: resolve };
+    });
+  }
+
   dispose(): void {
+    this.setsOut?.seen();
     this.stage.dispose();
   }
 
   cast(seconds: number): readonly CastMember[] {
     this.goings.pass(seconds);
+    if (this.setsOut && isFarEnough(this.setsOut.from, this.middleOf(this.setsOut.going))) this.setsOut.seen();
     return [...this.band].flatMap(([id, { choice }]): readonly CastMember[] => {
       const figure = this.look.figureOf(choice);
       const { x, z, turn, pose } = this.stanceOf(id);
@@ -165,6 +187,11 @@ class MusterAtGate implements MusterView, GatePlay {
 
   private stanceOf(id: string): Stance {
     return this.goings.stanceOf(id) ?? inPlace(this.placementOf(id));
+  }
+
+  /** How far up the road the middle of these is now. */
+  private middleOf(ids: readonly string[]): number {
+    return middleOf(ids.map((id) => this.stanceOf(id)));
   }
 
   /** How much of the light somebody shows: all of it once they have stepped forward. */

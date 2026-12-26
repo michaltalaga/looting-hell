@@ -17,12 +17,22 @@ let intents: Intent[];
 let place: MusterPlace;
 let look: ReturnType<typeof twoLooks>;
 let screen: MusterScreen;
+/** Has those who set out been seen for long enough. */
+let arrive: () => void;
 
 /** A view that writes down what it is told. */
 const written: MusterViewMaker = (_setting, given) => {
   place = given;
   told.push("made");
-  return { element: document.createElement("p"), show: (choices) => told.push(choices.filter(({ checked }) => checked).map(({ fighterId }) => fighterId).join() || "nobody"), dispose: () => told.push("gone") };
+  return {
+    element: document.createElement("p"),
+    show: (choices) => told.push(choices.filter(({ checked }) => checked).map(({ fighterId }) => fighterId).join() || "nobody"),
+    setOut: () => new Promise((resolve) => {
+      told.push("sets out");
+      arrive = resolve;
+    }),
+    dispose: () => told.push("gone"),
+  };
 };
 const using = (load: () => Promise<MusterViewMaker>) => {
   look = twoLooks();
@@ -33,6 +43,15 @@ const show = async (model: MusterScreenModel, inBattle = false) => {
   document.body.replaceChildren(screen.render(model, (intent) => intents.push(intent), inBattle));
   await vi.advanceTimersByTimeAsync(0);
 };
+/** Has those picked set out, and tells whether that is over. */
+const overOnceSetOut = () => {
+  let isOver = false;
+  void screen.setOut().then(() => {
+    isOver = true;
+  });
+  return () => isOver;
+};
+const isSettingOut = () => document.querySelector(".muster")!.classList.contains("setting-out");
 const BAND = [choice("a", { leader: true }), choice("b"), hurt("c")];
 const WITH_B = [choice("a", { leader: true }), choice("b", { checked: true }), hurt("c")];
 
@@ -80,6 +99,56 @@ describe("the screen a team is picked on", () => {
     const parchment = document.querySelector('[data-testid="muster-mission"]');
     expect(parchment?.textContent).toContain("Raid the mill");
     expect(parchment?.querySelector('[data-testid="mission-cost"]')?.textContent).toBe("9 gold");
+  });
+
+  it("leaves nothing but the picture as those picked set out, until they have been seen, also when it is drawn again meanwhile", async () => {
+    await show(muster(WITH_B));
+    const isOver = overOnceSetOut();
+    expect(told.at(-1)).toBe("sets out");
+    expect(isSettingOut()).toBe(true);
+    await show(muster(WITH_B));
+    expect(isSettingOut()).toBe(true);
+    expect(isOver()).toBe(false);
+    arrive();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(isOver()).toBe(true);
+  });
+
+  it.each([
+    ["a click", () => document.querySelector(".muster-stage")!.dispatchEvent(new Event("pointerdown", { bubbles: true }))],
+    ["a key", () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))],
+  ])("takes %s for enough of the walk", async (_, press) => {
+    await show(muster(WITH_B));
+    const isOver = overOnceSetOut();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(isOver()).toBe(false);
+    press();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(isOver()).toBe(true);
+  });
+
+  it("gives the keys back to the page once they have set out", async () => {
+    await show(muster(WITH_B));
+    overOnceSetOut();
+    arrive();
+    await vi.advanceTimersByTimeAsync(0);
+    const key = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    document.body.dispatchEvent(key);
+    expect(key.defaultPrevented).toBe(false);
+  });
+
+  it("keeps nobody waiting for a band that isn't shown yet, and is itself again after the battle", async () => {
+    using(() => new Promise(() => undefined));
+    await show(muster(WITH_B));
+    await screen.setOut();
+    using(() => Promise.resolve(written));
+    await show(muster(WITH_B));
+    overOnceSetOut();
+    arrive();
+    await show(muster(WITH_B), true);
+    await vi.advanceTimersByTimeAsync(DARK);
+    await show(muster(WITH_B));
+    expect(isSettingOut()).toBe(false);
   });
 
   it("keeps the band in sight while it goes dark on the way into a battle, then lets go of it, once", async () => {

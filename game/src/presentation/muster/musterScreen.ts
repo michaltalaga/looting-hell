@@ -2,6 +2,7 @@ import type { AbilityCardModel, MissionCostModel, MusterChoiceModel, MusterScree
 import type { CampStyles } from "../camp/campStyles";
 import type { MissionBoardView } from "../dom/board/missionBoardView";
 import type { Emit } from "../dom/elements";
+import { takeAnyKey } from "../battle/splash/anyKey";
 import { actionButton, el } from "../dom/elements";
 import { withGold } from "../dom/goldText";
 import { Tray } from "../dom/tray";
@@ -21,6 +22,8 @@ interface Shown {
   /** The part of the screen that is left for the band. */
   readonly room: HTMLElement;
   view: MusterView | null;
+  /** Those picked have set out: nothing is left to be read or clicked, only the picture. */
+  hasSetOut: boolean;
   /** Going dark on the way into a battle, to be gone when this timer runs out. */
   leaving: number | null;
   choices: readonly MusterChoiceModel[];
@@ -35,6 +38,8 @@ export class MusterScreen {
   private readonly quests: MissionBoardView;
   private readonly styles: CampStyles;
   private shown: Shown | null = null;
+  /** The whole screen, as last drawn. */
+  private screen: HTMLElement | null = null;
   private readonly numbers = new Tray("muster-numbers");
 
   /** The band is drawn in the style the camp is drawn in. */
@@ -45,11 +50,11 @@ export class MusterScreen {
 
   /** `inBattle`: those picked are on their way into a battle, which needs the room the band takes: it goes dark, and is gone. */
   render(model: MusterScreenModel, emit: Emit, inBattle = false): HTMLElement {
-    const { stage, room } = this.show(model, emit, inBattle);
+    const { stage, room, hasSetOut } = this.show(model, emit, inBattle);
     const bill = billOf(model.costs);
-    return el(
+    this.screen = el(
       "main",
-      { className: "screen muster", attrs: { "data-testid": "muster-screen", "aria-label": model.heading } },
+      { className: `screen muster${hasSetOut ? " setting-out" : ""}`, attrs: { "data-testid": "muster-screen", "aria-label": model.heading } },
       stage,
       room,
       el("header", { className: "muster-title" }, el("h1", { className: "fell" }, model.heading), el("p", { className: "gold" }, model.countLabel)),
@@ -61,6 +66,24 @@ export class MusterScreen {
         actionButton(model.fightOnBoard, emit, "button button-primary muster-go"),
       ),
     );
+    return this.screen;
+  }
+
+  /** Has those picked set out for their mission, with nothing over the picture. Resolves once that has been seen; any click or key is enough of it. */
+  async setOut(): Promise<void> {
+    const { shown, screen } = this;
+    if (!shown?.view || !screen) return;
+    shown.hasSetOut = true;
+    screen.classList.add("setting-out");
+    const over = new AbortController();
+    let letKeysGo = () => {};
+    const enough = new Promise<void>((resolve) => {
+      screen.addEventListener("pointerdown", () => resolve(), { signal: over.signal });
+      letKeysGo = takeAnyKey(screen.ownerDocument, resolve);
+    });
+    await Promise.race([shown.view.setOut(), enough]);
+    over.abort();
+    letKeysGo();
   }
 
   /** The player has turned to something else. */
@@ -86,7 +109,7 @@ export class MusterScreen {
 
   /** The band in the style the camp is drawn in, or as cards where that can't be drawn. */
   private opened(key: string, warbandType: string): Shown {
-    const shown: Shown = { key, stage: el("div", { className: "muster-stage", attrs: { role: "group", "aria-label": "Band" } }), room: el("div", { className: "muster-room", attrs: { "aria-hidden": "true" } }), view: null, leaving: null, choices: [], press: () => undefined };
+    const shown: Shown = { key, stage: el("div", { className: "muster-stage", attrs: { role: "group", "aria-label": "Band" } }), room: el("div", { className: "muster-room", attrs: { "aria-hidden": "true" } }), view: null, hasSetOut: false, leaving: null, choices: [], press: () => undefined };
     const setting = this.styles.settingFor(warbandType);
     const showWith = (make: MusterViewMaker) => {
       if (this.shown !== shown || shown.leaving !== null) return;

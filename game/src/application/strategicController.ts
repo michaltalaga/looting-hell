@@ -85,7 +85,7 @@ export class StrategicController {
       case "fight":
         return this.fight(this.deps.battles);
       case "fightOnBoard":
-        return this.fight(this.deps.boardBattles);
+        return this.fight(this.deps.boardBattles, () => this.deps.view.setOut());
       case "goBack":
         this.goBack(intent.to);
         return;
@@ -109,10 +109,12 @@ export class StrategicController {
     }
   }
 
-  private async fight(battles: BattleReportSource): Promise<void> {
+  /** Has the team picked fight its mission. `setOut`: what is seen of them before the battle opens. */
+  private async fight(battles: BattleReportSource, setOut?: () => Promise<void>): Promise<void> {
     if (this.busy || !this.deps.session.dispatch({ type: "joinBattle", dice: this.deps.dice.position }).ok) return;
     const { roster } = this.deps.session.musterPreview();
     this.busy = true;
+    if (setOut) await setOut();
     this.render();
     try {
       const mission = chosenMission(this.deps.context, this.deps.session.state);

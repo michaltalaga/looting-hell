@@ -145,6 +145,38 @@ describe("strategic controller", () => {
     expect(session.state.phase).toBe("aftermath");
   });
 
+  it("opens the battle on the hex board only once those who go have been seen setting out, and takes nothing else meanwhile", async () => {
+    let state = () => newCampaign(context());
+    const board = vi.fn((roster: BattleReadyRoster) => reportingBattle(state).fight(roster));
+    const { session, controller, view } = controllerFor({ fight: vi.fn() }, { fight: board });
+    state = () => session.state;
+    let arrive = () => {};
+    const setsOut = vi.spyOn(view, "setOut").mockImplementation(() => new Promise((resolve) => (arrive = resolve)));
+    await setOut({ controller, session });
+    const pending = controller.handle({ type: "fightOnBoard" });
+    await controller.handle({ type: "fightOnBoard" });
+    expect(setsOut).toHaveBeenCalledTimes(1);
+    expect(board).not.toHaveBeenCalled();
+    expect(view.last.busy).toBe(false);
+    arrive();
+    await pending;
+    expect(board).toHaveBeenCalledTimes(1);
+    expect(session.state.phase).toBe("aftermath");
+  });
+
+  it("shows nobody setting out where the battle is rolled out at once, or can't be fought", async () => {
+    let state = () => newCampaign(context());
+    const { session, controller, view } = controllerFor(reportingBattle(() => state()), { fight: vi.fn() });
+    state = () => session.state;
+    const setsOut = vi.spyOn(view, "setOut");
+    await controller.handle({ type: "chooseMission", missionId: "toll-gate" });
+    await controller.handle({ type: "fightOnBoard" });
+    await setOut({ controller, session });
+    await controller.handle({ type: "fight" });
+    expect(session.state.phase).toBe("aftermath");
+    expect(setsOut).not.toHaveBeenCalled();
+  });
+
   it("refuses to fight with nobody", async () => {
     const fight = vi.fn();
     const { controller, view } = controllerFor({ fight });

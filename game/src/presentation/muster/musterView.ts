@@ -17,6 +17,8 @@ export interface MusterView {
   readonly element: HTMLElement;
   /** Shows the band as it is now: who goes, who stays, and who can't go. */
   show(choices: readonly MusterChoiceModel[]): void;
+  /** Has those who go set out for the mission; resolves once that has been seen, or at once where there is nothing to see. */
+  setOut(): Promise<void>;
   dispose(): void;
 }
 

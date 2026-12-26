@@ -25,6 +25,10 @@ export class HeadlessStrategicView implements StrategicView {
     this.models.push(model);
   }
 
+  setOut(): Promise<void> {
+    return Promise.resolve();
+  }
+
   onIntent(listener: (intent: Intent) => void): Unsubscribe {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);

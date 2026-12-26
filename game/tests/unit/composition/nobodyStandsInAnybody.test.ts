@@ -163,6 +163,16 @@ describe("nobody goes through anybody else or through things, and nobody slides 
       await watch(`${who} stays after all`, PICKS_EVERY);
     }
     await watchUntil("all go back", 0);
+    // Not all of them, so that whoever goes has to find a way between those who stay.
+    for (let who = 0; who < fit; who += 1) if (who % 4 !== 3) picked.add(who);
+    view.show(band());
+    await watchUntil("a team steps forward", picked.size);
+    let isSeen = false;
+    void view.setOut().then(() => {
+      isSeen = true;
+    });
+    while (!isSeen) await watch("they set out", PICKS_EVERY);
+    await watch("it goes dark", PICKS_EVERY * 2);
     view.dispose();
     expect(overlaps.all).toEqual([]);
     expect(slides.all).toEqual([]);

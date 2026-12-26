@@ -77,6 +77,10 @@ export class DomStrategicView implements StrategicView {
     this.restoreFocus(keepsFocus ? focused : model.statistics ? focusKey(model.statistics.close.intent) : this.beforeStatistics);
   }
 
+  setOut(): Promise<void> {
+    return this.muster.setOut();
+  }
+
   onIntent(listener: (intent: Intent) => void): Unsubscribe {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);

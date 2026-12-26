@@ -262,6 +262,19 @@
   }
 }
 
+/* Those picked set out: all that lies over the picture is gone, the names and the gold too. */
+.muster > :not(.muster-stage),
+.muster-stage .camp-overlay,
+.app:has(> .muster) > .hud {
+  transition: opacity 0.5s, visibility 0.5s;
+}
+.muster.setting-out > :not(.muster-stage),
+.muster.setting-out .camp-overlay,
+.app:has(> .muster.setting-out) > .hud {
+  visibility: hidden;
+  opacity: 0;
+}
+
 /* On the way into a battle all of it goes dark. */
 .busy .muster > * {
   animation: going-dark 0.6s ease-in forwards;

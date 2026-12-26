@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { KIT_LAYOUT, lineUp, musterView, setOut, takeMission } from "./campPage.ts";
+import { KIT_LAYOUT, chooseMission, lineUp, musterView, setOut, takeMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { startGame } from "./newGame.ts";
 import { GLOW, glowOfHell } from "./pictures.ts";
@@ -50,4 +50,19 @@ test("the band stands before the gate, and whoever is clicked steps forward, and
   await fighter(page, "Old Trui").click();
   await expect(fighter(page, "Old Trui")).toHaveAttribute("aria-pressed", "false");
   await expect.poll(() => tallness(page, "Old Trui"), DRAWN).toBeLessThan(near - 2);
+});
+
+test("those picked walk off into Hell with nothing over the picture, until a key is pressed, then their battle opens", async ({ page }) => {
+  await startGame(page);
+  await chooseMission(page, "Rob the toll-gate");
+  await expect(musterView(page)).toHaveAttribute("data-state", "ready", DRAWN);
+  const seen = page.locator(".muster-stage");
+  await setOut(page).click();
+  await expect(setOut(page)).toBeHidden();
+  await expect(lineUp(page).first()).toBeHidden();
+  await expect(page.getByTestId("mission-cost")).toBeHidden();
+  await expect(seen).toBeVisible();
+  await expect(page.getByTestId("hex-battle")).toBeHidden();
+  await page.keyboard.press("Space");
+  await expect(page.getByTestId("battle-opening")).toContainText("Rob the toll-gate", DRAWN);
 });
