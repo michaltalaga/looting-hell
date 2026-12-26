@@ -30,6 +30,16 @@ export function wayTo<S extends Step<{ readonly type: string }>>(steps: readonly
   return latestFirst.reverse();
 }
 
+/** The last step things stand after: where the latest only went back, the one gone back to. */
+export function standsAfter<S extends Step<{ readonly type: string }>>(steps: readonly S[]): S | undefined {
+  let last = steps.at(-1);
+  for (let event = last?.events.at(-1); event && isWentBack(event); event = last?.events.at(-1)) {
+    const { to } = event;
+    last = steps.find(({ number }) => number === to);
+  }
+  return last;
+}
+
 /** The step to go on from, from one that goes back or opens it all: the one gone back to, or none. */
 function before(number: number, event: { readonly type: string }): number | null {
   if (!isWentBack(event)) return null;

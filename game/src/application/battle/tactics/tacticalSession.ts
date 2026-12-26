@@ -1,3 +1,4 @@
+import type { BattleFighterId } from "../../../domain/battle/battleState";
 import { battleAfter, battleCourse } from "../../../domain/battle/applyTacticalEvent";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalEvent, TacticalFact, TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
@@ -5,6 +6,7 @@ import type { TacticalState } from "../../../domain/battle/tacticalState";
 import type { EventBus } from "../../../domain/ports/eventBus";
 import type { RepeatableRandom } from "../../../domain/ports/randomSource";
 import type { Step } from "../../../domain/steps";
+import { standsAfter } from "../../../domain/steps";
 import { Chronicle } from "../../chronicle/chronicle";
 import { landBlow } from "./landBlow";
 import type { TacticalContext, TacticalOutcome } from "./tacticalCommands";
@@ -46,6 +48,11 @@ export class TacticalSession {
   /** Everything that led to how the battle stands, from its opening on, without what was gone back from. */
   get course(): readonly TacticalFact[] {
     return battleCourse(this.steps, this.steps.length);
+  }
+
+  /** Who went down in the last thing that happened in the battle: nobody any more once something else has. */
+  get justFallen(): ReadonlySet<BattleFighterId> {
+    return new Set(standsAfter(this.steps)?.events.flatMap((event) => (event.type === "fighterDown" ? [event.fighterId] : [])));
   }
 
   /** Whether fighters are still walking or striking, so no one may act yet. */

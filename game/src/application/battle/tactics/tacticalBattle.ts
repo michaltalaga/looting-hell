@@ -346,9 +346,10 @@ export class TacticalBattle {
     return findBattleFighter(this.state.battle, activation.fighterId) ?? null;
   }
 
+  /** The enemies in the player's sight. Whom only a fighter just struck down saw stays in it until something else happens, so nobody vanishes as they strike; after the last fall of a battle nothing does. */
   private seen(): ReadonlySet<BattleFighterId> {
-    const { space, tactics } = this.deps.session.context;
-    return seenBy(this.state.battle, this.deps.sideId, space, tactics);
+    const { context, justFallen } = this.deps.session;
+    return seenBy(this.state.battle, this.deps.sideId, context.space, context.tactics, justFallen);
   }
 
   /** Whether fighters are moving but none of them where the player can see: their walk needn't be watched. */

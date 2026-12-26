@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Step, WentBack } from "../../../src/domain/steps";
-import { wayTo } from "../../../src/domain/steps";
+import { standsAfter, wayTo } from "../../../src/domain/steps";
 
 type Event = WentBack | { readonly type: "opened" } | { readonly type: "did"; readonly what: string };
 
@@ -32,5 +32,15 @@ describe("the way to a step", () => {
   it("refuses a step that isn't there, and one that goes back to itself or later", () => {
     expect(() => wayOf(stepsOf(opened), 2)).toThrow(Error);
     expect(() => wayOf(stepsOf(opened, back(2)))).toThrow(Error);
+  });
+});
+
+describe("the step things stand after", () => {
+  it("is the last one, or the one gone back to where the last only went back, however often", () => {
+    expect(standsAfter([])).toBeUndefined();
+    expect(standsAfter(stepsOf(opened, did("a"), did("b")))?.number).toBe(3);
+    expect(standsAfter(stepsOf(opened, did("a"), did("b"), back(2)))?.number).toBe(2);
+    expect(standsAfter(stepsOf(opened, did("a"), did("b"), back(2), back(4)))?.number).toBe(2);
+    expect(standsAfter(stepsOf(opened, did("a"), did("b"), back(2), did("c")))?.number).toBe(5);
   });
 });
