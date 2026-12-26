@@ -1,0 +1,37 @@
+{
+  "made": "2026-12-25",
+  "by": "tAIverns",
+  "model": "flux-3-image-klein@1",
+  "job": "13de7c77-643a-469b-b37f-d72b7e0341be",
+  "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+  "negativePrompt": "text, letters, writing, signature, watermark, frame, border, box, cropped, cut off, full background, sky, grey wash, photo, 3d render, gradient, shading, modern, blue, purple",
+  "cfg": 2.5,
+  "steps": 16,
+  "size": [
+    1216,
+    832
+  ],
+  "then": "npm run bake:missions, in game/: paper cleared, colours thinned, margin cut",
+  "pictures": {
+    "toll-gate": {
+      "prompt": "Three small horned imps stand on a patch of ground before one stone bridge tower with a gate; the middle imp sits on an iron-bound strongbox full of coins and holds out its hand for the toll, the other two hold pikes. Hand-coloured early 16th-century German woodcut from a broadsheet of the 1530s: bold black ink outlines with few, coarse hatching lines, crude and grim, loosely painted by hand with thin flat washes of only three colours, brick red, ochre yellow and dull moss green, much of the drawing left as bare uncoloured paper. The whole scene stands free in the middle of a plain white sheet, complete, with a wide empty white margin on every side: nothing touches the edges, no sky, no background landscape. No frame, no border, no text, no letters.",
+      "seed": 5101
+    },
+    "burning-chapel": {
+      "prompt": "A small gothic chapel in tall flames on a patch of ground, and four hooded monks in heavy cloaks walk away from it in a line, heads bowed. Hand-coloured early 16th-century German woodcut from a broadsheet of the 1530s: bold black ink outlines with few, coarse hatching lines, crude and grim, loosely painted by hand with thin flat washes of only three colours, brick red, ochre yellow and dull moss green, much of the drawing left as bare uncoloured paper. The whole scene stands free in the middle of a plain white sheet, complete, with a wide empty white margin on every side: nothing touches the edges, no sky, no background landscape. No frame, no border, no text, no letters.",
+      "seed": 5201
+    },
+    "counting-house": {
+      "prompt": "A horned devil clerk with spectacles sits at a wooden desk writing in a huge ledger, a heap of coins and a pair of scales on the desk, two sacks of money beside it on a patch of ground. Hand-coloured early 16th-century German woodcut from a broadsheet of the 1530s: bold black ink outlines with few, coarse hatching lines, crude and grim, loosely painted by hand with thin flat washes of only three colours, brick red, ochre yellow and dull moss green, much of the drawing left as bare uncoloured paper. The whole scene stands free in the middle of a plain white sheet, complete, with a wide empty white margin on every side: nothing touches the edges, no sky, no background landscape. No frame, no border, no text, no letters.",
+      "seed": 5300
+    },
+    "relic-procession": {
+      "prompt": "Two winged horned devils walk carrying on their shoulders a litter with a golden reliquary shaped like a human foot, three candles burning on it, a patch of ground under their feet. Hand-coloured early 16th-century German woodcut from a broadsheet of the 1530s: bold black ink outlines with few, coarse hatching lines, crude and grim, loosely painted by hand with thin flat washes of only three colours, brick red, ochre yellow and dull moss green, much of the drawing left as bare uncoloured paper. The whole scene stands free in the middle of a plain white sheet, complete, with a wide empty white margin on every side: nothing touches the edges, no sky, no background landscape. No frame, no border, no text, no letters.",
+      "seed": 5401
+    },
+    "devils-arrears": {
+      "prompt": "A fat crowned devil sits hugging a money chest, and two fiends with halberds stand guard on both sides of him, on a patch of ground. Hand-coloured early 16th-century German woodcut from a broadsheet of the 1530s: bold black ink outlines with few, coarse hatching lines, crude and grim, loosely painted by hand with thin flat washes of only three colours, brick red, ochre yellow and dull moss green, much of the drawing left as bare uncoloured paper. The whole scene stands free in the middle of a plain white sheet, complete, with a wide empty white margin on every side: nothing touches the edges, no sky, no background landscape. No frame, no border, no text, no letters.",
+      "seed": 5500
+    }
+  }
+}
