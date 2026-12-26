@@ -30,7 +30,7 @@ const LONGEST = 120;
 /** Where somebody is at each look, `LOOKS` of them a second, from when they set off until they are back. */
 export type Track = readonly GroundPoint[];
 /** The room somebody takes at each look. */
-type Rooms = readonly Taken[];
+export type Takes = readonly Taken[];
 
 /** When somebody gets to their feet, and when they set off, in seconds. */
 export interface Turn {
@@ -40,7 +40,7 @@ export interface Turn {
 
 /** Everybody on their way, so that nobody walks into anybody: whoever has a clear way goes before those who still wait for theirs. */
 export class Turns {
-  private going: readonly { readonly id: string; readonly track: Rooms; readonly from: number }[] = [];
+  private going: readonly { readonly id: string; readonly track: Takes; readonly from: number }[] = [];
 
   /** When it is somebody's turn, no sooner than `from`: once nobody already on their way comes too near. Until then they wait on their feet, or, where they would be in somebody's way, as they are. */
   after(from: number, trip: Trip): Turn {
@@ -59,12 +59,12 @@ export class Turns {
     return taken;
   }
 
-  /** Has whoever sets off from now on keep clear of something that goes these ways from `from` on, and waits for nobody. */
-  giveWayTo(id: string, tracks: readonly Track[], from: number): void {
-    this.going = [...this.going.filter((other) => other.id !== id), ...tracks.map((track) => ({ id, track: track.map((at) => ANYBODYS({ ...at, heading: 0 })), from }))];
+  /** Has whoever sets off from now on keep clear of something that takes so much room and goes these ways from `from` on, and waits for nobody. */
+  giveWayTo(id: string, tracks: readonly Track[], room: Room, from: number): void {
+    this.going = [...this.going.filter((other) => other.id !== id), ...tracks.map((track) => ({ id, track: takesAlong(track, room), from }))];
   }
 
-  private isClear(track: Rooms, from: number): boolean {
+  private isClear(track: Takes, from: number): boolean {
     return !this.going.some((other) => meets(track, from, other.track, other.from));
   }
 }
@@ -77,7 +77,7 @@ export function takingTurns(trips: readonly Trip[]): readonly number[] {
 
 /** The room somebody takes at a moment of their way, worked out once somebody else comes near them there. */
 class Taken {
-  private readonly at: Placed;
+  readonly at: Placed;
   private readonly own: Room;
   private readonly reach: number;
   private placed: Room | null = null;
@@ -97,25 +97,30 @@ class Taken {
   }
 }
 
-const taking = (room: Room) => {
+export const taking = (room: Room): (at: Placed) => Taken => {
   const reach = reachOf(room);
-  return (at: Placed): Taken => new Taken(at, room, reach);
+  return (at) => new Taken(at, room, reach);
 };
-const ANYBODYS = taking(ANYBODY);
 
-function trackOf({ there, stays, back, rooms = { walking: ANYBODY, there: ANYBODY } }: Trip): Rooms {
+/** What something takes along its way that has neither front nor back. */
+export const takesAlong = (track: Track, room: Room): Takes => track.map((at) => ({ ...at, heading: 0 })).map(taking(room));
+
+/** Whether two who are both looked at from now on ever come too near to each other; whoever is done stays where they are. */
+export const willMeet = (one: Takes, other: Takes): boolean => one.some((at, look) => (other[look] ?? other.at(-1))?.meets(at) ?? false);
+
+function trackOf({ there, stays, back, rooms = { walking: ANYBODY, there: ANYBODY } }: Trip): Takes {
   const every = FOOTINGS_A_SECOND / LOOKS;
   const looks = (footings: readonly Footing[]) => footings.filter((_, index) => index % every === 0).map(taking(rooms.walking));
   return [...looks(there), ...waiting(stays, there.at(-1) ?? back[0]).map(taking(rooms.there)), ...looks(back)];
 }
 
 /** Where somebody is from when they get up until they set off. */
-const upUntil = ({ there, rooms }: Trip, { rises, setsOff }: Turn): Rooms => waiting(setsOff - rises, there[0]).map(taking(rooms?.walking ?? ANYBODY));
+const upUntil = ({ there, rooms }: Trip, { rises, setsOff }: Turn): Takes => waiting(setsOff - rises, there[0]).map(taking(rooms?.walking ?? ANYBODY));
 
 const waiting = (seconds: number, place: Footing | undefined): readonly Footing[] => (place ? Array.from({ length: Math.round(seconds * LOOKS) }, () => place) : []);
 
 /** Whether two come too near to each other while both are on their way. Each has nobody in their way at either end. */
-function meets(one: Rooms, oneFrom: number, other: Rooms, otherFrom: number): boolean {
+function meets(one: Takes, oneFrom: number, other: Takes, otherFrom: number): boolean {
   const later = Math.round((oneFrom - otherFrom) * LOOKS);
   return one.some((at, look) => other[look + later]?.meets(at));
 }

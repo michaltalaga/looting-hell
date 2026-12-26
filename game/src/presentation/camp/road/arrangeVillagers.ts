@@ -1,3 +1,4 @@
+import { distanceTo } from "../../battle/room/lines";
 import type { LivelyPlace, Placement } from "./arrangeBand";
 import type { CampLook } from "./campLook";
 import { CEMETERY_GATE } from "./cemetery";
@@ -10,9 +11,12 @@ import type { Standing } from "./ground";
 /** Where villagers belong: in the places of the camp that have some, at the buildings that stand, in the cemetery as it is, and by whoever lies wounded. */
 export interface VillagersPlaces {
   readonly buildings: readonly LivelyPlace[];
-  readonly cemetery: Pick<Cemetery, "graves" | "open">;
+  readonly cemetery: Pick<Cemetery, "graves" | "open" | "walls">;
   readonly bedside: Standing | null;
 }
+
+/** Whoever keeps a grave stands no nearer to the cemetery's fence than this, in metres. */
+const OFF_THE_FENCE = 0.65;
 
 /** Has every villager at what they look after, where the band gathers or, if they look after the wounded and there are any, by their beds. */
 export function arrangeVillagers({ gathering, cemeteryLife }: Pick<CampLook, "gathering" | "cemeteryLife">, { buildings, cemetery, bedside }: VillagersPlaces): readonly Placement[] {
@@ -21,7 +25,7 @@ export function arrangeVillagers({ gathering, cemeteryLife }: Pick<CampLook, "ga
     ...gathering.villagers.map(({ villager, ...place }) => ({ id: villager, ...place })),
     ...buildings.flatMap(({ plot, level, life }) => (life.keepers ?? []).filter((keeper) => isThere(keeper, level)).map((keeper) => (keeper.tends && bedside ? { ...bedside, id: keeper.villager, doing: "tend" as const } : keeps(keeper, plot, plot.scale)))),
     ...cemeteryLife.gate.map((keeper) => keeps(keeper, CEMETERY_GATE)),
-    ...(dug ? cemeteryLife.graveside.map((keeper) => keeps(keeper, dug)) : []),
+    ...(dug ? cemeteryLife.graveside.map((keeper) => keepsGrave(keeper, dug, cemetery.walls)) : []),
   ];
 }
 
@@ -33,4 +37,11 @@ export function villagersOf({ gathering, cemeteryLife, lifeAt }: Pick<CampLook, 
 
 function keeps(keeper: Keeper, thing: Standing, scale?: number): Placement {
   return { id: keeper.villager, doing: keeper.doing, ...besideOf(thing, keeper, scale) };
+}
+
+/** Beside a grave as is said, or, where the fence is there, on its other side or at its other end. */
+function keepsGrave(keeper: Keeper, grave: Standing, walls: Cemetery["walls"]): Placement {
+  const { x, out, turn } = keeper;
+  const places = [keeper, { ...keeper, x: -x, turn: -turn }, { ...keeper, out: -out, turn: 180 - turn }, { ...keeper, x: -x, out: -out, turn: turn - 180 }].map((place) => keeps(place, grave));
+  return places.find((place) => walls.every((wall) => distanceTo(wall, place) >= OFF_THE_FENCE)) ?? (places[0] as Placement);
 }

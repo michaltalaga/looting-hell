@@ -3,11 +3,11 @@ import { turnToward } from "../camp/road/ground";
 import { fromMiddleOut } from "../camp/road/rows";
 import { FIRST_ROW } from "../gate/gateGround";
 
-/** How far apart two stand side by side in one row, and how far one row is behind another, in metres. */
+/** How far apart two stand side by side in one row, and how far one row is behind another, in metres: so far that whoever steps forward or back finds a way between them, whatever they carry. */
 const APART = 1.15;
-const BEHIND = 1.1;
+const BEHIND = 1.5;
 /** How far those who stay stand behind the last row of those who go, in metres. */
-const STEP = 2.8;
+const STEP = 2.5;
 /** The bench a hurt fighter sits on: how many sit on one, how far each is from its middle, how much of the line it takes, how far the first one is from whoever stands beside it, and how far behind the first row of those who stay it stands, in metres. */
 const BENCH = { seats: 2, off: 0.45, wide: 1.9, clear: 0.5, behind: 0.7 } as const;
 /** Everybody goes in one row while the viewer needn't stand further off than this for it, in metres; else in more, one looking out between two of another, but never in more than so many. */

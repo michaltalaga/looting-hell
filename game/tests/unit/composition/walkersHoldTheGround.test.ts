@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
-import { FOOTINGS_A_SECOND, walkAlong } from "../../../src/presentation/battle/babylon/footwork";
+import { FOOTINGS_A_SECOND, walksAlong } from "../../../src/presentation/battle/babylon/footwork";
 import type { Footing } from "../../../src/presentation/battle/babylon/footwork";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { feetOf, strideIn } from "../../../src/presentation/battle/babylon/stride";
@@ -14,17 +14,20 @@ import { atOnce } from "../support/atOnce";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
 const FROM = { x: 0, z: 0, heading: 0 };
-/** Ways somebody takes: straight ahead, aside, back past where they stood, a step, and round a corner to look back. */
+/** Ways somebody takes: straight ahead, aside, back past where they stood, a step, round a corner to look back, and past a corner right beside where they are bound. */
 const WAYS: readonly { readonly way: readonly { readonly x: number; readonly z: number }[]; readonly heading: number }[] = [
   { way: [{ x: 0, z: 3 }], heading: 0 },
   { way: [{ x: 2, z: 1.5 }], heading: -1 },
   { way: [{ x: 0.6, z: -2.4 }], heading: Math.PI },
   { way: [{ x: 0.3, z: 0.5 }], heading: 0 },
   { way: [{ x: 1, z: 1 }, { x: 0, z: 2.4 }], heading: 3 },
+  { way: [{ x: 0, z: 3 }, { x: -0.3, z: 3.9 }, { x: -0.16, z: 3.87 }], heading: 4.2 },
 ];
 /** A few steps any way, facing any way at both ends: what somebody takes beside a chest or in a crowd, where one step too far ends in somebody else. */
 const FEW_STEPS = [0.9, 1.2].flatMap((far) => [0, 135, 180, 270].flatMap((towards) => [0, 90, 180].map((faces) => fewSteps(far, towards, faces))));
 const ROUNDS = 1.1;
+/** There is more than one way to step along a way: so many of them are looked at. */
+const TRIED = 3;
 /** How near to where somebody was bound they end, in metres, and to the way they are to face, in radians. */
 const ENDS = { near: 0.13, faces: 0.12 };
 /** The body never darts: it gets no faster than this share of the pace it walks at, though it swings round the foot it stands on as it turns. */
@@ -42,6 +45,15 @@ const ON_THE_GROUND = 0.1;
 function fewSteps(far: number, towards: number, faces: number) {
   const [way, heading] = [towards, faces].map((degrees) => (degrees * Math.PI) / 180) as [number, number];
   return { way: [{ x: Math.sin(way) * far, z: Math.cos(way) * far }], heading };
+}
+
+function firstOf<T>(many: number, all: Iterable<T>): readonly T[] {
+  const first: T[] = [];
+  for (const one of all) {
+    first.push(one);
+    if (first.length === many) break;
+  }
+  return first;
 }
 
 const figures = LOOTING_HELL.warbandTypes.flatMap((warband) => warband.recruits.map(({ id }) => ({ id, body: campLooks().lookFor(warband.id).figureOf({ recruitId: id })!.body })));
@@ -93,8 +105,8 @@ const paces = (footings: readonly Footing[]) => footings.slice(1).map(({ x, z },
 describe("whoever walks up to somebody or to the chest after a battle", () => {
   it.each(figures)("never slides on the foot that carries them, and ends where they are bound: $id", async ({ body: url }) => {
     const { body, legs, walks } = await walker(url);
-    for (const { way, heading } of [...WAYS, ...FEW_STEPS]) {
-      const footings = walkAlong(legs, FROM, way, { rounds: ROUNDS, heading });
+    const everyWalk = [...WAYS.map((each) => ({ ...each, many: TRIED })), ...FEW_STEPS.map((each) => ({ ...each, many: 1 }))].flatMap(({ many, way, heading }) => firstOf(many, walksAlong(legs, FROM, way, { rounds: ROUNDS, heading })).map((footings) => ({ footings, way, heading })));
+    for (const { footings, way, heading } of everyWalk) {
       const last = footings.at(-1)!;
       const goal = way.at(-1)!;
       expect(Math.max(...slides(body, footings))).toBeLessThan(SLIDES);
@@ -107,7 +119,7 @@ describe("whoever walks up to somebody or to the chest after a battle", () => {
 
   it.each(figures)("keeps an even pace from step to step: $id", async ({ body: url }) => {
     const { legs } = await walker(url);
-    const footings = walkAlong(legs, FROM, [{ x: 0, z: 5 }], { rounds: ROUNDS });
+    const [footings] = walksAlong(legs, FROM, [{ x: 0, z: 5 }], { rounds: ROUNDS }) as Iterable<readonly Footing[]>;
     const moments = EVEN.over * FOOTINGS_A_SECOND;
     const inStride = footings
       .slice(moments)

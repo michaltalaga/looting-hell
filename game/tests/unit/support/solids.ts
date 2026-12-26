@@ -1,4 +1,4 @@
-import { Matrix, Vector3 } from "@babylonjs/core";
+import { Matrix, Mesh, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh } from "@babylonjs/core";
 import { bodyPointsOf } from "../../../src/presentation/battle/babylon/bodyPoints";
 import type { HeldModel } from "../../../src/presentation/battle/babylon/heldModel";
@@ -38,14 +38,22 @@ export function shared(one: Solid, other: Solid): number {
   return count;
 }
 
-/** Points all over the faces of these meshes, as they are placed. */
-export function surfaceOf(meshes: readonly AbstractMesh[], placeOf = (mesh: AbstractMesh): Matrix => mesh.computeWorldMatrix(true)): readonly number[] {
+/** Points all over the faces of these meshes, as they are placed: at every place, where one stands in several. */
+export function surfaceOf(meshes: readonly AbstractMesh[], placesOf: (mesh: AbstractMesh) => readonly Matrix[] = everyPlaceOf): readonly number[] {
   return meshes.flatMap((mesh) => {
-    const [corners, faces, world] = [mesh.getVerticesData("position"), mesh.getIndices(), placeOf(mesh)];
+    const [corners, faces] = [mesh.getVerticesData("position"), mesh.getIndices()];
     if (!corners || !faces) return [];
-    const corner = (at: number) => Vector3.TransformCoordinates(Vector3.FromArray(corners, faces[at]! * 3), world);
-    return Array.from({ length: faces.length / 3 }, (_, face) => pointsOn(corner(face * 3), corner(face * 3 + 1), corner(face * 3 + 2))).flat();
+    return placesOf(mesh).flatMap((world) => {
+      const corner = (at: number) => Vector3.TransformCoordinates(Vector3.FromArray(corners, faces[at]! * 3), world);
+      return Array.from({ length: faces.length / 3 }, (_, face) => pointsOn(corner(face * 3), corner(face * 3 + 1), corner(face * 3 + 2))).flat();
+    });
   });
+}
+
+/** Where a mesh is drawn: in one place, or in each that its copies stand in. */
+function everyPlaceOf(mesh: AbstractMesh): readonly Matrix[] {
+  const own = mesh.computeWorldMatrix(true);
+  return mesh instanceof Mesh && mesh.thinInstanceCount > 0 ? mesh.thinInstanceGetWorldMatrices().map((copy) => copy.multiply(own)) : [own];
 }
 
 function pointsOn(a: Vector3, b: Vector3, c: Vector3): readonly number[] {
@@ -78,7 +86,7 @@ export class DrawnBand {
       if (this.models.has(url)) continue;
       const model = heldModelOf(await this.library.get(url), () => undefined);
       const local = new Map(model.meshes.map(({ mesh, local: place }) => [mesh as AbstractMesh, place]));
-      this.models.set(url, { model, surface: surfaceOf([...local.keys()], (mesh) => local.get(mesh)!) });
+      this.models.set(url, { model, surface: surfaceOf([...local.keys()], (mesh) => [local.get(mesh)!]) });
     }
   }
 

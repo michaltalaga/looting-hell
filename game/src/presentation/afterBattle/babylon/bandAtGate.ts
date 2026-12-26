@@ -253,7 +253,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
 
   private newTroupe(): Troupe {
     const members = this.fought.map((fighter) => ({ ...fighter, spot: this.line.spots.get(fighter.id) as Standing, hasMoves: this.look.figureOf(fighter)?.campClips != null }));
-    const chest = { at: this.line.chest, room: () => this.stage.models.roomOf("chest", this.stage.heightAt(this.line.chest)) };
+    const chest = { at: this.line.chest, room: () => this.stage.models.roomOf("chest") };
     return new Troupe(members, this.loot.length > 0 ? chest : null, walkerOf(this.stage.band, (id) => this.figureOf(id)), this.rooms);
   }
 

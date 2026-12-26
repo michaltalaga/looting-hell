@@ -53,7 +53,7 @@ describe("two who carry somebody on a stretcher", () => {
     const LOOKS = 10;
     const carrying = carry(true, { waitsAt: 14, aside: 0.9, buries: true });
     const soFar = carrying.ahead();
-    const [front, , , rear] = soFar.map((track) => track.at(-1)!);
+    const [front, rear] = [soFar[0]!, soFar.at(-1)!].map((track) => track.at(-1)!);
     watch(carrying, 40);
     expect(apart(carrying.stanceOf("f")!, front!)).toBeLessThan(0.05);
     expect(apart(carrying.stanceOf("r")!, rear!)).toBeLessThan(0.05);
@@ -95,12 +95,14 @@ describe("two who carry somebody on a stretcher", () => {
     watch(carrying, 5);
     expect(carrying.stand).toBeNull();
     carrying.giveWay(true);
+    const willStand = carrying.stand!;
     const looks = watch(carrying, 4);
     const stood = looks.at(-1)!;
     expect(apart(looks[0]!.front, stood.front)).toBeLessThan(1);
     expect(jumps(looks.slice(looks.length / 2).map(({ front }) => front))).toBe(0);
     expect(stood.front.pose.clip).toBe(movesOf("front").standing);
     expect(carrying.stand!.to).toMatchObject({ x: stood.front.x, z: stood.front.z });
+    expect(apart(willStand.to, stood.front)).toBeLessThan(0.05);
     carrying.giveWay(false);
     watch(carrying);
     expect(carrying.isOver).toBe(true);

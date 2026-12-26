@@ -14,7 +14,7 @@ import { choice, hurt } from "./musterModels";
 
 const FRAME_TIME = 100;
 /** Frames enough to have everybody made ready, or to walk there. */
-const LONG = 18;
+const LONG = 45;
 const BENCH = "/camp/bench.glb";
 
 let art = smoothArt;

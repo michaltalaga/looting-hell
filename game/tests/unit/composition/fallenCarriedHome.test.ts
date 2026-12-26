@@ -16,12 +16,15 @@ import { deckAt, inStream, layRoad } from "../../../src/presentation/camp/road/r
 import { Whereabouts } from "../../../src/presentation/camp/road/whereabouts";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { building, fighter, settle } from "../presentation/camp/campFixtures";
-import { solidsOf } from "../support/campSolids";
+import type { Solid } from "../support/campSolids";
+import { solidsOf, solidsOfBody } from "../support/campSolids";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
 const BAND = 13;
 /** So many are brought home at once, at most. */
 const AT_ONCE = 4;
+/** Each of these takes half a minute; on a busy machine that measures coverage too, two or three times as long. */
+const LIMIT_MS = 150_000;
 /** Graves near the cemetery's gate and far from it, in the first yard's corners and in the next yards: so many have died, and so many of them only now. */
 const GRAVES = [{ dead: 4, fell: 4 }, { dead: 17, fell: 4 }, { dead: 36, fell: 1 }] as const;
 /** How often the camp is looked at, in seconds, and for how long at most. */
@@ -31,8 +34,10 @@ const LONG = 500;
 const BODY = 0.2;
 const LITTER = { wide: 0.32, long: [-1, -0.5, 0, 0.5, 1] } as const;
 const NEAR = 0.05;
-/** Somebody who stands about is so wide to either side, in metres. */
-const SOMEBODY = 0.25;
+/** Whoever stands further than this from a stretcher's middle has nothing of themselves in its way, in metres. */
+const REACH = 2.5;
+/** Somebody drawn this near to where somebody is, is them, in metres. */
+const HERE = 0.05;
 /** What isn't looked at here: how things are drawn. */
 const DRAWING = Object.fromEntries(["spotlight", "ring", "stand", "still", "paper", "stir", "strike", "update"].map((does) => [does, () => undefined]));
 const DRESS = { footSpot: null, fighters: { body: () => undefined, held: () => undefined, moves: () => undefined } };
@@ -57,80 +62,95 @@ const edgesOf = ({ at }: Litter) => {
   return LITTER.long.flatMap((far) => [-LITTER.wide, LITTER.wide].map((aside) => ({ x: at.x + ahead.x * far + left.x * aside, z: at.z + ahead.z * far + left.z * aside })));
 };
 
-describe("bringing the fallen home", () => {
-  it.each(LOOTING_HELL.warbandTypes)("takes the stretchers of $id through nothing that stands there", { timeout: 100_000 }, async (warband) => {
-    const looks = campLooks().lookFor(warband.id);
-    // One figure for all, as each is made ready on its own.
-    const { id: recruitId } = warband.recruits[1]!;
-    const figure = looks.figureOf(fighter("any", { recruitId }));
-    const look = { ...looks, figureOf: () => figure };
-    const improvements = homeForWarband(LOOTING_HELL.home, warband.id).improvements;
-    const plan = layRoad(improvements.map(({ id }) => ({ id, heals: Boolean(look.lifeAt(id).beds) })));
-    const walkedInto = new Set<string>();
-    const carriers = new Set<string>();
+/** Brings a warband's fallen home and says what they and whoever carries them walked into. */
+function homecomingOf(warband: (typeof LOOTING_HELL.warbandTypes)[number]) {
+  const looks = campLooks().lookFor(warband.id);
+  // One figure for all, as each is made ready on its own.
+  const { id: recruitId } = warband.recruits[1]!;
+  const figure = looks.figureOf(fighter("any", { recruitId }));
+  const look = { ...looks, figureOf: () => figure };
+  const improvements = homeForWarband(LOOTING_HELL.home, warband.id).improvements;
+  const plan = layRoad(improvements.map(({ id }) => ({ id, heals: Boolean(look.lifeAt(id).beds) })));
+  const walkedInto = new Set<string>();
+  const carriers = new Set<string>();
 
-    /** Brings home the last ones hurt and the last who fell of so many dead, the leader fit unless `everybody` is hurt; says how many that is. */
-    const bringHome = async ({ level, hurt = 0, dead = 0, fell = 1, everybody = false }: { readonly level: number; readonly hurt?: number; readonly dead?: number; readonly fell?: number; readonly everybody?: boolean }): Promise<number> => {
-      carriers.clear();
-      const model: CampSceneModel = {
-        buildings: improvements.map(({ id }) => building(id, level)),
-        band: Array.from({ length: BAND }, (_, index) => fighter(`f${index}`, { recruitId, leader: index === 0, recovering: everybody || (index > 0 && index <= hurt) })),
-        dead: Array.from({ length: dead }, (_, index) => fighter(`d${index}`, { recruitId })),
-        missions: [],
-        selected: null,
-      };
-      const ids = (those: readonly { readonly id: string }[]) => new Set(those.map(({ id }) => id));
-      const before = { buildings: new Map(), fallen: { hurt: ids(model.band.slice(0, Math.max(0, hurt + 1 - AT_ONCE))), dead: ids(model.dead.slice(0, Math.max(0, dead - fell))) } };
-      const stage = new CampStage(scene, plan, look, library, () => ({ ...DRAWING, ...DRESS }) as never, new Whereabouts(before), { changed: () => undefined, rested: () => undefined, hear: () => undefined, clear: () => ({ right: 0, up: 0, wide: 1, high: 1 }), still: () => false });
-      const shown = vi.spyOn(stage.band, "show");
-      stage.build(model.buildings);
-      stage.settle(model, false);
-      stage.bury(look);
-      const brought = [...model.dead, ...model.band].filter(({ id }) => stage.isCarried(id));
-      await vi.waitFor(() => {
-        stage.update(0, 1, false);
-        expect(stage.loading).toBe(false);
-      }, { timeout: 20_000, interval: 1 });
-      const near = solidsOf(stage, plan, (name) => !isGrave(name));
-      // Earth is thrown back into the open ones before anybody else is carried in.
-      const inCemetery = new Set<string | null>();
-      let nearGraves = near;
-      const lookAt = (what: string, { x, z }: GroundPoint, wide: number, others: readonly PersonsPlace[]) => {
-        const somebody = others.find(({ ground }) => Math.hypot(ground.x - x, ground.z - z) < wide + SOMEBODY)?.id;
-        const hit = inStream({ x, z }) > 0.5 && deckAt(plan, { x, z }) === null ? "the stream" : ([...near(x, z), ...nearGraves(x, z)].find((solid) => Math.hypot(solid.x - x, solid.z - z) < wide)?.of ?? somebody);
-        if (hit) walkedInto.add(`${what} into ${hit} at ${x.toFixed(0)}, ${z.toFixed(0)}`);
-      };
-      for (let now = 0; now < LONG && brought.some(({ id }) => stage.isCarried(id)); now += LOOK) {
-        // The moves of whoever carries are made ready meanwhile.
-        await settle();
-        shown.mockClear();
-        stage.update(LOOK, 1, true);
-        for (const litter of shown.mock.lastCall?.[1] ?? []) {
-          for (const bearer of [litter.front, litter.rear]) carriers.add(bearer);
-          if (litter.held < 1) continue;
-          if (litter.at.x < CEMETERY_GATE.x && !inCemetery.has(litter.carries)) {
-            inCemetery.add(litter.carries);
-            nearGraves = solidsOf(stage, plan, isGrave);
-          }
-          const isOfIt = ({ id }: PersonsPlace) => id === litter.front || id === litter.rear;
-          const others = stage.places.filter((place) => !isOfIt(place) && place.id !== litter.carries);
-          for (const { ground } of stage.places.filter(isOfIt)) lookAt(`${litter.carries}'s bearer`, ground, BODY, others);
-          for (const edge of edgesOf(litter)) lookAt(`${litter.carries}'s stretcher`, edge, NEAR, others);
-        }
-      }
-      expect(brought.filter(({ id }) => stage.isCarried(id))).toEqual([]);
-      return brought.length;
+  /** Brings home the last ones hurt and the last who fell of so many dead, the leader fit unless `everybody` is hurt; says how many that is. */
+  const bringHome = async ({ level, hurt = 0, dead = 0, fell = 1, everybody = false }: { readonly level: number; readonly hurt?: number; readonly dead?: number; readonly fell?: number; readonly everybody?: boolean }): Promise<number> => {
+    carriers.clear();
+    const model: CampSceneModel = {
+      buildings: improvements.map(({ id }) => building(id, level)),
+      band: Array.from({ length: BAND }, (_, index) => fighter(`f${index}`, { recruitId, leader: index === 0, recovering: everybody || (index > 0 && index <= hurt) })),
+      dead: Array.from({ length: dead }, (_, index) => fighter(`d${index}`, { recruitId })),
+      missions: [],
+      selected: null,
     };
+    const ids = (those: readonly { readonly id: string }[]) => new Set(those.map(({ id }) => id));
+    const before = { buildings: new Map(), fallen: { hurt: ids(model.band.slice(0, Math.max(0, hurt + 1 - AT_ONCE))), dead: ids(model.dead.slice(0, Math.max(0, dead - fell))) } };
+    const stage = new CampStage(scene, plan, look, library, () => ({ ...DRAWING, ...DRESS }) as never, new Whereabouts(before), { changed: () => undefined, rested: () => undefined, hear: () => undefined, clear: () => ({ right: 0, up: 0, wide: 1, high: 1 }), still: () => false });
+    const shown = vi.spyOn(stage.band, "show");
+    stage.build(model.buildings);
+    stage.settle(model, false);
+    stage.bury(look);
+    const brought = [...model.dead, ...model.band].filter(({ id }) => stage.isCarried(id));
+    await vi.waitFor(() => {
+      stage.update(0, 1, false);
+      expect(stage.loading).toBe(false);
+    }, { timeout: 20_000, interval: 1 });
+    const near = solidsOf(stage, plan, (name) => !isGrave(name));
+    // Earth is thrown back into the open ones before anybody else is carried in.
+    const inCemetery = new Set<string | null>();
+    let nearGraves = near;
+    const lookAt = (what: string, { x, z }: GroundPoint, wide: number, others: readonly Solid[]) => {
+      const hit = inStream({ x, z }) > 0.5 && deckAt(plan, { x, z }) === null ? "the stream" : [...near(x, z), ...nearGraves(x, z), ...others].find((solid) => Math.hypot(solid.x - x, solid.z - z) < wide)?.of;
+      if (hit) walkedInto.add(`${what} into ${hit} at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+    };
+    for (let now = 0; now < LONG && brought.some(({ id }) => stage.isCarried(id)); now += LOOK) {
+      // The moves of whoever carries are made ready meanwhile.
+      await settle();
+      shown.mockClear();
+      stage.update(LOOK, 1, true);
+      for (const litter of shown.mock.lastCall?.[1] ?? []) {
+        for (const bearer of [litter.front, litter.rear]) carriers.add(bearer);
+        if (litter.held < 1) continue;
+        if (litter.at.x < CEMETERY_GATE.x && !inCemetery.has(litter.carries)) {
+          inCemetery.add(litter.carries);
+          nearGraves = solidsOf(stage, plan, isGrave);
+        }
+        const isOfIt = ({ id }: PersonsPlace) => id === litter.front || id === litter.rear;
+        const others = stage.band.poses.flatMap((pose) => {
+          const at = pose.placement.getTranslation();
+          if (Math.hypot(at.x - litter.at.x, at.z - litter.at.z) > REACH) return [];
+          const who = stage.places.find(({ ground }) => Math.hypot(ground.x - at.x, ground.z - at.z) < HERE);
+          return !who || isOfIt(who) || who.id === litter.carries ? [] : solidsOfBody(pose, who.id);
+        });
+        for (const { ground } of stage.places.filter(isOfIt)) lookAt(`${litter.carries}'s bearer`, ground, BODY, others);
+        for (const edge of edgesOf(litter)) lookAt(`${litter.carries}'s stretcher`, edge, NEAR, others);
+      }
+    }
+    expect(brought.filter(({ id }) => stage.isCarried(id))).toEqual([]);
+    return brought.length;
+  };
 
+  return { bringHome, carriers, walkedInto, villager: (id: string) => look.villager(id) };
+}
+
+describe("bringing the fallen home", () => {
+  it.each(LOOTING_HELL.warbandTypes)("takes the wounded of $id, and one of its dead, through nothing that stands there", { timeout: LIMIT_MS }, async (warband) => {
+    const { bringHome, carriers, walkedInto, villager } = homecomingOf(warband);
     expect(await bringHome({ level: 1, hurt: 4 })).toBe(4);
-    expect([...carriers].some((id) => look.villager(id))).toBe(false);
+    expect([...carriers].some((id) => villager(id))).toBe(false);
     expect(await bringHome({ level: 1, hurt: 7 })).toBe(4);
     expect(await bringHome({ level: 0, hurt: 4 })).toBe(4);
     // With nobody of the band on their feet, two of the villagers carry.
     expect(await bringHome({ level: 1, dead: 1, everybody: true })).toBe(1);
-    expect([...carriers].map((id) => look.villager(id)?.lendsAHand)).toEqual([true, true]);
-    // Every warband's cemetery is the same.
-    if (warband === LOOTING_HELL.warbandTypes[0]) { for (const graves of GRAVES) expect(await bringHome({ level: 1, ...graves })).toBe(graves.fell); }
+    expect([...carriers].map((id) => villager(id)?.lendsAHand)).toEqual([true, true]);
+    expect([...walkedInto]).toEqual([]);
+  });
+
+  // Every warband's cemetery is the same.
+  it.each(GRAVES)("takes $fell of $dead dead to their graves through nothing that stands there", { timeout: LIMIT_MS }, async (graves) => {
+    const { bringHome, walkedInto } = homecomingOf(LOOTING_HELL.warbandTypes[0]!);
+    expect(await bringHome({ level: 1, ...graves })).toBe(graves.fell);
     expect([...walkedInto]).toEqual([]);
   });
 });

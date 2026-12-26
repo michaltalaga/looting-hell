@@ -13,9 +13,11 @@ import { pixelArt } from "../../../src/presentation/camp/babylon/campArt";
 import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import { CampModels } from "../../../src/presentation/camp/babylon/campModels";
 import { neverJumps } from "../../../src/presentation/camp/framePace";
+import { musterAtGate } from "../../../src/presentation/muster/babylon/musterAtGate";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { PICTURES } from "../presentation/camp/campFixtures";
 import { NullStage } from "../presentation/camp/nullStage";
+import { choice, hurt } from "../presentation/muster/musterModels";
 import { Overlaps, present } from "../support/overlaps";
 import { DrawnBand, solidOf, surfaceOf } from "../support/solids";
 
@@ -35,7 +37,12 @@ afterEach(async () => {
   await stage.leave();
 });
 
-describe("nobody goes through anybody else or through the chest, as they are drawn", () => {
+/** The player picks somebody every so many frames, sooner than whoever was picked before has got to their place; and everybody is watched so many times in a second. */
+const PICKS_EVERY = 4;
+const LOOKS_EVERY = 2;
+const LIT = 0.95;
+
+describe("nobody goes through anybody else or through things, as they are drawn", () => {
   // A letter for each of the band: "." for one on their feet, or else what becomes of one who fell.
   it.each([["mad-megs-mob", ".D.RW.S..."], ["landsknechts", ".D.R..."]])("after a battle: %s, %s", { timeout: 90_000 }, async (warbandId, plan) => {
     stage = new NullStage(1366, 633);
@@ -91,6 +98,63 @@ describe("nobody goes through anybody else or through the chest, as they are dra
     await until("the loot comes in", view.bringLoot(() => undefined));
     const last = frames + GOING_BACK;
     await watch("everybody goes back", () => frames >= last);
+    view.dispose();
+    expect(overlaps.all).toEqual([]);
+  });
+
+  it.each([["mad-megs-mob", 14, 3], ["landsknechts", 9, 0]])("as a team is picked: %s, %i with %i hurt", { timeout: 90_000 }, async (warbandId, many, hurtOnes) => {
+    stage = new NullStage(1366, 633);
+    const [shown, placed] = [vi.spyOn(CampBand.prototype, "show"), vi.spyOn(CampModels.prototype, "place")];
+    const { recruits } = LOOTING_HELL.warbandTypes.find(({ id }) => id === warbandId)!;
+    const fit = many - hurtOnes;
+    const picked = new Set<number>();
+    const band = () => Array.from({ length: many }, (_, index) => {
+      const recruit = recruits[index % recruits.length]!;
+      const about = { recruitId: recruit.id, checked: picked.has(index), figure: { ...figureOf(`F ${index}`, { name: "Anybody", hireable: true }), leader: index === 0 } };
+      return index < fit ? choice(`${index} ${recruit.id}`, about) : hurt(`${index} ${recruit.id}`, about);
+    });
+    const room = document.createElement("div");
+    room.getBoundingClientRect = () => new DOMRect(344, 84, 998, 475);
+    const view = musterAtGate({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp, still: () => false, pace: neverJumps })({ look: campLooks().lookFor(warbandId), pictures: PICTURES }, { room, press: () => undefined });
+    document.body.replaceChildren(view.element);
+    view.element.getBoundingClientRect = () => new DOMRect(0, 0, 1366, 633);
+    view.show(band());
+    while (view.element.dataset["state"] !== "ready") await stage.draw(1, FRAME);
+    const [people] = shown.mock.contexts as readonly CampBand[];
+    const [things] = placed.mock.contexts as readonly CampModels[];
+    const cast = () => shown.mock.lastCall![0];
+    const inHand = new DrawnBand(new ModelLibrary(new Scene(new NullEngine()), readModel));
+    await inHand.load(cast().flatMap(({ figure }) => figure.held));
+    const benches = things!.names.filter((name) => name.startsWith("bench")).map((name) => ({ name, body: solidOf(surfaceOf(things!.meshesOf(name)!)) }));
+
+    const overlaps = new Overlaps();
+    const watch = async (doing: string, frames: number) => {
+      for (let frame = 1; frame <= frames; frame += 1) {
+        await stage.draw(1, FRAME);
+        if (frame % LOOKS_EVERY > 0) continue;
+        const drawn = inHand.now(people!).map((one, index) => present(cast()[index]!.id, one));
+        // Whoever is hurt sits on a bench.
+        overlaps.look(`${doing}, frame ${frame}`, drawn.slice(0, fit), benches);
+        overlaps.look(`${doing}, frame ${frame} at ${(globalThis as any).NOW}`, drawn);
+      }
+    };
+    // Whoever stands in front is in the light.
+    const inFront = () => cast().filter(({ lit = 0 }) => lit > LIT).length;
+    const watchUntil = async (doing: string, many: number) => {
+      while (inFront() !== many || cast().some(({ flows }) => flows)) await watch(doing, PICKS_EVERY);
+    };
+    for (const who of Array.from({ length: fit }, (_, index) => (index * 7 + 3) % fit)) {
+      picked.add(who);
+      view.show(band());
+      await watch(`${who} is picked`, PICKS_EVERY);
+    }
+    await watchUntil("all go", fit);
+    for (const who of [...picked]) {
+      picked.delete(who);
+      view.show(band());
+      await watch(`${who} stays after all`, PICKS_EVERY);
+    }
+    await watchUntil("all go back", 0);
     view.dispose();
     expect(overlaps.all).toEqual([]);
   });

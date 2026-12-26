@@ -102,7 +102,7 @@ export class GateStage {
     this.library = new ModelLibrary(this.scene, readModel);
     this.models = new CampModels(this.scene, this.library, this.drawing, () => {
       this.restood = true;
-    });
+    }, (at) => this.heightAt(at));
     this.models.place("gate", { ...gate, model: look.models.gate, height: this.ground.heightAt(gate) });
     for (const [index, { model, ...at }] of look.roadside.entries()) if (at.z > SCENERY_FROM) this.models.place(`roadside ${index}`, { ...at, model: look.sceneryModel(model), height: this.ground.heightAt(at) });
     this.band = new CampBand(this.scene, this.library, this.drawing, flowing);

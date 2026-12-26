@@ -22,7 +22,7 @@ const TURNED_BY_A_STEP = 1.4;
 /** Whoever has to look nearly the other way, by more than this, in radians, could turn either way round. They keep to the way they have made up their mind to, or they would end somewhere else at every try. */
 const EITHER_WAY = 2.4;
 /** They would rather turn to their right, 1, than to their left, -1: as they stand, with their left foot ahead, that keeps them on the spot. */
-const ROUND = [1, -1] as const;
+const ROUNDS = [1, -1] as const;
 /** Steps may be drawn out or shortened to between these shares of whole ones, so that the last one ends where somebody is bound. */
 const LENGTHS = { shortest: 0.35, longest: 1.15 } as const;
 /** Near enough to where somebody was bound, in metres, and to the way they are to face, in radians. */
@@ -71,34 +71,49 @@ interface Foot {
 /**
  * Takes somebody along a way, past each of its points to the last. The feet lead: whichever one stands on the ground stays
  * where it is, and the body goes where that takes it, so no foot ever slides, however the body sets off, turns or stops.
+ * There are several ways to step there, each of which strays from the straight line to another side where they turn; they are
+ * worked out as they are asked for, the likeliest first. Where none ends near enough, there is only the one that comes nearest.
  */
-export function walkAlong(legs: Legs, from: Placed, way: readonly { readonly x: number; readonly z: number }[], gait: Gait): readonly Footing[] {
-  const goal = way.at(-1);
+export function* walksAlong(legs: Legs, from: Placed, past: readonly { readonly x: number; readonly z: number }[], gait: Gait): Generator<readonly Footing[], void> {
+  const goal = past.at(-1);
   const stride = strideIn(legs.walking.body.joints, legs.walking.rows);
-  if (!goal) return [{ ...from, round: 0, share: 0 }];
-  if (!stride) return glideAlong(from, way, gait);
+  if (!goal) return yield [{ ...from, round: 0, share: 0 }];
+  // A corner right by the end is no longer turned at, and going by it, nobody would find how to end where they are bound.
+  const way = past.filter((point) => point === goal || Math.hypot(goal.x - point.x, goal.z - point.z) > AT_THE_END);
+  if (!stride) return yield glideAlong(from, way, gait);
   const feet = new Feet(legs);
   const before = way.at(-2) ?? from;
   const far = way.reduce((sum, { x, z }, index) => sum + Math.hypot(x - (way[index - 1] ?? from).x, z - (way[index - 1] ?? from).z), 0);
   const ends = Math.atan2(goal.x - before.x, goal.z - before.z);
   const [along, across] = [Math.sin(ends), Math.cos(ends)];
   let best: { readonly footings: readonly Footing[]; readonly by: number } | null = null;
+  let isFound = false;
+  // Whoever never had to look the other way would walk just the same again.
+  let hadToChoose = true;
   for (const pacing of pacings(from, way, { far, stride, ends }, gait)) {
+    if (pacing.round !== ROUNDS[0] && !hadToChoose) continue;
+    hadToChoose = false;
     let [aim, length] = [goal, 1];
     for (let tries = 0; tries < AIMS; tries += 1) {
-      const footings = new Walk(feet, from, [...way.slice(0, -1), aim], { ...pacing, length }).footings();
+      const walk = new Walk(feet, from, [...way.slice(0, -1), aim], { ...pacing, length });
+      const footings = walk.footings();
+      hadToChoose ||= walk.hadToChoose;
       const last = footings.at(-1) ?? from;
       const misses = { x: goal.x - last.x, z: goal.z - last.z };
       const by = Math.hypot(misses.x, misses.z) + Math.max(0, Math.abs(turnOf((gait.heading ?? last.heading) - last.heading)) - FACES_IT);
       if (!best || by < best.by) best = { footings, by };
-      if (by < NEAR_ENOUGH) return footings;
+      if (by < NEAR_ENOUGH) {
+        isFound = true;
+        yield footings;
+        break;
+      }
       // Whoever fell short takes longer steps the next time, and whoever ended beside it aims as far to its other side.
       const short = misses.x * along + misses.z * across;
       length = Math.max(LENGTHS.shortest, Math.min(LENGTHS.longest, length + short / far));
       aim = { x: aim.x + misses.x - short * along, z: aim.z + misses.z - short * across };
     }
   }
-  return best?.footings ?? [];
+  if (!isFound && best) yield best.footings;
 }
 
 /**
@@ -110,7 +125,7 @@ function pacings(from: Placed, way: readonly { readonly x: number; readonly z: n
   const [first, last] = [next ? turnOf(Math.atan2(next.x - from.x, next.z - from.z) - from.heading) : 0, turnOf((gait.heading ?? ends) - ends)];
   const onTheSpot = (turn: number, itself: number) => Math.ceil(Math.max(0, Math.abs(turn) - itself) / TURNED_BY_A_STEP);
   const [walks, turns] = [Math.max(1, Math.round(far / (stride / 2))) + onTheSpot(first, TURNS_FIRST), onTheSpot(last, FACES)];
-  return MORE_STEPS.filter(([more]) => walks + more > 0).flatMap(([more, spins]) => ROUND.map((round) => ({ ...gait, stride, round, steps: { walking: walks + more, turning: turns + spins } })));
+  return MORE_STEPS.filter(([more]) => walks + more > 0).flatMap(([more, spins]) => ROUNDS.map((round) => ({ ...gait, stride, round, steps: { walking: walks + more, turning: turns + spins } })));
 }
 
 /** Takes whoever has no feet to walk on along a way. */
@@ -208,6 +223,8 @@ class Walk {
   /** How many steps it has taken, one with every foot that lands: the moment to stop, as the body still has to get over it. */
   private taken = 0;
   private next = 0;
+  /** Whether it ever had to turn so far that it could do so either way round. */
+  hadToChoose = false;
   /** Whether it is so near to its end that it only walks on as it looks. */
   private ending = false;
 
@@ -258,6 +275,7 @@ class Walk {
   /** How far one would still have to turn. */
   private off(heading: number): number {
     const off = turnOf(heading - this.at.heading);
+    this.hadToChoose ||= Math.abs(off) > EITHER_WAY;
     return Math.abs(off) > EITHER_WAY && Math.sign(off) !== this.gait.round ? off + this.gait.round * 2 * Math.PI : off;
   }
 
@@ -313,11 +331,9 @@ const ahead = ({ before, after }: Push) => before.z - after.z;
 function jointAt(joint: Float32Array | undefined, row: number): Foot {
   const whole = Math.floor(row);
   const share = row - whole;
-  const [x, z] = [0, 2].map((axis) => {
-    const now = joint?.[whole * 3 + axis] ?? 0;
-    return share === 0 ? now : now + ((joint?.[(whole + 1) * 3 + axis] ?? now) - now) * share;
-  }) as [number, number];
-  return { x, z };
+  const [x, z] = [joint?.[whole * 3] ?? 0, joint?.[whole * 3 + 2] ?? 0];
+  // Asked for thousands of times for every walk that is tried, so written out for both axes.
+  return share === 0 ? { x, z } : { x: x + ((joint?.[whole * 3 + 3] ?? x) - x) * share, z: z + ((joint?.[whole * 3 + 5] ?? z) - z) * share };
 }
 
 /** Where on the ground a foot is, of a body placed there. */

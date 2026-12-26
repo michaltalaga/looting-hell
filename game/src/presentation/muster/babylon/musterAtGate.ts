@@ -1,11 +1,18 @@
 import type { MusterChoiceModel } from "../../../application/view/viewModel";
+import { roomsOf } from "../../camp/babylon/bandRooms";
+import { walkerOf } from "../../camp/babylon/bandWalker";
 import type { CastMember } from "../../camp/babylon/campBand";
 import type { Overlay } from "../../camp/babylon/overlay";
 import type { CampDrawnWith } from "../../camp/babylon/roadCampScene";
+import { ThingRooms } from "../../camp/babylon/thingRooms";
 import type { CampSetting } from "../../camp/campScene";
-import type { CampLook } from "../../camp/road/campLook";
-import type { Standing } from "../../camp/road/ground";
-import { POSES, walking } from "../../camp/road/poses";
+import { Goings, inPlace } from "../../camp/onFoot/goings";
+import type { Stance } from "../../camp/onFoot/performer";
+import { isLow } from "../../camp/onFoot/upAndDown";
+import type { Arrangement, Placement } from "../../camp/road/arrangeBand";
+import type { CampFigure, CampLook } from "../../camp/road/campLook";
+import type { GroundPoint } from "../../camp/road/ground";
+import { walking } from "../../camp/road/poses";
 import { GateStage } from "../../gate/babylon/gateStage";
 import type { GatePlay } from "../../gate/babylon/gateStage";
 import { FIRST_ROW } from "../../gate/gateGround";
@@ -13,7 +20,6 @@ import { musterLine } from "../musterLineUp";
 import type { MusterLine, Places, Room } from "../musterLineUp";
 import { MusterTag } from "../musterTag";
 import type { MusterPlace, MusterView, MusterViewMaker } from "../musterView";
-import { Steps } from "../steps";
 
 /** Where the lamp hangs whose light those who go step into, in metres: over the middle of their row, only so far before it that their faces are lit. */
 const LAMP = { x: 0, z: FIRST_ROW - 1.6, high: 5.4 } as const;
@@ -24,6 +30,8 @@ const LIT = { dark: 0.38, pointed: 0.85 } as const;
 /** The room somebody takes to the pointer: how tall they are, in metres, and how wide, as a share of that. */
 const TAKES = { standing: { tall: 1.85, wide: 0.38 }, sitting: { tall: 1.3, wide: 0.6 } } as const;
 const BENCH = "camp/bench";
+/** How many rounds of steps whoever steps forward or back takes a second: briskly, as the player waits to see it. */
+const BRISK = 1.6;
 /** Under the feet of whoever stands nearest there is this much room for their name, in pixels. */
 const NAME_ROOM = 46;
 const EVERYWHERE = { left: 0, right: 1, top: 0, bottom: 1 } as const;
@@ -37,15 +45,17 @@ export function musterAtGate(drawing: CampDrawnWith): MusterViewMaker {
 interface Member {
   choice: MusterChoiceModel;
   readonly tag: MusterTag;
-  readonly steps: Steps;
 }
 
+/** Nobody comes in while a team is picked: a band that has changed is laid out anew. */
+const COMES_IN: GroundPoint = { x: 0, z: FIRST_ROW };
 const NOWHERE: Places = { stays: { x: 0, z: FIRST_ROW, turn: 0 }, goes: null, named: "at their feet" };
 
 class MusterAtGate implements MusterView, GatePlay {
   private readonly stage: GateStage;
   private readonly look: CampLook;
   private readonly place: MusterPlace;
+  private readonly goings: Goings;
   private band = new Map<string, Member>();
   private room: Room = { ...EVERYWHERE, perMetre: { across: 1, up: 1 } };
   private line: MusterLine = musterLine([], this.room);
@@ -58,6 +68,18 @@ class MusterAtGate implements MusterView, GatePlay {
     this.look = look;
     this.place = place;
     this.stage = new GateStage(drawing, { look, lamp: LAMP, daylight: DAYLIGHT, className: "muster-view", waiting: "Calling the band together…" });
+    const figureOf = (id: string): CampFigure | null => this.figureOf(id);
+    const benches = new ThingRooms(this.stage.models, () => this.line.benches.map((_, index) => benchName(index)));
+    this.goings = new Goings({
+      walker: walkerOf(this.stage.band, figureOf),
+      hasReady: (id, moves) => {
+        const figure = figureOf(id);
+        return !figure || this.stage.band.hasReady(figure, moves);
+      },
+      rooms: roomsOf(this.stage.band, figureOf),
+      things: () => benches.all,
+      rounds: BRISK,
+    });
     this.stage.viewer.look(() => this.stage.footOf({ x: 0, z: FIRST_ROW }), () => ({ ...this.line, over: this.over }));
   }
 
@@ -70,7 +92,7 @@ class MusterAtGate implements MusterView, GatePlay {
     this.band = new Map(choices.map((choice) => [choice.fighterId, this.member(choice, before.get(choice.fighterId))]));
     for (const [id, { tag }] of before) if (!this.band.has(id)) tag.button.remove();
     if (this.hasBegun) {
-      this.layOut();
+      if (!this.layOut()) this.goings.settle(this.arrangement, this.isMoving ? COMES_IN : null);
       return;
     }
     this.hasBegun = true;
@@ -87,26 +109,22 @@ class MusterAtGate implements MusterView, GatePlay {
   }
 
   cast(seconds: number): readonly CastMember[] {
-    return [...this.band].flatMap(([id, { choice, steps }]): readonly CastMember[] => {
-      const { stays, goes } = this.placesOf(id);
-      const bound = choice.checked && goes ? goes : stays;
-      if (this.stage.isOpen && !this.stage.still) steps.toward(bound, seconds);
-      else steps.put(bound);
+    this.goings.pass(seconds);
+    return [...this.band].flatMap(([id, { choice }]): readonly CastMember[] => {
       const figure = this.look.figureOf(choice);
-      if (!figure) return [];
-      const { at, walked } = steps;
-      const pose = walked === null ? (goes ? POSES.stand : POSES.sit) : walking(walked);
-      return [{ id, figure, pose, ...at, height: this.stage.heightAt(at), lit: this.litAt(id, at) }];
+      const { x, z, turn, pose } = this.stanceOf(id);
+      return figure ? [{ id, figure, x, z, turn, pose, flows: this.goings.isOnTheMove(id), height: this.stage.heightAt({ x, z }), lit: this.litAt(id, { x, z }) }] : [];
     });
   }
 
   layTags(overlay: Overlay): void {
-    for (const [id, { tag, steps }] of this.band) {
-      const { tall, wide } = this.placesOf(id).goes ? TAKES.standing : TAKES.sitting;
-      overlay.lay(tag.button, this.stage.footOf(steps.at), tall, wide);
+    for (const [id, { tag }] of this.band) {
+      const stance = this.stanceOf(id);
+      const { tall, wide } = isLow(stance.pose) ? TAKES.sitting : TAKES.standing;
+      overlay.lay(tag.button, this.stage.footOf(stance), tall, wide);
     }
-    const pointed = this.pointed === null ? undefined : this.band.get(this.pointed);
-    this.stage.point(pointed && !pointed.tag.button.disabled ? pointed.steps.at : null);
+    const isPointed = this.pointed !== null && this.band.get(this.pointed)?.tag.button.disabled === false;
+    this.stage.point(isPointed ? this.stanceOf(this.pointed as string) : null);
   }
 
   resized(): void {
@@ -121,12 +139,36 @@ class MusterAtGate implements MusterView, GatePlay {
     return Math.atan((this.room.bottom * 2 - 1) * this.stage.viewer.halfUp);
   }
 
+  /** Whether whoever is picked is seen to walk. */
+  private get isMoving(): boolean {
+    return this.stage.isOpen && !this.stage.still;
+  }
+
+  private figureOf(id: string): CampFigure | null {
+    const member = this.band.get(id);
+    return member ? this.look.figureOf(member.choice) : null;
+  }
+
   private placesOf(id: string): Places {
     return this.line.places.get(id) ?? NOWHERE;
   }
 
+  /** Where everybody belongs now: in front those who go, further back those who stay. */
+  private get arrangement(): Arrangement {
+    return { fighters: [...this.band.keys()].map((id) => this.placementOf(id)), villagers: [], beds: [] };
+  }
+
+  private placementOf(id: string): Placement {
+    const { stays, goes } = this.placesOf(id);
+    return { id, ...(goes && this.band.get(id)?.choice.checked ? goes : stays), doing: goes ? "stand" : "sit" };
+  }
+
+  private stanceOf(id: string): Stance {
+    return this.goings.stanceOf(id) ?? inPlace(this.placementOf(id));
+  }
+
   /** How much of the light somebody shows: all of it once they have stepped forward. */
-  private litAt(id: string, at: Standing): number {
+  private litAt(id: string, at: GroundPoint): number {
     const { stays, goes } = this.placesOf(id);
     const way = goes ? Math.hypot(at.x - goes.x, at.z - goes.z) / Math.hypot(stays.x - goes.x, stays.z - goes.z) : 1;
     const lit = LIT.dark + (1 - LIT.dark) * (1 - Math.min(1, way));
@@ -161,26 +203,29 @@ class MusterAtGate implements MusterView, GatePlay {
       else if (this.pointed === fighterId) this.pointed = null;
     };
     for (const [event, isPointed] of [["pointerenter", true], ["focus", true], ["pointerleave", false], ["blur", false]] as const) tag.button.addEventListener(event, () => point(isPointed));
-    return { choice, tag, steps: new Steps(NOWHERE.stays) };
+    return { choice, tag };
   }
 
-  /** Gives everybody their places anew where the band or the room for it has changed, and puts them there. */
-  private layOut(): void {
+  /** Gives everybody their places anew where the band or the room for it has changed, and puts them there; says whether it has. */
+  private layOut(): boolean {
     const mustered = [...this.band.values()].map(({ choice: { fighterId, figure, note } }) => ({ id: fighterId, leads: figure.leader, hurt: note !== null }));
     const key = JSON.stringify([mustered, this.room]);
-    if (key === this.laidFor) return;
+    if (key === this.laidFor) return false;
     this.laidFor = key;
     this.line = musterLine(mustered, this.room);
     this.element.classList.toggle("crowded", this.line.rows > 1);
-    for (const [id, { choice, steps, tag }] of this.band) {
-      const { stays, goes, named } = this.placesOf(id);
-      steps.put(choice.checked && goes ? goes : stays);
+    for (const [id, { tag }] of this.band) {
+      const { stays, named } = this.placesOf(id);
       tag.button.classList.toggle("named-lower", named === "lower");
       // What is told of somebody stands on the side where there is more room for it.
       tag.button.classList.toggle("leftward", stays.x > 0);
     }
-    const benches = new Map(this.line.benches.map((bench, index) => [`bench ${index}`, bench]));
+    const benches = new Map(this.line.benches.map((bench, index) => [benchName(index), bench]));
     this.stage.models.keepOnly((name) => !name.startsWith("bench ") || benches.has(name));
     for (const [name, bench] of benches) this.stage.models.place(name, { ...bench, model: this.look.sceneryModel(BENCH), height: this.stage.heightAt(bench) });
+    this.goings.settle(this.arrangement, null);
+    return true;
   }
 }
+
+const benchName = (index: number): string => `bench ${index}`;

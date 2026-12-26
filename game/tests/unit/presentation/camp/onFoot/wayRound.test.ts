@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apart, distanceTo, wayRound } from "../../../../../src/presentation/camp/onFoot/wayRound";
+import { apart, distanceTo, waysRound } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import type { Obstacle } from "../../../../../src/presentation/camp/onFoot/wayRound";
 
 const CLEAR = 0.5;
@@ -7,6 +7,7 @@ const FROM = { x: 0, z: 0 };
 const TO = { x: 0, z: 4 };
 /** Somebody lying across the way. */
 const BODY: Obstacle = { from: { x: -1, z: 2 }, to: { x: 0.6, z: 2 }, clear: CLEAR };
+const wayRound = (from: typeof FROM, to: typeof FROM, obstacles: readonly Obstacle[]) => waysRound(from, to, obstacles)(0);
 const standing = (x: number, z: number, clear = CLEAR): Obstacle => ({ from: { x, z }, to: { x, z }, clear });
 
 /** How near a way comes to an obstacle, looked at every few centimetres. */
@@ -46,18 +47,23 @@ describe("the way round what nobody walks through", () => {
     expect(wayRound(FROM, TO, [standing(0.2, 4)]).at(-1)).toEqual(TO);
   });
 
-  it("squeezes through where there is no way with the room one leaves, and still goes through nothing", () => {
-    // Boxed in on every side but for a gap a little too narrow, away from where they are bound.
-    const wall = (from: { x: number; z: number }, to: { x: number; z: number }): Obstacle => ({ from, to, clear: CLEAR });
-    const box = [wall({ x: -1, z: 1 }, { x: 1, z: 1 }), wall({ x: -1, z: 1 }, { x: -1, z: -1 }), wall({ x: 1, z: 1 }, { x: 1, z: -1 }), wall({ x: -1, z: -1 }, { x: 0.15, z: -1 })];
-    const way = wayRound(FROM, TO, box);
-    expect(way.length).toBeGreaterThan(1);
-    expect(way.at(-1)).toEqual(TO);
-    for (const side of box) expect(nearest(way, side)).toBeGreaterThan(CLEAR / 2);
+  it("goes through a gap just wide enough, wherever that is, rather than all the way round", () => {
+    for (const aside of [0, 0.04, 0.08, 0.12]) {
+      const row = [-3, -2, -1, 0, 1, 2, 3].flatMap((nth) => [standing(aside + (nth - 0.5) * 1.1, 2), standing(aside + (nth + 0.5) * 1.1, 2)]);
+      expect(long(wayRound(FROM, TO, row)), `${aside} m aside`).toBeLessThan(4.5);
+    }
   });
 
-  it("is straight where there is no way at all", () => {
-    const ring = Array.from({ length: 24 }, (_, index) => standing(2 * Math.cos((index / 12) * Math.PI), 2 * Math.sin((index / 12) * Math.PI)));
-    expect(wayRound(FROM, TO, ring)).toEqual([TO]);
+  it("goes through the least where there is no way at all", () => {
+    const thin = [2, 3, 4];
+    const ring = Array.from({ length: 24 }, (_, index) => standing(3 * Math.cos((index / 12) * Math.PI), 3 * Math.sin((index / 12) * Math.PI), thin.includes(index) ? 0.45 : 0.8));
+    const way = wayRound(FROM, TO, ring);
+    expect(way.at(-1)).toEqual(TO);
+    expect(nearest(way, ring[3] as Obstacle)).toBeLessThan(0.8);
+    expect(nearest(way, ring[6] as Obstacle)).toBeGreaterThan(0.79);
+  });
+
+  it("keeps further off when asked to", () => {
+    expect(nearest(waysRound(FROM, TO, [BODY])(0.3), BODY)).toBeGreaterThanOrEqual(CLEAR + 0.29);
   });
 });

@@ -1,4 +1,5 @@
-import { linesApart } from "../../battle/room/lines";
+import { apart, linesApart } from "../../battle/room/lines";
+import { roundRoom } from "../../battle/room/room";
 import { CEMETERY_GATE } from "../road/cemetery";
 import type { GroundPoint, Standing } from "../road/ground";
 import { besideOf, wayOf } from "../road/ground";
@@ -8,10 +9,12 @@ import type { Bearers, Route } from "./carrying";
 import { APART, FROM_ITS_MIDDLE, LIES } from "./carrying";
 import { RoundedWay } from "./roundedWay";
 import type { Obstacle } from "./wayRound";
-import { distanceTo, wayRound } from "./wayRound";
+import { distanceTo, waysRound } from "./wayRound";
 
 // Where a stretcher is carried through the camp. It can't turn on the spot nor squeeze through, so its ways are wide, with bends for corners, and straight at their end.
 
+/** The room the two with a stretcher take to either side of the line they go by, with a hand to spare. */
+export const BY_STRETCHER = roundRoom(0.47, 1.8);
 /** Two with a stretcher keep further from everything than somebody who walks alone, as round a bend it cuts the corner: by the first of these that has it touch nothing, in metres. */
 const WIDER = [0.2, 0.35, 0.5, 0.65, 0.8] as const;
 /** For more room they go so much further at most, in metres. */
@@ -60,9 +63,9 @@ function roomiest(plan: RoadPlan, to: GroundPoint, inTheWay: readonly Obstacle[]
   const { bridge } = plan;
   const leaves = { x: bridge.x, z: bridge.z - BRIDGE.long / 2 - PAST_THE_BRIDGE };
   const road = downTheRoad(plan).filter(({ z }) => z > leaves.z);
+  const ways = waysRound(leaves, to, inTheWay);
   const wayWith = (wider: number) => {
-    const round = wayRound(leaves, to, inTheWay.map((obstacle) => ({ ...obstacle, clear: obstacle.clear + wider })));
-    const way = new RoundedWay([...road, leaves, ...round, ...on], bend);
+    const way = new RoundedWay([...road, leaves, ...ways(wider), ...on], bend);
     return { way, room: roomOn(way, leaves, to, inTheWay) };
   };
   let best = wayWith(WIDER[0]);
@@ -78,12 +81,16 @@ function roomiest(plan: RoadPlan, to: GroundPoint, inTheWay: readonly Obstacle[]
 /** How much nearer to things a stretcher could be than it comes to any on its way between two places, in metres; less than 0 if it touches something. What stands close to where it goes may be as near as it is there. */
 function roomOn(way: RoundedWay, from: GroundPoint, to: GroundPoint, inTheWay: readonly Obstacle[]): number {
   const [starts, ends] = [way.nearest(from), way.nearest(to)];
-  const rooms = Array.from({ length: Math.ceil((ends - starts) / LOOKED_AT) + 1 }, (_, look) => {
+  const things = inTheWay.map((obstacle) => ({ obstacle, near: Math.min(obstacle.clear, distanceTo(obstacle, to)), long: apart(obstacle.from, obstacle.to) }));
+  let least = Infinity;
+  for (let look = 0; look <= Math.ceil((ends - starts) / LOOKED_AT); look += 1) {
     const along = Math.min(ends, starts + look * LOOKED_AT);
-    const [front, rear] = [way.at(along), way.at(way.behind(along, APART))];
-    return Math.min(...inTheWay.map((obstacle) => linesApart({ from: front, to: rear }, obstacle) - Math.min(obstacle.clear, distanceTo(obstacle, to))));
-  });
-  return Math.min(...rooms);
+    const litter = { from: way.at(along), to: way.at(way.behind(along, APART)) };
+    const wide = apart(litter.from, litter.to);
+    // Most of what stands in a camp is so far off that this is seen from one end of it.
+    for (const { obstacle, near, long } of things) if (apart(litter.from, obstacle.from) - wide - long - near < least) least = Math.min(least, linesApart(litter, obstacle) - near);
+  }
+  return least;
 }
 
 /** The road from the gate of Hell on. */

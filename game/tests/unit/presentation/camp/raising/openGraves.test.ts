@@ -28,7 +28,7 @@ beforeEach(async () => {
   engine = new NullEngine();
   scene = new Scene(engine);
   [strikes, filled] = [[], 0];
-  models = new CampModels(scene, new ModelLibrary(scene, (url) => Promise.resolve(FILES[url]!)), { still: () => undefined }, () => undefined);
+  models = new CampModels(scene, new ModelLibrary(scene, (url) => Promise.resolve(FILES[url]!)), { still: () => undefined }, () => undefined, () => 0);
   graves = new OpenGraves(models, { strike: (strike) => strikes.push(strike), stir: () => undefined, filled: () => (filled += 1) });
   graves.dig(4, DUG);
   await vi.waitFor(() => expect(models.loading).toBe(false));

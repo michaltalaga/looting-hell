@@ -4,12 +4,15 @@ import { modelAtAll } from "../../battle/babylon/manyPlaces";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import { roomOfFaces } from "../../battle/room/room";
 import type { Room } from "../../battle/room/room";
-import type { Standing } from "../road/ground";
+import type { GroundPoint, Standing } from "../road/ground";
 import type { CampDress } from "./campDrawing";
 import { furthestOut } from "./outline";
 
 /** How far a thing sinks into the ground, in metres, so that no edge of it hangs over a slope: a model has no face at this height, as that would lie level with the ground and flicker through it. */
 export const SUNK = 0.04;
+
+/** Whatever of a thing lies no higher over the ground than this, in metres, is stepped over: a threshold, trodden straw. */
+const STEPPED_OVER = 0.12;
 
 /** A thing to put in the camp: which model, where, how high the ground is there, and how many times its size. */
 export interface Thing extends Standing {
@@ -40,6 +43,8 @@ interface Placed {
   top: number;
   /** Its points furthest out, in the world, or as their model has them for many, found once they are asked for. */
   outline: readonly Vector3[] | null;
+  /** The room it takes, in pieces so large, found once it is asked for. */
+  readonly rooms: Map<number, Room>;
 }
 
 /** What stands still in the camp: buildings, scenery, beds. A model loads once however many times it is put down. */
@@ -48,16 +53,18 @@ export class CampModels {
   private readonly library: ModelLibrary;
   private readonly dress: Pick<CampDress, "still">;
   private readonly changed: () => void;
+  private readonly underfoot: (at: GroundPoint) => number;
   private readonly things = new Map<string, Placed>();
   private readonly meshes = new Map<Placed, readonly AbstractMesh[]>();
   private readonly loads = new Set<Promise<void>>();
 
-  /** `changed`: called whenever what stands in the camp has changed. */
-  constructor(scene: Scene, library: ModelLibrary, dress: Pick<CampDress, "still">, changed: () => void) {
+  /** `changed`: called whenever what stands in the camp has changed. `underfoot`: how high the ground is that people walk on, a bridge's deck too. */
+  constructor(scene: Scene, library: ModelLibrary, dress: Pick<CampDress, "still">, changed: () => void, underfoot: (at: GroundPoint) => number) {
     this.scene = scene;
     this.library = library;
     this.dress = dress;
     this.changed = changed;
+    this.underfoot = underfoot;
   }
 
   /** Puts a thing down under this name, in place of what stood there; the same thing again changes nothing. */
@@ -139,16 +146,23 @@ export class CampModels {
     return parts.filter((mesh) => mesh.getTotalVertices() > 0).flatMap((mesh) => mesh.getBoundingInfo().boundingBox.vectorsWorld);
   }
 
-  /** The room a thing takes where it stands, none until its model has loaded: by all it is made of, band by band of height over the ground there. */
-  roomOf(name: string, ground: number): Room {
-    return roomOfFaces((this.meshesOf(name) ?? []).flatMap((mesh) => {
-      const [corners, faces] = [mesh.getVerticesData("position"), mesh.getIndices()];
-      if (!corners || !faces) return [];
-      const placed = new Float32Array(corners.length);
-      const world = mesh.computeWorldMatrix(true).multiply(Matrix.Translation(0, -ground, 0));
-      for (let at = 0; at < corners.length; at += 3) Vector3.TransformCoordinatesFromFloatsToRef(corners[at] ?? 0, corners[at + 1] ?? 0, corners[at + 2] ?? 0, world, POINT).toArray(placed, at);
-      return [{ corners: placed, faces }];
-    }));
+  /**
+   * The room a thing takes where it stands, by all it is made of but for what one steps over or walks on, band by band of
+   * height over the ground there; none until its model has loaded, and as it was then however its pieces move. `piece`: every
+   * square of so many metres of it on its own, for what one may walk into.
+   */
+  roomOf(name: string, piece = Infinity): Room {
+    const placed = this.things.get(name);
+    const meshes = placed && this.meshes.get(placed);
+    if (!placed || !meshes) return [];
+    const room = placed.rooms.get(piece) ?? roomOfFaces(meshes.flatMap((mesh) => facesOver(mesh, this.underfoot)), piece);
+    placed.rooms.set(piece, room);
+    return room;
+  }
+
+  /** Whether that room is known already: working it out takes a while. */
+  isMeasured(name: string, piece = Infinity): boolean {
+    return this.things.get(name)?.rooms.has(piece) ?? true;
   }
 
   get loading(): boolean {
@@ -170,7 +184,7 @@ export class CampModels {
     if (this.things.get(name)?.key === key) return;
     this.remove(name);
     const copies = "at" in asked ? asked.at.map((thing) => ({ at: placeMatrix(thing), outline: null })) : [];
-    const placed: Placed = { key, node: new TransformNode(name, this.scene), copies, top: "height" in asked ? asked.height : 0, outline: null };
+    const placed: Placed = { key, node: new TransformNode(name, this.scene), copies, top: "height" in asked ? asked.height : 0, outline: null, rooms: new Map() };
     this.things.set(name, placed);
     const load = this.load(placed, model, stand).finally(() => this.loads.delete(load));
     this.loads.add(load);
@@ -191,6 +205,21 @@ export class CampModels {
 }
 
 const POINT = new Vector3();
+
+/** A mesh's corners, in the world but their height over the ground, and those of its faces that one can't just step over. */
+function facesOver(mesh: AbstractMesh, underfoot: (at: GroundPoint) => number): readonly { readonly corners: ArrayLike<number>; readonly faces: ArrayLike<number> }[] {
+  const [corners, faces] = [mesh.getVerticesData("position"), mesh.getIndices()];
+  if (!corners || !faces) return [];
+  const placed = new Float32Array(corners.length);
+  const world = mesh.computeWorldMatrix(true);
+  for (let at = 0; at < corners.length; at += 3) {
+    Vector3.TransformCoordinatesFromFloatsToRef(corners[at] ?? 0, corners[at + 1] ?? 0, corners[at + 2] ?? 0, world, POINT);
+    POINT.y -= underfoot(POINT);
+    POINT.toArray(placed, at);
+  }
+  const isUp = (corner: number) => (placed[corner * 3 + 1] ?? 0) > STEPPED_OVER;
+  return [{ corners: placed, faces: Array.from(faces).filter((_, at) => [0, 1, 2].some((side) => isUp(faces[at - (at % 3) + side] ?? 0))) }];
+}
 
 /** Where a thing stands, as Babylon has it. */
 function placeMatrix({ x, z, turn, height, scale = 1 }: Omit<Thing, "model">): Matrix {

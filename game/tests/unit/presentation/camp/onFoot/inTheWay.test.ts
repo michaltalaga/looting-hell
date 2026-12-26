@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { bedAt, somebodyAt, theStream, thingOf } from "../../../../../src/presentation/camp/onFoot/inTheWay";
-import { besideBed, SIDES } from "../../../../../src/presentation/camp/onFoot/upAndDown";
-import { distanceTo, wayRound } from "../../../../../src/presentation/camp/onFoot/wayRound";
+import { bedRoom, theStream, thingOf } from "../../../../../src/presentation/camp/onFoot/inTheWay";
+import { between, roundRoom } from "../../../../../src/presentation/battle/room/room";
+import { roomThere } from "../../../../../src/presentation/camp/onFoot/rooms";
+import { distanceTo, waysRound } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import { besideOf } from "../../../../../src/presentation/camp/road/ground";
 import type { GroundPoint } from "../../../../../src/presentation/camp/road/ground";
 import { BRIDGE, inStream, STREAM } from "../../../../../src/presentation/camp/road/roadPlan";
@@ -27,17 +28,18 @@ describe("what stands in the way in the camp", () => {
     expect(thingOf([], { turn: 0 })).toEqual([]);
   });
 
-  it("leaves room beside a bed for whoever gets in or out", () => {
+  it("is a bed that leaves somebody room right beside it, at its foot and off its corners, but none on it", () => {
     const bed = { x: 0, z: 0, turn: 45 };
-    const { clear } = bedAt(bed);
-    for (const side of SIDES) expect(distanceTo(bedAt(bed), besideBed(bed, side))).toBeGreaterThan(clear * 0.8);
-    expect(distanceTo(somebodyAt({ x: 1, z: 1 }), { x: 1, z: 1 })).toBe(0);
+    const somebody = roundRoom(0.2, 1.8);
+    const roomLeft = (x: number, out: number) => between(roomThere(somebody, besideOf(bed, { x, out, turn: 0 })), bedRoom(bed));
+    for (const [x, out] of [[0.7, 0], [-0.7, 0.8], [0, 1.25], [0.66, 1.2]] as const) expect(roomLeft(x, out)).toBeGreaterThan(0);
+    for (const [x, out] of [[0, 0], [0.45, 0.95], [-0.45, -0.95], [0.3, 0.5]] as const) expect(roomLeft(x, out)).toBeLessThan(0);
   });
 
   it("lets nobody over the stream but by the bridge, between its walls", () => {
     for (const x of [-25, -8, 0, 9, 28]) {
       const [from, to] = [{ x, z: STREAM.z - 9 }, { x: -x / 2, z: STREAM.z + 9 }];
-      const wet = along(from, wayRound(from, to, theStream())).filter((place) => inStream(place) > 0.5);
+      const wet = along(from, waysRound(from, to, theStream())(0)).filter((place) => inStream(place) > 0.5);
       expect(wet.length).toBeGreaterThan(0);
       for (const place of wet) expect(Math.abs(place.x)).toBeLessThan(BRIDGE.half - BRIDGE.wall);
     }

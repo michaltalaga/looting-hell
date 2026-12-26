@@ -1,5 +1,7 @@
 import { CEMETERY_GATE } from "../road/cemetery";
 import type { Wall } from "../road/cemetery";
+import { roundRoom } from "../../battle/room/room";
+import type { Room } from "../../battle/room/room";
 import type { GroundPoint, Standing } from "../road/ground";
 import { besideOf, wayOf } from "../road/ground";
 import { BRIDGE, fromStream, STREAM } from "../road/roadPlan";
@@ -7,10 +9,8 @@ import type { Obstacle } from "./wayRound";
 
 /** Whoever walks past a thing leaves this much between it and their middle, in metres. */
 const PASSES = 0.3;
-/** How near the middle of somebody in their place one may walk, in metres. */
-const NEAR_SOMEBODY = 0.5;
-/** A line this far to either end of a bed's middle, and how near to it one may walk, in metres. */
-const BED = { reach: 0.85, clear: 0.68 } as const;
+/** A bed reaches this far to its head and its foot and to either side of its middle, and as high, with whoever lies there, in metres. Its sides are lines so wide, thin enough to leave it its corners. */
+const BED = { long: 1.02, wide: 0.49, high: 0.75, side: 0.13 } as const;
 /** A thing's room is a line along it, which stops short of its ends by this share of half its width: its corners stand out no further then than one keeps from it. */
 const SHORT_OF_ENDS = 0.6;
 /** How near the middle of the stream one may walk, in metres: to the top of its banks. */
@@ -25,10 +25,15 @@ const GRAVE = { foot: 0.75, head: 0.85, heap: 0.8 } as const;
 /** The gate's sides, this far from its middle and this long either way, and its open door, by the middle of that. */
 const GATE = { side: 1.35, reach: 1.45, door: { x: 0.63, out: 0.76 } } as const;
 
-/** Somebody in their place. */
-export const somebodyAt = (at: GroundPoint): Obstacle => ({ from: at, to: at, clear: NEAR_SOMEBODY });
-
-export const bedAt = (bed: Standing): Obstacle => ({ from: besideOf(bed, { x: 0, out: -BED.reach, turn: 0 }), to: besideOf(bed, { x: 0, out: BED.reach, turn: 0 }), clear: BED.clear });
+/** The room a bed takes. */
+export function bedRoom(bed: Standing): Room {
+  const alongIt = (x: number, reach: number) => {
+    const [from, to] = [reach - BED.long, BED.long - reach].map((out) => besideOf(bed, { x, out, turn: 0 })) as [Standing, Standing];
+    return roundRoom(reach, BED.high).map((slice) => ({ ...slice, from, to }));
+  };
+  const inside = BED.wide - BED.side;
+  return [...alongIt(-inside, BED.side), ...alongIt(0, inside - BED.side), ...alongIt(inside, BED.side)];
+}
 
 /** The room a thing takes on the ground, known from the corners of what it is made of; none while it has none. */
 export function thingOf(corners: readonly GroundPoint[], { turn }: Pick<Standing, "turn">): readonly Obstacle[] {

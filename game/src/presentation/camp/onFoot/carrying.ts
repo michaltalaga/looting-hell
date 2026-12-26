@@ -66,7 +66,7 @@ const PACE = { rounds: 1.1, builds: 1.1, stops: 1.8 } as const;
 /** Round a bend they go no faster than turns the stretcher by so much in a second, in degrees. A way is looked at for bends every so many metres. */
 const BENDS = { turns: 48, every: 0.2 } as const;
 /** Whoever keeps clear of a stretcher does so of these places, as shares of the way from the bearer in front to the one behind. */
-const BETWEEN_THEM = [0, 1 / 3, 2 / 3, 1] as const;
+const BETWEEN_THEM = [0, 0.2, 0.4, 0.6, 0.8, 1] as const;
 /** Nearer to where they stop than this, in metres, they are there. */
 const THERE = 0.004;
 /** How far a round of steps aside gets them, in metres, as the move was made, and how long each takes, in seconds. */
@@ -154,7 +154,12 @@ export class Carrying {
 
   /** Where they stand, or are going to, for a while: from the one behind to the one in front; null while they go by. */
   get stand(): { readonly from: GroundPoint; readonly to: GroundPoint } | null {
-    if (this.doing !== "walk" || this.yields) return { from: this.placeOf("rear"), to: this.placeOf("front") };
+    if (this.doing !== "walk") return { from: this.placeOf("rear"), to: this.placeOf("front") };
+    if (this.yields) {
+      const { along, speed } = this.progress;
+      const stops = Math.min(this.stop, along + speed ** 2 / (2 * PACE.stops));
+      return { from: this.placeOf("rear", stops), to: this.placeOf("front", stops) };
+    }
     const { way } = this.route;
     return this.waitsAt === null ? null : { from: way.at(way.behind(this.waitsAt, APART)), to: way.at(this.waitsAt) };
   }
@@ -282,8 +287,8 @@ export class Carrying {
     return standing(this.placeOf(bearer), this.poseOf(bearer));
   }
 
-  private placeOf(bearer: Bearer): Standing {
-    const at = this.route.way.at(this.alongOf(bearer));
+  private placeOf(bearer: Bearer, along = this.along): Standing {
+    const at = this.route.way.at(this.alongOf(bearer, along));
     return this.stepped === 0 ? at : { ...aside(at, this.stepped), turn: at.turn };
   }
 

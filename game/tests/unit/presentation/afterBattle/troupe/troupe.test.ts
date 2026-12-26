@@ -28,7 +28,7 @@ const IN_REACH = 0.3;
 const turnOf = (turn: number) => ((180 - turn) * Math.PI) / 180;
 
 /** Walks as fast as anybody, on no feet. */
-const walker: Walker = (_id, from, way, { rounds, turn }) => glideAlong({ x: from.x, z: from.z, heading: turnOf(from.turn) }, way, { rounds, heading: turnOf(turn) });
+const walker: Walker = (_id, from, way, { rounds, turn }) => [glideAlong({ x: from.x, z: from.z, heading: turnOf(from.turn) }, way, { rounds, heading: turnOf(turn) })];
 
 interface Field {
   readonly troupe: Troupe;

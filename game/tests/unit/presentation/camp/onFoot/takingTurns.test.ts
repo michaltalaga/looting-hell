@@ -5,6 +5,7 @@ import { LOOKS, takingTurns, Turns } from "../../../../../src/presentation/camp/
 import type { Trip } from "../../../../../src/presentation/camp/onFoot/takingTurns";
 
 const RISES = 2;
+const CART = roundRoom(0.3, 1.8);
 /** Walks straight from one place to another. */
 const goes = (id: string, from: readonly [number, number], to: readonly [number, number], rises = 0): Trip => ({ id, rises, there: glideAlong({ x: from[0], z: from[1], heading: 0 }, [{ x: to[0], z: to[1] }], { rounds: 1 }), stays: 0, back: [] });
 
@@ -36,9 +37,9 @@ describe("taking turns on the way", () => {
     const turns = new Turns();
     const along = (z: number) => Array.from({ length: 8 * LOOKS }, (_, look) => ({ x: look / LOOKS, z }));
     const crossing = () => goes("b", [3, 4], [3, 6]);
-    turns.giveWayTo("cart", [along(0), along(5)], 0);
+    turns.giveWayTo("cart", [along(0), along(5)], CART, 0);
     expect(turns.after(2.2, crossing()).setsOff).toBeGreaterThan(2.4);
-    turns.giveWayTo("cart", [along(0)], 0);
+    turns.giveWayTo("cart", [along(0)], CART, 0);
     expect(turns.after(2.2, crossing()).setsOff).toBe(2.2);
   });
 

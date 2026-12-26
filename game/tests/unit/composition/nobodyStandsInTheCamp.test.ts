@@ -18,8 +18,10 @@ const readModel = (url: string) => Promise.resolve(new Uint8Array(readFileSync(j
 /** More than a gathering has seats for, so that somebody is in every place there is, and so many of them hurt. */
 const BAND = 30;
 const HURT = 4;
-/** The levels of its buildings a camp is looked at with; one that doesn't go as high stands at its highest. */
-const LEVELS = [0, 1, 2, 3];
+/** What a camp is looked at with: the level of its buildings, where one that doesn't go as high stands at its highest, and how many lie in its cemetery. */
+const CAMPS = [{ level: 0, dead: 0 }, { level: 1, dead: 1 }, { level: 2, dead: 30 }, { level: 3, dead: 85 }];
+/** The names of what there is more of the more people have died. */
+const GROWS_IN_NUMBER = /^cemetery/;
 /** People move a little as they stand: they are looked at so many times, so long apart, in seconds. */
 const LOOKS = 3;
 const APART = 1.3;
@@ -42,23 +44,24 @@ const STRIKES: ReadonlySet<string> = new Set(["attack", "hammer"]);
 const isTending = (one: string, other: string) => [one, other].some((who) => who.endsWith("(tend)")) && [one, other].some((who) => who.endsWith("(lie)"));
 
 describe("nobody in their place in the camp stands in anybody else, nor in a thing", () => {
-  it.each(LOOTING_HELL.warbandTypes)("$id, with its buildings at every level", { timeout: 120_000 }, async ({ id: warbandId, recruits }) => {
+  it.each(LOOTING_HELL.warbandTypes)("$id, with its buildings at every level and its cemetery filling up", { timeout: 120_000 }, async ({ id: warbandId, recruits }) => {
     const shown = vi.spyOn(CampBand.prototype, "show");
-    const { stage, improvements } = campStageOf(warbandId, scene, library);
+    const { stage, look: campLook, improvements } = campStageOf(warbandId, scene, library);
     const inHand = new DrawnBand(library);
     const solids = new Map<string, Solid>();
     const thingsThere = (): readonly Present[] =>
       stage.models.names.map((name) => {
         const body = solids.get(name) ?? solidOf(surfaceOf(stage.models.meshesOf(name) ?? []));
-        solids.set(name, body);
+        if (!GROWS_IN_NUMBER.test(name)) solids.set(name, body);
         return { name, body };
       });
     const band = Array.from({ length: BAND }, (_, index) => fighter(`f${index}`, { recruitId: recruits[index % recruits.length]!.id, leader: index === 0, recovering: index > 0 && index <= HURT }));
     const overlaps = new Overlaps();
-    for (const level of LEVELS) {
+    for (const { level, dead } of CAMPS) {
       const buildings = improvements.map(({ id, levels }) => building(id, Math.min(level, levels.length)));
       stage.build(buildings);
-      stage.settle({ buildings, band, dead: [], missions: [], selected: null }, false);
+      stage.settle({ buildings, band, dead: Array.from({ length: dead }, (_, index) => fighter(`d${index}`, { recruitId: recruits[0]!.id })), missions: [], selected: null }, false);
+      stage.bury(campLook);
       const cast = () => shown.mock.lastCall![0];
       await expect.poll(() => {
         stage.update(0, ASPECT, true);

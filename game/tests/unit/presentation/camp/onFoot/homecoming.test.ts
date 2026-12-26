@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
+import { roundRoom } from "../../../../../src/presentation/battle/room/room";
 import { Goings } from "../../../../../src/presentation/camp/onFoot/goings";
 import { Homecoming } from "../../../../../src/presentation/camp/onFoot/homecoming";
-import type { Brought, Mourners } from "../../../../../src/presentation/camp/onFoot/homecoming";
+import type { Brought, Helpers } from "../../../../../src/presentation/camp/onFoot/homecoming";
 import type { Stance } from "../../../../../src/presentation/camp/onFoot/performer";
 import { isLying } from "../../../../../src/presentation/camp/onFoot/upAndDown";
 import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
@@ -19,6 +20,8 @@ const JUMP = 0.3;
 /** Two are at the same spot, in metres. */
 const SAME = 0.05;
 const BED = { x: -6, z: 2, turn: 0 };
+/** The room everybody here takes. */
+const SLIM = roundRoom(0.25, 1.8);
 const PLAN = layRoad([]);
 const COMES_IN = { x: 0, z: -8 };
 
@@ -31,19 +34,20 @@ const toGrave = (grave: number): Brought => ({ id: `dead${grave}`, grave });
 
 let goings: Goings;
 let home: Homecoming;
-let mourners: Mourners;
+let helpers: Helpers;
 let isReady: boolean;
 let canWalk: boolean;
 
 beforeEach(() => {
   [isReady, canWalk] = [true, true];
-  mourners = { priest: null, gravedigger: null };
+  helpers = { priest: null, gravedigger: null, carer: null };
   goings = new Goings({
-    walker: (_id, from, way, { rounds, turn }) => glideAlong({ x: from.x, z: from.z, heading: ((180 - from.turn) * Math.PI) / 180 }, way, { rounds, heading: ((180 - turn) * Math.PI) / 180 }),
+    walker: (_id, from, way, { rounds, turn }) => [glideAlong({ x: from.x, z: from.z, heading: ((180 - from.turn) * Math.PI) / 180 }, way, { rounds, heading: ((180 - turn) * Math.PI) / 180 })],
     hasReady: () => true,
-    inTheWay: () => [],
+    rooms: () => SLIM,
+    things: () => [],
   });
-  home = new Homecoming({ plan: PLAN, goings, hasReady: () => isReady, stepsOf: () => (canWalk ? { stride: 1.4, settles: 0.2 } : null), inTheWayOf: () => [], mourners: () => mourners });
+  home = new Homecoming({ plan: PLAN, goings, hasReady: () => isReady, stepsOf: () => (canWalk ? { stride: 1.4, settles: 0.2 } : null), inTheWayOf: () => [], helpers: () => helpers });
   goings.settle({ fighters: [...THE_BAND, HURT], villagers: [], beds: [BED] }, null);
 });
 
@@ -84,11 +88,11 @@ describe("bringing the wounded home", () => {
     expect(isIn("hurt", BED)).toBe(true);
     expect(apart(stanceOf("hurt2")!, other)).toBeGreaterThan(4);
     // Whoever walks past goes round the one that waits.
-    expect(home.inTheWay).toHaveLength(1);
+    expect(home.rooms).toHaveLength(1);
     const looks = until(isOver);
     const near = looks.flatMap((look) => ["a", "b"].flatMap((one) => ["c", "d"].map((two) => apart(look.get(one)!, look.get(two)!))));
     expect(Math.min(...near)).toBeGreaterThan(0.4);
-    expect(home.inTheWay).toEqual([]);
+    expect(home.rooms).toEqual([]);
   });
 
   it("has them stop for whoever was on their way before them and crosses theirs", () => {
@@ -169,7 +173,7 @@ describe("a funeral", () => {
   });
 
   it("has the priest bless them while their bearers stand by, and only then the gravedigger fill the grave; both go back after", () => {
-    mourners = { priest: "priest", gravedigger: "digger" };
+    helpers = { priest: "priest", gravedigger: "digger", carer: null };
     home.bring([toGrave(0)], HANDS, false);
     until(() => stanceOf("priest")!.pose.clip === "bless" && goings.isInPlace("priest"));
     expect(apart(stanceOf("priest")!, graveOf(0))).toBeLessThan(1.5);
@@ -191,8 +195,20 @@ describe("a funeral", () => {
     until(isOver);
   });
 
+  it("has whoever looks after the wounded make room for the stretcher, and kneel by the bed only once it stands there", () => {
+    const kneels: Placement = { ...at("a", 0, "tend"), x: BED.x + 0.95, z: BED.z - 0.35, turn: -90 };
+    helpers = { priest: null, gravedigger: null, carer: "a" };
+    goings.settle({ fighters: [kneels, ...THE_BAND.slice(1), HURT], villagers: [], beds: [BED] }, null);
+    home.bring([toBed], ["b", "c"], false);
+    until(() => home.litters.some(({ at: middle }) => apart(middle, BED) < 1));
+    expect(apart(stanceOf("a")!, kneels)).toBeGreaterThan(1);
+    expect(stanceOf("a")!.pose.clip).not.toBe("tend");
+    until(isOver);
+    until(() => isIn("a", kneels));
+  });
+
   it("has the gravedigger wait by the next grave, out of the way of those who carry", () => {
-    mourners = { priest: "priest", gravedigger: "digger" };
+    helpers = { priest: "priest", gravedigger: "digger", carer: null };
     home.bring([toGrave(0), toGrave(1)], HANDS, false);
     for (const grave of [0, 1]) {
       until(() => stanceOf(`dead${grave}`) !== null && apart(stanceOf(`dead${grave}`)!, graveOf(grave)) < 5);

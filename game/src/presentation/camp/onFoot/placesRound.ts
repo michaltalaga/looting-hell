@@ -1,7 +1,7 @@
-import { between } from "../../battle/room/room";
+import { between, nearTo, reachOf } from "../../battle/room/room";
 import type { Room } from "../../battle/room/room";
 import type { GroundPoint, Standing } from "../road/ground";
-import { turnToward, wayOf } from "../road/ground";
+import { besideOf, turnToward, wayOf } from "../road/ground";
 import { FREE, roomThere } from "./rooms";
 import { apart } from "./wayRound";
 
@@ -13,6 +13,8 @@ const LOOKS_AT = 0.3;
 /** One who would have to wait for another at their place would rather go this much further to one that is free, in metres; and nobody goes where somebody is all the while, as long as there is any other place. */
 const RATHER_FREE = 1.4;
 const NEVER = 100;
+/** Whoever gets up from a seat stands no further from it than so many times so far, in metres, on one of these sides of it, in degrees: the likeliest first. */
+const BY = { step: 0.08, steps: 12, ways: [0, 45, -45, 90, -90, 135, -135, 180] } as const;
 
 /** A thing people gather round, the ways from its middle they may stand, in degrees, as things stand: 180 is behind it, and what else takes room about it, whose it is if somebody's. */
 export interface Gathered {
@@ -56,16 +58,28 @@ export function placesRound(thing: Gathered, comers: readonly Comer[]): readonly
   return taken;
 }
 
+/** A place, and how much is left free round somebody who stands there, in metres: less than 0 where they are in something. */
+export interface FreePlace {
+  readonly place: Standing;
+  readonly free: number;
+}
+
 /** The first of these places where somebody of this size is in nothing that takes these rooms, or else the one where they are in it the least. */
-export function firstFree(places: readonly Standing[], room: Room, taken: readonly Room[]): Standing | null {
-  let best: { readonly place: Standing; readonly free: number } | null = null;
+export function firstFree(places: readonly Standing[], room: Room, taken: readonly Room[]): FreePlace | null {
+  const reach = reachOf(room);
+  let best: FreePlace | null = null;
   for (const place of places) {
-    const there = roomThere(room, place);
-    const free = taken.reduce((least, each) => Math.min(least, between(there, each)), Infinity);
-    if (free >= FREE) return place;
+    const free = between(roomThere(room, place), nearTo(taken, place, reach + FREE));
+    if (free >= FREE) return { place, free };
     if (!best || free > best.free) best = { place, free };
   }
-  return best?.place ?? null;
+  return best;
+}
+
+/** The nearest place to a seat or a bed's side where somebody stands clear of everything who gets up from there or is about to go down: ahead of it if they can. */
+export function standsBy(at: Standing, room: Room, taken: readonly Room[]): FreePlace {
+  const places = Array.from({ length: BY.steps }, (_, step) => (step + 1) * BY.step).flatMap((far) => BY.ways.map((way) => ({ ...besideOf(at, { x: far * Math.sin((way * Math.PI) / 180), out: far * Math.cos((way * Math.PI) / 180), turn: 0 }) })));
+  return firstFree([at, ...places], room, taken) ?? { place: at, free: -Infinity };
 }
 
 /** The nearest place to a thing on one side of it where somebody of this size isn't in it. */

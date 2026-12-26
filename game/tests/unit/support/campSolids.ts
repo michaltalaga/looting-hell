@@ -1,5 +1,7 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import type { Mesh } from "@babylonjs/core";
+import { bodyPointsOf } from "../../../src/presentation/battle/babylon/bodyPoints";
+import type { CampPose } from "../../../src/presentation/camp/babylon/campBand";
 import type { CampStage } from "../../../src/presentation/camp/babylon/campStage";
 import { groundUnderfoot } from "../../../src/presentation/camp/babylon/roadLand";
 import type { RoadPlan } from "../../../src/presentation/camp/road/roadPlan";
@@ -35,4 +37,16 @@ export function solidsOf(stage: CampStage, plan: RoadPlan, isAsked: (name: strin
     }
   }
   return (x, z) => [-1, 0, 1].flatMap((across) => [-1, 0, 1].flatMap((ahead) => squares.get(key(x + across, z + ahead)) ?? []));
+}
+
+/** The points of somebody's body, clothes and all, that somebody else could walk into. */
+export function solidsOfBody({ figure, body, row, placement }: CampPose, of: string): readonly Solid[] {
+  const points = bodyPointsOf(body, figure.show).as(body.rows.read(row));
+  const ground = placement.getTranslation().y;
+  const solids: Solid[] = [];
+  for (let at = 0; at < points.length; at += 3) {
+    const { x, y, z } = Vector3.TransformCoordinates(Vector3.FromArray(points, at), placement);
+    if (y - ground >= IN_THE_WAY.from && y - ground <= IN_THE_WAY.to) solids.push({ x, z, of });
+  }
+  return solids;
 }

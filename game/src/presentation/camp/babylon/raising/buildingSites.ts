@@ -1,6 +1,7 @@
 import type { Vector3 } from "@babylonjs/core";
 import type { BuildingWorks } from "../../road/buildingWorks";
 import type { CampModels, Thing } from "../campModels";
+import { WALKED_INTO } from "../thingRooms";
 import { Construction } from "./construction";
 import type { Strike } from "./construction";
 import { isDrawn } from "./piecedMesh";
@@ -117,11 +118,16 @@ export class BuildingSites {
     return this.models.outlineOf(this.shown(id));
   }
 
-  /** The corners of the boxes round what stands there; while it changes, of what stood there and what will, so that nobody walks through what is still on its way. */
+  /** The corners of the boxes round what stands there, or stood there and will. */
   cornersOf(id: string): readonly Vector3[] {
+    return this.namesOf(id).flatMap((name) => this.models.cornersOf(name));
+  }
+
+  /** The names of the models that stand there; while it changes, of what stood there and what will, so that nobody walks through what is still on its way. */
+  namesOf(id: string): readonly string[] {
     const { change, works, busy } = this.sites.get(id) ?? {};
     const models = busy && change ? [change.before, change.after] : works ? [works.model] : [];
-    return models.flatMap((model) => this.models.cornersOf(nameOf(id, model)));
+    return models.map((model) => nameOf(id, model));
   }
 
   /** Has what is going on go on to these works instead, if they are one end of it. */
@@ -148,8 +154,11 @@ export class BuildingSites {
     if (!low || !high) return false;
     const [one, other] = [low.find(isDrawn), high.find(isDrawn)];
     if (!one || !other) return true;
-    // What a building covers is found once, so it is found while all of it still stands.
-    for (const model of [before, after]) this.models.outlineOf(nameOf(id, model));
+    // What a building covers and the room it takes are found once, so they are found while all of it still stands.
+    for (const name of [before, after].map((model) => nameOf(id, model))) {
+      this.models.outlineOf(name);
+      this.models.roomOf(name, WALKED_INTO);
+    }
     if (from !== to) this.hear.ready(id);
     site.construction = new Construction(one, other, follows, from, (strike) => this.hear.strike(strike));
     site.construction.goal = to;

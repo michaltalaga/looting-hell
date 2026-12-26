@@ -1,104 +1,111 @@
-import { apart, distanceTo, linesApart } from "../../battle/room/lines";
-import type { Line } from "../../battle/room/lines";
+import { apart, distanceTo } from "../../battle/room/lines";
 import type { GroundPoint } from "../road/ground";
+import { RoomToSpare, SQUARE } from "./roomToSpare";
+import type { Obstacle } from "./roomToSpare";
 
 export { apart, distanceTo };
+export type { Obstacle };
 
-/** What nobody walks through: a line on the ground, such as a body lying there, or a point for somebody standing, and how near its middle one may come, in metres. */
-export interface Obstacle extends Line {
-  readonly clear: number;
-}
-
-/** Corners to turn at lie this much further out than one may come near, and this many of them round either end of an obstacle. */
-const PAST = 1.12;
-const CORNERS = 8;
 /** Whoever sets off from nearer to an obstacle than one may come, or ends there, may come this much of that near to it. */
 const LEEWAY = 0.95;
-/** Whoever is boxed in squeezes through: they keep these shares of the room one leaves, the first with which there is a way. */
-const SQUEEZES = [1, 0.85, 0.7, 0.55] as const;
+/** Whoever has the room keeps this much further off things than they must, in metres: going right past one is as bad as a way so many times as long. */
+const KEEPS_OFF = 0.2;
+const CLOSE_BY = 1.5;
+/** No square may lie right in the middle of a narrow gap, so one short by no more than this, in metres, still leads through it: as bad as a way so many times as long, but better than going all the way round. */
+const GRAIN = 0.4 * SQUARE;
+const TIGHT = 4;
+/** Going through something is as bad as a way so many times as long, and so many times longer again for each metre one is deep in it. */
+const THROUGH = 30;
+const DEEPER = 100;
+/** A straight way is taken where it is no worse than one with corners by more than so many metres. */
+const HARDLY_WORSE = 0.15;
 
-/** The places to pass on the shortest way from one place to another that goes through nothing, the last of them the goal; straight there where there is no such way. */
-export function wayRound(from: GroundPoint, to: GroundPoint, obstacles: readonly Obstacle[]): readonly GroundPoint[] {
-  for (const share of SQUEEZES) {
-    const way = clearWay(from, to, obstacles.map((obstacle) => fenced({ ...obstacle, clear: share * Math.min(obstacle.clear, LEEWAY * distanceTo(obstacle, from), LEEWAY * distanceTo(obstacle, to)) })));
-    if (way) return way;
-  }
-  return [to];
-}
-
-/** The shortest way that comes too near to nothing; null where there is none. */
-function clearWay(from: GroundPoint, to: GroundPoint, around: readonly Fenced[]): readonly GroundPoint[] | null {
-  const isClear = (a: GroundPoint, b: GroundPoint) => {
-    const way = boundsOf(a, b, 0);
-    return (obstacle: Fenced) => !overlap(way, obstacle.bounds) || linesApart({ from: a, to: b }, obstacle) >= obstacle.clear;
+/**
+ * The shortest way from one place to another that goes through nothing; where there is no such way, the one that goes through
+ * the least: the places to pass, the last of them the goal. Asked for `more`, it keeps off everything by so many metres more than one must.
+ */
+export function waysRound(from: GroundPoint, to: GroundPoint, obstacles: readonly Obstacle[]): (more: number) => readonly GroundPoint[] {
+  const around = obstacles.map((obstacle) => ({ ...obstacle, clear: Math.min(obstacle.clear, LEEWAY * distanceTo(obstacle, from), LEEWAY * distanceTo(obstacle, to)) }));
+  const ground = new RoomToSpare([from, to], around);
+  return (more) => {
+    const toll: Toll = (spare) => tollOf(spare - more);
+    const squares = shortest(ground, toll, ground.squareOf(from), ground.squareOf(to));
+    return straightened(ground, toll, [from, ...squares.slice(1, -1).map((square) => ground.middleOf(square)), to]);
   };
-  // Of all there is, only what turns out to be in the way is gone round: in a whole camp that is a thing or two.
-  let inTheWay: readonly Fenced[] = [];
-  let way: readonly GroundPoint[] | null = [to];
-  for (;;) {
-    const found = way;
-    const corners = inTheWay.flatMap(cornersOf);
-    // What is met on the way found, or, where there is none, what stands where one would turn.
-    const more = around.filter((obstacle) => !inTheWay.includes(obstacle) && (found ? !found.every((place, index) => isClear(found[index - 1] ?? from, place)(obstacle)) : corners.some((corner) => distanceTo(obstacle, corner) < obstacle.clear)));
-    if (more.length === 0) return found;
-    inTheWay = [...inTheWay, ...more];
-    const free = inTheWay.flatMap(cornersOf).filter((corner) => around.every((obstacle) => distanceTo(obstacle, corner) >= obstacle.clear));
-    way = shortest(from, to, free, (a, b) => inTheWay.every(isClear(a, b)));
-  }
 }
 
-/** How far something reaches on the ground along both axes. */
-interface Bounds {
-  readonly left: number;
-  readonly right: number;
-  readonly near: number;
-  readonly far: number;
+/** How many metres of open ground a metre is as bad as where one has so much room to spare. */
+type Toll = (spare: number) => number;
+
+function tollOf(spare: number): number {
+  if (spare >= KEEPS_OFF) return 1;
+  if (spare >= 0) return 1 + (CLOSE_BY - 1) * (1 - spare / KEEPS_OFF);
+  return spare >= -GRAIN ? TIGHT : THROUGH - DEEPER * spare;
 }
 
-/** An obstacle with the bounds outside which nobody comes too near to it: most of all there is lies far off, which is seen from these at once. */
-interface Fenced extends Obstacle {
-  readonly bounds: Bounds;
-}
-
-const fenced = (obstacle: Obstacle): Fenced => ({ ...obstacle, bounds: boundsOf(obstacle.from, obstacle.to, obstacle.clear) });
-const boundsOf = (a: GroundPoint, b: GroundPoint, more: number): Bounds => ({ left: Math.min(a.x, b.x) - more, right: Math.max(a.x, b.x) + more, near: Math.min(a.z, b.z) - more, far: Math.max(a.z, b.z) + more });
-const overlap = (one: Bounds, other: Bounds): boolean => one.left < other.right && other.left < one.right && one.near < other.far && other.near < one.far;
-
-/** Tries the most promising place first (A*). */
-function shortest(from: GroundPoint, to: GroundPoint, corners: readonly GroundPoint[], isFree: (a: GroundPoint, b: GroundPoint) => boolean): readonly GroundPoint[] | null {
-  const best = new Map<GroundPoint, { readonly gone: number; readonly after: GroundPoint | null }>([[from, { gone: 0, after: null }]]);
-  const open = new Set<GroundPoint>([from]);
-  while (open.size > 0) {
-    const at = [...open].reduce((one, other) => (promise(other) < promise(one) ? other : one));
-    if (at === to) return passed(best, to);
-    open.delete(at);
-    for (const next of [...corners, to]) {
-      const gone = goneTo(at) + apart(at, next);
-      if (gone >= goneTo(next) || !isFree(at, next)) continue;
-      best.set(next, { gone, after: at });
-      open.add(next);
+/** The squares on the best way from one to another. Of those reached, the most promising are gone on from first (A*); they wait sorted by how good a way through them can be, to the nearest square. */
+function shortest(ground: RoomToSpare, toll: Toll, start: number, goal: number): readonly number[] {
+  const { columns, rows } = ground;
+  const [goalColumn, goalRow] = [goal % columns, Math.floor(goal / columns)];
+  const gone = new Float32Array(columns * rows).fill(Infinity);
+  const before = new Int32Array(columns * rows);
+  const done = new Uint8Array(columns * rows);
+  const waiting: number[][] = [];
+  const reach = (square: number, after: number, far: number): void => {
+    if (far >= (gone[square] as number)) return;
+    gone[square] = far;
+    before[square] = after;
+    const promise = Math.floor(far + Math.hypot((square % columns) - goalColumn, Math.floor(square / columns) - goalRow));
+    (waiting[promise] ??= []).push(square);
+  };
+  reach(start, start, 0);
+  for (let promise = 0; promise < waiting.length && !done[goal]; promise += 1) {
+    for (let at = waiting[promise]?.pop(); at !== undefined; at = waiting[promise]?.pop()) {
+      if (done[at]) continue;
+      done[at] = 1;
+      const [column, row] = [at % columns, Math.floor(at / columns)];
+      for (const { across, along, long } of NEXT) {
+        if (column + across < 0 || column + across >= columns || row + along < 0 || row + along >= rows) continue;
+        const next = at + along * columns + across;
+        reach(next, at, (gone[at] as number) + long * toll(ground.in(next)));
+      }
     }
   }
-  return null;
-
-  function goneTo(place: GroundPoint): number {
-    return best.get(place)?.gone ?? Infinity;
-  }
-  function promise(place: GroundPoint): number {
-    return goneTo(place) + apart(place, to);
-  }
-}
-
-function passed(best: ReadonlyMap<GroundPoint, { readonly after: GroundPoint | null }>, to: GroundPoint): readonly GroundPoint[] {
-  const way: GroundPoint[] = [];
-  for (let at: GroundPoint | null = to; at && best.get(at)?.after; at = best.get(at)?.after ?? null) way.unshift(at);
+  const way = [goal];
+  while (way[0] !== start) way.unshift(before[way[0] as number] as number);
   return way;
 }
 
-function cornersOf({ from, to, clear }: Obstacle): readonly GroundPoint[] {
-  const ends = apart(from, to) > 0 ? [from, to] : [from];
-  return ends.flatMap((end) => Array.from({ length: CORNERS }, (_, index) => {
-    const way = ((index + 0.5) / CORNERS) * 2 * Math.PI;
-    return { x: end.x + Math.cos(way) * clear * PAST, z: end.z + Math.sin(way) * clear * PAST };
-  }));
+/** From a square to those round it, and how far that is, in squares. */
+const NEXT = [-1, 0, 1].flatMap((along) => [-1, 0, 1].map((across) => ({ across, along, long: Math.hypot(across, along) }))).filter(({ long }) => long > 0);
+
+/** The same way with no more corners than it needs. */
+function straightened(ground: RoomToSpare, toll: Toll, way: readonly GroundPoint[]): readonly GroundPoint[] {
+  const tolls = way.map((to, index) => tollAlong(ground, toll, way[index - 1] ?? to, to));
+  const kept: GroundPoint[] = [];
+  let at = 0;
+  while (at < way.length - 1) {
+    const from = way[at] as GroundPoint;
+    let most = tolls.slice(at + 1).reduce((sum, each) => sum + each, 0) + HARDLY_WORSE;
+    let next = way.length - 1;
+    while (next > at + 1 && tollAlong(ground, toll, from, way[next] as GroundPoint, most) > most) {
+      most -= tolls[next] as number;
+      next -= 1;
+    }
+    kept.push(way[next] as GroundPoint);
+    at = next;
+  }
+  return kept;
+}
+
+/** How many metres of open ground a straight way is as bad as; no longer looked at once it is more than `most`. */
+function tollAlong(ground: RoomToSpare, toll: Toll, from: GroundPoint, to: GroundPoint, most = Infinity): number {
+  const long = apart(from, to);
+  const looks = Math.max(1, Math.ceil(long / (SQUARE / 2)));
+  let sum = 0;
+  for (let look = 0; look < looks && sum <= most; look += 1) {
+    const share = (look + 0.5) / looks;
+    sum += (long / looks) * toll(ground.at(from.x + (to.x - from.x) * share, from.z + (to.z - from.z) * share));
+  }
+  return sum;
 }

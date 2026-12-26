@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BAND, between, reachOf, roomAt, roomOf, roomOfFaces, roundRoom, sidesOf, turning } from "../../../../src/presentation/battle/room/room";
+import { BAND, between, nearTo, reachOf, roomAt, roomOf, roomOfFaces, roundRoom, sidesOf, turning } from "../../../../src/presentation/battle/room/room";
 import type { Room } from "../../../../src/presentation/battle/room/room";
 
 /** The corners and faces of a box so wide, high and long, its foot's middle at 0. */
@@ -33,6 +33,27 @@ describe("the room something takes", () => {
     expect(between(room, post(0, 0.6))).toBeGreaterThan(0);
     expect(between(room, post(0, 0.45))).toBeLessThan(0);
     expect(between(room, post(0.65, 0))).toBeLessThan(0);
+  });
+
+  it("leaves what is hollow open where each piece of it takes room of its own", () => {
+    // A hut with no front: two walls and a back, each of two faces however long it is.
+    const wall = (x: number, z: number, wide: number, long: number) => {
+      const { corners, faces } = box(wide, 2, long);
+      return { corners: corners.map((at, index) => at + [x, 0, z][index % 3]!), faces };
+    };
+    const hut = [wall(-1.5, 0, 0.1, 3), wall(1.5, 0, 0.1, 3), wall(0, 1.5, 3, 0.1)];
+    expect(between(roomOfFaces(hut), post(0, 0))).toBeLessThan(0);
+    const open = roomOfFaces(hut, 0.5);
+    for (const [x, z] of [[0, 0], [0, -3], [0.9, 0.9]] as const) expect(between(open, post(x, z)), `${x}, ${z}`).toBeGreaterThan(0.2);
+    for (const [x, z] of [[1.5, 0.3], [-1.5, -1.2], [0.4, 1.5]] as const) expect(between(open, post(x, z)), `${x}, ${z}`).toBeLessThan(0);
+  });
+
+  it("is told apart by how near it is to a spot, slice by slice", () => {
+    const [near, far] = [post(1, 0), post(9, 0)];
+    const long: Room = [{ band: 0, from: { x: 8, z: 2 }, to: { x: 12, z: 2 }, reach: 0.5 }, { band: 1, from: { x: 0, z: 2 }, to: { x: 12, z: 2 }, reach: 0.5 }];
+    expect(nearTo([near, far, long], { x: 0, z: 0 }, 1.6)).toEqual([...near, long[1]]);
+    expect(nearTo([near, far, long], { x: 0, z: 0 }, 20)).toEqual([...near, ...far, ...long]);
+    expect(nearTo([near, far, long], { x: 0, z: -3 }, 1)).toEqual([]);
   });
 
   it("goes with whoever takes it, ahead of them and to their side", () => {

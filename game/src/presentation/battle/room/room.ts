@@ -1,5 +1,5 @@
 import type { Placed } from "../babylon/footwork";
-import { distanceTo, linesApart } from "./lines";
+import { apart, distanceTo, linesApart } from "./lines";
 import type { Line, Spot } from "./lines";
 
 /** What somebody or something is made of at one height: a line, and how far round it that reaches, in metres. */
@@ -31,14 +31,48 @@ export function roomOf(points: ArrayLike<number>): Room {
   return outside.room;
 }
 
-/** The room that things made of flat faces take, however large those are: each by its corners, three numbers each, and which three of them every face goes by. */
-export function roomOfFaces(things: readonly { readonly corners: ArrayLike<number>; readonly faces: ArrayLike<number> }[]): Room {
-  const outside = new Outside();
+/**
+ * The room that things made of flat faces take, however large those are: each by its corners, three numbers each, and which
+ * three of them every face goes by. `piece`: every square of so many metres of it takes room of its own, for what is hollow
+ * or large, such as a house one may go into.
+ */
+export function roomOfFaces(things: readonly { readonly corners: ArrayLike<number>; readonly faces: ArrayLike<number> }[], piece = Infinity): Room {
+  const pieces = new Map<string, Outside>();
+  const outsideAt = (x: number, z: number): Outside => {
+    const square = `${Math.floor(x / piece)} ${Math.floor(z / piece)}`;
+    const found = pieces.get(square) ?? new Outside();
+    pieces.set(square, found);
+    return found;
+  };
   for (const { corners, faces } of things) {
-    const corner = (at: number) => [0, 1, 2].map((axis) => corners[(faces[at] as number) * 3 + axis]) as [number, number, number];
-    for (let at = 0; at < faces.length; at += 1) outside.addEdge(corner(at), corner(at % 3 === 2 ? at - 2 : at + 1));
+    const corner = (at: number) => [0, 1, 2].map((axis) => corners[(faces[at] as number) * 3 + axis]) as unknown as Corner;
+    for (let at = 0; at + 2 < faces.length; at += 3) {
+      for (const [a, b, c] of cutUp([corner(at), corner(at + 1), corner(at + 2)], piece / 2)) {
+        const outside = outsideAt((a[0] + b[0] + c[0]) / 3, (a[2] + b[2] + c[2]) / 3);
+        outside.addEdge(a, b);
+        outside.addEdge(b, c);
+        outside.addEdge(c, a);
+      }
+    }
   }
-  return outside.room;
+  return [...pieces.values()].flatMap(({ room }) => room);
+}
+
+type Corner = readonly [x: number, y: number, z: number];
+type Face = readonly [Corner, Corner, Corner];
+
+/** A face in parts none of which is longer than this on the ground. */
+function cutUp(face: Face, longest: number): readonly Face[] {
+  const sides = face.map((from, side) => {
+    const to = face[(side + 1) % 3] as Corner;
+    return Math.hypot(to[0] - from[0], to[2] - from[2]);
+  });
+  const most = Math.max(...sides);
+  if (!(most > longest)) return [face];
+  const side = sides.indexOf(most);
+  const [from, to, tip] = [face[side], face[(side + 1) % 3], face[(side + 2) % 3]] as unknown as Face;
+  const middle: Corner = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2];
+  return [...cutUp([from, middle, tip], longest), ...cutUp([middle, to, tip], longest)];
 }
 
 /** Somebody round, so wide to every side and so high, in metres: for whoever can't be measured. */
@@ -61,6 +95,29 @@ export function between(one: Room, other: Room): number {
     for (const b of other) if (a.band === b.band) least = Math.min(least, linesApart(a, b) - a.reach - b.reach);
   }
   return least;
+}
+
+/** All of these rooms that comes nearer to a spot than this, in metres. A whole house far off is told to be at once. */
+export const nearTo = (rooms: readonly Room[], spot: Spot, far: number): Room => rooms.flatMap((room) => {
+  const { middle, wide } = circleRound(room);
+  return apart(middle, spot) < far + wide ? room.filter((slice) => distanceTo(slice, spot) < far + slice.reach) : [];
+});
+
+/** A circle on the ground that all of a room lies in. */
+interface Circle {
+  readonly middle: Spot;
+  readonly wide: number;
+}
+const circles = new WeakMap<Room, Circle>();
+
+function circleRound(room: Room): Circle {
+  const known = circles.get(room);
+  if (known) return known;
+  const [across, along] = [extentOf(room.flatMap(({ from, to }) => [from.x, to.x])), extentOf(room.flatMap(({ from, to }) => [from.z, to.z]))];
+  const middle = { x: across.middle, z: along.middle };
+  const circle = { middle, wide: room.reduce((most, { from, to, reach }) => Math.max(most, apart(middle, from) + reach, apart(middle, to) + reach), -Infinity) };
+  circles.set(room, circle);
+  return circle;
 }
 
 /** How far a room reaches from the middle of whoever takes it, whichever way they turn. */
@@ -91,7 +148,7 @@ class Outside {
   }
 
   /** Takes in an edge from end to end, with where it goes from one band into the next. */
-  addEdge(from: readonly [number, number, number], to: readonly [number, number, number]): void {
+  addEdge(from: Corner, to: Corner): void {
     this.add(...from);
     const [low, high] = from[1] < to[1] ? [from, to] : [to, from];
     for (let band = Math.floor(low[1] / BAND) + 1; band * BAND < high[1]; band += 1) {
@@ -143,10 +200,12 @@ function tightest(spots: readonly Spot[]): Omit<Slice, "band"> {
     const on = (far: number): Spot => ({ x: way.x * far - way.z * across.middle, z: way.z * far + way.x * across.middle });
     for (const short of SHORT_BY) {
       const half = Math.max(0, along.half - across.half * short);
+      // It reaches at least as far as they lie to the sides of the line.
+      if (coveredBy(half, across.half) >= least) continue;
       const from = on(along.middle - half);
       const line = { from, to: half === 0 ? from : on(along.middle + half) };
       const reach = spots.reduce((most, spot) => Math.max(most, distanceTo(line, spot)), 0);
-      const covers = Math.PI * reach * reach + 4 * half * reach;
+      const covers = coveredBy(half, reach);
       if (covers >= least) continue;
       least = covers;
       best = { ...line, reach };
@@ -154,6 +213,9 @@ function tightest(spots: readonly Spot[]): Omit<Slice, "band"> {
   }
   return best ?? { from: MIDDLE, to: MIDDLE, reach: 0 };
 }
+
+/** How much ground is so near to a line of twice this length, in square metres. */
+const coveredBy = (half: number, reach: number): number => Math.PI * reach * reach + 4 * half * reach;
 
 function extentOf(places: readonly number[]): { readonly middle: number; readonly half: number } {
   const [least, most] = [Math.min(...places), Math.max(...places)];

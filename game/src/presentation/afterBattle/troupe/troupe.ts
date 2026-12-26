@@ -270,7 +270,7 @@ export class Troupe {
         return { ...place, turn: turnToward(place, besideOf(spot, { x: 0, out, turn: 0 })) };
       }).toSorted((one, other) => other.z - one.z)
     ));
-    return firstFree(places, kneeling, [body, ...this.takenBut([id, comrade], now)]) ?? spot;
+    return firstFree(places, kneeling, [body, ...this.takenBut([id, comrade], now)])?.place ?? spot;
   }
 
   private performerOf(id: string): Performer {

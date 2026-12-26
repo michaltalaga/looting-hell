@@ -2,16 +2,19 @@ import { describe, expect, it } from "vitest";
 import { linesApart } from "../../../../../src/presentation/battle/room/lines";
 import { APART } from "../../../../../src/presentation/camp/onFoot/carrying";
 import type { Route } from "../../../../../src/presentation/camp/onFoot/carrying";
-import { bedAt, somebodyAt } from "../../../../../src/presentation/camp/onFoot/inTheWay";
-import { wayToBed, wayToGrave } from "../../../../../src/presentation/camp/onFoot/routes";
+import { bedRoom } from "../../../../../src/presentation/camp/onFoot/inTheWay";
+import { inTheWayOf } from "../../../../../src/presentation/camp/onFoot/rooms";
+import { BY_STRETCHER, wayToBed, wayToGrave } from "../../../../../src/presentation/camp/onFoot/routes";
 import type { Obstacle } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import { graveOf } from "../../../../../src/presentation/camp/road/cemetery";
+import type { GroundPoint } from "../../../../../src/presentation/camp/road/ground";
 import { layRoad } from "../../../../../src/presentation/camp/road/roadPlan";
 
 const PLAN = layRoad([]);
 const BED = { x: -8, z: 0, turn: 28 };
 /** A stretcher and a body are so wide to either side, in metres. */
 const WIDE = { litter: 0.32, body: 0.25 } as const;
+const somebodyAt = (at: GroundPoint): Obstacle => ({ from: at, to: at, clear: WIDE.litter + WIDE.body });
 
 /** How near the middle of a stretcher comes to a thing's line on its way. */
 function nearest({ way }: Route, obstacle: Obstacle): number {
@@ -36,7 +39,7 @@ describe("the way of a stretcher", () => {
   });
 
   it("ends lengthwise over the bed, coming from its foot", () => {
-    const { way, waitsAt } = wayToBed(PLAN, BED, [bedAt({ ...BED, x: -9.5 })], null);
+    const { way, waitsAt } = wayToBed(PLAN, BED, inTheWayOf(BY_STRETCHER, bedRoom({ ...BED, x: -9.5 })), null);
     expect(way.at(way.long).turn).toBeCloseTo(BED.turn - 180, 0);
     expect(waitsAt).toBeNull();
   });

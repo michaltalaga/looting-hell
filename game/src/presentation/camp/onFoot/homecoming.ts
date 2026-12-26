@@ -1,14 +1,15 @@
+import type { Room } from "../../battle/room/room";
 import { graveOf } from "../road/cemetery";
-import type { GroundPoint, Standing } from "../road/ground";
+import type { Standing } from "../road/ground";
 import { besideOf } from "../road/ground";
 import type { RoadPlan } from "../road/roadPlan";
 import type { Bearers, Litter, Steps } from "./carrying";
 import { APART, Carrying, liesIn, movesOf } from "./carrying";
 import type { Goings } from "./goings";
 import type { Stance } from "./performer";
-import { startOf, wayToBed, wayToGrave } from "./routes";
-import type { Track } from "./takingTurns";
-import { LOOKS } from "./takingTurns";
+import { BY_STRETCHER, startOf, wayToBed, wayToGrave } from "./routes";
+import type { Takes, Track } from "./takingTurns";
+import { LOOKS, takesAlong, willMeet } from "./takingTurns";
 import type { Obstacle } from "./wayRound";
 import { apart } from "./wayRound";
 
@@ -17,10 +18,11 @@ export type Brought =
   | { readonly id: string; readonly grave: number }
   | { readonly id: string; readonly bed: Standing };
 
-/** Whoever sees to the dead, by their ids; null where there is nobody. */
-export interface Mourners {
+/** Whoever sees to the dead, and whoever looks after the wounded, by their ids; null where there is nobody. */
+export interface Helpers {
   readonly priest: string | null;
   readonly gravedigger: string | null;
+  readonly carer: string | null;
 }
 
 /** What bringing somebody home needs of the camp. */
@@ -33,8 +35,8 @@ export interface HomecomingPaths {
   hasReady(id: string, moves: readonly string[]): boolean;
   /** What this one of the band has to go round. */
   inTheWayOf(id: string): readonly Obstacle[];
-  /** Whoever sees to the dead here. */
-  mourners(): Mourners;
+  /** Whoever helps with those brought home here. */
+  helpers(): Helpers;
 }
 
 /** Those who are carried come out of the gate of Hell this far behind each other, and wait as far behind each other before the cemetery, in metres. */
@@ -46,16 +48,15 @@ const AT_GRAVE = {
   filling: { x: 0.05, out: 1.33, turn: 180 },
 } as const;
 const DONE_THERE = { waiting: "stand", blessing: "bless", filling: "shovel" } as const;
+/** Whoever looks after the wounded stands here while others are carried to their beds, from where they kneel: at the head of the beds, on the side where there is none. */
+const OFF_THE_BEDS = { x: -1.95, out: -0.35, turn: 0 } as const;
 /** How long a blessing takes, and how long it takes to fill a grave, in seconds. */
 export const TAKES = { blessing: 6.6, filling: 13 } as const;
-/** Those with a stretcher stop for whoever is to come this near to them within so many looks from now, in metres; that is longer than they take to stop. */
-const YIELDS = { near: 0.6, looks: 2.4 * LOOKS } as const;
+/** Those with a stretcher stop for whoever is to come too near to them within so many looks from now: longer than they take to stop, or to get all of the stretcher across somebody's way from where they stand. */
+const LOOKS_AHEAD = 4 * LOOKS;
 /** A bed nearer to a stretcher than this is that stretcher, in metres. */
 const SAME_PLACE = 0.2;
 const BEARERS = ["front", "rear"] as const;
-
-/** How near the line along the middle of a stretcher one may walk, in metres. */
-const CLEAR_OF_LITTER = 0.65;
 
 /** What goes on round somebody who is brought home, one after another. */
 type Doing = "waits" | "carried" | "blessed" | "buried" | "over";
@@ -83,6 +84,8 @@ export class Homecoming {
   private isLookingOut = false;
   /** The grave that whoever fills them in was last called to, by its number. */
   private digsAt: number | null = null;
+  /** Whether whoever looks after the wounded has been told to make room for the stretchers. */
+  private isRoomMade = false;
 
   constructor(paths: HomecomingPaths) {
     this.paths = paths;
@@ -113,13 +116,14 @@ export class Homecoming {
     if (dropped.length === 0) return;
     this.comers = this.comers.filter(goesOn);
     for (const comer of dropped) this.callOff(comer);
-    for (const mourner of Object.values(this.paths.mourners())) this.dismiss(mourner);
+    for (const helper of Object.values(this.paths.helpers())) this.dismiss(helper);
     this.digsAt = null;
   }
 
   /** Has it all be over at once: everybody is where they belong. */
   end(): void {
     for (const { brought, bearers } of this.comers) for (const id of [brought.id, bearers.front, bearers.rear]) this.paths.goings.putInPlace(id);
+    if (this.comers.length > 0) { for (const helper of Object.values(this.paths.helpers())) if (helper !== null) this.paths.goings.putInPlace(helper); }
     this.comers = [];
   }
 
@@ -131,6 +135,7 @@ export class Homecoming {
     for (const [index, comer] of this.comers.entries()) this.replace(index, this.goneOn(comer, index, seconds));
     this.comers = this.comers.filter((comer) => comer.doing !== "over" || this.isLainOn(comer));
     this.callGravedigger();
+    this.callCarer();
   }
 
   /** How somebody is who is carried or carries; null for anybody else, for whoever hasn't come out of the gate yet, and for whoever lies where they were brought. */
@@ -144,12 +149,9 @@ export class Homecoming {
     return this.comers.flatMap(({ brought, carrying, doing }) => (carrying && ("bed" in brought || doing === "carried") ? [carrying.litter] : []));
   }
 
-  /** What to go round of the stretchers that stand somewhere for a while, or are going to. */
-  get inTheWay(): readonly Obstacle[] {
-    return this.comers.flatMap(({ carrying, doing }) => {
-      const stand = doing === "carried" || doing === "blessed" ? carrying?.stand : null;
-      return stand ? [{ ...stand, clear: CLEAR_OF_LITTER }] : [];
-    });
+  /** The room of the stretchers that stand somewhere for a while, or are going to, with their bearers. */
+  get rooms(): readonly Room[] {
+    return this.comers.flatMap(({ carrying, doing }) => (carrying && (doing === "carried" || doing === "blessed") ? roomOfStand(carrying) : []));
   }
 
   /** Whether a stretcher stands there in place of a bed, or is on its way there. */
@@ -229,7 +231,7 @@ export class Homecoming {
     if (this.isLookingOut) this.lookOut(comer, carrying, index);
     const [was, wasDown] = [carrying.isThere, carrying.isDown];
     carrying.pass(seconds);
-    if ("grave" in brought && carrying.isThere && !was) this.call(this.paths.mourners().priest, brought.grave, "blessing");
+    if ("grave" in brought && carrying.isThere && !was) this.call(this.paths.helpers().priest, brought.grave, "blessing");
     if ("bed" in brought && carrying.isDown && !wasDown) goings.giveBack(brought.id, true);
     if (!carrying.isOver) return comer;
     if ("grave" in brought) return { ...comer, doing: "blessed" };
@@ -243,15 +245,16 @@ export class Homecoming {
       carrying.letThrough();
       this.clearTheWay(carrying);
     }
-    const isToYield = !carrying.isThere && !this.isFree(carrying.ahead(YIELDS.looks), index);
+    const isToYield = !carrying.isThere && !this.isFree(carrying.ahead(LOOKS_AHEAD), index);
     if (isToYield === carrying.isYielding) return;
     carrying.giveWay(isToYield);
     this.clearTheWay(carrying);
   }
 
-  /** Whoever sets off from now on waits for this stretcher to go by; one that stands for somebody is gone round instead. */
+  /** Whoever sets off from now on waits for this stretcher to go by; one that stands for somebody is gone round instead, also by those already on their way. */
   private clearTheWay(carrying: Carrying): void {
-    this.paths.goings.giveWayTo(`stretcher of ${carrying.carried.id}`, carrying.isYielding ? [] : carrying.ahead());
+    for (const room of roomOfStand(carrying)) this.paths.goings.standsInTheWay(room);
+    this.paths.goings.giveWayTo(`stretcher of ${carrying.carried.id}`, carrying.isYielding ? [] : carrying.ahead(), BY_STRETCHER);
   }
 
   /** Those brought before somebody to the same kind of place: a bed or a grave. */
@@ -268,8 +271,9 @@ export class Homecoming {
   private isFree(tracks: readonly Track[], index: number): boolean {
     const looks = Math.max(...tracks.map(({ length }) => length));
     const stretchers = this.comers.slice(0, index).flatMap(({ carrying, doing }) => (carrying && (doing === "carried" || doing === "blessed") ? carrying.ahead(looks) : []));
-    const others = [...this.paths.goings.tracksAhead(looks), ...stretchers];
-    return !others.some((other) => tracks.some((track) => track.some((at, look) => apart(at, (other[look] ?? other.at(-1)) as GroundPoint) < YIELDS.near)));
+    const take = (track: Track): Takes => takesAlong(track, BY_STRETCHER);
+    const ours = tracks.map(take);
+    return ![...this.paths.goings.takesAhead(looks), ...stretchers.map(take)].some((other) => ours.some((track) => willMeet(track, other)));
   }
 
   /** Whoever fills the graves in waits by the next one that somebody is brought to: where they are else, others may have to be carried by. */
@@ -277,12 +281,22 @@ export class Homecoming {
     const next = this.comers.find(({ brought, doing }) => "grave" in brought && doing !== "over");
     if (next?.doing !== "carried" || !("grave" in next.brought) || next.brought.grave === this.digsAt) return;
     this.digsAt = next.brought.grave;
-    this.call(this.paths.mourners().gravedigger, this.digsAt, "waiting");
+    this.call(this.paths.helpers().gravedigger, this.digsAt, "waiting");
+  }
+
+  /** Whoever looks after the wounded is out of the way of the stretchers until the last of them stands by the others. */
+  private callCarer(): void {
+    const { carer } = this.paths.helpers();
+    const kneels = carer === null ? null : this.paths.goings.ownPlaceOf(carer);
+    const isRoomNeeded = this.comers.some(({ brought, doing }) => "bed" in brought && doing !== "over");
+    if (carer === null || !kneels || !(isRoomNeeded || this.isRoomMade)) return;
+    this.isRoomMade = isRoomNeeded;
+    this.paths.goings.send(carer, isRoomNeeded ? { ...besideOf(kneels, OFF_THE_BEDS), doing: "stand" } : null);
   }
 
   /** The bearers stand by until the priest has come and is done. */
   private blessed(comer: Homecomer, seconds: number): Homecomer {
-    const { priest, gravedigger } = this.paths.mourners();
+    const { priest, gravedigger } = this.paths.helpers();
     const { brought, bearers } = comer;
     if (priest !== null && !this.paths.goings.isInPlace(priest)) return comer;
     const share = priest === null ? 1 : comer.share + seconds / TAKES.blessing;
@@ -294,7 +308,7 @@ export class Homecoming {
   }
 
   private buried(comer: Homecomer, seconds: number): Homecomer {
-    const { gravedigger } = this.paths.mourners();
+    const { gravedigger } = this.paths.helpers();
     if (gravedigger !== null && !this.paths.goings.isInPlace(gravedigger)) return comer;
     const share = comer.share + seconds / TAKES.filling;
     if (share < 1) return { ...comer, share };
@@ -328,3 +342,6 @@ export class Homecoming {
     }
   }
 }
+
+/** The room of a stretcher that stands somewhere for a while, or is going to, with its bearers; none while it goes by. */
+const roomOfStand = ({ stand }: Carrying): readonly Room[] => (stand ? [BY_STRETCHER.map((slice) => ({ ...slice, ...stand }))] : []);

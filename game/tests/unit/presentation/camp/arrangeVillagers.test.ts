@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { distanceTo } from "../../../../src/presentation/battle/room/lines";
 import { arrangeBand } from "../../../../src/presentation/camp/road/arrangeBand";
 import type { CampFighter, LivelyPlace } from "../../../../src/presentation/camp/road/arrangeBand";
 import { arrangeVillagers, villagersOf } from "../../../../src/presentation/camp/road/arrangeVillagers";
@@ -57,6 +58,15 @@ describe("the villagers about the camp", () => {
     const full = about([], { dead: 200 });
     expect(full.cemetery.open).toBeNull();
     expect(Math.hypot(full.at("undertaker").x - full.cemetery.graves.at(-1)!.x, full.at("undertaker").z - full.cemetery.graves.at(-1)!.z)).toBeLessThan(2);
+  });
+
+  it("stand by a grave but never in the cemetery's fence, wherever in it the next one is dug", () => {
+    for (let dead = 0; layCemetery(dead).open; dead += 1) {
+      const { at, cemetery: { open, walls } } = about([], { dead });
+      const by = at("undertaker");
+      expect(Math.min(...walls.map((wall) => distanceTo(wall, by))), `${dead} dead`).toBeGreaterThan(0.6);
+      expect(Math.hypot(by.x - open!.x, by.z - open!.z), `${dead} dead`).toBeCloseTo(Math.hypot(1, 1.5));
+    }
   });
 
   it("are known before anything is built: each once, whatever levels a building may have", () => {

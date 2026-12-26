@@ -27,7 +27,7 @@ export const choice = (id: string, more: Partial<MusterChoiceModel> & { readonly
     ...rest,
   };
 };
-export const hurt = (id: string) => choice(id, { recovering: true, enabled: false, note: "Misses 1 mission", wounds: ["deep wounds"] });
+export const hurt = (id: string, more: Parameters<typeof choice>[1] = {}) => choice(id, { ...more, recovering: true, enabled: false, note: "Misses 1 mission", wounds: ["deep wounds"] });
 
 const action = (label: string, intent: Intent, enabled = true) => ({ label, intent, enabled, reason: null });
 

@@ -10,15 +10,19 @@ import { BAND, between, reachOf } from "../../../src/presentation/battle/room/ro
 import type { Room } from "../../../src/presentation/battle/room/room";
 import { figureRoom } from "../../../src/presentation/camp/babylon/figureRoom";
 import type { Measurable } from "../../../src/presentation/camp/babylon/figureRoom";
+import { bedRoom } from "../../../src/presentation/camp/onFoot/inTheWay";
 import { STANDS, TURNS } from "../../../src/presentation/camp/onFoot/rooms";
 import { atOnce } from "../support/atOnce";
 import { skinOf } from "../support/bakedSkin";
+import { surfaceOf } from "../support/solids";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
 /** A point of the skin may stand out of the measured room by so much, in metres: not every point is looked at. */
 const MISSED = 0.02;
 /** Nobody is measured much larger than they are, in metres. */
 const TOO_MUCH = 0.1;
+/** A bed is square and its room has round ends, so its corners may stand out of that by so much, in metres. */
+const CORNERS = 0.07;
 const FIGURES = [["landsknechts", "halberdier"], ["mad-megs-mob", "brute"], ["mad-megs-mob", "hag"]] as const;
 
 let engine: NullEngine;
@@ -71,5 +75,16 @@ describe("the room a fighter takes", () => {
   it("isn't known until their moves are there", async () => {
     const figure = await bare("mad-megs-mob", "hag");
     expect(figureRoom({ ...figure, moveOf: () => null }, STANDS)).toBeNull();
+  });
+});
+
+describe("the room a bed takes", () => {
+  it("holds all of its model, and little more", async () => {
+    const { meshes } = await models.get(campLooks().lookFor("mad-megs-mob").models.bed);
+    const surface = surfaceOf(meshes.filter((mesh) => mesh.getTotalVertices() > 0));
+    const points = Array.from({ length: surface.length / 3 }, (_, index) => Vector3.FromArray(surface, index * 3));
+    const room = bedRoom({ x: 0, z: 0, turn: 0 });
+    expect(Math.max(...points.map((point) => between(room, spot(point))))).toBeLessThan(CORNERS);
+    expect(reachOf(room)).toBeLessThan(Math.max(...points.map(({ x, z }) => Math.hypot(x, z))) + TOO_MUCH);
   });
 });

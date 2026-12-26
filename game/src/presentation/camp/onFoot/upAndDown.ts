@@ -14,9 +14,8 @@ export const SIDES: readonly Side[] = [1, -1];
 const LOW: ReadonlySet<string> = new Set(["crouch", "tend", "sit", "sit-talk"] satisfies readonly Doing[]);
 /** The moves that getting in and out of a bed is made of. */
 export const BED_MOVES: readonly string[] = ["get-up", POSES.sit.clip];
-/** Somebody sitting on a bed's edge has their feet this far from its middle, and a step further, in metres, one can walk past its corners. */
+/** Somebody sitting on a bed's edge has their feet this far from its middle, in metres. */
 const EDGE = 0.56;
-const STEP = 0.14;
 /** How far through getting up from the ground somebody sits. */
 const SITS = 0.22;
 /** How long somebody takes to sit up in a bed, to swing their legs over its edge, and to stand up from there or from any seat, in seconds. */
@@ -27,31 +26,25 @@ const inBed = (bed: Standing, pose: Partial<Pose>): Stance => standing(bed, { ..
 export const isLow = ({ clip }: Pick<Pose, "clip">): boolean => LOW.has(clip);
 export const isLying = ({ clip }: Pick<Pose, "clip">): boolean => clip === POSES.lie.clip;
 
-/** Where somebody stands who has just got out of a bed on this side, or is about to get into it: with their back to it. */
+/** Where somebody sits who gets out of a bed on this side, or into it: with their back to it. */
 export const besideBed = (bed: Standing, side: Side): Standing => besideOf(bed, { x: side * EDGE, out: 0, turn: side * 90 });
 
-/** A step from there, clear of the bed. */
-export const clearOfBed = (bed: Standing, side: Side): Standing => besideOf(bed, { x: side * (EDGE + STEP), out: 0, turn: side * 90 });
-
-/** Stands up from whatever they do near the ground, and takes up what they hold. */
-export function standsUp(from: Stance): Act {
+/** Stands up from whatever they do near the ground to a place right by it, and takes up what they hold. */
+export function standsUp(from: Stance, to: Standing): Act {
   return {
     lasts: TAKES.standingUp,
     at(seconds) {
       const share = smooth(within(seconds / TAKES.standingUp));
-      return { ...from, pose: { ...from.pose, holds: from.pose.holds || share >= 0.5, over: [{ clip: POSES.stand.clip, at: 0, share }] } };
+      return { ...from, ...between(from, to, share), pose: { ...from.pose, holds: from.pose.holds || share >= 0.5, over: [{ clip: POSES.stand.clip, at: 0, share }] } };
     },
   };
 }
 
 /** Comes from where they stand to a place near the ground, laying down what they hold. */
-export function goesDown(from: Standing, to: Stance): Act {
-  const down = backwards(standsUp(to));
-  return { ...down, at: (seconds) => ({ ...down.at(seconds), ...between(from, to, smooth(within(seconds / down.lasts))) }) };
-}
+export const goesDown = (from: Standing, to: Stance): Act => backwards(standsUp(to, from));
 
-/** Sits up in a bed this high, swings their legs over its edge and stands up beside it. */
-export function getsOutOf(bed: Standing, side: Side, raised = POSES.lie.raised): readonly Act[] {
+/** Sits up in a bed this high, swings their legs over its edge and stands up in a place beside it. */
+export function getsOutOf(bed: Standing, side: Side, to: Standing, raised = POSES.lie.raised): readonly Act[] {
   const edge = besideBed(bed, side);
   return [
     { lasts: TAKES.sittingUp, at: (seconds) => inBed(bed, { raised, at: smooth(within(seconds / TAKES.sittingUp)) * SITS }) },
@@ -62,16 +55,12 @@ export function getsOutOf(bed: Standing, side: Side, raised = POSES.lie.raised):
         return inBed(between(bed, edge, share), { raised: raised * (1 - share), over: [{ clip: POSES.sit.clip, at: 0, share }] });
       },
     },
-    standsUp(standing(edge, { ...POSES.sit, at: 0 })),
+    standsUp(standing(edge, { ...POSES.sit, at: 0 }), to),
   ];
 }
 
 /** Sits down on a bed's edge, having come to stand before it, and lies down in it. */
-export function getsInto(bed: Standing, side: Side, from: Standing): readonly Act[] {
-  const [sittingDown, ...rest] = getsOutOf(bed, side).toReversed().map(backwards) as [Act, ...Act[]];
-  const edge = besideBed(bed, side);
-  return [{ ...sittingDown, at: (seconds) => ({ ...sittingDown.at(seconds), ...between(from, edge, smooth(within(seconds / sittingDown.lasts))) }) }, ...rest];
-}
+export const getsInto = (bed: Standing, side: Side, from: Standing): readonly Act[] => getsOutOf(bed, side, from).toReversed().map(backwards);
 
 /** The same from its end to its start. */
 function backwards({ lasts, at }: Act): Act {

@@ -49,7 +49,7 @@ beforeEach(() => {
   engine = new NullEngine();
   scene = new Scene(engine);
   [seen, told, strikes, atOnce, waited] = [new Map(), [], [], false, false];
-  models = new CampModels(scene, new ModelLibrary(scene, (url) => (FILES[url] ? Promise.resolve(FILES[url]) : Promise.reject(new Error("no such model")))), { still: () => undefined }, () => undefined);
+  models = new CampModels(scene, new ModelLibrary(scene, (url) => (FILES[url] ? Promise.resolve(FILES[url]) : Promise.reject(new Error("no such model")))), { still: () => undefined }, () => undefined, () => 0);
   sites = makeSites();
 });
 

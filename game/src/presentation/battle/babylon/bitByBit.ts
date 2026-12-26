@@ -1,6 +1,14 @@
 /** Work that stops wherever it may be left for later, and comes to something in the end. */
 export type Steps<Result> = Generator<void, Result>;
 
+/** What such work comes to, all of it done now. */
+export function atOnce<Result>(steps: Steps<Result>): Result {
+  for (;;) {
+    const { done, value } = steps.next();
+    if (done) return value;
+  }
+}
+
 /** What the browser's own record of a page's timings calls such work, for its performance tools and the performance check. */
 const TIMED_AS = "made ready";
 

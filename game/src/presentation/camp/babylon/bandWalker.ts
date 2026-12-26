@@ -1,5 +1,5 @@
 import { feetOf, Strides } from "../../battle/babylon/stride";
-import { glideAlong, walkAlong } from "../../battle/babylon/footwork";
+import { glideAlong, walksAlong } from "../../battle/babylon/footwork";
 import { movesOf } from "../onFoot/carrying";
 import type { Bearers, Steps } from "../onFoot/carrying";
 import type { Walker } from "../onFoot/walking";
@@ -14,7 +14,7 @@ export const walkerOf = (band: CampBand, figureOf: (id: string) => CampFigure | 
   const [standing, walking] = [POSES.stand.clip, "walk"].map((clip) => (figure ? band.moveOf(figure, clip) : null));
   const placed = { x: from.x, z: from.z, heading: turnOf(from.turn) };
   const gait = { rounds, heading: turnOf(turn) };
-  return standing && walking ? walkAlong({ standing: { body: standing.body, row: standing.rows.start }, walking }, placed, way, gait) : glideAlong(placed, way, gait);
+  return standing && walking ? walksAlong({ standing: { body: standing.body, row: standing.rows.start }, walking }, placed, way, gait) : [glideAlong(placed, way, gait)];
 };
 
 const strides = new Strides();

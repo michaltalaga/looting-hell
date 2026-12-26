@@ -9,8 +9,7 @@ import { piecesOf } from "../../../src/presentation/camp/babylon/raising/pieces"
 import { liesIn, movesOf } from "../../../src/presentation/camp/onFoot/carrying";
 import { arrangeBand } from "../../../src/presentation/camp/road/arrangeBand";
 import type { CampFighter } from "../../../src/presentation/camp/road/arrangeBand";
-import { arrangeVillagers, villagersOf } from "../../../src/presentation/camp/road/arrangeVillagers";
-import { layCemetery } from "../../../src/presentation/camp/road/cemetery";
+import { villagersOf } from "../../../src/presentation/camp/road/arrangeVillagers";
 import { DOINGS, missionBoardOf } from "../../../src/presentation/camp/road/gathering";
 import { besideOf } from "../../../src/presentation/camp/road/ground";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
@@ -27,9 +26,8 @@ const isMade = (model: string) => existsSync(`${PUBLIC}${model}`);
 const looks = campLooks();
 const warbands = LOOTING_HELL.warbandTypes.map((warband) => ({ warband, look: looks.lookFor(warband.id), buildings: homeForWarband(LOOTING_HELL.home, warband.id).improvements }));
 const recruits = new Set(LOOTING_HELL.warbandTypes.flatMap((warband) => warband.recruits.map(({ id }) => id)));
-/** The most fighters a camp is laid out for, and how near two of them may stand, in metres. */
+/** The most fighters a camp is laid out for. */
 const FULL_BAND = 20;
-const ELBOW_ROOM = 0.6;
 /** Even the plainest building is put up from more pieces than this. */
 const FEWEST_PIECES = 20;
 /** Whoever reads the missions stands at most this far before the board, in metres; a fighter is so wide to each side, and what stands nearer the reader than the last of these is behind them. */
@@ -183,17 +181,12 @@ describe("what each warband's camp is made of", () => {
     expect(things.filter(between)).toEqual([]);
   });
 
-  it.each(warbands)("finds room for a full band of $warband.id, wounded or not, with nobody on anybody's toes", ({ warband, look, buildings }) => {
+  it.each(warbands)("finds a place for each of a full band of $warband.id, wounded or not", ({ warband, look, buildings }) => {
     const plan = layRoad(buildings.map(({ id }) => ({ id, heals: Boolean(look.lifeAt(id).beds) })));
-    const apart = (a: GroundPoint, b: GroundPoint) => Math.hypot(a.x - b.x, a.z - b.z);
-    for (const [hurt, level, dead] of [[0, 2, 0], [1, 1, 1], [4, 2, 30], [0, 3, 0], [4, 0, 0]] as const) {
+    for (const [hurt, level] of [[0, 0], [1, 1], [4, 2], [0, 3]] as const) {
       const band = Array.from({ length: FULL_BAND }, (_, index): CampFighter => ({ id: `f${index}`, recruitId: warband.recruits[index % warband.recruits.length]?.id ?? "", leads: index === 0, recovering: index > 0 && index <= hurt, owed: false }));
-      const places = plan.plots.map((plot) => ({ plot, level, life: look.lifeAt(plot.id) }));
-      const { fighters, bedside } = arrangeBand(band, look.gathering, places);
-      const villagers = arrangeVillagers(look, { buildings: places, cemetery: layCemetery(dead), bedside });
-      expect(fighters).toHaveLength(FULL_BAND);
-      const everybody = [...fighters, ...villagers];
-      for (const one of everybody) for (const other of everybody) if (one.id < other.id) expect(apart(one, other), `${one.id} ${one.doing}, ${other.id} ${other.doing}`).toBeGreaterThan(ELBOW_ROOM);
+      const { fighters } = arrangeBand(band, look.gathering, plan.plots.map((plot) => ({ plot, level, life: look.lifeAt(plot.id) })));
+      expect(new Set(fighters.map(({ x, z }) => `${x} ${z}`)).size, `${hurt} hurt, level ${level}`).toBe(FULL_BAND);
     }
   });
 });

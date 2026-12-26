@@ -7,6 +7,7 @@ import { Homecoming } from "../onFoot/homecoming";
 import { fallenOf, fallenSince, isStillBrought } from "../onFoot/fallen";
 import { graveAt, heapAt, theFence, theStream, thingOf } from "../onFoot/inTheWay";
 import type { Stance } from "../onFoot/performer";
+import { BY_STRETCHER } from "../onFoot/routes";
 import { isLow } from "../onFoot/upAndDown";
 import type { Obstacle } from "../onFoot/wayRound";
 import { arrangeBand, leastMissed } from "../road/arrangeBand";
@@ -22,6 +23,7 @@ import { headroomOver } from "../road/headroom";
 import type { TallThing } from "../road/headroom";
 import type { RoadPlan } from "../road/roadPlan";
 import type { Whereabouts } from "../road/whereabouts";
+import { roomsOf } from "./bandRooms";
 import { bearersSteps, walkerOf } from "./bandWalker";
 import { CampBand } from "./campBand";
 import type { CampDrawing, CampDrawingMaker, Ringed } from "./campDrawing";
@@ -36,6 +38,7 @@ import { Onlooker } from "./onlooker";
 import { RoadCamera } from "./roadCamera";
 import type { PicturePart } from "./roadCamera";
 import { groundUnderfoot } from "./roadLand";
+import { ThingRooms } from "./thingRooms";
 
 /** What somebody covers to the pointer, from the ground up: so tall, in metres, and this share of it wide. Whoever lies down covers their bed. */
 const TAKES = { standing: { tall: 1.85, wide: 0.62 }, low: { tall: 1.25, wide: 0.62 }, lying: { tall: 1, wide: 1.5 } } as const;
@@ -109,6 +112,9 @@ export class CampStage implements Curtained {
   private readonly homecoming: Homecoming;
   private readonly dug: OpenGraves;
   private readonly still: () => boolean;
+  private readonly thingRooms: ThingRooms;
+  /** Whether it is known how much room everything takes: nobody sets off before. */
+  private isMeasured = false;
   private readonly stream = theStream();
   /** How everybody in the camp looks, by their ids; null for one with no figure. */
   private figures: ReadonlyMap<string, CampFigure | null> = new Map();
@@ -116,6 +122,8 @@ export class CampStage implements Curtained {
   private graves: ReadonlyMap<string, { readonly of: string; readonly copy: number }> = new Map();
   /** The dead, in the order they died. */
   private dead: readonly SceneFighter[] = [];
+  /** Who looks after the wounded; null while nobody is hurt. */
+  private carer: string | null = null;
   /** Who moved in the last update. */
   private walking: readonly string[] = [];
   private isPeopled = false;
@@ -144,7 +152,8 @@ export class CampStage implements Curtained {
       this.stale = true;
       changed();
     };
-    this.models = new CampModels(scene, library, this.drawing, restood);
+    this.models = new CampModels(scene, library, this.drawing, restood, (at) => groundUnderfoot(plan, at));
+    this.thingRooms = new ThingRooms(this.models, () => ["cemetery gate", ...this.scenery.map(([name]) => name), ...this.plan.plots.flatMap(({ id }) => this.sites.namesOf(id))]);
     this.sites = new BuildingSites(this.models, whereabouts.buildings, {
       begin: () => hear({ type: "workBegins" }),
       ready: (id) => this.onlooker.watch(id, this.sites.cornersOf(id)),
@@ -163,12 +172,14 @@ export class CampStage implements Curtained {
     this.band = new CampBand(scene, library, this.drawing, FLOWING);
     const hasReady = (id: string, moves: readonly string[], isInSight: boolean) => {
       const figure = this.figures.get(id);
-      return !figure || this.band.hasReady(figure, moves, isInSight);
+      return this.isMeasured && (!figure || this.band.hasReady(figure, moves, isInSight));
     };
     this.goings = new Goings({
       walker: walkerOf(this.band, (id) => this.figures.get(id) ?? null),
       hasReady: (id, moves) => hasReady(id, moves, true),
-      inTheWay: () => this.inTheWay(),
+      rooms: roomsOf(this.band, (id) => this.figures.get(id) ?? null),
+      things: () => [...this.thingRooms.all, ...this.homecoming.rooms],
+      fences: () => this.fences(),
     });
     this.homecoming = new Homecoming({
       plan,
@@ -179,8 +190,9 @@ export class CampStage implements Curtained {
         const figure = this.figures.get(id);
         return figure ? bearersSteps(this.band, figure, bearer) : null;
       },
-      inTheWayOf: (id) => this.goings.inTheWayOf(id),
-      mourners: () => ({ priest: this.whoComesTo("bless"), gravedigger: this.whoComesTo("shovel") }),
+      // Those before them with a stretcher will have gone on by then.
+      inTheWayOf: (id) => this.goings.inTheWayOf(id, BY_STRETCHER, this.thingRooms.all),
+      helpers: () => ({ priest: this.whoComesTo("bless"), gravedigger: this.whoComesTo("shovel"), carer: this.carer }),
     });
     this.dug = new OpenGraves(this.models, {
       strike: (strike) => {
@@ -252,6 +264,7 @@ export class CampStage implements Curtained {
     });
     const band = this.whereabouts.band = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively, this.whereabouts.band);
     const villagers = arrangeVillagers(look, { buildings: lively, cemetery: layCemetery(model.dead.length), bedside: band.bedside });
+    this.carer = [...band.fighters, ...villagers].find(({ doing }) => doing === "tend")?.id ?? null;
     this.figures = new Map([...[...model.band, ...model.dead].map((fighter) => [fighter.id, look.figureOf(fighter)] as const), ...villagers.map(({ id }) => [id, look.figureOf({ villagerId: id })] as const)]);
     this.dead = model.dead;
     const isWalkedTo = isLookedAt && this.isPeopled && !this.still();
@@ -329,6 +342,7 @@ export class CampStage implements Curtained {
     const moved = this.camera.update(seconds, aspect);
     this.sites.update(seen ? seconds : 0);
     this.onlooker.update(seconds);
+    this.isMeasured = !this.thingRooms.measuresOne();
     this.goOnHome(seconds, seen);
     this.goings.pass(seconds);
     const wereWalking = this.walking;
@@ -403,16 +417,9 @@ export class CampStage implements Curtained {
     this.models.keepOnly((name) => !name.startsWith("bed ") || beds.has(name));
   }
 
-  /** What stands about the camp, and the stream. */
-  private inTheWay(): readonly Obstacle[] {
-    return [
-      ...this.stream,
-      ...theFence(layCemetery(this.dead.length).walls),
-      ...this.gravesInTheWay(),
-      ...this.homecoming.inTheWay,
-      ...this.scenery.flatMap(([name, thing]) => thingOf(this.models.cornersOf(name), thing)),
-      ...this.plan.plots.flatMap((plot) => thingOf(this.sites.cornersOf(plot.id), plot)),
-    ];
+  /** Where nobody walks whatever they are like: into the stream, and over the graves and the cemetery's fence. */
+  private fences(): readonly Obstacle[] {
+    return [...this.stream, ...theFence(layCemetery(this.dead.length).walls), ...this.gravesInTheWay()];
   }
 
   /** The name the board of missions is put down under; null where there is none. */
