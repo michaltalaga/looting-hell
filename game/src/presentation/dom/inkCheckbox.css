@@ -1,0 +1,44 @@
+/* What it is drawn in, `--ink-line` and `--ink-counted`, comes from the sheet or plate it is on. */
+.ink-checkbox {
+  position: relative;
+  flex: none;
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+.ink-checkbox svg {
+  display: block;
+  width: 100%;
+  fill: var(--ink-line);
+  pointer-events: none;
+}
+.ink-checkbox .cross {
+  fill: var(--ink-counted);
+}
+.ink-checkbox input:not(:checked) ~ svg .cross,
+.ink-checkbox .in-pixels {
+  display: none;
+}
+.ink-checkbox input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ink-checkbox:has(:focus-visible) {
+  border-radius: 3px;
+  outline: 2px solid var(--ink-counted);
+  outline-offset: 2px;
+}
+
+/* In pixel art: a pixel of the drawing is two of the screen's. */
+:root[data-game-look^="pixel"] .ink-checkbox .in-ink {
+  display: none;
+}
+:root[data-game-look^="pixel"] .ink-checkbox .in-pixels {
+  display: block;
+  shape-rendering: crispEdges;
+}

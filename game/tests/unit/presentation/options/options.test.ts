@@ -21,13 +21,13 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("the options' tray", () => {
-  it("sets each volume and the switch, and shows what was set elsewhere", () => {
+  it("sets each volume and the checkbox, and shows what was set elsewhere", () => {
     const options = optionsOf();
     const tray = new OptionsTray(options);
     document.body.append(tray.element);
     set(slider(tray.element, "music"), "35");
     expect(options.sound.levels.music).toBe(35);
-    const quiet = tray.element.querySelector<HTMLInputElement>("[role=switch]")!;
+    const quiet = tray.element.querySelector<HTMLInputElement>("[type=checkbox]")!;
     quiet.click();
     expect(options.sound.levels.quietInBackground).toBe(false);
     options.sound.change({ effects: 15, quietInBackground: true });

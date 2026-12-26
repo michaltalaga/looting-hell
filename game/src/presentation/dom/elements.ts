@@ -2,6 +2,7 @@ import type { ActionModel, BadgeModel } from "../../application/view/viewModel";
 import type { Intent } from "../../application/view/intent";
 import { el } from "./el";
 import { withGold } from "./goldText";
+import { svgDrawing } from "./svgDrawing";
 
 export { type Child, type ElementOptions, el } from "./el";
 
@@ -35,24 +36,9 @@ export function badge(model: BadgeModel): HTMLSpanElement {
   return el("span", { className: `badge tone-${model.tone}` }, ...withGold(model.text));
 }
 
-const SVG_NS = "http://www.w3.org/2000/svg";
-
 /** A decorative stroke icon from SVG path data. */
 export function icon(paths: readonly string[], size = 22): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("width", String(size));
-  svg.setAttribute("height", String(size));
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("fill", "none");
-  svg.setAttribute("stroke", "currentColor");
-  svg.setAttribute("stroke-width", "1.7");
-  svg.setAttribute("aria-hidden", "true");
-  for (const d of paths) {
-    const path = document.createElementNS(SVG_NS, "path");
-    path.setAttribute("d", d);
-    svg.append(path);
-  }
-  return svg;
+  return svgDrawing(24, 24, paths, { width: String(size), height: String(size), fill: "none", stroke: "currentColor", "stroke-width": "1.7" });
 }
 
 /** Marks what debug mode offers. */
