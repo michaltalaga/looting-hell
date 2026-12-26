@@ -1,6 +1,6 @@
 import type { AftermathScreenModel, LootLineModel } from "../../application/view/viewModel";
 import { el } from "../dom/elements";
-import { goldIcon } from "../dom/goldIcon";
+import { goldIcon } from "../dom/paintedIcons";
 
 /** What the battle brought, counted up as it lands in the chest: each kind of loot once some of it is there, and all the funds together. */
 export class Takings {

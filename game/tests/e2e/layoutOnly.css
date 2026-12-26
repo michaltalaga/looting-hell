@@ -17,6 +17,12 @@
   outline: 3px solid #f0f;
 }
 
+/* Pictures are scaled a little differently too. */
+.painted-icon {
+  background: #b8b4aa !important;
+  filter: none;
+}
+
 .battle-screen *,
 .trial-choices * {
   -webkit-text-fill-color: transparent;

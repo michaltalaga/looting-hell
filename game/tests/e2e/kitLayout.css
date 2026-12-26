@@ -1,7 +1,7 @@
 /*
  * Screenshots of a screen in a UI kit check its layout: where each piece sits and how wide its edges
  * are. The kit's pictures are flat boxes (kitPieces.css) and the letters grey bars, because Chromium's
- * builds draw glyph edges differently (a cloud session against CI); the tests check the words themselves. Letters are measured exactly (geometricPrecision),
+ * builds draw glyph edges differently (a cloud session against CI); the tests check the words themselves. Icons are flat boxes too. Letters are measured exactly (geometricPrecision),
  * or each machine rounds them to pixels its own way, and what is as wide as its words differs by pixels.
  */
 * {
@@ -10,11 +10,11 @@
   text-shadow: none !important;
 }
 
-svg,
-.gold-icon {
+svg {
   visibility: hidden;
 }
 
+.painted-icon,
 h1,
 h2,
 h3,
@@ -26,4 +26,9 @@ td,
 .funds-amount,
 .funds-per-turn {
   background-color: #b8b4aa;
+}
+
+.painted-icon {
+  background-image: none !important;
+  filter: none;
 }

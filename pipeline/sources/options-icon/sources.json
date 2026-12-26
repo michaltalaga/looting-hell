@@ -1,0 +1,12 @@
+{
+  "iron-wheel.webp": {
+    "made": "2026-12-26",
+    "by": "tAIverns",
+    "model": "ming-image-0.2-design",
+    "job": "3dc8348b-79d1-4f14-babd-622119c79096",
+    "licence": "MIT",
+    "seed": 2501,
+    "prompt": "One cogwheel of an old tower clock, forged by hand of thick iron: eight big square teeth, not quite even, a wide ring, four broad spokes in a cross and a square hole in the middle. Bare worn iron, light warm grey on its edges, a little rust in the hollows. Painted icon for a game of about the year 1500, grim and worn. One bold simple shape made of few large parts, in thick deep relief, light from the upper left: bright worn edges, dark brown in the hollows, so that it stands out strongly against black even when the icon is as small as a fingernail. Seen straight from the front. Centred, large, alone on a plain flat pure black background with black margins on every side. No thin parts, no letters, no numbers, no black stains, no glow, no modern machine, no screws, no frame.",
+    "then": "cut out of its black background, holes and all, 184 by 184 px, as game/src/presentation/dom/options.webp"
+  }
+}

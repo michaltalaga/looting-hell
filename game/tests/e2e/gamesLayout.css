@@ -12,7 +12,7 @@
   background: none !important;
 }
 .logo,
-.troop-fact :is(svg, .gold-icon),
+.troop-fact :is(svg, .painted-icon),
 .together-figure > * {
   visibility: hidden;
 }

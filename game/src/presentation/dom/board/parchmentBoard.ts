@@ -1,7 +1,7 @@
 import type { BoardScreenModel, MissionCardModel, MissionOfferModel } from "../../../application/view/viewModel";
 import type { Emit } from "../elements";
 import { actionButton, el } from "../elements";
-import { goldIcon } from "../goldIcon";
+import { goldIcon } from "../paintedIcons";
 import type { LaidBoard, MissionBoardView, MissionPictures, SheetStrip } from "./missionBoardView";
 import { SheetFlight } from "./sheetFlight";
 import { hangOf } from "./sheetHang";

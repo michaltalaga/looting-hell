@@ -37,20 +37,11 @@
   --ink: var(--kit-main-button-ink);
   --accent: var(--kit-main-button-accent);
 }
-.kit-token .in-kit .options-toggle {
-  --worn: var(--kit-token-normal);
-  --lit: var(--kit-token-hover, var(--kit-token-normal));
-  --down: var(--kit-token-pressed, var(--kit-token-normal));
-  --paper: transparent;
-  --ink: var(--kit-token-ink);
-  --accent: var(--kit-token-accent);
-}
 
 /* How any piece is worn. */
 .kit-card .in-kit .card,
 .kit-note .in-kit :is(.box, .notice),
-.kit-button .in-kit :is(.button, .tray-button),
-.kit-token .in-kit .options-toggle {
+.kit-button .in-kit :is(.button, .tray-button) {
   border: 0 solid transparent;
   border-image: var(--worn);
   border-radius: 0;
@@ -71,10 +62,10 @@
   --line: color-mix(in srgb, var(--ink) 35%, transparent);
   --line-strong: color-mix(in srgb, var(--ink) 50%, transparent);
 }
-:is(.kit-button, .kit-token) .in-kit :is(.button, .tray-button, .options-toggle):is(:hover, :focus-visible, [aria-expanded="true"]):not(:disabled) {
+.kit-button .in-kit :is(.button, .tray-button):is(:hover, :focus-visible, [aria-expanded="true"]):not(:disabled) {
   border-image: var(--lit);
 }
-:is(.kit-button, .kit-token) .in-kit :is(.button, .tray-button, .options-toggle):active:not(:disabled) {
+.kit-button .in-kit :is(.button, .tray-button):active:not(:disabled) {
   border-image: var(--down);
 }
 .kit-button .in-kit .button:disabled {
@@ -116,10 +107,6 @@
 .kit-button .in-kit .options-links .button {
   min-width: 0;
   padding: 0 18px;
-}
-.kit-token .in-kit .options-toggle {
-  width: 44px;
-  height: 44px;
 }
 
 /* A torn sheet has no straight edge to draw a line along: what is picked glows round its own outline. */

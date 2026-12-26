@@ -1,0 +1,51 @@
+.painted-icon {
+  flex: none;
+  background: var(--in-3d) center / 100% 100%;
+}
+.gold-icon {
+  width: 50px;
+  height: 37px;
+}
+.gold-icon.small {
+  width: 27px;
+  height: 20px;
+}
+.options-icon {
+  width: 46px;
+  height: 46px;
+}
+
+/* In pixel art an icon's pixels are as large as the game's. Beside small letters they are fine ones, or nobody could tell what it shows. */
+:root[data-game-look^="pixel"] .painted-icon {
+  background-image: var(--in-pixel-2);
+  image-rendering: pixelated;
+}
+:root[data-game-look^="pixel"] .gold-icon.small {
+  width: 25px;
+  height: 18px;
+}
+:root[data-game-look="pixel-2"] .gold-icon.large {
+  height: 36px;
+}
+:root[data-game-look="pixel-3"] :is(.gold-icon.large, .options-icon) {
+  background-image: var(--in-pixel-3);
+}
+:root[data-game-look="pixel-3"] .gold-icon.large {
+  width: 51px;
+  height: 39px;
+}
+:root[data-game-look="pixel-3"] .options-icon {
+  width: 45px;
+  height: 45px;
+}
+:root[data-game-look="pixel-4"] :is(.gold-icon.large, .options-icon) {
+  background-image: var(--in-pixel-4);
+}
+:root[data-game-look="pixel-4"] .gold-icon.large {
+  width: 52px;
+  height: 40px;
+}
+:root[data-game-look="pixel-4"] .options-icon {
+  width: 44px;
+  height: 44px;
+}

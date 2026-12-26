@@ -5,7 +5,7 @@ import type { StandingBand } from "../camp/bandTogether";
 import type { CampStyles } from "../camp/campStyles";
 import { SideBySide } from "../camp/sideBySide";
 import { el, HOURGLASS_ICON, icon } from "../dom/elements";
-import { goldIcon } from "../dom/goldIcon";
+import { goldIcon } from "../dom/paintedIcons";
 import { logo } from "../dom/logo";
 import { optionSwitch } from "../dom/optionSwitch";
 import "../dom/styles.css";

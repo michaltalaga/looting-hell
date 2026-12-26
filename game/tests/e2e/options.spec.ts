@@ -64,13 +64,13 @@ const pixelsOf = (element: Locator) =>
     return [width / picture.naturalWidth, height / picture.naturalHeight];
   });
 
-test("in pixel art the sign of gold is in pixels as large as the game's, and in 3D it is painted", async ({ page }) => {
+test("in pixel art the icons of gold and of the options are in pixels as large as the game's, and in 3D they are painted", async ({ page }) => {
   await startGame(page);
-  const gold = page.getByRole("img", { name: "gold" });
+  const icons = [page.getByRole("img", { name: "gold" }), page.getByRole("button", { name: "Options" }).locator(".painted-icon")];
   for (const size of [2, 3, 4]) {
     await chooseLook(page, `pixel-${size}`);
-    expect(await pixelsOf(gold)).toEqual([size, size]);
+    for (const icon of icons) expect(await pixelsOf(icon)).toEqual([size, size]);
   }
   await chooseLook(page, "3d");
-  for (const side of await pixelsOf(gold)) expect(side).toBeLessThan(0.5);
+  for (const icon of icons) for (const side of await pixelsOf(icon)) expect(side).toBeLessThan(0.5);
 });

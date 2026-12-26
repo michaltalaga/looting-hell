@@ -304,8 +304,7 @@ test("the keyboard can drive the camp", async ({ page }) => {
 
 test("the camp wears its warband's UI kit", async ({ page }) => {
   const app = page.locator("#app");
-  for (const piece of ["card", "note", "button", "main-button", "token"]) await expect(app).toHaveClass(new RegExp(`\\bkit-${piece}\\b`));
-  await expectToWear(page.locator(".options-toggle"), "token-normal");
+  for (const piece of ["card", "note", "button", "main-button"]) await expect(app).toHaveClass(new RegExp(`\\bkit-${piece}\\b`));
   const toMainMenu = (await openOptions(page)).getByRole("button", { name: "Main menu" });
   await expectToWear(toMainMenu, "button-normal");
   await toMainMenu.hover();

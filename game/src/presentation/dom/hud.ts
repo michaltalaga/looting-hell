@@ -1,7 +1,7 @@
 import type { DebugModel, FundsModel, LedgerModel, StrategicViewModel } from "../../application/view/viewModel";
 import type { Emit } from "./elements";
 import { WRENCH_ICON, actionButton, el, icon } from "./elements";
-import { goldIcon } from "./goldIcon";
+import { goldIcon } from "./paintedIcons";
 import { HistoryTray } from "./historyTray";
 import { Tray } from "./tray";
 import "./debugTools.css";

@@ -1,21 +1,20 @@
-/* The options' button and tray, the same in the camp's corner and in a battle's bar. */
+/* The options' button and tray, the same in the camp's corner and in a battle's bar. The button is its icon alone, as bare over whatever is behind it as the gold. */
 .options-toggle {
   display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
   padding: 0;
-  border: 1px solid #6b5230;
-  border-radius: 6px;
-  background: rgb(36 27 18 / 0.92);
-  color: var(--gold);
+  border: 0;
+  background: none;
   cursor: pointer;
+}
+.options-icon {
+  filter: drop-shadow(0 1px 3px #000) drop-shadow(0 0 8px rgb(0 0 0 / 0.7));
 }
 .options-toggle:hover,
 .options-toggle[aria-expanded="true"] {
-  border-color: var(--gold);
+  filter: brightness(1.2);
 }
 .options-toggle:focus-visible {
+  border-radius: 50%;
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
