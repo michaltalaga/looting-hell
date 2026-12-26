@@ -10,7 +10,7 @@ export function campModelsAhead(warbands: readonly WarbandType[], looks: CampLoo
   return [...new Set([...placeOf(look), ...warband.recruits.flatMap(({ id }) => modelsOf(look.figureOf({ recruitId: id }))), ...villagersOf(look, []).flatMap((villagerId) => modelsOf(look.figureOf({ villagerId })))])];
 }
 
-const placeOf = ({ models, cemetery, gathering, roadside, sceneryModel }: CampLook) => [models.gate, models.bridge, cemetery.gate, cemetery.fence, cemetery.pit, cemetery.heap, ...[...gathering.scenery, ...roadside].map(({ model }) => sceneryModel(model))];
+const placeOf = ({ models, cemetery, gathering, roadside, sceneryModel }: CampLook) => [models.gate, models.bridge, cemetery.gate, cemetery.fence, ...[...gathering.scenery, ...roadside].map(({ model }) => sceneryModel(model))];
 
 function modelsOf(figure: CampFigure | null): readonly string[] {
   return figure ? [figure.body, ...figure.held.map(({ model }) => model), ...(figure.campClips ? [figure.campClips] : [])] : [];

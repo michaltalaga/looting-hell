@@ -20,6 +20,8 @@ const STREAM_BENDS = [BRIDGE.half + NEAR_STREAM, 12, 20, 30, 45, 70] as const;
 
 /** How near one may walk to a fence, to the line along a grave's middle, to the earth heaped along the left of an open one, and to a side of the cemetery's gate, in metres. */
 const NEAR = { fence: 0.4, grave: 0.62, heap: 0.42, gate: 0.5 } as const;
+/** How high the earth beside an open grave is, in metres. */
+const HEAPED = 0.5;
 /** How far a grave's middle line reaches to its foot and its head, and how far to its left the heap is while it is open. */
 const GRAVE = { foot: 0.75, head: 0.85, heap: 0.8 } as const;
 /** The gate's sides, this far from its middle and this long either way, and its open door, by the middle of that. */
@@ -56,6 +58,8 @@ const lineBy = (thing: Standing, x: number, out: number, to: number, clear: numb
 export const graveAt = (grave: Standing): Obstacle => lineBy(grave, 0, GRAVE.foot, -GRAVE.head, NEAR.grave);
 /** The earth thrown out of a grave that is still open. */
 export const heapAt = (grave: Standing): Obstacle => lineBy(grave, -GRAVE.heap, GRAVE.foot, -GRAVE.head, NEAR.heap);
+/** The room that a grave takes from when it is dug, with its heap. */
+export const digRoom = (grave: Standing): Room => [graveAt(grave), heapAt(grave)].flatMap(({ from, to, clear }) => roundRoom(clear - PASSES, HEAPED).map((slice) => ({ ...slice, from, to })));
 
 /** The cemetery's fence, and its gate, which lets one through in the middle, past its open door. */
 export function theFence(walls: readonly Wall[]): readonly Obstacle[] {

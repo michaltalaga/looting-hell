@@ -1,6 +1,6 @@
 import type { Vector3 } from "@babylonjs/core";
 import type { GraveWork, Lump, Spot } from "../../road/graveWork";
-import { FILLED, heapOf, holeOf, looseOf, lumpAt, MARKER_TAKES, markerOf, moundOf, OPEN, rimOf } from "../../road/graveWork";
+import { FILLED, heapOf, holeOf, looseOf, lumpAt, MARKER_TAKES, markerOf, moundOf, rimOf } from "../../road/graveWork";
 import { besideOf } from "../../road/ground";
 import type { CampModels, Thing } from "../campModels";
 import type { Opening } from "../groundOpenings";
@@ -17,11 +17,11 @@ export interface GraveModels {
   readonly earth: string;
 }
 
-/** A grave that is open, or that somebody works at. */
+/** A grave from when somebody is on their way there: how far it has been dug, or filled in again. */
 export interface OpenGrave {
   readonly at: Omit<Thing, "model">;
-  /** The model of what will mark it, with its mound; null while nobody is to lie there. */
-  readonly marker: string | null;
+  /** The model of what will mark it, with its mound. */
+  readonly marker: string;
   readonly work: GraveWork;
 }
 
@@ -94,7 +94,7 @@ export class OpenGraves {
     else this.sites.set(number, { grave, pieced: new Map(), laid: null });
     for (const part of PARTS) {
       const model = part === "mound" ? grave.marker : this.shapes[part];
-      if (model && isSeen(part, grave)) this.models.place(nameOf(number, part), { ...grave.at, model });
+      if (part === "mound" || !isDone(grave.work)) this.models.place(nameOf(number, part), { ...grave.at, model });
       else this.drop(number, part);
     }
   }
@@ -109,10 +109,10 @@ export class OpenGraves {
     return [...this.sites].flatMap(([number, { grave }]) => (isDone(grave.work) ? [nameOf(number, "mound")] : []));
   }
 
-  /** The points of a grave furthest out on every side: of the hole and its heap, and of the mound once it is filled. None until its models have loaded. */
+  /** The points of a grave furthest out on every side: of the hole and its heap, and of the mound once it is filled. None while it is bare ground, and until its models have loaded. */
   outlineOf(number: number): readonly Vector3[] {
     const site = this.sites.get(number);
-    return site ? this.models.outlineOf(nameOf(number, isDone(site.grave.work) ? "mound" : "heap")) : [];
+    return site && site.grave.work.dug > 0 ? this.models.outlineOf(nameOf(number, isDone(site.grave.work) ? "mound" : "heap")) : [];
   }
 
   /** Has only these graves be here. */
@@ -140,7 +140,7 @@ export class OpenGraves {
 
   private isStillThat(before: OpenGrave, now: OpenGrave): boolean {
     const isAnew = before.work.dug > now.work.dug || before.work.filled > now.work.filled;
-    return !isAnew && JSON.stringify(before.at) === JSON.stringify(now.at) && (before.marker === null || before.marker === now.marker);
+    return !isAnew && JSON.stringify(before.at) === JSON.stringify(now.at) && before.marker === now.marker;
   }
 
   private remove(number: number): void {
@@ -154,8 +154,7 @@ export class OpenGraves {
   }
 
   private lay(number: number, site: Site, bladeAt: Vector3 | null): void {
-    const { grave: { work, marker }, pieced } = site;
-    if (isWaiting(work) && marker === null && pieced.size === 0) return;
+    const { grave: { work }, pieced } = site;
     for (const part of PARTS) if (!pieced.has(part)) this.begin(number, part, site);
     const before = site.laid;
     if (before && before.dug === work.dug && before.filled === work.filled) return;
@@ -184,13 +183,6 @@ export class OpenGraves {
 
 const nameOf = (number: number, part: Part) => `grave ${number} ${part}`;
 const isDone = ({ filled }: GraveWork): boolean => filled >= FILLED.filled;
-const isWaiting = ({ dug, filled }: GraveWork): boolean => dug >= OPEN.dug && filled === 0;
-
-/** Whether a part of a grave is anywhere to be seen, or soon will be. */
-function isSeen(part: Part, { work, marker }: OpenGrave): boolean {
-  if (part === "mound") return marker !== null;
-  return !isDone(work) && (part !== "earth" || marker !== null || !isWaiting(work));
-}
 
 /** The ground over a grave, from its foot on, as far as this share of its length. */
 function stripOf(at: OpenGrave["at"], share: number): Opening {

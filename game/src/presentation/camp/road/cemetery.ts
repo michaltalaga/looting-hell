@@ -5,8 +5,8 @@ import type { GroundPoint, Standing } from "./ground";
 export interface Cemetery {
   /** A place for each of the dead, in the order they died. */
   readonly graves: readonly Standing[];
-  /** Where the grave for the next is dug already; null once every place is taken. */
-  readonly open: Standing | null;
+  /** Where whoever dies next will lie; null once every place is taken. */
+  readonly next: Standing | null;
   /** Every length of the fence, by its middle. */
   readonly fence: readonly Standing[];
   /** The fence from corner to corner, or from a corner to the gate. */
@@ -76,7 +76,7 @@ export function layCemetery(dead: number): Cemetery {
   const yards = Math.max(...PLACES.slice(0, dead + 1).map(yardOf)) + 1;
   return {
     graves: Array.from({ length: dead }, (_, index) => graveOf(index)),
-    open: hasOwnGrave(dead) ? graveOf(dead) : null,
+    next: hasOwnGrave(dead) ? graveOf(dead) : null,
     fence: fenceRound(yards),
     walls: wallsRound(yards),
     newest: { x: YARD.right - (yards - 0.5) * yardWide, z: YARD.front + yardDeep / 2 },
@@ -96,6 +96,20 @@ export function graveOf(index: number): Standing {
     z: place.z + UNEVEN.off * uneven(1),
     turn: UNEVEN.turn * uneven(2),
   };
+}
+
+/** In which order those are buried who are brought together, by their graves' numbers: row by row, and in a row from its right end on, as whoever is carried comes up to the right of their grave, where the earth out of the next one lies. */
+export function inTurn(one: number, other: number): number {
+  const [row, otherRow] = [one, other].map((index) => Math.floor(index / ROWS.columns)) as [number, number];
+  return row - otherRow || graveOf(other).x - graveOf(one).x;
+}
+
+/** Whether a grave with its heap of earth would be in the way of those who carry somebody to another one, who come from the front of the yard and up to the right of it. */
+export function isInTheWayTo(grave: number, to: number): boolean {
+  if (grave === to) return false;
+  const [at, bound] = [graveOf(grave), graveOf(to)];
+  const [right, back] = [(at.x - bound.x) / ROWS.across, (at.z - bound.z) / ROWS.along];
+  return back < 0.5 && right > -0.5 && right < 1.5;
 }
 
 /** What the band puts on somebody's grave: the more they had come to be, the more it is. */

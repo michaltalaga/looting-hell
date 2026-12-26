@@ -46,27 +46,27 @@ describe("the villagers about the camp", () => {
     expect(doingOfFriend(tent)).not.toBe("tend");
   });
 
-  it("keep the cemetery: one by its gate, and one by the grave dug for the next, however many lie there", () => {
+  it("keep the cemetery: one by its gate, and one by the place of the next grave, however many lie there", () => {
     for (const dead of [0, 1, 30]) {
-      const { at, cemetery: { open } } = about([], { dead });
+      const { at, cemetery: { next } } = about([], { dead });
       expect(Math.hypot(at("priest").x - CEMETERY_GATE.x, at("priest").z - CEMETERY_GATE.z)).toBeLessThan(3);
       const { x, z } = at("undertaker");
-      expect(Math.hypot(x - open!.x, z - open!.z)).toBeCloseTo(Math.hypot(1, 1.5));
-      expect(z).toBeLessThan(open!.z - 1);
+      expect(Math.hypot(x - next!.x, z - next!.z)).toBeCloseTo(Math.hypot(1, 1.5));
+      expect(z).toBeLessThan(next!.z - 1);
     }
     // Once there is no more room, by the last grave that was dug, however many share one after that.
     const full = about([], { dead: 200 });
-    expect(full.cemetery.open).toBeNull();
+    expect(full.cemetery.next).toBeNull();
     const last = full.cemetery.graves.findLast((_, index) => hasOwnGrave(index))!;
     expect(Math.hypot(full.at("undertaker").x - last.x, full.at("undertaker").z - last.z)).toBeLessThan(2);
   });
 
-  it("stand by a grave but never in the cemetery's fence, wherever in it the next one is dug", () => {
-    for (let dead = 0; layCemetery(dead).open; dead += 1) {
-      const { at, cemetery: { open, walls } } = about([], { dead });
+  it("stand by a grave but never in the cemetery's fence, wherever in it the next one is to be", () => {
+    for (let dead = 0; layCemetery(dead).next; dead += 1) {
+      const { at, cemetery: { next, walls } } = about([], { dead });
       const by = at("undertaker");
       expect(Math.min(...walls.map((wall) => distanceTo(wall, by))), `${dead} dead`).toBeGreaterThan(0.6);
-      expect(Math.hypot(by.x - open!.x, by.z - open!.z), `${dead} dead`).toBeCloseTo(Math.hypot(1, 1.5));
+      expect(Math.hypot(by.x - next!.x, by.z - next!.z), `${dead} dead`).toBeCloseTo(Math.hypot(1, 1.5));
     }
   });
 

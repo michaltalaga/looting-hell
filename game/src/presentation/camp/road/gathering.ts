@@ -57,7 +57,7 @@ export interface Gathering {
 export interface CemeteryLife {
   /** By its gate. */
   readonly gate: readonly Keeper[];
-  /** By the grave dug for the next, or by the last one once there is no more room. */
+  /** By the place where the next grave will be dug, or by the last one once there is no more room. */
   readonly graveside: readonly Keeper[];
 }
 

@@ -11,7 +11,7 @@ import type { Standing } from "./ground";
 /** Where villagers belong: in the places of the camp that have some, at the buildings that stand, in the cemetery as it is, and by whoever lies wounded. */
 export interface VillagersPlaces {
   readonly buildings: readonly LivelyPlace[];
-  readonly cemetery: Pick<Cemetery, "graves" | "open" | "walls">;
+  readonly cemetery: Pick<Cemetery, "graves" | "next" | "walls">;
   readonly bedside: Standing | null;
 }
 
@@ -20,12 +20,12 @@ const OFF_THE_FENCE = 0.65;
 
 /** Has every villager at what they look after, where the band gathers or, if they look after the wounded and there are any, by their beds. */
 export function arrangeVillagers({ gathering, cemeteryLife }: Pick<CampLook, "gathering" | "cemeteryLife">, { buildings, cemetery, bedside }: VillagersPlaces): readonly Placement[] {
-  const dug = cemetery.open ?? cemetery.graves.findLast((_, index) => hasOwnGrave(index));
+  const last = cemetery.next ?? cemetery.graves.findLast((_, index) => hasOwnGrave(index));
   return [
     ...gathering.villagers.map(({ villager, ...place }) => ({ id: villager, ...place })),
     ...buildings.flatMap(({ plot, level, life }) => (life.keepers ?? []).filter((keeper) => isThere(keeper, level)).map((keeper) => (keeper.tends && bedside ? { ...bedside, id: keeper.villager, doing: "tend" as const } : keeps(keeper, plot, plot.scale)))),
     ...cemeteryLife.gate.map((keeper) => keeps(keeper, CEMETERY_GATE)),
-    ...(dug ? cemeteryLife.graveside.map((keeper) => keepsGrave(keeper, dug, cemetery.walls)) : []),
+    ...(last ? cemeteryLife.graveside.map((keeper) => keepsGrave(keeper, last, cemetery.walls)) : []),
   ];
 }
 

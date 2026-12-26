@@ -9,7 +9,7 @@ const ROOM = { aside: 0.56, head: 1.41, foot: 1.4 };
 const SAME_ROW = 0.3;
 const apart = (a: GroundPoint, b: GroundPoint) => ({ across: Math.abs(a.x - b.x), along: Math.abs(a.z - b.z) });
 /** So many dead that every place is taken. */
-const FULL = Array.from({ length: 1000 }, (_, dead) => dead).find((dead) => layCemetery(dead).open === null) ?? Number.NaN;
+const FULL = Array.from({ length: 1000 }, (_, dead) => dead).find((dead) => layCemetery(dead).next === null) ?? Number.NaN;
 const edgesOf = ({ fence }: ReturnType<typeof layCemetery>) => ({ left: Math.min(...fence.map(({ x }) => x)), right: Math.max(...fence.map(({ x }) => x)), front: Math.min(...fence.map(({ z }) => z)), back: Math.max(...fence.map(({ z }) => z)) });
 
 describe("the cemetery", () => {
@@ -44,7 +44,7 @@ describe("the cemetery", () => {
   it.each([0, 1, 19, 20, 45, 1000])("with %i dead, holds them all inside its fence", (dead) => {
     const cemetery = layCemetery(dead);
     const { left, right, front, back } = edgesOf(cemetery);
-    for (const { x, z } of [...cemetery.graves, ...(cemetery.open ? [cemetery.open] : [])]) {
+    for (const { x, z } of [...cemetery.graves, ...(cemetery.next ? [cemetery.next] : [])]) {
       expect(x - ROOM.aside).toBeGreaterThan(left);
       expect(x + ROOM.aside).toBeLessThan(right);
       expect(z - ROOM.foot).toBeGreaterThan(front - 0.15);
@@ -58,7 +58,7 @@ describe("the cemetery", () => {
     expect(new Set(widths).size).toBe(3);
     expect(widths).toEqual([...widths].sort((a, b) => b - a));
     expect(layCemetery(50).graves.slice(0, 5)).toEqual(layCemetery(5).graves);
-    expect(layCemetery(5).open).toEqual(graveOf(5));
+    expect(layCemetery(5).next).toEqual(graveOf(5));
     expect(layCemetery(50).newest.x).toBeLessThan(layCemetery(5).newest.x);
   });
 

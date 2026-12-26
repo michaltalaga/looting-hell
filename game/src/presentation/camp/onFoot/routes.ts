@@ -32,7 +32,7 @@ const BEND = { cemetery: 2.1, bed: 1.8 } as const;
 /** Before the cemetery's gate they may have to wait: the one in front this far out from its middle, both to the side of it that its open door leaves free, in metres. */
 const AT_THE_GATE = { x: -0.3, out: 3.4, turn: 0 } as const;
 /** They come up to a grave beside it, this far to its right, and then step aside over it, in metres. */
-const BESIDE_GRAVE = 0.9;
+export const BESIDE_GRAVE = 0.9;
 /** How much of the way to a bed is straight before the one behind has come to their place, in metres. */
 const STRAIGHT_TO_BED = 1.9;
 /** So far before that they wait until those before them have left the beds, in metres. */

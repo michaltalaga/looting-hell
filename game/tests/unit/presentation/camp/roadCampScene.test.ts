@@ -512,10 +512,11 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       expect([buttonOf("b"), at('[data-grave="x"]').style.transform]).toEqual([lies, lying]);
     });
 
-    it("has one grave open for all who fell, and nothing on the ground where the others will lie", async () => {
+    it("has a grave dug for each who fell, and nothing put up on any before they lie there", async () => {
       scene.show({ ...FELL, dead: ["x", "y", "z"].map((id) => fighter(id, { advances: 4 })) });
       await draw(20);
-      expect(placed(/^grave \d+ pit$/).map(({ x, z }) => [x, z])).toEqual([[expect.closeTo(graveOf(0).x), expect.closeTo(graveOf(0).z)]]);
+      const across = (graves: readonly { readonly x: number }[]) => graves.map(({ x }) => x).toSorted((one, other) => one - other);
+      expect(across(placed(/^grave \d+ pit$/))).toEqual(across([0, 1, 2].map(graveOf)).map((x) => expect.closeTo(x)));
       expect(copiesOf(({ name }) => name.startsWith("cemetery stone "))).toBe(0);
     });
 
@@ -567,17 +568,15 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     const markers = (kind: string) => places((mesh) => mesh.name.startsWith(`cemetery ${kind} `));
     /** Holes in the ground that somebody may be laid in. */
     const holes = () => placed(/^grave \d+ pit$/);
-    /** What was put on graves that were open while the player was there. */
-    const putUp = () => placed(/^grave \d+ mound$/);
     const sign = (label: string) => at(`.camp-way[aria-label="${label}"]`);
     const spot = (point: Vector3 | undefined) => ({ x: point?.x.toFixed(3), z: point?.z.toFixed(3) });
 
-    it("has a grave waiting before anybody dies", async () => {
+    it("has no ground broken before anybody dies", async () => {
       scene.show(CAMP);
       await draw(2);
-      expect(holes()).toHaveLength(1);
+      expect(holes()).toHaveLength(0);
       expect(scene.element.querySelector("[data-grave]")).toBeNull();
-      expect(reads).not.toContain("/stone.glb");
+      for (const model of ["/stone.glb", LOOK.cemetery.pit]) expect(reads).not.toContain(model);
     });
 
     it("has a grave for each of the dead, marked by who they were, and says who lies in the one clicked", async () => {
@@ -593,18 +592,16 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       expect(spot(ringAt())).toEqual(spot(markers("tomb")[0]));
     });
 
-    it("leaves everybody lying where they are as more die, each in the hole that was open, and has no grave for one brought back", async () => {
+    it("leaves everybody lying where they are as more die, with no hole left open, and has no grave for one brought back", async () => {
       scene.show({ ...CAMP, dead: DEAD });
       await draw(2);
-      const [first] = markers("stone");
-      const [next] = holes();
+      const before = [...markers("stone"), ...markers("tomb"), ...markers("board")];
       still = true;
       scene.show({ ...CAMP, dead: [...DEAD, fighter("w", { advances: 9 })] });
       await draw(2);
-      expect(markers("stone").map(spot)).toEqual([spot(first)]);
-      expect(putUp().map(spot)).toEqual([spot(next)]);
-      expect(holes()).toHaveLength(1);
-      expect(spot(holes()[0])).not.toEqual(spot(next));
+      const after = [...markers("stone"), ...markers("tomb"), ...markers("board")].map(spot);
+      expect(after).toEqual(expect.arrayContaining(before.map(spot)));
+      expect([after.length, holes().length]).toEqual([4, 0]);
       scene.show({ ...CAMP, dead: DEAD.slice(0, 2) });
       await draw(2);
       expect(markers("board")).toHaveLength(0);
@@ -751,7 +748,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(Vector3.Distance(ringAt(), place)).toBe(0);
   });
 
-  it("has the undertaker walk on to the next grave as somebody dies, and a keeper come in once their building stands and be gone with it", async () => {
+  it("has the undertaker dig a grave as somebody dies, and go to the next place once they are buried, and a keeper come in once their building stands and be gone with it", async () => {
     const selected = { kind: "villager", id: "undertaker" } as const;
     scene.show({ ...CAMP, selected, buildings: [building("smithy", 0)] });
     await draw();
@@ -759,10 +756,14 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(scene.element.querySelector('[data-villager="smith"]')).toBeNull();
     scene.show({ ...CAMP, selected, buildings: [building("smithy", 0)], dead: [fighter("x")] });
     await draw(2);
-    expect(Vector3.Distance(ringAt(), before)).toBeLessThan(1);
-    await draw(GOES);
-    expect(Vector3.Distance(ringAt(), before)).toBeGreaterThan(1);
+    expect(Vector3.Distance(ringAt(), before)).toBeLessThan(0.5);
+    await draw(80);
+    expect(Math.hypot(ringAt().x - graveOf(0).x, ringAt().z - graveOf(0).z)).toBeLessThan(1.7);
+    expect(Vector3.Distance(ringAt(), before)).toBeGreaterThan(0.5);
     still = true;
+    scene.show({ ...CAMP, selected, buildings: [building("smithy", 0)], dead: [fighter("x")] });
+    await draw();
+    expect(Vector3.Distance(ringAt(), before)).toBeGreaterThan(1);
     scene.show({ ...CAMP, buildings: [building("smithy", 1)] });
     await draw();
     expect(at('[data-villager="smith"]')).toBeTruthy();

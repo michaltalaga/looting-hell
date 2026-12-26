@@ -16,11 +16,11 @@ import { arrangeVillagers } from "../road/arrangeVillagers";
 import { worksOf } from "../road/buildingWorks";
 import type { CampFigure, CampLook } from "../road/campLook";
 import type { Marker } from "../road/cemetery";
-import { CEMETERY_GATE, graveOf, hasOwnGrave, layCemetery, markerOf, MARKERS } from "../road/cemetery";
+import { CEMETERY_GATE, graveOf, layCemetery, markerOf, MARKERS } from "../road/cemetery";
 import { missionBoardOf } from "../road/gathering";
 import type { Keeper, Scenery } from "../road/gathering";
 import type { GraveWork } from "../road/graveWork";
-import { FILLED, heapOf, isCovered, OPEN } from "../road/graveWork";
+import { FILLED, heapOf, isCovered } from "../road/graveWork";
 import type { GroundPoint, Standing } from "../road/ground";
 import { headroomOver } from "../road/headroom";
 import type { TallThing } from "../road/headroom";
@@ -205,7 +205,6 @@ export class CampStage implements Curtained {
       // Those before them with a stretcher will have gone on by then.
       inTheWayOf: (id) => this.goings.inTheWayOf(id, BY_STRETCHER, this.thingRooms.all),
       helpers: () => ({ priest: this.whoComesTo("bless"), gravedigger: this.whoComesTo("shovel"), carer: this.carer }),
-      nextGrave: () => (hasOwnGrave(this.dead.length) ? this.dead.length : null),
     });
     this.dug = new OpenGraves(this.models, look.cemetery, {
       strike: (strike) => {
@@ -324,7 +323,7 @@ export class CampStage implements Curtained {
     return this.walking.flatMap((id) => this.placeNow(id));
   }
 
-  /** Buries the dead, each where they stay however many follow, and says where each lies. Whoever is still on their way has nothing there yet but the grave dug for them, if it is. */
+  /** Buries the dead, each where they stay however many follow, and says where each lies. Whoever is still on their way has nothing there yet but the grave dug for them, as far as it is. */
   bury({ cemetery }: CampLook): readonly GravePlace[] {
     const { graves, fence, newest } = layCemetery(this.dead.length);
     const buried = this.buried = this.dead.flatMap((fighter, index) => {
@@ -341,22 +340,19 @@ export class CampStage implements Curtained {
     return buried.map(({ id, at }) => ({ id, ground: pointAt(at, at.height) }));
   }
 
-  /** Has every grave that is open, or worked at, be as it is by now: those of the dead who were just brought home, and the one for whoever dies next. Those filled in before the player's eyes stay as they are. */
+  /** Has the graves of the dead who are brought home be as they are by now, from bare ground on, as their models take a while to load. Those filled in before the player's eyes stay as they are. */
   private dig(): void {
     const { cemetery } = this.look;
-    const next = this.dead.length;
-    this.dug.keepOnly((index) => index <= next && hasOwnGrave(index) && this.workAt(index).dug > 0);
+    this.dug.keepOnly((index) => index < this.dead.length);
     for (const { index, at, marker } of this.buried) {
       const work = this.workAt(index);
-      if (work.dug > 0 && (work !== FILLED || this.dug.has(index))) this.dug.show(index, { at, marker: cemetery[marker], work });
+      if (work !== FILLED || this.dug.has(index)) this.dug.show(index, { at, marker: cemetery[marker], work });
     }
-    const work = this.workAt(next);
-    if (hasOwnGrave(next) && work.dug > 0) this.dug.show(next, { at: this.onGround(graveOf(next)), marker: null, work });
   }
 
-  /** How far a grave has got: whoever isn't still on their way there lies in theirs, and the one after them is open. */
+  /** How far the grave of one of the dead has got: whoever isn't still on their way there lies in theirs. */
   private workAt(grave: number): GraveWork {
-    return this.homecoming.graves.get(grave) ?? (grave < this.dead.length ? FILLED : OPEN);
+    return this.homecoming.graves.get(grave) ?? FILLED;
   }
 
   private onGround(at: Standing): Standing & { readonly height: number } {
@@ -479,7 +475,7 @@ export class CampStage implements Curtained {
   }
 
   private gravesInTheWay(): readonly Obstacle[] {
-    return Array.from({ length: this.dead.length + (hasOwnGrave(this.dead.length) ? 1 : 0) }, (_, index) => index).flatMap((index) => {
+    return this.dead.flatMap((_, index) => {
       const work = this.workAt(index);
       return work.dug > 0 ? [graveAt(graveOf(index)), ...(heapOf(work) > NO_HEAP ? [heapAt(graveOf(index))] : [])] : [];
     });

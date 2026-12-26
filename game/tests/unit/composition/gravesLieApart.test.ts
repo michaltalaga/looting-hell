@@ -6,7 +6,8 @@ import { campLooks } from "../../../src/composition/campLooks";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { SUNK, turnOf } from "../../../src/presentation/camp/babylon/campModels";
 import { FROM_ITS_MIDDLE, GRAVE_DEEP } from "../../../src/presentation/camp/onFoot/carrying";
-import { CEMETERY_GATE, layCemetery, MARKERS } from "../../../src/presentation/camp/road/cemetery";
+import { BESIDE_GRAVE, BY_STRETCHER } from "../../../src/presentation/camp/onFoot/routes";
+import { CEMETERY_GATE, isInTheWayTo, layCemetery, MARKERS } from "../../../src/presentation/camp/road/cemetery";
 import type { Standing } from "../../../src/presentation/camp/road/ground";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
@@ -15,7 +16,7 @@ const BARE = 0.05;
 /** What of the gate one could walk into is lower than this, in metres: its roof is over it. */
 const HEAD_HIGH = 1.8;
 /** So many dead that every place is taken. */
-const FULL = Array.from({ length: 1000 }, (_, dead) => dead).find((dead) => layCemetery(dead).open === null) ?? Number.NaN;
+const FULL = Array.from({ length: 1000 }, (_, dead) => dead).find((dead) => layCemetery(dead).next === null) ?? Number.NaN;
 
 /** What something covers of the ground, in metres. */
 interface Covered {
@@ -70,17 +71,22 @@ const dugAt = (at: Standing) => covered(["pit", "heap"].flatMap((name) => standi
 const apart = (a: Covered, b: Covered) => Math.max(a.left - b.right, b.left - a.right, a.front - b.back, b.front - a.back);
 
 describe("the cemetery's graves, as large as their models are", () => {
-  it("have bare ground between them, the one dug for the next too, however many are dead", () => {
-    const graves = layCemetery(FULL).graves.map(graveAt);
-    for (let dead = 0; dead < FULL; dead += 1) {
-      const { open } = layCemetery(dead);
-      const dug = open && dugAt(open);
-      const before = graves.slice(0, dead);
-      const next = graves[dead] as Covered;
-      for (const grave of before) {
-        expect(apart(grave, next)).toBeGreaterThan(BARE);
-        expect(dug && apart(grave, dug)).toBeGreaterThan(BARE);
-      }
+  it("have bare ground between them, whichever of them are open or filled in", () => {
+    const graves = layCemetery(FULL).graves.map((at) => [graveAt(at), dugAt(at)]);
+    for (const [index, grave] of graves.entries()) {
+      for (const other of graves.slice(0, index)) expect(Math.min(...grave.flatMap((one) => other.map((two) => apart(one, two))))).toBeGreaterThan(BARE);
+    }
+  });
+
+  it("leave whoever is carried to one a way up beside it, past all that are open by then", () => {
+    const { graves, fence } = layCemetery(FULL);
+    const front = Math.min(...fence.map(({ z }) => z));
+    const wide = BY_STRETCHER[0]!.reach;
+    for (const [to, { x, z }] of graves.entries()) {
+      const lane = { left: x + BESIDE_GRAVE - wide, right: x + BESIDE_GRAVE + wide, front, back: z + FROM_ITS_MIDDLE.front };
+      const open = graves.flatMap((at, index) => (index === to || isInTheWayTo(index, to) ? [] : [dugAt(at)]));
+      // Those of the rows behind don't reach up to it.
+      expect(Math.min(...open.map((dug) => apart(lane, dug))), `to ${to}`).toBeGreaterThan(0);
     }
   });
 
@@ -98,9 +104,9 @@ describe("the cemetery's graves, as large as their models are", () => {
   it("are inside the fence, and clear of the gate", () => {
     const gate = standing("gate", CEMETERY_GATE).filter(({ y }) => y < HEAD_HIGH);
     for (let dead = 0; dead < FULL; dead += 1) {
-      const { fence, graves, open } = layCemetery(dead);
+      const { fence, graves, next } = layCemetery(dead);
       const [sides, ends] = [fence.filter(({ turn }) => Math.abs(turn) === 90).map(({ x }) => x), fence.filter(({ turn }) => Math.abs(turn) !== 90).map(({ z }) => z)];
-      const dug = open && dugAt(open);
+      const dug = next && dugAt(next);
       for (const { left, right, front, back } of [...graves.slice(-1).map(graveAt), ...(dug ? [dug] : [])]) {
         expect(left).toBeGreaterThan(Math.min(...sides) + BARE);
         expect(right).toBeLessThan(Math.max(...sides) - BARE);

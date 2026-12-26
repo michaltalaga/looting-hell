@@ -1,0 +1,100 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
+import { roundRoom } from "../../../../../src/presentation/battle/room/room";
+import { Goings } from "../../../../../src/presentation/camp/onFoot/goings";
+import { Gravedigging } from "../../../../../src/presentation/camp/onFoot/gravedigging";
+import type { Burial } from "../../../../../src/presentation/camp/onFoot/gravedigging";
+import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
+import { CEMETERY_GATE, graveOf } from "../../../../../src/presentation/camp/road/cemetery";
+import { FILLED, OPEN, UNTOUCHED } from "../../../../../src/presentation/camp/road/graveWork";
+
+const LOOK = 0.1;
+/** Longer than it takes to walk to a grave and dig or fill it, in seconds. */
+const LONG = 90;
+const HOME = { id: "digger", doing: "stand", x: CEMETERY_GATE.x - 4, z: CEMETERY_GATE.z, turn: 0 } as const;
+/** A grave in the middle of a row, the one dug to the left of it later on, and the one to its right. */
+const [MIDDLE, RIGHT, LEFT] = [0, 1, 2] as const;
+
+const coming = (...graves: readonly number[]): readonly Burial[] => graves.map((grave) => ({ grave, isLaid: false }));
+
+let goings: Goings;
+let digging: Gravedigging;
+let gravedigger: string | null;
+
+beforeEach(() => {
+  gravedigger = "digger";
+  goings = new Goings({
+    walker: (_id, from, way, { rounds, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: ((180 - from.turn) * Math.PI) / 180 }, way, { rounds, heading: ((180 - turn) * Math.PI) / 180, past })],
+    hasReady: () => true,
+    rooms: () => roundRoom(0.25, 1.8),
+    things: () => [],
+  });
+  goings.settle({ fighters: [], villagers: [HOME], beds: [] }, null);
+  digging = new Gravedigging(goings, () => gravedigger);
+});
+
+const where = () => goings.stanceOf("digger")!;
+/** Has these be buried until something is so, and says at which graves there was digging meanwhile, in that order; fails if it never is. */
+function until(burials: readonly Burial[], isSo: () => boolean): readonly number[] {
+  const dug: number[] = [];
+  for (let now = 0; now < LONG * burials.length + LONG && !isSo(); now += LOOK) {
+    const before = digging.graves;
+    digging.see(burials);
+    digging.pass(LOOK);
+    goings.pass(LOOK);
+    for (const [grave, { dug: far }] of digging.graves) {
+      if (far <= (before.get(grave)?.dug ?? 0)) continue;
+      if (dug.at(-1) !== grave) dug.push(grave);
+      expect(digging.poseOf("digger")?.clip ?? null).toBe(gravedigger && "dig");
+      if (gravedigger) expect(apart(where(), graveOf(grave))).toBeLessThan(2);
+    }
+  }
+  if (!isSo()) throw new Error("It never was");
+  return dug;
+}
+const isBegun = (grave: number) => (digging.graves.get(grave)?.dug ?? 0) > 1;
+const areDug = (...graves: readonly number[]) => () => graves.every((grave) => digging.isDug(grave));
+
+describe("whoever digs the graves", () => {
+  it("breaks no ground while nobody is brought", () => {
+    until([], () => goings.isInPlace("digger"));
+    expect([digging.graves.size, digging.poseOf("digger"), apart(where(), HOME)]).toEqual([0, null, 0]);
+  });
+
+  it("digs a grave for each who is on their way, one after another in the order they come, and waits by the first, out of the way", () => {
+    expect(until(coming(RIGHT, MIDDLE, LEFT), areDug(RIGHT, MIDDLE, LEFT))).toEqual([RIGHT, MIDDLE, LEFT]);
+    until(coming(RIGHT, MIDDLE, LEFT), () => goings.isInPlace("digger") && digging.poseOf("digger") === null);
+    expect(apart(where(), graveOf(RIGHT))).toBeLessThan(2);
+    expect([...digging.graves.values()]).toEqual([OPEN, OPEN, OPEN]);
+  });
+
+  it("leaves a grave for later that would be in the way of somebody who comes before", () => {
+    until(coming(MIDDLE, RIGHT), areDug(MIDDLE));
+    expect(() => until(coming(MIDDLE, RIGHT), areDug(RIGHT))).toThrow();
+    expect(digging.graves.get(RIGHT)).toEqual(UNTOUCHED);
+    expect(until(coming(RIGHT), areDug(RIGHT))).toEqual([RIGHT]);
+  });
+
+  it("finishes the hole begun, then fills in the grave of whoever lies in theirs, and only then digs on", () => {
+    until(coming(RIGHT, MIDDLE, LEFT), () => isBegun(MIDDLE));
+    const laid = [{ grave: RIGHT, isLaid: true }, ...coming(MIDDLE, LEFT)];
+    expect(until(laid, () => digging.graves.get(RIGHT)!.filled > 0)).toEqual([MIDDLE]);
+    expect([digging.isDug(MIDDLE), digging.poseOf("digger")!.clip]).toEqual([true, "shovel"]);
+    until(laid, () => digging.isFilled(RIGHT));
+    expect([digging.graves.get(RIGHT), digging.graves.get(LEFT)]).toEqual([FILLED, UNTOUCHED]);
+    expect(until(coming(MIDDLE, LEFT), areDug(LEFT))).toEqual([LEFT]);
+  });
+
+  it("goes back to where they belong once nobody is left to bury, also from a hole half dug", () => {
+    until(coming(MIDDLE), () => isBegun(MIDDLE));
+    until([], () => digging.graves.size === 0 && goings.isInPlace("digger"));
+    expect(apart(where(), HOME)).toBe(0);
+  });
+
+  it("isn't needed for it: where nobody keeps the graves, they are dug and filled in all the same", () => {
+    gravedigger = null;
+    expect(until(coming(RIGHT, MIDDLE), areDug(RIGHT, MIDDLE))).toEqual([RIGHT, MIDDLE]);
+    until([{ grave: RIGHT, isLaid: true }], () => digging.isFilled(RIGHT));
+    expect(apart(where(), HOME)).toBe(0);
+  });
+});

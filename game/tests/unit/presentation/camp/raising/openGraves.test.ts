@@ -41,15 +41,15 @@ afterEach(() => {
   engine.dispose();
 });
 
-const show = (work: GraveWork, marker: string | null = "/cross.glb", blade: Vector3 | null = null) => {
-  graves.show(4, { at: AT, marker, work });
+const show = (work: GraveWork, blade: Vector3 | null = null) => {
+  graves.show(4, { at: AT, marker: "/cross.glb", work });
   graves.update(blade);
 };
-const ready = async (work: GraveWork, marker: string | null = "/cross.glb") => {
-  show(work, marker);
+const ready = async (work: GraveWork) => {
+  show(work);
   await vi.waitFor(() => expect(models.loading).toBe(false));
   await settle();
-  show(work, marker);
+  show(work);
 };
 /** The room each piece of a part of the grave takes now, by its lowest and highest corners; empty once it is gone, a piece out of sight has none. */
 const piecesOf = (part: Part) => {
@@ -66,18 +66,18 @@ const seen = (part: Part) => inSight(part).filter(Boolean).length;
 
 describe("the graves that are dug and filled in before the player's eyes", () => {
   it("are open, with their earth beside them, until somebody lies there", async () => {
-    await ready(OPEN, null);
+    await ready(OPEN);
     expect(PARTS.map(seen)).toEqual([1, 2, 0, 0]);
     expect(graves.openings()).toHaveLength(1);
     expect(filled).toBe(0);
   });
 
   it("begin as whole ground, and open from their foot on as the earth goes out of them onto the heap", async () => {
-    await ready(UNTOUCHED, null);
-    expect(graves.openings()).toBeNull();
+    await ready(UNTOUCHED);
+    expect([graves.openings(), graves.outlineOf(4)]).toEqual([null, []]);
     const [lengths, heaps, lumps]: [number[], number[], number[]] = [[], [], []];
     for (let dug = 0; dug <= OPEN.dug; dug += STEP) {
-      show({ dug, filled: 0 }, null);
+      show({ dug, filled: 0 });
       const opened = graves.openings();
       if (opened?.[0]) lengths.push(Math.max(...opened[0].map(({ z }) => z)) - Math.min(...opened[0].map(({ z }) => z)));
       if (opened?.[0]) expect(Math.min(...opened[0].map(({ z }) => z))).toBeCloseTo(AT.z - 1.21, 2);
@@ -95,7 +95,7 @@ describe("the graves that are dug and filled in before the player's eyes", () =>
     await ready(OPEN);
     const blade = new Vector3(AT.x + 0.4, 0.9, AT.z - 0.6);
     // On the spade, before it is thrown.
-    show({ ...OPEN, filled: 0.5 }, "/cross.glb", blade);
+    show({ ...OPEN, filled: 0.5 }, blade);
     const carried = piecesOf("earth").filter(({ wide }) => wide > 0);
     expect(carried).toHaveLength(LUMPS / OPEN.dug);
     const mesh = scene.transformNodes.find(({ name }) => name === "grave 4 earth")!.getChildMeshes().find((each) => each.getTotalVertices() > 0)!;

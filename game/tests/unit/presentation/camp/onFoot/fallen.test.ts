@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { backSince, fallenOf, fallenSince, isStillBrought, seenNow } from "../../../../../src/presentation/camp/onFoot/fallen";
 import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
-import { hasOwnGrave } from "../../../../../src/presentation/camp/road/cemetery";
+import { graveOf, hasOwnGrave } from "../../../../../src/presentation/camp/road/cemetery";
 import { fighter } from "../campFixtures";
 
 const lying = (id: string, x: number): Placement => ({ id, doing: "lie", x, z: 1, turn: 90 });
@@ -29,6 +29,17 @@ describe("who has fallen since the player saw the camp last", () => {
       { id: "c", bed: { x: 2, z: 1, turn: 90 } },
       { id: "y", grave: 1 },
     ]);
+  });
+
+  it("are buried from the right end of a row on, and a row further back before the next", () => {
+    const dead = Array.from({ length: 8 }, (_, index) => fighter(`d${index}`));
+    const brought = fallenSince({ dead: new Set(["d0"]), hurt: new Set() }, { band: [], dead }, { fighters: [] });
+    const places = brought.map((each) => ("grave" in each ? graveOf(each.grave) : null)!);
+    expect(places).toHaveLength(7);
+    for (const [index, next] of places.slice(1).entries()) {
+      const isInNextRow = next.z < places[index]!.z - 1;
+      expect(isInNextRow || (Math.abs(next.z - places[index]!.z) < 0.5 && next.x < places[index]!.x)).toBe(true);
+    }
   });
 
   it("is nobody once that was seen", () => {
