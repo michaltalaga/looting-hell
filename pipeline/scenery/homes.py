@@ -84,7 +84,7 @@ def house() -> Prop:
     parts += dormer(-0.55, 3.10, 140)
     # Hooks along the front, and what hangs on them.
     parts += [part for x, seed in ((0.42, 150), (2.22, 152)) for part in (remains.rope([(x, front - 0.46, 2.52), (x, front - 0.46, 2.18)], 0.012, 1, seed, "iron", 3), remains.skull((x, front - 0.46, 2.05), 0.25, (0, 0, 20 - 14 * x), x > 1, 200, seed=seed))]
-    parts += remains.beast_skull((-0.55, front - 0.34, 2.45), 0.85, (-16, 0, 0), 420, 156)
+    parts += remains.beast_skull((-0.55, front - 0.66, 2.50), 0.80, (-16, 0, 0), 420, 156)
     parts += [beam((1.72, 1.02, 3.2), (1.70, 1.02, 5.72), 0.70, 0.66, "masonry_up", 160, cuts=2, rough=0.05, narrow=0.84), *[pole([(1.70 + dx, 1.02 + dy, 5.62), (1.70 + dx * 1.3, 1.02 + dy * 1.3, 5.98)], [0.035, 0.004], "iron", 4, seed=162, ends=(False, False)) for dx in (-0.22, 0.22) for dy in (-0.2, 0.2)], beam((1.50, 1.02, 5.72), (1.90, 1.02, 5.72), 0.36, 0.04, "coals", 163, (0, 0, 1), 0, 0, 0)]
     parts += [remains.skull((0.25, front - 0.55, 0.38), 0.26, (-8, 0, 24), True, 200, seed=170), remains.skull((-1.45, front - 0.40, 0.13), 0.26, (-8, 10, -24), False, 200, seed=171)] + remains.candle((0.02, front - 0.40, 0.28), 0.16, 0.034, 172) + remains.candle((-1.08, front - 0.38, 0.28), 0.10, 0.034, 173)
     stains = (Stain("blood", (-0.45, front - 0.1, 0.95), (0.45, 0.3, 0.75)), Stain("blood", (-0.5, front - 0.6, 0.2), (0.5, 0.35, 0.14)), Stain("soot", (1.7, 1.0, 5.6), (0.6, 0.6, 0.7)), Stain("soot", (1.35, front, 1.85), (0.5, 0.3, 0.5)), Stain("blood", (2.0, front - 0.1, 1.4), (0.3, 0.2, 0.5)))
@@ -128,7 +128,7 @@ def tall_house() -> Prop:
     parts += [beam((1.52, -2.0, 4.52), (1.56, -2.42, 4.56), 0.14, 0.14, "dark_wood", 360, (0, 0, 1), cuts=0, ends=("sawn", "sharp")), beam((1.52, -2.12, 3.95), (1.55, -2.34, 4.48), 0.10, 0.10, "dark_wood", 361, (1, 0, 0), cuts=0)]
     parts += remains.cage((1.56, -2.44, 4.10), 1.35, 0.62, 370)
     parts += [remains.rag(((-1.05, -2.36, 4.66), (-0.40, -2.36, 4.66)), 1.75, "red_cloth", 380, 5, 6, 0.02, (0.03, -0.06, 0), 0.35, 0.04)]
-    parts += remains.beast_skull((-0.75, door - 0.44, 2.36), 0.78, (-20, 0, 0), 400, 390)
+    parts += remains.beast_skull((-0.75, door - 0.66, 2.32), 0.66, (-20, 0, 0), 400, 390)
     parts += [beam((-1.42, 1.0, 6.6), (-1.44, 1.0, 8.75), 0.62, 0.60, "brick", 395, cuts=2, rough=0.05, narrow=0.86), beam((-1.64, 1.0, 8.76), (-1.24, 1.0, 8.76), 0.34, 0.04, "coals", 396, (0, 0, 1), 0, 0, 0)]
     parts += [remains.skull((0.05, door - 0.34, 0.14), 0.27, (-8, 0, 24), True, 200, seed=400), remains.skull((-1.60, door - 0.30, 0.13), 0.26, (-8, 10, -24), False, 200, seed=401)] + remains.candle((-0.22, door - 0.42, 0.23), 0.16, 0.036, 402) + remains.candle((-1.30, door - 0.42, 0.23), 0.11, 0.036, 403)
     stains = (Stain("blood", (-0.7, door - 0.2, 0.9), (0.45, 0.4, 0.8)), Stain("soot", (-1.4, 1.0, 8.6), (0.6, 0.6, 0.8)), Stain("soot", (0.0, -2.2, 4.4), (0.5, 0.3, 0.5)), Stain("soot", (-1.22, -2.2, 4.4), (0.4, 0.3, 0.5)), Stain("blood", (1.56, -2.2, 2.7), (0.3, 0.6, 0.6)))
