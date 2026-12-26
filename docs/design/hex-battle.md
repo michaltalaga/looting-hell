@@ -35,7 +35,7 @@ A battle doesn't stop at its last blow. The camera closes in on the last fighter
 3. **Line of sight.** An enemy shows only while one of the player's fighters sees them: within sight range, and with no tall heavy cover (a house, a rock) in between. Unseen moves are skipped through quickly.
 4. The battle ends when a side has nobody standing, or when the player retreats.
 
-Whoever makes the game may end a battle as they like (Michal, 25 December 2026), to see what comes after without fighting for it: a wrench in the bar picks who wins, and for each fighter whether they stand, which injury they fall to or that the dice tell. The battle waits meanwhile, and one still being set up can be ended too. Everything after is what a battle that came out so would bring; the report only names the injuries that are settled, and the rules roll the rest.
+Whoever makes the game may end a battle as they like (Michal, 25 December 2026), to see what comes after without fighting for it: a wrench beside the band picks who wins, and for each fighter whether they stand, which injury they fall to or that the dice tell. The battle waits meanwhile, and one still being set up can be ended too. Everything after is what a battle that came out so would bring; the report only names the injuries that are settled, and the rules roll the rest.
 
 The camera is moved as in the camp, with the same buttons (`camps.md`, "The player looks about freely"), but turns all the way round, as nothing on a battlefield has a bare back. Only the left button gives orders, so none is given by a press meant to turn the view.
 

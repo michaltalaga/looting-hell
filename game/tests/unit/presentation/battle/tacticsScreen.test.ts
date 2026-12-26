@@ -305,12 +305,12 @@ describe("the hex battle's screen", () => {
   });
 
   it("has a battle ended as picked behind a wrench, where the player may, and waits while they pick", () => {
-    expect(root.querySelector(".debug-toggle")).toBeNull();
+    expect(root.querySelector("[data-testid=end-battle] .admin-tool")).toBeNull();
     close();
     open({ injuries: context().ruleset.injuries });
     button("Set the rest down").click();
     button("Start the battle").click();
-    const wrench = root.querySelector(".debug-toggle") as HTMLButtonElement;
+    const wrench = root.querySelector("[data-testid=end-battle] .admin-tool") as HTMLButtonElement;
     const clock = () => tactics.battle.state.battle.clock;
     screen.frame(0.1);
     wrench.click();
@@ -332,7 +332,7 @@ describe("the hex battle's screen", () => {
     expect(choice("Dead")).toBeUndefined();
     button("Defeat").click();
     button("End the battle").click();
-    expect(root.querySelector(".debug-toggle")).toBeNull();
+    expect(root.querySelector("[data-testid=end-battle] .admin-tool")).toBeNull();
     expect(text("banner")).toContain("Defeat");
     screen.frame(0.1);
     expect(clock()).toBeGreaterThan(before);
@@ -363,7 +363,7 @@ describe("the hex battle's screen", () => {
       button("Start the battle").click();
       const [first, second] = [passTurn(), passTurn()];
       expect(spent()).toEqual([first, second]);
-      root.querySelector<HTMLButtonElement>(".history-toggle")?.click();
+      root.querySelector<HTMLButtonElement>("[data-testid=history] .admin-tool")?.click();
       expect(tray()?.hidden).toBe(false);
       const clock = tactics.battle.state.battle.clock;
       screen.frame(0.1);
@@ -407,7 +407,7 @@ describe("the hex battle's screen", () => {
   });
 
   it("offers no way back otherwise", () => {
-    expect(root.querySelector(".history-toggle")).toBeNull();
+    expect(root.querySelector("[data-testid=history] .admin-tool")).toBeNull();
     button("Set the rest down").click();
     button("Start the battle").click();
     button("Retreat").click();

@@ -1,7 +1,6 @@
 import type { PastMomentModel } from "../../application/view/viewModel";
 import { actionButton, el } from "./elements";
 import { withGold } from "./goldText";
-import "./debugTools.css";
 import "./pastMoments.css";
 
 /** When a moment was, in the player's own time. */

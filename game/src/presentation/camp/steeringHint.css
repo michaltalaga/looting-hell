@@ -1,7 +1,7 @@
-/* How to look about the camp, in the top left corner until the player knows, beside the tools of whoever makes the game. It is only read, so clicks go through it to the camp. */
+/* How to look about the camp, in the top left corner until the player knows. It is only read, so clicks go through it to the camp. */
 .camp-hud > .steering-hint {
   top: 14px;
-  left: calc(20px + var(--tools-room));
+  left: 20px;
   display: grid;
   gap: 3px;
   margin: 0;
@@ -37,6 +37,11 @@
   .camp-hud > .steering-hint {
     top: var(--hud-room);
     left: 8px;
+  }
+}
+@media (min-width: 901px) {
+  .app:has(.steering-hint:not([hidden])) {
+    --corner-taken: 210px;
   }
 }
 @media (pointer: coarse) {

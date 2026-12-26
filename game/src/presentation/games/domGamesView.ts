@@ -4,6 +4,7 @@ import { bandTogether, nobodyTogether } from "../camp/bandTogether";
 import type { StandingBand } from "../camp/bandTogether";
 import type { CampStyles } from "../camp/campStyles";
 import { SideBySide } from "../camp/sideBySide";
+import { adminTools, forAdmin } from "../dom/adminTools";
 import { el, HOURGLASS_ICON, icon } from "../dom/elements";
 import { withGold } from "../dom/goldText";
 import { logo } from "../dom/logo";
@@ -119,13 +120,12 @@ export class DomGamesView implements GamesView {
     );
   }
 
-  /** How the band sets out, and what that means. */
+  /** How the band sets out, and what that means: an admin's choice. */
   private starts({ choices, note }: StartsModel): HTMLElement {
     const chosen = choices.find((choice) => choice.chosen)?.id ?? "";
-    return el(
-      "div",
-      { className: "band-starts" },
-      optionSwitch("How the band starts", choices, chosen, (startId) => this.emit({ type: "chooseStart", startId })),
+    return adminTools(
+      "band-starts",
+      forAdmin(el("div", {}, optionSwitch("How the band starts", choices, chosen, (startId) => this.emit({ type: "chooseStart", startId })))),
       el("p", {}, note),
     );
   }

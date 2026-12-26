@@ -59,10 +59,16 @@
 .after-battle-title {
   position: absolute;
   top: 18px;
-  left: calc(26px + var(--tools-room));
+  left: 26px;
   max-width: 440px;
   display: grid;
   gap: 2px;
+}
+/* The outcome, and beside it who leads from now on. */
+@media (min-width: 701px) {
+  .app:has(.after-battle-title) {
+    --corner-taken: 60%;
+  }
 }
 /* In the middle what is told, at the right the ways to hurry it: the middle gives way to them, never the other way. */
 .after-battle-bar {

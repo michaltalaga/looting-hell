@@ -508,7 +508,7 @@ describe("DOM strategic view: debug mode", () => {
   const tools = () => root.querySelector(".hud-tools");
   const tray = () => root.querySelector<HTMLElement>(".debug-tray");
   const toggle = () => {
-    const found = root.querySelector<HTMLButtonElement>(".debug-toggle");
+    const found = root.querySelector<HTMLButtonElement>("[data-testid=debug] .admin-tool");
     if (!found) throw new Error("No debug toggle");
     return found;
   };
@@ -649,7 +649,7 @@ describe("DOM strategic view: the way back", () => {
   const tray = () => root.querySelector<HTMLElement>(".history-tray");
   const openTray = (history: HistoryModel) => {
     view.render(withHistory(history));
-    open(".history-toggle");
+    open("[data-testid=history] .admin-tool");
   };
 
   it("is shown only where it is offered", () => {

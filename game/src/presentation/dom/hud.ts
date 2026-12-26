@@ -1,21 +1,21 @@
 import type { DebugModel, FundsModel, LedgerModel, StrategicViewModel } from "../../application/view/viewModel";
 import type { Emit } from "./elements";
-import { WRENCH_ICON, actionButton, el, icon } from "./elements";
+import { adminMark, adminTools, adminTray } from "./adminTools";
+import { actionButton, el } from "./elements";
 import { withGold } from "./goldText";
 import { goldIcon } from "./paintedIcons";
 import { HistoryTray } from "./historyTray";
 import { Tray } from "./tray";
-import "./debugTools.css";
 import "./hud.css";
 
 /**
  * What floats over every screen between fights. In the top right corner the band's gold, which opens the ledger, and the
- * options; in the top left one, out of a player's way, what only whoever makes the game is given: debug mode's tools and
+ * options; in the top left one, or beside what a screen says there, what only an admin is given: debug mode's tools and
  * the way back to earlier moments.
  */
 export class Hud {
   private readonly funds = new Tray("coffer");
-  private readonly debug = new Tray("debug");
+  private readonly debug = adminTray("debug");
   private readonly history = new HistoryTray();
   private readonly options: readonly HTMLElement[];
 
@@ -25,7 +25,7 @@ export class Hud {
 
   render({ funds, debug, history }: Pick<StrategicViewModel, "funds" | "debug" | "history">, emit: Emit): HTMLElement {
     const tools = [...(debug ? [this.debugTray(debug, emit)] : []), ...(history ? [this.history.render(history, emit)] : [])];
-    return el("div", { className: "hud" }, tools.length > 0 && el("div", { className: "hud-tools trays-left" }, ...tools), el("div", { className: "hud-corner" }, this.fundsTray(funds), ...this.options));
+    return el("div", { className: "hud" }, tools.length > 0 && adminTools("hud-tools trays-left", ...tools), el("div", { className: "hud-corner" }, this.fundsTray(funds), ...this.options));
   }
 
   private fundsTray({ amount, currency, perTurn, ledger, stash }: FundsModel): HTMLElement {
@@ -38,7 +38,7 @@ export class Hud {
   }
 
   private debugTray(model: DebugModel, emit: Emit): HTMLElement {
-    return this.debug.render(model.heading, [icon(WRENCH_ICON, 18)], model.actions.map((action) => actionButton(action, emit, "button button-small")));
+    return this.debug.render(model.heading, [adminMark()], model.actions.map((action) => actionButton(action, emit, "button button-small")));
   }
 }
 

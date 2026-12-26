@@ -333,7 +333,7 @@ describe("the camp screen", () => {
     expect(button()?.hasAttribute("title")).toBe(false);
     button()?.click();
     expect(intents).toEqual([{ type: "tearDown", improvementId: JAW.id }]);
-    expect(element.querySelector(".building-tools")).toBeNull();
+    expect(element.querySelector(".admin-tool")).toBeNull();
     screen.render({ ...model, improvements: model.improvements.map((card) => (card === jaw ? warned : card)) }, (intent) => intents.push(intent));
     expect(button()?.title).toBe(warned.tearDown.warning);
     sceneNow().pick({ kind: "building", id: "bell-of-alarms" });
@@ -346,28 +346,31 @@ describe("the camp screen", () => {
     open({ opensOn: JAW });
     await settle();
     screen.render(tester, (intent) => intents.push(intent));
-    element.querySelector<HTMLButtonElement>(".building-tools button")?.click();
+    element.querySelector<HTMLButtonElement>(".camp-card .admin-tool")?.click();
     expect(intents).toEqual([{ type: "removeImprovement", improvementId: JAW.id }]);
   });
 
   it("folds debug mode's statuses away on a fighter's card, and once opened keeps them so through changes and other cards", async () => {
     const { screen: tester } = strategicViewModel(campaign, ctx, { notice: null, busy: false }, { statuses: fighterStatuses(ctx.ruleset) }) as { screen: CampScreenModel };
-    const fold = () => element.querySelector<HTMLDetailsElement>(".camp-card details");
+    const toggle = () => element.querySelector<HTMLButtonElement>(".camp-card .admin-tool");
+    const isOpen = () => element.querySelector<HTMLElement>(".camp-card .status-panel")?.hidden === false;
     const emit = (intent: Intent) => intents.push(intent);
     open({ opensOn: LEADER });
     await settle();
-    expect(fold()).toBeNull();
+    expect(toggle()).toBeNull();
     screen.render(tester, emit);
-    expect(fold()?.open).toBe(false);
-    fold()?.querySelector("summary")?.click();
+    expect(isOpen()).toBe(false);
+    toggle()?.click();
+    expect(isOpen()).toBe(true);
     screen.render(tester, emit);
-    expect(fold()?.open).toBe(true);
+    expect(isOpen()).toBe(true);
+    expect(toggle()?.getAttribute("aria-expanded")).toBe("true");
     sceneNow().pick(JAW);
     sceneNow().pick(LEADER);
-    expect(fold()?.open).toBe(true);
-    fold()?.querySelector("summary")?.click();
+    expect(isOpen()).toBe(true);
+    toggle()?.click();
     screen.render(tester, emit);
-    expect(fold()?.open).toBe(false);
+    expect(isOpen()).toBe(false);
   });
 
   it("changes a fighter's statuses once they are saved, not as they are chosen, and forgets those chosen for another fighter", async () => {

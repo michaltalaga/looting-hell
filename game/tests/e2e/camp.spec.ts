@@ -44,7 +44,7 @@ test("a building is torn down at a click on its card, for the gold told on the b
   await jaw.getByRole("button", { name: "Build · 160 gold" }).click();
   await expect(funds(page)).toHaveText("340");
   await expect(jaw.getByRole("button", { name: "Upgrade · 200 gold" })).toBeVisible();
-  await expect(jaw.getByTestId("building-tools")).toHaveCount(0);
+  await expect(jaw.locator(".admin-tool")).toHaveCount(0);
   await page.mouse.move(0, 0);
   await expect(jaw).toHaveScreenshot("building-card.png", { threshold: KIT_LAYOUT.threshold, stylePath: KIT_LAYOUT.stylePath });
 

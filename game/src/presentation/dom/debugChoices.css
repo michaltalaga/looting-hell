@@ -1,0 +1,34 @@
+/* Things to pick, those picked lit. */
+.debug-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.debug-choice {
+  min-height: 28px;
+  padding: 0 9px;
+  border: 1px dashed #6b5b48;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.debug-choice:hover:not(:disabled) {
+  border-color: var(--gold);
+}
+.debug-choice[aria-pressed="true"] {
+  border-style: solid;
+  border-color: var(--ember);
+  background: #3d1c14;
+  color: var(--ember-soft);
+}
+.debug-choice:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.debug-choice:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}

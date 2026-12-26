@@ -18,7 +18,7 @@ test("a guest's camp offers no debug tools", async ({ page }) => {
   await expect(debug(page)).toHaveCount(0);
   await band(page).last().click();
   await expect(page.locator("[data-fighter-card]")).toBeVisible();
-  await expect(page.getByTestId("statuses")).toHaveCount(0);
+  await expect(page.locator("[data-fighter-card] .admin-tool")).toHaveCount(0);
 });
 
 test("an admin on the site is offered debug tools, but no statuses, as there is no going back from a death there", async ({ page }) => {
@@ -27,7 +27,7 @@ test("an admin on the site is offered debug tools, but no statuses, as there is 
   await expect(debug(page)).toBeVisible();
   await band(page).last().click();
   await expect(page.locator("[data-fighter-card]")).toBeVisible();
-  await expect(page.getByTestId("statuses")).toHaveCount(0);
+  await expect(page.locator("[data-fighter-card] .admin-tool")).toHaveCount(0);
 });
 
 test.describe("on the computer that serves the game", () => {
@@ -45,7 +45,7 @@ test.describe("on the computer that serves the game", () => {
     const save = statuses.getByRole("button", { name: "Save" });
     const shown = card.locator(".fighter-card-figure img");
     await expect(status("Cracked skull")).toBeHidden();
-    await statuses.getByText("Status").click();
+    await card.getByRole("button", { name: "Status" }).click();
     await expect(save).toBeDisabled();
 
     await status("Cracked skull").click();
@@ -118,7 +118,7 @@ test.describe("on the computer that serves the game", () => {
     await expect(tent).toHaveScreenshot("building-tools.png", { threshold: KIT_LAYOUT.threshold, stylePath: KIT_LAYOUT.stylePath });
     await tent.getByRole("button", { name: "Remove" }).click();
     await expect(tent).toContainText("Not built");
-    await expect(tent.getByTestId("building-tools")).toHaveCount(0);
+    await expect(tent.locator(".admin-tool")).toHaveCount(0);
     await expect(funds(page)).toHaveText("500");
   });
 });

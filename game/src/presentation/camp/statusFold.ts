@@ -1,9 +1,8 @@
 import type { RosterRowModel, StatusModel } from "../../application/view/viewModel";
 import { debugChoices } from "../dom/debugChoices";
 import type { Emit } from "../dom/elements";
-import { WRENCH_ICON, el, icon } from "../dom/elements";
+import { el } from "../dom/elements";
 import { withGold } from "../dom/goldText";
-import "../dom/fold.css";
 import "./statusFold.css";
 
 /** Said until something is chosen, of the living and of the dead, whom nothing else can befall. */
@@ -16,6 +15,12 @@ interface Draft {
   readonly last: string;
 }
 
+/** What the statuses are opened by, and what is opened. */
+interface FoldParts {
+  readonly toggle: HTMLButtonElement;
+  readonly panel: HTMLElement;
+}
+
 /**
  * The statuses a fighter can be given by hand, on their card, folded away until asked for. What is chosen says what will come of it, and
  * nothing does until it is saved; another fighter's card forgets it. A card is drawn anew after every change and for
@@ -26,17 +31,18 @@ export class StatusFold {
   private draft: Draft | null = null;
 
   /** The statuses to choose from, those the fighter has lit; null where none are offered. */
-  render({ fighterId, statuses, dead }: Pick<RosterRowModel, "fighterId" | "statuses" | "dead">, emit: Emit): HTMLElement | null {
+  render({ fighterId, statuses, dead }: Pick<RosterRowModel, "fighterId" | "statuses" | "dead">, emit: Emit): FoldParts | null {
     if (statuses.length === 0) return null;
     if (this.draft?.fighterId !== fighterId) this.draft = null;
-    const summary = el("summary", { attrs: { "data-focus": "statuses" } }, icon(WRENCH_ICON, 16), "Status");
-    const fold = el("details", { className: "fold status-fold", attrs: { "data-testid": "statuses" } }, summary, ...this.choices(fighterId, statuses, HOW_TO[dead ? "dead" : "alive"], emit));
-    fold.open = this.open;
-    // Heard on the click, not once the fold has opened: by then the card may have been drawn anew.
-    summary.addEventListener("click", () => {
-      this.open = !fold.open;
-    });
-    return fold;
+    const panel = el("div", { className: "status-panel", attrs: { "data-testid": "statuses" } }, ...this.choices(fighterId, statuses, HOW_TO[dead ? "dead" : "alive"], emit));
+    const turn = (open: boolean) => {
+      this.open = open;
+      panel.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+    };
+    const toggle = el("button", { attrs: { type: "button", "data-focus": "statuses" }, onClick: () => turn(!this.open) }, "Status");
+    turn(this.open);
+    return { toggle, panel };
   }
 
   private choices(fighterId: string, statuses: readonly StatusModel[], howTo: string, emit: Emit): readonly HTMLElement[] {

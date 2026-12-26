@@ -232,7 +232,7 @@ test.describe("on the computer that serves the game", () => {
     const before = await now();
     await fighter.click();
     const statuses = page.getByTestId("statuses");
-    await statuses.getByText("Status").click();
+    await page.getByRole("button", { name: "Status", exact: true }).click();
     await statuses.getByRole("button", { name: "Cracked skull" }).click();
     await statuses.getByRole("button", { name: "Save" }).click();
     await expect.poll(now, WALKED).toBeLessThan(before / 2);
@@ -260,7 +260,7 @@ test.describe("on the computer that serves the game", () => {
     await expect(figure.locator("img")).toBeVisible(LOADED);
     const inHealth = await figure.locator("img").getAttribute("src");
     // One who dies of a wound is shown as they stood before it.
-    await statuses.getByText("Status").click();
+    await page.getByRole("button", { name: "Status", exact: true }).click();
     await statuses.getByRole("button", { name: "Cracked skull" }).click();
     await save.click();
     await expect(figure.locator("img")).not.toHaveAttribute("src", inHealth ?? "", LOADED);

@@ -43,7 +43,7 @@ test.describe("on the computer that serves the game", () => {
     await band(page).last().click();
     const statuses = page.getByTestId("statuses");
     await expectToFit(page, "the card of a fighter");
-    await statuses.getByText("Status").click();
+    await page.getByRole("button", { name: "Status", exact: true }).click();
     for (const status of ["Cracked skull", "Lost an eye", "Smashed leg", "Mangled hand", "Owed wages"]) await statuses.getByRole("button", { name: status }).click();
     await expect(statuses.getByRole("button", { pressed: true })).toHaveCount(5);
     await expectToFit(page, "the card of a fighter with statuses chosen");
