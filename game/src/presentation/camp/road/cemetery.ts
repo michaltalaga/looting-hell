@@ -44,10 +44,10 @@ const YARD = { right: -19.6, front: -9.6, wide: 5, deep: 6, most: 3 } as const;
 /**
  * A yard's graves: how many side by side, in the middle of it, and how many rows; how far apart their middles are, and how
  * far the last row's are from the yard's back, in metres. Beside each there is room for the earth thrown out of it on one
- * side and for whoever carries somebody up to it on the other. The ground before the first row stays free: it is the way
- * from the gate.
+ * side and for whoever carries somebody up to it on the other, and behind the last row for one of those who carry to turn
+ * round with a halberd. The ground before the first row stays free: it is the way from the gate.
  */
-const ROWS = { columns: 5, rows: 4, across: 2, along: 2.95, fromBack: 1.85 } as const;
+const ROWS = { columns: 5, rows: 4, across: 2, along: 2.95, fromBack: 2.5 } as const;
 /** No two graves are dug quite alike: each is off its place by up to this much, in metres and degrees. */
 const UNEVEN = { off: 0.04, turn: 1.5 } as const;
 /** Once every place is taken, the dead share: whoever comes next lies this far beside whoever lies there, in metres. */

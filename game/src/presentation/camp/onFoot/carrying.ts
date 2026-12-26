@@ -78,6 +78,8 @@ const THERE = 0.004;
 const ASIDE = { step: 0.45, lasts: 1.3 } as const;
 /** How long they take to set the stretcher down, how long it takes to go down into a grave, and how long they take to stand up again, in seconds. */
 const TAKES = { lowering: 1.7, sinking: 3.4, rising: 1.4 } as const;
+/** Their hands come down to their sides for so long, in seconds, before they take up what they hold: it would swing round with their arms. */
+const HANDS_COME_DOWN = 0.4;
 /** From when on, as a share of setting it down, the stretcher stands by itself. */
 const LETS_GO = 0.8;
 /** The ropes it went down by fall in after it within so many seconds. */
@@ -180,7 +182,10 @@ export class Carrying {
 
   /** Where they stand, or are going to, for a while: from the one behind to the one in front; null while they go by. */
   get stand(): { readonly from: GroundPoint; readonly to: GroundPoint } | null {
-    if (this.doing !== "walk") return { from: this.placeOf("rear"), to: this.placeOf("front") };
+    if (this.doing !== "walk") {
+      const left = this.route.aside - this.stepped;
+      return { from: aside(this.placeOf("rear"), left), to: aside(this.placeOf("front"), left) };
+    }
     if (this.yields) {
       const { along, speed } = this.progress;
       const stops = Math.min(this.stop, along + speed ** 2 / (2 * PACE.stops));
@@ -211,7 +216,7 @@ export class Carrying {
 
   /** Whether the bearers have nothing more to do. */
   get isOver(): boolean {
-    return this.doing === "stand";
+    return this.doing === "stand" && this.since >= HANDS_COME_DOWN;
   }
 
   /** Where the bearers and what is between them will be, for so many looks: at most from now until they are done, or have to wait. Those who stop for somebody stay where they stop, but for how it would be if they were to `goOn`, or were `letThrough` where they wait. */
@@ -226,7 +231,7 @@ export class Carrying {
       now = stops ? this.slowed(now, 1 / LOOKS) : this.wentOn(now, 1 / LOOKS, stop);
     }
     const isEnd = now.along >= way.long - THERE;
-    const last = Math.ceil(LOOKS * (isEnd ? (["aside", "lower", "sink", "rise"] as const).reduce((sum, doing) => sum + this.lastsOf(doing), 0) : 0)) + 1;
+    const last = Math.ceil(LOOKS * (isEnd ? (["aside", "lower", "sink", "rise"] as const).reduce((sum, doing) => sum + this.lastsOf(doing), HANDS_COME_DOWN) : 0)) + 1;
     alongs.push(...Array.from({ length: last }, () => now.along));
     return BETWEEN_THEM.map((share) => alongs.map((along) => aside(way.at(way.behind(along, share * APART)), along === now.along && isEnd ? steps : 0)));
   }
@@ -337,6 +342,7 @@ export class Carrying {
     if (doing === "lower") return bent(since / TAKES.lowering);
     if (doing === "sink") return bent(1);
     if (doing === "rise") return bent(1 - since / TAKES.rising);
+    if (doing === "stand") return { ...POSES.stand, holds: false };
     return { clip: stands, holds: false, raised: 0 };
   }
 

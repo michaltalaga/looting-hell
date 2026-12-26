@@ -104,6 +104,11 @@ export class OpenGraves {
     return this.sites.has(number);
   }
 
+  /** What the mounds of those that are filled in for good are put down under, each with what marks it. */
+  get mounds(): readonly string[] {
+    return [...this.sites].flatMap(([number, { grave }]) => (isDone(grave.work) ? [nameOf(number, "mound")] : []));
+  }
+
   /** The points of a grave furthest out on every side: of the hole and its heap, and of the mound once it is filled. None until its models have loaded. */
   outlineOf(number: number): readonly Vector3[] {
     const site = this.sites.get(number);

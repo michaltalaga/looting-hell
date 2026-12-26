@@ -30,7 +30,8 @@ describe("the cemetery", () => {
       return made;
     }, []);
     expect(rows.length).toBeGreaterThan(2);
-    expect(back - rows[0]![0]!.z).toBeLessThan(2);
+    // No other row would fit in behind it.
+    expect(back - rows[0]![0]!.z).toBeLessThan(2 * ROOM.foot);
     for (const [index, row] of rows.entries()) {
       if (index > 0) expect(row[0]!.z).toBeLessThan(rows[index - 1]![0]!.z - 2 * ROOM.foot);
       const off = row.map(({ x }) => Math.abs(x - middle));

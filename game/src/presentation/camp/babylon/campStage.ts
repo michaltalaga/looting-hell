@@ -165,7 +165,7 @@ export class CampStage implements Curtained {
       changed();
     };
     this.models = new CampModels(scene, library, this.drawing, restood, (at) => groundBy(plan, at));
-    this.thingRooms = new ThingRooms(this.models, () => ["gate", "bridge", "cemetery gate", ...this.scenery.map(([name]) => name), ...this.plan.plots.flatMap(({ id }) => this.sites.namesOf(id))]);
+    this.thingRooms = new ThingRooms(this.models, () => ["gate", "bridge", "cemetery gate", "cemetery fence", ...MARKERS.map((marker) => `cemetery ${marker}`), ...this.dug.mounds, ...this.scenery.map(([name]) => name), ...this.plan.plots.flatMap(({ id }) => this.sites.namesOf(id))]);
     this.sites = new BuildingSites(this.models, whereabouts.buildings, {
       begin: () => hear({ type: "workBegins" }),
       ready: (id) => this.onlooker.watch(id, this.sites.cornersOf(id)),

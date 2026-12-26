@@ -4,6 +4,7 @@ import type { Route } from "../../../../../src/presentation/camp/onFoot/carrying
 import type { Stance } from "../../../../../src/presentation/camp/onFoot/performer";
 import { RoundedWay } from "../../../../../src/presentation/camp/onFoot/roundedWay";
 import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
+import { POSES } from "../../../../../src/presentation/camp/road/poses";
 
 const LOOK = 0.05;
 /** Farther than anybody gets from one look to the next, in metres. */
@@ -40,13 +41,12 @@ describe("two who carry somebody on a stretcher", () => {
   });
 
   it("take steps as long as their legs are, and have both feet under them where they stop", () => {
-    const { walking, standing } = movesOf("front");
+    const { walking } = movesOf("front");
     const walked = watch(carry(false)).map(({ front }) => front.pose).filter(({ clip }) => clip === walking);
     const rounds = walked.slice(1).reduce((sum, { at }, index) => sum + ((at! - walked[index]!.at! + 1.5) % 1) - 0.5, 0);
     expect((WAY.long - APART) / rounds).toBeGreaterThan(STEPS.front.stride * 0.95);
     expect((WAY.long - APART) / rounds).toBeLessThan(STEPS.front.stride * 1.05);
     expect((((walked.at(-1)!.at! - STEPS.front.settles) * 2) % 1 + 1.5) % 1 - 0.5).toBeCloseTo(0, 1);
-    expect(watch(carry(false)).at(-1)!.front.pose.clip).toBe(standing);
   });
 
   it("say ahead where they will be, up to where they wait and then to where they are done", () => {
@@ -74,6 +74,8 @@ describe("two who carry somebody on a stretcher", () => {
     expect(last.litter).toMatchObject({ carries: null, held: 0, sunk: 0 });
     expect(last.front.x).toBeCloseTo(8, 1);
     expect(last.carried.pose.clip).toBe("lie");
+    // Their hands are at their sides, with nothing in them yet.
+    for (const { pose } of [last.front, last.rear]) expect(pose).toMatchObject({ clip: POSES.stand.clip, holds: false });
     const down = looks.filter(({ isDown }) => isDown);
     expect(jumps(down.map(({ carried }) => carried))).toBe(0);
     const heights = looks.map(({ carried }) => carried.pose.raised);
@@ -135,8 +137,13 @@ describe("two who carry somebody on a stretcher", () => {
 
   it("step aside over a grave and let the dead down into it", () => {
     const carrying = carry(true, { aside: 0.9, buries: true });
+    while (!carrying.isThere) carrying.pass(LOOK);
+    // Whoever comes to stand by them finds out where they are going to be.
+    const willStand = carrying.stand!;
     const looks = watch(carrying);
     const last = looks.at(-1)!;
+    expect(apart(willStand.to, last.front)).toBeLessThan(0.01);
+    expect(apart(willStand.from, last.rear)).toBeLessThan(0.01);
     // Facing right, their left is away from the viewer.
     expect(last.front.z).toBeCloseTo(0.9, 1);
     expect(last.litter.carries).toBe("c");

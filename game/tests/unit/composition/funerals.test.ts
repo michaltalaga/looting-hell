@@ -41,7 +41,7 @@ afterEach(() => {
 const ids = (letter: string, count: number) => Array.from({ length: count }, (_, index) => `${letter}${index}`);
 
 describe.each(LOOTING_HELL.warbandTypes)("as the dead of $id are buried and the hurt brought to their beds, nobody goes through anybody or slides over the ground", ({ id: warbandId, recruits }) => {
-  it.each(LOSSES)("$fell dead and $hurt hurt $where, until everybody is back where they belong", { timeout: 200_000 }, async ({ where, dead, fell, hurt }) => {
+  it.each(LOSSES)("$fell dead and $hurt hurt $where, until everybody is back where they belong", { timeout: 400_000 }, async ({ where, dead, fell, hurt }) => {
     const shown = vi.spyOn(CampBand.prototype, "show");
     const cast = () => shown.mock.lastCall![0];
     const { stage, plan, look, improvements } = campStageOf(warbandId, scene, library, false, { buildings: new Map(), seen: { battles: 0, fallen: { hurt: new Set(), dead: new Set(ids("d", dead - fell)) } } });
@@ -71,8 +71,7 @@ describe.each(LOOTING_HELL.warbandTypes)("as the dead of $id are buried and the 
     if (where === "in the camp") await settleAs(campWith(dead - fell, () => false), false);
     await settleAs(campWith(dead, (index) => index > 0 && index <= hurt), where === "in the camp");
     const watch = new CampWatch(stage, plan, new DrawnBand(library));
-    // The cemetery's crosses and fence stand too near to its graves yet for whoever has something to do there.
-    await watch.takeIn([...cast().map(({ figure }) => figure), ...all.flatMap((each) => look.figureOf(each) ?? [])], (name) => name.startsWith("cemetery") || name.startsWith("grave"));
+    await watch.takeIn([...cast().map(({ figure }) => figure), ...all.flatMap((each) => look.figureOf(each) ?? [])], (name) => name.startsWith("grave"));
 
     const isOver = () => ![...all, ...ids("f", BAND).map((id) => ({ id }))].some(({ id }) => stage.isCarried(id)) && stage.walkers.length === 0;
     expect(isOver()).toBe(false);

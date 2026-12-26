@@ -114,8 +114,8 @@ it.each(CAMPS)("nobody goes through anybody or anything, or slides over the grou
   const random = drawnBy(number);
   const camp = new Troubled(recruits, improvements, random);
   const watch = new CampWatch(stage, plan, new DrawnBand(library));
-  // A building going up flies about in pieces, and the cemetery's crosses and fence stand too near to its graves yet for whoever has something to do there.
-  const takeIn = () => watch.takeIn(camp.everybody.flatMap((each) => look.figureOf(each) ?? []).concat(cast().map(({ figure }) => figure)), (name) => ["building", "cemetery", "grave"].some((left) => name.startsWith(left)));
+  // A building going up flies about in pieces.
+  const takeIn = () => watch.takeIn(camp.everybody.flatMap((each) => look.figureOf(each) ?? []).concat(cast().map(({ figure }) => figure)), (name) => ["building", "grave"].some((left) => name.startsWith(left)));
   const settleAs = (isLookedAt: boolean) => {
     stage.build(camp.model.buildings);
     stage.settle(camp.model, isLookedAt);

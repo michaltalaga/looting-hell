@@ -1,5 +1,5 @@
-import { Matrix, Quaternion, TransformNode, Vector3 } from "@babylonjs/core";
-import type { AbstractMesh, AssetContainer, Mesh, Scene } from "@babylonjs/core";
+import { Matrix, Mesh, Quaternion, TransformNode, Vector3 } from "@babylonjs/core";
+import type { AbstractMesh, AssetContainer, Scene } from "@babylonjs/core";
 import { modelAtAll } from "../../battle/babylon/manyPlaces";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import { distanceTo } from "../../battle/room/lines";
@@ -214,24 +214,27 @@ export class CampModels {
 
 const POINT = new Vector3();
 
-/** A mesh's corners, in the world but their height over the ground, and those of its faces that one can't just step over, nor go under; of a thing `passed` only somewhere, those near to there. */
+/** A mesh's corners, in the world but their height over the ground, and those of its faces that one can't just step over, nor go under, for each place it stands in; of a thing `passed` only somewhere, those near to there. */
 function facesOver(mesh: AbstractMesh, underfoot: (at: GroundPoint) => number, passed: Thing["passed"]): readonly { readonly corners: ArrayLike<number>; readonly faces: ArrayLike<number> }[] {
   const [corners, faces] = [mesh.getVerticesData("position"), mesh.getIndices()];
   if (!corners || !faces) return [];
-  const placed = new Float32Array(corners.length);
   const world = mesh.computeWorldMatrix(true);
-  for (let at = 0; at < corners.length; at += 3) {
-    Vector3.TransformCoordinatesFromFloatsToRef(corners[at] ?? 0, corners[at + 1] ?? 0, corners[at + 2] ?? 0, world, POINT);
-    POINT.y -= underfoot(POINT);
-    POINT.toArray(placed, at);
-  }
-  const isInTheWay = (at: number) => {
-    const face = [0, 1, 2].map((side) => Vector3.FromArray(placed, (faces[at + side] ?? 0) * 3));
-    const isNear = !passed || distanceTo(passed, { x: middleOf(face, "x"), z: middleOf(face, "z") }) < passed.clear;
-    return isNear && face.some(({ y }) => y > STEPPED_OVER) && face.some(({ y }) => y < OVER_HEADS);
-  };
-  const inTheWay = Array.from({ length: Math.floor(faces.length / 3) }, (_, face) => isInTheWay(face * 3));
-  return [{ corners: placed, faces: Array.from(faces).filter((_, at) => inTheWay[Math.floor(at / 3)]) }];
+  const stands = mesh instanceof Mesh && mesh.hasThinInstances ? mesh.thinInstanceGetWorldMatrices().map((copy) => copy.multiply(world)) : [world];
+  return stands.map((at) => {
+    const placed = new Float32Array(corners.length);
+    for (let corner = 0; corner < corners.length; corner += 3) {
+      Vector3.TransformCoordinatesFromFloatsToRef(corners[corner] ?? 0, corners[corner + 1] ?? 0, corners[corner + 2] ?? 0, at, POINT);
+      POINT.y -= underfoot(POINT);
+      POINT.toArray(placed, corner);
+    }
+    const isInTheWay = (first: number) => {
+      const face = [0, 1, 2].map((side) => Vector3.FromArray(placed, (faces[first + side] ?? 0) * 3));
+      const isNear = !passed || distanceTo(passed, { x: middleOf(face, "x"), z: middleOf(face, "z") }) < passed.clear;
+      return isNear && face.some(({ y }) => y > STEPPED_OVER) && face.some(({ y }) => y < OVER_HEADS);
+    };
+    const inTheWay = Array.from({ length: Math.floor(faces.length / 3) }, (_, face) => isInTheWay(face * 3));
+    return { corners: placed, faces: Array.from(faces).filter((_, index) => inTheWay[Math.floor(index / 3)]) };
+  });
 }
 
 const middleOf = (corners: readonly Vector3[], axis: "x" | "z"): number => corners.reduce((sum, corner) => sum + corner[axis], 0) / corners.length;

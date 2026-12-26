@@ -4,6 +4,7 @@ import type { CampFigure } from "../../../src/presentation/camp/road/campLook";
 import type { Litter } from "../../../src/presentation/camp/onFoot/carrying";
 import type { CampStage } from "../../../src/presentation/camp/babylon/campStage";
 import { BED_MOVES, isLow, isLying } from "../../../src/presentation/camp/onFoot/upAndDown";
+import { MARKERS } from "../../../src/presentation/camp/road/cemetery";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { groundUnderfoot } from "../../../src/presentation/camp/babylon/roadLand";
 import type { RoadPlan } from "../../../src/presentation/camp/road/roadPlan";
@@ -17,8 +18,9 @@ import { solidOf, surfaceOf } from "./solids";
 const NEAR = 2;
 /** What is seen of somebody who gets out of a bed or into it. */
 const RISING: ReadonlySet<string> = new Set(BED_MOVES);
-/** The bridge's deck is trodden on: only what stands higher over it than this is in anybody's way, in metres. */
+/** The bridge's deck is trodden on, and the edge of a grave's mound: only what stands higher over the ground there than this is in anybody's way, in metres. */
 const SOLES = 0.12;
+const TRODDEN_ON = ["bridge", ...MARKERS.map((marker) => `cemetery ${marker}`)];
 
 /** The move they show, or are about to; whoever looks after the wounded does so until they stand. */
 const clipOf = ({ pose }: CastMember) => (pose.clip === POSES.tend.clip ? pose.clip : (pose.over?.[0]?.clip ?? pose.clip));
@@ -77,7 +79,7 @@ export class CampWatch {
 
   private solidOfAll(name: string, meshes: readonly AbstractMesh[]): Solid {
     const surface = surfaceOf(meshes);
-    if (name !== "bridge") return solidOf(surface);
+    if (!TRODDEN_ON.includes(name)) return solidOf(surface);
     const isInTheWay = (at: number) => surface[at + 1]! > groundUnderfoot(this.plan, { x: surface[at]!, z: surface[at + 2]! }) + SOLES;
     return solidOf(surface.filter((_, at) => isInTheWay(at - (at % 3))));
   }

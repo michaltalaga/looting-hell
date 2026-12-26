@@ -1,0 +1,26 @@
+import { NullEngine, Scene } from "@babylonjs/core";
+import { expect, it, vi } from "vitest";
+import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
+import { between, roomAt, roundRoom } from "../../../../src/presentation/battle/room/room";
+import type { Room } from "../../../../src/presentation/battle/room/room";
+import { CampModels } from "../../../../src/presentation/camp/babylon/campModels";
+import { tinyJoined } from "../../admin/stage/tinyModels";
+
+it("measure the room of many things of one model wherever one of them stands, as if each were there alone", async () => {
+  const scene = new Scene(new NullEngine());
+  const models = new CampModels(scene, new ModelLibrary(scene, () => Promise.resolve(tinyJoined(["plank", "post"]))), { still: () => undefined }, () => undefined, () => 0);
+  const places = [{ x: -20, z: 4, turn: 0, height: 0 }, { x: -26, z: -3, turn: 90, height: 0 }];
+  models.placeAll("fence", { model: "/fence.glb", at: places });
+  for (const [index, at] of places.entries()) models.place(`length ${index}`, { ...at, model: "/fence.glb" });
+  await vi.waitFor(() => expect(models.loading).toBe(false));
+  const [fence, ...alone] = ["fence", ...places.map((_, index) => `length ${index}`)].map((name) => models.roomOf(name, 0.5)) as [Room, ...Room[]];
+  expect(fence.length).toBeGreaterThan(0);
+  // Somebody going all round the two is as far from the many as from the nearest of them alone.
+  for (let x = -30; x <= -14; x += 2) {
+    for (let z = -8; z <= 8; z += 2) {
+      const somebody = roomAt(roundRoom(0.3, 1), { x, z, heading: 0 });
+      expect(between(somebody, fence)).toBeCloseTo(Math.min(...alone.map((length) => between(somebody, length))), 5);
+    }
+  }
+  scene.getEngine().dispose();
+});

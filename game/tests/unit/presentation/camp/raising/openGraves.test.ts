@@ -107,6 +107,7 @@ describe("the graves that are dug and filled in before the player's eyes", () =>
 
   it("are filled to the brim before a mound rises on them and what marks them is put up, and are left alone then", async () => {
     await ready(OPEN);
+    expect(graves.mounds).toEqual([]);
     const come: string[] = [];
     for (let far = 0; far < FILLED.filled + STEP; far += STEP) {
       show({ ...OPEN, filled: Math.min(FILLED.filled, far) });
@@ -116,6 +117,7 @@ describe("the graves that are dug and filled in before the player's eyes", () =>
     }
     expect(come).toEqual(["earth", "mound 0", "closed", "mound 1"]);
     expect([PARTS.map(seen), filled, graves.has(4)]).toEqual([[0, 0, 0, 2], 1, true]);
+    expect(graves.mounds).toEqual(["grave 4 mound"]);
     expect(strikes.filter(({ way }) => way === "heap").length).toBeGreaterThanOrEqual(LUMPS);
     expect(strikes.at(-1)!.way).toBe("stand");
   });
