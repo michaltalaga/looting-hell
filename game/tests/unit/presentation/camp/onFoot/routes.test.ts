@@ -4,7 +4,8 @@ import { APART } from "../../../../../src/presentation/camp/onFoot/carrying";
 import type { Gone, Route } from "../../../../../src/presentation/camp/onFoot/carrying";
 import { bedRoom } from "../../../../../src/presentation/camp/onFoot/inTheWay";
 import { inTheWayOf } from "../../../../../src/presentation/camp/onFoot/rooms";
-import { BY_STRETCHER, startOf, wayHome, wayToBed, wayToGrave } from "../../../../../src/presentation/camp/onFoot/routes";
+import { BY_STRETCHER, fetchedFrom, LIE_IN_SIGHT, startOf, wayHome, wayToBed, wayToGrave } from "../../../../../src/presentation/camp/onFoot/routes";
+import type { Start } from "../../../../../src/presentation/camp/onFoot/routes";
 import type { Obstacle } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import { graveOf } from "../../../../../src/presentation/camp/road/cemetery";
 import type { GroundPoint } from "../../../../../src/presentation/camp/road/ground";
@@ -57,6 +58,28 @@ describe("the way home of those who can walk", () => {
   });
 });
 
+describe("where the fallen lie at the gate of Hell until they are fetched", () => {
+  const STARTS = Array.from({ length: LIE_IN_SIGHT }, (_, nth) => fetchedFrom(PLAN, nth));
+  const lineOf = ({ front, rear }: Start): Obstacle => ({ from: rear, to: front, clear: 0 });
+
+  it("is level ground, out of the way of those who walk down the road", () => {
+    for (const { front, rear } of STARTS) {
+      expect(PLAN.heightAt(front)).toBeCloseTo(PLAN.heightAt(rear), 3);
+      const walkers = [0, 1, 2].flatMap((nth) => wayHome(PLAN, nth).past(startOf(PLAN).rear, { x: 0, z: 50 }));
+      expect(Math.min(...walkers.map((place) => linesApart({ from: place, to: place }, lineOf({ front, rear, isOnGround: true }))))).toBeGreaterThan(WIDE.litter + 2 * WIDE.body);
+    }
+  });
+
+  it("lets each go down the road without touching any who lie there longer", () => {
+    for (const [nth, start] of STARTS.entries()) {
+      const route = wayToBed(PLAN, BED, [], null, { start });
+      expect(apart(route.way.at(route.from), start.front)).toBeLessThan(0.05);
+      expect(route.takesUp).toBe(true);
+      for (const other of STARTS.slice(nth + 1)) expect(nearest(route, lineOf(other))).toBeGreaterThan(2 * WIDE.litter);
+    }
+  });
+});
+
 describe("the way of a stretcher", () => {
   it("goes round people so far that nobody is touched where it cuts its bends", () => {
     // People who sit by the straight way to the bed, now on this side of it and now on that.
@@ -80,8 +103,8 @@ describe("the way of a stretcher", () => {
   });
 
   const WAYS = {
-    "a bed": (inTheWay: readonly Obstacle[], gone?: Gone) => wayToBed(PLAN, BED, inTheWay, null, gone),
-    "a grave": (inTheWay: readonly Obstacle[], gone?: Gone) => wayToGrave(PLAN, graveOf(5), inTheWay, 0, gone),
+    "a bed": (inTheWay: readonly Obstacle[], gone?: Gone) => wayToBed(PLAN, BED, inTheWay, null, { gone }),
+    "a grave": (inTheWay: readonly Obstacle[], gone?: Gone) => wayToGrave(PLAN, graveOf(5), inTheWay, 0, { gone }),
   };
 
   it("through the cemetery's gate stays as it is, whatever stands there: there is no other", () => {

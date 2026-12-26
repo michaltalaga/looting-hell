@@ -290,7 +290,7 @@ export class CampStage implements Curtained {
   /**
    * Has everybody who went to a battle since the player saw the camp last come home from it: those on their feet walk, and
    * whoever fell is carried behind them, by those who went, then by those who stayed, and by villagers once the band has
-   * nobody left; where there are too few hands for all, the dead are carried, and the wounded walk. Whoever is hurt or healed in the camp itself goes to their bed, or away from it, on their own feet.
+   * nobody left; those who weren't in the battle expect them at the gate of Hell. Where there are too few hands for all, the dead are carried, and the wounded walk. Whoever is hurt or healed in the camp itself goes to their bed, or away from it, on their own feet.
    */
   private bringHome(model: CampSceneModel, arrangement: BandArrangement, villagers: readonly Placement[], isInCamp: boolean): void {
     const before = this.whereabouts.seen;
@@ -302,8 +302,8 @@ export class CampStage implements Curtained {
     const fighters = leastMissed(arrangement.fighters);
     const handsOf = (people: readonly Placement[]) => people.map(({ id }) => id).filter((id) => canCarry(id) && !this.homecoming.isBusy(id));
     const fell = fallenSince(before.fallen, model, arrangement).filter((brought) => (!isInCamp || "grave" in brought) && !this.homecoming.isCarried(brought.id));
-    const brought = this.homecoming.bring(fell, { atGate: handsOf(fighters.filter(({ id }) => team.has(id))), inCamp: handsOf([...fighters.filter(({ id }) => !team.has(id)), ...villagers]) });
-    const walk = arrangement.fighters.filter(({ id }) => team.has(id) && !brought.includes(id));
+    const brought = this.homecoming.bring(fell, { inHell: handsOf(fighters.filter(({ id }) => team.has(id))), inCamp: handsOf([...fighters.filter(({ id }) => !team.has(id)), ...villagers]), areReady: !isInCamp });
+    const walk = arrangement.fighters.filter(({ id }) => team.has(id) && !brought.includes(id) && !this.homecoming.isBusy(id));
     this.goings.comeIn(walk.toSorted((one, other) => Number(one.doing === "lie") - Number(other.doing === "lie")).map(({ id }) => id), (nth) => wayHome(this.plan, nth));
   }
 

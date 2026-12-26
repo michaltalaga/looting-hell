@@ -39,6 +39,8 @@ export interface Route {
   readonly aside: number;
   /** Whether the stretcher is let down into a grave there. */
   readonly buries: boolean;
+  /** Whether it stands on the ground at first, and they take it up from there, or else have it in their hands already. */
+  readonly takesUp: boolean;
 }
 
 /** How far along which way a stretcher has come already. */
@@ -76,11 +78,11 @@ const BETWEEN_THEM = [0, 0.2, 0.4, 0.6, 0.8, 1] as const;
 const THERE = 0.004;
 /** How far a round of steps aside gets them, in metres, as the move was made, and how long each takes, in seconds. */
 const ASIDE = { step: 0.45, lasts: 1.3 } as const;
-/** How long they take to set the stretcher down, how long it takes to go down into a grave, and how long they take to stand up again, in seconds. */
-const TAKES = { lowering: 1.7, sinking: 3.4, rising: 1.4 } as const;
+/** How long they take to bend down to a stretcher and to lift it, how long to set it down, how long it takes to go down into a grave, and how long they take to stand up again, in seconds. */
+const TAKES = { bending: 1.4, lifting: 1.7, lowering: 1.7, sinking: 3.4, rising: 1.4 } as const;
 /** Their hands come down to their sides for so long, in seconds, before they take up what they hold: it would swing round with their arms. */
 const HANDS_COME_DOWN = 0.4;
-/** From when on, as a share of setting it down, the stretcher stands by itself. */
+/** From when on, as a share of setting it down, the stretcher stands by itself; until then, as they lift it. */
 const LETS_GO = 0.8;
 /** The ropes it went down by fall in after it within so many seconds. */
 const ROPES_FALL = 0.45;
@@ -101,7 +103,7 @@ interface Progress {
 }
 
 /** What the two do, one after another. */
-type Doing = "walk" | "aside" | "lower" | "sink" | "rise" | "stand";
+type Doing = "bend" | "lift" | "walk" | "aside" | "lower" | "sink" | "rise" | "stand";
 
 /** The moves one of the two needs for it all: how they stand and walk with it, how they step aside, and how they set it down. */
 export function movesOf(bearer: Bearer): Readonly<Record<"standing" | "walking" | "aside" | "lowering", string>> & { readonly all: readonly string[] } {
@@ -113,9 +115,9 @@ export function movesOf(bearer: Bearer): Readonly<Record<"standing" | "walking" 
 export const BEARERS_WALKS: readonly string[] = [movesOf("front").walking, movesOf("rear").walking];
 
 /**
- * One stretcher, from where its bearers set off with it until it stands on the ground, or has gone down into a grave, and
- * they are on their feet again. The two are held apart by it, so they go one way at one pace, whoever they are; it
- * draws nothing.
+ * One stretcher, from where its bearers take it up or set off with it until it stands on the ground, or has gone down into
+ * a grave, and they are on their feet again. The two are held apart by it, so they go one way at one pace, whoever they
+ * are; it draws nothing.
  */
 export class Carrying {
   readonly carried: Carried;
@@ -126,8 +128,8 @@ export class Carrying {
   private bends: readonly number[];
   private progress: Progress;
   private waitsAt: number | null;
-  private yields = false;
-  private doing: Doing = "walk";
+  private yields: boolean;
+  private doing: Doing;
   /** For how long they have been doing it, in seconds. */
   private since = 0;
 
@@ -139,6 +141,8 @@ export class Carrying {
     this.bends = speedsAlong(route.way);
     this.progress = { along: route.from, speed: 0 };
     this.waitsAt = route.waitsAt;
+    this.doing = route.takesUp ? "bend" : "walk";
+    this.yields = route.takesUp;
   }
 
   /** Whether there is a place on the way where they are to wait until they are let through. */
@@ -158,7 +162,7 @@ export class Carrying {
 
   /** Whether they stand still on their way. */
   get isStopped(): boolean {
-    return !this.isThere && this.progress.speed === 0;
+    return this.doing === "walk" && this.progress.speed === 0;
   }
 
   /** Has them go on by another way, which is the same up to where they are. Their steps are counted to where they are to wait, and from there to the end, so past there it is only for those who stand still. */
@@ -170,7 +174,7 @@ export class Carrying {
     if (this.isHeldUp) this.waitsAt = waitsAt;
   }
 
-  /** Whether they stop where they are, or have stopped, for whoever crosses their way. */
+  /** Whether they stop where they are, or have stopped, for whoever crosses their way. Those who take the stretcher up stand there with it until they are told to go on. */
   get isYielding(): boolean {
     return this.yields;
   }
@@ -182,7 +186,7 @@ export class Carrying {
 
   /** Where they stand, or are going to, for a while: from the one behind to the one in front; null while they go by. */
   get stand(): { readonly from: GroundPoint; readonly to: GroundPoint } | null {
-    if (this.doing !== "walk") {
+    if (this.isThere) {
       const left = this.route.aside - this.stepped;
       return { from: aside(this.placeOf("rear"), left), to: aside(this.placeOf("front"), left) };
     }
@@ -206,7 +210,12 @@ export class Carrying {
 
   /** Whether they have come to the end of the way. */
   get isThere(): boolean {
-    return this.doing !== "walk";
+    return this.doing !== "walk" && !this.isTakenUp;
+  }
+
+  /** Whether they are still taking the stretcher up. */
+  private get isTakenUp(): boolean {
+    return this.doing === "bend" || this.doing === "lift";
   }
 
   /** Whether whoever they carried lies where they were to be brought, in the grave or on the ground. */
@@ -265,7 +274,14 @@ export class Carrying {
 
   private get held(): number {
     if (this.doing === "walk" || this.doing === "aside") return 1;
-    return this.doing === "lower" ? 1 - smooth(within((this.since / TAKES.lowering - LETS_GO) / (1 - LETS_GO))) : 0;
+    return this.doing === "lower" || this.doing === "lift" ? 1 - smooth(within((this.bent - LETS_GO) / (1 - LETS_GO))) : 0;
+  }
+
+  /** How far down the two are bent to the stretcher, from 0, upright, to 1. */
+  private get bent(): number {
+    const share = this.since / this.lastsOf(this.doing);
+    if (this.doing === "bend" || this.doing === "lower") return share;
+    return this.doing === "lift" || this.doing === "rise" ? 1 - share : 1;
   }
 
   /** Goes on along the way, only as fast as they can still stop in time, or slow down for a bend. */
@@ -305,18 +321,20 @@ export class Carrying {
   }
 
   private get next(): Doing {
+    if (this.doing === "bend") return "lift";
+    if (this.doing === "lift") return "walk";
     if (this.doing === "aside") return "lower";
     if (this.doing === "lower" && this.route.buries) return "sink";
     return this.doing === "lower" || this.doing === "sink" ? "rise" : "stand";
   }
 
   private lastsOf(doing: Doing): number {
-    return { walk: Infinity, aside: (Math.abs(this.route.aside) / ASIDE.step) * ASIDE.lasts, lower: TAKES.lowering, sink: TAKES.sinking, rise: TAKES.rising, stand: Infinity }[doing];
+    return { bend: TAKES.bending, lift: TAKES.lifting, walk: Infinity, aside: (Math.abs(this.route.aside) / ASIDE.step) * ASIDE.lasts, lower: TAKES.lowering, sink: TAKES.sinking, rise: TAKES.rising, stand: Infinity }[doing];
   }
 
   /** How far they have stepped aside, in metres. */
   private get stepped(): number {
-    if (this.doing === "walk") return 0;
+    if (!this.isThere) return 0;
     return this.route.aside * (this.doing === "aside" ? smooth(within(this.since / this.lastsOf("aside"))) : 1);
   }
 
@@ -335,15 +353,11 @@ export class Carrying {
 
   private poseOf(bearer: Bearer): Pose {
     const { standing: stands, walking, aside: stepping, lowering } = movesOf(bearer);
-    const { doing, since } = this;
+    const { doing } = this;
     if (doing === "walk" && this.progress.speed > 0) return heldAt(walking, this.roundOf(bearer));
     if (doing === "aside") return heldAt(stepping, this.stepped / ASIDE.step);
-    const bent = (at: number): Pose => ({ clip: lowering, holds: false, raised: 0, at });
-    if (doing === "lower") return bent(since / TAKES.lowering);
-    if (doing === "sink") return bent(1);
-    if (doing === "rise") return bent(1 - since / TAKES.rising);
     if (doing === "stand") return { ...POSES.stand, holds: false };
-    return { clip: stands, holds: false, raised: 0 };
+    return doing === "walk" ? { clip: stands, holds: false, raised: 0 } : { clip: lowering, holds: false, raised: 0, at: this.bent };
   }
 
   /** How far through their steps a bearer is: as far as they have come, so that no foot slides, and with both feet under them wherever they stop, for which each step is a little longer or shorter. */
@@ -360,19 +374,32 @@ export class Carrying {
   }
 
   private get middle(): Standing {
-    const [front, rear] = [this.placeOf("front"), this.placeOf("rear")];
-    const share = FROM_ITS_MIDDLE.front / APART;
-    return { x: front.x + (rear.x - front.x) * share, z: front.z + (rear.z - front.z) * share, turn: turnToward(rear, front) };
+    return middleOf({ front: this.placeOf("front"), rear: this.placeOf("rear") });
   }
 
   private lying(): Stance {
-    const { x, z, turn } = this.middle;
-    // Head first, so their feet point back.
-    const feet = wayOf(turn + 180);
-    const raised = LIES.high + (CARRIED_HIGH - LIES.high) * this.held;
-    const pose = this.carried.isDead ? { ...LIMP, raised } : { ...POSES.lie, clip: this.isDown ? POSES.lie.clip : CLINGS, raised };
-    return standing({ x: x + feet.x * LIES.aside, z: z + feet.z * LIES.aside, turn: turn + 180 }, pose);
+    return lyingOn(this.middle, this.carried, this.held, this.isDown);
   }
+}
+
+/** Somebody on a stretcher that stands on the ground until these two take it up, each of them at its end. */
+export function waitingOn(carried: Carried, bearers: Bearers<string>, places: Bearers<Standing>): { readonly lies: Stance; readonly litter: Litter } {
+  const at = middleOf(places);
+  return { lies: lyingOn(at, carried, 0, false), litter: { ...bearers, carries: carried.id, held: 0, at, sunk: 0, roped: 0 } };
+}
+
+/** The middle of a stretcher between two who stand here, on the ground; it faces the way they go. */
+function middleOf({ front, rear }: Bearers<Standing>): Standing {
+  const share = FROM_ITS_MIDDLE.front / APART;
+  return { x: front.x + (rear.x - front.x) * share, z: front.z + (rear.z - front.z) * share, turn: turnToward(rear, front) };
+}
+
+/** How somebody lies on a stretcher, head first, so their feet point back. Whoever is wounded clings to it until it `isDown` where their bed is. */
+function lyingOn({ x, z, turn }: Standing, { isDead }: Carried, held: number, isDown: boolean): Stance {
+  const feet = wayOf(turn + 180);
+  const raised = LIES.high + (CARRIED_HIGH - LIES.high) * held;
+  const pose = isDead ? { ...LIMP, raised } : { ...POSES.lie, clip: isDown ? POSES.lie.clip : CLINGS, raised };
+  return standing({ x: x + feet.x * LIES.aside, z: z + feet.z * LIES.aside, turn: turn + 180 }, pose);
 }
 
 /** How fast a stretcher may go at every so many metres of a way, in metres a second: slower the sharper it turns there, and before that no faster than they can slow down for it. */

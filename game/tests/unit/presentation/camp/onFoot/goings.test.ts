@@ -63,6 +63,22 @@ describe("going to another place in the camp", () => {
     expect(goings.isOnTheMove("b")).toBe(false);
   });
 
+  it("has somebody wait elsewhere at once, on foot from there once they are sent back", () => {
+    const goings = camp();
+    goings.settle({ villagers: [], fighters: [at("a", "stand", 2, 0), at("b", "stand", 4, 0)], beds: [] }, null);
+    expect(goings.walkers).toHaveLength(0);
+    goings.waitAt("a", { x: 2, z: 9, turn: 180, doing: "stand" });
+    expect(goings.stanceOf("a")).toMatchObject({ x: 2, z: 9, turn: 180 });
+    expect(goings.ownPlaceOf("a")).toMatchObject({ x: 2, z: 0 });
+    expect(goings.walkers).toHaveLength(0);
+    goings.send("a", null);
+    goings.pass(LOOK);
+    expect(goings.walkers).toHaveLength(1);
+    expect(jumps(watch(goings, ["a"]).of("a"))).toBeLessThan(JUMP);
+    expect(goings.stanceOf("a")).toMatchObject({ x: expect.closeTo(2, 1), z: expect.closeTo(0, 1) });
+    expect(goings.walkers).toHaveLength(0);
+  });
+
   it("lets another go first who is about to leave a passage and stands in the way until then", () => {
     const wall = (x: number) => roundRoom(0.2, 1.8).map((slice) => ({ ...slice, from: { x, z: -15 }, to: { x, z: 6 } }));
     const goings = camp({ things: () => [wall(-0.8), wall(0.8)] });

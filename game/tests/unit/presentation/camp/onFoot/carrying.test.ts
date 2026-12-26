@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APART, Carrying, movesOf } from "../../../../../src/presentation/camp/onFoot/carrying";
+import { APART, Carrying, movesOf, waitingOn } from "../../../../../src/presentation/camp/onFoot/carrying";
 import type { Route } from "../../../../../src/presentation/camp/onFoot/carrying";
 import type { Stance } from "../../../../../src/presentation/camp/onFoot/performer";
 import { RoundedWay } from "../../../../../src/presentation/camp/onFoot/roundedWay";
@@ -11,7 +11,7 @@ const LOOK = 0.05;
 const JUMP = 0.12;
 const STEPS = { front: { stride: 1.4, settles: 0.2 }, rear: { stride: 1.2, settles: 0.6 } };
 const WAY = new RoundedWay([{ x: 0, z: 20 }, { x: 0, z: 0 }, { x: 8, z: 0 }], 2);
-const route = (more: Partial<Route> = {}): Route => ({ way: WAY, from: APART, waitsAt: null, aside: 0, buries: false, ...more });
+const route = (more: Partial<Route> = {}): Route => ({ way: WAY, from: APART, waitsAt: null, aside: 0, buries: false, takesUp: false, ...more });
 const carry = (isDead: boolean, more?: Partial<Route>) => new Carrying({ id: "c", isDead }, { front: "f", rear: "r" }, route(more), STEPS);
 
 interface Look {
@@ -80,6 +80,24 @@ describe("two who carry somebody on a stretcher", () => {
     expect(jumps(down.map(({ carried }) => carried))).toBe(0);
     const heights = looks.map(({ carried }) => carried.pose.raised);
     expect(heights[0]).toBeGreaterThan(heights.at(-1)! + 0.3);
+  });
+
+  it("take it up from the ground where somebody lies there, and stand with it until they are told to go", () => {
+    const carrying = carry(true, { takesUp: true });
+    const { lies, litter } = waitingOn({ id: "c", isDead: true }, { front: "f", rear: "r" }, { front: carrying.stanceOf("f")!, rear: carrying.stanceOf("r")! });
+    expect([carrying.stanceOf("c"), carrying.litter]).toEqual([lies, litter]);
+    const looks = watch(carrying, 6);
+    for (const who of ["front", "rear", "carried"] as const) expect(jumps(looks.map((look) => look[who]))).toBe(0);
+    const held = looks.map((look) => look.litter.held);
+    expect([held[0], held.at(-1), held.toSorted((one, other) => one - other)]).toEqual([0, 1, held]);
+    // They are bent right down when it leaves the ground.
+    const { lowering, standing } = movesOf("front");
+    expect(looks[held.findIndex((share) => share > 0)]!.front.pose).toMatchObject({ clip: lowering });
+    expect(looks[held.findIndex((share) => share > 0)]!.front.pose.at).toBeGreaterThan(0.8);
+    expect([looks.at(-1)!.front.pose.clip, carrying.isStopped, carrying.gone]).toEqual([standing, true, 0]);
+    carrying.giveWay(false);
+    watch(carrying);
+    expect(carrying.isOver).toBe(true);
   });
 
   it("wait where they are to until they are let through", () => {

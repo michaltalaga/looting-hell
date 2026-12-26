@@ -6,12 +6,14 @@ import type { Standing } from "../road/ground";
 import { besideOf } from "../road/ground";
 import type { Pose } from "../road/poses";
 import type { RoadPlan } from "../road/roadPlan";
-import type { Bearers, Gone, Litter, Route, Steps } from "./carrying";
-import { APART, Carrying, liesIn, movesOf } from "./carrying";
+import type { Bearers, Carried, Gone, Litter, Route, Steps } from "./carrying";
+import { APART, Carrying, liesIn, movesOf, waitingOn } from "./carrying";
 import type { Goings } from "./goings";
 import { Gravedigging } from "./gravedigging";
+import { bedRoom } from "./inTheWay";
 import type { Stance } from "./performer";
-import { BY_STRETCHER, startOf, wayToBed, wayToGrave } from "./routes";
+import type { Start } from "./routes";
+import { BY_STRETCHER, fetchedFrom, LIE_IN_SIGHT, startOf, wayToBed, wayToGrave } from "./routes";
 import type { Takes, Track } from "./takingTurns";
 import { LOOKS, takesAlong, willMeet } from "./takingTurns";
 import type { Obstacle } from "./wayRound";
@@ -29,10 +31,12 @@ export interface Helpers {
   readonly carer: string | null;
 }
 
-/** Those who can carry, by their ids: some come out of the gate of Hell with whoever they carry, others are about the camp and walk up there first. */
+/** Those who can carry, by their ids: some come out of the gate of Hell with whoever they carry, others fetch them from there. */
 export interface Hands {
-  readonly atGate: readonly string[];
+  readonly inHell: readonly string[];
   readonly inCamp: readonly string[];
+  /** Whether those from the camp stand ready at the gate, as somebody was expected home; or else they walk up there first. */
+  readonly areReady: boolean;
 }
 
 /** What bringing somebody home needs of the camp. */
@@ -51,7 +55,7 @@ export interface HomecomingPaths {
 
 /** So many are carried at once, at most. */
 export const AT_ONCE = 4;
-/** Those who are carried come out of the gate of Hell this far behind each other, and wait as far behind each other before the cemetery, in metres. */
+/** Those who are carried go down the road this far behind each other, and wait as far behind each other before the cemetery, in metres. */
 const BEHIND = APART + 3.4;
 /** Where the priest stands beside a grave to bless it, and how long that takes, in seconds. */
 const BLESSING = { at: { x: 1.0, out: -0.1, turn: -90 }, takes: 6.6 } as const;
@@ -68,11 +72,19 @@ const BEARERS = ["front", "rear"] as const;
 /** What goes on round somebody who is brought home, one after another. */
 type Doing = "waits" | "carried" | "blessed" | "buried" | "over";
 
+/** Somebody brought home by two: whether those fetch them from the gate of Hell, and stand ready there already. */
+interface Trip {
+  readonly brought: Brought;
+  readonly bearers: Bearers<string>;
+  readonly isFetched: boolean;
+  readonly isExpected: boolean;
+}
+
 interface Homecomer {
   readonly brought: Brought;
   readonly bearers: Bearers<string>;
-  /** Which of the bearers come from the camp, and whether they have been sent up to the gate of Hell yet; the others come out of it with them. */
-  readonly fromCamp: readonly string[];
+  /** Where they are taken up, by how manieth of those who lie at the gate of Hell they are, and whether their bearers have been sent there yet; null for whoever is carried out of the gate. */
+  readonly lies: number | null;
   readonly isSentFor: boolean;
   readonly carrying: Carrying | null;
   readonly doing: Doing;
@@ -102,23 +114,36 @@ export class Homecoming {
 
   /**
    * Has these brought home, those bound for a bed first, each by two of these `hands`, and says who is: nobody where there
-   * are no two. Where there are fewer hands than all of them need, whoever isn't dead is left to walk, and the same two go
-   * back for the next of the dead.
+   * are no two. Whoever is to be fetched lies at the gate of Hell from now on, and those whose bearers stand ready there go
+   * before those who have yet to come out of it. Where there are fewer hands than all of them need, whoever isn't dead is
+   * left to walk, and the same two go back for the next of the dead.
    */
   bring(brought: readonly Brought[], hands: Hands): readonly string[] {
-    const pairs = pairsOf(hands).slice(0, AT_ONCE);
-    const walk = Math.max(0, brought.length - pairs.length);
-    const carried = pairs.length === 0 ? [] : brought.filter((each, index) => "grave" in each || index >= walk);
-    const comers = carried.map((each, index): Homecomer => {
-      const bearers = pairs[index % pairs.length] as Bearers<string>;
-      const isFirst = index < pairs.length;
-      return { brought: each, bearers, fromCamp: [bearers.front, bearers.rear].filter((id) => !isFirst || hands.inCamp.includes(id)), isSentFor: false, carrying: null, doing: "waits", since: 0 };
-    });
+    const trips = tripsOf(brought, hands);
+    const [fetched, free] = [trips.filter(({ isFetched }) => isFetched), this.nextToLie];
+    const comers = trips.map((trip): Homecomer => ({ brought: trip.brought, bearers: trip.bearers, lies: trip.isFetched ? free + fetched.indexOf(trip) : null, isSentFor: trip.isExpected, carrying: null, doing: "waits", since: 0 }));
     this.comers = [...this.comers, ...comers];
-    for (const { brought: { id } } of comers) this.lend(id);
-    for (const { bearers, fromCamp } of comers.slice(0, pairs.length)) for (const bearer of BEARERS) if (!fromCamp.includes(bearers[bearer])) this.lend(bearers[bearer]);
+    for (const comer of comers) this.expect(comer);
     this.seeToGraves();
     return comers.map(({ brought: { id } }) => id);
+  }
+
+  /** Has whoever is to be fetched lie at the gate of Hell, and their bearers stand there if they are ready; those who come out of it aren't seen before they do. */
+  private expect(comer: Homecomer): void {
+    const { brought, bearers, lies, isSentFor } = comer;
+    const { goings } = this.paths;
+    const start = this.startFor(comer);
+    this.lend(brought.id);
+    for (const bearer of BEARERS) {
+      if (lies === null) this.lend(bearers[bearer]);
+      else if (isSentFor) goings.waitAt(bearers[bearer], { ...start[bearer], doing: "stand" });
+    }
+    for (const room of this.roomsOf(comer)) goings.standsInTheWay(room);
+  }
+
+  /** Where the next one lies who is to be fetched: further up than all who still lie at the gate of Hell, so that they aren't in anybody's way. */
+  private get nextToLie(): number {
+    return 1 + Math.max(-1, ...this.comers.filter(({ doing, carrying }) => doing === "waits" || (doing === "carried" && (carrying?.gone ?? 0) < BEHIND)).map(({ lies }) => lies ?? -1));
   }
 
   /** Goes on only with those who are still to be brought to the same place, by two who still can. The rest are where they belong from now on, with nothing more to be seen of how they get there. */
@@ -153,8 +178,11 @@ export class Homecoming {
     this.callCarer();
   }
 
-  /** How somebody is who is carried or carries; null for anybody else, for whoever hasn't come out of the gate yet, for whoever lies in a bed they were brought to, and for the dead once earth covers them. */
+  /** How somebody is who is carried or carries, or lies at the gate of Hell until they are fetched; null for anybody else, for whoever hasn't come out of the gate yet, for whoever lies in a bed they were brought to, and for the dead once earth covers them. */
   stanceOf(id: string): Stance | null {
+    const waits = this.comers.find(({ brought }) => brought.id === id);
+    const lies = waits && this.waitingOf(waits)?.lies;
+    if (lies) return lies;
     const isAtIt = (comer: Homecomer) => comer.doing === "carried" || comer.doing === "blessed" || (comer.brought.id === id && this.isLowered(comer));
     return this.comers.filter(isAtIt).map(({ carrying }) => carrying?.stanceOf(id) ?? null).find((stance) => stance !== null) ?? null;
   }
@@ -166,12 +194,30 @@ export class Homecoming {
 
   /** The stretchers seen in the camp. One that somebody was laid down on stays there as their bed, and one let down into a grave is buried with them. */
   get litters(): readonly Litter[] {
-    return this.comers.flatMap((comer) => (comer.carrying && ("bed" in comer.brought || comer.doing === "carried" || this.isLowered(comer)) ? [comer.carrying.litter] : []));
+    return this.comers.flatMap((comer) => this.waitingOf(comer)?.litter ?? (comer.carrying && ("bed" in comer.brought || comer.doing === "carried" || this.isLowered(comer)) ? [comer.carrying.litter] : []));
   }
 
   /** The room of the stretchers that stand somewhere for a while, or are going to, with their bearers. */
   get rooms(): readonly Room[] {
-    return this.comers.flatMap(({ carrying, doing }) => (carrying && (doing === "carried" || doing === "blessed") ? roomOfStand(carrying) : []));
+    return this.comers.flatMap((comer) => this.roomsOf(comer));
+  }
+
+  private roomsOf(comer: Homecomer): readonly Room[] {
+    const { carrying, doing } = comer;
+    const waits = this.waitingOf(comer);
+    if (waits) return [bedRoom(waits.litter.at)];
+    return carrying && (doing === "carried" || doing === "blessed") ? roomOfStand(carrying) : [];
+  }
+
+  /** Whoever lies at the gate of Hell until they are fetched, and the stretcher under them; null for anybody else, and for one there is no room for in sight until their bearers come. */
+  private waitingOf(comer: Homecomer): ReturnType<typeof waitingOn> | null {
+    const { brought, bearers, lies, isSentFor, doing } = comer;
+    if (doing !== "waits" || lies === null || (lies >= LIE_IN_SIGHT && !isSentFor)) return null;
+    return waitingOn(carriedOf(brought), bearers, this.startFor(comer));
+  }
+
+  private startFor({ lies }: Homecomer): Start {
+    return lies === null ? startOf(this.paths.plan) : fetchedFrom(this.paths.plan, lies);
   }
 
   /** Whether a stretcher stands there in place of a bed, or is on its way there. */
@@ -220,28 +266,30 @@ export class Homecoming {
     return comer.doing === "buried" ? this.buried(comer) : comer;
   }
 
-  /** They come out of the gate behind those who walk, once their bearers are there, with their moves at hand, and those before them are far enough ahead. Nobody is seen to be brought by bearers whose moves can't be had. */
+  /**
+   * Whoever is fetched is taken up as soon as their bearers stand there, and the others come out of the gate of Hell once it
+   * is their turn; both need their moves at hand. Nobody is seen to be brought by bearers whose moves can't be had.
+   */
   private setOff(comer: Homecomer, index: number): Homecomer {
-    const { brought, bearers, fromCamp, isSentFor } = comer;
+    const { brought, bearers, lies, isSentFor } = comer;
+    const { goings } = this.paths;
+    const [start, earlier] = [this.startFor(comer), this.comers.slice(0, index)];
     // All are asked for at once, so that nobody waits for one after another.
     const isReady = [this.paths.hasReady(brought.id, liesIn("grave" in brought)), ...BEARERS.map((bearer) => this.paths.hasReady(bearers[bearer], movesOf(bearer).all))].every(Boolean);
-    const earlier = this.comers.slice(0, index);
-    const before = earlier.at(-1);
-    if (before && before.doing !== "over" && (before.carrying?.gone ?? 0) < BEHIND) return comer;
-    if (fromCamp.length > 0 && !isSentFor) {
+    if (lies !== null && !isSentFor) {
       if (earlier.some((other) => haveSameBearers(other, comer))) return comer;
-      const start = startOf(this.paths.plan);
-      for (const bearer of BEARERS) if (fromCamp.includes(bearers[bearer])) this.paths.goings.send(bearers[bearer], { ...start[bearer], doing: "stand" });
+      for (const bearer of BEARERS) goings.send(bearers[bearer], { ...start[bearer], doing: "stand" });
       return { ...comer, isSentFor: true };
     }
-    if (!isReady || !fromCamp.every((id) => this.paths.goings.isInPlace(id)) || !this.isGateFree(index)) return comer;
+    const areThere = lies === null ? this.isNext(index, start) && this.isGateFree(start, index) : BEARERS.every((bearer) => goings.isInPlace(bearers[bearer]));
+    if (!isReady || !areThere) return comer;
     const steps = { front: this.paths.stepsOf(bearers.front, "front"), rear: this.paths.stepsOf(bearers.rear, "rear") };
     if (!steps.front || !steps.rear) {
       this.callOff(comer, earlier);
       return { ...comer, doing: "over" };
     }
     for (const bearer of BEARERS) this.lend(bearers[bearer]);
-    const carrying = new Carrying({ id: brought.id, isDead: "grave" in brought }, bearers, this.routeOf(comer, index), { front: steps.front, rear: steps.rear });
+    const carrying = new Carrying(carriedOf(brought), bearers, this.routeOf(comer, index), { front: steps.front, rear: steps.rear });
     this.clearTheWay(carrying);
     return { ...comer, carrying, doing: "carried" };
   }
@@ -250,16 +298,27 @@ export class Homecoming {
   private routeOf(comer: Homecomer, index: number, gone?: Gone): Route {
     const { brought } = comer;
     const { plan } = this.paths;
+    const from = { start: this.startFor(comer), gone };
     const around = this.paths.inTheWayOf(brought.id);
     const inLine = this.boundLike(comer, index).filter(({ doing }) => doing !== "over").length;
     const behind = Math.max(0, inLine - 1) * BEHIND;
-    return "grave" in brought ? wayToGrave(plan, graveOf(brought.grave), around, behind, gone) : wayToBed(plan, brought.bed, around, inLine > 0 ? behind : null, gone);
+    return "grave" in brought ? wayToGrave(plan, graveOf(brought.grave), around, behind, from) : wayToBed(plan, brought.bed, around, inLine > 0 ? behind : null, from);
   }
 
-  /** Whether everybody who walks home is out of the gate of Hell, and far enough from it for a stretcher to follow. */
-  private isGateFree(index: number): boolean {
-    const { front, rear } = startOf(this.paths.plan);
-    return !this.paths.goings.isAnybodyToCome && this.isFree([front, rear].map((at) => Array.from({ length: LOOKS_AHEAD }, () => at)), index);
+  /** Whether it is somebody's turn to go down the road: everybody who walks home is out of the gate of Hell and past where they start, and those who go before them are far enough ahead of there. */
+  private isNext(index: number, { front }: Start): boolean {
+    const { goings } = this.paths;
+    if (goings.isAnybodyToCome || goings.walkers.some(({ z }) => z > front.z)) return false;
+    return this.comers.slice(0, index).every(({ bearers, carrying, doing }) => {
+      if (!carrying || doing !== "carried") return doing !== "waits";
+      const last = carrying.stanceOf(bearers.rear);
+      return carrying.gone > 0 && last !== null && last.z < front.z - (BEHIND - APART);
+    });
+  }
+
+  /** Whether nobody is near who has just come out of the gate of Hell. */
+  private isGateFree({ front, rear }: Start, index: number): boolean {
+    return this.isFree([front, rear].map((at) => Array.from({ length: LOOKS_AHEAD }, () => at)), index);
   }
 
   private carried(comer: Homecomer, index: number, seconds: number): Homecomer {
@@ -284,7 +343,8 @@ export class Homecoming {
       this.clearTheWay(carrying);
     }
     if (carrying.isYielding) {
-      if (!carrying.isStopped || !this.mayGoOn(comer, carrying, index, LOOKS_AHEAD + GOES_ON, "goOn")) return;
+      const isTheirTurn = carrying.gone > 0 || this.isNext(index, this.startFor(comer));
+      if (!carrying.isStopped || !isTheirTurn || !this.mayGoOn(comer, carrying, index, LOOKS_AHEAD + GOES_ON, "goOn")) return;
     } else if (carrying.isThere || this.isFree(carrying.ahead(LOOKS_AHEAD, "goOn"), index)) return;
     carrying.giveWay(!carrying.isYielding);
     this.clearTheWay(carrying);
@@ -307,7 +367,7 @@ export class Homecoming {
 
   /** Those brought before somebody to the same kind of place: a bed or a grave. */
   private boundLike({ brought }: Homecomer, index: number): readonly Homecomer[] {
-    return this.comers.slice(0, index).filter((other) => "grave" in other.brought === "grave" in brought);
+    return this.comers.slice(0, index).filter((other) => areBoundAlike(other.brought, brought));
   }
 
   /** Whether it is somebody's turn: whoever is brought to a bed before them lies in it, or the grave before theirs is filled in and theirs is dug, and their bearers are on their way back. */
@@ -383,12 +443,34 @@ export class Homecoming {
   }
 }
 
-/** Two for each stretcher: those at the gate of Hell together, and those in the camp; one of each only where there are no others. */
-function pairsOf({ atGate, inCamp }: Hands): readonly Bearers<string>[] {
-  const inTwos = (ids: readonly string[]) => Array.from({ length: Math.floor(ids.length / 2) }, (_, pair) => ({ front: ids[pair * 2] as string, rear: ids[pair * 2 + 1] as string }));
-  const pairs = [...inTwos(atGate), ...inTwos(inCamp)];
-  return pairs.length > 0 ? pairs : inTwos([...atGate, ...inCamp]);
+/** Who is brought home by whom, in the order they go down the road: first those whose bearers stand ready at the gate of Hell. Those bound for beds stay in the order given, and so do those bound for graves, as nobody can be carried past whoever lies before them. */
+function tripsOf(brought: readonly Brought[], hands: Hands): readonly Trip[] {
+  const pairs = pairsOf(hands).slice(0, AT_ONCE);
+  const walk = Math.max(0, brought.length - pairs.length);
+  const carried = pairs.length === 0 ? [] : brought.filter((each, index) => "grave" in each || index >= walk);
+  const trips = carried.map((each, index): Trip => {
+    const bearers = pairs[index % pairs.length] as Bearers<string>;
+    const isFirst = index < pairs.length;
+    const isFetched = !isFirst || BEARERS.some((bearer) => hands.inCamp.includes(bearers[bearer]));
+    return { brought: each, bearers, isFetched, isExpected: isFetched && isFirst && hands.areReady };
+  });
+  const inTurn = [...trips.filter(({ isExpected }) => isExpected), ...trips.filter(({ isExpected }) => !isExpected)];
+  return inTurn.map((trip, index) => {
+    const before = inTurn.slice(0, index).filter((other) => areBoundAlike(other.brought, trip.brought));
+    return { ...trip, brought: carried.filter((each) => areBoundAlike(each, trip.brought))[before.length] ?? trip.brought };
+  });
 }
+
+/** Two for each stretcher: those in Hell together, and those in the camp; one of each only where there are no others. */
+function pairsOf({ inHell, inCamp }: Hands): readonly Bearers<string>[] {
+  const inTwos = (ids: readonly string[]) => Array.from({ length: Math.floor(ids.length / 2) }, (_, pair) => ({ front: ids[pair * 2] as string, rear: ids[pair * 2 + 1] as string }));
+  const pairs = [...inTwos(inHell), ...inTwos(inCamp)];
+  return pairs.length > 0 ? pairs : inTwos([...inHell, ...inCamp]);
+}
+
+/** Whether both are bound for a bed, or both for a grave. */
+const areBoundAlike = (one: Brought, other: Brought): boolean => "grave" in one === "grave" in other;
+const carriedOf = (brought: Brought): Carried => ({ id: brought.id, isDead: "grave" in brought });
 
 /** Whether two have still to carry somebody, or stand by them, and whether somebody is one of those two. */
 const isAtWork = ({ doing }: Homecomer): boolean => doing === "waits" || doing === "carried" || doing === "blessed";

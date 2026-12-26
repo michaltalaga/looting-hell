@@ -44,6 +44,9 @@ export interface Kept {
   readonly past: (from: GroundPoint, bound: GroundPoint) => readonly GroundPoint[];
 }
 
+/** What somebody is to do elsewhere, and where. */
+export type Errand = Pick<Placement, "x" | "z" | "turn" | "doing">;
+
 const STROLL = 1.2;
 /** So many ways to somebody's place are tried in a second, and before that as many rooms are measured: each takes a few ms, so that is about one for every picture. */
 const TRIES_A_SECOND = 60;
@@ -205,6 +208,11 @@ export class Goings {
     return [...this.goers.values()].some((goer) => !goer.lent && isYetToCome(goer, this.now));
   }
 
+  /** Where everybody is now who goes somewhere on their own feet, or is about to. */
+  get walkers(): readonly GroundPoint[] {
+    return this.about().filter((goer) => !goer.lent && isMoving(goer, this.now)).map((goer) => goer.performer.at(this.now));
+  }
+
   /** Has whoever sets off from now on keep clear of something that goes these ways, starting now, and takes so much room; with none, nobody has to any more. */
   giveWayTo(id: string, tracks: readonly Track[], room: Room): void {
     this.turns.giveWayTo(id, tracks, room, this.now);
@@ -224,13 +232,22 @@ export class Goings {
   }
 
   /** Sends somebody to do something elsewhere, on foot, until they are sent back to where they belong with null. */
-  send(id: string, errand: Pick<Placement, "x" | "z" | "turn" | "doing"> | null): void {
+  send(id: string, errand: Errand | null): void {
     const [goer, own] = [this.goers.get(id), this.own.get(id)];
     if (!goer || !own) return;
     const bound = errand ? { ...own, ...errand } : own;
     if (errand) this.elsewhere.set(id, bound);
     else this.elsewhere.delete(id);
     this.goers = new Map([...this.goers, [id, rebound(goer, bound, this.now)]]);
+  }
+
+  /** Has somebody be elsewhere at once, as if they had been sent there before, until they are sent back. */
+  waitAt(id: string, errand: Errand): void {
+    const own = this.own.get(id);
+    if (!own) return;
+    const bound = { ...own, ...errand };
+    this.elsewhere.set(id, bound);
+    this.goers = new Map([...this.goers, [id, atRest(bound)]]);
   }
 
   /** Where somebody belongs, wherever they are sent for now; null for nobody known here. */

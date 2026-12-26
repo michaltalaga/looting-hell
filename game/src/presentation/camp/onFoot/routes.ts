@@ -4,7 +4,7 @@ import { CEMETERY_GATE } from "../road/cemetery";
 import type { GroundPoint, Standing } from "../road/ground";
 import { besideOf, wayOf } from "../road/ground";
 import type { RoadPlan } from "../road/roadPlan";
-import { BRIDGE } from "../road/roadPlan";
+import { BRIDGE, GATE_FOOT } from "../road/roadPlan";
 import type { Bearers, Gone, Route } from "./carrying";
 import { APART, FROM_ITS_MIDDLE, LIES } from "./carrying";
 import type { Kept } from "./goings";
@@ -25,7 +25,7 @@ const LOOKED_AT = 0.2;
 /** They come out of the gate of Hell from this far before its fire, and leave the road this far past the bridge, in metres. */
 const FROM_THE_FIRE = 1.5;
 const PAST_THE_BRIDGE = 0.6;
-/** Those who take another way from where they have stopped go straight on for so far first, in metres. */
+/** Those who set off with a stretcher, or take another way from where they have stopped, go straight on for so far first, in metres. */
 const STRAIGHT_ON = 1.2;
 /** How wide their bends are, in metres. */
 const BEND = { cemetery: 2.1, bed: 1.8 } as const;
@@ -42,9 +42,29 @@ const BEFORE_BEDS = 4;
 const FILES = [0.55, -0.55] as const;
 const PASSED = 2;
 
+/**
+ * Whoever is to be fetched lies on a stretcher at the gate of Hell, on the level ground before its mouth and just in it: so
+ * far to a side of the road's middle, which leaves room for those who walk down it, and so far up from the gate's foot, in
+ * metres. The first to go lies furthest down, so that nobody is in the way of those before them.
+ */
+const LIE = [{ x: 2, up: 0.1 }, { x: -2, up: 0.1 }, { x: 3.1, up: 0.1 }, { x: -3.1, up: 0.1 }, { x: 2, up: 3.75 }, { x: -2, up: 3.75 }] as const;
+/** From beside the road they are on it so much further down, in metres. */
+const ONTO_THE_ROAD = 5;
+
+/** Where the two stand who set off with a stretcher, each at their end, and whether it stands on the ground until they take it up. */
+export interface Start extends Bearers<Standing> {
+  readonly isOnGround: boolean;
+}
+
+/** From where a stretcher goes: its start, that before the gate's fire unless told otherwise, or where it has come to since. */
+export interface From {
+  readonly start?: Start;
+  readonly gone?: Gone | undefined;
+}
+
 /** The way from the gate of Hell for somebody who walks home, by how manieth they are: down the road, and off it once they are over the bridge or beside where they belong. */
 export function wayHome(plan: RoadPlan, nth: number): Kept {
-  const way = new RoundedWay(downToTheCamp(plan), 0);
+  const way = new RoundedWay(downToTheCamp(plan, startOf(plan)), 0);
   const file = nth === 0 ? 0 : (FILES[nth % FILES.length] as number);
   const at = (along: number) => {
     const middle = way.at(along);
@@ -59,36 +79,46 @@ export function wayHome(plan: RoadPlan, nth: number): Kept {
   };
 }
 
-/** Where the two who are to carry somebody stand at the gate of Hell, before they set off. */
-export function startOf(plan: RoadPlan): Bearers<Standing> {
+/** Where those come from who carry somebody out of the gate of Hell. */
+export function startOf(plan: RoadPlan): Start {
   const way = new RoundedWay(downTheRoad(plan), 0);
-  return { front: way.at(APART), rear: way.at(0) };
+  return { front: way.at(APART), rear: way.at(0), isOnGround: false };
 }
 
-/** From the gate of Hell, or where they have come to, through that of the cemetery and up to a grave, head first. Whoever has others waiting before them waits so much further from the cemetery's gate, in metres. */
-export function wayToGrave(plan: RoadPlan, grave: GroundPoint, inTheWay: readonly Obstacle[], behind: number, gone?: Gone): Route {
+/** So many can lie at the gate of Hell in sight. */
+export const LIE_IN_SIGHT = LIE.length;
+
+/** Where somebody lies who is to be fetched from the gate of Hell, by how manieth there they are: whoever finds no room in sight lies by its fire. */
+export function fetchedFrom(plan: RoadPlan, nth: number): Start {
+  const place = LIE[nth];
+  if (!place) return { ...startOf(plan), isOnGround: true };
+  const [front, rear] = [0, APART].map((behind) => ({ x: plan.gate.x + place.x, z: GATE_FOOT + place.up + behind, turn: 0 })) as [Standing, Standing];
+  return { front, rear, isOnGround: true };
+}
+
+/** From the gate of Hell through that of the cemetery and up to a grave, head first. Whoever has others waiting before them waits so much further from the cemetery's gate, in metres. */
+export function wayToGrave(plan: RoadPlan, grave: GroundPoint, inTheWay: readonly Obstacle[], behind: number, { start = startOf(plan), gone }: From = {}): Route {
   const gate = besideOf(CEMETERY_GATE, AT_THE_GATE);
   const lane = grave.x + BESIDE_GRAVE;
-  const way = roomiest(plan, gate, inTheWay, [{ x: lane, z: gate.z }, { x: lane, z: grave.z + FROM_ITS_MIDDLE.front }], BEND.cemetery, gone);
-  return { way, from: APART, waitsAt: way.nearest(gate) - behind, aside: BESIDE_GRAVE, buries: true };
+  const way = roomiest(downToTheCamp(plan, start), gate, inTheWay, [{ x: lane, z: gate.z }, { x: lane, z: grave.z + FROM_ITS_MIDDLE.front }], BEND.cemetery, gone);
+  return { way, from: APART, waitsAt: way.nearest(gate) - behind, aside: BESIDE_GRAVE, buries: true, takesUp: start.isOnGround };
 }
 
-/** From the gate of Hell, or where they have come to, to where somebody's bed would be, head first from its foot. Whoever has others brought to their beds before them waits for that so far behind the first who waits, in metres; null for whoever needn't wait. */
-export function wayToBed(plan: RoadPlan, bed: Standing, inTheWay: readonly Obstacle[], behind: number | null, gone?: Gone): Route {
+/** From the gate of Hell to where somebody's bed would be, head first from its foot. Whoever has others brought to their beds before them waits for that so far behind the first who waits, in metres; null for whoever needn't wait. */
+export function wayToBed(plan: RoadPlan, bed: Standing, inTheWay: readonly Obstacle[], behind: number | null, { start = startOf(plan), gone }: From = {}): Route {
   const feet = wayOf(bed.turn);
   const alongIt = (far: number): GroundPoint => ({ x: bed.x + feet.x * far, z: bed.z + feet.z * far });
   const foot = alongIt(FROM_ITS_MIDDLE.rear + STRAIGHT_TO_BED - LIES.aside);
-  const way = roomiest(plan, foot, inTheWay, [alongIt(-FROM_ITS_MIDDLE.front - LIES.aside)], BEND.bed, gone);
-  return { way, from: APART, waitsAt: behind === null ? null : Math.max(APART, way.nearest(foot) - BEFORE_BEDS - behind), aside: 0, buries: false };
+  const way = roomiest(downToTheCamp(plan, start), foot, inTheWay, [alongIt(-FROM_ITS_MIDDLE.front - LIES.aside)], BEND.bed, gone);
+  return { way, from: APART, waitsAt: behind === null ? null : Math.max(APART, way.nearest(foot) - BEFORE_BEDS - behind), aside: 0, buries: false, takesUp: start.isOnGround };
 }
 
 /**
- * Down the road and over the bridge, then to a place round whatever is there, and on from it: the first way with room for the
+ * Down the `road` and over the bridge, then to a place round whatever is there, and on from it: the first way with room for the
  * stretcher, or, where there is none, the one with the most. Those who have come some of the way keep to it while there is
  * room on the rest, and turn off it from where they are once something has come to stand there.
  */
-function roomiest(plan: RoadPlan, to: GroundPoint, inTheWay: readonly Obstacle[], on: readonly GroundPoint[], bend: number, gone?: Gone): RoundedWay {
-  const road = downToTheCamp(plan);
+function roomiest(road: readonly GroundPoint[], to: GroundPoint, inTheWay: readonly Obstacle[], on: readonly GroundPoint[], bend: number, gone?: Gone): RoundedWay {
   const isOnRoad = !gone || gone.along < gone.way.nearest(road.at(-1) as GroundPoint);
   const leaves = isOnRoad ? (road.at(-1) as GroundPoint) : gone.way.at(gone.along + STRAIGHT_ON);
   const measured = (way: RoundedWay) => ({ way, room: roomOn(way, isOnRoad ? way.nearest(leaves) : gone.along, to, inTheWay) });
@@ -126,11 +156,12 @@ function roomOn(way: RoundedWay, starts: number, to: GroundPoint, inTheWay: read
   return least;
 }
 
-/** The road from the gate of Hell to where one leaves it, over the bridge. */
-function downToTheCamp(plan: RoadPlan): readonly GroundPoint[] {
+/** From where a stretcher sets off onto the road and down it to where one leaves it, over the bridge. */
+function downToTheCamp(plan: RoadPlan, { front, rear }: Start): readonly GroundPoint[] {
   const { bridge } = plan;
   const leaves = { x: bridge.x, z: bridge.z - BRIDGE.long / 2 - PAST_THE_BRIDGE };
-  return [...downTheRoad(plan).filter(({ z }) => z > leaves.z), leaves];
+  const isPast = ({ z }: GroundPoint) => z < front.z - ONTO_THE_ROAD && z > leaves.z;
+  return [rear, besideOf(front, { x: 0, out: STRAIGHT_ON, turn: 0 }), ...downTheRoad(plan).filter(isPast), leaves];
 }
 
 /** The road from the gate of Hell on. */
