@@ -3,7 +3,7 @@ import { VertexBuffer } from "@babylonjs/core";
 import type { Mesh } from "@babylonjs/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { MusterChoiceModel } from "../../../../src/application/view/viewModel";
-import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
+import { drawnArt, pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
 import { musterAtGate } from "../../../../src/presentation/muster/babylon/musterAtGate";
 import type { MusterView } from "../../../../src/presentation/muster/musterView";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
@@ -58,7 +58,7 @@ afterEach(async () => {
   await stage.leave();
 });
 
-describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("picking a team before the gate in %s", { timeout: PATIENCE_MS }, (_, drawnIn) => {
+describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)], ["squares, drawn by an AI", drawnArt(2)]])("picking a team before the gate in %s", { timeout: PATIENCE_MS }, (_, drawnIn) => {
   beforeAll(() => {
     art = drawnIn;
   });

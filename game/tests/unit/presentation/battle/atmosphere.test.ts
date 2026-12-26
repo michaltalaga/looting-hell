@@ -97,6 +97,23 @@ describe("the air over a board", () => {
     expect(scene.postProcessRenderPipelineManager.supportedPipelines.length).toBe(0);
   });
 
+  it("shows the picture in squares last of all, once it is graded and glows, with or without a pass for that", () => {
+    const passes = () => camera._postProcesses.filter((pass) => pass !== null);
+    const sharp = [true, false].map((bloom) => {
+      const pass = gradePicture(scene, camera, GRIM_GRADE, bloom);
+      const count = passes().length;
+      pass.dispose();
+      return count;
+    });
+    for (const [index, bloom] of [true, false].entries()) {
+      const pass = gradePicture(scene, camera, { ...GRIM_GRADE, squares: 2 }, bloom);
+      expect(passes()).toHaveLength(sharp[index]! + 1);
+      expect(passes().at(-1)?.name).toBe("inSquares");
+      pass.dispose();
+      expect(passes()).toEqual([]);
+    }
+  });
+
   it("still air adds nothing", () => {
     const atmosphere = stillAir({ scene, camera, moon });
     atmosphere.show(BOARD, [glow("lamp", 2, 0.5, null)]);

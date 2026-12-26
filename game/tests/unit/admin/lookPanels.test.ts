@@ -11,7 +11,7 @@ import { FigurePictures } from "../../../admin/stage/figurePictures.ts";
 import type { Version, Versions } from "../../../admin/stage/versions.ts";
 import { FakeView } from "./fakePanelView.ts";
 import { FakePixelFigures } from "./fakePixelFigures.ts";
-import { FULL, pressVersion, twoVersions } from "./stage/fakeVersions.ts";
+import { FULL, pixelVersion, pressVersion, twoVersions } from "./stage/fakeVersions.ts";
 import { tinyFigure, tinyPart } from "./stage/tinyModels.ts";
 
 /** Longer than the panel waits after an edit before it draws again. */
@@ -218,6 +218,25 @@ describe("the version a panel shows", () => {
     mounted(view);
     await shown();
     expect(stage().getAttribute("data-version")).toBe("full");
+  });
+
+  it("is offered as an AI drew it only where the figure has been drawn", async () => {
+    offered = [...offered, { ...pixelVersion("drawn"), pixelArt: false, drawn: true }];
+    const open = (id: string) => {
+      const view = new FakeView("figures", id);
+      view.records.set("figures", [figure(id)]);
+      mounted(view);
+    };
+    const button = () => [...versions().querySelectorAll("button")].find(({ textContent }) => textContent === "drawn")!;
+    open("newcomer");
+    expect(button().hidden).toBe(true);
+    stop!();
+    host.remove();
+    open("matriarch");
+    expect(button().hidden).toBe(false);
+    button().click();
+    await vi.waitFor(() => expect(stage().getAttribute("data-version")).toBe("drawn"));
+    await vi.waitFor(() => expect(reads.filter((url) => url.includes("/drawn/matriarch.glb"))).toHaveLength(1));
   });
 
   it("can't be chosen for what was never made in pixel art, which stays in full quality", async () => {

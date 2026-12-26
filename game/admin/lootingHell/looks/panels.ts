@@ -91,13 +91,15 @@ function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stag
   const draw = () => {
     const record = view.content().get(view.collection)?.find((candidate) => candidate["id"] === view.recordId);
     const scene: Scene = record ? describe(record, view, pixels) : { figures: [], notes: [] };
-    const pixelArt = picker.current.pixelArt ? scene.pixelArt?.() : undefined;
-    // What was never made in pixel art is shown at its best.
-    const seenIn = pixelArt ? picker.current : versions[0];
-    const { figures, notes: said } = pixelArt ?? scene;
+    picker.offer((version) => !version.drawn || scene.drawn !== undefined);
+    const { current } = picker;
+    const asAsked = current.drawn ? scene.drawn?.() : current.pixelArt ? scene.pixelArt?.() : undefined;
+    // What was never made in pixel art, or never drawn, is shown at its best.
+    const seenIn = asAsked ? current : versions[0];
+    const { figures, notes: said } = asAsked ?? scene;
     picker.element.hidden = !scene.pixelArt;
-    tag.hidden = scene.simple !== true || pixelArt !== undefined;
-    stage.sayWork(pixelArt?.making ?? "");
+    tag.hidden = scene.simple !== true || asAsked !== undefined;
+    stage.sayWork(asAsked?.making ?? "");
     notes.replaceChildren(...said.map((note) => Object.assign(document.createElement("li"), { textContent: note })));
     const next = JSON.stringify([figures, seenIn.id]);
     if (next === shown) return;

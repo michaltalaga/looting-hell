@@ -31,7 +31,7 @@ const NOT_SHOWN: Readonly<Record<string, RegExp>> = {
 const modelsOf = (figures: readonly Figure[]) => figures.flatMap(({ model, worn = [], attached = [] }) => [model, ...worn.map((piece) => piece.model), ...attached.map((part) => part.model)]);
 const leavesOf = (nodes: readonly MenuNode[]): MenuLeaf[] => nodes.flatMap((node) => (node.kind === "leaf" ? [node] : leavesOf(node.nodes)));
 
-/** Every model that a page the menu leads to shows, in either version, every piece the wardrobe offers, and the foes' figures, whose pages are in no menu until it is settled where foes are composed. */
+/** Every model that a page the menu leads to shows, in any version, every piece the wardrobe offers, and the foes' figures, whose pages are in no menu until it is settled where foes are composed. */
 async function shownModels(): Promise<Set<string>> {
   const content = lootingHellContent(standardRuleset(), { problems: () => [] }, drawnDesign(), []);
   const records = await gameRecords(content);
@@ -39,11 +39,11 @@ async function shownModels(): Promise<Set<string>> {
     if (place.kind !== "record") return [];
     const record = records.get(place.collection)?.find((candidate) => candidate["id"] === place.id);
     const scene = record && SCENES[place.collection]?.(record, new FilesView(place.collection, place.id, records), gamePixels());
-    return scene ? modelsOf([...scene.figures, ...(scene.pixelArt?.().figures ?? [])]) : [];
+    return scene ? modelsOf([...scene.figures, ...(scene.pixelArt?.().figures ?? []), ...(scene.drawn?.().figures ?? [])]) : [];
   });
   const foes = (records.get("figures") ?? []).flatMap((figure) => {
-    const { figures, pixelArt } = figureScene(figure, new FilesView("figures", idOf(figure), records), gamePixels());
-    return modelsOf([...figures, ...(pixelArt?.().figures ?? [])]);
+    const { figures, pixelArt, drawn } = figureScene(figure, new FilesView("figures", idOf(figure), records), gamePixels());
+    return modelsOf([...figures, ...(pixelArt?.().figures ?? []), ...(drawn?.().figures ?? [])]);
   });
   return new Set([...onPages, ...foes, ...BODIES.flatMap((body) => piecesFor(body).map((piece) => wardrobeModel(body.id, piece)))]);
 }

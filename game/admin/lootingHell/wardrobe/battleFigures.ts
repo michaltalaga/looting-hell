@@ -29,7 +29,7 @@ export type HasModel = (address: string) => boolean;
 /** Where the models made of the figures are on the site, a folder for each look. */
 export const BATTLE_MODELS = "/models/trial/dressed";
 /** The looks the game may draw a figure in, each with a model of its own (`src/themes/trialBattle/dressedModels.ts`). */
-export const BATTLE_LOOKS = ["smooth", "pixel", "sculpted"] as const;
+export const BATTLE_LOOKS = ["smooth", "pixel", "sculpted", "drawn"] as const;
 export type BattleLook = (typeof BATTLE_LOOKS)[number];
 
 /** What `handling` says of a figure that holds nothing it fights with. */

@@ -1,9 +1,17 @@
 import { Color3, CreateGround, PBRMaterial, StandardMaterial } from "@babylonjs/core";
 import type { BaseTexture, Camera, Mesh, Scene, Texture } from "@babylonjs/core";
-import type { FighterLight } from "../../battle/babylon/fighterLight";
+import type { FighterLight, FighterLightFactory } from "../../battle/babylon/fighterLight";
 import { litForTheViewer, surroundings } from "../../battle/babylon/fighterLight";
 import { takeLights } from "../../battle/babylon/lightCap";
 import type { CampDress } from "./campDrawing";
+
+/** What ordinary 3D may be drawn with: how its fighters are lit, and how many page pixels wide the squares of the picture are, if it is drawn in squares. */
+export interface SmoothStyle {
+  readonly fighterLight: FighterLightFactory;
+  readonly squares?: number;
+}
+/** Fighters as they are modelled, in a picture as sharp as the screen. */
+export const AS_MODELLED: SmoothStyle = { fighterLight: litForTheViewer };
 
 /** How many lights shine on the camp's things at once: the sky's, the moon's, the gate's and the gathering place's. */
 const LIGHTS = 4;
@@ -17,9 +25,9 @@ const PAPER = { lit: new Color3(0.2, 0.17, 0.13), own: new Color3(0.19, 0.168, 0
 const SPOT = { width: 1.25, dark: 0.8 } as const;
 
 /** The camp's things as their models are, in ordinary 3D. `spot`: a soft round spot, shared, not owned; `keyed`: things that stand still take the fighters' own light too. */
-export function smoothDress(scene: Scene, camera: Camera, spot: Texture, keyed = false): CampDress & { readonly fighters: FighterLight } {
+export function smoothDress(scene: Scene, camera: Camera, spot: Texture, { fighterLight }: SmoothStyle, keyed = false): CampDress & { readonly fighters: FighterLight } {
   const mirrored = surroundings(scene);
-  const fighters = litForTheViewer(scene, camera);
+  const fighters = fighterLight(scene, camera);
   return {
     fighters,
     footSpot: softShadow(scene, spot),

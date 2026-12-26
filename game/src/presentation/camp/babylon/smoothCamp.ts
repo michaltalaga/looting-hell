@@ -13,6 +13,7 @@ import { Clods } from "./raising/dust";
 import { SoftDust } from "./raising/softDust";
 import { Rings } from "./rings";
 import { roadGround } from "./roadGround";
+import type { SmoothStyle } from "./smoothDress";
 import { smoothDress } from "./smoothDress";
 import { softVapour, VapourSheet } from "./vapour";
 
@@ -48,7 +49,7 @@ interface Lights {
 }
 
 /** The camp in ordinary 3D, at dusk, lit by the gate's fire. */
-export const smoothCamp: CampDrawingMaker = (scene, place) => new SmoothCamp(scene, place);
+export const smoothCamp = (style: SmoothStyle): CampDrawingMaker => (scene, place) => new SmoothCamp(scene, place, style);
 
 class SmoothCamp implements CampDrawing {
   readonly fighters: FighterLight;
@@ -71,14 +72,14 @@ class SmoothCamp implements CampDrawing {
   private stirred = false;
   private sinceShadows = 0;
 
-  constructor(scene: Scene, { plan, lamp, throat, viewer, daylight = 1 }: CampPlace) {
+  constructor(scene: Scene, { plan, lamp, throat, viewer, daylight = 1 }: CampPlace, style: SmoothStyle) {
     this.scene = scene;
     scene.activeCamera = viewer;
     scene.clearColor = Color4.FromColor3(Color3.FromHexString(HAZE.colour).toLinearSpace(), 1);
     scene.fogMode = Scene.FOGMODE_EXP2;
     scene.fogDensity = HAZE.thickness;
     scene.fogColor = Color3.FromHexString(HAZE.colour).toLinearSpace();
-    gradePicture(scene, viewer, CAMP_GRADE, true);
+    gradePicture(scene, viewer, { ...CAMP_GRADE, squares: style.squares }, true);
     this.lampAt = lamp.clone();
     this.daylight = daylight;
     this.lights = this.light(throat, lamp);
@@ -88,7 +89,7 @@ class SmoothCamp implements CampDrawing {
     roadGround(scene, plan);
     const spot = softSpot(scene);
     fillAir(scene, spot, throat.add(EMBERS_FROM));
-    ({ fighters: this.fighters, footSpot: this.footSpot, still: this.still, paper: this.paper } = smoothDress(scene, viewer, spot));
+    ({ fighters: this.fighters, footSpot: this.footSpot, still: this.still, paper: this.paper } = smoothDress(scene, viewer, spot, style));
     this.rings = new Rings(scene);
     this.falling = softShaft(scene);
     this.rising = new VapourSheet(scene, viewer, softVapour(scene));

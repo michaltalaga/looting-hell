@@ -46,6 +46,16 @@ describe("the switch between versions", () => {
     expect(told).toEqual([pixel, flat, FULL, flat, pixel]);
   });
 
+  it("shows the first while the one chosen isn't offered, and the one chosen again once it is", () => {
+    press(pixel.label);
+    picker.offer((version) => version !== pixel);
+    expect(picker.current).toBe(FULL);
+    expect(pressed()).toEqual([FULL.label]);
+    expect(buttons().find((button) => button.textContent === pixel.label)!.hidden).toBe(true);
+    picker.offer(() => true);
+    expect(picker.current).toBe(pixel);
+  });
+
   it("leaves the switch of another view as it is", () => {
     const other = new VersionSwitch(document, twoVersions().versions, () => told.push(FULL));
     press(pixel.label);

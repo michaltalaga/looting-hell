@@ -120,7 +120,7 @@ describe("the trial battle", () => {
   it("draws the hex battle's looks with the figures made for each, opening in ordinary 3D", () => {
     const { bright: looks, grimdark } = trialLooks({ read, modelUrl: () => null }, openingOnBand(1280, 800));
     expect(looks.map((look) => look.id)).toEqual(expect.arrayContaining([FIRST_TRIAL_LOOK, "pixel-3", "pixel-3-perspective"]));
-    const others: Readonly<Record<string, TrialFigures>> = { [FIRST_TRIAL_LOOK]: TRIAL_FIGURES.smooth, "pixel-3-old-figures": TRIAL_FIGURES.pixelByScript };
+    const others: Readonly<Record<string, TrialFigures>> = { [FIRST_TRIAL_LOOK]: TRIAL_FIGURES.smooth, drawn: TRIAL_FIGURES.drawn, "pixel-3-old-figures": TRIAL_FIGURES.pixelByScript };
     for (const look of looks) {
       expect(existsSync(join(PUBLIC, look.picture as string)), look.id).toBe(true);
       for (const recruitId of KINDS) expect(look.figureOf({ fighter: fighterOf("a", "south", { recruitId }), warbandTypeId: "trial-band", figure: recruitId, look: null, fitOf: () => null })).toBe((others[look.id] ?? TRIAL_FIGURES.pixel)(recruitId));
@@ -151,7 +151,7 @@ describe("the trial battle", () => {
   });
 });
 
-describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURES.pixel], ["pixel art by script", TRIAL_FIGURES.pixelByScript]] as const)("the figures on trial made for %s", (_look, figureOf) => {
+describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURES.pixel], ["pixel art by script", TRIAL_FIGURES.pixelByScript], ["the look with drawings", TRIAL_FIGURES.drawn]] as const)("the figures on trial made for %s", (_look, figureOf) => {
   let engine: NullEngine;
   let scene: Scene;
   let library: ModelLibrary;

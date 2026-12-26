@@ -35,7 +35,7 @@ test("how fast fighters move in battle is chosen on the title screen or in the c
 test("the look of the game is chosen on the title screen or in the camp, and is the same in both", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("menuitem", { name: "Options" }).click();
-  await expect(looks(page).getByRole("button")).toHaveText(["3D", "Pixel 2", "Pixel 3", "Pixel 4"]);
+  await expect(looks(page).getByRole("button")).toHaveText(["3D", "Pixel 2", "Pixel 3", "Pixel 4", "Drawn"]);
   await expect(chosen(looks(page))).toHaveText("3D");
   await looks(page).getByRole("button", { name: "Pixel 2" }).click();
   await expect(chosen(looks(page))).toHaveText("Pixel 2");

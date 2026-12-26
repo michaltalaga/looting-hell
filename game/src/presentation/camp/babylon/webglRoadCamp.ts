@@ -13,7 +13,7 @@ import { CampStudio } from "./campStudio";
 import { roadCampScene } from "./roadCampScene";
 import type { CampDrawnWith } from "./roadCampScene";
 
-export { pixelArt, smoothArt } from "./campArt";
+export { drawnArt, pixelArt, smoothArt } from "./campArt";
 
 const webglEngine = (canvas: HTMLCanvasElement) => new Engine(canvas, true, { stencil: true }, true);
 

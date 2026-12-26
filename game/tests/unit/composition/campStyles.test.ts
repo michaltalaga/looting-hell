@@ -15,11 +15,11 @@ describe("the camp's styles", () => {
   });
 
   it("draw every fighter as the figure made for that style, and take the camp's moves for it", () => {
-    const [smooth, ...pixels] = styles;
+    const [smooth, ...others] = styles;
     for (const { id: warband, recruits } of LOOTING_HELL.warbandTypes) {
       for (const { id } of recruits) {
         const plain = smooth?.looks.lookFor(warband).figureOf({ recruitId: id });
-        for (const { looks } of pixels) {
+        for (const { looks } of others) {
           const figure = looks.lookFor(warband).figureOf({ recruitId: id });
           expect(figure && isMade(figure.body), id).toBe(true);
           expect(figure?.body).not.toBe(plain?.body);

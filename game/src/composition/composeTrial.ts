@@ -7,6 +7,7 @@ import type { RecruitType, WarbandType } from "../domain/model/warband";
 import type { RepeatableRandom } from "../domain/ports/randomSource";
 import type { HellLight } from "../presentation/battle/babylon/atmosphere/hellAtmosphere";
 import { HELL_DAY, HELL_DUSK, HellAtmosphere } from "../presentation/battle/babylon/atmosphere/hellAtmosphere";
+import { drawnForTheViewer } from "../presentation/battle/babylon/drawnFighters";
 import { litForTheViewer } from "../presentation/battle/babylon/fighterLight";
 import { slabGround } from "../presentation/battle/babylon/slabGround";
 import type { BoardLook } from "../presentation/battle/boardLook";
@@ -27,6 +28,7 @@ import type { LookSources, Setting3D } from "./boardLooks";
 import { boardLooks, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "./boardLooks";
 import type { ComposedTactics } from "./composeTactics";
 import { composeTactics } from "./composeTactics";
+import { DRAWN_ID, DRAWN_SQUARES } from "./pixelSizes";
 import { TRIAL_FIGURES } from "./trialFigures";
 
 /** How many fighters a side may bring: its dressed figures and hell's creatures once, or every figure there is, as many as two whole bands would. */
@@ -78,8 +80,12 @@ export function composeTrial({ fightersASide, place, ...host }: TrialHost): Comp
 }
 
 /** The smooth 3D look's board, cut out along its hexes and adrift in hell, as the pixel looks show theirs, its fighters lit so that the player sees them. */
-const adriftInHell = (light: HellLight): Setting3D => ({ ground: slabGround(gridOf), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true, light }), fighterLight: litForTheViewer });
+const adriftInHell = (light: HellLight, fighterLight = litForTheViewer): Setting3D => ({ ground: slabGround(gridOf), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true, light }), fighterLight });
+/** The same in squares, for fighters that an AI drew. */
+const drawnInHell = (light: HellLight): Setting3D => adriftInHell({ ...light, grade: { ...light.grade, squares: DRAWN_SQUARES } }, drawnForTheViewer);
 
+/** What the looks that aren't pixel art draw the figures on trial as. */
+const FIGURES_IN: Readonly<Record<string, TrialFigures>> = { [FIRST_TRIAL_LOOK]: TRIAL_FIGURES.smooth, [DRAWN_ID]: TRIAL_FIGURES.drawn };
 /** The pixel look that is offered a second time with the figures made by script alone, to compare them with those sculpted for pixels. */
 const COMPARED_LOOK = "pixel-3";
 const OLD_FIGURES = { id: `${COMPARED_LOOK}-old-figures`, name: "Pixel 3 old figures", picture: `textures/boards/${COMPARED_LOOK}-old-figures.webp` } as const;
@@ -95,9 +101,9 @@ export function trialLooks(sources: LookSources, opening: OpeningSight): Readonl
 
 /** The hex battle's looks, the pixel ones with and without perspective, each drawing the figures on trial as made for it; and one of them once more with the old figures. In ordinary 3D the scenery is the one made grim, as the figures are. */
 function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper): readonly BoardLook[] {
-  const looks = boardLooks(sources, { setting: adriftInHell(light), sights, depths: [PIXELS_FLAT, PIXELS_IN_PERSPECTIVE], smoothModels: grimScenery });
+  const looks = boardLooks(sources, { setting: adriftInHell(light), drawnSetting: drawnInHell(light), sights, depths: [PIXELS_FLAT, PIXELS_IN_PERSPECTIVE], smoothModels: grimScenery });
   return [
-    ...looks.map((look) => drawing(look, look.id === FIRST_TRIAL_LOOK ? TRIAL_FIGURES.smooth : TRIAL_FIGURES.pixel)),
+    ...looks.map((look) => drawing(look, FIGURES_IN[look.id] ?? TRIAL_FIGURES.pixel)),
     ...looks.filter(({ id }) => id === COMPARED_LOOK).map((look) => ({ ...drawing(look, TRIAL_FIGURES.pixelByScript), ...OLD_FIGURES })),
   ];
 }

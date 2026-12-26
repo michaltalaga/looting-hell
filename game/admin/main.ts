@@ -30,7 +30,7 @@ import { Workspace } from "./editor/workspace.ts";
 import { lootingHellContent } from "./lootingHell/content.ts";
 import { drawnDesign } from "./lootingHell/fighters/drawn/drawnDesign.ts";
 import { battlefieldPanel } from "./lootingHell/terrain/battlefieldPanel.ts";
-import { GAME_VERSIONS } from "./lootingHell/looks/gameLooks.ts";
+import { GAME_VERSIONS, PLACE_VERSIONS } from "./lootingHell/looks/gameLooks.ts";
 import { lootingHellPanels, stageViewer } from "./lootingHell/looks/panels.ts";
 import { fighterPictures } from "./lootingHell/looks/pictures.ts";
 import { IN_GAME_MADE_FROM, MadePixelFigures } from "./lootingHell/looks/pixelFigures.ts";
@@ -57,7 +57,7 @@ const battlefields = battlefieldPanel({
     const looks = trialLooks({ read: loadModel, modelUrl }, opening).grimdark;
     return ({ id, pixelArt }) => startingChoice(looks, pixelArt ? id : FIRST_TRIAL_LOOK, null);
   },
-  versions: GAME_VERSIONS,
+  versions: PLACE_VERSIONS,
 });
 /** What the game's own models of dressed figures for pixel art were made from. */
 const madeInGame = (await (await fetch(IN_GAME_MADE_FROM)).json()) as Json;

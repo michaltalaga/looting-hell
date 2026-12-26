@@ -136,6 +136,18 @@ describe("a figure's and a warband's page", () => {
     expect(pixelArt![0]!.moves!.map(({ clip }) => clip)).toEqual(figures[0]!.moves!.map(({ id }) => id));
   });
 
+  it("show a figure as an AI drew it, with the moves it has at its best, and a band so only when all of it has been drawn", () => {
+    const [drawn, never] = [figure("matriarch"), figure("newcomer")];
+    const { figures, drawn: shown } = figureScene(drawn, viewOf("figures", "matriarch"));
+    const [inGame] = shown!().figures;
+    expect(inGame!.model).toContain("/drawn/matriarch.glb");
+    expect(inGame!.moves!.map(({ label }) => label)).toEqual(figures[0]!.moves!.map(({ label }) => label));
+    expect(figureScene(never, viewOf("figures", "newcomer")).drawn).toBeUndefined();
+    const bandOf = (...recruits: readonly JsonObject[]) => bandScene({ id: "mob", recruits: recruits.map((each) => ({ id: each["id"]!, name: "One", figure: each })) }, viewOf("warbands", "mob"));
+    expect(bandOf(drawn).drawn).toBeDefined();
+    expect(bandOf(drawn, never).drawn).toBeUndefined();
+  });
+
   it("show the fighter type the user turned to last, the first until then", () => {
     const view = viewOf("warbands", "mob");
     const band: JsonObject = { id: "mob", recruits: [{ id: "a", name: "First", figure: figure("halberdier") }, { id: "b", name: "Second", figure: figure("halberdier") }] };

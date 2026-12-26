@@ -13,8 +13,8 @@ const SCREENSHOT_TAKEN = { timeout: 60_000 };
 const ENEMY_TURN = { timeout: 120_000 };
 /** Where on the board, as a share of its height from the top, to look for the lit deployment hexes. */
 const ZONE_SEARCH = [0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5];
-/** The page's pixels an art pixel takes, by look. */
-const PIXEL_SIZES = { "pixel-2": 2, "pixel-3": 3, "pixel-4": 4 } as const;
+/** The page's pixels an art pixel, or a square of the picture, takes, by look. */
+const PIXEL_SIZES = { drawn: 2, "pixel-2": 2, "pixel-3": 3, "pixel-4": 4 } as const;
 /** How far above a fighter's name tag to click to reach a hex two or three steps in front of them, in pixels. */
 const STEP_AHEAD = 10;
 /** How far to the side of the hex straight ahead to look for a free one, in pixels: about a hex either way. */

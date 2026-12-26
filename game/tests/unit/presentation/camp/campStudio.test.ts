@@ -6,7 +6,7 @@ import type { StudioCanvasFactory } from "../../../../src/presentation/battle/ba
 import { POSES } from "../../../../src/presentation/camp/road/poses";
 import { withCubeTextures } from "../../support/cubeTextures";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
-import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
+import { drawnArt, pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
 import { CAMP_CLIPS, LOOK } from "./campFixtures";
 
 const PIXEL = 3;
@@ -30,7 +30,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(PIXEL)]])("the camp's studio in %s", (_, { studio: studioArt }) => {
+describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(PIXEL)], ["squares, drawn by an AI", drawnArt(PIXEL)]])("the camp's studio in %s", (_, { studio: studioArt }) => {
   it("takes a tall picture of a fighter, whole or wounded, and frees what drew it", async () => {
     const studio = new CampStudio(makeCanvas, read, studioArt);
     const pictures = await Promise.all([studio.fighter(LOOK, { recruitId: "rioter" }, false, null), studio.fighter(LOOK, { recruitId: "rioter" }, true, null)]);
@@ -67,6 +67,13 @@ describe("how large the studio's pictures are", () => {
     vi.stubGlobal("devicePixelRatio", 2);
     expect(studio.sizeFor(USUAL, ROOM)).toEqual({ width: 600, height: 396 });
     vi.unstubAllGlobals();
+  });
+
+  it("is as many points as the room has where the picture is drawn in squares, or the page would blur them", () => {
+    vi.stubGlobal("devicePixelRatio", 2);
+    expect(drawnArt(PIXEL).studio.sizeFor(USUAL, ROOM)).toEqual({ width: 602, height: 400 });
+    vi.unstubAllGlobals();
+    expect(drawnArt(PIXEL).studio.sizeFor(USUAL, null)).toEqual(USUAL);
   });
 
   it("keeps enough pixels in a low room to tell what is shown", () => {

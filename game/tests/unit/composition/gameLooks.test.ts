@@ -10,8 +10,8 @@ import { modelPath } from "../../../src/presentation/battle/modelCatalogue";
 const PUBLIC = join(import.meta.dirname, "../../../public");
 
 describe("the game's looks", () => {
-  it("are ordinary 3D first, then pixel art in three sizes, each with a picture for its card", () => {
-    expect(GAME_LOOKS.map(({ id }) => id)).toEqual(["3d", "pixel-2", "pixel-3", "pixel-4"]);
+  it("are ordinary 3D first, then pixel art in three sizes, then fighters that an AI drew, each with a picture for its card", () => {
+    expect(GAME_LOOKS.map(({ id }) => id)).toEqual(["3d", "pixel-2", "pixel-3", "pixel-4", "drawn"]);
     for (const { id, picture } of GAME_LOOKS) expect(existsSync(join(PUBLIC, picture ?? "none")), id).toBe(true);
   });
 
@@ -24,7 +24,7 @@ describe("the game's looks", () => {
 
   it("each draw a battle too, in pixel art with perspective, as the camp has it", () => {
     const { grimdark } = trialLooks({ read: () => Promise.reject(new Error("no such file")), modelUrl: modelPath }, { yaw: 0, metresHigh: 10 } as never);
-    expect(GAME_LOOKS.map((look) => boardLookIn(grimdark, look).id)).toEqual(["3d", "pixel-2-perspective", "pixel-3-perspective", "pixel-4-perspective"]);
+    expect(GAME_LOOKS.map((look) => boardLookIn(grimdark, look).id)).toEqual(["3d", "pixel-2-perspective", "pixel-3-perspective", "pixel-4-perspective", "drawn"]);
     expect(() => boardLookIn(grimdark, { id: "woodcut" })).toThrow(Error);
   });
 });

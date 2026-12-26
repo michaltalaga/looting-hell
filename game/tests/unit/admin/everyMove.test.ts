@@ -18,13 +18,13 @@ const ABOUT = ["idle-shift", "idle-look"];
 const lootingHell = lootingHellContent(standardRuleset(), { problems: () => [] }, drawnDesign(), []);
 const records = await gameRecords(lootingHell);
 
-/** Each of these records with the figures it is shown as, in every version; in pixel art, only where the game's model shows it as it is now. */
+/** Each of these records with the figures it is shown as, in every version, as an AI drew it too; in pixel art, only where the game's model shows it as it is now. */
 function shown(all: readonly JsonObject[], scene: Describe) {
   return all.map((record) => {
     const id = idOf(record);
-    const { figures, pixelArt } = scene(record, new FilesView("models", id, records), gamePixels());
+    const { figures, pixelArt, drawn } = scene(record, new FilesView("models", id, records), gamePixels());
     const inPixels = pixelArt?.();
-    return { id, figures, pixelArt: inPixels && inPixels.making === undefined ? inPixels.figures : [] };
+    return { id, figures, pixelArt: inPixels && inPixels.making === undefined ? inPixels.figures : [], drawn: drawn?.().figures ?? [] };
   });
 }
 
@@ -50,13 +50,13 @@ describe("the moves a page can show", () => {
     }
   });
 
-  it("are the same for a dressed figure in pixel art as in full quality", () => {
+  it("are the same for a dressed figure in pixel art, and as an AI drew it, as in full quality", () => {
     const figures = shown(figuresIn(records).map(({ figure }) => figure), figureScene).filter(({ pixelArt }) => pixelArt.length > 0);
     expect(figures.length).toBeGreaterThan(0);
-    for (const { id, figures: [figure], pixelArt } of figures) {
+    for (const { id, figures: [figure], pixelArt, drawn } of figures) {
       const moves = figure?.moves?.map((move) => move.id) ?? [];
       expect(moves, id).toEqual(expect.arrayContaining([...EVERYONES, ...ABOUT, "dodge", "knockback", "get-up"]));
-      for (const { model } of pixelArt) expect(clipsOf(model).sort(), id).toEqual([...moves].sort());
+      for (const { model } of [...pixelArt, ...drawn]) expect(clipsOf(model).sort(), id).toEqual([...moves].sort());
     }
   });
 });

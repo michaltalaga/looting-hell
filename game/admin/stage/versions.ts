@@ -6,6 +6,8 @@ export interface Version {
   readonly label: string;
   /** Whether it shows what was made for pixel art, where a thing has it: otherwise the best there is. */
   readonly pixelArt: boolean;
+  /** Whether it shows figures as an AI drew them, where they have been: only what has such figures is offered it. */
+  readonly drawn?: boolean;
   /** How a 3D view draws in it. */
   readonly look: StageLookFactory;
   /** The same seen without perspective, where that is a choice: a thing then keeps its size however far off it stands. */
@@ -22,7 +24,9 @@ export type Versions = readonly [Version, ...Version[]];
  */
 export class VersionSwitch {
   readonly element: HTMLElement;
+  private readonly first: Version;
   private chosen: Version;
+  private isOffered: (version: Version) => boolean = () => true;
   private inPerspective = true;
   private readonly buttons: readonly { readonly version: Version; readonly button: HTMLButtonElement }[];
   private readonly perspective: HTMLButtonElement;
@@ -30,7 +34,7 @@ export class VersionSwitch {
 
   /** `changed` is told whenever another version is to be shown. */
   constructor(document: Document, versions: Versions, changed: () => void) {
-    this.chosen = versions[0];
+    this.first = this.chosen = versions[0];
     this.changed = changed;
     this.buttons = versions.map((version) => ({ version, button: pressable(document, version.label, () => this.choose(version, this.inPerspective)) }));
     this.perspective = pressable(document, "Perspective", () => this.choose(this.chosen, !this.inPerspective));
@@ -42,7 +46,18 @@ export class VersionSwitch {
 
   /** The version to show now. */
   get current(): Version {
-    return this.inPerspective ? this.chosen : (this.chosen.flat ?? this.chosen);
+    const { inUse } = this;
+    return this.inPerspective ? inUse : (inUse.flat ?? inUse);
+  }
+
+  /** Offers only the versions that this says yes to: the one chosen is in use again once it is offered again, the first meanwhile. */
+  offer(isOffered: (version: Version) => boolean): void {
+    this.isOffered = isOffered;
+    this.mark();
+  }
+
+  private get inUse(): Version {
+    return this.isOffered(this.chosen) ? this.chosen : this.first;
   }
 
   private choose(version: Version, inPerspective: boolean): void {
@@ -55,9 +70,13 @@ export class VersionSwitch {
   }
 
   private mark(): void {
-    for (const { version, button } of this.buttons) button.setAttribute("aria-pressed", String(version === this.chosen));
+    const { inUse } = this;
+    for (const { version, button } of this.buttons) {
+      button.hidden = !this.isOffered(version);
+      button.setAttribute("aria-pressed", String(version === inUse));
+    }
     this.perspective.setAttribute("aria-pressed", String(this.inPerspective));
-    (this.perspective.parentElement as HTMLElement).hidden = !this.chosen.flat;
+    (this.perspective.parentElement as HTMLElement).hidden = !inUse.flat;
   }
 }
 

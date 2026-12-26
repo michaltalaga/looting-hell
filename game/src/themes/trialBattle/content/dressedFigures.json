@@ -106,6 +106,27 @@
           }
         }
       ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/arquebusier.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/arquebus.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
     }
   },
   "bonesetter": {
@@ -263,6 +284,43 @@
           }
         }
       ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/brute.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/mallet.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/wardrobe/held/cleaver.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
     }
   },
   "camp-follower": {
@@ -313,6 +371,27 @@
       "held": [
         {
           "model": "models/trial/dressed/sculpted/held/knife.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/camp-follower.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/knife.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -393,6 +472,27 @@
           }
         }
       ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/captain.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/two-handed-sword.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
     }
   },
   "clerk-devil": {
@@ -443,6 +543,27 @@
       "held": [
         {
           "model": "models/trial/dressed/sculpted/held/knife.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/clerk-devil.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/knife.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -523,6 +644,27 @@
           }
         }
       ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/double-pay.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/two-handed-sword.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
     }
   },
   "drillmaster": {
@@ -583,6 +725,27 @@
       "held": [
         {
           "model": "models/trial/dressed/sculpted/held/knife.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/drummer.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/knife.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -721,6 +884,43 @@
           }
         }
       ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/fiend.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/cleaver.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/wardrobe/held/cleaver.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
     }
   },
   "goat-preacher": {
@@ -771,6 +971,27 @@
       "held": [
         {
           "model": "models/trial/dressed/sculpted/held/handbell.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/goat-preacher.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/handbell.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -851,6 +1072,27 @@
           }
         }
       ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/hag.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/ladle.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
     }
   },
   "halberdier": {
@@ -901,6 +1143,27 @@
       "held": [
         {
           "model": "models/trial/dressed/sculpted/held/halberd.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/halberdier.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/halberd.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -981,6 +1244,27 @@
           }
         }
       ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/hooded-skull.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/ladle.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
     }
   },
   "hypocrite": {
@@ -1046,6 +1330,27 @@
           }
         }
       ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/hypocrite.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/mallet.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
     }
   },
   "imp": {
@@ -1096,6 +1401,27 @@
       "held": [
         {
           "model": "models/trial/dressed/sculpted/held/knife.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/imp.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/knife.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -1186,6 +1512,27 @@
           }
         }
       ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/looter.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/knife.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
     }
   },
   "malebranche": {
@@ -1251,6 +1598,27 @@
           }
         }
       ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/malebranche.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/halberd.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
     }
   },
   "masked-brute": {
@@ -1301,6 +1669,27 @@
       "held": [
         {
           "model": "models/trial/dressed/sculpted/held/mallet.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/masked-brute.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/mallet.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -1429,6 +1818,43 @@
           }
         }
       ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/matriarch.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/frying-pan.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/wardrobe/held/cleaver.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
     }
   },
   "nailed-skeleton": {
@@ -1482,6 +1908,28 @@
       "held": [
         {
           "model": "models/trial/dressed/sculpted/held/notched-sword.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/nailed-skeleton.glb",
+      "fleshless": true,
+      "held": [
+        {
+          "model": "models/wardrobe/held/notched-sword.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -1595,6 +2043,43 @@
         },
         {
           "model": "models/trial/dressed/sculpted/held/knife.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/pig-butcher.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/cleaver.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/wardrobe/held/knife.glb",
           "bone": "socket_hand_l",
           "fit": {
             "turn": {
@@ -1749,6 +2234,27 @@
           }
         }
       ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/ringer.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/handbell.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
     }
   },
   "rioter": {
@@ -1799,6 +2305,27 @@
       "held": [
         {
           "model": "models/trial/dressed/sculpted/held/frying-pan.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/rioter.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/frying-pan.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -1867,6 +2394,28 @@
       "held": [
         {
           "model": "models/trial/dressed/sculpted/held/notched-sword.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/skeleton.glb",
+      "fleshless": true,
+      "held": [
+        {
+          "model": "models/wardrobe/held/notched-sword.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {

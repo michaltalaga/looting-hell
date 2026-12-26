@@ -1,11 +1,13 @@
 import { Color4, ColorCurves, DefaultRenderingPipeline, ImageProcessingConfiguration } from "@babylonjs/core";
 import type { Camera, Scene } from "@babylonjs/core";
+import { inSquares } from "./inSquares";
 
-/** How a picture is graded: film-like tone mapping, how bright, how much contrast, how dark its corners, and the tint of its shadows and highlights. */
+/** How a picture is graded: film-like tone mapping, how bright, how much contrast, how dark its corners, the tint of its shadows and highlights, and how many page pixels wide the squares are that it is drawn in, if it is. */
 export interface Grade {
   readonly exposure: number;
   readonly contrast: number;
   readonly vignette: number;
+  readonly squares?: number;
   readonly curves: Readonly<Partial<Record<"globalSaturation" | "shadowsHue" | "shadowsDensity" | "shadowsSaturation" | "highlightsHue" | "highlightsDensity" | "highlightsSaturation", number>>>;
 }
 
@@ -42,14 +44,18 @@ export function gradePicture(scene: Scene, camera: Camera, grade: Grade, bloom: 
   grading.vignetteColor = new Color4(0, 0, 0, 0);
   grading.colorCurvesEnabled = true;
   grading.colorCurves = Object.assign(new ColorCurves(), grade.curves);
-  if (!bloom) {
-    grading.applyByPostProcess = false;
-    return {
-      dispose() {
-        // No pass was added.
-      },
-    };
-  }
+  const passes = bloom ? [glowing(scene, camera)] : [];
+  if (!bloom) grading.applyByPostProcess = false;
+  if (grade.squares) passes.push(inSquares(camera, grade.squares));
+  return {
+    dispose() {
+      for (const pass of passes) pass.dispose();
+    },
+  };
+}
+
+/** The pass that makes bright parts glow and smooths edges. */
+function glowing(scene: Scene, camera: Camera): { dispose(): void } {
   const pipeline = new DefaultRenderingPipeline("grading", true, scene, [camera]);
   pipeline.imageProcessingEnabled = true;
   pipeline.fxaaEnabled = true;

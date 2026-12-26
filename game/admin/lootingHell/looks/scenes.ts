@@ -4,6 +4,7 @@ import { grimScenery, isGrimId } from "../../../src/presentation/battle/grimScen
 import { injured } from "../../../src/presentation/battle/injuredFigure.ts";
 import { trialFiguresFor3D, trialFiguresForPixels } from "../../../src/presentation/battle/trialFigure.ts";
 import type { TrialFigures } from "../../../src/presentation/battle/trialFigure.ts";
+import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels.ts";
 import { asArray, idOf, isJsonObject, objectAt, textOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
 import type { PanelView } from "../../editor/schema.ts";
@@ -26,13 +27,15 @@ export interface Scene {
   readonly figures: readonly Figure[];
   /** As the game's pixel looks draw it, where they can. Asked for only when it is to be shown, as what isn't made yet is then made. */
   readonly pixelArt?: () => PixelArt;
+  /** Its figures as an AI drew them on their models (`pipeline/drawn/`), where they have been drawn. */
+  readonly drawn?: () => PixelArt;
   /** Whether nothing better was made yet than the simple models drawn for pixel art. */
   readonly simple?: boolean;
   /** What can't be shown yet, and why. */
   readonly notes: readonly string[];
 }
 
-/** A scene in pixel art. */
+/** A scene in pixel art, or drawn. */
 export interface PixelArt {
   readonly figures: readonly Figure[];
   /** Said while some of the figures still show as they were, as they are being made as they are now. */
@@ -55,6 +58,13 @@ const HELD_IN_PIXELS = "/trial/dressed/sculpted/held/";
 /** What a model for pixel art calls the body itself, among the pieces it is made of. */
 const BODY_PIECE = "body";
 const MAKING = "Making it in pixel art…";
+const DRAWN_NOTE = "As an AI last drew it: what was changed since shows once it is drawn again.";
+
+/** A figure as the content has it, and as it is shown at its best. */
+interface OwnedFigureShown {
+  readonly own: JsonObject;
+  readonly figure: Figure;
+}
 
 const figuresNow = (view: PanelView): readonly JsonObject[] => figuresIn(view.content()).map(({ figure }) => figure);
 const figureRecord = (view: PanelView, id: string): JsonObject | undefined => figuresNow(view).find((figure) => idOf(figure) === id);
@@ -96,6 +106,16 @@ function sculptedAs({ model: body, part, worn = [], attached = [], moves = [], l
   };
 }
 
+/** Figures as an AI drew them; nothing where one of them hasn't been. */
+function figuresDrawn(shown: readonly OwnedFigureShown[]): Pick<Scene, "drawn"> {
+  const drawn = shown.flatMap(({ own, figure: { label, moves = [] } }) => {
+    const { [idOf(own)]: made } = DRESSED_MODELS.drawn;
+    const inGame = made && TRIAL_FIGURES.drawn(idOf(own));
+    return inGame ? [{ ...figureInGame(inGame), moves: moves.map((move) => ({ ...move, clip: move.id })), label }] : [];
+  });
+  return drawn.length === shown.length ? { drawn: () => ({ figures: drawn, notes: [DRAWN_NOTE] }) } : {};
+}
+
 /** Several scenes in pixel art as one, side by side. */
 function sideBySide(scenes: readonly PixelArt[]): PixelArt {
   const making = scenes.find((scene) => scene.making !== undefined)?.making;
@@ -133,7 +153,7 @@ function holderOf(view: PanelView, id: string): JsonObject | undefined {
 /** A figure dressed from the wardrobe, as its choices stand now. */
 export const figureScene: Describe = (record, view, pixels) => {
   const figure = figureNow(view, record);
-  return { figures: [figure], pixelArt: () => figureInPixels(record, figure, pixels), notes: [] };
+  return { figures: [figure], pixelArt: () => figureInPixels(record, figure, pixels), ...figuresDrawn([{ own: record, figure }]), notes: [] };
 };
 
 /** A model fighters and foes are made of: every build of one to be dressed, side by side, in as little as they may have on; or a creature. */
@@ -181,7 +201,7 @@ function fighters(recruits: readonly JsonObject[], view: PanelView, pixels: Pixe
     const own = objectAt(recruit, "figure");
     return { own, figure: { ...figureNow(view, own), label: textOf(recruit["name"], idOf(recruit)) } };
   });
-  return { figures: shown.map(({ figure }) => figure), pixelArt: () => sideBySide(shown.map(({ own, figure }) => figureInPixels(own, figure, pixels))), notes: [] };
+  return { figures: shown.map(({ figure }) => figure), pixelArt: () => sideBySide(shown.map(({ own, figure }) => figureInPixels(own, figure, pixels))), ...figuresDrawn(shown), notes: [] };
 }
 
 const recruitsOf = (warband: JsonObject): JsonObject[] => asArray(warband["recruits"]).filter(isJsonObject);
