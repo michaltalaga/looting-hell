@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowed, apartFrom, between, COMING_IN, lookingAt, movedBy, nearerBy, NEAREST, overGraves, turnedBy, watching } from "../../../../src/presentation/camp/road/campView";
+import { aboveOf, allowed, apartFrom, between, COMING_IN, lookingAt, movedBy, nearerBy, NEAREST, overGraves, turnedBy, watching } from "../../../../src/presentation/camp/road/campView";
 import { layCemetery } from "../../../../src/presentation/camp/road/cemetery";
 import type { CampView } from "../../../../src/presentation/camp/road/campView";
 
@@ -7,7 +7,10 @@ import type { CampView } from "../../../../src/presentation/camp/road/campView";
 const GRAVES = 40;
 const SPOT = { x: 6, z: 30, up: 3 };
 /** Where the viewer's eyes are over the ground, were it level. */
-const eyeOf = ({ x, z, away, turn, tilt }: CampView) => ({ x: x - Math.sin(turn) * away * Math.cos(tilt), z: z - Math.cos(turn) * away * Math.cos(tilt) });
+const eyeOf = (view: CampView) => {
+  const level = view.away * Math.cos(aboveOf(view));
+  return { x: view.x - Math.sin(view.turn) * level, z: view.z - Math.cos(view.turn) * level };
+};
 
 describe("looking about the camp", () => {
   it("goes up to a spot notch by notch, the spot coming to the middle on the way, and no nearer than it may", () => {
@@ -30,6 +33,13 @@ describe("looking about the camp", () => {
     expect(apartFrom(whole, COMING_IN)).toBeCloseTo(0);
     // There is no further back.
     expect(apartFrom(nearerBy(whole, -5, null), COMING_IN)).toBeCloseTo(0);
+  });
+
+  it("looks down as far from near as from afar, past the band to the gate at first and straight at what it has gone up to", () => {
+    const near = nearerBy(movedBy(COMING_IN, 4, 20), 30, SPOT);
+    expect(near.tilt).toBe(COMING_IN.tilt);
+    expect(aboveOf(near)).toBeCloseTo(near.tilt);
+    expect(aboveOf(COMING_IN)).toBeGreaterThan(COMING_IN.tilt + 0.1);
   });
 
   it("nears what it looks at where it is given no spot", () => {

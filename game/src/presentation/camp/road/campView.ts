@@ -10,7 +10,7 @@ export interface CampView extends GroundPoint {
   readonly away: number;
   /** How far to the right of straight up the road they look, in radians. */
   readonly turn: number;
-  /** How far down they look at it, in radians, were the ground level: up a hill they see as much of it as elsewhere. */
+  /** How far down they look, in radians: the same from far and near, uphill and over whatever stands in the way, until the player changes it (`aboveOf` says from how high they look). */
   readonly tilt: number;
   /** How far beside it they look, when it isn't to be where in the picture it usually is. */
   readonly gaze?: Gaze;
@@ -31,8 +31,10 @@ export interface SpotSeen extends GroundPoint {
 const USUAL_UP = 1;
 /** Where the viewer stands who comes in, from the middle of the band: so far off, and so high over what they look at, in metres. */
 export const ENTRANCE = { off: 26, over: 8 } as const;
+/** From as far off as they came in, the viewer looks past the band to the gate: so much higher than at what they look at, in radians. Near to it, they look straight at it. */
+const LOOKS_PAST = 0.213;
 /** The whole camp, as it is first seen. */
-export const COMING_IN: CampView = { x: 0, z: 0, up: USUAL_UP, away: Math.hypot(ENTRANCE.off, ENTRANCE.over), turn: 0, tilt: Math.atan2(ENTRANCE.over, ENTRANCE.off) };
+export const COMING_IN: CampView = { x: 0, z: 0, up: USUAL_UP, away: Math.hypot(ENTRANCE.off, ENTRANCE.over), turn: 0, tilt: Math.atan2(ENTRANCE.over, ENTRANCE.off) - LOOKS_PAST };
 
 /** How near to what they look at the viewer may come, in metres; no further off than they came in. */
 export const NEAREST = 4;
@@ -57,7 +59,7 @@ const LOOKED_AT_FROM = 13;
 /** Whoever watches a building stands near the road, so that no other is before it: this far from its middle at most, in metres, where they are among the band, and this far once they are over the stream. */
 const BY_THE_ROAD = { band: 10, hill: 3.5 } as const;
 /** The graves are looked at from higher, so that no row hides the next, and from further off, in radians and metres: all of a yard, or one grave. They lie from here on to the left, and a yard's middle is here along the road. */
-const GRAVES = { from: -16, middle: -2.4, tilt: 0.51, yard: 23.6, one: 19 } as const;
+const GRAVES = { from: -16, middle: -2.4, tilt: 0.33, yard: 23.6, one: 19 } as const;
 
 /** The nearest view to one that the viewer may have, with the cemetery going so many metres to the left. */
 export function allowed(view: CampView, graves: number): CampView {
@@ -109,7 +111,7 @@ export function lookingAt(view: CampView, { x, z }: GroundPoint): CampView {
 /** Looks at something for longer from so many metres off, further than the viewer goes on their own if need be: from the road, as high as they came in. */
 export function watching({ x, z, up }: SpotSeen, away: number): CampView {
   const { tilt } = COMING_IN;
-  const level = away * Math.cos(tilt);
+  const level = away * Math.cos(aboveOf({ tilt, away }));
   const aside = BY_THE_ROAD.band + (BY_THE_ROAD.hill - BY_THE_ROAD.band) * shareOf(z - level, -STREAM.z, STREAM.z);
   return { x, z, up, away, tilt, turn: Math.asin(held((x - held(x, -aside, aside)) / level, -1, 1)) };
 }
@@ -132,6 +134,11 @@ export function between(one: CampView, other: CampView, share: number): Required
     tilt: mix(one.tilt, other.tilt),
     gaze: { turn: mix(from.turn, to.turn), down: mix(from.down, to.down) },
   };
+}
+
+/** How steeply down from the viewer's eyes what they look at is, in radians, where nothing has them stand higher. */
+export function aboveOf({ tilt, away }: Pick<CampView, "tilt" | "away">): number {
+  return tilt + LOOKS_PAST * shareOf(away, NEAREST, COMING_IN.away);
 }
 
 /** How different two views are: 0 for the same one, a metre and a radian counting alike. */
