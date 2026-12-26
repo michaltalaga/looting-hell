@@ -61,8 +61,18 @@ const DRUMS = "war-drums/horde.opus";
 
 const drum = (at: number, gain: number): Cut => ({ file: DRUMS, from: 0, to: 0.9, at, gain, filter: "afade=t=out:st=0.15:d=0.75" });
 const HEART = "heart/heartbeat-slow.flac";
-/** One of the two blows of a heart's beat as it is heard from inside the body: deep and dull, yet with enough over the deepest for a laptop's loudspeakers to play. */
-const heartblow = (from: number, to: number, at: number, gain: number): Cut => ({ file: HEART, from, to, at, gain, filter: `${slowed(0.82)},equalizer=f=150:width_type=q:w=1:g=8,lowpass=f=600,acompressor=threshold=0.06:ratio=4:attack=1:release=60` });
+/**
+ * One of the two blows of a heart's beat as it is heard from inside the body, so deep (`rate`) and so long: it swells for a moment,
+ * as a blow that begins at once is heard as a tick, and has overtones enough for a laptop's loudspeakers, which play nothing so deep.
+ */
+const heartblow = (rate: number, seconds: number, at: number, gain: number): Cut => ({
+  file: HEART,
+  from: 0.295,
+  to: 0.55,
+  at,
+  gain,
+  filter: `${slowed(rate)},highpass=f=50,afade=t=in:d=0.02,afade=t=out:st=${seconds * 0.35}:d=${seconds * 0.65},equalizer=f=150:width_type=q:w=1:g=8,volume=16dB,asoftclip=type=tanh,lowpass=f=500,lowpass=f=500`,
+});
 /** When a title of a battle's opening slams down, after it is first shown (`battleSplash.css`): what it opens to lands with it. */
 const TITLE_SLAMS = 0.42;
 /** Seconds from one stroke of the great bell to the next, as its recording was made. */
@@ -196,8 +206,8 @@ export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
   deploy: each("falls/boots-leather-jump-01.flac", "falls/boots-leather-jump-02.flac", "falls/boots-leather-jump-03.flac"),
 
   "round-drum": [fading(0.5, drum(0, 0), drum(0.42, -4))],
-  // Its two blows are as close as a racing heart's, so that a beat is over before the next even at its fastest.
-  heartbeat: [shot(heartblow(0, 0.2, 0, -7), heartblow(0.29, 0.5, 0.23, 0))],
+  // Lub-dub: a deep blow and a shorter, higher one, nearly as loud and close behind, so that they are heard as two of one beat however fast it races (`heart.ts`).
+  heartbeat: [shot(heartblow(0.85, 0.2, 0, 0), heartblow(1.1, 0.14, 0.2, -2.5))],
   "soul-leaves": [
     { ...fading(1.1, { file: "wind/wind.opus", from: 36, to: 38.4, filter: `${slowed(0.8)},highpass=f=300` }, { file: MAN, from: 14.48, to: 15.98, at: 0.3, gain: -7, filter: `${slowed(0.7)},${FAR_OFF}` }), fadeIn: 0.5 },
   ],
