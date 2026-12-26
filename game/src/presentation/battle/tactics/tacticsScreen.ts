@@ -11,6 +11,7 @@ import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { PartDefinition } from "../../../domain/model/look";
 import type { Unsubscribe } from "../../../domain/ports/eventBus";
 import { adminTools, forAdmin } from "../../dom/adminTools";
+import { SHOWS_MORE } from "../../dom/cameraKeys";
 import { el } from "../../dom/elements";
 import type { EngineFactory } from "../babylon/battleStage";
 import { BattleViewport, woundMeter } from "../battleViewport";
@@ -32,8 +33,6 @@ import "./tactics.css";
 const PERCENT = 100;
 /** The colour of the player's crest, the gold their fighters' light is of. */
 const CREST_COLOUR = "#e0a43a";
-/** Held to see which hexes can be walked on and which are closed. Tab is left for a map. */
-const GROUND_KEY = "AltLeft";
 
 /** What a turn-based battle's screen draws besides the battle: its grid, and the scenery and parts its models need. */
 export interface TacticsScene {
@@ -86,7 +85,7 @@ export class TacticsScreen implements TacticalView {
     const { canvas, tags, frameRate } = this.viewport;
     this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, tags, this.slots.bar, this.slots.panel, this.slots.hint, this.slots.banner, frameRate);
     root.append(this.element);
-    this.viewport.attach({ click: (x, y) => this.clickAt(x, y), key: (code) => this.key(code), holdable: [GROUND_KEY] });
+    this.viewport.attach({ click: (x, y) => this.clickAt(x, y), key: (code) => this.key(code), holdable: [SHOWS_MORE] });
   }
 
   /** The board as drawn now. */
@@ -166,7 +165,7 @@ export class TacticsScreen implements TacticalView {
     const { battle } = scene;
     // The battle waits while its end is being picked, so that nobody falls meanwhile.
     if (!this.endTray.isOpen && !this.history.isOpen) battle.frame(seconds);
-    battle.lookOverGround(this.viewport.isHeld(GROUND_KEY));
+    battle.lookOverGround(this.viewport.isHeld(SHOWS_MORE));
     const shown = battle.shown;
     this.playOpening(seconds, shown.board);
     this.playEnding(seconds, shown.board);

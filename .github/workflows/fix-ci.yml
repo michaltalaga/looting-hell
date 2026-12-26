@@ -1,20 +1,21 @@
 # Runs Claude Code once when CI announces that main failed its tests (main-failed), through project-template's
 # shared workflow, which also holds the security checks: Claude fixes main and announces the change, or opens an
-# issue saying why it can't, and closes it once CI passes again (main-passed). Needs the Actions secret CLAUDE_CODE_OAUTH_TOKEN.
-# It does the same for work that couldn't get into main (branch-failed), on its branch to-main/<topic>, until that is merged (branch-merged).
+# issue saying why it can't. Needs the Actions secret CLAUDE_CODE_OAUTH_TOKEN.
+# It does the same for work that couldn't get into main (branch-failed), on its branch to-main/<topic>.
+# Once that passes, the run that passed ends a fix still under way and closes the issues about it, so this runs only when something failed.
 name: Fix CI
 # In the Actions list, a run says what it does, not the name of the event that started it.
-run-name: "${{ endsWith(github.event.action, '-failed') && 'CI failed, Claude fixes it' || 'CI passed, nothing to fix' }}: ${{ github.event.client_payload.title || github.event.client_payload.commit }}"
+run-name: "CI failed, Claude fixes it: ${{ github.event.client_payload.title || github.event.client_payload.commit }}"
 
 on:
   repository_dispatch:
-    types: [main-failed, main-passed, branch-failed, branch-merged]
+    types: [main-failed, branch-failed]
 
-# One fix at a time, for the newest result: once a newer commit passes there is nothing left to fix (main-passed ends
-# the fix under way and closes the issues about it), and one that fails is fixed in place of the older. Each branch on its
+# One fix at a time, for the newest result: a newer commit that fails is fixed in place of the older, and one that passes
+# leaves nothing to fix: the run that passed ends the fix under way by a job in this same group. Each branch on its
 # way into main is fixed on its own, beside the others.
 concurrency:
-  group: fix-ci-${{ startsWith(github.event.action, 'branch-') && github.event.client_payload.branch || 'main' }}
+  group: fix-ci-${{ github.event.client_payload.branch || 'main' }}
   cancel-in-progress: true
 
 permissions:
