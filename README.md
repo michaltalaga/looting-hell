@@ -26,7 +26,7 @@ Add `?seed=123` to the URL to make every roll repeatable. Campaigns are saved by
 
 ### Deploy to Cloudflare
 
-Every push to `main` runs the tests in GitHub Actions. When they pass, the branch `live` moves forward to that commit, and Cloudflare Workers Builds deploys it to https://lootinghell.com by running `npm run deploy` in `game`. Only CI moves `live`; never push to it by hand. A push that changes only docs, workflows, tests or prototypes doesn't deploy.
+Work is pushed to a branch `to-main/<topic>`, where GitHub Actions run the tests and merge it into `main` when they pass; where that made something new of it, they test `main` too. When `main` has passed, the branch `live` moves forward to that commit, and Cloudflare Workers Builds deploys it to https://lootinghell.com by running `npm run deploy` in `game`. Only CI moves `live`; never push to it by hand. A push that changes only docs, workflows, tests or prototypes doesn't deploy.
 
 All Cloudflare settings are code in `game/wrangler.jsonc` and `game/wrangler.builds.jsonc`, and `npm run deploy` applies both. The details, and what a Claude cloud session can and can't do, are in `.claude/rules/cloudflare.md`.
 

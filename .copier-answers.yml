@@ -1,6 +1,6 @@
 # Written by Copier; don't edit by hand. Pull in the changes of this and every other template with:
 #   node scripts/update-templates.ts
-_commit: db3eb47
+_commit: 87f39da
 _src_path: gh:michaltalaga/project-template
 app_dir: game
 node_version: '26'
@@ -11,3 +11,4 @@ project_description: 'An original browser skirmish game in a dark-fantasy ruined
     battles in 3D.'
 project_name: Looting Hell
 project_slug: looting-hell
+test_before_main: true
