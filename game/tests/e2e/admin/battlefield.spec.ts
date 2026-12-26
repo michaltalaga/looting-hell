@@ -64,6 +64,21 @@ test("a battlefield's page shows one, then the next, and back, in full quality o
   await expect.poll(async () => (await picture(page)).equals(unlit), DRAWN).toBe(false);
 });
 
+test("a battlefield is shown in every size a mission may ask for, fuller of props the larger it is", async ({ page }) => {
+  await open(page, "street", "Street with houses");
+  const sizes = page.getByRole("group", { name: "Size" }).getByRole("button");
+  await expect(sizes).toHaveText(["Small", "Medium", "Large"]);
+  const counts: number[] = [];
+  for (const size of await sizes.all()) {
+    await size.click();
+    await expect(size).toHaveAttribute("aria-pressed", "true");
+    await shown(page);
+    counts.push(await pieces(page));
+  }
+  expect(counts).toEqual([...new Set(counts)].sort((a, b) => a - b));
+  expect(counts).toHaveLength(3);
+});
+
 test("a battlefield gets a new prop, seen on it at once and checked before it is saved", async ({ page }) => {
   await open(page, "cave", "Cave");
   const before = await pieces(page);

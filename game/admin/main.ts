@@ -52,7 +52,8 @@ const loadModel = async (url: string) => new Uint8Array(await (await fetch(url))
 /** Battlefields as a mission opens on them, in the look it opens in and in its pixel looks. */
 const battlefields = battlefieldPanel({
   makeEngine: boardEngine,
-  make: (terrain, props, number) => composeBattlefield(terrain, props, new SeededRandom(number)),
+  sizes: LOOTING_HELL.battlefield?.sizes ?? [],
+  make: (terrain, props, number, size) => composeBattlefield(terrain, props, new SeededRandom(number), size),
   looks: (modelUrl, opening) => {
     const looks = trialLooks({ read: loadModel, modelUrl }, opening).grimdark;
     return ({ id, pixelArt }) => startingChoice(looks, pixelArt ? id : FIRST_TRIAL_LOOK, null);

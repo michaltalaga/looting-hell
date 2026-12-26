@@ -30,7 +30,7 @@ import { StandardTacticalRules } from "../rules/battle/tactics/standardTacticalR
 import { charging, flanking } from "../rules/battle/tactics/strikeEdges";
 import { TacticalAi } from "../rules/battle/tactics/tacticalAi";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
-import { battlefieldOf, gridOf } from "./battlefieldProviders";
+import { battlefieldOf, gridOf, inSize } from "./battlefieldProviders";
 
 /** The player's side, which sets up along the south edge and acts first, and the computer's. */
 const PLAYER_SIDE = "south";
@@ -81,7 +81,8 @@ export interface ComposedTactics {
 export function composeTactics(host: TacticsHost): ComposedTactics {
   const theme = host.theme ?? LOOTING_HELL;
   const { battlefield, generator } = battlefieldOf(theme);
-  const terrain = pickFrom(host.random, terrainsFor(host.encounter, battlefield.terrains));
+  const size = battlefield.sizes?.find(({ id }) => id === host.encounter?.size);
+  const terrain = inSize(pickFrom(host.random, terrainsFor(host.encounter, battlefield.terrains)), size);
   const board = generator.generate(terrain, battlefield.props, host.random);
   const space = gridOf(board);
   const tactics = new StandardTacticalRules();

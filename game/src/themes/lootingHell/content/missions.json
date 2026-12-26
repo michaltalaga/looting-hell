@@ -31,6 +31,7 @@
     "terrains": [
       "black-chapel"
     ],
+    "size": "medium",
     "guards": {
       "name": "the hypocrites' procession",
       "groups": [
@@ -64,6 +65,7 @@
     "terrains": [
       "mammons-vault"
     ],
+    "size": "large",
     "guards": {
       "name": "Mammon's clerks and wardens",
       "groups": [
@@ -100,6 +102,7 @@
     "terrains": [
       "malebolge"
     ],
+    "size": "medium",
     "guards": {
       "name": "the Malebranche",
       "groups": [
@@ -133,6 +136,7 @@
       "siege-of-dis",
       "street-of-dis"
     ],
+    "size": "medium",
     "guards": {
       "name": "the defaulter's bodyguard",
       "groups": [

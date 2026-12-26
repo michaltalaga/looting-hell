@@ -104,13 +104,20 @@ export interface PropRule {
 /** What the ground of a battlefield mostly is. */
 export type Soil = "grass" | "earth" | "rock" | "ash" | "brimstone" | "ice" | "flesh" | "flagstone" | "mire" | "marsh" | "sand" | "blight";
 
+/** How much ground a battlefield takes, in metres: `width` from west to east, `depth` from south to north. */
+export interface FieldRoom {
+  readonly width: number;
+  readonly depth: number;
+}
+
 /** A kind of battlefield, such as a street with houses or a cave. */
 export interface TerrainType {
   readonly id: string;
   readonly name: string;
   /** The board's overall shape: a layout's name, such as a street down the middle. */
   readonly layout: string;
-  readonly size: { readonly width: number; readonly depth: number };
+  /** Its own size, in metres, which its props are counted for: made larger, it gets more of them. */
+  readonly size: FieldRoom;
   readonly soil: Soil;
   readonly ground: string;
   readonly mood: Mood;
@@ -119,7 +126,17 @@ export interface TerrainType {
   readonly props: readonly PropRule[];
 }
 
+/** A size a mission may ask a battlefield to be made in, in cells: `across` from west to east, `along` from the first side's edge to the second's. */
+export interface FieldSize {
+  readonly id: string;
+  readonly name: string;
+  readonly across: number;
+  readonly along: number;
+}
+
 export interface BattlefieldContent {
   readonly terrains: readonly TerrainType[];
+  /** The sizes battlefields come in besides each terrain's own, which is the small one. */
+  readonly sizes?: readonly FieldSize[];
   readonly props: readonly PropDefinition[];
 }

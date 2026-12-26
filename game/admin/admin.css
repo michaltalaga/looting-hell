@@ -1800,6 +1800,11 @@ button.stage-reset {
   touch-action: none;
 }
 
+/* Its sizes stand at the left, across from its looks */
+.version-switch.battlefield-sizes {
+  margin-left: 0;
+}
+
 .battlefield-number {
   color: var(--gold);
   font-size: 13px;

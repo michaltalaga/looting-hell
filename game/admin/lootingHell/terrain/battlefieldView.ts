@@ -18,6 +18,12 @@ export interface BattlefieldTurns {
   back(): void;
 }
 
+/** What stands over the top of the picture: what switches between the battlefield's sizes, and between the looks it is drawn in. */
+export interface BattlefieldSwitches {
+  readonly sizes: HTMLElement;
+  readonly versions: HTMLElement;
+}
+
 /** A battlefield on the page, drawn as the game draws it in the look given, with buttons that go from one to the next. */
 export class BattlefieldView {
   private readonly element: HTMLElement;
@@ -29,15 +35,14 @@ export class BattlefieldView {
   private look: BoardLook;
   private field: EmptyBattlefield | null = null;
 
-  /** `versions` switches between the looks, over the top of the picture. */
-  constructor(host: HTMLElement, makeEngine: EngineFactory, look: BoardLook, turns: BattlefieldTurns, versions: HTMLElement) {
+  constructor(host: HTMLElement, makeEngine: EngineFactory, look: BoardLook, turns: BattlefieldTurns, { sizes, versions }: BattlefieldSwitches) {
     this.look = look;
     this.viewport = new BattleViewport(makeEngine, look.stage);
     this.viewport.canvas.title = CONTROLS;
     this.back = button("‹", () => turns.back(), { className: "small", attrs: { "aria-label": "Previous battlefield" } });
     const next = button("Next battlefield ›", () => turns.next(), { className: "small primary" });
     this.hexes = button("Blocked hexes", () => this.showHexes(!this.hexesShown), { className: "small", attrs: { "aria-pressed": "false", title: "Shows where fighters can walk and where they can't" } });
-    this.element = h("div", { className: "stage battlefield", attrs: { "data-state": "loading" } }, this.viewport.canvas, h("div", { className: "version-bar" }, versions), h("div", { className: "stage-bar" }, this.back, this.name, next, this.hexes, this.status));
+    this.element = h("div", { className: "stage battlefield", attrs: { "data-state": "loading" } }, this.viewport.canvas, h("div", { className: "version-bar" }, h("div", { className: "version-switch battlefield-sizes", attrs: { role: "group", "aria-label": "Size" } }, sizes), versions), h("div", { className: "stage-bar" }, this.back, this.name, next, this.hexes, this.status));
     host.append(this.element);
     this.viewport.run((seconds) => this.frame(seconds));
   }

@@ -24,6 +24,8 @@ export interface MissionDefinition {
   readonly description: string;
   /** The kinds of battlefield it is fought on, by id, one of them each time; none listed means any. */
   readonly terrains?: readonly string[];
+  /** How large the battlefield is, by a size's id; as small as its kind is by itself where it doesn't say. */
+  readonly size?: string;
   readonly guards: MissionGuards;
   readonly reward: readonly RewardLine[];
   /** The warband types offered it, by id; none listed means every warband is. */

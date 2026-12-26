@@ -6,4 +6,6 @@ export interface BattleEncounter {
   readonly opposition: BattleOpposition;
   /** The kinds of battlefield it may be fought on, by id; none listed means any. */
   readonly terrains: readonly string[];
+  /** How large the battlefield is, by a size's id; its kind's own size where it doesn't say. */
+  readonly size?: string;
 }

@@ -107,6 +107,7 @@ describe("theme check", () => {
           id: "odd",
           warbands: ["ghosts"],
           terrains: ["heaven"],
+          size: "endless",
           guards: { name: "Odd", groups: [{ foe: "angel", count: 1 }] },
           reward: [{ lootId: "moonbeam", min: 1, max: 2 }, { lootId: "mammons-gold", min: 5, max: 2 }],
         },
@@ -126,6 +127,7 @@ describe("theme check", () => {
       'mission odd: unknown warband "ghosts"',
       'mission odd: unknown foe "angel"',
       'mission odd: unknown battlefield "heaven"',
+      'mission odd: unknown battlefield size "endless"',
       'mission odd: unknown loot "moonbeam"',
       'mission odd: pays "mammons-gold" from 5 up to less, 2',
     ]);
