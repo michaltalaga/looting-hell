@@ -112,6 +112,27 @@ describe("two who carry somebody on a stretcher", () => {
     expect(carrying.isOver).toBe(true);
   });
 
+  it("go on by another way from where they have stopped, without a jump, and wait on that where they are to", () => {
+    const carrying = carry(true, { waitsAt: 22 });
+    watch(carrying, 5);
+    expect(carrying.isStopped).toBe(false);
+    carrying.giveWay(true);
+    watch(carrying, 3);
+    expect(carrying.isStopped).toBe(true);
+    const { way, along } = carrying.soFar!;
+    const other = way.turnedOff(along, [{ x: 0, z: 4 }, { x: -9, z: 4 }], 2);
+    const stood = carrying.stanceOf("f")!;
+    carrying.turnTo(route({ way: other, waitsAt: along + 6 }));
+    expect(apart(carrying.stanceOf("f")!, stood)).toBeLessThan(0.01);
+    carrying.giveWay(false);
+    const looks = watch(carrying, 30);
+    expect(jumps([stood, ...looks.map(({ front }) => front)])).toBeLessThan(JUMP);
+    expect(apart(looks.at(-1)!.front, other.at(along + 6))).toBeLessThan(0.05);
+    carrying.letThrough();
+    expect(apart(watch(carrying).at(-1)!.front, { x: -9, z: 4 })).toBeLessThan(0.05);
+    expect(carrying.soFar).toBeNull();
+  });
+
   it("step aside over a grave and let the dead down into it", () => {
     const carrying = carry(true, { aside: 0.9, buries: true });
     const looks = watch(carrying);

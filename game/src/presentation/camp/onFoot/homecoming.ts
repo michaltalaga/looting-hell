@@ -3,7 +3,7 @@ import { graveOf } from "../road/cemetery";
 import type { Standing } from "../road/ground";
 import { besideOf } from "../road/ground";
 import type { RoadPlan } from "../road/roadPlan";
-import type { Bearers, Litter, Steps } from "./carrying";
+import type { Bearers, Gone, Litter, Route, Steps } from "./carrying";
 import { APART, Carrying, liesIn, movesOf } from "./carrying";
 import type { Goings } from "./goings";
 import type { Stance } from "./performer";
@@ -228,15 +228,20 @@ export class Homecoming {
       this.callOff(comer, earlier);
       return { ...comer, doing: "over", share: 1 };
     }
+    for (const bearer of BEARERS) this.lend(bearers[bearer]);
+    const carrying = new Carrying({ id: brought.id, isDead: "grave" in brought }, bearers, this.routeOf(comer, index), { front: steps.front, rear: steps.rear });
+    this.clearTheWay(carrying);
+    return { ...comer, carrying, doing: "carried" };
+  }
+
+  /** Which way somebody is brought, round what is there now, from the gate of Hell or from where they have come to. */
+  private routeOf(comer: Homecomer, index: number, gone?: Gone): Route {
+    const { brought } = comer;
     const { plan } = this.paths;
     const around = this.paths.inTheWayOf(brought.id);
     const inLine = this.boundLike(comer, index).filter(({ doing }) => doing !== "over").length;
     const behind = Math.max(0, inLine - 1) * BEHIND;
-    const route = "grave" in brought ? wayToGrave(plan, graveOf(brought.grave), around, behind) : wayToBed(plan, brought.bed, around, inLine > 0 ? behind : null);
-    for (const bearer of BEARERS) this.lend(bearers[bearer]);
-    const carrying = new Carrying({ id: brought.id, isDead: "grave" in brought }, bearers, route, { front: steps.front, rear: steps.rear });
-    this.clearTheWay(carrying);
-    return { ...comer, carrying, doing: "carried" };
+    return "grave" in brought ? wayToGrave(plan, graveOf(brought.grave), around, behind, gone) : wayToBed(plan, brought.bed, around, inLine > 0 ? behind : null, gone);
   }
 
   /** Whether everybody who walks home is out of the gate of Hell, and far enough from it for a stretcher to follow. */
@@ -260,14 +265,17 @@ export class Homecoming {
     return { ...comer, doing: "over" };
   }
 
-  /** They go on from where they wait once it is their turn and the way is free, and stop for whoever crosses it. */
+  /** They go on from where they wait once it is their turn and the way is free, and stop for whoever crosses it. Before they go on past where they were to wait, or from where they stopped, they look for a way round what has come to stand on theirs meanwhile. */
   private lookOut(comer: Homecomer, carrying: Carrying, index: number): void {
-    if (carrying.isHeldUp && this.isLetIn(comer, index) && this.isFree(carrying.ahead(Infinity, "letThrough"), index)) {
+    const isLetThrough = carrying.isHeldUp && this.isLetIn(comer, index);
+    const { soFar } = carrying;
+    if (soFar && (isLetThrough || (carrying.isYielding && carrying.isStopped))) carrying.turnTo(this.routeOf(comer, index, soFar));
+    if (isLetThrough && this.isFree(carrying.ahead(Infinity, "letThrough"), index)) {
       carrying.letThrough();
       this.clearTheWay(carrying);
     }
     const isToYield = !carrying.isThere && !this.isFree(carrying.ahead(LOOKS_AHEAD + (carrying.isYielding ? GOES_ON : 0), "goOn"), index);
-    if (isToYield === carrying.isYielding) return;
+    if (isToYield === carrying.isYielding || (carrying.isYielding && !carrying.isStopped)) return;
     carrying.giveWay(isToYield);
     this.clearTheWay(carrying);
   }

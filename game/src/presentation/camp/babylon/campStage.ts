@@ -21,6 +21,7 @@ import type { Keeper, Scenery } from "../road/gathering";
 import type { GroundPoint, Standing } from "../road/ground";
 import { headroomOver } from "../road/headroom";
 import type { TallThing } from "../road/headroom";
+import { GATE_FOOT } from "../road/roadPlan";
 import type { RoadPlan } from "../road/roadPlan";
 import type { SeenBand, Whereabouts } from "../road/whereabouts";
 import { roomsOf } from "./bandRooms";
@@ -84,6 +85,8 @@ export interface StageListener {
 
 /** The earth beside a grave is no more in anybody's way once so much of it is back in the grave, from 0 to 1. */
 const HEAP_GONE = 0.6;
+/** Nobody comes nearer to the gate of Hell than on the road through it, this far to either side, in metres. */
+const GATE_PASSED = 3.5;
 
 /** What is set down by hand, hung up or lit raises no dust; whatever falls does. */
 const DUSTY: ReadonlySet<Strike["way"]> = new Set(["rise", "stand", "lower"]);
@@ -150,7 +153,7 @@ export class CampStage implements Curtained {
       changed();
     };
     this.models = new CampModels(scene, library, this.drawing, restood, (at) => groundBy(plan, at));
-    this.thingRooms = new ThingRooms(this.models, () => ["bridge", "cemetery gate", ...this.scenery.map(([name]) => name), ...this.plan.plots.flatMap(({ id }) => this.sites.namesOf(id))]);
+    this.thingRooms = new ThingRooms(this.models, () => ["gate", "bridge", "cemetery gate", ...this.scenery.map(([name]) => name), ...this.plan.plots.flatMap(({ id }) => this.sites.namesOf(id))]);
     this.sites = new BuildingSites(this.models, whereabouts.buildings, {
       begin: () => hear({ type: "workBegins" }),
       ready: (id) => this.onlooker.watch(id, this.sites.cornersOf(id)),
@@ -448,8 +451,8 @@ export class CampStage implements Curtained {
 
   /** Puts down what every camp has and what stands where this band gathers. */
   private furnish({ models, cemetery, sceneryModel }: CampLook): void {
-    const { gate } = this.plan;
-    this.models.place("gate", { ...gate, model: models.gate, height: this.plan.heightAt(gate) });
+    const { gate, throat } = this.plan;
+    this.models.place("gate", { ...gate, model: models.gate, height: this.plan.heightAt(gate), passed: { from: throat, to: { x: gate.x, z: GATE_FOOT }, clear: GATE_PASSED } });
     this.models.place("bridge", { ...this.plan.bridge, model: models.bridge, height: 0 });
     this.models.place("cemetery gate", { ...CEMETERY_GATE, model: cemetery.gate, height: groundUnderfoot(this.plan, CEMETERY_GATE) });
     for (const [name, { model, x, z, turn, scale }] of this.scenery) this.models.place(name, { x, z, turn, ...(scale === undefined ? {} : { scale }), model: sceneryModel(model), height: groundUnderfoot(this.plan, { x, z }) });

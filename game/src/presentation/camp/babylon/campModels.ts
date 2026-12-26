@@ -2,6 +2,8 @@ import { Matrix, Quaternion, TransformNode, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh, AssetContainer, Mesh, Scene } from "@babylonjs/core";
 import { modelAtAll } from "../../battle/babylon/manyPlaces";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
+import { distanceTo } from "../../battle/room/lines";
+import type { Line } from "../../battle/room/lines";
 import { roomOfFaces } from "../../battle/room/room";
 import type { Room } from "../../battle/room/room";
 import type { GroundPoint, Standing } from "../road/ground";
@@ -13,12 +15,16 @@ export const SUNK = 0.04;
 
 /** Whatever of a thing lies no higher over the ground than this, in metres, is stepped over: a threshold, trodden straw. */
 const STEPPED_OVER = 0.12;
+/** Whatever of it lies all higher than this is over everybody's head, whatever they hold up, in metres. */
+const OVER_HEADS = 4;
 
 /** A thing to put in the camp: which model, where, how high the ground is there, and how many times its size. */
 export interface Thing extends Standing {
   readonly model: string;
   readonly height: number;
   readonly scale?: number;
+  /** Where people come near it, as a line and how far from that, in metres, for a thing so large that they never see most of it from nearby; all round it when left out. */
+  readonly passed?: Line & { readonly clear: number };
 }
 
 /** Many things of one model. */
@@ -43,6 +49,8 @@ interface Placed {
   top: number;
   /** Its points furthest out, in the world, or as their model has them for many, found once they are asked for. */
   outline: readonly Vector3[] | null;
+  /** Where people come near it, for a thing far larger than that. */
+  readonly passed: Thing["passed"];
   /** The room it takes, in pieces so large, found once it is asked for. */
   readonly rooms: Map<number, Room>;
 }
@@ -155,7 +163,7 @@ export class CampModels {
     const placed = this.things.get(name);
     const meshes = placed && this.meshes.get(placed);
     if (!placed || !meshes) return [];
-    const room = placed.rooms.get(piece) ?? roomOfFaces(meshes.flatMap((mesh) => facesOver(mesh, this.underfoot)), piece);
+    const room = placed.rooms.get(piece) ?? roomOfFaces(meshes.flatMap((mesh) => facesOver(mesh, this.underfoot, placed.passed)), piece);
     placed.rooms.set(piece, room);
     return room;
   }
@@ -184,7 +192,7 @@ export class CampModels {
     if (this.things.get(name)?.key === key) return;
     this.remove(name);
     const copies = "at" in asked ? asked.at.map((thing) => ({ at: placeMatrix(thing), outline: null })) : [];
-    const placed: Placed = { key, node: new TransformNode(name, this.scene), copies, top: "height" in asked ? asked.height : 0, outline: null, rooms: new Map() };
+    const placed: Placed = { key, node: new TransformNode(name, this.scene), copies, top: "height" in asked ? asked.height : 0, outline: null, passed: "passed" in asked ? asked.passed : undefined, rooms: new Map() };
     this.things.set(name, placed);
     const load = this.load(placed, model, stand).finally(() => this.loads.delete(load));
     this.loads.add(load);
@@ -206,8 +214,8 @@ export class CampModels {
 
 const POINT = new Vector3();
 
-/** A mesh's corners, in the world but their height over the ground, and those of its faces that one can't just step over. */
-function facesOver(mesh: AbstractMesh, underfoot: (at: GroundPoint) => number): readonly { readonly corners: ArrayLike<number>; readonly faces: ArrayLike<number> }[] {
+/** A mesh's corners, in the world but their height over the ground, and those of its faces that one can't just step over, nor go under; of a thing `passed` only somewhere, those near to there. */
+function facesOver(mesh: AbstractMesh, underfoot: (at: GroundPoint) => number, passed: Thing["passed"]): readonly { readonly corners: ArrayLike<number>; readonly faces: ArrayLike<number> }[] {
   const [corners, faces] = [mesh.getVerticesData("position"), mesh.getIndices()];
   if (!corners || !faces) return [];
   const placed = new Float32Array(corners.length);
@@ -217,9 +225,16 @@ function facesOver(mesh: AbstractMesh, underfoot: (at: GroundPoint) => number): 
     POINT.y -= underfoot(POINT);
     POINT.toArray(placed, at);
   }
-  const isUp = (corner: number) => (placed[corner * 3 + 1] ?? 0) > STEPPED_OVER;
-  return [{ corners: placed, faces: Array.from(faces).filter((_, at) => [0, 1, 2].some((side) => isUp(faces[at - (at % 3) + side] ?? 0))) }];
+  const isInTheWay = (at: number) => {
+    const face = [0, 1, 2].map((side) => Vector3.FromArray(placed, (faces[at + side] ?? 0) * 3));
+    const isNear = !passed || distanceTo(passed, { x: middleOf(face, "x"), z: middleOf(face, "z") }) < passed.clear;
+    return isNear && face.some(({ y }) => y > STEPPED_OVER) && face.some(({ y }) => y < OVER_HEADS);
+  };
+  const inTheWay = Array.from({ length: Math.floor(faces.length / 3) }, (_, face) => isInTheWay(face * 3));
+  return [{ corners: placed, faces: Array.from(faces).filter((_, at) => inTheWay[Math.floor(at / 3)]) }];
 }
+
+const middleOf = (corners: readonly Vector3[], axis: "x" | "z"): number => corners.reduce((sum, corner) => sum + corner[axis], 0) / corners.length;
 
 /** Where a thing stands, as Babylon has it. */
 function placeMatrix({ x, z, turn, height, scale = 1 }: Omit<Thing, "model">): Matrix {

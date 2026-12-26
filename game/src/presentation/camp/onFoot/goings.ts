@@ -15,7 +15,7 @@ import { firstFree, standsBy } from "./placesRound";
 import type { Rooms } from "./rooms";
 import { FREE, inTheWayOf, placed, roomThere, STANDS, WALKS } from "./rooms";
 import type { Takes, Track } from "./takingTurns";
-import { APART, LOOKS, taking, Turns } from "./takingTurns";
+import { APART, HERE, LOOKS, taking, Turns } from "./takingTurns";
 import { BED_MOVES, besideBed, getsInto, getsOutOf, goesDown, isLow, isLying, SIDES, standsUp } from "./upAndDown";
 import type { Side } from "./upAndDown";
 import { endOf, standing, stays, walks } from "./walking";
@@ -64,7 +64,6 @@ const COMES_TO_REST = 0.5;
 /** Whoever's place somebody else stands in waits so long for them to leave it, in seconds: they may be waiting for them in turn. */
 const PATIENCE = 60;
 /** Where a room is put down that is said by where it lies in the camp. */
-const HERE = { x: 0, z: 0, heading: 0 } as const;
 const EVERYBODYS_MOVES: readonly string[] = [POSES.stand.clip, "walk"];
 
 /** Somebody in the camp: where they belong, and how they get there. */
@@ -393,10 +392,10 @@ export class Goings {
     return goer.leaves && this.now < goer.rests ? [...lies, goer.leaves] : lies;
   }
 
-  /** Whether anybody is where a bed is to be put out who doesn't belong there: those who bring it do, and whoever sits down on it. */
+  /** Whether anybody is where a bed is to be put out who doesn't belong there, or is still to be carried by there: those who bring it do, and whoever sits down on it. */
   private isInTheWayOf(bed: Standing): boolean {
     const room = bedRoom(bed);
-    return this.about().some(({ bound, performer, waits, arrives, lent }) => !lent && (waits || this.now < arrives) && this.roomIn(bound.id, performer.at(this.now)).some((taken) => between(taken, room) < 0));
+    return this.turns.isToBePassed(room, this.now) || this.about().some(({ bound, performer, waits, arrives, lent }) => !lent && (waits || this.now < arrives) && this.roomIn(bound.id, performer.at(this.now)).some((taken) => between(taken, room) < 0));
   }
 
   /** Whether somebody is on their way to their place, or has only just come to it. */
@@ -448,7 +447,7 @@ export class Goings {
     const downThere = down.acts(there);
     // Until they are down there they stand beside it, where nobody is to come by.
     const stands = downThere.reduce((sum, { lasts }) => sum + lasts, 0);
-    const trip = { id, rises, there: footings, stays: stands, back: [], rooms: { walking: room, there: room } };
+    const trip = { id, rises, there: footings, stays: stands, back: [], rooms: { walking: room, there: room }, ...(isLying(place.pose) && { bed: bedRoom(bound) }) };
     if (isWalking && !goer.isCutOff && !this.turns.isClearFor(free, trip)) return null;
     const turn = this.turns.after(Math.max(free, this.now, this.nextFrom), trip);
     const setsOff = isWalking ? free : turn.setsOff;

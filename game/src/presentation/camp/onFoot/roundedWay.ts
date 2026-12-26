@@ -17,13 +17,18 @@ export class RoundedWay {
   /** How far along each of the points is. */
   private readonly far: readonly number[];
 
-  /** Goes past these places, and round each corner with this radius, in metres, or a smaller one where there is no room for it. */
-  constructor(corners: readonly GroundPoint[], radius: number) {
-    this.points = bent(corners, radius);
+  /** Goes past these places, and round each corner with this radius, in metres, or a smaller one where there is no room for it. The points before them, if any, are taken as they are. */
+  constructor(corners: readonly GroundPoint[], radius: number, gone: readonly GroundPoint[] = []) {
+    this.points = [...gone, ...bent(corners, radius)];
     const far = [0];
     for (const [index, point] of this.points.slice(1).entries()) far.push((far[index] ?? 0) + apart(this.points[index] ?? point, point));
     this.far = far;
     this.long = far.at(-1) ?? 0;
+  }
+
+  /** The same way up to so far along it, and from there on past these places instead. */
+  turnedOff(along: number, corners: readonly GroundPoint[], radius: number): RoundedWay {
+    return new RoundedWay([this.placeAt(along), ...corners], radius, this.points.slice(0, this.firstPast(along)));
   }
 
   /** The place so far along, and the way one faces there who goes on. */

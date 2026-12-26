@@ -5,9 +5,10 @@ import { Goings } from "../../../../../src/presentation/camp/onFoot/goings";
 import { Homecoming } from "../../../../../src/presentation/camp/onFoot/homecoming";
 import type { Brought, Helpers } from "../../../../../src/presentation/camp/onFoot/homecoming";
 import type { Stance } from "../../../../../src/presentation/camp/onFoot/performer";
-import { startOf } from "../../../../../src/presentation/camp/onFoot/routes";
+import { startOf, wayToGrave } from "../../../../../src/presentation/camp/onFoot/routes";
 import { isLying } from "../../../../../src/presentation/camp/onFoot/upAndDown";
 import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
+import type { Obstacle } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
 import { graveOf } from "../../../../../src/presentation/camp/road/cemetery";
 import type { Doing } from "../../../../../src/presentation/camp/road/gathering";
@@ -38,9 +39,10 @@ let home: Homecoming;
 let helpers: Helpers;
 let isReady: boolean;
 let canWalk: boolean;
+let inTheWay: readonly Obstacle[];
 
 beforeEach(() => {
-  [isReady, canWalk] = [true, true];
+  [isReady, canWalk, inTheWay] = [true, true, []];
   helpers = { priest: null, gravedigger: null, carer: null };
   goings = new Goings({
     walker: (_id, from, way, { rounds, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: ((180 - from.turn) * Math.PI) / 180 }, way, { rounds, heading: ((180 - turn) * Math.PI) / 180, past })],
@@ -48,7 +50,7 @@ beforeEach(() => {
     rooms: () => SLIM,
     things: () => [],
   });
-  home = new Homecoming({ plan: PLAN, goings, hasReady: () => isReady, stepsOf: () => (canWalk ? { stride: 1.4, settles: 0.2 } : null), inTheWayOf: () => [], helpers: () => helpers });
+  home = new Homecoming({ plan: PLAN, goings, hasReady: () => isReady, stepsOf: () => (canWalk ? { stride: 1.4, settles: 0.2 } : null), inTheWayOf: () => inTheWay, helpers: () => helpers });
   goings.settle({ fighters: [...THE_BAND, HURT], villagers: [], beds: [BED] }, null);
 });
 
@@ -214,6 +216,24 @@ describe("a funeral", () => {
     until(() => (home.openGraves.get(0) ?? 0) > 0.9);
     expect(apart(stanceOf("dead1")!, waiting)).toBeLessThan(2);
     until(isOver);
+  });
+
+  it("goes round what has come to stand on the rest of its way while it waited", () => {
+    home.bring([toGrave(0), toGrave(1), toGrave(2)], { atGate: HANDS, inCamp: ["priest", "digger"] });
+    until(() => (home.openGraves.get(1) ?? 0) > 0.1);
+    const { way, waitsAt } = wayToGrave(PLAN, graveOf(2), [], 0);
+    const ahead = way.at(waitsAt! - 2.2);
+    expect(way.nearest(stanceOf("dead2")!)).toBeLessThan(waitsAt! - 5);
+    inTheWay = [{ from: ahead, to: ahead, clear: 0.6 }];
+    const looks: Stance[] = [];
+    until(() => {
+      const dead = stanceOf("dead2");
+      if (dead) looks.push(dead);
+      return isOver();
+    });
+    expect(Math.min(...looks.map((place) => apart(place, ahead)))).toBeGreaterThan(0.55);
+    expect(jumps(looks)).toBeLessThan(JUMP);
+    expect(apart(looks.at(-1)!, graveOf(2))).toBeLessThan(0.5);
   });
 
   it("has whoever looks after the wounded make room for the stretcher, and kneel by the bed only once it stands there", () => {

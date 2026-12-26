@@ -44,6 +44,23 @@ describe("taking turns on the way", () => {
     expect(turns.after(0, goes("c", [8, -3], [8, -1.5])).setsOff).toBe(0);
   });
 
+  it("has nobody lie down in a bed that somebody is still to pass right by, though they stand clear beside it", () => {
+    const turns = new Turns();
+    turns.after(0, goes("a", [0, 0], [12, 0]));
+    const comes = goes("b", [8, 3], [8, 1.5]);
+    const bed = roundRoom(0.4, 0.4).map((slice) => ({ ...slice, from: { x: 8, z: 0.4 }, to: { x: 8, z: 0.8 } }));
+    expect(turns.isClearFor(0, comes)).toBe(true);
+    expect(turns.isClearFor(0, { ...comes, bed })).toBe(false);
+    expect(turns.after(0, { ...comes, bed }).setsOff).toBeGreaterThan(2);
+  });
+
+  it("tells where something that waits for nobody is still to pass, but not where it comes to stand itself", () => {
+    const turns = new Turns();
+    const spot = (x: number) => roundRoom(0.3, 1).map((slice) => ({ ...slice, from: { x, z: 0 }, to: { x, z: 0 } }));
+    turns.giveWayTo("cart", [Array.from({ length: 8 * LOOKS + 1 }, (_, look) => ({ x: look / LOOKS, z: 0 }))], CART, 0);
+    expect([turns.isToBePassed(spot(4), 0), turns.isToBePassed(spot(4), 6), turns.isToBePassed(spot(8), 0)]).toEqual([true, false, false]);
+  });
+
   it("has whoever sets off later wait for something that waits for nobody, along every one of its ways, until it goes elsewhere", () => {
     const turns = new Turns();
     const along = (z: number) => Array.from({ length: 8 * LOOKS }, (_, look) => ({ x: look / LOOKS, z }));

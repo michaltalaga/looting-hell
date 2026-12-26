@@ -214,6 +214,20 @@ describe("going to another place in the camp", () => {
     expect(goings.isInPlace("a")).toBe(true);
   });
 
+  it("puts a bed out only once a stretcher still to be carried by there has passed, but at once where it is the stretcher's own", () => {
+    const passesBy = (end: number) => Array.from({ length: 80 }, (_, look) => ({ x: Math.min(end, -16 + look * 0.2), z: 0 }));
+    for (const [end, isTheirs] of [[4, false], [BED.x, true]] as const) {
+      const goings = camp();
+      goings.settle({ villagers: [], fighters: [at("a", "stand", 6, 6)], beds: [] }, null);
+      goings.giveWayTo("stretcher", [passesBy(end)], SLIM);
+      goings.settle({ villagers: [], fighters: [at("a", "stand", 6, 6)], beds: [BED] }, COMES_IN);
+      goings.pass(LOOK);
+      expect(goings.bedsOut).toEqual(isTheirs ? [BED] : []);
+      watch(goings, ["a"], 10);
+      expect(goings.bedsOut).toEqual([BED]);
+    }
+  });
+
   it.each([0.1, 0.2, 0.3, 0.4])("has whoever is new come in where nobody is who came %d s before them and has hardly set off", (before) => {
     const goings = camp();
     const people = (count: number) => ({ villagers: [], fighters: Array.from({ length: count }, (_, index) => at(`f${index}`, "stand", index, 5)), beds: [] });

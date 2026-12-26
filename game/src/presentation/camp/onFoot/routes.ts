@@ -5,7 +5,7 @@ import type { GroundPoint, Standing } from "../road/ground";
 import { besideOf, wayOf } from "../road/ground";
 import type { RoadPlan } from "../road/roadPlan";
 import { BRIDGE } from "../road/roadPlan";
-import type { Bearers, Route } from "./carrying";
+import type { Bearers, Gone, Route } from "./carrying";
 import { APART, FROM_ITS_MIDDLE, LIES } from "./carrying";
 import type { Kept } from "./goings";
 import { RoundedWay } from "./roundedWay";
@@ -25,6 +25,8 @@ const LOOKED_AT = 0.2;
 /** They come out of the gate of Hell from this far before its fire, and leave the road this far past the bridge, in metres. */
 const FROM_THE_FIRE = 1.5;
 const PAST_THE_BRIDGE = 0.6;
+/** Those who take another way from where they have stopped go straight on for so far first, in metres. */
+const STRAIGHT_ON = 1.2;
 /** How wide their bends are, in metres. */
 const BEND = { cemetery: 2.1, bed: 1.8 } as const;
 /** Before the cemetery's gate they may have to wait: the one in front this far out from its middle, both to the side of it that its open door leaves free, in metres. */
@@ -63,35 +65,45 @@ export function startOf(plan: RoadPlan): Bearers<Standing> {
   return { front: way.at(APART), rear: way.at(0) };
 }
 
-/** From the gate of Hell, through that of the cemetery and up to a grave, head first. Whoever has others waiting before them waits so much further from the cemetery's gate, in metres. */
-export function wayToGrave(plan: RoadPlan, grave: GroundPoint, inTheWay: readonly Obstacle[], behind: number): Route {
+/** From the gate of Hell, or where they have come to, through that of the cemetery and up to a grave, head first. Whoever has others waiting before them waits so much further from the cemetery's gate, in metres. */
+export function wayToGrave(plan: RoadPlan, grave: GroundPoint, inTheWay: readonly Obstacle[], behind: number, gone?: Gone): Route {
   const gate = besideOf(CEMETERY_GATE, AT_THE_GATE);
   const lane = grave.x + BESIDE_GRAVE;
-  const way = roomiest(plan, gate, inTheWay, [{ x: lane, z: gate.z }, { x: lane, z: grave.z + FROM_ITS_MIDDLE.front }], BEND.cemetery);
+  const way = roomiest(plan, gate, inTheWay, [{ x: lane, z: gate.z }, { x: lane, z: grave.z + FROM_ITS_MIDDLE.front }], BEND.cemetery, gone);
   return { way, from: APART, waitsAt: way.nearest(gate) - behind, aside: BESIDE_GRAVE, buries: true };
 }
 
-/** From the gate of Hell to where somebody's bed would be, head first from its foot. Whoever has others brought to their beds before them waits for that so far behind the first who waits, in metres; null for whoever needn't wait. */
-export function wayToBed(plan: RoadPlan, bed: Standing, inTheWay: readonly Obstacle[], behind: number | null): Route {
+/** From the gate of Hell, or where they have come to, to where somebody's bed would be, head first from its foot. Whoever has others brought to their beds before them waits for that so far behind the first who waits, in metres; null for whoever needn't wait. */
+export function wayToBed(plan: RoadPlan, bed: Standing, inTheWay: readonly Obstacle[], behind: number | null, gone?: Gone): Route {
   const feet = wayOf(bed.turn);
   const alongIt = (far: number): GroundPoint => ({ x: bed.x + feet.x * far, z: bed.z + feet.z * far });
   const foot = alongIt(FROM_ITS_MIDDLE.rear + STRAIGHT_TO_BED - LIES.aside);
-  const way = roomiest(plan, foot, inTheWay, [alongIt(-FROM_ITS_MIDDLE.front - LIES.aside)], BEND.bed);
+  const way = roomiest(plan, foot, inTheWay, [alongIt(-FROM_ITS_MIDDLE.front - LIES.aside)], BEND.bed, gone);
   return { way, from: APART, waitsAt: behind === null ? null : Math.max(APART, way.nearest(foot) - BEFORE_BEDS - behind), aside: 0, buries: false };
 }
 
-/** Down the road and over the bridge, then to a place round whatever is there, and on from it: the first way with room for the stretcher, or, where there is none, the one with the most. */
-function roomiest(plan: RoadPlan, to: GroundPoint, inTheWay: readonly Obstacle[], on: readonly GroundPoint[], bend: number): RoundedWay {
+/**
+ * Down the road and over the bridge, then to a place round whatever is there, and on from it: the first way with room for the
+ * stretcher, or, where there is none, the one with the most. Those who have come some of the way keep to it while there is
+ * room on the rest, and turn off it from where they are once something has come to stand there.
+ */
+function roomiest(plan: RoadPlan, to: GroundPoint, inTheWay: readonly Obstacle[], on: readonly GroundPoint[], bend: number, gone?: Gone): RoundedWay {
   const road = downToTheCamp(plan);
-  const leaves = road.at(-1) as GroundPoint;
+  const isOnRoad = !gone || gone.along < gone.way.nearest(road.at(-1) as GroundPoint);
+  const leaves = isOnRoad ? (road.at(-1) as GroundPoint) : gone.way.at(gone.along + STRAIGHT_ON);
+  const measured = (way: RoundedWay) => ({ way, room: roomOn(way, isOnRoad ? way.nearest(leaves) : gone.along, to, inTheWay) });
+  const before = gone && measured(gone.way);
+  if (before && (before.room >= 0 || gone.along + STRAIGHT_ON >= gone.way.nearest(to))) return gone.way;
   const ways = waysRound(leaves, to, inTheWay);
   const wayWith = (wider: number) => {
-    const way = new RoundedWay([...road, ...ways(wider), ...on], bend);
-    return { way, room: roomOn(way, leaves, to, inTheWay) };
+    const past = [...ways(wider), ...on];
+    if (!gone) return measured(new RoundedWay([...road, ...past], bend));
+    const ahead = isOnRoad ? road.filter((corner) => gone.way.nearest(corner) > gone.along) : [leaves];
+    return measured(gone.way.turnedOff(gone.along, [...ahead, ...past], bend));
   };
-  let best = wayWith(WIDER[0]);
-  const longest = best.way.long + DETOUR;
-  for (const wider of WIDER.slice(1)) {
+  let best = before ?? wayWith(WIDER[0]);
+  const longest = before ? Infinity : best.way.long + DETOUR;
+  for (const wider of before ? WIDER : WIDER.slice(1)) {
     if (best.room >= 0) break;
     const other = wayWith(wider);
     if (other.room > best.room && other.way.long <= longest) best = other;
@@ -99,9 +111,9 @@ function roomiest(plan: RoadPlan, to: GroundPoint, inTheWay: readonly Obstacle[]
   return best.way;
 }
 
-/** How much nearer to things a stretcher could be than it comes to any on its way between two places, in metres; less than 0 if it touches something. What stands close to where it goes may be as near as it is there. */
-function roomOn(way: RoundedWay, from: GroundPoint, to: GroundPoint, inTheWay: readonly Obstacle[]): number {
-  const [starts, ends] = [way.nearest(from), way.nearest(to)];
+/** How much nearer to things a stretcher could be than it comes to any on its way from so far along to a place, in metres; less than 0 if it touches something. What stands close to where it goes may be as near as it is there. */
+function roomOn(way: RoundedWay, starts: number, to: GroundPoint, inTheWay: readonly Obstacle[]): number {
+  const ends = way.nearest(to);
   const things = inTheWay.map((obstacle) => ({ obstacle, near: Math.min(obstacle.clear, distanceTo(obstacle, to)), long: apart(obstacle.from, obstacle.to) }));
   let least = Infinity;
   for (let look = 0; look <= Math.ceil((ends - starts) / LOOKED_AT); look += 1) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { linesApart } from "../../../../../src/presentation/battle/room/lines";
 import { APART } from "../../../../../src/presentation/camp/onFoot/carrying";
-import type { Route } from "../../../../../src/presentation/camp/onFoot/carrying";
+import type { Gone, Route } from "../../../../../src/presentation/camp/onFoot/carrying";
 import { bedRoom } from "../../../../../src/presentation/camp/onFoot/inTheWay";
 import { inTheWayOf } from "../../../../../src/presentation/camp/onFoot/rooms";
 import { BY_STRETCHER, startOf, wayHome, wayToBed, wayToGrave } from "../../../../../src/presentation/camp/onFoot/routes";
@@ -77,6 +77,29 @@ describe("the way of a stretcher", () => {
     const { way, waitsAt } = wayToBed(PLAN, BED, inTheWayOf(BY_STRETCHER, bedRoom({ ...BED, x: -9.5 })), null);
     expect(way.at(way.long).turn).toBeCloseTo(BED.turn - 180, 0);
     expect(waitsAt).toBeNull();
+  });
+
+  const WAYS = {
+    "a bed": (inTheWay: readonly Obstacle[], gone?: Gone) => wayToBed(PLAN, BED, inTheWay, null, gone),
+    "a grave": (inTheWay: readonly Obstacle[], gone?: Gone) => wayToGrave(PLAN, graveOf(5), inTheWay, 0, gone),
+  };
+
+  it("through the cemetery's gate stays as it is, whatever stands there: there is no other", () => {
+    const { way, waitsAt } = WAYS["a grave"]([]);
+    expect(WAYS["a grave"]([somebodyAt(way.at(waitsAt! + 1))], { way, along: waitsAt! - 0.5 }).way).toBe(way);
+  });
+
+  it.each(["a bed", "a grave"] as const)("to %s turns off from where they have stopped, round what has come to stand on it, and is kept while nothing has", (to) => {
+    const wayBy = WAYS[to];
+    const { way, waitsAt } = wayBy([]);
+    const along = (waitsAt ?? way.long) - 12;
+    expect(wayBy([somebodyAt({ x: 40, z: 0 })], { way, along }).way).toBe(way);
+    const somebody = somebodyAt(way.at(along + 5));
+    const other = wayBy([somebody], { way, along });
+    expect(nearest(other, somebody)).toBeGreaterThan(WIDE.litter + WIDE.body);
+    expect(nearest({ ...other, way }, somebody)).toBeLessThan(0.1);
+    for (const back of [0, 1, APART, 20]) expect(apart(other.way.at(along - back), way.at(along - back))).toBeLessThan(0.01);
+    expect(apart(other.way.at(other.way.long), way.at(way.long))).toBeLessThan(0.01);
   });
 
   it("has whoever comes later wait further back", () => {

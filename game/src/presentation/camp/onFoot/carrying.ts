@@ -41,6 +41,9 @@ export interface Route {
   readonly buries: boolean;
 }
 
+/** How far along which way a stretcher has come already. */
+export type Gone = Pick<Route, "way"> & { readonly along: number };
+
 /** A stretcher as it is now: in the bearers' hands, or where it was set down. */
 export interface Litter extends Bearers<string> {
   /** Who lies on it as it moves; null once it has been set down for good, and whoever lies there is their own master. */
@@ -111,10 +114,10 @@ export const BEARERS_WALKS: readonly string[] = [movesOf("front").walking, moves
 export class Carrying {
   readonly carried: Carried;
   readonly bearers: Bearers<string>;
-  private readonly route: Route;
+  private route: Route;
   private readonly steps: Bearers<Steps>;
   /** How fast they may go every so many metres of the way, so that they are slow enough at each bend ahead. */
-  private readonly bends: readonly number[];
+  private bends: readonly number[];
   private progress: Progress;
   private waitsAt: number | null;
   private yields = false;
@@ -140,6 +143,25 @@ export class Carrying {
   /** Lets them go on past where they were to wait. */
   letThrough(): void {
     this.waitsAt = null;
+  }
+
+  /** How far along their way they have come; null once they are there. */
+  get soFar(): Gone | null {
+    return this.isThere ? null : { way: this.route.way, along: this.along };
+  }
+
+  /** Whether they stand still on their way. */
+  get isStopped(): boolean {
+    return !this.isThere && this.progress.speed === 0;
+  }
+
+  /** Has them go on by another way, which is the same up to where they are. Their steps are counted to where they are to wait, and from there to the end, so past there it is only for those who stand still. */
+  turnTo(route: Route): void {
+    if (route.way === this.route.way) return;
+    const waitsAt = this.isHeldUp && route.waitsAt !== null ? Math.max(this.along, route.waitsAt) : this.route.waitsAt;
+    this.route = { ...route, from: this.route.from, waitsAt };
+    this.bends = speedsAlong(route.way);
+    if (this.isHeldUp) this.waitsAt = waitsAt;
   }
 
   /** Whether they stop where they are, or have stopped, for whoever crosses their way. */

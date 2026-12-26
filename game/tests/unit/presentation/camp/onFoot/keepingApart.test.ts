@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
 import { between, roomAt, roundRoom } from "../../../../../src/presentation/battle/room/room";
 import type { Room } from "../../../../../src/presentation/battle/room/room";
-import { clearSteps } from "../../../../../src/presentation/camp/onFoot/clearSteps";
+import { clearSteps, HARDLY, touchesOn } from "../../../../../src/presentation/camp/onFoot/clearSteps";
 import { firstFree, placesRound, standsBy } from "../../../../../src/presentation/camp/onFoot/placesRound";
 import { inTheWayOf, passageFor, roomDuring, roomThere } from "../../../../../src/presentation/camp/onFoot/rooms";
 import type { Walker } from "../../../../../src/presentation/camp/onFoot/walking";
@@ -86,6 +86,13 @@ describe("walking clear of everybody", () => {
     const arm: Room = [{ band: 6, from: { x: -2, z: 0 }, to: { x: 2, z: 0 }, reach: 0.1 }];
     expect(inTheWayOf(roundRoom(0.3, 1.2), arm)).toEqual([]);
     expect(inTheWayOf(SLIM, arm)).toHaveLength(1);
+  });
+
+  it("comes out of what somebody stands too near to bit by bit from the first step, not along it", () => {
+    const beside = roundRoom(0.3, 1.8).map((slice) => ({ ...slice, from: { x: 0.5, z: 4.4 }, to: { x: 0.5, z: 3 } }));
+    const goes = (x: number, z: number) => touchesOn(glideAlong({ x: from.x, z: from.z, heading: 0 }, [{ x, z }], { rounds: 1 }), SLIM, [beside]);
+    expect(goes(-3, 3)).toBeLessThan(HARDLY);
+    expect(goes(0, 3.55)).toBeGreaterThan(HARDLY);
   });
 
   it("goes round a fence, however much room there is over it", () => {

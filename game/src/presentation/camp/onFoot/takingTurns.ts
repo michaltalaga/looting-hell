@@ -15,6 +15,8 @@ export interface Trip {
   readonly back: readonly Footing[];
   /** The room they take on their way, and there; as much as anybody's when left out. */
   readonly rooms?: { readonly walking: Room; readonly there: Room };
+  /** The room taken for good by what they come to lie on, where it stands: they go down onto it from beside it. */
+  readonly bed?: Room;
 }
 
 /** Nobody whose room isn't known comes nearer to another such one than this, in metres. */
@@ -38,9 +40,18 @@ export interface Turn {
   readonly setsOff: number;
 }
 
+/** The room somebody takes on their way, and since when they are on it. */
+interface OnTheWay {
+  readonly id: string;
+  readonly track: Takes;
+  readonly from: number;
+}
+
 /** Everybody on their way, so that nobody walks into anybody: whoever has a clear way goes before those who still wait for theirs. */
 export class Turns {
-  private going: readonly { readonly id: string; readonly track: Takes; readonly from: number }[] = [];
+  private going: readonly OnTheWay[] = [];
+  /** What others keep clear of and that waits for nobody, by its id. */
+  private readonly passing = new Map<string, readonly OnTheWay[]>();
 
   /** When it is somebody's turn, no sooner than `from`: once nobody already on their way comes too near. Until then they wait on their feet, or, where they would be in somebody's way, as they are. */
   after(from: number, trip: Trip): Turn {
@@ -52,7 +63,7 @@ export class Turns {
     for (let waits = 0; waits < LONGEST && !found; waits += WAITS) {
       turn = { rises: from + waits, setsOff: from + waits + rises };
       const ways = [{ rises: from, setsOff: turn.setsOff }, turn];
-      if (this.isClear(way, turn.setsOff) && this.isClearOnceThere(way, turn.setsOff)) found = ways.find((each) => this.isClear(upUntil(trip, each), each.rises)) ?? null;
+      if (this.isClear(way, turn.setsOff) && this.isClearOnceThere(trip, way, turn.setsOff)) found = ways.find((each) => this.isClear(upUntil(trip, each), each.rises)) ?? null;
     }
     const taken = found ?? turn;
     this.going = [...this.going, { id: trip.id, track: [...upUntil(trip, taken), ...way], from: taken.rises }];
@@ -61,20 +72,34 @@ export class Turns {
 
   /** Has whoever sets off from now on keep clear of something that takes so much room and goes these ways from `from` on, and waits for nobody. */
   giveWayTo(id: string, tracks: readonly Track[], room: Room, from: number): void {
-    this.going = [...this.going.filter((other) => other.id !== id), ...tracks.map((track) => ({ id, track: takesAlong(track, room), from }))];
+    const passing = tracks.map((track) => ({ id, track: takesAlong(track, room), from }));
+    this.going = [...this.going.filter((other) => other.id !== id), ...passing];
+    this.passing.set(id, passing);
   }
 
-  /** Whether somebody could set off at once, from then on, and come too near to nobody on their way. */
+  /** Whether something that waits for nobody has still to come by here from then on; not what comes to stand here itself. */
+  isToBePassed(room: Room, from: number): boolean {
+    const here = taking(room)(HERE);
+    return [...this.passing.values()].some((tracks) => {
+      return tracks.some((track) => passesBy(here, from, track)) && !tracks.some(({ track }) => track.at(-1)?.meets(here));
+    });
+  }
+
+  /** Whether somebody could set off at once, from then on, and come too near to nobody on their way, nor be in anybody's where they come to stay. */
   isClearFor(from: number, trip: Trip): boolean {
-    return this.isClear(trackOf(trip), from, trip.id);
+    const way = trackOf(trip);
+    return this.isClear(way, from, trip.id) && this.isClearOnceThere(trip, way, from);
   }
 
   private isClear(track: Takes, from: number, but?: string): boolean {
     return !this.going.some((other) => other.id !== but && meets(track, from, other.track, other.from));
   }
 
-  private isClearOnceThere(track: Takes, from: number): boolean {
-    return !this.going.some((other) => endsInTheWay(track, from, other.track, other.from));
+  /** Whether nobody already on their way is still to pass by where somebody who sets off then comes to stay. */
+  private isClearOnceThere({ id, bed, stays }: Trip, way: Takes, from: number): boolean {
+    const end = bed ? taking(bed)(HERE) : way.at(-1);
+    const arrives = from + way.length / LOOKS - (bed ? stays : 0);
+    return !end || !this.going.some((other) => other.id !== id && passesBy(end, arrives, other));
   }
 }
 
@@ -106,6 +131,9 @@ class Taken {
   }
 }
 
+/** Where a room is that is placed already. */
+export const HERE: Placed = { x: 0, z: 0, heading: 0 };
+
 export const taking = (room: Room): (at: Placed) => Taken => {
   const reach = reachOf(room);
   return (at) => new Taken(at, room, reach);
@@ -134,9 +162,5 @@ function meets(one: Takes, oneFrom: number, other: Takes, otherFrom: number): bo
   return one.some((at, look) => other[look + later]?.meets(at));
 }
 
-/** Whether somebody who comes to stand where this way ends is in the way of one who set off before them, and passes there later. */
-function endsInTheWay(one: Takes, oneFrom: number, other: Takes, otherFrom: number): boolean {
-  const end = one.at(-1);
-  const arrived = Math.max(0, Math.round((oneFrom - otherFrom) * LOOKS) + one.length);
-  return end !== undefined && other.slice(arrived).some((at) => at.meets(end));
-}
+/** Whether somebody still comes too near to a place on their way from then on. */
+const passesBy = (place: Taken, from: number, { track, from: since }: OnTheWay): boolean => track.slice(Math.max(0, Math.round((from - since) * LOOKS))).some((at) => at.meets(place));

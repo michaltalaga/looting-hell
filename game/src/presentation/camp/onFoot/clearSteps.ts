@@ -23,7 +23,7 @@ const STEPS_TRIED = 5;
 /** Touching no more than this, in metres at every look together, is as good as clear; and after so many ways in a row that are no better than one before, the next won't be either. */
 export const HARDLY = 0.01;
 const GIVES_UP = 20;
-/** Whatever they are in as they stand where they set off, and where they are bound, is none of their way's doing so near to there, in metres. */
+/** Whatever they are in as they stand where they set off, and where they are bound, is none of their way's doing: they come out of it bit by bit, and are out so far from there, in metres. */
 const WHERE_THEY_STAND = 0.5;
 /** Whether somebody walks into something is looked at this many times a second; coming this near to it is walking into it, in metres, as they get a little nearer between two looks. */
 const LOOKS = 10;
@@ -95,7 +95,7 @@ export function touchesOn(footings: readonly Footing[], room: Room, taken: reado
   const stands = [first, last].map((at) => ({ at, deep: deepAt(at) }));
   const looks = footings.filter((_, index) => index % (FOOTINGS_A_SECOND / LOOKS) === 0);
   return looks.reduce((sum, look) => {
-    const helpless = stands.filter(({ at }) => apart(at, look) < WHERE_THEY_STAND).map(({ deep }) => deep);
+    const helpless = stands.map(({ at, deep }) => deep * (1 - apart(at, look) / WHERE_THEY_STAND));
     return sum + Math.max(0, deepAt(look) - Math.max(0, ...helpless));
   }, 0);
 }
