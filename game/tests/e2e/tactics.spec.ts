@@ -33,6 +33,8 @@ const PATCH = { x: 300, y: 96, width: 480, height: 360 };
 const MOST_TURNS = 40;
 /** How the line about a strike tells of wounds. */
 const WOUNDED = /[1-9]\d* wounds?/;
+/** How the line under the band tells of enemies the player sees. */
+const IN_SIGHT = /^\d+ enem(y|ies) in sight$/;
 /** How far below its name tag a fighter's chest is in that window, in pixels. */
 const CHEST_BELOW_TAG = 45;
 
@@ -70,6 +72,12 @@ async function takeAStep(page: Page, chip: Locator, nameTag: Locator): Promise<v
     if (walked) return;
   }
   throw new Error("No hex ahead of the fighter took them");
+}
+
+/** Opens the tool that ends the battle by hand. */
+async function openEndTray(page: Page): Promise<Locator> {
+  await page.getByTestId("end-battle").getByRole("button").click();
+  return page.getByRole("group", { name: "End the battle" });
 }
 
 /** Has the next fighter of the player's do nothing in their turn, and tells who. */
@@ -179,8 +187,7 @@ test.describe("in a small window, which is drawn faster", () => {
 
     test("a battle is ended as picked, and what follows it shows the fates picked", async ({ page }) => {
       await openBoard(page);
-      await page.getByTestId("end-battle").getByRole("button").click();
-      const tray = page.getByRole("group", { name: "End the battle" });
+      const tray = await openEndTray(page);
       const line = (name: string) => tray.locator("[data-fighter]").filter({ hasText: name });
       const pick = async (name: string, fate: string) => {
         await line(name).click();
@@ -277,49 +284,65 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect(statistics.locator(".tally", { hasText: "Played" })).toContainText(/[1-9]\d* (s|min)/);
       await expect(statistics.locator(".deeds > li").first()).toContainText("attacks hit");
     });
-  });
 
-  test("a fighter strikes the enemy beside it, and a wound leaves blood on the ground", async ({ page }) => {
-    const battle = await openBoard(page);
-    await chooseLook(battle, "pixel-4");
-    await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
-    await page.getByRole("button", { name: "Set the rest down" }).click();
-    await page.getByRole("button", { name: "Start the battle" }).click();
-    const clean = await bloodOnGround(page);
+    test("a fighter strikes the enemy beside it, a wound leaves blood on the ground, and the enemies in sight stay as the last of the band falls", async ({ page }) => {
+      const battle = await openBoard(page);
+      await chooseLook(battle, "pixel-4");
+      await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
+      await page.getByRole("button", { name: "Set the rest down" }).click();
+      await page.getByRole("button", { name: "Start the battle" }).click();
+      const clean = await bloodOnGround(page);
 
-    // The band stands still until the enemy comes to them, then strikes back, until a blow of either side has wounded and
-    // its blood is in sight: the view goes along with whoever acts, so it may leave the first blood behind.
-    const line = page.getByTestId("strike-line");
-    const struck = async () => ((await line.count()) > 0 ? ((await line.textContent()) ?? "") : "");
-    let [strikes, wounded, blood] = [0, false, clean];
-    const look = async () => {
-      wounded ||= WOUNDED.test(await struck());
-      if (wounded) blood = await bloodOnGround(page);
-    };
-    for (let turn = 0; turn < MOST_TURNS && !(strikes > 0 && blood > clean); turn += 1) {
-      await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
-      const next = chips(page, "ready").first();
-      const name = (await next.locator(".chip-name").textContent()) ?? "";
-      await next.click();
-      await expect(chips(page, "acting")).toHaveCount(1);
-      // The walk and the odds show a frame later.
-      await framesDrawn(page);
-      const odds = page.getByTestId("hit-chance");
-      if ((await odds.count()) === 0) {
+      // The band stands still until the enemy comes to them, then strikes back, until a blow of either side has wounded and
+      // its blood is in sight: the view goes along with whoever acts, so it may leave the first blood behind.
+      const line = page.getByTestId("strike-line");
+      const struck = async () => ((await line.count()) > 0 ? ((await line.textContent()) ?? "") : "");
+      let [strikes, wounded, blood] = [0, false, clean];
+      const look = async () => {
+        wounded ||= WOUNDED.test(await struck());
+        if (wounded) blood = await bloodOnGround(page);
+      };
+      for (let turn = 0; turn < MOST_TURNS && !(strikes > 0 && blood > clean); turn += 1) {
+        await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
+        const next = chips(page, "ready").first();
+        const name = (await next.locator(".chip-name").textContent()) ?? "";
+        await next.click();
+        await expect(chips(page, "acting")).toHaveCount(1);
+        // The walk and the odds show a frame later.
+        await framesDrawn(page);
+        const odds = page.getByTestId("hit-chance");
+        if ((await odds.count()) === 0) {
+          await look();
+          await page.getByRole("button", { name: "End activation" }).click();
+          continue;
+        }
+        await expect(odds.first()).toHaveText(/^\d+%$/);
+        const tag = await atRest(page.getByTestId("fighter-tag").filter({ has: odds }).first());
+        await page.mouse.click(tag.x + tag.width / 2, tag.y + tag.height + CHEST_BELOW_TAG);
+        // What the strike did is told once its blow has landed, and the fighter is then done for this round.
+        await expect(line).toContainText(`${name} strikes`, ENEMY_TURN);
+        await expect(chips(page, "acting")).toHaveCount(0, ENEMY_TURN);
+        strikes += 1;
         await look();
-        await page.getByRole("button", { name: "End activation" }).click();
-        continue;
       }
-      await expect(odds.first()).toHaveText(/^\d+%$/);
-      const tag = await atRest(page.getByTestId("fighter-tag").filter({ has: odds }).first());
-      await page.mouse.click(tag.x + tag.width / 2, tag.y + tag.height + CHEST_BELOW_TAG);
-      // What the strike did is told once its blow has landed, and the fighter is then done for this round.
-      await expect(line).toContainText(`${name} strikes`, ENEMY_TURN);
-      await expect(chips(page, "acting")).toHaveCount(0, ENEMY_TURN);
-      strikes += 1;
-      await look();
-    }
-    expect(strikes).toBeGreaterThan(0);
-    expect(blood).toBeGreaterThan(clean);
+      expect(strikes).toBeGreaterThan(0);
+      expect(blood).toBeGreaterThan(clean);
+
+      // The battle waits while its end is picked, so nobody comes or goes meanwhile.
+      const tray = await openEndTray(page);
+      const enemies = (await page.getByTestId("enemies").textContent()) ?? "";
+      expect(enemies).toMatch(IN_SIGHT);
+      await tray.getByRole("button", { name: "Defeat" }).click();
+      for (const fighter of await tray.locator("[data-fighter]").all()) {
+        await fighter.click();
+        await tray.getByRole("button", { name: "Left to the dice", exact: true }).click();
+        await expect(fighter).toContainText("Left to the dice");
+      }
+      await tray.getByRole("button", { name: "End the battle" }).click();
+      await expect(battle).toHaveAttribute("data-phase", "over");
+      await expect(chips(page, "down")).toHaveCount(await page.locator(".tactics-chip").count());
+      await expect(page.getByTestId("battle-ending").getByAltText("Defeat")).toBeVisible(DRAWN);
+      await expect(page.getByTestId("enemies")).toHaveText(enemies);
+    });
   });
 });

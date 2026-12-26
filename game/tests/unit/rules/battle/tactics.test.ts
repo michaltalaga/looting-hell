@@ -180,6 +180,13 @@ describe("what a side sees", () => {
     const battle = battleOf([at("a", "south", 10, 2), at("b", "south", 10, 12, { activity: "down" }), at("x", "north", 10, 8), at("y", "north", 10, 15), at("z", "north", 4, 4, { activity: "down" })]);
     expect([...seenBy(battle, "south", space, tactics)]).toEqual(["x"]);
   });
+
+  it("sees whom those of its own who have only just fallen see too, but nobody through the enemy's", () => {
+    const battle = battleOf([at("a", "south", 10, 2), at("b", "south", 10, 14, { activity: "down" }), at("x", "north", 10, 8), at("y", "north", 10, 17), at("z", "north", 10, 18, { activity: "down" })]);
+    expect([...seenBy(battle, "south", space, tactics)]).toEqual(["x"]);
+    expect([...seenBy(battle, "south", space, tactics, new Set(["b", "z"]))]).toEqual(["x", "y"]);
+    expect([...seenBy(battle, "north", space, tactics, new Set(["b"]))]).toEqual(["a"]);
+  });
 });
 
 describe("the computer in a turn-based battle", () => {
