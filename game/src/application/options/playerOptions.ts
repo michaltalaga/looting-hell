@@ -1,6 +1,7 @@
 import type { Pace } from "../../domain/battle/pace";
 import type { SoundOptions } from "../sound/soundOptions";
 import type { ChoiceOption } from "./choiceOption";
+import type { CursorSize } from "./cursorSize";
 import type { LookChoice } from "./gameLook";
 
 /** All that the player sets to their liking, the same wherever the options are opened. */
@@ -9,6 +10,8 @@ export interface PlayerOptions {
   readonly look: ChoiceOption<LookChoice>;
   /** How fast fighters move in battle. */
   readonly pace: ChoiceOption<Pace>;
+  /** How large the mouse's cursor is. */
+  readonly cursorSize: ChoiceOption<CursorSize>;
   readonly sound: SoundOptions;
 }
 

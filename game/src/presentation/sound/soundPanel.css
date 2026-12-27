@@ -36,5 +36,5 @@
   border-top: 1px solid var(--line, #3a2d23);
   font-size: 0.95em;
   line-height: 1.2;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }

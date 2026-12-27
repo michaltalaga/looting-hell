@@ -78,7 +78,7 @@ body {
 .ts-entry {
   position: relative;
   min-height: 44px;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
   white-space: nowrap;
 }
 .ts-value {

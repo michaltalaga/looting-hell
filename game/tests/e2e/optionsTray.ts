@@ -12,6 +12,9 @@ export async function openOptions(within: Page | Locator): Promise<Locator> {
 /** The choice of how fast fighters move in battle, wherever the options are open. */
 export const paces = (options: Page | Locator): Locator => options.getByRole("group", { name: "Movement speed in battle" });
 
+/** The choice of how large the cursor is, wherever the options are open. */
+export const cursorSizes = (options: Page | Locator): Locator => options.getByRole("group", { name: "Cursor size" });
+
 /** The choice of how the whole game is drawn, wherever the options are open. */
 export const looks = (options: Page | Locator): Locator => options.getByRole("group", { name: "Look of the game" });
 

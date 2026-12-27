@@ -21,7 +21,7 @@
   visibility: hidden;
 }
 [data-testid="battle-ending"][data-stage="leaving"] {
-  cursor: default;
+  cursor: var(--cursor, default);
 }
 [data-testid="battle-ending"] .splash-dark {
   transition: opacity 0.6s, visibility 0.6s;

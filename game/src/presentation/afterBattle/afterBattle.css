@@ -118,7 +118,7 @@
   position: relative;
   color: var(--gold);
   text-shadow: 0 0 2px #000, 0 1px 3px #000, 0 0 12px #000, 0 0 24px #000;
-  cursor: default;
+  cursor: var(--cursor, default);
   pointer-events: none;
 }
 .after-battle .camp-overlay > .takings {
@@ -283,7 +283,7 @@
   pointer-events: auto;
 }
 .name-tag {
-  cursor: default !important;
+  cursor: var(--cursor, default) !important;
 }
 .fate-tag .plate,
 .name-tag .plate {
@@ -330,7 +330,7 @@
   transition: opacity 0.4s ease;
 }
 .fate-tag[data-fate] {
-  cursor: default !important;
+  cursor: var(--cursor, default) !important;
 }
 .fate-dead {
   --stamp: var(--blood);
@@ -523,7 +523,7 @@
   background: none;
   color: inherit;
   font: inherit;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 .fought-place :is(.fate-tag, .name-tag) .plate {
   inset: auto 0 0;

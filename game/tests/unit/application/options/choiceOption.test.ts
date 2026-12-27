@@ -21,6 +21,14 @@ describe("an option that is one of a few", () => {
     expect(new ChoiceOption(settings, "another", [SLOW, QUICK]).chosen).toBe(SLOW);
   });
 
+  it("is the usual one until then, where that isn't the first", () => {
+    const settings = settingsOf();
+    expect(new ChoiceOption(settings, SETTING, [SLOW, QUICK], null, QUICK.id).chosen).toBe(QUICK);
+    expect(new ChoiceOption(settings, SETTING, [SLOW, QUICK], SLOW.id, QUICK.id).chosen).toBe(SLOW);
+    settings.write(SETTING, SLOW.id);
+    expect(new ChoiceOption(settings, SETTING, [SLOW, QUICK], null, QUICK.id).chosen).toBe(SLOW);
+  });
+
   it("starts with the one asked for, if it is on offer, which isn't remembered as chosen until the player chooses it", () => {
     const settings = settingsOf();
     const option = new ChoiceOption(settings, SETTING, [SLOW, QUICK], QUICK.id);

@@ -1,4 +1,4 @@
-/* The options: the look of the game, how fast fighters move, then the volumes. */
+/* The options: the look of the game, the choices of a few such as how fast fighters move, then the volumes. */
 .options-panel {
   --gold: #e6c06a;
   --muted: #b3a68c;
@@ -7,18 +7,36 @@
   gap: 14px;
   text-align: left;
 }
-.pace-panel {
+/* What is chosen stands left and the few to choose from right, as a volume and its slider do. */
+.choice-panel {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.choice-panel:not(:has(+ .choice-panel)) {
   padding-bottom: 14px;
   border-bottom: 1px solid #3a2d23;
 }
-.pace-panel .option-switch {
+.choice-panel .option-switch {
+  flex: none;
   /* Dark on any card, a warband's parchment too. */
   background: #17120e;
 }
-.pace-panel .option-switch button {
-  flex: auto;
+.choice-panel .option-switch button {
   padding: 4px 8px;
+}
+/* So that all of the options fit a low window. */
+@media (max-height: 720px) {
+  .options-panel {
+    gap: 9px;
+  }
+  .choice-panel .option-switch button {
+    min-height: 30px;
+  }
+  .choice-panel:not(:has(+ .choice-panel)) {
+    padding-bottom: 9px;
+  }
 }

@@ -13,7 +13,7 @@
   color: inherit;
   font: inherit;
   font-size: 0.85rem;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 .debug-choice:hover:not(:disabled) {
   border-color: var(--gold);
@@ -26,7 +26,7 @@
 }
 .debug-choice:disabled {
   opacity: 0.5;
-  cursor: not-allowed;
+  cursor: var(--cursor, not-allowed);
 }
 .debug-choice:focus-visible {
   outline: 2px solid var(--gold);

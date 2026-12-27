@@ -45,7 +45,7 @@
   margin: 0;
   opacity: 0;
   appearance: none;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 .tally-slider input::-webkit-slider-thumb {
   width: calc(100% / var(--stops));

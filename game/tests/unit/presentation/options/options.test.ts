@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ChoiceOption } from "../../../../src/application/options/choiceOption";
+import { CURSOR_SIZES } from "../../../../src/application/options/cursorSize";
+import type { PlayerOptions } from "../../../../src/application/options/playerOptions";
 import { composeOptions } from "../../../../src/composition/composeOptions";
 import { GAME_LOOKS } from "../../../../src/composition/gameLooks";
 import { OptionsDialog } from "../../../../src/presentation/options/optionsDialog";
@@ -53,25 +56,30 @@ describe("the options' tray", () => {
     expect(document.activeElement).toBe(toggle);
   });
 
-  it("sets the pace, lights the one chosen, here or elsewhere, and stays open meanwhile", () => {
+  it.each([
+    ["the pace", "Movement speed in battle", ({ pace }: PlayerOptions): ChoiceOption<{ readonly id: string }> => pace as never, PACES],
+    ["the cursor's size", "Cursor size", ({ cursorSize }: PlayerOptions): ChoiceOption<{ readonly id: string }> => cursorSize as never, CURSOR_SIZES],
+  ])("sets %s, lights the one chosen, here or elsewhere, and stays open meanwhile", (_what, heading, optionIn, offered) => {
     const options = optionsOf();
+    const option = optionIn(options);
     const tray = new OptionsTray(options);
     document.body.append(tray.element);
     tray.element.querySelector("button")!.click();
-    const paces = () => [...tray.element.querySelectorAll<HTMLButtonElement>("[data-option]")];
-    const lit = () => paces().filter((button) => button.getAttribute("aria-pressed") === "true").map((button) => button.dataset["option"]);
-    expect(paces().map((button) => button.dataset["option"])).toEqual(PACES.map(({ id }) => id));
-    expect(lit()).toEqual([PACES[0]!.id]);
-    const last = paces().at(-1)!;
+    const choices = () => [...tray.element.querySelectorAll<HTMLButtonElement>(`[aria-label="${heading}"] [data-option]`)];
+    const lit = () => choices().filter((button) => button.getAttribute("aria-pressed") === "true").map((button) => button.dataset["option"]);
+    const [first, second] = offered;
+    expect(choices().map((button) => button.dataset["option"])).toEqual(offered.map(({ id }) => id));
+    expect(lit()).toEqual([option.chosen.id]);
+    const last = choices().at(-1)!;
     last.click();
-    expect(options.pace.chosen).toBe(PACES.at(-1));
-    expect(lit()).toEqual([PACES.at(-1)!.id]);
+    expect(option.chosen).toBe(offered.at(-1));
+    expect(lit()).toEqual([offered.at(-1)!.id]);
     expect(last.isConnected && !last.closest(".tray")?.hasAttribute("hidden")).toBe(true);
-    options.pace.choose(PACES[1]!.id);
-    expect(lit()).toEqual([PACES[1]!.id]);
+    option.choose(second!.id);
+    expect(lit()).toEqual([second!.id]);
     tray.dispose();
-    options.pace.choose(PACES[0]!.id);
-    expect(lit()).toEqual([PACES[1]!.id]);
+    option.choose(first!.id);
+    expect(lit()).toEqual([second!.id]);
   });
 });
 
@@ -96,8 +104,8 @@ describe("the game's look in the options", () => {
   });
 
   it("is not offered on a page with looks of its own", () => {
-    const { pace, sound } = optionsOf();
-    const tray = new OptionsTray({ pace, sound });
+    const { look: _own, ...others } = optionsOf();
+    const tray = new OptionsTray(others);
     expect(cards(tray.element)).toEqual([]);
     expect(tray.element.querySelector("[data-option]")).not.toBeNull();
   });

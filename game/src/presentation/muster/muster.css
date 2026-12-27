@@ -119,7 +119,7 @@
   text-decoration-color: rgb(203 187 153 / 0.45);
   text-underline-offset: 4px;
   text-shadow: 0 1px 6px #000;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 .muster-numbers-toggle:hover {
   color: #fff3d6;
@@ -141,7 +141,7 @@
 
 /* A fighter: clicked wherever they are seen, their name on the ground before their feet. */
 .muster-fighter:disabled {
-  cursor: default;
+  cursor: var(--cursor, default);
 }
 .muster-name {
   position: absolute;
@@ -284,7 +284,7 @@
   box-shadow: 0 0 0 2px #ffd35c;
 }
 .in-cards .line-up-card:disabled {
-  cursor: not-allowed;
+  cursor: var(--cursor, not-allowed);
   border-style: dashed;
 }
 .muster-wage {

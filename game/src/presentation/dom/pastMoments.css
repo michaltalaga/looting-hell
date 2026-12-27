@@ -29,7 +29,7 @@
 }
 .history-folded summary {
   color: var(--muted);
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 .history-folded[open] summary {
   margin-bottom: 10px;

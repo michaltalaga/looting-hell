@@ -22,3 +22,12 @@ Buttons used to look as each screen had them: paper, red or black, whatever they
 The words on a button always say what it does, so the colour is never the only sign (some players see no difference between red and brown). One that can't be pressed keeps its colour, faded, as what it would do is still worth knowing. What is clicked in the world (a parchment, a fighter), switches and an admin's tools aren't such buttons and keep looks of their own.
 
 All four are one strip of the warband's material, drawn by AI once and dyed by code, so they differ in nothing but the colour, and the colours mean the same whatever the warband: they belong to the components, not to a warband's words. A warband without a kit, and the pages before any warband is chosen, wear the strips of the kit the battle's titles were drawn with, so no screen is left with buttons of another kind.
+
+## The mouse cursor
+
+The cursor is a piece of the kit as well: an ordinary arrow made of what the warband is made of, so nobody has to learn how to point with it. Mad Meg's is an old plank with a nail in it (Michal, 2026-12-27, "for now", his pick out of eleven arrows). A warband without one, and the pages that are no warband's, wear hers.
+
+- **Its edge says what can be clicked**: dark usually, glowing gold over whatever a click does something to, as things light up in gold in the camp. A field to type in keeps the browser's own sign.
+- **Its size is the player's choice**, in the options, as screens and eyes differ.
+- **In pixel art it is drawn anew by hand**, never the painted one made smaller, and every size on offer gives each art pixel a whole number of the screen's.
+- **At the window's edges the game draws it itself**, on the page: a browser shows a page's cursor only while all of its picture is inside the window, and would change it for the system's arrow there.
