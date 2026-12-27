@@ -11,7 +11,7 @@ import { button, el, HOURGLASS_ICON, icon } from "../dom/elements";
 import { withGold } from "../dom/goldText";
 import { logo } from "../dom/logo";
 import { optionSwitch } from "../dom/optionSwitch";
-import "../dom/styles.css";
+import "../dom/common.css";
 import "./games.css";
 
 const FACT_ICON_SIZE = 20;

@@ -36,7 +36,7 @@ import { EndTray } from "./endTray";
 import { FighterPortraits } from "./fighterPortraits";
 import { storeyArrow, StoreyPicker } from "./storeyPicker";
 import { WalkingSign } from "./walkingSign";
-import "../../dom/styles.css";
+import "../../dom/common.css";
 import "../../dom/uiKit.css";
 import "../battleScreen.css";
 import "./tactics.css";

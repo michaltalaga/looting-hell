@@ -7,7 +7,7 @@
   color: var(--body);
 }
 /* Short of the line at the bottom that says what a click does. */
-.tray-menu > .end-battle-tray {
+.tray-menu > .tray.end-battle-tray {
   overflow: hidden;
   max-height: calc(100dvh - 124px);
 }
