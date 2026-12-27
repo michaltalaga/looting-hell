@@ -139,7 +139,7 @@ describe("the trial battle", () => {
 
   it("draws the hex battle's looks with the figures made for each, opening in ordinary 3D", () => {
     const { bright: looks, grimdark } = trialLooks({ read, modelUrl: () => null }, openingOnBand(1280, 800));
-    expect(looks.map((look) => look.id)).toEqual(expect.arrayContaining([FIRST_TRIAL_LOOK, "pixel-3", "pixel-3-perspective"]));
+    expect(looks.map((look) => look.id)).toEqual([FIRST_TRIAL_LOOK, "pixel-2", "pixel-3", "drawn", "pixel-3-old-figures", "pixel-2-new"]);
     const others: Readonly<Record<string, TrialFigures>> = { [FIRST_TRIAL_LOOK]: TRIAL_FIGURES.smooth, drawn: TRIAL_FIGURES.drawn, "pixel-3-old-figures": TRIAL_FIGURES.pixelByScript, "pixel-2-new": TRIAL_FIGURES.clear };
     for (const look of looks) {
       expect(existsSync(join(PUBLIC, look.picture as string)), look.id).toBe(true);

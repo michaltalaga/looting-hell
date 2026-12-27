@@ -88,11 +88,11 @@ describe("the game's look in the options", () => {
     cards(tray.element)[2]!.click();
     expect(options.look.chosen.id).toBe("pixel-3");
     expect(lit(tray.element)).toEqual(["pixel-3"]);
-    options.look.choose("pixel-4");
-    expect(lit(tray.element)).toEqual(["pixel-4"]);
+    options.look.choose("pixel-2");
+    expect(lit(tray.element)).toEqual(["pixel-2"]);
     tray.dispose();
     options.look.choose("3d");
-    expect(lit(tray.element)).toEqual(["pixel-4"]);
+    expect(lit(tray.element)).toEqual(["pixel-2"]);
   });
 
   it("is not offered on a page with looks of its own", () => {

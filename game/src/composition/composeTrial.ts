@@ -9,6 +9,7 @@ import type { HellLight } from "../presentation/battle/babylon/atmosphere/hellAt
 import { HELL_DAY, HELL_DUSK, HellAtmosphere } from "../presentation/battle/babylon/atmosphere/hellAtmosphere";
 import { drawnForTheViewer } from "../presentation/battle/babylon/drawnFighters";
 import { litForTheViewer } from "../presentation/battle/babylon/fighterLight";
+import type { PixelLens } from "../presentation/battle/babylon/pixel/pixelLens";
 import { slabGround } from "../presentation/battle/babylon/slabGround";
 import type { BoardLook } from "../presentation/battle/boardLook";
 import type { OpeningSight } from "../presentation/battle/boardSight";
@@ -27,7 +28,7 @@ import { TRIAL_BANDS, TRIAL_WEAPONS } from "../themes/trialBattle/trialBands";
 import { TRIAL_TERRAINS } from "../themes/trialBattle/trialTerrains";
 import { gridOf } from "./battlefieldProviders";
 import type { LookSources, Setting3D } from "./boardLooks";
-import { boardLooks, BOARD_PICTURES, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "./boardLooks";
+import { boardLooks, BOARD_PICTURES } from "./boardLooks";
 import type { ComposedTactics } from "./composeTactics";
 import { composeTactics } from "./composeTactics";
 import { GAME_LOOKS } from "./gameLooks";
@@ -93,20 +94,20 @@ const FIGURES_IN: ReadonlyMap<string, TrialFigures> = new Map(GAME_LOOKS.map(({ 
 const COMPARED_LOOK = "pixel-3";
 const OLD_FIGURES = { id: `${COMPARED_LOOK}-old-figures`, name: "Pixel 3 old figures", picture: `${BOARD_PICTURES}/${COMPARED_LOOK}-old-figures.webp` } as const;
 /** The game's looks in pixel art with figures of their own, each by the look here that draws in such pixels: that one is offered once more with those figures. */
-const WITH_OTHER_FIGURES = GAME_LOOKS.flatMap((look) => (look.manner === "pixel art" && look.figures !== "pixel" ? [{ ...look, drawnAs: `${pixelStyleId(look.squares)}${PIXELS_IN_PERSPECTIVE.id}` }] : []));
+const WITH_OTHER_FIGURES = GAME_LOOKS.flatMap((look) => (look.manner === "pixel art" && look.figures !== "pixel" ? [{ ...look, drawnAs: pixelStyleId(look.squares) }] : []));
 
-/** The trial's looks in each mood, the same ones in both, all opening on the same view and keeping it from one to another. In the grim one, the pixel looks show the scenery made grim too. */
-export function trialLooks(sources: LookSources, opening: OpeningSight): Readonly<Record<TrialMood, readonly BoardLook[]>> {
+/** The trial's looks in each mood, the same ones in both, all opening on the same view and keeping it from one to another. In the grim one, the pixel looks show the scenery made grim too. `lens`: how the pixel looks see depth, where not as the game's battles do. */
+export function trialLooks(sources: LookSources, opening: OpeningSight, lens?: PixelLens): Readonly<Record<TrialMood, readonly BoardLook[]>> {
   const sights = new SightKeeper(opening);
   return {
-    grimdark: looksIn(HELL_DUSK, { ...sources, modelUrl: grimScenery(sources.modelUrl) }, sights).map((look) => ({ ...look, boardAs: grimBoard })),
-    bright: looksIn(HELL_DAY, sources, sights),
+    grimdark: looksIn(HELL_DUSK, { ...sources, modelUrl: grimScenery(sources.modelUrl) }, sights, lens).map((look) => ({ ...look, boardAs: grimBoard })),
+    bright: looksIn(HELL_DAY, sources, sights, lens),
   };
 }
 
-/** The hex battle's looks, the pixel ones with and without perspective, each drawing the figures on trial as made for it; one of them once more with the old figures, and some with figures of their own. In ordinary 3D the scenery is the one made grim, as the figures are. */
-function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper): readonly BoardLook[] {
-  const looks = boardLooks(sources, { setting: adriftInHell(light), drawnSetting: drawnInHell(light), sights, depths: [PIXELS_FLAT, PIXELS_IN_PERSPECTIVE], smoothModels: grimScenery });
+/** The hex battle's looks, each drawing the figures on trial as made for it; one of them once more with the old figures, and some with figures of their own. In ordinary 3D the scenery is the one made grim, as the figures are. */
+function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper, lens?: PixelLens): readonly BoardLook[] {
+  const looks = boardLooks(sources, { setting: adriftInHell(light), drawnSetting: drawnInHell(light), sights, lens, smoothModels: grimScenery });
   return [
     ...looks.map((look) => drawing(look, FIGURES_IN.get(look.id) ?? TRIAL_FIGURES.pixel)),
     ...looks.filter(({ id }) => id === COMPARED_LOOK).map((look) => ({ ...drawing(look, TRIAL_FIGURES.pixelByScript), ...OLD_FIGURES })),

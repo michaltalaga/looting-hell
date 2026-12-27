@@ -38,14 +38,3 @@
   width: 45px;
   height: 45px;
 }
-:root[data-game-look^="pixel-4"] :is(.gold-icon.large, .options-icon) {
-  background-image: var(--in-pixel-4);
-}
-:root[data-game-look^="pixel-4"] .gold-icon.large {
-  width: 52px;
-  height: 40px;
-}
-:root[data-game-look^="pixel-4"] .options-icon {
-  width: 44px;
-  height: 44px;
-}

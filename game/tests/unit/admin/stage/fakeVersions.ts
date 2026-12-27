@@ -45,11 +45,10 @@ export function pixelVersion(id = "pixel", shows = "pixel"): Version & { readonl
   };
 }
 
-/** Full quality and one pixel art, which is also seen flat, as a page would have them. */
-export function twoVersions(): { readonly versions: Versions; readonly pixel: Version & { readonly told: TellTale }; readonly flat: Version & { readonly told: TellTale } } {
-  const flat = pixelVersion("flat");
-  const pixel = { ...pixelVersion(), flat };
-  return { versions: [FULL, pixel], pixel, flat };
+/** Full quality and one pixel art, as a page would have them. */
+export function twoVersions(): { readonly versions: Versions; readonly pixel: Version & { readonly told: TellTale } } {
+  const pixel = pixelVersion();
+  return { versions: [FULL, pixel], pixel };
 }
 
 /** Presses one of the switch's buttons over a view, by its name. */

@@ -1,5 +1,5 @@
 /** The sizes an art pixel comes in, in page pixels. */
-export const PIXEL_SIZES = [2, 3, 4] as const;
+export const PIXEL_SIZES = [2, 3] as const;
 export type PixelSize = (typeof PIXEL_SIZES)[number];
 
 /** How wide the squares are, in page pixels, in which the look with fighters drawn by an AI shows its whole picture. */

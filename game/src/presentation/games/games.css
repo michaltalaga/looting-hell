@@ -22,9 +22,6 @@
 :root[data-game-look^="pixel-3"] .games-app {
   --before-hell: url("./before-hell-pixel-3.webp");
 }
-:root[data-game-look^="pixel-4"] .games-app {
-  --before-hell: url("./before-hell-pixel-4.webp");
-}
 /* One point of the picture is one art pixel, as large as the fighters' are, so it keeps its size in any window, its horizon as high as in 3D. */
 :root[data-game-look^="pixel"] .games-app::before {
   background-position: 0 0, 50% 38.5%;

@@ -25,8 +25,6 @@ const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
 const CONTROLS = [".battle-look-slot button", ".options-toggle", ".battle-bar > .button:last-of-type", ".band-sizes", ".moods", ".place-picker button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first"];
 /** How far a fighter near the middle of the screen may move, in pixels, when 3D gives way to flat pixels: 3D draws near things larger, those don't. */
 const PERSPECTIVE = 40;
-/** The same for pixels with perspective, which show what 3D does, but in art pixels, 3 wide. */
-const ART_PIXELS = 6;
 /** How far the mouse drags the board, and one push of its wheel, in pixels. */
 const DRAG = 250;
 /** How much more of one of red, green and blue than of the others makes a pixel clearly that colour, from 0 to 255; and at least how many pixels of the small board turn green once the free hexes are lit. */
@@ -336,12 +334,11 @@ test("another place is chosen from pictures of them, keeping the bands' size", a
 
 test("every look opens on the same view", async ({ page }) => {
   const spots: Spot[] = [];
-  for (const look of ["3d", "pixel-3", "pixel-3-perspective"]) {
+  for (const look of ["3d", "pixel-3"]) {
     await openTrial(page, `&look=${look}`);
     spots.push(await middleOf(await tagOfMiddle(page)));
   }
   expect(apart(spots[0]!, spots[1]!)).toBeLessThanOrEqual(PERSPECTIVE);
-  expect(apart(spots[0]!, spots[2]!)).toBeLessThanOrEqual(ART_PIXELS);
 });
 
 test("changing the look keeps the camera where it is", async ({ page }) => {
@@ -352,8 +349,8 @@ test("changing the look keeps the camera where it is", async ({ page }) => {
   await holdUntilMoved(page, "KeyE", tag, PERSPECTIVE);
   await holdUntilMoved(page, "Minus", tag, 0);
   const moved = await whereItStops(page, tag);
-  const allowed = { "pixel-3": PERSPECTIVE, "pixel-3-old-figures": PERSPECTIVE, "pixel-3-perspective": ART_PIXELS, "3d": 1 };
-  for (const look of ["pixel-3", "pixel-3-old-figures", "pixel-3-perspective", "3d"] as const) {
+  const allowed = { "pixel-3": PERSPECTIVE, "pixel-3-old-figures": PERSPECTIVE, "3d": 1 };
+  for (const look of ["pixel-3", "pixel-3-old-figures", "3d"] as const) {
     await page.getByRole("button", { name: /^Look/ }).click();
     await expectPicturesShown(page.locator("[data-look] img"));
     await page.locator(`[data-look="${look}"]`).click();

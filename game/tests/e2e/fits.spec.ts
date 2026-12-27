@@ -94,7 +94,7 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
     await expectToFit(page, "the ledger");
     await missions(page);
     await expectToFit(page, "the missions");
-    for (const look of ["3d", "pixel-4"]) {
+    for (const look of ["3d", "pixel-3"]) {
       await chooseLook(page, look);
       for (const name of await page.locator("[data-mission] h2").allTextContents()) {
         await expect(await readMission(page, name)).toBeInViewport(WHOLE);
