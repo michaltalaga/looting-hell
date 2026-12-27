@@ -5,12 +5,14 @@ import numpy as np
 from by_hand import Folds, anywhere, hollow, line, patches, ringed, tinted, torn
 from clear_body import TRUNK, forearms, neck, trunk, wound
 from clothes import APRON, APRON_THICK, BACK, BREASTPLATE, DRESS, FRONT, SKIRT, along, narrower, wider
-from draped import LEGS, Ring, ahead_of, bell, hanging, rise, stripe, within
+from draped import Ring, ahead_of, bell, hanging, stripe, within
 from draped import torn as holed
 from forms import Form, ball, both, hoop, limb, slab
 from noise import blotches
+from paint import rise
 from paints import BLOOD, BONE, BRASS, CLOAK, CLOTH, FILTH, HIDE, INSIDE, IRON, LEATHER, LEGWEAR, SCARF, SKIN, STRAP, WRAPS
 from stand import Mark, Sculpted, Stand
+from weights import HANGS_FROM
 
 RENTS = 11
 """How many tongues the hem of a skirt is torn into."""
@@ -241,6 +243,6 @@ def cloak(stand: Stand) -> Sculpted:
         return np.c_[follow(points) * (1 - upper), upper]
 
     folds = Folds(14, 0.026 * stand.size, stand.at("spine_03", 0, 0.10)[1], stand.at("calf_l")[1], seed=3.0)
-    behind = within(folds.on(bell(stand, rings, CLOAK, bones=(*LEGS, "spine_03"), follow=down_the_back)), ahead_of(stand.at("pelvis", 0, 0, -0.075), (0, 0, -1)), torn(rings[-1][0], 0.26 * stand.size, 13, seed=11))
+    behind = within(folds.on(bell(stand, rings, CLOAK, bones=(*HANGS_FROM, "spine_03"), follow=down_the_back)), ahead_of(stand.at("pelvis", 0, 0, -0.075), (0, 0, -1)), torn(rings[-1][0], 0.26 * stand.size, 13, seed=11))
     lining = slab(stand.at("pelvis", 0, 0, -0.05), stand.metres(0.6, 1.2, 0.06), "pelvis", INSIDE)
     return Sculpted([behind], [*folds.marks(CLOAK), Mark(lining, (CLOAK,), (0, 0, 1))])

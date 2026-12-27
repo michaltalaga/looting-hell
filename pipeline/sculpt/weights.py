@@ -2,6 +2,7 @@
 import numpy as np
 
 from forms import Clay, Form
+from paint import rise
 
 SOFTNESS = 0.012
 """How gently one form's bones hand over to the next one's, in metres."""
@@ -10,6 +11,25 @@ STIFF_SOFTNESS = 0.0002
 MOST_BONES = 4
 Bones = dict[str, tuple[np.ndarray, np.ndarray]]
 """Where each bone starts and ends, by its name."""
+
+HANGS_FROM = ("pelvis", "thigh_l", "calf_l", "thigh_r", "calf_r")
+"""The bones that cloth hanging from the waist moves with."""
+OFF_HIPS = (0.05, -0.09)
+"""Between which heights, from the hips, such cloth goes over from the hips to the thighs, in metres."""
+OFF_THIGHS = (0.05, -0.28)
+"""The same from the knees, where it goes over to the shins."""
+WITH_THIGHS, WITH_SHINS = 0.97, 0.5
+"""How much it goes with the thighs under the hips, and how much of that goes over to the shins."""
+HALVES_MEET = 0.07
+"""How far to each side of its middle it goes with both legs, in metres."""
+
+
+def hanging_shares(beside: np.ndarray, high: np.ndarray, hips: float, knees: float) -> np.ndarray:
+    """How much each point of cloth hanging from the waist follows each of `HANGS_FROM`, by how far to the left and how high it is. It hangs from the hips and, right under them, lies on the thighs, so that a raised knee lifts it rather than coming through; from the knees down it goes halfway with the shins."""
+    legs = WITH_THIGHS * rise(high, hips + OFF_HIPS[0], hips + OFF_HIPS[1])
+    shins = WITH_SHINS * rise(high, knees + OFF_THIGHS[0], knees + OFF_THIGHS[1])
+    left = rise(beside, -HALVES_MEET, HALVES_MEET)
+    return np.stack([1 - legs, legs * (1 - shins) * left, legs * shins * left, legs * (1 - shins) * (1 - left), legs * shins * (1 - left)], -1)
 
 
 def bone_shares(clay: Clay, points: np.ndarray, bones: Bones, stiff: bool) -> tuple[list[str], np.ndarray]:

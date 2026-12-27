@@ -3,10 +3,12 @@ in one flat colour, and dark beside light. They are drawn as one with the body u
 from collections.abc import Callable
 
 import numpy as np
-from draped import LEGS, Limit, Ring, ahead_of, bell, hanging, rise, stripe, torn, within
+from draped import Limit, Ring, ahead_of, bell, hanging, stripe, torn, within
 from forms import Form, ball, both, facing, hoop, limb, slab, unit
+from paint import rise
 from paints import BLOOD, BOOT, BRASS, CLOAK, CLOTH, FILTH, HIDE, INSIDE, IRON, LEATHER, LEGWEAR, RAGS, SCARF, SKIN, STRAP, WRAPS
 from stand import Mark, Sculpted, Stand
+from weights import HANGS_FROM
 
 TRUNK = ("pelvis", "spine_01", "spine_02", "spine_03")
 APRON, DRESS, SKIRT, BREASTPLATE = "apron", "dress", "skirt", "breastplate"
@@ -196,7 +198,7 @@ def cloak(stand: Stand) -> Sculpted:
         upper = rise(points[:, 1], waist, chest)[:, None]
         return np.c_[follow(points) * (1 - upper), upper]
 
-    behind = within(bell(stand, rings, CLOAK, bones=(*LEGS, "spine_03"), follow=down_the_back), ahead_of(stand.at("pelvis", 0, 0, -0.075), (0, 0, -1)))
+    behind = within(bell(stand, rings, CLOAK, bones=(*HANGS_FROM, "spine_03"), follow=down_the_back), ahead_of(stand.at("pelvis", 0, 0, -0.075), (0, 0, -1)))
     lining = slab(stand.at("pelvis", 0, 0, -0.05), stand.metres(0.6, 1.2, 0.06), "pelvis", INSIDE)
     tears = [ball((stand.size * x, stand.at("foot_l", 0, 0.08)[1], -0.3), stand.metres(0.045, high, 0.4), "pelvis", CLOAK) for x, high in ((-0.24, 0.16), (-0.07, 0.24), (0.12, 0.15), (0.27, 0.22))]
     return Sculpted([torn(behind, *tears)], [Mark(lining, (CLOAK,), (0, 0, 1))])

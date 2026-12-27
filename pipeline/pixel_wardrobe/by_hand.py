@@ -4,9 +4,10 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 import numpy as np
-from draped import Limit, Ring, bell, rise
+from draped import Limit, Ring, bell
 from forms import Form, limb, shaped
 from noise import blotches, random_at
+from paint import rise
 from paints import INSIDE
 from stand import Mark, Stand
 

@@ -16,7 +16,7 @@ from build import Build, follows
 from forms import Clay, Form, melted
 from many import shared_out
 from noise import cloudy, random_at
-from paint import rise
+from weights import HANGS_FROM, hanging_shares
 
 Relief = Callable[[np.ndarray], np.ndarray]
 Reach = Callable[[np.ndarray], np.ndarray]
@@ -240,7 +240,7 @@ class Skirt:
             out, surface = self.radius(points)
             return np.maximum.reduce([(out - surface) * 0.92, self.hem_at(points) - points[:, 2], points[:, 2] - self.top])
 
-        return Form(distance, np.array((-wide, -wide - 0.03, self.hem - 0.01), np.float32), np.array((wide, wide, self.top + 0.01), np.float32), ("pelvis", "thigh_l", "calf_l", "thigh_r", "calf_r"), paint, follow=self.swing)
+        return Form(distance, np.array((-wide, -wide - 0.03, self.hem - 0.01), np.float32), np.array((wide, wide, self.top + 0.01), np.float32), HANGS_FROM, paint, follow=self.swing)
 
     def within(self, points: np.ndarray, deep: float = 0.003) -> np.ndarray:
         """Which places lie inside the bell, deeper than this under its cloth."""
@@ -248,10 +248,4 @@ class Skirt:
         return (out - surface < -deep) & (points[:, 2] < self.top - 0.012)
 
     def swing(self, points: np.ndarray) -> np.ndarray:
-        """It hangs from the hips and, right under them, lies on the thighs, so that a raised knee lifts it rather than coming through; from the knees down it goes halfway with the shins."""
-        hips, knee = self.build.at("thigh_l")[2], self.build.at("calf_l")[2]
-        z = points[:, 2]
-        legs = 0.97 * rise(z, hips + 0.05, hips - 0.09)
-        shins = 0.50 * rise(z, knee + 0.05, knee - 0.28)
-        left = rise(points[:, 0], -0.07, 0.07)
-        return np.stack([1 - legs, legs * (1 - shins) * left, legs * shins * left, legs * (1 - shins) * (1 - left), legs * shins * (1 - left)], -1)
+        return hanging_shares(points[:, 0], points[:, 2], self.build.at("thigh_l")[2], self.build.at("calf_l")[2])

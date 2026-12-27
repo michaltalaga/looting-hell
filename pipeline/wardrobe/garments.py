@@ -14,6 +14,7 @@ from forms import Clay, Form, ball, both, facing, hoop, limb, shaped, slab, trim
 from model import Made
 from noise import cloudy
 from paint import rise
+from weights import HANGS_FROM
 
 CLOTH_STEP = 0.0050
 DEEP = 0.004
@@ -115,7 +116,7 @@ def seat(wearer: Wearer, paint: str, off: float = 0.012) -> Form:
     waist, hips = waist_of(wearer.build), wearer.build.at("thigh_l")[2]
     swing = long_skirt(wearer.build).swing
     form = wearer.over(off, paint, (-0.26, -0.24, hips - 0.14), (0.26, 0.26, waist), ends=either(above(waist), below(hips - 0.12), lambda points: np.abs(points[:, 0]) - 0.24), melt=0.030)
-    return form.but(bones=("pelvis", "thigh_l", "calf_l", "thigh_r", "calf_r"), follow=swing)
+    return form.but(bones=HANGS_FROM, follow=swing)
 
 
 def dress(wearer: Wearer) -> Made:
@@ -321,7 +322,7 @@ def cloak(wearer: Wearer) -> Made:
         chest = rise(points[:, 2], hips + 0.05, build.at("spine_03")[2] + 0.05)[:, None]
         return np.concatenate([chest, (1 - chest) * long_skirt(build).swing(points)], -1)
 
-    sheet = Form(hanging_down, np.array((-across * 1.6, 0.0, hem - 0.01), np.float32), np.array((across * 1.6, 0.42, top + 0.03), np.float32), ("spine_03", "pelvis", "thigh_l", "calf_l", "thigh_r", "calf_r"), "cloth", follow=swung)
+    sheet = Form(hanging_down, np.array((-across * 1.6, 0.0, hem - 0.01), np.float32), np.array((across * 1.6, 0.42, top + 0.03), np.float32), ("spine_03", *HANGS_FROM), "cloth", follow=swung)
 
     def yoke(points: np.ndarray) -> np.ndarray:
         """Over the shoulders, open in front."""
@@ -384,7 +385,7 @@ def apron(wearer: Wearer) -> Made:
 def hanging(wearer: Wearer, skirt: Skirt, points: np.ndarray) -> np.ndarray:
     """What hangs from the waist goes with the skirt, and what lies above it with the skin: a share for each of the build's bones."""
     amounts = np.zeros((len(points), len(wearer.bones)), np.float32)
-    for column, bone in enumerate(("pelvis", "thigh_l", "calf_l", "thigh_r", "calf_r")):
+    for column, bone in enumerate(HANGS_FROM):
         amounts[:, wearer.bones.index(bone)] = skirt.swing(points)[:, column]
     share = rise(points[:, 2], skirt.top - 0.07, skirt.top + 0.02)[:, None]
     return amounts * (1 - share) + wearer.follow(points) * share
@@ -416,9 +417,8 @@ def belt(wearer: Wearer) -> Made:
         return reach[int(np.argmax(off_clothes(wearer, reach.astype(np.float32)) > 0))] + off * way
 
     def loop(turn: float, low: float, off: float) -> Form:
-        return limb([hung(turn, 0.0, 0.016), hung(turn, low * 0.6, 0.012), hung(turn, low, off)], [(0.0075, 0.0040)] * 3, skirt_bones, "strap", wide=(np.cos(turn), np.sin(turn), 0), follow=skirt.swing)
+        return limb([hung(turn, 0.0, 0.016), hung(turn, low * 0.6, 0.012), hung(turn, low, off)], [(0.0075, 0.0040)] * 3, HANGS_FROM, "strap", wide=(np.cos(turn), np.sin(turn), 0), follow=skirt.swing)
 
-    skirt_bones = ("pelvis", "thigh_l", "calf_l", "thigh_r", "calf_r")
 
     def whole(at: np.ndarray) -> dict[str, object]:
         """A hard thing hung here swings as one, without bending."""
@@ -433,22 +433,22 @@ def belt(wearer: Wearer) -> Made:
         swung = whole(at)
         pouches += [
             loop(turn, 0.05, 0.008),
-            shaped(ball(at, np.array((0.041, 0.024, 0.046)) * size, skirt_bones, "hide", out, **swung), lambda points: 0.004 * creased(points, 0.02, 6), 0.004),
-            slab(at + size * np.array((0, 0, 0.022)) + 0.007 * out[:, 1], np.array((0.040, 0.022, 0.018)) * size, skirt_bones, "strap", out, rounding=0.012, **swung),
-            ball(at + size * np.array((0, 0, 0.008)) + (0.030 * size) * out[:, 1], 0.0070, skirt_bones, "brass", **swung),
+            shaped(ball(at, np.array((0.041, 0.024, 0.046)) * size, HANGS_FROM, "hide", out, **swung), lambda points: 0.004 * creased(points, 0.02, 6), 0.004),
+            slab(at + size * np.array((0, 0, 0.022)) + 0.007 * out[:, 1], np.array((0.040, 0.022, 0.018)) * size, HANGS_FROM, "strap", out, rounding=0.012, **swung),
+            ball(at + size * np.array((0, 0, 0.008)) + (0.030 * size) * out[:, 1], 0.0070, HANGS_FROM, "brass", **swung),
         ]
     keys = []
     turn = -2.40
     ring, out = hung(turn, 0.075, 0.016), facing((np.sin(turn), -np.cos(turn), 0))
     swung = whole(ring)
-    keys += [loop(turn, 0.045, 0.010), hoop(ring, out[:, 1], (0.026, 0.026), 0.0070, 0.0070, skirt_bones, "iron", **swung)]
+    keys += [loop(turn, 0.045, 0.010), hoop(ring, out[:, 1], (0.026, 0.026), 0.0070, 0.0070, HANGS_FROM, "iron", **swung)]
     for lean, long in ((-0.30, 0.085), (0.05, 0.100), (0.42, 0.075)):
         way = np.sin(lean) * out[:, 0] - np.cos(lean) * np.array((0, 0, 1.0))
         start = ring + 0.024 * way + 0.006 * out[:, 1]
         end = start + long * way
-        keys += [limb([start, end], [0.0046, 0.0042], skirt_bones, "iron", **swung), slab(end + 0.010 * np.cross(way, out[:, 1]) - 0.010 * way, (0.012, 0.0036, 0.010), skirt_bones, "iron", np.stack([np.cross(way, out[:, 1]), out[:, 1], way], -1), rounding=0.002, **swung)]
+        keys += [limb([start, end], [0.0046, 0.0042], HANGS_FROM, "iron", **swung), slab(end + 0.010 * np.cross(way, out[:, 1]) - 0.010 * way, (0.012, 0.0036, 0.010), HANGS_FROM, "iron", np.stack([np.cross(way, out[:, 1]), out[:, 1], way], -1), rounding=0.002, **swung)]
     at = hung(-0.56, SKULL_LOW, 0.026)
-    charm = small_skull(at, -0.56, skirt_bones, whole(at)) + [loop(-0.56, SKULL_LOW - 0.028, 0.014)]
+    charm = small_skull(at, -0.56, HANGS_FROM, whole(at)) + [loop(-0.56, SKULL_LOW - 0.028, 0.014)]
     forms = [*buckle, *pouches, *keys, *charm]
     return Made([
         Piece(Clay([girth]), "plain", 0.0042, 160, unseen=lambda points: off_clothes(wearer, points) < 0.003),
