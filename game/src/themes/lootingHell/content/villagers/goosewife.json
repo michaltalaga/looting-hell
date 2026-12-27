@@ -1,0 +1,58 @@
+{
+  "id": "goosewife",
+  "name": "Grete Huber",
+  "trade": "Goosewife",
+  "work": "Still looks for her geese",
+  "lendsAHand": true,
+  "sayings": [
+    "Forty geese I had. The soldiers counted them for me, one supper after another.",
+    "If you hear honking, tell me. If you hear honking at night, tell nobody.",
+    "A goose is better than a dog. A dog likes everybody.",
+    "They went up that road, all in a row. I shouldn't have let them lead."
+  ],
+  "figure": {
+    "id": "goosewife",
+    "body": {
+      "build": "woman",
+      "skin": "#d3ac90",
+      "bone": "#d6c69e",
+      "stoutness": 45
+    },
+    "head": {
+      "head": "head-young",
+      "furColour": "#6b5a4a",
+      "scar": "none",
+      "mark": "none",
+      "hair": "hair-braids",
+      "hairColour": "#7a5a34",
+      "beard": "none",
+      "beardColour": "#4a3a2e",
+      "hat": "none",
+      "hatColour": "#b5a98c",
+      "mask": "none"
+    },
+    "clothes": {
+      "main": "dress",
+      "mainColour": "#5b3f33",
+      "legs": "trousers",
+      "legsColour": "#4a4038",
+      "over": "none",
+      "apron": "apron",
+      "belt": "belt",
+      "ribs": "none",
+      "neck": "scarf",
+      "neckColour": "#7d765c",
+      "back": "none",
+      "backColour": "#4a4438",
+      "shoulder": "none",
+      "arms": "wraps-arms",
+      "armsColour": "#8d8372",
+      "feet": "wraps-feet",
+      "feetColour": "#8d8372"
+    },
+    "hands": {
+      "right": null,
+      "left": null
+    }
+  }
+}

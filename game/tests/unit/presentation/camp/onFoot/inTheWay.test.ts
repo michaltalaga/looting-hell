@@ -53,4 +53,12 @@ describe("what stands in the way in the camp", () => {
       for (const place of wet) expect(Math.abs(place.x)).toBeLessThan(BRIDGE.half - BRIDGE.wall);
     }
   });
+
+  it("lets nobody go round the stream either, even with a stretcher standing on the bridge", () => {
+    const [from, to] = [{ x: -40, z: STREAM.z - 14 }, { x: -20, z: STREAM.z + 20 }];
+    const stretcher = { from: { x: 0, z: STREAM.z - 1.3 }, to: { x: 0, z: STREAM.z + 1.3 }, clear: BRIDGE.half - BRIDGE.wall };
+    const wet = along(from, waysRound(from, to, [...theStream(), stretcher])(0)).filter((place) => inStream(place) > 0.5);
+    expect(wet.length).toBeGreaterThan(0);
+    for (const place of wet) expect(Math.abs(place.x)).toBeLessThan(BRIDGE.half - BRIDGE.wall);
+  });
 });

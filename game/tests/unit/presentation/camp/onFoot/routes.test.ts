@@ -4,7 +4,7 @@ import { APART } from "../../../../../src/presentation/camp/onFoot/carrying";
 import type { Gone, Route } from "../../../../../src/presentation/camp/onFoot/carrying";
 import { bedRoom } from "../../../../../src/presentation/camp/onFoot/inTheWay";
 import { inTheWayOf } from "../../../../../src/presentation/camp/onFoot/rooms";
-import { BY_STRETCHER, fetchedFrom, LIE_IN_SIGHT, startOf, wayHome, wayToBed, wayToGrave } from "../../../../../src/presentation/camp/onFoot/routes";
+import { BEHIND, BY_STRETCHER, fetchedFrom, LIE_IN_SIGHT, startOf, wayHome, wayToBed, wayToGrave } from "../../../../../src/presentation/camp/onFoot/routes";
 import type { Start } from "../../../../../src/presentation/camp/onFoot/routes";
 import type { Obstacle } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import { graveOf } from "../../../../../src/presentation/camp/road/cemetery";
@@ -125,9 +125,25 @@ describe("the way of a stretcher", () => {
     expect(apart(other.way.at(other.way.long), way.at(way.long))).toBeLessThan(0.01);
   });
 
-  it("has whoever comes later wait further back", () => {
-    const waits = (behind: number) => [wayToBed(PLAN, BED, [], behind), wayToGrave(PLAN, graveOf(5), [], behind)].map(({ waitsAt }) => waitsAt!);
-    const [first, second] = [waits(0), waits(6)];
-    for (const [kind, far] of first.entries()) expect(far - second[kind]!).toBeCloseTo(6, 1);
+  const WAITING = Array.from({ length: LIE_IN_SIGHT - 1 }, (_, others) => others);
+  describe.each([
+    ["a bed", (others: number) => wayToBed(PLAN, BED, [], others)],
+    ["a grave", (others: number) => wayToGrave(PLAN, graveOf(5), [], others)],
+  ])("to %s where others wait already", (_, wayBehind) => {
+    it("has whoever comes later wait further back, clear of those before them", () => {
+      const waits = WAITING.map((others) => wayBehind(others).waitsAt!);
+      for (const [index, far] of waits.slice(1).entries()) expect(waits[index]! - far).toBeGreaterThan(BEHIND - 0.01);
+      expect(waits.at(-1)).toBeGreaterThan(APART);
+    });
+
+    it("has nobody wait on the bridge, or right before it, as others are to get over it meanwhile", () => {
+      const ends = PLAN.bridge.z + BRIDGE.long / 2;
+      const lines = WAITING.map((others) => {
+        const { way, waitsAt } = wayBehind(others);
+        return [way.at(waitsAt!), way.at(way.behind(waitsAt!, APART))];
+      });
+      expect(lines.some((line) => line.every(({ z }) => z > ends))).toBe(true);
+      for (const line of lines) expect(line.every(({ z }) => z > ends + 1) || line.every(({ z }) => z < PLAN.bridge.z - BRIDGE.long / 2 - 1)).toBe(true);
+    });
   });
 });

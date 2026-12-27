@@ -3,6 +3,7 @@
   "name": "Agnes Weber",
   "trade": "Laundress",
   "work": "Gets the blood out",
+  "lendsAHand": true,
   "sayings": [
     "Blood comes out with cold water. Pitch comes out with a knife.",
     "I know every one of them by the holes in their shirts.",

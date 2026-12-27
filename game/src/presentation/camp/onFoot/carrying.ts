@@ -65,7 +65,7 @@ export const FROM_ITS_MIDDLE: Bearers<number> = { front: 1.25, rear: 1.33 };
 /** How far the bearers are apart. */
 export const APART = FROM_ITS_MIDDLE.front + FROM_ITS_MIDDLE.rear;
 /** Whoever is carried lies this far from the stretcher's middle toward their own feet, and this high over the ground it stands on, in metres. */
-export const LIES = { aside: 0.08, high: 0.27 } as const;
+export const LIES = { aside: 0.12, high: 0.29 } as const;
 /** How high they lie while they are carried, in metres. */
 const CARRIED_HIGH = 0.8;
 /** How many rounds of steps the shorter-legged of the two takes in a second, and how fast they get up to that pace and stop for whoever crosses their way, in metres a second squared. */

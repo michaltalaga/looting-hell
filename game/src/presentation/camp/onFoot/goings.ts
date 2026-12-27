@@ -62,6 +62,8 @@ const EMPTY_HANDED: readonly Pose[] = STANDS.map((pose) => ({ ...pose, holds: fa
 const SHUFFLES = [0.05, 0.25, 0.4] as const;
 /** Whoever has to step back from something before they turn round goes so far, or further, in metres. */
 const STEPS_BACK = [0.2, 0.3, 0.4, 0.5, 0.6] as const;
+/** Whoever makes way for others is this many steps of `standsBy` from their place at most: about 6 m. */
+const STEPS_OUT_OF_THE_WAY = 75;
 /** Each metre that somebody has to step aside from a bed's edge, as round whoever kneels there, is as bad as a way so many metres longer. */
 const STEPS_ASIDE = 8;
 /** What somebody brushes so near to where they get up or go down may be clear from another side of there, in metres. */
@@ -262,6 +264,12 @@ export class Goings {
   /** Where somebody belongs, wherever they are sent for now; null for nobody known here. */
   ownPlaceOf(id: string): Placement | null {
     return this.own.get(id) ?? null;
+  }
+
+  /** The nearest place to where somebody belongs where they stand in nobody's way, nor in any of these `ways` that others are to go by. */
+  asideFrom(id: string, ways: readonly Room[]): Standing | null {
+    const own = this.own.get(id);
+    return own ? standsBy({ x: own.x, z: own.z, turn: own.turn }, this.paths.rooms(id, STANDS), [...this.takenBut(id), ...ways], STEPS_OUT_OF_THE_WAY).place : null;
   }
 
   /** Whether somebody is where they are bound now, and does what they are to do there. */

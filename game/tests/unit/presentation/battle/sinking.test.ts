@@ -1,7 +1,7 @@
 import { Bone, CreateSphere, Matrix, NullEngine, Scene, Skeleton, TransformNode, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { sinkingOf } from "../../../../src/presentation/battle/babylon/sinking";
+import { sinkingOf, thickJointsOf } from "../../../../src/presentation/battle/babylon/sinking";
 
 /** A trunk this thick, in metres, with a joint in its middle this high. */
 const TRUNK = { thick: 0.4, joint: 1.5 };
@@ -56,13 +56,15 @@ afterEach(() => {
   engine.dispose();
 });
 
+const measured = (of: readonly AbstractMesh[]) => sinkingOf(thickJointsOf(skeleton, of));
+
 describe("how deep a body is in the ground", () => {
   it("is not at all as it stands, whatever lies on the ground of it", () => {
-    expect(sinkingOf(skeleton, meshes)()).toBe(0);
+    expect(measured(meshes)()).toBe(0);
   });
 
   it("is by as much as it is thicker than its joint is high", () => {
-    const sinking = sinkingOf(skeleton, meshes);
+    const sinking = measured(meshes);
     hold("chest", 0.05);
     expect(sinking()).toBeCloseTo(TRUNK.thick / 2 - 0.05);
     hold("chest", TRUNK.thick / 2 + 0.01);
@@ -72,20 +74,20 @@ describe("how deep a body is in the ground", () => {
   it("is more for one who wears more", () => {
     flesh("coat", TRUNK.thick + 0.1);
     // The coat hides the skin under it, as a dressed figure's does.
-    const dressed = sinkingOf(skeleton, meshes.filter(({ name }) => name !== "trunk"));
-    const bare = sinkingOf(skeleton, meshes.filter(({ name }) => name !== "coat"));
+    const dressed = measured(meshes.filter(({ name }) => name !== "trunk"));
+    const bare = measured(meshes.filter(({ name }) => name !== "coat"));
     hold("chest", 0);
     expect(dressed()).toBeCloseTo(bare() + 0.05);
   });
 
   it("counts neither fingers nor the places things are held", () => {
-    const sinking = sinkingOf(skeleton, meshes);
+    const sinking = measured(meshes);
     hold("finger", -0.3);
     hold("socket_back", -0.3);
     expect(sinking()).toBe(0);
   });
 
   it("is nothing for a skeleton with no body", () => {
-    expect(sinkingOf(skeleton, [])()).toBe(0);
+    expect(measured([])()).toBe(0);
   });
 });

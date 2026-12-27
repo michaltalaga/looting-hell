@@ -23,6 +23,7 @@ export const YARD: Gathering = {
     { group: "dice", x: 4, z: 0, doing: "nod", alone: "lean" },
   ],
   beds: [{ x: -6, z: 0, turn: 0 }, { x: -7, z: 0, turn: 0 }],
+  moreBeds: [{ x: -8, z: -4, turn: 0 }],
   villagers: [{ villager: "porter", x: 6, z: -2, turn: 10, doing: "fold-arms" }],
   hire: { x: 1, z: -3 },
 };
@@ -57,6 +58,7 @@ export const LOOK: CampLook = {
   lifeAt: (id) => LIVES[id] ?? {},
   cemeteryLife: { gate: [{ villager: "priest", x: -2, out: 1, turn: 0, doing: "stand", atFunerals: "bless" }], graveside: [{ villager: "undertaker", x: -1, out: 1.5, turn: 135, doing: "stand", atFunerals: "shovel" }], stock: STOCK },
   villager: (id) => VILLAGERS[id] ?? null,
+  lendAHand: ["porter"],
   figureOf: (likeness) => (whoIsIn(likeness) === "ghost" ? null : WOMAN),
 };
 

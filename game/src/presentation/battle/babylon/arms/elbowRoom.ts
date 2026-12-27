@@ -1,5 +1,7 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh, Skeleton, TransformNode } from "@babylonjs/core";
+import type { Rest } from "../lyingDown";
+import { shareOf } from "../shareOf";
 import { Arm } from "./arm";
 import type { Bend } from "./arm";
 import { BodySurface } from "./bodySurface";
@@ -56,15 +58,15 @@ interface Measured {
  * its hands and forearms, and the shafts of what it holds, in its belly and skirts. It is measured on the model itself, so
  * a new body, garment or move needs nothing said about it. What both hands hold moves with both.
  */
-export function elbowRoomOf(skeleton: Skeleton, meshes: readonly AbstractMesh[]): () => void {
+export function elbowRoomOf(skeleton: Skeleton, meshes: readonly AbstractMesh[]): (rest: Rest) => void {
   const skin = skinOf(meshes);
   const arms = SIDES.flatMap((side) => armOf(skeleton, skin, side) ?? []);
   if (arms.length === 0) return () => {};
   const surface = new BodySurface(skin.filter((point) => movedBy(point, NOT_BODY) < 1 - THEIRS));
-  return () => {
+  return (rest) => {
     for (const { arm } of arms) arm.letBack();
     surface.bend();
-    makeRoom(arms, surface);
+    makeRoom(arms, (place, thick) => outOf(rest, place, thick, surface.push(place, thick)));
   };
 }
 
@@ -92,8 +94,17 @@ function armOf(skeleton: Skeleton, skin: readonly SkinPoint[], side: string): Me
   };
 }
 
+/** How far and which way a place of an arm this thick has to go to be out of what it is in. */
+type Push = (place: Vector3, thick: number) => Vector3;
+
+/** The same push, but up as far as it takes for the arm to be on what the body lies on, not in it. */
+function outOf({ high, share }: Rest, place: Vector3, thick: number, push: Vector3): Vector3 {
+  const inIt = high + thick - (place.y + push.y);
+  return new Vector3(push.x, push.y + Math.max(0, inIt) * share, push.z);
+}
+
 /** Moves arms out of the body, a little further as long as any part of them is in it. */
-function makeRoom(arms: readonly Measured[], surface: BodySurface): void {
+function makeRoom(arms: readonly Measured[], push: Push): void {
   const before = arms.map(({ arm }) => arm.held);
   const fists = arms.map(({ hand, fist }) => Vector3.TransformNormal(fist, hand.getWorldMatrix()));
   const together = holdTogether(arms);
@@ -103,7 +114,7 @@ function makeRoom(arms: readonly Measured[], surface: BodySurface): void {
   let moved = false;
   for (let tries = 0; tries < TRIES; tries += 1) {
     const last = bends;
-    const pushes = arms.map(({ arm, thick }, index) => pushOn(arm.shoulder, last[index] as Bend, fists[index] as Vector3, thick, surface, folded));
+    const pushes = arms.map(({ arm, thick }, index) => pushOn(arm.shoulder, last[index] as Bend, fists[index] as Vector3, thick, push, folded));
     const shared = blend(pushes.map(({ wrist }) => wrist));
     const next = arms.map(({ arm }, index) => {
       const [bend, push] = [last[index] as Bend, pushes[index] as Bend];
@@ -130,15 +141,15 @@ function apart(one: Bend, other: Bend): number {
 }
 
 /** How far an arm's elbow and wrist must move for its parts to come out of the body. */
-function pushOn(shoulder: Vector3, { elbow, wrist }: Bend, fist: Vector3, thick: Thickness, surface: BodySurface, folded: number): Bend {
-  const upper = UPPER_ARM.map((share, place) => surface.push(Vector3.Lerp(shoulder, elbow, share), thick.upper[place] ?? 0).scaleInPlace(1 / share));
+function pushOn(shoulder: Vector3, { elbow, wrist }: Bend, fist: Vector3, thick: Thickness, push: Push, folded: number): Bend {
+  const upper = UPPER_ARM.map((share, place) => push(Vector3.Lerp(shoulder, elbow, share), thick.upper[place] ?? 0).scaleInPlace(1 / share));
   const forearm = FOREARM.map((share, place) => {
     // Its two ends share the way it has to go, the nearer one going further.
-    const push = surface.push(Vector3.Lerp(elbow, wrist, share), thick.forearm[place] ?? 0).scaleInPlace(1 / (share ** 2 + (1 - share) ** 2));
-    return { elbow: push.scale(1 - share), wrist: push.scale(share < 0.5 ? share * (1 - folded) : share) };
+    const out = push(Vector3.Lerp(elbow, wrist, share), thick.forearm[place] ?? 0).scaleInPlace(1 / (share ** 2 + (1 - share) ** 2));
+    return { elbow: out.scale(1 - share), wrist: out.scale(share < 0.5 ? share * (1 - folded) : share) };
   });
-  const hand = surface.push(wrist.add(fist), thick.fist);
-  return { elbow: blend([...upper, ...forearm.map((push) => push.elbow)]), wrist: blend([...forearm.map((push) => push.wrist), hand]) };
+  const hand = push(wrist.add(fist), thick.fist);
+  return { elbow: blend([...upper, ...forearm.map(({ elbow: out }) => out)]), wrist: blend([...forearm.map(({ wrist: out }) => out), hand]) };
 }
 
 /** One push out of several, most like the strongest: as they change bit by bit, so does it. */
@@ -166,9 +177,6 @@ function foldedBy([right, left]: readonly Bend[], [rightShoulder, leftShoulder]:
   const past = -Vector3.Dot(between, leftShoulder.subtract(rightShoulder).normalize());
   return shareOf(past, 0, FOLDED_PAST) * shareOf(between.length(), FOLDED_NOT, FOLDED_NEAR);
 }
-
-/** How far a number has come on the way from one to another, from 0 to 1. */
-const shareOf = (value: number, from: number, to: number) => Math.min(1, Math.max(0, (value - from) / (to - from)));
 
 /** How far from a bone the skin is this far along it. */
 function thickAt(skin: readonly Vector3[], from: Vector3, to: Vector3, share: number): number {

@@ -17,6 +17,8 @@ export interface VillagersPlaces {
 
 /** Whoever keeps a grave stands no nearer to the cemetery's fence than this, in metres. */
 const OFF_THE_FENCE = 0.65;
+/** Where those come from who live elsewhere: down the road, behind the viewer wherever they are, in two files so far apart, in metres. */
+const FROM_ELSEWHERE = { z: -33, file: 0.7, apart: 1.4 } as const;
 
 /** Has every villager at what they look after, where the band gathers or, if they look after the wounded and there are any, by their beds. */
 export function arrangeVillagers({ gathering, cemeteryLife }: Pick<CampLook, "gathering" | "cemeteryLife">, { buildings, cemetery, bedside }: VillagersPlaces): readonly Placement[] {
@@ -28,6 +30,9 @@ export function arrangeVillagers({ gathering, cemeteryLife }: Pick<CampLook, "ga
     ...(last ? cemeteryLife.graveside.map((keeper) => keepsGrave(keeper, last, cemetery.walls)) : []),
   ];
 }
+
+/** Has these, who live elsewhere and come only to lend a hand, where nobody sees them until they are needed. */
+export const arrangeOthers = (ids: readonly string[]): readonly Placement[] => ids.map((id, index) => ({ id, x: index % 2 === 0 ? -FROM_ELSEWHERE.file : FROM_ELSEWHERE.file, z: FROM_ELSEWHERE.z - Math.floor(index / 2) * FROM_ELSEWHERE.apart, turn: 0, doing: "stand" }));
 
 /** Who of the villagers is ever seen in a camp where these buildings may stand, by id; with none, those who are always about. */
 export function villagersOf({ gathering, cemeteryLife, lifeAt }: Pick<CampLook, "gathering" | "cemeteryLife" | "lifeAt">, buildingIds: readonly string[]): readonly string[] {

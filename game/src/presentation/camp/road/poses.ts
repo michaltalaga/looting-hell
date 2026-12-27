@@ -44,7 +44,7 @@ export interface Limb {
 /** The clips every figure's own model holds; the rest are the camp's, lent to it. */
 export const OWN_CLIPS: ReadonlySet<string> = new Set(["idle", "walk", "attack", "death"]);
 /** How high the straw sack of a sickbed is where somebody lies on it, in metres. */
-const BED = 0.42;
+const BED = 0.4;
 
 const standing = (clip: string): Pose => ({ clip, holds: true, raised: 0 });
 const handsFull = (clip: string, raised = 0): Pose => ({ clip, holds: false, raised });
