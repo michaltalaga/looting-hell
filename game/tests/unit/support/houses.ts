@@ -1,5 +1,5 @@
 import type { Board } from "../../../src/domain/battle/board";
-import { obstaclesOf } from "../../../src/domain/battle/board";
+import { floorOf, obstaclesOf } from "../../../src/domain/battle/board";
 import { doorsOf } from "../../../src/domain/battle/doors";
 import type { Point } from "../../../src/domain/battle/point";
 import type { PropDefinition, WallKind, WallPart } from "../../../src/domain/model/battlefield";
@@ -59,7 +59,7 @@ export function housed(more: Partial<Board> = {}) {
   const cell = lattice.centreOf(lattice.axialAt({ x: size.width / 2, z: size.depth / 2 }));
   // Its middle is a side that two hexes share.
   const middle: Point = { x: cell.x + ACROSS / 2, z: cell.z };
-  const board = boardOf({ ...size, pieces: [{ propId: HOUSE.id, at: middle, turn: 0 }], obstacles: obstaclesOf(HOUSE, middle, 0, 0), ...more });
+  const board = boardOf({ ...size, pieces: [{ propId: HOUSE.id, at: middle, turn: 0 }], obstacles: obstaclesOf(HOUSE, middle, 0, 0), floors: [floorOf(HOUSE.house!, { at: middle, turn: 0 })], ...more });
   /** The middle of a hex, counted from the house's middle: so many and a half across, so many rows along. */
   const at = (across: number, rows: number): Point => ({ x: middle.x + across * ACROSS, z: middle.z + rows * ALONG });
   const [west, east] = doorsOf(board).toSorted((one, other) => one.ground.at.x - other.ground.at.x).map(({ id }) => id) as [string, string];

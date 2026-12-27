@@ -1,5 +1,5 @@
 import type { Board, Obstacle, SceneryPiece } from "../../domain/battle/board";
-import { groundOf, obstaclesOf } from "../../domain/battle/board";
+import { floorOf, groundOf, obstaclesOf } from "../../domain/battle/board";
 import { doorsOf } from "../../domain/battle/doors";
 import type { Footprint } from "../../domain/battle/footprint";
 import { areNearer, cornersOf, footprintOver, spotOf } from "../../domain/battle/footprint";
@@ -75,7 +75,11 @@ export class LayoutBoardGenerator implements BoardGenerator {
       const site: PlacementSite = { width, depth, prop, lineStart: propOf(prop.lineStart) ?? null, plan, random, gap: PIECE_GAP, seating, put };
       place(site, rollBetween(random, rule.count.min, rule.count.max));
     }
-    return { terrainId: terrain.id, width, depth, soil: terrain.soil, ground: terrain.ground, mood: terrain.mood, surfaces: plan.surfaces, pieces, obstacles, deployment: plan.deployment };
+    const floors = pieces.flatMap((piece) => {
+      const house = propOf(piece.propId)?.house;
+      return house ? [floorOf(house, piece)] : [];
+    });
+    return { terrainId: terrain.id, width, depth, soil: terrain.soil, ground: terrain.ground, mood: terrain.mood, surfaces: plan.surfaces, pieces, obstacles, floors, deployment: plan.deployment };
   }
 }
 
