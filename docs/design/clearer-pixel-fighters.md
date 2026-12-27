@@ -7,6 +7,7 @@ It is a look of its own in the options, "Pixel 2 new", so that he can compare it
 The first try only gave them chins, one darker tone and thinner necks. Asked whether it could be better still (27 December 2026), they were sculpted anew with the full-quality figures beside them:
 
 - **They are the same people as in full quality.** The women had men's faces and barrel bodies: they have a jaw, cheekbones, lips, a waist and hips, and the old are gaunt and lined. What the first try had made up went: spikes on the iron hat are candles again.
+- **Their heads sit as low on the shoulders as in full quality.** At first they were set higher, so that a neck showed at all, which gave whoever has a bare neck, the Archer above all, "a terribly long" one (Michal, 27 December 2026).
 - **Each colour comes in several tones**, as a pixel artist would paint it: darker and colder where little sky reaches and in creases, lighter along edges, skin redder in its shade, not greyer. Pixel art puts hardly any light on figures, so without it a chin and a neck of one colour are one patch. Flat colours alone looked like plasticine at that size.
 - **A dark line where one thing lies on another**, as the outline goes round the figure alone: a strap on a tunic, an apron on a skirt.
 - **Things have wear:** torn, muddy hems, folds, rust in blotches, blood that has run, rags wound turn over turn, fists with fingers. What they hold was made again too, or it lay beside them as flat as before.

@@ -73,7 +73,7 @@ def with_shapes(pieces: Iterable[str]) -> list[str]:
 
 def write_sculpted(outfit: Outfit, library: Glb, clips: dict, path: Path, manner: Manner = FOR_BATTLE) -> int:
     """Writes the model and gives its triangles, those of one who is hurt not counted."""
-    stand = Stand(grown(outfit.skeleton, [])[0], outfit.stout, frozenset(pieces_of(outfit)), outfit.fleshless, manner.head_lift)
+    stand = Stand(grown(outfit.skeleton, [])[0], outfit.stout, frozenset(pieces_of(outfit)), outfit.fleshless, manner.head_lift, manner.chin_under)
     return write_shapes(sculpted(stand, outfit, manner), stand, colours_of(outfit), lambda writer: clips_of(writer, stand.skeleton.nodes, library, clips, KEYS_A_SECOND), path, outfit.injuries, manner)
 
 

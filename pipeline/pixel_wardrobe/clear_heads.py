@@ -9,8 +9,11 @@ from heads import HEAD, set_on
 from paints import EMBER, FLAME, HAIR, INSIDE, IRON, RUST, RUSTED, SKIN, SKIN_DARK, WOUND
 from stand import Face, Mark, Sculpted, Stand
 
-HEAD_LIFT = 0.024
-"""How much higher than its joint a head is set, in metres: as large as heads are for pixel art, it would hide the neck."""
+HEAD_LIFT = -0.045
+"""How much higher than its joint a head is set, in metres: lower, as its chin is sculpted level with the joint and in full quality
+lies under it, so a head set on the joint stands on a neck three times as long as there."""
+CHIN_UNDER = 0.024
+"""How far under where a head is set its chin and jaw reach, in metres."""
 EYE_WHITE, EYE_INK, IRIS = "#d8c8ac", "#0e0706", "#6b7a5c"
 FLESH = (SKIN, SKIN_DARK)
 """What of a face its lines and shades are drawn on."""

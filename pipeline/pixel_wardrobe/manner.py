@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from stand import Sculpted, Stand
 
-from clear_heads import HEAD_LIFT
+from clear_heads import CHIN_UNDER, HEAD_LIFT
 from clear_tools import CLEAR_TOOLS
 from clearer import CLEARER
 from for_pixels import PICTURE, TRIANGLES
@@ -20,6 +20,7 @@ class Manner:
     held: Mapping[str, Callable[[], list[Part]]]
     """What is held, by its name."""
     head_lift: float = 0.0
+    chin_under: float = 0.0
     triangles: int = TRIANGLES
     picture: int = PICTURE
     """The side of its picture, in points."""
@@ -28,4 +29,4 @@ class Manner:
 
 
 FOR_BATTLE = Manner(PIECES, TOOLS)
-CLEAR = Manner(CLEARER, {**TOOLS, **CLEAR_TOOLS}, HEAD_LIFT, triangles=6500, picture=768, shaded=True)
+CLEAR = Manner(CLEARER, {**TOOLS, **CLEAR_TOOLS}, HEAD_LIFT, CHIN_UNDER, triangles=6500, picture=768, shaded=True)

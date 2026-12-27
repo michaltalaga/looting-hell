@@ -29,7 +29,9 @@ class Stand:
     fleshless: bool = False
     """All bones, under whatever it wears."""
     head_lift: float = 0.0
-    """How much higher its head is set than the joint, in metres, so that a neck shows under it."""
+    """How much higher its head is set than the joint, in metres, so that as much of the neck shows under it as should."""
+    chin_under: float = 0.0
+    """How far under where the head is set its chin and jaw reach, in metres."""
     size: float = field(init=False)
     """How large the figure is beside a man."""
     bones: dict[str, tuple[np.ndarray, np.ndarray]] = field(init=False)
@@ -61,7 +63,7 @@ class Stand:
 
     def is_head(self, points: np.ndarray) -> np.ndarray:
         """Which of these points are the head's, which is kept finer than the rest."""
-        return points[:, 1] > self.bones["head"][0][1]
+        return points[:, 1] > self.head_at[1] - self.chin_under
 
     def on_head(self, spot: tuple[float, float, float]) -> np.ndarray:
         """Where a spot measured along the head's own axes from its joint is; heads are as large on everyone, as a face needs its pixels."""
