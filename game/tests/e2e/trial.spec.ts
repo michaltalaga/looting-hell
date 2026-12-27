@@ -51,8 +51,8 @@ const LIT_FIGHTER = 1.1;
 const GUARD = { seed: "seed=2", ahead: { x: 600, y: 150 } };
 /** The tag over an enemy's head: some of the band go by the same names. */
 const ENEMY_TAG = "[data-testid=fighter-tag][data-fighter^=rival]";
-/** How far from the middle of the board beside the portraits somebody the view has gone to may be, sideways, in pixels. */
-const NEAR_MIDDLE = 10;
+/** How far beside the middle of what the panels leave clear somebody the view goes to may stand, as a share of its width: whoever is nearer to the viewer than what is in the picture's own middle stands a little further out. */
+const NEAR_MIDDLE = 0.05;
 /** A box drawn round the first of the band and whoever stands beside them, from the tag over their head, and how far ahead of it they are sent, in pixels. */
 const BOX = { aside: 200, above: 20, below: 160 };
 const AHEAD = 180;
@@ -296,7 +296,9 @@ test("in open country the band is walked about before anybody is met: by ones, b
   const board = (await page.getByTestId("battlefield").boundingBox(DRAWN))!;
   const band = (await page.locator(".side-panel.band").boundingBox(DRAWN))!;
   await portraits.last().dblclick();
-  expect(Math.abs((await whereItStops(page, page.getByTestId("fighter-tag"))).x - (band.x + band.width + board.x + board.width) / 2)).toBeLessThanOrEqual(NEAR_MIDDLE);
+  const clear = { from: band.x + band.width, to: board.x + board.width };
+  const share = ((await whereItStops(page, page.getByTestId("fighter-tag"))).x - clear.from) / (clear.to - clear.from);
+  expect(Math.abs(share - 1 / 2)).toBeLessThanOrEqual(NEAR_MIDDLE);
 
   // One, then one more, then those in a box drawn round some of them, then all.
   await portraits.first().dblclick();

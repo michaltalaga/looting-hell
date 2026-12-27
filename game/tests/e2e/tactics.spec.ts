@@ -41,8 +41,6 @@ const OUT_OF_ARMS_REACH = 100;
 
 /** Where in that window the head of whoever has this name tag is. */
 const headUnder = ({ x, y, width, height }: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }) => ({ x: x + width / 2, y: y + height + HEAD_BELOW_TAG });
-/** Whether something is where only the board shows in that window. */
-const isOnBoard = ({ x, y }: { readonly x: number; readonly y: number }) => x > SMALL_BOARD.x && x < SMALL_BOARD.x + SMALL_BOARD.width && y > SMALL_BOARD.y && y < SMALL_BOARD.y + SMALL_BOARD.height;
 
 test.describe.configure({ timeout: TEST_IN_3D_MS });
 
@@ -69,6 +67,9 @@ async function takeAStep(page: Page, chip: Locator, nameTag: Locator): Promise<v
   }
   throw new Error("No hex round the fighter took them");
 }
+
+/** The name over a fighter's head, by the fighter's id. */
+const nameTagOf = (page: Page, fighterId: string | null): Locator => page.locator(`[data-testid="fighter-tag"][data-fighter="${fighterId}"]`);
 
 /** Opens the tool that ends the battle by hand. */
 async function openEndTray(page: Page): Promise<Locator> {
@@ -343,13 +344,16 @@ test.describe("in a small window, which is drawn faster", () => {
         await expect(archer.and(chips(page, "acting"))).toHaveCount(1);
         await framesDrawn(page);
         const shooter = headUnder(await atRest(tags.filter({ hasNot: odds }).filter({ hasText: (await archer.locator(".chip-name").textContent()) ?? "" })));
-        const enemies = (await Promise.all((await tags.filter({ has: odds }).all()).map((tag) => tag.boundingBox()))).flatMap((tag) => (tag ? [headUnder(tag)] : []));
-        const aimedAt = enemies.find((head) => isOnBoard(head) && Math.hypot(head.x - shooter.x, head.y - shooter.y) > OUT_OF_ARMS_REACH);
+        const enemies = await Promise.all((await tags.filter({ has: odds }).all()).map(async (tag) => ({ id: await tag.getAttribute("data-fighter"), box: await tag.boundingBox() })));
+        const aimedAt = enemies.find(({ box }) => box && Math.hypot(headUnder(box).x - shooter.x, headUnder(box).y - shooter.y) > OUT_OF_ARMS_REACH);
         if (!aimedAt) {
           await page.getByRole("button", { name: "End activation" }).click();
           continue;
         }
-        await page.mouse.click(aimedAt.x, aimedAt.y);
+        // Their portrait takes the view to them, clear of the panels.
+        await page.locator(`.tactics-chip[data-fighter="${aimedAt.id}"]`).click();
+        const head = headUnder(await atRest(nameTagOf(page, aimedAt.id)));
+        await page.mouse.click(head.x, head.y);
         await expect(page.getByTestId("news-line")).toContainText("Bow", ENEMY_TURN);
         await expect(chips(page, "acting")).toHaveCount(0, ENEMY_TURN);
         shot = true;
