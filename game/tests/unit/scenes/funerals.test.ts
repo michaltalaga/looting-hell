@@ -1,7 +1,5 @@
 import { describe, expect, it, onTestFinished } from "vitest";
-import type { PersonsPlace } from "../../../src/presentation/camp/babylon/campStage";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
-import { CEMETERY_GATE } from "../../../src/presentation/camp/road/cemetery";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { building, fighter, quietCamp, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
@@ -15,8 +13,6 @@ const BAND = 12;
 const LOOK = 0.2;
 const LONG = 500;
 const ASPECT = 1;
-/** Whoever is in the cemetery, or this near to its gate, in metres, is watched whatever they do. */
-const BY_THE_GATE = 4;
 /** All of them together go at least so far, in metres. */
 const GO_FAR = 100;
 /** So many lie in the cemetery at the end, so many of them have only just fallen, and so many are hurt: in a battle, from which all but one walk home, or, by hand, in the camp before the player's eyes. */
@@ -61,13 +57,9 @@ describe.each(LOOTING_HELL.warbandTypes)("as the dead of $id are buried, their g
       await arrived(models.library);
       stage.update(LOOK, ASPECT, true);
       stage.bury(look);
-      const isWatched = ({ id, ground }: PersonsPlace) => ground.x < CEMETERY_GATE.x + BY_THE_GATE || stage.walkers.some((walker) => walker.id === id);
-      watch.look(`after ${now.toFixed(1)} s`, cast(), stage.places.filter(isWatched).map(({ id }) => id), litters());
+      watch.lookAtWhoeverIsBusy(`after ${now.toFixed(1)} s`, cast(), litters());
     }
     expect(isOver()).toBe(true);
-    expect(watch.overlaps.all).toEqual([]);
-    expect(watch.treads.all).toEqual([]);
-    expect(watch.slides.all).toEqual([]);
-    expect(watch.slides.metres).toBeGreaterThan(GO_FAR);
+    watch.expectNothingAmiss(GO_FAR);
   });
 });

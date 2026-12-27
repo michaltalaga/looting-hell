@@ -1,5 +1,6 @@
 import type { AbstractMesh } from "@babylonjs/core";
 import { Matrix } from "@babylonjs/core";
+import { expect } from "vitest";
 import type { HeldPart } from "../../../src/presentation/battle/fighterFigure";
 import type { CastMember } from "../../../src/presentation/camp/babylon/campBand";
 import { turnOf } from "../../../src/presentation/camp/babylon/campModels";
@@ -10,7 +11,7 @@ import { borneAs } from "../../../src/presentation/camp/onFoot/bearing";
 import type { Litter } from "../../../src/presentation/camp/onFoot/carrying";
 import type { CampStage } from "../../../src/presentation/camp/babylon/campStage";
 import { BED_MOVES, isLow, isLying } from "../../../src/presentation/camp/onFoot/upAndDown";
-import { MARKERS } from "../../../src/presentation/camp/road/cemetery";
+import { CEMETERY_GATE, MARKERS } from "../../../src/presentation/camp/road/cemetery";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { groundUnderfoot } from "../../../src/presentation/camp/babylon/roadLand";
 import type { RoadPlan } from "../../../src/presentation/camp/road/roadPlan";
@@ -29,6 +30,9 @@ const RISING: ReadonlySet<string> = new Set(BED_MOVES);
 /** The bridge's deck is trodden on, and the edge of a grave's mound: only what stands higher over the ground there than this is in anybody's way, in metres. */
 const SOLES = 0.12;
 const TRODDEN_ON = ["bridge", ...MARKERS.map((marker) => `cemetery ${marker}`)];
+
+/** Whoever is in the cemetery, or this near to its gate, in metres, is watched whatever they do. */
+const BY_THE_GATE = 4;
 
 /** The move they show, or are about to; whoever looks after the wounded does so until they stand. */
 const clipOf = ({ pose }: CastMember) => (pose.clip === POSES.tend.clip ? pose.clip : (pose.over?.[0]?.clip ?? pose.clip));
@@ -88,6 +92,21 @@ export class CampWatch {
       const looked = held && !(work && TOOL_AT_WORK.has(work)) ? mover : bare;
       if (isOnTheirFeet(mover.one)) this.overlaps.look(`${when} at ${x}, ${z}`, [looked], [...standing, ...(isAtIt ? [] : left)], () => handsIn(work));
     }
+  }
+
+  /** Looks at whoever is on their way now, and at whoever is in the cemetery or by its gate, whatever they do there. */
+  lookAtWhoeverIsBusy(when: string, cast: readonly CastMember[], litters: readonly Litter[]): void {
+    const { places, walkers } = this.stage;
+    const onTheirWay = new Set(walkers.map(({ id }) => id));
+    this.look(when, cast, places.filter(({ id, ground }) => ground.x < CEMETERY_GATE.x + BY_THE_GATE || onTheirWay.has(id)).map(({ id }) => id), litters);
+  }
+
+  /** Nobody was in anybody or anything, trod into a grave or slid over the ground, though all of them together went at least so far, in metres. */
+  expectNothingAmiss(goneFar: number): void {
+    expect(this.overlaps.all).toEqual([]);
+    expect(this.treads.all).toEqual([]);
+    expect(this.slides.all).toEqual([]);
+    expect(this.slides.metres).toBeGreaterThan(goneFar);
   }
 
   /** What somebody has in their hands: nothing they have put down or left somewhere, nor what they are just setting up. */

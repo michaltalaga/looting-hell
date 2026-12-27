@@ -1,8 +1,6 @@
-import { expect, it, onTestFinished } from "vitest";
-import type { PersonsPlace } from "../../../src/presentation/camp/babylon/campStage";
+import { it, onTestFinished } from "vitest";
 import { fractionOf } from "../../../src/presentation/battle/fraction";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
-import { CEMETERY_GATE } from "../../../src/presentation/camp/road/cemetery";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { building, fighter, quietCamp } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
@@ -14,8 +12,6 @@ import { DrawnBand } from "../support/solids";
 /** How often everybody is looked at, in seconds. */
 const LOOK = 0.2;
 const ASPECT = 1;
-/** Whoever is in the cemetery, or this near to its gate, in metres, is watched whatever they do. */
-const BY_THE_GATE = 4;
 /** All of them together go at least so far, in metres. */
 const GO_FAR = 100;
 /** Something happens at least and at most so many seconds after what happened before: long before everybody is back in their place. */
@@ -122,11 +118,7 @@ it.each(CAMPS)("nobody goes through anybody or anything, or slides over the grou
     stage.update(LOOK, ASPECT, true);
     stage.bury(look);
     await takeIn();
-    const isWatched = ({ id, ground }: PersonsPlace) => ground.x < CEMETERY_GATE.x + BY_THE_GATE || stage.walkers.some((walker) => walker.id === id);
-    watch.look(`after ${now.toFixed(1)} s`, cast(), stage.places.filter(isWatched).map(({ id }) => id), litters());
+    watch.lookAtWhoeverIsBusy(`after ${now.toFixed(1)} s`, cast(), litters());
   }
-  expect(watch.overlaps.all).toEqual([]);
-  expect(watch.treads.all).toEqual([]);
-  expect(watch.slides.all).toEqual([]);
-  expect(watch.slides.metres).toBeGreaterThan(GO_FAR);
+  watch.expectNothingAmiss(GO_FAR);
 });
