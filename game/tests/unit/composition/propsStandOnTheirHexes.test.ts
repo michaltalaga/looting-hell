@@ -23,6 +23,8 @@ const FILLS = 0.05;
 const GRAZES = 0.3;
 /** How finely a model is looked at, in metres. */
 const CELL = 0.1;
+/** How far to either side of a doorway's middle there must be nothing, in metres: to the middles of the two hexes it joins. */
+const STEP_THROUGH = (Math.sqrt(3) * HEX_SIZE) / 2;
 /** What closes a hex though nothing of it is there, for a reason: a fighter would stand between a giant's ribs, in lava, which lies lower than a slab, between the two ends of a broken bridge, or at a corner of the square round a round head. */
 const PARTLY_EMPTY: ReadonlySet<string> = new Set(["ribcage", "lava-pool", "broken-bridge", "hellmouth"]);
 /** What shows its front to the player is turned one way alone. */
@@ -165,4 +167,21 @@ describe("a house fighters go into", () => {
       }
     }
   });
+
+  it.each(houses.map((prop) => [prop.id, prop] as const))("has nothing standing in its doorways, nor right before or behind them: %s", async (_, prop) => {
+    const stood = await stoodBy(prop);
+    const doorways = obstaclesOf(prop, { x: 0, z: 0 }, 0, 0).filter(({ wall }) => wall?.kind === "door");
+    const found = doorways.flatMap(({ footprint }) => {
+      // The door's posts stand at its very edges.
+      const half = footprint.width / 2 - CELL;
+      return evenly(half).flatMap((across) => evenly(STEP_THROUGH).filter((through) => stood.has(spotOf(footprint, across, through))).map((through) => `${across.toFixed(2)} m aside and ${through.toFixed(2)} m out of the middle of the door at ${footprint.at.x.toFixed(1)}, ${footprint.at.z.toFixed(1)}`));
+    });
+    expect(found).toEqual([]);
+  });
 });
+
+/** Places from this far on one side of a middle to as far on the other, near enough to each other to miss nothing. */
+function evenly(reach: number): readonly number[] {
+  const steps = Math.ceil((2 * reach) / (CELL / 2));
+  return Array.from({ length: steps + 1 }, (_, step) => (step / steps) * 2 * reach - reach);
+}
