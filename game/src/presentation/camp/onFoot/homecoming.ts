@@ -9,6 +9,7 @@ import type { Pose } from "../road/poses";
 import type { RoadPlan } from "../road/roadPlan";
 import type { Bearers, Carried, Gone, Litter, Route, Steps } from "./carrying";
 import { APART, Carrying, liesIn, movesOf, waitingOn } from "./carrying";
+import { SAME_PLACE } from "./goings";
 import type { Goings } from "./goings";
 import { Gravedigging } from "./gravedigging";
 import type { MarkerPaths } from "./gravestones";
@@ -70,8 +71,6 @@ const GOES_ON = LOOKS;
 const TO_SPARE = 0.4 * LOOKS;
 /** How often along its way it is looked at how much room a stretcher takes, in metres. */
 const SWEPT = 0.4;
-/** A bed nearer to a stretcher than this is that stretcher, in metres. */
-const SAME_PLACE = 0.2;
 const BEARERS = ["front", "rear"] as const;
 
 /** What goes on round somebody who is brought home, one after another. */
@@ -260,6 +259,11 @@ export class Homecoming {
   /** Whether anything is still going on. */
   get isGoingOn(): boolean {
     return this.digging.isGoingOn || this.comers.some(({ doing }) => doing !== "over");
+  }
+
+  /** Whether any of the dead isn't in their grave yet, or it has yet to be filled in and marked. */
+  get isBurying(): boolean {
+    return this.comers.some(({ brought, doing }) => "grave" in brought && doing !== "over");
   }
 
   /** Whether somebody is on their way home, or about to be, or isn't buried yet. */

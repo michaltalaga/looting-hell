@@ -13,6 +13,7 @@ import type { Placement } from "../../../../../src/presentation/camp/road/arrang
 import { graveOf } from "../../../../../src/presentation/camp/road/cemetery";
 import { isCovered, OPEN } from "../../../../../src/presentation/camp/road/graveWork";
 import type { Doing } from "../../../../../src/presentation/camp/road/gathering";
+import { POSES } from "../../../../../src/presentation/camp/road/poses";
 import { layRoad } from "../../../../../src/presentation/camp/road/roadPlan";
 import { STOCK } from "../campFixtures";
 
@@ -378,7 +379,7 @@ describe("a funeral", () => {
     home.bring([toBed], { inHell: ["b", "c"], inCamp: [], areReady: true });
     until(() => home.litters.some(({ at: middle }) => apart(middle, BED) < 1));
     expect(apart(stanceOf("a")!, kneels)).toBeGreaterThan(1);
-    expect(stanceOf("a")!.pose.clip).not.toBe("tend");
+    expect(stanceOf("a")!.pose.clip).not.toBe(POSES.tend.clip);
     until(isOver);
     until(() => isIn("a", kneels));
   });

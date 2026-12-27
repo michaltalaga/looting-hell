@@ -49,7 +49,10 @@ describe("walking about the camp", () => {
     const drawing = { spotlight: () => undefined, ring: () => undefined, stand: () => undefined, openGround: () => undefined, still: () => undefined, update: () => undefined };
     // The buildings are up at once, and then everybody walks.
     let isStill = true;
-    const stage = new CampStage(scene, plan, look, library, () => drawing as never, new Whereabouts(), { changed: () => undefined, rested: () => undefined, hear: () => undefined, clear: () => ({ right: 0, up: 0, wide: 1, high: 1 }), still: () => isStill });
+    const whereabouts = new Whereabouts();
+    const stage = new CampStage(scene, plan, look, library, () => drawing as never, whereabouts, { changed: () => undefined, rested: () => undefined, hear: () => undefined, clear: () => ({ right: 0, up: 0, wide: 1, high: 1 }), still: () => isStill });
+    // Whoever goes round several places has others to walk to: `nobodyWalksIntoAnything.test.ts` watches them.
+    const walkers = () => stage.walkers.filter(({ id }) => !whereabouts.rounds.has(id));
     const healers = improvements.flatMap(({ id }) => (look.lifeAt(id).beds ? [id] : []));
     const all = improvements.map(({ id }) => id);
     const camp = (hurt: number, standing: readonly string[]): CampSceneModel => ({
@@ -73,7 +76,7 @@ describe("walking about the camp", () => {
       const near = solidsOf(stage, plan);
       for (let now = 0; now < LONG; now += LOOK) {
         stage.update(LOOK, 1, true);
-        for (const { id, ground } of stage.walkers) {
+        for (const { id, ground } of walkers()) {
           const [start, end] = [from.get(id) ?? ground, bound.get(id)!];
           if ([start, end].some(({ x, z }) => Math.hypot(ground.x - x, ground.z - z) < AT_ITS_ENDS)) continue;
           walks += 1;
@@ -81,7 +84,7 @@ describe("walking about the camp", () => {
           if (near(ground.x, ground.z).some((point) => Math.hypot(point.x - ground.x, point.z - ground.z) < BODY)) walkedInto.push(`${id} at ${ground.x.toFixed(1)}, ${ground.z.toFixed(1)}`);
         }
       }
-      expect(stage.walkers).toEqual([]);
+      expect(walkers()).toEqual([]);
     }
     expect(walks).toBeGreaterThan(100);
     expect([...new Set(walkedInto)]).toEqual([]);

@@ -11,7 +11,7 @@ export type Side = 1 | -1;
 export const SIDES: readonly Side[] = [1, -1];
 
 /** What is done near the ground: whoever does it has to get to their feet before they can go. */
-const LOW: ReadonlySet<string> = new Set(["crouch", "tend", "sit", "sit-talk"] satisfies readonly Doing[]);
+const LOW: ReadonlySet<string> = new Set((["crouch", "tend", "pray", "sit", "sit-talk"] satisfies readonly Doing[]).map((doing) => POSES[doing].clip));
 /** The moves that getting in and out of a bed is made of. */
 export const BED_MOVES: readonly string[] = ["get-up", POSES.sit.clip];
 /** Somebody sitting on a bed's edge has their feet this far from its middle, in metres. */

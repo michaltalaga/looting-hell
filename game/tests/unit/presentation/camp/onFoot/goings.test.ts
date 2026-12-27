@@ -12,6 +12,7 @@ import type { Obstacle } from "../../../../../src/presentation/camp/onFoot/wayRo
 import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
 import type { Doing } from "../../../../../src/presentation/camp/road/gathering";
 import { besideOf } from "../../../../../src/presentation/camp/road/ground";
+import { POSES } from "../../../../../src/presentation/camp/road/poses";
 
 const LOOK = 0.05;
 /** Longer than anybody here needs to get anywhere, in seconds. */
@@ -650,7 +651,7 @@ describe("going to another place in the camp", () => {
     goings.settle({ villagers: [], fighters: [at("a", "tend", 0, 0), at("b", "sit", 3, 3)], beds: [BED] }, COMES_IN);
     const waiting = watch(goings, ["a", "b"], 2);
     expect([jumps(waiting.of("a")), jumps(waiting.of("b"))]).toEqual([0, 0]);
-    expect(asked).toEqual(expect.arrayContaining(["walk", "get-up", "tend", "sit"]));
+    expect(asked).toEqual(expect.arrayContaining(["walk", "get-up", POSES.tend.clip, "sit"]));
     isReady = true;
     expect(watch(goings, ["a", "b"]).of("a").at(-1)).toMatchObject({ x: 0, z: 0 });
   });

@@ -3,12 +3,14 @@ import { join } from "node:path";
 import { NullEngine, Scene } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
+import type { CastMember } from "../../../src/presentation/camp/babylon/campBand";
 import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import type { Standing } from "../../../src/presentation/camp/road/ground";
 import { besideOf } from "../../../src/presentation/camp/road/ground";
+import { POSES } from "../../../src/presentation/camp/road/poses";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { building, fighter, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
-import { campStageOf } from "../support/campStages";
+import { atEachStop, campStageOf } from "../support/campStages";
 import type { Solid } from "../support/solids";
 import { DrawnBand, shared, solidOf, surfaceOf } from "../support/solids";
 
@@ -54,7 +56,7 @@ function broughtTo(bed: Standing, over: number): Solid {
 describe("room for two bearers at every bed", () => {
   it.each(LOOTING_HELL.warbandTypes)("$id, however many are hurt, with its buildings at every level", async ({ id: warbandId, recruits }) => {
     const shown = vi.spyOn(CampBand.prototype, "show");
-    const { stage, improvements } = campStageOf(warbandId, scene, library);
+    const { stage, improvements, whereabouts } = campStageOf(warbandId, scene, library);
     const drawn = new DrawnBand(library);
     const band = Array.from({ length: BAND }, (_, index) => fighter(`f${index}`, { recruitId: recruits[index % recruits.length]!.id, leader: index === 0, recovering: index > 0 && index <= HURT }));
     const solids = new Map<string, Solid>();
@@ -67,22 +69,30 @@ describe("room for two bearers at every bed", () => {
     for (const level of LEVELS) {
       const buildings = improvements.map(({ id, levels }) => building(id, Math.min(level, levels.length)));
       stage.build(buildings);
-      stage.settle({ buildings, band, dead: [], lastBattle: YET_TO_FIGHT, missions: [], selected: null }, false);
       const cast = () => shown.mock.lastCall![0];
-      await expect.poll(() => {
-        stage.update(0, ASPECT, true);
-        return !stage.loading && stage.band.poses.length === cast().length;
-      }).toBe(true);
-      const things = stage.models.names.filter((name) => !name.startsWith("bed ")).map((name) => ({ name, body: solidNamed(name) }));
-      const people = drawn.now(stage.band, () => []).map(({ body }, index) => ({ ...cast()[index]!, body }));
-      const lying = people.filter(({ pose }) => pose.clip === "lie");
+      const settled = async () => {
+        stage.settle({ buildings, band, dead: [], lastBattle: YET_TO_FIGHT, missions: [], selected: null }, false);
+        await expect.poll(() => {
+          stage.update(0, ASPECT, true);
+          return !stage.loading && stage.band.poses.length === cast().length;
+        }).toBe(true);
+      };
+      await settled();
+      const lying = cast().filter(({ pose }) => pose.clip === POSES.lie.clip);
       expect(lying).toHaveLength(HURT);
-      for (const bed of lying) {
-        const [overThings, overPeople] = [broughtTo(bed, OVER.things), broughtTo(bed, OVER.people)];
-        for (const { name, body } of things) if (shared(overThings, body) > 0) inTheWay.add(`${name} by ${bed.id}'s bed at level ${level}`);
-        // Whoever tends the wounded makes room.
-        for (const { id, body, pose } of people) if (id !== bed.id && pose.clip !== "tend" && shared(overPeople, body) > 0) inTheWay.add(`${id} by ${bed.id}'s bed at level ${level}`);
-      }
+      const beds = lying.map((bed) => ({ id: bed.id, overThings: broughtTo(bed, OVER.things), overPeople: broughtTo(bed, OVER.people) }));
+      const things = stage.models.names.filter((name) => !name.startsWith("bed ")).map((name) => ({ name, body: solidNamed(name) }));
+      for (const { id: bed, overThings } of beds) for (const { name, body } of things) if (shared(overThings, body) > 0) inTheWay.add(`${name} by ${bed}'s bed at level ${level}`);
+      // Whoever looks after the wounded makes room, wherever they are on their round.
+      const carers = new Set(cast().filter(({ pose }) => pose.clip === POSES.tend.clip).map(({ id }) => id));
+      await atEachStop(whereabouts, settled, (stop, isLookedAt) => {
+        const isInTheWay = ({ id }: CastMember) => isLookedAt(id) && !carers.has(id);
+        const people = cast().filter(isInTheWay);
+        drawn.now({ poses: stage.band.poses.filter((_, index) => isInTheWay(cast()[index]!)) }, () => []).forEach(({ body }, index) => {
+          const { id } = people[index]!;
+          for (const { id: bed, overPeople } of beds) if (id !== bed && shared(overPeople, body) > 0) inTheWay.add(`${id} at their place ${stop} by ${bed}'s bed at level ${level}`);
+        });
+      });
     }
     expect([...inTheWay]).toEqual([]);
   });

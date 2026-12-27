@@ -67,7 +67,7 @@ const STEPS_ASIDE = 8;
 /** What somebody brushes so near to where they get up or go down may be clear from another side of there, in metres. */
 const NEAR_AN_END = 3;
 /** Places nearer to each other than this are one, in metres. */
-const SAME_PLACE = 0.2;
+export const SAME_PLACE = 0.2;
 /** Whoever is called elsewhere, or cut off, while they walk goes on as they were for so long, in seconds, while a way is looked for from where they will be then: worked out all at once, one from the gate of Hell to a bed would stop the picture. */
 const WALKS_ON = 0.5;
 /** Whoever has come to their place is counted as on the move for this much longer, in seconds: until their last move has flowed into what they do there. */
@@ -248,6 +248,15 @@ export class Goings {
     this.goers = new Map([...this.goers, [id, rebound(goer, bound, this.now)]]);
   }
 
+  /** Has somebody belong in another place from now on. They go there, or, while they are sent elsewhere, once they are sent back. */
+  moveOn(id: string, stop: Errand): void {
+    const [goer, own] = [this.goers.get(id), this.own.get(id)];
+    if (!goer || !own) return;
+    const bound = { ...own, ...stop };
+    this.own = new Map([...this.own, [id, bound]]);
+    if (!this.elsewhere.has(id)) this.goers = new Map([...this.goers, [id, rebound(goer, bound, this.now)]]);
+  }
+
   /** Has somebody be elsewhere at once, as if they had been sent there before, until they are sent back. */
   waitAt(id: string, errand: Errand): void {
     const own = this.own.get(id);
@@ -272,6 +281,11 @@ export class Goings {
   isInPlace(id: string): boolean {
     const goer = this.goers.get(id);
     return goer !== undefined && !goer.waits && !goer.lent && this.now >= goer.rests;
+  }
+
+  /** Whether somebody has been sent elsewhere than where they belong, or is lent out. */
+  isCalledAway(id: string): boolean {
+    return this.elsewhere.has(id) || (this.goers.get(id)?.lent ?? null) !== null;
   }
 
   /** Whether somebody is still to be sent where they are bound: nobody knows yet which way they will go. */

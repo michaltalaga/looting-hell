@@ -10,8 +10,10 @@ import { POSES } from "../../camp/road/poses";
 const RIGHT_ARM: Limb = { from: "clavicle_r", on: "spine_03" };
 /** How long a move takes that is played once, in seconds. */
 export const LASTS = { emptyPocket: 2.7, exult: 1.8, goLimp: 1.6, tend: 5.17 } as const;
+/** Down on a knee over somebody who lies on the ground, and up again. */
+const TENDING: Pose = { ...POSES.stand, clip: "tend" };
 /** The moves somebody may play here besides standing: once on their feet, and as long as they are down. */
-export const MOVES = { onFeet: ["walk", POSES.tend.clip, "empty-pocket", "exult"], fallen: ["cling", "go-limp", "get-up"] } as const;
+export const MOVES = { onFeet: ["walk", TENDING.clip, "empty-pocket", "exult"], fallen: ["cling", "go-limp", "get-up"] } as const;
 /** From this far up, a fallen fighter sits rather than lies. */
 const SITS = 0.25;
 /** How long a move takes to be laid over how somebody stands, and to be left again, in seconds. */
@@ -27,7 +29,7 @@ const WAY_UP = 1.7;
 /** Lays down what they hold and kneels over a fallen fighter, then is busy with them for as long as it takes. */
 export function kneels(at: Standing): readonly [down: Act, busy: Act] {
   const laid = besideOf(at, LAID);
-  const over = (through: number, share: number): Stance => ({ ...standing(at, { ...POSES.tend, holds: true, at: through }), putDown: { ...laid, share } });
+  const over = (through: number, share: number): Stance => ({ ...standing(at, { ...TENDING, at: through }), putDown: { ...laid, share } });
   return [
     { lasts: TENDS.kneeling, at: (seconds) => over(smooth(within(seconds / TENDS.kneeling)) * TENDS.kneels, smooth(within(seconds / LAID.takes))) },
     { lasts: (TENDS.busyUntil - TENDS.kneels) * LASTS.tend, at: (seconds) => over(TENDS.kneels + seconds / LASTS.tend, 1) },

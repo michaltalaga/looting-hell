@@ -24,13 +24,13 @@ export const YARD: Gathering = {
   ],
   beds: [{ x: -6, z: 0, turn: 0 }, { x: -7, z: 0, turn: 0 }],
   moreBeds: [{ x: -8, z: -4, turn: 0 }],
-  villagers: [{ villager: "porter", x: 6, z: -2, turn: 10, doing: "fold-arms" }],
+  villagers: [{ villager: "porter", x: 6, z: -2, turn: 10, doing: "fold-arms", round: [{ x: 8, z: -5, turn: 0, doing: "drink" }] }],
   hire: { x: 1, z: -3 },
 };
 
 const LIVES: Readonly<Record<string, BuildingLife>> = {
-  healer: { keepers: [{ villager: "bonesetter", x: 1, out: 2, turn: 0, doing: "stand", tends: true }], beds: [{ x: 1, out: 3, turn: 0 }, { x: 2.5, out: 3, turn: 0 }], posts: [{ x: 0, out: 2, turn: 0, doing: "stand", suits: ["hag"] }] },
-  smithy: { keepers: [{ villager: "smith", x: 1, out: 2, turn: 180, doing: "hammer", levels: [1] }, { villager: "smith", x: 1, out: 3, turn: 180, doing: "hammer", levels: [2] }], posts: [{ x: 0, out: 2, turn: 180, doing: "hammer", suits: ["brute"], levels: [1] }, { x: 0, out: 3, turn: 180, doing: "hammer", suits: ["brute"], levels: [2] }] },
+  healer: { keepers: [{ villager: "bonesetter", x: 1, out: 2, turn: 0, doing: "stand", tends: true, round: [{ x: -1.5, out: 2, turn: 30, doing: "talk" }] }], beds: [{ x: 1, out: 3, turn: 0 }, { x: 2.5, out: 3, turn: 0 }], posts: [{ x: 0, out: 2, turn: 0, doing: "stand", suits: ["hag"] }] },
+  smithy: { keepers: [{ villager: "smith", x: 1, out: 2, turn: 180, doing: "hammer", levels: [1], round: [{ x: 2, out: 2, turn: 0, doing: "drink", levels: [2] }, { x: 3, out: 2, turn: 0, doing: "nod" }] }, { villager: "smith", x: 1, out: 3, turn: 180, doing: "hammer", levels: [2] }], posts: [{ x: 0, out: 2, turn: 180, doing: "hammer", suits: ["brute"], levels: [1] }, { x: 0, out: 3, turn: 180, doing: "hammer", suits: ["brute"], levels: [2] }] },
 };
 
 /** Where the camp's moves are. */
@@ -56,7 +56,7 @@ export const LOOK: CampLook = {
   sceneryModel: (model) => `/${model}.glb`,
   buildingModel: (id, level) => (id === "shrine" ? null : `/${id}-${level}.glb`),
   lifeAt: (id) => LIVES[id] ?? {},
-  cemeteryLife: { gate: [{ villager: "priest", x: -2, out: 1, turn: 0, doing: "stand", atFunerals: "bless" }], graveside: [{ villager: "undertaker", x: -1, out: 1.5, turn: 135, doing: "stand", atFunerals: "shovel" }], stock: STOCK },
+  cemeteryLife: { gate: [{ villager: "priest", x: -2, out: 1, turn: 0, doing: "stand", atFunerals: "bless", atGraves: { x: 0, out: 1.45, turn: 180, doing: "nod" } }], graveside: [{ villager: "undertaker", x: -1, out: 1.5, turn: 135, doing: "stand", atFunerals: "shovel" }], stock: STOCK },
   villager: (id) => VILLAGERS[id] ?? null,
   lendAHand: ["porter"],
   figureOf: (likeness) => (whoIsIn(likeness) === "ghost" ? null : WOMAN),

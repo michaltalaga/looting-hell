@@ -81,8 +81,8 @@ describe("picking fighters in the camp", () => {
         for (const hurt of HURT)
           for (const places of [[], plan.plots.map((plot) => ({ plot, level: 1, life: look.lifeAt(plot.id) }))]) {
             const band = Array.from({ length: size }, (_, index): CampFighter => ({ id: `f${index}`, recruitId: warband.recruits[index % warband.recruits.length]?.id ?? "", leads: index === 0, recovering: index > 0 && index <= Math.min(hurt, size - 2), owed: false }));
-            const { fighters, bedside } = arrangeBand(band, look.gathering, places);
-            const everybody = [...fighters, ...arrangeVillagers(look, { buildings: places, cemetery: layCemetery(0), bedside })];
+            const { fighters, bedsides } = arrangeBand(band, look.gathering, places);
+            const everybody = [...fighters, ...arrangeVillagers(look, { buildings: places, cemetery: layCemetery(0), bedsides })];
             const boxes = buttonsOf(everybody.map((person) => placeOf({ ...inPlace(person), id: person.id }, plan)), pointAt(look.gathering.hire, plan.heightAt(look.gathering.hire)), plan, screen);
             for (const box of boxes) {
               const clear = clearOf(box, boxes);

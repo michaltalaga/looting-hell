@@ -9,6 +9,7 @@ import { handsFor, Homecoming } from "../onFoot/homecoming";
 import { backSince, fallenSince, isStillBrought, seenNow } from "../onFoot/fallen";
 import { graveAt, heapAt, theFence, theStream, thingOf } from "../onFoot/inTheWay";
 import type { Stance } from "../onFoot/performer";
+import { Rounds } from "../onFoot/rounds";
 import { BY_STRETCHER, wayHome } from "../onFoot/routes";
 import { isLow } from "../onFoot/upAndDown";
 import type { Obstacle } from "../onFoot/wayRound";
@@ -137,6 +138,7 @@ export class CampStage implements Curtained {
   private readonly onlooker: Onlooker;
   private readonly goings: Goings;
   private readonly homecoming: Homecoming;
+  private readonly rounds: Rounds;
   private readonly dug: OpenGraves;
   private readonly still: () => boolean;
   private readonly thingRooms: ThingRooms;
@@ -153,6 +155,8 @@ export class CampStage implements Curtained {
   private dead: readonly SceneFighter[] = [];
   /** Who looks after the wounded; null while nobody is hurt. */
   private carer: string | null = null;
+  /** The villager the player is talking to. */
+  private spokenTo: string | null = null;
   /** Who moved in the last update. */
   private walking: readonly string[] = [];
   private isPeopled = false;
@@ -235,6 +239,7 @@ export class CampStage implements Curtained {
       },
       helpers: () => ({ priest: this.whoComesTo("bless"), gravedigger: this.whoComesTo("shovel"), carer: this.carer }),
     });
+    this.rounds = new Rounds(this.goings, whereabouts.rounds, whereabouts.chance, (id) => this.homecoming.isBurying && [this.whoComesTo("bless"), this.whoComesTo("shovel")].includes(id));
     this.dug = new OpenGraves(this.models, look.cemetery, {
       strike: (strike) => {
         this.drawing.strike(strike.at, strike.wide);
@@ -305,21 +310,23 @@ export class CampStage implements Curtained {
       return plot && standing > 0 ? [{ plot, level: standing, life: look.lifeAt(id) }] : [];
     });
     const band = this.whereabouts.band = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively, this.whereabouts.band);
-    const residents = arrangeVillagers(look, { buildings: lively, cemetery: layCemetery(model.dead.length), bedside: band.bedside });
+    const residents = arrangeVillagers(look, { buildings: lively, cemetery: layCemetery(model.dead.length), bedsides: band.bedsides });
     this.carer = [...band.fighters, ...residents].find(({ doing }) => doing === "tend")?.id ?? null;
     this.figures = new Map([...[...model.band, ...model.dead].map((fighter) => [fighter.id, look.figureOf(fighter)] as const), ...[...residents.map(({ id }) => id), ...look.lendAHand].map((id) => [id, look.figureOf({ villagerId: id })] as const)]);
     this.dead = model.dead;
+    this.spokenTo = model.selected?.kind === "villager" ? model.selected.id : null;
     const isWalkedTo = isLookedAt && this.isPeopled && !this.still();
     if (!isWalkedTo) this.homecoming.end();
     const were = isWalkedTo ? this.others : [];
     this.others = this.othersFor(this.comingHome(model, band, residents, isWalkedTo), residents, were);
     const villagers = [...residents, ...arrangeOthers(this.others)];
-    this.goings.settle({ ...band, villagers }, isWalkedTo ? look.gathering.hire : null);
+    const places = this.rounds.settle({ ...band, villagers });
+    this.goings.settle(places, isWalkedTo ? look.gathering.hire : null);
     for (const id of this.others) if (!were.includes(id)) this.goings.putInPlace(id);
     this.isPeopled = true;
     this.bringHome(model, band, villagers, isWalkedTo);
     this.stand();
-    return new Map([...band.fighters, ...villagers].map(({ id, x, z }) => [id, { x, z }]));
+    return new Map([...places.fighters, ...places.villagers].map(({ id, x, z }) => [id, { x, z }]));
   }
 
   /**
@@ -461,6 +468,7 @@ export class CampStage implements Curtained {
     if (newlyTaken) this.goings.standsInTheWay(newlyTaken);
     this.isMeasured = newlyTaken === null;
     this.goOnHome(seconds, seen);
+    if (seen && !this.still()) this.rounds.pass(seconds, this.spokenTo);
     this.goings.pass(seconds);
     const wereWalking = this.walking;
     this.walking = [...this.figures.keys()].filter((id) => this.isOnTheMove(id));

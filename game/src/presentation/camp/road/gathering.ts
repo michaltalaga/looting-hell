@@ -2,7 +2,7 @@ import type { Marker } from "./cemetery";
 import type { Beside, GroundPoint, Standing } from "./ground";
 
 /** What a fighter in camp may be seen doing; how each looks is the scene's affair. */
-export const DOINGS = ["stand", "talk", "nod", "fold-arms", "refuse", "drink", "lean", "sit", "sit-talk", "crouch", "tend", "forge", "hammer", "drill", "dig", "shovel", "bless", "lie"] as const;
+export const DOINGS = ["stand", "talk", "nod", "fold-arms", "refuse", "drink", "lean", "sit", "sit-talk", "crouch", "tend", "forge", "hammer", "drill", "dig", "shovel", "bless", "pray", "rummage", "stir", "saw", "hang-up", "count", "look-out", "lie"] as const;
 export type Doing = (typeof DOINGS)[number];
 
 /** A model standing in the camp, by its address under the site's `models/`, without its ending. */
@@ -29,11 +29,17 @@ export interface Seat extends GroundPoint {
   readonly turn?: number;
 }
 
+/** A place where somebody does something for a while. */
+export interface Stop extends Standing {
+  readonly doing: Doing;
+}
+
 /** Where a villager stands, and what they do there. */
-export interface VillagerPlace extends Standing {
+export interface VillagerPlace extends Stop {
   /** Who of the villagers, by id. */
   readonly villager: string;
-  readonly doing: Doing;
+  /** Where they go from there, one after another, before they come back to it. */
+  readonly round?: readonly Stop[];
 }
 
 /** Where a band gathers, such as a street or a tavern: what stands there, and where fighters stand, sit and lie among it. Data, chosen for each warband. */
@@ -92,8 +98,12 @@ export interface Keeper extends Job {
   readonly villager: string;
   /** Whether they look after the wounded whenever there are any. */
   readonly tends?: boolean;
+  /** What else they have to do there, each at a place of its own: they go from one to the next, and then back to the first. */
+  readonly round?: readonly Job[];
   /** What they do at the grave whenever somebody is buried; without it, a funeral is not their business. */
   readonly atFunerals?: Extract<Doing, "bless" | "shovel">;
+  /** What they do beside the newest graves, one after another; without it, they don't go round them. */
+  readonly atGraves?: Job;
 }
 
 /** What goes on at one building: who keeps it, which of the band work or idle there, and, at a healer's, where the wounded lie. */

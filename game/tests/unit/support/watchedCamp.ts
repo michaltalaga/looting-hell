@@ -36,7 +36,7 @@ export function watchedCamp({ id: warbandId, recruits }: WarbandType) {
   });
   const shown = vi.spyOn(CampBand.prototype, "show");
   const cast = () => shown.mock.lastCall![0];
-  const { stage, plan, look, improvements } = campStageOf(warbandId, scene, library, false);
+  const { stage, plan, look, improvements, whereabouts } = campStageOf(warbandId, scene, library, false);
   const watch = new CampWatch(stage, plan, look, new DrawnBand(library));
   const marching = new Marching(1 / LOOK);
   const campWith = (hurt: number, level: number, lastBattle: CampSceneModel["lastBattle"] = YET_TO_FIGHT): CampSceneModel => ({
@@ -47,7 +47,7 @@ export function watchedCamp({ id: warbandId, recruits }: WarbandType) {
     missions: [],
     selected: null,
   });
-  /** Has the camp be like that before the player's eyes, and watches everybody until they are where they belong. */
+  /** Has the camp be like that before the player's eyes, and watches everybody until they have come to where they belong; those who go round several places have gone on from there by then. */
   const goOnTo = async (when: string, model: CampSceneModel, isLookedAt: boolean): Promise<void> => {
     stage.build(model.buildings);
     await expect.poll(() => {
@@ -60,9 +60,13 @@ export function watchedCamp({ id: warbandId, recruits }: WarbandType) {
       return !stage.loading && stage.band.poses.length === cast().length;
     }).toBe(true);
     await watch.takeIn(cast().map(({ figure }) => figure));
-    const isEverybodyThere = () => [...bound].every(([id, { x, z }]) => stage.places.some(({ id: who, ground }) => who === id && Math.hypot(ground.x - x, ground.z - z) < THERE));
+    const toCome = new Map(bound);
+    const isEverybodyThere = () => {
+      for (const { id, ground } of stage.places) if (Math.hypot(ground.x - (toCome.get(id)?.x ?? Infinity), ground.z - (toCome.get(id)?.z ?? Infinity)) < THERE) toCome.delete(id);
+      return toCome.size === 0 && stage.walkers.every(({ id }) => whereabouts.rounds.has(id));
+    };
     let now = 0;
-    for (; now < LONG && !(stage.walkers.length === 0 && isEverybodyThere()); now += LOOK) {
+    for (; now < LONG && !isEverybodyThere(); now += LOOK) {
       // Moves they still lack are made ready meanwhile.
       await new Promise((resolve) => {
         setTimeout(resolve, 0);
@@ -74,5 +78,14 @@ export function watchedCamp({ id: warbandId, recruits }: WarbandType) {
     expect(isEverybodyThere(), when).toBe(true);
   };
 
-  return { campWith, goOnTo, overlaps: watch.overlaps, slides: watch.slides, marching };
+  /** Has everybody who goes round several places go on to their next one, all at the same time, but for those on their way there already, so many times, and watches them. */
+  const goRound = async (when: string, model: CampSceneModel, times: number): Promise<void> => {
+    for (let time = 1; time <= times; time += 1) {
+      const onTheirWay = new Set(stage.walkers.map(({ id }) => id));
+      for (const [id, at] of whereabouts.rounds) if (!onTheirWay.has(id)) whereabouts.rounds.set(id, at + 1);
+      await goOnTo(`${when}, place ${time}`, model, true);
+    }
+  };
+
+  return { campWith, goOnTo, goRound, overlaps: watch.overlaps, slides: watch.slides, marching };
 }

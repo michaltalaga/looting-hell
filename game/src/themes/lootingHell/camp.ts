@@ -20,4 +20,4 @@ export const ANVIL_WORK = {
   cold: { "cold-sword": "Sword blade", "cold-cleaver": "Cleaver blade", "cold-shackle": "Shackle" },
 } as const;
 /** Whose tool everybody takes up for a move that needs one, by the move's clip and the id of the figure that holds it. */
-export const CAMP_TOOLS: Readonly<Record<string, string>> = { hammer: "smith" };
+export const CAMP_TOOLS: Readonly<Record<string, string>> = { hammer: "smith", stir: "alewife", saw: "bonesetter", "look-out": "watchman" };

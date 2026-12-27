@@ -18,13 +18,14 @@ export const present = (name: string, { body, held }: Drawn, holds = true): Pres
 export class Overlaps {
   private readonly found = new Map<string, { readonly cubes: number; readonly when: string }>();
 
-  /** Looks at everybody and everything there is at a moment. `may`: whether these two are to touch. */
-  look(when: string, people: readonly Present[], things: readonly Present[] = [], may: (one: string, other: string) => boolean = () => false): void {
+  /** Looks at everybody and everything there is at a moment. `may`: whether these two are to touch, or how many more cubes than a brush they may share. */
+  look(when: string, people: readonly Present[], things: readonly Present[] = [], may: (one: string, other: string) => boolean | number = () => false): void {
     people.forEach((one, index) => {
       for (const other of [...people.slice(index + 1), ...things]) {
-        if (may(one.name, other.name)) continue;
+        const allowed = may(one.name, other.name);
+        if (allowed === true) continue;
         for (const [what, mine, theirs] of [["", one.body, other.body], ["what is held by ", one.held, other.body], ["held things: ", one.body, other.held], ["held things of both: ", one.held, other.held]] as const) {
-          if (mine && theirs) this.note(`${what}${one.name} in ${other.name}`, shared(mine, theirs), when);
+          if (mine && theirs) this.note(`${what}${one.name} in ${other.name}`, shared(mine, theirs) - Number(allowed), when);
         }
       }
     });

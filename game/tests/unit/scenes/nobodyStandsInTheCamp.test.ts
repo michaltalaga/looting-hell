@@ -4,10 +4,13 @@ import { NullEngine, Scene } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
+import type { CastMember } from "../../../src/presentation/camp/babylon/campBand";
 import { isLow, isLying } from "../../../src/presentation/camp/onFoot/upAndDown";
+import { POSES } from "../../../src/presentation/camp/road/poses";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { building, fighter, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
-import { campStageOf } from "../support/campStages";
+import { handsIn, TOOL_AT_WORK } from "../support/atWork";
+import { atEachStop, campStageOf } from "../support/campStages";
 import type { Present } from "../support/overlaps";
 import { Overlaps, present } from "../support/overlaps";
 import type { Solid } from "../support/solids";
@@ -38,17 +41,16 @@ afterEach(() => {
   scene.getEngine().dispose();
 });
 
-/** What these hold comes down on what they work at. */
-const STRIKES: ReadonlySet<string> = new Set(["attack", "hammer"]);
+const clipIn = (name: string) => /\((.*)\)$/.exec(name)?.[1] ?? "";
 /** Whoever beats iron holds the piece on their anvil. */
-const holdsTheirWork = (one: string, other: string) => other === `work ${one.split(" ")[0]}`;
+const holdsTheirWork = (one: string, other: string) => other === `work ${one.split(" ")[0]}` || handsIn(clipIn(one));
 /** Only who looks after the wounded touches them. */
-const isTending = (one: string, other: string) => [one, other].some((who) => who.endsWith("(tend)")) && [one, other].some((who) => who.endsWith("(lie)"));
+const isTending = (one: string, other: string) => [one, other].some((who) => who.endsWith(`(${POSES.tend.clip})`)) && [one, other].some((who) => who.endsWith(`(${POSES.lie.clip})`));
 
 describe("nobody in their place in the camp stands in anybody else, nor in a thing", () => {
   it.each(LOOTING_HELL.warbandTypes)("$id, with its buildings at every level and its cemetery filling up", async ({ id: warbandId, recruits }) => {
     const shown = vi.spyOn(CampBand.prototype, "show");
-    const { stage, look: campLook, improvements } = campStageOf(warbandId, scene, library);
+    const { stage, look: campLook, improvements, whereabouts } = campStageOf(warbandId, scene, library);
     const inHand = new DrawnBand(library);
     const solids = new Map<string, Solid>();
     const thingsThere = (): readonly Present[] =>
@@ -62,23 +64,36 @@ describe("nobody in their place in the camp stands in anybody else, nor in a thi
     for (const { level, dead } of CAMPS) {
       const buildings = improvements.map(({ id, levels }) => building(id, Math.min(level, levels.length)));
       stage.build(buildings);
-      stage.settle({ buildings, band, dead: Array.from({ length: dead }, (_, index) => fighter(`d${index}`, { recruitId: recruits[0]!.id })), lastBattle: YET_TO_FIGHT, missions: [], selected: null }, false);
-      stage.bury(campLook);
+      const camp = { buildings, band, dead: Array.from({ length: dead }, (_, index) => fighter(`d${index}`, { recruitId: recruits[0]!.id })), lastBattle: YET_TO_FIGHT, missions: [], selected: null };
       const cast = () => shown.mock.lastCall![0];
-      await expect.poll(() => {
-        stage.update(0, ASPECT, true);
-        return !stage.loading && stage.band.poses.length === cast().length;
-      }).toBe(true);
-      await inHand.load(stage.band.poses.flatMap(({ held }) => held));
+      const settled = async () => {
+        stage.settle(camp, false);
+        stage.bury(campLook);
+        await expect.poll(() => {
+          stage.update(0, ASPECT, true);
+          return !stage.loading && stage.band.poses.length === cast().length;
+        }).toBe(true);
+      };
+      await settled();
       const things = thingsThere();
-      for (let look = 0; look < LOOKS; look += 1) {
-        const people = inHand.now(stage.band).map((drawn, index) => ({ pose: cast()[index]!.pose, ...present(`${cast()[index]!.id} (${cast()[index]!.pose.clip})`, drawn) }));
-        overlaps.look(`level ${level}`, people, [], isTending);
-        // Whoever sits or lies does so on something.
-        const onTheirFeet = people.filter(({ pose }) => !isLow(pose) && !isLying(pose));
-        overlaps.look(`level ${level}`, onTheirFeet.map(({ held, ...person }) => (STRIKES.has(person.pose.clip) || !held ? person : { ...person, held })), things, holdsTheirWork);
-        stage.update(APART, ASPECT, true);
-      }
+      const everybody = new Map<string, Present & Pick<CastMember, "pose">>();
+      await atEachStop(whereabouts, settled, async (stop, isLookedAt) => {
+        await inHand.load(stage.band.poses.flatMap(({ held }) => held));
+        for (let look = 0; look < LOOKS; look += 1) {
+          const [ids, poses] = [cast().map(({ id }) => id), stage.band.poses];
+          const there = ids.filter(isLookedAt);
+          inHand.now({ poses: poses.filter((_, index) => isLookedAt(ids[index]!)) }).forEach((drawn, index) => {
+            const { pose } = cast()[ids.indexOf(there[index]!)]!;
+            everybody.set(there[index]!, { pose, ...present(`${there[index]} (${pose.clip})`, drawn) });
+          });
+          const people = there.map((id) => everybody.get(id)!);
+          overlaps.look(`level ${level}, stop ${stop}`, people, [...everybody].filter(([id]) => !isLookedAt(id)).map(([, other]) => other), isTending);
+          // Whoever sits or lies does so on something.
+          const onTheirFeet = people.filter(({ pose }) => !isLow(pose) && !isLying(pose));
+          overlaps.look(`level ${level}, stop ${stop}`, onTheirFeet.map(({ held, ...person }) => (TOOL_AT_WORK.has(person.pose.clip) || !held ? person : { ...person, held })), things, holdsTheirWork);
+          stage.update(APART, ASPECT, true);
+        }
+      });
     }
     expect(overlaps.all).toEqual([]);
   });

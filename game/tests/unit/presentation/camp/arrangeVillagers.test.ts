@@ -14,9 +14,9 @@ const ALWAYS = ["porter", "priest", "undertaker"];
 /** Who of the villagers is where, with these buildings, this many wounded and this many dead. */
 function about(buildings: readonly LivelyPlace[], { hurt = 0, dead = 0 } = {}) {
   const band = Array.from({ length: hurt }, (_, index): CampFighter => ({ id: `f${index}`, recruitId: "rioter", leads: false, recovering: true, owed: false }));
-  const { bedside, beds } = arrangeBand(band, YARD, buildings);
+  const { bedsides, beds } = arrangeBand(band, YARD, buildings);
   const cemetery = layCemetery(dead);
-  const villagers = arrangeVillagers(LOOK, { buildings, cemetery, bedside });
+  const villagers = arrangeVillagers(LOOK, { buildings, cemetery, bedsides });
   return { ids: villagers.map(({ id }) => id).sort(), at: (id: string) => villagers.find((villager) => villager.id === id)!, beds, cemetery };
 }
 
@@ -44,6 +44,43 @@ describe("the villagers about the camp", () => {
     const doingOfFriend = (buildings: readonly LivelyPlace[]) => arrangeBand(band, YARD, buildings).fighters.find(({ id }) => id === "friend")?.doing;
     expect(doingOfFriend([])).toBe("tend");
     expect(doingOfFriend(tent)).not.toBe("tend");
+  });
+
+  it("have more to do than one thing: they go round its places, at a building those of its level", () => {
+    const round = (camp: ReturnType<typeof about>, id: string) => (camp.at(id).round ?? []).map(({ doing }) => doing);
+    expect(round(about([]), "porter")).toEqual(["drink"]);
+    expect(round(about(standing(["smithy", 1])), "smith")).toEqual(["nod"]);
+    const { plot } = standing(["smithy", 1])[0]!;
+    const [stop] = about([{ plot, level: 1, life: LOOK.lifeAt("smithy") }]).at("smith").round!;
+    expect(Math.hypot(stop!.x - plot.x, stop!.z - plot.z)).toBeCloseTo(Math.hypot(3, 2) * plot.scale);
+    expect(round(about([], { dead: 1 }), "undertaker")).toEqual([]);
+  });
+
+  it("look after all of the wounded and see to their own work by turns", () => {
+    const tent = standing(["healer", 1]);
+    const all = (hurt: number) => {
+      const { round = [], ...first } = about(tent, { hurt }).at("bonesetter");
+      return [first, ...round];
+    };
+    expect(all(0).map(({ doing }) => doing)).toEqual(["stand", "talk"]);
+    expect(all(1).map(({ doing }) => doing)).toEqual(["tend", "stand", "tend", "talk"]);
+    const rounds = all(3);
+    expect(rounds.map(({ doing }) => doing)).toEqual(["tend", "stand", "tend", "talk", "tend", "stand"]);
+    expect(new Set(rounds.filter(({ doing }) => doing === "tend").map(({ x, z }) => `${x} ${z}`)).size).toBe(3);
+  });
+
+  it("go to the newest graves, and stand clear of the fence there too", () => {
+    expect(about([]).at("priest").round).toEqual([]);
+    for (const dead of [1, 2, 5, 30, 200]) {
+      const { at, cemetery: { graves, walls } } = about([], { dead });
+      const visited = at("priest").round!;
+      expect(visited).toHaveLength(Math.min(2, dead));
+      const own = graves.filter((_, index) => hasOwnGrave(index));
+      for (const stop of visited) {
+        expect(own.slice(-2).some((grave) => Math.hypot(grave.x - stop.x, grave.z - stop.z) < 1.5), `${dead} dead`).toBe(true);
+        expect(Math.min(...walls.map((wall) => distanceTo(wall, stop))), `${dead} dead`).toBeGreaterThan(0.6);
+      }
+    }
   });
 
   it("keep the cemetery: one by its gate, and one by the place of the next grave, however many lie there", () => {

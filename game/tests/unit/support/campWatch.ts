@@ -14,6 +14,7 @@ import { MARKERS } from "../../../src/presentation/camp/road/cemetery";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { groundUnderfoot } from "../../../src/presentation/camp/babylon/roadLand";
 import type { RoadPlan } from "../../../src/presentation/camp/road/roadPlan";
+import { handsIn, TOOL_AT_WORK, Workplaces } from "./atWork";
 import type { Present } from "./overlaps";
 import { Overlaps, present } from "./overlaps";
 import { Slides } from "./slides";
@@ -32,7 +33,7 @@ const TRODDEN_ON = ["bridge", ...MARKERS.map((marker) => `cemetery ${marker}`)];
 /** The move they show, or are about to; whoever looks after the wounded does so until they stand. */
 const clipOf = ({ pose }: CastMember) => (pose.clip === POSES.tend.clip ? pose.clip : (pose.over?.[0]?.clip ?? pose.clip));
 const isOnTheirFeet = ({ pose }: CastMember) => !isLow(pose) && !isLying(pose) && !RISING.has(clipOf({ pose } as CastMember));
-const isTending = (one: string, other: string) => [one, other].some((who) => who.endsWith("(tend)")) && [one, other].some((who) => !who.endsWith("(walk)"));
+const isTending = (one: string, other: string) => [one, other].some((who) => who.endsWith(`(${POSES.tend.clip})`)) && [one, other].some((who) => !who.endsWith("(walk)"));
 
 /** Watches everybody who goes about a camp, or does something there for a while, as they are drawn: whether they are in anybody or anything, or tread into an open grave, and whether they walk on their feet. */
 export class CampWatch {
@@ -43,6 +44,7 @@ export class CampWatch {
   private readonly plan: RoadPlan;
   private readonly inHand: DrawnBand;
   private readonly borne: Borne;
+  private readonly workplaces = new Workplaces();
   private things: readonly Present[] = [];
   /** What each thing is, by what it is drawn of: working that out takes a while, and most of them stay. */
   private readonly solids = new WeakMap<readonly AbstractMesh[], Solid>();
@@ -65,6 +67,7 @@ export class CampWatch {
     const together = litters.map(({ front, rear, carries }) => [front, rear, carries]);
     const movers = new Set([...of].filter((id) => !litters.some(({ carries }) => carries === id)));
     this.slides.look(when, this.stage.band, cast);
+    for (const one of cast) this.workplaces.see(one, clipOf(one));
     this.treads.look(when, this.stage.models, cast.filter(({ id }) => movers.has(id)));
     const near = this.stage.band.poses.flatMap((pose) => {
       const one = cast.find(({ id }) => id === pose.id);
@@ -80,7 +83,10 @@ export class CampWatch {
       for (const other of people) if (isLookedAt(other.one.id)) this.overlaps.look(`${when} at ${x}, ${z}`, [mover, other], [], isTending);
       // Whoever gets up from something, or goes down on it, touches it, and so does whoever leaves something there or takes it up again.
       const isAtIt = mover.one.left && clipOf(mover.one) === mover.one.left.clip;
-      if (isOnTheirFeet(mover.one)) this.overlaps.look(`${when} at ${x}, ${z}`, [mover], [...standing, ...(isAtIt ? [] : left)]);
+      const work = this.workplaces.workOf(mover.one);
+      const { held, ...bare } = mover;
+      const looked = held && !(work && TOOL_AT_WORK.has(work)) ? mover : bare;
+      if (isOnTheirFeet(mover.one)) this.overlaps.look(`${when} at ${x}, ${z}`, [looked], [...standing, ...(isAtIt ? [] : left)], () => handsIn(work));
     }
   }
 

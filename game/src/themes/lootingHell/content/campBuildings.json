@@ -1,48 +1,250 @@
 {
   "bonesetters-tent": {
     "models": 2,
-    "keepers": [{ "villager": "bonesetter", "x": 0.7, "out": 2.3, "turn": -10, "doing": "stand", "tends": true }],
-    "beds": [{ "x": 4.5, "out": 3.0, "turn": 0 }, { "x": 2.1, "out": 4.5, "turn": 0 }, { "x": -0.3, "out": 5.0, "turn": 0 }, { "x": -2.8, "out": 4.9, "turn": 0 }, { "x": -5.3, "out": 4.6, "turn": 0 }],
-    "posts": [{ "x": -0.6, "out": 2.4, "turn": 20, "doing": "stand", "suits": ["hag", "camp-follower"] }]
+    "keepers": [
+      {
+        "villager": "bonesetter",
+        "x": 0.95,
+        "out": 2.95,
+        "turn": -10,
+        "doing": "stand",
+        "tends": true,
+        "round": [
+          { "x": 0.0, "out": 2.04, "turn": 180, "doing": "saw", "levels": [1] },
+          { "x": -0.9, "out": 1.9, "turn": 180, "doing": "saw", "levels": [2] },
+          { "x": 2.64, "out": 1.17, "turn": -138, "doing": "hang-up", "levels": [1] },
+          { "x": 2.3, "out": 2.74, "turn": -175, "doing": "hang-up", "levels": [2] },
+          { "x": -1.12, "out": 2.27, "turn": 171, "doing": "rummage", "levels": [1] },
+          { "x": -1.86, "out": 2.46, "turn": 176, "doing": "rummage", "levels": [2] }
+        ]
+      }
+    ],
+    "beds": [
+      { "x": 4.5, "out": 3.0, "turn": 0 },
+      { "x": 2.1, "out": 4.5, "turn": 0 },
+      { "x": -0.3, "out": 5.0, "turn": 0 },
+      { "x": -2.8, "out": 4.9, "turn": 0 },
+      { "x": -5.3, "out": 4.6, "turn": 0 }
+    ],
+    "posts": [
+      { "x": -1.75, "out": 2.65, "turn": 20, "doing": "stand", "suits": ["hag", "camp-follower"], "levels": [1] },
+      { "x": -0.35, "out": 2.65, "turn": 20, "doing": "stand", "suits": ["hag", "camp-follower"], "levels": [2] }
+    ]
   },
   "bell-of-alarms": {
     "models": 2,
-    "keepers": [{ "villager": "watchman", "x": 1.5, "out": 2.6, "turn": -15, "doing": "stand" }],
-    "posts": [{ "x": -1.5, "out": 2.5, "turn": 15, "doing": "stand", "suits": ["ringer", "drummer", "arquebusier"] }]
+    "keepers": [
+      {
+        "villager": "watchman",
+        "x": 1.5,
+        "out": 2.8,
+        "turn": -15,
+        "doing": "stand",
+        "round": [
+          { "x": 3.0, "out": 2.2, "turn": 75, "doing": "look-out" },
+          { "x": 0.2, "out": 3.2, "turn": 0, "doing": "stand" },
+          { "x": -0.6, "out": 4.0, "turn": -50, "doing": "look-out" }
+        ]
+      }
+    ],
+    "posts": [
+      { "x": -1.5, "out": 2.5, "turn": 15, "doing": "stand", "suits": ["ringer", "drummer", "arquebusier"] }
+    ]
   },
   "gaping-jaw": {
     "models": 3,
-    "keepers": [{ "villager": "alewife", "x": -0.4, "out": 3.4, "turn": 10, "doing": "fold-arms" }],
-    "posts": [{ "x": 1.9, "out": 3.0, "turn": -50, "doing": "talk", "suits": ["rioter", "looter"] }, { "x": 3.2, "out": 3.2, "turn": 50, "doing": "drink", "suits": ["rioter", "brute"] }]
+    "keepers": [
+      {
+        "villager": "alewife",
+        "x": -0.4,
+        "out": 3.4,
+        "turn": 10,
+        "doing": "fold-arms",
+        "round": [
+          { "x": -3.65, "out": 2.35, "turn": 101, "doing": "saw", "levels": [1] },
+          { "x": -3.95, "out": 2.6, "turn": 102, "doing": "saw", "levels": [2] },
+          { "x": -5.0, "out": 2.9, "turn": 102, "doing": "saw", "levels": [3] },
+          { "x": -1.6, "out": 4.0, "turn": 25, "doing": "count" },
+          { "x": 2.45, "out": 2.25, "turn": -175, "doing": "rummage", "levels": [1] },
+          { "x": 2.45, "out": 2.5, "turn": 180, "doing": "rummage", "levels": [2] },
+          { "x": 3.4, "out": 1.45, "turn": 180, "doing": "count", "levels": [3] }
+        ]
+      }
+    ],
+    "posts": [
+      { "x": 1.9, "out": 3.0, "turn": -50, "doing": "talk", "suits": ["rioter", "looter"] },
+      { "x": 3.2, "out": 3.2, "turn": 50, "doing": "drink", "suits": ["rioter", "brute"] }
+    ]
   },
   "cauldron-forge": {
     "models": 3,
-    "keepers": [{ "villager": "smith", "x": 0.71, "out": 0.46, "turn": 0, "doing": "forge", "levels": [1] }, { "villager": "smith", "x": 1.0, "out": 0.56, "turn": 0, "doing": "forge", "levels": [2] }, { "villager": "smith", "x": -0.19, "out": 1.61, "turn": 0, "doing": "forge", "levels": [3] }],
-    "posts": [{ "x": 2.3, "out": 2.7, "turn": -120, "doing": "fold-arms", "suits": ["brute", "looter"], "levels": [1, 2] }, { "x": 2.1, "out": 3.9, "turn": -120, "doing": "fold-arms", "suits": ["brute", "looter"], "levels": [3] }]
+    "keepers": [
+      {
+        "villager": "smith",
+        "x": 0.6,
+        "out": 0.47,
+        "turn": 10,
+        "doing": "forge",
+        "levels": [1],
+        "round": [
+          { "x": -1.0, "out": 0.66, "turn": 0, "doing": "hang-up" },
+          { "x": -2.5, "out": 0.9, "turn": 10, "doing": "fold-arms" }
+        ]
+      },
+      {
+        "villager": "smith",
+        "x": 1.0,
+        "out": 0.56,
+        "turn": 0,
+        "doing": "forge",
+        "levels": [2],
+        "round": [
+          { "x": 2.55, "out": -0.38, "turn": -91, "doing": "stir" },
+          { "x": 2.0, "out": 2.4, "turn": 180, "doing": "rummage" }
+        ]
+      },
+      {
+        "villager": "smith",
+        "x": -0.19,
+        "out": 1.61,
+        "turn": 0,
+        "doing": "forge",
+        "levels": [3],
+        "round": [
+          { "x": -1.55, "out": 2.5, "turn": 178, "doing": "stir" },
+          { "x": 1.87, "out": 0.16, "turn": 0, "doing": "hammer" },
+          { "x": 3.15, "out": 2.25, "turn": 180, "doing": "rummage" }
+        ]
+      }
+    ],
+    "posts": [
+      { "x": 2.9, "out": 2.9, "turn": -125, "doing": "fold-arms", "suits": ["brute", "looter"], "levels": [1, 2] },
+      { "x": 2.1, "out": 3.9, "turn": -120, "doing": "fold-arms", "suits": ["brute", "looter"], "levels": [3] }
+    ]
   },
   "fences-stall": {
     "models": 2,
-    "keepers": [{ "villager": "fence", "x": -0.45, "out": -0.55, "turn": 0, "doing": "talk", "levels": [1] }, { "villager": "fence", "x": -0.2, "out": 0.3, "turn": 0, "doing": "talk", "levels": [2] }],
-    "posts": [{ "x": 0.9, "out": 2.0, "turn": -147, "doing": "talk", "suits": ["looter", "rioter"] }]
+    "keepers": [
+      {
+        "villager": "fence",
+        "x": -0.45,
+        "out": -0.42,
+        "turn": 0,
+        "doing": "talk",
+        "levels": [1],
+        "round": [
+          { "x": -0.45, "out": -0.42, "turn": 0, "doing": "count" },
+          { "x": -0.5, "out": 2.2, "turn": 0, "doing": "talk" },
+          { "x": -1.6, "out": 1.78, "turn": -175, "doing": "rummage" }
+        ]
+      },
+      {
+        "villager": "fence",
+        "x": -0.2,
+        "out": 0.3,
+        "turn": 0,
+        "doing": "talk",
+        "levels": [2],
+        "round": [
+          { "x": -0.2, "out": 0.3, "turn": 0, "doing": "count" },
+          { "x": 1.3, "out": -0.5, "turn": 180, "doing": "hang-up" },
+          { "x": 1.7, "out": 2.2, "turn": -10, "doing": "talk" }
+        ]
+      }
+    ],
+    "posts": [
+      { "x": 0.9, "out": 2.0, "turn": -147, "doing": "talk", "suits": ["looter", "rioter"] }
+    ]
   },
   "reliquary": {
     "models": 2,
-    "keepers": [{ "villager": "relic-keeper", "x": 1.9, "out": 3.3, "turn": -20, "doing": "nod" }],
-    "posts": [{ "x": 0.0, "out": 3.0, "turn": 180, "doing": "tend", "suits": ["hag", "ringer"] }]
+    "keepers": [
+      {
+        "villager": "relic-keeper",
+        "x": 1.9,
+        "out": 3.3,
+        "turn": -20,
+        "doing": "nod",
+        "round": [
+          { "x": 0.9, "out": 2.05, "turn": 180, "doing": "rummage", "levels": [1] },
+          { "x": -1.2, "out": 2.3, "turn": 165, "doing": "pray", "levels": [1] },
+          { "x": 1.35, "out": 2.88, "turn": 180, "doing": "rummage", "levels": [2] },
+          { "x": -1.45, "out": 2.95, "turn": 180, "doing": "pray", "levels": [2] }
+        ]
+      }
+    ],
+    "posts": [
+      { "x": 0.0, "out": 3.0, "turn": 180, "doing": "pray", "suits": ["hag", "ringer"] }
+    ]
   },
   "sutlers-wagon": {
     "models": 2,
-    "keepers": [{ "villager": "sutler", "x": -1.0, "out": 2.9, "turn": 40, "doing": "talk" }],
-    "posts": [{ "x": 0.3, "out": 3.0, "turn": 180, "doing": "talk", "suits": ["halberdier", "camp-follower"] }, { "x": 1.7, "out": 3.0, "turn": -40, "doing": "drink", "suits": ["halberdier", "double-pay"] }]
+    "keepers": [
+      {
+        "villager": "sutler",
+        "x": -1.0,
+        "out": 2.9,
+        "turn": 40,
+        "doing": "talk",
+        "round": [
+          { "x": -0.35, "out": 1.95, "turn": 180, "doing": "hang-up", "levels": [1] },
+          { "x": 0.45, "out": 2.28, "turn": 180, "doing": "hang-up", "levels": [2] },
+          { "x": -2.1, "out": 1.62, "turn": 170, "doing": "rummage", "levels": [1] },
+          { "x": 0.5, "out": 1.3, "turn": 122, "doing": "rummage", "levels": [2] },
+          { "x": 2.0, "out": 1.95, "turn": -175, "doing": "rummage", "levels": [1] },
+          { "x": 0.1, "out": 1.65, "turn": -90, "doing": "saw", "levels": [2] }
+        ]
+      }
+    ],
+    "posts": [
+      { "x": 0.3, "out": 3.0, "turn": 180, "doing": "talk", "suits": ["halberdier", "camp-follower"] },
+      { "x": 1.7, "out": 3.0, "turn": -40, "doing": "drink", "suits": ["halberdier", "double-pay"] }
+    ]
   },
   "tent-lines": {
     "models": 2,
-    "keepers": [{ "villager": "laundress", "x": -1.9, "out": 3.4, "turn": 30, "doing": "crouch" }],
-    "posts": [{ "x": -0.4, "out": 3.1, "turn": 40, "doing": "talk", "suits": ["arquebusier", "halberdier"] }, { "x": 1.1, "out": 3.2, "turn": -60, "doing": "nod", "suits": ["double-pay", "arquebusier", "camp-follower"] }]
+    "keepers": [
+      {
+        "villager": "laundress",
+        "x": -1.9,
+        "out": 3.4,
+        "turn": 30,
+        "doing": "crouch",
+        "round": [
+          { "x": -1.5, "out": 2.4, "turn": 176, "doing": "rummage", "levels": [1] },
+          { "x": 1.4, "out": 1.5, "turn": 180, "doing": "hang-up", "levels": [1] },
+          { "x": -3.5, "out": 2.55, "turn": 182, "doing": "rummage", "levels": [2] },
+          { "x": 2.9, "out": 2.3, "turn": 180, "doing": "hang-up", "levels": [2] }
+        ]
+      }
+    ],
+    "posts": [
+      { "x": -0.4, "out": 3.1, "turn": 40, "doing": "talk", "suits": ["arquebusier", "halberdier"] },
+      { "x": 1.1, "out": 3.2, "turn": -60, "doing": "nod", "suits": ["double-pay", "arquebusier", "camp-follower"] }
+    ]
   },
   "drill-yard": {
     "models": 2,
-    "keepers": [{ "villager": "drillmaster", "x": -2.3, "out": 2.7, "turn": 125, "doing": "refuse" }],
-    "posts": [{ "x": -0.8, "out": 1.1, "turn": 180, "doing": "drill", "suits": ["halberdier", "double-pay"], "levels": [1] }, { "x": -1.4, "out": 1.6, "turn": 180, "doing": "drill", "suits": ["halberdier", "double-pay"], "levels": [2] }, { "x": 1.0, "out": 2.2, "turn": 0, "doing": "stand", "suits": ["drummer", "captain"] }]
+    "keepers": [
+      {
+        "villager": "drillmaster",
+        "x": -2.3,
+        "out": 2.7,
+        "turn": 125,
+        "doing": "refuse",
+        "round": [
+          { "x": -1.9, "out": 1.6, "turn": 114, "doing": "fold-arms", "levels": [1] },
+          { "x": 2.4, "out": 2.5, "turn": -60, "doing": "fold-arms", "levels": [2] },
+          { "x": 0.4, "out": 0.75, "turn": 180, "doing": "drill", "levels": [1] },
+          { "x": -2.35, "out": 1.0, "turn": 136, "doing": "drill", "levels": [2] },
+          { "x": -0.4, "out": 3.3, "turn": -10, "doing": "talk" }
+        ]
+      }
+    ],
+    "posts": [
+      { "x": -0.8, "out": 1.1, "turn": 180, "doing": "drill", "suits": ["halberdier", "double-pay"], "levels": [1] },
+      { "x": -1.4, "out": 1.6, "turn": 180, "doing": "drill", "suits": ["halberdier", "double-pay"], "levels": [2] },
+      { "x": 1.0, "out": 2.2, "turn": 0, "doing": "stand", "suits": ["drummer", "captain"] }
+    ]
   }
 }

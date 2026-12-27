@@ -1,0 +1,134 @@
+import { describe, expect, it } from "vitest";
+import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
+import { roundRoom } from "../../../../../src/presentation/battle/room/room";
+import { Goings } from "../../../../../src/presentation/camp/onFoot/goings";
+import { Rounds } from "../../../../../src/presentation/camp/onFoot/rounds";
+import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
+import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
+import type { Stop } from "../../../../../src/presentation/camp/road/gathering";
+
+const LOOK = 0.1;
+/** Longer than anybody stays at a place and takes to get to the next, in seconds. */
+const LONG = 60;
+const COMES_IN = { x: 0, z: -20 };
+const SLIM = roundRoom(0.22, 1.8);
+
+const radians = (turn: number) => ((180 - turn) * Math.PI) / 180;
+const stop = (x: number, z: number, doing: Stop["doing"] = "stand"): Stop => ({ x, z, turn: 0, doing });
+/** Somebody whose places are in a row away from the viewer. */
+const goesRound = (id: string, x: number, places = 3): Placement => ({ id, ...stop(x, 0), round: Array.from({ length: places - 1 }, (_, index) => stop(x, (index + 1) * 4, "talk")) });
+
+/** Some people in a camp who go round their places, as they are when it opens. */
+function camp(people: readonly Placement[], { at = new Map<string, number>(), chance = 0, isKept = (_id: string): boolean => false } = {}) {
+  const goings = new Goings({
+    walker: (_id, from, way, { gait: { rounds }, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: radians(from.turn) }, way, { rounds, heading: radians(turn), past })],
+    hasReady: () => true,
+    rooms: () => SLIM,
+    things: () => [],
+  });
+  const rounds = new Rounds(goings, at, chance, isKept);
+  const settle = (now: readonly Placement[], comesIn: typeof COMES_IN | null = COMES_IN) => goings.settle(rounds.settle({ fighters: [], villagers: now, beds: [] }), comesIn);
+  settle(people, null);
+  /** Lets time pass, and says who was on their way at each look. */
+  const pass = (seconds: number, spokenTo: string | null = null) =>
+    Array.from({ length: Math.round(seconds / LOOK) }, () => {
+      rounds.pass(LOOK, spokenTo);
+      goings.pass(LOOK);
+      return people.map(({ id }) => id).filter((id) => goings.isOnTheMove(id));
+    });
+  /** At which of their places somebody is; none while they are between two. */
+  const placeOf = (id: string) => {
+    const { round = [], ...first } = people.find((person) => person.id === id)!;
+    return goings.isInPlace(id) ? [first, ...round].findIndex((place) => apart(place, goings.stanceOf(id)!) < 0.2) : -1;
+  };
+  /** The places somebody comes to in so many seconds, one after another. */
+  const visits = (id: string, seconds: number) => Array.from({ length: Math.round(seconds) }, () => (pass(1), placeOf(id))).filter((place, index, all) => place >= 0 && place !== all.slice(0, index).findLast((before) => before >= 0));
+  return { goings, at, settle, pass, placeOf, visits };
+}
+
+describe("going round the places somebody has to see to", () => {
+  it("goes from one place to the next, does there what is done there, and begins anew after the last", () => {
+    const { visits, goings, placeOf } = camp([goesRound("a", 0)]);
+    expect(placeOf("a")).toBe(0);
+    expect(visits("a", 5 * LONG).slice(0, 5)).toEqual([0, 1, 2, 0, 1]);
+    expect(goings.stanceOf("a")!.pose.clip).toBe(placeOf("a") === 0 ? "idle" : "talk");
+  });
+
+  it("stays a good while at each, never all for as long, nor somebody as long each time", () => {
+    const people = [goesRound("a", 0), goesRound("b", 5)];
+    const { pass, placeOf } = camp(people);
+    const stays = people.map(({ id }) => ({ id, lengths: [] as number[], since: Number.NaN, was: 0 }));
+    for (let second = 0; second < 6 * LONG; second += 1) {
+      pass(1);
+      for (const stay of stays) {
+        const now = placeOf(stay.id);
+        if (now === stay.was) continue;
+        if (now < 0 && !Number.isNaN(stay.since)) stay.lengths.push(second - stay.since);
+        if (now >= 0) stay.since = second;
+        stay.was = now;
+      }
+    }
+    const lengths = stays.flatMap((stay) => stay.lengths);
+    expect(lengths.length).toBeGreaterThan(8);
+    expect(Math.min(...lengths)).toBeGreaterThan(10);
+    expect(new Set(lengths).size).toBeGreaterThan(5);
+  });
+
+  it("has only a few be on their way at once, and nobody who has nowhere else to go", () => {
+    const { pass, goings } = camp([...Array.from({ length: 9 }, (_, index) => goesRound(`v${index}`, index * 3)), { id: "stays", ...stop(-5, 0) }]);
+    const looks = pass(4 * LONG);
+    expect(Math.max(...looks.map(({ length }) => length))).toBe(3);
+    expect(new Set(looks.flat()).size).toBe(9);
+    expect(goings.stanceOf("stays")).toMatchObject({ x: -5, z: 0 });
+  });
+
+  it("stays with whoever speaks to them, and goes on once they are left alone", () => {
+    const { pass, placeOf } = camp([goesRound("a", 0)]);
+    expect(pass(3 * LONG, "a").flat()).toEqual([]);
+    expect(placeOf("a")).toBe(0);
+    expect(pass(LONG).flat()).toContain("a");
+  });
+
+  it("leaves it for whatever they are called to, and goes back to the place they were at", () => {
+    const { pass, placeOf, goings } = camp([goesRound("a", 0)]);
+    while (placeOf("a") !== 1) pass(1);
+    goings.send("a", { ...stop(9, 9), doing: "bless" });
+    pass(2 * LONG);
+    expect(goings.stanceOf("a")).toMatchObject({ x: expect.closeTo(9, 1), z: expect.closeTo(9, 1) });
+    goings.send("a", null);
+    while (!goings.isInPlace("a")) pass(LOOK);
+    expect(placeOf("a")).toBe(1);
+  });
+
+  it("goes back to the first place once something more pressing is before them, and stays there until it is over", () => {
+    const kept = new Set<string>();
+    const { pass, placeOf } = camp([goesRound("a", 0), goesRound("b", 5)], { isKept: (id) => kept.has(id) });
+    while (placeOf("a") !== 2) pass(1);
+    kept.add("a");
+    pass(12);
+    expect(placeOf("a")).toBe(0);
+    const walked = pass(3 * LONG).flat();
+    expect(walked).not.toContain("a");
+    expect(walked).toContain("b");
+    kept.clear();
+    expect(pass(LONG).flat()).toContain("a");
+  });
+
+  it("goes on from the place they are at when what there is to see to changes, or, if that is gone, from the first", () => {
+    const { pass, placeOf, settle, goings } = camp([goesRound("a", 0)]);
+    while (placeOf("a") !== 1) pass(1);
+    const { round = [], ...first } = goesRound("a", 0);
+    settle([{ ...first, round: [stop(3, 3), ...round] }]);
+    expect(pass(1).flat()).toEqual([]);
+    settle([{ ...first, round: [stop(3, 3)] }]);
+    pass(12);
+    expect(goings.stanceOf("a")).toMatchObject({ x: expect.closeTo(0, 1), z: expect.closeTo(0, 1) });
+  });
+
+  it("is remembered, so that a camp drawn anew has everybody where they were", () => {
+    const people = [goesRound("a", 0), goesRound("b", 5)];
+    const { pass, placeOf, at } = camp(people);
+    while (placeOf("a") !== 2) pass(1);
+    expect(camp(people, { at }).placeOf("a")).toBe(2);
+  });
+});

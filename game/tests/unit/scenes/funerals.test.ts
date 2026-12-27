@@ -44,7 +44,7 @@ describe.each(LOOTING_HELL.warbandTypes)("as the dead of $id are buried, their g
   it.each(LOSSES)("$fell dead and $hurt hurt $where, until everybody is back where they belong", { timeout: 400_000 }, async ({ where, dead, fell, hurt }) => {
     const shown = vi.spyOn(CampBand.prototype, "show");
     const cast = () => shown.mock.lastCall![0];
-    const { stage, plan, look, improvements } = campStageOf(warbandId, scene, library, false, { buildings: new Map(), seen: { battles: 0, fallen: { hurt: new Set(), dead: new Set(ids("d", dead - fell)) } } });
+    const { stage, plan, look, improvements, whereabouts } = campStageOf(warbandId, scene, library, false, { buildings: new Map(), seen: { battles: 0, fallen: { hurt: new Set(), dead: new Set(ids("d", dead - fell)) } } });
     const one = (id: string, index: number, about = {}) => fighter(id, { recruitId: recruits[index % recruits.length]!.id, ...about });
     // One of the band stayed in camp.
     const lastBattle = where === "in the camp" ? YET_TO_FIGHT : { number: 1, team: [...ids("f", BAND - 1), ...ids("d", dead).slice(dead - fell)] };
@@ -76,7 +76,7 @@ describe.each(LOOTING_HELL.warbandTypes)("as the dead of $id are buried, their g
     const markers = stage.models.names.filter((name) => name.startsWith("marker of grave"));
     expect(markers).toHaveLength(fell);
     const isMarked = () => markers.every((name) => stage.models.isShown(name)) && !cast().some(({ left }) => left);
-    const isOver = () => ![...all, ...ids("f", BAND).map((id) => ({ id }))].some(({ id }) => stage.isCarried(id)) && isMarked() && stage.walkers.length === 0;
+    const isOver = () => ![...all, ...ids("f", BAND).map((id) => ({ id }))].some(({ id }) => stage.isCarried(id)) && isMarked() && stage.walkers.every(({ id }) => whereabouts.rounds.has(id));
     expect(isOver()).toBe(false);
     for (let now = 0; now < LONG && !isOver(); now += LOOK) {
       // The moves of whoever carries are made ready meanwhile.

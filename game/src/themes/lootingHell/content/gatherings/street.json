@@ -67,10 +67,51 @@
     { "x": -13.3, "z": -6.8, "turn": 38 }
   ],
   "villagers": [
-    { "villager": "ragpicker", "x": 10.5, "z": -2.2, "turn": 150, "doing": "crouch" },
-    { "villager": "porter", "x": -4.5, "z": 6.3, "turn": 25, "doing": "fold-arms" },
-    { "villager": "day-labourer", "x": 6.6, "z": -4.9, "turn": 70, "doing": "talk" },
-    { "villager": "goosewife", "x": 7.9, "z": -5.3, "turn": -70, "doing": "nod" }
+    {
+      "villager": "ragpicker",
+      "x": 10.5,
+      "z": -2.2,
+      "turn": 150,
+      "doing": "crouch",
+      "round": [
+        { "x": 11.2, "z": 3.15, "turn": 180, "doing": "rummage" },
+        { "x": 6.2, "z": 2.2, "turn": -100, "doing": "rummage" }
+      ]
+    },
+    {
+      "villager": "porter",
+      "x": -4.5,
+      "z": 6.3,
+      "turn": 25,
+      "doing": "fold-arms",
+      "round": [
+        { "x": 13.6, "z": 0.75, "turn": -53, "doing": "hang-up" },
+        { "x": 4.6, "z": 3.75, "turn": 10, "doing": "rummage" }
+      ]
+    },
+    {
+      "villager": "day-labourer",
+      "x": 6.6,
+      "z": -4.9,
+      "turn": 30,
+      "doing": "stand",
+      "round": [
+        { "x": 10.3, "z": 1.15, "turn": 180, "doing": "hang-up" },
+        { "x": -3.4, "z": 6.27, "turn": 180, "doing": "hang-up" },
+        { "x": 11.6, "z": -4.2, "turn": -20, "doing": "fold-arms" }
+      ]
+    },
+    {
+      "villager": "goosewife",
+      "x": 7.9,
+      "z": -5.3,
+      "turn": -30,
+      "doing": "count",
+      "round": [
+        { "x": 12.35, "z": 2.9, "turn": 180, "doing": "rummage" },
+        { "x": -1.6, "z": -6.3, "turn": 170, "doing": "talk" }
+      ]
+    }
   ],
   "hire": { "x": 2.9, "z": -4.8 }
 }

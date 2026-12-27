@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import type { PersonsPlace } from "../../../src/presentation/camp/babylon/campStage";
+import { fractionOf } from "../../../src/presentation/battle/fraction";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
 import { CEMETERY_GATE } from "../../../src/presentation/camp/road/cemetery";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
@@ -57,12 +58,13 @@ interface Member {
   readonly id: string;
   readonly recruitId: string;
   isHurt: boolean;
-  isDead: boolean;
 }
 
 /** A camp where anything may happen: people are hired, hurt, healed and killed, and buildings put up. */
 class Troubled {
   private readonly people: Member[] = [];
+  /** The dead, in the order they died, which is that of their graves. */
+  private readonly died: string[] = [];
   private readonly built = new Set<string>();
   private readonly recruits: readonly { readonly id: string }[];
   private readonly buildings: readonly { readonly id: string }[];
@@ -76,29 +78,30 @@ class Troubled {
   }
 
   get everybody() {
-    return this.people.map((one, index) => fighter(one.id, { recruitId: one.recruitId, leader: index === 0, recovering: one.isHurt && !one.isDead }));
+    return this.people.map((one, index) => fighter(one.id, { recruitId: one.recruitId, leader: index === 0, recovering: one.isHurt && !this.died.includes(one.id) }));
   }
 
   get model(): CampSceneModel {
-    const { dead = [], band = [] } = Object.groupBy(this.everybody, (_, index) => (this.people[index]!.isDead ? "dead" : "band"));
+    const band = this.everybody.filter(({ id }) => !this.died.includes(id));
+    const dead = this.died.map((id) => this.everybody.find((one) => one.id === id)!);
     return { buildings: this.buildings.map(({ id }) => building(id, this.built.has(id) ? 1 : 0)), band, dead, lastBattle: YET_TO_FIGHT, missions: [], selected: null };
   }
 
   /** Something happens. The leader stays as they are. */
   goOn(): void {
-    const alive = this.people.filter(({ isDead }) => !isDead);
+    const alive = this.people.filter(({ id }) => !this.died.includes(id));
     const one = () => this.oneOf(alive.slice(1));
     const what = this.oneOf(HAPPENS);
     if (what === "hire" && alive.length < BAND.most) this.hire();
     if (what === "hurt") { for (let count = Math.ceil(this.random() * BAND.hurt); count > 0; count -= 1) one().isHurt = true; }
     if (what === "heal") { for (const each of alive) if (this.random() < HEALED) each.isHurt = false; }
-    if (what === "die" && alive.length > BAND.least) one().isDead = true;
+    if (what === "die" && alive.length > BAND.least) this.died.push(one().id);
     if (what === "build") this.built.add(this.oneOf(this.buildings).id);
   }
 
   private hire(): void {
     const count = this.people.length;
-    this.people.push({ id: `f${count}`, recruitId: this.recruits[count % this.recruits.length]!.id, isHurt: false, isDead: false });
+    this.people.push({ id: `f${count}`, recruitId: this.recruits[count % this.recruits.length]!.id, isHurt: false });
   }
 
   private oneOf<T>(all: readonly T[]): T {
@@ -110,7 +113,7 @@ it.each(CAMPS)("nobody goes through anybody or anything, or slides over the grou
   const { id: warbandId, recruits } = LOOTING_HELL.warbandTypes[number % LOOTING_HELL.warbandTypes.length]!;
   const shown = vi.spyOn(CampBand.prototype, "show");
   const cast = () => shown.mock.lastCall![0];
-  const { stage, plan, look, improvements } = campStageOf(warbandId, scene, library, false, { buildings: new Map(), seen: { battles: 0, fallen: { hurt: new Set(), dead: new Set() } } });
+  const { stage, plan, look, improvements } = campStageOf(warbandId, scene, library, false, { buildings: new Map(), seen: { battles: 0, fallen: { hurt: new Set(), dead: new Set() } } }, fractionOf(`camp ${number}`));
   const random = drawnBy(number);
   const camp = new Troubled(recruits, improvements, random);
   const watch = new CampWatch(stage, plan, look, new DrawnBand(library));

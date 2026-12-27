@@ -22,6 +22,8 @@ export class Whereabouts {
   view: CampView | null = null;
   /** Where each of the band was seen last. */
   band: BandArrangement = NOBODY_YET;
+  /** Which place of their round each of those is at who go from one to another, by their ids: 0 is where they begin. */
+  readonly rounds = new Map<string, number>();
   /** What each building looked like when the player saw it last. */
   readonly buildings: Map<string, BuildingWorks>;
   /** How the band was when the player saw it last; null for one who has yet to see it. */

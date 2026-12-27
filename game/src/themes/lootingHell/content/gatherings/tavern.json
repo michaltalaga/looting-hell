@@ -13,7 +13,7 @@
     { "model": "camp/kegs", "x": 9.3, "z": 0.9, "turn": -32 },
     { "model": "camp/dice-barrel", "x": 6.7, "z": -2.2, "turn": 30 },
     { "model": "camp/mission-board", "x": -4.9, "z": 7.0, "turn": 14, "opens": "missions" },
-    { "model": "props/grim-lamp-post", "x": -10.6, "z": 4.4, "turn": 0 },
+    { "model": "props/grim-lamp-post", "x": -9.45, "z": 6.15, "turn": 0 },
     { "model": "props/grim-cart", "x": -17.9, "z": -3.9, "turn": 70 },
     { "model": "props/grim-barrel", "x": 10.0, "z": -0.4, "turn": 0 },
     { "model": "props/grim-crate", "x": 11.1, "z": 0.3, "turn": 24 },
@@ -67,10 +67,50 @@
     { "x": -13.3, "z": -7.1, "turn": 38 }
   ],
   "villagers": [
-    { "villager": "ragpicker", "x": 11.6, "z": -1.9, "turn": 170, "doing": "crouch" },
-    { "villager": "porter", "x": 9.4, "z": -2.7, "turn": -20, "doing": "fold-arms" },
-    { "villager": "day-labourer", "x": 8.9, "z": -5.2, "turn": 70, "doing": "talk" },
-    { "villager": "goosewife", "x": 10.2, "z": -5.5, "turn": -70, "doing": "nod" }
+    {
+      "villager": "ragpicker",
+      "x": 11.6,
+      "z": -1.9,
+      "turn": 170,
+      "doing": "crouch",
+      "round": [
+        { "x": 12.6, "z": 3.0, "turn": 135, "doing": "rummage" },
+        { "x": 9.12, "z": -0.73, "turn": 75, "doing": "rummage" }
+      ]
+    },
+    {
+      "villager": "porter",
+      "x": 9.4,
+      "z": -2.7,
+      "turn": -20,
+      "doing": "fold-arms",
+      "round": [
+        { "x": 8.58, "z": 0.18, "turn": 165, "doing": "rummage" },
+        { "x": 10.9, "z": 2.9, "turn": -20, "doing": "count" }
+      ]
+    },
+    {
+      "villager": "day-labourer",
+      "x": 8.9,
+      "z": -5.2,
+      "turn": 30,
+      "doing": "stand",
+      "round": [
+        { "x": 10.9, "z": 4.9, "turn": 135, "doing": "hang-up" },
+        { "x": -2.9, "z": -6.0, "turn": 20, "doing": "fold-arms" }
+      ]
+    },
+    {
+      "villager": "goosewife",
+      "x": 10.2,
+      "z": -5.5,
+      "turn": -30,
+      "doing": "count",
+      "round": [
+        { "x": 12.33, "z": 0.08, "turn": -75, "doing": "rummage" },
+        { "x": 1.6, "z": -6.3, "turn": 190, "doing": "talk" }
+      ]
+    }
   ],
   "hire": { "x": 3.4, "z": -4.8 }
 }

@@ -64,6 +64,9 @@ const house = (page: Page, id: string) => covering(page, `building ${id}`);
 /** Somebody of the camp who isn't in the band. */
 const villager = (page: Page, id: string) => villagers(page).and(page.locator(`[data-villager="${id}"]`));
 
+/** Has villagers stay where they are, for whoever is to point at one: they would walk off to the next thing they see to meanwhile. */
+const nobodyWalksOff = (page: Page) => page.emulateMedia({ reducedMotion: "reduce" });
+
 async function openCamp(page: Page, warband?: string): Promise<void> {
   await startGame(page, warband);
   await expect(scene(page)).toHaveAttribute("data-scene", "camp", LOADED);
@@ -185,6 +188,7 @@ test("the camp opens on its road, where every building and every fighter can be 
 });
 
 test("whatever the mouse is on in the camp lights up, a fighter, the board of missions or, in a colour of their own, a villager, and all of it at once while left Alt is held", async ({ page }) => {
+  await nobodyWalksOff(page);
   await openCamp(page);
   const leader = await band(page).first().getAttribute("data-fighter");
   const things = [`fighter ${leader}`, "missions", "villager porter"];
@@ -205,6 +209,7 @@ test("whatever the mouse is on in the camp lights up, a fighter, the board of mi
 });
 
 test("a click on a villager has them talk, and on again", async ({ page }) => {
+  await nobodyWalksOff(page);
   await openCamp(page);
   const porter = villager(page, "porter");
   await porter.click();

@@ -1,7 +1,7 @@
 import type { Beside, GroundPoint, Standing } from "./ground";
 import { besideOf, turnToward } from "./ground";
 import { isThere } from "./gathering";
-import type { BuildingLife, Doing, Gathering, Post, Seat } from "./gathering";
+import type { BuildingLife, Doing, Gathering, Post, Seat, Stop } from "./gathering";
 import type { RoadPlot } from "./roadPlan";
 
 /** What the camp needs to know of a fighter to give them something to do. */
@@ -29,9 +29,10 @@ interface Spot {
 }
 
 /** Where somebody in the camp is and what they do. */
-export interface Placement extends Standing {
+export interface Placement extends Stop {
   readonly id: string;
-  readonly doing: Doing;
+  /** Where they go from there, one after another, before they come back to it; without any, they stay. */
+  readonly round?: readonly Stop[];
 }
 
 interface FighterPlacement extends Placement {
@@ -45,8 +46,8 @@ export interface BandArrangement {
   readonly posts: readonly Spot[];
   /** The beds put out: one for each of the wounded, and one kept ready at a healer's. */
   readonly beds: readonly Standing[];
-  /** Where somebody looks after the wounded; null while nobody is hurt. */
-  readonly bedside: Standing | null;
+  /** Where somebody looks after each of the wounded, the one with the most room first; none while nobody is hurt. */
+  readonly bedsides: readonly Stop[];
 }
 
 /** Where everybody in the camp is: the band, and those who live there (`arrangeVillagers.ts`), under ids that no fighter has. */
@@ -62,13 +63,15 @@ const SEAT = "seat";
 /** The places whose people are missed there least, the least first. */
 const MISSED: readonly string[] = [BEDSIDE, SEAT];
 /** A camp nobody has come to yet. */
-export const NOBODY_YET: BandArrangement = { fighters: [], posts: [], beds: [], bedside: null };
+export const NOBODY_YET: BandArrangement = { fighters: [], posts: [], beds: [], bedsides: [] };
 
 /** So many fit fighters stay at the gathering place before any go off to the buildings, and of the rest one in this many may. */
 const KEPT_TOGETHER = 4;
 const ONE_IN = 2;
 /** Where somebody looking after the wounded kneels: beside the middle of a bed, facing it. */
 const AT_BEDSIDE: Beside = { x: 0.95, out: 0.35, turn: -90 };
+/** Where they stand and watch over the wounded now and then, from where they kneel. */
+const STEPPED_BACK: Beside = { x: 1.1, out: -1, turn: 40 };
 /** Rows in front of all the rest, for a band larger than its gathering place was laid out for: how far apart they stand in a row, how far the rows, and how far before the camp's middle the first one is, in metres. */
 interface Rows {
   readonly apart: number;
@@ -99,18 +102,19 @@ export function arrangeBand(band: readonly CampFighter[], gathering: Gathering, 
   const posts = openPosts(places);
   const posted = postsTaken(free.filter((fighter) => !carers.includes(fighter)), posts, before);
   const gathered = free.filter((fighter) => !carers.includes(fighter) && !posted.has(fighter.id));
-  const bedside = hurt.length > 0 ? roomiest(beds.map((bed) => besideOf(bed, AT_BEDSIDE)), beds) : null;
+  const bedsides = roomiestFirst([...lying.values()].map((nth) => besideOf(bedAt(nth, gathering, places), AT_BEDSIDE)), beds);
+  const watched = [...bedsides, ...bedsides.slice(0, 1).map((bedside) => ({ ...besideOf(bedside, STEPPED_BACK), doing: "stand" as const }))];
   return {
     posts: posts.map(({ spot }) => spot),
     beds,
-    bedside,
+    bedsides,
     fighters: [
       ...leaders.map((fighter) => placed(fighter, gathering.leader, gathering.leader.doing, { of: LEADER, nth: 0 })),
       ...hurt.map((fighter) => {
         const nth = lying.get(fighter.id) ?? 0;
         return placed(fighter, bedAt(nth, gathering, places), "lie", { of: BED, nth });
       }),
-      ...carers.flatMap((fighter) => (bedside ? [placed(fighter, bedside, "tend", { of: BEDSIDE, nth: 0 })] : [])),
+      ...carers.map((fighter) => ({ ...placed(fighter, bedsides[0] as Stop, "tend", { of: BEDSIDE, nth: 0 }), round: watched.slice(1) })),
       ...free.flatMap((fighter) => posted.get(fighter.id) ?? []),
       ...seated(gathered, gathering, before),
     ],
@@ -160,11 +164,11 @@ function healersBeds(places: readonly LivelyPlace[]): readonly Standing[] {
   return places.flatMap(({ plot, life }) => (life.beds ?? []).map((bed) => besideOf(plot, bed, plot.scale)));
 }
 
-/** The spot with the most room round it: at the end of a row of beds, not between two, where whoever kneels hides somebody lying down. */
-function roomiest(spots: readonly Standing[], beds: readonly GroundPoint[]): Standing | null {
+/** Where each of the wounded is looked after, those with the most room round them first: at the end of a row of beds, not between two, where whoever kneels hides somebody lying down. */
+function roomiestFirst(spots: readonly Standing[], beds: readonly GroundPoint[]): readonly Stop[] {
   // Each spot is by a bed of its own, which is always the nearest: how near the next one is tells how much room there is.
   const room = (spot: Standing) => beds.map((bed) => Math.hypot(bed.x - spot.x, bed.z - spot.z)).toSorted((one, other) => one - other)[1] ?? Infinity;
-  return spots.toSorted((one, other) => room(other) - room(one))[0] ?? null;
+  return spots.toSorted((one, other) => room(other) - room(one)).map((spot) => ({ ...spot, doing: "tend" }));
 }
 
 /** A place at a building that somebody may take. */

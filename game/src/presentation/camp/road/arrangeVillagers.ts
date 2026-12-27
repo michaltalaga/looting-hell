@@ -1,33 +1,37 @@
 import { distanceTo } from "../../battle/room/lines";
-import type { LivelyPlace, Placement } from "./arrangeBand";
+import type { BandArrangement, LivelyPlace, Placement } from "./arrangeBand";
 import type { CampLook } from "./campLook";
 import { CEMETERY_GATE, hasOwnGrave } from "./cemetery";
 import type { Cemetery } from "./cemetery";
 import { isThere } from "./gathering";
-import type { Keeper } from "./gathering";
+import type { Job, Keeper, Stop } from "./gathering";
 import { besideOf } from "./ground";
 import type { Standing } from "./ground";
+import type { RoadPlot } from "./roadPlan";
 
 /** Where villagers belong: in the places of the camp that have some, at the buildings that stand, in the cemetery as it is, and by whoever lies wounded. */
-export interface VillagersPlaces {
+export interface VillagersPlaces extends Pick<BandArrangement, "bedsides"> {
   readonly buildings: readonly LivelyPlace[];
   readonly cemetery: Pick<Cemetery, "graves" | "next" | "walls">;
-  readonly bedside: Standing | null;
 }
 
 /** Whoever keeps a grave stands no nearer to the cemetery's fence than this, in metres. */
 const OFF_THE_FENCE = 0.65;
 /** Where those come from who live elsewhere: down the road, behind the viewer wherever they are, in two files so far apart, in metres. */
 const FROM_ELSEWHERE = { z: -33, file: 0.7, apart: 1.4 } as const;
+/** So many of the newest graves are seen to by whoever goes round them. */
+const GRAVES_VISITED = 2;
 
-/** Has every villager at what they look after, where the band gathers or, if they look after the wounded and there are any, by their beds. */
-export function arrangeVillagers({ gathering, cemeteryLife }: Pick<CampLook, "gathering" | "cemeteryLife">, { buildings, cemetery, bedside }: VillagersPlaces): readonly Placement[] {
+/** Has every villager at what they look after, where the band gathers or, if they look after the wounded and there are any, by their beds; and says where each goes from there. */
+export function arrangeVillagers({ gathering, cemeteryLife }: Pick<CampLook, "gathering" | "cemeteryLife">, { buildings, cemetery, bedsides }: VillagersPlaces): readonly Placement[] {
   const last = cemetery.next ?? cemetery.graves.findLast((_, index) => hasOwnGrave(index));
+  const visited = cemetery.graves.filter((_, index) => hasOwnGrave(index)).slice(-GRAVES_VISITED);
+  const seesToGraves = (keeper: Keeper, by: Placement): Placement => ({ ...by, round: [...visited.flatMap((grave) => (keeper.atGraves ? [besideGrave(keeper.atGraves, grave, cemetery.walls)] : [])), ...roundOf(keeper, CEMETERY_GATE)] });
   return [
     ...gathering.villagers.map(({ villager, ...place }) => ({ id: villager, ...place })),
-    ...buildings.flatMap(({ plot, level, life }) => (life.keepers ?? []).filter((keeper) => isThere(keeper, level)).map((keeper) => (keeper.tends && bedside ? { ...bedside, id: keeper.villager, doing: "tend" as const } : keeps(keeper, plot, plot.scale)))),
-    ...cemeteryLife.gate.map((keeper) => keeps(keeper, CEMETERY_GATE)),
-    ...(last ? cemeteryLife.graveside.map((keeper) => keepsGrave(keeper, last, cemetery.walls)) : []),
+    ...buildings.flatMap(({ plot, level, life }) => (life.keepers ?? []).filter((keeper) => isThere(keeper, level)).map((keeper) => keeps(keeper, plot, level, bedsides))),
+    ...cemeteryLife.gate.map((keeper) => seesToGraves(keeper, { id: keeper.villager, ...stopAt(keeper, CEMETERY_GATE) })),
+    ...(last ? cemeteryLife.graveside.map((keeper) => seesToGraves(keeper, { id: keeper.villager, ...besideGrave(keeper, last, cemetery.walls) })) : []),
   ];
 }
 
@@ -40,13 +44,26 @@ export function villagersOf({ gathering, cemeteryLife, lifeAt }: Pick<CampLook, 
   return [...new Set([...gathering.villagers, ...cemeteryLife.gate, ...cemeteryLife.graveside, ...keepers].map(({ villager }) => villager))];
 }
 
-function keeps(keeper: Keeper, thing: Standing, scale?: number): Placement {
-  return { id: keeper.villager, doing: keeper.doing, ...besideOf(thing, keeper, scale) };
+/** Whoever keeps a building, at their place there, or by the first of the wounded, if they look after those. From there they see to the next one and to their work by turns. */
+function keeps(keeper: Keeper, plot: RoadPlot, level: number, bedsides: readonly Stop[]): Placement {
+  const work = [stopAt(keeper, plot, plot.scale), ...roundOf(keeper, plot, level, plot.scale)];
+  const [first, ...round] = (keeper.tends && bedsides.length > 0 ? byTurns(bedsides, work) : work) as [Stop, ...Stop[]];
+  return { id: keeper.villager, ...first, round };
+}
+
+/** Where else somebody goes who keeps a thing, as it is at this level. */
+const roundOf = ({ round = [] }: Keeper, thing: Standing, level = 1, scale?: number): readonly Stop[] => round.filter((job) => isThere(job, level)).map((job) => stopAt(job, thing, scale));
+
+const stopAt = (job: Job, thing: Standing, scale?: number): Stop => ({ ...besideOf(thing, job, scale), doing: job.doing });
+
+/** One of these, then one of those, and so on, until all of both have come at least once. */
+function byTurns(these: readonly Stop[], those: readonly Stop[]): readonly Stop[] {
+  return Array.from({ length: Math.max(these.length, those.length) }, (_, nth) => [these[nth % these.length] as Stop, those[nth % those.length] as Stop]).flat();
 }
 
 /** Beside a grave as is said, or, where the fence is there, on its other side or at its other end. */
-function keepsGrave(keeper: Keeper, grave: Standing, walls: Cemetery["walls"]): Placement {
-  const { x, out, turn } = keeper;
-  const places = [keeper, { ...keeper, x: -x, turn: -turn }, { ...keeper, out: -out, turn: 180 - turn }, { ...keeper, x: -x, out: -out, turn: turn - 180 }].map((place) => keeps(place, grave));
-  return places.find((place) => walls.every((wall) => distanceTo(wall, place) >= OFF_THE_FENCE)) ?? (places[0] as Placement);
+function besideGrave(job: Job, grave: Standing, walls: Cemetery["walls"]): Stop {
+  const { x, out, turn } = job;
+  const places = [job, { ...job, x: -x, turn: -turn }, { ...job, out: -out, turn: 180 - turn }, { ...job, x: -x, out: -out, turn: turn - 180 }].map((place) => stopAt(place, grave));
+  return places.find((place) => walls.every((wall) => distanceTo(wall, place) >= OFF_THE_FENCE)) ?? (places[0] as Stop);
 }

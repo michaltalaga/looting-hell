@@ -88,8 +88,10 @@ describe("the band about the camp", () => {
       expect(apart(at(arranged, id), healer.plot)).toBeLessThan(5);
     }
     // Beside the last bed of the row: between two, they would hide whoever lies in one of them.
-    expect(apart(arranged.bedside!, at(arranged, "worse"))).toBeLessThan(1.2);
-    expect(apart(arranged.bedside!, at(arranged, "hurt"))).toBeGreaterThan(1.5);
+    const [first, second] = arranged.bedsides;
+    expect(apart(first!, at(arranged, "worse"))).toBeLessThan(1.2);
+    expect(apart(first!, at(arranged, "hurt"))).toBeGreaterThan(1.5);
+    expect(apart(second!, at(arranged, "hurt"))).toBeLessThan(1.2);
   });
 
   it("lays them where the band gathers while there is no healer, and out in the open once every bed is taken", () => {
@@ -109,8 +111,18 @@ describe("the band about the camp", () => {
 
   it("has one of the band look after the wounded where no healer does", () => {
     const arranged = arrangeBand([LEADER, member("hurt", { recovering: true }), member("friend")], YARD, []);
-    expect(at(arranged, "friend")).toMatchObject({ ...arranged.bedside, doing: "tend" });
-    expect(arrangeBand([LEADER, member("friend")], YARD, []).bedside).toBeNull();
+    expect(at(arranged, "friend")).toMatchObject({ ...arranged.bedsides[0], doing: "tend" });
+    expect(arrangeBand([LEADER, member("friend")], YARD, []).bedsides).toEqual([]);
+  });
+
+  it("has them go from one of the wounded to the next, and never up to a bed that nobody lies in", () => {
+    const hurt = ["one", "two"].map((id) => member(id, { recovering: true }));
+    const { bedsides, ...arranged } = arrangeBand([LEADER, ...hurt, member("friend")], YARD, []);
+    const { round, ...first } = arranged.fighters.find(({ id }) => id === "friend")!;
+    const tended = [first, ...round!].filter(({ doing }) => doing === "tend");
+    expect(tended.map(({ x, z }) => ({ x, z }))).toEqual(bedsides.map(({ x, z }) => ({ x, z })));
+    expect(new Set(tended.map(({ x }) => x)).size).toBe(hurt.length);
+    expect(arrangeBand([LEADER, member("one", { recovering: true })], YARD, [placeOf("healer")]).bedsides).toHaveLength(1);
   });
 
   it("keeps a bed ready at the healer's when nobody is hurt, and lays none out without one", () => {
