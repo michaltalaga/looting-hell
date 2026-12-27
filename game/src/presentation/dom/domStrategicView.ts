@@ -44,6 +44,7 @@ export class DomStrategicView implements StrategicView {
   private readonly dresser: UiKitDresser;
   private readonly camp: CampScreen;
   private readonly styles: CampStyles;
+  private readonly quests: MissionBoardView;
   private readonly muster: MusterScreen;
   private readonly hud: Hud;
   private readonly announce: AfterBattleListener;
@@ -59,6 +60,7 @@ export class DomStrategicView implements StrategicView {
     this.hud = new Hud(options);
     this.announce = announce;
     this.pace = pace;
+    this.quests = quests;
     this.muster = new MusterScreen(quests, camp.styles);
     this.dresser = new UiKitDresser(root, kits);
     this.camp = new CampScreen(camp, quests);
@@ -136,7 +138,7 @@ export class DomStrategicView implements StrategicView {
 
   /** What a battle led to is told once, from its beginning to its end, however often the screen is drawn meanwhile. */
   private aftermath(screen: AftermathScreenModel): HTMLElement {
-    this.afterBattle ??= { battleId: screen.battleId, screen: new AfterBattleScreen(screen, { styles: this.styles, announce: this.announce, pace: this.pace }, this.emit) };
+    this.afterBattle ??= { battleId: screen.battleId, screen: new AfterBattleScreen(screen, { styles: this.styles, quests: this.quests, announce: this.announce, pace: this.pace }, this.emit) };
     return this.afterBattle.screen.element;
   }
 

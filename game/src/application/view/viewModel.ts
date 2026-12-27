@@ -155,10 +155,14 @@ export interface GuardGroupModel {
   readonly count: number;
 }
 
-/** A mission: what it pays and who guards it, as much as is known. */
-export interface MissionCardModel {
+/** Which mission it is, and what it is called. */
+export interface MissionNameModel {
   readonly missionId: string;
   readonly name: string;
+}
+
+/** A mission: what it pays and who guards it, as much as is known. */
+export interface MissionCardModel extends MissionNameModel {
   readonly description: string;
   /** What it pays on success, roughly: "25–40 gold", a relic's name. */
   readonly reward: readonly string[];
@@ -345,8 +349,8 @@ export interface AftermathScreenModel {
   readonly battleId: string;
   readonly warbandType: string;
   readonly title: string;
-  /** The mission fought for, by name. */
-  readonly mission: string | null;
+  /** The mission fought for, if it was for one. */
+  readonly mission: MissionNameModel | null;
   readonly outcome: BattleOutcome;
   readonly summary: string;
   /** Where it was fought, where that is known. */

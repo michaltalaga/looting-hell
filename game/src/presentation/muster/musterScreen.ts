@@ -58,7 +58,7 @@ export class MusterScreen {
       stage,
       room,
       el("header", { className: "muster-title" }, el("h1", { className: "heading" }, model.heading), el("p", { className: "gold" }, model.countLabel)),
-      el("aside", { className: "muster-side", attrs: { "aria-label": "The mission", "data-testid": "muster-mission" } }, model.mission ? this.quests.notice(model.mission, bill) : el("div", { className: "box" }, bill)),
+      el("aside", { className: "quest-beside muster-side", attrs: { "aria-label": "The mission", "data-testid": "muster-mission" } }, model.mission ? this.quests.notice(model.mission, bill) : el("div", { className: "box" }, bill)),
       el(
         "footer",
         { className: "muster-foot" },

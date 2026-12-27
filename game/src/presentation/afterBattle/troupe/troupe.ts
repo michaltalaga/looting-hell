@@ -115,6 +115,11 @@ export class Troupe {
     if (this.chest) { for (const id of this.members.keys()) this.roomAtChest(id); }
   }
 
+  /** How far to a side of the road's middle what fell from anybody's hands reaches, in metres. */
+  get halfWide(): number {
+    return Math.max(0, ...[...this.lying].flatMap(([id, { laid }]) => (laid ? roomThere(this.laid(id), laid) : []).flatMap(({ from, to, reach }) => [Math.abs(from.x) + reach, Math.abs(to.x) + reach])));
+  }
+
   at(now: number): ReadonlyMap<string, Stance> {
     return new Map([...this.performers].map(([id, performer]) => [id, performer.at(now)]));
   }

@@ -38,6 +38,8 @@ let fought: readonly Fought[];
 let loot: readonly Spoil[];
 /** What the loot comes to, hung over the chest. */
 let sum: HTMLElement;
+/** Where it is written what came of the mission. */
+let sheet: HTMLElement;
 let arrive: () => void;
 
 const read = (url: string) => {
@@ -45,7 +47,7 @@ const read = (url: string) => {
   return Promise.resolve(url === CAMP_CLIPS ? tinyClips(CLIPS) : url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
 const show = (still = false) => {
-  view = bandAtGate({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still, pace: neverJumps })({ look: { ...LOOK, figureOf: onceBlinded }, pictures: PICTURES }, fought, { loot, sum });
+  view = bandAtGate({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still, pace: neverJumps })({ look: { ...LOOK, figureOf: onceBlinded }, pictures: PICTURES }, fought, { loot, sum }, { room: document.createElement("div"), sheet });
   document.body.append(view.element);
 };
 const draw = (frames: number) => stage.draw(frames, FRAME_TIME);
@@ -72,6 +74,7 @@ const tall = (id: string) => Number.parseFloat(fought.find((each) => each.id ===
 
 beforeEach(() => {
   stage = new NullStage(1200, 800);
+  sheet = document.createElement("div");
   fought = [person("a", true), person("b", true), person("c", false)];
   loot = [];
   sum = document.createElement("div");
@@ -112,6 +115,17 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the ban
     view.lookAtAll();
     await draw(LONG);
     expect(camera().subtract(before).length()).toBeLessThan(0.1);
+  });
+
+  it("has nobody behind the sheet on which it is written what came of the mission", async () => {
+    vi.spyOn(sheet, "getBoundingClientRect").mockReturnValue(new DOMRect(18, 66, 500, 500));
+    show(true);
+    await drawOpen();
+    for (const { tag } of fought) {
+      const [middle, foot] = [...tag.style.transform.matchAll(/([\d.-]+)px/g)].map(([, pixels]) => Number(pixels)) as [number, number];
+      const [wide, high] = [tag.style.width, tag.style.height].map((size) => Number.parseFloat(size)) as [number, number];
+      expect(middle - wide / 2 > 518 || foot - high > 566).toBe(true);
+    }
   });
 
   it("goes there at once for whoever wants no motion", async () => {

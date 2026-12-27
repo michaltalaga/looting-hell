@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChoiceOption } from "../../../../src/application/options/choiceOption";
-import type { AftermathScreenModel, FallenModel, Fate, GrowthModel, LootLineModel, VeteranModel } from "../../../../src/application/view/viewModel";
+import type { AftermathScreenModel, FallenModel, Fate, GrowthModel, LootLineModel, MissionNameModel, VeteranModel } from "../../../../src/application/view/viewModel";
 import type { AfterBattleMoment } from "../../../../src/presentation/afterBattle/afterBattleMoments";
 import { AfterBattleScreen } from "../../../../src/presentation/afterBattle/afterBattleScreen";
 import type { AfterBattleViewMaker, Fought } from "../../../../src/presentation/afterBattle/afterBattleView";
@@ -25,7 +25,7 @@ const MODEL: AftermathScreenModel = {
   battleId: "battle",
   warbandType: "mob",
   title: "Victory",
-  mission: "Rob the mill",
+  mission: { missionId: "mill", name: "Rob the mill" },
   outcome: "won",
   summary: "Beat the millers after 3 rounds.",
   battlefield: null,
@@ -80,9 +80,17 @@ const written: AfterBattleViewMaker = (_setting, fought, { loot, sum }) => {
     dispose: () => void tell("gone"),
   };
 };
+/** Sheets with nothing on them but what they are given. */
+const quests = {
+  outcome: (mission: MissionNameModel | null, outcome: HTMLElement) => {
+    const sheet = document.createElement("article");
+    sheet.append(mission?.name ?? "no mission", outcome);
+    return sheet;
+  },
+};
 const open = async (model = MODEL, afterBattle = () => Promise.resolve(written)) => {
   const styles = new CampStyles([{ ...style("3d"), afterBattle }, { ...style("pixel"), afterBattle }], look);
-  screen = new AfterBattleScreen(model, { styles, announce: (moment) => moments.push(moment), pace }, () => {
+  screen = new AfterBattleScreen(model, { styles, quests, announce: (moment) => moments.push(moment), pace }, () => {
     left += 1;
   });
   document.body.append(screen.element);
@@ -103,6 +111,8 @@ const phase = () => screen.element.dataset["phase"];
 /** The relic seen over the sum, by its picture. */
 const relicSeen = () => screen.element.querySelector(".takings-relic.landed img")?.getAttribute("src") ?? null;
 const total = () => screen.element.querySelector('[data-testid="aftermath-total"]')?.textContent;
+/** The mission's sheet. */
+const sheet = () => screen.element.querySelector("article") as HTMLElement;
 const revealed = () => [...screen.element.querySelectorAll<HTMLElement>("[data-fate]")].map(({ dataset }) => `${dataset["fighter"]} ${dataset["fate"]}`);
 
 beforeEach(() => {
@@ -181,6 +191,30 @@ describe("the screen after a battle", () => {
     const dies = await heartOver("c");
     expect(dies.before.length).toBeGreaterThan(1);
     expect(dies.after).toEqual([]);
+  });
+
+  it("looks at one who got up until they hold what fell from their hands again, however long that takes", async () => {
+    let takesItUp: () => void = () => undefined;
+    const slow: AfterBattleViewMaker = (...given) => {
+      const view = written(...given);
+      return { ...view, showFate: (id, fate) => ({ ...view.showFate(id, fate), over: new Promise((resolve) => (takesItUp = resolve)) }) };
+    };
+    await open(MODEL, () => Promise.resolve(slow));
+    tag("a").click();
+    await vi.advanceTimersByTimeAsync(A_WHILE * 2);
+    expect(revealed()).toEqual(["a recovered"]);
+    expect([phase(), told.at(-1)]).toEqual(["learnt", "a recovered"]);
+    takesItUp();
+    await vi.advanceTimersByTimeAsync(A_MOMENT);
+    expect([phase(), told.at(-1)]).toEqual(["choosing", "all"]);
+  });
+
+  it("writes what came of the mission on its sheet from the beginning, and who leads now once all is known", async () => {
+    await open();
+    for (const said of ["Rob the mill", "Victory", "after 3 rounds", "3 of 5 fell"]) expect(sheet().textContent).toContain(said);
+    expect(sheet().textContent).not.toContain("takes over");
+    button("Skip")?.click();
+    expect(sheet().textContent).toContain("Fighter e takes over");
   });
 
   it("asks after the next while the last is still looked at, without looking away in between", async () => {

@@ -15,8 +15,10 @@ import type { CampFigure, CampLook } from "../../camp/road/campLook";
 import type { Standing } from "../../camp/road/ground";
 import { GateStage } from "../../gate/babylon/gateStage";
 import type { GatePlay } from "../../gate/babylon/gateStage";
+import type { Framing } from "../../gate/babylon/fieldCamera";
 import { FIRST_ROW } from "../../gate/gateGround";
-import type { AfterBattleView, AfterBattleViewMaker, Befalling, Fought, Haul, Landed, Spoil } from "../afterBattleView";
+import type { Box } from "../../gate/picture";
+import type { AfterBattleView, AfterBattleViewMaker, Befalling, Fought, Haul, Landed, PlaceAfterBattle, Spoil } from "../afterBattleView";
 import { lineUp } from "../lineUp";
 import type { LineUp } from "../lineUp";
 import { scarred } from "../scarred";
@@ -24,6 +26,8 @@ import { isDown, MOVES } from "../troupe/acts";
 import { shareOut } from "../troupe/pockets";
 import { Troupe } from "../troupe/troupe";
 import type { Throw } from "../troupe/troupe";
+import { wholeBand } from "../wholeBand";
+import type { BandSeen } from "../wholeBand";
 import { DepartingSouls } from "./departingSouls";
 import { FieldClock } from "./fieldClock";
 import { FieldLight } from "./fieldLight";
@@ -34,12 +38,15 @@ import { FALLS, Spoils } from "./spoils";
 const LIGHT = { x: 0, z: FIRST_ROW - 3, high: 11 } as const;
 /** The room somebody takes to the pointer: how tall they are, in metres, and how wide, as a share of that. */
 const TAKES = { lying: { tall: 0.75, wide: 2.6 }, standing: { tall: 1.85, wide: 0.62 } } as const;
+/** The chest as the viewer sees it: how far before its middle its front is, how high and how wide it stands open, in metres. */
+const CHEST = { before: 0.45, tall: 0.75, wide: 1.6 } as const;
 /** The hand that takes things out of a pocket, by its bone. */
 const POCKET_HAND = "hand_l";
 /** The chest is looked at for so long once the last of the loot is in it; all who rise a level do so within so long, and the last of them is looked at for so long, in seconds. */
 const CHEST_FULL = 1.1;
 const RISE_WITHIN = 9;
 const RISEN_FOR = 2;
+const NOWHERE: Framing = { away: 1, raised: 0, over: 0 };
 /** What the loot came to hangs this high over the chest's foot, in metres: clear of its open lid and of what falls in. */
 const SUM_HIGH = 1;
 /** Loot that lay in the chest before anybody looked fell in this long ago, in seconds. */
@@ -47,7 +54,7 @@ const LONG_AGO = 60;
 
 /** Everybody in 3D on the road before the gate of Hell, in the style the camp is drawn in: the fallen lie in front, the others stand behind them. */
 export function bandAtGate(drawing: CampDrawnWith): AfterBattleViewMaker {
-  return ({ look }: CampSetting, fought, haul) => new BandAtGate(drawing, look, fought, haul);
+  return ({ look }: CampSetting, fought, haul, place) => new BandAtGate(drawing, look, fought, haul, place);
 }
 
 class BandAtGate implements AfterBattleView, GatePlay {
@@ -57,6 +64,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
   private readonly fought: readonly Fought[];
   private readonly loot: readonly Spoil[];
   private readonly sum: HTMLElement;
+  private readonly place: PlaceAfterBattle;
   private readonly stage: GateStage;
   private readonly spoils: Spoils;
   private readonly souls: DepartingSouls;
@@ -66,16 +74,20 @@ class BandAtGate implements AfterBattleView, GatePlay {
   private readonly rooms: Rooms;
   private isMeasured = false;
   private line: LineUp;
+  /** How the viewer sees all of them. */
+  private whole: Framing;
+  private readonly sheetGrows = new ResizeObserver(() => this.frame());
   private troupe: Troupe;
   private stances: ReadonlyMap<string, Stance> = new Map();
   /** Whose fate has been seen. */
   private readonly known: Set<string>;
 
-  constructor(drawing: CampDrawnWith, look: CampLook, fought: readonly Fought[], { loot, sum }: Haul) {
+  constructor(drawing: CampDrawnWith, look: CampLook, fought: readonly Fought[], { loot, sum }: Haul, place: PlaceAfterBattle) {
     this.look = look;
     this.fought = fought;
     this.loot = loot;
     this.sum = sum;
+    this.place = place;
     this.known = new Set(fought.filter(({ fate }) => fate !== null).map(({ id }) => id));
     let open = () => {};
     this.opened = new Promise((resolve) => {
@@ -92,8 +104,10 @@ class BandAtGate implements AfterBattleView, GatePlay {
     this.makeReady();
     this.line = this.linedUp();
     this.troupe = this.newTroupe();
+    this.whole = this.framed();
     this.lookAtAll();
     this.stage.begin(this);
+    this.sheetGrows.observe(place.sheet);
   }
 
   get element(): HTMLElement {
@@ -126,7 +140,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
 
   lookAtAll(): void {
     this.light.over(null);
-    this.stage.viewer.lookAtAll(this.stage.footOf({ x: 0, z: FIRST_ROW }), () => this.line.halfWide);
+    this.stage.viewer.look(() => this.stage.footOf({ x: 0, z: FIRST_ROW }), () => this.whole);
   }
 
   async bringLoot(landed: Landed): Promise<void> {
@@ -169,6 +183,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
   }
 
   dispose(): void {
+    this.sheetGrows.disconnect();
     this.stage.dispose();
   }
 
@@ -206,10 +221,46 @@ class BandAtGate implements AfterBattleView, GatePlay {
 
   /** Everybody finds their place for the picture's shape; once they are seen, they keep it. */
   resized(): void {
-    if (this.stage.isOpen) return;
+    if (!this.stage.isOpen) this.layOut();
+    this.frame();
+  }
+
+  private layOut(): void {
     this.line = this.linedUp();
     this.troupe = this.newTroupe();
     if (this.loot.length > 0) this.stage.models.place("chest", { ...this.line.chest, model: this.look.models.chest, height: this.stage.heightAt(this.line.chest) });
+  }
+
+  private frame(): void {
+    this.whole = this.framed();
+  }
+
+  /** How all of them are seen in the picture as it is now, with what lies over it. */
+  private framed(): Framing {
+    const { clientWidth: wide, clientHeight: high } = this.element;
+    // Not on the page yet, so nobody sees it.
+    if (wide === 0 || high === 0) return NOWHERE;
+    const picture = { wide, high, halfUp: this.stage.viewer.halfUp };
+    const [room, sheet] = [this.boxOf(this.place.room), this.boxOf(this.place.sheet)];
+    return wholeBand(this.seen, { picture, bottom: room?.bottom ?? high, sheet });
+  }
+
+  /** Where a part of the screen lies over the picture; null while it isn't there. */
+  private boxOf(part: HTMLElement): Box | null {
+    const [whole, box] = [this.element.getBoundingClientRect(), part.getBoundingClientRect()];
+    return box.width > 0 ? { left: box.left - whole.left, right: box.right - whole.left, top: box.top - whole.top, bottom: box.bottom - whole.top } : null;
+  }
+
+  /** Everybody in their places, and the chest. */
+  private get seen(): BandSeen {
+    const { spots, chest, halfWide } = this.line;
+    const those = (areDown: boolean, { tall, wide }: { readonly tall: number; readonly wide: number }) => this.fought.filter(({ fell }) => fell === areDown).map(({ id }) => ({ at: spots.get(id) as Standing, tall, wide: tall * wide }));
+    return {
+      lying: those(true, TAKES.lying),
+      standing: those(false, TAKES.standing),
+      chest: this.loot.length > 0 ? { at: { x: chest.x, z: chest.z - CHEST.before }, tall: CHEST.tall, wide: CHEST.wide } : null,
+      halfWide: Math.max(halfWide, this.troupe.halfWide),
+    };
   }
 
   /** Has the loot fall in with these throws. */

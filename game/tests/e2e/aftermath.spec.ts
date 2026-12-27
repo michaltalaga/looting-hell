@@ -60,6 +60,10 @@ test("everybody who fought is shown after the battle, each fallen fighter's fate
   const report = page.getByRole("group", { name: "Battle report" });
   await expect(report).toBeInViewport(WHOLE);
   await expect(report).toContainText("Upkeep for this mission");
+  // In the middle, and nothing in it in small letters (Michal, 2026-12-27).
+  const [box, window_] = [(await report.boundingBox())!, page.viewportSize()!];
+  expect(Math.abs(box.x + box.width / 2 - window_.width / 2)).toBeLessThan(2);
+  expect(await report.evaluate((sheet) => Math.min(...[...sheet.querySelectorAll("p, span, h3")].map((each) => Number.parseFloat(getComputedStyle(each).fontSize))))).toBeGreaterThanOrEqual(18);
   await expect(page).toHaveScreenshot("after-battle-details.png", KIT_LAYOUT);
 });
 

@@ -29,7 +29,7 @@ export function aftermathModel(state: CampaignState, context: CampaignContext): 
     battleId: record.reportId,
     warbandType: state.warband.typeId,
     title: TITLES[record.outcome],
-    mission: record.missionId ? missionName(context, record.missionId) : null,
+    mission: record.missionId ? { missionId: record.missionId, name: missionName(context, record.missionId) } : null,
     outcome: record.outcome,
     summary: `${VERBS[record.outcome]} ${record.opponentName} after ${plural(record.rounds, "round", "rounds")}.`,
     battlefield: record.locationTag,

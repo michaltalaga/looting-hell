@@ -615,7 +615,7 @@ describe("aftermath screen", () => {
     expect(aftermathModel({ ...state, lastAftermath: sold }, ctx).loot).toMatchObject([{ detail: "Sold, ×2", pieces: 2, funds: 240, amount: "+240 gold" }]);
     expect(model.underdog).toContain("15 gold");
     expect(aftermathModel({ ...state, lastAftermath: { ...record, missionId: "toll-gate", loot: [{ ...record.loot[0]!, reward: true }] } }, ctx)).toMatchObject({
-      mission: "Rob the toll-gate",
+      mission: { missionId: "toll-gate", name: "Rob the toll-gate" },
       loot: [{ detail: "Mission prize · Into the coffer" }],
     });
     expect(model.upkeepNote).toMatch(/^Upkeep for this mission, \d+ gold \(wages \d+ gold, buildings 8 gold\), is paid at camp\.$/);

@@ -32,6 +32,14 @@ export interface Haul {
   readonly sum: HTMLElement;
 }
 
+/** What else the screen lays over the view's picture: the view keeps everybody clear of it. */
+export interface PlaceAfterBattle {
+  /** An empty part of the screen that ends where what the player clicks at its foot begins. */
+  readonly room: HTMLElement;
+  /** Where it is written what came of the mission, in a corner of the picture. */
+  readonly sheet: HTMLElement;
+}
+
 /** Told as part of a kind of loot falls into the chest: which kind, by its place among them, and how much of all of it, from 0 to 1. */
 export type Landed = (spoil: number, share: number) => void;
 
@@ -72,4 +80,4 @@ export interface AfterBattleView {
 }
 
 /** `haul`: with no loot where they bring nothing, and then no chest either. */
-export type AfterBattleViewMaker = (setting: CampSetting, fought: readonly Fought[], haul: Haul) => AfterBattleView;
+export type AfterBattleViewMaker = (setting: CampSetting, fought: readonly Fought[], haul: Haul, place: PlaceAfterBattle) => AfterBattleView;

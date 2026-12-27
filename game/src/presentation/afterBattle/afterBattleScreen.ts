@@ -1,8 +1,8 @@
 import type { AftermathScreenModel, FallenModel, Fate, VeteranModel } from "../../application/view/viewModel";
 import type { CampStyles } from "../camp/campStyles";
+import type { MissionBoardView } from "../dom/board/missionBoardView";
 import type { Emit } from "../dom/elements";
-import { ARROW_ICON, actionButton, button, el, icon } from "../dom/elements";
-import { markChosen, optionSwitch } from "../dom/optionSwitch";
+import { ARROW_ICON, actionButton, el, icon } from "../dom/elements";
 import "../camp/camp.css";
 import "./afterBattle.css";
 import type { AfterBattleListener } from "./afterBattleMoments";
@@ -11,8 +11,9 @@ import { bandInPictures } from "./bandInPictures";
 import { FateTag, NameTag } from "./fighterTag";
 import type { FighterTag } from "./fighterTag";
 import { Heart } from "./heart";
+import { OutcomeSheet } from "./outcomeSheet";
 import { battleReport } from "./report";
-import { successionBanner } from "./succession";
+import { speedsOf } from "./speeds";
 import { Takings } from "./takings";
 import { USUAL_PACE } from "./tellingPaces";
 import type { PaceChoice } from "./tellingPaces";
@@ -35,9 +36,10 @@ const CROWD = 10;
  */
 type Phase = "opening" | "choosing" | "awaiting" | "learnt" | "looting" | "learning" | "known";
 
-/** The styles everybody can be drawn in, what is told of what happens, and how fast the player wants it told. */
+/** The styles everybody can be drawn in, how a mission is written up, what is told of what happens, and how fast the player wants it told. */
 export interface AfterBattleParts {
   readonly styles: CampStyles;
+  readonly quests: Pick<MissionBoardView, "outcome">;
   readonly announce: AfterBattleListener;
   readonly pace: PaceChoice;
 }
@@ -53,7 +55,9 @@ export class AfterBattleScreen {
   private readonly model: AftermathScreenModel;
   private readonly emit: Emit;
   private readonly stage = el("div", { className: "after-battle-stage" });
-  private readonly head: HTMLElement;
+  private readonly sheet: OutcomeSheet;
+  /** The part of the screen that is left for everybody. */
+  private readonly room = el("div", { className: "after-battle-room", attrs: { "aria-hidden": "true" } });
   private readonly foot = el("div", { className: "after-battle-foot" });
   private readonly speed: HTMLElement;
   private readonly fallen: ReadonlyMap<string, FateTag>;
@@ -84,15 +88,15 @@ export class AfterBattleScreen {
     this.takings = new Takings(model);
     this.onward = actionButton(model.continue, emit, "onward");
     this.onward.append(icon(ARROW_ICON, 18));
-    const eyebrow = () => el("span", { className: "eyebrow" }, model.mission ?? "The fight is over");
-    this.head = el("header", { className: "after-battle-title" }, eyebrow(), el("h1", { className: `heading outcome outcome-${model.outcome}` }, model.title), el("p", {}, model.summary), el("p", { className: "muted" }, model.fellLabel));
-    this.speed = this.speeds();
+    this.sheet = new OutcomeSheet(model, parts.quests);
+    this.speed = speedsOf(parts.pace, { chosen: () => this.hurry(), skip: () => this.skip() });
     this.element = el(
       "section",
       { className: `screen after-battle${this.tags.size < CROWD ? "" : " crowded"}`, attrs: { "data-testid": "after-battle", "aria-label": "After the battle" } },
       this.stage,
-      el("div", { className: "after-battle-splash", attrs: { "aria-hidden": "true" } }, eyebrow(), el("h1", { className: "heading" }, "After the battle")),
-      this.head,
+      this.room,
+      el("div", { className: "after-battle-splash", attrs: { "aria-hidden": "true" } }, el("span", { className: "eyebrow" }, model.mission?.name ?? "The fight is over"), el("h1", { className: "heading" }, "After the battle")),
+      this.sheet.element,
       el("div", { className: "after-battle-bar" }, this.foot, this.speed),
     );
     this.hurry();
@@ -120,6 +124,7 @@ export class AfterBattleScreen {
 
   /** Everybody in the style the camp is drawn in, or as pictures where that can't be drawn. */
   private show(): void {
+    this.sheet.show();
     const style = this.parts.styles.chosen;
     const shown = (make: AfterBattleViewMaker) => {
       if (!this.isGone && !this.view && this.parts.styles.chosen === style) this.shown(make);
@@ -133,7 +138,7 @@ export class AfterBattleScreen {
   private shown(make: AfterBattleViewMaker): void {
     const { warbandType, fallen, standing, loot } = this.model;
     const lying = fallen.map((fighter): Fought => ({ ...this.fought(fighter), fell: true, scar: fighter.scar, fate: this.told.has(fighter.fighterId) ? fighter.fate : null }));
-    const view = make(this.parts.styles.settingFor(warbandType), inNoTellingOrder([...lying, ...standing.map((fighter) => this.fought(fighter))]), { loot, sum: this.takings.element });
+    const view = make(this.parts.styles.settingFor(warbandType), inNoTellingOrder([...lying, ...standing.map((fighter) => this.fought(fighter))]), { loot, sum: this.takings.element }, { room: this.room, sheet: this.sheet.element });
     this.view = view;
     this.hurry();
     this.stage.replaceChildren(view.element);
@@ -275,17 +280,6 @@ export class AfterBattleScreen {
     this.parts.announce({ type: "fateRevealed", fate: fighter.fate });
   }
 
-  /** The paces side by side, the one it is told at lit, and the way straight to the end. */
-  private speeds(): HTMLElement {
-    const { offered, chosen } = this.parts.pace;
-    const paces = optionSwitch("Speed", offered, chosen.id, (id) => {
-      this.parts.pace.choose(id);
-      markChosen(paces, id);
-      this.hurry();
-    });
-    return el("div", { className: "after-battle-speed" }, offered.length > 1 && paces, button("other", { onClick: () => this.skip() }, "Skip"));
-  }
-
   /** Tells it at the pace the player chose. */
   private hurry(): void {
     const { times } = this.parts.pace.chosen;
@@ -337,23 +331,15 @@ export class AfterBattleScreen {
         return [el("p", { className: "after-battle-hint heading" }, "Choose a fallen fighter to learn their fate")];
       case "looting":
       case "learning":
-        return this.unchested;
+        return this.takings.unchested;
       case "known":
-        return [...this.unchested, el("div", { className: "after-battle-onward" }, battleReport(this.model, this.emit), this.onward)];
+        return [...this.takings.unchested, el("div", { className: "after-battle-onward" }, battleReport(this.model, this.emit), this.onward)];
     }
-  }
-
-  /** What the battle brought where there is no chest to count it over. */
-  private get unchested(): readonly HTMLElement[] {
-    const { loot, total } = this.model;
-    if (loot.length > 0) return [];
-    return [total.funds > 0 ? this.takings.element : el("p", { className: "after-battle-hint heading", attrs: { "data-testid": "takings" } }, "Nothing was carried off")];
   }
 
   /** The way on is all that is left to click: a player at the keyboard is taken to it. */
   private giveWayOn(): void {
-    const { succession } = this.model;
-    if (succession) this.head.append(successionBanner(succession));
+    this.sheet.nameSuccessor();
     const atKeyboard = this.element.contains(document.activeElement) && document.activeElement !== document.body;
     this.speed.remove();
     if (atKeyboard) this.onward.focus({ preventScroll: true });
