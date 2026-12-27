@@ -196,7 +196,8 @@ export class Goings {
       const goer = before.get(bound.id);
       return goer ? [[bound.id, rebound(goer, bound, this.now)]] : [];
     }));
-    for (const bound of all) if (!this.goers.has(bound.id)) this.goers = new Map([...this.goers, [bound.id, { ...atRest(bound), performer: new Performer(standing(this.entranceFor(bound.id, comesIn))), waits: true }]]);
+    const ways = this.about().filter((goer) => !goer.lent && isMoving(goer, this.now)).map((goer) => this.wayAhead(goer));
+    for (const bound of all) if (!this.goers.has(bound.id)) this.goers = new Map([...this.goers, [bound.id, { ...atRest(bound), performer: new Performer(standing(this.entranceFor(bound.id, comesIn, ways))), waits: true }]]);
     for (const bed of added) this.standsInTheWay(bedRoom(bed));
   }
 
@@ -472,7 +473,12 @@ export class Goings {
   /** Whether somebody who walks now comes too near to whatever takes this room, on the way they go. */
   private comesBy(goer: Goer, room: Room): boolean {
     const there = taking(room)(HERE);
-    return !goer.lent && isMoving(goer, this.now) && this.takesOf(goer, Math.ceil((goer.arrives - this.now) * LOOKS)).some((at) => at.meets(there));
+    return !goer.lent && isMoving(goer, this.now) && this.wayAhead(goer).some((at) => at.meets(there));
+  }
+
+  /** The room that somebody on the move takes from now on until they come to their place, and where. */
+  private wayAhead(goer: Goer): Takes {
+    return this.takesOf(goer, Math.ceil((goer.arrives - this.now) * LOOKS));
   }
 
   /** Whether somebody is on their way to their place, or has only just come to it. */
@@ -665,15 +671,21 @@ export class Goings {
     return this.untilTheyLeave(goer).some((stance) => this.roomIn(goer.bound.id, stance).some((room) => there.some((other) => between(room, other) < 0)));
   }
 
-  /** Where somebody new waits to come in: in nobody's way. */
-  private entranceFor(id: string, comesIn: GroundPoint): Standing {
+  /** Where somebody new waits to come in: in nobody's way, nor where any of those come by who go these `ways` already. */
+  private entranceFor(id: string, comesIn: GroundPoint, ways: readonly Takes[]): Standing {
     const places = Array.from({ length: COMING_IN.rows * COMING_IN.perRow }, (_, index) => {
       const off = index % COMING_IN.perRow;
       return { x: comesIn.x + (off % 2 === 0 ? -1 : 1) * Math.ceil(off / 2) * COMING_IN.apart, z: comesIn.z - Math.floor(index / COMING_IN.perRow) * COMING_IN.apart, turn: HEADING_IN };
     });
     // Whoever came in before may have hardly set off.
     const now = [...this.goers.values()].flatMap((goer) => this.untilTheyLeave(goer).flatMap((stance) => this.roomIn(goer.bound.id, stance)));
-    return firstFree(places, this.paths.rooms(id, STANDS), [...this.staysBut(id), ...now])?.place ?? { ...comesIn, turn: HEADING_IN };
+    const room = this.paths.rooms(id, STANDS);
+    const isPassed = (place: Standing) => {
+      const there = taking(roomThere(room, place))(HERE);
+      return ways.some((way) => way.some((at) => at.meets(there)));
+    };
+    const quiet = places.filter((place) => !isPassed(place));
+    return firstFree(quiet.length > 0 ? quiet : places, room, [...this.staysBut(id), ...now])?.place ?? { ...comesIn, turn: HEADING_IN };
   }
 }
 

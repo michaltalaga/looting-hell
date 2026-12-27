@@ -30,7 +30,7 @@ const WAITS = 0.25;
 const LONGEST = 120;
 /** Once their way is clear they may still wait for the moment when they come to be least in step with others: each so much later is tried, for as long as waiting isn't worse than the best one yet, up to a longest, in seconds. */
 const HESITATES = 0.1;
-const LONGEST_HESITATION = 8;
+const LONGEST_HESITATION = 3;
 /** Two are in step while their rounds of steps are less than this share of one apart: the nearer, the more. Whose steps show less than so much is about to stop, or has only just set off, and whoever is further off than this isn't seen with them, in metres. */
 const IN_STEP = 0.2;
 const STEPS_SHOW = 0.5;
@@ -72,7 +72,9 @@ export class Turns {
     let turn = this.clearTurn(from, waits, trip, way);
     while (!turn && waits < LONGEST) turn = this.clearTurn(from, waits += WAITS, trip, way);
     const taken = turn ? this.outOfStep(turn, from, waits, trip, way) : { rises: from + waits, setsOff: from + waits + rises };
-    this.going = [...this.going, { id: trip.id, track: [...upUntil(trip, taken), ...way], from: taken.rises }];
+    const until = upUntil(trip, taken);
+    // Counted back from when they set off, so that their steps are where they will be, to the moment.
+    this.going = [...this.going, { id: trip.id, track: [...until, ...way], from: taken.setsOff - until.length / LOOKS }];
     return taken;
   }
 
@@ -195,21 +197,27 @@ function meets(one: Takes, oneFrom: number, other: Takes, otherFrom: number): bo
 
 /** How long two are in step on end at the most, anywhere on their way, in seconds, those counted less in which they only nearly are. */
 function stepsAlike(one: Takes, oneFrom: number, other: Takes, otherFrom: number): number {
-  const later = Math.round((oneFrom - otherFrom) * LOOKS);
+  const later = (oneFrom - otherFrom) * LOOKS;
+  const before = Math.floor(later);
   let [longest, onEnd] = [0, 0];
   for (const [look, { at }] of one.entries()) {
-    const beside = other[look + later];
-    const now = beside ? alike(at, beside.at) : 0;
+    const beside = other[look + before]?.at;
+    const now = beside ? alike(at, beside, roundBetween(beside, other[look + before + 1]?.at ?? beside, later - before)) : 0;
     onEnd = now > 0 ? onEnd + now : 0;
     longest = Math.max(longest, onEnd);
   }
   return longest / LOOKS;
 }
 
-/** How much two who walk beside each other are in step at a moment, from 0, not at all, to 1. */
-function alike(one: Placed & Partial<Footing>, other: Placed & Partial<Footing>): number {
+/** How far through their round of steps somebody is at a moment between two looks, which are a tenth of a round apart. */
+function roundBetween({ round: before = 0 }: Partial<Footing>, { round: after = 0 }: Partial<Footing>, share: number): number {
+  return (before + ((after - before + 1) % 1) * share) % 1;
+}
+
+/** How much two who walk beside each other are in step at a moment, from 0, not at all, to 1; the other is so far through their `round` of steps. */
+function alike(one: Placed & Partial<Footing>, other: Placed & Partial<Footing>, round: number): number {
   if (Math.min(one.share ?? 0, other.share ?? 0) < STEPS_SHOW || apart(one, other) > SEEN_WITH) return 0;
-  const off = Math.abs((one.round ?? 0) - (other.round ?? 0));
+  const off = Math.abs((one.round ?? 0) - round);
   return Math.max(0, 1 - Math.min(off, 1 - off) / IN_STEP);
 }
 

@@ -282,6 +282,22 @@ describe("going to another place in the camp", () => {
     expect(Math.min(...looks.map(([one, other]) => apart(one!, other!)))).toBeGreaterThan(NEAREST);
   });
 
+  it.each([1.5, 1, 0.8])("has whoever is new come in where nobody comes by who goes somewhere already and is %d m away", (away) => {
+    // Their moves have to be made ready first, so they wait there for a while.
+    let isReady = false;
+    const goings = camp({ hasReady: (id) => id !== "n" || isReady });
+    const passer = (x: number) => at("a", "stand", x, COMES_IN.z);
+    goings.settle({ villagers: [], fighters: [passer(-6)], beds: [] }, null);
+    goings.settle({ villagers: [], fighters: [passer(6)], beds: [] }, COMES_IN);
+    while (goings.stanceOf("a")!.x < COMES_IN.x - away) goings.pass(LOOK);
+    goings.settle({ villagers: [], fighters: [passer(6), at("n", "stand", 0, 5)], beds: [] }, COMES_IN);
+    const { looks } = watch(goings, ["a", "n"], 10);
+    isReady = true;
+    watch(goings, ["n"]);
+    expect(Math.min(...looks.map(([one, other]) => apart(one!, other!)))).toBeGreaterThan(NEAREST);
+    expect(goings.stanceOf("n")).toMatchObject({ x: expect.closeTo(0, 1), z: expect.closeTo(5, 1) });
+  });
+
   it("has whoever is new come in on foot, and forgets whoever is gone", () => {
     const goings = camp();
     goings.settle({ villagers: [], fighters: [at("a", "stand", 2, 0)], beds: [] }, null);

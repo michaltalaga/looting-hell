@@ -31,6 +31,17 @@ describe("taking turns on the way", () => {
     expect(new Turns().after(together, second).setsOff).toBe(together);
   });
 
+  it("has them out of step to the moment, whenever they set off", () => {
+    const [first, second] = [stepping({ ...goes("a", [0, 0], [0, 12]), rises: 0.25 }), stepping(goes("b", [3, 0], [3, 12]))];
+    const apartBy = Array.from({ length: 40 }, (_, index) => {
+      const turns = new Turns();
+      const setsOff = turns.after(0, first).setsOff;
+      const off = ((turns.after(1 + index * 0.023, second).setsOff - setsOff) * 1.2) % 1;
+      return Math.min(off, 1 - off);
+    });
+    expect(Math.min(...apartBy)).toBeGreaterThan(0.17);
+  });
+
   it("has two whose steps are nearly as quick keep out of step on the whole of a long way, not only at first", () => {
     const [quicker, slower] = [1.02, 1];
     const turns = new Turns();
