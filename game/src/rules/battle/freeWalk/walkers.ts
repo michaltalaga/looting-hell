@@ -1,5 +1,5 @@
 import type { BattleFighter } from "../../../domain/battle/battleState";
-import { facingTo, isStanding } from "../../../domain/battle/battleState";
+import { facingOnTheWay, facingTo, isStanding } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
 import type { OpenGround } from "./openGround";
 import { BESIDE_PEOPLE, comesWithin, SQUEEZED } from "./openGround";
@@ -119,7 +119,7 @@ export function isOnTheWay({ route, blow }: BattleFighter): boolean {
 }
 
 function went(walker: BattleFighter, to: Point, arrives: boolean): BattleFighter {
-  return { ...walker, at: to, facing: facingTo(walker.at, to), route: arrives ? walker.route.slice(1) : walker.route };
+  return { ...walker, at: to, facing: facingOnTheWay(walker, to), route: arrives ? walker.route.slice(1) : walker.route };
 }
 
 const isSame = (one: Point, other: Point): boolean => one.x === other.x && one.z === other.z;

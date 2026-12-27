@@ -1,5 +1,5 @@
 import type { BattleFighter } from "../../../domain/battle/battleState";
-import { isStanding } from "../../../domain/battle/battleState";
+import { facingOnTheWay, isStanding } from "../../../domain/battle/battleState";
 import type { StrikeTiming } from "../../../domain/battle/blow";
 import { doneStriking } from "../../../domain/battle/blow";
 import type { Playback } from "../../../domain/battle/ports/playback";
@@ -57,7 +57,7 @@ function movedOn(fighter: BattleFighter, seconds: number, { speed, gait }: Pace)
   while (left > 0 && route.length > 0) {
     const next = route[0] as Point;
     const distance = Math.hypot(next.x - at.x, next.z - at.z);
-    if (distance > 0) facing = { x: next.x - at.x, z: next.z - at.z };
+    facing = facingOnTheWay({ at, facing }, next);
     if (distance <= left) {
       at = next;
       left -= distance;
