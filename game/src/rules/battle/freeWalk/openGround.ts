@@ -53,7 +53,10 @@ export class OpenGround {
     const free = (cell: Point) => will(cell) && !this.isTaken(cell, people);
     if (free(start)) return this.straightened(from, [start], people, beside);
     const walk = this.space.reachable(start, Infinity, { occupied: (cell) => this.isTaken(cell, taken), stopsAt: () => false }).find(({ to }) => free(to));
-    return walk ? this.straightened(from, [start, ...walk.route], people, beside) : null;
+    if (!walk) return null;
+    const route = [start, ...walk.route];
+    // Whoever stands on the way itself is to be moved on, not walked round.
+    return this.straightened(from, route, people.filter((one) => !this.isTaken(one, route)), beside);
   }
 
   /** The cell a way from this spot begins on: its own, or, for one who walks across a closed one's corner or past somebody on theirs, the nearest beside it that is clear to walk to. */
@@ -62,7 +65,9 @@ export class OpenGround {
     if (own && this.space.isOpen(own) && !this.isTaken(own, people)) return own;
     const metres = (cell: Point) => Math.hypot(cell.x - from.x, cell.z - from.z);
     const beside = this.space.neighbours(from).filter((cell) => !this.isTaken(cell, people)).toSorted((one, other) => metres(one) - metres(other));
-    return beside.find((cell) => this.isClear(from, cell, people)) ?? beside.find((cell) => this.isClear(from, cell)) ?? beside[0] ?? null;
+    const clear = beside.find((cell) => this.isClear(from, cell, people)) ?? beside.find((cell) => this.isClear(from, cell));
+    // Among people, who can make room, a way that begins through a thing is none.
+    return clear ?? (people.length > 0 ? null : beside[0] ?? null);
   }
 
   private isTaken(cell: Point, people: readonly Point[]): boolean {

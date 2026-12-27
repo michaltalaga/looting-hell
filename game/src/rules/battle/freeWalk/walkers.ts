@@ -6,6 +6,8 @@ import { BESIDE_PEOPLE, comesWithin, SQUEEZED } from "./openGround";
 
 /** How far to the side of their way somebody steps to let another by, in radians, tried in turn: first to the right, as the other does too. */
 const ASIDE = [0, 0.5, 1, 1.5, -0.5, -1, -1.5];
+/** Whoever is this near to where their way leads next, in metres, is there, however near to it somebody stands. */
+const AS_GOOD_AS_THERE = 0.01;
 
 /** Everybody on a board while some of them walk about, moved on together in small steps, so that nobody walks through anybody. */
 export class Walkers {
@@ -33,6 +35,7 @@ export class Walkers {
     const walker = this.cuttingCorners(before, standing);
     const next = walker.route[0] as Point;
     const distance = Math.hypot(next.x - walker.at.x, next.z - walker.at.z);
+    if (distance <= AS_GOOD_AS_THERE) return went(walker, next, true);
     const step = Math.min(metres, distance);
     const to = goneToward(walker.at, next, step);
     const inTheWay = others.find((other) => comesWithin(other.at, walker.at, to, BESIDE_PEOPLE));
@@ -74,8 +77,15 @@ export class Walkers {
   /** Where there is no way past one of their own, that one goes on in the walker's place, and the walker takes theirs. */
   private changedPlaces(walker: BattleFighter, other: BattleFighter): BattleFighter {
     if (other.sideId !== walker.sideId) return walker;
-    this.now.set(other.id, { ...other, route: [...(isOnTheWay(other) ? [] : [other.at]), ...walker.route] });
-    return { ...walker, route: isOnTheWay(other) ? other.route : [other.at] };
+    this.now.set(other.id, this.taking(other, walker.route));
+    return this.taking(walker, isOnTheWay(other) ? other.route : [other.at]);
+  }
+
+  /** The walker on another's way, or on one of their own to its end where something stands between them and where it leads next. */
+  private taking(walker: BattleFighter, route: readonly Point[]): BattleFighter {
+    if (this.ground.isClear(walker.at, route[0] as Point)) return { ...walker, route };
+    const end = route.at(-1) as Point;
+    return { ...walker, route: this.ground.wayThrough(walker.at, (cell) => isSame(cell, end), []) ?? route };
   }
 
   /** The walker a step back from one who goes first, where they stand in the way of that one's next steps; null where they don't, or can't. */

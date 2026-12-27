@@ -11,7 +11,7 @@ import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellThem
 import { battleOf, boardOf, fighterOf, obstacleOn } from "../../support/battleFixtures";
 
 const FRAME = 1 / 15;
-const BAND = 10;
+const BAND = 14;
 /** Longer than the longest way over a battlefield, at the slowest pace, with some waiting, in seconds. */
 const LONG_ENOUGH = 100;
 /** No two people's middles come nearer to each other than this, in metres. */
