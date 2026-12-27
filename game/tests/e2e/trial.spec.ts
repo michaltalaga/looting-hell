@@ -34,9 +34,10 @@ const LIT_GROUND = 20_000;
 /** How many times as red as green and as blue a closed hex is at least when lit, which neither the brown ground nor the yellow light at the band's feet ever is, and pixels that must turn so. */
 const LIT_RED = 2.5;
 const LIT_CLOSED = 1_000;
-/** The same for ground that a guard in sight watches, whose tint is thinner. How much of it is in the window is up to which way they look: some 30,000 pixels, or a tenth of that round one who has their back to the band. */
-const WATCHED_RED = 1.75;
-const LIT_WATCHED = 1_000;
+/** The same for ground that a guard in sight watches, whose tint is thinner, and which is no more green than blue, unlike the molten rock round the board. How much of it is in the window is up to which way they look: some 10,000 pixels or more, or a tenth of that round one who has their back to the band. */
+const WATCHED_RED = 1.45;
+const NOT_ORANGE = 1.2;
+const LIT_WATCHED = 700;
 /** The border of the hex the mouse points at is nearly white with a touch of blue: how bright its green is at least, from 0 to 255. How far round the mouse it is looked for in the small window, in pixels, and how many of them must be its at least. */
 const BORDER_GREEN = 150;
 const ROUND_THE_MOUSE = 60;
@@ -446,14 +447,14 @@ test("the battlefield turns bright and grimdark again while the battle and the c
 /** Whether a pixel is so many times as red as it is green and blue. */
 const isRedder = (red: number, green: number, blue: number, times: number) => red > CLEARLY && red > green * times && red > blue * times;
 
-/** How many pixels of the board are clearly green, as hexes free to walk on are lit, how many clearly red, as closed ones are, and how many at least as red as ground that a guard watches, once the page has drawn what was just done. */
+/** How many pixels of the board are clearly green, as hexes free to walk on are lit, how many clearly red, as closed ones are, and how many of the thinner red of ground that a guard watches, once the page has drawn what was just done. */
 async function groundLit(page: Page): Promise<{ readonly green: number; readonly red: number; readonly watched: number }> {
   await framesDrawn(page);
   const picture = await page.screenshot({ clip: SMALL_BOARD, timeout: LAYOUT_ONLY.timeout });
   return {
     green: await countPixels(page, picture, (red, green, blue) => green > red + CLEARLY && green > blue + CLEARLY),
     red: await countPixels(page, picture, (red, green, blue) => isRedder(red, green, blue, LIT_RED)),
-    watched: await countPixels(page, picture, (red, green, blue) => isRedder(red, green, blue, WATCHED_RED)),
+    watched: await countPixels(page, picture, (red, green, blue) => isRedder(red, green, blue, WATCHED_RED) && green < blue * NOT_ORANGE),
   };
 }
 
