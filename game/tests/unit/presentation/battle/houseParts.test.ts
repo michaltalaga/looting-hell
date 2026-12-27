@@ -158,7 +158,7 @@ describe("a house on a battle's board", () => {
       const battle = battleOf(state.fighters, { board });
       // Their models are looked for first.
       for (let frame = 0; frame < 3; frame += 1) {
-        stage.draw({ state: battle, looksInside, chosen: new Set(), atRest: new Set(), bound: [], props: HOUSE_PROPS, sideIndex: () => 0, figureOf: () => null });
+        stage.draw({ state: battle, looksInside, active: new Set(), atRest: new Set(), bound: [], props: HOUSE_PROPS, sideIndex: () => 0, figureOf: () => null });
         stage.lookFrom({ aim: middle, yaw: Math.PI / 2, pitch: 0.6, metresHigh: 12 });
         stage.render();
         await new Promise((resolve) => setTimeout(resolve, 0));

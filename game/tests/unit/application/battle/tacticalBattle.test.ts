@@ -689,6 +689,16 @@ describe("the turn-based battle's words", () => {
     expect([false, true].map((paused) => tacticalModel({ ...walking, paused }).actions.map(({ intent }) => intent))).toEqual([[{ type: "pause", paused: true }], [{ type: "pause", paused: false }]]);
   });
 
+  it("has a card for each enemy in sight and standing, which picks nobody, and tells who of them knows of the band", () => {
+    const fallen = fighterOf("fallen", "north", { activity: "down", woundsLeft: 0 });
+    const state = tacticalOf([fighterOf("a", "south"), fighterOf("knows", "north"), fighterOf("asleep", "north"), fighterOf("hidden", "north"), fallen], { unaware: ["asleep", "hidden"], sideToAct: "north", activation: { fighterId: "knows", walked: 0, struck: false } });
+    const { enemies, fighters } = tacticalModel({ state, sideId: "south", seen: new Set(["knows", "asleep", "fallen"]), picked: new Set<string>(), paused: false, busy: false, stepsLeft: 4, kinds: LOOTING_HELL.warbandTypes, notice: null, news: null });
+    expect(enemies.map(({ id, standing, chosen, intent }) => [id, standing, chosen, intent])).toEqual([["knows", "acting", true, null], ["asleep", "unaware", false, null]]);
+    // How far an enemy may still walk is theirs to know.
+    expect(enemies[0]?.status).not.toContain("4");
+    expect(fighters.map(({ id, standing }) => [id, standing])).toEqual([["a", "ready"]]);
+  });
+
   it("counts all who are in sight by the time the band stands", () => {
     const state = tacticalOf([fighterOf("Anna", "south"), fighterOf("Hans", "north"), fighterOf("Jörg", "north")], { phase: "walking" });
     const news: BattleNews = { type: "sighted", by: "Anna", whom: ["Hans"], ways: [] };

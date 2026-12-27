@@ -38,6 +38,15 @@ export interface BoardInput extends Partial<BoxInput> {
   readonly holdable: readonly string[];
 }
 
+/** What tags over fighters say, and who stands out among them. */
+export interface FighterTags {
+  /** What a tag shows, in words that change whenever it is to be made anew. */
+  readonly shown: (fighter: BattleFighter) => string;
+  readonly label: (fighter: BattleFighter) => readonly (Node | string)[];
+  /** The colour the tag of one whose move it is stands out in; null for anybody else. */
+  readonly active: (fighter: BattleFighter) => string | null;
+}
+
 /** Makes the stage that draws the board, on the viewport's engine. */
 export type StageFactory<Stage extends BoardStage> = (engine: ReturnType<EngineFactory>) => Stage;
 
@@ -60,6 +69,8 @@ export class BattleViewport<Stage extends BoardStage> {
   private readonly keys = new HeldKeys();
   private readonly hand: BoardHand;
   private readonly mouse: () => PointerPlace | null;
+  private readonly names = el("div");
+  private readonly marks = el("div", { attrs: { "aria-hidden": "true" } });
   private readonly lit = el("div", { className: "covering", attrs: { "data-testid": "lit-fighter" } });
   private readonly stopListening: readonly (() => void)[];
   private input: BoardInput | null = null;
@@ -67,7 +78,7 @@ export class BattleViewport<Stage extends BoardStage> {
   /** `keysFrom` is where keys are heard: the board alone, or the whole page where nothing else needs them, so that they work after a click on a panel too. */
   constructor(makeEngine: EngineFactory, makeStage: StageFactory<Stage>, keysFrom?: GlobalEventHandlers) {
     this.canvas = el("canvas", { className: "battle-canvas", attrs: { "data-testid": "battlefield", tabindex: "0" } });
-    this.tags = el("div", { className: "battle-tags" });
+    this.tags = el("div", { className: "battle-tags" }, this.marks, this.names);
     this.light = el("div", { className: "coverings", attrs: { "aria-hidden": "true" } }, this.lit);
     this.frameRate = el("div", { className: "frame-rate", attrs: { "data-testid": "frame-rate", title: "Frame rate" } });
     this.engine = makeEngine(this.canvas);
@@ -139,22 +150,35 @@ export class BattleViewport<Stage extends BoardStage> {
     this.hand.tick(seconds);
   }
 
-  /** Puts a tag over the head of each of these fighters, made by `label` and redrawn only when `shown` changes. */
-  placeTags(fighters: readonly BattleFighter[], shown: (fighter: BattleFighter) => string, label: (fighter: BattleFighter) => readonly (Node | string)[]): void {
-    const spots = this.stage.screenSpots(fighters, this.width, this.height);
-    while (this.tags.children.length > spots.length) this.tags.lastElementChild?.remove();
-    spots.forEach((spot, index) => {
-      const fighter = fighters[index] as BattleFighter;
-      let tag = this.tags.children[index] as HTMLElement | undefined;
-      if (!tag) tag = this.tags.appendChild(el("span", { className: "fighter-tag", attrs: { "data-testid": "fighter-tag" } }));
+  /** Puts a tag over the head of each of these fighters. */
+  placeTags(fighters: readonly BattleFighter[], { shown, label, active }: FighterTags): void {
+    this.placeOverHeads(this.names, fighters, "fighter-tag", (tag, fighter) => {
       const text = shown(fighter);
       if (tag.dataset["shown"] !== text) {
         tag.dataset["shown"] = text;
         tag.replaceChildren(...label(fighter));
       }
-      tag.dataset["fighter"] = fighter.id;
-      tag.style.left = `${spot.x}px`;
-      tag.style.top = `${spot.y}px`;
+      const colour = active(fighter);
+      tag.classList.toggle("active", colour !== null);
+      tag.style.setProperty("--side", colour);
+    });
+  }
+
+  /** Points at each of these fighters from over their head, with no word of who they are. */
+  placeMarks(fighters: readonly BattleFighter[]): void {
+    this.placeOverHeads(this.marks, fighters, "fighter-mark");
+  }
+
+  private placeOverHeads(place: HTMLElement, fighters: readonly BattleFighter[], kind: string, dress?: (thing: HTMLElement, fighter: BattleFighter) => void): void {
+    const spots = this.stage.screenSpots(fighters, this.width, this.height);
+    while (place.children.length > spots.length) place.lastElementChild?.remove();
+    spots.forEach((spot, index) => {
+      const fighter = fighters[index] as BattleFighter;
+      const thing = (place.children[index] as HTMLElement | undefined) ?? place.appendChild(el("span", { className: kind, attrs: { "data-testid": kind } }));
+      dress?.(thing, fighter);
+      thing.dataset["fighter"] = fighter.id;
+      thing.style.left = `${spot.x}px`;
+      thing.style.top = `${spot.y}px`;
     });
   }
 

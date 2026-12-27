@@ -132,7 +132,7 @@ function onScreen(at: Point): { x: number; y: number } {
 
 /** Has the next fighter do nothing, and what follows play out until it is the player's turn again; tells who it was. */
 function passTurn(): string {
-  const chip = root.querySelector(".tactics-chip.standing-ready") as HTMLButtonElement;
+  const chip = root.querySelector(".band .tactics-chip.standing-ready") as HTMLButtonElement;
   const name = chip.querySelector(".chip-name")?.textContent ?? "";
   chip.click();
   button("End activation").click();
@@ -234,7 +234,7 @@ describe("the hex battle's screen", () => {
   });
 
   it("shows each of the band by a portrait as the battle is drawn, or by how their name begins, in the same place whatever becomes of them", () => {
-    const portraits = () => [...root.querySelectorAll(".tactics-chip .portrait")].map((portrait) => portrait.querySelector("img")?.getAttribute("src") ?? portrait.textContent);
+    const portraits = () => [...root.querySelectorAll(".band .tactics-chip .portrait")].map((portrait) => portrait.querySelector("img")?.getAttribute("src") ?? portrait.textContent);
     const drawnAs = (look: string) => own().map((fighter) => `${look}/${screen["figureOf"](fighter)?.body}.webp`);
     const places = own().map(chipOf);
     expect(portraits()).toEqual(drawnAs("plain"));
@@ -267,6 +267,56 @@ describe("the hex battle's screen", () => {
     const { aim } = screen.stage.sight as Sight;
     expect(Math.hypot(aim.x - second.at.x, aim.z - second.at.z)).toBeLessThan(1);
     expect(picked()).toEqual([first.id]);
+  });
+
+  it("points at whoever's move it is: by the tag over one alone, which stands out in their side's colour, and by a mark over each of several", async () => {
+    await untilReady();
+    const over = (kind: string) => {
+      screen.frame(0.016);
+      return [...root.querySelectorAll<HTMLElement>(`[data-testid="${kind}"]`)].map(({ dataset }) => dataset["fighter"]);
+    };
+    const [first, second] = own() as [BattleFighter, BattleFighter];
+    expect(over("fighter-mark")).toEqual(own().map(({ id }) => id));
+    chipOf(first).click();
+    chipOf(second).dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }));
+    expect([over("fighter-mark"), over("fighter-tag")]).toEqual([[first.id, second.id], []]);
+    chipOf(second).click();
+    expect([over("fighter-mark"), over("fighter-tag")]).toEqual([[], [second.id]]);
+    const tag = () => root.querySelector(`[data-testid="fighter-tag"][data-fighter="${second.id}"]`) as HTMLElement;
+    expect(tag().classList.contains("active")).toBe(true);
+    expect(tag().style.getPropertyValue("--side")).not.toBe("");
+    // Somebody only pointed at is named beside them, and no more.
+    chipOf(first).dispatchEvent(new Event("pointerenter"));
+    expect(over("fighter-tag")).toEqual(expect.arrayContaining([first.id, second.id]));
+    expect(root.querySelectorAll(".fighter-tag.active")).toHaveLength(1);
+    expect(tag().classList.contains("active")).toBe(true);
+  });
+
+  it("shows the enemies in sight as portraits of their own, lights up whoever's is pointed at, and goes to them by a click", async () => {
+    const enemies = () => [...root.querySelectorAll<HTMLButtonElement>(".enemies .tactics-chip")];
+    expect(enemies()).toHaveLength(0);
+    expect(text("enemies")).toBe("No enemy in sight");
+    begin(tactics.battle);
+    await untilReady();
+    const inSight = tactics.battle.shown.fighters.filter(({ sideId, activity }) => sideId !== tactics.battle.sideId && activity !== "down");
+    expect(enemies().map((tile) => tile.getAttribute("data-fighter"))).toEqual(inSight.map(({ id }) => id));
+    expect(text("enemies")).toContain(String(inSight.length));
+    const [foe] = inSight as [BattleFighter];
+    const lit = root.querySelector('[data-testid="lit-fighter"]') as HTMLElement;
+    const before = tactics.battle.state;
+    enemies()[0]?.dispatchEvent(new Event("pointerenter"));
+    screen.frame(0.016);
+    expect(text("enemies")).toContain(foe.name);
+    expect(lit.classList.contains("pointed")).toBe(true);
+    enemies()[0]?.click();
+    enemies()[0]?.dispatchEvent(new Event("pointerleave"));
+    for (let frame = 0; frame < 20; frame += 1) screen.frame(0.05);
+    expect(lit.classList.contains("pointed")).toBe(false);
+    const { aim } = screen.stage.sight as Sight;
+    expect(Math.hypot(aim.x - foe.at.x, aim.z - foe.at.z)).toBeLessThan(1);
+    // Looking at them is no order.
+    expect(tactics.battle.state.activation).toEqual(before.activation);
+    expect(tactics.battle.state.spent).toEqual(before.spent);
   });
 
   it("goes on to the next fighter by Tab and back by Shift and Tab, and picks everybody by Ctrl and A, on the board or after a click on a portrait, and leaves Tab alone among the buttons", async () => {
@@ -416,7 +466,7 @@ describe("the hex battle's screen", () => {
   it("ends an activation by key once a fight has begun, and leaves by the banner once the player retreats", () => {
     begin(tactics.battle);
     expect(text("turn")).toBe("Your turn");
-    (root.querySelector(".tactics-chip.standing-ready") as HTMLButtonElement).click();
+    (root.querySelector(".band .tactics-chip.standing-ready") as HTMLButtonElement).click();
     canvas().dispatchEvent(new KeyboardEvent("keydown", { code: "Enter", bubbles: true }));
     expect(tactics.battle.state.sideToAct).toBe("north");
     canvas().dispatchEvent(new KeyboardEvent("keydown", { code: "KeyZ", bubbles: true }));
@@ -430,7 +480,7 @@ describe("the hex battle's screen", () => {
 
   it("shows the ground while left Alt is held, wherever on the page the last click was, each hex lit once", () => {
     begin(tactics.battle);
-    const chip = root.querySelector(".tactics-chip") as HTMLButtonElement;
+    const chip = root.querySelector(".band .tactics-chip") as HTMLButtonElement;
     chip.click();
     const drawn = vi.spyOn(screen.stage, "drawCells");
     const litNow = () => {
@@ -635,7 +685,7 @@ describe("the hex battle's screen", () => {
 
     const tray = () => root.querySelector<HTMLElement>(".history-tray");
     const wayBack = (label: string) => root.querySelector<HTMLButtonElement>(`.history-tray button[aria-label="${label}"]`)!;
-    const spent = () => [...root.querySelectorAll(".tactics-chip.standing-spent .chip-name")].map((name) => name.textContent);
+    const spent = () => [...root.querySelectorAll(".band .tactics-chip.standing-spent .chip-name")].map((name) => name.textContent);
     it("takes a turn back from the hourglass, which closes, and offers the moment left", () => {
       begin(tactics.battle);
       const [first, second] = [passTurn(), passTurn()];

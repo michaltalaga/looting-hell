@@ -278,7 +278,7 @@ test("in open country the band is walked about before anybody is met: by ones, b
   await expect(page.getByRole("button", { name: "Pick all" })).toBeDisabled();
 
   // Everybody has a portrait: a click picks one, Tab the next and with Shift the one before, a double click brings one into the middle.
-  const portraits = page.locator(".tactics-chip");
+  const portraits = page.locator(".band .tactics-chip");
   await expectPicturesShown(portraits.locator("img"));
   await expect(portraits.locator("img")).toHaveCount(OPENING_BAND);
   await tagOfMiddle(page);
@@ -504,7 +504,7 @@ test.describe("in a small window, which is drawn faster", () => {
       await page.getByRole("button", { name: "Go on" }).hover();
       await expect.poll(borderShown, DRAWN).toBeLessThanOrEqual(before);
 
-      await page.locator(".tactics-chip").first().dblclick();
+      await page.locator(".band .tactics-chip").first().dblclick();
       await expectToLightUp(page, await whereItStops(page, page.getByTestId("fighter-tag")));
     });
   }
@@ -525,6 +525,12 @@ test.describe("in a small window, which is drawn faster", () => {
       const [name] = ((await news.textContent()) ?? "").split(/ and \d+ more| in sight/);
       const tag = page.locator(ENEMY_TAG).filter({ hasText: name }).first();
       await expect(tag).toBeVisible();
+      // Their portrait, at the right, tells of them, and shows on the board which of them it is.
+      const portrait = page.locator(".enemies .tactics-chip").filter({ hasText: name }).first();
+      await expect(portrait.locator("img")).toBeVisible();
+      await portrait.hover();
+      await expect(page.getByTestId("enemies")).toHaveText(new RegExp(`^${name}`, "u"));
+      await expect(page.getByTestId("lit-fighter")).toHaveClass(/pointed/u, DRAWN);
       const enemy = await expectToLightUp(page, await whereItStops(page, tag));
 
       await page.mouse.click(enemy.x, enemy.y);
@@ -535,7 +541,7 @@ test.describe("in a small window, which is drawn faster", () => {
 
   test("a house is gone into by a click on its roof, which comes off while somebody is inside or left Alt is held", async ({ page }) => {
     await openTrial(page, "&place=open-country&mood=bright", HOUSE.seed);
-    await page.locator(".tactics-chip").first().dblclick();
+    await page.locator(".band .tactics-chip").first().dblclick();
     const tag = page.getByTestId("fighter-tag");
     await whereItStops(page, tag);
     await dragBoard(page, HOUSE.grip, HOUSE.drag);

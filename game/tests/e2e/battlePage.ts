@@ -41,7 +41,7 @@ export async function everybodyReady(page: Page, timeout = DRAWN.timeout): Promi
 }
 
 /** The player's fighters who stand like this, such as those who still wait to act, as the panel shows them. */
-export const chips = (page: Page, standing: string): Locator => page.locator(`.tactics-chip.standing-${standing}`);
+export const chips = (page: Page, standing: string): Locator => page.locator(`.band .tactics-chip.standing-${standing}`);
 
 /** Those of the player's fighters who go where the next click sends them. */
 export const picked = (page: Page): Locator => page.locator('.tactics-chip[aria-pressed="true"]');

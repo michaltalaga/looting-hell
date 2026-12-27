@@ -31,6 +31,7 @@ import { StylePicker } from "../stylePicker";
 import { BattleHistoryTray } from "./battleHistoryTray";
 import { EndTray } from "./endTray";
 import { FighterPortraits } from "./fighterPortraits";
+import type { PortraitsHost, PortraitsOf } from "./fighterPortraits";
 import { WalkingSign } from "./walkingSign";
 import "../../dom/styles.css";
 import "../../dom/uiKit.css";
@@ -66,7 +67,7 @@ export class TacticsScreen implements TacticalView {
   private readonly endTray = new EndTray((intent) => this.emit(intent));
   private readonly history = new BattleHistoryTray();
   private readonly eye = new EyeOnChosen();
-  private readonly portraits = new FighterPortraits({ emit: (intent) => this.emit(intent), goTo: (fighterId) => this.goTo(fighterId), portraitOf: (fighterId) => this.portraitOf(fighterId) });
+  private readonly portraits: Readonly<Record<PortraitsOf, FighterPortraits>>;
   private look: BoardLook;
   private scene: TacticsScene | null = null;
   private stopListening: Unsubscribe | null = null;
@@ -75,6 +76,8 @@ export class TacticsScreen implements TacticalView {
   private readonly walkingSign = new WalkingSign();
   private endingScript: EndingScript | null = null;
   private ending: BattleEnding | null = null;
+  /** Whose portrait the mouse is on. */
+  private pointedPortrait: BattleFighterId | null = null;
   /** Whom the player had picked as the box being drawn was begun; null while none is. */
   private pickedBefore: readonly BattleFighterId[] | null = null;
   /** The last fighter to fall, for the ending to show; nobody once a side has left the field. */
@@ -92,8 +95,17 @@ export class TacticsScreen implements TacticalView {
       hint: el("div", { className: "battle-hint-slot" }),
       banner: el("div", { className: "tactics-banner-slot" }),
     };
+    const host: PortraitsHost = {
+      emit: (intent) => this.emit(intent),
+      goTo: (fighterId) => this.goTo(fighterId),
+      pointAt: (fighterId) => {
+        this.pointedPortrait = fighterId;
+      },
+      portraitOf: (fighterId) => this.portraitOf(fighterId),
+    };
+    this.portraits = { band: new FighterPortraits(host), enemies: new FighterPortraits(host, "enemies") };
     const { canvas, light, box, tags, frameRate } = this.viewport;
-    this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, light, box, tags, this.slots.bar, el("div", { className: "side-slot first" }, this.portraits.element), this.slots.hint, this.walkingSign.element, this.slots.banner, frameRate);
+    this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, light, box, tags, this.slots.bar, el("div", { className: "side-slot first" }, this.portraits.band.element), el("div", { className: "side-slot last" }, this.portraits.enemies.element), this.slots.hint, this.walkingSign.element, this.slots.banner, frameRate);
     root.append(this.element);
     this.viewport.attach({ click: (x, y, add) => this.clickAt(x, y, add), canBox: () => !this.isOpening && this.scene?.battle.state.phase === "walking", boxed: (area) => this.pickWithin(area), boxDone: (kept) => this.boxDone(kept), key: (press) => this.key(press), holdable: [SHOWS_MORE] });
   }
@@ -150,7 +162,8 @@ export class TacticsScreen implements TacticalView {
     this.showEndTray(model.endByHand);
     if (model.history) this.offerHistory(model.history);
     this.put("bar", [model.title, model.heading, model.turn, model.actions, model.retreat], () => this.bar(model));
-    this.portraits.show(model);
+    this.portraits.band.show(model);
+    this.portraits.enemies.show({ fighters: model.enemies, label: model.enemiesLabel });
     this.put("hint", [model.hint, model.notice, model.newsLine], () =>
       el(
         "div",
@@ -188,7 +201,7 @@ export class TacticsScreen implements TacticalView {
     if (!this.ending && !this.pickedBefore) this.eye.frame(seconds, this.viewport.stage, shown.fighters.filter(({ id }) => battle.selection.has(id)), this.viewport.width, this.viewport.height);
     scene.follow?.(shown);
     const state = this.look.boardAs ? { ...shown, board: this.look.boardAs(shown.board) } : shown;
-    this.viewport.stage.draw({ state, chosen: battle.selection, atRest: battle.atRest, bound: battle.bound, lastSeen: battle.lastSeenAt, looksInside: this.viewport.isHeld(SHOWS_MORE) || this.ending !== null, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
+    this.viewport.stage.draw({ state, active: battle.active, atRest: battle.atRest, bound: battle.bound, lastSeen: battle.lastSeenAt, looksInside: this.viewport.isHeld(SHOWS_MORE) || this.ending !== null, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
     battle.considers(this.considered());
     const { highlights, pointedFighter } = battle;
     this.viewport.lightUp(pointedFighter?.id ?? null, pointedFighter ? sideLight(battle.sideIndex(pointedFighter.sideId)) : "");
@@ -196,10 +209,15 @@ export class TacticsScreen implements TacticalView {
     const { aims } = highlights;
     const aimAt = (fighter: BattleFighter) => aims.find((aim) => aim.fighterId === fighter.id);
     const tagged = shown.fighters.filter((fighter) => battle.selection.has(fighter.id) || fighter.id === pointedFighter?.id || aimAt(fighter));
-    this.viewport.placeTags(tagged, (fighter) => `${fighter.name} ${fighter.woundsLeft}/${fighter.wounds} ${oddsLabel(aimAt(fighter))}`, (fighter) => {
-      const aim = aimAt(fighter);
-      return [`${fighter.name} `, woundMeter(fighter.woundsLeft, fighter.wounds), ...(aim ? [el("span", { className: "tag-odds", attrs: { "data-testid": "hit-chance", title: oddsTitle(aim) } }, oddsLabel(aim))] : [])];
+    this.viewport.placeTags(tagged, {
+      shown: (fighter) => `${fighter.name} ${fighter.woundsLeft}/${fighter.wounds} ${oddsLabel(aimAt(fighter))}`,
+      label: (fighter) => {
+        const aim = aimAt(fighter);
+        return [`${fighter.name} `, woundMeter(fighter.woundsLeft, fighter.wounds), ...(aim ? [el("span", { className: "tag-odds", attrs: { "data-testid": "hit-chance", title: oddsTitle(aim) } }, oddsLabel(aim))] : [])];
+      },
+      active: ({ id, sideId }) => (battle.active.has(id) ? sideLight(battle.sideIndex(sideId)) : null),
     });
+    this.viewport.placeMarks(shown.fighters.filter((fighter) => battle.active.has(fighter.id) && !tagged.includes(fighter)));
     this.viewport.stage.render();
     const readiness = this.viewport.stage.isReady ? "ready" : "loading";
     if (this.element.getAttribute("data-state") !== readiness) this.element.setAttribute("data-state", readiness);
@@ -280,7 +298,7 @@ export class TacticsScreen implements TacticalView {
     this.figures.clear();
     this.viewport.restage(look.stage);
     this.element.setAttribute("data-state", "loading");
-    this.portraits.redraw();
+    for (const portraits of Object.values(this.portraits)) portraits.redraw();
     if (this.scene) this.expectEverybody(this.scene);
   }
 
@@ -323,9 +341,11 @@ export class TacticsScreen implements TacticalView {
     if (pointing) this.emit(pointing);
   }
 
-  /** What the mouse rests on, so that the board shows where a click would send them; nothing while the battle opens or ends. */
+  /** What the mouse rests on, so that the board shows where a click would send them, or whose portrait it is on; nothing while the battle opens or ends. */
   private considered(): BoardIntent | null {
-    const mouse = this.opening || this.ending ? null : this.viewport.pointedAt;
+    if (this.opening || this.ending) return null;
+    if (this.pointedPortrait !== null) return { type: "pointAtFighter", fighterId: this.pointedPortrait };
+    const mouse = this.viewport.pointedAt;
     return mouse && this.pointingAt(mouse.x, mouse.y);
   }
 

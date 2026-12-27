@@ -167,6 +167,12 @@ export class TacticalBattle {
     return new Set([news.cause.whom, news.cause.by]);
   }
 
+  /** Those whose move it is: the one acting, of either side, or while the band walks about freely those who go where the player points next. */
+  get active(): ReadonlySet<BattleFighterId> {
+    const { phase, activation } = this.state;
+    return phase === "walking" ? this.picked : new Set(activation ? [activation.fighterId] : []);
+  }
+
   /** Those of whom nothing more is asked now: they have acted this round, or the player sends others about. */
   get atRest(): ReadonlySet<BattleFighterId> {
     if (this.state.phase !== "walking") return new Set(this.state.spent);
@@ -541,10 +547,11 @@ export class TacticalBattle {
     return moving.every((fighter) => fighter.sideId !== this.deps.sideId && !seen.has(fighter.id));
   }
 
-  /** Whom the player sees, and who of theirs is on the way, while they walk about freely: both change with no event to tell of it. */
+  /** Whom the player sees, and who of theirs is on the way while they walk about freely: both change with no event to tell of it. */
   private about(): string {
-    if (this.state.phase !== "walking") return "";
-    const underWay = fightersOf(this.state, this.deps.sideId).filter(({ route }) => route.length > 0).map(({ id }) => id);
+    const { phase } = this.state;
+    if (phase === "over") return "";
+    const underWay = phase === "walking" ? fightersOf(this.state, this.deps.sideId).filter(({ route }) => route.length > 0).map(({ id }) => id) : [];
     return [...this.seen(), "|", ...underWay, "|", this.lastSeenAt.length].join(" ");
   }
 

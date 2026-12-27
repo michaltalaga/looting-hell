@@ -95,7 +95,7 @@ test("the muster leads into the mission: the band walks up freely until it is no
   // Only whoever makes the game may end a battle as they like.
   await expect(page.getByTestId("end-battle")).toHaveCount(0);
   await expect(page.getByTestId("enemies")).toHaveText("No enemy in sight");
-  const band = await page.locator(".tactics-chip").count();
+  const band = await page.locator(".band .tactics-chip").count();
   expect(band).toBeGreaterThan(1);
   await expect(chips(page, "waiting")).toHaveCount(band);
   await expect(picked(page)).toHaveCount(band);
@@ -137,8 +137,11 @@ test("the muster leads into the mission: the band walks up freely until it is no
   await expect(afterBattle.locator("[data-fighter]")).toHaveCount(band);
 });
 
+/** The board alone, without what is written and marked over it. */
+const BARE_BOARD = { style: ".fighter-tag, .fighter-mark { visibility: hidden }", ...DRAWN };
+
 /** How much of a patch of the board is whole squares of this size. */
-const boardInSquaresOf = async (page: Page, size: number) => inSquaresOf(page, shownAs(await page.screenshot({ clip: PATCH, ...DRAWN })), size);
+const boardInSquaresOf = async (page: Page, size: number) => inSquaresOf(page, shownAs(await page.screenshot({ clip: PATCH, ...BARE_BOARD })), size);
 
 test("a mission is drawn in the game's look, which the options change in the middle of it, and so is what follows it", async ({ page }) => {
   const battle = await openBoard(page);
@@ -218,7 +221,7 @@ test.describe("in a small window, which is drawn faster", () => {
         await page.getByTestId("history").getByRole("button", { name: "Go back", exact: true }).click();
         await page.getByRole("button", { name: /^Fight again: Before / }).click();
         await expect(page.getByTestId("hex-battle")).toHaveAttribute("data-state", "ready", DRAWN);
-        await expect(page.locator(".tactics-chip .chip-name")).toHaveText(["Mother Geertruy", "Kaat the Sack", "Fat Mayken"]);
+        await expect(page.locator(".band .tactics-chip .chip-name")).toHaveText(["Mother Geertruy", "Kaat the Sack", "Fat Mayken"]);
         // Left before its end, it is still the last battle.
         await page.reload();
         await expect(page.getByTestId("muster-screen")).toBeVisible();
@@ -368,7 +371,7 @@ test.describe("in a small window, which is drawn faster", () => {
       }
       await tray.getByRole("button", { name: "End the battle" }).click();
       await expect(battle).toHaveAttribute("data-phase", "over");
-      await expect(chips(page, "down")).toHaveCount(await page.locator(".tactics-chip").count());
+      await expect(chips(page, "down")).toHaveCount(await page.locator(".band .tactics-chip").count());
       await expect(page.getByTestId("battle-ending").getByText("Defeat", { exact: true })).toBeVisible(DRAWN);
       await expect(page.getByTestId("enemies")).toHaveText(enemies);
     });

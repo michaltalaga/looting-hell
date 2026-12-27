@@ -11,10 +11,10 @@ import type { ActionModel } from "../../view/viewModel";
 import type { BattleHistoryModel } from "./battleHistory";
 import type { TacticalIntent } from "./tacticalIntent";
 
-/** Where one of the player's fighters is in the battle. */
-export type FighterStanding = "waiting" | "underWay" | "ready" | "acting" | "spent" | "down" | "stood" | "fled";
+/** Where a fighter is in the battle. */
+export type FighterStanding = "unaware" | "waiting" | "underWay" | "ready" | "acting" | "spent" | "down" | "stood" | "fled";
 
-/** One of the player's fighters, as the side panel shows it. */
+/** One of the player's fighters, or of the enemies they see, as the panels show it. */
 export interface TacticalFighterCard {
   readonly id: BattleFighterId;
   readonly name: string;
@@ -52,6 +52,8 @@ export interface TacticalViewModel {
   readonly fighters: readonly TacticalFighterCard[];
   /** Picks the whole band at once, while it walks about freely; null while it doesn't. */
   readonly pickEverybody: TacticalAction | null;
+  /** The enemies in sight, who can't be picked, and how many they are, in a line. */
+  readonly enemies: readonly TacticalFighterCard[];
   readonly enemiesLabel: string;
   /** The actions of the moment, such as ending an activation. */
   readonly actions: readonly TacticalAction[];
@@ -98,6 +100,7 @@ export interface TacticalSnapshot {
 }
 
 const STATUS: Readonly<Record<FighterStanding, string>> = {
+  unaware: "Hasn't noticed you",
   waiting: "Waits",
   underWay: "On the way",
   ready: "Ready",
@@ -118,7 +121,7 @@ const HEADINGS: Readonly<Record<TacticalPhase, (state: TacticalState) => string>
 export function tacticalModel(snapshot: TacticalSnapshot): TacticalViewModel {
   const { state, sideId } = snapshot;
   const yourTurn = state.phase === "fighting" && state.sideToAct === sideId && !snapshot.busy;
-  const inSight = enemiesInSight(snapshot).length;
+  const enemies = enemiesInSight(snapshot);
   return {
     phase: state.phase,
     title: snapshot.title ?? "Hex battle",
@@ -127,7 +130,8 @@ export function tacticalModel(snapshot: TacticalSnapshot): TacticalViewModel {
     yourTurn,
     fighters: fightersOf(state, sideId).map((fighter) => card(fighter, snapshot)),
     pickEverybody: state.phase === "walking" ? pickEverybody(snapshot) : null,
-    enemiesLabel: inSight === 0 ? "No enemy in sight" : `${inSight} ${inSight === 1 ? "enemy" : "enemies"} in sight`,
+    enemies: enemies.map((fighter) => card(fighter, snapshot)),
+    enemiesLabel: enemies.length === 0 ? "No enemy in sight" : `${enemies.length} ${enemies.length === 1 ? "enemy" : "enemies"} in sight`,
     actions: actions(snapshot, yourTurn),
     retreat: state.phase !== "over" ? { label: "Retreat", intent: { type: "retreat" }, enabled: true, reason: null } : null,
     endByHand: snapshot.endByHand ?? null,
@@ -176,7 +180,8 @@ function strikeLine(strike: StrikeRolled, { state }: TacticalSnapshot): string {
 
 function card(fighter: BattleFighter, snapshot: TacticalSnapshot): TacticalFighterCard {
   const standing = standingOf(fighter, snapshot);
-  const choosable = standing === "waiting" || standing === "underWay" || standing === "ready" || standing === "acting";
+  const isOwn = fighter.sideId === snapshot.sideId;
+  const choosable = isOwn && (standing === "waiting" || standing === "underWay" || standing === "ready" || standing === "acting");
   return {
     id: fighter.id,
     name: fighter.name,
@@ -185,7 +190,7 @@ function card(fighter: BattleFighter, snapshot: TacticalSnapshot): TacticalFight
     woundsLeft: fighter.woundsLeft,
     wounds: fighter.wounds,
     standing,
-    status: standing === "acting" ? `${snapshot.stepsLeft} ${snapshot.stepsLeft === 1 ? "step" : "steps"} left` : STATUS[standing],
+    status: standing === "acting" && isOwn ? `${snapshot.stepsLeft} ${snapshot.stepsLeft === 1 ? "step" : "steps"} left` : STATUS[standing],
     chosen: snapshot.state.phase === "walking" ? snapshot.picked.has(fighter.id) : standing === "acting",
     intent: choosable ? { type: "chooseFighter", fighterId: fighter.id } : null,
   };
@@ -193,6 +198,7 @@ function card(fighter: BattleFighter, snapshot: TacticalSnapshot): TacticalFight
 
 function standingOf(fighter: BattleFighter, { state }: TacticalSnapshot): FighterStanding {
   if (!isStanding(fighter)) return "down";
+  if (state.phase !== "over" && state.unaware.includes(fighter.id)) return "unaware";
   if (state.phase === "walking") return fighter.route.length > 0 ? "underWay" : "waiting";
   if (state.phase === "over") return state.retreated === fighter.sideId ? "fled" : "stood";
   if (state.activation?.fighterId === fighter.id) return "acting";

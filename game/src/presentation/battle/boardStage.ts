@@ -15,7 +15,8 @@ export type Picked = { readonly fighterId: BattleFighterId } | { readonly doorId
 /** What the stage draws each frame. */
 export interface StageFrame {
   readonly state: BattleState;
-  readonly chosen: ReadonlySet<BattleFighterId>;
+  /** Those whose move it is: who acts now, or goes where the player points next. */
+  readonly active: ReadonlySet<BattleFighterId>;
   /** Those of whom nothing more is asked now, such as whoever has acted this round already. */
   readonly atRest: ReadonlySet<BattleFighterId>;
   /** Where those who walk about freely are bound, marked on the ground. */

@@ -73,7 +73,7 @@ function frameOf(fighters: readonly BattleFighter[], board: Board = BOARD, chose
   const club = { model: modelPath("parts", "club"), bone: "socket_hand_r", fit: null, grown: { times: 1.3, longest: 1 } };
   return {
     state,
-    chosen: new Set(chosen),
+    active: new Set(chosen),
     atRest: new Set(),
     bound: [],
     props: PROPS,
