@@ -1,0 +1,15 @@
+{
+  "id": "tall-farmhouse-top",
+  "name": "Tall farmhouse, its roof",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_tall_farmhouse_top",
+  "size": {
+    "width": 8.09,
+    "depth": 6.32,
+    "height": 7.71
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null
+}

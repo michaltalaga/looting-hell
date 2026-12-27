@@ -69,7 +69,7 @@ class Whole:
 def write(prop: Prop, size: tuple[float, float, float], out: Path) -> int:
     """Writes a prop as a GLB of just this width, depth and height, standing on its footprint's middle; gives how many triangles it has."""
     whole = Whole(standing(prop, size))
-    seen = np.ones(len(whole.faces), np.float32) if prop.comes_apart else sight_of_sky(whole, sky_ways(prop.from_below), prop.hole)
+    seen = np.ones(len(whole.faces), np.float32) if prop.comes_apart else sight_of_sky(whole, sky_ways(prop.from_below), prop)
     whole.keep(seen > 0)
     texel = pack(whole, seen[seen > 0], prop.side)
     thing = mesh_of(whole, out.stem)
@@ -111,7 +111,7 @@ def looked_for(corners: np.ndarray) -> np.ndarray:
     return np.concatenate(spots)
 
 
-def sight_of_sky(whole: Whole, ways: np.ndarray, hole: tuple[float, float] | None) -> np.ndarray:
+def sight_of_sky(whole: Whole, ways: np.ndarray, prop: Prop) -> np.ndarray:
     """From how many of these ways each face can be seen at all, as a share; what lies under the ground, only through a hole in it."""
     aims = [Point(way) for way in ways.tolist()]
     tree = BVHTree.FromPolygons([Point(point) for point in whole.points.tolist()], whole.faces, all_triangles=False)
@@ -119,7 +119,7 @@ def sight_of_sky(whole: Whole, ways: np.ndarray, hole: tuple[float, float] | Non
     def is_over_ground(spot: np.ndarray, way: np.ndarray) -> bool:
         if spot[2] > -0.01:
             return True
-        return hole is not None and way[2] > 0 and bool((np.abs(spot - way * spot[2] / way[2])[:2] < hole).all())
+        return prop.hole is not None and way[2] > 0 and bool((np.abs((spot - way * spot[2] / way[2])[:2] - prop.hole_at) < prop.hole).all())
 
     def look(part: slice) -> np.ndarray:
         shares = np.zeros(part.stop - part.start, np.float32)

@@ -1,0 +1,341 @@
+{
+  "id": "tall-farmhouse",
+  "name": "Tall farmhouse to go into",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_tall_farmhouse",
+  "size": {
+    "width": 7.79,
+    "depth": 5.5,
+    "height": 2.39
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "house": {
+    "top": "tall-farmhouse-top",
+    "door": "farmhouse-door",
+    "walls": [
+      {
+        "kind": "window",
+        "width": 0.8,
+        "depth": 0.2,
+        "right": 3.6,
+        "front": -2.078,
+        "turn": -90
+      },
+      {
+        "kind": "door",
+        "width": 0.9,
+        "depth": 0.2,
+        "right": 3.6,
+        "front": 0,
+        "turn": -90
+      },
+      {
+        "kind": "window",
+        "width": 0.8,
+        "depth": 0.2,
+        "right": 3.6,
+        "front": 2.078,
+        "turn": -90
+      },
+      {
+        "kind": "wall",
+        "width": 1.228,
+        "depth": 0.2,
+        "right": 3.6,
+        "front": -1.064,
+        "turn": -90
+      },
+      {
+        "kind": "wall",
+        "width": 0.12,
+        "depth": 0.2,
+        "right": 3.6,
+        "front": -2.538,
+        "turn": -90
+      },
+      {
+        "kind": "wall",
+        "width": 1.228,
+        "depth": 0.2,
+        "right": 3.6,
+        "front": 1.064,
+        "turn": -90
+      },
+      {
+        "kind": "wall",
+        "width": 0.12,
+        "depth": 0.2,
+        "right": 3.6,
+        "front": 2.538,
+        "turn": -90
+      },
+      {
+        "kind": "window",
+        "width": 0.8,
+        "depth": 0.2,
+        "right": -3.6,
+        "front": -2.078,
+        "turn": 90
+      },
+      {
+        "kind": "door",
+        "width": 0.9,
+        "depth": 0.2,
+        "right": -3.6,
+        "front": 0,
+        "turn": 90
+      },
+      {
+        "kind": "window",
+        "width": 0.8,
+        "depth": 0.2,
+        "right": -3.6,
+        "front": 2.078,
+        "turn": 90
+      },
+      {
+        "kind": "wall",
+        "width": 1.228,
+        "depth": 0.2,
+        "right": -3.6,
+        "front": -1.064,
+        "turn": 90
+      },
+      {
+        "kind": "wall",
+        "width": 0.12,
+        "depth": 0.2,
+        "right": -3.6,
+        "front": -2.538,
+        "turn": 90
+      },
+      {
+        "kind": "wall",
+        "width": 1.228,
+        "depth": 0.2,
+        "right": -3.6,
+        "front": 1.064,
+        "turn": 90
+      },
+      {
+        "kind": "wall",
+        "width": 0.12,
+        "depth": 0.2,
+        "right": -3.6,
+        "front": 2.538,
+        "turn": 90
+      },
+      {
+        "kind": "wall",
+        "width": 7.4,
+        "depth": 0.2,
+        "right": 0,
+        "front": 2.598,
+        "turn": 0
+      },
+      {
+        "kind": "wall",
+        "width": 7.4,
+        "depth": 0.2,
+        "right": 0,
+        "front": -2.598,
+        "turn": 180
+      }
+    ],
+    "storeys": [
+      {
+        "level": 1,
+        "prop": "tall-farmhouse-upper",
+        "walls": [
+          {
+            "kind": "window",
+            "width": 0.8,
+            "depth": 0.2,
+            "right": 3.6,
+            "front": -2.078,
+            "turn": -90
+          },
+          {
+            "kind": "window",
+            "width": 0.8,
+            "depth": 0.2,
+            "right": 3.6,
+            "front": 0,
+            "turn": -90
+          },
+          {
+            "kind": "window",
+            "width": 0.8,
+            "depth": 0.2,
+            "right": 3.6,
+            "front": 2.078,
+            "turn": -90
+          },
+          {
+            "kind": "wall",
+            "width": 1.278,
+            "depth": 0.2,
+            "right": 3.6,
+            "front": -1.039,
+            "turn": -90
+          },
+          {
+            "kind": "wall",
+            "width": 0.12,
+            "depth": 0.2,
+            "right": 3.6,
+            "front": -2.538,
+            "turn": -90
+          },
+          {
+            "kind": "wall",
+            "width": 1.278,
+            "depth": 0.2,
+            "right": 3.6,
+            "front": 1.039,
+            "turn": -90
+          },
+          {
+            "kind": "wall",
+            "width": 0.12,
+            "depth": 0.2,
+            "right": 3.6,
+            "front": 2.538,
+            "turn": -90
+          },
+          {
+            "kind": "window",
+            "width": 0.8,
+            "depth": 0.2,
+            "right": -3.6,
+            "front": -2.078,
+            "turn": 90
+          },
+          {
+            "kind": "window",
+            "width": 0.8,
+            "depth": 0.2,
+            "right": -3.6,
+            "front": 0,
+            "turn": 90
+          },
+          {
+            "kind": "window",
+            "width": 0.8,
+            "depth": 0.2,
+            "right": -3.6,
+            "front": 2.078,
+            "turn": 90
+          },
+          {
+            "kind": "wall",
+            "width": 1.278,
+            "depth": 0.2,
+            "right": -3.6,
+            "front": -1.039,
+            "turn": 90
+          },
+          {
+            "kind": "wall",
+            "width": 0.12,
+            "depth": 0.2,
+            "right": -3.6,
+            "front": -2.538,
+            "turn": 90
+          },
+          {
+            "kind": "wall",
+            "width": 1.278,
+            "depth": 0.2,
+            "right": -3.6,
+            "front": 1.039,
+            "turn": 90
+          },
+          {
+            "kind": "wall",
+            "width": 0.12,
+            "depth": 0.2,
+            "right": -3.6,
+            "front": 2.538,
+            "turn": 90
+          },
+          {
+            "kind": "wall",
+            "width": 7.4,
+            "depth": 0.2,
+            "right": 0,
+            "front": 2.598,
+            "turn": 0
+          },
+          {
+            "kind": "wall",
+            "width": 7.4,
+            "depth": 0.2,
+            "right": 0,
+            "front": -2.598,
+            "turn": 180
+          }
+        ]
+      },
+      {
+        "level": -1,
+        "prop": "tall-farmhouse-cellar",
+        "walls": [
+          {
+            "kind": "wall",
+            "width": 5.0,
+            "depth": 0.2,
+            "right": 3.6,
+            "front": 0,
+            "turn": -90
+          },
+          {
+            "kind": "wall",
+            "width": 5.0,
+            "depth": 0.2,
+            "right": -3.6,
+            "front": 0,
+            "turn": 90
+          },
+          {
+            "kind": "wall",
+            "width": 7.4,
+            "depth": 0.2,
+            "right": 0,
+            "front": 2.598,
+            "turn": 0
+          },
+          {
+            "kind": "wall",
+            "width": 7.4,
+            "depth": 0.2,
+            "right": 0,
+            "front": -2.598,
+            "turn": 180
+          }
+        ]
+      }
+    ],
+    "stairs": [
+      {
+        "from": 0,
+        "width": 0.9,
+        "depth": 2.4,
+        "right": 0,
+        "front": 2.078,
+        "turn": 90
+      },
+      {
+        "from": -1,
+        "width": 0.9,
+        "depth": 2.4,
+        "right": 0,
+        "front": -2.078,
+        "turn": 90
+      }
+    ]
+  }
+}

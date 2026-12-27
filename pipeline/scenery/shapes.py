@@ -9,6 +9,7 @@ import goods
 import graves
 import homes
 import springs
+import tall_farmhouse
 import woods
 import yard
 from part import Prop
@@ -49,6 +50,10 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "grim_straw_dummy": yard.straw_dummy,
     "grim_stump": woods.stump,
     "grim_table": goods.table,
+    "grim_tall_farmhouse": tall_farmhouse.tall_farmhouse,
+    "grim_tall_farmhouse_cellar": tall_farmhouse.tall_farmhouse_cellar,
+    "grim_tall_farmhouse_top": tall_farmhouse.tall_farmhouse_top,
+    "grim_tall_farmhouse_upper": tall_farmhouse.tall_farmhouse_upper,
     "grim_tall_house": homes.tall_house,
     "grim_tombstone": graves.tombstone,
     "grim_well": yard.well,

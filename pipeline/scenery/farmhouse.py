@@ -2,7 +2,8 @@
 
 It is made for the hexes of a battle, 1.2 m across: six of them long and five rows deep, a doorway and two windows in
 the middle of a hex's side at either end, its other two walls whole. The game's rules know its walls from the content,
-so what stands in the way here has to stand there too: only the hexes that the ends cut in half have anything on their floor."""
+so what stands in the way here has to stand there too: only the hexes that the ends cut in half have anything on their floor.
+A taller house is made of the same walls (`tall_farmhouse.py`)."""
 import numpy as np
 
 import remains
@@ -60,30 +61,30 @@ WINDOWS = tuple((side * WINDOW_AT - WINDOW / 2, side * WINDOW_AT + WINDOW / 2) f
 
 def farmhouse() -> Prop:
     """The lower half: walls to a man's chest on a foot of stone, two doorways, windows with nothing but iron in them, a hearth still hot and a dresser with what is left of supper."""
-    parts = []
-    for number, out in enumerate((*SIDES, *ENDS)):
-        _, _, half = wall_of(out)
-        openings = (DOORWAY,) if out in ENDS else ()
-        parts += [infill(out, square(left, right, -0.05, FOOT), 1 + number, "masonry", THICK + 0.10) for left, right in between(*openings, half=half + (0.12 if out in SIDES else 0))]
-        parts += [infill(out, square(left, right, FOOT, CUT), 5 + number) for left, right in between(*openings, half=half)] if out in SIDES else [infill(out, square(left, right, FOOT, high), 5 + number) for left, right, high in low_ends()]
-        parts += [timber(out, (left, FOOT + 0.05), (right, FOOT + 0.05), 0.14, 20 + number * 3) for left, right in between(*openings, half=half)]
-        parts += [timber(out, (left, CUT - 0.05), (right, CUT - 0.05), 0.12, 21 + number * 3) for left, right in (between(WINDOWS[0], DOORWAY, WINDOWS[1], half=half) if out in ENDS else between(half=half))]
-    parts += [beam((x * LONG, y * DEEP, 0), (x * LONG, y * DEEP, CUT + 0.02), 0.27, 0.27, "dark_wood", 40 + x + 3 * y, cuts=1) for x in (-1, 1) for y in (-1, 1)]
-    parts += [timber(out, (x, FOOT), (x, CUT - 0.08), 0.17, 50 + index + 7 * side) for side, out in enumerate(SIDES) for index, x in enumerate((-2.4, -1.2, 0.0, 1.2, 2.4))]
-    parts += [timber(out, (x, FOOT + 0.1), (x + 0.75 * way, CUT - 0.12), 0.12, 70 + index + 5 * side, thick=THICK + 0.03) for side, out in enumerate(SIDES) for index, (x, way) in enumerate(((-3.42, 1), (3.42, -1)))]
-    for number, out in enumerate(ENDS):
-        parts += doorway(out, 80 + number * 10)
-        parts += [part for side, (left, right) in enumerate(WINDOWS) for part in window(out, left, right, 100 + number * 20 + side * 8)]
-    parts += hearth(LONG - THICK / 2, -ROW) + dresser(-LONG + THICK / 2, ROW)
+    parts = low_walls() + hearth(LONG - THICK / 2, -ROW) + dresser(-LONG + THICK / 2, ROW)
     stains = (Stain("soot", (LONG - 0.2, -ROW, 0.95), (0.5, 0.7, 0.5)), Stain("blood", (-LONG - 0.1, 0.62, 0.8), (0.3, 0.35, 0.6)), Stain("blood", (1.1, -DEEP - 0.1, 0.6), (0.6, 0.3, 0.4)))
     return Prop(parts, 2048, moss=0.2, shade_reach=0.6, stains=stains, **LEANING)
 
 
-def low_ends() -> list[tuple[float, float, float]]:
-    """The lower walls beside a doorway: from where to where, and how high, under the windows less."""
-    edge = DEEP
-    right = [(DOORWAY[1], WINDOWS[1][0], CUT), (*WINDOWS[1], SILL), (WINDOWS[1][1], edge, CUT)]
-    return right + [(-far, -near, high) for near, far, high in right]
+def low_walls(windows: tuple[tuple[float, float], ...] = WINDOWS, has_doors: bool = True, foot: float = FOOT, seed: int = 0) -> list[Part]:
+    """A storey's walls to a man's chest, on a foot of stone this high, which an upper one doesn't have: these windows at either end, and a doorway between them, or none."""
+    parts, doors = [], (DOORWAY,) * has_doors
+    for number, out in enumerate((*SIDES, *ENDS)):
+        _, _, half = wall_of(out)
+        openings, ways_in = (sorted((*windows, *doors)), doors) if out in ENDS else ([], ())
+        if foot:
+            parts += [infill(out, square(left, right, -0.05, foot), seed + 1 + number, "masonry", THICK + 0.10) for left, right in between(*ways_in, half=half + (0.12 if out in SIDES else 0))]
+        parts += [infill(out, square(left, right, foot, CUT), seed + 5 + number) for left, right in between(*openings, half=half)]
+        parts += [infill(out, square(left, right, foot, SILL), seed + 5 + number) for left, right in openings if (left, right) not in ways_in]
+        parts += [timber(out, (left, foot + 0.05), (right, foot + 0.05), 0.14, seed + 20 + number * 3) for left, right in between(*ways_in, half=half)]
+        parts += [timber(out, (left, CUT - 0.05), (right, CUT - 0.05), 0.12, seed + 21 + number * 3) for left, right in between(*openings, half=half)]
+    parts += [beam((x * LONG, y * DEEP, 0), (x * LONG, y * DEEP, CUT + 0.02), 0.27, 0.27, "dark_wood", seed + 40 + x + 3 * y, cuts=1) for x in (-1, 1) for y in (-1, 1)]
+    parts += [timber(out, (x, foot), (x, CUT - 0.08), 0.17, seed + 50 + index + 7 * side) for side, out in enumerate(SIDES) for index, x in enumerate((-2.4, -1.2, 0.0, 1.2, 2.4))]
+    parts += [timber(out, (x, foot + 0.1), (x + 0.75 * way, CUT - 0.12), 0.12, seed + 70 + index + 5 * side, thick=THICK + 0.03) for side, out in enumerate(SIDES) for index, (x, way) in enumerate(((-3.42, 1), (3.42, -1)))]
+    for number, out in enumerate(ENDS):
+        parts += doorway(out, seed + 80 + number * 10) if has_doors else []
+        parts += [part for side, (left, right) in enumerate(windows) for part in window(out, left, right, seed + 100 + number * 20 + side * 8)]
+    return parts
 
 
 def doorway(out: tuple[int, int, int], seed: int) -> list[Part]:
@@ -136,36 +137,50 @@ def dresser(wall: float, y: float) -> list[Part]:
 
 def farmhouse_top() -> Prop:
     """The upper half: plaster between black timbers, a roof of rotten thatch, an ox's skull over either door."""
-    parts = []
-    for number, out in enumerate(SIDES):
-        parts.append(infill(out, square(-LONG, LONG, CUT, EAVE), 300 + number))
-        parts += [timber(out, (x, CUT), (x, EAVE), 0.17, 305 + index + 7 * number) for index, x in enumerate((-2.4, -1.2, 0.0, 1.2, 2.4))]
-        parts += [timber(out, (-LONG, EAVE - 0.06), (LONG, EAVE - 0.06), 0.18, 320 + number, cuts=3)]
-        parts += [timber(out, (x, CUT + 0.08), (x + 0.95 * way, EAVE - 0.16), 0.13, 325 + index + 4 * number, thick=THICK + 0.03) for index, (x, way) in enumerate(((-3.45, 1), (3.45, -1), (-0.1, -1), (0.1, 1)))]
-    for number, out in enumerate(ENDS):
-        parts += gable(out, 340 + number * 30)
-    parts += [beam((x * LONG, y * DEEP, CUT), (x * LONG, y * DEEP, EAVE), 0.27, 0.27, "dark_wood", 400 + x + 3 * y, cuts=1) for x in (-1, 1) for y in (-1, 1)]
+    parts = high_walls() + [part for number, out in enumerate(ENDS) for part in gable(out, 340 + number * 30)]
     parts += thatch_roof(LONG + 0.42, DEEP + 0.46, EAVE - 0.42, RIDGE - 0.12, holes=((2, 6), (2, 7), (3, 6), (3, 7), (3, 8), (2, 8), (4, 7)), rafters=(-2.0, -1.55, -1.1), tiers=6, columns=26)
     parts.append(beam((-2.45, -1.15, 2.95), (-0.75, -1.15, 2.95), 1.2, 0.05, "pit", 420, (0, 0, 1), 0, 0, 0))
-    chimney_at = (LONG - 0.42, -ROW)
-    parts += [beam((*chimney_at, CUT), (*chimney_at, 5.15), 0.82, 0.60, "masonry_up", 430, rough=0.05, cuts=3, narrow=0.84), *[beam((chimney_at[0] - 0.36, chimney_at[1] + side * 0.32, 5.16), (chimney_at[0] + 0.36, chimney_at[1] + side * 0.32, 5.18), 0.17, 0.12, "rock", 432 + side, (0, 0, 1)) for side in (-1, 1)], beam((chimney_at[0] - 0.2, chimney_at[1], 5.13), (chimney_at[0] + 0.2, chimney_at[1], 5.13), 0.44, 0.05, "pit", 435, (0, 0, 1), 0, 0, 0)]
+    parts += chimney(CUT, 5.15)
     # Bones hung under the eave to keep worse things off.
     parts += [part for index, (x, long) in enumerate(((1.62, 0.40), (1.80, 0.62), (1.98, 0.34))) for part in (remains.rope([(x, -DEEP - 0.40, 2.20), (x + 0.01, -DEEP - 0.40, 2.12 - long * 0.5)], 0.010, 1, 440 + index, sides=3), remains.bone((x - 0.10, -DEEP - 0.40, 2.08 - long * 0.5), (x + 0.11, -DEEP - 0.40, 2.14 - long * 0.5), 0.020, 444 + index))]
-    stains = (Stain("soot", (*chimney_at, 4.9), (0.7, 0.7, 0.8)), Stain("soot", (LONG, WINDOW_AT, 1.95), (0.3, 0.5, 0.5)), Stain("soot", (-LONG, -WINDOW_AT, 1.95), (0.3, 0.45, 0.5)), Stain("blood", (-LONG - 0.1, 0.0, 2.3), (0.3, 0.5, 0.25)))
+    stains = (Stain("soot", (*CHIMNEY_AT, 4.9), (0.7, 0.7, 0.8)), Stain("soot", (LONG, WINDOW_AT, 1.95), (0.3, 0.5, 0.5)), Stain("soot", (-LONG, -WINDOW_AT, 1.95), (0.3, 0.45, 0.5)), Stain("blood", (-LONG - 0.1, 0.0, 2.3), (0.3, 0.5, 0.25)))
     return Prop(parts, 2048, moss=0.35, shade_reach=0.8, stains=stains, **LEANING)
 
 
+CHIMNEY_AT = (LONG - 0.42, -ROW)
+
+
+def chimney(low: float, top: float, seed: int = 430) -> list[Part]:
+    """The chimney over the hearth, from one height to its top."""
+    (x, y), lip = CHIMNEY_AT, top + 0.01
+    parts = [beam((x, y, low), (x, y, top), 0.82, 0.60, "masonry_up", seed, rough=0.05, cuts=3, narrow=0.84), beam((x - 0.2, y, top - 0.02), (x + 0.2, y, top - 0.02), 0.44, 0.05, "pit", seed + 5, (0, 0, 1), 0, 0, 0)]
+    return parts + [beam((x - 0.36, y + side * 0.32, lip), (x + 0.36, y + side * 0.32, lip + 0.02), 0.17, 0.12, "rock", seed + 2 + side, (0, 0, 1)) for side in (-1, 1)]
+
+
+def high_walls(windows: tuple[tuple[float, float], ...] = WINDOWS, has_doors: bool = True, top: float = EAVE, seed: int = 300) -> list[Part]:
+    """The rest of a storey's walls, from a man's chest to this high: over the same windows and doorways as its lower ones."""
+    parts, doors = [], (DOORWAY,) * has_doors
+    for number, out in enumerate(SIDES):
+        parts.append(infill(out, square(-LONG, LONG, CUT, top), seed + number))
+        parts += [timber(out, (x, CUT), (x, top), 0.17, seed + 5 + index + 7 * number) for index, x in enumerate((-2.4, -1.2, 0.0, 1.2, 2.4))]
+        parts += [timber(out, (-LONG, top - 0.06), (LONG, top - 0.06), 0.18, seed + 20 + number, cuts=3)]
+        parts += [timber(out, (x, CUT + 0.08), (x + 0.95 * way, top - 0.16), 0.13, seed + 25 + index + 4 * number, thick=THICK + 0.03) for index, (x, way) in enumerate(((-3.45, 1), (3.45, -1), (-0.1, -1), (0.1, 1)))]
+    for number, out in enumerate(ENDS):
+        first = seed + 40 + number * 30
+        parts += [infill(out, square(left, right, CUT, top), first + index) for index, (left, right) in enumerate(between(*sorted((*windows, *doors)), half=DEEP))]
+        parts += [infill(out, square(left, right, HEAD + 0.04, top), first + 5) for left, right in windows] + [infill(out, square(*door, LINTEL + 0.16, top), first + 6) for door in doors if top > LINTEL + 0.16]
+        parts += [timber(out, (-DEEP, top - 0.02), (DEEP, top - 0.02), 0.20, first + 8, cuts=2)]
+        parts += [timber(out, (side * (DOOR / 2 + 0.42), CUT + 0.05), (side * (DOOR / 2 + 0.98), top - 0.14), 0.13, first + 17 + side, thick=THICK + 0.03) for side in (-1, 1) if has_doors]
+    return parts + [beam((x * LONG, y * DEEP, CUT), (x * LONG, y * DEEP, top), 0.27, 0.27, "dark_wood", seed + 100 + x + 3 * y, cuts=1) for x in (-1, 1) for y in (-1, 1)]
+
+
 def gable(out: tuple[int, int, int], seed: int) -> list[Part]:
-    """The upper part of an end wall, round the doorway and the windows, with the gable over it."""
+    """The gable over an end wall, an ox's skull on it."""
     axes, foot, _ = wall_of(out)
-    peak, over = RIDGE - 0.24, LINTEL + 0.16
-    parts = [infill(out, square(left, right, CUT, EAVE), seed + index) for index, (left, right) in enumerate(between(WINDOWS[0], DOORWAY, WINDOWS[1], half=DEEP))]
-    parts += [infill(out, square(left, right, HEAD + 0.04, EAVE), seed + 5) for left, right in WINDOWS] + [infill(out, square(*DOORWAY, over, EAVE), seed + 6)]
-    parts.append(infill(out, [(-DEEP - 0.05, EAVE), (DEEP + 0.05, EAVE), (0, peak)], seed + 7))
-    parts.append(timber(out, (-DEEP, EAVE - 0.02), (DEEP, EAVE - 0.02), 0.20, seed + 8, cuts=2))
+    peak = RIDGE - 0.24
+    parts = [infill(out, [(-DEEP - 0.05, EAVE), (DEEP + 0.05, EAVE), (0, peak)], seed + 7)]
     parts += [timber(out, (side * (DEEP - 0.02), EAVE + 0.04), (side * 0.08, peak - 0.02), 0.17, seed + 9 + side) for side in (-1, 1)]
     parts += [timber(out, (0, EAVE + 0.06), (0, peak - 0.12), 0.16, seed + 12)] + [timber(out, (side * 1.25, EAVE + 0.06), (side * 0.10, EAVE + 1.15), 0.13, seed + 14 + side, thick=THICK + 0.03) for side in (-1, 1)]
-    parts += [timber(out, (side * (DOOR / 2 + 0.42), CUT + 0.05), (side * (DOOR / 2 + 0.98), EAVE - 0.14), 0.13, seed + 17 + side, thick=THICK + 0.03) for side in (-1, 1)]
     skull = foot + axes @ np.array((0, 2.62, 0.26), np.float32)
     parts += remains.beast_skull(tuple(skull), 0.80, (-20, 0, 90 if out == RIGHT else -90), 420, seed + 20)
     return parts

@@ -1,0 +1,15 @@
+{
+  "id": "tall-farmhouse-upper",
+  "name": "Tall farmhouse, its upper floor",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_tall_farmhouse_upper",
+  "size": {
+    "width": 7.57,
+    "depth": 5.52,
+    "height": 4.25
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null
+}
