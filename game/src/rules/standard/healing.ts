@@ -2,7 +2,7 @@ import type { Fighter } from "../../domain/model/fighter";
 import type { HealingRule, InjuryDefinition } from "../../domain/rules/ruleset";
 
 /** Each mission sat out mends one mission's worth of a wound. */
-export const MENDED_PER_MISSION = 1;
+const MENDED_PER_MISSION = 1;
 
 /** A recovering fighter can be healed for the price their injury sets. */
 export class InjuryHealing implements HealingRule {

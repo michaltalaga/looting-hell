@@ -22,6 +22,7 @@ export function standardRuleset(): Ruleset {
   const injuries = INJURY_TABLE.map((entry) => entry.injury);
   const advancement = new ThresholdAdvancement(ADVANCE_THRESHOLDS, STANDARD_STATS, new StatBranches(ADVANCEABLE_STATS), new AutomaticChoice());
   const succession = new MostExperienced();
+  const healing = new InjuryHealing(injuries);
   return {
     id: "standard-1",
     stats: STANDARD_STATS,
@@ -30,7 +31,7 @@ export function standardRuleset(): Ruleset {
     injuries,
     advancement,
     postBattle: [
-      new RecoveryStep(),
+      new RecoveryStep(healing),
       new InjuryStep(INJURY_TABLE, STANDARD_STATS),
       new ExperienceStep(STANDARD_EXPERIENCE),
       new UnderdogStep(STANDARD_UNDERDOG),
@@ -43,7 +44,7 @@ export function standardRuleset(): Ruleset {
     upkeep: new PerMissionUpkeep(),
     arrears: new LowerLevelsWhenUnpaid(),
     wages: new OweWhatIsUnpaid(),
-    healing: new InjuryHealing(injuries),
+    healing,
     rating: new ExperienceRating(),
     muster: new StandardMuster(),
   };
