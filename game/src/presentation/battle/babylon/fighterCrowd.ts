@@ -5,7 +5,6 @@ import { isStanding, lyingIn } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
 import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import { eased, shareOf } from "../../../domain/shares";
-import type { StageFrame } from "../boardStage";
 import type { FighterFigure, HeldPart } from "../fighterFigure";
 import { injuryMeshes } from "../injuredFigure";
 import { fractionOf } from "../fraction";
@@ -462,12 +461,6 @@ export class FighterCrowd {
     }
     return found && !(found instanceof Promise) ? found : null;
   }
-}
-
-/** Points all over a fighter as the crowd drew them in this frame; none for one it hasn't drawn. */
-export function pointsOver(crowd: FighterCrowd, fighterId: BattleFighterId, frame: Pick<StageFrame, "state" | "figureOf"> | null): readonly Vector3[] {
-  const fighter = frame?.state.fighters.find(({ id }) => id === fighterId);
-  return frame && fighter ? crowd.pointsOver(fighterId, frame.figureOf(fighter)) : [];
 }
 
 /** Which way a fighter is turned as it is drawn. */

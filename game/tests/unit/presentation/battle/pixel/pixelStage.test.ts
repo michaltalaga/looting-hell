@@ -128,12 +128,12 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     for (let frames = 0; frames < 200 && stage.isExpecting; frames += 1) {
       stage.draw(alone);
       stage.render();
-      expect(stage["loaded"]).toBe(true);
+      expect(stage["play"]["loaded"]).toBe(true);
       await new Promise((resolve) => setTimeout(resolve, 5));
     }
     expect(stage.isExpecting).toBe(false);
     stage.draw(frameOf([plain, rioter]));
-    expect(stage["loaded"]).toBe(true);
+    expect(stage["play"]["loaded"]).toBe(true);
   });
 
   it("shows blood where a blow wounds, flying and then lying on the ground, and none for a miss", async () => {

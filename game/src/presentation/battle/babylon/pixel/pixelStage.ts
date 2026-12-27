@@ -1,9 +1,8 @@
-import { Scene, Vector3 } from "@babylonjs/core";
-import type { AbstractEngine, AbstractMesh } from "@babylonjs/core";
+import { Scene } from "@babylonjs/core";
+import type { AbstractEngine, AbstractMesh, Vector3 } from "@babylonjs/core";
 import type { TacticalHighlights } from "../../../../application/battle/tactics/tacticalBattle";
 import type { Board } from "../../../../domain/battle/board";
 import type { BattleFighter, BattleFighterId } from "../../../../domain/battle/battleState";
-import { isStanding } from "../../../../domain/battle/battleState";
 import type { GridSpace } from "../../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../../domain/battle/point";
 import type { TacticalSessionEvent } from "../../../../domain/battle/tacticalEvents";
@@ -12,44 +11,35 @@ import type { Sight, SightKeeper } from "../../boardSight";
 import { isSamePlace, LEAST_HIGH, mostHigh } from "../../boardSight";
 import type { BodyPart, GridStage, Picked, ScreenSpot, StageFrame } from "../../boardStage";
 import type { FighterFigure } from "../../fighterFigure";
-import { FootLights } from "../../footLight";
 import type { ModelUrl } from "../../modelCatalogue";
-import { Spatter } from "../blood/spatter";
-import { spillOf } from "../blood/spill";
-import { drawnWhole } from "../drawnWhole";
-import { FighterCrowd, pointsOver } from "../fighterCrowd";
-import { housesSeen } from "../houseParts";
+import type { SeenSpot } from "../../pickOnBoard";
+import { onBoard, pickOnBoard } from "../../pickOnBoard";
+import { FighterCrowd } from "../fighterCrowd";
+import { FootPools } from "../footPools";
 import type { ReadModel } from "../modelLibrary";
 import { ModelLibrary } from "../modelLibrary";
 import { SceneryView } from "../sceneryView";
-import { Powder } from "../shots/powder";
+import { partAt, StagePlay } from "../stagePlay";
 import { HELL_BEYOND } from "./pixelBeyond";
 import { PixelBlood } from "./pixelBlood";
 import type { PixelCamera } from "./pixelCamera";
 import { START_YAW } from "./pixelCamera";
-import type { PageSpot, PixelView } from "./pixelCanvas";
+import type { PixelView } from "./pixelCanvas";
 import { PixelCanvas } from "./pixelCanvas";
 import { faceInPose } from "./pixelFace";
 import { PixelFires } from "./pixelFires";
-import { PixelFootPools } from "./pixelFootPools";
 import { PixelGround } from "./pixelGround";
 import { NEAREST } from "./pixelLens";
 import { sunFor } from "./pixelLight";
 import { PixelPowder } from "./pixelPowder";
+import { ringedPools } from "./ringedPools";
 
 /** On a board not seen before: page pixels to a metre at the start, and how far ahead of the middle of the ground the band comes in on the camera aims, in metres. */
 const OPENING_DENSITY = 26;
 const AHEAD_OF_BAND = 3.25;
-/** How far from a fighter's chest a click may land and still pick it, in metres on the picture, and where chest and head are. */
-const PICK_REACH = 0.55;
-const HEIGHTS: Readonly<Record<BodyPart, number>> = { chest: 0.9, head: 2.05 };
-/** A frame never moves things on by more than this, in seconds, however long it took. */
-const LONGEST_STEP = 0.1;
-const MS_PER_SECOND = 1000;
 
 /** The battle on the hex board drawn as pixel art. */
 export class PixelStage implements GridStage {
-  private readonly engine: AbstractEngine;
   private readonly scene: Scene;
   private readonly sights: SightKeeper;
   private readonly canvas: PixelCanvas;
@@ -57,27 +47,20 @@ export class PixelStage implements GridStage {
   private readonly ground: PixelGround;
   private readonly scenery: SceneryView;
   private readonly crowd: FighterCrowd;
-  private readonly footLights = new FootLights();
-  private readonly footPools: PixelFootPools;
+  private readonly footPools: FootPools;
   private readonly fires: PixelFires;
-  private readonly spatter = new Spatter();
+  private readonly play: StagePlay;
   private readonly blood: PixelBlood;
-  private readonly powder = new Powder();
   private readonly powderView: PixelPowder;
   private board: Board | null = null;
   private lastFrame: StageFrame | null = null;
   private space: GridSpace | null = null;
   private sceneryPending = false;
-  private loaded = false;
-  /** Everything has loaded and is in the last picture drawn. */
-  private whole = false;
   /** The meshes in the picture have changed though there may be as many. */
   private changed = false;
-  private expected: readonly FighterFigure[] = [];
 
   /** Shows a board as `sights` last saw it, if it did: stages that share them show the same view one after another. */
   constructor(engine: AbstractEngine, read: ReadModel, modelUrl: ModelUrl, view: PixelView, sights: SightKeeper) {
-    this.engine = engine;
     this.sights = sights;
     this.scene = new Scene(engine);
     this.canvas = new PixelCanvas(this.scene, view, HELL_BEYOND, sunFor(START_YAW));
@@ -87,55 +70,44 @@ export class PixelStage implements GridStage {
     const library = new ModelLibrary(this.scene, read);
     this.scenery = new SceneryView(this.scene, this.canvas.scenery, library, modelUrl);
     this.crowd = new FighterCrowd(this.scene, library, () => false, this.canvas.fighters);
-    this.footPools = new PixelFootPools(this.scene, materials);
+    this.footPools = new FootPools(this.scene, ringedPools(materials));
+    this.play = new StagePlay({ scene: this.scene, crowd: this.crowd, houses: this.scenery, footPools: this.footPools });
     this.fires = new PixelFires(this.scene, materials);
     this.blood = new PixelBlood(this.scene, materials);
     this.powderView = new PixelPowder(this.scene, materials);
   }
 
   get isReady(): boolean {
-    return this.loaded && this.whole && this.canvas.isReady;
+    return this.play.isDrawn && this.canvas.isReady;
   }
 
   expect(figures: readonly FighterFigure[]): void {
-    this.expected = figures;
+    this.play.expect(figures);
   }
 
   get isExpecting(): boolean {
-    return this.expected.some((figure) => this.crowd.lacks(figure));
+    return this.play.isExpecting;
   }
 
   draw(frame: StageFrame): void {
     const { state } = frame;
     this.lastFrame = frame;
-    const seconds = Math.min(this.engine.getDeltaTime() / MS_PER_SECOND, LONGEST_STEP);
+    const seconds = this.play.step;
     if (state.board !== this.board) this.showBoard(state.board, frame);
     this.canvas.light.time += seconds;
-    this.scenery.follow(housesSeen(frame), seconds);
-    this.crowd.draw(state.fighters, frame.figureOf, state.clock, state);
-    this.footPools.draw(this.footLights.follow(frame, seconds));
+    this.play.follow(frame, seconds);
     this.canvas.place(state.board);
     this.canvas.light.lightNear(this.camera.target);
     this.fires.draw(this.camera);
-    this.spatter.step(seconds, state.board);
-    this.blood.draw(this.spatter, this.camera);
-    this.powder.step(seconds);
-    this.powder.fire(this.crowd.loosed);
-    this.powderView.draw([...this.powder.puffs, ...this.crowd.wakes(state.clock)], this.camera);
+    this.blood.draw(this.play.spatter, this.camera);
+    this.powderView.draw(this.play.smoke, this.camera);
     const poses = state.fighters.flatMap((fighter) => this.crowd.poseOf(fighter.id, frame.figureOf(fighter)) ?? []);
     this.canvas.eyes.draw(poses.flatMap((pose) => faceInPose(pose) ?? []), this.camera);
-    this.loaded = !this.sceneryPending && !this.crowd.loading;
-    // The board comes first: what is expected would hold up its models.
-    this.crowd.makeReady(this.sceneryPending ? [] : this.expected, !this.isReady);
+    this.play.makeReady(this.sceneryPending, this.isReady);
   }
 
   announce(event: TacticalSessionEvent): void {
-    this.crowd.announce(event);
-    const spill = this.lastFrame && spillOf(event, this.lastFrame, (figure) => this.crowd.heightOf(figure));
-    if (spill) this.spatter.spill(spill);
-    if (event.type !== "wentBack") return;
-    this.spatter.clean();
-    this.powder.clear();
+    this.play.announce(event);
   }
 
   drawCells(space: GridSpace, highlights: TacticalHighlights): void {
@@ -150,32 +122,19 @@ export class PixelStage implements GridStage {
   render(): void {
     this.listMeshes();
     this.canvas.render();
-    // Asking after every mesh takes long, so it is asked only until all are there.
-    this.whole = this.loaded && (this.whole || drawnWhole(this.scene));
+    this.play.drawn();
   }
 
   pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked {
-    let nearest: { id: BattleFighterId; distance: number } | null = null;
-    for (const fighter of fighters.filter(isStanding)) {
-      const spot = this.onPage(fighter.at, HEIGHTS.chest, height);
-      const distance = Math.hypot(spot.x - x, spot.y - y);
-      // With perspective the camera may stand among the fighters: those behind it are out of reach.
-      if (spot.depth > NEAREST && distance <= PICK_REACH * spot.perMetre && (!nearest || distance < nearest.distance)) nearest = { id: fighter.id, distance };
-    }
-    if (nearest) return { fighterId: nearest.id };
-    const onHouse = this.scenery.houseAt({ x, y }, (corner) => {
-      const spot = this.canvas.onPage(corner, height);
-      return spot.depth > NEAREST ? spot : null;
+    return pickOnBoard({ x, y }, fighters, {
+      chestOf: ({ at }) => this.onPage(partAt(at, "chest"), height),
+      house: () => this.scenery.houseAt({ x, y }, (corner) => this.onPage(corner, height)),
+      ground: () => this.groundPoint(x, y, width, height),
     });
-    if (onHouse) return onHouse;
-    const ground = this.groundPoint(x, y, width, height);
-    return ground ? { ground } : null;
   }
 
   groundPoint(x: number, y: number, width: number, height: number): Point | null {
-    const at = this.groundAt(x, y, width, height);
-    const board = this.board;
-    return board && at && at.x >= 0 && at.z >= 0 && at.x <= board.width && at.z <= board.depth ? at : null;
+    return onBoard(this.groundAt(x, y, width, height), this.board);
   }
 
   groundAt(x: number, y: number, _width: number, height: number): Point | null {
@@ -184,13 +143,13 @@ export class PixelStage implements GridStage {
 
   screenSpots(fighters: readonly BattleFighter[], _width: number, height: number, part: BodyPart = "head"): ScreenSpot[] {
     return fighters.map((fighter) => {
-      const { x, y } = this.onPage(fighter.at, HEIGHTS[part], height);
+      const { x, y } = this.canvas.onPage(partAt(fighter.at, part), height);
       return { fighterId: fighter.id, x, y };
     });
   }
 
   spotsOver(fighterId: BattleFighterId, _width: number, height: number): readonly Spot[] {
-    return pointsOver(this.crowd, fighterId, this.lastFrame).map((point) => this.canvas.onPage(point, height)).filter(({ depth }) => depth > NEAREST);
+    return this.play.spotsOver(fighterId, (spot) => this.onPage(spot, height));
   }
 
   pan(right: number, forward: number): void {
@@ -266,9 +225,10 @@ export class PixelStage implements GridStage {
     this.canvas.perMetre = Math.min(pageHeight / LEAST_HIGH, Math.max(pageHeight / mostHigh(board), perMetre));
   }
 
-  /** A spot this high over the board, on the page. */
-  private onPage(at: Point, height: number, canvasHeight: number): PageSpot {
-    return this.canvas.onPage(new Vector3(at.x, height, at.z), canvasHeight);
+  /** Where a spot over the board is on the page. With perspective the camera may stand among the fighters: what is behind it is out of reach. */
+  private onPage(spot: Vector3, canvasHeight: number): SeenSpot | null {
+    const seen = this.canvas.onPage(spot, canvasHeight);
+    return seen.depth > NEAREST ? seen : null;
   }
 
   /** Puts new meshes in the picture: fighters' appear as their models load. */
