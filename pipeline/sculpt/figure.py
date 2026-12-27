@@ -3,6 +3,7 @@ import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Protocol
 
 import bpy  # Before bmesh, which only it brings.
 import bmesh
@@ -64,6 +65,15 @@ class Piece:
         return self.ready is not None and not self.ready.exact
 
 
+class Modelled(Protocol):
+    """What is made of clay and painted into one set of pictures: a whole figure, or one thing of a wardrobe."""
+
+    pieces: list[Piece]
+    paints: dict[str, Paint]
+    side: int
+    attention: Attention
+
+
 @dataclass
 class Figure:
     pieces: list[Piece]
@@ -79,28 +89,46 @@ class Figure:
 def make(figure: Figure, rig: Path, out: Path) -> None:
     """Writes the figure as a GLB, with the bones and moves of the model `rig`."""
     armature = load_rig(rig)
-    bones = {bone.name: (np.array(bone.head_local, np.float32), np.array(bone.tail_local, np.float32)) for bone in armature.data.bones}
-    objects, pictures = modelled(figure)
+    bones = bones_of(armature)
+    objects, pictures = modelled(figure, figure.size)
     material = material_with(pictures, out.stem)
     for made, piece in zip(objects, figure.pieces):
         made.data.materials.append(material)
         follow(made, shares_of(piece, points_of(made.data), bones))
-    for name in dict.fromkeys(piece.mesh for piece in figure.pieces):
-        joined = join([made for made, piece in zip(objects, figure.pieces) if piece.mesh == name], name)
-        joined.parent = armature
-        joined.modifiers.new("bones", "ARMATURE").object = armature
-        print(name, len(joined.data.polygons), "triangles")
+    for name, mesh in joined(objects, figure.pieces).items():
+        hang_on(mesh, armature)
+        print(name, len(mesh.data.polygons), "triangles")
     bpy.ops.export_scene.gltf(filepath=str(out), export_format="GLB", export_image_format="JPEG", export_image_quality=90, export_tangents=True, export_animation_mode="ACTIONS", export_force_sampling=False, export_yup=True)
 
 
-def modelled(figure: Figure) -> tuple[list[bpy.types.Object], dict[str, np.ndarray]]:
-    """A mesh for each of the figure's pieces, and the pictures they share."""
+def bones_of(armature: bpy.types.Object) -> Bones:
+    return {bone.name: (np.array(bone.head_local, np.float32), np.array(bone.tail_local, np.float32)) for bone in armature.data.bones}
+
+
+def hang_on(thing: bpy.types.Object, armature: bpy.types.Object) -> None:
+    """Has a mesh whose points are tied to bones move with these."""
+    thing.parent = armature
+    thing.modifiers.new("bones", "ARMATURE").object = armature
+
+
+def joined(objects: list[bpy.types.Object], pieces: list[Piece]) -> dict[str, bpy.types.Object]:
+    """The pieces' meshes joined into those they go into, by name."""
+    names = dict.fromkeys(piece.mesh for piece in pieces)
+    return {name: join([made for made, piece in zip(objects, pieces) if piece.mesh == name], name) for name in names}
+
+
+def modelled(figure: Modelled, size: float, cut: Callable[[bpy.types.Mesh], None] | None = None) -> tuple[list[bpy.types.Object], dict[str, np.ndarray]]:
+    """A mesh for each of its pieces, and the pictures they share. `size` is how large it is beside a man, and `cut` may cut each mesh further before it is painted."""
     objects = [mesh_of(piece, f"piece {index}", figure.attention) for index, piece in enumerate(figure.pieces)]
+    if cut:
+        for made, piece in zip(objects, figure.pieces):
+            cut(made.data)
+            settle(made.data, piece)
     lay_out(objects, figure)
     atlas = Atlas(figure.side)
     around = [piece.uncut for piece in figure.pieces]
     for made, piece in zip(objects, figure.pieces):
-        atlas.bake(piece.uncut, around, corners_of(made.data), figure.paints, figure.size, piece.unlike_clay)
+        atlas.bake(piece.uncut, around, corners_of(made.data), figure.paints, size, piece.unlike_clay)
     return objects, atlas.pictures()
 
 
@@ -222,7 +250,7 @@ def lighten(made: bpy.types.Object, triangles: int, attention: Attention) -> Non
     made.vertex_groups.clear()
 
 
-def lay_out(objects: list[bpy.types.Object], figure: "Figure") -> None:
+def lay_out(objects: list[bpy.types.Object], figure: Modelled) -> None:
     """Gives every piece its patches of the pictures, larger where more attention is."""
     select(objects)
     bpy.ops.object.mode_set(mode="EDIT")
