@@ -9,7 +9,8 @@ import { fractionOf } from "../../../src/presentation/battle/fraction";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
 import { CEMETERY_GATE } from "../../../src/presentation/camp/road/cemetery";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { building, fighter, settle, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
+import { building, fighter, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
+import { arrived } from "../support/arrived";
 import { campStageOf } from "../support/campStages";
 import { CampWatch } from "../support/campWatch";
 import { DrawnBand } from "../support/solids";
@@ -126,7 +127,7 @@ it.each(CAMPS)("nobody goes through anybody or anything, or slides over the grou
   };
   settleAs(false);
   const isLoaded = async () => {
-    await settle();
+    await arrived(library);
     stage.update(0, ASPECT, false);
     return !stage.loading && stage.band.poses.length === cast().length;
   };
@@ -140,7 +141,7 @@ it.each(CAMPS)("nobody goes through anybody or anything, or slides over the grou
       settleAs(true);
     }
     // The moves of whoever is to go somewhere are made ready meanwhile.
-    await settle();
+    await arrived(library);
     stage.update(LOOK, ASPECT, true);
     stage.bury(look);
     await takeIn();

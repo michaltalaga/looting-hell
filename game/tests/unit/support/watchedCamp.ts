@@ -7,6 +7,7 @@ import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibr
 import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
 import { building, fighter, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
+import { arrived } from "./arrived";
 import { campStageOf } from "./campStages";
 import { CampWatch } from "./campWatch";
 import { Marching } from "./marching";
@@ -50,12 +51,14 @@ export function watchedCamp({ id: warbandId, recruits }: WarbandType) {
   /** Has the camp be like that before the player's eyes, and watches everybody until they have come to where they belong; those who go round several places have gone on from there by then. */
   const goOnTo = async (when: string, model: CampSceneModel, isLookedAt: boolean): Promise<void> => {
     stage.build(model.buildings);
-    await expect.poll(() => {
+    await expect.poll(async () => {
+      await arrived(library);
       stage.update(0, ASPECT, true);
       return stage.loading;
     }).toBe(false);
     const bound = stage.settle(model, isLookedAt);
-    await expect.poll(() => {
+    await expect.poll(async () => {
+      await arrived(library);
       stage.update(0, ASPECT, true);
       return !stage.loading && stage.band.poses.length === cast().length;
     }).toBe(true);
@@ -68,9 +71,7 @@ export function watchedCamp({ id: warbandId, recruits }: WarbandType) {
     let now = 0;
     for (; now < LONG && !isEverybodyThere(); now += LOOK) {
       // Moves they still lack are made ready meanwhile.
-      await new Promise((resolve) => {
-        setTimeout(resolve, 0);
-      });
+      await arrived(library);
       stage.update(LOOK, ASPECT, true);
       watch.look(`${when}, after ${now.toFixed(1)} s`, cast(), stage.walkers.map(({ id }) => id));
       marching.look(stage.band, cast());

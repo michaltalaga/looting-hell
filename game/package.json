@@ -16,6 +16,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage --exclude \"tests/unit/scenes/**\"",
     "test:scenes": "vitest run tests/unit/scenes",
+    "test:joined": "vitest run --exclude \"tests/unit/scenes/!(nobodyStandsInAnybody).test.ts\"",
     "test:infra": "node --test \"tests/infra/*.test.ts\"",
     "test:worker": "node --test \"tests/worker/*.test.ts\"",
     "e2e": "playwright test",
