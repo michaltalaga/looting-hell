@@ -52,7 +52,7 @@ beforeEach(() => {
     walker: (_id, from, way, { gait: { rounds }, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: ((180 - from.turn) * Math.PI) / 180 }, way, { rounds, heading: ((180 - turn) * Math.PI) / 180, past })],
     hasReady: () => true,
     rooms: () => SLIM,
-    things: () => [],
+    things: () => home.rooms,
   });
   home = new Homecoming({
     plan: PLAN,
@@ -290,6 +290,20 @@ describe("a funeral", () => {
     expect(filledOf(0)).toBeLessThan(0.2);
     until(isOver);
     until(() => isIn("priest", THE_BAND[4]!) && isIn("digger", THE_BAND[5]!));
+  });
+
+  it("has whoever set off to come by once the bearers had put the dead down go round them, as they stand by for the blessing", () => {
+    helpers = { ...helpers, priest: "priest" };
+    const grave = graveOf(0);
+    // From one side of the grave to the other, past its foot, where one of the bearers stands.
+    const beside = (far: number) => ({ x: grave.x + far, z: grave.z - 1.3, turn: 0 });
+    goings.settle({ fighters: [...THE_BAND.slice(0, -1), { ...at("digger", 0), ...beside(6) }, HURT], villagers: [], beds: [BED] }, null);
+    home.bring([toGrave(0)], { inHell: HANDS, inCamp: [], areReady: true });
+    until(() => stanceOf("dead0") !== null && apart(stanceOf("dead0")!, grave) < 8);
+    goings.send("digger", { ...beside(-6), doing: "stand" });
+    const looks = until(() => goings.isInPlace("digger"));
+    const near = looks.flatMap((look) => ["a", "b"].map((id) => apart(look.get(id)!, look.get("digger")!)));
+    expect(Math.min(...near)).toBeGreaterThan(0.4);
   });
 
   it("has whoever comes next wait before the cemetery until the grave before theirs is filled in and theirs is dug", () => {

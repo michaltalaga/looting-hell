@@ -351,7 +351,10 @@ export class Homecoming {
     if (this.isLookingOut) this.lookOut(comer, carrying, index);
     const [was, wasDown] = [carrying.isThere, carrying.isDown];
     carrying.pass(seconds);
-    if ("grave" in brought && carrying.isThere && !was) this.callPriest(brought.grave);
+    const hasCome = carrying.isThere && !was;
+    // They stand there for a while now: whoever was to come by later, as if they were gone by then, goes round them.
+    if (hasCome) this.clearTheWay(carrying);
+    if (hasCome && "grave" in brought) this.callPriest(brought.grave);
     if ("bed" in brought && carrying.isDown && !wasDown) goings.giveBack(brought.id, true);
     if (!carrying.isOver) return comer;
     if ("grave" in brought) return { ...comer, doing: "blessed", since: 0 };
