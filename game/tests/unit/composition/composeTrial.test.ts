@@ -33,8 +33,8 @@ const CREATURES = ["flayer", "hellhound"];
 const PLAYED = ["idle", "walk", "attack", "hit", "death"];
 /** The bone a figure strikes with: at the tip of what it strikes with, or where it holds the weapon the game gives it. */
 const STRIKES = "socket_hand_r";
-/** How broad a held thing may be across its length, in metres. */
-const WIDEST_HELD = 0.7;
+/** How broad a held thing may be across its length, in metres: the broadest is a crossbow, made larger for pixel art. */
+const WIDEST_HELD = 0.9;
 /** How near its target's middle a blow must come to be seen to land, and how far past it would come out behind, in metres. */
 const LANDS = 0.4;
 const HALF_A_BODY = 0.2;

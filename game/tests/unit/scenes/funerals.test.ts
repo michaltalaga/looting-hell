@@ -71,7 +71,9 @@ describe.each(LOOTING_HELL.warbandTypes)("as the dead of $id are buried, their g
     if (where === "in the camp") await settleAs(campWith(dead - fell, () => false), false);
     await settleAs(campWith(dead, (index) => index > 0 && index <= hurt), where === "in the camp");
     const watch = new CampWatch(stage, plan, look, new DrawnBand(library));
-    await watch.takeIn([...cast().map(({ figure }) => figure), ...all.flatMap((each) => look.figureOf(each) ?? [])], (name) => name.startsWith("grave"));
+    // Those still on their way out of the gate too: what they hold has to be known before they are seen.
+    const everybody = ids("f", BAND).map((id, index) => one(id, index));
+    await watch.takeIn([...cast().map(({ figure }) => figure), ...[...everybody, ...all].flatMap((each) => look.figureOf(each) ?? [])], (name) => name.startsWith("grave"));
 
     const markers = stage.models.names.filter((name) => name.startsWith("marker of grave"));
     expect(markers).toHaveLength(fell);

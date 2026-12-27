@@ -3,7 +3,7 @@ import { expect, test } from "./fixtures.ts";
 import { expectOverLayout } from "./adminTools.ts";
 import { atRest } from "./atRest.ts";
 import { chips, DRAWN, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening } from "./battlePage.ts";
-import { chooseMission, learnAll, lineUp, setOut, takeMission } from "./campPage.ts";
+import { chooseMission, hire, learnAll, lineUp, setOut, takeMission } from "./campPage.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { countPixels, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
@@ -35,6 +35,11 @@ const WOUNDED = /[1-9]\d* wounds?/;
 const IN_SIGHT = /^\d+ enem(y|ies) in sight$/;
 /** How far below its name tag a fighter's chest is in that window, in pixels. */
 const CHEST_BELOW_TAG = 45;
+/** How far apart the name tags of two fighters are who can't reach each other by hand in that window, in pixels: more than two hexes. */
+const OUT_OF_ARMS_REACH = 100;
+
+/** Whether something is where only the board shows in that window. */
+const isOnBoard = ({ x, y }: { readonly x: number; readonly y: number }) => x > SMALL_BOARD.x && x < SMALL_BOARD.x + SMALL_BOARD.width && y > SMALL_BOARD.y && y < SMALL_BOARD.y + SMALL_BOARD.height;
 
 // Drawn on the CPU, the 3D board makes every test here slow.
 test.describe.configure({ timeout: 300_000 });
@@ -269,6 +274,45 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect(statistics.getByRole("region", { name: "Rob the toll-gate" })).toContainText("Lost against");
       await expect(statistics.locator(".tally", { hasText: "Played" })).toContainText(/[1-9]\d* (s|min)/);
       await expect(statistics.locator(".deeds > li").first()).toContainText("attacks hit");
+    });
+
+    test("an archer hired in the camp shoots an enemy from afar", async ({ page }) => {
+      await startGame(page);
+      await hire(page, "Archer");
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("article", { name: "Hire" })).toBeHidden();
+      await chooseMission(page);
+      await setOut(page).click();
+      await skipOpening(page);
+      await meetTheEnemy(page);
+
+      // The archer acts first in every round and the others stand still, until the archer sees an enemy who isn't beside them.
+      const archer = page.locator('.tactics-chip[title*="Bow"]');
+      const odds = page.getByTestId("hit-chance");
+      const tags = page.getByTestId("fighter-tag");
+      let shot = false;
+      for (let turn = 0; turn < MOST_TURNS && !shot; turn += 1) {
+        await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
+        if ((await archer.and(chips(page, "ready")).count()) === 0) {
+          await passTurn(page);
+          continue;
+        }
+        await archer.click();
+        await expect(archer.and(chips(page, "acting"))).toHaveCount(1);
+        await framesDrawn(page);
+        const shooter = await atRest(tags.filter({ hasNot: odds }).filter({ hasText: (await archer.locator(".chip-name").textContent()) ?? "" }));
+        const enemies = await Promise.all((await tags.filter({ has: odds }).all()).map((tag) => tag.boundingBox()));
+        const aimedAt = enemies.find((enemy) => enemy !== null && isOnBoard(enemy) && Math.hypot(enemy.x - shooter.x, enemy.y - shooter.y) > OUT_OF_ARMS_REACH);
+        if (!aimedAt) {
+          await page.getByRole("button", { name: "End activation" }).click();
+          continue;
+        }
+        await page.mouse.click(aimedAt.x + aimedAt.width / 2, aimedAt.y + aimedAt.height + CHEST_BELOW_TAG);
+        await expect(page.getByTestId("news-line")).toContainText("Bow", ENEMY_TURN);
+        await expect(chips(page, "acting")).toHaveCount(0, ENEMY_TURN);
+        shot = true;
+      }
+      expect(shot).toBe(true);
     });
 
     test("a fighter strikes the enemy beside it, a wound leaves blood on the ground, and the enemies in sight stay as the last of the band falls", async ({ page }) => {

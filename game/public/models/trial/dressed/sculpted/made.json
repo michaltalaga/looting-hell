@@ -4093,6 +4093,179 @@
     ],
     "fleshless": false
   },
+  "mob-archer": {
+    "model": "/models/wardrobe/woman/body.glb",
+    "hide": [
+      "skin-shoulders",
+      "skin-chest",
+      "skin-hips",
+      "skin-thighs",
+      "skin-knees",
+      "skin-upper-arms",
+      "skin-forearms",
+      "skin-shins",
+      "skin-feet"
+    ],
+    "tints": {
+      "skin-collar": "#d2a98c",
+      "skin-shoulders": "#d2a98c",
+      "skin-chest": "#d2a98c",
+      "skin-hips": "#d2a98c",
+      "skin-thighs": "#d2a98c",
+      "skin-knees": "#d2a98c",
+      "skin-shins": "#d2a98c",
+      "skin-feet": "#d2a98c",
+      "skin-upper-arms": "#d2a98c",
+      "skin-forearms": "#d2a98c",
+      "skin-hands": "#d2a98c"
+    },
+    "worn": [
+      {
+        "model": "/models/wardrobe/woman/head-young.glb",
+        "tints": {
+          "skin": "#d2a98c"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/hair-topknot.glb",
+        "tints": {
+          "skin": "#d2a98c",
+          "dyed-crown": "#2f2620",
+          "dyed-lengths": "#2f2620"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/tunic.glb",
+        "tints": {
+          "skin": "#d2a98c",
+          "dyed": "#8d8372"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/trousers.glb",
+        "tints": {
+          "skin": "#d2a98c",
+          "dyed": "#3c4a45"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/jerkin.glb",
+        "tints": {
+          "skin": "#d2a98c"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/belt.glb",
+        "tints": {
+          "skin": "#d2a98c"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/quiver.glb",
+        "tints": {
+          "skin": "#d2a98c"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/wraps-arms.glb",
+        "tints": {
+          "skin": "#d2a98c",
+          "dyed": "#6b2a22"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/boots.glb",
+        "tints": {
+          "skin": "#d2a98c"
+        }
+      }
+    ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/woman/patch-young.glb",
+        "tints": {
+          "skin": "#d2a98c"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/woman/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/woman/bound-hand.glb",
+        "tints": {}
+      }
+    ],
+    "shapes": {
+      "stout": 0
+    },
+    "moves": [
+      {
+        "id": "idle",
+        "clip": "bow-idle"
+      },
+      {
+        "id": "idle-shift",
+        "clip": "bow-idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "bow-idle-look"
+      },
+      {
+        "id": "walk",
+        "clip": "bow-walk"
+      },
+      {
+        "id": "run",
+        "clip": "bow-run"
+      },
+      {
+        "id": "ready",
+        "clip": "bow-aim"
+      },
+      {
+        "id": "attack",
+        "clip": "bow-shoot"
+      },
+      {
+        "id": "dodge",
+        "clip": "bow-dodge"
+      },
+      {
+        "id": "hit",
+        "clip": "bow-hit"
+      },
+      {
+        "id": "knockback",
+        "clip": "bow-knockback"
+      },
+      {
+        "id": "get-up",
+        "clip": "bow-get-up"
+      },
+      {
+        "id": "death",
+        "clip": "bow-death"
+      },
+      {
+        "id": "death-front",
+        "clip": "bow-death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "bow-death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "bow-death-crumpled"
+      }
+    ],
+    "fleshless": false
+  },
   "mob-arquebusier": {
     "model": "/models/wardrobe/woman/body.glb",
     "hide": [
@@ -4278,6 +4451,167 @@
       {
         "id": "death-crumpled",
         "clip": "gun-death-crumpled"
+      }
+    ],
+    "fleshless": false
+  },
+  "mob-crossbower": {
+    "model": "/models/wardrobe/woman/body.glb",
+    "hide": [
+      "dyed-crown",
+      "dyed-lengths",
+      "skin-shoulders",
+      "skin-chest",
+      "skin-hips",
+      "skin-thighs",
+      "skin-knees",
+      "skin-upper-arms",
+      "skin-shins",
+      "skin-feet"
+    ],
+    "tints": {
+      "skin-collar": "#d9b9a0",
+      "skin-shoulders": "#d9b9a0",
+      "skin-chest": "#d9b9a0",
+      "skin-hips": "#d9b9a0",
+      "skin-thighs": "#d9b9a0",
+      "skin-knees": "#d9b9a0",
+      "skin-shins": "#d9b9a0",
+      "skin-feet": "#d9b9a0",
+      "skin-upper-arms": "#d9b9a0",
+      "skin-forearms": "#d9b9a0",
+      "skin-hands": "#d9b9a0"
+    },
+    "worn": [
+      {
+        "model": "/models/wardrobe/woman/head-old.glb",
+        "tints": {
+          "skin": "#d9b9a0"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/hat-coif.glb",
+        "tints": {
+          "skin": "#d9b9a0",
+          "dyed": "#6b2a22"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/dress.glb",
+        "tints": {
+          "skin": "#d9b9a0",
+          "dyed": "#5a5248"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/breastplate.glb",
+        "tints": {
+          "skin": "#d9b9a0"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/belt.glb",
+        "tints": {
+          "skin": "#d9b9a0"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/boots.glb",
+        "tints": {
+          "skin": "#d9b9a0"
+        }
+      }
+    ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/woman/patch-old.glb",
+        "tints": {
+          "skin": "#d9b9a0"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/woman/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/woman/bound-hand.glb",
+        "tints": {}
+      }
+    ],
+    "shapes": {
+      "stout": 0.6
+    },
+    "moves": [
+      {
+        "id": "idle",
+        "clip": "crossbow-idle"
+      },
+      {
+        "id": "idle-shift",
+        "clip": "crossbow-idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "crossbow-idle-look"
+      },
+      {
+        "id": "walk",
+        "clip": "crossbow-walk"
+      },
+      {
+        "id": "run",
+        "clip": "crossbow-run"
+      },
+      {
+        "id": "carry",
+        "clip": "crossbow-carry"
+      },
+      {
+        "id": "ready",
+        "clip": "crossbow-aim"
+      },
+      {
+        "id": "attack",
+        "clip": "crossbow-shoot"
+      },
+      {
+        "id": "reload",
+        "clip": "crossbow-reload"
+      },
+      {
+        "id": "dodge",
+        "clip": "crossbow-dodge"
+      },
+      {
+        "id": "hit",
+        "clip": "crossbow-hit"
+      },
+      {
+        "id": "knockback",
+        "clip": "crossbow-knockback"
+      },
+      {
+        "id": "get-up",
+        "clip": "crossbow-get-up"
+      },
+      {
+        "id": "death",
+        "clip": "crossbow-death"
+      },
+      {
+        "id": "death-front",
+        "clip": "crossbow-death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "crossbow-death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "crossbow-death-crumpled"
       }
     ],
     "fleshless": false

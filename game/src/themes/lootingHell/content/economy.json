@@ -46,6 +46,14 @@
         "arquebusier": {
           "camp": 3,
           "mission": 18
+        },
+        "archer": {
+          "camp": 3,
+          "mission": 15
+        },
+        "crossbower": {
+          "camp": 3,
+          "mission": 18
         }
       }
     },

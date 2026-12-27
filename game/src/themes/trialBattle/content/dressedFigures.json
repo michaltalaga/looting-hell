@@ -2047,6 +2047,198 @@
       ]
     }
   },
+  "mob-archer": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/mob-archer.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/bow.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/wardrobe/held/arrow.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          "loaded": true
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/mob-archer.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/pixel/held/bow.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/trial/dressed/pixel/held/arrow.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          "loaded": true
+        }
+      ]
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/mob-archer.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/sculpted/held/bow.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/trial/dressed/sculpted/held/arrow.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          "loaded": true
+        }
+      ]
+    },
+    "clear": {
+      "body": "models/trial/dressed/clear/mob-archer.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/clear/held/bow.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/trial/dressed/clear/held/arrow.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          "loaded": true
+        }
+      ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/mob-archer.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/bow.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/wardrobe/held/arrow.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          "loaded": true
+        }
+      ]
+    }
+  },
   "mob-arquebusier": {
     "smooth": {
       "body": "models/trial/dressed/smooth/mob-arquebusier.glb",
@@ -2150,6 +2342,198 @@
               "z": 0
             }
           }
+        }
+      ]
+    }
+  },
+  "mob-crossbower": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/mob-crossbower.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/crossbow.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/wardrobe/held/bolt.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          "loaded": true
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/mob-crossbower.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/pixel/held/crossbow.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/trial/dressed/pixel/held/bolt.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          "loaded": true
+        }
+      ]
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/mob-crossbower.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/sculpted/held/crossbow.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/trial/dressed/sculpted/held/bolt.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          "loaded": true
+        }
+      ]
+    },
+    "clear": {
+      "body": "models/trial/dressed/clear/mob-crossbower.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/clear/held/crossbow.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/trial/dressed/clear/held/bolt.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          "loaded": true
+        }
+      ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/mob-crossbower.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/crossbow.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/wardrobe/held/bolt.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          "loaded": true
         }
       ]
     }
