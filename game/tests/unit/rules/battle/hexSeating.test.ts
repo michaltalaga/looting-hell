@@ -48,6 +48,14 @@ describe("fitting things into hexes", () => {
     expect(distances).toEqual(distances.toSorted((one, other) => one - other));
   });
 
+  it("leaves open the hex a thing ends right beside the room of, whichever place of the board rounds how", () => {
+    // Set on the middle of a hex, it ends 0.35 m short of the middles of the two beside that.
+    const width = 2 * (APART - 0.35);
+    for (const q of [2, 5, 7, 11]) {
+      for (const turn of seating.turns) expect(lattice.under(thing(width, 0.5, turn, lattice.centreOf({ q, r: 8 })))).toHaveLength(1);
+    }
+  });
+
   it("closes the hexes a thing comes near the middle of, and no others", () => {
     const taken = lattice.under(thing(0.2, 0.2, 0, MIDDLE));
     expect(taken.map((hex) => lattice.centreOf(hex))).toEqual([MIDDLE]);

@@ -10,6 +10,8 @@ export const HEX_ACROSS = 1.2;
 export const HEX_SIZE = HEX_ACROSS / SQRT3;
 /** How near what stands on the board may come to a hex's centre before the whole hex counts as taken, in metres: about as far as a fighter standing there reaches. */
 const FIGHTER_ROOM = 0.35;
+/** How much nearer than that it has to come, in metres: sizes are round numbers, so many a thing ends right there, and rounding would close such a hex in one place and leave it open in another. */
+const A_HAIR = 1e-6;
 /** How much ground is left beyond the outermost hexes on each side of a board made for a number of them, in metres. */
 const RIM = 0.3;
 /** How far beside the middle of a hex's side a doorway may lie and still count as in it, in metres. */
@@ -112,7 +114,7 @@ export class HexLattice {
     // Each step from hex to hex goes at least the distance of two rows.
     const reach = Math.ceil((Math.hypot(footing.width, footing.depth) / 2 + metres) / (1.5 * this.size)) + 1;
     const steps = Array.from({ length: 2 * reach + 1 }, (_, step) => step - reach);
-    return steps.flatMap((dq) => steps.map((dr) => ({ q: middle.q + dq, r: middle.r + dr }))).filter((hex) => distanceTo(footing, this.centreOf(hex)) < metres);
+    return steps.flatMap((dq) => steps.map((dr) => ({ q: middle.q + dq, r: middle.r + dr }))).filter((hex) => distanceTo(footing, this.centreOf(hex)) < metres - A_HAIR);
   }
 }
 
