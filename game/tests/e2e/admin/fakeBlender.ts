@@ -31,7 +31,7 @@ const PICTURE_SETS: Readonly<Record<string, (out: string) => readonly string[]>>
   "prepare_views.py": (folder) => [...[0, 1, 2, 3].map((index) => join(folder, `view${index}.png`)), join(folder, "views.png")],
 };
 /** A dressed figure whose models make_one.py's stand-in gives to any other, and the looks it has one for: everybody, and only who had one before. */
-const DRESSED = { figure: "brute", looks: ["smooth", "pixel", "sculpted"], ofSome: ["clear"] } as const;
+const DRESSED = { figure: "brute", looks: ["smooth", "sculpted"], ofSome: ["clear"] } as const;
 /** clean_model.py's stand-ins: a model of the kind it is asked for. */
 const CLEANED = { part: model("parts", "sword.glb"), prop: model("props", "barrel.glb"), building: model("props", "house.glb") } as const;
 

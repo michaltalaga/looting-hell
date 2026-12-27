@@ -15,7 +15,6 @@ from bones import bones
 from brush import LINE_TONE, in_tone, lines, lit_tones
 from clothes import bare_feet
 from cut_down import MARGIN, Skin, decimate, read, unfold, upright
-from face import SOCKET
 from for_pixels import HEAD_CUT, HEAD_SIZE, KEYS_A_SECOND, MOST_BONES, SHINES, unwelded
 from forms import FAR, Clay, Form, trimmed
 from glb import Glb, GlbWriter
@@ -30,6 +29,8 @@ from stumps import Stump
 from weights import bone_shares
 from whole import MESH, Drawn, OnBones, clips_of, without, write_figure
 
+SOCKET = "socket_head"
+"""The bone that a head's face is measured from."""
 BODY = "body"
 """The piece that is the body itself: whatever covers it is sculpted with it."""
 HEADS = "head-"

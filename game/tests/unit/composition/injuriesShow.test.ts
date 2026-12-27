@@ -58,7 +58,7 @@ describe("the lasting injuries of the rules", () => {
     }
   });
 
-  it("go with a fighter into battle, and show there in every look that has marks for them", () => {
+  it("go with a fighter into battle, and show there in every look", () => {
     const ctx = context();
     const camp = mustered(ctx);
     const [first] = camp.musterSelection;
@@ -71,7 +71,7 @@ describe("the lasting injuries of the rules", () => {
     const { grimdark } = trialLooks({ read: () => Promise.reject(new Error("not drawn")), modelUrl: () => null }, openingOnBand(1280, 800));
     for (const look of grimdark) {
       const shown = look.figureOf({ fighter: hurt, warbandTypeId: roster.warbandTypeId, figure: battle.kindOf(hurt)?.figure ?? null, look: null, fitOf: () => null });
-      expect(shown?.injuries ?? [], look.id).toEqual(look.id.endsWith("old-figures") ? [] : LASTING);
+      expect(shown?.injuries ?? [], look.id).toEqual(LASTING);
     }
   });
 });

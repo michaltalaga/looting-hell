@@ -90,9 +90,6 @@ const drawnInHell = (light: HellLight): Setting3D => adriftInHell({ ...light, gr
 
 /** What each of the game's looks draws the figures on trial as, by its id. */
 const FIGURES_IN: ReadonlyMap<string, TrialFigures> = new Map(GAME_LOOKS.map(({ id, figures }) => [id, TRIAL_FIGURES[figures]]));
-/** The pixel look that is offered a second time with the figures made by script alone, to compare them with those sculpted for pixels. */
-const COMPARED_LOOK = "pixel-3";
-const OLD_FIGURES = { id: `${COMPARED_LOOK}-old-figures`, name: "Pixel 3 old figures", picture: `${BOARD_PICTURES}/${COMPARED_LOOK}-old-figures.webp` } as const;
 /** The game's looks in pixel art with figures of their own, each by the look here that draws in such pixels: that one is offered once more with those figures. */
 const WITH_OTHER_FIGURES = GAME_LOOKS.flatMap((look) => (look.manner === "pixel art" && look.figures !== "pixel" ? [{ ...look, drawnAs: pixelStyleId(look.squares) }] : []));
 
@@ -105,12 +102,11 @@ export function trialLooks(sources: LookSources, opening: OpeningSight, lens?: P
   };
 }
 
-/** The hex battle's looks, each drawing the figures on trial as made for it; one of them once more with the old figures, and some with figures of their own. In ordinary 3D the scenery is the one made grim, as the figures are. */
+/** The hex battle's looks, each drawing the figures on trial as made for it, and one of them once more for each look with figures of its own. In ordinary 3D the scenery is the one made grim, as the figures are. */
 function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper, lens?: PixelLens): readonly BoardLook[] {
   const looks = boardLooks(sources, { setting: adriftInHell(light), drawnSetting: drawnInHell(light), sights, lens, smoothModels: grimScenery });
   return [
     ...looks.map((look) => drawing(look, FIGURES_IN.get(look.id) ?? TRIAL_FIGURES.pixel)),
-    ...looks.filter(({ id }) => id === COMPARED_LOOK).map((look) => ({ ...drawing(look, TRIAL_FIGURES.pixelByScript), ...OLD_FIGURES })),
     ...WITH_OTHER_FIGURES.flatMap(({ id, name, figures, drawnAs }) => looks.filter((look) => look.id === drawnAs).map((look) => ({ ...drawing(look, TRIAL_FIGURES[figures]), id, name, picture: `${BOARD_PICTURES}/${id}.webp` }))),
   ];
 }

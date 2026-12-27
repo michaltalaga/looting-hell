@@ -20,7 +20,7 @@ def main(figure: str, folder: str) -> None:
     make_folders(out)
     print(make_figure(record, out), flush=True)
     make_moves([record], out, only_missing=True)
-    make_held([record], out, only_missing=True)
+    make_held(out, only_missing=True)
     write_made_from([record], out)
 
 
