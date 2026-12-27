@@ -325,6 +325,97 @@ describe("the hex battle's screen", () => {
     expect(tactics.battle.state.spent).toEqual(before.spent);
   });
 
+  describe("a fighter's details", () => {
+    /** Who a card was made for, in the order asked. */
+    let made: string[];
+    const shown = () => root.querySelector(".tactics-details [data-card]")?.getAttribute("data-card") ?? null;
+    const details = () => button("Details");
+    const press = (code: string, on: Element = canvas()) => on.dispatchEvent(new KeyboardEvent("keydown", { code, bubbles: true, cancelable: true }));
+
+    beforeEach(() => {
+      made = [];
+      screen.offerDetails((fighterId) => {
+        made.push(fighterId);
+        const card = document.createElement("div");
+        card.dataset["card"] = fighterId;
+        return card;
+      });
+    });
+
+    it("are offered only where there are cards to show", () => {
+      expect(details().hidden).toBe(false);
+      close();
+      open();
+      expect(details().hidden).toBe(true);
+      const [first] = own() as [BattleFighter];
+      chipOf(first).dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+      expect(shown()).toBeNull();
+    });
+
+    it("open by the button on whoever is picked, or the first of several, and close by it, by the cross or by Escape", () => {
+      const [first, second] = own() as [BattleFighter, BattleFighter];
+      expect(shown()).toBeNull();
+      details().click();
+      expect(shown()).toBe(first.id);
+      expect(details().getAttribute("aria-pressed")).toBe("true");
+      expect(root.querySelector(".tactics")?.hasAttribute("data-details"), "the rest gives way").toBe(true);
+      details().click();
+      expect(shown()).toBeNull();
+      expect(root.querySelector(".tactics")?.hasAttribute("data-details")).toBe(false);
+      chipOf(second).click();
+      expect(shown(), "picking alone opens nothing").toBeNull();
+      details().click();
+      expect(shown()).toBe(second.id);
+      (root.querySelector('.tactics-details [aria-label="Close"]') as HTMLButtonElement).click();
+      expect(shown()).toBeNull();
+      details().click();
+      press("Escape", details());
+      expect(shown()).toBeNull();
+      expect(details().getAttribute("aria-pressed")).toBe("false");
+    });
+
+    it("open on somebody by a right click on their portrait, those picked staying so", () => {
+      const [, second] = own() as [BattleFighter, BattleFighter];
+      const before = picked();
+      const click = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+      chipOf(second).dispatchEvent(click);
+      expect(click.defaultPrevented, "no menu of the browser's").toBe(true);
+      expect(shown()).toBe(second.id);
+      expect(picked()).toEqual(before);
+    });
+
+    it("once open, follow whoever is picked or clicked last, one who has acted too, and are made again only then", async () => {
+      await untilReady();
+      const [first, second, third] = own() as [BattleFighter, BattleFighter, BattleFighter];
+      details().click();
+      press("Tab");
+      press("Tab");
+      expect(shown()).toBe(second.id);
+      begin(tactics.battle);
+      chipOf(first).click();
+      button("End activation").click();
+      chipOf(third).click();
+      expect(shown()).toBe(third.id);
+      const asked = made.length;
+      for (let frame = 0; frame < 5; frame += 1) screen.frame(0.1);
+      expect(made).toHaveLength(asked);
+      expect(chipOf(first).className).toContain("standing-spent");
+      chipOf(first).click();
+      expect(shown()).toBe(first.id);
+    });
+
+    it("are drawn anew once the battle is drawn another way", () => {
+      const [first] = own() as [BattleFighter];
+      details().click();
+      screen.wear(LOOKS[1] as BoardLook);
+      expect(made).toEqual([first.id, first.id]);
+      expect(shown()).toBe(first.id);
+      details().click();
+      screen.wear(LOOKS[0] as BoardLook);
+      expect(made).toHaveLength(2);
+    });
+  });
+
   it("goes on to the next fighter by Tab and back by Shift and Tab, and picks everybody by Ctrl and A, on the board or after a click on a portrait, and leaves Tab alone among the buttons", async () => {
     await untilReady();
     const [first, second] = own() as [BattleFighter, BattleFighter];

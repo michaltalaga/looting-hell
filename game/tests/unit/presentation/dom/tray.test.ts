@@ -28,6 +28,18 @@ describe("a tray", () => {
     expect(tray.isOpen).toBe(true);
   });
 
+  it("is closed by Escape, which only does something else at the next press", () => {
+    const heard: Event[] = [];
+    document.body.addEventListener("keydown", (event) => heard.push(event), { once: true });
+    const escape = () => tray.element.querySelector("button")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    toggle();
+    escape();
+    expect(tray.isOpen).toBe(false);
+    expect(heard).toHaveLength(0);
+    escape();
+    expect(heard).toHaveLength(1);
+  });
+
   it("listens to the page only while it is open, so those thrown away with their screens don't pile up there", () => {
     const [heard, unheard] = [vi.spyOn(document, "addEventListener"), vi.spyOn(document, "removeEventListener")];
     const other = new Tray("another");

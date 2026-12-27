@@ -11,8 +11,9 @@
   visibility: hidden;
 }
 
-/* The parchments of a splash's titles and fighters' portraits, which each build scales its own way, are left out of their boxes. */
+/* The parchments of a splash's titles and fighters' pictures, which each build scales its own way, are left out of their boxes. */
 .splash-lettering img,
+.fighter-card-figure img,
 .portrait img {
   object-position: 200vw;
 }

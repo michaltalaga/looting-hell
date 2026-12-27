@@ -3,10 +3,10 @@
   z-index: 20;
 }
 /* While the battle opens, and once it is over, only its splash and the field show. */
-.tactics :is(.battle-bar-slot, .side-slot, .storey-picker, .battle-hint-slot, .battle-tags, .frame-rate) {
+.tactics :is(.battle-bar-slot, .side-slot, .storey-picker, .battle-hint-slot, .battle-tags, .frame-rate, .tactics-details) {
   transition: opacity 0.5s, visibility 0.5s;
 }
-.tactics:is([data-ending], [data-opening]:not([data-opening="over"])) :is(.battle-bar-slot, .side-slot, .storey-picker, .battle-hint-slot, .battle-tags, .frame-rate, .walking-sign) {
+.tactics:is([data-ending], [data-opening]:not([data-opening="over"])) :is(.battle-bar-slot, .side-slot, .storey-picker, .battle-hint-slot, .battle-tags, .frame-rate, .walking-sign, .tactics-details) {
   opacity: 0;
   visibility: hidden;
 }

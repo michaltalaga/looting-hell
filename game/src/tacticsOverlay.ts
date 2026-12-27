@@ -9,6 +9,7 @@ import type { BattleEncounter } from "./domain/contracts/battleEncounter";
 import type { BattleReadyRoster } from "./domain/contracts/battleReadyRoster";
 import type { BattleReport } from "./domain/contracts/battleReport";
 import type { RepeatableRandom } from "./domain/ports/randomSource";
+import type { CardOf } from "./presentation/battle/tactics/fighterDetails";
 import type { SplashListener } from "./presentation/sound/splashSounds";
 import { siteFiles } from "./siteFiles";
 
@@ -23,6 +24,8 @@ export interface MissionHost {
   readonly injuries: readonly PickedInjury[] | null;
   /** Whether the player may go back to earlier moments of the battle. */
   readonly goesBack: boolean;
+  /** The camp's card of one of the team. */
+  readonly cardOf: CardOf;
 }
 
 /**
@@ -30,7 +33,7 @@ export interface MissionHost {
  * draws it grimdark, and changes with it. Resolves with the battle's report once the player leaves the field; one that can't
  * start leaves nothing lying over the camp.
  */
-export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleEncounter | undefined, { random, options, sounds, announce, injuries, goesBack }: MissionHost): Promise<BattleReport> {
+export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleEncounter | undefined, { random, options, sounds, announce, injuries, goesBack, cardOf }: MissionHost): Promise<BattleReport> {
   const looks = (await battleLooks(siteFiles)).grimdark;
   /** What to put away as the battle is left, in the order it was set up. */
   const setUp: (() => void)[] = [];
@@ -41,6 +44,7 @@ export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleE
     const { screen, dispose } = battleScreen(host, { look: boardLookIn(looks, options.look.chosen), warbandTypeId: roster.warbandTypeId, place: encounter?.name ?? "", announce, options });
     setUp.push(dispose);
     setUp.push(options.look.listen((chosen) => screen.wear(boardLookIn(looks, chosen))));
+    screen.offerDetails(cardOf);
     return await new Promise((resolve) => {
       const tactics = composeTactics({
         roster,

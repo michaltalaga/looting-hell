@@ -30,7 +30,10 @@
   min-width: 0;
   min-height: 36px;
 }
-/* Opened, they take their room from the figure under them, all of it in a low window, so the card still needs no scroll: the camp behind shows the fighter as they are now. */
+/* Opened, they take their room from what the fighter brings into a battle and from the figure under them, all of it in a low window, so the card still needs no scroll: the camp behind shows the fighter as they are now. */
+.fighter-card:has(.status-panel:not([hidden])) .fighter-facts {
+  display: none;
+}
 .fighter-card:has(.status-panel:not([hidden])) .fighter-card-figure {
   height: 110px;
 }

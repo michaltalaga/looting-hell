@@ -52,6 +52,8 @@ The band is always at hand as a list of small portraits, each fighter in the sam
 
 The enemies in sight have portraits too, at the top right (Michal, 27 December 2026: like his band's), by the same code: they come and go with the sight of them, the line over them says how many they are, or who the one pointed at is and whether they know of the band, and a click takes the view to them. Pointing at any portrait lights its fighter up on the board.
 
+What one of them has, their weapons above all, is a click away: a button under the portraits, or a right click on one, lays the camp's own card of that fighter over the board (Michal, 27 December 2026: the same panel as in the camp for now, to be reworked later). It holds what they fight with here, what the camp's buildings add too. The battle goes on beside it, and it follows whoever is picked or clicked. The campaign makes the card, so `/trial`, which has no campaign, offers none.
+
 Whoever makes the game may end a battle as they like (Michal, 25 December 2026), to see what comes after without fighting for it: a wrench beside the band picks who wins, and for each fighter whether they stand, which injury they fall to or that the dice tell. The battle waits meanwhile, and it can be ended before any fight too. Everything after is what a battle that came out so would bring; the report only names the injuries that are settled, and the rules roll the rest.
 
 The camera is moved as in the camp, with the same buttons (`camps.md`, "The player looks about freely"), but turns all the way round, as nothing on a battlefield has a bare back. Only the left button gives orders, so none is given by a press meant to turn the view.
