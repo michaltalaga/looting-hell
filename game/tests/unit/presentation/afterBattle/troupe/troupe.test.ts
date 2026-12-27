@@ -21,6 +21,9 @@ const UP = roundRoom(0.36, 1.75);
 const LYING: Room = [{ band: 0, from: { x: 0, z: -0.8 }, to: { x: 0, z: 0.6 }, reach: 0.25 }];
 const CHEST: Room = [0, 1, 2].map((band) => ({ band, from: { x: -0.2, z: 0 }, to: { x: 0.2, z: 0 }, reach: 0.42 }));
 const rooms: Rooms = (_id, poses) => (poses.some(isDown) ? LYING : UP);
+/** Here whoever gets up sweeps the ground on both sides with a long gun. */
+const SWEEP: Room = [{ band: 0, from: { x: -0.8, z: 0 }, to: { x: 0.8, z: 0 }, reach: 0.45 }];
+const withLongGuns: Rooms = (id, poses) => (poses.some(({ clip }) => clip === "get-up") ? [...LYING, ...SWEEP] : rooms(id, poses));
 /** People are looked at only every so often on their way: they may be so much further in between, in metres. */
 const LEEWAY = 0.02;
 /** Whoever throws something in stands no further from the chest than this, in metres. */
@@ -38,11 +41,11 @@ interface Field {
 }
 
 /** So many of a band lined up, the first of them fallen. */
-function field(people: number, fell: number, { aspect = WIDE, loot = true, hasMoves = true } = {}): Field {
+function field(people: number, fell: number, { aspect = WIDE, loot = true, hasMoves = true, take = rooms } = {}): Field {
   const who = Array.from({ length: people }, (_, index) => ({ id: `f${index}`, fell: index < fell, leads: index === 0 }));
   const { spots, chest } = lineUp(who, aspect, passageFor(rooms, who.map(({ id }) => id)));
   const members = who.map(({ id, fell: down }) => ({ id, fell: down, fate: null, hasMoves, spot: spots.get(id)! }));
-  return { troupe: new Troupe(members, loot ? { at: chest, room: () => roomThere(CHEST, chest) } : null, walker, rooms), spots, chest, fallen: who.filter(({ fell: down }) => down).map(({ id }) => id) };
+  return { troupe: new Troupe(members, loot ? { at: chest, room: () => roomThere(CHEST, chest) } : null, walker, take), spots, chest, fallen: who.filter(({ fell: down }) => down).map(({ id }) => id) };
 }
 
 const roomOf = (stance: Stance) => roomThere(rooms("anybody", [stance.pose]), stance);
@@ -75,6 +78,15 @@ describe("finding out about a fallen fighter", () => {
     expect(now.get("f0")?.pose.clip).toBe("cling");
     // The others stay as they are, on the ground or on their feet.
     for (const [id, stance] of now) if (id !== "f0" && id !== comrade![0]) expect(stance).toEqual(troupe.at(0).get(id));
+  });
+
+  it("has them kneel clear of a long gun that the fallen one gets up with, no further off than it takes", () => {
+    const { troupe, spots } = field(6, 1, { take: withLongGuns });
+    const there = troupe.attend("f0", 0);
+    const comrade = [...troupe.at(there).values()].find(({ pose }) => pose.clip === "tend")!;
+    const spot = spots.get("f0")!;
+    expect(between(roomThere(UP, comrade), roomThere(SWEEP, spot))).toBeGreaterThan(0);
+    expect(apart(comrade, spot)).toBeLessThan(1.7);
   });
 
   it("has the dead go limp and stay so, with their comrade bowed over them", () => {

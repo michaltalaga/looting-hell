@@ -45,8 +45,8 @@ export interface Throw {
 
 /** Places nearer to each other than this are one, in metres. */
 const SAME_PLACE = 0.2;
-/** Where a comrade kneels: beside the chest of the fallen one, as near as this and no further than that, or a little up or down from it, in metres. */
-const BESIDE = { nearest: 0.5, furthest: 1.1, step: 0.05, along: [-0.3, -0.45, -0.15, -0.6, 0] } as const;
+/** Where a comrade kneels: beside the chest of the fallen one, as near as this and no further than that, or a little up or down from it, in metres. Whoever gets up with something long, such as an arquebus, needs them as far off as 1.5 m. */
+const BESIDE = { nearest: 0.5, furthest: 1.6, step: 0.05, along: [-0.3, -0.45, -0.15, -0.6, 0] } as const;
 /** How many rounds of steps somebody takes a second: to a fallen comrade, with full pockets, and where many wait to empty theirs. */
 const PACE = { worried: 1.25, laden: 1.05, queueing: 1.3 } as const;
 /** From this many on, they are many. */
