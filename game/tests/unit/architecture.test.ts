@@ -1,7 +1,8 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { importsOf, sourceFiles } from "./support/sourceFiles";
 
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "../../src");
 /** The files the site serves as they are. */
@@ -26,19 +27,6 @@ const BABYLON_PACKAGES = /^@babylonjs\//;
 /** Entry points wire real objects together, so they may import anything. */
 const ENTRY_POINTS = ["main.ts", "title.ts", "games.ts", "tacticsOverlay.ts", "trial.ts", "localEditing.ts"];
 
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return sourceFiles(path);
-    return path.endsWith(".ts") ? [path] : [];
-  });
-}
-
-function imports(file: string): string[] {
-  const text = readFileSync(file, "utf8");
-  return [...text.matchAll(/(?:import|export)[^"']*?from\s+["']([^"']+)["']|import\s+["']([^"']+)["']/g)].map((match) => match[1] ?? match[2] ?? "");
-}
-
 function layerOf(path: string): string {
   return relative(SRC, path).split(/[\\/]/)[0] ?? "";
 }
@@ -50,7 +38,7 @@ describe("architecture", () => {
     const layer = layerOf(file);
     const allowed = ALLOWED[layer];
     expect(allowed, `no rule for layer ${layer}`).toBeDefined();
-    for (const specifier of imports(file)) {
+    for (const specifier of importsOf(file)) {
       if (!specifier.startsWith(".")) {
         const babylonAllowed = BABYLON_FOLDERS.some((folder) => relative(SRC, file).startsWith(folder)) && BABYLON_PACKAGES.test(specifier);
         expect(babylonAllowed, `${relative(SRC, file)} imports the package ${specifier}`).toBe(true);
@@ -75,7 +63,7 @@ describe("architecture", () => {
   it("keeps each theme to its own folder", () => {
     for (const file of files.filter((f) => layerOf(f) === "themes")) {
       const theme = relative(SRC, file).split(/[\\/]/)[1];
-      for (const specifier of imports(file)) {
+      for (const specifier of importsOf(file)) {
         const target = relative(SRC, resolve(dirname(file), specifier)).split(/[\\/]/);
         if (target[0] === "themes") expect(target[1], relative(SRC, file)).toBe(theme);
       }
