@@ -13,16 +13,20 @@ const box = (left: number, foot: number, right: number, top: number, turned = fa
   return turned ? corners.toReversed() : corners;
 };
 
-/** A font of one letter, a post "I", as wide as it is given. */
-function fontOfAPost(width: number, advanceWidth: number) {
+/** A letter that is a post, as high and wide as it is given. */
+function aPost(letter: string, { width, height, advanceWidth }: { width: number; height: number; advanceWidth: number }) {
   const path = new opentype.Path();
   path.moveTo(0, 0);
   path.lineTo(width, 0);
-  path.lineTo(width, 700);
-  path.lineTo(0, 700);
+  path.lineTo(width, height);
+  path.lineTo(0, height);
   path.close();
-  const glyphs = [new opentype.Glyph({ name: ".notdef", unicode: 0, advanceWidth: 100, path: new opentype.Path() }), new opentype.Glyph({ name: "I", unicode: 73, advanceWidth, path })];
-  return new opentype.Font({ familyName: "Posts", styleName: "Regular", unitsPerEm: UNITS_PER_EM, ascender: 800, descender: -200, glyphs });
+  return new opentype.Glyph({ name: letter, unicode: letter.codePointAt(0) ?? 0, advanceWidth, path });
+}
+
+function fontOf(...letters: readonly opentype.Glyph[]) {
+  const missing = new opentype.Glyph({ name: ".notdef", unicode: 0, advanceWidth: 100, path: new opentype.Path() });
+  return new opentype.Font({ familyName: "Posts", styleName: "Regular", unitsPerEm: UNITS_PER_EM, ascender: 800, descender: -200, glyphs: [missing, ...letters] });
 }
 
 describe("ink in pixels", () => {
@@ -47,7 +51,7 @@ describe("ink in pixels", () => {
 
 describe("a font cut into pixels", () => {
   it("holds the letters asked for that the font has, in whole pixels, under a name of its own", () => {
-    const cut = cutIntoPixels(fontOfAPost(130, 260), ["I", "I", "Q"], CUT);
+    const cut = cutIntoPixels(fontOf(aPost("I", { width: 130, height: 700, advanceWidth: 260 })), ["I", "I", "Q"], CUT);
     const unitsPerPixel = cut.unitsPerEm / CUT.pixelsPerEm;
     const letter = cut.charToGlyph("I");
 
@@ -55,5 +59,15 @@ describe("a font cut into pixels", () => {
     expect(cut.hasChar("Q")).toBe(false);
     expect(letter.advanceWidth).toBe(3 * unitsPerPixel);
     expect(letter.getBoundingBox()).toMatchObject({ x1: 0, y1: 0, x2: unitsPerPixel, y2: 7 * unitsPerPixel });
+  });
+
+  it("draws a character as another where told to", () => {
+    const font = fontOf(aPost("I", { width: 130, height: 700, advanceWidth: 260 }), aPost("l", { width: 300, height: 900, advanceWidth: 400 }));
+    const cut = cutIntoPixels(font, ["I", "l"], { ...CUT, writtenAs: new Map([["l", "I"]]) });
+    const [letter, drawnAs] = [cut.charToGlyph("l"), cut.charToGlyph("I")];
+
+    expect(letter.unicode).toBe("l".codePointAt(0));
+    expect(letter.getBoundingBox()).toEqual(drawnAs.getBoundingBox());
+    expect(letter.advanceWidth).toBe(drawnAs.advanceWidth);
   });
 });

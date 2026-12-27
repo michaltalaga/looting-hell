@@ -11,12 +11,12 @@ const LETTER_FOOT = 0.8;
 const SIGN_SINKS = 0.15;
 const NAIL = { iron: "#241c17", shine: "#a79a8c" } as const;
 
-/** A kind of line on a sheet: how far in from the sheet's sides it keeps, how large its letters are, how far apart its lines, their weight and colour. */
+/** A kind of line on a sheet: how far in from the sheet's sides it keeps, its font, how large its letters are, how far apart its lines, and their colour. */
 interface Line {
   readonly margin: number;
+  readonly font: string;
   readonly size: number;
   readonly step: number;
-  readonly weight: string;
   readonly colour: string;
 }
 
@@ -35,7 +35,6 @@ export interface SheetStyle {
   readonly prize: Line;
   /** The sign of gold before a sum: where its picture is, already in the sheets' look, how high it is, and how far from the sum. */
   readonly sign: { readonly picture: string; readonly high: number; readonly gap: number };
-  readonly font: string;
   /** Changes a picture drawn at its size on the sheet into what is put there; a print then has nothing where its paper was. */
   readonly finish?: (picture: CanvasImageSource, kind: PictureKind, place: Size) => CanvasImageSource;
 }
@@ -78,13 +77,13 @@ export function paintSheets(missions: readonly MissionCardModel[], artOf: (missi
 }
 
 function paintSheet(context: CanvasRenderingContext2D, mission: MissionCardModel, { paper, print, sign }: SheetArt, sheet: Size, style: SheetStyle): void {
-  const { margin, top, foot, gap, font, finish } = style;
+  const { margin, top, foot, gap, finish } = style;
   const middle = sheet.wide / 2;
   context.drawImage(finish?.(paper, "paper", sheet) ?? paper, 0, 0, sheet.wide, sheet.high);
   const signSize = whole(sign, { wide: Number.POSITIVE_INFINITY, high: style.sign.high });
   const signRoom = (hasSign: boolean) => (hasSign ? signSize.wide + style.sign.gap : 0);
   const rowsOf = (words: string, line: Line, isSum = false): readonly Row[] => {
-    context.font = `${line.weight} ${line.size}px ${font}`;
+    context.font = `${line.size}px ${line.font}`;
     return wrapped(words, sheet.wide - 2 * line.margin - signRoom(isSum), (part) => context.measureText(part).width).map((row, index) => ({ words: row, hasSign: isSum && index === 0 }));
   };
   const write = (rows: readonly Row[], line: Line, from: number) => {

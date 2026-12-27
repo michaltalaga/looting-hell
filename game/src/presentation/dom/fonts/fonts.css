@@ -34,25 +34,51 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "Jim Nightshade";
-  src: url(jim-nightshade.woff2) format("woff2");
+  font-family: "Charm";
+  src: url(charm-700.woff2) format("woff2");
+  /* Its one weight here serves all, so that a browser never thickens it further. */
+  font-weight: 100 900;
   font-display: swap;
 }
 
-/* Jim Nightshade in whole pixels, made by `npm run bake:font`. */
+/* Charm in whole pixels, so many to its size, made by `npm run bake:font`. */
 @font-face {
-  font-family: "Quill in pixels";
-  src: url(quill-in-pixels.otf) format("opentype");
+  font-family: "Quill in pixels 16";
+  src: url(quill-in-pixels-16.otf) format("opentype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Quill in pixels 18";
+  src: url(quill-in-pixels-18.otf) format("opentype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Quill in pixels 21";
+  src: url(quill-in-pixels-21.otf) format("opentype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Quill in pixels 24";
+  src: url(quill-in-pixels-24.otf) format("opentype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Quill in pixels 28";
+  src: url(quill-in-pixels-28.otf) format("opentype");
   font-display: swap;
 }
 
 :root {
   /* All that is printed: texts, headings, names, numbers and buttons. */
   --print: "Grenze", Georgia, serif;
-  /* What somebody in the game's world wrote by hand, such as the missions' sheets. Its letters are small: give them a larger size. */
-  --quill: "Jim Nightshade", "Palatino Linotype", cursive;
-  /* The same where the sheets are pixel art: sharp only at a size that gives each of its 22 pixels whole ones of the screen (`parchmentBoard.css`). */
-  --pixel-quill: "Quill in pixels", "Jim Nightshade", cursive;
+  /* What somebody in the game's world wrote by hand, such as the missions' sheets. */
+  --quill: "Charm", "Palatino Linotype", cursive;
+  /* The same where the sheets are pixel art, cut into so many pixels to its size: sharp only at a whole number of times that size (`parchmentBoard.css`). */
+  --pixel-quill-16: "Quill in pixels 16", "Charm", cursive;
+  --pixel-quill-18: "Quill in pixels 18", "Charm", cursive;
+  --pixel-quill-21: "Quill in pixels 21", "Charm", cursive;
+  --pixel-quill-24: "Quill in pixels 24", "Charm", cursive;
+  --pixel-quill-28: "Quill in pixels 28", "Charm", cursive;
 }
 
 /* A browser gives buttons and fields a font of its own unless told otherwise. */

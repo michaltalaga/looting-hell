@@ -1,11 +1,11 @@
 {
-  "jim-nightshade": {
-    "file": "jim-nightshade.ttf",
-    "name": "Jim Nightshade 1.000",
-    "by": "Brian J. Bonislawsky (Astigmatic)",
-    "licence": "SIL Open Font License 1.1: free to use, change and ship; a changed font may not be called \"Jim Nightshade\"",
-    "page": "https://fonts.google.com/specimen/Jim+Nightshade",
-    "downloaded": "2026-12-26",
-    "sha256": "65ce8061d5d24551c18662eff1ef30ecbb0b46dc12ee53bd7135847cadbb0f46"
+  "charm-bold": {
+    "file": "charm-bold.ttf",
+    "name": "Charm Bold 1.001",
+    "by": "Cadson Demak",
+    "licence": "SIL Open Font License 1.1: free to use, change and ship",
+    "page": "https://fonts.google.com/specimen/Charm",
+    "downloaded": "2026-12-27",
+    "sha256": "75ebbd6a8b692d3257bba668c99316e2ee278d0db74ef624cdc38ae4daa82de3"
   }
 }

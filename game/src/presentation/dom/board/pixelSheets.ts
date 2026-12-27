@@ -3,11 +3,11 @@ import { goldPicture } from "../paintedIcons";
 import type { MissionPictures, SheetStrip } from "./missionBoardView";
 import type { Colour, Paints } from "./pixels";
 import { pixelled } from "./pixels";
-import type { PaintTools, SheetDrawing } from "./sheetDrawing";
-import { pageFont, paintedStrip } from "./sheetDrawing";
+import type { PaintTools, SheetDrawing, Unwritten } from "./sheetDrawing";
+import { inFonts, paintedStrip } from "./sheetDrawing";
 import type { SheetHang } from "./sheetHang";
 import { hangOf } from "./sheetHang";
-import type { PictureKind, SheetStyle } from "./sheetPainter";
+import type { PictureKind } from "./sheetPainter";
 
 const colour = (hex: string): Colour => [1, 3, 5].map((from) => Number.parseInt(hex.slice(from, from + 2), 16)) as unknown as Colour;
 
@@ -26,8 +26,8 @@ const LOOKED_AT: Readonly<Record<PictureKind, number>> = { paper: 1, print: 4 };
 /** So many painted pictures are kept: more than are ever seen at once. */
 const MOST_KEPT = 48;
 
-/** How the sheets seen from across the camp are painted, in pixels: as `parchmentBoard.css` lays out those on the page, in pixels as large as those of a name's letters there. */
-const FROM_AFAR: Omit<SheetStyle, "font" | "finish"> = {
+/** How the sheets seen from across the camp are painted, in pixels: as `parchmentBoard.css` lays out those on the page, each line in the cut of the quill's letters that is as many pixels large. */
+const FROM_AFAR: Unwritten = {
   wide: 144,
   pointsPerUnit: 1,
   margin: 13,
@@ -35,8 +35,8 @@ const FROM_AFAR: Omit<SheetStyle, "font" | "finish"> = {
   foot: 16,
   gap: 2,
   nail: { down: 9, size: 6 },
-  name: { margin: 11, size: 22, step: 18, weight: "400", colour: "#1c110b" },
-  prize: { margin: 11, size: 22, step: 18, weight: "400", colour: "#8f2616" },
+  name: { margin: 9, size: 21, step: 20, colour: "#1c110b" },
+  prize: { margin: 9, size: 16, step: 17, colour: "#8f2616" },
   sign: { picture: goldPicture("pixel-3"), high: 13, gap: 2 },
 };
 
@@ -71,12 +71,8 @@ export class PixelSheets implements SheetDrawing {
   }
 
   strip(missions: readonly MissionCardModel[], pictures: MissionPictures): Promise<SheetStrip | null> {
-    const style: SheetStyle = {
-      ...FROM_AFAR,
-      font: pageFont("--pixel-quill"),
-      finish: (picture, kind, { wide, high }) => this.pixelArt(picture, kind, wide, high),
-    };
-    return paintedStrip(missions, pictures, this, style, this.tools);
+    const style = inFonts(FROM_AFAR, { name: "--pixel-quill-21", prize: "--pixel-quill-16" });
+    return paintedStrip(missions, pictures, this, { ...style, finish: (picture, kind, { wide, high }) => this.pixelArt(picture, kind, wide, high) }, this.tools);
   }
 
   /** A canvas that shows a picture as pixel art, in as many pixels as the page gives it room for. */

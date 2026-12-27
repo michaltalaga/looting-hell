@@ -64,8 +64,8 @@
   padding: 40px 30px 30px;
   color: var(--ink);
   font-family: var(--quill);
-  font-size: 1.25rem;
-  line-height: 1.2;
+  font-size: 1.1rem;
+  line-height: 1.25;
   filter: drop-shadow(0 10px 10px rgb(0 0 0 / 0.6));
   isolation: isolate;
 }
@@ -94,9 +94,9 @@
   box-shadow: 1px 4px 4px rgb(0 0 0 / 0.55);
 }
 .quest-sheet h2 {
-  font-size: 1.95rem;
+  font-size: 1.7rem;
   font-weight: 400;
-  line-height: 1;
+  line-height: 1.05;
   text-align: center;
   text-wrap: balance;
 }
@@ -114,9 +114,8 @@
 }
 .quest-prize {
   color: var(--ink-red);
-  font-size: 1.45rem;
-  font-weight: 700;
-  line-height: 1.05;
+  font-size: 1.3rem;
+  line-height: 1.1;
   text-align: center;
   text-wrap: balance;
 }
@@ -133,7 +132,7 @@
 .quest-intel,
 .quest-guard-groups {
   color: var(--ink-faded);
-  font-size: 1.1rem;
+  font-size: 1rem;
 }
 .quest-tale {
   color: var(--ink-faded);
@@ -162,14 +161,14 @@
   will-change: transform, opacity;
 }
 .quest-offer h2 {
-  font-size: calc(11.8 * var(--part));
+  font-size: calc(10.8 * var(--part));
 }
 .quest-offer .quest-picture {
   flex: 1 1 0;
   min-height: 0;
 }
 .quest-offer .quest-prize {
-  font-size: calc(9 * var(--part));
+  font-size: calc(8.5 * var(--part));
 }
 /* The whole sheet takes the click. */
 .quest-open {
@@ -198,14 +197,14 @@
 .quest-details {
   position: absolute;
   inset: 0 auto 0 0;
-  width: 118%;
+  width: max(118%, var(--least-width, 0px));
   height: fit-content;
   min-height: 88%;
   margin-block: auto;
   justify-content: center;
   align-items: center;
   gap: 14px;
-  font-size: max(1.15rem, calc(7.4 * var(--part)));
+  font-size: max(1.05rem, calc(6.6 * var(--part)));
   padding: 34px 30px 30px calc(8% + 34px);
   opacity: 0;
   visibility: hidden;
@@ -220,35 +219,34 @@
 .open .quest-details {
   opacity: 1;
   visibility: visible;
-  transform: translateX(76%);
+  transform: translateX(calc(0.9 * var(--width)));
   transition-delay: 0s;
 }
 .open.slides-left .quest-details {
-  transform: translateX(-76%);
+  transform: translateX(calc(-0.9 * var(--width)));
 }
 .quest-refusal {
   color: var(--ink-red);
   text-align: center;
 }
 
-/* The sheets as pixel art: paper and prints in the art pixels of the camp behind them (12px is a whole number of those, whether 2, 3 or 4 wide). Letters of that size would be too large to fit, so they are in finer pixels, as large as the sheet has room for: a font looks sharp only at a whole number (or, where that is too few to choose from, a whole and a half) of page pixels to each of its own, of which there are 22 to the size of the quill's. */
+/* The sheets as pixel art: paper and prints in the art pixels of the camp behind them (12px is a whole number of those, whether 2, 3 or 4 wide). Letters as coarse as the largest of those would be too large to fit, so theirs are 1 or 2 page pixels wide, never one and a half, which made strokes thick here and thin there. The quill's letters are cut into pixels at several sizes, and each line takes the cut that fills its room: its size is one or two times the number in the cut's name. */
 .quest-place:has(.in-pixels) {
   --width: round(down, var(--room), 12px);
-  --name-pixel: round(down, calc(var(--width) / 144), 0.5px);
-  --prize-pixel: round(down, calc(var(--width) / 155), 0.5px);
-  --word-pixel: max(1px, round(down, calc(var(--width) / 200), 0.5px));
   height: round(calc(1.35 * var(--width)), 12px);
   transform: translateY(round(calc(var(--drop) * var(--width)), 1px));
+  container: sheet / inline-size;
 }
 .quest-sheet.in-pixels {
-  --quill: var(--pixel-quill);
-  font-size: calc(22 * var(--word-pixel, 1px));
-  line-height: calc(21 * var(--word-pixel, 1px));
+  font: 21px/21px var(--pixel-quill-21);
 }
-/* Small print is no smaller here, nor bold: either would blur its pixels. */
+/* Where the sheets are small their letters are large beside them, so what is known of a mission gets a wider sheet instead of one that reaches over the button below. */
+.quest-details.in-pixels {
+  --least-width: 300px;
+}
+/* Small print is no smaller here: that would blur its pixels. */
 .quest-sheet.in-pixels :is(.quest-intel, .quest-guard-groups, .bill-part, .bill-kept) {
   font-size: inherit;
-  font-weight: 400;
 }
 .in-pixels .quest-paper {
   position: absolute;
@@ -264,14 +262,53 @@
 }
 .in-pixels h2 {
   margin-inline: calc(-1.5 * var(--part, 0px));
-  font-size: calc(22 * var(--name-pixel, 1.5px));
-  line-height: calc(18 * var(--name-pixel, 1.5px));
+  font: 28px/29px var(--pixel-quill-28);
 }
 .in-pixels .quest-prize {
   margin-inline: calc(-1.5 * var(--part, 0px));
-  font-size: calc(22 * var(--prize-pixel, 1.5px));
-  font-weight: 400;
-  line-height: calc(22 * var(--prize-pixel, 1.5px));
+  font: 24px/26px var(--pixel-quill-24);
+}
+/* Letters grow and shrink with the sheets on the board. */
+@container sheet (max-width: 204px) {
+  .in-pixels h2 {
+    font: 21px/21px var(--pixel-quill-21);
+  }
+  .in-pixels .quest-prize {
+    font: 18px/19px var(--pixel-quill-18);
+  }
+}
+@container sheet (min-width: 264px) {
+  .quest-sheet.in-pixels {
+    font: 24px/26px var(--pixel-quill-24);
+  }
+  .in-pixels h2 {
+    font: 32px/34px var(--pixel-quill-16);
+  }
+  .in-pixels .quest-prize {
+    font: 28px/30px var(--pixel-quill-28);
+  }
+}
+@container sheet (min-width: 312px) {
+  .quest-sheet.in-pixels {
+    font: 28px/30px var(--pixel-quill-28);
+  }
+  .in-pixels h2 {
+    font: 36px/38px var(--pixel-quill-18);
+  }
+  .in-pixels .quest-prize {
+    font: 32px/34px var(--pixel-quill-16);
+  }
+}
+@container sheet (min-width: 372px) {
+  .quest-sheet.in-pixels {
+    font: 32px/34px var(--pixel-quill-16);
+  }
+  .in-pixels h2 {
+    font: 42px/42px var(--pixel-quill-21);
+  }
+  .in-pixels .quest-prize {
+    font: 36px/38px var(--pixel-quill-18);
+  }
 }
 .quest-sheet.in-pixels:not(.quest-details)::before {
   top: 12px;
@@ -304,6 +341,14 @@
   }
   .quest-place:is(*, :has(.in-pixels)) {
     transform: none;
+    container-type: normal;
+  }
+  /* A phone's sheets are small too, but can't be asked for their width: what is laid over the window would then keep within them. */
+  .quest-offer.in-pixels h2 {
+    font: 21px/21px var(--pixel-quill-21);
+  }
+  .quest-offer.in-pixels .quest-prize {
+    font: 18px/19px var(--pixel-quill-18);
   }
   /* Beside a sheet there is no room: what is known of it comes up from the foot of the screen. */
   .quest-details,
