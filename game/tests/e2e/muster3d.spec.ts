@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { KIT_LAYOUT, chooseMission, lineUp, musterView, setOut, takeMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
+import { WHOLE } from "./inSight.ts";
 import { startGame } from "./newGame.ts";
 import { GLOW, glowOfHell } from "./pictures.ts";
 
@@ -33,7 +34,7 @@ test("the band stands before the gate, and whoever is clicked steps forward, and
   await fighter(page, "Old Trui").hover();
   const tip = fighter(page, "Old Trui").getByRole("tooltip");
   await expect(tip).toContainText("Toughness");
-  await expect(tip).toBeInViewport({ ratio: 1 });
+  await expect(tip).toBeInViewport(WHOLE);
 
   await fighter(page, "Old Trui").click();
   await expect(fighter(page, "Old Trui")).toHaveAttribute("aria-pressed", "true");

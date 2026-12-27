@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { KIT_LAYOUT, band, building, card, chooseMission, coffer, funds, hire, hires, hiring, learnAll, lineUp, missions, recruit, scene, takeMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
+import { WHOLE } from "./inSight.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { isSave, startGame } from "./newGame.ts";
 import { openOptions } from "./optionsTray.ts";
@@ -167,7 +168,7 @@ test("on a phone the camp fits the screen across, and a card covers it until it 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
   const toMissions = page.getByTestId("camp-screen").getByRole("button", { name: "Missions", exact: true });
-  await expect(toMissions).toBeInViewport({ ratio: 1 });
+  await expect(toMissions).toBeInViewport(WHOLE);
   await toMissions.click();
   await expect(page.getByTestId("board-screen")).toBeVisible();
 });

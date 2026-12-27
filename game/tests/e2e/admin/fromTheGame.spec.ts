@@ -3,6 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "../fixtures.ts";
 import { chooseMission, scene, setOut } from "../campPage.ts";
+import { WHOLE } from "../inSight.ts";
 import { startGame } from "../newGame.ts";
 import { LOCAL_GAME_URLS, startLocalGame } from "./localGame.ts";
 import type { LocalGame } from "./localGame.ts";
@@ -58,7 +59,7 @@ test("the editor over the camp fits its window, and is closed with nothing chang
   await expect(page).toHaveScreenshot("editor-over-the-camp.png", { threshold: 0.6, mask: [stage], ...DRAWN });
   for (const size of WINDOWS) {
     await page.setViewportSize(size);
-    await expect(stage).toBeInViewport({ ratio: 1 });
+    await expect(stage).toBeInViewport(WHOLE);
     expect(await inEditor(page).locator("main").evaluate((main) => main.scrollHeight - main.clientHeight), `at ${size.width} by ${size.height}`).toBe(0);
   }
   await inEditor(page).getByRole("button", { name: "Close" }).click();

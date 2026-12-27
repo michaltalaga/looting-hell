@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { KIT_LAYOUT, band, chooseMission, learnAll, lineUp } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
+import { WHOLE } from "./inSight.ts";
 import { isSave, startGame } from "./newGame.ts";
 
 // What is told after a battle: the fates of those who fell, the loot, what everybody learnt. With the tests' seed, the first quick battle fells three of the six who go: the leader dies, two are laid up.
@@ -57,7 +58,7 @@ test("everybody who fought is shown after the battle, each fallen fighter's fate
   await expect(page).toHaveScreenshot("after-battle-known.png", KIT_LAYOUT);
   await screen.getByRole("button", { name: "Details" }).click();
   const report = page.getByRole("group", { name: "Battle report" });
-  await expect(report).toBeInViewport({ ratio: 1 });
+  await expect(report).toBeInViewport(WHOLE);
   await expect(report).toContainText("Upkeep for this mission");
   await expect(page).toHaveScreenshot("after-battle-details.png", KIT_LAYOUT);
 });

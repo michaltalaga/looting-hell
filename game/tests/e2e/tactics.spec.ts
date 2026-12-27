@@ -4,6 +4,7 @@ import { expectOverLayout } from "./adminTools.ts";
 import { atRest } from "./atRest.ts";
 import { chips, DRAWN, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening } from "./battlePage.ts";
 import { chooseMission, hire, learnAll, lineUp, setOut, takeMission } from "./campPage.ts";
+import { WHOLE } from "./inSight.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { countPixels, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
@@ -190,7 +191,7 @@ test.describe("in a small window, which is drawn faster", () => {
       await pick("Kaat the Sack", "Lost an eye");
       await pick("Fat Mayken", "Deep wounds");
       await pick("Old Trui", "Full recovery");
-      await expect(tray).toBeInViewport({ ratio: 1 });
+      await expect(tray).toBeInViewport(WHOLE);
       await page.mouse.move(0, 0);
       await expect(page).toHaveScreenshot("end-by-hand.png", LAYOUT_ONLY);
       await tray.getByRole("button", { name: "End the battle" }).click();

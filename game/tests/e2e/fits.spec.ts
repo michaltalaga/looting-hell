@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { band, building, chooseMission, coffer, hires, learnAll, missions, readMission, recruit } from "./campPage.ts";
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
+import { WHOLE } from "./inSight.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { noteBlows } from "./notedBlows.ts";
 import { chooseLook, openOptions } from "./optionsTray.ts";
@@ -13,7 +14,7 @@ test("the title, the player's games and the choice of a warband fit a laptop's w
   await page.goto("/");
   await expectToFit(page, "the title");
   await page.getByRole("menuitem", { name: "Options" }).click();
-  await expect(page.getByTestId("options")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId("options")).toBeInViewport(WHOLE);
   await expectToFit(page, "the options");
   await page.goto("/games");
   await expectToFit(page, "the games");
@@ -73,7 +74,7 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
   test(`the camp of ${warband}, its cards and its missions fit a laptop's window`, async ({ page }) => {
     await startGame(page, warband);
     await expectToFit(page, "the camp");
-    await expect(await openOptions(page)).toBeInViewport({ ratio: 1 });
+    await expect(await openOptions(page)).toBeInViewport(WHOLE);
     await expectToFit(page, "the options");
     await page.keyboard.press("Escape");
     await building(page, "bell-of-alarms");
@@ -96,7 +97,7 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
     for (const look of ["3d", "pixel-4"]) {
       await chooseLook(page, look);
       for (const name of await page.locator("[data-mission] h2").allTextContents()) {
-        await expect(await readMission(page, name)).toBeInViewport({ ratio: 1 });
+        await expect(await readMission(page, name)).toBeInViewport(WHOLE);
         await expectToFit(page, `what is known of a mission, in ${look}`);
         // It lies over the sheet beside it.
         await page.keyboard.press("Escape");
@@ -115,7 +116,7 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
     await learnAll(page);
     await expectToFit(page, "all that is told after the battle");
     await page.getByRole("button", { name: "Details" }).click();
-    await expect(page.getByRole("group", { name: "Battle report" })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("group", { name: "Battle report" })).toBeInViewport(WHOLE);
     await page.getByRole("button", { name: "Statistics of this battle" }).click();
     const statistics = page.getByTestId("statistics");
     await expect(statistics.getByTestId("champion")).toBeVisible();

@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { WHOLE } from "../inSight.ts";
 import { ADMIN_CONCEPT_ART, ADMIN_SOURCES_ROOT, ADMIN_URL, kitMadeFrom, madeFrom, resetContent, savedContent } from "./adminContent.ts";
 
 interface SavedWarband {
@@ -465,7 +466,7 @@ test("a preview fits its page at any window's size, so nothing scrolls on a page
     await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
     for (const size of [{ width: 2560, height: 1289 }, { width: 1536, height: 730 }, { width: 1280, height: 593 }]) {
       await page.setViewportSize(size);
-      await expect(stage(page)).toBeInViewport({ ratio: 1 });
+      await expect(stage(page)).toBeInViewport(WHOLE);
       expect(await page.locator("main").evaluate((main) => main.scrollHeight - main.clientHeight), `${place} at ${size.width} by ${size.height}`).toBe(0);
     }
   }
@@ -522,10 +523,10 @@ test("pages with more on them fit a window too: only a long list scrolls, inside
   await page.goto("/#record/terrains/devils-fair");
   await expect.poll(() => scrolling(page)).toEqual(["foldable list"]);
   const addProp = page.getByRole("combobox", { name: "Add prop" });
-  await expect(addProp).toBeInViewport({ ratio: 1 });
+  await expect(addProp).toBeInViewport(WHOLE);
   await addProp.selectOption({ label: "Barrel" });
-  await expect(page.locator(".item-rows tbody tr").last()).toBeInViewport({ ratio: 1 });
-  await expect(addProp).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".item-rows tbody tr").last()).toBeInViewport(WHOLE);
+  await expect(addProp).toBeInViewport(WHOLE);
   await page.setViewportSize(LAPTOP);
 
   await page.goto("/#grid/ui-kits");
@@ -891,7 +892,7 @@ test.describe("dressed figures", () => {
     const models = page.getByRole("group", { name: "What the new fighter type is" });
     await expect(models.getByRole("button")).toHaveText(["Woman", "Man", "Skeleton", "Flayer demon", "Hellhound"]);
     await expect(models.locator("img")).toHaveCount(5, DRAWN);
-    await expect(models).toBeInViewport({ ratio: 1 });
+    await expect(models).toBeInViewport(WHOLE);
     await page.mouse.move(0, 0);
     await expect(models).toHaveScreenshot("fighter-models.png", { ...TEXT_PAGE, ...DRAWN, mask: [models.locator("img")] });
     await models.getByRole("button", { name: "Hellhound", exact: true }).click();
@@ -922,7 +923,7 @@ test.describe("dressed figures", () => {
     await expect(page.locator('[data-item="rioter"] + [data-item="poacher"]')).toHaveAttribute("open");
     await expect(viewer(page).locator(".stage-labels span")).toHaveText("Poacher", DRAWN);
     const copy = fighterCard(page, "poacher");
-    await expect(copy.locator(":scope > summary")).toBeInViewport({ ratio: 1 });
+    await expect(copy.locator(":scope > summary")).toBeInViewport(WHOLE);
     const edges = await page.locator("details.list", { has: copy }).locator(":scope > summary").evaluate((title) => ({ title: title.getBoundingClientRect().bottom, copy: document.querySelector('[data-item="poacher"]')!.getBoundingClientRect().top }));
     expect(edges.copy).toBeGreaterThanOrEqual(edges.title);
     await copy.getByLabel("Toughness").fill("5");

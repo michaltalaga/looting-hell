@@ -4,6 +4,7 @@ import type { Locator, Page } from "@playwright/test";
 import { drawingsWhile } from "./drawings.ts";
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
+import { WHOLE } from "./inSight.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { chooseLook } from "./optionsTray.ts";
 import { brightnessOf, expectPicturesShown, inSquaresOf, shownAs } from "./pictures.ts";
@@ -265,13 +266,13 @@ test.describe("on the computer that serves the game", () => {
     await statuses.getByRole("button", { name: "Cracked skull" }).click();
     await statuses.getByRole("button", { name: "Save" }).click();
     await expect.poll(now, WALKED).toBeLessThan(before / 2);
-    await expect(fighter).toBeInViewport({ ratio: 1, ...WALKED });
+    await expect(fighter).toBeInViewport({ ...WHOLE, ...WALKED });
 
     await page.emulateMedia({ reducedMotion: "no-preference" });
     const [inBed, framesBefore] = [await now(), (await seen()).length];
     await page.getByRole("button", { name: "Heal · 75 gold" }).click();
     await expect.poll(now, WALKED).toBeGreaterThan(inBed + (before - inBed) * WELL_ON_THE_WAY);
-    await expect(fighter).toBeInViewport({ ratio: 1, ...WALKED });
+    await expect(fighter).toBeInViewport({ ...WHOLE, ...WALKED });
     const back = (await seen()).slice(framesBefore);
     expect(Math.max(...back.map((away, index) => away - (back[index - 1] ?? inBed)))).toBeLessThan((before - inBed) * A_STEP);
   });
@@ -298,7 +299,7 @@ test.describe("on the computer that serves the game", () => {
     await dead.click();
     await save.click();
     // The player is taken to the grave, dug for whoever they had picked.
-    await expect(grave).toBeInViewport({ ratio: 1, ...WALKED });
+    await expect(grave).toBeInViewport({ ...WHOLE, ...WALKED });
     await expect(scene(page).locator(`[data-fighter="${id}"]`)).toHaveCount(0);
     await page.getByRole("button", { name: "Close" }).click();
     await expect(page.locator("[data-fighter-card]")).toHaveCount(0);
@@ -363,10 +364,10 @@ test("the player goes to the cemetery by dragging the camp sideways or by its si
   await openCamp(page);
   const toCemetery = scene(page).getByRole("button", { name: "Go to the cemetery" });
   const toCamp = scene(page).getByRole("button", { name: "Back to the camp" });
-  await expect(toCemetery).toBeInViewport({ ratio: 1 });
+  await expect(toCemetery).toBeInViewport(WHOLE);
   await expect(toCamp).toBeHidden();
   await toCemetery.click();
-  await expect(toCamp).toBeInViewport({ ratio: 1, ...WALKED });
+  await expect(toCamp).toBeInViewport({ ...WHOLE, ...WALKED });
   await toCamp.click();
   await expect(toCamp).toBeHidden(WALKED);
   // By dragging, a sweep at a time.

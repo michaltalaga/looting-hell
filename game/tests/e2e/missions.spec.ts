@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { KIT_LAYOUT, building, funds, learnAll, lineUp, missions, readMission, setOut, takeMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
+import { WHOLE } from "./inSight.ts";
 import { startGame } from "./newGame.ts";
 import { chooseLook } from "./optionsTray.ts";
 
@@ -142,7 +143,7 @@ test("the wounded stay behind, and the rest of the last team is picked again", a
 test("on a phone every screen from the camp to after the battle keeps its top menu in sight, and its ways on", async ({ page }) => {
   const toCamp = page.getByRole("button", { name: "Back to camp" });
   const expectInSight = async (...parts: readonly Locator[]) => {
-    for (const part of [funds(page), page.getByRole("button", { name: "Options" }), ...parts]) await expect(part).toBeInViewport({ ratio: 1 });
+    for (const part of [funds(page), page.getByRole("button", { name: "Options" }), ...parts]) await expect(part).toBeInViewport(WHOLE);
     expect(await standsStill(page)).toBe(true);
   };
   await page.setViewportSize(PHONE);

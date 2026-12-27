@@ -3,6 +3,7 @@ import { expect, test } from "./fixtures.ts";
 import { type Box, atRest } from "./atRest.ts";
 import { chips, DRAWN, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening } from "./battlePage.ts";
 import { expectDragToTakeNothing } from "./dragging.ts";
+import { WHOLE } from "./inSight.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { listenTo, PERSONS_BROWSER, UNHEARD } from "./listener.ts";
 import { brightnessOf, countPixels, expectPicturesShown, framesDrawn } from "./pictures.ts";
@@ -181,7 +182,7 @@ test.describe("frame by frame, on a clock of its own", () => {
     await playOn(page, TITLE_LANDED);
     await expect(place).toHaveCSS("opacity", "1");
     await expect(place).toContainText("Cottages");
-    await expect(place.getByRole("heading")).toBeInViewport({ ratio: 1 });
+    await expect(place.getByRole("heading")).toBeInViewport(WHOLE);
     await expectOwnFonts(page, "a battle's opening");
     await expect(page).toHaveScreenshot("opening-field.png", LAYOUT_ONLY);
 
