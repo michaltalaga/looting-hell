@@ -57,7 +57,7 @@ export class BoardView {
 
   /** Moves what moves on the board on by so many seconds: the parts of its houses. */
   follow(seen: HousesSeen, seconds: number): void {
-    this.ground.setShown(seen.level >= 0);
+    this.ground.setShown(!seen.storeys.isUnderground);
     this.scenery.follow(seen, seconds);
   }
 

@@ -80,7 +80,7 @@ export class SceneryView {
 
   /** Moves the parts of the houses on by so many seconds: tops come off and doors swing. Of a board seen from its cellars nothing else is left. */
   follow(seen: HousesSeen, seconds: number): void {
-    const isUnderground = seen.level < 0;
+    const { isUnderground } = seen.storeys;
     if (isUnderground !== this.isUnderground) { for (const mesh of this.overGround) mesh.setEnabled(!isUnderground); }
     this.isUnderground = isUnderground;
     if (!this.houses.follow(seen, seconds)) return;

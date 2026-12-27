@@ -51,7 +51,7 @@ const AHEAD = 180;
 const SMALL_WINDOW = { width: 960, height: 540 };
 const SMALL_BOARD = { x: 290, y: 120, width: 670, height: 330 };
 /** A battlefield with a farmhouse of several floors right before the band, where the board is taken hold of and how far it is dragged to bring the house into that window, and where it then is there: all of it, a part of its front clear of buttons and tags with the floor of its ground floor behind, clicks that land on that floor and on the one above, and some of the ground beside the house. Another once what stands in open country changes. */
-const HOUSE = { seed: "seed=1", grip: { x: 500, y: 150 }, drag: { x: 150, y: 310 }, all: { x: 330, y: 40, width: 460, height: 410 }, front: { x: 525, y: 185, width: 80, height: 75 }, inside: { x: 575, y: 215 }, upstairs: { x: 600, y: 180 }, beside: { x: 760, y: 380, width: 120, height: 60 } };
+const HOUSE = { seed: "seed=1", grip: { x: 500, y: 150 }, drag: { x: 150, y: 310 }, all: { x: 330, y: 40, width: 460, height: 410 }, front: { x: 525, y: 185, width: 80, height: 75 }, inside: { x: 575, y: 215 }, upstairs: { x: 600, y: 180 }, beside: { x: 290, y: 430, width: 90, height: 50 } };
 /** How much darker the floor of a house is than its front, as a share of its brightness, and where the ground is than itself while a cellar is shown; and how much of the front's part of the picture is lit green while the floor behind it is. */
 const FLOOR_DARKER = 0.75;
 const UNDER_THE_GROUND = 0.5;
@@ -519,64 +519,73 @@ test.describe("in a small window, which is drawn faster", () => {
     await expect(battle).toHaveAttribute("data-phase", "fighting", ENEMY_TURN);
   });
 
-  test("a house is gone into by a click on it, open while somebody is inside or left Alt is held, and one turns through its floors and walks to them", async ({ page }) => {
-    await openTrial(page, "&place=open-country&mood=bright", HOUSE.seed);
-    await page.locator(".tactics-chip").first().dblclick();
-    const tag = page.getByTestId("fighter-tag");
-    await whereItStops(page, tag);
-    await dragBoard(page, HOUSE.grip, HOUSE.drag);
-    await whereItStops(page, tag);
-
-    const pictureOf = async (clip: Box) => {
+  test.describe("a house right before the band", () => {
+    const tagIn = (page: Page) => page.getByTestId("fighter-tag");
+    const pictureOf = async (page: Page, clip: Box) => {
       await framesDrawn(page);
       return page.screenshot({ clip, timeout: LAYOUT_ONLY.timeout });
     };
-    const brightness = async (clip: Box) => brightnessOf(page, await pictureOf(clip));
-    const green = async () => (await countPixels(page, await pictureOf(HOUSE.front), (red, green, blue) => green > red + CLEARLY && green > blue + CLEARLY)) / (HOUSE.front.width * HOUSE.front.height);
-    const closed = await brightness(HOUSE.front);
-    expect(await green()).toBeLessThan(LIT_FLOOR / 4);
-    await page.keyboard.down("AltLeft");
-    await expect.poll(green, DRAWN).toBeGreaterThan(LIT_FLOOR);
-    await page.keyboard.up("AltLeft");
-    await expect.poll(green, DRAWN).toBeLessThan(LIT_FLOOR / 4);
-    expect(await brightness(HOUSE.front)).toBeGreaterThan(closed * FLOOR_DARKER);
+    const brightness = async (page: Page, clip: Box) => brightnessOf(page, await pictureOf(page, clip));
+
+    /** Picks the first of the band and brings the house into the window. */
+    const lookAtIt = async (page: Page) => {
+      await openTrial(page, "&place=open-country&mood=bright", HOUSE.seed);
+      await page.locator(".tactics-chip").first().dblclick();
+      await whereItStops(page, tagIn(page));
+      await dragBoard(page, HOUSE.grip, HOUSE.drag);
+      await whereItStops(page, tagIn(page));
+    };
 
     /** Sends her there and waits until she has got there, somewhere in the house. */
-    const sendTo = async (spot: Spot) => {
+    const sendTo = async (page: Page, spot: Spot) => {
       await page.mouse.click(spot.x, spot.y);
       await expect(chips(page, "underWay")).toHaveCount(1, DRAWN);
       await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND, ENEMY_TURN);
-      const within = await whereItStops(page, tag);
+      const within = await whereItStops(page, tagIn(page));
       expect(within.x).toBeGreaterThan(HOUSE.all.x);
       expect(within.x).toBeLessThan(HOUSE.all.x + HOUSE.all.width);
       expect(within.y).toBeGreaterThan(HOUSE.all.y);
       expect(within.y).toBeLessThan(HOUSE.all.y + HOUSE.all.height);
     };
-    await sendTo(HOUSE.inside);
-    await expect.poll(() => brightness(HOUSE.front), DRAWN).toBeLessThan(closed * FLOOR_DARKER);
 
-    const shown = page.getByTestId("storeys").locator('[aria-pressed="true"]');
-    const arrow = tag.getByRole("img", { name: /^On a floor/ });
-    await expect(shown).toHaveText("Ground");
-    await expect(arrow).toHaveCount(0);
-    await page.getByRole("button", { name: "Upper floor" }).click();
-    await expect(shown).toHaveText("Upper floor");
-    await expect(arrow).toHaveAccessibleName("On a floor below:", DRAWN);
-    await sendTo(HOUSE.upstairs);
-    await expect(shown).toHaveText("Upper floor");
-    await expect(arrow).toHaveCount(0);
+    test("is gone into by a click on it, and is open while somebody is inside or left Alt is held", async ({ page }) => {
+      await lookAtIt(page);
+      const green = async () => (await countPixels(page, await pictureOf(page, HOUSE.front), (red, green, blue) => green > red + CLEARLY && green > blue + CLEARLY)) / (HOUSE.front.width * HOUSE.front.height);
+      const closed = await brightness(page, HOUSE.front);
+      expect(await green()).toBeLessThan(LIT_FLOOR / 4);
+      await page.keyboard.down("AltLeft");
+      await expect.poll(green, DRAWN).toBeGreaterThan(LIT_FLOOR);
+      await page.keyboard.up("AltLeft");
+      await expect.poll(green, DRAWN).toBeLessThan(LIT_FLOOR / 4);
+      expect(await brightness(page, HOUSE.front)).toBeGreaterThan(closed * FLOOR_DARKER);
 
-    const ground = await brightness(HOUSE.beside);
-    await page.keyboard.press("PageDown");
-    await expect(shown).toHaveText("Ground");
-    await page.keyboard.press("PageDown");
-    await expect(shown).toHaveText("Cellar");
-    await expect(arrow).toHaveAccessibleName("On a floor above:", DRAWN);
-    await expect.poll(() => brightness(HOUSE.beside), DRAWN).toBeLessThan(ground * UNDER_THE_GROUND);
-    await chips(page, "waiting").nth(1).click();
-    await expect(shown).toHaveText("Ground");
-    await chips(page, "waiting").first().click();
-    await expect(shown).toHaveText("Upper floor");
+      await sendTo(page, HOUSE.inside);
+      await expect.poll(() => brightness(page, HOUSE.front), DRAWN).toBeLessThan(closed * FLOOR_DARKER);
+    });
+
+    test("shows any of its floors, by button and by key, and is walked up and down in", async ({ page }) => {
+      await lookAtIt(page);
+      const shown = page.getByTestId("storeys").locator('[aria-pressed="true"]');
+      const arrow = tagIn(page).getByRole("img", { name: /^On a floor/ });
+      await expect(shown).toHaveText("Roofs");
+      await page.getByRole("button", { name: "Upper floor" }).click();
+      await expect(shown).toHaveText("Upper floor");
+      await sendTo(page, HOUSE.upstairs);
+      await expect(shown).toHaveText("Upper floor");
+      await expect(arrow).toHaveCount(0);
+
+      const ground = await brightness(page, HOUSE.beside);
+      await page.keyboard.press("PageDown");
+      await expect(shown).toHaveText("Ground");
+      await page.keyboard.press("PageDown");
+      await expect(shown).toHaveText("Cellar");
+      await expect(arrow).toHaveAccessibleName("On a floor above:", DRAWN);
+      await expect.poll(() => brightness(page, HOUSE.beside), DRAWN).toBeLessThan(ground * UNDER_THE_GROUND);
+      await chips(page, "waiting").nth(1).click();
+      await expect(shown).toHaveText("Roofs");
+      await chips(page, "waiting").first().click();
+      await expect(shown).toHaveText("Upper floor");
+    });
   });
 });
 

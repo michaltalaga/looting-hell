@@ -661,24 +661,25 @@ describe("the hex battle's screen", () => {
     const shownFloor = () => {
       const drawn = vi.spyOn(screen.stage, "draw");
       screen.frame(0.016);
-      expect(root.querySelectorAll('[data-testid="storeys"] [aria-pressed="true"]')).toHaveLength(1);
-      expect(root.querySelector('[data-testid="storeys"] [aria-pressed="true"]')?.textContent).toBe(FLOORS.get(drawn.mock.lastCall![0].storeys!.level));
-      return drawn.mock.lastCall![0].storeys!.level;
+      const [pressed, ...others] = [...root.querySelectorAll('[data-testid="storeys"] [aria-pressed="true"]')].map(({ textContent }) => textContent);
+      expect(others).toEqual([]);
+      expect(drawn.mock.lastCall![0].storeys!.level).toBe(FLOORS.get(pressed!));
+      return pressed;
     };
     const press = (code: string) => {
       const event = new KeyboardEvent("keydown", { code, bubbles: true, cancelable: true });
       canvas().dispatchEvent(event);
       return event.defaultPrevented;
     };
-    const FLOORS = new Map<Level, string>([[1, "Upper floor"], [0, "Ground"], [-1, "Cellar"]]);
+    const FLOORS = new Map<string, Level>([["Roofs", 0], ["Upper floor", 1], ["Ground", 0], ["Cellar", -1]]);
 
     it("shows that of whoever is picked, and tells who is on another by a name with an arrow up or down", async () => {
       await untilReady();
       const [high, low, deep] = putOn([1, 0, -1]) as [BattleFighter, BattleFighter, BattleFighter];
       const tags = () => new Map([...root.querySelectorAll<HTMLElement>('[data-testid="fighter-tag"]')].map((tag) => [tag.dataset["fighter"], tag.querySelector(".storey-arrow")?.className.replace("storey-arrow ", "") ?? ""]));
-      for (const [who, level, arrows] of [[high, 1, [[high.id, ""], [low.id, "below"], [deep.id, "below"]]], [low, 0, [[low.id, ""], [high.id, "above"], [deep.id, "below"]]], [deep, -1, [[deep.id, ""], [high.id, "above"], [low.id, "above"]]]] as const) {
+      for (const [who, floor, arrows] of [[high, "Upper floor", [[high.id, ""], [low.id, "below"], [deep.id, "below"]]], [low, "Ground", [[low.id, ""], [high.id, "above"], [deep.id, "below"]]], [deep, "Cellar", [[deep.id, ""], [high.id, "above"], [low.id, "above"]]]] as const) {
         chipOf(who).click();
-        expect(shownFloor()).toBe(level);
+        expect(shownFloor()).toBe(floor);
         expect(tags()).toEqual(new Map(arrows));
       }
     });
@@ -687,25 +688,25 @@ describe("the hex battle's screen", () => {
       await untilReady();
       const [low, other] = putOn([0]) as [BattleFighter, BattleFighter];
       chipOf(low).click();
-      expect(shownFloor()).toBe(0);
-      for (const [code, level] of [["PageUp", 1], ["PageUp", 1], ["PageDown", 0], ["PageDown", -1], ["PageDown", -1]] as const) {
+      expect(shownFloor()).toBe("Ground");
+      for (const [code, floor] of [["PageUp", "Upper floor"], ["PageUp", "Roofs"], ["PageUp", "Roofs"], ["PageDown", "Upper floor"], ["PageDown", "Ground"], ["PageDown", "Cellar"], ["PageDown", "Cellar"]] as const) {
         expect(press(code)).toBe(true);
-        expect(shownFloor()).toBe(level);
+        expect(shownFloor()).toBe(floor);
       }
       button("Upper floor").click();
-      expect(shownFloor()).toBe(1);
+      expect(shownFloor()).toBe("Upper floor");
       chipOf(other).click();
-      expect(shownFloor()).toBe(0);
+      expect(shownFloor()).toBe("Roofs");
     });
 
     it("goes to one on another floor at a double click, and picks in a box only those seen", async () => {
       await untilReady();
       const [high, low] = putOn([1, 0]) as [BattleFighter, BattleFighter];
       chipOf(low).click();
-      expect(shownFloor()).toBe(0);
+      expect(shownFloor()).toBe("Ground");
       chipOf(high).dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
       for (let frame = 0; frame < 20; frame += 1) screen.frame(0.1);
-      expect(shownFloor()).toBe(1);
+      expect(shownFloor()).toBe("Upper floor");
       drawBox({ x: 0, y: 0 }, { x: WIDTH, y: HEIGHT });
       expect(picked()).toContain(high.id);
       expect(picked()).not.toContain(low.id);

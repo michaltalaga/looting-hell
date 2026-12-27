@@ -2,7 +2,6 @@ import { Color3, Mesh, MeshBuilder, StandardMaterial, Vector3, VertexData } from
 import type { LinesMesh, Scene } from "@babylonjs/core";
 import type { PointedCell, TacticalHighlights } from "../../../application/battle/tactics/tacticalBattle";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
-import type { Level } from "../../../domain/battle/storeys";
 import type { Point } from "../../../domain/battle/point";
 import { heightOf } from "../../../domain/battle/point";
 import type { StoreysInView } from "../storeysInView";
@@ -39,7 +38,7 @@ export class CellOverlay {
   private fills: InstanceBatch | null = null;
   private rim: InstanceBatch | null = null;
   private shownSpace: GridSpace | null = null;
-  private shownLevel: Level = 0;
+  private shownStoreys: StoreysInView | null = null;
 
   constructor(scene: Scene) {
     this.scene = scene;
@@ -48,7 +47,7 @@ export class CellOverlay {
   }
 
   draw(space: GridSpace, highlights: TacticalHighlights, storeys: StoreysInView): void {
-    if (space !== this.shownSpace || storeys.level !== this.shownLevel) this.show(space, storeys);
+    if (space !== this.shownSpace || storeys !== this.shownStoreys) this.show(space, storeys);
     this.grid?.setEnabled(highlights.hasLines);
     const [fills, rim] = [this.fills, this.rim] as [InstanceBatch, InstanceBatch];
     fills.begin();
@@ -92,7 +91,7 @@ export class CellOverlay {
   /** Draws a new grid: its outlines, and the shapes its lit cells are filled and rimmed with. */
   private show(space: GridSpace, storeys: StoreysInView): void {
     this.shownSpace = space;
-    this.shownLevel = storeys.level;
+    this.shownStoreys = storeys;
     this.takeDown();
     const lines = storeys.among(space.cells).map((cell) => {
       const corners = space.outline(cell).map((corner) => new Vector3(corner.x, heightOf(corner) + GRID_LIFT, corner.z));

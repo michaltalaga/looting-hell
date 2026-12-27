@@ -10,7 +10,7 @@ import { HouseParts } from "../../../../src/presentation/battle/babylon/housePar
 import type { OnPage } from "../../../../src/presentation/battle/babylon/housePicks";
 import { SightKeeper } from "../../../../src/presentation/battle/boardSight";
 import { housesOn } from "../../../../src/presentation/battle/standingHouses";
-import { StoreysInView } from "../../../../src/presentation/battle/storeysInView";
+import { GROUND_IN_VIEW, StoreysInView } from "../../../../src/presentation/battle/storeysInView";
 import { battleOf, fighterOf } from "../../support/battleFixtures";
 import { HEIGHT, stageLooks, WIDTH } from "../../support/boardLooks";
 import { HOUSE_PROPS, housed, TALL_HOUSE, TALL_HOUSE_PROPS } from "../../support/houses";
@@ -24,11 +24,14 @@ const OUTSIDE = at(5.5, 0);
 const A_WHILE = 1;
 const A_MOMENT = 0.05;
 
-const seen = (spots: readonly Point[], openDoors: readonly string[] = [], more: { readonly looksInside?: boolean; readonly down?: boolean; readonly level?: Level } = {}) => ({
-  state: { fighters: spots.map((spot, index) => fighterOf(`f${index}`, "south", { at: spot, activity: more.down ? "down" : "idle", woundsLeft: more.down ? 0 : 1 })), openDoors } as Pick<BattleState, "fighters" | "openDoors">,
+const seen = (spots: readonly Point[], openDoors: readonly string[] = [], more: { readonly looksInside?: boolean; readonly storeys?: StoreysInView } = {}) => ({
+  state: { fighters: spots.map((spot, index) => fighterOf(`f${index}`, "south", { at: spot, activity: "idle" })), openDoors } as Pick<BattleState, "fighters" | "openDoors">,
   looksInside: more.looksInside ?? false,
-  level: more.level ?? 0,
+  storeys: more.storeys ?? GROUND_IN_VIEW,
 });
+
+/** The house open to its floor, as it is while somebody is seen in it. */
+const OPEN = new StoreysInView(board);
 
 const partsOf = () => new HouseParts(housesOn(board, HOUSE_PROPS), HOUSE_PROPS);
 const topIsOff = (parts: HouseParts) => parts.placesOf("house-top")[0]!.equals(Matrix.Scaling(0, 0, 0));
@@ -44,14 +47,13 @@ describe("the parts of a house", () => {
     expect(parts.placesOf("house-door").map((place) => place.getTranslation().x).toSorted((one, other) => one - other)).toEqual([at(-3, 0).x, at(3, 0).x].map((x) => expect.closeTo(x)));
   });
 
-  it("show the inside while anybody seen stands in it, or the player asks to look inside", () => {
+  it("show the inside while it is open, or the player asks to look inside", () => {
     const parts = partsOf();
     for (const [frame, isOff] of [
-      [seen([BEFORE]), false],
-      [seen([BEFORE, INSIDE]), true],
-      [seen([BEFORE]), false],
+      [seen([]), false],
+      [seen([], [], { storeys: OPEN }), true],
+      [seen([]), false],
       [seen([], [], { looksInside: true }), true],
-      [seen([INSIDE], [], { down: true }), false],
     ] as const) {
       parts.follow(frame, A_MOMENT);
       expect(topIsOff(parts)).toBe(isOff);
@@ -90,7 +92,7 @@ describe("the parts of a house", () => {
 
 describe("the parts of a house with storeys", () => {
   const tall = housed({}, TALL_HOUSE);
-  const on = (level: Level, across = 0.5) => tall.at(across, 0, level);
+  const openTo = (level: Level) => seen([], [], { storeys: new StoreysInView(tall.board, level) });
   const tallParts = () => new HouseParts(housesOn(tall.board, TALL_HOUSE_PROPS), TALL_HOUSE_PROPS);
   const isThere = (parts: HouseParts, propId: string) => !parts.placesOf(propId)[0]!.equals(Matrix.Scaling(0, 0, 0));
   /** What there is of it besides the walls of its ground floor. */
@@ -100,24 +102,21 @@ describe("the parts of a house with storeys", () => {
     const parts = tallParts();
     expect(parts.propIds).toEqual(["house-top", "house-upper", "house-cellar", "house-door"]);
     expect(parts.cellarIds).toEqual(["house-cellar"]);
-    parts.follow(seen([on(0)]), A_MOMENT);
+    parts.follow(openTo(0), A_MOMENT);
     expect(parts.placesOf("house-cellar")[0]!.getTranslation().y).toBeCloseTo(-STOREY);
-    parts.follow(seen([on(1)], [], { level: 1 }), A_MOMENT);
+    parts.follow(openTo(1), A_MOMENT);
     expect(parts.placesOf("house-upper")[0]!.getTranslation().y).toBeCloseTo(0);
   });
 
-  it("are taken off down to the storey shown, and all there while nobody is in it", () => {
+  it("are taken off down to the storey the house is open to, and all there while it is whole", () => {
     const parts = tallParts();
     for (const [frame, there] of [
-      [seen([OUTSIDE]), ["house-top", "house-upper"]],
-      [seen([on(0)]), ["house-cellar"]],
-      [seen([on(1)]), ["house-cellar"]],
-      [seen([on(1)], [], { level: 1 }), ["house-upper"]],
-      [seen([on(-1)], [], { level: -1 }), ["house-cellar"]],
-      // The player may look at any storey with nobody in it, but the ground is shown by a house left whole.
-      [seen([OUTSIDE], [], { level: 1 }), ["house-upper"]],
-      [seen([OUTSIDE], [], { level: -1 }), ["house-cellar"]],
-      [seen([OUTSIDE]), ["house-top", "house-upper"]],
+      [seen([]), ["house-top", "house-upper"]],
+      [openTo(0), ["house-cellar"]],
+      [openTo(1), ["house-upper"]],
+      [openTo(-1), ["house-cellar"]],
+      [seen([], [], { looksInside: true }), ["house-cellar"]],
+      [seen([]), ["house-top", "house-upper"]],
     ] as const) {
       parts.follow(frame, A_MOMENT);
       expect(thereOf(parts)).toEqual(there);
@@ -148,7 +147,7 @@ describe("the door at a spot of the picture", () => {
     const parts = partsOf();
     parts.follow(seen([OUTSIDE]), A_MOMENT);
     expect(doorIn(parts, spotOf(-3))).toBeNull();
-    parts.follow(seen([INSIDE]), A_MOMENT);
+    parts.follow(seen([INSIDE], [], { storeys: OPEN }), A_MOMENT);
     expect(doorIn(parts, spotOf(-3))).toBe(doors.west);
     parts.follow(seen([BEFORE], [doors.east]), A_WHILE);
     const { x, y, z } = Vector3.TransformCoordinates(new Vector3(0, 1, 0), eastLeaf(parts));
@@ -184,7 +183,7 @@ describe("the roof at a spot of the picture", () => {
     parts.follow(seen([OUTSIDE]), A_MOMENT);
     expect(under(parts, middle.x, 0, middle.z - 6)).toBeNull();
     expect(under(parts, middle.x + 8, 4, middle.z)).toBeNull();
-    parts.follow(seen([INSIDE]), A_MOMENT);
+    parts.follow(seen([INSIDE], [], { storeys: OPEN }), A_MOMENT);
     expect(under(parts, middle.x, 5, middle.z)).toBeNull();
   });
 });
@@ -218,12 +217,11 @@ describe("a house on a battle's board", () => {
 
   it.each(looks)("has its doors picked by a click in every look, those that are seen: %s", async (_, look) => {
     const stage = look(new SightKeeper());
-    const picked = async (spots: readonly Point[]) => {
-      const { state, looksInside } = seen(spots);
-      const battle = battleOf(state.fighters, { board });
+    const picked = async (storeys: StoreysInView) => {
+      const battle = battleOf([], { board });
       // Their models are looked for first.
       for (let frame = 0; frame < 3; frame += 1) {
-        stage.draw({ state: battle, looksInside, chosen: new Set(), atRest: new Set(), bound: [], props: HOUSE_PROPS, sideIndex: () => 0, figureOf: () => null });
+        stage.draw({ state: battle, storeys, chosen: new Set(), atRest: new Set(), bound: [], props: HOUSE_PROPS, sideIndex: () => 0, figureOf: () => null });
         stage.lookFrom({ aim: middle, yaw: Math.PI / 2, pitch: 0.6, metresHigh: 12 });
         stage.render();
         await new Promise((resolve) => setTimeout(resolve, 0));
@@ -236,8 +234,8 @@ describe("a house on a battle's board", () => {
         }
       return found;
     };
-    expect((await picked([OUTSIDE])).size).toBe(1);
-    expect(await picked([INSIDE])).toEqual(new Set([doors.east, doors.west]));
+    expect((await picked(GROUND_IN_VIEW)).size).toBe(1);
+    expect(await picked(OPEN)).toEqual(new Set([doors.east, doors.west]));
     stage.dispose();
   });
 });

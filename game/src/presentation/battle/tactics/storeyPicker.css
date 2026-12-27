@@ -1,12 +1,11 @@
-/* The storeys of the houses, at the right edge of the board, the shown one lit. */
+/* The storeys of the houses and their roofs, in the bottom right corner over the frame rate, the shown one lit. */
 .storey-picker {
   position: absolute;
-  top: 50%;
   right: 16px;
+  bottom: 56px;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  transform: translateY(-50%);
 }
 .storey-picker:empty {
   display: none;
@@ -23,6 +22,24 @@
 }
 .storey-picker .button[aria-pressed="true"] {
   color: var(--gold);
+}
+/* On a phone the band lies along the bottom, so they stand under the frame rate instead. */
+@media (max-width: 760px), (max-height: 500px) {
+  .storey-picker {
+    top: 92px;
+    right: 8px;
+    bottom: auto;
+  }
+  .storey-picker .button {
+    min-width: 0;
+    min-height: 32px;
+    font-size: 0.85rem;
+  }
+}
+@media (max-width: 480px) {
+  .storey-picker {
+    top: 130px;
+  }
 }
 /* On the tag of somebody on another storey, whom the board doesn't show. */
 .storey-arrow {

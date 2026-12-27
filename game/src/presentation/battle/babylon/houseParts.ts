@@ -7,10 +7,12 @@ import { isDoorOpen } from "../../../domain/battle/doors";
 import { distanceTo, seenFrom } from "../../../domain/battle/footprint";
 import { atHeight } from "../../../domain/battle/point";
 import type { Level } from "../../../domain/battle/storeys";
-import { floorHeight, isOnFloor } from "../../../domain/battle/storeys";
+import { floorHeight } from "../../../domain/battle/storeys";
 import type { HouseStorey, PropDefinition } from "../../../domain/model/battlefield";
 import type { StageFrame } from "../boardStage";
 import type { StandingHouse } from "../standingHouses";
+import type { StoreysInView } from "../storeysInView";
+import { GROUND_IN_VIEW } from "../storeysInView";
 import type { HousePick, HungLeaf, OnPage, PageSpot, Roof } from "./housePicks";
 import { isLeafAt, isRoofAt, spotUnder } from "./housePicks";
 import { pieceMatrix } from "./piecePlace";
@@ -44,19 +46,16 @@ interface Top {
   openTo: Level | null;
 }
 
-/** What battles need to know to show the houses: the battle as the player sees it, whether to see into all of them, and which storey is shown. */
+/** What battles need to know to show the houses: the battle as the player sees it, whether to see into all of them, and which of them are open to which storey. */
 export interface HousesSeen {
   readonly state: Pick<BattleState, "fighters" | "openDoors">;
   readonly looksInside: boolean;
-  readonly level: Level;
+  readonly storeys: StoreysInView;
 }
 
-export const housesSeen = ({ state, looksInside = false, storeys }: StageFrame): HousesSeen => ({ state, looksInside, level: storeys?.level ?? 0 });
+export const housesSeen = ({ state, looksInside = false, storeys = GROUND_IN_VIEW }: StageFrame): HousesSeen => ({ state, looksInside, storeys });
 
-/**
- * The parts of a board's houses that move: the top comes off a house, and every storey over the one shown, while there is somebody in it to be seen
- * or the storey shown isn't the ground; and each door swings open, away from whoever opens it, and shut.
- */
+/** The parts of a board's houses that move: the top comes off an open house, and every storey over the one it is open to; and each door swings open, away from whoever opens it, and shut. */
 export class HouseParts {
   private readonly tops: readonly Top[];
   private readonly leaves: readonly Leaf[];
@@ -98,13 +97,11 @@ export class HouseParts {
   }
 
   /** Moves the parts on by so many seconds. Says whether any of them did. */
-  follow({ state, looksInside, level }: HousesSeen, seconds: number): boolean {
+  follow({ state, looksInside, storeys }: HousesSeen, seconds: number): boolean {
     const standing = state.fighters.filter(isStanding);
     let moved = this.isNew;
     for (const top of this.tops) {
-      const levels = [0, ...storeysIn(top.house.house).map((storey) => storey.level)];
-      const isOpen = looksInside || (level !== 0 && levels.includes(level)) || standing.some(({ at }) => top.house.floors.some((floor) => isOnFloor(floor, at)));
-      const openTo = isOpen ? Math.min(level, Math.max(...levels)) : null;
+      const openTo = storeys.openTo(top.house.floor) ?? (looksInside ? 0 : null);
       moved ||= openTo !== top.openTo;
       top.openTo = openTo;
     }

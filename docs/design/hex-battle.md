@@ -93,7 +93,8 @@ Not decoration but houses fighters enter: doors that open, some to be forced; wi
 - **A floor has hexes of its own**, right over or under those of the ground, 2.4 m apart (two hexes, so stairs are two hexes long). At most a cellar, a ground floor and one above. Nothing goes through a floor: no blow, no look, no blood.
 - **Stairs are hexes too.** One can stand and fight on them, so one fighter alone can hold them, and whoever is on them is seen from both floors.
 - **An upper window is for looking down unseen.** Whoever stands right at it sees the ground outside, and may shoot there, and nobody on the ground sees them.
-- **One floor is shown at a time**, that of whoever is picked or acts, everything over it taken off; from the cellar nothing of the ground is seen but the dark. The player turns to another floor by the buttons at the right edge or Page Up and Page Down, until somebody else is picked or whoever is picked changes floor. Whoever is on another floor of the same house shows as a name with an arrow up or down.
+- **A house opens by itself** to the floor of whoever in sight is in it, friend or enemy, everything over that floor taken off, so a roof never hides anybody the band sees; those picked go before others. A house with nobody in sight inside is whole. From the cellar nothing of the ground is seen but the dark. Whoever is on another floor of an open house shows as a name with an arrow up or down.
+- **The player may take off more** (Michal, 27 December 2026: "lower the level of the camera"): Roofs, Upper floor, Ground and Cellar, by the buttons in the bottom right corner or Page Up and Page Down, turn all houses at once, until somebody is picked who isn't on that floor.
 
 Whether a door is open is state of the battle, as wounds are, so going back in a battle closes it again.
 

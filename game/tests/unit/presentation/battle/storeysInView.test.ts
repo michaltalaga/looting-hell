@@ -4,7 +4,7 @@ import { heightOf } from "../../../../src/domain/battle/point";
 import type { Level } from "../../../../src/domain/battle/storeys";
 import { STOREY } from "../../../../src/domain/battle/storeys";
 import type { Look } from "../../../../src/presentation/battle/storeysInView";
-import { GROUND_IN_VIEW, spotAsHigh, StoreysInView } from "../../../../src/presentation/battle/storeysInView";
+import { GROUND_IN_VIEW, housesIn, spotAsHigh, StoreysInView } from "../../../../src/presentation/battle/storeysInView";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { fighterOf } from "../../support/battleFixtures";
 import { housed, TALL_HOUSE } from "../../support/houses";
@@ -38,12 +38,25 @@ describe("what is in view of a house with one storey shown", () => {
     expect(shownFrom(ON_CELLAR_STAIRS)).toEqual([0, CELLAR]);
   });
 
-  it("tells whoever is in the house shown on another floor from those outside or on the one shown", () => {
-    const hidden = (level: Level) => [UPSTAIRS, INSIDE, BELOW, OUTSIDE].filter((spot) => viewOf(level).hidesInside(spot));
-    expect(hidden(UPPER)).toEqual([INSIDE, BELOW]);
-    expect(hidden(0)).toEqual([UPSTAIRS, BELOW]);
+  it("tells how many floors up or down whoever is in the house is, but of nobody outside or on the one shown", () => {
+    const floorsUp = (level: Level) => [UPSTAIRS, INSIDE, BELOW, OUTSIDE].map(viewOf(level).floorsUp.bind(viewOf(level)));
+    expect(floorsUp(UPPER)).toEqual([0, -1, -2, 0]);
+    expect(floorsUp(0)).toEqual([1, 0, -1, 0]);
     // Outside is hidden from the cellar, but it is no floor of the house.
-    expect(hidden(CELLAR)).toEqual([UPSTAIRS, INSIDE]);
+    expect(floorsUp(CELLAR)).toEqual([2, 1, 0, 0]);
+  });
+
+  it("is another storey in each house, and the ground alone in one that is whole", () => {
+    const far = housed({ width: 60 }, TALL_HOUSE);
+    const both = { floors: [...board.floors, ...far.board.floors], stairs: [...board.stairs, ...far.board.stairs] };
+    const [near] = housesIn(both);
+    const view = new StoreysInView(both, 0, new Map([[near!, UPPER]]));
+    expect(housesIn(both).map(({ floors }) => view.openTo(floors[0]!))).toEqual([UPPER, null]);
+    expect(view.among([UPSTAIRS, INSIDE, OUTSIDE])).toEqual([UPSTAIRS, OUTSIDE]);
+    expect(view.among([far.at(0.5, 0, UPPER), far.at(0.5, 0), far.at(6.5, 0)])).toEqual([far.at(0.5, 0), far.at(6.5, 0)]);
+    expect([INSIDE, far.at(0.5, 0, UPPER)].map((spot) => view.floorsUp(spot))).toEqual([-1, 1]);
+    const straightDown = (spot: Point): Look => ({ from: { x: spot.x, y: 9, z: spot.z }, step: { x: 0, y: -1, z: 0 } });
+    expect([UPSTAIRS, far.at(0.5, 0)].map((spot) => heightOf(view.met(straightDown(spot))!))).toEqual([STOREY, 0]);
   });
 
   it("leaves out those of a list who aren't, and hands on the list itself where there are no storeys", () => {
