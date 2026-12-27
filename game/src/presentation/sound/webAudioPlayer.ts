@@ -1,13 +1,13 @@
 import type { SoundPlayer, SoundTiming, Volumes } from "../../application/sound/soundPlayer";
 import type { SoundDefinition, SoundId, SoundKind, Soundscape } from "../../domain/model/sound";
 import type { RandomSource } from "../../domain/ports/randomSource";
-import { rollBetween } from "../../domain/ports/randomSource";
 import { fadeTo } from "./fades";
 import { MusicDeck } from "./musicDeck";
 import type { MusicDeckParts } from "./musicDeck";
 import { SoundFiles } from "./soundFiles";
 import type { FetchSound } from "./soundFiles";
 import { Surroundings } from "./surroundings";
+import { Takes } from "./takes";
 
 /** Seconds within which the same sound asked for again is the same one still: ten fighters set down at once are one thud. */
 const SAME_MOMENT = 0.06;
@@ -43,7 +43,7 @@ export class WebAudioPlayer implements SoundPlayer {
   private readonly effectsVolume: GainNode;
   private readonly deck: MusicDeck;
   private readonly surroundings: Surroundings;
-  private readonly lastTakes = new Map<SoundId, string>();
+  private readonly takes: Takes;
   private readonly dueAt = new Map<SoundId, number>();
   private readonly going = new Map<SoundId, Set<Going>>();
 
@@ -51,11 +51,12 @@ export class WebAudioPlayer implements SoundPlayer {
     this.context = context;
     this.sounds = sounds;
     this.random = random;
+    this.takes = new Takes(random);
     this.files = new SoundFiles(context, fetchSound);
     this.musicVolume = this.volumeNode();
     this.effectsVolume = this.volumeNode();
     const shared = { context, sounds, random, later, cancel };
-    this.deck = new MusicDeck({ ...shared, output: this.musicVolume, makeElement });
+    this.deck = new MusicDeck({ ...shared, takes: this.takes, output: this.musicVolume, makeElement });
     this.surroundings = new Surroundings({ ...shared, output: this.effectsVolume, files: this.files, play: (sound) => this.play(sound) });
     context.addEventListener("statechange", () => {
       this.deck.wake();
@@ -73,7 +74,7 @@ export class WebAudioPlayer implements SoundPlayer {
     if (!definition || this.context.state !== "running") return;
     const due = this.context.currentTime + after;
     if (Math.abs(due - (this.dueAt.get(sound) ?? -Infinity)) < SAME_MOMENT) return;
-    const take = this.takeOf(sound, definition);
+    const take = this.takes.next(sound, definition);
     if (take === null) return;
     this.dueAt.set(sound, due);
     this.files.get(take).then((buffer) => {
@@ -110,15 +111,6 @@ export class WebAudioPlayer implements SoundPlayer {
     const node = this.context.createGain();
     node.connect(this.context.destination);
     return node;
-  }
-
-  /** Any of the sound's takes but the one heard last. */
-  private takeOf(sound: SoundId, { takes }: SoundDefinition): string | null {
-    const others = takes.length > 1 ? takes.filter((take) => take !== this.lastTakes.get(sound)) : takes;
-    const take = others[rollBetween(this.random, 0, others.length - 1)];
-    if (take === undefined) return null;
-    this.lastTakes.set(sound, take);
-    return take;
   }
 
   private begin(sound: SoundId, { kind, volume }: SoundDefinition, buffer: AudioBuffer, at: number): void {

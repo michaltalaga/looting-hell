@@ -2,6 +2,7 @@ import type { SoundDefinition, SoundId } from "../../domain/model/sound";
 import type { RandomSource } from "../../domain/ports/randomSource";
 import { rollBetween } from "../../domain/ports/randomSource";
 import { fadeTo } from "./fades";
+import type { Takes } from "./takes";
 
 const FADE_IN = 1.5;
 /** A piece played once, such as a fanfare, starts at once. */
@@ -18,6 +19,7 @@ export interface MusicDeckParts {
   readonly sounds: Readonly<Record<SoundId, SoundDefinition>>;
   /** A piece is played as it comes in, not fetched whole first. */
   readonly makeElement: (address: string) => HTMLAudioElement;
+  readonly takes: Takes;
   readonly random: RandomSource;
   readonly later: (task: () => void, ms: number) => number;
   readonly cancel: (timer: number) => void;
@@ -59,9 +61,10 @@ export class MusicDeck {
 
   private start(): void {
     this.timer = null;
-    const { context, output, sounds, makeElement } = this.parts;
-    const piece = sounds[this.pieces[this.next] ?? ""];
-    const address = piece?.takes[0];
+    const { context, output, sounds, takes, makeElement } = this.parts;
+    const id = this.pieces[this.next] ?? "";
+    const piece = sounds[id];
+    const address = piece && takes.next(id, piece);
     if (!piece || !address) return;
     const element = makeElement(address);
     const gain = context.createGain();

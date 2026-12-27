@@ -10,6 +10,7 @@ const SOUNDS = {
   silent: sound("battle", 1),
   march: sound("music", 0.8, "march"),
   lament: sound("music", 0.6, "lament"),
+  end: sound("music", 0.7, "end-1", "end-2"),
   wind: sound("surroundings", 0.4, "wind"),
   river: sound("surroundings", 0.4, "river"),
   crow: sound("surroundings", 0.2, "crow"),
@@ -172,6 +173,17 @@ describe("the music", () => {
     audio.elements[1]?.end();
     await audio.pass(A_WHILE);
     expect(audio.elements, "once is once").toHaveLength(2);
+  });
+
+  it("takes another take of a piece each time it comes round", async () => {
+    const { audio, player } = setUp();
+    for (let time = 0; time < 4; time++) {
+      player.music(["end"], "once");
+      await audio.pass(A_WHILE);
+    }
+    const heard = audio.elements.map(({ address }) => address);
+    expect(heard).toHaveLength(4);
+    expect(heard.filter((take, index) => take === heard[index - 1])).toEqual([]);
   });
 
   it("stops for silence, also in the breath between two pieces", async () => {
