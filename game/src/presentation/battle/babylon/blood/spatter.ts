@@ -1,4 +1,6 @@
 import type { Board } from "../../../../domain/battle/board";
+import type { Footprint } from "../../../../domain/battle/footprint";
+import { liesBetween } from "../../../../domain/battle/footprint";
 import { fraction } from "../../fraction";
 import type { Spillage } from "../../fighterFigure";
 import type { Spill } from "./spill";
@@ -55,6 +57,8 @@ export class Spatter implements Spattered {
   private spots: readonly Spot[] = [];
   private spilled = 0;
   private board: Board | null = null;
+  /** The ground under the walls of the board's houses, where no doorway lets drops through. */
+  private walls: readonly Footprint[] = [];
 
   get flying(): readonly FlyingDrop[] {
     return this.drops;
@@ -76,14 +80,15 @@ export class Spatter implements Spattered {
     this.spots = [];
   }
 
-  /** Lets the drops fly on; those that come down on the board stay lying there, until another board takes its place. */
+  /** Lets the drops fly on, as far as a house's wall; those that come down on the board stay lying there, until another board takes its place. */
   step(seconds: number, board: Board): void {
     if (board !== this.board) {
       this.board = board;
+      this.walls = board.obstacles.filter(({ wall }) => wall && wall.kind !== "door").map(({ footprint }) => footprint);
       this.clean();
     }
     if (this.drops.length === 0) return;
-    const moved = this.drops.map((drop) => flownOn(drop, seconds));
+    const moved = this.drops.map((drop) => stoppedBy(this.walls, drop, flownOn(drop, seconds)));
     this.drops = moved.filter(({ y }) => y > 0);
     const landed = moved.filter(({ x, y, z }) => y <= 0 && x >= 0 && z >= 0 && x <= board.width && z <= board.depth);
     if (landed.length > 0) this.spots = [...this.spots, ...landed.map(spotOf)].slice(-MOST_LYING);
@@ -111,6 +116,11 @@ function dropOf({ from, away, of }: Spill, number: number): FlyingDrop {
 function flownOn({ x, y, z, speed, width, of }: FlyingDrop, seconds: number): FlyingDrop {
   const falling = speed.y - GRAVITY * seconds;
   return { x: x + speed.x * seconds, y: y + ((speed.y + falling) / 2) * seconds, z: z + speed.z * seconds, speed: { ...speed, y: falling }, width, of };
+}
+
+/** A drop that has flown on, or, where a wall was in its way, one that falls straight down before it. */
+function stoppedBy(walls: readonly Footprint[], before: FlyingDrop, flown: FlyingDrop): FlyingDrop {
+  return walls.some((wall) => liesBetween(wall, before, flown)) ? { ...flown, x: before.x, z: before.z, speed: { x: 0, y: flown.speed.y, z: 0 } } : flown;
 }
 
 function spotOf({ x, z, speed, width, of }: FlyingDrop): Spot {

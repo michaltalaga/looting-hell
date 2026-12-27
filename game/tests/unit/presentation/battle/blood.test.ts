@@ -7,6 +7,7 @@ import { BLOOD, spillOf } from "../../../../src/presentation/battle/babylon/bloo
 import type { StageFrame } from "../../../../src/presentation/battle/boardStage";
 import type { FighterFigure, Spillage } from "../../../../src/presentation/battle/fighterFigure";
 import { battleOf, boardOf, fighterOf } from "../../support/battleFixtures";
+import { housed } from "../../support/houses";
 
 const FRAME = 1 / 60;
 const TALL = 1.8;
@@ -57,8 +58,8 @@ describe("the spatter", () => {
     return spatter;
   };
   /** Lets all of it come down. */
-  const settled = (spatter: Spatter) => {
-    for (let frame = 0; frame < 300 && spatter.flying.length > 0; frame += 1) spatter.step(FRAME, BOARD);
+  const settled = (spatter: Spatter, board = BOARD) => {
+    for (let frame = 0; frame < 300 && spatter.flying.length > 0; frame += 1) spatter.step(FRAME, board);
     return spatter;
   };
 
@@ -89,6 +90,23 @@ describe("the spatter", () => {
   it("splashes where it is wet, and lies as it was where it is dry", () => {
     const widest = (of: Spillage) => Math.max(...settled(spattered(spillFrom({ of }))).lying.map(({ width }) => width));
     expect(widest(BLOOD)).toBeGreaterThan(widest(DRY) * 2);
+  });
+
+  it("goes no further than a house's wall, but out by its doorway", () => {
+    const { board, at } = housed();
+    const spilled = (spot: { x: number; z: number }, away: { x: number; z: number }) => {
+      const spatter = new Spatter();
+      spatter.step(FRAME, board);
+      spatter.spill(spillFrom({ from: { ...spot, y: 1 }, away, wounds: 1000 }));
+      return settled(spatter, board).lying;
+    };
+    const [besideTheWall, wall] = [at(0.5, 2), at(0, 2.5).z];
+    const stopped = spilled(besideTheWall, { x: 0, z: 1 });
+    expect(stopped.length).toBeGreaterThan(0);
+    expect(stopped.filter(({ z }) => z > wall)).toEqual([]);
+    // Those it stopped lie at its foot.
+    expect(stopped.filter(({ z }) => z > wall - 0.2).length).toBeGreaterThan(stopped.length / 4);
+    expect(spilled(at(2.5, 0), { x: 1, z: 0 }).some(({ x }) => x > at(3.5, 0).x)).toBe(true);
   });
 
   it("falls past the board's edge without a trace, and is gone with the board", () => {
