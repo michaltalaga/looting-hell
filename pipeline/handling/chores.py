@@ -67,25 +67,74 @@ CLASPED = hands(0, (-0.03, 0.85, 0.35), (0.02, 0.85, 0.37), right_thumb=(0.2, 0.
 # ---------------------------------------------------------------------------------------------- on their feet
 ASTRIDE = {"left_foot": (-0.01, 0, -0.11), "right_foot": (0.01, 0, 0.11), "feet_turn": (8, -8)}
 """Nobody is on guard here: the feet are closer together than in the library's way of standing."""
-BENT = ASTRIDE | {"hips": (0, -0.13, -0.10), "hips_turn": (0, 36, 0), "chest": (0, 38, 0), "head": (0, -16, 0)}
+BENT = ASTRIDE | {"hips": (0, -0.13, -0.10), "hips_turn": (0, 38, 0), "chest": (0, 42, 0), "head": (0, -20, 0)}
 """Bent over what stands knee-high."""
 
 
 def rummages(at: float, right: Way, left: Way, twist: float, **more: object) -> Moment:
-    return hands(at, right, left, **BENT | {"chest": (twist, 38, 0)} | more)
+    return hands(at, right, left, **BENT | {"chest": (twist, 42, 0)} | more)
 
 
 RUMMAGED = (
-    rummages(0.0, (-0.12, 0.56, 0.62), (0.14, 0.60, 0.58), 0),
-    rummages(0.5, (-0.04, 0.50, 0.68), (0.18, 0.68, 0.52), 8),
-    rummages(1.0, (-0.18, 0.66, 0.56), (0.05, 0.50, 0.68), -8),
-    rummages(1.5, (-0.10, 0.51, 0.66), (0.20, 0.62, 0.56), 6),
-    rummages(2.0, (-0.20, 0.55, 0.62), (0.10, 0.52, 0.64), -4),
+    rummages(0.0, (-0.12, 0.52, 0.62), (0.14, 0.56, 0.58), 0),
+    rummages(0.5, (-0.04, 0.46, 0.68), (0.18, 0.64, 0.52), 8),
+    rummages(1.0, (-0.18, 0.62, 0.56), (0.05, 0.46, 0.68), -8),
+    rummages(1.5, (-0.10, 0.47, 0.66), (0.20, 0.58, 0.56), 6),
+    rummages(2.0, (-0.20, 0.51, 0.62), (0.10, 0.48, 0.64), -4),
     # Something is lifted out, looked at, and let fall back.
     rummages(2.7, (-0.05, 0.92, 0.46), (0.06, 0.92, 0.46), 0, hips=(0, -0.05, -0.06), hips_turn=(0, 14, 0), chest=(0, 14, 0), head=(0, 14, 0)),
     rummages(3.6, (-0.05, 0.95, 0.45), (0.06, 0.94, 0.45), 0, hips=(0, -0.05, -0.06), hips_turn=(0, 13, 0), chest=(0, 12, 0), head=(10, 16, 0)),
-    rummages(4.2, (-0.10, 0.62, 0.60), (0.12, 0.62, 0.60), 0),
-    rummages(4.7, (-0.18, 0.54, 0.64), (0.14, 0.56, 0.62), -4),
+    rummages(4.2, (-0.10, 0.58, 0.60), (0.12, 0.58, 0.60), 0),
+    rummages(4.7, (-0.18, 0.50, 0.64), (0.14, 0.52, 0.62), -4),
+)
+
+LID = 0.76
+"""How high the top of a table, a crate or a barrel is that hands go over, in metres."""
+ON_IT = 0.04
+"""How far over what it lies on the middle of a closed hand is."""
+
+
+def smoothed_over(rounds: int, takes: float) -> tuple[Moment, ...]:
+    """One hand goes round over a table's top or a lid, the other leans on it."""
+    found = []
+    for step in range(rounds * 4):
+        turn = np.pi / 2 * step
+        aside, ahead = 0.10 * np.cos(turn), 0.07 * np.sin(turn)
+        found.append(hands(step * takes / 4, (-0.10 + aside, LID + ON_IT, 0.60 + ahead), (0.22, LID + ON_IT, 0.52), hips=(0, -0.05, -0.05), hips_turn=(3 * np.cos(turn), 23, 0), chest=(5 * np.cos(turn), 25 + 2 * np.sin(turn), 0), head=(0, 3, 0), **ASTRIDE))
+    return tuple(found)
+
+
+GOES_OVER = smoothed_over(3, 1.4)
+LOOKED_OVER_IT = (
+    *GOES_OVER,
+    # The hands change over, and whoever it is looks along it.
+    replace(GOES_OVER[0], at=4.4, grip=(-0.24, LID + ON_IT, 0.52), left_at=(0.08, LID + ON_IT, 0.62), chest=(-6, 27, 0), head=(-16, 1, 6)),
+    replace(GOES_OVER[0], at=5.4, grip=(-0.24, LID + ON_IT, 0.52), left_at=(0.20, LID + ON_IT, 0.60), chest=(-2, 25, 0), head=(14, 1, 0)),
+)
+
+FACE = 0.56
+"""How far ahead the end of a keg is that somebody knocks at, in metres."""
+
+
+def knocks(at: float, aside: float, high: float, off: float, **more: object) -> Moment:
+    """The right fist so far from a keg's end, the left palm against it."""
+    return hands(at, (aside, high, FACE - ON_IT - off), (0.19, 0.98, FACE - ON_IT), right_thumb=(0.9, 0.4, 0.1), left_thumb=(-0.65, 0.75, 0.0), **ASTRIDE | {"hips": (0, -0.04, -0.03), "hips_turn": (0, 12, 0), "chest": (0, 14, 0), "head": (0, 8, 0)} | more)
+
+
+def knocked(at: float, aside: float, high: float, **more: object) -> tuple[Moment, ...]:
+    """Three raps, one after another."""
+    return tuple(knocks(at + 0.17 * step, aside, high, 0.0 if step % 2 else 0.09, **more) for step in range(7))
+
+
+LISTENS = {"chest": (10, 20, 8), "head": (38, 4, 16)}
+"""An ear held to it."""
+TAPPED = (
+    *knocked(0.0, -0.10, 1.02),
+    knocks(1.5, -0.12, 1.00, 0.02, **LISTENS),
+    knocks(2.6, -0.12, 0.99, 0.02, **LISTENS),
+    *knocked(3.0, -0.04, 0.90, head=(0, 14, 0)),
+    knocks(4.5, -0.06, 0.92, 0.02, **LISTENS),
+    knocks(5.4, -0.06, 0.92, 0.02, **LISTENS),
 )
 
 RIM = 0.86
@@ -120,17 +169,17 @@ SAWN = tuple(sawed(0.42 * stroke, 0.21 if stroke % 2 else 0.0) for stroke in ran
     replace(LOOKED_OVER, at=4.9, grip=(-0.17, 1.12, 0.35), along=(0.70, 0.35, 0.6), head=(12, 14, 0)),
 )
 
-HUNG = hands(0, (-0.17, 1.54, 0.40), (0.15, 1.54, 0.40), right_thumb=(0.7, 0.6, -0.1), left_thumb=(-0.7, 0.6, 0.1), chest=(0, -10, 0), head=(0, -16, 0), **ASTRIDE)
+HUNG = hands(0, (-0.17, 1.54, 0.46), (0.15, 1.54, 0.46), right_thumb=(0.7, 0.6, -0.1), left_thumb=(-0.7, 0.6, 0.1), hips_turn=(0, 4, 0), chest=(0, 0, 0), head=(0, -18, 0), **ASTRIDE)
 """Both hands up at a line."""
 STRAIGHTENED = (
     HUNG,
-    replace(HUNG, at=0.6, grip=(-0.24, 1.52, 0.38), chest=(-6, -10, 0)),
-    replace(HUNG, at=1.2, grip=(-0.12, 1.56, 0.41), left_at=(0.22, 1.52, 0.38), chest=(6, -10, 0)),
-    replace(HUNG, at=1.9, grip=(-0.16, 1.34, 0.40), left_at=(0.16, 1.34, 0.40), chest=(0, -2, 0), head=(0, -2, 0)),
-    replace(HUNG, at=2.6, grip=(-0.17, 1.14, 0.38), left_at=(0.17, 1.14, 0.38), chest=(0, 6, 0), head=(0, 10, 0)),
-    replace(HUNG, at=3.3, grip=(-0.16, 1.32, 0.40), left_at=(0.16, 1.32, 0.40), chest=(0, -2, 0), head=(0, -2, 0)),
+    replace(HUNG, at=0.6, grip=(-0.24, 1.52, 0.44), chest=(-6, 0, 0)),
+    replace(HUNG, at=1.2, grip=(-0.12, 1.56, 0.47), left_at=(0.22, 1.52, 0.44), chest=(6, 0, 0)),
+    replace(HUNG, at=1.9, grip=(-0.16, 1.34, 0.46), left_at=(0.16, 1.34, 0.46), chest=(0, -2, 0), head=(0, -2, 0)),
+    replace(HUNG, at=2.6, grip=(-0.17, 1.14, 0.44), left_at=(0.17, 1.14, 0.44), chest=(0, 6, 0), head=(0, 10, 0)),
+    replace(HUNG, at=3.3, grip=(-0.16, 1.32, 0.46), left_at=(0.16, 1.32, 0.46), chest=(0, -2, 0), head=(0, -2, 0)),
     replace(HUNG, at=4.0),
-    replace(HUNG, at=4.6, grip=(-0.20, 1.55, 0.38), left_at=(0.20, 1.55, 0.38), chest=(0, -11, 0)),
+    replace(HUNG, at=4.6, grip=(-0.20, 1.55, 0.44), left_at=(0.20, 1.55, 0.44), chest=(0, 0, 0)),
 )
 
 IN_THE_PALM: Way = (0.07, 1.10, 0.30)
@@ -166,6 +215,8 @@ MOVES = {
     "nurse": Move(NURSED, KNEEL, seconds=TIED + 4.5, keeps_head=0, **BUSY),
     "pray": Move((CLASPED, replace(CLASPED, at=1.8, chest=(0, -47, 0), head=(0, 32, 0)), replace(CLASPED, at=3.2, chest=(0, -53, 1), head=(0, 22, 0))), KNEEL, seconds=5.0, keeps_head=0, **BUSY),
     "rummage": Move(RUMMAGED, "idle", seconds=5.2, keeps_head=0.3, **BUSY),
+    "look-over": Move(LOOKED_OVER_IT, "idle", seconds=6.0, keeps_head=0.4, **BUSY),
+    "knock": Move(TAPPED, "idle", seconds=5.9, keeps_head=0.4, **BUSY),
     "stir": Move(stirred(3), "idle", seconds=3 * STIR_TAKES, keeps_head=0.4, **BUSY),
     "saw": Move(SAWN, "idle", seconds=5.6, keeps_head=0.4, **BUSY | {"blade": True}),
     "hang-up": Move(STRAIGHTENED, "idle", seconds=5.2, keeps_head=0.4, **BUSY),

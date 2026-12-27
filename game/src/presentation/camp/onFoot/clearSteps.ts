@@ -27,7 +27,7 @@ export const HARDLY = 0.01;
 const GIVES_UP = 20;
 /** A way that takes a second longer is only better than one that touches something where it touches this much less, in metres at every look together: nobody goes round the whole cemetery for a sleeve. */
 const A_SECOND_LONGER = 0.005;
-/** Whatever they are in as they stand where they set off, and where they are bound, is none of their way's doing: they come out of it bit by bit, and are out so far from there, in metres. */
+/** Whatever they are in as they stand where they set off, and where they are bound, is none of their way's doing: they come out of it bit by bit, and are out for good so far from there, in metres. */
 const WHERE_THEY_STAND = 0.5;
 /** Whether somebody walks into something is looked at this many times a second; coming this near to it is walking into it, in metres, as they get a little nearer between two looks. */
 const LOOKS = 10;
@@ -62,7 +62,7 @@ function* steppingBackFirst(walker: Walker, goer: Goer, stands: Standing, to: St
 }
 
 /** The first steps that are clear of everything, or else those that touch the least; no more are worked out than that takes, and it may be left for later after each, and whenever none has been found yet. Once it `isDue`, the best so far will do. */
-export function* bestOf<T extends Tried>(all: Iterable<T | null>, likeliest: T | null = null, isDue = () => false): Steps<T | null> {
+export function* bestOf<T extends Tried>(all: Iterable<T | null>, likeliest: T | null = null, isDue = () => false, givesUp = GIVES_UP): Steps<T | null> {
   let best = likeliest;
   let inVain = 0;
   if (best && (best.touches <= HARDLY || isDue())) return best;
@@ -73,7 +73,7 @@ export function* bestOf<T extends Tried>(all: Iterable<T | null>, likeliest: T |
     }
     inVain += 1;
     if (!best || badOf(tried) < badOf(best)) [best, inVain] = [tried, 0];
-    if (best.touches <= HARDLY || inVain === GIVES_UP || isDue()) break;
+    if (best.touches <= HARDLY || inVain === givesUp || isDue()) break;
     yield;
   }
   return best;
@@ -81,15 +81,16 @@ export function* bestOf<T extends Tried>(all: Iterable<T | null>, likeliest: T |
 
 const badOf = ({ footings, touches }: Tried): number => touches + (A_SECOND_LONGER * footings.length) / FOOTINGS_A_SECOND;
 
-/** What is known of the way somebody is to go: what nobody walks through, however much room they take; places with nothing in the way between them, to be passed first; and steps that come before all others, such as back from where they stand. */
+/** What is known of the way somebody is to go: what nobody walks through, however much room they take; places with nothing in the way between them, to be passed first; steps that come before all others, such as back from where they stand; and those that come after, from wherever the others end, such as up to what they are to stand right before. */
 interface OnTheWay {
   readonly fences?: readonly Obstacle[] | undefined;
   readonly past?: readonly GroundPoint[];
   readonly first?: readonly Footing[];
+  readonly last?: (from: Standing) => readonly Footing[];
 }
 
 /** Steps to a place that are worth a try, the likeliest first, each worked out as it is asked for, as that takes a while; null each time none has been found yet. */
-export function* stepsTried(walker: Walker, { id, room, gait }: Goer, stands: Standing, to: Standing, taken: readonly Room[], { fences = [], past = [], first = [] }: OnTheWay = {}): Generator<Tried | null, void> {
+export function* stepsTried(walker: Walker, { id, room, gait }: Goer, stands: Standing, to: Standing, taken: readonly Room[], { fences = [], past = [], first = [], last = () => [] }: OnTheWay = {}): Generator<Tried | null, void> {
   const from = endOf(first, stands);
   // A fence has no shape to come nearer to.
   const ways = waysRound(past.at(-1) ?? from, to, [...fences.map((fence) => ({ ...fence, clear: fence.clear + NEAREST_TRIED })), ...taken.flatMap((each) => inTheWayOf(room, each))]);
@@ -101,7 +102,7 @@ export function* stepsTried(walker: Walker, { id, room, gait }: Goer, stands: St
     before = way;
     let tried = 0;
     for (const steps of walker(id, from, way, { gait, turn: to.turn, past })) {
-      const footings = steps && [...first, ...steps];
+      const footings = steps && [...first, ...steps, ...last(endOf(steps, to))];
       const since = footings ? whereTheyPass(footings, past.at(-1)) : 0;
       const touches = footings ? touchesOn(footings, room, taken, since, fences) : 0;
       yield footings && { footings, since, touches };
@@ -132,10 +133,19 @@ export function touchedOn(footings: readonly Footing[], room: Room, taken: reado
   const reach = reachOf(room);
   const past = (at: Footing) => fences.reduce((most, fence) => Math.max(most, fence.clear - STRAYS - distanceTo(fence, at)), 0);
   const deepAt = (at: Footing) => Math.max(past(at), TOO_NEAR - between(roomAt(room, at), nearTo(taken, at, reach + TOO_NEAR)));
-  const stands = [first, last].map((at) => ({ at, deep: deepAt(at) }));
   const looks = footings.filter((_, index) => index >= since && index % (FOOTINGS_A_SECOND / LOOKS) === 0);
-  return looks.map((at) => {
-    const helpless = stands.map((stand) => stand.deep * (1 - apart(stand.at, at) / WHERE_THEY_STAND));
-    return { at, deep: Math.max(0, deepAt(at) - Math.max(0, ...helpless)) };
+  const [leaves, comes] = [excusedOnTheWayOut(first, deepAt(first), looks), excusedOnTheWayOut(last, deepAt(last), looks.toReversed()).toReversed()];
+  return looks.map((at, index) => {
+    const deep = deepAt(at) - Math.max(0, leaves[index] as number, comes[index] as number);
+    return { at, deep: Math.max(0, deep) };
   }).filter(({ deep }) => deep > 0);
+}
+
+/** How deep somebody may still be, at each look, in what they were in where they stood: less the further away they have been, so that nobody who has stepped back from it turns round into it again. */
+function excusedOnTheWayOut(stood: GroundPoint, deep: number, looks: readonly GroundPoint[]): readonly number[] {
+  let away = 0;
+  return looks.map((at) => {
+    away = Math.max(away, apart(stood, at));
+    return deep * (1 - away / WHERE_THEY_STAND);
+  });
 }

@@ -24,7 +24,7 @@
       "atGraves": { "x": -1.05, "out": 1.35, "turn": 115, "doing": "shovel" },
       "round": [
         { "x": 14.55, "out": -2.4, "turn": 90, "doing": "count" },
-        { "x": 14.7, "out": -5.4, "turn": 90, "doing": "rummage" }
+        { "x": 14.9, "out": -5.7, "turn": 85, "doing": "rummage" }
       ]
     }
   ],

@@ -74,8 +74,8 @@
       "turn": 150,
       "doing": "crouch",
       "round": [
-        { "x": 11.2, "z": 3.15, "turn": 180, "doing": "rummage" },
-        { "x": 6.2, "z": 2.2, "turn": -100, "doing": "rummage" }
+        { "x": 11.25, "z": 3.31, "turn": 180, "doing": "look-over" },
+        { "x": 6.08, "z": 2.08, "turn": -70, "doing": "rummage" }
       ]
     },
     {
@@ -85,8 +85,8 @@
       "turn": 25,
       "doing": "fold-arms",
       "round": [
-        { "x": 13.6, "z": 0.75, "turn": -53, "doing": "hang-up" },
-        { "x": 4.6, "z": 3.75, "turn": 10, "doing": "rummage" }
+        { "x": 13.6, "z": 0.4, "turn": -53, "doing": "knock" },
+        { "x": 4.75, "z": 3.45, "turn": -10, "doing": "knock" }
       ]
     },
     {
@@ -96,8 +96,8 @@
       "turn": 30,
       "doing": "stand",
       "round": [
-        { "x": 10.3, "z": 0.88, "turn": 180, "doing": "hang-up" },
-        { "x": -3.4, "z": 6.08, "turn": 180, "doing": "hang-up" },
+        { "x": 11.3, "z": 0.8, "turn": 30, "doing": "knock" },
+        { "x": -9.35, "z": -4.2, "turn": -140, "doing": "knock" },
         { "x": 11.6, "z": -4.2, "turn": -20, "doing": "fold-arms" }
       ]
     },
@@ -108,7 +108,7 @@
       "turn": -30,
       "doing": "count",
       "round": [
-        { "x": 12.35, "z": 2.9, "turn": 180, "doing": "rummage" },
+        { "x": 12.55, "z": 3.01, "turn": 200, "doing": "look-over" },
         { "x": -1.6, "z": -6.3, "turn": 170, "doing": "talk" }
       ]
     }

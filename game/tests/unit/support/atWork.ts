@@ -3,14 +3,17 @@ import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
 /** What these hold comes down on what they work at, or goes into it, as they do so. */
 export const TOOL_AT_WORK: ReadonlySet<string> = new Set(["attack", "hammer", "saw", "stir"]);
 /** Whoever does these has their hands on or in the thing before them. */
-const HANDS_AT_WORK: ReadonlySet<string> = new Set(["rummage", "saw", "hang-up", "stir", "hammer"]);
+const HANDS_AT_WORK: ReadonlySet<string> = new Set(["rummage", "look-over", "knock", "saw", "hang-up", "stir", "hammer"]);
 /** So many small cubes they may be in it for that, more than a brush: two hands. */
 const HANDS = 16;
 /** Their hands are still there as they turn to go, until they are this far away, in metres. */
 const TURNED_AWAY = 0.4;
 
+/** Whether whoever does this works at a thing that stands before them. */
+export const isAtWork = (clip: string | undefined): boolean => clip !== undefined && HANDS_AT_WORK.has(clip);
+
 /** How far somebody who does this may be in the thing they work at. */
-export const handsIn = (clip: string | undefined): number => (clip !== undefined && HANDS_AT_WORK.has(clip) ? HANDS : 0);
+export const handsIn = (clip: string | undefined): number => (isAtWork(clip) ? HANDS : 0);
 
 /** Remembers where people work, as those who set off from there have yet to take away their hands and what they hold. */
 export class Workplaces {
