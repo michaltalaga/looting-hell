@@ -3,15 +3,22 @@ import { isStanding } from "./battleState";
 import type { Walk } from "./ports/gridSpace";
 import type { TacticalKnowledge } from "./ports/tacticalRules";
 import type { Point } from "./point";
+import { seenBy } from "./sight";
 import { weaponsReaching } from "./strikes";
 import type { TacticalState } from "./tacticalState";
 
-/** Where a fighter can walk with these steps: other standing fighters' cells are taken, and coming next to a standing enemy ends a walk (its zone of control). */
-export function walksOf(battle: BattleState, fighter: BattleFighter, steps: number, { space }: Pick<TacticalKnowledge, "space">): readonly Walk[] {
-  const others = battle.fighters.filter((other) => other.id !== fighter.id && isStanding(other));
-  const enemies = others.filter((other) => other.sideId !== fighter.sideId);
+/**
+ * Where a fighter can walk with these steps, as far as their side knows: the cells of others who stand are taken, or of those on
+ * their way the ones they are bound for, and coming next to an enemy ends a walk (its zone of control). An enemy whom nobody of
+ * the side sees changes nothing, so no way that is missing gives them away; whoever comes next to one stops there after all.
+ */
+export function walksOf(battle: BattleState, fighter: BattleFighter, steps: number, { space, tactics }: Pick<TacticalKnowledge, "space" | "tactics">): readonly Walk[] {
+  const seen = seenBy(battle, fighter.sideId, space, tactics);
+  const friends = battle.fighters.filter((other) => other.id !== fighter.id && other.sideId === fighter.sideId && isStanding(other));
+  const enemies = battle.fighters.filter((other) => seen.has(other.id));
+  const taken = [...friends.map(({ at, route }) => route.at(-1) ?? at), ...enemies.map(({ at }) => at)];
   return space.reachable(fighter.at, steps, {
-    occupied: (cell: Point) => others.some((other) => space.sameCell(other.at, cell)),
+    occupied: (cell: Point) => taken.some((at) => space.sameCell(at, cell)),
     stopsAt: (cell: Point) => enemies.some((enemy) => space.touches(enemy.at, cell)),
   });
 }

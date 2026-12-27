@@ -3,6 +3,7 @@ import { findBattleFighter } from "../../../domain/battle/battleState";
 import { battleAfter, battleCourse } from "../../../domain/battle/applyTacticalEvent";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalEvent, TacticalFact, TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
+import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import type { EventBus } from "../../../domain/ports/eventBus";
 import type { RepeatableRandom } from "../../../domain/ports/randomSource";
@@ -13,6 +14,7 @@ import { atDoors } from "./atDoors";
 import { landBlow } from "./landBlow";
 import { joining, meeting } from "./meeting";
 import { following, goingRound, whileGuardsStand } from "./onTheirRounds";
+import { stoppingShort, walkedOut } from "./onTheWay";
 import { sighting } from "./sighting";
 import type { TacticalContext, TacticalOutcome } from "./tacticalCommands";
 import { handleTacticalCommand } from "./tacticalCommands";
@@ -76,12 +78,17 @@ export class TacticalSession {
   dispatch(command: TacticalCommand): TacticalOutcome {
     const outcome = handleTacticalCommand(this.current, command, this.context);
     if (!outcome.ok) {
-      this.bus.publish({ type: "tacticalRefused", refusal: outcome.refusal });
+      this.refuse(outcome.refusal);
       return outcome;
     }
     this.noteHowFarTheyCame();
     this.commit(outcome.state, outcome.events);
     return outcome;
+  }
+
+  /** Announces that something asked for can't be done. */
+  refuse(refusal: TacticalRefusal): void {
+    this.bus.publish({ type: "tacticalRefused", refusal });
   }
 
   /** Lets this many seconds pass: fighters walk on, whoever keeps watch notices them, a blow whose moment has come lands, and the battle's clock, which fighters breathe by, runs on. `guardsStand`, asked at each moment: whether only the band walks on. */
@@ -108,8 +115,10 @@ export class TacticalSession {
     const { state, events } = landBlow({ ...this.current, battle: this.context.playback.advance(this.current.battle, seconds) }, this.context);
     this.commit(state, events);
     this.lookToDoors();
-    const joined = this.current.phase === "fighting" ? joining(this.current, this.context) : null;
-    if (joined) this.commit(joined.state, joined.events);
+    for (const happens of [stoppingShort, joining, walkedOut]) {
+      const step = this.current.phase === "fighting" ? happens(this.current, this.context) : null;
+      if (step) this.commit(step.state, step.events);
+    }
   }
 
   private lookToDoors(): void {

@@ -21,6 +21,11 @@ export interface Way {
   readonly route: readonly Point[];
 }
 
+/** Where somebody's walk ended before its time, and how many of its steps they didn't take. */
+export interface Stop extends Place {
+  readonly steps: number;
+}
+
 /** Why a fight begins: one who kept watch noticed somebody, or somebody attacked one who knew nothing of them. */
 export type FightCause = { readonly type: "noticed" | "attacked"; readonly by: BattleFighterId; readonly whom: BattleFighterId };
 
@@ -53,6 +58,8 @@ export type TacticalFact =
   | { readonly type: "activated"; readonly fighterId: BattleFighterId; readonly isFree?: boolean }
   /** A fighter set out through these cells, the last the one it stops on. */
   | { readonly type: "walked"; readonly fighterId: BattleFighterId; readonly steps: number; readonly route: readonly Point[] }
+  /** Somebody came next to an enemy they hadn't seen, which ended their walk there and then; whoever else of their side was on the way stops too. */
+  | { readonly type: "stoppedShort"; readonly by: BattleFighterId; readonly stops: readonly Stop[] }
   /** Somebody opened a door, or closed it: turned to it this way, or only on their way through. */
   | { readonly type: "doorOpened" | "doorClosed"; readonly doorId: DoorId; readonly by: BattleFighterId; readonly facing?: Point }
   // A strike began. What it came to is announced as `struck` once its blow lands.

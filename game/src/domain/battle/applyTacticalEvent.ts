@@ -5,7 +5,7 @@ import { facingMiddle, facingTo, findBattleFighter, replaceBattleFighter, wounde
 import { notStriking, turnedTo } from "./blow";
 import { watchOf } from "./noticing";
 import type { Point } from "./point";
-import type { Place, TacticalEvent, TacticalFact } from "./tacticalEvents";
+import type { Place, Stop, TacticalEvent, TacticalFact } from "./tacticalEvents";
 import type { TacticalState } from "./tacticalState";
 
 /**
@@ -38,6 +38,8 @@ export function applyTacticalEvent(state: TacticalState, event: TacticalFact): T
       return activated(state, event);
     case "walked":
       return walked(state, event.fighterId, event.route, event.steps);
+    case "stoppedShort":
+      return stoppedShort(state, event.stops);
     case "doorOpened":
     case "doorClosed":
       return doorMoved(state, event);
@@ -137,6 +139,13 @@ function walked(state: TacticalState, fighterId: BattleFighterId, route: readonl
   const { activation } = state;
   const there = withFighter(state, fighterId, (fighter) => arrived(fighter, route));
   return activation ? { ...there, activation: { ...activation, walked: activation.walked + steps } } : there;
+}
+
+/** The battle with these where their walks ended, and the one acting with the steps left that they didn't take. */
+function stoppedShort(state: TacticalState, stops: readonly Stop[]): TacticalState {
+  const { activation } = state;
+  const spared = stops.find(({ fighterId }) => fighterId === activation?.fighterId)?.steps ?? 0;
+  return placed(activation ? { ...state, activation: { ...activation, walked: activation.walked - spared } } : state, stops);
 }
 
 function swung(state: TacticalState, attackerId: BattleFighterId, defenderId: BattleFighterId): TacticalState {

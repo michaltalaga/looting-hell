@@ -1,8 +1,10 @@
-import { applyTacticalEvent, applyTacticalEvents } from "../../../domain/battle/applyTacticalEvent";
+import { applyTacticalEvents } from "../../../domain/battle/applyTacticalEvent";
 import type { BattleFighter, SideId } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
 import type { Door } from "../../../domain/battle/doors";
 import { findDoor, isAtDoor, isDoorOpen, isDoorwayFree, turning } from "../../../domain/battle/doors";
+import { goesAlongside } from "../../../domain/battle/goingAlongside";
+import { passesClear } from "../../../domain/battle/passing";
 import type { FreeWalk } from "../../../domain/battle/ports/freeWalk";
 import type { GuardDuty } from "../../../domain/battle/ports/guardDuty";
 import type { Playback } from "../../../domain/battle/ports/playback";
@@ -15,7 +17,7 @@ import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { DoorErrand, TacticalState } from "../../../domain/battle/tacticalState";
 import { isInFight } from "../../../domain/battle/tacticalState";
 import { bestStrike, weaponsReaching } from "../../../domain/battle/strikes";
-import { enemiesWithinReach, walksOf } from "../../../domain/battle/walks";
+import { walksOf } from "../../../domain/battle/walks";
 import type { RandomSource } from "../../../domain/ports/randomSource";
 import { landBlow } from "./landBlow";
 import { settingOut } from "./settingOut";
@@ -128,7 +130,7 @@ function walkingProblem(state: TacticalState, sideId: SideId, fighterIds: readon
 
 /** Makes one of the side's fighters that hasn't acted this round the one acting: in place of another only while that one has done nothing. */
 function activate(state: TacticalState, command: Extract<TacticalCommand, { type: "activate" }>, context: TacticalContext): TacticalOutcome {
-  const blocked = turnProblem(state, command.sideId, context);
+  const blocked = turnProblem(state, command.sideId, context, goesAlongside(state));
   if (blocked) return refused(blocked);
   const fighter = findBattleFighter(state.battle, command.fighterId);
   if (!fighter) return refused({ code: "unknownFighter", fighterId: command.fighterId });
@@ -142,19 +144,19 @@ function activate(state: TacticalState, command: Extract<TacticalCommand, { type
   return accepted(state, { type: "activated", fighterId: fighter.id });
 }
 
-/** The fighter acting walks to a cell it can reach with the steps it has left: never through another fighter, and stopping on coming next to an enemy. */
+/** The fighter acting walks to a cell it can reach with the steps it has left: never through another fighter, and stopping on coming next to an enemy. Where others of its side may still be on their way, it sets out only once it won't walk into them. */
 function walk(state: TacticalState, command: Extract<TacticalCommand, { type: "walk" }>, context: TacticalContext): TacticalOutcome {
-  const acting = actingFighter(state, command.sideId, command.fighterId, context);
+  const acting = actingFighter(state, command.sideId, command.fighterId, context, goesAlongside(state));
   if (!acting.ok) return refused(acting.refusal);
   const { fighter, walked, struck } = acting;
   if (struck) return refused({ code: "alreadyStruck" });
+  if (fighter.route.length > 0) return refused({ code: "stillMoving" });
   const found = walksOf(state.battle, fighter, context.tactics.steps(fighter) - walked, context).find((each) => context.space.sameCell(each.to, command.to));
   if (!found) return refused({ code: "tooFar" });
-  const event: TacticalFact = { type: "walked", fighterId: fighter.id, steps: found.steps, route: found.route };
-  const there = applyTacticalEvent(state, event);
-  const nothingLeft = walked + found.steps >= context.tactics.steps(fighter) && enemiesWithinReach(there, { ...fighter, at: found.to }, context).length === 0;
-  const walking: BattleFighter = { ...fighter, route: found.route, activity: context.playback.gait() };
-  return underWay(walking, state, event, ...(nothingLeft ? afterActivation(there, fighter.id) : []));
+  const { steps, route } = found;
+  const others = state.battle.fighters.filter((other) => isStanding(other) && other.route.length > 0);
+  if (!passesClear({ at: fighter.at, route }, others)) return refused({ code: "stillMoving" });
+  return underWay({ ...fighter, route, activity: context.playback.gait() }, state, { type: "walked", fighterId: fighter.id, steps, route });
 }
 
 /** The fighter acting starts a strike at an enemy within its reach, who turns to face it. What it does is known only once its blow lands (`landBlow`), which ends its activation. */
@@ -174,7 +176,7 @@ function strike(state: TacticalState, command: Extract<TacticalCommand, { type: 
 
 /** The side's fighter acting is done for this round. */
 function endActivation(state: TacticalState, command: Extract<TacticalCommand, { type: "endActivation" }>, context: TacticalContext): TacticalOutcome {
-  const blocked = turnProblem(state, command.sideId, context);
+  const blocked = turnProblem(state, command.sideId, context, goesAlongside(state));
   if (blocked) return refused(blocked);
   if (!state.activation) return refused({ code: "notActing", fighterId: "" });
   return accepted(state, ...afterActivation(state, state.activation.fighterId));
@@ -210,19 +212,19 @@ function endAs(state: TacticalState, { winnerId, fallen }: Extract<TacticalComma
   );
 }
 
-/** Why the side can't act now: the battle isn't being fought, it isn't the side's turn, or fighters are still walking or striking. */
-function turnProblem(state: TacticalState, sideId: SideId, { playback }: TacticalContext): TacticalRefusal | null {
+/** Why the side can't act now: the battle isn't being fought, it isn't the side's turn, or fighters are still walking or striking, where that has to be waited for. */
+function turnProblem(state: TacticalState, sideId: SideId, { playback }: TacticalContext, isMeanwhile = false): TacticalRefusal | null {
   if (state.phase !== "fighting") return { code: "wrongPhase" };
   if (state.sideToAct !== sideId) return { code: "notYourTurn" };
-  if (playback.busy(state.battle)) return { code: "stillMoving" };
+  if (!isMeanwhile && playback.busy(state.battle)) return { code: "stillMoving" };
   return null;
 }
 
 type Acting = { readonly ok: true; readonly fighter: BattleFighter; readonly walked: number; readonly struck: boolean } | { readonly ok: false; readonly refusal: TacticalRefusal };
 
 /** The side's fighter acting now, if it is the one named. */
-function actingFighter(state: TacticalState, sideId: SideId, fighterId: string, context: TacticalContext): Acting {
-  const blocked = turnProblem(state, sideId, context);
+function actingFighter(state: TacticalState, sideId: SideId, fighterId: string, context: TacticalContext, isMeanwhile = false): Acting {
+  const blocked = turnProblem(state, sideId, context, isMeanwhile);
   if (blocked) return { ok: false, refusal: blocked };
   const fighter = findBattleFighter(state.battle, fighterId);
   if (!fighter || fighter.sideId !== sideId || state.activation?.fighterId !== fighter.id) return { ok: false, refusal: { code: "notActing", fighterId } };

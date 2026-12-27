@@ -82,6 +82,8 @@ function doneIn(event: TacticalFact, { battle }: TacticalState): readonly (reado
   switch (event.type) {
     case "walked":
       return [[event.fighterId, { walked: event.steps }]];
+    case "stoppedShort":
+      return event.stops.map(({ fighterId, steps }) => [fighterId, { walked: -steps }] as const);
     case "strikeRolled":
       return [[event.attackerId, { attacks: event.attacks, hits: event.hits, criticals: event.criticals }]];
     case "struck": {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { TacticalContext, TacticalOutcome } from "../../../../src/application/battle/tactics/tacticalCommands";
 import { handleTacticalCommand } from "../../../../src/application/battle/tactics/tacticalCommands";
 import { landBlow } from "../../../../src/application/battle/tactics/landBlow";
+import { walkedOut } from "../../../../src/application/battle/tactics/onTheWay";
 import type { TacticalStep } from "../../../../src/application/battle/tactics/turns";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import { findBattleFighter, replaceBattleFighter } from "../../../../src/domain/battle/battleState";
@@ -137,12 +138,18 @@ describe("walking", () => {
     expect(refusal(attempt(state, { type: "walk", sideId: "south", fighterId: "a", to: behind }))).toBe("tooFar");
   });
 
-  it("ends the activation by itself once the fighter has walked all its Move with no enemy to strike", () => {
+  it("ends the activation by itself once the fighter has walked all its Move and got there, with no enemy to strike", () => {
     const state = acting([fighterAt("a", "south", 10, 2), fighterAt("x", "north", 10, 18)]);
     const far = ctx.space.reachable(cell(10, 2), 4, { occupied: () => false, stopsAt: () => false }).find((walk) => walk.steps === 4) as { to: Point };
     const outcome = attempt(state, { type: "walk", sideId: "south", fighterId: "a", to: far.to });
-    expect(eventTypes(outcome)).toEqual(["walked", "activationEnded"]);
-    expect((outcome as Extract<TacticalOutcome, { ok: true }>).state.sideToAct).toBe("north");
+    expect(eventTypes(outcome)).toEqual(["walked"]);
+    const walking = (outcome as Extract<TacticalOutcome, { ok: true }>).state;
+    // Only there does the fighter see whom they can strike, so until then it isn't said that they have acted.
+    expect(walkedOut(walking, ctx)).toBeNull();
+    const there = { ...walking, battle: ctx.playback.advance(walking.battle, 60) };
+    expect(walkedOut(there, ctx)).toMatchObject({ events: [{ type: "activationEnded", fighterId: "a", next: "north" }], state: { sideToAct: "north" } });
+    const beside = ctx.space.neighbours(far.to)[0] as Point;
+    expect(walkedOut({ ...there, battle: replaceBattleFighter(there.battle, { ...fighter(there, "x"), at: beside }) }, ctx)).toBeNull();
   });
 });
 

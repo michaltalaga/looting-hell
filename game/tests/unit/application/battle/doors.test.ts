@@ -153,6 +153,16 @@ describe("doors in a fight", () => {
     expect(refusal(useDoor(doors.east))).toBe("notAtDoor");
   });
 
+  it("stop whoever finds an enemy right behind them on their own side of it, with the steps they didn't take", () => {
+    const { session, types, fighter } = battle({ a: OUTSIDE }, { ...acting("a"), unaware: [] }, { hidden: at(2.5, 0) });
+    session.dispatch({ type: "walk", sideId: "south", fighterId: "a", to: at(2.5, 0) });
+    expect(types()).toContain("walked");
+    for (let passed = 0; passed < 5; passed += FRAME) session.advance(FRAME);
+    expect(types()).toEqual(["walked", "doorOpened", "stoppedShort"]);
+    expect(fighter("a").at).toEqual(about(AT_DOOR));
+    expect(session.state.activation).toEqual({ fighterId: "a", walked: 2, struck: false });
+  });
+
   it("aren't touched by one who has struck, or while nobody acts", () => {
     expect(battle({ a: AT_DOOR }, { ...acting("a"), activation: { fighterId: "a", walked: 0, struck: true } }).refusal(useDoor(doors.east))).toBe("alreadyStruck");
     expect(battle({ a: AT_DOOR }, { ...acting("a"), activation: null }).refusal(useDoor(doors.east))).toBe("notActing");
