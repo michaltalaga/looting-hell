@@ -4,7 +4,7 @@ import { Matrix, VertexBuffer } from "@babylonjs/core";
 import type { Mesh, TransformNode } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { BattleFighter } from "../../../src/domain/battle/battleState";
-import { COMPUTER_PAUSE } from "../../../src/application/battle/tactics/tacticalBattle";
+import { COMPUTER_PAUSE } from "../../../src/application/battle/tactics/computersTurns";
 import { doneStriking, followingThrough, swinging } from "../../../src/domain/battle/blow";
 import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
 import type { FigureOrder } from "../../../src/presentation/battle/boardLook";

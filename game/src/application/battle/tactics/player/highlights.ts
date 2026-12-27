@@ -1,0 +1,73 @@
+import type { BattleFighter, SideId } from "../../../../domain/battle/battleState";
+import { findBattleFighter } from "../../../../domain/battle/battleState";
+import { bestStrike } from "../../../../domain/battle/strikes";
+import { fightersOf } from "../../../../domain/battle/tacticalState";
+import { wayOutFor } from "../goalSign";
+import type { Aim, OrdersAhead } from "../ordersAhead";
+import { aimsAt } from "../ordersAhead";
+import type { GroundCells, TacticalHighlights } from "../tacticalHighlights";
+import { NOTHING_LIT } from "../tacticalHighlights";
+import type { TacticalSession } from "../tacticalSession";
+import type { Chosen } from "./chosen";
+import type { Pointing } from "./pointing";
+import type { Sight } from "./sight";
+
+/** What it takes to know what is lit up: what the player sees, commands, points at and has ordered. */
+interface LitBy {
+  readonly sight: Sight;
+  readonly chosen: Chosen;
+  readonly pointing: Pointing;
+  readonly orders: OrdersAhead;
+}
+
+/** What of the board is lit up for the player now. */
+export class Highlights {
+  private readonly session: TacticalSession;
+  private readonly sideId: SideId;
+  private readonly sight: Sight;
+  private readonly chosen: Chosen;
+  private readonly pointing: Pointing;
+  private readonly orders: OrdersAhead;
+  /** Whether all cells that can be walked on are shown, and those that are closed. */
+  isGroundShown = false;
+
+  constructor(session: TacticalSession, sideId: SideId, { sight, chosen, pointing, orders }: LitBy) {
+    this.session = session;
+    this.sideId = sideId;
+    this.sight = sight;
+    this.chosen = chosen;
+    this.pointing = pointing;
+    this.orders = orders;
+  }
+
+  get now(): TacticalHighlights {
+    const { state } = this.session;
+    const isWalking = state.phase === "walking";
+    const moves = { ...NOTHING_LIT, ...(isWalking ? { aims: this.surprise } : this.moves) };
+    const under = this.isGroundShown ? this.ground : { watched: this.sight.watched };
+    return { ...moves, targets: [...moves.targets, ...this.orders.targets], ...under, hasLines: this.isGroundShown || !isWalking, wayOut: wayOutFor(state, this.sideId), pointed: this.pointing.cellAmong(moves) };
+  }
+
+  /** The strike on the enemy pointed at that one of those picked can make from where they stand, while nobody fights: a click there does just that. */
+  private get surprise(): readonly Aim[] {
+    const { state, context } = this.session;
+    const { command } = this.pointing;
+    if (command?.type !== "attack") return [];
+    const target = findBattleFighter(state.battle, command.targetId);
+    const able = target ? fightersOf(state, this.sideId).filter(({ id, route }) => this.chosen.picked.has(id) && route.length === 0) : [];
+    const [odds] = able.flatMap((fighter) => bestStrike(state, fighter, target as BattleFighter, 0, context) ?? []);
+    return aimsAt(command.targetId, odds, context.tactics);
+  }
+
+  /** What the one acting can do now, or can be told to do next. */
+  private get moves(): Partial<TacticalHighlights> {
+    if (this.session.state.phase !== "fighting") return {};
+    return this.orders.moves ?? { acting: this.orders.actingNow?.at ?? null };
+  }
+
+  private get ground(): GroundCells {
+    const { space } = this.session.context;
+    const { standing } = this.sight;
+    return { open: space.cells.filter((cell) => !standing.some((fighter) => space.sameCell(fighter.at, cell))), closed: space.closed };
+  }
+}
