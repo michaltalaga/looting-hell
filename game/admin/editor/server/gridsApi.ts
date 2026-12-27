@@ -1,5 +1,4 @@
-import { cp, mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
-import type { IncomingMessage, ServerResponse } from "node:http";
+import { cp, mkdir, readdir, rename, rm } from "node:fs/promises";
 import { extname, join } from "node:path";
 import type { Plugin } from "vite";
 import { CELL_TASK, GRIDS_API, NO_STEER, steerOf, steered } from "../grids.ts";
@@ -8,11 +7,11 @@ import { isJsonObject } from "../json.ts";
 import type { Json, JsonObject } from "../json.ts";
 import { CellVersions } from "./cellVersions.ts";
 import type { JobBoard } from "./jobBoard.ts";
-import { readJsonObject } from "./jsonFile.ts";
+import { noteInJson, readJsonObject } from "./jsonFile.ts";
+import { localApi, withBody } from "./localApi.ts";
 import { MADE_FROM_FILE } from "./madeFilesApi.ts";
-import { httpReply } from "./reply.ts";
 import type { Reply } from "./reply.ts";
-import { parsedJson, readBody } from "./requestBody.ts";
+import { parsedJson } from "./requestBody.ts";
 
 /** One cell to make: its row, its column, and what the page says it is made from. */
 export interface CellOrder {
@@ -172,7 +171,7 @@ export class GridsApi {
     const steps = this.stepsOf(maker, cell);
     await rm(steps, { recursive: true, force: true });
     await cp(versions.stepsOf(id), steps, { recursive: true });
-    await remember(maker, { ...cell, from: await versions.fromOf(id) });
+    await noteInJson(rowMadeFromFile(maker, cell.row), cell.column, await versions.fromOf(id));
     await versions.markInUse(id);
     return true;
   }
@@ -219,20 +218,9 @@ function isSharedFile(name: string): boolean {
   return /^[a-z0-9][a-z0-9.-]*$/.test(name) && !name.includes("..") && extname(name).toLowerCase() in MODEL_TYPES;
 }
 
-/** A row folder's record of what its cells were made from, written by one job at a time, since jobs may end together. */
-const writing = new Map<string, Promise<void>>();
-
-async function remember(maker: CellMaker, order: CellOrder): Promise<void> {
-  const file = join(maker.folder, order.row, MADE_FROM_FILE);
-  const written = (writing.get(file) ?? Promise.resolve()).then(async () => writeSorted(file, { ...(await readJsonObject(file)), [order.column]: order.from }));
-  writing.set(file, written.catch(() => undefined));
-  await written;
-}
-
-/** Sorted by key, two spaces and a final newline, as the formatter keeps JSON. */
-async function writeSorted(file: string, records: JsonObject): Promise<void> {
-  const sorted = Object.fromEntries(Object.entries(records).sort(([a], [b]) => a.localeCompare(b)));
-  await writeFile(file, `${JSON.stringify(sorted, null, 2)}\n`);
+/** A row folder's record of what its cells were made from. */
+function rowMadeFromFile(maker: CellMaker, row: string): string {
+  return join(maker.folder, row, MADE_FROM_FILE);
 }
 
 function cellFolder(maker: CellMaker, cell: Cell): string {
@@ -240,12 +228,12 @@ function cellFolder(maker: CellMaker, cell: Cell): string {
 }
 
 async function cellMadeFrom(maker: CellMaker, cell: Cell): Promise<Json | undefined> {
-  return (await readJsonObject(join(maker.folder, cell.row, MADE_FROM_FILE)))[cell.column];
+  return (await readJsonObject(rowMadeFromFile(maker, cell.row)))[cell.column];
 }
 
 async function gridMadeFrom(maker: CellMaker): Promise<JsonObject> {
   const rows = (await entries(maker.folder)).filter((entry) => entry.isDirectory() && isSafeId(entry.name));
-  const made = await Promise.all(rows.map(async (row) => [row.name, await readJsonObject(join(maker.folder, row.name, MADE_FROM_FILE))] as const));
+  const made = await Promise.all(rows.map(async (row) => [row.name, await readJsonObject(rowMadeFromFile(maker, row.name))] as const));
   return Object.fromEntries(made.filter(([, cells]) => Object.keys(cells).length > 0));
 }
 
@@ -275,18 +263,5 @@ async function sendFile(path: string, types: Readonly<Record<string, string>>, r
 /** A Vite plugin that serves the grids API on the local dev server, its cells made as jobs on the board. */
 export function gridsApi(makers: readonly CellMaker[], roots: { readonly steps: string; readonly versions: string }, board: JobBoard): Plugin {
   const api = new GridsApi(makers, roots, board);
-  return {
-    name: "grids-api",
-    configureServer(server) {
-      server.middlewares.use(GRIDS_API, (request, response) => {
-        void respond(api, request, response);
-      });
-    },
-  };
-}
-
-async function respond(api: GridsApi, request: IncomingMessage, response: ServerResponse): Promise<void> {
-  const body = await readBody(request);
-  if (body === null) return httpReply(response).json(413, { error: "The body is too big" });
-  await api.answer(request.method ?? "GET", request.url ?? "/", body, httpReply(response));
+  return localApi("grids-api", GRIDS_API, withBody((method, path, body, reply) => api.answer(method, path, body, reply)));
 }

@@ -1,6 +1,3 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { AFTER_SAVE_API, JOBS_API } from "../../../admin/editor/api.ts";
 import { HttpAfterSave } from "../../../admin/editor/infrastructure/httpAfterSave.ts";
@@ -8,31 +5,19 @@ import { HttpJobs } from "../../../admin/editor/infrastructure/httpJobs.ts";
 import { afterSaveApi } from "../../../admin/editor/server/afterSaveApi.ts";
 import type { FollowUp } from "../../../admin/editor/server/afterSaveApi.ts";
 import { JobBoard, jobsApi } from "../../../admin/editor/server/jobBoard.ts";
+import { localServer } from "./localServer.ts";
 
 let stop: () => void = () => undefined;
 
 afterEach(() => stop());
 
-type Handler = (request: IncomingMessage, response: ServerResponse) => void;
-
-/** The plugins behind a real HTTP server, mounted as Vite mounts them, and the page's client for them. */
+/** The plugins behind a real HTTP server, and the page's client for them. */
 async function served(followUp: FollowUp) {
   const board = new JobBoard();
-  const handlers = new Map<string, Handler>();
-  for (const plugin of [afterSaveApi(followUp, board), jobsApi(board)]) {
-    (plugin.configureServer as (server: unknown) => void)({ middlewares: { use: (prefix: string, handler: Handler) => handlers.set(prefix, handler) } });
-  }
-  const server = createServer((request, response) => {
-    const [prefix = "", handler] = [...handlers].find(([mounted]) => request.url?.startsWith(mounted)) ?? [];
-    request.url = request.url?.slice(prefix.length) || "/";
-    if (handler) handler(request, response);
-    else response.writeHead(404).end();
-  });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  stop = () => server.close();
-  const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  const client = (path = AFTER_SAVE_API) => new HttpAfterSave(`${origin}${path}`, fetch, new HttpJobs(`${origin}${JOBS_API}`, fetch), () => new Promise((resolve) => setTimeout(resolve, 1)));
-  return { origin, client };
+  const server = await localServer([afterSaveApi(followUp, board), jobsApi(board)]);
+  stop = server.stop;
+  const jobs = new HttpJobs(`${server.origin}${JOBS_API}`, fetch, () => new Promise((resolve) => setTimeout(resolve, 1)));
+  return { origin: server.origin, client: (path = AFTER_SAVE_API) => new HttpAfterSave(`${server.origin}${path}`, jobs) };
 }
 
 describe("what follows a save, done by the local server", () => {

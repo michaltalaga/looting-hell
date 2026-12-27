@@ -1,8 +1,8 @@
 import { existsSync } from "node:fs";
-import { rm, writeFile } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { readRecords } from "../../editor/server/contentFiles.ts";
-import { readJsonObject } from "../../editor/server/jsonFile.ts";
+import { readJsonObject, writeJson } from "../../editor/server/jsonFile.ts";
 import { MADE_FROM_FILE } from "../../editor/server/madeFilesApi.ts";
 import type { JsonObject } from "../../editor/json.ts";
 import { lootingHellFiles } from "../contentFiles.ts";
@@ -45,7 +45,7 @@ export class FigureFiles {
   async writeList(figures: readonly BattleFigure[]): Promise<readonly string[]> {
     const path = join(this.game, LIST);
     const [before, now] = [await readJsonObject(path), drawnFrom(figures, this.hasModel)];
-    if (JSON.stringify(before) !== JSON.stringify(now)) await writeFile(path, `${JSON.stringify(now, null, 2)}\n`);
+    if (JSON.stringify(before) !== JSON.stringify(now)) await writeJson(path, now);
     return Object.keys(now).filter((id) => JSON.stringify(before[id]) !== JSON.stringify(now[id]));
   }
 

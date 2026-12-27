@@ -119,7 +119,7 @@ describe("drafts from the page", () => {
       const answer = answers[`${init?.method ?? "GET"} ${url}`];
       return Promise.resolve(typeof answer === "function" ? answer() : (answer ?? Response.json({ error: "no" }, { status: 404 })));
     };
-    return { asked, drafts: new HttpDrafts("/api/drafts", fetch, new HttpJobs("/api/jobs", fetch), () => Promise.resolve()) };
+    return { asked, drafts: new HttpDrafts("/api/drafts", fetch, new HttpJobs("/api/jobs", fetch, () => Promise.resolve())) };
   }
 
   it("lists a record's drafts, and where each is read", async () => {

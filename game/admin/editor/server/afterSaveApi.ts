@@ -1,7 +1,7 @@
 import type { Plugin } from "vite";
 import { AFTER_SAVE_API } from "../api.ts";
 import type { JobBoard } from "./jobBoard.ts";
-import { httpReply } from "./reply.ts";
+import { localApi } from "./localApi.ts";
 import type { Reply } from "./reply.ts";
 
 /** Does what the content on disk asks for, telling each step; rejects with what couldn't be done. */
@@ -38,10 +38,5 @@ export class AfterSaveApi {
 /** A Vite plugin that serves it on the local dev server. */
 export function afterSaveApi(followUp: FollowUp, board: JobBoard): Plugin {
   const api = new AfterSaveApi(followUp, board);
-  return {
-    name: "after-save-api",
-    configureServer(server) {
-      server.middlewares.use(AFTER_SAVE_API, (request, response) => api.answer(request.method ?? "GET", httpReply(response)));
-    },
-  };
+  return localApi("after-save-api", AFTER_SAVE_API, (request, reply) => api.answer(request.method ?? "GET", reply));
 }

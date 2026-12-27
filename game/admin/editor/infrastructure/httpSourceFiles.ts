@@ -2,6 +2,7 @@ import { isJsonObject } from "../json.ts";
 import type { Json } from "../json.ts";
 import type { SourceFiles } from "../sourceFiles.ts";
 import type { Fetch } from "./httpJobs.ts";
+import { reasonIn } from "./reasonIn.ts";
 
 /** Source files kept by the editor's local server, over its API. */
 export class HttpSourceFiles implements SourceFiles {
@@ -17,7 +18,7 @@ export class HttpSourceFiles implements SourceFiles {
     const response = await this.fetch(`${this.baseUrl}/${encodeURIComponent(collectionId)}/${encodeURIComponent(recordId)}?name=${encodeURIComponent(name)}`, { method: "POST", body: file });
     const body = (await response.json()) as Json;
     if (response.ok && isJsonObject(body) && typeof body["file"] === "string") return body["file"];
-    throw new Error(isJsonObject(body) && typeof body["error"] === "string" ? body["error"] : `The server refused (HTTP ${response.status})`);
+    throw new Error(reasonIn(body, response));
   }
 
   url(path: string): string {

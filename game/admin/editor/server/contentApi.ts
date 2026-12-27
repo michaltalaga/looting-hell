@@ -1,11 +1,11 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
 import { CONTENT_API } from "../api.ts";
 import { isJsonObject, idOf } from "../json.ts";
 import type { Json } from "../json.ts";
 import { readRecords, writeRecord } from "./contentFiles.ts";
-import { readBody } from "./requestBody.ts";
 import type { CollectionFiles } from "./contentFiles.ts";
+import { localApi, withBody } from "./localApi.ts";
+import { parsedJson } from "./requestBody.ts";
 
 export interface ApiResponse {
   readonly status: number;
@@ -30,12 +30,8 @@ export async function answerContentRequest(collections: readonly CollectionFiles
 }
 
 async function put(files: CollectionFiles, recordId: string, body: string): Promise<ApiResponse> {
-  let record: Json;
-  try {
-    record = JSON.parse(body) as Json;
-  } catch {
-    return { status: 400, body: { error: "The body isn't JSON" } };
-  }
+  const record = parsedJson(body);
+  if (record === undefined) return { status: 400, body: { error: "The body isn't JSON" } };
   if (!isJsonObject(record) || idOf(record) !== recordId) return { status: 400, body: { error: `The body must be a record whose id is "${recordId}"` } };
   await writeRecord(files, record);
   return { status: 200, body: { saved: recordId } };
@@ -43,20 +39,12 @@ async function put(files: CollectionFiles, recordId: string, body: string): Prom
 
 /** A Vite plugin that serves the content API on the local dev server, the only place the editor runs. */
 export function contentApi(collections: readonly CollectionFiles[]): Plugin {
-  return {
-    name: "content-api",
-    configureServer(server) {
-      server.middlewares.use(CONTENT_API, (request, response) => {
-        void respond(collections, request, response);
-      });
-    },
-  };
-}
-
-async function respond(collections: readonly CollectionFiles[], request: IncomingMessage, response: ServerResponse): Promise<void> {
-  const body = await readBody(request);
-  const answer = body === null ? { status: 413, body: { error: "The body is too big" } } : await answerContentRequest(collections, request.method ?? "GET", request.url ?? "/", body);
-  response.statusCode = answer.status;
-  response.setHeader("Content-Type", "application/json");
-  response.end(JSON.stringify(answer.body));
+  return localApi(
+    "content-api",
+    CONTENT_API,
+    withBody(async (method, path, body, reply) => {
+      const answer = await answerContentRequest(collections, method, path, body);
+      reply.json(answer.status, answer.body);
+    }),
+  );
 }

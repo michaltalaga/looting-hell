@@ -21,8 +21,8 @@ import { HttpAfterSave } from "./editor/infrastructure/httpAfterSave.ts";
 import { HttpContentStore } from "./editor/infrastructure/httpContentStore.ts";
 import { HttpDrafts } from "./editor/infrastructure/httpDrafts.ts";
 import { HttpGrids } from "./editor/infrastructure/httpGrids.ts";
-import { HttpJobs } from "./editor/infrastructure/httpJobs.ts";
-import { HttpMadeFiles, POLL_MS } from "./editor/infrastructure/httpMadeFiles.ts";
+import { HttpJobs, POLL_MS } from "./editor/infrastructure/httpJobs.ts";
+import { HttpMadeFiles } from "./editor/infrastructure/httpMadeFiles.ts";
 import { HttpSourceFiles } from "./editor/infrastructure/httpSourceFiles.ts";
 import { EditorApp, placeFromHash } from "./editor/view/editorApp.ts";
 import { hashPlaces } from "./editor/view/hashPlaces.ts";
@@ -75,7 +75,7 @@ try {
   await workspace.load();
   await Promise.all(Object.values(pixelFigures).map((figures) => figures.read()));
   const app = new EditorApp(workspace, hashPlaces(window), {
-    afterSave: new HttpAfterSave(AFTER_SAVE_API, http, jobs),
+    afterSave: new HttpAfterSave(AFTER_SAVE_API, jobs),
     // In a frame, the editor lies over the game, whose camp opened it.
     frame: window.parent === window ? null : { close: (saved) => tellGame(window, { closedEditor: { saved } }) },
     made: madeFiles,

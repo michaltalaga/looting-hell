@@ -2,7 +2,7 @@ import type { Plugin } from "vite";
 import { JOBS_API } from "../api.ts";
 import type { JobState, JobSummary } from "../jobs.ts";
 import type { Json } from "../json.ts";
-import { httpReply } from "./reply.ts";
+import { localApi } from "./localApi.ts";
 import type { Reply } from "./reply.ts";
 
 /** Lines kept of what a job said: the page shows the last. */
@@ -99,10 +99,5 @@ export function answerJobs(board: JobBoard, method: string, path: string, reply:
 
 /** A Vite plugin that serves the board on the local dev server. */
 export function jobsApi(board: JobBoard): Plugin {
-  return {
-    name: "jobs-api",
-    configureServer(server) {
-      server.middlewares.use(JOBS_API, (request, response) => answerJobs(board, request.method ?? "GET", request.url ?? "/", httpReply(response)));
-    },
-  };
+  return localApi("jobs-api", JOBS_API, (request, reply) => answerJobs(board, request.method ?? "GET", request.url ?? "/", reply));
 }

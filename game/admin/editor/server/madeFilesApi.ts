@@ -1,5 +1,4 @@
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
-import type { IncomingMessage, ServerResponse } from "node:http";
+import { mkdir, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { Plugin } from "vite";
 import { MADE_API } from "../api.ts";
@@ -8,10 +7,10 @@ import { MAKE_TASK } from "../jobs.ts";
 import { isJsonObject } from "../json.ts";
 import type { Json, JsonObject } from "../json.ts";
 import type { JobBoard } from "./jobBoard.ts";
-import { readJsonObject } from "./jsonFile.ts";
-import { httpReply } from "./reply.ts";
+import { noteInJson, readJsonObject } from "./jsonFile.ts";
+import { localApi, withBody } from "./localApi.ts";
 import type { Reply } from "./reply.ts";
-import { parsedJson, readBody } from "./requestBody.ts";
+import { parsedJson } from "./requestBody.ts";
 
 /** Makes one collection's files with a tool, such as Blender making 3D models. */
 export interface Maker {
@@ -70,22 +69,15 @@ export class MadeFilesApi {
 async function makeNow(maker: Maker, recordId: string, from: Json, say: (line: string) => void): Promise<void> {
   const making = join(maker.folder, `${recordId}.making${maker.extension}`);
   try {
+    // A record that can't be read couldn't be written after minutes of work either.
+    await madeFrom(maker);
     await mkdir(maker.folder, { recursive: true });
     await maker.make(from, making, say);
     await rename(making, fileOf(maker, recordId));
-    await remember(maker, recordId, from);
+    await noteInJson(madeFromFile(maker), recordId, from);
   } finally {
     await rm(making, { force: true });
   }
-}
-
-/** A folder's record of what its files were made from, written by one job at a time, since jobs may end together. */
-const writing = new Map<string, Promise<void>>();
-
-async function remember(maker: Maker, recordId: string, from: Json): Promise<void> {
-  const written = (writing.get(maker.folder) ?? Promise.resolve()).then(async () => writeMadeFrom(maker, { ...(await madeFrom(maker)), [recordId]: from }));
-  writing.set(maker.folder, written.catch(() => undefined));
-  await written;
 }
 
 function fileOf(maker: Maker, recordId: string): string {
@@ -93,30 +85,15 @@ function fileOf(maker: Maker, recordId: string): string {
 }
 
 function madeFrom(maker: Maker): Promise<JsonObject> {
-  return readJsonObject(join(maker.folder, MADE_FROM_FILE));
+  return readJsonObject(madeFromFile(maker));
 }
 
-/** Sorted by id, two spaces and a final newline, as the formatter keeps JSON. */
-async function writeMadeFrom(maker: Maker, records: JsonObject): Promise<void> {
-  const sorted = Object.fromEntries(Object.entries(records).sort(([a], [b]) => a.localeCompare(b)));
-  await writeFile(join(maker.folder, MADE_FROM_FILE), `${JSON.stringify(sorted, null, 2)}\n`);
+function madeFromFile(maker: Maker): string {
+  return join(maker.folder, MADE_FROM_FILE);
 }
 
 /** A Vite plugin that serves the made-files API on the local dev server, its work done as jobs on the board. */
 export function madeFilesApi(makers: readonly Maker[], board: JobBoard): Plugin {
   const api = new MadeFilesApi(makers, board);
-  return {
-    name: "made-files-api",
-    configureServer(server) {
-      server.middlewares.use(MADE_API, (request, response) => {
-        void respond(api, request, response);
-      });
-    },
-  };
-}
-
-async function respond(api: MadeFilesApi, request: IncomingMessage, response: ServerResponse): Promise<void> {
-  const body = await readBody(request);
-  if (body === null) return httpReply(response).json(413, { error: "The body is too big" });
-  await api.answer(request.method ?? "GET", request.url ?? "/", body, httpReply(response));
+  return localApi("made-files-api", MADE_API, withBody((method, path, body, reply) => api.answer(method, path, body, reply)));
 }

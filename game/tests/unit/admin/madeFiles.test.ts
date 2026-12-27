@@ -1,7 +1,4 @@
 import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
-import { createServer } from "node:http";
-import type { IncomingMessage, Server, ServerResponse } from "node:http";
-import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -16,6 +13,7 @@ import { JobBoard, jobsApi } from "../../../admin/editor/server/jobBoard.ts";
 import { MADE_FROM_FILE, MadeFilesApi, madeFilesApi } from "../../../admin/editor/server/madeFilesApi.ts";
 import type { Maker } from "../../../admin/editor/server/madeFilesApi.ts";
 import type { Reply } from "../../../admin/editor/server/reply.ts";
+import { localServer } from "./localServer.ts";
 
 /** A maker that writes what it was asked for into the file, or fails when asked to. */
 function fakeMaker(folder: string, calls: string[] = []): Maker {
@@ -111,39 +109,30 @@ describe("made files on the local server", () => {
     expect((await asked(api, "DELETE", "/statues/a")).status).toBe(405);
   });
 
-  it("reads a broken record of what files were made from as none", async () => {
+  it("makes nothing while the record of what files were made from can't be read, and leaves it as it is", async () => {
     const dir = await folder();
     await writeFile(join(dir, MADE_FROM_FILE), "[1, 2]");
-    expect((await asked(new MadeFilesApi([fakeMaker(dir)], new JobBoard()), "GET", "/statues")).body).toEqual({});
+    const [board, calls] = [new JobBoard(), [] as string[]];
+    const api = new MadeFilesApi([fakeMaker(dir, calls)], board);
+    await expect(asked(api, "GET", "/statues")).rejects.toThrow();
+    expect((await made(api, board, "/statues/a", 1)).state).toBe("failed");
+    expect(calls).toEqual([]);
+    expect(await readFile(join(dir, MADE_FROM_FILE), "utf8")).toBe("[1, 2]");
   });
 });
 
 describe("made files over HTTP", () => {
-  let server: Server | null = null;
+  let stop: () => void = () => undefined;
 
-  afterEach(() => {
-    server?.close();
-    server = null;
-  });
+  afterEach(() => stop());
 
-  /** The plugins' handlers behind a real HTTP server, and the page's client for them. */
+  /** The plugins behind a real HTTP server, and the page's client for them. */
   async function served(dir: string): Promise<HttpMadeFiles> {
     const board = new JobBoard();
-    const handlers = new Map<string, (request: IncomingMessage, response: ServerResponse) => void>();
-    for (const plugin of [madeFilesApi([fakeMaker(dir)], board), jobsApi(board)]) {
-      (plugin.configureServer as (server: unknown) => void)({ middlewares: { use: (prefix: string, mounted: (request: IncomingMessage, response: ServerResponse) => void) => handlers.set(prefix, mounted) } });
-    }
-    // Vite mounts each handler under its API's path and strips it from the address.
-    server = createServer((request, response) => {
-      const prefix = [MADE_API, JOBS_API].find((candidate) => request.url?.startsWith(candidate)) ?? "";
-      request.url = request.url?.slice(prefix.length) || "/";
-      handlers.get(prefix)?.(request, response);
-    });
-    await new Promise<void>((resolve) => server?.listen(0, "127.0.0.1", resolve));
-    const { port } = server.address() as AddressInfo;
-    const base = `http://127.0.0.1:${port}`;
-    const jobs = new HttpJobs(`${base}${JOBS_API}`, (url, init) => fetch(url, init));
-    return new HttpMadeFiles(`${base}${MADE_API}`, (url, init) => fetch(url, init), jobs, () => new Promise((resolve) => setTimeout(resolve, 1)));
+    const server = await localServer([madeFilesApi([fakeMaker(dir)], board), jobsApi(board)]);
+    stop = server.stop;
+    const jobs = new HttpJobs(`${server.origin}${JOBS_API}`, fetch, () => new Promise((resolve) => setTimeout(resolve, 1)));
+    return new HttpMadeFiles(`${server.origin}${MADE_API}`, fetch, jobs);
   }
 
   it("follows the job, telling the tool's lines, then serves the file", async () => {
@@ -173,25 +162,40 @@ describe("made files over HTTP", () => {
 
 describe("following a job", () => {
   /** A server that tells a job's story one answer at a time: lines it said, kept only the last few, then its end. */
-  function story(...answers: Partial<JobSummary>[]): HttpJobs {
+  function story(...answers: (Partial<JobSummary> | "unreachable")[]): HttpJobs {
     let asked = 0;
-    return new HttpJobs("/jobs", () => {
+    const fetch = () => {
       const answer = answers[Math.min(asked++, answers.length - 1)];
-      return Promise.resolve(answer ? Response.json({ id: "1", collection: "c", recordId: "r", task: "t", error: null, ...answer }) : new Response(null, { status: 404 }));
-    });
+      if (answer === "unreachable") return Promise.reject(new TypeError("Failed to fetch"));
+      return Promise.resolve(answer ? Response.json({ id: "1", job: "1", collection: "c", recordId: "r", task: "t", error: null, ...answer }) : new Response(null, { status: 404 }));
+    };
+    return new HttpJobs("/jobs", fetch, () => Promise.resolve());
   }
 
   it("tells each line once, even when the server kept only the last few", async () => {
     const jobs = story({ state: "running", said: 1, lines: ["a"] }, { state: "running", said: 4, lines: ["c", "d"] }, { state: "done", said: 5, lines: ["d", "e"] });
     const lines: string[] = [];
-    expect(await jobs.follow("1", (line) => lines.push(line), () => Promise.resolve())).toEqual({ done: true });
+    expect(await jobs.follow("1", (line) => lines.push(line))).toEqual({ made: true });
     expect(lines).toEqual(["a", "c", "d", "e"]);
   });
 
   it("says why it failed, and when the server forgot it", async () => {
-    expect(await story({ state: "failed", said: 0, lines: [], error: "no stone" }).follow("1", () => undefined, () => Promise.resolve())).toEqual({ failed: "no stone" });
-    expect(await story().follow("1", () => undefined, () => Promise.resolve())).toHaveProperty("failed");
+    expect(await story({ state: "failed", said: 0, lines: [], error: "no stone" }).follow("1", () => undefined)).toEqual({ failed: "no stone" });
+    expect(await story().follow("1", () => undefined)).toHaveProperty("failed");
     await expect(new HttpJobs("/jobs", () => Promise.resolve(new Response(null, { status: 500 }))).list()).rejects.toThrow();
+  });
+
+  const done: Partial<JobSummary> = { state: "done", said: 1, lines: ["a"] };
+
+  it("goes on past a server out of reach for a while, as it starts again", async () => {
+    const lines: string[] = [];
+    expect(await story({ state: "running", said: 0, lines: [] }, "unreachable", "unreachable", done).follow("1", (line) => lines.push(line))).toEqual({ made: true });
+    expect(lines).toEqual(["a"]);
+  });
+
+  it("says the job failed when the server is out of reach for good, or from the start: nobody is left waiting", async () => {
+    expect(await story(done, "unreachable").run("/make", null, { onLine: () => undefined })).toHaveProperty("failed");
+    expect(await story("unreachable").run("/make", null, { onLine: () => undefined })).toHaveProperty("failed");
   });
 });
 

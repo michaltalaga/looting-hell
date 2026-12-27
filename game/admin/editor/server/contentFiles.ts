@@ -1,8 +1,9 @@
-import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { readdir } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { isSafeId } from "../ids.ts";
 import { idOf, isJsonObject } from "../json.ts";
 import type { Json, JsonObject } from "../json.ts";
+import { readJson, writeJson } from "./jsonFile.ts";
 
 /**
  * Where a collection's records live on disk: one file per record in a folder (`<id>.json`),
@@ -41,16 +42,4 @@ export async function writeRecord(files: CollectionFiles, record: JsonObject): P
 function recordsOf(value: Json, path: string): JsonObject[] {
   if (!Array.isArray(value) || !value.every((item) => isJsonObject(item) && idOf(item) !== "")) throw new Error(`${path} must hold a list of objects, each with an id`);
   return value.filter(isJsonObject);
-}
-
-async function readJson(path: string): Promise<Json> {
-  return JSON.parse(await readFile(path, "utf8")) as Json;
-}
-
-/** Two spaces and a final newline, as the formatter keeps JSON, so a save changes only what was edited. Written whole, then moved into place. */
-async function writeJson(path: string, value: Json): Promise<void> {
-  await mkdir(dirname(path), { recursive: true });
-  const temporary = `${path}.saving`;
-  await writeFile(temporary, `${JSON.stringify(value, null, 2)}\n`);
-  await rename(temporary, path);
 }

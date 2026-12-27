@@ -42,6 +42,7 @@ import { recordPage } from "./recordPage.ts";
 import type { PageSection, RowLook } from "./recordPage.ts";
 import { SideMenu } from "./sideMenu.ts";
 import type { Tabs } from "./tabs.ts";
+import { tellOfJob } from "./tellOfJob.ts";
 
 /** Said in place of what an address names but the content hasn't, or no longer. */
 const GONE = "This record isn't there any more.";
@@ -225,16 +226,13 @@ export class EditorApp {
     const collection = this.workspace.collection(collectionId);
     const record = this.workspace.record(collectionId, recordId);
     const what = record && collection?.made?.madeFrom(record);
-    const key = `${collectionId}/${recordId}`;
-    if (!this.made || this.makingNow(collectionId, recordId)?.busy || !what || !("from" in what)) return;
-    this.making.set(key, { busy: true, line: "Starting…" });
-    this.drawMadeBar();
-    const result = await this.made.make(collectionId, recordId, what.from, (line) => {
-      this.making.set(key, { busy: true, line });
+    const files = this.made;
+    if (!files || this.makingNow(collectionId, recordId)?.busy || !what || !("from" in what)) return;
+    const made = await tellOfJob((onLine) => files.make(collectionId, recordId, what.from, onLine, this.watch), "Made.", (now) => {
+      this.making.set(`${collectionId}/${recordId}`, now);
       this.drawMadeBar();
-    }, this.watch);
-    this.making.set(key, { busy: false, line: "made" in result ? "Made." : `Failed: ${result.failed}` });
-    if ("made" in result) await this.takeMade(collectionId, recordId, true);
+    });
+    if (made) await this.takeMade(collectionId, recordId, true);
     this.madeChanged();
     await this.readJobs();
   }
@@ -247,9 +245,11 @@ export class EditorApp {
    * as after the page was opened again while it was being made.
    */
   async readJobs(): Promise<void> {
-    if (!this.jobs) return;
+    // No answer, as while the server starts again: it is asked again soon.
+    const list = await this.jobs?.list().catch(() => null);
+    if (!list) return;
     const before = this.jobList;
-    this.jobList = await this.jobs.list();
+    this.jobList = list;
     for (const job of this.jobList) if (job.state === "running") this.watched.add(job.id);
     const ended = this.jobList.filter((job) => job.task === MAKE_TASK && job.state === "done" && before.some((old) => old.id === job.id && old.state === "running"));
     for (const job of ended) await this.takeMade(job.collection, job.recordId, false);
@@ -469,15 +469,12 @@ export class EditorApp {
     const collection = this.workspace.collection(collectionId);
     const record = this.workspace.record(collectionId, recordId);
     const what = record && collection?.drafts?.draftFrom(record);
-    const key = `${collectionId}/${recordId}`;
-    if (!this.drafts || this.draftingNow(collectionId, recordId)?.busy || !what || !("from" in what)) return;
-    this.drafting.set(key, { busy: true, line: "Starting…" });
-    this.drawDrafts();
-    const result = await this.drafts.make(collectionId, recordId, what.from, (line) => {
-      this.drafting.set(key, { busy: true, line });
+    const drafts = this.drafts;
+    if (!drafts || this.draftingNow(collectionId, recordId)?.busy || !what || !("from" in what)) return;
+    await tellOfJob((onLine) => drafts.make(collectionId, recordId, what.from, onLine, this.watch), "Pick one to use.", (now) => {
+      this.drafting.set(`${collectionId}/${recordId}`, now);
       this.drawDrafts();
-    }, this.watch);
-    this.drafting.set(key, { busy: false, line: "made" in result ? "Pick one to use." : `Failed: ${result.failed}` });
+    });
     await this.readDrafts(collectionId, recordId);
     await this.readJobs();
   }

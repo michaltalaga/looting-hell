@@ -1,7 +1,7 @@
 import type { ContentStore } from "../contentStore.ts";
-import type { JsonObject } from "../json.ts";
-
-type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
+import type { Json, JsonObject } from "../json.ts";
+import type { Fetch } from "./httpJobs.ts";
+import { reasonIn } from "./reasonIn.ts";
 
 /** Content kept in files by the editor's local server, over its API. */
 export class HttpContentStore implements ContentStore {
@@ -26,13 +26,10 @@ export class HttpContentStore implements ContentStore {
     });
   }
 
-  private async request(url: string, init?: RequestInit): Promise<unknown> {
+  private async request(url: string, init?: RequestInit): Promise<Json> {
     const response = await this.fetch(url, init);
-    const body: unknown = await response.json();
-    if (!response.ok) {
-      const error = typeof body === "object" && body !== null && "error" in body ? String(body.error) : `HTTP ${response.status}`;
-      throw new Error(error);
-    }
+    const body = (await response.json()) as Json;
+    if (!response.ok) throw new Error(reasonIn(body, response));
     return body;
   }
 }

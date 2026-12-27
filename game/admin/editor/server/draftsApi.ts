@@ -1,18 +1,17 @@
 import { createReadStream } from "node:fs";
-import { mkdir, readdir, writeFile } from "node:fs/promises";
-import type { IncomingMessage, ServerResponse } from "node:http";
+import { mkdir, readdir } from "node:fs/promises";
 import { basename, join } from "node:path";
 import type { Plugin } from "vite";
 import { DRAFTS_API } from "../api.ts";
 import { DRAFTS_TASK } from "../drafts.ts";
 import { isSafeId } from "../ids.ts";
 import { isJsonObject } from "../json.ts";
-import type { Json } from "../json.ts";
+import type { Json, JsonObject } from "../json.ts";
 import type { JobBoard } from "./jobBoard.ts";
-import { readJsonObject } from "./jsonFile.ts";
-import { httpReply } from "./reply.ts";
+import { readJsonObject, writeJson } from "./jsonFile.ts";
+import { localApi, withBody } from "./localApi.ts";
 import type { Reply } from "./reply.ts";
-import { parsedJson, readBody } from "./requestBody.ts";
+import { parsedJson } from "./requestBody.ts";
 import { FileRefused, contentTypeOf, keepFile, noteSource } from "./sourcesApi.ts";
 
 /** A draft the tool made: its file, and what to note of where it came from once it is kept. */
@@ -84,15 +83,20 @@ export class DraftsApi {
   private async list(where: RecordAt): Promise<string[]> {
     const batches = (await namesIn(this.folderOf(where))).filter(isSafeFile).sort().reverse();
     const drafts: string[] = [];
-    for (const batch of batches) drafts.push(...Object.keys(await readJsonObject(join(this.folderOf(where), batch, BATCH_NOTES))).map((file) => draftId(batch, file)));
+    for (const batch of batches) drafts.push(...Object.keys(await this.notesOf(where, batch)).map((file) => draftId(batch, file)));
     return drafts;
+  }
+
+  /** What was noted of a batch's drafts. Batches are only a cache, so one whose notes can't be read is passed over. */
+  private async notesOf(where: RecordAt, batch: string): Promise<JsonObject> {
+    return readJsonObject(join(this.folderOf(where), batch, BATCH_NOTES)).catch(() => ({}));
   }
 
   /** A draft's file, when its id names one of the record's drafts. */
   private async draftFile(where: RecordAt, draft: string): Promise<{ readonly file: string; readonly notes: Json } | null> {
     const [batch = "", file = "", ...rest] = draft.split("/");
     if (rest.length > 0 || !isSafeFile(batch) || !isSafeFile(file)) return null;
-    const notes = await readJsonObject(join(this.folderOf(where), batch, BATCH_NOTES));
+    const notes = await this.notesOf(where, batch);
     return file in notes ? { file: join(this.folderOf(where), batch, file), notes: notes[file] ?? null } : null;
   }
 
@@ -138,7 +142,7 @@ async function makeBatch(drafter: Drafter, from: Json, folder: string, say: (lin
   const made = await drafter.make(from, folder, say);
   if (made.length === 0) throw new Error("No drafts were made");
   const notes = Object.fromEntries(made.map((draft) => [basename(draft.file), draft.notes]));
-  await writeFile(join(folder, BATCH_NOTES), `${JSON.stringify(notes, null, 2)}\n`);
+  await writeJson(join(folder, BATCH_NOTES), notes);
   say(made.length === 1 ? "Made 1 draft." : `Made ${made.length} drafts.`);
 }
 
@@ -153,18 +157,5 @@ async function namesIn(folder: string): Promise<string[]> {
 /** A Vite plugin that serves the drafts API on the local dev server, its drafts made as jobs on the board. */
 export function draftsApi(folders: DraftFolders, drafters: readonly Drafter[], board: JobBoard): Plugin {
   const api = new DraftsApi(folders, drafters, board);
-  return {
-    name: "drafts-api",
-    configureServer(server) {
-      server.middlewares.use(DRAFTS_API, (request, response) => {
-        void respond(api, request, response);
-      });
-    },
-  };
-}
-
-async function respond(api: DraftsApi, request: IncomingMessage, response: ServerResponse): Promise<void> {
-  const body = await readBody(request);
-  if (body === null) return httpReply(response).json(413, { error: "The body is too big" });
-  await api.answer(request.method ?? "GET", request.url ?? "/", body, httpReply(response));
+  return localApi("drafts-api", DRAFTS_API, withBody((method, path, body, reply) => api.answer(method, path, body, reply)));
 }

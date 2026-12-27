@@ -279,7 +279,7 @@ describe("a grid's cells from the page", () => {
   it("makes a cell, following its job to the end, then reads what it was made from and where its pictures are", async () => {
     const { api, board } = await setUp();
     const fetch = serverFetch(api, board);
-    const grids = new HttpGrids("/grids", fetch, new HttpJobs("/jobs", fetch), () => new Promise((resolve) => setTimeout(resolve, 1)));
+    const grids = new HttpGrids("/grids", fetch, new HttpJobs("/jobs", fetch, () => new Promise((resolve) => setTimeout(resolve, 1))));
     const lines: string[] = [];
     const jobs: string[] = [];
     expect(await grids.make("statues", "florence", "david", { pose: "standing" }, (line) => lines.push(line), (job) => jobs.push(job))).toEqual({ made: true });
@@ -295,7 +295,7 @@ describe("a grid's cells from the page", () => {
   it("says why a cell failed, and refuses to read a grid the server doesn't know", async () => {
     const { api, board } = await setUp();
     const fetch = serverFetch(api, board);
-    const grids = new HttpGrids("/grids", fetch, new HttpJobs("/jobs", fetch), () => new Promise((resolve) => setTimeout(resolve, 1)));
+    const grids = new HttpGrids("/grids", fetch, new HttpJobs("/jobs", fetch, () => new Promise((resolve) => setTimeout(resolve, 1))));
     expect(await grids.make("statues", "florence", "david", "crack", () => undefined)).toHaveProperty("failed");
     expect(await grids.make("paintings", "florence", "david", 1, () => undefined)).toHaveProperty("failed");
     await expect(grids.madeFrom("paintings")).rejects.toThrow();
@@ -307,7 +307,7 @@ describe("a grid's cells from the page", () => {
   it("makes more tries, lists the versions with their pictures, and puts one in use", async () => {
     const { api, board } = await setUp();
     const fetch = serverFetch(api, board);
-    const grids = new HttpGrids("/grids", fetch, new HttpJobs("/jobs", fetch), () => new Promise((resolve) => setTimeout(resolve, 1)));
+    const grids = new HttpGrids("/grids", fetch, new HttpJobs("/jobs", fetch, () => new Promise((resolve) => setTimeout(resolve, 1))));
     await grids.make("statues", "florence", "david", { pose: "standing" }, () => undefined);
     const lines: string[] = [];
     expect(await grids.tryMore("statues", "florence", "david", { pose: "standing", steer: { note: "taller", variation: 0 } }, 2, (line) => lines.push(line))).toEqual({ made: true });

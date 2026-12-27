@@ -8,20 +8,32 @@ export interface Reply {
   file(path: string, contentType?: string): void;
 }
 
-/** Answers over HTTP. */
-export function httpReply(response: ServerResponse): Reply {
+/** Answers over HTTP, and says so where answering failed. */
+export function httpReply(response: ServerResponse): Reply & { failed(error: unknown): void } {
+  const json = (status: number, body: Json) => {
+    response.statusCode = status;
+    response.setHeader("Content-Type", "application/json");
+    response.setHeader("Cache-Control", "no-store");
+    response.end(JSON.stringify(body));
+  };
+  /** An answer already on its way can only be cut off, so the page doesn't take a part of it for the whole. */
+  const failed = (error: unknown) => {
+    if (response.headersSent) response.destroy();
+    else json(500, { error: error instanceof Error ? error.message : String(error) });
+  };
   return {
-    json(status, body) {
-      response.statusCode = status;
-      response.setHeader("Content-Type", "application/json");
-      response.setHeader("Cache-Control", "no-store");
-      response.end(JSON.stringify(body));
-    },
+    json,
+    failed,
     file(path, contentType = "application/octet-stream") {
-      response.statusCode = 200;
-      response.setHeader("Content-Type", contentType);
-      response.setHeader("Cache-Control", "no-store");
-      createReadStream(path).pipe(response);
+      const file = createReadStream(path);
+      file.once("open", () => {
+        response.statusCode = 200;
+        response.setHeader("Content-Type", contentType);
+        response.setHeader("Cache-Control", "no-store");
+        file.pipe(response);
+      });
+      file.once("error", failed);
+      response.once("close", () => file.destroy());
     },
   };
 }

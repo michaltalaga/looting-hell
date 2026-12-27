@@ -12,6 +12,7 @@ import { countChips, itemCell, itemThumb, modelCaption, rowBody, rowStrip } from
 import { filteredBy, gridPage, gridSummary } from "./gridTable.ts";
 import type { CellShown, GridActions, GridFilter, GridShown, VersionShown } from "./gridTable.ts";
 import type { RowLook } from "./recordPage.ts";
+import { tellOfJob } from "./tellOfJob.ts";
 
 /** What the grid pages need from the page around them. */
 export interface GridHost {
@@ -313,24 +314,25 @@ export class GridBoard {
   }
 
   /** Runs a job of a cell's, showing its lines as they come and how it ended; true if it made what it was asked. */
-  private async runJob(key: string, run: (onLine: (line: string) => void, onJob: (job: string) => void) => Promise<MakeResult>, done: string): Promise<boolean> {
-    this.making.set(key, { busy: true, line: "Starting…" });
-    this.draw();
-    const result = await run((line) => {
-      this.making.set(key, { busy: true, line });
+  private runJob(key: string, run: (onLine: (line: string) => void, onJob: (job: string) => void) => Promise<MakeResult>, done: string): Promise<boolean> {
+    return tellOfJob((onLine) => run(onLine, (job) => this.host.watch(job)), done, (now) => {
+      this.making.set(key, now);
       this.draw();
-    }, (job) => this.host.watch(job));
-    this.making.set(key, { busy: false, line: "made" in result ? done : `Failed: ${result.failed}` });
-    return "made" in result;
+    });
   }
 
   /** Makes cells one after another, each waiting its turn, so the tools aren't swamped; with a note, each is made with it. */
   async makeMany(grid: FactoryGrid, cells: readonly { readonly row: string; readonly column: string }[], note?: string): Promise<void> {
     for (const cell of cells) this.waiting.add(cellKey(grid.id, cell.row, cell.column));
     this.draw();
-    for (const cell of cells) {
-      this.waiting.delete(cellKey(grid.id, cell.row, cell.column));
-      await this.make(grid, cell.row, cell.column, note);
+    try {
+      for (const cell of cells) {
+        this.waiting.delete(cellKey(grid.id, cell.row, cell.column));
+        await this.make(grid, cell.row, cell.column, note);
+      }
+    } finally {
+      for (const cell of cells) this.waiting.delete(cellKey(grid.id, cell.row, cell.column));
+      this.draw();
     }
   }
 

@@ -1,14 +1,14 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
-import type { IncomingMessage } from "node:http";
+import { mkdir, rename, rm, stat } from "node:fs/promises";
 import { basename, dirname, extname, join } from "node:path";
+import { pipeline } from "node:stream/promises";
 import type { Plugin } from "vite";
 import { SOURCES_API } from "../api.ts";
 import { isSafeId, slug } from "../ids.ts";
 import type { Json } from "../json.ts";
-import { readJsonObject } from "./jsonFile.ts";
-import { httpReply } from "./reply.ts";
+import { noteInJson } from "./jsonFile.ts";
+import { localApi } from "./localApi.ts";
 import type { Reply } from "./reply.ts";
 
 /** The biggest file kept: a big model, not a mistake. */
@@ -44,15 +44,16 @@ export async function keepFile(root: string, collectionId: string, recordId: str
   const adding = join(folder, `.adding-${randomUUID()}`);
   try {
     const hash = createHash("sha256");
-    let size = 0;
-    const out = createWriteStream(adding);
-    for await (const chunk of bytes) {
-      size += chunk.length;
-      if (size > MAX_FILE_BYTES) throw new FileRefused("The file is too big");
-      hash.update(chunk);
-      if (!out.write(chunk)) await new Promise((resolve) => out.once("drain", resolve));
-    }
-    await new Promise<void>((resolve, reject) => out.end((error?: Error | null) => (error ? reject(error) : resolve())));
+    const measured = async function*(chunks: AsyncIterable<Uint8Array | string>) {
+      let size = 0;
+      for await (const chunk of chunks) {
+        size += chunk.length;
+        if (size > MAX_FILE_BYTES) throw new FileRefused("The file is too big");
+        hash.update(chunk);
+        yield chunk;
+      }
+    };
+    await pipeline(bytes, measured, createWriteStream(adding));
     const kept = `${slug(name.slice(0, -extension.length || undefined)).slice(0, NAME_LENGTH) || "file"}-${hash.digest("hex").slice(0, HASH_LENGTH)}${extension}`;
     await rename(adding, join(folder, kept));
     return `${collectionId}/${recordId}/${kept}`;
@@ -65,18 +66,8 @@ export async function keepFile(root: string, collectionId: string, recordId: str
 export async function noteSource(root: string, path: string, notes: Json): Promise<void> {
   const file = sourceFile(root, path);
   if (!file) throw new FileRefused(`No file ${path}`);
-  const notesFile = join(dirname(file), SOURCES_NOTES);
-  const written = (noting.get(notesFile) ?? Promise.resolve()).then(async () => {
-    const noted = await readJsonObject(notesFile);
-    const sorted = Object.fromEntries(Object.entries({ ...noted, [basename(file)]: notes }).sort(([a], [b]) => a.localeCompare(b)));
-    await writeFile(notesFile, `${JSON.stringify(sorted, null, 2)}\n`);
-  });
-  noting.set(notesFile, written.catch(() => undefined));
-  await written;
+  await noteInJson(join(dirname(file), SOURCES_NOTES), basename(file), notes);
 }
-
-/** Each folder's notes, written by one at a time, since a picture kept and a model made from one may be noted together. */
-const noting = new Map<string, Promise<void>>();
 
 /** The file a path in the sources folder names, or null when the path could lead out of it. */
 export function sourceFile(root: string, path: string): string | null {
@@ -120,12 +111,5 @@ async function isFile(path: string): Promise<boolean> {
 
 /** A Vite plugin that keeps and serves source files on the local dev server, in the folder given. */
 export function sourcesApi(root: string, accept: readonly string[]): Plugin {
-  return {
-    name: "sources-api",
-    configureServer(server) {
-      server.middlewares.use(SOURCES_API, (request: IncomingMessage, response) => {
-        void answerSources(root, accept, request.method ?? "GET", request.url ?? "/", request, httpReply(response));
-      });
-    },
-  };
+  return localApi("sources-api", SOURCES_API, (request, reply) => answerSources(root, accept, request.method ?? "GET", request.url ?? "/", request, reply));
 }
