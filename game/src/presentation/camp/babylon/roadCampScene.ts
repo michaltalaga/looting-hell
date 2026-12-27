@@ -59,10 +59,11 @@ class RoadCampScene implements CampScene {
   readonly prompter: Prompter = {
     thingsToDo: (id) => this.stage?.thingsToDo(id) ?? [],
     ask: (id, what) => {
-      const goes = this.stage?.ask(id, what) ?? false;
-      // Shown anew, the camp has the viewer go with whoever is picked and bound elsewhere now.
-      if (goes && this.model) this.show(this.model);
-      return goes;
+      const { stage, model } = this;
+      if (!stage || !model || !stage.ask(id, what)) return false;
+      this.show(model);
+      this.following.goAlong(stage, id);
+      return true;
     },
   };
   private readonly look: CampLook;

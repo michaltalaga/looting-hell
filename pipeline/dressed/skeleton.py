@@ -84,7 +84,11 @@ class Skeleton:
 
     def with_moves_in(self, file: str) -> Skeleton:
         """The same bones, on which a model names the file of the moves it leaves out."""
-        return Skeleton([{**node, "extras": {MOVES_IN: file}} if place == self.root else node for place, node in enumerate(self.nodes)], self.joints, self.root)
+        return self.noting({self.nodes[self.root]["name"]: {MOVES_IN: file}})
+
+    def noting(self, said: dict[str, dict]) -> Skeleton:
+        """The same bones, on which a model notes these things of some, by their names, in their glTF extras."""
+        return Skeleton([{**node, "extras": node.get("extras", {}) | said[node["name"]]} if node.get("name") in said else node for node in self.nodes], self.joints, self.root)
 
     def under(self, bone: str) -> set[int]:
         """A bone and all that hang from it, by their numbers."""

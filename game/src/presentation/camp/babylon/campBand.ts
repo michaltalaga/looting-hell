@@ -1,6 +1,6 @@
 import { Color3 } from "@babylonjs/core";
 import type { Matrix, Mesh, Scene, Vector3 } from "@babylonjs/core";
-import { showing } from "../../battle/babylon/bakedBody";
+import { showing } from "../../battle/babylon/bakedRows";
 import type { HeldModel } from "../../battle/babylon/heldModel";
 import { HeldModels } from "../../battle/babylon/heldModels";
 import { InstanceBatch } from "../../battle/babylon/instanceBatch";
@@ -172,7 +172,7 @@ export class CampBand implements BandDrawn {
     const light = new Color3(lit, lit, lit);
     const setting = showing(row);
     for (const part of body.parts) {
-      if (figure.show.includes(part.name)) this.batch(part.mesh, true).add(part.world.multiply(placement).multiply(part.worldInverse), light, setting);
+      if (figure.show.includes(part.name)) this.batch(part.mesh).add(part.world.multiply(placement).multiply(part.worldInverse), light, setting);
     }
     const posed = { id, figure, body, row, placement, held: inHands(figure, pose) };
     this.posed.push(posed);
@@ -194,7 +194,7 @@ export class CampBand implements BandDrawn {
   }
 
   private drawThing({ meshes }: HeldModel, place: Matrix, light: Color3): void {
-    for (const { mesh, local, worldInverse } of meshes) this.batch(mesh, false).add(local.multiply(place).multiply(worldInverse), light);
+    for (const { mesh, local, worldInverse } of meshes) this.batch(mesh).add(local.multiply(place).multiply(worldInverse), light);
   }
 
   /** Says something of somebody as they are drawn now; null while they aren't. */
@@ -203,7 +203,7 @@ export class CampBand implements BandDrawn {
     return pose ? say(pose) : null;
   }
 
-  private batch(mesh: Mesh, animated: boolean): InstanceBatch {
-    return this.batches.of(mesh, { colours: true, settings: animated });
+  private batch(mesh: Mesh): InstanceBatch {
+    return this.batches.of(mesh, { colours: true });
   }
 }

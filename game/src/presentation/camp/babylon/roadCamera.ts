@@ -126,9 +126,9 @@ export class RoadCamera {
     this.steer(isLost ? (this.pastWhatHides(nearerStill) ?? this.beforeWhatHides(nearerStill, notches) ?? this.bound) : nearerStill(0));
   }
 
-  /** Walks to where something on the ground is seen from near. */
-  see(at: GroundPoint): void {
-    const view = lookingAt(this.bound, at);
+  /** Walks to where something on the ground, or so many metres up, is seen from near. */
+  see(at: GroundPoint, climbed = 0): void {
+    const view = lookingAt(this.bound, at, climbed);
     this.goTo(this.pastWhatHides((more) => nearerBy(view, more, null)) ?? view);
   }
 

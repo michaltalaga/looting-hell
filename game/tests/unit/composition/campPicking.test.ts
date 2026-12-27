@@ -101,6 +101,6 @@ describe("picking fighters in the camp", () => {
     const [ladder, at] = [{ x: 4, z: -3, turn: 30, rungs: 14, scale: 1 }, { x: 4, z: -2, turn: 30 }];
     const [above, below] = [upOn(ladder, at, POSES["keep-watch"]), standing(at, POSES.stand)].map((stance) => placeOf({ ...stance, id: "watchman" }, plan));
     expect(above!.ground.y - below!.ground.y).toBeCloseTo(highUp(ladder));
-    expect({ ...above, ground: null }).toEqual({ ...below, ground: null });
+    expect({ ...above, ground: null }).toEqual({ ...below, ground: null, climbed: highUp(ladder) });
   });
 });

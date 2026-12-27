@@ -15,7 +15,7 @@ export class LooseThing {
   /** `dress` gives its meshes their materials. */
   constructor(container: AssetContainer, dress: (mesh: Mesh) => void) {
     this.model = heldModelOf(container, dress);
-    this.batches = this.model.meshes.map(({ mesh }) => new InstanceBatch(mesh, { colours: false, settings: false }));
+    this.batches = this.model.meshes.map(({ mesh }) => new InstanceBatch(mesh, { colours: false, settings: mesh.bakedVertexAnimationManager !== null }));
   }
 
   get meshes(): readonly Mesh[] {
