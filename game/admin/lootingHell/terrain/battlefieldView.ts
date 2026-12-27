@@ -1,4 +1,4 @@
-import { NOTHING_LIT } from "../../../src/application/battle/tactics/tacticalBattle.ts";
+import { NOTHING_LIT } from "../../../src/application/battle/tactics/tacticalHighlights.ts";
 import type { EmptyBattlefield } from "../../../src/composition/composeBattlefield.ts";
 import { BattleViewport } from "../../../src/presentation/battle/battleViewport.ts";
 import type { EngineFactory } from "../../../src/presentation/battle/babylon/battleStage.ts";

@@ -237,8 +237,8 @@ test("a fighter type shows its stats big, each weapon with its numbers, its othe
   await expect(drummer.locator("[data-group=stats] .stat-tile")).toHaveCount(4);
   await expect(drummer.getByLabel("Move", { exact: true })).toHaveValue(String((await recruit("landsknechts", "drummer"))?.stats["move"]));
   const knife = drummer.locator(".ref-card[data-ref=knife]");
-  await expect(knife.locator(".stat-tile .label")).toHaveText(["Range", "Attacks", "Strength", "Damage", "Critical"]);
-  await expect(knife.locator(".stat-tile .value")).toHaveText(["1", "3", "3", "1", "3"]);
+  await expect(knife.locator(".stat-tile .label")).toHaveText(["Range", "Attacks", "Strength", "Damage", "Critical", "Noise"]);
+  await expect(knife.locator(".stat-tile .value")).toHaveText(["1", "3", "3", "1", "3", "14"]);
   await expect(knife.locator(".chip-note")).toHaveText("right hand");
   await expect(drummer.locator(".chip", { hasText: "Drum" })).toBeVisible();
   await expect(drummer.locator("[data-group=figure] > summary")).toHaveText("Looks");
@@ -263,7 +263,7 @@ test("a weapon's numbers are changed on its own page, opened from a fighter's ca
   await expect(unsaved(page)).toHaveText("All saved");
   const equipment = (await savedContent("equipment.json")) as readonly { readonly id: string; readonly weapon?: Readonly<Record<string, number>> }[];
   expect(equipment.find((item) => item.id === "ladle")?.weapon).toMatchObject({ strength: 4 });
-  expect(equipment.find((item) => item.id === "breastplate")?.weapon).toEqual({ range: 1, attacks: 2, strength: 1, damage: 1, critical: 1 });
+  expect(equipment.find((item) => item.id === "breastplate")?.weapon).toEqual({ range: 1, attacks: 2, strength: 1, damage: 1, critical: 1, noise: 1 });
 });
 
 test("an ability is given a cooldown, and a fighter carrying it shows how often it can be used", async ({ page }) => {
@@ -307,7 +307,7 @@ test("a new weapon is added among the weapons, renamed, and saved to the equipme
   await page.getByLabel("Looks like").selectOption({ label: "Halberd" });
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");
-  expect(await savedContent("equipment.json")).toContainEqual({ id: "spike", name: "Pike", weapon: { range: 1, attacks: 1, strength: 1, damage: 1, critical: 1 }, held: "halberd", abilities: [{ id: "pike-wall" }] });
+  expect(await savedContent("equipment.json")).toContainEqual({ id: "spike", name: "Pike", weapon: { range: 1, attacks: 1, strength: 1, damage: 1, critical: 1, noise: 1 }, held: "halberd", abilities: [{ id: "pike-wall" }] });
 });
 
 test.describe("a warband's whole band", () => {

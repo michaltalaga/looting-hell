@@ -50,6 +50,10 @@ export type TacticalFact =
   | { readonly type: "fightBegan"; readonly cause: FightCause; readonly aware: readonly BattleFighterId[]; readonly places: readonly Place[] }
   /** Others who kept watch noticed the fight's intruders and join in. */
   | { readonly type: "joinedFight"; readonly cause: FightCause; readonly aware: readonly BattleFighterId[] }
+  /** This blow was heard by others who kept watch, the nearest of them this one: these go to see what it was. */
+  | { readonly type: "heard"; readonly by: BattleFighterId; readonly whom: BattleFighterId; readonly who: readonly BattleFighterId[]; readonly from: Point }
+  /** Those who came to see what they had heard found nobody there. */
+  | { readonly type: "foundNobody"; readonly who: readonly BattleFighterId[] }
   /** Nobody who knows of the first side is left standing: it walks about freely again. */
   | { readonly type: "fightEnded" }
   /** A round begins, this side the first to act in it. */

@@ -16,10 +16,17 @@ export interface Activation {
   readonly isFree?: boolean;
 }
 
-/** The round a group walks while they keep watch: from each spot to the next, and from the last to the first again. */
+/** The round a group walks while they keep watch: from each spot to the next, and from the last to the first again. One spot alone: they stay there, and come back to it. */
 export interface Patrol {
   readonly who: readonly BattleFighterId[];
   readonly stops: readonly Point[];
+}
+
+/** What a group who keep watch heard: they go to see what it was, until they have been there or notice somebody. */
+export interface Alarm {
+  readonly who: readonly BattleFighterId[];
+  /** Where it came from. */
+  readonly from: Point;
 }
 
 /** What somebody is sent to a door for: to open it, or to close it. */
@@ -40,9 +47,11 @@ export interface TacticalState {
   readonly phase: TacticalPhase;
   /** Those who keep watch together, in groups: what one of a group notices, all of it know. */
   readonly watches: readonly (readonly BattleFighterId[])[];
-  /** The rounds that some of those groups walk, until they notice somebody; none: all of them stand where they are. */
+  /** The rounds those groups walk, until they notice somebody; none: all of them stand where they are. */
   readonly patrols?: readonly Patrol[];
-  /** Those of them who haven't noticed anybody yet: they take no part in a fight, and stand where they are while there is one. */
+  /** What some of those groups have heard and are on their way to see; none: nothing. */
+  readonly alarms?: readonly Alarm[];
+  /** Those of them who haven't noticed anybody yet: they take no part in a fight, and stand where they are while there is one, unless they heard it. */
   readonly unaware: readonly BattleFighterId[];
   /** Those of them whom the first side has had in sight as it walked about freely, or one of their group; none: nobody. */
   readonly sighted?: readonly BattleFighterId[];

@@ -101,6 +101,16 @@ describe("one who has just felled somebody", () => {
     battle = walk.advance(battle, 0.3);
     expect(battle.fighters[0]?.at).not.toEqual(striker.at);
   });
+
+  it("leaves the place they strike from to others who are sent there, as they will be gone from it", () => {
+    const spot = { x: 0, z: 0 };
+    const blow = { targetId: "x", swungAt: 0, landsAt: 0.6, endsAt: 1, landed: true };
+    const { walk, space, now } = onFoot(boardOf(), (cells) => [fighterOf("a", "south", { at: cells[0] as Point }), fighterOf("b", "south", { at: cells.at(-1) as Point })]);
+    const [striker, other] = now().fighters as [BattleFighter, BattleFighter];
+    const elsewhere = space.cells[Math.floor(space.cells.length / 2)] as Point;
+    const [way] = walk.waysTo({ ...now(), fighters: [{ ...striker, activity: "striking", blow, route: [elsewhere] }, other] }, ["b"], spot);
+    expect(way?.route.at(-1)).toEqual(striker.at);
+  });
 });
 
 describe("the cells a band takes as a fight begins", () => {

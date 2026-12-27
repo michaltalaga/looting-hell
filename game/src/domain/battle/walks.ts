@@ -27,3 +27,15 @@ export function walksOf(battle: BattleState, fighter: BattleFighter, steps: numb
 export function enemiesWithinReach(state: TacticalState, fighter: BattleFighter, knowledge: Pick<TacticalKnowledge, "space" | "tactics">): readonly BattleFighter[] {
   return state.battle.fighters.filter((other) => other.sideId !== fighter.sideId && isStanding(other) && weaponsReaching(state, fighter, other, knowledge).length > 0);
 }
+
+/**
+ * The walk that brings a fighter to where it is the fewest steps on to somebody or something there, or null where none brings
+ * them nearer than they are: steps round houses and all, so nobody waits behind a wall.
+ */
+export function walkTowards(battle: BattleState, fighter: BattleFighter, goal: Point, steps: number, { space, tactics }: Pick<TacticalKnowledge, "space" | "tactics">): Walk | null {
+  const ways = space.reachable(goal, Infinity, { occupied: () => false, stopsAt: () => false });
+  const stepsFrom = (cell: Point) => (space.sameCell(goal, cell) ? 0 : ways.find(({ to }) => space.sameCell(to, cell))?.steps ?? Infinity);
+  const walks = walksOf(battle, fighter, steps, { space, tactics }).map((walk) => ({ walk, left: stepsFrom(walk.to) }));
+  const best = walks.toSorted((one, other) => one.left - other.left)[0];
+  return best && best.left < stepsFrom(fighter.at) ? best.walk : null;
+}

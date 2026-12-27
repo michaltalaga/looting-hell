@@ -3,7 +3,7 @@ import { findBattleFighter, isStanding } from "../../../domain/battle/battleStat
 import { notStriking } from "../../../domain/battle/blow";
 import type { Point } from "../../../domain/battle/point";
 import { isSameSpot } from "../../../domain/battle/point";
-import type { StrikeOdds } from "../../../domain/battle/ports/tacticalRules";
+import type { StrikeOdds, TacticalRules } from "../../../domain/battle/ports/tacticalRules";
 import { bestStrike } from "../../../domain/battle/strikes";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
@@ -22,6 +22,13 @@ export type FightCommand = Extract<TacticalCommand, { type: "activate" | "walk" 
 export interface Aim {
   readonly fighterId: BattleFighterId;
   readonly odds: StrikeOdds;
+  /** From how many cells away it would be heard. */
+  readonly loudness: number;
+}
+
+/** The strike with these odds as an aim at this enemy; none where nothing reaches them. */
+export function aimsAt(fighterId: BattleFighterId, odds: StrikeOdds | null | undefined, tactics: TacticalRules): readonly Aim[] {
+  return odds ? [{ fighterId, odds, loudness: tactics.loudness(odds.weapon) }] : [];
 }
 
 /** What a fighter can be told to do from where they stand, or are to stand by then: the cells to walk to, and the enemies to strike. */
@@ -93,10 +100,7 @@ export class OrdersAhead {
     const { walked } = outlook.activation;
     const context = this.contextOf(outlook);
     const inReach = enemiesWithinReach(outlook, acting, context);
-    const aims = inReach.flatMap((enemy) => {
-      const odds = bestStrike(outlook, acting, enemy, walked, context);
-      return odds ? [{ fighterId: enemy.id, odds }] : [];
-    });
+    const aims = inReach.flatMap((enemy) => aimsAt(enemy.id, bestStrike(outlook, acting, enemy, walked, context), context.tactics));
     const walks = walksOf(outlook.battle, acting, context.tactics.steps(acting) - walked, context).map(({ to }) => to);
     return { acting: acting.at, walks, targets: inReach.map(({ at }) => at), aims };
   }

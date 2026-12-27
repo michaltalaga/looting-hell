@@ -1,5 +1,5 @@
 import type { AbstractEngine } from "@babylonjs/core";
-import type { TacticalHighlights } from "../../../application/battle/tactics/tacticalBattle";
+import type { TacticalHighlights } from "../../../application/battle/tactics/tacticalHighlights";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { GridStage } from "../boardStage";
 import type { ModelUrl } from "../modelCatalogue";

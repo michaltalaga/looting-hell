@@ -7,7 +7,7 @@ import { seenBy } from "../../../domain/battle/sight";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import { isInFight } from "../../../domain/battle/tacticalState";
-import { enemiesWithinReach, walksOf } from "../../../domain/battle/walks";
+import { enemiesWithinReach, walkTowards } from "../../../domain/battle/walks";
 
 /**
  * The simplest computer player for a turn-based battle: it acts first with the fighter nearest an enemy
@@ -40,15 +40,9 @@ export class TacticalAi implements TacticalController {
     return chosen ? { type: "activate", sideId, fighterId: chosen.id } : null;
   }
 
-  /** The cell the fighter can walk to from which it is the fewest steps on to one of these, if fewer than from where it stands: steps round houses and all, so nobody waits behind a wall. */
-  private closestWalk(state: TacticalState, fighter: BattleFighter, enemies: readonly BattleFighter[], knowledge: TacticalKnowledge): Point | null {
-    const { space, tactics } = knowledge;
+  /** Where the fighter walks to come nearest to the closest of these. */
+  private closestWalk({ battle }: TacticalState, fighter: BattleFighter, enemies: readonly BattleFighter[], { space, tactics }: TacticalKnowledge): Point | null {
     const goal = enemies.toSorted((one, other) => space.distance(fighter.at, one.at) - space.distance(fighter.at, other.at))[0];
-    if (!goal) return null;
-    const ways = space.reachable(goal.at, Infinity, { occupied: () => false, stopsAt: () => false });
-    const stepsFrom = (cell: Point) => ways.find(({ to }) => space.sameCell(to, cell))?.steps ?? Infinity;
-    const walks = walksOf(state.battle, fighter, tactics.steps(fighter), knowledge).map(({ to }) => ({ to, steps: stepsFrom(to) }));
-    const best = walks.toSorted((one, other) => one.steps - other.steps)[0];
-    return best && best.steps < stepsFrom(fighter.at) ? best.to : null;
+    return goal ? walkTowards(battle, fighter, goal.at, tactics.steps(fighter), { space, tactics })?.to ?? null : null;
   }
 }

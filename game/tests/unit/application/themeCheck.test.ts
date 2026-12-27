@@ -153,7 +153,7 @@ describe("theme check", () => {
 describe("theme check of weapons and ability costs", () => {
   const withGear = (equipment: Theme["equipment"]): Theme => ({ ...LOOTING_HELL, equipment: [...LOOTING_HELL.equipment, ...equipment] });
   const withAbility = (cost: unknown): Theme => ({ ...LOOTING_HELL, abilities: [...LOOTING_HELL.abilities, { id: "odd", name: "Odd", rule: "", cost } as Theme["abilities"][number]] });
-  const strong = { range: 1, attacks: 2, strength: 3, damage: 1, critical: 2 };
+  const strong = { range: 1, attacks: 2, strength: 3, damage: 1, critical: 2, noise: 6 };
 
   it("takes gear that isn't a weapon, and a weapon with every number", () => {
     expect(check(withGear([{ id: "rope", name: "Rope" }, { id: "club", name: "Club", weapon: strong }]))).toEqual([]);

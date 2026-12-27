@@ -1,6 +1,6 @@
 import { Mesh, VertexData } from "@babylonjs/core";
 import type { Material, Scene } from "@babylonjs/core";
-import type { TacticalHighlights } from "../../../../application/battle/tactics/tacticalBattle";
+import type { TacticalHighlights } from "../../../../application/battle/tactics/tacticalHighlights";
 import type { WatchedGround } from "../../../../domain/battle/noticing";
 import type { Footprint } from "../../../../domain/battle/footprint";
 import { seenFrom } from "../../../../domain/battle/footprint";

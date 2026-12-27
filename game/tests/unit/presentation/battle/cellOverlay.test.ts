@@ -1,7 +1,7 @@
 import { NullEngine, Scene } from "@babylonjs/core";
 import type { Mesh } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { NOTHING_LIT } from "../../../../src/application/battle/tactics/tacticalBattle";
+import { NOTHING_LIT } from "../../../../src/application/battle/tactics/tacticalHighlights";
 import type { Point } from "../../../../src/domain/battle/point";
 import { heightOf } from "../../../../src/domain/battle/point";
 import { CellOverlay } from "../../../../src/presentation/battle/babylon/cellOverlay";

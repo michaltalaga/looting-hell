@@ -7,7 +7,8 @@
       "attacks": 4,
       "strength": 4,
       "damage": 2,
-      "critical": 5
+      "critical": 5,
+      "noise": 22
     },
     "held": "notched-sword",
     "sound": "blade"
@@ -25,7 +26,8 @@
       "attacks": 3,
       "strength": 3,
       "damage": 1,
-      "critical": 4
+      "critical": 4,
+      "noise": 28
     },
     "held": "frying-pan",
     "sound": "pan"
@@ -38,7 +40,8 @@
       "attacks": 3,
       "strength": 3,
       "damage": 1,
-      "critical": 3
+      "critical": 3,
+      "noise": 14
     },
     "held": "knife",
     "sound": "blade"
@@ -55,7 +58,8 @@
       "attacks": 2,
       "strength": 3,
       "damage": 1,
-      "critical": 4
+      "critical": 4,
+      "noise": 18
     },
     "held": "ladle",
     "sound": "blunt"
@@ -68,7 +72,8 @@
       "attacks": 2,
       "strength": 3,
       "damage": 1,
-      "critical": 3
+      "critical": 3,
+      "noise": 45
     },
     "held": "handbell",
     "abilities": [
@@ -86,7 +91,8 @@
       "attacks": 3,
       "strength": 5,
       "damage": 2,
-      "critical": 5
+      "critical": 5,
+      "noise": 22
     },
     "held": "mallet",
     "sound": "blunt"
@@ -99,7 +105,8 @@
       "attacks": 3,
       "strength": 4,
       "damage": 2,
-      "critical": 4
+      "critical": 4,
+      "noise": 18
     },
     "held": "cleaver",
     "sound": "blade"
@@ -112,7 +119,8 @@
       "attacks": 4,
       "strength": 4,
       "damage": 2,
-      "critical": 4
+      "critical": 4,
+      "noise": 22
     },
     "held": "notched-sword",
     "sound": "blade"
@@ -125,7 +133,8 @@
       "attacks": 3,
       "strength": 5,
       "damage": 3,
-      "critical": 6
+      "critical": 6,
+      "noise": 26
     },
     "held": "two-handed-sword",
     "sound": "great-blade"
@@ -138,7 +147,8 @@
       "attacks": 3,
       "strength": 4,
       "damage": 2,
-      "critical": 5
+      "critical": 5,
+      "noise": 24
     },
     "held": "halberd",
     "sound": "great-blade"
@@ -151,7 +161,8 @@
       "attacks": 1,
       "strength": 3,
       "damage": 3,
-      "critical": 6
+      "critical": 6,
+      "noise": 6
     },
     "held": "bow",
     "shoots": "arrow",
@@ -165,7 +176,8 @@
       "attacks": 1,
       "strength": 4,
       "damage": 3,
-      "critical": 7
+      "critical": 7,
+      "noise": 10
     },
     "held": "crossbow",
     "shoots": "bolt",
@@ -179,7 +191,8 @@
       "attacks": 1,
       "strength": 4,
       "damage": 4,
-      "critical": 8
+      "critical": 8,
+      "noise": 60
     },
     "held": "arquebus",
     "shoots": "ball",

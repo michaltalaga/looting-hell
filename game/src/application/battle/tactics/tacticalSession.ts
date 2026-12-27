@@ -12,12 +12,14 @@ import { standsAfter } from "../../../domain/steps";
 import { Chronicle } from "../../chronicle/chronicle";
 import { atDoors } from "./atDoors";
 import { landBlow } from "./landBlow";
+import { comingToLook, findingNobody, hearing } from "./hearing";
 import { joining, meeting } from "./meeting";
 import { following, goingRound, whileGuardsStand } from "./onTheirRounds";
 import { stoppingShort, walkedOut } from "./onTheWay";
 import { sighting } from "./sighting";
 import type { TacticalContext, TacticalOutcome } from "./tacticalCommands";
 import { handleTacticalCommand } from "./tacticalCommands";
+import type { TacticalStep } from "./turns";
 
 /** The longest that passes at once, in seconds, however long a frame took: nobody comes past anybody who keeps watch between two looks. */
 const LONGEST_MOMENT = 0.1;
@@ -30,6 +32,22 @@ export interface BattleStep extends Step<TacticalEvent> {
 /** The providers a battle being fought runs on: its dice can be put back to where they stood. */
 export interface SessionContext extends TacticalContext {
   readonly random: RepeatableRandom;
+}
+
+/** What follows at once of what has just happened in a battle, or null where nothing does. */
+type FollowUp = (state: TacticalState, just: readonly TacticalFact[], context: TacticalContext) => TacticalStep | null;
+
+/** Asked in turn, each about the battle as the one before has left it: hooks, so another is only another line. */
+const FOLLOW_UPS: readonly FollowUp[] = [hearing, comingToLook];
+
+/** The battle after something has happened in it, and that with all that follows of it: one step of the chronicle, so nobody goes back to in between. */
+function withWhatFollows(state: TacticalState, happened: readonly TacticalEvent[], context: TacticalContext): { readonly state: TacticalState; readonly events: readonly TacticalEvent[] } {
+  const just = happened.filter((event): event is TacticalFact => event.type !== "wentBack");
+  if (just.length === 0) return { state, events: happened };
+  return FOLLOW_UPS.reduce<{ readonly state: TacticalState; readonly events: readonly TacticalEvent[] }>((so, followUp) => {
+    const step = followUp(so.state, just, context);
+    return step ? { state: step.state, events: [...so.events, ...step.events] } : so;
+  }, { state, events: happened });
 }
 
 /** Holds one turn-based battle's state. Every change goes through a command or comes with time, is a step of the battle's chronicle, and is announced on the bus. */
@@ -102,10 +120,11 @@ export class TacticalSession {
 
   private walkOn(seconds: number, guardsStand: boolean): void {
     // Neither guards on their rounds nor whoever follows them is a step of the chronicle: that notes where all have come to before anything else happens.
-    const walkedOn = (going: TacticalState): TacticalState => ({ ...going, battle: this.context.walk.advance(going.battle, seconds, going.unaware) });
+    const isStrolling = ({ alarms }: TacticalState) => (id: BattleFighterId) => !alarms?.some(({ who }) => who.includes(id));
+    const walkedOn = (going: TacticalState): TacticalState => ({ ...going, battle: this.context.walk.advance(going.battle, seconds, going.unaware.filter(isStrolling(going))) });
     this.current = guardsStand ? whileGuardsStand(this.current, walkedOn) : walkedOn(following(goingRound(this.current, this.context), this.context));
     this.lookToDoors();
-    const step = meeting(this.current, this.context) ?? sighting(this.current, this.context);
+    const step = meeting(this.current, this.context) ?? sighting(this.current, this.context) ?? findingNobody(this.current, this.context);
     if (!step) return;
     this.noteHowFarTheyCame();
     this.commit(step.state, step.events);
@@ -147,7 +166,8 @@ export class TacticalSession {
     if (places.length > 0) this.commit(this.current, [{ type: "cameThisFar", places }]);
   }
 
-  private commit(state: TacticalState, events: readonly TacticalEvent[]): void {
+  private commit(changed: TacticalState, happened: readonly TacticalEvent[]): void {
+    const { state, events } = withWhatFollows(changed, happened, this.context);
     this.current = state;
     if (events.length === 0) return;
     this.note(events);

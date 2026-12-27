@@ -260,6 +260,7 @@ export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
   "door-shuts": [heavyDoor("household/doorClose_1.ogg"), heavyDoor("household/doorClose_2.ogg"), heavyDoor("household/doorClose_4.ogg")],
   slam: [fading(0.6, drum(0, 0), { file: DRUMS, from: 0, to: 0.9, gain: 1, filter: slowed(0.55) })],
   "war-cry": [{ ...fading(1.4, { file: "crowd/shouting.ogg", from: 0.1, to: 3.8 }), fadeIn: 0.1 }],
+  "far-shout": [fading(0.8, { file: "crowd/shouting.ogg", from: 0.1, to: 1.7, filter: FAR_OFF })],
   // What battles open to, in turn, each with a drum as the title lands.
   "opening-bell": [fading(0.7, toll(20.29, 22.82), drum(TITLE_SLAMS, -3))],
   "fight-bell": [fading(1.4, toll(25.34, 26.74), drum(TITLE_SLAMS, -4))],

@@ -69,7 +69,7 @@ export function setUpTactics({ board, space, plan, tactics, random, intruders, g
     },
     phase: "walking",
     watches: watches.map(({ group }) => group.map(({ id }) => id)),
-    patrols: watches.filter(({ round }) => round.length > 0).map(({ group, round }) => ({ who: group.map(({ id }) => id), stops: round })),
+    patrols: watches.map(({ group, round }) => ({ who: group.map(({ id }) => id), stops: round })),
     unaware: watching.map(({ id }) => id),
     hunts: {},
     round: 0,

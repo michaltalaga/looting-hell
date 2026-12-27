@@ -144,9 +144,9 @@ function apart(battle: BattleState, fighterIds: readonly BattleFighterId[]): { r
   return { going, others: battle.fighters.filter((fighter) => isStanding(fighter) && !fighterIds.includes(fighter.id)) };
 }
 
-/** Where those of them are who go nowhere. */
+/** Where those of them are who go nowhere: whoever has only to finish a blow first will be gone as well. */
 function whereTheyStand(others: readonly BattleFighter[]): readonly Point[] {
-  return others.filter((other) => !isOnTheWay(other)).map(({ at }) => at);
+  return others.filter(({ route }) => route.length === 0).map(({ at }) => at);
 }
 
 /** Where somebody stops: where they are bound, or where they stand. */

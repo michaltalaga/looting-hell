@@ -297,7 +297,7 @@ describe("Looting Hell's content in the editor", () => {
     const warbands = content.collections.find((collection) => collection.id === "warbands")!;
     expect(warbands.schema.blank([], "Friars")).toMatchObject({ id: "friars", name: "Friars" });
     expect(workspace.problems()).toEqual([]);
-    workspace.edit("equipment", "pike", ["weapon"], { range: 2, attacks: 2, strength: 3, damage: 1, critical: 3 });
+    workspace.edit("equipment", "pike", ["weapon"], { range: 2, attacks: 2, strength: 3, damage: 1, critical: 3, noise: 20 });
     expect(workspace.problems()).toHaveLength(1);
     workspace.edit("equipment", "pike", ["held"], "halberd");
     expect(workspace.problems()).toEqual([]);

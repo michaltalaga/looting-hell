@@ -61,9 +61,9 @@ export function battleOf(fighters: readonly BattleFighter[], more: Partial<Battl
   };
 }
 
-/** A weapon with these numbers: range, attacks, strength, damage and critical damage. */
-export function weaponOf(id: string, range: number, attacks: number, strength: number, damage: number, critical: number): Weapon {
-  return { id, name: id, stats: { range, attacks, strength, damage, critical } };
+/** A weapon with these numbers: range, attacks, strength, damage and critical damage; heard only right beside it, unless told from how far. */
+export function weaponOf(id: string, range: number, attacks: number, strength: number, damage: number, critical: number, noise = 1): Weapon {
+  return { id, name: id, stats: { range, attacks, strength, damage, critical, noise } };
 }
 
 /** A turn-based battle on hexes between these fighters, fighting in round one with the south to act, unless told otherwise. */

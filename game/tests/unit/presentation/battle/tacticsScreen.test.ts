@@ -39,6 +39,8 @@ const lookNamed = (id: string, sights?: SightKeeper): BoardLook => ({
   figureOf: ({ look, fitOf }) => (look ? figureOf(look, modelUrl, fitOf) : null),
   portraitOf: ({ body }) => (id === "bare" ? null : `${id}/${body}.webp`),
 });
+/** Rolls that draw a battle whose first fight nobody else hears to its end. */
+const OTHERS_STAY_AWAY = 5;
 const LOOKS = [lookNamed("plain"), lookNamed("other"), lookNamed("bare")];
 const WIDTH = 800;
 const HEIGHT = 600;
@@ -543,7 +545,7 @@ describe("the hex battle's screen", () => {
 
   it("puts up a small sign as the last who saw the band falls, and takes it down as others notice them", () => {
     close();
-    open({ roster: unbeatableBand() });
+    open({ roster: unbeatableBand(), random: new SeededRandom(OTHERS_STAY_AWAY) });
     const isUp = () => root.querySelector('[data-testid="walking-sign"]')?.classList.contains("up");
     meet(tactics.battle);
     expect(isUp()).toBe(false);

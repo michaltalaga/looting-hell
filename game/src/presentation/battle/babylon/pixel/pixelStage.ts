@@ -1,6 +1,6 @@
 import { Scene, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine, AbstractMesh } from "@babylonjs/core";
-import type { TacticalHighlights } from "../../../../application/battle/tactics/tacticalBattle";
+import type { TacticalHighlights } from "../../../../application/battle/tactics/tacticalHighlights";
 import type { Board } from "../../../../domain/battle/board";
 import type { BattleFighter, BattleFighterId } from "../../../../domain/battle/battleState";
 import type { GridSpace } from "../../../../domain/battle/ports/gridSpace";

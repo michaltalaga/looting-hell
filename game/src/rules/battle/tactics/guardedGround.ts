@@ -62,12 +62,12 @@ export const GUARDED_GROUND: OpeningPlan = {
       taken.push(...cells);
       const watched = house ? wayOnto(board, house.floor, wayIn) : wayIn;
       const posts = cells.map((at): Post => ({ at, facing: turned(facingTo(at, watched), (random.next() * 2 - 1) * LOOKS_ASIDE) }));
-      return { posts, round: house ? [] : roundFrom(middle, outside, space, random) };
+      return { posts, round: house ? [middle] : roundFrom(middle, outside, space, random) };
     });
   },
 };
 
-/** A round that begins at this spot, over others of these, each a short walk from all the rest; none where there is nowhere to go. */
+/** A round that begins at this spot, over others of these, each a short walk from all the rest; that spot alone where there is nowhere to go. */
 function roundFrom(first: Point, places: readonly Point[], space: GridSpace, random: RandomSource): readonly Point[] {
   const stops = [first];
   let within = places;
@@ -77,7 +77,7 @@ function roundFrom(first: Point, places: readonly Point[], space: GridSpace, ran
     if (within.length === 0) break;
     stops.push(pickFrom(random, within));
   }
-  return stops.length > 1 ? stops : [];
+  return stops;
 }
 
 /** Every cell somebody can walk to from here, in at most this many steps. */

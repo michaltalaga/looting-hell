@@ -745,6 +745,8 @@ describe("the turn-based battle's words", () => {
     const state = tacticalOf([fighterOf("a", "south"), fighterOf("knows", "north"), fighterOf("asleep", "north"), fighterOf("hidden", "north"), fallen], { unaware: ["asleep", "hidden"], sideToAct: "north", activation: { fighterId: "knows", walked: 0, struck: false } });
     const { enemies, fighters } = tacticalModel({ state, sideId: "south", seen: new Set(["knows", "asleep", "fallen"]), picked: new Set<string>(), paused: false, busy: false, stepsLeft: 4, kinds: LOOTING_HELL.warbandTypes, notice: null, news: null });
     expect(enemies.map(({ id, standing, chosen, intent }) => [id, standing, chosen, intent])).toEqual([["knows", "acting", true, null], ["asleep", "unaware", false, null]]);
+    const alarmed = tacticalModel({ state: { ...state, alarms: [{ who: ["asleep"], from: { x: 1, z: 1 } }] }, sideId: "south", seen: new Set(["asleep"]), picked: new Set<string>(), paused: false, busy: false, stepsLeft: 4, kinds: LOOTING_HELL.warbandTypes, notice: null, news: null });
+    expect(alarmed.enemies.map(({ standing }) => standing)).toEqual(["alarmed"]);
     // How far an enemy may still walk is theirs to know.
     expect(enemies[0]?.status).not.toContain("4");
     expect(fighters.map(({ id, standing }) => [id, standing])).toEqual([["a", "ready"]]);
@@ -784,5 +786,15 @@ describe("the turn-based battle's words", () => {
     const missed = tacticalModel({ ...snapshot, news: { ...strike, defenderId: "a", hits: 0, criticals: 0, wounds: 0 } }).newsLine ?? "";
     expect(missed).toContain("miss");
     expect(missed).not.toContain("falls");
+  });
+
+  it("says of a strike that others heard it, and who only where they are in sight", () => {
+    const state = tacticalOf([fighterOf("a", "south"), fighterOf("x", "north"), fighterOf("Hans", "north")]);
+    const news = { type: "strikeRolled", attackerId: "a", defenderId: "x", weaponName: "Cleaver", attacks: 3, hits: 0, criticals: 0, wounds: 0 } as const;
+    const line = (heardBy: string | null, seen: readonly string[] = []) => tacticalModel({ state, sideId: "south", seen: new Set(seen), picked: new Set<string>(), paused: false, busy: false, stepsLeft: 0, kinds: LOOTING_HELL.warbandTypes, notice: null, news, heardBy }).newsLine ?? "";
+    expect(line(null)).not.toContain("heard");
+    expect(line("Hans")).toContain("heard");
+    expect(line("Hans")).not.toContain("Hans");
+    expect(line("Hans", ["Hans"])).toMatch(/Hans heard/u);
   });
 });

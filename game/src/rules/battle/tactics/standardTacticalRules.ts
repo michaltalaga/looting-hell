@@ -5,7 +5,7 @@ import type { Point } from "../../../domain/battle/point";
 import type { Weapon } from "../../../domain/battle/weapon";
 import type { Stats } from "../../../domain/model/stats";
 import type { RandomSource } from "../../../domain/ports/randomSource";
-import { ATTACKS, CRITICAL, DAMAGE, MOVE, RANGE, STRENGTH, TOUGHNESS, WOUNDS } from "../../standard/stats";
+import { ATTACKS, CRITICAL, DAMAGE, MOVE, NOISE, RANGE, STRENGTH, TOUGHNESS, WOUNDS } from "../../standard/stats";
 
 /** Cells a fighter walks in an activation for each point of Move. */
 const STEPS_PER_MOVE = 1;
@@ -14,6 +14,8 @@ const SIGHT_RANGE = 11;
 /** How many cells ahead one who keeps watch notices somebody, and how many behind their back: fewer than others see them from, so they can be watched and come up to. */
 const NOTICED_AHEAD = 7;
 const NOTICED_BEHIND = 3;
+/** How many cells away a blow is heard with a weapon that doesn't say. */
+const USUAL_NOISE = 20;
 /** The chance an attack hits when its Strength, edge included, equals the defender's Toughness. */
 const EVEN_HIT_CHANCE = 0.5;
 /** How much each point of Strength over Toughness, or under it, changes that chance. */
@@ -24,7 +26,7 @@ const HIGHEST_HIT_CHANCE = 0.9;
 const CRITICAL_CHANCE = 1 / 6;
 
 /** What a fighter with no weapon strikes with. */
-const BARE_HANDS: Weapon = { id: "bare-hands", name: "Bare hands", stats: { [RANGE.id]: 1, [ATTACKS.id]: 2, [STRENGTH.id]: 2, [DAMAGE.id]: 1, [CRITICAL.id]: 2 } };
+const BARE_HANDS: Weapon = { id: "bare-hands", name: "Bare hands", stats: { [RANGE.id]: 1, [ATTACKS.id]: 2, [STRENGTH.id]: 2, [DAMAGE.id]: 1, [CRITICAL.id]: 2, [NOISE.id]: 10 } };
 
 const stat = (stats: Stats, id: string) => stats[id] ?? 0;
 
@@ -55,6 +57,10 @@ export class StandardTacticalRules implements TacticalRules {
 
   range(weapon: Weapon): number {
     return Math.max(1, stat(weapon.stats, RANGE.id));
+  }
+
+  loudness(weapon: Weapon): number {
+    return weapon.stats[NOISE.id] ?? USUAL_NOISE;
   }
 
   odds(weapon: Weapon, defender: BattleFighter, edge: number): StrikeOdds {

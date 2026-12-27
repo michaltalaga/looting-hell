@@ -9,7 +9,7 @@ export interface Post {
   readonly facing: Point;
 }
 
-/** A group who keep watch together: where each stands as the battle opens, and the spots they walk round from there, the first the one they are at; none: they stay where they are. */
+/** A group who keep watch together: where each stands as the battle opens, and the spots they walk round from there, the first the one they are at; that one alone: they stay there. */
 export interface Watch {
   readonly posts: readonly Post[];
   readonly round: readonly Point[];

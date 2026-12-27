@@ -1,4 +1,4 @@
-import type { TacticalHighlights } from "../../application/battle/tactics/tacticalBattle";
+import type { TacticalHighlights } from "../../application/battle/tactics/tacticalHighlights";
 import type { BattleFighter, BattleFighterId, BattleState } from "../../domain/battle/battleState";
 import type { DoorId } from "../../domain/battle/board";
 import type { GridSpace } from "../../domain/battle/ports/gridSpace";

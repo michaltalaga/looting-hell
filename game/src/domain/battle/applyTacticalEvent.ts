@@ -6,7 +6,7 @@ import { notStriking, turnedTo } from "./blow";
 import { watchOf } from "./noticing";
 import type { Point } from "./point";
 import type { Place, Stop, TacticalEvent, TacticalFact } from "./tacticalEvents";
-import type { TacticalState } from "./tacticalState";
+import type { Alarm, TacticalState } from "./tacticalState";
 
 /**
  * The battle once something has happened in it, all of it played out: whoever walked has arrived, and no blow is on its
@@ -30,6 +30,10 @@ export function applyTacticalEvent(state: TacticalState, event: TacticalFact): T
       return { ...placed(aware(state, event), event.places), phase: "fighting", hunts: {}, errands: {}, spent: [], activation: null };
     case "joinedFight":
       return aware(state, event);
+    case "heard":
+      return { ...state, alarms: [...alarmsWithout(state, event.who), { who: event.who, from: event.from }] };
+    case "foundNobody":
+      return { ...state, alarms: alarmsWithout(state, event.who) };
     case "fightEnded":
       return { ...state, phase: "walking", spent: [], activation: null };
     case "roundStarted":
@@ -106,10 +110,15 @@ function placed(state: TacticalState, places: readonly Place[]): TacticalState {
   return places.reduce((so, { fighterId, at, facing }) => withFighter(so, fighterId, (fighter) => ({ ...fighter, at, facing, route: [], activity: "idle" })), state);
 }
 
+/** What groups have heard, but for those these are of. */
+function alarmsWithout({ alarms = [] }: TacticalState, ids: readonly BattleFighterId[]): readonly Alarm[] {
+  return alarms.filter(({ who }) => !who.some((id) => ids.includes(id)));
+}
+
 /** The battle with these knowing of the other side, and turned to whoever it is they met. */
 function aware(state: TacticalState, { cause, aware: ids }: Pick<Extract<TacticalFact, { type: "fightBegan" | "joinedFight" }>, "cause" | "aware">): TacticalState {
   const intruder = findBattleFighter(state.battle, cause.type === "noticed" ? cause.whom : cause.by);
-  const known = { ...state, unaware: state.unaware.filter((id) => !ids.includes(id)) };
+  const known = { ...state, unaware: state.unaware.filter((id) => !ids.includes(id)), alarms: alarmsWithout(state, ids) };
   return intruder ? ids.reduce<TacticalState>((so, id) => withFighter(so, id, (fighter) => turnedTo(fighter, intruder)), known) : known;
 }
 

@@ -119,20 +119,21 @@ describe("the round a group walks", () => {
     }
   });
 
-  it("is none for those who keep a house, and leads nobody else into one", () => {
+  it("is one place alone for those who keep a house, inside it, and leads nobody else into one", () => {
     const { board: withHouse } = housed({ width: 40, depth: 50 });
     const rooms = new HexSpace(withHouse);
     const wayIn = GUARDED_GROUND.entrance(withHouse, rooms, BAND);
     for (const seed of SEEDS) {
       const [inside, ...outside] = watchesOn(withHouse, rooms, wayIn, 7, seed);
-      expect(inside!.round).toEqual([]);
+      expect(inside!.round).toHaveLength(1);
+      expect(covers(withHouse.floors[0]!, inside!.round[0]!)).toBe(true);
       for (const stop of outside.flatMap(({ round }) => round.slice(1))) expect(covers(withHouse.floors[0]!, stop)).toBe(false);
     }
   });
 
-  it("is none where there is nowhere to go", () => {
+  it("is where they stand alone where there is nowhere to go", () => {
     const small = boardOf({ width: 6, depth: 8 });
     const tight = new HexSpace(small);
-    for (const { round } of watchesOn(small, tight, GUARDED_GROUND.entrance(small, tight, 3), 4, 1)) expect(round).toEqual([]);
+    for (const { round } of watchesOn(small, tight, GUARDED_GROUND.entrance(small, tight, 3), 4, 1)) expect(round).toHaveLength(1);
   });
 });

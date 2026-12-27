@@ -1,6 +1,6 @@
 import { Color3, Color4, Matrix, Mesh, MeshBuilder, StandardMaterial, Vector3, VertexData } from "@babylonjs/core";
 import type { LinesMesh, Scene } from "@babylonjs/core";
-import type { PointedCell, TacticalHighlights } from "../../../application/battle/tactics/tacticalBattle";
+import type { PointedCell, TacticalHighlights } from "../../../application/battle/tactics/tacticalHighlights";
 import type { WatchedGround } from "../../../domain/battle/noticing";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";

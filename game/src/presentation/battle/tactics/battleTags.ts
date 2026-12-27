@@ -49,6 +49,6 @@ function oddsLabel(aim: Aim | undefined): string {
 
 /** The strike on offer in full, for a pointer resting on the tag. */
 function oddsTitle(aim: Aim): string {
-  const { odds } = aim;
-  return `${odds.weapon.name}: ${odds.attacks} attacks, each hits ${oddsLabel(aim)}, ${odds.damage} wounds a hit, ${odds.criticalDamage} a critical`;
+  const { odds, loudness } = aim;
+  return `${odds.weapon.name}: ${odds.attacks} attacks, each hits ${oddsLabel(aim)}, ${odds.damage} wounds a hit, ${odds.criticalDamage} a critical, heard ${loudness} hexes away`;
 }

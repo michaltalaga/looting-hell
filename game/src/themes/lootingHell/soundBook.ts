@@ -66,6 +66,7 @@ const BATTLE = kind("battle", {
   "opening-blow": ["Battle opens: a deep blow", 0.8],
   "fight-blow": ["A fight begins: a deep blow", 0.6],
   "war-cry": ["War cry", 0.5],
+  "far-shout": ["Others have heard the fight", 0.45],
   "round-drum": ["A new round", 0.5],
   order: ["They set out", 0.4],
   fall: ["A body falls", 0.6],

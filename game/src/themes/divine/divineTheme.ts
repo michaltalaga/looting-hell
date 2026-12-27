@@ -114,7 +114,7 @@ export const DIVINE: Theme = {
       namePool: ["Third pilgrim", "Fourth pilgrim"],
     },
   ],
-  equipment: [{ id: "staff", name: "Staff", weapon: { range: 1, attacks: 2, strength: 3, damage: 1, critical: 2 } }],
+  equipment: [{ id: "staff", name: "Staff", weapon: { range: 1, attacks: 2, strength: 3, damage: 1, critical: 2, noise: 18 } }],
   abilities: [{ id: "ward", name: "Ward", rule: "Ignore the first wound each battle." }],
   loot: [{ id: "grace", name: "Grace", kind: "currency" }],
   rivals: ["the doubters"],

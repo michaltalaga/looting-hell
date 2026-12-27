@@ -18,4 +18,7 @@ export const STRENGTH: StatDefinition = { id: "strength", label: "Strength", min
 export const DAMAGE: StatDefinition = { id: "damage", label: "Damage", min: 1, max: 10 };
 export const CRITICAL: StatDefinition = { id: "critical", label: "Critical", min: 1, max: 20 };
 
-export const WEAPON_STATS: readonly StatDefinition[] = [RANGE, ATTACKS, STRENGTH, DAMAGE, CRITICAL];
+/** From how many hexes away a blow or a shot is heard, by guards who come to look. */
+export const NOISE: StatDefinition = { id: "noise", label: "Noise", min: 1, max: 60 };
+
+export const WEAPON_STATS: readonly StatDefinition[] = [RANGE, ATTACKS, STRENGTH, DAMAGE, CRITICAL, NOISE];

@@ -21,6 +21,8 @@ const SWING_LEAD = 0.2;
 /** Seconds from a blow to the cry it draws, and to the body hitting the ground. */
 const CRY_AFTER = 0.08;
 const FALL_AFTER = 0.55;
+/** And to the shout of those who heard it, once both are over. */
+const SHOUT_AFTER = 0.9;
 /** Fires on a board that sound as loud together as fires can; fewer are quieter. */
 const MANY_FIRES = 6;
 
@@ -51,7 +53,7 @@ export class BattleSounds {
     const { battle, terrain, props } = this.heard;
     this.player.music([]);
     this.player.surround(surroundingsOf(this.theme, terrain, battle.shown.board, props));
-    this.player.prepare(["order", "round-drum", "war-cry", "parchment", "refusal", "fall", this.theme.steps[terrain.soil]]);
+    this.player.prepare(["order", "round-drum", "war-cry", "far-shout", "parchment", "refusal", "fall", this.theme.steps[terrain.soil]]);
     const stopListening = battle.listen((event) => this.hear(event));
     return () => {
       stopListening();
@@ -82,6 +84,10 @@ export class BattleSounds {
         break;
       case "fightBegan":
         this.player.play("war-cry");
+        break;
+      case "heard":
+        // Whoever heard the blow calls the others of the group from where they are.
+        this.player.play("far-shout", { after: SHOUT_AFTER });
         break;
       case "fightEnded":
         // A note is put up that says so.

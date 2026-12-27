@@ -1,6 +1,6 @@
 import { Color4, Mesh, VertexData } from "@babylonjs/core";
 import type { Scene, ShaderMaterial } from "@babylonjs/core";
-import type { TacticalHighlights } from "../../../../application/battle/tactics/tacticalBattle";
+import type { TacticalHighlights } from "../../../../application/battle/tactics/tacticalHighlights";
 import type { Board } from "../../../../domain/battle/board";
 import type { Point } from "../../../../domain/battle/point";
 import { heightOf } from "../../../../domain/battle/point";

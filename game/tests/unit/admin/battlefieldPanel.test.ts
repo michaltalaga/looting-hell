@@ -6,7 +6,7 @@ import { battlefieldPanel } from "../../../admin/lootingHell/terrain/battlefield
 import { TERRAINS } from "../../../admin/lootingHell/terrain/terrains.ts";
 import type { Version, Versions } from "../../../admin/stage/versions.ts";
 import { composeBattlefield } from "../../../src/composition/composeBattlefield.ts";
-import type { TacticalHighlights } from "../../../src/application/battle/tactics/tacticalBattle.ts";
+import type { TacticalHighlights } from "../../../src/application/battle/tactics/tacticalHighlights.ts";
 import type { Board } from "../../../src/domain/battle/board.ts";
 import type { GridSpace } from "../../../src/domain/battle/ports/gridSpace.ts";
 import type { FieldSize } from "../../../src/domain/model/battlefield.ts";

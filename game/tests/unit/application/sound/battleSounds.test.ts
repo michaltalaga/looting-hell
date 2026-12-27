@@ -135,6 +135,16 @@ describe("a battle's sounds", () => {
     expect(player.heard()).toEqual(["click", "order", "round-drum", "war-cry", "round-drum", "refusal", "parchment"]);
   });
 
+  it("have those who heard a blow shout from afar, once the cry it drew is over", () => {
+    const { player, sounds, tell } = setUp();
+    sounds.start();
+    tell(blow("cleaver", "wounded"));
+    tell({ type: "heard", by: "guard", whom: "meg", who: ["guard"], from: { x: 0, z: 0 } });
+    const [cry, shout] = player.played.slice(-2);
+    expect(shout!.sound).toBe("far-shout");
+    expect(shout!.after).toBeGreaterThan(cry!.after ?? 0);
+  });
+
   it("have a door heard as it opens and as it shuts, whoever does it", () => {
     const { player, sounds, tell } = setUp();
     sounds.start();

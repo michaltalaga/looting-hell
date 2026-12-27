@@ -42,6 +42,8 @@ export interface TacticalRules {
   notices(watcher: BattleFighter, cell: Point, space: GridSpace): Notice | null;
   /** How many cells away a weapon strikes. */
   range(weapon: Weapon): number;
+  /** From how many cells away a strike with this weapon is heard, walls or no walls. */
+  loudness(weapon: Weapon): number;
   /** What striking this defender with this weapon may do, with the attacker's edge (from flanking, charging and the like; may be less than 0). */
   odds(weapon: Weapon, defender: BattleFighter, edge: number): StrikeOdds;
   /** Rolls each of a strike's attacks with the battle's dice. */

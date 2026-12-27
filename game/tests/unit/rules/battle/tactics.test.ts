@@ -80,6 +80,12 @@ describe("the standard numbers of a turn-based fight", () => {
     expect(tactics.range(weaponOf("arquebus", 8, 1, 4, 4, 8))).toBe(8);
     expect(tactics.range(weaponOf("odd", 0, 1, 1, 1, 1))).toBe(1);
   });
+
+  it("have each weapon heard as far as it says, and one that says nothing further than bare hands", () => {
+    expect(tactics.loudness(weaponOf("arquebus", 8, 1, 4, 4, 8, 60))).toBe(60);
+    const { noise: _noise, ...silent } = weaponOf("odd", 1, 1, 1, 1, 1).stats;
+    expect(tactics.loudness({ id: "odd", name: "Odd", stats: silent })).toBeGreaterThan(tactics.loudness(tactics.unarmed));
+  });
 });
 
 describe("edges a strike gets", () => {

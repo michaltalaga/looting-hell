@@ -12,7 +12,7 @@ import type { BattleHistoryModel } from "./battleHistory";
 import type { TacticalIntent } from "./tacticalIntent";
 
 /** Where a fighter is in the battle. */
-export type FighterStanding = "unaware" | "waiting" | "underWay" | "ready" | "acting" | "ordered" | "spent" | "down" | "stood" | "fled";
+export type FighterStanding = "unaware" | "alarmed" | "waiting" | "underWay" | "ready" | "acting" | "ordered" | "spent" | "down" | "stood" | "fled";
 
 /** Why what the player ordered ahead is called off: something happened that they couldn't have reckoned with. */
 export type CalledOff = "sighted" | "joined" | "struck" | "fallen" | "hindered";
@@ -98,6 +98,8 @@ export interface TacticalSnapshot {
   readonly kinds: readonly FighterKinds[];
   readonly notice: string | null;
   readonly news: BattleNews | null;
+  /** Who heard the blow the news tell of and comes to look; none: nobody. */
+  readonly heardBy?: BattleFighterId | null;
   /** The way back to earlier moments, where it is offered. */
   readonly history?: BattleHistoryModel | null;
   /** What the battle is called; the hex battle unless told otherwise. */
@@ -110,6 +112,7 @@ export interface TacticalSnapshot {
 
 const STATUS: Readonly<Record<FighterStanding, string>> = {
   unaware: "Hasn't noticed you",
+  alarmed: "Heard the fight",
   waiting: "Waits",
   underWay: "On the way",
   ready: "Ready",
@@ -164,7 +167,7 @@ function newsLine(news: BattleNews, snapshot: TacticalSnapshot): string {
   const nameOf = (fighterId: BattleFighterId) => findBattleFighter(snapshot.state.battle, fighterId)?.name ?? fighterId;
   switch (news.type) {
     case "strikeRolled":
-      return strikeLine(news, snapshot);
+      return `${strikeLine(news, snapshot)}${heardLine(snapshot)}`;
     case "fightBegan":
       return news.cause.type === "noticed" ? `${nameOf(news.cause.by)} has noticed ${nameOf(news.cause.whom)}.` : `${nameOf(news.cause.by)} falls upon ${nameOf(news.cause.whom)}.`;
     case "sighted": {
@@ -175,6 +178,12 @@ function newsLine(news: BattleNews, snapshot: TacticalSnapshot): string {
     case "joinedFight":
       return `${nameOf(news.cause.by)} has noticed the fight${news.aware.length > 1 ? ` and brings ${news.aware.length - 1} more` : ""}.`;
   }
+}
+
+/** That others heard it: who, only where the player sees them. */
+function heardLine({ state, seen, heardBy }: TacticalSnapshot): string {
+  if (!heardBy) return "";
+  return ` ${seen.has(heardBy) ? findBattleFighter(state.battle, heardBy)?.name ?? heardBy : "Somebody out of sight"} heard it and comes to look.`;
 }
 
 /** What a strike did, such as "Old Trui strikes Hans (Cleaver): 2 of 3 hit, 1 critical, 7 wounds. Hans falls." */
@@ -210,7 +219,7 @@ function card(fighter: BattleFighter, snapshot: TacticalSnapshot): TacticalFight
 
 function standingOf(fighter: BattleFighter, { state, outlook = state, ordered, sideId }: TacticalSnapshot): FighterStanding {
   if (!isStanding(fighter)) return "down";
-  if (state.phase !== "over" && state.unaware.includes(fighter.id)) return "unaware";
+  if (state.phase !== "over" && state.unaware.includes(fighter.id)) return state.alarms?.some(({ who }) => who.includes(fighter.id)) ? "alarmed" : "unaware";
   if (state.phase === "walking") return fighter.route.length > 0 ? "underWay" : "waiting";
   if (state.phase === "over") return state.retreated === fighter.sideId ? "fled" : "stood";
   if ((fighter.sideId === sideId ? outlook : state).activation?.fighterId === fighter.id) return "acting";
