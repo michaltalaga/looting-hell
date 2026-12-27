@@ -3,6 +3,7 @@ import type { TacticalViewModel } from "../../../src/application/battle/tactics/
 import { previewMuster } from "../../../src/application/queries";
 import type { TacticsHost } from "../../../src/composition/composeTactics";
 import { composeTactics } from "../../../src/composition/composeTactics";
+import type { BattleFighter } from "../../../src/domain/battle/battleState";
 import type { Point } from "../../../src/domain/battle/point";
 import type { BattleReadyRoster } from "../../../src/domain/contracts/battleReadyRoster";
 import type { BattleReport } from "../../../src/domain/contracts/battleReport";
@@ -36,6 +37,12 @@ export function wholeBand(): BattleReadyRoster {
   return previewMuster(ctx, mustered(ctx)).roster;
 }
 
+/** The same band, so hard to kill that they win whatever the dice and the content's numbers say. */
+export function unbeatableBand(): BattleReadyRoster {
+  const band = wholeBand();
+  return { ...band, fighters: band.fighters.map((fighter) => ({ ...fighter, stats: { ...fighter.stats, wounds: 1000 } })) };
+}
+
 /** A battle as the player opens it, with what they are shown and what is reported once they leave. */
 export function openedBattle(host: Partial<TacticsHost> = {}, seed = 5) {
   const view = new RecordingTacticalView();
@@ -47,7 +54,7 @@ export function openedBattle(host: Partial<TacticsHost> = {}, seed = 5) {
   return { ...tactics, view, reports, roster, random, stop };
 }
 
-/** Lets frames pass until nobody moves and the computer is done, or the time runs out. */
+/** Lets frames pass until nobody moves and the computer is done, or the fight is over, or the time runs out. */
 export function settle(battle: TacticalBattle, seconds = PLAYED_OUT): void {
   for (let passed = 0; passed < seconds; passed += FRAME) {
     battle.frame(FRAME);
@@ -60,15 +67,24 @@ function isPlayersMove({ state, sideId }: TacticalBattle): boolean {
   return state.phase === "fighting" && state.sideToAct === sideId && !state.battle.fighters.some((fighter) => fighter.route.length > 0 || fighter.blow);
 }
 
-/** Sets everyone down and starts the battle. */
-export function begin(battle: TacticalBattle): void {
-  battle.handle({ type: "placeRest" });
-  battle.handle({ type: "startBattle" });
+/** Walks the whole band at the enemy until the two sides meet. */
+export function meet(battle: TacticalBattle): void {
+  for (let frame = 0; frame < MOST_FRAMES && battle.state.phase === "walking"; frame += 1) {
+    goForThem(battle);
+    battle.frame(FRAME);
+  }
 }
 
-/** Plays the player's turns for them, walking at the enemy and striking whoever is in reach, until the battle is over, or as long as `goesOn` says so. */
+/** The same, and lets the enemy make their first move: it is the player's turn then. */
+export function begin(battle: TacticalBattle): void {
+  meet(battle);
+  settle(battle);
+}
+
+/** Plays the player's part for them, walking at the enemy and striking whoever is in reach, until the battle is over, or as long as `goesOn` says so. */
 export function playOn(battle: TacticalBattle, goesOn: () => boolean = () => true): void {
   for (let frame = 0; frame < MOST_FRAMES && battle.state.phase !== "over" && goesOn(); frame += 1) {
+    if (battle.state.phase === "walking") goForThem(battle);
     battle.frame(FRAME);
     if (!isPlayersMove(battle)) continue;
     const { state, highlights } = battle;
@@ -77,6 +93,20 @@ export function playOn(battle: TacticalBattle, goesOn: () => boolean = () => tru
     else if (state.activation.walked === 0 && highlights.walks.length > 0) battle.handle({ type: "pointAtCell", at: nearestToEnemies(battle) });
     else battle.handle({ type: "endActivation" });
   }
+}
+
+/** Once all have got to where they were sent, sends everybody to the nearest of the enemy, seen or not. */
+function goForThem(battle: TacticalBattle): void {
+  const { state, sideId } = battle;
+  const own = state.battle.fighters.filter((fighter) => fighter.sideId === sideId && fighter.woundsLeft > 0);
+  if (own.some((fighter) => fighter.route.length > 0)) return;
+  const [first] = own;
+  if (!first) throw new Error("Nobody is left to send");
+  const farness = ({ at }: BattleFighter) => Math.hypot(at.x - first.at.x, at.z - first.at.z);
+  const [nearest] = state.battle.fighters.filter((fighter) => fighter.sideId !== sideId && fighter.woundsLeft > 0).toSorted((a, b) => farness(a) - farness(b));
+  if (!nearest) throw new Error("Nobody is left to go for");
+  battle.handle({ type: "pickEverybody" });
+  battle.handle({ type: "pointAtCell", at: nearest.at });
 }
 
 function nextOf({ state, sideId }: TacticalBattle): string {

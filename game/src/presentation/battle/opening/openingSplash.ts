@@ -1,26 +1,21 @@
 import { el } from "../../dom/elements";
-import type { Lettering, SplashEnvironment } from "../splash/battleSplash";
-import { lettering, BattleSplash, splashLine, splashTitle } from "../splash/battleSplash";
+import type { SplashEnvironment } from "../splash/battleSplash";
+import { BattleSplash, splashLine, splashTitle } from "../splash/battleSplash";
 import type { OpeningStage } from "./openingTimeline";
 import "./openingSplash.css";
 
-const BATTLE_BEGINS: Lettering = { file: "battle-begins.webp", words: "Battle begins", width: 1200, height: 533, middle: 0.37, letters: 0.14 };
-const DEPLOYMENT: Lettering = { file: "deployment.webp", words: "Deployment", width: 1200, height: 548, middle: 0.37, letters: 0.155 };
-
-/** The titles over a battle that opens: hell's dark while the board loads, "Battle begins" over the whole field, then "Deployment" as the camera comes down. */
+/** The title over a battle that opens: hell's dark while the board loads, then the name of the place on a sheet over the whole field, until the camera has come down to the band. */
 export class OpeningSplash {
   readonly element: HTMLElement;
   private readonly splash: BattleSplash;
   private readonly dark: HTMLElement;
-  private readonly titles: Readonly<Record<OpeningStage, HTMLElement | null>>;
+  private readonly title: HTMLElement | null;
   private stage: OpeningStage = "waiting";
 
-  /** `place`: what the battle is called, such as its mission. */
+  /** `place`: what the battle is called, such as its mission; one with no name has no title. */
   constructor(place: string, env: SplashEnvironment, skip: () => void) {
-    const battle = splashTitle("battle", splashLine(place), lettering(BATTLE_BEGINS));
-    const deployment = splashTitle("deployment", lettering(DEPLOYMENT), splashLine("Set your band down"));
-    this.titles = { waiting: null, battle, deployment, over: null };
-    this.splash = new BattleSplash(env, { testId: "battle-opening", titles: [battle, deployment] }, skip);
+    this.title = place === "" ? null : splashTitle("place", el("h2", { className: "box splash-sheet" }, place));
+    this.splash = new BattleSplash(env, { testId: "battle-opening", titles: this.title ? [this.title] : [] }, skip);
     this.dark = el("div", { className: "splash-dark" }, splashLine(place));
     this.element = this.splash.element;
     this.element.prepend(this.dark);
@@ -33,8 +28,8 @@ export class OpeningSplash {
     this.stage = stage;
     this.element.setAttribute("data-stage", stage);
     this.dark.classList.toggle("gone", stage !== "waiting");
-    // Over, the splash fades out whole, with the title it had last.
-    if (stage !== "over") this.splash.turnTo(this.titles[stage]);
+    // It stays up as the camera comes down; over, the splash fades out whole.
+    if (stage === "field") this.splash.turnTo(this.title);
   }
 
   dispose(): void {

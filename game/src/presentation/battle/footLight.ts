@@ -5,8 +5,10 @@ import type { StageFrame } from "./boardStage";
 
 /** The light each side's fighters stand in, in the order of sides: the player's a soft yellow, the enemy's red. */
 export const SIDE_LIGHTS: readonly string[] = ["#ffdc80", "#ff4a34"];
-/** How strong the light is of one who has acted already, next to one who may still act. */
-const ACTED = 0.5;
+/** How strong the light is of one of whom nothing more is asked now, next to one who may still act. */
+const AT_REST = 0.5;
+/** How strong the light is that marks where somebody is bound. */
+const BOUND = 0.4;
 /** How many seconds a light takes from its full strength to none, or back. */
 const FADES_FOR = 0.9;
 
@@ -19,23 +21,26 @@ export interface FootLight {
 
 /**
  * The light at each fighter's feet, whatever draws it: by its colour the player tells their own from the enemy, and by
- * how strong it is who may still act this round. It sinks as somebody has acted, rises again with the next round, and goes out as they fall.
+ * how strong it is who may still act this round, or goes where the player points next. It sinks as somebody has acted, rises
+ * again with the next round, and goes out as they fall. A weak one waits for whoever walks about freely where they are bound.
  */
 export class FootLights {
   private readonly strengths = new Map<BattleFighterId, number>();
 
   /** The lights as they are this many seconds after the last frame. Somebody not seen until now has theirs at once. */
-  follow({ state: { fighters }, acted, sideIndex }: Pick<StageFrame, "state" | "acted" | "sideIndex">, seconds: number): readonly FootLight[] {
+  follow({ state: { fighters }, atRest, bound, sideIndex }: Pick<StageFrame, "state" | "atRest" | "bound" | "sideIndex">, seconds: number): readonly FootLight[] {
     const present = new Set(fighters.map(({ id }) => id));
     for (const id of this.strengths.keys()) if (!present.has(id)) this.strengths.delete(id);
-    return fighters.flatMap((fighter) => {
-      const strength = this.strengthen(fighter, acted.has(fighter.id), seconds);
+    const waiting = bound.map((at) => ({ at, colour: SIDE_LIGHTS[0] as string, strength: BOUND }));
+    const own = fighters.flatMap((fighter) => {
+      const strength = this.strengthen(fighter, atRest.has(fighter.id), seconds);
       return strength > 0 ? [{ at: fighter.at, colour: SIDE_LIGHTS[sideIndex(fighter.sideId) % SIDE_LIGHTS.length] as string, strength }] : [];
     });
+    return [...waiting, ...own];
   }
 
-  private strengthen(fighter: BattleFighter, hasActed: boolean, seconds: number): number {
-    const wanted = !isStanding(fighter) ? 0 : hasActed ? ACTED : 1;
+  private strengthen(fighter: BattleFighter, isAtRest: boolean, seconds: number): number {
+    const wanted = !isStanding(fighter) ? 0 : isAtRest ? AT_REST : 1;
     const now = this.strengths.get(fighter.id) ?? wanted;
     const step = seconds / FADES_FOR;
     const next = Math.min(now + step, Math.max(now - step, wanted));

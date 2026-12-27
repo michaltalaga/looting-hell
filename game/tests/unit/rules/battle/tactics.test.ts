@@ -9,7 +9,6 @@ import { seenBy } from "../../../../src/domain/battle/sight";
 import type { TacticalCommand } from "../../../../src/domain/battle/tacticalCommand";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
-import { EDGE_AND_FAR_HALF } from "../../../../src/rules/battle/tactics/edgeAndFarHalf";
 import { PACES } from "../../../../src/rules/battle/tactics/paces";
 import { stepByStep } from "../../../../src/rules/battle/tactics/stepByStepPlayback";
 import { charging, flanking } from "../../../../src/rules/battle/tactics/strikeEdges";
@@ -156,22 +155,30 @@ describe("playing moves out step by step", () => {
   });
 });
 
-describe("where the sides set up", () => {
-  it("puts the first side in its strip along the south edge, and the second anywhere in the north half", () => {
-    const board = boardOf();
-    const south = EDGE_AND_FAR_HALF.zone(board, space, 0, 3);
-    expect(south.length).toBeGreaterThanOrEqual(3);
-    for (const spot of south) expect(spot.z).toBeLessThan(4.5);
-    const north = EDGE_AND_FAR_HALF.zone(board, space, 1, 3);
-    expect(north.length).toBeGreaterThan(south.length);
-    for (const spot of north) expect(spot.z).toBeGreaterThanOrEqual(10);
+describe("noticing somebody who comes near", () => {
+  const guard = at("x", "north", 10, 10, { facing: { x: 0, z: -1 } });
+  const cellsAway = (cells: number, towardZ: number) => {
+    let spot = guard.at;
+    for (let gone = 0; gone < cells; gone += 1) spot = beside(spot, towardZ);
+    return fighterOf("a", "south", { at: spot });
+  };
+  const farthest = (towardZ: number, isStealingUp = false) => [6, 5, 4, 3, 2, 1].find((cells) => tactics.notices(guard, cellsAway(cells, towardZ), space, isStealingUp)) ?? 0;
+
+  it("reaches much further ahead than behind", () => {
+    expect(farthest(-1)).toBeGreaterThan(farthest(1));
+    expect(farthest(1)).toBeGreaterThan(0);
   });
 
-  it("adds the hexes nearest the strip when it holds too few, and has none on a board with no strip", () => {
-    const narrow = boardOf({ deployment: [{ x0: 9, z0: 1, x1: 11, z1: 2 }] });
-    const zone = EDGE_AND_FAR_HALF.zone(narrow, space, 0, 10);
-    expect(zone).toHaveLength(10);
-    expect(EDGE_AND_FAR_HALF.zone(boardOf({ deployment: [] }), space, 0, 3)).toEqual([]);
+  it("hears nobody who steals up from behind, and sees them ahead all the same", () => {
+    expect(farthest(1, true)).toBe(0);
+    expect(farthest(-1, true)).toBe(farthest(-1));
+  });
+
+  it("goes through no wall", () => {
+    const walled = new HexSpace(boardOf({ obstacles: [obstacleOn({ x0: 2, z0: 8, x1: 18, z1: 9 })] }));
+    const beyond = cellsAway(3, -1);
+    expect(tactics.notices(guard, beyond, space, false)).toBe(true);
+    expect(tactics.notices(guard, beyond, walled, false)).toBe(false);
   });
 });
 
@@ -194,7 +201,7 @@ describe("the computer in a turn-based battle", () => {
 
   it("does nothing out of its turn", () => {
     expect(ai.decide(tacticalOf([at("x", "north", 10, 16)]), "north", ctx)).toBeNull();
-    expect(ai.decide(tacticalOf([at("x", "north", 10, 16)], { phase: "deployment", sideToAct: "north" }), "north", ctx)).toBeNull();
+    expect(ai.decide(tacticalOf([at("x", "north", 10, 16)], { phase: "walking", sideToAct: "north" }), "north", ctx)).toBeNull();
   });
 
   it("acts first with its fighter nearest an enemy in sight", () => {
@@ -219,23 +226,41 @@ describe("the computer in a turn-based battle", () => {
     expect(ai.decide({ ...state, activation: { fighterId: "x", walked: 2, struck: false } }, "north", ctx)).toEqual({ type: "endActivation", sideId: "north" });
   });
 
-  it("seeing nobody, heads for where the other side set up, or else the middle of the board", () => {
-    const zone = [cell(2, 2)];
-    const state = tacticalOf([at("a", "south", 2, 2), at("x", "north", 18, 18)], { sideToAct: "north", zones: [{ sideId: "south", cells: zone }], activation: { fighterId: "x", walked: 0, struck: false } });
+  it("seeing nobody, goes by ear, towards the nearest there is", () => {
+    const state = tacticalOf([at("a", "south", 2, 2), at("x", "north", 18, 18)], { sideToAct: "north", activation: { fighterId: "x", walked: 0, struck: false } });
     const command = ai.decide(state, "north", ctx) as Extract<TacticalCommand, { type: "walk" }>;
     expect(command.type).toBe("walk");
-    expect(space.distance(command.to, zone[0] as Point)).toBeLessThan(space.distance(cell(18, 18), zone[0] as Point));
-    const lost = ai.decide({ ...state, zones: [] }, "north", ctx) as Extract<TacticalCommand, { type: "walk" }>;
-    expect(space.distance(lost.to, { x: 10, z: 10 })).toBeLessThan(space.distance(cell(18, 18), { x: 10, z: 10 }));
-    const there = tacticalOf([at("a", "south", 2, 2, { activity: "down" }), at("x", "north", 10, 10)], { sideToAct: "north", activation: { fighterId: "x", walked: 0, struck: false } });
-    expect(ai.decide(there, "north", ctx)).toEqual({ type: "endActivation", sideId: "north" });
+    expect(space.distance(command.to, cell(2, 2))).toBeLessThan(space.distance(cell(18, 18), cell(2, 2)));
+    const alone = tacticalOf([at("a", "south", 2, 2, { activity: "down" }), at("x", "north", 10, 10)], { sideToAct: "north", activation: { fighterId: "x", walked: 0, struck: false } });
+    expect(ai.decide(alone, "north", ctx)).toEqual({ type: "endActivation", sideId: "north" });
+  });
+
+  it("goes round a house to somebody behind it, even where that leads away from them at first", () => {
+    const board = boardOf({ obstacles: [obstacleOn({ x0: 3, z0: 9, x1: 20, z1: 10 })] });
+    const walled = tacticalContext(new ScriptedRandom([0]), board);
+    const goal = walled.space.cellAt({ x: 14, z: 7 }) as Point;
+    let state = tacticalOf([fighterOf("a", "south", { at: goal }), fighterOf("x", "north", { at: walled.space.cellAt({ x: 14, z: 13 }) as Point })], { sideToAct: "north" });
+    const stepsLeft = () => walled.space.reachable(goal, Infinity, { occupied: () => false, stopsAt: () => false }).find(({ to }) => walled.space.sameCell(to, state.battle.fighters[1]?.at as Point))?.steps ?? Infinity;
+    for (let turn = 0; turn < 8 && stepsLeft() > 1; turn += 1) {
+      const before = stepsLeft();
+      state = { ...state, activation: { fighterId: "x", walked: 0, struck: false } };
+      const command = ai.decide(state, "north", walled) as Extract<TacticalCommand, { type: "walk" }>;
+      state = { ...state, battle: battleOf(state.battle.fighters.map((one) => (one.id === "x" ? { ...one, at: command.to } : one)), { board }) };
+      expect(stepsLeft()).toBeLessThan(before);
+    }
+    expect(stepsLeft()).toBe(1);
+  });
+
+  it("acts with nobody who knows nothing of the fight", () => {
+    const state = tacticalOf([at("a", "south", 10, 4), at("x", "north", 10, 9), at("y", "north", 10, 18)], { sideToAct: "north", unaware: ["x"] });
+    expect(ai.decide(state, "north", ctx)).toEqual({ type: "activate", sideId: "north", fighterId: "y" });
   });
 
   it("fights a whole battle against another computer to its end", () => {
     const dice = tacticalContext(new SeededRandom(3));
     const south = [at("a", "south", 6, 2), at("b", "south", 10, 2), at("c", "south", 14, 2)];
     const north = [at("x", "north", 6, 18), at("y", "north", 10, 18), at("z", "north", 14, 18)];
-    let state: TacticalState = tacticalOf([...south, ...north], { zones: [{ sideId: "south", cells: south.map((one) => one.at) }, { sideId: "north", cells: north.map((one) => one.at) }] });
+    let state: TacticalState = tacticalOf([...south, ...north]);
     for (let turn = 0; turn < 2000 && state.phase === "fighting"; turn += 1) {
       const command = ai.decide(state, state.sideToAct, dice) ?? { type: "endActivation", sideId: state.sideToAct };
       const outcome = handleTacticalCommand(state, command, dice);

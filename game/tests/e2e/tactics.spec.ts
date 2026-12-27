@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { expectOverLayout } from "./adminTools.ts";
 import { atRest } from "./atRest.ts";
-import { DRAWN, LAYOUT_ONLY, skipOpening } from "./battlePage.ts";
+import { chips, DRAWN, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening } from "./battlePage.ts";
 import { chooseMission, learnAll, lineUp, setOut, takeMission } from "./campPage.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
@@ -13,8 +13,6 @@ import { chooseLook, openOptions, paces } from "./optionsTray.ts";
 const SCREENSHOT_TAKEN = { timeout: 60_000 };
 /** The computer's whole turn, played out step by step at a couple of frames a second. */
 const ENEMY_TURN = { timeout: 120_000 };
-/** Where on the board, as a share of its height from the top, to look for the lit deployment hexes. */
-const ZONE_SEARCH = [0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5];
 /** The page's pixels an art pixel, or a square of the picture, takes, by look. */
 const PIXEL_SIZES = { drawn: 2, "pixel-2": 2, "pixel-2-new": 2, "pixel-3": 3, "pixel-4": 4 } as const;
 /** How far above a fighter's name tag to click to reach a hex two or three steps in front of them, in pixels. */
@@ -41,25 +39,12 @@ const CHEST_BELOW_TAG = 45;
 // Drawn on the CPU, the 3D board makes every test here slow.
 test.describe.configure({ timeout: 300_000 });
 
-const chips = (page: Page, standing: string) => page.locator(`.tactics-chip.standing-${standing}`);
-
 async function openBoard(page: Page): Promise<Locator> {
   await startGame(page);
   await chooseMission(page);
   await setOut(page).click();
   await expect(page.getByTestId("battle-opening")).toContainText("Rob the toll-gate", DRAWN);
   return skipOpening(page);
-}
-
-/** Clicks up the middle of the board until a click lands in the lit zone and sets a fighter down. */
-async function setOneDown(page: Page): Promise<void> {
-  const board = page.getByTestId("battlefield");
-  const box = (await board.boundingBox())!;
-  for (const share of ZONE_SEARCH) {
-    await board.click({ position: { x: box.width / 2, y: box.height * share } });
-    if ((await chips(page, "placed").count()) > 0) return;
-  }
-  throw new Error("No click landed in the deployment zone");
 }
 
 /** Clicks the hexes ahead of the fighter until one takes them: something may stand on any of them, as the board is another whenever a battlefield is added. */
@@ -92,34 +77,34 @@ async function passTurn(page: Page): Promise<string> {
   return name;
 }
 
-test("the muster leads into the mission: set the band down by hand, take turns with the enemy at the pace chosen, retreat to the aftermath", async ({ page }) => {
+test("the muster leads into the mission: the band walks up freely until it is noticed, takes turns with the enemy at the pace chosen, and retreats to the aftermath", async ({ page }) => {
   const battle = await openBoard(page);
-  await expect(battle).toHaveAttribute("data-phase", "deployment");
+  await expect(battle).toHaveAttribute("data-phase", "walking");
   await expect(battle).toContainText("Rob the toll-gate");
-  await expect(page.getByTestId("round")).toHaveText("Deployment");
+  await expect(page.getByTestId("round")).toHaveText("Unnoticed");
   // Only whoever makes the game may end a battle as they like.
   await expect(page.getByTestId("end-battle")).toHaveCount(0);
-  await expect(page.getByTestId("enemies")).toHaveText("The enemy hides somewhere in the north");
-  const band = await chips(page, "toPlace").count();
+  await expect(page.getByTestId("enemies")).toHaveText("No enemy in sight");
+  const band = await page.locator(".tactics-chip").count();
   expect(band).toBeGreaterThan(1);
-  await expect(page.getByRole("button", { name: "Start the battle" })).toBeDisabled();
-  await expect(page).toHaveScreenshot("deployment.png", LAYOUT_ONLY);
-
-  await setOneDown(page);
-  await expect(chips(page, "placed")).toHaveCount(1);
-  await expect(chips(page, "toPlace")).toHaveCount(band - 1);
-  await page.getByRole("button", { name: "Set the rest down" }).click();
-  await expect(chips(page, "placed")).toHaveCount(band);
-  await page.getByRole("button", { name: "Start the battle" }).click();
-  await expect(battle).toHaveAttribute("data-phase", "fighting");
-  await expect(page.getByTestId("round")).toHaveText("Round 1");
+  await expect(chips(page, "waiting")).toHaveCount(band);
+  await expect(picked(page)).toHaveCount(band);
+  await expect(page).toHaveScreenshot("walking.png", LAYOUT_ONLY);
 
   await paces(await openOptions(battle)).getByRole("button", { name: "Very fast" }).click();
   await expect(paces(battle).getByRole("button", { pressed: true })).toHaveText("Very fast");
   await page.keyboard.press("Escape");
   await expect(paces(battle)).toBeHidden();
 
-  // The opening side alternates by round, so the enemy may move first.
+  // The way there is walked in a small window, which is drawn faster.
+  const window = page.viewportSize()!;
+  await page.setViewportSize(SMALL_WINDOW);
+  await meetTheEnemy(page);
+  await page.setViewportSize(window);
+  await expect(page.getByTestId("round")).toHaveText("Round 1");
+  await expect(page.getByTestId("news-line")).not.toBeEmpty();
+
+  // Whoever noticed the band begins.
   await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
   const first = chips(page, "ready").first();
   const name = await first.getAttribute("data-fighter");
@@ -134,7 +119,7 @@ test("the muster leads into the mission: set the band down by hand, take turns w
   if (((await acting.getAttribute("class")) ?? "").includes("standing-acting")) await page.getByRole("button", { name: "End activation" }).click();
   await expect(acting).toHaveClass(/standing-spent/);
   await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
-  await expect(page).toHaveScreenshot("fighting.png", LAYOUT_ONLY);
+  await expect(page).toHaveScreenshot("fighting.png", FIGHT_LAYOUT_ONLY);
 
   await page.getByRole("button", { name: "Retreat" }).click();
   await expect(page.getByTestId("battle-ending").getByText("Defeat", { exact: true })).toBeVisible(DRAWN);
@@ -150,21 +135,18 @@ const boardInSquaresOf = async (page: Page, size: number) => inSquaresOf(page, s
 
 test("a mission is drawn in the game's look, which the options change in the middle of it, and so is what follows it", async ({ page }) => {
   const battle = await openBoard(page);
-  await page.getByRole("button", { name: "Set the rest down" }).click();
-  const band = await chips(page, "placed").count();
+  const band = await chips(page, "waiting").count();
   // Pixel art is as many page pixels wide in any window, and a small one is drawn faster.
   await page.setViewportSize(SMALL_WINDOW);
   for (const [id, size] of Object.entries(PIXEL_SIZES)) {
     await chooseLook(battle, id);
     await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
     // The battle goes on as it was: only its look changes.
-    await expect(chips(page, "placed")).toHaveCount(band);
+    await expect(chips(page, "waiting")).toHaveCount(band);
     // The new look is drawn a frame or two after the board reports ready, so wait for its pixels.
     await expect.poll(() => boardInSquaresOf(page, size), { message: id, timeout: DRAWN.timeout }).toBe(1);
   }
 
-  await page.getByRole("button", { name: "Start the battle" }).click();
-  await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
   await page.getByRole("button", { name: "Retreat" }).click();
   await page.getByTestId("banner").getByRole("button").click(DRAWN);
   const gate = page.getByTestId("after-battle").locator('[data-view="gate"]');
@@ -244,8 +226,7 @@ test.describe("in a small window, which is drawn faster", () => {
       const battle = await openBoard(page);
       const goBack = battle.getByTestId("history");
       const earlier = goBack.getByRole("group", { name: "Go back" });
-      await page.getByRole("button", { name: "Set the rest down" }).click();
-      await page.getByRole("button", { name: "Start the battle" }).click();
+      await meetTheEnemy(page);
       await expectOverLayout(battle);
       const first = await passTurn(page);
       const second = await passTurn(page);
@@ -254,7 +235,7 @@ test.describe("in a small window, which is drawn faster", () => {
 
       await goBack.getByRole("button", { name: "Go back", exact: true }).click();
       await expect(earlier.getByRole("button", { name: /^Go back: Before .* acted$/ })).toHaveCount(2);
-      await expect(page).toHaveScreenshot("history-open.png", LAYOUT_ONLY);
+      await expect(page).toHaveScreenshot("history-open.png", FIGHT_LAYOUT_ONLY);
       await earlier.getByRole("button", { name: `Go back: Before ${second} acted` }).click();
       await expect(earlier).toBeHidden();
       await expect(chips(page, "spent")).toHaveCount(1);
@@ -289,13 +270,12 @@ test.describe("in a small window, which is drawn faster", () => {
       const battle = await openBoard(page);
       await chooseLook(battle, "pixel-4");
       await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
-      await page.getByRole("button", { name: "Set the rest down" }).click();
-      await page.getByRole("button", { name: "Start the battle" }).click();
+      await meetTheEnemy(page);
       const clean = await bloodOnGround(page);
 
       // The band stands still until the enemy comes to them, then strikes back, until a blow of either side has wounded and
       // its blood is in sight: the view goes along with whoever acts, so it may leave the first blood behind.
-      const line = page.getByTestId("strike-line");
+      const line = page.getByTestId("news-line");
       const struck = async () => ((await line.count()) > 0 ? ((await line.textContent()) ?? "") : "");
       let [strikes, wounded, blood] = [0, false, clean];
       const look = async () => {

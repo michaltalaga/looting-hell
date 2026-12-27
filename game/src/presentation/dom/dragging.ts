@@ -14,6 +14,18 @@ export interface Dragged {
   look(turn: number, tilt: number): void;
 }
 
+/** A box drawn on the view with Shift held and the main button down, where the view has one. */
+export interface Boxing {
+  /** Whether a drag that starts now draws a box, instead of moving the view. */
+  begins(): boolean;
+  /** The box reaches from where it was begun to here. */
+  draw(from: PointerPlace, to: PointerPlace): void;
+  /** The button was let go here. */
+  end(from: PointerPlace, to: PointerPlace): void;
+  /** Nothing comes of the box: the pointer was taken away. */
+  giveUp(): void;
+}
+
 /** A pointer that has moved less than this many pixels was a click. */
 const CLICK_WITHIN = 6;
 /** One notch of a mouse wheel, in the pixels it reports, and how far two fingers part for as much, in pixels. */
@@ -24,13 +36,14 @@ const LOOK_PER_PIXEL = 0.005;
 const MAIN_BUTTON = 0;
 const MIDDLE_BUTTON = 1;
 
-/** A pointer that is down: where it is, and whether it looks round, as every button of a mouse but the main one does. */
+/** A pointer that is down: where it is, whether it looks round, as every button of a mouse but the main one does, and where the box it draws was begun, if it draws one. */
 interface Down extends PointerPlace {
   readonly looks: boolean;
+  readonly boxFrom: PointerPlace | null;
 }
 
 /** Listens to an element, buttons over it included, for drags, wheels and pinches; a drag that ends over a button doesn't press it. Returns what stops it. */
-export function listenForDrags(element: HTMLElement, dragged: Dragged): () => void {
+export function listenForDrags(element: HTMLElement, dragged: Dragged, boxing?: Boxing): () => void {
   const pointers = new Map<number, Down>();
   let moved = 0;
   let swept = false;
@@ -46,7 +59,9 @@ export function listenForDrags(element: HTMLElement, dragged: Dragged): () => vo
         moved = 0;
         swept = false;
       }
-      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, looks: event.button !== MAIN_BUTTON });
+      const at = { x: event.clientX, y: event.clientY };
+      const isMain = event.button === MAIN_BUTTON;
+      pointers.set(event.pointerId, { ...at, looks: !isMain, boxFrom: isMain && event.shiftKey && pointers.size === 0 && boxing?.begins() ? at : null });
     },
     pointermove: (event: PointerEvent) => {
       const from = pointers.get(event.pointerId);
@@ -58,7 +73,8 @@ export function listenForDrags(element: HTMLElement, dragged: Dragged): () => vo
       if (moved < CLICK_WITHIN) return;
       swept = true;
       const now = fingers();
-      if (before && now) {
+      if (from.boxFrom) boxing?.draw(from.boxFrom, { x: event.clientX, y: event.clientY });
+      else if (before && now) {
         dragged.nearer((now.span - before.span) / PINCH_NOTCH, now.middle);
         // The ground turns with the fingers, so the viewer turns the other way.
         dragged.look(-turnBetween(before.way, now.way), 0);
@@ -66,9 +82,12 @@ export function listenForDrags(element: HTMLElement, dragged: Dragged): () => vo
       else dragged.drag(step.x, step.y, { x: from.x, y: from.y });
     },
     pointerup: (event: PointerEvent) => {
+      const boxFrom = pointers.get(event.pointerId)?.boxFrom;
       pointers.delete(event.pointerId);
+      if (boxFrom && swept) boxing?.end(boxFrom, { x: event.clientX, y: event.clientY });
     },
     pointercancel: (event: PointerEvent) => {
+      if (pointers.get(event.pointerId)?.boxFrom) boxing?.giveUp();
       pointers.delete(event.pointerId);
     },
     wheel: (event: WheelEvent) => {

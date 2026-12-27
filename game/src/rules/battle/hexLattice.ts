@@ -84,11 +84,21 @@ export class HexLattice {
 
   /** The hexes that something standing on this ground takes, off the board or not: nobody can stand in the middle of them any more. */
   under(footing: Footprint): readonly Axial[] {
+    return this.within(FIGHTER_ROOM, footing);
+  }
+
+  /** The hexes so near to something standing on this ground that a step from one of them to the next may go over it, off the board or not. */
+  beside(footing: Footprint): readonly Axial[] {
+    return this.within(SQRT3 * this.size, footing);
+  }
+
+  /** The hexes whose centre lies within this many metres of the ground something stands on. */
+  private within(metres: number, footing: Footprint): readonly Axial[] {
     const middle = this.axialAt(footing.at);
     // Each step from hex to hex goes at least the distance of two rows.
-    const reach = Math.ceil((Math.hypot(footing.width, footing.depth) / 2 + FIGHTER_ROOM) / (1.5 * this.size)) + 1;
+    const reach = Math.ceil((Math.hypot(footing.width, footing.depth) / 2 + metres) / (1.5 * this.size)) + 1;
     const steps = Array.from({ length: 2 * reach + 1 }, (_, step) => step - reach);
-    return steps.flatMap((dq) => steps.map((dr) => ({ q: middle.q + dq, r: middle.r + dr }))).filter((hex) => distanceTo(footing, this.centreOf(hex)) < FIGHTER_ROOM);
+    return steps.flatMap((dq) => steps.map((dr) => ({ q: middle.q + dq, r: middle.r + dr }))).filter((hex) => distanceTo(footing, this.centreOf(hex)) < metres);
   }
 }
 

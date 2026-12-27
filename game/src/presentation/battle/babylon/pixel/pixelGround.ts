@@ -8,7 +8,7 @@ import type { CellLattice, LatticeCell } from "../cellLattice";
 import { coverOf, COVERS, PAST_DARK, SLAB_DEPTH, slabLattice, underOf } from "../groundCover";
 import { boardLiquids, streamsOver } from "../liquid/boardLiquids";
 import { LiquidView } from "../liquid/liquidView";
-import { PixelCells } from "./pixelCells";
+import { LIT, PixelCells } from "./pixelCells";
 import type { PixelMaterials } from "./pixelMaterials";
 import { TEXELS_PER_METRE } from "./pixelMaterials";
 import { alphaOf, KIND, LIGHT_GLSL, OKLAB_GLSL, SHINES_BELOW, SOLID_VERTEX, tonesGlsl } from "./pixelShaders";
@@ -18,7 +18,7 @@ import { CLIFF_TILES } from "./pixelTiles";
 /** How far the ground's cover hangs over the slab's side, in texels: at least, and by how much more. */
 const DRIP = { least: 3, more: 5 };
 /** The colour a cell is lit in, in the order of `LIT`. */
-const LIT_COLOURS = ["#000000", "#e0a43a", "#6f9cf0", "#f0482c", "#fff2c0", "#7ec850", "#c01830"] as const;
+const LIT_COLOURS = ["#000000", "#6f9cf0", "#f0482c", "#fff2c0", "#7ec850", "#c01830"] as const;
 /** The light of a cell under water lies this far over the ground, in metres, so it shows on top of the water. */
 const OVER_LIQUID = 0.016;
 /** Water no deeper than this, in metres, can be waded: the grid's lines show through it. */
@@ -31,13 +31,14 @@ const EDGE_GLSL = `
 float leftToEdge() { return (1.0 - vUv.x) / max(length(vec2(dFdx(vUv.x), dFdy(vUv.x))), 0.00001) / across; }`;
 
 /**
- * A cell's top: its cover, a thin dark line along its edges where the grid is, and its light: a tint and a bright
+ * A cell's top: its cover, a thin dark line along its edges where the grid is, while its lines show, and its light: a tint and a bright
  * border. The ground past the grid lies darker, with no lines, so it shows where fighters can't go.
  */
 const CELL_FRAGMENT = `
 varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv; varying vec4 vCell;
 uniform sampler2D covers;
 uniform vec4 lit[${LIT_COLOURS.length}];
+uniform float lines;
 ${TEXELS_GLSL}
 ${EDGE_GLSL}
 ${OKLAB_GLSL}
@@ -50,12 +51,12 @@ void main() {
   float left = leftToEdge();
   if (state > 0) {
     vec3 glow = toLab(lit[state].rgb);
-    lab = mix(lab, glow, state == 4 ? 0.42 : 0.26);
+    lab = mix(lab, glow, state == ${LIT.acting} ? 0.42 : 0.26);
     if (left < 2.0 && left >= 1.0) lab = mix(lab, glow, 0.75);
   }
   // Two cells of the grid share a line, half in each; a side with none beyond it has the whole line to itself.
   bool open = ((int(vCell.w + 0.5) >> int(vUv.y + 0.5)) & 1) == 1;
-  if (vCell.z < 0.5 && left < (open ? 1.05 : 0.55)) lab = vec3(lab.x * 0.76, lab.yz * 0.9);
+  if (lines > 0.5 && vCell.z < 0.5 && left < (open ? 1.05 : 0.55)) lab = vec3(lab.x * 0.76, lab.yz * 0.9);
   if (vCell.z > 0.5) lab = vec3(lab.x * ${PAST_DARK}, lab.yz * 0.85);
   gl_FragColor = vec4(fromLab(lab), ${alphaOf(KIND.ground)});
 }`;
@@ -64,14 +65,14 @@ void main() {
 const WET_CELL_FRAGMENT = `
 varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv; varying vec4 vCell;
 uniform vec4 lit[${LIT_COLOURS.length}];
-uniform float across;
+uniform float across, lines;
 ${EDGE_GLSL}
 void main() {
   int state = int(vCell.y + 0.5);
   float left = leftToEdge();
   ivec2 texel = ivec2(floor(vAt.xz * ${TEXELS_PER_METRE.toFixed(1)}));
   if (state == 0) {
-    if (vCell.x < 0.5 || vCell.z > 0.5 || left >= 0.55 || ((texel.x + texel.y) & 3) == 0) discard;
+    if (lines < 0.5 || vCell.x < 0.5 || vCell.z > 0.5 || left >= 0.55 || ((texel.x + texel.y) & 3) == 0) discard;
     gl_FragColor = vec4(0.08, 0.05, 0.07, ${alphaOf(KIND.ground)});
     return;
   }
@@ -117,9 +118,9 @@ export class PixelGround {
     this.scene = scene;
     this.materials = materials;
     this.liquids = new LiquidView(scene, (kind) => materials.liquid(kind));
-    this.top = materials.keep("cells", { vertexSource: CELL_VERTEX, fragmentSource: CELL_FRAGMENT }, { attributes: ["cell"], uniforms: ["lit"], samplers: ["covers"] });
+    this.top = materials.keep("cells", { vertexSource: CELL_VERTEX, fragmentSource: CELL_FRAGMENT }, { attributes: ["cell"], uniforms: ["lit", "lines"], samplers: ["covers"] });
     this.top.setTexture("covers", materials.covers());
-    this.wet = materials.keep("wet cells", { vertexSource: CELL_VERTEX, fragmentSource: WET_CELL_FRAGMENT }, { attributes: ["cell"], uniforms: ["lit"] });
+    this.wet = materials.keep("wet cells", { vertexSource: CELL_VERTEX, fragmentSource: WET_CELL_FRAGMENT }, { attributes: ["cell"], uniforms: ["lit", "lines"] });
     for (const material of [this.top, this.wet]) material.setArray4("lit", LIT_COLOURS.flatMap((colour) => Color4.FromHexString(`${colour}ff`).asArray()));
   }
 
@@ -139,8 +140,9 @@ export class PixelGround {
     if (wetted.size > 0) this.cells.push(new PixelCells("wet cells", this.scene, this.wet, [...wetted.keys()], lattice.corners, (cell) => ((wetted.get(cell) as number) < WADED ? 1 : 0), OVER_LIQUID));
   }
 
-  /** Lights these cells, and puts out the rest. */
+  /** Lights these cells, and puts out the rest; shows the grid's lines, or not. */
   light(highlights: TacticalHighlights): void {
+    for (const material of [this.top, this.wet]) material.setFloat("lines", highlights.hasLines ? 1 : 0);
     for (const cells of this.cells) cells.light(highlights);
   }
 

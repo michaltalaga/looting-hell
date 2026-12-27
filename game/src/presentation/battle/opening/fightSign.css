@@ -1,0 +1,35 @@
+/* The sign that a fight begins: it slams down over the upper half of the field, hangs there a moment and goes up out of the picture. */
+.fight-sign {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: hidden;
+  padding-top: 12dvh;
+  pointer-events: none;
+  visibility: hidden;
+}
+.fight-sign.up {
+  visibility: visible;
+  animation: fight-sign-goes 0.5s 1.4s ease-in both;
+}
+.fight-sign .splash-lettering {
+  width: min(620px, 60vw, 40dvh * var(--ratio));
+}
+.fight-sign.up .splash-lettering {
+  animation: mg-slam 0.42s cubic-bezier(0.6, 0, 0.9, 0.4) both;
+}
+@keyframes fight-sign-goes {
+  to {
+    opacity: 0;
+    transform: translateY(-30%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fight-sign.up,
+  .fight-sign.up .splash-lettering {
+    animation: none;
+  }
+}

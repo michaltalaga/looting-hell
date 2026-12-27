@@ -1,5 +1,4 @@
-import type { TacticalHighlights } from "../../../src/application/battle/tactics/tacticalBattle.ts";
-import { NO_GROUND } from "../../../src/application/battle/tactics/tacticalBattle.ts";
+import { NOTHING_LIT } from "../../../src/application/battle/tactics/tacticalBattle.ts";
 import type { EmptyBattlefield } from "../../../src/composition/composeBattlefield.ts";
 import { BattleViewport } from "../../../src/presentation/battle/battleViewport.ts";
 import type { EngineFactory } from "../../../src/presentation/battle/babylon/battleStage.ts";
@@ -9,8 +8,8 @@ import { button, h } from "../../editor/view/dom.ts";
 
 /** How the camera is moved, as in the battle itself. */
 const CONTROLS = "Drag to turn, right-drag to move, wheel to zoom";
-/** Nobody is on the field, so none of its cells are lit. */
-const NOTHING_LIT: TacticalHighlights = { ...NO_GROUND, zone: [], walks: [], targets: [], aims: [], acting: null };
+/** The field's hexes, none of them lit, as nobody is there. */
+const HEXES = { ...NOTHING_LIT, hasLines: true };
 
 /** What the view asks for when its buttons are pressed: the battlefield after the one shown, or the one before it. */
 export interface BattlefieldTurns {
@@ -89,8 +88,8 @@ export class BattlefieldView {
     const { state, space, props } = this.field;
     const { stage } = this.viewport;
     const board = this.look.boardAs?.(state.board) ?? state.board;
-    stage.draw({ state: { ...state, board }, chosen: new Set(), acted: new Set(), props, sideIndex: () => 0, figureOf: () => null });
-    stage.drawCells(space, this.hexesShown ? { ...NOTHING_LIT, open: space.cells, closed: space.closed } : NOTHING_LIT);
+    stage.draw({ state: { ...state, board }, chosen: new Set(), atRest: new Set(), bound: [], props, sideIndex: () => 0, figureOf: () => null });
+    stage.drawCells(space, this.hexesShown ? { ...HEXES, open: space.cells, closed: space.closed } : HEXES);
     stage.render();
     this.setReady(stage.isReady);
   }

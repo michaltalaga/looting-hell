@@ -35,7 +35,7 @@
  */
 @media (min-width: 761px) and (min-height: 501px) {
   .tactics .battle-bar > :not(.grow, .battle-options-slot) {
-    flex: 0 0 var(--bar-room, 170px);
+    flex: 0 0 var(--bar-room, 145px);
     /* Clipped things still take their longest word's room unless told they needn't. */
     min-width: 0;
     box-sizing: border-box;
@@ -50,6 +50,6 @@
 /* Less in a small window, or the last button of the bar would be pushed out of the picture. */
 @media (min-width: 761px) and (max-width: 1100px) {
   .tactics .battle-bar {
-    --bar-room: 145px;
+    --bar-room: 120px;
   }
 }

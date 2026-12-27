@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { OpeningMoment } from "../../../../../src/presentation/battle/opening/openingTimeline";
 import { PATIENCE } from "../../../../../src/presentation/dom/patience";
-import { BATTLE_SECONDS, DEPLOYMENT_SECONDS, OpeningTimeline } from "../../../../../src/presentation/battle/opening/openingTimeline";
+import { FIELD_SECONDS, LANDING_SECONDS, OpeningTimeline } from "../../../../../src/presentation/battle/opening/openingTimeline";
 
 const STEP = 0.1;
 
@@ -15,32 +15,32 @@ function started() {
 }
 
 describe("a battle's opening in time", () => {
-  it("waits while the board loads, then tells of the battle, of the deployment, and ends", () => {
+  it("waits while the board loads, then shows the whole field, flies to the band as it comes in, and ends", () => {
     const { timeline, moments, play } = started();
     timeline.frame(PATIENCE - 1, false);
     expect(timeline.stage).toBe("waiting");
     expect(moments).toEqual([]);
     play(STEP);
-    expect(timeline.stage).toBe("battle");
-    play(BATTLE_SECONDS + STEP);
-    expect(timeline.stage).toBe("deployment");
-    play(DEPLOYMENT_SECONDS + STEP);
+    expect(timeline.stage).toBe("field");
+    play(FIELD_SECONDS + STEP);
+    expect(timeline.stage).toBe("landing");
+    play(LANDING_SECONDS + STEP);
     expect(timeline.stage).toBe("over");
-    expect(moments).toEqual(["battleBegins", "deploymentBegins"]);
+    expect(moments).toEqual(["battleOpens", "bandComesIn"]);
   });
 
   it("begins without a board that doesn't get ready, once it was waited for long enough", () => {
     const { timeline } = started();
     timeline.frame(PATIENCE, false);
-    expect(timeline.stage).toBe("battle");
+    expect(timeline.stage).toBe("field");
   });
 
   it("isn't rushed through by one long frame", () => {
     const { timeline, play } = started();
     play(STEP);
     timeline.frame(60, true);
-    expect(timeline.stage).toBe("battle");
-    expect(timeline.seconds).toBeLessThan(BATTLE_SECONDS / 2);
+    expect(timeline.stage).toBe("field");
+    expect(timeline.seconds).toBeLessThan(FIELD_SECONDS / 2);
   });
 
   it("ends at once when skipped, and says so once", () => {
@@ -49,8 +49,8 @@ describe("a battle's opening in time", () => {
     timeline.skip();
     timeline.skip();
     expect(timeline.stage).toBe("over");
-    play(BATTLE_SECONDS + DEPLOYMENT_SECONDS);
-    expect(moments).toEqual(["battleBegins", "openingSkipped"]);
+    play(FIELD_SECONDS + LANDING_SECONDS);
+    expect(moments).toEqual(["battleOpens", "openingSkipped"]);
   });
 
   it("never begins when skipped while the board loads, but waits for the board", () => {

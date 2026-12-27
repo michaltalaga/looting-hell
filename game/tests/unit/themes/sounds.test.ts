@@ -28,7 +28,7 @@ describe("Looting Hell's sounds", () => {
     const named: readonly (SoundId | null)[] = [
       ...music.camp,
       ...music.battle,
-      ...openings.flatMap(({ battle, deployment }) => [battle, deployment]),
+      ...openings.flatMap(({ battle, fight }) => [battle, fight]),
       ...Object.values(weapons).flatMap(({ swing, fires, hit, miss }) => [swing, fires, hit, miss]),
       ...[null, "woman", "man", "skeleton", "flayer", "hellhound", "worm", "dog", "a figure nobody made"].flatMap((figure) => Object.values(voiceOf(figure))),
       ...[camp, ...Object.values(places)].flatMap(({ beds, strays }) => [...Object.keys(beds), ...strays.map(({ sound }) => sound)]),

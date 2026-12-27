@@ -10,14 +10,16 @@ import { BoardHand } from "./boardHand";
 import type { BoardStage } from "./boardStage";
 import { FrameRateMeter } from "./frameRate";
 import type { FrameRateReading } from "./frameRate";
+import type { BoxInput } from "./pickBox";
+import { PickBox } from "./pickBox";
 
 const MS_PER_SECOND = 1000;
 /** How fast held keys move the camera: its aim in metres a second, its turn in radians a second, its zoom in steps a second (see BattleStage.zoom). */
 const PAN_SPEED = 14;
 const TURN_SPEED = 1.6;
 const ZOOM_SPEED = 1.2;
-/** What the player does on the board, beyond moving the camera. */
-export interface BoardInput {
+/** What the player does on the board, beyond moving the camera; where it takes boxes, one is drawn with Shift held. */
+export interface BoardInput extends Partial<BoxInput> {
   /** A press that didn't drag, at these canvas pixels, with Shift held or not. */
   click(x: number, y: number, add: boolean): void;
   /** A key the camera doesn't use was pressed on the board; true when it was used, so the page doesn't act on it too. */
@@ -37,6 +39,8 @@ export class BattleViewport<Stage extends BoardStage> {
   readonly canvas: HTMLCanvasElement;
   readonly tags: HTMLElement;
   readonly frameRate: HTMLElement;
+  /** The box being drawn on the board, to lie over it. */
+  readonly box: HTMLElement;
   readonly engine: ReturnType<EngineFactory>;
   private shown: Stage;
   private readonly resizes: ResizeObserver | null;
@@ -57,10 +61,12 @@ export class BattleViewport<Stage extends BoardStage> {
     this.resizes = "ResizeObserver" in View ? new View.ResizeObserver(() => this.engine.resize()) : null;
     this.resizes?.observe(this.canvas);
     this.hand = new BoardHand(this.canvas, () => this.shown);
+    const box = new PickBox(this.canvas, () => this.input);
+    this.box = box.element;
     listenForClicks(this.canvas, (event) => this.input?.click(event.offsetX, event.offsetY, event.shiftKey));
     this.canvas.addEventListener("keydown", (event) => this.keyDown(event));
     this.stopListening = [
-      listenForDrags(this.canvas, this.hand),
+      listenForDrags(this.canvas, this.hand, box),
       hearHeldKeys(this.keys, { view: View, from: keysFrom ?? this.canvas, holdable: () => this.input?.holdable ?? [] }),
     ];
   }

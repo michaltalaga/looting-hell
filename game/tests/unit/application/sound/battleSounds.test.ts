@@ -41,6 +41,7 @@ function setUp({ figure = null as string | null } = {}) {
     tell: (event: TacticalSessionEvent) => listeners.forEach((listener) => listener(event)),
   };
 }
+const FIGHT_BEGAN: TacticalSessionEvent = { type: "fightBegan", cause: { type: "noticed", by: "guard", whom: "meg" }, aware: ["guard"], places: [] };
 const blow = (weaponId: string, result: "missed" | "wounded"): TacticalSessionEvent => ({ type: "struck", attackerId: "meg", defenderId: "guard", weaponId, result, wounds: result === "wounded" ? 2 : 0 });
 
 describe("a battle's sounds", () => {
@@ -53,7 +54,7 @@ describe("a battle's sounds", () => {
     stop();
     expect(player.pieces.at(-1)?.pieces).toEqual([]);
     expect(player.places.at(-1)).toBeNull();
-    tell({ type: "battleStarted" });
+    tell(FIGHT_BEGAN);
     expect(player.heard()).toEqual([]);
   });
 
@@ -113,11 +114,11 @@ describe("a battle's sounds", () => {
     tell({ type: "activated", fighterId: "guard" });
     expect(player.heard()).toEqual([]);
     tell({ type: "activated", fighterId: "meg" });
-    tell({ type: "deployed", fighterId: "meg", at: { x: 1, z: 1 } });
-    tell({ type: "battleStarted" });
+    tell({ type: "sent", ways: [{ fighterId: "meg", route: [{ x: 1, z: 1 }] }], targetId: null });
+    tell(FIGHT_BEGAN);
     tell({ type: "roundStarted", round: 2, sideId: "south" });
     tell({ type: "tacticalRefused", refusal: "notYourTurn" as never });
-    expect(player.heard()).toEqual(["click", "deploy", "war-cry", "round-drum", "refusal"]);
+    expect(player.heard()).toEqual(["click", "order", "war-cry", "round-drum", "refusal"]);
   });
 
   it("have a footstep every stride a fighter walks or runs, on the ground it goes on, and none while it stands", () => {

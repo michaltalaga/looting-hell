@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Obstacle } from "../../../../src/domain/battle/board";
-import { footprintOver } from "../../../../src/domain/battle/footprint";
+import { footprintOver, liesBetween } from "../../../../src/domain/battle/footprint";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { Walk } from "../../../../src/domain/battle/ports/gridSpace";
 import { HEX_SIZE } from "../../../../src/rules/battle/hexLattice";
@@ -165,5 +165,32 @@ describe("hexes on a board", () => {
     expect(closed.length).toBeGreaterThan(2);
     // Turned a sixth, a wall runs along a row of hexes that slants down to the right.
     for (const cell of closed) expect((middle.z - cell.z) / (cell.x - middle.x || 1)).toBeCloseTo(cell === middle || cell.x === middle.x ? 0 : Math.sqrt(3));
+  });
+
+  it("lets nobody step over the end or corner of something that closes neither of two hexes, however it stands", () => {
+    const { x, z } = middleOf(open());
+    let barred = 0;
+    for (let turn = 0; turn < 180; turn += 7) {
+      const wall = { at: { x: x + turn / 200, z: z - turn / 300 }, width: 3.4, depth: 0.2, turn };
+      const space = new HexSpace(boardOf({ obstacles: [{ ...obstacle(0, 0, 1, 1), footprint: wall, footing: wall }] }));
+      for (const cell of space.cells) {
+        const next = space.neighbours(cell);
+        expect(next.some((to) => liesBetween(wall, cell, to))).toBe(false);
+        for (const to of open().neighbours(cell)) {
+          if (!space.isOpen(to) || next.some((one) => space.sameCell(one, to))) continue;
+          barred += 1;
+          expect(liesBetween(wall, cell, to)).toBe(true);
+          expect(space.reachable(cell, 1, OPEN_WALK).some((walk) => space.sameCell(walk.to, to))).toBe(false);
+        }
+      }
+    }
+    expect(barred).toBeGreaterThan(0);
+  });
+
+  it("tells whether the hex under a spot is open, and that nothing off the board is", () => {
+    const space = new HexSpace(boardOf({ obstacles: [obstacle(8, 8, 12, 12)] }));
+    expect(space.isOpen({ x: 10, z: 10 })).toBe(false);
+    expect(space.isOpen({ x: 3, z: 3.1 })).toBe(true);
+    expect(space.isOpen({ x: -4, z: 3 })).toBe(false);
   });
 });

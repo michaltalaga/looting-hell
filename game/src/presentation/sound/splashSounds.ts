@@ -11,28 +11,30 @@ const TITLE_SLAMS = 0.42;
 export type SplashListener = (moment: OpeningMoment | EndingMoment) => void;
 
 /**
- * What is heard as battles open and end, their music with it: one of the theme's openings, the battle's music from the
- * deployment on, quiet as the last fighter falls, then the slam of the title and the music of whoever won. Asked for
+ * What is heard as battles open, as fights begin in them and as they end, their music with it: one of the theme's openings,
+ * the battle's music once the band comes in, quiet as the last fighter falls, then the slam of the title and the music of whoever won. Asked for
  * anew for each battle, as the openings take turns, beginning with any of them.
  */
 export function splashSounds(player: SoundPlayer, { openings, music }: Pick<SoundTheme, "openings" | "music">, random: RandomSource): () => SplashListener {
   let turn = rollBetween(random, 0, openings.length - 1);
   return () => {
     const opening = openings[turn++ % openings.length];
-    const heard = opening ? [opening.battle, opening.deployment] : [];
+    const heard = opening ? [opening.battle, opening.fight] : [];
     player.prepare([...heard, "slam"]);
     return ({ type }) => {
       switch (type) {
-        case "battleBegins":
+        case "battleOpens":
           if (opening) player.play(opening.battle);
           break;
-        case "deploymentBegins":
-          if (opening) player.play(opening.deployment);
+        case "bandComesIn":
           player.music(music.battle);
           break;
         case "openingSkipped":
-          for (const sound of heard) player.hush(sound);
+          if (opening) player.hush(opening.battle);
           player.music(music.battle);
+          break;
+        case "fightBegins":
+          if (opening) player.play(opening.fight);
           break;
         case "lastFall":
         case "leavingField":

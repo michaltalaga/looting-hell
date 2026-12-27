@@ -5,12 +5,11 @@ export type TacticalRefusal =
   | { readonly code: "notYourFighter"; readonly fighterId: string }
   | { readonly code: "fighterDown"; readonly fighterId: string }
   | { readonly code: "notAnEnemy"; readonly fighterId: string }
-  | { readonly code: "noRoom" }
   | { readonly code: "wrongPhase" }
   | { readonly code: "notYourTurn" }
   | { readonly code: "stillMoving" }
-  | { readonly code: "outOfZone" }
-  | { readonly code: "reserveLeft" }
+  | { readonly code: "nobodySent" }
+  | { readonly code: "notInFight"; readonly fighterId: string }
   | { readonly code: "alreadyActed"; readonly fighterId: string }
   | { readonly code: "anotherActing"; readonly fighterId: string }
   | { readonly code: "notActing"; readonly fighterId: string }

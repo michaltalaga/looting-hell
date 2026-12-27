@@ -1,0 +1,62 @@
+import type { BattleFighter } from "../../domain/battle/battleState";
+import type { Sight } from "./boardSight";
+import type { BoardStage } from "./boardStage";
+import { sweep } from "./splash/sweep";
+
+/** Somebody nearer the picture's edge than this share of it isn't well in view. */
+const EDGE_SHARE = 0.16;
+/** How long the view takes to get there, in seconds. */
+const GLIDE_SECONDS = 1;
+
+/** The view's way to whoever was chosen: from where to where, for how long already, and how the board was looked at after its last step. */
+interface Glide {
+  readonly from: Sight;
+  readonly to: Sight;
+  passed: number;
+  leftAt: Sight | null;
+}
+
+/** Brings whoever is chosen into view, whatever draws the board: once, as they are chosen, and only where they stand near the picture's edge or past it. A player who moves the view meanwhile has it. */
+export class EyeOnChosen {
+  private chosen: string | null = null;
+  private glide: Glide | null = null;
+
+  /** One frame: `chosen` are those to look at now. Those chosen before the board is first seen leave the view it opens with. */
+  frame(seconds: number, stage: BoardStage, chosen: readonly BattleFighter[], width: number, height: number): void {
+    const { sight } = stage;
+    const key = chosen.map(({ id }) => id).join(" ");
+    const isNew = this.chosen !== null && key !== this.chosen;
+    if (!sight || isNew || this.chosen === null) this.chosen = key;
+    if (!sight) return;
+    if (isNew && chosen.length > 0) this.glide = isWellInView(stage, sight, chosen, width, height) ? null : { from: sight, to: { ...sight, aim: middleOf(chosen) }, passed: 0, leftAt: sight };
+    this.goOn(seconds, stage, sight);
+  }
+
+  private goOn(seconds: number, stage: BoardStage, sight: Sight): void {
+    const { glide } = this;
+    if (!glide) return;
+    if (!glide.leftAt || !isSame(sight, glide.leftAt)) {
+      this.glide = null;
+      return;
+    }
+    glide.passed += seconds;
+    stage.lookFrom(sweep(glide.from, glide.to, glide.passed / GLIDE_SECONDS));
+    glide.leftAt = stage.sight;
+    if (glide.passed >= GLIDE_SECONDS) this.glide = null;
+  }
+}
+
+function isWellInView(stage: BoardStage, { aim, metresHigh }: Sight, fighters: readonly BattleFighter[], width: number, height: number): boolean {
+  const within = (place: number, whole: number) => place > whole * EDGE_SHARE && place < whole * (1 - EDGE_SHARE);
+  const isNear = fighters.every(({ at }) => Math.hypot(at.x - aim.x, at.z - aim.z) < metresHigh);
+  return isNear && stage.screenSpots(fighters, width, height, "chest").every(({ x, y }) => within(x, width) && within(y, height));
+}
+
+function middleOf(fighters: readonly BattleFighter[]): Sight["aim"] {
+  const mean = (places: readonly number[]) => places.reduce((sum, place) => sum + place, 0) / places.length;
+  return { x: mean(fighters.map(({ at }) => at.x)), z: mean(fighters.map(({ at }) => at.z)) };
+}
+
+function isSame(one: Sight, other: Sight): boolean {
+  return one.aim.x === other.aim.x && one.aim.z === other.aim.z && one.yaw === other.yaw && one.pitch === other.pitch && one.metresHigh === other.metresHigh;
+}

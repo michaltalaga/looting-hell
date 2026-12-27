@@ -1,0 +1,75 @@
+import type { Board } from "../../../domain/battle/board";
+import { facingTo } from "../../../domain/battle/battleState";
+import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
+import type { OpeningPlan, Post } from "../../../domain/battle/ports/openingPlan";
+import type { Point } from "../../../domain/battle/point";
+import { contains } from "../../../domain/battle/point";
+import type { RandomSource } from "../../../domain/ports/randomSource";
+import { pickFrom } from "../../../domain/ports/randomSource";
+import { cellsAt } from "../freeWalk/sharedSpots";
+
+/** The most who keep watch together. */
+const MOST_TOGETHER = 3;
+/** How many cells from where the others come in anybody keeps watch, at least: further than any guard sees. */
+const FROM_THE_ENTRANCE = 9;
+/** The same as a share of the way to the furthest cell there is: the larger the ground, the longer the way before anybody is met. */
+const SHARE_OF_THE_WAY = 1 / 3;
+/** So many places are thrown for each group after the first, and the one furthest from the groups there already is taken. */
+const PLACES_THROWN = 8;
+/** How far to either side of the way in a guard may look, in radians, so that each has a back to be come at from. */
+const LOOKS_ASIDE = (70 * Math.PI) / 180;
+
+/**
+ * The first side comes in along the south edge, in the strip the board's layout keeps free for it (with the nearest cells
+ * added where that holds too few): row by row from the edge, each filled from its middle. The others keep watch in small groups,
+ * anywhere further in, the groups well apart, looking more or less to where somebody would come from.
+ */
+export const GUARDED_GROUND: OpeningPlan = {
+  entrance(board: Board, space: GridSpace, fighters: number): readonly Point[] {
+    const strip = board.deployment[0];
+    if (!strip) return [];
+    const middle = { x: (strip.x0 + strip.x1) / 2, z: (strip.z0 + strip.z1) / 2 };
+    const inside = space.cells.filter((cell) => contains(strip, cell)).toSorted((one, other) => one.z - other.z || Math.abs(one.x - middle.x) - Math.abs(other.x - middle.x));
+    const beyond = space.cells.filter((cell) => !contains(strip, cell)).toSorted((one, other) => metres(one, middle) - metres(other, middle));
+    return [...inside, ...beyond].slice(0, fighters);
+  },
+
+  posts(_board: Board, space: GridSpace, entrance: readonly Point[], guards: number, random: RandomSource): readonly (readonly Post[])[] {
+    const wayIn = entrance[0];
+    if (!wayIn || guards === 0) return [];
+    const within = space.reachable(wayIn, Infinity, { occupied: () => false, stopsAt: () => false }).map(({ to }) => to);
+    const fromEntrance = new Map(within.map((cell) => [cell, Math.min(...entrance.map((other) => space.distance(cell, other)))]));
+    const atLeast = Math.max(FROM_THE_ENTRANCE, SHARE_OF_THE_WAY * [...fromEntrance.values()].reduce((furthest, steps) => Math.max(furthest, steps), 0));
+    const far = within.filter((cell) => (fromEntrance.get(cell) ?? 0) >= atLeast);
+    // On ground too small for that, the furthest there is must do.
+    const places = far.length >= guards ? far : within.slice(-guards);
+    const taken: Point[] = [];
+    return groupsOf(guards).map((size) => {
+      const middle = apartFrom(taken, places, random);
+      const cells = cellsAt(space, middle, size, (cell) => taken.some((other) => space.sameCell(other, cell)));
+      taken.push(...cells);
+      return cells.map((at) => ({ at, facing: turned(facingTo(at, wayIn), (random.next() * 2 - 1) * LOOKS_ASIDE) }));
+    });
+  },
+};
+
+/** How many keep watch in each group, as even as they can be. */
+function groupsOf(guards: number): readonly number[] {
+  const groups = Math.ceil(guards / MOST_TOGETHER);
+  return Array.from({ length: groups }, (_, index) => Math.floor((guards + index) / groups)).toReversed();
+}
+
+/** One of these places, thrown for, well away from those that are taken. */
+function apartFrom(taken: readonly Point[], places: readonly Point[], random: RandomSource): Point {
+  if (taken.length === 0) return pickFrom(random, places);
+  const gap = (place: Point) => Math.min(...taken.map((other) => metres(place, other)));
+  return Array.from({ length: PLACES_THROWN }, () => pickFrom(random, places)).reduce((best, place) => (gap(place) > gap(best) ? place : best));
+}
+
+function turned({ x, z }: Point, by: number): Point {
+  return { x: x * Math.cos(by) + z * Math.sin(by), z: z * Math.cos(by) - x * Math.sin(by) };
+}
+
+function metres(one: Point, other: Point): number {
+  return Math.hypot(one.x - other.x, one.z - other.z);
+}

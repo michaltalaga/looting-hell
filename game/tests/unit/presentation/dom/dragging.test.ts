@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { Dragged } from "../../../../src/presentation/dom/dragging";
+import type { Boxing, Dragged } from "../../../../src/presentation/dom/dragging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listenForDrags } from "../../../../src/presentation/dom/dragging";
 
@@ -117,5 +117,59 @@ describe("dragging over a 3D view", () => {
     pointer("pointerdown", 100);
     pointer("pointermove", 200);
     expect(drag).not.toHaveBeenCalled();
+  });
+
+  describe("where boxes can be drawn", () => {
+    const draw = vi.fn<Boxing["draw"]>();
+    const end = vi.fn<Boxing["end"]>();
+    const giveUp = vi.fn<Boxing["giveUp"]>();
+    let canBox = true;
+
+    beforeEach(() => {
+      stop();
+      canBox = true;
+      stop = listenForDrags(element, { drag, nearer, look }, { begins: () => canBox, draw, end, giveUp });
+    });
+
+    const press = (x: number, y: number, more: MouseEventInit = {}) => button.dispatchEvent(Object.assign(new MouseEvent("pointerdown", { bubbles: true, clientX: x, clientY: y, shiftKey: true, ...more }), { pointerId: 1 }));
+
+    it("draws one from where Shift and the button went down to where the button is let go, and the view stays", () => {
+      press(100, 100);
+      pointer("pointermove", 160, 130, 1, window);
+      pointer("pointermove", 200, 90, 1, window);
+      pointer("pointerup", 200, 90, 1, window);
+      expect(draw).toHaveBeenLastCalledWith({ x: 100, y: 100 }, { x: 200, y: 90 });
+      expect(end.mock.calls).toEqual([[{ x: 100, y: 100 }, { x: 200, y: 90 }]]);
+      expect(drag).not.toHaveBeenCalled();
+    });
+
+    it("takes a press with Shift that hardly moves for a click, and gives a box up when the pointer is taken away", () => {
+      press(100, 100);
+      pointer("pointerup", 101, 100, 1, window);
+      button.click();
+      expect(clicked).toHaveBeenCalledOnce();
+      press(100, 100);
+      pointer("pointermove", 160, 130, 1, window);
+      pointer("pointercancel", 160, 130, 1, window);
+      expect(giveUp).toHaveBeenCalledOnce();
+      expect(end).not.toHaveBeenCalled();
+    });
+
+    it("moves the view without Shift, looks round by another button, and moves it where no box can be drawn now", () => {
+      press(100, 100, { shiftKey: false });
+      pointer("pointermove", 160, 130, 1, window);
+      pointer("pointerup", 160, 130, 1, window);
+      expect(drag).toHaveBeenCalledOnce();
+      press(100, 100, { button: RIGHT });
+      pointer("pointermove", 160, 130, 1, window);
+      pointer("pointerup", 160, 130, 1, window);
+      expect(look).toHaveBeenCalledOnce();
+      canBox = false;
+      press(100, 100);
+      pointer("pointermove", 160, 130, 1, window);
+      pointer("pointerup", 160, 130, 1, window);
+      expect(drag).toHaveBeenCalledTimes(2);
+      expect(draw).not.toHaveBeenCalled();
+    });
   });
 });

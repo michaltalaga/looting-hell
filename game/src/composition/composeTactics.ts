@@ -7,7 +7,6 @@ import { tacticalReport } from "../application/battle/tactics/tacticalReport";
 import { TacticalSession } from "../application/battle/tactics/tacticalSession";
 import type { TacticalView } from "../application/battle/tactics/tacticalView";
 import type { HeardBattle } from "../application/sound/battleSounds";
-import type { BattleSide } from "../domain/battle/battleState";
 import type { Pace } from "../domain/battle/pace";
 import type { GridSpace } from "../domain/battle/ports/gridSpace";
 import type { Weapon } from "../domain/battle/weapon";
@@ -23,7 +22,8 @@ import type { RecruitType, WarbandType } from "../domain/model/warband";
 import type { RandomSource, RepeatableRandom } from "../domain/ports/randomSource";
 import { pickFrom } from "../domain/ports/randomSource";
 import { SimpleEventBus } from "../infrastructure/events/simpleEventBus";
-import { EDGE_AND_FAR_HALF } from "../rules/battle/tactics/edgeAndFarHalf";
+import { BandOnFoot } from "../rules/battle/freeWalk/bandOnFoot";
+import { GUARDED_GROUND } from "../rules/battle/tactics/guardedGround";
 import { USUAL_PACE } from "../rules/battle/tactics/paces";
 import { stepByStep } from "../rules/battle/tactics/stepByStepPlayback";
 import { StandardTacticalRules } from "../rules/battle/tactics/standardTacticalRules";
@@ -32,7 +32,7 @@ import { TacticalAi } from "../rules/battle/tactics/tacticalAi";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
 import { battlefieldOf, gridOf, inSize } from "./battlefieldProviders";
 
-/** The player's side, which sets up along the south edge and acts first, and the computer's. */
+/** The player's side, which comes in over the south edge, and the computer's. */
 const PLAYER_SIDE = "south";
 const RIVAL_SIDE = "north";
 const RIVAL_WARBAND_ID = "rival";
@@ -76,7 +76,7 @@ export interface ComposedTactics {
 
 /**
  * The turn-based battle's composition root: the one place that picks the grid, the rules and their edges,
- * how sides set up, how moves play out, who the rival is and who plays it.
+ * where everybody stands as it opens, how moves play out, who the rival is and who plays it.
  */
 export function composeTactics(host: TacticsHost): ComposedTactics {
   const theme = host.theme ?? LOOTING_HELL;
@@ -87,24 +87,19 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
   const space = gridOf(board);
   const tactics = new StandardTacticalRules();
   const enemy = host.encounter ? guardsOf(host.encounter, theme.equipment) : rivalOf(host.roster, theme, host.random);
-  const sides: BattleSide[] = [
-    { id: PLAYER_SIDE, name: host.roster.warbandName, warbandTypeId: host.roster.warbandTypeId },
-    { id: RIVAL_SIDE, name: enemy.name, warbandTypeId: enemy.kindsId },
-  ];
   const state = setUpTactics({
     board,
     space,
-    plan: EDGE_AND_FAR_HALF,
+    plan: GUARDED_GROUND,
     tactics,
     random: host.random,
-    sides: [
-      { side: sides[0] as BattleSide, fighters: armed(host.roster.fighters, theme.equipment), placement: "byHand" },
-      { side: sides[1] as BattleSide, fighters: enemy.fighters, placement: "atRandom" },
-    ],
+    intruders: { side: { id: PLAYER_SIDE, name: host.roster.warbandName, warbandTypeId: host.roster.warbandTypeId }, fighters: armed(host.roster.fighters, theme.equipment) },
+    guards: { side: { id: RIVAL_SIDE, name: enemy.name, warbandTypeId: enemy.kindsId }, fighters: enemy.fighters },
   });
   const bus = new SimpleEventBus<TacticalSessionEvent>();
-  const playback = stepByStep(host.pace ?? (() => USUAL_PACE));
-  const context = { space, tactics, edges: [flanking, charging], playback, random: host.random };
+  const pace = host.pace ?? (() => USUAL_PACE);
+  const playback = stepByStep(pace);
+  const context = { space, tactics, edges: [flanking, charging], playback, walk: new BandOnFoot(board, space, pace), random: host.random };
   const reportId = `board-${Math.floor(host.random.next() * ID_RANGE).toString(ID_RADIX)}`;
   const currency = theme.loot.find((loot) => loot.kind === "currency");
   const battle = new TacticalBattle({

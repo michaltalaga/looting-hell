@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HIGHEST_PITCH, LOWEST_PITCH, mostHigh } from "../../../../../src/presentation/battle/boardSight";
 import { cutOver, flightOver, LANDED } from "../../../../../src/presentation/battle/opening/openingFlight";
-import { BATTLE_SECONDS } from "../../../../../src/presentation/battle/opening/openingTimeline";
+import { FIELD_SECONDS } from "../../../../../src/presentation/battle/opening/openingTimeline";
 import { openingOnBand } from "../../../../../src/presentation/battle/tactics/openingView";
 import { boardOf } from "../../../support/battleFixtures";
 import { inPicture, shows } from "../../../support/inPicture";
@@ -15,7 +15,7 @@ describe("the camera's flight as a battle opens", () => {
   const flight = flightOver(board, landing, ASPECT);
 
   it("shows the whole field from its side first, the player's edge on the left", () => {
-    const seen = flight(BATTLE_SECONDS);
+    const seen = flight(FIELD_SECONDS);
     for (const [x, z] of [[0, 0], [36, 0], [0, 36], [36, 36]] as const) {
       expect(shows(seen, { x, z }, ASPECT)).toBe(true);
       expect(inPicture(seen, { x, z }, ASPECT).x < 0).toBe(z === 0);
@@ -49,8 +49,8 @@ describe("the camera's flight as a battle opens", () => {
 
   it("only cuts from the whole field to the landing for a player who asked for less motion", () => {
     const cut = cutOver(board, landing, ASPECT);
-    expect(cut(0)).toEqual(flight(BATTLE_SECONDS));
-    expect(cut(BATTLE_SECONDS - STEP)).toEqual(cut(0));
-    expect(cut(BATTLE_SECONDS)).toEqual(landing);
+    expect(cut(0)).toEqual(flight(FIELD_SECONDS));
+    expect(cut(FIELD_SECONDS - STEP)).toEqual(cut(0));
+    expect(cut(FIELD_SECONDS)).toEqual(landing);
   });
 });

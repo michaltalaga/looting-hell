@@ -9,6 +9,7 @@ import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import type { TacticsScene, TacticsScreen } from "../../../src/presentation/battle/tactics/tacticsScreen";
 import { FakeAudio, settle } from "../presentation/sound/fakeAudio";
 import { context, mustered } from "../support/fixtures";
+import { meet } from "../support/playedBattle";
 import { RecordingPlayer } from "../support/recordingPlayer";
 
 const settings = { read: () => null, write: () => undefined };
@@ -76,7 +77,7 @@ describe("a page's sound", () => {
 });
 
 describe("a battle", () => {
-  it("is heard from its deployment on, until it is left", () => {
+  it("is heard from the moment the band comes in, until it is left", () => {
     const player = new RecordingPlayer();
     let scene: TacticsScene | null = null;
     const screen = { connect: (shown: TacticsScene) => void (scene = shown) } as unknown as TacticsScreen;
@@ -84,9 +85,8 @@ describe("a battle", () => {
     const tactics = composeTactics({ roster: previewMuster(ctx, mustered(ctx)).roster, view: { show: () => undefined }, random: new SeededRandom(1), finish: () => undefined });
     const silence = hearBattle(screen, tactics, player);
     tactics.battle.start();
-    tactics.battle.handle({ type: "placeRest" });
-    tactics.battle.handle({ type: "startBattle" });
-    expect(player.heard()).toEqual(expect.arrayContaining(["deploy", "war-cry"]));
+    meet(tactics.battle);
+    expect(player.heard()).toEqual(expect.arrayContaining(["order", "war-cry"]));
     expect(player.places.at(-1)).not.toBeNull();
     scene!.follow?.(tactics.battle.shown);
     silence();

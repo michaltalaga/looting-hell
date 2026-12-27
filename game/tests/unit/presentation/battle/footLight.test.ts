@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
+import type { Point } from "../../../../src/domain/battle/point";
 import { FootLights } from "../../../../src/presentation/battle/footLight";
 import { battleOf, fighterOf } from "../../support/battleFixtures";
 
@@ -14,7 +15,7 @@ const foe = fighterOf("foe", "north", { at: { x: 9, z: 6 } });
 /** The lights of a battle, asked for frame after frame. */
 function lit() {
   const lights = new FootLights();
-  return (seconds: number, fighters: readonly BattleFighter[] = [mine, foe], acted: readonly string[] = []) => lights.follow({ state: battleOf(fighters), acted: new Set(acted), sideIndex: (sideId) => (sideId === "south" ? 0 : 1) }, seconds);
+  return (seconds: number, fighters: readonly BattleFighter[] = [mine, foe], atRest: readonly string[] = [], bound: readonly Point[] = []) => lights.follow({ state: battleOf(fighters), atRest: new Set(atRest), bound, sideIndex: (sideId) => (sideId === "south" ? 0 : 1) }, seconds);
 }
 
 describe("the light at fighters' feet", () => {
@@ -41,6 +42,13 @@ describe("the light at fighters' feet", () => {
     expect(rising!.strength).toBeGreaterThan(low!.strength);
     expect(rising!.strength).toBeLessThan(full!.strength);
     expect(follow(LONG)[0]).toEqual(full);
+  });
+
+  it("lies weakly, in the player's colour, wherever one of theirs is bound", () => {
+    const [bound, full] = lit()(STEP, [mine, foe], [], [{ x: 7, z: 8 }]);
+    expect(bound).toMatchObject({ at: { x: 7, z: 8 }, colour: full!.colour });
+    expect(bound!.strength).toBeGreaterThan(0);
+    expect(bound!.strength).toBeLessThan(full!.strength);
   });
 
   it("goes out as they fall, whether they had acted or not", () => {
