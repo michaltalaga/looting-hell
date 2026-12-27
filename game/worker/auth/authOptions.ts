@@ -13,9 +13,10 @@ const CLIENT_ADDRESS_HEADER = "cf-connecting-ip";
  * Better Auth's settings for the app at one origin, with its accounts in the given database. Better Auth
  * runs no transactions here: the Durable Object's database can't run Kysely's, and the object handles one
  * request at a time anyway. Accounts have roles, and an admin may list and manage the others. A user may
- * delete their own account; when that leaves no admin, the oldest account becomes it.
+ * delete their own account; when that leaves no admin, the oldest account becomes it. Whoever deletes an account,
+ * its user or an admin, what the app keeps under the user's id goes first: where that fails, the account stays, to try again.
  */
-export function authOptions(db: Kysely<object>, secret: string, origin: string, offered: readonly OfferedProvider[]): BetterAuthOptions {
+export function authOptions(db: Kysely<object>, secret: string, origin: string, offered: readonly OfferedProvider[], forgetUser: (userId: string) => Promise<void>): BetterAuthOptions {
   const socialProviders = Object.fromEntries(offered.flatMap(({ provider, setup }) => setup.kind === "built-in" ? [[provider.id, { clientId: setup.clientId, clientSecret: setup.clientSecret }]] : []));
   const oauthServers = offered.flatMap(({ setup }) => setup.kind === "oauth" ? [setup.config] : []);
   const appointed = offered.flatMap(({ setup }) => setup.kind === "oauth" && setup.admin !== undefined ? [setup.admin] : []);
@@ -27,7 +28,7 @@ export function authOptions(db: Kysely<object>, secret: string, origin: string, 
     socialProviders,
     user: { deleteUser: { enabled: true, afterDelete: () => keepAnAdmin(db, appointed) } },
     plugins: [admin({ adminRoles: [ADMIN_ROLE] }), ...(oauthServers.length > 0 ? [genericOAuth({ config: oauthServers })] : [])],
-    databaseHooks: { user: { create: { after: () => keepAnAdmin(db, appointed) } } },
+    databaseHooks: { user: { create: { after: () => keepAnAdmin(db, appointed) }, delete: { before: ({ id }) => forgetUser(id) } } },
     advanced: { ipAddress: { ipAddressHeaders: [CLIENT_ADDRESS_HEADER] } },
   };
 }

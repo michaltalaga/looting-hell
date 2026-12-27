@@ -20,19 +20,22 @@ const SCHEMA_ORIGIN = "http://localhost";
 /** Making tables signs nothing, so it needs no real secret. */
 const SCHEMA_SECRET = "tables-only-signs-nothing-0000000000";
 
+/** Deletes what the app keeps under a user's id, with the Worker's settings and bindings. */
+export type ForgetUser<Settings extends WorkerSettings> = (userId: string, settings: Settings) => Promise<void>;
+
 /**
  * The Durable Object class that keeps every account and session, in its own SQLite database. Better Auth
  * answers in it: signing in with the given providers, the callbacks from them, sessions, signing out,
- * deleting an account.
+ * deleting an account, with all that the app keeps under its id.
  */
-export function accountsObject(providers: readonly SignInProvider[]) {
+export function accountsObject<Settings extends WorkerSettings>(providers: readonly SignInProvider[], forgetUser: ForgetUser<Settings>) {
   return class AccountsObject {
     readonly #db: Kysely<object>;
-    readonly #settings: WorkerSettings;
+    readonly #settings: Settings;
     /** Better Auth for each origin the app is reached at, since the addresses it gives providers name it. */
     readonly #auths = new Map<string, Auth>();
 
-    constructor(state: AccountsState, settings: WorkerSettings) {
+    constructor(state: AccountsState, settings: Settings) {
       this.#db = new Kysely({ dialect: new DurableObjectSqliteDialect(state.storage.sql) });
       this.#settings = settings;
       void state.blockConcurrencyWhile(() => this.#createTables());
@@ -50,7 +53,7 @@ export function accountsObject(providers: readonly SignInProvider[]) {
 
     /** Creates or extends Better Auth's tables to match the installed version, and makes sure an account is admin. */
     async #createTables(): Promise<void> {
-      const { runMigrations } = await getMigrations(authOptions(this.#db, SCHEMA_SECRET, SCHEMA_ORIGIN, []));
+      const { runMigrations } = await getMigrations(authOptions(this.#db, SCHEMA_SECRET, SCHEMA_ORIGIN, [], async () => {}));
       await runMigrations();
       await keepAnAdmin(this.#db);
     }
@@ -60,7 +63,7 @@ export function accountsObject(providers: readonly SignInProvider[]) {
       if (secret === null) return null;
       let auth = this.#auths.get(origin);
       if (auth === undefined) {
-        auth = betterAuth(authOptions(this.#db, secret, origin, offeredProviders(providers, this.#settings, origin)));
+        auth = betterAuth(authOptions(this.#db, secret, origin, offeredProviders(providers, this.#settings, origin), (userId) => forgetUser(userId, this.#settings)));
         this.#auths.set(origin, auth);
       }
       return auth;

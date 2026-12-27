@@ -40,10 +40,13 @@ export interface MovingGame extends StoredGame {
   readonly steps: readonly GameStep[];
 }
 
+/** What came of keeping a game moved from another player: kept, or refused, as this player keeps as many as allowed. */
+export type MoveResult = "kept" | "full";
+
 /** What came of a save: kept; no such game; or refused, as other steps were kept in the place of those sent, from another tab. */
 export type SaveResult = "saved" | "missing" | "conflict";
 
-/** The most games one player keeps, so a script can't fill the store; far more than anyone plays. */
+/** The most games one player keeps, far more than anyone plays. It bounds one player's object, not how many guests there may be. */
 export const MAX_GAMES_PER_PLAYER = 100;
 /** The most steps kept of one game, some hundreds of missions; it can be played on past that, but only gone back to these. */
 export const MAX_STEPS_PER_GAME = 10_000;
@@ -107,21 +110,30 @@ export class SavedGames {
     return this.#sql.exec("DELETE FROM games WHERE id = ? RETURNING id", id).toArray().length > 0;
   }
 
-  /** Every game, forgotten here: for moving them to another player. */
-  takeAll(): MovingGame[] {
-    const games = this.#sql.exec(`SELECT ${LISTING_COLUMNS}, state FROM games`).toArray().map((row) => ({ ...listingOf(row), state: JSON.parse(String(row["state"])), steps: this.steps(String(row["id"])) }));
-    this.#sql.exec("DELETE FROM games");
+  /** Forgets every game, as the player deleted their account or stayed away for good. */
+  removeAll(): void {
     this.#sql.exec("DELETE FROM steps");
-    return games;
+    this.#sql.exec("DELETE FROM games");
   }
 
-  /** Keeps games moved from another player, as they were; one already kept under the same id is replaced. */
-  putAll(games: readonly MovingGame[]): void {
-    for (const game of games) {
-      this.remove(game.id);
-      this.#put(game);
-      this.#keepSteps(game.id, game.steps);
-    }
+  /** A game with its steps, to be moved to another player; null when there is none. */
+  whole(id: string): MovingGame | null {
+    const game = this.load(id);
+    return game === null ? null : { ...game, steps: this.steps(id) };
+  }
+
+  /**
+   * Keeps a game moved from another player, as it was. The same game may be moved twice, by two requests at once or as
+   * the first move was cut off: one kept here already, and as new, stays as it is.
+   */
+  putWhole(game: MovingGame): MoveResult {
+    const kept = this.load(game.id);
+    if (kept !== null && kept.updatedAt >= game.updatedAt) return "kept";
+    if (kept === null && this.#count() >= MAX_GAMES_PER_PLAYER) return "full";
+    this.remove(game.id);
+    this.#put(game);
+    this.#keepSteps(game.id, game.steps);
+    return "kept";
   }
 
   #put(game: StoredGame): void {

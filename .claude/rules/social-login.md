@@ -6,7 +6,7 @@ Users sign in with an account they already have: Google, Microsoft, GitHub, Disc
 - **Whose code.** `game/worker/auth/` is the template's: improve it there. `worker/main.ts` is the project's: it chooses the providers and routes the Worker's requests, and the app's own routes go there.
 - **Who is signed in.** App code calls `readSignedInUser(request, env.ACCOUNTS)`. The user's `id` names their data.
 - **Roles.** Better Auth's admin plugin gives each account a role. The first account to sign in becomes admin, and whenever no account is admin the oldest one becomes it, so the app always has one. An admin sees every account at `/account/all` and may use Better Auth's admin routes (`/api/auth/admin/*`); app code checks `isAdmin(user)`.
-- **Deleting an account.** A signed-in user deletes their own account from the account page; Better Auth asks for a sign-in within the last day first. Data the app keeps under a user's `id` must go with their account.
+- **Deleting an account.** A signed-in user deletes their own account from the account page; Better Auth asks for a sign-in within the last day first. Data the app keeps under a user's `id` must go with their account: `worker/main.ts` gives `accountsObject` the function that deletes it, which runs before the account goes, whoever deletes it.
 - **Durable Object transactions.** The object's database can't run Kysely's transactions, so Better Auth runs without them (`type: "sqlite"` and no `transaction` setting). Keep it that way; the object handles one request at a time.
 
 ## Turning on a provider

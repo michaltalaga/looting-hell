@@ -20,10 +20,10 @@ const DAY_MS = 24 * HOUR_MS;
 const LONG_AGO_MS = 2 * DAY_MS;
 
 /** An accounts object as the Worker starts it, with its tables made, and its database to look into. */
-async function startedAccounts(providers: readonly SignInProvider[] = [], settings: WorkerSettings = { BETTER_AUTH_SECRET: SECRET }) {
+async function startedAccounts(providers: readonly SignInProvider[] = [], settings: WorkerSettings = { BETTER_AUTH_SECRET: SECRET }, forgetUser: (userId: string) => Promise<void> = async () => {}) {
   const storage = memorySqlStorage();
   let started: Promise<unknown> = Promise.resolve();
-  const AccountsObject = accountsObject(providers);
+  const AccountsObject = accountsObject(providers, forgetUser);
   const state = {
     storage: { sql: storage },
     blockConcurrencyWhile<T>(callback: () => Promise<T>): Promise<T> {
@@ -56,6 +56,11 @@ async function signedCookieValue(value: string): Promise<string> {
 
 function postDelete(cookie: string, origin = APP): Request {
   return new Request(`${APP}/account/delete`, { method: "POST", headers: { cookie, origin } });
+}
+
+/** A call to one of Better Auth's own routes, from a page of the app. */
+function postToBetterAuth(route: string, cookie: string, body: object): Request {
+  return new Request(`${APP}/api/auth${route}`, { method: "POST", headers: { cookie, origin: APP, "content-type": "application/json" }, body: JSON.stringify(body) });
 }
 
 async function idsIn(db: Kysely<object>, table: "user" | "session"): Promise<string[]> {
@@ -118,6 +123,51 @@ describe("deleting an account", () => {
 
     assert.equal(await roleOf(db, "older"), "admin");
     assert.equal(await roleOf(db, "newest"), "user");
+  });
+});
+
+describe("what the app keeps under an account's id", () => {
+  /** An admin and a player, both signed in lately, and whose data the app was told to forget. */
+  async function twoAccounts(forget: (userId: string) => Promise<void> = async () => {}) {
+    const forgotten: string[] = [];
+    const { object, db } = await startedAccounts([], undefined, async (userId) => {
+      await forget(userId);
+      forgotten.push(userId);
+    });
+    const admin = await signedIn(db, "admin", { joinedAt: "2026-01-01T00:00:00.000Z", signedInAgoMs: HOUR_MS, role: "admin" });
+    const player = await signedIn(db, "player", { joinedAt: "2026-01-02T00:00:00.000Z", signedInAgoMs: HOUR_MS });
+    return { object, db, forgotten, admin, player };
+  }
+
+  test("goes with the account, whichever way that is deleted", async () => {
+    for (const way of ["the account page", "Better Auth's own route", "an admin"]) {
+      const { object, db, forgotten, admin, player } = await twoAccounts();
+      const request = way === "the account page" ? postDelete(player) : way === "an admin" ? postToBetterAuth("/admin/remove-user", admin, { userId: "player" }) : postToBetterAuth("/delete-user", player, {});
+
+      await object.fetch(request);
+
+      assert.deepEqual(forgotten, ["player"], way);
+      assert.deepEqual(await idsIn(db, "user"), ["admin"], way);
+    }
+  });
+
+  test("stays while the account does: from another site, or a session too old to delete it", async () => {
+    const { object, db, forgotten, player } = await twoAccounts();
+    const longSignedIn = await signedIn(db, "veteran", { joinedAt: "2026-01-03T00:00:00.000Z", signedInAgoMs: LONG_AGO_MS });
+
+    await object.fetch(postDelete(player, "https://elsewhere.example.com"));
+    await object.fetch(postDelete(longSignedIn));
+
+    assert.deepEqual(forgotten, []);
+    assert.deepEqual(await idsIn(db, "user"), ["admin", "player", "veteran"]);
+  });
+
+  test("keeps the account when it can't be deleted, so that the user can try again", async () => {
+    const { object, db, player } = await twoAccounts(() => Promise.reject(new Error("unreachable")));
+
+    await object.fetch(postDelete(player)).catch(() => undefined);
+
+    assert.deepEqual(await idsIn(db, "user"), ["admin", "player"]);
   });
 });
 

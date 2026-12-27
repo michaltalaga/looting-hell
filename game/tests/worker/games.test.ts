@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { DatabaseSync } from "node:sqlite";
-import { answerGames, MAX_GAME_BYTES, MAX_SUMMARY_BYTES } from "../../worker/games/gamesApi.ts";
-import { answerGamesRequest, GUEST_COOKIE, type GamesNamespace, type GamesRoute } from "../../worker/games/players.ts";
+import { answerGames, FORGET_AFTER_HEADER, MAX_GAME_BYTES, MAX_SUMMARY_BYTES, WHOLE_GAMES_PATH } from "../../worker/games/gamesApi.ts";
+import { GamesObject } from "../../worker/games/gamesObject.ts";
+import { answerGamesRequest, forgetGamesOfAccount, GUEST_COOKIE, GUEST_COOKIE_SECONDS, type GamesNamespace, type GamesRoute } from "../../worker/games/players.ts";
 import { MAX_GAMES_PER_PLAYER, MAX_STEPS_PER_GAME, SavedGames, type SqlRunner, type SqlValue } from "../../worker/games/savedGames.ts";
 
 const APP = "https://app.example.com";
@@ -67,15 +68,42 @@ describe("one player's saved games", () => {
     assert.equal(games.create(write("One too many")), null);
   });
 
-  test("hand every game over and keep games handed to them", () => {
+  test("keep a game moved here from another player as it was there, however often it comes", () => {
     const from = savedGames().games;
     const to = savedGames().games;
-    from.create(write("Mad Meg's mob"));
-    const moving = from.takeAll();
-    assert.deepEqual(from.list(), []);
-    to.putAll(moving);
-    to.putAll(moving);
-    assert.deepEqual(to.list().map((game) => game.summary), [{ name: "Mad Meg's mob", battles: 0 }]);
+    const id = from.create(write("Mad Meg's mob"))?.id ?? "";
+    const moving = from.whole(id);
+    assert.ok(moving);
+    assert.equal(to.putWhole(moving), "kept");
+    assert.equal(to.putWhole(moving), "kept");
+    assert.deepEqual(to.whole(id), moving);
+    assert.deepEqual(from.whole(id), moving, "it is the other player's until they delete it");
+  });
+
+  test("keep a game played on since it was moved here, though the older one comes again", () => {
+    const from = savedGames().games;
+    const { games: to, tick } = savedGames();
+    const id = from.create(write("Mad Meg's mob"))?.id ?? "";
+    const moving = from.whole(id);
+    assert.ok(moving);
+    to.putWhole(moving);
+    tick();
+    to.save(id, write("Mad Meg's mob", 3));
+    const played = to.whole(id);
+
+    to.putWhole(moving);
+
+    assert.deepEqual(to.whole(id), played);
+  });
+
+  test("refuse a moved game past the most one player keeps", () => {
+    const from = savedGames().games;
+    const to = new SavedGames(sqlite(), () => 1_000, () => crypto.randomUUID());
+    for (let i = 0; i < MAX_GAMES_PER_PLAYER; i++) to.create(write(`Band ${i}`));
+    const moving = from.whole(from.create(write("One too many"))?.id ?? "");
+    assert.ok(moving);
+    assert.equal(to.putWhole(moving), "full");
+    assert.equal(to.list().length, MAX_GAMES_PER_PLAYER);
   });
 });
 
@@ -124,12 +152,13 @@ describe("a game's steps", () => {
     assert.ok(kept && gone);
     games.remove(gone.id);
     assert.deepEqual([games.steps(kept.id), games.steps(gone.id)], [[step(1)], []]);
-    const moving = games.takeAll();
-    assert.deepEqual(games.steps(kept.id), []);
+    const moving = games.whole(kept.id);
+    assert.ok(moving);
     const to = savedGames().games;
-    to.putAll(moving);
-    to.putAll(moving);
+    to.putWhole(moving);
     assert.deepEqual(to.steps(kept.id), [step(1)]);
+    games.removeAll();
+    assert.deepEqual([games.list(), games.steps(kept.id)], [[], []]);
   });
 });
 
@@ -191,20 +220,76 @@ describe("the games API of a player's object", () => {
   });
 });
 
+describe("a player's object", () => {
+  const DAY_SECONDS = 24 * 60 * 60;
+
+  /** A player's object, with the alarm Cloudflare would keep for it. */
+  function player() {
+    const alarms: number[] = [];
+    const object = new GamesObject({
+      storage: {
+        sql: sqlite(),
+        getAlarm: () => Promise.resolve(alarms.at(-1) ?? null),
+        setAlarm: (at) => {
+          alarms.push(at);
+          return Promise.resolve();
+        },
+      },
+    });
+    const ask = (method: string, keptSeconds?: number, body?: unknown) => object.fetch(new Request(GAMES, { method, headers: keptSeconds === undefined ? {} : { [FORGET_AFTER_HEADER]: String(keptSeconds) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }));
+    const kept = async () => ((await (await ask("GET")).json()) as { games: unknown[] }).games.length;
+    return { object, alarms, ask, kept };
+  }
+
+  test("forgets a guest's games once nobody has come for as long as they are kept", async () => {
+    const { object, alarms, ask, kept } = player();
+    const before = Date.now();
+    await ask("POST", 10 * DAY_SECONDS, write("Mad Meg's mob"));
+    assert.equal(alarms.length, 1);
+    assert.ok((alarms[0] ?? 0) >= before + 10 * DAY_SECONDS * 1000);
+    assert.equal(await kept(), 1);
+
+    object.alarm();
+
+    assert.equal(await kept(), 0);
+  });
+
+  test("puts that off with each visit, but not at every request", async () => {
+    const { alarms, ask } = player();
+    await ask("GET", DAY_SECONDS);
+    await ask("GET", DAY_SECONDS);
+    assert.equal(alarms.length, 1);
+    await ask("GET", 3 * DAY_SECONDS);
+    assert.equal(alarms.length, 2);
+  });
+
+  test("keeps an account's games for good", async () => {
+    const { alarms, ask } = player();
+    await ask("POST", undefined, write("Landsknechts"));
+    assert.deepEqual(alarms, []);
+  });
+});
+
+/** What a player's object answers to a request it doesn't handle itself; null hands it on. */
+type Trouble = (player: string, request: Request) => Response | null;
+
 /** Every player's games object, each on a database of its own, and the route the Worker gives the games API. */
-function world(signedIn: string | null = null): { route: GamesRoute; objects: Map<string, SavedGames> } {
+function world(signedIn: string | null = null, trouble: Trouble = () => null) {
   const objects = new Map<string, SavedGames>();
+  const requests: { player: string; request: Request }[] = [];
   let guests = 0;
   const games: GamesNamespace = {
     getByName: (name) => ({
-      fetch: (request) => {
+      fetch: async (request) => {
         const object = objects.get(name) ?? savedGames().games;
         objects.set(name, object);
-        return answerGames(request, object);
+        requests.push({ player: name, request });
+        return trouble(name, request) ?? answerGames(request, object);
       },
     }),
   };
-  return { route: { signedInId: () => Promise.resolve(signedIn), games, newGuestId: () => `11111111-1111-1111-1111-${String(++guests).padStart(12, "0")}` }, objects };
+  const route: GamesRoute = { signedInId: () => Promise.resolve(signedIn), games, newGuestId: () => `11111111-1111-1111-1111-${String(++guests).padStart(12, "0")}` };
+  return { route, objects, requests };
 }
 
 const fromApp = (method: string, path = "/api/games", cookie?: string, body?: unknown) =>
@@ -261,6 +346,80 @@ describe("whose games a request reaches", () => {
     assert.equal(guest.objects.get("account:ada")?.list().length, 1);
   });
 
+  test("a guest's games are never lost on the way to their account: one that can't be moved is tried again at the next request", async () => {
+    const failing: { step: (request: Request) => boolean }[] = [
+      { step: ({ method, url }) => method === "GET" && url.includes(WHOLE_GAMES_PATH) },
+      { step: ({ method, url }) => method === "PUT" && url.includes(WHOLE_GAMES_PATH) },
+      { step: ({ method }) => method === "DELETE" },
+    ];
+    for (const { step } of failing) {
+      for (const failure of [() => new Response(null, { status: 500 }), () => {
+        throw new Error("cut off");
+      }]) {
+        let broken = true;
+        const guest = world(null, (_player, request) => (broken && step(request) ? failure() : null));
+        const created = await answerGamesRequest(fromApp("POST", "/api/games", undefined, write("Mad Meg's mob")), guest.route);
+        const cookie = cookieHeader(guestCookieOf(created));
+        const guests = `guest:${cookie.split("=")[1]}`;
+        const signedIn = { ...guest.route, signedInId: () => Promise.resolve("ada") };
+        const keptBy = (player: string) => guest.objects.get(player)?.list().length ?? 0;
+
+        const first = await answerGamesRequest(fromApp("GET", "/api/games", cookie), signedIn);
+        assert.equal(first.status, 200);
+        assert.equal(guestCookieOf(first), null, "the guest's cookie stays");
+        assert.ok(keptBy(guests) + keptBy("account:ada") > 0);
+
+        broken = false;
+        const second = await answerGamesRequest(fromApp("GET", "/api/games", cookie), signedIn);
+        assert.match(guestCookieOf(second) ?? "", /Max-Age=0/);
+        assert.deepEqual([keptBy(guests), keptBy("account:ada")], [0, 1]);
+      }
+    }
+  });
+
+  test("another player's game isn't found by its id, nor saved over or deleted", async () => {
+    const { route, objects } = world("ada");
+    const created = await answerGamesRequest(fromApp("POST", "/api/games", undefined, write("Landsknechts")), route);
+    const { id } = (await created.json()) as { id: string };
+    const other = { ...route, signedInId: () => Promise.resolve("bob") };
+
+    for (const request of [fromApp("GET", `/api/games/${id}`), fromApp("GET", `/api/games/${id}/steps`), fromApp("PUT", `/api/games/${id}`, undefined, write("Stolen")), fromApp("DELETE", `/api/games/${id}`)]) {
+      assert.equal((await answerGamesRequest(request, other)).status, 404);
+    }
+
+    assert.deepEqual(objects.get("account:ada")?.load(id)?.state, write("Landsknechts").state);
+  });
+
+  test("an account's games are forgotten with it, and nobody else's", async () => {
+    const { route, objects } = world("ada");
+    await answerGamesRequest(fromApp("POST", "/api/games", undefined, write("Landsknechts")), route);
+    await answerGamesRequest(fromApp("POST", "/api/games", undefined, write("Mad Meg's mob")), { ...route, signedInId: () => Promise.resolve("bob") });
+
+    await forgetGamesOfAccount(route.games, "ada");
+
+    assert.deepEqual(objects.get("account:ada")?.list(), []);
+    assert.equal(objects.get("account:bob")?.list().length, 1);
+  });
+
+  test("an account whose games can't be forgotten says so", async () => {
+    const { route } = world("ada", () => new Response(null, { status: 500 }));
+    await assert.rejects(forgetGamesOfAccount(route.games, "ada"));
+  });
+
+  test("a guest's games are kept as long as their cookie, an account's for good, whatever the browser asks for", async () => {
+    const { route, requests } = world();
+    const keptFor = () => requests.at(-1)?.request.headers.get(FORGET_AFTER_HEADER);
+    const asking = (cookie = "") => new Request(GAMES, { headers: { cookie, [FORGET_AFTER_HEADER]: "1" } });
+    const created = await answerGamesRequest(fromApp("POST", "/api/games", undefined, write("Mad Meg's mob")), route);
+    assert.equal(keptFor(), String(GUEST_COOKIE_SECONDS));
+
+    await answerGamesRequest(asking(cookieHeader(guestCookieOf(created))), route);
+    assert.equal(keptFor(), String(GUEST_COOKIE_SECONDS));
+
+    await answerGamesRequest(asking(), { ...route, signedInId: () => Promise.resolve("ada") });
+    assert.equal(keptFor(), null);
+  });
+
   test("ignores a cookie that isn't a guest's id", async () => {
     const { route, objects } = world();
     const listed = await answerGamesRequest(fromApp("GET", "/api/games", `${GUEST_COOKIE}=../../accounts; other=1`), route);
@@ -272,7 +431,7 @@ describe("whose games a request reaches", () => {
     const { route } = world("ada");
     const elsewhere = new Request(GAMES, { method: "POST", headers: { origin: "https://evil.example.com" }, body: JSON.stringify(write("x")) });
     assert.equal((await answerGamesRequest(elsewhere, route)).status, 403);
-    assert.equal((await answerGamesRequest(fromApp("GET", "/internal/games/take-all"), route)).status, 404);
+    assert.equal((await answerGamesRequest(fromApp("GET", "/internal/games/forget-all"), route)).status, 404);
   });
 
   test("a guest's cookie isn't marked secure on a local address served over HTTP", async () => {

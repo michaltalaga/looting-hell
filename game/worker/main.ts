@@ -8,15 +8,12 @@ import { discord, facebook, github, google, microsoft, testProvider } from "./au
 import { offeredProviders, readyAccounts, type WorkerSettings } from "./auth/signInProvider.ts";
 import { answerSiteFile, type KeptFiles, type VersionFiles } from "./files/siteFiles.ts";
 import { isGamesPath } from "./games/gamesApi.ts";
-import { answerGamesRequest, type GamesNamespace } from "./games/players.ts";
+import { answerGamesRequest, forgetGamesOfAccount, type GamesNamespace } from "./games/players.ts";
 
 export { GamesObject } from "./games/gamesObject.ts";
 
 /** The ways to sign in, in the order of their buttons. Each is offered once the Worker has its settings. */
 const SIGN_IN_PROVIDERS = [google, microsoft, github, discord, facebook, testProvider];
-
-/** Keeps every account and session. wrangler.jsonc binds it as ACCOUNTS. */
-export const AccountsObject = accountsObject(SIGN_IN_PROVIDERS);
 
 type Env = WorkerSettings & {
   readonly ACCOUNTS: AccountsNamespace;
@@ -26,6 +23,9 @@ type Env = WorkerSettings & {
   /** Every version's files whose names change with their content. wrangler.jsonc binds it as KEPT_FILES. */
   readonly KEPT_FILES: KeptFiles;
 };
+
+/** Keeps every account and session; an account's saved games go with it. wrangler.jsonc binds it as ACCOUNTS. */
+export const AccountsObject = accountsObject(SIGN_IN_PROVIDERS, (userId, env: Env) => forgetGamesOfAccount(env.GAMES, userId));
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {

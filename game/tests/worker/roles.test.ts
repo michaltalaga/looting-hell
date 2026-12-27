@@ -10,7 +10,7 @@ import { memorySqlStorage } from "./memorySqlStorage.ts";
 /** Better Auth's tables, made as the accounts object makes them, with the given accounts in them. */
 async function accountsDatabase(accounts: readonly { id: string; createdAt: string; role?: string | null }[]): Promise<Kysely<object>> {
   const db = new Kysely<object>({ dialect: new DurableObjectSqliteDialect(memorySqlStorage()) });
-  const { runMigrations } = await getMigrations(authOptions(db, "tables-only-signs-nothing-0000000000", "http://localhost", []));
+  const { runMigrations } = await getMigrations(authOptions(db, "tables-only-signs-nothing-0000000000", "http://localhost", [], async () => {}));
   await runMigrations();
   for (const account of accounts) {
     await sql`insert into "user" (id, name, email, emailVerified, createdAt, updatedAt, role) values (${account.id}, ${account.id}, ${`${account.id}@example.com`}, 0, ${account.createdAt}, ${account.createdAt}, ${account.role ?? null})`.execute(db);
