@@ -13,6 +13,7 @@ import { outfitJson } from "../../../admin/lootingHell/wardrobe/outfit.ts";
 
 const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const WARBAND = "src/themes/lootingHell/content/warbands/mad-megs-mob.json";
+const EQUIPMENT = "src/themes/lootingHell/content/equipment.json";
 const LIST = "src/themes/trialBattle/content/dressedFigures.json";
 const PICTURES = "src/themes/lootingHell/campPictures/3d/trial/dressed/smooth";
 const MODELS = "public/models/trial/dressed";
@@ -38,7 +39,7 @@ describe("the game's models of its dressed figures", () => {
     game = mkdtempSync(join(tmpdir(), "figures-"));
     for (const folder of ["parts", "warbands", "villagers", "figures"]) cpSync(join(GAME, "src/themes/lootingHell/content", folder), join(game, "src/themes/lootingHell/content", folder), { recursive: true });
     for (const folder of ["public/models/parts", "public/models/wardrobe", MODELS, PICTURES]) emptyCopy(game, folder);
-    for (const file of [LIST, MADE_FROM]) cpSync(join(GAME, file), join(game, file));
+    for (const file of [EQUIPMENT, LIST, MADE_FROM]) cpSync(join(GAME, file), join(game, file));
     files = new FigureFiles(game);
   });
   afterEach(() => rmSync(game, { recursive: true }));
@@ -116,11 +117,11 @@ describe("the game's models of its dressed figures", () => {
     expect(json(LIST)["newcomer"]).toMatchObject({ smooth: { body: "models/trial/dressed/smooth/newcomer.glb" } });
   });
 
-  it("follow a change of what is held by the list alone, where the figure's moves stay the same", async () => {
+  it("follow a change of weapon by the list alone, where the figure's moves stay the same", async () => {
     const [held] = ((json(LIST)["rioter"] as JsonObject)["smooth"] as { held: { model: string }[] }).held;
-    const warband = json(WARBAND) as { recruits: { id: string; figure: { hands: Record<string, unknown> } }[] };
+    const warband = json(WARBAND) as { recruits: { id: string; equipment: string[] }[] };
     const rioter = warband.recruits.find(({ id }) => id === "rioter")!;
-    rioter.figure.hands = { ...rioter.figure.hands, right: "ladle" };
+    rioter.equipment = ["ladle"];
     writeFileSync(inGame(WARBAND), JSON.stringify(warband));
     const { made, run } = maker();
     await run();

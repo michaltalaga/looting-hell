@@ -59,7 +59,7 @@
           "mainColour": "#7a1f1a",
           "legs": "trousers",
           "legsColour": "#8a6a24",
-          "over": "breastplate",
+          "over": "none",
           "apron": "none",
           "belt": "belt",
           "ribs": "none",
@@ -72,10 +72,6 @@
           "armsColour": "#d8cbb0",
           "feet": "boots",
           "feetColour": "#b5a68c"
-        },
-        "hands": {
-          "right": "two-handed-sword",
-          "left": null
         }
       },
       "look": {
@@ -166,7 +162,7 @@
           "mainColour": "#26354f",
           "legs": "trousers",
           "legsColour": "#6b2a22",
-          "over": "breastplate",
+          "over": "none",
           "apron": "none",
           "belt": "none",
           "ribs": "none",
@@ -179,10 +175,6 @@
           "armsColour": "#d8cbb0",
           "feet": "boots",
           "feetColour": "#b5a68c"
-        },
-        "hands": {
-          "right": "two-handed-sword",
-          "left": null
         }
       },
       "look": {
@@ -285,10 +277,6 @@
           "armsColour": "#d8cbb0",
           "feet": "boots",
           "feetColour": "#b5a68c"
-        },
-        "hands": {
-          "right": "halberd",
-          "left": null
         }
       },
       "look": {
@@ -392,10 +380,6 @@
           "armsColour": "#8d8372",
           "feet": "boots",
           "feetColour": "#b5a68c"
-        },
-        "hands": {
-          "right": "arquebus",
-          "left": null
         }
       },
       "look": {
@@ -495,10 +479,6 @@
           "armsColour": "#d8cbb0",
           "feet": "wraps-feet",
           "feetColour": "#b5a68c"
-        },
-        "hands": {
-          "right": "knife",
-          "left": null
         }
       },
       "look": {
@@ -601,10 +581,6 @@
           "armsColour": "#d8cbb0",
           "feet": "wraps-feet",
           "feetColour": "#b5a68c"
-        },
-        "hands": {
-          "right": "knife",
-          "left": null
         }
       },
       "look": {

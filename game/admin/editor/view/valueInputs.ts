@@ -122,7 +122,9 @@ export function offeredChoices(target: EditTarget, collectionId: string, where?:
 
 /** Every choice a reference offers: its fixed values first, then the records. */
 export function refChoices(field: RefField, target: EditTarget, current: string): Option[] {
-  return [...(field.extra ?? []), ...offeredChoices(target, field.collection, field.where, current)];
+  const content = target.workspace.snapshot();
+  const isOffered = (id: string) => !field.offers || target.workspace.records(field.collection).some((record) => idOf(record) === id && field.offers?.(record, content));
+  return [...(field.extra ?? []), ...offeredChoices(target, field.collection, field.where, current).filter(({ id }) => id === current || isOffered(id))];
 }
 
 /** A list to pick one of the choices from, with words for none; a value no choice has stays, marked as missing. */

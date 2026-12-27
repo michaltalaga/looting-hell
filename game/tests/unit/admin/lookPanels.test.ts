@@ -135,8 +135,9 @@ describe("a warband's page", () => {
   });
 
   it("says what each piece of the fighter is, so a click on one finds its choices", () => {
-    const record = { ...figure("hag", { feet: "boots" }), hands: { right: "ladle", left: null } };
-    const { part, worn, attached } = fighterAlone({ id: "a", name: "Hag", figure: record }, band());
+    const view = band();
+    view.records.set("equipment", [{ id: "dipper", weapon: {}, held: "ladle" }]).set("parts", [{ id: "ladle", place: "hand", handling: "swing" }]);
+    const { part, worn, attached } = fighterAlone({ id: "a", name: "Hag", equipment: ["dipper"], figure: figure("hag", { feet: "boots" }) }, view);
     expect([part, ...(worn ?? []).map((piece) => piece.part), ...(attached ?? []).map((thing) => thing.part)]).toEqual(["body.build", "head.head", "clothes.main", "clothes.feet", "hands.right"]);
   });
 });

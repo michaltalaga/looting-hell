@@ -35,22 +35,24 @@ export function refsEditor(field: RefsField, target: EditTarget, path: Path, par
   const unused = choices.filter((choice) => !entries.some((entry) => idIn(entry) === choice.id));
   const adder = select(unused, "", (id) => update([...entries, field.objectKey ? { [field.objectKey]: id } : id]), "+ Add");
   adder.setAttribute("aria-label", `Add to ${part?.label ?? field.label}`);
+  const holder = valueAt(target, path.slice(0, -1));
+  const whereabouts = (index: number) => (isJsonObject(holder) ? part?.whereabouts?.(index, holder, target.workspace.snapshot()) : undefined);
   if (part?.cards) {
-    const cards = shown.map(({ id, index }) => refCard(field.collection, part.cards ?? "", target, id, labelOf(id), records.get(id), removeAt(index)));
+    const cards = shown.map(({ id, index }) => refCard(field.collection, part.cards ?? "", target, id, labelOf(id), whereabouts(index), records.get(id), removeAt(index)));
     return h("div", { className: "ref-cards" }, ...cards, unused.length > 0 && adder);
   }
   const chips = shown.map(({ id, index }) => {
     const record = records.get(id);
-    return chip(labelOf(id), removeAt(index), record && field.note?.(record));
+    return chip(labelOf(id), removeAt(index), (record && field.note?.(record)) ?? whereabouts(index));
   });
   return h("div", { className: "chips" }, ...chips, unused.length > 0 && adder);
 }
 
 /**
- * A referenced record as a card: its name, which opens it, a button that takes it out, and the numbers
+ * A referenced record as a card: its name, which opens it, where it is, a button that takes it out, and the numbers
  * of its group field the reference names, each under its label, as a weapon's are shown on a fighter.
  */
-function refCard(collectionId: string, key: string, target: EditTarget, id: string, label: string, record: JsonObject | undefined, onRemove: () => void): HTMLElement {
+function refCard(collectionId: string, key: string, target: EditTarget, id: string, label: string, whereabouts: string | undefined, record: JsonObject | undefined, onRemove: () => void): HTMLElement {
   const group = target.workspace.collection(collectionId)?.schema.fields.find((candidate): candidate is GroupField => candidate.kind === "group" && candidate.key === key);
   const values = record?.[key];
   const numbers = (group?.fields ?? []).filter((inner): inner is NumberField => inner.kind === "number");
@@ -62,6 +64,7 @@ function refCard(collectionId: string, key: string, target: EditTarget, id: stri
       "header",
       {},
       h("a", { attrs: { href: placeToHash({ kind: "record", collection: collectionId, id }), title: `Opens ${label}` } }, label),
+      whereabouts && h("span", { className: "chip-note" }, whereabouts),
       button("×", onRemove, { className: "chip-remove", attrs: { "aria-label": `Remove ${label}` } }),
     ),
     h("div", { className: "stat-tiles" }, ...tiles),

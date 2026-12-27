@@ -1,5 +1,5 @@
-import type { ChoiceField, Condition, Field } from "../../editor/schema.ts";
-import type { Body } from "./bodies.ts";
+import type { ChoiceField, Condition, Field, RefField } from "../../editor/schema.ts";
+import type { Body, Grip } from "./bodies.ts";
 import type { Dye, Slot } from "./slots.ts";
 
 /** What a stout figure's record holds at its stoutest. */
@@ -30,10 +30,16 @@ export function wearFields(bodies: readonly Body[]): readonly Field[] {
   return sections.map(({ key, label, slots }) => ({ kind: "group", key, label, fields: slots.flatMap(slotFields), shownWhen: onBodies(bodies, (body) => body.wears.some((section) => section.key === key)) }));
 }
 
+/** What a grip may hold, the first or a later one of its body, and when it may hold anything, where that isn't always. */
+export type GripOffer = (grip: Grip, place: number) => Pick<RefField, "collection" | "where" | "offers" | "shownWhen">;
+
+/** Anything made to be held in a hand, whatever else is held. */
+const ANY_PART: GripOffer = () => ({ collection: "parts", where: { key: "place", value: "hand" } });
+
 /** What these bodies hold, each grip shown on the bodies that have it. */
-export function gripFields(bodies: readonly Body[]): Field {
+export function gripFields(bodies: readonly Body[], offer: GripOffer = ANY_PART): Field {
   const grips = oneOfEach(bodies.flatMap((body) => body.grips));
-  const fields = grips.map(({ key, label }): Field => ({ kind: "ref", key, label, collection: "parts", where: { key: "place", value: "hand" }, none: "Empty", buttons: true, shownWhen: onBodies(bodies, (body) => body.grips.some((grip) => grip.key === key)) }));
+  const fields = grips.map((grip, place): Field => ({ kind: "ref", key: grip.key, label: grip.label, none: "Empty", buttons: true, shownWhen: onBodies(bodies, (body) => body.grips.some(({ key }) => key === grip.key)), ...offer(grip, place) }));
   return { kind: "group", key: "hands", label: "Hands", fields, shownWhen: onBodies(bodies, (body) => body.grips.length > 0) };
 }
 

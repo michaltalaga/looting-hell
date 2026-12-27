@@ -26,6 +26,8 @@ export interface Slot {
   readonly dye?: Dye & { readonly meshes?: readonly string[] };
   /** What decides whether this slot is there at all, mostly the choices of another that it is there for: a skull has no hair. */
   readonly onlyWith?: Condition;
+  /** Whether a piece of gear may look like one of its choices, such as a breastplate: a fighter then wears that one while it carries the gear (`loadout.ts`). */
+  readonly forGear?: boolean;
 }
 
 /** Slots shown together under a title, such as all that goes on a head; the figure's record keeps their choices under its key. */

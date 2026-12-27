@@ -50,7 +50,8 @@
         "size": 2
       },
       "equipment": [
-        "sword",
+        "frying-pan",
+        "cleaver",
         "breastplate"
       ],
       "abilities": [
@@ -91,7 +92,7 @@
           "mainColour": "#6b2a22",
           "legs": "trousers",
           "legsColour": "#4a4038",
-          "over": "breastplate",
+          "over": "none",
           "apron": "apron",
           "belt": "belt",
           "ribs": "none",
@@ -104,10 +105,6 @@
           "armsColour": "#d8cbb0",
           "feet": "boots",
           "feetColour": "#b5a68c"
-        },
-        "hands": {
-          "right": "frying-pan",
-          "left": "cleaver"
         }
       },
       "look": {
@@ -214,10 +211,6 @@
           "armsColour": "#d8cbb0",
           "feet": "wraps-feet",
           "feetColour": "#b5a68c"
-        },
-        "hands": {
-          "right": "frying-pan",
-          "left": null
         }
       },
       "look": {
@@ -325,10 +318,6 @@
           "armsColour": "#d8cbb0",
           "feet": "boots",
           "feetColour": "#b5a68c"
-        },
-        "hands": {
-          "right": "knife",
-          "left": null
         }
       },
       "look": {
@@ -438,10 +427,6 @@
           "armsColour": "#d8cbb0",
           "feet": "wraps-feet",
           "feetColour": "#b5a68c"
-        },
-        "hands": {
-          "right": "ladle",
-          "left": null
         }
       },
       "look": {
@@ -545,10 +530,6 @@
           "armsColour": "#d8cbb0",
           "feet": "wraps-feet",
           "feetColour": "#b5a68c"
-        },
-        "hands": {
-          "right": "handbell",
-          "left": null
         }
       },
       "look": {
@@ -605,7 +586,8 @@
         "size": 3
       },
       "equipment": [
-        "mallet"
+        "mallet",
+        "cleaver"
       ],
       "abilities": [
         {
@@ -652,10 +634,6 @@
           "armsColour": "#d8cbb0",
           "feet": "boots",
           "feetColour": "#b5a68c"
-        },
-        "hands": {
-          "right": "mallet",
-          "left": "cleaver"
         }
       },
       "look": {
