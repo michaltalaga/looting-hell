@@ -51,7 +51,7 @@ def with_moves(library: Glb) -> GlbWriter:
     body = Body(library)
     writer = GlbWriter()
     writer.json |= {key: value for key, value in library.json.items() if key in ("scene", "scenes", "nodes")}
-    kept = [clip["name"] for clip in library.json["animations"] if clip["name"] not in (*body.learned, *MOVES)]
+    kept = [clip["name"] for clip in library.json["animations"] if clip["name"] not in (JOG, *falls.FALLS, *MOVES)]
     times, pose = jogged(body)
     body.learned[JOG] = in_place(body) | pose.keys(times, (HIPS,))
     for name, postures in falls.FALLS.items():
