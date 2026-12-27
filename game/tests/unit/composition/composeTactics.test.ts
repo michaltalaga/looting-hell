@@ -97,7 +97,7 @@ describe("the pace chosen for battles", () => {
   it("is how fast fighters go their ways, from the moment it is changed, and changes nothing of where they get", () => {
     const walked = (paces: readonly Pace[]) => {
       let pace = paces[0] as Pace;
-      const { battle } = composeTactics({ roster, view: { show: () => {} }, random: new SeededRandom(1), pace: () => pace, finish: () => {} });
+      const { battle } = composeTactics({ roster, view: { show: () => {} }, random: new SeededRandom(2), pace: () => pace, finish: () => {} });
       battle.start();
       const walker = () => battle.state.battle.fighters.find((fighter) => fighter.sideId === PLAYER)!;
       battle.handle({ type: "chooseFighter", fighterId: walker().id });

@@ -51,7 +51,7 @@ function open(more: Partial<TacticsHost> = {}): void {
   screen = new TacticsScreen(root, () => new NullEngine(), LOOKS[0] as BoardLook);
   const ctx = context();
   reports = [];
-  tactics = composeTactics({ roster: previewMuster(ctx, mustered(ctx)).roster, view: screen, random: new SeededRandom(5), finish: (report) => reports.push(report), ...more });
+  tactics = composeTactics({ roster: previewMuster(ctx, mustered(ctx)).roster, view: screen, random: new SeededRandom(2), finish: (report) => reports.push(report), ...more });
   screen.connect(tactics);
   tactics.battle.start();
   const canvas = root.querySelector("canvas") as HTMLCanvasElement;

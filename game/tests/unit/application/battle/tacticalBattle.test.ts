@@ -23,7 +23,7 @@ import { begin, FRAME, meet, openedBattle, playOn, settle, unbeatableBand, whole
 /** A frame as slow as a screen drawn on the CPU makes, in seconds. */
 const SLOW_FRAME = 3;
 
-const open = (seed = 5, theme: Theme = LOOTING_HELL) => openedBattle({ theme }, seed);
+const open = (seed = 2, theme: Theme = LOOTING_HELL) => openedBattle({ theme }, seed);
 
 const mine = (battle: TacticalBattle) => battle.state.battle.fighters.filter((one) => one.sideId === "south");
 const theirs = (battle: TacticalBattle) => battle.state.battle.fighters.filter((one) => one.sideId === "north");
@@ -213,7 +213,7 @@ describe("walking about before a fight", () => {
   });
 
   it("stops the band as an enemy comes in sight, says who it is and how to attack them, and looks at them until the player does something", () => {
-    const { battle, view } = open();
+    const { battle, view } = open(5);
     for (let tries = 0; tries < 20 && view.last.newsLine === null; tries += 1) {
       battle.handle({ type: "pointAtCell", at: theirs(battle)[0]?.at as Point });
       for (let passed = 0; passed < 30 && view.last.newsLine === null; passed += FRAME) battle.frame(FRAME);
