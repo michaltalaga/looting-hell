@@ -1,4 +1,5 @@
 import "./coverings.css";
+import { el } from "./elements";
 
 /** A spot in the picture, in pixels. */
 export interface Spot {
@@ -21,6 +22,20 @@ export function coverSpots(element: HTMLElement, spots: readonly Spot[]): boolea
   element.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`;
   element.style.setProperty("--outline", `polygon(${outline.map(({ x, y }) => `${(x - left).toFixed(1)}px ${(y - top).toFixed(1)}px`).join(", ")})`);
   return true;
+}
+
+/** What covers that which a button stands for, named for what that is: the two light up together while either is pointed at, and a click on it is a click on the button. */
+export function coveringFor(button: HTMLButtonElement, name: string): HTMLElement {
+  const covering = el("div", { className: "covering", attrs: { "aria-hidden": "true", "data-covers": name }, onClick: () => button.click() });
+  const both = [button, covering];
+  for (const each of both) {
+    for (const [event, isPointed] of [["pointerenter", true], ["pointerleave", false]] as const) {
+      each.addEventListener(event, () => {
+        for (const { classList } of both) classList.toggle("pointed", isPointed);
+      });
+    }
+  }
+  return covering;
 }
 
 /** The line drawn tight round these spots, from one of them to the next, with no dents (Andrew's monotone chain). */

@@ -15,7 +15,7 @@ test.use({ draws3d: false });
 
 const afterBattle = (page: Page) => page.getByTestId("after-battle");
 /** What stands for a fallen fighter on the screen after the battle: clicked to learn their fate. */
-const fallen = (page: Page, name: string) => afterBattle(page).locator("button[data-fighter]").filter({ hasText: name });
+const fallen = (page: Page, name: string) => afterBattle(page).locator(".fate-tag").filter({ hasText: name });
 const total = (page: Page) => page.getByTestId("aftermath-total");
 const speed = (page: Page, name: "Normal" | "Faster") => afterBattle(page).getByRole("group", { name: "Speed" }).getByRole("button", { name });
 
@@ -29,7 +29,7 @@ test("everybody who fought is shown after the battle, each fallen fighter's fate
   const screen = afterBattle(page);
   await expect(screen).toHaveAttribute("data-phase", "choosing");
   await expect(screen.locator("[data-fighter]")).toHaveCount(6);
-  await expect(screen.locator("button[data-fighter]")).toHaveCount(3);
+  await expect(screen.locator(".fate-tag")).toHaveCount(3);
   await expect(screen.locator("[data-fate]")).toHaveCount(0);
   await expect(screen).not.toContainText("Dead");
   await expect(total(page)).toBeHidden();
@@ -46,7 +46,7 @@ test("everybody who fought is shown after the battle, each fallen fighter's fate
   await expect(fallen(page, LEADER)).toHaveAttribute("data-fate", "dead");
   await expect(page.getByTestId("succession")).toHaveCount(0);
   await expect(screen).toHaveAttribute("data-phase", "choosing");
-  await screen.locator("button[data-fighter]:not([data-fate])").click();
+  await screen.locator(".fate-tag:not([data-fate])").click();
   await expect(screen).toHaveAttribute("data-phase", "known", TO_ITS_END);
 
   await expect(page.getByTestId("succession")).toContainText("Old Trui takes over as Matriarch");
@@ -60,7 +60,34 @@ test("everybody who fought is shown after the battle, each fallen fighter's fate
   const report = page.getByRole("group", { name: "Battle report" });
   await expect(report).toBeInViewport(WHOLE);
   await expect(report).toContainText("Upkeep for this mission");
+  // In the middle, and nothing in it in small letters (Michal, 2026-12-27).
+  const [box, window_] = [(await report.boundingBox())!, page.viewportSize()!];
+  expect(Math.abs(box.x + box.width / 2 - window_.width / 2)).toBeLessThan(2);
+  expect(await report.evaluate((sheet) => Math.min(...[...sheet.querySelectorAll("p, span, h3")].map((each) => Number.parseFloat(getComputedStyle(each).fontSize))))).toBeGreaterThanOrEqual(18);
   await expect(page).toHaveScreenshot("after-battle-details.png", KIT_LAYOUT);
+});
+
+test("once all is known a click on anybody opens the camp's card of them, and one beside everybody puts it away", async ({ page }) => {
+  await learnAll(page);
+  const screen = afterBattle(page);
+  const card = screen.locator("[data-fighter-card]");
+  await expect(card).toHaveCount(0);
+  await fallen(page, LEADER).click();
+  await expect(card).toContainText(LEADER);
+  await expect(card).toContainText("Dead");
+  const survivor = screen.locator(".name-tag").first();
+  await survivor.click();
+  await expect(card).toHaveCount(1);
+  await expect(card).toHaveAttribute("data-fighter-card", (await survivor.getAttribute("data-fighter")) ?? "");
+  await expect(card.getByRole("heading")).toHaveText((await survivor.getAttribute("aria-label")) ?? "");
+  // Nothing can be done about anybody here: that waits for the camp.
+  await expect(card.getByRole("button")).toHaveCount(0);
+  await screen.getByRole("button", { name: "Close" }).click();
+  await expect(card).toHaveCount(0);
+  await survivor.click();
+  await expect(card).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
 });
 
 test("a player who won't wait has it told faster, after every battle to come, goes back to the normal speed, or skips to the end", async ({ page }) => {

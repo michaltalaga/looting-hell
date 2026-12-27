@@ -25,7 +25,6 @@
   visibility: hidden;
 }
 .muster-title,
-.muster-side,
 .muster-foot {
   position: absolute;
   z-index: 1;
@@ -45,16 +44,6 @@
 }
 .muster-side {
   top: 94px;
-  left: 18px;
-  width: 316px;
-}
-.quest-sheet.quest-notice {
-  gap: 7px;
-  padding: 36px 34px 30px;
-}
-.quest-notice .quest-picture {
-  width: 74%;
-  margin: 0 auto;
 }
 /* The bill is written on the parchment itself. */
 .quest-bill {
@@ -299,7 +288,7 @@
 
 /* In a low window the parchment tells less, so that all of it stays in sight. */
 @media (max-height: 860px) and (min-width: 701px) {
-  .quest-notice .quest-tale {
+  .muster-side .quest-tale {
     display: none;
   }
 }
@@ -309,13 +298,6 @@
   }
   .muster-side {
     top: 80px;
-  }
-  .quest-sheet.quest-notice {
-    gap: 4px;
-    padding: 32px 34px 22px;
-  }
-  .quest-notice .quest-picture {
-    width: 56%;
   }
 }
 
@@ -337,13 +319,8 @@
   }
   .muster-side {
     top: 100px;
-    left: 8px;
-    width: calc(100% - 16px);
   }
-  .quest-sheet.quest-notice {
-    padding: 26px 34px 20px;
-  }
-  .quest-notice :is(.quest-picture, .quest-tale, .quest-guards),
+  .muster-side :is(.quest-tale, .quest-guards),
   .quest-bill .bill-part {
     display: none;
   }

@@ -6,6 +6,8 @@ import type { Room } from "../../../../../src/presentation/battle/room/room";
 import type { Standing } from "../../../../../src/presentation/camp/road/ground";
 import { lineUp } from "../../../../../src/presentation/afterBattle/lineUp";
 import { isDown } from "../../../../../src/presentation/afterBattle/troupe/acts";
+import type { Laid } from "../../../../../src/presentation/camp/onFoot/layingDown";
+import { NOTHING_LAID } from "../../../../../src/presentation/camp/onFoot/layingDown";
 import type { Stance } from "../../../../../src/presentation/camp/onFoot/performer";
 import { passageFor, roomThere } from "../../../../../src/presentation/camp/onFoot/rooms";
 import type { Rooms } from "../../../../../src/presentation/camp/onFoot/rooms";
@@ -41,12 +43,16 @@ interface Field {
 }
 
 /** So many of a band lined up, the first of them fallen. */
-function field(people: number, fell: number, { aspect = WIDE, loot = true, hasMoves = true, take = rooms } = {}): Field {
+function field(people: number, fell: number, { aspect = WIDE, loot = true, hasMoves = true, take = rooms, laid = NOTHING_LAID } = {}): Field {
   const who = Array.from({ length: people }, (_, index) => ({ id: `f${index}`, fell: index < fell, leads: index === 0 }));
   const { spots, chest } = lineUp(who, aspect, passageFor(rooms, who.map(({ id }) => id)));
   const members = who.map(({ id, fell: down }) => ({ id, fell: down, fate: null, hasMoves, spot: spots.get(id)! }));
-  return { troupe: new Troupe(members, loot ? { at: chest, room: () => roomThere(CHEST, chest) } : null, walker, take), spots, chest, fallen: who.filter(({ fell: down }) => down).map(({ id }) => id) };
+  return { troupe: new Troupe(members, loot ? { at: chest, room: () => roomThere(CHEST, chest) } : null, walker, take, laid), spots, chest, fallen: who.filter(({ fell: down }) => down).map(({ id }) => id) };
 }
+
+/** Here everybody holds something as long as an arm, which lies half a metre ahead of whoever is to take it up. */
+const WEAPON: Room = [{ band: 0, from: { x: -0.4, z: 0.5 }, to: { x: 0.4, z: 0.5 }, reach: 0.05 }];
+const ARMED: Laid = Object.assign(() => WEAPON, { onItsWay: (_id: string, stance: Stance) => (stance.putDown ? roomThere(WEAPON, stance.putDown) : []) });
 
 const roomOf = (stance: Stance) => roomThere(rooms("anybody", [stance.pose]), stance);
 
@@ -92,7 +98,7 @@ describe("finding out about a fallen fighter", () => {
   it("has the dead go limp and stay so, with their comrade bowed over them", () => {
     const { troupe } = field(6, 3);
     const there = troupe.attend("f0", 0);
-    const told = there + troupe.tell("f0", "dead", there);
+    const told = there + troupe.tell("f0", "dead", there).wordless;
     const stance = (now: number) => troupe.at(now).get("f0")!.pose;
     expect(stance(told)).toMatchObject({ clip: "go-limp", at: 1 });
     expect(stance(told + 60)).toEqual(stance(told));
@@ -114,11 +120,11 @@ describe("finding out about a fallen fighter", () => {
   it("goes on without anybody where nobody can walk, and asks nothing of whoever isn't lying there with their fate unknown", () => {
     const alone = field(2, 2);
     expect(alone.troupe.attend("f0", 0)).toBe(0);
-    expect(alone.troupe.tell("f0", "wounded", 0)).toBeGreaterThan(0);
-    expect(alone.troupe.tell("f0", "dead", 1)).toBe(0);
+    expect(alone.troupe.tell("f0", "wounded", 0).wordless).toBeGreaterThan(0);
+    expect(alone.troupe.tell("f0", "dead", 1).lasts).toBe(0);
     expect(alone.troupe.attend("f0", 1)).toBe(0);
     const { troupe } = field(3, 1);
-    expect([troupe.attend("f2", 0), troupe.attend("nobody", 0), troupe.tell("f2", "dead", 0)]).toEqual([0, 0, 0]);
+    expect([troupe.attend("f2", 0), troupe.attend("nobody", 0), troupe.tell("f2", "dead", 0).lasts]).toEqual([0, 0, 0]);
   });
 
   it("does with a body that has none of the camp's moves: it lies, and gets up as it fell", () => {
@@ -141,7 +147,7 @@ describe("emptying everybody's pockets", () => {
       let now = 0;
       for (const [index, id] of fallen.entries()) {
         now += troupe.attend(id, now);
-        now += troupe.tell(id, FATES[index % FATES.length]!, now) + 3;
+        now += troupe.tell(id, FATES[index % FATES.length]!, now).wordless + 3;
       }
       const throws = troupe.emptyPockets(now);
       const able = [...spots.keys()].filter((id) => !fallen.includes(id) || ["scarred", "recovered"].includes(FATES[fallen.indexOf(id) % FATES.length]!));
@@ -210,6 +216,67 @@ it("begins with everybody as their fate has left them, where it is known already
   expect(isDown(stances.get("f4")!.pose)).toBe(true);
   expect(known.attend("f0", 0)).toBe(0);
   expect(known.attend("f4", 0)).toBeGreaterThan(0);
+});
+
+describe("what the fallen held", () => {
+  const lies = ({ putDown }: Stance) => (putDown ? roomThere(WEAPON, putDown) : []);
+
+  it("lies on the ground beside them, clear of everybody there and of the chest", () => {
+    const { troupe, fallen, chest } = field(8, 5, { laid: ARMED });
+    const all = [...troupe.at(0)];
+    for (const [id, stance] of all) {
+      expect(stance.putDown?.share, id).toBe(fallen.includes(id) ? 1 : undefined);
+      if (!stance.putDown) continue;
+      const others = all.flatMap(([other, about]) => [roomOf(about), ...(other === id ? [] : [lies(about)])]);
+      expect(between(lies(stance), [...roomThere(CHEST, chest), ...others.flat()]), id).toBeGreaterThan(0);
+    }
+  });
+
+  it.each(["recovered", "scarred"] as const)("is taken up again by one who gets up (%s), before all of it has been seen, and brought to their place", (fate) => {
+    const { troupe } = field(6, 3, { laid: ARMED });
+    const { lasts } = troupe.tell("f1", fate, 0);
+    const during = Array.from({ length: Math.ceil(lasts / LOOK) }, (_, look) => troupe.at(look * LOOK).get("f1")!);
+    expect(during.filter(({ pose }) => pose.clip === "get-up").every(({ putDown }) => putDown?.share === 1)).toBe(true);
+    expect(during.some(({ pose }) => pose.over?.some(({ clip }) => clip === "take-up"))).toBe(true);
+    expect(troupe.at(lasts - 0.01).get("f1")!.putDown?.share).toBeLessThan(0.01);
+    const [after, last] = [troupe.at(lasts + 0.1), troupe.at(lasts + 20)].map((stances) => stances.get("f1")!) as [Stance, Stance];
+    expect([after.putDown, last.putDown]).toEqual([undefined, undefined]);
+    expect(Math.abs(last.turn)).toBeLessThan(1);
+  });
+
+  it.each(["dead", "wounded"] as const)("stays where it is when they don't get up: %s", (fate) => {
+    const { troupe } = field(6, 3, { laid: ARMED });
+    const before = troupe.at(0).get("f1")!.putDown;
+    const { lasts } = troupe.tell("f1", fate, 0);
+    for (const now of [0.5, lasts, lasts + 20]) expect(troupe.at(now).get("f1")!.putDown).toEqual(before);
+  });
+
+  it("is walked round by those who come to help and those who bring the loot", () => {
+    const scene = field(8, 4, { laid: ARMED });
+    const { troupe, fallen } = scene;
+    let now = 0;
+    let least = Infinity;
+    const watch = (until: number) => {
+      for (; now < until; now += LOOK) {
+        const all = [...troupe.at(now)];
+        for (const [id, stance] of all) {
+          if (isDown(stance.pose) || stance.pose.clip === "get-up") continue;
+          for (const [other, about] of all) if (other !== id && about.putDown?.share === 1) least = Math.min(least, between(roomOf(stance), lies(about)));
+        }
+      }
+    };
+    for (const [index, id] of fallen.entries()) {
+      watch(now + troupe.attend(id, now));
+      watch(now + troupe.tell(id, FATES[index]!, now).lasts + 3);
+    }
+    watch(Math.max(...troupe.emptyPockets(now).map(({ at }) => at)) + 8);
+    expect(least).toBeGreaterThan(-LEEWAY);
+  });
+
+  it("stays in the hands of those whose bodies have none of the camp's moves", () => {
+    const { troupe } = field(3, 2, { hasMoves: false, laid: ARMED });
+    expect(troupe.at(0).get("f0")!.putDown).toBeUndefined();
+  });
 });
 
 describe("having all of it over at once", () => {

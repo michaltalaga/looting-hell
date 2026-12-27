@@ -132,9 +132,13 @@ export class DrawnBand {
     }
   }
 
-  /** `inHandsOf`: what each has in their hands. */
-  now({ poses }: Pick<CampBand, "poses">, inHandsOf: (pose: CampPose) => readonly HeldPart[] = ({ held }) => held): readonly Drawn[] {
-    return poses.map((pose) => ({ body: solidOf(bodyPointsOf(pose.body, pose.figure.show).as(pose.body.rows.read(pose.row)), pose.placement), held: this.inHands(inHandsOf(pose), pose), at: pose.placement.getTranslation() }));
+  /** `inHandsOf`: what each has in their hands; when left out, all they hold is looked at where it is drawn, also on its way to the ground and there. */
+  now({ poses }: Pick<CampBand, "poses">, inHandsOf?: (pose: CampPose) => readonly HeldPart[]): readonly Drawn[] {
+    return poses.map((pose) => ({
+      body: solidOf(bodyPointsOf(pose.body, pose.figure.show).as(pose.body.rows.read(pose.row)), pose.placement),
+      held: inHandsOf ? this.inHands(inHandsOf(pose), pose) : new Set(pose.held.flatMap(({ part, at }) => [...solidOf(this.models.get(part.model)!.surface, at)])),
+      at: pose.placement.getTranslation(),
+    }));
   }
 
   /** These things in the hands of somebody whose body is held so. */

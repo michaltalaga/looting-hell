@@ -6,6 +6,9 @@ import { OWN_COMPUTER, SEED, startGame } from "./newGame.ts";
 // The battle's own tools are checked where a battle is fought, in `tactics.spec.ts`. Where things stand needs no 3D.
 test.use({ ...OWN_COMPUTER, draws3d: false });
 
+/** The corner's tools begin no further from the window's left edge than this, in pixels. */
+const IN_THE_CORNER = 40;
+
 test("what only an admin is given is marked, and moves nothing on any screen", async ({ page }) => {
   const screen = page.locator("body");
   await page.goto(`/games?seed=${SEED}`);
@@ -28,4 +31,6 @@ test("what only an admin is given is marked, and moves nothing on any screen", a
   await page.getByRole("button", { name: "Quick battle" }).click();
   await expect((await learnAll(page)).getByTestId("succession"), "who leads now, told beside the outcome").toBeVisible();
   expect(await expectOverLayout(screen), "after a battle").toBe(corner);
+  // In the corner, as everywhere (Michal, 2026-12-27: they stood somewhere near the middle).
+  expect((await screen.locator(".hud-tools").boundingBox())!.x).toBeLessThan(IN_THE_CORNER);
 });

@@ -32,6 +32,12 @@ export function distanceTo(footprint: Footprint, spot: Point): number {
   return Math.hypot(Math.max(0, Math.abs(x) - footprint.width / 2), Math.max(0, Math.abs(z) - footprint.depth / 2));
 }
 
+/** Metres from a spot on the ground covered to the nearest side of that; below 0 beside it. */
+export function roomWithin(footprint: Footprint, spot: Point): number {
+  const { x, z } = seenFrom(footprint, spot);
+  return Math.min(footprint.width / 2 - Math.abs(x), footprint.depth / 2 - Math.abs(z));
+}
+
 export function covers(footprint: Footprint, spot: Point): boolean {
   return distanceTo(footprint, spot) === 0;
 }
@@ -52,9 +58,14 @@ export function sharesOver(footprint: Footprint, from: Point, to: Point): readon
 
 /** Whether the straight way from one spot to another comes nearer than this many metres to the ground covered. */
 export function passesWithin(footprint: Footprint, from: Point, to: Point, metres: number): boolean {
-  const { width, depth } = footprint;
-  const grown = [{ ...footprint, width: width + 2 * metres }, { ...footprint, depth: depth + 2 * metres }];
-  return grown.some((ground) => liesBetween(ground, from, to)) || cornersOf(footprint).some((corner) => metresFromWay(corner, from, to) < metres);
+  return distanceToWay(footprint, from, to) < metres;
+}
+
+/** Metres from the straight way between two spots to the nearest point of the ground covered: 0 where it goes over that. */
+export function distanceToWay(footprint: Footprint, from: Point, to: Point): number {
+  if (liesBetween(footprint, from, to)) return 0;
+  // Beside each other, one of them comes nearest to the other with an end or a corner.
+  return Math.min(distanceTo(footprint, from), distanceTo(footprint, to), ...cornersOf(footprint).map((corner) => metresFromWay(corner, from, to)));
 }
 
 /** Between which shares of the way from one number to another it is no further than this from 0; from infinity on where it never is. */

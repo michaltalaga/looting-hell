@@ -1,9 +1,11 @@
 import { roundRoom } from "../../battle/room/room";
 import type { Room } from "../../battle/room/room";
+import type { Laid } from "../onFoot/layingDown";
 import type { Rooms } from "../onFoot/rooms";
 import type { CampFigure } from "../road/campLook";
 import type { Pose } from "../road/poses";
 import type { CampBand } from "./campBand";
+import type { LaidDown } from "./laidDown";
 
 /** What somebody takes who has no figure to be measured, or not yet, in metres. */
 const SOMEBODY = roundRoom(0.35, 1.8);
@@ -28,4 +30,18 @@ export function roomsOf(band: Pick<CampBand, "roomIn">, figureOf: (id: string) =
     return !figure || measured.has(keyOf(figure, poses));
   };
   return Object.assign(rooms, { knows });
+}
+
+/** Knows how much room what each of a band holds takes once it is laid on the ground; none before that can be worked out. */
+export function laidOf(laidDown: Pick<LaidDown, "room" | "roomOnItsWay">, figureOf: (id: string) => CampFigure | null): Laid {
+  const laid = (id: string): Room => {
+    const figure = figureOf(id);
+    const room = figure ? laidDown.room(figure) : [];
+    return room === "waiting" ? [] : room;
+  };
+  const onItsWay: Laid["onItsWay"] = (id, stance) => {
+    const figure = figureOf(id);
+    return figure ? laidDown.roomOnItsWay(figure, stance) : [];
+  };
+  return Object.assign(laid, { onItsWay });
 }

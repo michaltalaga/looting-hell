@@ -39,12 +39,9 @@
   }
 }
 
-.after-battle-splash,
-.after-battle-title {
+.after-battle-splash {
   pointer-events: none;
   text-shadow: 0 2px 10px #000, 0 0 30px #000;
-}
-.after-battle-splash {
   position: absolute;
   inset: 0;
   display: grid;
@@ -56,19 +53,54 @@
 .after-battle-splash h1 {
   font-size: clamp(2.6rem, 9cqw, 6rem);
 }
-.after-battle-title {
-  position: absolute;
-  top: 18px;
-  left: 26px;
-  max-width: 440px;
-  display: grid;
-  gap: 2px;
+/* The mission's sheet hangs under the corner of the HUD where an admin has their tools. */
+.after-battle-side {
+  top: 66px;
+  pointer-events: none;
 }
-/* The outcome, and beside it who leads from now on. */
-@media (min-width: 701px) {
-  .app:has(.after-battle-title) {
-    --corner-taken: 60%;
+/* What is left for everybody: over the row of buttons, and what of them casts a shadow, and beside an open card. */
+.after-battle-room {
+  position: absolute;
+  inset: 0 0 96px;
+  visibility: hidden;
+}
+@container (min-width: 900px) {
+  .after-battle:has(.camp-card-slot) :is(.after-battle-room, .in-pictures) {
+    right: 396px;
   }
+}
+/* What came of the mission is written on its parchment. */
+.quest-outcome {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  text-wrap: balance;
+}
+.quest-outcome h1 {
+  margin: 2px 0 8px;
+  color: var(--ink);
+  font-weight: 400;
+  font-size: 2.5rem;
+  line-height: 1;
+}
+.in-pixels .quest-outcome h1 {
+  font: 42px/42px var(--pixel-quill-21);
+}
+.quest-outcome > .outcome-won {
+  color: #35500f;
+}
+.quest-outcome > .outcome-lost {
+  color: var(--ink-red);
+}
+.quest-succession {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid rgb(42 26 16 / 0.35);
+  color: var(--ink-red);
+}
+/* A sheet that would reach down to a large band, or in a low window to any, goes without the print. */
+.crowded > .after-battle-side .quest-picture {
+  display: none;
 }
 /* In the middle what is told, at the right the ways to hurry it: the middle gives way to them, never the other way. */
 .after-battle-bar {
@@ -175,40 +207,36 @@
   width: 100%;
   height: 100%;
 }
-/* Beside the title, as below it stand the heads of a large band. */
-.succession {
-  position: absolute;
-  top: 50%;
-  left: calc(100% + 24px);
-  translate: 0 -50%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: max-content;
-  padding: 8px 16px;
-  border: 1px solid #6b5230;
-  border-radius: 6px;
-  background: rgb(23 18 14 / 0.88);
-  color: var(--gold);
-  font-size: 1.25rem;
-}
-.succession > svg {
-  flex: none;
-}
-
-/* The whole report opens over the button at the foot of the screen. */
+/* The whole report opens in the middle of the screen, large enough to be read with ease. */
 .after-battle-onward {
   position: relative;
   flex: none;
 }
+/* The way on stands exactly in the middle, whatever is beside it. */
+.after-battle-onward > .tray-menu {
+  position: absolute;
+  left: calc(100% + 20px);
+}
 .after-battle-onward .tray-menu > .report-tray {
-  inset: auto 0 calc(100% + 10px) auto;
+  /* The screen contains it, so it is fixed in its middle, not in the window's. */
+  position: fixed;
+  z-index: 3;
+  inset: 0;
+  margin: auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
   overflow: visible;
-  width: min(780px, 92cqw);
-  max-height: calc(100cqh - 180px);
+  width: min(1120px, 92cqw);
+  height: fit-content;
+  max-height: calc(100cqh - 90px);
+  font-size: 1.2rem;
+}
+.report-tray :is(.small, .name) {
+  font-size: inherit;
+}
+.report-tray h3 {
+  font-size: 1.45rem;
 }
 .after-battle-onward .tray-menu > .report-tray[hidden] {
   display: none;
@@ -217,15 +245,15 @@
 .report-columns {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px 34px;
+  gap: 18px 44px;
   overflow-y: auto;
   min-height: 0;
 }
 .report-column {
   display: grid;
-  flex: 1 1 300px;
+  flex: 1 1 340px;
   align-content: start;
-  gap: 14px;
+  gap: 18px;
 }
 .report-part {
   display: grid;
@@ -243,25 +271,25 @@
 }
 .report-row {
   display: grid;
-  grid-template-columns: minmax(110px, 2fr) 5fr;
+  grid-template-columns: minmax(130px, 2fr) 5fr;
   gap: 10px;
   align-items: baseline;
 }
 
 /* Only one of the two titles is seen, and nothing asks for a click before there is something to click. What is told of one fighter is told alone. */
 .after-battle-splash,
-.after-battle-title,
+.after-battle-side,
 .after-battle-foot,
 .after-battle-speed,
 .after-battle .camp-overlay {
   transition: opacity 0.6s ease;
 }
 .after-battle:not([data-phase="opening"]) .after-battle-splash,
-[data-phase="opening"] :is(.after-battle-title, .after-battle-foot, .after-battle-speed, .camp-overlay),
-[data-phase="awaiting"] :is(.after-battle-title, .after-battle-foot),
-[data-phase="learnt"] :is(.after-battle-title, .after-battle-foot),
-[data-phase="looting"] .after-battle-title,
-[data-phase="learning"] .after-battle-title {
+[data-phase="opening"] :is(.after-battle-side, .after-battle-foot, .after-battle-speed, .camp-overlay),
+[data-phase="awaiting"] :is(.after-battle-side, .after-battle-foot),
+[data-phase="learnt"] :is(.after-battle-side, .after-battle-foot),
+[data-phase="looting"] .after-battle-side,
+[data-phase="learning"] .after-battle-side {
   opacity: 0;
 }
 [data-phase="opening"] :is(.after-battle-foot, .after-battle-speed, .camp-overlay),
@@ -279,8 +307,12 @@
 .name-tag {
   pointer-events: auto;
 }
-.name-tag {
+/* Whoever a click does nothing with just then isn't lit up either. */
+:is(.fate-tag, .name-tag)[aria-disabled="true"] {
   cursor: var(--cursor, default) !important;
+}
+.after-battle .covering.unlit::before {
+  pointer-events: none;
 }
 .fate-tag .plate,
 .name-tag .plate {
@@ -297,7 +329,7 @@
   color: var(--muted);
   opacity: 0;
 }
-.name-tag:hover .plate {
+.name-tag:is(:hover, .pointed, :focus-visible) .plate {
   opacity: 1;
 }
 .fate-tag .plate {
@@ -305,7 +337,7 @@
   transform-origin: 50% 0;
   margin-top: 2px;
 }
-.fate-tag:focus-visible {
+:is(.fate-tag, .name-tag):focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 4px;
 }
@@ -327,9 +359,6 @@
 }
 .plate {
   transition: opacity 0.4s ease;
-}
-.fate-tag[data-fate] {
-  cursor: var(--cursor, default) !important;
 }
 .fate-dead {
   --stamp: var(--blood);
@@ -369,7 +398,7 @@
   padding: 2px 12px 3px;
   font-size: 1.5rem;
 }
-.fate-tag:is(.looked-at, :hover) .fate-consequence {
+.fate-tag:is(.looked-at, :hover, .pointed) .fate-consequence {
   display: block;
 }
 
@@ -387,7 +416,7 @@
   color: var(--text);
   opacity: 1;
 }
-.name-tag:has(.learnt):not(:hover) .plate-name {
+.name-tag:has(.learnt):not(:hover, .pointed, :focus-visible) .plate-name {
   display: none;
 }
 .growth-learnt {
@@ -436,7 +465,7 @@
 .crowded .growth.learnt {
   min-width: 44px;
 }
-.crowded :not(:hover) > .plate :is(.growth-of, .growth-gain) {
+.crowded :not(:hover, .pointed) > .plate :is(.growth-of, .growth-gain) {
   display: none;
 }
 .crowded .risen .growth-levels strong {
@@ -483,7 +512,7 @@
 
 /* Where 3D can't be drawn: everybody side by side as pictures, as many rows as they need sharing the height there is. */
 .after-battle-view.in-pictures {
-  inset: 128px 20px 92px;
+  inset: 78px 20px 96px 344px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
   grid-auto-rows: minmax(110px, 1fr);
@@ -584,30 +613,22 @@
     flex-wrap: wrap;
     row-gap: 18px;
   }
-  /* The title stands under the gold and the options, on a shade of its own. */
-  .after-battle-title {
-    top: 0;
-    left: 0;
-    right: 0;
-    max-width: none;
-    padding: 72px 18px 40px;
-    background: linear-gradient(rgb(7 4 3 / 0.9) 55%, transparent);
+  .after-battle-room {
+    bottom: 158px;
   }
-  .succession {
+  .after-battle-onward {
+    flex-direction: column-reverse;
+    gap: 14px;
+  }
+  .after-battle-onward > .tray-menu {
     position: static;
-    translate: none;
-    margin-top: 8px;
-    font-size: 1.1rem;
   }
   .after-battle-hint {
     font-size: 1.15rem;
     text-align: center;
   }
   .after-battle-view.in-pictures {
-    inset: 190px 12px 158px;
+    inset: 290px 12px 158px;
     grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
-  }
-  .after-battle:has(.succession) .in-pictures {
-    top: 260px;
   }
 }

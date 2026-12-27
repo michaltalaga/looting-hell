@@ -4,7 +4,7 @@ import { pictureSlot } from "../camp/picture";
 import { el } from "../dom/elements";
 import { figureSvg } from "../games/figure";
 import type { Likeness } from "../camp/road/campLook";
-import type { AfterBattleView, AfterBattleViewMaker, Fought, Haul, Landed, Spoil } from "./afterBattleView";
+import type { AfterBattleView, AfterBattleViewMaker, Befalling, Fought, Haul, Landed, Spoil } from "./afterBattleView";
 import { scarred } from "./scarred";
 
 /** How tall a painted figure stands in for a picture that can't be taken, in pixels. */
@@ -27,7 +27,7 @@ class BandInPictures implements AfterBattleView {
     const sorted = [...fought.filter(({ fell }) => fell), ...fought.filter(({ fell }) => !fell)];
     this.places = new Map(sorted.map((each) => [each.id, { fought: each, element: el("div", { className: "fought-place" }, this.pictureOf(each, each, each.fell), each.tag) }]));
     this.element = el("div", { className: "after-battle-view in-pictures", attrs: { "data-view": "pictures", "data-state": "ready" } }, loot.length > 0 && sum, ...[...this.places.values()].map(({ element }) => element));
-    for (const { id, fate } of fought) if (fate) void this.showFate(id, fate);
+    for (const { id, fate } of fought) if (fate) this.showFate(id, fate);
   }
 
   awaitFate(fighterId: string): Promise<void> {
@@ -40,11 +40,11 @@ class BandInPictures implements AfterBattleView {
     // A picture has no light that could go with it.
   }
 
-  showFate(fighterId: string, fate: Fate): Promise<void> {
+  showFate(fighterId: string, fate: Fate): Befalling {
     const place = this.places.get(fighterId);
     place?.element.classList.add(`fate-${fate}`);
     if (place && !DOWN.has(fate)) place.element.firstElementChild?.replaceWith(this.pictureOf(place.fought, scarred(place.fought), false));
-    return Promise.resolve();
+    return { worded: Promise.resolve(), over: Promise.resolve() };
   }
 
   lookAtAll(): void {
@@ -66,7 +66,7 @@ class BandInPictures implements AfterBattleView {
   }
 
   finish(fates: ReadonlyMap<string, Fate>): void {
-    for (const [id, fate] of fates) void this.showFate(id, fate);
+    for (const [id, fate] of fates) this.showFate(id, fate);
     this.lookAtAll();
   }
 
