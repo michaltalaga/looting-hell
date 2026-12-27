@@ -34,7 +34,8 @@ const LIT_GROUND = 20_000;
 /** How many times as red as green and as blue a closed hex is at least when lit, which neither the brown ground nor the yellow light at the band's feet ever is, and pixels that must turn so. */
 const LIT_RED = 2.5;
 const LIT_CLOSED = 1_000;
-/** Pixels that turn as red at least once a guard in sight watches some of the ground in the small window. */
+/** The same for ground that a guard in sight watches, whose tint is thinner. How much of it is in the window is up to which way they look: some 30,000 pixels, or a tenth of that round one who has their back to the band. */
+const WATCHED_RED = 1.75;
 const LIT_WATCHED = 1_000;
 /** The border of the hex the mouse points at is nearly white with a touch of blue: how bright its green is at least, from 0 to 255. How far round the mouse it is looked for in the small window, in pixels, and how many of them must be its at least. */
 const BORDER_GREEN = 150;
@@ -439,13 +440,17 @@ test("the battlefield turns bright and grimdark again while the battle and the c
   }
 });
 
-/** How many pixels of the board are clearly green, as hexes free to walk on are lit, and how many clearly red, as closed ones are, once the page has drawn what was just done. */
-async function groundLit(page: Page): Promise<{ readonly green: number; readonly red: number }> {
+/** Whether a pixel is so many times as red as it is green and blue. */
+const isRedder = (red: number, green: number, blue: number, times: number) => red > CLEARLY && red > green * times && red > blue * times;
+
+/** How many pixels of the board are clearly green, as hexes free to walk on are lit, how many clearly red, as closed ones are, and how many at least as red as ground that a guard watches, once the page has drawn what was just done. */
+async function groundLit(page: Page): Promise<{ readonly green: number; readonly red: number; readonly watched: number }> {
   await framesDrawn(page);
   const picture = await page.screenshot({ clip: SMALL_BOARD, timeout: LAYOUT_ONLY.timeout });
   return {
     green: await countPixels(page, picture, (red, green, blue) => green > red + CLEARLY && green > blue + CLEARLY),
-    red: await countPixels(page, picture, (red, green, blue) => red > CLEARLY && red > green * LIT_RED && red > blue * LIT_RED),
+    red: await countPixels(page, picture, (red, green, blue) => isRedder(red, green, blue, LIT_RED)),
+    watched: await countPixels(page, picture, (red, green, blue) => isRedder(red, green, blue, WATCHED_RED)),
   };
 }
 
@@ -522,7 +527,7 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND);
       await expect(battle).toHaveAttribute("data-phase", "walking");
       await expect(page.getByTestId("hint")).toContainText("Click an enemy to attack");
-      await expect.poll(async () => (await groundLit(page)).red, DRAWN).toBeGreaterThan(unwatched.red + LIT_WATCHED);
+      await expect.poll(async () => (await groundLit(page)).watched, DRAWN).toBeGreaterThan(unwatched.watched + LIT_WATCHED);
       // How many of them come in sight at once is up to how fast the machine draws, as they walk about.
       const [name] = ((await news.textContent()) ?? "").split(/ and \d+ more| in sight/);
       const tag = page.locator(ENEMY_TAG).filter({ hasText: name }).first();
