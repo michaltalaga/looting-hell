@@ -77,73 +77,9 @@
   gap: 8px;
   padding: 12px;
   border: 1px solid var(--line-strong);
-  border-top: 3px solid var(--side);
+  border-top: 3px solid var(--gold);
   border-radius: 6px;
   background: rgba(23, 18, 14, 0.88);
-}
-.side-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.side-crest {
-  width: 26px;
-  height: 30px;
-  background: var(--side);
-  clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
-}
-.side-title {
-  font-weight: 600;
-  font-size: 1.3rem;
-  color: var(--text);
-}
-.side-warband {
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-.fighter-chips {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.fighter-chip {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  align-items: baseline;
-  gap: 8px;
-  padding: 3px 8px;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--side);
-  border-radius: 4px;
-  background: var(--card-dim);
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.fighter-chip.chosen {
-  border-color: var(--gold);
-  background: var(--gold-tag);
-}
-.fighter-chip.activity-down {
-  opacity: 0.5;
-}
-.chip-name {
-  font-weight: 600;
-  font-size: 0.9rem;
-}
-.chip-doing {
-  min-width: 52px;
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-.chip-wounds {
-  color: var(--ember-soft);
-  font-size: 0.8rem;
-  text-align: right;
-}
-.chip-wounds .lost {
-  color: var(--line-strong);
 }
 .wound-dot {
   display: inline-block;
@@ -178,10 +114,6 @@
   height: 100%;
   background: currentColor;
 }
-.chip-doing {
-  text-align: right;
-}
-
 .battle-hint-slot {
   position: absolute;
   left: 50%;

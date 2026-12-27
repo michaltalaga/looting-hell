@@ -30,41 +30,6 @@
   background: var(--gold-tag);
   color: var(--gold-tag-text);
 }
-.tactics-chip:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-/* A fighter's card: name and what it is doing on one line, its wounds left along the line below. */
-.tactics-chip {
-  grid-template-columns: 1fr auto;
-  grid-template-areas:
-    "name doing"
-    "wounds wounds";
-  row-gap: 2px;
-}
-.tactics-chip .chip-name {
-  grid-area: name;
-  white-space: nowrap;
-}
-.tactics-chip .chip-doing {
-  grid-area: doing;
-  white-space: nowrap;
-}
-.tactics-chip .chip-wounds {
-  grid-area: wounds;
-  display: flex;
-  align-items: center;
-  text-align: left;
-}
-.tactics-chip .wound-count {
-  margin-left: 0;
-}
-.tactics-chip .wound-bar {
-  flex: 1;
-}
-.tactics-chip:is(.standing-acting, .standing-underWay) .chip-doing {
-  color: var(--gold);
-}
 /* Under the band, and in sight however long that is: whom they see, and what picks them all. */
 .tactics-foot {
   position: sticky;
@@ -75,7 +40,8 @@
   gap: 8px;
   min-height: 44px;
   margin: -4px -12px -12px;
-  padding: 0 12px;
+  /* A button's strip is painted a little past the button. */
+  padding: 6px 14px 7px 12px;
   background: rgba(23, 18, 14, 0.94);
 }
 .tactics-foot .button {
@@ -183,8 +149,7 @@
     padding: 6px 8px;
   }
   .tactics .battle-title,
-  .tactics .tactics-turn,
-  .tactics .side-head {
+  .tactics .tactics-turn {
     display: none;
   }
   .tactics .tactics-heading {
@@ -228,22 +193,8 @@
   .tactics .tactics-enemies {
     font-size: 0.8rem;
   }
-  .tactics .fighter-chips {
-    flex-direction: row;
-  }
-  .tactics .tactics-chip {
-    /* One width for all, so the row stays still while what a fighter is doing changes. */
-    flex: 0 0 200px;
-    column-gap: 6px;
-    padding: 5px 8px;
-    font-size: 0.8rem;
-  }
-  .tactics .tactics-chip .chip-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
   .tactics .battle-hint-slot {
-    bottom: 102px;
+    bottom: 108px;
     width: 94%;
   }
   .tactics .battle-hint {

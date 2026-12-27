@@ -48,7 +48,6 @@ export interface TacticalViewModel {
   /** Whose turn it is, in a line. */
   readonly turn: string;
   readonly yourTurn: boolean;
-  readonly warbandName: string;
   readonly fighters: readonly TacticalFighterCard[];
   /** Picks the whole band at once, while it walks about freely; null while it doesn't. */
   readonly pickEverybody: TacticalAction | null;
@@ -113,7 +112,6 @@ const HEADINGS: Readonly<Record<TacticalPhase, (state: TacticalState) => string>
 /** What the turn-based battle's panels show, in words. */
 export function tacticalModel(snapshot: TacticalSnapshot): TacticalViewModel {
   const { state, sideId } = snapshot;
-  const side = state.battle.sides.find((candidate) => candidate.id === sideId);
   const yourTurn = state.phase === "fighting" && state.sideToAct === sideId && !snapshot.busy;
   const enemies = state.battle.fighters.filter((fighter) => fighter.sideId !== sideId && isStanding(fighter));
   const inSight = enemies.filter((enemy) => snapshot.seen.has(enemy.id)).length;
@@ -123,7 +121,6 @@ export function tacticalModel(snapshot: TacticalSnapshot): TacticalViewModel {
     heading: HEADINGS[state.phase](state),
     turn: turnLine(snapshot, yourTurn),
     yourTurn,
-    warbandName: side?.name ?? "",
     fighters: fightersOf(state, sideId).map((fighter) => card(fighter, snapshot)),
     pickEverybody: state.phase === "walking" ? pickEverybody(snapshot) : null,
     enemiesLabel: inSight === 0 ? "No enemy in sight" : `${inSight} ${inSight === 1 ? "enemy" : "enemies"} in sight`,
@@ -218,10 +215,10 @@ function actions({ state, busy, paused }: TacticalSnapshot, yourTurn: boolean): 
 
 function hint(snapshot: TacticalSnapshot, yourTurn: boolean): string {
   const { state } = snapshot;
-  if (state.phase === "walking") return snapshot.picked.size > 0 ? "Click where they are to go, or an enemy to attack. Shift and drag picks several." : "Click one of your fighters to pick them, or hold Shift and drag a box round several.";
+  if (state.phase === "walking") return snapshot.picked.size > 0 ? "Click where they are to go, or an enemy to attack. Shift and drag picks several, Tab the next one." : "Click one of your fighters to pick them, or hold Shift and drag a box round several.";
   if (state.phase === "over") return "";
   if (!yourTurn) return "The enemy acts. Fighters out of sight stay hidden.";
-  if (!state.activation) return "Choose one of your fighters who hasn't acted to act.";
+  if (!state.activation) return "Choose one of your fighters who hasn't acted to act. Tab goes to the next one.";
   return "Click a blue hex to walk there, or a red-marked enemy to strike; its tag shows the chance each attack hits.";
 }
 

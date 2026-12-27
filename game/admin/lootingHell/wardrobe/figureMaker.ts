@@ -36,6 +36,7 @@ export function figureMaker(files: FigureFiles, blender: Blender, script: string
       try {
         await make(figure, (line) => Date.now() - started > USUAL_MS && say(`${making} ${line}`));
         changed.add(figure.id);
+        await files.dropPortraits(figure);
       } catch (error) {
         failures.push(`${figure.owner}: ${error instanceof Error ? error.message : String(error)}`);
       }

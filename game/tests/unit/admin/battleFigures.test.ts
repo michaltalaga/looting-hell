@@ -16,6 +16,7 @@ const WARBAND = "src/themes/lootingHell/content/warbands/mad-megs-mob.json";
 const EQUIPMENT = "src/themes/lootingHell/content/equipment.json";
 const LIST = "src/themes/trialBattle/content/dressedFigures.json";
 const PICTURES = "src/themes/lootingHell/campPictures/3d/trial/dressed/smooth";
+const PORTRAITS = "src/themes/lootingHell/portraits/trial/dressed";
 const MODELS = "public/models/trial/dressed";
 const MADE_FROM = `${MODELS}/sculpted/made.json`;
 
@@ -38,7 +39,7 @@ describe("the game's models of its dressed figures", () => {
   beforeEach(() => {
     game = mkdtempSync(join(tmpdir(), "figures-"));
     for (const folder of ["parts", "warbands", "villagers", "figures"]) cpSync(join(GAME, "src/themes/lootingHell/content", folder), join(game, "src/themes/lootingHell/content", folder), { recursive: true });
-    for (const folder of ["public/models/parts", "public/models/wardrobe", MODELS, PICTURES]) emptyCopy(game, folder);
+    for (const folder of ["public/models/parts", "public/models/wardrobe", MODELS, PICTURES, PORTRAITS]) emptyCopy(game, folder);
     for (const file of [EQUIPMENT, LIST, MADE_FROM]) cpSync(join(GAME, file), join(game, file));
     files = new FigureFiles(game);
   });
@@ -100,6 +101,9 @@ describe("the game's models of its dressed figures", () => {
     expect(readFileSync(inGame(`${MODELS}/smooth/rioter.glb`), "utf8")).toContain("as it is now");
     expect(readdirSync(inGame(PICTURES)).filter((name) => name.startsWith("rioter"))).toEqual([]);
     expect(existsSync(inGame(`${PICTURES}/ringer.webp`))).toBe(true);
+    const portraits = readdirSync(inGame(PORTRAITS), { recursive: true }).map(String);
+    expect(portraits.filter((name) => name.includes("rioter"))).toEqual([]);
+    expect(portraits).toContain(join("sculpted", "ringer.webp"));
     // Nothing of the making is left beside the models, and asked again there is nothing to do.
     expect(readdirSync(inGame(MODELS)).toSorted()).toEqual(readdirSync(join(GAME, MODELS)).toSorted());
     await run();
@@ -128,6 +132,8 @@ describe("the game's models of its dressed figures", () => {
     expect(made).toEqual([]);
     expect(((json(LIST)["rioter"] as JsonObject)["smooth"] as { held: { model: string }[] }).held[0]?.model).not.toBe(held?.model);
     expect(existsSync(inGame(`${PICTURES}/rioter.webp`))).toBe(false);
+    // Nobody holds anything in a portrait.
+    expect(existsSync(inGame(`${PORTRAITS}/smooth/rioter.webp`))).toBe(true);
   });
 
   it("are all tried, one that fails told of by whose it is and left to be made the next time", async () => {

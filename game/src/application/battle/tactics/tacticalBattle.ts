@@ -8,7 +8,7 @@ import { bestStrike } from "../../../domain/battle/strikes";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { BattleNews, TacticalFact, TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
-import { fightersOf } from "../../../domain/battle/tacticalState";
+import { fightersOf, isInFight } from "../../../domain/battle/tacticalState";
 import { enemiesWithinReach, walksOf } from "../../../domain/battle/walks";
 import type { FighterKind, FighterKinds } from "../../../domain/model/fighterKind";
 import type { EventBus, Unsubscribe } from "../../../domain/ports/eventBus";
@@ -86,6 +86,8 @@ export class TacticalBattle {
   private readonly deps: TacticalBattleDeps;
   /** Who goes where the player points next, while they walk about freely. */
   private picked: ReadonlySet<BattleFighterId>;
+  /** Whom the player chose last: the next fighter is the one after them. */
+  private lastChosen: BattleFighterId | null = null;
   /** Whether the player has stopped time: they may only while nobody fights. */
   private paused = false;
   private notice: string | null = null;
@@ -210,6 +212,9 @@ export class TacticalBattle {
       case "chooseFighter":
         this.choose(intent.fighterId, intent.add);
         break;
+      case "nextFighter":
+        this.chooseNext(intent.back ? -1 : 1);
+        break;
       case "pickFighters":
         this.pick(intent.fighterIds, intent.add);
         break;
@@ -303,11 +308,25 @@ export class TacticalBattle {
   /** Picks a fighter to send about, or, in a fight, makes them the one acting. */
   private choose(fighterId: BattleFighterId, add = false): void {
     if (this.state.phase !== "walking") {
-      this.dispatch({ type: "activate", sideId: this.deps.sideId, fighterId });
+      if (this.dispatch({ type: "activate", sideId: this.deps.sideId, fighterId })) this.lastChosen = fighterId;
       return;
     }
+    this.lastChosen = fighterId;
     if (add && this.picked.has(fighterId)) this.picked = new Set([...this.picked].filter((id) => id !== fighterId));
     else this.pick([fighterId], add);
+  }
+
+  /** Chooses whoever comes this many places after the last one chosen, in the order of the band and round again, among those who can still do something. */
+  private chooseNext(step: 1 | -1): void {
+    const { state } = this;
+    const band = fightersOf(state, this.deps.sideId);
+    const canAct = (fighter: BattleFighter) => (state.phase === "walking" ? isStanding(fighter) : isInFight(state, fighter) && !state.spent.includes(fighter.id));
+    const last = band.findIndex(({ id }) => id === (this.playerActing()?.id ?? this.lastChosen));
+    // With nobody chosen yet, the first one comes next, and the last one before.
+    const from = last < 0 && step < 0 ? 0 : last;
+    const after = band.map((_, index) => band[(from + step * (index + 1) + band.length * 2) % band.length] as BattleFighter);
+    const next = after.find(canAct);
+    if (next) this.choose(next.id);
   }
 
   /** Picks those of the player's own among these who can still go anywhere. */

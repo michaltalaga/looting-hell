@@ -1,3 +1,4 @@
+import type { FighterFigure } from "../battle/fighterFigure";
 import type { CampPictures, PictureRoom, PictureSize } from "./campScene";
 import { fighterPictureName, relicPictureName } from "./pictureNames";
 import type { CampLook, Likeness } from "./road/campLook";
@@ -6,6 +7,11 @@ import type { CampLook, Likeness } from "./road/campLook";
 export interface PictureTaker {
   fighter(look: CampLook, fighter: Likeness, wounded: boolean, room: PictureSize | null): Promise<string | null>;
   relic(look: CampLook, lootId: string, room: PictureSize | null): Promise<string | null>;
+}
+
+/** Takes a portrait of a figure, its head and shoulders, whenever it is told to. */
+export interface PortraitTaker {
+  portrait(figure: FighterFigure): Promise<string | null>;
 }
 
 /** Whether one picture serves every place it is shown in, made smaller there, or each is taken for places of one size, as pixel art must be for its pixels to stay whole. */

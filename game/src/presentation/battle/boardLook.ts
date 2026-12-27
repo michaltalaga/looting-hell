@@ -22,4 +22,6 @@ export interface BoardLook extends LookChoice {
   /** The board as this look shows it, where that isn't as the battle has it: on other ground, or in another light. The same board must always give the same one. */
   readonly boardAs?: (board: Board) => Board;
   readonly figureOf: (order: FigureOrder) => FighterFigure | null;
+  /** The address of a figure's portrait, its head and shoulders as this look draws them; null for one with none, and none at all where the look has no portraits. */
+  readonly portraitOf?: (figure: FighterFigure) => string | null;
 }

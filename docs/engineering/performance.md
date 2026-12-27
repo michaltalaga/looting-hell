@@ -15,7 +15,7 @@ These techniques belong to the presentation provider, so game code never deals w
 
 A screen opens whole and at once. What would come in piece by piece is made ready before, or kept out of sight until all of it is there.
 
-- **A picture of a model is made ahead** (`npm run bake:pictures`), never taken in the browser as a card is shown: that needs the 3D engine, the whole model and a second set-up of the graphics card for each. Taking one live is only the way out where none was made.
+- **A picture of a model is made ahead** (`npm run bake:pictures`; the camp's cards and the portraits of a battle alike), never taken in the browser as a card is shown: that needs the 3D engine, the whole model and a second set-up of the graphics card for each. Taking one live is only the way out where none was made.
 - **The browser keeps every file for good.** A built script, picture or model is served under a name that changes with its content, so the next visit asks for nothing. The game's code names models as they lie in `public/`, and only the entry points look up where each is served.
 - **An update takes no file away.** A game left open goes on loading the scripts and models of its own version, so each version's files are put in a bucket before it goes live, and the Worker looks there for what the live version lacks. "Not found" is never kept by the browser: while an update spreads, a file may be missing for a second.
 - **A page has all its code soon after it opens.** The server on one's own computer keeps no older version, so code fetched later, after a pull, wouldn't fit the page: the camp fetches the battles' code as soon as it has its own.

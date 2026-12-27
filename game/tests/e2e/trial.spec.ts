@@ -34,6 +34,8 @@ const LIT_GROUND = 20_000;
 /** How many times as red as green and as blue a closed hex is at least when lit, which neither the brown ground nor the yellow light at the band's feet ever is, and pixels that must turn so. */
 const LIT_RED = 2.5;
 const LIT_CLOSED = 1_000;
+/** How far from the middle of the board somebody the view has gone to may be, sideways, in pixels. */
+const NEAR_MIDDLE = 10;
 /** A box drawn round the first of the band and whoever stands beside them, from the tag over their head, and how far ahead of it they are sent, in pixels. */
 const BOX = { aside: 200, above: 20, below: 160 };
 const AHEAD = 180;
@@ -246,10 +248,25 @@ test("in open country the band is walked about before anybody is met: by ones, b
   await expect(picked(page)).toHaveCount(OPENING_BAND);
   await expect(page.getByRole("button", { name: "Pick all" })).toBeDisabled();
 
+  // Everybody has a portrait: a click picks one, Tab the next and with Shift the one before, a double click brings one into the middle.
+  const portraits = page.locator(".tactics-chip");
+  await expectPicturesShown(portraits.locator("img"));
+  await expect(portraits.locator("img")).toHaveCount(OPENING_BAND);
+  await tagOfMiddle(page);
+  for (const [key, index] of [["Tab", 1], ["Shift+Tab", 0], ["Shift+Tab", OPENING_BAND - 1]] as const) {
+    await page.keyboard.press(key);
+    await expect(picked(page)).toHaveCount(1);
+    await expect(portraits.nth(index)).toHaveAttribute("aria-pressed", "true");
+  }
+  const board = (await page.getByTestId("battlefield").boundingBox(DRAWN))!;
+  await portraits.last().dblclick();
+  expect(Math.abs((await whereItStops(page, page.getByTestId("fighter-tag"))).x - (board.x + board.width / 2))).toBeLessThanOrEqual(NEAR_MIDDLE);
+
   // One, then one more, then those in a box drawn round some of them, then all.
+  await portraits.first().dblclick();
   const tag = await whereItStops(page, await tagOfMiddle(page));
   await expect(picked(page)).toHaveCount(1);
-  await page.locator(".tactics-chip").nth(1).click({ modifiers: ["Shift"] });
+  await portraits.nth(1).click({ modifiers: ["Shift"] });
   await expect(picked(page)).toHaveCount(2);
   await page.keyboard.down("Shift");
   await page.mouse.move(tag.x - BOX.aside, tag.y - BOX.above);
@@ -268,7 +285,7 @@ test("in open country the band is walked about before anybody is met: by ones, b
   await expect(page.getByTestId("turn")).toHaveText("Paused");
   await page.mouse.click(tag.x, tag.y - AHEAD);
   await expect(chips(page, "underWay")).toHaveCount(boxed);
-  await page.locator(".tactics-chip").first().click();
+  await portraits.first().click();
   expect(apart(await whereItStops(page, page.getByTestId("fighter-tag")), tag)).toBeLessThanOrEqual(1);
   await page.getByRole("button", { name: "Go on" }).click();
   await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND, ENEMY_TURN);

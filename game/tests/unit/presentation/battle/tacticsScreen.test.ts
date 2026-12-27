@@ -32,8 +32,9 @@ const lookNamed = (id: string): BoardLook => ({
   picture: null,
   stage: (engine) => new GridBattleStage(engine, read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), ground: slabGround((board) => new HexSpace(board)), atmosphere: stillAir }),
   figureOf: ({ look, fitOf }) => (look ? figureOf(look, modelUrl, fitOf) : null),
+  portraitOf: ({ body }) => (id === "bare" ? null : `${id}/${body}.webp`),
 });
-const LOOKS = [lookNamed("plain"), lookNamed("other")];
+const LOOKS = [lookNamed("plain"), lookNamed("other"), lookNamed("bare")];
 const WIDTH = 800;
 const HEIGHT = 600;
 
@@ -168,6 +169,63 @@ describe("the hex battle's screen", () => {
     const drawn = vi.spyOn(screen.stage, "draw");
     screen.frame(0.016);
     expect(drawn.mock.lastCall?.[0].bound).toHaveLength(2);
+  });
+
+  it("shows each of the band by a portrait as the battle is drawn, or by how their name begins, in the same place whatever becomes of them", () => {
+    const portraits = () => [...root.querySelectorAll(".tactics-chip .portrait")].map((portrait) => portrait.querySelector("img")?.getAttribute("src") ?? portrait.textContent);
+    const drawnAs = (look: string) => own().map((fighter) => `${look}/${screen["figureOf"](fighter)?.body}.webp`);
+    const places = own().map(chipOf);
+    expect(portraits()).toEqual(drawnAs("plain"));
+    screen.wear(LOOKS[1] as BoardLook);
+    expect(portraits()).toEqual(drawnAs("other"));
+    screen.wear(LOOKS[2] as BoardLook);
+    expect(portraits()).toEqual(own().map(({ name }) => name[0]));
+    begin(tactics.battle);
+    places[0]?.click();
+    button("End activation").click();
+    expect(own().map(chipOf)).toEqual(places);
+    expect(places[0]?.className).toContain("standing-spent");
+    expect(places[0]?.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("says who is picked, or pointed at, and what they do, and goes to one on the board at a double click", async () => {
+    await untilReady();
+    const [first, second] = own() as [BattleFighter, BattleFighter];
+    const caption = () => [...(root.querySelector(".portraits-caption")?.children ?? [])].map(({ textContent }) => textContent);
+    expect(caption()).toEqual([`${own().length} picked`, ""]);
+    chipOf(first).click();
+    expect(caption()).toEqual([first.name, "Waits"]);
+    chipOf(second).dispatchEvent(new Event("pointerenter"));
+    expect(caption()).toEqual([second.name, "Waits"]);
+    chipOf(second).dispatchEvent(new Event("pointerleave"));
+    expect(caption()).toEqual([first.name, "Waits"]);
+    screen.frame(0.1);
+    chipOf(second).dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    for (let frame = 0; frame < 20; frame += 1) screen.frame(0.1);
+    expect(screen.stage.sight?.aim).toEqual(second.at);
+    expect(picked()).toEqual([first.id]);
+  });
+
+  it("goes on to the next fighter by Tab and back by Shift and Tab, on the board or after a click on a portrait, and leaves Tab alone among the buttons", async () => {
+    await untilReady();
+    const [first, second] = own() as [BattleFighter, BattleFighter];
+    const press = (on: Element, how: KeyboardEventInit = {}) => {
+      const event = new KeyboardEvent("keydown", { code: "Tab", bubbles: true, cancelable: true, ...how });
+      on.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(press(canvas())).toBe(true);
+    expect(picked()).toEqual([first.id]);
+    expect(press(document.body)).toBe(true);
+    expect(picked()).toEqual([second.id]);
+    expect(press(canvas(), { shiftKey: true })).toBe(true);
+    expect(picked()).toEqual([first.id]);
+    expect(press(button("Pick all"))).toBe(false);
+    expect(press(canvas(), { ctrlKey: true })).toBe(false);
+    expect(picked()).toEqual([first.id]);
+    const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    chipOf(second).dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
   });
 
   it("picks everybody in a box drawn with Shift held, and one on the board by a click, others beside them with Shift", async () => {

@@ -2,10 +2,18 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { everyCampPicture } from "../../../src/composition/everyCampPicture";
-import { STUDIO_RECIPE } from "../../../src/presentation/camp/babylon/campStudio";
+import { everyPortrait } from "../../../src/composition/everyPortrait";
+import { GAME_LOOKS } from "../../../src/composition/gameLooks";
+import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
+import { injured } from "../../../src/presentation/battle/injuredFigure";
+import { portraitName } from "../../../src/presentation/battle/portraitName";
+import { PORTRAIT_RECIPE, STUDIO_RECIPE } from "../../../src/presentation/camp/babylon/campStudio";
 import type { Likeness } from "../../../src/presentation/camp/road/campLook";
 import { CAMP_PICTURES } from "../../../src/themes/lootingHell/campPictures";
 import MADE from "../../../src/themes/lootingHell/campPictures/3d/made.json";
+import { PORTRAITS } from "../../../src/themes/lootingHell/portraits";
+import PORTRAITS_MADE from "../../../src/themes/lootingHell/portraits/made.json";
+import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { whoIsIn } from "../presentation/camp/campFixtures";
 import { fingerprint } from "../../../tools/campPictures/madeFrom.ts";
@@ -21,6 +29,27 @@ describe("the camp's pictures made ahead", () => {
   it("shows the models as they are now: after changing one, run npm run bake:pictures", () => {
     const outOfDate = pictures.filter(({ name, models, posed }) => (MADE as Readonly<Record<string, string>>)[name] !== fingerprint({ models, posed, recipe: STUDIO_RECIPE }, PUBLIC));
     expect(outOfDate.map(({ name }) => name)).toEqual([]);
+  });
+
+  it("has every portrait a battle may show, none that none shows, each of its model as it is now", () => {
+    const wanted = everyPortrait(LOOTING_HELL, TRIAL_BANDS);
+    expect([...PORTRAITS.keys()].sort()).toEqual(wanted.map(({ name }) => name).sort());
+    const outOfDate = wanted.filter(({ name, models, posed }) => (PORTRAITS_MADE as Readonly<Record<string, string>>)[name] !== fingerprint({ models, posed, recipe: PORTRAIT_RECIPE }, PUBLIC));
+    expect(outOfDate.map(({ name }) => name)).toEqual([]);
+  });
+
+  it("has a portrait for every fighter type of the player's in every look of the game, whole and with an eye lost", () => {
+    const kinds = [...LOOTING_HELL.warbandTypes, ...TRIAL_BANDS].flatMap(({ recruits }) => recruits);
+    for (const { figures } of GAME_LOOKS) {
+      for (const { figure } of kinds) {
+        const drawn = figure ? TRIAL_FIGURES[figures](figure) : null;
+        if (!drawn) continue;
+        const [whole, hurt] = [portraitName(drawn), portraitName(injured(drawn, ["lost-eye", "smashed-leg"]))];
+        expect(PORTRAITS.has(whole), whole).toBe(true);
+        expect(PORTRAITS.has(hurt), hurt).toBe(true);
+        expect(hurt).toBe(drawn.marks ? `${whole}-lost-eye` : whole);
+      }
+    }
   });
 
   it("is made again when a model, the way a fighter holds things or the studio changes", () => {

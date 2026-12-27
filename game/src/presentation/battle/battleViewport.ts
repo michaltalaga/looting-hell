@@ -18,12 +18,13 @@ const MS_PER_SECOND = 1000;
 const PAN_SPEED = 14;
 const TURN_SPEED = 1.6;
 const ZOOM_SPEED = 1.2;
+
 /** What the player does on the board, beyond moving the camera; where it takes boxes, one is drawn with Shift held. */
 export interface BoardInput extends Partial<BoxInput> {
   /** A press that didn't drag, at these canvas pixels, with Shift held or not. */
   click(x: number, y: number, add: boolean): void;
-  /** A key the camera doesn't use was pressed on the board; true when it was used, so the page doesn't act on it too. */
-  key(code: string): boolean;
+  /** A key the camera doesn't use was pressed on the board, with Shift held or not; true when it was used, so the page doesn't act on it too. */
+  key(code: string, shift: boolean): boolean;
   /** Keys that do something for as long as they are down, which the screen asks about (see `isHeld`). */
   readonly holdable: readonly string[];
 }
@@ -50,7 +51,7 @@ export class BattleViewport<Stage extends BoardStage> {
   private readonly stopListening: readonly (() => void)[];
   private input: BoardInput | null = null;
 
-  /** `keysFrom` is where held keys are heard: the board alone, or the whole page where nothing else needs them, so that they work after a click on a panel too. */
+  /** `keysFrom` is where keys are heard: the board alone, or the whole page where nothing else needs them, so that they work after a click on a panel too. */
   constructor(makeEngine: EngineFactory, makeStage: StageFactory<Stage>, keysFrom?: GlobalEventHandlers) {
     this.canvas = el("canvas", { className: "battle-canvas", attrs: { "data-testid": "battlefield", tabindex: "0" } });
     this.tags = el("div", { className: "battle-tags" });
@@ -64,8 +65,10 @@ export class BattleViewport<Stage extends BoardStage> {
     const box = new PickBox(this.canvas, () => this.input);
     this.box = box.element;
     listenForClicks(this.canvas, (event) => this.input?.click(event.offsetX, event.offsetY, event.shiftKey));
-    this.canvas.addEventListener("keydown", (event) => this.keyDown(event));
+    const listening = new AbortController();
+    (keysFrom ?? this.canvas).addEventListener("keydown", (event) => this.keyDown(event), { signal: listening.signal });
     this.stopListening = [
+      () => listening.abort(),
       listenForDrags(this.canvas, this.hand, box),
       hearHeldKeys(this.keys, { view: View, from: keysFrom ?? this.canvas, holdable: () => this.input?.holdable ?? [] }),
     ];
@@ -151,10 +154,11 @@ export class BattleViewport<Stage extends BoardStage> {
     this.stage.zoom(zoom * ZOOM_SPEED * seconds);
   }
 
-  /** A key pressed on the board that isn't one to hold is passed on. */
+  /** A key that isn't one to hold is passed on, pressed on the board or while nothing on the page has the keys. */
   private keyDown(event: KeyboardEvent): void {
-    const { code } = event;
-    if (!movesCamera(code) && !this.input?.holdable.includes(code) && this.input?.key(code)) event.preventDefault();
+    const { code, target, shiftKey, ctrlKey, metaKey } = event;
+    if ((target !== this.canvas && target !== this.canvas.ownerDocument.body) || ctrlKey || metaKey) return;
+    if (!movesCamera(code) && !this.input?.holdable.includes(code) && this.input?.key(code, shiftKey)) event.preventDefault();
   }
 }
 

@@ -11,10 +11,10 @@ import { TRIAL_FIGURES } from "./trialFigures";
 
 /** The 3D engine and what the camp draws with it, loaded when first needed. */
 const campIn3D = () => import("../presentation/camp/babylon/webglRoadCamp");
-type Camp = Awaited<ReturnType<typeof campIn3D>>;
+type Camp = Pick<Awaited<ReturnType<typeof campIn3D>>, "smoothArt" | "pixelArt" | "drawnArt">;
 
-/** What draws the camp in a look. */
-const artOf = (look: DrawnLook) => ({ smoothArt, pixelArt, drawnArt }: Camp): CampArt => {
+/** What draws the camp in a look, and takes the pictures of who is in it. */
+export const artOf = (look: DrawnLook) => ({ smoothArt, pixelArt, drawnArt }: Camp): CampArt => {
   if (look.manner === "3d") return smoothArt;
   return look.manner === "drawn" ? drawnArt(look.squares) : pixelArt(look.squares);
 };

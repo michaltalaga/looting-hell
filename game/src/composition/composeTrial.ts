@@ -13,6 +13,7 @@ import { slabGround } from "../presentation/battle/babylon/slabGround";
 import type { BoardLook } from "../presentation/battle/boardLook";
 import type { OpeningSight } from "../presentation/battle/boardSight";
 import { SightKeeper } from "../presentation/battle/boardSight";
+import { portraitName } from "../presentation/battle/portraitName";
 import type { MoodChoice } from "../presentation/battle/tactics/moodPicker";
 import type { PlaceChoice } from "../presentation/battle/tactics/placePicker";
 import { grimBoard } from "../presentation/battle/grimBoard";
@@ -20,6 +21,7 @@ import { grimScenery } from "../presentation/battle/grimScenery";
 import { injured } from "../presentation/battle/injuredFigure";
 import type { TrialFigures } from "../presentation/battle/trialFigure";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
+import { PORTRAITS } from "../themes/lootingHell/portraits";
 import { STAND_IN_FIGURE } from "../themes/trialBattle/dressedModels";
 import { TRIAL_BANDS, TRIAL_WEAPONS } from "../themes/trialBattle/trialBands";
 import { TRIAL_TERRAINS } from "../themes/trialBattle/trialTerrains";
@@ -120,6 +122,7 @@ function drawing(look: BoardLook, figures: TrialFigures): BoardLook {
       const figure = (order.figure ? figures(order.figure) : null) ?? look.figureOf(order) ?? figures(STAND_IN_FIGURE);
       return figure && injured(figure, order.fighter.lastingInjuries);
     },
+    portraitOf: (figure) => PORTRAITS.get(portraitName(figure)) ?? null,
   };
 }
 

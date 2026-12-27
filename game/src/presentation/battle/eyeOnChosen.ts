@@ -16,10 +16,16 @@ interface Glide {
   leftAt: Sight | null;
 }
 
-/** Brings whoever is chosen into view, whatever draws the board: once, as they are chosen, and only where they stand near the picture's edge or past it. A player who moves the view meanwhile has it. */
+/** Brings whoever is chosen into view, whatever draws the board: once, as they are chosen, and only where they stand near the picture's edge or past it, or whenever the player asks for somebody. A player who moves the view meanwhile has it. */
 export class EyeOnChosen {
   private chosen: string | null = null;
   private glide: Glide | null = null;
+  private asked: BattleFighter | null = null;
+
+  /** Goes to this fighter in the next frame, wherever they are in the picture. */
+  goTo(fighter: BattleFighter): void {
+    this.asked = fighter;
+  }
 
   /** One frame: `chosen` are those to look at now. Those chosen before the board is first seen leave the view it opens with. */
   frame(seconds: number, stage: BoardStage, chosen: readonly BattleFighter[], width: number, height: number): void {
@@ -28,7 +34,10 @@ export class EyeOnChosen {
     const isNew = this.chosen !== null && key !== this.chosen;
     if (!sight || isNew || this.chosen === null) this.chosen = key;
     if (!sight) return;
-    if (isNew && chosen.length > 0) this.glide = isWellInView(stage, sight, chosen, width, height) ? null : { from: sight, to: { ...sight, aim: middleOf(chosen) }, passed: 0, leftAt: sight };
+    const goesTo = this.asked ? [this.asked] : isNew && chosen.length > 0 && !isWellInView(stage, sight, chosen, width, height) ? chosen : [];
+    if (goesTo.length > 0) this.glide = { from: sight, to: { ...sight, aim: middleOf(goesTo) }, passed: 0, leftAt: sight };
+    else if (isNew && chosen.length > 0) this.glide = null;
+    this.asked = null;
     this.goOn(seconds, stage, sight);
   }
 

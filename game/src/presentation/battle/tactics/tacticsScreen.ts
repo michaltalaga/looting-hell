@@ -1,7 +1,7 @@
 import type { Aim, TacticalBattle } from "../../../application/battle/tactics/tacticalBattle";
 import type { BattleHistoryModel } from "../../../application/battle/tactics/battleHistory";
 import type { TacticalIntent } from "../../../application/battle/tactics/tacticalIntent";
-import type { TacticalBanner, TacticalFighterCard, TacticalViewModel } from "../../../application/battle/tactics/tacticalModel";
+import type { TacticalBanner, TacticalViewModel } from "../../../application/battle/tactics/tacticalModel";
 import type { TacticalView } from "../../../application/battle/tactics/tacticalView";
 import type { BattleFighter, BattleFighterId, BattleState } from "../../../domain/battle/battleState";
 import type { Board } from "../../../domain/battle/board";
@@ -28,14 +28,13 @@ import { FightSign } from "../opening/fightSign";
 import { StylePicker } from "../stylePicker";
 import { BattleHistoryTray } from "./battleHistoryTray";
 import { EndTray } from "./endTray";
+import { FighterPortraits } from "./fighterPortraits";
 import "../../dom/styles.css";
 import "../../dom/uiKit.css";
 import "../battleScreen.css";
 import "./tactics.css";
 
 const PERCENT = 100;
-/** The colour of the player's crest, the gold their fighters' light is of. */
-const CREST_COLOUR = "#e0a43a";
 
 /** What a turn-based battle's screen draws besides the battle: its grid, and the scenery and parts its models need. */
 export interface TacticsScene {
@@ -55,7 +54,7 @@ export interface TacticsScene {
 export class TacticsScreen implements TacticalView {
   private readonly element: HTMLElement;
   private readonly viewport: BattleViewport<GridStage>;
-  private readonly slots: Record<"bar" | "panel" | "hint" | "banner", HTMLElement>;
+  private readonly slots: Record<"bar" | "hint" | "banner", HTMLElement>;
   private readonly drawn = new Map<string, string>();
   private readonly figures = new Map<string, FighterFigure | null>();
   private readonly lookSlot: HTMLElement;
@@ -64,6 +63,7 @@ export class TacticsScreen implements TacticalView {
   private readonly endTray = new EndTray((intent) => this.emit(intent));
   private readonly history = new BattleHistoryTray();
   private readonly eye = new EyeOnChosen();
+  private readonly portraits = new FighterPortraits({ emit: (intent) => this.emit(intent), goTo: (fighterId) => this.goTo(fighterId), portraitOf: (fighterId) => this.portraitOf(fighterId) });
   private look: BoardLook;
   private scene: TacticsScene | null = null;
   private stopListening: Unsubscribe | null = null;
@@ -83,14 +83,13 @@ export class TacticsScreen implements TacticalView {
     this.adminSlot = adminTools("battle-options-slot battle-admin trays-left");
     this.slots = {
       bar: el("div", { className: "battle-bar-slot" }),
-      panel: el("div", { className: "side-slot first" }),
       hint: el("div", { className: "battle-hint-slot" }),
       banner: el("div", { className: "tactics-banner-slot" }),
     };
     const { canvas, box, tags, frameRate } = this.viewport;
-    this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, box, tags, this.slots.bar, this.slots.panel, this.slots.hint, this.slots.banner, frameRate);
+    this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, box, tags, this.slots.bar, el("div", { className: "side-slot first" }, this.portraits.element), this.slots.hint, this.slots.banner, frameRate);
     root.append(this.element);
-    this.viewport.attach({ click: (x, y, add) => this.clickAt(x, y, add), canBox: () => this.scene?.battle.state.phase === "walking", boxed: (area) => this.pickWithin(area), key: (code) => this.key(code), holdable: [SHOWS_MORE] });
+    this.viewport.attach({ click: (x, y, add) => this.clickAt(x, y, add), canBox: () => this.scene?.battle.state.phase === "walking", boxed: (area) => this.pickWithin(area), key: (code, shift) => this.key(code, shift), holdable: [SHOWS_MORE] });
   }
 
   /** The board as drawn now. */
@@ -145,7 +144,7 @@ export class TacticsScreen implements TacticalView {
     this.showEndTray(model.endByHand);
     if (model.history) this.offerHistory(model.history);
     this.put("bar", [model.title, model.heading, model.turn, model.actions, model.retreat], () => this.bar(model));
-    this.put("panel", [model.fighters, model.enemiesLabel, model.pickEverybody, model.warbandName], () => this.panel(model));
+    this.portraits.show(model);
     this.put("hint", [model.hint, model.notice, model.newsLine], () =>
       el(
         "div",
@@ -262,6 +261,7 @@ export class TacticsScreen implements TacticalView {
     this.look = look;
     this.figures.clear();
     this.viewport.restage(look.stage);
+    this.portraits.redraw();
     if (this.scene) this.expectEverybody(this.scene);
   }
 
@@ -280,6 +280,21 @@ export class TacticsScreen implements TacticalView {
       this.figures.set(key, this.look.figureOf({ fighter, warbandTypeId, figure: kind?.figure ?? null, look: kind?.look ?? null, fitOf }));
     }
     return this.figures.get(key) ?? null;
+  }
+
+  private fighterBy(fighterId: BattleFighterId): BattleFighter | undefined {
+    return this.scene?.battle.state.battle.fighters.find(({ id }) => id === fighterId);
+  }
+
+  private portraitOf(fighterId: BattleFighterId): string | null {
+    const fighter = this.fighterBy(fighterId);
+    const figure = fighter ? this.figureOf(fighter) : null;
+    return (figure && this.look.portraitOf?.(figure)) ?? null;
+  }
+
+  private goTo(fighterId: BattleFighterId): void {
+    const fighter = this.fighterBy(fighterId);
+    if (fighter) this.eye.goTo(fighter);
   }
 
   private readonly emit = (intent: TacticalIntent): void => this.scene?.battle.handle(intent);
@@ -303,8 +318,12 @@ export class TacticsScreen implements TacticalView {
     this.emit({ type: "pickFighters", fighterIds: within.map(({ fighterId }) => fighterId) });
   }
 
-  /** Space stops time and has it go on while nobody fights; in a fight, Space or Enter ends the activation of the fighter acting. */
-  private key(code: string): boolean {
+  /** Tab chooses the next fighter, with Shift the one before. Space stops time and has it go on while nobody fights; in a fight, Space or Enter ends the activation of the fighter acting. */
+  private key(code: string, shift: boolean): boolean {
+    if (code === "Tab") {
+      if (!this.opening && !this.ending) this.emit({ type: "nextFighter", back: shift });
+      return true;
+    }
     if (code !== "Enter" && code !== "Space") return false;
     const battle = this.scene?.battle;
     if (battle?.state.phase === "walking") {
@@ -341,36 +360,6 @@ export class TacticsScreen implements TacticalView {
       model.retreat ? actionButton(model.retreat, this.emit, "destroy") : null,
       ...model.actions.map((action) => actionButton(action, this.emit, model.phase === "fighting" ? "onward" : "other")),
       this.adminSlot,
-    );
-  }
-
-  private panel(model: TacticalViewModel): HTMLElement {
-    return el(
-      "section",
-      { className: "side-panel", attrs: { "aria-label": "Your fighters", style: `--side: ${CREST_COLOUR}` } },
-      el("div", { className: "side-head" }, el("span", { className: "side-crest", attrs: { "aria-hidden": "true" } }), el("div", { className: "stack" }, el("span", { className: "side-title" }, "Your band"), el("span", { className: "side-warband" }, model.warbandName))),
-      el("div", { className: "fighter-chips" }, ...model.fighters.map((fighter) => this.fighterChip(fighter))),
-      el(
-        "div",
-        { className: "tactics-foot" },
-        el("p", { className: "tactics-enemies", attrs: { "data-testid": "enemies" } }, model.enemiesLabel),
-        model.pickEverybody ? actionButton(model.pickEverybody, this.emit, "other") : null,
-      ),
-    );
-  }
-
-  private fighterChip(fighter: TacticalFighterCard): HTMLElement {
-    const intent = fighter.intent;
-    return el(
-      "button",
-      {
-        className: `fighter-chip tactics-chip standing-${fighter.standing}${fighter.chosen ? " chosen" : ""}${fighter.standing === "down" ? " activity-down" : ""}`,
-        attrs: { type: "button", title: fighter.weapons.length > 0 ? `${fighter.kind}: ${fighter.weapons.join(", ")}` : fighter.kind, "data-fighter": fighter.id, "aria-pressed": String(fighter.chosen), ...(intent ? {} : { disabled: "" }) },
-        onClick: ({ shiftKey }) => intent && this.emit(intent.type === "chooseFighter" ? { ...intent, add: shiftKey } : intent),
-      },
-      el("span", { className: "chip-name" }, fighter.name),
-      woundMeter(fighter.woundsLeft, fighter.wounds, "chip-wounds"),
-      el("span", { className: "chip-doing" }, fighter.status),
     );
   }
 

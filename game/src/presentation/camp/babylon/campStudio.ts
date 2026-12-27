@@ -1,10 +1,13 @@
 import { Quaternion, Scene, Vector3 } from "@babylonjs/core";
+import { bodyPointsOf } from "../../battle/babylon/bodyPoints";
 import { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { ReadModel } from "../../battle/babylon/modelLibrary";
 import type { StudioCanvasFactory } from "../../battle/babylon/studioCanvas";
+import type { FighterFigure } from "../../battle/fighterFigure";
 import type { PictureSize } from "../campScene";
-import type { PictureTaker } from "../keptPictures";
-import type { CampLook, Likeness } from "../road/campLook";
+import type { PictureTaker, PortraitTaker } from "../keptPictures";
+import type { CampFigure, CampLook, Likeness } from "../road/campLook";
+import type { Pose } from "../road/poses";
 import { POSES } from "../road/poses";
 import { CampBand } from "./campBand";
 import { LooseThing } from "./looseThing";
@@ -13,6 +16,8 @@ import { until } from "./until";
 
 /** Which way of taking pictures this is. Raise it whenever the same models would come out looking different, so that those made ahead (`tools/campPictures/`) are made again. */
 export const STUDIO_RECIPE = 5;
+/** The same for portraits. */
+export const PORTRAIT_RECIPE = 1;
 
 /** How a fighter's picture is taken: its usual size in points, how much of the world is in it from top to bottom, in metres, from how far, and how far down the camera looks, in radians. Head to toe, which is what a place shows of them at least; everybody at one scale, so a brute is seen to be bigger. */
 const SHOT = { width: 360, height: 640, metres: 2, away: 9, down: 0.06 } as const;
@@ -27,8 +32,13 @@ const TURNED = -26;
 /** How a relic's picture is taken: how many points wide and high it usually is, how the relic is turned and how far down the camera looks, in radians, from how far, in metres, and how much of the picture is left free round it. */
 const RELIC_SHOT = { points: 192, turned: -0.5, down: 0.6, away: 6, margin: 1.06 } as const;
 
+/** How a portrait is taken: how many points wide and high it is, how far down the camera looks, in radians, from how far, in metres, how much of it a head takes up from top to bottom, hat and all, how much is left free over that, and how far to the side the camera looks past the head, as shares of it: the body, turned as it is, stands out on that side. */
+const PORTRAIT = { points: 128, down: 0.05, away: 6, head: 0.8, over: 0.05, aside: 0.07 } as const;
+/** The bones of a head, whatever body it is on; what has none is seen whole. */
+const ALL_BUT_HEAD = /^(?!(head|jaw)$)/i;
+
 /** Takes pictures of the band's figures and of its relics against nothing at all, on a stage nobody sees, in the style of its art. */
-export class CampStudio implements PictureTaker {
+export class CampStudio implements PictureTaker, PortraitTaker {
   private readonly makeCanvas: StudioCanvasFactory;
   private readonly readModel: ReadModel;
   private readonly art: StudioArt;
@@ -44,19 +54,24 @@ export class CampStudio implements PictureTaker {
     if (!figure) return null;
     const { width, height, away, down } = SHOT;
     return this.take({ width, height: height * WITH_WEAPON }, room, async (scene, drawing, size) => {
-      const band = new CampBand(scene, new ModelLibrary(scene, this.readModel), drawing);
-      // Held at its start, or the picture would show whatever it does by the way.
-      const pose = { ...POSES[wounded ? "crouch" : "stand"], at: 0 };
-      band.show([{ id: SITTER, figure, pose, x: 0, z: 0, turn: TURNED, height: 0 }]);
-      await until(() => {
-        band.update(0);
-        return !band.loading;
-      });
-      band.update(0);
+      const band = await this.seated(scene, drawing, figure, POSES[wounded ? "crouch" : "stand"]);
       // A place taller than a fighter shows more of what is over them.
       const taller = Math.max(1, size.height / size.width / (height / width));
       const metres = SHOT.metres * this.art.headroom * taller;
       const eye = new Vector3(0, metres / 2 - FLOOR + away * Math.sin(down), -away * Math.cos(down));
+      drawing.look({ eye, yaw: 0, pitch: down, ahead: away }, 2 * Math.atan(metres / 2 / away));
+      return band;
+    });
+  }
+
+  async portrait(figure: FighterFigure): Promise<string | null> {
+    const { points, down, away, head, over, aside } = PORTRAIT;
+    return this.take({ width: points, height: points }, null, async (scene, drawing) => {
+      // Nothing in its hands, which would only cross its face.
+      const band = await this.seated(scene, drawing, { ...figure, held: [], campClips: null }, POSES.stand);
+      const { middle, high, large } = headIn(band);
+      const metres = large / head;
+      const eye = middle.add(new Vector3(metres * aside, high / 2 + metres * (over - 1 / 2) + away * Math.sin(down), -away * Math.cos(down)));
       drawing.look({ eye, yaw: 0, pitch: down, ahead: away }, 2 * Math.atan(metres / 2 / away));
       return band;
     });
@@ -82,6 +97,18 @@ export class CampStudio implements PictureTaker {
     });
   }
 
+  /** Somebody alone before the camera, held at the start of a pose, or the picture would show whatever they do by the way. */
+  private async seated(scene: Scene, drawing: StudioDrawing, figure: CampFigure, pose: Pose): Promise<CampBand> {
+    const band = new CampBand(scene, new ModelLibrary(scene, this.readModel), drawing);
+    band.show([{ id: SITTER, figure, pose: { ...pose, at: 0 }, x: 0, z: 0, turn: TURNED, height: 0 }]);
+    await until(() => {
+      band.update(0);
+      return !band.loading;
+    });
+    band.update(0);
+    return band;
+  }
+
   /** Takes one picture on a stage of its own; `seat` puts there what is in it and turns the camera to it. */
   private async take(usual: PictureSize, room: PictureSize | null, seat: (scene: Scene, drawing: StudioDrawing, size: PictureSize) => Promise<Sitting>): Promise<string> {
     const size = this.art.sizeFor(usual, room);
@@ -96,6 +123,18 @@ export class CampStudio implements PictureTaker {
       engine.dispose();
     }
   }
+}
+
+/** Where the middle of the head of whoever sits there is, how high it is, and how large the longer way as the camera sees it, in metres. */
+function headIn({ poses }: Sitting): { readonly middle: Vector3; readonly high: number; readonly large: number } {
+  const points = poses.flatMap(({ figure, body, row, placement }) => {
+    const held = body.rows.read(row);
+    const head = bodyPointsOf(body, figure.show, ALL_BUT_HEAD).as(held);
+    const seen = head.length > 0 ? head : bodyPointsOf(body, figure.show).as(held);
+    return Array.from({ length: seen.length / 3 }, (_, at) => Vector3.TransformCoordinates(Vector3.FromArray(seen, at * 3), placement));
+  });
+  const [[left, right], [bottom, top], [near, far]] = [spanOf(points.map(({ x }) => x)), spanOf(points.map(({ y }) => y)), spanOf(points.map(({ z }) => z))];
+  return { middle: new Vector3(left + right, bottom + top, near + far).scale(1 / 2), high: top - bottom, large: Math.max(right - left, top - bottom) };
 }
 
 /** How wide and high these points are together for a viewer who looks down on them by so many radians, and the middle of what they see. */

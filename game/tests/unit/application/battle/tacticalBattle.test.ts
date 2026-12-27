@@ -93,6 +93,24 @@ describe("walking about before a fight", () => {
     expect(battle.bound).toHaveLength(1);
   });
 
+  it("picks the next fighter after the last one chosen, or the one before, round and round, and passes over the fallen", () => {
+    const { battle, view } = open();
+    const ids = mine(battle).map(({ id }) => id);
+    const [first, second, third, last] = [ids[0], ids[1], ids[2], ids.at(-1)];
+    const goOn = (back = false) => {
+      battle.handle({ type: "nextFighter", back });
+      return view.last.fighters.filter(({ chosen }) => chosen).map(({ id }) => id);
+    };
+    expect(goOn(true)).toEqual([last]);
+    expect(goOn()).toEqual([first]);
+    battle.handle({ type: "pointAtFighter", fighterId: second as string });
+    expect(goOn()).toEqual([third]);
+    expect(goOn(true)).toEqual([second]);
+    const session = battle["deps"].session;
+    session["current"] = { ...session.state, battle: { ...session.state.battle, fighters: session.state.battle.fighters.map((one) => (one.id === third ? { ...one, activity: "down" } : one)) } };
+    expect(goOn()).toEqual([ids[3]]);
+  });
+
   it("stops while the player has paused it, and takes their orders meanwhile", () => {
     const { battle, view } = open();
     battle.handle({ type: "pause", paused: true });
@@ -207,6 +225,32 @@ describe("a turn-based battle from the muster", () => {
     expect(battle.state.sideToAct).toBe("south");
     expect(battle.state.spent.filter((id) => id.startsWith("rival")).length).toBeGreaterThan(before.size);
     expect(view.last.turn).toBe("Your turn");
+  });
+
+  it("makes the next fighter who hasn't acted the one acting, and leaves whoever has begun to act at it", () => {
+    const { battle, view } = open();
+    begin(battle);
+    const ids = mine(battle).map(({ id }) => id);
+    const acting = () => view.last.fighters.find(({ standing }) => standing === "acting")?.id;
+    /** Those who may act yet, but for the one acting: the enemy may have struck somebody down meanwhile. */
+    const ready = () => view.last.fighters.filter(({ standing }) => standing === "ready").map(({ id }) => id);
+    battle.handle({ type: "nextFighter" });
+    battle.handle({ type: "nextFighter" });
+    expect(acting()).toBe(ids[1]);
+    battle.handle({ type: "endActivation" });
+    battle.handle({ type: "nextFighter" });
+    expect(acting()).toBeUndefined();
+    settle(battle);
+    const [before, after] = [ready().filter((id) => ids.indexOf(id) < 1).at(-1), ready().find((id) => ids.indexOf(id) > 1)];
+    battle.handle({ type: "nextFighter" });
+    expect(acting()).toBe(after);
+    battle.handle({ type: "nextFighter", back: true });
+    expect(acting()).toBe(before);
+    battle.handle({ type: "pointAtCell", at: battle.highlights.walks[0] as Point });
+    settle(battle);
+    const walked = acting();
+    battle.handle({ type: "nextFighter" });
+    expect(acting()).toBe(walked);
   });
 
   it("has nobody down as having acted once a new round begins", () => {

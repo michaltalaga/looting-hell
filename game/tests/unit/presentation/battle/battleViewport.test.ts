@@ -81,10 +81,15 @@ describe("keys that do something while held", () => {
     send(panel, "keydown", "Enter");
     expect(pressed).not.toHaveBeenCalled();
     send(viewport.canvas, "keydown", "Enter");
-    expect(pressed).toHaveBeenCalledWith("Enter");
+    expect(pressed).toHaveBeenLastCalledWith("Enter", false);
+    // Nothing on the page has the keys, as after a click on a button that is gone since.
+    send(document.body, "keydown", "Enter");
+    expect(pressed).toHaveBeenCalledTimes(2);
     viewport.dispose();
     send(panel, "keyup", HOLD);
     expect(viewport.isHeld(HOLD)).toBe(true);
+    send(document.body, "keydown", "Enter");
+    expect(pressed).toHaveBeenCalledTimes(2);
   });
 
   it("are heard from the board alone unless told otherwise", () => {

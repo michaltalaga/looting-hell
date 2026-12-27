@@ -5,6 +5,8 @@ import type { EndByHandIntent } from "../../debug/endByHand";
 export type TacticalIntent =
   // Walking about freely: pick this fighter alone, or add them to those picked, or take them out again. Fighting: make them the one acting.
   | { readonly type: "chooseFighter"; readonly fighterId: string; readonly add?: boolean }
+  // The same with the one who comes after, or before, whoever was chosen last, passing over those who can do nothing more.
+  | { readonly type: "nextFighter"; readonly back?: boolean }
   // Walking about freely: pick all of these, instead of those picked before or beside them.
   | { readonly type: "pickFighters"; readonly fighterIds: readonly string[]; readonly add?: boolean }
   | { readonly type: "pickEverybody" }

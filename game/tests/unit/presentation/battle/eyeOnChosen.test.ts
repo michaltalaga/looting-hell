@@ -73,6 +73,16 @@ describe("the eye on whoever is chosen", () => {
     expect(stage.sight).toBe(moved);
   });
 
+  it("goes to whoever is asked for, though they are well in view, are chosen already or can't be", () => {
+    look([near], 3);
+    eye.goTo(near);
+    look([near], 3);
+    expect(stage.sight).toEqual({ ...OPENING, aim: near.at });
+    eye.goTo(foe);
+    look([near], 3);
+    expect(stage.sight?.aim).toEqual(foe.at);
+  });
+
   it("leaves the view a battle opens with, though somebody out of it is chosen already", () => {
     eye = new EyeOnChosen();
     stage.sight = null;

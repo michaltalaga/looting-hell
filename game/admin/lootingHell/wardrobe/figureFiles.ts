@@ -6,8 +6,8 @@ import { readJsonObject, writeJson } from "../../editor/server/jsonFile.ts";
 import { MADE_FROM_FILE } from "../../editor/server/madeFilesApi.ts";
 import type { JsonObject } from "../../editor/json.ts";
 import { lootingHellFiles } from "../contentFiles.ts";
-import { BATTLE_MODELS, battleFigures, battleModel, drawnFrom } from "./battleFigures.ts";
-import type { BattleFigure } from "./battleFigures.ts";
+import { BATTLE_LOOKS, BATTLE_MODELS, battleFigures, battleModel, drawnFrom } from "./battleFigures.ts";
+import type { BattleFigure, BattleLook } from "./battleFigures.ts";
 
 /** The content a figure is put together from. */
 const COLLECTIONS: readonly string[] = ["parts", "equipment", "warbands", "villagers", "figures"];
@@ -16,6 +16,8 @@ const LIST = "src/themes/trialBattle/content/dressedFigures.json";
 /** Pictures of the camp's fighters taken ahead (`npm run bake:pictures`), each named for the model it shows and what is wrong with them (`src/presentation/camp/pictureNames.ts`). */
 const PICTURES = "src/themes/lootingHell/campPictures/3d";
 const WOUNDED = "-wounded";
+/** The portraits of a battle's fighters, taken with them, of each look's models (`src/presentation/battle/portraitName.ts`). */
+const PORTRAITS = "src/themes/lootingHell/portraits";
 
 /** The game's dressed figures on disk: the content they are in, their models, and the list the game finds those by. */
 export class FigureFiles {
@@ -51,8 +53,16 @@ export class FigureFiles {
 
   /** Takes away the pictures of a figure as it was: the camp then takes them live, until they are made ahead again. */
   async dropPictures({ id, outfit }: BattleFigure): Promise<void> {
-    const name = battleModel("smooth", id).replace(/^\/models\/|\.glb$/g, "");
+    const name = pictureOf("smooth", id);
     const pictured = ["", ...outfit.injuries.map((injury) => `-${injury.id}`)].flatMap((hurt) => [hurt, `${hurt}${WOUNDED}`]);
     for (const kind of pictured) await rm(join(this.game, PICTURES, `${name}${kind}.webp`), { force: true });
   }
+  /** Takes away the portraits of a figure whose models were made anew: a battle shows how a name begins in their place, until they are taken again. */
+  async dropPortraits({ id, outfit }: BattleFigure): Promise<void> {
+    const pictured = ["", ...outfit.injuries.map((injury) => `-${injury.id}`)];
+    for (const look of BATTLE_LOOKS) for (const hurt of pictured) await rm(join(this.game, PORTRAITS, `${pictureOf(look, id)}${hurt}.webp`), { force: true });
+  }
 }
+
+/** What a figure's pictures in a look are named for: its model there. */
+const pictureOf = (look: BattleLook, id: string): string => battleModel(look, id).replace(/^\/models\/|\.glb$/g, "");
