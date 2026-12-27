@@ -23,6 +23,8 @@ export type GameSound =
   | "relic-lands"
   | "level-reached"
   | "slam"
+  | "door-opens"
+  | "door-shuts"
   | "order"
   | "round-drum"
   | "war-cry"

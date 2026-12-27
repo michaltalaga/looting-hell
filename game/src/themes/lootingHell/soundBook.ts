@@ -61,6 +61,8 @@ const BATTLE = kind("battle", {
   "soul-leaves": ["A soul leaves", 0.45],
   "relic-lands": ["A relic falls into the chest", 0.5],
   "level-reached": ["A new level", 0.4],
+  "door-opens": ["A door opens", 0.45],
+  "door-shuts": ["A door shuts", 0.45],
   slam: ["A word slams down", 0.8],
   bell: ["A fighter died", 0.5],
 });

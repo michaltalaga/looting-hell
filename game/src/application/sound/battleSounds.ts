@@ -94,6 +94,12 @@ export class BattleSounds {
       case "swung":
         this.swing(this.weapon(event.weaponId));
         break;
+      case "doorOpened":
+        this.player.play("door-opens");
+        break;
+      case "doorClosed":
+        this.player.play("door-shuts");
+        break;
       case "wentBack":
         // From the end of a battle too, whose music is another.
         this.player.music(this.theme.music.battle);

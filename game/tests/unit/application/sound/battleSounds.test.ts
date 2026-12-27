@@ -121,6 +121,14 @@ describe("a battle's sounds", () => {
     expect(player.heard()).toEqual(["click", "order", "war-cry", "round-drum", "refusal"]);
   });
 
+  it("have a door heard as it opens and as it shuts, whoever does it", () => {
+    const { player, sounds, tell } = setUp();
+    sounds.start();
+    tell({ type: "doorOpened", doorId: "a door", by: "guard" });
+    tell({ type: "doorClosed", doorId: "a door", by: "meg" });
+    expect(player.heard()).toEqual(["door-opens", "door-shuts"]);
+  });
+
   it("have a footstep every stride a fighter walks or runs, on the ground it goes on, and none while it stands", () => {
     const { player, change, follow } = setUp();
     follow();

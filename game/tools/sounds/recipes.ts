@@ -44,6 +44,8 @@ const stretches = (file: string, ...times: (readonly [from: number, to: number])
 
 /** Played slower, so lower and longer: a grown beast out of a small one. */
 const slowed = (rate: number) => `asetrate=48000*${rate},aresample=48000`;
+/** A door of thick boards on iron hinges, out of an ordinary one. */
+const heavyDoor = (file: string): Shot => shot({ file, filter: slowed(0.8) });
 /** Less of the deepest rumble, which a laptop's loudspeakers can't play, so that the rest of a dark piece is heard on them too. */
 const LESS_RUMBLE = "highpass=f=45,bass=g=-10:f=170:w=0.6";
 /** A piece of music slowed to this part of its pace, which makes it lower, heavier and more hopeless, dying away at its end. */
@@ -218,6 +220,8 @@ export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
   "level-reached": [
     { ...fading(1.6, { file: "music/catacombs-chanting.ogg", from: 9, to: 12.4, filter: slowed(0.9) }, { file: "bells/bell_03.ogg", at: 0.5, gain: -8, filter: `${slowed(0.6)},lowpass=f=1500` }), fadeIn: 0.45 },
   ],
+  "door-opens": [heavyDoor("household/doorOpen_1.ogg"), heavyDoor("household/doorOpen_2.ogg")],
+  "door-shuts": [heavyDoor("household/doorClose_1.ogg"), heavyDoor("household/doorClose_2.ogg"), heavyDoor("household/doorClose_4.ogg")],
   slam: [fading(0.6, drum(0, 0), { file: DRUMS, from: 0, to: 0.9, gain: 1, filter: slowed(0.55) })],
   "war-cry": [{ ...fading(1.4, { file: "crowd/shouting.ogg", from: 0.1, to: 3.8 }), fadeIn: 0.1 }],
   // What battles open to, in turn, each with a drum as the title lands.

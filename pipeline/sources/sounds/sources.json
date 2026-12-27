@@ -269,6 +269,31 @@
         "download": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip",
         "fileInDownload": "OGG/chop.ogg",
         "sha256": "d00c2b3c9fff07e376145c8c8c45c90e5084ec192f6ce0387db233f7b86f1486"
+      },
+      "household/doorClose_1.ogg": {
+        "download": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip",
+        "fileInDownload": "OGG/doorClose_1.ogg",
+        "sha256": "834d29c60a8a8bfb50b158cdb6b7dfa8f02812a408a1ee9703d038dfab0b1aeb"
+      },
+      "household/doorClose_2.ogg": {
+        "download": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip",
+        "fileInDownload": "OGG/doorClose_2.ogg",
+        "sha256": "4aa4fe79836c53cd6d0cb0b22ddc33b9901429463ae1bb75131f072683f63f21"
+      },
+      "household/doorClose_4.ogg": {
+        "download": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip",
+        "fileInDownload": "OGG/doorClose_4.ogg",
+        "sha256": "fd21c0e7a9d0317375d2561590f0770dd3380ee35507d064862cb44d6f71595b"
+      },
+      "household/doorOpen_1.ogg": {
+        "download": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip",
+        "fileInDownload": "OGG/doorOpen_1.ogg",
+        "sha256": "4ab93bab96522d8eb109ff96dc57cb6765deb02448fe14c10472084be5bb2a0b"
+      },
+      "household/doorOpen_2.ogg": {
+        "download": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip",
+        "fileInDownload": "OGG/doorOpen_2.ogg",
+        "sha256": "68962fb0458c9bac59dec3adefa9849703c7c89d34712de03dd0075d095e79e9"
       }
     }
   },
