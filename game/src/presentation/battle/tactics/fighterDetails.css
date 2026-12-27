@@ -34,8 +34,8 @@
   .tactics[data-details] {
     --details-room: 0px;
   }
-  /* It lies where the floors of the houses are chosen; keys still turn them. */
-  .tactics[data-details] .storey-picker {
+  /* It lies where the floors of the houses are chosen, which keys still turn, and where the enemies in sight are. */
+  .tactics[data-details] :is(.storey-picker, .side-slot.last) {
     display: none;
   }
 }

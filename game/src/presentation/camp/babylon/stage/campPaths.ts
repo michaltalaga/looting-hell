@@ -73,7 +73,7 @@ export class CampPaths {
         hasReady: (id, moves, bears) => band.hasBorne(bears) && this.hasReady(id, moves, false),
         roomLeft: (id, left) => {
           const figure = figures.of(id);
-          return figure ? band.roomLeft(figure, left) : [];
+          return figure ? band.laidDown.roomLeft(figure, left) : [];
         },
       },
       helpers: () => helpers,

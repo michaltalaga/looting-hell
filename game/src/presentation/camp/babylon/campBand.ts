@@ -8,9 +8,7 @@ import { InstanceBatches } from "../../battle/babylon/instanceBatches";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { Room } from "../../battle/room/room";
 import type { Borne } from "../onFoot/bearing";
-import type { Left } from "../onFoot/performer";
 import type { CampFigure } from "../road/campLook";
-import { inHands } from "../road/campLook";
 import type { Marker } from "../road/cemetery";
 import type { Pose } from "../road/poses";
 import { POSES, poseShown } from "../road/poses";
@@ -23,6 +21,7 @@ import type { CastMember } from "./band/cast";
 import { roomTaken } from "./band/roomTaken";
 import { MIRRORED, ThingsInHand } from "./band/thingsInHand";
 import type { CampDress } from "./campDrawing";
+import { LaidDown } from "./laidDown";
 import type { Move } from "./laidOver";
 import { litterPlace, ON_LITTER, ropesOf } from "./litter";
 import type { LitterShown } from "./litter";
@@ -39,6 +38,8 @@ export interface BandDrawn {
  * are pieces of their own.
  */
 export class CampBand implements BandDrawn {
+  /** Where what they hold is once it is out of their hands. */
+  readonly laidDown: LaidDown;
   private readonly moves: BandMoves;
   private readonly bodies: BodiesHeld;
   private readonly models: HeldModels;
@@ -55,7 +56,8 @@ export class CampBand implements BandDrawn {
     this.moves = new BandMoves({ scene, library, dress: (mesh) => fighters.body(mesh), still });
     this.bodies = new BodiesHeld(this.moves);
     this.models = new HeldModels(library, (mesh) => fighters.held(mesh));
-    this.things = new ThingsInHand(this.models, this.moves, borne);
+    this.laidDown = new LaidDown(this.models, (figure, clip) => this.moves.moveOf(figure, clip));
+    this.things = new ThingsInHand(this.models, this.laidDown, borne);
     this.shadow = footSpot && new InstanceBatch(footSpot, { colours: false, settings: false });
   }
 
@@ -96,11 +98,6 @@ export class CampBand implements BandDrawn {
   /** The room a figure takes in all of these poses together, with what it holds, or `but` its hands; it is waited for until all of its moves and things are at hand, and null for one that can't be shown. */
   roomIn(figure: CampFigure, poses: readonly Pose[], but?: "hands"): Room | null | "waiting" {
     return roomTaken({ moves: this.moves, things: this.things, models: this.models }, figure, poses, but);
-  }
-
-  /** The room that takes which a figure left somewhere of what it held. */
-  roomLeft(figure: CampFigure, left: Left): Room {
-    return this.things.roomLeft(figure, left);
   }
 
   /** Whether anyone's figure is still being made ready. */
@@ -174,10 +171,11 @@ export class CampBand implements BandDrawn {
     for (const part of body.parts) {
       if (figure.show.includes(part.name)) this.batch(part.mesh).add(part.world.multiply(placement).multiply(part.worldInverse), light, setting);
     }
-    const posed = { id, figure, body, row, placement, held: inHands(figure, pose) };
+    const held = this.things.held(member, { body, row, placement });
+    const posed = { id, figure, body, row, placement, held };
     this.posed.push(posed);
     if (this.shadow && pose.raised === 0) this.shadow.add(spotUnder(posed, this.shadow.mesh.getBoundingInfo().boundingBox.extendSize.x * 2));
-    for (const { model, place } of this.things.of(member, posed)) this.drawThing(model, place, light);
+    for (const { model, at } of [...held, ...this.things.besides(member, posed)]) this.drawThing(model, at, light);
     return posed;
   }
 

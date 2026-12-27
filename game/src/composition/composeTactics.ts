@@ -24,6 +24,7 @@ import type { RandomSource, RepeatableRandom } from "../domain/ports/randomSourc
 import { pickFrom } from "../domain/ports/randomSource";
 import { SimpleEventBus } from "../infrastructure/events/simpleEventBus";
 import { BandOnFoot } from "../rules/battle/freeWalk/bandOnFoot";
+import { WalkingRounds } from "../rules/battle/freeWalk/walkingRounds";
 import { GUARDED_GROUND } from "../rules/battle/tactics/guardedGround";
 import { USUAL_PACE } from "../rules/battle/tactics/paces";
 import { stepByStep } from "../rules/battle/tactics/stepByStepPlayback";
@@ -100,7 +101,8 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
   const bus = new SimpleEventBus<TacticalSessionEvent>();
   const pace = host.pace ?? (() => USUAL_PACE);
   const playback = stepByStep(pace);
-  const context = { space, tactics, edges: [flanking, charging], playback, walk: new BandOnFoot(board, space, pace), random: host.random };
+  const walk = new BandOnFoot(board, space, pace);
+  const context = { space, tactics, edges: [flanking, charging], playback, walk, duty: new WalkingRounds(walk, pace), random: host.random };
   const reportId = `board-${Math.floor(host.random.next() * ID_RANGE).toString(ID_RADIX)}`;
   const currency = theme.loot.find((loot) => loot.kind === "currency");
   const battle = new TacticalBattle({

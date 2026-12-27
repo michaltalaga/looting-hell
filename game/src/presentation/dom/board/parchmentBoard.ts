@@ -1,4 +1,4 @@
-import type { BoardScreenModel, MissionCardModel, MissionOfferModel } from "../../../application/view/viewModel";
+import type { BoardScreenModel, MissionCardModel, MissionNameModel, MissionOfferModel } from "../../../application/view/viewModel";
 import type { Emit } from "../elements";
 import { actionButton, el } from "../elements";
 import { withGold } from "../goldText";
@@ -7,6 +7,9 @@ import { OpenSheet } from "./openSheet";
 import type { SheetDrawing } from "./sheetDrawing";
 import { SheetFlight } from "./sheetFlight";
 import "./parchmentBoard.css";
+
+/** What a fight that was for no mission is called. */
+const NO_MISSION: MissionNameModel = { missionId: "", name: "The fight is over" };
 
 /**
  * A wooden board where someone nails up the missions: each a parchment that says no more than its name, its print and
@@ -57,8 +60,17 @@ export class ParchmentBoard implements MissionBoardView {
   }
 
   notice(mission: MissionCardModel, bill: HTMLElement): HTMLElement {
+    return this.beside(mission, prize(mission), el("p", { className: "quest-tale" }, mission.description), guards(mission), bill);
+  }
+
+  outcome(mission: MissionNameModel | null, told: HTMLElement): HTMLElement {
+    return this.beside(mission ?? NO_MISSION, told);
+  }
+
+  /** A sheet of its own, held up beside the band. */
+  private beside(mission: MissionNameModel, ...told: readonly HTMLElement[]): HTMLElement {
     const drawing = this.drawing();
-    const sheet = this.sheet(mission, "quest-notice", drawing, el("p", { className: "quest-tale" }, mission.description), guards(mission), bill);
+    const sheet = this.sheet(mission, "quest-notice", drawing, ...told);
     drawing.layPaper(sheet, drawing.hang(0).paper);
     return sheet;
   }
@@ -66,7 +78,7 @@ export class ParchmentBoard implements MissionBoardView {
   /** A mission's place on the board: its sheet, and what is known of it, under the sheet until that is clicked anywhere. Nothing written there says so: its button has only a name to be read out. */
   private place(mission: MissionOfferModel, { index, slidesLeft }: { readonly index: number; readonly slidesLeft: boolean }, drawing: SheetDrawing, open: OpenSheet, emit: Emit): { readonly element: HTMLElement; readonly sheet: HTMLElement } {
     const button = el("button", { className: "quest-open", attrs: { type: "button", "aria-label": mission.name, "data-focus": `mission ${mission.missionId}` } });
-    const sheet = this.sheet(mission, "quest-offer", drawing, button);
+    const sheet = this.sheet(mission, "quest-offer", drawing, prize(mission), button);
     const hang = drawing.hang(index);
     sheet.style.setProperty("--tilt", `${hang.tilt}deg`);
     drawing.layPaper(sheet, hang.paper);
@@ -91,7 +103,7 @@ export class ParchmentBoard implements MissionBoardView {
     );
   }
 
-  private sheet(mission: MissionCardModel, className: string, drawing: SheetDrawing, ...foot: HTMLElement[]): HTMLElement {
+  private sheet(mission: MissionNameModel, className: string, drawing: SheetDrawing, ...told: readonly HTMLElement[]): HTMLElement {
     const picture = this.pictures.get(mission.missionId);
     const print = picture && drawing.print(picture);
     if (print) print.classList.add("quest-picture");
@@ -100,11 +112,12 @@ export class ParchmentBoard implements MissionBoardView {
       { className: `quest-sheet ${className} ${drawing.className}`, attrs: { "data-mission": mission.missionId, "aria-label": mission.name } },
       el("h2", {}, mission.name),
       print,
-      el("p", { className: "quest-prize" }, ...mission.reward.map((prize) => el("span", {}, ...withGold(prize)))),
-      ...foot,
+      ...told,
     );
   }
 }
+
+const prize = ({ reward }: MissionCardModel): HTMLElement => el("p", { className: "quest-prize" }, ...reward.map((each) => el("span", {}, ...withGold(each))));
 
 /** Who guards a mission, as much as is known. */
 function guards(mission: MissionCardModel): HTMLElement {

@@ -38,13 +38,20 @@ export function campModel(campaign: CampaignState, context: CampaignContext, { s
     homeName: skin.homeName,
     tagline: skin.homeTagline,
     bandLabel: `${state.warband.fighters.length} of ${capacity} places`,
-    roster: state.warband.fighters.map((fighter) => rosterRow(fighter, statuses, state, context)),
-    dead: (state.warband.dead ?? []).map((fighter) => deadRow(fighter, statuses, state, context)),
+    ...bandRows(state, context, statuses),
     lastBattle: { number: state.warband.battlesPlayed, team: state.lastAftermath?.fighters.map(({ fighterId }) => fighterId) ?? [] },
     hires: hireableRecruits(state, context).map((recruit) => hireModel(recruit, state, context)),
     improvements: rules.improvements().map((improvement) => improvementCard(improvement, improvementTools, state, context)),
     missions: missionsOffered(context, state).map((mission) => missionCard(mission, state, context)),
     toMissions: commandAction("Missions", { type: "goTo", phase: "board" }, state, context),
+  };
+}
+
+/** All that is told of everybody in the band, and of its dead. */
+export function bandRows(state: CampaignState, context: CampaignContext, statuses: readonly FighterStatus[] = []): Pick<CampScreenModel, "roster" | "dead"> {
+  return {
+    roster: state.warband.fighters.map((fighter) => rosterRow(fighter, statuses, state, context)),
+    dead: (state.warband.dead ?? []).map((fighter) => deadRow(fighter, statuses, state, context)),
   };
 }
 

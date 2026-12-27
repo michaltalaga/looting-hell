@@ -16,11 +16,14 @@ export type Picked = { readonly fighterId: BattleFighterId } | { readonly doorId
 /** What the stage draws each frame. */
 export interface StageFrame {
   readonly state: BattleState;
-  readonly chosen: ReadonlySet<BattleFighterId>;
+  /** Those whose move it is: who acts now, or goes where the player points next. */
+  readonly active: ReadonlySet<BattleFighterId>;
   /** Those of whom nothing more is asked now, such as whoever has acted this round already. */
   readonly atRest: ReadonlySet<BattleFighterId>;
   /** Where those who walk about freely are bound, marked on the ground. */
   readonly bound: readonly Point[];
+  /** Where enemies were last seen who are out of sight now, marked on the ground; nowhere unless told so. */
+  readonly lastSeen?: readonly Point[];
   /** Whether to see into every house, not only into those with somebody inside: their tops are off. */
   readonly looksInside?: boolean;
   /** Which storey of the houses is shown, and so what is in view; the ground unless said otherwise. */

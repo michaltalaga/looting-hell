@@ -26,10 +26,13 @@ import { Powder } from "./shots/powder";
 const LONGEST_STEP = 0.1;
 const MS_PER_SECOND = 1000;
 
-/** Where a part is of a fighter standing here. */
-export function partAt(at: Point, part: BodyPart): Vector3 {
-  return new Vector3(at.x, heightOf(at) + PART_HEIGHTS[part], at.z);
+/** The spot this many metres over a place on the board. */
+export function over(at: Point, metres: number): Vector3 {
+  return new Vector3(at.x, heightOf(at) + metres, at.z);
 }
+
+/** Where a part is of a fighter standing here. */
+export const partAt = (at: Point, part: BodyPart): Vector3 => over(at, PART_HEIGHTS[part]);
 
 /** What draws the parts of a battle that every look has. */
 export interface StageParts {

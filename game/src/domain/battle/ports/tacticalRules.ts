@@ -1,6 +1,7 @@
 import type { Stats } from "../../model/stats";
 import type { RandomSource } from "../../ports/randomSource";
 import type { BattleFighter, BattleState } from "../battleState";
+import type { Point } from "../point";
 import type { Weapon } from "../weapon";
 import type { GridSpace } from "./gridSpace";
 
@@ -24,6 +25,9 @@ export interface StrikeRoll {
   readonly wounds: number;
 }
 
+/** How one who keeps watch notices somebody: sees them ahead, or hears them close behind. */
+export type Notice = "seen" | "heard";
+
 /** The numbers of a turn-based battle on a grid: how far fighters walk and see, how far weapons strike, and what a strike does. */
 export interface TacticalRules {
   /** How many wounds a fighter with these stats starts a battle with. */
@@ -34,8 +38,8 @@ export interface TacticalRules {
   steps(fighter: BattleFighter): number;
   /** Whether a fighter sees another: near enough, and nothing tall between them. */
   sees(viewer: BattleFighter, target: BattleFighter, space: GridSpace): boolean;
-  /** Whether one who keeps watch notices an enemy who walks about: seen from the front, or heard close behind them unless that one is stealing up on them or somebody they keep watch with. */
-  notices(watcher: BattleFighter, intruder: BattleFighter, space: GridSpace, isStealingUp: boolean): boolean;
+  /** How one who keeps watch notices somebody who walks about on this cell; null where they don't. */
+  notices(watcher: BattleFighter, cell: Point, space: GridSpace): Notice | null;
   /** How many cells away a weapon strikes. */
   range(weapon: Weapon): number;
   /** What striking this defender with this weapon may do, with the attacker's edge (from flanking, charging and the like; may be less than 0). */

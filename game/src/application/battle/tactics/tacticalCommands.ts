@@ -4,6 +4,7 @@ import { findBattleFighter, isStanding, replaceBattleFighter } from "../../../do
 import type { Door } from "../../../domain/battle/doors";
 import { findDoor, isAtDoor, isDoorOpen, isDoorwayFree, turning } from "../../../domain/battle/doors";
 import type { FreeWalk } from "../../../domain/battle/ports/freeWalk";
+import type { GuardDuty } from "../../../domain/battle/ports/guardDuty";
 import type { Playback } from "../../../domain/battle/ports/playback";
 import type { TacticalKnowledge } from "../../../domain/battle/ports/tacticalRules";
 import type { Point } from "../../../domain/battle/point";
@@ -25,6 +26,7 @@ import { afterActivation } from "./turns";
 export interface TacticalContext extends TacticalKnowledge {
   readonly playback: Playback;
   readonly walk: FreeWalk;
+  readonly duty: GuardDuty;
   readonly random: RandomSource;
 }
 

@@ -12,9 +12,10 @@ import { coverOf, COVERS, PAST_DARK, SLAB_DEPTH, slabLattice, underOf } from "..
 import { FLOOR_COVER, floorUnder } from "../houseFloors";
 import { boardLiquids, streamsOver } from "../liquid/boardLiquids";
 import { LiquidView } from "../liquid/liquidView";
+import { ENEMY_LIGHT } from "../../footLight";
 import { housesOn } from "../../standingHouses";
 import type { StoreysInView } from "../../storeysInView";
-import { LIT, PixelCells } from "./pixelCells";
+import { LIT, PixelCells, RIM_FROM, WATCHED, WATCHED_FROM } from "./pixelCells";
 import type { PixelMaterials } from "./pixelMaterials";
 import { TEXELS_PER_METRE } from "./pixelMaterials";
 import { alphaOf, KIND, LIGHT_GLSL, OKLAB_GLSL, SHINES_BELOW, SOLID_VERTEX, tonesGlsl } from "./pixelShaders";
@@ -25,6 +26,20 @@ import { CLIFF_TILES } from "./pixelTiles";
 const DRIP = { least: 3, more: 5 };
 /** The colour a cell is lit in, in the order of `LIT`. */
 const LIT_COLOURS = ["#000000", "#6f9cf0", "#f0482c", "#fff2c0", "#7ec850", "#c01830", "#dbe8ff", "#ff9a80"] as const;
+/** How much of the enemy's colour is laid over the ground that guards see, over what they only hear, and along the line round all of it. */
+const WATCHED_LIGHT = { seen: 0.2, heard: 0.09, line: 0.75 } as const;
+/** What a cell shows, out of the one number that says all of it: how it is lit, how it is watched, and whether the watched ground ends at the side a point lies by. */
+const SHOWN_GLSL = `
+uniform vec4 watchedLight;
+int litAs(int shown) { return shown & ${(1 << WATCHED_FROM) - 1}; }
+int watchedAs(int shown) { return (shown >> ${WATCHED_FROM}) & 3; }
+bool onWatchedLine(int shown, int side, float left) { return ((shown >> (${RIM_FROM} + side)) & 1) == 1 && left < 1.5; }
+/** How much of the colour of watched ground is its light, on the line round it and inside. */
+float shareWatched(int shown, int side, float left) {
+  int watched = watchedAs(shown);
+  if (watched == 0) return 0.0;
+  return onWatchedLine(shown, side, left) ? ${WATCHED_LIGHT.line} : watched == ${WATCHED.seen} ? ${WATCHED_LIGHT.seen} : ${WATCHED_LIGHT.heard};
+}`;
 /** The lit border of a cell begins an art pixel inside its edge and is one wide, of a cell pointed at twice that. */
 const BORDER_GLSL = `
 bool onBorder(int state, float left) { return left >= 1.0 && left < (state >= ${LIT.pointedWalk} ? 3.0 : 2.0); }`;
@@ -63,6 +78,7 @@ ${TEXELS_GLSL}
 ${EDGE_GLSL}
 ${BORDER_GLSL}
 ${LIT_GLSL}
+${SHOWN_GLSL}
 ${OKLAB_GLSL}
 ${LIGHT_GLSL}
 /** Where this point lies as something has it that is turned so and has its middle there. */
@@ -74,13 +90,15 @@ void main() {
   vec2 inHouse = within(vFloorLie);
   bool indoors = all(lessThan(abs(inHouse), vFloorHalves));
   lookAt((indoors ? inHouse : vAt.xz) * ${TEXELS_PER_METRE.toFixed(1)});
-  int state = int(vCell.y + 0.5);
+  int shown = int(vCell.y + 0.5), side = int(vUv.y + 0.5);
+  int state = litAs(shown);
   vec4 own = tileSeen(covers, indoors ? ${COVERS.indexOf(FLOOR_COVER)} : int(vCell.x + 0.5), 0);
   vec3 lab = own.a < ${SHINES_BELOW} ? shining(toLab(own.rgb), vAt) : underNight(toLab(own.rgb), lampSteps(vAt, checkered()));
   float left = leftToEdge();
+  lab = mix(lab, toLab(watchedLight.rgb), shareWatched(shown, side, left));
   if (state > 0) lab = mix(lab, toLab(lit[state].rgb), shareLit(state, left));
   // Two cells of the grid share a line, half in each; a side with none beyond it has the whole line to itself.
-  bool open = ((int(vCell.w + 0.5) >> int(vUv.y + 0.5)) & 1) == 1;
+  bool open = ((int(vCell.w + 0.5) >> side) & 1) == 1;
   if (lines > 0.5 && vCell.z < 0.5 && left < (open ? 1.05 : 0.55)) lab = vec3(lab.x * 0.76, lab.yz * 0.9);
   if (vCell.z > 0.5) lab = vec3(lab.x * ${PAST_DARK}, lab.yz * 0.85);
   gl_FragColor = vec4(fromLab(lab), ${alphaOf(KIND.ground)});
@@ -93,10 +111,16 @@ uniform vec4 lit[${LIT_COLOURS.length}];
 uniform float across, lines;
 ${EDGE_GLSL}
 ${BORDER_GLSL}
+${SHOWN_GLSL}
 void main() {
-  int state = int(vCell.y + 0.5);
+  int shown = int(vCell.y + 0.5);
+  int state = litAs(shown), watched = watchedAs(shown);
   float left = leftToEdge();
   ivec2 texel = ivec2(floor(vAt.xz * ${TEXELS_PER_METRE.toFixed(1)}));
+  if (watched > 0 && (onWatchedLine(shown, int(vUv.y + 0.5), left) || (state == 0 && ((texel.x + texel.y) & 3) == 0 && (watched == ${WATCHED.seen} || (texel.x & 1) == 0)))) {
+    gl_FragColor = vec4(watchedLight.rgb * 0.8, ${alphaOf(KIND.ground)});
+    return;
+  }
   if (state == 0) {
     if (lines < 0.5 || vCell.x < 0.5 || vCell.z > 0.5 || left >= 0.55 || ((texel.x + texel.y) & 3) == 0) discard;
     gl_FragColor = vec4(0.08, 0.05, 0.07, ${alphaOf(KIND.ground)});
@@ -118,14 +142,16 @@ uniform float across, lines;
 ${EDGE_GLSL}
 ${BORDER_GLSL}
 ${LIT_GLSL}
+${SHOWN_GLSL}
 void main() {
-  int state = int(vCell.y + 0.5);
+  int shown = int(vCell.y + 0.5);
+  int state = litAs(shown);
   float left = leftToEdge();
   bool isLine = lines > 0.5 && left < 0.55;
-  if (!isLine && state == 0) discard;
+  float share = isLine ? 0.4 : state > 0 ? shareLit(state, left) : shareWatched(shown, int(vUv.y + 0.5), left);
   vec2 point = mod(floor(gl_FragCoord.xy), across);
-  if (point.y * across + point.x + 0.5 > (isLine ? 0.4 : shareLit(state, left)) * across * across) discard;
-  gl_FragColor = vec4(isLine ? vec3(0.08, 0.05, 0.07) : lit[state].rgb, ${alphaOf(KIND.scenery)});
+  if (point.y * across + point.x + 0.5 > share * across * across) discard;
+  gl_FragColor = vec4(isLine ? vec3(0.08, 0.05, 0.07) : state > 0 ? lit[state].rgb : watchedLight.rgb, ${alphaOf(KIND.scenery)});
 }`;
 
 /** The slab's side: layers of earth or rock, the cover hanging ragged over its edge. */
@@ -170,11 +196,14 @@ export class PixelGround {
     this.scene = scene;
     this.materials = materials;
     this.liquids = new LiquidView(scene, (kind) => materials.liquid(kind));
-    this.top = materials.keep("cells", { vertexSource: FLOORED_VERTEX, fragmentSource: CELL_FRAGMENT }, { attributes: ["cell", "floorLie", "floorHalves", "holeLie", "holeHalves"], uniforms: ["lit", "lines"], samplers: ["covers"] });
+    this.top = materials.keep("cells", { vertexSource: FLOORED_VERTEX, fragmentSource: CELL_FRAGMENT }, { attributes: ["cell", "floorLie", "floorHalves", "holeLie", "holeHalves"], uniforms: ["lit", "lines", "watchedLight"], samplers: ["covers"] });
     this.top.setTexture("covers", materials.covers());
-    this.wet = materials.keep("wet cells", { vertexSource: CELL_VERTEX, fragmentSource: WET_CELL_FRAGMENT }, { attributes: ["cell"], uniforms: ["lit", "lines"] });
-    this.onFloors = materials.keep("raised cells", { vertexSource: CELL_VERTEX, fragmentSource: RAISED_CELL_FRAGMENT }, { attributes: ["cell"], uniforms: ["lit", "lines"] });
-    for (const material of this.shining) material.setArray4("lit", LIT_COLOURS.flatMap((colour) => Color4.FromHexString(`${colour}ff`).asArray()));
+    this.wet = materials.keep("wet cells", { vertexSource: CELL_VERTEX, fragmentSource: WET_CELL_FRAGMENT }, { attributes: ["cell"], uniforms: ["lit", "lines", "watchedLight"] });
+    this.onFloors = materials.keep("raised cells", { vertexSource: CELL_VERTEX, fragmentSource: RAISED_CELL_FRAGMENT }, { attributes: ["cell"], uniforms: ["lit", "lines", "watchedLight"] });
+    for (const material of this.shining) {
+      material.setArray4("lit", LIT_COLOURS.flatMap((colour) => Color4.FromHexString(`${colour}ff`).asArray()));
+      material.setColor4("watchedLight", Color4.FromHexString(`${ENEMY_LIGHT}ff`));
+    }
   }
 
   get drawn(): readonly Mesh[] {

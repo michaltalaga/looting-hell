@@ -2,6 +2,8 @@ import { Matrix, Quaternion, Vector3 } from "@babylonjs/core";
 import type { AssetContainer, Mesh, TransformNode } from "@babylonjs/core";
 import type { PartFit } from "../../../domain/model/look";
 import type { HeldPart } from "../fighterFigure";
+import { roomOf } from "../room/room";
+import type { Room } from "../room/room";
 import type { SharedMesh } from "./bakedBody";
 import { sharedMesh } from "./bakedBody";
 import { piecesOf } from "./modelPieces";
@@ -50,5 +52,8 @@ export function fitMatrix({ fit, grown }: HeldPart, length: number): Matrix {
   const along = grown && across > 1 ? Math.min(across, Math.max(1, grown.longest / length)) : across;
   return Matrix.Compose(new Vector3(across, along, across), Quaternion.FromEulerAngles(toRadians(turn.x), toRadians(turn.y), toRadians(turn.z)), new Vector3(offset.x, offset.y, offset.z));
 }
+
+/** The room a thing takes that stands or lies there. */
+export const roomOfHeld = ({ corners }: Pick<HeldModel, "corners">, place: Matrix): Room => roomOf(corners.flatMap((corner) => Vector3.TransformCoordinates(corner, place).asArray()));
 
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;

@@ -9,8 +9,14 @@ const FLESH = 0.16;
 /** How far over the ground the spot of shadow under a fighter lies, and how far past the body it reaches in all on either way, in metres. */
 const SHADOW = { lift: 0.05, past: 0.5 } as const;
 
-/** How someone in the camp, by their id, holds their body now, and what they have in their hands. */
-export type CampPose = Pick<FighterPose, "figure" | "body" | "row" | "placement"> & { readonly id: string; readonly held: readonly HeldPart[] };
+/** A thing somebody holds, or has laid down before them, and where it is. */
+export interface HeldThing {
+  readonly part: HeldPart;
+  readonly at: Matrix;
+}
+
+/** How someone in the camp, by their id, holds their body now, and what they hold. */
+export type CampPose = Pick<FighterPose, "figure" | "body" | "row" | "placement"> & { readonly id: string; readonly held: readonly HeldThing[] };
 
 /** A body and the row of it that is shown. */
 export type Shown = Pick<CampPose, "body" | "row">;

@@ -13,6 +13,8 @@ import { context, mustered } from "./fixtures";
 /** Long enough for any walk or strike to play out, in seconds. */
 export const PLAYED_OUT = 30;
 export const FRAME = 0.1;
+/** These dice leave nobody of the enemy in sight as the band comes in. */
+export const NOBODY_IN_SIGHT = 4;
 /** Frames a whole battle takes at most. */
 const MOST_FRAMES = 200_000;
 

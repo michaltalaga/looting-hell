@@ -199,7 +199,7 @@ describe("a house on a battle's board", () => {
       const battle = battleOf([fighterOf("in", "south", { at: tall.at(-1.5, 0, level) })], { board: tall.board });
       // Its model is looked for first.
       for (let frame = 0; frame < 3; frame += 1) {
-        stage.draw({ state: battle, chosen: new Set(), atRest: new Set(), bound: [], storeys: new StoreysInView(tall.board, level), props: TALL_HOUSE_PROPS, sideIndex: () => 0, figureOf: () => null });
+        stage.draw({ state: battle, active: new Set(), atRest: new Set(), bound: [], storeys: new StoreysInView(tall.board, level), props: TALL_HOUSE_PROPS, sideIndex: () => 0, figureOf: () => null });
         stage.lookFrom({ aim: spot, yaw: 0, pitch: 0.9, metresHigh: 12 });
         stage.render();
         await new Promise((resolve) => setTimeout(resolve, 0));
@@ -221,7 +221,7 @@ describe("a house on a battle's board", () => {
       const battle = battleOf([], { board });
       // Their models are looked for first.
       for (let frame = 0; frame < 3; frame += 1) {
-        stage.draw({ state: battle, storeys, chosen: new Set(), atRest: new Set(), bound: [], props: HOUSE_PROPS, sideIndex: () => 0, figureOf: () => null });
+        stage.draw({ state: battle, storeys, active: new Set(), atRest: new Set(), bound: [], props: HOUSE_PROPS, sideIndex: () => 0, figureOf: () => null });
         stage.lookFrom({ aim: middle, yaw: Math.PI / 2, pitch: 0.6, metresHigh: 12 });
         stage.render();
         await new Promise((resolve) => setTimeout(resolve, 0));

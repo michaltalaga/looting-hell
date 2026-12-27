@@ -7,6 +7,7 @@ import { figureInBand } from "../figures";
 import { leaderTypeOf } from "../../domain/model/warband";
 import type { InjuryOutcome } from "../../domain/rules/ruleset";
 import { SHOW_LAST_BATTLE } from "../statistics/statisticsModel";
+import { bandRows } from "./campModel";
 import { growthModel } from "./growthModel";
 import { lootLine } from "./lootLine";
 import type { AftermathScreenModel, FallenModel, Fate, VeteranModel } from "./viewModel";
@@ -29,9 +30,10 @@ export function aftermathModel(state: CampaignState, context: CampaignContext): 
     battleId: record.reportId,
     warbandType: state.warband.typeId,
     title: TITLES[record.outcome],
-    mission: record.missionId ? missionName(context, record.missionId) : null,
+    mission: record.missionId ? { missionId: record.missionId, name: missionName(context, record.missionId) } : null,
     outcome: record.outcome,
     summary: `${VERBS[record.outcome]} ${record.opponentName} after ${plural(record.rounds, "round", "rounds")}.`,
+    cards: cardsOf(record, state, context),
     battlefield: record.locationTag,
     abilities: record.abilitiesUsed.map((use) => ({
       name: abilityName(context, use.abilityId),
@@ -53,6 +55,13 @@ export function aftermathModel(state: CampaignState, context: CampaignContext): 
       reason: null,
     },
   };
+}
+
+/** The camp's cards of those who fought. */
+function cardsOf(record: AftermathRecord, state: CampaignState, context: CampaignContext): AftermathScreenModel["cards"] {
+  const fought = new Set(record.fighters.map(({ fighterId }) => fighterId));
+  const { roster, dead } = bandRows(state, context);
+  return [...roster, ...dead].filter(({ fighterId }) => fought.has(fighterId)).map((row) => ({ ...row, action: null }));
 }
 
 function underdogLine(record: AftermathRecord, context: CampaignContext): AftermathScreenModel["underdog"] {

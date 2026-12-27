@@ -95,7 +95,8 @@ describe("the pace chosen for battles", () => {
   it("is how fast fighters go their ways, from the moment it is changed, and changes nothing of where they get", () => {
     const walked = (paces: readonly Pace[]) => {
       let pace = paces[0] as Pace;
-      const { battle } = composeTactics({ roster, view: { show: () => {} }, random: new SeededRandom(2), pace: () => pace, finish: () => {} });
+      // These dice bring nobody in sight on that way, who would have the walker stop.
+      const { battle } = composeTactics({ roster, view: { show: () => {} }, random: new SeededRandom(4), pace: () => pace, finish: () => {} });
       battle.start();
       // Whoever can be seen from the edge already is sighted before the walk, which that would stop.
       battle.frame(FRAME);

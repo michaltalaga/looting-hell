@@ -1,9 +1,9 @@
-import { Matrix } from "@babylonjs/core";
+import type { Matrix } from "@babylonjs/core";
 import type { Left, Stance } from "../../onFoot/performer";
 import type { CampFigure } from "../../road/campLook";
 import type { Standing } from "../../road/ground";
 import type { Pose } from "../../road/poses";
-import { turnOf } from "../campModels";
+import { standsAt } from "../laidDown";
 
 /** Someone in the camp: how they look, what they do and where. */
 export interface CastMember {
@@ -19,7 +19,7 @@ export interface CastMember {
   readonly flows?: boolean;
   /** How much of the light that falls on them they show, from 0 to 1; all of it when left out. */
   readonly lit?: number;
-  /** Where on the ground what they hold is put down, and how far it is on its way there from their hands, from 0 to 1. */
+  /** Where they stand, or would stand, to take up what they hold: it lies on the ground before them there, and how far it is on its way there from their hands, from 0 to 1. */
   readonly putDown?: Standing & { readonly height: number; readonly share: number };
   /** Where they left what they hold: it is there now, not in their hands. */
   readonly left?: Left & { readonly height: number };
@@ -36,4 +36,4 @@ export function castAs({ putDown, left, setUp, ...held }: Stance, heightAt: (at:
 }
 
 /** Where somebody is who stands, sits or lies where they are said to. */
-export const onTheGround = ({ x, z, turn, height, pose }: Pick<CastMember, "x" | "z" | "turn" | "height" | "pose">): Matrix => Matrix.RotationY(turnOf(turn)).multiply(Matrix.Translation(x, height + pose.raised, z));
+export const onTheGround = ({ x, z, turn, height, pose }: Pick<CastMember, "x" | "z" | "turn" | "height" | "pose">): Matrix => standsAt({ x, z, turn, height: height + pose.raised });

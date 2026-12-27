@@ -24,6 +24,23 @@ OVER_CHEST = replace(FREE, left_on=1, left_at=(0.03, -0.30, 0.50), chest=(-16, 2
 ALOFT = replace(FREE, right_on=1, grip=(-0.16, 0.30, 0.16), along=(0.05, 1.0, 0.05), up=(0, 0, -1), left_on=1, left_at=(0.36, -0.30, 0.02), chest=(-6, -9, 0), head=(-6, -16, 0))
 """What is held raised to the sky, the back arched after it, the other hand a fist."""
 
+BENT_DOWN = replace(
+    FREE,
+    right_on=1,
+    grip=(-0.17, 0.07, 0.66),
+    along=(0.97, 0, 0.25),
+    up=(0, 1, 0),
+    left_on=1,
+    left_at=(0.17, 0.07, 0.58),
+    left_along=(-0.9, 0, 0.42),
+    from_ground=1,
+    hips=(0, -0.53, 0.04),
+    hips_turn=(0, 40, 0),
+    chest=(0, 34, 0),
+    head=(0, 6, 0),
+)
+"""Down on one knee, both hands on the ground ahead of them, round what lies there."""
+
 MOVES = {
     "cling": Move(
         (
@@ -77,6 +94,21 @@ MOVES = {
         follows=0.8,
         loops=False,
         keeps_head=0.6,
+    ),
+    "take-up": Move(
+        (
+            FREE,
+            replace(BENT_DOWN, at=0.55),
+            replace(BENT_DOWN, at=0.70),
+            replace(FREE, at=1.4),
+        ),
+        "idle",
+        seconds=1.4,
+        still=True,
+        one_hand=True,
+        follows=0,
+        loops=False,
+        keeps_head=0.2,
     ),
     "exult": Move(
         (

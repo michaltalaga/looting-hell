@@ -21,7 +21,7 @@ interface FirstBlow {
 /**
  * The fight that begins now, if the two sides have just met while one walked about freely: somebody got to the enemy they went for
  * and strikes a free blow, after which the enemy opens the first round; or one who keeps watch noticed them, and their side opens it.
- * Everybody who walks about goes to a cell of their own first. Pure, as commands are: time does this, not a side.
+ * Everybody who walks about, guards on their rounds too, goes to a cell of their own first. Pure, as commands are: time does this, not a side.
  */
 export function meeting(state: TacticalState, context: TacticalContext): TacticalStep | null {
   const blow = firstBlow(state, context);
@@ -58,8 +58,9 @@ function struckFirst(state: TacticalState, { attacker, target, odds }: FirstBlow
 }
 
 /** The fight begun, with what follows at once; those who walked about are still on their way to their cells. */
-function met(state: TacticalState, cause: FightCause, since: readonly TacticalFact[], { walk, playback }: TacticalContext): TacticalStep {
-  const walking = state.battle.fighters.filter((fighter) => isStanding(fighter) && !state.unaware.includes(fighter.id));
+function met(state: TacticalState, cause: FightCause, since: readonly TacticalFact[], { walk, playback, space }: TacticalContext): TacticalStep {
+  const isOnACell = ({ at, route }: BattleFighter) => route.length === 0 && isThere({ at }, space.cellAt(at) ?? at);
+  const walking = state.battle.fighters.filter((fighter) => isStanding(fighter) && !(state.unaware.includes(fighter.id) && isOnACell(fighter)));
   const cells = walk.cellsFor(state.battle, walking.map(({ id }) => id));
   const places = walking.map((fighter): Place => {
     const at = cells.get(fighter.id) ?? fighter.at;
@@ -80,4 +81,4 @@ function awareBy(state: TacticalState, id: BattleFighterId): readonly BattleFigh
   return watchOf(state, id).filter((other) => state.unaware.includes(other));
 }
 
-const isThere = ({ at }: BattleFighter, cell: BattleFighter["at"]): boolean => isSameSpot(at, cell);
+const isThere = ({ at }: Pick<BattleFighter, "at">, cell: BattleFighter["at"]): boolean => isSameSpot(at, cell);

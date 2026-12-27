@@ -1,4 +1,4 @@
-/* The player's fighters as small portraits, four side by side: who is picked in gold, who has acted dimmed, who has fallen in greys. */
+/* Fighters as small portraits, four side by side: who is picked in gold, or of the enemies who acts in red, who has acted dimmed, who has fallen in greys. */
 .portraits {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -44,6 +44,22 @@
 .tactics-chip.chosen .portrait {
   border-color: var(--gold);
   box-shadow: 0 0 8px rgba(230, 192, 106, 0.55);
+}
+.side-panel.enemies {
+  border-top-color: var(--ember);
+}
+.enemies .tactics-chip.chosen .portrait {
+  border-color: #ff4a34;
+  box-shadow: 0 0 8px rgba(255, 74, 52, 0.55);
+}
+/* With nobody in sight, there is only the line that says so. */
+.enemies .portraits:empty {
+  display: none;
+}
+.side-panel.enemies:has(.portraits:empty) {
+  width: max-content;
+  margin-left: auto;
+  padding: 6px 14px;
 }
 .tactics-chip:focus-visible {
   outline: 2px solid var(--gold);
@@ -117,6 +133,9 @@
 .portraits-caption span:last-child {
   color: var(--muted);
 }
+.enemies .portraits-caption span:first-child {
+  color: var(--ember-soft);
+}
 
 /* On a phone they stand in one row along the bottom, and the tag over a fighter says who they are. */
 @media (max-width: 760px), (max-height: 500px) {
@@ -125,15 +144,18 @@
     grid-auto-columns: 48px;
     grid-auto-flow: column;
   }
-  .portraits-caption {
+  .band .portraits-caption {
     display: none;
   }
+  .enemies .portraits {
+    grid-auto-columns: 40px;
+  }
   /* The way to a fighter's details stands over them, beside whom they see. */
-  .tactics .side-panel {
+  .tactics .side-panel.band {
     display: grid;
     grid-template-columns: max-content 1fr;
   }
-  .tactics .portraits {
+  .tactics .band .portraits {
     grid-row: 2;
     grid-column: 1 / -1;
   }

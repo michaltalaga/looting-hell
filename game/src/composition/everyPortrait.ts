@@ -1,3 +1,4 @@
+import type { FighterKind } from "../domain/model/fighterKind";
 import type { Theme } from "../domain/model/theme";
 import type { WarbandType } from "../domain/model/warband";
 import type { FighterFigure } from "../presentation/battle/fighterFigure";
@@ -20,10 +21,16 @@ export interface Portrait {
   readonly take: (taker: PortraitTaker) => Promise<string | null>;
 }
 
-/** Every portrait that a player's band may need in a battle, each once: its fighter types in every look the game has, whole and with each injury that shows on a face. `others` are bands the player leads beside the theme's own. */
-export function everyPortrait({ warbandTypes }: Pick<Theme, "warbandTypes">, others: readonly WarbandType[] = []): readonly Portrait[] {
-  const ids = new Set([...warbandTypes, ...others].flatMap(({ recruits }) => recruits.flatMap(({ figure }) => figure ?? [])).concat(STAND_IN_FIGURE));
-  const portraits = GAME_LOOKS.flatMap((look) => [...ids].flatMap((id) => facesOf(TRIAL_FIGURES[look.figures](id)).map((figure) => portraitOf(figure, look))));
+/** Every portrait that a battle may need, each once and in every look the game has: the fighter types of the player's bands, whole and with each injury that shows on a face, and the theme's foes, who have no such injuries. `others` are bands the player leads beside the theme's own. */
+export function everyPortrait({ warbandTypes, foes }: Pick<Theme, "warbandTypes" | "foes">, others: readonly WarbandType[] = []): readonly Portrait[] {
+  const figuresOf = (kinds: readonly Pick<FighterKind, "figure">[]) => kinds.flatMap(({ figure }) => figure ?? []);
+  const ids = new Set([...figuresOf([...warbandTypes, ...others].flatMap(({ recruits }) => recruits)), STAND_IN_FIGURE]);
+  const foesAlone = new Set(figuresOf(foes).filter((id) => !ids.has(id)));
+  const portraits = GAME_LOOKS.flatMap((look) => {
+    const figureOf = TRIAL_FIGURES[look.figures];
+    const faces = [...[...ids].flatMap((id) => facesOf(figureOf(id))), ...[...foesAlone].flatMap((id) => figureOf(id) ?? [])];
+    return faces.map((figure) => portraitOf(figure, look));
+  });
   // Looks that share a figure share its portrait, as the first of them draws it.
   return [...new Map(portraits.toReversed().map((portrait) => [portrait.name, portrait])).values()].toReversed();
 }

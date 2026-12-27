@@ -1,6 +1,7 @@
 import type { BattleFighter } from "../../../domain/battle/battleState";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
-import type { StrikeOdds, StrikeRoll, TacticalRules } from "../../../domain/battle/ports/tacticalRules";
+import type { Notice, StrikeOdds, StrikeRoll, TacticalRules } from "../../../domain/battle/ports/tacticalRules";
+import type { Point } from "../../../domain/battle/point";
 import type { Weapon } from "../../../domain/battle/weapon";
 import type { Stats } from "../../../domain/model/stats";
 import type { RandomSource } from "../../../domain/ports/randomSource";
@@ -46,10 +47,10 @@ export class StandardTacticalRules implements TacticalRules {
     return space.distance(viewer.at, target.at) <= SIGHT_RANGE && space.canSee(viewer.at, target.at);
   }
 
-  notices(watcher: BattleFighter, intruder: BattleFighter, space: GridSpace, isStealingUp: boolean): boolean {
-    const isAhead = watcher.facing.x * (intruder.at.x - watcher.at.x) + watcher.facing.z * (intruder.at.z - watcher.at.z) >= 0;
-    if (!isAhead && isStealingUp) return false;
-    return space.distance(watcher.at, intruder.at) <= (isAhead ? NOTICED_AHEAD : NOTICED_BEHIND) && space.canSee(watcher.at, intruder.at);
+  notices({ at, facing }: BattleFighter, cell: Point, space: GridSpace): Notice | null {
+    const isAhead = facing.x * (cell.x - at.x) + facing.z * (cell.z - at.z) >= 0;
+    if (space.distance(at, cell) > (isAhead ? NOTICED_AHEAD : NOTICED_BEHIND) || !space.canSee(at, cell)) return null;
+    return isAhead ? "seen" : "heard";
   }
 
   range(weapon: Weapon): number {

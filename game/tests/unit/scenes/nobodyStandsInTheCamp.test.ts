@@ -58,7 +58,7 @@ describe("nobody in their place in the camp stands in anybody else, nor in a thi
       const things = thingsThere();
       const everybody = new Map<string, Present & Pick<CastMember, "pose">>();
       await atEachStop(whereabouts, settled, async (stop, isLookedAt) => {
-        await inHand.load(stage.band.poses.flatMap(({ held }) => held));
+        await inHand.load(stage.band.poses.flatMap(({ held }) => held.map(({ part }) => part)));
         for (let look = 0; look < LOOKS; look += 1) {
           const [ids, poses] = [cast().map(({ id }) => id), stage.band.poses];
           const there = ids.filter(isLookedAt);

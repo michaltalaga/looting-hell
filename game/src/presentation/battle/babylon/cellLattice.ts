@@ -1,6 +1,6 @@
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";
-import { heightOf } from "../../../domain/battle/point";
+import { atHeight, heightOf } from "../../../domain/battle/point";
 
 /** Centres are told apart by their place rounded to this share of a metre. */
 const KEY_SCALE = 50;
@@ -40,10 +40,7 @@ export function latticeOf(space: GridSpace, most: number, keeps: (cell: FoundCel
   const first = space.cells[0];
   if (!first) return { cells: [], corners: [], rim: [] };
   const corners = space.outline(first).map((corner) => ({ x: corner.x - first.x, z: corner.z - first.z }));
-  const ways = corners.map((corner, index) => {
-    const next = corners[(index + 1) % corners.length] as Point;
-    return { x: corner.x + next.x, z: corner.z + next.z };
-  });
+  const ways = waysOver(corners);
   const found = new Map<string, FoundCell>([[keyOf(first), { at: first, past: 0 }]]);
   const refused = new Set<string>();
   const queue = [...found.values()];
@@ -65,7 +62,7 @@ export function latticeOf(space: GridSpace, most: number, keeps: (cell: FoundCel
     }
   }
   const beyond = (cell: FoundCell, way: Point) => found.get(keyOf({ x: cell.at.x + way.x, z: cell.at.z + way.z }));
-  const cells = [...found.values()].map((cell) => ({ ...cell, open: ways.reduce((bits, way, side) => bits | (beyond(cell, way)?.past === 0 ? 0 : 1 << side), 0) }));
+  const cells = [...found.values()].map((cell) => ({ ...cell, open: sidesWithout(ways, (way) => beyond(cell, way)?.past === 0) }));
   const rim = cells.flatMap((cell) =>
     ways.flatMap((way, index) => {
       if (beyond(cell, way)) return [];
@@ -74,6 +71,32 @@ export function latticeOf(space: GridSpace, most: number, keeps: (cell: FoundCel
     })
   );
   return { cells, corners, rim };
+}
+
+/** A cell of a patch of the ground, and which of its sides have no other cell of the patch beyond them, a bit for each in the outline's order. */
+export interface PatchCell {
+  readonly at: Point;
+  readonly rim: number;
+}
+
+/** These cells as one patch, whose rim can be drawn; the corners are a cell's, measured from its centre. */
+export function patchOf(cells: readonly Point[], corners: readonly Point[]): readonly PatchCell[] {
+  const ways = waysOver(corners);
+  const within = new Set(cells.map(keyOf));
+  return cells.map((at) => ({ at, rim: sidesWithout(ways, (way) => within.has(keyOf(atHeight({ x: at.x + way.x, z: at.z + way.z }, heightOf(at))))) }));
+}
+
+/** The way from a cell's centre to that of the neighbour over each of its sides, in the outline's order. */
+export function waysOver(corners: readonly Point[]): readonly Point[] {
+  return corners.map((corner, side) => {
+    const next = corners[(side + 1) % corners.length] as Point;
+    return { x: corner.x + next.x, z: corner.z + next.z };
+  });
+}
+
+/** A bit for each of these ways over a side that leads to no neighbour. */
+function sidesWithout(ways: readonly Point[], hasNeighbour: (way: Point) => boolean): number {
+  return ways.reduce((bits, way, side) => bits | (hasNeighbour(way) ? 0 : 1 << side), 0);
 }
 
 /** A cell's centre as a key: the same cell reached another way has the same one. */

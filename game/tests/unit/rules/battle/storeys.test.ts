@@ -196,15 +196,15 @@ describe("those who keep watch where a house has storeys", () => {
     const entrance = GUARDED_GROUND.entrance(board, space, 4);
     const levels = new Set<Level>();
     for (let seed = 0; seed < 20; seed += 1) {
-      const [home] = GUARDED_GROUND.posts(board, space, entrance, 3, new SeededRandom(seed));
-      for (const { at: post, facing } of home ?? []) {
+      const [home] = GUARDED_GROUND.watches(board, space, entrance, 3, new SeededRandom(seed));
+      for (const { at: post, facing } of home?.posts ?? []) {
         const level = levelOf(post);
         levels.add(level);
         // On the ground they look to the door, elsewhere to where the stairs come out; never all the way round.
         const ways = level === 0 ? doorsOf(board).map(({ ground }) => ground.at) : board.stairs.flatMap((stairs) => Object.values(endsOf(stairs))).filter((end) => levelOf(end) === level);
         expect(Math.max(...ways.map((way) => looksTo(facing, facingTo(post, way))))).toBeGreaterThan(0.3);
       }
-      expect(new Set(home?.map((post) => `${post.at.x} ${post.at.z} ${heightOf(post.at)}`)).size).toBe(3);
+      expect(new Set(home?.posts.map((post) => `${post.at.x} ${post.at.z} ${heightOf(post.at)}`)).size).toBe(3);
     }
     expect([...levels].toSorted((one, other) => one - other)).toEqual([CELLAR, 0, UPPER]);
   });

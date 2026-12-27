@@ -43,12 +43,15 @@ const INWARDS = { x: 0, z: 1 };
 /** A battle as it opens: the intruders at the edge they come in over, the others keeping watch in their groups. Whoever finds no room stays out. */
 export function setUpTactics({ board, space, plan, tactics, random, intruders, guards }: TacticalSetup): TacticalState {
   const entrance = plan.entrance(board, space, intruders.fighters.length);
-  const groups = plan.posts(board, space, entrance, guards.fighters.length, random);
   const posted = guards.fighters.values();
-  const watches = groups.map((posts) => posts.flatMap((post) => {
-    const { value } = posted.next();
-    return value ? [toBattle(value, guards.side, tactics, post)] : [];
+  const watches = plan.watches(board, space, entrance, guards.fighters.length, random).map(({ posts, round }) => ({
+    group: posts.flatMap((post) => {
+      const { value } = posted.next();
+      return value ? [toBattle(value, guards.side, tactics, post)] : [];
+    }),
+    round,
   }));
+  const watching = watches.flatMap(({ group }) => group);
   const first = intruders.side.id;
   return {
     battle: {
@@ -59,14 +62,15 @@ export function setUpTactics({ board, space, plan, tactics, random, intruders, g
           const fighter = intruders.fighters[index];
           return fighter ? [toBattle(fighter, intruders.side, tactics, { at, facing: INWARDS })] : [];
         }),
-        ...watches.flat(),
+        ...watching,
       ],
       clock: 0,
       winner: null,
     },
     phase: "walking",
-    watches: watches.map((watch) => watch.map(({ id }) => id)),
-    unaware: watches.flat().map(({ id }) => id),
+    watches: watches.map(({ group }) => group.map(({ id }) => id)),
+    patrols: watches.filter(({ round }) => round.length > 0).map(({ group, round }) => ({ who: group.map(({ id }) => id), stops: round })),
+    unaware: watching.map(({ id }) => id),
     hunts: {},
     round: 0,
     opener: first,

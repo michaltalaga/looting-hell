@@ -1,15 +1,24 @@
 import { Matrix } from "@babylonjs/core";
 import type { Mesh } from "@babylonjs/core";
-import type { HeldPart } from "../fighterFigure";
+import type { FighterFigure, HeldPart } from "../fighterFigure";
+import type { BakedBody } from "./bakedBody";
 import type { HeldModel } from "./heldModel";
 import { fitMatrix, heldModelOf } from "./heldModel";
 import type { ModelLibrary } from "./modelLibrary";
 import { Readied } from "./readied";
+import { isLoaded } from "./weaponReach";
 
 const FLOATS_PER_MATRIX = 16;
 
 /** Where the bone that holds something is, of somebody placed so who shows this row of their body's moves. */
 export const socketAt = (socket: Float32Array, row: number, placement: Matrix): Matrix => Matrix.FromArray(socket, row * FLOATS_PER_MATRIX).multiply(placement);
+
+/** Something somebody holds, where it is on the board: its own axes, as it is made, taken there. */
+export interface InHand {
+  readonly part: HeldPart;
+  readonly model: HeldModel;
+  readonly placed: Matrix;
+}
 
 /** The models of what figures hold, each loaded the first time it is asked for, and how they sit in the hand. */
 export class HeldModels {
@@ -57,5 +66,15 @@ export class HeldModels {
   /** Where a part is that somebody holds who is placed so and shows this row of their body's moves. */
   inHand(part: HeldPart, model: HeldModel, socket: Float32Array, row: number, placement: Matrix): Matrix {
     return this.fit(part, model).multiply(socketAt(socket, row, placement));
+  }
+
+  /** All that a figure holds in this row of its body's moves, leaving out what is put away or hasn't loaded. */
+  allInHand(figure: FighterFigure, body: BakedBody, row: number, placement: Matrix): readonly InHand[] {
+    return figure.held.flatMap((part): InHand[] => {
+      const model = this.get(part.model);
+      const socket = body.sockets.get(part.bone);
+      if (!model || !socket || (part.loaded && !isLoaded(body, part.bone, row))) return [];
+      return [{ part, model, placed: this.inHand(part, model, socket, row, placement) }];
+    });
   }
 }

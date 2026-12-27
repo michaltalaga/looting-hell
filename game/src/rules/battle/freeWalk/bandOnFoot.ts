@@ -9,6 +9,7 @@ import type { Point } from "../../../domain/battle/point";
 import { isSameSpot, metresBetween } from "../../../domain/battle/point";
 import { levelOf } from "../../../domain/battle/storeys";
 import type { Way } from "../../../domain/battle/tacticalEvents";
+import { strollBeside } from "../tactics/paces";
 import type { Courtesies } from "./courtesies";
 import { OpenGround } from "./openGround";
 import { Patience } from "./patience";
@@ -73,21 +74,23 @@ export class BandOnFoot implements FreeWalk {
     return ways;
   }
 
-  advance(battle: BattleState, seconds: number): BattleState {
+  advance(battle: BattleState, seconds: number, strolling: readonly BattleFighterId[] = []): BattleState {
     const clock = battle.clock + seconds;
     if (!battle.fighters.some((fighter) => isOnTheWay(fighter) || (isStanding(fighter) && fighter.activity !== "idle"))) return { ...battle, clock };
-    const { speed, gait } = this.pace();
+    const pace = this.pace();
+    const stroll = strollBeside(pace);
+    const paceOf = (id: BattleFighterId) => (strolling.includes(id) ? stroll : pace);
     const walkers = new Walkers(battle.fighters, this.ground, this.courtesies, this.brushing);
-    const steps = Math.ceil((speed * seconds) / LONGEST_STEP);
-    for (let step = 0; step < steps; step += 1) walkers.goOn((speed * seconds) / steps);
+    const steps = Math.ceil((pace.speed * seconds) / LONGEST_STEP);
+    for (let step = 0; step < steps; step += 1) walkers.goOn((id) => (paceOf(id).speed * seconds) / steps);
     const fighters = battle.fighters.map((fighter) => {
       const now = walkers.get(fighter.id);
       if (!now) return fighter;
       if (now.blow) return doneStriking(now, clock);
       const moves = isOnTheWay(now) && metresBetween(now.at, fighter.at) > STANDS_STILL;
-      return { ...now, activity: moves ? gait : "idle" } as const;
+      return { ...now, activity: moves ? paceOf(now.id).gait : "idle" } as const;
     });
-    const getOn = fighters.filter(({ activity }) => activity === gait);
+    const getOn = fighters.filter(({ id, activity }) => activity === paceOf(id).gait);
     return this.outOfCrowds({ ...battle, clock, fighters }, fighters.filter((fighter) => isOnTheWay(fighter) && !walkers.waitsItsTurn(fighter, getOn)));
   }
 

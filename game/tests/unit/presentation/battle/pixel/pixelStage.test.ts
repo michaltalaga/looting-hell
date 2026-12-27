@@ -4,8 +4,10 @@ import { InternalTexture, InternalTextureSource, NullEngine } from "@babylonjs/c
 import type { Mesh, Scene } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TacticalHighlights } from "../../../../../src/application/battle/tactics/tacticalBattle";
+import { NOTHING_LIT } from "../../../../../src/application/battle/tactics/tacticalBattle";
 import type { BattleFighter, BattleState } from "../../../../../src/domain/battle/battleState";
 import type { Board } from "../../../../../src/domain/battle/board";
+import type { WatchedGround } from "../../../../../src/domain/battle/noticing";
 import type { Point } from "../../../../../src/domain/battle/point";
 import type { PixelView } from "../../../../../src/presentation/battle/babylon/pixel/pixelCanvas";
 import { FLAT, PERSPECTIVE } from "../../../../../src/presentation/battle/babylon/pixel/pixelLens";
@@ -35,7 +37,7 @@ const PROPS = [HOUSE, FIRE, LANTERN, ROCK, RIVER];
 const BOARD = boardOf({
   pieces: [{ propId: "house", at: { x: 5, z: 12 }, turn: 1 }, { propId: "fire", at: { x: 10, z: 8 }, turn: 0 }, { propId: "lantern", at: { x: 14, z: 8 }, turn: 0 }, { propId: "rock", at: { x: 16, z: 14 }, turn: 0 }],
 });
-const DARK: TacticalHighlights = { open: [], closed: [], walks: [], targets: [], aims: [], acting: null, pointed: null, hasLines: false };
+const DARK = NOTHING_LIT;
 /** A real pixel fighter, with its picture and its face. */
 const RIOTER = new Uint8Array(readFileSync(fileAt("models/pixel-fighters/mad-megs-mob.rioter.glb")));
 const FILES: Record<string, Uint8Array> = { [modelPath("bodies", "man")]: tinyFigure(), [modelPath("parts", "club")]: tinyPart(), [modelPath("props", "house")]: tinyPart(6), [modelPath("pixel-fighters", "rioter")]: RIOTER };
@@ -73,7 +75,7 @@ function frameOf(fighters: readonly BattleFighter[], board: Board = BOARD, chose
   const club = { model: modelPath("parts", "club"), bone: "socket_hand_r", fit: null, grown: { times: 1.3, longest: 1 } };
   return {
     state,
-    chosen: new Set(chosen),
+    active: new Set(chosen),
     atRest: new Set(),
     bound: [],
     props: PROPS,
@@ -197,20 +199,47 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     expect(pointedAt("walk")).not.toEqual(pointedAt("strike"));
   });
 
+  it("shows the ground that guards watch, seen and heard apart, with its rim, and still under any other light", async () => {
+    const space = new HexSpace(BOARD);
+    await show(frameOf([]));
+    const watching = (watched: WatchedGround, more: Partial<TacticalHighlights> = {}) => {
+      stage.drawCells(space, { ...DARK, watched, ...more });
+      return [litIn("cells"), new Set(lightsIn("cells")).size];
+    };
+    const middle = space.cells.find((cell) => space.neighbours(cell).length === 6) as Point;
+    const round = space.neighbours(middle);
+    // The one in the middle has no rim, each other one a rim of its own.
+    expect(watching({ seen: [middle, ...round], heard: [] })).toEqual([7, 7]);
+    expect(watching({ seen: [middle], heard: [] })).toEqual([1, 1]);
+    const [seen] = lightsIn("cells");
+    watching({ seen: [], heard: [middle] });
+    const [heard] = lightsIn("cells");
+    expect(heard).not.toBe(seen);
+    watching({ seen: [middle], heard: [] }, { walks: [middle] });
+    const [walked] = lightsIn("cells");
+    expect(walked).not.toBe(seen);
+    stage.drawCells(space, { ...DARK, walks: [middle] });
+    expect(lightsIn("cells")).not.toContain(walked);
+    expect(watching({ seen: [], heard: [] })).toEqual([0, 0]);
+  });
+
   it("lights the cells and draws the lights and the blood of the floor of a house that is shown, and none on any other", async () => {
     const { board, at } = housed({}, TALL_HOUSE);
     const space = new HexSpace(board);
     const [high, low] = [at(0.5, 0, 1), at(0.5, 0)];
     const frameAt = (level: number): StageFrame => ({ ...frameOf([fighterOf("a", "south", { at: high }), fighterOf("b", "north", { at: low })], board), props: TALL_HOUSE_PROPS, storeys: new StoreysInView(board, level) });
+    const raised = () => [...stage["ground"]["raised"]?.["data"] ?? []].filter((value, index) => index % 4 === 1 && value > 0).length;
     const lit = () => {
       stage.drawCells(space, { ...DARK, walks: [at(1.5, 0, 1)], targets: [at(1.5, 0)] });
-      return [litIn("cells"), [...stage["ground"]["raised"]?.["data"] ?? []].filter((value, index) => index % 4 === 1 && value > 0).length];
+      return [litIn("cells"), raised()];
     };
     await show(frameAt(0));
     expect(lit()).toEqual([1, 0]);
     expect(drawn("foot light")).toBe(1);
     await show(frameAt(1));
     expect(lit()[1]).toBe(1);
+    stage.drawCells(space, { ...DARK, watched: { seen: [high, low], heard: [] } });
+    expect(raised()).toBe(1);
     expect(drawn("foot light")).toBe(1);
     stage.announce({ type: "struck", attackerId: "b", defenderId: "a", weaponId: "sword", result: "wounded", wounds: 2 });
     engine.getDeltaTime = () => 1000 * STEP;
