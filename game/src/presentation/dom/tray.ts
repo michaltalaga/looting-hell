@@ -21,9 +21,6 @@ export class Tray {
     this.element.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && this.open) this.show(false);
     });
-    this.element.ownerDocument.addEventListener("pointerdown", (event) => {
-      if (this.open && !(event.target instanceof Node && this.element.contains(event.target))) this.show(false);
-    });
   }
 
   get isOpen(): boolean {
@@ -59,6 +56,18 @@ export class Tray {
     if (!open && this.tray.contains(this.tray.ownerDocument.activeElement)) this.toggle.focus();
     this.open = open;
     this.tray.hidden = !open;
+    this.hearElsewhere(open);
     this.toggle.setAttribute("aria-expanded", String(open));
   }
+
+  /** Only an open tray listens to the whole page, so one that is thrown away leaves nothing behind there. */
+  private hearElsewhere(open: boolean): void {
+    const page = this.element.ownerDocument;
+    if (open) page.addEventListener("pointerdown", this.closeFromElsewhere);
+    else page.removeEventListener("pointerdown", this.closeFromElsewhere);
+  }
+
+  private readonly closeFromElsewhere = (event: Event): void => {
+    if (!(event.target instanceof Node && this.element.contains(event.target))) this.show(false);
+  };
 }

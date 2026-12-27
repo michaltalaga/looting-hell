@@ -37,6 +37,7 @@ export class OptionsTray {
   }
 
   dispose(): void {
+    this.tray.close();
     this.panel.dispose();
   }
 }
