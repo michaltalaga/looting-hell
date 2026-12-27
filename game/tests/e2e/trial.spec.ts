@@ -521,9 +521,10 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect(battle).toHaveAttribute("data-phase", "walking");
       await expect(page.getByTestId("hint")).toContainText("Click an enemy to attack");
       await expect.poll(async () => (await groundLit(page)).red, DRAWN).toBeGreaterThan(unwatched.red + LIT_WATCHED);
-      const tag = page.locator(ENEMY_TAG);
+      // How many of them come in sight at once is up to how fast the machine draws, as they walk about.
       const [name] = ((await news.textContent()) ?? "").split(/ and \d+ more| in sight/);
-      await expect(tag).toContainText(name);
+      const tag = page.locator(ENEMY_TAG).filter({ hasText: name }).first();
+      await expect(tag).toBeVisible();
       const enemy = await expectToLightUp(page, await whereItStops(page, tag));
 
       await page.mouse.click(enemy.x, enemy.y);
