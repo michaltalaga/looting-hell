@@ -2,13 +2,17 @@ import { describe, expect, it } from "vitest";
 import { NORMAL, normalOf } from "../../../../admin/lootingHell/uiKit/kitStep.ts";
 import { blankPicture, drawn, pixelAt } from "../../../../admin/lootingHell/uiKit/picture.ts";
 import type { Picture, Rgba } from "../../../../admin/lootingHell/uiKit/picture.ts";
+import { BRIGHTEN_STEP } from "../../../../admin/lootingHell/uiKit/steps/brightenStep.ts";
 import { CUT_OUT_STEP, cutOut } from "../../../../admin/lootingHell/uiKit/steps/cutOutStep.ts";
 import { DYE_STEP, dyed } from "../../../../admin/lootingHell/uiKit/steps/dyeStep.ts";
+import { EDGE_ROOM, EDGE_STEP } from "../../../../admin/lootingHell/uiKit/steps/edgeStep.ts";
 import { FIT_STEP } from "../../../../admin/lootingHell/uiKit/steps/fitStep.ts";
+import { FIT_WHOLE_STEP } from "../../../../admin/lootingHell/uiKit/steps/fitWholeStep.ts";
 import { INK_STEP, ON_DARK, ON_PALE } from "../../../../admin/lootingHell/uiKit/steps/inkStep.ts";
 import { SHADOW_ROOM, SHADOW_STEP } from "../../../../admin/lootingHell/uiKit/steps/shadowStep.ts";
 import { STATES_STEP } from "../../../../admin/lootingHell/uiKit/steps/statesStep.ts";
-import { BUTTON, SEAL, SHEET, workOf } from "./support.ts";
+import { uiKitSteps } from "../../../../admin/lootingHell/uiKit/uiKitSteps.ts";
+import { ARROW, BUTTON, SEAL, SHEET, workOf } from "./support.ts";
 
 const say = () => undefined;
 const lightness = (colour: Rgba) => colour[0] + colour[1] + colour[2];
@@ -163,5 +167,54 @@ describe("the shadow", () => {
       expect(alphaAt(picture, middle, picture.height - 1)).toBeLessThan(6);
       expect(alphaAt(picture, 0, middle)).toBe(0);
     }
+  });
+});
+
+describe("a cursor's steps", () => {
+  it("are its own, as nothing is written on it, and a sheet's stay as they were", () => {
+    const refused = () => Promise.reject(new Error("no AI here"));
+    const stepsFor = uiKitSteps({ run: refused }, { read: refused, write: refused }, String);
+    const ids = (component = SHEET) => stepsFor(component).map(({ id }) => id);
+    expect(ids(ARROW)).toEqual(["draw", "cut-out", "fit", "brighten", "edge"]);
+    expect(ids(BUTTON)).toEqual(ids(SHEET));
+    expect(ids(SHEET)).toEqual(expect.arrayContaining(["ink", "states", "shadow"]));
+  });
+
+  it.each([["tall", 30, 60], ["wide", 80, 20], ["small", 6, 9]])("fit a %s one into its room whole, in the shape it was drawn in, with space left for its edge", async (_shape, width, height) => {
+    const fitted = normalOf(await FIT_WHOLE_STEP.run(workOf(ARROW, blankPicture(width, height, [90, 60, 40, 255])), say));
+    expect(Math.max(fitted.width, fitted.height)).toBe(ARROW.width - 2 * EDGE_ROOM);
+    expect(Math.abs(fitted.width / fitted.height - width / height)).toBeLessThan(0.15);
+  });
+
+  it("make a dark one light enough to be found on a dark scene, still of its own colour, and leave a pale one's lightness", async () => {
+    const brightened = async (colour: Rgba) => pixelAt(normalOf(await BRIGHTEN_STEP.run(workOf(ARROW, drawn(8, 8, (x) => (x < 4 ? colour : [0, 0, 0, 0]))), say)), 0, 0);
+    const dark: Rgba = [60, 40, 20, 255];
+    const lit = await brightened(dark);
+    expect(lightness(lit)).toBeGreaterThan(2 * lightness(dark));
+    expect(lit[0]).toBeGreaterThan(lit[1]);
+    expect(lit[1]).toBeGreaterThan(lit[2]);
+    expect(lightness(await brightened([200, 200, 200, 255]))).toBeCloseTo(600, -1);
+  });
+
+  it("give it a dark edge, and over what can be clicked a gold one that glows, and say where it points", async () => {
+    const WOOD: Rgba = [150, 110, 70, 255];
+    // A triangle whose point is in the upper left, as an arrow's.
+    const piece = drawn(24, 30, (x, y) => (x <= y && x < 20 ? WOOD : [0, 0, 0, 0]));
+    const work = await EDGE_STEP.run(workOf(ARROW, piece), say);
+    expect([...work.pictures.keys()]).toEqual([NORMAL, "hover"]);
+    const [plain, lit] = [work.pictures.get(NORMAL)!, work.pictures.get("hover")!];
+    expect([plain.width, plain.height]).toEqual([24 + 2 * EDGE_ROOM, 30 + 2 * EDGE_ROOM]);
+    expect(work.tip).toEqual({ x: EDGE_ROOM, y: EDGE_ROOM });
+    const inside = [EDGE_ROOM + 5, EDGE_ROOM + 20] as const;
+    const beside = [EDGE_ROOM - 2, EDGE_ROOM + 20] as const;
+    expect(pixelAt(plain, ...inside)).toEqual(WOOD);
+    expect(pixelAt(lit, ...inside)).toEqual(WOOD);
+    expect(lightness(pixelAt(plain, ...beside))).toBeLessThan(60);
+    expect(lightness(pixelAt(lit, ...beside))).toBeGreaterThan(450);
+    expect(alphaAt(lit, 0, EDGE_ROOM + 20)).toBeGreaterThan(alphaAt(plain, 0, EDGE_ROOM + 20));
+  });
+
+  it("make no lit one where the component has none", async () => {
+    expect([...(await EDGE_STEP.run(workOf({ ...ARROW, states: [] }, blankPicture(4, 4, [9, 9, 9, 255])), say)).pictures.keys()]).toEqual([NORMAL]);
   });
 });

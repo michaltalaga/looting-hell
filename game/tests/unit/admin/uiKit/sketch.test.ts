@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pixelAt } from "../../../../admin/lootingHell/uiKit/picture.ts";
 import { sketchOf } from "../../../../admin/lootingHell/uiKit/sketch.ts";
-import { SEAL, SHEET } from "./support.ts";
+import { ARROW, SEAL, SHEET } from "./support.ts";
 
 describe("a component's plain sketch", () => {
   const isLine = (picture: ReturnType<typeof sketchOf>, x: number, y: number) => pixelAt(picture, x, y)[0] === 0;
@@ -23,5 +23,13 @@ describe("a component's plain sketch", () => {
     expect(isLine(sketch, 0, 0)).toBe(false);
     expect(linesAcross(sketch)).toHaveLength(4);
     expect(isLine(sketch, 100, 100)).toBe(false);
+  });
+
+  it("draws an arrow's outline alone, its point in the upper left corner", () => {
+    const sketch = sketchOf(ARROW, 200, 200);
+    expect(isLine(sketch, 0, 3)).toBe(true);
+    expect(isLine(sketch, 199, 3)).toBe(false);
+    expect(linesAcross(sketch)).toEqual([0, expect.any(Number)]);
+    expect(isLine(sketch, 40, 100)).toBe(false);
   });
 });

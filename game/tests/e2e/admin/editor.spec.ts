@@ -1074,7 +1074,7 @@ test("a warband's page shows its UI kit: Generate makes what is missing from wha
   await expect(kit.locator("[data-state='cannot']")).toHaveCount(pieces);
   const madeOf = page.locator("summary", { hasText: "What it is made of" });
   await madeOf.click();
-  for (const [part, words] of [["Cards and notes", "A blank sheet of drum skin"], ["Buttons", "A blank strip of slashed wool"], ["Round seals", "A round brass coin, worn blank"]] as const) await page.getByLabel(part, { exact: true }).fill(words);
+  for (const [part, words] of [["Cards and notes", "A blank sheet of drum skin"], ["Buttons", "A blank strip of slashed wool"], ["Round seals", "A round brass coin, worn blank"], ["Mouse cursor", "A worn brass blade"]] as const) await page.getByLabel(part, { exact: true }).fill(words);
   await madeOf.click();
   await expect(kit.locator("[data-state='missing']")).toHaveCount(pieces);
   await kit.getByRole("button", { name: "Generate what UI kit is missing" }).click();

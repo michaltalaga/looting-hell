@@ -31,7 +31,7 @@ export class BundledUiKits implements UiKits {
 /** A piece from its note, with only the looks that have a picture; null when the note is not one the game can use. */
 function pieceOf(note: unknown, urlOf: (look: string) => string | undefined): KitPiece | null {
   if (!isObject(note)) return null;
-  const { scaling, width, height, cornerWidth, cornerHeight, reach, paper, ink, accent, looks } = note;
+  const { scaling, width, height, cornerWidth, cornerHeight, reach, paper, ink, accent, tip, looks } = note;
   if (!SCALINGS.includes(scaling as PieceScaling) || !isCount(width) || !isCount(height) || !isCount(cornerWidth) || !isCount(cornerHeight) || !isCount(reach) || !Array.isArray(looks)) return null;
   const pictures = looks.flatMap((look): [string, string][] => {
     const url = typeof look === "string" ? urlOf(look) : undefined;
@@ -48,12 +48,18 @@ function pieceOf(note: unknown, urlOf: (look: string) => string | undefined): Ki
     paper: colourOf(paper),
     ink: colourOf(ink),
     accent: colourOf(accent),
+    tip: placeOf(tip),
     looks: new Map(pictures),
   };
 }
 
 function colourOf(value: unknown): string | null {
   return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : null;
+}
+
+function placeOf(value: unknown): KitPiece["tip"] {
+  const [x, y] = Array.isArray(value) ? value : [];
+  return isCount(x) && isCount(y) ? { x, y } : null;
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

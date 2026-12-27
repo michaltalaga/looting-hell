@@ -8,8 +8,10 @@ const LINE: Rgba = [0, 0, 0, 255];
 const LINE_SHARE = 0.012;
 /** The rim of a piece that isn't cut into nine parts, as a share of its shorter side. */
 const RIM_SHARE = 0.12;
+/** An arrow's corners, from its tip in the upper left clockwise, each as a share of its width and its height. */
+const ARROW = [[0, 0], [0.7, 0.66], [0.43, 0.68], [0.62, 0.95], [0.46, 1], [0.27, 0.73], [0, 0.94]] as const;
 
-/** A plain sketch of a component at the size given: its outline and, inside it, the edge of its plain middle, which its corners or its rim leave free. */
+/** A plain sketch of a component at the size given: its outline and, inside it, the edge of its plain middle, which its corners or its rim leave free. An arrow has no such middle. */
 export function sketchOf(component: UiComponent, width: number, height: number): Picture {
   const line = Math.max(1, Math.min(width, height) * LINE_SHARE);
   const [insetX, insetY] = insetsOf(component);
@@ -21,15 +23,32 @@ export function sketchOf(component: UiComponent, width: number, height: number):
 
 /** How far in from its sides a component's plain middle begins, in its own pixels. */
 function insetsOf(component: UiComponent): readonly [number, number] {
+  if (component.shape === "arrow") return [0, 0];
   const rim = Math.min(component.width, component.height) * RIM_SHARE;
   return component.scaling === "nine-slice" ? [component.cornerWidth, component.cornerHeight] : [rim, rim];
 }
 
 /** How far a point is inside the component's shape drawn in from the picture's sides by the insets, in pixels; below 0 outside. */
 function insideOf({ shape }: UiComponent, width: number, height: number, insetX: number, insetY: number): (x: number, y: number) => number {
+  if (shape === "arrow") return insideCorners(ARROW.map(([across, down]) => [across * width, down * height]));
   const [halfWidth, halfHeight] = [width / 2 - insetX, height / 2 - insetY];
   return (x, y) => {
     const [dx, dy] = [Math.abs(x - width / 2), Math.abs(y - height / 2)];
     return shape === "circle" ? (1 - Math.hypot(dx / halfWidth, dy / halfHeight)) * Math.min(halfWidth, halfHeight) : Math.min(halfWidth - dx, halfHeight - dy);
+  };
+}
+
+/** How far a point is inside the shape with these corners, in pixels; below 0 outside. */
+function insideCorners(corners: readonly (readonly [number, number])[]): (x: number, y: number) => number {
+  const sides = corners.map((corner, index) => [corner, corners[(index + 1) % corners.length] ?? corner] as const);
+  return (x, y) => {
+    let [nearest, isInside] = [Infinity, false];
+    for (const [[x0, y0], [x1, y1]] of sides) {
+      const [dx, dy] = [x1 - x0, y1 - y0];
+      const along = Math.min(1, Math.max(0, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy)));
+      nearest = Math.min(nearest, Math.hypot(x - x0 - along * dx, y - y0 - along * dy));
+      if (y0 > y !== y1 > y && x < x0 + ((y - y0) * dx) / dy) isInside = !isInside;
+    }
+    return isInside ? nearest : -nearest;
   };
 }

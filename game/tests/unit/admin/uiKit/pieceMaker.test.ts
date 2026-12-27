@@ -37,7 +37,7 @@ describe("making a piece", () => {
     const seen: unknown[] = [];
     const lines: string[] = [];
     const folders = { folder: join(root, "piece"), steps: join(root, "steps") };
-    await makePiece({ look: LOOK, component: COMPONENT }, folders, markingSteps(seen), SHARP_PICTURE_FILES, (line) => lines.push(line));
+    await makePiece({ look: LOOK, component: COMPONENT }, folders, () => markingSteps(seen), SHARP_PICTURE_FILES, (line) => lines.push(line));
     expect(seen).toHaveLength(2);
     expect(seen[0]).toMatchObject({ style: LOOK, component: { id: "button", states: ["hover", "disabled"] }, steer: { note: "", variation: 0 } });
     expect(lines).toEqual(["Step 1 of 2: first", "Step 2 of 2: last"]);
@@ -47,28 +47,35 @@ describe("making a piece", () => {
 
   it("gives the steps how the piece was steered, when it wasn't right", async () => {
     const seen: unknown[] = [];
-    await makePiece({ look: LOOK, component: COMPONENT, steer: { note: "more rust", variation: 3 } }, { folder: join(root, "p"), steps: join(root, "s") }, markingSteps(seen), SHARP_PICTURE_FILES, () => undefined);
+    await makePiece({ look: LOOK, component: COMPONENT, steer: { note: "more rust", variation: 3 } }, { folder: join(root, "p"), steps: join(root, "s") }, () => markingSteps(seen), SHARP_PICTURE_FILES, () => undefined);
     expect(seen[0]).toMatchObject({ steer: { note: "more rust", variation: 3 } });
   });
 
   it("writes each look and a note telling the game how to fit it, its margin counted in, and what to write in", async () => {
     const folders = { folder: join(root, "piece"), steps: join(root, "steps") };
-    await makePiece({ look: LOOK, component: COMPONENT }, folders, markingSteps([]), SHARP_PICTURE_FILES, () => undefined);
+    await makePiece({ look: LOOK, component: COMPONENT }, folders, () => markingSteps([]), SHARP_PICTURE_FILES, () => undefined);
     expect((await readdir(folders.folder)).sort()).toEqual(["hover.webp", "normal.webp", PIECE_FILE]);
     expect(JSON.parse(await readFile(join(folders.folder, PIECE_FILE), "utf8"))).toEqual({ scaling: "nine-slice", width: 4, height: 2, cornerWidth: 18, cornerHeight: 14, reach: 13, ...COLOURS, looks: ["normal", "hover"] });
+  });
+
+  it("notes where a piece points, for one that points at things", async () => {
+    const folders = { folder: join(root, "p"), steps: join(root, "s") };
+    const pointing: PieceStep = { id: "point", run: (work) => Promise.resolve({ ...withNormal(work, blankPicture(4, 2, [9, 9, 9, 255])), tip: { x: 1, y: 0 } }) };
+    await makePiece({ look: LOOK, component: { ...COMPONENT, madeOf: "pointer", scaling: "fixed", shape: "arrow" } }, folders, () => [pointing], SHARP_PICTURE_FILES, () => undefined);
+    expect(JSON.parse(await readFile(join(folders.folder, PIECE_FILE), "utf8"))).toMatchObject({ scaling: "fixed", tip: [1, 0] });
   });
 
   it("starts from seed 0 where none is given, and gives a piece scaled whole no corners", async () => {
     const seen: unknown[] = [];
     const folders = { folder: join(root, "p"), steps: join(root, "s") };
-    await makePiece({ look: { material: "wax" }, component: { ...COMPONENT, scaling: "whole" } }, folders, markingSteps(seen), SHARP_PICTURE_FILES, () => undefined);
+    await makePiece({ look: { material: "wax" }, component: { ...COMPONENT, scaling: "whole" } }, folders, () => markingSteps(seen), SHARP_PICTURE_FILES, () => undefined);
     expect(seen[0]).toMatchObject({ style: { material: "wax", mood: "", seed: 0 } });
     expect(JSON.parse(await readFile(join(folders.folder, PIECE_FILE), "utf8"))).toMatchObject({ cornerWidth: 0, cornerHeight: 0, reach: 13 });
   });
 
   it("refuses to start without words and a component that can be made, and fails when the steps make no picture", async () => {
     const folders = { folder: join(root, "p"), steps: join(root, "s") };
-    const make = (from: Parameters<typeof makePiece>[0], steps: readonly PieceStep[] = []) => makePiece(from, folders, steps, SHARP_PICTURE_FILES, () => undefined);
+    const make = (from: Parameters<typeof makePiece>[0], steps: readonly PieceStep[] = []) => makePiece(from, folders, () => steps, SHARP_PICTURE_FILES, () => undefined);
     await expect(make(null)).rejects.toThrow();
     await expect(make({ component: COMPONENT })).rejects.toThrow();
     await expect(make({ look: LOOK, component: { ...COMPONENT, description: " " } })).rejects.toThrow();
