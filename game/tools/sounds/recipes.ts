@@ -98,13 +98,31 @@ export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
   "music-camp-silence": [dirge(0.8, 8, { file: "music/cold-silence.ogg", to: 160 })],
   "music-camp-chant": [dirge(0.72, 5, { file: "music/catacombs-chanting.ogg" })],
   "music-camp-confined": [dirge(1, 4, { file: "music/confined-spaces.ogg" })],
+  "music-camp-prelude": [dirge(0.7, 6, { file: "music/prelude.ogg" })],
+  "music-camp-castle": [dirge(0.7, 5, { file: "music/dark-castle.opus" })],
+  "music-camp-gongs": [dirge(0.7, 10, { file: "music/ambient-creepy.mp3", to: 140 })],
+  "music-camp-organ": [dirge(0.7, 6, { file: "music/horror-cliche.mp3" })],
+  "music-camp-aftermath": [dirge(0.8, 5, { file: "music/aftermath.mp3" })],
+  "music-camp-shadows": [dirge(0.9, 8, { file: "music/when-the-shadows-gather.ogg" })],
   "music-battle-apocalypse": [dirge(0.85, 4, { file: "music/apocalypse.ogg" })],
   "music-battle-ancient-evil": [dirge(0.85, 4, { file: "music/ancient-evil-awakens.ogg" })],
   "music-battle-catacombs": [dirge(0.72, 4, { file: "music/catacombs.ogg" })],
-  // One heavy chord and what is left of it: whoever wins in hell has nothing to cheer.
-  "music-victory": [dirge(0.8, 5, { file: "music/ancient-evil-awakens.ogg", from: 31, to: 42 })],
-  // A bell tolls.
-  "music-defeat": [dirge(0.6, 6, { file: "music/defeat.mp3", to: 12 })],
+  "music-battle-streets": [dirge(0.7, 6, { file: "music/night-of-the-streets.mp3" })],
+  "music-battle-temple": [dirge(0.8, 5, { file: "music/hidden-temple.opus" })],
+  "music-battle-confrontation": [dirge(0.7, 5, { file: "music/the-confrontation.opus" })],
+  "music-battle-hunted": [dirge(0.8, 5, { file: "music/where-is-he.opus" })],
+  "music-battle-wasteland": [dirge(0.9, 10, { file: "music/horror-atmosphere.opus", from: 214, to: 312 })],
+  "music-battle-trepidation": [dirge(0.8, 6, { file: "music/trepidation.opus" })],
+  // One heavy chord and what is left of it, or slow strokes: whoever wins in hell has nothing to cheer.
+  "music-victory": [
+    dirge(0.8, 5, { file: "music/ancient-evil-awakens.ogg", from: 31, to: 42 }),
+    dirge(0.8, 4, { file: "music/hunted-by-the-evil.opus", to: 10.4 }),
+  ],
+  // A bell tolls, or low strings give up.
+  "music-defeat": [
+    dirge(0.6, 6, { file: "music/defeat.mp3", to: 12 }),
+    dirge(0.9, 6, { file: "music/death-to-the-king.opus", to: 16.9 }),
+  ],
 
   "ambience-wind": [loop({ file: "wind/wind.opus", from: 1, to: 31 })],
   "ambience-hell": [loop({ file: "wind/wind.opus", from: 32, to: 52, filter: slowed(0.7) }, { file: "rumble/low-rumbling.mp3", to: 21.5, gain: -3, filter: "lowpass=f=260" })],

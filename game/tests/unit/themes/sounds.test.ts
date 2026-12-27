@@ -40,6 +40,12 @@ describe("Looting Hell's sounds", () => {
     expect([...new Set(named)].filter((id) => id !== null && !(id in SOUND_BOOK))).toEqual([]);
   });
 
+  it("have every piece of music in turn in the camp or in battle, but for those a battle ends with", () => {
+    const ENDS: readonly SoundId[] = ["music-victory", "music-defeat"];
+    const pieces = Object.entries(sounds).filter(([id, { kind }]) => kind === "music" && !ENDS.includes(id)).map(([id]) => id);
+    expect([...music.camp, ...music.battle].toSorted()).toEqual(pieces.toSorted());
+  });
+
   it("are what each weapon and battlefield asks for by name", () => {
     for (const { id, weapon, sound } of [...LOOTING_HELL.equipment, ...TRIAL_WEAPONS]) if (weapon) expect(sound && weapons[sound], id).toBeDefined();
     for (const { id, sound } of [...(LOOTING_HELL.battlefield?.terrains ?? []), ...TRIAL_TERRAINS]) if (sound) expect(places[sound], id).toBeDefined();
