@@ -7,4 +7,4 @@ Michal, 2026-12-27: "won't those huge classes be a problem in a moment? We'll ad
 - **A piece says what it needs** as an interface and is given it. So it can be tried alone, put together otherwise, or replaced. Two pieces that call each other all the time are one piece cut in half: look for another cut, by cause.
 - Before adding to a class, ask which question the new thing answers. If it is another one than the class's, it is a new piece, however short the class still is.
 
-**Size is only the alarm.** Lint, and with it CI, refuses a file of more than 300 lines of code (comments, blank lines and tests don't count), as such a file answers several questions. The few from before are listed with numbers of their own in `game/.oxlintrc.json`: never raise a number and never add a file there, but take it apart, and lower the number or take the line out.
+**Size is only the alarm.** Lint, and with it CI, refuses a file of more than 300 lines of code (comments, blank lines and tests don't count), as such a file answers several questions. No file is excepted: never raise that number or make an exception in `game/.oxlintrc.json`, but take the file apart.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { setUpTactics } from "../../../../src/application/battle/tactics/setUpTactics";
+import { FIGHT_OPENS_AFTER } from "../../../../src/application/battle/tactics/computersTurns";
 import type { TacticalBattle } from "../../../../src/application/battle/tactics/tacticalBattle";
-import { FIGHT_OPENS_AFTER } from "../../../../src/application/battle/tactics/tacticalBattle";
 import { describeTacticalRefusal, tacticalModel } from "../../../../src/application/battle/tactics/tacticalModel";
 import { tacticalReport } from "../../../../src/application/battle/tactics/tacticalReport";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
@@ -516,10 +516,10 @@ describe("a turn-based battle from the muster", () => {
     battle.handle({ type: "endActivation" });
     battle.frame(SLOW_FRAME);
     expect(battle.shown.fighters.find((one) => one.id === enemy.id)?.activity).toBe("striking");
-    expect(battle["news"]).not.toMatchObject({ attackerId: enemy.id });
+    expect(battle["told"].news).not.toMatchObject({ attackerId: enemy.id });
     expect(view.last.turn).toBe("Watch them move");
     battle.frame(SLOW_FRAME);
-    expect(battle["news"]).toMatchObject({ type: "strikeRolled", attackerId: enemy.id });
+    expect(battle["told"].news).toMatchObject({ type: "strikeRolled", attackerId: enemy.id });
     expect(session.busy).toBe(false);
     expect(battle.state.sideToAct).toBe("south");
     expect(view.last.turn).toBe("Your turn");

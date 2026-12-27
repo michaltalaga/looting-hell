@@ -21,9 +21,6 @@
     ]
   },
   "overrides": [
-    { "files": ["src/**", "admin/**", "worker/**", "infra/**", "tools/**"], "rules": { "max-lines": ["error", { "max": 300, "skipBlankLines": true, "skipComments": true }] } },
-    // Larger ones from before the limit. A number here only ever goes down; a file split small enough loses its line.
-    { "files": ["src/application/battle/tactics/tacticalBattle.ts"], "rules": { "max-lines": ["error", { "max": 500, "skipBlankLines": true, "skipComments": true }] } },
-    { "files": ["src/presentation/battle/tactics/tacticsScreen.ts"], "rules": { "max-lines": ["error", { "max": 400, "skipBlankLines": true, "skipComments": true }] } }
+    { "files": ["src/**", "admin/**", "worker/**", "infra/**", "tools/**"], "rules": { "max-lines": ["error", { "max": 300, "skipBlankLines": true, "skipComments": true }] } }
   ]
 }
