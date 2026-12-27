@@ -1,8 +1,7 @@
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { AiJobs, AiRequest, AiResult } from "../../../admin/ai/aiJobs.ts";
 import type { Blender } from "../../../admin/blender/blender.ts";
 import { chosenBlender, userCacheFolder } from "../../../admin/blender/chosenBlender.ts";
@@ -17,6 +16,7 @@ import { CLEAR, FOR_BATTLE } from "../../../admin/lootingHell/looks/pixelFigures
 import { PART_PLACES, PARTS } from "../../../admin/lootingHell/looks/parts.ts";
 import { HEADLESS } from "../../../src/presentation/battle/fighterFigure.ts";
 import type { ModelUrl } from "../../../src/presentation/battle/modelCatalogue.ts";
+import { scratchFolder } from "../support/scratchFolder.ts";
 
 const numberFields = BODIES.schema.fields.filter((field): field is Extract<Field, { kind: "number" }> => field.kind === "number");
 /** A slider that moves one of MPFB's macros, from 0 up, and one that moves a pair of targets, either way from 0. */
@@ -166,13 +166,11 @@ describe("Looting Hell's makers", () => {
   let ai: RecordingAi;
   const maker = (collection: string) => lootingHellMakers({ pipeline: join(folder, "pipeline"), contentRoot: join(folder, "game"), sources: join(folder, "sources"), pixelDrafts: join(folder, "drafts") }, blender, ai).find((candidate) => candidate.collection === collection)!;
 
-  beforeEach(async () => {
-    folder = await mkdtemp(join(tmpdir(), "makers-"));
+  beforeEach(() => {
+    folder = scratchFolder();
     blender = new RecordingBlender();
     ai = new RecordingAi();
   });
-
-  afterEach(() => rm(folder, { recursive: true, force: true }));
 
   it("put the models in the game's models folder", () => {
     for (const collection of ["bodies", "parts", "props"]) expect(maker(collection).folder).toBe(join(folder, "game", MODELS_FOLDER, collection));
@@ -310,12 +308,10 @@ describe("the Blender the editor runs", () => {
     },
   });
 
-  beforeEach(async () => {
-    tools = await mkdtemp(join(tmpdir(), "tools-"));
+  beforeEach(() => {
+    tools = scratchFolder();
     fetched = [];
   });
-
-  afterEach(() => rm(tools, { recursive: true, force: true }));
 
   it("is a Python command with bpy when one is named", () => {
     expect(chosenBlender(choice({ ADMIN_BLENDER_COMMAND: "python3 -I" }))).toBeInstanceOf(PythonBlender);

@@ -1,5 +1,4 @@
-import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { JOBS_API, MADE_API } from "../../../admin/editor/api.ts";
@@ -13,6 +12,7 @@ import { JobBoard, jobsApi } from "../../../admin/editor/server/jobBoard.ts";
 import { MADE_FROM_FILE, MadeFilesApi, madeFilesApi } from "../../../admin/editor/server/madeFilesApi.ts";
 import type { Maker } from "../../../admin/editor/server/madeFilesApi.ts";
 import type { Reply } from "../../../admin/editor/server/reply.ts";
+import { scratchFolder } from "../support/scratchFolder.ts";
 import { localServer } from "./localServer.ts";
 
 /** A maker that writes what it was asked for into the file, or fails when asked to. */
@@ -64,11 +64,9 @@ async function made(api: MadeFilesApi, board: JobBoard, path: string, from: Json
   return board.get(id)!;
 }
 
-const folder = () => mkdtemp(join(tmpdir(), "made-"));
-
 describe("made files on the local server", () => {
   it("makes a file as a job, which says what the tool says, and remembers what it was made from", async () => {
-    const dir = await folder();
+    const dir = scratchFolder();
     const board = new JobBoard();
     const api = new MadeFilesApi([fakeMaker(dir)], board);
     expect((await asked(api, "GET", "/statues")).body).toEqual({});
@@ -80,7 +78,7 @@ describe("made files on the local server", () => {
   });
 
   it("keeps the old file when the tool fails, and leaves nothing half made", async () => {
-    const dir = await folder();
+    const dir = scratchFolder();
     const board = new JobBoard();
     const api = new MadeFilesApi([fakeMaker(dir)], board);
     await made(api, board, "/statues/david", "marble");
@@ -91,7 +89,7 @@ describe("made files on the local server", () => {
   });
 
   it("makes files side by side, remembering each of those that end together", async () => {
-    const dir = await folder();
+    const dir = scratchFolder();
     const board = new JobBoard();
     const api = new MadeFilesApi([fakeMaker(dir)], board);
     await Promise.all(["a", "b", "c"].map((id, index) => made(api, board, `/statues/${id}`, index)));
@@ -99,7 +97,7 @@ describe("made files on the local server", () => {
   });
 
   it("refuses what it can't do", async () => {
-    const api = new MadeFilesApi([fakeMaker(await folder())], new JobBoard());
+    const api = new MadeFilesApi([fakeMaker(scratchFolder())], new JobBoard());
     expect((await asked(api, "GET", "/paintings")).status).toBe(404);
     expect((await asked(api, "GET", "/statues/a/b")).status).toBe(404);
     expect((await asked(api, "POST", "/statues/..", JSON.stringify({ from: 1 }))).status).toBe(404);
@@ -110,7 +108,7 @@ describe("made files on the local server", () => {
   });
 
   it("makes nothing while the record of what files were made from can't be read, and leaves it as it is", async () => {
-    const dir = await folder();
+    const dir = scratchFolder();
     await writeFile(join(dir, MADE_FROM_FILE), "[1, 2]");
     const [board, calls] = [new JobBoard(), [] as string[]];
     const api = new MadeFilesApi([fakeMaker(dir, calls)], board);
@@ -136,7 +134,7 @@ describe("made files over HTTP", () => {
   }
 
   it("follows the job, telling the tool's lines, then serves the file", async () => {
-    const dir = await folder();
+    const dir = scratchFolder();
     const made = await served(dir);
     const lines: string[] = [];
     expect(await made.make("statues", "david", { pose: "standing" }, (line) => lines.push(line))).toEqual({ made: true });
@@ -147,14 +145,14 @@ describe("made files over HTTP", () => {
   });
 
   it("tells the page how a make failed, and when the server refused", async () => {
-    const made = await served(await folder());
+    const made = await served(scratchFolder());
     expect(await made.make("statues", "david", "crack", () => undefined)).toHaveProperty("failed");
     expect(await made.make("paintings", "x", 1, () => undefined)).toHaveProperty("failed");
     await expect(made.madeFrom("paintings")).rejects.toThrow();
   });
 
   it("refuses a body too big to be a request", async () => {
-    const made = await served(await folder());
+    const made = await served(scratchFolder());
     const response = await fetch(made.fileUrl("statues", "a"), { method: "POST", body: "x".repeat(2_000_000) });
     expect(response.status).toBe(413);
   });

@@ -1,7 +1,6 @@
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, readdir, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { AiJobs, AiRequest } from "../../../../admin/ai/aiJobs.ts";
 import type { Blender } from "../../../../admin/blender/blender.ts";
 import type { Json } from "../../../../admin/editor/json.ts";
@@ -14,6 +13,7 @@ import { SEWN_FIGHTERS, SEWN_RECIPE, sewnOrder } from "../../../../admin/looting
 import { keptPicture } from "../../../../admin/lootingHell/fighters/keptPicture.ts";
 import { GARMENTS, garmentPattern } from "../../../../admin/lootingHell/looks/garments.ts";
 import { clothColour, clothPrompt } from "../../../../admin/lootingHell/fighters/sewn/clothStep.ts";
+import { scratchFolder } from "../../support/scratchFolder.ts";
 
 const FIGHTER_GRID_OF = fighterGrid(SEWN_FIGHTERS);
 
@@ -98,10 +98,9 @@ describe("a fighter's colours and words", () => {
 });
 
 let root: string;
-beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "fighters-"));
+beforeEach(() => {
+  root = scratchFolder();
 });
-afterEach(() => rm(root, { recursive: true, force: true }));
 
 /** AI that draws by copying a file it is given, counting the jobs it is asked for. */
 function fakeAi(made: string): AiJobs & { readonly asked: AiRequest[] } {

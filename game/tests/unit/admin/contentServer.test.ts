@@ -1,17 +1,17 @@
-import { mkdtemp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { HttpContentStore } from "../../../admin/editor/infrastructure/httpContentStore.ts";
 import { answerContentRequest } from "../../../admin/editor/server/contentApi.ts";
 import { readRecords, writeRecord } from "../../../admin/editor/server/contentFiles.ts";
 import type { CollectionFiles } from "../../../admin/editor/server/contentFiles.ts";
+import { scratchFolder } from "../support/scratchFolder.ts";
 
 let folder: CollectionFiles;
 let file: CollectionFiles;
 
 beforeEach(async () => {
-  const root = await mkdtemp(join(tmpdir(), "content-"));
+  const root = scratchFolder();
   folder = { id: "bands", layout: "folder", path: join(root, "bands") };
   file = { id: "instruments", layout: "file", path: join(root, "instruments.json") };
   await mkdir(folder.path);

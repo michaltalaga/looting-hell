@@ -1,7 +1,6 @@
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { Blender } from "../../../../admin/blender/blender.ts";
 import type { Json, JsonObject } from "../../../../admin/editor/json.ts";
 import { rgbOf } from "../../../../admin/lootingHell/fighters/colours.ts";
@@ -13,6 +12,7 @@ import { NO_PIECE, OUTFIT, blankOutfit, kitClipsFile, kitDesign, kitRecipe, outf
 import { variedFighter } from "../../../../admin/lootingHell/fighters/kit/kitVariation.ts";
 import { QUATERNIUS_KIT } from "../../../../admin/lootingHell/fighters/kit/quaterniusKit.ts";
 import { steered } from "../../../../admin/editor/grids.ts";
+import { scratchFolder } from "../../support/scratchFolder.ts";
 
 /** A kit of a few pieces: a top every fighter wears, a hat it may leave off, and hair. */
 const KIT: CharacterKit = {
@@ -113,10 +113,9 @@ describe("a fighter made from a kit", () => {
 });
 
 let root: string;
-beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "kit-fighters-"));
+beforeEach(() => {
+  root = scratchFolder();
 });
-afterEach(() => rm(root, { recursive: true, force: true }));
 
 describe("making a kit's fighter", () => {
   it("puts it together in Blender from what it is made from, naming the clips it shares, then pictures it", async () => {

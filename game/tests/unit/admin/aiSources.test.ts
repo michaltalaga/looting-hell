@@ -1,10 +1,10 @@
-import { mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { AiJobs, AiRequest, AiResult } from "../../../admin/ai/aiJobs.ts";
 import { conceptArtDrafter, framedPrompt, framedProp, pictureDrafter, propPictureDrafter } from "../../../admin/lootingHell/sources/aiSources.ts";
 import { PICTURE_DRAFTS } from "../../../admin/lootingHell/sources/modelSource.ts";
+import { scratchFolder } from "../support/scratchFolder.ts";
 
 /** An AI that paints a picture for each todo but the ones it is told fail. */
 class PaintingAi implements AiJobs {
@@ -30,7 +30,7 @@ const counting = () => {
 describe("pictures drafted from a prompt", () => {
   it("are asked for several at once, each from a seed of its own, of one thing on a plain ground", async () => {
     const ai = new PaintingAi();
-    const folder = await mkdtemp(join(tmpdir(), "pictures-"));
+    const folder = scratchFolder();
     const drafts = await pictureDrafter("parts", ai, counting()).make({ prompt: "a rusty pike." }, folder, () => {});
     const [request] = ai.asked;
     expect(request?.kind).toBe("image.generate");
@@ -45,7 +45,7 @@ describe("pictures drafted from a prompt", () => {
 
   it("asks again for the same job only with the same seeds, and leaves out pictures that failed, saying so", async () => {
     const ai = new PaintingAi();
-    const folder = await mkdtemp(join(tmpdir(), "pictures-"));
+    const folder = scratchFolder();
     await pictureDrafter("props", ai, () => 5).make({ prompt: "a barrel" }, folder, () => {});
     await pictureDrafter("props", ai, () => 5).make({ prompt: "a barrel" }, folder, () => {});
     await pictureDrafter("props", ai, counting()).make({ prompt: "a barrel" }, folder, () => {});
@@ -61,7 +61,7 @@ describe("pictures drafted from a prompt", () => {
 
   it("are drawn for a prop in a frame of their own: chunky, in flat colours, square from the front", async () => {
     const ai = new PaintingAi();
-    const folder = await mkdtemp(join(tmpdir(), "pictures-"));
+    const folder = scratchFolder();
     await propPictureDrafter("props", ai, counting()).make({ prompt: "a gold idol" }, folder, () => {});
     const inputs = ai.asked[0]?.todos.map((todo) => todo.input as { prompt: string });
     expect(inputs?.every((input) => input.prompt === framedProp("a gold idol"))).toBe(true);
@@ -70,7 +70,7 @@ describe("pictures drafted from a prompt", () => {
 
   it("are wide concept art for a warband, drawn from its prompt as written, in bright colours, noting how each was drawn", async () => {
     const ai = new PaintingAi();
-    const folder = await mkdtemp(join(tmpdir(), "pictures-"));
+    const folder = scratchFolder();
     const drafts = await conceptArtDrafter("warbands", ai, counting()).make({ prompt: "a mob of women" }, folder, () => {});
     const [request] = ai.asked;
     const inputs = request?.todos.map((todo) => todo.input as { prompt: string; negativePrompt: string; width: number; height: number; seed: number });

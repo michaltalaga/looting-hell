@@ -1,6 +1,5 @@
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { request as httpRequest } from "node:http";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { JobBoard } from "../../../admin/editor/server/jobBoard.ts";
@@ -9,19 +8,17 @@ import { localApi, withBody } from "../../../admin/editor/server/localApi.ts";
 import { MADE_FROM_FILE, madeFilesApi } from "../../../admin/editor/server/madeFilesApi.ts";
 import type { Maker } from "../../../admin/editor/server/madeFilesApi.ts";
 import { sourcesApi } from "../../../admin/editor/server/sourcesApi.ts";
+import { scratchFolder } from "../support/scratchFolder.ts";
 import { localServer } from "./localServer.ts";
 
 let folder = "";
 let stop: () => void = () => undefined;
 
-beforeEach(async () => {
-  folder = await mkdtemp(join(tmpdir(), "local-api-"));
+beforeEach(() => {
+  folder = scratchFolder();
 });
 
-afterEach(async () => {
-  stop();
-  await rm(folder, { recursive: true, force: true });
-});
+afterEach(() => stop());
 
 /** The editor's server with these plugins, and one more that shows that it still answers. */
 async function served(...plugins: Parameters<typeof localServer>[0]) {

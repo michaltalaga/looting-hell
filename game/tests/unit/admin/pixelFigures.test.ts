@@ -1,7 +1,6 @@
-import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { isSafeId } from "../../../admin/editor/ids.ts";
 import type { JsonObject } from "../../../admin/editor/json.ts";
 import { freshPixelDraftsFolder } from "../../../admin/lootingHell/looks/freshPixelDraftsFolder.ts";
@@ -10,6 +9,7 @@ import { dressedFigure } from "../../../admin/lootingHell/wardrobe/figure.ts";
 import { partHandlings } from "../../../admin/lootingHell/wardrobe/handling.ts";
 import { outfitJson, outfitOf } from "../../../admin/lootingHell/wardrobe/outfit.ts";
 import type { Outfit } from "../../../admin/lootingHell/wardrobe/outfit.ts";
+import { scratchFolder } from "../support/scratchFolder.ts";
 import { MemoryMadeFiles } from "./memoryMadeFiles.ts";
 
 const handlingOf = partHandlings(new Map([["parts", [{ id: "knife", handling: "stab" }, { id: "ladle", handling: "swing" }, { id: "mallet", handling: "swing" }]]]));
@@ -137,12 +137,10 @@ describe("the folder of models made to be seen in the editor", () => {
   let folder: string;
 
   beforeEach(async () => {
-    folder = await mkdtemp(join(tmpdir(), "drafts-"));
+    folder = scratchFolder();
     await mkdir(join(folder, "scripts", "shapes"), { recursive: true });
     await writeFile(join(folder, "scripts", "shapes", "hats.py"), "a hood");
   });
-
-  afterEach(() => rm(folder, { recursive: true, force: true }));
 
   it("is the same while the scripts that make them are, and starts empty once one changes", async () => {
     const kept = () => freshPixelDraftsFolder(join(folder, "drafts"), join(folder, "scripts"));

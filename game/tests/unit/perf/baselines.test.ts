@@ -1,9 +1,9 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { baselineFor, MissingBaseline, savedBaseline } from "../../perf/baselines.ts";
 import type { Measurement } from "../../perf/measurement.ts";
+import { scratchFolder } from "../support/scratchFolder.ts";
 
 const SAVED: Measurement = { drawCalls: 40, triangles: 100_000, frameCpuMs: 4, makingReadyMs: 900, shaderPrograms: 10, bytesLoaded: 5_000_000, speedTestMs: 20 };
 const MEASURED: Measurement = { ...SAVED, drawCalls: 41, frameCpuMs: 4.123456 };
@@ -13,12 +13,8 @@ const fileOf = (name: string) => join(folder, `${name}.json`);
 const saved = async (name: string) => JSON.parse(await readFile(fileOf(name), "utf8")) as Measurement;
 
 beforeEach(async () => {
-  folder = await mkdtemp(join(tmpdir(), "perf-baselines-"));
+  folder = scratchFolder();
   await writeFile(fileOf("battle"), JSON.stringify(SAVED));
-});
-
-afterEach(async () => {
-  await rm(folder, { recursive: true, force: true });
 });
 
 describe("the baseline a scenario is held to", () => {

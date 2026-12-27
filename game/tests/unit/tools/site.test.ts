@@ -1,13 +1,13 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { build, createServer } from "vite";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { carryingShaders } from "../../../tools/site/engineShaders.ts";
 import { headStart } from "../../../tools/site/headStart.ts";
 import { keptAddress, keptFiles } from "../../../tools/site/keptFiles.ts";
 import { listsAnew } from "../../../tools/site/listsAnew.ts";
 import { scriptEdition } from "../../../tools/site/scriptEdition.ts";
+import { scratchFolder } from "../support/scratchFolder.ts";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 
@@ -49,14 +49,13 @@ describe("a built site", () => {
     });
 
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), "site-"));
+    root = scratchFolder();
     write("public/models/camp/gate.glb", "gate");
     write("index.html", `<!doctype html><html><head></head><body><script type="module" src="/first.ts"></script></body></html>`);
     write("next.html", `<!doctype html><html><head></head><body><script type="module" src="/next.ts"></script></body></html>`);
     write("first.ts", `document.title = "first";`);
     write("next.ts", `import KEPT from "virtual:kept-files"; document.title = JSON.stringify(KEPT);`);
   });
-  afterEach(() => rmSync(root, { recursive: true }));
 
   it("serves each model under its kept address alone, and tells the game's code where", async () => {
     await site([]);
@@ -94,7 +93,7 @@ describe("a built site", () => {
 
 describe("a site served while it is worked on, its open pages never updated", () => {
   it("lists the pictures there are by then to a page opened again", async () => {
-    const root = mkdtempSync(join(tmpdir(), "site-"));
+    const root = scratchFolder();
     const [oldPicture, newPicture] = [join(root, "src", "pictures", "old.txt"), join(root, "src", "pictures", "new.txt")];
     mkdirSync(join(root, "src", "pictures"), { recursive: true });
     writeFileSync(join(root, "src", "list.ts"), `export const LIST = import.meta.glob("./pictures/*.txt");`);
@@ -112,7 +111,6 @@ describe("a site served while it is worked on, its open pages never updated", ()
       expect(await listed()).not.toContain("old.txt");
     } finally {
       await server.close();
-      rmSync(root, { recursive: true });
     }
   });
 });

@@ -1,7 +1,6 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { Blender } from "../../../admin/blender/blender.ts";
 import type { JsonObject } from "../../../admin/editor/json.ts";
 import { BATTLE_LOOKS } from "../../../admin/lootingHell/wardrobe/battleFigures.ts";
@@ -10,6 +9,7 @@ import { FigureFiles } from "../../../admin/lootingHell/wardrobe/figureFiles.ts"
 import { figureMaker } from "../../../admin/lootingHell/wardrobe/figureMaker.ts";
 import { outfitJson } from "../../../admin/lootingHell/wardrobe/outfit.ts";
 import { GAME } from "../support/publicFiles.ts";
+import { scratchFolder } from "../support/scratchFolder.ts";
 
 const WARBAND = "src/themes/lootingHell/content/warbands/mad-megs-mob.json";
 const EQUIPMENT = "src/themes/lootingHell/content/equipment.json";
@@ -36,13 +36,12 @@ describe("the game's models of its dressed figures", () => {
   const json = (path: string) => JSON.parse(readFileSync(inGame(path), "utf8")) as JsonObject;
 
   beforeEach(() => {
-    game = mkdtempSync(join(tmpdir(), "figures-"));
+    game = scratchFolder();
     for (const folder of ["parts", "warbands", "villagers", "figures"]) cpSync(join(GAME, "src/themes/lootingHell/content", folder), join(game, "src/themes/lootingHell/content", folder), { recursive: true });
     for (const folder of ["public/models/parts", "public/models/wardrobe", MODELS, PICTURES, PORTRAITS]) emptyCopy(game, folder);
     for (const file of [EQUIPMENT, LIST, MADE_FROM]) cpSync(join(GAME, file), join(game, file));
     files = new FigureFiles(game);
   });
-  afterEach(() => rmSync(game, { recursive: true }));
 
   /** Changes what a fighter type wears in the warband's file. */
   function redress(change: (figure: { head: Record<string, unknown> }) => void, id = "rioter"): void {

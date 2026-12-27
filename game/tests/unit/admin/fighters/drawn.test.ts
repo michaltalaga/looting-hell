@@ -1,7 +1,6 @@
-import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { AiJobs, AiRequest } from "../../../../admin/ai/aiJobs.ts";
 import type { Blender } from "../../../../admin/blender/blender.ts";
 import { steered } from "../../../../admin/editor/grids.ts";
@@ -11,6 +10,7 @@ import { APPEARANCE, DRAWN_RECIPE, FAMILY, drawnDesign, drawnOrder } from "../..
 import { drawnPrompts, steeredPrompt } from "../../../../admin/lootingHell/fighters/drawn/drawnPrompts.ts";
 import { fighterGrid } from "../../../../admin/lootingHell/fighters/fighterGrid.ts";
 import { drawnFighters, fighterMaker } from "../../../../admin/lootingHell/fighters/fighterMaker.ts";
+import { scratchFolder } from "../../support/scratchFolder.ts";
 
 const DESIGN = drawnDesign();
 const GRID = fighterGrid(DESIGN);
@@ -25,10 +25,9 @@ const fromOf = (cell: unknown): JsonObject => (cell && typeof cell === "object" 
 const cannot = (cell: unknown): string => (cell && typeof cell === "object" && "cannot" in cell ? String(cell.cannot) : "");
 
 let root: string;
-beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "drawn-"));
+beforeEach(() => {
+  root = scratchFolder();
 });
-afterEach(() => rm(root, { recursive: true, force: true }));
 
 describe("a drawn fighter type", () => {
   it("names its body family and says what it looks like, under Advanced beside the figure made from them; a new one is a human with no appearance yet", () => {

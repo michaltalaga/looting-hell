@@ -1,11 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "vite";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { gameRelease, releaseIn } from "../../../tools/site/gameRelease.ts";
+import { scratchFolder } from "../support/scratchFolder.ts";
 
 const LAST_CHANGE = "2026-12-25T12:00:00Z";
 const IDENTITY = { GIT_AUTHOR_NAME: "Someone", GIT_AUTHOR_EMAIL: "someone@example.com", GIT_COMMITTER_NAME: "Someone", GIT_COMMITTER_EMAIL: "someone@example.com", GIT_COMMITTER_DATE: LAST_CHANGE };
@@ -27,7 +27,7 @@ describe("the release a build of the game is", () => {
   };
 
   beforeEach(() => {
-    folder = mkdtempSync(join(tmpdir(), "release-"));
+    folder = scratchFolder();
     origin = join(folder, "origin");
     mkdirSync(origin);
     git(origin, "init", "--quiet");
@@ -37,7 +37,6 @@ describe("the release a build of the game is", () => {
     git(origin, "tag", "v0.1.1");
     commit("index.html", `<!doctype html><html><body><script type="module" src="/main.ts"></script></body></html>`);
   });
-  afterEach(() => rmSync(folder, { recursive: true }));
 
   it("is the one about to be made of it, with the day of its last change", () => {
     const { version, changedAt } = releaseIn(clone());
