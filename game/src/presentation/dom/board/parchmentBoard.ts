@@ -2,6 +2,7 @@ import type { BoardScreenModel, MissionCardModel, MissionNameModel, MissionOffer
 import type { Emit } from "../elements";
 import { actionButton, el } from "../elements";
 import { withGold } from "../goldText";
+import { ways } from "../ways";
 import type { LaidBoard, MissionBoardView, MissionPictures, Point, SheetStrip } from "./missionBoardView";
 import { OpenSheet } from "./openSheet";
 import type { SheetDrawing } from "./sheetDrawing";
@@ -36,7 +37,7 @@ export class ParchmentBoard implements MissionBoardView {
       { className: "quest-board", attrs: { "data-testid": "board-screen", "aria-label": model.heading, tabindex: "-1" } },
       el("h1", { className: "heading quest-board-name" }, model.heading),
       sheets,
-      actionButton(model.back, emit, "other", "quest-board-back"),
+      ways({ left: [actionButton(model.back, emit, "other")], right: [] }),
     );
     let beside: (at: Point) => void = () => undefined;
     open.closeFrom(element, (at) => beside(at));

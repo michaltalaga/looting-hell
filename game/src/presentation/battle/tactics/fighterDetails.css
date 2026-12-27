@@ -1,9 +1,9 @@
-/* The camp's card of a fighter over the board: this lies over all of it, as what the card measures its room by, and lets everything beside the card through. */
+/* The camp's card of a fighter over the board: this lies over all of it but the foot, where the button in the corner stays, as what the card measures its room by, and lets everything beside the card through. */
 .tactics-details {
   --hud-room: 74px;
   --wider: 0px;
   position: absolute;
-  inset: 0;
+  inset: 0 0 var(--ways-room);
   container-type: size;
   pointer-events: none;
 }
@@ -25,27 +25,26 @@
   right: calc(10px + var(--details-room));
 }
 
-/* In a narrow window it comes up from the bottom, beside the band's portraits and over the line under the board. */
+/* In a narrow window it comes up from the bottom, beside the band's portraits. */
 @media (max-width: 899px) {
   .tactics-details {
-    bottom: 48px;
     left: 292px;
   }
   .tactics[data-details] {
     --details-room: 0px;
   }
-  /* It lies where the floors of the houses are chosen, which keys still turn, and where the enemies in sight are. */
-  .tactics[data-details] :is(.storey-picker, .side-slot.last) {
+  /* It lies where the floors of the houses are chosen, which keys still turn, where the enemies in sight are, and where what to do reaches in several lines. */
+  .tactics[data-details] :is(.storey-picker, .side-slot.last, .battle-hint-slot, .frame-rate) {
     display: none;
   }
 }
-/* On a phone the portraits lie along the bottom, so it stands on them, in place of that line. */
+/* On a phone the portraits lie along the bottom, so it stands on them, in place of the button and of what to do. */
 @media (max-width: 760px), (max-height: 500px) {
   .tactics-details {
     bottom: 100px;
     left: 0;
   }
-  .tactics[data-details] .battle-hint-slot {
+  .tactics[data-details] :is(.battle-ways-slot, .battle-hint-slot) {
     display: none;
   }
 }

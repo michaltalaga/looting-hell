@@ -17,9 +17,8 @@
   top: calc(100% + 8px);
 }
 /* The enemies in sight stand under these choices. */
-.tactics:has(~ .trial-choices) .side-slot.last {
-  top: 130px;
-  max-height: calc(100% - 178px);
+.tactics:has(~ .trial-choices) {
+  --enemies-top: 130px;
 }
 .trial-choices .look-card {
   text-decoration: none;
@@ -74,6 +73,9 @@
   .tactics:has(~ .trial-choices) .side-slot.last {
     top: 92px;
   }
+  .tactics:has(~ .trial-choices) .storey-picker {
+    top: 100px;
+  }
   .trial-choices {
     top: 56px;
     right: auto;
@@ -111,6 +113,9 @@
   }
   .tactics:has(~ .trial-choices) .side-slot.last {
     top: 130px;
+  }
+  .tactics:has(~ .trial-choices) .storey-picker {
+    top: 138px;
   }
 }
 @media (max-height: 500px) {

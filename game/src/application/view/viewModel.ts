@@ -278,9 +278,7 @@ export interface MusterScreenModel {
   readonly fight: ActionModel;
   /** Leads the fighters into a turn-based battle on the hex board. */
   readonly fightOnBoard: ActionModel;
-  /** Back to the board of missions. */
-  readonly back: ActionModel;
-  /** Straight home, past the board. */
+  /** Home, past the board of missions. */
   readonly toCamp: ActionModel;
 }
 

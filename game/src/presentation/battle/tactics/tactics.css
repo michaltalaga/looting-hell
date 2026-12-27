@@ -3,10 +3,10 @@
   z-index: 20;
 }
 /* While the battle opens, and once it is over, only its splash and the field show. */
-.tactics :is(.battle-bar-slot, .side-slot, .storey-picker, .battle-hint-slot, .battle-tags, .frame-rate, .tactics-details) {
+.tactics :is(.battle-bar-slot, .battle-ways-slot, .side-slot, .storey-picker, .battle-hint-slot, .battle-tags, .frame-rate, .tactics-details) {
   transition: opacity 0.5s, visibility 0.5s;
 }
-.tactics:is([data-ending], [data-opening]:not([data-opening="over"])) :is(.battle-bar-slot, .side-slot, .storey-picker, .battle-hint-slot, .battle-tags, .frame-rate, .walking-sign, .tactics-details) {
+.tactics:is([data-ending], [data-opening]:not([data-opening="over"])) :is(.battle-bar-slot, .battle-ways-slot, .side-slot, .storey-picker, .battle-hint-slot, .battle-tags, .frame-rate, .walking-sign, .tactics-details) {
   opacity: 0;
   visibility: hidden;
 }
@@ -30,9 +30,14 @@
   background: var(--gold-tag);
   color: var(--gold-tag-text);
 }
-/* A card that opens at the right says how much room it takes. */
+/* A card that opens at the right says how much room it takes. However many enemies are in sight, they end over the frame rate, or over the floors of the houses where those are chosen. */
 .tactics .side-slot.last {
+  top: var(--enemies-top, 62px);
   right: calc(10px + var(--details-room, 0px));
+  max-height: max(100% - var(--enemies-top, 62px) - var(--ways-room) - var(--floors-room, 38px), 124px);
+}
+.tactics:has(.storey-picker:not(:empty)) {
+  --floors-room: 246px;
 }
 /* Under the band, and in sight however long that is: what picks them all. */
 .tactics-foot {
@@ -126,6 +131,19 @@
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
+/* What to do stands between the band and the button in the corner, in as many lines as that takes. */
+.tactics .battle-hint-slot {
+  width: calc(100% - 580px);
+  /* The board is clicked beside the words, and under them. */
+  pointer-events: none;
+}
+.tactics .battle-hint {
+  text-align: center;
+  white-space: normal;
+}
+.tactics .frame-rate {
+  bottom: var(--ways-room);
+}
 /* The looks open under their button, two by two: the bar's left side has no room to the left of it. */
 .tactics .choice-tray .tray {
   right: auto;
@@ -206,8 +224,20 @@
     border-radius: 6px;
     font-size: 0.8rem;
   }
+  /* The band has the foot of the picture: the button stands on it, and what to do over that. */
+  .tactics .ways {
+    inset: auto 8px 104px;
+  }
+  .tactics .ways > * {
+    flex: none;
+  }
+  .tactics .ways .button {
+    min-height: 40px;
+    padding: 0 24px;
+    font-size: 1.05rem;
+  }
   .tactics .battle-hint-slot {
-    bottom: 108px;
+    bottom: 158px;
     width: 94%;
   }
   .tactics .battle-hint {
@@ -263,8 +293,14 @@
   }
 }
 
-/* On its side, there is only room for one row of cards. */
+/* On its side, there is only room for one row of cards, and for what to do beside the button. */
 @media (max-height: 500px) {
+  .tactics .battle-hint-slot {
+    left: 8px;
+    bottom: 104px;
+    width: calc(100% - 200px);
+    transform: none;
+  }
   .tactics .choice-tray .tray {
     grid-template-columns: none;
     grid-auto-columns: 118px;

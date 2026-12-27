@@ -78,7 +78,7 @@ export class TacticsScreen implements TacticalView {
     const { slots, portraits, details } = this.panels;
     this.orders = new BoardOrders({ viewport, battle: () => this.scene?.battle ?? null, interludes, floors, closeDetails: () => details.close(), emit });
     const { canvas, light, box, tags, frameRate } = viewport;
-    this.element.append(canvas, light, box, tags, details.element, slots.bar, el("div", { className: "side-slot first" }, portraits.band.element), el("div", { className: "side-slot last" }, portraits.enemies.element), floors.element, slots.hint, interludes.walkingSign.element, slots.banner, frameRate);
+    this.element.append(canvas, light, box, tags, details.element, slots.bar, el("div", { className: "side-slot first" }, portraits.band.element), el("div", { className: "side-slot last" }, portraits.enemies.element), floors.element, slots.hint, slots.ways, interludes.walkingSign.element, slots.banner, frameRate);
     root.append(this.element);
     viewport.attach(this.orders);
   }
@@ -86,6 +86,11 @@ export class TacticsScreen implements TacticalView {
   /** The board as drawn now. */
   get stage(): GridStage {
     return this.viewport.stage;
+  }
+
+  /** What the page itself lays over the board, such as the choices of the trial battle: the view keeps clear of it. */
+  get pagePanels(): Element[] {
+    return this.panels.pagePanels;
   }
 
   /** Lets the player choose how the battle is drawn, among these looks from now on: the one of the same name as the last is worn at once. `remember` keeps the choice. */

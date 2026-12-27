@@ -995,6 +995,18 @@ describe("the hex battle's screen", () => {
     screen.frame(0.016);
   });
 
+  it("shows whoever is looked at clear of what a page lays over the board itself", async () => {
+    const LAID_TO = 400;
+    const laid = document.createElement("div");
+    laid.getBoundingClientRect = () => new DOMRect(0, 0, WIDTH, LAID_TO);
+    screen.pagePanels.push(laid);
+    await untilReady();
+    meet(tactics.battle);
+    for (let frame = 0; frame < 15; frame += 1) screen.frame(0.1);
+    const seen = tactics.battle.shown.fighters.find((fighter) => fighter.sideId === "north") as BattleFighter;
+    expect(chestOf(seen).y).toBeGreaterThan(LAID_TO);
+  });
+
   it("points at the door that a click is on, and shows the houses' insides while left Alt is held", async () => {
     await untilReady();
     const pointAt = vi.spyOn(tactics.battle, "handle");

@@ -23,7 +23,7 @@ const PLACES = 7;
 const PHONE = { width: 412, height: 839 };
 const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
 /** What a player must be able to see and tap at once, whatever the screen. */
-const CONTROLS = [".battle-look-slot button", ".options-toggle", ".battle-bar > .button:last-of-type", ".band-sizes", ".moods", ".place-picker button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first"];
+const CONTROLS = [".battle-look-slot button", ".options-toggle", ".battle-bar > .button:last-of-type", ".ways .button", ".band-sizes", ".moods", ".place-picker button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first"];
 /** How far a fighter near the middle of the screen may move, in pixels, when 3D gives way to flat pixels: 3D draws near things larger, those don't. */
 const PERSPECTIVE = 40;
 /** How far the mouse drags the board, and one push of its wheel, in pixels. */
@@ -473,7 +473,7 @@ async function expectToLightUp(page: Page, tag: Spot): Promise<Spot> {
     return light.getAttribute("class");
   }, DRAWN).toContain("pointed");
   const clip = (await light.boundingBox())!;
-  // The tags of whoever stands by may lie over them, however they came to stand there.
+  // Without the name tags of whoever stands before them, which may lie over the light.
   const brightness = async () => brightnessOf(page, await page.screenshot({ clip, style: ".battle-tags { visibility: hidden; }", timeout: LAYOUT_ONLY.timeout }));
   const lit = await brightness();
   await button.hover();

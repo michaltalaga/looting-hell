@@ -2,6 +2,7 @@ import type { TacticalIntent } from "../../../../application/battle/tactics/tact
 import type { TacticalBanner, TacticalViewModel } from "../../../../application/battle/tactics/tacticalModel";
 import { adminTools, forAdmin } from "../../../dom/adminTools";
 import { actionButton, bareActionButton, el } from "../../../dom/elements";
+import { ways } from "../../../dom/ways";
 import { BattleHistoryTray } from "../battleHistoryTray";
 import { EndTray } from "../endTray";
 import { FighterDetails } from "../fighterDetails";
@@ -20,10 +21,13 @@ export interface PanelsHost extends Omit<PortraitsHost, "details"> {
 
 /** What the battle tells the player in words and offers in buttons: the bar, the portraits of both sides, a fighter's details, the line saying what clicking does and the banner once it is over. Each is drawn again only when what it shows changed, so a click is never lost to a redraw. */
 export class Panels {
+  /** What the page itself lays over the board, such as the choices of the trial battle: the view keeps clear of it as of the screen's own panels. */
+  readonly pagePanels: Element[] = [];
   readonly portraits: Readonly<Record<PortraitsOf, FighterPortraits>>;
   readonly details: FighterDetails;
-  readonly slots: Readonly<Record<"bar" | "hint" | "banner", HTMLElement>> = {
+  readonly slots: Readonly<Record<"bar" | "ways" | "hint" | "banner", HTMLElement>> = {
     bar: el("div", { className: "battle-bar-slot" }),
+    ways: el("div", { className: "battle-ways-slot" }),
     hint: el("div", { className: "battle-hint-slot" }),
     banner: el("div", { className: "tactics-banner-slot" }),
   };
@@ -51,8 +55,8 @@ export class Panels {
 
   /** What lies over the board while the player looks about on it. */
   get overBoard(): readonly Element[] {
-    const { slots: { bar, hint }, portraits: { band, enemies }, details } = this;
-    return [...bar.children, band.element, hint, ...details.element.children, enemies.element];
+    const { slots: { bar, hint, ways: corners }, portraits: { band, enemies }, details } = this;
+    return [...bar.children, band.element, hint, ...corners.querySelectorAll(".button"), ...details.element.children, enemies.element, ...this.pagePanels];
   }
 
   /** Shows the fighters anew, as the battle is drawn another way now. */
@@ -62,10 +66,11 @@ export class Panels {
   }
 
   show(model: TacticalViewModel): void {
-    const { bar, hint, banner } = this.slots;
+    const { bar, ways: corners, hint, banner } = this.slots;
     this.showEndTray(model.endByHand);
     this.offerHistory(model.history);
-    if (this.changed("bar", [model.title, model.goal, model.heading, model.turn, model.actions, model.retreat])) bar.replaceChildren(this.bar(model));
+    if (this.changed("bar", [model.title, model.goal, model.heading, model.turn, model.retreat])) bar.replaceChildren(this.bar(model));
+    if (this.changed("ways", [model.actions, model.phase])) corners.replaceChildren(this.waysOn(model));
     this.portraits.band.show(model);
     this.portraits.enemies.show({ fighters: model.enemies, label: model.enemiesLabel });
     this.details.show(model.fighters);
@@ -112,9 +117,13 @@ export class Panels {
       el("span", { className: "grow" }),
       this.optionsSlot,
       model.retreat ? actionButton(model.retreat, emit, "destroy") : null,
-      ...model.actions.map((action) => actionButton(action, emit, model.phase === "fighting" ? "onward" : "other")),
       this.adminSlot,
     );
+  }
+
+  /** What can be done now, in the window's corner. */
+  private waysOn({ actions, phase }: TacticalViewModel): HTMLElement {
+    return ways({ left: [], right: actions.map((action) => actionButton(action, this.host.emit, phase === "fighting" ? "onward" : "other")) });
   }
 
   private banner({ title, detail, goBack, leave }: TacticalBanner): HTMLElement {
