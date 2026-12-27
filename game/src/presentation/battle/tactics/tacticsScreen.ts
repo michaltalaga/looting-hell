@@ -82,6 +82,8 @@ export class TacticsScreen implements TacticalView {
   private stopListening: Unsubscribe | null = null;
   private opening: BattleOpening | null = null;
   private fightSign: FightSign | null = null;
+  /** What a page lays over the board itself, besides the screen's own panels: whoever is looked at is shown clear of it too. */
+  readonly laidOver: Element[] = [];
   private readonly walkingSign = new WalkingSign();
   private endingScript: EndingScript | null = null;
   private ending: BattleEnding | null = null;
@@ -235,8 +237,7 @@ export class TacticsScreen implements TacticalView {
 
   /** What lies over the board while the player looks about on it. */
   private panels(): readonly Element[] {
-    const { slots: { bar, hint }, portraits: { band, enemies }, details } = this;
-    return [...bar.children, band.element, hint, ...details.element.children, enemies.element];
+    return [...this.slots.bar.children, this.portraits.band.element, this.slots.hint, ...this.details.element.children, this.portraits.enemies.element, ...this.laidOver];
   }
 
   /** Whether the battle's opening still plays, which nothing of the battle goes on under. */
