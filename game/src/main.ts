@@ -1,4 +1,3 @@
-import KEPT_FILES from "virtual:kept-files";
 import { browserSettings } from "./composition/browserSettings";
 import { composeCursor } from "./composition/composeCursor";
 import { composeGame } from "./composition/composeGame";
@@ -13,17 +12,15 @@ import type { DebugAccess } from "./domain/ports/debugAccess";
 import type { RepeatableRandom } from "./domain/ports/randomSource";
 import { onOwnComputer } from "./infrastructure/ownComputer";
 import { AdminDebugAccess } from "./infrastructure/account/adminDebugAccess";
-import { LocationNavigator, PAGE_ADDRESSES } from "./infrastructure/navigation/locationNavigator";
-import { SeededRandom } from "./infrastructure/random/seededRandom";
-import { seedFrom } from "./infrastructure/random/urlSeed";
 import { PresenceTimer } from "./infrastructure/time/presenceTimer";
 import { SYSTEM_CLOCK } from "./infrastructure/time/systemClock";
-import { keptAddresses } from "./infrastructure/site/keptAddresses";
 import { CloudGameLibrary } from "./infrastructure/storage/cloudGameLibrary";
 import { LibraryCampaignStore } from "./infrastructure/storage/libraryCampaignStore";
+import { fetchFromSite, openPage, pageNavigator, pageRandom } from "./page";
 import { ParchmentBoard } from "./presentation/dom/board/parchmentBoard";
 import { TELLING_PACES } from "./presentation/afterBattle/tellingPaces";
 import { DomStrategicView } from "./presentation/dom/domStrategicView";
+import { servedAt, siteFiles } from "./siteFiles";
 import { MISSION_PICTURES } from "./themes/lootingHell/missionPictures";
 import { campStyles } from "./composition/campStyles";
 import { campPictureStore } from "./composition/pictureStores";
@@ -32,26 +29,14 @@ import { CampStyles } from "./presentation/camp/campStyles";
 import { plainCampScene } from "./presentation/camp/plainCampScene";
 import { SteeringHint } from "./presentation/camp/steeringHint";
 import { markLook } from "./presentation/dom/markLook";
-import { noDragging } from "./presentation/dom/noDragging";
 import { afterBattleSounds } from "./presentation/sound/afterBattleSounds";
 import { buildingSounds } from "./presentation/sound/buildingSounds";
 import { OptionsTray } from "./presentation/options/optionsTray";
-import type { ReadModel } from "./presentation/battle/babylon/modelLibrary";
-import { siteModelFiles } from "./presentation/battle/siteModelFiles";
 
-const SEED_RANGE = 4_294_967_296;
 /** The setting that keeps how fast what follows a battle is told. */
 const PACE_AFTER_BATTLE = "after-battle-pace";
 
-/** A seed nobody can guess, for a game that isn't being replayed. */
-const freshSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(Math.random() * SEED_RANGE);
-
-const root = document.getElementById("app");
-if (!root) throw new Error("The page has no #app element");
-noDragging(document);
-
-const servedAt = keptAddresses(KEPT_FILES);
-const readModel: ReadModel = (url) => siteModelFiles((address) => fetch(servedAt(address))).read(url);
+const root = openPage();
 
 const settings = browserSettings(window);
 const options = composeOptions(settings, window.location.search);
@@ -59,12 +44,11 @@ markLook(document.documentElement, options.look);
 const wearCursorOf = composeCursor(document, options);
 const sounds = composeSound(window, options.sound);
 const splashesOfNext = battleSplashes(sounds);
-const fetchFromSite = (address: string, init: RequestInit) => window.fetch(address, init);
 const library = new CloudGameLibrary(fetchFromSite);
 const ownComputer = onOwnComputer(window.location);
 /** Debug mode (adding gold and the like) is for admin accounts, and for whoever is making the game. */
 const debugAccess: DebugAccess = ownComputer ? { allowed: () => Promise.resolve(true) } : new AdminDebugAccess(fetchFromSite);
-const navigator = new LocationNavigator((url) => window.location.assign(url), PAGE_ADDRESSES);
+const navigator = pageNavigator();
 
 /** The code of the battles fought turn by turn, loaded once and then kept. */
 const boardBattleCode = () => import("./tacticsOverlay");
@@ -74,7 +58,7 @@ function boardBattles(random: RepeatableRandom, injuries: readonly PickedInjury[
   return { fight: (roster, encounter) => boardBattleCode().then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { random, options, sounds, announce: splashesOfNext(), injuries, goesBack: ownComputer })).finally(onReturn) };
 }
 
-const styles = new CampStyles(campStyles(readModel, campPictureStore(window, servedAt)), options.look);
+const styles = new CampStyles(campStyles((url) => siteFiles.read(url), campPictureStore(window, servedAt)), options.look);
 // The engine is the camp's largest file: sent for at once, it comes while the game itself is being looked up.
 // The battles' code comes right after, not as a mission starts: on one's own computer a pull may have changed it by then,
 // and code of two versions doesn't fit together. Where it can't be had yet, a mission asks for it again.
@@ -95,7 +79,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
   void wearCursorOf(campaign.warband.typeId);
   // Only the game run on the developer's own machine has the content editor beside it: a built game has no trace of this.
   const editing = import.meta.env.DEV ? (await import("./localEditing")).localEditing(window) : {};
-  const random = new SeededRandom(seedFrom(window.location.search, freshSeed));
+  const random = pageRandom();
   const heard = campSounds(sounds);
   const enterCamp = () => heard.enter(game.session.state);
   const links = [
