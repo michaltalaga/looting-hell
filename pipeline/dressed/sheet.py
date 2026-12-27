@@ -5,6 +5,7 @@ from itertools import combinations
 import numpy as np
 from PIL import Image
 
+from oklab import from_code, from_light, to_light
 from outfit import COLOUR, GLOW, NORMAL, SURFACE, Layer
 
 SIDE = 2048
@@ -60,21 +61,11 @@ class Cell:
         return (self.corner + (layer.uvs - self.low) / (self.high - self.low) * self.points) / SIDE
 
 
-def linear(colours: np.ndarray) -> np.ndarray:
-    share = np.asarray(colours, float) / 255
-    return np.where(share <= 0.04045, share / 12.92, ((share + 0.055) / 1.055) ** 2.4)
-
-
-def shown(light: np.ndarray) -> np.ndarray:
-    light = np.clip(light, 0, 1)
-    return np.rint(np.where(light <= 0.0031308, light * 12.92, 1.055 * light ** (1 / 2.4) - 0.055) * 255).astype(np.uint8)
-
-
 def dyed(picture: np.ndarray, dye: str | None) -> np.ndarray:
     """A picture in the colour it is dyed: multiplied in linear light, as the editor's view does."""
     if not dye:
         return picture
-    return shown(linear(np.arange(256))[picture] * linear([int(dye[place : place + 2], 16) for place in (1, 3, 5)]))
+    return from_light(to_light(np.arange(256))[picture] * to_light(from_code(dye)))
 
 
 def laid_out(layers: list[Layer], marks: list[Layer] | tuple[()] = ()) -> list[Cell]:

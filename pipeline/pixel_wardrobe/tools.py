@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import stand  # noqa: F401  (puts the pipeline's folders on the path)
 from glb import GlbWriter
-from sheet import linear
+from oklab import from_code, to_light
 
 STEEL, EDGE, IRON, WOOD, GRIP, BLOOD = "#7c7f86", "#e4e6e8", "#4b4a50", "#a5743e", "#5a3a22", "#8f0f0d"
 RUST, DARK_IRON, POLE, EARTH = "#8a4a2a", "#565459", "#7d5630", "#4a3a2b"
@@ -286,7 +286,7 @@ def write_tool(made: list[Part] | Tool, path: Path) -> None:
             normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-12)
             fields = {"POSITION": writer.add(corners.reshape(-1, 3).astype(np.float32), bounds=True), "NORMAL": writer.add(np.repeat(normals, 3, 0).astype(np.float32))}
             primitives.append({"attributes": fields, "indices": writer.add(np.arange(3 * len(triangles)).astype(np.uint16)), "material": len(materials)})
-            shade = linear(np.array([int(colour[at : at + 2], 16) for at in (1, 3, 5)], np.uint8))
+            shade = to_light(from_code(colour))
             materials.append({"name": f"paint-{len(materials)}", "doubleSided": True, "pbrMetallicRoughness": {"baseColorFactor": [*np.round(shade, 4).tolist(), 1], "metallicFactor": 0}})
         nodes.append({"name": name, "mesh": len(meshes)} | ({"translation": list(hinge)} if any(hinge) else {}))
         meshes.append({"name": name, "primitives": primitives})

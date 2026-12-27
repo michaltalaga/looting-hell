@@ -193,12 +193,8 @@ def bone_colours(dye: str) -> dict[str, str]:
     return {BONE: hexed(lab(dye) + BLEACHED), OLD_BONE: hexed(lab(dye) + YELLOWED)}
 
 
-def rgb(colour: str) -> np.ndarray:
-    return np.array([int(colour[at : at + 2], 16) for at in (1, 3, 5)], np.uint8)
-
-
 def lab(colour: str) -> np.ndarray:
-    return oklab.from_rgb(rgb(colour)[None].astype(float))[0]
+    return oklab.from_rgb(oklab.from_code(colour)[None])[0]
 
 
 def hexed(colour: np.ndarray) -> str:
@@ -247,7 +243,7 @@ def painted(cut: Skin, clay: Clay, figure: Sculpted, colours: dict[str, str], si
         else:
             paints[there] = mark.form.paint
     names, kinds = np.unique(paints, return_inverse=True)
-    lit = np.array([rgb(colours[name]) for name in names])[kinds]
+    lit = np.array([oklab.from_code(colours[name]) for name in names])[kinds]
     solid = np.array([SHINES if name in SHINING else 255 for name in names], np.uint8)
     if toned:
         tone = lit_tones(cut, clay, picture.points, points, normals) + strokes

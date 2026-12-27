@@ -25,10 +25,6 @@ SHARES = 65535
 BYTE_SHARES = 255
 
 
-def hex_to_rgb(text: str) -> np.ndarray:
-    return np.array([int(text[place : place + 2], 16) for place in (1, 3, 5)], np.uint8)
-
-
 class Figure:
     """A finished fighter: its mesh with each triangle's bone, its picture, and its skeleton."""
 
@@ -90,7 +86,7 @@ def recoloured(figure: Figure, areas: list[dict], colours: dict[str, str]) -> np
     for area in areas:
         own = np.zeros(owner.shape, bool)
         for colour in area["colours"]:
-            own |= (figure.picture == hex_to_rgb(colour)).all(2)
+            own |= (figure.picture == oklab.from_code(colour)).all(2)
         if "bones" in area:
             own &= np.isin(owner, [place for place, name in enumerate(figure.joint_names) if name.rstrip("lr").rstrip("_") in area["bones"]])
         own &= ~done
@@ -100,9 +96,9 @@ def recoloured(figure: Figure, areas: list[dict], colours: dict[str, str]) -> np
         done |= own
         if not colour or not own.any():
             continue
-        shades = oklab.from_rgb(figure.picture[own]) - oklab.from_rgb(hex_to_rgb(area["colours"][0])[None])
+        shades = oklab.from_rgb(figure.picture[own]) - oklab.from_rgb(oklab.from_code(area["colours"][0])[None])
         shades[:, 1:] *= 0.5
-        result[own] = oklab.to_rgb(oklab.from_rgb(hex_to_rgb(colour)[None]) + shades)
+        result[own] = oklab.to_rgb(oklab.from_rgb(oklab.from_code(colour)[None]) + shades)
     return result
 
 
