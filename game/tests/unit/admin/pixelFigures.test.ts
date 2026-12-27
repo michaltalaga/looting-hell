@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { isSafeId } from "../../../admin/editor/ids.ts";
 import type { JsonObject } from "../../../admin/editor/json.ts";
-import { pixelDraftsFolder } from "../../../admin/lootingHell/looks/pixelDraftsFolder.ts";
+import { freshPixelDraftsFolder } from "../../../admin/lootingHell/looks/freshPixelDraftsFolder.ts";
 import { CLEAR, FOR_BATTLE, MadePixelFigures } from "../../../admin/lootingHell/looks/pixelFigures.ts";
 import { dressedFigure } from "../../../admin/lootingHell/wardrobe/figure.ts";
 import { partHandlings } from "../../../admin/lootingHell/wardrobe/handling.ts";
@@ -145,7 +145,7 @@ describe("the folder of models made to be seen in the editor", () => {
   afterEach(() => rm(folder, { recursive: true, force: true }));
 
   it("is the same while the scripts that make them are, and starts empty once one changes", async () => {
-    const kept = () => pixelDraftsFolder(join(folder, "drafts"), join(folder, "scripts"));
+    const kept = () => freshPixelDraftsFolder(join(folder, "drafts"), join(folder, "scripts"));
     const first = kept();
     await mkdir(first, { recursive: true });
     expect(kept()).toBe(first);
@@ -153,5 +153,12 @@ describe("the folder of models made to be seen in the editor", () => {
     await writeFile(join(folder, "scripts", "shapes", "hats.py"), "a wider hood");
     expect(kept()).not.toBe(first);
     expect(await readdir(join(folder, "drafts"))).toEqual([]);
+  });
+
+  it("leaves alone what isn't such a folder of its own", async () => {
+    const drafts = join(folder, "drafts");
+    await mkdir(join(drafts, "holiday-pictures"), { recursive: true });
+    freshPixelDraftsFolder(drafts, join(folder, "scripts"));
+    expect(await readdir(drafts)).toEqual(["holiday-pictures"]);
   });
 });

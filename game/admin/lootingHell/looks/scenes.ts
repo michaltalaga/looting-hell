@@ -67,7 +67,8 @@ interface OwnedFigureShown {
 }
 
 const figuresNow = (view: PanelView): readonly JsonObject[] => figuresIn(view.content()).map(({ figure }) => figure);
-const figureRecord = (view: PanelView, id: string): JsonObject | undefined => figuresNow(view).find((figure) => idOf(figure) === id);
+/** Who shows how big things are; any other man where that one was deleted, none where there are no men. */
+const forScale = (view: PanelView): JsonObject | undefined => figuresNow(view).find((figure) => idOf(figure) === SCALE_FIGURE) ?? figuresNow(view).find((figure) => objectAt(figure, "body")["build"] === "man");
 
 /** A figure as its choices stand now: dressed from the wardrobe, or the creature it is. */
 function figureNow(view: PanelView, figure: JsonObject): Figure {
@@ -138,15 +139,14 @@ function sideBySide(scenes: readonly PixelArt[]): PixelArt {
 /** A dressed figure with nothing in its hands but this. */
 const holding = (view: PanelView, figure: JsonObject, held: string | null): Figure => figureNow(view, holdingOnly(figure, held));
 
-/** The figure for scale; none where the content has no such figure. */
 function scaleFigure(view: PanelView): Figure[] {
-  const record = figureRecord(view, SCALE_FIGURE);
+  const record = forScale(view);
   return record ? [{ ...holding(view, record, null), forScale: true }] : [];
 }
 
 /** The same as the pixel looks draw it. */
 function scaleFigureInPixels(view: PanelView, pixels: PixelFigures): PixelArt {
-  const record = figureRecord(view, SCALE_FIGURE);
+  const record = forScale(view);
   if (!record) return { figures: [], notes: [] };
   const drawn = figureInPixels(record, figureNow(view, record), pixels);
   return { ...drawn, figures: drawn.figures.map((figure) => ({ ...figure, attached: [], forScale: true })) };
@@ -160,7 +160,7 @@ function holderOf(view: PanelView, id: string): JsonObject | undefined {
   const figures = figuresNow(view);
   const handlingOf = partHandlings(view.content());
   const way = handlingOf(id);
-  return figures.find((figure) => heldInUse(figure) === id) ?? figures.find((figure) => way !== undefined && handlingOf(heldInUse(figure)) === way) ?? figureRecord(view, SCALE_FIGURE);
+  return figures.find((figure) => heldInUse(figure) === id) ?? figures.find((figure) => way !== undefined && handlingOf(heldInUse(figure)) === way) ?? forScale(view);
 }
 
 /** A figure dressed from the wardrobe, as its choices stand now. */

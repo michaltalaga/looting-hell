@@ -19,7 +19,7 @@ import { CONTENT_FOLDER, lootingHellFiles } from "./lootingHell/contentFiles.ts"
 import { drawnFighters, fighterMaker, kitFighters, sewnFighters } from "./lootingHell/fighters/fighterMaker.ts";
 import { QUATERNIUS_KIT } from "./lootingHell/fighters/kit/quaterniusKit.ts";
 import { MODELS_FOLDER, PIPELINE_BLENDER, PIPELINE_MPFB, lootingHellMakers } from "./lootingHell/looks/makers.ts";
-import { pixelDraftsFolder } from "./lootingHell/looks/pixelDraftsFolder.ts";
+import { freshPixelDraftsFolder } from "./lootingHell/looks/freshPixelDraftsFolder.ts";
 import { PROJECT_TAG, conceptArtDrafter, pictureDrafter, propPictureDrafter } from "./lootingHell/sources/aiSources.ts";
 import { MODEL_FILES, PICTURE_FILES } from "./lootingHell/sources/modelSource.ts";
 import { SHARP_PICTURE_FILES } from "./lootingHell/uiKit/sharpPictureFiles.ts";
@@ -80,7 +80,7 @@ export const EDITOR_SERVER: readonly Plugin[] = [
   jobsApi(board),
   sourcesApi(sourcesRoot, SOURCE_FILES),
   draftsApi({ drafts: draftsRoot, sources: sourcesRoot, accept: SOURCE_FILES }, [pictureDrafter("parts", ai), propPictureDrafter("props", ai), conceptArtDrafter("warbands", ai)], board),
-  madeFilesApi(lootingHellMakers({ ...pipelineFolders, pixelDrafts: pixelDraftsFolder(pixelDraftsRoot, PIPELINE_FOLDER) }, blender, ai), board),
+  madeFilesApi(lootingHellMakers({ ...pipelineFolders, pixelDrafts: freshPixelDraftsFolder(pixelDraftsRoot, PIPELINE_FOLDER) }, blender, ai), board),
   gridsApi(
     [
       fighterMaker(pipelineFolders, [drawnFighters(pipelineFolders, blender, ai), kitFighters(QUATERNIUS_KIT, pipelineFolders, blender), sewnFighters(pipelineFolders, blender, ai)]),

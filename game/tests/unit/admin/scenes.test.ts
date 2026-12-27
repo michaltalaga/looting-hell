@@ -82,6 +82,19 @@ describe("a prop's page", () => {
     expect(simple).toBe(false);
   });
 
+  it("shows how large it is beside another man once the one who stands there is deleted, and alone where there is none", () => {
+    const view = viewOf("props", "barrel", ["props/barrel"]);
+    const beside = () => {
+      const { figures, pixelArt } = propScene({ id: "barrel" }, view);
+      return [figures, pixelArt!].map((shown) => shown.filter(({ forScale }) => forScale).length);
+    };
+    expect(beside()).toEqual([1, 1]);
+    view.records.set("figures", [{ ...figure("cook"), body: { build: "woman" } }, figure("brute", { left: "cleaver" })]);
+    expect(beside()).toEqual([1, 1]);
+    view.records.set("figures", [{ ...figure("cook"), body: { build: "woman" } }]);
+    expect(beside()).toEqual([0, 0]);
+  });
+
   it("says that one with no grim one yet is only simple, and shows a grim one on its own page as it is", () => {
     expect(propScene({ id: "gallows" }, viewOf("props", "gallows", ["props/gallows"]))).toMatchObject({ simple: true, figures: [{ model: "/props/gallows.glb" }, {}] });
     const itself = propScene({ id: "grim-barrel" }, viewOf("props", "grim-barrel", ["props/barrel", "props/grim-barrel"]));
