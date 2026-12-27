@@ -20,7 +20,7 @@ import numpy as np
 
 HERE = Path(__file__).parent
 PIPELINE = HERE.parent
-sys.path[:0] = [str(HERE), *(str(PIPELINE / folder) for folder in ("scenery", "wardrobe", "sculpt"))]
+sys.path[:0] = [str(HERE), *(str(PIPELINE / folder) for folder in ("scenery", "wardrobe", "sculpt", "pixel"))]
 
 from camp_model import Model, runs, standing  # noqa: E402  The folders come first.
 from part import Part  # noqa: E402
