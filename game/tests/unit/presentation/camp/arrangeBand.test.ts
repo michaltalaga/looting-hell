@@ -93,11 +93,18 @@ describe("the band about the camp", () => {
   });
 
   it("lays them where the band gathers while there is no healer, and out in the open once every bed is taken", () => {
-    const hurt = Array.from({ length: 3 }, (_, index) => member(`h${index}`, { recovering: true }));
+    const hurt = Array.from({ length: 5 }, (_, index) => member(`h${index}`, { recovering: true }));
     const arranged = arrangeBand(hurt, YARD, []);
-    expect(arranged.beds.slice(0, 2)).toEqual(YARD.beds);
-    expect(new Set(arranged.beds.map(({ x, z }) => `${x} ${z}`)).size).toBe(3);
-    expect(arranged.fighters.map(({ doing }) => doing)).toEqual(["lie", "lie", "lie"]);
+    expect(arranged.beds.slice(0, 3)).toEqual([...YARD.beds, ...YARD.moreBeds]);
+    expect(new Set(arranged.beds.map(({ x, z }) => `${x} ${z}`)).size).toBe(5);
+    expect(arranged.fighters.every(({ doing }) => doing === "lie")).toBe(true);
+  });
+
+  it("lays none of them where the band gathers while there is a healer, only where there is room for more", () => {
+    const hurt = Array.from({ length: 3 }, (_, index) => member(`h${index}`, { recovering: true }));
+    const arranged = arrangeBand(hurt, YARD, [placeOf("healer")]);
+    expect(arranged.beds.filter((bed) => YARD.beds.includes(bed))).toEqual([]);
+    expect(arranged.beds[2]).toEqual(YARD.moreBeds[0]);
   });
 
   it("has one of the band look after the wounded where no healer does", () => {

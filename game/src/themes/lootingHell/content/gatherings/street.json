@@ -60,9 +60,17 @@
     { "x": -13.4, "z": 0.0, "turn": 28 },
     { "x": -15.8, "z": -0.6, "turn": 28 }
   ],
+  "moreBeds": [
+    { "x": -11.4, "z": -5.3, "turn": 38 },
+    { "x": -6.8, "z": -5.6, "turn": 38 },
+    { "x": -8.7, "z": -7.0, "turn": 38 },
+    { "x": -13.3, "z": -6.8, "turn": 38 }
+  ],
   "villagers": [
     { "villager": "ragpicker", "x": 10.5, "z": -2.2, "turn": 150, "doing": "crouch" },
-    { "villager": "porter", "x": -4.5, "z": 6.3, "turn": 25, "doing": "fold-arms" }
+    { "villager": "porter", "x": -4.5, "z": 6.3, "turn": 25, "doing": "fold-arms" },
+    { "villager": "day-labourer", "x": 6.6, "z": -4.9, "turn": 70, "doing": "talk" },
+    { "villager": "goosewife", "x": 7.9, "z": -5.3, "turn": -70, "doing": "nod" }
   ],
   "hire": { "x": 2.9, "z": -4.8 }
 }
