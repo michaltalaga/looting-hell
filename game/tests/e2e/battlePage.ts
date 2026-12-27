@@ -55,6 +55,9 @@ export const picked = (page: Page): Locator => page.locator('.tactics-chip[aria-
 
 const isWalking = async (page: Page) => (await page.getByTestId("hex-battle").getAttribute("data-phase")) === "walking";
 
+/** Waits until everybody of the band has got to where they were sent, or a fight has begun on the way. */
+const bandHasStopped = (page: Page) => expect.poll(async () => !(await isWalking(page)) || (await chips(page, "underWay").count()) === 0, WALKED).toBe(true);
+
 /** Drags the board down until whoever has this tag is far enough down the picture to have a way ahead of them. */
 async function lookAhead(page: Page, tag: Locator): Promise<void> {
   const { width, height } = page.viewportSize()!;
@@ -71,6 +74,8 @@ async function lookAhead(page: Page, tag: Locator): Promise<void> {
 export async function meetTheEnemy(page: Page): Promise<void> {
   const battle = page.getByTestId("hex-battle");
   const { width, height } = page.viewportSize()!;
+  // Somebody still on their way may be noticed at any moment, and the fight takes away the tag that is looked at below.
+  await bandHasStopped(page);
   for (let stretch = 0; stretch < MOST_STRETCHES && (await isWalking(page)); stretch += 1) {
     await page.locator(".tactics-chip").first().click();
     const tag = page.getByTestId("fighter-tag");
@@ -79,7 +84,7 @@ export async function meetTheEnemy(page: Page): Promise<void> {
     // A fight may begin before any of these clicks, and takes what they are on away.
     await page.getByRole("button", { name: "Pick all" }).click(QUICKLY).catch(() => {});
     if (await isWalking(page)) await page.mouse.click(width * STRETCH_ASIDE[stretch % STRETCH_ASIDE.length]!, height * STRETCH_UP);
-    await expect.poll(async () => !(await isWalking(page)) || (await chips(page, "underWay").count()) === 0, WALKED).toBe(true);
+    await bandHasStopped(page);
   }
   await expect(battle).toHaveAttribute("data-phase", "fighting");
 }
