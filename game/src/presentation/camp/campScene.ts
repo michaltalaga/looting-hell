@@ -3,6 +3,7 @@ import type { ImprovementStatus, LastBattle, MissionCardModel } from "../../appl
 import type { LaidBoard, Point, SheetStrip } from "../dom/board/missionBoardView";
 import type { CampListener } from "./campMoments";
 import type { CampLook, Likeness } from "./road/campLook";
+import type { Doing } from "./road/gathering";
 import type { Room } from "./road/missionBoard";
 import type { Whereabouts } from "./road/whereabouts";
 
@@ -108,6 +109,14 @@ export interface StandingBoard {
   isAt(at: Point): boolean;
 }
 
+/** Has the villagers of a scene do what they do there when it is asked for, rather than when its turn comes, for whoever wants to look at it. */
+export interface Prompter {
+  /** What a villager can be asked to do, each thing once; nothing of somebody whose work stays for good, as whoever digs the graves. */
+  thingsToDo(villagerId: string): readonly Doing[];
+  /** Has them go and do one of those things at once, or everything, one thing after another, and the viewer go with them. Says whether they are free to. */
+  ask(villagerId: string, what: Doing | "everything"): boolean;
+}
+
 /**
  * The camp as the player looks at it, in 3D or as what stands in for it where no 3D is drawn: a provider, chosen at
  * the composition root. It is made once and then told what changed. Whatever the player picks is reported, and the
@@ -120,6 +129,8 @@ export interface CampScene {
   setShown(shown: boolean): void;
   /** The mission board, where it is seen standing. */
   readonly board?: StandingBoard;
+  /** Where villagers are seen about their work. */
+  readonly prompter?: Prompter;
   dispose(): void;
 }
 

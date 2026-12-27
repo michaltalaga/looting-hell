@@ -100,7 +100,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
   const game = composeGame({
     view: new DomStrategicView(
       app,
-      { styles, standIn: plainCampScene, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), dice: showDice(window.navigator), ...editing },
+      { styles, standIn: plainCampScene, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), dice: showDice(window.navigator), promptsVillagers: ownComputer, ...editing },
       new ParchmentBoard(MISSION_PICTURES, missionSheets(options.look)),
       CAMPAIGN_KITS,
       { options: [new OptionsTray(options, links).element], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },

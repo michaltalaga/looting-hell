@@ -800,6 +800,21 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(scene.element.querySelector('[data-villager="smith"]')).toBeNull();
   });
 
+  it("has a villager do what they are asked to, with the player along, but not whoever digs the graves, as those stay", async () => {
+    const selected = { kind: "villager", id: "porter" } as const;
+    scene.show({ ...CAMP, selected, dead: [fighter("x")] });
+    await draw();
+    const [before, view] = [ringAt(), camera().position.clone()];
+    expect(scene.prompter?.thingsToDo("porter")).toEqual(["fold-arms", "drink"]);
+    expect(scene.prompter?.thingsToDo("undertaker")).toEqual([]);
+    expect(scene.prompter?.thingsToDo("priest")).toContain("bless");
+    expect(scene.prompter?.ask("porter", "drink")).toBe(true);
+    await draw(80);
+    expect(ringAt()).toMatchObject({ x: expect.closeTo(8, 1), z: expect.closeTo(-5, 1) });
+    expect(Vector3.Distance(ringAt(), before)).toBeGreaterThan(2);
+    expect(Vector3.Distance(camera().position, view)).toBeGreaterThan(0.5);
+  });
+
   it("goes with the fighter picked to where they are sent by what befell them, and nowhere for anybody else", async () => {
     const band = [...CAMP.band, fighter("d")];
     const hurt = (id: string) => band.map((member) => (member.id === id ? { ...member, recovering: true } : member));

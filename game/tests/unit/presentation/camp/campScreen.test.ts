@@ -5,7 +5,7 @@ import { IMPROVEMENT_TOOLS } from "../../../../src/application/debug/improvement
 import type { Intent } from "../../../../src/application/view/intent";
 import { strategicViewModel } from "../../../../src/application/view/strategicViewModel";
 import type { BoardScreenModel, CampScreenModel, ImprovementCardModel, TearDownModel } from "../../../../src/application/view/viewModel";
-import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SheetsOver, StandingBoard } from "../../../../src/presentation/camp/campScene";
+import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, Prompter, SheetsOver, StandingBoard } from "../../../../src/presentation/camp/campScene";
 import { PICKED } from "../../../../src/presentation/dom/clicks";
 import { CampScreen } from "../../../../src/presentation/camp/campScreen";
 import type { CampScreenParts } from "../../../../src/presentation/camp/campScreen";
@@ -37,6 +37,16 @@ class RecordingScene implements CampScene {
   readonly visits: { readonly atOnce: boolean; readonly sheets: SheetsOver; readonly come: () => void; back: (() => void) | null; leftAtOnce?: boolean }[] = [];
   readonly board?: StandingBoard;
   readonly pick: (target: CampTarget | null) => void;
+  /** What its villagers were asked to do; the smith alone does anything, and is free to until `isBusy`. */
+  readonly prompts: string[] = [];
+  isBusy = false;
+  readonly prompter: Prompter = {
+    thingsToDo: (id) => (id === "smith" ? ["forge", "stir"] : []),
+    ask: (id, what) => {
+      this.prompts.push(`${id} ${what}`);
+      return !this.isBusy;
+    },
+  };
 
   constructor(kind: string, setting: CampSetting, hasBoard: boolean, pick: (target: CampTarget | null) => void, whereabouts: Whereabouts) {
     this.setting = setting;
@@ -359,6 +369,36 @@ describe("the camp screen", () => {
     expect(card()).toBeNull();
   });
 
+  it("has a villager do what they do at a click on their card for whoever may, and says when they can't", async () => {
+    const button = (label: string) => [...element.querySelectorAll<HTMLButtonElement>(".camp-card button")].find(({ textContent }) => textContent === label);
+    const answer = () => element.querySelector(".admin-fold-words")?.textContent;
+    open({ promptsVillagers: true, opensOn: { kind: "villager", id: "smith" } });
+    await settle();
+    expect(element.querySelector<HTMLElement>(".camp-card .admin-fold")?.hidden).toBe(true);
+    button("Animations")?.click();
+    expect(element.querySelector<HTMLElement>(".camp-card .admin-fold")?.hidden).toBe(false);
+    const before = answer();
+    button("Stir")?.click();
+    const goes = answer();
+    button("Everything in turn")?.click();
+    expect(sceneNow().prompts).toEqual(["smith stir", "smith everything"]);
+    sceneNow().isBusy = true;
+    button("Beat hot iron")?.click();
+    expect(new Set([before, goes, answer()]).size).toBe(3);
+    // Nothing is offered for somebody who can't be asked for anything.
+    sceneNow().pick({ kind: "villager", id: "porter" });
+    expect(card()?.getAttribute("data-villager-card")).toBe("porter");
+    expect(card()?.querySelector(".admin-tool")).toBeNull();
+    expect(intents).toEqual([]);
+  });
+
+  it("offers a player nothing of that", async () => {
+    open({ opensOn: { kind: "villager", id: "smith" } });
+    await settle();
+    expect(card()).not.toBeNull();
+    expect(card()?.querySelector(".admin-tool")).toBeNull();
+  });
+
   it("closes the card on a click beside everything in the camp, with a click's sound only where there is one to close", async () => {
     open();
     await settle();
@@ -435,7 +475,7 @@ describe("the camp screen", () => {
   it("folds debug mode's statuses away on a fighter's card, and once opened keeps them so through changes and other cards", async () => {
     const { screen: tester } = strategicViewModel(campaign, ctx, { notice: null, busy: false }, { statuses: fighterStatuses(ctx.ruleset) }) as { screen: CampScreenModel };
     const toggle = () => element.querySelector<HTMLButtonElement>(".camp-card .admin-tool");
-    const isOpen = () => element.querySelector<HTMLElement>(".camp-card .status-panel")?.hidden === false;
+    const isOpen = () => element.querySelector<HTMLElement>(".camp-card .admin-fold")?.hidden === false;
     const emit = (intent: Intent) => intents.push(intent);
     open({ opensOn: LEADER });
     await settle();

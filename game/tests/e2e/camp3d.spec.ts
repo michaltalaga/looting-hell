@@ -1,3 +1,4 @@
+import { expectOverLayout } from "./adminTools.ts";
 import { atRest } from "./atRest.ts";
 import { KIT_LAYOUT, band, card, chooseMission, funds, learnAll, readMission, scene, villagers } from "./campPage.ts";
 import type { Locator, Page } from "@playwright/test";
@@ -47,6 +48,8 @@ const BACK_IN_CAMP = 60;
 /** This share of their way back to their seat a fighter has gone once they can't but be walking, and the most of it that one frame may show them go, however late it came. */
 const WELL_ON_THE_WAY = 0.4;
 const A_STEP = 0.25;
+/** Whoever is seen so much further from the bonesetter's tent than before, or nearer, has gone elsewhere: a share of its width. */
+const WENT_OFF = 0.3;
 /** The part of the window looked at for its pixels, clear of the page's header, and what is laid over the camp, left out there. */
 const PATCH = { x: 120, y: 200, width: 600, height: 300 };
 const BARE_CAMP = { clip: PATCH, style: ".camp-overlay, .camp-hud, [data-testid='board-screen'] { visibility: hidden }", ...DRAWN };
@@ -225,22 +228,22 @@ test("a click on a villager has them talk, and on again", async ({ page }) => {
   await expect(porter).toHaveAttribute("aria-pressed", "false");
 });
 
-/** Writes down in every frame from now on how far the last fighter of the band is seen from the bonesetter's tent: so many times its width, wherever they are looked at from. */
-async function watchFromTent(page: Page): Promise<() => Promise<readonly number[]>> {
-  const watching = await page.evaluateHandle(() => {
+/** Writes down in every frame from now on how far the last of these people is seen from the bonesetter's tent: so many times its width, wherever they are looked at from. */
+async function watchFromTent(page: Page, who = "[data-fighter]"): Promise<() => Promise<readonly number[]>> {
+  const watching = await page.evaluateHandle((people) => {
     const frames: number[] = [];
     const middle = (selector: string) => {
       const { x, y, width, height } = [...document.querySelectorAll(`[data-testid="camp-scene"] ${selector}`)].at(-1)?.getBoundingClientRect() ?? new DOMRect(NaN);
       return { x: x + width / 2, y: y + height / 2, width };
     };
     const look = () => {
-      const [tent, fighter] = [middle('[data-covers="building bonesetters-tent"]'), middle("[data-fighter]")];
-      frames.push(Math.hypot(fighter.x - tent.x, fighter.y - tent.y) / tent.width);
+      const [tent, person] = [middle('[data-covers="building bonesetters-tent"]'), middle(people)];
+      frames.push(Math.hypot(person.x - tent.x, person.y - tent.y) / tent.width);
       requestAnimationFrame(look);
     };
     requestAnimationFrame(look);
     return frames;
-  });
+  }, who);
   return () => watching.jsonValue();
 }
 
@@ -271,6 +274,31 @@ test.describe("on the computer that serves the game", () => {
     await expect(fighter).toBeInViewport({ ...WHOLE, ...WALKED });
     const back = (await seen()).slice(framesBefore);
     expect(Math.max(...back.map((away, index) => away - (back[index - 1] ?? inBed)))).toBeLessThan((before - inBed) * A_STEP);
+  });
+
+  test("a villager goes and does at a click on their card what else they do in the camp, and the player goes along", async ({ page }) => {
+    await nobodyWalksOff(page);
+    await openCamp(page);
+    const porter = villager(page, "porter");
+    const tools = await expectOverLayout(page.locator("body"));
+    await porter.click();
+    const talk = page.locator("[data-villager-card='porter']");
+    await expect(talk).toBeVisible();
+    expect(await expectOverLayout(page.locator("body")), "and what the porter can be asked for").toBe(tools + 1);
+    await talk.getByRole("button", { name: "Animations" }).click();
+    const prompts = page.getByTestId("animations");
+    await expectToFit(page, "the card of a villager with the animations open");
+    await expect(prompts).toHaveScreenshot("animations.png", { ...KIT_LAYOUT, ...DRAWN });
+    const seen = await watchFromTent(page, '[data-covers="villager porter"]');
+    const now = async () => (await seen()).at(-1) ?? Number.NaN;
+    await expect.poll(now).toBeGreaterThan(0);
+    const before = await now();
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await prompts.getByRole("button", { name: "Knock on a keg" }).click();
+    await expect(prompts.getByRole("status")).toHaveText("They do it now.");
+    // Spoken to, they would stay where they are but for that.
+    await expect.poll(async () => Math.abs((await now()) - before), WALKED).toBeGreaterThan(WENT_OFF);
+    await expect(porter).toBeInViewport({ ...WHOLE, ...WALKED });
   });
 
   test("a fighter given death by hand is buried in the cemetery, where the grave opens their card, and rises from it once brought back", async ({ page }) => {

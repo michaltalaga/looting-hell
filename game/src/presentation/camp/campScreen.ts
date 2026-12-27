@@ -11,6 +11,7 @@ import type { CampListener } from "./campMoments";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneFighter, SheetsOver } from "./campScene";
 import type { CampStyles } from "./campStyles";
 import { Hiring } from "./hiring";
+import { PromptFold } from "./promptFold";
 import type { Room } from "./road/missionBoard";
 import { Whereabouts } from "./road/whereabouts";
 import { SmallTalk } from "./smallTalk";
@@ -34,6 +35,8 @@ export interface CampScreenParts {
   readonly hint?: SteeringHint;
   /** Edits the types of the band's fighters, on a machine where that can be done. */
   readonly typeEditor?: FighterTypeEditor;
+  /** Whether villagers can be told on their cards what to do next, for whoever wants to see it. */
+  readonly promptsVillagers?: boolean;
 }
 
 /**
@@ -70,6 +73,7 @@ export class CampScreen {
   private whereabouts: Whereabouts;
   private readonly smallTalk = new SmallTalk();
   private readonly statuses = new StatusFold();
+  private readonly prompts = new PromptFold();
   private readonly hiring = new Hiring(() => {
     this.draw();
     return this.hud;
@@ -296,7 +300,7 @@ export class CampScreen {
   private draw(): void {
     const model = this.model;
     if (!model) return;
-    const card = this.selected ? campCard(this.selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { smallTalk: this.smallTalk, hiring: this.hiring, statuses: this.statuses, editor: this.typeEditor }) : null;
+    const card = this.selected ? campCard(this.selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { smallTalk: this.smallTalk, hiring: this.hiring, statuses: this.statuses, editor: this.typeEditor, prompts: this.prompts, prompter: this.parts.promptsVillagers ? this.scene?.prompter : undefined }) : null;
     if (this.selected && !card) this.selected = null;
     this.scene?.show(sceneModelOf(model, this.selected));
     this.element.setAttribute("aria-label", model.homeName);

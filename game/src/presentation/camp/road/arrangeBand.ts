@@ -35,6 +35,8 @@ export interface Placement extends Stop {
   readonly id: string;
   /** Where they go from there, one after another, before they come back to it; without any, they stay. */
   readonly round?: readonly Stop[];
+  /** Where they go only when they are asked to, to show what they do there. */
+  readonly whenAsked?: readonly Stop[];
 }
 
 interface FighterPlacement extends Placement {

@@ -1,0 +1,33 @@
+import type { Doing } from "./gathering";
+
+/** What people in the camp do, as somebody would be told to do it. */
+export const DOING_NAMES: Readonly<Record<Doing, string>> = {
+  stand: "Stand about",
+  talk: "Talk",
+  nod: "Nod",
+  "fold-arms": "Cross arms",
+  refuse: "Shake the head",
+  drink: "Drink",
+  lean: "Lean",
+  sit: "Sit",
+  "sit-talk": "Sit and talk",
+  crouch: "Crouch",
+  tend: "Tend the wounded",
+  forge: "Beat hot iron",
+  hammer: "Beat cold iron",
+  drill: "Drill",
+  dig: "Dig",
+  shovel: "Shovel",
+  bless: "Bless",
+  pray: "Pray",
+  rummage: "Rummage",
+  "look-over": "Look things over",
+  knock: "Knock on a keg",
+  stir: "Stir",
+  saw: "Saw",
+  "hang-up": "Hang things up",
+  count: "Count",
+  "look-out": "Look out",
+  "keep-watch": "Climb up and watch",
+  lie: "Lie down",
+};

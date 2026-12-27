@@ -96,6 +96,15 @@ describe("the villagers about the camp", () => {
     }
   });
 
+  it("can be asked for a blessing without a funeral, where they pray or else where they stand, but not for a grave", () => {
+    const { x, z, whenAsked } = about([]).at("priest");
+    expect(whenAsked).toMatchObject([{ x, z, doing: "bless" }]);
+    const { at } = about([], { dead: 3 });
+    const { x: byX, z: byZ, turn } = at("priest").round![1]!;
+    expect(at("priest").whenAsked).toEqual([{ x: byX, z: byZ, turn, doing: "bless" }]);
+    expect(at("undertaker").whenAsked ?? []).toEqual([]);
+  });
+
   it("keep the cemetery: one by its gate, and one by the place of the next grave, however many lie there", () => {
     for (const dead of [0, 1, 30]) {
       const { at, cemetery: { next } } = about([], { dead });

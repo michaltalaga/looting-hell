@@ -1,6 +1,6 @@
 import { fractionOf } from "../../battle/fraction";
 import type { Arrangement, Placement } from "../road/arrangeBand";
-import type { Stop } from "../road/gathering";
+import type { Doing, Stop } from "../road/gathering";
 import { SAME_PLACE } from "./goings";
 import type { Goings } from "./goings";
 import { apart } from "./wayRound";
@@ -9,14 +9,20 @@ import { apart } from "./wayRound";
 const STAYS = { least: 14, most: 34 } as const;
 /** So many are on their way from one place to another at once, at most: a camp where everybody walks about is an ants' nest. */
 const ON_THEIR_WAY = 3;
+/** Asked to show everything they do, they do each thing for so long before they go on, in seconds. */
+const SHOWN_FOR = 10;
 
 /** Somebody with more than one place to see to. */
 interface Rounder {
-  /** Their places in turn: where they begin, and where they go from there. */
+  /** Their places in turn: where they begin, and where they go from there; last those where they only go when asked to. */
   readonly stops: readonly Stop[];
+  /** So many of those they go round by themselves. */
+  readonly round: number;
   /** How many places they have gone on to so far, and how long they stay at this one yet, in seconds. */
   readonly gone: number;
   readonly stays: number;
+  /** Which of their places they have been asked to go on to at once, one after another. */
+  readonly asked: readonly number[];
 }
 
 /**
@@ -43,47 +49,76 @@ export class Rounds {
   /** Takes note of who goes round where from now on, and says where everybody is to be meanwhile: whoever is at one of their places already stays there. */
   settle({ fighters, villagers, beds }: Arrangement): Arrangement {
     const before = this.rounders;
-    this.rounders = new Map([...fighters, ...villagers].flatMap(({ id, round = [], ...first }) => (round.length > 0 ? [[id, this.rounderOf(id, [first, ...round], before.get(id))]] : [])));
+    this.rounders = new Map([...fighters, ...villagers].flatMap(({ id, round = [], whenAsked = [], ...first }) => (round.length + whenAsked.length > 0 ? [[id, this.rounderOf(id, [first, ...round], whenAsked, before.get(id))]] : [])));
     for (const id of this.at.keys()) if (!this.rounders.has(id)) this.at.delete(id);
     const whereTheyAre = (people: readonly Placement[]) => people.map((person) => ({ ...person, ...this.stopOf(person.id) }));
     return { fighters: whereTheyAre(fighters), villagers: whereTheyAre(villagers), beds };
   }
 
-  /** Lets so many seconds pass. Whoever is spoken to, by their id, stays where they are. */
+  /** What somebody does at their places, each thing once. */
+  thingsToDo(id: string): readonly Doing[] {
+    return [...new Set(this.rounders.get(id)?.stops.map(({ doing }) => doing))];
+  }
+
+  /** Has somebody go and do one of those things at once, at the next place for it, or all of them one after another, even while they are spoken to. Says whether they are free to. */
+  ask(id: string, what: Doing | "everything"): boolean {
+    const rounder = this.rounders.get(id);
+    if (!rounder || this.isKept(id) || this.goings.isCalledAway(id)) return false;
+    const { stops } = rounder;
+    const fromHere = stops.map((_, index) => ((this.at.get(id) ?? 0) + 1 + index) % stops.length);
+    const [first, ...asked] = what === "everything" ? fromHere : fromHere.filter((stop) => stops[stop]?.doing === what).slice(0, 1);
+    if (first === undefined) return false;
+    this.set(id, { ...rounder, asked });
+    this.moveTo(id, first);
+    return true;
+  }
+
+  /** Lets so many seconds pass. Whoever is spoken to, by their id, stays where they are unless they were asked to go on. */
   pass(seconds: number, spokenTo: string | null): void {
     const [kept, free] = [[...this.rounders].filter(([id]) => this.isKept(id)), [...this.rounders].filter(([id]) => !this.isKept(id))];
-    for (const [id] of kept) if (this.at.get(id) !== 0) this.moveTo(id, 0);
+    for (const [id, rounder] of kept) {
+      if (rounder.asked.length > 0) this.set(id, { ...rounder, asked: [] });
+      if (this.at.get(id) !== 0) this.moveTo(id, 0);
+    }
     const about = free.filter(([id]) => !this.goings.isCalledAway(id));
     const there = about.filter(([id]) => this.goings.isInPlace(id));
     let walking = about.length - there.length;
     for (const [id, rounder] of there) {
-      if (id === spokenTo) continue;
+      const [next, ...asked] = rounder.asked;
+      if (id === spokenTo && next === undefined) continue;
       const stays = rounder.stays - seconds;
-      if (stays > 0 || walking >= ON_THEIR_WAY) {
+      if (stays > 0 || (walking >= ON_THEIR_WAY && next === undefined)) {
         this.set(id, { ...rounder, stays });
         continue;
       }
-      this.moveTo(id, ((this.at.get(id) ?? 0) + 1) % rounder.stops.length);
+      if (next !== undefined) this.set(id, { ...rounder, asked });
+      this.moveTo(id, next ?? this.nextOf(id, rounder));
       walking += 1;
     }
+  }
+
+  private nextOf(id: string, { round }: Rounder): number {
+    const next = (this.at.get(id) ?? 0) + 1;
+    return next < round ? next : 0;
   }
 
   private moveTo(id: string, stop: number): void {
     const rounder = this.rounders.get(id) as Rounder;
     const gone = rounder.gone + 1;
     this.at.set(id, stop);
-    this.set(id, { ...rounder, gone, stays: this.stayOf(id, gone) });
+    this.set(id, { ...rounder, gone, stays: rounder.asked.length > 0 ? SHOWN_FOR : this.stayOf(id, gone) });
     this.goings.moveOn(id, rounder.stops[stop] as Stop);
   }
 
-  private rounderOf(id: string, stops: readonly Stop[], before: Rounder | undefined): Rounder {
+  private rounderOf(id: string, goesRound: readonly Stop[], whenAsked: readonly Stop[], before: Rounder | undefined): Rounder {
+    const stops = [...goesRound, ...whenAsked];
     const at = this.at.get(id) ?? 0;
     const was = before?.stops[at];
     // Their places may be others now, such as when somebody else is hurt.
     const isSame = (stop: Stop | undefined) => stop !== undefined && stop.doing === was?.doing && apart(stop, was) < SAME_PLACE;
     const now = !was || isSame(stops[at]) ? at : stops.findIndex(isSame);
     this.at.set(id, stops[now] ? now : 0);
-    return { stops, gone: before?.gone ?? 0, stays: before?.stays ?? this.stayOf(id, 0) * fractionOf(id) };
+    return { stops, round: goesRound.length, gone: before?.gone ?? 0, stays: before?.stays ?? this.stayOf(id, 0) * fractionOf(id), asked: before?.asked.filter((stop) => stop < stops.length) ?? [] };
   }
 
   private stopOf(id: string): Stop | undefined {

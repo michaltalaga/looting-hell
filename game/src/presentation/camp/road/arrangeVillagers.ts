@@ -25,7 +25,12 @@ const GRAVES_VISITED = 2;
 export function arrangeVillagers({ gathering, cemeteryLife }: Pick<CampLook, "gathering" | "cemeteryLife">, { buildings, cemetery, bedsides }: VillagersPlaces): readonly Placement[] {
   const last = cemetery.next ?? cemetery.graves.findLast((_, index) => hasOwnGrave(index));
   const visited = cemetery.graves.filter((_, index) => hasOwnGrave(index)).slice(-GRAVES_VISITED);
-  const seesToGraves = (keeper: Keeper, by: Placement): Placement => ({ ...by, round: [...visited.flatMap((grave) => (keeper.atGraves ? [besideGrave(keeper.atGraves, grave, cemetery.walls)] : [])), ...roundOf(keeper, CEMETERY_GATE)] });
+  const seesToGraves = (keeper: Keeper, by: Placement): Placement => {
+    const atGraves = visited.flatMap((grave) => (keeper.atGraves ? [besideGrave(keeper.atGraves, grave, cemetery.walls)] : []));
+    // A blessing leaves nothing behind, so it may be seen without a funeral; a grave dug or filled stays.
+    const whenAsked = keeper.atFunerals === "bless" ? [{ ...(atGraves.at(-1) ?? stopAt(keeper, CEMETERY_GATE)), doing: keeper.atFunerals }] : [];
+    return { ...by, round: [...atGraves, ...roundOf(keeper, CEMETERY_GATE)], whenAsked };
+  };
   return [
     ...gathering.villagers.map(({ villager, ...place }) => ({ id: villager, ...place })),
     ...buildings.flatMap(({ plot, level, life, isWhole }) => (life.keepers ?? []).filter((keeper) => isThere(keeper, level)).map((keeper) => keeps(keeper, { plot, level, isWhole }, bedsides))),

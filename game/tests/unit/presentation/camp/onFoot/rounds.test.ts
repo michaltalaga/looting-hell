@@ -38,12 +38,12 @@ function camp(people: readonly Placement[], { at = new Map<string, number>(), ch
     });
   /** At which of their places somebody is; none while they are between two. */
   const placeOf = (id: string) => {
-    const { round = [], ...first } = people.find((person) => person.id === id)!;
-    return goings.isInPlace(id) ? [first, ...round].findIndex((place) => apart(place, goings.stanceOf(id)!) < 0.2) : -1;
+    const { round = [], whenAsked = [], ...first } = people.find((person) => person.id === id)!;
+    return goings.isInPlace(id) ? [first, ...round, ...whenAsked].findIndex((place) => apart(place, goings.stanceOf(id)!) < 0.2) : -1;
   };
   /** The places somebody comes to in so many seconds, one after another. */
   const visits = (id: string, seconds: number) => Array.from({ length: Math.round(seconds) }, () => (pass(1), placeOf(id))).filter((place, index, all) => place >= 0 && place !== all.slice(0, index).findLast((before) => before >= 0));
-  return { goings, at, settle, pass, placeOf, visits };
+  return { goings, at, rounds, settle, pass, placeOf, visits };
 }
 
 describe("going round the places somebody has to see to", () => {
@@ -112,6 +112,53 @@ describe("going round the places somebody has to see to", () => {
     expect(walked).toContain("b");
     kept.clear();
     expect(pass(LONG).flat()).toContain("a");
+  });
+
+  it("goes to do a thing at once when asked to, even from somebody who speaks to them, and stays with them there", () => {
+    const { rounds, pass, placeOf, goings } = camp([{ ...goesRound("a", 0, 2), round: [stop(0, 4, "talk"), stop(0, 8, "pray"), stop(0, 12, "talk")] }]);
+    expect(rounds.thingsToDo("a")).toEqual(["stand", "talk", "pray"]);
+    expect(rounds.ask("a", "pray")).toBe(true);
+    expect(pass(5, "a").flat()).toContain("a");
+    pass(15, "a");
+    expect(placeOf("a")).toBe(2);
+    expect(pass(2 * LONG, "a").flat()).toEqual([]);
+    // Of several places for a thing, it is the next one's turn.
+    expect(rounds.ask("a", "talk")).toBe(true);
+    pass(20, "a");
+    expect(placeOf("a")).toBe(3);
+    expect(rounds.ask("a", "drink")).toBe(false);
+    expect(goings.stanceOf("a")!.pose.clip).toBe("talk");
+  });
+
+  it("does everything in turn when asked to, each thing for a while, and is back where they were in the end", () => {
+    const { rounds, visits } = camp([goesRound("a", 0, 4)], { chance: 0.5 });
+    rounds.ask("a", "everything");
+    expect(visits("a", LONG)).toEqual([1, 2, 3, 0]);
+  });
+
+  it("goes to some places only when asked to, and from there on with their round", () => {
+    const { rounds, pass, placeOf, visits } = camp([{ ...goesRound("a", 0), whenAsked: [stop(4, 0, "bless")] }, { id: "b", ...stop(8, 0), whenAsked: [stop(8, 4, "bless")] }]);
+    expect(visits("a", 4 * LONG)).not.toContain(3);
+    for (const id of ["a", "b"]) expect(rounds.ask(id, "bless")).toBe(true);
+    pass(13);
+    expect(placeOf("a")).toBe(3);
+    expect(placeOf("b")).toBe(1);
+    expect(visits("a", LONG)).toContain(0);
+    expect(placeOf("b")).toBe(0);
+  });
+
+  it("can't be asked for anything while something more pressing is before them, which ends what they were asked for", () => {
+    const kept = new Set<string>();
+    const { rounds, pass, placeOf, goings } = camp([goesRound("a", 0, 4), goesRound("b", 5)], { isKept: (id) => kept.has(id) });
+    rounds.ask("a", "everything");
+    pass(5);
+    kept.add("a");
+    pass(2 * LONG);
+    expect(placeOf("a")).toBe(0);
+    expect(rounds.ask("a", "talk")).toBe(false);
+    goings.send("b", { ...stop(9, 9), doing: "bless" });
+    expect(rounds.ask("b", "talk")).toBe(false);
+    expect(rounds.ask("nobody", "everything")).toBe(false);
   });
 
   it("goes on from the place they are at when what there is to see to changes, or, if that is gone, from the first", () => {

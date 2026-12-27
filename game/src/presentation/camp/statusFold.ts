@@ -3,6 +3,8 @@ import { debugChoices } from "../dom/debugChoices";
 import type { Emit } from "../dom/elements";
 import { button, el } from "../dom/elements";
 import { withGold } from "../dom/goldText";
+import { AdminFold } from "./adminFold";
+import type { FoldParts } from "./adminFold";
 import "./statusFold.css";
 
 /** Said until something is chosen, of the living and of the dead, whom nothing else can befall. */
@@ -15,41 +17,27 @@ interface Draft {
   readonly last: string;
 }
 
-/** What the statuses are opened by, and what is opened. */
-interface FoldParts {
-  readonly toggle: HTMLButtonElement;
-  readonly panel: HTMLElement;
-}
-
 /**
  * The statuses a fighter can be given by hand, on their card, folded away until asked for. What is chosen says what will come of it, and
  * nothing does until it is saved; another fighter's card forgets it. A card is drawn anew after every change and for
- * every fighter, so this remembers what was chosen, and whether it was left open.
+ * every fighter, so this remembers what was chosen.
  */
 export class StatusFold {
-  private open = false;
+  private readonly fold = new AdminFold("Status", "statuses");
   private draft: Draft | null = null;
 
   /** The statuses to choose from, those the fighter has lit; null where none are offered. */
   render({ fighterId, statuses, dead }: Pick<RosterRowModel, "fighterId" | "statuses" | "dead">, emit: Emit): FoldParts | null {
     if (statuses.length === 0) return null;
     if (this.draft?.fighterId !== fighterId) this.draft = null;
-    const panel = el("div", { className: "status-panel", attrs: { "data-testid": "statuses" } }, ...this.choices(fighterId, statuses, HOW_TO[dead ? "dead" : "alive"], emit));
-    const turn = (open: boolean) => {
-      this.open = open;
-      panel.hidden = !open;
-      toggle.setAttribute("aria-expanded", String(open));
-    };
-    const toggle = el("button", { attrs: { type: "button", "data-focus": "statuses" }, onClick: () => turn(!this.open) }, "Status");
-    turn(this.open);
-    return { toggle, panel };
+    return this.fold.render(...this.choices(fighterId, statuses, HOW_TO[dead ? "dead" : "alive"], emit));
   }
 
   private choices(fighterId: string, statuses: readonly StatusModel[], howTo: string, emit: Emit): readonly HTMLElement[] {
     const isChosen = ({ id, isOn }: StatusModel) => this.draft?.changes.get(id) ?? isOn;
     const isChanged = (status: StatusModel) => isChosen(status) !== status.isOn;
     const buttons = statuses.map((status) => ({ status, button: choiceButton(status, () => choose(status)) }));
-    const outcome = el("p", { className: "status-outcome", attrs: { role: "status" } });
+    const outcome = el("p", { className: "admin-fold-words", attrs: { role: "status" } });
     const save = button("make", {
       onClick: () => {
         const statusIds = statuses.filter(isChosen).map(({ id }) => id);

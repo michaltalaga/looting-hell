@@ -25,7 +25,7 @@ import type { CampFigure, CampLook } from "../road/campLook";
 import type { Marker } from "../road/cemetery";
 import { CEMETERY_GATE, graveOf, headOf, layCemetery, markerOf, MARKERS } from "../road/cemetery";
 import { missionBoardOf } from "../road/gathering";
-import type { Keeper, Ladder, Scenery } from "../road/gathering";
+import type { Doing, Keeper, Ladder, Scenery } from "../road/gathering";
 import type { GraveWork } from "../road/graveWork";
 import { FILLED, heapOf, isCovered, isHeaped } from "../road/graveWork";
 import type { GroundPoint, Standing } from "../road/ground";
@@ -58,8 +58,9 @@ const TAKES = { standing: { tall: 1.85, wide: 0.62 }, low: { tall: 1.25, wide: 0
 /** Where a fighter or a villager is in the camp, and what they cover there to the pointer. */
 export interface PersonsPlace {
   readonly id: string;
+  /** What they are on, straight under them: the ground, a ladder's rung or a loft. */
   readonly ground: Vector3;
-  /** How high over the ground what they are on is, such as a bed or a loft, in metres. */
+  /** How high over that the bed they lie in is, in metres. */
   readonly raised: number;
   /** In metres, and as a share of that. */
   readonly tall: number;
@@ -67,8 +68,9 @@ export interface PersonsPlace {
 }
 
 export function placeOf({ id, x, z, pose, loft }: Stance & { readonly id: string }, plan: RoadPlan): PersonsPlace {
-  const takes = pose.raised > 0 && !loft ? TAKES.lying : isLow(pose) ? TAKES.low : TAKES.standing;
-  return { id, ground: pointAt({ x, z }, groundUnderfoot(plan, { x, z })), raised: pose.raised, ...takes };
+  const [climbed, raised] = loft ? [pose.raised, 0] : [0, pose.raised];
+  const takes = raised > 0 ? TAKES.lying : isLow(pose) ? TAKES.low : TAKES.standing;
+  return { id, ground: pointAt({ x, z }, groundUnderfoot(plan, { x, z }) + climbed), raised, ...takes };
 }
 
 /** Where one of the dead lies. */
@@ -379,6 +381,16 @@ export class CampStage implements Curtained {
     const missing = Math.max(0, handsFor(fell.length) - inHell.length - inCamp.length - free.length);
     const atHome = this.look.lendAHand.filter((id) => !live.has(id) && !stay.includes(id) && this.figures.get(id)?.campClips != null);
     return [...stay, ...atHome.slice(0, missing)];
+  }
+
+  /** What a villager can be asked to do: nothing of whoever digs the graves, as those stay. */
+  thingsToDo(id: string): readonly Doing[] {
+    return id === this.whoComesTo("shovel") ? [] : this.rounds.thingsToDo(id);
+  }
+
+  /** Has a villager go and do that at once, or everything they do; says whether they are free to. */
+  ask(id: string, what: Doing | "everything"): boolean {
+    return this.rounds.ask(id, what);
   }
 
   /** Who does this at funerals here; null where nobody can be seen to. */
