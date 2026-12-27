@@ -1,6 +1,6 @@
 import { Color3, Constants, CubeMapToSphericalPolynomialTools, DirectionalLight, PBRMaterial, RawCubeTexture, Texture, Vector3 } from "@babylonjs/core";
 import type { Camera, Mesh, Scene } from "@babylonjs/core";
-import type { FighterDress } from "./fighterCrowd";
+import type { FighterDress } from "./crowdModels";
 import { MAX_LIGHTS, takeLights } from "./lightCap";
 
 /** Light of the fighters' own, on top of the board's: they are lit to be seen, the board to look like a place. */
