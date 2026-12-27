@@ -1,5 +1,5 @@
 import { describe, expect, it, onTestFinished } from "vitest";
-import type { CastMember } from "../../../src/presentation/camp/babylon/campBand";
+import type { CastMember } from "../../../src/presentation/camp/babylon/band/cast";
 import { isLow, isLying } from "../../../src/presentation/camp/onFoot/upAndDown";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
@@ -34,7 +34,7 @@ const isTending = (one: string, other: string) => [one, other].some((who) => who
 describe("nobody in their place in the camp stands in anybody else, nor in a thing", () => {
   it.each(LOOTING_HELL.warbandTypes)("$id, with its buildings at every level and its cemetery filling up", async ({ id: warbandId, recruits }) => {
     const models = sceneOfModels(onTestFinished);
-    const { stage, look: campLook, improvements, whereabouts, cast, drawn: everybodyDrawn } = campStageOf(warbandId, models);
+    const { stage, improvements, whereabouts, cast, drawn: everybodyDrawn } = campStageOf(warbandId, models);
     const inHand = new DrawnBand(models.library);
     const solids = new Map<string, Solid>();
     const thingsThere = (): readonly Present[] =>
@@ -51,7 +51,7 @@ describe("nobody in their place in the camp stands in anybody else, nor in a thi
       const camp = quietCamp({ buildings, band, dead: Array.from({ length: dead }, (_, index) => fighter(`d${index}`, { recruitId: recruits[0]!.id })) });
       const settled = async () => {
         stage.settle(camp, false);
-        stage.bury(campLook);
+        stage.bury();
         await everybodyDrawn();
       };
       await settled();

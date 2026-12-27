@@ -1,0 +1,45 @@
+import { turning } from "../../../battle/room/room";
+import type { Standing } from "../../road/ground";
+import { besideOf } from "../../road/ground";
+import { POSES } from "../../road/poses";
+import type { Stance } from "../performer";
+import { firstFree } from "../placesRound";
+import type { FreePlace } from "../placesRound";
+import { HANDS_COME_DOWN, standing, stays, STEPS_BACK } from "../walking";
+import type { Around, Posture } from "./posture";
+
+/** Whoever turns on the spot comes so far out of where they stand, in metres. */
+const SHUFFLES = 0.05;
+
+/** A place so far behind another, in metres. */
+interface Behind {
+  readonly by: Standing;
+  readonly far: number;
+}
+
+/** Whether somebody may turn right where they stand, or in their place, as they have no more room a step behind it; and how far such a step may take them, the likeliest first: no further than they need to, or as far as they have room, or anything between. */
+function stepsBehind(at: Standing, { room, taken, fences }: Around): { readonly atOnce: boolean; readonly behind: readonly Behind[] } {
+  const steps = STEPS_BACK.map((far) => ({ far, by: besideOf(at, { x: 0, out: -far, turn: 0 }) }));
+  const places = steps.map(({ by }) => by);
+  const [here, near, furthest] = [[at], places, places.toReversed()].map((all) => firstFree(all, turning(room, SHUFFLES), taken, fences)) as [FreePlace, FreePlace, FreePlace];
+  const likely = [near, furthest].map(({ place }) => steps.find(({ by }) => by === place) as Behind);
+  return { atOnce: here.free >= 0 || near.free <= here.free, behind: [...new Set([...likely, ...steps])] };
+}
+
+/** Whoever had their hands full and takes up what they hold as they go lets them come down first. */
+const emptiesHands = (from: Stance, { gait }: Around) => (from.pose.holds || !gait.stands.holds ? [] : [stays(standing(from, { ...POSES.stand, holds: false }), HANDS_COME_DOWN)]);
+
+/** Standing, whatever they do meanwhile. They set off at once, unless they have more room to turn a step back, or that step first; and they walk right to their place, or to a step behind it, and up to it from there. */
+export const ON_THEIR_FEET: Posture = {
+  isShownBy: () => true,
+  moves: [],
+  isBeside: false,
+  on: null,
+  getsUp(from, _bound, around) {
+    const { atOnce, behind } = stepsBehind(from, around);
+    const acts = emptiesHands(from, around);
+    return [...(atOnce ? [{ by: from, acts }] : []), ...behind.map(({ far }) => ({ by: from, acts, stepsBack: far }))];
+  },
+  standsUpThere: () => [],
+  goesDown: (place, _from, around) => [{ by: place, acts: () => [] }, ...stepsBehind(place, around).behind.map(({ by }) => ({ by, acts: () => [], stepsUpTo: place }))],
+};

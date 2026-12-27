@@ -101,7 +101,7 @@ it.each(CAMPS)("nobody goes through anybody or anything, or slides over the grou
   const settleAs = (isLookedAt: boolean) => {
     stage.build(camp.model.buildings);
     stage.settle(camp.model, isLookedAt);
-    stage.bury(look);
+    stage.bury();
   };
   settleAs(false);
   await drawn(false);
@@ -116,7 +116,7 @@ it.each(CAMPS)("nobody goes through anybody or anything, or slides over the grou
     // The moves of whoever is to go somewhere are made ready meanwhile.
     await arrived(models.library);
     stage.update(LOOK, ASPECT, true);
-    stage.bury(look);
+    stage.bury();
     await takeIn();
     watch.lookAtWhoeverIsBusy(`after ${now.toFixed(1)} s`, cast(), litters());
   }

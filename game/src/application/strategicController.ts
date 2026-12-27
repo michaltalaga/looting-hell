@@ -49,11 +49,12 @@ export interface ControllerDependencies {
 
 /**
  * Connects a view to the session: intents become commands, and every change on the
- * bus is drawn again. It holds only what is about the screen: a notice, a busy flag and the statistics open over it.
+ * bus is drawn again. It holds only what is about the screen: a notice, a busy flag and the sheets open over it.
  */
 export class StrategicController {
   private notice: string | null = null;
   private busy = false;
+  private detailsOpen = false;
   /** What the statistics are shown of while they are open, and the steps they are worked out of, once those have come. */
   private statistics: { readonly of: StatisticsOf; readonly steps: readonly CampaignStep[] | null } | null = null;
 
@@ -67,6 +68,7 @@ export class StrategicController {
     const stops = [
       onEvent(this.deps.bus, "stateChanged", () => {
         this.notice = null;
+        this.detailsOpen = false;
         this.render();
       }),
       onEvent(this.deps.bus, "commandRefused", (event) => {
@@ -95,6 +97,11 @@ export class StrategicController {
         return this.showStatistics(intent.of);
       case "closeStatistics":
         this.statistics = null;
+        this.render();
+        return;
+      case "showDetails":
+      case "closeDetails":
+        this.detailsOpen = intent.type === "showDetails";
         this.render();
         return;
       case "toMainMenu":
@@ -165,6 +172,6 @@ export class StrategicController {
     const { session, context, view, chronicle, debugTools = [], campAids = {} } = this.deps;
     const history = chronicle ? historyModel(chronicle.steps, session.state, context) : null;
     const statistics = this.statistics && statisticsModel(this.statistics.steps, this.statistics.of, session.state.warband.typeId, context);
-    view.render(strategicViewModel(session.state, context, { notice: this.notice, busy: this.busy }, { debugTools, history, ...campAids }, statistics));
+    view.render(strategicViewModel(session.state, context, { notice: this.notice, busy: this.busy, detailsOpen: this.detailsOpen }, { debugTools, history, ...campAids }, statistics));
   }
 }

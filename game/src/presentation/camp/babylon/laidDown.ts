@@ -1,5 +1,4 @@
 import { Matrix } from "@babylonjs/core";
-import type { BakedBody, ClipRows } from "../../battle/babylon/bakedBody";
 import { roomOfHeld } from "../../battle/babylon/heldModel";
 import type { HeldModels } from "../../battle/babylon/heldModels";
 import { socketAt } from "../../battle/babylon/heldModels";
@@ -14,6 +13,7 @@ import { FREE } from "../onFoot/rooms";
 import type { CampFigure } from "../road/campLook";
 import type { Standing } from "../road/ground";
 import { turnOf } from "./campModels";
+import type { Move } from "./laidOver";
 
 /** Things laid down together lie clear of each other, each this much further from whoever laid them down than the last try, in metres. */
 const FURTHER_OUT = 0.03;
@@ -22,7 +22,7 @@ const FURTHER_OUT = 0.03;
 type OnGround = Standing & { readonly height: number };
 
 /** A move of a figure, once it is ready; null before. */
-export type MoveOf = (figure: CampFigure, clip: string) => { readonly body: BakedBody; readonly rows: ClipRows } | null;
+export type MoveOf = (figure: CampFigure, clip: string) => Move | null;
 
 /** Where somebody is who stands there. */
 export const standsAt = ({ x, z, turn, height }: OnGround): Matrix => Matrix.RotationY(turnOf(turn)).multiply(Matrix.Translation(x, height, z));

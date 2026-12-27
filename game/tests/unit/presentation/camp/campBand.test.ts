@@ -5,7 +5,7 @@ import { campLooks } from "../../../../src/composition/campLooks";
 import type { ClipRows } from "../../../../src/presentation/battle/babylon/bakedBody";
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
 import { CampBand } from "../../../../src/presentation/camp/babylon/campBand";
-import type { CastMember } from "../../../../src/presentation/camp/babylon/campBand";
+import type { CastMember } from "../../../../src/presentation/camp/babylon/band/cast";
 import { roomsOf } from "../../../../src/presentation/camp/babylon/bandRooms";
 import { BEARINGS, borneAs } from "../../../../src/presentation/camp/onFoot/bearing";
 import { FROM_ITS_MIDDLE, movesOf } from "../../../../src/presentation/camp/onFoot/carrying";

@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
 import { roundRoom } from "../../../../../src/presentation/battle/room/room";
 import { Goings } from "../../../../../src/presentation/camp/onFoot/goings";
-import { handsFor, Homecoming } from "../../../../../src/presentation/camp/onFoot/homecoming";
-import type { Brought, Helpers } from "../../../../../src/presentation/camp/onFoot/homecoming";
+import { handsFor } from "../../../../../src/presentation/camp/onFoot/home/trips";
+import type { Brought } from "../../../../../src/presentation/camp/onFoot/home/trips";
+import { Homecoming } from "../../../../../src/presentation/camp/onFoot/homecoming";
+import type { Helpers } from "../../../../../src/presentation/camp/onFoot/homecoming";
 import type { Stance } from "../../../../../src/presentation/camp/onFoot/performer";
 import { LIE_IN_SIGHT, startOf, wayToGrave } from "../../../../../src/presentation/camp/onFoot/routes";
 import { isLying } from "../../../../../src/presentation/camp/onFoot/upAndDown";
@@ -428,5 +430,20 @@ describe("a funeral", () => {
     until(() => home.litters.length === 2);
     home.end();
     expect([home.isGoingOn, home.litters, isIn("hurt", BED), isIn("a", THE_BAND[0]!)]).toEqual([false, [], true, true]);
+  });
+
+  it("has whoever helps there be where they belong as well once all is over, however the camp tells who that is", () => {
+    helpers = new class implements Helpers {
+      readonly priest = null;
+      readonly carer = null;
+      get gravedigger() {
+        return "digger";
+      }
+    }();
+    const [own] = THE_BAND.filter(({ id }) => id === "digger");
+    home.bring([toGrave(0)], { inHell: HANDS, inCamp: [], areReady: true });
+    until(() => !isIn("digger", own!));
+    home.end();
+    expect(isIn("digger", own!)).toBe(true);
   });
 });

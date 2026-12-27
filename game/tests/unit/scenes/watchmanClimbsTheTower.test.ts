@@ -1,7 +1,7 @@
 import { Vector3 } from "@babylonjs/core";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
-import type { CastMember } from "../../../src/presentation/camp/babylon/campBand";
+import type { CastMember } from "../../../src/presentation/camp/babylon/band/cast";
 import { Construction } from "../../../src/presentation/camp/babylon/raising/construction";
 import { highUp } from "../../../src/presentation/camp/onFoot/ladders";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";

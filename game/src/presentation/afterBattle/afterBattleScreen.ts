@@ -13,7 +13,6 @@ import type { FateTag } from "./fighterTag";
 import { Heart } from "./heart";
 import { OutcomeSheet } from "./outcomeSheet";
 import { PickedCard } from "./pickedCard";
-import { battleReport } from "./report";
 import { speedsOf } from "./speeds";
 import { Takings } from "./takings";
 import { USUAL_PACE } from "./tellingPaces";
@@ -336,7 +335,7 @@ export class AfterBattleScreen {
       case "learning":
         return this.takings.unchested;
       case "known":
-        return [...this.takings.unchested, el("div", { className: "after-battle-onward" }, battleReport(this.model, this.emit), this.onward)];
+        return [...this.takings.unchested, el("div", { className: "after-battle-onward" }, actionButton(this.model.details.open, this.emit, "other", "after-battle-details"), this.onward)];
     }
   }
 

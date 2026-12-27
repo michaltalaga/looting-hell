@@ -123,11 +123,14 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
     await learnAll(page);
     await expectToFit(page, "all that is told after the battle");
     await page.getByRole("button", { name: "Details" }).click();
-    await expect(page.getByRole("group", { name: "Battle report" })).toBeInViewport(WHOLE);
+    await expect(page.getByTestId("battle-details").locator(".large-sheet")).toBeInViewport(WHOLE);
+    await expectToFit(page, "a battle's details");
     await page.getByRole("button", { name: "Statistics of this battle" }).click();
     const statistics = page.getByTestId("statistics");
     await expect(statistics.getByTestId("champion")).toBeVisible();
     await expectToFit(page, "a battle's statistics");
+    // Back to the details, and from them to the screen.
+    await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await (await openOptions(page)).getByRole("button", { name: "Show statistics" }).click();
     await expect(statistics.getByRole("region", { name: "The whole campaign" })).toBeVisible();

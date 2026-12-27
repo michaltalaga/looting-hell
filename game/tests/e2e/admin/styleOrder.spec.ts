@@ -78,7 +78,7 @@ test("no screen's look depends on the order its styles come in", async ({ page }
   await expectAnyOrder(page, "the screen after a battle");
   await afterBattle.getByRole("button", { name: "Details" }).click();
   await expectAnyOrder(page, "a battle's details");
-  await afterBattle.getByRole("button", { name: "Statistics of this battle" }).click();
+  await page.getByRole("button", { name: "Statistics of this battle" }).click();
   await expect(page.getByTestId("champion")).toBeVisible();
   await expectAnyOrder(page, "a battle's statistics");
 

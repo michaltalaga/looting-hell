@@ -161,7 +161,7 @@ class RoadCampScene implements CampScene {
     const stage = this.stageFor(model.buildings);
     stage.build(model.buildings);
     const bound = stage.settle(model, this.isLookedAt && !this.still());
-    const graves = stage.bury(this.look);
+    const graves = stage.bury();
     this.buttons.show(model, stage, graves);
     if (stage.sheets) this.missions.show(this.stageKey, model.missions);
     this.pickables.mark();

@@ -139,8 +139,9 @@ test("the muster leads into the mission: the band walks up freely until it is no
   await page.getByTestId("banner").getByRole("button", { name: "Count the losses" }).click(DRAWN);
   const afterBattle = await learnAll(page, DRAWN);
   await expect(afterBattle).toContainText("Rob the toll-gate");
-  await expect(afterBattle).toContainText("Upkeep for this mission");
   await expect(afterBattle.locator("[data-fighter]")).toHaveCount(band);
+  await afterBattle.getByRole("button", { name: "Details" }).click();
+  await expect(page.getByTestId("battle-details")).toContainText("Upkeep for this mission");
 });
 
 test("the details of a fighter open over the board, as on their card in camp, and follow whoever is clicked", async ({ page }) => {
@@ -316,7 +317,7 @@ test.describe("in a small window, which is drawn faster", () => {
       await page.getByRole("button", { name: "Count the losses" }).click(ENEMY_TURN);
       const afterBattle = await learnAll(page, DRAWN);
       await afterBattle.getByRole("button", { name: "Details" }).click();
-      await afterBattle.getByRole("button", { name: "Statistics of this battle" }).click();
+      await page.getByRole("button", { name: "Statistics of this battle" }).click();
       const statistics = page.getByTestId("statistics");
       await expect(statistics.getByRole("region", { name: "Rob the toll-gate" })).toContainText("Lost to");
       await expect(statistics.locator(".tally", { hasText: "Played" })).toContainText(/[1-9]\d* (s|min)/);

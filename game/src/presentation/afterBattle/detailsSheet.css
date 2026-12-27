@@ -1,0 +1,64 @@
+/* All there is to know of a battle, on the large sheet, in letters larger than it has otherwise (Michal, 2026-12-27: "terribly small letters"). */
+.battle-details {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  height: 100%;
+  font-size: 1.3rem;
+}
+.battle-details > header {
+  flex: none;
+  /* Clear of the cross. */
+  padding-right: 40px;
+}
+.battle-details > header > .heading,
+.battle-details > header > p {
+  margin: 0;
+}
+.battle-details h3.heading {
+  margin: 0;
+  font-size: 1.55rem;
+}
+/* The band beside the rest, or over it where the window is narrow. Only these scroll, for a large band: the way to the statistics stays in sight. */
+.details-columns {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 18px 44px;
+  overflow-y: auto;
+  min-height: 0;
+}
+.details-column {
+  display: grid;
+  flex: 1 1 340px;
+  align-content: start;
+  gap: 18px;
+}
+.details-part {
+  display: grid;
+  gap: 6px;
+}
+.details-row > .name {
+  font-size: inherit;
+}
+.details-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 2fr) 5fr;
+  gap: 10px;
+  align-items: baseline;
+}
+.details-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+/* Beside the button, or over it where the window is narrow. */
+.details-foot > p {
+  flex: 1 1 340px;
+}
+.details-foot > .button {
+  flex: none;
+}
