@@ -6,7 +6,7 @@ import type { FlyingDrop, Spattered, Spot } from "./spatter";
 
 /** How much longer than wide a drop is drawn for each metre a second it flies: a streak reads as flying. */
 const STREAK = 0.6;
-/** How far above the ground spots lie: over it, but under the grid's lines and the marks round fighters. */
+/** How far above the ground or a floor spots lie: over it, but under the grid's lines and the marks round fighters. */
 const LIFT = 0.015;
 /** How bright it is where no light falls. */
 const IN_THE_DARK = 0.2;
@@ -78,6 +78,6 @@ function dropPlace({ x, y, z, speed, width }: FlyingDrop): Matrix {
   return Matrix.Compose(new Vector3(width, width, long), turn, new Vector3(x, y, z));
 }
 
-function spotPlace({ x, z, width, length, turn }: Spot): Matrix {
-  return Matrix.Compose(new Vector3(width, 1, length), Quaternion.RotationYawPitchRoll(turn, 0, 0), new Vector3(x, LIFT, z));
+function spotPlace({ x, y, z, width, length, turn }: Spot): Matrix {
+  return Matrix.Compose(new Vector3(width, 1, length), Quaternion.RotationYawPitchRoll(turn, 0, 0), new Vector3(x, y + LIFT, z));
 }

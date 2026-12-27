@@ -7,12 +7,11 @@ import type { Point } from "../../../../src/domain/battle/point";
 import { heightOf, metresBetween } from "../../../../src/domain/battle/point";
 import { pickFrom } from "../../../../src/domain/ports/randomSource";
 import type { Level } from "../../../../src/domain/battle/storeys";
-import { endsOf, floorUnder, isOnFloor, levelOf, STOREY } from "../../../../src/domain/battle/storeys";
+import { endsOf, flightAt, floorUnder, heightBelow, heightOn, isOnFloor, levelOf, riseAt, STOREY } from "../../../../src/domain/battle/storeys";
 import { enemiesWithinReach, walksOf } from "../../../../src/domain/battle/walks";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { BandOnFoot } from "../../../../src/rules/battle/freeWalk/bandOnFoot";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
-import { heightOn } from "../../../../src/rules/battle/hexPlaces";
 import { GUARDED_GROUND } from "../../../../src/rules/battle/tactics/guardedGround";
 import { USUAL_PACE } from "../../../../src/rules/battle/tactics/paces";
 import { stepByStep } from "../../../../src/rules/battle/tactics/stepByStepPlayback";
@@ -205,4 +204,29 @@ describe("those who keep watch where a house has storeys", () => {
 
 it("tells the cellar's stairs from those up", () => {
   expect(heightOf(outOfCellar.at)).toBe(-STOREY);
+});
+
+describe("what lies under a spot in a house", () => {
+  it("is the floor of its storey, and outside the ground", () => {
+    for (const level of [UPPER, 0, CELLAR]) expect(heightBelow(board, { ...at(0.5, 0), y: level * STOREY + 1.2 })).toBe(level * STOREY);
+    expect(heightBelow(board, { ...OUTSIDE, y: STOREY + 1 })).toBe(0);
+  });
+
+  it("is the stairs where they come up through a floor, seen from over that floor too", () => {
+    expect(heightBelow(board, { ...LOW, y: STOREY + 1 })).toBeCloseTo(heightOf(LOW));
+    const downstairs = at(0.5, -2);
+    expect(heightBelow(board, { ...downstairs, y: 1 })).toBeCloseTo(heightOn(outOfCellar, downstairs));
+  });
+
+  it("rises on stairs alone, toward their head", () => {
+    const { foot, head } = endsOf(up);
+    const [here, further] = [LOW, { ...LOW, x: LOW.x + 0.1 }];
+    expect(flightAt(board.stairs, here)).toBe(up);
+    expect(riseAt(board.stairs, here).x * 0.1).toBeCloseTo(heightOn(up, further) - heightOn(up, here));
+    expect(Math.sign(riseAt(board.stairs, here).x)).toBe(Math.sign(head.x - foot.x));
+    for (const spot of [at(0.5, 0), FOOT, HEAD, at(0.5, 2, CELLAR)]) {
+      expect(flightAt(board.stairs, spot)).toBeUndefined();
+      expect(riseAt(board.stairs, spot)).toEqual({ x: 0, z: 0 });
+    }
+  });
 });

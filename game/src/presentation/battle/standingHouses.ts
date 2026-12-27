@@ -10,6 +10,8 @@ import type { PropDefinition, PropHouse } from "../../domain/model/battlefield";
 export interface StandingHouse {
   readonly house: PropHouse;
   readonly piece: SceneryPiece;
+  /** The floors of its storeys, the one on the ground first. */
+  readonly floors: readonly Footprint[];
   /** The ground inside it. */
   readonly floor: Footprint;
   readonly doors: readonly Door[];
@@ -21,7 +23,8 @@ export function housesOn(board: Pick<Board, "pieces" | "obstacles">, props: read
   return board.pieces.flatMap((piece): StandingHouse[] => {
     const house = props.find(({ id }) => id === piece.propId)?.house;
     if (!house) return [];
-    const floor = floorsOf(house, piece)[0] as Footprint;
-    return [{ house, piece, floor, doors: doors.filter(({ ground }) => areNearer(floor, ground, 0)) }];
+    const floors = floorsOf(house, piece);
+    const floor = floors[0] as Footprint;
+    return [{ house, piece, floors, floor, doors: doors.filter(({ ground }) => areNearer(floor, ground, 0)) }];
   });
 }

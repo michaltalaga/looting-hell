@@ -18,7 +18,7 @@ export class GridBattleStage extends BattleStage implements GridStage {
   }
 
   drawCells(space: GridSpace, highlights: TacticalHighlights): void {
-    this.cells.draw(space, highlights);
+    this.cells.draw(space, highlights, this.storeys);
   }
 
   override dispose(): void {

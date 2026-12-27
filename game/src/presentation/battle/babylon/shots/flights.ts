@@ -3,12 +3,15 @@ import type { BattleFighterId } from "../../../../domain/battle/battleState";
 import type { Board } from "../../../../domain/battle/board";
 import type { Footprint } from "../../../../domain/battle/footprint";
 import { passesWithin } from "../../../../domain/battle/footprint";
+import { heightOf } from "../../../../domain/battle/point";
+import type { HouseStoreys } from "../../../../domain/battle/storeys";
+import { heightBelow } from "../../../../domain/battle/storeys";
 import type { HeldPart } from "../../fighterFigure";
 import { fraction } from "../../fraction";
 import type { Puff } from "./powder";
 
 const GRAVITY = 9.81;
-/** How a missile that wounds nobody springs off: back, to a side and up, in metres a second; and how high over the ground it then lies, in metres. */
+/** How a missile that wounds nobody springs off: back, to a side and up, in metres a second; and how high over the ground or the floor it then lies, in metres. */
 const GLANCES = { back: 1.1, aside: 1.7, up: 1.6, lies: 0.02 } as const;
 /** The shares of its way aside that it may get, the longest first: the first with no wall in the way, nor anything else that nobody walks through. With none, it falls straight down. */
 const SPRINGS_AS_FAR_AS = [1, 0.75, 0.5, 0.25] as const;
@@ -38,7 +41,15 @@ export interface Flown {
 }
 
 /** What an arrow has to know of the board it flies over. */
-type Ground = Pick<Board, "obstacles">;
+type Ground = Pick<Board, "obstacles" | "floors" | "stairs">;
+const BARE: Ground = { obstacles: [], floors: [], stairs: [] };
+
+/** Something that nobody walks through: the ground it stands on, and from what height to what. */
+interface Solid {
+  readonly ground: Footprint;
+  readonly from: number;
+  readonly to: number;
+}
 
 /** How a missile springs off what it hit if it wounds nobody: where its middle is as it lands and which way it points then, how long it is, how far to a side it gets, how long it falls and which way it lies in the end. */
 interface Spring {
@@ -59,12 +70,12 @@ interface Loosed {
 /** The arrows and bolts on their way, and those lying about that wounded nobody. One that wounds is gone into whom it hit. */
 export class Flights {
   private loosed: readonly Loosed[] = [];
-  private board: Ground | null = null;
-  /** The ground on that board that nobody walks through, nor an arrow. */
-  private solid: readonly Footprint[] = [];
+  private board = BARE;
+  /** What stands on that board that nobody walks through, nor an arrow. */
+  private solid: readonly Solid[] = [];
 
   loose(flight: Flight): void {
-    this.loosed = [...this.loosed, { flight, spring: springOf(flight, this.solid) }].slice(-MOST_LYING);
+    this.loosed = [...this.loosed, { flight, spring: springOf(flight, this.solid, this.board) }].slice(-MOST_LYING);
   }
 
   /** A shooter's last missile has gone into its target. */
@@ -74,11 +85,11 @@ export class Flights {
   }
 
   /** Those that are there at this moment, on this board: another one is clear of them. */
-  at(time: number, board: Ground | null): readonly Flown[] {
+  at(time: number, board: Ground): readonly Flown[] {
     if (board !== this.board) {
       this.clear();
       this.board = board;
-      this.solid = (board?.obstacles ?? []).flatMap(({ footing }) => footing ?? []);
+      this.solid = board.obstacles.flatMap(({ footing, height }) => (footing ? [{ ground: footing, from: heightOf(footing.at), to: heightOf(footing.at) + height }] : []));
     }
     return this.loosed.map(({ flight, spring }) => ({ part: flight.part, placed: placeOf(time <= flight.landsAt ? flying(flight, time) : sprungOff(spring, time - flight.landsAt)) }));
   }
@@ -120,16 +131,18 @@ function wakeOf(flight: Flight, time: number): readonly Puff[] {
   });
 }
 
-/** How it springs off, in some way of its own, on ground of which this is solid. */
-function springOf(flight: Flight, solid: readonly Footprint[]): Spring {
+/** How it springs off, in some way of its own, among things like these and down to what is under it. */
+function springOf(flight: Flight, solid: readonly Solid[], storeys: HouseStoreys): Spring {
   const { tail, way } = flying(flight, flight.landsAt);
   const long = Vector3.Distance(flight.tail, flight.head);
   const middle = tail.add(way.scale(long / 2));
   const [side, turn] = [0, 1].map((which) => fraction(Math.round(flight.leavesAt * 1000) * 2 + which)) as [number, number];
   const level = new Vector3(way.x, 0, way.z).normalize();
-  const falls = (GLANCES.up + Math.sqrt(GLANCES.up ** 2 + 2 * GRAVITY * Math.max(0, middle.y - GLANCES.lies))) / GRAVITY;
+  const floor = heightBelow(storeys, middle);
+  const falls = (GLANCES.up + Math.sqrt(GLANCES.up ** 2 + 2 * GRAVITY * Math.max(0, middle.y - floor - GLANCES.lies))) / GRAVITY;
   const aside = new Vector3(level.z, 0, -level.x).scaleInPlace((side < 0.5 ? -1 : 1) * GLANCES.aside * (0.6 + 0.4 * side) * falls).addInPlace(level.scale(-GLANCES.back * falls));
-  const share = SPRINGS_AS_FAR_AS.find((far) => !solid.some((ground) => passesWithin(ground, middle, middle.add(aside.scale(far)), long / 2))) ?? 0;
+  const inTheWay = solid.filter(({ from, to }) => middle.y >= from && floor < to);
+  const share = SPRINGS_AS_FAR_AS.find((far) => !inTheWay.some(({ ground }) => passesWithin(ground, middle, middle.add(aside.scale(far)), long / 2))) ?? 0;
   const yaw = turn * Math.PI * 2;
   return { middle, way, long, aside: aside.scaleInPlace(share), falls, lying: new Vector3(Math.cos(yaw), 0, Math.sin(yaw)) };
 }

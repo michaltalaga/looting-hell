@@ -246,8 +246,18 @@ const lookedAt = (figure: Figure): Figure => ({ ...figure, attached: figure.atta
 const GRIM_IN_PIXELS = "Grimdark";
 const PLAIN_IN_PIXELS = "Bright";
 
+/** What the storeys of a house to go into are called, by their level. */
+const STOREY_LABELS: Readonly<Record<number, string>> = { 1: "Upper floor", [-1]: "Cellar" };
+
+/** The other props that a house to go into is put together from, each with its name there; none for any other prop. */
+function partsOfHouse(prop: JsonObject): readonly { readonly id: string; readonly label: string }[] {
+  const house = objectAt(prop, "house");
+  const storeys = asArray(house["storeys"]).filter(isJsonObject).map((storey) => ({ id: textOf(storey["prop"]), label: STOREY_LABELS[Number(storey["level"])] ?? "Another floor" }));
+  return [...storeys, { id: textOf(house["top"]), label: "Roof" }, { id: textOf(house["door"]), label: "Door" }].filter(({ id }) => id !== "");
+}
+
 /**
- * A prop beside the figure for scale: the grim one that stands in for it in ordinary 3D, where there is one. In pixel
+ * A prop beside the figure for scale, a house to go into in its parts: the grim one that stands in for it in ordinary 3D, where there is one. In pixel
  * art, both, as the battle has the one in its grim mood and the other in its bright one.
  */
 export const propScene: Describe = (record, view, pixels) => {
@@ -257,7 +267,11 @@ export const propScene: Describe = (record, view, pixels) => {
   const [best, plain] = [grimScenery(modelUrl)("props", id), modelUrl("props", id)];
   if (!best) return NOT_MADE;
   const surfaces = liquidsOf(record);
-  const drawn = [{ model: best, scenery, surfaces }];
+  const parts = partsOfHouse(record).flatMap(({ id: part, label }) => {
+    const model = modelUrl("props", part);
+    return model ? [{ model, scenery, label }] : [];
+  });
+  const drawn = [{ model: best, scenery, surfaces, ...(parts.length > 0 ? { label: "Ground floor" } : {}) }, ...parts];
   const pixelArt = isGrimOnItsOwn(record) || !plain || best === plain ? drawn : [{ ...drawn[0], label: GRIM_IN_PIXELS }, { model: plain, scenery, surfaces, label: PLAIN_IN_PIXELS }];
   return { figures: [...drawn, ...scaleFigure(view)], alsoAs: { pixel: () => sideBySide([{ figures: pixelArt, notes: [] }, scaleFigureInPixels(view, pixels)]) }, simple: best === plain && !isGrimOnItsOwn(record), notes: [] };
 };

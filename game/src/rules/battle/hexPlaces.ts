@@ -1,10 +1,10 @@
 import type { Board } from "../../domain/battle/board";
 import type { Footprint } from "../../domain/battle/footprint";
-import { covers, seenFrom, spotOf } from "../../domain/battle/footprint";
+import { covers, spotOf } from "../../domain/battle/footprint";
 import type { Point } from "../../domain/battle/point";
 import { atHeight, heightOf } from "../../domain/battle/point";
 import type { Level, Stairs } from "../../domain/battle/storeys";
-import { A_HAIR, endsOf, floorHeight, levelOf, STOREY } from "../../domain/battle/storeys";
+import { A_HAIR, endsOf, floorHeight, heightOn, levelOf, STOREY } from "../../domain/battle/storeys";
 import type { Axial, HexLattice } from "./hexLattice";
 import { HEX_ACROSS } from "./hexLattice";
 
@@ -154,10 +154,4 @@ export class HexPlaces {
   private hexOf(number: number): Axial {
     return this.lattice.axialOf(this.stepBy(number)?.hex ?? number % this.lattice.count);
   }
-}
-
-/** How high stairs are at a spot on them, or beside or beyond them as they are next to it. */
-export function heightOn(stairs: Stairs, spot: Point): number {
-  const share = seenFrom(stairs, spot).z / stairs.depth + 0.5;
-  return heightOf(stairs.at) + STOREY * Math.min(1, Math.max(0, share));
 }

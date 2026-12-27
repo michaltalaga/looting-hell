@@ -2,10 +2,14 @@ import { Color3, Matrix, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh, Mesh, Scene } from "@babylonjs/core";
 import type { Activity, BattleFighter, BattleFighterId, BattleState } from "../../../domain/battle/battleState";
 import { isStanding, lyingIn } from "../../../domain/battle/battleState";
+import type { Board } from "../../../domain/battle/board";
 import type { Point } from "../../../domain/battle/point";
+import { heightOf, metresBetween } from "../../../domain/battle/point";
+import { riseAt } from "../../../domain/battle/storeys";
 import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import type { StageFrame } from "../boardStage";
 import type { FighterFigure, HeldPart } from "../fighterFigure";
+import { GROUND_IN_VIEW } from "../storeysInView";
 import { injuryMeshes } from "../injuredFigure";
 import { fractionOf } from "../fraction";
 import { TURN_SPEED, turnedToward } from "../turning";
@@ -51,6 +55,9 @@ const OUTLINED_BY = 400;
 const CHEST = 0.7;
 /** One who hasn't gone down is neither turned nor thrown by a fall. */
 const UPRIGHT: Pick<Fall, "turn" | "thrown"> = { turn: 0, thrown: { x: 0, z: 0 } };
+const LEVEL: Point = { x: 0, z: 0 };
+/** A board with nothing on it to fall against, or to be shot at. */
+const BARE: FightingGround = { obstacles: [], floors: [], stairs: [] };
 
 /** Whether a fighter standing here is too far from the camera to show more than its body's simple copy. */
 export type FarTest = (at: Vector3) => boolean;
@@ -65,10 +72,17 @@ export interface FighterDress {
 
 const AS_THE_MODEL: FighterDress = { body: () => {}, held: () => {} };
 
-/** What those who fall need to know of the battle: who fell before whom, and what stands on its board. */
-export type FallingGround = Pick<BattleState, "fallen"> & { readonly board?: Pick<BattleState["board"], "obstacles"> };
+/** What stands on a board and what storeys its houses have. */
+type FightingGround = Pick<Board, "obstacles" | "floors" | "stairs">;
 
-/** What a fighter shows now: its clip, when it started and how many seconds into it that was, where the battle has it and how far it has walked since it set off, which way it is turned, how much further as it falls, and how far it has stepped toward the one it strikes. */
+/** What drawing fighters takes of the battle and its view beside themselves: who fell before whom, the board they are on, and which spots of it are in view. */
+export interface CrowdPlace {
+  readonly fallen?: BattleState["fallen"];
+  readonly board?: FightingGround;
+  readonly shows?: (at: Point) => boolean;
+}
+
+/** What a fighter shows now: its clip, when it started and how many seconds into it that was, where the battle has it and how far it has walked since it set off, which way it is turned, how much further as it falls, how much it leans with the stairs it falls on, and how far it has stepped toward the one it strikes. */
 interface Shown {
   clip: string;
   startedAt: number;
@@ -81,6 +95,7 @@ interface Shown {
   walked: number;
   turn: number;
   falling: number;
+  leaning: Point;
   step: number;
   position: Vector3;
   row: number;
@@ -97,10 +112,12 @@ interface InHand {
   readonly placed: Matrix;
 }
 
-/** A fighter with what it does: the battle says what, and once it goes down, how it falls is picked for it. */
+/** A fighter with what it does: the battle says what, and once it goes down, how it falls is picked for it. Where it is on stairs, `rise` says how much higher they get with each metre over the board. */
 interface Doing {
   readonly fighter: BattleFighter;
   readonly fall: Fall | undefined;
+  readonly rise: Point;
+  readonly isInView: boolean;
 }
 
 /** Where a fighter is drawn and the frame it shows, for what is drawn on it, such as lit eyes. */
@@ -163,15 +180,15 @@ export class FighterCrowd {
     return this.flights.wakes(time);
   }
 
-  /** Draws every fighter where the battle has it at this time; models load the first time they are needed. */
-  draw(fighters: readonly BattleFighter[], figureOf: (fighter: BattleFighter) => FighterFigure | null, time: number, { fallen = [], board }: FallingGround = {}): void {
+  /** Draws every fighter in view where the battle has it at this time; models load the first time they are needed. */
+  draw(fighters: readonly BattleFighter[], figureOf: (fighter: BattleFighter) => FighterFigure | null, time: number, { fallen = [], board = BARE, shows = GROUND_IN_VIEW.shows }: CrowdPlace = {}): void {
     const elapsed = Math.max(0, time - this.lastTime);
     this.lastTime = time;
     this.left = [];
     for (const batch of this.batches.values()) batch.begin();
     const present = new Set<BattleFighterId>();
     const wanted = new Set<FighterFigure>();
-    this.fallen.follow(lyingIn({ fighters, fallen }), (fighter) => this.bodyToFall(figureOf(fighter)), board?.obstacles ?? []);
+    this.fallen.follow(lyingIn({ fighters, fallen }), (fighter) => this.bodyToFall(figureOf(fighter)), board);
     for (const fighter of fighters) {
       present.add(fighter.id);
       const figure = figureOf(fighter);
@@ -182,11 +199,11 @@ export class FighterCrowd {
       const body = figure ? this.body(figure) : null;
       const fall = this.fallen.fallOf(fighter.id);
       if (!figure || !body || (!isStanding(fighter) && !fall)) continue;
-      this.drawFighter({ fighter, fall }, figure, body, time, elapsed);
+      this.drawFighter({ fighter, fall, rise: riseAt(board.stairs, fighter.at), isInView: shows(fighter.at) }, figure, body, time, elapsed);
     }
     for (const id of this.shown.keys()) if (!present.has(id)) this.shown.delete(id);
     for (const fighter of fighters) this.shoot(fighter, fighters.find(({ id }) => id === fighter.blow?.targetId), figureOf, time);
-    for (const { part, placed } of this.flights.at(time, board ?? null)) this.drawThing(this.heldModel(part.model), placed);
+    for (const { part, placed } of this.flights.at(time, board)) if (shows(placed.getTranslation())) this.drawThing(this.heldModel(part.model), placed);
     for (const batch of this.batches.values()) batch.finish();
     this.wanted = [...wanted];
   }
@@ -204,7 +221,7 @@ export class FighterCrowd {
     const shown = this.shown.get(fighterId);
     const body = figure ? this.body(figure) : null;
     if (!shown || !figure || !body) return null;
-    const placement = placementOf(turnOf(shown), shown.position.x, shown.position.z, new Matrix());
+    const placement = placementOf(shown, new Matrix());
     return { figure, position: shown.position.clone(), turn: turnOf(shown), placement, row: shown.row, body };
   }
 
@@ -273,8 +290,10 @@ export class FighterCrowd {
     this.batches.clear();
   }
 
-  private drawFighter({ fighter, fall }: Doing, figure: FighterFigure, body: BakedBody, time: number, elapsed: number): void {
-    const shown = this.follow({ fighter, fall }, body, time, elapsed);
+  /** Moves a fighter on, and draws it if it is in view. */
+  private drawFighter(doing: Doing, figure: FighterFigure, body: BakedBody, time: number, elapsed: number): void {
+    const { fighter, fall, rise, isInView } = doing;
+    const shown = this.follow(doing, body, time, elapsed);
     const rows = body.clips.get(shown.clip) ?? body.clips.values().next().value;
     if (!rows) return;
     const reach = fighter.blow ? this.reach(figure, body) : null;
@@ -282,19 +301,21 @@ export class FighterCrowd {
     const { turn, thrown } = fall ?? UPRIGHT;
     const gone = fall ? goneBy((shown.row - rows.start) / (rows.end - rows.start)) : 0;
     shown.falling = turn * gone;
+    shown.leaning = { x: rise.x * gone, z: rise.z * gone };
     const setting = showing(shown.row);
     shown.step = fighter.blow && reach ? this.strikingStep(shown, fighter, reach, shown.row - rows.start, { timeLeft: fighter.blow.endsAt - time, elapsed }) : steppedOn(shown.step, 0, 0, elapsed);
-    shown.position.set(fighter.at.x + Math.sin(shown.turn) * shown.step + thrown.x * gone, 0, fighter.at.z + Math.cos(shown.turn) * shown.step + thrown.z * gone);
-    const place = placementOf(turnOf(shown), shown.position.x, shown.position.z, this.scratch.place);
+    const [x, z] = [Math.sin(shown.turn) * shown.step + thrown.x * gone, Math.cos(shown.turn) * shown.step + thrown.z * gone];
+    shown.position.set(fighter.at.x + x, heightOf(fighter.at) + x * rise.x + z * rise.z, fighter.at.z + z);
+    const place = placementOf(shown, this.scratch.place);
     const far = this.isFar(shown.position);
-    for (const part of body.parts) {
+    for (const part of isInView ? body.parts : []) {
       if (!figure.show.includes(part.name)) continue;
       const drawn = far && part.far ? part.far : part;
       this.batch(drawn.mesh, true).add(drawn.world.multiply(place).multiply(drawn.worldInverse), colourOf(figure, part.name), setting);
     }
     const inHand = this.inHand(figure, body, shown.row, place);
     const loaded = inHand.find(({ part }) => part.loaded);
-    for (const { part, model, placed } of inHand) {
+    for (const { part, model, placed } of isInView ? inHand : []) {
       // Its string goes to the tail of what lies on it.
       const pulled = loaded && !part.loaded ? model.string?.pulledTo(Vector3.TransformCoordinates(loaded.placed.getTranslation(), Matrix.Invert(placed))) : undefined;
       this.drawThing(model, placed, pulled);
@@ -337,7 +358,7 @@ export class FighterCrowd {
     const figure = target && figureOf(target);
     if (!loaded || !target || !figure) return;
     const head = Vector3.TransformCoordinates(new Vector3(0, loaded.model.length, 0), loaded.placed);
-    const chest = new Vector3(target.at.x, (this.heightOf(figure) ?? 0) * CHEST, target.at.z);
+    const chest = new Vector3(target.at.x, heightOf(target.at) + (this.heightOf(figure) ?? 0) * CHEST, target.at.z);
     this.flights.loose({ shooterId: id, part: loaded.part, tail: loaded.placed.getTranslation(), head, target: chest, leavesAt, landsAt: blow.landsAt });
   }
 
@@ -347,14 +368,14 @@ export class FighterCrowd {
     let shown = this.shown.get(fighter.id);
     const isNew = shown === undefined;
     if (!shown) {
-      shown = { clip: "", startedAt: time, reels: false, unloaded: false, headStart: 0, at: fighter.at, walked: 0, turn: facing, falling: 0, step: 0, position: new Vector3(), row: 0, shotAt: null, inHand: [] };
+      shown = { clip: "", startedAt: time, reels: false, unloaded: false, headStart: 0, at: fighter.at, walked: 0, turn: facing, falling: 0, leaning: LEVEL, step: 0, position: new Vector3(), row: 0, shotAt: null, inHand: [] };
       this.shown.set(fighter.id, shown);
     }
     const isOver = (clip: string) => shown.clip === clip && shown.row === body.clips.get(clip)?.end;
     shown.reels &&= fighter.activity === "idle" && body.clips.has(REELING) && !isOver(REELING);
     // One who has something else to do first is taken to load on the way.
     shown.unloaded &&= (fighter.activity === "idle" || fighter.blow !== null) && body.clips.has(LOADING) && !isOver(LOADING);
-    const clip = shown.reels ? REELING : shown.unloaded && fighter.activity === "idle" ? LOADING : clipFor({ fighter, fall }, body);
+    const clip = shown.reels ? REELING : shown.unloaded && fighter.activity === "idle" ? LOADING : clipFor(fighter, fall, body);
     if (shown.clip !== clip) {
       shown.clip = clip;
       // One who had fallen before it was first drawn lies there already.
@@ -363,7 +384,7 @@ export class FighterCrowd {
       // All who are there from the start are each at a moment of their own. Later, one stands as the blow it struck has left it.
       shown.headStart = isNew ? fractionOf(fighter.id) * roundLasts(standingRound(body.clips)) : 0;
     }
-    shown.walked += Math.hypot(fighter.at.x - shown.at.x, fighter.at.z - shown.at.z);
+    shown.walked += metresBetween(fighter.at, shown.at);
     shown.at = fighter.at;
     if (fighter.facing.x !== 0 || fighter.facing.z !== 0) shown.turn = turnedToward(shown.turn, facing, TURN_SPEED * elapsed);
     return shown;
@@ -474,15 +495,19 @@ function turnOf({ turn, falling }: Shown): number {
 }
 
 /** The clip a body plays for what its fighter does: one that never learned to run walks faster. */
-function clipFor({ fighter: { activity }, fall }: Doing, body: BakedBody): string {
+function clipFor({ activity }: BattleFighter, fall: Fall | undefined, body: BakedBody): string {
   if (activity === "down") return fall?.clip ?? "";
   const clip = CLIPS[activity];
   return clip === CLIPS.running && !body.clips.has(clip) ? CLIPS.walking : clip;
 }
 
-/** A fighter's turn and move, into the matrix given. */
-function placementOf(turn: number, x: number, z: number, result: Matrix): Matrix {
-  return Matrix.RotationYToRef(turn, result).multiplyToRef(Matrix.Translation(x, 0, z), result);
+/** A fighter's turn, how it leans with the stairs it has fallen on, and its move, into the matrix given. */
+function placementOf(shown: Shown, result: Matrix): Matrix {
+  const { leaning: { x, z }, position } = shown;
+  Matrix.RotationYToRef(turnOf(shown), result);
+  // Round what lies level on the slope, by as much as it is steep.
+  if (x !== 0 || z !== 0) result.multiplyToRef(Matrix.RotationAxis(new Vector3(-z, 0, x).normalize(), Math.atan(Math.hypot(x, z))), result);
+  return result.multiplyToRef(Matrix.Translation(position.x, position.y, position.z), result);
 }
 
 /** The colour a fighter's part is drawn in: its look's tint, or white where the part keeps its own colour. */

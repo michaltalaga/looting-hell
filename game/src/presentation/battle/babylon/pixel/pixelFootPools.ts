@@ -1,7 +1,9 @@
 import { Color3, Matrix, MeshBuilder } from "@babylonjs/core";
 import type { Mesh, Scene } from "@babylonjs/core";
 import type { FootLight } from "../../footLight";
+import { reachOf } from "../../footLight";
 import { InstanceBatch } from "../instanceBatch";
+import { lyingOn } from "../leaning";
 import type { PixelMaterials } from "./pixelMaterials";
 import { INKED_VERTEX } from "./pixelShaders";
 
@@ -44,9 +46,10 @@ export class PixelFootPools {
 
   draw(lights: readonly FootLight[]): void {
     this.pools.begin();
-    for (const { at, colour, strength } of lights) {
-      const reach = REACH.out + (REACH.full - REACH.out) * strength;
-      this.pools.add(Matrix.Scaling(reach, 1, reach).multiply(Matrix.Translation(at.x, LIFT, at.z)), Color3.FromHexString(colour).toLinearSpace().scale(strength));
+    for (const light of lights) {
+      const { at, rise, colour, strength } = light;
+      const reach = reachOf(light, REACH);
+      this.pools.add(Matrix.Scaling(reach, 1, reach).multiply(lyingOn(at, rise, LIFT)), Color3.FromHexString(colour).toLinearSpace().scale(strength));
     }
     this.pools.finish();
   }

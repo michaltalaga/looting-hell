@@ -28,6 +28,9 @@ export class SceneryView {
   private houses = new HouseParts([], []);
   /** How each prop that is a part of a house is moved. */
   private readonly moves = new Map<string, Move>();
+  /** What stands on the ground, which is out of view from a cellar. */
+  private overGround: readonly AbstractMesh[] = [];
+  private isUnderground = false;
   /** Counts calls to show, so a slower one that was overtaken draws nothing. */
   private generation = 0;
 
@@ -60,25 +63,33 @@ export class SceneryView {
     this.clear();
     before();
     this.houses = houses;
+    this.isUnderground = false;
+    const overGround: AbstractMesh[] = [];
     for (const [index, prop] of used.entries()) {
+      const before = this.meshes.length;
       const moves = houses.propIds.includes(prop.id);
       const places = moves ? houses.placesOf(prop.id) : board.pieces.filter((piece) => piece.propId === prop.id).map((piece) => pieceMatrix(piece));
       const model = models[index];
       const move = model ? this.drawModel(model, prop, places, moves) : this.drawPlaceholder(prop, places, moves);
       if (moves) this.moves.set(prop.id, move);
+      if (!houses.cellarIds.includes(prop.id)) overGround.push(...this.meshes.slice(before));
     }
+    this.overGround = overGround;
     return true;
   }
 
-  /** Moves the parts of the houses on by so many seconds: tops come off and doors swing. */
+  /** Moves the parts of the houses on by so many seconds: tops come off and doors swing. Of a board seen from its cellars nothing else is left. */
   follow(seen: HousesSeen, seconds: number): void {
+    const isUnderground = seen.level < 0;
+    if (isUnderground !== this.isUnderground) { for (const mesh of this.overGround) mesh.setEnabled(!isUnderground); }
+    this.isUnderground = isUnderground;
     if (!this.houses.follow(seen, seconds)) return;
     for (const [propId, move] of this.moves) move(this.houses.placesOf(propId));
   }
 
   /** What of a house is seen at this spot of the picture. */
   houseAt(spot: PageSpot, onPage: OnPage): HousePick | null {
-    return this.houses.pick(spot, onPage);
+    return this.isUnderground ? null : this.houses.pick(spot, onPage);
   }
 
   dispose(): void {

@@ -66,7 +66,8 @@ describe("a gun's fire and smoke", () => {
 });
 
 describe("an arrow on its way", () => {
-  const BOARD = { obstacles: [] };
+  type Ground = Pick<Board, "obstacles" | "floors" | "stairs">;
+  const BOARD: Ground = { obstacles: [], floors: [], stairs: [] };
   const [LEAVES, LANDS] = [2, 3];
   const LONG = 0.8;
   const TAIL = new Vector3(5, 1.5, 5);
@@ -80,7 +81,7 @@ describe("an arrow on its way", () => {
     landsAt: LANDS,
     ...more,
   });
-  const loosedOn = (board: Pick<Board, "obstacles">, ...flights: readonly Flight[]) => {
+  const loosedOn = (board: Ground, ...flights: readonly Flight[]) => {
     const all = new Flights();
     all.at(0, board);
     for (const each of flights) all.loose(each);
@@ -88,7 +89,7 @@ describe("an arrow on its way", () => {
   };
   const loosed = (...flights: readonly Flight[]) => loosedOn(BOARD, ...flights);
   /** Where an arrow's tail and head are: it is made pointing up from its tail. */
-  const endsAt = (flights: Flights, time: number, board: Pick<Board, "obstacles"> = BOARD) => flights.at(time, board).map(({ placed }) => [0, LONG].map((up) => Vector3.TransformCoordinates(new Vector3(0, up, 0), placed)) as [Vector3, Vector3]);
+  const endsAt = (flights: Flights, time: number, board: Ground = BOARD) => flights.at(time, board).map(({ placed }) => [0, LONG].map((up) => Vector3.TransformCoordinates(new Vector3(0, up, 0), placed)) as [Vector3, Vector3]);
 
   it("leaves with its head where it was, flies in an arc with its head first, and hits as the blow lands", () => {
     const flights = loosed(flight());
@@ -120,7 +121,7 @@ describe("an arrow on its way", () => {
   });
 
   it("springs off no further than a wall beside whom it missed", () => {
-    const alley = { obstacles: [obstacleOn({ x0: 4, z0: 15, x1: 4.3, z1: 25 }), obstacleOn({ x0: 5.7, z0: 15, x1: 6, z1: 25 })] };
+    const alley = { ...BOARD, obstacles: [obstacleOn({ x0: 4, z0: 15, x1: 4.3, z1: 25 }), obstacleOn({ x0: 5.7, z0: 15, x1: 6, z1: 25 })] };
     const misses = Array.from({ length: 20 }, (_, index) => flight({ leavesAt: LEAVES + index / 100 }));
     const strays = (ends: readonly (readonly Vector3[])[]) => ends.flat().filter(({ x }) => x < 4.3 || x > 5.7);
     expect(strays(endsAt(loosed(...misses), LANDS + 3)).length).toBeGreaterThan(0);

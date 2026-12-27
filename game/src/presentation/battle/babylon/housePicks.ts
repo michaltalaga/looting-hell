@@ -25,9 +25,10 @@ export interface HungLeaf {
   readonly seenFrom: "both" | "outside" | "nowhere";
 }
 
-/** A roof over this ground, whose ridge runs along it: how high its eaves and its ridge are, in metres. */
+/** A roof over this ground, whose ridge runs along it: how high its eaves and its ridge are, in metres, and from what height up the walls under it belong to it. */
 export interface Roof {
   readonly ground: Footprint;
+  readonly foot: number;
   readonly eaves: number;
   readonly ridge: number;
 }
@@ -45,13 +46,15 @@ export function isLeafAt({ place, width, height, seenFrom }: HungLeaf, spot: Pag
   return isShown(corners) && (seenFrom === "both" || roundness(corners) >= 0) && isWithin(corners, spot);
 }
 
-/** Whether a roof is seen at this spot of the picture: one of its slopes, or of the gables between them. */
-export function isRoofAt({ ground, eaves, ridge }: Roof, spot: PageSpot, onPage: OnPage): boolean {
-  const corner = (along: 1 | -1, aside: 1 | -1) => spotOver(ground, (along * ground.width) / 2, (aside * ground.depth) / 2, eaves, onPage);
+/** Whether a roof is seen at this spot of the picture: one of its slopes, of the gables between them, or of the walls that belong to it. */
+export function isRoofAt({ ground, foot, eaves, ridge }: Roof, spot: PageSpot, onPage: OnPage): boolean {
+  const corner = (along: 1 | -1, aside: 1 | -1, height = eaves) => spotOver(ground, (along * ground.width) / 2, (aside * ground.depth) / 2, height, onPage);
   const top = (along: 1 | -1) => spotOver(ground, (along * ground.width) / 2, 0, ridge, onPage);
   const slopes = ([1, -1] as const).map((aside) => [corner(-1, aside), corner(1, aside), top(1), top(-1)]);
   const gables = ([1, -1] as const).map((along) => [corner(along, -1), corner(along, 1), top(along)]);
-  return [...slopes, ...gables].some((face) => isShown(face) && isWithin(face, spot));
+  const sides = ([[1, 1, 1, -1], [1, -1, -1, -1], [-1, -1, -1, 1], [-1, 1, 1, 1]] as const).map(([along, aside, nextAlong, nextAside]) => [corner(along, aside, foot), corner(nextAlong, nextAside, foot), corner(nextAlong, nextAside), corner(along, aside)]);
+  const walls = eaves > foot ? sides : [];
+  return [...slopes, ...gables, ...walls].some((face) => isShown(face) && isWithin(face, spot));
 }
 
 /** The spot of the floor that somebody means who clicks the roof over it here: the one seen here as high as the eaves are, or the nearest to that. */

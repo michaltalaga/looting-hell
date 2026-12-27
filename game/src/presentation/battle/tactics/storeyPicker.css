@@ -1,0 +1,44 @@
+/* The storeys of the houses, at the right edge of the board, the shown one lit. */
+.storey-picker {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transform: translateY(-50%);
+}
+.storey-picker:empty {
+  display: none;
+}
+.storey-picker .button {
+  min-width: 124px;
+  padding: 0 20px;
+}
+.storey-picker .button:not([aria-pressed="true"]) {
+  opacity: 0.72;
+}
+.storey-picker .button:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+.storey-picker .button[aria-pressed="true"] {
+  color: var(--gold);
+}
+/* On the tag of somebody on another storey, whom the board doesn't show. */
+.storey-arrow {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.6em;
+  margin-right: 0.4em;
+  background: var(--gold);
+}
+.storey-arrow.above {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.storey-arrow.below {
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.fighter-tag:has(.storey-arrow) {
+  border-color: var(--line-strong);
+  color: var(--muted);
+}

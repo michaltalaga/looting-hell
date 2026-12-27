@@ -1,6 +1,6 @@
 import { Color4, PBRMaterial, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine, AbstractMesh, Mesh, Scene } from "@babylonjs/core";
-import type { Point } from "../../../../domain/battle/point";
+import type { Look } from "../../storeysInView";
 import type { FighterDress } from "../fighterCrowd";
 import type { SceneryLook } from "../surfaceLook";
 import type { PixelBeyond } from "./pixelBeyond";
@@ -39,6 +39,8 @@ export class PixelCanvas {
   readonly scenery: SceneryLook;
   /** Page pixels to a metre at the camera's aim; 0 until it is set. */
   perMetre = 0;
+  /** Whether it shows a cellar, with nothing but the dark round it. */
+  isUnderground = false;
   private readonly engine: AbstractEngine;
   private readonly picture: PixelPicture;
   private readonly pixelSize: number;
@@ -95,9 +97,9 @@ export class PixelCanvas {
     return { x: spot.x * this.pagePixel, y: canvasHeight - spot.y * this.pagePixel, depth: spot.depth, perMetre: this.camera.densityAt(spot.depth) * this.pagePixel };
   }
 
-  /** The spot on the ground seen at this spot of a canvas this many page pixels high; null where it shows none. */
-  groundAt(x: number, y: number, canvasHeight: number): Point | null {
-    return this.camera.groundAt(x / this.pagePixel, (canvasHeight - y) / this.pagePixel);
+  /** The way the viewer looks through this spot of a canvas this many page pixels high. */
+  lookThrough(x: number, y: number, canvasHeight: number): Look {
+    return this.camera.lookThrough(x / this.pagePixel, (canvasHeight - y) / this.pagePixel);
   }
 
   /** What is in the picture, and which of it throws a shadow: taken in when there is more or less of it than before, or when `anew`. */
@@ -111,7 +113,7 @@ export class PixelCanvas {
   render(): void {
     this.materials.pointsAcross = this.picture.across;
     this.materials.update();
-    this.picture.draw({ time: this.light.time, drift: this.camera.drift });
+    this.picture.draw({ time: this.light.time, drift: this.camera.drift, isUnderground: this.isUnderground });
   }
 
   dispose(): void {

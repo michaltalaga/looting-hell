@@ -1,6 +1,8 @@
 import type { Board } from "../../../../domain/battle/board";
 import type { Footprint } from "../../../../domain/battle/footprint";
 import { liesBetween } from "../../../../domain/battle/footprint";
+import { heightOf } from "../../../../domain/battle/point";
+import { heightBelow, STOREY } from "../../../../domain/battle/storeys";
 import { fraction } from "../../fraction";
 import type { Spillage } from "../../fighterFigure";
 import type { Spill } from "./spill";
@@ -35,9 +37,10 @@ export interface FlyingDrop {
   readonly of: Spillage;
 }
 
-/** A spot left on the ground by a drop, longer than wide the faster it came in, turned the way it flew. */
+/** A spot left on the ground or a floor by a drop, longer than wide the faster it came in, turned the way it flew. */
 export interface Spot {
   readonly x: number;
+  readonly y: number;
   readonly z: number;
   readonly width: number;
   readonly length: number;
@@ -45,19 +48,19 @@ export interface Spot {
   readonly of: Spillage;
 }
 
-/** What is thrown about: what still flies, and what lies on the ground. */
+/** What is thrown about: what still flies, and what lies on the ground and on floors. */
 export interface Spattered {
   readonly flying: readonly FlyingDrop[];
   readonly lying: readonly Spot[];
 }
 
-/** What blows have spilled, as drops that fly and fall and the spots they leave on the ground. The same blows always spill alike. */
+/** What blows have spilled, as drops that fly and fall and the spots they leave where they land. The same blows always spill alike. */
 export class Spatter implements Spattered {
   private drops: readonly FlyingDrop[] = [];
   private spots: readonly Spot[] = [];
   private spilled = 0;
   private board: Board | null = null;
-  /** The ground under the walls of the board's houses, where no doorway lets drops through. */
+  /** What is under the walls of the board's houses, on every storey, where no doorway lets drops through. */
   private walls: readonly Footprint[] = [];
 
   get flying(): readonly FlyingDrop[] {
@@ -80,7 +83,7 @@ export class Spatter implements Spattered {
     this.spots = [];
   }
 
-  /** Lets the drops fly on, as far as a house's wall; those that come down on the board stay lying there, until another board takes its place. */
+  /** Lets the drops fly on, as far as a house's wall; those that come down on the board or on a floor stay lying there, until another board takes its place. */
   step(seconds: number, board: Board): void {
     if (board !== this.board) {
       this.board = board;
@@ -88,10 +91,10 @@ export class Spatter implements Spattered {
       this.clean();
     }
     if (this.drops.length === 0) return;
-    const moved = this.drops.map((drop) => stoppedBy(this.walls, drop, flownOn(drop, seconds)));
-    this.drops = moved.filter(({ y }) => y > 0);
-    const landed = moved.filter(({ x, y, z }) => y <= 0 && x >= 0 && z >= 0 && x <= board.width && z <= board.depth);
-    if (landed.length > 0) this.spots = [...this.spots, ...landed.map(spotOf)].slice(-MOST_LYING);
+    const moved = this.drops.map((drop) => ({ drop: stoppedBy(this.walls, drop, flownOn(drop, seconds)), floor: heightBelow(board, drop) }));
+    this.drops = moved.filter(({ drop, floor }) => drop.y > floor).map(({ drop }) => drop);
+    const landed = moved.filter(({ drop: { x, y, z }, floor }) => y <= floor && x >= 0 && z >= 0 && x <= board.width && z <= board.depth);
+    if (landed.length > 0) this.spots = [...this.spots, ...landed.map(({ drop, floor }) => spotOf(drop, floor))].slice(-MOST_LYING);
   }
 }
 
@@ -120,11 +123,12 @@ function flownOn({ x, y, z, speed, width, of }: FlyingDrop, seconds: number): Fl
 
 /** A drop that has flown on, or, where a wall was in its way, one that falls straight down before it. */
 function stoppedBy(walls: readonly Footprint[], before: FlyingDrop, flown: FlyingDrop): FlyingDrop {
-  return walls.some((wall) => liesBetween(wall, before, flown)) ? { ...flown, x: before.x, z: before.z, speed: { x: 0, y: flown.speed.y, z: 0 } } : flown;
+  const isInTheWay = (wall: Footprint) => before.y >= heightOf(wall.at) && before.y < heightOf(wall.at) + STOREY && liesBetween(wall, before, flown);
+  return walls.some(isInTheWay) ? { ...flown, x: before.x, z: before.z, speed: { x: 0, y: flown.speed.y, z: 0 } } : flown;
 }
 
-function spotOf({ x, z, speed, width, of }: FlyingDrop): Spot {
+function spotOf({ x, z, speed, width, of }: FlyingDrop, y: number): Spot {
   const along = Math.hypot(speed.x, speed.z);
   const wide = of.wet ? width * SPLASHED : width;
-  return { x, z, width: wide, length: wide * (1 + along / ONWARD.most), turn: Math.atan2(speed.x, speed.z), of };
+  return { x, y, z, width: wide, length: wide * (1 + along / ONWARD.most), turn: Math.atan2(speed.x, speed.z), of };
 }

@@ -1,4 +1,4 @@
-import type { DirectionalLight, Texture } from "@babylonjs/core";
+import type { DirectionalLight, Scene, Texture } from "@babylonjs/core";
 import type { Board } from "../../../../domain/battle/board";
 import type { AtmosphereStage, BoardAtmosphere, Glow } from "./boardAtmosphere";
 import { DriftingAir } from "./driftingAir";
@@ -26,6 +26,7 @@ export const HELL_DUSK: HellLight = { fromAbove: 4, grade: GRIM_GRADE, ashAndMis
 
 /** A board adrift in hell, as the pixel looks show it: smoke lit by far fires on every side, embers rising in the depths round it, and fire on its own lamps and braziers. */
 export class HellAtmosphere implements BoardAtmosphere {
+  private readonly scene: Scene;
   private readonly light: DirectionalLight;
   private readonly spot: Texture;
   private readonly flame: Texture;
@@ -37,6 +38,7 @@ export class HellAtmosphere implements BoardAtmosphere {
   private readonly grading: { dispose(): void };
 
   constructor({ scene, camera, moon }: AtmosphereStage, { bloom, light = HELL_DAY }: { readonly bloom: boolean; readonly light?: HellLight }) {
+    this.scene = scene;
     this.light = moon;
     this.spot = softSpot(scene);
     this.flame = flameSpot(scene);
@@ -56,7 +58,9 @@ export class HellAtmosphere implements BoardAtmosphere {
     this.air?.fill(board);
   }
 
-  update(seconds: number): void {
+  update(seconds: number, isUnderground: boolean): void {
+    this.scene.particlesEnabled = !isUnderground;
+    this.smoke.setShown(!isUnderground);
     this.smoke.update(seconds);
     this.fires.update(seconds);
   }

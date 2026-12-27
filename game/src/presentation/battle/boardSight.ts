@@ -1,5 +1,6 @@
 import type { Board } from "../../domain/battle/board";
 import type { Point } from "../../domain/battle/point";
+import { contains } from "../../domain/battle/point";
 
 /** How a board is looked at, whatever draws it: another look given the same sight shows the same spot, as large and from the same side. */
 export interface Sight {
@@ -22,6 +23,11 @@ const MOST_HIGH_SHARE = 1.35;
 
 export function mostHigh(board: Board): number {
   return Math.max(board.width, board.depth) * MOST_HIGH_SHARE;
+}
+
+/** A spot, if it is one of the board. */
+export function spotOnBoard({ width, depth }: Pick<Board, "width" | "depth">, at: Point | null): Point | null {
+  return at && contains({ x0: 0, z0: 0, x1: width, z1: depth }, at) ? at : null;
 }
 
 /** How wide a look with perspective sees, top to bottom, in radians: alike in every such look, so near things are as much larger in each. */

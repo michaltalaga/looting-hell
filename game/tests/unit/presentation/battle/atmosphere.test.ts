@@ -72,7 +72,7 @@ describe("the air over a board", () => {
     expect(hangs.y).toBeGreaterThan(1);
     const seen = new Set<number>();
     for (let frame = 0; frame < 30; frame++) {
-      atmosphere.update(1 / 30);
+      atmosphere.update(1 / 30, false);
       seen.add(Math.round(light.intensity * 100));
       expect(Vector3.Distance(light.position, hangs)).toBeLessThan(0.2);
     }
@@ -117,7 +117,7 @@ describe("the air over a board", () => {
   it("still air adds nothing", () => {
     const atmosphere = stillAir({ scene, camera, moon });
     atmosphere.show(BOARD, [glow("lamp", 2, 0.5, null)]);
-    atmosphere.update(1);
+    atmosphere.update(1, false);
     atmosphere.dispose();
     expect(systems()).toBe(0);
     expect(scene.meshes).toHaveLength(0);
@@ -178,7 +178,7 @@ describe("hell round the board", () => {
     day.dispose();
     const atmosphere = dusk();
     atmosphere.show(BOARD, []);
-    atmosphere.update(1);
+    atmosphere.update(1, false);
     expect(systems()).toBeGreaterThan(byDay);
     atmosphere.dispose();
     expect(systems()).toBe(0);
@@ -188,7 +188,7 @@ describe("hell round the board", () => {
     const before = [scene.meshes.length, scene.textures.length, scene.materials.length];
     const atmosphere = hell();
     atmosphere.show(BOARD, [glow("lamp", 2, 0.5, null)]);
-    atmosphere.update(1);
+    atmosphere.update(1, false);
     atmosphere.dispose();
     expect(systems()).toBe(0);
     expect([scene.meshes.length, scene.textures.length, scene.materials.length]).toEqual(before);

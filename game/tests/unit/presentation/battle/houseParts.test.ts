@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { BattleState } from "../../../../src/domain/battle/battleState";
 import { covers } from "../../../../src/domain/battle/footprint";
 import type { Point } from "../../../../src/domain/battle/point";
+import type { Level } from "../../../../src/domain/battle/storeys";
 import { HouseParts } from "../../../../src/presentation/battle/babylon/houseParts";
 import type { OnPage } from "../../../../src/presentation/battle/babylon/housePicks";
 import { SightKeeper } from "../../../../src/presentation/battle/boardSight";
@@ -21,9 +22,10 @@ const OUTSIDE = at(5.5, 0);
 const A_WHILE = 1;
 const A_MOMENT = 0.05;
 
-const seen = (spots: readonly Point[], openDoors: readonly string[] = [], more: { readonly looksInside?: boolean; readonly down?: boolean } = {}) => ({
+const seen = (spots: readonly Point[], openDoors: readonly string[] = [], more: { readonly looksInside?: boolean; readonly down?: boolean; readonly level?: Level } = {}) => ({
   state: { fighters: spots.map((spot, index) => fighterOf(`f${index}`, "south", { at: spot, activity: more.down ? "down" : "idle", woundsLeft: more.down ? 0 : 1 })), openDoors } as Pick<BattleState, "fighters" | "openDoors">,
   looksInside: more.looksInside ?? false,
+  level: more.level ?? 0,
 });
 
 const partsOf = () => new HouseParts(housesOn(board, HOUSE_PROPS), HOUSE_PROPS);

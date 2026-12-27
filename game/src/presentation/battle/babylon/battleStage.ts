@@ -4,15 +4,19 @@ import type { Board } from "../../../domain/battle/board";
 import type { BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
 import { isStanding } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
+import { heightOf } from "../../../domain/battle/point";
+import { floorHeight } from "../../../domain/battle/storeys";
 import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { Spot } from "../../dom/coverings";
 import type { Sight, SightKeeper } from "../boardSight";
-import { distanceFor, FIELD_OF_VIEW, HIGHEST_PITCH, isSamePlace, LEAST_HIGH, LOWEST_PITCH, mostHigh } from "../boardSight";
+import { distanceFor, FIELD_OF_VIEW, HIGHEST_PITCH, isSamePlace, LEAST_HIGH, LOWEST_PITCH, mostHigh, spotOnBoard } from "../boardSight";
 import type { BoardStage, BodyPart, Picked, ScreenSpot, StageFrame } from "../boardStage";
 import type { FighterFigure } from "../fighterFigure";
 import { FootLights } from "../footLight";
 import type { ModelUrl } from "../modelCatalogue";
+import type { Look, StoreysInView } from "../storeysInView";
+import { GROUND_IN_VIEW, spotAsHigh } from "../storeysInView";
 import { BloodView } from "./blood/bloodView";
 import { Spatter } from "./blood/spatter";
 import { spillOf } from "./blood/spill";
@@ -26,7 +30,7 @@ import { FootPools } from "./footPools";
 import { ModelLibrary } from "./modelLibrary";
 import type { ReadModel } from "./modelLibrary";
 import { housesSeen } from "./houseParts";
-import { applyMood } from "./mood";
+import { applyMood, showSky } from "./mood";
 import { Powder } from "./shots/powder";
 import { PowderView } from "./shots/powderView";
 import type { SurfaceLookFactory } from "./surfaceLook";
@@ -122,6 +126,11 @@ export class BattleStage implements BoardStage {
     this.atmosphere = looks.atmosphere({ scene: this.scene, camera: this.camera, moon: this.moon });
   }
 
+  /** What of the board was in view in the last frame. */
+  protected get storeys(): StoreysInView {
+    return this.lastFrame?.storeys ?? GROUND_IN_VIEW;
+  }
+
   /** Resolves once the board last asked for is drawn. */
   get ready(): Promise<void> {
     return this.boardShown;
@@ -145,16 +154,18 @@ export class BattleStage implements BoardStage {
     const seconds = Math.min(this.scene.getEngine().getDeltaTime() / MS_PER_SECOND, LONGEST_STEP);
     if (frame.state.board !== this.shownBoard) this.showBoard(frame.state.board, frame.props);
     this.boardView.follow(housesSeen(frame), seconds);
-    this.crowd.draw(frame.state.fighters, frame.figureOf, frame.state.clock, frame.state);
+    const { storeys } = this;
+    this.crowd.draw(frame.state.fighters, frame.figureOf, frame.state.clock, { ...frame.state, shows: storeys.shows });
     this.footPools.draw(this.footLights.follow(frame, seconds));
     this.spatter.step(seconds, frame.state.board);
-    this.blood.draw(this.spatter);
+    this.blood.draw({ flying: storeys.among(this.spatter.flying), lying: storeys.among(this.spatter.lying) });
     this.powder.step(seconds);
     this.powder.fire(this.crowd.loosed);
     this.keepCameraOnBoard();
-    this.powderView.draw([...this.powder.puffs, ...this.crowd.wakes(frame.state.clock)], this.camera);
+    this.powderView.draw([...this.powder.puffs, ...this.crowd.wakes(frame.state.clock)].filter(({ at }) => storeys.shows(at)), this.camera);
     this.castShadows();
-    this.atmosphere.update(seconds);
+    this.atmosphere.update(seconds, storeys.isUnderground);
+    showSky(this.scene, frame.state.board.mood, storeys.isUnderground);
     this.loaded = !this.boardPending && !this.crowd.loading;
     // The board comes first: what is expected would hold up its models.
     this.crowd.makeReady(this.boardPending ? [] : this.expected, !this.isReady);
@@ -173,7 +184,7 @@ export class BattleStage implements BoardStage {
   /** The fighter a click at these canvas pixels landed on, or else the door, or the spot on the board or under a roof, or nothing. */
   pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked {
     let nearest: { id: BattleFighterId; distance: number } | null = null;
-    for (const fighter of fighters.filter(isStanding)) {
+    for (const fighter of this.storeys.amongFighters(fighters).filter(isStanding)) {
       const spot = this.project(fighter.at, HEIGHTS.chest, width, height);
       const distance = Math.hypot(spot.x - x, spot.y - y);
       if (distance <= PICK_RADIUS && (!nearest || distance < nearest.distance)) nearest = { id: fighter.id, distance };
@@ -185,23 +196,21 @@ export class BattleStage implements BoardStage {
     return ground ? { ground } : null;
   }
 
-  /** The spot on the board under these canvas pixels, or null off the board. */
   groundPoint(x: number, y: number, width: number, height: number): Point | null {
-    const ground = this.groundAt(x, y, width, height);
-    const board = this.shownBoard;
-    if (!ground || !board || ground.x < 0 || ground.z < 0 || ground.x > board.width || ground.z > board.depth) return null;
-    return ground;
+    return this.shownBoard && spotOnBoard(this.shownBoard, this.storeys.met(this.lookThrough(x, y, width, height)));
   }
 
   groundAt(x: number, y: number, width: number, height: number): Point | null {
+    return spotAsHigh(this.lookThrough(x, y, width, height), floorHeight(this.storeys.level));
+  }
+
+  /** The way the viewer looks through a spot of a canvas of this size. */
+  private lookThrough(x: number, y: number, width: number, height: number): Look {
     const view = this.camera.getViewMatrix();
     const projection = this.camera.getProjectionMatrix();
     const near = Vector3.Unproject(new Vector3(x, y, 0), width, height, Matrix.Identity(), view, projection);
     const far = Vector3.Unproject(new Vector3(x, y, 1), width, height, Matrix.Identity(), view, projection);
-    const direction = far.subtract(near);
-    if (direction.y >= 0) return null;
-    const along = -near.y / direction.y;
-    return { x: near.x + direction.x * along, z: near.z + direction.z * along };
+    return { from: near, step: far.subtract(near) };
   }
 
   /** Where these fighters' heads are on a canvas of this size. */
@@ -322,7 +331,7 @@ export class BattleStage implements BoardStage {
   }
 
   private project(at: Point, height: number, width: number, canvasHeight: number): { x: number; y: number } {
-    const { x, y } = this.projected(new Vector3(at.x, height, at.z), width, canvasHeight);
+    const { x, y } = this.projected(new Vector3(at.x, heightOf(at) + height, at.z), width, canvasHeight);
     return { x, y };
   }
 

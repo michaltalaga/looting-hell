@@ -7,7 +7,7 @@ import type { PixelMaterials } from "./pixelMaterials";
 import type { PixelKind } from "./pixelShaders";
 import { alphaOf, INKED_VERTEX, KIND } from "./pixelShaders";
 
-/** How far above the ground spots lie: over it, but under the rings round fighters. */
+/** How far above the ground or a floor spots lie: over it, but under the rings round fighters. */
 const LIFT = 0.01;
 /** Both are drawn this much larger than in smooth 3D, to be some pixels wide; and a wet spot is this much darker than a drop. */
 const LARGER = 2;
@@ -17,14 +17,18 @@ const SOAKED = 0.62;
 export class PixelBlood {
   private readonly drops: InstanceBatch;
   private readonly spots: InstanceBatch;
+  /** Those on the floors of houses, which are part of the house for the picture, or it would draw them round in black. */
+  private readonly spotsOnFloors: InstanceBatch;
 
   constructor(scene: Scene, materials: PixelMaterials) {
     this.drops = batchOf("blood drops", { positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], normal: [0, 0, 1], kind: KIND.glow }, scene, materials);
-    this.spots = batchOf("blood spots", { positions: [-0.5, 0, 0, 0, 0, -0.5, 0.5, 0, 0, 0, 0, 0.5], normal: [0, 1, 0], kind: KIND.ground }, scene, materials);
+    const flat = { positions: [-0.5, 0, 0, 0, 0, -0.5, 0.5, 0, 0, 0, 0, 0.5], normal: [0, 1, 0] };
+    this.spots = batchOf("blood spots", { ...flat, kind: KIND.ground }, scene, materials);
+    this.spotsOnFloors = batchOf("blood spots on floors", { ...flat, kind: KIND.scenery }, scene, materials);
   }
 
   get drawn(): readonly Mesh[] {
-    return [this.drops.mesh, this.spots.mesh];
+    return [this.drops.mesh, this.spots.mesh, this.spotsOnFloors.mesh];
   }
 
   draw({ flying, lying }: Spattered, camera: PixelCamera): void {
@@ -35,9 +39,10 @@ export class PixelBlood {
       this.drops.add(camera.squareAt(Math.round(spot.x - size / 2), Math.round(spot.y - size / 2), spot.depth, size, size), Color3.FromHexString(of.colour));
     }
     this.drops.finish();
-    this.spots.begin();
-    for (const { x, z, width, length, turn, of } of lying) this.spots.add(Matrix.Compose(new Vector3(width * LARGER, 1, length * LARGER), Quaternion.RotationYawPitchRoll(turn, 0, 0), new Vector3(x, LIFT, z)), Color3.FromHexString(of.colour).scale(of.wet ? SOAKED : 1));
-    this.spots.finish();
+    const [spots, onFloors] = [this.spots, this.spotsOnFloors];
+    for (const batch of [spots, onFloors]) batch.begin();
+    for (const { x, y, z, width, length, turn, of } of lying) (y === 0 ? spots : onFloors).add(Matrix.Compose(new Vector3(width * LARGER, 1, length * LARGER), Quaternion.RotationYawPitchRoll(turn, 0, 0), new Vector3(x, y + LIFT, z)), Color3.FromHexString(of.colour).scale(of.wet ? SOAKED : 1));
+    for (const batch of [spots, onFloors]) batch.finish();
   }
 
   dispose(): void {

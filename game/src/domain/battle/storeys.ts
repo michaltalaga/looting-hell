@@ -1,5 +1,5 @@
 import type { Footprint } from "./footprint";
-import { covers, spotOf } from "./footprint";
+import { covers, seenFrom, spotOf } from "./footprint";
 import type { Point } from "./point";
 import { atHeight, heightOf } from "./point";
 
@@ -41,4 +41,52 @@ export type Stairs = Footprint;
 export function endsOf(stairs: Stairs): { readonly foot: Point; readonly head: Point } {
   const [foot, head] = [spotOf(stairs, 0, -stairs.depth / 2), spotOf(stairs, 0, stairs.depth / 2)];
   return { foot, head: atHeight(head, heightOf(foot) + STOREY) };
+}
+
+/** How high stairs are at a spot on them, or beside or beyond them as they are next to it. */
+export function heightOn(stairs: Stairs, spot: Point): number {
+  const foot = heightOf(stairs.at);
+  return Math.min(foot + STOREY, Math.max(foot, slopeOver(stairs, spot)));
+}
+
+/** How high the slope of stairs is at a spot, as if it went on beyond both their ends. */
+export function slopeOver(stairs: Stairs, spot: Point): number {
+  return heightOf(stairs.at) + STOREY * (seenFrom(stairs, spot).z / stairs.depth + 0.5);
+}
+
+/** The floors and the stairs of the houses of a battlefield. */
+export interface HouseStoreys {
+  readonly floors: readonly Footprint[];
+  readonly stairs: readonly Stairs[];
+}
+
+/** The stairs that a spot is on, between the floors at their ends. */
+export function flightAt(stairs: readonly Stairs[], at: Point): Stairs | undefined {
+  return floorUnder(at) === null ? stairs.find((flight) => covers(flight, at) && Math.abs(heightOn(flight, at) - heightOf(at)) < STOREY / 2) : undefined;
+}
+
+/** How much higher the stairs that a spot is on get with each metre over the board, across it and along it: nothing off them. */
+export function riseAt(stairs: readonly Stairs[], at: Point): Point {
+  const flight = flightAt(stairs, at);
+  if (!flight) return { x: 0, z: 0 };
+  const { foot, head } = endsOf(flight);
+  const steep = STOREY / flight.depth ** 2;
+  return { x: (head.x - foot.x) * steep, z: (head.z - foot.z) * steep };
+}
+
+/** Whether stairs come up through a floor here, so that it has a hole. */
+export function isStairwell({ stairs }: Pick<HouseStoreys, "stairs">, level: Level, at: Point): boolean {
+  return stairs.some((flight) => levelOf(flight.at) === level - 1 && covers(flight, at));
+}
+
+/** How high the floor, the stairs or the ground lies that something falls onto from here. */
+export function heightBelow(storeys: HouseStoreys, at: Point): number {
+  const { floors, stairs } = storeys;
+  const height = heightOf(at) + A_HAIR;
+  const under = [
+    ...(isStairwell(storeys, 0, at) ? [] : [0]),
+    ...floors.filter((floor) => covers(floor, at) && !isStairwell(storeys, levelOf(floor.at), at)).map((floor) => heightOf(floor.at)),
+    ...stairs.filter((flight) => covers(flight, at)).map((flight) => heightOn(flight, at)),
+  ];
+  return Math.max(...under.filter((each) => each <= height), Math.min(...under));
 }

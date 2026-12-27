@@ -36,6 +36,11 @@ export function cutAlong(floor: Footprint, patch: readonly Point[]): CutPatch {
   return { on, beside };
 }
 
+/** What is left of a patch with no dents in it once these holes are cut out of it. */
+export function clearOf(holes: readonly Footprint[], patch: readonly Point[]): readonly (readonly Point[])[] {
+  return holes.reduce<readonly (readonly Point[])[]>((pieces, hole) => pieces.flatMap((piece) => cutAlong(hole, piece).beside), [patch]);
+}
+
 /** The part of a patch where this is more than 0: its corners there, and where its sides cross over. */
 function keptOf(patch: readonly Point[], amount: (spot: Point) => number): readonly Point[] {
   if (!patch.some((corner) => amount(corner) > 0)) return [];

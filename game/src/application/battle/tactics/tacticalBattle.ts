@@ -149,6 +149,12 @@ export class TacticalBattle {
     return new Set([news.cause.whom, news.cause.by]);
   }
 
+  /** Those whose floor of a house is to be seen: whoever is to be looked at, or else all who walk together. */
+  get followed(): ReadonlySet<BattleFighterId> {
+    const { selection } = this;
+    return selection.size === 0 && this.state.phase === "walking" ? this.picked : selection;
+  }
+
   /** Those of whom nothing more is asked now: they have acted this round, or the player sends others about. */
   get atRest(): ReadonlySet<BattleFighterId> {
     if (this.state.phase !== "walking") return new Set(this.state.spent);

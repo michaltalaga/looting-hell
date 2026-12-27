@@ -1,5 +1,6 @@
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";
+import { heightOf } from "../../../domain/battle/point";
 
 /** Centres are told apart by their place rounded to this share of a metre. */
 const KEY_SCALE = 50;
@@ -77,5 +78,5 @@ export function latticeOf(space: GridSpace, most: number, keeps: (cell: FoundCel
 
 /** A cell's centre as a key: the same cell reached another way has the same one. */
 export function keyOf(at: Point): string {
-  return `${Math.round(at.x * KEY_SCALE)},${Math.round(at.z * KEY_SCALE)}`;
+  return [at.x, at.z, heightOf(at)].map((metres) => Math.round(metres * KEY_SCALE)).join();
 }

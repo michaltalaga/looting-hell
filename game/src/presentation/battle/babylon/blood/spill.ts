@@ -1,5 +1,6 @@
 import { findBattleFighter } from "../../../../domain/battle/battleState";
 import type { Point } from "../../../../domain/battle/point";
+import { heightOf as heightOver } from "../../../../domain/battle/point";
 import type { TacticalSessionEvent } from "../../../../domain/battle/tacticalEvents";
 import type { StageFrame } from "../../boardStage";
 import type { FighterFigure, Spillage } from "../../fighterFigure";
@@ -27,7 +28,7 @@ export function spillOf(event: TacticalSessionEvent, { state, figureOf }: StageF
   const striker = findBattleFighter(state, event.attackerId);
   // From a striker out of sight, it goes the way of a blow to the face.
   const away = striker ? stepOf(hurt.at.x - striker.at.x, hurt.at.z - striker.at.z) : stepOf(-hurt.facing.x, -hurt.facing.z);
-  return { from: { x: hurt.at.x, y: height * STRUCK_AT, z: hurt.at.z }, away, wounds: event.wounds, of: figure.spills ?? BLOOD };
+  return { from: { x: hurt.at.x, y: heightOver(hurt.at) + height * STRUCK_AT, z: hurt.at.z }, away, wounds: event.wounds, of: figure.spills ?? BLOOD };
 }
 
 /** A step of 1 this way. */

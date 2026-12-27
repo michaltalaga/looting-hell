@@ -8,6 +8,7 @@ import type { PropDefinition } from "../../domain/model/battlefield";
 import type { Spot } from "../dom/coverings";
 import type { Sight } from "./boardSight";
 import type { FighterFigure } from "./fighterFigure";
+import type { StoreysInView } from "./storeysInView";
 
 /** What a click on the board landed on. */
 export type Picked = { readonly fighterId: BattleFighterId } | { readonly doorId: DoorId } | { readonly ground: Point } | null;
@@ -22,6 +23,8 @@ export interface StageFrame {
   readonly bound: readonly Point[];
   /** Whether to see into every house, not only into those with somebody inside: their tops are off. */
   readonly looksInside?: boolean;
+  /** Which storey of the houses is shown, and so what is in view; the ground unless said otherwise. */
+  readonly storeys?: StoreysInView;
   readonly props: readonly PropDefinition[];
   readonly sideIndex: (sideId: string) => number;
   readonly figureOf: (fighter: BattleFighter) => FighterFigure | null;
@@ -51,9 +54,9 @@ export interface BoardStage {
   render(): void;
   /** The fighter a click at these canvas pixels landed on, or else the door, or the spot on the board, or nothing. */
   pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked;
-  /** The spot on the board under these canvas pixels, or null off the board. */
+  /** The spot on the board under these canvas pixels, on the storey shown or on stairs, or null off the board. */
   groundPoint(x: number, y: number, width: number, height: number): Point | null;
-  /** The ground under these canvas pixels, beyond the board's edges too, or null where the picture shows none. */
+  /** The ground under these canvas pixels, or what is as high as the storey shown, beyond the board's edges too, or null where the picture shows none. */
   groundAt(x: number, y: number, width: number, height: number): Point | null;
   /** Where these fighters' heads are on a canvas of this size, or another part of them. */
   screenSpots(fighters: readonly BattleFighter[], width: number, height: number, part?: BodyPart): readonly ScreenSpot[];

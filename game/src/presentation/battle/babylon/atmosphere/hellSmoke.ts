@@ -81,6 +81,10 @@ export class HellSmoke {
     this.dome.scaling.setAll(radius);
   }
 
+  setShown(isShown: boolean): void {
+    this.dome.setEnabled(isShown);
+  }
+
   update(seconds: number): void {
     this.time = (this.time + seconds) % CLOCK_TURN;
     this.material.setFloat("time", this.time);

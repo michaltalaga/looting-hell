@@ -1,8 +1,10 @@
 import { Color3, Constants, Matrix, MeshBuilder, StandardMaterial } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
 import type { FootLight } from "../footLight";
+import { reachOf } from "../footLight";
 import { poolSpot } from "./atmosphere/softSpots";
 import { InstanceBatch } from "./instanceBatch";
+import { lyingOn } from "./leaning";
 
 /** How far from a fighter's middle their light reaches, in metres, at its full strength and as it goes out. */
 const REACH = { full: 1.35, out: 0.85 };
@@ -33,9 +35,10 @@ export class FootPools {
 
   draw(lights: readonly FootLight[]): void {
     this.pools.begin();
-    for (const { at, colour, strength } of lights) {
-      const reach = REACH.out + (REACH.full - REACH.out) * strength;
-      this.pools.add(Matrix.Scaling(reach, 1, reach).multiply(Matrix.Translation(at.x, LIFT, at.z)), Color3.FromHexString(colour).toLinearSpace().scale(BRIGHTEST * strength));
+    for (const light of lights) {
+      const { at, rise, colour, strength } = light;
+      const reach = reachOf(light, REACH);
+      this.pools.add(Matrix.Scaling(reach, 1, reach).multiply(lyingOn(at, rise, LIFT)), Color3.FromHexString(colour).toLinearSpace().scale(BRIGHTEST * strength));
     }
     this.pools.finish();
   }

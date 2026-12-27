@@ -20,7 +20,7 @@ const LAMP_RANGE = 9;
 /** A lamp's brightness on a pitch-black board; it fades as the board gets brighter. */
 const LAMP_INTENSITY = 1.6;
 
-/** The board drawn: its ground, its scenery and its lamps. */
+/** The board drawn: its ground, its scenery and its lamps. From its cellars only those are seen. */
 export class BoardView {
   private readonly scene: Scene;
   private readonly ground: BoardGround;
@@ -57,6 +57,7 @@ export class BoardView {
 
   /** Moves what moves on the board on by so many seconds: the parts of its houses. */
   follow(seen: HousesSeen, seconds: number): void {
+    this.ground.setShown(seen.level >= 0);
     this.scenery.follow(seen, seconds);
   }
 

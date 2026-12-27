@@ -5,9 +5,8 @@ import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";
 import { heightOf, metresBetween, metresFromWay, partWay } from "../../../domain/battle/point";
 import type { Stairs } from "../../../domain/battle/storeys";
-import { A_HAIR, floorUnder, levelOf } from "../../../domain/battle/storeys";
+import { A_HAIR, floorUnder, heightOn, levelOf } from "../../../domain/battle/storeys";
 import { HEX_ACROSS } from "../hexLattice";
-import { heightOn } from "../hexPlaces";
 
 /** How near somebody walks past what stands on the board, from their middle to its edge, in metres. The middle of an open cell is never nearer (`HexLattice.under`). */
 const BESIDE_THINGS = 0.34;
