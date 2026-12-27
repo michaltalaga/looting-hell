@@ -1,6 +1,7 @@
 import { expect } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { homeForWarband } from "../../../src/domain/model/home";
+import type { TrialFigures } from "../../../src/presentation/battle/trialFigure";
 import type { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import { CampStage } from "../../../src/presentation/camp/babylon/campStage";
 import type { PicturePart } from "../../../src/presentation/camp/babylon/roadCamera";
@@ -24,6 +25,8 @@ interface Setting {
   /** Who the player saw dead and hurt there last, by their ids. */
   readonly seen?: { readonly dead?: Iterable<string>; readonly hurt?: Iterable<string> };
   readonly chance?: number;
+  /** Whom its people are drawn as: in full quality unless told otherwise. */
+  readonly figures?: TrialFigures;
   /** What everybody looks like, where that has no part in what is looked at. */
   readonly figureOf?: CampLook["figureOf"];
   /** The part of the picture that nothing is laid over. */
@@ -33,8 +36,8 @@ interface Setting {
 }
 
 /** A warband's camp as the game sets it up, only never drawn, and what may be built there. */
-export function campStageOf(warbandId: string, { scene, library }: ReturnType<typeof sceneOfModels>, { still = () => true, seen, chance, figureOf, clear = ALL_OF_IT, stir = NOTHING }: Setting = {}) {
-  const usual = campLooks().lookFor(warbandId);
+export function campStageOf(warbandId: string, { scene, library }: ReturnType<typeof sceneOfModels>, { still = () => true, seen, chance, figures, figureOf, clear = ALL_OF_IT, stir = NOTHING }: Setting = {}) {
+  const usual = campLooks(figures).lookFor(warbandId);
   const look: CampLook = figureOf ? { ...usual, figureOf } : usual;
   const { improvements } = homeForWarband(LOOTING_HELL.home, warbandId);
   const plan = layRoad(improvements.map(({ id }) => ({ id, heals: Boolean(look.lifeAt(id).beds) })));

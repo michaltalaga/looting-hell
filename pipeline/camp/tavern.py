@@ -107,7 +107,7 @@ def gaping_jaw_3() -> Prop:
     parts += shingled(((3.0, 2.8, 3.55), (5.9, 2.8, 3.45)), ((3.0, -1.6, 2.45), (5.9, -1.6, 2.4)), 6, "shingle", 290, 0.06, 6, ((2, 3),)) + [beam((3.3, -1.2, 2.55), (5.8, -1.2, 2.5), 0.15, 0.13, "dark_wood", 300, cuts=1)]
     parts += [part for index, x in enumerate((3.85, 5.0)) for part in keg((x, 1.2, 0), 310 + index * 10, True, 0, 2.4)] + boards((3.4, -0.35, 1.02), (0, 0.55, 0), (2.1, 0, 0), 3, 0.06, "wood", 335) + boards((3.45, -0.32, 0.05), (2.0, 0, 0), (0, 0, 0.95), 9, 0.04, "dark_wood", 340)
     parts += [part for index, x in enumerate((3.7, 4.3, 4.75, 5.2)) for part in tankard((x, -0.15, 1.05), 352 + index * 2)] + [part for index, x in enumerate((3.7, 4.2, 5.2)) for part in hung((x, -1.15, 2.5), ham(360 + index, 0.9), 0.12, 364 + index)]
-    parts += merry(-2.9, -2.1, 370, 14) + [part for x, seed in ((-1.8, 420), (1.8, 430), (4.6, 440)) for part in hung((x, -0.72 if x < 3 else -1.3, 3.5 if x < 3 else 2.5), lantern((0, 0, 0), seed, 1.2), 0.24, seed + 8)]
+    parts += merry(-2.85, -1.65, 370, 12) + [part for x, seed in ((-1.8, 420), (1.8, 430), (4.6, 440)) for part in hung((x, -0.72 if x < 3 else -1.3, 3.5 if x < 3 else 2.5), lantern((0, 0, 0), seed, 1.2), 0.24, seed + 8)]
     parts += chimney_stack(-1.9, 2.6, 5.0, 8.0, 450, 0.85) + skulls([(-1.4, -3.0, 0.14), (1.5, -2.9, 0.13), (1.75, -2.65, 0.12), (-1.65, -2.75, 0.12)], 460, 0.28) + lantern_post((-4.0, -1.0), 2.8, 470, -1)
     parts += [remains.rag(((-0.75, -0.76, 4.12), (0.75, -0.76, 4.12)), 0.8, "red_cloth", 480, 7, 3, 0.05)]
     stains = (Stain("soot", (0, 0.1, 3.4), (1.2, 0.9, 0.9)), Stain("blood", (0, -2.1, 0.3), (1.2, 0.8, 0.5)), Stain("soot", (-1.9, 2.6, 7.8), (0.8, 0.8, 0.8)), Stain("blood", (4.3, -1.1, 0.3), (0.7, 0.4, 0.3)))

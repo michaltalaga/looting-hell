@@ -7,7 +7,7 @@ import type { Stance } from "./performer";
 import type { RoundedWay } from "./roundedWay";
 import type { Track } from "./takingTurns";
 import { LOOKS } from "./takingTurns";
-import { standing } from "./walking";
+import { HANDS_COME_DOWN, standing } from "./walking";
 
 /** The two who carry a stretcher: one goes before it, one after. */
 export interface Bearers<T> {
@@ -81,8 +81,6 @@ const THERE = 0.004;
 const ASIDE = { step: 0.45, lasts: 1.3 } as const;
 /** How long they take to bend down to a stretcher and to lift it, how long to set it down, how long it takes to go down into a grave, and how long they take to stand up again, in seconds. */
 const TAKES = { bending: 1.4, lifting: 1.7, lowering: 1.7, sinking: 3.4, rising: 1.4 } as const;
-/** Their hands come down to their sides for so long, in seconds, before they take up what they hold: it would swing round with their arms. */
-const HANDS_COME_DOWN = 0.4;
 /** From when on, as a share of setting it down, the stretcher stands by itself; until then, as they lift it. */
 const LETS_GO = 0.8;
 /** The ropes it went down by fall in after it within so many seconds. */

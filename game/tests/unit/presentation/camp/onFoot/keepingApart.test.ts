@@ -95,6 +95,13 @@ describe("walking clear of everybody", () => {
     expect(goes(0, 3.55)).toBeGreaterThan(HARDLY);
   });
 
+  it("is excused what somebody stood in only as they come out of it, not where they turn back into it", () => {
+    const before = roundRoom(0.3, 1.8).map((slice) => ({ ...slice, from: { x: -3, z: -0.5 }, to: { x: 3, z: -0.5 } }));
+    const goes = (...way: readonly [x: number, z: number][]) => touchesOn(glideAlong({ x: 0, z: 0, heading: 0 }, way.map(([x, z]) => ({ x, z })), { rounds: 1 }), SLIM, [before]);
+    expect(goes([0, 0.45], [3, 3])).toBeLessThan(HARDLY);
+    expect(goes([0, 0.45], [0.2, 0.05], [3, 3])).toBeGreaterThan(HARDLY);
+  });
+
   it("goes round a fence, however much room there is over it", () => {
     const fence = { from: { x: -1, z: 0 }, to: { x: 1, z: 0 }, clear: 0.6 };
     const steps = clearSteps(walker, goer(SLIM), from, to, [], { fences: [fence] });

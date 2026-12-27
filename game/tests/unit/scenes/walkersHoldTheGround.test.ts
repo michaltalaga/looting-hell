@@ -30,7 +30,7 @@ const SHARP_BENDS = { from: { x: 0, z: 0, heading: -3 }, way: [{ x: 1.81, z: -1.
 /** There is more than one way to step along a way: so many of them are looked at. */
 const TRIED = 3;
 /** How near to where somebody was bound they end, in metres, and to the way they are to face, in radians. */
-const ENDS = { near: 0.13, faces: 0.13 };
+const ENDS = { near: 0.001, faces: 0.001 };
 /** The body never darts: it gets no faster than this share of the pace it walks at, though it swings round the foot it stands on as it turns. */
 const FASTEST = 1.7;
 /** On a straight way its pace is even: over any such time, in seconds, between these shares of the one in the middle, so it never stops for a moment from one step to the next. */

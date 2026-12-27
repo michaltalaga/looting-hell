@@ -11,6 +11,9 @@ import { placed, STROLL } from "./rooms";
 /** Whoever has to step back from something before they turn round goes so far, or further, in metres. */
 export const STEPS_BACK = [0.2, 0.3, 0.4, 0.5, 0.6] as const;
 
+/** Whoever had their hands full has them come down to their sides for so long, in seconds, before they take up what they hold: it would swing round with their arms, or come out of what they were at. */
+export const HANDS_COME_DOWN = 0.4;
+
 /** Works out how somebody may step along a way, the likeliest first, each as it is asked for, and null each time none has been found yet: how they go about, which way they turn at its end, in degrees, where they pass before they come to it, with nothing in the way there, and whether they go straight ahead, wherever aside of its end that brings them. */
 export type Walker = (id: string, from: Standing, way: readonly GroundPoint[], how: { readonly gait: Gait; readonly turn: number; readonly past: readonly GroundPoint[]; readonly isStraight?: boolean }) => Iterable<readonly Footing[] | null>;
 
@@ -44,6 +47,9 @@ export function backwards(walker: Walker, id: string, from: Standing, far: numbe
     return { ...step, x: there.x + across * cos + along * sin, z: there.z - across * sin + along * cos, heading: heading + there.heading - ends.heading };
   });
 }
+
+/** Steps up to a place right before somebody. */
+export const stepsUp = (walker: Walker, id: string, from: Standing, to: Standing, gait: Gait): readonly Footing[] => firstOf(walker(id, from, [to], { gait, turn: to.turn, past: [] }));
 
 /** The likeliest of the ways to step somewhere. */
 function firstOf(steps: ReturnType<Walker>): readonly Footing[] {

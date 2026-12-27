@@ -82,7 +82,7 @@ export function surfaceOf(meshes: readonly AbstractMesh[], placesOf: (mesh: Abst
 }
 
 /** Where a mesh is drawn: in one place, or in each that its copies stand in. */
-function everyPlaceOf(mesh: AbstractMesh): readonly Matrix[] {
+export function everyPlaceOf(mesh: AbstractMesh): readonly Matrix[] {
   const own = mesh.computeWorldMatrix(true);
   return mesh instanceof Mesh && mesh.thinInstanceCount > 0 ? mesh.thinInstanceGetWorldMatrices().map((copy) => copy.multiply(own)) : [own];
 }

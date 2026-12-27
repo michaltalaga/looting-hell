@@ -1,5 +1,7 @@
 import { eased } from "../../../domain/shares";
+import { turnOf } from "../turning";
 import type { BakedBody, ClipRows } from "./bakedBody";
+import { endingAt } from "./endingAt";
 import { feetOf, strideIn } from "./stride";
 
 /** What is worked out of a walk, this many times a second. */
@@ -105,6 +107,7 @@ export function* walksAlong(legs: Legs, from: Placed, corners: readonly Spot[], 
   const shortest = far < stride / 4 ? LENGTHS.least : LENGTHS.shortest;
   const ends = Math.atan2(goal.x - before.x, goal.z - before.z);
   const [along, across] = [Math.sin(ends), Math.cos(ends)];
+  const ended = (footings: readonly Footing[]) => (isStraight ? footings : [...beginning, ...endingAt({ ...goal, heading: gait.heading }, footings.slice(beginning.length))]);
   let best: { readonly footings: readonly Footing[]; readonly by: number } | null = null;
   let isFound = false;
   // Whoever never had to look the other way would walk just the same again.
@@ -126,7 +129,7 @@ export function* walksAlong(legs: Legs, from: Placed, corners: readonly Spot[], 
       if (!best || by < best.by) best = { footings, by };
       if (by < NEAR_ENOUGH) {
         [isFound, endsThere] = [true, true];
-        yield footings;
+        yield ended(footings);
         break;
       }
       // Whoever fell short takes longer steps the next time, and whoever ended beside it aims as far to its other side.
@@ -135,7 +138,7 @@ export function* walksAlong(legs: Legs, from: Placed, corners: readonly Spot[], 
     }
     if (!endsThere) yield null;
   }
-  if (!isFound && best) yield best.footings;
+  if (!isFound && best) yield ended(best.footings);
 }
 
 /**
@@ -383,9 +386,6 @@ class Walk {
     return this.spin * PASSES;
   }
 }
-
-/** A turn the shorter way round, in radians. */
-const turnOf = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 /** How far ahead such a push takes a body. */
 const ahead = ({ before, after }: Push) => before.z - after.z;

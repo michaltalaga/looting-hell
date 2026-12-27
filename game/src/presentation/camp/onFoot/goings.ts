@@ -19,7 +19,7 @@ import type { Takes, Track } from "./takingTurns";
 import { APART, HERE, LOOKS, taking, Turns } from "./takingTurns";
 import { BED_MOVES, besideBed, getsInto, getsOutOf, goesDown, isLow, isLying, SIDES, standsUp } from "./upAndDown";
 import type { Side } from "./upAndDown";
-import { backwards, endOf, standing, stays, STEPS_BACK, walks } from "./walking";
+import { backwards, endOf, HANDS_COME_DOWN, standing, stays, STEPS_BACK, stepsUp, walks } from "./walking";
 import type { Walker } from "./walking";
 import type { Obstacle } from "./wayRound";
 import { apart } from "./wayRound";
@@ -53,6 +53,8 @@ type Bound = Placement & Pick<Errand, "goes">;
 
 /** So many ways to somebody's place are tried in a second, and before that as many rooms are measured: each takes a few ms, so that is about one for every picture. */
 const TRIES_A_SECOND = 60;
+/** After so many ways tried in vain from or to one more spot beside the likeliest, the next is tried: there are ten of them, and others wait to be sent meanwhile. */
+const ELSEWHERE_IN_VAIN = 5;
 const triesIn = (seconds: number): number => Math.max(1, Math.round(seconds * TRIES_A_SECOND));
 /** Those who come in together wait for their turn in rows of so many before where one comes in, so far apart, in metres. */
 const COMING_IN = { perRow: 5, rows: 6, apart: 1.3 } as const;
@@ -434,8 +436,8 @@ export class Goings {
       const there = poseIn(bound);
       const goes = waits && !lent;
       const shown = [there, ...(goes ? [performer.at(this.now).pose] : [])];
-      const turnsOnTheSpot = goes && shown.some((pose) => isLow(pose) || isLying(pose));
-      const all = [...shown.filter((pose) => !isLying(pose)).map((pose) => [byItself(pose)]), ...(goes ? [this.walksOf(bound)] : []), ...(turnsOnTheSpot ? [EMPTY_HANDED] : [])];
+      const isEmptyHanded = goes && shown.some((pose) => isLow(pose) || isLying(pose) || !pose.holds);
+      const all = [...shown.filter((pose) => !isLying(pose)).map((pose) => [byItself(pose)]), ...(goes ? [this.walksOf(bound)] : []), ...(isEmptyHanded ? [EMPTY_HANDED] : [])];
       return all.filter((poses) => this.paths.rooms.knows?.(id, poses) === false).map((poses) => ({ id, poses }));
     });
   }
@@ -579,9 +581,10 @@ export class Goings {
         if (!likeliest || touchesOn(likeliest.footings, room, leaving) > 0) return null;
         best = likeliest;
       }
-      best = yield* bestOf(ways, best, () => this.isDue(by));
+      best = yield* bestOf(ways, best, () => this.isDue(by), touched.length > 0 ? ELSEWHERE_IN_VAIN : undefined);
       if (!best || best.touches <= HARDLY || this.isDue(by)) break;
       touched = touchedOn(best.footings, room, taken, best.since, this.paths.fences?.()).map(({ at }) => at);
+      yield;
     }
     return best;
   }
@@ -589,15 +592,14 @@ export class Goings {
   /** Where somebody may get to their feet, if they aren't on them yet, and where they may go down in their place, the likeliest first: there may be room to stand on a side of a bed, but no way out from there. */
   private endsTried(bound: Bound, from: Stance, place: Stance, past: readonly GroundPoint[], isUnderWay: boolean): readonly Ends[] {
     const { id } = bound;
-    const [room, taken] = [this.paths.rooms(id, this.walksOf(bound)), this.takenBut(id)];
+    const [room, taken, fences] = [this.paths.rooms(id, this.walksOf(bound)), this.takenBut(id), this.paths.fences?.()];
     const turnsOnTheSpot = [...(isUnderWay ? [] : [from]), place].some(({ pose }) => isLow(pose) || isLying(pose));
-    const all = (turnsOnTheSpot ? SHUFFLES : SHUFFLES.slice(0, 1)).flatMap((shuffles) => {
-      // Whoever has got up turns to where they go, and to where they sit down once they have come there.
-      const toTurn = turnsOnTheSpot ? turning(this.paths.rooms(id, EMPTY_HANDED), shuffles) : room;
-      const ups = isUnderWay || past.length > 0 ? [{ by: from, acts: [] }] : getsUpFrom(from, place, toTurn, taken, this.paths.fences?.());
-      return goesDownTo(place, past.at(-1) ?? from, toTurn, taken).flatMap((down) => ups.map((up) => ({ up, down })));
-    });
-    return all.filter((ends, index) => all.findIndex((other) => isSameStart(other.up, ends.up) && isSamePlace(other.down.by, ends.down.by)) === index);
+    // Whoever has got up turns to where they go, and to where they sit down once they have come there.
+    const toTurn = turnsOnTheSpot ? SHUFFLES.map((shuffles) => turning(this.paths.rooms(id, EMPTY_HANDED), shuffles)) : [room];
+    const ups = isUnderWay || past.length > 0 ? [{ by: from, acts: [] }] : toTurn.flatMap((turns) => getsUpFrom(from, place, turns, taken, this.gaitOf(bound), fences));
+    const downs = toTurn.flatMap((turns) => goesDownTo(place, past.at(-1) ?? from, turns, taken, fences));
+    const isFirst = <T>(isAlike: (one: T, other: T) => boolean) => (one: T, index: number, all: readonly T[]) => all.findIndex((other) => isAlike(other, one)) === index;
+    return downs.filter(isFirst(isSameEnd)).flatMap((down) => ups.filter(isFirst(isSameStart)).map((up) => ({ up, down })));
   }
 
   /** Ways from where somebody has got to their feet, `past` these places, to where they go down, the likeliest first; null each time none has been found yet. */
@@ -606,8 +608,12 @@ export class Goings {
     const { walker } = this.paths;
     const gait = this.gaitOf(goes.bound);
     const goer = { id, room: this.paths.rooms(id, this.walksOf(goes.bound)), gait };
-    const first = ends.up.stepsBack ? backwards(walker, id, ends.up.by, ends.up.stepsBack, gait) : [];
-    for (const tried of stepsTried(walker, goer, ends.up.by, ends.down.by, this.metBy(goes), { fences: this.paths.fences?.(), past, first })) yield tried && { ...ends, ...tried };
+    const { up, down } = ends;
+    const first = up.stepsBack ? backwards(walker, id, up.by, up.stepsBack, gait) : [];
+    // Those steps were work enough for one picture.
+    if (up.stepsBack) yield null;
+    const last = (from: Standing) => (down.stepsUpTo ? stepsUp(walker, id, from, down.stepsUpTo, gait) : []);
+    for (const tried of stepsTried(walker, goer, up.by, down.by, this.metBy(goes), { fences: this.paths.fences?.(), past, first, last })) yield tried && { ...ends, ...tried };
   }
 
   /** What somebody who takes so much room as they go has to go round: these things, beds, and everybody else in their place, whether or not they are back there yet. */
@@ -701,6 +707,8 @@ interface GetsUp {
 interface GoesDown {
   readonly by: Standing;
   readonly acts: (there: Standing) => readonly Act[];
+  /** The place they step up to from there, straight ahead, where what stands right before it leaves no room to turn in it. */
+  readonly stepsUpTo?: Standing;
 }
 
 interface Ends {
@@ -711,37 +719,49 @@ interface Ends {
 /** Somebody's steps from where they have got to their feet to where they go down. */
 interface WayThere extends Tried, Ends {}
 
-/** Whether a way may be clearer for getting up or going down elsewhere: only where it is near there that it touches something, in these spots. */
-const mayHelp = ({ up, down }: Ends, best: Ends, touched: readonly GroundPoint[]): boolean =>
-  [
-    ...(isSameStart(up, best.up) ? [] : [best.up.by]),
-    ...(isSamePlace(down.by, best.down.by) ? [] : [best.down.by]),
-  ].some((end) => touched.some((spot) => apart(spot, end) < NEAR_AN_END));
+/** Whether a way may be clearer for getting up elsewhere, or for going down elsewhere: only where it is near there that it touches something, in these spots. One is tried at a time, as neither makes the other any clearer. */
+function mayHelp({ up, down }: Ends, best: Ends, touched: readonly GroundPoint[]): boolean {
+  const [isOtherStart, isOtherEnd] = [!isSameStart(up, best.up), !isSameEnd(down, best.down)];
+  const end = isOtherStart ? best.up.by : best.down.by;
+  return isOtherStart !== isOtherEnd && touched.some((spot) => apart(spot, end) < NEAR_AN_END);
+}
 
 const isSamePlace = (one: Standing, other: Standing): boolean => one.x === other.x && one.z === other.z && one.turn === other.turn;
 
 const isSameStart = (one: GetsUp, other: GetsUp): boolean => isSamePlace(one.by, other.by) && one.stepsBack === other.stepsBack;
 
+const isSameEnd = (one: GoesDown, other: GoesDown): boolean => isSamePlace(one.by, other.by);
+
 /** How somebody may get to their feet from whatever they do, clear of everything, the likeliest first: there are two sides to a bed. */
-function getsUpFrom(stance: Stance, bound: GroundPoint, room: Room, taken: readonly Room[], fences?: readonly Obstacle[]): readonly GetsUp[] {
+function getsUpFrom(stance: Stance, bound: GroundPoint, room: Room, taken: readonly Room[], gait: Gait, fences?: readonly Obstacle[]): readonly GetsUp[] {
   if (isLying(stance.pose)) return sidesOf(stance, bound, room, taken).map(({ side, place }) => ({ by: place, acts: getsOutOf(stance, side, place, stance.pose.raised) }));
-  if (!isLow(stance.pose)) return leavesFrom(stance, room, taken, fences);
+  if (!isLow(stance.pose)) return leavesFrom(stance, room, taken, gait, fences);
   const { place } = standsBy(stance, room, taken);
   return [{ by: place, acts: [standsUp(stance, place)] }];
 }
 
-/** How somebody sets off who is on their feet, the likeliest first: at once, unless they have more room to turn a step back, or that step first, no further than they need to, or as far as they have room. */
-function leavesFrom(stance: Standing, room: Room, taken: readonly Room[], fences?: readonly Obstacle[]): readonly GetsUp[] {
-  const behind = STEPS_BACK.map((far) => besideOf(stance, { x: 0, out: -far, turn: 0 }));
-  const [here, near, far] = [[stance], behind, behind.toReversed()].map((places) => firstFree(places, turning(room, SHUFFLES[0]), taken, fences)) as [FreePlace, FreePlace, FreePlace];
-  const atOnce = here.free < 0 && near.free > here.free ? [] : [{ by: stance, acts: [] }];
-  return [...atOnce, ...[near, far].map(({ place }) => ({ by: stance, acts: [], stepsBack: apart(stance, place) }))];
+/** How somebody sets off who is on their feet, the likeliest first: at once, unless they have more room to turn a step back, or that step first. Whoever had their hands full and takes up what they hold as they go lets them come down first. */
+function leavesFrom(stance: Stance, room: Room, taken: readonly Room[], gait: Gait, fences?: readonly Obstacle[]): readonly GetsUp[] {
+  const { atOnce, behind } = stepsBehind(stance, room, taken, fences);
+  const acts = stance.pose.holds || !gait.stands.holds ? [] : [stays(standing(stance, { ...POSES.stand, holds: false }), HANDS_COME_DOWN)];
+  return [...(atOnce ? [{ by: stance, acts }] : []), ...behind.map(({ far }) => ({ by: stance, acts, stepsBack: far }))];
+}
+
+/** Whether somebody may turn right where they stand, or in their place, as they have no more room a step behind it; and how far such a step may take them, the likeliest first: no further than they need to, or as far as they have room, or anything between. */
+function stepsBehind(at: Standing, room: Room, taken: readonly Room[], fences?: readonly Obstacle[]): { readonly atOnce: boolean; readonly behind: readonly { readonly by: Standing; readonly far: number }[] } {
+  const steps = STEPS_BACK.map((far) => ({ far, by: besideOf(at, { x: 0, out: -far, turn: 0 }) }));
+  const places = steps.map(({ by }) => by);
+  const [here, near, furthest] = [[at], places, places.toReversed()].map((all) => firstFree(all, turning(room, SHUFFLES[0]), taken, fences)) as [FreePlace, FreePlace, FreePlace];
+  const likely = [near, furthest].map(({ place }) => steps.find(({ by }) => by === place) as (typeof steps)[number]);
+  return { atOnce: here.free >= 0 || near.free <= here.free, behind: [...new Set([...likely, ...steps])] };
 }
 
 /** Where somebody may walk to who is bound for a place, the likeliest first. */
-function goesDownTo(place: Stance, from: GroundPoint, room: Room, taken: readonly Room[]): readonly GoesDown[] {
+function goesDownTo(place: Stance, from: GroundPoint, room: Room, taken: readonly Room[], fences?: readonly Obstacle[]): readonly GoesDown[] {
   if (isLying(place.pose)) return sidesOf(place, from, room, taken).map(({ side, place: by }) => ({ by, acts: (there) => getsInto(place, side, there) }));
-  return [isLow(place.pose) ? { by: standsBy(place, room, taken).place, acts: (there) => [goesDown(there, place)] } : { by: place, acts: () => [] }];
+  if (isLow(place.pose)) return [{ by: standsBy(place, room, taken).place, acts: (there) => [goesDown(there, place)] }];
+  const { behind } = stepsBehind(place, room, taken, fences);
+  return [{ by: place, acts: () => [] }, ...behind.map(({ by }) => ({ by, acts: () => [], stepsUpTo: place }))];
 }
 
 /** The sides of a bed to get in or out on: first the one with more room, or, with room enough on both, where one needn't step far aside, and the one nearer to where one comes from or goes to. */

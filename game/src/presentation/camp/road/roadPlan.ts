@@ -64,8 +64,8 @@ const ROAD_STEPS = 8;
 const HEALER: Omit<RoadPlot, "id"> = { x: -13.2, z: 5.2, turn: 38, scale: 1 };
 /** The plots up the road, on its right and left in turn: where the first is, how far on the next, how far from the road, how much nearer it each one is, how far its front turns to the viewer, and how much larger each is drawn. */
 const ROADSIDE = { from: 23, apart: 6.7, off: 10.6, drawIn: 0.35, turned: 24, growth: 0.04 } as const;
-/** Ground made level for a building: flat this far from its middle, and sloping back into the hill by this far. */
-const LEVELLED = { flat: 3.8, until: 8 } as const;
+/** Ground made level for a building: flat this far from its middle, nearly as far as the largest one reaches, and sloping back into the hill by this far, where the next one's begins. */
+const LEVELLED = { flat: 4.6, until: 8.8 } as const;
 
 /** Lays the camp out along its road, its buildings in the order given, the healer's by the gathering place. */
 export function layRoad(buildings: readonly RoadsideBuilding[]): RoadPlan {

@@ -1,6 +1,6 @@
 """The bonesetter's: where what is broken gets sawn off or pulled straight."""
 import remains
-from part import Part, Prop, Stain, lathe, moved, pole, turned
+from part import Part, Prop, Stain, all_moved, lathe, moved, pole, turned
 from tents import cloth_between, pennant, ridge_tent
 from things import CLAY, blade, candles, hung, lantern, lantern_post, skulls, table
 from forms import limb
@@ -17,6 +17,13 @@ def operating_table(x: float, y: float, seed: int) -> list[Part]:
     leg = sculpted([limb([(0, 0, 0), (0.03, -0.02, 0.32), (0.0, 0.0, 0.62)], [0.075, 0.060, 0.045], CLAY, "meat"), limb([(0, 0, 0.60), (0.12, -0.04, 0.70)], [0.045, 0.030], CLAY, "meat", melt=0.03), limb([(0, 0, -0.02), (0.0, 0.0, -0.10)], [0.024, 0.026], CLAY, "bone", melt=0.01)], 0.024, 150, (x - 0.55, y - 0.70, 0.22), turned((14, 12, 0)), seed=seed + 32)
     made += [moved(part, (x - 0.55, y - 0.72, 0)) for part in tub] + [leg]
     return made
+
+
+def sawing_block(x: float, y: float, seed: int) -> list[Part]:
+    """A leg on a block, where the bonesetter saws standing to its left: as high as the blade then goes, and as the hand that holds it down."""
+    block = [lathe([(0.215, 0.0), (0.185, 0.07), (0.17, 0.42), (0.18, 0.81), (0.165, 0.84), (0.0, 0.845)], "wood", 9, (0.06, 0, 0), seed=seed, rough=0.02), band(0.184, (0.06, 0, 0.68), 0.045, 0.009, sides=9)]
+    leg = sculpted([limb([(0, -0.30, 0.925), (0, -0.05, 0.925), (0.02, 0.13, 0.905), (0, 0.33, 0.895)], [0.085, 0.080, 0.058, 0.040], CLAY, "meat"), limb([(0, 0.33, 0.895), (0.05, 0.42, 0.960)], [0.040, 0.026], CLAY, "meat", melt=0.03), limb([(0, -0.30, 0.925), (0, -0.39, 0.922)], [0.026, 0.030], CLAY, "bone", melt=0.01)], 0.022, 220, seed=seed + 1)
+    return all_moved([*block, leg], (x, y, 0))
 
 
 def drying(start: tuple[float, float, float], end: tuple[float, float, float], count: int, seed: int) -> list[Part]:
@@ -42,11 +49,11 @@ def sign(x: float, y: float, high: float, seed: int) -> list[Part]:
 def bonesetter_1() -> Prop:
     """One tent, its front open on the table."""
     parts = ridge_tent((0, 0.35), 1.75, 1.85, 1.45, 3.1, "sailcloth", 1)
-    parts += operating_table(0.0, -0.75, 60) + sign(-1.95, -1.95, 2.7, 100)
+    parts += operating_table(0.0, -0.75, 60) + sawing_block(0.72, -2.15, 140) + sign(-1.95, -1.95, 2.7, 100)
     parts += hung((0.0, -1.30, 2.95), lantern((0, 0, 0), 110), 0.35, 118)
     parts += drying((1.80, -1.45, 1.9), (3.25, -0.2, 1.8), 4, 120) + [beam((3.25, -0.2, 0), (3.25, -0.2, 1.95), 0.09, 0.09, "dark_wood", 130, cuts=1, ends=("sawn", "sharp"))]
     parts += skulls([(-1.45, -1.95, 0.12), (1.45, -1.75, 0.12)], 132)
-    stains = (Stain("blood", (0, -0.75, 0.85), (0.8, 0.5, 0.25)), Stain("blood", (1.5, -1.3, 0.5), (0.4, 0.5, 0.6)), Stain("blood", (-0.7, -1.5, 1.2), (0.4, 0.4, 0.5)), Stain("soot", (0, -1.4, 3.0), (0.5, 0.7, 0.4)))
+    stains = (Stain("blood", (0, -0.75, 0.85), (0.8, 0.5, 0.25)), Stain("blood", (0.72, -2.2, 0.76), (0.35, 0.35, 0.4)), Stain("blood", (1.5, -1.3, 0.5), (0.4, 0.5, 0.6)), Stain("blood", (-0.7, -1.5, 1.2), (0.4, 0.4, 0.5)), Stain("soot", (0, -1.4, 3.0), (0.5, 0.7, 0.4)))
     return Prop(parts, 1024, mud=0.55, moss=0.1, shade_reach=0.7, stains=stains)
 
 
@@ -54,7 +61,7 @@ def bonesetter_2() -> Prop:
     """A hall of cloth over a timber porch, a second tent joined on for those who live through it."""
     parts = ridge_tent((-0.75, 0.55), 2.05, 2.15, 1.75, 3.9, "sailcloth", 1)
     parts += ridge_tent((2.55, 0.95), 1.25, 1.60, 1.25, 2.6, "bandage", 50)
-    parts += operating_table(-0.75, -0.95, 90) + sign(-3.0, -2.35, 3.2, 130)
+    parts += operating_table(-0.75, -0.95, 90) + sawing_block(0.15, -1.95, 220) + sign(-3.0, -2.35, 3.2, 130)
     # A porch on posts, a shelf of jars under it.
     parts += [beam((x, -2.55, 0), (x, -2.55, 2.55), 0.15, 0.15, "dark_wood", 140 + index, cuts=1) for index, x in enumerate((-2.35, 0.85))]
     parts += [beam((-2.65, -2.55, 2.55), (1.15, -2.55, 2.55), 0.16, 0.14, "dark_wood", 143, cuts=2), cloth_between([(x, -1.45, 2.95 + 0.7 * (1 - abs(x + 0.75) / 2.2)) for x in (-2.7, -1.72, -0.75, 0.22, 1.2)], [(x, -2.95, 2.45 + 0.25 * (1 - abs(x + 0.75) / 2.2)) for x in (-2.7, -1.72, -0.75, 0.22, 1.2)], "red_stripes", 144, 3, 0.03, 0.05)]
@@ -63,7 +70,7 @@ def bonesetter_2() -> Prop:
     parts += hung((-0.75, -1.75, 3.35), lantern((0, 0, 0), 160, 1.2), 0.25, 168) + lantern_post((3.35, -2.15), 2.6, 170, -1)
     parts += drying((1.05, -2.45, 2.2), (3.25, -2.15, 2.1), 5, 180) + pennant((-0.75, -1.6, 4.45), 1.2, 190, "bandage") + skulls([(-2.4, -2.75, 0.13), (-2.15, -2.85, 0.12), (0.9, -2.8, 0.13)], 192)
     parts += [pole([(-2.35, -2.68, 2.1), (-2.35, -2.68, 0.75)], [0.015, 0.015], "iron", 3, seed=196), *remains.ribs((-2.35, -2.75, 1.55), 0.55, (0, 0, 0), 5, 197), remains.skull((-2.35, -2.76, 2.05), 0.25, (-4, 0, 6), True, 200, seed=199)]
-    stains = (Stain("blood", (-0.75, -0.95, 0.9), (0.9, 0.55, 0.3)), Stain("blood", (-1.6, -1.7, 0.7), (0.5, 0.5, 0.7)), Stain("blood", (2.4, -0.8, 0.6), (0.5, 0.5, 0.5)), Stain("soot", (-0.75, -1.6, 3.6), (0.5, 0.7, 0.5)))
+    stains = (Stain("blood", (-0.75, -0.95, 0.9), (0.9, 0.55, 0.3)), Stain("blood", (0.15, -2.0, 0.76), (0.35, 0.35, 0.4)), Stain("blood", (-1.6, -1.7, 0.7), (0.5, 0.5, 0.7)), Stain("blood", (2.4, -0.8, 0.6), (0.5, 0.5, 0.5)), Stain("soot", (-0.75, -1.6, 3.6), (0.5, 0.7, 0.5)))
     return Prop(parts, 1024, mud=0.55, moss=0.1, shade_reach=0.8, stains=stains)
 
 

@@ -615,6 +615,36 @@ describe("going to another place in the camp", () => {
     expect(leaves(across(-0.45), across(1))).toBeCloseTo(0.3, 1);
   });
 
+  it("has whoever is to stand right before a thing turn a step behind that place where turning in it leaves no room, and step up to it straight ahead", () => {
+    const wide = roundRoom(0.15, 1.8).map((slice) => ({ ...slice, from: { x: -0.4, z: 0 }, to: { x: 0.4, z: 0 } }));
+    const across = roundRoom(0.1, 1).map((slice) => ({ ...slice, from: { x: -0.6, z: -0.3 }, to: { x: 0.6, z: -0.3 } }));
+    const comes = (...things: readonly Room[]) => {
+      const goings = camp({ rooms: () => wide, things: () => things });
+      goings.settle({ villagers: [], fighters: [at("a", "stand", 6, 0.3)], beds: [] }, null);
+      goings.settle({ villagers: [], fighters: [at("a", "stand", 0, 0)], beds: [] }, COMES_IN);
+      const seen = watch(goings, ["a"]).of("a");
+      expect(goings.isInPlace("a")).toBe(true);
+      expect(jumps(seen)).toBeLessThan(JUMP);
+      return seen[seen.findLastIndex(({ turn }) => Math.abs(turn) > 10) + 1]!.z;
+    };
+    expect(comes()).toBeCloseTo(0, 1);
+    expect(comes(across)).toBeGreaterThan(0.15);
+  });
+
+  it("has whoever had their hands full let them come down before they take up what they hold and go", () => {
+    const goings = camp();
+    const settle = (doing: Doing, x: number) => goings.settle({ villagers: [], fighters: [at("a", doing, x, 0)], beds: [] }, COMES_IN);
+    settle("rummage", 0);
+    watch(goings, ["a"]);
+    settle("rummage", 5);
+    const seen = watch(goings, ["a"]).of("a");
+    const goes = seen.findIndex(({ x }) => x > 0.01);
+    const [holds, isDown] = [seen.findIndex(({ pose }) => pose.holds), seen.findIndex(({ pose }) => pose.clip === POSES.stand.clip)];
+    expect(goes - isDown).toBeGreaterThan(5);
+    expect(holds).toBeGreaterThanOrEqual(goes - 1);
+    expect(seen.at(-1)!.pose.holds).toBe(false);
+  });
+
   it("has whoever makes room for somebody go as if they weren't there yet", () => {
     const goings = camp();
     const settle = (goes: boolean) => goings.settle({ villagers: [], fighters: [at("a", "stand", 0, goes ? 8 : 0), at("b", "stand", goes ? 0 : 6, goes ? 0.3 : 0)], beds: [] }, goes ? COMES_IN : null);

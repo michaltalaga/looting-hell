@@ -48,25 +48,34 @@ describe("room to walk up to every place that somebody goes round to", () => {
       };
       await settled();
       const things = models.names.map(thingNamed);
+      // Everybody goes round at a pace of their own, so whoever turns at one of their places may do so beside anybody at any of theirs.
+      const stands: (Present & { readonly stop: number })[] = [];
+      const turns: typeof stands = [];
       await atEachStop(whereabouts, settled, async (stop, isLookedAt) => {
         const cast = castNow();
         await drawn.load(crowd.poses.flatMap(({ held }) => held));
         const others = drawn.now(crowd).map((one, index) => present(cast[index]!.id, one));
         // Whoever strikes or stirs something has to stand over it, and whoever goes down there steps back from it first.
         const come = cast.filter(({ id, pose }) => whereabouts.rounds.has(id) && isLookedAt(id) && !TOOL_AT_WORK.has(pose.clip) && !isLow(pose));
+        stands.push(...others.filter(({ name }) => isLookedAt(name)).map((one) => ({ ...one, stop })));
         const inPlace = (pose: Pose, turned: number) => {
           crowd.show(come.map((one) => ({ ...one, turn: one.turn + turned, pose, flows: false })));
           crowd.update(0);
           return drawn.now(crowd).map((one, index) => present(come[index]!.id, one));
         };
+        const turned = come.map(({ id }) => ({ name: id, stop, body: new Set<number>() }));
         WALKS.forEach((pose, step) => {
           overlaps.look(`level ${level}, place ${stop}`, inPlace(pose, 0), things);
-          // People are kept clear of altogether, as whoever goes on from there turns round right beside them.
-          for (const { name, body } of inPlace(pose, (step * 360) / WALKS.length)) {
-            for (const other of others) if (other.name !== name && shared(body, other.body) > 0) tooNear.add(`${name} to ${other.name} at level ${level}, place ${stop}`);
-          }
+          inPlace(pose, (step * 360) / WALKS.length).forEach(({ body }, index) => {
+            for (const cube of body) turned[index]!.body.add(cube);
+          });
         });
+        turns.push(...turned);
       });
+      // People are kept clear of altogether, as whoever goes on from there turns round right beside them.
+      for (const one of turns) {
+        for (const other of stands) if (other.name !== one.name && shared(one.body, other.body) > 0) tooNear.add(`${one.name} at place ${one.stop} to ${other.name} at place ${other.stop}, level ${level}`);
+      }
     }
     expect(overlaps.all).toEqual([]);
     expect([...tooNear]).toEqual([]);
