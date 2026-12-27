@@ -31,7 +31,7 @@ They used to stand wherever a screen had room: far left, far right or in the mid
 - **The way on is in the bottom right corner**, the last thing there and the largest on the screen; a shorter way to the same place (Quick battle) stands before it.
 - **In a battle** the bottom right corner holds the action of the moment: End activation, or Pause while the band walks freely. Retreat stands alone at the top, so nobody ends a battle by a slip. On a phone the band's portraits have the foot of the screen, and the button stands on them.
 - **What belongs to one of several things** stays with it (Continue under its band, Take it on its parchment), and so does the button of a box that asks for nothing else (Count the losses). Cards keep the same order along their own foot: back at the left, on at the right.
-- **Nothing that is pressed repeatedly to hurry** (Skip) stands where the next screen's way on will be.
+- **Nothing that is pressed repeatedly to hurry** (Skip) stands where the next screen's way on will be: after a battle Skip and the two speeds are at the left, and what is to be done is told in the middle, without a button.
 
 One component lays them out (`presentation/dom/ways.ts`), and every screen that is checked for its size is checked for this too (`tests/e2e/buttonPlaces.ts`).
 
