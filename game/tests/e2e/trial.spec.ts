@@ -387,6 +387,18 @@ test("dragging the board moves it, the right button turns it and the wheel goes 
   await expectDragToTakeNothing(page, "the battle");
 });
 
+/** The addresses of the pictures that the places to choose from are shown by, each of them there to see. */
+async function picturesOfPlaces(page: Page): Promise<string[]> {
+  const places = page.getByRole("button", { name: /^Place/ });
+  await places.click();
+  const pictures = page.getByRole("group", { name: "Places" }).locator("img");
+  await expect(pictures).toHaveCount(PLACES);
+  await expectPicturesShown(pictures);
+  const addresses = await pictures.evaluateAll((all) => all.map((picture) => (picture as HTMLImageElement).src));
+  await places.click();
+  return addresses;
+}
+
 test("the battlefield turns bright and grimdark again while the battle and the camera stay as they are", async ({ page }) => {
   const battle = await openTrial(page);
   const mood = (name: string) => page.getByRole("group", { name: "Mood of the battlefield" }).getByRole("button", { name });
@@ -395,20 +407,18 @@ test("the battlefield turns bright and grimdark again while the battle and the c
   await page.getByTestId("battlefield").focus();
   await holdUntilMoved(page, "KeyE", tag, PERSPECTIVE);
   const moved = await whereItStops(page, tag);
-  for (const [name, folder] of [["Bright", "bright"], ["Grimdark", "grimdark"]] as const) {
+  const grim = await picturesOfPlaces(page);
+  for (const [name, inAddress] of [["Bright", "bright"], ["Grimdark", "grimdark"]] as const) {
     await mood(name).click();
     await framesDrawn(page);
     await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
     await expect(mood(name)).toHaveAttribute("aria-pressed", "true");
-    await expect(page).toHaveURL(new RegExp(`mood=${folder}`));
+    await expect(page).toHaveURL(new RegExp(`mood=${inAddress}`));
     await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND);
     expect(apart(await middleOf(tag), moved), name).toBeLessThanOrEqual(1);
     // The other places are shown as they would look.
-    await page.getByRole("button", { name: /^Place/ }).click();
-    const pictures = page.getByRole("group", { name: "Places" }).locator(`img[src*="/${folder}/"]`);
-    await expect(pictures).toHaveCount(PLACES);
-    await expectPicturesShown(pictures);
-    await page.getByRole("button", { name: /^Place/ }).click();
+    const pictures = await picturesOfPlaces(page);
+    expect(pictures.filter((picture) => grim.includes(picture)), name).toEqual(name === "Grimdark" ? grim : []);
   }
 });
 

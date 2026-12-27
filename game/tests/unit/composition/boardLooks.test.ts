@@ -23,13 +23,13 @@ const bothWays = boardLooks(SOURCES, { setting, depths: [PIXELS_FLAT, PIXELS_IN_
 describe("the hex battle's looks", () => {
   it("are pixel art in three sizes and the smooth 3D, each with a picture", () => {
     expect(looks.map((look) => look.id)).toEqual(["pixel-2", "pixel-3", "pixel-4", "3d"]);
-    for (const look of looks) expect(inPublic(look.picture as string), look.id).toBe(true);
+    for (const look of looks) expect(look.picture, look.id).toContain(`/${look.id}.webp`);
   });
 
   it("offer each size of pixel with perspective too, beside the one without, where a page asks for both", () => {
     expect(bothWays.map((look) => look.id)).toEqual(["pixel-2", "pixel-2-perspective", "pixel-3", "pixel-3-perspective", "pixel-4", "pixel-4-perspective", "3d"]);
     expect(new Set(bothWays.map((look) => look.name)).size).toBe(bothWays.length);
-    for (const look of bothWays) expect(inPublic(look.picture as string), look.id).toBe(true);
+    for (const look of bothWays) expect(look.picture, look.id).toContain(`/${look.id}.webp`);
   });
 
   it("each make a stage of their own", () => {

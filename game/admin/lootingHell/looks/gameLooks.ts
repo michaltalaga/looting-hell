@@ -10,7 +10,6 @@ import { drawnForTheViewer } from "../../../src/presentation/battle/babylon/draw
 import { litForTheViewer } from "../../../src/presentation/battle/babylon/fighterLight.ts";
 import type { FighterLightFactory } from "../../../src/presentation/battle/babylon/fighterLight.ts";
 import { perspectiveFrom } from "../../../src/presentation/battle/babylon/pixel/pixelLens.ts";
-import { TEXTURE_FOLDER } from "../../../src/presentation/battle/babylon/surfaceTextures.ts";
 import { TexturedSurfaces } from "../../../src/presentation/battle/babylon/texturedSurfaces.ts";
 import type { StageDressFactory } from "../../stage/smoothLook.ts";
 import { smoothLook } from "../../stage/smoothLook.ts";
@@ -20,7 +19,7 @@ import { pixelLook } from "./pixelLook.ts";
 /** Figures lit, and scenery textured, by the same code as in the battle's 3D look. */
 const litBy = (fighterLight: FighterLightFactory): StageDressFactory => (scene, camera) => {
   const light = fighterLight(scene, camera);
-  const surfaces = new TexturedSurfaces(scene, TEXTURE_FOLDER, new FlatSurfaces(scene));
+  const surfaces = new TexturedSurfaces(scene, new FlatSurfaces(scene));
   return {
     body: (mesh) => light.body(mesh),
     held: (mesh) => light.held(mesh),

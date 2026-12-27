@@ -1,8 +1,4 @@
-# How long a browser keeps the site's files (Cloudflare reads this file). A built file's name changes with its content,
-# so it is kept for good and never asked about again; the rest keep their names, so they are used at once and looked up again in the background.
+# How long a browser keeps the site's files (Cloudflare reads this file). Those in assets/ have names that change with their content,
+# so they are kept for good and never asked about again. Anything else is asked about each time, as an old copy would be shown with new code.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
-/textures/*
-  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
-/title/*
-  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000

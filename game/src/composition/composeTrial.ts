@@ -27,10 +27,11 @@ import { TRIAL_BANDS, TRIAL_WEAPONS } from "../themes/trialBattle/trialBands";
 import { TRIAL_TERRAINS } from "../themes/trialBattle/trialTerrains";
 import { gridOf } from "./battlefieldProviders";
 import type { LookSources, Setting3D } from "./boardLooks";
-import { boardLooks, BOARD_PICTURES, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "./boardLooks";
+import { boardLooks, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "./boardLooks";
 import type { ComposedTactics } from "./composeTactics";
 import { composeTactics } from "./composeTactics";
 import { GAME_LOOKS } from "./gameLooks";
+import { lookPicture } from "./lookPictures";
 import { DRAWN_SQUARES, pixelStyleId } from "./pixelSizes";
 import { TRIAL_FIGURES } from "./trialFigures";
 
@@ -42,8 +43,6 @@ export const MOST_A_SIDE = 50;
 export const FIRST_TRIAL_LOOK = "3d";
 /** What in the address picks the size of the bands, the place and its mood. */
 export const TRIAL_CHOICES = { size: "fighters", place: "place", mood: "mood" } as const;
-/** Where the places' pictures, taken in the trial itself, are served from. */
-const PLACE_PICTURES = "/textures/places";
 
 /** How the places can be shown: made grim at dusk, or bright, with every detail in plain sight. */
 export type TrialMood = "grimdark" | "bright";
@@ -51,7 +50,7 @@ export const TRIAL_MOODS: readonly MoodChoice<TrialMood>[] = [{ id: "grimdark", 
 
 /** The places on offer, each with its picture in this mood. */
 export function trialPlaces(mood: TrialMood): readonly PlaceChoice[] {
-  return TRIAL_TERRAINS.map(({ id, name }) => ({ id, name, picture: `${PLACE_PICTURES}/${mood}/${id}.webp` }));
+  return TRIAL_TERRAINS.map(({ id, name }) => ({ id, name, picture: lookPicture(`places/${mood}/${id}`) }));
 }
 
 /** The trial battle's theme: the game's own scenery and weapons, with the figures on trial for its bands, in one of its places. */
@@ -91,7 +90,7 @@ const drawnInHell = (light: HellLight): Setting3D => adriftInHell({ ...light, gr
 const FIGURES_IN: ReadonlyMap<string, TrialFigures> = new Map(GAME_LOOKS.map(({ id, figures }) => [id, TRIAL_FIGURES[figures]]));
 /** The pixel look that is offered a second time with the figures made by script alone, to compare them with those sculpted for pixels. */
 const COMPARED_LOOK = "pixel-3";
-const OLD_FIGURES = { id: `${COMPARED_LOOK}-old-figures`, name: "Pixel 3 old figures", picture: `${BOARD_PICTURES}/${COMPARED_LOOK}-old-figures.webp` } as const;
+const OLD_FIGURES = { id: `${COMPARED_LOOK}-old-figures`, name: "Pixel 3 old figures", picture: lookPicture(`boards/${COMPARED_LOOK}-old-figures`) } as const;
 /** The game's looks in pixel art with figures of their own, each by the look here that draws in such pixels: that one is offered once more with those figures. */
 const WITH_OTHER_FIGURES = GAME_LOOKS.flatMap((look) => (look.manner === "pixel art" && look.figures !== "pixel" ? [{ ...look, drawnAs: `${pixelStyleId(look.squares)}${PIXELS_IN_PERSPECTIVE.id}` }] : []));
 
@@ -110,7 +109,7 @@ function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper): r
   return [
     ...looks.map((look) => drawing(look, FIGURES_IN.get(look.id) ?? TRIAL_FIGURES.pixel)),
     ...looks.filter(({ id }) => id === COMPARED_LOOK).map((look) => ({ ...drawing(look, TRIAL_FIGURES.pixelByScript), ...OLD_FIGURES })),
-    ...WITH_OTHER_FIGURES.flatMap(({ id, name, figures, drawnAs }) => looks.filter((look) => look.id === drawnAs).map((look) => ({ ...drawing(look, TRIAL_FIGURES[figures]), id, name, picture: `${BOARD_PICTURES}/${id}.webp` }))),
+    ...WITH_OTHER_FIGURES.flatMap(({ id, name, figures, drawnAs }) => looks.filter((look) => look.id === drawnAs).map((look) => ({ ...drawing(look, TRIAL_FIGURES[figures]), id, name, picture: lookPicture(`boards/${id}`) }))),
   ];
 }
 
