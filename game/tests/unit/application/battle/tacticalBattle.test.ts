@@ -32,6 +32,8 @@ const ahead = (battle: TacticalBattle): Point => {
   const [first] = mine(battle) as [BattleFighter];
   return { x: first.at.x, z: first.at.z + 5 };
 };
+/** The band's first look round: whoever can be seen from the edge already is sighted now, not once the band has set off, which would stop it. */
+const lookRound = (battle: TacticalBattle) => battle.frame(FRAME);
 /** Puts one of the enemy right next to one of the player's fighters, and tells where. */
 function putBeside(battle: TacticalBattle, fighter: BattleFighter, enemy: BattleFighter): Point {
   const { session } = battle["deps"];
@@ -57,6 +59,7 @@ describe("walking about before a fight", () => {
 
   it("sends everybody picked where the player clicks, all at once, and shows where they are bound until they are there", () => {
     const { battle, view } = open();
+    lookRound(battle);
     battle.handle({ type: "pointAtCell", at: ahead(battle) });
     expect(view.last.fighters.every((card) => card.standing === "underWay")).toBe(true);
     expect(battle.bound).toHaveLength(mine(battle).length);
@@ -114,6 +117,7 @@ describe("walking about before a fight", () => {
 
   it("stops while the player has paused it, and takes their orders meanwhile", () => {
     const { battle, view } = open();
+    lookRound(battle);
     battle.handle({ type: "pause", paused: true });
     expect(view.last.turn).toBe("Paused");
     battle.handle({ type: "pointAtCell", at: ahead(battle) });

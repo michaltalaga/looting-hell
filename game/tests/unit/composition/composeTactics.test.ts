@@ -99,6 +99,8 @@ describe("the pace chosen for battles", () => {
       let pace = paces[0] as Pace;
       const { battle } = composeTactics({ roster, view: { show: () => {} }, random: new SeededRandom(1), pace: () => pace, finish: () => {} });
       battle.start();
+      // Whoever can be seen from the edge already is sighted before the walk, which that would stop.
+      battle.frame(FRAME);
       const walker = () => battle.state.battle.fighters.find((fighter) => fighter.sideId === PLAYER)!;
       battle.handle({ type: "chooseFighter", fighterId: walker().id });
       battle.handle({ type: "pointAtCell", at: { x: walker().at.x, z: walker().at.z + 6 } });

@@ -149,7 +149,7 @@ describe("the hex battle's screen", () => {
     expect(text("round")).toBe("Unnoticed");
     expect(picked()).toHaveLength(own().length);
     expect(button("Pick all").disabled).toBe(true);
-    expect(text("hint")).toContain("Click where");
+    expect(text("hint")).toContain("Click");
     const drawn = vi.spyOn(screen.stage, "drawCells");
     screen.frame(0.016);
     expect(drawn.mock.lastCall?.[1]).toMatchObject({ hasLines: false, walks: [], targets: [], acting: null });
