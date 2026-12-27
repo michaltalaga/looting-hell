@@ -2,7 +2,7 @@ import type { AbstractMesh } from "@babylonjs/core";
 import { Matrix } from "@babylonjs/core";
 import { expect } from "vitest";
 import type { HeldPart } from "../../../src/presentation/battle/fighterFigure";
-import type { CastMember } from "../../../src/presentation/camp/babylon/campBand";
+import type { CastMember } from "../../../src/presentation/camp/babylon/band/cast";
 import { turnOf } from "../../../src/presentation/camp/babylon/campModels";
 import { inHands } from "../../../src/presentation/camp/road/campLook";
 import type { CampFigure, CampLook } from "../../../src/presentation/camp/road/campLook";

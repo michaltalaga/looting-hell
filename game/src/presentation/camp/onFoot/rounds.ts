@@ -1,9 +1,8 @@
 import { fractionOf } from "../../battle/fraction";
 import type { Arrangement, Placement } from "../road/arrangeBand";
 import type { Doing, Stop } from "../road/gathering";
-import { SAME_PLACE } from "./goings";
+import { isSamePlace } from "./samePlace";
 import type { Goings } from "./goings";
-import { apart } from "./wayRound";
 
 /** How long somebody stays at one place before they go on to the next, in seconds: never twice as long, and nobody as long as another. */
 const STAYS = { least: 14, most: 34 } as const;
@@ -115,7 +114,7 @@ export class Rounds {
     const at = this.at.get(id) ?? 0;
     const was = before?.stops[at];
     // Their places may be others now, such as when somebody else is hurt.
-    const isSame = (stop: Stop | undefined) => stop !== undefined && stop.doing === was?.doing && apart(stop, was) < SAME_PLACE;
+    const isSame = (stop: Stop | undefined) => stop !== undefined && stop.doing === was?.doing && isSamePlace(stop, was);
     const now = !was || isSame(stops[at]) ? at : stops.findIndex(isSame);
     this.at.set(id, stops[now] ? now : 0);
     return { stops, round: goesRound.length, gone: before?.gone ?? 0, stays: before?.stays ?? this.stayOf(id, 0) * fractionOf(id), asked: before?.asked.filter((stop) => stop < stops.length) ?? [] };
