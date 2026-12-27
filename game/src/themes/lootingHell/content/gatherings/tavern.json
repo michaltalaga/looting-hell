@@ -96,7 +96,7 @@
       "turn": 30,
       "doing": "stand",
       "round": [
-        { "x": 10.9, "z": 4.9, "turn": 135, "doing": "hang-up" },
+        { "x": 10.72, "z": 4.72, "turn": 135, "doing": "hang-up" },
         { "x": -2.9, "z": -6.0, "turn": 20, "doing": "fold-arms" }
       ]
     },

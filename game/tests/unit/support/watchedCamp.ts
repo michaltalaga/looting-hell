@@ -17,8 +17,8 @@ const readModel = (url: string) => Promise.resolve(new Uint8Array(readFileSync(j
 /** So many are in the band, and so many of them are hurt where some are. */
 export const BAND = 12;
 export const HURT = 3;
-/** How often everybody is looked at, in seconds, and how long they are given to get to their places, at most. */
-const LOOK = 0.2;
+/** How often everybody is looked at, in seconds (`LOOK=0.05` finds brushes that last too short for this), and how long they are given to get to their places, at most. */
+const LOOK = Number(process.env["LOOK"] ?? 0.2);
 const LONG = 120;
 /** Whoever is this near to where they are bound, and moves no more, is there, in metres. */
 const THERE = 0.5;
