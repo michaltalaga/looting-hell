@@ -4,6 +4,7 @@ import type { CampStyles } from "../camp/campStyles";
 import type { MissionBoardView } from "../dom/board/missionBoardView";
 import type { Emit } from "../dom/elements";
 import { ARROW_ICON, actionButton, el, icon } from "../dom/elements";
+import { ways } from "../dom/ways";
 import "../camp/camp.css";
 import "./afterBattle.css";
 import type { AfterBattleListener } from "./afterBattleMoments";
@@ -59,8 +60,9 @@ export class AfterBattleScreen {
   private readonly sheet: OutcomeSheet;
   /** The part of the screen that is left for everybody. */
   private readonly room = el("div", { className: "after-battle-room", attrs: { "aria-hidden": "true" } });
+  /** What is told in the middle of its foot, and the buttons in its corners. */
   private readonly foot = el("div", { className: "after-battle-foot" });
-  private readonly speed: HTMLElement;
+  private readonly corners = el("div");
   private readonly fighters: WhoFought;
   private readonly takings: Takings;
   private readonly onward: HTMLButtonElement;
@@ -89,7 +91,7 @@ export class AfterBattleScreen {
     this.onward.append(icon(ARROW_ICON, 18));
     this.sheet = new OutcomeSheet(model, parts.quests);
     this.card = new PickedCard(model.cards, { setting: () => this.setting, mark: (picked) => this.fighters.mark(picked) });
-    this.speed = speedsOf(parts.pace, { chosen: () => this.hurry(), skip: () => this.skip() });
+    this.corners.append(ways({ left: [speedsOf(parts.pace, { chosen: () => this.hurry(), skip: () => this.skip() })], right: [] }));
     this.element = el(
       "section",
       { className: `screen after-battle${this.fighters.size < CROWD ? "" : " crowded"}`, attrs: { "data-testid": "after-battle", "aria-label": "After the battle" } },
@@ -97,8 +99,9 @@ export class AfterBattleScreen {
       this.room,
       el("div", { className: "after-battle-splash", attrs: { "aria-hidden": "true" } }, el("span", { className: "eyebrow" }, model.mission?.name ?? "The fight is over"), el("h1", { className: "heading" }, "After the battle")),
       this.sheet.element,
-      el("div", { className: "after-battle-bar" }, this.foot, this.speed),
+      this.foot,
       this.card.element,
+      this.corners,
     );
     this.closesCard();
     this.hurry();
@@ -333,17 +336,16 @@ export class AfterBattleScreen {
         return [el("p", { className: "after-battle-hint heading" }, "Choose a fallen fighter to learn their fate")];
       case "looting":
       case "learning":
-        return this.takings.unchested;
       case "known":
-        return [...this.takings.unchested, el("div", { className: "after-battle-onward" }, actionButton(this.model.details.open, this.emit, "other", "after-battle-details"), this.onward)];
+        return this.takings.unchested;
     }
   }
 
-  /** The way on is all that is left to click: a player at the keyboard is taken to it. */
+  /** The way on, in the corner that was empty until now, so that nobody leaves who meant to press Skip once more: a player at the keyboard is taken to it. */
   private giveWayOn(): void {
     this.sheet.nameSuccessor();
     const atKeyboard = this.element.contains(document.activeElement) && document.activeElement !== document.body;
-    this.speed.remove();
+    this.corners.replaceChildren(ways({ left: [actionButton(this.model.details.open, this.emit, "other")], right: [this.onward] }));
     if (atKeyboard) this.onward.focus({ preventScroll: true });
   }
 }

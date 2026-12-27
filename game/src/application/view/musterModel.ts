@@ -35,7 +35,6 @@ export function musterModel(state: CampaignState, context: CampaignContext, busy
     abilities: abilityCards(draft, state, context),
     fight: fightAction("Quick battle", { type: "fight" }, state, context, busy),
     fightOnBoard: fightAction(context.theme.skin.setOutLabel, { type: "fightOnBoard" }, state, context, busy),
-    back: { label: "Other missions", intent: { type: "goTo", phase: "board" }, enabled: !busy, reason: null },
     toCamp: { label: backHome(context), intent: { type: "goTo", phase: "camp" }, enabled: !busy, reason: null },
   };
 }

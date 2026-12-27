@@ -403,9 +403,7 @@ describe("muster screen", () => {
     const state = mustered(ctx, camp);
     const model = musterModel(state, ctx, false);
     expect(model.mission).toMatchObject({ missionId: state.missionId });
-    expect([model.back, model.toCamp].map(({ intent, enabled }) => [intent, enabled])).toEqual([[{ type: "goTo", phase: "board" }, true], [{ type: "goTo", phase: "camp" }, true]]);
-    const underWay = musterModel(state, ctx, true);
-    expect([underWay.back.enabled, underWay.toCamp.enabled]).toEqual([false, false]);
+    expect(model.toCamp).toMatchObject({ intent: { type: "goTo", phase: "camp" }, enabled: true });
     expect(model.costs.lines.map((line) => line.amount)).toEqual(["69 gold", "12 gold"]);
     expect(model.costs.total).toBe("81 gold");
     const fewer = musterModel(run(state, { type: "toggleMuster", fighterId: fighterNamed(state, "Fat Mayken").id }, ctx), ctx, false);
@@ -458,7 +456,7 @@ describe("muster screen", () => {
     const state = mustered(ctx, updateFighter(camp, matriarch.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }));
     expect(musterModel(state, ctx, true)).toMatchObject({
       fight: { enabled: false, reason: "The battle is under way." },
-      back: { enabled: false },
+      toCamp: { enabled: false },
     });
     expect(musterModel(state, ctx, false).choices[0]).toMatchObject({ enabled: false, recovering: true, note: "Misses 1 mission" });
     const empty = { ...state, musterSelection: [] };

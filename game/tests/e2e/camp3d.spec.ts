@@ -488,11 +488,6 @@ test("the player walks up to the board where the band gathers, reads the mission
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("missions-3d.png", { ...KIT_LAYOUT, ...DRAWN });
 
-  // Whoever thinks better of a mission is before the board again at once.
-  const take = async () => (await readMission(page)).getByRole("button", { name: "Take it" }).click();
-  await take();
-  await page.getByRole("button", { name: "Other missions" }).click();
-  await expect(board).toHaveAttribute("data-reading", "there", WALKED);
   // A click between the sheets, on the planks, is none beside the board; one beside it leads back, as its button does.
   await expect(board.getByRole("button", { name: "Back to camp" })).toBeVisible();
   const [one, next] = await board.locator("[data-mission]").evaluateAll((all) => all.map((sheet) => sheet.getBoundingClientRect()).map(({ left, right, top, height }) => ({ left, right, middle: top + height / 2 })));
@@ -506,7 +501,7 @@ test("the player walks up to the board where the band gathers, reads the mission
   // Straight back to the camp from picking a team, no board of missions is in the way.
   await scene(page).getByRole("button", { name: "Mission board" }).click();
   await expect(board).toHaveAttribute("data-reading", "there", WALKED);
-  await take();
+  await (await readMission(page)).getByRole("button", { name: "Take it" }).click();
   await page.getByRole("button", { name: "Back to camp" }).click();
   await expect(page.getByTestId("camp-screen")).toBeVisible();
   expect(await board.count()).toBe(0);

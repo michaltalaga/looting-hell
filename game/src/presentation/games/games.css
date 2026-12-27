@@ -49,7 +49,7 @@
   width: 100%;
   max-width: 1760px;
   margin: 0 auto;
-  padding: 18px 32px 20px;
+  padding: 18px 32px var(--ways-room);
   text-shadow: 0 1px 3px #000, 0 0 12px rgb(0 0 0 / 0.8);
 }
 /* The logo in the corner, and the heading beside it. */
@@ -68,14 +68,6 @@
   margin: auto;
   text-align: center;
   font-size: 1.3rem;
-}
-.games-actions {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 10px 18px;
 }
 .guest-note {
   display: flex;
@@ -158,25 +150,18 @@
   padding: 6px 0 8px;
 }
 
-/* How a new band starts: the choice, with what it means beside it. */
-/* Beside the way back, which stands in the middle as a player sees it, and under it in a window with no room there. */
+/* How a new band starts, in the corner a player finds empty: the choice, with what it means beside it. */
 .admin-tools.band-starts {
-  left: calc(50% + 100px);
+  right: var(--ways-aside);
+  bottom: var(--ways-below);
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px 14px;
-  max-width: calc(50% - 100px);
+  max-width: 60%;
 }
 .band-starts .option-switch {
   border: 0;
   background: none;
-}
-@media (max-width: 900px) {
-  .admin-tools.band-starts {
-    position: static;
-    flex-basis: 100%;
-    justify-content: center;
-    max-width: none;
-  }
 }
 
 /* On a wide window the page is the window, and only a crowd of warbands scrolls. */
@@ -198,7 +183,7 @@
     margin: 12px auto 0;
   }
   .games {
-    padding: 0 14px 28px;
+    padding: 0 14px var(--ways-room);
   }
   .troops {
     flex: none;
@@ -213,7 +198,7 @@
 @media (max-height: 760px) and (min-width: 601px) {
   .games {
     gap: 8px;
-    padding: 10px 32px 12px;
+    padding: 10px 32px var(--ways-room);
   }
   .troops {
     row-gap: 3px;
