@@ -1,19 +1,16 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Ray, Scene, Vector3 } from "@babylonjs/core";
+import { Ray, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh } from "@babylonjs/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { homeForWarband } from "../../../src/domain/model/home";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { CampStage } from "../../../src/presentation/camp/babylon/campStage";
 import type { CampView } from "../../../src/presentation/camp/road/campView";
 import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
 import { Whereabouts } from "../../../src/presentation/camp/road/whereabouts";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { building } from "../presentation/camp/campFixtures";
+import { sceneOfModels } from "../support/sceneOfModels";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
 const ASPECT = 16 / 9;
 /** Everywhere the player may go, and beyond, as the camp holds them: what is looked at, and from how far, which side and how high. */
 const [ALONG, ASIDE, AWAY, TURNS, TILTS] = [[-10, 5, 14, 23, 30, 37, 44, 51, 58, 68], [-15, -10, -5, 0, 5, 10, 15], [4, 11, 27], [-2, -0.5, 0.5, 2], [0, 0.4, 2]];
@@ -23,19 +20,7 @@ const CLEAR = 0.5;
 /** Long enough to be wherever they are bound. */
 const [FRAMES, A_WHILE] = [6, 1];
 
-let engine: NullEngine;
-let scene: Scene;
-let library: ModelLibrary;
-
-beforeAll(() => {
-  engine = new NullEngine();
-  scene = new Scene(engine);
-  library = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
-});
-afterAll(() => {
-  scene.dispose();
-  engine.dispose();
-});
+const { scene, library } = sceneOfModels(afterAll);
 
 /** Whether a mesh is part of a building. */
 function isOfBuilding(mesh: AbstractMesh): boolean {

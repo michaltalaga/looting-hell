@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { CreateGround, Matrix, NullEngine, Scene, Vector3 } from "@babylonjs/core";
+import { CreateGround, Matrix, Scene, Vector3 } from "@babylonjs/core";
 import type { Mesh } from "@babylonjs/core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { campLooks } from "../../../../src/composition/campLooks";
 import type { ClipRows } from "../../../../src/presentation/battle/babylon/bakedBody";
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
@@ -17,8 +15,8 @@ import { movesIn, POSES } from "../../../../src/presentation/camp/road/poses";
 import type { Pose } from "../../../../src/presentation/camp/road/poses";
 import { SPADEFUL } from "../../../../src/presentation/camp/road/graveWork";
 import { settle } from "./campFixtures";
+import { sceneOfModels } from "../../support/sceneOfModels";
 
-const PUBLIC = join(import.meta.dirname, "../../../../public");
 const LOOK = campLooks().lookFor("mad-megs-mob");
 const RIOTER = LOOK.figureOf({ recruitId: "rioter" })!;
 const STRETCHER = LOOK.models.stretcher;
@@ -28,25 +26,17 @@ const SPOT = 1;
 const LYING: Pose = { clip: "get-up", holds: true, raised: 0, at: 0 };
 const AT = { x: 3, z: 5, height: 2 };
 
-let engine: NullEngine;
 let scene: Scene;
-let spot: Mesh;
 let library: ModelLibrary;
+let spot: Mesh;
 let dress: ConstructorParameters<typeof CampBand>[2];
 let band: CampBand;
 
 beforeEach(() => {
-  engine = new NullEngine();
-  scene = new Scene(engine);
+  ({ scene, library } = sceneOfModels(onTestFinished));
   spot = CreateGround("spot", { width: SPOT, height: SPOT }, scene);
-  library = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
   dress = { fighters: { body: () => undefined, held: () => undefined }, footSpot: spot };
   band = new CampBand(scene, library, dress);
-});
-
-afterEach(() => {
-  scene.dispose();
-  engine.dispose();
 });
 
 /** The shadows under a fighter in this pose. */
@@ -278,11 +268,6 @@ describe("whoever marks a grave", () => {
   /** What the thing in the spade's model is called. */
   const SPADE = "plain";
   const BEARS = { ...BEARINGS.stone.gait.stands, at: 0 };
-  let library: ModelLibrary;
-
-  beforeEach(() => {
-    library = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
-  });
 
   /** Between which heights and how far from a place all is that is drawn of a model, with whoever has to do with it held so. */
   const drawnOf = async (model: string, member: Partial<CastMember>, from = AT) => {

@@ -1,6 +1,4 @@
-import { dirname, resolve } from "node:path";
 import { existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { comparisonColumns } from "../../../admin/editor/comparison.ts";
 import { asArray, idOf, isJsonObject, objectAt } from "../../../admin/editor/json.ts";
@@ -30,8 +28,8 @@ import { warbandOf } from "../../../src/themes/lootingHell/figures.ts";
 import type { WarbandFile } from "../../../src/themes/lootingHell/figures.ts";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme.ts";
 import { MemoryStore } from "./support.ts";
+import { GAME } from "../support/publicFiles.ts";
 
-const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const ruleset = standardRuleset();
 const check = themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS), problemsOfBattlefield);
 /** The way of making fighters the editor uses, as its composition root picks it. */

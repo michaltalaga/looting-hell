@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Scene } from "@babylonjs/core";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Scene } from "@babylonjs/core";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import { STROLL, WALKS } from "../../../src/presentation/camp/onFoot/rooms";
@@ -13,11 +11,10 @@ import { TOOL_AT_WORK } from "../support/atWork";
 import { atEachStop, campStageOf } from "../support/campStages";
 import type { Present } from "../support/overlaps";
 import { Overlaps, present } from "../support/overlaps";
+import { sceneOfModels } from "../support/sceneOfModels";
 import type { Solid } from "../support/solids";
 import { DrawnBand, shared, solidOf, surfaceOf } from "../support/solids";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
-const readModel = (url: string) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url))));
 /** Enough for somebody at every building's post, some of them hurt. */
 const BAND = 24;
 const HURT = 2;
@@ -28,12 +25,10 @@ const ASPECT = 1;
 let scene: Scene;
 let library: ModelLibrary;
 beforeEach(() => {
-  scene = new Scene(new NullEngine());
-  library = new ModelLibrary(scene, readModel);
+  ({ scene, library } = sceneOfModels(onTestFinished));
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  scene.getEngine().dispose();
 });
 
 /** Where somebody's place is too near to something, it is luck whether they come and go without a brush: it depends on which foot and arm happen to be ahead. So a whole round of steps is looked at in the very place. */

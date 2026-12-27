@@ -1,26 +1,21 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Scene } from "@babylonjs/core";
-import { expect, it } from "vitest";
+import { expect, it, onTestFinished } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { bodyPointsOf } from "../../../src/presentation/battle/babylon/bodyPoints";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import { BEARINGS, borneAs } from "../../../src/presentation/camp/onFoot/bearing";
 import type { Marker } from "../../../src/presentation/camp/road/cemetery";
 import { settle } from "../presentation/camp/campFixtures";
 import { Overlaps } from "../support/overlaps";
+import { sceneOfModels } from "../support/sceneOfModels";
 import { DrawnBand, solidOf } from "../support/solids";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
 /** Everything but the head. */
 const BELOW_THE_HEAD = /^(?!head)/;
 /** At how many moments of each move they are looked at: every tenth of a second or so. */
 const MOMENTS = 40;
 
 it.each(Object.keys(BEARINGS) as Marker[])("keeps the head clear of a %s, borne or set up", async (marker) => {
-  const scene = new Scene(new NullEngine());
-  const library = new ModelLibrary(scene, (url: string) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
+  const { scene, library } = sceneOfModels(onTestFinished);
   const look = campLooks().lookFor("mad-megs-mob");
   const borne = borneAs(look.markers);
   const band = new CampBand(scene, library, { fighters: { body: () => undefined, held: () => undefined }, footSpot: null }, borne);

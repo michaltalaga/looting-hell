@@ -1,19 +1,16 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Vector3 } from "@babylonjs/core";
+import { afterAll, describe, expect, it } from "vitest";
 import { obstaclesOf } from "../../../src/domain/battle/board";
 import type { Obstacle } from "../../../src/domain/battle/board";
 import { seenFrom, spotOf } from "../../../src/domain/battle/footprint";
 import type { Point } from "../../../src/domain/battle/point";
 import type { PropDefinition } from "../../../src/domain/model/battlefield";
 import { grimId, isGrimId } from "../../../src/presentation/battle/grimScenery";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { HEX_SIZE, HexLattice } from "../../../src/rules/battle/hexLattice";
 import { HexSeating } from "../../../src/rules/battle/hexSeating";
 import { BATTLEFIELD } from "../../../src/themes/lootingHell/battlefield";
+import { sceneOfModels } from "../support/sceneOfModels";
 
-const PROPS = join(import.meta.dirname, "../../../public/models/props");
 /** What of a model is in a fighter's way: more than a slab they'd step on, and less than what they'd walk under, in metres. */
 const IN_THE_WAY = { from: 0.12, to: 1.6 } as const;
 /** The room a fighter takes in the middle of a hex, as far out as this in metres. */
@@ -30,20 +27,7 @@ const PARTLY_EMPTY: ReadonlySet<string> = new Set(["ribcage", "lava-pool", "brok
 /** What shows its front to the player is turned one way alone. */
 const TO_THE_PLAYER = [180];
 
-let engine: NullEngine;
-let scene: Scene;
-let library: ModelLibrary;
-
-beforeAll(() => {
-  engine = new NullEngine();
-  scene = new Scene(engine);
-  library = new ModelLibrary(scene, (file) => Promise.resolve(new Uint8Array(readFileSync(join(PROPS, file)))));
-});
-
-afterAll(() => {
-  scene.dispose();
-  engine.dispose();
-});
+const { library } = sceneOfModels(afterAll);
 
 const lattice = new HexLattice({ width: 30, depth: 30 });
 const seating = new HexSeating(lattice);
@@ -85,7 +69,7 @@ function filled(outline: Stood, { width, depth }: PropDefinition["size"]): Stood
 /** The ground a prop's model, or the pool or stream the game draws in it, stands over. */
 async function stoodBy({ id, size, liquids, house }: PropDefinition): Promise<Stood> {
   const outline = new Stood();
-  const { meshes } = await library.get(`${id}.glb`);
+  const { meshes } = await library.get(`models/props/${id}.glb`);
   for (const mesh of meshes) {
     const world = mesh.computeWorldMatrix(true);
     const positions = mesh.getVerticesData("position") ?? [];

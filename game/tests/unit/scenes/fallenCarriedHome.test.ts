@@ -1,10 +1,6 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Scene } from "@babylonjs/core";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { homeForWarband } from "../../../src/domain/model/home";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { CampStage } from "../../../src/presentation/camp/babylon/campStage";
 import type { PersonsPlace } from "../../../src/presentation/camp/babylon/campStage";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
@@ -19,9 +15,9 @@ import { building, fighter } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
 import type { Solid } from "../support/campSolids";
 import { solidsOf, solidsOfBody } from "../support/campSolids";
+import { sceneOfModels } from "../support/sceneOfModels";
 import { Slides } from "../support/slides";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
 const BAND = 13;
 /** So many are brought home at once, at most. */
 const AT_ONCE = 6;
@@ -50,19 +46,7 @@ const HERE = 0.05;
 const DRAWING = Object.fromEntries(["spotlight", "ring", "stand", "openGround", "still", "paper", "stir", "strike", "update"].map((does) => [does, () => undefined]));
 const DRESS = { footSpot: null, fighters: { body: () => undefined, held: () => undefined, moves: () => undefined } };
 
-let engine: NullEngine;
-let scene: Scene;
-let library: ModelLibrary;
-
-beforeAll(() => {
-  engine = new NullEngine();
-  scene = new Scene(engine);
-  library = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
-});
-afterAll(() => {
-  scene.dispose();
-  engine.dispose();
-});
+const { scene, library } = sceneOfModels(afterAll);
 
 const isGrave = (mesh: string) => mesh.includes("grave");
 const edgesOf = ({ at }: Litter) => {

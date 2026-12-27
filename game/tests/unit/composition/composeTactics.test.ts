@@ -1,5 +1,3 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { TacticalViewModel } from "../../../src/application/battle/tactics/tacticalModel";
 import { encounterOf, previewMuster } from "../../../src/application/queries";
@@ -14,8 +12,8 @@ import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { PACES } from "../../../src/rules/battle/tactics/paces";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { context, mustered } from "../support/fixtures";
+import { isServed } from "../support/publicFiles";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
 const PLAYER = "south";
 const ENEMY = "north";
 const FRAME = 0.1;
@@ -132,7 +130,7 @@ describe("who fights on missions", () => {
     for (const figures of [TRIAL_FIGURES.smooth, TRIAL_FIGURES.pixel]) {
       const drawn = figures(figure ?? "");
       expect(drawn).not.toBeNull();
-      for (const model of [drawn!.body, ...drawn!.held.map((held) => held.model)]) expect(existsSync(join(PUBLIC, model)), model).toBe(true);
+      for (const model of [drawn!.body, ...drawn!.held.map((held) => held.model)]) expect(isServed(model), model).toBe(true);
     }
   });
 

@@ -1,9 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Scene } from "@babylonjs/core";
 import { expect, onTestFinished, vi } from "vitest";
 import type { WarbandType } from "../../../src/domain/model/warband";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
 import { building, fighter, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
@@ -11,10 +7,9 @@ import { arrived } from "./arrived";
 import { campStageOf } from "./campStages";
 import { CampWatch } from "./campWatch";
 import { Marching } from "./marching";
+import { sceneOfModels } from "./sceneOfModels";
 import { DrawnBand } from "./solids";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
-const readModel = (url: string) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url))));
 /** So many are in the band, and so many of them are hurt where some are. */
 export const BAND = 12;
 export const HURT = 3;
@@ -29,11 +24,9 @@ export const GO_FAR = 50;
 
 /** A warband's camp, where everybody is watched as they go about it: whoever goes through anybody or anything on the way, slides, or marches in step with somebody, is found. It is there for the test that asks for it. */
 export function watchedCamp({ id: warbandId, recruits }: WarbandType) {
-  const scene = new Scene(new NullEngine());
-  const library = new ModelLibrary(scene, readModel);
+  const { scene, library } = sceneOfModels(onTestFinished);
   onTestFinished(() => {
     vi.restoreAllMocks();
-    scene.getEngine().dispose();
   });
   const shown = vi.spyOn(CampBand.prototype, "show");
   const cast = () => shown.mock.lastCall![0];

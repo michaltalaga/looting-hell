@@ -1,7 +1,6 @@
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Blender } from "../../../admin/blender/blender.ts";
 import type { JsonObject } from "../../../admin/editor/json.ts";
@@ -10,8 +9,8 @@ import type { BattleFigure } from "../../../admin/lootingHell/wardrobe/battleFig
 import { FigureFiles } from "../../../admin/lootingHell/wardrobe/figureFiles.ts";
 import { figureMaker } from "../../../admin/lootingHell/wardrobe/figureMaker.ts";
 import { outfitJson } from "../../../admin/lootingHell/wardrobe/outfit.ts";
+import { GAME } from "../support/publicFiles.ts";
 
-const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const WARBAND = "src/themes/lootingHell/content/warbands/mad-megs-mob.json";
 const EQUIPMENT = "src/themes/lootingHell/content/equipment.json";
 const LIST = "src/themes/trialBattle/content/dressedFigures.json";

@@ -1,5 +1,3 @@
-import { existsSync, readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { LoadAssetContainerAsync, NullEngine, Scene } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { describe, expect, it } from "vitest";
@@ -20,9 +18,8 @@ import { CAMP_BUILDINGS, GATHERINGS } from "../../../src/themes/lootingHell/camp
 import { VILLAGERS } from "../../../src/themes/lootingHell/villagers";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { clipsOf } from "../admin/gameFiles";
+import { isServed, readModel } from "../support/publicFiles";
 
-const PUBLIC = fileURLToPath(new URL("../../../public/", import.meta.url));
-const isMade = (model: string) => existsSync(`${PUBLIC}${model}`);
 const looks = campLooks();
 const warbands = LOOTING_HELL.warbandTypes.map((warband) => ({ warband, look: looks.lookFor(warband.id), buildings: homeForWarband(LOOTING_HELL.home, warband.id).improvements }));
 const recruits = new Set(LOOTING_HELL.warbandTypes.flatMap((warband) => warband.recruits.map(({ id }) => id)));
@@ -36,16 +33,16 @@ const READER = { away: 3.6, shoulder: 0.45, behind: 0.2 };
 describe("what each warband's camp is made of", () => {
   it.each(warbands)("has every model $warband.id's camp shows: its buildings at every level, its scenery and its fighters", ({ warband, look, buildings }) => {
     const { gathering, roadside, models } = look;
-    for (const model of [...Object.values(models), ...[...gathering.scenery, ...roadside].map((scenery) => look.sceneryModel(scenery.model))]) expect(isMade(model), model).toBe(true);
+    for (const model of [...Object.values(models), ...[...gathering.scenery, ...roadside].map((scenery) => look.sceneryModel(scenery.model))]) expect(isServed(model), model).toBe(true);
     for (const { id, levels } of buildings) {
       for (const [index] of levels.entries()) {
         const model = look.buildingModel(id, index + 1);
-        expect(model !== null && isMade(model), `${id}, level ${index + 1}`).toBe(true);
+        expect(model !== null && isServed(model), `${id}, level ${index + 1}`).toBe(true);
       }
     }
     for (const { id } of warband.recruits) {
       const figure = look.figureOf({ recruitId: id });
-      expect(figure && [figure.body, figure.campClips ?? "no moves for the camp", ...figure.held.map(({ model }) => model)].every(isMade), id).toBe(true);
+      expect(figure && [figure.body, figure.campClips ?? "no moves for the camp", ...figure.held.map(({ model }) => model)].every(isServed), id).toBe(true);
     }
   });
 
@@ -70,7 +67,7 @@ describe("what each warband's camp is made of", () => {
     for (const { id, villager, figure } of everybody) {
       expect(villager?.sayings.length, id).toBeGreaterThan(1);
       expect(figure?.body, id).toContain(id);
-      expect(figure && [figure.body, figure.campClips ?? "no moves for the camp", ...figure.held.map(({ model }) => model)].every(isMade), id).toBe(true);
+      expect(figure && [figure.body, figure.campClips ?? "no moves for the camp", ...figure.held.map(({ model }) => model)].every(isServed), id).toBe(true);
     }
     // Two carry a stretcher when nobody in the band can.
     expect(look.gathering.villagers.filter(({ villager }) => look.villager(villager)?.lendsAHand).length).toBeGreaterThanOrEqual(2);
@@ -96,7 +93,7 @@ describe("what each warband's camp is made of", () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     const read = async (model: string | null) => {
-      const { meshes } = await LoadAssetContainerAsync(new Uint8Array(readFileSync(`${PUBLIC}${model}`)), scene, { pluginExtension: ".glb" });
+      const { meshes } = await LoadAssetContainerAsync(await readModel(model ?? "none"), scene, { pluginExtension: ".glb" });
       const [mesh] = meshes.filter((each) => each.getTotalVertices() > 0);
       return mesh ? piecesOf(mesh) : [];
     };
@@ -122,7 +119,7 @@ describe("what each warband's camp is made of", () => {
     if (!first) throw new Error("No warbands");
     for (const { id, kind } of LOOTING_HELL.loot) {
       const model = looks.lookFor(first.id).lootModel(id);
-      expect(kind === "currency" ? model === null : model !== null && isMade(model), id).toBe(true);
+      expect(kind === "currency" ? model === null : model !== null && isServed(model), id).toBe(true);
     }
   });
 
@@ -153,7 +150,7 @@ describe("what each warband's camp is made of", () => {
     if (!first || !recruit) throw new Error("No fighters");
     const figure = campLooks(undefined, [{ ...first, recruits: [{ ...recruit, figure: "hellhound" }] }]).lookFor(first.id).figureOf({ recruitId: recruit.id });
     expect(figure?.body).toContain("hellhound");
-    expect(isMade(figure?.body ?? "")).toBe(true);
+    expect(isServed(figure?.body ?? "")).toBe(true);
   });
 
   it("names only things there are: what one does, the groups one sits with, the fighters a building suits", () => {

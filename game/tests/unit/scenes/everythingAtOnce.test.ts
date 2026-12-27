@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Scene } from "@babylonjs/core";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { Scene } from "@babylonjs/core";
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import type { PersonsPlace } from "../../../src/presentation/camp/babylon/campStage";
@@ -13,10 +11,9 @@ import { building, fighter, YET_TO_FIGHT } from "../presentation/camp/campFixtur
 import { arrived } from "../support/arrived";
 import { campStageOf } from "../support/campStages";
 import { CampWatch } from "../support/campWatch";
+import { sceneOfModels } from "../support/sceneOfModels";
 import { DrawnBand } from "../support/solids";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
-const readModel = (url: string) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url))));
 /** How often everybody is looked at, in seconds. */
 const LOOK = 0.2;
 const ASPECT = 1;
@@ -38,12 +35,10 @@ const SECONDS = Number(process.env["CAMP_SECONDS"] ?? 80);
 let scene: Scene;
 let library: ModelLibrary;
 beforeEach(() => {
-  scene = new Scene(new NullEngine());
-  library = new ModelLibrary(scene, readModel);
+  ({ scene, library } = sceneOfModels(onTestFinished));
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  scene.getEngine().dispose();
 });
 
 /** Numbers from 0 to 1 that look drawn by lot, the same ones for a number every time. */

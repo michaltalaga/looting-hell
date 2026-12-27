@@ -1,13 +1,12 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Matrix, NullEngine, Scene, VertexBuffer } from "@babylonjs/core";
+import { Matrix, VertexBuffer } from "@babylonjs/core";
 import type { Mesh, TransformNode } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { BattleFighter } from "../../../src/domain/battle/battleState";
 import { COMPUTER_PAUSE } from "../../../src/application/battle/tactics/tacticalBattle";
 import { doneStriking, followingThrough, swinging } from "../../../src/domain/battle/blow";
 import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { FigureOrder } from "../../../src/presentation/battle/boardLook";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
 import { figureOf } from "../../../src/presentation/battle/fighterFigure";
@@ -17,6 +16,8 @@ import { pixelFigureOf } from "../../../src/presentation/battle/pixelFigure";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { boardOf, fighterOf, USUAL_STRIKE } from "../support/battleFixtures";
+import { sceneOfModels } from "../support/sceneOfModels";
+import { fileAt, readModel } from "../support/publicFiles";
 
 /** Half a body's thickness, in metres: a weapon that gets this far past its target's middle comes out behind it. */
 const HALF_A_BODY = 0.2;
@@ -30,12 +31,11 @@ const FRAME = 1 / 30;
 /** The clips a fighter plays standing or walking, when it isn't falling. */
 const STAYING = new Set(["idle", "walk", "attack"]);
 const SPOT = { x: 10, z: 10 };
-const PUBLIC = join(import.meta.dirname, "../../../public");
 const PARTS = join(import.meta.dirname, "../../../src/themes/lootingHell/content/parts");
 
 const files = {
-  made: (collection: ModelCollection) => Promise.resolve(new Set(Object.keys(JSON.parse(readFileSync(join(PUBLIC, modelPath(collection, "made").replace(/\.glb$/, ".json")), "utf8")) as object))),
-  read: (url: string) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))),
+  made: (collection: ModelCollection) => Promise.resolve(new Set(Object.keys(JSON.parse(readFileSync(fileAt(modelPath(collection, "made").replace(/\.glb$/, ".json")), "utf8")) as object))),
+  read: readModel,
 };
 const fitOf = (partId: string) => LOOTING_HELL.parts?.find((part) => part.id === partId)?.fit ?? null;
 /** Every fighter type of the game: what is added to the content is checked too. */
@@ -55,22 +55,13 @@ function nextDistance(space: HexSpace): number {
   return Math.hypot(next!.x - cell.x, next!.z - cell.z);
 }
 
-let engine: NullEngine;
-let scene: Scene;
-let crowd: FighterCrowd;
+const { scene, library } = sceneOfModels(afterAll);
+const crowd = new FighterCrowd(scene, library);
+afterAll(() => crowd.dispose());
 let modelUrl: ModelUrl;
 
 beforeAll(async () => {
-  engine = new NullEngine();
-  scene = new Scene(engine);
-  crowd = new FighterCrowd(scene, new ModelLibrary(scene, files.read));
   modelUrl = await modelCatalogue(files);
-});
-
-afterAll(() => {
-  crowd.dispose();
-  scene.dispose();
-  engine.dispose();
 });
 
 type Draw = (order: FigureOrder, modelUrl: ModelUrl) => FighterFigure | null;
@@ -232,7 +223,6 @@ describe("a shot in pixel art", () => {
 
 describe("the moves the game plays", () => {
   it("keep every body on its spot, for only the game moves a fighter", async () => {
-    const library = new ModelLibrary(scene, files.read);
     for (const collection of ["pixel-fighters", "bodies"] as const) {
       for (const id of await files.made(collection)) {
         const { animationGroups, rootNodes } = (await library.get(modelPath(collection, id))).instantiateModelsToScene((name) => name);

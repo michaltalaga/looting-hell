@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Scene } from "@babylonjs/core";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Scene } from "@babylonjs/core";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import type { CastMember } from "../../../src/presentation/camp/babylon/campBand";
@@ -13,11 +11,10 @@ import { handsIn, TOOL_AT_WORK } from "../support/atWork";
 import { atEachStop, campStageOf } from "../support/campStages";
 import type { Present } from "../support/overlaps";
 import { Overlaps, present } from "../support/overlaps";
+import { sceneOfModels } from "../support/sceneOfModels";
 import type { Solid } from "../support/solids";
 import { DrawnBand, solidOf, surfaceOf } from "../support/solids";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
-const readModel = (url: string) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url))));
 /** More than a gathering has seats for, so that somebody is in every place there is, and so many of them hurt. */
 const BAND = 30;
 const HURT = 4;
@@ -33,12 +30,10 @@ const ASPECT = 1;
 let scene: Scene;
 let library: ModelLibrary;
 beforeEach(() => {
-  scene = new Scene(new NullEngine());
-  library = new ModelLibrary(scene, readModel);
+  ({ scene, library } = sceneOfModels(onTestFinished));
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  scene.getEngine().dispose();
 });
 
 const clipIn = (name: string) => /\((.*)\)$/.exec(name)?.[1] ?? "";

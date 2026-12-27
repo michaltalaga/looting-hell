@@ -1,12 +1,9 @@
-import { existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { campStyles } from "../../../src/composition/campStyles";
 import { GAME_LOOKS } from "../../../src/composition/gameLooks";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+import { isServed } from "../support/publicFiles";
 
-const PUBLIC = fileURLToPath(new URL("../../../public/", import.meta.url));
-const isMade = (file: string) => existsSync(`${PUBLIC}${file}`);
 const styles = campStyles(() => Promise.reject(new Error("not read")));
 
 describe("the camp's styles", () => {
@@ -21,7 +18,7 @@ describe("the camp's styles", () => {
         const plain = smooth?.looks.lookFor(warband).figureOf({ recruitId: id });
         for (const { looks } of others) {
           const figure = looks.lookFor(warband).figureOf({ recruitId: id });
-          expect(figure && isMade(figure.body), id).toBe(true);
+          expect(figure && isServed(figure.body), id).toBe(true);
           expect(figure?.body).not.toBe(plain?.body);
           expect(figure?.campClips).toBe(plain?.campClips);
         }

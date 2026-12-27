@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Ray, Scene, Vector3 } from "@babylonjs/core";
+import { Ray, Scene, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh, Node, TransformNode } from "@babylonjs/core";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
@@ -11,9 +9,8 @@ import type { CampStage } from "../../../src/presentation/camp/babylon/campStage
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { building, fighter, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
 import { campStageOf } from "../support/campStages";
+import { sceneOfModels } from "../support/sceneOfModels";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
-const readModel = (url: string) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url))));
 /** More than a gathering has seats for, so that somebody is at every anvil there is. */
 const BAND = 30;
 const LEVELS = [1, 2, 3];
@@ -30,12 +27,10 @@ const NEAR = 0.015;
 let scene: Scene;
 let library: ModelLibrary;
 beforeEach(() => {
-  scene = new Scene(new NullEngine());
-  library = new ModelLibrary(scene, readModel);
+  ({ scene, library } = sceneOfModels(onTestFinished));
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  scene.getEngine().dispose();
 });
 
 /** The lowest that anything in somebody's hands reaches now: the middle of the hammer's face, as it lands flat. */

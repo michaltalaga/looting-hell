@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { previewMuster } from "../../../src/application/queries";
 import { campLooks } from "../../../src/composition/campLooks";
@@ -14,17 +12,15 @@ import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
 import { DRESSED_FIGHTERS } from "../support/dressedFighters";
 import { context, mustered, updateFighter } from "../support/fixtures";
+import { fileAt } from "../support/publicFiles";
+import { modelFile } from "../support/modelFile";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
 const LASTING = context().ruleset.injuries.filter(({ outcome }) => outcome.kind === "lasting").map(({ id }) => id);
 const LOOKS = [["ordinary 3D", TRIAL_FIGURES.smooth, DRESSED_MODELS.smooth], ["pixel art", TRIAL_FIGURES.pixel, DRESSED_MODELS.sculpted], ["pixel art clearer from near", TRIAL_FIGURES.clear, DRESSED_MODELS.clear]] as const;
-/** Where a GLB's description of itself begins, after the lengths of the file and of it. */
-const [LENGTH_AT, JSON_AT] = [12, 20];
 
 /** The meshes a model has, by name. */
 function meshesIn(url: string): ReadonlySet<string> {
-  const file = readFileSync(join(PUBLIC, url));
-  const { nodes } = JSON.parse(file.toString("utf8", JSON_AT, JSON_AT + file.readUInt32LE(LENGTH_AT))) as { readonly nodes: readonly { readonly name: string; readonly mesh?: number }[] };
+  const { nodes } = modelFile<{ readonly nodes: readonly { readonly name: string; readonly mesh?: number }[] }>(fileAt(url));
   return new Set(nodes.filter(({ mesh }) => mesh !== undefined).map(({ name }) => name));
 }
 

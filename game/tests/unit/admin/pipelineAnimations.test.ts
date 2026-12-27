@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MODELS_FOLDER } from "../../../admin/lootingHell/looks/makers.ts";
+import { GAME } from "../support/publicFiles.ts";
+import { modelFile } from "../support/modelFile.ts";
 
-const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const ANIMATIONS = resolve(GAME, "../pipeline/sources/animations");
 const BODIES = join(GAME, MODELS_FOLDER, "bodies");
 
@@ -21,12 +21,10 @@ type Clips = Record<string, { readonly library: string; readonly clip: string }>
 
 const readJson = async <T>(path: string): Promise<T> => JSON.parse(await readFile(path, "utf8")) as T;
 
-/** The names of a GLB's animations, read from its JSON chunk. */
-async function animationNames(path: string): Promise<string[]> {
-  const data = await readFile(path);
-  const length = data.readUInt32LE(12);
-  const gltf = JSON.parse(data.subarray(20, 20 + length).toString("utf8")) as { animations?: { name: string }[] };
-  return (gltf.animations ?? []).map((animation) => animation.name);
+/** The names of a model's animations. */
+function animationNames(path: string): string[] {
+  const { animations = [] } = modelFile<{ readonly animations?: readonly { readonly name: string }[] }>(path);
+  return animations.map(({ name }) => name);
 }
 
 describe("the animations the pipeline gives the bodies", () => {
@@ -48,6 +46,6 @@ describe("the animations the pipeline gives the bodies", () => {
     const clips = Object.keys(await readJson<Clips>(join(ANIMATIONS, "clips.json"))).sort();
     const bodies = Object.keys(await readJson<Record<string, unknown>>(join(BODIES, "made.json")));
     expect(bodies.length).toBeGreaterThan(0);
-    for (const body of bodies) expect((await animationNames(join(BODIES, `${body}.glb`))).sort(), body).toEqual(clips);
+    for (const body of bodies) expect(animationNames(join(BODIES, `${body}.glb`)).sort(), body).toEqual(clips);
   });
 });

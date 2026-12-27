@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { InternalTexture, InternalTextureSource, NullEngine } from "@babylonjs/core";
 import type { Mesh, Scene } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,6 +17,7 @@ import { modelPath } from "../../../../../src/presentation/battle/modelCatalogue
 import { HexSpace } from "../../../../../src/rules/battle/hexSpace";
 import { tinyFigure, tinyPart } from "../../../admin/stage/tinyModels";
 import { battleOf, boardOf, fighterOf, propOf } from "../../../support/battleFixtures";
+import { fileAt } from "../../../support/publicFiles";
 
 const WIDTH = 900;
 const HEIGHT = 600;
@@ -35,7 +35,7 @@ const BOARD = boardOf({
 });
 const DARK: TacticalHighlights = { open: [], closed: [], walks: [], targets: [], aims: [], acting: null, pointed: null, hasLines: false };
 /** A real pixel fighter, with its picture and its face. */
-const RIOTER = new Uint8Array(readFileSync(join(import.meta.dirname, "../../../../../public/models/pixel-fighters/mad-megs-mob.rioter.glb")));
+const RIOTER = new Uint8Array(readFileSync(fileAt("models/pixel-fighters/mad-megs-mob.rioter.glb")));
 const FILES: Record<string, Uint8Array> = { [modelPath("bodies", "man")]: tinyFigure(), [modelPath("parts", "club")]: tinyPart(), [modelPath("props", "house")]: tinyPart(6), [modelPath("pixel-fighters", "rioter")]: RIOTER };
 const modelUrl: ModelUrl = (collection, id) => (modelPath(collection, id) in FILES ? modelPath(collection, id) : null);
 const read = (url: string) => (FILES[url] ? Promise.resolve(FILES[url]) : Promise.reject(new Error("no such file")));

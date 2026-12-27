@@ -1,15 +1,12 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
+import { Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { CampStage } from "../../../src/presentation/camp/babylon/campStage";
 import { COMING_IN } from "../../../src/presentation/camp/road/campView";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { building, fighter, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
 import { campStageOf } from "../support/campStages";
+import { sceneOfModels } from "../support/sceneOfModels";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
 /** More than a gathering has seats for, so that somebody is in every place there is, and so many of them hurt. */
 const [BAND, HURT] = [30, 4];
 const ASPECT = 16 / 9;
@@ -26,13 +23,10 @@ const NEAR = 5;
 const MIDDLE = { right: 0, up: -0.2 } as const;
 
 describe.each(LOOTING_HELL.warbandTypes)("going up to things in $id's camp", ({ id, recruits }) => {
-  let engine: NullEngine;
+  const { scene, library } = sceneOfModels(afterAll);
   let stage: CampStage;
 
   beforeAll(() => {
-    engine = new NullEngine();
-    const scene = new Scene(engine);
-    const library = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
     const camp = campStageOf(id, scene, library);
     stage = camp.stage;
     const buildings = camp.improvements.map(({ id: buildingId, levels }) => building(buildingId, levels.length));
@@ -40,9 +34,6 @@ describe.each(LOOTING_HELL.warbandTypes)("going up to things in $id's camp", ({ 
     stage.build(buildings);
     stage.settle({ buildings, band, dead: [], lastBattle: YET_TO_FIGHT, missions: [], selected: null }, false);
     stage.bury(camp.look);
-  });
-  afterAll(() => {
-    engine.dispose();
   });
   beforeEach(async () => {
     await expect.poll(() => {

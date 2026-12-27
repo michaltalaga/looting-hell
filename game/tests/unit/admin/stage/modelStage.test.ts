@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { Color3, NullEngine, PBRMaterial, Vector3 } from "@babylonjs/core";
 import type { Mesh, TransformNode } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -7,6 +6,7 @@ import type { ModelLoader } from "../../../../admin/stage/figure.ts";
 import { ModelStage } from "../../../../admin/stage/modelStage.ts";
 import { FULL, pixelVersion } from "./fakeVersions.ts";
 import { tinyClips, tinyFigure, tinyJoined, tinyPart } from "./tinyModels.ts";
+import { fileAt } from "../../support/publicFiles.ts";
 
 /** A prop's width, in metres: much wider than a fighter. */
 const HOUSE_WIDTH = 6;
@@ -22,8 +22,8 @@ const FILES: Record<string, Uint8Array> = {
   "/hole.glb": tinyPart(HOUSE_WIDTH, -1),
   "/joined.glb": tinyJoined(["hood", "dress", "body", "sash"]),
   "/joined-anew.glb": tinyJoined(["hood", "body"]),
-  "/fighter.glb": new Uint8Array(readFileSync(join(import.meta.dirname, "../../../../public", FIGHTER))),
-  "/stout-one.glb": new Uint8Array(readFileSync(join(import.meta.dirname, "../../../../public", STOUT_ONE))),
+  "/fighter.glb": new Uint8Array(readFileSync(fileAt(FIGHTER))),
+  "/stout-one.glb": new Uint8Array(readFileSync(fileAt(STOUT_ONE))),
   "/broken.glb": new Uint8Array([1, 2, 3]),
   "/band/mob/hag/fighter.glb": tinyFigure(undefined, "../../woman.clips.glb"),
   "/band/mob/brute/fighter.glb": tinyFigure(undefined, "../../woman.clips.glb"),

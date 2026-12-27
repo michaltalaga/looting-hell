@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { isGrim } from "../../../../admin/lootingHell/terrain/propShapes.ts";
 import { grimScenery, isGrimId } from "../../../../src/presentation/battle/grimScenery";
 import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogue";
+import { GAME } from "../../support/publicFiles";
 
-const GAME = resolve(import.meta.dirname, "../../../..");
 const PROPS = join(GAME, "src/themes/lootingHell/content/props");
 const MODELS = join(GAME, "public/models/props");
 /** The most a grim prop may weigh, so that a place built of them still opens fast on a phone. */

@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Scene } from "@babylonjs/core";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Scene } from "@babylonjs/core";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { CastMember } from "../../../src/presentation/camp/babylon/campBand";
 import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
@@ -11,11 +9,10 @@ import { POSES } from "../../../src/presentation/camp/road/poses";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { building, fighter, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
 import { atEachStop, campStageOf } from "../support/campStages";
+import { sceneOfModels } from "../support/sceneOfModels";
 import type { Solid } from "../support/solids";
 import { DrawnBand, shared, solidOf, surfaceOf } from "../support/solids";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
-const readModel = (url: string) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url))));
 /** More are hurt than there are beds laid out for, and enough of the others are up to fill every seat. */
 const BAND = 34;
 const HURT = 16;
@@ -32,12 +29,10 @@ const CLOSE = 0.05;
 let scene: Scene;
 let library: ModelLibrary;
 beforeEach(() => {
-  scene = new Scene(new NullEngine());
-  library = new ModelLibrary(scene, readModel);
+  ({ scene, library } = sceneOfModels(onTestFinished));
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  scene.getEngine().dispose();
 });
 
 const upTo = (from: number, to: number) => Array.from({ length: Math.round((to - from) / CLOSE) + 1 }, (_, step) => from + step * CLOSE);

@@ -2,11 +2,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { PUBLIC } from "./support/publicFiles";
 import { importsOf, sourceFiles } from "./support/sourceFiles";
 
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "../../src");
-/** The files the site serves under the names they have here, which stay when a file changes. */
-const PUBLIC = resolve(SRC, "../public");
 /** Served under an address of its own, looked up by the path the game's code names it by (`keptFiles.ts`). */
 const LOOKED_UP = ["models"];
 /** Where the built site has the files whose names change with their content. */
