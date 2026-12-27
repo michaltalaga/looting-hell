@@ -5,7 +5,8 @@ import type { PropDefinition, PropKind } from "../../../../src/domain/model/batt
 import type { FighterLook } from "../../../../src/domain/model/look";
 import type { TacticalSessionEvent } from "../../../../src/domain/battle/tacticalEvents";
 import type { BakeOptions } from "../../../../src/presentation/battle/babylon/bakedBody";
-import { BAKE_FPS, bakeBody } from "../../../../src/presentation/battle/babylon/bakedBody";
+import { bakeBody } from "../../../../src/presentation/battle/babylon/bakedBody";
+import { BAKE_FPS } from "../../../../src/presentation/battle/babylon/bakedRows";
 import { BattleStage } from "../../../../src/presentation/battle/babylon/battleStage";
 import { BoardView } from "../../../../src/presentation/battle/babylon/boardView";
 import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";

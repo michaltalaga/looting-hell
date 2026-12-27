@@ -1,7 +1,10 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import type { Color3, Color4, Mesh } from "@babylonjs/core";
+import { showing } from "./bakedRows";
 
 const FLOATS_PER_MATRIX = 16;
+/** A mesh whose corners are moved by baked rows is as made in the first one, unless it is said which to show. */
+const AS_MADE = showing(0);
 /** Which batch fills a mesh's instances. */
 const BATCHES = new WeakMap<Mesh, InstanceBatch>();
 
@@ -34,12 +37,12 @@ export class InstanceBatch {
     this.count = 0;
   }
 
-  /** One more instance: where it is, its colour (opaque unless it says otherwise) and its animation settings, where the batch carries them. */
+  /** One more instance: where it is, its colour (opaque unless it says otherwise) and its animation settings (as made unless they say otherwise), where the batch carries them. */
   add(matrix: Matrix, colour?: Color3 | Color4, setting?: readonly [number, number, number, number]): void {
     if (this.count * FLOATS_PER_MATRIX >= this.matrices.length) this.grow();
     matrix.copyToArray(this.matrices, this.count * FLOATS_PER_MATRIX);
     if (this.colours && colour) this.colours.set([colour.r, colour.g, colour.b, "a" in colour ? colour.a : 1], this.count * 4);
-    if (this.settings && setting) this.settings.set(setting, this.count * 4);
+    this.settings?.set(setting ?? AS_MADE, this.count * 4);
     this.count += 1;
   }
 

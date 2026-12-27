@@ -7,7 +7,8 @@ import { Readied } from "../../battle/babylon/readied";
 import type { HeldPart } from "../../battle/fighterFigure";
 import { fractionOf } from "../../battle/fraction";
 import type { BakedBody, ClipRows } from "../../battle/babylon/bakedBody";
-import { bakeBody, showing } from "../../battle/babylon/bakedBody";
+import { bakeBody } from "../../battle/babylon/bakedBody";
+import { showing } from "../../battle/babylon/bakedRows";
 import type { Steps } from "../../battle/babylon/bitByBit";
 import { ASIDE, BitByBit, IN_A_HURRY } from "../../battle/babylon/bitByBit";
 import { mixInto } from "../../battle/babylon/bodyRows";
@@ -304,7 +305,7 @@ export class CampBand implements BandDrawn {
     const light = new Color3(lit, lit, lit);
     const setting = showing(row);
     for (const part of body.parts) {
-      if (figure.show.includes(part.name)) this.batch(part.mesh, true).add(part.world.multiply(place).multiply(part.worldInverse), light, setting);
+      if (figure.show.includes(part.name)) this.batch(part.mesh).add(part.world.multiply(place).multiply(part.worldInverse), light, setting);
     }
     const holder = { body, row, place, light };
     const held = this.drawHeld(inHands(figure, pose), member, holder);
@@ -398,7 +399,7 @@ export class CampBand implements BandDrawn {
     const socket = body.sockets.get(part.bone);
     if (!model || !socket) return null;
     const there = where(this.held.inHand(part, model, socket, row, place));
-    for (const mesh of model.meshes) this.batch(mesh.mesh, false).add(mesh.local.multiply(there).multiply(mesh.worldInverse), light);
+    for (const mesh of model.meshes) this.batch(mesh.mesh).add(mesh.local.multiply(there).multiply(mesh.worldInverse), light);
     return there;
   }
 
@@ -413,7 +414,7 @@ export class CampBand implements BandDrawn {
   }
 
   private drawThing(model: string, place: Matrix): void {
-    for (const { mesh, local, worldInverse } of this.held.get(model)?.meshes ?? []) this.batch(mesh, false).add(local.multiply(MIRRORED).multiply(place).multiply(worldInverse), Color3.White());
+    for (const { mesh, local, worldInverse } of this.held.get(model)?.meshes ?? []) this.batch(mesh).add(local.multiply(MIRRORED).multiply(place).multiply(worldInverse), Color3.White());
   }
 
   /** Whether a figure can do this at all. */
@@ -452,8 +453,8 @@ export class CampBand implements BandDrawn {
     return body;
   }
 
-  private batch(mesh: Mesh, animated: boolean): InstanceBatch {
-    return this.batches.of(mesh, { colours: true, settings: animated });
+  private batch(mesh: Mesh): InstanceBatch {
+    return this.batches.of(mesh, { colours: true });
   }
 }
 

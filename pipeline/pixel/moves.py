@@ -9,6 +9,11 @@ from glb import GlbWriter
 
 # Keys a second kept of each clip: enough for figures a few dozen pixels tall.
 KEYS_A_SECOND = 12
+# As many as the game shows.
+ALL_KEYS_A_SECOND = 30
+# What is held moves quickly in the hand whose bone it hangs from at this many metres a second, such as a bow that the left
+# hand holds while the right one takes an arrow. It is put away, and not seen, this many metres off.
+QUICK, IN_REACH = 1.0, 3.0
 # What the bone that the whole body hangs from is called, on people and on beasts, and the only clips in which it may leave
 # its spot: everywhere else the game moves the fighter, and a swing that walks on by itself (some of the library's do, by up
 # to 2.7 metres) goes through its target.
@@ -88,8 +93,10 @@ def turned(first: np.ndarray, then: np.ndarray) -> np.ndarray:
 
 
 def write_clip(writer: GlbWriter, name: str, keys: dict, nodes: list[dict], seconds: float | None, keys_a_second: int = KEYS_A_SECOND, travels: Collection[str] = HIPS) -> dict:
-    """One clip: turns of bones as small whole numbers, the moves of those that travel as given; `seconds` stretches it to last so long."""
+    """One clip: turns of bones as small whole numbers, the moves of those that travel as given; `seconds` stretches it to last so long. It keeps all its keys where few can't show what the hands hold."""
     place_of = {node["name"]: place for place, node in enumerate(nodes)}
+    if slips_quickly(keys):
+        keys_a_second = ALL_KEYS_A_SECOND
     end = max(times[-1] for times, _ in keys.values())
     at = np.linspace(0, end, max(2, round(end * keys_a_second) + 1))
     shown = at * (seconds / end if seconds else 1)
@@ -114,6 +121,19 @@ def write_clip(writer: GlbWriter, name: str, keys: dict, nodes: list[dict], seco
         clip["samplers"].append({"input": still if holds else moving, "output": packed})
         clip["channels"].append({"sampler": len(clip["samplers"]) - 1, "target": {"node": place_of[bone], "path": path}})
     return clip
+
+
+def slips_quickly(keys: dict) -> bool:
+    """Whether what hangs from a hand's bone moves quickly in it: between two keys the hand and the thing each go straight
+    on by themselves, so with few of them they part."""
+    return any(quickest(times, places) > QUICK for (bone, path), (times, places) in keys.items() if path == "translation" and bone.startswith(HELD))
+
+
+def quickest(times: np.ndarray, places: np.ndarray) -> float:
+    """How fast something goes at its fastest, in metres a second, while it is in reach."""
+    seen = np.linalg.norm(places, axis=1) < IN_REACH
+    speeds = np.linalg.norm(np.diff(places, axis=0), axis=1) / np.diff(times)
+    return speeds[seen[1:] & seen[:-1]].max(initial=0)
 
 
 def write_moves(path: Path, nodes: list[dict], root: int, clips: Callable[[GlbWriter], list[dict]]) -> None:

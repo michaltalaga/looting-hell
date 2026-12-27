@@ -7,7 +7,8 @@ import type { Room } from "../room/room";
 import type { SharedMesh } from "./bakedBody";
 import { sharedMesh } from "./bakedBody";
 import { piecesOf } from "./modelPieces";
-import { Bowstring } from "./shots/bowstring";
+import { stringOf } from "./shots/bentLimbs";
+import type { Bowstring } from "./shots/bowstring";
 
 /** The fit of a part held as its model is. */
 const AS_MADE: PartFit = { turn: { x: 0, y: 0, z: 0 }, offset: { x: 0, y: 0, z: 0 } };
@@ -33,13 +34,14 @@ export function heldModelOf(container: AssetContainer, dress: (mesh: Mesh) => vo
     mesh.isVisible = false;
     mesh.alwaysSelectAsActiveMesh = true;
     mesh.isPickable = false;
-    dress(mesh);
     return { ...sharedMesh(mesh), ...piece };
   });
+  const string = stringOf(meshes);
+  for (const { mesh } of meshes) dress(mesh);
   const corners = meshes.flatMap((mesh) => mesh.corners);
   const top = corners.reduce((highest, { y }) => Math.max(highest, y), -Infinity);
   const bottom = corners.reduce((lowest, { y }) => Math.min(lowest, y), Infinity);
-  return { meshes, corners, length: top - bottom, string: Bowstring.of(meshes) };
+  return { meshes, corners, length: top - bottom, string };
 }
 
 /** A held part's size and fit as a matrix: grown, turned about the socket's axes, then moved along them. */

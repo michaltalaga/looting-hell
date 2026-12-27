@@ -155,7 +155,7 @@ def bow() -> Made:
         limb([(0, 0, -0.105), (0, 0, 0), (0, 0, 0.105)], [(0.0185, 0.0150)] * 3, GRIP, "timber", wide=(0, 1, 0)),
         limb([(0, 0, -0.062), (0, 0, 0), (0, 0, 0.062)], [(0.0195, 0.0175), (0.0205, 0.0185), (0.0195, 0.0175)], GRIP, "strap", wide=(0, 1, 0)),
     ])
-    halves, hinges = strung(BOW_ROOT, BOW_TIP, BOW_NOCK, 2, 0.0026)
+    halves, hinges = strung(BOW_ROOT, BOW_TIP, BOW_NOCK, 2, 0.0040)
     pieces = [Piece(grip, "plain", 0.0040, 110), Piece(half(1), f"limb-{UPPER}", 0.0040, 170), Piece(half(-1), f"limb-{LOWER}", 0.0040, 170), *halves]
     return Made(pieces, {**grim.PAINTS, "gut": gut}, side=512, hinges=hinges)
 
