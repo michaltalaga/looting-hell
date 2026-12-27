@@ -3,6 +3,7 @@ import type { BattleFighterId } from "../../../../domain/battle/battleState";
 import type { Board } from "../../../../domain/battle/board";
 import type { Footprint } from "../../../../domain/battle/footprint";
 import { passesWithin } from "../../../../domain/battle/footprint";
+import { shareOf } from "../../../../domain/shares";
 import type { HeldPart } from "../../fighterFigure";
 import { fraction } from "../../fraction";
 import type { Puff } from "./powder";
@@ -103,7 +104,7 @@ interface Lie {
 /** A missile on its way, in the arc that its weight gives it. */
 function flying({ tail, head, target, leavesAt, landsAt }: Flight, time: number): Lie {
   const lasts = Math.max(landsAt - leavesAt, 1e-3);
-  const gone = Math.min(1, Math.max(0, (time - leavesAt) / lasts));
+  const gone = shareOf(time, leavesAt, leavesAt + lasts);
   const line = target.subtract(head);
   const drop = (GRAVITY * lasts ** 2) / 2;
   const at = head.add(line.scale(gone)).addInPlaceFromFloats(0, drop * gone * (1 - gone), 0);

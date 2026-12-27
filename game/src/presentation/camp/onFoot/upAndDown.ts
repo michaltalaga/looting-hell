@@ -1,10 +1,11 @@
+import { eased } from "../../../domain/shares";
 import { besideOf } from "../road/ground";
 import type { Standing } from "../road/ground";
 import type { Doing } from "../road/gathering";
 import type { Pose } from "../road/poses";
 import { POSES } from "../road/poses";
 import type { Act, Stance } from "./performer";
-import { between, smooth, standing, within } from "./walking";
+import { between, standing } from "./walking";
 
 /** A side of a bed, as one looks at its foot: 1 for the right, -1 for the left. */
 export type Side = 1 | -1;
@@ -34,7 +35,7 @@ export function standsUp(from: Stance, to: Standing): Act {
   return {
     lasts: TAKES.standingUp,
     at(seconds) {
-      const share = smooth(within(seconds / TAKES.standingUp));
+      const share = eased(seconds / TAKES.standingUp);
       return { ...from, ...between(from, to, share), pose: { ...from.pose, holds: from.pose.holds || share >= 0.5, over: [{ clip: POSES.stand.clip, at: 0, share }] } };
     },
   };
@@ -47,11 +48,11 @@ export const goesDown = (from: Standing, to: Stance): Act => backwards(standsUp(
 export function getsOutOf(bed: Standing, side: Side, to: Standing, raised = POSES.lie.raised): readonly Act[] {
   const edge = besideBed(bed, side);
   return [
-    { lasts: TAKES.sittingUp, at: (seconds) => inBed(bed, { raised, at: smooth(within(seconds / TAKES.sittingUp)) * SITS }) },
+    { lasts: TAKES.sittingUp, at: (seconds) => inBed(bed, { raised, at: eased(seconds / TAKES.sittingUp) * SITS }) },
     {
       lasts: TAKES.swinging,
       at(seconds) {
-        const share = smooth(within(seconds / TAKES.swinging));
+        const share = eased(seconds / TAKES.swinging);
         return inBed(between(bed, edge, share), { raised: raised * (1 - share), over: [{ clip: POSES.sit.clip, at: 0, share }] });
       },
     },

@@ -1,8 +1,9 @@
+import { within } from "../../../domain/shares";
 import type { Sight } from "../boardSight";
 
 /** The camera's way from one sight to another, by share: slow at both ends and quick between them, its speed changing smoothly; still before 0 and after 1. */
 export function sweep(from: Sight, to: Sight, share: number): Sight {
-  const way = eased(share);
+  const way = gently(share);
   // Exactly there, whatever rounding does on the way.
   if (way === 1) return to;
   const mixed = (one: number, other: number) => one + (other - one) * way;
@@ -15,7 +16,8 @@ export function sweep(from: Sight, to: Sight, share: number): Sight {
   };
 }
 
-function eased(share: number): number {
-  const t = Math.min(1, Math.max(0, share));
+/** Gentler still at both ends than a share `eased`, as the whole picture moves. */
+function gently(share: number): number {
+  const t = within(share);
   return t * t * t * (t * (t * 6 - 15) + 10);
 }

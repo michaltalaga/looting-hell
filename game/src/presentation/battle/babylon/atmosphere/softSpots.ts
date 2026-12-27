@@ -1,5 +1,6 @@
 import { Constants, RawTexture, Texture } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
+import { eased } from "../../../../domain/shares";
 import { fraction } from "../../fraction";
 
 /** Pixels across a soft round spot; a flame is twice as tall as it is wide. */
@@ -88,7 +89,7 @@ export function smokeSpot(scene: Scene): Texture {
 /** A repeatable number from 0 to 1 that changes smoothly from place to place, in patches 1 wide. */
 function patch(x: number, y: number): number {
   const [left, low] = [Math.floor(x), Math.floor(y)];
-  const [across, up] = [x - left, y - low].map((share) => share * share * (3 - 2 * share)) as [number, number];
+  const [across, up] = [x - left, y - low].map(eased) as [number, number];
   const at = (right: number, above: number) => fraction((left + right) * 57 + low + above);
   const row = (above: number) => at(0, above) * (1 - across) + at(1, above) * across;
   return row(0) * (1 - up) + row(1) * up;

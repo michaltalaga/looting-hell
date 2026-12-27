@@ -1,3 +1,4 @@
+import { shareOf } from "../../../domain/shares";
 import { CEMETERY_BACK } from "./cemetery";
 import type { GroundPoint } from "./ground";
 import { STREAM } from "./roadPlan";
@@ -148,11 +149,6 @@ export function apartFrom(one: CampView, other: CampView): number {
 }
 
 const AHEAD: Gaze = { turn: 0, down: 0 };
-
-/** How far a value has come from one end to the other, from 0 to 1. */
-export function shareOf(value: number, from: number, to: number): number {
-  return held((value - from) / (to - from), 0, 1);
-}
 
 export function held(value: number, least: number, most: number): number {
   return Math.max(least, Math.min(most, value));

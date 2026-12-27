@@ -1,5 +1,6 @@
 import { Color3, Mesh, VertexData } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
+import { glslColour } from "../glsl";
 import { InstanceBatch } from "../instanceBatch";
 import type { Puff } from "../shots/powder";
 import type { PixelCamera } from "./pixelCamera";
@@ -17,7 +18,7 @@ const HOTTER = [0, FIRE[2][0], FIRE[3][0]] as const;
 const NEARER = 0.4;
 const SMOKE = [[0, "#4a4340"], [0.4, "#6d645d"], [0.58, "#928778"], [0.76, "#b8ab96"]] as const;
 
-const colourGlsl = (hex: string) => `vec3(${Color3.FromHexString(hex).asArray().map((share) => share.toFixed(4)).join(", ")})`;
+const colourGlsl = (hex: string) => glslColour(Color3.FromHexString(hex));
 const stepsGlsl = (steps: readonly (readonly [number, string])[], by: string) => steps.map(([from, hex]) => `if (${by} >= ${from.toFixed(2)}) colour = ${colourGlsl(hex)};`).join(" ");
 
 /**

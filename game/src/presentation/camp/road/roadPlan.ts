@@ -1,3 +1,4 @@
+import { eased, shareOf } from "../../../domain/shares";
 import { CEMETERY_END } from "./cemetery";
 import type { GroundPoint, Standing } from "./ground";
 
@@ -114,7 +115,7 @@ export function fromStream({ x, z }: GroundPoint): number {
 export function pastFoot({ x, z }: GroundPoint): number {
   if (x >= 0) return x - SIDES.from;
   const wider = WIDENED.beyondGraves - CEMETERY_END - SIDES.from;
-  return -x - SIDES.from - wider * (1 - eased((z - WIDENED.whole) / (WIDENED.gone - WIDENED.whole)));
+  return -x - SIDES.from - wider * (1 - eased(shareOf(z, WIDENED.whole, WIDENED.gone)));
 }
 
 function roadsidePlot(id: string, index: number, road: readonly GroundPoint[]): RoadPlot {
@@ -126,20 +127,14 @@ function roadsidePlot(id: string, index: number, road: readonly GroundPoint[]): 
 
 /** The hill's height before anything was levelled on it. */
 function hillAt({ x, z }: GroundPoint): number {
-  const up = Math.max(0, Math.min(1, (z - HILL.foot) / (HILL.top - HILL.foot)));
+  const up = shareOf(z, HILL.foot, HILL.top);
   const beyond = Math.max(0, pastFoot({ x, z }));
   const crags = 1 + SIDES.ragged * (Math.sin(z * 0.31 + x * 0.11) * 0.5 + Math.sin(z * 0.83 - x * 0.27 + 2) * 0.3 + Math.sin(z * 1.9 + x * 0.6) * 0.2);
   return HILL.height * up ** HILL.steepening + SIDES.rise * beyond ** 2 * crags;
 }
 
 function levelledBy(distance: number): number {
-  return 1 - eased((distance - LEVELLED.flat) / (LEVELLED.until - LEVELLED.flat));
-}
-
-/** From 0 to 1 with no corner at either end. */
-function eased(share: number): number {
-  const held = Math.max(0, Math.min(1, share));
-  return held * held * (3 - 2 * held);
+  return 1 - eased(shareOf(distance, LEVELLED.flat, LEVELLED.until));
 }
 
 function roadAcross(road: readonly GroundPoint[], z: number): number {
@@ -147,7 +142,7 @@ function roadAcross(road: readonly GroundPoint[], z: number): number {
   const to = road[next === -1 ? road.length - 1 : next];
   const from = road[next <= 0 ? 0 : next - 1];
   if (!from || !to) return 0;
-  const share = to.z === from.z ? 0 : Math.max(0, Math.min(1, (z - from.z) / (to.z - from.z)));
+  const share = to.z === from.z ? 0 : shareOf(z, from.z, to.z);
   return from.x + (to.x - from.x) * share;
 }
 

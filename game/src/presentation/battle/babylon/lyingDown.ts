@@ -1,7 +1,7 @@
 import { Vector2, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh, Matrix, TransformNode } from "@babylonjs/core";
+import { shareOf } from "../../../domain/shares";
 import { BentBones, turnFrom } from "./bentBones";
-import { shareOf } from "./shareOf";
 import { cornersOf } from "./sinking";
 import type { ThickJoint } from "./sinking";
 

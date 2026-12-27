@@ -1,9 +1,7 @@
-/** A picture in memory: rows of RGBA pixels, four bytes each, top row first. */
-export interface Picture {
-  readonly width: number;
-  readonly height: number;
-  readonly pixels: Uint8ClampedArray;
-}
+import { rgbOf } from "../../../src/presentation/picture.ts";
+import type { Picture } from "../../../src/presentation/picture.ts";
+
+export type { Picture };
 
 /** A colour as red, green, blue and alpha, each 0 to 255. */
 export type Rgba = readonly [number, number, number, number];
@@ -102,9 +100,7 @@ export function contrast(a: Rgba, b: Rgba): number {
 
 /** `#rrggbb` as an opaque colour. */
 export function colourOf(hex: string): Rgba {
-  const value = /^#([0-9a-f]{6})$/i.exec(hex.trim())?.[1];
-  if (!value) throw new Error(`"${hex}" isn't a colour as #rrggbb`);
-  return [0, 2, 4].map((at) => Number.parseInt(value.slice(at, at + 2), 16)).concat(255) as unknown as Rgba;
+  return [...rgbOf(hex.trim()), 255];
 }
 
 /** The average colour of the opaque pixels inside the box, or null when it has none. */

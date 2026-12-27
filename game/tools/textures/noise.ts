@@ -1,5 +1,7 @@
 // Small noise functions for textures that tile: every lattice wraps at the period it is given.
 
+import { eased, shareOf } from "../../src/domain/shares.ts";
+
 /** A repeatable stream of numbers from 0 to 1 (mulberry32). */
 export function seededStream(seed: number): () => number {
   let state = seed >>> 0;
@@ -30,8 +32,8 @@ export function valueNoise(x: number, y: number, periodX: number, periodY: numbe
   const fx = x - left;
   const fy = y - top;
   const [x0, x1, y0, y1] = [wrap(left, periodX), wrap(left + 1, periodX), wrap(top, periodY), wrap(top + 1, periodY)];
-  const sx = fx * fx * (3 - 2 * fx);
-  const sy = fy * fy * (3 - 2 * fy);
+  const sx = eased(fx);
+  const sy = eased(fy);
   const a = hash2(x0, y0, seed);
   const b = hash2(x1, y0, seed);
   const c = hash2(x0, y1, seed);
@@ -90,13 +92,8 @@ export function voronoi(u: number, v: number, cells: number, seed: number, jitte
   return out;
 }
 
-export function clamp01(x: number): number {
-  return x < 0 ? 0 : x > 1 ? 1 : x;
-}
-
 export function smoothstep(from: number, to: number, x: number): number {
-  const t = clamp01((x - from) / (to - from));
-  return t * t * (3 - 2 * t);
+  return eased(shareOf(x, from, to));
 }
 
 export function lerp(a: number, b: number, t: number): number {

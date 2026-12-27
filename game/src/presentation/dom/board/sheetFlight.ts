@@ -1,3 +1,4 @@
+import { eased, shareOf } from "../../../domain/shares";
 import type { Corners, Point, SheetSight } from "./missionBoardView";
 import { cssMatrix, pointSeenAt, seenAt, sightOfSquare } from "./perspective";
 
@@ -50,13 +51,13 @@ export class SheetFlight {
     }
     this.land();
     const places = this.places();
-    const seen = share(way, TAKING_OVER.from, TAKING_OVER.by);
-    const away = eased(share(way, TAKING_OVER.by, 1));
+    const seen = shareOf(way, TAKING_OVER.from, TAKING_OVER.by);
+    const away = eased(shareOf(way, TAKING_OVER.by, 1));
     this.flying = true;
     this.sheets.forEach((sheet, index) => {
       const { now, close } = nailed[index] ?? { now: null };
       const place = places[index];
-      sheet.style.opacity = String(now ? seen : share(way, APPEARING, 1));
+      sheet.style.opacity = String(now ? seen : shareOf(way, APPEARING, 1));
       if (!now || !place) return;
       const { wide, high, origin, corners } = place;
       const at = between(now, onBoard(corners, { now, close }), away);
@@ -114,14 +115,4 @@ function cornersOf(corners: Corners, change: (corner: Point, index: number) => P
 
 function between(from: Corners, to: Corners, away: number): Corners {
   return cornersOf(from, ({ x, y }, index) => ({ x: x + ((to[index]?.x ?? x) - x) * away, y: y + ((to[index]?.y ?? y) - y) * away }));
-}
-
-/** How far a value is between two others, from 0 to 1. */
-function share(value: number, from: number, to: number): number {
-  return Math.max(0, Math.min(1, (value - from) / (to - from)));
-}
-
-/** Setting off and stopping gently. */
-function eased(value: number): number {
-  return value ** 2 * (3 - 2 * value);
 }

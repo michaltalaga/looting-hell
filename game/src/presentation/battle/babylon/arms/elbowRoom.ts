@@ -1,7 +1,7 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh, Skeleton, TransformNode } from "@babylonjs/core";
+import { shareOf, within } from "../../../../domain/shares";
 import type { Rest } from "../lyingDown";
-import { shareOf } from "../shareOf";
 import { Arm } from "./arm";
 import type { Bend } from "./arm";
 import { BodySurface } from "./bodySurface";
@@ -196,7 +196,7 @@ function thickAt(skin: readonly Vector3[], from: Vector3, to: Vector3, share: nu
 function offLine(point: Vector3, from: Vector3, to: Vector3): { readonly along: number; readonly off: number } {
   const line = to.subtract(from);
   const along = Vector3.Dot(point.subtract(from), line) / line.lengthSquared();
-  return { along, off: Vector3.Distance(point, Vector3.Lerp(from, to, Math.min(1, Math.max(0, along)))) };
+  return { along, off: Vector3.Distance(point, Vector3.Lerp(from, to, within(along))) };
 }
 
 /** What most of these distances are within; 0 for none. */

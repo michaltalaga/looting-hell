@@ -1,3 +1,4 @@
+import { within } from "../../../domain/shares";
 import { fractionOf } from "../fraction";
 import type { ClipRows } from "./bakedBody";
 
@@ -42,7 +43,7 @@ export function roundAt(round: Round, seconds: number): number {
 
 /** The same for one held still this share of the way through a round's first clip. */
 export function heldAt([clip]: Round, share: number): number {
-  return clip ? clip.start + Math.min(1, Math.max(0, share)) * (clip.end - clip.start) : 0;
+  return clip ? clip.start + within(share) * (clip.end - clip.start) : 0;
 }
 
 /** How long a round takes, in seconds. */

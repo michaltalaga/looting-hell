@@ -1,6 +1,7 @@
 import type { Fate } from "../../../application/view/viewModel";
+import { eased, within } from "../../../domain/shares";
 import type { Act, Stance } from "../../camp/onFoot/performer";
-import { smooth, standing, stays, within } from "../../camp/onFoot/walking";
+import { standing, stays } from "../../camp/onFoot/walking";
 import type { Standing } from "../../camp/road/ground";
 import { besideOf } from "../../camp/road/ground";
 import type { Limb, Pose } from "../../camp/road/poses";
@@ -31,7 +32,7 @@ export function kneels(at: Standing): readonly [down: Act, busy: Act] {
   const laid = besideOf(at, LAID);
   const over = (through: number, share: number): Stance => ({ ...standing(at, { ...TENDING, at: through }), putDown: { ...laid, share } });
   return [
-    { lasts: TENDS.kneeling, at: (seconds) => over(smooth(within(seconds / TENDS.kneeling)) * TENDS.kneels, smooth(within(seconds / LAID.takes))) },
+    { lasts: TENDS.kneeling, at: (seconds) => over(eased(seconds / TENDS.kneeling) * TENDS.kneels, eased(seconds / LAID.takes)) },
     { lasts: (TENDS.busyUntil - TENDS.kneels) * LASTS.tend, at: (seconds) => over(TENDS.kneels + seconds / LASTS.tend, 1) },
   ];
 }
@@ -44,9 +45,9 @@ export function rises(from: Stance, bows: number): readonly Act[] {
     {
       lasts: TENDS.rising,
       at(seconds) {
-        const up = smooth(within(seconds / TENDS.rising));
+        const up = eased(seconds / TENDS.rising);
         const taken = within((seconds - (TENDS.rising - LAID.takes)) / LAID.takes);
-        return { ...from, pose: { ...from.pose, at: busy + (1 - busy) * up }, ...(from.putDown && { putDown: { ...from.putDown, share: 1 - smooth(taken) } }) };
+        return { ...from, pose: { ...from.pose, at: busy + (1 - busy) * up }, ...(from.putDown && { putDown: { ...from.putDown, share: 1 - eased(taken) } }) };
       },
     },
     stays(standing(from), 0),
@@ -57,7 +58,7 @@ export function rises(from: Stance, bows: number): readonly Act[] {
 function standingDoes(clip: string, lasts: number, keeps?: Limb): (at: Standing) => Act {
   return (at) => ({
     lasts,
-    at: (seconds) => standing(at, { ...POSES.stand, over: [{ clip, at: seconds / lasts, share: smooth(within(Math.min(seconds, lasts - seconds) / OVERLAID)), ...(keeps && { keeps }) }] }),
+    at: (seconds) => standing(at, { ...POSES.stand, over: [{ clip, at: seconds / lasts, share: eased(Math.min(seconds, lasts - seconds) / OVERLAID), ...(keeps && { keeps }) }] }),
   });
 }
 

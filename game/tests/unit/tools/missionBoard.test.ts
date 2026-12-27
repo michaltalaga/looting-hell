@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { Picture } from "../../../src/presentation/picture";
 import { parchment, planks } from "../../../tools/missionBoard/paint.ts";
-import type { Painting } from "../../../tools/missionBoard/paint.ts";
 
-const alphaAt = ({ width, pixels }: Painting, x: number, y: number) => pixels[(Math.floor(y) * width + Math.floor(x)) * 4 + 3];
+const alphaAt = ({ width, pixels }: Picture, x: number, y: number) => pixels[(Math.floor(y) * width + Math.floor(x)) * 4 + 3];
 
 /** Painted small, as painting them whole takes seconds. */
 const STEP = 8;

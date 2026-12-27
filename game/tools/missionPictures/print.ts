@@ -1,9 +1,5 @@
-/** A picture as rows of red, green, blue and alpha, each from 0 to 255. */
-export interface Picture {
-  readonly width: number;
-  readonly height: number;
-  readonly pixels: Uint8ClampedArray;
-}
+import { shareOf, within } from "../../src/domain/shares.ts";
+import type { Picture } from "../../src/presentation/picture.ts";
 
 /** A part of a picture, in its pixels. */
 export interface Part {
@@ -33,7 +29,7 @@ const lightness = (red: number, green: number, blue: number) => 0.3 * red + 0.59
 function drawnShare(red: number, green: number, blue: number): number {
   const dark = (PAPER.from - lightness(red, green, blue)) / (PAPER.from - PAPER.until);
   const coloured = (Math.max(red, green, blue) - Math.min(red, green, blue)) / PAPER.hue;
-  return Math.max(0, Math.min(1, Math.max(dark, coloured ** 2)));
+  return within(Math.max(dark, coloured ** 2));
 }
 
 /** A drawing on paper made into a print for a sheet of parchment: its paper cleared to white, dust and all, and its colours let down to thin washes. */
@@ -52,7 +48,7 @@ function rgb(pixels: Uint8ClampedArray, at: number): [number, number, number] {
 
 function tinted(colour: readonly [number, number, number], share: number): [number, number, number] {
   const light = lightness(...colour);
-  const wash = Math.max(0, Math.min(1, (light - INK) / INK));
+  const wash = shareOf(light, INK, 2 * INK);
   const thinned = (value: number) => {
     const paler = light + (value - light) * WASH.strength;
     return value + (paler + (255 - paler) * WASH.water - value) * wash;

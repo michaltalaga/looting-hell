@@ -1,5 +1,6 @@
 import { Color3, Matrix, Vector3 } from "@babylonjs/core";
 import type { AssetContainer, Mesh, Scene } from "@babylonjs/core";
+import { eased } from "../../../domain/shares";
 import type { HeldPart } from "../../battle/fighterFigure";
 import { fractionOf } from "../../battle/fraction";
 import type { BakedBody, ClipRows } from "../../battle/babylon/bakedBody";
@@ -362,7 +363,7 @@ export class CampBand implements BandDrawn {
     const held = body.rows.read(this.rowOf(member, body, flow.from ? flow.since : undefined));
     layOver(held, body, pose, (clip) => this.moveOf(figure, clip), armSwingOf(id));
     const gone = (this.time - flow.since) / FLOWS;
-    if (flow.from && gone < 1) mixInto(held, flow.from, 1 - gone * gone * (3 - 2 * gone));
+    if (flow.from && gone < 1) mixInto(held, flow.from, 1 - eased(gone));
     flow.last = held;
     return { body: standing, row: standing.rows.write(spare, held) };
   }

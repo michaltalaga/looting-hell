@@ -1,8 +1,8 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import type { Camera } from "@babylonjs/core";
+import { shareOf } from "../../../domain/shares";
 import { coverSpots } from "../../dom/coverings";
 import { el } from "../../dom/elements";
-import { shareOf } from "../road/campView";
 
 /** A button laid over the 3D picture where the thing it stands for is seen. */
 interface Laid {

@@ -22,9 +22,3 @@ export interface LiquidBody {
 
 /** How far up its banks a liquid wets the ground, in metres. */
 export const WET_BANK = 0.55;
-
-/** From 0 to 1 with no corner at either end. */
-export function eased(share: number): number {
-  const held = Math.max(0, Math.min(1, share));
-  return held * held * (3 - 2 * held);
-}

@@ -2,8 +2,8 @@ import type { SceneryPiece } from "../../../../domain/battle/board";
 import { seenFrom, spotOf } from "../../../../domain/battle/footprint";
 import type { Point } from "../../../../domain/battle/point";
 import type { PropDefinition, PropLiquid } from "../../../../domain/model/battlefield";
+import { eased } from "../../../../domain/shares";
 import type { LiquidBody } from "./liquidBody";
-import { eased } from "./liquidBody";
 
 /** A liquid on the ground lies this far over it, in metres: enough to be drawn on top of it, and under the marks and stains that are drawn there too. */
 const SKIN = 0.012;

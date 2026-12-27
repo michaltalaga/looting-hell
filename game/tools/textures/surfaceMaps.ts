@@ -1,6 +1,6 @@
 // Turns a surface sampler into a colour map and a normal map that tile seamlessly.
 
-import { clamp01 } from "./noise.ts";
+import { within } from "../../src/domain/shares.ts";
 import type { Sample, Sampler } from "./samplers.ts";
 
 /** A texture's maps, RGB, a row at a time from the top. */
@@ -14,7 +14,7 @@ export interface SurfaceMaps {
 
 const RGB = 3;
 
-const toByte = (x: number) => Math.round(clamp01(x) * 255);
+const toByte = (x: number) => Math.round(within(x) * 255);
 
 /**
  * Samples every pixel, and works out each pixel's normal from the heights round it. The texture covers

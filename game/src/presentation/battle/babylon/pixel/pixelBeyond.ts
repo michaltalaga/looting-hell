@@ -1,3 +1,5 @@
+import { Color3 } from "@babylonjs/core";
+import { glslColour } from "../glsl";
 import { NOISE_GLSL } from "./pixelShaders";
 
 /** What the picture shows where nothing stands: GLSL that may use the picture's time and drift. */
@@ -34,8 +36,7 @@ vec4 beyond(ivec2 p, bool slab) {
 
 /** Nothing but this colour (`#rrggbb`), for looking at a thing by itself. */
 export function plainBeyond(colour: string): PixelBeyond {
-  const channels = [1, 3, 5].map((at) => (Number.parseInt(colour.slice(at, at + 2), 16) / 255).toFixed(4));
-  return { colourGlsl: `vec4 beyond(ivec2 p, bool slab) { return vec4(${channels.join(", ")}, 1.0); }` };
+  return { colourGlsl: `vec4 beyond(ivec2 p, bool slab) { return vec4(${glslColour(Color3.FromHexString(colour))}, 1.0); }` };
 }
 
 /** Nothing at all, for a picture cut out round what is in it. */

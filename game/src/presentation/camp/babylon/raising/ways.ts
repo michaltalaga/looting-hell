@@ -1,3 +1,4 @@
+import { eased, shareOf, within } from "../../../../domain/shares";
 import type { Direction, Way } from "../../campMoments";
 import type { Stood, Triple } from "./pieces";
 
@@ -50,11 +51,8 @@ const WHOLE: Triple = [1, 1, 1];
 
 /** Quickly at first, then ever slower. */
 const slowing = (done: number) => 1 - (1 - done) ** 3;
-/** Slowly at both ends. */
-const smooth = (done: number) => done * done * (3 - 2 * done);
 /** A little past the end, and back. */
 const swinging = (done: number) => 1 + (OVERSHOOT + 1) * (done - 1) ** 3 + OVERSHOOT * (done - 1) ** 2;
-const within = (value: number) => Math.min(1, Math.max(0, value));
 
 const middleOf = ({ low, high }: PieceRoom): Triple => [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2];
 const footOf = (room: PieceRoom): Triple => [middleOf(room)[0], room.low[1], middleOf(room)[2]];
@@ -67,7 +65,7 @@ const outOfTheGround: Moving = (done, room) => ({
   about: STILL,
   size: WHOLE,
   tip: 0,
-  by: [Math.sin(done * SHAKE.times * Math.PI * 2) * SHAKE.far * (1 - done), -room.high[1] * (1 - smooth(done)), 0],
+  by: [Math.sin(done * SHAKE.times * Math.PI * 2) * SHAKE.far * (1 - done), -room.high[1] * (1 - eased(done)), 0],
 });
 
 /** From lying on the ground to standing. */
@@ -78,13 +76,13 @@ const letDownFrom = (over: number): Moving => (done, room) => ({ about: middleOf
 
 /** From outside up to its place, and driven home. */
 const knockedOn: Moving = (done, room) => {
-  const far = DRIVEN.reduce<number>((at, { from, to, off }) => at + (off - at) * within((done - from) / (to - from)), OVER.board);
+  const far = DRIVEN.reduce<number>((at, { from, to, off }) => at + (off - at) * shareOf(done, from, to), OVER.board);
   return { about: middleOf(room), size: appearing(done), tip: 0, by: [room.out[0] * far, far / 2, room.out[1] * far] };
 };
 
 /** From a heap on the ground to its full height. */
 const hauledUp: Moving = (done, room) => {
-  const up = smooth(done);
+  const up = eased(done);
   const wide = 1 + (HEAP.wide - 1) * (1 - up);
   const [x, , z] = middleOf(room);
   return { about: [x, 0, z], size: [wide * within(done / IN_SIGHT), HEAP.high + (1 - HEAP.high) * up, wide * within(done / IN_SIGHT)], tip: 0, by: STILL };
@@ -100,7 +98,7 @@ const unrolled: Moving = (done, room) => ({ about: headOf(room), size: [1, slowi
 const flaringUp: Moving = (done, room) => ({ about: footOf(room), size: evenly(swinging(done)), tip: 0, by: STILL });
 
 /** How far down into the mud what fell has sunk by now, in metres. */
-const sunkBy = (done: number) => FALL.sinks * within((done - FALL.ends) / (1 - FALL.ends)) ** 2;
+const sunkBy = (done: number) => FALL.sinks * shareOf(done, FALL.ends, 1) ** 2;
 /** How much of its fall is behind what falls. */
 const fallen = (done: number) => within(done / FALL.ends) ** 2;
 
@@ -153,6 +151,6 @@ export function strikesAt(way: Way, direction: Direction): number {
 
 /** Between where a piece stood at the level below and where it stands now. */
 export function glided(there: number, { by, size }: Pick<Stood, "by" | "size">, room: PieceRoom): Pose {
-  const left = 1 - smooth(there);
+  const left = 1 - eased(there);
   return { about: middleOf(room), size: evenly(1 + (size - 1) * left), tip: 0, by: [by[0] * left, by[1] * left, by[2] * left] };
 }

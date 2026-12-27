@@ -4,6 +4,7 @@ import type { Activity, BattleFighter, BattleFighterId, BattleState } from "../.
 import { isStanding, lyingIn } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
 import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
+import { eased, shareOf } from "../../../domain/shares";
 import type { StageFrame } from "../boardStage";
 import type { FighterFigure, HeldPart } from "../fighterFigure";
 import { injuryMeshes } from "../injuredFigure";
@@ -14,7 +15,7 @@ import { bakeBody, showing, UNTINTED } from "./bakedBody";
 import { bodyPointsOf } from "./bodyPoints";
 import { ASIDE, BitByBit, IN_A_HURRY } from "./bitByBit";
 import type { Fall } from "./falls";
-import { FALLS, FallenBodies, goneBy } from "./falls";
+import { FALLS, FallenBodies } from "./falls";
 import type { HeldModel } from "./heldModel";
 import { fitMatrix, heldModelOf } from "./heldModel";
 import { InstanceBatch } from "./instanceBatch";
@@ -280,7 +281,8 @@ export class FighterCrowd {
     const reach = fighter.blow ? this.reach(figure, body) : null;
     shown.row = this.row(shown, fighter, { body, rows, reach }, time);
     const { turn, thrown } = fall ?? UPRIGHT;
-    const gone = fall ? goneBy((shown.row - rows.start) / (rows.end - rows.start)) : 0;
+    // A body moves most as it goes down, and lies still at the end.
+    const gone = fall ? eased(shareOf(shown.row, rows.start, rows.end)) : 0;
     shown.falling = turn * gone;
     const setting = showing(shown.row);
     shown.step = fighter.blow && reach ? this.strikingStep(shown, fighter, reach, shown.row - rows.start, { timeLeft: fighter.blow.endsAt - time, elapsed }) : steppedOn(shown.step, 0, 0, elapsed);

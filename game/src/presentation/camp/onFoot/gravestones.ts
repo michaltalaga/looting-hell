@@ -1,3 +1,4 @@
+import { eased, shareOf } from "../../../domain/shares";
 import type { Room } from "../../battle/room/room";
 import type { Marker } from "../road/cemetery";
 import { graveOf, headOf } from "../road/cemetery";
@@ -59,8 +60,6 @@ interface Doing {
   readonly hasTurned: boolean;
 }
 
-const smooth = (share: number): number => share * share * (3 - 2 * share);
-const within = (value: number): number => Math.min(1, Math.max(0, value));
 const goingTo = (at: Standing, goes: Gait): Errand => ({ ...at, doing: "stand", goes });
 /** Where whoever takes something up, or sets it up, stands for that. */
 const behind = (at: Standing): Standing => besideOf(at, { x: 0, out: -BEHIND_IT, turn: 0 });
@@ -243,5 +242,5 @@ const standingOf = ({ x, z, turn }: Standing): Standing => ({ x, z, turn });
 
 /** How somebody is so many seconds into setting something up there: it goes from their hands to its place. */
 function settingUpAt({ clip, takes, rests: [from, to] }: Setting, marker: Marker, there: Standing, seconds: number): Omit<Stance, keyof Standing> {
-  return { pose: { ...EMPTY_HANDED.stands, clip, bears: marker, at: seconds / takes }, setUp: { ...there, share: smooth(within((seconds - from) / (to - from))) } };
+  return { pose: { ...EMPTY_HANDED.stands, clip, bears: marker, at: seconds / takes }, setUp: { ...there, share: eased(shareOf(seconds, from, to)) } };
 }

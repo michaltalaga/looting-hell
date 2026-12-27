@@ -1,38 +1,31 @@
-import { clamp01, fbm, hash2, lerp, smoothstep, stretchedFbm, valueNoise } from "../textures/noise.ts";
-
-/** A picture as rows of red, green, blue and alpha, each from 0 to 255. */
-export interface Painting {
-  readonly width: number;
-  readonly height: number;
-  readonly pixels: Uint8ClampedArray;
-}
-
-type Colour = readonly [number, number, number];
+import { within } from "../../src/domain/shares.ts";
+import type { Picture, Rgb } from "../../src/presentation/picture.ts";
+import { fbm, hash2, lerp, smoothstep, stretchedFbm, valueNoise } from "../textures/noise.ts";
 
 const PARCHMENT = { width: 640, height: 860 };
 /** How far in from the picture's sides the sheet's edge lies on average, and how far it wanders, in pixels. */
 const EDGE = 20;
 const WANDER = 26;
-const PALE: Colour = [204, 190, 164];
-const TANNED: Colour = [154, 132, 104];
-const SCORCHED: Colour = [38, 27, 19];
+const PALE: Rgb = [204, 190, 164];
+const TANNED: Rgb = [154, 132, 104];
+const SCORCHED: Rgb = [38, 27, 19];
 
 const BOARD = { width: 1600, height: 960 };
 const PLANKS = 7;
 /** How long a plank is on average, as a share of the board's width. */
 const PLANK_LENGTH = 0.62;
-const OAK: Colour = [98, 66, 42];
-const ROTTEN: Colour = [44, 31, 24];
+const OAK: Rgb = [98, 66, 42];
+const ROTTEN: Rgb = [44, 31, 24];
 
 /** Noise from -0.5 to 0.5 that never repeats across a picture. */
 const wide = (x: number, y: number, seed: number) => valueNoise(x, y, 4096, 4096, seed) - 0.5;
 
-function mix(a: Colour, b: Colour, share: number): [number, number, number] {
+function mix(a: Rgb, b: Rgb, share: number): [number, number, number] {
   return [lerp(a[0], b[0], share), lerp(a[1], b[1], share), lerp(a[2], b[2], share)];
 }
 
 /** Paints a picture point by point; with a step, only every so many points of it, as a small one made quickly. */
-function paint(full: { readonly width: number; readonly height: number }, step: number, at: (x: number, y: number) => readonly [number, number, number, number]): Painting {
+function paint(full: { readonly width: number; readonly height: number }, step: number, at: (x: number, y: number) => readonly [number, number, number, number]): Picture {
   const [width, height] = [Math.floor(full.width / step), Math.floor(full.height / step)];
   const pixels = new Uint8ClampedArray(width * height * 4);
   for (let y = 0; y < height; y += 1) {
@@ -49,7 +42,7 @@ function paint(full: { readonly width: number; readonly height: number }, step: 
 }
 
 /** A sheet of old parchment with torn, scorched edges, stained and once folded; see-through around it. */
-export function parchment(seed: number, step = 1): Painting {
+export function parchment(seed: number, step = 1): Picture {
   const { width, height } = PARCHMENT;
   const folds = [lerp(0.3, 0.42, hash2(1, 0, seed)), lerp(0.62, 0.74, hash2(2, 0, seed))].map((share) => share * height);
   return paint(PARCHMENT, step, (x, y) => {
@@ -62,8 +55,8 @@ export function parchment(seed: number, step = 1): Painting {
     const mottled = fbm(u, v, 5, 5, seed + 11);
     const stain = smoothstep(0.56, 0.72, fbm(u, v, 3, 4, seed + 23)) * 0.45;
     const scorch = Math.exp(-inside / 26) * 0.8 + Math.exp(-inside / 5) * 0.35;
-    const tanned = mix(PALE, TANNED, clamp01((mottled - 0.32) * 1.5 + stain));
-    const [r, g, b] = mix(tanned, SCORCHED, clamp01(scorch * lerp(0.6, 1.15, fbm(u, v, 14, 3, seed + 31))));
+    const tanned = mix(PALE, TANNED, within((mottled - 0.32) * 1.5 + stain));
+    const [r, g, b] = mix(tanned, SCORCHED, within(scorch * lerp(0.6, 1.15, fbm(u, v, 14, 3, seed + 31))));
 
     const fibres = 1 + (stretchedFbm(u, v, 60, 260, 2, seed + 41) - 0.5) * 0.1 + (hash2(x, y, seed) - 0.5) * 0.045;
     // A fold catches the light on one side and is dark on the other.
@@ -77,7 +70,7 @@ export function parchment(seed: number, step = 1): Painting {
 }
 
 /** Rough, half-rotten planks side by side, each of its own tone, nailed at its ends. */
-export function planks(seed: number, step = 1): Painting {
+export function planks(seed: number, step = 1): Picture {
   const { width, height } = BOARD;
   const tall = height / PLANKS;
   return paint(BOARD, step, (x, y) => {
@@ -99,7 +92,7 @@ export function planks(seed: number, step = 1): Painting {
     const rot = smoothstep(0.5, 0.78, fbm(u, v, 6, 5, seed + 17)) * 0.75;
     const crack = smoothstep(0.72, 0.8, stretchedFbm(u + id * 0.21, v + bend, 7, 330, 2, seed + 19)) * 0.6;
 
-    const [r, g, b] = mix(OAK, ROTTEN, clamp01(rot + (hash2(id, 9, seed) - 0.5) * 0.35));
+    const [r, g, b] = mix(OAK, ROTTEN, within(rot + (hash2(id, 9, seed) - 0.5) * 0.35));
     const gap = 1 - 0.92 * (1 - smoothstep(1.5, 5, Math.min(fromSeam, fromEnd)));
     const worn = lerp(0.72, 1, smoothstep(3, 22, Math.min(fromSeam, fromEnd)));
     const light = lerp(0.72, 1.14, rings * 0.5 + grain * 0.5) * lerp(0.86, 1.12, fine) * (1 - crack) * gap * worn;

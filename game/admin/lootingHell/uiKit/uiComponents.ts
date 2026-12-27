@@ -1,3 +1,4 @@
+import { isColour } from "../../../src/presentation/picture.ts";
 import { uniqueId } from "../../editor/ids.ts";
 import { idOf, isJsonObject, textOf } from "../../editor/json.ts";
 import type { Json } from "../../editor/json.ts";
@@ -61,7 +62,6 @@ const MAX_PIXELS = 1024;
 const MIN_PIXELS = 16;
 const MIN_CORNER = 2;
 const MAX_REACH = 64;
-const IS_COLOUR = /^#[0-9a-f]{6}$/i;
 const BLANK_SIZE = 256;
 const BLANK_CORNER = 48;
 const BLANK_REACH = 8;
@@ -143,7 +143,7 @@ export function uiComponentOf(record: Json): UiComponent {
 function dyeOf(value: Json | undefined): string | null {
   const dye = textOf(value).trim();
   if (!dye) return null;
-  if (!IS_COLOUR.test(dye)) throw new Error("The component's dye must be a colour as #rrggbb");
+  if (!isColour(dye)) throw new Error("The component's dye must be a colour as #rrggbb");
   return dye;
 }
 

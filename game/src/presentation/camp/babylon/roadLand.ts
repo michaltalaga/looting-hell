@@ -1,4 +1,5 @@
 import { VertexData } from "@babylonjs/core";
+import { shareOf } from "../../../domain/shares";
 import type { GroundPoint } from "../road/ground";
 import type { RoadPlan } from "../road/roadPlan";
 import { BRIDGE, deckAt, inStream, offRoad, pastFoot, STREAM } from "../road/roadPlan";
@@ -82,24 +83,24 @@ export function wetAt(at: GroundPoint): number {
 
 /** How burnt the ground is here, from not at all to all of it. */
 export function burntAt(at: GroundPoint): number {
-  return between(at.z, SCORCHED.from, SCORCHED.full);
+  return shareOf(at.z, SCORCHED.from, SCORCHED.full);
 }
 
 /** How far up the valley's side a place is, from not at all to as far as counts. */
 export function asideAt(at: GroundPoint): number {
-  return between(pastFoot(at), -ASIDE.before, ASIDE.reach - ASIDE.before);
+  return shareOf(pastFoot(at), -ASIDE.before, ASIDE.reach - ASIDE.before);
 }
 
 /** How whole the road's cobbles are here, from all worn away; the bridge has none. */
 export function cobbledAt({ road }: RoadPlan, at: GroundPoint): number {
-  return Math.abs(at.z - STREAM.z) < ROAD.bank ? 0 : 1 - between(offRoad(road, at), ROAD.whole, ROAD.half);
+  return Math.abs(at.z - STREAM.z) < ROAD.bank ? 0 : 1 - shareOf(offRoad(road, at), ROAD.whole, ROAD.half);
 }
 
 /** How much dead grass there is here, from none to all. */
 export function grassAt(plan: RoadPlan, at: GroundPoint): number {
-  const offTheRoad = between(offRoad(plan.road, at), GRASS.from, GRASS.full);
-  const upTheHill = 1 - between(at.z, GRASS.thinsFrom, GRASS.gone);
-  const patches = between(patchiness(at, GRASS.patch), 0.36, 0.62);
+  const offTheRoad = shareOf(offRoad(plan.road, at), GRASS.from, GRASS.full);
+  const upTheHill = 1 - shareOf(at.z, GRASS.thinsFrom, GRASS.gone);
+  const patches = shareOf(patchiness(at, GRASS.patch), 0.36, 0.62);
   return offTheRoad * upTheHill * patches * (1 - inStream(at));
 }
 
@@ -116,10 +117,6 @@ function patchiness({ x, z }: GroundPoint, wide: number): number {
   const far = corner(0, 1) * (1 - dx) + corner(1, 1) * dx;
   return near * (1 - dz) + far * dz;
 }
-
-const held = (share: number) => Math.max(0, Math.min(1, share));
-/** How far a value has come from one end to the other, from 0 to 1. */
-const between = (value: number, from: number, to: number) => held((value - from) / (to - from));
 
 /** Lines from each place to the next, about so far apart: the last pair only says where they end. */
 function spaced(stretches: readonly (readonly [from: number, apart: number])[]): readonly number[] {

@@ -2,15 +2,15 @@
 
 import { join } from "node:path";
 import sharp from "sharp";
+import type { Picture } from "../../src/presentation/picture.ts";
 import { parchment, planks } from "./paint.ts";
-import type { Painting } from "./paint.ts";
 
 const FOLDER = join(import.meta.dirname, "..", "..", "src", "presentation", "dom", "board");
 const QUALITY = 82;
 const BOARD_SEED = 7;
 const PARCHMENT_SEEDS = [11, 29, 47];
 
-async function save({ width, height, pixels }: Painting, file: string): Promise<void> {
+async function save({ width, height, pixels }: Picture, file: string): Promise<void> {
   await sharp(pixels, { raw: { width, height, channels: 4 } }).webp({ quality: QUALITY }).toFile(join(FOLDER, file));
 }
 
