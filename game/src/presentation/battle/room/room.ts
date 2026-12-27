@@ -34,9 +34,9 @@ export function roomOf(points: ArrayLike<number>): Room {
 /**
  * The room that things made of flat faces take, however large those are: each by its corners, three numbers each, and which
  * three of them every face goes by. `piece`: every square of so many metres of it takes room of its own, for what is hollow
- * or large, such as a house one may go into.
+ * or large, such as a house one may go into. `over`: what of them is no higher than this takes none, in metres.
  */
-export function roomOfFaces(things: readonly { readonly corners: ArrayLike<number>; readonly faces: ArrayLike<number> }[], piece = Infinity): Room {
+export function roomOfFaces(things: readonly { readonly corners: ArrayLike<number>; readonly faces: ArrayLike<number> }[], piece = Infinity, over = -Infinity): Room {
   const pieces = new Map<string, Outside>();
   const outsideAt = (x: number, z: number): Outside => {
     const square = `${Math.floor(x / piece)} ${Math.floor(z / piece)}`;
@@ -47,7 +47,8 @@ export function roomOfFaces(things: readonly { readonly corners: ArrayLike<numbe
   for (const { corners, faces } of things) {
     const corner = (at: number) => [0, 1, 2].map((axis) => corners[(faces[at] as number) * 3 + axis]) as unknown as Corner;
     for (let at = 0; at + 2 < faces.length; at += 3) {
-      for (const [a, b, c] of cutUp([corner(at), corner(at + 1), corner(at + 2)], piece / 2)) {
+      const parts = partsOver([corner(at), corner(at + 1), corner(at + 2)], over).flatMap((part) => cutUp(part, piece / 2));
+      for (const [a, b, c] of parts) {
         const outside = outsideAt((a[0] + b[0] + c[0]) / 3, (a[2] + b[2] + c[2]) / 3);
         outside.addEdge(a, b);
         outside.addEdge(b, c);
@@ -60,6 +61,23 @@ export function roomOfFaces(things: readonly { readonly corners: ArrayLike<numbe
 
 type Corner = readonly [x: number, y: number, z: number];
 type Face = readonly [Corner, Corner, Corner];
+
+/** What of a face is higher than this, in faces again. */
+function partsOver(face: Face, height: number): readonly Face[] {
+  if (face.every(([, y]) => y > height)) return [face];
+  const [first, ...round] = face.flatMap((from, side) => {
+    const to = face[(side + 1) % 3] as Corner;
+    const kept = from[1] > height ? [from] : [];
+    return from[1] > height === to[1] > height ? kept : [...kept, cornerAt(from, to, height)];
+  });
+  return first ? round.slice(1).map((corner, index): Face => [first, round[index] as Corner, corner]) : [];
+}
+
+/** Where an edge goes through this height. */
+function cornerAt(from: Corner, to: Corner, height: number): Corner {
+  const share = (height - from[1]) / (to[1] - from[1]);
+  return [from[0] + (to[0] - from[0]) * share, height, from[2] + (to[2] - from[2]) * share];
+}
 
 /** A face in parts none of which is longer than this on the ground. */
 function cutUp(face: Face, longest: number): readonly Face[] {

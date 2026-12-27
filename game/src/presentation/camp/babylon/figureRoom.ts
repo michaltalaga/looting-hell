@@ -15,8 +15,9 @@ const LOOKS = 6;
 /** What of a body is its hands, with the forearms that bring them there. */
 const HANDS = /^(lowerarm|hand|thumb|index|middle|ring|pinky)_/;
 
-/** A thing a figure holds: at which bone, and its corners as it is held there. */
+/** A thing a figure holds: in which poses, at which bone, and its corners as it is held there. */
 export interface Holding {
+  readonly isHeldIn: (pose: Pose) => boolean;
   readonly bone: string;
   readonly corners: readonly Vector3[];
 }
@@ -49,9 +50,9 @@ export function figureRoom({ show, holds, moveOf }: Measurable, poses: readonly 
   if (shown.length === 0) return null;
   const flesh = shown.flatMap(({ body, held }) => bodyPointsOf(body, show, but && HANDS).as(held));
   // What is held is measured apart: a sword that stands out makes nobody as wide as it is long.
-  const things = (but ? [] : holds).map(({ bone, corners }) =>
+  const things = (but ? [] : holds).map(({ isHeldIn, bone, corners }) =>
     shown.flatMap(({ body, held, pose }) => {
-      const hand = pose.holds ? body.rows.socketOf(held, bone) : null;
+      const hand = isHeldIn(pose) ? body.rows.socketOf(held, bone) : null;
       return hand ? placed(corners, hand) : [];
     })
   );

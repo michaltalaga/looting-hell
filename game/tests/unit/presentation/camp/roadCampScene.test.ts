@@ -23,8 +23,8 @@ import { NullStage } from "./nullStage";
 
 const SIZE = { width: 1200, height: 800 };
 const CLIPS = [...Object.values(POSES).map(({ clip }) => clip), ...BED_MOVES, ...[true, false].flatMap(liesIn), ...movesOf("front").all, ...movesOf("rear").all];
-/** So many frames let every figure be made ready, one a frame. */
-const FRAMES = 16;
+/** So many frames let everything that stands in the camp be measured, and then every figure be made ready, one a frame. */
+const FRAMES = 24;
 
 let art = smoothArt;
 let stage: NullStage;

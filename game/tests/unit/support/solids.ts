@@ -90,17 +90,18 @@ export class DrawnBand {
     }
   }
 
-  now({ poses }: Pick<CampBand, "poses">): readonly Drawn[] {
-    return poses.map((pose) => this.drawn(pose));
+  /** `inHandsOf`: what each has in their hands. */
+  now({ poses }: Pick<CampBand, "poses">, inHandsOf: (pose: CampPose) => readonly HeldPart[] = ({ held }) => held): readonly Drawn[] {
+    return poses.map((pose) => ({ body: solidOf(bodyPointsOf(pose.body, pose.figure.show).as(pose.body.rows.read(pose.row)), pose.placement), held: this.inHands(inHandsOf(pose), pose), at: pose.placement.getTranslation() }));
   }
 
-  private drawn({ figure, body, row, placement, held: things }: CampPose): Drawn {
+  /** These things in the hands of somebody whose body is held so. */
+  inHands(parts: readonly HeldPart[], { body, row, placement }: Pick<CampPose, "body" | "row" | "placement">): Solid {
     const held = body.rows.read(row);
-    const inHand = things.map((part) => {
+    return new Set(parts.flatMap((part) => {
       const { surface, model } = this.models.get(part.model)!;
       const socket = body.rows.socketOf(held, part.bone);
-      return socket ? solidOf(surface, fitMatrix(part, model.length).multiply(socket).multiply(placement)) : new Set<number>();
-    });
-    return { body: solidOf(bodyPointsOf(body, figure.show).as(held), placement), held: new Set(inHand.flatMap((solid) => [...solid])), at: placement.getTranslation() };
+      return socket ? [...solidOf(surface, fitMatrix(part, model.length).multiply(socket).multiply(placement))] : [];
+    }));
   }
 }

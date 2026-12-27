@@ -35,6 +35,16 @@ describe("the room something takes", () => {
     expect(between(room, post(0.65, 0))).toBeLessThan(0);
   });
 
+  it("begins where a slope is too high to step over, though its faces come down to the ground", () => {
+    // A bank a metre long that rises half a metre, ahead of a wall.
+    const bank = { corners: [-1, 0, 0, 1, 0, 0, 1, 0.5, 1, -1, 0.5, 1], faces: [0, 1, 2, 0, 2, 3] };
+    const over = roomOfFaces([bank], Infinity, 0.12);
+    expect(between(roomOfFaces([bank]), post(0, -0.02))).toBeLessThan(0);
+    expect(between(over, post(0, 0.02))).toBeGreaterThan(0);
+    expect(between(over, post(0, 0.35))).toBeLessThan(0);
+    expect(roomOfFaces([bank], Infinity, 0.6)).toEqual([]);
+  });
+
   it("leaves what is hollow open where each piece of it takes room of its own", () => {
     // A hut with no front: two walls and a back, each of two faces however long it is.
     const wall = (x: number, z: number, wide: number, long: number) => {

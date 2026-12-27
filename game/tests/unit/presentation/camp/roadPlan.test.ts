@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { besideOf, turnToward, wayOf } from "../../../../src/presentation/camp/road/ground";
+import { CEMETERY_GATE, layCemetery } from "../../../../src/presentation/camp/road/cemetery";
 import type { GroundPoint } from "../../../../src/presentation/camp/road/ground";
-import { inStream, layRoad, offRoad, pastFoot, STREAM } from "../../../../src/presentation/camp/road/roadPlan";
+import { fromStream, inStream, layRoad, offRoad, pastFoot, STREAM } from "../../../../src/presentation/camp/road/roadPlan";
 
 const BUILDINGS = ["smithy", "healer", "shrine", "tower", "stall", "tavern"].map((id) => ({ id, heals: id === "healer" }));
 const plan = layRoad(BUILDINGS);
@@ -51,6 +52,15 @@ describe("the camp's road", () => {
   it("cuts the stream's bed under the bridge", () => {
     expect(inStream(plan.bridge)).toBe(1);
     expect(plan.heightAt(plan.bridge)).toBeLessThan(-1);
+  });
+
+  it("has the stream swing away from the viewer behind the cemetery, with no step in it, and run by the road as ever", () => {
+    const middleAt = (x: number) => -fromStream({ x, z: 0 });
+    const { right, back } = { right: CEMETERY_GATE.x, back: Math.max(...layCemetery(0).fence.map(({ z }) => z)) };
+    // A strip of dry ground between the fence and the banks, for a hut and what stands ready beside it.
+    for (let x = right - 14; x < right; x += 1) for (let z = back; z < back + 3; z += 0.5) expect(inStream({ x, z }), `${x}, ${z}`).toBe(0);
+    expect(middleAt(0)).toBe(STREAM.z);
+    for (let x = -60; x < 60; x += 0.5) expect(Math.abs(middleAt(x + 0.5) - middleAt(x)), String(x)).toBeLessThan(1);
   });
 
   it("is wider on the left before the stream than up the hill and on the right", () => {

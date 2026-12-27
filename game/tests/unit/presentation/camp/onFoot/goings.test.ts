@@ -34,7 +34,7 @@ const lying = (id: string, bed = BED): Placement => at(id, "lie", bed.x, bed.z, 
 
 function camp(paths: Partial<Paths> = {}): Goings {
   return new Goings({
-    walker: (_id, from, way, { rounds, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: radians(from.turn) }, way, { rounds, heading: radians(turn), past })],
+    walker: (_id, from, way, { gait: { rounds }, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: radians(from.turn) }, way, { rounds, heading: radians(turn), past })],
     hasReady: () => true,
     rooms: () => SLIM,
     things: () => [],
@@ -375,7 +375,7 @@ describe("going to another place in the camp", () => {
   describe("with many ways to try", () => {
     const PICTURE = 1 / 60;
     let tried = 0;
-    const walker: Paths["walker"] = function*(_id, from, way, { rounds, turn, past }) {
+    const walker: Paths["walker"] = function*(_id, from, way, { gait: { rounds }, turn, past }) {
       for (;;) {
         tried += 1;
         yield glideAlong({ x: from.x, z: from.z, heading: radians(from.turn) }, way, { rounds, heading: radians(turn), past });
@@ -540,7 +540,7 @@ describe("going to another place in the camp", () => {
 
   it("has whoever stands right before an edge step straight back from it before they turn round, as turning carries them forward", () => {
     const edge = { from: { x: -5, z: -0.8 }, to: { x: 5, z: -0.8 }, clear: 0.6 };
-    const lurching: Paths["walker"] = (_id, from, way, { rounds, turn }) => {
+    const lurching: Paths["walker"] = (_id, from, way, { gait: { rounds }, turn }) => {
       const turnsRound = Math.abs(Math.sin(radians(from.turn) / 2 - Math.atan2(way[0]!.x - from.x, way[0]!.z - from.z) / 2)) > 0.9;
       const ahead = besideOf(from, { x: 0, out: 0.45, turn: 0 });
       return [glideAlong({ x: from.x, z: from.z, heading: radians(from.turn) }, [...(turnsRound ? [ahead] : []), ...way], { rounds, heading: radians(turn) })];
@@ -557,8 +557,23 @@ describe("going to another place in the camp", () => {
     expect(Math.min(...leaves([]).map(({ z }) => z))).toBeLessThan(-0.4);
     const seen = leaves([edge]);
     expect(Math.min(...seen.map((stance) => distanceTo(edge, stance)))).toBeGreaterThan(edge.clear - 0.1);
-    const back = seen.find(({ z }) => z > 0.4)!;
+    const back = seen.find(({ z }) => z > 0.15)!;
     expect(Math.abs(back.turn)).toBeLessThan(10);
+  });
+
+  it("has whoever stands close to a thing step back before they turn round, but not into what is behind them", () => {
+    const wide = roundRoom(0.15, 1.8).map((slice) => ({ ...slice, from: { x: -0.4, z: 0 }, to: { x: 0.4, z: 0 } }));
+    const across = (z: number) => roundRoom(0.1, 1).map((slice) => ({ ...slice, from: { x: -0.6, z }, to: { x: 0.6, z } }));
+    const leaves = (...things: readonly Room[]) => {
+      const goings = camp({ rooms: () => wide, things: () => things });
+      goings.settle({ villagers: [], fighters: [at("a", "stand", 0, 0)], beds: [] }, null);
+      goings.settle({ villagers: [], fighters: [at("a", "stand", 6, 0.3)], beds: [] }, COMES_IN);
+      const seen = watch(goings, ["a"]).of("a");
+      expect(goings.isInPlace("a")).toBe(true);
+      return seen.slice(0, seen.findIndex(({ turn }) => Math.abs(turn) > 10)).at(-1)!.z;
+    };
+    expect(leaves()).toBeCloseTo(0, 1);
+    expect(leaves(across(-0.45), across(1))).toBeCloseTo(0.3, 1);
   });
 
   it("has whoever makes room for somebody go as if they weren't there yet", () => {

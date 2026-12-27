@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
 import { between, roomAt, roundRoom } from "../../../../../src/presentation/battle/room/room";
 import type { Room } from "../../../../../src/presentation/battle/room/room";
-import { clearSteps, HARDLY, stepsTried, touchesOn } from "../../../../../src/presentation/camp/onFoot/clearSteps";
+import { bestOf, clearSteps, HARDLY, stepsTried, touchesOn } from "../../../../../src/presentation/camp/onFoot/clearSteps";
 import { firstFree, placesRound, standsBy } from "../../../../../src/presentation/camp/onFoot/placesRound";
-import { inTheWayOf, passageFor, roomDuring, roomThere } from "../../../../../src/presentation/camp/onFoot/rooms";
+import { inTheWayOf, passageFor, roomDuring, roomThere, STROLL } from "../../../../../src/presentation/camp/onFoot/rooms";
 import type { Walker } from "../../../../../src/presentation/camp/onFoot/walking";
 import { distanceTo } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import type { Standing } from "../../../../../src/presentation/camp/road/ground";
@@ -17,7 +17,7 @@ const MIDDLE = { x: 0, z: 0, turn: 0 };
 const CHEST: Room = [0, 1].map((band) => ({ band, from: { x: -0.4, z: 0 }, to: { x: 0.4, z: 0 }, reach: 0.4 }));
 const BEHIND = [180, 140, 220, 100, 260] as const;
 const turnOf = (turn: number) => ((180 - turn) * Math.PI) / 180;
-const walker: Walker = (_id, from, way, { rounds, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: turnOf(from.turn) }, way, { rounds, heading: turnOf(turn), past })];
+const walker: Walker = (_id, from, way, { gait: { rounds }, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: turnOf(from.turn) }, way, { rounds, heading: turnOf(turn), past })];
 
 describe("giving out places round a thing", () => {
   const gathered = { room: CHEST, middle: MIDDLE, ways: BEHIND, about: [] };
@@ -69,7 +69,7 @@ describe("giving out places round a thing", () => {
 });
 
 describe("walking clear of everybody", () => {
-  const goer = (room: Room) => ({ id: "anybody", room, rounds: 1 });
+  const goer = (room: Room) => ({ id: "anybody", room, gait: { ...STROLL, rounds: 1 } });
   const from = { x: 0, z: 4, turn: 0 };
   const to = { x: 0, z: -4, turn: 0 };
   const post = (x: number, z: number) => roundRoom(0.3, 1.8).map((slice) => ({ ...slice, from: { x, z }, to: { x, z } }));
@@ -117,6 +117,20 @@ describe("walking clear of everybody", () => {
     const touches = [...stepsTried(steps, goer(SLIM), from, to, [post])].map((tried) => tried!.touches);
     expect(Math.min(...touches)).toBeGreaterThan(HARDLY);
     expect(touches.length).toBeLessThan(10);
+  });
+
+  it("brushes against something sooner than go a long way round it, but walks through nothing to be there earlier", () => {
+    const tried = (steps: number, touches: number) => ({ footings: clearSteps(walker, goer(SLIM), from, to, []).slice(0, 1).flatMap((footing) => Array.from({ length: steps }, () => footing)), touches, since: 0 });
+    const taken = (...tries: readonly ReturnType<typeof tried>[]) => {
+      const search = bestOf(tries);
+      let step = search.next();
+      while (!step.done) step = search.next();
+      return step.value;
+    };
+    const [short, farRound] = [tried(100, 0.03), tried(3000, 0.02)];
+    expect(taken(farRound, short)).toBe(short);
+    const [through, round] = [tried(100, 2), tried(3000, 0.02)];
+    expect(taken(through, round)).toBe(round);
   });
 
   it("goes even where there is no way through, by the way that is the least in anything", () => {

@@ -107,6 +107,8 @@ class Move:
     """The weapon has an edge, on the side away from `up`; otherwise it is a gun, its barrel on the side of `up`."""
     foot: float = 0.0
     """How far the weapon goes on from its own grip to the end it stands on, in metres: behind the grip when less than nothing."""
+    stride: float = 1.0
+    """How long the steps are, and how high the feet are lifted, as a share of the library's."""
 
 
 def played(body: Body, move: Move) -> tuple[np.ndarray, Pose, float]:
@@ -127,7 +129,7 @@ def bodily(body: Body, move: Move, lasts: float) -> tuple[np.ndarray, Pose, Pose
     track = tracks(move, times, lasts)
     pose = before.copy()
     lean(pose, before, track, move)
-    step(pose, before, track)
+    step(pose, before, track, move.stride)
     return times, before, pose, track
 
 
@@ -176,8 +178,8 @@ def lean(pose: Pose, before: Pose, track: dict[str, np.ndarray], move: Move) -> 
     pose.turn_to("head", leaned(track["head"]) @ kept @ now)
 
 
-def step(pose: Pose, before: Pose, track: dict[str, np.ndarray]) -> None:
-    """Keeps the feet where the library's move has them, or steps off from there."""
+def step(pose: Pose, before: Pose, track: dict[str, np.ndarray], stride: float) -> None:
+    """Keeps the feet where the library's move has them, or steps off from there, with steps of this share of its own."""
     turns, spots = before.places()
     size = spots[0, pose.body.at(HIPS), 1] / HIPS_HIGH
     for number, (side, moved) in enumerate((("l", "left_foot"), ("r", "right_foot"))):
@@ -185,7 +187,14 @@ def step(pose: Pose, before: Pose, track: dict[str, np.ndarray]) -> None:
         turn = leaned(np.stack([track["feet_turn"][:, number], *np.zeros((2, len(spots)))], -1))
         middle = (spots[:, thigh] + spots[:, foot]) / 2
         knees = (turn @ unit(spots[:, calf] - middle + 0.1 * AHEAD)[..., None])[..., 0]
-        stand(pose, side, spots[:, foot] + track[moved] * size, turn @ turns[:, foot], knees)
+        steps = spots[:, foot] if stride == 1 else shortened(spots[:, foot], stride)
+        stand(pose, side, steps + track[moved] * size, turn @ turns[:, foot], knees)
+
+
+def shortened(spots: np.ndarray, stride: float) -> np.ndarray:
+    """Where a foot is on steps of this share of those it takes: as evenly over the ground, but not as far, nor as high."""
+    middle = np.array((0, spots[:, 1].min(), (spots[:, 2].max() + spots[:, 2].min()) / 2))
+    return middle + (spots - middle) * (1, stride, stride)
 
 
 def take_up(pose: Pose, before: Pose, track: dict[str, np.ndarray], move: Move, times: np.ndarray) -> float:

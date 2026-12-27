@@ -7,7 +7,9 @@ import { campLooks } from "../../../../src/composition/campLooks";
 import type { ClipRows } from "../../../../src/presentation/battle/babylon/bakedBody";
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
 import { CampBand } from "../../../../src/presentation/camp/babylon/campBand";
+import type { CastMember } from "../../../../src/presentation/camp/babylon/campBand";
 import { roomsOf } from "../../../../src/presentation/camp/babylon/bandRooms";
+import { BEARINGS, borneAs } from "../../../../src/presentation/camp/onFoot/bearing";
 import { FROM_ITS_MIDDLE, movesOf } from "../../../../src/presentation/camp/onFoot/carrying";
 import { WALKS } from "../../../../src/presentation/camp/onFoot/rooms";
 import { movesIn, POSES } from "../../../../src/presentation/camp/road/poses";
@@ -207,6 +209,76 @@ describe("whoever works at a grave with a spade", () => {
     const hand = band.jointOf("d", "socket_hand_r")!;
     expect(Vector3.Distance(band.endOfHeld("d")!, hand)).toBeGreaterThan(0.75);
     expect(band.endOfHeld("nobody")).toBeNull();
+  });
+});
+
+describe("whoever marks a grave", () => {
+  const DIGGER = LOOK.figureOf({ villagerId: "undertaker" })!;
+  const HEAD = { x: AT.x + 1, z: AT.z - 0.5, turn: 180, height: AT.height };
+  /** What the thing in the spade's model is called. */
+  const SPADE = "plain";
+  const BEARS = { ...BEARINGS.stone.gait.stands, at: 0 };
+  let library: ModelLibrary;
+
+  beforeEach(() => {
+    library = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
+  });
+
+  /** Between which heights and how far from a place all is that is drawn of a model, with whoever has to do with it held so. */
+  const drawnOf = async (model: string, member: Partial<CastMember>, from = AT) => {
+    const marking = new CampBand(scene, library, { fighters: { body: () => undefined, held: () => undefined }, footSpot: spot }, borneAs(LOOK.markers));
+    marking.show([{ id: "d", figure: DIGGER, pose: POSES.stand, turn: 0, ...AT, ...member }]);
+    while (marking.loading) {
+      await settle();
+      marking.update(0);
+    }
+    marking.update(0);
+    const corners = marking.meshes.filter(({ name, thinInstanceCount }) => name.startsWith(`held ${model}`) && thinInstanceCount > 0).flatMap((mesh) => {
+      const place = mesh.thinInstanceGetWorldMatrices()[0]!.multiply(mesh.getWorldMatrix());
+      const all = mesh.getVerticesData("position")!;
+      return Array.from({ length: all.length / 3 }, (_, corner) => Vector3.TransformCoordinates(Vector3.FromArray(all, corner * 3), place));
+    });
+    const span = (axis: "x" | "y" | "z") => [Math.min(...corners.map((corner) => corner[axis])), Math.max(...corners.map((corner) => corner[axis]))] as const;
+    const [[left, right], [low, high], [near, far]] = [span("x"), span("y"), span("z")];
+    return { low: low - from.height, high: high - from.height, off: Math.hypot((left + right) / 2 - from.x, (near + far) / 2 - from.z), left, near, corners: corners.length };
+  };
+
+  it("bears a gravestone off the ground, close to their body, with nothing else in their hands", async () => {
+    const stone = await drawnOf("marker-stone", { pose: BEARS });
+    expect(stone.low).toBeGreaterThan(0.1);
+    expect(stone.off).toBeLessThan(0.6);
+    expect((await drawnOf(SPADE, { pose: BEARS })).corners).toBe(0);
+    expect((await drawnOf("marker-stone", {})).corners).toBe(0);
+  });
+
+  it("sets it down upright right where it is to stand", async () => {
+    const stone = await drawnOf("marker-stone", { pose: BEARS, setUp: { ...HEAD, share: 1 } }, HEAD);
+    expect(stone.off).toBeLessThan(0.15);
+    expect(stone.low).toBeLessThan(0);
+    expect(stone.high).toBeGreaterThan(0.6);
+  });
+
+  it("leaves the spade standing as they let go of it, wherever they go", async () => {
+    const LET_GO = { clip: "leave-spade", at: 0.6 };
+    const { off: _in, ...letGo } = await drawnOf(SPADE, { pose: { ...POSES.stand, ...LET_GO } });
+    const { off: _left, ...left } = await drawnOf(SPADE, { x: AT.x - 6, z: AT.z + 4, turn: 70, pose: { ...POSES.stand, holds: false }, left: { x: AT.x, z: AT.z, turn: 0, height: AT.height, ...LET_GO } });
+    expect(letGo.corners).toBeGreaterThan(0);
+    for (const [what, much] of Object.entries(letGo)) expect(left[what as keyof typeof left], what).toBeCloseTo(much, 1);
+  });
+
+  it("takes the room of what they bear only while they bear it", async () => {
+    band = new CampBand(scene, library, { fighters: { body: () => undefined, held: () => undefined }, footSpot: spot }, borneAs(LOOK.markers));
+    const measured = async (pose: Pose) => {
+      let room = band.roomIn(DIGGER, [pose]);
+      while (room === "waiting") {
+        await settle();
+        band.update(0);
+        room = band.roomIn(DIGGER, [pose]);
+      }
+      return Math.max(...room!.map(({ from, to, reach }) => Math.max(...[from, to].map(({ x, z }) => Math.hypot(x, z))) + reach));
+    };
+    const { bears: _, ...without } = BEARS;
+    expect(await measured(BEARS)).toBeGreaterThan((await measured(without)) + 0.05);
   });
 });
 

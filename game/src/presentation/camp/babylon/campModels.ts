@@ -107,6 +107,19 @@ export class CampModels {
     });
   }
 
+  /** Whether a thing that is put down is to be seen: it may stand ready long before it is. */
+  show(name: string, isSeen: boolean): void {
+    const placed = this.things.get(name);
+    if (!placed || placed.node.isEnabled() === isSeen) return;
+    placed.node.setEnabled(isSeen);
+    this.changed();
+  }
+
+  /** Whether a thing is there to be seen, once it has loaded. */
+  isShown(name: string): boolean {
+    return this.things.get(name)?.node.isEnabled() ?? false;
+  }
+
   remove(name: string): void {
     const placed = this.things.get(name);
     if (!placed) return;
@@ -163,7 +176,7 @@ export class CampModels {
     const placed = this.things.get(name);
     const meshes = placed && this.meshes.get(placed);
     if (!placed || !meshes) return [];
-    const room = placed.rooms.get(piece) ?? roomOfFaces(meshes.flatMap((mesh) => facesOver(mesh, this.underfoot, placed.passed)), piece);
+    const room = placed.rooms.get(piece) ?? roomOfFaces(meshes.flatMap((mesh) => facesOver(mesh, this.underfoot, placed.passed)), piece, STEPPED_OVER);
     placed.rooms.set(piece, room);
     return room;
   }
@@ -182,8 +195,9 @@ export class CampModels {
     return [...this.things.keys()];
   }
 
+  /** What all that is to be seen is drawn of. */
   get drawn(): readonly AbstractMesh[] {
-    return [...this.meshes.values()].flat();
+    return [...this.meshes].flatMap(([placed, meshes]) => (placed.node.isEnabled() ? meshes : []));
   }
 
   /** Loads a model and has it stand under a name, unless what stands there was asked for in the same words. */
@@ -214,7 +228,7 @@ export class CampModels {
 
 const POINT = new Vector3();
 
-/** A mesh's corners, in the world but their height over the ground, and those of its faces that one can't just step over, nor go under, for each place it stands in; of a thing `passed` only somewhere, those near to there. */
+/** A mesh's corners, in the world but their height over the ground, and those of its faces that one can't go under, for each place it stands in; of a thing `passed` only somewhere, those near to there. */
 function facesOver(mesh: AbstractMesh, underfoot: (at: GroundPoint) => number, passed: Thing["passed"]): readonly { readonly corners: ArrayLike<number>; readonly faces: ArrayLike<number> }[] {
   const [corners, faces] = [mesh.getVerticesData("position"), mesh.getIndices()];
   if (!corners || !faces) return [];
@@ -230,7 +244,7 @@ function facesOver(mesh: AbstractMesh, underfoot: (at: GroundPoint) => number, p
     const isInTheWay = (first: number) => {
       const face = [0, 1, 2].map((side) => Vector3.FromArray(placed, (faces[first + side] ?? 0) * 3));
       const isNear = !passed || distanceTo(passed, { x: middleOf(face, "x"), z: middleOf(face, "z") }) < passed.clear;
-      return isNear && face.some(({ y }) => y > STEPPED_OVER) && face.some(({ y }) => y < OVER_HEADS);
+      return isNear && face.some(({ y }) => y < OVER_HEADS);
     };
     const inTheWay = Array.from({ length: Math.floor(faces.length / 3) }, (_, face) => isInTheWay(face * 3));
     return { corners: placed, faces: Array.from(faces).filter((_, index) => inTheWay[Math.floor(index / 3)]) };
@@ -240,7 +254,7 @@ function facesOver(mesh: AbstractMesh, underfoot: (at: GroundPoint) => number, p
 const middleOf = (corners: readonly Vector3[], axis: "x" | "z"): number => corners.reduce((sum, corner) => sum + corner[axis], 0) / corners.length;
 
 /** Where a thing stands, as Babylon has it. */
-function placeMatrix({ x, z, turn, height, scale = 1 }: Omit<Thing, "model">): Matrix {
+export function placeMatrix({ x, z, turn, height, scale = 1 }: Omit<Thing, "model">): Matrix {
   return Matrix.Compose(new Vector3(scale, scale, scale), Quaternion.RotationAxis(Vector3.Up(), turnOf(turn)), new Vector3(x, height - SUNK, z));
 }
 

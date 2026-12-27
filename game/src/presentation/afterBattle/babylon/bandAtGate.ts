@@ -3,6 +3,7 @@ import type { Mesh } from "@babylonjs/core";
 import type { Fate } from "../../../application/view/viewModel";
 import { roomsOf } from "../../camp/babylon/bandRooms";
 import { walkerOf } from "../../camp/babylon/bandWalker";
+import { castAs } from "../../camp/babylon/campBand";
 import type { CastMember } from "../../camp/babylon/campBand";
 import type { Overlay } from "../../camp/babylon/overlay";
 import type { CampDrawnWith } from "../../camp/babylon/roadCampScene";
@@ -226,9 +227,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
       // A wound that marks them for good is part of their fate, so it isn't seen before that is.
       const figure = this.look.figureOf(this.known.has(id) ? scarred(fighter) : fighter);
       const stance = this.stances.get(id);
-      if (!figure || !stance) return [];
-      const { putDown, ...held } = stance;
-      return [{ id, figure, flows: true, ...held, height: this.stage.heightAt(stance), ...(putDown && { putDown: { ...putDown, height: this.stage.heightAt(putDown) } }) }];
+      return figure && stance ? [{ id, figure, flows: true, ...castAs(stance, (at) => this.stage.heightAt(at)) }] : [];
     });
   }
 

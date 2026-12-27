@@ -7,6 +7,7 @@ import type { Burial } from "../../../../../src/presentation/camp/onFoot/gravedi
 import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import { CEMETERY_GATE, graveOf } from "../../../../../src/presentation/camp/road/cemetery";
 import { FILLED, OPEN, UNTOUCHED } from "../../../../../src/presentation/camp/road/graveWork";
+import { STOCK } from "../campFixtures";
 
 const LOOK = 0.1;
 /** Longer than it takes to walk to a grave and dig or fill it, in seconds. */
@@ -15,7 +16,8 @@ const HOME = { id: "digger", doing: "stand", x: CEMETERY_GATE.x - 4, z: CEMETERY
 /** A grave in the middle of a row, the one dug to the left of it later on, and the one to its right. */
 const [MIDDLE, RIGHT, LEFT] = [0, 1, 2] as const;
 
-const coming = (...graves: readonly number[]): readonly Burial[] => graves.map((grave) => ({ grave, isLaid: false }));
+const coming = (...graves: readonly number[]): readonly Burial[] => graves.map((grave) => ({ grave, marker: "cross", isLaid: false }));
+const laidIn = (grave: number): Burial => ({ grave, marker: "cross", isLaid: true });
 
 let goings: Goings;
 let digging: Gravedigging;
@@ -24,13 +26,13 @@ let gravedigger: string | null;
 beforeEach(() => {
   gravedigger = "digger";
   goings = new Goings({
-    walker: (_id, from, way, { rounds, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: ((180 - from.turn) * Math.PI) / 180 }, way, { rounds, heading: ((180 - turn) * Math.PI) / 180, past })],
+    walker: (_id, from, way, { gait: { rounds }, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: ((180 - from.turn) * Math.PI) / 180 }, way, { rounds, heading: ((180 - turn) * Math.PI) / 180, past })],
     hasReady: () => true,
     rooms: () => roundRoom(0.25, 1.8),
     things: () => [],
   });
   goings.settle({ fighters: [], villagers: [HOME], beds: [] }, null);
-  digging = new Gravedigging(goings, () => gravedigger);
+  digging = new Gravedigging(goings, () => gravedigger, { stock: STOCK, hasReady: () => true, roomLeft: () => roundRoom(0.1, 1) });
 });
 
 const where = () => goings.stanceOf("digger")!;
@@ -77,7 +79,7 @@ describe("whoever digs the graves", () => {
 
   it("finishes the hole begun, then fills in the grave of whoever lies in theirs, and only then digs on", () => {
     until(coming(RIGHT, MIDDLE, LEFT), () => isBegun(MIDDLE));
-    const laid = [{ grave: RIGHT, isLaid: true }, ...coming(MIDDLE, LEFT)];
+    const laid = [laidIn(RIGHT), ...coming(MIDDLE, LEFT)];
     expect(until(laid, () => digging.graves.get(RIGHT)!.filled > 0)).toEqual([MIDDLE]);
     expect([digging.isDug(MIDDLE), digging.poseOf("digger")!.clip]).toEqual([true, "shovel"]);
     until(laid, () => digging.isFilled(RIGHT));
@@ -94,7 +96,7 @@ describe("whoever digs the graves", () => {
   it("isn't needed for it: where nobody keeps the graves, they are dug and filled in all the same", () => {
     gravedigger = null;
     expect(until(coming(RIGHT, MIDDLE), areDug(RIGHT, MIDDLE))).toEqual([RIGHT, MIDDLE]);
-    until([{ grave: RIGHT, isLaid: true }], () => digging.isFilled(RIGHT));
+    until([laidIn(RIGHT)], () => digging.isFilled(RIGHT));
     expect(apart(where(), HOME)).toBe(0);
   });
 });

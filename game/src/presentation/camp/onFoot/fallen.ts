@@ -1,6 +1,6 @@
 import type { CampSceneModel } from "../campScene";
 import type { Arrangement } from "../road/arrangeBand";
-import { hasOwnGrave, inTurn } from "../road/cemetery";
+import { hasOwnGrave, inTurn, markerOf } from "../road/cemetery";
 import type { Fallen, SeenBand } from "../road/whereabouts";
 import type { Brought } from "./homecoming";
 
@@ -22,7 +22,7 @@ export function fallenSince(before: Fallen, { band, dead }: Band, { fighters }: 
   const hurt = band.filter(({ id, recovering }) => recovering && !before.hurt.has(id));
   return [
     ...hurt.flatMap(({ id }) => fighters.filter((fighter) => fighter.id === id).map(({ x, z, turn }) => ({ id, bed: { x, z, turn } }))),
-    ...dead.flatMap(({ id }, grave) => (!before.dead.has(id) && hasOwnGrave(grave) ? [{ id, grave }] : [])).toSorted((one, other) => inTurn(one.grave, other.grave)),
+    ...dead.flatMap(({ id, figure, advances }, grave) => (!before.dead.has(id) && hasOwnGrave(grave) ? [{ id, grave, marker: markerOf({ id, led: figure.leader, advances }) }] : [])).toSorted((one, other) => inTurn(one.grave, other.grave)),
   ];
 }
 

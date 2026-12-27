@@ -35,8 +35,8 @@ export function watchedCamp({ id: warbandId, recruits }: WarbandType) {
   });
   const shown = vi.spyOn(CampBand.prototype, "show");
   const cast = () => shown.mock.lastCall![0];
-  const { stage, plan, improvements } = campStageOf(warbandId, scene, library, false);
-  const watch = new CampWatch(stage, plan, new DrawnBand(library));
+  const { stage, plan, look, improvements } = campStageOf(warbandId, scene, library, false);
+  const watch = new CampWatch(stage, plan, look, new DrawnBand(library));
   const campWith = (hurt: number, level: number, lastBattle: CampSceneModel["lastBattle"] = YET_TO_FIGHT): CampSceneModel => ({
     buildings: improvements.map(({ id }) => building(id, level)),
     band: Array.from({ length: BAND }, (_, index) => fighter(`f${index}`, { recruitId: recruits[index % recruits.length]!.id, leader: index === 0, recovering: index > 0 && index <= hurt })),

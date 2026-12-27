@@ -1,3 +1,5 @@
+import type { Room } from "../../battle/room/room";
+import type { Marker } from "../road/cemetery";
 import { graveOf, isInTheWayTo } from "../road/cemetery";
 import type { GraveWork } from "../road/graveWork";
 import { FILLED, isHeaped, OPEN, SPADEFUL, strokeOf, UNTOUCHED } from "../road/graveWork";
@@ -5,11 +7,15 @@ import { besideOf } from "../road/ground";
 import type { Pose } from "../road/poses";
 import { POSES } from "../road/poses";
 import type { Goings } from "./goings";
+import type { MarkerPaths } from "./gravestones";
+import { Gravestones } from "./gravestones";
 import { digRoom } from "./inTheWay";
+import type { Left } from "./performer";
 
-/** Somebody who is to be buried in a grave, by its number, and whether they lie in it by now, blessed, with nobody but whoever digs still to come there. */
+/** Somebody who is to be buried in a grave, by its number, what is to mark it, and whether they lie in it by now, blessed, with nobody but whoever digs still to come there. */
 export interface Burial {
   readonly grave: number;
+  readonly marker: Marker;
   readonly isLaid: boolean;
 }
 
@@ -28,8 +34,8 @@ const STANDS = {
 
 /**
  * What whoever keeps the graves does while the dead are brought: from the moment they are on their way, a grave is dug for
- * each of them, one after another, and filled in once they lie there. Before that no ground is broken. Where there is
- * nobody who digs, it is done all the same.
+ * each of them, one after another, and filled in once they lie there; then the graves are marked. Before that no ground
+ * is broken. Where there is nobody who digs, it is done all the same.
  */
 export class Gravedigging {
   private readonly goings: Goings;
@@ -37,10 +43,17 @@ export class Gravedigging {
   /** How far the work at the grave of everybody still to be buried has got. */
   private works: ReadonlyMap<number, GraveWork> = new Map();
   private task: Task | null = null;
+  private readonly marking: Gravestones;
 
-  constructor(goings: Goings, gravedigger: () => string | null) {
+  constructor(goings: Goings, gravedigger: () => string | null, markers: MarkerPaths) {
     this.goings = goings;
     this.gravedigger = gravedigger;
+    this.marking = new Gravestones(goings, gravedigger, markers);
+  }
+
+  /** Whether whoever digs is still at anything of it: once all is done, they go back for their spade. */
+  get isGoingOn(): boolean {
+    return this.works.size > 0 || this.marking.isGoingOn;
   }
 
   /** How far each of the graves has got, by their numbers. */
@@ -56,24 +69,52 @@ export class Gravedigging {
     return this.workAt(grave).filled >= FILLED.filled;
   }
 
+  /** Whether what marks a grave stands there, of those that are dug here. */
+  isMarked(grave: number): boolean {
+    return this.marking.isMarked(grave);
+  }
+  /** The kind of marker of which none stands ready now; null while one of each does. */
+  get markerOut(): Marker | null {
+    return this.marking.isOut;
+  }
+  /** Where somebody left their spade, and the room it takes there. */
+  leftBy(id: string): Left | null {
+    return this.marking.leftBy(id);
+  }
+  get rooms(): readonly Room[] {
+    return this.marking.rooms;
+  }
+
   /** Has only these be buried from now on, in this order: whoever digs starts on what there is to do for them now, and goes back to where they belong once there is nothing. */
   see(to: readonly Burial[]): void {
     this.works = new Map(to.map(({ grave }) => [grave, this.workAt(grave)]));
-    const task = this.taskFor(to);
+    this.marking.see(to.map(({ grave, marker }) => ({ grave, marker, isFilled: this.isFilled(grave) })));
+    const open = to.filter(({ grave }) => !this.isFilled(grave));
+    // Whoever has begun to mark graves is sent about for that until it is done.
+    const isMarking = this.marking.isGoingOn || (to.length > 0 && open.length === 0);
+    const task = isMarking ? null : this.taskFor(open);
     if (task?.grave === this.task?.grave && task?.does === this.task?.does) return;
     this.task = task;
     const id = this.gravedigger();
-    if (id !== null) this.goings.send(id, task && { ...besideOf(graveOf(task.grave), STANDS[task.does]), doing: STANDS[task.does].doing });
+    if (id !== null && !isMarking) this.goings.send(id, task && { ...besideOf(graveOf(task.grave), STANDS[task.does]), doing: STANDS[task.does].doing });
   }
 
   /** Lets so many seconds of work pass, once whoever digs is there. */
   pass(seconds: number): void {
+    this.marking.pass(seconds);
     const { task } = this;
     if (!task || task.does === "waits" || !this.isThere) return;
     const work = this.workAt(task.grave);
     const far = seconds / SPADEFUL;
     if (task.does === "digs" && work.dug === 0) this.goings.standsInTheWay(digRoom(graveOf(task.grave)));
     this.works = new Map([...this.works, [task.grave, task.does === "digs" ? { ...work, dug: Math.min(OPEN.dug, work.dug + far) } : { ...work, filled: Math.min(FILLED.filled, work.filled + far) }]]);
+  }
+
+  /** Has all of it be over at once. */
+  end(): void {
+    this.marking.end();
+    this.task = null;
+    this.works = new Map();
   }
 
   /** What whoever digs does at every moment of it, so that the spade goes with the earth; null for anybody else, and while nobody digs. */

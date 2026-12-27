@@ -40,7 +40,7 @@ afterEach(() => {
 
 const ids = (letter: string, count: number) => Array.from({ length: count }, (_, index) => `${letter}${index}`);
 
-describe.each(LOOTING_HELL.warbandTypes)("as the dead of $id are buried and the hurt brought to their beds, nobody goes through anybody or slides over the ground", ({ id: warbandId, recruits }) => {
+describe.each(LOOTING_HELL.warbandTypes)("as the dead of $id are buried, their graves marked and the hurt brought to their beds, nobody goes through anybody or slides over the ground", ({ id: warbandId, recruits }) => {
   it.each(LOSSES)("$fell dead and $hurt hurt $where, until everybody is back where they belong", { timeout: 400_000 }, async ({ where, dead, fell, hurt }) => {
     const shown = vi.spyOn(CampBand.prototype, "show");
     const cast = () => shown.mock.lastCall![0];
@@ -70,10 +70,13 @@ describe.each(LOOTING_HELL.warbandTypes)("as the dead of $id are buried and the 
     };
     if (where === "in the camp") await settleAs(campWith(dead - fell, () => false), false);
     await settleAs(campWith(dead, (index) => index > 0 && index <= hurt), where === "in the camp");
-    const watch = new CampWatch(stage, plan, new DrawnBand(library));
+    const watch = new CampWatch(stage, plan, look, new DrawnBand(library));
     await watch.takeIn([...cast().map(({ figure }) => figure), ...all.flatMap((each) => look.figureOf(each) ?? [])], (name) => name.startsWith("grave"));
 
-    const isOver = () => ![...all, ...ids("f", BAND).map((id) => ({ id }))].some(({ id }) => stage.isCarried(id)) && stage.walkers.length === 0;
+    const markers = stage.models.names.filter((name) => name.startsWith("marker of grave"));
+    expect(markers).toHaveLength(fell);
+    const isMarked = () => markers.every((name) => stage.models.isShown(name)) && !cast().some(({ left }) => left);
+    const isOver = () => ![...all, ...ids("f", BAND).map((id) => ({ id }))].some(({ id }) => stage.isCarried(id)) && isMarked() && stage.walkers.length === 0;
     expect(isOver()).toBe(false);
     for (let now = 0; now < LONG && !isOver(); now += LOOK) {
       // The moves of whoever carries are made ready meanwhile.

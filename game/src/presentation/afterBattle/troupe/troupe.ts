@@ -7,7 +7,7 @@ import { Performer } from "../../camp/onFoot/performer";
 import { clearSteps } from "../../camp/onFoot/clearSteps";
 import { firstFree, placesRound } from "../../camp/onFoot/placesRound";
 import type { PlaceTaken } from "../../camp/onFoot/placesRound";
-import { FREE, posesIn, roomDuring, roomThere, STANDS, TURNS, WALKS } from "../../camp/onFoot/rooms";
+import { FREE, posesIn, roomDuring, roomThere, STANDS, STROLL, TURNS, WALKS } from "../../camp/onFoot/rooms";
 import type { Rooms } from "../../camp/onFoot/rooms";
 import type { Trip } from "../../camp/onFoot/takingTurns";
 import { takingTurns } from "../../camp/onFoot/takingTurns";
@@ -245,7 +245,7 @@ export class Troupe {
   }
 
   private walk(id: string, from: Standing, to: Standing, rounds: number, now: number, others: readonly Room[] = []): readonly Footing[] {
-    return clearSteps(this.walker, { id, room: this.rooms(id, WALKS), rounds }, from, to, [...this.takenBut([id], now), ...others]);
+    return clearSteps(this.walker, { id, room: this.rooms(id, WALKS), gait: { ...STROLL, rounds } }, from, to, [...this.takenBut([id], now), ...others]);
   }
 
   /** The room that is taken by all but these: by the others, both where they are and where they are going back to, and by the chest. */

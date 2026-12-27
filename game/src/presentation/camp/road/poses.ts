@@ -1,3 +1,4 @@
+import type { Marker } from "./cemetery";
 import type { Doing } from "./gathering";
 
 /** How a figure shows what a fighter does. */
@@ -6,6 +7,8 @@ export interface Pose {
   readonly clip: string;
   /** Whether what it holds shows: hands busy with something else have put it down. */
   readonly holds: boolean;
+  /** What marks a grave, carried in place of what they hold. */
+  readonly bears?: Marker;
   /** How high its floor is, in metres, such as a bed's. */
   readonly raised: number;
   /** The iron they beat on the anvil before them: out of a fire, or cold; without it, they are at no anvil. */

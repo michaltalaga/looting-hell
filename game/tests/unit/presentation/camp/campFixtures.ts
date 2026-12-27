@@ -6,7 +6,7 @@ import type { CampPictures, CampSceneMaker, CampSceneModel, SceneBuilding, Scene
 import type { CampStyle } from "../../../../src/presentation/camp/campStyles";
 import { CampStyles } from "../../../../src/presentation/camp/campStyles";
 import type { CampFigure, CampLook, Likeness, Villager } from "../../../../src/presentation/camp/road/campLook";
-import type { BuildingLife, Gathering } from "../../../../src/presentation/camp/road/gathering";
+import type { BuildingLife, CemeteryLife, Gathering } from "../../../../src/presentation/camp/road/gathering";
 
 // A small made-up camp for the camp's tests: two groups to sit in, a healer, a smithy and a shrine.
 
@@ -40,6 +40,9 @@ const VILLAGERS: Readonly<Record<string, Villager>> = Object.fromEntries(["porte
 /** Whose likeness it is: the fighter's type or the villager. */
 export const whoIsIn = (likeness: Likeness): string => ("villagerId" in likeness ? likeness.villagerId : likeness.recruitId);
 
+/** Where one of each kind of what marks graves stands ready, behind the cemetery. */
+export const STOCK: CemeteryLife["stock"] = { cross: { x: -23, z: 7, turn: 0 }, stake: { x: -22, z: 7, turn: 0 }, board: { x: -21, z: 7, turn: 0 }, stone: { x: -20, z: 7, turn: 0 }, tomb: { x: -19, z: 7, turn: 0 } };
+
 /** What the made-up camp is made of; fighters of the type "ghost" have no figure. */
 export const LOOK: CampLook = {
   gathering: YARD,
@@ -47,11 +50,12 @@ export const LOOK: CampLook = {
   models: { gate: "/gate.glb", bridge: "/bridge.glb", bed: "/bed.glb", stretcher: "/stretcher.glb", rope: "/rope.glb", emptyPlot: "/empty.glb", buildingSite: "/site.glb", chest: "/chest.glb" },
   cemetery: { gate: "/lychgate.glb", fence: "/fence.glb", pit: "/pit.glb", heap: "/heap.glb", earth: "/earth.glb", cross: "/cross.glb", stake: "/stake.glb", board: "/board.glb", stone: "/stone.glb", tomb: "/tomb.glb" },
   anvilWork: { hot: ["/hot-blade.glb", "/hot-shoe.glb"], cold: ["/cold-blade.glb"] },
+  markers: { cross: "/marker-cross.glb", stake: "/marker-stake.glb", board: "/marker-board.glb", stone: "/marker-stone.glb", tomb: "/marker-tomb.glb" },
   lootModel: (lootId) => (lootId === "gold" ? null : `/${lootId}.glb`),
   sceneryModel: (model) => `/${model}.glb`,
   buildingModel: (id, level) => (id === "shrine" ? null : `/${id}-${level}.glb`),
   lifeAt: (id) => LIVES[id] ?? {},
-  cemeteryLife: { gate: [{ villager: "priest", x: -2, out: 1, turn: 0, doing: "stand", atFunerals: "bless" }], graveside: [{ villager: "undertaker", x: -1, out: 1.5, turn: 135, doing: "stand", atFunerals: "shovel" }] },
+  cemeteryLife: { gate: [{ villager: "priest", x: -2, out: 1, turn: 0, doing: "stand", atFunerals: "bless" }], graveside: [{ villager: "undertaker", x: -1, out: 1.5, turn: 135, doing: "stand", atFunerals: "shovel" }], stock: STOCK },
   villager: (id) => VILLAGERS[id] ?? null,
   figureOf: (likeness) => (whoIsIn(likeness) === "ghost" ? null : WOMAN),
 };

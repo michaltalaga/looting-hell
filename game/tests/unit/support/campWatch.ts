@@ -1,6 +1,12 @@
 import type { AbstractMesh } from "@babylonjs/core";
+import { Matrix } from "@babylonjs/core";
+import type { HeldPart } from "../../../src/presentation/battle/fighterFigure";
 import type { CastMember } from "../../../src/presentation/camp/babylon/campBand";
-import type { CampFigure } from "../../../src/presentation/camp/road/campLook";
+import { turnOf } from "../../../src/presentation/camp/babylon/campModels";
+import { inHands } from "../../../src/presentation/camp/road/campLook";
+import type { CampFigure, CampLook } from "../../../src/presentation/camp/road/campLook";
+import type { Borne } from "../../../src/presentation/camp/onFoot/bearing";
+import { borneAs } from "../../../src/presentation/camp/onFoot/bearing";
 import type { Litter } from "../../../src/presentation/camp/onFoot/carrying";
 import type { CampStage } from "../../../src/presentation/camp/babylon/campStage";
 import { BED_MOVES, isLow, isLying } from "../../../src/presentation/camp/onFoot/upAndDown";
@@ -36,11 +42,13 @@ export class CampWatch {
   private readonly stage: CampStage;
   private readonly plan: RoadPlan;
   private readonly inHand: DrawnBand;
+  private readonly borne: Borne;
   private things: readonly Present[] = [];
   /** What each thing is, by what it is drawn of: working that out takes a while, and most of them stay. */
   private readonly solids = new WeakMap<readonly AbstractMesh[], Solid>();
 
-  constructor(stage: CampStage, plan: RoadPlan, inHand: DrawnBand) {
+  constructor(stage: CampStage, plan: RoadPlan, { markers }: Pick<CampLook, "markers">, inHand: DrawnBand) {
+    this.borne = borneAs(markers);
     this.stage = stage;
     this.plan = plan;
     this.inHand = inHand;
@@ -48,7 +56,7 @@ export class CampWatch {
 
   /** Takes in how everybody looks who will be seen, and what stands there now, but for what `isLeftOut` by its name. */
   async takeIn(figures: readonly CampFigure[], isLeftOut: (name: string) => boolean = () => false): Promise<void> {
-    await this.inHand.load(figures.flatMap(({ held, tools = {} }) => [...held, ...Object.values(tools).flat()]));
+    await this.inHand.load([...figures.flatMap(({ held, tools = {} }) => [...held, ...Object.values(tools).flat()]), ...Object.values(this.borne)]);
     this.things = this.stage.models.names.filter((name) => !isLeftOut(name)).map((name) => ({ name, body: this.solidThing(name) }));
   }
 
@@ -62,15 +70,32 @@ export class CampWatch {
       const one = cast.find(({ id }) => id === pose.id);
       return one && cast.some((mover) => movers.has(mover.id) && Math.hypot(mover.x - one.x, mover.z - one.z) < NEAR) ? [{ one, pose }] : [];
     });
-    const drawn = this.inHand.now({ poses: near.map(({ pose }) => pose) });
-    const people = near.map(({ one }, index) => ({ one, ...present(`${one.id} ${one.figure.body.split("/").at(-1)} (${clipOf(one)})`, drawn[index]!, one.pose.holds) }));
+    const drawn = this.inHand.now({ poses: near.map(({ pose }) => pose) }, ({ id }) => this.inHandsOf(cast.find((one) => one.id === id)!));
+    const people = near.map(({ one }, index) => ({ one, ...present(`${one.id} ${one.figure.body.split("/").at(-1)} (${clipOf(one)})`, drawn[index]!) }));
+    const standing = this.things.filter(({ name }) => this.stage.models.isShown(name));
+    const left = cast.flatMap((one) => this.leftBy(one));
     for (const mover of people.filter(({ one }) => movers.has(one.id))) {
       const [x, z] = [mover.one.x.toFixed(1), mover.one.z.toFixed(1)];
       const isLookedAt = (other: string) => other !== mover.one.id && !(movers.has(other) && other < mover.one.id) && !together.some((those) => those.includes(other) && those.includes(mover.one.id));
       for (const other of people) if (isLookedAt(other.one.id)) this.overlaps.look(`${when} at ${x}, ${z}`, [mover, other], [], isTending);
-      // Whoever gets up from something, or goes down on it, touches it.
-      if (isOnTheirFeet(mover.one)) this.overlaps.look(`${when} at ${x}, ${z}`, [mover], this.things);
+      // Whoever gets up from something, or goes down on it, touches it, and so does whoever leaves something there or takes it up again.
+      const isAtIt = mover.one.left && clipOf(mover.one) === mover.one.left.clip;
+      if (isOnTheirFeet(mover.one)) this.overlaps.look(`${when} at ${x}, ${z}`, [mover], [...standing, ...(isAtIt ? [] : left)]);
     }
+  }
+
+  /** What somebody has in their hands: nothing they have put down or left somewhere, nor what they are just setting up. */
+  private inHandsOf({ figure, pose, left, setUp }: CastMember): readonly HeldPart[] {
+    return [...(left ? [] : inHands(figure, pose)), ...(pose.bears && !setUp?.share ? [this.borne[pose.bears]] : [])];
+  }
+
+  /** What somebody left standing somewhere, such as a spade: it is there as it was in their hand then. */
+  private leftBy({ id, figure, left }: CastMember): readonly Present[] {
+    const move = left && this.stage.band.moveOf(figure, left.clip);
+    if (!move) return [];
+    const { body, rows } = move;
+    const row = Math.round(rows.start + left.at * (rows.end - rows.start));
+    return [{ name: `what ${id} left`, body: this.inHand.inHands(figure.held, { body, row, placement: Matrix.RotationY(turnOf(left.turn)).multiply(Matrix.Translation(left.x, left.height, left.z)) }) }];
   }
 
   private solidThing(name: string): Solid {

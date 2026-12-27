@@ -16,9 +16,22 @@ export const FREE = 0.05;
 const LOOKED_AT = 0.3;
 const STEPS = 8;
 
+/** How somebody goes about: as they are when they stand still meanwhile, the move they walk with, and how many rounds of steps they take in a second. */
+export interface Gait {
+  readonly stands: Pose;
+  readonly walk: string;
+  readonly rounds: number;
+}
+
+/** How everybody goes about who carries nothing heavy. */
+export const STROLL: Gait = { stands: POSES.stand, walk: "walk", rounds: 1.2 };
+
+/** What somebody shows as they walk so. */
+export const walksWith = ({ stands, walk }: Gait): readonly Pose[] => Array.from({ length: STEPS }, (_, step) => ({ ...stands, at: 0, over: [{ clip: walk, at: step / STEPS, share: 1 }] }));
+
 /** What somebody standing in their place shows, and somebody walking. */
-export const STANDS: readonly Pose[] = [POSES.stand];
-export const WALKS: readonly Pose[] = Array.from({ length: STEPS }, (_, step) => ({ ...POSES.stand, at: 0, over: [{ clip: "walk", at: step / STEPS, share: 1 }] }));
+export const STANDS: readonly Pose[] = [STROLL.stands];
+export const WALKS: readonly Pose[] = walksWith(STROLL);
 
 /** What somebody shows as they turn on the spot, what they hold left out: that goes round over whatever is lower. */
 export const TURNS: readonly Pose[] = WALKS.map((pose) => ({ ...pose, holds: false }));

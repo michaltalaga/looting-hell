@@ -14,6 +14,7 @@ import { graveOf } from "../../../../../src/presentation/camp/road/cemetery";
 import { isCovered, OPEN } from "../../../../../src/presentation/camp/road/graveWork";
 import type { Doing } from "../../../../../src/presentation/camp/road/gathering";
 import { layRoad } from "../../../../../src/presentation/camp/road/roadPlan";
+import { STOCK } from "../campFixtures";
 
 const LOOK = 0.1;
 /** Longer than one stretcher needs to get anywhere, and longer than all of them do, in seconds. */
@@ -33,7 +34,7 @@ const HURT: Placement = { ...at("hurt", 0, "lie"), ...BED };
 const HANDS = ["a", "b", "c", "d"];
 const THE_BAND = [...HANDS.map((id, index) => at(id, 2 + index)), at("priest", 8), at("digger", 9)];
 const toBed: Brought = { id: "hurt", bed: BED };
-const toGrave = (grave: number): Brought => ({ id: `dead${grave}`, grave });
+const toGrave = (grave: number): Brought => ({ id: `dead${grave}`, grave, marker: "stone" });
 
 let goings: Goings;
 let home: Homecoming;
@@ -48,7 +49,7 @@ beforeEach(() => {
   [isReady, canWalk, inTheWay, asked] = [true, true, [], 0];
   helpers = { priest: null, gravedigger: null, carer: null };
   goings = new Goings({
-    walker: (_id, from, way, { rounds, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: ((180 - from.turn) * Math.PI) / 180 }, way, { rounds, heading: ((180 - turn) * Math.PI) / 180, past })],
+    walker: (_id, from, way, { gait: { rounds }, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: ((180 - from.turn) * Math.PI) / 180 }, way, { rounds, heading: ((180 - turn) * Math.PI) / 180, past })],
     hasReady: () => true,
     rooms: () => SLIM,
     things: () => [],
@@ -63,6 +64,7 @@ beforeEach(() => {
       return inTheWay;
     },
     helpers: () => helpers,
+    markers: { stock: STOCK, hasReady: () => isReady, roomLeft: () => roundRoom(0.1, 1) },
   });
   goings.settle({ fighters: [...THE_BAND, HURT], villagers: [], beds: [BED] }, null);
 });

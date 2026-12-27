@@ -16,14 +16,14 @@ const SHORT_OF_ENDS = 0.6;
 /** How near the middle of the stream one may walk, in metres: to the top of its banks. */
 const NEAR_STREAM = STREAM.halfWidth + STREAM.bank * 0.6;
 /** Where the stream's bends are followed, in metres to the side of the bridge. */
-const STREAM_BENDS = [BRIDGE.half + NEAR_STREAM, 12, 20, 30, 45, 70] as const;
+const STREAM_BENDS = [BRIDGE.half + NEAR_STREAM, 12, 16, 20, 25, 30, 38, 45, 70] as const;
 
 /** How near one may walk to a fence, to the line along a grave's middle, to the earth heaped along the left of an open one, and to a side of the cemetery's gate, in metres. */
 const NEAR = { fence: 0.4, grave: 0.62, heap: 0.42, gate: 0.5 } as const;
 /** How high the earth beside an open grave is, in metres. */
 const HEAPED = 0.5;
-/** How far a grave's middle line reaches to its foot and its head, and how far to its left the heap is while it is open. */
-const GRAVE = { foot: 0.75, head: 0.85, heap: 0.8 } as const;
+/** How far a grave's middle line reaches to its foot and its head, and how far to its left the heap is while it is open; to its foot less far once it is filled, as the mound ends before that and the bare earth may be trodden on. */
+const GRAVE = { foot: 0.75, mound: 0.4, head: 0.85, heap: 0.8 } as const;
 /** The gate's sides, this far from its middle and this long either way, and its open door, by the middle of that. */
 const GATE = { side: 1.35, reach: 1.45, door: { x: 0.63, out: 0.76 } } as const;
 
@@ -54,8 +54,8 @@ export function thingOf(corners: readonly GroundPoint[], { turn }: Pick<Standing
 /** A line beside a thing, from one distance ahead of its front to another. */
 const lineBy = (thing: Standing, x: number, out: number, to: number, clear: number): Obstacle => ({ from: besideOf(thing, { x, out, turn: 0 }), to: besideOf(thing, { x, out: to, turn: 0 }), clear });
 
-/** A grave, with whoever lies in it or without. */
-export const graveAt = (grave: Standing): Obstacle => lineBy(grave, 0, GRAVE.foot, -GRAVE.head, NEAR.grave);
+/** A grave, with whoever lies in it or without. `isHeaped`: once all the earth is back on it. */
+export const graveAt = (grave: Standing, isHeaped = false): Obstacle => lineBy(grave, 0, isHeaped ? GRAVE.mound : GRAVE.foot, -GRAVE.head, NEAR.grave);
 /** The earth thrown out of a grave that is still open. */
 export const heapAt = (grave: Standing): Obstacle => lineBy(grave, -GRAVE.heap, GRAVE.foot, -GRAVE.head, NEAR.heap);
 /** The room that a grave takes from when it is dug, with its heap. */

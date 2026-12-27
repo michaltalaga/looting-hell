@@ -1,11 +1,21 @@
 import type { Standing } from "../road/ground";
 import type { Pose } from "../road/poses";
 
+/** Where somebody stood as they let go of what they held, and at which moment of which move, from 0 to 1: it stays as it was in their hands then. */
+export interface Left extends Standing {
+  readonly clip: string;
+  readonly at: number;
+}
+
 /** How somebody is at one moment: where, and how they hold themselves. */
 export interface Stance extends Standing {
   readonly pose: Pose;
   /** Where what they hold is laid on the ground, and how far it is on its way there from their hands, from 0 to 1. */
   readonly putDown?: Standing & { readonly share: number };
+  /** Where they left what they hold: it is there now, not in their hands. */
+  readonly left?: Left;
+  /** Where what they bear stands upright, and how far it is on its way there from their hands, from 0 to 1. */
+  readonly setUp?: Standing & { readonly share: number };
 }
 
 /** A stretch of what somebody does: how many seconds it takes, and how they are at each of them. */

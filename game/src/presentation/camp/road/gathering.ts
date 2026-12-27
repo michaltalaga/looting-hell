@@ -1,3 +1,4 @@
+import type { Marker } from "./cemetery";
 import type { Beside, GroundPoint, Standing } from "./ground";
 
 /** What a fighter in camp may be seen doing; how each looks is the scene's affair. */
@@ -59,6 +60,8 @@ export interface CemeteryLife {
   readonly gate: readonly Keeper[];
   /** By the place where the next grave will be dug, or by the last one once there is no more room. */
   readonly graveside: readonly Keeper[];
+  /** Where one of each kind of what marks graves stands ready, for whoever is buried next. */
+  readonly stock: Readonly<Record<Marker, Standing>>;
 }
 
 /** The board the missions are nailed to, where one stands. */

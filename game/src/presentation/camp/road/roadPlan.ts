@@ -29,6 +29,8 @@ export interface RoadPlan {
 
 /** The stream between the gathering place and the hill: where it crosses the road, how wide it is and how deep its bed lies, in metres. */
 export const STREAM = { z: 12.5, halfWidth: 2.6, bank: 1.6, depth: 1.9, bend: 0.045 } as const;
+/** Behind the cemetery the stream swings away from the viewer, for the hut and the yard of whoever digs the graves to have room: round where, how far to either side, and how far at most, in metres. */
+const SWINGS_OUT = { x: -25.5, reach: 13, by: 3 } as const;
 /** The bridge over it: how long it is, how far its walls stand to either side of its middle, how far in from there the posts at their ends reach (`wall`), how far all of it reaches, and how high its ends and its middle are to walk on, in metres. */
 export const BRIDGE = { long: 8.4, half: 2.15, wall: 0.66, reach: 2.9, ends: 0.13, middle: 0.88 } as const;
 /** The hill Hell's gate stands on: where it starts to rise, where it is level again, how high, and how much the slope steepens on the way. */
@@ -104,7 +106,8 @@ export function deckAt({ bridge }: Pick<RoadPlan, "bridge">, { x, z }: GroundPoi
 
 /** How far past the middle of the winding stream a place is, in metres: less than 0 on the viewer's side. */
 export function fromStream({ x, z }: GroundPoint): number {
-  return z - STREAM.z - STREAM.bend * x * Math.sin(x * 0.21);
+  const swings = Math.cos((Math.min(1, Math.abs(x - SWINGS_OUT.x) / SWINGS_OUT.reach) * Math.PI) / 2) ** 2;
+  return z - STREAM.z - STREAM.bend * x * Math.sin(x * 0.21) - SWINGS_OUT.by * swings;
 }
 
 /** How far past the foot of the valley's side a place is, in metres: less than 0 on the ground between the two. */

@@ -50,10 +50,12 @@ export interface CampLook {
   readonly roadside: readonly Scenery[];
   /** The models every camp has: the gate at the road's end, the bridge, a bed, a stretcher and a rope it is let down into a grave by, a plot nobody built on, one being built on, and the chest a band's loot goes into. */
   readonly models: Readonly<Record<"gate" | "bridge" | "bed" | "stretcher" | "rope" | "emptyPlot" | "buildingSite" | "chest", string>>;
-  /** The cemetery's models: its gate, one length of its fence, the hole of a grave, the earth thrown out of it and the same back in it, lump by lump, and a grave with each marker. */
+  /** The cemetery's models: its gate, one length of its fence, the hole of a grave, the earth thrown out of it and the same back in it, lump by lump, and what lies on a grave for each marker. */
   readonly cemetery: Readonly<Record<"gate" | "fence" | "pit" | "heap" | "earth" | Marker, string>>;
   /** What may lie on an anvil while somebody beats it, each a model made about the spot where the blows fall. */
   readonly anvilWork: Readonly<Record<Iron, readonly string[]>>;
+  /** What marks a grave, each kind a thing of its own that somebody can carry. */
+  readonly markers: Readonly<Record<Marker, string>>;
   /** What a piece of loot looks like, or null for coin, and for what has no model. */
   lootModel(lootId: string): string | null;
   /** Where a piece of scenery's model is. */

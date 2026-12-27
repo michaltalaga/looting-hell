@@ -63,6 +63,13 @@ function lookOf(warband: WarbandType, figures: TrialFigures): CampLook {
       tomb: campModel("grave-leader"),
     },
     anvilWork: { hot: Object.keys(ANVIL_WORK.hot).map(campModel), cold: Object.keys(ANVIL_WORK.cold).map(campModel) },
+    markers: {
+      cross: campModel("marker-cross"),
+      stake: campModel("marker-stake"),
+      board: campModel("marker-board"),
+      stone: campModel("marker-stone"),
+      tomb: campModel("marker-leader"),
+    },
     lootModel: (lootId) => (LOOT_MODELS[lootId] ? campModel(LOOT_MODELS[lootId]) : null),
     sceneryModel: modelAt,
     buildingModel: (id, level) => ((BUILDINGS[id]?.models ?? 0) >= level ? campModel(`${id}-${level}`) : null),

@@ -1,4 +1,5 @@
 import type { Room } from "../../battle/room/room";
+import type { Marker } from "../road/cemetery";
 import { graveOf } from "../road/cemetery";
 import type { GraveWork } from "../road/graveWork";
 import { isCovered, UNTOUCHED } from "../road/graveWork";
@@ -10,8 +11,9 @@ import type { Bearers, Carried, Gone, Litter, Route, Steps } from "./carrying";
 import { APART, Carrying, liesIn, movesOf, waitingOn } from "./carrying";
 import type { Goings } from "./goings";
 import { Gravedigging } from "./gravedigging";
+import type { MarkerPaths } from "./gravestones";
 import { bedRoom } from "./inTheWay";
-import type { Stance } from "./performer";
+import type { Left, Stance } from "./performer";
 import type { Start } from "./routes";
 import { BY_STRETCHER, fetchedFrom, LIE_IN_SIGHT, startOf, wayToBed, wayToGrave } from "./routes";
 import type { Takes, Track } from "./takingTurns";
@@ -19,9 +21,9 @@ import { LOOKS, takesAlong, willMeet } from "./takingTurns";
 import type { Obstacle } from "./wayRound";
 import { apart } from "./wayRound";
 
-/** Somebody who fell in battle and is brought home: to their grave, by its number, or to where their bed would be. */
+/** Somebody who fell in battle and is brought home: to their grave, by its number, which is then marked, or to where their bed would be. */
 export type Brought =
-  | { readonly id: string; readonly grave: number }
+  | { readonly id: string; readonly grave: number; readonly marker: Marker }
   | { readonly id: string; readonly bed: Standing };
 
 /** Whoever sees to the dead, and whoever looks after the wounded, by their ids; null where there is nobody. */
@@ -51,6 +53,7 @@ export interface HomecomingPaths {
   inTheWayOf(id: string): readonly Obstacle[];
   /** Whoever helps with those brought home here. */
   helpers(): Helpers;
+  readonly markers: MarkerPaths;
 }
 
 /** So many are carried at once, at most. */
@@ -94,7 +97,7 @@ interface Homecomer {
 
 /**
  * Those who fell, brought home from the gate of Hell on stretchers: the wounded to their beds, the dead to the
- * cemetery, where a grave is dug for each while they are on their way, the priest blesses them and the grave is filled in.
+ * cemetery, where a grave is dug for each while they are on their way, the priest blesses them and the grave is filled in and marked.
  * All of that goes on by itself: nobody waits for it.
  */
 export class Homecoming {
@@ -109,7 +112,7 @@ export class Homecoming {
 
   constructor(paths: HomecomingPaths) {
     this.paths = paths;
-    this.digging = new Gravedigging(paths.goings, () => paths.helpers().gravedigger);
+    this.digging = new Gravedigging(paths.goings, () => paths.helpers().gravedigger, paths.markers);
   }
 
   /**
@@ -161,9 +164,9 @@ export class Homecoming {
   /** Has it all be over at once: everybody is where they belong. */
   end(): void {
     for (const { brought, bearers } of this.comers) for (const id of [brought.id, bearers.front, bearers.rear]) this.paths.goings.putInPlace(id);
-    if (this.comers.length > 0) { for (const helper of Object.values(this.paths.helpers())) if (helper !== null) this.paths.goings.putInPlace(helper); }
+    if (this.comers.length > 0 || this.digging.isGoingOn) { for (const helper of Object.values(this.paths.helpers())) if (helper !== null) this.paths.goings.putInPlace(helper); }
     this.comers = [];
-    this.seeToGraves();
+    this.digging.end();
   }
 
   /** Lets so many seconds pass. */
@@ -192,14 +195,28 @@ export class Homecoming {
     return this.digging.poseOf(id);
   }
 
+  /** Where somebody left what they hold, for now; null for whoever has it in hand. */
+  leftBy(id: string): Left | null {
+    return this.digging.leftBy(id);
+  }
+
+  /** Whether what marks somebody's grave has yet to be set up there. */
+  isUnmarked(grave: number): boolean {
+    return this.comers.some(({ brought, doing }) => "grave" in brought && brought.grave === grave && doing !== "over");
+  }
+  /** The kind of marker of which none stands ready now, as it is on its way to a grave; null while one of each does. */
+  get markerOut(): Marker | null {
+    return this.digging.markerOut;
+  }
+
   /** The stretchers seen in the camp. One that somebody was laid down on stays there as their bed, and one let down into a grave is buried with them. */
   get litters(): readonly Litter[] {
     return this.comers.flatMap((comer) => this.waitingOf(comer)?.litter ?? (comer.carrying && ("bed" in comer.brought || comer.doing === "carried" || this.isLowered(comer)) ? [comer.carrying.litter] : []));
   }
 
-  /** The room of the stretchers that stand somewhere for a while, or are going to, with their bearers. */
+  /** The room of the stretchers that stand somewhere for a while, or are going to, with their bearers, and of a spade left standing. */
   get rooms(): readonly Room[] {
-    return this.comers.flatMap((comer) => this.roomsOf(comer));
+    return [...this.comers.flatMap((comer) => this.roomsOf(comer)), ...this.digging.rooms];
   }
 
   private roomsOf(comer: Homecomer): readonly Room[] {
@@ -237,12 +254,17 @@ export class Homecoming {
 
   /** Whether anything is still going on. */
   get isGoingOn(): boolean {
-    return this.comers.some(({ doing }) => doing !== "over");
+    return this.digging.isGoingOn || this.comers.some(({ doing }) => doing !== "over");
   }
 
   /** Whether somebody is on their way home, or about to be, or isn't buried yet. */
   isCarried(id: string): boolean {
-    return this.comers.some(({ brought, doing }) => brought.id === id && doing !== "over");
+    return this.comers.some((comer) => comer.brought.id === id && !this.isHome(comer));
+  }
+
+  /** Whether somebody is where they belong: in their bed, or under the earth of their grave, whether or not that is marked. */
+  private isHome({ brought, doing }: Homecomer): boolean {
+    return doing === "over" || (doing === "buried" && "grave" in brought && this.digging.isFilled(brought.grave));
   }
 
   /** Whether somebody carries now, or is about to. */
@@ -300,7 +322,7 @@ export class Homecoming {
     const { plan } = this.paths;
     const from = { start: this.startFor(comer), gone };
     const around = this.paths.inTheWayOf(brought.id);
-    const inLine = this.boundLike(comer, index).filter(({ doing }) => doing !== "over").length;
+    const inLine = this.boundLike(comer, index).filter((other) => !this.isHome(other)).length;
     const behind = Math.max(0, inLine - 1) * BEHIND;
     return "grave" in brought ? wayToGrave(plan, graveOf(brought.grave), around, behind, from) : wayToBed(plan, brought.bed, around, inLine > 0 ? behind : null, from);
   }
@@ -373,7 +395,7 @@ export class Homecoming {
   /** Whether it is somebody's turn: whoever is brought to a bed before them lies in it, or the grave before theirs is filled in and theirs is dug, and their bearers are on their way back. */
   private isLetIn(comer: Homecomer, index: number): boolean {
     const isDug = !("grave" in comer.brought) || this.digging.isDug(comer.brought.grave);
-    return isDug && this.boundLike(comer, index).every(({ bearers, doing }) => doing === "over" && !BEARERS.some((bearer) => this.paths.goings.isToBeSent(bearers[bearer])));
+    return isDug && this.boundLike(comer, index).every((other) => this.isHome(other) && !BEARERS.some((bearer) => this.paths.goings.isToBeSent(other.bearers[bearer])));
   }
 
   /** Whether nobody on the move, nor any stretcher that set off before this one, comes too near to one that goes these ways from now on. */
@@ -387,7 +409,7 @@ export class Homecoming {
 
   /** Tells whoever digs whose graves there is work at. */
   private seeToGraves(): void {
-    this.digging.see(this.comers.flatMap(({ brought, doing }) => ("grave" in brought && doing !== "over" ? [{ grave: brought.grave, isLaid: doing === "buried" }] : [])));
+    this.digging.see(this.comers.flatMap(({ brought, doing }) => ("grave" in brought && doing !== "over" ? [{ grave: brought.grave, marker: brought.marker, isLaid: doing === "buried" }] : [])));
   }
 
   /** Whoever looks after the wounded is out of the way of the stretchers until the last of them stands by the others. */
@@ -412,7 +434,7 @@ export class Homecoming {
   }
 
   private buried(comer: Homecomer): Homecomer {
-    return "grave" in comer.brought && this.digging.isFilled(comer.brought.grave) ? { ...comer, doing: "over" } : comer;
+    return "grave" in comer.brought && this.digging.isMarked(comer.brought.grave) ? { ...comer, doing: "over" } : comer;
   }
 
   private callPriest(grave: number): void {
@@ -430,7 +452,7 @@ export class Homecoming {
 
   /** Has somebody be where they were to be brought. Their bearers stay with whom they carry of those brought `earlier`, if anybody. */
   private callOff(comer: Homecomer, earlier: readonly Homecomer[]): void {
-    if (!earlier.some((other) => haveSameBearers(other, comer))) this.letGo(comer.bearers);
+    if (isAtWork(comer) && !earlier.some((other) => haveSameBearers(other, comer))) this.letGo(comer.bearers);
     this.paths.goings.putInPlace(comer.brought.id);
   }
 

@@ -1,4 +1,5 @@
 import { fraction, fractionOf } from "../../battle/fraction";
+import { besideOf } from "./ground";
 import type { GroundPoint, Standing } from "./ground";
 
 /** The cemetery as it stands with so many dead in it: a grave for each, and the ground fenced in for them. */
@@ -50,6 +51,8 @@ const YARD = { right: -19.6, front: -9.6, wide: 5, deep: 6, most: 3 } as const;
 const ROWS = { columns: 5, rows: 4, across: 2, along: 2.95, fromBack: 2.5 } as const;
 /** No two graves are dug quite alike: each is off its place by up to this much, in metres and degrees. */
 const UNEVEN = { off: 0.04, turn: 1.5 } as const;
+/** What marks a grave stands at its head, this far behind its middle, in metres (`HEAD` in `pipeline/camp/cemetery.py`). */
+const HEAD = 0.84;
 /** Once every place is taken, the dead share: whoever comes next lies this far beside whoever lies there, in metres. */
 const SHARED = 0.34;
 
@@ -59,6 +62,9 @@ const yardDeep = YARD.deep * LENGTH;
 /** The gate stands before the fence like a porch, this far out from it, in metres, in the place of the length nearest to the viewer: straight behind it lies the way along the graves, and it hides none of them. It faces the camp. */
 const PORCH = 1.6;
 export const CEMETERY_GATE: Standing = { x: YARD.right + PORCH, z: YARD.front + LENGTH / 2, turn: 90 };
+
+/** At the back, this one of the lengths of the fence, counted from the right, is left out: there whoever digs the graves comes from their hut. */
+const BACK_WAY = 1;
 
 /** The places in the order they are filled: yard by yard from the gate on, in a yard row by row from its back toward the viewer, so that nobody is ever carried past or over those who lie there, and in a row from its middle outward. */
 const PLACES: readonly GroundPoint[] = Array.from({ length: YARD.most * ROWS.rows * ROWS.columns }, (_, index) => {
@@ -98,6 +104,9 @@ export function graveOf(index: number): Standing {
   };
 }
 
+/** Where what marks a grave stands. */
+export const headOf = (grave: Standing): Standing => besideOf(grave, { x: 0, out: -HEAD, turn: 0 });
+
 /** In which order those are buried who are brought together, by their graves' numbers: row by row, and in a row from its right end on, as whoever is carried comes up to the right of their grave, where the earth out of the next one lies. */
 export function inTurn(one: number, other: number): number {
   const [row, otherRow] = [one, other].map((index) => Math.floor(index / ROWS.columns)) as [number, number];
@@ -136,7 +145,7 @@ function placeIn(yard: number, rowFromBack: number, column: number): GroundPoint
   };
 }
 
-/** The fence round so many yards, open where the gate is. */
+/** The fence round so many yards, open where the gate is and at the back way. */
 function fenceRound(yards: number): readonly Standing[] {
   const wide = YARD.wide * yards;
   const middle = (length: number) => (length + 0.5) * LENGTH;
@@ -144,7 +153,7 @@ function fenceRound(yards: number): readonly Standing[] {
   const downIt = Array.from({ length: YARD.deep }, (_, length) => YARD.front + middle(length));
   return [
     ...alongIt.map((x) => ({ x, z: YARD.front, turn: 0 })),
-    ...alongIt.map((x) => ({ x, z: YARD.front + yardDeep, turn: 180 })),
+    ...alongIt.filter((_, length) => length !== BACK_WAY).map((x) => ({ x, z: YARD.front + yardDeep, turn: 180 })),
     ...downIt.slice(1).map((z) => ({ x: YARD.right, z, turn: 90 })),
     ...downIt.map((z) => ({ x: YARD.right - wide * LENGTH, z, turn: -90 })),
   ];
@@ -153,6 +162,8 @@ function fenceRound(yards: number): readonly Standing[] {
 /** The same fence, side by side. */
 function wallsRound(yards: number): readonly Wall[] {
   const [left, back] = [YARD.right - yards * yardWide, YARD.front + yardDeep];
-  const corners = [{ x: YARD.right, z: YARD.front }, { x: left, z: YARD.front }, { x: left, z: back }, { x: YARD.right, z: back }, { x: YARD.right, z: YARD.front + LENGTH }] as const;
-  return corners.slice(1).map((to, index) => ({ from: corners[index] as GroundPoint, to }));
+  const wayAt = (length: number) => ({ x: YARD.right - length * LENGTH, z: back });
+  const fromTheFront = [{ x: YARD.right, z: YARD.front }, { x: left, z: YARD.front }, { x: left, z: back }, wayAt(BACK_WAY + 1)];
+  const toTheGate = [wayAt(BACK_WAY), { x: YARD.right, z: back }, { x: YARD.right, z: YARD.front + LENGTH }];
+  return [fromTheFront, toTheGate].flatMap((corners) => corners.slice(1).map((to, index) => ({ from: corners[index] as GroundPoint, to })));
 }

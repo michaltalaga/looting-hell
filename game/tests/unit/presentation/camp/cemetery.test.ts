@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CEMETERY_END, CEMETERY_GATE, graveOf, hasOwnGrave, layCemetery, markerOf } from "../../../../src/presentation/camp/road/cemetery";
+import { CEMETERY_END, CEMETERY_GATE, graveOf, hasOwnGrave, headOf, layCemetery, markerOf } from "../../../../src/presentation/camp/road/cemetery";
+import { distanceTo } from "../../../../src/presentation/battle/room/lines";
 import type { GroundPoint } from "../../../../src/presentation/camp/road/ground";
 import { inStream, layRoad, pastFoot } from "../../../../src/presentation/camp/road/roadPlan";
 
@@ -66,6 +67,33 @@ describe("the cemetery", () => {
     const { across, along } = apart(graveOf(FULL), graveOf(0));
     expect(across).toBeGreaterThan(0.1);
     expect(Math.hypot(across, along)).toBeLessThan(1);
+  });
+
+  it("is open at the gate and by a way at its back, however far it has grown, and closed all round but for that", () => {
+    for (const dead of [0, FULL]) {
+      const { fence, walls } = layCemetery(dead);
+      const { left, right, front, back } = edgesOf({ ...layCemetery(dead), fence });
+      const sides = (["x", "z"] as const).flatMap((axis) => {
+        const [from, to, edges] = axis === "x" ? [left, right, [front, back]] : [front, back, [left, right]];
+        return edges.flatMap((edge) => Array.from({ length: Math.floor((to - from) / 0.25) }, (_, step): GroundPoint => (axis === "x" ? { x: from + step * 0.25, z: edge } : { x: edge, z: from + step * 0.25 })));
+      });
+      const open = sides.filter((at) => walls.every(({ from, to }) => distanceTo({ from, to }, at) > 0.05));
+      const [atBack, atGate] = [open.filter(({ z }) => Math.abs(z - back) < 0.05), open.filter(({ z }) => Math.abs(z - back) >= 0.05)];
+      for (const at of atGate) expect(Math.hypot(at.x - CEMETERY_GATE.x, at.z - CEMETERY_GATE.z)).toBeLessThan(2.5);
+      // Wide enough for somebody with a cross on their shoulder, and no wider than a length of the fence.
+      const wide = Math.max(...atBack.map(({ x }) => x)) - Math.min(...atBack.map(({ x }) => x));
+      expect(wide).toBeGreaterThan(1.5);
+      expect(wide).toBeLessThan(3);
+      for (const { x, z } of fence) expect(walls.some(({ from, to }) => distanceTo({ from, to }, { x, z }) < 0.05)).toBe(true);
+    }
+  });
+
+  it("has a gravestone stand at the head of its grave, off whoever comes to the foot of the one behind", () => {
+    for (const grave of layCemetery(FULL).graves) {
+      const head = headOf(grave);
+      expect(head.z).toBeGreaterThan(grave.z + 0.7);
+      expect(Math.hypot(head.x - grave.x, head.z - grave.z)).toBeLessThan(ROOM.head);
+    }
   });
 
   it("lies on level ground beside the stream, wherever in it one looks", () => {
