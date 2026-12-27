@@ -16,9 +16,14 @@ export const paces = (options: Page | Locator): Locator => options.getByRole("gr
 export const looks = (options: Page | Locator): Locator => options.getByRole("group", { name: "Look of the game" });
 
 /** Chooses how the whole game is drawn, from the options behind their button. */
-export async function chooseLook(within: Page | Locator, id: string): Promise<void> {
+export const chooseLook = (within: Page | Locator, id: string): Promise<void> => choose(within, (options) => options.locator(`[data-look="${id}"]`));
+
+/** Has fighters move as fast as they can in battle, chosen from the options behind their button: for tests that have a long way to go, as each second of it takes several where the CPU draws. */
+export const moveVeryFast = (within: Page | Locator): Promise<void> => choose(within, (options) => paces(options).getByRole("button", { name: "Very fast" }));
+
+async function choose(within: Page | Locator, cardIn: (options: Locator) => Locator): Promise<void> {
   const options = await openOptions(within);
-  const card = options.locator(`[data-look="${id}"]`);
+  const card = cardIn(options);
   await card.click();
   await expect(card).toHaveAttribute("aria-pressed", "true");
   await card.press("Escape");

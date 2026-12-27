@@ -8,7 +8,7 @@ import { WHOLE } from "./inSight.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { countPixels, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
-import { chooseLook, openOptions, paces } from "./optionsTray.ts";
+import { chooseLook, moveVeryFast } from "./optionsTray.ts";
 
 /** While the CPU draws the board, taking one screenshot takes seconds (over 5 s in CI). */
 const SCREENSHOT_TAKEN = { timeout: 60_000 };
@@ -36,9 +36,11 @@ const WOUNDED = /[1-9]\d* wounds?/;
 const IN_SIGHT = /^\d+ enem(y|ies) in sight$/;
 /** How far below its name tag a fighter's chest is in that window, in pixels. */
 const CHEST_BELOW_TAG = 45;
-/** How far apart the name tags of two fighters are who can't reach each other by hand in that window, in pixels: more than two hexes. */
+/** How far apart two fighters are who can't reach each other by hand in that window, in pixels: more than two hexes. */
 const OUT_OF_ARMS_REACH = 100;
 
+/** Where in that window the chest of whoever has this name tag is. */
+const chestUnder = ({ x, y, width, height }: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }) => ({ x: x + width / 2, y: y + height + CHEST_BELOW_TAG });
 /** Whether something is where only the board shows in that window. */
 const isOnBoard = ({ x, y }: { readonly x: number; readonly y: number }) => x > SMALL_BOARD.x && x < SMALL_BOARD.x + SMALL_BOARD.width && y > SMALL_BOARD.y && y < SMALL_BOARD.y + SMALL_BOARD.height;
 
@@ -101,10 +103,7 @@ test("the muster leads into the mission: the band walks up freely until it is no
   await expect(picked(page)).toHaveCount(band);
   await expect(page).toHaveScreenshot("walking.png", LAYOUT_ONLY);
 
-  await paces(await openOptions(battle)).getByRole("button", { name: "Very fast" }).click();
-  await expect(paces(battle).getByRole("button", { pressed: true })).toHaveText("Very fast");
-  await page.keyboard.press("Escape");
-  await expect(paces(battle)).toBeHidden();
+  await moveVeryFast(battle);
 
   // The way there is walked in a small window, which is drawn faster.
   const window = page.viewportSize()!;
@@ -284,7 +283,7 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect(page.getByRole("article", { name: "Hire" })).toBeHidden();
       await chooseMission(page);
       await setOut(page).click();
-      await skipOpening(page);
+      await moveVeryFast(await skipOpening(page));
       await meetTheEnemy(page);
 
       // The archer acts first in every round and the others stand still, until the archer sees an enemy who isn't beside them.
@@ -301,14 +300,14 @@ test.describe("in a small window, which is drawn faster", () => {
         await archer.click();
         await expect(archer.and(chips(page, "acting"))).toHaveCount(1);
         await framesDrawn(page);
-        const shooter = await atRest(tags.filter({ hasNot: odds }).filter({ hasText: (await archer.locator(".chip-name").textContent()) ?? "" }));
-        const enemies = await Promise.all((await tags.filter({ has: odds }).all()).map((tag) => tag.boundingBox()));
-        const aimedAt = enemies.find((enemy) => enemy !== null && isOnBoard(enemy) && Math.hypot(enemy.x - shooter.x, enemy.y - shooter.y) > OUT_OF_ARMS_REACH);
+        const shooter = chestUnder(await atRest(tags.filter({ hasNot: odds }).filter({ hasText: (await archer.locator(".chip-name").textContent()) ?? "" })));
+        const enemies = (await Promise.all((await tags.filter({ has: odds }).all()).map((tag) => tag.boundingBox()))).flatMap((tag) => (tag ? [chestUnder(tag)] : []));
+        const aimedAt = enemies.find((chest) => isOnBoard(chest) && Math.hypot(chest.x - shooter.x, chest.y - shooter.y) > OUT_OF_ARMS_REACH);
         if (!aimedAt) {
           await page.getByRole("button", { name: "End activation" }).click();
           continue;
         }
-        await page.mouse.click(aimedAt.x + aimedAt.width / 2, aimedAt.y + aimedAt.height + CHEST_BELOW_TAG);
+        await page.mouse.click(aimedAt.x, aimedAt.y);
         await expect(page.getByTestId("news-line")).toContainText("Bow", ENEMY_TURN);
         await expect(chips(page, "acting")).toHaveCount(0, ENEMY_TURN);
         shot = true;
@@ -348,7 +347,8 @@ test.describe("in a small window, which is drawn faster", () => {
         }
         await expect(odds.first()).toHaveText(/^\d+%$/);
         const tag = await atRest(page.getByTestId("fighter-tag").filter({ has: odds }).first());
-        await page.mouse.click(tag.x + tag.width / 2, tag.y + tag.height + CHEST_BELOW_TAG);
+        const chest = chestUnder(tag);
+        await page.mouse.click(chest.x, chest.y);
         // What the strike did is told once its blow has landed, and the fighter is then done for this round.
         await expect(line).toContainText(`${name} strikes`, ENEMY_TURN);
         await expect(chips(page, "acting")).toHaveCount(0, ENEMY_TURN);

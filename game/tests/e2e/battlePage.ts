@@ -1,6 +1,5 @@
 import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
-import { atRest } from "./atRest.ts";
 import { expect } from "./fixtures.ts";
 import { framesDrawn } from "./pictures.ts";
 
@@ -11,16 +10,16 @@ export const DRAWN = { timeout: 90_000 };
 
 /** How long a stretch of the way may take a band to walk, drawn at a couple of frames a second. */
 const WALKED = { timeout: 120_000 };
-/** How long a click may take whose button may just have gone. */
+/** How long to look for a button that may just have gone. */
 const QUICKLY = { timeout: 5_000 };
-/** How many stretches a band walks at most until it is noticed: up the field, and to its sides. */
-const MOST_STRETCHES = 12;
-/** Where in the window each stretch leads, as shares of its width, and of its height from the top, where the bars end; whoever walks has to be at least so far down it to have a way ahead of them. */
-const STRETCH_ASIDE = [0.6, 0.8, 0.45];
-const STRETCH_UP = 0.25;
-const ROOM_AHEAD = 0.6;
-/** Where the board is taken hold of to drag it down, as shares of the window. */
-const GRIP = { across: 0.6, down: 0.25 };
+/** How far out the view goes for the whole field to be in the window, in the pixels a wheel reports, and what it goes away from, as shares of the window's width and of its height from the top. */
+const FAR_OUT = { wheel: 700, across: 0.6, down: 0.85 };
+/** Where the band then goes, one after another: up the middle of the field, then round it, clear of the panels. */
+const ROUND_THE_FIELD: readonly (readonly [across: number, down: number])[] = [[0.55, 0.5], [0.72, 0.45], [0.7, 0.25], [0.5, 0.22], [0.38, 0.25], [0.36, 0.6], [0.55, 0.65], [0.76, 0.7]];
+/** How often it goes round at most: guards may look the other way as it comes by. */
+const ROUNDS = 3;
+/** How long the view takes at most to get where it is going, in seconds, and in frames where few are drawn. */
+const GLIDES = { seconds: 1, frames: 4 };
 
 /** How a battle's screenshots are compared: by layout only, with the 3D board, the letters and the UI kit's pictures left out. Drawn on the CPU, taking one takes seconds. */
 export const LAYOUT_ONLY = comparedIn("kitPieces.css", "layoutOnly.css");
@@ -58,33 +57,49 @@ const isWalking = async (page: Page) => (await page.getByTestId("hex-battle").ge
 /** Waits until everybody of the band has got to where they were sent, or a fight has begun on the way. */
 const bandHasStopped = (page: Page) => expect.poll(async () => !(await isWalking(page)) || (await chips(page, "underWay").count()) === 0, WALKED).toBe(true);
 
-/** Drags the board down until whoever has this tag is far enough down the picture to have a way ahead of them. */
-async function lookAhead(page: Page, tag: Locator): Promise<void> {
-  const { width, height } = page.viewportSize()!;
-  const down = height * ROOM_AHEAD - (await atRest(tag)).y;
-  if (down <= 0) return;
-  await page.mouse.move(width * GRIP.across, height * GRIP.down);
-  await page.mouse.down();
-  await page.mouse.move(width * GRIP.across, height * GRIP.down + down, { steps: 5 });
-  await page.mouse.up();
-  await framesDrawn(page);
+/**
+ * Presses something that may be gone already. The page is told of the press, with no use of the mouse: a click of Playwright's
+ * that its time limit cuts off, as on a machine that draws a frame a second, goes on keeping the mouse from everything else on the page.
+ */
+async function press(button: Locator): Promise<void> {
+  await button.dispatchEvent("click", {}, QUICKLY).catch(() => {});
 }
 
-/** Walks the whole band up the field, a stretch at a time, until a guard notices somebody and the fight begins. */
-export async function meetTheEnemy(page: Page): Promise<void> {
-  const battle = page.getByTestId("hex-battle");
+/** Waits until the view has got where it was going. */
+const viewArrived = (page: Page) =>
+  page.evaluate(({ seconds, frames }) =>
+    new Promise<void>((resolve) => {
+      const from = performance.now();
+      let drawn = 0;
+      const look = () => {
+        drawn += 1;
+        if (drawn >= frames && performance.now() - from >= seconds * 1000) resolve();
+        else requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    }), GLIDES);
+
+/** Turns the wheel over a spot of the window, away from the board where more than 0. The page is told of it, as a wheel's own event may be lost while the CPU draws the board. */
+async function turnWheel(page: Page, wheel: number, across: number, down: number): Promise<void> {
   const { width, height } = page.viewportSize()!;
-  // Somebody still on their way may be noticed at any moment, and the fight takes away the tag that is looked at below.
+  await page.getByTestId("battlefield").dispatchEvent("wheel", { deltaY: wheel, clientX: width * across, clientY: height * down, cancelable: true });
+  await viewArrived(page);
+}
+
+/** Walks the whole band up the field and round it, seen from so far that all of it is in the window, until a guard notices somebody and the fight begins; then the view comes as near again as it was. */
+export async function meetTheEnemy(page: Page): Promise<void> {
+  const { width, height } = page.viewportSize()!;
+  await turnWheel(page, FAR_OUT.wheel, FAR_OUT.across, FAR_OUT.down);
   await bandHasStopped(page);
-  for (let stretch = 0; stretch < MOST_STRETCHES && (await isWalking(page)); stretch += 1) {
-    await page.locator(".tactics-chip").first().click();
-    const tag = page.getByTestId("fighter-tag");
-    await expect.poll(async () => (await isWalking(page)) && (await tag.count()) !== 1, DRAWN).toBe(false);
-    if (await isWalking(page)) await lookAhead(page, tag.first());
-    // A fight may begin before any of these clicks, and takes what they are on away.
-    await page.getByRole("button", { name: "Pick all" }).click(QUICKLY).catch(() => {});
-    if (await isWalking(page)) await page.mouse.click(width * STRETCH_ASIDE[stretch % STRETCH_ASIDE.length]!, height * STRETCH_UP);
+  for (const [across, down] of Array.from({ length: ROUNDS }, () => ROUND_THE_FIELD).flat()) {
+    if (!(await isWalking(page))) break;
+    // Picked anew each time: where one of the band stood on the last spot, the click there picked them alone.
+    await press(page.getByRole("button", { name: "Pick all" }));
+    await page.mouse.click(width * across, height * down);
+    await framesDrawn(page);
     await bandHasStopped(page);
   }
-  await expect(battle).toHaveAttribute("data-phase", "fighting");
+  await expect(page.getByTestId("hex-battle")).toHaveAttribute("data-phase", "fighting");
+  await viewArrived(page);
+  await turnWheel(page, -FAR_OUT.wheel, 0.5, 0.5);
 }
