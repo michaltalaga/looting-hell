@@ -4,7 +4,7 @@ import type { Point } from "../../../../../src/domain/battle/point";
 import type { LatticeCell } from "../../../../../src/presentation/battle/babylon/cellLattice";
 import { keyOf, latticeOf } from "../../../../../src/presentation/battle/babylon/cellLattice";
 import { PixelCamera } from "../../../../../src/presentation/battle/babylon/pixel/pixelCamera";
-import { eyeColumns, eyeParts } from "../../../../../src/presentation/battle/babylon/pixel/pixelEyes";
+import { eyeColumns, eyeParts, shareSeen } from "../../../../../src/presentation/battle/babylon/pixel/pixelEyes";
 import { coverOf, COVERS } from "../../../../../src/presentation/battle/babylon/groundCover";
 import type { PixelLens } from "../../../../../src/presentation/battle/babylon/pixel/pixelLens";
 import { FLAT, PERSPECTIVE, perspectiveFrom } from "../../../../../src/presentation/battle/babylon/pixel/pixelLens";
@@ -119,24 +119,46 @@ describe("a pixel fighter's eyes", () => {
   });
 
   it("are dark all over from afar, and from near too where they have no whites", () => {
-    for (const [width, height, hasWhite] of [[1, 1, true], [3, 3, true], [4, 2, true], [12, 10, false]] as const) expect(eyeParts(width, height, hasWhite)).toEqual([{ x: 0, y: 0, across: width, high: height, isWhite: false }]);
+    for (const [width, height, hasWhite] of [[1, 1, true], [2, 2, true], [3, 1, true], [12, 10, false]] as const) expect(eyeParts(width, height, hasWhite)).toEqual([{ x: 0, y: 0, across: width, high: height, of: "ink" }]);
   });
 
   it("show a white on both sides of the iris and none above it from near, all on whole pixels", () => {
-    for (let width = 4; width <= 20; width += 1) {
-      for (let height = 3; height <= 16; height += 1) {
-        const parts = eyeParts(width, height, true);
-        const colourAt = (x: number, y: number) => parts.findLast((part) => x >= part.x && x < part.x + part.across && y >= part.y && y < part.y + part.high)?.isWhite;
-        const row = (y: number) => Array.from({ length: width }, (_, x) => colourAt(x, y));
-        const lowest = row(0);
-        expect(lowest).toEqual(lowest.toReversed());
-        expect([lowest[0], lowest[Math.floor(width / 2)]], `${width} by ${height}`).toEqual([true, false]);
-        expect(new Set(row(height - 1)), `${width} by ${height}`).toEqual(new Set([false]));
-        expect(parts.every(({ x, y, across, high }) => [x, y, across, high].every(Number.isInteger))).toBe(true);
-      }
+    for (const [width, height] of FROM_NEAR) {
+      const parts = eyeParts(width, height, true);
+      const lowest = rowOf(parts, width, 0).filter((colour) => colour !== undefined);
+      expect(lowest).toEqual(lowest.toReversed());
+      expect([lowest[0] === "white", lowest[Math.floor(lowest.length / 2)] === "white"], `${width} by ${height}`).toEqual([true, false]);
+      expect(new Set(rowOf(parts, width, height - 1)), `${width} by ${height}`).toEqual(new Set(["ink"]));
+      expect(parts.every(({ x, y, across, high }) => [x, y, across, high].every(Number.isInteger))).toBe(true);
+    }
+  });
+
+  it("are narrower the more they are seen from the side, never from above, and never gone", () => {
+    const side = new Vector3(1, 0, 0);
+    const [ahead, above, aslant, beside] = [new Vector3(0, 0, 1), new Vector3(0, 1, 0), new Vector3(0.6, 0, 0.8), side].map((toward) => shareSeen(side, toward)) as [number, number, number, number];
+    expect([ahead, above]).toEqual([1, 1]);
+    expect(aslant).toBeLessThan(ahead);
+    expect(beside).toBeLessThan(aslant);
+    expect(beside).toBeGreaterThan(0);
+  });
+
+  it("have a dark pupil in a ring of colour from nearer still, and are round below, with nothing missing above that", () => {
+    for (const [width, height] of FROM_NEAR.filter(([wide, high]) => wide >= 8 && high >= 5)) {
+      const parts = eyeParts(width, height, true);
+      const [lowest, above] = [rowOf(parts, width, 0), rowOf(parts, width, 1)];
+      expect([lowest[0], lowest.at(-1)], `${width} by ${height}`).toEqual([undefined, undefined]);
+      expect(above.filter((colour, x) => colour !== above[x - 1]), `${width} by ${height}`).toEqual(["white", "iris", "ink", "iris", "white"]);
     }
   });
 });
+
+/** The sizes, in art pixels, of eyes seen from near. */
+const FROM_NEAR = Array.from({ length: 18 * 15 }, (_, each) => [3 + (each % 18), 2 + Math.floor(each / 18)] as const);
+
+/** The colours of an eye along one row of art pixels, from below. */
+function rowOf(parts: ReturnType<typeof eyeParts>, width: number, y: number): readonly (string | undefined)[] {
+  return Array.from({ length: width }, (_, x) => parts.findLast((part) => x >= part.x && x < part.x + part.across && y >= part.y && y < part.y + part.high)?.of);
+}
 
 describe("the pixel camera", () => {
   const BOUNDS = { width: 30, depth: 30 };

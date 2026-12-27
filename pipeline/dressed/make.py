@@ -24,10 +24,10 @@ from glb import Glb
 from held import is_painted, write_plain
 from moves import FALLS, write_moves
 from outfit import outfit_of
-from manner import CLEAR
+from manner import CLEAR, FOR_BATTLE
 from pixel_figure import write_sculpted
 from proportions import grown
-from tools import TOOLS, write_tool
+from tools import write_tool
 from whole import clips_of, write_whole
 
 GAME = REPOSITORY / "game"
@@ -59,7 +59,7 @@ def moves_file(record: dict) -> str:
 
 
 def make_folders(out: Path) -> None:
-    for folder in (out / SMOOTH, out / PIXEL / HELD, out / SCULPTED / HELD, out / CLEAR_LOOK):
+    for folder in (out / SMOOTH, out / PIXEL / HELD, out / SCULPTED / HELD, out / CLEAR_LOOK / HELD):
         folder.mkdir(parents=True, exist_ok=True)
 
 
@@ -103,10 +103,11 @@ def make_held(records: list[dict], out: Path, only_missing: bool = False) -> Non
         thing, copy = Glb(PUBLIC / model.lstrip("/")), out / PIXEL / HELD / Path(model).name
         if is_painted(thing) and not (only_missing and copy.exists()):
             write_plain(thing, copy)
-    for name, parts in TOOLS.items():
-        path = out / SCULPTED / HELD / f"{name}.glb"
-        if not (only_missing and path.exists()):
-            write_tool(parts(), path)
+    for look, manner in ((SCULPTED, FOR_BATTLE), (CLEAR_LOOK, CLEAR)):
+        for name, parts in manner.held.items():
+            path = out / look / HELD / f"{name}.glb"
+            if not (only_missing and path.exists()):
+                write_tool(parts(), path)
 
 
 def main(wanted: list[str], out: Path, models_only: bool) -> None:

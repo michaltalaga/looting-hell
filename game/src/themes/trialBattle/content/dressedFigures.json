@@ -331,7 +331,7 @@
       "body": "models/trial/dressed/clear/brute.glb",
       "held": [
         {
-          "model": "models/trial/dressed/sculpted/held/mallet.glb",
+          "model": "models/trial/dressed/clear/held/mallet.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -347,7 +347,7 @@
           }
         },
         {
-          "model": "models/trial/dressed/sculpted/held/cleaver.glb",
+          "model": "models/trial/dressed/clear/held/cleaver.glb",
           "bone": "socket_hand_l",
           "fit": {
             "turn": {
@@ -1164,7 +1164,7 @@
       "body": "models/trial/dressed/clear/hag.glb",
       "held": [
         {
-          "model": "models/trial/dressed/sculpted/held/ladle.glb",
+          "model": "models/trial/dressed/clear/held/ladle.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -1629,7 +1629,7 @@
       "body": "models/trial/dressed/clear/looter.glb",
       "held": [
         {
-          "model": "models/trial/dressed/sculpted/held/knife.glb",
+          "model": "models/trial/dressed/clear/held/knife.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -1956,7 +1956,7 @@
       "body": "models/trial/dressed/clear/matriarch.glb",
       "held": [
         {
-          "model": "models/trial/dressed/sculpted/held/frying-pan.glb",
+          "model": "models/trial/dressed/clear/held/frying-pan.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -1972,7 +1972,7 @@
           }
         },
         {
-          "model": "models/trial/dressed/sculpted/held/cleaver.glb",
+          "model": "models/trial/dressed/clear/held/cleaver.glb",
           "bone": "socket_hand_l",
           "fit": {
             "turn": {
@@ -2095,7 +2095,7 @@
       "body": "models/trial/dressed/clear/mob-arquebusier.glb",
       "held": [
         {
-          "model": "models/trial/dressed/sculpted/held/arquebus.glb",
+          "model": "models/trial/dressed/clear/held/arquebus.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -2549,7 +2549,7 @@
       "body": "models/trial/dressed/clear/ringer.glb",
       "held": [
         {
-          "model": "models/trial/dressed/sculpted/held/handbell.glb",
+          "model": "models/trial/dressed/clear/held/handbell.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -2656,7 +2656,7 @@
       "body": "models/trial/dressed/clear/rioter.glb",
       "held": [
         {
-          "model": "models/trial/dressed/sculpted/held/frying-pan.glb",
+          "model": "models/trial/dressed/clear/held/frying-pan.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {

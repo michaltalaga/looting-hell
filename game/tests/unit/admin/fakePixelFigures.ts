@@ -6,10 +6,12 @@ export class FakePixelFigures implements PixelFigures {
   /** The figures whose models were asked for. */
   readonly asked: string[] = [];
   stands: (figureId: string, outfit: Outfit) => PixelModel;
+  readonly held: string;
   private readonly listeners = new Set<() => void>();
 
   /** `folder` is where the game has its models. */
   constructor(folder = "sculpted") {
+    this.held = `/models/trial/dressed/${folder}/held/`;
     this.stands = (figureId) => ({ model: `/models/trial/dressed/${folder}/${figureId}.glb` });
   }
 
