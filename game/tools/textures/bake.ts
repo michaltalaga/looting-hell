@@ -1,21 +1,21 @@
 // Makes the board's textures (npm run bake:textures): every map of every texture in
-// src/presentation/battle/babylon/surfaceTextures.ts, as PNG files in public/textures/surfaces,
+// src/presentation/battle/babylon/surfaceTextures.ts, as PNG files in the folder beside it, surfaces/,
 // with a list saying what they were made from, so a test can tell when they need making again.
 
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { SurfaceTexture } from "../../src/presentation/battle/babylon/surfaceTextures.ts";
-import { SURFACE_TEXTURES, TEXTURE_FOLDER, TEXTURE_MAPS, textureFile } from "../../src/presentation/battle/babylon/surfaceTextures.ts";
+import { SURFACE_TEXTURES, TEXTURE_MAPS, textureFile } from "../../src/presentation/battle/babylon/surfaceTextures.ts";
 import { bakeTexture } from "./catalogue.ts";
 import { encodePng } from "./png.ts";
 
-const GAME = join(import.meta.dirname, "..", "..");
-export const BAKED_FOLDER = join(GAME, "public", TEXTURE_FOLDER);
+const TEXTURES_HOME = join(import.meta.dirname, "..", "..", "src", "presentation", "battle", "babylon");
+export const BAKED_FOLDER = join(TEXTURES_HOME, "surfaces");
 /** The list of what was made, and from which sources. */
 export const BAKED_LIST = join(BAKED_FOLDER, "baked.json");
 /** Everything the pixels depend on. */
-const SOURCES = [...readdirSync(import.meta.dirname).filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts")).map((file) => join(import.meta.dirname, file)), join(GAME, "src", "presentation", "battle", "babylon", "surfaceTextures.ts")];
+const SOURCES = [...readdirSync(import.meta.dirname).filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts")).map((file) => join(import.meta.dirname, file)), join(TEXTURES_HOME, "surfaceTextures.ts")];
 
 /** A fingerprint of the sources the textures are made from, the same on every machine. */
 export function sourceHash(): string {

@@ -1,8 +1,5 @@
 import type { RandomSource } from "../../../domain/ports/randomSource";
 
-/** Where the title screens' pictures are served from. */
-export const TITLE_ART = "/title/";
-
 export const TAU = Math.PI * 2;
 
 export function between(random: RandomSource, min: number, max: number): number {

@@ -1,5 +1,6 @@
+import letteringArt from "../art/cartoon.webp";
 import type { TitleStyle } from "../titleStyle";
-import { between, pointIn, replay, TAU, TITLE_ART } from "./kit";
+import { between, pointIn, replay, TAU } from "./kit";
 import "./cartoon.css";
 
 interface Coin {
@@ -37,7 +38,7 @@ export const CARTOON: TitleStyle = {
   mount(host) {
     const { random } = host;
     host.back.innerHTML = '<div class="ct-burst"></div><div class="ct-vignette"></div>';
-    host.art.innerHTML = `<div class="ct-bob">${SPEED_LINES.map(([x, y, w, d]) => `<span class="ct-speed" style="left:${x}%;top:${y}%;width:${w}%;--d:${d}s"></span>`).join("")}${PUFFS.map(([x, y, d]) => `<span class="ct-puff" style="left:${x}%;top:${y}%;--d:${d}s"></span>`).join("")}<img src="${TITLE_ART}cartoon.webp" alt="Looting Hell"></div>`;
+    host.art.innerHTML = `<div class="ct-bob">${SPEED_LINES.map(([x, y, w, d]) => `<span class="ct-speed" style="left:${x}%;top:${y}%;width:${w}%;--d:${d}s"></span>`).join("")}${PUFFS.map(([x, y, d]) => `<span class="ct-puff" style="left:${x}%;top:${y}%;--d:${d}s"></span>`).join("")}<img src="${letteringArt}" alt="Looting Hell"></div>`;
     const bob = host.art.querySelector(".ct-bob") as HTMLElement;
     bob.addEventListener("animationend", (event) => {
       if (event.animationName === "ct-jump") bob.classList.remove("ct-jump");

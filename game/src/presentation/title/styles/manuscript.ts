@@ -1,5 +1,6 @@
+import pageArt from "../art/manuscript.webp";
 import type { TitleStyle } from "../titleStyle";
-import { between, centreOf, oneOf, replay, TAU, TITLE_ART } from "./kit";
+import { between, centreOf, oneOf, replay, TAU } from "./kit";
 import "./manuscript.css";
 
 interface Flake {
@@ -35,7 +36,7 @@ export const MANUSCRIPT: TitleStyle = {
   mount(host) {
     const { random } = host;
     host.back.innerHTML = '<div class="ms-vellum"></div><div class="ms-grain"></div>';
-    host.art.innerHTML = `<img src="${TITLE_ART}manuscript.webp" alt="Looting Hell"><div class="ms-gild"><div class="ms-sheen"></div></div>${GLINTS.map(([x, y], i) => `<span class="ms-glint" style="left:${x}%;top:${y}%;--d:${(GLINT_DELAY_S + ((i * 1.37) % GLINT_SPREAD_S)).toFixed(2)}s"></span>`).join("")}`;
+    host.art.innerHTML = `<img src="${pageArt}" alt="Looting Hell"><div class="ms-gild"><div class="ms-sheen"></div></div>${GLINTS.map(([x, y], i) => `<span class="ms-glint" style="left:${x}%;top:${y}%;--d:${(GLINT_DELAY_S + ((i * 1.37) % GLINT_SPREAD_S)).toFixed(2)}s"></span>`).join("")}`;
     const menu = host.screen.querySelector(".ts-menu") as HTMLElement;
     menu.insertAdjacentHTML("afterbegin", `${FRAMES}<div class="ms-imp">${IMP}</div>`);
     const imp = menu.querySelector(".ms-imp") as HTMLElement;

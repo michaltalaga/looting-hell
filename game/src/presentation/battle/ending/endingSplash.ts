@@ -1,11 +1,13 @@
 import { el } from "../../dom/elements";
 import type { Lettering, SplashEnvironment } from "../splash/battleSplash";
 import { lettering, BattleSplash, splashTitle } from "../splash/battleSplash";
+import defeat from "../splash/parchments/defeat.webp";
+import victory from "../splash/parchments/victory.webp";
 import type { EndingStage } from "./endingTimeline";
 import "./endingSplash.css";
 
-const VICTORY: Lettering = { file: "victory.webp", words: "Victory", width: 1200, height: 533, middle: 0.37, letters: 0.185 };
-const DEFEAT: Lettering = { file: "defeat.webp", words: "Defeat", width: 1200, height: 593, middle: 0.37, letters: 0.215 };
+const VICTORY: Lettering = { parchment: victory, words: "Victory", width: 1200, height: 533, middle: 0.37, letters: 0.185 };
+const DEFEAT: Lettering = { parchment: defeat, words: "Defeat", width: 1200, height: 593, middle: 0.37, letters: 0.215 };
 
 /** The title over a battle that is over: nothing while the last fighter falls and lies there, then "Victory", or "Defeat" in a deeper dark, and hell's dark as the player leaves. */
 export class EndingSplash {

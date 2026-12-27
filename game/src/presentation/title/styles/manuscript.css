@@ -44,8 +44,8 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  -webkit-mask: url(/title/manuscript-gold.png) center / 100% 100%;
-  mask: url(/title/manuscript-gold.png) center / 100% 100%;
+  -webkit-mask: url("../art/manuscript-gold.png") center / 100% 100%;
+  mask: url("../art/manuscript-gold.png") center / 100% 100%;
   pointer-events: none;
 }
 [data-style="manuscript"] .ms-sheen {

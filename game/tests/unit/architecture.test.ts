@@ -5,10 +5,12 @@ import { describe, expect, it } from "vitest";
 import { importsOf, sourceFiles } from "./support/sourceFiles";
 
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "../../src");
-/** The files the site serves as they are. */
+/** The files the site serves under the names they have here, which stay when a file changes. */
 const PUBLIC = resolve(SRC, "../public");
 /** Served under an address of its own, looked up by the path the game's code names it by (`keptFiles.ts`). */
 const LOOKED_UP = ["models"];
+/** Where the built site has the files whose names change with their content. */
+const LASTING = "/assets/";
 
 /** Which top-level folders each layer may import from. Dependencies point inward. */
 const ALLOWED: Readonly<Record<string, readonly string[]>> = {
@@ -53,11 +55,15 @@ describe("architecture", () => {
     }
   });
 
-  it("names the site's files from its root, so that a page anywhere on it finds them, as the content editor's under /admin/", () => {
-    const folders = readdirSync(PUBLIC, { withFileTypes: true }).filter((entry) => entry.isDirectory() && !LOOKED_UP.includes(entry.name)).map(({ name }) => name);
-    expect(folders).not.toHaveLength(0);
-    const besideThePage = new RegExp(`["'\`(](?:\\./)?(?:${folders.join("|")})/`);
-    for (const file of sourceFiles(SRC)) expect(readFileSync(file, "utf8"), relative(SRC, file)).not.toMatch(besideThePage);
+  it("serves a picture under an address that changes with it, so new code never meets the old one: it is imported from beside the code, not put in public/", () => {
+    const folders = readdirSync(PUBLIC, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name);
+    expect(folders).toEqual(LOOKED_UP);
+  });
+
+  it("has browsers keep only files whose names change with their content", () => {
+    const rules = readFileSync(join(PUBLIC, "_headers"), "utf8").split("\n").filter((line) => line.startsWith("/"));
+    expect(rules).not.toHaveLength(0);
+    for (const path of rules) expect(path.startsWith(LASTING), path).toBe(true);
   });
 
   it("keeps each theme to its own folder", () => {

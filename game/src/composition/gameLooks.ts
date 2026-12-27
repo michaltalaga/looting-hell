@@ -1,10 +1,8 @@
 import type { LookChoice } from "../application/options/gameLook";
+import { lookPicture } from "./lookPictures";
 import type { PixelSize } from "./pixelSizes";
 import { DRAWN_ID, DRAWN_SQUARES, PIXEL_SIZES, pixelStyleId } from "./pixelSizes";
 import type { FigureSet } from "./trialFigures";
-
-/** Where the looks' pictures, taken in the camp itself, are served from. */
-const PICTURE_FOLDER = "/textures/camp";
 
 /** How a look draws everything: in ordinary 3D, or in squares this many page pixels wide, as pixel art or as an AI drew it. */
 type Manner = { readonly manner: "3d" } | { readonly manner: "pixel art" | "drawn"; readonly squares: PixelSize };
@@ -15,7 +13,7 @@ export type DrawnLook = LookChoice & Manner & {
   readonly figures: FigureSet;
 };
 
-const look = (id: string, name: string, figures: FigureSet, manner: Manner): DrawnLook => ({ id, name, picture: `${PICTURE_FOLDER}/${id}.webp`, figures, ...manner });
+const look = (id: string, name: string, figures: FigureSet, manner: Manner): DrawnLook => ({ id, name, picture: lookPicture(`camp/${id}`), figures, ...manner });
 
 /**
  * The ways the whole game can be drawn: ordinary 3D, which it opens in, pixel art in each pixel size, once more with some

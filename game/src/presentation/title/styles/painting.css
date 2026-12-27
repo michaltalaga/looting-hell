@@ -13,7 +13,7 @@
 [data-style="painting"] .pt-backdrop {
   position: absolute;
   inset: -5%;
-  background: url(/title/painting-backdrop.webp) center / cover;
+  background: url("../art/painting-backdrop.webp") center / cover;
 }
 /* The painting covers the screen, framed so the fish's eye and the sign both show. */
 [data-style="painting"] .pt-canvas {
