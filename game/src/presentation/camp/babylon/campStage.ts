@@ -60,7 +60,9 @@ export interface PersonsPlace {
   readonly id: string;
   /** What they are on, straight under them: the ground, a ladder's rung or a loft. */
   readonly ground: Vector3;
-  /** How high over that the bed they lie in is, in metres. */
+  /** How high over the camp's ground that is, in metres. */
+  readonly climbed: number;
+  /** How high over what they are on the bed they lie in is, in metres. */
   readonly raised: number;
   /** In metres, and as a share of that. */
   readonly tall: number;
@@ -70,7 +72,7 @@ export interface PersonsPlace {
 export function placeOf({ id, x, z, pose, loft }: Stance & { readonly id: string }, plan: RoadPlan): PersonsPlace {
   const [climbed, raised] = loft ? [pose.raised, 0] : [0, pose.raised];
   const takes = raised > 0 ? TAKES.lying : isLow(pose) ? TAKES.low : TAKES.standing;
-  return { id, ground: pointAt({ x, z }, groundUnderfoot(plan, { x, z }) + climbed), raised, ...takes };
+  return { id, ground: pointAt({ x, z }, groundUnderfoot(plan, { x, z }) + climbed), climbed, raised, ...takes };
 }
 
 /** Where one of the dead lies. */
@@ -243,7 +245,7 @@ export class CampStage implements Curtained {
         hasReady: (id, moves, bears) => this.band.hasBorne(bears) && hasReady(id, moves, false),
         roomLeft: (id, left) => {
           const figure = this.figures.get(id);
-          return figure ? this.band.roomLeft(figure, left) : [];
+          return figure ? this.band.laidDown.roomLeft(figure, left) : [];
         },
       },
       helpers: () => ({ priest: this.whoComesTo("bless"), gravedigger: this.whoComesTo("shovel"), carer: this.carer }),

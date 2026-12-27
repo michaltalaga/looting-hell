@@ -7,7 +7,7 @@ import { heightOf, metresBetween } from "../../../domain/battle/point";
 import { riseAt } from "../../../domain/battle/storeys";
 import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import { eased, shareOf } from "../../../domain/shares";
-import type { FighterFigure, HeldPart } from "../fighterFigure";
+import type { FighterFigure } from "../fighterFigure";
 import { GROUND_IN_VIEW } from "../storeysInView";
 import { fractionOf } from "../fraction";
 import { TURN_SPEED, turnedToward } from "../turning";
@@ -19,13 +19,17 @@ import type { FighterDress } from "./crowdModels";
 import { CrowdModels } from "./crowdModels";
 import type { CrowdPlace } from "./crowdPlace";
 import { BARE } from "./crowdPlace";
+import type { Doing } from "./fallenThings";
+import { FallenThings } from "./fallenThings";
 import type { Fall } from "./falls";
 import { FallenBodies } from "./falls";
 import { CLIPS, clipFor, LOADING, PLAYED, PLAYED_ONCE, RATES, REELING, STEPPED } from "./fighterClips";
 import type { HeldModel } from "./heldModel";
 import type { InstanceBatch } from "./instanceBatch";
+import type { InHand } from "./heldModels";
 import { InstanceBatches } from "./instanceBatches";
 import type { ModelLibrary } from "./modelLibrary";
+import { LEVEL, placementOf } from "./placement";
 import type { Pulled } from "./shots/bowstring";
 import { Flights } from "./shots/flights";
 import type { Loosed } from "./shots/loosed";
@@ -36,7 +40,6 @@ import { strikeRow } from "./strikeClip";
 import { furthestStep, steppedOn, stepToStrike } from "./strikeStep";
 import { Strides, walkRow } from "./stride";
 import type { Reach } from "./weaponReach";
-import { isLoaded } from "./weaponReach";
 
 const FLOATS_PER_POINT = 3;
 /** About so many of a body's points are enough to say what outline it has. */
@@ -45,7 +48,6 @@ const OUTLINED_BY = 400;
 const CHEST = 0.7;
 /** One who hasn't gone down is neither turned nor thrown by a fall. */
 const UPRIGHT: Pick<Fall, "turn" | "thrown"> = { turn: 0, thrown: { x: 0, z: 0 } };
-const LEVEL: Point = { x: 0, z: 0 };
 
 /** Whether a fighter standing here is too far from the camera to show more than its body's simple copy. */
 export type FarTest = (at: Vector3) => boolean;
@@ -77,17 +79,8 @@ interface Shown {
   inHand: readonly InHand[];
 }
 
-/** Something a fighter holds, where it is on the board: its own axes, as it is made, taken there. */
-interface InHand {
-  readonly part: HeldPart;
-  readonly model: HeldModel;
-  readonly placed: Matrix;
-}
-
-/** A fighter with what it does: the battle says what, and once it goes down, how it falls is picked for it. Where it is on stairs, `rise` says how much higher they get with each metre over the board. */
-interface Doing {
-  readonly fighter: BattleFighter;
-  readonly fall: Fall | undefined;
+/** A fighter with what it does, and whether it is seen. Where it is on stairs, `rise` says how much higher they get with each metre over the board. */
+interface Drawn extends Doing {
   readonly rise: Point;
   readonly isInView: boolean;
 }
@@ -119,6 +112,7 @@ export class FighterCrowd {
   private readonly scratch = { place: new Matrix(), product: new Matrix() };
   private readonly strides = new Strides();
   private readonly fallen = new FallenBodies();
+  private readonly fallenThings: FallenThings;
   /** Whom the last picture was to show. */
   private wanted: readonly FighterFigure[] = [];
   private lastTime = 0;
@@ -128,6 +122,7 @@ export class FighterCrowd {
   constructor(scene: Scene, library: ModelLibrary, isFar: FarTest = NEVER_FAR, dress: FighterDress = AS_THE_MODEL) {
     this.isFar = isFar;
     this.models = new CrowdModels(scene, library, dress, { played: PLAYED, rates: RATES });
+    this.fallenThings = new FallenThings(this.models);
   }
 
   /** What has left fighters' weapons since the picture before the last. */
@@ -149,6 +144,7 @@ export class FighterCrowd {
     const present = new Set<BattleFighterId>();
     const wanted = new Set<FighterFigure>();
     this.fallen.follow(lyingIn({ fighters, fallen }), (fighter) => this.models.bodyToFall(figureOf(fighter)), board);
+    this.fallenThings.follow((id) => this.fallen.fallOf(id));
     for (const fighter of fighters) {
       present.add(fighter.id);
       const figure = figureOf(fighter);
@@ -159,7 +155,7 @@ export class FighterCrowd {
       const body = figure ? this.models.body(figure) : null;
       const fall = this.fallen.fallOf(fighter.id);
       if (!figure || !body || (!isStanding(fighter) && !fall)) continue;
-      this.drawFighter({ fighter, fall, rise: riseAt(board.stairs, fighter.at), isInView: shows(fighter.at) }, figure, body, time, elapsed);
+      this.drawFighter({ fighter, fall, board, rise: riseAt(board.stairs, fighter.at), isInView: shows(fighter.at) }, figure, body, time, elapsed);
     }
     for (const id of this.shown.keys()) if (!present.has(id)) this.shown.delete(id);
     for (const fighter of fighters) this.shoot(fighter, fighters.find(({ id }) => id === fighter.blow?.targetId), figureOf, time);
@@ -181,7 +177,7 @@ export class FighterCrowd {
     const shown = this.shown.get(fighterId);
     const body = figure ? this.models.body(figure) : null;
     if (!shown || !figure || !body) return null;
-    const placement = placementOf(shown, new Matrix());
+    const placement = placementOf(turnOf(shown), shown.position, shown.leaning);
     return { figure, position: shown.position.clone(), turn: turnOf(shown), placement, row: shown.row, body };
   }
 
@@ -246,7 +242,7 @@ export class FighterCrowd {
   }
 
   /** Moves a fighter on, and draws it if it is in view. */
-  private drawFighter(doing: Doing, figure: FighterFigure, body: BakedBody, time: number, elapsed: number): void {
+  private drawFighter(doing: Drawn, figure: FighterFigure, body: BakedBody, time: number, elapsed: number): void {
     const { fighter, fall, rise, isInView } = doing;
     const shown = this.follow(doing, body, time, elapsed);
     const rows = body.clips.get(shown.clip) ?? body.clips.values().next().value;
@@ -254,22 +250,23 @@ export class FighterCrowd {
     const reach = fighter.blow ? this.models.reach(figure, body, CLIPS.striking) : null;
     shown.row = this.row(shown, fighter, { body, rows, reach }, time);
     const { turn, thrown } = fall ?? UPRIGHT;
+    const fallen = fall ? shareOf(shown.row, rows.start, rows.end) : 0;
     // A body moves most as it goes down, and lies still at the end.
-    const gone = fall ? eased(shareOf(shown.row, rows.start, rows.end)) : 0;
+    const gone = eased(fallen);
     shown.falling = turn * gone;
     shown.leaning = { x: rise.x * gone, z: rise.z * gone };
     const setting = showing(shown.row);
     shown.step = fighter.blow && reach ? this.strikingStep(shown, fighter, reach, shown.row - rows.start, { timeLeft: fighter.blow.endsAt - time, elapsed }) : steppedOn(shown.step, 0, 0, elapsed);
     const [x, z] = [Math.sin(shown.turn) * shown.step + thrown.x * gone, Math.cos(shown.turn) * shown.step + thrown.z * gone];
     shown.position.set(fighter.at.x + x, heightOf(fighter.at) + x * rise.x + z * rise.z, fighter.at.z + z);
-    const place = placementOf(shown, this.scratch.place);
+    const place = placementOf(turnOf(shown), shown.position, shown.leaning, this.scratch.place);
     const far = this.isFar(shown.position);
     for (const part of isInView ? body.parts : []) {
       if (!figure.show.includes(part.name)) continue;
       const drawn = far && part.far ? part.far : part;
       this.batch(drawn.mesh, true).add(drawn.world.multiply(place).multiply(drawn.worldInverse), colourOf(figure, part.name), setting);
     }
-    const inHand = this.inHand(figure, body, shown.row, place);
+    const inHand = this.fallenThings.asTheyFall(doing, { figure, body, rows, share: fallen }, this.models.held.allInHand(figure, body, shown.row, place));
     const loaded = inHand.find(({ part }) => part.loaded);
     for (const { part, model, placed } of isInView ? inHand : []) {
       // Its string goes to the tail of what lies on it.
@@ -278,16 +275,6 @@ export class FighterCrowd {
     }
     // What was about to be shot is remembered from the last picture it was in.
     shown.inHand = loaded || !fighter.blow ? inHand : [...inHand, ...shown.inHand.filter(({ part }) => part.loaded)];
-  }
-
-  /** What a fighter holds as it is drawn in this row of its body's moves, leaving out what is put away. */
-  private inHand(figure: FighterFigure, body: BakedBody, row: number, place: Matrix): readonly InHand[] {
-    return figure.held.flatMap((part): InHand[] => {
-      const model = this.models.held.get(part.model);
-      const socket = body.sockets.get(part.bone);
-      if (!model || !socket || (part.loaded && !isLoaded(body, part.bone, row))) return [];
-      return [{ part, model, placed: this.models.held.inHand(part, model, socket, row, place) }];
-    });
   }
 
   /** Draws something held or shot here, its meshes as made unless its string is pulled. */
@@ -318,7 +305,8 @@ export class FighterCrowd {
   }
 
   /** Keeps track of what a fighter shows: a new clip starts from its first frame, and the fighter turns smoothly. */
-  private follow({ fighter, fall }: Doing, body: BakedBody, time: number, elapsed: number): Shown {
+  private follow(doing: Doing, body: BakedBody, time: number, elapsed: number): Shown {
+    const { fighter, fall } = doing;
     const facing = Math.atan2(fighter.facing.x, fighter.facing.z);
     let shown = this.shown.get(fighter.id);
     const isNew = shown === undefined;
@@ -370,15 +358,6 @@ export class FighterCrowd {
 /** Which way a fighter is turned as it is drawn. */
 function turnOf({ turn, falling }: Shown): number {
   return turn + falling;
-}
-
-/** A fighter's turn, how it leans with the stairs it has fallen on, and its move, into the matrix given. */
-function placementOf(shown: Shown, result: Matrix): Matrix {
-  const { leaning: { x, z }, position } = shown;
-  Matrix.RotationYToRef(turnOf(shown), result);
-  // Round what lies level on the slope, by as much as it is steep.
-  if (x !== 0 || z !== 0) result.multiplyToRef(Matrix.RotationAxis(new Vector3(-z, 0, x).normalize(), Math.atan(Math.hypot(x, z))), result);
-  return result.multiplyToRef(Matrix.Translation(position.x, position.y, position.z), result);
 }
 
 /** The colour a fighter's part is drawn in: its look's tint, or white where the part keeps its own colour. */

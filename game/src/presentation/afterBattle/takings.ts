@@ -52,6 +52,13 @@ export class Takings {
     this.count(this.model.total.funds);
   }
 
+  /** What is told of it at the foot of the screen where there is no chest to count it over. */
+  get unchested(): readonly HTMLElement[] {
+    const { loot, total } = this.model;
+    if (loot.length > 0) return [];
+    return [total.funds > 0 ? this.element : el("p", { className: "after-battle-hint heading", attrs: { "data-testid": "takings" } }, "Nothing was carried off")];
+  }
+
   /** Shows one relic over the sum, or none. */
   private show(lootId: string | null): void {
     for (const picture of this.relics.children) if (picture instanceof HTMLElement) picture.classList.toggle("landed", picture.dataset["relic"] === lootId);
