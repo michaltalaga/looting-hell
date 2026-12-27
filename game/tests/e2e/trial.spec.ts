@@ -1,11 +1,12 @@
 import type { Locator, Page } from "@playwright/test";
+import { chips, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening } from "./battlePage.ts";
 import { expect, test } from "./fixtures.ts";
 import { type Box, atRest } from "./atRest.ts";
-import { chips, DRAWN, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening } from "./battlePage.ts";
 import { expectDragToTakeNothing } from "./dragging.ts";
 import { WHOLE } from "./inSight.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { listenTo, PERSONS_BROWSER, UNHEARD } from "./listener.ts";
+import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { brightnessOf, countPixels, expectPicturesShown, framesDrawn } from "./pictures.ts";
 import { openOptions } from "./optionsTray.ts";
 import { expectOwnFonts } from "./ownFonts.ts";
@@ -61,7 +62,7 @@ const TITLE_LANDED = 8;
 /** How long a control may take to be measured: a wrong name then fails at once, not when the whole test runs out. */
 const MEASURED = { timeout: 15_000 };
 
-test.describe.configure({ timeout: 300_000 });
+test.describe.configure({ timeout: TEST_IN_3D_MS });
 
 async function openTrial(page: Page, options = "", seed = SEED): Promise<Locator> {
   await page.goto(`/trial?${seed}${options}`);

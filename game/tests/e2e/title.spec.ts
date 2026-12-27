@@ -1,12 +1,11 @@
-import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { TEST_PLAYER } from "./fakeSignInProvider.ts";
 import { expect, test } from "./fixtures.ts";
 import { expectOwnFonts } from "./ownFonts.ts";
+import { layoutOnly } from "./screenshots.ts";
 
 const STYLES = ["woodcut", "manuscript", "molten", "painting", "cartoon", "emblem"];
-/** Layout only (see the style sheet); at 0.6 the edges that CI's Chromium draws differently pass, a moved menu doesn't. */
-const LAYOUT_ONLY = { threshold: 0.6, stylePath: fileURLToPath(new URL("titleLayout.css", import.meta.url)) };
+const LAYOUT_ONLY = layoutOnly("titleLayout.css");
 const PHONE = { width: 390, height: 844 };
 /** The release's number and its day, such as "v0.1.9 · 25 Dec 2026". */
 const RELEASE = /^v\d+\.\d+\.\d+ · \d{1,2} [A-Z][a-z]+ \d{4}$/;

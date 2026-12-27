@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures.ts";
+import { LOOSE_EDGES } from "../screenshots.ts";
 import { ADMIN_URL } from "./adminContent.ts";
 
 test.use({ baseURL: ADMIN_URL });
@@ -12,7 +13,7 @@ const viewerImage = (page: Page) => viewer(page).getByRole("img");
  * differently, and does the same to text edges, so the pictures are masked and colours may differ as on the
  * editor's pages.
  */
-const LAYOUT_ONLY = (page: Page) => ({ threshold: 0.6, mask: [page.locator("img")] });
+const LAYOUT_ONLY = (page: Page) => ({ ...LOOSE_EDGES, mask: [page.locator("img")] });
 
 /** Waits until every picture on the page has been read and drawn, so a screenshot shows them all. */
 async function picturesDrawn(page: Page): Promise<void> {

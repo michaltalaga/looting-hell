@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WHOLE } from "../inSight.ts";
+import { layoutOnly, LOOSE_EDGES } from "../screenshots.ts";
 import { ADMIN_CONCEPT_ART, ADMIN_SOURCES_ROOT, ADMIN_URL, kitMadeFrom, madeFrom, resetContent, savedContent } from "./adminContent.ts";
 
 interface SavedWarband {
@@ -17,17 +18,10 @@ const EDITOR_TEST_TIMEOUT_MS = 60_000;
 // The tests share the content files, so they run one at a time, in order, each on a fresh copy.
 test.describe.configure({ mode: "default", timeout: EDITOR_TEST_TIMEOUT_MS });
 
-/**
- * How far a pixel's colour may differ before it counts. The editor's pages are dense with text, which
- * the cloud session's Chromium and CI's draw with slightly different edges: at Playwright's 0.2 a full
- * page differs by about 3,000 pixels, at 0.6 by a handful. A moved heading or a narrower column still
- * differs by thousands (measured 2026-12-16).
- */
-const TEXT_PAGE = { threshold: 0.6 };
-/** Hides a 3D view's drawing, for a screenshot of what lies over it. */
-const NO_CANVAS = fileURLToPath(new URL("noCanvas.css", import.meta.url));
-/** Hides letters and icons, whose edges differ between Chromium builds, so a screenshot compares layout only. */
-const UI_KIT_PAGE_LAYOUT = fileURLToPath(new URL("uiKitPageLayout.css", import.meta.url));
+/** Leaves out a 3D view's drawing, for a screenshot of what lies over it. */
+const NO_CANVAS = layoutOnly("admin/noCanvas.css");
+/** Leaves out letters and icons too. */
+const UI_KIT_PAGE_LAYOUT = layoutOnly("admin/uiKitPageLayout.css");
 
 test.beforeEach(async () => {
   await resetContent();
@@ -48,7 +42,7 @@ const jobsListed = (page: Page) => page.getByTestId("jobs").locator(".job");
  * differently, and the menu, which names every record there is and so changes with the content (it has a
  * screenshot of its own). The 3D figures keep moving, drawn on the CPU, so such a screenshot takes seconds.
  */
-const pageAlone = (page: Page) => ({ ...TEXT_PAGE, ...DRAWN, mask: [stage(page), page.locator("nav.sidebar")] });
+const pageAlone = (page: Page) => ({ ...LOOSE_EDGES, ...DRAWN, mask: [stage(page), page.locator("nav.sidebar")] });
 /** Opens a branch of the menu, named by the way to it, such as Assets, then Props; one already open stays so. */
 async function openMenu(page: Page, ...way: readonly string[]): Promise<Locator> {
   let branch = page.locator("nav.sidebar");
@@ -113,7 +107,7 @@ test("shows every fighter type of both warbands side by side", async ({ page }) 
   await expect(table.locator('[data-row="mad-megs-mob/leader"]')).toBeVisible();
   await expect(table.locator('[data-row="landsknechts/captain"]')).toBeVisible();
   await expect(unsaved(page)).toHaveText("All saved");
-  await expect(page).toHaveScreenshot("fighter-types-side-by-side.png", TEXT_PAGE);
+  await expect(page).toHaveScreenshot("fighter-types-side-by-side.png", LOOSE_EDGES);
 });
 
 test("the menu opens on the warbands alone; the rest unfolds level by level, or is found by name", async ({ page }) => {
@@ -131,7 +125,7 @@ test("the menu opens on the warbands alone; the rest unfolds level by level, or 
   await page.reload();
   await expect(weapons.getByRole("button", { name: "Halberd" })).toHaveAttribute("aria-current", "page");
   await page.mouse.move(0, 0);
-  await expect(menu).toHaveScreenshot("menu.png", TEXT_PAGE);
+  await expect(menu).toHaveScreenshot("menu.png", LOOSE_EDGES);
 
   const find = menu.getByLabel("Find in the menu");
   await find.fill("breast");
@@ -249,7 +243,7 @@ test("a fighter type shows its stats big, each weapon with its numbers, its othe
   await expect(drummer.locator(".chip", { hasText: "Drum" })).toBeVisible();
   await expect(drummer.locator("[data-group=figure] > summary")).toHaveText("Looks");
   await expect(choices(drummer, "Model")).toBeHidden();
-  await expect(drummer).toHaveScreenshot("fighter-type-card.png", TEXT_PAGE);
+  await expect(drummer).toHaveScreenshot("fighter-type-card.png", LOOSE_EDGES);
 
   await page.goto("/#record/warbands/mad-megs-mob");
   await expect((await openFighter(page, "hag")).locator(".chip", { hasText: "Evil eye" })).toContainText("every 2 turns");
@@ -708,7 +702,7 @@ test.describe("dressed figures", () => {
     await page.setViewportSize({ width: 1280, height: 1400 });
     await looks.scrollIntoViewIfNeeded();
     await page.mouse.move(0, 0);
-    await expect(looks).toHaveScreenshot("fighter-looks.png", { ...TEXT_PAGE, ...DRAWN });
+    await expect(looks).toHaveScreenshot("fighter-looks.png", { ...LOOSE_EDGES, ...DRAWN });
 
     const dressed = await triangles(page);
     await choose(looks, "Hat", "None");
@@ -804,7 +798,7 @@ test.describe("dressed figures", () => {
     await expect(line("head.hat")).toHaveText("HatKettle hat");
     await turn("body.build");
     await page.mouse.move(0, 0);
-    await expect(over).toHaveScreenshot("chosen-over-3d.png", { ...TEXT_PAGE, ...DRAWN, stylePath: NO_CANVAS });
+    await expect(over).toHaveScreenshot("chosen-over-3d.png", { ...NO_CANVAS, ...DRAWN });
 
     const looks = await openLooks(await openFighter(page, "leader"));
     const dressed = await triangles(page);
@@ -901,7 +895,7 @@ test.describe("dressed figures", () => {
     await expect(models.locator("img")).toHaveCount(5, DRAWN);
     await expect(models).toBeInViewport(WHOLE);
     await page.mouse.move(0, 0);
-    await expect(models).toHaveScreenshot("fighter-models.png", { ...TEXT_PAGE, ...DRAWN, mask: [models.locator("img")] });
+    await expect(models).toHaveScreenshot("fighter-models.png", { ...LOOSE_EDGES, ...DRAWN, mask: [models.locator("img")] });
     await models.getByRole("button", { name: "Hellhound", exact: true }).click();
     await expect(viewer(page).locator(".stage-labels span")).toHaveText("Hellhound", DRAWN);
     await expect(page.getByTestId("chosen").locator("[data-place]")).toHaveText(["ModelHellhound"]);
@@ -922,7 +916,7 @@ test.describe("dressed figures", () => {
     await expect(name).toBeFocused();
     await expect(name).toHaveValue("Rioter 2");
     await page.mouse.move(0, 0);
-    await expect(original.locator(":scope > header")).toHaveScreenshot("copy-fighter-type.png", TEXT_PAGE);
+    await expect(original.locator(":scope > header")).toHaveScreenshot("copy-fighter-type.png", LOOSE_EDGES);
     await name.fill("Poacher");
     await page.keyboard.press("Enter");
     // The copy stands right under the original, open and shown in 3D, ready to be changed, its line in sight and not behind the list's title.
@@ -1096,7 +1090,7 @@ test("a warband's page shows its UI kit: Generate makes what is missing from wha
   await expect(kit.getByTestId("cell-details").locator("figcaption").nth(1)).toBeVisible();
   await page.mouse.move(0, 0);
   await page.locator("main.main").evaluate((main) => main.scrollTo({ top: 0, behavior: "instant" }));
-  await expect(page).toHaveScreenshot("warband-ui-kit.png", { ...pageAlone(page), stylePath: UI_KIT_PAGE_LAYOUT, mask: [stage(page), page.locator("main.main img")] });
+  await expect(page).toHaveScreenshot("warband-ui-kit.png", { ...pageAlone(page), ...UI_KIT_PAGE_LAYOUT, mask: [stage(page), page.locator("main.main img")] });
   await madeOf.click();
   await page.getByLabel("Mood of all of them", { exact: true }).fill("Loud and proud");
   await expect(kit.locator("[data-state='outdated']")).toHaveCount(pieces);
@@ -1124,7 +1118,7 @@ test("a UI kit piece that isn't right gets a note and four more tries, the one p
   expect((await kitMadeFrom("mad-megs-mob"))["button-onward"]).toMatchObject({ steer: { note: "rusty iron, fewer ornaments", variation: 3 } });
   await page.mouse.move(0, 0);
   await details.scrollIntoViewIfNeeded();
-  await expect(page).toHaveScreenshot("ui-kit-not-right.png", { ...pageAlone(page), stylePath: UI_KIT_PAGE_LAYOUT, mask: [stage(page), page.locator("main.main img")] });
+  await expect(page).toHaveScreenshot("ui-kit-not-right.png", { ...pageAlone(page), ...UI_KIT_PAGE_LAYOUT, mask: [stage(page), page.locator("main.main img")] });
 
   await kit.locator(".row-not-right > summary").click();
   await kit.getByLabel("What isn't right about all of UI kit").fill("darker wood");
@@ -1184,7 +1178,7 @@ test("the fighters' grid makes a fighter type of a warband from its art, showing
   await page.getByRole("button", { name: "Open Mad Meg's mob Rioter", exact: true }).click();
   await expect(page.getByTestId("cell-details").locator("figcaption")).toHaveText(["Result", "1-concept", "2-views", "3-model", "4-clean", "5-rig"]);
   await page.mouse.move(0, 0);
-  await expect(page).toHaveScreenshot("fighters-grid.png", TEXT_PAGE);
+  await expect(page).toHaveScreenshot("fighters-grid.png", LOOSE_EDGES);
   const details = page.getByTestId("cell-details");
   await expect(details.locator("input.note")).toHaveCount(1);
   await details.getByRole("button", { name: "Make 4 more of Mad Meg's mob · Rioter" }).click();

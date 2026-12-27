@@ -1,24 +1,22 @@
 import type { Page } from "@playwright/test";
 import { LEAVING_PLAYER, SECOND_PLAYER, TEST_PLAYER } from "./fakeSignInProvider.ts";
 import { expect, test } from "./fixtures.ts";
+import { LOOSE_EDGES } from "./screenshots.ts";
 import { signInAs } from "./signInPage.ts";
 
 /** The tests share one accounts database, and which account is admin depends on who signed in first, so they run in order. */
 test.describe.configure({ mode: "default" });
 
-/** CI's newer Chromium draws text edges slightly differently from a cloud session's (docs/memory.md); a moved or missing element still fails. */
-const TEXT_TOLERANT = { threshold: 0.6 };
-
 test("a player signs in with a provider and signs out again", async ({ page }) => {
   await page.goto("/account");
-  await expect(page).toHaveScreenshot("signed-out.png", TEXT_TOLERANT);
+  await expect(page).toHaveScreenshot("signed-out.png", LOOSE_EDGES);
 
   await page.getByRole("link", { name: "Sign in with Test" }).click();
   await page.getByRole("link", { name: `Sign in as ${TEST_PLAYER.name}` }).click();
 
   await expect(page, "signing in leads into the game").toHaveURL("/");
   await openAccountOf(page, TEST_PLAYER);
-  await expect(page).toHaveScreenshot("signed-in.png", TEXT_TOLERANT);
+  await expect(page).toHaveScreenshot("signed-in.png", LOOSE_EDGES);
 
   await page.getByRole("button", { name: "Sign out" }).click();
 
@@ -68,12 +66,12 @@ test("the first player is admin and sees every account; a later player isn't and
 test("a player deletes their account, and signing in again starts a new one", async ({ page }) => {
   const firstId = await signInAndReadUserId(page, LEAVING_PLAYER);
   await page.getByText("Delete my account", { exact: true }).click();
-  await expect(page).toHaveScreenshot("delete-account.png", TEXT_TOLERANT);
+  await expect(page).toHaveScreenshot("delete-account.png", LOOSE_EDGES);
   await page.getByRole("button", { name: "Delete my account for good" }).click();
 
   await expect(page.getByRole("status")).toHaveText("Your account is deleted.");
   await expect(page.getByRole("link", { name: "Sign in with Test" })).toBeVisible();
-  await expect(page).toHaveScreenshot("deleted.png", TEXT_TOLERANT);
+  await expect(page).toHaveScreenshot("deleted.png", LOOSE_EDGES);
   expect(await (await page.request.get("/api/auth/get-session")).json()).toBeNull();
 
   const secondId = await signInAndReadUserId(page, LEAVING_PLAYER);

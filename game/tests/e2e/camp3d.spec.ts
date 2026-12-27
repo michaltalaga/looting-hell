@@ -7,15 +7,11 @@ import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { chooseLook } from "./optionsTray.ts";
+import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { brightnessOf, expectPicturesShown, inSquaresOf, shownAs } from "./pictures.ts";
 
 // The 3D camp draws its models on the CPU, so it runs with the other heavy 3D specs, one at a time.
 
-/** How long the camp may take to load its models and draw, on a CPU. */
-const LOADED = { timeout: 90_000 };
-/** A screenshot waits for two frames alike, and a frame drawn on the CPU takes a while. */
-const DRAWN = { timeout: 60_000 };
-const SLOW_TEST = 300_000;
 /** Small enough to be drawn quickly on a CPU, wide enough for a card beside the camp. */
 const WINDOW = { width: 960, height: 640 };
 /** Drawn several times faster still, for a test that opens one 3D view after another. */
@@ -55,7 +51,7 @@ const A_STEP = 0.25;
 const PATCH = { x: 120, y: 200, width: 600, height: 300 };
 const BARE_CAMP = { clip: PATCH, style: ".camp-overlay, .camp-hud, [data-testid='board-screen'] { visibility: hidden }", ...DRAWN };
 
-test.describe.configure({ timeout: SLOW_TEST });
+test.describe.configure({ timeout: TEST_IN_3D_MS });
 test.use({ viewport: WINDOW });
 
 const plate = (page: Page, id: string) => scene(page).locator(`[data-plot="${id}"]`);
@@ -70,8 +66,8 @@ const nobodyWalksOff = (page: Page) => page.emulateMedia({ reducedMotion: "reduc
 
 async function openCamp(page: Page, warband?: string): Promise<void> {
   await startGame(page, warband);
-  await expect(scene(page)).toHaveAttribute("data-scene", "camp", LOADED);
-  await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
+  await expect(scene(page)).toHaveAttribute("data-scene", "camp", DRAWN);
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
 }
 
 /** The first mission's sheet to be read, as one frame of the walk to the board showed it. */
@@ -178,14 +174,14 @@ test("the camp opens on its road, where every building and every fighter can be 
   await page.getByRole("button", { name: "Build · 160 gold" }).click();
   await expect(funds(page)).toHaveText("340");
   // The tavern goes up before the player's eyes, and then stands there.
-  await expect(scene(page)).toHaveAttribute("data-state", "building", LOADED);
+  await expect(scene(page)).toHaveAttribute("data-state", "building", DRAWN);
   await expect(scene(page)).toHaveAttribute("data-state", "ready", BUILT);
   await expect(plate(page, "gaping-jaw")).toHaveClass(/status-built/);
   // Whoever keeps it comes with it.
   await expect(villager(page, "alewife")).toHaveCount(1);
 
   await page.reload();
-  await expect(scene(page)).toHaveAttribute("data-scene", "camp", LOADED);
+  await expect(scene(page)).toHaveAttribute("data-scene", "camp", DRAWN);
 });
 
 test("whatever the mouse is on in the camp lights up, a fighter, the board of missions or, in a colour of their own, a villager, and all of it at once while left Alt is held", async ({ page }) => {
@@ -289,13 +285,13 @@ test.describe("on the computer that serves the game", () => {
     const save = statuses.getByRole("button", { name: "Save" });
     const figure = page.locator(".fighter-card-figure");
     await fighter.click();
-    await expect(figure.locator("img")).toBeVisible(LOADED);
+    await expect(figure.locator("img")).toBeVisible(DRAWN);
     const inHealth = await figure.locator("img").getAttribute("src");
     // One who dies of a wound is shown as they stood before it.
     await page.getByRole("button", { name: "Status", exact: true }).click();
     await statuses.getByRole("button", { name: "Cracked skull" }).click();
     await save.click();
-    await expect(figure.locator("img")).not.toHaveAttribute("src", inHealth ?? "", LOADED);
+    await expect(figure.locator("img")).not.toHaveAttribute("src", inHealth ?? "", DRAWN);
     await dead.click();
     await save.click();
     // The player is taken to the grave, dug for whoever they had picked.
@@ -303,14 +299,14 @@ test.describe("on the computer that serves the game", () => {
     await expect(scene(page).locator(`[data-fighter="${id}"]`)).toHaveCount(0);
     await page.getByRole("button", { name: "Close" }).click();
     await expect(page.locator("[data-fighter-card]")).toHaveCount(0);
-    await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
+    await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
     await page.mouse.move(CORNER.x, CORNER.y);
     await atRest(grave);
     await expect(page).toHaveScreenshot("cemetery-3d.png", { ...KIT_LAYOUT, ...DRAWN });
     await expectToLightUp(page, `grave ${id}`);
     await grave.click();
     await expect(page.locator("[data-fighter-card]")).toHaveAttribute("data-fighter-card", id);
-    await expect(figure.locator("img")).toHaveAttribute("src", inHealth ?? "", LOADED);
+    await expect(figure.locator("img")).toHaveAttribute("src", inHealth ?? "", DRAWN);
     await expect(figure).toHaveCSS("filter", /grayscale\(1\)/);
     // Statuses stay unfolded, as they were left.
     await dead.click();
@@ -328,8 +324,8 @@ test("a band comes home from a battle out of the gate of Hell, whoever died carr
   const downTheScreen = async (somebody: Locator) => (await somebody.boundingBox())?.y ?? Number.NaN;
   await chooseMission(page, "Rob the toll-gate");
   await page.getByRole("button", { name: "Quick battle" }).click();
-  await (await learnAll(page, LOADED)).getByRole("button", { name: "Back to camp" }).click();
-  await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
+  await (await learnAll(page, DRAWN)).getByRole("button", { name: "Back to camp" }).click();
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
   // Nobody is back in their place yet: the first one seen is far up the road.
   const others = band(page).filter({ visible: true });
   await expect(others.first()).toBeInViewport(WALKED);
@@ -353,7 +349,7 @@ test("a band comes home from a battle out of the gate of Hell, whoever died carr
   await expect(card(page, "bonesetters-tent")).toBeVisible();
 
   await page.reload();
-  await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
   await expect(dead).toHaveCount(0);
   await expect(grave).toBeAttached();
   await expect(grave).not.toBeInViewport();
@@ -498,19 +494,19 @@ test("the camp, its fighters' pictures and the band among the games are pixel ar
   expect(await pictureInSquares()).toBeLessThan(1);
 
   await chooseLook(page, `pixel-${PIXEL}`);
-  await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
   // Whoever was picked still is, their picture taken anew.
   await expectPicturesShown(picture);
-  await expect.poll(pictureInSquares, LOADED).toBe(1);
+  await expect.poll(pictureInSquares, DRAWN).toBe(1);
 
   // The band before Hell, among the player's games, is drawn alike.
   await page.goto("/games");
   const inList = page.locator("[data-game] img").first();
-  await expect.poll(async () => inSquaresOf(page, (await inList.getAttribute("src")) ?? "", PIXEL), LOADED).toBe(1);
+  await expect.poll(async () => inSquaresOf(page, (await inList.getAttribute("src")) ?? "", PIXEL), DRAWN).toBe(1);
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
   const campInSquares = async () => inSquaresOf(page, shownAs(await page.screenshot(BARE_CAMP)), PIXEL);
-  await expect.poll(campInSquares, LOADED).toBe(1);
+  await expect.poll(campInSquares, DRAWN).toBe(1);
   await expectToLightUp(page, "missions");
   // What stands in the camp can be clicked as in 3D, and the missions are read before a board drawn like the rest.
   await plate(page, "gaping-jaw").click();
@@ -523,7 +519,7 @@ test("the camp, its fighters' pictures and the band among the games are pixel ar
 
   // Changed while the missions are read, the look changes round them: they stay before the player.
   await chooseLook(page, "3d");
-  await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
   await expect(board).toHaveAttribute("data-reading", "there", WALKED);
   await expect(board.locator("[data-mission]").first()).toBeVisible();
   // Their pictures are prints on smooth parchment again, where pixel art draws its own.

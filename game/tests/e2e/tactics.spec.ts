@@ -1,17 +1,16 @@
 import type { Locator, Page } from "@playwright/test";
+import { chips, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening } from "./battlePage.ts";
 import { expect, test } from "./fixtures.ts";
 import { expectOverLayout } from "./adminTools.ts";
 import { atRest } from "./atRest.ts";
-import { chips, DRAWN, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening } from "./battlePage.ts";
 import { chooseMission, hire, learnAll, lineUp, setOut, takeMission } from "./campPage.ts";
 import { WHOLE } from "./inSight.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
+import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { countPixels, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
 import { chooseLook, moveVeryFast } from "./optionsTray.ts";
 
-/** While the CPU draws the board, taking one screenshot takes seconds (over 5 s in CI). */
-const SCREENSHOT_TAKEN = { timeout: 60_000 };
 /** The computer's whole turn, played out step by step at a couple of frames a second. */
 const ENEMY_TURN = { timeout: 120_000 };
 /** The page's pixels an art pixel, or a square of the picture, takes, by look. */
@@ -44,8 +43,7 @@ const chestUnder = ({ x, y, width, height }: { readonly x: number; readonly y: n
 /** Whether something is where only the board shows in that window. */
 const isOnBoard = ({ x, y }: { readonly x: number; readonly y: number }) => x > SMALL_BOARD.x && x < SMALL_BOARD.x + SMALL_BOARD.width && y > SMALL_BOARD.y && y < SMALL_BOARD.y + SMALL_BOARD.height;
 
-// Drawn on the CPU, the 3D board makes every test here slow.
-test.describe.configure({ timeout: 300_000 });
+test.describe.configure({ timeout: TEST_IN_3D_MS });
 
 async function openBoard(page: Page): Promise<Locator> {
   await startGame(page);
@@ -140,7 +138,7 @@ test("the muster leads into the mission: the band walks up freely until it is no
 });
 
 /** How much of a patch of the board is whole squares of this size. */
-const boardInSquaresOf = async (page: Page, size: number) => inSquaresOf(page, shownAs(await page.screenshot({ clip: PATCH, ...SCREENSHOT_TAKEN })), size);
+const boardInSquaresOf = async (page: Page, size: number) => inSquaresOf(page, shownAs(await page.screenshot({ clip: PATCH, ...DRAWN })), size);
 
 test("a mission is drawn in the game's look, which the options change in the middle of it, and so is what follows it", async ({ page }) => {
   const battle = await openBoard(page);
@@ -160,13 +158,13 @@ test("a mission is drawn in the game's look, which the options change in the mid
   await page.getByTestId("banner").getByRole("button").click(DRAWN);
   const gate = page.getByTestId("after-battle").locator('[data-view="gate"]');
   await expect(gate).toHaveAttribute("data-state", "ready", DRAWN);
-  const gateInSquares = async () => inSquaresOf(page, shownAs(await gate.locator("canvas").screenshot({ style: ".camp-overlay, .hud, .after-battle > :not(.after-battle-stage) { visibility: hidden }", ...SCREENSHOT_TAKEN })), PIXEL_SIZES["pixel-3"]);
+  const gateInSquares = async () => inSquaresOf(page, shownAs(await gate.locator("canvas").screenshot({ style: ".camp-overlay, .hud, .after-battle > :not(.after-battle-stage) { visibility: hidden }", ...DRAWN })), PIXEL_SIZES["pixel-3"]);
   await expect.poll(gateInSquares, DRAWN).toBe(1);
 });
 
 /** How many pixels of the board have the colour of blood lying on the ground in pixel art, which draws every spot in the same. */
 async function bloodOnGround(page: Page): Promise<number> {
-  const picture = await page.screenshot({ clip: SMALL_BOARD, ...SCREENSHOT_TAKEN });
+  const picture = await page.screenshot({ clip: SMALL_BOARD, ...DRAWN });
   return countPixels(page, picture, (red, green, blue) => Math.abs(red - 101) + Math.abs(green - 14) + Math.abs(blue - 17) < 6);
 }
 

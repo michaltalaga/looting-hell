@@ -1,14 +1,11 @@
 import type { Page } from "@playwright/test";
-import { KIT_LAYOUT, band, building, card, chooseMission, coffer, funds, hire, hires, hiring, learnAll, lineUp, missions, recruit, scene, takeMission } from "./campPage.ts";
+import { band, building, card, chooseMission, coffer, funds, hire, hires, hiring, KIT_CARD_LAYOUT, KIT_LAYOUT, learnAll, lineUp, missions, recruit, scene, takeMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { isSave, startGame } from "./newGame.ts";
 import { openOptions } from "./optionsTray.ts";
 import { expectPicturesShown } from "./pictures.ts";
-
-/** How the screenshot of a card alone is compared. */
-const CARD_LAYOUT = { threshold: KIT_LAYOUT.threshold, stylePath: KIT_LAYOUT.stylePath };
 
 // In a browser that draws no 3D, where the buildings and the band are laid out plainly. What the 3D camp shows is looked at in camp3d.spec.ts.
 test.use({ draws3d: false });
@@ -50,7 +47,7 @@ test("a building is torn down at a click on its card, for the gold told on the b
   await expect(jaw.getByRole("button", { name: "Upgrade · 200 gold" })).toBeVisible();
   await expect(jaw.locator(".admin-tool")).toHaveCount(0);
   await page.mouse.move(0, 0);
-  await expect(jaw).toHaveScreenshot("building-card.png", CARD_LAYOUT);
+  await expect(jaw).toHaveScreenshot("building-card.png", KIT_CARD_LAYOUT);
 
   const saved = page.waitForResponse(isSave);
   await tearDown.click();
@@ -93,9 +90,9 @@ test("whoever is to be hired is seen first: a click on them opens their card, an
   const hag = await recruit(page, "Hag");
   await expectPicturesShown(hag.locator("img"));
   for (const told of ["Toughness", "Ladle", "Evil eye", "on a mission"]) await expect(hag).toContainText(told);
-  await expect(hag).toHaveScreenshot("recruit-card.png", CARD_LAYOUT);
+  await expect(hag).toHaveScreenshot("recruit-card.png", KIT_CARD_LAYOUT);
   await hag.getByRole("button", { name: "Back" }).click();
-  await expect(await hires(page)).toHaveScreenshot("hires.png", CARD_LAYOUT);
+  await expect(await hires(page)).toHaveScreenshot("hires.png", KIT_CARD_LAYOUT);
   await expect(funds(page)).toHaveText("500");
   await expect(band(page)).toHaveCount(6);
   await hire(page, "Hag");

@@ -3,13 +3,12 @@ import { ADMIN_ACCOUNT, PLAYER_ACCOUNTS } from "../../../admin/localAccounts.ts"
 import { funds } from "../campPage.ts";
 import { expect, test } from "../fixtures.ts";
 import { startGame } from "../newGame.ts";
+import { LOOSE_EDGES } from "../screenshots.ts";
 import { LOCAL_GAME_URLS, startLocalGame } from "./localGame.ts";
 import type { LocalGame } from "./localGame.ts";
 
 /** How long the tests may take: the server starts first. */
 const TIMEOUT_MS = 120_000;
-/** CI's newer Chromium draws text edges slightly differently from a cloud session's (docs/memory.md); a moved or missing element still fails. */
-const TEXT_TOLERANT = { threshold: 0.6 };
 const [PLAYER, OTHER_PLAYER] = PLAYER_ACCOUNTS as [string, string];
 
 let game: LocalGame;
@@ -48,7 +47,7 @@ test("the game opens signed in as the admin, on the page that was asked for", as
   await page.goto("/account");
   await expect(page.locator(".user")).toHaveText(ADMIN_ACCOUNT);
   await expect(page.getByRole("link", { name: "Every account" })).toBeVisible();
-  await expect(page).toHaveScreenshot("signed-in-as-admin.png", TEXT_TOLERANT);
+  await expect(page).toHaveScreenshot("signed-in-as-admin.png", LOOSE_EDGES);
 });
 
 test("one click switches to another account, with games of its own and no debug tools", async ({ page }) => {
@@ -73,7 +72,7 @@ test("whoever signs out plays on as a guest until they click an account", async 
   await page.goto("/account");
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("link", { name: `Sign in as ${ADMIN_ACCOUNT}` })).toBeVisible();
-  await expect(page).toHaveScreenshot("signed-out.png", TEXT_TOLERANT);
+  await expect(page).toHaveScreenshot("signed-out.png", LOOSE_EDGES);
   await openGames(page);
   await expect(guestNote(page)).toBeVisible();
 

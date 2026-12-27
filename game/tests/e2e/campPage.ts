@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
-import { fileURLToPath } from "node:url";
 import { expect } from "./fixtures.ts";
+import { DRAWN } from "./patience.ts";
+import { layoutOnly } from "./screenshots.ts";
 
 // What the camp's browser tests share: its parts on the page, the cards they open, and how its screenshots are compared.
 
@@ -8,7 +9,9 @@ import { expect } from "./fixtures.ts";
  * The camp in its UI kit, compared by layout: where each piece sits and how wide its edges are, the painted
  * pictures and the 3D drawing left out (only the windows, plates and buttons laid over them are compared).
  */
-export const KIT_LAYOUT = { threshold: 0.6, fullPage: true, stylePath: ["kitPieces.css", "kitLayout.css", "artHidden.css"].map((file) => fileURLToPath(new URL(file, import.meta.url))) };
+export const KIT_CARD_LAYOUT = layoutOnly("kitPieces.css", "kitLayout.css", "artHidden.css");
+/** The same for a whole page, below the window's edge too. */
+export const KIT_LAYOUT = { ...KIT_CARD_LAYOUT, fullPage: true };
 
 export const funds = (page: Page) => page.getByTestId("funds");
 /** What shows the camp: the camp in 3D, or what stands in for it in a browser that draws none (`draws3d: false`). */
@@ -82,7 +85,7 @@ export async function readMission(page: Page, name?: string) {
 /** Takes a mission, the first on the board unless named, to pick who goes. */
 export async function takeMission(page: Page, name?: string) {
   await (await readMission(page, name)).getByRole("button", { name: "Take it" }).click();
-  await expect(musterView(page)).toHaveAttribute("data-state", "ready", BAND_DRAWN);
+  await expect(musterView(page)).toHaveAttribute("data-state", "ready", DRAWN);
 }
 
 /** What shows the band where a team is picked: the band in 3D before the gate, or cards in a browser that draws none. */
@@ -91,8 +94,6 @@ export const musterView = (page: Page) => page.getByTestId("muster-screen").loca
 export const lineUp = (page: Page) => musterView(page).locator("button[data-fighter]");
 /** What sends the team off, into the battle on the board. */
 export const setOut = (page: Page) => page.getByRole("button", { name: "Through the gate" });
-/** How long the band in 3D may take to load and be drawn, on a CPU. */
-const BAND_DRAWN = { timeout: 90_000 };
 
 /** Takes a mission off the board and sends everyone fit on it. */
 export async function chooseMission(page: Page, name?: string) {

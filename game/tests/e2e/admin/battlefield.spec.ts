@@ -1,15 +1,13 @@
 import type { Page } from "@playwright/test";
-import { fileURLToPath } from "node:url";
 import { expect, test } from "../fixtures.ts";
+import { DRAWN, TEST_IN_3D_MS } from "../patience.ts";
+import { layoutOnly } from "../screenshots.ts";
 import { ADMIN_URL, resetContent, savedContent } from "./adminContent.ts";
 
 test.use({ baseURL: ADMIN_URL });
 // Each test starts from a fresh copy of the content, which they share.
-test.describe.configure({ mode: "default", timeout: 180_000 });
-/** How long a battlefield may take to be drawn, on the CPU as in CI. */
-const DRAWN = { timeout: 60_000 };
-/** Text's edges differ between Chromium builds, hence the threshold (see editor.spec.ts). */
-const LAYOUT_ONLY = { ...DRAWN, threshold: 0.6, stylePath: fileURLToPath(new URL("battlefieldLayout.css", import.meta.url)) };
+test.describe.configure({ mode: "default", timeout: TEST_IN_3D_MS });
+const LAYOUT_ONLY = { ...DRAWN, ...layoutOnly("admin/battlefieldLayout.css") };
 
 test.beforeEach(async () => {
   await resetContent();
