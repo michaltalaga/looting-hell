@@ -75,4 +75,18 @@ describe("whatever is drawn in pixels", () => {
     expect(texturesOf(relic)).toHaveLength(1);
     expect(blade.material).toBe(steel);
   });
+
+  it("is lit as fighters are when they hold it, not as scenery", () => {
+    const [onTheGround, inHand] = [boxOf("painted", pictureOf()), boxOf("painted", pictureOf())];
+    keepsPicture(onTheGround, materials);
+    keepsPicture(inHand, materials, "figure");
+    expect(shaderOf(inHand)).not.toBe(shaderOf(onTheGround));
+  });
+
+  it("has a picture of its own, whatever else goes by the same name", () => {
+    const pictures = [pictureOf(), pictureOf()];
+    const swords = pictures.map((picture) => boxOf("painted", picture));
+    for (const sword of swords) keepsPicture(sword, materials, "figure");
+    expect(swords.map(texturesOf)).toEqual(pictures.map((picture) => expect.arrayContaining([picture])));
+  });
 });

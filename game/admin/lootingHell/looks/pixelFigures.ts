@@ -4,18 +4,14 @@ import type { MadeFiles, MakeResult } from "../../editor/madeFiles.ts";
 import { outfitJson } from "../wardrobe/outfit.ts";
 import type { Outfit } from "../wardrobe/outfit.ts";
 
-/** A manner that dressed figures are sculpted for pixel art in: what the server's maker of such models calls them, and where the game's own are, by the figures' ids. */
-export interface PixelManner {
-  readonly drafts: string;
-  readonly inGame: string;
-}
-/** As the game's pixel looks draw everybody. */
-export const FOR_BATTLE: PixelManner = { drafts: "pixel-drafts", inGame: "/models/trial/dressed/sculpted" };
-/** Clearer from near, as some are sculpted once more. */
-export const CLEAR: PixelManner = { drafts: "clear-drafts", inGame: "/models/trial/dressed/clear" };
-/** The note of what each of the game's own was made from, the same for a figure in every manner, as they are made together. */
-export const IN_GAME_MADE_FROM = `${FOR_BATTLE.inGame}/made.json`;
-/** A model takes seconds, a clearer one some twenty. When one takes longer than this, in milliseconds, what the tool says tells why, such as that it is being downloaded. */
+/** What the server's maker of these models calls them. */
+export const PIXEL_DRAFTS = "pixel-drafts";
+/** Where the game's own models of dressed figures for pixel art are, by the figures' ids, with a note of what each was made from. */
+const IN_GAME = "/models/trial/dressed/sculpted";
+export const IN_GAME_MADE_FROM = `${IN_GAME}/made.json`;
+/** Where what figures hold is, sculpted for pixel art as they are. */
+export const HELD_IN_PIXELS = `${IN_GAME}/held/`;
+/** A model takes some twenty seconds. When one takes longer than this, in milliseconds, what the tool says tells why, such as that it is being downloaded. */
 const USUAL_MS = 40_000;
 
 /** How the model of a figure for pixel art stands. */
@@ -30,8 +26,6 @@ export interface PixelModel {
 
 /** The models of dressed figures for pixel art, each sculpted whole for what the figure has on, so that one dressed otherwise needs another. */
 export interface PixelFigures {
-  /** The folder of what they hold, made in the same manner. */
-  readonly held: string;
   /** The model of the figure of this id as it is dressed now. One that isn't there yet is made, and those who listen are told once it is. */
   modelOf(figureId: string, outfit: Outfit): PixelModel;
   onChange(listener: () => void): () => void;
@@ -49,10 +43,8 @@ interface Wanted {
  * on by then, not all it was tried in meanwhile.
  */
 export class MadePixelFigures implements PixelFigures {
-  private readonly manner: PixelManner;
   private readonly files: MadeFiles;
   private readonly inGame: ReadonlyMap<string, Json>;
-  readonly held: string;
   private readonly now: () => number;
   private drafts: Map<string, Json> = new Map();
   /** The model each figure was last shown as. */
@@ -64,17 +56,15 @@ export class MadePixelFigures implements PixelFigures {
   private readonly listeners = new Set<() => void>();
 
   /** `inGame` says what each of the game's own models was made from. */
-  constructor(manner: PixelManner, files: MadeFiles, inGame: ReadonlyMap<string, Json>, now: () => number = () => Date.now()) {
-    this.manner = manner;
+  constructor(files: MadeFiles, inGame: ReadonlyMap<string, Json>, now: () => number = () => Date.now()) {
     this.files = files;
     this.inGame = inGame;
-    this.held = `${manner.inGame}/held/`;
     this.now = now;
   }
 
   /** Reads which drafts were made before the page was opened. */
   async read(): Promise<void> {
-    this.drafts = new Map(await this.files.madeFrom(this.manner.drafts));
+    this.drafts = new Map(await this.files.madeFrom(PIXEL_DRAFTS));
   }
 
   modelOf(figureId: string, outfit: Outfit): PixelModel {
@@ -86,7 +76,7 @@ export class MadePixelFigures implements PixelFigures {
       this.wanted.delete(figureId);
       return { model };
     }
-    const before = this.last.get(figureId) ?? (this.inGame.has(figureId) ? this.modelInGame(figureId) : null);
+    const before = this.last.get(figureId) ?? (this.inGame.has(figureId) ? modelInGame(figureId) : null);
     const failed = this.failures.get(draft);
     if (failed !== undefined) return { model: before, failed };
     this.want(figureId, { draft, from });
@@ -98,13 +88,9 @@ export class MadePixelFigures implements PixelFigures {
     return () => this.listeners.delete(listener);
   }
 
-  private modelInGame(figureId: string): string {
-    return `${this.manner.inGame}/${figureId}.glb`;
-  }
-
   private madeFor(figureId: string, draft: string, from: Json): string | null {
-    if (madeState(from, this.inGame.get(figureId)) === "current") return this.modelInGame(figureId);
-    return madeState(from, this.drafts.get(draft)) === "current" ? this.files.fileUrl(this.manner.drafts, draft) : null;
+    if (madeState(from, this.inGame.get(figureId)) === "current") return modelInGame(figureId);
+    return madeState(from, this.drafts.get(draft)) === "current" ? this.files.fileUrl(PIXEL_DRAFTS, draft) : null;
   }
 
   private want(figureId: string, wanted: Wanted): void {
@@ -132,7 +118,7 @@ export class MadePixelFigures implements PixelFigures {
 
   private async make(draft: string, from: Json, onLine: (line: string) => void): Promise<MakeResult> {
     try {
-      return await this.files.make(this.manner.drafts, draft, from, onLine);
+      return await this.files.make(PIXEL_DRAFTS, draft, from, onLine);
     } catch (error) {
       return { failed: error instanceof Error ? error.message : String(error) };
     }
@@ -148,10 +134,7 @@ export class MadePixelFigures implements PixelFigures {
   }
 }
 
-/** The models for pixel art in each manner, under what the game's looks call the figures they draw from them (`FigureSet`). */
-export type PixelModels<T extends PixelFigures = PixelFigures> = Readonly<Record<"pixel" | "clear", T>>;
-
-export const madePixelModels = (files: MadeFiles, inGame: ReadonlyMap<string, Json>): PixelModels<MadePixelFigures> => ({ pixel: new MadePixelFigures(FOR_BATTLE, files, inGame), clear: new MadePixelFigures(CLEAR, files, inGame) });
+const modelInGame = (figureId: string): string => `${IN_GAME}/${figureId}.glb`;
 
 const HASH_START = 0xcbf29ce484222325n;
 const HASH_PRIME = 0x100000001b3n;

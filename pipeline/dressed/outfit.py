@@ -60,6 +60,8 @@ class Outfit:
     """How stout the body is made, 0 to 1."""
     fleshless: bool
     """Whether its body is all bones."""
+    build: str
+    """Which of the wardrobe's bodies it is, by the folder its pieces are in: `woman`, `man` and so on."""
     clips: Path
     """The file of the moves that the body shares with all that wear it."""
     injuries: list[Injury]
@@ -73,7 +75,7 @@ def outfit_of(record: dict, public: Path) -> Outfit:
     shapes = record["shapes"]
     worn = [(at(record["model"]), body, record["tints"])]
     worn += [(at(each["model"]), Glb(at(each["model"])), each["tints"]) for each in record["worn"]]
-    outfit = Outfit(body, Skeleton.of(body), [], shapes.get(STOUT, 0), record["fleshless"], at(record["model"]).parent / clips_named_by(body), [])
+    outfit = Outfit(body, Skeleton.of(body), [], shapes.get(STOUT, 0), record["fleshless"], at(record["model"]).parent.name, at(record["model"]).parent / clips_named_by(body), [])
     for path, glb, tints in worn:
         outfit.layers += layers_of(path.stem, glb, tints, hidden, shapes, outfit.skeleton.names)
     for each in record["injuries"]:

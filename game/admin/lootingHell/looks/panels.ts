@@ -13,7 +13,7 @@ import { FIGHTER_GRID } from "../fighters/fighterGrid.ts";
 import { VILLAGERS_ID } from "../villagers.ts";
 import { LINEUP_SECTION } from "../warbandTabs.ts";
 import { madeFigure, partFits } from "./look.ts";
-import type { PixelModels } from "./pixelFigures.ts";
+import type { PixelFigures } from "./pixelFigures.ts";
 import { bandScene, bodyScene, campScene, fighterScene, figureScene, injuryScene, modelScene, partScene, propScene, villagerScene } from "./scenes.ts";
 import type { Describe, Scene } from "./scenes.ts";
 
@@ -26,7 +26,7 @@ const SETTLE_MS = 150;
  * there too, and in a section of its own the whole band; a villager of its camp, changed the same way; a thing in hand, a prop, a thing in camp, a body. Each draws its record as it is
  * being edited, at full quality, or in the one of the game's other looks chosen over it, of those it has models for.
  */
-export function lootingHellPanels(makeEngine: EngineFactory, load: ModelLoader, versions: Versions, pixels: PixelModels): readonly RecordPanel[] {
+export function lootingHellPanels(makeEngine: EngineFactory, load: ModelLoader, versions: Versions, pixels: PixelFigures): readonly RecordPanel[] {
   const panel = (collection: string, describe: Describe, shown: Pick<RecordPanel, "section" | "large" | "edits"> = {}): RecordPanel => ({ collection, ...shown, mount: (host, view) => mountStage(host, view, describe, new StageView(host, makeEngine, load), versions, pixels) });
   return [
     panel("figures", figureScene, { large: true }),
@@ -71,7 +71,7 @@ function figureOfCell(model: ShownModel, record: PanelView): Figure {
 }
 
 /** Keeps a stage showing its record's scene in the version chosen over it, until stopped. What is chosen of the thing shown lies over it, and a click on a part of the thing opens the choices for that. */
-function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stage: StageView, versions: Versions, pixels: PixelModels): () => void {
+function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stage: StageView, versions: Versions, pixels: PixelFigures): () => void {
   const document = host.ownerDocument;
   const picker = new VersionSwitch(document, versions, () => draw());
   const tag = Object.assign(document.createElement("span"), { className: "version-tag", textContent: "Not in full quality yet" });
@@ -110,11 +110,11 @@ function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stag
     clearTimeout(timer);
     timer = setTimeout(draw, SETTLE_MS);
   });
-  const stopPixels = Object.values(pixels).map((figures) => figures.onChange(draw));
+  const stopPixels = pixels.onChange(draw);
   return () => {
     clearTimeout(timer);
     stop();
-    for (const stopListening of stopPixels) stopListening();
+    stopPixels();
     stage.dispose();
     top.remove();
     notes.remove();

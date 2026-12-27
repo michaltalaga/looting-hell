@@ -3,11 +3,12 @@ peg for a smashed leg, a hand bound into a lump. Each is a large sign in a colou
 from collections.abc import Callable
 
 import numpy as np
-from clothes import along
+from bare import along, wound
+from by_hand import line, patches
 from forms import Clay, Form, ball, limb, slab, unit
 from heads import HEAD, set_on
 from headwear import iron_mask
-from paints import BLOOD, HIDE, IRON, STRAP, TIMBER, WOUND, WRAPS
+from paints import BLOOD, BRASS, HIDE, INSIDE, IRON, RUSTED, STRAP, TIMBER, WOUND, WRAPS
 from stand import Mark, Sculpted, Stand
 
 Head = Callable[[Stand], Sculpted]
@@ -62,22 +63,33 @@ CUFF_END = 0.165
 
 
 def peg_leg(stand: Stand) -> Sculpted:
-    """A pale wooden peg out of a dark leather cup."""
+    """A pale peg of turned wood, shod with iron, out of a dark leather cup that two straps hold."""
     knee, down = stand.at("calf_l"), unit(stand.at("foot_l") - stand.at("calf_l"))
-    tip = np.array((*(knee + down * (knee[1] / -down[1])),)) * (1, 0, 1) + (0, 0.026 * stand.size, 0)
+    tip = np.array((*(knee + down * (knee[1] / -down[1])),)) * (1, 0, 1) + (0, 0.024 * stand.size, 0)
     below = lambda metres: knee + down * metres * stand.size
-    cup = limb([below(0.030), below(0.090), below(CUFF_END)], stand.metres(0.082, 0.080, 0.050), "calf_l", HIDE)
-    band = limb([below(0.052), below(0.092)], stand.metres(0.090, 0.088), "calf_l", STRAP)
-    peg = limb([below(CUFF_END - 0.03), tip], stand.metres(0.034, 0.028), "calf_l", TIMBER)
-    return Sculpted([peg, cup, band])
+    share = lambda part: below(CUFF_END) + part * (tip - below(CUFF_END))
+    cup = limb([below(0.026), below(0.090), below(CUFF_END)], stand.metres(0.080, 0.079, 0.050), "calf_l", HIDE)
+    straps = [limb([below(at - 0.010), below(at + 0.010)], stand.metres(wide, wide), "calf_l", STRAP) for at, wide in ((0.048, 0.087), (0.108, 0.082))]
+    buckle = ball(below(0.050) + np.array([0.030, 0, 0.082]) * stand.size, stand.metres(0.019, 0.019, 0.012), "calf_l", BRASS)
+    peg = limb([below(CUFF_END - 0.03), share(0.10), share(0.22), share(0.34), tip], stand.metres(0.038, 0.034, 0.043, 0.032, 0.025), "calf_l", TIMBER)
+    shoe = limb([share(0.86), tip - (0, 0.004, 0)], stand.metres(0.031, 0.030), "calf_l", RUSTED)
+    grain = [line([share(0.05) + np.array([x, 0, 0.05]) * stand.size, share(0.80) + np.array([0.7 * x, 0, 0.05]) * stand.size], 0.0045 * stand.size, "calf_l", -2, (TIMBER,)) for x in (-0.014, 0.012)]
+    return Sculpted([peg, shoe, cup, *straps, buckle], [patches(0.045, 0.40, 23, HIDE, (HIDE,), tone=-1), *grain])
 
 
 def bound_hand(stand: Stand) -> Sculpted:
-    """The fist wound into a pale lump, soaked through at the knuckles."""
+    """The fist wound into a pale lump, one turn over the other, soaked through at the knuckles."""
     grip, wrist = stand.bones["socket_hand_l"][0], stand.at("hand_l")
     middle, turn = grip * 0.72 + wrist * 0.28, along(stand, "hand_l")
-    lump = ball(middle, stand.metres(0.094, 0.106, 0.100), "hand_l", WRAPS, turn=turn)
-    cuff = limb([stand.between("lowerarm_l", "hand_l", 0.55), stand.between("lowerarm_l", "hand_l", 0.95)], stand.metres(0.080, 0.074), "lowerarm_l", WRAPS)
-    soaked = ball(middle + turn @ (0, 0.075, 0) * stand.size, stand.metres(0.095, 0.060, 0.100), "hand_l", BLOOD, turn=turn)
-    gap = ball(stand.between("lowerarm_l", "hand_l", 0.86), stand.metres(0.100, 0.012, 0.100), "lowerarm_l", STRAP, turn=turn)
-    return Sculpted([cuff, lump], [Mark(form, (WRAPS,)) for form in (soaked, gap)])
+    lump = ball(middle, stand.metres(0.080, 0.096, 0.086), "hand_l", WRAPS, turn=turn)
+    knuckles = ball(middle + turn @ (0, 0.040, 0) * stand.size, stand.metres(0.074, 0.058, 0.080), "hand_l", WRAPS, turn=turn, melt=0.012)
+    cuff = limb([stand.between("lowerarm_l", "hand_l", 0.50), stand.between("lowerarm_l", "hand_l", 0.80), stand.between("lowerarm_l", "hand_l", 0.98)], stand.metres(0.070, 0.062, 0.058), "lowerarm_l", WRAPS)
+    soaked = ball(middle + turn @ (0, 0.075, 0) * stand.size, stand.metres(0.090, 0.056, 0.095), "hand_l", BLOOD, turn=turn)
+    turns = [Mark(wound(stand, share, tilt, "lowerarm_l", "hand_l"), (WRAPS,), tone=tone) for share, tilt, tone in ((0.60, 0.35, -2), (0.72, -0.30, -2), (0.84, 0.30, -2), (0.96, -0.30, -3))]
+    across = [Mark(slab(middle + turn @ (0, up, 0) * stand.size, stand.metres(0.120, 0.0045, 0.120), "hand_l", INSIDE, turn=turn @ leaning(lean), rounding=0.001), (WRAPS, BLOOD), tone=-2) for up, lean in ((-0.040, 0.45), (0.000, -0.40), (0.038, 0.45))]
+    return Sculpted([cuff, lump, knuckles], [*turns, Mark(soaked, (WRAPS,)), Mark(patches(0.030, 0.42, 6).form, (BLOOD,), tone=-2), *across])
+
+
+def leaning(turn: float) -> np.ndarray:
+    """Axes leant this far to a side, in radians."""
+    return np.array([[np.cos(turn), -np.sin(turn), 0], [np.sin(turn), np.cos(turn), 0], [0, 0, 1]])

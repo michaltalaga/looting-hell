@@ -38,6 +38,14 @@ describe("an option that is one of a few", () => {
     expect(new ChoiceOption(settings, SETTING, [SLOW, QUICK]).chosen).toBe(QUICK);
   });
 
+  it("starts with the one that took the place of what was asked for or remembered", () => {
+    const settings = settingsOf();
+    const brisk = { id: "brisk", insteadOf: [QUICK.id] };
+    expect(new ChoiceOption(settings, SETTING, [SLOW, brisk], QUICK.id).chosen).toBe(brisk);
+    settings.write(SETTING, QUICK.id);
+    expect(new ChoiceOption(settings, SETTING, [SLOW, brisk]).chosen).toBe(brisk);
+  });
+
   it("tells whoever listens when it changes, and only then, until they stop listening", () => {
     const option = new ChoiceOption(settingsOf(), SETTING, [SLOW, QUICK]);
     const told = vi.fn();

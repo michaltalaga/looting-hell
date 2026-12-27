@@ -46,11 +46,13 @@ export function asParchment(mesh: Mesh, materials: PixelMaterials): void {
   if (picture) mesh.material = materials.parchment(mesh.name, picture);
 }
 
-/** Draws a mesh with the picture its model brings, if it brings one, brought to a few colours if it was made for smooth 3D; says whether it did. */
-export function keepsPicture(mesh: Mesh, materials: PixelMaterials): boolean {
+/** Draws a mesh with the picture its model brings, if it brings one, brought to a few colours if it was made for smooth 3D, and lit as scenery or as fighters are; says whether it did. */
+export function keepsPicture(mesh: Mesh, materials: PixelMaterials, lit: "painted" | "figure" = "painted"): boolean {
   const { picture, glow } = picturesOf(mesh.material);
   if (!picture) return false;
-  mesh.material = picture.getSize().width > PIXEL_PICTURE ? materials.stepped(mesh.name, picture, glow) : materials.painted(mesh.name, picture);
+  // By the picture, as meshes of different models may have one name.
+  const name = picture.uniqueId.toString();
+  mesh.material = picture.getSize().width > PIXEL_PICTURE ? materials.stepped(name, picture, glow) : materials[lit](name, picture);
   return true;
 }
 

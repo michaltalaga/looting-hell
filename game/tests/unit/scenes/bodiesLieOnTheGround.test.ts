@@ -10,7 +10,7 @@ import { LIES } from "../../../src/presentation/camp/onFoot/carrying";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
-import { facesOf, skinOf } from "../support/bakedSkin";
+import { facesOf } from "../support/bakedSkin";
 import { atOnce } from "../support/atOnce";
 import { DRESSED_FIGHTERS } from "../support/dressedFighters";
 import { sceneOfModels } from "../support/sceneOfModels";
@@ -18,7 +18,7 @@ import { pointsOn, surfaceOf } from "../support/solids";
 
 /** The share of a body's skin and clothes that may be in the ground, such as heels, horns and the back of a robe they lie on, and how deep the rest may be, in metres. */
 const LOOSE = 0.2;
-const DEEP = 0.09;
+const DEEP = 0.04;
 /** Somebody's back is looked at in so many slices, from their hips to their shoulders, so far to either side, and their head from its joint up, without their arms: in each the lowest of it, but for so large a share, is no further off what they lie on, in metres. */
 const SLICES = 4;
 /** The shoulders are so far up from the hips to the neck. */
@@ -41,16 +41,27 @@ const KINDS = [...new Set([...TRIAL_BANDS.flatMap((band) => band.recruits.map((r
 
 const { scene, library } = sceneOfModels(afterAll);
 
-/** How high every point of a body's skin and clothes is as it is drawn in this row, from the lowest up, in metres. */
-function heights(body: BakedBody, show: readonly string[], row: number): number[] {
-  return skinOf(body, show).map(({ at }) => at(row).y).toSorted((one, other) => one - other);
+/**
+ * How high a body lies as it is drawn in this row, in metres: gives the height that so large a share of its skin and clothes is under.
+ * It goes by how large the faces are, not by how many there are: a torn hem alone may have half of a body's corners.
+ */
+function heightOver(body: BakedBody, show: readonly string[], row: number): (share: number) => number {
+  const faces = facesOf(body, show).map((corners) => {
+    const [one, two, three] = corners.map(({ at }) => at(row)) as [Vector3, Vector3, Vector3];
+    return { height: (one.y + two.y + three.y) / 3, area: Vector3.Cross(two.subtract(one), three.subtract(one)).length() / 2 };
+  }).toSorted((one, other) => one.height - other.height);
+  const whole = faces.reduce((sum, { area }) => sum + area, 0);
+  return (share) => {
+    let left = whole * share;
+    return faces.find(({ area }) => (left -= area) <= 0)!.height;
+  };
 }
 
 function expectToLie(body: BakedBody, show: readonly string[], row: number): void {
-  const skin = heights(body, show, row);
-  expect(skin[Math.floor(skin.length * LOOSE)]).toBeGreaterThan(-DEEP);
-  expect(skin[Math.floor(skin.length / 2)]).toBeGreaterThan(0);
-  expect(skin[Math.floor(skin.length / 2)]).toBeLessThan(HIGH);
+  const over = heightOver(body, show, row);
+  expect(over(LOOSE)).toBeGreaterThan(-DEEP);
+  expect(over(0.5)).toBeGreaterThan(0);
+  expect(over(0.5)).toBeLessThan(HIGH);
 }
 
 /** Where one of a body's joints is in a row of its clips. */

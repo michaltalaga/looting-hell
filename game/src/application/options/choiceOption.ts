@@ -4,14 +4,16 @@ import type { SettingStore } from "../../domain/ports/settingStore";
 /** What the player chooses one of is told apart by an id. */
 export interface Choice {
   readonly id: string;
+  /** The ids of choices it has taken the place of: whoever had chosen one of those has this now. */
+  readonly insteadOf?: readonly string[];
 }
 
 /** The choice to start with: the one asked for, else the one made last, else the usual one, else the first. */
 export function startingChoice<Each extends Choice>(offered: readonly Each[], asked: string | null, remembered: string | null, usual: string | null = null): Each {
   const [first] = offered;
   if (!first) throw new Error("There is nothing to choose from");
-  const named = (name: string | null) => offered.find(({ id }) => id === name);
-  return named(asked) ?? named(remembered) ?? named(usual) ?? first;
+  const called = (wanted: string | null) => offered.find(({ id, insteadOf = [] }) => id === wanted || (wanted !== null && insteadOf.includes(wanted)));
+  return called(asked) ?? called(remembered) ?? called(usual) ?? first;
 }
 
 /** An option that is one of a few, such as how fast fighters move: kept in the browser's settings, the same on every page, and told to whoever listens as it changes. */

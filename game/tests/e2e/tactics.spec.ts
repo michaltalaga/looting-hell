@@ -14,7 +14,7 @@ import { chooseLook, moveVeryFast } from "./optionsTray.ts";
 /** The computer's whole turn, played out step by step at a couple of frames a second. */
 const ENEMY_TURN = { timeout: 120_000 };
 /** The page's pixels an art pixel, or a square of the picture, takes, by look. */
-const PIXEL_SIZES = { drawn: 2, "pixel-2": 2, "pixel-2-new": 2, "pixel-3": 3 } as const;
+const PIXEL_SIZES = { drawn: 2, "pixel-2": 2, "pixel-3": 3 } as const;
 /** Where to look for a free hex, in pixels below a fighter's name tag: three or four rows in front of them, then one and two behind them, as water or a wall may run right before them. */
 const ROWS_LOOKED_AT = [-10, 185, 235];
 /** How far to the side to look in each row, in pixels: a hex either way. */

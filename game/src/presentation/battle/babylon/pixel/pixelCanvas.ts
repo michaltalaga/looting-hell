@@ -139,7 +139,7 @@ function dressedBy(materials: PixelMaterials): FighterDress {
   };
   return {
     held(mesh) {
-      if (!keepsPicture(mesh, materials)) plain(mesh);
+      if (!keepsPicture(mesh, materials, "figure")) plain(mesh);
     },
     body: (mesh) => {
       const picture = mesh.material instanceof PBRMaterial ? mesh.material.albedoTexture : null;

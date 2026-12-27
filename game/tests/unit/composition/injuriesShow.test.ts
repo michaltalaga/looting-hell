@@ -16,7 +16,7 @@ import { fileAt } from "../support/publicFiles";
 import { modelFile } from "../support/modelFile";
 
 const LASTING = context().ruleset.injuries.filter(({ outcome }) => outcome.kind === "lasting").map(({ id }) => id);
-const LOOKS = [["ordinary 3D", TRIAL_FIGURES.smooth, DRESSED_MODELS.smooth], ["pixel art", TRIAL_FIGURES.pixel, DRESSED_MODELS.sculpted], ["pixel art clearer from near", TRIAL_FIGURES.clear, DRESSED_MODELS.clear]] as const;
+const LOOKS = [["ordinary 3D", TRIAL_FIGURES.smooth, DRESSED_MODELS.smooth], ["pixel art", TRIAL_FIGURES.pixel, DRESSED_MODELS.sculpted]] as const;
 
 /** The meshes a model has, by name. */
 function meshesIn(url: string): ReadonlySet<string> {

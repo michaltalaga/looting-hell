@@ -10,8 +10,7 @@ import type { ModelLoader } from "../../../admin/stage/figure.ts";
 import { FigurePictures } from "../../../admin/stage/figurePictures.ts";
 import type { Version, Versions } from "../../../admin/stage/versions.ts";
 import { FakeView } from "./fakePanelView.ts";
-import { fakePixelModels } from "./fakePixelFigures.ts";
-import type { FakePixelFigures } from "./fakePixelFigures.ts";
+import { FakePixelFigures } from "./fakePixelFigures.ts";
 import { FULL, pixelVersion, pressVersion, twoVersions } from "./stage/fakeVersions.ts";
 import { tinyFigure, tinyPart } from "./stage/tinyModels.ts";
 
@@ -26,7 +25,6 @@ let host: HTMLElement;
 let stop: (() => void) | null = null;
 let offered: Versions;
 let pixel: Version;
-let models: ReturnType<typeof fakePixelModels>;
 let pixels: FakePixelFigures;
 
 /** Models with a skeleton: bodies, the wardrobe's pieces made for a build, and whole figures. */
@@ -42,7 +40,7 @@ function loader(): ModelLoader {
 }
 const filesRead = () => reads.map((url) => url.split("/").at(-1));
 
-const panels = () => lootingHellPanels(() => new NullEngine(), loader(), offered, models);
+const panels = () => lootingHellPanels(() => new NullEngine(), loader(), offered, pixels);
 
 /** The record's panel, on a page of its own: the one beside it, or the one in a section. */
 function mounted(view: FakeView, { inSection = false } = {}): void {
@@ -61,8 +59,7 @@ const tag = () => host.querySelector<HTMLElement>(".version-tag")!;
 
 beforeEach(() => {
   ({ versions: offered, pixel } = twoVersions());
-  models = fakePixelModels();
-  pixels = models.pixel;
+  pixels = new FakePixelFigures();
 });
 
 afterEach(() => {
@@ -183,11 +180,11 @@ describe("a figure dressed from the wardrobe", () => {
   it("stops listening to edits, and takes itself off the page when the record is left", () => {
     const view = new FakeView("figures", "gone");
     mounted(view);
-    const listening = () => [view.listening, models.pixel.listening, models.clear.listening];
-    expect(listening()).toEqual([1, 1, 1]);
+    const listening = () => [view.listening, pixels.listening];
+    expect(listening()).toEqual([1, 1]);
     stop!();
     stop = null;
-    expect(listening()).toEqual([0, 0, 0]);
+    expect(listening()).toEqual([0, 0]);
     expect(host.children).toHaveLength(0);
     expect(reads).toEqual([]);
   });
@@ -225,8 +222,8 @@ describe("the version a panel shows", () => {
     expect(stage().getAttribute("data-version")).toBe("full");
   });
 
-  it.each(["drawn", "clear"])("is offered with figures of its own (%s) only where the figure has such a model", async (own) => {
-    offered = [...offered, pixelVersion("another", own)];
+  it("is offered with figures of its own, as those an AI drew, only where the figure has such a model", async () => {
+    offered = [...offered, pixelVersion("another", "drawn")];
     const open = (id: string) => {
       const view = new FakeView("figures", id);
       view.records.set("figures", [figure(id)]);
@@ -241,7 +238,7 @@ describe("the version a panel shows", () => {
     expect(button().hidden).toBe(false);
     button().click();
     await expect.poll(() => stage().getAttribute("data-version")).toBe("another");
-    await expect.poll(() => reads.filter((url) => url.includes(`/${own}/matriarch.glb`))).toHaveLength(1);
+    await expect.poll(() => reads.filter((url) => url.includes("/drawn/matriarch.glb"))).toHaveLength(1);
   });
 
   it("can't be chosen for what was never made in pixel art, which stays in full quality", async () => {

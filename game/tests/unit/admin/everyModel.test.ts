@@ -27,7 +27,6 @@ const NOT_SHOWN: Readonly<Record<string, RegExp>> = {
   "the skeletons made whole, before there was one to dress": /^trial\/((sculpted\/)?skeleton(-swordsman)?|creatures\/\w+\/(nailed-skeleton|held\/notched-sword))\.glb$/,
   "models of the style before the grim one, which only the trial battle still fields": /^trial\/(sculpted\/)?(dog|peasant-woman|three-armed-man|worm)\.glb$/,
   "a dressed figure's pieces melted into one for the battle: the editor shows them put together": /^trial\/dressed\/smooth\//,
-  "what a figure sculpted anew may be given to hold in pixel art, though none of them does so far": /^trial\/dressed\/clear\/held\//,
   "pixel art cut down from a figure, where a sculpted one took its place": /^trial\/dressed\/pixel\//,
 };
 

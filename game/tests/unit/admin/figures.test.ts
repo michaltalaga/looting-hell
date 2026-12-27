@@ -318,7 +318,7 @@ describe("the wardrobe's models", () => {
   it("has shapes for pixel art for all that can be worn or held, or a figure that puts one on couldn't be shown there", () => {
     const shaped = [...readFileSync(PIXEL_PIECES, "utf8").matchAll(/^ {4}"([\w-]+)": /gm)].map(([, piece]) => piece);
     expect(DRESSED.flatMap(piecesFor).filter((piece) => !shaped.includes(piece))).toEqual([]);
-    for (const manner of ["sculpted", "clear"]) for (const part of WARDROBE_PARTS) expect(meshesIn(`/models/trial/dressed/${manner}/held/${part}.glb`).size, `${manner} ${part}`).toBeGreaterThan(0);
+    for (const part of WARDROBE_PARTS) expect(meshesIn(`/models/trial/dressed/sculpted/held/${part}.glb`).size, part).toBeGreaterThan(0);
   });
 
   it.each(readdirSync(FIGURE_FILES))("dresses %s in no more triangles than a figure may have", (file) => {

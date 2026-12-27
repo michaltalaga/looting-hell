@@ -269,43 +269,6 @@
         }
       ]
     },
-    "clear": {
-      "body": "models/trial/dressed/clear/brute.glb",
-      "held": [
-        {
-          "model": "models/trial/dressed/clear/held/mallet.glb",
-          "bone": "socket_hand_r",
-          "fit": {
-            "turn": {
-              "x": 0,
-              "y": -90,
-              "z": 0
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            }
-          }
-        },
-        {
-          "model": "models/trial/dressed/clear/held/cleaver.glb",
-          "bone": "socket_hand_l",
-          "fit": {
-            "turn": {
-              "x": 0,
-              "y": -90,
-              "z": 0
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            }
-          }
-        }
-      ]
-    },
     "drawn": {
       "body": "models/trial/dressed/drawn/brute.glb",
       "held": [
@@ -938,27 +901,6 @@
         }
       ]
     },
-    "clear": {
-      "body": "models/trial/dressed/clear/hag.glb",
-      "held": [
-        {
-          "model": "models/trial/dressed/clear/held/ladle.glb",
-          "bone": "socket_hand_r",
-          "fit": {
-            "turn": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            }
-          }
-        }
-      ]
-    },
     "drawn": {
       "body": "models/trial/dressed/drawn/hag.glb",
       "held": [
@@ -1298,27 +1240,6 @@
         }
       ]
     },
-    "clear": {
-      "body": "models/trial/dressed/clear/looter.glb",
-      "held": [
-        {
-          "model": "models/trial/dressed/clear/held/knife.glb",
-          "bone": "socket_hand_r",
-          "fit": {
-            "turn": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            }
-          }
-        }
-      ]
-    },
     "drawn": {
       "body": "models/trial/dressed/drawn/looter.glb",
       "held": [
@@ -1546,43 +1467,6 @@
         }
       ]
     },
-    "clear": {
-      "body": "models/trial/dressed/clear/matriarch.glb",
-      "held": [
-        {
-          "model": "models/trial/dressed/clear/held/frying-pan.glb",
-          "bone": "socket_hand_r",
-          "fit": {
-            "turn": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            }
-          }
-        },
-        {
-          "model": "models/trial/dressed/clear/held/cleaver.glb",
-          "bone": "socket_hand_l",
-          "fit": {
-            "turn": {
-              "x": 0,
-              "y": -90,
-              "z": 0
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            }
-          }
-        }
-      ]
-    },
     "drawn": {
       "body": "models/trial/dressed/drawn/matriarch.glb",
       "held": [
@@ -1698,44 +1582,6 @@
         }
       ]
     },
-    "clear": {
-      "body": "models/trial/dressed/clear/mob-archer.glb",
-      "held": [
-        {
-          "model": "models/trial/dressed/clear/held/bow.glb",
-          "bone": "socket_hand_r",
-          "fit": {
-            "turn": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            }
-          }
-        },
-        {
-          "model": "models/trial/dressed/clear/held/arrow.glb",
-          "bone": "socket_hand_l",
-          "fit": {
-            "turn": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            }
-          },
-          "loaded": true
-        }
-      ]
-    },
     "drawn": {
       "body": "models/trial/dressed/drawn/mob-archer.glb",
       "held": [
@@ -1802,27 +1648,6 @@
       "held": [
         {
           "model": "models/trial/dressed/sculpted/held/arquebus.glb",
-          "bone": "socket_hand_r",
-          "fit": {
-            "turn": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            }
-          }
-        }
-      ]
-    },
-    "clear": {
-      "body": "models/trial/dressed/clear/mob-arquebusier.glb",
-      "held": [
-        {
-          "model": "models/trial/dressed/clear/held/arquebus.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -1921,44 +1746,6 @@
         },
         {
           "model": "models/trial/dressed/sculpted/held/bolt.glb",
-          "bone": "socket_hand_l",
-          "fit": {
-            "turn": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            }
-          },
-          "loaded": true
-        }
-      ]
-    },
-    "clear": {
-      "body": "models/trial/dressed/clear/mob-crossbower.glb",
-      "held": [
-        {
-          "model": "models/trial/dressed/clear/held/crossbow.glb",
-          "bone": "socket_hand_r",
-          "fit": {
-            "turn": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            }
-          }
-        },
-        {
-          "model": "models/trial/dressed/clear/held/bolt.glb",
           "bone": "socket_hand_l",
           "fit": {
             "turn": {
@@ -2346,27 +2133,6 @@
         }
       ]
     },
-    "clear": {
-      "body": "models/trial/dressed/clear/ringer.glb",
-      "held": [
-        {
-          "model": "models/trial/dressed/clear/held/handbell.glb",
-          "bone": "socket_hand_r",
-          "fit": {
-            "turn": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            }
-          }
-        }
-      ]
-    },
     "drawn": {
       "body": "models/trial/dressed/drawn/ringer.glb",
       "held": [
@@ -2416,27 +2182,6 @@
       "held": [
         {
           "model": "models/trial/dressed/sculpted/held/frying-pan.glb",
-          "bone": "socket_hand_r",
-          "fit": {
-            "turn": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "z": 0
-            }
-          }
-        }
-      ]
-    },
-    "clear": {
-      "body": "models/trial/dressed/clear/rioter.glb",
-      "held": [
-        {
-          "model": "models/trial/dressed/clear/held/frying-pan.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {

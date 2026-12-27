@@ -105,18 +105,6 @@ describe("the trial battle", () => {
     expect(Object.keys(DRESSED_MODELS.sculpted)).toEqual(Object.keys(DRESSED_MODELS.smooth));
   });
 
-  it("draws Mad Meg's band as sculpted anew in the look for that, what they hold too, in the same hands, and everybody else as pixel art does", () => {
-    const heldBy = ({ held }: FighterFigure) => held.map((thing) => ({ ...thing, model: thing.model.split("/").at(-1) }));
-    const band = LOOTING_HELL.warbandTypes.find(({ id }) => id === "mad-megs-mob")!.recruits.map(({ figure }) => figure!);
-    expect(band.length).toBeGreaterThan(0);
-    for (const kind of [...KINDS, ...band]) {
-      const [anew, before] = [TRIAL_FIGURES.clear(kind)!, TRIAL_FIGURES.pixel(kind)!];
-      expect(anew.body !== before.body, kind).toBe(band.includes(kind));
-      expect(heldBy(anew), kind).toEqual(heldBy(before));
-      for (const [index, { model }] of anew.held.entries()) expect(model !== before.held[index]!.model, kind).toBe(band.includes(kind));
-    }
-  });
-
   it("offers another fight, not a camp, once it is over", () => {
     const { battle, last, finished } = trial(TRIAL_BAND_SIZES[0]);
     battle.handle({ type: "retreat" });
@@ -133,8 +121,8 @@ describe("the trial battle", () => {
 
   it("draws the hex battle's looks with the figures made for each, opening in ordinary 3D", () => {
     const { bright: looks, grimdark } = trialLooks({ read: readModel, modelUrl: () => null }, openingOnBand(1280, 800));
-    expect(looks.map((look) => look.id)).toEqual([FIRST_TRIAL_LOOK, "pixel-2", "pixel-3", "drawn", "pixel-2-new"]);
-    const others: Readonly<Record<string, TrialFigures>> = { [FIRST_TRIAL_LOOK]: TRIAL_FIGURES.smooth, drawn: TRIAL_FIGURES.drawn, "pixel-2-new": TRIAL_FIGURES.clear };
+    expect(looks.map((look) => look.id)).toEqual([FIRST_TRIAL_LOOK, "pixel-2", "pixel-3", "drawn"]);
+    const others: Readonly<Record<string, TrialFigures>> = { [FIRST_TRIAL_LOOK]: TRIAL_FIGURES.smooth, drawn: TRIAL_FIGURES.drawn };
     for (const look of looks) {
       expect(look.picture, look.id).toContain(`/${look.id}.webp`);
       for (const recruitId of KINDS) expect(look.figureOf({ fighter: fighterOf("a", "south", { recruitId }), warbandTypeId: "trial-band", figure: recruitId, look: null, fitOf: () => null })).toBe((others[look.id] ?? TRIAL_FIGURES.pixel)(recruitId));
@@ -165,7 +153,7 @@ describe("the trial battle", () => {
   });
 });
 
-describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURES.pixel], ["pixel art clearer from near", TRIAL_FIGURES.clear], ["the look with drawings", TRIAL_FIGURES.drawn]] as const)("the figures on trial made for %s", (_look, figureOf) => {
+describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURES.pixel], ["the look with drawings", TRIAL_FIGURES.drawn]] as const)("the figures on trial made for %s", (_look, figureOf) => {
   const { scene, library } = sceneOfModels(afterAll);
   const crowd = new FighterCrowd(scene, library);
   afterAll(() => crowd.dispose());

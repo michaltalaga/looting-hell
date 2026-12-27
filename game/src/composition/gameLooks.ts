@@ -15,14 +15,16 @@ export type DrawnLook = LookChoice & Manner & {
 
 const look = (id: string, name: string, figures: FigureSet, manner: Manner): DrawnLook => ({ id, name, picture: lookPicture(`camp/${id}`), figures, ...manner });
 
+/** Pixel art was first drawn from simpler figures, and from today's in a look beside it. */
+const INSTEAD_OF: Partial<Record<PixelSize, readonly string[]>> = { 2: ["pixel-2-new"] };
+
 /**
- * The ways the whole game can be drawn: ordinary 3D, which it opens in, pixel art in each pixel size, once more with some
- * fighters sculpted anew, and with fighters that an AI drew. This is the one list of them: the options, the camp, battles,
- * the missions' sheets and the content editor all go by it, so a look added here is in all of them.
+ * The ways the whole game can be drawn: ordinary 3D, which it opens in, pixel art in each pixel size, and with fighters that
+ * an AI drew. This is the one list of them: the options, the camp, battles, the missions' sheets and the content editor
+ * all go by it, so a look added here is in all of them.
  */
 export const GAME_LOOKS: readonly [DrawnLook, ...DrawnLook[]] = [
   look("3d", "3D", "smooth", { manner: "3d" }),
-  ...PIXEL_SIZES.map((squares) => look(pixelStyleId(squares), `Pixel ${squares}`, "pixel", { manner: "pixel art", squares })),
-  look("pixel-2-new", "Pixel 2 new", "clear", { manner: "pixel art", squares: 2 }),
+  ...PIXEL_SIZES.map((squares) => ({ ...look(pixelStyleId(squares), `Pixel ${squares}`, "pixel", { manner: "pixel art", squares }), insteadOf: INSTEAD_OF[squares] ?? [] })),
   look(DRAWN_ID, "Drawn", "drawn", { manner: "drawn", squares: DRAWN_SQUARES }),
 ];

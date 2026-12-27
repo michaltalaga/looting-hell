@@ -5,7 +5,7 @@ import { piecesOf } from "../../../../src/presentation/battle/babylon/modelPiece
 import { sceneOfModels } from "../../support/sceneOfModels.ts";
 
 /** What is held, as each look has it: in full quality, and for pixel art, where a limb is a mesh for each of its colours. */
-const LOOKS = ["wardrobe/held", "trial/dressed/sculpted/held", "trial/dressed/clear/held"];
+const LOOKS = ["wardrobe/held", "trial/dressed/sculpted/held"];
 const WEAPONS = LOOKS.flatMap((look) => ["bow", "crossbow"].map((weapon) => ({ look, weapon })));
 const NEAR = 0.03;
 const { scene, library } = sceneOfModels(afterAll);

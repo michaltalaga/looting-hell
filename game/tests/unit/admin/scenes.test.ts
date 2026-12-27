@@ -8,19 +8,16 @@ import { CAMP_MODELS } from "../../../admin/lootingHell/campModels.ts";
 import { MODELS } from "../../../admin/lootingHell/models.ts";
 import type { Figure } from "../../../admin/stage/figure.ts";
 import { FakeView } from "./fakePanelView.ts";
-import { fakePixelModels } from "./fakePixelFigures.ts";
-import type { FakePixelFigures } from "./fakePixelFigures.ts";
+import { FakePixelFigures } from "./fakePixelFigures.ts";
 
-let models: ReturnType<typeof fakePixelModels>;
 let pixels: FakePixelFigures;
 beforeEach(() => {
-  models = fakePixelModels();
-  pixels = models.pixel;
+  pixels = new FakePixelFigures();
 });
 
 /** A scene, with what it shows in pixel art asked for as when that is chosen: its figures, and all that is said of them. */
 const both = (describe: Describe) => (record: JsonObject, view: FakeView) => {
-  const scene = describe(record, view, models);
+  const scene = describe(record, view, pixels);
   const inPixels = scene.alsoAs?.pixel?.();
   return { ...scene, pixelArt: inPixels?.figures, inPixels };
 };
@@ -108,7 +105,7 @@ describe("a prop's page", () => {
 
 describe("a figure's and a warband's page", () => {
   it("ask for a figure's model for pixel art only when that is to be shown", () => {
-    const { alsoAs } = scenes.figureScene(figure("halberdier"), viewOf("figures", "halberdier"), models);
+    const { alsoAs } = scenes.figureScene(figure("halberdier"), viewOf("figures", "halberdier"), pixels);
     expect(pixels.asked).toEqual([]);
     alsoAs!.pixel!();
     expect(pixels.asked).toEqual(["halberdier"]);
@@ -164,20 +161,6 @@ describe("a figure's and a warband's page", () => {
     expect(bandOf(drawn, never).alsoAs!.drawn).toBeUndefined();
   });
 
-  it("show in the clearer pixel art who was sculpted anew for it, in a band beside the others as they are in pixel art, and offer it to nobody else", () => {
-    const [anew, never] = [figure("matriarch"), figure("newcomer")];
-    const bandOf = (...recruits: readonly JsonObject[]) => bandScene({ id: "mob", recruits: recruits.map((each) => ({ id: each["id"]!, name: "One", figure: each })) }, viewOf("warbands", "mob")).alsoAs!;
-    expect(bandOf(anew, never).clear!().figures.map(({ model }) => model)).toEqual([models.clear, models.pixel].map((made, index) => made.stands(["matriarch", "newcomer"][index]!, {} as never).model));
-    expect(bandOf(never).clear).toBeUndefined();
-    const scene = figureScene(anew, viewOf("figures", "matriarch"));
-    const [clear] = scene.alsoAs!.clear!().figures;
-    // Dressed as in pixel art, so each thing on it is found and changed there too, and what it holds was made anew as well.
-    const [usual] = scene.pixelArt!;
-    expect({ ...clear, model: null, attached: null }).toEqual({ ...usual, model: null, attached: null });
-    expect(clear!.attached).toEqual(usual!.attached!.map((held) => ({ ...held, model: held.model.replace("/sculpted/", "/clear/") })));
-    expect(figureScene(never, viewOf("figures", "newcomer")).alsoAs!.clear).toBeUndefined();
-  });
-
   it("show the fighter type the user turned to last, the first until then", () => {
     const view = viewOf("warbands", "mob");
     const band: JsonObject = { id: "mob", recruits: [{ id: "a", name: "First", figure: figure("halberdier") }, { id: "b", name: "Second", figure: figure("halberdier") }] };
@@ -216,7 +199,6 @@ describe("a lasting injury's page", () => {
     expect(shown(pixelArt)).toEqual(shown(figures));
     expect(pixelArt!.every(({ lostEyes }) => lostEyes?.length === 1)).toBe(true);
     expect(hurt("mangled-hand").figures).toHaveLength(1);
-    expect(hurt("mangled-hand").alsoAs!.clear).toBeUndefined();
   });
 
   it("shows a smashed leg in place of the figure's own", () => {

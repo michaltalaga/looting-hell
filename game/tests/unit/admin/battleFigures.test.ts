@@ -77,7 +77,7 @@ describe("the game's models of its dressed figures", () => {
     const heldBy = (look: string) => ((json(LIST)["rioter"] as JsonObject)[look] as { held: { model: string }[] }).held.map(({ model }) => model);
     rmSync(inGame(LIST));
     await files.writeList(await files.figures());
-    for (const look of ["sculpted", "clear"]) for (const model of heldBy(look)) expect(model).toContain(`/${look}/held/`);
+    for (const model of heldBy("sculpted")) expect(model).toContain("/sculpted/held/");
     expect(heldBy("smooth")).not.toEqual(heldBy("sculpted"));
   });
 

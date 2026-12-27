@@ -4,8 +4,8 @@ import type { JsonObject } from "../../../admin/editor/json.ts";
 import type { EditorContent } from "../../../admin/editor/schema.ts";
 import { readRecords } from "../../../admin/editor/server/contentFiles.ts";
 import { lootingHellFiles } from "../../../admin/lootingHell/contentFiles.ts";
-import { IN_GAME_MADE_FROM, madePixelModels } from "../../../admin/lootingHell/looks/pixelFigures.ts";
-import type { PixelModels } from "../../../admin/lootingHell/looks/pixelFigures.ts";
+import { IN_GAME_MADE_FROM, MadePixelFigures } from "../../../admin/lootingHell/looks/pixelFigures.ts";
+import type { PixelFigures } from "../../../admin/lootingHell/looks/pixelFigures.ts";
 import { FakeView } from "./fakePanelView.ts";
 import { MemoryMadeFiles } from "./memoryMadeFiles.ts";
 import { fileAt, GAME } from "../support/publicFiles.ts";
@@ -32,9 +32,9 @@ export class FilesView extends FakeView {
 }
 
 /** Dressed figures' models for pixel art as the game has them; one of a figure changed since is still being made. */
-export function gamePixels(): PixelModels {
+export function gamePixels(): PixelFigures {
   const madeFrom = JSON.parse(readFileSync(fileAt(IN_GAME_MADE_FROM), "utf8")) as JsonObject;
-  return madePixelModels(new MemoryMadeFiles(), new Map(Object.entries(madeFrom)));
+  return new MadePixelFigures(new MemoryMadeFiles(), new Map(Object.entries(madeFrom)));
 }
 
 interface ModelJson {

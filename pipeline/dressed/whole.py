@@ -1,6 +1,7 @@
 """A dressed figure as one model for ordinary 3D: one mesh with one sheet of pictures, on the body's bones, with the
 moves a battle plays. So it is drawn in one go, where its pieces would take ten. What its lasting injuries leave to be seen
 are meshes of their own, named after them, which the game shows on a fighter that has them."""
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -8,7 +9,7 @@ import numpy as np
 
 from glb import Glb, GlbWriter
 from moves import HELD, TRAVELLING, on_the_spot, write_clip
-from outfit import COLOUR, GLOW, NORMAL, SURFACE, Layer, Outfit
+from outfit import COLOUR, GLOW, NORMAL, SURFACE, Injury, Layer, Outfit
 from sheet import Cell, laid_out, sheet_of
 from skeleton import Skeleton
 from stumps import Shortened, shortened
@@ -70,7 +71,7 @@ def write_whole(outfit: Outfit, library: Glb, clips: dict[str, str], path: Path,
     cells = laid_out(outfit.layers, marks)
     writer = GlbWriter()
     body = joined(outfit.layers, cells)
-    meshes = whole_and_shortened(writer, body, outfit)
+    meshes = whole_and_shortened(writer, body, outfit.skeleton, outfit.injuries)
     rest = cells[len(outfit.layers) :]
     for injury in outfit.injuries:
         mark, rest = joined(injury.layers, rest[: len(injury.layers)]), rest[len(injury.layers) :]
@@ -82,12 +83,12 @@ def write_whole(outfit: Outfit, library: Glb, clips: dict[str, str], path: Path,
     return len(body.triangles)
 
 
-def whole_and_shortened(writer: GlbWriter, body: OnBones, outfit: Outfit) -> dict[str, Drawn]:
+def whole_and_shortened(writer: GlbWriter, body: OnBones, skeleton: Skeleton, injuries: Sequence[Injury]) -> dict[str, Drawn]:
     """A figure's own mesh, and, for the injury that takes a limb, the same one without it: both share their points."""
-    lost = next((injury for injury in outfit.injuries if injury.stump), None)
+    lost = next((injury for injury in injuries if injury.stump), None)
     if lost is None:
         return {MESH: Drawn(body.fields(writer), body.triangles)}
-    end = shortened(body.points, body.joints, body.weights, body.triangles, outfit.skeleton, lost.stump)
+    end = shortened(body.points, body.joints, body.weights, body.triangles, skeleton, lost.stump)
     fields = body.fields(writer, end)
     return {MESH: Drawn(fields, body.triangles), without(lost.id): Drawn(fields, end.triangles)}
 

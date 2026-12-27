@@ -363,8 +363,8 @@ test("changing the look keeps the camera where it is", async ({ page }) => {
   await holdUntilMoved(page, "KeyE", tag, PERSPECTIVE);
   await holdUntilMoved(page, "Minus", tag, 0);
   const moved = await whereItStops(page, tag);
-  const allowed = { "pixel-3": PERSPECTIVE, "pixel-2-new": PERSPECTIVE, "3d": 1 };
-  for (const look of ["pixel-3", "pixel-2-new", "3d"] as const) {
+  const allowed = { "pixel-3": PERSPECTIVE, "pixel-2": PERSPECTIVE, "3d": 1 };
+  for (const look of ["pixel-3", "pixel-2", "3d"] as const) {
     await page.getByRole("button", { name: /^Look/ }).click();
     await expectPicturesShown(page.locator("[data-look] img"));
     await page.locator(`[data-look="${look}"]`).click();

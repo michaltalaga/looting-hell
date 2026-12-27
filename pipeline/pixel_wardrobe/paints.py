@@ -3,9 +3,9 @@
 SKIN, SKIN_DARK, WOUND, BONE, OLD_BONE, HAIR = "skin", "skin-dark", "wound", "bone", "old-bone", "hair"
 BEARD, FUR, HORN = "beard", "fur", "horn"
 CLOTH, HOOD, CLOAK, LEGWEAR, SCARF, WRAPS, RAGS = "cloth", "hood", "cloak", "legwear", "scarf", "wraps", "rags"
-IRON, RUSTED, RUST, SPIKE, BRASS = "iron", "rusted", "rust", "spike", "brass"
+IRON, RUSTED, RUST, BRASS = "iron", "rusted", "rust", "brass"
 LEATHER, HIDE, BOOT, STRAP, FILTH, BLOOD, INSIDE = "leather", "hide", "boot", "strap", "filth", "blood", "inside"
-WAX, TIMBER = "wax", "timber"
+WAX, TIMBER, FEATHER = "wax", "timber", "feather"
 EMBER, FLAME = "ember", "flame"
 SHINING = frozenset({EMBER, FLAME})
 """The paints that shine by themselves, in light and dark alike."""
@@ -30,7 +30,6 @@ PALETTE = {
     IRON: "#6d6f76",
     RUSTED: "#7a4a33",
     RUST: "#7c4426",
-    SPIKE: "#e6d7b0",
     BRASS: "#c79a3e",
     LEATHER: "#a3825a",
     HIDE: "#7a4c2a",
@@ -41,6 +40,7 @@ PALETTE = {
     INSIDE: "#170a09",
     WAX: "#e9dcb4",
     TIMBER: "#a5743e",
+    FEATHER: "#d9cfbb",
     EMBER: "#ff7a1e",
     FLAME: "#ffd873",
 }

@@ -1,6 +1,6 @@
 """Makes the content's dressed figures ready for a battle, each as one model for ordinary 3D and one sculpted for pixel
-art (`pipeline/pixel_wardrobe/`), some once more in a clearer manner, and says in the trial battle's content which models
-each look draws them from. The content editor makes a figure changed in it by itself (`make_one.py`).
+art (`pipeline/pixel_wardrobe/`), and says in the trial battle's content which models each look draws them from. The
+content editor makes a figure changed in it by itself (`make_one.py`).
 
 Usage: python make.py [--to <folder>] [--models-only] [id ...]
 
@@ -18,12 +18,12 @@ from functools import partial
 from pathlib import Path
 
 REPOSITORY = Path(__file__).parent.parent.parent
-sys.path[:0] = [str(REPOSITORY / "pipeline" / folder) for folder in ("pixel", "pixel_wardrobe")]
+sys.path[:0] = [str(REPOSITORY / "pipeline" / folder) for folder in ("pixel", "sculpt", "pixel_wardrobe")]
 from for_pixels import KEYS_A_SECOND
 from glb import Glb
 from moves import FALLS, write_moves
 from outfit import outfit_of
-from manner import CLEAR, FOR_BATTLE
+from pieces import HELD_THINGS
 from pixel_figure import write_sculpted
 from proportions import grown
 from tools import write_tool
@@ -32,12 +32,10 @@ from whole import clips_of, write_whole
 GAME = REPOSITORY / "game"
 PUBLIC = GAME / "public"
 OUTFITS = GAME / "tools" / "figures" / "outfits.ts"
-CLEARER = REPOSITORY / "pipeline" / "sources" / "dressed-figures" / "clearer.json"
-"""Who is sculpted for pixel art once more, clearer to those who see them from near."""
 MODELS = PUBLIC / "models" / "trial" / "dressed"
 PLAYED = ("idle", "idle-shift", "idle-look", "walk", "run", "attack", "reload", "hit", *FALLS)
 """The moves a battle plays, which every model holds. The rest are in files that the models for pixel art name, one for all of a build that use what they hold alike; in ordinary 3D the wardrobe's own library has them."""
-SMOOTH, SCULPTED, CLEAR_LOOK, HELD, MOVES = "smooth", "sculpted", "clear", "held", "moves"
+SMOOTH, SCULPTED, HELD, MOVES = "smooth", "sculpted", "held", "moves"
 MADE_FROM = "made.json"
 """Beside the sculpted models: what each was made from, by which the content editor knows whether one still shows its figure."""
 FROM_AFAR = 0.5
@@ -57,7 +55,7 @@ def moves_file(record: dict) -> str:
 
 
 def make_folders(out: Path) -> None:
-    for folder in (out / SMOOTH, out / SCULPTED / HELD, out / CLEAR_LOOK / HELD):
+    for folder in (out / SMOOTH, out / SCULPTED / HELD):
         folder.mkdir(parents=True, exist_ok=True)
 
 
@@ -68,8 +66,6 @@ def make_figure(record: dict, out: Path) -> str:
     for_pixels = replace(outfit, skeleton=outfit.skeleton.with_moves_in(f"../{MOVES}/{moves_file(record)}"))
     said = [record["id"]]
     writers = {SMOOTH: (partial(write_whole, detail=1.0 if record["fights"] else FROM_AFAR), outfit), SCULPTED: (write_sculpted, for_pixels)}
-    if record["id"] in json.loads(CLEARER.read_text(encoding="utf8")):
-        writers[CLEAR_LOOK] = (partial(write_sculpted, manner=CLEAR), for_pixels)
     for look, (write, made) in writers.items():
         path = out / look / f"{record['id']}.glb"
         triangles = write(made, library, clips, path=path)
@@ -94,11 +90,10 @@ def make_moves(records: list[dict], out: Path, only_missing: bool = False) -> No
 
 def make_held(out: Path, only_missing: bool = False) -> None:
     """What is held, sculpted for pixel art."""
-    for look, manner in ((SCULPTED, FOR_BATTLE), (CLEAR_LOOK, CLEAR)):
-        for name, parts in manner.held.items():
-            path = out / look / HELD / f"{name}.glb"
-            if not (only_missing and path.exists()):
-                write_tool(parts(), path)
+    for name, parts in HELD_THINGS.items():
+        path = out / SCULPTED / HELD / f"{name}.glb"
+        if not (only_missing and path.exists()):
+            write_tool(parts(), path)
 
 
 def main(wanted: list[str], out: Path, models_only: bool) -> None:
