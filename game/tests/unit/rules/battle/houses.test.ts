@@ -10,6 +10,7 @@ import { flanking } from "../../../../src/rules/battle/tactics/strikeEdges";
 import { TacticalAi } from "../../../../src/rules/battle/tactics/tacticalAi";
 import { BandOnFoot } from "../../../../src/rules/battle/freeWalk/bandOnFoot";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
+import { bestStrike } from "../../../../src/domain/battle/strikes";
 import { enemiesWithinReach, walksOf } from "../../../../src/domain/battle/walks";
 import { boardsOf } from "../../../../src/composition/battlefieldProviders";
 import { battleOf, fighterOf, propOf, tacticalContext, tacticalOf, terrainOf, weaponOf } from "../../support/battleFixtures";
@@ -89,6 +90,21 @@ describe("a fight round a house", () => {
   it("strikes out of a window", () => {
     const inside = ours("ours", AT_WINDOW.inside);
     expect(enemiesWithinReach(fight(inside, theirs("theirs", at(4.5, 2))), inside, context).map(({ id }) => id)).toEqual(["theirs"]);
+  });
+
+  it("lets no shot through its walls and closed doors, but one out of a window or an open door", () => {
+    const bow = { arms: { ours: [weaponOf("Bow", 14, 1, 3, 1, 2)] } };
+    const shotAt = (from: Point, to: Point, open: readonly string[] = []) => {
+      const [archer, target] = [ours("ours", from), theirs("theirs", to)];
+      const state = tacticalOf([archer, target], { battle: battleOf([archer, target], { board }), ...bow });
+      return bestStrike(state, archer, target, 0, { ...context, space: space.withOpen(open) }) !== null;
+    };
+    expect(shotAt(at(0, -5), at(0, 0))).toBe(false);
+    expect(shotAt(at(6.5, 0), at(0.5, 0))).toBe(false);
+    expect(shotAt(at(6.5, 0), at(0.5, 0), [doors.east])).toBe(true);
+    expect(shotAt(AT_WINDOW.inside, at(6.5, 2))).toBe(true);
+    // Nor in through one, at somebody whom the shooter can't see there.
+    expect(shotAt(at(6.5, 2), AT_WINDOW.inside)).toBe(false);
   });
 
   it("the computer's fighters come in through a door to whoever is inside", () => {

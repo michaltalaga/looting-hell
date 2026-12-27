@@ -1,5 +1,6 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
+import type { Board } from "../../../../../src/domain/battle/board";
 import type { ModelPiece } from "../../../../../src/presentation/battle/babylon/modelPieces";
 import { Bowstring } from "../../../../../src/presentation/battle/babylon/shots/bowstring";
 import type { Flight } from "../../../../../src/presentation/battle/babylon/shots/flights";
@@ -8,6 +9,7 @@ import type { Loosed } from "../../../../../src/presentation/battle/babylon/shot
 import { mouthOf } from "../../../../../src/presentation/battle/babylon/shots/loosed";
 import type { Puff } from "../../../../../src/presentation/battle/babylon/shots/powder";
 import { Powder } from "../../../../../src/presentation/battle/babylon/shots/powder";
+import { obstacleOn } from "../../../support/battleFixtures";
 
 const NORTH = new Vector3(0, 0, 1);
 const FRAME = 1 / 60;
@@ -64,7 +66,7 @@ describe("a gun's fire and smoke", () => {
 });
 
 describe("an arrow on its way", () => {
-  const BOARD = {};
+  const BOARD = { obstacles: [] };
   const [LEAVES, LANDS] = [2, 3];
   const LONG = 0.8;
   const TAIL = new Vector3(5, 1.5, 5);
@@ -78,14 +80,15 @@ describe("an arrow on its way", () => {
     landsAt: LANDS,
     ...more,
   });
-  const loosed = (...flights: readonly Flight[]) => {
+  const loosedOn = (board: Pick<Board, "obstacles">, ...flights: readonly Flight[]) => {
     const all = new Flights();
-    all.at(0, BOARD);
+    all.at(0, board);
     for (const each of flights) all.loose(each);
     return all;
   };
+  const loosed = (...flights: readonly Flight[]) => loosedOn(BOARD, ...flights);
   /** Where an arrow's tail and head are: it is made pointing up from its tail. */
-  const endsAt = (flights: Flights, time: number, board: unknown = BOARD) => flights.at(time, board).map(({ placed }) => [0, LONG].map((up) => Vector3.TransformCoordinates(new Vector3(0, up, 0), placed)) as [Vector3, Vector3]);
+  const endsAt = (flights: Flights, time: number, board: Pick<Board, "obstacles"> = BOARD) => flights.at(time, board).map(({ placed }) => [0, LONG].map((up) => Vector3.TransformCoordinates(new Vector3(0, up, 0), placed)) as [Vector3, Vector3]);
 
   it("leaves with its head where it was, flies in an arc with its head first, and hits as the blow lands", () => {
     const flights = loosed(flight());
@@ -116,6 +119,15 @@ describe("an arrow on its way", () => {
     expect(Vector3.Distance(tail, flight().target)).toBeLessThan(3);
   });
 
+  it("springs off no further than a wall beside whom it missed", () => {
+    const alley = { obstacles: [obstacleOn({ x0: 4, z0: 15, x1: 4.3, z1: 25 }), obstacleOn({ x0: 5.7, z0: 15, x1: 6, z1: 25 })] };
+    const misses = Array.from({ length: 20 }, (_, index) => flight({ leavesAt: LEAVES + index / 100 }));
+    const strays = (ends: readonly (readonly Vector3[])[]) => ends.flat().filter(({ x }) => x < 4.3 || x > 5.7);
+    expect(strays(endsAt(loosed(...misses), LANDS + 3)).length).toBeGreaterThan(0);
+    const flights = loosedOn(alley, ...misses);
+    for (const since of [0.2, 0.4, 0.6, 3]) expect(strays(endsAt(flights, LANDS + since, alley))).toEqual([]);
+  });
+
   it("leaves a streak behind it as it flies, and none once it lies there", () => {
     const flights = loosed(flight());
     const half = (LEAVES + LANDS) / 2;
@@ -129,7 +141,7 @@ describe("an arrow on its way", () => {
   it("is on its own board alone", () => {
     const flights = loosed(flight());
     expect(endsAt(flights, LANDS)).toHaveLength(1);
-    expect(endsAt(flights, LANDS, {})).toHaveLength(0);
+    expect(endsAt(flights, LANDS, { obstacles: [] })).toHaveLength(0);
   });
 });
 

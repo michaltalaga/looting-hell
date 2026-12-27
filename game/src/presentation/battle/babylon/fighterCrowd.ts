@@ -181,7 +181,7 @@ export class FighterCrowd {
     }
     for (const id of this.shown.keys()) if (!present.has(id)) this.shown.delete(id);
     for (const fighter of fighters) this.shoot(fighter, fighters.find(({ id }) => id === fighter.blow?.targetId), figureOf, time);
-    for (const { part, placed } of this.flights.at(time, board)) this.drawThing(this.heldModel(part.model), placed);
+    for (const { part, placed } of this.flights.at(time, board ?? null)) this.drawThing(this.heldModel(part.model), placed);
     for (const batch of this.batches.values()) batch.finish();
     this.wanted = [...wanted];
   }
