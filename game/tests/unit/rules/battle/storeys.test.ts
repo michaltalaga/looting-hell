@@ -43,6 +43,14 @@ describe("the storeys of a house on hexes", () => {
     expect(space.cellAt(at(6.5, 0, UPPER))).toBe(null);
   });
 
+  it("show as closed what stands on a floor, and the walls on the ground alone, as upstairs half of their hexes would hang beside the house", () => {
+    expect(space.closed.length).toBeGreaterThan(0);
+    expect(space.closed.filter((cell) => heightOf(cell) !== 0)).toEqual([]);
+    expect(space.isOpen(at(3, 1.5, UPPER))).toBe(false);
+    const chest = { ...board.obstacles[0]!, wall: undefined, footing: { at: INSIDE, turn: 0, width: 0.5, depth: 0.5 }, footprint: { at: INSIDE, turn: 0, width: 0.5, depth: 0.5 } };
+    expect(new HexSpace({ ...board, obstacles: [...board.obstacles, chest] }).closed.filter((cell) => heightOf(cell) !== 0)).toEqual([space.cellAt(INSIDE)]);
+  });
+
   it("are joined by stairs alone, whose steps are cells too, each higher than the last", () => {
     expect([LOW, HIGH].map(heightOf)).toEqual([STOREY / 4, (3 * STOREY) / 4].map((height) => expect.closeTo(height)));
     expect(space.neighbours(LOW).map(heightOf).toSorted((one, other) => one - other)).toEqual([0, heightOf(HIGH)]);

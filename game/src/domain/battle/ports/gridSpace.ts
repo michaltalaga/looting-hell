@@ -22,7 +22,7 @@ export interface WalkLimits {
 export interface GridSpace {
   /** The centre of every cell a fighter may stand on. */
   readonly cells: readonly Point[];
-  /** The centre of every other cell of the grid: something stands there that closes it to everyone. */
+  /** The centre of every other cell of the grid: something stands there that closes it to everyone. Not those that only a house's walls stand on over or under the ground, as half of each is beside the house. */
   readonly closed: readonly Point[];
   /** How many cells apart two spots are. */
   distance(from: Point, to: Point): number;

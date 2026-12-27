@@ -41,11 +41,11 @@ export class HexSpace implements GridSpace {
     this.open = new Uint8Array(this.places.count);
     for (const index of this.places.all) this.open[index] = 1;
     const footings = board.obstacles.flatMap(({ footing }) => footing ?? []);
-    for (const footing of footings) for (const index of this.places.onStoreyOf(footing, this.lattice.under(footing))) this.open[index] = 0;
+    for (const footing of footings) for (const index of this.under(footing)) this.open[index] = 0;
     this.barred = new Set(footings.flatMap((footing) => this.stepsInto(footing)));
-    const [open, closed] = [1, 0].map((state) => this.places.all.filter((index) => this.open[index] === state).map((index) => this.places.centreOf(index))) as [Point[], Point[]];
-    this.cells = open;
-    this.closed = closed;
+    this.cells = this.places.all.filter((index) => this.open[index] === 1).map((index) => this.places.centreOf(index));
+    const walled = this.underUpperWalls();
+    this.closed = this.places.all.filter((index) => this.open[index] === 0 && !walled.has(index)).map((index) => this.places.centreOf(index));
   }
 
   distance(from: Point, to: Point): number {
@@ -142,6 +142,16 @@ export class HexSpace implements GridSpace {
       }
     }
     return [...joined].map((index) => this.places.centreOf(index));
+  }
+
+  /** The places that something closes, standing on them. */
+  private under(footing: Footprint): readonly number[] {
+    return this.places.onStoreyOf(footing, this.lattice.under(footing));
+  }
+
+  /** The places over and under the ground that a house's walls run through: half of each is in the air beside the house, or in the earth. */
+  private underUpperWalls(): ReadonlySet<number> {
+    return new Set(this.board.obstacles.flatMap(({ wall, footing }) => (wall && footing && heightOf(footing.at) !== 0 ? this.under(footing) : [])));
   }
 
   /** The way back from a place to where its walk began, turned round: over each place's middle, and over the foot and the head of stairs. */
