@@ -8,6 +8,9 @@ import type { Act, Stance } from "./performer";
 import type { Gait } from "./rooms";
 import { placed, STROLL } from "./rooms";
 
+/** Whoever has to step back from something before they turn round goes so far, or further, in metres. */
+export const STEPS_BACK = [0.2, 0.3, 0.4, 0.5, 0.6] as const;
+
 /** Works out how somebody may step along a way, the likeliest first, each as it is asked for, and null each time none has been found yet: how they go about, which way they turn at its end, in degrees, where they pass before they come to it, with nothing in the way there, and whether they go straight ahead, wherever aside of its end that brings them. */
 export type Walker = (id: string, from: Standing, way: readonly GroundPoint[], how: { readonly gait: Gait; readonly turn: number; readonly past: readonly GroundPoint[]; readonly isStraight?: boolean }) => Iterable<readonly Footing[] | null>;
 

@@ -28,6 +28,15 @@ export const LOOKS = 10;
 export const APART = 0.25;
 const WAITS = 0.25;
 const LONGEST = 120;
+/** Once their way is clear they may still wait for any of these, in seconds, about as long as a round of steps takes: for the moment when they come to be least in step with others. */
+const HESITATES = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6] as const;
+/** Two are in step while their rounds of steps are less than this share of one apart: the nearer, the more. Whose steps show less than so much is about to stop, or has only just set off, and whoever is further off than this isn't seen with them, in metres. */
+const IN_STEP = 0.2;
+const STEPS_SHOW = 0.5;
+const SEEN_WITH = 5;
+/** To be in step with somebody for so many seconds on end is as bad as their cube, so rather with several for a moment than with one all along; each second of waiting is as bad as this. */
+const LONGER_IS_WORSE = 3;
+const WAITING = 10;
 
 /** Where somebody is at each look, `LOOKS` of them a second, from when they set off until they are back. */
 export type Track = readonly GroundPoint[];
@@ -58,16 +67,30 @@ export class Turns {
     const { rises = 0 } = trip;
     const way = trackOf(trip);
     this.going = this.going.filter((other) => other.id !== trip.id && other.from + other.track.length / LOOKS > from);
-    let turn: Turn = { rises: from, setsOff: from + rises };
-    let found: Turn | null = null;
-    for (let waits = 0; waits < LONGEST && !found; waits += WAITS) {
-      turn = { rises: from + waits, setsOff: from + waits + rises };
-      const ways = [{ rises: from, setsOff: turn.setsOff }, turn];
-      if (this.isClear(way, turn.setsOff) && this.isClearOnceThere(trip, way, turn.setsOff)) found = ways.find((each) => this.isClear(upUntil(trip, each), each.rises)) ?? null;
-    }
-    const taken = found ?? turn;
+    let waits = 0;
+    let turn = this.clearTurn(from, waits, trip, way);
+    while (!turn && waits < LONGEST) turn = this.clearTurn(from, waits += WAITS, trip, way);
+    const taken = turn ? this.outOfStep(turn, from, waits, trip, way) : { rises: from + waits, setsOff: from + waits + rises };
     this.going = [...this.going, { id: trip.id, track: [...upUntil(trip, taken), ...way], from: taken.rises }];
     return taken;
+  }
+
+  /** Their turn if they set off after waiting for so long: on their feet, or else as they are. Null where they would come too near to somebody. */
+  private clearTurn(from: number, waits: number, trip: Trip, way: Takes): Turn | null {
+    const setsOff = from + waits + (trip.rises ?? 0);
+    if (!this.isClear(way, setsOff) || !this.isClearOnceThere(trip, way, setsOff)) return null;
+    return [{ rises: from, setsOff }, { rises: from + waits, setsOff }].find((each) => this.isClear(upUntil(trip, each), each.rises)) ?? null;
+  }
+
+  /** The turn, or one a moment later, that has them least in step with those already on their way. */
+  private outOfStep(turn: Turn, from: number, waits: number, trip: Trip, way: Takes): Turn {
+    let [best, least] = [turn, Infinity];
+    for (const longer of HESITATES) {
+      const bad = this.going.reduce((sum, other) => sum + stepsAlike(way, turn.setsOff + longer, other.track, other.from) ** LONGER_IS_WORSE, longer * WAITING);
+      const later = bad < least ? (longer === 0 ? turn : this.clearTurn(from, waits + longer, trip, way)) : null;
+      if (later) [best, least] = [later, bad];
+    }
+    return best;
   }
 
   /** Has somebody who walks already go this way from then on, whoever comes near, as they can't wait for their turn, and their old way until then. */
@@ -118,12 +141,12 @@ export function takingTurns(trips: readonly Trip[]): readonly number[] {
 
 /** The room somebody takes at a moment of their way, worked out once somebody else comes near them there. */
 class Taken {
-  readonly at: Placed;
+  readonly at: Placed & Partial<Footing>;
   private readonly own: Room;
   private readonly reach: number;
   private placed: Room | null = null;
 
-  constructor(at: Placed, own: Room, reach: number) {
+  constructor(at: Placed & Partial<Footing>, own: Room, reach: number) {
     this.at = at;
     this.own = own;
     this.reach = reach;
@@ -141,7 +164,7 @@ class Taken {
 /** Where a room is that is placed already. */
 export const HERE: Placed = { x: 0, z: 0, heading: 0 };
 
-export const taking = (room: Room): (at: Placed) => Taken => {
+export const taking = (room: Room): (at: Placed & Partial<Footing>) => Taken => {
   const reach = reachOf(room);
   return (at) => new Taken(at, room, reach);
 };
@@ -167,6 +190,26 @@ const waiting = (seconds: number, place: Footing | undefined): readonly Footing[
 function meets(one: Takes, oneFrom: number, other: Takes, otherFrom: number): boolean {
   const later = Math.round((oneFrom - otherFrom) * LOOKS);
   return one.some((at, look) => other[look + later]?.meets(at));
+}
+
+/** How long two are in step on end at the most, anywhere on their way, in seconds, those counted less in which they only nearly are. */
+function stepsAlike(one: Takes, oneFrom: number, other: Takes, otherFrom: number): number {
+  const later = Math.round((oneFrom - otherFrom) * LOOKS);
+  let [longest, onEnd] = [0, 0];
+  for (const [look, { at }] of one.entries()) {
+    const beside = other[look + later];
+    const now = beside ? alike(at, beside.at) : 0;
+    onEnd = now > 0 ? onEnd + now : 0;
+    longest = Math.max(longest, onEnd);
+  }
+  return longest / LOOKS;
+}
+
+/** How much two who walk beside each other are in step at a moment, from 0, not at all, to 1. */
+function alike(one: Placed & Partial<Footing>, other: Placed & Partial<Footing>): number {
+  if (Math.min(one.share ?? 0, other.share ?? 0) < STEPS_SHOW || apart(one, other) > SEEN_WITH) return 0;
+  const off = Math.abs((one.round ?? 0) - (other.round ?? 0));
+  return Math.max(0, 1 - Math.min(off, 1 - off) / IN_STEP);
 }
 
 /** Whether somebody still comes too near to a place on their way from then on. */

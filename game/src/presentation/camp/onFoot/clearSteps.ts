@@ -8,7 +8,7 @@ import type { Room } from "../../battle/room/room";
 import type { GroundPoint, Standing } from "../road/ground";
 import type { Gait } from "./rooms";
 import { inTheWayOf } from "./rooms";
-import { backwards, endOf } from "./walking";
+import { backwards, endOf, STEPS_BACK } from "./walking";
 import type { Walker } from "./walking";
 import type { Obstacle } from "./wayRound";
 import { waysRound } from "./wayRound";
@@ -53,8 +53,12 @@ export interface Tried {
 export function clearSteps(walker: Walker, goer: Goer, stands: Standing, to: Standing, taken: readonly Room[], on: OnTheWay = {}): readonly Footing[] {
   const straight = atOnce(bestOf(stepsTried(walker, goer, stands, to, taken, on)));
   if (straight && straight.touches <= HARDLY) return straight.footings;
-  const first = backwards(walker, goer.id, stands, goer.rounds);
-  return atOnce(bestOf(stepsTried(walker, goer, stands, to, taken, { ...on, first }), straight))?.footings ?? [];
+  return atOnce(bestOf(steppingBackFirst(walker, goer, stands, to, taken, on), straight))?.footings ?? [];
+}
+
+/** The same a step back from where somebody stands, no further than they need to. */
+function* steppingBackFirst(walker: Walker, goer: Goer, stands: Standing, to: Standing, taken: readonly Room[], on: OnTheWay): Generator<Tried | null, void> {
+  for (const far of STEPS_BACK) yield* stepsTried(walker, goer, stands, to, taken, { ...on, first: backwards(walker, goer.id, stands, far, goer.gait) });
 }
 
 /** The first steps that are clear of everything, or else those that touch the least; no more are worked out than that takes, and it may be left for later after each, and whenever none has been found yet. Once it `isDue`, the best so far will do. */

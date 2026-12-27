@@ -65,6 +65,8 @@ interface Spot {
 /** How somebody walks: how many rounds of steps they take in a second, so that long legs get further, and which way they face at the end, in radians; as they came when not said. */
 export interface Gait {
   readonly rounds: number;
+  /** How long the steps are that they like to take, as a share of whole ones; whole ones when not said. */
+  readonly length?: number;
   readonly heading?: number;
   /** Where they pass before they come to their way, with nothing about that they could walk into: their steps there are always the same, and worked out only once. */
   readonly past?: readonly Spot[];
@@ -86,7 +88,7 @@ interface Foot {
  * Where none ends near enough, there is only the one that comes nearest.
  */
 export function* walksAlong(legs: Legs, from: Placed, corners: readonly Spot[], gait: Gait): Generator<readonly Footing[] | null, void> {
-  const { past = [], isStraight = false } = gait;
+  const { past = [], length: likes = 1, isStraight = false } = gait;
   const goal = corners.at(-1);
   const stride = strideIn(legs.walking.body.joints, legs.walking.rows);
   if (!goal) return yield [{ ...from, round: 0, share: 0 }];
@@ -94,7 +96,7 @@ export function* walksAlong(legs: Legs, from: Placed, corners: readonly Spot[], 
   const way = corners.filter((point) => point === goal || Math.hypot(goal.x - point.x, goal.z - point.z) > AT_THE_END);
   if (!stride) return yield glideAlong(from, way, gait);
   const feet = new Feet(legs);
-  const begun = past.length > 0 ? new Walk(feet, from, [...past, ...way], { ...gait, ...WHOLE_STEPS, stride }) : null;
+  const begun = past.length > 0 ? new Walk(feet, from, [...past, ...way], { ...gait, ...AS_THEY_COME, length: likes, likes, stride }) : null;
   const beginning = begun?.goPast(past.length) ?? [];
   const start = beginning.at(-1) ?? from;
   const before = way.at(-2) ?? start;
@@ -109,7 +111,7 @@ export function* walksAlong(legs: Legs, from: Placed, corners: readonly Spot[], 
   for (const pacing of pacings(begun ? null : from, way, { far, stride, ends }, gait)) {
     if (pacing.round !== ROUNDS[0] && !hadToChoose) continue;
     hadToChoose = false;
-    let [aim, length] = [goal, 1];
+    let [aim, length] = [goal, likes];
     let endsThere = false;
     for (let tries = 0; tries < AIMS; tries += 1) {
       const aimed = [...way.slice(0, -1), aim];
@@ -127,7 +129,7 @@ export function* walksAlong(legs: Legs, from: Placed, corners: readonly Spot[], 
         break;
       }
       // Whoever fell short takes longer steps the next time, and whoever ended beside it aims as far to its other side.
-      length = Math.max(shortest, Math.min(LENGTHS.longest, length + short / far));
+      length = Math.max(shortest, Math.min(LENGTHS.longest, length + (likes * short) / far));
       if (!isStraight) aim = { x: aim.x + misses.x - short * along, z: aim.z + misses.z - short * across };
     }
     if (!endsThere) yield null;
@@ -142,10 +144,11 @@ export function* walksAlong(legs: Legs, from: Placed, corners: readonly Spot[], 
  */
 function pacings(from: Placed | null, way: readonly Spot[], { far, stride, ends }: { readonly far: number; readonly stride: number; readonly ends: number }, gait: Gait): readonly Omit<Pacing, "length">[] {
   const [next] = way;
+  const { length: likes = 1 } = gait;
   const [first, last] = [from && next ? turnOf(Math.atan2(next.x - from.x, next.z - from.z) - from.heading) : 0, turnOf((gait.heading ?? ends) - ends)];
   const onTheSpot = (turn: number, itself: number) => Math.ceil(Math.max(0, Math.abs(turn) - itself) / TURNED_BY_A_STEP);
-  const [walks, turns] = [Math.max(1, Math.round(far / (stride / 2))) + onTheSpot(first, TURNS_FIRST), onTheSpot(last, FACES)];
-  return MORE_STEPS.filter(([more]) => walks + more > 0).flatMap(([more, spins]) => ROUNDS.map((round) => ({ ...gait, stride, round, steps: { walking: walks + more, turning: turns + spins } })));
+  const [walks, turns] = [Math.max(1, Math.round(far / ((likes * stride) / 2))) + onTheSpot(first, TURNS_FIRST), onTheSpot(last, FACES)];
+  return MORE_STEPS.filter(([more]) => walks + more > 0).flatMap(([more, spins]) => ROUNDS.map((round) => ({ ...gait, likes, stride, round, steps: { walking: walks + more, turning: turns + spins } })));
 }
 
 /** Takes whoever has no feet to walk on along a way. */
@@ -222,14 +225,16 @@ interface Push {
 /** A way to walk: how long each step is, as a share of a whole one, how many there are on the way and on the spot at its end, and how far a round of whole ones takes a body. */
 interface Pacing extends Gait {
   readonly length: number;
+  /** How long they are where nothing asks for another length. */
+  readonly likes: number;
   readonly steps: { readonly walking: number; readonly turning: number };
   readonly stride: number;
   /** Which way round it turns where either would do: 1 or -1. */
   readonly round: number;
 }
 
-/** Steps as they are taken, with no end in sight to fit them to. */
-const WHOLE_STEPS = { length: 1, steps: { walking: Infinity, turning: 0 }, round: ROUNDS[0] } as const;
+/** Steps as they come, with no end in sight to fit them to. */
+const AS_THEY_COME = { steps: { walking: Infinity, turning: 0 }, round: ROUNDS[0] } as const;
 
 /** One walk as it goes: worked out moment by moment. */
 class Walk {
@@ -274,8 +279,8 @@ class Walk {
   /** As far as past so many of the places on its way. */
   goPast(places: number): readonly Footing[] {
     const footings: Footing[] = [this.footing];
-    while (Math.abs(this.off(this.ahead)) > TURNS_FIRST && this.go(footings, SHUFFLE, this.ahead, TURNING.standing));
-    while (this.next < places && this.go(footings, 1, this.ahead, TURNING.walking));
+    while (Math.abs(this.off(this.ahead)) > TURNS_FIRST && this.go(footings, this.shuffle, this.ahead, TURNING.standing));
+    while (this.next < places && this.go(footings, this.gait.length, this.ahead, TURNING.walking));
     return footings;
   }
 
@@ -284,10 +289,10 @@ class Walk {
     const go = (wanted: number, heading: number, fastest: number) => this.go(footings, wanted, heading, fastest);
     const { length, heading, steps } = this.gait;
     const stands = this.share === 0;
-    while (stands && this.taken < steps.walking && Math.abs(this.off(this.ahead)) > TURNS_FIRST && go(SHUFFLE, this.ahead, TURNING.standing));
+    while (stands && this.taken < steps.walking && Math.abs(this.off(this.ahead)) > TURNS_FIRST && go(this.shuffle, this.ahead, TURNING.standing));
     while (this.taken < steps.walking && go(length, this.ahead, TURNING.walking));
     const faces = heading ?? this.at.heading;
-    while (this.taken < steps.walking + steps.turning && go(SHUFFLE, faces, TURNING.standing));
+    while (this.taken < steps.walking + steps.turning && go(this.shuffle, faces, TURNING.standing));
     while (this.share > 0 && go(0, faces, TURNING.standing));
     return footings;
   }
@@ -297,6 +302,11 @@ class Walk {
     this.step(wanted, heading, fastest);
     footings.push(this.footing);
     return footings.length < LONGEST * FOOTINGS_A_SECOND;
+  }
+
+  /** How long its steps on the spot are. */
+  private get shuffle(): number {
+    return SHUFFLE * this.gait.likes;
   }
 
   private get footing(): Footing {

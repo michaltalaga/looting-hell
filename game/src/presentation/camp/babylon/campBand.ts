@@ -27,6 +27,7 @@ import { movesIn, OWN_CLIPS, plainly, POSES, poseShown } from "../road/poses";
 import type { Borne } from "../onFoot/bearing";
 import { MARKERS_WALKS } from "../onFoot/bearing";
 import { BEARERS_WALKS } from "../onFoot/carrying";
+import { armSwingOf } from "../onFoot/ownWalk";
 import type { Left, Stance } from "../onFoot/performer";
 import type { CampDress } from "./campDrawing";
 import { placeMatrix, turnOf } from "./campModels";
@@ -357,7 +358,7 @@ export class CampBand implements BandDrawn {
     this.flows.set(id, flow);
     if (moveIn(pose) !== flow.move) Object.assign(flow, { move: moveIn(pose), since: this.time, from: flow.last ?? this.lastInClip(id) });
     const held = body.rows.read(this.rowOf(member, body, flow.from ? flow.since : undefined));
-    layOver(held, body, pose, (clip) => this.moveOf(figure, clip));
+    layOver(held, body, pose, (clip) => this.moveOf(figure, clip), armSwingOf(id));
     const gone = (this.time - flow.since) / FLOWS;
     if (flow.from && gone < 1) mixInto(held, flow.from, 1 - gone * gone * (3 - 2 * gone));
     flow.last = held;

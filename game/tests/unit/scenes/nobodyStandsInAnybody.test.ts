@@ -18,6 +18,7 @@ import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { PICTURES } from "../presentation/camp/campFixtures";
 import { NullStage } from "../presentation/camp/nullStage";
 import { choice, hurt } from "../presentation/muster/musterModels";
+import { Marching } from "../support/marching";
 import { Overlaps, present } from "../support/overlaps";
 import { Slides } from "../support/slides";
 import { DrawnBand, solidOf, surfaceOf } from "../support/solids";
@@ -27,6 +28,7 @@ const readModel = (url: string) => Promise.resolve(new Uint8Array(readFileSync(j
 /** A frame, in milliseconds, and how many times as fast the field's own time goes. */
 const FRAME = 100;
 const TIMES = 2;
+const LOOKS_A_SECOND = 1000 / FRAME;
 /** How long everybody is watched once the last of the loot is in the chest, in frames: until all are back in their places. */
 const GOING_BACK = 60;
 const FATES: Readonly<Record<string, Fate>> = { D: "dead", R: "recovered", W: "wounded", S: "scarred" };
@@ -46,7 +48,7 @@ const LIT = 0.95;
 /** All of them together go at least so far in each scene, in metres. */
 const GO_FAR = 20;
 
-describe("nobody goes through anybody else or through things, and nobody slides over the ground, as they are drawn", () => {
+describe("nobody goes through anybody else or through things, slides over the ground, or marches in step with anybody, as they are drawn", () => {
   // A letter for each of the band: "." for one on their feet, or else what becomes of one who fell.
   it.each([["mad-megs-mob", ".D.RW.S..."], ["landsknechts", ".D.R..."]])("after a battle: %s, %s", { timeout: 90_000 }, async (warbandId, plan) => {
     stage = new NullStage(1366, 633);
@@ -74,7 +76,7 @@ describe("nobody goes through anybody else or through things, and nobody slides 
     const chest = { name: "the chest", body: solidOf(surfaceOf(things!.meshesOf("chest")!)) };
     const fates = new Map(fought.map(({ id }, index) => [id, FATES[plan[index]!]]));
 
-    const [overlaps, slides] = [new Overlaps(), new Slides()];
+    const [overlaps, slides, marching] = [new Overlaps(), new Slides(), new Marching(LOOKS_A_SECOND)];
     let frames = 0;
     const watch = async (doing: string, done: () => boolean) => {
       while (!done()) {
@@ -86,6 +88,7 @@ describe("nobody goes through anybody else or through things, and nobody slides 
         });
         overlaps.look(`${doing}, frame ${frames}`, people, [chest]);
         slides.look(`${doing}, frame ${frames}`, band!, shown.mock.lastCall![0]);
+        marching.look(band!, shown.mock.lastCall![0]);
       }
     };
     const until = async (doing: string, told: Promise<unknown>) => {
@@ -107,6 +110,7 @@ describe("nobody goes through anybody else or through things, and nobody slides 
     expect(overlaps.all).toEqual([]);
     expect(slides.all).toEqual([]);
     expect(slides.metres).toBeGreaterThan(GO_FAR);
+    expect(marching.all).toEqual([]);
   });
 
   it.each([["mad-megs-mob", 14, 3], ["landsknechts", 9, 0]])("as a team is picked: %s, %i with %i hurt", { timeout: 90_000 }, async (warbandId, many, hurtOnes) => {
@@ -134,11 +138,12 @@ describe("nobody goes through anybody else or through things, and nobody slides 
     await inHand.load(cast().flatMap(({ figure }) => figure.held));
     const benches = things!.names.filter((name) => name.startsWith("bench")).map((name) => ({ name, body: solidOf(surfaceOf(things!.meshesOf(name)!)) }));
 
-    const [overlaps, slides] = [new Overlaps(), new Slides()];
+    const [overlaps, slides, marching] = [new Overlaps(), new Slides(), new Marching(LOOKS_A_SECOND)];
     const watch = async (doing: string, frames: number) => {
       for (let frame = 1; frame <= frames; frame += 1) {
         await stage.draw(1, FRAME);
         slides.look(`${doing}, frame ${frame}`, people!, cast());
+        marching.look(people!, cast());
         if (frame % LOOKS_EVERY > 0) continue;
         const drawn = inHand.now(people!).map((one, index) => present(cast()[index]!.id, one));
         // Whoever is hurt sits on a bench.
@@ -177,5 +182,7 @@ describe("nobody goes through anybody else or through things, and nobody slides 
     expect(overlaps.all).toEqual([]);
     expect(slides.all).toEqual([]);
     expect(slides.metres).toBeGreaterThan(GO_FAR);
+    expect(marching.all).toEqual([]);
+    expect(marching.walkedTogether).not.toEqual([]);
   });
 });

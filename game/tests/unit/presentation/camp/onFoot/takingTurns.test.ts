@@ -8,12 +8,42 @@ const RISES = 2;
 const CART = roundRoom(0.3, 1.8);
 /** Walks straight from one place to another. */
 const goes = (id: string, from: readonly [number, number], to: readonly [number, number], rises = 0): Trip => ({ id, rises, there: glideAlong({ x: from[0], z: from[1], heading: 0 }, [{ x: to[0], z: to[1] }], { rounds: 1 }), stays: 0, back: [] });
+/** The same with steps as they go: so many rounds of them a second. */
+const stepping = (trip: Trip, rounds = 1.2): Trip => ({ ...trip, there: trip.there.map((at, index) => ({ ...at, share: 1, round: ((index / FOOTINGS_A_SECOND) * rounds) % 1 })) });
 
 describe("taking turns on the way", () => {
   it("lets those go at once whose ways don't meet", () => {
     const [first = NaN, second = NaN] = takingTurns([goes("a", [0, 0], [0, 6]), goes("b", [3, 0], [3, 6])]);
     expect(first).toBe(0);
     expect(second).toBeLessThan(0.5);
+  });
+
+  it("has nobody set off in step with somebody already on their way, but whoever is alone at once", () => {
+    const [first, second] = [stepping(goes("a", [0, 0], [0, 8])), stepping(goes("b", [3, 0], [3, 8]))];
+    // By then the first one's round begins anew, just as the second one's would.
+    const together = 2 / 1.2;
+    const turns = new Turns();
+    expect(turns.after(0, first).setsOff).toBe(0);
+    const { setsOff } = turns.after(together, second);
+    const off = ((setsOff - together) * 1.2) % 1;
+    expect(Math.min(off, 1 - off)).toBeGreaterThan(0.1);
+    expect(setsOff - together).toBeLessThan(1);
+    expect(new Turns().after(together, second).setsOff).toBe(together);
+  });
+
+  it("has two whose steps are nearly as quick keep out of step on the whole of a long way, not only at first", () => {
+    const [quicker, slower] = [1.02, 1];
+    const turns = new Turns();
+    const setsOff = turns.after(0, stepping(goes("a", [0, 0], [0, 30]), slower)).setsOff;
+    // A third of a round behind the slower one: out of step for now, but the quicker one would have caught up halfway.
+    const from = 1.35;
+    const later = turns.after(from, stepping(goes("b", [3, 0], [3, 30]), quicker)).setsOff;
+    const seconds = Array.from({ length: 20 }, (_, second) => later + second);
+    const alike = seconds.filter((at) => {
+      const off = Math.abs((at - setsOff) * slower - (at - later) * quicker) % 1;
+      return Math.min(off, 1 - off) < 0.1;
+    });
+    expect(alike.length).toBeLessThan(seconds.length / 4);
   });
 
   it("has one wait on their feet until their way is clear", () => {

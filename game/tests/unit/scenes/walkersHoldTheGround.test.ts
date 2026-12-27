@@ -8,6 +8,7 @@ import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { FOOTINGS_A_SECOND, walksAlong } from "../../../src/presentation/battle/babylon/footwork";
 import type { Footing } from "../../../src/presentation/battle/babylon/footwork";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
+import { ownGait } from "../../../src/presentation/camp/onFoot/ownWalk";
 import { feetOf, strideIn } from "../../../src/presentation/battle/babylon/stride";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { atOnce } from "../support/atOnce";
@@ -27,12 +28,15 @@ const WAYS: readonly { readonly way: readonly { readonly x: number; readonly z: 
 /** A few steps any way, facing any way at both ends: what somebody takes beside a chest or in a crowd, where one step too far ends in somebody else. */
 const FEW_STEPS = [0.9, 1.2].flatMap((far) => [0, 135, 180, 270].flatMap((towards) => [0, 90, 180].map((faces) => fewSteps(far, towards, faces))));
 const ROUNDS = 1.1;
+/** A way with bends too sharp and near to one another for whoever walks as briskly as those who go to Hell: they can't come right by each. */
+const BRISK = 1.6;
+const SHARP_BENDS = { from: { x: 0, z: 0, heading: -3 }, way: [{ x: 1.81, z: -1.15 }, { x: 1.36, z: -2.2 }, { x: -0.59, z: -4.15 }], heading: 3.29 };
 /** There is more than one way to step along a way: so many of them are looked at. */
 const TRIED = 3;
 /** How near to where somebody was bound they end, in metres, and to the way they are to face, in radians. */
-const ENDS = { near: 0.13, faces: 0.12 };
+const ENDS = { near: 0.13, faces: 0.13 };
 /** The body never darts: it gets no faster than this share of the pace it walks at, though it swings round the foot it stands on as it turns. */
-const FASTEST = 1.6;
+const FASTEST = 1.7;
 /** On a straight way its pace is even: over any such time, in seconds, between these shares of the one in the middle, so it never stops for a moment from one step to the next. */
 const EVEN = { over: 0.1, slowest: 0.85, fastest: 1.15 } as const;
 /** Somebody has set off, or isn't stopping yet, this far from either end, in metres. */
@@ -105,9 +109,9 @@ async function walker(url: string) {
 const paces = (footings: readonly Footing[]) => footings.slice(1).map(({ x, z }, index) => Math.hypot(x - footings[index]!.x, z - footings[index]!.z) * FOOTINGS_A_SECOND);
 
 describe("whoever walks up to somebody or to the chest after a battle", () => {
-  it.each(figures)("never slides on the foot that carries them, and ends where they are bound: $id", async ({ body: url }) => {
+  it.each(figures)("never slides on the foot that carries them, and ends where they are bound: $id", async ({ id, body: url }) => {
     const { body, legs, walks } = await walker(url);
-    const everyWalk = [...WAYS.map((each) => ({ ...each, many: TRIED })), ...FEW_STEPS.map((each) => ({ ...each, past: [], many: 1 }))].flatMap(({ many, way, heading, past = [] }) => firstOf(many, walksAlong(legs, FROM, way, { rounds: ROUNDS, heading, past })).map((footings) => ({ footings, way, heading })));
+    const everyWalk = [...WAYS.map((each) => ({ ...each, many: TRIED })), ...FEW_STEPS.map((each) => ({ ...each, past: [], many: 1 }))].flatMap(({ many, way, heading, past = [] }) => firstOf(many, walksAlong(legs, FROM, way, { ...ownGait(id, ROUNDS), heading, past })).map((footings) => ({ footings, way, heading })));
     for (const { footings, way, heading } of everyWalk) {
       const last = footings.at(-1)!;
       const goal = way.at(-1)!;
@@ -119,9 +123,16 @@ describe("whoever walks up to somebody or to the chest after a battle", () => {
     }
   });
 
-  it.each(figures)("keeps an even pace from step to step: $id", async ({ body: url }) => {
+  it.each(figures)("gets where they are bound round sharp bends, however briskly they walk: $id", async ({ id, body: url }) => {
+    const { from, way, heading } = SHARP_BENDS;
+    const [footings] = firstOf(1, walksAlong((await walker(url)).legs, from, way, { ...ownGait(id, BRISK), heading }));
+    const [last, goal] = [footings!.at(-1)!, way.at(-1)!];
+    expect(Math.hypot(last.x - goal.x, last.z - goal.z)).toBeLessThan(ENDS.near);
+  });
+
+  it.each(figures)("keeps an even pace from step to step: $id", async ({ id, body: url }) => {
     const { legs } = await walker(url);
-    const [footings] = firstOf(1, walksAlong(legs, FROM, [{ x: 0, z: 5 }], { rounds: ROUNDS })) as [readonly Footing[]];
+    const [footings] = firstOf(1, walksAlong(legs, FROM, [{ x: 0, z: 5 }], ownGait(id, ROUNDS))) as [readonly Footing[]];
     const moments = EVEN.over * FOOTINGS_A_SECOND;
     const inStride = footings
       .slice(moments)

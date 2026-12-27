@@ -19,7 +19,7 @@ import type { Takes, Track } from "./takingTurns";
 import { APART, HERE, LOOKS, taking, Turns } from "./takingTurns";
 import { BED_MOVES, besideBed, getsInto, getsOutOf, goesDown, isLow, isLying, SIDES, standsUp } from "./upAndDown";
 import type { Side } from "./upAndDown";
-import { backwards, endOf, standing, stays, walks } from "./walking";
+import { backwards, endOf, standing, stays, STEPS_BACK, walks } from "./walking";
 import type { Walker } from "./walking";
 import type { Obstacle } from "./wayRound";
 import { apart } from "./wayRound";
@@ -60,8 +60,6 @@ const HEADING_IN = 180;
 /** Whoever turns on the spot has what they hold over whatever is low, and their feet come so far out of where they stand, in metres: hardly, or further, if they walk into something from there otherwise. */
 const EMPTY_HANDED: readonly Pose[] = STANDS.map((pose) => ({ ...pose, holds: false }));
 const SHUFFLES = [0.05, 0.25, 0.4] as const;
-/** Whoever has to step back from something before they turn round goes so far, or further, in metres. */
-const STEPS_BACK = [0.2, 0.3, 0.4, 0.5, 0.6] as const;
 /** Whoever makes way for others is this many steps of `standsBy` from their place at most: about 6 m. */
 const STEPS_OUT_OF_THE_WAY = 75;
 /** Each metre that somebody has to step aside from a bed's edge, as round whoever kneels there, is as bad as a way so many metres longer. */

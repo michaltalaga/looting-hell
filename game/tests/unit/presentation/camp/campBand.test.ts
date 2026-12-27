@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CreateGround, NullEngine, Scene, Vector3 } from "@babylonjs/core";
-import type { Matrix, Mesh } from "@babylonjs/core";
+import { CreateGround, Matrix, NullEngine, Scene, Vector3 } from "@babylonjs/core";
+import type { Mesh } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { campLooks } from "../../../../src/composition/campLooks";
 import type { ClipRows } from "../../../../src/presentation/battle/babylon/bakedBody";
@@ -12,6 +12,7 @@ import { roomsOf } from "../../../../src/presentation/camp/babylon/bandRooms";
 import { BEARINGS, borneAs } from "../../../../src/presentation/camp/onFoot/bearing";
 import { FROM_ITS_MIDDLE, movesOf } from "../../../../src/presentation/camp/onFoot/carrying";
 import { WALKS } from "../../../../src/presentation/camp/onFoot/rooms";
+import type { CampFigure } from "../../../../src/presentation/camp/road/campLook";
 import { movesIn, POSES } from "../../../../src/presentation/camp/road/poses";
 import type { Pose } from "../../../../src/presentation/camp/road/poses";
 import { SPADEFUL } from "../../../../src/presentation/camp/road/graveWork";
@@ -115,6 +116,47 @@ describe("a band whose moves flow into each other", () => {
     const [first] = crowd.map(feet);
     expect(Math.abs(first![0]!.z - first![1]!.z)).toBeGreaterThan(0.15);
     for (const id of crowd) for (const [index, foot] of feet(id).entries()) expect(Vector3.Distance(foot, first![index]!), id).toBeLessThan(0.05);
+  });
+
+  describe("as they walk", () => {
+    const HANDS = ["socket_hand_l", "socket_hand_r"] as const;
+    const at = (round: number): Pose => ({ ...POSES.stand, over: [{ clip: "walk", at: round, share: 1 }] });
+    /** Where each hand of somebody is at some moments of their walk. */
+    const handsAt = async (id: string, figure: CampFigure, rounds: readonly number[]) => {
+      const seen: Vector3[][] = [];
+      for (const round of rounds) {
+        band.show([{ id, figure, pose: at(round), turn: 0, flows: true, ...AT }]);
+        while (band.loading) {
+          await settle();
+          band.update(0);
+        }
+        band.update(1);
+        const { body, row } = band.poses[0]!;
+        seen.push(HANDS.map((hand) => Matrix.FromArray(body.sockets.get(hand)!, row * 16).getTranslation()));
+      }
+      return seen;
+    };
+    const MOMENTS = [0, 0.25, 0.5, 0.75];
+
+    it("swings each arm as far as is their own way, though all have the same walk", async () => {
+      const swings = [];
+      for (const id of BAND) {
+        const seen = await handsAt(id, RIOTER, MOMENTS);
+        swings.push(...HANDS.map((_, hand) => Math.max(...seen.map((hands) => hands[hand]!.z)) - Math.min(...seen.map((hands) => hands[hand]!.z))));
+      }
+      const [least, ...others] = swings.toSorted((one, other) => one - other);
+      expect(least).toBeGreaterThan(0.05);
+      expect(others.at(-1)! / least!).toBeGreaterThan(1.3);
+      expect(new Set(swings.map((swing) => swing.toFixed(2))).size).toBeGreaterThan(BAND.length);
+    });
+
+    it("leaves both hands on what they hold between them", async () => {
+      const halberdier = campLooks().lookFor("landsknechts").figureOf({ recruitId: "halberdier" })!;
+      for (const id of BAND) {
+        const apart = (await handsAt(id, halberdier, MOMENTS)).map(([left, right]) => Vector3.Distance(left!, right!));
+        expect(Math.max(...apart) - Math.min(...apart), id).toBeLessThan(0.08);
+      }
+    });
   });
 });
 
