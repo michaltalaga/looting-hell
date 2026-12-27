@@ -3,6 +3,7 @@ import type { PanelView, RecordPanel } from "../../editor/schema.ts";
 import type { Picture } from "./picture.ts";
 import { sketchOf } from "./sketch.ts";
 import { UI_COMPONENTS_ID, uiComponentOf } from "./uiComponents.ts";
+import { messageOf } from "../../editor/messageOf.ts";
 
 /** The longer side the plain sketch is shown at, in CSS pixels, and how many of its own pixels go to one, so its thin lines are kept. */
 const PREVIEW_SIDE = 240;
@@ -42,7 +43,7 @@ function mountSketch(host: HTMLElement, view: PanelView): () => void {
     } catch (error) {
       shown = "";
       canvas.hidden = true;
-      note.textContent = error instanceof Error ? error.message : String(error);
+      note.textContent = messageOf(error);
     }
   };
   draw();

@@ -6,6 +6,7 @@ import { readRecords, writeRecord } from "./contentFiles.ts";
 import type { CollectionFiles } from "./contentFiles.ts";
 import { localApi, namesOf, withBody } from "./localApi.ts";
 import { parsedJson } from "./requestBody.ts";
+import { messageOf } from "../messageOf.ts";
 
 export interface ApiResponse {
   readonly status: number;
@@ -25,7 +26,7 @@ export async function answerContentRequest(collections: readonly CollectionFiles
     if (method === "PUT" && recordId !== undefined) return await put(files, recordId, body);
     return { status: 405, body: { error: `${method} isn't allowed at ${path}` } };
   } catch (error) {
-    return { status: 500, body: { error: error instanceof Error ? error.message : String(error) } };
+    return { status: 500, body: { error: messageOf(error) } };
   }
 }
 

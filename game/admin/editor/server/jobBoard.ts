@@ -5,6 +5,7 @@ import type { Json } from "../json.ts";
 import { localApi, namesOf } from "./localApi.ts";
 import { notAllowed } from "./reply.ts";
 import type { Reply } from "./reply.ts";
+import { messageOf } from "../messageOf.ts";
 
 /** Lines kept of what a job said: the page shows the last. */
 const LINES_KEPT = 20;
@@ -50,7 +51,7 @@ export class JobBoard {
         () => void (job.state = "done"),
         (error: unknown) => {
           job.state = "failed";
-          job.error = error instanceof Error ? error.message : String(error);
+          job.error = messageOf(error);
         },
       )
       .finally(() => this.forgetOld());

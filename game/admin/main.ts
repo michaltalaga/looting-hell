@@ -40,6 +40,7 @@ import { themeCheck } from "./lootingHell/themeCheck.ts";
 import { FigurePictures } from "./stage/figurePictures.ts";
 import { UI_COMPONENT_PANEL } from "./lootingHell/uiKit/componentPanel.ts";
 import "./admin.css";
+import { messageOf } from "./editor/messageOf.ts";
 
 /** The editor's composition root: the game's ruleset and checks, its panels, and the content and made files behind the local server. */
 const root = document.getElementById("app");
@@ -103,5 +104,5 @@ try {
     if (workspace.unsavedCount() > 0) event.preventDefault();
   });
 } catch (error) {
-  root.textContent = `The content couldn't be read: ${error instanceof Error ? error.message : String(error)}`;
+  root.textContent = `The content couldn't be read: ${messageOf(error)}`;
 }

@@ -7,23 +7,20 @@ import type { ModelView } from "../modelView.ts";
 import type { OpenSections } from "../openSections.ts";
 import type { ContentSnapshot } from "../schema.ts";
 import { h } from "./dom.ts";
-import type { MakingNow } from "./madeFileBar.ts";
 import { countChips, itemCell, itemThumb, modelCaption, rowBody, rowStrip } from "./gridRowSection.ts";
 import { filteredBy, gridPage, gridSummary } from "./gridTable.ts";
 import type { CellShown, GridActions, GridFilter, GridShown, VersionShown } from "./gridTable.ts";
+import { WorkNow } from "./making.ts";
+import type { JobsHost, MakingPart } from "./making.ts";
 import type { RowLook } from "./recordPage.ts";
+import { SteadyArea } from "./steadyArea.ts";
 import { tellOfJob } from "./tellOfJob.ts";
+import { messageOf } from "../messageOf.ts";
 
 /** What the grid pages need from the page around them. */
-export interface GridHost {
+export interface GridHost extends JobsHost {
   /** The content as edited now, unsaved edits included. */
   content(): ContentSnapshot;
-  /** The server's jobs as last read, so a cell made by a job this page didn't start shows as being made. */
-  jobs(): readonly JobSummary[];
-  /** Lists a job this page started. */
-  watch(jobId: string): void;
-  /** Called when a cell's make ends, so the page reads the server's jobs again. */
-  afterMake(): Promise<void>;
   /** Which folding sections are open, as a row's section on its record's page. */
   readonly sections: OpenSections;
   /** Goes to a record's page, as from a row of a grid whose rows are records. */
@@ -40,9 +37,8 @@ export interface GridHost {
  * what it shows changes, so a click on it isn't lost.
  */
 interface GridArea {
-  readonly area: HTMLElement;
+  readonly area: SteadyArea;
   readonly render: () => Rendered;
-  shown: string;
 }
 
 /** What an area shows, as words that change when it does, its elements, and what else follows when they are drawn. */
@@ -71,13 +67,13 @@ interface OpenedCell {
  * The grids' cells on this page: what each was made from, those being made, and the grid page or rows
  * shown, each drawn again only when what it shows changes, so a click on it isn't lost.
  */
-export class GridBoard {
+export class GridBoard implements MakingPart {
   private readonly cells: GridCells;
   private readonly host: GridHost;
   private readonly madeFrom = new Map<string, GridMadeFrom>();
   private readonly readProblems = new Map<string, string>();
-  /** Cells being made from this page, or made last, and cells waiting their turn, by `grid/row/column`. */
-  private readonly making = new Map<string, MakingNow>();
+  /** Cells being made, or made last, and cells waiting their turn, by `grid/row/column`. */
+  private readonly making: WorkNow;
   private readonly waiting = new Set<string>();
   /** A number per cell that changes when it is made again, so its pictures are read anew. */
   private readonly versions = new Map<string, number>();
@@ -93,6 +89,7 @@ export class GridBoard {
   constructor(cells: GridCells, host: GridHost) {
     this.cells = cells;
     this.host = host;
+    this.making = new WorkNow(CELL_TASK, host);
   }
 
   /** Reads what every grid's cells were made from; a grid whose cells can't be read says so on its page. */
@@ -105,7 +102,7 @@ export class GridBoard {
       this.madeFrom.set(gridId, await this.cells.madeFrom(gridId));
       this.readProblems.delete(gridId);
     } catch (error) {
-      this.readProblems.set(gridId, error instanceof Error ? error.message : String(error));
+      this.readProblems.set(gridId, messageOf(error));
     }
   }
 
@@ -234,13 +231,13 @@ export class GridBoard {
   }
 
   private watchArea(area: HTMLElement, render: () => Rendered): void {
-    this.areas.push({ area, render, shown: "" });
+    this.areas.push({ area: new SteadyArea(area), render });
     this.draw();
   }
 
   /** Opens a row's section on its record's page and brings it into view. */
   private reveal(gridId: string, row: string): void {
-    const section = this.areas.map((place) => place.area).find((area) => area.getAttribute("data-grid-row") === `${gridId}/${row}`);
+    const section = this.areas.map((place) => place.area.element).find((area) => area.getAttribute("data-grid-row") === `${gridId}/${row}`);
     if (!section) return;
     this.host.bringForward?.(section);
     if (section instanceof HTMLDetailsElement) section.open = true;
@@ -254,16 +251,13 @@ export class GridBoard {
 
   /** Forgets how finished makes went, as when the page goes elsewhere. */
   forgetEnded(): void {
-    for (const [key, making] of this.making) if (!making.busy) this.making.delete(key);
+    this.making.forgetEnded();
   }
 
   draw(): void {
-    for (const place of this.areas) {
-      const { words, nodes, after } = place.render();
-      if (words === place.shown) continue;
-      place.shown = words;
-      place.area.replaceChildren(...nodes);
-      after?.();
+    for (const { area, render } of this.areas) {
+      const { words, nodes, after } = render();
+      if (area.draw(words, () => nodes)) after?.();
     }
   }
 
@@ -274,7 +268,7 @@ export class GridBoard {
   async make(grid: FactoryGrid, row: string, column: string, note?: string): Promise<void> {
     const from = this.wantedFrom(grid, row, column, note);
     const key = cellKey(grid.id, row, column);
-    if (from === null || this.makingNow(key)?.busy) return;
+    if (from === null || this.making.of(key)?.busy) return;
     const ended = await this.runJob(key, (onLine, onJob) => this.cells.make(grid.id, row, column, from, onLine, onJob), "Made.");
     if (ended) await this.takeMade(grid.id, row, column);
     this.draw();
@@ -285,7 +279,7 @@ export class GridBoard {
   async tryMore(grid: FactoryGrid, row: string, column: string): Promise<void> {
     const from = this.wantedFrom(grid, row, column, this.noteOf(grid, row, column));
     const key = cellKey(grid.id, row, column);
-    if (from === null || this.makingNow(key)?.busy) return;
+    if (from === null || this.making.of(key)?.busy) return;
     await this.runJob(key, (onLine, onJob) => this.cells.tryMore(grid.id, row, column, from, TRIES, onLine, onJob), `Made ${TRIES} more: pick one.`);
     await this.readOpened();
     this.draw();
@@ -297,10 +291,10 @@ export class GridBoard {
     const key = cellKey(grid.id, row, column);
     try {
       await this.cells.use(grid.id, row, column, versionId);
-      this.making.set(key, { busy: false, line: "Put in use." });
+      this.making.tell(key, { busy: false, line: "Put in use." });
       await this.takeMade(grid.id, row, column);
     } catch (error) {
-      this.making.set(key, { busy: false, line: `Failed: ${error instanceof Error ? error.message : String(error)}` });
+      this.making.tell(key, { busy: false, line: `Failed: ${messageOf(error)}` });
     }
     this.draw();
   }
@@ -316,7 +310,7 @@ export class GridBoard {
   /** Runs a job of a cell's, showing its lines as they come and how it ended; true if it made what it was asked. */
   private runJob(key: string, run: (onLine: (line: string) => void, onJob: (job: string) => void) => Promise<MakeResult>, done: string): Promise<boolean> {
     return tellOfJob((onLine) => run(onLine, (job) => this.host.watch(job)), done, (now) => {
-      this.making.set(key, now);
+      this.making.tell(key, now);
       this.draw();
     });
   }
@@ -363,10 +357,9 @@ export class GridBoard {
     this.draw();
   }
 
-  /** Takes in a cell whose job ended since the page last looked, as one started before the page was opened. */
   async jobEnded(job: JobSummary): Promise<void> {
     const [row, column] = job.recordId.split("/");
-    if (job.task !== CELL_TASK || !row || !column) return;
+    if (job.task !== CELL_TASK || job.state !== "done" || !row || !column) return;
     await this.takeMade(job.collection, row, column);
     this.draw();
   }
@@ -388,12 +381,6 @@ export class GridBoard {
     if (this.opened !== opened) return;
     this.opened = { ...opened, steps, versions };
     this.draw();
-  }
-
-  /** A cell being made: from this page, or by a job this page didn't start. */
-  private makingNow(key: string): MakingNow | null {
-    const job = this.host.jobs().find((candidate) => candidate.task === CELL_TASK && candidate.state === "running" && `${candidate.collection}/${candidate.recordId}` === key);
-    return this.making.get(key) ?? (job ? { busy: true, line: job.lines.at(-1) ?? "Starting…" } : null);
   }
 
   /** What a grid's page shows, or only one row's cells. */
@@ -432,7 +419,7 @@ export class GridBoard {
       cannot: "cannot" in wanted ? wanted.cannot : null,
       picture: made === undefined ? null : `${this.cells.previewUrl(grid.id, row, column)}?v=${this.versions.get(key) ?? 0}`,
       model: made === undefined || !grid.cellModels ? null : this.modelUrl(grid.id, row, column),
-      making: this.makingNow(key),
+      making: this.making.of(key),
       waiting: this.waiting.has(key),
     };
   }

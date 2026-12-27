@@ -3,6 +3,7 @@ import type { Json } from "../json.ts";
 import type { MakeResult } from "../madeFiles.ts";
 import type { Fetch } from "./httpApi.ts";
 import { HttpApi, sending } from "./httpApi.ts";
+import { messageOf } from "../messageOf.ts";
 
 /** How often the page asks how a job goes, in milliseconds. */
 export const POLL_MS = 400;
@@ -43,7 +44,7 @@ export class HttpJobs implements Jobs {
       onJob?.(job);
       return await this.follow(job, onLine);
     } catch (error) {
-      return { failed: error instanceof Error ? error.message : String(error) };
+      return { failed: messageOf(error) };
     }
   }
 

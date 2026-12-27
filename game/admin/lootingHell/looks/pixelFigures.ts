@@ -3,6 +3,7 @@ import { madeState } from "../../editor/madeFiles.ts";
 import type { MadeFiles, MakeResult } from "../../editor/madeFiles.ts";
 import { outfitJson } from "../wardrobe/outfit.ts";
 import type { Outfit } from "../wardrobe/outfit.ts";
+import { messageOf } from "../../editor/messageOf.ts";
 
 /** What the server's maker of these models calls them. */
 export const PIXEL_DRAFTS = "pixel-drafts";
@@ -120,7 +121,7 @@ export class MadePixelFigures implements PixelFigures {
     try {
       return await this.files.make(PIXEL_DRAFTS, draft, from, onLine);
     } catch (error) {
-      return { failed: error instanceof Error ? error.message : String(error) };
+      return { failed: messageOf(error) };
     }
   }
 

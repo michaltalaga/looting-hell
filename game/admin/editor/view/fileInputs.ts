@@ -4,6 +4,7 @@ import { fileName } from "../sourceFiles.ts";
 import { button, h } from "./dom.ts";
 import { setValue, valueAt } from "./editTarget.ts";
 import type { EditTarget } from "./editTarget.ts";
+import { messageOf } from "../messageOf.ts";
 
 /**
  * A file: its name, as a picture where the field says so, a way to pick another from the computer,
@@ -45,7 +46,7 @@ export function filePicker(field: FileField, target: EditTarget, path: Path, sta
         target.onFileSet?.(path, kept);
         target.redraw();
       },
-      (error: unknown) => (status.textContent = `Not added: ${error instanceof Error ? error.message : String(error)}`),
+      (error: unknown) => (status.textContent = `Not added: ${messageOf(error)}`),
     );
   });
   return picker;

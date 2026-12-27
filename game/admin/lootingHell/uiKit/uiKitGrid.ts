@@ -5,6 +5,7 @@ import type { ContentSnapshot } from "../../editor/schema.ts";
 import { UI_COMPONENTS_ID, uiComponentOf } from "./uiComponents.ts";
 import type { UiComponent } from "./uiComponents.ts";
 import { wordsFor } from "./uiLook.ts";
+import { messageOf } from "../../editor/messageOf.ts";
 
 /** The grid of UI kits: one row per warband, one column per UI component. */
 export const UI_KIT_GRID = "ui-kits";
@@ -41,7 +42,7 @@ export const UI_KIT_GRID_OF: FactoryGrid = {
     try {
       piece = uiComponentOf(component);
     } catch (error) {
-      return { cannot: error instanceof Error ? error.message : String(error) };
+      return { cannot: messageOf(error) };
     }
     const words = wordsFor(warband, piece.madeOf);
     if (!words) return { cannot: "Say what it is made of first, or give the warband's concept art its style words." };
