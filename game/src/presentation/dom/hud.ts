@@ -45,7 +45,7 @@ export class Hud {
 function stashList(stash: FundsModel["stash"]): HTMLElement[] {
   if (stash.length === 0) return [];
   return [
-    el("div", { className: "stack" }, el("h3", { className: "fell" }, "Stash"), ...stash.map((item) => el("div", { className: "spread" }, el("span", {}, item.name), el("span", { className: "muted" }, item.amount)))),
+    el("div", { className: "stack" }, el("h3", { className: "heading" }, "Stash"), ...stash.map((item) => el("div", { className: "spread" }, el("span", {}, item.name), el("span", { className: "muted" }, item.amount)))),
   ];
 }
 
@@ -53,7 +53,7 @@ function ledgerTable(ledger: LedgerModel): HTMLElement {
   return el(
     "div",
     { className: "stack" },
-    el("h3", { className: "fell" }, ledger.heading),
+    el("h3", { className: "heading" }, ledger.heading),
     el(
       "table",
       { className: "ledger num", attrs: { "data-testid": "ledger" } },

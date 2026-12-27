@@ -80,20 +80,20 @@ export class DomGamesView implements GamesView {
         return [el("p", { className: "games-waiting muted" }, "Opening your games…")];
       case "failed":
         return [
-          el("h1", { className: "fell games-heading" }, "Your games"),
+          el("h1", { className: "heading games-heading" }, "Your games"),
           el("p", { className: "games-problem" }, screen.message),
           el("div", { className: "games-actions" }, this.button("onward", "Try again", { type: "retry" }), this.button("other", "Main menu", { type: "back" })),
         ];
       case "list":
         return [
-          el("h1", { className: "fell games-heading" }, "Your games"),
+          el("h1", { className: "heading games-heading" }, "Your games"),
           ...(screen.guestNote ? [el("div", { className: "guest-note" }, el("p", {}, screen.guestNote), this.button("other", "Sign in", { type: "signIn" }))] : []),
           screen.games.length > 0 ? inLine(screen.games.map((game) => this.savedGame(game))) : el("p", { className: "games-waiting" }, "No warband of yours stands before Hell yet."),
           el("div", { className: "games-actions" }, this.button("make", "New game", { type: "newGame" }), this.button("other", "Main menu", { type: "back" })),
         ];
       case "choose":
         return [
-          el("h1", { className: "fell games-heading" }, "Choose your warband"),
+          el("h1", { className: "heading games-heading" }, "Choose your warband"),
           inLine(screen.warbands.map((warband) => this.warband(warband))),
           el("div", { className: "games-actions" }, this.button("other", "Back", { type: "back" }), screen.starts && this.starts(screen.starts)),
         ];
@@ -116,7 +116,7 @@ export class DomGamesView implements GamesView {
       "article",
       { className: "troop", attrs: { "data-game": game.gameId, "aria-label": game.warbandName } },
       this.troopPicture(game.gameId, game.confirmingDelete ? null : goOn),
-      el("h2", { className: "fell troop-name" }, game.warbandName),
+      el("h2", { className: "heading troop-name" }, game.warbandName),
       el("div", { className: "troop-told" }, facts(game.fundsLabel, game.timeLabel), el("p", { className: "troop-played small" }, `Last played ${PLAYED_AT.format(game.savedAt)}`)),
       el("div", { className: "troop-actions" }, ...actions),
     );
@@ -138,7 +138,7 @@ export class DomGamesView implements GamesView {
       "article",
       { className: "troop", attrs: { "data-warband": warband.warbandTypeId, "aria-label": warband.name } },
       this.troopPicture(warband.warbandTypeId, pick),
-      el("h2", { className: "fell troop-name" }, warband.name),
+      el("h2", { className: "heading troop-name" }, warband.name),
       el(
         "div",
         { className: "troop-told" },

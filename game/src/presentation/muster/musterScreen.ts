@@ -57,7 +57,7 @@ export class MusterScreen {
       { className: `screen muster${hasSetOut ? " setting-out" : ""}`, attrs: { "data-testid": "muster-screen", "aria-label": model.heading } },
       stage,
       room,
-      el("header", { className: "muster-title" }, el("h1", { className: "fell" }, model.heading), el("p", { className: "gold" }, model.countLabel)),
+      el("header", { className: "muster-title" }, el("h1", { className: "heading" }, model.heading), el("p", { className: "gold" }, model.countLabel)),
       el("aside", { className: "muster-side", attrs: { "aria-label": "The mission", "data-testid": "muster-mission" } }, model.mission ? this.quests.notice(model.mission, bill) : el("div", { className: "box" }, bill)),
       el(
         "footer",
@@ -151,7 +151,7 @@ function billOf(costs: MissionCostModel): HTMLElement {
 
 function appliedBox(applied: readonly string[]): HTMLElement | null {
   if (applied.length === 0) return null;
-  return el("div", { className: "stack" }, el("h2", { className: "fell" }, "Applied from home"), ...applied.map((line) => el("p", { className: "small" }, line)));
+  return el("div", { className: "stack" }, el("h2", { className: "heading" }, "Applied from home"), ...applied.map((line) => el("p", { className: "small" }, line)));
 }
 
 function abilityCards(abilities: readonly AbilityCardModel[]): HTMLElement {

@@ -14,7 +14,7 @@
   white-space: nowrap;
 }
 .tactics-heading {
-  font-family: var(--display);
+  font-weight: 600;
   font-size: 1.15rem;
   color: var(--text);
 }

@@ -84,12 +84,12 @@ export class AfterBattleScreen {
     this.onward = actionButton(model.continue, emit, "onward");
     this.onward.append(icon(ARROW_ICON, 18));
     const eyebrow = () => el("span", { className: "eyebrow" }, model.mission ?? "The fight is over");
-    this.head = el("header", { className: "after-battle-title" }, eyebrow(), el("h1", { className: `fell outcome outcome-${model.outcome}` }, model.title), el("p", {}, model.summary), el("p", { className: "muted" }, model.fellLabel));
+    this.head = el("header", { className: "after-battle-title" }, eyebrow(), el("h1", { className: `heading outcome outcome-${model.outcome}` }, model.title), el("p", {}, model.summary), el("p", { className: "muted" }, model.fellLabel));
     this.element = el(
       "section",
       { className: `screen after-battle${this.tags.size < CROWD ? "" : " crowded"}`, attrs: { "data-testid": "after-battle", "aria-label": "After the battle" } },
       this.stage,
-      el("div", { className: "after-battle-splash", attrs: { "aria-hidden": "true" } }, eyebrow(), el("h1", { className: "fell" }, "After the battle")),
+      el("div", { className: "after-battle-splash", attrs: { "aria-hidden": "true" } }, eyebrow(), el("h1", { className: "heading" }, "After the battle")),
       this.head,
       el("div", { className: "after-battle-bar" }, this.foot, this.speed),
     );
@@ -329,7 +329,7 @@ export class AfterBattleScreen {
       case "choosing":
       case "awaiting":
       case "learnt":
-        return [el("p", { className: "after-battle-hint fell" }, "Choose a fallen fighter to learn their fate")];
+        return [el("p", { className: "after-battle-hint heading" }, "Choose a fallen fighter to learn their fate")];
       case "looting":
       case "learning":
         return this.unchested;
@@ -342,7 +342,7 @@ export class AfterBattleScreen {
   private get unchested(): readonly HTMLElement[] {
     const { loot, total } = this.model;
     if (loot.length > 0) return [];
-    return [total.funds > 0 ? this.takings.element : el("p", { className: "after-battle-hint fell", attrs: { "data-testid": "takings" } }, "Nothing was carried off")];
+    return [total.funds > 0 ? this.takings.element : el("p", { className: "after-battle-hint heading", attrs: { "data-testid": "takings" } }, "Nothing was carried off")];
   }
 
   /** The way on is all that is left to click: a player at the keyboard is taken to it. */

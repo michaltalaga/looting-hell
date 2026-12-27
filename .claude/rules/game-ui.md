@@ -12,4 +12,11 @@ Every screen fits a laptop's window (checked down to 1366 by 633) without scroll
 
 An amount of gold is shown as its icon and the number, never with the word "gold" (Michal, 2026-12-26). Texts go on saying "200 gold" (`money`), for screen readers and tooltips, and `withGold` (`presentation/dom/goldText.ts`) draws them; buttons and badges do so by themselves.
 
+Fonts: every word of the game is in one of two (Michal, 2026-12-26), by what it is:
+
+- **Printed: Grenze, `--print`.** Everything the game says: texts, headings, names, numbers, buttons, menus, the titles over a battle. Weight and size tell a heading from a text, never another font.
+- **Written by hand: Jim Nightshade, `--quill`.** Only what somebody in the game's world wrote with a quill: today the missions' sheets, with the bill on them. In pixel art such a sheet uses `--pixel-quill`, the same letters cut into pixels (`npm run bake:font`).
+
+Only `presentation/dom/fonts/fonts.css` names a font; a style asks for a variable or inherits, and a new font is Michal's to pick. A picture holds no words, as they would be in a font of its own: words are real text laid over it, as on the parchments over a battle. Only the game's logo on the title screens is drawn. A sign the fonts lack (an arrow, a star, a tick) is drawn as a shape. `gameFonts.test.ts` checks the styles, and `expectOwnFonts` (`tests/e2e/ownFonts.ts`) what a browser really drew: `expectToFit` calls it, and a screen that isn't checked there calls it itself. The editor, the account page and the privacy page aren't the game and have plain fonts.
+
 A button's colour says what a click does (Michal, 2026-12-26): yellow leads on, blue makes or mends, red destroys, dark is back, cancel and the rest. So every button is made by `button(meaning, …)` or `actionButton` (`presentation/dom/`), never styled on its own, and a screen has one yellow one. `docs/design/ui-kits.md`, "Buttons".

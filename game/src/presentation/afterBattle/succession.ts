@@ -5,5 +5,5 @@ const CROWN_SIZE = 26;
 
 /** Who leads the band from now on, its leader being dead. */
 export function successionBanner(succession: string): HTMLElement {
-  return el("p", { className: "succession fell", attrs: { "data-testid": "succession" } }, icon(CROWN_ICON, CROWN_SIZE), succession);
+  return el("p", { className: "succession heading", attrs: { "data-testid": "succession" } }, icon(CROWN_ICON, CROWN_SIZE), succession);
 }

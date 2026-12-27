@@ -25,7 +25,7 @@ export function fighterCard(row: RosterRowModel, { look, pictures }: CampSetting
     { className: `card camp-card fighter-card${row.dead ? " is-dead" : ""}${row.facts ? " with-facts" : ""}`, attrs: { "data-fighter-card": row.fighterId, "aria-label": row.name } },
     ...admin,
     pictureSlot("fighter-card-figure", (room) => pictures.fighter(look, row, row.recovering, room), () => figureSvg(row.figure, STAND_IN_HEIGHT)),
-    el("div", { className: "card-top" }, el("h3", { className: "fell" }, row.name), el("span", { className: "muted" }, [row.level, row.detail].filter(Boolean).join(" · "))),
+    el("div", { className: "card-top" }, el("h3", { className: "heading" }, row.name), el("span", { className: "muted" }, [row.level, row.detail].filter(Boolean).join(" · "))),
     row.badge && el("div", { className: "tags" }, badge(row.badge)),
     ...(row.facts ? factLines(row.facts) : []),
     el("p", { className: "small", attrs: { "data-testid": "wage" } }, ...withGold(row.wage)),

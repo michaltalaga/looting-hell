@@ -1,0 +1,64 @@
+/*
+ * Every font of the game, and what each is for (`.claude/rules/game-ui.md`, "Fonts"). No other file names a font: a style
+ * asks for one of the variables below. A picture holds no words, but for the game's logo.
+ */
+@font-face {
+  font-family: "Grenze";
+  src: url(grenze-400.woff2) format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Grenze";
+  src: url(grenze-400-italic.woff2) format("woff2");
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Grenze";
+  src: url(grenze-500.woff2) format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Grenze";
+  src: url(grenze-600.woff2) format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Grenze";
+  src: url(grenze-700.woff2) format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Jim Nightshade";
+  src: url(jim-nightshade.woff2) format("woff2");
+  font-display: swap;
+}
+
+/* Jim Nightshade in whole pixels, made by `npm run bake:font`. */
+@font-face {
+  font-family: "Quill in pixels";
+  src: url(quill-in-pixels.otf) format("opentype");
+  font-display: swap;
+}
+
+:root {
+  /* All that is printed: texts, headings, names, numbers and buttons. */
+  --print: "Grenze", Georgia, serif;
+  /* What somebody in the game's world wrote by hand, such as the missions' sheets. Its letters are small: give them a larger size. */
+  --quill: "Jim Nightshade", "Palatino Linotype", cursive;
+  /* The same where the sheets are pixel art: sharp only at a size that gives each of its 22 pixels whole ones of the screen (`parchmentBoard.css`). */
+  --pixel-quill: "Quill in pixels", "Jim Nightshade", cursive;
+}
+
+/* A browser gives buttons and fields a font of its own unless told otherwise. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}

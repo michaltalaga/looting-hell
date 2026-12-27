@@ -22,6 +22,6 @@ export class BattleHistoryTray {
       emit(intent);
     };
     const [latest, ...earlier] = rounds;
-    this.tray.render(heading, [adminMark(), icon(HOURGLASS_ICON, 18)], [...(undo ? [pastMoments([undo], go, "history-undo")] : []), ...(latest ? [el("h3", { className: "fell" }, latest.label), pastMoments(latest.moments, go, "history-turns")] : []), ...earlier.map(({ label, moments }) => foldedMoments(label, moments, go, "history-turns")), ...(beginning ? [pastMoments([beginning], go, "history-beginning")] : [])]);
+    this.tray.render(heading, [adminMark(), icon(HOURGLASS_ICON, 18)], [...(undo ? [pastMoments([undo], go, "history-undo")] : []), ...(latest ? [el("h3", { className: "heading" }, latest.label), pastMoments(latest.moments, go, "history-turns")] : []), ...earlier.map(({ label, moments }) => foldedMoments(label, moments, go, "history-turns")), ...(beginning ? [pastMoments([beginning], go, "history-beginning")] : [])]);
   }
 }

@@ -349,8 +349,7 @@
   border-radius: 3px;
   background: var(--stamp);
   color: var(--stamp-ink);
-  font-family: var(--display);
-  font-weight: 400;
+  font-weight: 600;
   display: block;
   width: max-content;
   margin: 1px auto 2px;
@@ -360,7 +359,7 @@
 }
 .fate-tag .fate-consequence {
   display: none;
-  font-family: var(--serif);
+  font-weight: 400;
 }
 .looked-at .plate {
   padding: 4px 12px 7px;
@@ -393,7 +392,7 @@
   display: none;
 }
 .growth-learnt {
-  font-family: var(--serif);
+  font-weight: 400;
   font-size: 0.9em;
 }
 .growth-bar {

@@ -22,7 +22,7 @@
   isolation: isolate;
 }
 .camp-loading {
-  font-family: var(--display);
+  font-weight: 600;
 }
 
 /* Over a view that isn't whole yet; what is in it comes into sight at once when it is. */
@@ -90,7 +90,7 @@
 }
 .plate-trade {
   display: block;
-  font-family: var(--serif);
+  font-weight: 400;
   font-size: 0.82em;
   line-height: 1.1;
   text-align: center;
@@ -103,7 +103,7 @@
   border-radius: 4px;
   background: rgb(23 18 14 / 0.84);
   color: var(--text);
-  font-family: var(--display);
+  font-weight: 600;
   font-size: clamp(0.7rem, 0.55rem + 0.5cqw, 1rem);
   line-height: 1.25;
   white-space: nowrap;
@@ -449,7 +449,8 @@
   border: 0;
   background: none;
   color: var(--muted);
-  font-size: 1.4rem;
+  font-size: 2rem;
+  line-height: 1;
   cursor: pointer;
 }
 .camp-card-close:hover {
@@ -540,7 +541,7 @@
 .mission-board .mission.chosen h4 {
   color: var(--gold);
 }
-.mission h4.fell {
+.mission h4.heading {
   margin: 0;
   font-size: 1.05rem;
 }

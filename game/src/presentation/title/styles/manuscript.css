@@ -9,7 +9,7 @@
   color-scheme: light;
   background: var(--vellum);
   color: var(--ink);
-  font: 17px/1.4 "IM Fell English", Georgia, serif;
+  font: 17px/1.4 var(--print);
 }
 [data-style="manuscript"] .ms-vellum,
 [data-style="manuscript"] .ms-grain {
@@ -126,9 +126,7 @@
   }
 }
 [data-style="manuscript"] .ts-entry {
-  font:
-    clamp(21px, 3.1dvh, 28px)/1 "IM Fell English SC",
-    serif;
+  font: 500 clamp(21px, 3.1dvh, 28px)/1 var(--print);
   color: var(--ink);
   background: none;
   border: 0;
@@ -136,7 +134,8 @@
 }
 /* Rubricated initials, red and blue by turns. */
 [data-style="manuscript"] .ts-label::first-letter {
-  font: 1.45em/0.8 "UnifrakturMaguntia", serif;
+  font-size: 1.35em;
+  line-height: 0.8;
   color: var(--red);
 }
 [data-style="manuscript"] .ts-entry:nth-of-type(even) .ts-label::first-letter {
@@ -147,7 +146,6 @@
 }
 [data-style="manuscript"] .ts-value {
   font-style: italic;
-  font-family: "IM Fell English", serif;
 }
 [data-style="manuscript"] .ts-entry::after {
   content: "";

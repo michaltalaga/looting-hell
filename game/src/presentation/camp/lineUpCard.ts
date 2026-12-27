@@ -43,7 +43,7 @@ export function picturedCard({ look, pictures }: CampSetting, person: Pictured, 
     "button",
     { className, attrs: { type: "button", ...attrs }, onClick },
     pictureSlot("line-up-figure", (room) => pictures.fighter(look, person, recovering, room), () => figureSvg(figure, STAND_IN_HEIGHT)),
-    el("span", { className: "line-up-name fell" }, figure.name),
+    el("span", { className: "line-up-name heading" }, figure.name),
     ...told,
   );
 }

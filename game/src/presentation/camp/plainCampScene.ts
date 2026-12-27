@@ -81,7 +81,7 @@ function buildingButton({ id, name, kindName, status, level, maxLevel, levelLabe
   return el(
     "button",
     { className: `card plain-building status-${status}`, attrs: { type: "button", "data-plot": id, "data-focus": `plot:${id}`, "aria-label": name }, onClick: press },
-    el("span", { className: "plain-name fell" }, name),
+    el("span", { className: "plain-name heading" }, name),
     el("span", { className: "muted small" }, kindName),
     el("span", { className: "pips", attrs: { "aria-hidden": "true" } }, ...Array.from({ length: maxLevel }, (_, index) => el("span", { className: index < level ? "pip pip-on" : "pip" }))),
     el("span", { className: "plain-state small" }, levelLabel),
@@ -93,6 +93,6 @@ function hireButton(press: () => void): HTMLElement {
     "button",
     { className: "camp-hire line-up-hire", attrs: { type: "button", "aria-label": "Hire a fighter", "data-focus": "hire" }, onClick: press },
     el("span", { className: "hire-mark", attrs: { "aria-hidden": "true" } }, "+"),
-    el("span", { className: "fell" }, "Hire"),
+    el("span", { className: "heading" }, "Hire"),
   );
 }

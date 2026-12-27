@@ -59,7 +59,7 @@
   --body: var(--ink);
   --muted: color-mix(in srgb, var(--ink) 74%, transparent);
   --gold: var(--accent);
-  font-family: var(--serif, Grenze, Georgia, serif);
+  font-family: var(--print);
   font-size: 1rem;
   font-weight: 500;
   line-height: 1.2;

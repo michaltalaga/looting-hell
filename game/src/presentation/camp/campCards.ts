@@ -48,7 +48,7 @@ function buildingCard(card: ImprovementCardModel, emit: Emit): HTMLElement {
     "article",
     { className: `card camp-card building-card status-${card.status}`, attrs: { "data-improvement": card.improvementId, "aria-label": card.name } },
     adminRow(...card.tools.map((tool) => bareActionButton(tool, emit))),
-    el("div", { className: "card-top" }, el("h3", { className: "fell" }, card.name), el("span", { className: "muted" }, card.kindName)),
+    el("div", { className: "card-top" }, el("h3", { className: "heading" }, card.name), el("span", { className: "muted" }, card.kindName)),
     el(
       "div",
       { className: "pips", attrs: { "aria-label": card.levelLabel } },
@@ -88,7 +88,7 @@ function villagerCard(villager: Villager, { look, pictures }: CampSetting, small
     "article",
     { className: "card camp-card fighter-card", attrs: { "data-villager-card": id, "aria-label": name } },
     pictureSlot("fighter-card-figure", (room) => pictures.fighter(look, { villagerId: id }, false, room), () => el("span", {})),
-    el("div", { className: "card-top" }, el("h3", { className: "fell" }, name), el("span", { className: "muted" }, `${trade} · ${work}`)),
+    el("div", { className: "card-top" }, el("h3", { className: "heading" }, name), el("span", { className: "muted" }, `${trade} · ${work}`)),
     ...smallTalk.render(villager),
   );
 }

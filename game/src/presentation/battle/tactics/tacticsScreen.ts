@@ -349,7 +349,7 @@ export class TacticsScreen implements TacticalView {
       "div",
       { className: "box tactics-banner", attrs: { "data-testid": "banner", role: "dialog", "aria-label": banner.title } },
       // The ending's splash says it already.
-      this.ending ? null : el("h2", { className: "fell big" }, banner.title),
+      this.ending ? null : el("h2", { className: "heading big" }, banner.title),
       el("p", { className: "tactics-banner-detail" }, banner.detail),
       banner.goBack && adminTools("banner-admin", forAdmin(bareActionButton(banner.goBack, this.emit))),
       actionButton(banner.leave, (intent) => this.leave(intent), "onward"),

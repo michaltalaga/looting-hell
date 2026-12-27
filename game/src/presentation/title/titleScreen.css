@@ -1,3 +1,5 @@
+@import "../dom/fonts/fonts.css";
+
 /* The title screen's frame: a picture above (or beside) the menu, and the game's release in the corner. Each style dresses it. */
 html,
 body {
@@ -87,8 +89,7 @@ body {
   right: max(12px, env(safe-area-inset-right));
   bottom: max(8px, env(safe-area-inset-bottom));
   margin: 0;
-  /* One font on every screen: in some of their own, a 0 reads as an o. */
-  font: 500 14px/1 Grenze, Georgia, serif;
+  font: 500 14px/1 var(--print);
   opacity: 0.75;
   pointer-events: none;
 }

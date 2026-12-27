@@ -27,7 +27,7 @@ const LOOKED_AT: Readonly<Record<PictureKind, number>> = { paper: 1, print: 4 };
 const MOST_KEPT = 48;
 
 /** How the sheets seen from across the camp are painted, in pixels: as `parchmentBoard.css` lays out those on the page, in pixels as large as those of a name's letters there. */
-const FROM_AFAR: Omit<SheetStyle, "fonts" | "finish"> = {
+const FROM_AFAR: Omit<SheetStyle, "font" | "finish"> = {
   wide: 144,
   pointsPerUnit: 1,
   margin: 13,
@@ -35,8 +35,8 @@ const FROM_AFAR: Omit<SheetStyle, "fonts" | "finish"> = {
   foot: 16,
   gap: 2,
   nail: { down: 9, size: 6 },
-  name: { margin: 11, size: 21, step: 17, weight: "400", colour: "#1c110b" },
-  prize: { margin: 11, size: 14, step: 13, weight: "400", colour: "#8f2616" },
+  name: { margin: 11, size: 22, step: 18, weight: "400", colour: "#1c110b" },
+  prize: { margin: 11, size: 22, step: 18, weight: "400", colour: "#8f2616" },
   sign: { picture: goldPicture("pixel-3"), high: 13, gap: 2 },
 };
 
@@ -73,7 +73,7 @@ export class PixelSheets implements SheetDrawing {
   strip(missions: readonly MissionCardModel[], pictures: MissionPictures): Promise<SheetStrip | null> {
     const style: SheetStyle = {
       ...FROM_AFAR,
-      fonts: { name: pageFont("--pixel-quill"), prize: pageFont("--pixel-print") },
+      font: pageFont("--pixel-quill"),
       finish: (picture, kind, { wide, high }) => this.pixelArt(picture, kind, wide, high),
     };
     return paintedStrip(missions, pictures, this, style, this.tools);

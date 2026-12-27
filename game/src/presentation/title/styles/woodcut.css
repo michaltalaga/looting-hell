@@ -7,7 +7,7 @@
   color-scheme: light;
   background: var(--paper);
   color: var(--ink);
-  font: 17px/1.4 "IM Fell English", Georgia, serif;
+  font: 17px/1.4 var(--print);
 }
 [data-style="woodcut"] .wc-paper,
 [data-style="woodcut"] .wc-grain,
@@ -180,7 +180,7 @@
 }
 [data-style="woodcut"] .ts-entry {
   isolation: isolate;
-  font: 500 clamp(22px, 3.3dvh, 30px)/1 "Grenze Gotisch", serif;
+  font: 600 clamp(22px, 3.3dvh, 30px)/1 var(--print);
   letter-spacing: 0.02em;
   color: var(--ink);
   background: none;
@@ -202,14 +202,16 @@
 }
 /* A printer's pointing hand marks the chosen line. */
 [data-style="woodcut"] .ts-entry::before {
-  content: "\261E\FE0E";
+  content: "";
   position: absolute;
   right: 100%;
   top: 50%;
-  font: 28px/1 Georgia, serif;
-  color: var(--red);
+  width: 36px;
+  aspect-ratio: 60 / 34;
+  background: var(--red);
+  mask: url("./pointingHand.svg") center / contain no-repeat;
   opacity: 0;
-  transform: translate(-14px, -55%);
+  transform: translate(-14px, -50%);
   transition: opacity 0.2s, transform 0.25s;
 }
 [data-style="woodcut"] .ts-entry.on {
@@ -217,7 +219,7 @@
 }
 [data-style="woodcut"] .ts-entry.on::before {
   opacity: 1;
-  transform: translate(0, -55%);
+  transform: translate(0, -50%);
 }
 [data-style="woodcut"] .ts-entry:focus-visible {
   outline: 2px dashed var(--red);

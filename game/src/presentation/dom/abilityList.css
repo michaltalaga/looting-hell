@@ -5,7 +5,7 @@
   color: var(--body);
 }
 .ability-list-name {
-  font-family: var(--display);
+  font-weight: 600;
   font-size: 1.05rem;
   color: var(--gold-tag-text);
 }

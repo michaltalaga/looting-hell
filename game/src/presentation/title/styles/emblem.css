@@ -8,7 +8,7 @@
   color-scheme: light;
   background: var(--bg);
   color: var(--ink);
-  font: 18px/1.4 "Cormorant Garamond", Georgia, serif;
+  font: 18px/1.4 var(--print);
 }
 /* One centred column: the mark (coin, name, rule) over the menu. */
 [data-style="emblem"] .ts-stage {
@@ -134,7 +134,7 @@
 }
 [data-style="emblem"] .em-name {
   margin: 0;
-  font: 700 clamp(30px, min(8.6vw, 6.4dvh), 62px)/1 "Cormorant Garamond", Georgia, serif;
+  font: 700 clamp(30px, min(9vw, 6.8dvh), 66px)/1 var(--print);
   color: var(--red);
   letter-spacing: 0.06em;
   white-space: nowrap;
@@ -172,7 +172,7 @@
   align-items: start;
 }
 [data-style="emblem"] .ts-entry {
-  font: 500 clamp(20px, 2.7dvh, 24px)/1 "Cormorant Garamond", serif;
+  font: 500 clamp(20px, 2.7dvh, 24px)/1 var(--print);
   color: #5a4040;
   background: none;
   border: 0;

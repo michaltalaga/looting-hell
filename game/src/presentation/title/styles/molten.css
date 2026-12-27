@@ -6,7 +6,7 @@
   color-scheme: dark;
   background: #040201;
   color: var(--gold);
-  font: 17px/1.4 Cinzel, Georgia, serif;
+  font: 17px/1.4 var(--print);
 }
 [data-style="molten"] .mg-lava,
 [data-style="molten"] .mg-flash {
@@ -102,7 +102,7 @@
   }
 }
 [data-style="molten"] .ts-entry {
-  font: 800 clamp(16px, min(3.1dvh, 5vw), 28px)/1 Cinzel, serif;
+  font: 700 clamp(18px, min(3.4dvh, 5.4vw), 31px)/1 var(--print);
   letter-spacing: 0.06em;
   background: linear-gradient(#fff1b8, #f2c14e 45%, #b9761a 60%, #f7d27a);
   -webkit-background-clip: text;

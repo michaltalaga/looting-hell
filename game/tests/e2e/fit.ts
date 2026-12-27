@@ -1,7 +1,8 @@
 import type { Page } from "@playwright/test";
 import { expect } from "./fixtures.ts";
+import { expectOwnFonts } from "./ownFonts.ts";
 
-// Every screen fits the window of a laptop, so that nothing on it has to be scrolled to. What fits a low window fits a tall one.
+// Every screen fits the window of a laptop, so that nothing on it has to be scrolled to, and is written in the game's own fonts. What fits a low window fits a tall one.
 
 const LAPTOPS = [{ width: 1536, height: 730 }, { width: 1366, height: 633 }];
 
@@ -13,9 +14,9 @@ const scrolling = (page: Page) =>
       .map((part) => (part === document.documentElement ? "the page" : part.className))
   );
 
-/** Checks the page as it stands in each laptop's window, and leaves it in the last one. */
+/** Checks the page as it stands, its fonts and its size in each laptop's window, and leaves it in the last one. */
 export async function expectToFit(page: Page, screen: string) {
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await expectOwnFonts(page, screen);
   for (const size of LAPTOPS) {
     await page.setViewportSize(size);
     await expect.poll(() => scrolling(page), `${screen} at ${size.width} by ${size.height}`).toEqual([]);

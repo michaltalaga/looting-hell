@@ -30,7 +30,7 @@ export class ParchmentBoard implements MissionBoardView {
     const element = el(
       "main",
       { className: "quest-board", attrs: { "data-testid": "board-screen", "aria-label": model.heading, tabindex: "-1" } },
-      el("h1", { className: "fell quest-board-name" }, model.heading),
+      el("h1", { className: "heading quest-board-name" }, model.heading),
       sheets,
       actionButton(model.back, emit, "other", "quest-board-back"),
     );

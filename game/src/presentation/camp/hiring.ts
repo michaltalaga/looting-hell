@@ -45,7 +45,7 @@ export class Hiring {
     return el(
       "article",
       { className: "card camp-card hire-card", attrs: { "aria-label": "Hire" } },
-      el("div", { className: "card-top" }, el("h3", { className: "fell" }, "Hire"), el("span", { className: "muted small" }, bandLabel)),
+      el("div", { className: "card-top" }, el("h3", { className: "heading" }, "Hire"), el("span", { className: "muted small" }, bandLabel)),
       el("div", { className: "hires" }, ...hires.map((hire) => this.recruit(hire, setting))),
     );
   }

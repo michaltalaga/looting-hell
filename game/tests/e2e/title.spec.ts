@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { TEST_PLAYER } from "./fakeSignInProvider.ts";
 import { expect, test } from "./fixtures.ts";
+import { expectOwnFonts } from "./ownFonts.ts";
 
 const STYLES = ["woodcut", "manuscript", "molten", "painting", "cartoon", "emblem"];
 /** Layout only (see the style sheet); at 0.6 the edges that CI's Chromium draws differently pass, a moved menu doesn't. */
@@ -31,6 +32,11 @@ test.describe("with less motion, so each screen is still", () => {
   });
 
   for (const style of STYLES) {
+    test(`the ${style} screen is written in the game's own fonts`, async ({ page }) => {
+      await openMenu(page, `/?seed=3&style=${style}`);
+      await expectOwnFonts(page, style);
+    });
+
     test(`the ${style} screen says in its bottom right corner which release the game is, clear of the menu`, async ({ page }) => {
       await openMenu(page, `/?seed=3&style=${style}`);
       const release = page.getByText(RELEASE);

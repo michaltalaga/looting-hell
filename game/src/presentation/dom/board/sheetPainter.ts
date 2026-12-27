@@ -35,7 +35,7 @@ export interface SheetStyle {
   readonly prize: Line;
   /** The sign of gold before a sum: where its picture is, already in the sheets' look, how high it is, and how far from the sum. */
   readonly sign: { readonly picture: string; readonly high: number; readonly gap: number };
-  readonly fonts: { readonly name: string; readonly prize: string };
+  readonly font: string;
   /** Changes a picture drawn at its size on the sheet into what is put there; a print then has nothing where its paper was. */
   readonly finish?: (picture: CanvasImageSource, kind: PictureKind, place: Size) => CanvasImageSource;
 }
@@ -78,12 +78,12 @@ export function paintSheets(missions: readonly MissionCardModel[], artOf: (missi
 }
 
 function paintSheet(context: CanvasRenderingContext2D, mission: MissionCardModel, { paper, print, sign }: SheetArt, sheet: Size, style: SheetStyle): void {
-  const { margin, top, foot, gap, fonts, finish } = style;
+  const { margin, top, foot, gap, font, finish } = style;
   const middle = sheet.wide / 2;
   context.drawImage(finish?.(paper, "paper", sheet) ?? paper, 0, 0, sheet.wide, sheet.high);
   const signSize = whole(sign, { wide: Number.POSITIVE_INFINITY, high: style.sign.high });
   const signRoom = (hasSign: boolean) => (hasSign ? signSize.wide + style.sign.gap : 0);
-  const rowsOf = (words: string, line: Line, font: string, isSum = false): readonly Row[] => {
+  const rowsOf = (words: string, line: Line, isSum = false): readonly Row[] => {
     context.font = `${line.weight} ${line.size}px ${font}`;
     return wrapped(words, sheet.wide - 2 * line.margin - signRoom(isSum), (part) => context.measureText(part).width).map((row, index) => ({ words: row, hasSign: isSum && index === 0 }));
   };
@@ -100,11 +100,11 @@ function paintSheet(context: CanvasRenderingContext2D, mission: MissionCardModel
   };
   const prize = mission.reward.flatMap((words) => {
     const amount = goldAmount(words);
-    return rowsOf(amount ?? words, style.prize, fonts.prize, amount !== null);
+    return rowsOf(amount ?? words, style.prize, amount !== null);
   });
   const prizeFrom = sheet.high - foot - prize.length * style.prize.step;
   write(prize, style.prize, prizeFrom);
-  const name = rowsOf(mission.name, style.name, fonts.name);
+  const name = rowsOf(mission.name, style.name);
   write(name, style.name, top);
   if (print) {
     const from = top + name.length * style.name.step + gap;

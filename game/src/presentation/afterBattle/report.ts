@@ -38,7 +38,7 @@ function column(...parts: readonly Child[]): HTMLElement {
 }
 
 function part(heading: string, ...rows: readonly HTMLElement[]): HTMLElement {
-  return el("section", { className: "report-part" }, el("h3", { className: "fell" }, heading), ...rows);
+  return el("section", { className: "report-part" }, el("h3", { className: "heading" }, heading), ...rows);
 }
 
 function row(name: string, text: string): HTMLElement {

@@ -24,7 +24,7 @@ export function statisticsSheet(model: StatisticsModel, emit: Emit, setting: Cam
     el(
       "div",
       { className: "card statistics" },
-      el("nav", { className: "statistics-choices", attrs: { "aria-label": "What to show" } }, el("h2", { className: "fell" }, heading), el("ul", {}, ...choices.map((choice) => choiceLine(choice, emit)))),
+      el("nav", { className: "statistics-choices", attrs: { "aria-label": "What to show" } }, el("h2", { className: "heading" }, heading), el("ul", {}, ...choices.map((choice) => choiceLine(choice, emit)))),
       sheet ? sheetOf(sheet, setting) : el("p", { className: "muted" }, "Counting…"),
       el("button", { className: "camp-card-close", attrs: { type: "button", "aria-label": close.label, "data-focus": focusKey(close.intent) }, onClick: leave }, "×"),
     ),
@@ -55,7 +55,7 @@ function sheetOf({ title, subtitle, tallies, champion, fighters, purchases, fund
   return el(
     "section",
     { className: "statistics-sheet", attrs: { "aria-label": title } },
-    el("header", {}, el("h2", { className: "fell big" }, title), el("p", { className: "muted" }, subtitle)),
+    el("header", {}, el("h2", { className: "heading big" }, title), el("p", { className: "muted" }, subtitle)),
     el("dl", { className: "tallies" }, ...tallies.map(tally)),
     fighters.length > 0 && fold("Who did what", el("div", { className: "statistics-fighters" }, champion && championCard(champion, setting), ranking(fighters)), true),
     purchases.length > 0 && fold("What was bought", sums(purchases), fighters.length === 0),
@@ -69,7 +69,7 @@ function tally({ label, value, note }: TallyModel): HTMLElement {
 }
 
 function fold(label: string, contents: HTMLElement, open = false): HTMLElement {
-  return el("details", { className: "statistics-fold", attrs: { name: FOLDS, ...(open ? { open: "" } : {}) } }, el("summary", { className: "fell" }, label), contents);
+  return el("details", { className: "statistics-fold", attrs: { name: FOLDS, ...(open ? { open: "" } : {}) } }, el("summary", { className: "heading" }, label), contents);
 }
 
 function championCard(champion: ChampionModel, { look, pictures }: CampSetting): HTMLElement {
@@ -78,7 +78,7 @@ function championCard(champion: ChampionModel, { look, pictures }: CampSetting):
     "figure",
     { className: "champion", attrs: { "data-testid": "champion" } },
     pictureSlot("champion-figure", (room) => pictures.fighter(look, champion, false, room), () => figureSvg(figure, STAND_IN_HEIGHT)),
-    el("figcaption", {}, el("span", { className: "eyebrow" }, title), el("strong", { className: "fell champion-name" }, name), el("span", {}, damage), detail && el("span", { className: "muted small" }, detail)),
+    el("figcaption", {}, el("span", { className: "eyebrow" }, title), el("strong", { className: "heading champion-name" }, name), el("span", {}, damage), detail && el("span", { className: "muted small" }, detail)),
   );
 }
 

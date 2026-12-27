@@ -231,7 +231,7 @@
   text-align: center;
 }
 
-/* The sheets as pixel art: paper and prints in the art pixels of the camp behind them (12px is a whole number of those, whether 2, 3 or 4 wide). Letters of that size would be too large to fit, so they are in finer pixels, as large as the sheet has room for: a font looks sharp only at a whole number (or, where that is too few to choose from, a whole and a half) of page pixels to each of its own, of which there are 21 to the size of a name's font, and 18.667 to that of the others. */
+/* The sheets as pixel art: paper and prints in the art pixels of the camp behind them (12px is a whole number of those, whether 2, 3 or 4 wide). Letters of that size would be too large to fit, so they are in finer pixels, as large as the sheet has room for: a font looks sharp only at a whole number (or, where that is too few to choose from, a whole and a half) of page pixels to each of its own, of which there are 22 to the size of the quill's. */
 .quest-place:has(.in-pixels) {
   --width: round(down, var(--room), 12px);
   --name-pixel: round(down, calc(var(--width) / 144), 0.5px);
@@ -241,9 +241,9 @@
   transform: translateY(round(calc(var(--drop) * var(--width)), 1px));
 }
 .quest-sheet.in-pixels {
-  --quill: var(--pixel-print);
-  font-size: calc(18.667 * var(--word-pixel, 1px));
-  line-height: calc(20 * var(--word-pixel, 1px));
+  --quill: var(--pixel-quill);
+  font-size: calc(22 * var(--word-pixel, 1px));
+  line-height: calc(21 * var(--word-pixel, 1px));
 }
 /* Small print is no smaller here, nor bold: either would blur its pixels. */
 .quest-sheet.in-pixels :is(.quest-intel, .quest-guard-groups, .bill-part, .bill-kept) {
@@ -263,16 +263,15 @@
   mix-blend-mode: normal;
 }
 .in-pixels h2 {
-  font-family: var(--pixel-quill);
   margin-inline: calc(-1.5 * var(--part, 0px));
-  font-size: calc(21 * var(--name-pixel, 1.5px));
-  line-height: calc(17 * var(--name-pixel, 1.5px));
+  font-size: calc(22 * var(--name-pixel, 1.5px));
+  line-height: calc(18 * var(--name-pixel, 1.5px));
 }
 .in-pixels .quest-prize {
   margin-inline: calc(-1.5 * var(--part, 0px));
-  font-size: calc(18.667 * var(--prize-pixel, 1.5px));
+  font-size: calc(22 * var(--prize-pixel, 1.5px));
   font-weight: 400;
-  line-height: calc(17 * var(--prize-pixel, 1.5px));
+  line-height: calc(22 * var(--prize-pixel, 1.5px));
 }
 .quest-sheet.in-pixels:not(.quest-details)::before {
   top: 12px;

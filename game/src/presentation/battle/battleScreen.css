@@ -57,7 +57,7 @@
   white-space: nowrap;
 }
 .battle-title {
-  font-family: var(--display);
+  font-weight: 600;
   font-size: 1.5rem;
   color: var(--gold);
 }
@@ -93,7 +93,7 @@
   clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
 }
 .side-title {
-  font-family: var(--display);
+  font-weight: 600;
   font-size: 1.3rem;
   color: var(--text);
 }

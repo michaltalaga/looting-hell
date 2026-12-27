@@ -51,13 +51,13 @@ export class SmoothSheets implements SheetDrawing {
   }
 
   strip(missions: readonly MissionCardModel[], pictures: MissionPictures): Promise<SheetStrip | null> {
-    return paintedStrip(missions, pictures, this, { ...SMOOTH, fonts: { name: pageFont("--quill"), prize: pageFont("--quill") } }, this.tools);
+    return paintedStrip(missions, pictures, this, { ...SMOOTH, font: pageFont("--quill") }, this.tools);
   }
 }
 
 const INK = { black: "#22140c", red: "#8a1c0e" } as const;
 /** A sheet as `parchmentBoard.css` lays it out, at the size it has in a usual window. */
-const SMOOTH: Omit<SheetStyle, "fonts"> = {
+const SMOOTH: Omit<SheetStyle, "font"> = {
   wide: 274,
   pointsPerUnit: 1.4,
   margin: 25,
@@ -80,19 +80,19 @@ export async function paintedStrip(missions: readonly MissionCardModel[], pictur
       return picture ? tools.loadImage(picture) : Promise.resolve(null);
     })),
     tools.loadImage(style.sign.picture),
-    fontsReady(Object.values(style.fonts)),
+    fontReady(style.font),
   ]);
   const picture = paintSheets(missions, (_, index) => ({ paper: papers[index] as HTMLImageElement, print: prints[index] ?? null, sign }), style, tools.makeCanvas);
   return picture && { picture, hangs };
 }
 
 /** A font as the page's style sheet names it. */
-export function pageFont(name: string): string {
+export function pageFont(name: "--quill" | "--pixel-quill"): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "serif";
 }
 
-/** Waits for the fonts, but not for long: a sheet across the camp can be read in any. */
-async function fontsReady(fonts: readonly string[]): Promise<void> {
-  const loaded = Promise.all(fonts.map((font) => document.fonts?.load(`20px ${font}`))).catch(() => undefined);
+/** Waits for the font, but not for long: a sheet across the camp can be read in any. */
+async function fontReady(font: string): Promise<void> {
+  const loaded = Promise.resolve(document.fonts?.load(`20px ${font}`)).catch(() => undefined);
   await Promise.race([loaded, new Promise((resolve) => setTimeout(resolve, FONT_PATIENCE_MS))]);
 }
