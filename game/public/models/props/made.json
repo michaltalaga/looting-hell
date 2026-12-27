@@ -663,6 +663,30 @@
       "height": 1.15
     }
   },
+  "farmhouse": {
+    "shape": "grim_farmhouse",
+    "size": {
+      "width": 7.8,
+      "depth": 5.5,
+      "height": 2.33
+    }
+  },
+  "farmhouse-door": {
+    "shape": "grim_farmhouse_door",
+    "size": {
+      "width": 0.87,
+      "depth": 0.21,
+      "height": 2.06
+    }
+  },
+  "farmhouse-top": {
+    "shape": "grim_farmhouse_top",
+    "size": {
+      "width": 8.12,
+      "depth": 7.05,
+      "height": 5.37
+    }
+  },
   "feet-field": {
     "shape": "feet_field",
     "size": {

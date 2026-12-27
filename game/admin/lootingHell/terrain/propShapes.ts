@@ -226,6 +226,9 @@ const GRIM: readonly Option[] = [
   { id: "grim_cottage", label: "Thatched cottage, grim" },
   { id: "grim_crate", label: "Crate, grim" },
   { id: "grim_dead_tree", label: "Dead tree, grim" },
+  { id: "grim_farmhouse", label: "Farmhouse to go into, its lower half" },
+  { id: "grim_farmhouse_door", label: "Farmhouse to go into, its door" },
+  { id: "grim_farmhouse_top", label: "Farmhouse to go into, its roof" },
   { id: "grim_fence", label: "Fence, grim" },
   { id: "grim_haystack", label: "Haystack, grim" },
   { id: "grim_house", label: "House, grim" },
@@ -250,7 +253,7 @@ const GRIM: readonly Option[] = [
 ];
 const GRIM_IDS: ReadonlySet<string> = new Set(GRIM.map(({ id }) => id));
 
-/** Whether a shape is one of the grim ones, which `pipeline/scenery/` makes rather than props.py. */
+/** Whether a shape is one of the grim ones, in full quality, which `pipeline/scenery/` makes rather than props.py. */
 export const isGrim = (shape: string): boolean => GRIM_IDS.has(shape);
 
 /**

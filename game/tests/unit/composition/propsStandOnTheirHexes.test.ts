@@ -3,12 +3,13 @@ import { join } from "node:path";
 import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { obstaclesOf } from "../../../src/domain/battle/board";
-import { seenFrom } from "../../../src/domain/battle/footprint";
+import type { Obstacle } from "../../../src/domain/battle/board";
+import { seenFrom, spotOf } from "../../../src/domain/battle/footprint";
 import type { Point } from "../../../src/domain/battle/point";
 import type { PropDefinition } from "../../../src/domain/model/battlefield";
 import { grimId, isGrimId } from "../../../src/presentation/battle/grimScenery";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
-import { HexLattice } from "../../../src/rules/battle/hexLattice";
+import { HEX_SIZE, HexLattice } from "../../../src/rules/battle/hexLattice";
 import { HexSeating } from "../../../src/rules/battle/hexSeating";
 import { BATTLEFIELD } from "../../../src/themes/lootingHell/battlefield";
 
@@ -59,7 +60,7 @@ class Stood {
   }
 }
 
-/** The ground inside a model's walls too: a house is no way through, though its floor is empty. */
+/** The ground inside a model's walls too: a house nobody goes into is no way through, though its floor is empty. */
 function filled(outline: Stood, { width, depth }: PropDefinition["size"]): Stood {
   const [columns, rows] = [Math.ceil(width / CELL / 2) + 2, Math.ceil(depth / CELL / 2) + 2];
   const spot = (column: number, row: number): Point => ({ x: (column + 0.5) * CELL, z: (row + 0.5) * CELL });
@@ -80,7 +81,7 @@ function filled(outline: Stood, { width, depth }: PropDefinition["size"]): Stood
 }
 
 /** The ground a prop's model, or the pool or stream the game draws in it, stands over. */
-async function stoodBy({ id, size, liquids }: PropDefinition): Promise<Stood> {
+async function stoodBy({ id, size, liquids, house }: PropDefinition): Promise<Stood> {
   const outline = new Stood();
   const { meshes } = await library.get(`${id}.glb`);
   for (const mesh of meshes) {
@@ -102,18 +103,30 @@ async function stoodBy({ id, size, liquids }: PropDefinition): Promise<Stood> {
   for (const { width, depth } of liquids?.filter(({ form }) => form === "stream" || form === "pool") ?? []) {
     for (let x = CELL / 2 - width / 2; x < width / 2; x += CELL) for (let z = CELL / 2 - depth / 2; z < depth / 2; z += CELL) outline.add({ x, z });
   }
-  return filled(outline, size);
+  return house ? outline : filled(outline, size);
 }
+
+/** Where a prop turned like this stands when it is seated right in the middle of the board, and the hexes it closes there. */
+function seated(prop: PropDefinition, turn: number): { readonly at: Point; readonly closed: ReadonlySet<string> } {
+  const inTheMiddle = obstaclesOf(prop, MIDDLE, turn, 0);
+  const seatOf = (): Point => {
+    if (prop.house) return seating.seatsJoining({ at: MIDDLE, turn, ...prop.size }, openingsIn(inTheMiddle).map(({ footprint }) => footprint))[0]!.at;
+    const { footing } = inTheMiddle[0]!;
+    const seat = seating.seats(footing!)[0]!;
+    return { x: MIDDLE.x + seat.at.x - footing!.at.x, z: MIDDLE.z + seat.at.z - footing!.at.z };
+  };
+  const at = seatOf();
+  return { at, closed: new Set(obstaclesOf(prop, at, turn, 0).flatMap(({ footing }) => (footing ? lattice.under(footing) : [])).map(({ q, r }) => `${q} ${r}`)) };
+}
+
+const openingsIn = (obstacles: readonly Obstacle[]) => obstacles.filter(({ wall }) => wall && wall.kind !== "wall");
 
 /** Spots spread evenly over the room of a fighter in the middle of a hex. */
 const ROOM = Array.from({ length: 81 }, (_, index) => ({ x: ((index % 9) - 4) * 0.1, z: (Math.floor(index / 9) - 4) * 0.1 })).filter(({ x, z }) => Math.hypot(x, z) <= FIGHTER);
 
 /** Hexes a prop closes though nothing of it is there, and hexes it leaves open though a fighter there would stand in it, each with how much of that room it fills. */
 function wrongs(prop: PropDefinition, stood: Stood, turn: number): readonly string[] {
-  const [{ footing } = { footing: null }] = obstaclesOf(prop, MIDDLE, turn, 0);
-  const seat = seating.seats(footing!)[0]!;
-  const at = { x: MIDDLE.x + seat.at.x - footing!.at.x, z: MIDDLE.z + seat.at.z - footing!.at.z };
-  const closed = new Set(lattice.under(seat).map(({ q, r }) => `${q} ${r}`));
+  const { at, closed } = seated(prop, turn);
   const middle = lattice.axialAt(at);
   const near = [-3, -2, -1, 0, 1, 2, 3];
   return near.flatMap((dq) => near.map((dr) => ({ q: middle.q + dq, r: middle.r + dr }))).flatMap((hex) => {
@@ -134,5 +147,22 @@ describe("what blocks fighters", () => {
     const stood = await stoodBy({ ...prop, id });
     const found = (prop.hasFront ? TO_THE_PLAYER : seating.turns).flatMap((turn) => wrongs(prop, stood, turn));
     expect(PARTLY_EMPTY.has(id) ? found.filter((wrong) => wrong.startsWith("open")) : found).toEqual([]);
+  });
+});
+
+describe("a house fighters go into", () => {
+  const houses = BATTLEFIELD.props.filter(({ house }) => house);
+
+  it.each(houses.map((prop) => [prop.id, prop] as const))("has each door and window in the middle of the side that two hexes share, whichever way it is turned, with room on both sides of its doors: %s", (_, prop) => {
+    for (const turn of seating.turns) {
+      const { at, closed } = seated(prop, turn);
+      const openings = openingsIn(obstaclesOf(prop, at, turn, 0));
+      expect(openings.some(({ wall }) => wall!.kind === "door")).toBe(true);
+      for (const { footprint, wall } of openings) {
+        expect(lattice.joinsAt(footprint)).toBe(true);
+        const sides = [1, -1].map((way) => lattice.axialAt(spotOf(footprint, 0, way * (HEX_SIZE / 2))));
+        if (wall!.kind === "door") expect(sides.some(({ q, r }) => closed.has(`${q} ${r}`))).toBe(false);
+      }
+    }
   });
 });

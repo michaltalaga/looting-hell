@@ -1,0 +1,15 @@
+{
+  "id": "farmhouse-door",
+  "name": "Farmhouse, its door",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_farmhouse_door",
+  "size": {
+    "width": 0.87,
+    "depth": 0.21,
+    "height": 2.06
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null
+}

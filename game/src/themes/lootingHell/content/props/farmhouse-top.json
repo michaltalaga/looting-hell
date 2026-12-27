@@ -1,0 +1,15 @@
+{
+  "id": "farmhouse-top",
+  "name": "Farmhouse, its roof",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_farmhouse_top",
+  "size": {
+    "width": 8.12,
+    "depth": 7.05,
+    "height": 5.37
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null
+}

@@ -324,9 +324,9 @@ describe("the battlefield check", () => {
 
   it("finds each broken reference and impossible count", () => {
     const content = {
-      props: [propOf("crate"), { ...propOf("wall"), lineStart: "ghost" }, { ...propOf("fence"), lineStart: null }],
+      props: [propOf("crate"), { ...propOf("wall"), lineStart: "ghost" }, { ...propOf("fence"), lineStart: null }, { ...propOf("house"), house: { top: "ghost", door: "crate", walls: [] } }],
       terrains: [terrainOf({ layout: "maze", props: [{ prop: "ghost", count: { min: 1, max: 1 }, place: "spiral" }, { prop: "crate", count: { min: 3, max: 1 }, place: "scatter" }] })],
     };
-    expect(battlefieldProblems(content, new Set(["open"]), new Set(["scatter"]))).toHaveLength(5);
+    expect(battlefieldProblems(content, new Set(["open"]), new Set(["scatter"]))).toHaveLength(6);
   });
 });

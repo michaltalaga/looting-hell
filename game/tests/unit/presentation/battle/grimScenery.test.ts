@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { isGrim } from "../../../../admin/lootingHell/terrain/propShapes.ts";
-import { grimScenery } from "../../../../src/presentation/battle/grimScenery";
+import { grimScenery, isGrimId } from "../../../../src/presentation/battle/grimScenery";
 import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogue";
 
 const GAME = resolve(import.meta.dirname, "../../../..");
@@ -35,8 +35,9 @@ describe("the grim scenery", () => {
   });
 
   it("is of the plain props' own kinds, each about the size of the one it stands in for, so nothing on the board has to move", () => {
-    expect(grimProps.length).toBeGreaterThan(0);
-    for (const { id, size } of grimProps) {
+    const twins = grimProps.filter(({ id }) => isGrimId(id));
+    expect(twins.length).toBeGreaterThan(0);
+    for (const { id, size } of twins) {
       const plain = props.find((prop) => `grim-${prop.id}` === id)?.size;
       for (const side of ["width", "depth", "height"] as const) expect(Math.abs(size[side] - (plain?.[side] ?? Infinity)), `${id}'s ${side}`).toBeLessThanOrEqual(SPARE[side]);
     }

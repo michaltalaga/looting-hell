@@ -1,12 +1,12 @@
 import { uniqueId } from "../../editor/ids.ts";
 import { grimId, isGrimId } from "../../../src/presentation/battle/grimScenery.ts";
 import type { Cover, LiquidForm, LiquidKind, PropKind } from "../../../src/domain/model/battlefield.ts";
-import { idOf } from "../../editor/json.ts";
+import { idOf, textOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
 import { optionsOf } from "../../editor/schema.ts";
 import type { Collection, Field, Option } from "../../editor/schema.ts";
 import { BLANK_SOURCE, PICTURE_DRAFTS, sourceFields, sourceOf } from "../sources/modelSource.ts";
-import { PROP_SHAPES } from "./propShapes.ts";
+import { isGrim, PROP_SHAPES } from "./propShapes.ts";
 
 /** What a prop is, which a terrain's generator may use to place it: houses in rows, trees scattered. */
 export const PROP_KINDS: readonly (Option & { readonly plural: string })[] = Object.entries(
@@ -116,7 +116,24 @@ const LIQUIDS: Field = {
 };
 
 /** Whether a prop was made again in full quality, as the grim one that ordinary 3D shows in its place. */
-export const hasGrimTwin = (prop: JsonObject, props: readonly JsonObject[]): boolean => props.some((other) => idOf(other) === grimId(idOf(prop)));
+const hasGrimTwin = (prop: JsonObject, props: readonly JsonObject[]): boolean => props.some((other) => idOf(other) === grimId(idOf(prop)));
+
+/** Whether a prop has a model in full quality: its grim twin's, or its own where there never was a plain one. */
+export const isInFullQuality = (prop: JsonObject, props: readonly JsonObject[]): boolean => hasGrimTwin(prop, props) || isGrimOnItsOwn(prop);
+export const isGrimOnItsOwn = (prop: JsonObject): boolean => isGrimId(idOf(prop)) || isGrim(textOf(prop["shape"]));
+
+/** The parts of a house that fighters go into, which are props of their own; where its walls stand is given by its model. */
+const HOUSE: Field = {
+  kind: "group",
+  key: "house",
+  label: "A house to go into",
+  hidden: true,
+  optional: true,
+  fields: [
+    { kind: "ref", key: "top", label: "Its roof", collection: "props" },
+    { kind: "ref", key: "door", label: "Its doors", collection: "props" },
+  ],
+};
 
 /**
  * A thing that stands on a battlefield: a house, a barrel, a dead tree. Its size is what the rules
@@ -153,6 +170,7 @@ export const PROPS: Collection = {
       { kind: "color", key: "glow", label: "Glow", optional: true, beside: "made" },
       FIRES,
       LIQUIDS,
+      HOUSE,
       { kind: "ref", key: "lineStart", label: "In a line, begins with", collection: "props", none: "Nothing else", beside: "made" },
       { kind: "boolean", key: "hasFront", label: "Has a front (faces the player)", beside: "made" },
     ],

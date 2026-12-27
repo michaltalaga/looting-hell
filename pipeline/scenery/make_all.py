@@ -33,7 +33,7 @@ def make(record: dict) -> str:
 def main(wanted: list[str]) -> None:
     listing = MODELS / "made.json"
     made = json.loads(listing.read_text())
-    records = [json.loads(file.read_text()) for file in sorted(CONTENT.glob("grim-*.json"))]
+    records = [record for file in sorted(CONTENT.glob("*.json")) if (record := json.loads(file.read_text())).get("shape", "").startswith("grim_")]
     chosen = [record for record in records if (record["id"] in wanted if wanted else made.get(record["id"]) != made_from(record))]
     with ThreadPoolExecutor(AT_ONCE) as pool:
         for line in pool.map(make, chosen):

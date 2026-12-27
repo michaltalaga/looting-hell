@@ -7,17 +7,17 @@ from timber import beam, shingled
 from walls import FRONT, facing, lancet
 
 
-def thatch_roof(wide: float, deep: float, eave: float, ridge: float) -> list[Part]:
-    """Both slopes of a thatched roof, the ends of it, and the ridge pegged down with crossed sticks."""
+def thatch_roof(wide: float, deep: float, eave: float, ridge: float, holes: tuple[tuple[int, int], ...] = ((1, 11), (1, 12), (2, 11), (2, 12), (2, 13), (1, 13)), rafters: tuple[float, ...] = (0.45, 0.85, 1.25), tiers: int = 4, columns: int = 18) -> list[Part]:
+    """Both slopes of a thatched roof, the ends of it, and the ridge pegged down with crossed sticks. Its front slope has fallen in at the `holes`, where its `rafters` show, each so far to the right."""
     made = []
     for side in (-1, 1):
         # Seen from outside, its left end first.
         ends = (-wide, wide) if side < 0 else (wide, -wide)
         tops, feet = tuple((x, side * 0.02, ridge) for x in ends), tuple((x, side * deep, eave) for x in ends)
-        made += thatched(tops, feet, 0.30, seed=300 + side, holes=((1, 11), (1, 12), (2, 11), (2, 12), (2, 13), (1, 13)) if side < 0 else ())
+        made += thatched(tops, feet, 0.30, tiers, columns, 300 + side, holes=holes if side < 0 else ())
         slope = np.array((0, side * (ridge - eave), deep), np.float32)
         made += [verge((x, 0, ridge), (x, side * deep, eave), 0.30, slope / np.linalg.norm(slope), 310 + side) for x in (-wide, wide)]
-        made += [beam((x, side * 0.05, ridge - 0.05), (x + 0.03, side * (deep - 0.12), eave + 0.05), 0.11, 0.09, "charred", 320 + index, (0, 0, 1), ends=("sawn", "broken")) for index, x in enumerate((0.45, 0.85, 1.25))] if side < 0 else []
+        made += [beam((x, side * 0.05, ridge - 0.05), (x + 0.03, side * (deep - 0.12), eave + 0.05), 0.11, 0.09, "charred", 320 + index, (0, 0, 1), ends=("sawn", "broken")) for index, x in enumerate(rafters)] if side < 0 else []
     made.append(pole([(x, 0, ridge + 0.20) for x in np.linspace(-wide - 0.03, wide + 0.03, 8)], [0.21, 0.24, 0.22, 0.25, 0.21, 0.23, 0.25, 0.20], "thatch", 7, seed=330, rough=0.16))
     for index, x in enumerate(np.linspace(-wide + 0.35, wide - 0.35, 6)):
         made += [beam((x + side * 0.16, side * 0.40, ridge - 0.02), (x - side * 0.14, -side * 0.26, ridge + 0.70), 0.075, 0.065, "pale_wood", 340 + index * 2 + side, (1, 0, 0), ends=("sawn", "sharp"), cuts=0) for side in (-1, 1)]

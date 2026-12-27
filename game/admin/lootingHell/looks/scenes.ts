@@ -1,7 +1,7 @@
 import { TRIAL_FIGURES } from "../../../src/composition/trialFigures.ts";
 import type { FigureSet } from "../../../src/composition/trialFigures.ts";
 import { WHOLE } from "../../../src/presentation/battle/dressedFigure.ts";
-import { grimScenery, isGrimId } from "../../../src/presentation/battle/grimScenery.ts";
+import { grimScenery } from "../../../src/presentation/battle/grimScenery.ts";
 import { injured } from "../../../src/presentation/battle/injuredFigure.ts";
 import { trialFiguresFor3D, trialFiguresForPixels } from "../../../src/presentation/battle/trialFigure.ts";
 import type { TrialFigures } from "../../../src/presentation/battle/trialFigure.ts";
@@ -11,6 +11,7 @@ import type { JsonObject } from "../../editor/json.ts";
 import type { PanelView } from "../../editor/schema.ts";
 import type { Figure } from "../../stage/figure.ts";
 import { figureInGame, servedFrom } from "../gameFigures.ts";
+import { isGrimOnItsOwn } from "../terrain/props.ts";
 import { BODIES, bodyOf, heldInUse, holdingOnly } from "../wardrobe/bodies.ts";
 import { BODY_PART, dressedFigure, isInWardrobe, pieceOf } from "../wardrobe/figure.ts";
 import { figuresIn } from "../wardrobe/figures.ts";
@@ -267,8 +268,8 @@ export const propScene: Describe = (record, view, pixels) => {
   if (!best) return NOT_MADE;
   const surfaces = liquidsOf(record);
   const drawn = [{ model: best, scenery, surfaces }];
-  const pixelArt = isGrimId(id) || !plain || best === plain ? drawn : [{ ...drawn[0], label: GRIM_IN_PIXELS }, { model: plain, scenery, surfaces, label: PLAIN_IN_PIXELS }];
-  return { figures: [...drawn, ...scaleFigure(view)], alsoAs: { pixel: () => sideBySide([{ figures: pixelArt, notes: [] }, scaleFigureInPixels(view, pixels.pixel)]) }, simple: best === plain && !isGrimId(id), notes: [] };
+  const pixelArt = isGrimOnItsOwn(record) || !plain || best === plain ? drawn : [{ ...drawn[0], label: GRIM_IN_PIXELS }, { model: plain, scenery, surfaces, label: PLAIN_IN_PIXELS }];
+  return { figures: [...drawn, ...scaleFigure(view)], alsoAs: { pixel: () => sideBySide([{ figures: pixelArt, notes: [] }, scaleFigureInPixels(view, pixels.pixel)]) }, simple: best === plain && !isGrimOnItsOwn(record), notes: [] };
 };
 
 /** What is on a building's plot before anything is built there (`pipeline/camp/shapes.py`). */

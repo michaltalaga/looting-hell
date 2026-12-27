@@ -3,6 +3,7 @@ from collections.abc import Callable
 
 import carts
 import fair
+import farmhouse
 import fire
 import goods
 import graves
@@ -27,6 +28,9 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "grim_cottage": homes.cottage,
     "grim_crate": goods.crate,
     "grim_dead_tree": woods.dead_tree,
+    "grim_farmhouse": farmhouse.farmhouse,
+    "grim_farmhouse_door": farmhouse.farmhouse_door,
+    "grim_farmhouse_top": farmhouse.farmhouse_top,
     "grim_fence": yard.fence,
     "grim_haystack": yard.haystack,
     "grim_house": homes.house,

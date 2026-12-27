@@ -16,10 +16,10 @@
   "sound": "country",
   "props": [
     {
-      "prop": "cottage",
+      "prop": "farmhouse",
       "count": {
-        "min": 6,
-        "max": 8
+        "min": 5,
+        "max": 6
       },
       "place": "scatter"
     },
