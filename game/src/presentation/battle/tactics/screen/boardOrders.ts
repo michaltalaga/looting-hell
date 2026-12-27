@@ -1,0 +1,126 @@
+import type { TacticalBattle } from "../../../../application/battle/tactics/tacticalBattle";
+import type { BoardIntent, TacticalIntent } from "../../../../application/battle/tactics/tacticalIntent";
+import type { BattleFighterId } from "../../../../domain/battle/battleState";
+import { SHOWS_MORE } from "../../../dom/cameraKeys";
+import type { BattleViewport, BoardInput, KeyPress } from "../../battleViewport";
+import type { GridStage } from "../../boardStage";
+import type { CanvasBox } from "../../pickBox";
+import type { Floors } from "./floors";
+import type { Interludes } from "./interludes";
+
+/** What the mouse and the keys on the board are turned into orders with. */
+export interface OrdersFrom {
+  readonly viewport: BattleViewport<GridStage>;
+  /** The battle on the board, once there is one. */
+  readonly battle: () => TacticalBattle | null;
+  readonly interludes: Pick<Interludes, "isOpening" | "hasScreen">;
+  readonly floors: Pick<Floors, "inView" | "turn">;
+  /** Closes the card with a fighter's details; false if none is open. */
+  readonly closeDetails: () => boolean;
+  readonly emit: (intent: TacticalIntent) => void;
+}
+
+/** What the player asks for with the mouse and the keys on the board. */
+export class BoardOrders implements BoardInput {
+  readonly holdable = [SHOWS_MORE];
+  private readonly from: OrdersFrom;
+  /** Whose portrait the mouse is on. */
+  private portrait: BattleFighterId | null = null;
+  /** Whom the player had picked as the box being drawn was begun; null while none is. */
+  private pickedBefore: readonly BattleFighterId[] | null = null;
+
+  constructor(from: OrdersFrom) {
+    this.from = from;
+  }
+
+  /** Whether a box is being drawn round fighters. */
+  get isBoxing(): boolean {
+    return this.pickedBefore !== null;
+  }
+
+  /** The mouse is on somebody's portrait, or on nobody's any more. */
+  pointAtPortrait(fighterId: BattleFighterId | null): void {
+    this.portrait = fighterId;
+  }
+
+  click(x: number, y: number, add: boolean): void {
+    const pointing = this.pointingAt(x, y, add);
+    if (pointing) this.from.emit(pointing);
+  }
+
+  /** Boxes are drawn only while the band walks about freely. */
+  canBox(): boolean {
+    return !this.from.interludes.isOpening && this.from.battle()?.state.phase === "walking";
+  }
+
+  /** The box being drawn on the board picks whoever of the player's has their middle in it; as long as it is round nobody, those picked before stay so. */
+  boxed({ left, top, right, bottom }: CanvasBox): void {
+    const { viewport: { stage, width, height }, floors, emit } = this.from;
+    const battle = this.from.battle();
+    if (!battle) return;
+    const before = this.pickedBefore ??= [...battle.pickedNow];
+    const own = floors.inView.amongFighters(battle.shown.fighters).filter(({ sideId }) => sideId === battle.sideId);
+    const within = stage.screenSpots(own, width, height, "chest").filter(({ x, y }) => x >= left && x <= right && y >= top && y <= bottom);
+    const boxed = within.map(({ fighterId }) => fighterId);
+    emit({ type: "pickFighters", fighterIds: boxed.length > 0 ? boxed : before });
+  }
+
+  boxDone(kept: boolean): void {
+    if (!kept && this.pickedBefore) this.from.emit({ type: "pickFighters", fighterIds: this.pickedBefore });
+    this.pickedBefore = null;
+  }
+
+  /** Escape closes a fighter's card, or else calls off what was ordered ahead. Tab chooses the next fighter, with Shift the one before, and Ctrl and A picks everybody; any other key with Ctrl is the browser's. Page Up and Page Down turn to the floor above and below. Space stops time and has it go on while nobody fights; in a fight, Space or Enter ends the activation of the fighter acting. */
+  key({ code, shift, ctrl }: KeyPress): boolean {
+    const { emit, interludes, closeDetails } = this.from;
+    if (ctrl && code !== "KeyA") return false;
+    if (ctrl || code === "Tab") {
+      if (!interludes.hasScreen) emit(ctrl ? { type: "pickEverybody" } : { type: "nextFighter", back: shift });
+      return true;
+    }
+    if (code === "Escape") return closeDetails() || this.callOff();
+    if (code === "PageUp" || code === "PageDown") return this.turnFloor(code === "PageUp" ? 1 : -1);
+    if (code !== "Enter" && code !== "Space") return false;
+    const battle = this.from.battle();
+    if (battle?.state.phase === "walking") {
+      if (code === "Space") emit({ type: "pause", paused: !battle.isPaused });
+      return true;
+    }
+    emit({ type: "endActivation" });
+    return true;
+  }
+
+  /** What the mouse rests on, so that the board shows where a click would send them, or whose portrait it is on; nothing while the battle opens or ends. */
+  get considered(): BoardIntent | null {
+    if (this.from.interludes.hasScreen) return null;
+    if (this.portrait !== null) return { type: "pointAtFighter", fighterId: this.portrait };
+    const mouse = this.from.viewport.pointedAt;
+    return mouse && this.pointingAt(mouse.x, mouse.y);
+  }
+
+  /** Whoever points at a fighter of the board picks it, with Shift beside those picked already; at a door that, at the sign what it is over, and anywhere else on the board the spot there. */
+  private pointingAt(x: number, y: number, add = false): BoardIntent | null {
+    const { viewport } = this.from;
+    const battle = this.from.battle();
+    const goal = battle?.goalSign;
+    if (goal && viewport.isOnSign(x, y)) return { type: "pointAtCell", at: goal.at };
+    const picked = battle && viewport.stage.pick(x, y, viewport.width, viewport.height, battle.shown.fighters);
+    if (!picked) return null;
+    if ("fighterId" in picked) return { type: "pointAtFighter", fighterId: picked.fighterId, add };
+    if ("doorId" in picked) return { type: "pointAtDoor", doorId: picked.doorId };
+    return { type: "pointAtCell", at: picked.ground };
+  }
+
+  /** Calls off what was ordered ahead; false if nothing was. */
+  private callOff(): boolean {
+    const isOrderedAhead = this.from.battle()?.isOrderedAhead ?? false;
+    if (isOrderedAhead) this.from.emit({ type: "callOff" });
+    return isOrderedAhead;
+  }
+
+  private turnFloor(way: 1 | -1): boolean {
+    const { interludes, floors } = this.from;
+    const board = this.from.battle()?.shown.board;
+    return board !== undefined && !interludes.hasScreen && floors.turn(way, board);
+  }
+}
