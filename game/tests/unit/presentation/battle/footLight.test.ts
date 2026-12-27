@@ -51,6 +51,14 @@ describe("the light at fighters' feet", () => {
     expect(bound!.strength).toBeLessThan(full!.strength);
   });
 
+  it("stays weakly, in the enemy's colour, where one of them was last seen", () => {
+    const lights = new FootLights();
+    const [left, , full] = lights.follow({ state: battleOf([mine, foe]), atRest: new Set(), bound: [], lastSeen: [{ x: 2, z: 9 }], sideIndex: (sideId) => (sideId === "south" ? 0 : 1) }, STEP);
+    expect(left).toMatchObject({ at: { x: 2, z: 9 }, colour: full!.colour });
+    expect(left!.strength).toBeGreaterThan(0);
+    expect(left!.strength).toBeLessThan(full!.strength);
+  });
+
   it("goes out as they fall, whether they had acted or not", () => {
     const follow = lit();
     const [full] = follow(STEP);

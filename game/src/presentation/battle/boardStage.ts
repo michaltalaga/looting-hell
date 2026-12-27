@@ -20,6 +20,8 @@ export interface StageFrame {
   readonly atRest: ReadonlySet<BattleFighterId>;
   /** Where those who walk about freely are bound, marked on the ground. */
   readonly bound: readonly Point[];
+  /** Where enemies were last seen who are out of sight now, marked on the ground; nowhere unless told so. */
+  readonly lastSeen?: readonly Point[];
   /** Whether to see into every house, not only into those with somebody inside: their tops are off. */
   readonly looksInside?: boolean;
   readonly props: readonly PropDefinition[];

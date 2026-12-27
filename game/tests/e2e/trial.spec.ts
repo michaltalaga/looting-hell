@@ -34,6 +34,8 @@ const LIT_GROUND = 20_000;
 /** How many times as red as green and as blue a closed hex is at least when lit, which neither the brown ground nor the yellow light at the band's feet ever is, and pixels that must turn so. */
 const LIT_RED = 2.5;
 const LIT_CLOSED = 1_000;
+/** Pixels that turn as red at least once a guard in sight watches some of the ground in the small window. */
+const LIT_WATCHED = 1_000;
 /** The border of the hex the mouse points at is nearly white with a touch of blue: how bright its green is at least, from 0 to 255. How far round the mouse it is looked for in the small window, in pixels, and how many of them must be its at least. */
 const BORDER_GREEN = 150;
 const ROUND_THE_MOUSE = 60;
@@ -43,6 +45,8 @@ const DOWN_THEM = 8;
 const LIT_FIGHTER = 1.1;
 /** A battlefield with a guard who comes in sight a few steps up the field, and a click that sends the band there in the small window. */
 const GUARD = { seed: "seed=2", ahead: { x: 600, y: 150 } };
+/** The tag over an enemy's head: some of the band go by the same names. */
+const ENEMY_TAG = "[data-testid=fighter-tag][data-fighter^=rival]";
 /** How far from the middle of the board somebody the view has gone to may be, sideways, in pixels. */
 const NEAR_MIDDLE = 10;
 /** A box drawn round the first of the band and whoever stands beside them, from the tag over their head, and how far ahead of it they are sent, in pixels. */
@@ -505,21 +509,28 @@ test.describe("in a small window, which is drawn faster", () => {
     });
   }
 
-  test("the band stops as an enemy comes in sight, whom the view shows, and who is lit up under the mouse and attacked by a click", async ({ page }) => {
-    const battle = await openTrial(page, "&look=3d", GUARD.seed);
-    await page.mouse.click(GUARD.ahead.x, GUARD.ahead.y);
-    const news = page.getByTestId("news-line");
-    await expect(news).toContainText("in sight", ENEMY_TURN);
-    await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND, ENEMY_TURN);
-    await expect(battle).toHaveAttribute("data-phase", "walking");
-    await expect(page.getByTestId("hint")).toContainText("Click an enemy to attack");
-    const [name] = ((await news.textContent()) ?? "").split(" in sight");
-    const enemy = await expectToLightUp(page, await whereItStops(page, page.getByTestId("fighter-tag").filter({ hasText: name })));
+  for (const look of ["3d", "pixel-2"]) {
+    test(`the band and time stop as an enemy comes in sight, whom the view shows with the ground they watch, and who is lit up under the mouse and attacked by a click (${look})`, async ({ page }) => {
+      const battle = await openTrial(page, `&look=${look}`, GUARD.seed);
+      const unwatched = await groundLit(page);
+      await page.mouse.click(GUARD.ahead.x, GUARD.ahead.y);
+      const news = page.getByTestId("news-line");
+      await expect(news).toContainText("in sight", ENEMY_TURN);
+      await expect(page.getByTestId("turn")).toHaveText("Paused", ENEMY_TURN);
+      await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND);
+      await expect(battle).toHaveAttribute("data-phase", "walking");
+      await expect(page.getByTestId("hint")).toContainText("Click an enemy to attack");
+      await expect.poll(async () => (await groundLit(page)).red, DRAWN).toBeGreaterThan(unwatched.red + LIT_WATCHED);
+      const tag = page.locator(ENEMY_TAG);
+      const [name] = ((await news.textContent()) ?? "").split(/ and \d+ more| in sight/);
+      await expect(tag).toContainText(name);
+      const enemy = await expectToLightUp(page, await whereItStops(page, tag));
 
-    await page.mouse.click(enemy.x, enemy.y);
-    await expect(chips(page, "underWay")).not.toHaveCount(0, DRAWN);
-    await expect(battle).toHaveAttribute("data-phase", "fighting", ENEMY_TURN);
-  });
+      await page.mouse.click(enemy.x, enemy.y);
+      await expect(page.getByTestId("turn")).not.toHaveText("Paused", DRAWN);
+      await expect(battle).toHaveAttribute("data-phase", "fighting", ENEMY_TURN);
+    });
+  }
 
   test("a house is gone into by a click on its roof, which comes off while somebody is inside or left Alt is held", async ({ page }) => {
     await openTrial(page, "&place=open-country&mood=bright", HOUSE.seed);

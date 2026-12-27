@@ -1,14 +1,22 @@
 import { Mesh, VertexData } from "@babylonjs/core";
 import type { Material, Scene } from "@babylonjs/core";
 import type { TacticalHighlights } from "../../../../application/battle/tactics/tacticalBattle";
+import type { WatchedGround } from "../../../../domain/battle/noticing";
 import type { Footprint } from "../../../../domain/battle/footprint";
 import { seenFrom } from "../../../../domain/battle/footprint";
 import type { Point } from "../../../../domain/battle/point";
-import type { LatticeCell } from "../cellLattice";
-import { keyOf } from "../cellLattice";
+import type { LatticeCell, PatchCell } from "../cellLattice";
+import { keyOf, patchOf } from "../cellLattice";
 
 /** How a cell is lit: not at all, where to walk, whom to strike, who acts, looking the ground over, what is free to walk on and what is closed, and last what the player points at, to go there or to strike. */
 export const LIT = { none: 0, walk: 1, target: 2, acting: 3, open: 4, closed: 5, pointedWalk: 6, pointedStrike: 7 } as const;
+
+/** How guards watch a cell: they would hear somebody there, or see them. */
+export const WATCHED = { heard: 1, seen: 2 } as const;
+/** The number that says how a cell is lit has that in its lowest bits; from these on, whether it is watched, and a bit for each of its sides that the watched ground ends at. */
+export const WATCHED_FROM = 4;
+export const RIM_FROM = 6;
+const LIT_BITS = (1 << WATCHED_FROM) - 1;
 
 /** Where a cell's own numbers say how it is lit, and how many numbers it has. */
 const STATE = 1;
@@ -32,10 +40,14 @@ export class PixelCells {
   readonly mesh: Mesh;
   private readonly data: Float32Array;
   private readonly places: ReadonlyMap<string, number>;
+  private readonly corners: readonly Point[];
   private lit: number[] = [];
+  /** The watched ground as shown last, and what shows it: it stays the same one until it changes. */
+  private watched: { readonly ground: WatchedGround; readonly patch: readonly PatchCell[] } | null = null;
 
   /** The cells lie `lift` metres over the ground. */
   constructor(name: string, scene: Scene, material: Material, cells: readonly LatticeCell[], corners: readonly Point[], { coverAt, floorAt }: CellShows, lift = 0) {
+    this.corners = corners;
     this.mesh = new Mesh(name, scene);
     shapeOf(corners).applyToMesh(this.mesh);
     this.mesh.alwaysSelectAsActiveMesh = true;
@@ -53,19 +65,23 @@ export class PixelCells {
     if (floorAt) this.layFloors(cells.map(floorAt));
   }
 
-  /** Lights these cells, and puts out the rest. */
+  /** Lights these cells, and puts out the rest. A cell that is watched shows that under any other light. */
   light(highlights: TacticalHighlights): void {
     const before = this.lit;
     this.lit = [];
     for (const place of before) this.data[place * NUMBERS + STATE] = LIT.none;
-    const light = (cells: readonly Point[], state: number) => {
-      for (const cell of cells) {
-        const place = this.places.get(keyOf(cell));
-        if (place === undefined) continue;
-        this.data[place * NUMBERS + STATE] = state;
-        this.lit.push(place);
-      }
+    const show = (cell: Point, showing: (before: number) => number) => {
+      const place = this.places.get(keyOf(cell));
+      if (place === undefined) return;
+      const number = place * NUMBERS + STATE;
+      this.data[number] = showing(this.data[number] as number);
+      this.lit.push(place);
     };
+    const light = (cells: readonly Point[], state: number) => {
+      for (const cell of cells) show(cell, (so) => (so & ~LIT_BITS) | state);
+    };
+    const { seen } = highlights.watched;
+    this.patchOver(highlights.watched).forEach(({ at, rim }, index) => show(at, () => ((index < seen.length ? WATCHED.seen : WATCHED.heard) << WATCHED_FROM) | (rim << RIM_FROM)));
     // The ground first, so everything else shows over it.
     light(highlights.open, LIT.open);
     light(highlights.closed, LIT.closed);
@@ -78,6 +94,12 @@ export class PixelCells {
 
   dispose(): void {
     this.mesh.dispose();
+  }
+
+  /** The watched ground as a patch: first what is seen, then what is only heard. */
+  private patchOver(ground: WatchedGround): readonly PatchCell[] {
+    if (this.watched?.ground !== ground) this.watched = { ground, patch: patchOf([...ground.seen, ...ground.heard], this.corners) };
+    return this.watched.patch;
   }
 
   private layFloors(floors: readonly (Footprint | null)[]): void {

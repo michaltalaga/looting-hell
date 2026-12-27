@@ -2,7 +2,7 @@ import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Point } from "../../../../../src/domain/battle/point";
 import type { LatticeCell } from "../../../../../src/presentation/battle/babylon/cellLattice";
-import { keyOf, latticeOf } from "../../../../../src/presentation/battle/babylon/cellLattice";
+import { keyOf, latticeOf, patchOf } from "../../../../../src/presentation/battle/babylon/cellLattice";
 import { PixelCamera } from "../../../../../src/presentation/battle/babylon/pixel/pixelCamera";
 import { eyeColumns, eyeParts, shareSeen } from "../../../../../src/presentation/battle/babylon/pixel/pixelEyes";
 import { coverOf, COVERS } from "../../../../../src/presentation/battle/babylon/groundCover";
@@ -41,6 +41,15 @@ describe("the ground's cells", () => {
     expect(alone.cells).toHaveLength(space.cells.length);
     expect(alone.rim.length).toBe(grid.reduce((sum, cell) => sum + HEX_SIDES - space.neighbours(cell.at).length, 0));
     expect(lattice.rim.every(({ cell }) => cell.past === 2)).toBe(true);
+  });
+
+  it("make a patch with a line round it, along every side that no other of the patch lies beyond", () => {
+    const middle = grid.find((cell) => space.neighbours(cell.at).length === HEX_SIDES)!.at;
+    const sides = (rim: number) => rim.toString(2).replaceAll("0", "").length;
+    expect(patchOf([middle], lattice.corners).map(({ rim }) => sides(rim))).toEqual([HEX_SIDES]);
+    const [inside, ...round] = patchOf([middle, ...space.neighbours(middle)], lattice.corners);
+    expect(inside).toEqual({ at: middle, rim: 0 });
+    expect(round.map(({ rim }) => sides(rim))).toEqual(Array(HEX_SIDES).fill(3));
   });
 });
 

@@ -1,0 +1,70 @@
+import { NullEngine, Scene } from "@babylonjs/core";
+import type { Mesh } from "@babylonjs/core";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { NOTHING_LIT } from "../../../../src/application/battle/tactics/tacticalBattle";
+import type { Point } from "../../../../src/domain/battle/point";
+import { CellOverlay } from "../../../../src/presentation/battle/babylon/cellOverlay";
+import { HexSpace } from "../../../../src/rules/battle/hexSpace";
+import { boardOf } from "../../support/battleFixtures";
+
+const HEX_SIDES = 6;
+const space = new HexSpace(boardOf());
+const middle = space.cellAt({ x: 10, z: 10 }) as Point;
+const round = space.neighbours(middle);
+
+let engine: NullEngine;
+let scene: Scene;
+let overlay: CellOverlay;
+
+beforeEach(() => {
+  engine = new NullEngine();
+  scene = new Scene(engine);
+  overlay = new CellOverlay(scene);
+});
+
+afterEach(() => {
+  scene.dispose();
+  engine.dispose();
+});
+
+const meshNamed = (name: string) => scene.getMeshByName(name) as Mesh;
+const drawn = (name: string) => meshNamed(name).thinInstanceCount;
+
+describe("the ground that guards watch, in 3D", () => {
+  it("is tinted whole, inside one line round all of it", () => {
+    overlay.draw(space, { ...NOTHING_LIT, watched: { seen: [middle], heard: [] } });
+    expect([drawn("watched ground"), drawn("watched line")]).toEqual([1, HEX_SIDES]);
+    overlay.draw(space, { ...NOTHING_LIT, watched: { seen: [middle, ...round.slice(1)], heard: round.slice(0, 1) } });
+    expect([drawn("watched ground"), drawn("watched line")]).toEqual([1 + HEX_SIDES, 3 * HEX_SIDES]);
+    overlay.draw(space, NOTHING_LIT);
+    expect([drawn("watched ground"), drawn("watched line")]).toEqual([0, 0]);
+  });
+
+  it("has its line along the very sides that lead out of it", () => {
+    overlay.draw(space, { ...NOTHING_LIT, watched: { seen: [middle, ...round.slice(1)], heard: [] } });
+    // The only side of the one in the middle with none beyond it is the one to the neighbour left out.
+    const out = round[0] as Point;
+    const line = meshNamed("watched line");
+    const [x, y, z] = middleOf(line);
+    const places = line.thinInstanceGetWorldMatrices().filter((matrix) => Math.hypot(matrix.m[12] - middle.x, matrix.m[14] - middle.z) < 0.01);
+    expect(places).toHaveLength(1);
+    const { m } = places[0]!;
+    const at = { x: x * m[0] + y * m[4] + z * m[8] + m[12], z: x * m[2] + y * m[6] + z * m[10] + m[14] };
+    expect(Math.hypot(at.x - (middle.x + out.x) / 2, at.z - (middle.z + out.z) / 2)).toBeLessThan(0.1);
+  });
+
+  it("lies there on another board as on the first", () => {
+    const watched = { seen: [middle], heard: [] };
+    overlay.draw(space, { ...NOTHING_LIT, watched });
+    overlay.draw(new HexSpace(boardOf()), { ...NOTHING_LIT, watched });
+    expect(drawn("watched ground")).toBe(1);
+  });
+});
+
+/** The middle of what a mesh really draws: the corners its triangles name. */
+function middleOf(mesh: Mesh): readonly [number, number, number] {
+  const positions = mesh.getVerticesData("position") as ArrayLike<number>;
+  const corners = [...new Set(mesh.getIndices() as ArrayLike<number> as number[])];
+  const mean = (axis: number) => corners.reduce((sum, corner) => sum + (positions[corner * 3 + axis] as number), 0) / corners.length;
+  return [mean(0), mean(1), mean(2)];
+}

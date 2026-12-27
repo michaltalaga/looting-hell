@@ -3,9 +3,11 @@ import { readFileSync } from "node:fs";
 import { InternalTexture, InternalTextureSource, NullEngine } from "@babylonjs/core";
 import type { Mesh, Scene } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { TacticalHighlights } from "../../../../../src/application/battle/tactics/tacticalBattle";
 import { NOTHING_LIT } from "../../../../../src/application/battle/tactics/tacticalBattle";
 import type { BattleFighter, BattleState } from "../../../../../src/domain/battle/battleState";
 import type { Board } from "../../../../../src/domain/battle/board";
+import type { WatchedGround } from "../../../../../src/domain/battle/noticing";
 import type { Point } from "../../../../../src/domain/battle/point";
 import type { PixelView } from "../../../../../src/presentation/battle/babylon/pixel/pixelCanvas";
 import { FLAT, PERSPECTIVE } from "../../../../../src/presentation/battle/babylon/pixel/pixelLens";
@@ -193,6 +195,30 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     expect(pointedAt("walk")).toHaveLength(2);
     expect(pointedAt("walk")).not.toEqual(expect.arrayContaining(walkAlone));
     expect(pointedAt("walk")).not.toEqual(pointedAt("strike"));
+  });
+
+  it("shows the ground that guards watch, seen and heard apart, with its rim, and still under any other light", async () => {
+    const space = new HexSpace(BOARD);
+    await show(frameOf([]));
+    const watching = (watched: WatchedGround, more: Partial<TacticalHighlights> = {}) => {
+      stage.drawCells(space, { ...DARK, watched, ...more });
+      return [litIn("cells"), new Set(lightsIn("cells")).size];
+    };
+    const middle = space.cells.find((cell) => space.neighbours(cell).length === 6) as Point;
+    const round = space.neighbours(middle);
+    // The one in the middle has no rim, each other one a rim of its own.
+    expect(watching({ seen: [middle, ...round], heard: [] })).toEqual([7, 7]);
+    expect(watching({ seen: [middle], heard: [] })).toEqual([1, 1]);
+    const [seen] = lightsIn("cells");
+    watching({ seen: [], heard: [middle] });
+    const [heard] = lightsIn("cells");
+    expect(heard).not.toBe(seen);
+    watching({ seen: [middle], heard: [] }, { walks: [middle] });
+    const [walked] = lightsIn("cells");
+    expect(walked).not.toBe(seen);
+    stage.drawCells(space, { ...DARK, walks: [middle] });
+    expect(lightsIn("cells")).not.toContain(walked);
+    expect(watching({ seen: [], heard: [] })).toEqual([0, 0]);
   });
 
   it("draws the board's river, and the light of the cells under it on top of it", async () => {

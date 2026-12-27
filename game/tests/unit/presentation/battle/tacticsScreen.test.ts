@@ -17,21 +17,22 @@ import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogu
 import { modelPath } from "../../../../src/presentation/battle/modelCatalogue";
 import type { BoardLook } from "../../../../src/presentation/battle/boardLook";
 import type { Sight } from "../../../../src/presentation/battle/boardSight";
+import { SightKeeper } from "../../../../src/presentation/battle/boardSight";
 import { figureOf } from "../../../../src/presentation/battle/fighterFigure";
 import { GridBattleStage } from "../../../../src/presentation/battle/babylon/gridBattleStage";
 import { TacticsScreen } from "../../../../src/presentation/battle/tactics/tacticsScreen";
 import { tinyFigure } from "../../admin/stage/tinyModels";
 import { context, mustered } from "../../support/fixtures";
-import { begin, meet, playOn, unbeatableBand } from "../../support/playedBattle";
+import { begin, meet, NOBODY_IN_SIGHT, playOn, unbeatableBand } from "../../support/playedBattle";
 
 /** Every body is the tiny figure; nothing else has a model, so props are stand-ins. */
 const modelUrl: ModelUrl = (collection, id) => (collection === "bodies" ? modelPath(collection, id) : null);
 const read = (url: string) => (url.startsWith("models/bodies/") ? Promise.resolve(tinyFigure()) : Promise.reject(new Error("no such file")));
-const lookNamed = (id: string): BoardLook => ({
+const lookNamed = (id: string, sights?: SightKeeper): BoardLook => ({
   id,
   name: id,
   picture: null,
-  stage: (engine) => new GridBattleStage(engine, read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), ground: slabGround((board) => new HexSpace(board)), atmosphere: stillAir }),
+  stage: (engine) => new GridBattleStage(engine, read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), ground: slabGround((board) => new HexSpace(board)), atmosphere: stillAir, sights }),
   figureOf: ({ look, fitOf }) => (look ? figureOf(look, modelUrl, fitOf) : null),
   portraitOf: ({ body }) => (id === "bare" ? null : `${id}/${body}.webp`),
 });
@@ -45,13 +46,13 @@ let tactics: ComposedTactics;
 let reports: BattleReport[];
 
 /** Opens a battle on a page of its own. */
-function open(more: Partial<TacticsHost> = {}): void {
+function open(more: Partial<TacticsHost> = {}, look = LOOKS[0] as BoardLook): void {
   root = document.createElement("div");
   document.body.append(root);
-  screen = new TacticsScreen(root, () => new NullEngine(), LOOKS[0] as BoardLook);
+  screen = new TacticsScreen(root, () => new NullEngine(), look);
   const ctx = context();
   reports = [];
-  tactics = composeTactics({ roster: previewMuster(ctx, mustered(ctx)).roster, view: screen, random: new SeededRandom(2), finish: (report) => reports.push(report), ...more });
+  tactics = composeTactics({ roster: previewMuster(ctx, mustered(ctx)).roster, view: screen, random: new SeededRandom(NOBODY_IN_SIGHT), finish: (report) => reports.push(report), ...more });
   screen.connect(tactics);
   tactics.battle.start();
   const canvas = root.querySelector("canvas") as HTMLCanvasElement;
@@ -507,6 +508,31 @@ describe("the hex battle's screen", () => {
     const spot = onScreen(freeSpot());
     click(spot.x, spot.y);
     expect(own().some(({ route }) => route.length > 0)).toBe(true);
+  });
+
+  it("waits under its opening, and then looks at whoever comes in sight at once", async () => {
+    close();
+    const start: Sight = { aim: { x: 18, z: 4 }, yaw: 0, pitch: 1, metresHigh: 10 };
+    open({}, lookNamed("near", new SightKeeper(() => start)));
+    screen.openWith({ place: "", random: new SeededRandom(1), frames: { next: () => {} }, still: false });
+    // Somebody of the enemy stands before the band, to be seen from the first moment on, and out of the view the battle opens with.
+    const { session } = tactics.battle["deps"];
+    const { space } = tactics;
+    const steps = (cell: Point) => Math.min(...own().map(({ at }) => space.distance(cell, at)));
+    const ahead = space.cells.filter((cell) => steps(cell) === 10).reduce((best, cell) => (cell.x > best.x ? cell : best));
+    const [enemy] = session.state.battle.fighters.filter(({ sideId }) => sideId !== tactics.battle.sideId) as [BattleFighter];
+    session["current"] = { ...session.state, battle: { ...session.state.battle, fighters: session.state.battle.fighters.map((one) => (one.id === enemy.id ? { ...one, at: ahead, facing: { x: 0, z: 1 } } : one)) } };
+    const clock = () => tactics.battle.state.battle.clock;
+    const before = clock();
+    await untilReady();
+    for (let frame = 0; frame < 20; frame += 1) screen.frame(0.1);
+    expect(clock()).toBe(before);
+    (root.querySelector('[data-testid="battle-opening"]') as HTMLElement).click();
+    for (let frame = 0; frame < 30; frame += 1) screen.frame(0.1);
+    expect(clock()).toBeGreaterThan(before);
+    expect(text("news-line")).toContain(enemy.name);
+    const { aim } = screen.stage.sight as Sight;
+    expect(Math.hypot(aim.x - ahead.x, aim.z - ahead.z)).toBeLessThan(Math.hypot(start.aim.x - ahead.x, start.aim.z - ahead.z));
   });
 
   it("ends with the last fall, then its splash, then the banner, and is left through the dark", async () => {

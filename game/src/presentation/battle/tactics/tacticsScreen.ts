@@ -175,17 +175,17 @@ export class TacticsScreen implements TacticalView {
     const scene = this.scene;
     if (!scene) return;
     const { battle } = scene;
-    // The battle waits while its end is being picked, so that nobody falls meanwhile.
-    if (!this.endTray.isOpen && !this.history.isOpen) battle.frame(seconds);
+    // The battle waits until its opening is over, or guards would walk by unseen under it, and while its end is being picked, so that nobody falls meanwhile.
+    if (!this.isOpening && !this.endTray.isOpen && !this.history.isOpen) battle.frame(seconds);
     battle.lookOverGround(this.viewport.isHeld(SHOWS_MORE));
     const shown = battle.shown;
     this.playOpening(seconds, shown.board);
     this.playEnding(seconds, shown.board);
-    // While the battle opens and ends, the camera has a way of its own.
-    if (!this.opening && !this.ending) this.eye.frame(seconds, this.viewport.stage, shown.fighters.filter(({ id }) => battle.selection.has(id)), this.viewport.width, this.viewport.height);
+    // While the battle ends, the camera has a way of its own; while it opens too, but then nobody new is looked at, as the battle waits.
+    if (!this.ending) this.eye.frame(seconds, this.viewport.stage, shown.fighters.filter(({ id }) => battle.selection.has(id)), this.viewport.width, this.viewport.height);
     scene.follow?.(shown);
     const state = this.look.boardAs ? { ...shown, board: this.look.boardAs(shown.board) } : shown;
-    this.viewport.stage.draw({ state, chosen: battle.selection, atRest: battle.atRest, bound: battle.bound, looksInside: this.viewport.isHeld(SHOWS_MORE) || this.ending !== null, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
+    this.viewport.stage.draw({ state, chosen: battle.selection, atRest: battle.atRest, bound: battle.bound, lastSeen: battle.lastSeenAt, looksInside: this.viewport.isHeld(SHOWS_MORE) || this.ending !== null, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
     battle.considers(this.considered());
     const { highlights, pointedFighter } = battle;
     this.viewport.lightUp(pointedFighter?.id ?? null, pointedFighter ? sideLight(battle.sideIndex(pointedFighter.sideId)) : "");
@@ -201,6 +201,11 @@ export class TacticsScreen implements TacticalView {
     const readiness = this.viewport.stage.isReady ? "ready" : "loading";
     if (this.element.getAttribute("data-state") !== readiness) this.element.setAttribute("data-state", readiness);
     this.element.toggleAttribute("data-expecting", this.viewport.stage.isExpecting);
+  }
+
+  /** Whether the battle's opening still plays, which nothing of the battle goes on under. */
+  private get isOpening(): boolean {
+    return this.opening !== null && this.opening.stage !== "over";
   }
 
   /** The opening's part of a frame, while there is one: `data-opening` says how far it is, and hides the panels until it is over. */
