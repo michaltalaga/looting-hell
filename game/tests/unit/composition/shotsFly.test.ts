@@ -17,6 +17,8 @@ import { sceneOfModels } from "../support/sceneOfModels";
 const FRAME = 1 / 60;
 const SPOT = { x: 10, z: 4 };
 const FAR = 9;
+/** How far apart two on neighbouring hexes stand, in metres. */
+const NEXT = 1.2;
 /** How near to where it should be a missile is, in metres: its hexes and its frames are no finer. */
 const NEAR = 0.5;
 /** A limb bent this far, in rows of its bends, is plainly seen to be. */
@@ -42,19 +44,20 @@ const { scene, library } = sceneOfModels(afterAll);
 const crowd = new FighterCrowd(scene, library);
 afterAll(() => crowd.dispose());
 
-/** A moment of a shot, in seconds from its start: what has just left the weapon, where arrows and bolts are to be seen, how far the weapon's limbs are bent, and which of its moves the shooter is in. */
+/** A moment of a shot, in seconds from its start: what has just left the weapon, where arrows and bolts are to be seen, how far the weapon's limbs are bent, how far the shooter has stepped toward the target, and which of its moves they are in. */
 interface Moment {
   readonly at: number;
   readonly loosed: readonly Loosed[];
   readonly missiles: readonly Vector3[];
   readonly bends: readonly number[];
+  readonly stepped: number;
   readonly clip: string;
 }
 
-/** Plays a shot to its end, and on until whoever shot stands idle again. */
-async function shotOf(look: FigureSet, figure: FighterFigure, weapon: Weapon, wounds: number): Promise<{ readonly blow: Blow; readonly moments: readonly Moment[] }> {
+/** Plays a shot at a target this far off to its end, and on until whoever shot stands idle again. */
+async function shotOf(look: FigureSet, figure: FighterFigure, weapon: Weapon, wounds: number, far = FAR): Promise<{ readonly blow: Blow; readonly moments: readonly Moment[] }> {
   const board = boardOf({});
-  const target = fighterOf("t", "north", { at: { x: SPOT.x, z: SPOT.z + FAR }, facing: { x: 0, z: -1 } });
+  const target = fighterOf("t", "north", { at: { x: SPOT.x, z: SPOT.z + far }, facing: { x: 0, z: -1 } });
   const idle = fighterOf("a", "south", { at: SPOT, facing: { x: 0, z: 1 } });
   const show = (fighter: BattleFighter, time: number) => crowd.draw([fighter, target], ({ id }) => (id === "a" ? figure : TRIAL_FIGURES[look](TARGET)), time, { board });
   crowd.draw([], () => null, 0);
@@ -64,7 +67,7 @@ async function shotOf(look: FigureSet, figure: FighterFigure, weapon: Weapon, wo
     await crowd.settled();
   }
   const moments: Moment[] = [];
-  let fighter = swinging(idle, target, 0, USUAL_PLAYBACK.strike(weapon, FAR));
+  let fighter = swinging(idle, target, 0, USUAL_PLAYBACK.strike(weapon, far));
   const blow = fighter.blow as Blow;
   for (let time = 0; time < blow.endsAt + AFTERWARDS; time += FRAME) {
     if (fighter.blow && !fighter.blow.landed && time >= blow.landsAt) {
@@ -73,9 +76,9 @@ async function shotOf(look: FigureSet, figure: FighterFigure, weapon: Weapon, wo
     }
     fighter = fighter.blow ? doneStriking(fighter, time) : fighter;
     show(fighter, time);
-    const { body, row } = crowd.poseOf("a", figure)!;
+    const { body, row, position } = crowd.poseOf("a", figure)!;
     const clip = [...body.clips].find(([, { start, end }]) => row >= start && row <= end)?.[0] ?? "";
-    moments.push({ at: time, loosed: crowd.loosed, missiles: missilesOf(figure), bends: bendsNow(), clip });
+    moments.push({ at: time, loosed: crowd.loosed, missiles: missilesOf(figure), bends: bendsNow(), stepped: position.z - SPOT.z, clip });
   }
   return { blow, moments };
 }
@@ -114,6 +117,13 @@ describe.each(LOOKS)("a shot in the look %s", (look) => {
     expect(way.z).toBeCloseTo(1);
     expect(from.z).toBeGreaterThan(SPOT.z + 0.3);
     expect(from.y).toBeGreaterThan(1);
+  });
+
+  it.each(SHOOTERS)("is made from where $id stands, however near the target is", async ({ figure, weapon }) => {
+    for (const hexes of [1, Math.sqrt(3), 2, 3]) {
+      const { moments } = await shotOf(look, TRIAL_FIGURES[look](figure)!, weapon, 0, hexes * NEXT);
+      expect(Math.max(...moments.map(({ stepped }) => stepped)), `${hexes} hexes off`).toBeLessThan(0.01);
+    }
   });
 
   it.each(SEEN)("takes $id's arrow or bolt from the weapon to the target, and into it where it wounds", async ({ figure, weapon }) => {

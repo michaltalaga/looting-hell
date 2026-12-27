@@ -357,7 +357,7 @@ export class FighterCrowd {
   /** How far toward the one it strikes a fighter stands, or back from it, so that what it holds lands there; it is back on its spot by the strike's end. */
   private strikingStep(shown: Shown, fighter: BattleFighter, reach: Reach, row: number, { timeLeft, elapsed }: { readonly timeLeft: number; readonly elapsed: number }): number {
     const distance = Math.hypot(fighter.facing.x, fighter.facing.z);
-    const smooth = steppedOn(shown.step, stepToStrike(distance, reach.furthest), timeLeft, elapsed);
+    const smooth = steppedOn(shown.step, stepToStrike(distance, reach.furthest, fighter.blow?.shot !== undefined), timeLeft, elapsed);
     // However long a weapon is and however soon it swings, it never comes out behind the target.
     return Math.min(smooth, furthestStep(distance, reach.byRow[row] ?? 0));
   }
