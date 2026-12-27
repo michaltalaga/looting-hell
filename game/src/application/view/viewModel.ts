@@ -179,9 +179,9 @@ export interface MissionOfferModel extends MissionCardModel {
   readonly action: ActionModel;
 }
 
-/** The band's last battle: how manieth it was, and who went, by their ids; 0, and nobody, for a band that has yet to fight. */
+/** The band's last battle, and who went, by their ids; null, and nobody, for a band that has yet to fight. */
 export interface LastBattle {
-  readonly number: number;
+  readonly id: string | null;
   readonly team: readonly string[];
 }
 

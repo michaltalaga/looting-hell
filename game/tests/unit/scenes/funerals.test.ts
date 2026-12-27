@@ -26,7 +26,7 @@ describe.each(LOOTING_HELL.warbandTypes)("as the dead of $id are buried, their g
     const { stage, plan, look, improvements, whereabouts, cast, litters, drawn } = campStageOf(warbandId, models, { still: () => false, seen: { dead: ids("d", dead - fell) } });
     const one = (id: string, index: number, about = {}) => fighter(id, { recruitId: recruits[index % recruits.length]!.id, ...about });
     // One of the band stayed in camp.
-    const lastBattle = where === "in the camp" ? YET_TO_FIGHT : { number: 1, team: [...ids("f", BAND - 1), ...ids("d", dead).slice(dead - fell)] };
+    const lastBattle = where === "in the camp" ? YET_TO_FIGHT : { id: "b1", team: [...ids("f", BAND - 1), ...ids("d", dead).slice(dead - fell)] };
     const all = ids("d", dead).map((id, index) => one(id, index + 1));
     const campWith = (buried: number, isHurt: (index: number) => boolean): CampSceneModel => quietCamp({
       buildings: improvements.map(({ id }) => building(id, 1)),

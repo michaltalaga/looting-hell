@@ -129,12 +129,12 @@ describe("camp screen", () => {
     expect(rows.find(({ name }) => name === "Old Trui")?.facts?.gear).toEqual(["Ladle"]);
   });
 
-  it("says who went to the last battle, and how manieth that was, once the band is home from it", () => {
-    expect(campModel(camp, ctx).lastBattle).toEqual({ number: 0, team: [] });
+  it("says who went to the last battle, and which that was, once the band is home from it", () => {
+    expect(campModel(camp, ctx).lastBattle).toEqual({ id: null, team: [] });
     const sent = mustered(ctx, camp);
     const home = run(run(sent, { type: "recordBattle", report: report(sent) }, ctx), { type: "enterCamp" }, ctx);
-    const { number, team } = campModel(home, ctx).lastBattle;
-    expect(number).toBe(1);
+    const { id, team } = campModel(home, ctx).lastBattle;
+    expect(id).toBe(home.lastAftermath!.reportId);
     expect(team.toSorted()).toEqual(home.lastAftermath!.fighters.map(({ fighterId }) => fighterId).toSorted());
     expect(team.length).toBeGreaterThan(0);
   });

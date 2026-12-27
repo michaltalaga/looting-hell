@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { backSince, fallenOf, fallenSince, isStillBrought, seenNow } from "../../../../../src/presentation/camp/onFoot/fallen";
+import { backSince, fallenBefore, fallenOf, fallenSince, isStillBrought, seenNow } from "../../../../../src/presentation/camp/onFoot/fallen";
 import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
 import { graveOf, hasOwnGrave, markerOf } from "../../../../../src/presentation/camp/road/cemetery";
-import { fighter } from "../campFixtures";
+import { NOTHING_SEEN } from "../../../../../src/presentation/camp/road/seenBand";
+import { fighter, YET_TO_FIGHT } from "../campFixtures";
 
 const lying = (id: string, x: number): Placement => ({ id, doing: "lie", x, z: 1, turn: 90 });
 const BAND = [fighter("a"), fighter("b", { recovering: true }), fighter("c", { recovering: true })];
@@ -10,15 +11,27 @@ const PLACES = { fighters: [lying("b", 1), lying("c", 2)] };
 
 describe("who comes home from a battle", () => {
   const team = ["a", "b", "y"];
-  const model = { band: BAND, dead: [fighter("y")], lastBattle: { number: 3, team } };
+  const model = { band: BAND, dead: [fighter("y")], lastBattle: { id: "third", team } };
+  const before = { ...NOTHING_SEEN, battles: new Set(["first", "second"]) };
 
   it("is everybody who went, where the band has fought since the player saw it last", () => {
-    expect(backSince({ battles: 2 }, model)).toEqual(team);
+    expect(backSince(NOTHING_SEEN, model)).toEqual(team);
+    expect(backSince(before, model)).toEqual(team);
+    expect(backSince(seenNow(model, before), { lastBattle: { id: "fourth", team: ["a"] } })).toEqual(["a"]);
   });
 
-  it("is nobody once that was seen, nor when the player has gone back to before a battle", () => {
-    expect(backSince(seenNow(model), model)).toEqual([]);
-    expect(backSince(seenNow(model), { lastBattle: { number: 2, team } })).toEqual([]);
+  it("is nobody once that was seen, nor when the player has gone back to after an earlier battle, or to before the first", () => {
+    const seen = seenNow(model, before);
+    expect(backSince(seen, model)).toEqual([]);
+    expect(backSince(seen, { lastBattle: { id: "second", team } })).toEqual([]);
+    expect(backSince(seen, { lastBattle: YET_TO_FIGHT })).toEqual([]);
+  });
+
+  it("is everybody who went to a battle fought again, whoever fell in it the first time too", () => {
+    const seen = seenNow(model, before);
+    const again = { ...model, lastBattle: { id: "third, again", team } };
+    expect(backSince(seen, again)).toEqual(team);
+    expect(fallenSince(fallenBefore(team, again), again, PLACES).map(({ id }) => id)).toEqual(["b", "y"]);
   });
 });
 

@@ -39,7 +39,7 @@ export function campModel(campaign: CampaignState, context: CampaignContext, { s
     tagline: skin.homeTagline,
     bandLabel: `${state.warband.fighters.length} of ${capacity} places`,
     ...bandRows(state, context, statuses),
-    lastBattle: { number: state.warband.battlesPlayed, team: state.lastAftermath?.fighters.map(({ fighterId }) => fighterId) ?? [] },
+    lastBattle: { id: state.lastAftermath?.reportId ?? null, team: state.lastAftermath?.fighters.map(({ fighterId }) => fighterId) ?? [] },
     hires: hireableRecruits(state, context).map((recruit) => hireModel(recruit, state, context)),
     improvements: rules.improvements().map((improvement) => improvementCard(improvement, improvementTools, state, context)),
     missions: missionsOffered(context, state).map((mission) => missionCard(mission, state, context)),

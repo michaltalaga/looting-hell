@@ -13,6 +13,8 @@ import type { CampStyles } from "./campStyles";
 import { Hiring } from "./hiring";
 import { PromptFold } from "./promptFold";
 import type { Room } from "./road/missionBoard";
+import { NOTHING_SEEN } from "./road/seenBand";
+import type { SeenBandMemory } from "./road/seenBand";
 import { Whereabouts } from "./road/whereabouts";
 import { SmallTalk } from "./smallTalk";
 import { StatusFold } from "./statusFold";
@@ -27,6 +29,8 @@ export interface CampScreenParts {
   readonly standIn: CampSceneMaker;
   /** Rolls what is only for show, such as what a smith is making. */
   readonly dice: RandomSource;
+  /** Keeps how the player saw the band last, also for when the page is loaded anew; without it, that is kept for as long as this page is open. */
+  readonly seen?: SeenBandMemory;
   /** What the camp opens with a card of. */
   readonly opensOn?: CampTarget | null;
   /** Told what happens in the camp before the player's eyes. */
@@ -90,7 +94,7 @@ export class CampScreen {
     this.parts = parts;
     this.typeEditor = parts.typeEditor && this.restingUnder(parts.typeEditor);
     this.missions = missions;
-    this.whereabouts = new Whereabouts(undefined, parts.dice.next());
+    this.whereabouts = new Whereabouts(parts.seen && { seen: parts.seen }, parts.dice.next());
     this.selected = parts.opensOn ?? null;
     this.stage = el("div", { className: "camp-stage" });
     this.hud = el("div", { className: "camp-hud" });
@@ -153,6 +157,8 @@ export class CampScreen {
     this.dropScene();
     // Back from a battle, the player comes in anew, and sees what has been built and who fell meanwhile.
     this.whereabouts = new Whereabouts(this.whereabouts, this.parts.dice.next());
+    // Whoever went comes home before the eyes of a player who saw the battle's end here, but never the camp before it.
+    this.whereabouts.seen.band ??= NOTHING_SEEN;
   }
 
   private dropScene(): void {
@@ -175,11 +181,11 @@ export class CampScreen {
 
   /** Shows the warband's camp, made the first time it is. */
   private ensureScene(model: CampScreenModel): void {
-    if (model.warbandType !== this.warband) {
+    if (this.warband !== null && model.warbandType !== this.warband) {
       this.dropScene();
       this.whereabouts = new Whereabouts(undefined, this.parts.dice.next());
-      this.warband = model.warbandType;
     }
+    this.warband = model.warbandType;
     if (!this.scene && !this.making) this.make(this.parts.styles.settingFor(model.warbandType));
     this.scene?.setShown(true);
     const shown = this.scene?.element ?? el("p", { className: "camp-loading muted" }, "Setting up camp…");

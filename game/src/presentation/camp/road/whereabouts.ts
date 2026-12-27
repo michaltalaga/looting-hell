@@ -2,19 +2,7 @@ import { NOBODY_YET } from "./arrangeBand";
 import type { BandArrangement } from "./arrangeBand";
 import type { BuildingWorks } from "./buildingWorks";
 import type { CampView } from "./campView";
-
-/** Who of a band is dead, and who is hurt, by their ids. */
-export interface Fallen {
-  readonly dead: ReadonlySet<string>;
-  readonly hurt: ReadonlySet<string>;
-}
-
-/** What the player saw of the band the last time they looked at the camp. */
-export interface SeenBand {
-  readonly fallen: Fallen;
-  /** How many battles it had fought. */
-  readonly battles: number;
-}
+import type { SeenBandMemory } from "./seenBand";
 
 /** Where everybody in the camp is, which a camp drawn anew, as in another style, begins with. */
 export class Whereabouts {
@@ -26,15 +14,15 @@ export class Whereabouts {
   readonly rounds = new Map<string, number>();
   /** What each building looked like when the player saw it last. */
   readonly buildings: Map<string, BuildingWorks>;
-  /** How the band was when the player saw it last; null for one who has yet to see it. */
-  seen: SeenBand | null;
+  /** How the band was when the player saw it last. */
+  readonly seen: SeenBandMemory;
   /** What this visit leaves to chance, such as which piece of iron lies on an anvil: a number from 0 to 1. */
   readonly chance: number;
 
   /** `before`: what the player saw of the camp before they left it for a battle. */
-  constructor(before?: Pick<Whereabouts, "buildings" | "seen">, chance = 0) {
+  constructor(before?: Partial<Pick<Whereabouts, "buildings" | "seen">>, chance = 0) {
     this.chance = chance;
     this.buildings = new Map(before?.buildings);
-    this.seen = before?.seen ?? null;
+    this.seen = before?.seen ?? { band: null };
   }
 }

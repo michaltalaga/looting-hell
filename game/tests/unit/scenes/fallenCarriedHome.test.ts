@@ -50,7 +50,7 @@ const edgesOf = ({ at }: Litter) => {
   return LITTER.long.flatMap((far) => [-LITTER.wide, LITTER.wide].map((aside) => ({ x: at.x + ahead.x * far + left.x * aside, z: at.z + ahead.z * far + left.z * aside })));
 };
 
-/** Brings a warband home from a battle all of it went to, and says what the fallen and whoever carries them walked into. */
+/** Brings a warband home from a battle that all who were well went to, and says what the fallen and whoever carries them walked into. */
 function homecomingOf(warband: (typeof LOOTING_HELL.warbandTypes)[number]) {
   const looks = campLooks().lookFor(warband.id);
   // One figure for all, as each is made ready on its own.
@@ -64,14 +64,15 @@ function homecomingOf(warband: (typeof LOOTING_HELL.warbandTypes)[number]) {
   /** Brings home the last ones hurt and the last who fell of so many dead, the leader fit unless `everybody` has been hurt since before; says how many that is. It goes on until all of them are, and the camp is as it should be then. */
   const bringHome = async ({ level, hurt = 0, dead = 0, fell = 1, everybody = false }: { readonly level: number; readonly hurt?: number; readonly dead?: number; readonly fell?: number; readonly everybody?: boolean }, isAsItShould: (stage: CampStage) => boolean = () => true): Promise<number> => {
     carriers.clear();
-    const model = quietCamp({
+    const ids = (those: readonly { readonly id: string }[]) => those.map(({ id }) => id);
+    const camp = {
       buildings: improvements.map(({ id }) => building(id, level)),
       band: Array.from({ length: BAND }, (_, index) => fighter(`f${index}`, { recruitId, leader: index === 0, recovering: everybody || (index > 0 && index <= hurt) })),
       dead: Array.from({ length: dead }, (_, index) => fighter(`d${index}`, { recruitId })),
-      lastBattle: { number: 1, team: [...Array.from({ length: BAND }, (_, index) => `f${index}`), ...Array.from({ length: fell }, (_, index) => `d${dead - 1 - index}`)] },
-    });
-    const ids = (those: readonly { readonly id: string }[]) => those.map(({ id }) => id);
-    const seen = { hurt: ids(everybody ? model.band : model.band.slice(0, Math.max(0, hurt + 1 - AT_ONCE))), dead: ids(model.dead.slice(0, Math.max(0, dead - fell))) };
+    };
+    const seen = { hurt: ids(everybody ? camp.band : camp.band.slice(1, Math.max(1, hurt + 1 - AT_ONCE))), dead: ids(camp.dead.slice(0, Math.max(0, dead - fell))) };
+    const team = ids([...camp.band, ...camp.dead]).filter((id) => !seen.hurt.includes(id) && !seen.dead.includes(id));
+    const model = quietCamp({ ...camp, lastBattle: { id: "b1", team } });
     const slides = new Slides();
     const { stage, plan, cast, litters, drawn } = campStageOf(warband.id, { scene, library }, { still: () => false, seen, figureOf: () => figure });
     stage.build(model.buildings);
