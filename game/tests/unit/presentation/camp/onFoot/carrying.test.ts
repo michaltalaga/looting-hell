@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APART, Carrying, movesOf, waitingOn } from "../../../../../src/presentation/camp/onFoot/carrying";
+import { APART, Carrying, LIES, movesOf, waitingOn } from "../../../../../src/presentation/camp/onFoot/carrying";
 import type { Route } from "../../../../../src/presentation/camp/onFoot/carrying";
 import type { Stance } from "../../../../../src/presentation/camp/onFoot/performer";
 import { RoundedWay } from "../../../../../src/presentation/camp/onFoot/roundedWay";
@@ -35,7 +35,7 @@ describe("two who carry somebody on a stretcher", () => {
     for (const { front, rear, carried, litter } of looks) {
       expect(apart(front, rear)).toBeCloseTo(APART, 1);
       expect(Math.abs(apart(litter.at, front) + apart(litter.at, rear) - APART)).toBeLessThan(0.02);
-      expect(apart(carried, litter.at)).toBeLessThan(0.1);
+      expect(apart(carried, litter.at)).toBeCloseTo(LIES.aside);
     }
     for (const who of ["front", "rear", "carried"] as const) expect(jumps(looks.map((look) => look[who]))).toBeLessThan(JUMP);
   });

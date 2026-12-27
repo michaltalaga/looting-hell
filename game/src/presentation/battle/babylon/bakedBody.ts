@@ -1,10 +1,9 @@
 import { AnimationGroup, BakedVertexAnimationManager, Color3, Constants, Matrix, PBRMaterial, RawTexture, StandardMaterial, Texture, TransformNode, Vector3 } from "@babylonjs/core";
 import type { AssetContainer, Mesh, Node, Scene, Skeleton } from "@babylonjs/core";
-import { elbowRoomOf } from "./arms/elbowRoom";
 import type { Steps } from "./bitByBit";
 import { BodyRows } from "./bodyRows";
+import { fittingOf } from "./fitting";
 import { placeAnew } from "./placeAnew";
-import { sinkingOf } from "./sinking";
 
 /** Rows of the animation texture per second of animation, for a clip not asked for finer. */
 export const BAKE_FPS = 30;
@@ -88,7 +87,7 @@ export function sharedMesh(mesh: Mesh): SharedMesh {
 
 /**
  * Plays the clips asked for of a body's model, frame by frame, recording the bone matrices and each
- * socket's place, its arms held clear of the body, and all raised wherever it would be in the ground. Meshes that sit alike in the model share one
+ * socket's place, lying down with all of it where it lies, its arms held clear of the body, and all raised wherever it would be in the ground. Meshes that sit alike in the model share one
  * recording and one texture. It may be left for later after every row: the body isn't seen before it is done.
  */
 export function* bakeBody(url: string, container: AssetContainer, scene: Scene, wanted: ReadonlySet<string>, { lent = null, rates = new Map(), leftOut = new Set(), spare = 0 }: BakeOptions = {}): Steps<BakedBody> {
@@ -127,15 +126,12 @@ export function* bakeBody(url: string, container: AssetContainer, scene: Scene, 
   const joints = jointNodes.map(() => new Float32Array(3 * rowCount));
   const dressed = meshes.filter((mesh) => !leftOut.has(partName(mesh)));
   yield;
-  const makeElbowRoom = elbowRoomOf(skeleton, dressed);
-  yield;
-  const sinking = sinkingOf(skeleton, dressed);
+  const fit = fittingOf(skeleton, dressed);
   const moving = nodes.filter((node) => !meshes.includes(node as Mesh));
   const record = (row: number) => {
     placeAnew(moving);
-    makeElbowRoom();
+    const raised = new Vector3(0, fit(), 0);
     skeleton.prepare(true);
-    const raised = new Vector3(0, sinking(), 0);
     for (const [source, data] of boneData) {
       const mesh = meshes[source] as Mesh;
       data.set(skeleton.getTransformMatrices(mesh), row * floatsPerRow);

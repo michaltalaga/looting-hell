@@ -1,5 +1,6 @@
-import { Matrix, Quaternion, TransformNode, Vector3 } from "@babylonjs/core";
-import { placeAnew } from "../placeAnew";
+import { Vector3 } from "@babylonjs/core";
+import type { TransformNode } from "@babylonjs/core";
+import { BentBones, turnFrom } from "../bentBones";
 
 /** How much of its length an arm may reach over: a straight one has no side to bend to. */
 const STRAIGHTEST = 0.998;
@@ -15,16 +16,13 @@ export class Arm {
   private readonly upper: TransformNode;
   private readonly lower: TransformNode;
   private readonly hand: TransformNode;
-  /** Its bones and all that hangs from them, each after what it hangs from. */
-  private readonly hanging: readonly TransformNode[];
-  /** How its bones were turned before it was bent, and how that left them. */
-  private readonly turned = new Map<TransformNode, { readonly before: Quaternion; readonly after: Quaternion }>();
+  private readonly bones: BentBones;
 
   constructor(upper: TransformNode, lower: TransformNode, hand: TransformNode) {
     this.upper = upper;
     this.lower = lower;
     this.hand = hand;
-    this.hanging = [upper, ...upper.getDescendants(false).filter((node) => node instanceof TransformNode)];
+    this.bones = new BentBones(upper);
   }
 
   get shoulder(): Vector3 {
@@ -37,10 +35,7 @@ export class Arm {
 
   /** Takes back how it was bent last, for the bones that no move has turned since. */
   letBack(): void {
-    const left = [...this.turned].filter(([bone, { after }]) => bone.rotationQuaternion?.equals(after));
-    for (const [bone, { before }] of left) bone.rotationQuaternion = before;
-    this.turned.clear();
-    if (left.length > 0) this.placeBones();
+    this.bones.letBack();
   }
 
   /** The bend nearest to this one that its bones are long enough for, reaching over no more than this share of their length. */
@@ -62,27 +57,9 @@ export class Arm {
     const above = (this.upper.parent as TransformNode).getWorldMatrix();
     const upper = this.upper.getWorldMatrix().multiply(turnFrom(now.elbow.subtract(shoulder), elbow.subtract(shoulder)));
     const lower = this.lower.getWorldMatrix().multiply(turnFrom(now.wrist.subtract(now.elbow), wrist.subtract(elbow)));
-    this.turn(this.upper, upper, above);
-    this.turn(this.lower, lower, upper);
-    this.turn(this.hand, this.hand.getWorldMatrix(), lower);
-    this.placeBones();
+    this.bones.turn(this.upper, upper, above);
+    this.bones.turn(this.lower, lower, upper);
+    this.bones.turn(this.hand, this.hand.getWorldMatrix(), lower);
+    this.bones.place();
   }
-
-  /** Turns a bone so that it is turned as `world` says while what it hangs from is turned as `above` says. */
-  private turn(bone: TransformNode, world: Matrix, above: Matrix): void {
-    const before = bone.rotationQuaternion?.clone() ?? Quaternion.Identity();
-    const after = new Quaternion();
-    world.multiply(Matrix.Invert(above)).decompose(undefined, after);
-    this.turned.set(bone, { before, after });
-    bone.rotationQuaternion = after.clone();
-  }
-
-  private placeBones(): void {
-    placeAnew(this.hanging);
-  }
-}
-
-/** The shortest turn from one way to another. */
-function turnFrom(one: Vector3, other: Vector3): Matrix {
-  return Quaternion.FromUnitVectorsToRef(one.normalize(), other.normalize(), new Quaternion()).toRotationMatrix(new Matrix());
 }
