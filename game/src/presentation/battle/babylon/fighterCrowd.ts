@@ -16,9 +16,11 @@ import { ASIDE, BitByBit, IN_A_HURRY } from "./bitByBit";
 import type { Fall } from "./falls";
 import { FALLS, FallenBodies } from "./falls";
 import type { HeldModel } from "./heldModel";
-import { fitMatrix, heldModelOf } from "./heldModel";
-import { InstanceBatch } from "./instanceBatch";
+import { HeldModels } from "./heldModels";
+import type { InstanceBatch } from "./instanceBatch";
+import { InstanceBatches } from "./instanceBatches";
 import type { ModelLibrary } from "./modelLibrary";
+import { Readied } from "./readied";
 import { Flights } from "./shots/flights";
 import type { Loosed } from "./shots/loosed";
 import { mouthOf } from "./shots/loosed";
@@ -43,7 +45,6 @@ const PLAYED_ONCE = new Set([...FALLS, REELING, LOADING]);
 /** Clips that take a fighter along its way. */
 const STEPPED = new Set([CLIPS.walking, CLIPS.running]);
 const RATES = new Map([...STANDING_RATES, ...[...STEPPED].map((clip) => [clip, STEPS_RATE] as const)]);
-const FLOATS_PER_MATRIX = 16;
 const FLOATS_PER_POINT = 3;
 /** About so many of a body's points are enough to say what outline it has. */
 const OUTLINED_BY = 400;
@@ -127,13 +128,11 @@ export class FighterCrowd {
   private readonly library: ModelLibrary;
   private readonly isFar: FarTest;
   private readonly dress: FighterDress;
-  /** Each model's state: loading (a promise), ready, or null when it couldn't be read. */
-  private readonly bodies = new Map<string, BakedBody | Promise<unknown> | null>();
-  private readonly held = new Map<string, HeldModel | Promise<unknown> | null>();
-  private readonly batches = new Map<Mesh, InstanceBatch>();
+  private readonly bodies = new Readied<BakedBody>();
+  private readonly held: HeldModels;
+  private readonly batches = new InstanceBatches();
   private readonly shown = new Map<BattleFighterId, Shown>();
-  private readonly scratch = { place: new Matrix(), socket: new Matrix(), product: new Matrix() };
-  private readonly fits = new WeakMap<HeldPart, Matrix>();
+  private readonly scratch = { place: new Matrix(), product: new Matrix() };
   /** How far ahead of its spot each figure strikes, worked out at its first strike. */
   private readonly reaches = new WeakMap<FighterFigure, Reach>();
   private readonly strides = new Strides();
@@ -151,6 +150,7 @@ export class FighterCrowd {
     this.library = library;
     this.isFar = isFar;
     this.dress = dress;
+    this.held = new HeldModels(library, (mesh) => dress.held(mesh));
   }
 
   /** What has left fighters' weapons since the picture before the last. */
@@ -168,7 +168,7 @@ export class FighterCrowd {
     const elapsed = Math.max(0, time - this.lastTime);
     this.lastTime = time;
     this.left = [];
-    for (const batch of this.batches.values()) batch.begin();
+    this.batches.begin();
     const present = new Set<BattleFighterId>();
     const wanted = new Set<FighterFigure>();
     this.fallen.follow(lyingIn({ fighters, fallen }), (fighter) => this.bodyToFall(figureOf(fighter)), board?.obstacles ?? []);
@@ -186,8 +186,8 @@ export class FighterCrowd {
     }
     for (const id of this.shown.keys()) if (!present.has(id)) this.shown.delete(id);
     for (const fighter of fighters) this.shoot(fighter, fighters.find(({ id }) => id === fighter.blow?.targetId), figureOf, time);
-    for (const { part, placed } of this.flights.at(time, board ?? null)) this.drawThing(this.heldModel(part.model), placed);
-    for (const batch of this.batches.values()) batch.finish();
+    for (const { part, placed } of this.flights.at(time, board ?? null)) this.drawThing(this.held.get(part.model), placed);
+    this.batches.finish();
     this.wanted = [...wanted];
   }
 
@@ -241,7 +241,7 @@ export class FighterCrowd {
 
   /** Every body baked so far. */
   bakedBodies(): readonly BakedBody[] {
-    return [...this.bodies.values()].filter((body): body is BakedBody => body !== null && !(body instanceof Promise));
+    return this.bodies.made;
   }
 
   /** Whether anybody whom the last picture was to show, or what they hold, isn't ready yet. */
@@ -250,27 +250,24 @@ export class FighterCrowd {
   }
 
   get casters(): readonly AbstractMesh[] {
-    return [...this.batches.keys()];
+    return this.batches.meshes;
   }
 
   /** Whether a figure's body or anything it holds isn't ready yet. One that couldn't be read never will be, and isn't waited for. */
   lacks({ body, held }: FighterFigure): boolean {
-    const isComing = (state: unknown) => state === undefined || state instanceof Promise;
-    return isComing(this.bodies.get(body)) || held.some(({ model }) => isComing(this.held.get(model)));
+    return this.bodies.lacks(body) || held.some(({ model }) => this.held.lacks(model));
   }
 
   /** Resolves once every model asked for so far has loaded (or failed to), all of them made ready at once. */
   async settled(): Promise<void> {
-    const coming = [...this.bodies, ...this.held].flatMap(([url, state]) => (state instanceof Promise ? [{ url, state }] : []));
-    await Promise.allSettled(coming.map(({ url }) => this.library.get(url)));
+    await Promise.allSettled([...this.bodies.coming, ...this.held.coming].map((url) => this.library.get(url)));
     this.work.finish();
-    await Promise.allSettled(coming.map(({ state }) => state));
+    await Promise.all([this.bodies.settled(), this.held.settled()]);
   }
 
   dispose(): void {
     this.work.drop();
-    for (const batch of this.batches.values()) batch.mesh.dispose();
-    this.batches.clear();
+    this.batches.dispose();
   }
 
   private drawFighter({ fighter, fall }: Doing, figure: FighterFigure, body: BakedBody, time: number, elapsed: number): void {
@@ -307,12 +304,10 @@ export class FighterCrowd {
   /** What a fighter holds as it is drawn in this row of its body's moves, leaving out what is put away. */
   private inHand(figure: FighterFigure, body: BakedBody, row: number, place: Matrix): readonly InHand[] {
     return figure.held.flatMap((part): InHand[] => {
-      const model = this.heldModel(part.model);
+      const model = this.held.get(part.model);
       const socket = body.sockets.get(part.bone);
       if (!model || !socket || (part.loaded && !isLoaded(body, part.bone, row))) return [];
-      Matrix.FromArrayToRef(socket, row * FLOATS_PER_MATRIX, this.scratch.socket);
-      // The part's size and fit, in the socket's own axes, come between the part and the socket.
-      return [{ part, model, placed: this.fit(part, model).multiply(this.scratch.socket).multiply(place) }];
+      return [{ part, model, placed: this.held.inHand(part, model, socket, row, place) }];
     });
   }
 
@@ -392,74 +387,43 @@ export class FighterCrowd {
     const known = this.reaches.get(figure);
     if (known !== undefined) return known;
     const held = figure.held.filter(({ loaded }) => !loaded).flatMap((part) => {
-      const model = this.heldModel(part.model);
-      return model ? [{ bone: part.bone, corners: model.corners.map((corner) => Vector3.TransformCoordinates(corner, this.fit(part, model))) }] : [];
+      const model = this.held.get(part.model);
+      return model ? [{ bone: part.bone, corners: model.corners.map((corner) => Vector3.TransformCoordinates(corner, this.held.fit(part, model))) }] : [];
     });
     const reach = reachIn(body, CLIPS.striking, held, figure.held.find(({ loaded }) => loaded)?.bone);
     if (!this.lacks(figure)) this.reaches.set(figure, reach);
     return reach;
   }
 
-  /** A held part's size and fit, made once per part. */
-  private fit(part: HeldPart, model: HeldModel): Matrix {
-    let matrix = this.fits.get(part);
-    if (!matrix) {
-      matrix = fitMatrix(part, model.length);
-      this.fits.set(part, matrix);
-    }
-    return matrix;
-  }
-
   private batch(mesh: Mesh, animated: boolean): InstanceBatch {
-    let batch = this.batches.get(mesh);
-    if (!batch) {
-      batch = new InstanceBatch(mesh, { colours: animated, settings: animated });
-      this.batches.set(mesh, batch);
-    }
-    return batch;
+    return this.batches.of(mesh, { colours: animated, settings: animated });
   }
 
   /** Has a figure's body and what it holds loaded, unless they are already. */
   private askFor(figure: FighterFigure): void {
     this.body(figure);
-    for (const { model } of figure.held) this.heldModel(model);
+    for (const { model } of figure.held) this.held.ask(model);
   }
 
   /** The body somebody falls with: null while it is on its way, undefined where there is none to wait for. */
   private bodyToFall(figure: FighterFigure | null): BakedBody | null | undefined {
-    if (!figure || this.bodies.get(figure.body) === null) return undefined;
-    return this.body(figure);
+    const body = figure && this.askForBody(figure);
+    return body === "waiting" ? null : body ?? undefined;
   }
 
   private body(figure: FighterFigure): BakedBody | null {
-    const { body: url } = figure;
-    const found = this.bodies.get(url);
-    if (found === undefined) {
-      this.bodies.set(
-        url,
-        this.library.get(url).then(
-          async (container) => {
-            const body = await this.work.add(url, bakeBody(url, container, this.scene, PLAYED, { rates: RATES, leftOut: injuryMeshes(figure) }));
-            for (const part of body.parts) this.dress.body(part.mesh);
-            this.bodies.set(url, body);
-          },
-          () => this.bodies.set(url, null),
-        ),
-      );
-    }
-    return found && !(found instanceof Promise) ? found : null;
+    const body = this.askForBody(figure);
+    return body === "waiting" ? null : body;
   }
 
-  private heldModel(url: string): HeldModel | null {
-    const found = this.held.get(url);
-    if (found === undefined) {
-      const loading = this.library.get(url).then(
-        (container) => this.held.set(url, heldModelOf(container, (mesh) => this.dress.held(mesh))),
-        () => this.held.set(url, null),
-      );
-      this.held.set(url, loading);
-    }
-    return found && !(found instanceof Promise) ? found : null;
+  private askForBody(figure: FighterFigure): BakedBody | "waiting" | null {
+    const { body: url } = figure;
+    return this.bodies.ask(url, async () => {
+      const container = await this.library.get(url);
+      const body = await this.work.add(url, bakeBody(url, container, this.scene, PLAYED, { rates: RATES, leftOut: injuryMeshes(figure) }));
+      for (const part of body.parts) this.dress.body(part.mesh);
+      return body;
+    });
   }
 }
 
