@@ -119,7 +119,7 @@ const roadHeightNear = ({ x, z }: Vector3): number => {
 /** How many beds are put out. */
 const beds = () => drawn().transformNodes.filter((node) => node.name.startsWith("bed ") && !node.isDisposed()).length;
 /** What is lit up now, by what covers it. */
-const lit = () => [...scene.element.querySelectorAll<HTMLElement>(".camp-covering:is(.pointed, .selected, .all-lit *)")].map((covering) => covering.dataset["covers"]);
+const lit = () => [...scene.element.querySelectorAll<HTMLElement>(".covering:is(.pointed, .selected, .all-lit *)")].map((covering) => covering.dataset["covers"]);
 /** Where something laid over the picture is, in pixels: what covers a thing spans, and the spot a name hangs over. */
 const spotOf = ({ style }: HTMLElement) => {
   const [x = Number.NaN, y = Number.NaN] = [...style.transform.matchAll(/(-?[\d.]+)px/g)].map(([, pixels]) => Number(pixels));
@@ -244,7 +244,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     key("keydown", "AltLeft");
     await draw(1);
     expect(lit()).toEqual(expect.arrayContaining(["building smithy", "building healer", "fighter a", "fighter b", "villager porter", "grave x", "missions", "hire"]));
-    expect(lit()).toHaveLength(scene.element.querySelectorAll(".camp-covering").length);
+    expect(lit()).toHaveLength(scene.element.querySelectorAll(".covering").length);
     expect(rings()).toBe(0);
     key("keyup", "AltLeft");
     await draw(1);

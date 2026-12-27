@@ -6,6 +6,7 @@ import { isStanding } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
 import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import type { PropDefinition } from "../../../domain/model/battlefield";
+import type { Spot } from "../../dom/coverings";
 import type { Sight, SightKeeper } from "../boardSight";
 import { distanceFor, FIELD_OF_VIEW, HIGHEST_PITCH, isSamePlace, LEAST_HIGH, LOWEST_PITCH, mostHigh } from "../boardSight";
 import type { BoardStage, BodyPart, Picked, ScreenSpot, StageFrame } from "../boardStage";
@@ -18,7 +19,7 @@ import { spillOf } from "./blood/spill";
 import type { BoardGroundFactory } from "./boardGround";
 import { BoardView } from "./boardView";
 import { drawnWhole } from "./drawnWhole";
-import { FighterCrowd } from "./fighterCrowd";
+import { FighterCrowd, pointsOver } from "./fighterCrowd";
 import { farBySize } from "./fighterDetail";
 import type { FighterLight, FighterLightFactory } from "./fighterLight";
 import { FootPools } from "./footPools";
@@ -206,6 +207,10 @@ export class BattleStage implements BoardStage {
   /** Where these fighters' heads are on a canvas of this size. */
   screenSpots(fighters: readonly BattleFighter[], width: number, height: number, part: BodyPart = "head"): ScreenSpot[] {
     return fighters.map((fighter) => ({ fighterId: fighter.id, ...this.project(fighter.at, HEIGHTS[part], width, height) }));
+  }
+
+  spotsOver(fighterId: BattleFighterId, width: number, height: number): readonly Spot[] {
+    return pointsOver(this.crowd, fighterId, this.lastFrame).flatMap((point) => this.onPage(point, width, height) ?? []);
   }
 
   /** Moves the camera's aim across the board, in metres to its right and forward as the camera looks. */

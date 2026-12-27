@@ -1,12 +1,6 @@
 import { Vector3 } from "@babylonjs/core";
 import type { AbstractMesh } from "@babylonjs/core";
 
-/** A spot in the picture, in pixels. */
-export interface Spot {
-  readonly x: number;
-  readonly y: number;
-}
-
 /** A thing's outline is known from its furthest points in these directions, spread evenly all round: fewer do for a small thing, of which there may be many. */
 const DIRECTIONS = { large: spread(96), small: spread(24) } as const;
 
@@ -29,25 +23,6 @@ export function furthestOut(meshes: readonly AbstractMesh[], size: keyof typeof 
   }
   const points = furthest.filter(({ reach }) => reach > -Infinity).map(({ point: at }) => at);
   return points.filter((one, index) => points.findIndex((other) => other.equals(one)) === index);
-}
-
-/** The line drawn tight round these spots, from one of them to the next, with no dents (Andrew's monotone chain). */
-export function outlineOf(spots: readonly Spot[]): readonly Spot[] {
-  const sorted = spots.toSorted((one, other) => one.x - other.x || one.y - other.y);
-  const half = (along: readonly Spot[]) => {
-    const line: Spot[] = [];
-    for (const spot of along) {
-      while (line.length > 1 && turnAt(line.at(-2) as Spot, line.at(-1) as Spot, spot) <= 0) line.pop();
-      line.push(spot);
-    }
-    return line.slice(0, -1);
-  };
-  return [...half(sorted), ...half(sorted.toReversed())];
-}
-
-/** Which way the line from one spot over the next to a third turns: 0 for straight on. */
-function turnAt(from: Spot, over: Spot, to: Spot): number {
-  return (over.x - from.x) * (to.y - from.y) - (over.y - from.y) * (to.x - from.x);
 }
 
 /** This many directions spread evenly over a ball, along a spiral from its top to its bottom. */

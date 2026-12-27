@@ -22,6 +22,7 @@ import type { EndingScript } from "../ending/battleEnding";
 import { BattleEnding } from "../ending/battleEnding";
 import { EyeOnChosen } from "../eyeOnChosen";
 import type { FighterFigure } from "../fighterFigure";
+import { sideLight } from "../footLight";
 import type { CanvasBox } from "../pickBox";
 import type { OpeningScript } from "../opening/battleOpening";
 import { BattleOpening } from "../opening/battleOpening";
@@ -89,8 +90,8 @@ export class TacticsScreen implements TacticalView {
       hint: el("div", { className: "battle-hint-slot" }),
       banner: el("div", { className: "tactics-banner-slot" }),
     };
-    const { canvas, box, tags, frameRate } = this.viewport;
-    this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, box, tags, this.slots.bar, el("div", { className: "side-slot first" }, this.portraits.element), this.slots.hint, this.walkingSign.element, this.slots.banner, frameRate);
+    const { canvas, light, box, tags, frameRate } = this.viewport;
+    this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, light, box, tags, this.slots.bar, el("div", { className: "side-slot first" }, this.portraits.element), this.slots.hint, this.walkingSign.element, this.slots.banner, frameRate);
     root.append(this.element);
     this.viewport.attach({ click: (x, y, add) => this.clickAt(x, y, add), canBox: () => this.scene?.battle.state.phase === "walking", boxed: (area) => this.pickWithin(area), key: (press) => this.key(press), holdable: [SHOWS_MORE] });
   }
@@ -186,11 +187,12 @@ export class TacticsScreen implements TacticalView {
     const state = this.look.boardAs ? { ...shown, board: this.look.boardAs(shown.board) } : shown;
     this.viewport.stage.draw({ state, chosen: battle.selection, atRest: battle.atRest, bound: battle.bound, looksInside: this.viewport.isHeld(SHOWS_MORE) || this.ending !== null, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
     battle.considers(this.considered());
-    const { highlights } = battle;
+    const { highlights, pointedFighter } = battle;
+    this.viewport.lightUp(pointedFighter?.id ?? null, pointedFighter ? sideLight(battle.sideIndex(pointedFighter.sideId)) : "");
     this.viewport.stage.drawCells(scene.space, highlights);
     const { aims } = highlights;
     const aimAt = (fighter: BattleFighter) => aims.find((aim) => aim.fighterId === fighter.id);
-    const tagged = shown.fighters.filter((fighter) => battle.selection.has(fighter.id) || aimAt(fighter));
+    const tagged = shown.fighters.filter((fighter) => battle.selection.has(fighter.id) || fighter.id === pointedFighter?.id || aimAt(fighter));
     this.viewport.placeTags(tagged, (fighter) => `${fighter.name} ${fighter.woundsLeft}/${fighter.wounds} ${oddsLabel(aimAt(fighter))}`, (fighter) => {
       const aim = aimAt(fighter);
       return [`${fighter.name} `, woundMeter(fighter.woundsLeft, fighter.wounds), ...(aim ? [el("span", { className: "tag-odds", attrs: { "data-testid": "hit-chance", title: oddsTitle(aim) } }, oddsLabel(aim))] : [])];

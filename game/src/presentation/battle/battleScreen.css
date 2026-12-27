@@ -13,6 +13,10 @@
   outline: none;
   touch-action: none;
 }
+/* Fighters are small in the picture and stand in dark places: the light on whoever is pointed at is stronger than the camp's. */
+.battle-screen > .coverings {
+  --light: 1.4;
+}
 .battle-tags {
   position: absolute;
   inset: 0;

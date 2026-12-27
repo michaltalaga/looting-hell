@@ -224,6 +224,16 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     expect(stage.pick(5, HEIGHT - 5, WIDTH, HEIGHT, [])).toBeNull();
   });
 
+  it("knows where all of a fighter is seen, for the light on them, and nothing of one who isn't there", async () => {
+    const fighter = fighterOf("a", "south", { at: { x: 10, z: 6 } });
+    await show(frameOf([fighter]));
+    const [head] = stage.screenSpots([fighter], WIDTH, HEIGHT);
+    const spots = stage.spotsOver("a", WIDTH, HEIGHT);
+    expect(spots.length).toBeGreaterThan(2);
+    for (const { x, y } of spots) expect(Math.hypot(x - head!.x, y - head!.y)).toBeLessThan(HEIGHT / 4);
+    expect(stage.spotsOver("nobody", WIDTH, HEIGHT)).toEqual([]);
+  });
+
   it("leaves the view as another look left it", async () => {
     const far = fighterOf("far", "south", { at: { x: 18, z: 19 } });
     await show(frameOf([far]));

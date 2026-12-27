@@ -202,6 +202,33 @@ describe("the hex battle's screen", () => {
     expect(pointed()).toBeNull();
   });
 
+  it("lights up whoever the mouse is on, in the colour of their side, with their name over them, and nobody once it is gone", async () => {
+    begin(tactics.battle);
+    await untilReady();
+    const lit = root.querySelector('[data-testid="lit-fighter"]') as HTMLElement;
+    const names = () => [...root.querySelectorAll('[data-testid="fighter-tag"]')].map((tag) => tag.textContent ?? "");
+    const light = () => {
+      screen.frame(0.016);
+      return lit.classList.contains("pointed") ? lit.style.getPropertyValue("--glow") : null;
+    };
+    const colours = tactics.battle.shown.fighters.filter(({ activity }) => activity !== "down").flatMap((fighter) => {
+      const chest = chestOf(fighter);
+      if (!chest) return [];
+      mouse("pointermove", chest.x, chest.y);
+      const colour = light();
+      const { pointedFighter } = tactics.battle;
+      if (!pointedFighter) return [];
+      expect(names().some((name) => name.startsWith(pointedFighter.name))).toBe(true);
+      return [`${pointedFighter.sideId} ${colour}`];
+    });
+    // One colour for all of a side, another for the other's.
+    const [south, north] = ["south", "north"].map((side) => new Set(colours.filter((colour) => colour.startsWith(side)).map((colour) => colour.split(" ")[1])));
+    expect([south?.size, north?.size]).toEqual([1, 1]);
+    expect([...south!]).not.toEqual([...north!]);
+    mouse("pointerleave", 0, 0);
+    expect(light()).toBeNull();
+  });
+
   it("shows each of the band by a portrait as the battle is drawn, or by how their name begins, in the same place whatever becomes of them", () => {
     const portraits = () => [...root.querySelectorAll(".tactics-chip .portrait")].map((portrait) => portrait.querySelector("img")?.getAttribute("src") ?? portrait.textContent);
     const drawnAs = (look: string) => own().map((fighter) => `${look}/${screen["figureOf"](fighter)?.body}.webp`);

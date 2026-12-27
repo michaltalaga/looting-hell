@@ -121,7 +121,7 @@ async function brightnessAt(page: Page, things: readonly string[]): Promise<read
 async function expectToLightUp(page: Page, thing: string): Promise<string> {
   await atRest(covering(page, thing));
   await page.mouse.move(CORNER.x, CORNER.y);
-  const lit = scene(page).locator(".camp-covering.pointed");
+  const lit = scene(page).locator(".covering.pointed");
   await expect(lit).toHaveCount(0);
   const clip = await placeOf(page, thing);
   const [before = Number.NaN] = await brightnessAt(page, [thing]);

@@ -1,9 +1,10 @@
-import type { BattleFighter } from "../../domain/battle/battleState";
+import type { BattleFighter, BattleFighterId } from "../../domain/battle/battleState";
 import { hearHeldKeys, HeldKeys, movesCamera } from "../dom/cameraKeys";
 import type { CameraMove } from "../dom/cameraKeys";
 import { listenForClicks, restingMouse } from "../dom/clicks";
 import type { PointerPlace } from "../dom/dragging";
 import { listenForDrags } from "../dom/dragging";
+import { coverSpots } from "../dom/coverings";
 import { el } from "../dom/elements";
 import type { EngineFactory } from "./babylon/battleStage";
 import { retireEngine } from "./babylon/retireEngine";
@@ -47,6 +48,8 @@ export type StageFactory<Stage extends BoardStage> = (engine: ReturnType<EngineF
 export class BattleViewport<Stage extends BoardStage> {
   readonly canvas: HTMLCanvasElement;
   readonly tags: HTMLElement;
+  /** The light on whoever is pointed at, to lie right over the board. */
+  readonly light: HTMLElement;
   readonly frameRate: HTMLElement;
   /** The box being drawn on the board, to lie over it. */
   readonly box: HTMLElement;
@@ -57,6 +60,7 @@ export class BattleViewport<Stage extends BoardStage> {
   private readonly keys = new HeldKeys();
   private readonly hand: BoardHand;
   private readonly mouse: () => PointerPlace | null;
+  private readonly lit = el("div", { className: "covering", attrs: { "data-testid": "lit-fighter" } });
   private readonly stopListening: readonly (() => void)[];
   private input: BoardInput | null = null;
 
@@ -64,6 +68,7 @@ export class BattleViewport<Stage extends BoardStage> {
   constructor(makeEngine: EngineFactory, makeStage: StageFactory<Stage>, keysFrom?: GlobalEventHandlers) {
     this.canvas = el("canvas", { className: "battle-canvas", attrs: { "data-testid": "battlefield", tabindex: "0" } });
     this.tags = el("div", { className: "battle-tags" });
+    this.light = el("div", { className: "coverings", attrs: { "aria-hidden": "true" } }, this.lit);
     this.frameRate = el("div", { className: "frame-rate", attrs: { "data-testid": "frame-rate", title: "Frame rate" } });
     this.engine = makeEngine(this.canvas);
     this.shown = makeStage(this.engine);
@@ -151,6 +156,13 @@ export class BattleViewport<Stage extends BoardStage> {
       tag.style.left = `${spot.x}px`;
       tag.style.top = `${spot.y}px`;
     });
+  }
+
+  /** Lights up this fighter in this colour, as they are drawn now, and nobody else; nobody for null. */
+  lightUp(fighterId: BattleFighterId | null, colour = ""): void {
+    const isLit = coverSpots(this.lit, fighterId === null ? [] : this.stage.spotsOver(fighterId, this.width, this.height));
+    this.lit.classList.toggle("pointed", isLit);
+    this.lit.style.setProperty("--glow", colour);
   }
 
   dispose(): void {
