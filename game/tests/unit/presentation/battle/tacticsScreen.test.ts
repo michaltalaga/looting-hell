@@ -960,7 +960,7 @@ describe("the hex battle's screen", () => {
     const LAID_TO = 400;
     const laid = document.createElement("div");
     laid.getBoundingClientRect = () => new DOMRect(0, 0, WIDTH, LAID_TO);
-    screen.laidOver.push(laid);
+    screen.pagePanels.push(laid);
     await untilReady();
     meet(tactics.battle);
     for (let frame = 0; frame < 15; frame += 1) screen.frame(0.1);

@@ -37,7 +37,7 @@ composeCursor(document, { cursorSize });
 const sounds = composeSound(window, sound);
 const { screen } = battleScreen(root, { look, place: place.name, announce: battleSplashes(sounds)(), options: { pace, cursorSize, sound } });
 const choices = root.appendChild(el("div", { className: "trial-choices" }));
-screen.laidOver.push(choices);
+screen.pagePanels.push(choices);
 showIn(mood);
 const trial = composeTrial({
   fightersASide,
