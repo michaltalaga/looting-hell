@@ -506,6 +506,19 @@ describe("enterCamp", () => {
     expect(paid.funds).toBe(1000 - 12 - nextDue - (due - 8));
   });
 
+  it("adds what each fighter was owed to their own wage, in whatever order the rules list the wages, and forgets nobody they leave out", () => {
+    const mayken = fighterNamed(camp, "Fat Mayken").id;
+    const { upkeep } = ctx.ruleset;
+    const listed = { bill: upkeep.bill.bind(upkeep), wagesDue: (about: Parameters<typeof upkeep.wagesDue>[0]) => [...upkeep.wagesDue(about)].reverse().filter(({ fighterId }) => fighterId !== mayken) };
+    const other = { ...ctx, ruleset: { ...ctx.ruleset, upkeep: listed } };
+    const fought = withFunds(updateFighter(owing(afterBattle(), 9), mayken, { owed: 4 }), 0);
+    const sent = fought.lastAftermath?.fighters.map((fighter) => fighter.fighterId) ?? [];
+    const wages = new Map(wagesDue(ctx, fought, sent).map(({ fighterId, amount }) => [fighterId, amount]));
+    const broke = run(fought, { type: "enterCamp" }, other);
+    expect(fighterNamed(broke, "Neel Ladle").owed).toBe(wages.get(fighterNamed(fought, "Neel Ladle").id)! + 9);
+    expect(fighterNamed(broke, "Fat Mayken").owed).toBe(4);
+  });
+
   it("pays a fighter more for each level gained, but never one whose type takes no wage", () => {
     const veteran = updateFighter(updateFighter(camp, fighterNamed(camp, "Fat Mayken").id, { advances: 2 }), matriarch.id, { advances: 3 });
     const stayed = wagesDue(ctx, veteran, []);

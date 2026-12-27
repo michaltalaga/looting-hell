@@ -26,7 +26,8 @@ export const enterCamp: CommandHandler<Extract<Command, { type: "enterCamp" }>> 
     dueFor: (home) => upkeepBill(context, { ...state, home }, sent, state.battlesSinceUpkeep).buildings,
   });
   const { fighters } = state.warband;
-  const due = wagesDue(context, state, sent, state.battlesSinceUpkeep).map((wage, index) => ({ ...wage, amount: wage.amount + (fighters[index]?.owed ?? 0) }));
+  const wages = new Map(wagesDue(context, state, sent, state.battlesSinceUpkeep).map(({ fighterId, amount }) => [fighterId, amount]));
+  const due = fighters.map(({ id: fighterId, owed = 0 }) => ({ fighterId, amount: (wages.get(fighterId) ?? 0) + owed }));
   const payment = context.ruleset.wages.pay(state.funds - settlement.paid, due);
   return accepted(
     state,
