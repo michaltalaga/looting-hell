@@ -42,6 +42,8 @@ const ROUND_THE_MOUSE = 60;
 const BORDER_SHOWN = 40;
 /** How far down from the tag over somebody's head the mouse goes at a time to be on them, in pixels, and how much brighter they are at least while it is. */
 const DOWN_THEM = 8;
+/** How far below the tag a figure reaches at most, in pixels: the search starts again from the tag beyond it. */
+const FIGURE_REACH = 160;
 const LIT_FIGHTER = 1.1;
 /** A battlefield with a guard who comes in sight a few steps up the field, and a click that sends the band there in the small window. */
 const GUARD = { seed: "seed=2", ahead: { x: 600, y: 150 } };
@@ -454,7 +456,7 @@ async function expectToLightUp(page: Page, tag: Spot): Promise<Spot> {
   const on = { ...tag };
   // Down from the tag, which is over their head, as far as it takes.
   await expect.poll(async () => {
-    on.y += DOWN_THEM;
+    on.y = on.y + DOWN_THEM > tag.y + FIGURE_REACH ? tag.y + DOWN_THEM : on.y + DOWN_THEM;
     await page.mouse.move(on.x, on.y);
     await framesDrawn(page);
     return light.getAttribute("class");
