@@ -1,14 +1,16 @@
 import { Matrix, Vector3, VertexBuffer } from "@babylonjs/core";
 import type { AbstractMesh, Mesh } from "@babylonjs/core";
+import { heldNearer, WIND, WIND_WIDE } from "../../../battle/babylon/wind/looseCloth";
 import { piecesOf } from "./pieces";
 import type { Piece, Triple } from "./pieces";
 import type { PieceRoom, Pose } from "./ways";
 
-/** What a corner has that moves with it: where it is, which way it faces, and how its picture lies there. The last also has a fourth number, which stays. */
+/** What a corner has that moves with it: where it is, which way it faces, how its picture lies there, whose fourth number stays, and how far it may go in the wind. */
 const MOVED = [
   { kind: VertexBuffer.PositionKind, wide: 3 },
   { kind: VertexBuffer.NormalKind, wide: 3 },
   { kind: VertexBuffer.TangentKind, wide: 4 },
+  { kind: WIND, wide: WIND_WIDE },
 ] as const;
 
 /** Numbers of every corner of a mesh, as they were made and as they are now. */
@@ -33,7 +35,7 @@ export class PiecedMesh {
       const made = mesh.getVerticesData(kind, true, true);
       if (!made) return [];
       const now = Float32Array.from(made);
-      mesh.setVerticesData(kind, now, true);
+      mesh.setVerticesData(kind, now, true, wide);
       return [{ kind, wide, made: Float32Array.from(made), now }];
     });
     const rooms = roomsOf(piecesOf(mesh), this.corners[0]?.made ?? new Float32Array());
@@ -49,10 +51,10 @@ export class PiecedMesh {
     this.move(index, (made, now, from, to) => now.set(made.subarray(from, to), from));
   }
 
-  /** Has a piece not be there: all its corners are at one spot. */
+  /** Has a piece not be there: all its corners are at one spot, where no wind moves them. */
   hide(index: number): void {
     this.move(index, (_made, now, from, to, { kind }) => {
-      if (kind === VertexBuffer.PositionKind) now.fill(0, from, to);
+      if (kind === VertexBuffer.PositionKind || kind === WIND) now.fill(0, from, to);
     });
   }
 
@@ -71,6 +73,10 @@ export class PiecedMesh {
     ];
     const how = { [VertexBuffer.PositionKind]: placed, [VertexBuffer.NormalKind]: faced, [VertexBuffer.TangentKind]: laid };
     this.move(index, (made, now, from, to, { kind, wide }) => {
+      if (kind === WIND) {
+        for (let at = from; at < to; at += wide) now.set(heldNearer(made.subarray(at, at + wide), size[1]), at);
+        return;
+      }
       const moved = how[kind] as (at: Triple) => Triple;
       for (let at = from; at < to; at += wide) now.set(moved([made[at] as number, made[at + 1] as number, made[at + 2] as number]), at);
     });
