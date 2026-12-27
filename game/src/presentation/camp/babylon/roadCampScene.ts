@@ -5,7 +5,7 @@ import type { ReadModel } from "../../battle/babylon/modelLibrary";
 import { retireEngine } from "../../battle/babylon/retireEngine";
 import { el } from "../../dom/elements";
 import type { CampListener } from "../campMoments";
-import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneBuilding, SheetMaker } from "../campScene";
+import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, Prompter, SceneBuilding, SheetMaker } from "../campScene";
 import type { FramePace } from "../framePace";
 import type { CampLook } from "../road/campLook";
 import { COMING_IN } from "../road/campView";
@@ -56,6 +56,15 @@ class RoadCampScene implements CampScene {
   readonly element: HTMLElement;
   /** Has the viewer walk up to the missions. */
   readonly board: BoardVisit;
+  readonly prompter: Prompter = {
+    thingsToDo: (id) => this.stage?.thingsToDo(id) ?? [],
+    ask: (id, what) => {
+      const goes = this.stage?.ask(id, what) ?? false;
+      // Shown anew, the camp has the viewer go with whoever is picked and bound elsewhere now.
+      if (goes && this.model) this.show(this.model);
+      return goes;
+    },
+  };
   private readonly look: CampLook;
   private readonly engine: AbstractEngine;
   private readonly scene: Scene;

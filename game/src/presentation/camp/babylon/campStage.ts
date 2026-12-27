@@ -25,7 +25,7 @@ import type { CampFigure, CampLook } from "../road/campLook";
 import type { Marker } from "../road/cemetery";
 import { CEMETERY_GATE, graveOf, headOf, layCemetery, markerOf, MARKERS } from "../road/cemetery";
 import { missionBoardOf } from "../road/gathering";
-import type { Keeper, Ladder, Scenery } from "../road/gathering";
+import type { Doing, Keeper, Ladder, Scenery } from "../road/gathering";
 import type { GraveWork } from "../road/graveWork";
 import { FILLED, heapOf, isCovered, isHeaped } from "../road/graveWork";
 import type { GroundPoint, Standing } from "../road/ground";
@@ -379,6 +379,16 @@ export class CampStage implements Curtained {
     const missing = Math.max(0, handsFor(fell.length) - inHell.length - inCamp.length - free.length);
     const atHome = this.look.lendAHand.filter((id) => !live.has(id) && !stay.includes(id) && this.figures.get(id)?.campClips != null);
     return [...stay, ...atHome.slice(0, missing)];
+  }
+
+  /** What a villager can be asked to do: nothing of whoever digs the graves, as those stay. */
+  thingsToDo(id: string): readonly Doing[] {
+    return id === this.whoComesTo("shovel") ? [] : this.rounds.thingsToDo(id);
+  }
+
+  /** Has a villager go and do that at once, or everything they do; says whether they are free to. */
+  ask(id: string, what: Doing | "everything"): boolean {
+    return this.rounds.ask(id, what);
   }
 
   /** Who does this at funerals here; null where nobody can be seen to. */
