@@ -5,7 +5,7 @@ import { chips, DRAWN, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, ski
 import { expectDragToTakeNothing } from "./dragging.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { listenTo, PERSONS_BROWSER, UNHEARD } from "./listener.ts";
-import { countPixels, expectPicturesShown, framesDrawn } from "./pictures.ts";
+import { brightnessOf, countPixels, expectPicturesShown, framesDrawn } from "./pictures.ts";
 import { openOptions } from "./optionsTray.ts";
 import { expectOwnFonts } from "./ownFonts.ts";
 
@@ -42,6 +42,11 @@ const AHEAD = 180;
 /** A window with few pixels to draw, and the part of it where only the board shows. */
 const SMALL_WINDOW = { width: 960, height: 540 };
 const SMALL_BOARD = { x: 290, y: 120, width: 670, height: 330 };
+/** A battlefield with a farmhouse right before the band, where the board is taken hold of and how far it is dragged to bring all of it into that window, and where it then is there: all of it, a part of its roof clear of buttons and tags, and a click that lands on it. Another once what stands in open country changes. */
+const HOUSE = { seed: "seed=1", grip: { x: 500, y: 200 }, drag: { x: 150, y: 250 }, all: { x: 340, y: 65, width: 410, height: 250 }, roof: { x: 545, y: 112, width: 75, height: 30 }, inside: { x: 560, y: 200 } };
+/** How much darker the floor of a house is than its roof, as a share of its brightness; and how much of the roof's part of the picture is lit green while the hexes under it are. */
+const FLOOR_DARKER = 0.75;
+const LIT_FLOOR = 0.4;
 /** The time between the frames of a battle's opening, and how many of them its titles take to land, or its splash to fade. */
 const FRAME_MS = 100;
 const TITLE_LANDED = 8;
@@ -50,8 +55,8 @@ const MEASURED = { timeout: 15_000 };
 
 test.describe.configure({ timeout: 300_000 });
 
-async function openTrial(page: Page, options = ""): Promise<Locator> {
-  await page.goto(`/trial?${SEED}${options}`);
+async function openTrial(page: Page, options = "", seed = SEED): Promise<Locator> {
+  await page.goto(`/trial?${seed}${options}`);
   return skipOpening(page);
 }
 
@@ -102,6 +107,14 @@ async function holdUntilMoved(page: Page, key: string, shown: Locator, distance:
 async function whereItStops(page: Page, shown: Locator): Promise<Spot> {
   await framesDrawn(page);
   return centreOf(await atRest(shown));
+}
+
+/** Drags the board by so many pixels, with a button of the mouse, from the spot given. */
+async function dragBoard(page: Page, from: Spot, by: Spot, button: "left" | "right" = "left"): Promise<void> {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down({ button });
+  await page.mouse.move(from.x + by.x, from.y + by.y, { steps: 10 });
+  await page.mouse.up({ button });
 }
 
 /** Checks that all of this shows within the screen. */
@@ -354,12 +367,7 @@ test("dragging the board moves it, the right button turns it and the wheel goes 
   const board = (await page.getByTestId("battlefield").boundingBox(DRAWN))!;
   const middle = { x: board.x + board.width / 2, y: board.y + board.height / 2 };
   const start = await whereItStops(page, tag);
-  const drag = async (button: "left" | "right") => {
-    await page.mouse.move(middle.x, middle.y);
-    await page.mouse.down({ button });
-    await page.mouse.move(middle.x + DRAG, middle.y, { steps: 10 });
-    await page.mouse.up({ button });
-  };
+  const drag = (button: "left" | "right") => dragBoard(page, middle, { x: DRAG, y: 0 }, button);
   await drag("left");
   // The whole board goes along with the mouse: the fighter to the right by about as much, and neither up nor down.
   await expect.poll(async () => (await middleOf(tag)).x - start.x, DRAWN).toBeGreaterThan(DRAG / 2);
@@ -429,6 +437,38 @@ test.describe("in a small window, which is drawn faster", () => {
     expect(held.red - before.red).toBeGreaterThan(LIT_CLOSED);
     expect(after.green - before.green).toBeLessThan(LIT_GROUND / 10);
     expect(after.red - before.red).toBeLessThan(LIT_CLOSED / 2);
+  });
+
+  test("a house is gone into by a click on its roof, which comes off while somebody is inside or left Alt is held", async ({ page }) => {
+    await openTrial(page, "&place=open-country&mood=bright", HOUSE.seed);
+    await page.locator(".tactics-chip").first().dblclick();
+    const tag = page.getByTestId("fighter-tag");
+    await whereItStops(page, tag);
+    await dragBoard(page, HOUSE.grip, HOUSE.drag);
+    await whereItStops(page, tag);
+
+    const roofShown = async () => {
+      await framesDrawn(page);
+      const picture = await page.screenshot({ clip: HOUSE.roof, timeout: LAYOUT_ONLY.timeout });
+      return { brightness: await brightnessOf(page, picture), green: (await countPixels(page, picture, (red, green, blue) => green > red + CLEARLY && green > blue + CLEARLY)) / (HOUSE.roof.width * HOUSE.roof.height) };
+    };
+    const closed = await roofShown();
+    expect(closed.green).toBeLessThan(LIT_FLOOR / 4);
+    await page.keyboard.down("AltLeft");
+    await expect.poll(async () => (await roofShown()).green, DRAWN).toBeGreaterThan(LIT_FLOOR);
+    await page.keyboard.up("AltLeft");
+    await expect.poll(async () => (await roofShown()).green, DRAWN).toBeLessThan(LIT_FLOOR / 4);
+    expect((await roofShown()).brightness).toBeGreaterThan(closed.brightness * FLOOR_DARKER);
+
+    await page.mouse.click(HOUSE.inside.x, HOUSE.inside.y);
+    await expect(chips(page, "underWay")).toHaveCount(1, DRAWN);
+    await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND, ENEMY_TURN);
+    const within = await whereItStops(page, tag);
+    expect(within.x).toBeGreaterThan(HOUSE.all.x);
+    expect(within.x).toBeLessThan(HOUSE.all.x + HOUSE.all.width);
+    expect(within.y).toBeGreaterThan(HOUSE.all.y);
+    expect(within.y).toBeLessThan(HOUSE.all.y + HOUSE.all.height);
+    await expect.poll(async () => (await roofShown()).brightness, DRAWN).toBeLessThan(closed.brightness * FLOOR_DARKER);
   });
 });
 
