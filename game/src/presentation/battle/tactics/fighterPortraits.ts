@@ -28,7 +28,7 @@ interface Tile {
 /**
  * The player's fighters as small portraits, all of them always in the same places: a click picks one, with Shift beside
  * those picked already, and a double click goes to them on the board. A line under them says who the one pointed at is,
- * or else the one picked, and what they are doing.
+ * or else the one picked, and what they are doing; with several picked, how to pick only some of them on the board.
  */
 export class FighterPortraits {
   readonly element: HTMLElement;
@@ -38,6 +38,8 @@ export class FighterPortraits {
   private readonly foot = el("div", { className: "tactics-foot" });
   private tiles: ReadonlyMap<BattleFighterId, Tile> = new Map();
   private pointedAt: BattleFighterId | null = null;
+  /** Whether several can be picked at once now. */
+  private picksSeveral = false;
   private footShown = "";
 
   constructor(host: PortraitsHost) {
@@ -50,6 +52,7 @@ export class FighterPortraits {
   show({ fighters, enemiesLabel, pickEverybody }: PortraitsModel): void {
     if (fighters.map(({ id }) => id).join() !== [...this.tiles.keys()].join()) this.lay(fighters);
     for (const card of fighters) this.update(this.tiles.get(card.id) as Tile, card);
+    this.picksSeveral = pickEverybody !== null;
     this.tell();
     const foot = JSON.stringify([enemiesLabel, pickEverybody]);
     if (foot === this.footShown) return;
@@ -122,7 +125,7 @@ export class FighterPortraits {
     const cards = [...this.tiles.values()].map(({ card }) => card);
     const chosen = cards.filter((card) => card.chosen);
     const told = cards.find(({ id }) => id === this.pointedAt) ?? (chosen.length === 1 ? chosen[0] : undefined);
-    const [who, what] = told ? [told.name, told.status] : [chosen.length > 1 ? `${chosen.length} picked` : "", ""];
+    const [who, what] = told ? [told.name, told.status] : [chosen.length > 1 ? `${chosen.length} picked` : "", this.picksSeveral ? "Shift and drag picks some" : ""];
     if (this.caption.textContent !== `${who}${what}`) this.caption.replaceChildren(el("span", {}, who), el("span", {}, what));
   }
 }

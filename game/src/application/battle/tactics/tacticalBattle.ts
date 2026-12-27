@@ -152,6 +152,11 @@ export class TacticalBattle {
     return { ...battle, fighters: battle.fighters.filter((fighter) => fighter.sideId === this.deps.sideId || !isStanding(fighter) || seen.has(fighter.id)) };
   }
 
+  /** Those the player's orders go to while they walk about freely. */
+  get pickedNow(): ReadonlySet<BattleFighterId> {
+    return this.picked;
+  }
+
   /** The fighters to look at now: the one acting, or picked alone, or an enemy who has just come in sight and whoever saw them, or the two through whom a fight has just begun. */
   get selection(): ReadonlySet<BattleFighterId> {
     const { phase, activation } = this.state;

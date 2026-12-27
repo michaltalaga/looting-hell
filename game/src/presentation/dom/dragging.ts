@@ -20,7 +20,7 @@ export interface Dragged {
 export interface Boxing {
   /** Whether a drag that starts now draws a box, instead of moving the view. */
   begins(): boolean;
-  /** The box reaches from where it was begun to here. */
+  /** The box reaches from where it was begun to here, told anew with each move. */
   draw(from: PointerPlace, to: PointerPlace): void;
   /** The button was let go here. */
   end(from: PointerPlace, to: PointerPlace): void;

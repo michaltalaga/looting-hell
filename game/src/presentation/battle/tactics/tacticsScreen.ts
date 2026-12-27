@@ -75,6 +75,8 @@ export class TacticsScreen implements TacticalView {
   private readonly walkingSign = new WalkingSign();
   private endingScript: EndingScript | null = null;
   private ending: BattleEnding | null = null;
+  /** Whom the player had picked as the box being drawn was begun; null while none is. */
+  private pickedBefore: readonly BattleFighterId[] | null = null;
   /** The last fighter to fall, for the ending to show; nobody once a side has left the field. */
   private lastFallen: BattleFighterId | null = null;
 
@@ -93,7 +95,7 @@ export class TacticsScreen implements TacticalView {
     const { canvas, light, box, tags, frameRate } = this.viewport;
     this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, light, box, tags, this.slots.bar, el("div", { className: "side-slot first" }, this.portraits.element), this.slots.hint, this.walkingSign.element, this.slots.banner, frameRate);
     root.append(this.element);
-    this.viewport.attach({ click: (x, y, add) => this.clickAt(x, y, add), canBox: () => this.scene?.battle.state.phase === "walking", boxed: (area) => this.pickWithin(area), key: (press) => this.key(press), holdable: [SHOWS_MORE] });
+    this.viewport.attach({ click: (x, y, add) => this.clickAt(x, y, add), canBox: () => !this.isOpening && this.scene?.battle.state.phase === "walking", boxed: (area) => this.pickWithin(area), boxDone: (kept) => this.boxDone(kept), key: (press) => this.key(press), holdable: [SHOWS_MORE] });
   }
 
   /** The board as drawn now. */
@@ -182,7 +184,8 @@ export class TacticsScreen implements TacticalView {
     this.playOpening(seconds, shown.board);
     this.playEnding(seconds, shown.board);
     // While the battle ends, the camera has a way of its own; while it opens too, but then nobody new is looked at, as the battle waits.
-    if (!this.ending) this.eye.frame(seconds, this.viewport.stage, shown.fighters.filter(({ id }) => battle.selection.has(id)), this.viewport.width, this.viewport.height);
+    // While a box is drawn it stays too, or the box would slip off those it is drawn round.
+    if (!this.ending && !this.pickedBefore) this.eye.frame(seconds, this.viewport.stage, shown.fighters.filter(({ id }) => battle.selection.has(id)), this.viewport.width, this.viewport.height);
     scene.follow?.(shown);
     const state = this.look.boardAs ? { ...shown, board: this.look.boardAs(shown.board) } : shown;
     this.viewport.stage.draw({ state, chosen: battle.selection, atRest: battle.atRest, bound: battle.bound, lastSeen: battle.lastSeenAt, looksInside: this.viewport.isHeld(SHOWS_MORE) || this.ending !== null, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
@@ -335,13 +338,20 @@ export class TacticsScreen implements TacticalView {
     return { type: "pointAtCell", at: picked.ground };
   }
 
-  /** A box drawn on the board picks whoever of the player's has their middle in it. */
+  /** The box being drawn on the board picks whoever of the player's has their middle in it; as long as it is round nobody, those picked before stay so. */
   private pickWithin({ left, top, right, bottom }: CanvasBox): void {
     const scene = this.scene;
     if (!scene) return;
+    const before = this.pickedBefore ??= [...scene.battle.pickedNow];
     const own = scene.battle.shown.fighters.filter(({ sideId }) => sideId === scene.battle.sideId);
     const within = this.viewport.stage.screenSpots(own, this.viewport.width, this.viewport.height, "chest").filter(({ x, y }) => x >= left && x <= right && y >= top && y <= bottom);
-    this.emit({ type: "pickFighters", fighterIds: within.map(({ fighterId }) => fighterId) });
+    const boxed = within.map(({ fighterId }) => fighterId);
+    this.emit({ type: "pickFighters", fighterIds: boxed.length > 0 ? boxed : before });
+  }
+
+  private boxDone(kept: boolean): void {
+    if (!kept && this.pickedBefore) this.emit({ type: "pickFighters", fighterIds: this.pickedBefore });
+    this.pickedBefore = null;
   }
 
   /** Tab chooses the next fighter, with Shift the one before, and Ctrl and A picks everybody; any other key with Ctrl is the browser's. Space stops time and has it go on while nobody fights; in a fight, Space or Enter ends the activation of the fighter acting. */

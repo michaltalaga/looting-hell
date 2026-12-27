@@ -91,12 +91,16 @@ interface CanvasSpot {
   readonly y: number;
 }
 
+/** The mouse with Shift held: pressed on the canvas, and then moved, let go or taken away, wherever that is. */
+function shifted(type: "pointerdown" | "pointermove" | "pointerup" | "pointercancel", { x, y }: CanvasSpot): void {
+  (type === "pointerdown" ? canvas() : window).dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y, shiftKey: true }));
+}
+
 /** Draws a box from one spot of the canvas to another, Shift held. */
 function drawBox(from: CanvasSpot, to: CanvasSpot): void {
-  const send = (type: string, { x, y }: CanvasSpot, on: EventTarget) => on.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y, shiftKey: true }));
-  send("pointerdown", from, canvas());
-  send("pointermove", to, window);
-  send("pointerup", to, window);
+  shifted("pointerdown", from);
+  shifted("pointermove", to);
+  shifted("pointerup", to);
 }
 
 const own = () => tactics.battle.state.battle.fighters.filter(({ sideId }) => sideId === tactics.battle.sideId);
@@ -250,7 +254,7 @@ describe("the hex battle's screen", () => {
     await untilReady();
     const [first, second] = own() as [BattleFighter, BattleFighter];
     const caption = () => [...(root.querySelector(".portraits-caption")?.children ?? [])].map(({ textContent }) => textContent);
-    expect(caption()).toEqual([`${own().length} picked`, ""]);
+    expect(caption()).toEqual([`${own().length} picked`, expect.stringContaining("Shift")]);
     chipOf(first).click();
     expect(caption()).toEqual([first.name, "Waits"]);
     chipOf(second).dispatchEvent(new Event("pointerenter"));
@@ -303,6 +307,27 @@ describe("the hex battle's screen", () => {
     expect(picked().length).toBeLessThan(own().length);
     drawBox({ x: 0, y: 0 }, { x: WIDTH, y: HEIGHT });
     expect(picked()).toHaveLength(own().length);
+  });
+
+  it("picks those a box is round while it is still drawn, the view staying, and whoever was picked before where it is round nobody or given up", async () => {
+    await untilReady();
+    const [first, second] = own() as [BattleFighter, BattleFighter];
+    const other = chestOf(second);
+    click(other.x, other.y);
+    screen.frame(1);
+    const chest = chestOf(first);
+    const corner = { x: chest.x - 2, y: chest.y - 2 };
+    shifted("pointerdown", corner);
+    shifted("pointermove", { x: chest.x + 8, y: chest.y + 2 });
+    expect(picked()).toContain(first.id);
+    const moved = vi.spyOn(screen.stage, "lookFrom");
+    screen.frame(1);
+    expect(moved).not.toHaveBeenCalled();
+    shifted("pointermove", { x: corner.x, y: corner.y - 1 });
+    expect(picked()).toEqual([second.id]);
+    shifted("pointermove", { x: WIDTH, y: HEIGHT });
+    shifted("pointercancel", { x: WIDTH, y: HEIGHT });
+    expect(picked()).toEqual([second.id]);
   });
 
   it("draws no box in a fight, where a drag with Shift moves the view as any other", async () => {
