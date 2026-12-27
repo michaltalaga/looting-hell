@@ -234,6 +234,7 @@ const WHOLE_STEPS = { length: 1, steps: { walking: Infinity, turning: 0 }, round
 /** One walk as it goes: worked out moment by moment. */
 class Walk {
   private readonly feet: Feet;
+  private readonly from: Spot;
   private readonly way: readonly Spot[];
   private readonly gait: Pacing;
   private at: Placed;
@@ -253,6 +254,7 @@ class Walk {
 
   constructor(feet: Feet, from: Placed, way: readonly Spot[], gait: Pacing) {
     this.feet = feet;
+    this.from = from;
     this.way = way;
     this.gait = gait;
     this.at = from;
@@ -303,10 +305,16 @@ class Walk {
 
   /** The way to the next point it goes past, or to the end. */
   private get ahead(): number {
-    while (this.next < this.way.length - 1 && this.left(this.next) < this.gait.stride / 3) this.next += 1;
+    while (this.next < this.way.length - 1 && (this.left(this.next) < this.gait.stride / 3 || this.isBeyond(this.next))) this.next += 1;
     this.ending ||= this.next === this.way.length - 1 && this.left(this.next) < AT_THE_END;
     const { x, z } = this.way[this.next] ?? this.at;
     return this.ending ? this.at.heading : Math.atan2(x - this.at.x, z - this.at.z);
+  }
+
+  /** Whether it has come past a point on its way, however far to a side: whoever walks briskly can't turn sharply enough to come right by each, and would go round and round one they missed. */
+  private isBeyond(point: number): boolean {
+    const [before, { x, z }] = [this.way[point - 1] ?? this.from, this.way[point] ?? this.at];
+    return (this.at.x - x) * (x - before.x) + (this.at.z - z) * (z - before.z) > 0;
   }
 
   private left(point: number): number {
