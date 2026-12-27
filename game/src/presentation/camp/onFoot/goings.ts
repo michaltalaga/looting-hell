@@ -235,9 +235,7 @@ export class Goings {
 
   /** Has whoever is already on their way past where something comes to stand look for another way from where they are: it takes this room. */
   standsInTheWay(room: Room): void {
-    const there = taking(room)(HERE);
-    const isInTheWayOf = (goer: Goer) => !goer.lent && !goer.waits && this.takesOf(goer, Math.ceil((goer.arrives - this.now) * LOOKS)).some((at) => at.meets(there));
-    this.goers = new Map([...this.goers].map(([id, goer]) => [id, isMoving(goer, this.now) && isInTheWayOf(goer) ? { ...toBeSent(goer, this.now), isCutOff: true } : goer]));
+    this.goers = new Map([...this.goers].map(([id, goer]) => [id, !goer.waits && this.comesBy(goer, room) ? { ...toBeSent(goer, this.now), isCutOff: true } : goer]));
   }
 
   /** Sends somebody to do something elsewhere, on foot, until they are sent back to where they belong with null. */
@@ -450,10 +448,17 @@ export class Goings {
     return goer.leaves && this.now < goer.rests ? [...lies, goer.leaves] : lies;
   }
 
-  /** Whether anybody is where a bed is to be put out who doesn't belong there, or is still to be carried by there: those who bring it do, and whoever sits down on it. */
+  /** Whether anybody is where a bed is to be put out who doesn't belong there, or is still to come by there, carried or before they turn off to another way: those who bring it do, and whoever sits down on it. */
   private isInTheWayOf(bed: Standing): boolean {
     const room = bedRoom(bed);
-    return this.turns.isToBePassed(room, this.now) || this.about().some(({ bound, performer, waits, arrives, lent }) => !lent && (waits || this.now < arrives) && this.roomIn(bound.id, performer.at(this.now)).some((taken) => between(taken, room) < 0));
+    const isThere = ({ bound, performer }: Goer) => this.roomIn(bound.id, performer.at(this.now)).some((taken) => between(taken, room) < 0);
+    return this.turns.isToBePassed(room, this.now) || this.about().some((goer) => !goer.lent && (goer.waits || isMoving(goer, this.now)) && (isThere(goer) || (goer.waits && this.comesBy(goer, room))));
+  }
+
+  /** Whether somebody who walks now comes too near to whatever takes this room, on the way they go. */
+  private comesBy(goer: Goer, room: Room): boolean {
+    const there = taking(room)(HERE);
+    return !goer.lent && isMoving(goer, this.now) && this.takesOf(goer, Math.ceil((goer.arrives - this.now) * LOOKS)).some((at) => at.meets(there));
   }
 
   /** Whether somebody is on their way to their place, or has only just come to it. */
