@@ -7,6 +7,7 @@ import { expectToWear } from "./kitWorn.ts";
 import { listenTo, PERSONS_BROWSER, UNHEARD } from "./listener.ts";
 import { countPixels, expectPicturesShown, framesDrawn } from "./pictures.ts";
 import { openOptions } from "./optionsTray.ts";
+import { expectOwnFonts } from "./ownFonts.ts";
 
 /** Drawn on the CPU, as in CI, the board, a turn and a screenshot each take many seconds (see `tactics.spec.ts`). */
 const ENEMY_TURN = { timeout: 120_000 };
@@ -164,14 +165,15 @@ test.describe("frame by frame, on a clock of its own", () => {
     await expect(battle).toHaveAttribute("data-state", "ready");
     await playOn(page, TITLE_LANDED);
     await expect(title("battle")).toHaveCSS("opacity", "1");
-    await expectPicturesShown(page.locator(".splash-lettering"));
-    await expect(page.getByRole("img", { name: "Battle begins" })).toBeInViewport({ ratio: 1 });
+    await expectPicturesShown(page.locator(".splash-lettering img"));
+    await expect(page.getByTestId("battle-opening").getByText("Battle begins", { exact: true })).toBeInViewport({ ratio: 1 });
+    await expectOwnFonts(page, "a battle's opening");
     await expect(page).toHaveScreenshot("opening-battle.png", LAYOUT_ONLY);
 
     await playedTo(page, "data-opening", "deployment");
     await playOn(page, TITLE_LANDED);
     await expect(title("battle")).toHaveCSS("opacity", "0");
-    await expect(page.getByRole("img", { name: "Deployment" })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId("battle-opening").getByText("Deployment", { exact: true })).toBeInViewport({ ratio: 1 });
     await expect(page).toHaveScreenshot("opening-deployment.png", LAYOUT_ONLY);
 
     await playedTo(page, "data-opening", "over");
@@ -196,11 +198,12 @@ test.describe("frame by frame, on a clock of its own", () => {
     await expect(leave).toBeHidden();
     await expect(page.getByRole("button", { name: "Set the rest down" })).toBeHidden();
     await playedTo(page, "data-ending", "told");
-    await expectPicturesShown(page.locator(".splash-lettering"));
-    await expectOnScreen(page, page.getByRole("img", { name: "Defeat" }));
+    await expectPicturesShown(page.locator(".splash-lettering img"));
+    await expectOnScreen(page, page.getByTestId("battle-ending").getByText("Defeat", { exact: true }));
     await expectOnScreen(page, page.getByTestId("banner"));
     await expectToWear(page.getByTestId("banner"), "note-normal");
     await expectToWear(leave, "button-onward-normal");
+    await expectOwnFonts(page, "a battle's end");
     await expect(page).toHaveScreenshot("ending-defeat.png", LAYOUT_ONLY);
 
     await leave.click();

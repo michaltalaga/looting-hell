@@ -137,7 +137,7 @@ test("the muster leads into the mission: set the band down by hand, take turns w
   await expect(page).toHaveScreenshot("fighting.png", LAYOUT_ONLY);
 
   await page.getByRole("button", { name: "Retreat" }).click();
-  await expect(page.getByTestId("battle-ending").getByAltText("Defeat")).toBeVisible(DRAWN);
+  await expect(page.getByTestId("battle-ending").getByText("Defeat", { exact: true })).toBeVisible(DRAWN);
   await page.getByTestId("banner").getByRole("button", { name: "Count the losses" }).click(DRAWN);
   const afterBattle = await learnAll(page, DRAWN);
   await expect(afterBattle).toContainText("Rob the toll-gate");
@@ -204,7 +204,7 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect(page).toHaveScreenshot("end-by-hand.png", LAYOUT_ONLY);
       await tray.getByRole("button", { name: "End the battle" }).click();
 
-      await expect(page.getByTestId("battle-ending").getByAltText("Victory")).toBeVisible(DRAWN);
+      await expect(page.getByTestId("battle-ending").getByText("Victory", { exact: true })).toBeVisible(DRAWN);
       const banner = page.getByTestId("banner");
       const leave = banner.getByRole("button", { name: "Count the losses" });
       await expect(leave).toBeVisible(DRAWN);
@@ -341,7 +341,7 @@ test.describe("in a small window, which is drawn faster", () => {
       await tray.getByRole("button", { name: "End the battle" }).click();
       await expect(battle).toHaveAttribute("data-phase", "over");
       await expect(chips(page, "down")).toHaveCount(await page.locator(".tactics-chip").count());
-      await expect(page.getByTestId("battle-ending").getByAltText("Defeat")).toBeVisible(DRAWN);
+      await expect(page.getByTestId("battle-ending").getByText("Defeat", { exact: true })).toBeVisible(DRAWN);
       await expect(page.getByTestId("enemies")).toHaveText(enemies);
     });
   });

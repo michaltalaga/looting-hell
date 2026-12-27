@@ -22,12 +22,16 @@ export interface SplashEnvironment {
   readonly still: boolean;
 }
 
-/** A title's lettering: a picture of a parchment, and the words written on it. */
+/** A title's lettering: a picture of an empty parchment, and the words printed on it. */
 export interface Lettering {
   readonly file: string;
   readonly words: string;
   readonly width: number;
   readonly height: number;
+  /** How far down the parchment the middle of the words is, as a share of the picture's height: clear of the seal. */
+  readonly middle: number;
+  /** How large the letters are, as a share of the picture's width. */
+  readonly letters: number;
 }
 
 export interface SplashParts {
@@ -97,9 +101,18 @@ export function splashTitle(name: string, ...parts: readonly HTMLElement[]): HTM
   return el("div", { className: "splash-title", attrs: { "data-title": name } }, ...parts);
 }
 
-/** The lettering is asked for at once, so that it is there when its title's turn comes. */
-export function lettering({ file, words, width, height }: Lettering): HTMLElement {
-  return el("img", { className: "splash-lettering", attrs: { src: `${TITLE_ART}${file}`, alt: words, width: String(width), height: String(height) } });
+/** The parchment is asked for at once, so that it is there when its title's turn comes. */
+export function lettering({ file, words, width, height, middle, letters }: Lettering): HTMLElement {
+  const parchment = `${TITLE_ART}${file}`;
+  const title = el(
+    "div",
+    { className: "splash-lettering" },
+    el("img", { attrs: { src: parchment, alt: "", width: String(width), height: String(height) } }),
+    el("div", { className: "splash-ink" }, el("p", { className: "splash-words" }, words)),
+  );
+  const set = { "--ratio": width / height, "--parchment": `url("${parchment}")`, "--middle": middle, "--letters": letters };
+  for (const [name, value] of Object.entries(set)) title.style.setProperty(name, String(value));
+  return title;
 }
 
 export function splashLine(words: string): HTMLElement {

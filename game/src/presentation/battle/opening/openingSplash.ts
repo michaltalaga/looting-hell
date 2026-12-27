@@ -4,8 +4,8 @@ import { lettering, BattleSplash, splashLine, splashTitle } from "../splash/batt
 import type { OpeningStage } from "./openingTimeline";
 import "./openingSplash.css";
 
-const BATTLE_BEGINS: Lettering = { file: "battle-begins.webp", words: "Battle begins", width: 1200, height: 534 };
-const DEPLOYMENT: Lettering = { file: "deployment.webp", words: "Deployment", width: 1200, height: 550 };
+const BATTLE_BEGINS: Lettering = { file: "battle-begins.webp", words: "Battle begins", width: 1200, height: 533, middle: 0.37, letters: 0.14 };
+const DEPLOYMENT: Lettering = { file: "deployment.webp", words: "Deployment", width: 1200, height: 548, middle: 0.37, letters: 0.155 };
 
 /** The titles over a battle that opens: hell's dark while the board loads, "Battle begins" over the whole field, then "Deployment" as the camera comes down. */
 export class OpeningSplash {

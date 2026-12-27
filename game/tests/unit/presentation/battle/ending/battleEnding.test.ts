@@ -40,7 +40,7 @@ function play(seconds: number): void {
 }
 
 const splash = () => screen.querySelector<HTMLElement>('[data-testid="battle-ending"]') as HTMLElement;
-const title = () => splash().querySelector<HTMLImageElement>(".splash-title.shown img");
+const title = () => splash().querySelector(".splash-title.shown");
 const pressAKey = () => {
   const event = new KeyboardEvent("keydown", { key: "a", bubbles: true, cancelable: true });
   screen.dispatchEvent(event);
@@ -81,7 +81,7 @@ describe("a battle's ending", () => {
     expect(stage.sight.aim.z).toBeCloseTo(fallenAt.z, 1);
     expect(stage.sight.metresHigh).toBeLessThan(watched.metresHigh);
     play(1);
-    expect(title()?.alt).toBe("Victory");
+    expect(title()?.textContent).toBe("Victory");
     play(DRAWING_BACK_SECONDS);
     for (const x of [0, board.width]) for (const z of [0, board.depth]) expect(shows(stage.sight, { x, z }, ASPECT)).toBe(true);
     expect(ending.stage).toBe("told");
@@ -108,7 +108,7 @@ describe("a battle's ending", () => {
   it("shows the defeat at once when the player has left the field", () => {
     end({ won: false, fallenAt: null });
     play(1);
-    expect(title()?.alt).toBe("Defeat");
+    expect(title()?.textContent).toBe("Defeat");
   });
 
   it("keeps clicks and keys from the battle until the outcome is told, then hands the field and the camera over", () => {
@@ -150,6 +150,6 @@ describe("a battle's ending", () => {
     end({ won: true, fallenAt }, true);
     play(FALL_SECONDS + LYING_SECONDS + TITLE_SECONDS + 1);
     expect(seen).toEqual([]);
-    expect(title()?.alt).toBe("Victory");
+    expect(title()?.textContent).toBe("Victory");
   });
 });

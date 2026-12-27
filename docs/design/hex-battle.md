@@ -16,7 +16,7 @@ Starting a mission opens this battle as the trial battle has it, grimdark and la
 
 A battle opens as a film would: dark while the board loads, then "Battle begins" slams down over the whole field, seen from its side with the player's edge on the left and the enemy's half on the right. The title goes up out of the way, and under "Deployment" the camera sweeps round and down to the view the battle has always started with. It takes about seven seconds, and any click or key skips it, as Michal starts many battles to test.
 
-- The titles are written on parchments nailed up like edicts, in cold smoke and falling ash: grimdark in the way of Trench Crusade. Michal found the first ones, in the logo's molten gold among fire and embers, "more Diablo, power fantasy". They are the same for every battle; only the mission's name over them changes.
+- The titles are written on parchments nailed up like edicts, in cold smoke and falling ash: grimdark in the way of Trench Crusade. Michal found the first ones, in the logo's molten gold among fire and embers, "more Diablo, power fantasy". They are the same for every battle; only the mission's name over them changes. The words are real text on empty parchments, in the font of all that is printed.
 - The panels wait until it is over, and no click or key reaches the battle meanwhile. A player whose system asks for less motion gets the titles and a cut instead of the flight.
 - It is a part of the screen, not of the battle: no rule waits for it, and it rolls dice of its own. It announces its moments to a listener that the composition root gives it, so sounds go along with it without either knowing the other.
 
