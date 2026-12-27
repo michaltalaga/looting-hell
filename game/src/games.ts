@@ -2,6 +2,7 @@ import KEPT_FILES from "virtual:kept-files";
 import { browserSettings } from "./composition/browserSettings";
 import { campModelsAhead } from "./composition/campModelsAhead";
 import { campStyles } from "./composition/campStyles";
+import { composeCursor } from "./composition/composeCursor";
 import { composeGames } from "./composition/composeGames";
 import { composeOptions } from "./composition/composeOptions";
 import { composeSound } from "./composition/composeSound";
@@ -31,6 +32,7 @@ dressButtons(root);
 
 const options = composeOptions(browserSettings(window), window.location.search);
 markLook(document.documentElement, options.look);
+composeCursor(document, options);
 const servedAt = keptAddresses(KEPT_FILES);
 const readModel: ReadModel = (url) => siteModelFiles((address) => window.fetch(servedAt(address))).read(url);
 /** The bands here are drawn as they were in camp. */

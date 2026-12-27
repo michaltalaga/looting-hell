@@ -18,6 +18,12 @@ export interface PieceColours {
   readonly accent: string;
 }
 
+/** A place in a picture, in its pixels. */
+export interface Place {
+  readonly x: number;
+  readonly y: number;
+}
+
 /** A piece part way through the steps that make it. */
 export interface PieceWork {
   readonly component: UiComponent;
@@ -30,6 +36,8 @@ export interface PieceWork {
   readonly colours: PieceColours | null;
   /** The empty room left round the piece in its pictures, in pixels, such as for its shadow. */
   readonly margin: number;
+  /** Where a piece that points at things does so, in its pictures; null for any other. */
+  readonly tip: Place | null;
 }
 
 /**

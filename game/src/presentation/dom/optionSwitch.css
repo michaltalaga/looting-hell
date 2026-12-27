@@ -13,7 +13,7 @@
   background: none;
   color: var(--muted);
   font: inherit;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 .option-switch button[aria-pressed="true"] {
   background: #3a2a18;

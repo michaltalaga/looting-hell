@@ -144,6 +144,29 @@
       }
     }
   },
+  "cursor": {
+    "recipe": 2,
+    "look": {
+      "material": "One rough old wooden board, grey-brown, with deep grain, splintered edges and one rusted nail in it.",
+      "mood": "Oppressive, silent, hopeless grimdark mood: a medieval crusade that never ended, before the gate of hell. Almost monochrome: soot black, dirty bone, rust brown. Hand-painted grimdark illustration with etched grain, matte, worn and dirty, dim cold light. No gold, no glow, no fire, no fantasy crest.",
+      "seed": 901
+    },
+    "component": {
+      "id": "cursor",
+      "description": "one broad arrowhead with a short tail, exactly the shape of a computer mouse pointer, its point at the upper left",
+      "madeOf": "pointer",
+      "scaling": "fixed",
+      "shape": "arrow",
+      "width": 128,
+      "height": 128,
+      "reach": 0,
+      "states": {
+        "hover": true,
+        "pressed": false,
+        "disabled": false
+      }
+    }
+  },
   "note": {
     "recipe": 2,
     "look": {

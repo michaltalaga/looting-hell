@@ -6,11 +6,12 @@ export interface Choice {
   readonly id: string;
 }
 
-/** The choice to start with: the one asked for, else the one made last, else the first. */
-export function startingChoice<Each extends Choice>(offered: readonly Each[], asked: string | null, remembered: string | null): Each {
+/** The choice to start with: the one asked for, else the one made last, else the usual one, else the first. */
+export function startingChoice<Each extends Choice>(offered: readonly Each[], asked: string | null, remembered: string | null, usual: string | null = null): Each {
   const [first] = offered;
   if (!first) throw new Error("There is nothing to choose from");
-  return offered.find(({ id }) => id === asked) ?? offered.find(({ id }) => id === remembered) ?? first;
+  const named = (name: string | null) => offered.find(({ id }) => id === name);
+  return named(asked) ?? named(remembered) ?? named(usual) ?? first;
 }
 
 /** An option that is one of a few, such as how fast fighters move: kept in the browser's settings, the same on every page, and told to whoever listens as it changes. */
@@ -21,12 +22,12 @@ export class ChoiceOption<Each extends Choice> {
   private readonly listeners = new Set<(chosen: Each) => void>();
   private current: Each;
 
-  /** The first on offer is the one until the player chooses another. `asked`: the one to start with whatever was chosen last, such as one the address names. */
-  constructor(settings: SettingStore, setting: string, offered: readonly Each[], asked: string | null = null) {
+  /** The first on offer is the one until the player chooses another, or the `usual` one where that isn't the first. `asked`: the one to start with whatever was chosen last, such as one the address names. */
+  constructor(settings: SettingStore, setting: string, offered: readonly Each[], asked: string | null = null, usual: string | null = null) {
     this.settings = settings;
     this.setting = setting;
     this.offered = offered;
-    this.current = startingChoice(offered, asked, settings.read(setting));
+    this.current = startingChoice(offered, asked, settings.read(setting), usual);
   }
 
   get chosen(): Each {

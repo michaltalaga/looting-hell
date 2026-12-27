@@ -10,7 +10,7 @@
   color: var(--body, #d8ccb2);
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 .look-card:hover {
   border-color: var(--gold, #e6c06a);

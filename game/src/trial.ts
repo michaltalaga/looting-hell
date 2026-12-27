@@ -3,6 +3,7 @@ import type { TrialMood } from "./composition/composeTrial";
 import { bandSizeFrom, composeTrial, moodFrom, placeFrom, TRIAL_BAND_SIZES, TRIAL_CHOICES, TRIAL_MOODS, trialLooks, trialPlaces } from "./composition/composeTrial";
 import { browserSplash } from "./composition/browserSplash";
 import { browserSettings } from "./composition/browserSettings";
+import { composeCursor } from "./composition/composeCursor";
 import { composeOptions } from "./composition/composeOptions";
 import { battleSplashes, composeSound, hearBattle } from "./composition/composeSound";
 import { dressBattle } from "./composition/uiKits";
@@ -50,7 +51,8 @@ const place = placeFrom(search);
 const choices = root.appendChild(el("div", { className: "trial-choices" }));
 showIn(mood);
 /** Its looks are chosen on the page itself, as there are more here to compare than the game has. */
-const { pace, sound } = composeOptions(settings);
+const { pace, cursorSize, sound } = composeOptions(settings);
+composeCursor(document, { cursorSize });
 const trial = composeTrial({
   fightersASide,
   place,
@@ -64,7 +66,7 @@ const sounds = composeSound(window, sound);
 const splash = { ...browserSplash(window), announce: battleSplashes(sounds)() };
 screen.openWith({ place: place.name, ...splash });
 screen.endWith(splash);
-screen.offerOptions(new OptionsTray({ pace, sound }).element);
+screen.offerOptions(new OptionsTray({ pace, cursorSize, sound }).element);
 hearBattle(screen, trial, sounds);
 trial.battle.start();
 

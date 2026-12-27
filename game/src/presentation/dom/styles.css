@@ -121,7 +121,7 @@ h3.heading {
   flex-direction: column;
 }
 .app.busy {
-  cursor: progress;
+  cursor: var(--cursor, progress);
 }
 
 .notice {

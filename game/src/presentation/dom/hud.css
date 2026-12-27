@@ -46,13 +46,13 @@
   font-variant-numeric: lining-nums tabular-nums;
   line-height: 1;
   text-shadow: 0 0 2px #000, 0 1px 3px #000, 0 0 12px #000, 0 0 24px #000;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 .coffer-toggle .gold-icon {
   filter: drop-shadow(0 1px 3px #000) drop-shadow(0 0 8px rgb(0 0 0 / 0.7));
 }
 .coffer-toggle:disabled {
-  cursor: default;
+  cursor: var(--cursor, default);
 }
 .funds-amount {
   font-size: 1.6rem;

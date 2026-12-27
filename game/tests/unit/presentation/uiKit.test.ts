@@ -4,8 +4,8 @@ import { BundledUiKits } from "../../../src/presentation/dom/bundledUiKits";
 import { UiKitDresser, kitStyle, onlyButtons, orKitOf, withButtonsOf } from "../../../src/presentation/dom/uiKit";
 import type { KitPiece, UiKit, UiKits } from "../../../src/presentation/dom/uiKit";
 
-const BUTTON: KitPiece = { scaling: "nine-slice", width: 160, height: 56, cornerWidth: 40, cornerHeight: 20, reach: 6, paper: "#c8bea0", ink: "#201010", accent: "#6b1a10", looks: new Map([["normal", "ui/mob/button/normal.webp"], ["hover", "ui/mob/button/hover.webp"]]) };
-const TOKEN: KitPiece = { scaling: "whole", width: 96, height: 96, cornerWidth: 0, cornerHeight: 0, reach: 0, paper: null, ink: null, accent: null, looks: new Map([["normal", "ui/mob/token/normal.webp"]]) };
+const BUTTON: KitPiece = { scaling: "nine-slice", width: 160, height: 56, cornerWidth: 40, cornerHeight: 20, reach: 6, paper: "#c8bea0", ink: "#201010", accent: "#6b1a10", tip: null, looks: new Map([["normal", "ui/mob/button/normal.webp"], ["hover", "ui/mob/button/hover.webp"]]) };
+const TOKEN: KitPiece = { scaling: "whole", width: 96, height: 96, cornerWidth: 0, cornerHeight: 0, reach: 0, paper: null, ink: null, accent: null, tip: null, looks: new Map([["normal", "ui/mob/token/normal.webp"]]) };
 
 /** Kits by warband, answered when the test lets them be. */
 class HeldKits implements UiKits {
@@ -36,6 +36,10 @@ describe("a UI kit's style", () => {
       "--kit-button-accent": "#6b1a10",
       "--kit-token-normal": 'url("ui/mob/token/normal.webp") 0 0 fill / 0px 0px / 0px stretch',
     });
+  });
+
+  it("leaves out a piece that is never stretched, as a cursor: nothing is dressed in it", () => {
+    expect(kitStyle(new Map([["cursor", { ...TOKEN, scaling: "fixed" }]]))).toEqual({ classes: [], variables: {} });
   });
 });
 
@@ -101,6 +105,7 @@ describe("buttons lent by another warband's kit", () => {
 describe("kits bundled with the game", () => {
   const notes: Record<string, unknown> = {
     "./uiKits/mob/button/piece.json": { scaling: "nine-slice", width: 160, height: 56, cornerWidth: 40, cornerHeight: 20, reach: 6, paper: "#c8bea0", ink: "#201010", accent: "#6b1a10", looks: ["normal", "hover", "pressed", 3] },
+    "./uiKits/mob/cursor/piece.json": { scaling: "fixed", width: 98, height: 128, cornerWidth: 0, cornerHeight: 0, reach: 0, tip: [6, 7], looks: ["normal"] },
     "./uiKits/mob/token/piece.json": { scaling: "whole", width: 96, height: 96, cornerWidth: 0, cornerHeight: 0, reach: 0, ink: "red", accent: 7, looks: ["normal"] },
     "./uiKits/mob/broken/piece.json": { scaling: "stretchy", width: 1, height: 1, cornerWidth: 0, cornerHeight: 0, reach: 0, looks: ["normal"] },
     "./uiKits/mob/odd/piece.json": { scaling: "whole", width: 1, height: 1, cornerWidth: 0, cornerHeight: 0, reach: 0, looks: ["hover"] },
@@ -112,6 +117,7 @@ describe("kits bundled with the game", () => {
   const pictures: Record<string, string> = {
     "./uiKits/mob/button/normal.webp": "/assets/button-normal.webp",
     "./uiKits/mob/button/hover.webp": "/assets/button-hover.webp",
+    "./uiKits/mob/cursor/normal.webp": "/assets/cursor.webp",
     "./uiKits/mob/token/normal.webp": "/assets/token.webp",
     "./uiKits/mob/broken/normal.webp": "/assets/broken.webp",
     "./uiKits/mob/old/normal.webp": "/assets/old.webp",
@@ -122,9 +128,10 @@ describe("kits bundled with the game", () => {
 
   it("hold each warband's pieces the game can use, with the looks that have a picture", async () => {
     const kit = await kits.kitFor("mob");
-    expect([...kit.keys()]).toEqual(["button", "token"]);
+    expect([...kit.keys()]).toEqual(["button", "cursor", "token"]);
     expect(kit.get("button")).toEqual({ ...BUTTON, looks: new Map([["normal", "/assets/button-normal.webp"], ["hover", "/assets/button-hover.webp"]]) });
-    expect(kit.get("token")).toMatchObject({ ink: null, accent: null });
+    expect(kit.get("token")).toMatchObject({ ink: null, accent: null, tip: null });
+    expect(kit.get("cursor")).toMatchObject({ scaling: "fixed", tip: { x: 6, y: 7 } });
     expect([...(await kits.kitFor("saints")).keys()]).toEqual(["token"]);
   });
 

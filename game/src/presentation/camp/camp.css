@@ -47,11 +47,11 @@
 
 /* The camp in 3D: a canvas, with its buttons laid over it where each thing stands. */
 .camp-scene.road {
-  cursor: grab;
+  cursor: var(--cursor, grab);
   touch-action: none;
 }
 .camp-scene.road:active {
-  cursor: grabbing;
+  cursor: var(--cursor, grabbing);
 }
 .camp-canvas {
   position: absolute;
@@ -85,7 +85,7 @@
   background: none;
   color: inherit;
   font: inherit;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
   pointer-events: auto;
 }
 .plate-trade {
@@ -132,7 +132,7 @@
   pointer-events: none;
 }
 .camp-overlay .covering {
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 .camp-overlay .covering::before {
   pointer-events: auto;
@@ -198,7 +198,7 @@
 .camp-hire {
   color: inherit;
   font: inherit;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 .camp-overlay > .camp-hire {
   display: grid;
@@ -260,7 +260,7 @@
   color: var(--text);
   font: inherit;
   text-align: center;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 /* Over the padding every card has. */
 .line-up .line-up-card {
@@ -357,7 +357,7 @@
   color: var(--text);
   font: inherit;
   text-align: center;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 .plain-name {
   line-height: 1.15;
@@ -429,7 +429,7 @@
   color: var(--muted);
   font-size: 2rem;
   line-height: 1;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 .camp-card-close:hover {
   color: var(--text);
@@ -480,7 +480,7 @@
   color: var(--text);
   font: inherit;
   text-align: center;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 .recruit:hover {
   background: color-mix(in srgb, var(--text) 11%, transparent);
@@ -535,7 +535,7 @@
   padding-left: 18px;
 }
 .mission-tale summary {
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 .mission .button {
   align-self: flex-start;

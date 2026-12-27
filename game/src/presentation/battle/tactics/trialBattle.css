@@ -52,7 +52,7 @@
   background: none;
   color: var(--body);
   font: inherit;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 .mood[aria-pressed="true"],
 .band-size[aria-current] {

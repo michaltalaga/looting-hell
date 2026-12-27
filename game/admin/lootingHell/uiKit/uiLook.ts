@@ -3,12 +3,13 @@ import type { JsonObject } from "../../editor/json.ts";
 import type { Field, Option } from "../../editor/schema.ts";
 
 /** What a warband's interface is made of: every piece is one of these, each drawn from words of its own. */
-export type Material = "sheet" | "button" | "seal";
+export type Material = "sheet" | "button" | "seal" | "pointer";
 
 export const MATERIALS: readonly (Option & { readonly id: Material })[] = [
   { id: "sheet", label: "Cards and notes" },
   { id: "button", label: "Buttons" },
   { id: "seal", label: "Round seals" },
+  { id: "pointer", label: "Mouse cursor" },
 ];
 
 /** The key of a warband's UI look, and in it of the words every piece shares. */
@@ -53,4 +54,5 @@ const PLAIN: Readonly<Record<Material, string>> = {
   sheet: "A blank sheet with worn edges and a small fixing in each corner",
   button: "A short blank plaque with a small fixing at its left end and one at its right end",
   seal: "A round seal with a pressed rim and a plain flat empty face",
+  pointer: "One arrowhead with a short tail, cut out of a single thick piece",
 };

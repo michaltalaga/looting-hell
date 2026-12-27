@@ -19,6 +19,10 @@ describe("the UI component catalogue", () => {
     expect(uiComponentOf({ ...WINDOW, scaling: "whole", cornerWidth: 9999, cornerHeight: null, states: null })).toMatchObject({ cornerWidth: 0, cornerHeight: 0, states: [] });
   });
 
+  it("gives an arrow no corners, as nothing is written on it and it is never stretched", () => {
+    expect(uiComponentOf({ ...WINDOW, madeOf: "pointer", scaling: "fixed", shape: "arrow" })).toMatchObject({ scaling: "fixed", shape: "arrow", cornerWidth: 0, cornerHeight: 0 });
+  });
+
   it.each([
     ["not an object", []],
     ["no description", { ...WINDOW, description: "" }],

@@ -1,0 +1,26 @@
+/*
+ * The game's own cursor (`gameCursor.ts`), on every page of it. A style never names one of the system's: it asks for `--cursor`,
+ * or for `--cursor-lit` over whatever a click does something to, with the system's as what is shown where neither is set, as in the editor.
+ */
+:root {
+  cursor: var(--cursor, default);
+}
+/* The browser would give these an arrow of the system's. */
+:where(button, label, select, summary, input:is([type="range"], [type="checkbox"], [type="radio"])) {
+  cursor: inherit;
+}
+:where(a[href]) {
+  cursor: var(--cursor-lit, pointer);
+}
+
+/* The cursor near the window's edges, where the browser wouldn't show it. */
+.drawn-cursor {
+  position: fixed;
+  inset: 0 auto auto 0;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}

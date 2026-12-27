@@ -15,10 +15,10 @@
   background: none;
   color: var(--text);
   font: inherit;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 .tactics-chip[aria-disabled="true"] {
-  cursor: default;
+  cursor: var(--cursor, default);
 }
 .portrait {
   display: grid;

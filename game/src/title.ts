@@ -1,5 +1,6 @@
 import RELEASE from "virtual:game-release";
 import { browserSettings } from "./composition/browserSettings";
+import { composeCursor } from "./composition/composeCursor";
 import { composeOptions } from "./composition/composeOptions";
 import { composeSound } from "./composition/composeSound";
 import { composeTitle, TITLE_STYLES } from "./composition/composeTitle";
@@ -30,6 +31,7 @@ const view = new DomTitleView(root, TITLE_STYLES, {
 
 const settings = browserSettings(window);
 const options = composeOptions(settings);
+composeCursor(document, options);
 composeSound(window, options.sound);
 
 composeTitle({
