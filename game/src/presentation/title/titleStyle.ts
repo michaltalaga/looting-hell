@@ -34,5 +34,7 @@ export interface TitleStyle {
   readonly name: string;
   /** How long its opening plays before the prompt shows. */
   readonly introMs: number;
+  /** Adds what the look needs to a button of the menu; called for each, those made anew when the menu changes too. */
+  dressEntry?(entry: HTMLElement): void;
   mount(host: TitleStyleHost): TitleStyleCues;
 }

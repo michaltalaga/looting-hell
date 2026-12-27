@@ -67,7 +67,7 @@ export class DomTitleView implements TitleView {
     const previous = this.model;
     this.model = model;
     if (this.mounted?.style.id !== model.styleId) this.mount(model);
-    else if (previous && !sameEntries(previous.entries, model.entries)) this.fillMenu(model.entries);
+    else if (previous && !sameEntries(previous.entries, model.entries)) this.fillMenu(model.entries, this.mounted.style);
     const screen = this.screen as HTMLElement;
     screen.dataset["stage"] = model.stage;
     this.entryButtons().forEach((button, index) => {
@@ -116,7 +116,7 @@ export class DomTitleView implements TitleView {
     this.root.replaceChildren(screen);
     this.screen = screen;
     this.menu = menu;
-    this.fillMenu(model.entries);
+    this.fillMenu(model.entries, style);
 
     const timers: number[] = [];
     const fields: ParticleField<unknown>[] = [];
@@ -158,7 +158,7 @@ export class DomTitleView implements TitleView {
     this.mounted = null;
   }
 
-  private fillMenu(entries: readonly TitleEntryModel[]): void {
+  private fillMenu(entries: readonly TitleEntryModel[], style: TitleStyle): void {
     const buttons = entries.map((entry, index) => {
       const button = element("button", "ts-entry");
       button.type = "button";
@@ -172,6 +172,7 @@ export class DomTitleView implements TitleView {
       });
       button.addEventListener("focus", () => this.emit({ type: "point", index }));
       button.addEventListener("click", () => this.onEntryClick(index));
+      style.dressEntry?.(button);
       return button;
     });
     this.entryButtons().forEach((button) => button.remove());

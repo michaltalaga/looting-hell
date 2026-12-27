@@ -136,6 +136,14 @@ describe("style details", () => {
     expect(particles(skipped.fields)).toBe(atSkip);
   });
 
+  it("molten gold: every entry has its fire, those made anew as the menu changes too", () => {
+    const { view, model } = show(style("molten"));
+    const fires = () => [...root.querySelectorAll(".ts-entry")].map((entry) => entry.querySelectorAll(".mg-fire").length);
+    expect(fires()).toEqual(ENTRIES.map(() => 1));
+    view.render({ ...model("menu"), entries: ENTRIES.map((entry) => (entry.id === "style" ? { ...entry, value: "Molten gold" } : entry)) });
+    expect(fires()).toEqual(ENTRIES.map(() => 1));
+  });
+
   it("cartoon: the sack spills coins once the opening is over, not during it", () => {
     const cartoon = watched(style("cartoon"));
     const { view, model } = show(cartoon.style);

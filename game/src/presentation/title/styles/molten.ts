@@ -20,6 +20,7 @@ export const MOLTEN_GOLD: TitleStyle = {
   id: "molten",
   name: "Molten gold",
   introMs: 1700,
+  dressEntry: (entry) => entry.insertAdjacentHTML("beforeend", '<span class="mg-fire"></span>'),
   mount(host) {
     const { random } = host;
     host.back.innerHTML = '<div class="mg-lava"></div>';
@@ -30,7 +31,6 @@ export const MOLTEN_GOLD: TitleStyle = {
       ).join("")
     }`;
     const embers = host.particles(risingEmbers(random, host.screen.ownerDocument.defaultView, COIN_SHARE), "back");
-    host.screen.querySelectorAll(".ts-entry").forEach((entry) => entry.insertAdjacentHTML("beforeend", '<span class="mg-fire"></span>'));
     const flash = host.front.querySelector(".mg-flash") as HTMLElement;
     const erupt = (from: { x: number; y: number }, count: number, power: number) => embers.burst(eruption(random, from, count, power));
     host.after(SLAM_LANDS_MS, () => {
