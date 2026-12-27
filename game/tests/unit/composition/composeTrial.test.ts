@@ -4,6 +4,7 @@ import { Matrix, NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { TacticalState } from "../../../src/domain/battle/tacticalState";
 import type { TacticalViewModel } from "../../../src/application/battle/tactics/tacticalModel";
+import { gridOf } from "../../../src/composition/battlefieldProviders";
 import { bandSizeFrom, MOST_A_SIDE, composeTrial, FIRST_TRIAL_LOOK, moodFrom, placeFrom, TRIAL_BAND_SIZES, TRIAL_MOODS, trialLooks, trialPlaces } from "../../../src/composition/composeTrial";
 import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
 import { swinging } from "../../../src/domain/battle/blow";
@@ -70,6 +71,15 @@ describe("the trial battle", () => {
       expect(kinds.size).toBeGreaterThan(2);
       expect(battle.state.battle.fighters).toHaveLength(BIGGEST * 2);
     }
+  });
+
+  it("has a place far larger than any mission's, to walk about before anybody is met", () => {
+    const { battle } = trial(TRIAL_BAND_SIZES[0], 3, "open-country");
+    const { board } = battle.state.battle;
+    const largest = Math.max(...(LOOTING_HELL.battlefield?.sizes ?? []).map((size) => size.along * size.across));
+    expect(gridOf(board).cells.length).toBeGreaterThan(largest * 1.5);
+    const [own = [], guards = []] = sides(battle.state);
+    for (const one of own) for (const guard of guards) expect(Math.hypot(one.at.x - guard.at.x, one.at.z - guard.at.z)).toBeGreaterThan(20);
   });
 
   it("shows a picture of each place in each mood, and opens in the first unless the address asks for another", () => {

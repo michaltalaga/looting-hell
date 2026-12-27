@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { type Box, atRest } from "./atRest.ts";
-import { chips, DRAWN, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, skipOpening } from "./battlePage.ts";
+import { chips, DRAWN, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening } from "./battlePage.ts";
 import { expectDragToTakeNothing } from "./dragging.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { listenTo, PERSONS_BROWSER, UNHEARD } from "./listener.ts";
@@ -17,7 +17,7 @@ const SEED = "seed=3";
 const OPENING_BAND = 14;
 const BIGGER_BAND = 20;
 /** How many places it offers. */
-const PLACES = 6;
+const PLACES = 7;
 const PHONE = { width: 412, height: 839 };
 const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
 /** What a player must be able to see and tap at once, whatever the screen. */
@@ -34,6 +34,9 @@ const LIT_GROUND = 20_000;
 /** How many times as red as green and as blue a closed hex is at least when lit, which neither the brown ground nor the yellow light at the band's feet ever is, and pixels that must turn so. */
 const LIT_RED = 2.5;
 const LIT_CLOSED = 1_000;
+/** A box drawn round the first of the band and whoever stands beside them, from the tag over their head, and how far ahead of it they are sent, in pixels. */
+const BOX = { aside: 200, above: 20, below: 160 };
+const AHEAD = 180;
 /** A window with few pixels to draw, and the part of it where only the board shows. */
 const SMALL_WINDOW = { width: 960, height: 540 };
 const SMALL_BOARD = { x: 290, y: 120, width: 670, height: 330 };
@@ -235,6 +238,42 @@ test.describe("in a person's browser", () => {
     await page.getByRole("button", { name: "Retreat" }).click();
     await expect.poll(kinds, DRAWN).toContain("music-defeat");
   });
+});
+
+test("in open country the band is walked about before anybody is met: by ones, by several and by all, and a pause stops them", async ({ page }) => {
+  const battle = await openTrial(page, "&place=open-country&mood=bright");
+  await expect(page.getByRole("button", { name: /^Place/ })).toContainText("Open country");
+  await expect(picked(page)).toHaveCount(OPENING_BAND);
+  await expect(page.getByRole("button", { name: "Pick all" })).toBeDisabled();
+
+  // One, then one more, then those in a box drawn round some of them, then all.
+  const tag = await whereItStops(page, await tagOfMiddle(page));
+  await expect(picked(page)).toHaveCount(1);
+  await page.locator(".tactics-chip").nth(1).click({ modifiers: ["Shift"] });
+  await expect(picked(page)).toHaveCount(2);
+  await page.keyboard.down("Shift");
+  await page.mouse.move(tag.x - BOX.aside, tag.y - BOX.above);
+  await page.mouse.down();
+  await page.mouse.move(tag.x + BOX.aside, tag.y + BOX.below, { steps: 5 });
+  await expect(page.getByTestId("pick-box")).toBeVisible();
+  await page.mouse.up();
+  await page.keyboard.up("Shift");
+  await expect(page.getByTestId("pick-box")).toBeHidden();
+  const boxed = await picked(page).count();
+  expect(boxed).toBeGreaterThan(1);
+  expect(boxed).toBeLessThan(OPENING_BAND);
+
+  // Paused, only they are sent off, and nobody sets out before time goes on.
+  await page.getByRole("button", { name: "Pause" }).click();
+  await expect(page.getByTestId("turn")).toHaveText("Paused");
+  await page.mouse.click(tag.x, tag.y - AHEAD);
+  await expect(chips(page, "underWay")).toHaveCount(boxed);
+  await page.locator(".tactics-chip").first().click();
+  expect(apart(await whereItStops(page, page.getByTestId("fighter-tag")), tag)).toBeLessThanOrEqual(1);
+  await page.getByRole("button", { name: "Go on" }).click();
+  await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND, ENEMY_TURN);
+  await expect(battle).toHaveAttribute("data-phase", "walking");
+  await expect(page.getByTestId("enemies")).toHaveText("No enemy in sight");
 });
 
 test("a bigger battle is chosen from the page", async ({ page }) => {
