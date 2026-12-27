@@ -202,7 +202,7 @@ test("the details of a fighter open over the board, as on their card in camp, an
 });
 
 /** The board alone, without what is written and marked over it. */
-const BARE_BOARD = { style: ".fighter-tag, .fighter-mark { visibility: hidden }", ...DRAWN };
+const BARE_BOARD = { style: ".fighter-tag, .fighter-mark, .goal-sign { visibility: hidden }", ...DRAWN };
 
 /** How much of a patch of the board is whole squares of this size. */
 const boardInSquaresOf = async (page: Page, size: number) => inSquaresOf(page, shownAs(await page.screenshot({ clip: PATCH, ...BARE_BOARD })), size);

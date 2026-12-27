@@ -757,7 +757,8 @@ describe("the turn-based battle's words", () => {
   it("tells the player what they came for and who has it, and how the battle was won with it", () => {
     const prize = { propId: "strongbox", name: "the strongbox", sideId: "south", at: { x: 10, z: 10 }, carrierId: null, wayOut: [] };
     const fighters = [fighterOf("a", "south"), fighterOf("b", "south")];
-    const told = (more: Partial<Prize>, state: Partial<TacticalState> = {}, winner: string | null = null, news: BattleNews | null = null) => tacticalModel({ state: tacticalOf(fighters, { phase: "walking", ...state, battle: battleOf(fighters, { prize: { ...prize, ...more }, winner }) }), sideId: "south", seen: new Set<string>(), picked: new Set<string>(), paused: false, busy: false, stepsLeft: 4, kinds: LOOTING_HELL.warbandTypes, notice: null, news });
+    const told = (more: Partial<Prize>, state: Partial<TacticalState> = {}, winner: string | null = null, news: BattleNews | null = null) =>
+      tacticalModel({ state: tacticalOf(fighters, { phase: "walking", ...state, battle: battleOf(fighters, { prize: { ...prize, ...more }, winner }) }), sideId: "south", seen: new Set<string>(), picked: new Set<string>(), paused: false, busy: false, stepsLeft: 4, kinds: LOOTING_HELL.warbandTypes, notice: null, news });
     const [lying, carried] = [told({}), told({ carrierId: "a" }, {}, null, { type: "prizeTaken", fighterId: "a" })];
     expect(lying.goal).toContain(prize.name);
     expect(carried.goal).toContain(prize.name);
