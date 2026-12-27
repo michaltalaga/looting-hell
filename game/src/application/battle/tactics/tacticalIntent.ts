@@ -1,6 +1,9 @@
 import type { Point } from "../../../domain/battle/point";
 import type { EndByHandIntent } from "../../debug/endByHand";
 
+/** What the player points at on the board: a spot, a fighter or a door. */
+export type BoardIntent = Extract<TacticalIntent, { type: "pointAtCell" | "pointAtFighter" | "pointAtDoor" }>;
+
 /** What a player asks for on the turn-based battle's screen. */
 export type TacticalIntent =
   // Walking about freely: pick this fighter alone, or add them to those picked, or take them out again. Fighting: make them the one acting.

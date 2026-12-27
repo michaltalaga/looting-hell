@@ -122,42 +122,20 @@
   border-color: var(--lit);
   color: var(--lit);
 }
-.camp-overlay > :not(.camp-coverings):is(.selected, .pointed, :hover, :focus-visible) {
+.camp-overlay > :not(.coverings):is(.selected, .pointed, :hover, :focus-visible) {
   z-index: 2000 !important;
 }
 /* What covers a thing in the picture takes the pointer within the thing's own outline. All of it lies under every button. */
-.camp-overlay > .camp-coverings,
-.camp-covering {
-  pointer-events: none;
-}
-.camp-overlay > .camp-coverings {
+.camp-overlay > .coverings {
   inset: 0;
   z-index: 0;
+  pointer-events: none;
 }
-.camp-covering {
-  position: absolute;
-  left: 0;
-  top: 0;
+.camp-overlay .covering {
   cursor: pointer;
 }
-.camp-covering::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  clip-path: var(--outline);
+.camp-overlay .covering::before {
   pointer-events: auto;
-}
-/* Whatever the pointer is on lights up, and its name with it, and so does what is picked: the picture is brighter there, soft at the edge. The nearer the viewer, the weaker the light (`--light`), or it would hide what they came to see. A building that the player watches go up doesn't light up (`unlit`). While the player asks to see all there is (`all-lit`), everything lights up so, and where two things overlap the light is that of one. */
-.camp-coverings:has(.pointed, .selected),
-.all-lit > .camp-coverings {
-  mix-blend-mode: color-dodge;
-}
-.camp-covering:not(.unlit):is(.pointed, .selected, .all-lit *) {
-  mix-blend-mode: lighten;
-  filter: blur(5px);
-}
-.camp-covering:not(.unlit):is(.pointed, .selected, .all-lit *)::before {
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) calc(47% * var(--light)), black) 58%, transparent);
 }
 /* The way to another part of the camp: an arrow at the edge of the picture it is off, clear of the card open there. */
 .camp-overlay > .camp-way[data-edge="left"] {

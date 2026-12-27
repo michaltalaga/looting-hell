@@ -1,0 +1,45 @@
+/* The note that the band walks about freely again: small, right under the bar in the middle, so that the field stays in sight, and clicks go through it. */
+.walking-sign {
+  position: absolute;
+  top: max(74px, 12dvh);
+  left: 50%;
+  z-index: 2;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  transform: translateX(-50%);
+  pointer-events: none;
+  visibility: hidden;
+}
+.walking-sign.up {
+  visibility: visible;
+  animation: walking-sign-comes 0.4s ease-out both, walking-sign-goes 0.6s 3.6s ease-in forwards;
+}
+.walking-sign .box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 18px 44px 20px;
+  text-align: center;
+}
+.walking-sign strong {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+@keyframes walking-sign-comes {
+  from {
+    opacity: 0;
+    translate: 0 -14px;
+  }
+}
+@keyframes walking-sign-goes {
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .walking-sign.up {
+    animation: none;
+  }
+}

@@ -586,6 +586,16 @@ describe("the battle stage", () => {
     stage.dispose();
   });
 
+  it("knows where all of a fighter is seen, for the light on them, and nothing of one who isn't there", async () => {
+    const stage = await readyStage();
+    const [head] = stage.screenSpots([STATE.fighters[0]!], WIDTH, HEIGHT);
+    const spots = stage.spotsOver("a", WIDTH, HEIGHT);
+    expect(spots.length).toBeGreaterThan(2);
+    for (const { x, y } of spots) expect(Math.hypot(x - head!.x, y - head!.y)).toBeLessThan(HEIGHT / 4);
+    expect(stage.spotsOver("nobody", WIDTH, HEIGHT)).toEqual([]);
+    stage.dispose();
+  });
+
   it("pans its aim across the board, never off it", async () => {
     const stage = await readyStage();
     stage.pan(0, 3);

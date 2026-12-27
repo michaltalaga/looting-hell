@@ -37,6 +37,8 @@ export type TacticalFact =
   | { readonly type: "battleStarted" }
   /** While the side walked about freely, these set out, to attack this enemy, to see to this door, or only to get somewhere. */
   | { readonly type: "sent"; readonly ways: readonly Way[]; readonly targetId: BattleFighterId | null; readonly errand?: DoorErrand }
+  /** While the side walked about freely, these of the enemy came in its sight, the first of their group, this one of its own the nearest to see them: those on their way stop, each on a cell near where they are. */
+  | { readonly type: "sighted"; readonly by: BattleFighterId; readonly whom: readonly BattleFighterId[]; readonly ways: readonly Way[] }
   /** Those still on their way had come this far: noted before anything that the way itself doesn't lead to. */
   | { readonly type: "cameThisFar"; readonly places: readonly Place[] }
   /** The two sides meet: these know of it from now on, and everybody takes these cells. */
@@ -82,7 +84,7 @@ export type TacticalEvent = TacticalFact | WentBack;
 export type StrikeRolled = Extract<TacticalFact, { type: "strikeRolled" }>;
 
 /** What the player is told of as it happens. */
-export type BattleNews = Extract<TacticalFact, { type: "strikeRolled" | "fightBegan" | "joinedFight" | "fightEnded" }>;
+export type BattleNews = Extract<TacticalFact, { type: "strikeRolled" | "sighted" | "fightBegan" | "joinedFight" }>;
 
 /** Everything a turn-based battle announces: its facts, and the commands it turned down. */
 export type TacticalSessionEvent = TacticalEvent | { readonly type: "tacticalRefused"; readonly refusal: TacticalRefusal };

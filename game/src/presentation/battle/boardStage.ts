@@ -5,6 +5,7 @@ import type { GridSpace } from "../../domain/battle/ports/gridSpace";
 import type { Point } from "../../domain/battle/point";
 import type { TacticalSessionEvent } from "../../domain/battle/tacticalEvents";
 import type { PropDefinition } from "../../domain/model/battlefield";
+import type { Spot } from "../dom/coverings";
 import type { Sight } from "./boardSight";
 import type { FighterFigure } from "./fighterFigure";
 
@@ -56,6 +57,8 @@ export interface BoardStage {
   groundAt(x: number, y: number, width: number, height: number): Point | null;
   /** Where these fighters' heads are on a canvas of this size, or another part of them. */
   screenSpots(fighters: readonly BattleFighter[], width: number, height: number, part?: BodyPart): readonly ScreenSpot[];
+  /** Where a fighter is seen on a canvas of this size: spots all over them as they are drawn now, none while they aren't. */
+  spotsOver(fighterId: BattleFighterId, width: number, height: number): readonly Spot[];
   /** Moves the camera's aim across the board, in metres to its right and forward as the camera looks. */
   pan(right: number, forward: number): void;
   /** Turns the camera round its aim by this angle, in radians: more than 0 to look farther left. */

@@ -128,6 +128,41 @@ describe("walking about before a fight", () => {
     expect(mine(battle)[0]?.at).not.toEqual(from[0]);
   });
 
+  it("marks the hex pointed at: whoever is picked would go there, or to the nearest one free", () => {
+    const { battle, space } = open();
+    const pointed = () => battle.highlights.pointed;
+    expect(pointed()).toBeNull();
+    const at = ahead(battle);
+    battle.considers({ type: "pointAtCell", at });
+    const hex = pointed();
+    expect(hex?.does).toBe("walk");
+    expect(space.sameCell(hex?.at as Point, at)).toBe(true);
+    const [first, second] = mine(battle) as [BattleFighter, BattleFighter];
+    // One who stays has their hex; whoever is sent takes one beside it, and that very one is marked.
+    battle.handle({ type: "chooseFighter", fighterId: second.id });
+    battle.considers({ type: "pointAtCell", at: first.at });
+    const beside = pointed()?.at as Point;
+    expect(space.distance(beside, first.at)).toBe(1);
+    battle.handle({ type: "pointAtCell", at: first.at });
+    expect(battle.bound).toEqual([beside]);
+    battle.considers({ type: "pointAtFighter", fighterId: first.id });
+    expect(pointed()).toBeNull();
+    battle.considers({ type: "pointAtCell", at });
+    battle.handle({ type: "chooseFighter", fighterId: second.id, add: true });
+    expect(battle.atRest.size).toBe(mine(battle).length);
+    expect(pointed()).toBeNull();
+  });
+
+  it("marks no other hex because of an enemy nobody sees", () => {
+    const { battle, space } = open();
+    const [enemy] = theirs(battle) as [BattleFighter];
+    battle.considers({ type: "pointAtCell", at: enemy.at });
+    expect(space.sameCell(battle.highlights.pointed?.at as Point, enemy.at)).toBe(true);
+    expect(battle.highlights.pointed?.does).toBe("walk");
+    battle.considers({ type: "pointAtFighter", fighterId: enemy.id });
+    expect(battle.highlights.pointed).toBeNull();
+  });
+
   it("attacks an enemy clicked, once one is in sight", () => {
     const { battle } = open();
     const [first] = mine(battle) as [BattleFighter];
@@ -138,6 +173,63 @@ describe("walking about before a fight", () => {
     battle.handle({ type: "chooseFighter", fighterId: first.id });
     battle.handle({ type: "pointAtFighter", fighterId: enemy.id });
     expect(battle.state.hunts).toEqual({ [first.id]: enemy.id });
+  });
+
+  it("knows whom the player points at, friend or enemy, but no enemy out of sight", () => {
+    const { battle } = open();
+    const [first] = mine(battle) as [BattleFighter];
+    const [enemy] = theirs(battle) as [BattleFighter];
+    const pointedAt = (fighterId: string) => {
+      battle.considers({ type: "pointAtFighter", fighterId });
+      return battle.pointedFighter?.id ?? null;
+    };
+    expect(battle.pointedFighter).toBeNull();
+    expect(pointedAt(first.id)).toBe(first.id);
+    expect(pointedAt(enemy.id)).toBeNull();
+    putBeside(battle, first, enemy);
+    expect(pointedAt(enemy.id)).toBe(enemy.id);
+    battle.considers(null);
+    expect(battle.pointedFighter).toBeNull();
+  });
+
+  it("shows what a click on an enemy would do, where one of those picked can strike them from where they stand", () => {
+    const { battle } = open();
+    const [first, , , last] = mine(battle) as [BattleFighter, BattleFighter, BattleFighter, BattleFighter];
+    const [enemy] = theirs(battle) as [BattleFighter];
+    const aimed = () => battle.highlights.aims.map(({ fighterId }) => fighterId);
+    putBeside(battle, first, enemy);
+    expect(aimed()).toEqual([]);
+    battle.considers({ type: "pointAtFighter", fighterId: enemy.id });
+    battle.handle({ type: "chooseFighter", fighterId: first.id });
+    expect(aimed()).toEqual([enemy.id]);
+    const { session } = battle["deps"];
+    const unarmed = { ...session.state, arms: {} };
+    const far = session.context.space.distance(last.at, enemy.at) > 1;
+    session["current"] = unarmed;
+    battle.handle({ type: "chooseFighter", fighterId: last.id });
+    expect(aimed()).toEqual(far ? [] : [enemy.id]);
+    battle.considers({ type: "pointAtFighter", fighterId: first.id });
+    expect(aimed()).toEqual([]);
+  });
+
+  it("stops the band as an enemy comes in sight, says who it is and how to attack them, and looks at them until the player does something", () => {
+    const { battle, view } = open();
+    for (let tries = 0; tries < 20 && view.last.newsLine === null; tries += 1) {
+      battle.handle({ type: "pointAtCell", at: theirs(battle)[0]?.at as Point });
+      for (let passed = 0; passed < 30 && view.last.newsLine === null; passed += FRAME) battle.frame(FRAME);
+    }
+    const seen = battle.shown.fighters.filter(({ sideId }) => sideId === "north");
+    expect(seen.some(({ name }) => view.last.newsLine?.includes(name))).toBe(true);
+    expect(view.last.hint).toContain("haven't noticed");
+    settle(battle, 2);
+    for (let passed = 0; passed < 2; passed += FRAME) battle.frame(FRAME);
+    expect(battle.state.phase).toBe("walking");
+    expect(battle.bound).toHaveLength(0);
+    const looksAt = [...battle.selection];
+    expect(looksAt.filter((id) => theirs(battle).some((one) => one.id === id)).length).toBeGreaterThan(0);
+    expect(looksAt.filter((id) => mine(battle).some((one) => one.id === id))).toHaveLength(1);
+    battle.handle({ type: "pickEverybody" });
+    expect(battle.selection.size).toBe(0);
   });
 });
 
@@ -165,7 +257,8 @@ describe("the two sides meeting", () => {
     playOn(battle, () => battle.state.phase === "fighting");
     expect(battle.state.phase).toBe("walking");
     expect(battle.state.unaware.length).toBeGreaterThan(0);
-    expect(view.last.newsLine).toBe("Nobody who saw you is left standing.");
+    // Said by a sign of its own: the line goes on telling of the last blow.
+    expect(view.last.newsLine).toContain("strikes");
     expect(view.last.fighters.filter(({ standing }) => standing !== "down").every(({ chosen }) => chosen)).toBe(true);
     expect(battle.highlights.hasLines).toBe(false);
   });
@@ -189,6 +282,23 @@ describe("a turn-based battle from the muster", () => {
     expect(view.last.turn).not.toBe("Your turn");
     settle(battle, 5);
     expect(mine(battle).find((one) => one.id === walker.id)?.at).toEqual(to);
+  });
+
+  it("marks a hex pointed at only where the one acting may walk, and says why not everybody can be picked", () => {
+    const { battle, view } = open();
+    begin(battle);
+    const [first] = mine(battle) as [BattleFighter];
+    battle.handle({ type: "chooseFighter", fighterId: first.id });
+    const { walks } = battle.highlights;
+    battle.considers({ type: "pointAtCell", at: walks[0] as Point });
+    expect(battle.highlights.pointed).toEqual({ at: walks[0], does: "walk" });
+    battle.considers({ type: "pointAtCell", at: { x: first.at.x, z: battle.state.battle.board.depth - 1 } });
+    expect(battle.highlights.pointed).toBeNull();
+    battle.considers({ type: "pointAtCell", at: first.at });
+    expect(battle.highlights.pointed).toBeNull();
+    battle.handle({ type: "pickEverybody" });
+    expect(view.last.notice).not.toBeNull();
+    expect(battle.state.activation?.fighterId).toBe(first.id);
   });
 
   it("shows the ground only while the player looks it over: what is closed, and what is free of anyone they see", () => {
@@ -321,6 +431,10 @@ describe("a turn-based battle from the muster", () => {
     expect(aim?.fighterId).toBe(enemy.id);
     expect(battle.state.arms[first.id]?.map((weapon) => weapon.id)).toContain(aim?.odds.weapon.id);
     expect(aim?.odds.hitChance).toBeGreaterThan(0);
+    for (const pointing of [{ type: "pointAtCell", at: next }, { type: "pointAtFighter", fighterId: enemy.id }] as const) {
+      battle.considers(pointing);
+      expect(battle.highlights.pointed).toEqual({ at: next, does: "strike" });
+    }
     const told = view.last.newsLine;
     battle.handle({ type: "pointAtCell", at: next });
     expect(battle.highlights.targets).toHaveLength(0);
@@ -472,6 +586,10 @@ describe("the turn-based battle's words", () => {
     const walking = { ...snapshot, state: tacticalOf([fighterOf("a", "south")], { phase: "walking" }) };
     expect(tacticalModel(walking).hint).toContain("pick them");
     expect(tacticalModel({ ...walking, picked: new Set(["a"]) }).hint).toContain("where they are to go");
+    const arms = { a: [{ ...weaponOf("Bow", 14, 1, 3, 4, 5), shoots: "arrow" as const }] };
+    const sighting = { ...walking, picked: new Set(["a"]), seen: new Set(["x"]), state: tacticalOf([fighterOf("a", "south"), fighterOf("x", "north")], { phase: "walking" }) };
+    expect(tacticalModel(sighting).hint).toContain("haven't noticed");
+    expect([sighting, { ...sighting, state: { ...sighting.state, arms } }].map((one) => tacticalModel(one).hint.includes("shoots from afar"))).toEqual([false, true]);
     expect([tacticalModel(walking), tacticalModel({ ...walking, picked: new Set(["a"]) }), seeing].map(({ pickEverybody }) => pickEverybody?.enabled)).toEqual([true, false, undefined]);
     expect([false, true].map((paused) => tacticalModel({ ...walking, paused }).actions.map(({ intent }) => intent))).toEqual([[{ type: "pause", paused: true }], [{ type: "pause", paused: false }]]);
   });
@@ -482,9 +600,11 @@ describe("the turn-based battle's words", () => {
     const cause = { type: "noticed", by: "Hans", whom: "Anna" } as const;
     expect(line({ type: "fightBegan", cause, aware: ["Hans"], places: [] })).toMatch(/Hans.*Anna/u);
     expect(line({ type: "fightBegan", cause: { type: "attacked", by: "Anna", whom: "Hans" }, aware: ["Hans"], places: [] })).toMatch(/Anna.*Hans/u);
+    const ways = [{ fighterId: "Anna", route: [] }];
+    expect(line({ type: "sighted", by: "Anna", whom: ["Hans"], ways: [] })).toMatch(/^Hans in sight\.$/u);
+    expect(line({ type: "sighted", by: "Anna", whom: ["Hans", "Jörg"], ways })).toMatch(/Hans and 1 more.*stops/u);
     expect(line({ type: "joinedFight", cause, aware: ["Hans"] })).not.toContain("more");
     expect(line({ type: "joinedFight", cause, aware: ["Hans", "Jörg"] })).toContain("1 more");
-    expect(line({ type: "fightEnded" })).not.toBe("");
   });
 
   it("lists each fighter's weapons, and says what the last strike did", () => {

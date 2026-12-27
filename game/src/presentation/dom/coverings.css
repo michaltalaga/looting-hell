@@ -1,0 +1,31 @@
+/* What covers things in a 3D picture, each in its own outline, and lights up what is pointed at or picked, alike in the camp and in a battle: the picture is brighter there, soft at the edge. */
+.coverings,
+.covering {
+  position: absolute;
+  pointer-events: none;
+}
+.coverings {
+  inset: 0;
+}
+.covering {
+  left: 0;
+  top: 0;
+}
+.covering::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: var(--outline);
+}
+/* Its light is of the colour `--glow`. The nearer the viewer, the weaker it is (`--light`), or it would hide what they came to see. What the player watches go up doesn't light up (`unlit`). While the player asks to see all there is (`all-lit`), everything lights up so, and where two things overlap the light is that of one. */
+.coverings:has(.pointed, .selected),
+.all-lit > .coverings {
+  mix-blend-mode: color-dodge;
+}
+.covering:not(.unlit):is(.pointed, .selected, .all-lit *) {
+  mix-blend-mode: lighten;
+  filter: blur(5px);
+}
+.covering:not(.unlit):is(.pointed, .selected, .all-lit *)::before {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) calc(47% * var(--light, 1)), black) 58%, transparent);
+}

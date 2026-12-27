@@ -17,6 +17,7 @@ import { bestStrike, weaponsReaching } from "../../../domain/battle/strikes";
 import { enemiesWithinReach, walksOf } from "../../../domain/battle/walks";
 import type { RandomSource } from "../../../domain/ports/randomSource";
 import { landBlow } from "./landBlow";
+import { settingOut } from "./settingOut";
 import { striking } from "./striking";
 import { afterActivation } from "./turns";
 
@@ -107,10 +108,7 @@ function turnDoor(state: TacticalState, sideId: SideId, door: Door, context: Tac
 /** Those who have a way are on it now; the others stay where they are. */
 function setOut(state: TacticalState, ways: readonly Way[], targetId: string | null, errand?: DoorErrand): TacticalOutcome {
   if (ways.length === 0) return refused({ code: "nobodySent" });
-  const outcome = accepted(state, { type: "sent", ways, targetId, ...(errand ? { errand } : {}) });
-  const routes = new Map(ways.map(({ fighterId, route }) => [fighterId, route]));
-  const fighters = state.battle.fighters.map((fighter) => ({ ...fighter, route: routes.get(fighter.id) ?? fighter.route }));
-  return { ...outcome, state: { ...outcome.state, battle: { ...state.battle, fighters } } };
+  return { ok: true, ...settingOut(state, { type: "sent", ways, targetId, ...(errand ? { errand } : {}) }) };
 }
 
 /** Why these can't be sent anywhere: their side doesn't walk about freely, or one of them can't go. */

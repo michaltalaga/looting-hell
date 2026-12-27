@@ -3,8 +3,10 @@ import { isStanding } from "../../domain/battle/battleState";
 import type { Point } from "../../domain/battle/point";
 import type { StageFrame } from "./boardStage";
 
-/** The light each side's fighters stand in, in the order of sides: the player's a soft yellow, the enemy's red. */
-export const SIDE_LIGHTS: readonly string[] = ["#ffdc80", "#ff4a34"];
+/** The light of each side's fighters, in the order of sides: the player's a soft yellow, the enemy's red. */
+const SIDE_LIGHTS: readonly string[] = ["#ffdc80", "#ff4a34"];
+/** The colour of the light that fighters of this side stand in, and light up in. */
+export const sideLight = (sideIndex: number): string => SIDE_LIGHTS[sideIndex % SIDE_LIGHTS.length] as string;
 /** How strong the light is of one of whom nothing more is asked now, next to one who may still act. */
 const AT_REST = 0.5;
 /** How strong the light is that marks where somebody is bound. */
@@ -31,10 +33,10 @@ export class FootLights {
   follow({ state: { fighters }, atRest, bound, sideIndex }: Pick<StageFrame, "state" | "atRest" | "bound" | "sideIndex">, seconds: number): readonly FootLight[] {
     const present = new Set(fighters.map(({ id }) => id));
     for (const id of this.strengths.keys()) if (!present.has(id)) this.strengths.delete(id);
-    const waiting = bound.map((at) => ({ at, colour: SIDE_LIGHTS[0] as string, strength: BOUND }));
+    const waiting = bound.map((at) => ({ at, colour: sideLight(0), strength: BOUND }));
     const own = fighters.flatMap((fighter) => {
       const strength = this.strengthen(fighter, atRest.has(fighter.id), seconds);
-      return strength > 0 ? [{ at: fighter.at, colour: SIDE_LIGHTS[sideIndex(fighter.sideId) % SIDE_LIGHTS.length] as string, strength }] : [];
+      return strength > 0 ? [{ at: fighter.at, colour: sideLight(sideIndex(fighter.sideId)), strength }] : [];
     });
     return [...waiting, ...own];
   }

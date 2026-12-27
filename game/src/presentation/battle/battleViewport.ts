@@ -1,8 +1,10 @@
-import type { BattleFighter } from "../../domain/battle/battleState";
+import type { BattleFighter, BattleFighterId } from "../../domain/battle/battleState";
 import { hearHeldKeys, HeldKeys, movesCamera } from "../dom/cameraKeys";
 import type { CameraMove } from "../dom/cameraKeys";
-import { listenForClicks } from "../dom/clicks";
+import { listenForClicks, restingMouse } from "../dom/clicks";
+import type { PointerPlace } from "../dom/dragging";
 import { listenForDrags } from "../dom/dragging";
+import { coverSpots } from "../dom/coverings";
 import { el } from "../dom/elements";
 import type { EngineFactory } from "./babylon/battleStage";
 import { retireEngine } from "./babylon/retireEngine";
@@ -19,12 +21,19 @@ const PAN_SPEED = 14;
 const TURN_SPEED = 1.6;
 const ZOOM_SPEED = 1.2;
 
+/** A key pressed on the board, and whether Shift was held with it, or Ctrl, which is Command on a Mac. */
+export interface KeyPress {
+  readonly code: string;
+  readonly shift: boolean;
+  readonly ctrl: boolean;
+}
+
 /** What the player does on the board, beyond moving the camera; where it takes boxes, one is drawn with Shift held. */
 export interface BoardInput extends Partial<BoxInput> {
   /** A press that didn't drag, at these canvas pixels, with Shift held or not. */
   click(x: number, y: number, add: boolean): void;
-  /** A key the camera doesn't use was pressed on the board, with Shift held or not; true when it was used, so the page doesn't act on it too. */
-  key(code: string, shift: boolean): boolean;
+  /** A key the camera doesn't use was pressed on the board, or any with Ctrl; true when it was used, so the page doesn't act on it too. */
+  key(press: KeyPress): boolean;
   /** Keys that do something for as long as they are down, which the screen asks about (see `isHeld`). */
   readonly holdable: readonly string[];
 }
@@ -39,6 +48,8 @@ export type StageFactory<Stage extends BoardStage> = (engine: ReturnType<EngineF
 export class BattleViewport<Stage extends BoardStage> {
   readonly canvas: HTMLCanvasElement;
   readonly tags: HTMLElement;
+  /** The light on whoever is pointed at, to lie right over the board. */
+  readonly light: HTMLElement;
   readonly frameRate: HTMLElement;
   /** The box being drawn on the board, to lie over it. */
   readonly box: HTMLElement;
@@ -48,6 +59,8 @@ export class BattleViewport<Stage extends BoardStage> {
   private readonly meter = new FrameRateMeter();
   private readonly keys = new HeldKeys();
   private readonly hand: BoardHand;
+  private readonly mouse: () => PointerPlace | null;
+  private readonly lit = el("div", { className: "covering", attrs: { "data-testid": "lit-fighter" } });
   private readonly stopListening: readonly (() => void)[];
   private input: BoardInput | null = null;
 
@@ -55,6 +68,7 @@ export class BattleViewport<Stage extends BoardStage> {
   constructor(makeEngine: EngineFactory, makeStage: StageFactory<Stage>, keysFrom?: GlobalEventHandlers) {
     this.canvas = el("canvas", { className: "battle-canvas", attrs: { "data-testid": "battlefield", tabindex: "0" } });
     this.tags = el("div", { className: "battle-tags" });
+    this.light = el("div", { className: "coverings", attrs: { "aria-hidden": "true" } }, this.lit);
     this.frameRate = el("div", { className: "frame-rate", attrs: { "data-testid": "frame-rate", title: "Frame rate" } });
     this.engine = makeEngine(this.canvas);
     this.shown = makeStage(this.engine);
@@ -64,6 +78,7 @@ export class BattleViewport<Stage extends BoardStage> {
     this.hand = new BoardHand(this.canvas, () => this.shown);
     const box = new PickBox(this.canvas, () => this.input);
     this.box = box.element;
+    this.mouse = restingMouse(this.canvas);
     listenForClicks(this.canvas, (event) => this.input?.click(event.offsetX, event.offsetY, event.shiftKey));
     const listening = new AbortController();
     (keysFrom ?? this.canvas).addEventListener("keydown", (event) => this.keyDown(event), { signal: listening.signal });
@@ -96,6 +111,11 @@ export class BattleViewport<Stage extends BoardStage> {
   /** Passes what the player does on the board to this input from now on. */
   attach(input: BoardInput): void {
     this.input = input;
+  }
+
+  /** What the player points at without pressing anything, in the canvas's pixels; null while they point at nothing on it. */
+  get pointedAt(): PointerPlace | null {
+    return this.mouse();
   }
 
   /** Whether this key, the camera's or one of the input's holdable ones, is down now. */
@@ -138,6 +158,13 @@ export class BattleViewport<Stage extends BoardStage> {
     });
   }
 
+  /** Lights up this fighter in this colour, as they are drawn now, and nobody else; nobody for null. */
+  lightUp(fighterId: BattleFighterId | null, colour = ""): void {
+    const isLit = coverSpots(this.lit, fighterId === null ? [] : this.stage.spotsOver(fighterId, this.width, this.height));
+    this.lit.classList.toggle("pointed", isLit);
+    this.lit.style.setProperty("--glow", colour);
+  }
+
   dispose(): void {
     for (const stop of this.stopListening) stop();
     this.resizes?.disconnect();
@@ -156,9 +183,12 @@ export class BattleViewport<Stage extends BoardStage> {
 
   /** A key that isn't one to hold is passed on, pressed on the board or while nothing on the page has the keys. */
   private keyDown(event: KeyboardEvent): void {
-    const { code, target, shiftKey, ctrlKey, metaKey } = event;
-    if ((target !== this.canvas && target !== this.canvas.ownerDocument.body) || ctrlKey || metaKey) return;
-    if (!movesCamera(code) && !this.input?.holdable.includes(code) && this.input?.key(code, shiftKey)) event.preventDefault();
+    const { code, target, shiftKey: shift, altKey, ctrlKey, metaKey } = event;
+    if (target !== this.canvas && target !== this.canvas.ownerDocument.body) return;
+    const ctrl = ctrlKey || metaKey;
+    // Ctrl with Alt is how Windows tells of AltGr, which types letters.
+    if (ctrl ? altKey : movesCamera(code) || this.input?.holdable.includes(code)) return;
+    if (this.input?.key({ code, shift, ctrl })) event.preventDefault();
   }
 }
 

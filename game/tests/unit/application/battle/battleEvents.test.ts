@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { setUpTactics } from "../../../../src/application/battle/tactics/setUpTactics";
 import { TacticalSession } from "../../../../src/application/battle/tactics/tacticalSession";
 import { applyTacticalEvents, battleAfter } from "../../../../src/domain/battle/applyTacticalEvent";
+import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import { isStanding } from "../../../../src/domain/battle/battleState";
 import { doneStriking } from "../../../../src/domain/battle/blow";
 import type { TacticalCommand } from "../../../../src/domain/battle/tacticalCommand";
@@ -53,8 +54,15 @@ function play(session: TacticalSession, moves = MOST_MOVES): void {
   for (let made = 0; made < moves && move(session); made += 1);
 }
 
-/** The battle without its clock, which only fighters' breath follows and no event tells, and each fighter facing a direction, however long the way they last looked along was, with their last strike played out. */
-const asItStands = ({ battle, ...state }: TacticalState) => ({ ...state, battle: { ...battle, clock: 0, fighters: battle.fighters.map((fighter) => ({ ...doneStriking(fighter, Infinity), facing: Math.atan2(fighter.facing.x, fighter.facing.z).toFixed(6) })) } });
+/**
+ * The battle without its clock, which only fighters' breath follows and no event tells, and each fighter facing a direction, however long
+ * the way they last looked along was, with their last strike played out. While the band walks about, only roughly is it told which way
+ * each of them came to face, as they step aside for one another on the way: a fight puts that right as it begins.
+ */
+const asItStands = ({ battle, ...state }: TacticalState) => {
+  const direction = ({ sideId, facing }: BattleFighter) => (state.phase === "walking" && sideId === "south" ? "about" : Math.atan2(facing.x, facing.z).toFixed(6));
+  return { ...state, battle: { ...battle, clock: 0, fighters: battle.fighters.map((fighter) => ({ ...doneStriking(fighter, Infinity), facing: direction(fighter) })) } };
+};
 
 describe("a battle made again from what happened in it", () => {
   it("stands after every move just as the battle that was played did", () => {
@@ -66,7 +74,7 @@ describe("a battle made again from what happened in it", () => {
     }
     expect(session.state.phase).toBe("over");
     const kinds = new Set(heard.map(({ type }) => type));
-    for (const type of ["sent", "cameThisFar", "fightBegan", "fightEnded", "roundStarted", "activated", "walked", "swung", "strikeRolled", "struck", "fighterDown", "activationEnded", "battleWon"]) expect(kinds).toContain(type);
+    for (const type of ["sent", "cameThisFar", "sighted", "fightBegan", "fightEnded", "roundStarted", "activated", "walked", "swung", "strikeRolled", "struck", "fighterDown", "activationEnded", "battleWon"]) expect(kinds).toContain(type);
   });
 
   it("is the same from its course alone, as it is kept", () => {

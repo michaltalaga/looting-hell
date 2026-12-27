@@ -7,6 +7,7 @@ import { isStanding } from "../../../../domain/battle/battleState";
 import type { GridSpace } from "../../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../../domain/battle/point";
 import type { TacticalSessionEvent } from "../../../../domain/battle/tacticalEvents";
+import type { Spot } from "../../../dom/coverings";
 import type { Sight, SightKeeper } from "../../boardSight";
 import { isSamePlace, LEAST_HIGH, mostHigh } from "../../boardSight";
 import type { BodyPart, GridStage, Picked, ScreenSpot, StageFrame } from "../../boardStage";
@@ -16,7 +17,7 @@ import type { ModelUrl } from "../../modelCatalogue";
 import { Spatter } from "../blood/spatter";
 import { spillOf } from "../blood/spill";
 import { drawnWhole } from "../drawnWhole";
-import { FighterCrowd } from "../fighterCrowd";
+import { FighterCrowd, pointsOver } from "../fighterCrowd";
 import { housesSeen } from "../houseParts";
 import type { ReadModel } from "../modelLibrary";
 import { ModelLibrary } from "../modelLibrary";
@@ -186,6 +187,10 @@ export class PixelStage implements GridStage {
       const { x, y } = this.onPage(fighter.at, HEIGHTS[part], height);
       return { fighterId: fighter.id, x, y };
     });
+  }
+
+  spotsOver(fighterId: BattleFighterId, _width: number, height: number): readonly Spot[] {
+    return pointsOver(this.crowd, fighterId, this.lastFrame).map((point) => this.canvas.onPage(point, height)).filter(({ depth }) => depth > NEAREST);
   }
 
   pan(right: number, forward: number): void {

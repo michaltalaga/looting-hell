@@ -598,7 +598,7 @@ class RoadCampScene implements CampScene {
 
   /** What covers a thing in the picture; a keyboard and a screen reader have its button. */
   private coveringOf(name: string, target: CampTarget): HTMLElement {
-    return this.pointable(el("div", { className: "camp-covering", attrs: { "aria-hidden": "true", "data-covers": name }, onClick: () => this.pick(target) }), name);
+    return this.pointable(el("div", { className: "covering", attrs: { "aria-hidden": "true", "data-covers": name }, onClick: () => this.pick(target) }), name);
   }
 
   /** Shows what an element stands for, by its name among what can be picked, as pointed at while the pointer is over it. */

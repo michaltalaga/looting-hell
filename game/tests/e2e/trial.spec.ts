@@ -35,6 +35,15 @@ const LIT_GROUND = 20_000;
 /** How many times as red as green and as blue a closed hex is at least when lit, which neither the brown ground nor the yellow light at the band's feet ever is, and pixels that must turn so. */
 const LIT_RED = 2.5;
 const LIT_CLOSED = 1_000;
+/** The border of the hex the mouse points at is nearly white with a touch of blue: how bright its green is at least, from 0 to 255. How far round the mouse it is looked for in the small window, in pixels, and how many of them must be its at least. */
+const BORDER_GREEN = 150;
+const ROUND_THE_MOUSE = 60;
+const BORDER_SHOWN = 40;
+/** How far down from the tag over somebody's head the mouse goes at a time to be on them, in pixels, and how much brighter they are at least while it is. */
+const DOWN_THEM = 8;
+const LIT_FIGHTER = 1.1;
+/** A battlefield with a guard who comes in sight a few steps up the field, and a click that sends the band there in the small window. */
+const GUARD = { seed: "seed=2", ahead: { x: 600, y: 150 } };
 /** How far from the middle of the board somebody the view has gone to may be, sideways, in pixels. */
 const NEAR_MIDDLE = 10;
 /** A box drawn round the first of the band and whoever stands beside them, from the tag over their head, and how far ahead of it they are sent, in pixels. */
@@ -283,6 +292,8 @@ test("in open country the band is walked about before anybody is met: by ones, b
   await expect(picked(page)).toHaveCount(1);
   await portraits.nth(1).click({ modifiers: ["Shift"] });
   await expect(picked(page)).toHaveCount(2);
+  await page.keyboard.press("Control+a");
+  await expect(picked(page)).toHaveCount(OPENING_BAND);
   await page.keyboard.down("Shift");
   await page.mouse.move(tag.x - BOX.aside, tag.y - BOX.above);
   await page.mouse.down();
@@ -432,6 +443,27 @@ async function groundLit(page: Page): Promise<{ readonly green: number; readonly
   };
 }
 
+/** Checks that whoever stands under a tag lights up with the mouse on them, and no longer once it is on a button; tells where on them it was. */
+async function expectToLightUp(page: Page, tag: Spot): Promise<Spot> {
+  const light = page.getByTestId("lit-fighter");
+  const button = page.locator(".battle-bar button").last();
+  const on = { ...tag };
+  // Down from the tag, which is over their head, as far as it takes.
+  await expect.poll(async () => {
+    on.y += DOWN_THEM;
+    await page.mouse.move(on.x, on.y);
+    await framesDrawn(page);
+    return light.getAttribute("class");
+  }, DRAWN).toContain("pointed");
+  const clip = (await light.boundingBox())!;
+  const brightness = async () => brightnessOf(page, await page.screenshot({ clip, timeout: LAYOUT_ONLY.timeout }));
+  const lit = await brightness();
+  await button.hover();
+  await expect(light).not.toHaveClass(/pointed/, DRAWN);
+  expect(lit).toBeGreaterThan((await brightness()) * LIT_FIGHTER);
+  return on;
+}
+
 test.describe("in a small window, which is drawn faster", () => {
   test.use({ viewport: SMALL_WINDOW });
 
@@ -449,6 +481,44 @@ test.describe("in a small window, which is drawn faster", () => {
     expect(held.red - before.red).toBeGreaterThan(LIT_CLOSED);
     expect(after.green - before.green).toBeLessThan(LIT_GROUND / 10);
     expect(after.red - before.red).toBeLessThan(LIT_CLOSED / 2);
+  });
+
+  for (const look of ["3d", "pixel-2"]) {
+    test(`the hex the mouse points at is marked, a fighter it is on lit up, and neither once the mouse is elsewhere (${look})`, async ({ page }) => {
+      await openTrial(page, `&look=${look}`);
+      await page.getByRole("button", { name: "Pause" }).click();
+      const spot = { x: SMALL_BOARD.x + SMALL_BOARD.width * 0.6, y: SMALL_BOARD.y + SMALL_BOARD.height * 0.25 };
+      const clip = { x: spot.x - ROUND_THE_MOUSE, y: spot.y - ROUND_THE_MOUSE, width: ROUND_THE_MOUSE * 2, height: ROUND_THE_MOUSE * 2 };
+      const borderShown = async () => {
+        await framesDrawn(page);
+        const picture = await page.screenshot({ clip, timeout: LAYOUT_ONLY.timeout });
+        return countPixels(page, picture, (red, green, blue) => green > BORDER_GREEN && green >= red && blue > green);
+      };
+      const before = await borderShown();
+      await page.mouse.move(spot.x, spot.y);
+      await expect.poll(borderShown, DRAWN).toBeGreaterThan(before + BORDER_SHOWN);
+      await page.getByRole("button", { name: "Go on" }).hover();
+      await expect.poll(borderShown, DRAWN).toBeLessThanOrEqual(before);
+
+      await page.locator(".tactics-chip").first().dblclick();
+      await expectToLightUp(page, await whereItStops(page, page.getByTestId("fighter-tag")));
+    });
+  }
+
+  test("the band stops as an enemy comes in sight, whom the view shows, and who is lit up under the mouse and attacked by a click", async ({ page }) => {
+    const battle = await openTrial(page, "&look=3d", GUARD.seed);
+    await page.mouse.click(GUARD.ahead.x, GUARD.ahead.y);
+    const news = page.getByTestId("news-line");
+    await expect(news).toContainText("in sight", ENEMY_TURN);
+    await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND, ENEMY_TURN);
+    await expect(battle).toHaveAttribute("data-phase", "walking");
+    await expect(page.getByTestId("hint")).toContainText("Click an enemy to attack");
+    const [name] = ((await news.textContent()) ?? "").split(" in sight");
+    const enemy = await expectToLightUp(page, await whereItStops(page, page.getByTestId("fighter-tag").filter({ hasText: name })));
+
+    await page.mouse.click(enemy.x, enemy.y);
+    await expect(chips(page, "underWay")).not.toHaveCount(0, DRAWN);
+    await expect(battle).toHaveAttribute("data-phase", "fighting", ENEMY_TURN);
   });
 
   test("a house is gone into by a click on its roof, which comes off while somebody is inside or left Alt is held", async ({ page }) => {

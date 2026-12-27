@@ -6,7 +6,7 @@
 .tactics :is(.battle-bar-slot, .side-slot, .battle-hint-slot, .battle-tags, .frame-rate) {
   transition: opacity 0.5s, visibility 0.5s;
 }
-.tactics:is([data-ending], [data-opening]:not([data-opening="over"])) :is(.battle-bar-slot, .side-slot, .battle-hint-slot, .battle-tags, .frame-rate) {
+.tactics:is([data-ending], [data-opening]:not([data-opening="over"])) :is(.battle-bar-slot, .side-slot, .battle-hint-slot, .battle-tags, .frame-rate, .walking-sign) {
   opacity: 0;
   visibility: hidden;
 }

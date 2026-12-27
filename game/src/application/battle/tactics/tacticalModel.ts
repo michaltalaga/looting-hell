@@ -114,8 +114,7 @@ const HEADINGS: Readonly<Record<TacticalPhase, (state: TacticalState) => string>
 export function tacticalModel(snapshot: TacticalSnapshot): TacticalViewModel {
   const { state, sideId } = snapshot;
   const yourTurn = state.phase === "fighting" && state.sideToAct === sideId && !snapshot.busy;
-  const enemies = state.battle.fighters.filter((fighter) => fighter.sideId !== sideId && isStanding(fighter));
-  const inSight = enemies.filter((enemy) => snapshot.seen.has(enemy.id)).length;
+  const inSight = enemiesInSight(snapshot).length;
   return {
     phase: state.phase,
     title: snapshot.title ?? "Hex battle",
@@ -150,10 +149,10 @@ function newsLine(news: BattleNews, snapshot: TacticalSnapshot): string {
       return strikeLine(news, snapshot);
     case "fightBegan":
       return news.cause.type === "noticed" ? `${nameOf(news.cause.by)} has noticed ${nameOf(news.cause.whom)}.` : `${nameOf(news.cause.by)} falls upon ${nameOf(news.cause.whom)}.`;
+    case "sighted":
+      return `${nameOf(news.whom[0] as BattleFighterId)}${news.whom.length > 1 ? ` and ${news.whom.length - 1} more` : ""} in sight.${news.ways.length > 0 ? " Your band stops." : ""}`;
     case "joinedFight":
       return `${nameOf(news.cause.by)} has noticed the fight${news.aware.length > 1 ? ` and brings ${news.aware.length - 1} more` : ""}.`;
-    case "fightEnded":
-      return "Nobody who saw you is left standing.";
   }
 }
 
@@ -193,6 +192,8 @@ function standingOf(fighter: BattleFighter, { state }: TacticalSnapshot): Fighte
   return state.spent.includes(fighter.id) ? "spent" : "ready";
 }
 
+const enemiesInSight = ({ state, sideId, seen }: TacticalSnapshot): readonly BattleFighter[] => state.battle.fighters.filter((fighter) => fighter.sideId !== sideId && isStanding(fighter) && seen.has(fighter.id));
+
 function turnLine({ state, busy, paused }: TacticalSnapshot, yourTurn: boolean): string {
   if (state.phase === "walking") return paused ? "Paused" : "Nobody knows you are here";
   if (state.phase === "over") return "";
@@ -216,11 +217,22 @@ function actions({ state, busy, paused }: TacticalSnapshot, yourTurn: boolean): 
 
 function hint(snapshot: TacticalSnapshot, yourTurn: boolean): string {
   const { state } = snapshot;
-  if (state.phase === "walking") return snapshot.picked.size > 0 ? `Click where they are to go,${doorsOf(state.battle.board).length > 0 ? " a door to open" : ""} or an enemy to attack. Shift and drag picks several, Tab the next one.` : "Click one of your fighters to pick them, or hold Shift and drag a box round several.";
+  if (state.phase === "walking") return walkingHint(snapshot);
   if (state.phase === "over") return "";
   if (!yourTurn) return "The enemy acts. Fighters out of sight stay hidden.";
   if (!state.activation) return "Choose one of your fighters who hasn't acted to act. Tab goes to the next one.";
   return "Click a blue hex to walk there, or a red-marked enemy to strike; its tag shows the chance each attack hits.";
+}
+
+/** While nobody fights: once an enemy is in sight, how to attack them before they know comes before anything else. */
+function walkingHint(snapshot: TacticalSnapshot): string {
+  const { state, sideId, picked } = snapshot;
+  if (picked.size === 0) return "Click one of your fighters to pick them, or hold Shift and drag a box round several.";
+  if (enemiesInSight(snapshot).length > 0) {
+    const hasShooter = fightersOf(state, sideId).some((fighter) => isStanding(fighter) && state.arms[fighter.id]?.some(({ shoots }) => shoots));
+    return `They haven't noticed you. Click an enemy to attack: ${hasShooter ? "a shooter picked alone shoots from afar, others strike first only from behind" : "from behind you strike first, from the front they notice you"}.`;
+  }
+  return `Click where they are to go,${doorsOf(state.battle.board).length > 0 ? " a door to open" : ""} or an enemy to attack. Shift and drag picks several, Ctrl+A everybody, Tab the next one.`;
 }
 
 function banner({ state, sideId, history, leaveLabel = "Count the losses" }: TacticalSnapshot): TacticalBanner | null {

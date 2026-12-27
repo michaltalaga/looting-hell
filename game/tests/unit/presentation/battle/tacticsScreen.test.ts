@@ -16,12 +16,13 @@ import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSu
 import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogue";
 import { modelPath } from "../../../../src/presentation/battle/modelCatalogue";
 import type { BoardLook } from "../../../../src/presentation/battle/boardLook";
+import type { Sight } from "../../../../src/presentation/battle/boardSight";
 import { figureOf } from "../../../../src/presentation/battle/fighterFigure";
 import { GridBattleStage } from "../../../../src/presentation/battle/babylon/gridBattleStage";
 import { TacticsScreen } from "../../../../src/presentation/battle/tactics/tacticsScreen";
 import { tinyFigure } from "../../admin/stage/tinyModels";
 import { context, mustered } from "../../support/fixtures";
-import { begin, meet } from "../../support/playedBattle";
+import { begin, meet, playOn, unbeatableBand } from "../../support/playedBattle";
 
 /** Every body is the tiny figure; nothing else has a model, so props are stand-ins. */
 const modelUrl: ModelUrl = (collection, id) => (collection === "bodies" ? modelPath(collection, id) : null);
@@ -71,13 +72,16 @@ const button = (name: string) => [...root.querySelectorAll("button")].find((cand
 const canvas = () => root.querySelector("canvas") as HTMLCanvasElement;
 const text = (testId: string) => root.querySelector(`[data-testid="${testId}"]`)?.textContent;
 
+/** What the mouse does over a spot of the canvas. */
+function mouse(type: string, x: number, y: number, shiftKey = false): void {
+  const event = new PointerEvent(type, { bubbles: true, button: 0, isPrimary: true, shiftKey });
+  Object.defineProperty(event, "offsetX", { value: x });
+  Object.defineProperty(event, "offsetY", { value: y });
+  canvas().dispatchEvent(event);
+}
+
 function click(x: number, y: number, shiftKey = false): void {
-  for (const type of ["pointerdown", "pointerup"]) {
-    const event = new PointerEvent(type, { bubbles: true, button: 0, isPrimary: true, shiftKey });
-    Object.defineProperty(event, "offsetX", { value: x });
-    Object.defineProperty(event, "offsetY", { value: y });
-    canvas().dispatchEvent(event);
-  }
+  for (const type of ["pointerdown", "pointerup"]) mouse(type, x, y, shiftKey);
 }
 
 /** A spot on the canvas, in pixels. */
@@ -171,6 +175,60 @@ describe("the hex battle's screen", () => {
     expect(drawn.mock.lastCall?.[0].bound).toHaveLength(2);
   });
 
+  it("lights the hex the mouse rests on, where a click sends those picked, until the mouse is gone, and none while the battle opens", async () => {
+    await untilReady();
+    const drawn = vi.spyOn(screen.stage, "drawCells");
+    const pointed = () => {
+      screen.frame(0.016);
+      return drawn.mock.lastCall?.[1].pointed;
+    };
+    const rims = () => (screen.stage as GridBattleStage)["cells"]["rim"]!.mesh.thinInstanceCount;
+    const at = freeSpot();
+    const spot = onScreen(at);
+    expect(pointed()).toBeNull();
+    expect(rims()).toBe(0);
+    mouse("pointermove", spot.x, spot.y);
+    expect(pointed()).toEqual({ at, does: "walk" });
+    expect(rims()).toBe(1);
+    const chest = chestOf(own()[0] as BattleFighter);
+    mouse("pointermove", chest.x, chest.y);
+    expect(pointed()).toBeNull();
+    mouse("pointermove", spot.x, spot.y);
+    expect(pointed()).not.toBeNull();
+    mouse("pointerleave", spot.x, spot.y);
+    expect(pointed()).toBeNull();
+    mouse("pointermove", spot.x, spot.y);
+    screen.openWith({ place: "", random: new SeededRandom(1), frames: { next: () => {} }, still: false });
+    expect(pointed()).toBeNull();
+  });
+
+  it("lights up whoever the mouse is on, in the colour of their side, with their name over them, and nobody once it is gone", async () => {
+    begin(tactics.battle);
+    await untilReady();
+    const lit = root.querySelector('[data-testid="lit-fighter"]') as HTMLElement;
+    const names = () => [...root.querySelectorAll('[data-testid="fighter-tag"]')].map((tag) => tag.textContent ?? "");
+    const light = () => {
+      screen.frame(0.016);
+      return lit.classList.contains("pointed") ? lit.style.getPropertyValue("--glow") : null;
+    };
+    const colours = tactics.battle.shown.fighters.filter(({ activity }) => activity !== "down").flatMap((fighter) => {
+      const chest = chestOf(fighter);
+      if (!chest) return [];
+      mouse("pointermove", chest.x, chest.y);
+      const colour = light();
+      const { pointedFighter } = tactics.battle;
+      if (!pointedFighter) return [];
+      expect(names().some((name) => name.startsWith(pointedFighter.name))).toBe(true);
+      return [`${pointedFighter.sideId} ${colour}`];
+    });
+    // One colour for all of a side, another for the other's.
+    const [south, north] = ["south", "north"].map((side) => new Set(colours.filter((colour) => colour.startsWith(side)).map((colour) => colour.split(" ")[1])));
+    expect([south?.size, north?.size]).toEqual([1, 1]);
+    expect([...south!]).not.toEqual([...north!]);
+    mouse("pointerleave", 0, 0);
+    expect(light()).toBeNull();
+  });
+
   it("shows each of the band by a portrait as the battle is drawn, or by how their name begins, in the same place whatever becomes of them", () => {
     const portraits = () => [...root.querySelectorAll(".tactics-chip .portrait")].map((portrait) => portrait.querySelector("img")?.getAttribute("src") ?? portrait.textContent);
     const drawnAs = (look: string) => own().map((fighter) => `${look}/${screen["figureOf"](fighter)?.body}.webp`);
@@ -202,11 +260,12 @@ describe("the hex battle's screen", () => {
     screen.frame(0.1);
     chipOf(second).dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
     for (let frame = 0; frame < 20; frame += 1) screen.frame(0.1);
-    expect(screen.stage.sight?.aim).toEqual(second.at);
+    const { aim } = screen.stage.sight as Sight;
+    expect(Math.hypot(aim.x - second.at.x, aim.z - second.at.z)).toBeLessThan(1);
     expect(picked()).toEqual([first.id]);
   });
 
-  it("goes on to the next fighter by Tab and back by Shift and Tab, on the board or after a click on a portrait, and leaves Tab alone among the buttons", async () => {
+  it("goes on to the next fighter by Tab and back by Shift and Tab, and picks everybody by Ctrl and A, on the board or after a click on a portrait, and leaves Tab alone among the buttons", async () => {
     await untilReady();
     const [first, second] = own() as [BattleFighter, BattleFighter];
     const press = (on: Element, how: KeyboardEventInit = {}) => {
@@ -220,6 +279,9 @@ describe("the hex battle's screen", () => {
     expect(picked()).toEqual([second.id]);
     expect(press(canvas(), { shiftKey: true })).toBe(true);
     expect(picked()).toEqual([first.id]);
+    expect(press(canvas(), { code: "KeyA", ctrlKey: true })).toBe(true);
+    expect(picked()).toHaveLength(own().length);
+    chipOf(first).click();
     expect(press(button("Pick all"))).toBe(false);
     expect(press(canvas(), { ctrlKey: true })).toBe(false);
     expect(picked()).toEqual([first.id]);
@@ -286,6 +348,19 @@ describe("the hex battle's screen", () => {
     root.querySelector<HTMLButtonElement>('.history-tray button[aria-label="Go back: As your band came in"]')?.click();
     expect(isUp()).toBe(false);
     expect(text("round")).toBe("Unnoticed");
+  });
+
+  it("puts up a small sign as the last who saw the band falls, and takes it down as others notice them", () => {
+    close();
+    open({ roster: unbeatableBand() });
+    const isUp = () => root.querySelector('[data-testid="walking-sign"]')?.classList.contains("up");
+    meet(tactics.battle);
+    expect(isUp()).toBe(false);
+    playOn(tactics.battle, () => tactics.battle.state.phase === "fighting");
+    expect(tactics.battle.state.phase).toBe("walking");
+    expect(isUp()).toBe(true);
+    meet(tactics.battle);
+    expect(isUp()).toBe(false);
   });
 
   it("has everybody made ready from the start, enemies too, so that whoever comes on the board is there at once, in any look", async () => {
@@ -502,9 +577,10 @@ describe("the hex battle's screen", () => {
   });
 
   describe("for a player who may go back", () => {
+    // Nobody of theirs falls, so whoever has acted is there to be counted.
     beforeEach(() => {
       close();
-      open({ goesBack: true });
+      open({ goesBack: true, roster: unbeatableBand() });
     });
 
     const tray = () => root.querySelector<HTMLElement>(".history-tray");

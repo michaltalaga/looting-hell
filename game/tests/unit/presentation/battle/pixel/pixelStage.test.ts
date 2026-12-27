@@ -33,7 +33,7 @@ const PROPS = [HOUSE, FIRE, LANTERN, ROCK, RIVER];
 const BOARD = boardOf({
   pieces: [{ propId: "house", at: { x: 5, z: 12 }, turn: 1 }, { propId: "fire", at: { x: 10, z: 8 }, turn: 0 }, { propId: "lantern", at: { x: 14, z: 8 }, turn: 0 }, { propId: "rock", at: { x: 16, z: 14 }, turn: 0 }],
 });
-const DARK: TacticalHighlights = { open: [], closed: [], walks: [], targets: [], aims: [], acting: null, hasLines: false };
+const DARK: TacticalHighlights = { open: [], closed: [], walks: [], targets: [], aims: [], acting: null, pointed: null, hasLines: false };
 /** A real pixel fighter, with its picture and its face. */
 const RIOTER = new Uint8Array(readFileSync(join(import.meta.dirname, "../../../../../public/models/pixel-fighters/mad-megs-mob.rioter.glb")));
 const FILES: Record<string, Uint8Array> = { [modelPath("bodies", "man")]: tinyFigure(), [modelPath("parts", "club")]: tinyPart(), [modelPath("props", "house")]: tinyPart(6), [modelPath("pixel-fighters", "rioter")]: RIOTER };
@@ -184,6 +184,15 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     const over = lightsIn("cells");
     expect(new Set(over).size).toBe(3);
     expect(over).toEqual(expect.arrayContaining(walkAlone));
+    // What is pointed at lies over all of them, and says what a click does.
+    const pointedAt = (does: "walk" | "strike") => {
+      stage.drawCells(space, { ...DARK, open: [a, b], walks: [b], pointed: { at: b, does } });
+      return lightsIn("cells");
+    };
+    expect(lit()).toBe(3);
+    expect(pointedAt("walk")).toHaveLength(2);
+    expect(pointedAt("walk")).not.toEqual(expect.arrayContaining(walkAlone));
+    expect(pointedAt("walk")).not.toEqual(pointedAt("strike"));
   });
 
   it("draws the board's river, and the light of the cells under it on top of it", async () => {
@@ -213,6 +222,16 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     camera().aimAt({ x: 0, z: 0 });
     stage.draw(frameOf([fighter]));
     expect(stage.pick(5, HEIGHT - 5, WIDTH, HEIGHT, [])).toBeNull();
+  });
+
+  it("knows where all of a fighter is seen, for the light on them, and nothing of one who isn't there", async () => {
+    const fighter = fighterOf("a", "south", { at: { x: 10, z: 6 } });
+    await show(frameOf([fighter]));
+    const [head] = stage.screenSpots([fighter], WIDTH, HEIGHT);
+    const spots = stage.spotsOver("a", WIDTH, HEIGHT);
+    expect(spots.length).toBeGreaterThan(2);
+    for (const { x, y } of spots) expect(Math.hypot(x - head!.x, y - head!.y)).toBeLessThan(HEIGHT / 4);
+    expect(stage.spotsOver("nobody", WIDTH, HEIGHT)).toEqual([]);
   });
 
   it("leaves the view as another look left it", async () => {

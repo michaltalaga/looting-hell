@@ -4,12 +4,14 @@ import type { Activity, BattleFighter, BattleFighterId, BattleState } from "../.
 import { isStanding, lyingIn } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
 import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
+import type { StageFrame } from "../boardStage";
 import type { FighterFigure, HeldPart } from "../fighterFigure";
 import { injuryMeshes } from "../injuredFigure";
 import { fractionOf } from "../fraction";
 import { TURN_SPEED, turnedToward } from "../turning";
 import type { BakedBody, ClipRows } from "./bakedBody";
 import { bakeBody, showing, UNTINTED } from "./bakedBody";
+import { bodyPointsOf } from "./bodyPoints";
 import { ASIDE, BitByBit, IN_A_HURRY } from "./bitByBit";
 import type { Fall } from "./falls";
 import { FALLS, FallenBodies, goneBy } from "./falls";
@@ -42,6 +44,9 @@ const PLAYED_ONCE = new Set([...FALLS, REELING, LOADING]);
 const STEPPED = new Set([CLIPS.walking, CLIPS.running]);
 const RATES = new Map([...STANDING_RATES, ...[...STEPPED].map((clip) => [clip, STEPS_RATE] as const)]);
 const FLOATS_PER_MATRIX = 16;
+const FLOATS_PER_POINT = 3;
+/** About so many of a body's points are enough to say what outline it has. */
+const OUTLINED_BY = 400;
 /** How high up its target a missile hits, as a share of how tall that is. */
 const CHEST = 0.7;
 /** One who hasn't gone down is neither turned nor thrown by a fall. */
@@ -201,6 +206,17 @@ export class FighterCrowd {
     if (!shown || !figure || !body) return null;
     const placement = placementOf(turnOf(shown), shown.position.x, shown.position.z, new Matrix());
     return { figure, position: shown.position.clone(), turn: turnOf(shown), placement, row: shown.row, body };
+  }
+
+  /** Points all over a fighter's flesh and clothes as they were last drawn, on the board; none while they aren't drawn. */
+  pointsOver(fighterId: BattleFighterId, figure: FighterFigure | null): readonly Vector3[] {
+    const pose = this.poseOf(fighterId, figure);
+    if (!pose) return [];
+    const { body, row, placement } = pose;
+    const flesh = bodyPointsOf(body, pose.figure.show).as(body.rows.read(row));
+    const points = flesh.length / FLOATS_PER_POINT;
+    const every = Math.max(1, Math.floor(points / OUTLINED_BY));
+    return Array.from({ length: Math.ceil(points / every) }, (_, index) => Vector3.TransformCoordinates(Vector3.FromArray(flesh, index * every * FLOATS_PER_POINT), placement));
   }
 
   /** Something happened in the battle just now: a fighter whom a blow has wounded reels, unless it falls or has something else to do, or the blow is taken back. */
@@ -444,6 +460,12 @@ export class FighterCrowd {
     }
     return found && !(found instanceof Promise) ? found : null;
   }
+}
+
+/** Points all over a fighter as the crowd drew them in this frame; none for one it hasn't drawn. */
+export function pointsOver(crowd: FighterCrowd, fighterId: BattleFighterId, frame: Pick<StageFrame, "state" | "figureOf"> | null): readonly Vector3[] {
+  const fighter = frame?.state.fighters.find(({ id }) => id === fighterId);
+  return frame && fighter ? crowd.pointsOver(fighterId, frame.figureOf(fighter)) : [];
 }
 
 /** Which way a fighter is turned as it is drawn. */

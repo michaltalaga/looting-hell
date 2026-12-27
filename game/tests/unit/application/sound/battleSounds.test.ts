@@ -127,10 +127,12 @@ describe("a battle's sounds", () => {
     expect(player.heard()).toEqual([]);
     tell({ type: "activated", fighterId: "meg" });
     tell({ type: "sent", ways: [{ fighterId: "meg", route: [{ x: 1, z: 1 }] }], targetId: null });
+    tell({ type: "sighted", by: "meg", whom: ["guard"], ways: [] });
     tell(FIGHT_BEGAN);
     tell({ type: "roundStarted", round: 2, sideId: "south" });
     tell({ type: "tacticalRefused", refusal: "notYourTurn" as never });
-    expect(player.heard()).toEqual(["click", "order", "war-cry", "round-drum", "refusal"]);
+    tell({ type: "fightEnded" });
+    expect(player.heard()).toEqual(["click", "order", "round-drum", "war-cry", "round-drum", "refusal", "parchment"]);
   });
 
   it("have a door heard as it opens and as it shuts, whoever does it", () => {

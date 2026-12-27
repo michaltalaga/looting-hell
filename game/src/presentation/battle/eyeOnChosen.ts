@@ -2,9 +2,14 @@ import type { BattleFighter } from "../../domain/battle/battleState";
 import type { Sight } from "./boardSight";
 import type { BoardStage } from "./boardStage";
 import { sweep } from "./splash/sweep";
+import { wholeBoard } from "./tactics/openingView";
 
 /** Somebody nearer the picture's edge than this share of it isn't well in view. */
 const EDGE_SHARE = 0.16;
+/** How much of the picture several who are looked at together take up at most, there: the rest is room for names over their heads and for what lies over the board. */
+const TOGETHER_SHARE = 0.6;
+/** How tall somebody stands in the picture, in metres. */
+const TALL = 1.8;
 /** How long the view takes to get there, in seconds. */
 const GLIDE_SECONDS = 1;
 
@@ -16,7 +21,7 @@ interface Glide {
   leftAt: Sight | null;
 }
 
-/** Brings whoever is chosen into view, whatever draws the board: once, as they are chosen, and only where they stand near the picture's edge or past it, or whenever the player asks for somebody. A player who moves the view meanwhile has it. */
+/** Brings whoever is chosen into view, all of them, from further off where it takes that, whatever draws the board: once, as they are chosen, and only where they stand near the picture's edge or past it, or whenever the player asks for somebody. A player who moves the view meanwhile has it. */
 export class EyeOnChosen {
   private chosen: string | null = null;
   private glide: Glide | null = null;
@@ -35,7 +40,7 @@ export class EyeOnChosen {
     if (!sight || isNew || this.chosen === null) this.chosen = key;
     if (!sight) return;
     const goesTo = this.asked ? [this.asked] : isNew && chosen.length > 0 && !isWellInView(stage, sight, chosen, width, height) ? chosen : [];
-    if (goesTo.length > 0) this.glide = { from: sight, to: { ...sight, aim: middleOf(goesTo) }, passed: 0, leftAt: sight };
+    if (goesTo.length > 0) this.glide = { from: sight, to: showing(goesTo, sight, width / height), passed: 0, leftAt: sight };
     else if (isNew && chosen.length > 0) this.glide = null;
     this.asked = null;
     this.goOn(seconds, stage, sight);
@@ -61,9 +66,18 @@ function isWellInView(stage: BoardStage, { aim, metresHigh }: Sight, fighters: r
   return isNear && stage.screenSpots(fighters, width, height, "chest").every(({ x, y }) => within(x, width) && within(y, height));
 }
 
-function middleOf(fighters: readonly BattleFighter[]): Sight["aim"] {
-  const mean = (places: readonly number[]) => places.reduce((sum, place) => sum + place, 0) / places.length;
-  return { x: mean(fighters.map(({ at }) => at.x)), z: mean(fighters.map(({ at }) => at.z)) };
+/** The sight moved to where these stand, no nearer than it was and as far off as it takes for all of them, heads too, to be well in view. */
+function showing(fighters: readonly BattleFighter[], sight: Sight, aspect: number): Sight {
+  const [sin, cos] = [Math.sin(sight.yaw), Math.cos(sight.yaw)];
+  const aside = fighters.map(({ at }) => cos * at.x - sin * at.z);
+  const ahead = fighters.map(({ at }) => sin * at.x + cos * at.z);
+  const [left, near] = [Math.min(...aside), Math.min(...ahead)];
+  const across = Math.max(...aside) - left;
+  // Seen from above, a head lies over the ground this far behind the feet.
+  const headBehind = TALL / Math.tan(sight.pitch);
+  const { nearDepth, metresHigh } = wholeBoard({ across, along: Math.max(...ahead) + headBehind - near }, aspect, sight.pitch);
+  const [right, forward] = [left + across / 2, near + nearDepth];
+  return { ...sight, aim: { x: cos * right + sin * forward, z: cos * forward - sin * right }, metresHigh: Math.max(sight.metresHigh, metresHigh / TOGETHER_SHARE) };
 }
 
 function isSame(one: Sight, other: Sight): boolean {

@@ -1,8 +1,8 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import type { Camera } from "@babylonjs/core";
+import { coverSpots } from "../../dom/coverings";
 import { el } from "../../dom/elements";
 import { shareOf } from "../road/campView";
-import { outlineOf } from "./outline";
 
 /** A button laid over the 3D picture where the thing it stands for is seen. */
 interface Laid {
@@ -59,7 +59,7 @@ export function seenBy(camera: Camera, look: Matrix, width: number, height: numb
 export class Overlay {
   readonly element: HTMLElement;
   /** All that covers a thing, under every button and drawn as one: where two things are lit, one before the other, the light is no stronger. */
-  private readonly group = el("div", { className: "camp-coverings" });
+  private readonly group = el("div", { className: "coverings" });
   private readonly laid = new Map<HTMLElement, Laid>();
   private readonly coverings = new Map<HTMLElement, Covering>();
 
@@ -85,7 +85,7 @@ export class Overlay {
     this.laid.set(button, { button, foot, tall: 0, wide: WIDE, sign });
   }
 
-  /** Has an element cover all of a thing in the picture, under every button. It is as large as the thing is seen; the page's style cuts it to the thing's own outline, `--outline`. */
+  /** Has an element cover all of a thing in the picture, under every button (`coverSpots`). */
   cover(element: HTMLElement, points: readonly Vector3[]): void {
     if (!this.coverings.has(element)) this.group.append(element);
     if (this.coverings.get(element)?.points === points) return;
@@ -121,14 +121,7 @@ export class Overlay {
     for (const { element, points, middle } of this.coverings.values()) {
       const at = seen(middle);
       const isFarOff = at !== null && (at.x < -FAR_OFF * width || at.x > (1 + FAR_OFF) * width);
-      const outline = isFarOff ? [] : outlineOf(points.flatMap((point) => seen(point) ?? []));
-      element.style.display = outline.length > 2 ? "" : "none";
-      if (outline.length < 3) continue;
-      const [left, top] = [Math.min(...outline.map(({ x }) => x)), Math.min(...outline.map(({ y }) => y))];
-      element.style.width = `${(Math.max(...outline.map(({ x }) => x)) - left).toFixed(1)}px`;
-      element.style.height = `${(Math.max(...outline.map(({ y }) => y)) - top).toFixed(1)}px`;
-      element.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`;
-      element.style.setProperty("--outline", `polygon(${outline.map(({ x, y }) => `${(x - left).toFixed(1)}px ${(y - top).toFixed(1)}px`).join(", ")})`);
+      if (!coverSpots(element, isFarOff ? [] : points.flatMap((point) => seen(point) ?? []))) continue;
       element.style.setProperty("--light", lightAt(Vector3.Distance(middle, camera.globalPosition)).toFixed(2));
       element.style.zIndex = layerOf(ON_TOP.coverings, middle, camera);
     }
