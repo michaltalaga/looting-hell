@@ -1,6 +1,7 @@
 import { AnimationGroup, Color3, Matrix, PBRMaterial, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 import type { AssetContainer, BakedVertexAnimationManager, Mesh, Node, Scene, Skeleton } from "@babylonjs/core";
 import { Grip } from "./arms/grip";
+import { inLargerHand } from "./arms/largeHands";
 import { BAKE_FPS, rowsPlayer } from "./bakedRows";
 import type { Steps } from "./bitByBit";
 import { BodyRows } from "./bodyRows";
@@ -212,7 +213,7 @@ function borrowedClips(groups: readonly AnimationGroup[], nodes: readonly Transf
     const own = new AnimationGroup(group.name, scene);
     for (const { animation, target } of group.targetedAnimations) {
       const bone = bones.get((target as Node).name);
-      if (bone) own.addTargetedAnimation(animation, bone);
+      if (bone) own.addTargetedAnimation(inLargerHand(animation, bone), bone);
     }
     return own;
   });
