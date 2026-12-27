@@ -65,7 +65,7 @@ def bell_tower_1() -> Prop:
     parts += [beam((-1.2, 0, 5.92), (1.2, 0, 5.92), 0.18, 0.18, "dark_wood", 200, cuts=0), *bell((0, 0, 5.80), 1.15, 201), remains.rope([(0.05, 0, 4.95), (0.35, -0.7, 4.5)], 0.02, 1, 204)]
     parts += ladder(0.0, 0.0, -2.35, -1.15, 4.35, 210) + hung((-1.15, -1.2, 5.9), lantern((0, 0, 0), 230), 0.18, 238)
     parts += pennant((0.02, 0, 7.9), 1.0, 240) + skulls([(1.25, -1.6, 0.12), (1.5, -1.35, 0.12)], 242)
-    parts += [remains.rag(((0.35, -1.28, 4.95), (1.0, -1.28, 4.95)), 1.6, "red_cloth", 246, 5, 5, 0.03, (0.05, -0.1, 0), 0.4, 0.05)]
+    parts += [remains.rag(((0.35, -1.34, 4.95), (1.0, -1.34, 4.95)), 1.6, "red_cloth", 246, 5, 5, 0.03, (0.05, -0.1, 0), 0.4, 0.05)]
     return Prop(parts, 1024, crooked((0.02, 0.0), 0.0, (0, 1), 1.5, 0.05, 41), mud=0.4, moss=0.25, shade_reach=0.6)
 
 
@@ -80,7 +80,7 @@ def bell_tower_2() -> Prop:
     parts += ladder(0.55, stone, -1.65, -1.40, stone + 3.05, 310)
     parts += [part for x, seed in ((-1.35, 330), (1.35, 340)) for part in hung((x, -1.45, stone + 5.0), lantern((0, 0, 0), seed, 1.2), 0.2, seed + 8)]
     parts += pennant((0.02, 0, stone + 7.9), 1.4, 350) + skulls([(-1.2, -2.05, 0.13), (0.45, -2.0, 0.12), (0.72, -2.1, 0.12)], 352)
-    parts += [remains.rag(((x, -1.49, stone + 3.75), (x + 0.75, -1.49, stone + 3.75)), 2.4, "red_cloth", 356 + index, 5, 6, 0.03, (0.05, -0.1, 0), 0.4, 0.05) for index, x in enumerate((-1.15, 0.65))]
+    parts += [remains.rag(((x, -1.56, stone + 3.75), (x + 0.75, -1.56, stone + 3.75)), 2.4, "red_cloth", 356 + index, 5, 6, 0.03, (0.05, -0.1, 0), 0.4, 0.05) for index, x in enumerate((-1.15, 0.65))]
     parts += [part for part in all_moved(remains.cage((0, 0, 0), 1.2, 0.55, 360), (2.35, -0.6, stone - 0.4))] + [beam((1.5, -0.5, stone + 0.02), (2.5, -0.6, stone + 0.15), 0.14, 0.14, "dark_wood", 370, cuts=0, ends=("sawn", "sharp"))]
     parts += ridge_spikes((-1.5, -1.62, stone + 0.02), (1.5, -1.62, stone + 0.02), 9, 0.3, 380)
     stains = (Stain("blood", (-0.35, -1.8, 0.9), (0.45, 0.3, 0.7)), Stain("soot", (0.95, -1.7, 2.3), (0.4, 0.3, 0.4)), Stain("blood", (2.35, -0.6, 2.0), (0.4, 0.4, 0.5)))

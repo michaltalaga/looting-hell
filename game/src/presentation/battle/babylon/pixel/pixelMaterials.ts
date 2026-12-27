@@ -10,6 +10,7 @@ import { alphaOf, KIND, LIGHT_GLSL, OKLAB_GLSL, PRESSED_FRAGMENT, PRESSED_VERTEX
 import { TEXELS_GLSL } from "./pixelTexels";
 import { TILE_SIZE } from "./pixelTile";
 import { COVERS } from "../groundCover";
+import { WIND } from "../wind/looseCloth";
 import { COVER_TILES, PLAIN_SURFACE, SURFACE_ALIASES, SURFACE_TILES } from "./pixelTiles";
 
 /** Texels of a tile to a metre: about as many as the picture has pixels, so a texel is a pixel. */
@@ -46,7 +47,7 @@ const STEP_GLSL = `const float CUT = 0.5;
       const vec3 STEP = vec3(${COLOUR_STEP.light.toFixed(3)}, ${COLOUR_STEP.hue.toFixed(3)}, ${COLOUR_STEP.hue.toFixed(3)});
       vec3 inSteps(vec3 lab) { return floor(lab / STEP + 0.5) * STEP; }`;
 
-const ATTRIBUTES = ["position", "normal", "uv"];
+const ATTRIBUTES = ["position", "normal", "uv", WIND];
 const UNIFORMS = ["world", "viewProjection", "sun", "slant", "night", "time", "lampCount", "lamps", "lampTints", "across"];
 
 /** How a solid's own colour is found, before light falls on it, and what it is. */

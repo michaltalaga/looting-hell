@@ -455,7 +455,7 @@ async function partOfView(page: Page, at: typeof RIVER): Promise<Buffer> {
   return page.screenshot({ ...DRAWN, clip: { x: x + width * at.x, y: y + height * at.y, width: width * at.width, height: height * at.height } });
 }
 
-async function expectFlowing(page: Page, at: typeof RIVER): Promise<void> {
+async function expectMoving(page: Page, at: typeof RIVER): Promise<void> {
   const before = await partOfView(page, at);
   await expect.poll(async () => (await partOfView(page, at)).equals(before), DRAWN).toBe(false);
 }
@@ -472,11 +472,12 @@ test("a preview fits its page at any window's size, so nothing scrolls on a page
   }
 });
 
-/** Where a building's first level stands in the view, as shares of it, well clear of whoever stands beside the last. */
-const FIRST_LEVEL = { x: 0.15, y: 0.25, width: 0.3, height: 0.55 };
+/** Where the forge's first level stands in the view, as shares of it, well clear of whoever stands beside the last. */
+const FIRST_LEVEL = { x: 0.1, y: 0.25, width: 0.2, height: 0.55 };
 
 test("a building in camp is watched going up and coming down, and seen half-built", async ({ page }) => {
-  await page.goto("/#record/camp/tent-lines");
+  // One with no flag on it, so that nothing else moves.
+  await page.goto("/#record/camp/cauldron-forge");
   await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
   await expect(choices(page, "Moves").locator('[aria-pressed="true"]')).toHaveText(["Stands"]);
   const picture = () => partOfView(page, FIRST_LEVEL);
@@ -491,6 +492,15 @@ test("a building in camp is watched going up and coming down, and seen half-buil
   await choose(page, "Moves", "Stands");
   await expect(choices(page, "Moves").locator('[aria-pressed="true"]')).toHaveText(["Stands"]);
   await expect.poll(async () => (await picture()).equals(whole), DRAWN).toBe(true);
+});
+
+/** Where the flag on the higher bell tower flies in the view, as shares of it. */
+const TOWER_FLAG = { x: 0.5, y: 0.15, width: 0.1, height: 0.12 };
+
+test("the flag on a bell tower waves in the wind", async ({ page }) => {
+  await page.goto("/#record/camp/bell-of-alarms");
+  await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+  await expectMoving(page, TOWER_FLAG);
 });
 
 /** What on the page scrolls down, by its class: the page or a box on it, though not a box of text. */
@@ -605,7 +615,7 @@ test("a river's page shows its blood flowing, and as it is changed: gone once it
   await page.goto("/#record/props/blood-river");
   await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
   const inFull = await triangles(page);
-  await expectFlowing(page, RIVER);
+  await expectMoving(page, RIVER);
 
   await page.getByText("How it is made").click();
   await page.getByText("Water, blood and pitch").click();
@@ -627,7 +637,7 @@ test("a river's page says what it begins with, which has a page of its own with 
 
   await page.goto("/#record/props/blood-spring");
   await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
-  await expectFlowing(page, MOUTH);
+  await expectMoving(page, MOUTH);
 });
 
 test("a building of the camp stands at each of its levels, each named, with no switch where there is no pixel art", async ({ page }) => {

@@ -59,5 +59,5 @@ def ledger_page() -> Prop:
     flat = np.array([[(gone, x, 0.0) for gone in way] for x in across], np.float32)
     parts: list[Part] = [sheet(surface, flat, "parchment", seed=1).but(half=(float(way[-1]), wide / 2, 1.0))]
     parts += [lathe([(0.032, 0.0), (0.034, 0.008), (0.024, 0.014), (0.0, 0.012)], "gore", 9, (0.05, -0.19, 0.012), seed=2)]
-    parts += [remains.rag(((0.035, -0.20, 0.014), (0.065, -0.20, 0.014)), 0.10, "red_cloth", 3, 2, 3, 0.0, (0, -0.10, 0.09), 0.1, 0.004)]
+    parts += [remains.rag(((0.035, -0.20, 0.014), (0.065, -0.20, 0.014)), 0.10, "red_cloth", 3, 2, 3, 0.0, (0, -0.10, 0.09), 0.1, 0.004).but(loose=None)]
     return Prop(parts, 256, mud=0.0, moss=0.0, shade_reach=0.08)

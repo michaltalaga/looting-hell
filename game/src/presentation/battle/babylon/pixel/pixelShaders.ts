@@ -1,3 +1,5 @@
+import { WIND } from "../wind/looseCloth";
+import { WIND_GLSL } from "../wind/windShader";
 import { LAND_GLSL } from "./pixelLand";
 
 /** What a point of the scene belongs to, carried in its alpha: the picture draws outlines and shadows by it. */
@@ -118,18 +120,23 @@ export function tonesGlsl(tones: Tones): string {
   return `vec3 toneOf(float facing) { vec3 by = vec3(0.0); ${steps.join(" ")} return by; }`;
 }
 
-/** Puts a mesh's corners in the world, wherever its instance stands and however its baked bones bend it. */
+/** Puts a mesh's corners in the world, wherever its instance stands and however its baked bones bend it, its loose cloth as the wind has it. */
 const WORLD_VERTEX = `
 attribute vec3 position;
+uniform float time;
+${WIND_GLSL}
 #include<bonesDeclaration>
 #include<bakedVertexAnimationDeclaration>
 #include<instancesDeclaration>
 uniform mat4 viewProjection;`;
-const TO_WORLD = `
+/** Puts a corner in the world, as `at`, and the way it faces, on its model's own axes, in `facing`. */
+const toWorld = (normal = "vec3(0.0)") => `
   #include<instancesVertex>
   #include<bonesVertex>
   #include<bakedVertexAnimation>
-  vec4 at = finalWorld * vec4(position, 1.0);`;
+  vec3 corner = position, facing = ${normal};
+  blow(corner, facing, ${WIND}, finalWorld[3].xz, time);
+  vec4 at = finalWorld * vec4(corner, 1.0);`;
 
 /** Every solid thing: its place, the way it faces and its texture coordinates go to the fragment. */
 export const SOLID_VERTEX = `${WORLD_VERTEX}
@@ -139,9 +146,9 @@ varying vec3 vAt;
 varying vec3 vNormal;
 varying vec2 vUv;
 void main() {
-  ${TO_WORLD}
+  ${toWorld("normal")}
   vAt = at.xyz;
-  vNormal = mat3(finalWorld) * normal;
+  vNormal = mat3(finalWorld) * facing;
   vUv = uv;
   gl_Position = viewProjection * at;
 }`;
@@ -152,7 +159,7 @@ attribute vec2 uv;
 varying vec2 vUv;
 varying vec3 vInk;
 void main() {
-  ${TO_WORLD}
+  ${toWorld()}
   vUv = uv;
   #ifdef INSTANCESCOLOR
   vInk = instanceColor.rgb;
@@ -170,7 +177,7 @@ varying float vAbove;
 varying float vDeep;
 ${LAND_GLSL}
 void main() {
-  ${TO_WORLD}
+  ${toWorld()}
   vAbove = at.y - landAt(at.xz);
   at.xz += slant * max(vAbove, 0.0);
   at.y = landAt(at.xz);

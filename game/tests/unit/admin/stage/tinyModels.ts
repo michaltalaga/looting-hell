@@ -107,6 +107,11 @@ export function tinyBuilding(pieces: readonly { readonly way: string; readonly t
   return joined(pieces.length, { raising: pieces.map(({ way, turn, stood }) => [way, 3, turn, ...(stood ? [stood] : [])]) });
 }
 
+/** A building like that, of as many pieces, with loose cloth on it, as `pipeline/camp/wind.py` notes it. */
+export function tinyFlagged(pieces: number, wind: readonly (readonly [first: number, x: number, z: number, streams: 0 | 1, far: readonly number[]])[]): Uint8Array {
+  return joined(pieces, { raising: Array.from({ length: pieces }, () => ["stand", 3, 0]), wind });
+}
+
 /** So many triangles in one mesh, side by side, and what is noted on it. */
 function joined(pieces: number, extras: Readonly<Record<string, unknown>>): Uint8Array {
   const corners = Array.from({ length: pieces }, (_, index) => [index, 0, 0, index + 1, 0, 0, index, 1, 0]).flat();

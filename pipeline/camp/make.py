@@ -1,4 +1,4 @@
-"""Makes the camp's models, sculpted in code as the scenery is: the gate of Hell, each building at each of its levels, and what stands where a band gathers. Then `raising.py` writes into each building how it goes up.
+"""Makes the camp's models, sculpted in code as the scenery is: the gate of Hell, each building at each of its levels, and what stands where a band gathers. Then `raising.py` writes into each building how it goes up, and `wind.py` into every model which of its cloth the wind moves.
 
 Usage: python make.py [--to <folder>] [<name> ...]
 Without names it makes them all, two at a time, about 20 seconds each; `shapes.py` names them.
@@ -55,6 +55,7 @@ def main(wanted: list[str], out: Path) -> None:
             print(line, flush=True)
     # Once all are made, as a building's next level says which of its pieces stood at the level below.
     subprocess.run([sys.executable, HERE / "raising.py", "--to", out, *wanted], check=True)
+    subprocess.run([sys.executable, HERE / "wind.py", "--to", out, *wanted], check=True)
 
 
 if __name__ == "__main__":

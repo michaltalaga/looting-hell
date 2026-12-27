@@ -76,7 +76,7 @@ def pavilion(at: tuple[float, float], radius: float, wall: float, top: float, pa
 def pennant(at: tuple[float, float, float], long: float, seed: int, paint: str = "red_cloth") -> list[Part]:
     """A torn swallow-tailed flag flying to the right."""
     x, y, z = at
-    return [rag(((x, y, z), (x + long, y - 0.12, z - 0.12)), 0.42, paint, seed, 5, 3, 0.04, (0.10, 0, 0.0), 0.75, 0.05)]
+    return [rag(((x, y, z), (x + long, y - 0.12, z - 0.12)), 0.42, paint, seed, 12, 4, 0.04, (0.10, 0, 0.0), 0.75, 0.015, streams=True)]
 
 
 def banner(at: tuple[float, float], high: float, wide: float, drop: float, paint: str, seed: int) -> list[Part]:

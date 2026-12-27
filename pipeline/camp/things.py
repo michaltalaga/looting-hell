@@ -107,7 +107,7 @@ def pallet(at: tuple[float, float, float], turn: float, seed: int, bloody: bool 
     made += [beam((-0.48, end * 0.96, 0.22), (0.48, end * 0.96, 0.22), 0.10, 0.10, "dark_wood", seed + 3 + end, (0, 0, 1), cuts=0) for end in (-1, 1)]
     made += [beam((x * 0.43, y * 0.96, 0), (x * 0.43, y * 0.96, 0.55 if y > 0 else 0.36), 0.09, 0.09, "dark_wood", seed + 6 + x + 3 * y, cuts=0) for x in (-1, 1) for y in (-1, 1)]
     made.append(sculpted([slab((0, 0, 0.31), (0.39, 0.92, 0.075), CLAY, "sacking", rounding=0.06), slab((0, 0.72, 0.40), (0.30, 0.17, 0.06), CLAY, "bandage", rounding=0.05), slab((0, -0.70, 0.40), (0.40, 0.22, 0.05), CLAY, "blanket", rounding=0.04)], 0.05, 260, seed=seed + 12))
-    made += [remains.rag(((-0.30, -0.93, 0.42), (0.34, -0.93, 0.42)), 0.30, "red_cloth" if bloody else "blanket", seed + 13, 4, 2, 0.02)]
+    made += [remains.rag(((-0.30, -0.93, 0.42), (0.34, -0.93, 0.42)), 0.30, "red_cloth" if bloody else "blanket", seed + 13, 4, 2, 0.02).but(loose=None)]
     return all_moved(made, at, turned((0, 0, turn)))
 
 
