@@ -1,6 +1,6 @@
 import { Vector3 } from "@babylonjs/core";
 import type { AbstractMesh, Mesh, Scene, TargetCamera } from "@babylonjs/core";
-import type { FighterDress } from "../../battle/babylon/fighterCrowd";
+import type { FighterDress } from "../../battle/babylon/crowdModels";
 import type { RoadPlan } from "../road/roadPlan";
 import type { BandDrawn } from "./campBand";
 import type { Opening } from "./groundOpenings";

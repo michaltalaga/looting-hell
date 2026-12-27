@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { NullEngine } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import type { LookSources, Setting3D } from "../../../src/composition/boardLooks";
@@ -14,10 +12,10 @@ import { modelPath } from "../../../src/presentation/battle/modelCatalogue";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
 import { fighterOf } from "../support/battleFixtures";
+import { isServed } from "../support/publicFiles";
 
-const inPublic = (path: string) => existsSync(join(import.meta.dirname, "../../../public", path));
 /** Only models that have been made can be found, as in the game. */
-const modelUrl: LookSources["modelUrl"] = (collection, id) => (inPublic(modelPath(collection, id)) ? modelPath(collection, id) : null);
+const modelUrl: LookSources["modelUrl"] = (collection, id) => (isServed(modelPath(collection, id)) ? modelPath(collection, id) : null);
 const SOURCES: LookSources = { read: () => Promise.reject(new Error("no such file")), modelUrl };
 const setting: Setting3D = { ground: slabGround((board) => new HexSpace(board)), atmosphere: stillAir };
 const looks = boardLooks(SOURCES, { setting });

@@ -20,7 +20,7 @@ import { BLANK_LOOK, LOOK, lookProblems } from "./looks/look.ts";
 import { PARTS } from "./looks/parts.ts";
 import { PROPS } from "./terrain/props.ts";
 import { SOUNDS, WEAPON_SOUND } from "./sounds/sounds.ts";
-import { TERRAINS, TERRAINS_CHECK } from "./terrain/terrains.ts";
+import { TERRAINS } from "./terrain/terrains.ts";
 import { UI_COMPONENTS } from "./uiKit/uiComponents.ts";
 import { VILLAGERS } from "./villagers.ts";
 import { WARBAND_TABS } from "./warbandTabs.ts";
@@ -262,7 +262,7 @@ export function lootingHellContent(numbers: GameNumbers, themeCheck: ContentChec
     comparisons: [fighterTypesSideBySide(numbers.stats)],
     menu: MENU,
     grids: [UI_KIT_GRID_OF, { ...fighterGrid(fighters), putAway: true }],
-    check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content), ...EQUIPMENT_CHECK.problems(content), ...FIGURES_CHECK.problems(content), ...TERRAINS_CHECK.problems(content)] },
+    check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content), ...EQUIPMENT_CHECK.problems(content), ...FIGURES_CHECK.problems(content)] },
     panels,
   };
 }

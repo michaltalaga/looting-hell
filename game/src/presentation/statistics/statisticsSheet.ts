@@ -1,6 +1,7 @@
-import type { ChampionModel, DeedsRowModel, StatisticsChoiceModel, StatisticsModel, StatisticsSheetModel, SumRowModel, TallyModel } from "../../application/view/viewModel";
+import type { ChampionModel, DeedsRowModel, StatisticsChoiceModel, StatisticsModel, StatisticsSheetModel, SumRowModel, TallyModel } from "../../application/statistics/statisticsViewModel";
 import type { CampSetting } from "../camp/campScene";
 import { pictureSlot } from "../camp/picture";
+import { closeButton } from "../dom/closeButton";
 import type { Emit } from "../dom/elements";
 import { el, focusKey } from "../dom/elements";
 import { withGold } from "../dom/goldText";
@@ -26,7 +27,7 @@ export function statisticsSheet(model: StatisticsModel, emit: Emit, setting: Cam
       { className: "card statistics" },
       el("nav", { className: "statistics-choices", attrs: { "aria-label": "What to show" } }, el("h2", { className: "heading" }, heading), el("ul", {}, ...choices.map((choice) => choiceLine(choice, emit)))),
       sheet ? sheetOf(sheet, setting) : el("p", { className: "muted" }, "Counting…"),
-      el("button", { className: "camp-card-close", attrs: { type: "button", "aria-label": close.label, "data-focus": focusKey(close.intent) }, onClick: leave }, "×"),
+      closeButton(leave, close.label, focusKey(close.intent)),
     ),
   );
   overlay.addEventListener("keydown", (event) => {

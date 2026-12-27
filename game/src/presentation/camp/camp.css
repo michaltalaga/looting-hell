@@ -418,22 +418,6 @@
 .camp-card-slot .card {
   box-shadow: 0 8px 30px rgb(0 0 0 / 0.55);
 }
-.camp-card-close {
-  position: absolute;
-  top: calc(var(--over) + 6px);
-  right: 8px;
-  width: 32px;
-  height: 32px;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font-size: 2rem;
-  line-height: 1;
-  cursor: var(--cursor-lit, pointer);
-}
-.camp-card-close:hover {
-  color: var(--text);
-}
 /* An admin's tools stand in the card's upper margin, or on its edge where that is narrow. */
 .card-admin {
   z-index: 1;

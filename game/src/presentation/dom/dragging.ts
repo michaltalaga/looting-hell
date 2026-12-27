@@ -1,3 +1,5 @@
+import { CLICK_SLOP, MAIN_BUTTON } from "./clicks";
+
 /** A place in the window, in pixels. */
 export interface PointerPlace {
   readonly x: number;
@@ -26,14 +28,11 @@ export interface Boxing {
   giveUp(): void;
 }
 
-/** A pointer that has moved less than this many pixels was a click. */
-const CLICK_WITHIN = 6;
 /** One notch of a mouse wheel, in the pixels it reports, and how far two fingers part for as much, in pixels. */
 const NOTCH = 100;
 const PINCH_NOTCH = 40;
 /** How far one looks round for each pixel of a drag, in radians. */
 const LOOK_PER_PIXEL = 0.005;
-const MAIN_BUTTON = 0;
 const MIDDLE_BUTTON = 1;
 
 /** A pointer that is down: where it is, whether it looks round, as every button of a mouse but the main one does, and where the box it draws was begun, if it draws one. */
@@ -70,7 +69,7 @@ export function listenForDrags(element: HTMLElement, dragged: Dragged, boxing?: 
       const step = { x: event.clientX - from.x, y: event.clientY - from.y };
       moved += Math.hypot(step.x, step.y);
       pointers.set(event.pointerId, { ...from, x: event.clientX, y: event.clientY });
-      if (moved < CLICK_WITHIN) return;
+      if (moved <= CLICK_SLOP) return;
       swept = true;
       const now = fingers();
       if (from.boxFrom) boxing?.draw(from.boxFrom, { x: event.clientX, y: event.clientY });

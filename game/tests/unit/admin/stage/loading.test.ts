@@ -1,32 +1,18 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Scene, TransformNode, Vector3 } from "@babylonjs/core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { TransformNode, Vector3 } from "@babylonjs/core";
+import { afterAll, describe, expect, it } from "vitest";
 import { loadingOf } from "../../../../admin/stage/loading.ts";
 import { piecesOf } from "../../../../src/presentation/battle/babylon/modelPieces.ts";
-import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary.ts";
+import { sceneOfModels } from "../../support/sceneOfModels.ts";
 
-const MODELS = join(import.meta.dirname, "../../../../public/models");
 /** What is held, as each look has it: in full quality, and for pixel art, where a limb is a mesh for each of its colours. */
 const LOOKS = ["wardrobe/held", "trial/dressed/sculpted/held"];
 const WEAPONS = LOOKS.flatMap((look) => ["bow", "crossbow"].map((weapon) => ({ look, weapon })));
 const NEAR = 0.03;
-let engine: NullEngine;
-let scene: Scene;
-
-beforeEach(() => {
-  engine = new NullEngine();
-  scene = new Scene(engine);
-});
-
-afterEach(() => {
-  scene.dispose();
-  engine.dispose();
-});
+const { scene, library } = sceneOfModels(afterAll);
 
 /** One of the game's own things to hold, hanging from a node of its own. */
 async function held(look: string, name: string): Promise<{ readonly holder: TransformNode; readonly root: TransformNode }> {
-  const container = await new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(MODELS, look, url))))).get(`${name}.glb`);
+  const container = await library.get(`models/${look}/${name}.glb`);
   const root = container.instantiateModelsToScene((mesh) => mesh, false, { doNotInstantiate: true }).rootNodes[0] as TransformNode;
   const holder = new TransformNode(name, scene);
   root.parent = holder;

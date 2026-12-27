@@ -4,13 +4,13 @@ import type { Plugin } from "vite";
 import { MADE_API } from "../api.ts";
 import { isSafeId } from "../ids.ts";
 import { MAKE_TASK } from "../jobs.ts";
-import { isJsonObject } from "../json.ts";
 import type { Json, JsonObject } from "../json.ts";
 import type { JobBoard } from "./jobBoard.ts";
 import { noteInJson, readJsonObject } from "./jsonFile.ts";
-import { localApi, withBody } from "./localApi.ts";
+import { localApi, namesOf, withBody } from "./localApi.ts";
+import { notAllowed } from "./reply.ts";
 import type { Reply } from "./reply.ts";
-import { parsedJson } from "./requestBody.ts";
+import { NO_ORDER, orderIn } from "./requestBody.ts";
 
 /** Makes one collection's files with a tool, such as Blender making 3D models. */
 export interface Maker {
@@ -42,13 +42,13 @@ export class MadeFilesApi {
   }
 
   async answer(method: string, path: string, body: string, reply: Reply): Promise<void> {
-    const [collectionId = "", recordId, ...rest] = path.split("?")[0]?.split("/").filter(Boolean) ?? [];
+    const [collectionId = "", recordId, ...rest] = namesOf(path);
     const maker = this.makers.find((candidate) => candidate.collection === collectionId);
     if (!maker || rest.length > 0 || (recordId !== undefined && !isSafeId(recordId))) return reply.json(404, { error: `Nothing is made at ${path}` });
     if (method === "GET" && recordId === undefined) return reply.json(200, await madeFrom(maker));
     if (method === "GET" && recordId !== undefined) return this.sendFile(maker, recordId, reply);
     if (method === "POST" && recordId !== undefined) return this.make(maker, recordId, body, reply);
-    reply.json(405, { error: `${method} isn't allowed at ${path}` });
+    notAllowed(method, path, reply);
   }
 
   private async sendFile(maker: Maker, recordId: string, reply: Reply): Promise<void> {
@@ -58,11 +58,9 @@ export class MadeFilesApi {
   }
 
   private make(maker: Maker, recordId: string, body: string, reply: Reply): void {
-    const request = parsedJson(body);
-    if (!isJsonObject(request) || !("from" in request)) return reply.json(400, { error: "The body must be JSON with what to make the file from, as `from`" });
-    const from = request["from"] ?? null;
-    const job = this.board.start({ collection: maker.collection, recordId, task: MAKE_TASK }, (say) => makeNow(maker, recordId, from, say));
-    reply.json(202, { job: job.id });
+    const order = orderIn(body);
+    if (!order) return reply.json(400, NO_ORDER);
+    this.board.startFor(reply, { collection: maker.collection, recordId, task: MAKE_TASK }, (say) => makeNow(maker, recordId, order.from, say));
   }
 }
 

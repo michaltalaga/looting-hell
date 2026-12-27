@@ -1,6 +1,5 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFileSync, readdirSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { JsonObject } from "../../../admin/editor/json.ts";
 import { isShown } from "../../../admin/editor/schema.ts";
@@ -12,9 +11,9 @@ import { FIGURES, FIGURES_CHECK, figuresCheckOn, figuresOn, newFigure } from "..
 import { HANDLINGS, partHandlings } from "../../../admin/lootingHell/wardrobe/handling.ts";
 import { none, one } from "../../../admin/lootingHell/wardrobe/slots.ts";
 import { piecesFor, wearableBy } from "./wearable.ts";
+import { fileAt, GAME, isServed } from "../support/publicFiles.ts";
+import { modelFile } from "../support/modelFile.ts";
 
-const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-const PUBLIC = resolve(GAME, "public");
 /** The script that names the shapes standing for each of the wardrobe's pieces in pixel art, a line each. */
 const PIXEL_PIECES = resolve(GAME, "../pipeline/pixel_wardrobe/pieces.py");
 const FIGURE_FILES = resolve(GAME, "src/themes/lootingHell/content/figures");
@@ -54,19 +53,14 @@ interface ModelFile {
   readonly animations?: { name: string; channels: { sampler: number; target: { node: number; path: string } }[]; samplers: { output: number }[] }[];
 }
 
-/** What a model's file says it holds, and the numbers it holds. */
-function modelFile(url: string): ModelFile & { readonly numbers: Buffer } {
-  const file = readFileSync(resolve(PUBLIC, url.slice(1)));
-  const end = 20 + file.readUInt32LE(12);
-  return { ...(JSON.parse(file.subarray(20, end).toString("utf8")) as ModelFile), numbers: file.subarray(end + 8) };
-}
+const fileOf = (url: string) => modelFile<ModelFile>(fileAt(url));
 
 /** How glTF marks turns kept as whole numbers, each a share of the largest there is. */
 const SHORT = 5122;
 const LARGEST_SHORT = 32767;
 
 /** The turns, four numbers each, that a part of a model's numbers holds. */
-function turnsAt(model: ReturnType<typeof modelFile>, accessor: number): number[][] {
+function turnsAt(model: ReturnType<typeof fileOf>, accessor: number): number[][] {
   const { count, bufferView, byteOffset = 0, componentType } = model.accessors[accessor]!;
   const start = byteOffset + (model.bufferViews[bufferView]!.byteOffset ?? 0);
   const read = (at: number) => (componentType === SHORT ? model.numbers.readInt16LE(start + 2 * at) / LARGEST_SHORT : model.numbers.readFloatLE(start + 4 * at));
@@ -80,7 +74,7 @@ function sameTurn(one: readonly number[], other: readonly number[]): boolean {
 
 /** A model's meshes with their triangles. */
 function meshesIn(url: string): Map<string, number> {
-  const json = modelFile(url);
+  const json = fileOf(url);
   return new Map((json.meshes ?? []).map((mesh) => [mesh.name, mesh.primitives.reduce((sum, primitive) => sum + json.accessors[primitive.indices]!.count / 3, 0)]));
 }
 
@@ -274,7 +268,7 @@ const DRESSED = BODIES.filter((body) => !body.whole);
 describe("the wardrobe's models", () => {
   it.each(DRESSED.map((body) => [body.id, body] as const))("has every piece the %s can wear, with something to dye in each that is dyed", (build, body) => {
     const choices = wearableBy(body);
-    expect(existsSync(resolve(PUBLIC, wardrobeModel(build, "clips").slice(1)))).toBe(true);
+    expect(isServed(wardrobeModel(build, "clips"))).toBe(true);
     expect(new Set(meshesIn(wardrobeModel(build, "body")).keys())).toEqual(new Set(body.regions));
     for (const piece of new Set(choices.flatMap((choice) => choice.pieces))) expect(meshesIn(wardrobeModel(build, piece)).size, piece).toBeGreaterThan(0);
     for (const { dye, choices: offered } of body.wears.flatMap((section) => section.slots)) {
@@ -289,9 +283,9 @@ describe("the wardrobe's models", () => {
   });
 
   it.each(DRESSED.map((body) => [body.id, body] as const))("keeps the %s's hands closed in every move, round the place where they hold things", (build, { grips }) => {
-    const clips = modelFile(wardrobeModel(build, "clips"));
+    const clips = fileOf(wardrobeModel(build, "clips"));
     const place = (model: ModelFile, bone: string) => model.nodes.find((node) => node.name === bone)?.translation;
-    for (const { bone } of grips) expect(place(clips, bone), bone).toEqual(place(modelFile(wardrobeModel(build, "body")), bone));
+    for (const { bone } of grips) expect(place(clips, bone), bone).toEqual(place(fileOf(wardrobeModel(build, "body")), bone));
     const closed = new Map<number, number[]>();
     const opening = new Set<string>();
     for (const { name, channels, samplers } of clips.animations ?? []) {
@@ -308,7 +302,7 @@ describe("the wardrobe's models", () => {
   });
 
   it.each(DRESSED.map((body) => [body.id, body] as const))("has the %s's clip for every move a figure is offered, and what it holds in its place in each", (build, { grips, moves }) => {
-    const clips = modelFile(wardrobeModel(build, "clips"));
+    const clips = fileOf(wardrobeModel(build, "clips"));
     const made = new Map((clips.animations ?? []).map(({ name, channels }) => [name, channels.map((channel) => `${clips.nodes[channel.target.node]!.name} ${channel.target.path}`)]));
     for (const { id, clip } of [...moves, ...HANDLINGS.flatMap((handling) => handling.moves)]) {
       expect(made.has(clip), `${id}: ${clip}`).toBe(true);

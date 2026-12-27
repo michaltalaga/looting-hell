@@ -1,9 +1,9 @@
 import type { JobSummary, Jobs } from "../jobs.ts";
-import { isJsonObject } from "../json.ts";
 import type { Json } from "../json.ts";
 import type { MakeResult } from "../madeFiles.ts";
-
-export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
+import type { Fetch } from "./httpApi.ts";
+import { HttpApi, sending } from "./httpApi.ts";
+import { messageOf } from "../messageOf.ts";
 
 /** How often the page asks how a job goes, in milliseconds. */
 export const POLL_MS = 400;
@@ -20,38 +20,31 @@ export interface JobListener {
 
 /** The local server's jobs, over its API. */
 export class HttpJobs implements Jobs {
-  private readonly baseUrl: string;
-  private readonly fetch: Fetch;
+  private readonly api: HttpApi;
   private readonly wait: () => Promise<void>;
 
   constructor(baseUrl: string, fetch: Fetch, wait = pause) {
-    this.baseUrl = baseUrl;
-    this.fetch = fetch;
+    this.api = new HttpApi(baseUrl, fetch);
     this.wait = wait;
   }
 
   async list(): Promise<readonly JobSummary[]> {
-    const response = await this.fetch(this.baseUrl);
-    if (!response.ok) throw new Error(`The jobs couldn't be read (HTTP ${response.status})`);
-    return (await response.json()) as JobSummary[];
+    return (await this.api.ask(this.api.url())) as unknown as JobSummary[];
   }
 
   /** One job as it is now, or null when the server has forgotten it. */
   async get(id: string): Promise<JobSummary | null> {
-    const response = await this.fetch(`${this.baseUrl}/${encodeURIComponent(id)}`);
-    return response.ok ? ((await response.json()) as JobSummary) : null;
+    return (await this.api.askIfThere(this.api.url(id))) as unknown as JobSummary | null;
   }
 
   /** Starts a job by posting to one of the server's APIs, and follows it until it ends. A server that can't be reached is a failure told like any other, so whoever waits is never left waiting. */
   async run(url: string, body: Json, { onLine, onJob }: JobListener): Promise<MakeResult> {
     try {
-      const response = await this.fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const job = response.ok ? startedJob((await response.json()) as Json) : null;
-      if (!job) return { failed: `The server refused (HTTP ${response.status})` };
+      const job = await this.api.askFor("job", url, sending("POST", body));
       onJob?.(job);
       return await this.follow(job, onLine);
     } catch (error) {
-      return { failed: error instanceof Error ? error.message : String(error) };
+      return { failed: messageOf(error) };
     }
   }
 
@@ -80,9 +73,4 @@ export class HttpJobs implements Jobs {
       await this.wait();
     }
   }
-}
-
-/** The id of the job a server started, from its answer. */
-function startedJob(body: Json): string | null {
-  return isJsonObject(body) && typeof body["job"] === "string" ? body["job"] : null;
 }

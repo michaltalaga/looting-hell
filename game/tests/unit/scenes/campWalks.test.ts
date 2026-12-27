@@ -1,19 +1,14 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Ray, Scene, Vector3 } from "@babylonjs/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Ray, Vector3 } from "@babylonjs/core";
+import { afterAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
-import { homeForWarband } from "../../../src/domain/model/home";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
-import { CampStage } from "../../../src/presentation/camp/babylon/campStage";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
 import { deckAt, inStream, layRoad } from "../../../src/presentation/camp/road/roadPlan";
-import { Whereabouts } from "../../../src/presentation/camp/road/whereabouts";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { building, fighter, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
+import { bandOf, building, quietCamp } from "../presentation/camp/campFixtures";
 import { solidsOf } from "../support/campSolids";
+import { campStageOf } from "../support/campStages";
+import { sceneOfModels } from "../support/sceneOfModels";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
 const BAND = 14;
 /** How often everybody is looked at, in seconds, and for how long after each change. */
 const LOOK = 0.1;
@@ -26,42 +21,20 @@ const AT_ITS_ENDS = 1.25;
 const ON_THE_DECK = 0.08;
 const SKY = 10;
 
-let engine: NullEngine;
-let scene: Scene;
-let library: ModelLibrary;
-
-beforeAll(() => {
-  engine = new NullEngine();
-  scene = new Scene(engine);
-  library = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
-});
-afterAll(() => {
-  scene.dispose();
-  engine.dispose();
-});
+const { scene, library } = sceneOfModels(afterAll);
 
 describe("walking about the camp", () => {
   it.each(LOOTING_HELL.warbandTypes)("takes nobody of $id through anything that stands there, nor into the stream", async (warband) => {
-    // How they look has no part in where they go.
-    const look = { ...campLooks().lookFor(warband.id), figureOf: () => null };
-    const improvements = homeForWarband(LOOTING_HELL.home, warband.id).improvements;
-    const plan = layRoad(improvements.map(({ id }) => ({ id, heals: Boolean(look.lifeAt(id).beds) })));
-    const drawing = { spotlight: () => undefined, ring: () => undefined, stand: () => undefined, openGround: () => undefined, still: () => undefined, update: () => undefined };
-    // The buildings are up at once, and then everybody walks.
+    // The buildings are up at once, and then everybody walks. How they look has no part in where they go.
     let isStill = true;
-    const whereabouts = new Whereabouts();
-    const stage = new CampStage(scene, plan, look, library, () => drawing as never, whereabouts, { changed: () => undefined, rested: () => undefined, hear: () => undefined, clear: () => ({ right: 0, up: 0, wide: 1, high: 1 }), still: () => isStill });
+    const { stage, plan, look, improvements, whereabouts } = campStageOf(warband.id, { scene, library }, { still: () => isStill, figureOf: () => null });
     // Whoever goes round several places has others to walk to: `nobodyWalksIntoAnything.test.ts` watches them.
     const walkers = () => stage.walkers.filter(({ id }) => !whereabouts.rounds.has(id));
     const healers = improvements.flatMap(({ id }) => (look.lifeAt(id).beds ? [id] : []));
     const all = improvements.map(({ id }) => id);
-    const camp = (hurt: number, standing: readonly string[]): CampSceneModel => ({
+    const camp = (hurt: number, standing: readonly string[]): CampSceneModel => quietCamp({
       buildings: all.map((id) => building(id, standing.includes(id) ? 1 : 0)),
-      band: Array.from({ length: BAND }, (_, index) => fighter(`f${index}`, { recruitId: warband.recruits[index % warband.recruits.length]!.id, leader: index === 0, recovering: index > 0 && index <= hurt })),
-      dead: [],
-      lastBattle: YET_TO_FIGHT,
-      missions: [],
-      selected: null,
+      band: bandOf(warband.recruits, BAND, hurt),
     });
     const walkedInto: string[] = [];
     let walks = 0;

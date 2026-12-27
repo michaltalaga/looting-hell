@@ -5,15 +5,13 @@ import { expect, test } from "../fixtures.ts";
 import { chooseMission, scene, setOut } from "../campPage.ts";
 import { WHOLE } from "../inSight.ts";
 import { startGame } from "../newGame.ts";
+import { DRAWN } from "../patience.ts";
+import { LOOSE_EDGES } from "../screenshots.ts";
 import { LOCAL_GAME_URLS, startLocalGame } from "./localGame.ts";
 import type { LocalGame } from "./localGame.ts";
 
 /** How long one test may take: the server starts anew, and the editor's 3D view is drawn on the CPU. */
 const TIMEOUT_MS = 120_000;
-/** How long what is drawn on the CPU may take to show. */
-const DRAWN = { timeout: 30_000 };
-/** The camp in 3D takes longer. */
-const CAMP_DRAWN = { timeout: 90_000 };
 /** A laptop's window, and a low one. */
 const WINDOWS = [{ width: 1536, height: 730 }, { width: 1366, height: 633 }];
 
@@ -38,7 +36,7 @@ const inEditor = (page: Page) => page.frameLocator('iframe[title^="Edit "]');
 /** Starts a game, picks its first Rioter in the camp and opens the editor on their type. */
 async function editRioter(page: Page): Promise<string> {
   const id = await startGame(page);
-  await expect(scene(page)).toHaveAttribute("data-state", "ready", CAMP_DRAWN);
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
   await scene(page).getByRole("button", { name: /, Rioter$/ }).first().click();
   await chosen(page).getByRole("button", { name: "Edit Rioter" }).click();
   await expect(inEditor(page).getByRole("heading", { name: "Rioter" })).toBeVisible(DRAWN);
@@ -55,8 +53,7 @@ test("the editor over the camp fits its window, and is closed with nothing chang
   await editRioter(page);
   const stage = inEditor(page).locator(".stage").first();
   await expect(stage).toHaveAttribute("data-state", "shown", DRAWN);
-  // Its words are the editor's own, drawn a little differently by each build of the browser.
-  await expect(page).toHaveScreenshot("editor-over-the-camp.png", { threshold: 0.6, mask: [stage], ...DRAWN });
+  await expect(page).toHaveScreenshot("editor-over-the-camp.png", { ...LOOSE_EDGES, mask: [stage], ...DRAWN });
   for (const size of WINDOWS) {
     await page.setViewportSize(size);
     await expect(stage).toBeInViewport(WHOLE);
@@ -102,13 +99,13 @@ test("the editor beside the game shows a battlefield with its textures", async (
   // The game's own files, asked for by a page that isn't at the site's root.
   const texture = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith("-albedo.png"));
   await page.goto("/admin/#record/terrains/street");
-  await expect(page.locator(".stage.battlefield")).toHaveAttribute("data-state", "shown", CAMP_DRAWN);
+  await expect(page.locator(".stage.battlefield")).toHaveAttribute("data-state", "shown", DRAWN);
   expect((await texture).ok()).toBe(true);
 });
 
 test("a mission starts in a game left open while a pull changed its code", async ({ page }) => {
   await startGame(page);
-  await expect(scene(page)).toHaveAttribute("data-state", "ready", CAMP_DRAWN);
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
   await page.waitForLoadState("networkidle");
   const path = "src/tacticsOverlay.ts";
   const file = join(game.folder, path);

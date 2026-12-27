@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { KIT_LAYOUT, band, building, chooseMission, coffer, funds, lineUp, takeMission } from "./campPage.ts";
+import { band, building, chooseMission, coffer, funds, KIT_CARD_LAYOUT, KIT_LAYOUT, lineUp, takeMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { isSave, OWN_COMPUTER, startGame } from "./newGame.ts";
 import { signInAs } from "./signInPage.ts";
@@ -55,7 +55,7 @@ test.describe("on the computer that serves the game", () => {
     await status("Cracked skull").click();
     await expect(statuses).toContainText("Taken to a sickbed");
     await page.mouse.move(0, 0);
-    await expect(card).toHaveScreenshot("statuses-chosen.png", { threshold: KIT_LAYOUT.threshold, stylePath: KIT_LAYOUT.stylePath });
+    await expect(card).toHaveScreenshot("statuses-chosen.png", KIT_CARD_LAYOUT);
     await expect(card).not.toContainText("Misses 2 missions with");
     await expect(shown).not.toHaveAttribute("src", MARKED);
     await expect(fighters.last()).not.toContainText("cracked skull");
@@ -115,7 +115,7 @@ test.describe("on the computer that serves the game", () => {
     await startGame(page);
     const tent = await building(page, "bonesetters-tent");
     await page.mouse.move(0, 0);
-    await expect(tent).toHaveScreenshot("building-tools.png", { threshold: KIT_LAYOUT.threshold, stylePath: KIT_LAYOUT.stylePath });
+    await expect(tent).toHaveScreenshot("building-tools.png", KIT_CARD_LAYOUT);
     await tent.getByRole("button", { name: "Remove" }).click();
     await expect(tent).toContainText("Not built");
     await expect(tent.locator(".admin-tool")).toHaveCount(0);

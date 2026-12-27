@@ -1,5 +1,4 @@
-import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { AiRequest, RunCommand } from "../../../admin/ai/aiJobs.ts";
@@ -8,6 +7,7 @@ import { CommandAiJobs, RESULT_FILE } from "../../../admin/ai/commandAiJobs.ts";
 import { extensionOf } from "../../../admin/ai/fileKind.ts";
 import { TaivernsAiJobs, progressWords, stateWords } from "../../../admin/ai/taivernsAiJobs.ts";
 import type { TaivernsLike } from "../../../admin/ai/taivernsAiJobs.ts";
+import { scratchFolder } from "../support/scratchFolder.ts";
 
 const REQUEST: AiRequest = { kind: "image.generate", model: "painter", todos: [{ input: { prompt: "a pike" } }, { input: { prompt: "a pike" }, files: ["/tmp/ref.png"] }], tags: ["pictures"], key: "pike-1" };
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]);
@@ -81,7 +81,7 @@ class FakeTaivern implements TaivernsLike {
 describe("AI jobs on tAIverns", () => {
   it("posts the job with the project's tag, tells how it goes, and fetches each todo's files named by their kind", async () => {
     const taivern = new FakeTaivern();
-    const folder = await mkdtemp(join(tmpdir(), "loot-"));
+    const folder = scratchFolder();
     const said: string[] = [];
     const results = await new TaivernsAiJobs(() => Promise.resolve(taivern), "my-game").run(REQUEST, folder, (line) => said.push(line));
     expect(taivern.posted).toEqual([{ kind: "image.generate", todos: [{ input: { prompt: "a pike" } }, { input: { prompt: "a pike" }, files: ["/tmp/ref.png"] }], options: { model: "painter", tags: ["my-game", "pictures"], idempotencyKey: "pike-1" } }]);
@@ -94,7 +94,7 @@ describe("AI jobs on tAIverns", () => {
     const taivern = new FakeTaivern();
     taivern.endedBadly.set("pike-1", "failed");
     taivern.endedBadly.set("pike-1#again-1", "cancelled");
-    const folder = await mkdtemp(join(tmpdir(), "loot-"));
+    const folder = scratchFolder();
     const said: string[] = [];
     expect(await new TaivernsAiJobs(() => Promise.resolve(taivern), "my-game").run(REQUEST, folder, (line) => said.push(line))).toHaveLength(2);
     expect(taivern.posted.map((post) => (post.options as { idempotencyKey: string }).idempotencyKey)).toEqual(["pike-1", "pike-1#again-1", "pike-1#again-2"]);
@@ -105,7 +105,7 @@ describe("AI jobs on tAIverns", () => {
     const taivern = new FakeTaivern();
     taivern.endedBadly.set("pike-1", "failed");
     for (let again = 1; again <= 20; again += 1) taivern.endedBadly.set(`pike-1#again-${again}`, "failed");
-    const folder = await mkdtemp(join(tmpdir(), "loot-"));
+    const folder = scratchFolder();
     await expect(new TaivernsAiJobs(() => Promise.resolve(taivern), "my-game").run(REQUEST, folder, () => {})).rejects.toThrow(Error);
     expect(taivern.posted).toHaveLength(21);
   });
@@ -113,7 +113,7 @@ describe("AI jobs on tAIverns", () => {
   it("connects again after a connection that failed", async () => {
     let tries = 0;
     const jobs = new TaivernsAiJobs(() => ((tries += 1) === 1 ? Promise.reject(new Error("no server")) : Promise.resolve(new FakeTaivern())), "my-game");
-    const folder = await mkdtemp(join(tmpdir(), "loot-"));
+    const folder = scratchFolder();
     await expect(jobs.run(REQUEST, folder, () => {})).rejects.toThrow("no server");
     expect(await jobs.run(REQUEST, folder, () => {})).toHaveLength(2);
   });
@@ -124,7 +124,7 @@ describe("AI jobs on tAIverns", () => {
       events: () => ({ [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(new Error("socket closed")) }) }),
       download: () => Promise.resolve(),
     };
-    const folder = await mkdtemp(join(tmpdir(), "loot-"));
+    const folder = scratchFolder();
     expect(await new TaivernsAiJobs(() => Promise.resolve(broken), "my-game").run(REQUEST, folder, () => {})).toEqual([{ files: [], output: null, seed: null }]);
   });
 });
@@ -140,7 +140,7 @@ describe("AI jobs run by a command", () => {
   };
 
   it("hands the command the request and the folder, and reads each todo's result", async () => {
-    const folder = await mkdtemp(join(tmpdir(), "loot-"));
+    const folder = scratchFolder();
     const said: string[] = [];
     const results = await new CommandAiJobs(["node", "fake.ts"], fakeCommand).run(REQUEST, folder, (line) => said.push(line));
     expect(said).toEqual(["node fake.ts image.generate"]);
@@ -149,7 +149,7 @@ describe("AI jobs run by a command", () => {
   });
 
   it("fails as the command fails, leaving the request behind it gone", async () => {
-    const folder = await mkdtemp(join(tmpdir(), "loot-"));
+    const folder = scratchFolder();
     await expect(new CommandAiJobs(["broken"], () => Promise.reject(new Error("crashed"))).run(REQUEST, folder, () => {})).rejects.toThrow("crashed");
     expect(await readdir(folder)).toEqual([]);
   });
@@ -168,7 +168,7 @@ describe("which AI jobs the editor runs", () => {
     const taivern = chosenAiJobs({ TAIVERNS_URL: "https://k@t.example/pools/p" }, "game", run, connect);
     expect(taivern).toBeInstanceOf(TaivernsAiJobs);
     expect(connected).toEqual([]);
-    await taivern.run(REQUEST, await mkdtemp(join(tmpdir(), "loot-")), () => {});
+    await taivern.run(REQUEST, scratchFolder(), () => {});
     expect(connected).toEqual(["https://k@t.example/pools/p"]);
     await expect(chosenAiJobs({}, "game", run, connect).run(REQUEST, "/nowhere", () => {})).rejects.toThrow("TAIVERNS_URL");
   });

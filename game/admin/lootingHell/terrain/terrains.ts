@@ -1,18 +1,13 @@
+import type { LayoutName, PlacementName } from "../../../src/composition/battlefieldProviders.ts";
 import { uniqueId } from "../../editor/ids.ts";
-import { asArray, idOf, isJsonObject, textOf } from "../../editor/json.ts";
-import type { Json } from "../../editor/json.ts";
+import { idOf } from "../../editor/json.ts";
+import type { Collection, RecordSchema } from "../../editor/schema.ts";
 import { PLACE_SOUND } from "../sounds/sounds.ts";
 import { optionsOf } from "../../editor/schema.ts";
-import type { Collection, ContentCheck, Option, RecordSchema } from "../../editor/schema.ts";
 import type { Soil } from "../../../src/domain/model/battlefield.ts";
 
 /** How a terrain's generator lays out a battlefield. Each is a generator of its own in the game. */
-export const LAYOUTS: readonly Option[] = [
-  { id: "open", label: "Open ground" },
-  { id: "street", label: "Street with houses" },
-  { id: "square", label: "Town square" },
-  { id: "cave", label: "Cave" },
-];
+export const LAYOUTS = optionsOf<LayoutName>({ open: "Open ground", street: "Street with houses", square: "Town square", cave: "Cave" });
 
 /** What the ground mostly is: pixel looks draw it so, with patches of others in it. */
 export const SOILS = optionsOf<Soil>({
@@ -31,13 +26,13 @@ export const SOILS = optionsOf<Soil>({
 });
 
 /** Where a generator puts the props of a rule. */
-export const PLACES: readonly Option[] = [
-  { id: "scatter", label: "Anywhere" },
-  { id: "edges", label: "Round the edges" },
-  { id: "rows", label: "In rows" },
-  { id: "clusters", label: "In small groups" },
-  { id: "across", label: "In a line across the middle, with ways through" },
-];
+export const PLACES = optionsOf<PlacementName>({
+  scatter: "Anywhere",
+  edges: "Round the edges",
+  rows: "In rows",
+  clusters: "In small groups",
+  across: "In a line across the middle, with ways through",
+});
 
 const MAX_BOARD_METRES = 200;
 const MAX_COUNT = 200;
@@ -77,26 +72,5 @@ export const TERRAINS: Collection = {
       { kind: "list", key: "props", label: "Props", itemLabel: "prop", item: PROP_RULE, layout: "rows" },
     ],
     blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, layout: "open", size: { width: 36, depth: 36 }, soil: "earth", ground: "#4b3f2f", mood: { sky: "#2a1a16", fog: "#4a2a22", darkness: 40 }, props: [] }),
-  },
-};
-
-const numberOr = (value: Json | undefined, fallback: number) => (typeof value === "number" ? value : fallback);
-
-/** A terrain's rules must name props that exist, and ask for at least as many as at most. */
-export const TERRAINS_CHECK: ContentCheck = {
-  problems: (content) => {
-    const props = new Set((content.get("props") ?? []).map(idOf));
-    return (content.get("terrains") ?? []).flatMap((terrain) =>
-      asArray(terrain["props"])
-        .filter(isJsonObject)
-        .flatMap((rule) => {
-          const owner = `${textOf(terrain["name"], idOf(terrain))}: ${textOf(rule["prop"], "a rule")}`;
-          const count = isJsonObject(rule["count"]) ? rule["count"] : {};
-          return [
-            ...(props.has(textOf(rule["prop"])) ? [] : [`${owner}: no such prop`]),
-            ...(numberOr(count["min"], 0) > numberOr(count["max"], 0) ? [`${owner}: at least is more than at most`] : []),
-          ];
-        })
-    );
   },
 };

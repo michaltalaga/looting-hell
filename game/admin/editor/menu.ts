@@ -2,7 +2,7 @@ import type { FactoryGrid } from "./grids.ts";
 import { idOf, textOf } from "./json.ts";
 import type { JsonObject } from "./json.ts";
 import type { Place } from "./places.ts";
-import { isPutAway } from "./schema.ts";
+import { isPutAway, titleOf } from "./schema.ts";
 import type { Collection, ContentSnapshot, EditorContent, RecordsWith } from "./schema.ts";
 
 /**
@@ -144,7 +144,7 @@ function recordNodes(entry: MenuRecords, source: MenuSource, path: string): Menu
 
 function leafOf(collection: Collection, record: JsonObject, source: MenuSource): MenuLeaf {
   const id = idOf(record);
-  return { kind: "leaf", label: textOf(record[collection.schema.titleKey], id), place: { kind: "record", collection: collection.id, id }, unsaved: source.isUnsaved(collection.id, record) };
+  return { kind: "leaf", label: titleOf(collection.schema, record, id), place: { kind: "record", collection: collection.id, id }, unsaved: source.isUnsaved(collection.id, record) };
 }
 
 function byName(leaves: readonly MenuLeaf[]): MenuLeaf[] {

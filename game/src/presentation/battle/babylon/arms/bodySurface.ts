@@ -1,5 +1,6 @@
 import { Vector3 } from "@babylonjs/core";
 import type { TransformNode } from "@babylonjs/core";
+import { shareOf } from "../../../../domain/shares";
 import type { SkinPoint } from "./skin";
 
 /** The outside of a body is known by its furthest point in each cell round it: bands this high, in metres, cut into this many sectors. */
@@ -125,12 +126,12 @@ export class BodySurface {
     // The way out is never longer than to the nearest skin, whatever its points taken together say.
     let off = Math.max(above / all, -Math.sqrt(nearest));
     // Past a hem or a shoulder the skin would go on there, but doesn't: a place the body isn't round is as far off as the nearest skin.
-    if (off < thick && off < away) off += (1 - this.within(place)) * (away - off);
+    if (off < thick && off < away) off += (1 - this.inside(place)) * (away - off);
     return off < thick ? new Vector3(wayX, wayY, wayZ).normalize().scaleInPlace(thick - off) : new Vector3();
   }
 
   /** How surely a place is in the body, from 0 to 1. */
-  private within({ x, y, z }: Vector3): number {
+  private inside({ x, y, z }: Vector3): number {
     const { spots, outs, areas } = this;
     let filled = 0;
     for (let at = 0, point = 0; point < areas.length; point += 1, at += 3) {
@@ -140,7 +141,7 @@ export class BodySurface {
       const off = Math.sqrt(offX * offX + offY * offY + offZ * offZ + NEAR * NEAR);
       filled += (areas[point]! * (offX * outs[at]! + offY * outs[at + 1]! + offZ * outs[at + 2]!)) / (off * off * off);
     }
-    return Math.min(1, Math.max(0, (filled / (4 * Math.PI) - HARDLY_IN) / (IN - HARDLY_IN)));
+    return shareOf(filled / (4 * Math.PI), HARDLY_IN, IN);
   }
 }
 

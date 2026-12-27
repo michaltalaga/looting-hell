@@ -1,0 +1,17 @@
+.card-close {
+  position: absolute;
+  /* The room that a card's place leaves over it. */
+  top: calc(var(--over, 0px) + 6px);
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 2rem;
+  line-height: 1;
+  cursor: var(--cursor-lit, pointer);
+}
+.card-close:hover {
+  color: var(--text);
+}

@@ -1,3 +1,4 @@
+import { problemsOfBattlefield } from "../src/composition/battlefieldProviders.ts";
 import { composeBattlefield } from "../src/composition/composeBattlefield.ts";
 import { FIRST_TRIAL_LOOK, trialLooks } from "../src/composition/composeTrial.ts";
 import { SeededRandom } from "../src/infrastructure/random/seededRandom.ts";
@@ -39,6 +40,7 @@ import { themeCheck } from "./lootingHell/themeCheck.ts";
 import { FigurePictures } from "./stage/figurePictures.ts";
 import { UI_COMPONENT_PANEL } from "./lootingHell/uiKit/componentPanel.ts";
 import "./admin.css";
+import { messageOf } from "./editor/messageOf.ts";
 
 /** The editor's composition root: the game's ruleset and checks, its panels, and the content and made files behind the local server. */
 const root = document.getElementById("app");
@@ -68,7 +70,7 @@ const sounds = soundPanel(LOOTING_HELL_SOUNDS.sounds, isAutomated(navigator));
 const panels = [...lootingHellPanels(boardEngine, loadModel, GAME_VERSIONS, pixelFigures), battlefields, UI_COMPONENT_PANEL, sounds];
 /** How Generate makes fighters: drawn by AI in four views and made 3D from them. Another design here makes them another way (`kitDesign(QUATERNIUS_KIT)` dresses a ready-made body). */
 const fighters = drawnDesign();
-const content = lootingHellContent(ruleset, themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS)), fighters, panels);
+const content = lootingHellContent(ruleset, themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS), problemsOfBattlefield), fighters, panels);
 const workspace = new Workspace(content, new HttpContentStore(CONTENT_API, http));
 
 try {
@@ -102,5 +104,5 @@ try {
     if (workspace.unsavedCount() > 0) event.preventDefault();
   });
 } catch (error) {
-  root.textContent = `The content couldn't be read: ${error instanceof Error ? error.message : String(error)}`;
+  root.textContent = `The content couldn't be read: ${messageOf(error)}`;
 }

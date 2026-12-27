@@ -1,9 +1,9 @@
-import { mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { describe, expect, it } from "vitest";
 import { contentApi } from "../../../admin/editor/server/contentApi.ts";
+import { scratchFolder } from "../support/scratchFolder.ts";
 
 type Handler = (request: Readable & { method: string; url: string }, response: FakeResponse) => void;
 
@@ -30,7 +30,7 @@ function fakeResponse(): FakeResponse {
 
 /** The plugin's handler, as Vite's server would mount it. */
 async function mountedHandler(): Promise<{ prefix: string; handler: Handler }> {
-  const path = join(await mkdtemp(join(tmpdir(), "api-")), "things.json");
+  const path = join(scratchFolder(), "things.json");
   await writeFile(path, JSON.stringify([{ id: "a" }]));
   let mounted: { prefix: string; handler: Handler } | null = null;
   const server = { middlewares: { use: (prefix: string, handler: Handler) => (mounted = { prefix, handler }) } };

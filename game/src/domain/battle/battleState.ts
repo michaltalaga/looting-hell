@@ -70,6 +70,15 @@ export function facingTo(from: Point, to: Point): Point {
   return { x: to.x - from.x, z: to.z - from.z };
 }
 
+/** Nearer to each other than this, in metres, two spots are one, and what lies between them is only what rounding left. */
+const SAME_SPOT = 1e-6;
+
+/** Which way a fighter faces who goes straight to this spot: as before where they are there already. */
+export function facingOnTheWay({ at, facing }: Pick<BattleFighter, "at" | "facing">, to: Point): Point {
+  const way = facingTo(at, to);
+  return Math.hypot(way.x, way.z) > SAME_SPOT ? way : facing;
+}
+
 /** Which way fighters face as they are set down: the middle of the board. */
 export function facingMiddle(board: Board, at: Point): Point {
   return facingTo(at, { x: board.width / 2, z: board.depth / 2 });

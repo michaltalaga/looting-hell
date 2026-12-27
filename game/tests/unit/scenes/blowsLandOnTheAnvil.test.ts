@@ -1,19 +1,14 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Ray, Scene, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh, Node, TransformNode } from "@babylonjs/core";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Ray, Vector3 } from "@babylonjs/core";
+import { afterAll, describe, expect, it } from "vitest";
 import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
-import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import type { CampPose } from "../../../src/presentation/camp/babylon/campBand";
 import type { CampStage } from "../../../src/presentation/camp/babylon/campStage";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { building, fighter, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
+import { bandOf, buildingsAt, quietCamp } from "../presentation/camp/campFixtures";
 import { campStageOf } from "../support/campStages";
+import { sceneOfModels } from "../support/sceneOfModels";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
-const readModel = (url: string) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url))));
 /** More than a gathering has seats for, so that somebody is at every anvil there is. */
 const BAND = 30;
 const LEVELS = [1, 2, 3];
@@ -27,16 +22,7 @@ const OVER = { least: 0, most: 0.045 };
 const FACE = 0.05;
 const NEAR = 0.015;
 
-let scene: Scene;
-let library: ModelLibrary;
-beforeEach(() => {
-  scene = new Scene(new NullEngine());
-  library = new ModelLibrary(scene, readModel);
-});
-afterEach(() => {
-  vi.restoreAllMocks();
-  scene.getEngine().dispose();
-});
+const { scene, library } = sceneOfModels(afterAll);
 
 /** The lowest that anything in somebody's hands reaches now: the middle of the hammer's face, as it lands flat. */
 async function lowestHeld({ held, body, row, placement }: CampPose): Promise<Vector3> {
@@ -68,21 +54,16 @@ function lies(stage: CampStage, name: string): Vector3 {
 
 describe("whoever beats iron in the camp", () => {
   it("hits the piece that lies on an anvil, with a hammer, whoever they are and at every level of the forge", async () => {
-    const shown = vi.spyOn(CampBand.prototype, "show");
     const beaten: string[] = [];
     for (const { id: warbandId, recruits } of LOOTING_HELL.warbandTypes) {
-      const { stage, look, improvements } = campStageOf(warbandId, scene, library);
-      const band = Array.from({ length: BAND }, (_, index) => fighter(`f${index}`, { recruitId: recruits[index % recruits.length]!.id, leader: index === 0 }));
+      const { stage, look, improvements, cast, drawn } = campStageOf(warbandId, { scene, library });
+      const band = bandOf(recruits, BAND);
       const hammer = look.figureOf({ villagerId: "smith" })!.held;
       for (const level of LEVELS) {
-        const buildings = improvements.map(({ id, levels }) => building(id, Math.min(level, levels.length)));
+        const buildings = buildingsAt(improvements, level);
         stage.build(buildings);
-        stage.settle({ buildings, band, dead: [], lastBattle: YET_TO_FIGHT, missions: [], selected: null }, false);
-        const cast = () => shown.mock.lastCall![0];
-        await expect.poll(() => {
-          stage.update(0, 1, true);
-          return !stage.loading && stage.band.poses.length === cast().length;
-        }).toBe(true);
+        stage.settle(quietCamp({ buildings, band }), false);
+        await drawn();
         const hammerers = cast().filter(({ pose }) => pose.clip === "hammer").map(({ id }) => id);
         expect(stage.models.names.filter((name) => name.startsWith("work ")).toSorted()).toEqual(hammerers.map((id) => `work ${id}`).toSorted());
         const blows = new Map<string, Vector3>();

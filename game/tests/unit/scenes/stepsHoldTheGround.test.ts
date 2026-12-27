@@ -1,11 +1,8 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Vector3 } from "@babylonjs/core";
+import { afterAll, describe, expect, it } from "vitest";
 import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
 import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
 import type { FighterPose } from "../../../src/presentation/battle/babylon/fighterCrowd";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
 import type { Pace } from "../../../src/domain/battle/pace";
 import { PACES } from "../../../src/rules/battle/tactics/paces";
@@ -14,8 +11,8 @@ import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
 import { battleOf, fighterOf } from "../support/battleFixtures";
 import { DRESSED_FIGHTERS } from "../support/dressedFighters";
 import { repeatUntil } from "../support/repeatUntil";
+import { sceneOfModels } from "../support/sceneOfModels";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
 const FRAME = 1 / 60;
 const FROM = { x: 4, z: 4 };
 /** Far enough for a few rounds of anybody's steps, in metres. */
@@ -36,21 +33,9 @@ const PATTER = 3.5;
 /** Everyone a battle fields in these looks: the trial's fighters, and those that only missions field. */
 const KINDS = [...new Set([...TRIAL_BANDS.flatMap((band) => band.recruits.map((recruit) => recruit.id)), ...DRESSED_FIGHTERS])];
 
-let engine: NullEngine;
-let scene: Scene;
-let crowd: FighterCrowd;
-
-beforeAll(() => {
-  engine = new NullEngine();
-  scene = new Scene(engine);
-  crowd = new FighterCrowd(scene, new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url))))));
-});
-
-afterAll(() => {
-  crowd.dispose();
-  scene.dispose();
-  engine.dispose();
-});
+const { scene, library } = sceneOfModels(afterAll);
+const crowd = new FighterCrowd(scene, library);
+afterAll(() => crowd.dispose());
 
 /** What a fighter shows in each frame of its way straight ahead. */
 async function wayOf(figure: FighterFigure, pace: Pace): Promise<FighterPose[]> {

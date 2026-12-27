@@ -1,7 +1,7 @@
 import { Color4, PBRMaterial, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine, AbstractMesh, Mesh, Scene } from "@babylonjs/core";
 import type { Look } from "../../storeysInView";
-import type { FighterDress } from "../fighterCrowd";
+import type { FighterDress } from "../crowdModels";
 import type { SceneryLook } from "../surfaceLook";
 import type { PixelBeyond } from "./pixelBeyond";
 import type { PictureSpot, Standpoint } from "./pixelCamera";
@@ -13,7 +13,7 @@ import { PixelMaterials } from "./pixelMaterials";
 import { PixelPicture } from "./pixelPicture";
 import { keepsPicture, PixelSurfaces } from "./pixelSurfaces";
 
-/** How a scene shows in pixels: how many page pixels wide each is, and how the camera sees depth. */
+/** How a scene shows in pixels: how many page pixels wide each is, asked anew for each size of the canvas, and how the camera sees depth. */
 export interface PixelView {
   readonly pixelSize: number;
   readonly lens: PixelLens;
@@ -43,14 +43,15 @@ export class PixelCanvas {
   isUnderground = false;
   private readonly engine: AbstractEngine;
   private readonly picture: PixelPicture;
-  private readonly pixelSize: number;
+  private readonly view: PixelView;
   private listed = 0;
 
   /** `toSun`: the way to the sun, which stays where it is however the camera turns, and so do the shadows. */
-  constructor(scene: Scene, { pixelSize, lens }: PixelView, beyond: PixelBeyond, toSun: Vector3) {
+  constructor(scene: Scene, view: PixelView, beyond: PixelBeyond, toSun: Vector3) {
     this.engine = scene.getEngine();
     this.light = new PixelLight(toSun);
-    this.pixelSize = pixelSize;
+    this.view = view;
+    const { lens } = view;
     scene.skipPointerMovePicking = true;
     scene.clearColor = new Color4(0, 0, 0, 1);
     this.camera = new PixelCamera(scene, lens);
@@ -124,7 +125,7 @@ export class PixelCanvas {
 
   /** The canvas's own pixels to an art pixel: whole, so all are the same size. */
   private get canvasPixel(): number {
-    return Math.max(1, Math.round(this.pixelSize / this.engine.getHardwareScalingLevel()));
+    return Math.max(1, Math.round(this.view.pixelSize / this.engine.getHardwareScalingLevel()));
   }
 
   /** An art pixel's size on the page. */

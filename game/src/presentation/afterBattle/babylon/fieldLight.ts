@@ -1,4 +1,5 @@
 import { Vector3 } from "@babylonjs/core";
+import { eased, within } from "../../../domain/shares";
 import type { CampDrawing, Spotlight } from "../../camp/babylon/campDrawing";
 
 /**
@@ -45,7 +46,7 @@ export class FieldLight {
   update(seconds: number): void {
     const [change, lasting] = [seconds / CHANGES, this.to ? 1 : -1];
     this.changed = Math.min(1, this.changed + change);
-    this.held = Math.min(1, Math.max(0, this.held + change * lasting));
+    this.held = within(this.held + change * lasting);
     this.sinceBeat += seconds;
     const light = this.now;
     const beat = 1 + BEAT.brighter * Math.exp(-this.sinceBeat / BEAT.fades);
@@ -62,5 +63,3 @@ export class FieldLight {
     return { on: Vector3.Lerp(from.on, to.on, share), from: Vector3.Lerp(from.from, to.from, share), strength: mix(from.strength, to.strength), dark: mix(from.dark, to.dark) };
   }
 }
-
-const eased = (share: number) => share * share * (3 - 2 * share);

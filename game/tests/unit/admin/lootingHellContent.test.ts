@@ -1,6 +1,4 @@
-import { dirname, resolve } from "node:path";
 import { existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { comparisonColumns } from "../../../admin/editor/comparison.ts";
 import { asArray, idOf, isJsonObject, objectAt } from "../../../admin/editor/json.ts";
@@ -17,8 +15,10 @@ import { lootingHellFiles } from "../../../admin/lootingHell/contentFiles.ts";
 import { drawnDesign } from "../../../admin/lootingHell/fighters/drawn/drawnDesign.ts";
 import { kitDesign } from "../../../admin/lootingHell/fighters/kit/kitDesign.ts";
 import { QUATERNIUS_KIT } from "../../../admin/lootingHell/fighters/kit/quaterniusKit.ts";
+import { TERRAINS } from "../../../admin/lootingHell/terrain/terrains.ts";
 import { figuresIn } from "../../../admin/lootingHell/wardrobe/figures.ts";
 import { themeCheck } from "../../../admin/lootingHell/themeCheck.ts";
+import { problemsOfBattlefield } from "../../../src/composition/battlefieldProviders.ts";
 import type { StatDefinition } from "../../../src/domain/model/stats.ts";
 import { EffectRegistry } from "../../../src/rules/effects/effectRegistry.ts";
 import { STANDARD_EFFECT_HANDLERS } from "../../../src/rules/effects/handlers.ts";
@@ -28,10 +28,10 @@ import { warbandOf } from "../../../src/themes/lootingHell/figures.ts";
 import type { WarbandFile } from "../../../src/themes/lootingHell/figures.ts";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme.ts";
 import { MemoryStore } from "./support.ts";
+import { GAME } from "../support/publicFiles.ts";
 
-const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const ruleset = standardRuleset();
-const check = themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS));
+const check = themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS), problemsOfBattlefield);
 /** The way of making fighters the editor uses, as its composition root picks it. */
 const fighters = drawnDesign();
 const content = lootingHellContent(ruleset, check, fighters, []);
@@ -136,6 +136,23 @@ describe("Looting Hell's content in the editor", () => {
     workspace.edit("warbands", "landsknechts", ["recruits", 0, "figure", "clothes", "feet"], "slippers");
     workspace.edit("villagers", "smith", ["figure", "hands", "right"], "teacup");
     expect(workspace.problems()).toHaveLength(2);
+  });
+
+  it("finds what the game can't make a battlefield of, by the game's own check: a prop there isn't, a count that can't be, a house without its door", async () => {
+    const workspace = await workspaceOnRealFiles();
+    const rules = TERRAINS.schema.fields.find((field) => field.key === "props");
+    if (rules?.kind !== "list") throw new Error("Terrain types lost their prop rules");
+    const [terrain] = workspace.records("terrains");
+    const added = rules.item.blank([], idOf(workspace.records("props")[0]!));
+    const withRules = (...more: JsonObject[]) => workspace.edit("terrains", idOf(terrain!), ["props"], [...asArray(terrain!["props"]), ...more]);
+    withRules(added);
+    expect(workspace.problems()).toEqual([]);
+    withRules(rules.item.blank([], "no-such-prop"), { ...added, count: { min: 3, max: 2 } });
+    expect(workspace.problems()).toHaveLength(2);
+    workspace.discard();
+    const house = workspace.records("props").find((prop) => isJsonObject(prop["house"]));
+    workspace.edit("props", idOf(house!), ["house", "door"], "no-such-door");
+    expect(workspace.problems()).toHaveLength(1);
   });
 
   it("keeps what fighters hold and wear of their gear once, as what they carry: nothing of it stands with their looks", async () => {

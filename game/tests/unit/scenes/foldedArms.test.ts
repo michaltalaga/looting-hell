@@ -1,20 +1,17 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Vector3 } from "@babylonjs/core";
+import { afterAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { VILLAGERS } from "../../../src/themes/lootingHell/villagers";
 import { atOnce } from "../support/atOnce";
 import { skinOf } from "../support/bakedSkin";
 import type { SkinPoint } from "../support/bakedSkin";
+import { sceneOfModels } from "../support/sceneOfModels";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
 const { clip: FOLDED } = POSES["fold-arms"];
 /** Every so many rows are looked at. */
 const EVERY = 30;
@@ -27,20 +24,7 @@ const TOUCHES = 0.05;
 const SMOOTH = 0.01;
 const JOINTS = ["lowerarm_r", "hand_r", "lowerarm_l", "hand_l"] as const;
 
-let engine: NullEngine;
-let scene: Scene;
-let library: ModelLibrary;
-
-beforeAll(() => {
-  engine = new NullEngine();
-  scene = new Scene(engine);
-  library = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
-});
-
-afterAll(() => {
-  scene.dispose();
-  engine.dispose();
-});
+const { scene, library } = sceneOfModels(afterAll);
 
 /** Where a body's elbows and wrists are, row by row. */
 function armsOf({ skeleton, joints }: BakedBody): (joint: (typeof JOINTS)[number], row: number) => Vector3 {

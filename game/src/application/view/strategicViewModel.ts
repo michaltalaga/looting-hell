@@ -8,7 +8,8 @@ import type { CampAids } from "./campModel";
 import { campModel } from "./campModel";
 import { fundsModel } from "./fundsModel";
 import { musterModel } from "./musterModel";
-import type { HistoryModel, ScreenModel, StatisticsModel, StrategicViewModel } from "./viewModel";
+import type { StatisticsModel } from "../statistics/statisticsViewModel";
+import type { HistoryModel, ScreenModel, StrategicViewModel } from "./viewModel";
 
 export interface ViewStatus {
   readonly notice: string | null;

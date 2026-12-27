@@ -1,21 +1,20 @@
 import type { MissionCardModel } from "../../../application/view/viewModel";
+import { rgbOf } from "../../picture";
 import { goldPicture } from "../paintedIcons";
 import type { MissionPictures, SheetStrip } from "./missionBoardView";
-import type { Colour, Paints } from "./pixels";
 import { pixelled } from "./pixels";
+import type { Paints } from "./pixels";
 import type { PaintTools, SheetDrawing, Unwritten } from "./sheetDrawing";
 import { inFonts, paintedStrip } from "./sheetDrawing";
 import type { SheetHang } from "./sheetHang";
 import { hangOf } from "./sheetHang";
 import type { PictureKind } from "./sheetPainter";
 
-const colour = (hex: string): Colour => [1, 3, 5].map((from) => Number.parseInt(hex.slice(from, from + 2), 16)) as unknown as Colour;
-
-const INK = colour("#1c110b");
+const INK = rgbOf("#1c110b");
 /** The washes a print is coloured with: reds, ochres and greens, browns for wood and leather, and greys where lines lie too close to be told apart. */
-const WASHES = ["#5e1a10", "#8f2616", "#b8452a", "#8a5a1e", "#bf8a2c", "#dcb65c", "#4b4a2a", "#72743f", "#5a3d26", "#8a6a48", "#5c5147", "#8f8371", "#c2b18d"].map(colour);
+const WASHES = ["#5e1a10", "#8f2616", "#b8452a", "#8a5a1e", "#bf8a2c", "#dcb65c", "#4b4a2a", "#72743f", "#5a3d26", "#8a6a48", "#5c5147", "#8f8371", "#c2b18d"].map(rgbOf);
 /** Parchment, from where the light falls on it to its burnt edge. */
-const PARCHMENT = ["#dccba4", "#cdb98f", "#b9a279", "#9c8460", "#6f573b", "#3a281b"].map(colour);
+const PARCHMENT = ["#dccba4", "#cdb98f", "#b9a279", "#9c8460", "#6f573b", "#3a281b"].map(rgbOf);
 
 const PAINTS: Readonly<Record<PictureKind, Paints>> = {
   paper: { colours: PARCHMENT },
@@ -112,9 +111,9 @@ export class PixelSheets implements SheetDrawing {
     from.imageSmoothingQuality = "high";
     from.drawImage(picture, 0, 0, large.width, large.height);
     const seen = from.getImageData(0, 0, large.width, large.height);
-    const { bytes } = pixelled({ wide: large.width, high: large.height, bytes: seen.data }, across, PAINTS[kind]);
+    const { pixels } = pixelled({ width: large.width, height: large.height, pixels: seen.data }, across, PAINTS[kind]);
     const made = to.createImageData(wide, high);
-    made.data.set(bytes);
+    made.data.set(pixels);
     to.putImageData(made, 0, 0);
     return art;
   }

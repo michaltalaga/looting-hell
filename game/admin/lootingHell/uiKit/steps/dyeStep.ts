@@ -1,3 +1,4 @@
+import { shareOf } from "../../../../src/domain/shares.ts";
 import { normalOf, withNormal } from "../kitStep.ts";
 import type { PieceStep } from "../kitStep.ts";
 import { averageColour, colourOf, lightness, mapped, middleHalf, mix } from "../picture.ts";
@@ -32,7 +33,7 @@ export function dyed(picture: Picture, dye: Rgba): Picture {
   if (usual === 0) return picture;
   return mapped(picture, (colour) => {
     const light = lightness(colour) / usual;
-    const taken = Math.min(1, Math.max(0, (light - TAKES_NONE) / (TAKES_ALL - TAKES_NONE)));
+    const taken = shareOf(light, TAKES_NONE, TAKES_ALL);
     const soaked = dye.map((channel) => Math.min(255, channel * light ** GRAIN)) as unknown as Rgba;
     const [r, g, b] = mix(mix(BLACK, colour, UNDYED_DIMMED), soaked, taken);
     return [r, g, b, colour[3]];

@@ -1,12 +1,10 @@
-import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "./fixtures.ts";
+import { DRAWN } from "./patience.ts";
 import { framesDrawn } from "./pictures.ts";
+import { layoutOnly } from "./screenshots.ts";
 
 // What the battle's browser tests share.
-
-/** How long the board and its fighters may take to show: drawn on the CPU, as in CI, a board takes seconds. */
-export const DRAWN = { timeout: 90_000 };
 
 /** How long a stretch of the way may take a band to walk, drawn at a couple of frames a second. */
 const WALKED = { timeout: 120_000 };
@@ -22,13 +20,9 @@ const ROUNDS = 3;
 const GLIDES = { seconds: 1, frames: 4 };
 
 /** How a battle's screenshots are compared: by layout only, with the 3D board, the letters and the UI kit's pictures left out. Drawn on the CPU, taking one takes seconds. */
-export const LAYOUT_ONLY = comparedIn("kitPieces.css", "layoutOnly.css");
+export const LAYOUT_ONLY = { ...layoutOnly("kitPieces.css", "layoutOnly.css"), ...DRAWN };
 /** The same once a fight has begun, without what its course leaves on the screen. */
-export const FIGHT_LAYOUT_ONLY = comparedIn("kitPieces.css", "layoutOnly.css", "fightLayout.css");
-
-function comparedIn(...styles: string[]) {
-  return { threshold: 0.6, stylePath: styles.map((file) => fileURLToPath(new URL(file, import.meta.url))), timeout: 60_000 };
-}
+export const FIGHT_LAYOUT_ONLY = { ...layoutOnly("kitPieces.css", "layoutOnly.css", "fightLayout.css"), ...DRAWN };
 
 /** Waits for a battle that is opening to be ready, skipping its splash by a key as a player may, which leaves the panels and the board to the player. */
 export async function skipOpening(page: Page): Promise<Locator> {

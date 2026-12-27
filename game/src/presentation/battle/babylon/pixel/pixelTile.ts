@@ -1,3 +1,4 @@
+import { rgbOf } from "../../../picture";
 import { fraction } from "../../fraction";
 
 /** Texels along a tile's side; a power of two, so shaders can wrap it cheaply. */
@@ -40,10 +41,10 @@ export class PixelTile {
   }
 
   private fill(x: number, y: number, width: number, height: number, colour: string, opaque: number): this {
-    const value = Number.parseInt(colour.slice(1), 16);
+    const texel = [...rgbOf(colour), opaque];
     for (let row = y; row < y + height; row += 1) {
       for (let column = x; column < x + width; column += 1) {
-        this.bytes.set([value >> 16, (value >> 8) & 255, value & 255, opaque], (wrapped(row) * TILE_SIZE + wrapped(column)) * 4);
+        this.bytes.set(texel, (wrapped(row) * TILE_SIZE + wrapped(column)) * 4);
       }
     }
     return this;

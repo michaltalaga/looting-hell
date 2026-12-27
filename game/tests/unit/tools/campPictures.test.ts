@@ -1,4 +1,3 @@
-import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { everyCampPicture } from "../../../src/composition/everyCampPicture";
@@ -17,8 +16,8 @@ import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { whoIsIn } from "../presentation/camp/campFixtures";
 import { fingerprint } from "../../../tools/campPictures/madeFrom.ts";
+import { PUBLIC } from "../support/publicFiles";
 
-const PUBLIC = fileURLToPath(new URL("../../../public/", import.meta.url));
 const pictures = everyCampPicture(LOOTING_HELL, campLooks());
 
 describe("the camp's pictures made ahead", () => {
@@ -60,7 +59,7 @@ describe("the camp's pictures made ahead", () => {
   });
 
   it("asks the studio for what the picture is named for", async () => {
-    const taker = { fighter: vi.fn((_look, likeness: Likeness, wounded: boolean) => Promise.resolve(`${whoIsIn(likeness)} ${wounded}`)), relic: vi.fn((_look, lootId: string) => Promise.resolve(lootId)) };
+    const taker = { fighter: vi.fn((_look, likeness: Likeness, wounded: boolean) => Promise.resolve(`${whoIsIn(likeness)} ${wounded}`)), relic: vi.fn((_look, lootId: string) => Promise.resolve(lootId)), rest: () => undefined };
     const take = (name: string) => pictures.find((picture) => picture.name === name)?.take(taker);
     expect(await take("trial/dressed/smooth/hag")).toBe("hag false");
     expect(await take("trial/dressed/smooth/rioter-wounded")).toBe("rioter true");

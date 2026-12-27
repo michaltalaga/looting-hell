@@ -1,21 +1,21 @@
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { AiJobs, AiRequest, AiResult } from "../../../admin/ai/aiJobs.ts";
-import type { Blender } from "../../../admin/blender/blender.ts";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { beforeEach, describe, expect, it } from "vitest";
 import { chosenBlender, userCacheFolder } from "../../../admin/blender/chosenBlender.ts";
 import type { BlenderChoice } from "../../../admin/blender/chosenBlender.ts";
 import { PythonBlender } from "../../../admin/blender/pythonBlender.ts";
-import type { Json, JsonObject } from "../../../admin/editor/json.ts";
+import type { JsonObject } from "../../../admin/editor/json.ts";
 import type { Field } from "../../../admin/editor/schema.ts";
 import { BODIES, bodySpec } from "../../../admin/lootingHell/looks/bodies.ts";
-import { BLANK_LOOK, NO_HEAD, lookFigure, lookProblems } from "../../../admin/lootingHell/looks/look.ts";
-import type { ModelUrl } from "../../../admin/lootingHell/looks/look.ts";
+import { BLANK_LOOK, lookFigure, lookProblems } from "../../../admin/lootingHell/looks/look.ts";
 import { lootingHellMakers, MODELS_FOLDER } from "../../../admin/lootingHell/looks/makers.ts";
 import { PIXEL_DRAFTS } from "../../../admin/lootingHell/looks/pixelFigures.ts";
 import { PART_PLACES, PARTS } from "../../../admin/lootingHell/looks/parts.ts";
+import { HEADLESS } from "../../../src/presentation/battle/fighterFigure.ts";
+import type { ModelUrl } from "../../../src/presentation/battle/modelCatalogue.ts";
+import { scratchFolder } from "../support/scratchFolder.ts";
+import { FakeAi, FakeBlender } from "./fakeWorkshop.ts";
 
 const numberFields = BODIES.schema.fields.filter((field): field is Extract<Field, { kind: "number" }> => field.kind === "number");
 /** A slider that moves one of MPFB's macros, from 0 up, and one that moves a pair of targets, either way from 0. */
@@ -89,7 +89,7 @@ describe("a fighter type's look on the stage", () => {
 
   it("puts a head part in place of the body's head, or none at all on a headless fighter", () => {
     const fishHead = lookFigure(look({ head: "fish" }), "Deep one", modelUrl);
-    const headless = lookFigure(look({ head: NO_HEAD }), "Headless", modelUrl);
+    const headless = lookFigure(look({ head: HEADLESS }), "Headless", modelUrl);
     if ("missing" in fishHead || "missing" in headless) throw new Error("not shown");
     for (const figure of [fishHead, headless]) {
       expect(figure.show).toContain("stump");
@@ -119,7 +119,7 @@ describe("the check of a look", () => {
 
   it("accepts a look whose body and parts exist and go where they are put", () => {
     expect(lookProblems(look({ head: "fish", hat: "beret", rightHand: "knife" }), "Hag", content)).toEqual([]);
-    expect(lookProblems(look({ head: NO_HEAD, body: "" }), "Hag", content)).toEqual([]);
+    expect(lookProblems(look({ head: HEADLESS, body: "" }), "Hag", content)).toEqual([]);
     expect(lookProblems(look({ garment: "kirtle" }), "Hag", content)).toEqual([]);
   });
 
@@ -132,46 +132,17 @@ describe("the check of a look", () => {
   });
 });
 
-/** A Blender that remembers what it was asked to run, and what the files it was given held then. */
-class RecordingBlender implements Blender {
-  readonly runs: { script: string; args: readonly string[]; spec: Json }[] = [];
-  failing = false;
-
-  async run(script: string, args: readonly string[], say: (line: string) => void): Promise<void> {
-    const spec = args[0]?.endsWith(".json") ? (JSON.parse(await readFile(args[0], "utf8")) as Json) : null;
-    this.runs.push({ script, args, spec });
-    say("ran");
-    if (this.failing) throw new Error("Blender failed");
-  }
-}
-
-/** An AI that remembers what it was asked, and makes a GLB for each todo, or fails when told to. */
-class RecordingAi implements AiJobs {
-  readonly asked: AiRequest[] = [];
-  failing: string | null = null;
-
-  async run(request: AiRequest, folder: string): Promise<readonly AiResult[]> {
-    this.asked.push(request);
-    if (this.failing) return [{ failed: this.failing }];
-    const file = join(folder, "1-1.glb");
-    await writeFile(file, "glTF");
-    return [{ files: [file], output: null, seed: 1 }];
-  }
-}
-
 describe("Looting Hell's makers", () => {
   let folder: string;
-  let blender: RecordingBlender;
-  let ai: RecordingAi;
+  let blender: FakeBlender;
+  let ai: FakeAi;
   const maker = (collection: string) => lootingHellMakers({ pipeline: join(folder, "pipeline"), contentRoot: join(folder, "game"), sources: join(folder, "sources"), pixelDrafts: join(folder, "drafts") }, blender, ai).find((candidate) => candidate.collection === collection)!;
 
-  beforeEach(async () => {
-    folder = await mkdtemp(join(tmpdir(), "makers-"));
-    blender = new RecordingBlender();
-    ai = new RecordingAi();
+  beforeEach(() => {
+    folder = scratchFolder();
+    blender = new FakeBlender();
+    ai = new FakeAi();
   });
-
-  afterEach(() => rm(folder, { recursive: true, force: true }));
 
   it("put the models in the game's models folder", () => {
     for (const collection of ["bodies", "parts", "props"]) expect(maker(collection).folder).toBe(join(folder, "game", MODELS_FOLDER, collection));
@@ -231,7 +202,7 @@ describe("Looting Hell's makers", () => {
     const out = join(folder, "made.glb");
     await maker("parts").make({ model: "parts/pike/pike-1a2b.glb", length: 2.5 }, out, () => {});
     await maker("props").make({ model: "props/hut/hut-3c4d.obj", size: { width: 6, depth: 5, height: 4 } }, out, () => {});
-    expect(blender.runs.map((run) => basename(run.script))).toEqual(["clean_model.py", "clean_model.py"]);
+    expect(blender.ran).toEqual(["clean_model.py", "clean_model.py"]);
     expect(blender.runs[0]!.args).toEqual([join(folder, "sources", "parts", "pike", "pike-1a2b.glb"), "part", "2.5", out]);
     expect(blender.runs[1]!.args).toEqual([join(folder, "sources", "props", "hut", "hut-3c4d.obj"), "prop", "4", out]);
   });
@@ -269,7 +240,7 @@ describe("Looting Hell's makers", () => {
     await maker("props").make({ picture: "props/idol/idol.jpg", size: { width: 1, depth: 1, height: 3 } }, out, () => {});
     expect(ai.asked[0]).toMatchObject({ kind: "mesh.generate", todos: [{ files: [picture] }] });
     const [run] = blender.runs;
-    expect(basename(run!.script)).toBe("make_crisp_prop.py");
+    expect(blender.ran).toEqual(["make_crisp_prop.py"]);
     expect(run!.args.slice(0, 3)).toEqual([join(folder, "sources", "props", "idol", "idol-mesh.glb"), picture, "3"]);
     expect(run!.args.at(-1)).toBe(out);
   });
@@ -280,7 +251,7 @@ describe("Looting Hell's makers", () => {
     expect(ai.asked).toHaveLength(0);
     await mkdir(join(folder, "sources", "props", "hut"), { recursive: true });
     await writeFile(join(folder, "sources", "props", "hut", "hut.png"), "png");
-    ai.failing = "no machine is on";
+    ai.failing.set(0, "no machine is on");
     await expect(maker("props").make({ picture: "props/hut/hut.png", size: { width: 1, depth: 1, height: 2 } }, out, () => {})).rejects.toThrow("no machine is on");
     expect(existsSync(join(folder, "sources", "props", "hut", "hut-mesh.glb"))).toBe(false);
     expect(blender.runs).toHaveLength(0);
@@ -304,12 +275,10 @@ describe("the Blender the editor runs", () => {
     },
   });
 
-  beforeEach(async () => {
-    tools = await mkdtemp(join(tmpdir(), "tools-"));
+  beforeEach(() => {
+    tools = scratchFolder();
     fetched = [];
   });
-
-  afterEach(() => rm(tools, { recursive: true, force: true }));
 
   it("is a Python command with bpy when one is named", () => {
     expect(chosenBlender(choice({ ADMIN_BLENDER_COMMAND: "python3 -I" }))).toBeInstanceOf(PythonBlender);

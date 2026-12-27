@@ -1,7 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { Matrix, NullEngine, Scene, Vector3 } from "@babylonjs/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Matrix, Vector3 } from "@babylonjs/core";
+import { afterAll, describe, expect, it } from "vitest";
 import type { TacticalState } from "../../../src/domain/battle/tacticalState";
 import type { TacticalViewModel } from "../../../src/application/battle/tactics/tacticalModel";
 import { gridOf } from "../../../src/composition/battlefieldProviders";
@@ -11,7 +9,6 @@ import { swinging } from "../../../src/domain/battle/blow";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
 import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
 import type { TrialFigures } from "../../../src/presentation/battle/trialFigure";
 import { openingOnBand } from "../../../src/presentation/battle/tactics/openingView";
@@ -21,9 +18,9 @@ import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
 import { boardOf, fighterOf, USUAL_STRIKE } from "../support/battleFixtures";
 import { DRESSED_FIGHTERS } from "../support/dressedFighters";
+import { sceneOfModels } from "../support/sceneOfModels";
+import { isServed, readModel } from "../support/publicFiles";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
-const read = (url: string) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url))));
 const BIGGEST = MOST_A_SIDE;
 const PLACES = trialPlaces("bright");
 const KINDS = [...new Set(TRIAL_BANDS.flatMap((band) => band.recruits.map((recruit) => recruit.id)))];
@@ -123,7 +120,7 @@ describe("the trial battle", () => {
   });
 
   it("draws the hex battle's looks with the figures made for each, opening in ordinary 3D", () => {
-    const { bright: looks, grimdark } = trialLooks({ read, modelUrl: () => null }, openingOnBand(1280, 800));
+    const { bright: looks, grimdark } = trialLooks({ read: readModel, modelUrl: () => null }, openingOnBand(1280, 800));
     expect(looks.map((look) => look.id)).toEqual([FIRST_TRIAL_LOOK, "pixel-2", "pixel-3", "drawn"]);
     const others: Readonly<Record<string, TrialFigures>> = { [FIRST_TRIAL_LOOK]: TRIAL_FIGURES.smooth, drawn: TRIAL_FIGURES.drawn };
     for (const look of looks) {
@@ -142,10 +139,10 @@ describe("the trial battle", () => {
   });
 
   it("has somebody stand in, in every look, for a fighter whose type was deleted since they were hired", () => {
-    const { bright, grimdark } = trialLooks({ read, modelUrl: () => null }, openingOnBand(1280, 800));
+    const { bright, grimdark } = trialLooks({ read: readModel, modelUrl: () => null }, openingOnBand(1280, 800));
     for (const look of [...bright, ...grimdark]) {
       const figure = look.figureOf({ fighter: fighterOf("a", "south", { recruitId: "deleted-since" }), warbandTypeId: "mad-megs-mob", figure: null, look: null, fitOf: () => null });
-      expect(existsSync(join(PUBLIC, figure?.body ?? "nobody")), look.id).toBe(true);
+      expect(isServed(figure?.body ?? "nobody"), look.id).toBe(true);
     }
   });
 
@@ -157,23 +154,9 @@ describe("the trial battle", () => {
 });
 
 describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURES.pixel], ["the look with drawings", TRIAL_FIGURES.drawn]] as const)("the figures on trial made for %s", (_look, figureOf) => {
-  let engine: NullEngine;
-  let scene: Scene;
-  let library: ModelLibrary;
-  let crowd: FighterCrowd;
-
-  beforeAll(() => {
-    engine = new NullEngine();
-    scene = new Scene(engine);
-    library = new ModelLibrary(scene, read);
-    crowd = new FighterCrowd(scene, library);
-  });
-
-  afterAll(() => {
-    crowd.dispose();
-    scene.dispose();
-    engine.dispose();
-  });
+  const { scene, library } = sceneOfModels(afterAll);
+  const crowd = new FighterCrowd(scene, library);
+  afterAll(() => crowd.dispose());
 
   /** A figure's body, made ready when its own test asks for it: all of them at once take longer than a slow machine may. */
   async function bodyOf(kind: string) {

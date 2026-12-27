@@ -16,7 +16,7 @@ export interface PageOptions {
 }
 
 /** Runs in the page: the browser answers as one without WebGL does. */
-function refuse3d(): void {
+export function refuse3d(): void {
   const prototype = HTMLCanvasElement.prototype as { getContext: (kind: string, ...options: unknown[]) => unknown };
   prototype.getContext = new Proxy(prototype.getContext, { apply: (contextOf, canvas, [kind, ...options]: [string, ...unknown[]]) => (kind.includes("webgl") ? null : Reflect.apply(contextOf, canvas, [kind, ...options])) });
 }

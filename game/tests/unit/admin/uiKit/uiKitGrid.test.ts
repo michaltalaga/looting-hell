@@ -1,12 +1,12 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { AiJobs } from "../../../../admin/ai/aiJobs.ts";
 import { drawn } from "../../../../admin/lootingHell/uiKit/picture.ts";
 import { SHARP_PICTURE_FILES } from "../../../../admin/lootingHell/uiKit/sharpPictureFiles.ts";
 import { UI_KIT_GRID, UI_KIT_GRID_OF, UI_KIT_RECIPE } from "../../../../admin/lootingHell/uiKit/uiKitGrid.ts";
 import { UI_KITS_FOLDER, uiKitMaker } from "../../../../admin/lootingHell/uiKit/uiKitMaker.ts";
+import { scratchFolder } from "../../support/scratchFolder.ts";
 
 const LOOK = { sheet: "torn parchment", button: "a strip of parchment", seal: "", mood: "grim" };
 const BUTTON = { id: "button", name: "Button", description: "a button", madeOf: "button", scaling: "nine-slice", shape: "rectangle", width: 96, height: 48, cornerWidth: 12, cornerHeight: 8, reach: 4, states: { hover: true, pressed: false, disabled: false } };
@@ -49,10 +49,9 @@ describe("the UI kit grid", () => {
 });
 
 let root: string;
-beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "ui-kit-maker-"));
+beforeEach(() => {
+  root = scratchFolder();
 });
-afterEach(() => rm(root, { recursive: true, force: true }));
 
 describe("the UI kit maker", () => {
   it("makes a cell by every step, from the words the grid gave it", async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import type { Picture } from "../../../src/presentation/picture";
 import { drawnPart, printed, standsFree } from "../../../tools/missionPictures/print.ts";
-import type { Picture } from "../../../tools/missionPictures/print.ts";
 
 const [WIDTH, HEIGHT] = [120, 80];
 type Rgb = readonly [number, number, number];

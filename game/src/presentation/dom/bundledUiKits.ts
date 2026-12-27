@@ -1,3 +1,4 @@
+import { isColour } from "../picture";
 import type { KitPiece, PieceScaling, UiKit, UiKits } from "./uiKit";
 
 const NOTE_FILE = "piece.json";
@@ -45,16 +46,12 @@ function pieceOf(note: unknown, urlOf: (look: string) => string | undefined): Ki
     cornerWidth,
     cornerHeight,
     reach,
-    paper: colourOf(paper),
-    ink: colourOf(ink),
-    accent: colourOf(accent),
+    paper: isColour(paper) ? paper : null,
+    ink: isColour(ink) ? ink : null,
+    accent: isColour(accent) ? accent : null,
     tip: placeOf(tip),
     looks: new Map(pictures),
   };
-}
-
-function colourOf(value: unknown): string | null {
-  return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : null;
 }
 
 function placeOf(value: unknown): KitPiece["tip"] {

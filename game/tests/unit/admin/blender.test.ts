@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -16,8 +16,7 @@ import { runProcess } from "../../../admin/blender/runProcess.ts";
 import { blenderBuild, downloadedBlender, extensionResources, pythonPackages } from "../../../admin/blender/tools.ts";
 import type { ToolsPlace } from "../../../admin/blender/tools.ts";
 import { tarUnpack } from "../../../admin/blender/unpack.ts";
-
-const temporary = (prefix: string) => mkdtemp(join(tmpdir(), prefix));
+import { scratchFolder } from "../support/scratchFolder.ts";
 
 /** A program, as Node runs it, that prints its arguments and what BLENDER_USER_RESOURCES says, then fails if asked to. */
 const ECHO = `
@@ -144,16 +143,16 @@ describe("downloading Blender", () => {
   const sumsUrl = "https://download.blender.org/release/Blender5.3/blender-5.3.1.sha256";
 
   async function blenderArchive(): Promise<Buffer> {
-    const source = await temporary("source-");
+    const source = scratchFolder();
     await mkdir(join(source, "blender-5.3.1-linux-x64"));
     await writeFile(join(source, "blender-5.3.1-linux-x64", "blender"), "program");
-    return packed(source, join(await temporary("archive-"), "b.tar.gz"));
+    return packed(source, join(scratchFolder(), "b.tar.gz"));
   }
 
   const sumOf = (data: Buffer) => createHash("sha256").update(data).digest("hex");
 
   it("downloads, checks and unpacks it once, and finds it ready after that", async () => {
-    const folder = await temporary("tools-");
+    const folder = scratchFolder();
     const archive = await blenderArchive();
     const net = memoryNet({ [archiveUrl]: archive, [sumsUrl]: `0000  blender-5.3.1-windows-x64.zip\n${sumOf(archive)}  ${build.archive}\n` });
     const place: ToolsPlace = { folder, net, unpack: tarUnpack("linux", undefined) };
@@ -168,7 +167,7 @@ describe("downloading Blender", () => {
   });
 
   it("asks only once while it is still getting ready", async () => {
-    const folder = await temporary("tools-");
+    const folder = scratchFolder();
     const archive = await blenderArchive();
     const net = memoryNet({ [archiveUrl]: archive, [sumsUrl]: `${sumOf(archive)}  ${build.archive}\n` });
     const ready = downloadedBlender({ folder, net, unpack: tarUnpack("linux", undefined) }, release, build);
@@ -178,7 +177,7 @@ describe("downloading Blender", () => {
   });
 
   it("refuses an archive that doesn't match the checksum, and tries again the next time", async () => {
-    const folder = await temporary("tools-");
+    const folder = scratchFolder();
     const net = memoryNet({ [archiveUrl]: await blenderArchive(), [sumsUrl]: `abc  ${build.archive}\n` });
     const ready = downloadedBlender({ folder, net, unpack: tarUnpack("linux", undefined) }, release, build);
     await expect(ready(() => undefined)).rejects.toThrow(/checksum/);
@@ -188,7 +187,7 @@ describe("downloading Blender", () => {
   });
 
   it("says what to do where it can't be downloaded", async () => {
-    const ready = downloadedBlender({ folder: await temporary("tools-"), net: memoryNet({}), unpack: tarUnpack("linux", undefined) }, release, null);
+    const ready = downloadedBlender({ folder: scratchFolder(), net: memoryNet({}), unpack: tarUnpack("linux", undefined) }, release, null);
     await expect(ready(() => undefined)).rejects.toThrow(/BLENDER/);
   });
 });
@@ -198,11 +197,11 @@ describe("installing an extension", () => {
   const url = "https://codeload.github.com/makers/addon-repo/tar.gz/abc123";
 
   it("puts its folder where Blender looks for the user's extensions, once", async () => {
-    const source = await temporary("source-");
+    const source = scratchFolder();
     await mkdir(join(source, "addon-repo-abc123", "src", "addon"), { recursive: true });
     await writeFile(join(source, "addon-repo-abc123", "src", "addon", "__init__.py"), "# the add-on");
-    const net = memoryNet({ [url]: packed(source, join(await temporary("archive-"), "a.tar.gz")) });
-    const place: ToolsPlace = { folder: await temporary("tools-"), net, unpack: tarUnpack("linux", undefined) };
+    const net = memoryNet({ [url]: packed(source, join(scratchFolder(), "a.tar.gz")) });
+    const place: ToolsPlace = { folder: scratchFolder(), net, unpack: tarUnpack("linux", undefined) };
     const resources = await extensionResources(place, extension)(() => undefined);
     expect(await readFile(join(resources, "extensions", "user_default", "addon", "__init__.py"), "utf8")).toBe("# the add-on");
     expect(await extensionResources(place, extension)(() => undefined)).toBe(resources);
@@ -219,7 +218,7 @@ describe("installing the scripts' Python packages", () => {
 
   it("has Blender's own Python install them into a folder of the tools, once, and again into another when the list changes", async () => {
     ran.length = 0;
-    const tools = await temporary("tools-");
+    const tools = scratchFolder();
     const requirements = join(tools, "requirements.txt");
     await writeFile(requirements, "scipy==1\n");
     const place: ToolsPlace = { folder: tools, net: memoryNet({}), unpack: tarUnpack("linux", undefined) };
@@ -237,7 +236,7 @@ describe("installing the scripts' Python packages", () => {
   });
 
   it("tries again next time when installing failed", async () => {
-    const tools = await temporary("tools-");
+    const tools = scratchFolder();
     const requirements = join(tools, "requirements.txt");
     await writeFile(requirements, "scipy==1\n");
     const place: ToolsPlace = { folder: tools, net: memoryNet({}), unpack: tarUnpack("linux", undefined) };
@@ -284,7 +283,7 @@ describe("downloading over the network", () => {
     const body = Buffer.alloc(1024 * 1024, 7);
     const base = await serving(body);
     const net = fetchNet((url) => fetch(url));
-    const to = join(await temporary("download-"), "file.bin");
+    const to = join(scratchFolder(), "file.bin");
     const lines: string[] = [];
     await net.download(`${base}/file.bin`, to, (line) => lines.push(line));
     expect((await readFile(to)).equals(body)).toBe(true);

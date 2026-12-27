@@ -1,3 +1,5 @@
+import { eased, shareOf, within } from "../../../domain/shares";
+
 // How a grave is dug and filled in, spadeful by spadeful: what of the earth moves when. It draws nothing, and knows no model.
 
 /** How long a spadeful takes, in seconds: as long as the moves `dig` and `shovel`, which are made for this (`pipeline/handling/graveside.py`). */
@@ -44,10 +46,8 @@ export interface Lump {
   readonly size: number;
 }
 
-const within = (value: number): number => Math.min(1, Math.max(0, value));
-const smooth = (share: number): number => share * share * (3 - 2 * share);
 /** How far something has come from one moment to another, slowly at both ends. */
-const between = (now: number, from: number, to: number): number => smooth(within((now - from) / (to - from)));
+const between = (now: number, from: number, to: number): number => eased(shareOf(now, from, to));
 
 const resting = (at: Spot, size: number): Lump => ({ from: at, to: at, gone: 1, flies: false, size });
 
@@ -70,14 +70,14 @@ function dugOut(stroke: number): Lump {
     const gone = between(stroke, enters, lifts);
     return { from: "hole", to: "spade", gone, flies: false, size: 1 + (ON_THE_SPADE - 1) * gone };
   }
-  return stroke < lands ? { from: "spade", to: "heap", gone: within((stroke - throws) / (lands - throws)), flies: true, size: ON_THE_SPADE } : resting("heap", 0);
+  return stroke < lands ? { from: "spade", to: "heap", gone: shareOf(stroke, throws, lands), flies: true, size: ON_THE_SPADE } : resting("heap", 0);
 }
 
 /** A lump so far into the spadeful that takes it off the heap, and `becomes` so large where it lands. */
 function shovelled(stroke: number, to: Spot, becomes: 0 | 1): Lump {
   const { enters, lifts, throws, lands, settled } = STROKE;
   if (stroke < throws) return resting("spade", ON_THE_SPADE * between(stroke, enters, lifts));
-  if (stroke < lands) return { from: "spade", to, gone: within((stroke - throws) / (lands - throws)), flies: true, size: ON_THE_SPADE };
+  if (stroke < lands) return { from: "spade", to, gone: shareOf(stroke, throws, lands), flies: true, size: ON_THE_SPADE };
   return resting(to, ON_THE_SPADE + (becomes - ON_THE_SPADE) * between(stroke, lands, settled));
 }
 

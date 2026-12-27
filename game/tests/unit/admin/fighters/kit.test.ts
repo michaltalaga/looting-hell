@@ -1,9 +1,7 @@
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { Blender } from "../../../../admin/blender/blender.ts";
-import type { Json, JsonObject } from "../../../../admin/editor/json.ts";
+import { mkdir, readdir } from "node:fs/promises";
+import { join } from "node:path";
+import { beforeEach, describe, expect, it } from "vitest";
+import type { JsonObject } from "../../../../admin/editor/json.ts";
 import { rgbOf } from "../../../../admin/lootingHell/fighters/colours.ts";
 import { fighterGrid } from "../../../../admin/lootingHell/fighters/fighterGrid.ts";
 import { fighterMaker, kitFighters } from "../../../../admin/lootingHell/fighters/fighterMaker.ts";
@@ -13,6 +11,8 @@ import { NO_PIECE, OUTFIT, blankOutfit, kitClipsFile, kitDesign, kitRecipe, outf
 import { variedFighter } from "../../../../admin/lootingHell/fighters/kit/kitVariation.ts";
 import { QUATERNIUS_KIT } from "../../../../admin/lootingHell/fighters/kit/quaterniusKit.ts";
 import { steered } from "../../../../admin/editor/grids.ts";
+import { scratchFolder } from "../../support/scratchFolder.ts";
+import { FakeBlender } from "../fakeWorkshop.ts";
 
 /** A kit of a few pieces: a top every fighter wears, a hat it may leave off, and hair. */
 const KIT: CharacterKit = {
@@ -113,23 +113,13 @@ describe("a fighter made from a kit", () => {
 });
 
 let root: string;
-beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "kit-fighters-"));
+beforeEach(() => {
+  root = scratchFolder();
 });
-afterEach(() => rm(root, { recursive: true, force: true }));
 
 describe("making a kit's fighter", () => {
   it("puts it together in Blender from what it is made from, naming the clips it shares, then pictures it", async () => {
-    const ran: string[] = [];
-    let spec: Json = null;
-    const blender: Blender = {
-      async run(script, args) {
-        ran.push(basename(script));
-        if (basename(script) === "make_kit_fighter.py") spec = JSON.parse(await readFile(args[0] ?? "", "utf8")) as Json;
-        const out = args.at(-1);
-        if (out) await writeFile(out, basename(script));
-      },
-    };
+    const blender = new FakeBlender();
     const folders = { pipeline: join(root, "pipeline"), contentRoot: root, sources: join(root, "sources") };
     const shared = join(root, "fighters");
     await mkdir(shared);
@@ -137,30 +127,24 @@ describe("making a kit's fighter", () => {
     const from = fromOf(GRID.cellFrom(content(), "mob", "leader"));
     const maker = fighterMaker(folders, [kitFighters(KIT, folders, blender)]);
     await maker.make({ row: "mob", column: "leader", from }, places, () => undefined);
-    expect(ran).toEqual(["make_clips.py", "make_kit_fighter.py", "render_preview.py"]);
+    expect(blender.ran).toEqual(["make_clips.py", "make_kit_fighter.py", "render_preview.py"]);
     expect(await readdir(shared)).toEqual([kitClipsFile(KIT, "female")]);
-    expect(spec).toMatchObject({ name: "leader", base: from["base"], pieces: from["pieces"], clips: `../../${kitClipsFile(KIT, "female")}` });
+    expect(blender.specOf("make_kit_fighter.py")).toMatchObject({ name: "leader", base: from["base"], pieces: from["pieces"], clips: `../../${kitClipsFile(KIT, "female")}` });
     expect((await readdir(places.folder)).sort()).toEqual(["fighter.glb", "preview.png"]);
     expect(await readdir(places.steps)).toEqual(["1-fighter.png"]);
-    ran.length = 0;
+    blender.runs.length = 0;
     await maker.make({ row: "mob", column: "leader", from }, places, () => undefined);
-    expect(ran).toEqual(["make_kit_fighter.py", "render_preview.py"]);
+    expect(blender.ran).toEqual(["make_kit_fighter.py", "render_preview.py"]);
   });
 
   it("makes another try of a fighter with other pieces and colours, the same for the same try", async () => {
-    let spec: JsonObject = {};
-    const blender: Blender = {
-      async run(script, args) {
-        if (basename(script) === "make_kit_fighter.py") spec = JSON.parse(await readFile(args[0] ?? "", "utf8")) as JsonObject;
-        const out = args.at(-1);
-        if (out) await writeFile(out, basename(script));
-      },
-    };
+    const blender = new FakeBlender();
     const folders = { pipeline: join(root, "pipeline"), contentRoot: root, sources: join(root, "sources") };
     const places = { folder: join(root, "cell"), steps: join(root, "steps"), shared: root };
     const from = fromOf(GRID.cellFrom(content(), "mob", "leader"));
     const maker = fighterMaker(folders, [kitFighters(KIT, folders, blender)]);
     await maker.make({ row: "mob", column: "leader", from: steered(from, { note: "", variation: 2 }) }, places, () => undefined);
+    const spec = blender.specOf("make_kit_fighter.py") as JsonObject;
     expect(spec).not.toHaveProperty("steer");
     expect(spec["pieces"]).toEqual(variedFighter(KIT, from, 2)["pieces"]);
   });

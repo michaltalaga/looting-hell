@@ -126,12 +126,12 @@
   }
 }
 /* Further in than the game's own, clear of the nail, so it stands over what the card says there. */
-.kit-card .in-kit .camp-card-close {
+.kit-card .in-kit .card-close {
   z-index: 1;
   top: calc(var(--round, 0px) + 12px);
   right: calc(var(--round, 0px) + 24px);
   color: color-mix(in srgb, var(--kit-card-ink) 74%, transparent);
 }
-.kit-card .in-kit .camp-card-close:hover {
+.kit-card .in-kit .card-close:hover {
   color: var(--kit-card-ink);
 }

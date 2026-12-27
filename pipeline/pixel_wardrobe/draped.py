@@ -4,32 +4,18 @@ from collections.abc import Callable
 import numpy as np
 from forms import Form, unit
 from stand import Stand
+from weights import HANGS_FROM, hanging_shares
 
-LEGS = ("pelvis", "thigh_l", "calf_l", "thigh_r", "calf_r")
 Limit = Callable[[np.ndarray], np.ndarray]
 """How far past an end points are; less than 0 within it."""
 Ring = tuple[float, float, float, float]
 """How high a ring of cloth is, how wide, how deep, and how far ahead its middle lies."""
 
 
-def rise(values: np.ndarray, low: float, high: float) -> np.ndarray:
-    """0 below `low`, 1 above `high`, and smooth between; the other way round if `low` is the higher."""
-    share = np.clip((values - low) / (high - low), 0, 1)
-    return share * share * (3 - 2 * share)
-
-
 def hanging(stand: Stand) -> Callable[[np.ndarray], np.ndarray]:
-    """How cloth that hangs from the waist moves: with the hips there, with the thighs right under them, so that a raised knee lifts it, and halfway with the shins below the knees."""
-    hips, knee = stand.at("thigh_l")[1], stand.at("calf_l")[1]
-
-    def follow(points: np.ndarray) -> np.ndarray:
-        high = points[:, 1]
-        legs = 0.97 * rise(high, hips + 0.05, hips - 0.09)
-        shins = 0.5 * rise(high, knee + 0.05, knee - 0.28)
-        left = rise(points[:, 0], -0.07, 0.07)
-        return np.stack([1 - legs, legs * (1 - shins) * left, legs * shins * left, legs * (1 - shins) * (1 - left), legs * shins * (1 - left)], -1)
-
-    return follow
+    """How cloth that hangs from the waist moves."""
+    hips, knees = stand.at("thigh_l")[1], stand.at("calf_l")[1]
+    return lambda points: hanging_shares(points[:, 0], points[:, 1], hips, knees)
 
 
 def bell(stand: Stand, rings: list[Ring], paint: str, **more: object) -> Form:
@@ -46,7 +32,7 @@ def bell(stand: Stand, rings: list[Ring], paint: str, **more: object) -> Form:
 
     low = np.array([-wide.max(), high[0], (ahead - deep).min()], np.float32)
     top = np.array([wide.max(), high[-1], (ahead + deep).max()], np.float32)
-    more.setdefault("bones", LEGS)
+    more.setdefault("bones", HANGS_FROM)
     more.setdefault("follow", hanging(stand))
     return Form(distance, low, top, paint=paint, **more)
 

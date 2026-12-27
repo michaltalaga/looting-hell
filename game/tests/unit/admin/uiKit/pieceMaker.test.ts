@@ -1,12 +1,12 @@
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { PieceStep } from "../../../../admin/lootingHell/uiKit/kitStep.ts";
 import { withNormal } from "../../../../admin/lootingHell/uiKit/kitStep.ts";
 import { blankPicture, pixelAt } from "../../../../admin/lootingHell/uiKit/picture.ts";
 import { PIECE_FILE, makePiece } from "../../../../admin/lootingHell/uiKit/pieceMaker.ts";
 import { SHARP_PICTURE_FILES } from "../../../../admin/lootingHell/uiKit/sharpPictureFiles.ts";
+import { scratchFolder } from "../../support/scratchFolder.ts";
 
 const COMPONENT = { id: "button", name: "Button", description: "a button", madeOf: "button", scaling: "nine-slice", shape: "rectangle", width: 48, height: 24, cornerWidth: 8, cornerHeight: 4, reach: 3, states: { hover: true, pressed: false, disabled: true } };
 const LOOK = { material: "torn parchment", mood: "grim", seed: 5 };
@@ -27,10 +27,9 @@ function markingSteps(seen: unknown[]): PieceStep[] {
 }
 
 let root: string;
-beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "piece-maker-"));
+beforeEach(() => {
+  root = scratchFolder();
 });
-afterEach(() => rm(root, { recursive: true, force: true }));
 
 describe("making a piece", () => {
   it("runs the steps in order from the warband's words and the component, keeping each step's pictures", async () => {

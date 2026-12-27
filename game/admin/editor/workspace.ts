@@ -4,6 +4,7 @@ import type { Json, JsonObject } from "./json.ts";
 import { setInRecord } from "./paths.ts";
 import type { Path } from "./paths.ts";
 import type { Collection, ContentSnapshot, EditorContent } from "./schema.ts";
+import { messageOf } from "./messageOf.ts";
 
 export type SaveResult =
   | { readonly kind: "saved"; readonly count: number }
@@ -122,7 +123,7 @@ export class Workspace {
       }
     } catch (error) {
       this.changed();
-      return { kind: "failed", error: error instanceof Error ? error.message : String(error) };
+      return { kind: "failed", error: messageOf(error) };
     }
     this.changed();
     return { kind: "saved", count: unsaved.length };

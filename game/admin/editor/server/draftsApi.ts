@@ -9,9 +9,10 @@ import { isJsonObject } from "../json.ts";
 import type { Json, JsonObject } from "../json.ts";
 import type { JobBoard } from "./jobBoard.ts";
 import { readJsonObject, writeJson } from "./jsonFile.ts";
-import { localApi, withBody } from "./localApi.ts";
+import { localApi, namesOf, withBody } from "./localApi.ts";
+import { notAllowed } from "./reply.ts";
 import type { Reply } from "./reply.ts";
-import { parsedJson } from "./requestBody.ts";
+import { NO_ORDER, orderIn, parsedJson } from "./requestBody.ts";
 import { FileRefused, contentTypeOf, keepFile, noteSource } from "./sourcesApi.ts";
 
 /** A draft the tool made: its file, and what to note of where it came from once it is kept. */
@@ -65,7 +66,7 @@ export class DraftsApi {
   }
 
   async answer(method: string, path: string, body: string, reply: Reply): Promise<void> {
-    const [collectionId = "", recordId = "", ...rest] = path.split("?")[0]?.split("/").filter(Boolean) ?? [];
+    const [collectionId = "", recordId = "", ...rest] = namesOf(path);
     const drafter = this.drafters.find((candidate) => candidate.collection === collectionId);
     if (!drafter || !isSafeId(recordId)) return reply.json(404, { error: `No drafts are made at ${path}` });
     const where = { collectionId, recordId };
@@ -73,7 +74,7 @@ export class DraftsApi {
     if (method === "GET" && rest.length === 2) return this.send(where, rest.join("/"), reply);
     if (method === "POST" && rest.length === 0) return this.make(drafter, recordId, body, reply);
     if (method === "POST" && rest.length === 1 && rest[0] === "keep") return this.keep(where, body, reply);
-    reply.json(405, { error: `${method} isn't allowed at ${path}` });
+    notAllowed(method, path, reply);
   }
 
   private folderOf({ collectionId, recordId }: RecordAt): string {
@@ -107,12 +108,10 @@ export class DraftsApi {
   }
 
   private make(drafter: Drafter, recordId: string, body: string, reply: Reply): void {
-    const request = parsedJson(body);
-    if (!isJsonObject(request) || !("from" in request)) return reply.json(400, { error: "The body must be JSON with what to make the drafts from, as `from`" });
-    const from = request["from"] ?? null;
+    const order = orderIn(body);
+    if (!order) return reply.json(400, NO_ORDER);
     const folder = join(this.folderOf({ collectionId: drafter.collection, recordId }), batchName(this.now()));
-    const job = this.board.start({ collection: drafter.collection, recordId, task: DRAFTS_TASK }, (say) => makeBatch(drafter, from, folder, say));
-    reply.json(202, { job: job.id });
+    this.board.startFor(reply, { collection: drafter.collection, recordId, task: DRAFTS_TASK }, (say) => makeBatch(drafter, order.from, folder, say));
   }
 
   private async keep(where: RecordAt, body: string, reply: Reply): Promise<void> {

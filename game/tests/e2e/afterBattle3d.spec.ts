@@ -2,24 +2,21 @@ import type { Locator, Page } from "@playwright/test";
 import { KIT_LAYOUT, chooseMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { startGame } from "./newGame.ts";
+import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { GLOW, glowOfHell } from "./pictures.ts";
 
 // Everybody in 3D before the gate of Hell once a battle is over: fates learnt, the loot put into the chest. Drawn on the CPU, so it runs with the other heavy 3D specs.
 // With the tests' seed, the first quick battle fells three of the six who go: the leader dies, two are laid up. Its mission is one that brings a relic.
 
-/** How long the gate and everybody's figures may take to load and be drawn, on a CPU. */
-const LOADED = { timeout: 90_000 };
-const DRAWN = { timeout: 60_000 };
 /** Somebody walks over to the fallen one first, and everybody to the chest. */
 const PLAYED_OUT = { timeout: 120_000 };
-const SLOW_TEST = 300_000;
 /** The screenshots are taken in this window, and the rest is played in a small one, drawn several times faster on a CPU. */
 const WINDOW = { width: 960, height: 640 };
 const SMALL_WINDOW = { width: 480, height: 320 };
 /** Somebody who sits up is at least this many times as tall as lying. */
 const SAT_UP = 1.5;
 
-test.describe.configure({ timeout: SLOW_TEST });
+test.describe.configure({ timeout: TEST_IN_3D_MS });
 test.use({ viewport: WINDOW });
 
 const fallen = (page: Page, name: string) => page.getByTestId("after-battle").locator("button[data-fighter]").filter({ hasText: name });
@@ -55,7 +52,7 @@ test("after a battle the fallen lie before the gate, a click on one shows whethe
   await chooseMission(page, "Waylay the relic procession");
   await page.getByRole("button", { name: "Quick battle" }).click();
   const screen = page.getByTestId("after-battle");
-  await expect(screen.locator('[data-view="gate"]')).toHaveAttribute("data-state", "ready", LOADED);
+  await expect(screen.locator('[data-view="gate"]')).toHaveAttribute("data-state", "ready", DRAWN);
   await expect(screen).toHaveAttribute("data-phase", "choosing", DRAWN);
   await expect(screen.locator("[data-fighter]")).toHaveCount(6);
   await page.mouse.move(0, 0);

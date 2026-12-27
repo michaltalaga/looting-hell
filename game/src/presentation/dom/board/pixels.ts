@@ -1,18 +1,10 @@
-/** A colour as red, green and blue, each from 0 to 255. */
-export type Colour = readonly [number, number, number];
-
-/** A picture as rows of red, green, blue and alpha, each from 0 to 255. */
-export interface Points {
-  readonly wide: number;
-  readonly high: number;
-  readonly bytes: Uint8ClampedArray;
-}
+import type { Picture, Rgb } from "../../picture";
 
 /** The few colours a picture is brought to as pixel art. */
 export interface Paints {
   /** What lines are drawn in: a pixel takes it as soon as enough of it is that dark, so that lines hold together. */
-  readonly ink?: Colour;
-  readonly colours: readonly Colour[];
+  readonly ink?: Rgb;
+  readonly colours: readonly Rgb[];
   /** Whether what is as pale as paper is left out, as in a print, whose sheet shows there. */
   readonly onPaper?: boolean;
 }
@@ -28,12 +20,12 @@ const PAPER = { from: 205, hue: 34 } as const;
  * Makes pixel art of a picture drawn `across` times as wide and high as it is to have pixels: each pixel is ink where
  * lines run through it, or else the nearest of a few colours to the mean of what it covers.
  */
-export function pixelled({ wide, high, bytes }: Points, across: number, { ink, colours, onPaper = false }: Paints): Points {
-  const [columns, rows] = [Math.floor(wide / across), Math.floor(high / across)];
+export function pixelled({ width, height, pixels }: Picture, across: number, { ink, colours, onPaper = false }: Paints): Picture {
+  const [columns, rows] = [Math.floor(width / across), Math.floor(height / across)];
   const made = new Uint8ClampedArray(columns * rows * 4);
   for (let row = 0; row < rows; row += 1) {
     for (let column = 0; column < columns; column += 1) {
-      const seen = pixelOf(bytes, wide, column * across, row * across, across, ink !== undefined);
+      const seen = pixelOf({ width, pixels }, column * across, row * across, across, ink !== undefined);
       if (seen.alpha < THERE) continue;
       const colour = ink && seen.inked >= INKED.share ? ink : onPaper && isPaper(seen.mean) ? null : nearest(seen.mean, colours);
       if (!colour) continue;
@@ -42,11 +34,11 @@ export function pixelled({ wide, high, bytes }: Points, across: number, { ink, c
       made[at + 3] = 255;
     }
   }
-  return { wide: columns, high: rows, bytes: made };
+  return { width: columns, height: rows, pixels: made };
 }
 
 /** What a square of a picture holds: how opaque it is, how much of it is ink, and the mean colour of the rest. Asked of a picture's millions of points while the player waits, so nothing is made anew for each of them. */
-function pixelOf(bytes: Uint8ClampedArray, wide: number, left: number, top: number, across: number, hasInk: boolean): { readonly alpha: number; readonly inked: number; readonly mean: Colour } {
+function pixelOf({ width, pixels }: Pick<Picture, "width" | "pixels">, left: number, top: number, across: number, hasInk: boolean): { readonly alpha: number; readonly inked: number; readonly mean: Rgb } {
   let alpha = 0;
   let dark = 0;
   let red = 0;
@@ -54,12 +46,12 @@ function pixelOf(bytes: Uint8ClampedArray, wide: number, left: number, top: numb
   let blue = 0;
   let counted = 0;
   for (let y = top; y < top + across; y += 1) {
-    const end = (y * wide + left + across) * 4;
-    for (let at = (y * wide + left) * 4; at < end; at += 4) {
-      const r = bytes[at] as number;
-      const g = bytes[at + 1] as number;
-      const b = bytes[at + 2] as number;
-      const a = bytes[at + 3] as number;
+    const end = (y * width + left + across) * 4;
+    for (let at = (y * width + left) * 4; at < end; at += 4) {
+      const r = pixels[at] as number;
+      const g = pixels[at + 1] as number;
+      const b = pixels[at + 2] as number;
+      const a = pixels[at + 3] as number;
       alpha += a;
       if (hasInk && a >= THERE && lightness(r, g, b) < INKED.below) {
         dark += 1;
@@ -80,12 +72,12 @@ function lightness(red: number, green: number, blue: number): number {
   return 0.3 * red + 0.59 * green + 0.11 * blue;
 }
 
-function isPaper([red, green, blue]: Colour): boolean {
+function isPaper([red, green, blue]: Rgb): boolean {
   return lightness(red, green, blue) >= PAPER.from && Math.max(red, green, blue) - Math.min(red, green, blue) <= PAPER.hue;
 }
 
-function nearest(colour: Colour, colours: readonly Colour[]): Colour | null {
-  let best: Colour | null = null;
+function nearest(colour: Rgb, colours: readonly Rgb[]): Rgb | null {
+  let best: Rgb | null = null;
   let least = Number.POSITIVE_INFINITY;
   for (const each of colours) {
     const off = apart(each, colour);
@@ -97,7 +89,7 @@ function nearest(colour: Colour, colours: readonly Colour[]): Colour | null {
 }
 
 /** How far apart two colours look, more or less: people see green best and blue least, and red more in bright colours. */
-function apart(a: Colour, b: Colour): number {
+function apart(a: Rgb, b: Rgb): number {
   const red = (a[0] + b[0]) / 510;
   return (2 + red) * (a[0] - b[0]) ** 2 + 4 * (a[1] - b[1]) ** 2 + (3 - red) * (a[2] - b[2]) ** 2;
 }

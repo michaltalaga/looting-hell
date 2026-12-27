@@ -1,11 +1,12 @@
 import type { Locator, Page } from "@playwright/test";
+import { chips, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening } from "./battlePage.ts";
 import { expect, test } from "./fixtures.ts";
 import { type Box, atRest } from "./atRest.ts";
-import { chips, DRAWN, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening } from "./battlePage.ts";
 import { expectDragToTakeNothing } from "./dragging.ts";
 import { WHOLE } from "./inSight.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { listenTo, PERSONS_BROWSER, UNHEARD } from "./listener.ts";
+import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { brightnessOf, countPixels, expectPicturesShown, framesDrawn } from "./pictures.ts";
 import { openOptions } from "./optionsTray.ts";
 import { expectOwnFonts } from "./ownFonts.ts";
@@ -62,7 +63,7 @@ const TITLE_LANDED = 8;
 /** How long a control may take to be measured: a wrong name then fails at once, not when the whole test runs out. */
 const MEASURED = { timeout: 15_000 };
 
-test.describe.configure({ timeout: 300_000 });
+test.describe.configure({ timeout: TEST_IN_3D_MS });
 
 async function openTrial(page: Page, options = "", seed = SEED): Promise<Locator> {
   await page.goto(`/trial?${seed}${options}`);
@@ -82,10 +83,12 @@ async function clashes(page: Page): Promise<readonly string[]> {
   return [...cutOff, ...over];
 }
 
-/** Picks the first of the band alone, who comes in at its middle, near the middle of the screen: gives the tag over their head. */
+/** Picks the first of the band alone, who comes in at its middle, near the middle of the screen: gives the tag over their head, which whoever the mouse comes to rest on has too. */
 async function tagOfMiddle(page: Page): Promise<Locator> {
-  await chips(page, "waiting").first().click();
-  const tag = page.getByTestId("fighter-tag");
+  const portrait = chips(page, "waiting").first();
+  const chosen = await portrait.getAttribute("data-fighter");
+  await portrait.click();
+  const tag = page.locator(`[data-testid="fighter-tag"][data-fighter="${chosen}"]`);
   await expect(tag).toBeVisible();
   return tag;
 }

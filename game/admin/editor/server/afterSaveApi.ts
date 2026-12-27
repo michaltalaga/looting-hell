@@ -2,6 +2,7 @@ import type { Plugin } from "vite";
 import { AFTER_SAVE_API } from "../api.ts";
 import type { JobBoard } from "./jobBoard.ts";
 import { localApi } from "./localApi.ts";
+import { notAllowed } from "./reply.ts";
 import type { Reply } from "./reply.ts";
 
 /** Does what the content on disk asks for, telling each step; rejects with what couldn't be done. */
@@ -23,15 +24,14 @@ export class AfterSaveApi {
   }
 
   answer(method: string, reply: Reply): void {
-    if (method !== "POST") return reply.json(405, { error: `${method} isn't allowed here` });
+    if (method !== "POST") return notAllowed(method, "/", reply);
     this.count += 1;
     const before = this.last;
-    const job = this.board.start({ collection: "after-save", recordId: String(this.count), task: "after-save" }, async (say) => {
+    const job = this.board.startFor(reply, { collection: "after-save", recordId: String(this.count), task: "after-save" }, async (say) => {
       await before;
       await this.followUp(say);
     });
     this.last = this.board.ended(job.id);
-    reply.json(202, { job: job.id });
   }
 }
 

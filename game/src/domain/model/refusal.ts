@@ -15,6 +15,7 @@ export type Refusal =
   | { readonly code: "wagesOwed"; readonly amount: number }
   | { readonly code: "underConstruction"; readonly improvementId: string; readonly missionsLeft: number }
   | { readonly code: "unknownMission"; readonly missionId: string }
+  | { readonly code: "nobodyFit" }
   | { readonly code: "wrongPhase"; readonly expected: string; readonly actual: string }
   | { readonly code: "notEligible"; readonly fighterId: string }
   | { readonly code: "emptyMuster" }

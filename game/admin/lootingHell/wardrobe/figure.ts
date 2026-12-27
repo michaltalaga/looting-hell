@@ -1,8 +1,10 @@
+import type { ModelUrl } from "../../../src/presentation/battle/modelCatalogue.ts";
 import { objectAt, textOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
 import { isShown, standsAt } from "../../editor/schema.ts";
 import type { Attachment, Figure, Worn } from "../../stage/figure.ts";
-import type { ModelUrl, PartFit } from "../looks/look.ts";
+import { placedBy } from "../gameFigures.ts";
+import type { FitOf } from "../looks/look.ts";
 import { BODIES, bodyOf, heldInUse } from "./bodies.ts";
 import type { Body } from "./bodies.ts";
 import type { Handling, HandlingOf } from "./handling.ts";
@@ -46,7 +48,7 @@ function chosen({ key, slots }: Section, record: JsonObject): { readonly slot: S
 }
 
 /** A figure dressed from the wardrobe as the stage shows it: its body, the pieces it wears, coloured, what it holds, and the moves it makes with that. */
-export function dressedFigure(record: JsonObject, modelUrl: ModelUrl, fitOf: PartFit, handlingOf: HandlingOf, bodies: readonly Body[] = BODIES): Figure {
+export function dressedFigure(record: JsonObject, modelUrl: ModelUrl, fitOf: FitOf, handlingOf: HandlingOf, bodies: readonly Body[] = BODIES): Figure {
   const body = bodyOf(record, bodies);
   const kept = objectAt(record, "body");
   const own = body.colour && textOf(kept[body.colour.key], body.colour.blank);
@@ -66,11 +68,11 @@ export function dressedFigure(record: JsonObject, modelUrl: ModelUrl, fitOf: Par
   };
 }
 
-function heldBy({ grips }: Body, held: JsonObject, modelUrl: ModelUrl, fitOf: PartFit): Attachment[] {
+function heldBy({ grips }: Body, held: JsonObject, modelUrl: ModelUrl, fitOf: FitOf): Attachment[] {
   return grips.flatMap(({ key, bone }) => {
     const part = textOf(held[key]);
     const model = isInWardrobe(part) ? wardrobeModel("held", part) : part ? modelUrl("parts", part) : null;
-    return model ? [{ part: `hands.${key}`, model, bone, ...fitOf(part) }] : [];
+    return model ? [{ part: `hands.${key}`, model, bone, ...placedBy(fitOf(part)) }] : [];
   });
 }
 

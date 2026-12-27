@@ -3,6 +3,7 @@ import { adminTools, forAdmin } from "../dom/adminTools";
 import type { Emit } from "../dom/elements";
 import { actionButton, bareActionButton, el } from "../dom/elements";
 import { withGold } from "../dom/goldText";
+import { levelPips } from "../dom/levelPips";
 import type { CampSetting, CampTarget } from "./campScene";
 import { fighterCard } from "./fighterCard";
 import type { Hiring } from "./hiring";
@@ -49,12 +50,7 @@ function buildingCard(card: ImprovementCardModel, emit: Emit): HTMLElement {
     { className: `card camp-card building-card status-${card.status}`, attrs: { "data-improvement": card.improvementId, "aria-label": card.name } },
     adminRow(...card.tools.map((tool) => bareActionButton(tool, emit))),
     el("div", { className: "card-top" }, el("h3", { className: "heading" }, card.name), el("span", { className: "muted" }, card.kindName)),
-    el(
-      "div",
-      { className: "pips", attrs: { "aria-label": card.levelLabel } },
-      ...Array.from({ length: card.maxLevel }, (_, index) => el("span", { className: index < card.level ? "pip pip-on" : "pip" })),
-      el("span", { className: "muted small" }, card.levelLabel),
-    ),
+    levelPips(card.level, card.maxLevel, { "aria-label": card.levelLabel }, el("span", { className: "muted small" }, card.levelLabel)),
     el("p", { className: "summary" }, ...withGold(card.summary)),
     card.next && el("p", { className: card.status === "locked" || card.status === "dormant" ? "next warn" : "next" }, ...withGold(card.next)),
     el("p", { className: "muted small" }, ...withGold(card.upkeepLabel)),

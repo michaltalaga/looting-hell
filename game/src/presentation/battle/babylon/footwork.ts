@@ -1,3 +1,4 @@
+import { eased } from "../../../domain/shares";
 import type { BakedBody, ClipRows } from "./bakedBody";
 import { feetOf, strideIn } from "./stride";
 
@@ -310,7 +311,7 @@ class Walk {
   }
 
   private get footing(): Footing {
-    return { ...this.at, round: this.round % 1, share: eased(this.share) };
+    return { ...this.at, round: this.round % 1, share: stepped(this.share) };
   }
 
   /** The way to the next point it goes past, or to the end. */
@@ -342,7 +343,7 @@ class Walk {
   private step(wanted: number, heading: number, fastest: number): void {
     const { round, share, stands } = this;
     const nears = PASSES / SETTLES;
-    this.share += Math.max(-nears, Math.min(nears, unEased(wanted) - share));
+    this.share += Math.max(-nears, Math.min(nears, unstepped(wanted) - share));
     this.round += this.strides(share, wanted);
     this.stands = this.feet.carries(this.round);
     if (this.stands !== stands) this.taken += 1;
@@ -366,7 +367,7 @@ class Walk {
   /** How the foot that carries the body moves under it from one moment to the next; as one takes over from the other, the one that takes the body further. */
   private push(roundBefore: number, shareBefore: number, round: number): Push {
     const [was, is] = [this.feet.carries(roundBefore), this.feet.carries(round)];
-    const by = (foot: number): Push => ({ before: this.feet.of(foot, roundBefore, eased(shareBefore)), after: this.feet.of(foot, round, eased(this.share)) });
+    const by = (foot: number): Push => ({ before: this.feet.of(foot, roundBefore, stepped(shareBefore)), after: this.feet.of(foot, round, stepped(this.share)) });
     const first = by(was);
     if (is === was) return first;
     const then = by(is);
@@ -403,7 +404,7 @@ function onGround({ x, z, heading }: Placed, foot: Foot): { readonly x: number; 
 }
 
 /** Slow at both ends. Steps drawn out beyond whole ones stay as they are. */
-const eased = (share: number) => (share >= 1 ? share : share * share * (3 - 2 * share));
+const stepped = (share: number) => (share >= 1 ? share : eased(share));
 
-/** The share that `eased` makes this one of. */
-const unEased = (share: number) => (share >= 1 || share <= 0 ? share : 0.5 - Math.sin(Math.asin(1 - 2 * share) / 3));
+/** The share that `stepped` makes this one of. */
+const unstepped = (share: number) => (share >= 1 || share <= 0 ? share : 0.5 - Math.sin(Math.asin(1 - 2 * share) / 3));

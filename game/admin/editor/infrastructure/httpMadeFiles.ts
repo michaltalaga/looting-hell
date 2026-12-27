@@ -1,25 +1,23 @@
 import { isJsonObject } from "../json.ts";
 import type { Json } from "../json.ts";
 import type { MadeFiles, MakeResult } from "../madeFiles.ts";
-import type { Fetch, HttpJobs } from "./httpJobs.ts";
-import { reasonIn } from "./reasonIn.ts";
+import type { Fetch } from "./httpApi.ts";
+import { HttpApi } from "./httpApi.ts";
+import type { HttpJobs } from "./httpJobs.ts";
 
 /** Files made by the editor's local server, over its API: a make is a job on the server, followed until it ends. */
 export class HttpMadeFiles implements MadeFiles {
-  private readonly baseUrl: string;
-  private readonly fetch: Fetch;
+  private readonly api: HttpApi;
   private readonly jobs: HttpJobs;
 
   constructor(baseUrl: string, fetch: Fetch, jobs: HttpJobs) {
-    this.baseUrl = baseUrl;
-    this.fetch = fetch;
+    this.api = new HttpApi(baseUrl, fetch);
     this.jobs = jobs;
   }
 
   async madeFrom(collectionId: string): Promise<ReadonlyMap<string, Json>> {
-    const response = await this.fetch(`${this.baseUrl}/${encodeURIComponent(collectionId)}`);
-    const body = (await response.json()) as Json;
-    if (!response.ok || !isJsonObject(body)) throw new Error(`What ${collectionId} files were made from couldn't be read: ${reasonIn(body, response)}`);
+    const body = await this.api.ask(this.api.url(collectionId));
+    if (!isJsonObject(body)) throw new Error(`The server's answer doesn't say what ${collectionId} files were made from`);
     return new Map(Object.entries(body));
   }
 
@@ -28,6 +26,6 @@ export class HttpMadeFiles implements MadeFiles {
   }
 
   fileUrl(collectionId: string, recordId: string): string {
-    return `${this.baseUrl}/${encodeURIComponent(collectionId)}/${encodeURIComponent(recordId)}`;
+    return this.api.url(collectionId, recordId);
   }
 }

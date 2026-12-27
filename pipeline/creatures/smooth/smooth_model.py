@@ -21,7 +21,7 @@ SHARES = {COLOUR: 1.0, NORMAL: 0.75, SURFACE: 0.5, GLOW: 0.5}
 def write_smooth(figure: Figure, stance: Stance, skeleton: Skeleton, path: Path) -> int:
     """Writes the model and gives its triangles."""
     bpy.ops.wm.read_homefile(use_empty=True)
-    objects, pictures = modelled(figure)
+    objects, pictures = modelled(figure, figure.size)
     bones = for_blender(skeleton)
     parts = [corners(made, shares_of(piece, points_of(made.data), bones), skeleton.names) for made, piece in zip(objects, figure.pieces)]
     points, normals, uvs, joints, weights = (np.concatenate(values) for values in zip(*(part[:5] for part in parts)))

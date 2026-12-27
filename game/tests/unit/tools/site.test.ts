@@ -1,12 +1,13 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { build, createServer } from "vite";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { carryingShaders } from "../../../tools/site/engineShaders.ts";
 import { headStart } from "../../../tools/site/headStart.ts";
 import { keptAddress, keptFiles } from "../../../tools/site/keptFiles.ts";
 import { listsAnew } from "../../../tools/site/listsAnew.ts";
+import { scriptEdition } from "../../../tools/site/scriptEdition.ts";
+import { scratchFolder } from "../support/scratchFolder.ts";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 
@@ -43,19 +44,18 @@ describe("a built site", () => {
       root,
       configFile: false,
       logLevel: "silent",
-      plugins: [keptFiles("models"), headStart({ pages: ["index.html"], scripts })],
+      plugins: [keptFiles("models"), headStart({ pages: ["index.html"], scripts }), scriptEdition({ pages: ["index.html"], script: "next", name: "next-edition" })],
       build: { rolldownOptions: { input: { index: join(root, "index.html"), next: join(root, "next.html") } } },
     });
 
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), "site-"));
+    root = scratchFolder();
     write("public/models/camp/gate.glb", "gate");
     write("index.html", `<!doctype html><html><head></head><body><script type="module" src="/first.ts"></script></body></html>`);
     write("next.html", `<!doctype html><html><head></head><body><script type="module" src="/next.ts"></script></body></html>`);
     write("first.ts", `document.title = "first";`);
     write("next.ts", `import KEPT from "virtual:kept-files"; document.title = JSON.stringify(KEPT);`);
   });
-  afterEach(() => rmSync(root, { recursive: true }));
 
   it("serves each model under its kept address alone, and tells the game's code where", async () => {
     await site([]);
@@ -72,11 +72,28 @@ describe("a built site", () => {
     expect(built("next.html")).not.toContain("prefetch");
     await expect(site(["nowhere"])).rejects.toThrow();
   });
+
+  it("tells a page which version of another script it has, which changes with that script and what it imports, and with nothing else", async () => {
+    const edition = async () => {
+      await site([]);
+      return /<meta name="next-edition" content="([^"]+)">/.exec(built("index.html"))?.[1];
+    };
+    const imported = (text: string) => write("shared.ts", `export const SHARED = ${JSON.stringify(text)};`);
+    write("next.ts", `import { SHARED } from "./shared"; document.title = SHARED;`);
+    imported("one");
+    const first = await edition();
+    expect(first).toBeDefined();
+    expect(built("next.html")).not.toContain("next-edition");
+    write("first.ts", `document.title = "another first";`);
+    expect(await edition()).toBe(first);
+    imported("two");
+    expect(await edition()).not.toBe(first);
+  });
 });
 
 describe("a site served while it is worked on, its open pages never updated", () => {
   it("lists the pictures there are by then to a page opened again", async () => {
-    const root = mkdtempSync(join(tmpdir(), "site-"));
+    const root = scratchFolder();
     const [oldPicture, newPicture] = [join(root, "src", "pictures", "old.txt"), join(root, "src", "pictures", "new.txt")];
     mkdirSync(join(root, "src", "pictures"), { recursive: true });
     writeFileSync(join(root, "src", "list.ts"), `export const LIST = import.meta.glob("./pictures/*.txt");`);
@@ -94,7 +111,6 @@ describe("a site served while it is worked on, its open pages never updated", ()
       expect(await listed()).not.toContain("old.txt");
     } finally {
       await server.close();
-      rmSync(root, { recursive: true });
     }
   });
 });

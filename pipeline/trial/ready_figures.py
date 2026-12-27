@@ -6,7 +6,6 @@ Usage: python ready_figures.py <figures.json> <originals folder> <out folder> [i
 """
 import io
 import json
-import struct
 import sys
 from pathlib import Path
 
@@ -14,7 +13,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "pixel"))
-from glb import CHUNK_HEADER, HEADER, Glb
+from glb import Glb, fill, write_glb
 from moves import MOVES_IN
 
 # The bone the battle measures a figure's reach from when it holds nothing the game put there.
@@ -116,10 +115,7 @@ class Figure:
         """Writes the figure with only the arrays and views still in use."""
         self.renumber_accessors()
         self.pack_views()
-        text = json.dumps(self.json, separators=(",", ":")).encode()
-        text += b" " * (-len(text) % 4)
-        total = HEADER + 2 * CHUNK_HEADER + len(text) + len(self.binary)
-        path.write_bytes(b"glTF" + struct.pack("<II", 2, total) + struct.pack("<I", len(text)) + b"JSON" + text + struct.pack("<I", len(self.binary)) + b"BIN\0" + self.binary)
+        write_glb(path, self.json, self.binary)
 
     def accessor_users(self) -> list[tuple[dict, str]]:
         """Every place in the JSON that names an accessor: what holds it, and under which key."""
@@ -147,14 +143,12 @@ class Figure:
         body = bytearray()
         described = []
         for old in kept:
-            body += bytes(-len(body) % 4)
             before = self.json["bufferViews"][old] if old < len(self.json["bufferViews"]) else {}
             layout = {key: before[key] for key in ("target", "byteStride") if key in before}
-            described.append({**layout, "buffer": 0, "byteOffset": len(body), "byteLength": len(self.views[old])})
+            described.append({**layout, "buffer": 0, "byteOffset": fill(body), "byteLength": len(self.views[old])})
             body += self.views[old]
-        body += bytes(-len(body) % 4)
         self.json["bufferViews"] = described
-        self.json["buffers"] = [{"byteLength": len(body)}]
+        self.json["buffers"] = [{"byteLength": fill(body)}]
         self.binary = bytes(body)
 
 

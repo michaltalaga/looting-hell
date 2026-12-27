@@ -2,46 +2,38 @@ import { ArcRotateCamera, DirectionalLight, HemisphericLight, Material, Matrix, 
 import type { AbstractEngine } from "@babylonjs/core";
 import type { Board } from "../../../domain/battle/board";
 import type { BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
-import { isStanding } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
-import { heightOf } from "../../../domain/battle/point";
 import { floorHeight } from "../../../domain/battle/storeys";
 import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { Spot } from "../../dom/coverings";
 import type { Sight, SightKeeper } from "../boardSight";
-import { distanceFor, FIELD_OF_VIEW, HIGHEST_PITCH, isSamePlace, LEAST_HIGH, LOWEST_PITCH, mostHigh, spotOnBoard } from "../boardSight";
+import { distanceFor, FIELD_OF_VIEW, HIGHEST_PITCH, isSamePlace, LEAST_HIGH, LOWEST_PITCH, mostHigh } from "../boardSight";
 import type { BoardStage, BodyPart, Picked, ScreenSpot, StageFrame } from "../boardStage";
 import type { FighterFigure } from "../fighterFigure";
-import { FootLights } from "../footLight";
 import type { ModelUrl } from "../modelCatalogue";
+import type { SeenSpot } from "../pickOnBoard";
+import { onBoard, pickOnBoard } from "../pickOnBoard";
 import type { Look, StoreysInView } from "../storeysInView";
-import { GROUND_IN_VIEW, spotAsHigh } from "../storeysInView";
+import { spotAsHigh } from "../storeysInView";
 import { BloodView } from "./blood/bloodView";
-import { Spatter } from "./blood/spatter";
-import { spillOf } from "./blood/spill";
 import type { BoardGroundFactory } from "./boardGround";
 import { BoardView } from "./boardView";
-import { drawnWhole } from "./drawnWhole";
-import { FighterCrowd, pointsOver } from "./fighterCrowd";
+import { FighterCrowd } from "./fighterCrowd";
 import { farBySize } from "./fighterDetail";
 import type { FighterLight, FighterLightFactory } from "./fighterLight";
-import { FootPools } from "./footPools";
+import { FootPools, softPools } from "./footPools";
 import { ModelLibrary } from "./modelLibrary";
 import type { ReadModel } from "./modelLibrary";
-import { housesSeen } from "./houseParts";
 import { applyMood, showSky } from "./mood";
-import { Powder } from "./shots/powder";
 import { PowderView } from "./shots/powderView";
+import { partAt, StagePlay } from "./stagePlay";
 import type { SurfaceLookFactory } from "./surfaceLook";
 import type { AtmosphereFactory, BoardAtmosphere } from "./atmosphere/boardAtmosphere";
 
 const SHADOW_MAP_SIZE = 2048;
 /** The way moonlight travels: from high in the north, toward the camera as it first looks up the board. */
 const MOON_DIRECTION = new Vector3(0.35, -0.42, -0.84);
-/** Things that flicker and drift never move on by more than this, in seconds, however long a frame took. */
-const LONGEST_STEP = 0.1;
-const MS_PER_SECOND = 1000;
 const QUARTER_TURN = Math.PI / 2;
 /** The camera's angle from straight overhead at the start, in radians, and how low and high it may go. */
 const CAMERA_TILT = 0.8;
@@ -49,9 +41,6 @@ const LOWEST_TILT = QUARTER_TURN - HIGHEST_PITCH;
 const HIGHEST_TILT = QUARTER_TURN - LOWEST_PITCH;
 /** How far back the camera starts, in board lengths: far enough to see both sides' set-up strips. */
 const CAMERA_DISTANCE = 1.15;
-/** How far from a fighter's feet a click may land and still pick it, in pixels, measured at its chest. */
-const PICK_RADIUS = 30;
-const HEIGHTS: Readonly<Record<BodyPart, number>> = { chest: 1, head: 2 };
 
 /** Makes the engine that draws on the canvas: WebGL in the browser, a stand-in in tests. */
 export type EngineFactory = (canvas: HTMLCanvasElement) => AbstractEngine;
@@ -80,23 +69,17 @@ export class BattleStage implements BoardStage {
   private readonly moon: DirectionalLight;
   private readonly shadows: ShadowGenerator;
   private readonly boardView: BoardView;
-  private readonly footLights = new FootLights();
   private readonly footPools: FootPools;
-  private readonly spatter = new Spatter();
   private readonly blood: BloodView;
-  private readonly powder = new Powder();
+  private readonly play: StagePlay;
   private readonly powderView: PowderView;
   private readonly atmosphere: BoardAtmosphere;
   private readonly fighterLight: FighterLight | undefined;
   private readonly sights: SightKeeper | null;
   private shownBoard: Board | null = null;
-  private lastFrame: StageFrame | null = null;
   private boardShown: Promise<void> = Promise.resolve();
   private boardPending = false;
-  private loaded = false;
-  private whole = false;
   private casterCount = -1;
-  private expected: readonly FighterFigure[] = [];
 
   constructor(engine: AbstractEngine, read: ReadModel, modelUrl: ModelUrl, looks: StageLooks) {
     this.sights = looks.sights ?? null;
@@ -120,7 +103,8 @@ export class BattleStage implements BoardStage {
     this.boardView = new BoardView(this.scene, ground, surfaces, library, modelUrl);
     this.fighterLight = looks.fighterLight?.(this.scene, this.camera);
     this.crowd = new FighterCrowd(this.scene, library, farBySize(this.camera, engine), this.fighterLight);
-    this.footPools = new FootPools(this.scene);
+    this.footPools = new FootPools(this.scene, softPools(this.scene));
+    this.play = new StagePlay({ scene: this.scene, crowd: this.crowd, houses: this.boardView, footPools: this.footPools });
     this.blood = new BloodView(this.scene);
     this.powderView = new PowderView(this.scene);
     this.atmosphere = looks.atmosphere({ scene: this.scene, camera: this.camera, moon: this.moon });
@@ -128,7 +112,7 @@ export class BattleStage implements BoardStage {
 
   /** What of the board was in view in the last frame. */
   protected get storeys(): StoreysInView {
-    return this.lastFrame?.storeys ?? GROUND_IN_VIEW;
+    return this.play.storeys;
   }
 
   /** Resolves once the board last asked for is drawn. */
@@ -136,68 +120,45 @@ export class BattleStage implements BoardStage {
     return this.boardShown;
   }
 
-  /** Whether the board and every fighter's models are in the last picture drawn, with nothing still loading. */
   get isReady(): boolean {
-    return this.loaded && this.whole;
+    return this.play.isDrawn;
   }
 
   expect(figures: readonly FighterFigure[]): void {
-    this.expected = figures;
+    this.play.expect(figures);
   }
 
   get isExpecting(): boolean {
-    return this.expected.some((figure) => this.crowd.lacks(figure));
+    return this.play.isExpecting;
   }
 
   draw(frame: StageFrame): void {
-    this.lastFrame = frame;
-    const seconds = Math.min(this.scene.getEngine().getDeltaTime() / MS_PER_SECOND, LONGEST_STEP);
+    const seconds = this.play.step;
     if (frame.state.board !== this.shownBoard) this.showBoard(frame.state.board, frame.props);
-    this.boardView.follow(housesSeen(frame), seconds);
-    const { storeys } = this;
-    this.crowd.draw(frame.state.fighters, frame.figureOf, frame.state.clock, { ...frame.state, shows: storeys.shows });
-    this.footPools.draw(this.footLights.follow(frame, seconds));
-    this.spatter.step(seconds, frame.state.board);
-    this.blood.draw({ flying: storeys.among(this.spatter.flying), lying: storeys.among(this.spatter.lying) });
-    this.powder.step(seconds);
-    this.powder.fire(this.crowd.loosed);
+    this.play.follow(frame, seconds);
     this.keepCameraOnBoard();
-    this.powderView.draw([...this.powder.puffs, ...this.crowd.wakes(frame.state.clock)].filter(({ at }) => storeys.shows(at)), this.camera);
+    this.blood.draw(this.play.blood);
+    this.powderView.draw(this.play.smoke, this.camera);
     this.castShadows();
-    this.atmosphere.update(seconds, storeys.isUnderground);
-    showSky(this.scene, frame.state.board.mood, storeys.isUnderground);
-    this.loaded = !this.boardPending && !this.crowd.loading;
-    // The board comes first: what is expected would hold up its models.
-    this.crowd.makeReady(this.boardPending ? [] : this.expected, !this.isReady);
+    this.atmosphere.update(seconds, this.storeys.isUnderground);
+    showSky(this.scene, frame.state.board.mood, this.storeys.isUnderground);
+    this.play.makeReady(this.boardPending, this.isReady);
   }
 
-  /** A blow that wounds spills blood, and whoever it wounds reels. */
   announce(event: TacticalSessionEvent): void {
-    this.crowd.announce(event);
-    const spill = this.lastFrame && spillOf(event, this.lastFrame, (figure) => this.crowd.heightOf(figure));
-    if (spill) this.spatter.spill(spill);
-    if (event.type !== "wentBack") return;
-    this.spatter.clean();
-    this.powder.clear();
+    this.play.announce(event);
   }
 
-  /** The fighter a click at these canvas pixels landed on, or else the door, or the spot on the board or under a roof, or nothing. */
   pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked {
-    let nearest: { id: BattleFighterId; distance: number } | null = null;
-    for (const fighter of this.storeys.amongFighters(fighters).filter(isStanding)) {
-      const spot = this.project(fighter.at, HEIGHTS.chest, width, height);
-      const distance = Math.hypot(spot.x - x, spot.y - y);
-      if (distance <= PICK_RADIUS && (!nearest || distance < nearest.distance)) nearest = { id: fighter.id, distance };
-    }
-    if (nearest) return { fighterId: nearest.id };
-    const onHouse = this.boardView.houseAt({ x, y }, (spot) => this.onPage(spot, width, height));
-    if (onHouse) return onHouse;
-    const ground = this.groundPoint(x, y, width, height);
-    return ground ? { ground } : null;
+    return pickOnBoard({ x, y }, this.storeys.amongFighters(fighters), {
+      chestOf: ({ at }) => this.onPage(partAt(at, "chest"), width, height),
+      house: () => this.boardView.houseAt({ x, y }, (spot) => this.onPage(spot, width, height)),
+      ground: () => this.groundPoint(x, y, width, height),
+    });
   }
 
   groundPoint(x: number, y: number, width: number, height: number): Point | null {
-    return this.shownBoard && spotOnBoard(this.shownBoard, this.storeys.met(this.lookThrough(x, y, width, height)));
+    return onBoard(this.storeys.met(this.lookThrough(x, y, width, height)), this.shownBoard);
   }
 
   groundAt(x: number, y: number, width: number, height: number): Point | null {
@@ -215,11 +176,14 @@ export class BattleStage implements BoardStage {
 
   /** Where these fighters' heads are on a canvas of this size. */
   screenSpots(fighters: readonly BattleFighter[], width: number, height: number, part: BodyPart = "head"): ScreenSpot[] {
-    return fighters.map((fighter) => ({ fighterId: fighter.id, ...this.project(fighter.at, HEIGHTS[part], width, height) }));
+    return fighters.map((fighter) => {
+      const { x, y } = this.projected(partAt(fighter.at, part), width, height);
+      return { fighterId: fighter.id, x, y };
+    });
   }
 
   spotsOver(fighterId: BattleFighterId, width: number, height: number): readonly Spot[] {
-    return pointsOver(this.crowd, fighterId, this.lastFrame).flatMap((point) => this.onPage(point, width, height) ?? []);
+    return this.play.spotsOver(fighterId, (spot) => this.onPage(spot, width, height));
   }
 
   /** Moves the camera's aim across the board, in metres to its right and forward as the camera looks. */
@@ -256,8 +220,7 @@ export class BattleStage implements BoardStage {
 
   render(): void {
     this.scene.render();
-    // Asking after every mesh takes long, so it is asked only until all are there.
-    this.whole = this.loaded && (this.whole || drawnWhole(this.scene));
+    this.play.drawn();
   }
 
   dispose(): void {
@@ -330,15 +293,11 @@ export class BattleStage implements BoardStage {
     this.camera.setTarget(new Vector3(x, 0, z), false, false, true);
   }
 
-  private project(at: Point, height: number, width: number, canvasHeight: number): { x: number; y: number } {
-    const { x, y } = this.projected(new Vector3(at.x, heightOf(at) + height, at.z), width, canvasHeight);
-    return { x, y };
-  }
-
   /** Where a spot over the board is on a canvas of this size; null behind the camera. */
-  private onPage(spot: Vector3, width: number, height: number): { x: number; y: number } | null {
+  private onPage(spot: Vector3, width: number, height: number): SeenSpot | null {
     const { x, y, z } = this.projected(spot, width, height);
-    return z > 0 && z < 1 ? { x, y } : null;
+    const ahead = Vector3.TransformCoordinates(spot, this.camera.getViewMatrix()).z;
+    return z > 0 && z < 1 ? { x, y, perMetre: (height * this.distanceFor(1)) / ahead } : null;
   }
 
   private projected(spot: Vector3, width: number, height: number): Vector3 {

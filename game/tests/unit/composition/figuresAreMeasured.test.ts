@@ -1,10 +1,7 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Vector3 } from "@babylonjs/core";
+import { afterAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { heldAt } from "../../../src/presentation/battle/babylon/standing";
 import { BAND, between, reachOf } from "../../../src/presentation/battle/room/room";
 import type { Room } from "../../../src/presentation/battle/room/room";
@@ -14,9 +11,9 @@ import { bedRoom } from "../../../src/presentation/camp/onFoot/inTheWay";
 import { STANDS, TURNS } from "../../../src/presentation/camp/onFoot/rooms";
 import { atOnce } from "../support/atOnce";
 import { skinOf } from "../support/bakedSkin";
+import { sceneOfModels } from "../support/sceneOfModels";
 import { surfaceOf } from "../support/solids";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
 /** A point of the skin may stand out of the measured room by so much, in metres: not every point is looked at. */
 const MISSED = 0.02;
 /** Nobody is measured much larger than they are, in metres. */
@@ -25,19 +22,7 @@ const TOO_MUCH = 0.1;
 const CORNERS = 0.07;
 const FIGURES = [["landsknechts", "halberdier"], ["mad-megs-mob", "brute"], ["mad-megs-mob", "hag"]] as const;
 
-let engine: NullEngine;
-let scene: Scene;
-let models: ModelLibrary;
-
-beforeAll(() => {
-  engine = new NullEngine();
-  scene = new Scene(engine);
-  models = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
-});
-afterAll(() => {
-  scene.dispose();
-  engine.dispose();
-});
+const { scene, library: models } = sceneOfModels(afterAll);
 
 async function bare(band: string, recruitId: string): Promise<Measurable & { readonly skinStanding: () => readonly Vector3[] }> {
   const figure = campLooks().lookFor(band).figureOf({ recruitId })!;

@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { Matrix, NullEngine, Scene, Vector3 } from "@babylonjs/core";
+import { Matrix, Vector3 } from "@babylonjs/core";
 import type { Mesh } from "@babylonjs/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import type { FigureSet } from "../../../src/composition/trialFigures";
 import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
 import type { BattleFighter } from "../../../src/domain/battle/battleState";
@@ -10,13 +8,12 @@ import type { Blow } from "../../../src/domain/battle/blow";
 import { doneStriking, followingThrough, letGoAt, swinging } from "../../../src/domain/battle/blow";
 import type { Weapon } from "../../../src/domain/battle/weapon";
 import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { Loosed } from "../../../src/presentation/battle/babylon/shots/loosed";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { boardOf, fighterOf, USUAL_PLAYBACK } from "../support/battleFixtures";
+import { sceneOfModels } from "../support/sceneOfModels";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
 const FRAME = 1 / 60;
 const SPOT = { x: 10, z: 4 };
 const FAR = 9;
@@ -39,21 +36,9 @@ function figureIdOf({ figure }: { readonly figure?: unknown }): string {
 /** The meshes of arrows and bolts, by their models. */
 const MISSILES = new Map<string, Mesh>();
 
-let engine: NullEngine;
-let scene: Scene;
-let crowd: FighterCrowd;
-
-beforeAll(() => {
-  engine = new NullEngine();
-  scene = new Scene(engine);
-  crowd = new FighterCrowd(scene, new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url))))));
-});
-
-afterAll(() => {
-  crowd.dispose();
-  scene.dispose();
-  engine.dispose();
-});
+const { scene, library } = sceneOfModels(afterAll);
+const crowd = new FighterCrowd(scene, library);
+afterAll(() => crowd.dispose());
 
 /** A moment of a shot, in seconds from its start: what has just left the weapon, where arrows and bolts are to be seen, and which of its moves the shooter is in. */
 interface Moment {

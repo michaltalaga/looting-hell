@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { CellState, FactoryGrid, GridCells } from "../../../admin/editor/grids.ts";
 import { idOf } from "../../../admin/editor/json.ts";
 import type { Json } from "../../../admin/editor/json.ts";
@@ -10,7 +10,9 @@ import type { Collection, EditorContent, Field, ListField, RecordPanel } from ".
 import { EditorApp } from "../../../admin/editor/view/editorApp.ts";
 import type { Place } from "../../../admin/editor/view/editorApp.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
-import { BANDS_CONTENT, MemoryStore, bandsData } from "./support.ts";
+import { editorPage } from "./editorPage.ts";
+import { pick, type } from "./onPage.ts";
+import { BANDS_CONTENT, loadedWorkspace } from "./support.ts";
 
 /** Each band's members' outfits, shown on the members, and its poster, on a tab of its own. */
 const grid = (id: string, label: string, more: Partial<FactoryGrid>): FactoryGrid => ({
@@ -74,31 +76,17 @@ const made: MadeFiles = {
   fileUrl: () => "",
 };
 
-let root: HTMLElement;
+const page = editorPage();
+const { root } = page;
 let workspace: Workspace;
 let app: EditorApp;
 let sections: MemoryOpenSections;
-let unmount: () => void;
 
 async function open(at: Place, laid?: Laid): Promise<void> {
-  let place: Place | null = at;
-  workspace = new Workspace(content(laid), new MemoryStore(bandsData()));
-  await workspace.load();
+  ({ workspace } = await loadedWorkspace(content(laid)));
   sections = new MemoryOpenSections();
-  app = new EditorApp(workspace, { get: () => place, set: (next) => (place = next) }, { sections, grids: cells, made });
-  await app.readMadeFiles();
-  unmount = app.mount(root);
+  app = await page.open(workspace, at, { sections, grids: cells, made });
 }
-
-beforeEach(() => {
-  root = document.createElement("div");
-  document.body.append(root);
-});
-
-afterEach(() => {
-  unmount();
-  root.remove();
-});
 
 const LOUD: Place = { kind: "record", collection: "bands", id: "loud" };
 const tab = (label: string) => [...root.querySelectorAll<HTMLButtonElement>("[role=tab]")].find((button) => button.textContent?.startsWith(label))!;
@@ -187,9 +175,7 @@ describe("items as rows of a table", () => {
     await open(LOUD);
     const rows = () => [...panel("Rest").querySelectorAll<HTMLElement>(".item-rows tbody tr")];
     expect([...panel("Rest").querySelectorAll(".item-rows th")].map((heading) => heading.textContent)).toEqual(["Name", "Member", ""]);
-    const member = labelled<HTMLSelectElement>("Member of Opener");
-    member.value = "bo";
-    member.dispatchEvent(new Event("change"));
+    pick(labelled<HTMLSelectElement>("Member of Opener"), "bo");
     expect(loud("lineup", 0, "memberId")).toBe("bo");
     labelled("Name of the new slot").value = "Encore";
     labelled("Add the new slot").click();
@@ -205,12 +191,9 @@ describe("items without a name of their own", () => {
     await open(LOUD);
     const adder = labelled<HTMLSelectElement>("Add rental");
     expect([...adder.options].slice(1).map((option) => option.textContent)).toEqual(["Drum", "Harp", "Lute"]);
-    adder.value = "harp";
-    adder.dispatchEvent(new Event("change"));
+    pick(adder, "harp");
     expect(loud("rentals")).toEqual([{ instrument: "harp", days: { from: 1 } }]);
-    const from = labelled("From of Harp");
-    from.value = "7";
-    from.dispatchEvent(new Event("input"));
+    type(labelled("From of Harp"), "7");
     expect(loud("rentals", 0, "days", "from")).toBe(7);
     labelled("Remove Harp").click();
     expect(loud("rentals")).toEqual([]);

@@ -101,7 +101,7 @@ export class BandOnFoot implements FreeWalk {
     return cellsAt(this.space, to, count, (cell) => taken.some((other) => this.space.sameCell(other, cell)));
   }
 
-  /** Whoever of these is held up in a crowd for good makes do with a cell nearby, where they are as good as there; else they brush past those in their way, until they are out of the crowd. */
+  /** Whoever of these is held up in a crowd for good makes do with a cell nearby; where that won't do they brush past those in their way, until they are out of the crowd. */
   private outOfCrowds(battle: BattleState, getOn: readonly BattleFighter[]): BattleState {
     for (const [id, from] of this.brushing) {
       const now = findBattleFighter(battle, id);
@@ -117,14 +117,15 @@ export class BandOnFoot implements FreeWalk {
     return battle;
   }
 
-  /** The way to the nearest other cell that nobody has, for one held up near the end of their way; null where there is none. */
+  /** The way to the nearest other cell that nobody has; null where there is none. Whoever has yet to come through a door or up stairs isn't as good as there on this side of it: only a cell near the end of their way will do for them. */
   private wayNearby(stuck: BattleFighter, elsewhere: readonly BattleFighter[]): Way | null {
     const end = boundFor(stuck);
-    if (metresBetween(stuck.at, end) > AS_GOOD_AS_THERE) return null;
+    const willDo = (at: Point) => this.ground.isOpenFor(stuck) || metresBetween(at, end) <= AS_GOOD_AS_THERE;
+    if (!willDo(stuck.at)) return null;
     const others = [end, ...elsewhere.map(boundFor)];
     const isFree = (cell: Point) => !others.some((other) => this.space.sameCell(other, cell)) && levelOf(cell) === levelOf(end) && !isAtStairs(this.space, cell);
     const [way] = this.wayOf(stuck, isFree, elsewhere.map(({ at }) => at));
-    return way && metresBetween(way.route.at(-1) ?? stuck.at, end) <= AS_GOOD_AS_THERE ? way : null;
+    return way && willDo(way.route.at(-1) ?? stuck.at) ? way : null;
   }
 
   /** The way to the nearest cell that will do, round these people; between them where there is no way round. */

@@ -10,12 +10,13 @@ import { SURFACE_TEXTURES, TEXTURE_MAPS, textureFile } from "../../src/presentat
 import { bakeTexture } from "./catalogue.ts";
 import { encodePng } from "./png.ts";
 
-const TEXTURES_HOME = join(import.meta.dirname, "..", "..", "src", "presentation", "battle", "babylon");
+const SRC = join(import.meta.dirname, "..", "..", "src");
+const TEXTURES_HOME = join(SRC, "presentation", "battle", "babylon");
 export const BAKED_FOLDER = join(TEXTURES_HOME, "surfaces");
 /** The list of what was made, and from which sources. */
 export const BAKED_LIST = join(BAKED_FOLDER, "baked.json");
 /** Everything the pixels depend on. */
-const SOURCES = [...readdirSync(import.meta.dirname).filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts")).map((file) => join(import.meta.dirname, file)), join(TEXTURES_HOME, "surfaceTextures.ts")];
+const SOURCES = [...readdirSync(import.meta.dirname).filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts")).map((file) => join(import.meta.dirname, file)), join(SRC, "domain", "shares.ts"), join(TEXTURES_HOME, "surfaceTextures.ts")];
 
 /** A fingerprint of the sources the textures are made from, the same on every machine. */
 export function sourceHash(): string {

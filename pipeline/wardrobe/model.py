@@ -9,7 +9,6 @@ from mathutils import Matrix
 from mathutils import Vector as Place
 
 import figure as sculptor
-from atlas import Atlas
 from figure import Attention, Piece
 from forms import Vector
 from paint import Paint
@@ -20,6 +19,8 @@ STOUT = "stout"
 """The shape every piece can be moved toward, from 0 to 1: its wearer grown very stout."""
 LEAST_MOVE = 0.0005
 """A mesh that moves less than this far everywhere keeps one shape, in metres."""
+A_MAN = 1.0
+"""How large what wears or holds a piece is beside a man, which its paint goes by."""
 QUALITY = 86
 """How finely the pictures are kept, of 100."""
 
@@ -50,10 +51,6 @@ class Made:
     """Where the meshes of something held that move by themselves are turned about: their own middles in the model."""
 
 
-def bones_of(armature: bpy.types.Object) -> Bones:
-    return {bone.name: (np.array(bone.head_local, np.float32), np.array(bone.tail_local, np.float32)) for bone in armature.data.bones}
-
-
 Grows = Callable[[np.ndarray], np.ndarray]
 """How far each place moves outward on a wearer grown very stout."""
 
@@ -65,12 +62,11 @@ def write(made: Made, bones: Bones, stout: Grows | None, armature: bpy.types.Obj
     objects, images = painted(made, out.stem)
     for thing, piece in zip(objects, made.pieces):
         sculptor.follow(thing, sculptor.shares_of(piece, sculptor.points_of(thing.data), bones))
-    parts = split(objects, made.pieces, made.parts) if made.parts else joined(objects, made)
+    parts = split(objects, made.pieces, made.parts) if made.parts else sculptor.joined(objects, made.pieces)
     for thing in parts.values():
         if stout:
             give_stoutness(thing, stout)
-        thing.parent = armature
-        thing.modifiers.new("bones", "ARMATURE").object = armature
+        sculptor.hang_on(thing, armature)
     export(parts, images, out)
 
 
@@ -89,31 +85,17 @@ def write_held(made: Made, out: Path) -> None:
     # All of the scene is written, so nothing may be left in it: not Blender's own cube, nor the thing made before.
     bpy.ops.wm.read_homefile(use_empty=True)
     objects, images = painted(made, out.stem)
-    parts = joined(objects, made)
+    parts = sculptor.joined(objects, made.pieces)
     for name, hinge in made.hinges.items():
         parts[name].data.transform(Matrix.Translation(-Place(hinge)))
         parts[name].location = hinge
     export(parts, images, out)
 
 
-def joined(objects: list[bpy.types.Object], made: Made) -> dict[str, bpy.types.Object]:
-    names = dict.fromkeys(piece.mesh for piece in made.pieces)
-    return {name: sculptor.join([thing for thing, piece in zip(objects, made.pieces) if piece.mesh == name], name) for name in names}
-
-
 def painted(made: Made, name: str) -> tuple[list[bpy.types.Object], dict[str, bpy.types.Image]]:
     """A mesh for each of its clays, and the pictures they share."""
-    objects = [sculptor.mesh_of(piece, f"piece {index}", made.attention) for index, piece in enumerate(made.pieces)]
-    if made.parts:
-        for thing, piece in zip(objects, made.pieces):
-            made.parts.cut(thing.data)
-            sculptor.settle(thing.data, piece)
-    sculptor.lay_out(objects, made)
-    atlas = Atlas(made.side)
-    around = [piece.uncut for piece in made.pieces]
-    for thing, piece in zip(objects, made.pieces):
-        atlas.bake(piece.uncut, around, sculptor.corners_of(thing.data), made.paints, 1.0, piece.unlike_clay)
-    return objects, sculptor.images_of(atlas.pictures(), name)
+    objects, pictures = sculptor.modelled(made, A_MAN, made.parts.cut if made.parts else None)
+    return objects, sculptor.images_of(pictures, name)
 
 
 def export(parts: dict[str, bpy.types.Object], images: dict[str, bpy.types.Image], out: Path) -> None:

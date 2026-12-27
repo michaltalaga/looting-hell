@@ -5,6 +5,7 @@ import { garmentPattern } from "../../looks/garments.ts";
 import { recordOf } from "../fighterDesign.ts";
 import type { FighterDesign } from "../fighterDesign.ts";
 import type { FighterOrder } from "../fighterStep.ts";
+import { messageOf } from "../../../editor/messageOf.ts";
 
 /** The version of sewing fighters' clothes: raise it when a step changes how they come out, so every fighter made before shows out of date. */
 export const SEWN_RECIPE = "sewn/2";
@@ -28,7 +29,7 @@ export const SEWN_FIGHTERS: FighterDesign = {
     try {
       pattern = garmentPattern(garment);
     } catch (error) {
-      return { cannot: error instanceof Error ? error.message : String(error) };
+      return { cannot: messageOf(error) };
     }
     return {
       from: {

@@ -1,15 +1,15 @@
-import { mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GALLERY_API } from "../../../admin/gallery/api.ts";
 import { CATALOGUE_FILE, answerGalleryRequest, galleryApi } from "../../../admin/gallery/server/galleryApi.ts";
+import { scratchFolder } from "../support/scratchFolder.ts";
 
 const CATALOGUE = JSON.stringify({ kinds: [], pictures: [] });
 const PIXELS = new Uint8Array([1, 2, 3]);
 
 async function galleryFolder(): Promise<string> {
-  const folder = await mkdtemp(join(tmpdir(), "gallery-"));
+  const folder = scratchFolder();
   await writeFile(join(folder, CATALOGUE_FILE), CATALOGUE);
   await writeFile(join(folder, "mad-meg.jpg"), PIXELS);
   await writeFile(join(folder, "secret.txt"), "not a picture");

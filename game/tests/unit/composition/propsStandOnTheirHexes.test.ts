@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Ray, Scene, Vector3 } from "@babylonjs/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Ray, Vector3 } from "@babylonjs/core";
+import { afterAll, describe, expect, it } from "vitest";
 import { floorsOf, obstaclesOf, stairsOf } from "../../../src/domain/battle/board";
 import type { Obstacle } from "../../../src/domain/battle/board";
 import { covers, seenFrom, spotOf } from "../../../src/domain/battle/footprint";
@@ -10,12 +8,11 @@ import type { Level } from "../../../src/domain/battle/storeys";
 import { floorHeight, heightOn, isStairwell, levelOf } from "../../../src/domain/battle/storeys";
 import type { PropDefinition } from "../../../src/domain/model/battlefield";
 import { grimId, isGrimId } from "../../../src/presentation/battle/grimScenery";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { HEX_SIZE, HexLattice } from "../../../src/rules/battle/hexLattice";
 import { HexSeating } from "../../../src/rules/battle/hexSeating";
 import { BATTLEFIELD } from "../../../src/themes/lootingHell/battlefield";
+import { sceneOfModels } from "../support/sceneOfModels";
 
-const PROPS = join(import.meta.dirname, "../../../public/models/props");
 /** What of a model is in a fighter's way: more than a slab they'd step on, and less than what they'd walk under, in metres. */
 const IN_THE_WAY = { from: 0.12, to: 1.6 } as const;
 /** The room a fighter takes in the middle of a hex, as far out as this in metres. */
@@ -36,20 +33,7 @@ const STEP = 0.25;
 /** What shows its front to the player is turned one way alone. */
 const TO_THE_PLAYER = [180];
 
-let engine: NullEngine;
-let scene: Scene;
-let library: ModelLibrary;
-
-beforeAll(() => {
-  engine = new NullEngine();
-  scene = new Scene(engine);
-  library = new ModelLibrary(scene, (file) => Promise.resolve(new Uint8Array(readFileSync(join(PROPS, file)))));
-});
-
-afterAll(() => {
-  scene.dispose();
-  engine.dispose();
-});
+const { library } = sceneOfModels(afterAll);
 
 const lattice = new HexLattice({ width: 30, depth: 30 });
 const seating = new HexSeating(lattice);
@@ -95,7 +79,7 @@ const floorIn = (level: Level) => Math.max(0, floorHeight(level));
 async function stoodBy({ id, size, liquids, house }: PropDefinition, level: Level = 0): Promise<Stood> {
   const outline = new Stood();
   const [from, to] = [IN_THE_WAY.from, IN_THE_WAY.to].map((height) => height + floorIn(level)) as [number, number];
-  const { meshes } = await library.get(`${id}.glb`);
+  const { meshes } = await library.get(`models/props/${id}.glb`);
   for (const mesh of meshes) {
     const world = mesh.computeWorldMatrix(true);
     const positions = mesh.getVerticesData("position") ?? [];
@@ -169,7 +153,7 @@ describe("what blocks fighters", () => {
 
 /** How high a model goes at a spot of it, in metres, seen from above. */
 async function topAt(id: string, { x, z }: Point): Promise<number> {
-  const { meshes } = await library.get(`${id}.glb`);
+  const { meshes } = await library.get(`models/props/${id}.glb`);
   const down = new Ray(new Vector3(x, ABOVE_ALL, z), Vector3.Down(), ABOVE_ALL * 2);
   return Math.max(...meshes.flatMap((mesh) => {
     mesh.computeWorldMatrix(true);

@@ -5,7 +5,7 @@ import type { Collection, Field } from "../../../admin/editor/schema.ts";
 import type { EditTarget } from "../../../admin/editor/view/editTarget.ts";
 import { fieldsEditor } from "../../../admin/editor/view/fieldEditors.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
-import { BANDS_CONTENT, MemoryStore, bandsData } from "./support.ts";
+import { BANDS_CONTENT, loadedWorkspace } from "./support.ts";
 
 /** The bands' content with the instruments' files, which depend on their source, folded away as advanced. */
 function withAdvancedFiles() {
@@ -20,8 +20,7 @@ let redraws: number;
 let sections: MemoryOpenSections;
 
 beforeEach(async () => {
-  workspace = new Workspace(withAdvancedFiles(), new MemoryStore(bandsData()));
-  await workspace.load();
+  ({ workspace } = await loadedWorkspace(withAdvancedFiles()));
   redraws = 0;
   sections = new MemoryOpenSections();
 });
@@ -72,8 +71,7 @@ describe("list fields", () => {
     return { ...content, collections };
   };
   const listOf = async (folded: boolean) => {
-    const bands = new Workspace(membersOf(folded), new MemoryStore(bandsData()));
-    await bands.load();
+    const { workspace: bands } = await loadedWorkspace(membersOf(folded));
     const target: EditTarget = { workspace: bands, collectionId: "bands", recordId: "loud", redraw: () => undefined, sections };
     return fieldsEditor(bands.collection("bands")!.schema, target, []).find((editor) => editor.matches("details.list") && editor.textContent?.includes("Members")) as HTMLDetailsElement;
   };
@@ -86,8 +84,7 @@ describe("list fields", () => {
   });
 
   it("come after the short fields when they start folded, so those stay together", async () => {
-    const bands = new Workspace(membersOf(true), new MemoryStore(bandsData()));
-    await bands.load();
+    const { workspace: bands } = await loadedWorkspace(membersOf(true));
     const target: EditTarget = { workspace: bands, collectionId: "bands", recordId: "loud", redraw: () => undefined, sections };
     const shown = fieldsEditor(bands.collection("bands")!.schema, target, []);
     expect(shown.at(-1)?.textContent).toContain("Members");
@@ -100,8 +97,7 @@ describe("hidden fields", () => {
     const content = BANDS_CONTENT();
     const hide = (field: Field): Field => (field.key === "motto" || field.key === "songs" ? { ...field, hidden: true, advanced: field.key === "songs" } : field);
     const collections = content.collections.map((collection): Collection => (collection.id === "bands" ? { ...collection, schema: { ...collection.schema, fields: collection.schema.fields.map(hide) } } : collection));
-    const bands = new Workspace({ ...content, collections }, new MemoryStore(bandsData()));
-    await bands.load();
+    const { workspace: bands } = await loadedWorkspace({ ...content, collections });
     const target: EditTarget = { workspace: bands, collectionId: "bands", recordId: "loud", redraw: () => undefined, sections };
     const shown = fieldsEditor(bands.collection("bands")!.schema, target, []);
     expect(shown.some((editor) => /Motto|Songs/.test(editor.textContent ?? ""))).toBe(false);

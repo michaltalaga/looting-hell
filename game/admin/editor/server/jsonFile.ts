@@ -2,13 +2,14 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { isJsonObject } from "../json.ts";
 import type { Json, JsonObject } from "../json.ts";
+import { messageOf } from "../messageOf.ts";
 
 export async function readJson(path: string): Promise<Json> {
   const text = await readFile(path, "utf8");
   try {
     return JSON.parse(text) as Json;
   } catch (error) {
-    throw new Error(`${path} isn't valid JSON: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(`${path} isn't valid JSON: ${messageOf(error)}`);
   }
 }
 

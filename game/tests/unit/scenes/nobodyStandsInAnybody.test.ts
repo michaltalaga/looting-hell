@@ -1,14 +1,10 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Scene } from "@babylonjs/core";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { figureOf } from "../../../src/application/figures";
 import type { Fate } from "../../../src/application/view/viewModel";
 import { campLooks } from "../../../src/composition/campLooks";
 import type { Fought } from "../../../src/presentation/afterBattle/afterBattleView";
 import { bandAtGate } from "../../../src/presentation/afterBattle/babylon/bandAtGate";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { pixelArt } from "../../../src/presentation/camp/babylon/campArt";
 import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import { CampModels } from "../../../src/presentation/camp/babylon/campModels";
@@ -20,11 +16,11 @@ import { NullStage } from "../presentation/camp/nullStage";
 import { choice, hurt } from "../presentation/muster/musterModels";
 import { Marching } from "../support/marching";
 import { Overlaps, present } from "../support/overlaps";
+import { sceneOfModels } from "../support/sceneOfModels";
+import { readModel } from "../support/publicFiles";
 import { Slides } from "../support/slides";
 import { DrawnBand, solidOf, surfaceOf } from "../support/solids";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
-const readModel = (url: string) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url))));
 /** A frame, in milliseconds, and how many times as fast the field's own time goes. */
 const FRAME = 100;
 const TIMES = 2;
@@ -71,7 +67,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
     view.hurry(TIMES);
     const [band] = shown.mock.contexts as readonly CampBand[];
     const [things] = placed.mock.contexts as readonly CampModels[];
-    const inHand = new DrawnBand(new ModelLibrary(new Scene(new NullEngine()), readModel));
+    const inHand = new DrawnBand(sceneOfModels(onTestFinished).library);
     await inHand.load(fought.flatMap((one) => look.figureOf(one)!.held));
     const chest = { name: "the chest", body: solidOf(surfaceOf(things!.meshesOf("chest")!)) };
     const fates = new Map(fought.map(({ id }, index) => [id, FATES[plan[index]!]]));
@@ -134,7 +130,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
     const [people] = shown.mock.contexts as readonly CampBand[];
     const [things] = placed.mock.contexts as readonly CampModels[];
     const cast = () => shown.mock.lastCall![0];
-    const inHand = new DrawnBand(new ModelLibrary(new Scene(new NullEngine()), readModel));
+    const inHand = new DrawnBand(sceneOfModels(onTestFinished).library);
     await inHand.load(cast().flatMap(({ figure }) => figure.held));
     const benches = things!.names.filter((name) => name.startsWith("bench")).map((name) => ({ name, body: solidOf(surfaceOf(things!.meshesOf(name)!)) }));
 

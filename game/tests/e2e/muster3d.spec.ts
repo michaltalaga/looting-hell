@@ -3,18 +3,17 @@ import { KIT_LAYOUT, chooseMission, lineUp, musterView, setOut, takeMission } fr
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { startGame } from "./newGame.ts";
+import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { GLOW, glowOfHell } from "./pictures.ts";
 
 // Picking a team from the band in 3D before the gate of Hell, drawn on the CPU, so it runs with the other heavy 3D specs.
 
-const DRAWN = { timeout: 60_000 };
-const SLOW_TEST = 180_000;
 /** Small enough to be drawn quickly on a CPU. */
 const WINDOW = { width: 960, height: 640 };
 /** Whoever has stepped forward is at least this many times as tall as before. */
 const NEARER = 1.2;
 
-test.describe.configure({ timeout: SLOW_TEST });
+test.describe.configure({ timeout: TEST_IN_3D_MS });
 test.use({ viewport: WINDOW });
 
 const fighter = (page: Page, name: string) => lineUp(page).filter({ hasText: name });

@@ -1,5 +1,4 @@
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { HttpDrafts } from "../../../admin/editor/infrastructure/httpDrafts.ts";
@@ -11,6 +10,7 @@ import type { Drafter } from "../../../admin/editor/server/draftsApi.ts";
 import { JobBoard } from "../../../admin/editor/server/jobBoard.ts";
 import type { Reply } from "../../../admin/editor/server/reply.ts";
 import { SOURCES_NOTES } from "../../../admin/editor/server/sourcesApi.ts";
+import { scratchFolder } from "../support/scratchFolder.ts";
 
 /** A drafter that writes a picture for each colour it is asked for, noting the colour; none for an empty list. */
 const painter: Drafter = {
@@ -34,8 +34,8 @@ interface Seen {
 }
 
 async function setUp() {
-  const drafts = await mkdtemp(join(tmpdir(), "drafts-"));
-  const sources = await mkdtemp(join(tmpdir(), "sources-"));
+  const drafts = scratchFolder();
+  const sources = scratchFolder();
   const board = new JobBoard();
   let clock = Date.UTC(2026, 11, 16, 9, 0, 0);
   const api = new DraftsApi({ drafts, sources, accept: [".png"] }, [painter], board, () => new Date(clock += 1000));

@@ -1,5 +1,4 @@
-import { mkdtemp, readFile, readdir } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { HttpSourceFiles } from "../../../admin/editor/infrastructure/httpSourceFiles.ts";
@@ -7,9 +6,9 @@ import type { Json } from "../../../admin/editor/json.ts";
 import type { Reply } from "../../../admin/editor/server/reply.ts";
 import { FileRefused, answerSources, keepFile, sourceFile, sourcesApi } from "../../../admin/editor/server/sourcesApi.ts";
 import { fileName } from "../../../admin/editor/sourceFiles.ts";
+import { scratchFolder } from "../support/scratchFolder.ts";
 
 const ACCEPT = [".glb", ".png"];
-const folder = () => mkdtemp(join(tmpdir(), "sources-"));
 
 async function* bytes(...chunks: string[]): AsyncGenerator<string> {
   for (const chunk of chunks) yield chunk;
@@ -24,7 +23,7 @@ async function answered(root: string, method: string, url: string, body = bytes(
 
 describe("source files on the local server", () => {
   it("keeps a file for its record, named after it and its contents, so a changed file never takes an old one's name", async () => {
-    const root = await folder();
+    const root = scratchFolder();
     const first = await keepFile(root, "parts", "glaive", "My Glaive (final).GLB", bytes("gl", "TF"), ACCEPT);
     expect(first).toMatch(/^parts\/glaive\/my-glaive-final-[0-9a-f]{8}\.glb$/);
     expect(await readFile(join(root, first), "utf8")).toBe("glTF");
@@ -34,7 +33,7 @@ describe("source files on the local server", () => {
   });
 
   it("refuses a kind of file it doesn't take, and a record that can't be a folder, leaving nothing behind", async () => {
-    const root = await folder();
+    const root = scratchFolder();
     await expect(keepFile(root, "parts", "glaive", "virus.exe", bytes("x"), ACCEPT)).rejects.toBeInstanceOf(FileRefused);
     await expect(keepFile(root, "parts", "..", "a.glb", bytes("x"), ACCEPT)).rejects.toBeInstanceOf(FileRefused);
     expect(await readdir(root)).toEqual([]);
@@ -46,7 +45,7 @@ describe("source files on the local server", () => {
   });
 
   it("answers the page: keeps a file sent, sends it back as what it is, and says why not", async () => {
-    const root = await folder();
+    const root = scratchFolder();
     const kept = await answered(root, "POST", "/parts/glaive?name=look.png", bytes("png"));
     expect(kept.status).toBe(201);
     const path = (kept.body as { file: string }).file;

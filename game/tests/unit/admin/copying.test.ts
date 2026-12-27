@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { uniqueId } from "../../../admin/editor/ids.ts";
 import { asArray, idOf, isJsonObject } from "../../../admin/editor/json.ts";
 import type { JsonObject } from "../../../admin/editor/json.ts";
 import type { Collection, EditorContent, Field, PanelView } from "../../../admin/editor/schema.ts";
-import { EditorApp } from "../../../admin/editor/view/editorApp.ts";
-import type { Place } from "../../../admin/editor/view/editorApp.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
-import { BANDS_CONTENT, MemoryStore, bandsData } from "./support.ts";
+import { editorPage } from "./editorPage.ts";
+import { pressKey, type } from "./onPage.ts";
+import { BANDS_CONTENT, loadedWorkspace } from "./support.ts";
 
-let root: HTMLElement;
+const page = editorPage();
+const { root } = page;
 let workspace: Workspace;
-let unmount: () => void;
 let panel: PanelView;
 
 /** Bands whose members, lines that fold and are shown one at a time beside the band, may be copied. */
@@ -23,17 +23,8 @@ function content(): EditorContent {
 }
 
 beforeEach(async () => {
-  root = document.createElement("div");
-  document.body.append(root);
-  let place: Place | null = { kind: "record", collection: "bands", id: "loud" };
-  workspace = new Workspace(content(), new MemoryStore(bandsData()));
-  await workspace.load();
-  unmount = new EditorApp(workspace, { get: () => place, set: (next) => (place = next) }).mount(root);
-});
-
-afterEach(() => {
-  unmount();
-  root.remove();
+  ({ workspace } = await loadedWorkspace(content()));
+  await page.open(workspace, { kind: "record", collection: "bands", id: "loud" });
 });
 
 const members = () => asArray(workspace.record("bands", "loud")?.["members"]).filter(isJsonObject);
@@ -41,14 +32,13 @@ const member = (id: string): JsonObject | undefined => members().find((candidate
 const card = (id: string) => root.querySelector<HTMLDetailsElement>(`details[data-item="${id}"]`)!;
 const copyOf = (id: string) => card(id).querySelector<HTMLButtonElement>('button[aria-label^="Copy "]')!;
 const nameBox = (id: string) => card(id).querySelector<HTMLInputElement>(".copying input");
-const press = (input: HTMLElement, key: string) => input.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
 
 /** Copies a member under the name typed, or the one that stands in the box. */
 function copy(id: string, name?: string): void {
   copyOf(id).click();
   const box = nameBox(id)!;
   if (name !== undefined) box.value = name;
-  press(box, "Enter");
+  pressKey(box, "Enter");
 }
 
 describe("copying an item of a list", () => {
@@ -64,7 +54,7 @@ describe("copying an item of a list", () => {
   it("changes nothing until a name is given: Escape or a second click shuts the box, and an empty name adds nothing", () => {
     copyOf("ann").click();
     expect(document.activeElement).toBe(nameBox("ann"));
-    press(nameBox("ann")!, "Escape");
+    pressKey(nameBox("ann")!, "Escape");
     expect(nameBox("ann")).toBeNull();
     copyOf("ann").click();
     copyOf("ann").click();
@@ -96,9 +86,8 @@ describe("copying an item of a list", () => {
     const rename = [...card("bo").querySelectorAll("button")].find((button) => button.textContent === "Rename")!;
     rename.click();
     const box = card("bo").querySelector<HTMLInputElement>(".rename input")!;
-    box.value = "Bob";
-    box.dispatchEvent(new Event("input"));
-    press(box, "Enter");
+    type(box, "Bob");
+    pressKey(box, "Enter");
     expect(copyOf("bo").getAttribute("aria-label")).toBe("Copy Bob");
     copyOf("bo").click();
     expect(nameBox("bo")!.value).toMatch(/^Bob/);

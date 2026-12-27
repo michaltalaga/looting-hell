@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { FactoryGrid, GridCells } from "../../../admin/editor/grids.ts";
 import type { JsonObject } from "../../../admin/editor/json.ts";
 import type { MadeFiles } from "../../../admin/editor/madeFiles.ts";
@@ -9,7 +9,9 @@ import type { Collection, EditorContent, Field } from "../../../admin/editor/sch
 import { EditorApp } from "../../../admin/editor/view/editorApp.ts";
 import type { Place } from "../../../admin/editor/view/editorApp.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
-import { BANDS_CONTENT, MemoryStore, bandsData } from "./support.ts";
+import { editorPage } from "./editorPage.ts";
+import { pick } from "./onPage.ts";
+import { BANDS_CONTENT, bandsData, loadedWorkspace } from "./support.ts";
 
 const POSTERS: FactoryGrid = { id: "posters", label: "Posters", rowLabel: "Band", columnLabel: "Side", rowsOnRecords: { collection: "bands", label: "Posters" }, rows: () => [{ id: "loud", label: "The Loud" }], columns: () => [{ id: "front", label: "Front" }], cellFrom: () => null };
 
@@ -22,32 +24,17 @@ function contentWith(changes: Readonly<Record<string, Partial<Collection>>>, mor
 const LUTE_AWAY: Partial<Collection> = { putAway: (instrument) => instrument["id"] === "lute" };
 const VENUES: Collection = { id: "venues", label: "Venues", itemLabel: "venue", canAdd: false, given: [{ id: "barn", name: "Barn" }], schema: { titleKey: "name", fields: [], blank: () => ({}) } };
 
-let root: HTMLElement;
+const page = editorPage();
+const { root } = page;
 let workspace: Workspace;
 let app: EditorApp;
-let unmount: () => void;
 
 async function open(content: EditorContent, at: Place): Promise<void> {
-  let place: Place | null = at;
-  workspace = new Workspace(content, new MemoryStore(bandsData()));
-  await workspace.load();
+  ({ workspace } = await loadedWorkspace(content));
   const made: MadeFiles = { madeFrom: () => Promise.resolve(new Map()), make: () => Promise.resolve({ made: true }), fileUrl: () => "" };
   const grids = { madeFrom: () => Promise.resolve({}) } as unknown as GridCells;
-  app = new EditorApp(workspace, { get: () => place, set: (next) => (place = next) }, { made, grids });
-  await app.readMadeFiles();
-  unmount = app.mount(root);
+  app = await page.open(workspace, at, { made, grids });
 }
-
-beforeEach(() => {
-  unmount = () => undefined;
-  root = document.createElement("div");
-  document.body.append(root);
-});
-
-afterEach(() => {
-  unmount();
-  root.remove();
-});
 
 const LOUD: Place = { kind: "record", collection: "bands", id: "loud" };
 type Names = string | [string, ...Names[]];
@@ -78,7 +65,6 @@ describe("what was put away", () => {
   it("still opens at its address, and leaves no grid on a record's page", async () => {
     await open(contentWith({ instruments: LUTE_AWAY }, { grids: [POSTERS] }), LOUD);
     expect(root.querySelector('[data-grid-row="posters/loud"], [data-cell="loud/front"]')).not.toBeNull();
-    unmount();
     await open(contentWith({ instruments: LUTE_AWAY }, { grids: [{ ...POSTERS, putAway: true }] }), LOUD);
     expect(root.querySelector('[data-grid-row="posters/loud"], [data-cell="loud/front"]')).toBeNull();
     app.go({ kind: "record", collection: "instruments", id: "lute" });
@@ -128,14 +114,10 @@ describe("a reference that opens what it names", () => {
     await open(contentWith({ bands: { schema: { ...schema, fields: schema.fields.map(opens) } } }), LOUD);
     const link = root.querySelector<HTMLAnchorElement>(".opened-ref a")!;
     expect(link.getAttribute("href")).toBe("#record/instruments/drum");
-    const pick = (id: string) => {
-      const select = root.querySelector<HTMLSelectElement>(".opened-ref select")!;
-      select.value = id;
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    };
-    pick("harp");
+    const choose = (id: string) => pick(root.querySelector<HTMLSelectElement>(".opened-ref select")!, id);
+    choose("harp");
     expect(root.querySelector(".opened-ref a")!.getAttribute("href")).toBe("#record/instruments/harp");
-    pick("");
+    choose("");
     expect(root.querySelector<HTMLAnchorElement>(".opened-ref a")!.hidden).toBe(true);
   });
 });

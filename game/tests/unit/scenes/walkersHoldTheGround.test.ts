@@ -1,19 +1,15 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Scene } from "@babylonjs/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { FOOTINGS_A_SECOND, walksAlong } from "../../../src/presentation/battle/babylon/footwork";
 import type { Footing } from "../../../src/presentation/battle/babylon/footwork";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { ownGait } from "../../../src/presentation/camp/onFoot/ownWalk";
 import { feetOf, strideIn } from "../../../src/presentation/battle/babylon/stride";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { atOnce } from "../support/atOnce";
+import { sceneOfModels } from "../support/sceneOfModels";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
 const FROM = { x: 0, z: 0, heading: 0 };
 /** Ways somebody takes: straight ahead, aside, back past where they stood, a step, round a corner to look back, past a corner right beside where they are bound, and off a road they came down first. */
 const WAYS: readonly { readonly way: readonly { readonly x: number; readonly z: number }[]; readonly heading: number; readonly past?: readonly { readonly x: number; readonly z: number }[] }[] = [
@@ -64,19 +60,7 @@ function firstOf<T>(many: number, all: Iterable<T | null>): readonly T[] {
 
 const figures = LOOTING_HELL.warbandTypes.flatMap((warband) => warband.recruits.map(({ id }) => ({ id, body: campLooks().lookFor(warband.id).figureOf({ recruitId: id })!.body })));
 
-let engine: NullEngine;
-let scene: Scene;
-let models: ModelLibrary;
-
-beforeAll(() => {
-  engine = new NullEngine();
-  scene = new Scene(engine);
-  models = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
-});
-afterAll(() => {
-  scene.dispose();
-  engine.dispose();
-});
+const { scene, library: models } = sceneOfModels(afterAll);
 
 /** Where both feet are on the ground at a moment of a walk. */
 function feetAt(body: BakedBody, { x, z, heading, round, share }: Footing) {

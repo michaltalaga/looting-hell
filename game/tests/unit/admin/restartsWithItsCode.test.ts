@@ -1,9 +1,9 @@
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createServer } from "vite";
+import { scratchFolder } from "../support/scratchFolder.ts";
 
 const SERVER_CODE = resolve(dirname(fileURLToPath(import.meta.url)), "../../../admin/editor/server");
 const QUIET_MS = 50;
@@ -41,17 +41,14 @@ describe("the game's local server, once its own code has changed", () => {
   };
 
   beforeEach(async () => {
-    folder = realpathSync(mkdtempSync(join(tmpdir(), "own-code-")));
+    folder = scratchFolder();
     pull("old");
     write("vite.config.ts", CONFIG);
     write("page.ts", "export {};");
     server = await createServer({ root: folder, configFile: join(folder, "vite.config.ts"), logLevel: "silent" });
     await Promise.all([new Promise((resolve) => server.watcher.once("ready", resolve)), server.listen()]);
   });
-  afterEach(async () => {
-    await server.close();
-    rmSync(folder, { recursive: true });
-  });
+  afterEach(() => server.close());
 
   it("starts again by itself, so that nothing is made by the code it was started with", async () => {
     expect(await ask("/answer")).toBe("old");

@@ -31,20 +31,26 @@ describe("recovery step", () => {
     const state = updateFighter(updateFighter(withLevels(base, {}), trui.id, { condition: recovering(1) }), matriarch.id, {
       condition: recovering(2),
     });
-    const result = new RecoveryStep().apply(stepContext(ctx, state, report(state, { fighters: [] })));
+    const result = new RecoveryStep(ctx.ruleset.healing).apply(stepContext(ctx, state, report(state, { fighters: [] })));
     expect(result.campaign.warband.fighters.find((f) => f.id === trui.id)?.condition).toEqual({ kind: "ready" });
     expect(result.campaign.warband.fighters.find((f) => f.id === matriarch.id)?.condition).toEqual(recovering(1));
   });
 
   it("mends the wounded a mission faster with a field hospital", () => {
     const state = updateFighter(withLevels(base, { "bonesetters-tent": 1 }), matriarch.id, { condition: recovering(3) });
-    const result = new RecoveryStep().apply(stepContext(ctx, state, report(state, { fighters: [] })));
+    const result = new RecoveryStep(ctx.ruleset.healing).apply(stepContext(ctx, state, report(state, { fighters: [] })));
     expect(result.campaign.warband.fighters.find((f) => f.id === matriarch.id)?.condition).toEqual(recovering(1));
+  });
+
+  it("mends as much a mission as the ruleset's healing says", () => {
+    const state = updateFighter(withLevels(base, {}), matriarch.id, { condition: recovering(5) });
+    const result = new RecoveryStep({ mendedPerMission: 3 }).apply(stepContext(ctx, state, report(state, { fighters: [] })));
+    expect(result.campaign.warband.fighters.find((f) => f.id === matriarch.id)?.condition).toEqual(recovering(2));
   });
 
   it("leaves fighters who fought as they are", () => {
     const state = updateFighter(base, trui.id, { condition: recovering(1) });
-    const result = new RecoveryStep().apply(stepContext(ctx, state, report(state, { fighters: [trui.id] })));
+    const result = new RecoveryStep(ctx.ruleset.healing).apply(stepContext(ctx, state, report(state, { fighters: [trui.id] })));
     expect(result.campaign.warband.fighters.find((f) => f.id === trui.id)?.condition).toEqual(recovering(1));
   });
 });

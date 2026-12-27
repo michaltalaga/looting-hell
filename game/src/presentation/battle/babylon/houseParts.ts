@@ -9,6 +9,7 @@ import { atHeight } from "../../../domain/battle/point";
 import type { Level } from "../../../domain/battle/storeys";
 import { floorHeight } from "../../../domain/battle/storeys";
 import type { HouseStorey, PropDefinition } from "../../../domain/model/battlefield";
+import { eased } from "../../../domain/shares";
 import type { StageFrame } from "../boardStage";
 import type { StandingHouse } from "../standingHouses";
 import type { StoreysInView } from "../storeysInView";
@@ -156,12 +157,10 @@ function sidesSeen({ top: { openTo }, open, way }: Leaf): HungLeaf["seenFrom"] {
 
 /** A leaf turned about its hinges, which are on its right as seen from outside, its own -X. */
 function placeOf({ door: { ground }, width, open, way }: Leaf): Matrix {
-  const swung = smooth(open);
+  const swung = eased(open);
   const off = -way * swung * (ground.depth / 2 + LEAF_THICKNESS / 2);
   return Matrix.Translation(width / 2, 0, 0)
     .multiply(Matrix.RotationY((way * swung * WIDE_OPEN * Math.PI) / 180))
     .multiply(Matrix.Translation(-width / 2, 0, off))
     .multiply(pieceMatrix(ground));
 }
-
-const smooth = (share: number): number => share * share * (3 - 2 * share);

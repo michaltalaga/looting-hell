@@ -1,20 +1,14 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Scene } from "@babylonjs/core";
-import { expect, onTestFinished, vi } from "vitest";
+import { expect, onTestFinished } from "vitest";
 import type { WarbandType } from "../../../src/domain/model/warband";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
-import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
-import { building, fighter, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
+import { bandOf, building, quietCamp, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
 import { arrived } from "./arrived";
 import { campStageOf } from "./campStages";
 import { CampWatch } from "./campWatch";
 import { Marching } from "./marching";
+import { sceneOfModels } from "./sceneOfModels";
 import { DrawnBand } from "./solids";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
-const readModel = (url: string) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url))));
 /** So many are in the band, and so many of them are hurt where some are. */
 export const BAND = 12;
 export const HURT = 3;
@@ -29,39 +23,25 @@ export const GO_FAR = 50;
 
 /** A warband's camp, where everybody is watched as they go about it: whoever goes through anybody or anything on the way, slides, or marches in step with somebody, is found. It is there for the test that asks for it. */
 export function watchedCamp({ id: warbandId, recruits }: WarbandType) {
-  const scene = new Scene(new NullEngine());
-  const library = new ModelLibrary(scene, readModel);
-  onTestFinished(() => {
-    vi.restoreAllMocks();
-    scene.getEngine().dispose();
-  });
-  const shown = vi.spyOn(CampBand.prototype, "show");
-  const cast = () => shown.mock.lastCall![0];
-  const { stage, plan, look, improvements, whereabouts } = campStageOf(warbandId, scene, library, false);
-  const watch = new CampWatch(stage, plan, look, new DrawnBand(library));
+  const models = sceneOfModels(onTestFinished);
+  const { stage, plan, look, improvements, whereabouts, cast, drawn } = campStageOf(warbandId, models, { still: () => false });
+  const watch = new CampWatch(stage, plan, look, new DrawnBand(models.library));
   const marching = new Marching(1 / LOOK);
-  const campWith = (hurt: number, level: number, lastBattle: CampSceneModel["lastBattle"] = YET_TO_FIGHT): CampSceneModel => ({
+  const campWith = (hurt: number, level: number, lastBattle: CampSceneModel["lastBattle"] = YET_TO_FIGHT): CampSceneModel => quietCamp({
     buildings: improvements.map(({ id }) => building(id, level)),
-    band: Array.from({ length: BAND }, (_, index) => fighter(`f${index}`, { recruitId: recruits[index % recruits.length]!.id, leader: index === 0, recovering: index > 0 && index <= hurt })),
-    dead: [],
+    band: bandOf(recruits, BAND, hurt),
     lastBattle,
-    missions: [],
-    selected: null,
   });
   /** Has the camp be like that before the player's eyes, and watches everybody until they have come to where they belong; those who go round several places have gone on from there by then. */
   const goOnTo = async (when: string, model: CampSceneModel, isLookedAt: boolean): Promise<void> => {
     stage.build(model.buildings);
     await expect.poll(async () => {
-      await arrived(library);
+      await arrived(models.library);
       stage.update(0, ASPECT, true);
       return stage.loading;
     }).toBe(false);
     const bound = stage.settle(model, isLookedAt);
-    await expect.poll(async () => {
-      await arrived(library);
-      stage.update(0, ASPECT, true);
-      return !stage.loading && stage.band.poses.length === cast().length;
-    }).toBe(true);
+    await drawn();
     await watch.takeIn(cast().map(({ figure }) => figure));
     const toCome = new Map(bound);
     const isEverybodyThere = () => {
@@ -71,7 +51,7 @@ export function watchedCamp({ id: warbandId, recruits }: WarbandType) {
     let now = 0;
     for (; now < LONG && !isEverybodyThere(); now += LOOK) {
       // Moves they still lack are made ready meanwhile.
-      await arrived(library);
+      await arrived(models.library);
       stage.update(LOOK, ASPECT, true);
       watch.look(`${when}, after ${now.toFixed(1)} s`, cast(), stage.walkers.map(({ id }) => id));
       marching.look(stage.band, cast());

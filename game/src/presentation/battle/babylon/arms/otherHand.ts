@@ -1,5 +1,6 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import type { TransformNode } from "@babylonjs/core";
+import { shareOf } from "../../../../domain/shares";
 import { placeAnew } from "../placeAnew";
 
 /** A thing is in a hand when it is this near to the hand's middle, and isn't when it is this far from it, in metres. */
@@ -47,5 +48,5 @@ export class OtherHand {
 
 /** How far a thing is in a hand, from 0 to 1. */
 function near(place: Vector3, fist: Vector3): number {
-  return Math.min(1, Math.max(0, (NOT_IN_HAND - Vector3.Distance(place, fist)) / (NOT_IN_HAND - IN_HAND)));
+  return shareOf(Vector3.Distance(place, fist), NOT_IN_HAND, IN_HAND);
 }

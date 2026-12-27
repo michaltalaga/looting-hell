@@ -5,6 +5,11 @@
   height: 100%;
   /* Those in front and behind are told apart only among themselves. */
   isolation: isolate;
+  transition: opacity 0.2s;
+}
+/* Somebody's picture is still on its way. The band keeps its room meanwhile, which pictures are made to fit. */
+.band-awaited {
+  opacity: 0;
 }
 .together-place {
   position: absolute;

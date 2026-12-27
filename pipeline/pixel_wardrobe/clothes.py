@@ -4,12 +4,14 @@ from dataclasses import replace
 import numpy as np
 from bare import TRUNK, along, forearms, neck, trunk, wound
 from by_hand import Folds, anywhere, hollow, line, patches, ringed, tinted, torn
-from draped import LEGS, Limit, Ring, ahead_of, bell, hanging, rise, stripe, within
+from draped import Limit, Ring, ahead_of, bell, hanging, stripe, within
 from draped import torn as holed
 from forms import Form, ball, both, facing, hoop, limb, slab, unit
 from noise import blotches
+from paint import rise
 from paints import BLOOD, BONE, BRASS, CLOAK, CLOTH, FEATHER, FILTH, HIDE, INSIDE, IRON, LEATHER, LEGWEAR, RUSTED, SCARF, SKIN, STRAP, TIMBER, WRAPS
 from stand import Mark, Sculpted, Stand
+from weights import HANGS_FROM
 
 APRON, DRESS, SKIRT, BREASTPLATE = "apron", "dress", "skirt", "breastplate"
 """Pieces that others lie over or under."""
@@ -247,7 +249,7 @@ def cloak(stand: Stand) -> Sculpted:
         return np.c_[follow(points) * (1 - upper), upper]
 
     folds = Folds(14, 0.026 * stand.size, stand.at("spine_03", 0, 0.10)[1], stand.at("calf_l")[1], seed=3.0)
-    behind = within(folds.on(bell(stand, rings, CLOAK, bones=(*LEGS, "spine_03"), follow=down_the_back)), ahead_of(stand.at("pelvis", 0, 0, -0.075), (0, 0, -1)), torn(rings[-1][0], 0.26 * stand.size, 13, seed=11))
+    behind = within(folds.on(bell(stand, rings, CLOAK, bones=(*HANGS_FROM, "spine_03"), follow=down_the_back)), ahead_of(stand.at("pelvis", 0, 0, -0.075), (0, 0, -1)), torn(rings[-1][0], 0.26 * stand.size, 13, seed=11))
     lining = slab(stand.at("pelvis", 0, 0, -0.05), stand.metres(0.6, 1.2, 0.06), "pelvis", INSIDE)
     # A hood brings a mantle of its own.
     over = Sculpted([]) if "hood" in stand.worn else cape(stand)

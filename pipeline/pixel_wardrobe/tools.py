@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 from glb import GlbWriter
+from oklab import from_code
 
 STEEL, EDGE, IRON, WOOD, GRIP, BLOOD = "#7c7f86", "#e4e6e8", "#4b4a50", "#a5743e", "#5a3a22", "#8f0f0d"
 RUST, DARK_IRON, POLE, EARTH = "#8a4a2a", "#565459", "#7d5630", "#4a3a2b"
@@ -106,6 +107,6 @@ def write_tool(made: list[Part] | Tool, path: Path) -> None:
         nodes.append({"name": name, "mesh": len(meshes)} | ({"translation": list(hinge)} if any(hinge) else {}))
         meshes.append({"name": name, "primitives": [{"attributes": fields, "indices": writer.add(order.reshape(-1).astype(np.uint16)), "material": 0}]})
     paint = {"name": "paint", "doubleSided": True, "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0}}
-    picture = np.array([[[int(colour[at : at + 2], 16) for at in (1, 3, 5)] for colour in colours]], np.uint8)
+    picture = np.array([[from_code(colour) for colour in colours]])
     writer.json |= {"scene": 0, "scenes": [{"nodes": [*range(len(nodes))]}], "nodes": nodes, "meshes": meshes, "materials": [paint], "textures": [{"source": writer.add_picture(picture), "sampler": 0}], "samplers": [{"magFilter": 9728, "minFilter": 9728}]}
     writer.write(path)

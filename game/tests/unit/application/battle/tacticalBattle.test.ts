@@ -486,8 +486,12 @@ describe("a turn-based battle from the muster", () => {
     const { battle } = open();
     begin(battle);
     const session = battle["deps"].session;
-    const hidden = battle.state.battle.fighters.find((one) => one.sideId === "north" && !battle.shown.fighters.includes(one)) as BattleFighter;
-    session["current"] = { ...session.state, battle: battleOf(session.state.battle.fighters.map((one) => (one.id === hidden.id ? { ...one, route: [{ x: one.at.x + 1, z: one.at.z }], activity: "walking" as const } : one)), { board: session.state.battle.board, sides: session.state.battle.sides }) };
+    const { tactics, space } = session.context;
+    const further = ({ x, z }: Point) => ({ x: x + 1, z });
+    const isSeenAt = (one: BattleFighter, at: Point) => mine(battle).some((watcher) => tactics.sees(watcher, { ...one, at }, space));
+    // One who comes in sight on the way there is looked at from there on.
+    const hidden = theirs(battle).find((one) => [0, 0.25, 0.5, 0.75, 1].every((share) => !isSeenAt(one, partWay(one.at, further(one.at), share)))) as BattleFighter;
+    session["current"] = { ...session.state, battle: battleOf(session.state.battle.fighters.map((one) => (one.id === hidden.id ? { ...one, route: [further(one.at)], activity: "walking" as const } : one)), { board: session.state.battle.board, sides: session.state.battle.sides }) };
     battle.frame(FRAME);
     expect(session.busy).toBe(false);
   });

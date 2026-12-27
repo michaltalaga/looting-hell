@@ -1,3 +1,4 @@
+import { eased, shareOf, within } from "../../../domain/shares";
 import type { GroundPoint, Standing } from "../road/ground";
 import { turnToward, wayOf } from "../road/ground";
 import type { Pose } from "../road/poses";
@@ -6,7 +7,7 @@ import type { Stance } from "./performer";
 import type { RoundedWay } from "./roundedWay";
 import type { Track } from "./takingTurns";
 import { LOOKS } from "./takingTurns";
-import { smooth, standing, within } from "./walking";
+import { standing } from "./walking";
 
 /** The two who carry a stretcher: one goes before it, one after. */
 export interface Bearers<T> {
@@ -261,7 +262,7 @@ export class Carrying {
 
   get litter(): Litter {
     const goesDown = this.doing === "sink" ? this.since / TAKES.sinking : this.isDown && this.route.buries ? 1 : 0;
-    return { ...this.bearers, carries: this.isDown && !this.route.buries ? null : this.carried.id, held: this.held, at: this.middle, sunk: smooth(goesDown) * GRAVE_DEEP, roped: this.roped };
+    return { ...this.bearers, carries: this.isDown && !this.route.buries ? null : this.carried.id, held: this.held, at: this.middle, sunk: eased(goesDown) * GRAVE_DEEP, roped: this.roped };
   }
 
   private get roped(): number {
@@ -271,7 +272,7 @@ export class Carrying {
 
   private get held(): number {
     if (this.doing === "walk" || this.doing === "aside") return 1;
-    return this.doing === "lower" || this.doing === "lift" ? 1 - smooth(within((this.bent - LETS_GO) / (1 - LETS_GO))) : 0;
+    return this.doing === "lower" || this.doing === "lift" ? 1 - eased((this.bent - LETS_GO) / (1 - LETS_GO)) : 0;
   }
 
   /** How far down the two are bent to the stretcher, from 0, upright, to 1. */
@@ -332,7 +333,7 @@ export class Carrying {
   /** How far they have stepped aside, in metres. */
   private get stepped(): number {
     if (!this.isThere) return 0;
-    return this.route.aside * (this.doing === "aside" ? smooth(within(this.since / this.lastsOf("aside"))) : 1);
+    return this.route.aside * (this.doing === "aside" ? eased(this.since / this.lastsOf("aside")) : 1);
   }
 
   private bearing(bearer: Bearer): Stance {
@@ -366,7 +367,7 @@ export class Carrying {
     return stops.slice(1).reduce((round, stop, index) => {
       const start = stops[index] as number;
       const steps = Math.max(1, Math.round((stop - start) / (stride / 2)));
-      return round + (steps / 2) * within((along - start) / (stop - start));
+      return round + (steps / 2) * shareOf(along, start, stop);
     }, settles);
   }
 

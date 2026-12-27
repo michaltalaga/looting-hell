@@ -1,16 +1,19 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { CELL_TASK, steerOf, steered } from "../../../admin/editor/grids.ts";
 import type { CellVersion, FactoryGrid, GridCells, GridMadeFrom } from "../../../admin/editor/grids.ts";
-import type { JobSummary, Jobs } from "../../../admin/editor/jobs.ts";
+import type { JobSummary } from "../../../admin/editor/jobs.ts";
 import { asArray, idOf, isJsonObject, textOf } from "../../../admin/editor/json.ts";
 import type { Json } from "../../../admin/editor/json.ts";
 import type { MakeResult } from "../../../admin/editor/madeFiles.ts";
 import type { ModelView, ShownModel } from "../../../admin/editor/modelView.ts";
 import { EditorApp, placeFromHash, placeToHash } from "../../../admin/editor/view/editorApp.ts";
-import type { Place, PlaceKeeper } from "../../../admin/editor/view/editorApp.ts";
+import type { Place } from "../../../admin/editor/view/editorApp.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
-import { BANDS_CONTENT, MemoryStore, bandsData } from "./support.ts";
+import { editorPage } from "./editorPage.ts";
+import { FakeJobs } from "./fakeJobs.ts";
+import { buttonNamed, settle, type } from "./onPage.ts";
+import { BANDS_CONTENT, loadedWorkspace } from "./support.ts";
 
 /** A tour grid: each band plays each instrument, except the harp, which nobody takes on tour and The Quiet don't play at all. */
 const TOURS: FactoryGrid = {
@@ -114,23 +117,12 @@ class MemoryGridCells implements GridCells {
   }
 }
 
-/** The server's jobs, as a test sets them. */
-class FakeJobs implements Jobs {
-  jobs: JobSummary[] = [];
-
-  list(): Promise<readonly JobSummary[]> {
-    return Promise.resolve(this.jobs);
-  }
-}
-
-let root: HTMLElement;
+const page = editorPage();
+const { root } = page;
 let workspace: Workspace;
 let cells: MemoryGridCells;
 let jobs: FakeJobs;
 let app: EditorApp;
-let unmount: () => void;
-let place: Place | null;
-const places: PlaceKeeper = { get: () => place, set: (next) => (place = next) };
 
 /** A 3D view that remembers what it was asked to show, and whether it was taken down. */
 class FakeModelView implements ModelView {
@@ -153,46 +145,28 @@ class FakeModelView implements ModelView {
 let views: FakeModelView[] = [];
 
 async function open(at: Place | null, withGrids = true, grid: FactoryGrid = TOURS): Promise<void> {
-  place = at;
-  workspace = new Workspace({ ...BANDS_CONTENT(), grids: [grid] }, new MemoryStore(bandsData()));
-  await workspace.load();
+  ({ workspace } = await loadedWorkspace({ ...BANDS_CONTENT(), grids: [grid] }));
   const viewer = (host: HTMLElement) => {
     const view = new FakeModelView();
     host.setAttribute("data-testid", "model-view");
     views.push(view);
     return view;
   };
-  app = new EditorApp(workspace, places, { grids: withGrids ? cells : null, jobs, viewer });
-  await app.readMadeFiles();
-  unmount = app.mount(root);
+  app = await page.open(workspace, at, { grids: withGrids ? cells : null, jobs, viewer });
 }
 
 beforeEach(() => {
-  unmount = () => undefined;
-  root = document.createElement("div");
-  document.body.append(root);
   cells = new MemoryGridCells();
   jobs = new FakeJobs();
   views = [];
 });
 
-afterEach(() => {
-  unmount();
-  root.remove();
-});
-
-const settle = () => new Promise((resolve) => setTimeout(resolve));
 const cell = (at: string) => {
   const found = root.querySelector<HTMLElement>(`[data-cell="${at}"]`);
   if (!found) throw new Error(`No cell ${at}`);
   return found;
 };
 const stateOf = (at: string) => cell(at).getAttribute("data-state");
-const buttonNamed = (name: string, within: ParentNode = root) => {
-  const found = [...within.querySelectorAll("button")].find((candidate) => candidate.textContent === name || candidate.getAttribute("aria-label") === name);
-  if (!found) throw new Error(`No button ${name}`);
-  return found;
-};
 const tours: Place = { kind: "grid", id: "tours" };
 
 describe("grid pages", () => {
@@ -327,9 +301,8 @@ describe("grid pages", () => {
   it("are listed only where the local server makes their cells", async () => {
     await open(null);
     buttonNamed("Tours").click();
-    expect(place).toEqual(tours);
+    expect(page.place).toEqual(tours);
     expect(root.querySelector("[data-grid='tours']")).not.toBeNull();
-    unmount();
     await open(tours, false);
     expect([...root.querySelectorAll("button")].some((button) => button.textContent === "Tours")).toBe(false);
     expect(root.querySelector("[data-grid]")).toBeNull();
@@ -381,7 +354,6 @@ describe("a grid's row on its record's page", () => {
   it("isn't shown on other collections' pages, nor where no local server makes the cells", async () => {
     await open({ kind: "record", collection: "instruments", id: "drum" }, true, KITS);
     expect(section()).toBeNull();
-    unmount();
     await open(loud, false, KITS);
     expect(section()).toBeNull();
   });
@@ -393,7 +365,7 @@ describe("a grid's row on its record's page", () => {
     const job = root.querySelector<HTMLElement>(".job");
     expect(job?.textContent).toContain("The Quiet · Drum: Tour kit");
     job?.querySelector("button")?.click();
-    expect(place).toEqual({ kind: "record", collection: "bands", id: "quiet" });
+    expect(page.place).toEqual({ kind: "record", collection: "bands", id: "quiet" });
   });
 });
 
@@ -463,7 +435,7 @@ describe("a record's rows, its items' cells, and a grid of records' page", () =>
     await settle();
     expect(cells.order).toEqual(["quiet/cy"]);
     buttonNamed("The Loud").click();
-    expect(place).toEqual(loud);
+    expect(page.place).toEqual(loud);
   });
 
   it("show only the strips of records with cells in the state chosen", async () => {
@@ -543,11 +515,10 @@ describe("the 3D view of a record's made models", () => {
 /** The tour kits, drawn by a tool a note steers. */
 const NOTED: FactoryGrid = { ...KITS, notes: true };
 const details = () => root.querySelector<HTMLElement>('[data-testid="cell-details"]');
-const type = (label: string, text: string) => {
+const fill = (label: string, text: string) => {
   const input = root.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`);
   if (!input) throw new Error(`No box ${label}`);
-  input.value = text;
-  input.dispatchEvent(new Event("input"));
+  type(input, text);
 };
 const versionsShown = () => [...root.querySelectorAll<HTMLElement>("[data-version]")].map((version) => `${version.getAttribute("data-version")}${version.classList.contains("in-use") ? " in use" : ""}`);
 
@@ -558,7 +529,7 @@ describe("a made cell that isn't right", () => {
     buttonNamed("Drum is not right").click();
     await settle();
     expect(details()?.textContent).toContain("Not right?");
-    type("What isn't right about The Loud · Drum", "more brass");
+    fill("What isn't right about The Loud · Drum", "more brass");
     buttonNamed("Make 4 more of The Loud · Drum").click();
     expect(cells.asked.at(-1)).toEqual(steered({ band: "The Loud", instrument: "drum" }, { note: "more brass", variation: 0 }));
     expect(cell("loud/drum").textContent).toContain("trying");
@@ -592,7 +563,7 @@ describe("a made cell that isn't right", () => {
     cells.made.set("tours/loud/drum", { band: "The Loud", instrument: "drum" });
     await open(loud, true, NOTED);
     expect(root.querySelector<HTMLDetailsElement>(".row-not-right")?.open).toBe(false);
-    type("What isn't right about all of Tour kit", "louder");
+    fill("What isn't right about all of Tour kit", "louder");
     buttonNamed("Make all of Tour kit again with the note").click();
     for (let made = 0; made < 2; made++) {
       cells.release();

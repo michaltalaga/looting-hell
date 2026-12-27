@@ -2,11 +2,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { PUBLIC } from "./support/publicFiles";
 import { importsOf, sourceFiles } from "./support/sourceFiles";
 
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "../../src");
-/** The files the site serves under the names they have here, which stay when a file changes. */
-const PUBLIC = resolve(SRC, "../public");
 /** Served under an address of its own, looked up by the path the game's code names it by (`keptFiles.ts`). */
 const LOOKED_UP = ["models"];
 /** Where the built site has the files whose names change with their content. */
@@ -27,7 +26,7 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
 const BABYLON_FOLDERS = [join("presentation", "battle", "babylon"), join("presentation", "camp", "babylon"), join("presentation", "gate", "babylon"), join("presentation", "afterBattle", "babylon"), join("presentation", "muster", "babylon")];
 const BABYLON_PACKAGES = /^@babylonjs\//;
 /** Entry points wire real objects together, so they may import anything. */
-const ENTRY_POINTS = ["main.ts", "title.ts", "games.ts", "tacticsOverlay.ts", "trial.ts", "localEditing.ts"];
+const ENTRY_POINTS = ["page.ts", "siteFiles.ts", "main.ts", "title.ts", "games.ts", "tacticsOverlay.ts", "trial.ts", "localEditing.ts"];
 
 function layerOf(path: string): string {
   return relative(SRC, path).split(/[\\/]/)[0] ?? "";

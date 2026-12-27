@@ -99,7 +99,7 @@ describe("workspace", () => {
   });
 
   it("refuses to save content the game's check finds problems in", async () => {
-    const { workspace, store } = await loadedWorkspace({ problems: (content) => (content.get("bands")?.some((band) => band["name"] === "") ? ["a band needs a name"] : []) });
+    const { workspace, store } = await loadedWorkspace(BANDS_CONTENT({ problems: (content) => (content.get("bands")?.some((band) => band["name"] === "") ? ["a band needs a name"] : []) }));
     workspace.edit("bands", "loud", ["name"], "");
     const result = await workspace.save();
     expect(result.kind).toBe("refused");
@@ -184,6 +184,23 @@ describe("comparisons", () => {
     const comparison = workspace.content.comparisons[0]!;
     expect(comparisonColumns(workspace, comparison).map((column) => column.key)).toEqual(["name", "skill", "pay.gig", "sings", "instruments", "role"]);
     expect(comparisonRows(workspace, comparison)[2]?.path).toEqual(["members", 0]);
+  });
+
+  it("call an item what its own schema names it by, and by its record where it has no such name", async () => {
+    const content = BANDS_CONTENT();
+    const nicknamed = {
+      ...content,
+      collections: content.collections.map((collection) => ({
+        ...collection,
+        schema: {
+          ...collection.schema,
+          fields: collection.schema.fields.map((field) => (field.kind === "list" && field.key === "members" ? { ...field, item: { ...field.item, titleKey: "nickname" } } : field)),
+        },
+      })),
+    };
+    const { workspace } = await loadedWorkspace(nicknamed);
+    workspace.edit("bands", "loud", ["members", 0, "nickname"], "The Lungs");
+    expect(comparisonRows(workspace, workspace.content.comparisons[0]!).map(({ itemTitle }) => itemTitle)).toEqual(["The Lungs", "The Loud", "The Quiet"]);
   });
 
   it("have nothing to show for a collection or list that isn't there", async () => {

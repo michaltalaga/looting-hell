@@ -5,8 +5,8 @@
 import { globSync } from "node:fs";
 import { basename, join } from "node:path";
 import sharp from "sharp";
+import type { Picture } from "../../src/presentation/picture.ts";
 import { drawnPart, printed, standsFree } from "./print.ts";
-import type { Picture } from "./print.ts";
 
 const GAME = join(import.meta.dirname, "..", "..");
 const DRAWINGS = join(GAME, "..", "pipeline", "sources", "mission-pictures");

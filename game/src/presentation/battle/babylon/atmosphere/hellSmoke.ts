@@ -1,5 +1,6 @@
 import { Color3, Effect, Mesh, MeshBuilder, ShaderMaterial } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
+import { glslColour } from "../glsl";
 
 const SHADER = "hellSmoke";
 /** A whole turn of the smoke's drift, in seconds, after which its clock starts again; long enough for no one to see it. */
@@ -10,10 +11,7 @@ const SEGMENTS = 16;
 const SMOKE = ["#26151b", "#30181c", "#451b1d", "#61241c", "#92401c"] as const;
 
 /** A colour as a shader reads it, in linear light. */
-function colour(hex: string): string {
-  const { r, g, b } = Color3.FromHexString(hex).toLinearSpace();
-  return `vec3(${r.toFixed(4)}, ${g.toFixed(4)}, ${b.toFixed(4)})`;
-}
+const colour = (hex: string): string => glslColour(Color3.FromHexString(hex).toLinearSpace());
 
 const VERTEX = `
 precision highp float;

@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { MenuEntry } from "../../../admin/editor/menu.ts";
 import { MemoryOpenSections } from "../../../admin/editor/openSections.ts";
 import type { EditorContent, Field } from "../../../admin/editor/schema.ts";
 import { EditorApp } from "../../../admin/editor/view/editorApp.ts";
 import type { Place } from "../../../admin/editor/view/editorApp.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
-import { BANDS_CONTENT, MemoryStore, bandsData } from "./support.ts";
+import { editorPage } from "./editorPage.ts";
+import { pressKey, type } from "./onPage.ts";
+import { BANDS_CONTENT, loadedWorkspace } from "./support.ts";
 
 const MENU: readonly MenuEntry[] = [
   { kind: "group", label: "Music", openAtFirst: true, entries: [{ kind: "records", collection: "bands", inline: true }, { kind: "comparison", id: "members" }] },
@@ -27,44 +29,25 @@ function content(): EditorContent {
   return { ...bands, menu: MENU, collections: bands.collections.map((collection) => (collection.id === "instruments" ? { ...collection, schema: { ...collection.schema, fields: [...collection.schema.fields, PRICE] } } : collection)) };
 }
 
-let root: HTMLElement;
+const page = editorPage();
+const { root } = page;
 let workspace: Workspace;
 let app: EditorApp;
-let place: Place | null;
 let sections: MemoryOpenSections;
-let unmount: () => void;
 
 async function open(at: Place | null): Promise<void> {
-  place = at;
-  workspace = new Workspace(content(), new MemoryStore(bandsData()));
-  await workspace.load();
+  ({ workspace } = await loadedWorkspace(content()));
   sections = new MemoryOpenSections();
-  app = new EditorApp(workspace, { get: () => place, set: (next) => (place = next) }, { sections });
-  unmount = app.mount(root);
+  app = await page.open(workspace, at, { sections });
 }
-
-beforeEach(() => {
-  root = document.createElement("div");
-  document.body.append(root);
-});
-
-afterEach(() => {
-  unmount();
-  root.remove();
-});
 
 const branch = (label: string) => root.querySelector<HTMLDetailsElement>(`[data-branch="${label}"]`);
 const line = (label: string) => [...root.querySelectorAll<HTMLButtonElement>(".menu button")].find((button) => button.textContent === label);
-const search = (words: string) => {
-  const box = root.querySelector<HTMLInputElement>('[aria-label="Find in the menu"]')!;
-  box.value = words;
-  box.dispatchEvent(new Event("input"));
-};
+const search = (words: string) => type(root.querySelector<HTMLInputElement>('[aria-label="Find in the menu"]')!, words);
 const fold = (label: string, isOpen: boolean) => {
   branch(label)!.open = isOpen;
   branch(label)!.dispatchEvent(new Event("toggle"));
 };
-const press = (element: Element, key: string) => element.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
 
 describe("the menu on the left", () => {
   it("starts with only its first group open", async () => {
@@ -97,7 +80,7 @@ describe("the menu on the left", () => {
     expect(line("Drum")).toBeUndefined();
     search("tuba");
     expect(root.querySelector(".menu button")).toBeNull();
-    press(root.querySelector('[aria-label="Find in the menu"]')!, "Escape");
+    pressKey(root.querySelector('[aria-label="Find in the menu"]')!, "Escape");
     expect(branch("Things")?.open).toBe(false);
     expect(line("The Loud")).toBeDefined();
   });
@@ -108,12 +91,12 @@ describe("the menu on the left", () => {
     const box = root.querySelector<HTMLInputElement>('[aria-label="Name of the new priced instrument"]')!;
     expect(document.activeElement).toBe(box);
     box.value = "Fiddle";
-    press(box, "Enter");
-    expect(place).toEqual({ kind: "record", collection: "instruments", id: "fiddle" });
+    pressKey(box, "Enter");
+    expect(page.place).toEqual({ kind: "record", collection: "instruments", id: "fiddle" });
     expect(workspace.record("instruments", "fiddle")?.["price"]).toEqual({ coins: 2 });
     expect([...branch("Priced")!.querySelectorAll(".link:not(.add)")].map((leaf) => leaf.textContent)).toEqual(["Fiddle"]);
     line("New free instrument")!.click();
-    press(root.querySelector('[aria-label="Name of the new free instrument"]')!, "Escape");
+    pressKey(root.querySelector('[aria-label="Name of the new free instrument"]')!, "Escape");
     expect(root.querySelector(".menu .adder")).toBeNull();
     expect(line("New free instrument")).toBeDefined();
   });

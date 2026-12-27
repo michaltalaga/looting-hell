@@ -1,7 +1,8 @@
+import { isColour, rgbOf as bytesOf } from "../../../src/presentation/picture.ts";
+
 /** A colour as red, green and blue from 0 to 1. */
 export type Rgb = readonly [number, number, number];
 
-const HEX = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
 /** Hue names by where their range ends, in degrees. */
 const HUES: readonly (readonly [number, string])[] = [
   [15, "red"],
@@ -22,8 +23,10 @@ const NEAR_BLACK = 0.1;
 const NEAR_WHITE = 0.92;
 
 export function rgbOf(hex: string): Rgb | null {
-  const match = HEX.exec(hex.trim());
-  return match ? [Number.parseInt(match[1] ?? "0", 16) / 255, Number.parseInt(match[2] ?? "0", 16) / 255, Number.parseInt(match[3] ?? "0", 16) / 255] : null;
+  const colour = hex.trim();
+  if (!isColour(colour)) return null;
+  const [red, green, blue] = bytesOf(colour);
+  return [red / 255, green / 255, blue / 255];
 }
 
 /** Hue in degrees, saturation and lightness from 0 to 1. */

@@ -1,3 +1,5 @@
+import { within } from "../shares";
+
 /** A spot on the battlefield: across (x) and along (z) the board, in metres from its corner. */
 export interface Point {
   readonly x: number;
@@ -47,6 +49,8 @@ export function partWay(from: Point, to: Point, share: number): Point {
 export function metresFromWay(spot: Point, from: Point, to: Point): number {
   const [x, y, z] = [to.x - from.x, heightOf(to) - heightOf(from), to.z - from.z];
   const length = x * x + y * y + z * z;
-  const along = (spot.x - from.x) * x + (heightOf(spot) - heightOf(from)) * y + (spot.z - from.z) * z;
-  return metresBetween(spot, partWay(from, to, length === 0 ? 0 : Math.min(1, Math.max(0, along / length))));
+  const share = length === 0 ? 0 : within(((spot.x - from.x) * x + (heightOf(spot) - heightOf(from)) * y + (spot.z - from.z) * z) / length);
+  const [offX, offY, offZ] = [from.x + share * x - spot.x, heightOf(from) + share * y - heightOf(spot), from.z + share * z - spot.z];
+  // `Math.hypot` takes several times as long, and ways are looked for by many thousands of these.
+  return Math.sqrt(offX * offX + offY * offY + offZ * offZ);
 }

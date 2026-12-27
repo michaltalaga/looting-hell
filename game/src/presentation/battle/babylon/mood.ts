@@ -1,6 +1,7 @@
 import { Color3, Color4, Scene } from "@babylonjs/core";
 import type { DirectionalLight, HemisphericLight } from "@babylonjs/core";
 import type { Mood } from "../../../domain/model/battlefield";
+import { within } from "../../../domain/shares";
 
 /** Fog on a bright board, and how much thicker it gets on a black one. */
 const FOG_DENSITY = 0.006;
@@ -22,7 +23,7 @@ export function showSky(scene: Scene, { sky }: Mood, isUnderground: boolean): vo
 
 /** Sets the sky, the fog and the light for how dark and murky a board is. */
 export function applyMood(scene: Scene, sky: HemisphericLight, moon: DirectionalLight, mood: Mood): void {
-  const dark = Math.min(1, Math.max(0, mood.darkness / 100));
+  const dark = within(mood.darkness / 100);
   const fog = Color3.FromHexString(mood.fog);
   showSky(scene, mood, false);
   scene.fogMode = Scene.FOGMODE_EXP2;

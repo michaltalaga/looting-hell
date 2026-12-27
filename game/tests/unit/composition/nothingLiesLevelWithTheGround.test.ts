@@ -1,12 +1,13 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
+import { Vector3 } from "@babylonjs/core";
+import { afterAll, describe, expect, it } from "vitest";
 import { SUNK } from "../../../src/presentation/camp/babylon/campModels";
 import { BATTLEFIELD } from "../../../src/themes/lootingHell/battlefield";
+import { sceneOfModels } from "../support/sceneOfModels";
+import { fileAt } from "../support/publicFiles";
 
-const MODELS = join(import.meta.dirname, "../../../public/models");
+const MODELS = fileAt("models");
 /** How high up a model the ground comes, in metres, by the folder its file is in. */
 const GROUND = { camp: SUNK, props: 0 } as const;
 /** Two faces nearer to each other than this, in metres, flicker through one another as the viewer moves. */
@@ -26,23 +27,10 @@ interface Triangle {
   readonly out: Vector3;
 }
 
-let engine: NullEngine;
-let scene: Scene;
-let library: ModelLibrary;
-
-beforeAll(() => {
-  engine = new NullEngine();
-  scene = new Scene(engine);
-  library = new ModelLibrary(scene, (file) => Promise.resolve(new Uint8Array(readFileSync(join(MODELS, file)))));
-});
-
-afterAll(() => {
-  scene.dispose();
-  engine.dispose();
-});
+const { library } = sceneOfModels(afterAll);
 
 async function trianglesOf(file: string): Promise<readonly Triangle[]> {
-  const { meshes } = await library.get(file);
+  const { meshes } = await library.get(`models/${file}`);
   return meshes.flatMap((mesh) => {
     const world = mesh.computeWorldMatrix(true);
     const positions = mesh.getVerticesData("position") ?? [];

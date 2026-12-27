@@ -1,4 +1,5 @@
 import type { Vector3 } from "@babylonjs/core";
+import { within } from "../../../../domain/shares";
 import type { GraveWork, Lump, Spot } from "../../road/graveWork";
 import { FILLED, heapOf, holeOf, looseOf, lumpAt, SETTING_TAKES, settingOf, moundOf, rimOf } from "../../road/graveWork";
 import { besideOf } from "../../road/ground";
@@ -240,8 +241,6 @@ const LAID: Readonly<Record<Part, Laying>> = {
     });
   },
 };
-
-const within = (value: number): number => Math.min(1, Math.max(0, value));
 
 /** Has a piece be so, in its place without a pose, or out of sight if there is nothing of it. */
 function put(mesh: PiecedMesh, index: number, size: number, pose: Pose | null): void {

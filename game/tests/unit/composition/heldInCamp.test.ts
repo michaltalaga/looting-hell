@@ -1,14 +1,11 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
+import { Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
 import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { PUT_AWAY } from "../../../src/presentation/battle/babylon/shots/bowstring";
+import { sceneOfModels } from "../support/sceneOfModels";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
 const CLIPS = "models/camp/clips-woman.glb";
 /** Clips made for empty hands, in which fighters in camp keep hold of their weapons, and ones for which they put them down. */
 const TALKING = ["talk", "nod", "refuse"];
@@ -18,14 +15,10 @@ const SLIPS = 0.06;
 /** Nobody's joints are further apart than this, in metres. */
 const TALLEST = 2.2;
 
-let engine: NullEngine;
-let scene: Scene;
+const { scene, library } = sceneOfModels(afterAll);
 let body: BakedBody;
 
 beforeAll(async () => {
-  engine = new NullEngine();
-  scene = new Scene(engine);
-  const library = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
   const [own, lent] = await Promise.all([library.get(TRIAL_FIGURES.smooth("mob-archer")!.body), library.get(CLIPS)]);
   const steps = bakeBody("archer", own, scene, new Set(["idle", ...TALKING, ...HANDS_FULL]), { lent: { groups: lent.animationGroups, after: "idle" } });
   for (let step = steps.next();; step = steps.next()) {
@@ -33,11 +26,6 @@ beforeAll(async () => {
     body = step.value;
     break;
   }
-});
-
-afterAll(() => {
-  scene.dispose();
-  engine.dispose();
 });
 
 const jointAt = (bone: string, row: number) => {

@@ -5,7 +5,7 @@ import { covers } from "../../../../src/domain/battle/footprint";
 import { STOREY } from "../../../../src/domain/battle/storeys";
 import type { BakedBody } from "../../../../src/presentation/battle/babylon/bakedBody";
 import type { Fall, FallingGround } from "../../../../src/presentation/battle/babylon/falls";
-import { FallenBodies, goneBy } from "../../../../src/presentation/battle/babylon/falls";
+import { FallenBodies } from "../../../../src/presentation/battle/babylon/falls";
 import { lyingSpots } from "../../../../src/presentation/battle/babylon/lyingSpots";
 import { fighterOf } from "../../support/battleFixtures";
 import { housed, TALL_HOUSE } from "../../support/houses";
@@ -121,12 +121,6 @@ describe("those who fall in a battle", () => {
     expect(bodies.fallOf(other.id)).toBeDefined();
     bodies.follow([], () => PERSON, OPEN);
     expect(bodies.fallOf(other.id)).toBeUndefined();
-  });
-
-  it("turn as they go down, from not at all to all of it", () => {
-    const gone = [0, 0.25, 0.5, 0.75, 1].map(goneBy);
-    expect([gone[0], gone.at(-1)]).toEqual([0, 1]);
-    expect(gone).toEqual(gone.toSorted((one, other) => one - other));
   });
 
   it("are thrown aside only where turning finds them no room, and never at whoever struck them down", () => {

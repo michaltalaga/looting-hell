@@ -1,4 +1,4 @@
-import { smooth, within } from "../camp/onFoot/walking";
+import { eased } from "../../domain/shares";
 import type { GroundPoint, Standing } from "../camp/road/ground";
 import type { Framing } from "../gate/babylon/fieldCamera";
 import { FIRST_ROW } from "../gate/gateGround";
@@ -33,7 +33,7 @@ export const isFarEnough = (from: number, now: number): boolean => now - from >=
 
 /** What the viewer looks at, and how, so many seconds after they set out, from how the band was looked at before. */
 export function lookedAfter(before: Framing, middle: number, seconds: number): { readonly at: GroundPoint; readonly framing: Framing } {
-  const share = smooth(within(seconds / FOLLOWS.after));
+  const share = eased(seconds / FOLLOWS.after);
   const toward = (from: number, to: number) => from + (to - from) * share;
   return {
     at: { x: 0, z: toward(FIRST_ROW, Math.max(FIRST_ROW, middle)) },

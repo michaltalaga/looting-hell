@@ -4,8 +4,9 @@ import { isJsonObject, idOf } from "../json.ts";
 import type { Json } from "../json.ts";
 import { readRecords, writeRecord } from "./contentFiles.ts";
 import type { CollectionFiles } from "./contentFiles.ts";
-import { localApi, withBody } from "./localApi.ts";
+import { localApi, namesOf, withBody } from "./localApi.ts";
 import { parsedJson } from "./requestBody.ts";
+import { messageOf } from "../messageOf.ts";
 
 export interface ApiResponse {
   readonly status: number;
@@ -17,7 +18,7 @@ export interface ApiResponse {
  * `PUT /<collection>/<id>` writes one. The path is relative to the API's own.
  */
 export async function answerContentRequest(collections: readonly CollectionFiles[], method: string, path: string, body: string): Promise<ApiResponse> {
-  const [collectionId = "", recordId, ...rest] = path.split("?")[0]?.split("/").filter(Boolean) ?? [];
+  const [collectionId = "", recordId, ...rest] = namesOf(path);
   const files = collections.find((collection) => collection.id === collectionId);
   if (!files || rest.length > 0) return { status: 404, body: { error: `No content at ${path}` } };
   try {
@@ -25,7 +26,7 @@ export async function answerContentRequest(collections: readonly CollectionFiles
     if (method === "PUT" && recordId !== undefined) return await put(files, recordId, body);
     return { status: 405, body: { error: `${method} isn't allowed at ${path}` } };
   } catch (error) {
-    return { status: 500, body: { error: error instanceof Error ? error.message : String(error) } };
+    return { status: 500, body: { error: messageOf(error) } };
   }
 }
 

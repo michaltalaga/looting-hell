@@ -86,11 +86,6 @@ export class FallenBodies {
   }
 }
 
-/** How much of its turn and throw a body has behind it at this share of its fall, all from 0 to 1: it moves most as it goes down, and lies still at the end. */
-export function goneBy(share: number): number {
-  return share * share * (3 - 2 * share);
-}
-
 function bestFall(fighter: BattleFighter, body: BakedBody, others: readonly Lying[], { obstacles, stairs }: FallingGround): Lying {
   const { id, at, facing } = fighter;
   const isAsHigh = (other: Point) => levelOf(other) === levelOf(at);

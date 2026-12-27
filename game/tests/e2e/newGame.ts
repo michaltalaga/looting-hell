@@ -1,12 +1,12 @@
-import { fileURLToPath } from "node:url";
 import type { Page, Response } from "@playwright/test";
 import { expect } from "./fixtures.ts";
+import { layoutOnly } from "./screenshots.ts";
 
 /** The seed every test's rolls start from, so battles repeat. */
 export const SEED = 7;
 
-/** How screenshots of the player's games and of the choice of a warband are compared: by layout only, at the threshold that absorbs edges drawn differently by Chromium's builds (docs/memory.md). */
-export const GAMES_LAYOUT = { threshold: 0.6, stylePath: ["kitPieces.css", "gamesLayout.css"].map((file) => fileURLToPath(new URL(file, import.meta.url))) };
+/** How screenshots of the player's games and of the choice of a warband are compared. */
+export const GAMES_LAYOUT = layoutOnly("kitPieces.css", "gamesLayout.css");
 
 /**
  * Has a spec's pages opened as on the computer that serves the game, by its own name: only there does a player get what

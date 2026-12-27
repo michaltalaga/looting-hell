@@ -1,17 +1,14 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Vector3 } from "@babylonjs/core";
+import { afterAll, describe, expect, it } from "vitest";
 import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { STANDING, STANDING_RATES } from "../../../src/presentation/battle/babylon/standing";
 import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
 import { skinOf } from "../support/bakedSkin";
 import type { SkinPoint } from "../support/bakedSkin";
 import { atOnce } from "../support/atOnce";
+import { sceneOfModels } from "../support/sceneOfModels";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
 /** The moves in which a body stands more or less upright, so that what is inside it can be told by how far out it is at that height. */
 const UPRIGHT = [...STANDING, "walk", "run", "attack", "hit"];
 /** Every so many rows are looked at. */
@@ -26,20 +23,7 @@ const SECTORS = 36;
 const NOT_BODY = /^(upperarm|lowerarm|hand|thumb|index|middle|ring|pinky|socket_hand|head|neck)(_|$)/;
 const FOREARMS = ["r", "l"].map((side) => new RegExp(`^(lowerarm|hand|thumb|index|middle|ring|pinky)_(.*_)?${side}$`));
 
-let engine: NullEngine;
-let scene: Scene;
-let library: ModelLibrary;
-
-beforeAll(() => {
-  engine = new NullEngine();
-  scene = new Scene(engine);
-  library = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
-});
-
-afterAll(() => {
-  scene.dispose();
-  engine.dispose();
-});
+const { scene, library } = sceneOfModels(afterAll);
 
 const movedBy = ({ shares }: SkinPoint, bones: RegExp) => [...shares].reduce((sum, [bone, share]) => (bones.test(bone) ? sum + share : sum), 0);
 

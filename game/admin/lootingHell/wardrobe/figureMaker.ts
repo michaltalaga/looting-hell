@@ -7,6 +7,7 @@ import { battleModel } from "./battleFigures.ts";
 import type { BattleFigure } from "./battleFigures.ts";
 import type { FigureFiles } from "./figureFiles.ts";
 import { outfitJson } from "./outfit.ts";
+import { messageOf } from "../../editor/messageOf.ts";
 
 /** A figure's models take seconds. When they take longer than this, in milliseconds, what the tool says tells why, such as that it is being downloaded. */
 const USUAL_MS = 20_000;
@@ -38,7 +39,7 @@ export function figureMaker(files: FigureFiles, blender: Blender, script: string
         changed.add(figure.id);
         await files.dropPortraits(figure);
       } catch (error) {
-        failures.push(`${figure.owner}: ${error instanceof Error ? error.message : String(error)}`);
+        failures.push(`${figure.owner}: ${messageOf(error)}`);
       }
     }
     for (const id of await files.writeList(figures)) changed.add(id);

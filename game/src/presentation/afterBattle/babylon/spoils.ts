@@ -1,5 +1,6 @@
 import { Color3, CreateCylinder, Matrix, PBRMaterial, Quaternion, Vector3 } from "@babylonjs/core";
 import type { Mesh, Scene } from "@babylonjs/core";
+import { within } from "../../../domain/shares";
 import { InstanceBatch } from "../../battle/babylon/instanceBatch";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { CampDress } from "../../camp/babylon/campDrawing";
@@ -101,7 +102,7 @@ export class Spoils {
     // Until it is let go, it goes where the hand does.
     if (gone < 0 || !this.letGoFrom.has(fall)) this.letGoFrom.set(fall, handOf(by) ?? to);
     const from = this.letGoFrom.get(fall) ?? to;
-    const share = Math.min(1, Math.max(0, gone / FALLS));
+    const share = within(gone / FALLS);
     const place = Vector3.Lerp(from, to, share);
     place.y = from.y + (to.y - from.y) * share * share + hop(gone - FALLS);
     if (model) this.relics.get(model)?.add(place, Quaternion.RotationYawPitchRoll(0.5 + seed + (1 - share) * 1.4, (1 - share) * 0.9, 0));

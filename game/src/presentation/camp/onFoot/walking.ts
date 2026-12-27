@@ -62,10 +62,6 @@ export function endOf(footings: readonly Footing[], bound: Standing): Standing {
   return last ? facing(last) : bound;
 }
 
-/** From 0 to 1, slow at both ends. */
-export const smooth = (share: number): number => share * share * (3 - 2 * share);
-export const within = (share: number): number => Math.min(1, Math.max(0, share));
-
 /** Part of the way from one place to another, turning the short way round. */
 export function between(from: Standing, to: Standing, share: number): Standing {
   const turned = ((((to.turn - from.turn) % 360) + 540) % 360) - 180;

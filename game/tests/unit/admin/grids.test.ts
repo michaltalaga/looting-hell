@@ -1,5 +1,4 @@
-import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CELL_TASK, NO_STEER, cellState, steerOf, steered, unsteered } from "../../../admin/editor/grids.ts";
@@ -12,6 +11,7 @@ import type { CellMaker } from "../../../admin/editor/server/gridsApi.ts";
 import { JobBoard } from "../../../admin/editor/server/jobBoard.ts";
 import { MADE_FROM_FILE } from "../../../admin/editor/server/madeFilesApi.ts";
 import type { Reply } from "../../../admin/editor/server/reply.ts";
+import { scratchFolder } from "../support/scratchFolder.ts";
 
 /** A maker of statues for a sculptors' grid: writes what it was asked for, with pictures of its steps, or fails when asked to. */
 function fakeMaker(folder: string): CellMaker {
@@ -60,12 +60,10 @@ async function made(api: GridsApi, board: JobBoard, path: string, from: Json): P
   return board.get(id)!;
 }
 
-const folder = (name: string) => mkdtemp(join(tmpdir(), `${name}-`));
-
 async function setUp() {
-  const cells = await folder("cells");
-  const steps = await folder("steps");
-  const versions = await folder("versions");
+  const cells = scratchFolder();
+  const steps = scratchFolder();
+  const versions = scratchFolder();
   const board = new JobBoard();
   return { cells, steps, versions, board, api: new GridsApi([fakeMaker(cells)], { steps, versions }, board) };
 }
@@ -111,7 +109,7 @@ describe("a grid's cells on the local server", () => {
     await made(api, board, "/statues/florence/door", "relief");
     expect(await asked(api, "GET", "/statues/florence/david/model")).toMatchObject({ file: join(cells, "florence", "david", "statue.glb"), type: "model/gltf-binary" });
     expect((await asked(api, "GET", "/statues/florence/door/model")).status).toBe(404);
-    const pictures = new GridsApi([{ ...fakeMaker(cells), model: undefined }], { steps: await folder("steps"), versions: await folder("versions") }, board);
+    const pictures = new GridsApi([{ ...fakeMaker(cells), model: undefined }], { steps: scratchFolder(), versions: scratchFolder() }, board);
     expect((await asked(pictures, "GET", "/statues/florence/david/model")).status).toBe(404);
   });
 

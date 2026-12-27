@@ -135,6 +135,13 @@ describe("playing moves out step by step", () => {
     }
   });
 
+  it("leaves a walker facing the way they came, where only what rounding left is between them and the end of it", () => {
+    const end = cell(10, 4);
+    const facing = { x: 0.6, z: -1 };
+    const battle = battleOf([fighterOf("a", "south", { at: { x: end.x, z: end.z + 2e-15 }, facing, route: [end] })]);
+    expect(USUAL_PLAYBACK.advance(battle, 0.1).fighters[0]).toMatchObject({ at: end, facing, route: [] });
+  });
+
   it("takes as long over a strike at any pace", () => {
     expect(new Set(PACES.map((pace) => JSON.stringify(stepByStep(() => pace).strike(BLADE, 1)))).size).toBe(1);
   });

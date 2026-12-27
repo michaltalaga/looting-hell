@@ -15,6 +15,20 @@ WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 SHAPES = {width: name for name, width in WIDTHS.items()}
 
 
+def fill(binary: bytearray) -> int:
+    """Fills these bytes up to where the next may begin, as glTF asks for whole fours, and says where that is."""
+    binary += bytes(-len(binary) % 4)
+    return len(binary)
+
+
+def write_glb(path: Path, said: dict, binary: bytes | bytearray) -> None:
+    """Writes a model: what it says of itself, and the numbers and pictures that names."""
+    text = json.dumps(said, separators=(",", ":")).encode()
+    text += b" " * (-len(text) % 4)
+    total = HEADER + 2 * CHUNK_HEADER + len(text) + len(binary)
+    path.write_bytes(b"glTF" + struct.pack("<II", 2, total) + struct.pack("<I", len(text)) + b"JSON" + text + struct.pack("<I", len(binary)) + b"BIN\0" + bytes(binary))
+
+
 class Glb:
     """A GLB as read: its JSON, and its arrays by accessor."""
 
@@ -32,8 +46,7 @@ class Glb:
         width = WIDTHS[accessor["type"]]
         start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
         stride = view.get("byteStride", kind.itemsize * width)
-        rows = [np.frombuffer(self.binary, kind, width, start + row * stride) for row in range(accessor["count"])]
-        values = np.array(rows)
+        values = np.ndarray((accessor["count"], width), kind, self.binary, start, (stride, kind.itemsize)).copy()
         return values / np.iinfo(kind).max if accessor.get("normalized") else values
 
     def picture(self, index: int = 0) -> np.ndarray:
@@ -66,8 +79,7 @@ class GlbWriter:
         self.shared_view: int | None = None
 
     def view(self, data: bytes) -> int:
-        self.binary += bytes(-len(self.binary) % 4)
-        self.json["bufferViews"].append({"buffer": 0, "byteOffset": len(self.binary), "byteLength": len(data)})
+        self.json["bufferViews"].append({"buffer": 0, "byteOffset": fill(self.binary), "byteLength": len(data)})
         self.binary += data
         return len(self.json["bufferViews"]) - 1
 
@@ -118,12 +130,7 @@ class GlbWriter:
 
     def write(self, path: Path) -> None:
         if self.shared_view is not None:
-            self.binary += bytes(-len(self.binary) % 4)
-            self.json["bufferViews"][self.shared_view] |= {"byteOffset": len(self.binary), "byteLength": len(self.shared)}
+            self.json["bufferViews"][self.shared_view] |= {"byteOffset": fill(self.binary), "byteLength": len(self.shared)}
             self.binary += self.shared
-        self.binary += bytes(-len(self.binary) % 4)
-        self.json["buffers"] = [{"byteLength": len(self.binary)}]
-        text = json.dumps(self.json, separators=(",", ":")).encode()
-        text += b" " * (-len(text) % 4)
-        total = HEADER + 2 * CHUNK_HEADER + len(text) + len(self.binary)
-        path.write_bytes(b"glTF" + struct.pack("<II", 2, total) + struct.pack("<I", len(text)) + b"JSON" + text + struct.pack("<I", len(self.binary)) + b"BIN\0" + bytes(self.binary))
+        self.json["buffers"] = [{"byteLength": fill(self.binary)}]
+        write_glb(path, self.json, self.binary)

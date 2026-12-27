@@ -140,6 +140,8 @@ export function describeRefusal(refusal: Refusal, state: CampaignState, context:
       return `Still being built: ready after ${plural(refusal.missionsLeft, "mission", "missions")}.`;
     case "unknownMission":
       return "That mission isn't on offer.";
+    case "nobodyFit":
+      return "Nobody is fit to fight.";
     case "wrongPhase":
       return `That can't be done during the ${refusal.actual}.`;
     case "notEligible":

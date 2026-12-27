@@ -1,7 +1,7 @@
 import { asArray, idOf, isJsonObject, textOf } from "../json.ts";
 import type { Json } from "../json.ts";
 import type { Path } from "../paths.ts";
-import { isPutAway } from "../schema.ts";
+import { fieldAt, isPutAway, titleOf } from "../schema.ts";
 import type { BooleanField, ChoiceField, ColorField, Field, NumberField, Option, RefField, SiblingRefField, TextField } from "../schema.ts";
 import { h } from "./dom.ts";
 import { followValue, recordOf, setValue, valueAt } from "./editTarget.ts";
@@ -109,7 +109,7 @@ export function recordChoices(target: EditTarget, collectionId: string, where?: 
   return target.workspace
     .records(collectionId)
     .filter((record) => !where || record[where.key] === where.value)
-    .map((record) => ({ id: idOf(record), label: textOf(schema ? record[schema.titleKey] : undefined, idOf(record)) }))
+    .map((record) => ({ id: idOf(record), label: schema ? titleOf(schema, record) : idOf(record) }))
     .toSorted((a, b) => a.label.localeCompare(b.label, "en"));
 }
 
@@ -152,8 +152,10 @@ function choiceSelect(field: ChoiceField, target: EditTarget, path: Path): HTMLS
 }
 
 function siblingSelect(field: SiblingRefField, target: EditTarget, path: Path): HTMLSelectElement {
+  const schema = target.workspace.collection(target.collectionId)?.schema;
+  const list = schema && fieldAt(schema, field.list);
   const items = asArray(recordOf(target)?.[field.list]).filter(isJsonObject);
-  const choices = items.map((item) => ({ id: idOf(item), label: textOf(item["name"], idOf(item)) }));
+  const choices = items.map((item) => ({ id: idOf(item), label: list?.kind === "list" ? titleOf(list.item, item) : idOf(item) }));
   return followed(select(choices, textOf(valueAt(target, path)), (id) => setValue(target, path, id), "Choose…"), target, path);
 }
 

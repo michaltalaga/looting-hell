@@ -1,11 +1,10 @@
 """A model of the camp's as it was written, and which of its corners are of which of the parts it was made from: what `raising.py` and `wind.py` tell the game about it goes by that."""
-import json
-import struct
 from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
 
+from glb import Glb, write_glb
 from part import Part, Prop
 
 
@@ -23,42 +22,28 @@ class Model:
 
     def __init__(self, path: Path) -> None:
         self.path = path
-        data = path.read_bytes()
-        long = struct.unpack("<I", data[12:16])[0]
-        self.json = json.loads(data[20 : 20 + long])
-        self.binary = data[20 + long :]
-        self.mesh = self.json["meshes"][0]["primitives"][0]
-
-    def numbers(self, accessor: int) -> np.ndarray:
-        about = self.json["accessors"][accessor]
-        view = self.json["bufferViews"][about["bufferView"]]
-        kind = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}[about["componentType"]]
-        wide = {"SCALAR": 1, "VEC3": 3}[about["type"]]
-        start = 8 + view.get("byteOffset", 0) + about.get("byteOffset", 0)
-        return np.frombuffer(self.binary, kind, about["count"] * wide, start).reshape(-1, wide)
+        self.glb = Glb(path)
+        self.mesh = self.glb.json["meshes"][0]["primitives"][0]
 
     @property
     def corners(self) -> np.ndarray:
         """Where its corners are, on the axes it was made on: z up, y to its back."""
-        x, y, z = self.numbers(self.mesh["attributes"]["POSITION"]).T
+        x, y, z = self.glb.array(self.mesh["attributes"]["POSITION"]).T
         return np.stack([x, -z, y], -1)
 
     @property
     def triangles(self) -> np.ndarray:
-        return self.numbers(self.mesh["indices"]).reshape(-1, 3)
+        return self.glb.array(self.mesh["indices"]).reshape(-1, 3)
 
     def note(self, name: str, said: object) -> None:
         """Writes a note into its node's extras; one that says nothing is taken out."""
-        extras = self.json["nodes"][0].setdefault("extras", {})
+        extras = self.glb.json["nodes"][0].setdefault("extras", {})
         if extras.get(name) == said:
             return
         extras[name] = said
         if said is None:
             del extras[name]
-        text = json.dumps(self.json, separators=(",", ":")).encode()
-        text += b" " * (-len(text) % 4)
-        whole = 20 + len(text) + len(self.binary)
-        self.path.write_bytes(struct.pack("<4sIII4s", b"glTF", 2, whole, len(text), b"JSON") + text + self.binary)
+        write_glb(self.path, self.glb.json, self.glb.binary)
 
 
 def runs(model: Model, things: Sequence[np.ndarray]) -> list[range]:

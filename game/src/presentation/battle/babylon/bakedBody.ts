@@ -76,6 +76,8 @@ export interface BakeOptions {
   readonly leftOut?: ReadonlySet<string>;
   /** How many rows to leave free after the clips, for poses worked out while the game runs, such as one between two clips. */
   readonly spare?: number;
+  /** Records only how each clip begins, for a body that never moves, such as one that has its picture taken: a small part of the work. */
+  readonly still?: boolean;
 }
 
 export function sharedMesh(mesh: Mesh): SharedMesh {
@@ -88,7 +90,7 @@ export function sharedMesh(mesh: Mesh): SharedMesh {
  * socket's place, lying down with all of it where it lies, its arms held clear of the body, and all raised wherever it would be in the ground. Meshes that sit alike in the model share one
  * recording and one texture. It may be left for later after every row: the body isn't seen before it is done.
  */
-export function* bakeBody(url: string, container: AssetContainer, scene: Scene, wanted: ReadonlySet<string>, { lent = null, rates = new Map(), leftOut = new Set(), spare = 0 }: BakeOptions = {}): Steps<BakedBody> {
+export function* bakeBody(url: string, container: AssetContainer, scene: Scene, wanted: ReadonlySet<string>, { lent = null, rates = new Map(), leftOut = new Set(), spare = 0, still = false }: BakeOptions = {}): Steps<BakedBody> {
   const copy = container.instantiateModelsToScene((name) => `baked ${name}`, true, { doNotInstantiate: true });
   const root = copy.rootNodes[0] as TransformNode;
   const skeleton = copy.skeletons[0];
@@ -110,7 +112,7 @@ export function* bakeBody(url: string, container: AssetContainer, scene: Scene, 
   let rowCount = 0;
   for (const group of groups) {
     const rate = rateOf(group);
-    const rows = Math.max(FEWEST_ROWS, Math.floor(((group.to - group.from) / GLTF_FPS) * rate) + 1);
+    const rows = still ? FEWEST_ROWS : Math.max(FEWEST_ROWS, Math.floor(((group.to - group.from) / GLTF_FPS) * rate) + 1);
     clips.set(clipName(group.name), { start: rowCount, end: rowCount + rows - 1, rate });
     rowCount += rows;
   }

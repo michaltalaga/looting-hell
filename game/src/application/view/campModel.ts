@@ -8,8 +8,9 @@ import type { FighterStatus } from "../debug/fighterStatuses";
 import type { ImprovementTool } from "../debug/improvementTools";
 import { homeRulesOf, wagesOf, warbandTypeOf } from "../campaignContext";
 import { fighterCapacity, healCost, hireCost, missionsOffered } from "../queries";
-import { READY, wagesOwed } from "../../domain/model/fighter";
+import { READY } from "../../domain/model/fighter";
 import { newFighter } from "../fighterFactory";
+import { commandAction } from "./commandAction";
 import { fighterFacts } from "./fighterFacts";
 import { linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
@@ -25,7 +26,9 @@ export interface CampAids {
   readonly improvementTools?: readonly ImprovementTool[];
 }
 
-export function campModel(state: CampaignState, context: CampaignContext, { statuses = [], improvementTools = [] }: CampAids = {}): CampScreenModel {
+/** The camp as it stands, also while the band is somewhere else, such as before the missions' board: what can be done there is what could be done on being there. */
+export function campModel(campaign: CampaignState, context: CampaignContext, { statuses = [], improvementTools = [] }: CampAids = {}): CampScreenModel {
+  const state: CampaignState = { ...campaign, phase: "camp" };
   const skin = context.theme.skin;
   const rules = homeRulesOf(context, state);
   const capacity = fighterCapacity(context, state);
@@ -38,10 +41,10 @@ export function campModel(state: CampaignState, context: CampaignContext, { stat
     roster: state.warband.fighters.map((fighter) => rosterRow(fighter, statuses, state, context)),
     dead: (state.warband.dead ?? []).map((fighter) => deadRow(fighter, statuses, state, context)),
     lastBattle: { number: state.warband.battlesPlayed, team: state.lastAftermath?.fighters.map(({ fighterId }) => fighterId) ?? [] },
-    hires: hireableRecruits(state, context).map((recruit) => hireModel(recruit, capacity, state, context)),
+    hires: hireableRecruits(state, context).map((recruit) => hireModel(recruit, state, context)),
     improvements: rules.improvements().map((improvement) => improvementCard(improvement, improvementTools, state, context)),
     missions: missionsOffered(context, state).map((mission) => missionCard(mission, state, context)),
-    toMissions: { label: "Missions", intent: { type: "goTo", phase: "board" }, enabled: true, reason: null },
+    toMissions: commandAction("Missions", { type: "goTo", phase: "board" }, state, context),
   };
 }
 
@@ -114,42 +117,21 @@ function badgeFor(fighter: Fighter, state: CampaignState, context: CampaignConte
 function healAction(fighter: Fighter, state: CampaignState, context: CampaignContext): ActionModel | null {
   const cost = healCost(context, state, fighter);
   if (cost === null) return null;
-  return fundedAction(`Heal · ${money(cost, context)}`, { type: "heal", fighterId: fighter.id }, cost, state, context);
+  return commandAction(`Heal · ${money(cost, context)}`, { type: "heal", fighterId: fighter.id }, state, context);
 }
 
 function hireableRecruits(state: CampaignState, context: CampaignContext): readonly RecruitType[] {
   return warbandTypeOf(context, state.warband.typeId).recruits.filter((recruit) => recruit.hireable);
 }
 
-function hireModel(recruit: RecruitType, capacity: number, state: CampaignState, context: CampaignContext): HireModel {
-  const cost = hireCost(context, state, recruit);
-  const price = money(cost, context);
-  const label = `Hire · ${price}`;
-  const intent = { type: "hire", recruitId: recruit.id } as const;
-  const full = state.warband.fighters.length >= capacity ? describeRefusal({ code: "rosterFull", capacity }, state, context) : null;
-  const blockedBy = full ?? debtReason(state, context);
-  const action = blockedBy ? { label, intent, enabled: false, reason: blockedBy } : fundedAction(label, intent, cost, state, context);
+function hireModel(recruit: RecruitType, state: CampaignState, context: CampaignContext): HireModel {
+  const price = money(hireCost(context, state, recruit), context);
   const newcomer = newFighter(state.warband, recruit, recruit.name);
+  const action = commandAction(`Hire · ${price}`, { type: "hire", recruitId: recruit.id }, state, context);
   return {
     id: recruit.id,
     price,
     fighter: { ...rosterRow(newcomer, [], state, context), detail: "", badge: null, action, facts: fighterFacts(newcomer, context) },
-  };
-}
-
-/** Why the band can't hire or build while it owes wages, or null when it owes none. */
-function debtReason(state: CampaignState, context: CampaignContext): string | null {
-  const amount = wagesOwed(state.warband.fighters);
-  return amount > 0 ? describeRefusal({ code: "wagesOwed", amount }, state, context) : null;
-}
-
-function fundedAction(label: string, intent: ActionModel["intent"], cost: number, state: CampaignState, context: CampaignContext): ActionModel {
-  const enabled = state.funds >= cost;
-  return {
-    label,
-    intent,
-    enabled,
-    reason: enabled ? null : describeRefusal({ code: "insufficientFunds", cost, balance: state.funds }, state, context),
   };
 }
 
@@ -180,14 +162,7 @@ function improvementCard(improvement: ImprovementDefinition, tools: readonly Imp
     summary: shown?.summary ?? "",
     next: nextLine(status, level, check.nextLevel?.summary ?? null, firstRefusal ? describeRefusal(firstRefusal, state, context) : null),
     upkeepLabel: `Upkeep ${money(current ? rules.improvementUpkeep(state.home, improvement.id) : (shown?.upkeep ?? 0), context)} a mission`,
-    action: improvementAction(
-      improvement,
-      level,
-      check.nextLevel?.cost ?? null,
-      firstRefusal ? describeRefusal(firstRefusal, state, context) : null,
-      state,
-      context,
-    ),
+    action: check.nextLevel && commandAction(`${level === 0 ? "Build" : "Upgrade"} · ${money(check.nextLevel.cost, context)}`, { type: "raise", improvementId: improvement.id }, state, context),
     tearDown: level > 0 ? tearDownModel(improvement, state, context) : null,
     tools: tools.flatMap((tool) => tool(improvement, state, context) ?? []),
   };
@@ -196,7 +171,7 @@ function improvementCard(improvement: ImprovementDefinition, tools: readonly Imp
 function tearDownModel({ id: improvementId }: ImprovementDefinition, state: CampaignState, context: CampaignContext): TearDownModel {
   const salvage = homeRulesOf(context, state).salvage(state.home, improvementId);
   return {
-    action: { label: salvage > 0 ? `Tear down · ${signedMoney(salvage, context)}` : "Tear down", intent: { type: "tearDown", improvementId }, enabled: true, reason: null },
+    action: commandAction(salvage > 0 ? `Tear down · ${signedMoney(salvage, context)}` : "Tear down", { type: "tearDown", improvementId }, state, context),
     warning: lostWith(improvementId, state, context).join(" ") || null,
   };
 }
@@ -231,20 +206,4 @@ function nextLine(status: ImprovementStatus, level: number, nextSummary: string 
   if (status === "locked" || status === "dormant" || status === "building") return blockedBy;
   if (status === "built" && nextSummary) return `Level ${level + 1}: ${nextSummary}`;
   return null;
-}
-
-function improvementAction(
-  improvement: ImprovementDefinition,
-  level: number,
-  cost: number | null,
-  blockedBy: string | null,
-  state: CampaignState,
-  context: CampaignContext,
-): ActionModel | null {
-  if (cost === null) return null;
-  const label = `${level === 0 ? "Build" : "Upgrade"} · ${money(cost, context)}`;
-  const intent = { type: "raise", improvementId: improvement.id } as const;
-  const reason = blockedBy ?? debtReason(state, context);
-  if (reason) return { label, intent, enabled: false, reason };
-  return fundedAction(label, intent, cost, state, context);
 }

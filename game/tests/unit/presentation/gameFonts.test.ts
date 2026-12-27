@@ -1,8 +1,8 @@
 import { globSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { GAME } from "../support/publicFiles";
 
-const GAME = resolve(import.meta.dirname, "../../..");
 /** The one file that names fonts, and says what each is for. */
 const FONTS = "src/presentation/dom/fonts/fonts.css";
 

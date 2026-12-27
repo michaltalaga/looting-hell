@@ -1,3 +1,5 @@
+import { metresFromWay } from "../../../domain/battle/point";
+
 /** A spot on the ground, in metres. */
 export interface Spot {
   readonly x: number;
@@ -14,9 +16,7 @@ export const apart = (a: Spot, b: Spot): number => longOf(a.x - b.x, a.z - b.z);
 
 /** How far a spot is from a line. */
 export function distanceTo({ from, to }: Line, spot: Spot): number {
-  const long = (to.x - from.x) ** 2 + (to.z - from.z) ** 2;
-  const share = long === 0 ? 0 : Math.min(1, Math.max(0, ((spot.x - from.x) * (to.x - from.x) + (spot.z - from.z) * (to.z - from.z)) / long));
-  return longOf(spot.x - from.x - (to.x - from.x) * share, spot.z - from.z - (to.z - from.z) * share);
+  return metresFromWay(spot, from, to);
 }
 
 /** How near two lines come to each other. */

@@ -12,7 +12,8 @@ import { BODIES } from "../../../admin/lootingHell/wardrobe/bodies.ts";
 import type { Figure } from "../../../admin/stage/figure.ts";
 import { GAME_LOOKS } from "../../../src/composition/gameLooks.ts";
 import { standardRuleset } from "../../../src/rules/standard/standardRuleset.ts";
-import { FilesView, MODELS, fileAt, gamePixels, gameRecords } from "./gameFiles.ts";
+import { fileAt } from "../support/publicFiles.ts";
+import { FilesView, MODELS, gamePixels, gameRecords } from "./gameFiles.ts";
 import { piecesFor } from "./wearable.ts";
 
 /** How each collection with models of its own shows a record. */

@@ -1,3 +1,4 @@
+import type { BattleFighter } from "../../../domain/battle/battleState";
 import type { Board } from "../../../domain/battle/board";
 import type { Footprint } from "../../../domain/battle/footprint";
 import { cornersOf, liesBetween, seenFrom, sharesOver } from "../../../domain/battle/footprint";
@@ -74,6 +75,11 @@ export class OpenGround {
       from = to;
     }
     return null;
+  }
+
+  /** Whether somebody's way leads through no narrow place. */
+  isOpenFor({ at, route }: Pick<BattleFighter, "at" | "route">): boolean {
+    return this.narrowAhead(at, route) === null;
   }
 
   /** The shortest way from a spot to the nearest cell that will do, round these people, as straight as it can be; null where none can be got to. */

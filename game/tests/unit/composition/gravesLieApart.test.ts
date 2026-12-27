@@ -1,16 +1,13 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { Matrix, NullEngine, Scene, Vector3 } from "@babylonjs/core";
+import { Matrix, Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { SUNK, turnOf } from "../../../src/presentation/camp/babylon/campModels";
 import { FROM_ITS_MIDDLE, GRAVE_DEEP } from "../../../src/presentation/camp/onFoot/carrying";
 import { BESIDE_GRAVE, BY_STRETCHER } from "../../../src/presentation/camp/onFoot/routes";
 import { CEMETERY_GATE, isInTheWayTo, layCemetery, MARKERS } from "../../../src/presentation/camp/road/cemetery";
 import type { Standing } from "../../../src/presentation/camp/road/ground";
+import { sceneOfModels } from "../support/sceneOfModels";
 
-const PUBLIC = join(import.meta.dirname, "../../../public");
 /** Bare ground left between two graves, at least, in metres. */
 const BARE = 0.05;
 /** What of the gate one could walk into is lower than this, in metres: its roof is over it. */
@@ -26,15 +23,11 @@ interface Covered {
   readonly back: number;
 }
 
-let engine: NullEngine;
-let scene: Scene;
+const { library } = sceneOfModels(afterAll);
 /** The points of each model, off its place on the ground. */
 let shapes: Readonly<Record<string, readonly Vector3[]>>;
 
 beforeAll(async () => {
-  engine = new NullEngine();
-  scene = new Scene(engine);
-  const library = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
   const { cemetery, models: { stretcher } } = campLooks().lookFor("mad-megs-mob");
   shapes = Object.fromEntries(
     await Promise.all(
@@ -49,11 +42,6 @@ beforeAll(async () => {
       }),
     ),
   );
-});
-
-afterAll(() => {
-  scene.dispose();
-  engine.dispose();
 });
 
 const standing = (name: string, { x, z, turn }: Standing) => {

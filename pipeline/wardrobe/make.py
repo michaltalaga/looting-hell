@@ -10,8 +10,8 @@ from pathlib import Path
 HERE = Path(__file__).parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "sculpt")]
 from bodies import BODIES, Body
-from figure import load_rig
-from model import bones_of, write, write_held
+from figure import bones_of, load_rig
+from model import write, write_held
 from pieces import HELD
 
 CLIPS = "clips.glb"

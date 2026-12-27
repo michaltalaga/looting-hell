@@ -192,7 +192,7 @@ describe("a figure dressed from the wardrobe", () => {
 
 describe("pictures to pick a new fighter by", () => {
   it("are taken of a warband's fighter types, and of nothing else", async () => {
-    const pictures = fighterPictures(new FigurePictures(() => ({ engine: new NullEngine(), picture: () => "a picture" }), loader(), FULL.look));
+    const pictures = fighterPictures(new FigurePictures(() => ({ engine: new NullEngine(), picture: () => "a picture", resize: () => undefined }), loader(), FULL.look));
     const hag = { id: "a", name: "Hag", figure: figure("hag") };
     const view = new FakeView("warbands", "mob");
     expect(await pictures.pictureOf("recruits", hag, view)).toBe("a picture");

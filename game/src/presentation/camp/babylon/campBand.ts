@@ -1,5 +1,9 @@
 import { Color3, Matrix, Vector3 } from "@babylonjs/core";
 import type { AssetContainer, Mesh, Scene } from "@babylonjs/core";
+import { eased } from "../../../domain/shares";
+import { HeldModels, socketAt } from "../../battle/babylon/heldModels";
+import { InstanceBatches } from "../../battle/babylon/instanceBatches";
+import { Readied } from "../../battle/babylon/readied";
 import type { HeldPart } from "../../battle/fighterFigure";
 import { fractionOf } from "../../battle/fraction";
 import type { BakedBody, ClipRows } from "../../battle/babylon/bakedBody";
@@ -10,7 +14,6 @@ import { mixInto } from "../../battle/babylon/bodyRows";
 import type { HeldBody } from "../../battle/babylon/bodyRows";
 import type { FighterPose } from "../../battle/babylon/fighterCrowd";
 import type { HeldModel } from "../../battle/babylon/heldModel";
-import { fitMatrix, heldModelOf } from "../../battle/babylon/heldModel";
 import { InstanceBatch } from "../../battle/babylon/instanceBatch";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import { injuryMeshes } from "../../battle/injuredFigure";
@@ -36,7 +39,6 @@ import type { LitterShown } from "./litter";
 import { figureRoom } from "./figureRoom";
 import { layOver } from "./laidOver";
 
-const FLOATS_PER_MATRIX = 16;
 const FLOATS_PER_PLACE = 3;
 /** The pose a figure's hands are closed in round what they hold: the camp's clips leave fingers as this one has them. */
 const HANDS_CLOSED = "idle";
@@ -107,9 +109,6 @@ export interface BandDrawn {
   readonly meshes: readonly Mesh[];
 }
 
-/** One figure doing one thing, ready to be drawn by the graphics card for everybody who does it. */
-type Act = BakedBody | "waiting" | null;
-
 /**
  * Draws the band where it stands about the camp. Each figure doing each thing is baked once and drawn in one go for
  * everybody doing it, so the CPU only moves what they hold. A little of that is done a frame, so the camp never stands still for it.
@@ -121,11 +120,12 @@ export class CampBand implements BandDrawn {
   private readonly library: ModelLibrary;
   private readonly dress: Pick<CampDress, "fighters">;
   private readonly borne: Borne | null;
-  private readonly acts = new Map<string, Act>();
-  private readonly held = new Map<string, HeldModel | "waiting" | null>();
-  private readonly fits = new Map<HeldPart, Matrix>();
+  private readonly still: boolean;
+  /** Each figure doing one thing, ready to be drawn by the graphics card for everybody who does it. */
+  private readonly acts = new Readied<BakedBody>();
+  private readonly held: HeldModels;
   private readonly strides = new Strides();
-  private readonly batches = new Map<Mesh, InstanceBatch>();
+  private readonly batches = new InstanceBatches();
   private readonly shadow: InstanceBatch | null;
   private readonly flows = new Map<string, Flow>();
   private readonly written = new Map<BakedBody, number>();
@@ -140,19 +140,21 @@ export class CampBand implements BandDrawn {
   private posedBefore: ReadonlyMap<string, CampPose> = new Map();
   private time = 0;
 
-  /** `borne`: what anybody may bear here; null where nobody does. */
-  constructor(scene: Scene, library: ModelLibrary, { footSpot, ...dress }: Pick<CampDress, "fighters" | "footSpot">, borne: Borne | null = null) {
+  /** `borne`: what anybody may bear here; null where nobody does. `still`: nobody here ever moves, each held `at` the start of their pose, so no more of their moves is made ready. */
+  constructor(scene: Scene, library: ModelLibrary, { footSpot, ...dress }: Pick<CampDress, "fighters" | "footSpot">, borne: Borne | null = null, still = false) {
     this.borne = borne;
+    this.still = still;
     this.scene = scene;
     this.library = library;
     this.dress = dress;
+    this.held = new HeldModels(library, (mesh) => dress.fighters.held(mesh));
     this.shadow = footSpot && new InstanceBatch(footSpot, { colours: false, settings: false });
   }
 
   /** Who is in the camp now, and the stretchers there: whoever one carries is drawn on it, wherever they are said to be. */
   show(cast: readonly CastMember[], litters: readonly LitterShown[] = []): void {
     this.litters = litters;
-    for (const { model, rope } of litters) for (const each of [model, rope]) this.heldModel(each);
+    for (const { model, rope } of litters) for (const each of [model, rope]) this.held.ask(each);
     this.cast = cast.map((member) => ({ ...member, pose: poseShown(member.pose, member.figure) }));
     for (const { figure, pose, flows } of this.cast) {
       this.makeReady(figure, pose);
@@ -164,7 +166,7 @@ export class CampBand implements BandDrawn {
   makeReady(figure: CampFigure, pose: Pose): void {
     this.act(figure, poseShown(pose, figure).clip);
     for (const { clip } of pose.over ?? []) if (this.has(figure, clip)) this.act(figure, clip);
-    for (const part of this.inPose(figure, poseShown(pose, figure))) this.heldModel(part.model);
+    for (const part of this.inPose(figure, poseShown(pose, figure))) this.held.ask(part.model);
   }
 
   /** A move of a figure, once it is ready: for whoever works out how its steps go. */
@@ -177,17 +179,17 @@ export class CampBand implements BandDrawn {
   /** The room a figure takes in all of these poses together, with what it holds, or `but` its hands; it is waited for until all of its moves and things are at hand, as it would come out too small before, and null for one that can't be shown. */
   roomIn(figure: CampFigure, poses: readonly Pose[], but?: "hands"): Room | null | "waiting" {
     const shown = poses.map((pose) => poseShown(pose, figure));
-    const things = [...new Set(shown.flatMap((pose) => this.inPose(figure, pose)))].map((part) => ({ part, model: this.heldModel(part.model) }));
+    const things = [...new Set(shown.flatMap((pose) => this.inPose(figure, pose)))].map((part) => ({ part, model: this.held.ask(part.model) }));
     if (!this.hasReady(figure, shown.flatMap(movesIn), false) || things.some(({ model }) => model === "waiting")) return "waiting";
-    const holds = things.flatMap(({ part, model }) => (model && model !== "waiting" ? [{ isHeldIn: (pose: Pose) => this.inPose(figure, pose).includes(part), bone: part.bone, corners: model.corners.map((corner) => Vector3.TransformCoordinates(corner, this.fit(part, model))) }] : []));
+    const holds = things.flatMap(({ part, model }) => (model && model !== "waiting" ? [{ isHeldIn: (pose: Pose) => this.inPose(figure, pose).includes(part), bone: part.bone, corners: model.corners.map((corner) => Vector3.TransformCoordinates(corner, this.held.fit(part, model))) }] : []));
     return figureRoom({ show: figure.show, holds, moveOf: (clip) => this.moveOf(figure, clip) }, shown, but);
   }
 
   /** The room that takes which a figure left somewhere of what it held. */
   roomLeft(figure: CampFigure, left: Left): Room {
     return figure.held.flatMap((part) => {
-      const [model, place] = [this.heldModel(part.model), this.leftAt(figure, part, { ...left, height: 0 })];
-      return model && model !== "waiting" && place ? roomOfPoints(model.corners.flatMap((corner) => Vector3.TransformCoordinates(corner, place).asArray())) : [];
+      const [model, place] = [this.held.get(part.model), this.leftAt(figure, part, { ...left, height: 0 })];
+      return model && place ? roomOfPoints(model.corners.flatMap((corner) => Vector3.TransformCoordinates(corner, place).asArray())) : [];
     });
   }
 
@@ -200,16 +202,16 @@ export class CampBand implements BandDrawn {
 
   /** Whether something that is borne is at hand; it is made ready if not. */
   hasBorne(marker: Marker): boolean {
-    return !this.borne || this.heldModel(this.borne[marker].model) !== "waiting";
+    return !this.borne || this.held.ask(this.borne[marker].model) !== "waiting";
   }
 
   /** Whether anyone's figure is still being made ready. */
   get loading(): boolean {
-    return [...this.acts.values(), ...this.held.values()].includes("waiting");
+    return this.acts.coming.length + this.held.coming.length > 0;
   }
 
   get meshes(): readonly Mesh[] {
-    return [...this.batches.keys()];
+    return this.batches.meshes;
   }
 
   get poses(): readonly CampPose[] {
@@ -227,15 +229,15 @@ export class CampBand implements BandDrawn {
   endOfHeld(id: string): Vector3 | null {
     const pose = this.posedBy.get(id);
     const things = pose?.held.flatMap((part) => {
-      const [model, socket] = [this.heldModel(part.model), pose.body.sockets.get(part.bone)];
-      return model && model !== "waiting" && socket ? [{ part, model, socket }] : [];
+      const [model, socket] = [this.held.get(part.model), pose.body.sockets.get(part.bone)];
+      return model && socket ? [{ part, model, socket }] : [];
     }) ?? [];
     const longest = things.toSorted((one, other) => other.model.length - one.model.length)[0];
     if (!pose || !longest) return null;
     const { part, model, socket } = longest;
-    const inHand = this.inHand(part, model, socket, pose);
+    const inHand = this.held.inHand(part, model, socket, pose.row, pose.placement);
     const bottom = Math.min(...model.corners.map(({ y }) => y));
-    const hand = Vector3.TransformCoordinates(Vector3.Zero(), socketAt(socket, pose));
+    const hand = Vector3.TransformCoordinates(Vector3.Zero(), socketAt(socket, pose.row, pose.placement));
     const [low, high] = [bottom, bottom + model.length].map((y) => Vector3.TransformCoordinates(new Vector3(0, y, 0), inHand)) as [Vector3, Vector3];
     return Vector3.Distance(low, hand) > Vector3.Distance(high, hand) ? low : high;
   }
@@ -266,7 +268,7 @@ export class CampBand implements BandDrawn {
     this.posed = [];
     this.written.clear();
     this.shadow?.begin();
-    for (const batch of this.batches.values()) batch.begin();
+    this.batches.begin();
     this.posedBefore = this.posedBy;
     const posedBy = this.posedBy = new Map<string, CampPose>();
     const drawn = (member: CastMember, place = onTheGround(member)) => {
@@ -285,7 +287,7 @@ export class CampBand implements BandDrawn {
       if (rider) drawn(rider, place ? ON_LITTER.multiply(place) : onTheGround(rider));
     }
     this.shadow?.finish();
-    for (const batch of this.batches.values()) batch.finish();
+    this.batches.finish();
   }
 
   /** Draws somebody, and says how they are held. */
@@ -360,7 +362,7 @@ export class CampBand implements BandDrawn {
     const held = body.rows.read(this.rowOf(member, body, flow.from ? flow.since : undefined));
     layOver(held, body, pose, (clip) => this.moveOf(figure, clip), armSwingOf(id));
     const gone = (this.time - flow.since) / FLOWS;
-    if (flow.from && gone < 1) mixInto(held, flow.from, 1 - gone * gone * (3 - 2 * gone));
+    if (flow.from && gone < 1) mixInto(held, flow.from, 1 - eased(gone));
     flow.last = held;
     return { body: standing, row: standing.rows.write(spare, held) };
   }
@@ -381,10 +383,10 @@ export class CampBand implements BandDrawn {
 
   /** Draws a thing where it is, going by where it would be in the hand. */
   private drawIn(part: HeldPart, { body, row, place, light }: Holder, where: (inHand: Matrix, model: HeldModel) => Matrix): void {
-    const model = this.heldModel(part.model);
+    const model = this.held.get(part.model);
     const socket = body.sockets.get(part.bone);
-    if (!model || model === "waiting" || !socket) return;
-    const there = where(this.inHand(part, model, socket, { row, placement: place }), model);
+    if (!model || !socket) return;
+    const there = where(this.held.inHand(part, model, socket, row, place), model);
     for (const mesh of model.meshes) this.batch(mesh.mesh, false).add(mesh.local.multiply(there).multiply(mesh.worldInverse), light);
   }
 
@@ -400,21 +402,14 @@ export class CampBand implements BandDrawn {
 
   /** Where a thing is that a figure left somewhere; null while the move it was left in isn't at hand. */
   private leftAt(figure: CampFigure, part: HeldPart, left: Left & { readonly height: number }): Matrix | null {
-    const [move, model] = [this.moveOf(figure, left.clip), this.heldModel(part.model)];
+    const [move, model] = [this.moveOf(figure, left.clip), this.held.get(part.model)];
     const socket = move?.body.sockets.get(part.bone);
-    if (!move || !socket || !model || model === "waiting") return null;
-    return this.inHand(part, model, socket, { row: Math.round(heldAt([move.rows], left.at)), placement: onTheGround({ ...left, pose: POSES.stand }) });
-  }
-
-  /** Where a thing somebody holds is. */
-  private inHand(part: HeldPart, model: HeldModel, socket: Float32Array, pose: Pick<CampPose, "row" | "placement">): Matrix {
-    return this.fit(part, model).multiply(socketAt(socket, pose));
+    if (!move || !socket || !model) return null;
+    return this.held.inHand(part, model, socket, Math.round(heldAt([move.rows], left.at)), onTheGround({ ...left, pose: POSES.stand }));
   }
 
   private drawThing(model: string, place: Matrix): void {
-    const thing = this.heldModel(model);
-    if (!thing || thing === "waiting") return;
-    for (const { mesh, local, worldInverse } of thing.meshes) this.batch(mesh, false).add(local.multiply(MIRRORED).multiply(place).multiply(worldInverse), Color3.White());
+    for (const { mesh, local, worldInverse } of this.held.get(model)?.meshes ?? []) this.batch(mesh, false).add(local.multiply(MIRRORED).multiply(place).multiply(worldInverse), Color3.White());
   }
 
   /** Whether a figure can do this at all. */
@@ -423,23 +418,17 @@ export class CampBand implements BandDrawn {
   }
 
   /** A figure doing one thing: asked for the first time, it starts to load. */
-  private act(figure: CampFigure, clip: string): Act {
-    const key = `${figure.body} ${clip}`;
-    const found = this.acts.get(key);
-    if (found !== undefined) return found;
-    this.acts.set(key, "waiting");
-    void this.readied(figure, clip, key);
-    return "waiting";
-  }
-
-  private async readied(figure: CampFigure, clip: string, key: string): Promise<void> {
-    try {
-      const [container, lent] = await Promise.all([this.library.get(figure.body), OWN_CLIPS.has(clip) || !figure.campClips ? null : this.library.get(figure.campClips)]);
-      this.acts.set(key, await this.work.add(key, this.baked(figure, container, clip, lent)));
-    } catch (error) {
-      console.warn(`${key} couldn't be drawn`, error);
-      this.acts.set(key, null);
-    }
+  private act(figure: CampFigure, clip: string): BakedBody | "waiting" | null {
+    const name = `${figure.body} ${clip}`;
+    return this.acts.ask(name, async () => {
+      try {
+        const [container, lent] = await Promise.all([this.library.get(figure.body), OWN_CLIPS.has(clip) || !figure.campClips ? null : this.library.get(figure.campClips)]);
+        return await this.work.add(name, this.baked(figure, container, clip, lent));
+      } catch (error) {
+        console.warn(`${name} couldn't be drawn`, error);
+        throw error;
+      }
+    });
   }
 
   private *baked(figure: CampFigure, container: AssetContainer, clip: string, lent: AssetContainer | null): Steps<BakedBody> {
@@ -448,7 +437,8 @@ export class CampBand implements BandDrawn {
       lent: lent && { groups: lent.animationGroups, after: HANDS_CLOSED },
       rates: RATES,
       leftOut: injuryMeshes(figure),
-      spare: stands ? FLOWING : 0,
+      spare: stands && !this.still ? FLOWING : 0,
+      still: this.still,
     });
     for (const { mesh } of body.parts) {
       // The same figure doing something else is drawn with instances of its own.
@@ -458,38 +448,13 @@ export class CampBand implements BandDrawn {
     return body;
   }
 
-  private heldModel(url: string): HeldModel | "waiting" | null {
-    const found = this.held.get(url);
-    if (found !== undefined) return found;
-    this.held.set(url, "waiting");
-    void this.library.get(url).then(
-      (container) => this.held.set(url, heldModelOf(container, (mesh) => this.dress.fighters.held(mesh))),
-      () => this.held.set(url, null),
-    );
-    return "waiting";
-  }
-
-  private fit(part: HeldPart, model: HeldModel): Matrix {
-    const found = this.fits.get(part) ?? fitMatrix(part, model.length);
-    this.fits.set(part, found);
-    return found;
-  }
-
   private batch(mesh: Mesh, animated: boolean): InstanceBatch {
-    const found = this.batches.get(mesh) ?? new InstanceBatch(mesh, { colours: true, settings: animated });
-    if (!this.batches.has(mesh)) {
-      this.batches.set(mesh, found);
-      found.begin();
-    }
-    return found;
+    return this.batches.of(mesh, { colours: true, settings: animated });
   }
 }
 
 /** Where somebody is who stands, sits or lies where they are said to. */
 const onTheGround = ({ x, z, turn, height, pose }: Pick<CastMember, "x" | "z" | "turn" | "height" | "pose">): Matrix => Matrix.RotationY(turnOf(turn)).multiply(Matrix.Translation(x, height + pose.raised, z));
-
-/** Where the bone that holds something is, of somebody held in this row. */
-const socketAt = (socket: Float32Array, { row, placement }: Pick<CampPose, "row" | "placement">): Matrix => Matrix.FromArray(socket, row * FLOATS_PER_MATRIX).multiply(placement);
 
 /** What a pose is a move of: held still, a clip is another move than played. */
 const moveIn = ({ clip, at }: Pose): string => `${clip} ${at === undefined ? "played" : "held"}`;

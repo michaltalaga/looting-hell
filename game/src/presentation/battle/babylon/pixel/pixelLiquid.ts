@@ -1,4 +1,6 @@
+import { Color3 } from "@babylonjs/core";
 import type { LiquidKind } from "../../../../domain/model/battlefield";
+import { glslColour } from "../glsl";
 import { LIQUID_LOOKS } from "../liquid/liquidLooks";
 import { LIE, RUN } from "../liquid/liquidSheet";
 import { alphaOf, KIND, LIGHT_GLSL, OKLAB_GLSL, SOLID_VERTEX } from "./pixelShaders";
@@ -24,7 +26,7 @@ const VERTEX = SOLID_VERTEX.replace("varying vec2 vUv;", `varying vec2 vUv;\natt
 /** The shaders of a liquid in flat tones: darker the deeper, streaks and froth drifting along it in jumps, its bank wet. */
 export function pixelLiquid(kind: LiquidKind, texelsPerMetre: number): { readonly vertexSource: string; readonly fragmentSource: string } {
   const { speed, frothy } = LIQUID_LOOKS[kind];
-  const [deep, middle, shallow, light, froth] = COLOURS[kind].map(glslColour);
+  const [deep, middle, shallow, light, froth] = COLOURS[kind].map((hex) => glslColour(Color3.FromHexString(hex)));
   const fragmentSource = `
 varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv; varying vec4 vLie; varying vec3 vRun;
 ${OKLAB_GLSL}
@@ -86,10 +88,4 @@ void main() {
   gl_FragColor = vec4(fromLab(underNight(toLab(colour), lampSteps(vAt, checker - 0.5))), falls ? ${alphaOf(KIND.cliff)} : ${alphaOf(KIND.ground)});
 }`;
   return { vertexSource: VERTEX, fragmentSource };
-}
-
-/** A colour (`#rrggbb`) as GLSL. */
-function glslColour(hex: string): string {
-  const parts = [1, 3, 5].map((from) => (Number.parseInt(hex.slice(from, from + 2), 16) / 255).toFixed(4));
-  return `vec3(${parts.join(", ")})`;
 }

@@ -1,5 +1,6 @@
 import type { IncomingMessage } from "node:http";
-import type { Json } from "../json.ts";
+import { isJsonObject } from "../json.ts";
+import type { Json, JsonObject } from "../json.ts";
 
 /** A request bigger than this is a mistake, not content. */
 const MAX_BODY_BYTES = 1_000_000;
@@ -25,3 +26,12 @@ export function parsedJson(body: string): Json | undefined {
     return undefined;
   }
 }
+
+/** An order to make something: a body that says what from, as `from`, or null when it isn't one. */
+export function orderIn(body: string): (JsonObject & { readonly from: Json }) | null {
+  const order = parsedJson(body);
+  return isJsonObject(order) && order["from"] !== undefined ? { ...order, from: order["from"] } : null;
+}
+
+/** What a page is told whose body is no such order. */
+export const NO_ORDER = { error: "The body must be JSON with what to make it from, as `from`" };

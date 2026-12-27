@@ -20,8 +20,12 @@ const LAYOUTS = { open: OPEN_LAYOUT, street: STREET_LAYOUT, square: SQUARE_LAYOU
 /** The ways of placing props terrain types may name. */
 const PLACEMENTS = { scatter, rows, edges, clusters, across };
 
+/** A layout, and a way of placing, that a terrain type may name. */
+export type LayoutName = keyof typeof LAYOUTS;
+export type PlacementName = keyof typeof PLACEMENTS;
+
 /** How many more pieces each of them puts down on larger ground. */
-const GROWTHS: Readonly<Record<keyof typeof PLACEMENTS, Growth>> = { scatter: BY_AREA, clusters: BY_AREA, rows: BY_ROW, edges: BY_RIM, across: BY_WIDTH };
+const GROWTHS: Readonly<Record<PlacementName, Growth>> = { scatter: BY_AREA, clusters: BY_AREA, rows: BY_ROW, edges: BY_RIM, across: BY_WIDTH };
 
 /** The cells a board is fought on: the same ones its ways across are found in while it is made. */
 export const gridOf = (board: Pick<Board, "width" | "depth" | "obstacles"> & Partial<Pick<Board, "floors" | "stairs">>): GridSpace => new HexSpace(board);
@@ -29,9 +33,14 @@ export const gridOf = (board: Pick<Board, "width" | "depth" | "obstacles"> & Par
 /** What every board is made with: what stands on it fits its cells, and there are always ways across. */
 const MAKERS: BoardMakers = { layouts: LAYOUTS, placements: PLACEMENTS, requirements: [waysAcross(gridOf)], seatingOf: (size) => new HexSeating(new HexLattice(size)) };
 
+/** What is wrong with this content, by what the game can make boards of. */
+export function problemsOfBattlefield(battlefield: BattlefieldContent): readonly string[] {
+  return battlefieldProblems(battlefield, new Set(Object.keys(LAYOUTS)), new Set(Object.keys(PLACEMENTS)));
+}
+
 /** What makes boards from this content, or what is wrong with it: every battle's boards are made the same way. */
 export function boardsOf(battlefield: BattlefieldContent): { readonly generator: BoardGenerator } | { readonly problems: readonly string[] } {
-  const problems = battlefieldProblems(battlefield, new Set(Object.keys(LAYOUTS)), new Set(Object.keys(PLACEMENTS)));
+  const problems = problemsOfBattlefield(battlefield);
   return problems.length > 0 ? { problems } : { generator: new LayoutBoardGenerator(MAKERS) };
 }
 
@@ -39,8 +48,8 @@ export function boardsOf(battlefield: BattlefieldContent): { readonly generator:
 export function inSize(terrain: TerrainType, size: FieldSize | undefined): TerrainType {
   if (!size) return terrain;
   const room = roomForHexes(size);
-  const { rowsAlong } = LAYOUTS[terrain.layout as keyof typeof LAYOUTS].plan(room);
-  return grownTerrain(terrain, room, ({ place }) => GROWTHS[place as keyof typeof PLACEMENTS](terrain.size, room, rowsAlong));
+  const { rowsAlong } = LAYOUTS[terrain.layout as LayoutName].plan(room);
+  return grownTerrain(terrain, room, ({ place }) => GROWTHS[place as PlacementName](terrain.size, room, rowsAlong));
 }
 
 /** The theme's battlefield content and what makes its boards, once checked. */
