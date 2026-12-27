@@ -298,21 +298,21 @@ describe("ways across a board", () => {
     const draft = (...obstacles: Obstacle[]): BoardDraft => ({ width: 20, depth: 20, plan: OPEN_LAYOUT.plan({ width: 20, depth: 20 }), obstacles });
 
     it("one that closes a lane is refused, though others stay open, and one that leaves a gap in it isn't", () => {
-      expect(keepsWays(draft(), obstacle(0, 9, 8, 11))).toBe(false);
-      expect(keepsWays(draft(), obstacle(0, 9, 3, 11))).toBe(true);
+      expect(keepsWays(draft(), [obstacle(0, 9, 8, 11)])).toBe(false);
+      expect(keepsWays(draft(), [obstacle(0, 9, 3, 11)])).toBe(true);
     });
 
     it("one that closes the last gap between others is refused", () => {
       const wall = [obstacle(0, 9, 3, 11)];
-      expect(keepsWays(draft(...wall), obstacle(3, 9, 7, 11))).toBe(false);
+      expect(keepsWays(draft(...wall), [obstacle(3, 9, 7, 11)])).toBe(false);
     });
 
     it("one that walls in a corner is refused", () => {
-      expect(keepsWays(draft(obstacle(0, 13, 4, 14)), obstacle(3, 14, 4, 20))).toBe(false);
+      expect(keepsWays(draft(obstacle(0, 13, 4, 14)), [obstacle(3, 14, 4, 20)])).toBe(false);
     });
 
     it("one that can be walked over never is", () => {
-      expect(keepsWays(draft(), obstacle(0, 9, 20, 11, false))).toBe(true);
+      expect(keepsWays(draft(), [obstacle(0, 9, 20, 11, false)])).toBe(true);
     });
   });
 });

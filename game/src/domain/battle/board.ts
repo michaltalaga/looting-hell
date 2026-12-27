@@ -1,4 +1,4 @@
-import type { Cover, Mood, PropDefinition, Soil } from "../model/battlefield";
+import type { Cover, Mood, PropDefinition, PropFooting, Soil, WallPart } from "../model/battlefield";
 import type { Footprint } from "./footprint";
 import { spotOf } from "./footprint";
 import type { Area, Point } from "./point";
@@ -12,7 +12,13 @@ export interface SceneryPiece {
   readonly turn: number;
 }
 
-/** What a piece of scenery means to the rules: the ground it takes, and how it blocks. */
+/** Names one door of a board. */
+export type DoorId = string;
+
+/** The part of a house's walls something is. A door has a name, as it is opened and closed. */
+export type HouseWall = { readonly kind: "wall" | "window" } | { readonly kind: "door"; readonly id: DoorId };
+
+/** What a piece of scenery, or a part of one, means to the rules: the ground it takes, and how it blocks. */
 export interface Obstacle {
   /** All the ground under it, a tree's crown too. */
   readonly footprint: Footprint;
@@ -20,6 +26,8 @@ export interface Obstacle {
   readonly footing: Footprint | null;
   readonly height: number;
   readonly cover: Cover;
+  /** Which part of a house's walls it is, where it is one: its front is the outer side. */
+  readonly wall?: HouseWall;
 }
 
 /** A patch of ground of another kind, such as a road. The view decides how each kind looks. */
@@ -41,16 +49,29 @@ export interface Board {
   readonly mood: Mood;
   readonly surfaces: readonly Surface[];
   readonly pieces: readonly SceneryPiece[];
-  /** What each piece means to the rules, in the same order as the pieces. */
+  /** What the pieces mean to the rules, in their order: each is one, but a house one for every part of its walls. */
   readonly obstacles: readonly Obstacle[];
   /** Where each side sets up, in side order. */
   readonly deployment: readonly Area[];
 }
 
-/** What a prop standing here means to the rules. */
-export function obstacleOf({ size, footing, cover, blocksMovement }: PropDefinition, at: Point, turn: number): Obstacle {
-  const { width, depth, right, front } = footing ?? { ...size, right: 0, front: 0 };
-  // Seen from its front, a thing's right is toward its -X.
-  const stands: Footprint = { at: spotOf({ at, turn }, -right, front), width, depth, turn };
-  return { footprint: { at, width: size.width, depth: size.depth, turn }, footing: blocksMovement ? stands : null, height: size.height, cover };
+/** What a prop standing here means to the rules. `piece`, its place among the board's pieces, names its doors. */
+export function obstaclesOf(prop: PropDefinition, at: Point, turn: number, piece: number): readonly Obstacle[] {
+  const { size: { width, depth, height }, footing, house, cover, blocksMovement } = prop;
+  if (!house) return [{ footprint: groundOf(prop, at, turn), footing: blocksMovement ? groundUnder(footing ?? { width, depth, right: 0, front: 0 }, { at, turn }) : null, height, cover }];
+  return house.walls.map((part, index): Obstacle => {
+    const footprint = groundUnder(part, { at, turn });
+    // Whoever comes to a door walks through it.
+    return part.kind === "door" ? { footprint, footing: null, height, cover, wall: { kind: "door", id: `${piece}-${index}` } } : { footprint, footing: footprint, height, cover, wall: { kind: part.kind } };
+  });
+}
+
+/** All the ground a prop standing here covers. */
+export function groundOf({ size }: PropDefinition, at: Point, turn: number): Footprint {
+  return { at, width: size.width, depth: size.depth, turn };
+}
+
+/** The ground one part of a prop stands on. Seen from its front, a thing's right is toward its -X. */
+function groundUnder({ width, depth, right, front, turn: by = 0 }: PropFooting & Partial<Pick<WallPart, "turn">>, { at, turn }: Pick<Footprint, "at" | "turn">): Footprint {
+  return { at: spotOf({ at, turn }, -right, front), width, depth, turn: turn + by };
 }

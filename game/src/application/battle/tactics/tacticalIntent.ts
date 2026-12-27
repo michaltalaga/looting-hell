@@ -16,6 +16,8 @@ export type TacticalIntent =
   | { readonly type: "pointAtCell"; readonly at: Point }
   // A click on a fighter on the board: one's own is chosen, an enemy is attacked.
   | { readonly type: "pointAtFighter"; readonly fighterId: string; readonly add?: boolean }
+  // A click on a door: one of those picked goes to open or close it, or the one acting does.
+  | { readonly type: "pointAtDoor"; readonly doorId: string }
   | { readonly type: "endActivation" }
   | { readonly type: "retreat" }
   // Whoever makes the game picks how the battle ends, and ends it so.

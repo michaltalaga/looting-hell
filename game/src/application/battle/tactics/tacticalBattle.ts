@@ -230,6 +230,9 @@ export class TacticalBattle {
       case "pointAtFighter":
         this.pointAtFighter(intent.fighterId, intent.add);
         break;
+      case "pointAtDoor":
+        this.dispatch({ type: "useDoor", sideId: this.deps.sideId, fighterIds: [...this.picked], doorId: intent.doorId });
+        break;
       case "endActivation":
         this.dispatch({ type: "endActivation", sideId: this.deps.sideId });
         break;

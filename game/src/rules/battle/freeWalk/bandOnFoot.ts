@@ -75,7 +75,7 @@ export class BandOnFoot implements FreeWalk {
   }
 
   cellsFor(battle: BattleState, fighterIds: readonly BattleFighterId[]): ReadonlyMap<BattleFighterId, Point> {
-    return takenCells(battle.fighters, fighterIds, this.space, this.ground);
+    return takenCells(battle.fighters, fighterIds, this.space.withOpen(battle.openDoors ?? []), this.ground);
   }
 
   /** Whoever is held up in a crowd for good makes do with the nearest cell that nobody has. */

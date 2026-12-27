@@ -46,6 +46,12 @@ export class HexSeating implements Seating {
     return [...nearest, ...nextBest].map(({ seat }) => seat);
   }
 
+  seatsJoining(ground: Footprint, openings: readonly Footprint[]): readonly Footprint[] {
+    const away = ({ at }: Footprint) => Math.hypot(at.x - ground.at.x, at.z - ground.at.z);
+    const joins = ({ at }: Footprint) => openings.every((opening) => this.lattice.joinsAt({ ...opening, at: { x: opening.at.x + at.x - ground.at.x, z: opening.at.z + at.z - ground.at.z } }));
+    return this.placesIn(this.lattice.axialAt(ground.at)).map((at) => ({ ...ground, at })).filter(joins).toSorted((one, other) => away(one) - away(other));
+  }
+
   /** The middle of a hex, then the middles of its sides, then its corners: where a thing stands on one hex, or evenly on two or three. */
   private placesIn(hex: Axial): readonly Point[] {
     const corners = this.lattice.cornersOf(hex);

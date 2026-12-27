@@ -1,6 +1,6 @@
 import type { Stats } from "../model/stats";
 import type { Blow } from "./blow";
-import type { Board } from "./board";
+import type { Board, DoorId } from "./board";
 import type { Gait } from "./pace";
 import type { Point } from "./point";
 
@@ -42,6 +42,8 @@ export interface BattleState {
   readonly board: Board;
   readonly sides: readonly BattleSide[];
   readonly fighters: readonly BattleFighter[];
+  /** The doors of its houses that stand open; none: all are closed. */
+  readonly openDoors?: readonly DoorId[];
   /** Who has gone down, in the order they fell; none: nobody has since the battle opened. */
   readonly fallen?: readonly BattleFighterId[];
   /** Seconds of battle played so far. */

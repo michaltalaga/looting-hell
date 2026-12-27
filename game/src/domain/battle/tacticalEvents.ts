@@ -1,8 +1,9 @@
 import type { WentBack } from "../steps";
 import type { BattleFighterId, SideId } from "./battleState";
+import type { DoorId } from "./board";
 import type { Point } from "./point";
 import type { TacticalRefusal } from "./tacticalRefusal";
-import type { TacticalState } from "./tacticalState";
+import type { DoorErrand, TacticalState } from "./tacticalState";
 
 /** What a strike came to. */
 export type StrikeResult = "missed" | "wounded";
@@ -34,8 +35,8 @@ export type TacticalFact =
   // These two are only in saved games: until 27 December 2026 the player set their fighters down by hand, and then began the battle.
   | { readonly type: "deployed"; readonly fighterId: BattleFighterId; readonly at: Point }
   | { readonly type: "battleStarted" }
-  /** While the side walked about freely, these set out, to attack this enemy or only to get somewhere. */
-  | { readonly type: "sent"; readonly ways: readonly Way[]; readonly targetId: BattleFighterId | null }
+  /** While the side walked about freely, these set out, to attack this enemy, to see to this door, or only to get somewhere. */
+  | { readonly type: "sent"; readonly ways: readonly Way[]; readonly targetId: BattleFighterId | null; readonly errand?: DoorErrand }
   /** Those still on their way had come this far: noted before anything that the way itself doesn't lead to. */
   | { readonly type: "cameThisFar"; readonly places: readonly Place[] }
   /** The two sides meet: these know of it from now on, and everybody takes these cells. */
@@ -50,6 +51,8 @@ export type TacticalFact =
   | { readonly type: "activated"; readonly fighterId: BattleFighterId; readonly isFree?: boolean }
   /** A fighter set out through these cells, the last the one it stops on. */
   | { readonly type: "walked"; readonly fighterId: BattleFighterId; readonly steps: number; readonly route: readonly Point[] }
+  /** Somebody opened a door, or closed it: turned to it this way, or only on their way through. */
+  | { readonly type: "doorOpened" | "doorClosed"; readonly doorId: DoorId; readonly by: BattleFighterId; readonly facing?: Point }
   // A strike began. What it came to is announced as `struck` once its blow lands.
   | { readonly type: "swung"; readonly attackerId: BattleFighterId; readonly defenderId: BattleFighterId; readonly weaponId: string }
   | { readonly type: "struck"; readonly attackerId: BattleFighterId; readonly defenderId: BattleFighterId; readonly weaponId: string; readonly result: StrikeResult; readonly wounds: number }

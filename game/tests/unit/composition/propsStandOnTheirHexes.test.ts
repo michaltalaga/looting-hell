@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { obstacleOf } from "../../../src/domain/battle/board";
+import { obstaclesOf } from "../../../src/domain/battle/board";
 import { seenFrom } from "../../../src/domain/battle/footprint";
 import type { Point } from "../../../src/domain/battle/point";
 import type { PropDefinition } from "../../../src/domain/model/battlefield";
@@ -110,7 +110,7 @@ const ROOM = Array.from({ length: 81 }, (_, index) => ({ x: ((index % 9) - 4) * 
 
 /** Hexes a prop closes though nothing of it is there, and hexes it leaves open though a fighter there would stand in it, each with how much of that room it fills. */
 function wrongs(prop: PropDefinition, stood: Stood, turn: number): readonly string[] {
-  const { footing } = obstacleOf(prop, MIDDLE, turn);
+  const [{ footing } = { footing: null }] = obstaclesOf(prop, MIDDLE, turn, 0);
   const seat = seating.seats(footing!)[0]!;
   const at = { x: MIDDLE.x + seat.at.x - footing!.at.x, z: MIDDLE.z + seat.at.z - footing!.at.z };
   const closed = new Set(lattice.under(seat).map(({ q, r }) => `${q} ${r}`));

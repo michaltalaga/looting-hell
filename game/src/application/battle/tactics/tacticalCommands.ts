@@ -2,6 +2,9 @@ import { applyTacticalEvent, applyTacticalEvents } from "../../../domain/battle/
 import type { BattleFighter, SideId } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
 import { swinging } from "../../../domain/battle/blow";
+import type { Door } from "../../../domain/battle/doors";
+import { findDoor, isAtDoor, isDoorOpen, isDoorwayFree, turning } from "../../../domain/battle/doors";
+import { distanceTo } from "../../../domain/battle/footprint";
 import type { FreeWalk } from "../../../domain/battle/ports/freeWalk";
 import type { Playback } from "../../../domain/battle/ports/playback";
 import type { TacticalKnowledge } from "../../../domain/battle/ports/tacticalRules";
@@ -9,7 +12,7 @@ import type { Point } from "../../../domain/battle/point";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalFact, Way } from "../../../domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
-import type { TacticalState } from "../../../domain/battle/tacticalState";
+import type { DoorErrand, TacticalState } from "../../../domain/battle/tacticalState";
 import { isInFight } from "../../../domain/battle/tacticalState";
 import { bestStrike, weaponsReaching } from "../../../domain/battle/strikes";
 import { enemiesWithinReach, walksOf } from "../../../domain/battle/walks";
@@ -44,6 +47,8 @@ export function handleTacticalCommand(state: TacticalState, command: TacticalCom
       return send(state, command, context);
     case "attack":
       return attack(state, command, context);
+    case "useDoor":
+      return useDoor(state, command, context);
     case "activate":
       return activate(state, command, context);
     case "walk":
@@ -77,10 +82,32 @@ function attack(state: TacticalState, { sideId, fighterIds, targetId }: Extract<
   return setOut(state, context.walk.waysWhere(state.battle, fighterIds, reaches), targetId);
 }
 
+/** Opens or closes a door: at once in a fight, by the one acting beside it; else whoever of these is nearest goes there and does it. */
+function useDoor(state: TacticalState, { sideId, fighterIds, doorId }: Extract<TacticalCommand, { type: "useDoor" }>, context: TacticalContext): TacticalOutcome {
+  const door = findDoor(state.battle, doorId);
+  if (!door) return refused({ code: "unknownDoor", doorId });
+  if (state.phase === "fighting") return turnDoor(state, sideId, door, context);
+  const problem = walkingProblem(state, sideId, fighterIds);
+  if (problem) return refused(problem);
+  const metres = ({ at }: BattleFighter) => distanceTo(door.ground, at);
+  const [nearest] = state.battle.fighters.filter(({ id }) => fighterIds.includes(id)).toSorted((one, other) => metres(one) - metres(other));
+  const ways = nearest ? context.walk.waysWhere(state.battle, [nearest.id], (_, cell) => isAtDoor(door, cell, context.space)) : [];
+  return setOut(state, ways, null, { doorId, opens: !isDoorOpen(state.battle, door) });
+}
+
+function turnDoor(state: TacticalState, sideId: SideId, door: Door, context: TacticalContext): TacticalOutcome {
+  const acting = actingFighter(state, sideId, state.activation?.fighterId ?? "", context);
+  if (!acting.ok) return refused(acting.refusal);
+  if (acting.struck) return refused({ code: "alreadyStruck" });
+  if (!isAtDoor(door, acting.fighter.at, context.space)) return refused({ code: "notAtDoor" });
+  if (isDoorOpen(state.battle, door) && !isDoorwayFree(door, state.battle)) return refused({ code: "doorwayTaken" });
+  return accepted(state, turning(door, acting.fighter, state.battle));
+}
+
 /** Those who have a way are on it now; the others stay where they are. */
-function setOut(state: TacticalState, ways: readonly Way[], targetId: string | null): TacticalOutcome {
+function setOut(state: TacticalState, ways: readonly Way[], targetId: string | null, errand?: DoorErrand): TacticalOutcome {
   if (ways.length === 0) return refused({ code: "nobodySent" });
-  const outcome = accepted(state, { type: "sent", ways, targetId });
+  const outcome = accepted(state, { type: "sent", ways, targetId, ...(errand ? { errand } : {}) });
   const routes = new Map(ways.map(({ fighterId, route }) => [fighterId, route]));
   const fighters = state.battle.fighters.map((fighter) => ({ ...fighter, route: routes.get(fighter.id) ?? fighter.route }));
   return { ...outcome, state: { ...outcome.state, battle: { ...state.battle, fighters } } };

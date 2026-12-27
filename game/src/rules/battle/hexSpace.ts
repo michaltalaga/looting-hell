@@ -1,13 +1,12 @@
-import type { Board } from "../../domain/battle/board";
+import type { Board, DoorId } from "../../domain/battle/board";
 import type { Footprint } from "../../domain/battle/footprint";
-import { covers, liesBetween, passesWithin } from "../../domain/battle/footprint";
+import { passesWithin } from "../../domain/battle/footprint";
 import type { GridSpace, Walk, WalkLimits } from "../../domain/battle/ports/gridSpace";
 import type { Point } from "../../domain/battle/point";
 import type { Axial } from "./hexLattice";
 import { HexLattice } from "./hexLattice";
+import { Sightlines } from "./sightlines";
 
-/** Scenery at least this tall, in metres, with heavy cover, hides what is behind it. */
-const SIGHT_HEIGHT = 1.4;
 /** A step from one hex to the next comes no nearer than this to something standing between them, in metres: turned sideways, a fighter just gets by. */
 const PAST_THINGS = 0.2;
 
@@ -25,11 +24,16 @@ export class HexSpace implements GridSpace {
   private readonly barred: ReadonlySet<string>;
   /** The hexes one can step to from each, found once for each as it is first asked for. */
   private readonly nextTo = new Map<number, readonly number[]>();
-  private readonly screens: readonly Footprint[];
+  private readonly board: Pick<Board, "obstacles">;
+  /** What is hidden from where while no door is open. */
+  private readonly sightlines: Sightlines;
+  /** The grid as it was last asked for with some doors open, which it is until one moves. */
+  private lastOpen: { readonly doors: string; readonly space: GridSpace } | null = null;
 
   constructor(board: Pick<Board, "width" | "depth" | "obstacles">, size?: number) {
     this.lattice = new HexLattice(board, size);
-    this.screens = board.obstacles.filter((obstacle) => obstacle.cover === "heavy" && obstacle.height >= SIGHT_HEIGHT).map((obstacle) => obstacle.footprint);
+    this.board = board;
+    this.sightlines = new Sightlines(board, []);
     this.open = new Uint8Array(this.lattice.count).fill(1);
     const footings = board.obstacles.flatMap(({ footing }) => footing ?? []);
     for (const index of footings.flatMap((footing) => this.lattice.under(footing)).map((hex) => this.lattice.indexOf(hex))) if (index !== null) this.open[index] = 0;
@@ -71,8 +75,21 @@ export class HexSpace implements GridSpace {
   }
 
   canSee(from: Point, to: Point): boolean {
-    // Whoever stands under a tree's crown sees out of it, and is seen.
-    return !this.screens.some((screen) => liesBetween(screen, from, to) && !covers(screen, from) && !covers(screen, to));
+    return this.sightlines.canSee(from, to);
+  }
+
+  touches(one: Point, other: Point): boolean {
+    return this.distance(one, other) <= 1 && !this.sightlines.isWalledOff(one, other);
+  }
+
+  withOpen(doors: readonly DoorId[]): GridSpace {
+    const named = doors.join(" ");
+    if (this.lastOpen?.doors !== named) {
+      // The same grid in all but what hides what, as a door bars nobody's way.
+      const space = Object.assign(Object.create(this) as HexSpace, { sightlines: new Sightlines(this.board, doors) });
+      this.lastOpen = { doors: named, space };
+    }
+    return this.lastOpen.space;
   }
 
   /** The hexes nearest first, each with its way (breadth first). */

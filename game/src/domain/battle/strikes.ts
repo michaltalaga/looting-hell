@@ -3,20 +3,17 @@ import type { StrikeOdds, TacticalKnowledge } from "./ports/tacticalRules";
 import type { TacticalState } from "./tacticalState";
 import type { Weapon } from "./weapon";
 
-/** The cells next to a fighter's own, which it strikes whether or not anything blocks its view. */
-const NEXT_CELL = 1;
-
 /** The weapons a fighter fights with: those it carries, or the rules' bare hands when it carries none. */
 export function armsOf(state: TacticalState, fighter: BattleFighter, { tactics }: Pick<TacticalKnowledge, "tactics">): readonly Weapon[] {
   const carried = state.arms[fighter.id] ?? [];
   return carried.length > 0 ? carried : [tactics.unarmed];
 }
 
-/** The weapons that reach a target from where the fighter stands: any next to it, and beyond that only those whose range it covers while the fighter sees it. */
+/** The weapons that reach a target from where the fighter stands: any at one next to it with no wall between them, and beyond that only those whose range it covers while the fighter sees it. */
 export function weaponsReaching(state: TacticalState, fighter: BattleFighter, target: BattleFighter, knowledge: Pick<TacticalKnowledge, "space" | "tactics">): readonly Weapon[] {
   const { space, tactics } = knowledge;
+  if (!space.touches(fighter.at, target.at) && !tactics.sees(fighter, target, space)) return [];
   const distance = space.distance(fighter.at, target.at);
-  if (distance > NEXT_CELL && !tactics.sees(fighter, target, space)) return [];
   return armsOf(state, fighter, knowledge).filter((weapon) => distance <= tactics.range(weapon));
 }
 

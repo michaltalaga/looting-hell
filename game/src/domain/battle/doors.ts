@@ -1,0 +1,60 @@
+import type { BattleFighter, BattleState } from "./battleState";
+import { facingTo, isStanding } from "./battleState";
+import type { Board, DoorId } from "./board";
+import type { Footprint } from "./footprint";
+import { distanceTo, liesBetween, spotOf } from "./footprint";
+import type { Point } from "./point";
+import type { GridSpace } from "./ports/gridSpace";
+import type { TacticalFact } from "./tacticalEvents";
+
+/** How far beyond a door the cell on either side of it is looked for, in metres. */
+const JUST_BEYOND = 0.3;
+/** How near to a closed door, in metres, whoever comes through it opens it. */
+const OPENS_WITHIN = 1;
+/** How near to a doorway somebody still stands in the door's way, in metres. */
+const IN_DOORWAY = 0.35;
+
+/** A door of a board: its name, and the ground in its doorway. */
+export interface Door {
+  readonly id: DoorId;
+  readonly ground: Footprint;
+}
+
+export function doorsOf({ obstacles }: Pick<Board, "obstacles">): readonly Door[] {
+  return obstacles.flatMap(({ wall, footprint }) => (wall?.kind === "door" ? [{ id: wall.id, ground: footprint }] : []));
+}
+
+export function findDoor({ board }: Pick<BattleState, "board">, id: DoorId): Door | undefined {
+  return doorsOf(board).find((door) => door.id === id);
+}
+
+export function isDoorOpen({ openDoors = [] }: Pick<BattleState, "openDoors">, { id }: Door): boolean {
+  return openDoors.includes(id);
+}
+
+/** Whether a spot is in one of the two cells a door joins, from where it is opened and closed. */
+export function isAtDoor({ ground }: Door, at: Point, space: GridSpace): boolean {
+  return [JUST_BEYOND, -JUST_BEYOND].some((beyond) => space.sameCell(at, spotOf(ground, 0, beyond)));
+}
+
+/** Whether nobody is in the doorway, so that the door can be closed. */
+export function isDoorwayFree({ ground }: Door, { fighters }: Pick<BattleState, "fighters">): boolean {
+  return !fighters.some((fighter) => isStanding(fighter) && distanceTo(ground, fighter.at) < IN_DOORWAY);
+}
+
+/** The first closed door somebody on their way is about to come through, and who. */
+export function comesThrough(battle: BattleState): { readonly door: Door; readonly fighter: BattleFighter } | null {
+  const closed = doorsOf(battle.board).filter((door) => !isDoorOpen(battle, door));
+  for (const fighter of battle.fighters) {
+    const next = fighter.route[0];
+    if (!next || !isStanding(fighter)) continue;
+    const door = closed.find(({ ground }) => distanceTo(ground, fighter.at) < OPENS_WITHIN && liesBetween(ground, fighter.at, next));
+    if (door) return { door, fighter };
+  }
+  return null;
+}
+
+/** What happens as somebody right beside a door does what it takes: it opens, or closes where it stood open. */
+export function turning(door: Door, by: BattleFighter, battle: BattleState): TacticalFact {
+  return { type: isDoorOpen(battle, door) ? "doorClosed" : "doorOpened", doorId: door.id, by: by.id, facing: facingTo(by.at, door.ground.at) };
+}

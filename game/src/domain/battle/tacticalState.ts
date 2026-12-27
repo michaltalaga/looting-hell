@@ -1,5 +1,6 @@
 import type { BattleFighter, BattleFighterId, BattleState, SideId } from "./battleState";
 import { isStanding } from "./battleState";
+import type { DoorId } from "./board";
 import type { Weapon } from "./weapon";
 
 /** Where a battle is: the first side walking about freely, as nobody knows of it, a fight in turns, or over. */
@@ -12,6 +13,12 @@ export interface Activation {
   readonly struck: boolean;
   /** Whether it is the blow of one who attacks before anybody knew: it is nobody's turn, and the first round begins only after it. */
   readonly isFree?: boolean;
+}
+
+/** What somebody is sent to a door for: to open it, or to close it. */
+export interface DoorErrand {
+  readonly doorId: DoorId;
+  readonly opens: boolean;
 }
 
 /**
@@ -30,6 +37,8 @@ export interface TacticalState {
   readonly unaware: readonly BattleFighterId[];
   /** Who, while walking about freely, is on the way to attack whom. */
   readonly hunts: Readonly<Record<BattleFighterId, BattleFighterId>>;
+  /** Who, while walking about freely, is on the way to a door, to do what there; none: nobody. */
+  readonly errands?: Readonly<Record<BattleFighterId, DoorErrand>>;
   /** Rounds begun, all fights of the battle taken together; 0 before the first. */
   readonly round: number;
   /** The side that opened this round; the next one is another's to open. */

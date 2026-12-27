@@ -9,7 +9,7 @@ const CHARGE_EDGE = 1;
 
 /** Friends of the attacker standing next to the defender give it an edge: the defender can't face them all. */
 export const flanking: StrikeEdge = ({ battle, attacker, defender, space }) => {
-  const flankers = battle.fighters.filter((fighter) => fighter.id !== attacker.id && fighter.sideId === attacker.sideId && isStanding(fighter) && space.distance(fighter.at, defender.at) <= 1);
+  const flankers = battle.fighters.filter((fighter) => fighter.id !== attacker.id && fighter.sideId === attacker.sideId && isStanding(fighter) && space.touches(fighter.at, defender.at));
   return Math.min(flankers.length, MOST_FLANKERS) * FLANK_EDGE;
 };
 

@@ -1,5 +1,5 @@
 import type { Footprint } from "../../domain/battle/footprint";
-import { distanceTo } from "../../domain/battle/footprint";
+import { distanceTo, seenFrom, spotOf } from "../../domain/battle/footprint";
 import type { Point } from "../../domain/battle/point";
 import type { FieldRoom, FieldSize } from "../../domain/model/battlefield";
 
@@ -12,6 +12,8 @@ export const HEX_SIZE = HEX_ACROSS / SQRT3;
 const FIGHTER_ROOM = 0.35;
 /** How much ground is left beyond the outermost hexes on each side of a board made for a number of them, in metres. */
 const RIM = 0.3;
+/** How far beside the middle of a hex's side a doorway may lie and still count as in it, in metres. */
+const IN_THE_MIDDLE = 0.05;
 /** The six neighbours of a hex, as steps of its axial coordinates. */
 const DIRECTIONS = [
   [1, 0],
@@ -92,6 +94,16 @@ export class HexLattice {
   /** The hexes so near to something standing on this ground that a step from one of them to the next may go over it, off the board or not. */
   beside(footing: Footprint): readonly Axial[] {
     return this.within(SQRT3 * this.size, footing);
+  }
+
+  /** Whether an opening in a wall leads from one hex straight to the next: it lies in the middle of the side the two share, and along it. */
+  joinsAt(opening: Footprint): boolean {
+    const [inner, outer] = [spotOf(opening, 0, -this.size / 2), spotOf(opening, 0, this.size / 2)].map((spot) => this.centreOf(this.axialAt(spot))) as [Point, Point];
+    const across = Math.hypot(outer.x - inner.x, outer.z - inner.z);
+    const off = Math.hypot((inner.x + outer.x) / 2 - opening.at.x, (inner.z + outer.z) / 2 - opening.at.z);
+    // Both hexes lie straight ahead of it, one to each side.
+    const aside = Math.abs(seenFrom(opening, outer).x);
+    return across > 0 && off < IN_THE_MIDDLE && aside < IN_THE_MIDDLE;
   }
 
   /** The hexes whose centre lies within this many metres of the ground something stands on. */

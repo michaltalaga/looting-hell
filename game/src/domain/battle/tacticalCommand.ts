@@ -6,6 +6,8 @@ export type TacticalCommand =
   | { readonly type: "send"; readonly sideId: string; readonly fighterIds: readonly string[]; readonly to: Point }
   /** All of these go for an enemy who knows nothing of them: whoever comes near enough first strikes, and the fight begins. */
   | { readonly type: "attack"; readonly sideId: string; readonly fighterIds: readonly string[]; readonly targetId: string }
+  /** Opens a door, or closes an open one: the nearest of these goes there to do it; in a fight, the one acting does it from where they stand, right beside it. */
+  | { readonly type: "useDoor"; readonly sideId: string; readonly fighterIds: readonly string[]; readonly doorId: string }
   | { readonly type: "activate"; readonly sideId: string; readonly fighterId: string }
   | { readonly type: "walk"; readonly sideId: string; readonly fighterId: string; readonly to: Point }
   | { readonly type: "strike"; readonly sideId: string; readonly fighterId: string; readonly targetId: string }

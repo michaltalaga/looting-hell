@@ -37,7 +37,7 @@ export interface BoardDraft {
  * Something every board must keep whatever is put on it, such as ways across. Asked before each piece
  * goes down, whether the board would still keep it with that piece; one that would break it isn't put there.
  */
-export type BoardRequirement = (draft: BoardDraft, added: Obstacle) => boolean;
+export type BoardRequirement = (draft: BoardDraft, added: readonly Obstacle[]) => boolean;
 
 /** How a piece is put down, where not as pieces usually are. */
 export interface PutWays {

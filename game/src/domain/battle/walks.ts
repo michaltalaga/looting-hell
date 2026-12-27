@@ -12,7 +12,7 @@ export function walksOf(battle: BattleState, fighter: BattleFighter, steps: numb
   const enemies = others.filter((other) => other.sideId !== fighter.sideId);
   return space.reachable(fighter.at, steps, {
     occupied: (cell: Point) => others.some((other) => space.sameCell(other.at, cell)),
-    stopsAt: (cell: Point) => enemies.some((enemy) => space.distance(enemy.at, cell) <= 1),
+    stopsAt: (cell: Point) => enemies.some((enemy) => space.touches(enemy.at, cell)),
   });
 }
 

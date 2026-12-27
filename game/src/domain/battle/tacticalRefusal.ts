@@ -9,6 +9,9 @@ export type TacticalRefusal =
   | { readonly code: "notYourTurn" }
   | { readonly code: "stillMoving" }
   | { readonly code: "nobodySent" }
+  | { readonly code: "unknownDoor"; readonly doorId: string }
+  | { readonly code: "notAtDoor" }
+  | { readonly code: "doorwayTaken" }
   | { readonly code: "notInFight"; readonly fighterId: string }
   | { readonly code: "alreadyActed"; readonly fighterId: string }
   | { readonly code: "anotherActing"; readonly fighterId: string }

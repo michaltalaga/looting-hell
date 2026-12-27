@@ -241,6 +241,12 @@ export function describeTacticalRefusal(refusal: TacticalRefusal): string {
       return "Wait until they have finished moving.";
     case "nobodySent":
       return "Nobody can get there.";
+    case "notAtDoor":
+      return "Only somebody right beside a door can open or close it.";
+    case "doorwayTaken":
+      return "Somebody stands in the doorway.";
+    case "unknownDoor":
+      return "There is no such door.";
     case "notInFight":
       return "That fighter doesn't know of the fight.";
     case "alreadyActed":

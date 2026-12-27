@@ -1,3 +1,4 @@
+import type { DoorId } from "../board";
 import type { Point } from "../point";
 
 /** One way a fighter can walk in a move: where it ends, how many cells it crosses, and the cells it walks through, ending there. */
@@ -39,6 +40,10 @@ export interface GridSpace {
   reachable(from: Point, steps: number, limits: WalkLimits): readonly Walk[];
   /** Every open cell joined to these, going from each cell to the next over none but those let in; the ones it starts from are among them. */
   joinedTo(from: readonly Point[], letIn: (cell: Point) => boolean): readonly Point[];
-  /** Whether nothing tall stands between two spots, so one can see the other. */
+  /** Whether somebody here sees the other spot: nothing tall stands between them. Out of a window one sees everything, but in only from right before it. */
   canSee(from: Point, to: Point): boolean;
+  /** Whether two spots lie in one cell or in two next to each other, with neither a wall nor a closed door between them: near enough to come to blows. */
+  touches(one: Point, other: Point): boolean;
+  /** This grid with these doors open and all others closed. A closed one hides what is behind it but stops nobody: whoever comes to it opens it. */
+  withOpen(doors: readonly DoorId[]): GridSpace;
 }

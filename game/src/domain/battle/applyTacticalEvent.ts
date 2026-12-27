@@ -4,7 +4,7 @@ import type { BattleFighter, BattleFighterId, SideId } from "./battleState";
 import { facingMiddle, facingTo, findBattleFighter, replaceBattleFighter, wounded } from "./battleState";
 import { notStriking, turnedTo } from "./blow";
 import type { Point } from "./point";
-import type { Place, TacticalEvent, TacticalFact, Way } from "./tacticalEvents";
+import type { Place, TacticalEvent, TacticalFact } from "./tacticalEvents";
 import type { TacticalState } from "./tacticalState";
 
 /**
@@ -20,11 +20,11 @@ export function applyTacticalEvent(state: TacticalState, event: TacticalFact): T
     case "battleStarted":
       return { ...state, phase: "fighting" };
     case "sent":
-      return sent(state, event.ways, event.targetId);
+      return sent(state, event);
     case "cameThisFar":
       return placed(state, event.places);
     case "fightBegan":
-      return { ...placed(aware(state, event), event.places), phase: "fighting", hunts: {}, spent: [], activation: null };
+      return { ...placed(aware(state, event), event.places), phase: "fighting", hunts: {}, errands: {}, spent: [], activation: null };
     case "joinedFight":
       return aware(state, event);
     case "fightEnded":
@@ -35,6 +35,9 @@ export function applyTacticalEvent(state: TacticalState, event: TacticalFact): T
       return activated(state, event);
     case "walked":
       return walked(state, event.fighterId, event.route, event.steps);
+    case "doorOpened":
+    case "doorClosed":
+      return doorMoved(state, event);
     case "swung":
       return swung(state, event.attackerId, event.defenderId);
     case "struck":
@@ -71,12 +74,26 @@ export function battleAfter(steps: readonly Step<TacticalEvent>[], number: numbe
   return applyTacticalEvents(opened.battle, since);
 }
 
-/** The battle with these gone their ways, on to this enemy, if to anybody; who went for somebody else before no longer does. */
-function sent(state: TacticalState, ways: readonly Way[], targetId: BattleFighterId | null): TacticalState {
-  const going = new Set(ways.map(({ fighterId }) => fighterId));
-  const others = Object.entries(state.hunts).filter(([id]) => !going.has(id));
-  const hunts = Object.fromEntries([...others, ...(targetId === null ? [] : [...going].map((id) => [id, targetId] as const))]);
-  return ways.reduce((gone, { fighterId, route }) => withFighter(gone, fighterId, (fighter) => arrived(fighter, route)), { ...state, hunts });
+/** The battle with these gone their ways, on to this enemy or this door, if to either; who went for another before no longer does. */
+function sent(state: TacticalState, { ways, targetId, errand }: Extract<TacticalFact, { type: "sent" }>): TacticalState {
+  const going = ways.map(({ fighterId }) => fighterId);
+  const bound: TacticalState = { ...state, hunts: goingFor(state.hunts, going, targetId), errands: goingFor(state.errands ?? {}, going, errand ?? null) };
+  return ways.reduce((gone, { fighterId, route }) => withFighter(gone, fighterId, (fighter) => arrived(fighter, route)), bound);
+}
+
+/** Who goes for what, once these go for this instead, or for nothing. */
+function goingFor<What>(before: Readonly<Record<BattleFighterId, What>>, going: readonly BattleFighterId[], what: What | null): Readonly<Record<BattleFighterId, What>> {
+  const others = Object.entries(before).filter(([id]) => !going.includes(id));
+  return Object.fromEntries([...others, ...(what === null ? [] : going.map((id) => [id, what] as const))]);
+}
+
+/** The battle with this door open, or closed: whoever is on the way to have it so needn't any more. */
+function doorMoved(state: TacticalState, { type, doorId, by, facing }: Extract<TacticalFact, { type: "doorOpened" | "doorClosed" }>): TacticalState {
+  const opens = type === "doorOpened";
+  const others = (state.battle.openDoors ?? []).filter((id) => id !== doorId);
+  const errands = Object.fromEntries(Object.entries(state.errands ?? {}).filter(([, errand]) => errand.doorId !== doorId || errand.opens !== opens));
+  const moved = { ...state, errands, battle: { ...state.battle, openDoors: opens ? [...others, doorId] : others } };
+  return facing ? withFighter(moved, by, (fighter) => ({ ...fighter, facing })) : moved;
 }
 
 /** The battle with these standing where they are said to, on their way nowhere. */

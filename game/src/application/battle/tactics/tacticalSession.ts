@@ -9,6 +9,7 @@ import type { RepeatableRandom } from "../../../domain/ports/randomSource";
 import type { Step } from "../../../domain/steps";
 import { standsAfter } from "../../../domain/steps";
 import { Chronicle } from "../../chronicle/chronicle";
+import { atDoors } from "./atDoors";
 import { landBlow } from "./landBlow";
 import { joining, meeting } from "./meeting";
 import type { TacticalContext, TacticalOutcome } from "./tacticalCommands";
@@ -29,16 +30,21 @@ export interface SessionContext extends TacticalContext {
 
 /** Holds one turn-based battle's state. Every change goes through a command or comes with time, is a step of the battle's chronicle, and is announced on the bus. */
 export class TacticalSession {
-  readonly context: SessionContext;
+  private readonly providers: SessionContext;
   private readonly bus: EventBus<TacticalSessionEvent>;
   private readonly chronicle = new Chronicle<BattleStep, TacticalState>(battleAfter);
   private current: TacticalState;
 
   constructor(context: SessionContext, bus: EventBus<TacticalSessionEvent>, state: TacticalState) {
-    this.context = context;
+    this.providers = context;
     this.bus = bus;
     this.current = state;
     this.note([{ type: "battleOpened", battle: state }]);
+  }
+
+  /** What the battle runs on, its grid with the doors as they are now. */
+  get context(): SessionContext {
+    return { ...this.providers, space: this.providers.space.withOpen(this.current.battle.openDoors ?? []) };
   }
 
   get state(): TacticalState {
@@ -87,6 +93,7 @@ export class TacticalSession {
 
   private walkOn(seconds: number): void {
     this.current = { ...this.current, battle: this.context.walk.advance(this.current.battle, seconds) };
+    this.lookToDoors();
     const met = meeting(this.current, this.context);
     if (!met) return;
     this.noteHowFarTheyCame();
@@ -96,8 +103,14 @@ export class TacticalSession {
   private fightOn(seconds: number): void {
     const { state, events } = landBlow({ ...this.current, battle: this.context.playback.advance(this.current.battle, seconds) }, this.context);
     this.commit(state, events);
-    const joined = state.phase === "fighting" ? joining(state, this.context) : null;
+    this.lookToDoors();
+    const joined = this.current.phase === "fighting" ? joining(this.current, this.context) : null;
     if (joined) this.commit(joined.state, joined.events);
+  }
+
+  private lookToDoors(): void {
+    const turned = atDoors(this.current, this.context);
+    if (turned) this.commit(turned.state, turned.events);
   }
 
   /** Goes back to how the battle stood after a step, the dice too: whoever then does the same rolls the same. The clock runs on. */

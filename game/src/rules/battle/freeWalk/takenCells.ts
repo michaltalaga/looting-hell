@@ -41,5 +41,5 @@ function stepsFrom(fighter: BattleFighter, space: GridSpace, ground: OpenGround)
 
 /** Whether a cell lies next to an enemy whom the fighter wasn't beside already: nobody is thrown into a melee by where the cells happen to lie. */
 function comesBesideAnEnemy(fighter: BattleFighter, cell: Point, standing: readonly BattleFighter[], space: GridSpace): boolean {
-  return standing.some((other) => other.sideId !== fighter.sideId && space.distance(cell, other.at) <= 1 && space.distance(fighter.at, other.at) > 1);
+  return standing.some((other) => other.sideId !== fighter.sideId && space.touches(cell, other.at) && !space.touches(fighter.at, other.at));
 }
