@@ -59,8 +59,8 @@ const AHEAD = 180;
 /** A window with few pixels to draw, and the part of it where only the board shows. */
 const SMALL_WINDOW = { width: 960, height: 540 };
 const SMALL_BOARD = { x: 290, y: 120, width: 670, height: 330 };
-/** A battlefield with a farmhouse of several floors right before the band, where the board is taken hold of and how far it is dragged to bring the house into that window, and where it then is there: all of it, a part of its front clear of buttons and tags with the floor of its ground floor behind, clicks that land on that floor and on the one above, and some of the ground beside the house. Another once what stands in open country changes. */
-const HOUSE = { seed: "seed=1", grip: { x: 500, y: 150 }, drag: { x: 150, y: 310 }, all: { x: 330, y: 40, width: 460, height: 410 }, front: { x: 525, y: 185, width: 80, height: 75 }, inside: { x: 575, y: 215 }, upstairs: { x: 600, y: 180 }, beside: { x: 290, y: 430, width: 90, height: 50 } };
+/** A battlefield with a farmhouse of several floors right before the band, where the board is taken hold of, and which spot the tag over the first of the band is dragged towards to bring the house into that window, wherever the view had her, and where it then is there: all of it, a part of its front clear of buttons, and of the tag over whoever is inside, with the floor of its ground floor behind, clicks that land on that floor and on the one above, and some of the ground beside the house. Another once what stands in open country changes. */
+const HOUSE = { seed: "seed=1", grip: { x: 500, y: 150 }, towards: { x: 642, y: 498 }, all: { x: 330, y: 40, width: 460, height: 410 }, front: { x: 545, y: 165, width: 90, height: 65 }, inside: { x: 575, y: 215 }, upstairs: { x: 600, y: 180 }, beside: { x: 290, y: 430, width: 90, height: 50 } };
 /** How much darker the floor of a house is than its front, as a share of its brightness, and where the ground is than itself while a cellar is shown; and how much of the front's part of the picture is lit green while the floor behind it is. */
 const FLOOR_DARKER = 0.75;
 const UNDER_THE_GROUND = 0.5;
@@ -562,8 +562,8 @@ test.describe("in a small window, which is drawn faster", () => {
     const lookAtIt = async (page: Page) => {
       await openTrial(page, "&place=open-country&mood=bright", HOUSE.seed);
       await page.locator(".tactics-chip").first().dblclick();
-      await whereItStops(page, tagIn(page));
-      await dragBoard(page, HOUSE.grip, HOUSE.drag);
+      const { x, y } = await whereItStops(page, tagIn(page));
+      await dragBoard(page, HOUSE.grip, { x: HOUSE.towards.x - x, y: HOUSE.towards.y - y });
       await whereItStops(page, tagIn(page));
     };
 
