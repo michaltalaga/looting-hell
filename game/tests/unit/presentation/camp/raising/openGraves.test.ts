@@ -1,5 +1,5 @@
 import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ModelLibrary } from "../../../../../src/presentation/battle/babylon/modelLibrary";
 import { CampModels } from "../../../../../src/presentation/camp/babylon/campModels";
 import type { Strike } from "../../../../../src/presentation/camp/babylon/raising/construction";
@@ -47,7 +47,7 @@ const show = (work: GraveWork, blade: Vector3 | null = null) => {
 };
 const ready = async (work: GraveWork) => {
   show(work);
-  await vi.waitFor(() => expect(models.loading).toBe(false));
+  await expect.poll(() => models.loading).toBe(false);
   await settle();
   show(work);
 };

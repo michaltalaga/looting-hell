@@ -13,6 +13,7 @@ import { stepByStep } from "../../../src/rules/battle/tactics/stepByStepPlayback
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
 import { battleOf, fighterOf } from "../support/battleFixtures";
 import { DRESSED_FIGHTERS } from "../support/dressedFighters";
+import { repeatUntil } from "../support/repeatUntil";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
 const FRAME = 1 / 60;
@@ -59,11 +60,11 @@ async function wayOf(figure: FighterFigure, pace: Pace): Promise<FighterPose[]> 
   show();
   await crowd.settled();
   const poses: FighterPose[] = [];
-  while (playback.busy(state)) {
+  repeatUntil(() => !playback.busy(state), () => {
     show();
     poses.push(crowd.poseOf("a", figure)!);
     state = playback.advance(state, FRAME);
-  }
+  });
   crowd.draw([], () => null, state.clock);
   return poses;
 }

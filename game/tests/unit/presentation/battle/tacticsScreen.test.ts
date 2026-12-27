@@ -5,6 +5,7 @@ import { previewMuster } from "../../../../src/application/queries";
 import type { ComposedTactics, TacticsHost } from "../../../../src/composition/composeTactics";
 import { composeTactics } from "../../../../src/composition/composeTactics";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
+import { isStanding } from "../../../../src/domain/battle/battleState";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { BattleReport } from "../../../../src/domain/contracts/battleReport";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
@@ -21,6 +22,7 @@ import { GridBattleStage } from "../../../../src/presentation/battle/babylon/gri
 import { TacticsScreen } from "../../../../src/presentation/battle/tactics/tacticsScreen";
 import { tinyFigure } from "../../admin/stage/tinyModels";
 import { context, mustered } from "../../support/fixtures";
+import { repeatUntil } from "../../support/repeatUntil";
 
 /** Every body is the tiny figure; nothing else has a model, so props are stand-ins. */
 const modelUrl: ModelUrl = (collection, id) => (collection === "bodies" ? modelPath(collection, id) : null);
@@ -87,6 +89,16 @@ function onScreen(at: Point): { x: number; y: number } {
     if (ground && tactics.space.sameCell(ground, at)) return { x: head.x, y };
   }
   throw new Error("The spot isn't on the screen");
+}
+
+/** Has the next fighter do nothing, and what follows play out until it is the player's turn again; tells who it was. */
+function passTurn(): string {
+  const chip = root.querySelector(".tactics-chip.standing-ready") as HTMLButtonElement;
+  const name = chip.querySelector(".chip-name")?.textContent ?? "";
+  chip.click();
+  button("End activation").click();
+  for (let frame = 0; frame < 300 && text("turn") !== "Your turn"; frame += 1) screen.frame(0.1);
+  return name;
 }
 
 async function untilReady(): Promise<void> {
@@ -349,15 +361,6 @@ describe("the hex battle's screen", () => {
     const tray = () => root.querySelector<HTMLElement>(".history-tray");
     const wayBack = (label: string) => root.querySelector<HTMLButtonElement>(`.history-tray button[aria-label="${label}"]`)!;
     const spent = () => [...root.querySelectorAll(".tactics-chip.standing-spent .chip-name")].map((name) => name.textContent);
-    const passTurn = () => {
-      const chip = root.querySelector(".tactics-chip.standing-ready") as HTMLButtonElement;
-      const name = chip.querySelector(".chip-name")?.textContent ?? "";
-      chip.click();
-      button("End activation").click();
-      for (let frame = 0; frame < 300 && text("turn") !== "Your turn"; frame += 1) screen.frame(0.1);
-      return name;
-    };
-
     it("takes a turn back from the hourglass, which closes, and offers the moment left", () => {
       button("Set the rest down").click();
       button("Start the battle").click();
@@ -418,14 +421,19 @@ describe("the hex battle's screen", () => {
     const pointAt = vi.spyOn(tactics.battle, "handle");
     button("Set the rest down").click();
     button("Start the battle").click();
-    const seen = tactics.battle.shown.fighters.find((fighter) => fighter.sideId === "north");
-    if (seen) {
-      const spot = onScreen(seen.at);
-      click(spot.x, spot.y - 20);
-      expect(pointAt).toHaveBeenLastCalledWith({ type: "pointAtFighter", fighterId: seen.id });
-    }
-    click(-50, -50);
-    screen.dispose();
-    screen.frame(0.016);
+    const enemy = () => tactics.battle.shown.fighters.find((fighter) => fighter.sideId === "north" && isStanding(fighter));
+    repeatUntil(() => enemy() !== undefined, passTurn, 30);
+    const seen = enemy()!;
+    const spot = onScreen(seen.at);
+    click(spot.x, spot.y - 20);
+    expect(pointAt).toHaveBeenLastCalledWith({ type: "pointAtFighter", fighterId: seen.id });
+  });
+
+  it("bears a click beside the board, and a frame after it was left", () => {
+    expect(() => {
+      click(-50, -50);
+      screen.dispose();
+      screen.frame(0.016);
+    }).not.toThrow();
   });
 });

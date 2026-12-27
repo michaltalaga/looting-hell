@@ -98,10 +98,11 @@ function homecomingOf(warband: (typeof LOOTING_HELL.warbandTypes)[number]) {
     stage.settle(model, false);
     stage.bury(look);
     const brought = [...model.dead, ...model.band].filter(({ id }) => stage.isCarried(id));
-    await vi.waitFor(() => {
+    const isLoading = () => {
       stage.update(0, 1, false);
-      expect(stage.loading).toBe(false);
-    }, { timeout: 20_000, interval: 1 });
+      return stage.loading;
+    };
+    await expect.poll(isLoading, { interval: 1 }).toBe(false);
     const near = solidsOf(stage, plan, (name) => !isGrave(name));
     // Earth is thrown back into the open ones before anybody else is carried in.
     const inCemetery = new Set<string | null>();

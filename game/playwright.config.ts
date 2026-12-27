@@ -85,7 +85,7 @@ export default defineConfig<PageOptions>({
     // The app as Cloudflare runs it: built, then its Worker and its assets served locally by wrangler. The Worker sees
     // the local address, not the app's domain, so sign-in comes back here and the test provider is offered.
     {
-      command: `npm run build && npx wrangler dev --ip 127.0.0.1 --port ${PORT} --infer-origin-from-routes=false --persist-to ${SERVER_STATE} ${WRANGLER_VARS}`,
+      command: `node tests/e2e/resetServerState.ts && npm run build && npx wrangler dev --ip 127.0.0.1 --port ${PORT} --infer-origin-from-routes=false --persist-to ${SERVER_STATE} ${WRANGLER_VARS}`,
       url: BASE_URL,
       reuseExistingServer: !ON_CI,
       timeout: SERVER_START_TIMEOUT_MS,

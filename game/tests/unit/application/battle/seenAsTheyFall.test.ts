@@ -5,6 +5,7 @@ import { isStanding } from "../../../../src/domain/battle/battleState";
 import { seenBy } from "../../../../src/domain/battle/sight";
 import { context } from "../../support/fixtures";
 import { begin, FRAME, openedBattle } from "../../support/playedBattle";
+import { repeatUntil } from "../../support/repeatUntil";
 
 const SEEDS = [1, 2, 3, 4];
 /** Longer than anything a battle still plays out once it is over, in seconds. */
@@ -23,6 +24,12 @@ function passTurn(battle: TacticalBattle): void {
   const next = standing(battle, sideId).find(({ id }) => !state.spent.includes(id));
   battle.handle({ type: "chooseFighter", fighterId: next?.id ?? expect.fail("Nobody is left to act") });
   battle.handle({ type: "endActivation" });
+}
+
+/** The battle a frame later, the player passing whenever it is their turn. */
+function goOn(battle: TacticalBattle): void {
+  passTurn(battle);
+  battle.frame(FRAME);
 }
 
 /** Somebody of the player's struck down: the enemies in sight as the blow came, and just after it. */
@@ -72,10 +79,7 @@ describe("the enemies in sight as one of the player's fighters is struck down", 
   it("stay where the battle is ended by hand and all of the player's fall at once", () => {
     const { battle } = openedBattle({ injuries: context().ruleset.injuries }, 1);
     begin(battle);
-    while (inSight(battle).length === 0) {
-      passTurn(battle);
-      battle.frame(FRAME);
-    }
+    repeatUntil(() => inSight(battle).length > 0, () => goOn(battle));
     const before = inSight(battle);
     for (const { id } of standing(battle, battle.sideId)) battle.handle({ type: "pickFate", fighterId: id, fateId: "rolled" });
     battle.handle({ type: "pickOutcome", won: false });
@@ -90,16 +94,12 @@ describe("the enemies in sight as one of the player's fighters is struck down", 
     const { space, tactics } = session.context;
     const seenByTheStanding = () => [...seenBy(battle.state.battle, battle.sideId, space, tactics)].sort();
     begin(battle);
-    while (inSight(battle).length === seenByTheStanding().length) {
-      passTurn(battle);
-      battle.frame(FRAME);
-    }
+    repeatUntil(() => inSight(battle).length !== seenByTheStanding().length, () => goOn(battle));
     const steps = session.steps.length;
-    while (session.steps.length === steps) {
+    repeatUntil(() => session.steps.length > steps, () => {
       expect(inSight(battle).length).toBeGreaterThan(seenByTheStanding().length);
-      passTurn(battle);
-      battle.frame(FRAME);
-    }
+      goOn(battle);
+    });
     expect(battle.state.phase).toBe("fighting");
     expect(inSight(battle)).toEqual(seenByTheStanding());
   });

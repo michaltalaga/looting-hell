@@ -1,5 +1,5 @@
 import { NullEngine, Scene } from "@babylonjs/core";
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
 import { roundRoom } from "../../../../src/presentation/battle/room/room";
 import { CampModels } from "../../../../src/presentation/camp/babylon/campModels";
@@ -33,7 +33,7 @@ it("measures something far larger than people only where they come near it, and 
   models.place("by the road", { ...gate, passed: road(2) });
   models.place("far from it", { ...gate, passed: road(9) });
   models.place("overhead", { ...gate, height: 6 });
-  await vi.waitUntil(() => !models.loading);
+  await expect.poll(() => models.loading).toBe(false);
   const whole = models.roomOf("everywhere");
   expect(whole.length).toBeGreaterThan(0);
   expect(models.roomOf("by the road")).toEqual(whole);

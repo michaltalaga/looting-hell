@@ -66,7 +66,7 @@ describe.each(LOOTING_HELL.warbandTypes)("as the dead of $id are buried, their g
       stage.build(model.buildings);
       stage.settle(model, isLookedAt);
       stage.bury(look);
-      await expect.poll(isLoaded, { timeout: 20_000, interval: 1 }).toBe(true);
+      await expect.poll(isLoaded, { interval: 1 }).toBe(true);
     };
     if (where === "in the camp") await settleAs(campWith(dead - fell, () => false), false);
     await settleAs(campWith(dead, (index) => index > 0 && index <= hurt), where === "in the camp");

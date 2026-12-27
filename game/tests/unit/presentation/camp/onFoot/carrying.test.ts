@@ -5,6 +5,7 @@ import type { Stance } from "../../../../../src/presentation/camp/onFoot/perform
 import { RoundedWay } from "../../../../../src/presentation/camp/onFoot/roundedWay";
 import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import { POSES } from "../../../../../src/presentation/camp/road/poses";
+import { repeatUntil } from "../../../support/repeatUntil";
 
 const LOOK = 0.05;
 /** Farther than anybody gets from one look to the next, in metres. */
@@ -155,7 +156,7 @@ describe("two who carry somebody on a stretcher", () => {
 
   it("step aside over a grave and let the dead down into it", () => {
     const carrying = carry(true, { aside: 0.9, buries: true });
-    while (!carrying.isThere) carrying.pass(LOOK);
+    repeatUntil(() => carrying.isThere, () => carrying.pass(LOOK));
     // Whoever comes to stand by them finds out where they are going to be.
     const willStand = carrying.stand!;
     const looks = watch(carrying);

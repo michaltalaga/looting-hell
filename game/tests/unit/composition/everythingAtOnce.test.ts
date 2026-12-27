@@ -127,7 +127,7 @@ it.each(CAMPS)("nobody goes through anybody or anything, or slides over the grou
     stage.update(0, ASPECT, false);
     return !stage.loading && stage.band.poses.length === cast().length;
   };
-  await expect.poll(isLoaded, { timeout: 20_000, interval: 1 }).toBe(true);
+  await expect.poll(isLoaded, { interval: 1 }).toBe(true);
 
   let next = 0;
   for (let now = 0; now < SECONDS; now += LOOK) {
