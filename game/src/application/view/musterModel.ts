@@ -7,11 +7,12 @@ import type { CampaignContext } from "../campaignContext";
 import { wagesOf } from "../campaignContext";
 import { chosenMission, previewMuster, prizeWorth, upkeepBill } from "../queries";
 import type { Intent } from "./intent";
+import { leaveFor } from "./commandAction";
 import { statsOf } from "./fighterFacts";
 import { linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
 import type { AbilityCardModel, ActionModel, MissionCostModel, MusterChoiceModel, MusterScreenModel, RosterTableRowModel } from "./viewModel";
-import { abilityName, amountOrRange, backHome, describeRefusal, equipmentName, fighterName, improvementName, missesMissions, money, plural, statLabel } from "./words";
+import { abilityName, amountOrRange, backHome, equipmentName, fighterName, improvementName, missesMissions, money, plural, statLabel } from "./words";
 import { billTotal } from "../../domain/rules/ruleset";
 
 const NOTHING = "—";
@@ -39,15 +40,10 @@ export function musterModel(state: CampaignState, context: CampaignContext, busy
   };
 }
 
-/** A way into battle: only with fighters chosen, and not while a battle is under way. */
+/** A way into battle: only as the command that joins it allows, and not while a battle is under way. */
 function fightAction(label: string, intent: Intent, state: CampaignState, context: CampaignContext, busy: boolean): ActionModel {
-  const selected = state.musterSelection.length;
-  return {
-    label,
-    intent,
-    enabled: selected > 0 && !busy,
-    reason: selected > 0 ? (busy ? "The battle is under way." : null) : describeRefusal({ code: "emptyMuster" }, state, context),
-  };
+  const leave = leaveFor({ type: "joinBattle", dice: 0 }, state, context);
+  return { label, intent, ...(leave.enabled && busy ? { enabled: false, reason: "The battle is under way." } : leave) };
 }
 
 /** What the mission will cost in upkeep and wages with those chosen, against what it pays on success, and what that leaves. */
@@ -70,19 +66,19 @@ function costsOf(mission: MissionDefinition | null, state: CampaignState, contex
 
 /** `drafts`: the rosters to look the fighter's numbers up in, the first that has them. */
 function choice(fighter: Fighter, drafts: readonly MusterDraft[], state: CampaignState, context: CampaignContext): MusterChoiceModel {
-  const checked = state.musterSelection.includes(fighter.id);
+  const intent = { type: "toggleMuster", fighterId: fighter.id } as const;
   const wage = wagesOf(context, state.warband.typeId)(fighter);
   const added = wage.mission - wage.camp;
   const drafted = drafts.flatMap(({ fighters }) => fighters).find(({ id }) => id === fighter.id);
   return {
     ...linedUpFighter(fighter, state, context),
     wage: added > 0 ? `+${money(added, context)}` : "No extra cost",
-    checked,
-    enabled: checked || context.ruleset.muster.isEligible(fighter),
+    checked: state.musterSelection.includes(fighter.id),
+    enabled: leaveFor(intent, state, context).enabled,
     note: fighter.condition.kind === "recovering" ? missesMissions(fighter.condition.battlesToMiss, state, context) : null,
     stats: statsOf(drafted ?? fighter, context),
     gear: (drafted?.equipment.map(({ equipmentId }) => equipmentId) ?? fighter.equipment).map((id) => equipmentName(context, id)),
-    intent: { type: "toggleMuster", fighterId: fighter.id },
+    intent,
   };
 }
 
