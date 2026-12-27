@@ -1,42 +1,29 @@
-import type { ChampionModel, DeedsRowModel, StatisticsChoiceModel, StatisticsModel, StatisticsSheetModel, SumRowModel, TallyModel } from "../../application/statistics/statisticsViewModel";
+import type { ChampionModel, DeedsRowModel, StatisticsChoiceModel, StatisticsModel, StatisticsPartModel, StatisticsSheetModel, SumRowModel, TallyModel } from "../../application/statistics/statisticsViewModel";
 import type { CampSetting } from "../camp/campScene";
 import { pictureSlot } from "../camp/picture";
-import { closeButton } from "../dom/closeButton";
 import type { Emit } from "../dom/elements";
 import { el, focusKey } from "../dom/elements";
 import { withGold } from "../dom/goldText";
+import { largeSheet } from "../dom/largeSheet";
 import { figureSvg } from "../games/figure";
 import "./statisticsSheet.css";
 
 /** How tall the painted figure stands in for the champion's picture, in pixels. */
 const STAND_IN_HEIGHT = 150;
-/** More fighters than this stand in two columns. */
-const ONE_COLUMN = 5;
 /** Folds of one name: opening one closes the other. */
 const FOLDS = "statistics";
 
-/** The statistics laid over the screen: the battles to choose from beside what the chosen one, or the campaign, comes to. Escape or a click beside it closes it. */
-export function statisticsSheet(model: StatisticsModel, emit: Emit, setting: CampSetting): HTMLElement {
-  const { heading, choices, sheet, close } = model;
-  const leave = () => emit(close.intent);
-  const overlay = el(
-    "div",
-    { className: "statistics-over", attrs: { role: "dialog", "aria-modal": "true", "aria-label": heading, "data-testid": "statistics" } },
+/** The statistics laid over the screen: what the chosen battle, or the campaign, comes to, beside the battles to choose from, if there are any. */
+export function statisticsSheet({ heading, choices, sheet, close }: StatisticsModel, emit: Emit, setting: CampSetting): HTMLElement {
+  return largeSheet(
+    { label: heading, testId: "statistics", close: { label: close.label, focus: focusKey(close.intent), onClose: () => emit(close.intent) } },
     el(
       "div",
-      { className: "card statistics" },
-      el("nav", { className: "statistics-choices", attrs: { "aria-label": "What to show" } }, el("h2", { className: "heading" }, heading), el("ul", {}, ...choices.map((choice) => choiceLine(choice, emit)))),
+      { className: "statistics" },
+      choices.length > 0 && el("nav", { className: "statistics-choices", attrs: { "aria-label": "What to show" } }, el("h2", { className: "heading" }, heading), el("ul", {}, ...choices.map((choice) => choiceLine(choice, emit)))),
       sheet ? sheetOf(sheet, setting) : el("p", { className: "muted" }, "Counting…"),
-      closeButton(leave, close.label, focusKey(close.intent)),
     ),
   );
-  overlay.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") leave();
-  });
-  overlay.addEventListener("pointerdown", (event) => {
-    if (event.target === overlay) leave();
-  });
-  return overlay;
 }
 
 function choiceLine({ label, detail, outcome, isShown, intent }: StatisticsChoiceModel, emit: Emit): HTMLElement {
@@ -52,25 +39,38 @@ function choiceLine({ label, detail, outcome, isShown, intent }: StatisticsChoic
   );
 }
 
-function sheetOf({ title, subtitle, tallies, champion, fighters, purchases, funds, note }: StatisticsSheetModel, setting: CampSetting): HTMLElement {
+function sheetOf({ title, subtitle, tallies, champion, fightersLabel, fighters, parts, folds, note }: StatisticsSheetModel, setting: CampSetting): HTMLElement {
+  const whoFought: LaidPart | null = fighters.length > 0 ? { label: fightersLabel, contents: el("div", { className: "statistics-fighters" }, champion && championCard(champion, setting), ranking(fighters)) } : null;
+  const others = parts.map(({ label, rows }: StatisticsPartModel): LaidPart => ({ label, contents: sums(rows) }));
   return el(
     "section",
     { className: "statistics-sheet", attrs: { "aria-label": title } },
     el("header", {}, el("h2", { className: "heading big" }, title), el("p", { className: "muted" }, subtitle)),
     el("dl", { className: "tallies" }, ...tallies.map(tally)),
-    fighters.length > 0 && fold("Who did what", el("div", { className: "statistics-fighters" }, champion && championCard(champion, setting), ranking(fighters)), true),
-    purchases.length > 0 && fold("What was bought", sums(purchases), fighters.length === 0),
-    funds.length > 0 && fold("Gold in and out", sums(funds)),
     note && el("p", { className: "muted small" }, note),
+    ...(folds ? foldedAway([...(whoFought ? [whoFought] : []), ...others]) : [sideBySide(whoFought, others)]),
   );
 }
 
-function tally({ label, value, note }: TallyModel): HTMLElement {
-  return el("div", { className: "tally" }, el("dt", { className: "eyebrow" }, label), el("dd", { className: "tally-value num" }, value), note && el("dd", { className: "muted small" }, note));
+/** A part of the sheet: what it is called, and what is in it. */
+interface LaidPart {
+  readonly label: string;
+  readonly contents: HTMLElement;
 }
 
-function fold(label: string, contents: HTMLElement, open = false): HTMLElement {
-  return el("details", { className: "statistics-fold", attrs: { name: FOLDS, ...(open ? { open: "" } : {}) } }, el("summary", { className: "heading" }, label), contents);
+/** Each part under its name, the first one open. */
+function foldedAway(parts: readonly LaidPart[]): readonly HTMLElement[] {
+  return parts.map(({ label, contents }, index) => el("details", { className: "statistics-fold", attrs: { name: FOLDS, ...(index === 0 ? { open: "" } : {}) } }, el("summary", { className: "heading" }, label), contents));
+}
+
+/** All parts open: who fought, and the others beside it. */
+function sideBySide(whoFought: LaidPart | null, others: readonly LaidPart[]): HTMLElement {
+  const open = ({ label, contents }: LaidPart) => el("section", { attrs: { "aria-label": label } }, el("h3", { className: "heading" }, label), contents);
+  return el("div", { className: "statistics-parts" }, whoFought && open(whoFought), others.length > 0 && el("div", { className: "statistics-aside" }, ...others.map(open)));
+}
+
+function tally({ label, value, note }: TallyModel): HTMLElement {
+  return el("div", { className: "tally" }, el("dt", { className: "eyebrow" }, label), el("dd", { className: "tally-value num" }, ...withGold(value)), note && el("dd", { className: "muted small" }, note));
 }
 
 function championCard(champion: ChampionModel, { look, pictures }: CampSetting): HTMLElement {
@@ -83,30 +83,32 @@ function championCard(champion: ChampionModel, { look, pictures }: CampSetting):
   );
 }
 
-/** Everyone who fought, each with a bar as long as their share of the most damage anyone dealt. */
+/** Everyone who fought, each with a bar as long as their share of the most damage anyone dealt, where that was noted. */
 function ranking(fighters: readonly DeedsRowModel[]): HTMLElement {
-  const columns = fighters.length > ONE_COLUMN ? 2 : 1;
-  const list = el("ol", { className: "deeds" }, ...fighters.map(deedsLine));
-  list.style.setProperty("--rows", String(Math.ceil(fighters.length / columns)));
-  return list;
+  return el("ol", { className: "deeds" }, ...fighters.map(deedsLine));
 }
 
-function deedsLine({ fighterId, name, damage, share, detail }: DeedsRowModel): HTMLElement {
-  const bar = el("span", { className: "deeds-bar" }, el("span", {}));
-  bar.style.setProperty("--share", String(share));
+function deedsLine({ fighterId, name, dealt, details, fell }: DeedsRowModel): HTMLElement {
   return el(
     "li",
-    { attrs: { "data-fighter": fighterId, title: detail } },
-    el("span", { className: "spread baseline" }, el("span", {}, name), el("span", { className: "num" }, `${damage} damage`)),
-    bar,
-    el("span", { className: "muted small deeds-detail" }, detail),
+    { attrs: { "data-fighter": fighterId } },
+    el("span", { className: "spread baseline" }, el("span", {}, name), dealt && el("span", { className: "num" }, dealt.amount)),
+    dealt && deedsBar(dealt.share),
+    fell && el("span", { className: "small deeds-fell" }, fell),
+    ...details.map((detail) => el("span", { className: "muted small" }, detail)),
   );
+}
+
+function deedsBar(share: number): HTMLElement {
+  const bar = el("span", { className: "deeds-bar" }, el("span", {}));
+  bar.style.setProperty("--share", String(share));
+  return bar;
 }
 
 function sums(rows: readonly SumRowModel[]): HTMLElement {
   return el(
     "ul",
     { className: "sums" },
-    ...rows.map(({ label, detail, amount }) => el("li", {}, el("span", {}, label), el("span", { className: "muted small" }, detail), el("span", { className: "num" }, ...withGold(amount)))),
+    ...rows.map(({ label, detail, amount }) => el("li", {}, el("span", {}, label), el("span", { className: "num" }, ...withGold(amount)), detail !== "" && el("span", { className: "muted small" }, detail))),
   );
 }

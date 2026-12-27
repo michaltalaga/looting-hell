@@ -53,6 +53,30 @@ export function deedsIn({ sideId, events }: BattleCourse): ReadonlyMap<BattleFig
   return new Map([...deeds].filter(([id]) => battle && findBattleFighter(battle.battle, id)?.sideId === sideId));
 }
 
+/** One of those a battle was fought against. */
+export interface Enemy {
+  readonly name: string;
+  readonly fell: boolean;
+  /** The name of whoever felled them; null for one still standing, or whom no blow felled. */
+  readonly felledBy: string | null;
+}
+
+/** Who fell to whom: the enemies, and by the ids of the campaign's own fighters who fell, the names of those who felled them. */
+export interface Falls {
+  readonly enemies: readonly Enemy[];
+  readonly felledBy: ReadonlyMap<BattleFighterId, string>;
+}
+
+export function fallsIn({ sideId, events }: BattleCourse): Falls {
+  const all = events.find((event) => event.type === "battleOpened")?.battle.battle.fighters ?? [];
+  const nameOf = (id: BattleFighterId | null) => all.find((fighter) => fighter.id === id)?.name ?? null;
+  const fallen = new Map(events.flatMap((event) => (event.type === "fighterDown" ? [[event.fighterId, nameOf(event.by)] as const] : [])));
+  return {
+    enemies: all.filter((fighter) => fighter.sideId !== sideId).map(({ id, name }) => ({ name, fell: fallen.has(id), felledBy: fallen.get(id) ?? null })),
+    felledBy: new Map([...fallen].flatMap(([id, by]) => (by !== null && all.some((fighter) => fighter.id === id && fighter.sideId === sideId) ? [[id, by] as const] : []))),
+  };
+}
+
 /** Who did what as something happened, the battle being as it was just before. */
 function doneIn(event: TacticalFact, { battle }: TacticalState): readonly (readonly [BattleFighterId, Partial<Deeds>])[] {
   switch (event.type) {

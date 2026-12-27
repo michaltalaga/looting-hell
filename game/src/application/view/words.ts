@@ -58,8 +58,18 @@ export function campaignTime(battlesPlayed: number): string {
   return battlesPlayed === 0 ? "Before the first battle" : `After ${plural(battlesPlayed, "battle", "battles")}`;
 }
 
+/** Things and how many of each, such as "Rioter ×3, Trull ×1". */
+export function counted(times: Iterable<readonly [string, number]>): string {
+  return [...times].map(([name, count]) => `${name} ×${count}`).join(", ");
+}
+
 export function capitalised(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** As within a sentence. */
+export function uncapitalised(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
 }
 
 /** "Misses 2 missions", for a wound that takes so many to mend: fewer with a field hospital. */
