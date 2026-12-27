@@ -121,6 +121,13 @@ describe("camp screen", () => {
     expect(campModel({ ...camp, warband: { ...camp.warband, fighters: [hired] } }, ctx).roster[0], "paid what the card said").toMatchObject({ level: fighter.level, wage: fighter.wage });
   });
 
+  it("tells of the band's own what they would bring into a battle by themselves, as of those to hire", () => {
+    const equipped = withLevels(camp, { "cauldron-forge": 3 });
+    const rows = campModel(equipped, ctx).roster;
+    expect(rows.map(({ facts }) => facts?.stats.map(({ text }) => Number(text)))).toEqual(equipped.warband.fighters.map(({ stats }) => ctx.ruleset.stats.map(({ id }) => stats[id])));
+    expect(rows.find(({ name }) => name === "Old Trui")?.facts?.gear).toEqual(["Ladle"]);
+  });
+
   it("says who went to the last battle, and how manieth that was, once the band is home from it", () => {
     expect(campModel(camp, ctx).lastBattle).toEqual({ number: 0, team: [] });
     const sent = mustered(ctx, camp);

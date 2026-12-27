@@ -54,7 +54,8 @@ export function wageWords(wage: Wage, context: CampaignContext): string {
   return `Paid ${money(wage.camp, context)} in camp, ${wage.mission} on a mission`;
 }
 
-function rosterRow(fighter: Fighter, statuses: readonly FighterStatus[], state: CampaignState, context: CampaignContext): RosterRowModel {
+/** Somebody as their card in camp tells of them. */
+export function rosterRow(fighter: Fighter, statuses: readonly FighterStatus[], state: CampaignState, context: CampaignContext): RosterRowModel {
   const lined = linedUpFighter(fighter, state, context);
   return {
     ...lined,
@@ -65,7 +66,7 @@ function rosterRow(fighter: Fighter, statuses: readonly FighterStatus[], state: 
     action: healAction(fighter, state, context),
     statuses: statuses.map((status) => statusModel(status, fighter, state, context)),
     dead: false,
-    facts: null,
+    facts: fighterFacts(fighter, context),
   };
 }
 
@@ -75,6 +76,7 @@ function deadRow(fighter: DeadFighter, statuses: readonly FighterStatus[], state
   return {
     ...row,
     dead: true,
+    facts: null,
     wage: deathWords(fighter, context),
     owed: false,
     badge: { text: "Dead", tone: "ember" },
@@ -131,7 +133,7 @@ function hireModel(recruit: RecruitType, state: CampaignState, context: Campaign
   return {
     id: recruit.id,
     price,
-    fighter: { ...rosterRow(newcomer, [], state, context), detail: "", badge: null, action, facts: fighterFacts(newcomer, context) },
+    fighter: { ...rosterRow(newcomer, [], state, context), detail: "", badge: null, action },
   };
 }
 

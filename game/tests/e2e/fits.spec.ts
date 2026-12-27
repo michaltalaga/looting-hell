@@ -52,6 +52,13 @@ test.describe("on the computer that serves the game", () => {
     await statuses.getByRole("button", { name: "Save" }).click();
     await expect(statuses.getByRole("button", { name: "Save" })).toBeDisabled();
     await expectToFit(page, "the card of a fighter with the statuses open");
+    // Folded away again, they leave room for what the fighter brings into a battle: the most is told of the leader.
+    await band(page).first().click();
+    for (const status of ["Cracked skull", "Lost an eye", "Smashed leg", "Mangled hand"]) await statuses.getByRole("button", { name: status }).click();
+    await statuses.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Status", exact: true }).click();
+    await expect(statuses).toBeHidden();
+    await expectToFit(page, "the card of the leader with wounds of every kind");
   });
 });
 

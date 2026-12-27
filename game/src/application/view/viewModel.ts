@@ -67,7 +67,7 @@ export interface RosterRowModel extends LinedUpFighterModel {
   readonly statuses: readonly StatusModel[];
   /** Whether they are dead, and no more of the band. */
   readonly dead: boolean;
-  /** What they bring into a battle, told of somebody the player has yet to hire; null for the band's own. */
+  /** What they bring into a battle; null for the dead. */
   readonly facts: FighterFactsModel | null;
 }
 

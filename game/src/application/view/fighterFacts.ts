@@ -4,8 +4,8 @@ import type { CampaignContext } from "../campaignContext";
 import type { FighterFactsModel, StatModel } from "./viewModel";
 import { abilitiesOf, equipmentName } from "./words";
 
-/** What somebody brings into a battle by themselves, what they carry included, but not what the home adds. */
-export function fighterFacts(fighter: Pick<Fighter, "stats" | "equipment" | "abilities">, context: CampaignContext): FighterFactsModel {
+/** What somebody brings into a battle, what they carry included; what the home adds only for one drafted for it. */
+export function fighterFacts(fighter: Pick<Fighter, "stats" | "equipment" | "abilities"> & Partial<Pick<DraftFighter, "statChanges">>, context: CampaignContext): FighterFactsModel {
   const lent = context.theme.equipment.filter(({ id }) => fighter.equipment.includes(id)).flatMap(({ abilities = [] }) => abilities);
   return {
     stats: statsOf(fighter, context),

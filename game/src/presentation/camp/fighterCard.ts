@@ -27,12 +27,12 @@ export function fighterCard(row: RosterRowModel, { look, pictures }: CampSetting
     pictureSlot("fighter-card-figure", (room) => pictures.fighter(look, row, row.recovering, room), () => figureSvg(row.figure, STAND_IN_HEIGHT)),
     el("div", { className: "card-top" }, el("h3", { className: "heading" }, row.name), el("span", { className: "muted" }, [row.level, row.detail].filter(Boolean).join(" · "))),
     row.badge && el("div", { className: "tags" }, badge(row.badge)),
-    ...(row.facts ? factLines(row.facts) : []),
+    row.facts && factLines(row.facts),
     el("p", { className: "small", attrs: { "data-testid": "wage" } }, ...withGold(row.wage)),
     actions.length > 0 && el("div", { className: "card-foot" }, ...actions),
   );
 }
 
-function factLines({ stats, gear, abilities }: FighterFactsModel): readonly Child[] {
-  return [statRow(stats), gear.length > 0 && el("p", { className: "small muted" }, gear.join(", ")), abilities.length > 0 && abilityList(abilities)];
+function factLines({ stats, gear, abilities }: FighterFactsModel): HTMLElement {
+  return el("div", { className: "fighter-facts" }, statRow(stats), gear.length > 0 && el("p", { className: "small muted" }, gear.join(", ")), abilities.length > 0 && abilityList(abilities));
 }
