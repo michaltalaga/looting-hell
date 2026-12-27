@@ -67,7 +67,7 @@ function lies(stage: CampStage, name: string): Vector3 {
 }
 
 describe("whoever beats iron in the camp", () => {
-  it("hits the piece that lies on an anvil, with a hammer, whoever they are and at every level of the forge", { timeout: 120_000 }, async () => {
+  it("hits the piece that lies on an anvil, with a hammer, whoever they are and at every level of the forge", async () => {
     const shown = vi.spyOn(CampBand.prototype, "show");
     const beaten: string[] = [];
     for (const { id: warbandId, recruits } of LOOTING_HELL.warbandTypes) {

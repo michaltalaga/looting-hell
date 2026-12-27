@@ -44,7 +44,7 @@ function isOfBuilding(mesh: AbstractMesh): boolean {
 }
 
 describe("looking about the camp", () => {
-  it.each(LOOTING_HELL.warbandTypes.map(({ id }) => id))("never puts the viewer inside a building or the ground, wherever they go in %s's camp", { timeout: 60_000 }, async (id) => {
+  it.each(LOOTING_HELL.warbandTypes.map(({ id }) => id))("never puts the viewer inside a building or the ground, wherever they go in %s's camp", async (id) => {
     const look = campLooks().lookFor(id);
     const { improvements } = homeForWarband(LOOTING_HELL.home, id);
     const plan = layRoad(improvements.map((improvement) => ({ id: improvement.id, heals: Boolean(look.lifeAt(improvement.id).beds) })));

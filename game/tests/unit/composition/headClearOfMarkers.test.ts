@@ -18,7 +18,7 @@ const BELOW_THE_HEAD = /^(?!head)/;
 /** At how many moments of each move they are looked at: every tenth of a second or so. */
 const MOMENTS = 40;
 
-it.each(Object.keys(BEARINGS) as Marker[])("keeps the head clear of a %s, borne or set up", { timeout: 60_000 }, async (marker) => {
+it.each(Object.keys(BEARINGS) as Marker[])("keeps the head clear of a %s, borne or set up", async (marker) => {
   const scene = new Scene(new NullEngine());
   const library = new ModelLibrary(scene, (url: string) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
   const look = campLooks().lookFor("mad-megs-mob");

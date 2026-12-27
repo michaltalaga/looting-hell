@@ -50,7 +50,7 @@ const GO_FAR = 20;
 
 describe("nobody goes through anybody else or through things, slides over the ground, or marches in step with anybody, as they are drawn", () => {
   // A letter for each of the band: "." for one on their feet, or else what becomes of one who fell.
-  it.each([["mad-megs-mob", ".D.RW.S..."], ["landsknechts", ".D.R..."]])("after a battle: %s, %s", { timeout: 90_000 }, async (warbandId, plan) => {
+  it.each([["mad-megs-mob", ".D.RW.S..."], ["landsknechts", ".D.R..."]])("after a battle: %s, %s", async (warbandId, plan) => {
     stage = new NullStage(1366, 633);
     const [shown, placed] = [vi.spyOn(CampBand.prototype, "show"), vi.spyOn(CampModels.prototype, "place")];
     const look = campLooks().lookFor(warbandId);
@@ -113,7 +113,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
     expect(marching.all).toEqual([]);
   });
 
-  it.each([["mad-megs-mob", 14, 3], ["landsknechts", 9, 0]])("as a team is picked: %s, %i with %i hurt", { timeout: 90_000 }, async (warbandId, many, hurtOnes) => {
+  it.each([["mad-megs-mob", 14, 3], ["landsknechts", 9, 0]])("as a team is picked: %s, %i with %i hurt", async (warbandId, many, hurtOnes) => {
     stage = new NullStage(1366, 633);
     const [shown, placed] = [vi.spyOn(CampBand.prototype, "show"), vi.spyOn(CampModels.prototype, "place")];
     const { recruits } = LOOTING_HELL.warbandTypes.find(({ id }) => id === warbandId)!;

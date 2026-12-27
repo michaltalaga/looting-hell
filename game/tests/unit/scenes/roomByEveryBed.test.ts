@@ -52,7 +52,7 @@ function broughtTo(bed: Standing, over: number): Solid {
 }
 
 describe("room for two bearers at every bed", () => {
-  it.each(LOOTING_HELL.warbandTypes)("$id, however many are hurt, with its buildings at every level", { timeout: 120_000 }, async ({ id: warbandId, recruits }) => {
+  it.each(LOOTING_HELL.warbandTypes)("$id, however many are hurt, with its buildings at every level", async ({ id: warbandId, recruits }) => {
     const shown = vi.spyOn(CampBand.prototype, "show");
     const { stage, improvements } = campStageOf(warbandId, scene, library);
     const drawn = new DrawnBand(library);

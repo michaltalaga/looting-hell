@@ -46,7 +46,7 @@ const holdsTheirWork = (one: string, other: string) => other === `work ${one.spl
 const isTending = (one: string, other: string) => [one, other].some((who) => who.endsWith("(tend)")) && [one, other].some((who) => who.endsWith("(lie)"));
 
 describe("nobody in their place in the camp stands in anybody else, nor in a thing", () => {
-  it.each(LOOTING_HELL.warbandTypes)("$id, with its buildings at every level and its cemetery filling up", { timeout: 120_000 }, async ({ id: warbandId, recruits }) => {
+  it.each(LOOTING_HELL.warbandTypes)("$id, with its buildings at every level and its cemetery filling up", async ({ id: warbandId, recruits }) => {
     const shown = vi.spyOn(CampBand.prototype, "show");
     const { stage, look: campLook, improvements } = campStageOf(warbandId, scene, library);
     const inHand = new DrawnBand(library);
