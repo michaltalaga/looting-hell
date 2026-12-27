@@ -191,10 +191,13 @@ export class AfterBattleScreen {
     if (fate === "dead") this.heart.stop();
     else this.heart.calm();
     this.parts.announce({ type: "fateBefalls", fate });
-    await this.unlessOver(view.showFate(fighterId, fate));
+    const { worded, over } = view.showFate(fighterId, fate);
+    await this.unlessOver(worded);
     this.tell(fighterId);
     this.turnTo("learnt");
-    await this.unlessOver(this.waits.after(LOOKED_AT));
+    const lookedAt = this.waits.after(LOOKED_AT);
+    await this.unlessOver(over);
+    await this.unlessOver(lookedAt);
     if (this.asked === asked) await this.lookUp(tag, view);
   }
 

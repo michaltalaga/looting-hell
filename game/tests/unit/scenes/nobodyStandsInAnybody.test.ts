@@ -28,8 +28,6 @@ const LOOKS_A_SECOND = 1000 / FRAME;
 /** How long everybody is watched once the last of the loot is in the chest, in frames: until all are back in their places. */
 const GOING_BACK = 60;
 const FATES: Readonly<Record<string, Fate>> = { D: "dead", R: "recovered", W: "wounded", S: "scarred" };
-/** Those left on the ground hold nothing in their hands any more: it lies there, and one may step over it. */
-const STAYS_DOWN: ReadonlySet<Fate | undefined> = new Set<Fate | undefined>(["dead", "wounded"]);
 
 let stage: NullStage;
 afterEach(async () => {
@@ -78,11 +76,12 @@ describe("nobody goes through anybody else or through things, slides over the gr
       while (!done()) {
         await stage.draw(1, FRAME);
         frames += 1;
-        const people = inHand.now(band!).map((one, index) => {
-          const { id, putDown } = shown.mock.lastCall![0][index]!;
-          return present(id, one, !putDown && !STAYS_DOWN.has(fates.get(id)));
-        });
-        overlaps.look(`${doing}, frame ${frames}`, people, [chest]);
+        const everybody = inHand.now(band!).map((one, index) => ({ one, ...shown.mock.lastCall![0][index]! }));
+        const people = everybody.map(({ one, id, putDown }) => present(id, one, !putDown));
+        // What lies on the ground lies clear of whoever laid it there, too: only a hand on its way to it or from it may be in it.
+        const laid = everybody.flatMap(({ one, id, putDown }) => (putDown ? [{ name: `what ${id} laid down`, body: one.held, isOnItsWay: putDown.share < 1 }] : []));
+        const isItsOwn = (one: string, other: string) => laid.some(({ name, isOnItsWay }) => isOnItsWay && name === other && name === `what ${one} laid down`);
+        overlaps.look(`${doing}, frame ${frames}`, [...people, ...laid], [chest], isItsOwn);
         slides.look(`${doing}, frame ${frames}`, band!, shown.mock.lastCall![0]);
         marching.look(band!, shown.mock.lastCall![0]);
       }
@@ -97,7 +96,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
 
     for (const { id } of fought.filter(({ fell }) => fell)) {
       await until(`somebody goes to ${id}`, view.awaitFate(id));
-      await until(`${id} is found`, view.showFate(id, fates.get(id)!));
+      await until(`${id} is found`, view.showFate(id, fates.get(id)!).over);
     }
     await until("the loot comes in", view.bringLoot(() => undefined));
     const last = frames + GOING_BACK;

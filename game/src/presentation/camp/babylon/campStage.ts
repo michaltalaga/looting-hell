@@ -243,7 +243,7 @@ export class CampStage implements Curtained {
         hasReady: (id, moves, bears) => this.band.hasBorne(bears) && hasReady(id, moves, false),
         roomLeft: (id, left) => {
           const figure = this.figures.get(id);
-          return figure ? this.band.roomLeft(figure, left) : [];
+          return figure ? this.band.laidDown.roomLeft(figure, left) : [];
         },
       },
       helpers: () => ({ priest: this.whoComesTo("bless"), gravedigger: this.whoComesTo("shovel"), carer: this.carer }),

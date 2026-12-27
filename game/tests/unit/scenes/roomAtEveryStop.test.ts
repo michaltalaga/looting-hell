@@ -53,7 +53,7 @@ describe("room to walk up to every place that somebody goes round to", () => {
       const turns: typeof stands = [];
       await atEachStop(whereabouts, settled, async (stop, isLookedAt) => {
         const cast = castNow();
-        await drawn.load(crowd.poses.flatMap(({ held }) => held));
+        await drawn.load(crowd.poses.flatMap(({ held }) => held.map(({ part }) => part)));
         const others = drawn.now(crowd).map((one, index) => present(cast[index]!.id, one));
         // Whoever strikes or stirs something has to stand over it, whoever goes down there steps back from it first, and so does whoever looks out over a loft's rail (watchmanClimbsTheTower.test.ts).
         const come = cast.filter(({ id, pose, loft }) => whereabouts.rounds.has(id) && isLookedAt(id) && !TOOL_AT_WORK.has(pose.clip) && !isLow(pose) && !loft);

@@ -65,7 +65,7 @@ const written: AfterBattleViewMaker = (_setting, fought, { loot, sum }) => {
     opened: Promise.resolve(),
     awaitFate: (id) => tell(`await ${id}`),
     beat: () => undefined,
-    showFate: (id, fate) => tell(`${id} ${fate}`),
+    showFate: (id, fate) => ({ worded: tell(`${id} ${fate}`), over: Promise.resolve() }),
     lookAtAll: () => void tell("all"),
     bringLoot: (landed) => {
       for (const spoil of loot.keys()) for (const share of [0.5, 0.5]) landed(spoil, share);

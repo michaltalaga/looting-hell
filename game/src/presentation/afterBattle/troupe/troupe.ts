@@ -7,7 +7,9 @@ import type { Act, Stance } from "../../camp/onFoot/performer";
 import { Performer } from "../../camp/onFoot/performer";
 import { clearSteps } from "../../camp/onFoot/clearSteps";
 import { firstFree, placesRound } from "../../camp/onFoot/placesRound";
-import type { PlaceTaken } from "../../camp/onFoot/placesRound";
+import type { FreePlace, PlaceTaken } from "../../camp/onFoot/placesRound";
+import { emptyHanded, laidBeside, NOTHING_LAID, takesUp } from "../../camp/onFoot/layingDown";
+import type { Laid } from "../../camp/onFoot/layingDown";
 import { FREE, posesIn, roomDuring, roomThere, STANDS, STROLL, TURNS, WALKS } from "../../camp/onFoot/rooms";
 import type { Rooms } from "../../camp/onFoot/rooms";
 import type { Trip } from "../../camp/onFoot/takingTurns";
@@ -17,8 +19,9 @@ import type { Walker } from "../../camp/onFoot/walking";
 import { apart } from "../../camp/onFoot/wayRound";
 import type { GroundPoint, Standing } from "../../camp/road/ground";
 import { besideOf, turnToward } from "../../camp/road/ground";
+import type { Pose } from "../../camp/road/poses";
 import { POSES } from "../../camp/road/poses";
-import { clings, emptiesPockets, exults, getsUp, goesLimp, kneels, LASTS, lies, rises } from "./acts";
+import { clings, emptiesPockets, exults, getsUp, goesLimp, isUpAfter, kneels, LASTS, lies, rises } from "./acts";
 import type { Lying } from "./acts";
 
 /** Somebody on the field after the battle. */
@@ -50,6 +53,12 @@ const BESIDE = { nearest: 0.5, furthest: 1.6, step: 0.05, along: [-0.3, -0.45, -
 const PACE = { worried: 1.25, laden: 1.05, queueing: 1.3 } as const;
 /** From this many on, they are many. */
 const QUEUE = 6;
+/** What a fallen fighter held lies along one side of them, and what a comrade lays down as they kneel wherever there is room for it, to their right if there is, in degrees from the way they face. */
+const LIES = { alongside: [-90, 90], round: [-90, -120, -60, 180, -150, 150, 90, 120, 60] } as const;
+/** What is on its way to the ground is looked at so often, in seconds. */
+const LAID_AT = 0.1;
+/** Whoever stands within this of a place, in metres, is there, and needn't take a step to it. */
+const THERE = 0.04;
 /** A comrade already beside somebody else is as good as this much further off, in metres. */
 const RATHER_NOT = 4;
 /** How long the dead lie limp, and the living move, before their fate is put into words, and how long a comrade stays bowed over them, in seconds. */
@@ -84,16 +93,21 @@ export class Troupe {
   private readonly beside = new Map<string, string>();
   private readonly walker: Walker;
   private readonly rooms: Rooms;
+  private readonly laid: Laid;
   /** Null where they bring nothing home. */
   private readonly chest: Chest | null;
+  /** Those who fell, each with what they held on the ground beside them. */
+  private readonly lying = new Map<string, Lying>();
 
-  constructor(members: readonly Member[], chest: Chest | null, walker: Walker, rooms: Rooms) {
+  constructor(members: readonly Member[], chest: Chest | null, walker: Walker, rooms: Rooms, laid: Laid = NOTHING_LAID) {
     this.members = new Map(members.map((member) => [member.id, member]));
-    this.performers = new Map(members.map((member) => [member.id, new Performer(settled(member, member.fate))]));
-    for (const { id, fate } of members) if (fate) this.fates.set(id, fate);
     this.chest = chest;
     this.walker = walker;
     this.rooms = rooms;
+    this.laid = laid;
+    this.layDown(members.filter(({ fell }) => fell));
+    this.performers = new Map(members.map((member) => [member.id, new Performer(this.settled(member, member.fate))]));
+    for (const { id, fate } of members) if (fate) this.fates.set(id, fate);
   }
 
   /** Finds out beforehand how much room everybody takes at the chest, so that nothing stands still for it once they go. */
@@ -107,27 +121,28 @@ export class Troupe {
 
   /** The nearest one on their feet goes to a fallen fighter, who clings to life, and kneels; says when they are there. */
   attend(fallenId: string, now: number): number {
-    const fallen = this.members.get(fallenId);
-    if (!fallen?.fell || this.fates.has(fallenId)) return 0;
-    this.performers.get(fallenId)?.instead(now, clings(lyingOf(fallen)));
+    const fallen = this.lying.get(fallenId);
+    if (!fallen || this.fates.has(fallenId)) return 0;
+    this.performerOf(fallenId).instead(now, clings(fallen));
     const comrade = this.nearest(fallen.spot, now);
     if (!comrade) return 0;
     const performer = this.performerOf(comrade);
-    const place = this.besideFallen(fallen, comrade, now);
+    const place = this.besideFallen(fallenId, comrade, now);
     const footings = this.walk(comrade, performer.at(now), place, PACE.worried, now);
     this.beside.set(comrade, fallenId);
-    const [down, busy] = kneels(endOf(footings, place));
+    const kneelsAt = endOf(footings, place);
+    const [down, busy] = kneels(kneelsAt, this.besideTheir(comrade, kneelsAt, [this.bodyOf(fallenId), ...this.takenBut([comrade], now)]));
     performer.instead(now, walks(footings), down, busy);
     return walks(footings).lasts + down.lasts;
   }
 
-  /** A fallen fighter meets their fate; says when it may be put into words. */
-  tell(fallenId: string, fate: Fate, now: number): number {
-    const fallen = this.members.get(fallenId);
-    if (!fallen?.fell || this.fates.has(fallenId)) return 0;
+  /** A fallen fighter meets their fate; says for how long that is seen before it may be put into words, and how long all of it lasts, in seconds. */
+  tell(fallenId: string, fate: Fate, now: number): { readonly wordless: number; readonly lasts: number } {
+    const fallen = this.lying.get(fallenId);
+    if (!fallen || this.fates.has(fallenId)) return { wordless: 0, lasts: 0 };
     this.fates.set(fallenId, fate);
     const kind = fate === "dead" ? "dead" : "living";
-    this.performers.get(fallenId)?.instead(now, meets(lyingOf(fallen), fate));
+    const met = this.performerOf(fallenId).instead(now, meets(fallen, fate));
     for (const [comrade, other] of this.beside) {
       if (other !== fallenId) continue;
       const performer = this.performerOf(comrade);
@@ -135,7 +150,22 @@ export class Troupe {
       // One who lives gets up themselves; nobody walks away from the dead.
       if (kind === "living") this.goBack(comrade, now);
     }
-    return WORDLESS[kind];
+    const over = isUpAfter(fate) && fallen.laid ? this.armAgain(fallenId, fallen.laid) : met;
+    return { wordless: WORDLESS[kind], lasts: over - now };
+  }
+
+  /** Somebody who has got up takes up again what fell from their hands, and turns to whoever looks on; says when they hold it. */
+  private armAgain(id: string, laid: Standing): number {
+    const performer = this.performerOf(id);
+    const up = performer.freeAt;
+    const steps = apart(performer.at(up), laid) < THERE ? [] : this.walk(id, performer.at(up), laid, PACE.worried, up);
+    if (steps.length > 0) {
+      const stepsUp = walks(steps);
+      performer.thereafter(up, { ...stepsUp, at: (seconds) => emptyHanded(stepsUp.at(seconds), laid) });
+    }
+    const armed = performer.thereafter(up, takesUp(endOf(steps, laid), laid));
+    performer.thereafter(armed, walks(this.walk(id, performer.at(armed), this.homeOf(id), PACE.laden, armed)));
+    return armed;
   }
 
   /** Everybody who can walks to the chest, a few at a time, throws in what is in their pockets, and goes to their place; says when each hand opens. */
@@ -176,9 +206,10 @@ export class Troupe {
     return [...this.rooms(id, THROWS), ...turning(this.rooms(id, TURNS), SWAYS)];
   }
 
+  /** The room somebody takes now, with what they have laid on the ground. */
   private roomNow(id: string, now: number): Room {
     const at = this.performerOf(id).at(now);
-    return roomThere(this.rooms(id, [at.pose]), at);
+    return at.putDown ? [...roomThere(this.rooms(id, [bare(at.pose)]), at), ...roomThere(this.laid(id), at.putDown)] : roomThere(this.rooms(id, [at.pose]), at);
   }
 
   /** Whoever is still beside somebody goes back to their place; says when all are there. */
@@ -225,7 +256,7 @@ export class Troupe {
     for (const member of this.members.values()) {
       const fate = fates.get(member.id);
       if (fate) this.fates.set(member.id, fate);
-      this.performerOf(member.id).instead(now, stays(settled(member, fate ?? null), 0));
+      this.performerOf(member.id).instead(now, stays(this.settled(member, fate ?? null), 0));
     }
   }
 
@@ -235,7 +266,10 @@ export class Troupe {
 
   /** Those who can walk now. */
   private get able(): readonly string[] {
-    return [...this.members.values()].filter(({ id, fell }) => !fell || this.fates.get(id) === "recovered" || this.fates.get(id) === "scarred").map(({ id }) => id);
+    return [...this.members.values()].filter(({ id, fell }) => {
+      const fate = this.fates.get(id);
+      return !fell || (fate !== undefined && isUpAfter(fate));
+    }).map(({ id }) => id);
   }
 
   private nearest(place: GroundPoint, now: number): string | null {
@@ -257,19 +291,73 @@ export class Troupe {
   }
 
   /** Where a comrade kneels by a fallen fighter, facing them, near enough to lay hands on them and yet in nobody's way, theirs neither if they get up; on the side away from the viewer if there is room. */
-  private besideFallen(fallen: Member, comrade: string, now: number): Standing {
-    const { id, spot } = fallen;
+  private besideFallen(fallenId: string, comrade: string, now: number): Standing {
+    const { spot } = this.lying.get(fallenId) as Lying;
     const kneeling = this.rooms(comrade, KNEELS, "hands");
-    const lying = lyingOf(fallen);
-    const body = [clings(lying), goesLimp(lying), getsUp(lying, "recovered")].flatMap((act) => roomDuring(act, (pose) => this.rooms(id, [pose])));
     const steps = Array.from({ length: Math.round((BESIDE.furthest - BESIDE.nearest) / BESIDE.step) + 1 }, (_, step) => BESIDE.nearest + step * BESIDE.step);
-    const places = steps.flatMap((across) => BESIDE.along.flatMap((out) =>
-      [across, -across].map((x) => {
-        const place = besideOf(spot, { x, out, turn: 0 });
-        return { ...place, turn: turnToward(place, besideOf(spot, { x: 0, out, turn: 0 })) };
-      }).toSorted((one, other) => other.z - one.z)
-    ));
-    return firstFree(places, kneeling, [body, ...this.takenBut([id, comrade], now)])?.place ?? spot;
+    const sides = [1, -1].toSorted((one, other) => besideOf(spot, { x: other, out: 0, turn: 0 }).z - besideOf(spot, { x: one, out: 0, turn: 0 }).z);
+    const places = sides.flatMap((side) => steps.flatMap((across) => BESIDE.along.map((out) => {
+      const place = besideOf(spot, { x: side * across, out, turn: 0 });
+      return { ...place, turn: turnToward(place, besideOf(spot, { x: 0, out, turn: 0 })) };
+    })));
+    return firstFree(places, kneeling, [this.bodyOf(fallenId), ...this.takenBut([comrade], now)])?.place ?? spot;
+  }
+
+  /** The room a fallen fighter's body takes, whatever their fate has it do. */
+  private bodyOf(id: string): Room {
+    const lying = this.lying.get(id);
+    return lying ? this.bodyIn(id, lying) : [];
+  }
+
+  private bodyIn(id: string, lying: Lying): Room {
+    return [clings(lying), goesLimp(lying), getsUp(lying, "recovered")].flatMap((act) => roomDuring(act, (pose) => this.rooms(id, [lying.laid ? bare(pose) : pose])));
+  }
+
+  /** Everybody who fell lies there, and beside them what fell from their hands, unless they hold nothing or go on holding it. */
+  private layDown(fallen: readonly Member[]): void {
+    for (const { id, spot, hasMoves } of fallen) this.lying.set(id, { spot, hasMoves, laid: hasMoves && this.laid(id).length > 0 ? spot : null });
+    let things: readonly Room[] = [];
+    for (const { id } of fallen) {
+      const lying = this.lying.get(id) as Lying;
+      if (!lying.laid) continue;
+      const laid = this.besideThemselves(id, lying, things);
+      this.lying.set(id, { ...lying, laid });
+      things = [...things, roomThere(this.laid(id), laid)];
+    }
+  }
+
+  /** Where a fallen fighter stands to take up what fell from their hands: it lies along one side of them, the viewer's if there is room, clear of them, of everybody else and of these things. */
+  private besideThemselves(id: string, lying: Lying, things: readonly Room[]): Standing {
+    const { spot } = lying;
+    const others = [...this.members.values()].filter((other) => other.id !== id).map((other) => (other.fell ? this.bodyOf(other.id) : roomThere(this.rooms(other.id, STANDS), other.spot)));
+    const taken = [...(this.chest ? [this.chest.room()] : []), ...others, ...things];
+    const sides = LIES.alongside.map((way) => spot.turn + way).toSorted((one, other) => Math.abs(one) - Math.abs(other));
+    return freest(sides.map((turn) => laidBeside(spot, [turn], this.laid(id), [this.bodyIn(id, { ...lying, laid: { ...spot, turn } }), ...taken]))).place;
+  }
+
+  /** Where a comrade who kneels there lays down what they hold: as near to them as can be, clear of them and of all this, on its way to the ground too. */
+  private besideTheir(comrade: string, there: Standing, taken: readonly Room[]): Standing {
+    const themselves = roomThere(this.rooms(comrade, KNEELS), there);
+    return freest(LIES.round.map((way) => {
+      const { place, free } = laidBeside(there, [there.turn + way], this.laid(comrade), [themselves, ...taken]);
+      const onItsWay = this.onItsWay(comrade, kneels(there, place)[0]);
+      return { place, free: Math.min(free, ...taken.map((room) => between(onItsWay, room))) };
+    })).place;
+  }
+
+  /** The room that takes which somebody holds, as they lay it down. */
+  private onItsWay(id: string, down: Act): Room {
+    return Array.from({ length: Math.floor(down.lasts / LAID_AT) + 1 }, (_, look) => down.at(look * LAID_AT)).flatMap((stance) => this.laid.onItsWay(id, stance));
+  }
+
+  /** Somebody in their place with nothing going on: a fallen one as their fate has left them, or as they fell while it isn't known. */
+  private settled({ id, spot, hasMoves }: Member, fate: Fate | null): Stance {
+    const lying = this.lying.get(id);
+    if (!lying) return { ...spot, pose: POSES.stand };
+    if (!fate) return lies(lying);
+    if (isUpAfter(fate) && hasMoves) return { ...this.homeOf(id), pose: POSES.stand };
+    const last = meets(lying, fate);
+    return last.at(last.lasts);
   }
 
   private performerOf(id: string): Performer {
@@ -289,16 +377,11 @@ export class Troupe {
   }
 }
 
-const lyingOf = ({ spot, hasMoves }: Member): Lying => ({ spot, hasMoves });
+/** The first of these places that is free, or else the one nearest to being so. */
+const freest = (places: readonly FreePlace[]): FreePlace => places.find(({ free }) => free >= FREE) ?? places.reduce((one, other) => (other.free > one.free ? other : one));
+
+/** How somebody holds themselves, but for what they hold. */
+const bare = (pose: Pose): Pose => ({ ...pose, holds: false });
 
 /** What befalls a fallen fighter. */
 const meets = (lying: Lying, fate: Fate): Act => (fate === "dead" ? goesLimp(lying) : getsUp(lying, fate));
-
-/** Somebody in their place with nothing going on: a fallen one as their fate has left them, or as they fell while it isn't known. */
-function settled(member: Member, fate: Fate | null): Stance {
-  if (!member.fell) return { ...member.spot, pose: POSES.stand };
-  const lying = lyingOf(member);
-  if (!fate) return lies(lying);
-  const last = meets(lying, fate);
-  return last.at(last.lasts);
-}

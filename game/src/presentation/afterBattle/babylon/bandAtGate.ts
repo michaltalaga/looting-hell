@@ -1,7 +1,7 @@
 import { Vector3 } from "@babylonjs/core";
 import type { Mesh } from "@babylonjs/core";
 import type { Fate } from "../../../application/view/viewModel";
-import { roomsOf } from "../../camp/babylon/bandRooms";
+import { laidOf, roomsOf } from "../../camp/babylon/bandRooms";
 import { walkerOf } from "../../camp/babylon/bandWalker";
 import { castAs } from "../../camp/babylon/campBand";
 import type { CastMember } from "../../camp/babylon/campBand";
@@ -16,7 +16,7 @@ import type { Standing } from "../../camp/road/ground";
 import { GateStage } from "../../gate/babylon/gateStage";
 import type { GatePlay } from "../../gate/babylon/gateStage";
 import { FIRST_ROW } from "../../gate/gateGround";
-import type { AfterBattleView, AfterBattleViewMaker, Fought, Haul, Landed, Spoil } from "../afterBattleView";
+import type { AfterBattleView, AfterBattleViewMaker, Befalling, Fought, Haul, Landed, Spoil } from "../afterBattleView";
 import { lineUp } from "../lineUp";
 import type { LineUp } from "../lineUp";
 import { scarred } from "../scarred";
@@ -116,12 +116,12 @@ class BandAtGate implements AfterBattleView, GatePlay {
     this.light.beat();
   }
 
-  showFate(fighterId: string, fate: Fate): Promise<void> {
-    const wait = this.troupe.tell(fighterId, fate, this.clock.now);
+  showFate(fighterId: string, fate: Fate): Befalling {
+    const { wordless, lasts } = this.troupe.tell(fighterId, fate, this.clock.now);
     this.known.add(fighterId);
     if (fate === "dead") this.souls.leave(() => this.lineOf(fighterId), this.clock.now);
     this.light.over(() => this.middleOf(fighterId), fate === "dead" ? "dead" : "alive");
-    return this.clock.after(wait);
+    return { worded: this.clock.after(wordless), over: this.clock.after(lasts) };
   }
 
   lookAtAll(): void {
@@ -258,7 +258,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
   private newTroupe(): Troupe {
     const members = this.fought.map((fighter) => ({ ...fighter, spot: this.line.spots.get(fighter.id) as Standing, hasMoves: this.look.figureOf(fighter)?.campClips != null }));
     const chest = { at: this.line.chest, room: () => this.stage.models.roomOf("chest") };
-    return new Troupe(members, this.loot.length > 0 ? chest : null, walkerOf(this.stage.band, (id) => this.figureOf(id)), this.rooms);
+    return new Troupe(members, this.loot.length > 0 ? chest : null, walkerOf(this.stage.band, (id) => this.figureOf(id)), this.rooms, laidOf(this.stage.band.laidDown, (id) => this.figureOf(id)));
   }
 
   /** Has everybody ready to do all they may have to do, so that nobody stands waiting for a move. */
