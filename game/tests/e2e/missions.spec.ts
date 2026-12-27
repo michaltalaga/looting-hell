@@ -24,10 +24,10 @@ test.beforeEach(async ({ page }) => {
 
 test("each mission is a parchment on the board with its name, picture and prize alone; a click tells the rest, such as its guards, whom a watchtower counts", async ({ page }) => {
   const toll = (await missions(page)).locator('[data-mission="toll-gate"]');
-  await expect(page.locator("[data-mission]")).toHaveCount(4);
+  await expect(page.locator("[data-mission]")).toHaveCount(5);
   const pictures = page.locator("[data-mission] .quest-picture");
   for (const picture of await pictures.all()) expect(await picture.evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth))).toBeGreaterThan(0);
-  await expect(pictures).toHaveCount(4);
+  await expect(pictures).toHaveCount(5);
   await expect(toll).toContainText("100–160 gold");
   await expect(toll.locator(".quest-prize .gold-icon")).toBeVisible();
   await expect(toll).not.toContainText("Toll-imps");
@@ -92,7 +92,7 @@ test("in pixel art the parchments are pixel art too, in the same pixels, and so 
   };
   await expect(page.locator("[data-mission] img")).toHaveCount(0);
   // The paper and the print of each.
-  await expectInPixels("[data-mission]", 8);
+  await expectInPixels("[data-mission]", 2 * (await page.locator("[data-mission]").count()));
   await readMission(page, "Waylay the relic procession");
   await expect(page).toHaveScreenshot("missions-in-pixels.png", KIT_LAYOUT);
   await takeMission(page, "Rob the toll-gate");

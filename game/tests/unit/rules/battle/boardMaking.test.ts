@@ -34,13 +34,14 @@ const HAIR = 1e-6;
 const overlaps = (one: Footprint, other: Footprint) => areNearer(one, other, -HAIR);
 const inside = (footprint: Footprint, board: Board) => cornersOf(footprint).every(({ x, z }) => x >= -HAIR && z >= -HAIR && x <= board.width + HAIR && z <= board.depth + HAIR);
 
-/** Every piece stays on the board, off the deployment and other clear ground, and clear of every other piece. */
+/** Every piece stays on the board, off the deployment and other clear ground, and clear of every other piece: a house's walls touch each other alone. */
 function expectTidy(board: Board, clear: readonly Area[] = []): void {
   for (const [index, obstacle] of board.obstacles.entries()) {
     expect(inside(obstacle.footprint, board)).toBe(true);
     for (const kept of [...board.deployment, ...clear]) expect(overlaps(obstacle.footprint, footprintOver(kept))).toBe(false);
-    for (const other of board.obstacles.slice(index + 1)) expect(overlaps(obstacle.footprint, other.footprint)).toBe(false);
+    for (const other of board.obstacles.slice(index + 1)) if (!obstacle.wall || !other.wall) expect(overlaps(obstacle.footprint, other.footprint)).toBe(false);
   }
+  for (const [index, floor] of board.floors.entries()) for (const other of board.floors.slice(index + 1)) expect(overlaps(floor, other)).toBe(false);
 }
 
 describe("an area", () => {
@@ -87,7 +88,7 @@ describe("the board generator", () => {
     for (const seed of [1, 2, 3]) {
       const board = generator.generate(terrain, BATTLEFIELD.props, new SeededRandom(seed));
       expectTidy(board, LAYOUTS[terrain.layout as keyof typeof LAYOUTS].plan(terrain.size).clear);
-      expect(board.pieces).toHaveLength(board.obstacles.length);
+      expect(board.pieces).toHaveLength(board.obstacles.filter(({ wall }) => !wall).length + board.floors.length);
       for (const rule of terrain.props) expect(board.pieces.filter((piece) => piece.propId === rule.prop).length).toBeLessThanOrEqual(rule.count.max);
       expect(board.pieces.length).toBeGreaterThan(0);
     }

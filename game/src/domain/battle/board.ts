@@ -1,4 +1,4 @@
-import type { Cover, Mood, PropDefinition, PropFooting, Soil, WallPart } from "../model/battlefield";
+import type { Cover, Mood, PropDefinition, PropFooting, PropHouse, Soil, WallPart } from "../model/battlefield";
 import type { Footprint } from "./footprint";
 import { spotOf } from "./footprint";
 import type { Area, Point } from "./point";
@@ -51,6 +51,8 @@ export interface Board {
   readonly pieces: readonly SceneryPiece[];
   /** What the pieces mean to the rules, in their order: each is one, but a house one for every part of its walls. */
   readonly obstacles: readonly Obstacle[];
+  /** The ground inside each house fighters go into. */
+  readonly floors: readonly Footprint[];
   /** Where each side sets up, in side order. */
   readonly deployment: readonly Area[];
 }
@@ -64,6 +66,12 @@ export function obstaclesOf(prop: PropDefinition, at: Point, turn: number, piece
     // Whoever comes to a door walks through it.
     return part.kind === "door" ? { footprint, footing: null, height, cover, wall: { kind: "door", id: `${piece}-${index}` } } : { footprint, footing: footprint, height, cover, wall: { kind: part.kind } };
   });
+}
+
+/** The ground inside a house standing here, out to the middle of its walls, which lie as far to one side of its middle as to the other. */
+export function floorOf({ walls }: PropHouse, { at, turn }: Pick<Footprint, "at" | "turn">): Footprint {
+  const furthest = (offs: readonly number[]) => Math.max(...offs.map(Math.abs));
+  return { at, turn, width: 2 * furthest(walls.map(({ right }) => right)), depth: 2 * furthest(walls.map(({ front }) => front)) };
 }
 
 /** All the ground a prop standing here covers. */

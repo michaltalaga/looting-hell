@@ -5,6 +5,7 @@ import type { TacticalViewModel } from "../../../src/application/battle/tactics/
 import { encounterOf, previewMuster } from "../../../src/application/queries";
 import { composeTactics } from "../../../src/composition/composeTactics";
 import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
+import { covers } from "../../../src/domain/battle/footprint";
 import type { Pace } from "../../../src/domain/battle/pace";
 import type { BattleEncounter } from "../../../src/domain/contracts/battleEncounter";
 import type { BattleReport } from "../../../src/domain/contracts/battleReport";
@@ -46,6 +47,14 @@ describe("a mission fought on the board", () => {
       expect(opened.last().title).toBe(mission.name);
     }
     expect(met).toEqual(new Set(mission.terrains));
+  });
+
+  it("has a house to go into on the sunken farm, with guards in it", () => {
+    const farm = LOOTING_HELL.missions.find(({ id }) => id === "sunken-farm")!;
+    for (const seed of SEEDS) {
+      const { board, fighters } = open(encounterOf(ctx, farm), seed).battle.state.battle;
+      expect(fighters.some(({ sideId, at }) => sideId === ENEMY && board.floors.some((floor) => covers(floor, at)))).toBe(true);
+    }
   });
 
   it("is fought on a battlefield of the size it names, or as small as its kind is by itself", () => {

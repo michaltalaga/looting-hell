@@ -448,7 +448,7 @@ test("the player walks up to the board where the band gathers, reads the mission
     await expect(board).toHaveAttribute("data-reading", "there", WALKED);
     await expect.poll(async () => (await sheetSeen()).at(-1)?.reading).toBe("there");
   });
-  await expect(board.locator("[data-mission]")).toHaveCount(4);
+  await expect(board.locator("[data-mission]")).toHaveCount(5);
   // Only the camp behind the sheets is drawn over and over on the way: each sheet, words and all, is drawn once and then moved.
   const [, ...sheets] = drawings;
   expect(sheets.filter((pieces) => pieces > DRAWN_ONCE)).toEqual([]);

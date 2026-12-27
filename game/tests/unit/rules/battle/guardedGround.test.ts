@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { doorsOf } from "../../../../src/domain/battle/doors";
+import { covers } from "../../../../src/domain/battle/footprint";
 import type { Point } from "../../../../src/domain/battle/point";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { GUARDED_GROUND } from "../../../../src/rules/battle/tactics/guardedGround";
 import { StandardTacticalRules } from "../../../../src/rules/battle/tactics/standardTacticalRules";
 import { boardOf, fighterOf, obstacleOn } from "../../support/battleFixtures";
+import { housed } from "../../support/houses";
 
 const SEEDS = Array.from({ length: 20 }, (_, seed) => seed);
 const BAND = 8;
@@ -71,5 +74,26 @@ describe("where they keep watch", () => {
     const posts = GUARDED_GROUND.posts(small, tight, way, 4, new SeededRandom(1)).flat();
     expect(posts).toHaveLength(4);
     for (const { at } of posts) expect(at.z).toBeGreaterThan(5);
+  });
+
+  it("is inside a house for one group, where there is one far enough in, each looking to a door of it", () => {
+    const { board: withHouse } = housed({ width: 40, depth: 50 });
+    const rooms = new HexSpace(withHouse);
+    const wayIn = GUARDED_GROUND.entrance(withHouse, rooms, BAND);
+    const isInside = ({ at }: { readonly at: Point }) => covers(withHouse.floors[0]!, at);
+    const looksToDoor = ({ at, facing }: { readonly at: Point; readonly facing: Point }) => doorsOf(withHouse).some(({ ground: { at: door } }) => (door.x - at.x) * facing.x + (door.z - at.z) * facing.z > 0);
+    for (const seed of SEEDS) {
+      const [first] = GUARDED_GROUND.posts(withHouse, rooms, wayIn, 7, new SeededRandom(seed));
+      expect(first).toHaveLength(3);
+      expect(first!.every(isInside)).toBe(true);
+      expect(first!.every(looksToDoor)).toBe(true);
+    }
+  });
+
+  it("is nowhere near a house right where the band comes in", () => {
+    const { board: atTheEdge } = housed({ width: 40, depth: 50, deployment: [{ x0: 5, z0: 18, x1: 35, z1: 21 }] });
+    const rooms = new HexSpace(atTheEdge);
+    const posts = GUARDED_GROUND.posts(atTheEdge, rooms, GUARDED_GROUND.entrance(atTheEdge, rooms, BAND), 6, new SeededRandom(1)).flat();
+    for (const { at } of posts) expect(covers(atTheEdge.floors[0]!, at)).toBe(false);
   });
 });

@@ -1,5 +1,8 @@
 import type { Board } from "../../../domain/battle/board";
 import { facingTo } from "../../../domain/battle/battleState";
+import { doorsOf } from "../../../domain/battle/doors";
+import type { Footprint } from "../../../domain/battle/footprint";
+import { areNearer, covers } from "../../../domain/battle/footprint";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { OpeningPlan, Post } from "../../../domain/battle/ports/openingPlan";
 import type { Point } from "../../../domain/battle/point";
@@ -22,7 +25,8 @@ const LOOKS_ASIDE = (70 * Math.PI) / 180;
 /**
  * The first side comes in along the south edge, in the strip the board's layout keeps free for it (with the nearest cells
  * added where that holds too few): row by row from the edge, each filled from its middle. The others keep watch in small groups,
- * anywhere further in, the groups well apart, looking more or less to where somebody would come from.
+ * anywhere further in, the groups well apart, looking more or less to where somebody would come from. Where there are houses to
+ * go into, one group is in one of them, looking to its door.
  */
 export const GUARDED_GROUND: OpeningPlan = {
   entrance(board: Board, space: GridSpace, fighters: number): readonly Point[] {
@@ -34,7 +38,7 @@ export const GUARDED_GROUND: OpeningPlan = {
     return [...inside, ...beyond].slice(0, fighters);
   },
 
-  posts(_board: Board, space: GridSpace, entrance: readonly Point[], guards: number, random: RandomSource): readonly (readonly Post[])[] {
+  posts(board: Board, space: GridSpace, entrance: readonly Point[], guards: number, random: RandomSource): readonly (readonly Post[])[] {
     const wayIn = entrance[0];
     if (!wayIn || guards === 0) return [];
     const within = space.reachable(wayIn, Infinity, { occupied: () => false, stopsAt: () => false }).map(({ to }) => to);
@@ -44,14 +48,35 @@ export const GUARDED_GROUND: OpeningPlan = {
     // On ground too small for that, the furthest there is must do.
     const places = far.length >= guards ? far : within.slice(-guards);
     const taken: Point[] = [];
-    return groupsOf(guards).map((size) => {
-      const middle = apartFrom(taken, places, random);
-      const cells = cellsAt(space, middle, size, (cell) => taken.some((other) => space.sameCell(other, cell)));
+    const home = houseKept(board, places, random);
+    return groupsOf(guards).map((size, index) => {
+      const house = index === 0 ? home : null;
+      const middle = house ? pickFrom(random, house.cells) : apartFrom(taken, places, random);
+      const cells = cellsAt(space, middle, size, (cell) => (house !== null && !covers(house.floor, cell)) || taken.some((other) => space.sameCell(other, cell)));
       taken.push(...cells);
-      return cells.map((at) => ({ at, facing: turned(facingTo(at, wayIn), (random.next() * 2 - 1) * LOOKS_ASIDE) }));
+      const watched = house ? doorTo(board, house.floor, wayIn) : wayIn;
+      return cells.map((at) => ({ at, facing: turned(facingTo(at, watched), (random.next() * 2 - 1) * LOOKS_ASIDE) }));
     });
   },
 };
+
+/** A house somebody keeps watch in: its floor, and the cells on it. */
+interface KeptHouse {
+  readonly floor: Footprint;
+  readonly cells: readonly Point[];
+}
+
+/** One of the houses that have room for a group in these places, or null where none has. */
+function houseKept({ floors }: Board, places: readonly Point[], random: RandomSource): KeptHouse | null {
+  const houses = floors.map((floor) => ({ floor, cells: places.filter((place) => covers(floor, place)) })).filter(({ cells }) => cells.length >= MOST_TOGETHER);
+  return houses.length > 0 ? pickFrom(random, houses) : null;
+}
+
+/** The middle of the door of a house that is nearest to a spot outside. */
+function doorTo(board: Board, floor: Footprint, from: Point): Point {
+  const doors = doorsOf(board).filter(({ ground }) => areNearer(floor, ground, 0)).map(({ ground }) => ground.at);
+  return doors.reduce((nearest, door) => (metres(door, from) < metres(nearest, from) ? door : nearest), doors[0] ?? from);
+}
 
 /** How many keep watch in each group, as even as they can be. */
 function groupsOf(guards: number): readonly number[] {

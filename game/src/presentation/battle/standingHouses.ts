@@ -1,4 +1,5 @@
 import type { Board, SceneryPiece } from "../../domain/battle/board";
+import { floorOf } from "../../domain/battle/board";
 import type { Door } from "../../domain/battle/doors";
 import { doorsOf } from "../../domain/battle/doors";
 import type { Footprint } from "../../domain/battle/footprint";
@@ -9,7 +10,7 @@ import type { PropDefinition, PropHouse } from "../../domain/model/battlefield";
 export interface StandingHouse {
   readonly house: PropHouse;
   readonly piece: SceneryPiece;
-  /** The ground inside it, out to the middle of its walls. */
+  /** The ground inside it. */
   readonly floor: Footprint;
   readonly doors: readonly Door[];
 }
@@ -23,10 +24,4 @@ export function housesOn(board: Pick<Board, "pieces" | "obstacles">, props: read
     const floor = floorOf(house, piece);
     return [{ house, piece, floor, doors: doors.filter(({ ground }) => areNearer(floor, ground, 0)) }];
   });
-}
-
-/** The ground between a house's walls, which lie as far to one side of its middle as to the other. */
-function floorOf({ walls }: PropHouse, { at, turn }: SceneryPiece): Footprint {
-  const furthest = (offs: readonly number[]) => Math.max(...offs.map(Math.abs));
-  return { at, turn, width: 2 * furthest(walls.map(({ right }) => right)), depth: 2 * furthest(walls.map(({ front }) => front)) };
 }

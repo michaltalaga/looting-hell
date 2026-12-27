@@ -32,6 +32,13 @@
     "devils-arrears": {
       "prompt": "A fat crowned devil sits hugging a money chest, and two fiends with halberds stand guard on both sides of him, on a patch of ground. Hand-coloured early 16th-century German woodcut from a broadsheet of the 1530s: bold black ink outlines with few, coarse hatching lines, crude and grim, loosely painted by hand with thin flat washes of only three colours, brick red, ochre yellow and dull moss green, much of the drawing left as bare uncoloured paper. The whole scene stands free in the middle of a plain white sheet, complete, with a wide empty white margin on every side: nothing touches the edges, no sky, no background landscape. No frame, no border, no text, no letters.",
       "seed": 5500
+    },
+    "sunken-farm": {
+      "job": "adac00c8-9130-4964-9535-15acf6acd276",
+      "made": "2026-12-27",
+      "prompt": "A crooked, rotting half-timbered farmhouse with a sagging dark brown thatched roof and an ox skull over its door, on a patch of cracked ground; two large red-skinned horned imps lean out of its two windows, a third sits before the door on a full sack with a dead goose in its lap. Hand-coloured early 16th-century German woodcut from a broadsheet of the 1530s: bold black ink outlines with few, coarse hatching lines, crude and grim, loosely painted by hand with thin flat washes of only three colours, brick red, ochre yellow and dull moss green, much of the drawing left as bare uncoloured paper. The whole scene stands free in the middle of a plain white sheet, complete, with a wide empty white margin on every side: nothing touches the edges, no sky, no background landscape. No frame, no border, no text, no letters.",
+      "negativePrompt": "text, letters, writing, signature, watermark, frame, border, box, cropped, cut off, full background, sky, grey wash, photo, 3d render, gradient, shading, modern, blue, purple, cheerful, bright yellow roof",
+      "seed": 5631
     }
   }
 }
