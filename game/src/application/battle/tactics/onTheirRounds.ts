@@ -11,6 +11,13 @@ export function goingRound(state: TacticalState, { duty }: Pick<TacticalContext,
   return onTheirWays(state, duty.settingOut(state));
 }
 
+/** What passes while the guards stand where they are: each goes on with their way after it. */
+export function whileGuardsStand(state: TacticalState, pass: (state: TacticalState) => TacticalState): TacticalState {
+  const guards = state.battle.fighters.filter(({ id }) => state.unaware.includes(id));
+  const passed = pass(onTheirWays(state, guards.map(({ id }) => ({ fighterId: id, route: [] }))));
+  return onTheirWays(passed, guards.map(({ id, route }) => ({ fighterId: id, route })));
+}
+
 /** The battle with whoever goes for somebody on another way where that one has walked on, so that no weapon would reach them any more from where the way led. */
 export function following(state: TacticalState, context: Pick<TacticalContext, "walk" | "space" | "tactics">): TacticalState {
   return Object.entries(state.hunts).reduce((so, [hunterId, targetId]) => {

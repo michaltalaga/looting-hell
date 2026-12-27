@@ -356,7 +356,8 @@ export class TacticalBattle {
   frame(seconds: number): void {
     const session = this.deps.session;
     if (!this.isPaused) {
-      session.advance(this.onlyUnseenMoving() ? UNSEEN_STEP : seconds);
+      // While the band comes to a stand for somebody in sight, they stand too, or they would be gone again by the time it does.
+      session.advance(this.onlyUnseenMoving() ? UNSEEN_STEP : seconds, () => this.awaitsOrder);
       this.letComputerAct(seconds);
       this.lastSeen.look(this.state.battle, this.deps.sideId, this.seen(), session.context);
       this.waitForOrder();

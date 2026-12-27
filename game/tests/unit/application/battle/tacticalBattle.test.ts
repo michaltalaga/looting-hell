@@ -275,6 +275,17 @@ describe("a guard in sight", () => {
     }
   });
 
+  it("is still in sight as time stands still, wherever their round was leading them", () => {
+    // In these battles a guard would walk out of sight again while the band comes to a stand.
+    for (const [seed, frame] of [[40, 0.3], [49, 0.05], [58, 0.3]] as const) {
+      const { battle } = open(seed);
+      battle.handle({ type: "pointAtCell", at: theirs(battle)[seed % theirs(battle).length]?.at as Point });
+      for (let passed = 0; passed < 60 && !battle.isPaused; passed += frame) battle.frame(frame);
+      expect(battle.isPaused).toBe(true);
+      expect(battle.shown.fighters.some(({ sideId }) => sideId === "north")).toBe(true);
+    }
+  });
+
   it("doesn't stop whoever is on the way to attack one", () => {
     const { battle } = open();
     const enemy = theirs(battle)[0] as BattleFighter;

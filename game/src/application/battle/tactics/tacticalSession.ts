@@ -12,7 +12,7 @@ import { Chronicle } from "../../chronicle/chronicle";
 import { atDoors } from "./atDoors";
 import { landBlow } from "./landBlow";
 import { joining, meeting } from "./meeting";
-import { following, goingRound } from "./onTheirRounds";
+import { following, goingRound, whileGuardsStand } from "./onTheirRounds";
 import { sighting } from "./sighting";
 import type { TacticalContext, TacticalOutcome } from "./tacticalCommands";
 import { handleTacticalCommand } from "./tacticalCommands";
@@ -84,19 +84,19 @@ export class TacticalSession {
     return outcome;
   }
 
-  /** Lets this many seconds pass: fighters walk on, whoever keeps watch notices them, a blow whose moment has come lands, and the battle's clock, which fighters breathe by, runs on. */
-  advance(seconds: number): void {
+  /** Lets this many seconds pass: fighters walk on, whoever keeps watch notices them, a blow whose moment has come lands, and the battle's clock, which fighters breathe by, runs on. `guardsStand`, asked at each moment: whether only the band walks on. */
+  advance(seconds: number, guardsStand: () => boolean = () => false): void {
     const moments = Math.max(1, Math.ceil(seconds / LONGEST_MOMENT));
     for (let moment = 0; moment < moments; moment += 1) {
-      if (this.current.phase === "walking") this.walkOn(seconds / moments);
+      if (this.current.phase === "walking") this.walkOn(seconds / moments, guardsStand());
       else this.fightOn(seconds / moments);
     }
   }
 
-  private walkOn(seconds: number): void {
+  private walkOn(seconds: number, guardsStand: boolean): void {
     // Neither guards on their rounds nor whoever follows them is a step of the chronicle: that notes where all have come to before anything else happens.
-    const going = following(goingRound(this.current, this.context), this.context);
-    this.current = { ...going, battle: this.context.walk.advance(going.battle, seconds, going.unaware) };
+    const walkedOn = (going: TacticalState): TacticalState => ({ ...going, battle: this.context.walk.advance(going.battle, seconds, going.unaware) });
+    this.current = guardsStand ? whileGuardsStand(this.current, walkedOn) : walkedOn(following(goingRound(this.current, this.context), this.context));
     this.lookToDoors();
     const step = meeting(this.current, this.context) ?? sighting(this.current, this.context);
     if (!step) return;
