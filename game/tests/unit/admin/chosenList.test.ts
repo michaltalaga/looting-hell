@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { ItemPictures } from "../../../admin/editor/itemPictures.ts";
 import { asArray, isJsonObject, textOf } from "../../../admin/editor/json.ts";
 import type { JsonObject } from "../../../admin/editor/json.ts";
 import type { ChosenThings, EditorContent, GroupField, ItemStarts, PanelView, RecordSchema } from "../../../admin/editor/schema.ts";
 import { uniqueName } from "../../../admin/editor/ids.ts";
 import { EditorApp } from "../../../admin/editor/view/editorApp.ts";
-import type { Place } from "../../../admin/editor/view/editorApp.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
-import { MemoryStore } from "./support.ts";
+import { editorPage } from "./editorPage.ts";
+import { buttonNamed, pressedIn } from "./onPage.ts";
+import { loadedWorkspace, MemoryStore } from "./support.ts";
 
 /** How a singer of a choir is dressed for the stage: a hat that may be dyed, a scarf only under a cap, a mask, and what they hold. */
 const DRESS: GroupField = {
@@ -61,12 +62,12 @@ function singer(name: string, head: JsonObject, right = ""): JsonObject {
 
 const MARY = { id: "mary", name: "Mary", singers: [singer("Ann", { hat: "cap", hatColour: "#ff0000" }, "bell"), singer("Bo", { mask: "fox" })], solos: [] };
 
-let root: HTMLElement;
+const page = editorPage();
+const { root } = page;
 let store: MemoryStore;
 let workspace: Workspace;
 let chosen: ChosenThings;
 let app: EditorApp;
-let unmount: () => void;
 let pictured: string[];
 
 /** Choirs, whose singers are lines that fold, and one shown at a time in a panel that lays what they wear over itself. */
@@ -110,25 +111,13 @@ const PICTURES: ItemPictures = {
 };
 
 beforeEach(async () => {
-  root = document.createElement("div");
-  document.body.append(root);
   pictured = [];
   store = new MemoryStore({ choirs: [MARY, { ...MARY, id: "empty", name: "Empty", singers: [] }], soloists: [singer("Eve", { hat: "cap" }, "bell")], props: [{ id: "bell", name: "Bell" }, { id: "book", name: "Book" }] });
-  workspace = new Workspace(CHOIRS, store);
-  await workspace.load();
-  openAt("choirs", "mary");
+  ({ workspace } = await loadedWorkspace(CHOIRS, store));
+  await openAt("choirs", "mary");
 });
 
-function openAt(collection: string, id: string): void {
-  let place: Place | null = { kind: "record", collection, id };
-  app = new EditorApp(workspace, { get: () => place, set: (next) => (place = next) }, { pictures: PICTURES });
-  unmount = app.mount(root);
-}
-
-afterEach(() => {
-  unmount();
-  root.remove();
-});
+const openAt = async (collection: string, id: string) => void (app = await page.open(workspace, { kind: "record", collection, id }, { pictures: PICTURES }));
 
 const over = () => root.querySelector<HTMLElement>('[data-testid="chosen"]')!;
 const lines = () => [...over().querySelectorAll<HTMLElement>("[data-place]")];
@@ -139,12 +128,11 @@ const colourOf = (place: string) => {
   const swatch = line(place).querySelector<HTMLElement>(".chosen-colour")!;
   return swatch.hidden ? null : swatch.style.background;
 };
-const press = (within: ParentNode, name: string) => [...within.querySelectorAll("button")].find((button) => button.textContent === name)!.click();
+const press = (within: ParentNode, name: string) => buttonNamed(name, within).click();
 const head = (place: string) => line(place).querySelector<HTMLButtonElement>(".chosen-head")!;
 const adder = () => over().querySelector<HTMLElement>(".chosen-add")!;
 const card = (id: string) => root.querySelector<HTMLDetailsElement>(`details[data-item="${id}"]`)!;
 const cardRow = (id: string, label: string) => card(id).querySelector<HTMLElement>(`[role=group][aria-label="${label}"]`)!;
-const pressed = (within: ParentNode) => [...within.querySelectorAll('button[aria-pressed="true"]')].map((button) => button.textContent);
 const dressOf = (index: number) => ((workspace.record("choirs", "mary")!["singers"] as JsonObject[])[index]!["dress"] as { head: JsonObject; hands: JsonObject });
 
 describe("what the item shown has on, laid over the panel", () => {
@@ -157,7 +145,7 @@ describe("what the item shown has on, laid over the panel", () => {
 
   it("opens a line into its choices, one line at a time, and closes it at a second click", () => {
     head("head.hat").click();
-    expect(pressed(line("head.hat"))).toEqual(["Cap"]);
+    expect(pressedIn(line("head.hat"))).toEqual(["Cap"]);
     head("hands.right").click();
     expect(lines().filter((element) => element.querySelector(".chosen-choices")).map((element) => element.dataset["place"])).toEqual(["hands.right"]);
     head("hands.right").click();
@@ -170,12 +158,12 @@ describe("what the item shown has on, laid over the panel", () => {
     press(line("head.hat"), "Crown");
     expect(dressOf(0).head["hat"]).toBe("crown");
     expect(said()).toContain("head.hat: Crown");
-    expect(pressed(cardRow("ann", "Hat"))).toEqual(["Crown"]);
+    expect(pressedIn(cardRow("ann", "Hat"))).toEqual(["Crown"]);
     // The colour goes with a cap alone.
     expect(colourOf("head.hat")).toBeNull();
     press(cardRow("ann", "Hat"), "Cap");
     expect(said()).toContain("head.hat: Cap");
-    expect(pressed(line("head.hat"))).toEqual(["Cap"]);
+    expect(pressedIn(line("head.hat"))).toEqual(["Cap"]);
     press(cardRow("ann", "Right hand"), "Book");
     expect(said()).toContain("hands.right: Book");
   });
@@ -273,10 +261,7 @@ describe("adding an item by what it starts as", () => {
 });
 
 describe("what a thing with a page of its own has on, laid over that page's panel", () => {
-  beforeEach(() => {
-    unmount();
-    openAt("soloists", "eve");
-  });
+  beforeEach(() => openAt("soloists", "eve"));
 
   it("lists it and changes it, on the page and in the list at once", () => {
     expect(said()).toEqual(["head.hat: Cap", "hands.right: Bell"]);

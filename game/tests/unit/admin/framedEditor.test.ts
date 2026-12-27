@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { AfterSave } from "../../../admin/editor/afterSave.ts";
 import { placeFromHash, placeToHash } from "../../../admin/editor/places.ts";
-import type { Place, PlaceKeeper } from "../../../admin/editor/places.ts";
+import type { Place } from "../../../admin/editor/places.ts";
 import type { EditorContent, RecordPanel } from "../../../admin/editor/schema.ts";
-import { EditorApp } from "../../../admin/editor/view/editorApp.ts";
-import { Workspace } from "../../../admin/editor/workspace.ts";
-import { BANDS_CONTENT, MemoryStore, bandsData } from "./support.ts";
+import { editorPage } from "./editorPage.ts";
+import { pressKey, settle, type } from "./onPage.ts";
+import { BANDS_CONTENT, loadedWorkspace, MemoryStore } from "./support.ts";
 
 const ANN: Place = { kind: "record", collection: "bands", id: "loud", item: { list: "members", id: "ann" } };
 
@@ -28,44 +28,31 @@ class HeldAfterSave implements AfterSave {
   }
 }
 
-const settle = () => new Promise((resolve) => setTimeout(resolve));
-
-let root: HTMLElement;
+const page = editorPage();
+const { root } = page;
 let store: MemoryStore;
 let afterSave: HeldAfterSave;
 let closed: boolean[];
-let unmount: () => void = () => undefined;
 
 /** The editor on a page, over the game unless it is told to stand alone. */
 async function open(at: Place, { isFramed = true, panels = [] }: { readonly isFramed?: boolean; readonly panels?: EditorContent["panels"] } = {}): Promise<void> {
-  let place: Place | null = at;
-  const places: PlaceKeeper = { get: () => place, set: (next) => (place = next) };
-  store = new MemoryStore(bandsData());
-  const workspace = new Workspace({ ...BANDS_CONTENT(), ...(panels ? { panels } : {}) }, store);
-  await workspace.load();
-  unmount = new EditorApp(workspace, places, { afterSave, frame: isFramed ? { close: (saved) => closed.push(saved) } : null, links: [{ label: "Gallery", href: "gallery.html" }] }).mount(root);
+  const loaded = await loadedWorkspace({ ...BANDS_CONTENT(), ...(panels ? { panels } : {}) });
+  store = loaded.store;
+  await page.open(loaded.workspace, at, { afterSave, frame: isFramed ? { close: (saved) => closed.push(saved) } : null, links: [{ label: "Gallery", href: "gallery.html" }] });
 }
 
 beforeEach(() => {
-  root = document.createElement("div");
-  document.body.append(root);
   afterSave = new HeldAfterSave();
   closed = [];
-});
-afterEach(() => {
-  unmount();
-  root.remove();
 });
 
 const button = (name: string) => [...root.querySelectorAll("button")].find((candidate) => candidate.textContent === name);
 const status = () => root.querySelector('[data-testid="status"]')?.textContent ?? "";
 const skill = () => [...root.querySelectorAll("label")].find((label) => label.querySelector(".label")?.textContent === "Skill")!.querySelector("input")!;
 const setSkill = (value: number) => {
-  skill().value = String(value);
-  skill().dispatchEvent(new Event("input"));
-  skill().dispatchEvent(new Event("change"));
+  type(skill(), String(value));
 };
-const escape = (from: Element = root) => from.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+const escape = (from: Element = root) => pressKey(from, "Escape");
 const save = async () => {
   button("Save")?.click();
   await settle();

@@ -99,7 +99,7 @@ describe("workspace", () => {
   });
 
   it("refuses to save content the game's check finds problems in", async () => {
-    const { workspace, store } = await loadedWorkspace({ problems: (content) => (content.get("bands")?.some((band) => band["name"] === "") ? ["a band needs a name"] : []) });
+    const { workspace, store } = await loadedWorkspace(BANDS_CONTENT({ problems: (content) => (content.get("bands")?.some((band) => band["name"] === "") ? ["a band needs a name"] : []) }));
     workspace.edit("bands", "loud", ["name"], "");
     const result = await workspace.save();
     expect(result.kind).toBe("refused");

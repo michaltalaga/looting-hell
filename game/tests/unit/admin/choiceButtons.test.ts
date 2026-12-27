@@ -4,7 +4,8 @@ import type { JsonObject } from "../../../admin/editor/json.ts";
 import type { EditorContent, GroupField } from "../../../admin/editor/schema.ts";
 import { fieldsEditor } from "../../../admin/editor/view/fieldEditors.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
-import { MemoryStore } from "./support.ts";
+import { buttonNamed, pressedIn } from "./onPage.ts";
+import { loadedWorkspace, MemoryStore } from "./support.ts";
 
 /** What a waiter's helper wears and carries, a whole of its own within the waiter's record, whose groups are named as the waiter's are. */
 const HELPER: GroupField = {
@@ -68,13 +69,12 @@ function draw(): void {
 
 const row = (label: string) => host.querySelector<HTMLElement>(`[role=group][aria-label="${label}"]`);
 const buttons = (label: string) => [...(row(label)?.querySelectorAll("button") ?? [])];
-const press = (label: string, choice: string) => buttons(label).find((button) => button.textContent === choice)!.click();
-const pressed = (label: string) => buttons(label).filter((button) => button.getAttribute("aria-pressed") === "true").map((button) => button.textContent);
+const press = (label: string, choice: string) => buttonNamed(choice, row(label)!).click();
+const pressed = (label: string) => pressedIn(row(label)!);
 const jo = (): JsonObject => workspace.record("waiters", "jo")!;
 
 beforeEach(async () => {
-  workspace = new Workspace(WAITERS, new MemoryStore({ waiters: [{ id: "jo", name: "Jo", jacket: "none", cloth: "striped", stripes: "#aa0000", tray: null, pace: 4, post: { room: "hall" }, hands: { gloves: "white", washed: 1 }, helper: { badge: "7", post: { room: "cellar" }, hands: { gloves: "white" } } }], trays: [{ id: "tin", name: "Tin" }, { id: "silver", name: "Silver" }] }));
-  await workspace.load();
+  ({ workspace } = await loadedWorkspace(WAITERS, new MemoryStore({ waiters: [{ id: "jo", name: "Jo", jacket: "none", cloth: "striped", stripes: "#aa0000", tray: null, pace: 4, post: { room: "hall" }, hands: { gloves: "white", washed: 1 }, helper: { badge: "7", post: { room: "cellar" }, hands: { gloves: "white" } } }], trays: [{ id: "tin", name: "Tin" }, { id: "silver", name: "Silver" }] })));
   host = document.createElement("div");
   document.body.replaceChildren(host);
   draw();

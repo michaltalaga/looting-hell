@@ -127,8 +127,8 @@ export function bandsData(): Record<string, readonly JsonObject[]> {
   };
 }
 
-export async function loadedWorkspace(check?: ContentCheck, store = new MemoryStore(bandsData())): Promise<{ workspace: Workspace; store: MemoryStore }> {
-  const workspace = new Workspace(BANDS_CONTENT(check), store);
+export async function loadedWorkspace(content = BANDS_CONTENT(), store = new MemoryStore(bandsData())): Promise<{ workspace: Workspace; store: MemoryStore }> {
+  const workspace = new Workspace(content, store);
   await workspace.load();
   return { workspace, store };
 }

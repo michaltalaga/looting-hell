@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { asArray, objectAt, textOf } from "../../../admin/editor/json.ts";
 import type { Json, JsonObject } from "../../../admin/editor/json.ts";
 import type { EditorContent, GroupField, KeptBeside, PanelView } from "../../../admin/editor/schema.ts";
-import { EditorApp } from "../../../admin/editor/view/editorApp.ts";
 import type { Place } from "../../../admin/editor/view/editorApp.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
-import { MemoryStore } from "./support.ts";
+import { editorPage } from "./editorPage.ts";
+import { buttonNamed, pressedIn } from "./onPage.ts";
+import { loadedWorkspace, MemoryStore } from "./support.ts";
 
 const bagOf = (porter: JsonObject): readonly Json[] => asArray(porter["bag"]);
 
@@ -93,35 +94,27 @@ const STATION: EditorContent = {
 
 const JO: JsonObject = { id: "jo", name: "Jo", bag: ["lamp", "rope"], looks: { head: { cap: "none" } } };
 
-let root: HTMLElement;
+const page = editorPage();
+const { root } = page;
+const NIGHT: Place = { kind: "record", collection: "crews", id: "night" };
 let store: MemoryStore;
 let workspace: Workspace;
-let unmount: () => void;
 
 beforeEach(async () => {
-  root = document.createElement("div");
-  document.body.append(root);
   store = new MemoryStore({
     crews: [{ id: "night", name: "Night", porters: [JO] }],
     things: [{ id: "lamp", name: "Lamp", light: { glow: 5 } }, { id: "candle", name: "Candle", light: { glow: 1 } }, { id: "rope", name: "Rope" }, { id: "trunk", name: "Trunk", heavy: true }],
   });
-  workspace = new Workspace(STATION, store);
-  await workspace.load();
-  let place: Place | null = { kind: "record", collection: "crews", id: "night" };
-  unmount = new EditorApp(workspace, { get: () => place, set: (next) => (place = next) }).mount(root);
+  ({ workspace } = await loadedWorkspace(STATION, store));
+  await page.open(workspace, NIGHT);
   card().open = true;
-});
-afterEach(() => {
-  unmount();
-  root.remove();
 });
 
 const card = () => root.querySelector<HTMLDetailsElement>('details[data-item="jo"]')!;
 const over = () => root.querySelector<HTMLElement>('[data-testid="chosen"]')!;
 const line = (place: string) => over().querySelector<HTMLElement>(`[data-place="${place}"]`);
 const row = (within: ParentNode, label: string) => within.querySelector<HTMLElement>(`[role=group][aria-label="${label}"]`);
-const press = (within: ParentNode, name: string) => [...within.querySelectorAll("button")].find((button) => button.textContent === name)!.click();
-const pressed = (within: ParentNode) => [...within.querySelectorAll('button[aria-pressed="true"]')].map((button) => button.textContent);
+const press = (within: ParentNode, name: string) => buttonNamed(name, within).click();
 const jo = () => asArray(workspace.record("crews", "night")!["porters"])[0] as JsonObject;
 /** What the card's list says it holds, and where each is. */
 const listed = () => [...card().querySelectorAll(".ref-card header, .ref-parts .chip")].map((entry) => [entry.querySelector("a")?.textContent ?? entry.firstChild!.textContent, entry.querySelector(".chip-note")?.textContent ?? ""].join(": "));
@@ -129,7 +122,7 @@ const listed = () => [...card().querySelectorAll(".ref-card header, .ref-parts .
 describe("a choice kept beside its group", () => {
   it("shows on the card, in its group and over the panel as the one thing it is", () => {
     expect(listed()).toEqual(["Lamp: in hand", "Rope: "]);
-    expect(pressed(row(card(), "Held")!)).toEqual(["Lamp"]);
+    expect(pressedIn(row(card(), "Held")!)).toEqual(["Lamp"]);
     expect(line("hand.held")!.querySelector(".chosen-value")!.textContent).toBe("Lamp");
   });
 
@@ -138,13 +131,13 @@ describe("a choice kept beside its group", () => {
     press(line("hand.held")!, "Candle");
     expect(jo()).toEqual({ ...JO, bag: ["candle", "rope"] });
     expect(listed()).toEqual(["Candle: in hand", "Rope: "]);
-    expect(pressed(row(card(), "Held")!)).toEqual(["Candle"]);
+    expect(pressedIn(row(card(), "Held")!)).toEqual(["Candle"]);
   });
 
   it("changed in the list shows in the group and over the panel", () => {
     root.querySelector<HTMLElement>('[aria-label="Remove Lamp"]')!.click();
     expect(listed()).toEqual(["Rope: in hand"]);
-    expect(pressed(row(card(), "Held")!)).toEqual(["Rope"]);
+    expect(pressedIn(row(card(), "Held")!)).toEqual(["Rope"]);
     expect(line("hand.held")!.querySelector(".chosen-value")!.textContent).toBe("Rope");
   });
 
@@ -173,13 +166,11 @@ describe("a choice kept beside its group", () => {
 });
 
 describe("a reference that offers only some records", () => {
-  it("leaves out those it doesn't let through, unless one of them is chosen already", () => {
+  it("leaves out those it doesn't let through, unless one of them is chosen already", async () => {
     const labels = () => [...row(card(), "Held")!.querySelectorAll("button")].map((button) => textOf(button.textContent));
     expect(labels()).toEqual(["Empty", "Candle", "Lamp", "Rope"]);
     workspace.edit("crews", "night", ["porters", 0, "bag"], ["trunk"]);
-    unmount();
-    let place: Place | null = { kind: "record", collection: "crews", id: "night" };
-    unmount = new EditorApp(workspace, { get: () => place, set: (next) => (place = next) }).mount(root);
+    await page.open(workspace, NIGHT);
     expect(labels()).toContain("Trunk");
   });
 });

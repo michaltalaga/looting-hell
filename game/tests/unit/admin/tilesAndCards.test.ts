@@ -6,6 +6,7 @@ import type { ContentSnapshot, EditorContent, Field } from "../../../admin/edito
 import type { EditTarget } from "../../../admin/editor/view/editTarget.ts";
 import { fieldsEditor } from "../../../admin/editor/view/fieldEditors.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
+import { pick, type } from "./onPage.ts";
 import { MemoryStore } from "./support.ts";
 
 /** Cooks who carry tools: some tools are knives, with a blade's numbers; any tool may need a rest between uses. */
@@ -93,21 +94,13 @@ const page = (collectionId: string, recordId: string): HTMLElement => {
   host.append(...editorsOf(collectionId, recordId));
   return host;
 };
-const typeInto = (input: HTMLInputElement, value: string) => {
-  input.value = value;
-  input.dispatchEvent(new Event("input"));
-};
-const pick = (select: HTMLSelectElement, value: string) => {
-  select.value = value;
-  select.dispatchEvent(new Event("change"));
-};
 const tools = () => workspace.record("cooks", "jo")?.["tools"];
 
 describe("a group of numbers drawn as tiles", () => {
   it("shows each number as a tile under its label, and keeps what is typed in it", () => {
     const tiles = [...page("cooks", "jo").querySelectorAll<HTMLElement>("[data-group=hands] .stat-tile")];
     expect(tiles.map((tile) => tile.querySelector(".label")?.textContent)).toEqual(["Speed", "Care"]);
-    typeInto(tiles[1]!.querySelector("input")!, "7");
+    type(tiles[1]!.querySelector("input")!, "7");
     expect(workspace.record("cooks", "jo")?.["hands"]).toEqual({ speed: 3, care: 7 });
   });
 });
@@ -189,7 +182,7 @@ describe("a number with a suggested value", () => {
 
   it("works the suggestion out again after an edit, still leaving the field alone", () => {
     const host = page("cooks", "jo");
-    typeInto(speed(host), "6");
+    type(speed(host), "6");
     expect(words(host)).toBe("Suggested 12");
     expect(workspace.record("cooks", "jo")?.["pay"]).toBe(5);
   });
@@ -205,7 +198,7 @@ describe("a number with a suggested value", () => {
   it("stops following edits once it has left the page", () => {
     const host = page("cooks", "jo");
     document.body.append(host);
-    typeInto(speed(host), "6");
+    type(speed(host), "6");
     host.remove();
     workspace.edit("cooks", "jo", ["hands", "speed"], 9);
     expect(words(host)).toBe("Suggested 12");

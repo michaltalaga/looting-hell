@@ -1,48 +1,34 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
+import type { JobSummary } from "../../../admin/editor/jobs.ts";
+import type { MadeFiles } from "../../../admin/editor/madeFiles.ts";
 import { getAt } from "../../../admin/editor/paths.ts";
 import { EditorApp, placeFromHash, placeToHash } from "../../../admin/editor/view/editorApp.ts";
-import type { Place, PlaceKeeper } from "../../../admin/editor/view/editorApp.ts";
+import type { Place } from "../../../admin/editor/view/editorApp.ts";
 import { hashPlaces } from "../../../admin/editor/view/hashPlaces.ts";
 import { idOf, textOf } from "../../../admin/editor/json.ts";
-import type { Json } from "../../../admin/editor/json.ts";
 import { DRAFTS_TASK } from "../../../admin/editor/drafts.ts";
-import type { Drafts } from "../../../admin/editor/drafts.ts";
 import { MAKE_TASK } from "../../../admin/editor/jobs.ts";
-import type { JobSummary, Jobs } from "../../../admin/editor/jobs.ts";
-import type { MadeFiles, MakeResult } from "../../../admin/editor/madeFiles.ts";
 import type { RecordPanel } from "../../../admin/editor/schema.ts";
-import type { SourceFiles } from "../../../admin/editor/sourceFiles.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
+import { editorPage } from "./editorPage.ts";
+import { FakeJobs } from "./fakeJobs.ts";
+import { MemoryDrafts } from "./memoryDrafts.ts";
 import { MemoryMadeFiles } from "./memoryMadeFiles.ts";
-import { BANDS_CONTENT, MemoryStore, bandsData, loadedWorkspace } from "./support.ts";
+import { MemorySourceFiles } from "./memorySourceFiles.ts";
+import { buttonNamed, chooseFile, pick, pressKey, settle, type } from "./onPage.ts";
+import { BANDS_CONTENT, MemoryStore, loadedWorkspace } from "./support.ts";
 
-let root: HTMLElement;
+const page = editorPage();
+const { root } = page;
 let workspace: Workspace;
 let store: MemoryStore;
 let app: EditorApp;
-let unmount: () => void;
-let place: Place | null;
-
-const places: PlaceKeeper = { get: () => place, set: (next) => (place = next) };
 
 async function open(at: Place | null, problems: (content: Map<string, unknown>) => string[] = () => []): Promise<void> {
-  place = at;
-  ({ workspace, store } = await loadedWorkspace({ problems: (content) => problems(new Map(content)) }, new MemoryStore(bandsData())));
-  app = new EditorApp(workspace, places);
-  unmount = app.mount(root);
+  ({ workspace, store } = await loadedWorkspace(BANDS_CONTENT({ problems: (content) => problems(new Map(content)) })));
+  app = await page.open(workspace, at);
 }
-
-beforeEach(() => {
-  unmount = () => undefined;
-  root = document.createElement("div");
-  document.body.append(root);
-});
-
-afterEach(() => {
-  unmount();
-  root.remove();
-});
 
 const q = <E extends Element = HTMLElement>(selector: string) => {
   const found = root.querySelector<E>(selector);
@@ -61,27 +47,12 @@ const fieldNamed = <E extends HTMLElement = HTMLInputElement>(label: string, wit
   if (!input) throw new Error(`No field ${label}`);
   return input;
 };
-const type = (input: HTMLInputElement | HTMLTextAreaElement, value: string) => {
-  input.value = value;
-  input.dispatchEvent(new Event("input"));
-  input.dispatchEvent(new Event("change"));
-};
-const pick = (select: HTMLSelectElement, value: string) => {
-  select.value = value;
-  select.dispatchEvent(new Event("change", { bubbles: true }));
-};
 const click = (element: Element) => (element as HTMLElement).click();
-const buttonNamed = (name: string, within: ParentNode = root) => {
-  const found = [...within.querySelectorAll("button")].find((candidate) => candidate.textContent === name || candidate.getAttribute("aria-label") === name);
-  if (!found) throw new Error(`No button ${name}`);
-  return found;
-};
 /** The box a heading's Rename turns into, for the page's record or an item inside it. */
 const nameBox = (within: ParentNode = root) => {
   click(buttonNamed("Rename", within));
   return within.querySelector<HTMLInputElement>('.renaming [aria-label="Name"]')!;
 };
-const press = (element: Element, key: string) => element.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
 const loud = () => workspace.record("bands", "loud");
 
 describe("places", () => {
@@ -165,7 +136,7 @@ describe("the editor page", () => {
   it("moves between records from the list, marking the ones with unsaved changes", async () => {
     await open(null);
     click(buttonNamed("The Quiet"));
-    expect(place).toEqual({ kind: "record", collection: "bands", id: "quiet" });
+    expect(page.place).toEqual({ kind: "record", collection: "bands", id: "quiet" });
     type(fieldNamed("Motto"), "Hush");
     expect(buttonNamed("The Quiet").className).toContain("unsaved-dot");
     expect(buttonNamed("The Loud").className).not.toContain("unsaved-dot");
@@ -178,7 +149,7 @@ describe("the editor page", () => {
     type(box, "The Louder");
     expect(q(".view-title").textContent).toBe("The Louder");
     expect(loud()?.["name"]).toBe("The Louder");
-    press(box, "Enter");
+    pressKey(box, "Enter");
     expect(root.querySelector(".renaming")).toBeNull();
     expect(q(".view-title").textContent).toBe("The Louder");
   });
@@ -187,7 +158,7 @@ describe("the editor page", () => {
     await open({ kind: "record", collection: "bands", id: "loud" });
     const box = nameBox(q(".heading"));
     type(box, "Oops");
-    press(box, "Escape");
+    pressKey(box, "Escape");
     expect(loud()?.["name"]).toBe("The Loud");
     expect(q(".view-title").textContent).toBe("The Loud");
     const again = nameBox(q(".heading"));
@@ -310,7 +281,7 @@ describe("the editor page", () => {
     click(buttonNamed("New instrument"));
     type(byLabel("Name of the new instrument"), "Fiddle");
     byLabel("Name of the new instrument").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
-    expect(place).toEqual({ kind: "record", collection: "instruments", id: "fiddle" });
+    expect(page.place).toEqual({ kind: "record", collection: "instruments", id: "fiddle" });
     expect(q(".view-title").textContent).toBe("Fiddle");
   });
 
@@ -356,7 +327,7 @@ describe("the editor page", () => {
     await open({ kind: "record", collection: "bands", id: "loud" });
     app.go({ kind: "record", collection: "instruments", id: idOf(workspace.add("instruments", "Fiddle")) });
     click(buttonNamed("Discard"));
-    expect(place).toEqual({ kind: "comparison", id: "members" });
+    expect(page.place).toEqual({ kind: "comparison", id: "members" });
     expect(root.querySelector("tbody tr")).not.toBeNull();
   });
 
@@ -370,9 +341,7 @@ describe("the editor page", () => {
   it("links to the tool's other pages from the bar, and shows no links where there are none", async () => {
     await open(null);
     expect(root.querySelector(".bar nav")).toBeNull();
-    unmount();
-    app = new EditorApp(workspace, places, { links: [{ label: "Gallery", href: "/gallery.html" }] });
-    unmount = app.mount(root);
+    app = await page.open(workspace, null, { links: [{ label: "Gallery", href: "/gallery.html" }] });
     const links = [...root.querySelectorAll<HTMLAnchorElement>(".bar nav a")];
     expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Gallery", "/gallery.html"]]);
   });
@@ -386,16 +355,12 @@ describe("files made from records", () => {
   let made: MemoryMadeFiles;
 
   async function openWithMade(at: Place): Promise<void> {
-    place = at;
     made = new MemoryMadeFiles();
     ({ workspace, store } = await loadedWorkspace());
-    app = new EditorApp(workspace, places, { made });
-    unmount = app.mount(root);
-    await app.readMadeFiles();
+    app = await page.open(workspace, at, { made });
   }
 
   const state = () => q("[data-state]").getAttribute("data-state");
-  const settle = () => new Promise((resolve) => setTimeout(resolve));
 
   it("makes a record's file from what it gives now, showing the tool's lines, and knows when an edit outdates it", async () => {
     await openWithMade({ kind: "record", collection: "instruments", id: "drum" });
@@ -437,40 +402,16 @@ describe("files made from records", () => {
 });
 
 describe("fields shown by another, and files", () => {
-  /** Files kept in memory: each added one is named after the file, or refused when told to. */
-  class MemorySourceFiles implements SourceFiles {
-    refuse: string | null = null;
-    added: string[] = [];
-
-    add(collectionId: string, recordId: string, _file: Blob, name: string): Promise<string> {
-      if (this.refuse) return Promise.reject(new Error(this.refuse));
-      const path = `${collectionId}/${recordId}/${name.toLowerCase()}`;
-      this.added.push(path);
-      return Promise.resolve(path);
-    }
-
-    url(path: string): string {
-      return `/sources/${path}`;
-    }
-  }
-
   let files: MemorySourceFiles;
 
   async function openWithFiles(at: Place): Promise<void> {
-    place = at;
     files = new MemorySourceFiles();
     ({ workspace, store } = await loadedWorkspace());
-    app = new EditorApp(workspace, places, { files });
-    unmount = app.mount(root);
+    app = await page.open(workspace, at, { files });
   }
 
   const shownLabels = () => [...root.querySelectorAll(".record-fields .label")].map((label) => label.textContent);
-  const choose = (label: string, name: string) => {
-    const picker = byLabel(`Choose the ${label} file`);
-    Object.defineProperty(picker, "files", { value: [new File(["sound"], name)], configurable: true });
-    picker.dispatchEvent(new Event("change"));
-  };
-  const settle = () => new Promise((resolve) => setTimeout(resolve));
+  const choose = (label: string, name: string) => chooseFile(byLabel(`Choose the ${label} file`), name);
 
   it("shows a field only while the field it depends on holds one of its values, and keeps its value while hidden", async () => {
     await openWithFiles({ kind: "record", collection: "instruments", id: "drum" });
@@ -506,36 +447,21 @@ describe("fields shown by another, and files", () => {
     await settle();
     expect(q(".file-status").textContent).toContain("too loud");
     expect(workspace.record("instruments", "drum")?.["recording"]).toBeUndefined();
-    unmount();
-    place = { kind: "record", collection: "instruments", id: "drum" };
-    app = new EditorApp(workspace, places);
-    unmount = app.mount(root);
+    app = await page.open(workspace, { kind: "record", collection: "instruments", id: "drum" });
     expect(byLabel("Choose the recording file").disabled).toBe(true);
   });
 });
 
 describe("jobs on the server", () => {
-  /** The server's jobs, as a test sets them. */
-  class FakeJobs implements Jobs {
-    jobs: JobSummary[] = [];
-
-    list(): Promise<readonly JobSummary[]> {
-      return Promise.resolve(this.jobs);
-    }
-  }
-
   const job = (recordId: string, state: JobSummary["state"], line: string, task = MAKE_TASK): JobSummary => ({ id: recordId, collection: "instruments", recordId, task, state, said: 1, lines: [line], error: state === "failed" ? "broke" : null });
   let made: MemoryMadeFiles;
   let jobs: FakeJobs;
 
   async function openWithJobs(at: Place): Promise<void> {
-    place = at;
     made = new MemoryMadeFiles();
     jobs = new FakeJobs();
     ({ workspace, store } = await loadedWorkspace());
-    app = new EditorApp(workspace, places, { made, jobs });
-    unmount = app.mount(root);
-    await app.readMadeFiles();
+    app = await page.open(workspace, at, { made, jobs });
   }
 
   const listed = () => [...root.querySelectorAll(".job")].map((item) => [item.getAttribute("data-state"), item.textContent]);
@@ -568,7 +494,7 @@ describe("jobs on the server", () => {
       ["done", "gone: photosDone."],
     ]);
     click(buttonNamed("Drum: sound sample"));
-    expect(place).toEqual({ kind: "record", collection: "instruments", id: "drum" });
+    expect(page.place).toEqual({ kind: "record", collection: "instruments", id: "drum" });
   });
 
   it("doesn't list what is made only to be seen in a preview, which has no page of its own", async () => {
@@ -638,12 +564,8 @@ describe("panels beside a record", () => {
   }
 
   async function openWithPanel(at: Place, panel: RecordPanel, made: MadeFiles | null = null): Promise<void> {
-    place = at;
-    store = new MemoryStore(bandsData());
-    workspace = new Workspace({ ...BANDS_CONTENT(), panels: [panel] }, store);
-    await workspace.load();
-    app = new EditorApp(workspace, places, { made });
-    unmount = app.mount(root);
+    ({ workspace, store } = await loadedWorkspace({ ...BANDS_CONTENT(), panels: [panel] }));
+    app = await page.open(workspace, at, { made });
   }
 
   it("draws a panel beside its collection's records, kept through redraws and edits, and stopped on leaving", async () => {
@@ -674,8 +596,7 @@ describe("panels beside a record", () => {
       await making;
     }
     expect(seen.url).toBe("/files/instruments/drum?v=2");
-    unmount();
-    unmount = () => undefined;
+    page.close();
     expect(seen.stops).toBe(1);
   });
 
@@ -716,59 +637,17 @@ describe("panels beside a record", () => {
 });
 
 describe("a record's drafts", () => {
-  /** Drafts kept in memory: each make adds two, newest first; a keep names the kept file after the draft. */
-  class MemoryDrafts implements Drafts {
-    readonly lists = new Map<string, string[]>();
-    readonly asked: Json[] = [];
-    failing: string | null = null;
-    refuse: string | null = null;
-    private batches = 0;
-
-    list(collectionId: string, recordId: string): Promise<readonly string[]> {
-      return Promise.resolve(this.lists.get(`${collectionId}/${recordId}`) ?? []);
-    }
-
-    make(collectionId: string, recordId: string, from: Json, onLine: (line: string) => void): Promise<MakeResult> {
-      this.asked.push(from);
-      onLine("painting");
-      if (this.failing) return Promise.resolve({ failed: this.failing });
-      this.batches += 1;
-      const key = `${collectionId}/${recordId}`;
-      this.lists.set(key, [`b${this.batches}/1.png`, `b${this.batches}/2.png`, ...(this.lists.get(key) ?? [])]);
-      return Promise.resolve({ made: true });
-    }
-
-    url(collectionId: string, recordId: string, draft: string): string {
-      return `/drafts/${collectionId}/${recordId}/${draft}`;
-    }
-
-    keep(collectionId: string, recordId: string, draft: string): Promise<string> {
-      return this.refuse ? Promise.reject(new Error(this.refuse)) : Promise.resolve(`${collectionId}/${recordId}/kept-${draft.replace("/", "-")}`);
-    }
-  }
-
-  class FakeJobs implements Jobs {
-    jobs: JobSummary[] = [];
-
-    list(): Promise<readonly JobSummary[]> {
-      return Promise.resolve(this.jobs);
-    }
-  }
-
   let drafts: MemoryDrafts;
   let jobs: FakeJobs;
-  const settle = () => new Promise((resolve) => setTimeout(resolve));
   const shown = () => [...root.querySelectorAll<HTMLImageElement>(".draft img")].map((image) => image.getAttribute("src"));
   const line = () => q('[data-testid="drafts-line"]').textContent;
 
   async function openWithDrafts(id: string, source: string | null): Promise<void> {
-    place = { kind: "record", collection: "instruments", id };
     drafts = new MemoryDrafts();
     jobs = new FakeJobs();
     ({ workspace, store } = await loadedWorkspace());
     if (source) workspace.edit("instruments", id, ["source"], source);
-    app = new EditorApp(workspace, places, { drafts, jobs });
-    unmount = app.mount(root);
+    app = await page.open(workspace, { kind: "record", collection: "instruments", id }, { drafts, jobs });
     await settle();
   }
 

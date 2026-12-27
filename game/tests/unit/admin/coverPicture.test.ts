@@ -1,16 +1,14 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { Drafts } from "../../../admin/editor/drafts.ts";
-import type { Json } from "../../../admin/editor/json.ts";
-import type { MakeResult } from "../../../admin/editor/madeFiles.ts";
+import { describe, expect, it } from "vitest";
 import { MemoryOpenSections } from "../../../admin/editor/openSections.ts";
 import type { PictureColours } from "../../../admin/editor/pictureColours.ts";
 import type { Collection, EditorContent, Field } from "../../../admin/editor/schema.ts";
-import type { SourceFiles } from "../../../admin/editor/sourceFiles.ts";
-import { EditorApp } from "../../../admin/editor/view/editorApp.ts";
-import type { Place } from "../../../admin/editor/view/editorApp.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
-import { BANDS_CONTENT, MemoryStore, bandsData } from "./support.ts";
+import { editorPage } from "./editorPage.ts";
+import { MemoryDrafts } from "./memoryDrafts.ts";
+import { MemorySourceFiles } from "./memorySourceFiles.ts";
+import { chooseFile, settle } from "./onPage.ts";
+import { BANDS_CONTENT, loadedWorkspace } from "./support.ts";
 
 /** The bands' content with a poster as each band's main picture, its stage lights taken from the poster, and its songs folded away. */
 function withPosters(): EditorContent {
@@ -26,16 +24,6 @@ function withPosters(): EditorContent {
   return { ...content, collections };
 }
 
-class MemorySourceFiles implements SourceFiles {
-  add(collectionId: string, recordId: string, _file: Blob, name: string): Promise<string> {
-    return Promise.resolve(`${collectionId}/${recordId}/${name.toLowerCase()}`);
-  }
-
-  url(path: string): string {
-    return `/sources/${path}`;
-  }
-}
-
 /** Colours read from a picture: the same three for every one, or a failure when told to. */
 class FixedColours implements PictureColours {
   readonly read: string[] = [];
@@ -47,61 +35,25 @@ class FixedColours implements PictureColours {
   }
 }
 
-/** One draft, kept under its own name. */
-class OneDraft implements Drafts {
-  list(): Promise<readonly string[]> {
-    return Promise.resolve(["b1/1.png"]);
-  }
-
-  make(_collectionId: string, _recordId: string, _from: Json, _onLine: (line: string) => void): Promise<MakeResult> {
-    return Promise.resolve({ made: true });
-  }
-
-  url(collectionId: string, recordId: string, draft: string): string {
-    return `/drafts/${collectionId}/${recordId}/${draft}`;
-  }
-
-  keep(collectionId: string, recordId: string): Promise<string> {
-    return Promise.resolve(`${collectionId}/${recordId}/kept.png`);
-  }
-}
-
-let root: HTMLElement;
+const page = editorPage();
+const { root } = page;
 let workspace: Workspace;
 let colours: FixedColours;
-let unmount: () => void;
 
-const settle = () => new Promise((resolve) => setTimeout(resolve));
 const cover = () => root.querySelector<HTMLElement>("[data-cover='poster']");
 const lights = () => workspace.record("bands", "loud")?.["lights"];
 const swatches = () => [...root.querySelectorAll<HTMLElement>(".swatch")].map((swatch) => swatch.title);
 
 async function open(withFiles = true): Promise<void> {
-  workspace = new Workspace(withPosters(), new MemoryStore(bandsData()));
-  await workspace.load();
+  ({ workspace } = await loadedWorkspace(withPosters()));
   colours = new FixedColours();
-  let place: Place | null = { kind: "record", collection: "bands", id: "loud" };
-  const app = new EditorApp(workspace, { get: () => place, set: (next) => (place = next) }, { files: withFiles ? new MemorySourceFiles() : null, colours, drafts: new OneDraft(), sections: new MemoryOpenSections() });
-  unmount = app.mount(root);
+  const drafts = new MemoryDrafts();
+  drafts.lists.set("bands/loud", ["b1/1.png"]);
+  await page.open(workspace, { kind: "record", collection: "bands", id: "loud" }, { files: withFiles ? new MemorySourceFiles() : null, colours, drafts, sections: new MemoryOpenSections() });
   await settle();
 }
 
-function upload(name: string): void {
-  const picker = root.querySelector<HTMLInputElement>('[aria-label="Choose the poster file"]')!;
-  Object.defineProperty(picker, "files", { value: [new File(["paint"], name)], configurable: true });
-  picker.dispatchEvent(new Event("change"));
-}
-
-beforeEach(() => {
-  unmount = () => undefined;
-  root = document.createElement("div");
-  document.body.append(root);
-});
-
-afterEach(() => {
-  unmount();
-  root.remove();
-});
+const upload = (name: string) => chooseFile(root.querySelector<HTMLInputElement>('[aria-label="Choose the poster file"]')!, name);
 
 describe("a record's main picture", () => {
   it("comes first on its page, before its fields, and folds away all that changes it, but where there is none yet, a file can be put there at once", async () => {
@@ -136,7 +88,7 @@ describe("a record's main picture", () => {
     await open();
     root.querySelector<HTMLButtonElement>('[aria-label="Use draft 1"]')!.click();
     await settle();
-    expect(workspace.record("bands", "loud")?.["poster"]).toBe("bands/loud/kept.png");
+    expect(workspace.record("bands", "loud")?.["poster"]).toBe("bands/loud/kept-b1-1.png");
     expect(lights()).toEqual(["#111111", "#222222", "#333333"]);
   });
 

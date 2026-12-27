@@ -1,8 +1,6 @@
 import { mkdir, readdir, writeFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { AiJobs, AiRequest } from "../../../../admin/ai/aiJobs.ts";
-import type { Blender } from "../../../../admin/blender/blender.ts";
 import { steered } from "../../../../admin/editor/grids.ts";
 import type { JsonObject } from "../../../../admin/editor/json.ts";
 import { FAMILIES, FAMILIES_COLLECTION, HUMAN_FAMILY, familyOf } from "../../../../admin/lootingHell/fighters/drawn/bodyFamilies.ts";
@@ -11,6 +9,7 @@ import { drawnPrompts, steeredPrompt } from "../../../../admin/lootingHell/fight
 import { fighterGrid } from "../../../../admin/lootingHell/fighters/fighterGrid.ts";
 import { drawnFighters, fighterMaker } from "../../../../admin/lootingHell/fighters/fighterMaker.ts";
 import { scratchFolder } from "../../support/scratchFolder.ts";
+import { FakeAi, FakeBlender } from "../fakeWorkshop.ts";
 
 const DESIGN = drawnDesign();
 const GRID = fighterGrid(DESIGN);
@@ -112,45 +111,21 @@ describe("a body family's record", () => {
   });
 });
 
-/** AI that makes a file of the kind asked for, noting each job. */
-function fakeAi(): AiJobs & { readonly asked: AiRequest[] } {
-  const asked: AiRequest[] = [];
-  return {
-    asked,
-    async run(request, folder) {
-      asked.push(request);
-      const made = join(folder, request.kind.startsWith("mesh.") ? "made.glb" : "made.png");
-      await writeFile(made, `${request.kind} ${request.key}`);
-      return request.todos.map(() => ({ files: [made], output: null, seed: 1 }));
-    },
-  };
-}
-
-/** Blender that runs nothing: it notes each script and writes what the script would (clay views' pictures, a folder of views, else the last argument). */
-function fakeBlender(): Blender & { readonly ran: string[] } {
-  const ran: string[] = [];
-  return {
-    ran,
-    async run(script, args) {
-      const name = basename(script);
-      ran.push(name);
-      const out = args.at(-1) ?? "";
-      if (name === "clay_views.py") {
-        for (const file of [`${out}.png`, ...[0, 1, 2, 3].map((index) => `${out}-${index}.png`)]) await writeFile(file, name);
-      } else if (name === "prepare_views.py") {
-        await mkdir(out, { recursive: true });
-        for (const file of ["view0.png", "view1.png", "view2.png", "view3.png", "views.png"]) await writeFile(join(out, file), file);
-      } else {
-        await writeFile(out, name);
-      }
-    },
-  };
-}
+/** Scripts that write more than one file: clay views' pictures, and a folder of views. */
+const MANY_VIEWS = {
+  "clay_views.py": async (out: string) => {
+    for (const file of [`${out}.png`, ...[0, 1, 2, 3].map((index) => `${out}-${index}.png`)]) await writeFile(file, "clay");
+  },
+  "prepare_views.py": async (out: string) => {
+    await mkdir(out, { recursive: true });
+    for (const file of ["view0.png", "view1.png", "view2.png", "view3.png", "views.png"]) await writeFile(join(out, file), file);
+  },
+};
 
 describe("making a drawn fighter", () => {
   const setUp = async () => {
-    const ai = fakeAi();
-    const blender = fakeBlender();
+    const ai = new FakeAi();
+    const blender = new FakeBlender(MANY_VIEWS);
     const folders = { pipeline: join(root, "pipeline"), contentRoot: root, sources: join(root, "sources") };
     const shared = join(root, "fighters");
     await mkdir(shared);
@@ -175,7 +150,7 @@ describe("making a drawn fighter", () => {
     await maker.make(order, places, () => undefined);
     const keys = ai.asked.map((request) => request.key);
     ai.asked.length = 0;
-    blender.ran.length = 0;
+    blender.runs.length = 0;
     await maker.make(order, places, () => undefined);
     expect(ai.asked.map((request) => request.key)).toEqual(keys.slice(1));
     expect(blender.ran).not.toContain("family_clips.py");

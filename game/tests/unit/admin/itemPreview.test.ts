@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { Collection, Field, PanelView, RecordPanel } from "../../../admin/editor/schema.ts";
 import { EditorApp } from "../../../admin/editor/view/editorApp.ts";
-import type { Place } from "../../../admin/editor/view/editorApp.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
-import { BANDS_CONTENT, MemoryStore, bandsData } from "./support.ts";
+import { editorPage } from "./editorPage.ts";
+import { BANDS_CONTENT, loadedWorkspace } from "./support.ts";
 
-let root: HTMLElement;
+const page = editorPage();
+const { root } = page;
 let app: EditorApp;
 let workspace: Workspace;
-let unmount: () => void;
 let panel: PanelView;
 let told: number;
 
@@ -29,22 +29,12 @@ function content(previewed: boolean) {
 }
 
 async function open({ previewed = true } = {}): Promise<void> {
-  let place: Place | null = { kind: "record", collection: "bands", id: "loud" };
-  workspace = new Workspace(content(previewed), new MemoryStore(bandsData()));
-  await workspace.load();
-  app = new EditorApp(workspace, { get: () => place, set: (next) => (place = next) });
-  unmount = app.mount(root);
+  ({ workspace } = await loadedWorkspace(content(previewed)));
+  app = await page.open(workspace, { kind: "record", collection: "bands", id: "loud" });
 }
 
 beforeEach(() => {
   told = 0;
-  root = document.createElement("div");
-  document.body.append(root);
-});
-
-afterEach(() => {
-  unmount();
-  root.remove();
 });
 
 const line = (id: string) => root.querySelector<HTMLDetailsElement>(`details[data-item="${id}"]`)!;

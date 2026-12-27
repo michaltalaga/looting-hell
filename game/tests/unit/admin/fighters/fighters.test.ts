@@ -1,8 +1,6 @@
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { AiJobs, AiRequest } from "../../../../admin/ai/aiJobs.ts";
-import type { Blender } from "../../../../admin/blender/blender.ts";
 import type { Json } from "../../../../admin/editor/json.ts";
 import { colourWords, nearest, rgbOf, seedFor } from "../../../../admin/lootingHell/fighters/colours.ts";
 import { FIGHTER_GRID, fighterGrid } from "../../../../admin/lootingHell/fighters/fighterGrid.ts";
@@ -14,6 +12,7 @@ import { keptPicture } from "../../../../admin/lootingHell/fighters/keptPicture.
 import { GARMENTS, garmentPattern } from "../../../../admin/lootingHell/looks/garments.ts";
 import { clothColour, clothPrompt } from "../../../../admin/lootingHell/fighters/sewn/clothStep.ts";
 import { scratchFolder } from "../../support/scratchFolder.ts";
+import { FakeAi, FakeBlender } from "../fakeWorkshop.ts";
 
 const FIGHTER_GRID_OF = fighterGrid(SEWN_FIGHTERS);
 
@@ -102,36 +101,9 @@ beforeEach(() => {
   root = scratchFolder();
 });
 
-/** AI that draws by copying a file it is given, counting the jobs it is asked for. */
-function fakeAi(made: string): AiJobs & { readonly asked: AiRequest[] } {
-  const asked: AiRequest[] = [];
-  return {
-    asked,
-    run(request) {
-      asked.push(request);
-      return Promise.resolve(request.todos.map(() => ({ files: [made], output: null, seed: 1 })));
-    },
-  };
-}
-
-/** Blender that runs nothing: it notes each script it is asked for and writes a file in place of the last argument. */
-function fakeBlender(): Blender & { readonly ran: { script: string; args: readonly string[] }[] } {
-  const ran: { script: string; args: readonly string[] }[] = [];
-  return {
-    ran,
-    async run(script, args) {
-      ran.push({ script: basename(script), args });
-      const out = args.at(-1);
-      if (out) await writeFile(out, basename(script));
-    },
-  };
-}
-
 describe("a kept picture", () => {
   it("is drawn once, noted with how, and used again when the same is asked for", async () => {
-    const drawn = join(root, "drawn.png");
-    await writeFile(drawn, "picture");
-    const ai = fakeAi(drawn);
+    const ai = new FakeAi();
     const sources = join(root, "sources");
     const input = { prompt: "a cloth", negativePrompt: "", width: 8, height: 8, seed: 1 };
     const path = await keptPicture(ai, sources, "fighters/mob-leader", "cloth", input, () => undefined);
@@ -184,22 +156,14 @@ describe("the fighter maker", () => {
   });
 
   it("draws the cloth, and puts the fighter together with its garment sewn of it", async () => {
-    const drawn = join(root, "drawn.png");
-    await writeFile(drawn, "picture");
-    const ai = fakeAi(drawn);
-    const blender = fakeBlender();
+    const ai = new FakeAi();
+    const blender = new FakeBlender();
     const folders = { pipeline: join(root, "pipeline"), contentRoot: root, sources: join(root, "sources") };
     const maker = fighterMaker(folders, [sewnFighters(folders, blender, ai)]);
     const places = { folder: join(root, "cell"), steps: join(root, "steps"), shared: root };
-    let spec: Json = null;
-    const reading: Blender = {
-      async run(script, args, say) {
-        if (basename(script) === "make_fighter.py") spec = JSON.parse(await readFile(args[0] ?? "", "utf8")) as Json;
-        await blender.run(script, args, say);
-      },
-    };
-    await fighterMaker(folders, [sewnFighters(folders, reading, ai)]).make({ row: "mob", column: "leader", from: from() }, places, () => undefined);
-    expect(blender.ran.map((run) => run.script)).toEqual(["make_fighter.py", "render_preview.py"]);
+    await maker.make({ row: "mob", column: "leader", from: from() }, places, () => undefined);
+    expect(blender.ran).toEqual(["make_fighter.py", "render_preview.py"]);
+    const spec = blender.specOf("make_fighter.py");
     expect(spec).toMatchObject({ body: { name: "stout-woman" }, garment: KIRTLE.pattern, colour: rgbOf("#c4180f") });
     expect(basename(String((spec as { cloth?: unknown } | null)?.cloth))).toMatch(/^cloth-/);
     expect((await readdir(places.steps)).sort()).toEqual(["1-cloth.png", "2-fighter.png"]);
