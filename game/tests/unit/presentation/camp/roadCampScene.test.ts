@@ -815,6 +815,17 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(Vector3.Distance(camera().position, view)).toBeGreaterThan(0.5);
   });
 
+  it("goes to a villager who does what they are asked to right where they stand", async () => {
+    scene.show({ ...CAMP, selected: { kind: "villager", id: "priest" } });
+    await draw(10);
+    const stood = ringAt();
+    expect(Math.abs(camera().position.x - stood.x)).toBeGreaterThan(2);
+    expect(scene.prompter?.ask("priest", "bless")).toBe(true);
+    await draw(80);
+    expect(Vector3.Distance(ringAt(), stood)).toBeLessThan(0.1);
+    expect(camera().position.x).toBeCloseTo(stood.x, 1);
+  });
+
   it("goes with the fighter picked to where they are sent by what befell them, and nowhere for anybody else", async () => {
     const band = [...CAMP.band, fighter("d")];
     const hurt = (id: string) => band.map((member) => (member.id === id ? { ...member, recovering: true } : member));

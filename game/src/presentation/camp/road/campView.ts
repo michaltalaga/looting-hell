@@ -102,11 +102,11 @@ export function nearerBy(view: CampView, notches: number, to: SpotSeen | null): 
   return { ...view, x: mix("x"), z: mix("z"), up: mix("up"), away };
 }
 
-/** Looks at whoever or whatever is on the ground there from near, from the side the viewer looks from now; no further off than they are. */
-export function lookingAt(view: CampView, { x, z }: GroundPoint): CampView {
+/** Looks at whoever or whatever is there from near, on the ground or so many metres up, from the side the viewer looks from now; no further off than they are. */
+export function lookingAt(view: CampView, { x, z }: GroundPoint, climbed = 0): CampView {
   const { turn, tilt, away } = view;
   const isGrave = x < GRAVES.from;
-  return { x, z, up: USUAL_UP, turn, tilt: isGrave ? Math.max(tilt, GRAVES.tilt) : tilt, away: Math.min(away, isGrave ? GRAVES.one : LOOKED_AT_FROM) };
+  return { x, z, up: USUAL_UP + climbed, turn, tilt: isGrave ? Math.max(tilt, GRAVES.tilt) : tilt, away: Math.min(away, isGrave ? GRAVES.one : LOOKED_AT_FROM) };
 }
 
 /** Looks at something for longer from so many metres off, further than the viewer goes on their own if need be: from the road, as high as they came in. */

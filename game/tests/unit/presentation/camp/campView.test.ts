@@ -81,6 +81,13 @@ describe("looking about the camp", () => {
     expect(lookingAt(near, { x: 3, z: 1 }).away).toBe(near.away);
   });
 
+  it("looks up at somebody who has climbed something, and down again with them", () => {
+    const [below, above] = [lookingAt(COMING_IN, SPOT), lookingAt(COMING_IN, SPOT, 4)];
+    expect(above.up - below.up).toBe(4);
+    expect(allowed(above, 0).up).toBe(above.up);
+    expect(lookingAt(above, SPOT)).toEqual(below);
+  });
+
   it("watches a building up the road from the road, so that none beside it is in the way", () => {
     const view = watching({ x: -9, z: 40, up: 2 }, 20);
     expect(Math.abs(eyeOf(view).x)).toBeLessThan(4);
