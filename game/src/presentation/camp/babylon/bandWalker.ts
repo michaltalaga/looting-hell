@@ -2,6 +2,7 @@ import { feetOf, Strides } from "../../battle/babylon/stride";
 import { glideAlong, walksAlong } from "../../battle/babylon/footwork";
 import { movesOf } from "../onFoot/carrying";
 import type { Bearers, Steps } from "../onFoot/carrying";
+import { ownGait } from "../onFoot/ownWalk";
 import type { Walker } from "../onFoot/walking";
 import type { CampFigure } from "../road/campLook";
 import type { CampBand } from "./campBand";
@@ -12,7 +13,7 @@ export const walkerOf = (band: CampBand, figureOf: (id: string) => CampFigure | 
   const figure = figureOf(id);
   const [standing, walking] = [gait.stands.clip, gait.walk].map((clip) => (figure ? band.moveOf(figure, clip) : null));
   const placed = { x: from.x, z: from.z, heading: turnOf(from.turn) };
-  const how = { rounds: gait.rounds, heading: turnOf(turn), ...rest };
+  const how = { ...ownGait(id, gait.rounds), heading: turnOf(turn), ...rest };
   return standing && walking ? walksAlong({ standing: { body: standing.body, row: standing.rows.start }, walking }, placed, way, how) : [glideAlong(placed, way, how)];
 };
 

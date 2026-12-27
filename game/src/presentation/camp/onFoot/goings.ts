@@ -19,7 +19,7 @@ import type { Takes, Track } from "./takingTurns";
 import { APART, HERE, LOOKS, taking, Turns } from "./takingTurns";
 import { BED_MOVES, besideBed, getsInto, getsOutOf, goesDown, isLow, isLying, SIDES, standsUp } from "./upAndDown";
 import type { Side } from "./upAndDown";
-import { backwards, endOf, standing, stays, walks } from "./walking";
+import { backwards, endOf, standing, stays, STEPS_BACK, walks } from "./walking";
 import type { Walker } from "./walking";
 import type { Obstacle } from "./wayRound";
 import { apart } from "./wayRound";
@@ -60,8 +60,6 @@ const HEADING_IN = 180;
 /** Whoever turns on the spot has what they hold over whatever is low, and their feet come so far out of where they stand, in metres: hardly, or further, if they walk into something from there otherwise. */
 const EMPTY_HANDED: readonly Pose[] = STANDS.map((pose) => ({ ...pose, holds: false }));
 const SHUFFLES = [0.05, 0.25, 0.4] as const;
-/** Whoever has to step back from something before they turn round goes so far, or further, in metres. */
-const STEPS_BACK = [0.2, 0.3, 0.4, 0.5, 0.6] as const;
 /** Whoever makes way for others is this many steps of `standsBy` from their place at most: about 6 m. */
 const STEPS_OUT_OF_THE_WAY = 75;
 /** Each metre that somebody has to step aside from a bed's edge, as round whoever kneels there, is as bad as a way so many metres longer. */
@@ -237,9 +235,7 @@ export class Goings {
 
   /** Has whoever is already on their way past where something comes to stand look for another way from where they are: it takes this room. */
   standsInTheWay(room: Room): void {
-    const there = taking(room)(HERE);
-    const isInTheWayOf = (goer: Goer) => !goer.lent && !goer.waits && this.takesOf(goer, Math.ceil((goer.arrives - this.now) * LOOKS)).some((at) => at.meets(there));
-    this.goers = new Map([...this.goers].map(([id, goer]) => [id, isMoving(goer, this.now) && isInTheWayOf(goer) ? { ...toBeSent(goer, this.now), isCutOff: true } : goer]));
+    this.goers = new Map([...this.goers].map(([id, goer]) => [id, !goer.waits && this.comesBy(goer, room) ? { ...toBeSent(goer, this.now), isCutOff: true } : goer]));
   }
 
   /** Sends somebody to do something elsewhere, on foot, until they are sent back to where they belong with null. */
@@ -452,10 +448,17 @@ export class Goings {
     return goer.leaves && this.now < goer.rests ? [...lies, goer.leaves] : lies;
   }
 
-  /** Whether anybody is where a bed is to be put out who doesn't belong there, or is still to be carried by there: those who bring it do, and whoever sits down on it. */
+  /** Whether anybody is where a bed is to be put out who doesn't belong there, or is still to come by there, carried or before they turn off to another way: those who bring it do, and whoever sits down on it. */
   private isInTheWayOf(bed: Standing): boolean {
     const room = bedRoom(bed);
-    return this.turns.isToBePassed(room, this.now) || this.about().some(({ bound, performer, waits, arrives, lent }) => !lent && (waits || this.now < arrives) && this.roomIn(bound.id, performer.at(this.now)).some((taken) => between(taken, room) < 0));
+    const isThere = ({ bound, performer }: Goer) => this.roomIn(bound.id, performer.at(this.now)).some((taken) => between(taken, room) < 0);
+    return this.turns.isToBePassed(room, this.now) || this.about().some((goer) => !goer.lent && (goer.waits || isMoving(goer, this.now)) && (isThere(goer) || (goer.waits && this.comesBy(goer, room))));
+  }
+
+  /** Whether somebody who walks now comes too near to whatever takes this room, on the way they go. */
+  private comesBy(goer: Goer, room: Room): boolean {
+    const there = taking(room)(HERE);
+    return !goer.lent && isMoving(goer, this.now) && this.takesOf(goer, Math.ceil((goer.arrives - this.now) * LOOKS)).some((at) => at.meets(there));
   }
 
   /** Whether somebody is on their way to their place, or has only just come to it. */

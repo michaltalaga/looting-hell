@@ -228,10 +228,32 @@ describe("going to another place in the camp", () => {
       goings.pass(LOOK);
       return { out: goings.bedsOut, stances: ["a", "in it"].map((id) => goings.stanceOf(id)!) };
     });
-    expect(looks[0]!.out).toEqual([across]);
+    // Until they have turned off to another way they are still to come by there.
+    expect(looks[0]!.out).toEqual([]);
+    expect(looks[1 / LOOK]!.out).toEqual([across]);
     expect(looks.at(-1)!.out).toEqual([BED, across]);
     for (const { out, stances } of looks) for (const stance of stances) for (const bed of out) expect(between(roomThere(SLIM, stance), bedRoom(bed))).toBeGreaterThan(-0.01);
     expect(goings.isInPlace("a")).toBe(true);
+  });
+
+  it("puts no bed out before the feet of somebody who walks there until a way round it is found, but once they are past", () => {
+    let isReady = true;
+    const goings = camp({ hasReady: () => isReady });
+    const people = (doing: Doing, z: number, beds: readonly (typeof BED)[]) => ({ villagers: [], fighters: [at("a", doing, 0, z)], beds });
+    goings.settle(people("stand", 0, []), null);
+    goings.settle(people("stand", 12, []), COMES_IN);
+    watch(goings, ["a"], 2);
+    // They are called elsewhere, but what they need for that isn't at hand yet.
+    isReady = false;
+    const across = { x: 0, z: 5, turn: 90 };
+    goings.settle(people("stand", 9, [across]), COMES_IN);
+    const looks = Array.from({ length: LONG / LOOK }, () => {
+      goings.pass(LOOK);
+      return { isOut: goings.bedsOut.length > 0, stance: goings.stanceOf("a")! };
+    });
+    const out = looks.filter(({ isOut }) => isOut).map(({ stance }) => between(roomThere(SLIM, stance), bedRoom(across)));
+    expect(out.length).toBeGreaterThan(0);
+    expect(Math.min(...out)).toBeGreaterThan(-0.01);
   });
 
   it("puts a bed out only once a stretcher still to be carried by there has passed, but at once where it is the stretcher's own", () => {
