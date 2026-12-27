@@ -238,10 +238,11 @@ test.describe("in a person's browser", () => {
   test("a battle is heard: its music, an order given and how a fight begins, as loud as the options in its bar say", async ({ page }) => {
     const listener = await listenTo(page, { asPerson: true });
     await openTrial(page, "&mood=bright");
-    await meetTheEnemy(page);
     const kinds = () => [...listener.files].map((file) => file.replace(/-\d+$/, ""));
+    // Looked at before the way to the enemy, which may take longer than a piece lasts: the next one follows it then.
+    await expect.poll(() => kinds().filter((kind) => kind.startsWith("music-battle")), DRAWN).toHaveLength(1);
+    await meetTheEnemy(page);
     await expect.poll(kinds, DRAWN).toEqual(expect.arrayContaining(["ambience-wind", "click", "order", "war-cry"]));
-    expect(kinds().filter((kind) => kind.startsWith("music-battle"))).toHaveLength(1);
     await expect.poll(() => listener.loudness(), DRAWN).toBeGreaterThan(UNHEARD);
 
     await openOptions(page);
