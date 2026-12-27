@@ -452,7 +452,7 @@ describe("mission board", () => {
 
   it("offers the band's missions with rough word of their guards", () => {
     const missions = offered(camp);
-    expect(missions.map((m) => m.missionId)).toEqual(["toll-gate", "burning-chapel", "counting-house", "relic-procession"]);
+    expect(missions.map((m) => m.missionId)).toEqual(["toll-gate", "burning-chapel", "counting-house", "relic-procession", "sunken-farm"]);
     expect(missions[0]).toMatchObject({
       reward: ["100–160 gold"],
       guards: "Toll-imps, a handful",
@@ -462,7 +462,7 @@ describe("mission board", () => {
     });
     expect(missions[1]?.reward).toEqual(["150–240 gold", "Gilded lead cloak"]);
     expect(missions[2]?.reward).toContain("Page from a devil's ledger ×1–2");
-    expect(missions.map((m) => m.guards.split(", ").at(-1))).toEqual(["a handful", "a band", "a large band", "a band"]);
+    expect(missions.map((m) => m.guards.split(", ").at(-1))).toEqual(["a handful", "a band", "a large band", "a band", "a band"]);
   });
 
   it("counts the guards once a watchtower scouts them", () => {

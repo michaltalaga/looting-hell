@@ -80,13 +80,14 @@ What blocks fighters stands on whole hexes (Michal, 26 December 2026: things on 
 
 ## Houses to go into (Michal, 26 December 2026)
 
-Not decoration but houses fighters enter: doors that open, some to be forced; windows to see out of, and later to shoot out of, without being seen; floors and a cellar; and one day walls that a bomb brings down, as in XCOM. He wants to judge it by playing, so it comes in steps: a house with a ground floor on the test map ("Open country", built 27 December 2026), then locked doors, noise and climbing in by a window, then floors, then breaking walls. What follows is Claude's design, not judged by him yet.
+Not decoration but houses fighters enter: doors that open, some to be forced; windows to see out of, and later to shoot out of, without being seen; floors and a cellar; and one day walls that a bomb brings down, as in XCOM. He wants to judge it by playing, so it comes in steps: a house with a ground floor on the test map ("Open country", built 27 December 2026) and, as he wanted to try it in the campaign itself, on a mission of its own ("Plunder the sunken farm", the same day), then locked doors, noise and climbing in by a window, then floors, then breaking walls. What follows is Claude's design, not judged by him yet.
 
 - **Walls stand between hexes, not on them.** A house is a prop whose walls are pieces of their own (whole wall, window, door), so each can have a state later, such as broken. A door or a window sits in the middle of the side that two hexes share (Michal: one drawn on a slanted step looked centred on nothing), which only two opposite walls of a house can offer, so the other two are whole. The generator turns and places a house so that this holds, and the house has at least two ways in.
 - **A closed door that isn't locked is no obstacle.** Whoever's way leads through opens it as they come, the enemy too, at no cost in steps, and it stays open. Closed, it bars sight and blows. A click on a door sends the nearest of those picked to open or close it; in a fight only whoever is acting can, from right beside it.
 - **A window is seen out of from anywhere inside, but in through only from right before it.** So whoever is in a house sees before they are seen.
 - **What hides the inside goes.** The roof and the upper part of the walls come off while anybody the player sees stands inside, while left Alt is held and as the battle ends. A click on a roof means the ground under it, so a house is entered with one click on it.
 - Enemies in a house nobody of the player's can look into stay hidden, and so does the inside: the roof tells nothing.
+- **Somebody is at home.** Where there are houses, one group of guards keeps watch inside one of them, looking to its door, so doors and windows matter; the rest are outside.
 
 Whether a door is open is state of the battle, as wounds are, so going back in a battle closes it again.
 

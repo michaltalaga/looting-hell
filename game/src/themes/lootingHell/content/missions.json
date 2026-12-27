@@ -157,5 +157,34 @@
         "max": 350
       }
     ]
+  },
+  {
+    "id": "sunken-farm",
+    "name": "Plunder the sunken farm",
+    "description": "A farmstead sank into Hell with its doors still shut. Imps have moved in, and what they steal they keep under its roof.",
+    "terrains": [
+      "sunken-farm"
+    ],
+    "size": "medium",
+    "guards": {
+      "name": "the squatters",
+      "groups": [
+        {
+          "foe": "imp",
+          "count": 4
+        },
+        {
+          "foe": "fiend",
+          "count": 1
+        }
+      ]
+    },
+    "reward": [
+      {
+        "lootId": "mammons-gold",
+        "min": 150,
+        "max": 240
+      }
+    ]
   }
 ]

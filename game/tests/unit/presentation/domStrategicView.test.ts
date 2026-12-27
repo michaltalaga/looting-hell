@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Intent } from "../../../src/application/view/intent";
 import { STANDARD_DEBUG_TOOLS } from "../../../src/application/debug/debugTools";
+import { missionsOffered } from "../../../src/application/queries";
 import { strategicViewModel } from "../../../src/application/view/strategicViewModel";
 import type { HistoryModel, StatisticsModel, StatisticsSheetModel, StrategicViewModel } from "../../../src/application/view/viewModel";
 import type { CampaignState } from "../../../src/domain/model/campaign";
@@ -172,11 +173,13 @@ describe("DOM strategic view: camp", () => {
 
 describe("DOM strategic view: board of missions", () => {
   const board = (state: CampaignState) => run(state, { type: "goTo", phase: "board" }, ctx);
+  /** How many missions this band is offered. */
+  const offered = missionsOffered(ctx, camp).length;
 
   it("nails up a parchment for each mission with its prize alone, and under it what is known of it, from where it is taken", () => {
     view.render(modelOf(board(withLevels(camp, { "bell-of-alarms": 1 }))));
     const sheets = testId("board-screen").querySelectorAll<HTMLElement>("[data-mission]");
-    expect(sheets).toHaveLength(4);
+    expect(sheets).toHaveLength(offered);
     // A sum is told by the sign of gold, a thing by its name alone.
     const prizes = [...(sheets[1]?.querySelectorAll(".quest-prize > span") ?? [])];
     expect(prizes.map((prize) => [prize.querySelector(".gold-icon") !== null, prize.textContent])).toEqual([[true, "150–240 gold"], [false, "Gilded lead cloak"]]);
@@ -220,10 +223,10 @@ describe("DOM strategic view: board of missions", () => {
     const wounded = camp.warband.fighters.reduce((state, fighter) => updateFighter(state, fighter.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }), board(camp));
     view.render(modelOf(wounded));
     const takes = [...testId("board-screen").querySelectorAll<HTMLButtonElement>(".quest-details button")];
-    expect(takes).toHaveLength(4);
+    expect(takes).toHaveLength(offered);
     for (const take of takes) expect(take).toMatchObject({ disabled: true, title: "Nobody is fit to fight." });
     // Why is written there too, for whoever points at nothing.
-    expect(testId("board-screen").querySelectorAll(".quest-refusal")).toHaveLength(4);
+    expect(testId("board-screen").querySelectorAll(".quest-refusal")).toHaveLength(offered);
   });
 });
 
