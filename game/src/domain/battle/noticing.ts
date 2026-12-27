@@ -1,6 +1,7 @@
 import type { BattleFighter, BattleFighterId } from "./battleState";
 import { isStanding } from "./battleState";
 import type { TacticalKnowledge } from "./ports/tacticalRules";
+import { metresBetween } from "./point";
 import type { FightCause } from "./tacticalEvents";
 import type { TacticalState } from "./tacticalState";
 
@@ -14,7 +15,7 @@ export function noticed(state: TacticalState, { space, tactics }: Pick<TacticalK
     const isStealingUp = ({ id }: BattleFighter) => group.includes(state.hunts[id] ?? "");
     for (const intruder of standing) {
       if (intruder.sideId === watcher.sideId || !tactics.notices(watcher, intruder, space, isStealingUp(intruder))) continue;
-      const metres = metresBetween(watcher, intruder);
+      const metres = metresBetween(watcher.at, intruder.at);
       if (!nearest || metres < nearest.metres) nearest = { cause: { type: "noticed", by: watcher.id, whom: intruder.id }, metres };
     }
   }
@@ -24,8 +25,4 @@ export function noticed(state: TacticalState, { space, tactics }: Pick<TacticalK
 /** All who know once this one does: the group they keep watch with. */
 export function watchOf({ watches }: Pick<TacticalState, "watches">, id: BattleFighterId): readonly BattleFighterId[] {
   return watches.find((watch) => watch.includes(id)) ?? [id];
-}
-
-function metresBetween(one: BattleFighter, other: BattleFighter): number {
-  return Math.hypot(one.at.x - other.at.x, one.at.z - other.at.z);
 }

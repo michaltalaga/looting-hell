@@ -1,7 +1,7 @@
 import type { Area, Point } from "./point";
-import { metresFromWay } from "./point";
+import { atHeight, heightOf, metresFromWay } from "./point";
 
-/** A rectangle of ground under something, turned any way round its middle. */
+/** A rectangle of ground under something, turned any way round its middle. It lies as high as its middle does; whatever asks of it only which spots lie over or under it says nothing of heights. */
 export interface Footprint {
   readonly at: Point;
   readonly width: number;
@@ -13,7 +13,7 @@ export interface Footprint {
 /** Where a spot of a turned thing lies on the board: given to the thing's own +X and +Z from its middle. */
 export function spotOf({ at, turn }: Pick<Footprint, "at" | "turn">, x: number, z: number): Point {
   const [sin, cos] = sinCos(turn);
-  return { x: at.x + x * cos + z * sin, z: at.z - x * sin + z * cos };
+  return atHeight({ x: at.x + x * cos + z * sin, z: at.z - x * sin + z * cos }, heightOf(at));
 }
 
 /** The ground a rectangle that lies along the board's sides covers. */
@@ -38,10 +38,16 @@ export function covers(footprint: Footprint, spot: Point): boolean {
 
 /** Whether the straight line from one spot to another goes over the ground covered. */
 export function liesBetween(footprint: Footprint, from: Point, to: Point): boolean {
+  return sharesOver(footprint, from, to) !== null;
+}
+
+/** Between which shares of the straight way from one spot to another it goes over the ground covered; null where it doesn't. */
+export function sharesOver(footprint: Footprint, from: Point, to: Point): readonly [number, number] | null {
   const [start, end] = [seenFrom(footprint, from), seenFrom(footprint, to)];
   // The shares of the way at which the line is between two opposite sides, for both pairs of sides.
   const [across, along] = [sharesWithin(start.x, end.x, footprint.width / 2), sharesWithin(start.z, end.z, footprint.depth / 2)];
-  return Math.max(0, across[0], along[0]) < Math.min(1, across[1], along[1]);
+  const [first, last] = [Math.max(0, across[0], along[0]), Math.min(1, across[1], along[1])];
+  return first < last ? [first, last] : null;
 }
 
 /** Whether the straight way from one spot to another comes nearer than this many metres to the ground covered. */

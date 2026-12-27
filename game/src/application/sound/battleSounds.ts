@@ -5,6 +5,7 @@ import { letGoAt } from "../../domain/battle/blow";
 import type { Gait } from "../../domain/battle/pace";
 import type { Board } from "../../domain/battle/board";
 import type { Point } from "../../domain/battle/point";
+import { metresBetween } from "../../domain/battle/point";
 import type { TacticalSessionEvent } from "../../domain/battle/tacticalEvents";
 import type { PropDefinition, TerrainType } from "../../domain/model/battlefield";
 import type { EquipmentDefinition } from "../../domain/model/equipment";
@@ -68,7 +69,7 @@ export class BattleSounds {
       }
       const stride = STRIDES[activity];
       const last = this.walks.get(id) ?? { at, since: stride / 2 };
-      const walked = last.since + Math.hypot(at.x - last.at.x, at.z - last.at.z);
+      const walked = last.since + metresBetween(last.at, at);
       if (walked >= stride) this.player.play(this.theme.steps[board.soil]);
       this.walks.set(id, { at, since: walked % stride });
     }

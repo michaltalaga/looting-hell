@@ -1,10 +1,12 @@
 import type { BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
-import { isOnTheWay } from "./walkers";
+import { metresBetween } from "../../../domain/battle/point";
 
 /** Whoever has stayed within so many metres of a spot for so many seconds, though they are on their way, gets no further. */
 const NO_FURTHER = 0.5;
 const FOR_SECONDS = 2;
+/** While anybody this near still gets on, in metres, the crowd is coming loose by itself. */
+const IN_ONE_CROWD = 3;
 
 /** Where somebody on their way was when they last got anywhere, and when that was. */
 interface Halt {
@@ -16,14 +18,17 @@ interface Halt {
 export class Patience {
   private halts: ReadonlyMap<BattleFighterId, Halt> = new Map();
 
-  /** Those whose patience is at an end at this moment. Each has as much of it again afterwards. */
-  endsFor(fighters: readonly BattleFighter[], clock: number): readonly BattleFighter[] {
+  /** The one of these on their way whose patience is at an end at this moment, as nobody round them gets on either; null while all do. They have as much of it again afterwards. */
+  endsFor(fighters: readonly BattleFighter[], clock: number): BattleFighter | null {
     const before = this.halts;
-    const ended = fighters.filter((fighter) => isOnTheWay(fighter) && staysAt(before.get(fighter.id), fighter) && clock - (before.get(fighter.id) as Halt).since > FOR_SECONDS);
+    const isStuck = (fighter: BattleFighter) => staysAt(before.get(fighter.id), fighter) && clock - (before.get(fighter.id) as Halt).since > FOR_SECONDS;
+    const stuck = fighters.filter(isStuck);
+    const getOn = fighters.filter((fighter) => !stuck.includes(fighter));
+    const ended = stuck.find(({ at }) => !getOn.some((other) => metresBetween(other.at, at) < IN_ONE_CROWD)) ?? null;
     this.halts = new Map(
-      fighters.filter(isOnTheWay).map((fighter) => {
+      fighters.map((fighter) => {
         const halt = before.get(fighter.id);
-        return [fighter.id, halt && staysAt(halt, fighter) && !ended.includes(fighter) ? halt : { at: fighter.at, since: clock }];
+        return [fighter.id, halt && staysAt(halt, fighter) && fighter !== ended ? halt : { at: fighter.at, since: clock }];
       }),
     );
     return ended;
@@ -31,5 +36,5 @@ export class Patience {
 }
 
 function staysAt(halt: Halt | undefined, { at }: BattleFighter): boolean {
-  return halt !== undefined && Math.hypot(at.x - halt.at.x, at.z - halt.at.z) < NO_FURTHER;
+  return halt !== undefined && metresBetween(at, halt.at) < NO_FURTHER;
 }

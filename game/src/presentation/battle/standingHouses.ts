@@ -1,5 +1,5 @@
 import type { Board, SceneryPiece } from "../../domain/battle/board";
-import { floorOf } from "../../domain/battle/board";
+import { floorsOf } from "../../domain/battle/board";
 import type { Door } from "../../domain/battle/doors";
 import { doorsOf } from "../../domain/battle/doors";
 import type { Footprint } from "../../domain/battle/footprint";
@@ -21,7 +21,7 @@ export function housesOn(board: Pick<Board, "pieces" | "obstacles">, props: read
   return board.pieces.flatMap((piece): StandingHouse[] => {
     const house = props.find(({ id }) => id === piece.propId)?.house;
     if (!house) return [];
-    const floor = floorOf(house, piece);
+    const floor = floorsOf(house, piece)[0] as Footprint;
     return [{ house, piece, floor, doors: doors.filter(({ ground }) => areNearer(floor, ground, 0)) }];
   });
 }

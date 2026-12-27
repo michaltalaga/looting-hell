@@ -1,10 +1,11 @@
 import type { BattleFighter } from "../../../domain/battle/battleState";
-import { isStanding } from "../../../domain/battle/battleState";
+import { facingTo, isStanding } from "../../../domain/battle/battleState";
 import type { StrikeTiming } from "../../../domain/battle/blow";
 import { doneStriking } from "../../../domain/battle/blow";
 import type { Playback } from "../../../domain/battle/ports/playback";
 import type { Pace } from "../../../domain/battle/pace";
 import type { Point } from "../../../domain/battle/point";
+import { metresBetween, partWay } from "../../../domain/battle/point";
 import type { Weapon } from "../../../domain/battle/weapon";
 import type { Missile } from "../../../domain/model/missile";
 
@@ -56,14 +57,14 @@ function movedOn(fighter: BattleFighter, seconds: number, { speed, gait }: Pace)
   const route = [...fighter.route];
   while (left > 0 && route.length > 0) {
     const next = route[0] as Point;
-    const distance = Math.hypot(next.x - at.x, next.z - at.z);
-    if (distance > 0) facing = { x: next.x - at.x, z: next.z - at.z };
+    const distance = metresBetween(at, next);
+    if (distance > 0) facing = facingTo(at, next);
     if (distance <= left) {
       at = next;
       left -= distance;
       route.shift();
     } else {
-      at = { x: at.x + (next.x - at.x) * (left / distance), z: at.z + (next.z - at.z) * (left / distance) };
+      at = partWay(at, next, left / distance);
       left = 0;
     }
   }

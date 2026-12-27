@@ -6,10 +6,13 @@ import type { Pace } from "../../../domain/battle/pace";
 import type { FreeWalk } from "../../../domain/battle/ports/freeWalk";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";
+import { isSameSpot, metresBetween } from "../../../domain/battle/point";
+import { levelOf } from "../../../domain/battle/storeys";
 import type { Way } from "../../../domain/battle/tacticalEvents";
+import type { Courtesies } from "./courtesies";
 import { OpenGround } from "./openGround";
 import { Patience } from "./patience";
-import { cellsAt, sharedOut } from "./sharedSpots";
+import { cellsAt, isAtStairs, sharedOut } from "./sharedSpots";
 import { takenCells } from "./takenCells";
 import { isOnTheWay, Walkers } from "./walkers";
 
@@ -17,6 +20,10 @@ import { isOnTheWay, Walkers } from "./walkers";
 const LONGEST_STEP = 0.15;
 /** Whoever got less far than this in a moment, in metres, stands and waits. */
 const STANDS_STILL = 0.001;
+/** Whoever is held up this near to where they were sent, in metres, may as well stand somewhere beside it. */
+const AS_GOOD_AS_THERE = 3;
+/** Whoever has got this far, in metres, is out of the crowd that held them up. */
+const OUT_OF_A_CROWD = 1.5;
 
 /** A band going about a board at a steady pace, asked for anew each moment as the player may change it: straight where the ground is open, round what stands there, and nobody through anybody. */
 export class BandOnFoot implements FreeWalk {
@@ -24,8 +31,13 @@ export class BandOnFoot implements FreeWalk {
   private readonly ground: OpenGround;
   private readonly pace: () => Pace;
   private readonly patience = new Patience();
+  private readonly courtesies: Courtesies = new Map();
+  /** Those who brush past others, and where they began to. */
+  private readonly brushing = new Map<BattleFighterId, Point>();
+  /** Those on their way to a cell they made do with. */
+  private readonly madeDo = new Set<BattleFighterId>();
 
-  constructor(board: Pick<Board, "obstacles">, space: GridSpace, pace: () => Pace) {
+  constructor(board: Pick<Board, "obstacles"> & Partial<Pick<Board, "stairs">>, space: GridSpace, pace: () => Pace) {
     this.space = space;
     this.ground = new OpenGround(board, space);
     this.pace = pace;
@@ -65,17 +77,18 @@ export class BandOnFoot implements FreeWalk {
     const clock = battle.clock + seconds;
     if (!battle.fighters.some((fighter) => isOnTheWay(fighter) || (isStanding(fighter) && fighter.activity !== "idle"))) return { ...battle, clock };
     const { speed, gait } = this.pace();
-    const walkers = new Walkers(battle.fighters, this.ground);
+    const walkers = new Walkers(battle.fighters, this.ground, this.courtesies, this.brushing);
     const steps = Math.ceil((speed * seconds) / LONGEST_STEP);
     for (let step = 0; step < steps; step += 1) walkers.goOn((speed * seconds) / steps);
     const fighters = battle.fighters.map((fighter) => {
       const now = walkers.get(fighter.id);
       if (!now) return fighter;
       if (now.blow) return doneStriking(now, clock);
-      const moves = isOnTheWay(now) && Math.hypot(now.at.x - fighter.at.x, now.at.z - fighter.at.z) > STANDS_STILL;
+      const moves = isOnTheWay(now) && metresBetween(now.at, fighter.at) > STANDS_STILL;
       return { ...now, activity: moves ? gait : "idle" } as const;
     });
-    return this.settled({ ...battle, clock, fighters });
+    const getOn = fighters.filter(({ activity }) => activity === gait);
+    return this.outOfCrowds({ ...battle, clock, fighters }, fighters.filter((fighter) => isOnTheWay(fighter) && !walkers.waitsItsTurn(fighter, getOn)));
   }
 
   cellsFor(battle: BattleState, fighterIds: readonly BattleFighterId[]): ReadonlyMap<BattleFighterId, Point> {
@@ -88,21 +101,36 @@ export class BandOnFoot implements FreeWalk {
     return cellsAt(this.space, to, count, (cell) => taken.some((other) => this.space.sameCell(other, cell)));
   }
 
-  /** Whoever is held up in a crowd for good makes do with the nearest cell that nobody has. */
-  private settled(battle: BattleState): BattleState {
-    return this.patience.endsFor(battle.fighters, battle.clock).reduce((so, { id }) => {
-      const { going: [fighter], others } = apart(so, [id]);
-      const taken = others.map(boundFor);
-      const isFree = (cell: Point) => !taken.some((other) => this.space.sameCell(other, cell));
-      const [way] = fighter ? this.wayOf(fighter, isFree, others.map(({ at }) => at)) : [];
-      return way ? { ...so, fighters: so.fighters.map((one) => (one.id === id ? { ...one, route: way.route } : one)) } : so;
-    }, battle);
+  /** Whoever of these is held up in a crowd for good makes do with a cell nearby, where they are as good as there; else they brush past those in their way, until they are out of the crowd. */
+  private outOfCrowds(battle: BattleState, getOn: readonly BattleFighter[]): BattleState {
+    for (const [id, from] of this.brushing) {
+      const now = findBattleFighter(battle, id);
+      if (!now || !isOnTheWay(now) || metresBetween(now.at, from) > OUT_OF_A_CROWD) this.brushing.delete(id);
+    }
+    for (const id of this.madeDo) if (!getOn.some((fighter) => fighter.id === id)) this.madeDo.delete(id);
+    const stuck = this.patience.endsFor(getOn, battle.clock);
+    if (!stuck) return battle;
+    const way = this.madeDo.has(stuck.id) ? null : this.wayNearby(stuck, apart(battle, [stuck.id]).others);
+    if (way) this.madeDo.add(stuck.id);
+    if (way) return { ...battle, fighters: battle.fighters.map((one) => (one.id === stuck.id ? { ...one, route: way.route } : one)) };
+    this.brushing.set(stuck.id, stuck.at);
+    return battle;
+  }
+
+  /** The way to the nearest other cell that nobody has, for one held up near the end of their way; null where there is none. */
+  private wayNearby(stuck: BattleFighter, elsewhere: readonly BattleFighter[]): Way | null {
+    const end = boundFor(stuck);
+    if (metresBetween(stuck.at, end) > AS_GOOD_AS_THERE) return null;
+    const others = [end, ...elsewhere.map(boundFor)];
+    const isFree = (cell: Point) => !others.some((other) => this.space.sameCell(other, cell)) && levelOf(cell) === levelOf(end) && !isAtStairs(this.space, cell);
+    const [way] = this.wayOf(stuck, isFree, elsewhere.map(({ at }) => at));
+    return way && metresBetween(way.route.at(-1) ?? stuck.at, end) <= AS_GOOD_AS_THERE ? way : null;
   }
 
   /** The way to the nearest cell that will do, round these people; between them where there is no way round. */
   private wayOf(fighter: BattleFighter, will: (cell: Point) => boolean, people: readonly Point[]): readonly Way[] {
     const route = this.ground.wayTo(fighter.at, will, people) ?? this.ground.wayThrough(fighter.at, will, people);
-    return route ? [{ fighterId: fighter.id, route: route.filter((spot) => spot.x !== fighter.at.x || spot.z !== fighter.at.z) }] : [];
+    return route ? [{ fighterId: fighter.id, route: route.filter((spot) => !isSameSpot(spot, fighter.at)) }] : [];
   }
 }
 

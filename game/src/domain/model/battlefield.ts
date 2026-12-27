@@ -66,10 +66,31 @@ export interface WallPart extends PropFooting {
   readonly turn: number;
 }
 
-/** A house fighters go into. Where it stands, each of its doors and windows lies in the middle of the side that two cells share. */
-export interface PropHouse {
+/** Another storey of a house than the one on the ground, right over or under it. */
+export interface HouseStorey {
+  /** 1 is the upper floor, -1 the cellar. */
+  readonly level: number;
+  /** The prop drawn for it. An upper floor's stands on the ground as the house does, and holds what of the walls is under it as well, down to where the house's own prop ends; a cellar's stands on the cellar's floor. */
+  readonly prop: string;
   readonly walls: readonly WallPart[];
-  /** The prop drawn over its lower half, the roof with the upper part of the walls, which comes off while there is somebody inside to be seen. */
+}
+
+/** Stairs in a house, two cells long, which lead up a storey. */
+export interface HouseStairs extends PropFooting {
+  /** The storey they begin on. */
+  readonly from: number;
+  /** Which way they lead up, in degrees clockwise seen from above; 0 is toward the house's front. */
+  readonly turn: number;
+}
+
+/** A house fighters go into. Where it stands, each of its doors and windows lies in the middle of the side that two cells share, and its stairs lie along a row of cells. */
+export interface PropHouse {
+  /** The walls of the storey on the ground. */
+  readonly walls: readonly WallPart[];
+  /** Its other storeys, where it has more than the one on the ground. */
+  readonly storeys?: readonly HouseStorey[];
+  readonly stairs?: readonly HouseStairs[];
+  /** The prop drawn over all of that, the roof with the upper part of the walls, which comes off while there is somebody inside to be seen. */
   readonly top: string;
   /** The prop hung in each of its doorways, a door's leaf: its hinges are on the right as seen from outside. */
   readonly door: string;
@@ -87,7 +108,7 @@ export interface PropDefinition {
   readonly blocksMovement: boolean;
   /** What it stands on, where that is less than its size: there is room to walk under the rest. */
   readonly footing?: PropFooting;
-  /** What it is made of where it is a house fighters go into: they walk on its floor, and only its walls stand in their way. */
+  /** What it is made of where it is a house fighters go into: they walk on its floors, and only its walls and stairs stand in their way. */
   readonly house?: PropHouse;
   /** The colour of the light it casts, or null when it casts none. */
   readonly glow: string | null;
