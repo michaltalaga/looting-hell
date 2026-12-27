@@ -336,14 +336,14 @@ test.describe("a warband's whole band", () => {
     await openBand(page);
     await expect(bandStage(page)).toHaveAttribute("data-figures", "6", DRAWN);
     await versionButton(page, "Pixel 3").first().click();
-    await expect(viewer(page).first()).toHaveAttribute("data-version", "pixel-3-perspective", DRAWN);
+    await expect(viewer(page).first()).toHaveAttribute("data-version", "pixel-3", DRAWN);
     await expect(bandStage(page)).toHaveAttribute("data-version", "full");
   });
 });
 
 test("a fighter type is seen in the looks that have figures of their own, turned round and walking like any other, but a weapon is offered no such version", async ({ page }) => {
   await page.goto("/#record/warbands/mad-megs-mob");
-  for (const [look, version] of [["Pixel 2 new", "pixel-2-new-perspective"], ["Drawn", "drawn"]] as const) {
+  for (const [look, version] of [["Pixel 2 new", "pixel-2-new"], ["Drawn", "drawn"]] as const) {
     await versionButton(page, look).first().click();
     await expect(viewer(page).first()).toHaveAttribute("data-version", version, DRAWN);
     await expect(viewer(page).first()).toHaveAttribute("data-figures", "1", DRAWN);
@@ -533,7 +533,7 @@ test("pages with more on them fit a window too: only a long list scrolls, inside
   await expect.poll(() => scrolling(page)).toEqual([]);
 });
 
-test("the models have a page each: people and the skeleton as they are before they are dressed, and hell's creatures, in full quality first, and in pixel art once that is chosen over it, with perspective or without", async ({ page }) => {
+test("the models have a page each: people and the skeleton as they are before they are dressed, and hell's creatures, in full quality first, and in pixel art once that is chosen over it", async ({ page }) => {
   await page.goto("/");
   await expect((await openMenu(page, "Assets", "Models")).getByRole("button")).toHaveText(["Flayer demon", "Hellhound", "Human", "Skeleton"]);
   await openFromMenu(page, ["Assets", "Models"], "Human");
@@ -547,12 +547,9 @@ test("the models have a page each: people and the skeleton as they are before th
   const inFull = await triangles(page);
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("creature-page.png", pageAlone(page));
-  await expect(versionButton(page, "Perspective")).toBeHidden();
   await versionButton(page, "Pixel 3").click();
-  await expect(stage(page)).toHaveAttribute("data-version", "pixel-3-perspective", DRAWN);
-  expect(await triangles(page)).toBeLessThan(inFull);
-  await versionButton(page, "Perspective").click();
   await expect(stage(page)).toHaveAttribute("data-version", "pixel-3", DRAWN);
+  expect(await triangles(page)).toBeLessThan(inFull);
   await versionButton(page, "Pixel 2").click();
   await expect(stage(page)).toHaveAttribute("data-version", "pixel-2", DRAWN);
   await openFromMenu(page, ["Assets", "Models"], "Hellhound");
@@ -567,7 +564,7 @@ test("each lasting injury has a page with what it leaves on fighters, in full qu
   await expect(stage(page).locator(".stage-labels span")).toHaveText(["Captain", "Camp follower", "Nailed skeleton"], DRAWN);
   await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
   await versionButton(page, "Pixel 3").click();
-  await expect(stage(page)).toHaveAttribute("data-version", "pixel-3-perspective", DRAWN);
+  await expect(stage(page)).toHaveAttribute("data-version", "pixel-3", DRAWN);
   await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
 });
 
@@ -580,7 +577,7 @@ test("a weapon the figures hold is shown in a figure's hand, in both versions, a
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("weapon-page.png", pageAlone(page));
   await versionButton(page, "Pixel 3").click();
-  await expect(stage(page)).toHaveAttribute("data-version", "pixel-3-perspective", DRAWN);
+  await expect(stage(page)).toHaveAttribute("data-version", "pixel-3", DRAWN);
   await expect(stage(page)).toHaveAttribute("data-state", "shown");
 });
 
@@ -593,7 +590,7 @@ test("a prop is one entry with its full-quality model, whose page a link opens; 
   await expect(page.getByRole("group", { name: "Moves" })).toBeHidden();
   const inFull = await triangles(page);
   await versionButton(page, "Pixel 3").click();
-  await expect(stage(page)).toHaveAttribute("data-version", "pixel-3-perspective", DRAWN);
+  await expect(stage(page)).toHaveAttribute("data-version", "pixel-3", DRAWN);
   expect(await triangles(page)).toBeLessThan(inFull);
   await versionButton(page, "Full quality").click();
   await page.locator(".made-elsewhere").getByRole("link").click();
@@ -855,7 +852,7 @@ test.describe("dressed figures", () => {
     await page.goto("/#record/warbands/mad-megs-mob");
     await expect(viewer(page)).toHaveAttribute("data-state", "shown", DRAWN);
     await versionButton(page, "Pixel 3").first().click();
-    await expect(viewer(page)).toHaveAttribute("data-version", "pixel-3-perspective", DRAWN);
+    await expect(viewer(page)).toHaveAttribute("data-version", "pixel-3", DRAWN);
     await expect(viewer(page)).toHaveAttribute("data-state", "shown", DRAWN);
     const work = viewer(page).getByRole("status");
     // The game's own model shows it as it is, so none is made.
@@ -876,7 +873,7 @@ test.describe("dressed figures", () => {
     expect((await made).ok()).toBe(true);
     await expect(work).toBeHidden(DRAWN);
     await expect(viewer(page)).toHaveAttribute("data-state", "shown", DRAWN);
-    await expect(viewer(page)).toHaveAttribute("data-version", "pixel-3-perspective");
+    await expect(viewer(page)).toHaveAttribute("data-version", "pixel-3");
     // It has no place in the editor, so it isn't among the jobs.
     await expect(page.getByTestId("jobs")).toBeHidden();
 
@@ -968,7 +965,7 @@ test.describe("dressed figures", () => {
     await choose(page, "Model", "Skeleton");
     await expect(choices(page, "Clothes").getByRole("button", { name: "Rags", exact: true })).toHaveAttribute("aria-pressed", "true");
     await versionButton(page, "Pixel 3").click();
-    await expect(stage(page)).toHaveAttribute("data-version", "pixel-3-perspective", DRAWN);
+    await expect(stage(page)).toHaveAttribute("data-version", "pixel-3", DRAWN);
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(unsaved(page)).toHaveText("All saved");
     expect(await savedContent("figures/nailed-skeleton.json")).toMatchObject({
@@ -1221,7 +1218,7 @@ test("a warband's page shows one fighter type big in 3D, another at a click on i
   await page.mouse.up();
   await viewer(page).getByRole("button", { name: "Reset view" }).click();
   await versionButton(page, "Pixel 3").click();
-  await expect(viewer(page)).toHaveAttribute("data-version", "pixel-3-perspective", DRAWN);
+  await expect(viewer(page)).toHaveAttribute("data-version", "pixel-3", DRAWN);
   await expect(name).toHaveText("Rioter");
   await versionButton(page, "Full quality").click();
   await expect(viewer(page)).toHaveAttribute("data-version", "full", DRAWN);

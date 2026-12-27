@@ -1,5 +1,5 @@
 import type { InjuryMark } from "../../domain/model/look";
-import type { FighterFigure, HeldPart, PartGrowth, Spillage } from "./fighterFigure";
+import type { FighterFigure, HeldPart, Spillage } from "./fighterFigure";
 import type { TrialFigures } from "./trialFigure";
 
 /** The one mesh that the pipeline joins a dressed figure's pieces into. */
@@ -15,20 +15,18 @@ export interface DressedModels {
   readonly held: readonly HeldPart[];
 }
 
-/** What a look makes of its models of dressed figures: how much bigger than made it draws what they hold, and how they show lasting injuries, where they can. */
+/** What a look makes of its models of dressed figures: how they show lasting injuries, where they can. */
 export interface DressedLooks {
-  readonly grown?: PartGrowth;
   readonly marks?: Readonly<Record<string, InjuryMark>>;
 }
 
 /** What the figures put together from the wardrobe's pieces are drawn as, by their ids. */
-export function dressedFigures(models: Readonly<Record<string, DressedModels>>, { grown, marks }: DressedLooks = {}): TrialFigures {
+export function dressedFigures(models: Readonly<Record<string, DressedModels>>, { marks }: DressedLooks = {}): TrialFigures {
   const drawn = ({ body, fleshless, held }: DressedModels): FighterFigure => ({
     body,
     show: [WHOLE],
     tints: {},
-    // What is shot is as long as its weapon is drawn for: it only grows thicker.
-    held: grown ? held.map((part) => ({ ...part, grown: part.loaded ? { ...grown, longest: 0 } : grown })) : held,
+    held,
     ...(fleshless ? { spills: SPLINTERS } : {}),
     ...(marks ? { marks } : {}),
   });

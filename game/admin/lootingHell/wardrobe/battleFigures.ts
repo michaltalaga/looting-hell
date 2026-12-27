@@ -15,7 +15,7 @@ export interface BattleFigure {
   readonly id: string;
   /** Whose figure it is, in words. */
   readonly owner: string;
-  /** Whether it is ever seen in a battle: one that isn't gets pictures half as large, no pixel art but that sculpted for it, and nothing to show injuries by. */
+  /** Whether it is ever seen in a battle: one that isn't gets pictures half as large, and nothing to show injuries by. */
   readonly fights: boolean;
   /** How it uses what it holds, which says what moves it has. */
   readonly handling: string;
@@ -29,7 +29,7 @@ export type HasModel = (address: string) => boolean;
 /** Where the models made of the figures are on the site, a folder for each look. */
 export const BATTLE_MODELS = "/models/trial/dressed";
 /** The looks the game may draw a figure in, each with a model of its own (`src/themes/trialBattle/dressedModels.ts`). */
-export const BATTLE_LOOKS = ["smooth", "pixel", "sculpted", "clear", "drawn"] as const;
+export const BATTLE_LOOKS = ["smooth", "sculpted", "clear", "drawn"] as const;
 export type BattleLook = (typeof BATTLE_LOOKS)[number];
 
 /** What `handling` says of a figure that holds nothing it fights with. */

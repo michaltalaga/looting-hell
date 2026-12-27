@@ -1,23 +1,9 @@
-"""A figure's many layers as one closed skin of few triangles: only what is seen from outside, the head kept finer, each
-patch with room of its own in a small picture."""
-import sys
+"""A closed skin cut to few triangles, some of it kept finer, each patch with room of its own in a small picture."""
 from dataclasses import dataclass
-from pathlib import Path
 
 import bpy
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "blender"))
-from outer_skin import outer_skin
-
-BLOCK = 0.007
-"""The size of the blocks the figure is gathered into, in metres: about a quarter of an art pixel."""
-SPACING = 0.6
-"""How far apart, in blocks, the spots lie that say where the figure is."""
-LEAST_VIEWS = 8
-"""What fewer of the viewers round the figure see into is filled, out of about sixty."""
-NARROWEST = 5
-"""Gaps narrower than this, in blocks, are filled: an art pixel shows none of them."""
 MARGIN = 3
 """Points left between the patches of the picture."""
 READINESS = "readiness"
@@ -32,51 +18,6 @@ class Skin:
     points: np.ndarray
     triangles: np.ndarray
     uvs: np.ndarray
-
-
-@dataclass(frozen=True)
-class Spots:
-    """Spots spread over triangles: which triangle each is on, and its shares of the triangle's corners."""
-
-    triangle: np.ndarray
-    shares: np.ndarray
-
-    def of(self, values: np.ndarray, triangles: np.ndarray) -> np.ndarray:
-        """Values given at the triangles' corners, at each spot."""
-        return np.einsum("nc,nc...->n...", self.shares, values[triangles[self.triangle]])
-
-
-def spots_on(points: np.ndarray, triangles: np.ndarray, apart: float) -> Spots:
-    """Spots no farther apart than this over every triangle, however small."""
-    corners = points[triangles]
-    longest = np.max([np.linalg.norm(corners[:, one] - corners[:, other], axis=1) for one, other in ((0, 1), (1, 2), (2, 0))], axis=0)
-    steps = np.maximum(1, np.ceil(longest / apart)).astype(int)
-    owners, shares = [], []
-    for count in np.unique(steps):
-        row, column = np.meshgrid(np.arange(count + 1), np.arange(count + 1), indexing="ij")
-        inside = (row + column) <= count
-        grid = np.c_[row[inside], column[inside], count - row[inside] - column[inside]] / count
-        with_these = np.flatnonzero(steps == count)
-        owners.append(np.repeat(with_these, len(grid)))
-        shares.append(np.tile(grid, (len(with_these), 1)))
-    return Spots(np.concatenate(owners), np.concatenate(shares))
-
-
-def cut_down(points: np.ndarray, triangles: np.ndarray, budget: int, fine: callable, picture: int) -> Skin:
-    """The outer skin cut to `budget` triangles; `fine` says of any points how readily each may be cut, from 0 to 1, and how much larger its patch is drawn."""
-    spots = spots_on(points, triangles, BLOCK * SPACING).of(points, triangles)
-    # The skin's scripts, as Blender does, take the third axis as up.
-    corners, faces = outer_skin(np.c_[spots[:, 0], -spots[:, 2], spots[:, 1]], BLOCK, LEAST_VIEWS, NARROWEST)
-    bpy.ops.wm.read_homefile(use_empty=True)
-    mesh = bpy.data.meshes.new("skin")
-    mesh.from_pydata(corners.tolist(), [], faces.tolist())
-    skin = bpy.data.objects.new("skin", mesh)
-    bpy.context.collection.objects.link(skin)
-    bpy.context.view_layer.objects.active = skin
-    skin.select_set(True)
-    decimate(skin, budget, fine(upright(corners))[0])
-    unfold(skin.data, lambda middles: fine(upright(middles))[1], MARGIN / picture)
-    return read(skin.data)
 
 
 def upright(points: np.ndarray) -> np.ndarray:

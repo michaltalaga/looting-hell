@@ -7,15 +7,14 @@ import { FULL, pressVersion, twoVersions } from "./fakeVersions.ts";
 let told: Version[];
 let picker: VersionSwitch;
 let pixel: Version;
-let flat: Version;
 
 const buttons = () => [...picker.element.querySelectorAll("button")];
-const pressed = () => buttons().filter((button) => button.getAttribute("aria-pressed") === "true" && !button.parentElement!.hidden).map((button) => button.textContent);
+const pressed = () => buttons().filter((button) => button.getAttribute("aria-pressed") === "true").map((button) => button.textContent);
 const press = (name: string) => pressVersion(picker.element.ownerDocument.body, name);
 
 beforeEach(() => {
   const made = twoVersions();
-  ({ pixel, flat } = made);
+  ({ pixel } = made);
   told = [];
   picker = new VersionSwitch(document, made.versions, () => told.push(picker.current));
   document.body.replaceChildren(picker.element);
@@ -29,21 +28,7 @@ describe("the switch between versions", () => {
     expect(told).toEqual([]);
     press(pixel.label);
     expect(told).toEqual([pixel]);
-    expect(pressed()).toEqual(["Perspective", pixel.label]);
-  });
-
-  it("offers to turn perspective off only for a version that can do without it, and keeps that choice from one to another", () => {
-    const offered = () => !buttons().find((button) => button.textContent === "Perspective")!.parentElement!.hidden;
-    expect(offered()).toBe(false);
-    press(pixel.label);
-    expect(offered()).toBe(true);
-    press("Perspective");
     expect(pressed()).toEqual([pixel.label]);
-    press(FULL.label);
-    expect(offered()).toBe(false);
-    press(pixel.label);
-    press("Perspective");
-    expect(told).toEqual([pixel, flat, FULL, flat, pixel]);
   });
 
   it("shows the first while the one chosen isn't offered, and the one chosen again once it is", () => {

@@ -15,7 +15,7 @@ const SCREENSHOT_TAKEN = { timeout: 60_000 };
 /** The computer's whole turn, played out step by step at a couple of frames a second. */
 const ENEMY_TURN = { timeout: 120_000 };
 /** The page's pixels an art pixel, or a square of the picture, takes, by look. */
-const PIXEL_SIZES = { drawn: 2, "pixel-2": 2, "pixel-2-new": 2, "pixel-3": 3, "pixel-4": 4 } as const;
+const PIXEL_SIZES = { drawn: 2, "pixel-2": 2, "pixel-2-new": 2, "pixel-3": 3 } as const;
 /** Where to look for a free hex, in pixels below a fighter's name tag: three or four rows in front of them, then one and two behind them, as water or a wall may run right before them. */
 const ROWS_LOOKED_AT = [-10, 185, 235];
 /** How far to the side to look in each row, in pixels: a hex either way. */
@@ -160,7 +160,7 @@ test("a mission is drawn in the game's look, which the options change in the mid
   await page.getByTestId("banner").getByRole("button").click(DRAWN);
   const gate = page.getByTestId("after-battle").locator('[data-view="gate"]');
   await expect(gate).toHaveAttribute("data-state", "ready", DRAWN);
-  const gateInSquares = async () => inSquaresOf(page, shownAs(await gate.locator("canvas").screenshot({ style: ".camp-overlay, .hud, .after-battle > :not(.after-battle-stage) { visibility: hidden }", ...SCREENSHOT_TAKEN })), PIXEL_SIZES["pixel-4"]);
+  const gateInSquares = async () => inSquaresOf(page, shownAs(await gate.locator("canvas").screenshot({ style: ".camp-overlay, .hud, .after-battle > :not(.after-battle-stage) { visibility: hidden }", ...SCREENSHOT_TAKEN })), PIXEL_SIZES["pixel-3"]);
   await expect.poll(gateInSquares, DRAWN).toBe(1);
 });
 
@@ -317,7 +317,7 @@ test.describe("in a small window, which is drawn faster", () => {
 
     test("a fighter strikes the enemy beside it, a wound leaves blood on the ground, and the enemies in sight stay as the last of the band falls", async ({ page }) => {
       const battle = await openBoard(page);
-      await chooseLook(battle, "pixel-4");
+      await chooseLook(battle, "pixel-3");
       await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
       await meetTheEnemy(page);
       const clean = await bloodOnGround(page);

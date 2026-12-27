@@ -35,7 +35,7 @@ test("how fast fighters move in battle is chosen on the title screen or in the c
 test("the look of the game is chosen on the title screen or in the camp, and is the same in both", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("menuitem", { name: "Options" }).click();
-  await expect(looks(page).getByRole("button")).toHaveText(["3D", "Pixel 2", "Pixel 3", "Pixel 4", "Pixel 2 new", "Drawn"]);
+  await expect(looks(page).getByRole("button")).toHaveText(["3D", "Pixel 2", "Pixel 3", "Pixel 2 new", "Drawn"]);
   await expect(chosen(looks(page))).toHaveText("3D");
   await looks(page).getByRole("button", { name: "Pixel 2", exact: true }).click();
   await expect(chosen(looks(page))).toHaveText("Pixel 2");
@@ -47,11 +47,11 @@ test("the look of the game is chosen on the title screen or in the camp, and is 
   await expectPicturesShown(looks(options).locator("img"));
   await expect(options).toHaveScreenshot("options.png", KIT_LAYOUT);
   await page.keyboard.press("Escape");
-  await chooseLook(page, "pixel-4");
+  await chooseLook(page, "pixel-3");
 
   await page.goto("/");
   await page.getByRole("menuitem", { name: "Options" }).click();
-  await expect(chosen(looks(page))).toHaveText("Pixel 4");
+  await expect(chosen(looks(page))).toHaveText("Pixel 3");
 });
 
 /** The strokes of a volume's tally that are to be seen, in ink or in pixel art. */
@@ -138,7 +138,7 @@ const pixelsOf = (element: Locator) =>
   });
 
 /** The looks in pixel art, each with how many page pixels one of its own is wide. */
-const PIXEL_LOOKS = [["pixel-2", 2], ["pixel-3", 3], ["pixel-4", 4], ["pixel-2-new", 2]] as const;
+const PIXEL_LOOKS = [["pixel-2", 2], ["pixel-3", 3], ["pixel-2-new", 2]] as const;
 
 test("in pixel art the icons of gold and of the options are in pixels as large as the game's, and in 3D they are painted", async ({ page }) => {
   await startGame(page);
