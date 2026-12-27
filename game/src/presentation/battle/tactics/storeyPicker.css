@@ -49,6 +49,9 @@
   margin-right: 0.4em;
   background: var(--gold);
 }
+.goal-sign > .storey-arrow {
+  background: currentColor;
+}
 .storey-arrow.above {
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }

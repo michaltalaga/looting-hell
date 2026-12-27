@@ -243,7 +243,7 @@ describe("the hex battle's screen", () => {
 
   it("shows each of the band by a portrait as the battle is drawn, or by how their name begins, in the same place whatever becomes of them", () => {
     const portraits = () => [...root.querySelectorAll(".band .tactics-chip .portrait")].map((portrait) => portrait.querySelector("img")?.getAttribute("src") ?? portrait.textContent);
-    const drawnAs = (look: string) => own().map((fighter) => `${look}/${screen["figureOf"](fighter)?.body}.webp`);
+    const drawnAs = (look: string) => own().map((fighter) => `${look}/${screen["figures"]?.of(fighter)?.body}.webp`);
     const places = own().map(chipOf);
     expect(portraits()).toEqual(drawnAs("plain"));
     screen.wear(LOOKS[1] as BoardLook);
@@ -570,7 +570,7 @@ describe("the hex battle's screen", () => {
     screen.offerLooks(LOOKS, () => {});
     (root.querySelector(".tray-button") as HTMLButtonElement).click();
     (root.querySelector('[data-look="other"]') as HTMLButtonElement).click();
-    const bodies = new Set(tactics.battle.state.battle.fighters.map((fighter) => screen["figureOf"](fighter)?.body));
+    const bodies = new Set(tactics.battle.state.battle.fighters.map((fighter) => screen["figures"]?.of(fighter)?.body));
     expect(new Set(expected.mock.lastCall?.[0].map(({ body }) => body))).toEqual(bodies);
     expected.mockRestore();
     screen.frame(0.016);
@@ -757,6 +757,43 @@ describe("the hex battle's screen", () => {
     expect(reports).toHaveLength(0);
     await expect.poll(() => reports).toHaveLength(1);
     expect(heard).toEqual(["lastFall", "victory", "leavingField"]);
+  });
+
+  it("says over what the band came for what it is, shows the way out once somebody has it, and ends by whoever got away with it", async () => {
+    screen.endWith({ random: new SeededRandom(1), frames: { next: () => {} }, still: false });
+    const { battle, space } = tactics;
+    const session = battle["deps"].session;
+    const [first] = own() as [BattleFighter];
+    const isFree = (cell: Point) => space.isOpen(cell) && !battle.state.battle.fighters.some(({ at }) => space.sameCell(at, cell));
+    const near = (from: Point, but: readonly Point[] = []) => space.neighbours(from).find((cell) => isFree(cell) && !but.some((one) => space.sameCell(one, cell))) as Point;
+    const at = near(first.at);
+    const wayOut = [near(at, [first.at])];
+    session["current"] = { ...session.state, battle: { ...session.state.battle, prize: { propId: "strongbox", name: "the strongbox", sideId: "south", at, wayOut, carrierId: null } } };
+    await untilReady();
+    screen.frame(0.1);
+    const signOver = () => root.querySelector<HTMLElement>('[data-testid="goal-sign"]');
+    const sign = () => signOver()?.textContent;
+    expect(sign()).toBe("The strongbox");
+    expect(battle.highlights.wayOut).toEqual([]);
+    const before = text("goal");
+    battle.handle({ type: "chooseFighter", fighterId: first.id });
+    signOver()!.getBoundingClientRect = () => new DOMRect(300, 200, 100, 24);
+    // The stage finds whoever crowds round the box under the mouse, but the sign stands over them all.
+    screen.stage.pick = () => ({ fighterId: own()[1]!.id });
+    click(350, 210);
+    for (let frame = 0; frame < 40 && sign() === "The strongbox"; frame += 1) screen.frame(0.1);
+    expect(sign()).toMatch(/way out/i);
+    expect(battle.highlights.wayOut).toEqual(wayOut);
+    expect(text("goal")).not.toBe(before);
+    battle.handle({ type: "pointAtCell", at: wayOut[0]! });
+    for (let frame = 0; frame < 60 && battle.state.phase !== "over"; frame += 1) screen.frame(0.1);
+    expect(battle.state.battle.winner).toBe("south");
+    screen.frame(0.1);
+    expect(sign()).toBeUndefined();
+    expect(root.querySelector(".tactics")?.getAttribute("data-ending")).toBe("fall");
+    for (let frame = 0; frame < 25; frame += 1) screen.frame(0.1);
+    expect(screen.stage.sight?.aim.x).toBeCloseTo(wayOut[0]!.x, 0);
+    expect(screen.stage.sight?.aim.z).toBeCloseTo(wayOut[0]!.z, 0);
   });
 
   it("has a battle ended as picked behind a wrench, where the player may, and waits while they pick", () => {

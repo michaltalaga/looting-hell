@@ -21,7 +21,6 @@ import type { GridStage } from "../boardStage";
 import type { EndingScript } from "../ending/battleEnding";
 import { BattleEnding } from "../ending/battleEnding";
 import { EyeOnChosen } from "../eyeOnChosen";
-import type { FighterFigure } from "../fighterFigure";
 import { sideLight } from "../footLight";
 import { ShownStorey, turnsOf } from "../shownStorey";
 import { GROUND_IN_VIEW } from "../storeysInView";
@@ -30,8 +29,9 @@ import type { OpeningScript } from "../opening/battleOpening";
 import { BattleOpening } from "../opening/battleOpening";
 import { FightSign } from "../opening/fightSign";
 import { StylePicker } from "../stylePicker";
+import { BattleFigures } from "./battleFigures";
 import { BattleHistoryTray } from "./battleHistoryTray";
-import { battleTags } from "./battleTags";
+import { battleTags, signOf } from "./battleTags";
 import { EndTray } from "./endTray";
 import type { CardOf } from "./fighterDetails";
 import { FighterDetails } from "./fighterDetails";
@@ -64,7 +64,6 @@ export class TacticsScreen implements TacticalView {
   private readonly viewport: BattleViewport<GridStage>;
   private readonly slots: Record<"bar" | "hint" | "banner", HTMLElement>;
   private readonly drawn = new Map<string, string>();
-  private readonly figures = new Map<string, FighterFigure | null>();
   private readonly lookSlot: HTMLElement;
   private readonly optionsSlot: HTMLElement;
   private readonly adminSlot: HTMLElement;
@@ -79,6 +78,7 @@ export class TacticsScreen implements TacticalView {
   private readonly portraits: Readonly<Record<PortraitsOf, FighterPortraits>>;
   private look: BoardLook;
   private scene: TacticsScene | null = null;
+  private figures: BattleFigures | null = null;
   private stopListening: Unsubscribe | null = null;
   private opening: BattleOpening | null = null;
   private fightSign: FightSign | null = null;
@@ -166,7 +166,7 @@ export class TacticsScreen implements TacticalView {
   connect(scene: TacticsScene): void {
     this.scene = scene;
     this.stopListening = scene.battle.listen((event) => this.hear(event));
-    this.expectEverybody(scene);
+    this.dress(scene);
     this.viewport.run((seconds) => this.frame(seconds));
     this.viewport.canvas.focus();
   }
@@ -176,7 +176,7 @@ export class TacticsScreen implements TacticalView {
     if (model.banner) this.end(model.banner);
     this.showEndTray(model.endByHand);
     if (model.history) this.offerHistory(model.history);
-    this.put("bar", [model.title, model.heading, model.turn, model.actions, model.retreat], () => this.bar(model));
+    this.put("bar", [model.title, model.goal, model.heading, model.turn, model.actions, model.retreat], () => this.bar(model));
     this.portraits.band.show(model);
     this.portraits.enemies.show({ fighters: model.enemies, label: model.enemiesLabel });
     this.details.show(model.fighters);
@@ -219,7 +219,7 @@ export class TacticsScreen implements TacticalView {
     this.showStorey(battle);
     const { storeys } = this;
     const state = this.look.boardAs ? { ...shown, board: this.look.boardAs(shown.board) } : shown;
-    this.viewport.stage.draw({ state, active: battle.active, atRest: battle.atRest, bound: battle.bound, lastSeen: battle.lastSeenAt, looksInside: this.viewport.isHeld(SHOWS_MORE) || this.ending !== null, storeys, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
+    this.viewport.stage.draw({ state, active: battle.active, atRest: battle.atRest, bound: battle.bound, lastSeen: battle.lastSeenAt, looksInside: this.viewport.isHeld(SHOWS_MORE) || this.ending !== null, storeys, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figures?.of(fighter) ?? null });
     battle.considers(this.considered());
     const { highlights, pointedFighter } = battle;
     this.viewport.lightUp(pointedFighter?.id ?? null, pointedFighter ? sideLight(battle.sideIndex(pointedFighter.sideId)) : "");
@@ -227,6 +227,7 @@ export class TacticsScreen implements TacticalView {
     const tags = battleTags(battle, storeys);
     this.viewport.placeTags(tags.fighters, tags);
     this.viewport.placeMarks(shown.fighters.filter((fighter) => battle.active.has(fighter.id) && !tags.fighters.includes(fighter)));
+    this.viewport.placeSign(signOf(battle.goalSign, storeys), this.panels());
     this.viewport.stage.render();
     const readiness = this.viewport.stage.isReady ? "ready" : "loading";
     if (this.element.getAttribute("data-state") !== readiness) this.element.setAttribute("data-state", readiness);
@@ -265,8 +266,10 @@ export class TacticsScreen implements TacticalView {
   /** Starts the ending of a battle that is over. */
   private end({ won }: TacticalBanner): void {
     if (this.ending || !this.endingScript) return;
-    const fallen = this.scene?.battle.state.battle.fighters.find((fighter) => fighter.id === this.lastFallen);
-    this.ending = new BattleEnding(this.element, this.endingScript, { won, fallenAt: fallen?.at ?? null });
+    const { fighters, prize } = this.scene?.battle.state.battle ?? {};
+    const decider = prize?.carriedOut ? prize.carrierId : this.lastFallen;
+    const at = fighters?.find(({ id }) => id === decider)?.at ?? null;
+    this.ending = new BattleEnding(this.element, this.endingScript, { won, decidedAt: at });
     this.element.setAttribute("data-ending", this.ending.stage);
   }
 
@@ -318,29 +321,17 @@ export class TacticsScreen implements TacticalView {
   wear(look: BoardLook): void {
     if (look === this.look) return;
     this.look = look;
-    this.figures.clear();
     this.viewport.restage(look.stage);
+    if (this.scene) this.dress(this.scene);
     this.element.setAttribute("data-state", "loading");
     for (const portraits of Object.values(this.portraits)) portraits.redraw();
     this.details.redraw();
-    if (this.scene) this.expectEverybody(this.scene);
   }
 
-  /** Has the stage make everybody ready who may come into sight, enemies too. */
-  private expectEverybody({ battle }: TacticsScene): void {
-    this.stage.expect([...new Set(battle.state.battle.fighters.flatMap((fighter) => this.figureOf(fighter) ?? []))]);
-  }
-
-  private figureOf(fighter: BattleFighter): FighterFigure | null {
-    const scene = this.scene as TacticsScene;
-    const key = [fighter.sideId, fighter.recruitId, ...(fighter.lastingInjuries ?? [])].join("/");
-    if (!this.figures.has(key)) {
-      const warbandTypeId = scene.battle.shown.sides.find((side) => side.id === fighter.sideId)?.warbandTypeId ?? "";
-      const fitOf = (partId: string) => scene.parts.find((part) => part.id === partId)?.fit ?? null;
-      const kind = scene.battle.kindOf(fighter);
-      this.figures.set(key, this.look.figureOf({ fighter, warbandTypeId, figure: kind?.figure ?? null, look: kind?.look ?? null, fitOf }));
-    }
-    return this.figures.get(key) ?? null;
+  /** Works out what everybody is drawn as in this look, and has the stage make them all ready. */
+  private dress(scene: TacticsScene): void {
+    this.figures = new BattleFigures(scene, this.look);
+    this.stage.expect(this.figures.all);
   }
 
   private fighterBy(fighterId: BattleFighterId): BattleFighter | undefined {
@@ -349,8 +340,7 @@ export class TacticsScreen implements TacticalView {
 
   private portraitOf(fighterId: BattleFighterId): string | null {
     const fighter = this.fighterBy(fighterId);
-    const figure = fighter ? this.figureOf(fighter) : null;
-    return (figure && this.look.portraitOf?.(figure)) ?? null;
+    return (fighter && this.figures?.portraitOf(fighter)) ?? null;
   }
 
   private goTo(fighterId: BattleFighterId): void {
@@ -375,8 +365,10 @@ export class TacticsScreen implements TacticalView {
     return mouse && this.pointingAt(mouse.x, mouse.y);
   }
 
-  /** Whoever points at a fighter of the board picks it, with Shift beside those picked already; at a door that, and anywhere else on the board the spot there. */
+  /** Whoever points at a fighter of the board picks it, with Shift beside those picked already; at a door that, at the sign what it is over, and anywhere else on the board the spot there. */
   private pointingAt(x: number, y: number, add = false): BoardIntent | null {
+    const goal = this.scene?.battle.goalSign;
+    if (goal && this.viewport.isOnSign(x, y)) return { type: "pointAtCell", at: goal.at };
     const picked = this.scene && this.viewport.stage.pick(x, y, this.viewport.width, this.viewport.height, this.scene.battle.shown.fighters);
     if (!picked) return null;
     if ("fighterId" in picked) return { type: "pointAtFighter", fighterId: picked.fighterId, add };
@@ -453,7 +445,7 @@ export class TacticsScreen implements TacticalView {
     return el(
       "header",
       { className: "battle-bar" },
-      el("span", { className: "battle-title" }, model.title),
+      el("div", { className: "battle-title" }, model.title, model.goal ? el("p", { className: "battle-goal", attrs: { "data-testid": "goal" } }, model.goal) : null),
       el("span", { className: "tactics-heading", attrs: { "data-testid": "round" } }, model.heading),
       model.turn ? el("span", { className: `tactics-turn${model.yourTurn ? " yours" : ""}`, attrs: { "data-testid": "turn" } }, model.turn) : null,
       this.lookSlot,

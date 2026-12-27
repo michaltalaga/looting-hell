@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { atRest } from "./atRest.ts";
 import { expect } from "./fixtures.ts";
 import { DRAWN } from "./patience.ts";
 import { framesDrawn } from "./pictures.ts";
@@ -8,6 +9,8 @@ import { layoutOnly } from "./screenshots.ts";
 
 /** How long a stretch of the way may take a band to walk, drawn at a couple of frames a second. */
 const WALKED = { timeout: 120_000 };
+/** How long it may take to where a sign shows, with every stop on the way. */
+const FOLLOWED = { timeout: 240_000 };
 /** How long to look for a button that may just have gone. */
 const QUICKLY = { timeout: 5_000 };
 /** How far out the view goes for the whole field to be in the window, in the pixels a wheel reports, and what it goes away from, as shares of the window's width and of its height from the top. */
@@ -80,10 +83,40 @@ async function turnWheel(page: Page, wheel: number, across: number, down: number
   await viewArrived(page);
 }
 
+/** Goes so far out that the whole field is in the window. */
+const seeTheWholeField = (page: Page): Promise<void> => turnWheel(page, FAR_OUT.wheel, FAR_OUT.across, FAR_OUT.down);
+
+/** Has the page press Pause whenever the band has stopped, as a quick player would, so that what the guards do meanwhile doesn't go by how long a machine takes from one step of a test to the next. For a test that then calls "Go on". */
+export async function pauseAtEveryStop(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const look = () => {
+      const battle = document.querySelector('[data-testid="hex-battle"][data-phase="walking"]:not([data-opening]), [data-testid="hex-battle"][data-phase="walking"][data-opening="over"]');
+      const isOnTheWay = battle?.querySelector(".band .tactics-chip.standing-underWay");
+      if (battle && !isOnTheWay) [...battle.querySelectorAll("button")].find(({ textContent }) => textContent === "Pause")?.click();
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+}
+
+/** Sends the whole band to what the sign over the board stands for, by a click on it, and again each time a guard who comes in sight stops them, until this holds. */
+export async function followSign(page: Page, isDone: () => Promise<void>): Promise<void> {
+  await expect(async () => {
+    await seeTheWholeField(page);
+    await press(page.getByRole("button", { name: "Pick all" }));
+    const { x, y, width, height } = await atRest(page.getByTestId("goal-sign"));
+    await page.mouse.click(x + width / 2, y + height / 2);
+    await press(page.getByRole("button", { name: "Go on" }));
+    await framesDrawn(page);
+    await bandHasStopped(page);
+    await isDone();
+  }).toPass(FOLLOWED);
+}
+
 /** Walks the whole band up the field and round it, seen from so far that all of it is in the window, until a guard notices somebody and the fight begins; then the view comes as near again as it was. */
 export async function meetTheEnemy(page: Page): Promise<void> {
   const { width, height } = page.viewportSize()!;
-  await turnWheel(page, FAR_OUT.wheel, FAR_OUT.across, FAR_OUT.down);
+  await seeTheWholeField(page);
   await bandHasStopped(page);
   for (const [across, down] of Array.from({ length: ROUNDS }, () => ROUND_THE_FIELD).flat()) {
     if (!(await isWalking(page))) break;

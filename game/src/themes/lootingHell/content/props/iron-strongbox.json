@@ -1,0 +1,16 @@
+{
+  "id": "iron-strongbox",
+  "name": "Strongbox to carry off",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_strongbox",
+  "size": {
+    "width": 0.72,
+    "depth": 0.38,
+    "height": 0.387
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null,
+  "hasFront": true
+}

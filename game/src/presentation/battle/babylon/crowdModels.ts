@@ -1,11 +1,16 @@
 import { Vector3 } from "@babylonjs/core";
-import type { Mesh, Scene } from "@babylonjs/core";
-import type { FighterFigure } from "../fighterFigure";
+import type { Matrix, Mesh, Scene } from "@babylonjs/core";
+import type { FighterFigure, HeldPart } from "../fighterFigure";
 import { injuryMeshes } from "../injuredFigure";
 import type { BakedBody } from "./bakedBody";
 import { bakeBody } from "./bakedBody";
 import { ASIDE, BitByBit, IN_A_HURRY } from "./bitByBit";
-import { HeldModels } from "./heldModels";
+import type { Burden } from "./burden";
+import { burdenOn } from "./burden";
+import type { HeldModel } from "./heldModel";
+import { asCopied } from "./heldModel";
+import type { InHand } from "./heldModels";
+import { HeldModels, socketAt } from "./heldModels";
 import type { ModelLibrary } from "./modelLibrary";
 import { Readied } from "./readied";
 import type { Reach } from "./weaponReach";
@@ -33,6 +38,7 @@ export class CrowdModels {
   private readonly bodies = new Readied<BakedBody>();
   /** How far ahead of its spot each figure strikes, worked out at its first strike. */
   private readonly reaches = new WeakMap<FighterFigure, Reach>();
+  private readonly burdens = new WeakMap<HeldPart, Burden | null>();
   /** Making bodies ready takes a tenth of a second or two each. */
   private readonly work = new BitByBit();
 
@@ -76,13 +82,42 @@ export class CrowdModels {
   reach(figure: FighterFigure, body: BakedBody, striking: string): Reach {
     const known = this.reaches.get(figure);
     if (known !== undefined) return known;
-    const held = figure.held.filter(({ loaded }) => !loaded).flatMap((part) => {
+    const held = figure.held.filter(({ loaded, borne }) => !loaded && !borne).flatMap((part) => {
       const model = this.held.get(part.model);
       return model ? [{ bone: part.bone, corners: model.corners.map((corner) => Vector3.TransformCoordinates(corner, this.held.fit(part, model))) }] : [];
     });
     const reach = reachIn(body, striking, held, figure.held.find(({ loaded }) => loaded)?.bone);
     if (!this.lacks(figure)) this.reaches.set(figure, reach);
     return reach;
+  }
+
+  /** All that a fighter holds or has on its back, as it is drawn in this row of its body's moves, leaving out what is put away or hasn't loaded. */
+  inHand(figure: FighterFigure, body: BakedBody, row: number, place: Matrix): readonly InHand[] {
+    const onBack = figure.held.filter(({ borne }) => borne).flatMap((part): InHand[] => {
+      const model = this.held.get(part.model);
+      const socket = body.sockets.get(part.bone);
+      const burden = model && socket && this.burden(part, model, figure, body);
+      return burden ? [model, burden.straps].map((each) => ({ part, model: each, placed: burden.fit.multiply(socketAt(socket, row, place)) })) : [];
+    });
+    return [...this.held.allInHand(figure, body, row, place), ...onBack];
+  }
+
+  /** What a figure has on its back, fitted to it once all that hangs there has loaded; null until then, or where a body has no back to hang it at. */
+  private burden(part: HeldPart, model: HeldModel, figure: FighterFigure, body: BakedBody): Burden | null {
+    if (this.lacks(figure)) return null;
+    const known = this.burdens.get(part);
+    if (known !== undefined) return known;
+    const beside = figure.held.filter(({ bone, borne, loaded }) => bone === part.bone && !borne && !loaded).flatMap((other) => {
+      const hung = this.held.get(other.model);
+      return hung?.corners.map((corner) => Vector3.TransformCoordinates(corner, this.held.fit(other, hung))) ?? [];
+    });
+    const burden = burdenOn(body, figure.show, model, beside, this.scene);
+    for (const { mesh } of burden?.straps.meshes ?? []) {
+      asCopied(mesh);
+      this.dress.held(mesh);
+    }
+    this.burdens.set(part, burden);
+    return burden;
   }
 
   /** Goes on making bodies ready, a little beside a picture that moves, more `inAHurry`: those of `first` before any other. */

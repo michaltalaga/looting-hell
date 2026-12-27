@@ -43,6 +43,9 @@ export interface ScreenSpot {
   readonly y: number;
 }
 
+/** Somebody or something that stands on the board. */
+export type Placed = Pick<BattleFighter, "id" | "at">;
+
 /** A battlefield drawn on a canvas, whatever it looks like: the board and its fighters, a camera, and finding what a click landed on. */
 export interface BoardStage {
   /** Whether the board and every fighter are drawn, with nothing still loading. */
@@ -61,8 +64,8 @@ export interface BoardStage {
   groundPoint(x: number, y: number, width: number, height: number): Point | null;
   /** The ground under these canvas pixels, or what is as high as the storey shown, beyond the board's edges too, or null where the picture shows none. */
   groundAt(x: number, y: number, width: number, height: number): Point | null;
-  /** Where these fighters' heads are on a canvas of this size, or another part of them. */
-  screenSpots(fighters: readonly BattleFighter[], width: number, height: number, part?: BodyPart): readonly ScreenSpot[];
+  /** Where these fighters' heads are on a canvas of this size, or another part of them; of a thing on the board, as high up. */
+  screenSpots(fighters: readonly Placed[], width: number, height: number, part?: BodyPart): readonly ScreenSpot[];
   /** Where a fighter is seen on a canvas of this size: spots all over them as they are drawn now, none while they aren't. */
   spotsOver(fighterId: BattleFighterId, width: number, height: number): readonly Spot[];
   /** Moves the camera's aim across the board, in metres to its right and forward as the camera looks. */

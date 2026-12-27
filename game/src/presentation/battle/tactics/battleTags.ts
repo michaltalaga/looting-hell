@@ -1,10 +1,11 @@
+import type { GoalSign } from "../../../application/battle/tactics/goalSign";
 import type { Aim } from "../../../application/battle/tactics/ordersAhead";
 import type { TacticalBattle } from "../../../application/battle/tactics/tacticalBattle";
 import type { BattleFighter } from "../../../domain/battle/battleState";
 import { isStanding } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
 import { el } from "../../dom/elements";
-import type { FighterTags } from "../battleViewport";
+import type { FighterTags, PlacedSign } from "../battleViewport";
 import { woundMeter } from "../battleViewport";
 import { sideLight } from "../footLight";
 import type { StoreysInView } from "../storeysInView";
@@ -34,6 +35,11 @@ export function battleTags(battle: TacticalBattle, storeys: StoreysInView): Batt
     },
     active: ({ id, sideId }) => (battle.active.has(id) ? sideLight(battle.sideIndex(sideId)) : null),
   };
+}
+
+/** The sign over where the player's fighters are to go next, with an arrow where that is on another floor. */
+export function signOf(goal: GoalSign | null, storeys: StoreysInView): PlacedSign | null {
+  return goal && { ...goal, shown: `${goal.name} ${storeys.floorsUp(goal.at)}`, label: () => [...arrowTo(goal.at, storeys), goal.name] };
 }
 
 /** Which way another floor lies, as an arrow; nothing for what is on the floor in view. */

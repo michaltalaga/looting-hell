@@ -96,11 +96,7 @@ export class CampModels {
   placeAll(name: string, things: Things): void {
     if (things.at.length === 0) return this.remove(name);
     this.put(name, things, things.model, (placed, model) => {
-      const { root, meshes } = modelAtAll(model, name, placed.copies.map(({ at }) => at), (mesh) => {
-        // Where the copies stand is kept with a mesh's shape, which other copies of the model share.
-        mesh.makeGeometryUnique();
-        this.dress.still(mesh);
-      });
+      const { root, meshes } = modelAtAll(model, name, placed.copies.map(({ at }) => at), (mesh) => this.dress.still(mesh));
       if (root) root.parent = placed.node;
       for (const mesh of meshes) mesh.freezeWorldMatrix();
       return meshes;

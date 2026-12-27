@@ -39,7 +39,7 @@ function fightUntil({ session, until, fighter }: Battle, holds: () => boolean): 
     if (!next) break;
     session.dispatch({ type: "activate", sideId: sideToAct, fighterId: next.id });
     if (next.id === "a" && !session.dispatch({ type: "strike", sideId: "south", fighterId: "a", targetId: "x" }).ok) {
-      const nearer = walkTowards(battle, next, fighter("x").at, session.context.tactics.steps(next), session.context);
+      const nearer = walkTowards(battle, next, fighter("x").at, session.context.tactics.steps(next, battle), session.context);
       if (nearer) session.dispatch({ type: "walk", sideId: "south", fighterId: "a", to: nearer.to });
     }
     until(() => !session.busy);

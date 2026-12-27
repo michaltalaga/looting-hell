@@ -19,21 +19,21 @@ export interface EndingScript extends SplashEnvironment {
 
 /** A move of the camera from where it was: how long it takes, and how much of that has passed, in seconds. */
 interface CameraMove {
-  readonly to: "fallen" | "field";
+  readonly to: "decided" | "field";
   readonly from: Sight;
   readonly sight: Sight;
   readonly seconds: number;
   passed: number;
 }
 
-/** How the battle ended: whether the player won, and where the last fighter fell; nowhere when a side left the field. */
+/** How the battle ended: whether the player won, and where that was decided: where the last fighter fell, or they got away with what they came for; nowhere when a side left the field. */
 export interface BattleOutcome {
   readonly won: boolean;
-  readonly fallenAt: Point | null;
+  readonly decidedAt: Point | null;
 }
 
 /**
- * A battle's ending: the camera closes in on the last fighter as it falls and rests on it, then draws back over the whole
+ * A battle's ending: the camera closes in on the last fighter as it falls, or on whoever got away with what they came for, and rests on it, then draws back over the whole
  * field while the outcome slams down over it. A click or a key hurries it on once the fighter lies there; once the outcome
  * is told, the field is the player's to look over until they leave, and it goes dark.
  */
@@ -49,7 +49,7 @@ export class BattleEnding {
   constructor(screen: HTMLElement, script: EndingScript, outcome: BattleOutcome) {
     this.script = script;
     this.outcome = outcome;
-    this.timeline = new EndingTimeline({ won: outcome.won, byFall: outcome.fallenAt !== null }, script.announce);
+    this.timeline = new EndingTimeline({ won: outcome.won, hasPlace: outcome.decidedAt !== null }, script.announce);
     this.splash = new EndingSplash(outcome.won, script, () => this.timeline.hurry());
     this.letKeysGo = takeAnyKey(screen.ownerDocument, () => this.timeline.hurry());
     this.splash.show(this.stage);
@@ -82,13 +82,13 @@ export class BattleEnding {
     this.splash.dispose();
   }
 
-  /** Closes in on the fallen, then draws back over the field; where a move has ended, the camera is the player's. */
+  /** Closes in on where it was decided, then draws back over the field; where a move has ended, the camera is the player's. */
   private moveCamera(seconds: number, stage: BoardStage, board: Board, aspect: number): void {
     const from = stage.sight;
     if (!from) return;
-    const { fallenAt } = this.outcome;
-    const watchesFallen = this.stage === "fall" || this.stage === "lying";
-    if (watchesFallen && fallenAt) this.move ??= { to: "fallen", from, sight: closeOn(fallenAt, from, board), seconds: CLOSING_SECONDS, passed: 0 };
+    const { decidedAt } = this.outcome;
+    const watchesWhere = this.stage === "fall" || this.stage === "lying";
+    if (watchesWhere && decidedAt) this.move ??= { to: "decided", from, sight: closeOn(decidedAt, from, board), seconds: CLOSING_SECONDS, passed: 0 };
     else if (this.move?.to !== "field") this.move = { to: "field", from, sight: wholeField(board, from, aspect), seconds: DRAWING_BACK_SECONDS, passed: 0 };
     const { move } = this;
     if (!move || move.passed >= move.seconds) return;

@@ -3,6 +3,7 @@ import type { Blow } from "./blow";
 import type { Board, DoorId } from "./board";
 import type { Gait } from "./pace";
 import type { Point } from "./point";
+import type { Prize } from "./prize";
 
 export type SideId = string;
 export type BattleFighterId = string;
@@ -46,6 +47,8 @@ export interface BattleState {
   readonly openDoors?: readonly DoorId[];
   /** Who has gone down, in the order they fell; none: nobody has since the battle opened. */
   readonly fallen?: readonly BattleFighterId[];
+  /** What one side has come for; none: only to beat the other. */
+  readonly prize?: Prize;
   /** Seconds of battle played so far. */
   readonly clock: number;
   /** The side left standing once the other side's fighters are all down, or null. */

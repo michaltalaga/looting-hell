@@ -33,6 +33,48 @@
   font-size: 0.85rem;
   white-space: nowrap;
 }
+/* Over what the band came for, and then over the way out with it: gold, as that is lit. */
+.goal-sign {
+  z-index: 2;
+  position: absolute;
+  transform: translate(-50%, calc(-100% - var(--stalk)));
+  padding: 1px 10px 2px;
+  border: 1px solid #1a120b;
+  border-radius: 3px;
+  background: var(--gold);
+  color: #1a120b;
+  font-weight: 600;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+/* It stands on a stalk, over the heads and names of those who crowd round the spot. */
+.goal-sign::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 1.5px);
+  box-sizing: border-box;
+  width: 3px;
+  height: var(--stalk);
+  background: linear-gradient(var(--gold), color-mix(in srgb, var(--gold) 40%, transparent));
+}
+/* Where the spot is out of sight, it waits at the picture's edge with an arrow that points there. */
+.goal-sign.beyond {
+  transform: translate(-50%, -50%);
+}
+.goal-sign.beyond::after {
+  display: none;
+}
+.goal-sign.beyond::before {
+  content: "";
+  display: inline-block;
+  width: 0.8em;
+  height: 0.75em;
+  margin-right: 0.5em;
+  transform: rotate(var(--points));
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%);
+}
 /* Whose move it is stands out from everybody named beside them: their tag is filled with their side's colour and points down at their head. */
 .fighter-tag.active {
   z-index: 1;
@@ -94,6 +136,19 @@
   font-weight: 600;
   font-size: 1.5rem;
   color: var(--gold);
+}
+/* What the battle is won by, under its name. */
+.battle-goal {
+  overflow: hidden;
+  margin: 0;
+  color: var(--text);
+  font-weight: 400;
+  font-size: 0.95rem;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+}
+.battle-title:has(.battle-goal) {
+  line-height: 1;
 }
 /* No taller than what is in it, so the board under it can be clicked. */
 .side-slot {

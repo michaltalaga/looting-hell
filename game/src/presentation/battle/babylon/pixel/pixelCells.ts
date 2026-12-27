@@ -9,8 +9,8 @@ import type { LatticeCell, PatchCell } from "../cellLattice";
 import { keyOf, patchOf } from "../cellLattice";
 import { lyingOn } from "../leaning";
 
-/** How a cell is lit: not at all, where to walk, whom to strike, who acts, looking the ground over, what is free to walk on and what is closed, and last what the player points at, to go there or to strike. */
-export const LIT = { none: 0, walk: 1, target: 2, acting: 3, open: 4, closed: 5, pointedWalk: 6, pointedStrike: 7 } as const;
+/** How a cell is lit: not at all, where to walk, whom to strike, who acts, looking the ground over, what is free to walk on and what is closed, where to carry out what they came for, and last what the player points at, to go there or to strike. */
+export const LIT = { none: 0, walk: 1, target: 2, acting: 3, open: 4, closed: 5, wayOut: 6, pointedWalk: 7, pointedStrike: 8 } as const;
 
 /** How guards watch a cell: they would hear somebody there, or see them. */
 export const WATCHED = { heard: 1, seen: 2 } as const;
@@ -93,6 +93,7 @@ export class PixelCells {
     light(highlights.open, LIT.open);
     light(highlights.closed, LIT.closed);
     light(highlights.walks, LIT.walk);
+    light(highlights.wayOut, LIT.wayOut);
     light(highlights.targets, LIT.target);
     if (highlights.acting) light([highlights.acting], LIT.acting);
     if (highlights.pointed) light([highlights.pointed.at], highlights.pointed.does === "walk" ? LIT.pointedWalk : LIT.pointedStrike);

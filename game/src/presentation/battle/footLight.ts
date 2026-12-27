@@ -11,6 +11,8 @@ export const sideLight = (sideIndex: number): string => SIDE_LIGHTS[sideIndex % 
 /** What marks the player's own on the ground, such as where they are bound, and what marks the enemy, such as the ground they watch. */
 const OWN_LIGHT = sideLight(0);
 export const ENEMY_LIGHT = sideLight(1);
+/** What marks where to carry out what the band came for: gold, as whatever leads on is. */
+export const WAY_OUT_LIGHT = "#ffc23c";
 /** How strong the light is of one who may still act, and of one of whom nothing more is asked now, next to one whose move it is. */
 const MAY_ACT = 0.55;
 const AT_REST = 0.3;

@@ -10,7 +10,7 @@ import type { TacticalSessionEvent } from "../../../../domain/battle/tacticalEve
 import type { Spot } from "../../../dom/coverings";
 import type { Sight, SightKeeper } from "../../boardSight";
 import { isSamePlace, LEAST_HIGH, mostHigh } from "../../boardSight";
-import type { BodyPart, GridStage, Picked, ScreenSpot, StageFrame } from "../../boardStage";
+import type { BodyPart, GridStage, Picked, Placed, ScreenSpot, StageFrame } from "../../boardStage";
 import type { FighterFigure } from "../../fighterFigure";
 import type { ModelUrl } from "../../modelCatalogue";
 import type { SeenSpot } from "../../pickOnBoard";
@@ -74,7 +74,7 @@ export class PixelStage implements GridStage {
     this.scenery = new SceneryView(this.scene, this.canvas.scenery, library, modelUrl);
     this.crowd = new FighterCrowd(this.scene, library, () => false, this.canvas.fighters);
     this.footPools = new FootPools(this.scene, ringedPools(materials));
-    this.play = new StagePlay({ scene: this.scene, crowd: this.crowd, houses: this.scenery, footPools: this.footPools });
+    this.play = new StagePlay({ scene: this.scene, crowd: this.crowd, moving: this.scenery, footPools: this.footPools });
     this.fires = new PixelFires(this.scene, materials);
     this.blood = new PixelBlood(this.scene, materials);
     this.powderView = new PixelPowder(this.scene, materials);
@@ -153,7 +153,7 @@ export class PixelStage implements GridStage {
     return spotAsHigh(this.canvas.lookThrough(x, y, height), floorHeight(this.storeys.level));
   }
 
-  screenSpots(fighters: readonly BattleFighter[], _width: number, height: number, part: BodyPart = "head"): ScreenSpot[] {
+  screenSpots(fighters: readonly Placed[], _width: number, height: number, part: BodyPart = "head"): ScreenSpot[] {
     return fighters.map((fighter) => {
       const { x, y } = this.canvas.onPage(partAt(fighter.at, part), height);
       return { fighterId: fighter.id, x, y };
@@ -209,7 +209,7 @@ export class PixelStage implements GridStage {
     this.canvas.light.night = board.mood.darkness / 100;
     if (!samePlace) this.lookAt(board);
     this.sceneryPending = true;
-    void this.scenery.show(board, frame.props, () => {
+    void this.scenery.show({ board, props: frame.props, prize: frame.state.prize }, () => {
       this.fires.show(board, frame.props);
       this.canvas.light.shine(this.fires.lamps);
     }).then((drawn) => {

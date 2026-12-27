@@ -12,7 +12,7 @@ import { coverOf, COVERS, PAST_DARK, SLAB_DEPTH, slabLattice, underOf } from "..
 import { FLOOR_COVER, floorUnder } from "../houseFloors";
 import { boardLiquids, streamsOver } from "../liquid/boardLiquids";
 import { LiquidView } from "../liquid/liquidView";
-import { ENEMY_LIGHT } from "../../footLight";
+import { ENEMY_LIGHT, WAY_OUT_LIGHT } from "../../footLight";
 import { housesOn } from "../../standingHouses";
 import type { StoreysInView } from "../../storeysInView";
 import { LIT, PixelCells, RIM_FROM, WATCHED, WATCHED_FROM } from "./pixelCells";
@@ -25,7 +25,7 @@ import { CLIFF_TILES } from "./pixelTiles";
 /** How far the ground's cover hangs over the slab's side, in texels: at least, and by how much more. */
 const DRIP = { least: 3, more: 5 };
 /** The colour a cell is lit in, in the order of `LIT`. */
-const LIT_COLOURS = ["#000000", "#6f9cf0", "#f0482c", "#fff2c0", "#7ec850", "#c01830", "#dbe8ff", "#ff9a80"] as const;
+const LIT_COLOURS = ["#000000", "#6f9cf0", "#f0482c", "#fff2c0", "#7ec850", "#c01830", WAY_OUT_LIGHT, "#dbe8ff", "#ff9a80"] as const;
 /** How much of the enemy's colour is laid over the ground that guards see, over what they only hear, and along the line round all of it. */
 const WATCHED_LIGHT = { seen: 0.2, heard: 0.09, line: 0.75 } as const;
 /** What a cell shows, out of the one number that says all of it: how it is lit, how it is watched, and whether the watched ground ends at the side a point lies by. */

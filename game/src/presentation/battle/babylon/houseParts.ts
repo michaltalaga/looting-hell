@@ -1,5 +1,4 @@
 import { Matrix } from "@babylonjs/core";
-import type { BattleState } from "../../../domain/battle/battleState";
 import { isStanding } from "../../../domain/battle/battleState";
 import type { DoorId } from "../../../domain/battle/board";
 import type { Door } from "../../../domain/battle/doors";
@@ -10,12 +9,11 @@ import type { Level } from "../../../domain/battle/storeys";
 import { floorHeight } from "../../../domain/battle/storeys";
 import type { HouseStorey, PropDefinition } from "../../../domain/model/battlefield";
 import { eased } from "../../../domain/shares";
-import type { StageFrame } from "../boardStage";
 import type { StandingHouse } from "../standingHouses";
-import type { StoreysInView } from "../storeysInView";
-import { GROUND_IN_VIEW } from "../storeysInView";
 import type { HousePick, HungLeaf, OnPage, PageSpot, Roof } from "./housePicks";
 import { isLeafAt, isRoofAt, spotUnder } from "./housePicks";
+import type { BoardSeen, MovingParts } from "./movingParts";
+import { GONE } from "./movingParts";
 import { pieceMatrix } from "./piecePlace";
 
 /** How far a door swings, in degrees, until it lies along the wall, and how long that takes, in seconds. */
@@ -25,8 +23,6 @@ const SWING_SECONDS = 0.35;
 const AT_HAND = 1.6;
 /** Its hinges come off the middle of the wall as it swings, or it would end in it: as far as the wall is thick, and half as much as the leaf is. */
 const LEAF_THICKNESS = 0.06;
-/** A part that isn't there is drawn as nothing at all. */
-const GONE = Matrix.Scaling(0, 0, 0);
 
 /** A door's leaf: how far open it is, from 0 to 1, and which way it swings: 1 into the house, -1 out of it. */
 interface Leaf {
@@ -47,17 +43,8 @@ interface Top {
   openTo: Level | null;
 }
 
-/** What battles need to know to show the houses: the battle as the player sees it, whether to see into all of them, and which of them are open to which storey. */
-export interface HousesSeen {
-  readonly state: Pick<BattleState, "fighters" | "openDoors">;
-  readonly looksInside: boolean;
-  readonly storeys: StoreysInView;
-}
-
-export const housesSeen = ({ state, looksInside = false, storeys = GROUND_IN_VIEW }: StageFrame): HousesSeen => ({ state, looksInside, storeys });
-
 /** The parts of a board's houses that move: the top comes off an open house, and every storey over the one it is open to; and each door swings open, away from whoever opens it, and shut. */
-export class HouseParts {
+export class HouseParts implements MovingParts {
   private readonly tops: readonly Top[];
   private readonly leaves: readonly Leaf[];
   /** Nothing has been shown yet: doors that stand open have stood so before. */
@@ -78,17 +65,14 @@ export class HouseParts {
     });
   }
 
-  /** The props these parts are drawn as. */
   get propIds(): readonly string[] {
     return [...new Set([...this.tops.flatMap(({ house: { house } }) => [house.top, ...storeysIn(house).map(({ prop }) => prop)]), ...this.leaves.map(({ propId }) => propId)])];
   }
 
-  /** Those of them that lie under the ground: the houses' cellars. */
   get cellarIds(): readonly string[] {
     return this.tops.flatMap(({ house }) => storeysIn(house.house).filter(isCellar).map(({ prop }) => prop));
   }
 
-  /** Where every one of this prop stands now. */
   placesOf(propId: string): readonly Matrix[] {
     return [
       ...this.tops.filter(({ house }) => house.house.top === propId).map(({ house, openTo }) => (openTo === null ? pieceMatrix(house.piece) : GONE)),
@@ -97,8 +81,7 @@ export class HouseParts {
     ];
   }
 
-  /** Moves the parts on by so many seconds. Says whether any of them did. */
-  follow({ state, looksInside, storeys }: HousesSeen, seconds: number): boolean {
+  follow({ state, looksInside, storeys }: BoardSeen, seconds: number): boolean {
     const standing = state.fighters.filter(isStanding);
     let moved = this.isNew;
     for (const top of this.tops) {

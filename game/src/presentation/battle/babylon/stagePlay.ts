@@ -17,8 +17,8 @@ import { Spatter } from "./blood/spatter";
 import { spillOf } from "./blood/spill";
 import { drawnWhole } from "./drawnWhole";
 import type { FighterCrowd } from "./fighterCrowd";
-import type { HousesSeen } from "./houseParts";
-import { housesSeen } from "./houseParts";
+import type { MovingParts } from "./movingParts";
+import { boardSeen } from "./movingParts";
 import type { Puff } from "./shots/powder";
 import { Powder } from "./shots/powder";
 
@@ -38,7 +38,8 @@ export const partAt = (at: Point, part: BodyPart): Vector3 => over(at, PART_HEIG
 export interface StageParts {
   readonly scene: Scene;
   readonly crowd: FighterCrowd;
-  readonly houses: { follow(seen: HousesSeen, seconds: number): void };
+  /** What moves on the board beside the fighters. */
+  readonly moving: { follow(...on: Parameters<MovingParts["follow"]>): void };
   readonly footPools: { draw(lights: readonly FootLight[]): void };
 }
 
@@ -87,9 +88,9 @@ export class StagePlay {
   /** Shows the battle as it is now, this many seconds after the last frame. */
   follow(frame: StageFrame, seconds: number): void {
     const { state, figureOf } = frame;
-    const { crowd, houses, footPools } = this.parts;
+    const { crowd, moving, footPools } = this.parts;
     this.lastFrame = frame;
-    houses.follow(housesSeen(frame), seconds);
+    moving.follow(boardSeen(frame), seconds);
     crowd.draw(state.fighters, figureOf, state.clock, { ...state, shows: this.storeys.shows });
     footPools.draw(this.footLights.follow(frame, seconds));
     this.spatter.step(seconds, state.board);

@@ -1,7 +1,8 @@
 import { expectOverLayout } from "./adminTools.ts";
 import { band, building, chooseMission, learnAll, missions } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
-import { OWN_COMPUTER, SEED, startGame } from "./newGame.ts";
+import { SEED } from "./dice.ts";
+import { OWN_COMPUTER, startGame } from "./newGame.ts";
 
 // The battle's own tools are checked where a battle is fought, in `tactics.spec.ts`. Where things stand needs no 3D.
 test.use({ ...OWN_COMPUTER, draws3d: false });

@@ -31,9 +31,7 @@ export function heldModelOf(container: AssetContainer, dress: (mesh: Mesh) => vo
   for (const group of copy.animationGroups) group.dispose();
   // The model's root keeps its mirror in each mesh's own matrix, as it would hanging from a bone.
   const meshes = piecesOf(copy.rootNodes[0] as TransformNode).map(({ mesh, ...piece }) => {
-    mesh.isVisible = false;
-    mesh.alwaysSelectAsActiveMesh = true;
-    mesh.isPickable = false;
+    asCopied(mesh);
     return { ...sharedMesh(mesh), ...piece };
   });
   const string = stringOf(meshes);
@@ -42,6 +40,13 @@ export function heldModelOf(container: AssetContainer, dress: (mesh: Mesh) => vo
   const top = corners.reduce((highest, { y }) => Math.max(highest, y), -Infinity);
   const bottom = corners.reduce((lowest, { y }) => Math.min(lowest, y), Infinity);
   return { meshes, corners, length: top - bottom, string };
+}
+
+/** Readies a mesh to be drawn as many copies at bones: itself it isn't seen. */
+export function asCopied(mesh: Mesh): void {
+  mesh.isVisible = false;
+  mesh.alwaysSelectAsActiveMesh = true;
+  mesh.isPickable = false;
 }
 
 /** A held part's size and fit as a matrix: grown, turned about the socket's axes, then moved along them. */

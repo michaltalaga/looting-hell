@@ -1,14 +1,16 @@
 import { Mesh } from "@babylonjs/core";
 import type { AbstractMesh, AssetContainer, Matrix, Scene, TransformNode } from "@babylonjs/core";
 import type { Board } from "../../../domain/battle/board";
+import type { PrizeKind } from "../../../domain/battle/prize";
 import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { ModelUrl } from "../modelCatalogue";
 import { housesOn } from "../standingHouses";
-import type { HousesSeen } from "./houseParts";
 import type { HousePick, OnPage, PageSpot } from "./housePicks";
 import { HouseParts } from "./houseParts";
+import { LyingPrize } from "./lyingPrize";
 import { drawAtAll, modelAtAll } from "./manyPlaces";
 import type { ModelLibrary } from "./modelLibrary";
+import type { BoardSeen, MovingParts } from "./movingParts";
 import { pieceMatrix } from "./piecePlace";
 import { placeholderShape } from "./placeholders";
 import { fraction } from "../fraction";
@@ -17,7 +19,14 @@ import type { SceneryLook } from "./surfaceLook";
 /** Stands a prop in as many other places. */
 type Move = (places: readonly Matrix[]) => void;
 
-/** The board's scenery: each prop's model, or its stand-in, drawn in one go for all its pieces, in the look given. The parts of houses move. */
+/** What scenery is of: a board, the props its pieces are, and what one side has come for on it, if anything. */
+export interface SceneryOf {
+  readonly board: Board;
+  readonly props: readonly PropDefinition[];
+  readonly prize?: PrizeKind | undefined;
+}
+
+/** The board's scenery: each prop's model, or its stand-in, drawn in one go for all its pieces, in the look given. The parts of houses move, and what a side has come for is carried off. */
 export class SceneryView {
   private readonly scene: Scene;
   private readonly look: SceneryLook;
@@ -26,7 +35,9 @@ export class SceneryView {
   private readonly meshes: AbstractMesh[] = [];
   private readonly roots: TransformNode[] = [];
   private houses = new HouseParts([], []);
-  /** How each prop that is a part of a house is moved. */
+  /** All that moves: the houses among it. */
+  private moving: readonly MovingParts[] = [];
+  /** How each prop that moves is moved. */
   private readonly moves = new Map<string, Move>();
   /** What stands on the ground, which is out of view from a cellar. */
   private overGround: readonly AbstractMesh[] = [];
@@ -50,10 +61,12 @@ export class SceneryView {
    * Draws this board's scenery in place of the one before, once its models have loaded; `before` runs just ahead
    * of that, for whatever changes with it. Says whether it was drawn.
    */
-  async show(board: Board, props: readonly PropDefinition[], before: () => void): Promise<boolean> {
+  async show({ board, props, prize }: SceneryOf, before: () => void): Promise<boolean> {
     const generation = ++this.generation;
     const houses = new HouseParts(housesOn(board, props), props);
-    const used = props.filter((prop) => houses.propIds.includes(prop.id) || board.pieces.some((piece) => piece.propId === prop.id));
+    const moving = [houses, ...(prize ? [new LyingPrize(prize.propId)] : [])];
+    const moves = (prop: PropDefinition) => moving.some(({ propIds }) => propIds.includes(prop.id));
+    const used = props.filter((prop) => moves(prop) || board.pieces.some((piece) => piece.propId === prop.id));
     const models = await Promise.all(used.map(async (prop) => {
       const url = this.modelUrl("props", prop.id);
       // A model that can't be read is drawn as its stand-in.
@@ -63,28 +76,30 @@ export class SceneryView {
     this.clear();
     before();
     this.houses = houses;
+    this.moving = moving;
     this.isUnderground = false;
     const overGround: AbstractMesh[] = [];
     for (const [index, prop] of used.entries()) {
       const before = this.meshes.length;
-      const moves = houses.propIds.includes(prop.id);
-      const places = moves ? houses.placesOf(prop.id) : board.pieces.filter((piece) => piece.propId === prop.id).map((piece) => pieceMatrix(piece));
+      const standing = board.pieces.filter((piece) => piece.propId === prop.id).map((piece) => pieceMatrix(piece));
+      const places = [...standing, ...this.movedNow(prop.id)];
       const model = models[index];
-      const move = model ? this.drawModel(model, prop, places, moves) : this.drawPlaceholder(prop, places, moves);
-      if (moves) this.moves.set(prop.id, move);
-      if (!houses.cellarIds.includes(prop.id)) overGround.push(...this.meshes.slice(before));
+      const move = model ? this.drawModel(model, prop, places, moves(prop)) : this.drawPlaceholder(prop, places, moves(prop));
+      if (moves(prop)) this.moves.set(prop.id, (moved) => move([...standing, ...moved]));
+      if (!moving.some(({ cellarIds }) => cellarIds.includes(prop.id))) overGround.push(...this.meshes.slice(before));
     }
     this.overGround = overGround;
     return true;
   }
 
-  /** Moves the parts of the houses on by so many seconds: tops come off and doors swing. Of a board seen from its cellars nothing else is left. */
-  follow(seen: HousesSeen, seconds: number): void {
+  /** Moves what moves on by so many seconds: tops come off, doors swing and what is carried off is gone. Of a board seen from its cellars nothing else is left. */
+  follow(seen: BoardSeen, seconds: number): void {
     const { isUnderground } = seen.storeys;
     if (isUnderground !== this.isUnderground) { for (const mesh of this.overGround) mesh.setEnabled(!isUnderground); }
     this.isUnderground = isUnderground;
-    if (!this.houses.follow(seen, seconds)) return;
-    for (const [propId, move] of this.moves) move(this.houses.placesOf(propId));
+    const moved = this.moving.filter((parts) => parts.follow(seen, seconds));
+    if (moved.length === 0) return;
+    for (const [propId, move] of this.moves) move(this.movedNow(propId));
   }
 
   /** What of a house is seen at this spot of the picture. */
@@ -95,6 +110,11 @@ export class SceneryView {
   dispose(): void {
     this.generation += 1;
     this.clear();
+  }
+
+  /** Where the parts that move and are this prop stand now. */
+  private movedNow(propId: string): readonly Matrix[] {
+    return this.moving.flatMap((parts) => parts.placesOf(propId));
   }
 
   private clear(): void {

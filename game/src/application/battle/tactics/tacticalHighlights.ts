@@ -15,7 +15,7 @@ export const NO_GROUND: GroundCells = { open: [], closed: [] };
 export const UNWATCHED: WatchedGround = { seen: [], heard: [] };
 
 /** Nothing lit at all, nor the grid's lines shown. */
-export const NOTHING_LIT: TacticalHighlights = { ...NO_GROUND, hasLines: false, watched: UNWATCHED, walks: [], targets: [], aims: [], acting: null, pointed: null };
+export const NOTHING_LIT: TacticalHighlights = { ...NO_GROUND, hasLines: false, watched: UNWATCHED, walks: [], targets: [], aims: [], acting: null, wayOut: [], pointed: null };
 
 /** The cell a click where the player points would have to do with: they would go there, or attack whoever stands on it. */
 export interface PointedCell {
@@ -33,6 +33,8 @@ export interface TacticalHighlights extends GroundCells {
   readonly aims: readonly Aim[];
   /** Where the one acting stands, or is to stand by the time of what is ordered next. */
   readonly acting: Point | null;
+  /** Where one of the player's who has what they came for gets away with it; nowhere while nobody has it. */
+  readonly wayOut: readonly Point[];
   /** The cell the player points at, where a click would do something with it. */
   readonly pointed: PointedCell | null;
 }

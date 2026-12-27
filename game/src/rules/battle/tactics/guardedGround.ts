@@ -7,6 +7,7 @@ import type { GridSpace, Walk } from "../../../domain/battle/ports/gridSpace";
 import type { OpeningPlan, Post, Watch } from "../../../domain/battle/ports/openingPlan";
 import type { Point } from "../../../domain/battle/point";
 import { contains, metresBetween } from "../../../domain/battle/point";
+import type { Prize } from "../../../domain/battle/prize";
 import type { RandomSource } from "../../../domain/ports/randomSource";
 import { pickFrom } from "../../../domain/ports/randomSource";
 import { endsOf, floorUnder, isOnFloor, levelOf } from "../../../domain/battle/storeys";
@@ -23,6 +24,10 @@ const PLACES_THROWN = 8;
 /** How many stops the round of a group has, the one they begin at among them, and how many steps it is from one to the next, at least and at most. */
 const STOPS = 3;
 const LEG = { least: 6, most: 11 };
+/** On how many cells round the middle of those who watch over it the prize may lie. */
+const ROUND_THE_PRIZE = 19;
+/** How near to the edge they came in over, in metres, somebody is out again. */
+const OUT_AGAIN = 2;
 /** How far to either side of the way in a guard may look, in radians, so that each has a back to be come at from. */
 const LOOKS_ASIDE = (70 * Math.PI) / 180;
 
@@ -31,7 +36,8 @@ const LOOKS_ASIDE = (70 * Math.PI) / 180;
  * added where that holds too few): row by row from the edge, each filled from its middle. The others keep watch in small groups,
  * anywhere further in, the groups well apart, looking more or less to where somebody would come from, and walk a round of a few
  * spots there. Where there are houses to go into, one group stays on a floor of one of them, looking to its door, or to where
- * stairs come out there. Nobody stands on stairs.
+ * stairs come out there. Nobody stands on stairs. What the first side has come for lies on that floor, or else where the group
+ * furthest in begins its round: it is left alone while they are elsewhere.
  */
 export const GUARDED_GROUND: OpeningPlan = {
   entrance(board: Board, space: GridSpace, fighters: number): readonly Point[] {
@@ -65,7 +71,27 @@ export const GUARDED_GROUND: OpeningPlan = {
       return { posts, round: house ? [middle] : roundFrom(middle, outside, space, random) };
     });
   },
+
+  prize(board: Board, space: GridSpace, entrance: readonly Point[], watches: readonly Watch[], random: RandomSource): Pick<Prize, "at" | "wayOut"> | null {
+    const [wayIn, strip] = [entrance[0], board.deployment[0]];
+    if (!wayIn || !strip) return null;
+    const homes = watches.flatMap(({ round: [home] }) => home ?? []).toSorted((one, other) => space.distance(other, wayIn) - space.distance(one, wayIn));
+    const indoors = homes.map((home) => ({ home, floor: board.floors.find((floor) => isOnFloor(floor, home)) })).find(({ floor }) => floor);
+    const home = indoors?.home ?? homes[0];
+    if (!home) return null;
+    const taken = [...entrance, ...watches.flatMap(({ posts, round }) => [...posts.map(({ at }) => at), ...round])];
+    const near = cellsAt(space, home, ROUND_THE_PRIZE, (cell) => taken.some((other) => space.sameCell(other, cell)) || (indoors?.floor !== undefined && !isOnFloor(indoors.floor, cell)));
+    const within = [wayIn, ...reachableFrom(wayIn, space).map(({ to }) => to)];
+    const inAnyOrder = near.map((cell) => ({ cell, turn: random.next() })).toSorted((one, other) => one.turn - other.turn);
+    const place = inAnyOrder.find(({ cell }) => cellsRound(cell, wayIn, space) === within.length - 1);
+    return place ? { at: place.cell, wayOut: within.filter((cell) => contains(strip, cell) && cell.z - strip.z0 <= OUT_AGAIN) } : null;
+  },
 };
+
+/** How many cells there are to walk on for somebody who goes round this one: fewer than all the others, and something there is in everybody's way. */
+function cellsRound(cell: Point, from: Point, space: GridSpace): number {
+  return space.reachable(from, Infinity, { occupied: (other) => space.sameCell(other, cell), stopsAt: () => false }).length + 1;
+}
 
 /** A round that begins at this spot, over others of these, each a short walk from all the rest; that spot alone where there is nowhere to go. */
 function roundFrom(first: Point, places: readonly Point[], space: GridSpace, random: RandomSource): readonly Point[] {

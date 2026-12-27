@@ -9,6 +9,9 @@ import type { FightingGround } from "./crowdPlace";
 import type { Fall } from "./falls";
 import { placementOf } from "./placement";
 
+/** What somebody has come for takes up a square of this side at most as it lies there, in metres. */
+const SMALL = 0.75;
+
 /**
  * What somebody who fell lies on: the ground of the board, a floor of a house or its stairs. Where things come to lie there is
  * worked out as if it were level and as high as the board, and then taken onto it (`onto`).
@@ -22,13 +25,13 @@ export class LyingGround {
   /** What stands there, and houses whose walls whatever fell outside is not to come through. */
   private readonly solid: readonly Footprint[];
 
-  constructor({ obstacles, floors, stairs }: FightingGround, at: Point, { thrown, rise }: Fall) {
+  constructor({ obstacles, floors, stairs, things = [] }: FightingGround, at: Point, { thrown, rise }: Fall) {
     this.level = levelOf(at);
     const flight = flightAt(stairs, at);
     const floor = floors.find((one) => isOnFloor(one, at));
     this.within = flight ?? floor;
     // Stairs count as closed ground themselves, but not for what falls on them.
-    const closed = flight ? [] : [...obstacles.flatMap(({ footing }) => footing ?? []), ...floors.filter((one) => one !== floor)];
+    const closed = flight ? [] : [...obstacles.flatMap(({ footing }) => footing ?? []), ...things.map((at) => ({ at, width: SMALL, depth: SMALL, turn: 0 })), ...floors.filter((one) => one !== floor)];
     this.solid = closed.filter((ground) => levelOf(ground.at) === this.level).map((ground) => ({ ...ground, at: { x: ground.at.x, z: ground.at.z } }));
     const lies = { x: at.x + thrown.x, y: heightOf(at) + thrown.x * rise.x + thrown.z * rise.z, z: at.z + thrown.z };
     this.onto = placementOf(0, { x: -lies.x, z: -lies.z }).multiply(placementOf(0, lies, rise));

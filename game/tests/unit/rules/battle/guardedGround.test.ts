@@ -137,3 +137,45 @@ describe("the round a group walks", () => {
     for (const { round } of watchesOn(small, tight, GUARDED_GROUND.entrance(small, tight, 3), 4, 1)) expect(round).toHaveLength(1);
   });
 });
+
+describe("where what the band has come for lies", () => {
+  const prizeOn = (ground: Board, cells: HexSpace, wayIn: readonly Point[], guards: number, seed: number) => {
+    const random = new SeededRandom(seed);
+    const watches = GUARDED_GROUND.watches(ground, cells, wayIn, guards, random);
+    return { watches, prize: GUARDED_GROUND.prize(ground, cells, wayIn, watches, random) ?? expect.fail("There is a place for it") };
+  };
+
+  it("is near the group furthest in, on nobody's post nor in the way of their round", () => {
+    for (const seed of SEEDS) {
+      const { watches, prize } = prizeOn(board, space, entrance, 7, seed);
+      const homes = watches.map(({ round: [home] }) => home as Point);
+      const furthest = Math.max(...homes.map((home) => space.distance(home, entrance[0] as Point)));
+      expect(homes.some((home) => space.distance(home, entrance[0] as Point) === furthest && space.distance(home, prize.at) <= 3)).toBe(true);
+      const taken = watches.flatMap(({ posts, round }) => [...posts.map(({ at }) => at), ...round]);
+      expect(taken.some((cell) => space.sameCell(cell, prize.at))).toBe(false);
+    }
+  });
+
+  it("is in the house that is kept, and shuts nobody in there", () => {
+    const { board: ground } = housed();
+    const cells = new HexSpace(ground);
+    const wayIn = GUARDED_GROUND.entrance(ground, cells, 2);
+    for (const seed of SEEDS) {
+      const { prize } = prizeOn(ground, cells, wayIn, 1, seed);
+      expect(ground.floors.some((floor) => covers(floor, prize.at))).toBe(true);
+      const all = cells.reachable(wayIn[0] as Point, Infinity, { occupied: () => false, stopsAt: () => false }).length;
+      expect(cells.reachable(wayIn[0] as Point, Infinity, { occupied: (cell) => cells.sameCell(cell, prize.at), stopsAt: () => false })).toHaveLength(all - 1);
+    }
+  });
+
+  it("is carried out over the ground they came in on, all of it to be walked to", () => {
+    const { prize } = prizeOn(board, space, entrance, 7, 1);
+    expect(prize.wayOut.some((cell) => space.sameCell(cell, entrance[0] as Point))).toBe(true);
+    expect(prize.wayOut.length).toBeGreaterThan(BAND);
+    for (const { z } of prize.wayOut) expect(z).toBeLessThan(4.5);
+  });
+
+  it("is nowhere where nobody keeps watch", () => {
+    expect(GUARDED_GROUND.prize(board, space, entrance, [], new SeededRandom(1))).toBeNull();
+  });
+});

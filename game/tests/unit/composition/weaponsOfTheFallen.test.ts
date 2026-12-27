@@ -8,6 +8,7 @@ import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
 import type { BattleFighter } from "../../../src/domain/battle/battleState";
 import { distanceTo, roomWithin } from "../../../src/domain/battle/footprint";
 import type { Point } from "../../../src/domain/battle/point";
+import type { Prize } from "../../../src/domain/battle/prize";
 import { slopeOver, STOREY } from "../../../src/domain/battle/storeys";
 import { bodyPointsOf } from "../../../src/presentation/battle/babylon/bodyPoints";
 import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
@@ -30,6 +31,9 @@ const HIGH = 0.5;
 const A_FRAME = 0.25;
 /** A sleeve may brush what lies beside it: they aren't in each other before they share so many small cubes. */
 const BRUSH = 6;
+/** How far apart the middles of two hexes that touch are, and how large the strongbox is, in metres. */
+const NEXT_HEX = 1.2;
+const STRONGBOX = { width: 0.72, depth: 0.38 };
 
 let engine: NullEngine;
 let scene: Scene;
@@ -143,6 +147,18 @@ describe("somebody who has fallen in a battle", () => {
     for (const spot of [at(0, 3), at(1.5, 3), at(-1, -3)]) {
       for (const thing of thingsLeftAt(spot)) expect(Math.min(...spotsOf(thing).flatMap((point) => [...walls, board.floors[0]!].map((ground) => distanceTo(ground, point))))).toBeGreaterThan(0);
     }
+  });
+
+  it.each([0, 60, 120, 180, 240, 300])("leaves what they held beside what the band has come for, which lies in the next hex, never in it: %i degrees round", async (turn) => {
+    await ready(figure);
+    const way = (turn * Math.PI) / 180;
+    const prize: Prize = { propId: "iron-strongbox", name: "the strongbox", sideId: "south", at: { x: SPOT.x + NEXT_HEX * Math.sin(way), z: SPOT.z + NEXT_HEX * Math.cos(way) }, carrierId: null, wayOut: [] };
+    crowd.draw([], () => null, 0);
+    for (const time of [1, 1 + FALLEN]) crowd.draw([down("f1")], () => figure, time, { fallen: ["f1"], prize });
+    const box = { at: prize.at, ...STRONGBOX, turn: 0 };
+    const things = thingsDrawn();
+    expect(things.length).toBeGreaterThan(0);
+    for (const thing of things) expect(Math.min(...spotsOf(thing).map((point) => distanceTo(box, point)))).toBeGreaterThan(0);
   });
 
   it("leaves what they held on the stairs they fell on, along their slope", async () => {

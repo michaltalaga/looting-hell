@@ -5,7 +5,7 @@ import type { WatchedGround } from "../../../domain/battle/noticing";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";
 import { heightOf } from "../../../domain/battle/point";
-import { ENEMY_LIGHT } from "../footLight";
+import { ENEMY_LIGHT, WAY_OUT_LIGHT } from "../footLight";
 import type { StoreysInView } from "../storeysInView";
 import { keyOf, patchOf, waysOver } from "./cellLattice";
 import { InstanceBatch } from "./instanceBatch";
@@ -25,10 +25,12 @@ const POINTED_FILL = 0.5;
 /** The ground that guards watch is tinted whole in the enemy's colour, with no seams, more where they see than where they only hear, inside a line of this width as a share of the cell. */
 const WATCHED_COLOUR = Color3.FromHexString(ENEMY_LIGHT);
 const WATCHED = { seen: 0.2, heard: 0.09, line: 0.75, lineShare: 0.09, lift: 0.028 };
-/** What each kind of lit cell is filled with: where to walk, whom to strike, who acts, and, looking the ground over, what is free to walk on and what is closed. */
+/** What each kind of lit cell is filled with: where to walk, whom to strike, who acts, where to carry out what they came for, and, looking the ground over, what is free to walk on and what is closed. */
 const WALK_COLOUR = Color3.FromHexString("#5c8de8");
 const TARGET_COLOUR = Color3.FromHexString("#e8452c");
 const ACTING_COLOUR = Color3.FromHexString("#fff2c0");
+/** Dimmed, as it is lit all the way there and not for a moment only. */
+const WAY_OUT_COLOUR = Color3.FromHexString(WAY_OUT_LIGHT).scale(0.5);
 const OPEN_COLOUR = Color3.FromHexString("#6cb446");
 const CLOSED_COLOUR = Color3.FromHexString("#d8203a");
 /** What the cell pointed at is lit in, by what a click there does. */
@@ -81,9 +83,10 @@ export class CellOverlay {
       fill([pointed.at], colour.scale(POINTED_FILL));
       rim.add(lyingOn(pointed.at, storeys.riseAt(pointed.at), RIM.lift), colour);
     }
-    fill(highlights.walks, WALK_COLOUR);
     fill(highlights.targets, TARGET_COLOUR);
     fill(highlights.acting ? [highlights.acting] : [], ACTING_COLOUR);
+    fill(highlights.wayOut, WAY_OUT_COLOUR);
+    fill(highlights.walks, WALK_COLOUR);
     fill(highlights.closed, CLOSED_COLOUR);
     fill(highlights.open, OPEN_COLOUR);
     fills.finish();

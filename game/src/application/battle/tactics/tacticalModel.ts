@@ -1,6 +1,7 @@
 import type { BattleFighter, BattleFighterId, BattleSide, SideId } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
 import { doorsOf } from "../../../domain/battle/doors";
+import { hasPrize } from "../../../domain/battle/prize";
 import type { BattleNews, StrikeRolled } from "../../../domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { TacticalPhase, TacticalState } from "../../../domain/battle/tacticalState";
@@ -63,6 +64,8 @@ export interface TacticalViewModel {
   readonly retreat: TacticalAction | null;
   /** How the battle is to end, for a player who may end it as they like; null for anyone else. */
   readonly endByHand: EndByHandModel | null;
+  /** What the player has come for and is to do about it now, in a line; null in a battle that is only won by beating the enemy, and once it is over. */
+  readonly goal: string | null;
   readonly hint: string;
   readonly notice: string | null;
   /** The last thing worth telling, such as what a strike did or who noticed whom, in a line; null before the first. */
@@ -148,6 +151,7 @@ export function tacticalModel(snapshot: TacticalSnapshot): TacticalViewModel {
     actions: actions(snapshot),
     retreat: state.phase !== "over" ? { label: "Retreat", intent: { type: "retreat" }, enabled: true, reason: null } : null,
     endByHand: snapshot.endByHand ?? null,
+    goal: goal(snapshot),
     hint: hint(snapshot, yourTurn),
     notice: snapshot.notice,
     newsLine: snapshot.news ? newsLine(snapshot.news, snapshot) : null,
@@ -177,6 +181,10 @@ function newsLine(news: BattleNews, snapshot: TacticalSnapshot): string {
     }
     case "joinedFight":
       return `${nameOf(news.cause.by)} has noticed the fight${news.aware.length > 1 ? ` and brings ${news.aware.length - 1} more` : ""}.`;
+    case "prizeTaken":
+      return `${nameOf(news.fighterId)} takes up ${snapshot.state.battle.prize?.name}. Now out with it, the way you came in.`;
+    case "prizeDropped":
+      return `${nameOf(news.fighterId)} falls and drops ${snapshot.state.battle.prize?.name}.`;
   }
 }
 
@@ -211,10 +219,15 @@ function card(fighter: BattleFighter, snapshot: TacticalSnapshot): TacticalFight
     woundsLeft: fighter.woundsLeft,
     wounds: fighter.wounds,
     standing,
-    status: standing === "acting" && isOwn ? `${snapshot.stepsLeft} ${snapshot.stepsLeft === 1 ? "step" : "steps"} left` : STATUS[standing],
+    status: statusOf(fighter, standing, snapshot),
     chosen: snapshot.state.phase === "walking" ? snapshot.picked.has(fighter.id) : standing === "acting",
     intent: choosable ? { type: "chooseFighter", fighterId: fighter.id } : null,
   };
+}
+
+function statusOf(fighter: BattleFighter, standing: FighterStanding, { state: { battle }, sideId, stepsLeft }: TacticalSnapshot): string {
+  if (standing === "acting" && fighter.sideId === sideId) return `${stepsLeft} ${stepsLeft === 1 ? "step" : "steps"} left`;
+  return battle.prize && hasPrize(battle, fighter) ? `Has ${battle.prize.name}` : STATUS[standing];
 }
 
 function standingOf(fighter: BattleFighter, { state, outlook = state, ordered, sideId }: TacticalSnapshot): FighterStanding {
@@ -251,6 +264,12 @@ function actions({ state, outlook = state, paused }: TacticalSnapshot): Tactical
   return [];
 }
 
+function goal({ state: { battle, phase }, sideId }: TacticalSnapshot): string | null {
+  const { prize } = battle;
+  if (!prize || prize.sideId !== sideId || phase === "over") return null;
+  return prize.carrierId ? `Carry ${prize.name} out where you came in` : `Take ${prize.name} and carry it out`;
+}
+
 function hint(snapshot: TacticalSnapshot, yourTurn: boolean): string {
   const { state, outlook = state, ordered } = snapshot;
   if (state.phase === "walking") return walkingHint(snapshot);
@@ -284,9 +303,14 @@ function walkingHint(snapshot: TacticalSnapshot): string {
 function banner({ state, sideId, history, leaveLabel = "Count the losses" }: TacticalSnapshot): TacticalBanner | null {
   if (state.phase !== "over") return null;
   const won = state.battle.winner === sideId;
-  const detail = state.retreated === sideId ? "You left the field." : won ? "The enemy is broken. The field and its loot are yours." : "Your warband has fallen.";
+  const detail = state.retreated === sideId ? "You left the field." : won ? wonBy(state) : "Your warband has fallen.";
   const lastTurn = (history?.rounds[0]?.moments[0] ?? history?.beginning)?.actions[0];
   return { title: won ? "Victory" : "Defeat", detail, won, goBack: lastTurn ? { ...lastTurn, label: "Back to my last turn" } : null, leave: { label: leaveLabel, intent: { type: "leave" }, enabled: true, reason: null } };
+}
+
+/** How the battle was won: by getting away with what they came for, or by beating the enemy. */
+function wonBy({ battle: { prize } }: TacticalState): string {
+  return prize?.carriedOut ? `You got away with ${prize.name}.` : "The enemy is broken. The field and its loot are yours.";
 }
 
 const CALLED_OFF: Readonly<Record<CalledOff, string>> = {

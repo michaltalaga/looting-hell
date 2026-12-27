@@ -16,6 +16,8 @@ import type { FighterKind, FighterKinds } from "../../../domain/model/fighterKin
 import type { EventBus, Unsubscribe } from "../../../domain/ports/eventBus";
 import type { EndByHand } from "../../debug/endByHand";
 import { battleHistory } from "./battleHistory";
+import type { GoalSign } from "./goalSign";
+import { goalSign, wayOutFor } from "./goalSign";
 import { LastSeen } from "./lastSeen";
 import type { Aim, FightCommand } from "./ordersAhead";
 import { aimsAt, OrdersAhead } from "./ordersAhead";
@@ -180,7 +182,12 @@ export class TacticalBattle {
   get highlights(): TacticalHighlights {
     const hasLines = this.lookingOverGround || this.state.phase !== "walking";
     const moves = { ...NOTHING_LIT, ...(this.state.phase === "walking" ? { aims: this.surprise() } : this.moves()) };
-    return { ...moves, targets: [...moves.targets, ...this.orders.targets], ...(this.lookingOverGround ? this.ground() : { watched: this.watched() }), hasLines, pointed: this.pointed(moves) };
+    return { ...moves, targets: [...moves.targets, ...this.orders.targets], ...(this.lookingOverGround ? this.ground() : { watched: this.watched() }), hasLines, wayOut: wayOutFor(this.state, this.sideId), pointed: this.pointed(moves) };
+  }
+
+  /** Where the player's fighters are to go next for what they have come for. */
+  get goalSign(): GoalSign | null {
+    return goalSign(this.state, this.sideId);
   }
 
   /** Shows which cells can be walked on and which are closed, until told to stop. */
@@ -384,6 +391,8 @@ export class TacticalBattle {
         if (this.orders.ordered.has(event.defenderId)) this.callOff("struck");
         break;
       case "joinedFight":
+      case "prizeTaken":
+      case "prizeDropped":
         this.tell(event);
         this.callOff("joined");
         break;
@@ -614,7 +623,7 @@ export class TacticalBattle {
       lostSight: this.lastSeenAt.length > 0,
       busy: this.deps.session.busy && !goesAlongside(state),
       goesAlongside: goesAlongside(state),
-      stepsLeft: acting && outlook.activation ? Math.max(0, this.deps.session.context.tactics.steps(acting) - outlook.activation.walked) : 0,
+      stepsLeft: acting && outlook.activation ? Math.max(0, this.deps.session.context.tactics.steps(acting, outlook.battle) - outlook.activation.walked) : 0,
       kinds: this.deps.kinds,
       notice: this.notice,
       news: this.news,

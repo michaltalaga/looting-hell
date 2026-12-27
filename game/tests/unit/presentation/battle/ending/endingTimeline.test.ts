@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { EndingMoment } from "../../../../../src/presentation/battle/ending/endingTimeline";
 import { EndingTimeline, FALL_SECONDS, LYING_SECONDS, TITLE_SECONDS } from "../../../../../src/presentation/battle/ending/endingTimeline";
 
-function ended(won: boolean, byFall: boolean) {
+function ended(won: boolean, hasPlace: boolean) {
   const moments: EndingMoment["type"][] = [];
-  return { moments, timeline: new EndingTimeline({ won, byFall }, (moment) => moments.push(moment.type)) };
+  return { moments, timeline: new EndingTimeline({ won, hasPlace }, (moment) => moments.push(moment.type)) };
 }
 
 describe("the course of a battle's ending", () => {

@@ -145,6 +145,16 @@ describe("a battle's sounds", () => {
     expect(shout!.after).toBeGreaterThan(cry!.after ?? 0);
   });
 
+  it("have what a band came for heard as it is taken up, and as it lands once whoever had it is down", () => {
+    const { player, sounds, tell } = setUp();
+    sounds.start();
+    tell({ type: "prizeTaken", fighterId: "meg" });
+    tell({ type: "prizeDropped", fighterId: "meg", at: { x: 0, z: 0 } });
+    const [taken, dropped] = player.played;
+    expect(taken!.sound).toBe(dropped!.sound);
+    expect(dropped!.after).toBeGreaterThan(taken!.after ?? 0);
+  });
+
   it("have a door heard as it opens and as it shuts, whoever does it", () => {
     const { player, sounds, tell } = setUp();
     sounds.start();

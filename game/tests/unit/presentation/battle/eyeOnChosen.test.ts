@@ -5,26 +5,10 @@ import type { BoardStage } from "../../../../src/presentation/battle/boardStage"
 import { EyeOnChosen } from "../../../../src/presentation/battle/eyeOnChosen";
 import type { CanvasBox } from "../../../../src/presentation/battle/pickBox";
 import { fighterOf } from "../../support/battleFixtures";
+import { MAP_HEIGHT as HEIGHT, MapStage, MAP_WIDTH as WIDTH } from "../../support/mapStage";
 
-const WIDTH = 800;
-const HEIGHT = 600;
 const STEP = 0.1;
 const OPENING: Sight = { aim: { x: 10, z: 10 }, yaw: 0, pitch: 1, metresHigh: 12 };
-
-/** A board looked at straight from above, twelve metres of it from top to bottom. */
-class MapStage {
-  sight: Sight | null = OPENING;
-
-  lookFrom(sight: Sight): void {
-    this.sight = sight;
-  }
-
-  screenSpots(fighters: readonly BattleFighter[]) {
-    const { aim, metresHigh } = this.sight as Sight;
-    const perMetre = HEIGHT / metresHigh;
-    return fighters.map(({ id, at }) => ({ fighterId: id, x: WIDTH / 2 + (at.x - aim.x) * perMetre, y: HEIGHT / 2 - (at.z - aim.z) * perMetre }));
-  }
-}
 
 const near = fighterOf("near", "south", { at: { x: 11, z: 9 } });
 const far = fighterOf("far", "south", { at: { x: 30, z: 26 } });
@@ -37,7 +21,7 @@ let eye: EyeOnChosen;
 const WHOLE: CanvasBox = { left: 0, top: 0, right: WIDTH, bottom: HEIGHT };
 
 const look = (chosen: readonly BattleFighter[], seconds = STEP, clear = WHOLE) => {
-  const picture = { width: WIDTH, height: HEIGHT, clear: () => clear };
+  const picture = { width: WIDTH, height: HEIGHT, over: () => [], clear: () => clear };
   for (let passed = 0; passed < seconds; passed += STEP) eye.frame(STEP, stage as unknown as BoardStage, chosen, picture);
 };
 
@@ -51,7 +35,7 @@ const expectToLookAt = ({ at }: BattleFighter) => {
 };
 
 beforeEach(() => {
-  stage = new MapStage();
+  stage = new MapStage(OPENING);
   eye = new EyeOnChosen();
   look([]);
 });

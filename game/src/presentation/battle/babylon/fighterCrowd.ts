@@ -5,6 +5,7 @@ import { isStanding, lyingIn } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
 import { heightOf, metresBetween } from "../../../domain/battle/point";
 import { riseAt } from "../../../domain/battle/storeys";
+import { prizesLying } from "../../../domain/battle/prize";
 import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import { eased, shareOf } from "../../../domain/shares";
 import type { FighterFigure } from "../fighterFigure";
@@ -136,14 +137,15 @@ export class FighterCrowd {
   }
 
   /** Draws every fighter in view where the battle has it at this time; models load the first time they are needed. */
-  draw(fighters: readonly BattleFighter[], figureOf: (fighter: BattleFighter) => FighterFigure | null, time: number, { fallen = [], board = BARE, shows = GROUND_IN_VIEW.shows }: CrowdPlace = {}): void {
+  draw(fighters: readonly BattleFighter[], figureOf: (fighter: BattleFighter) => FighterFigure | null, time: number, { fallen = [], prize, board = BARE, shows = GROUND_IN_VIEW.shows }: CrowdPlace = {}): void {
     const elapsed = Math.max(0, time - this.lastTime);
     this.lastTime = time;
     this.left = [];
     this.batches.begin();
     const present = new Set<BattleFighterId>();
     const wanted = new Set<FighterFigure>();
-    this.fallen.follow(lyingIn({ fighters, fallen }), (fighter) => this.models.bodyToFall(figureOf(fighter)), board);
+    const ground = { ...board, things: prizesLying({ prize }) };
+    this.fallen.follow(lyingIn({ fighters, fallen }), (fighter) => this.models.bodyToFall(figureOf(fighter)), ground);
     this.fallenThings.follow((id) => this.fallen.fallOf(id));
     for (const fighter of fighters) {
       present.add(fighter.id);
@@ -155,7 +157,7 @@ export class FighterCrowd {
       const body = figure ? this.models.body(figure) : null;
       const fall = this.fallen.fallOf(fighter.id);
       if (!figure || !body || (!isStanding(fighter) && !fall)) continue;
-      this.drawFighter({ fighter, fall, board, rise: riseAt(board.stairs, fighter.at), isInView: shows(fighter.at) }, figure, body, time, elapsed);
+      this.drawFighter({ fighter, fall, board: ground, rise: riseAt(board.stairs, fighter.at), isInView: shows(fighter.at) }, figure, body, time, elapsed);
     }
     for (const id of this.shown.keys()) if (!present.has(id)) this.shown.delete(id);
     for (const fighter of fighters) this.shoot(fighter, fighters.find(({ id }) => id === fighter.blow?.targetId), figureOf, time);
@@ -266,7 +268,7 @@ export class FighterCrowd {
       const drawn = far && part.far ? part.far : part;
       this.batch(drawn.mesh, true).add(drawn.world.multiply(place).multiply(drawn.worldInverse), colourOf(figure, part.name), setting);
     }
-    const inHand = this.fallenThings.asTheyFall(doing, { figure, body, rows, share: fallen }, this.models.held.allInHand(figure, body, shown.row, place));
+    const inHand = this.fallenThings.asTheyFall(doing, { figure, body, rows, share: fallen }, this.models.inHand(figure, body, shown.row, place));
     const loaded = inHand.find(({ part }) => part.loaded);
     for (const { part, model, placed } of isInView ? inHand : []) {
       // Its string goes to the tail of what lies on it.
@@ -294,7 +296,7 @@ export class FighterCrowd {
     shown.shotAt = leavesAt;
     shown.unloaded = true;
     const way = new Vector3(facing.x, 0, facing.z).normalize();
-    const from = mouthOf(shown.inHand.filter(({ part }) => !part.loaded).map(({ model, placed }) => ({ corners: model.corners, placed })), way);
+    const from = mouthOf(shown.inHand.filter(({ part }) => !part.loaded && !part.borne).map(({ model, placed }) => ({ corners: model.corners, placed })), way);
     if (from) this.left.push({ missile, from, way });
     const loaded = shown.inHand.find(({ part }) => part.loaded);
     const figure = target && figureOf(target);

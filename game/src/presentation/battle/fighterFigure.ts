@@ -3,13 +3,15 @@ import type { ModelUrl } from "./modelCatalogue";
 
 /** A head part's place in a look for a fighter with no head at all. */
 export const HEADLESS = "headless";
+/** The bone that hangs at the middle of the back. */
+export const SOCKET_BACK = "socket_back";
 /** The bone each slot of a look hangs its part at, as the pipeline's bodies name them. */
 const SLOT_BONES = [
   ["head", "socket_head"],
   ["hat", "socket_head"],
   ["rightHand", "socket_hand_r"],
   ["leftHand", "socket_hand_l"],
-  ["back", "socket_back"],
+  ["back", SOCKET_BACK],
 ] as const;
 /** The body's meshes coloured with its skin. */
 const SKIN_MESHES = ["body", "head", "stump"];
@@ -25,6 +27,8 @@ export interface HeldPart {
   readonly grown?: PartGrowth;
   /** It is what the weapon shoots, such as an arrow: there only while a move has it in the hand or on the weapon. */
   readonly loaded?: boolean;
+  /** It is something heavy borne on the back: laid against whatever the body wears there, and strapped on. */
+  readonly borne?: boolean;
 }
 
 /** How a part is drawn bigger than made: this many times, but no longer than `longest` metres for it, or a long weapon would reach past the fighter it strikes. */
@@ -53,6 +57,11 @@ export interface FighterFigure {
   readonly injuries?: readonly string[];
   /** The eyes it lost, as its model counts the two, for a look that draws eyes itself; none: it has both. */
   readonly lostEyes?: readonly number[];
+}
+
+/** The figure with this thing strapped to its back. */
+export function bearing(figure: FighterFigure, model: string): FighterFigure {
+  return { ...figure, held: [...figure.held, { model, bone: SOCKET_BACK, fit: null, borne: true }] };
 }
 
 /** A look as models: null while its body has no model yet. Parts without a model are left out. */

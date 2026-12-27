@@ -1,10 +1,11 @@
 import type { Locator, Page } from "@playwright/test";
-import { chips, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening } from "./battlePage.ts";
+import { chips, FIGHT_LAYOUT_ONLY, followSign, LAYOUT_ONLY, meetTheEnemy, pauseAtEveryStop, picked, skipOpening } from "./battlePage.ts";
 import { expect, test } from "./fixtures.ts";
 import { expectOverLayout } from "./adminTools.ts";
 import type { Box } from "./atRest.ts";
 import { atRest } from "./atRest.ts";
 import { chooseMission, hire, learnAll, lineUp, setOut, takeMission } from "./campPage.ts";
+import { NOBODY_LOOKS } from "./dice.ts";
 import { expectToFit } from "./fit.ts";
 import { WHOLE } from "./inSight.ts";
 import { whileStandingStill } from "./heldFrames.ts";
@@ -36,6 +37,8 @@ const WOUNDED = /[1-9]\d* wounds?/;
 const IN_SIGHT = /^\d+ enem(y|ies) in sight$/;
 /** How far below its name tag a fighter's head is in that window, in pixels: whoever stands before them may hide the rest. */
 const HEAD_BELOW_TAG = 20;
+/** For a look at what is so already. */
+const AT_ONCE = { timeout: 1_000 };
 /** How far apart two fighters are who can't reach each other by hand in that window, in pixels: more than two hexes. */
 const OUT_OF_ARMS_REACH = 100;
 
@@ -50,9 +53,10 @@ const headUnder = ({ x, y, width, height }: { readonly x: number; readonly y: nu
 
 test.describe.configure({ timeout: TEST_IN_3D_MS });
 
-async function openBoard(page: Page, mission = "Rob the toll-gate"): Promise<Locator> {
-  await startGame(page);
+async function openBoard(page: Page, { mission = "Rob the toll-gate", seed, pausing = false }: { readonly mission?: string; readonly seed?: number; readonly pausing?: boolean } = {}): Promise<Locator> {
+  await startGame(page, undefined, seed);
   await chooseMission(page, mission);
+  if (pausing) await pauseAtEveryStop(page);
   await setOut(page).click();
   await expect(page.getByTestId("battle-opening")).toContainText(mission, DRAWN);
   return skipOpening(page);
@@ -145,7 +149,7 @@ test("the muster leads into the mission: the band walks up freely until it is no
 
 test("the details of a fighter open over the board, as on their card in camp, and follow whoever is clicked", async ({ page }) => {
   // A mission with a house, whose floors are chosen beside the card.
-  const battle = await openBoard(page, "Plunder the sunken farm");
+  const battle = await openBoard(page, { mission: "Plunder the sunken farm" });
   const band = await picked(page).count();
   const card = (name: string) => battle.getByRole("article", { name });
   const portrait = (name: string) => page.locator(".tactics-chip").filter({ hasText: name });
@@ -273,6 +277,18 @@ test.describe("in a small window, which is drawn faster", () => {
         await expect(page.getByTestId("muster-screen")).toBeVisible();
       }
     });
+  });
+
+  test("a mission is won by carrying out what the band came for, past guards who are still standing", async ({ page }) => {
+    const battle = await openBoard(page, { seed: NOBODY_LOOKS, pausing: true });
+    await expect(page.getByTestId("goal")).toContainText("strongbox");
+    await moveVeryFast(page);
+    const sign = page.getByTestId("goal-sign");
+    await expect(sign).toHaveText(/strongbox/i);
+    await followSign(page, () => expect(sign).toHaveText(/way out/i, AT_ONCE));
+    await expect(battle).toHaveAttribute("data-phase", "walking");
+    await followSign(page, () => expect(battle).toHaveAttribute("data-phase", "over", AT_ONCE));
+    await expect(page.getByTestId("battle-ending").getByText("Victory", { exact: true })).toBeVisible(DRAWN);
   });
 
   test.describe("on the computer that serves the game", () => {

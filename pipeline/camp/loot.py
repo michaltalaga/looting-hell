@@ -3,11 +3,12 @@ import numpy as np
 
 import remains
 from forms import ball, slab
+from goods import chest
 from part import Part, Prop, Stain, lathe, panel, pole, turned
 from roofs import ridge_spikes, roof
 from sculpted import sculpted
 from tents import cloth_between
-from things import CLAY, blade, candles, cauldron, chest, hung, keg, lantern, skulls
+from things import CLAY, blade, candles, cauldron, hung, keg, lantern, skulls
 from timber import beam, boards, shingled, wheel
 from walls import BACK, FRONT, LEFT, RIGHT, crooked, facing, gothic, lancet, planked
 

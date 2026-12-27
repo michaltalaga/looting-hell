@@ -66,6 +66,12 @@ export type TacticalFact =
   | { readonly type: "stoppedShort"; readonly by: BattleFighterId; readonly stops: readonly Stop[] }
   /** Somebody opened a door, or closed it: turned to it this way, or only on their way through. */
   | { readonly type: "doorOpened" | "doorClosed"; readonly doorId: DoorId; readonly by: BattleFighterId; readonly facing?: Point }
+  /** Somebody who came for the prize has it on their back now. */
+  | { readonly type: "prizeTaken"; readonly fighterId: BattleFighterId }
+  /** Whoever had the prize has fallen, and it lies on this cell now. */
+  | { readonly type: "prizeDropped"; readonly fighterId: BattleFighterId; readonly at: Point }
+  /** Whoever has the prize got out with it. */
+  | { readonly type: "prizeCarriedOut"; readonly fighterId: BattleFighterId }
   // A strike began. What it came to is announced as `struck` once its blow lands.
   | { readonly type: "swung"; readonly attackerId: BattleFighterId; readonly defenderId: BattleFighterId; readonly weaponId: string }
   | { readonly type: "struck"; readonly attackerId: BattleFighterId; readonly defenderId: BattleFighterId; readonly weaponId: string; readonly result: StrikeResult; readonly wounds: number }
@@ -95,7 +101,7 @@ export type TacticalEvent = TacticalFact | WentBack;
 export type StrikeRolled = Extract<TacticalFact, { type: "strikeRolled" }>;
 
 /** What the player is told of as it happens. */
-export type BattleNews = Extract<TacticalFact, { type: "strikeRolled" | "sighted" | "fightBegan" | "joinedFight" }>;
+export type BattleNews = Extract<TacticalFact, { type: "strikeRolled" | "sighted" | "fightBegan" | "joinedFight" | "prizeTaken" | "prizeDropped" }>;
 
 /** Everything a turn-based battle announces: its facts, and the commands it turned down. */
 export type TacticalSessionEvent = TacticalEvent | { readonly type: "tacticalRefused"; readonly refusal: TacticalRefusal };

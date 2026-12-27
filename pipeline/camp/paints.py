@@ -1,4 +1,4 @@
-"""What only a camp at the gate of Hell is made of, beside the scenery's own surfaces: dried mud and the people in it, the red light below, great masonry, gilt, and the dyed cloth of tents."""
+"""What only a camp at the gate of Hell is made of, beside the scenery's own surfaces: dried mud and the people in it, the red light below, great masonry, and the dyed cloth of tents."""
 from collections.abc import Callable
 
 import numpy as np
@@ -8,7 +8,6 @@ from noise import blotches, cloudy, pebbles
 from paint import Coat, mix, rgb, rise
 from surfaces import EMBER, EMBER_LOW, STONE, STONE_DARK, STONE_PALE, SURFACES, WOOD_DEEP, Place, as_grim, courses, linen, soil, stones
 
-GILT, GILT_DARK = rgb("#c08a2e"), rgb("#4a2f10")
 DEAD, DEAD_DARK, DEAD_ASH, DEAD_DEEP = rgb("#37322e"), rgb("#1b1817"), rgb("#5d5750"), rgb("#070605")
 BELOW, BELOW_HOT = rgb("#b81a0a"), rgb("#ff3214")
 TAKEN, TAKEN_DARK, TAKEN_PALE = rgb("#6b625b"), rgb("#403935"), rgb("#8a7f75")
@@ -103,12 +102,6 @@ def taken_skin(spots: Place) -> Coat:
     return Coat(colour, 0.55 + 0.1 * grown, 0, 0.3 * grown * np.asarray(mud.relief))
 
 
-def gilt(spots: Place) -> Coat:
-    """Church gold, rubbed and filthy."""
-    dull = rise(cloudy(spots.at, 0.07, 641, 4), 0.40, 0.72)
-    return Coat(mix(GILT, GILT_DARK, 0.85 * dull), 0.38 + 0.3 * dull, 0.35 * (1 - dull), 0.002 * blotches(spots.at, 0.02, 642))
-
-
 def silver(spots: Place) -> Coat:
     dull = rise(cloudy(spots.at, 0.08, 643, 4), 0.42, 0.74)
     return Coat(mix(rgb("#8f8a80"), rgb("#2b2724"), 0.8 * dull), 0.35 + 0.3 * dull, 0.35 * (1 - dull), 0.002 * blotches(spots.at, 0.02, 644))
@@ -186,7 +179,6 @@ SURFACES.update(
         "far_glow": far_glow,
         "taken_skin": taken_skin,
         "cobbles": cobbles,
-        "gilt": gilt,
         "silver": silver,
         "bright_iron": bright_iron,
         "hot_iron": hot_iron,

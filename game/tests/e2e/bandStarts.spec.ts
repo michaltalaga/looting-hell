@@ -1,7 +1,8 @@
 import type { Page } from "@playwright/test";
 import { band, funds, hire } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
-import { GAMES_LAYOUT, leadWarband, OWN_COMPUTER, SEED } from "./newGame.ts";
+import { SEED } from "./dice.ts";
+import { GAMES_LAYOUT, leadWarband, OWN_COMPUTER } from "./newGame.ts";
 
 test.use({ draws3d: false, ...OWN_COMPUTER });
 

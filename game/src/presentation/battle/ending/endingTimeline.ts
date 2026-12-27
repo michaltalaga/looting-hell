@@ -12,7 +12,7 @@ export type EndingStage = "fall" | "lying" | "title" | "told" | "leaving";
 
 /** Something of a battle's ending that others may go along with, such as its sounds: what starts now, and for how long. */
 export type EndingMoment =
-  /** The last blow has landed. Not announced when a side leaves the field: nobody falls then. */
+  /** The last blow has landed, or what they came for is away. Not announced when a side leaves the field. */
   | { readonly type: "lastFall"; readonly seconds: number }
   /** The title slams down. It stays until the player leaves. */
   | { readonly type: "victory" | "defeat"; readonly seconds: number }
@@ -20,10 +20,10 @@ export type EndingMoment =
 
 export type EndingListener = (moment: EndingMoment) => void;
 
-/** How a battle ended: whether the player won, and whether by a last fighter's fall. */
+/** How a battle ended: whether the player won, and whether that was decided at one place, by a last fighter's fall or by getting away with what they came for: it is looked at first. */
 export interface Outcome {
   readonly won: boolean;
-  readonly byFall: boolean;
+  readonly hasPlace: boolean;
 }
 
 /** The stages that pass by themselves: how long each lasts, what follows, and whether the player may hurry it on. The fall they may not: a click made then was still meant for the battle. */
@@ -40,10 +40,10 @@ export class EndingTimeline {
   private at: EndingStage = "fall";
   private spent = 0;
 
-  constructor({ won, byFall }: Outcome, announce: EndingListener = () => {}) {
+  constructor({ won, hasPlace }: Outcome, announce: EndingListener = () => {}) {
     this.won = won;
     this.announce = announce;
-    this.enter(byFall ? "fall" : "title");
+    this.enter(hasPlace ? "fall" : "title");
   }
 
   get stage(): EndingStage {

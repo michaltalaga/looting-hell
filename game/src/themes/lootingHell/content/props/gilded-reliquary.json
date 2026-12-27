@@ -1,0 +1,16 @@
+{
+  "id": "gilded-reliquary",
+  "name": "Reliquary to carry off",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_reliquary",
+  "size": {
+    "width": 0.53,
+    "depth": 0.31,
+    "height": 0.55
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null,
+  "hasFront": true
+}

@@ -57,6 +57,6 @@ export function walkedOut(state: TacticalState, context: TacticalContext): Tacti
 export function isUsedUp(state: TacticalState, context: TacticalContext): boolean {
   const { activation, battle } = state;
   const fighter = activation && findBattleFighter(battle, activation.fighterId);
-  if (!fighter || activation.struck || activation.walked === 0 || activation.walked < context.tactics.steps(fighter)) return false;
+  if (!fighter || activation.struck || activation.walked === 0 || activation.walked < context.tactics.steps(fighter, battle)) return false;
   return enemiesWithinReach(state, fighter, context).length === 0;
 }

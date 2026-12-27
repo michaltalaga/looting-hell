@@ -16,6 +16,10 @@
         }
       ]
     },
+    "prize": {
+      "propId": "iron-strongbox",
+      "name": "the strongbox"
+    },
     "reward": [
       {
         "lootId": "mammons-gold",
@@ -44,6 +48,10 @@
           "count": 1
         }
       ]
+    },
+    "prize": {
+      "propId": "iron-strongbox",
+      "name": "the offertory box"
     },
     "reward": [
       {
@@ -79,6 +87,10 @@
         }
       ]
     },
+    "prize": {
+      "propId": "iron-strongbox",
+      "name": "Mammon's strongbox"
+    },
     "reward": [
       {
         "lootId": "mammons-gold",
@@ -111,6 +123,10 @@
           "count": 5
         }
       ]
+    },
+    "prize": {
+      "propId": "gilded-reliquary",
+      "name": "the reliquary"
     },
     "reward": [
       {
@@ -150,6 +166,10 @@
         }
       ]
     },
+    "prize": {
+      "propId": "iron-strongbox",
+      "name": "the pay chest"
+    },
     "reward": [
       {
         "lootId": "mammons-gold",
@@ -178,6 +198,10 @@
           "count": 1
         }
       ]
+    },
+    "prize": {
+      "propId": "iron-strongbox",
+      "name": "the squatters' hoard"
     },
     "reward": [
       {

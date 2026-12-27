@@ -97,6 +97,7 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
     random: host.random,
     intruders: { side: { id: PLAYER_SIDE, name: host.roster.warbandName, warbandTypeId: host.roster.warbandTypeId }, fighters: armed(host.roster.fighters, theme.equipment) },
     guards: { side: { id: RIVAL_SIDE, name: enemy.name, warbandTypeId: enemy.kindsId }, fighters: enemy.fighters },
+    ...(host.encounter?.prize ? { prize: host.encounter.prize } : {}),
   });
   const bus = new SimpleEventBus<TacticalSessionEvent>();
   const pace = host.pace ?? (() => USUAL_PACE);

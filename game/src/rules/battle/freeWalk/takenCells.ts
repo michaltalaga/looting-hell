@@ -15,13 +15,13 @@ interface Step {
   readonly metres: number;
 }
 
-/** The cell each of these takes as a fight begins: whoever is nearest to one gets it, and whoever wanted the same takes their next. */
-export function takenCells(all: readonly BattleFighter[], ids: readonly BattleFighterId[], space: GridSpace, ground: OpenGround): ReadonlyMap<BattleFighterId, Point> {
+/** The cell each of these takes as a fight begins, none of them one where a thing lies: whoever is nearest to one gets it, and whoever wanted the same takes their next. */
+export function takenCells(all: readonly BattleFighter[], ids: readonly BattleFighterId[], space: GridSpace, ground: OpenGround, things: readonly Point[] = []): ReadonlyMap<BattleFighterId, Point> {
   const standing = all.filter(isStanding);
   const taking = standing.filter(({ id }) => ids.includes(id));
   const taken = new Map<BattleFighterId, Point>();
   const stays = standing.filter((fighter) => !ids.includes(fighter.id)).map(({ at }) => at);
-  const isFree = (cell: Point) => ![...stays, ...taken.values()].some((other) => space.sameCell(other, cell));
+  const isFree = (cell: Point) => ![...stays, ...things, ...taken.values()].some((other) => space.sameCell(other, cell));
   const nearestFirst = taking.flatMap((fighter) => stepsFrom(fighter, space, ground)).toSorted((one, other) => one.metres - other.metres);
   for (const { fighter, cell } of nearestFirst) {
     if (!taken.has(fighter.id) && isFree(cell) && !comesBesideAnEnemy(fighter, cell, standing, space)) taken.set(fighter.id, cell);

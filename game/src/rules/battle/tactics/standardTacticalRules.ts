@@ -1,7 +1,8 @@
-import type { BattleFighter } from "../../../domain/battle/battleState";
+import type { BattleFighter, BattleState } from "../../../domain/battle/battleState";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Notice, StrikeOdds, StrikeRoll, TacticalRules } from "../../../domain/battle/ports/tacticalRules";
 import type { Point } from "../../../domain/battle/point";
+import { hasPrize } from "../../../domain/battle/prize";
 import type { Weapon } from "../../../domain/battle/weapon";
 import type { Stats } from "../../../domain/model/stats";
 import type { RandomSource } from "../../../domain/ports/randomSource";
@@ -9,6 +10,8 @@ import { ATTACKS, CRITICAL, DAMAGE, MOVE, NOISE, RANGE, STRENGTH, TOUGHNESS, WOU
 
 /** Cells a fighter walks in an activation for each point of Move. */
 const STEPS_PER_MOVE = 1;
+/** The share of those that are left to whoever has the prize on their back. */
+const LADEN = 2 / 3;
 /** How many cells away a fighter sees at night, where nothing blocks its view. */
 const SIGHT_RANGE = 11;
 /** How many cells ahead one who keeps watch notices somebody, and how many behind their back: fewer than others see them from, so they can be watched and come up to. */
@@ -41,8 +44,8 @@ export class StandardTacticalRules implements TacticalRules {
     return Math.max(1, stat(stats, WOUNDS.id));
   }
 
-  steps(fighter: BattleFighter): number {
-    return Math.max(1, stat(fighter.stats, MOVE.id) * STEPS_PER_MOVE);
+  steps(fighter: BattleFighter, battle: Pick<BattleState, "prize">): number {
+    return Math.max(1, Math.ceil(stat(fighter.stats, MOVE.id) * STEPS_PER_MOVE * (hasPrize(battle, fighter) ? LADEN : 1)));
   }
 
   sees(viewer: BattleFighter, target: BattleFighter, space: GridSpace): boolean {

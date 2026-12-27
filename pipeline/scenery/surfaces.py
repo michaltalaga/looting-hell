@@ -53,6 +53,7 @@ MOSS, MOSS_DARK = rgb("#4c4d24"), rgb("#262813")
 STRAW, STRAW_ROTTEN, STRAW_PALE = rgb("#806a42"), rgb("#3b2f20"), rgb("#ab9462")
 BARK, BARK_DEEP, BARK_PALE = rgb("#55483c"), rgb("#17110d"), rgb("#8b7c6a")
 SLATE, SLATE_DARK, SLATE_PALE = rgb("#4d4a51"), rgb("#232126"), rgb("#76717a")
+GILT, GILT_DARK = rgb("#c08a2e"), rgb("#4a2f10")
 PAGE, PAGE_DARK, INK, SEAL = rgb("#b9a479"), rgb("#6b5433"), rgb("#1f1610"), rgb("#6d120c")
 EMBER, EMBER_LOW = rgb("#ffb04a"), rgb("#d8420e")
 MEAT, MEAT_DARK, FAT = rgb("#7d2219"), rgb("#3a0d0a"), rgb("#c2a183")
@@ -252,6 +253,12 @@ def bronze(spots: Place) -> Coat:
     return Coat(mix(coat.colour, rgb("#3f5c4c"), 0.6 * green), 0.55 + 0.3 * green, 0.3 * (1 - green), coat.relief)
 
 
+def gilt(spots: Place) -> Coat:
+    """Church gold, rubbed and filthy."""
+    dull = rise(cloudy(spots.at, 0.07, 641, 4), 0.40, 0.72)
+    return Coat(mix(GILT, GILT_DARK, 0.85 * dull), 0.38 + 0.3 * dull, 0.35 * (1 - dull), 0.002 * blotches(spots.at, 0.02, 642))
+
+
 def parchment(spots: Place) -> Coat:
     """A prayer or a warrant: lines of ink, a red seal, brown edges."""
     own, half = spots.own, spots.half
@@ -402,6 +409,7 @@ SURFACES: dict[str, Callable[[Place], Coat]] = {
     "bark": bark,
     "iron": iron,
     "bronze": bronze,
+    "gilt": gilt,
     "parchment": parchment,
     "lashing": lashing,
     "horn": horn,
