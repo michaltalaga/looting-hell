@@ -20,7 +20,10 @@ import { CLIFF_TILES } from "./pixelTiles";
 /** How far the ground's cover hangs over the slab's side, in texels: at least, and by how much more. */
 const DRIP = { least: 3, more: 5 };
 /** The colour a cell is lit in, in the order of `LIT`. */
-const LIT_COLOURS = ["#000000", "#6f9cf0", "#f0482c", "#fff2c0", "#7ec850", "#c01830"] as const;
+const LIT_COLOURS = ["#000000", "#6f9cf0", "#f0482c", "#fff2c0", "#7ec850", "#c01830", "#dbe8ff", "#ff9a80"] as const;
+/** The lit border of a cell begins an art pixel inside its edge and is one wide, of a cell pointed at twice that. */
+const BORDER_GLSL = `
+bool onBorder(int state, float left) { return left >= 1.0 && left < (state >= ${LIT.pointedWalk} ? 3.0 : 2.0); }`;
 /** The light of a cell under water lies this far over the ground, in metres, so it shows on top of the water. */
 const OVER_LIQUID = 0.016;
 /** Water no deeper than this, in metres, can be waded: the grid's lines show through it. */
@@ -46,6 +49,7 @@ uniform vec4 lit[${LIT_COLOURS.length}];
 uniform float lines;
 ${TEXELS_GLSL}
 ${EDGE_GLSL}
+${BORDER_GLSL}
 ${OKLAB_GLSL}
 ${LIGHT_GLSL}
 void main() {
@@ -60,7 +64,7 @@ void main() {
   if (state > 0) {
     vec3 glow = toLab(lit[state].rgb);
     lab = mix(lab, glow, state == ${LIT.acting} ? 0.42 : 0.26);
-    if (left < 2.0 && left >= 1.0) lab = mix(lab, glow, 0.75);
+    if (onBorder(state, left)) lab = mix(lab, glow, state >= ${LIT.pointedWalk} ? 0.9 : 0.75);
   }
   // Two cells of the grid share a line, half in each; a side with none beyond it has the whole line to itself.
   bool open = ((int(vCell.w + 0.5) >> int(vUv.y + 0.5)) & 1) == 1;
@@ -75,6 +79,7 @@ varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv; varying vec4 vCell;
 uniform vec4 lit[${LIT_COLOURS.length}];
 uniform float across, lines;
 ${EDGE_GLSL}
+${BORDER_GLSL}
 void main() {
   int state = int(vCell.y + 0.5);
   float left = leftToEdge();
@@ -84,7 +89,7 @@ void main() {
     gl_FragColor = vec4(0.08, 0.05, 0.07, ${alphaOf(KIND.ground)});
     return;
   }
-  bool border = left < 2.0 && left >= 1.0;
+  bool border = onBorder(state, left);
   if (!border && ((texel.x + texel.y) & 1) + (texel.x & 1) != 0) discard;
   gl_FragColor = vec4(lit[state].rgb * (border ? 0.9 : 0.8), ${alphaOf(KIND.ground)});
 }`;

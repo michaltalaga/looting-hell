@@ -47,7 +47,7 @@ describe("keys that do something while held", () => {
     const panel = document.body.appendChild(document.createElement("button"));
     document.body.append(viewport.canvas);
     /** Presses or lets go of a key there, and says whether the browser may still act on it. */
-    const send = (from: EventTarget, type: "keydown" | "keyup", code: string, altKey = false) => from.dispatchEvent(new KeyboardEvent(type, { code, altKey, bubbles: true, cancelable: true }));
+    const send = (from: EventTarget, type: "keydown" | "keyup", code: string, altKey = false, ctrlKey = false) => from.dispatchEvent(new KeyboardEvent(type, { code, altKey, ctrlKey, bubbles: true, cancelable: true }));
     return { viewport, panel, send, pressed, turns };
   }
 
@@ -81,7 +81,7 @@ describe("keys that do something while held", () => {
     send(panel, "keydown", "Enter");
     expect(pressed).not.toHaveBeenCalled();
     send(viewport.canvas, "keydown", "Enter");
-    expect(pressed).toHaveBeenLastCalledWith("Enter", false);
+    expect(pressed).toHaveBeenLastCalledWith({ code: "Enter", shift: false, ctrl: false });
     // Nothing on the page has the keys, as after a click on a button that is gone since.
     send(document.body, "keydown", "Enter");
     expect(pressed).toHaveBeenCalledTimes(2);
@@ -90,6 +90,19 @@ describe("keys that do something while held", () => {
     expect(viewport.isHeld(HOLD)).toBe(true);
     send(document.body, "keydown", "Enter");
     expect(pressed).toHaveBeenCalledTimes(2);
+  });
+
+  it("are told apart from those pressed with Ctrl, the camera's too, which stay the browser's unless they are used, and from the letters AltGr types", () => {
+    const { viewport, send, pressed, turns } = pageWithBoard();
+    expect(send(viewport.canvas, "keydown", "KeyE", false, true)).toBe(true);
+    expect(pressed).toHaveBeenLastCalledWith({ code: "KeyE", shift: false, ctrl: true });
+    viewport.tick(FRAME_SECONDS);
+    expect(turns).toHaveLength(0);
+    pressed.mockReturnValueOnce(true);
+    expect(send(viewport.canvas, "keydown", "KeyE", false, true)).toBe(false);
+    pressed.mockClear();
+    send(viewport.canvas, "keydown", "KeyE", true, true);
+    expect(pressed).not.toHaveBeenCalled();
   });
 
   it("are heard from the board alone unless told otherwise", () => {
@@ -176,6 +189,27 @@ describe("the mouse over the board", () => {
     send("pointerdown", 100, 100, LEFT);
     send("pointerup", 100, 100, LEFT);
     expect(click).toHaveBeenCalledOnce();
+  });
+
+  it("points at a spot while it rests there, not as it drags, and a finger points at nothing", () => {
+    const { viewport } = boardUnderMouse();
+    const send = (type: string, more: PointerEventInit = {}) => {
+      const event = new PointerEvent(type, { pointerType: "mouse", ...more });
+      for (const [key, value] of [["offsetX", 70], ["offsetY", 40]] as const) Object.defineProperty(event, key, { value });
+      viewport.canvas.dispatchEvent(event);
+    };
+    const rests = { x: 70, y: 40 };
+    expect(viewport.pointedAt).toBeNull();
+    send("pointermove");
+    expect(viewport.pointedAt).toEqual(rests);
+    send("pointermove", { buttons: 1 });
+    expect(viewport.pointedAt).toBeNull();
+    send("pointerup");
+    expect(viewport.pointedAt).toEqual(rests);
+    send("pointerleave");
+    expect(viewport.pointedAt).toBeNull();
+    for (const type of ["pointermove", "pointerup"]) send(type, { pointerType: "touch" });
+    expect(viewport.pointedAt).toBeNull();
   });
 
   it("goes nearer with the wheel over the next frames, and hears nothing once the board is gone", () => {

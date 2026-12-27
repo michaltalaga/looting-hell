@@ -82,7 +82,7 @@ export type TacticalEvent = TacticalFact | WentBack;
 export type StrikeRolled = Extract<TacticalFact, { type: "strikeRolled" }>;
 
 /** What the player is told of as it happens. */
-export type BattleNews = Extract<TacticalFact, { type: "strikeRolled" | "fightBegan" | "joinedFight" | "fightEnded" }>;
+export type BattleNews = Extract<TacticalFact, { type: "strikeRolled" | "fightBegan" | "joinedFight" }>;
 
 /** Everything a turn-based battle announces: its facts, and the commands it turned down. */
 export type TacticalSessionEvent = TacticalEvent | { readonly type: "tacticalRefused"; readonly refusal: TacticalRefusal };

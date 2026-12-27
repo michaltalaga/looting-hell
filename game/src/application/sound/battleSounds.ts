@@ -50,7 +50,7 @@ export class BattleSounds {
     const { battle, terrain, props } = this.heard;
     this.player.music([]);
     this.player.surround(surroundingsOf(this.theme, terrain, battle.shown.board, props));
-    this.player.prepare(["order", "round-drum", "war-cry", "refusal", "fall", this.theme.steps[terrain.soil]]);
+    this.player.prepare(["order", "round-drum", "war-cry", "parchment", "refusal", "fall", this.theme.steps[terrain.soil]]);
     const stopListening = battle.listen((event) => this.hear(event));
     return () => {
       stopListening();
@@ -81,6 +81,10 @@ export class BattleSounds {
         break;
       case "fightBegan":
         this.player.play("war-cry");
+        break;
+      case "fightEnded":
+        // A note is put up that says so.
+        this.player.play("parchment");
         break;
       case "roundStarted":
         this.player.play("round-drum");

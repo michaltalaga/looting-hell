@@ -10,6 +10,8 @@ import type { Way } from "../tacticalEvents";
 export interface FreeWalk {
   /** The ways these go to a spot together, each to a cell of their own at it or as near to it as there is room. Nobody is among them for whom there is no way. */
   waysTo(battle: BattleState, fighterIds: readonly BattleFighterId[], to: Point): readonly Way[];
+  /** The cell at a spot that whoever of these is sent there would take first: its own, or the nearest to it with room; null where there is none. */
+  cellAt(battle: BattleState, fighterIds: readonly BattleFighterId[], to: Point): Point | null;
   /** The way each of these goes to the nearest cell that suits them, each to another; those for whom there is none stay. */
   waysWhere(battle: BattleState, fighterIds: readonly BattleFighterId[], suits: (fighter: BattleFighter, cell: Point) => boolean): readonly Way[];
   /** Lets this much time pass, in seconds: those on their way walk on. */

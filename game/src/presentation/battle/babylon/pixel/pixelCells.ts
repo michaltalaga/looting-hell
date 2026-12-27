@@ -7,8 +7,8 @@ import type { Point } from "../../../../domain/battle/point";
 import type { LatticeCell } from "../cellLattice";
 import { keyOf } from "../cellLattice";
 
-/** How a cell is lit: not at all, where to walk, whom to strike, who acts, and, looking the ground over, what is free to walk on and what is closed. */
-export const LIT = { none: 0, walk: 1, target: 2, acting: 3, open: 4, closed: 5 } as const;
+/** How a cell is lit: not at all, where to walk, whom to strike, who acts, looking the ground over, what is free to walk on and what is closed, and last what the player points at, to go there or to strike. */
+export const LIT = { none: 0, walk: 1, target: 2, acting: 3, open: 4, closed: 5, pointedWalk: 6, pointedStrike: 7 } as const;
 
 /** Where a cell's own numbers say how it is lit, and how many numbers it has. */
 const STATE = 1;
@@ -72,6 +72,7 @@ export class PixelCells {
     light(highlights.walks, LIT.walk);
     light(highlights.targets, LIT.target);
     if (highlights.acting) light([highlights.acting], LIT.acting);
+    if (highlights.pointed) light([highlights.pointed.at], highlights.pointed.does === "walk" ? LIT.pointedWalk : LIT.pointedStrike);
     if (before.length > 0 || this.lit.length > 0) this.mesh.thinInstanceBufferUpdated("cell");
   }
 

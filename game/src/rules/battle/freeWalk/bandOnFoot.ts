@@ -33,14 +33,18 @@ export class BandOnFoot implements FreeWalk {
 
   waysTo(battle: BattleState, fighterIds: readonly BattleFighterId[], to: Point): readonly Way[] {
     const { going, others } = apart(battle, fighterIds);
-    const taken = others.map(boundFor);
     const standing = whereTheyStand(others);
-    const cells = cellsAt(this.space, to, going.length, (cell) => taken.some((other) => this.space.sameCell(other, cell)));
+    const cells = this.roomAt(to, going.length, others);
     const spots = sharedOut(going.slice(0, cells.length).map(({ at }) => at), cells);
     return going.flatMap((fighter, index) => {
       const spot = spots[index];
       return spot ? this.wayOf(fighter, (cell) => this.space.sameCell(cell, spot), standing) : [];
     });
+  }
+
+  cellAt(battle: BattleState, fighterIds: readonly BattleFighterId[], to: Point): Point | null {
+    const { going, others } = apart(battle, fighterIds);
+    return going.length > 0 ? this.roomAt(to, 1, others)[0] ?? null : null;
   }
 
   waysWhere(battle: BattleState, fighterIds: readonly BattleFighterId[], suits: (fighter: BattleFighter, cell: Point) => boolean): readonly Way[] {
@@ -76,6 +80,12 @@ export class BandOnFoot implements FreeWalk {
 
   cellsFor(battle: BattleState, fighterIds: readonly BattleFighterId[]): ReadonlyMap<BattleFighterId, Point> {
     return takenCells(battle.fighters, fighterIds, this.space.withOpen(battle.openDoors ?? []), this.ground);
+  }
+
+  /** The cells at a spot for this many, none of them one where somebody else stops. */
+  private roomAt(to: Point, count: number, others: readonly BattleFighter[]): readonly Point[] {
+    const taken = others.map(boundFor);
+    return cellsAt(this.space, to, count, (cell) => taken.some((other) => this.space.sameCell(other, cell)));
   }
 
   /** Whoever is held up in a crowd for good makes do with the nearest cell that nobody has. */

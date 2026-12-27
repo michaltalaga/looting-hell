@@ -14,7 +14,7 @@ import type { FighterKind, FighterKinds } from "../../../domain/model/fighterKin
 import type { EventBus, Unsubscribe } from "../../../domain/ports/eventBus";
 import type { EndByHand } from "../../debug/endByHand";
 import { battleHistory } from "./battleHistory";
-import type { TacticalIntent } from "./tacticalIntent";
+import type { BoardIntent, TacticalIntent } from "./tacticalIntent";
 import { describeTacticalRefusal, kindOf, tacticalModel } from "./tacticalModel";
 import type { TacticalSession } from "./tacticalSession";
 import type { TacticalView } from "./tacticalView";
@@ -44,9 +44,15 @@ export interface GroundCells {
 export const NO_GROUND: GroundCells = { open: [], closed: [] };
 
 /** Nothing lit at all, nor the grid's lines shown. */
-export const NOTHING_LIT: TacticalHighlights = { ...NO_GROUND, hasLines: false, walks: [], targets: [], aims: [], acting: null };
+export const NOTHING_LIT: TacticalHighlights = { ...NO_GROUND, hasLines: false, walks: [], targets: [], aims: [], acting: null, pointed: null };
 
-/** What the board shows of its grid: its lines, while fighters go from cell to cell, and the cells it lights up: where the one acting may walk, and the enemies it may strike; and under those, the ground while the player looks it over. */
+/** The cell a click where the player points would have to do with: they would go there, or attack whoever stands on it. */
+export interface PointedCell {
+  readonly at: Point;
+  readonly does: "walk" | "strike";
+}
+
+/** What the board shows of its grid: its lines, while fighters go from cell to cell, and the cells it lights up: where the one acting may walk, and the enemies it may strike, and the one the player points at; and under those, the ground while the player looks it over. */
 export interface TacticalHighlights extends GroundCells {
   readonly hasLines: boolean;
   readonly walks: readonly Point[];
@@ -54,6 +60,8 @@ export interface TacticalHighlights extends GroundCells {
   readonly aims: readonly Aim[];
   /** Where the one acting stands. */
   readonly acting: Point | null;
+  /** The cell the player points at, where a click would do something with it. */
+  readonly pointed: PointedCell | null;
 }
 
 export interface TacticalBattleDeps {
@@ -100,6 +108,8 @@ export class TacticalBattle {
   private drawnAbout = "";
   private finished = false;
   private lookingOverGround = false;
+  /** What the player points at without clicking. */
+  private considered: BoardIntent | null = null;
 
   constructor(deps: TacticalBattleDeps) {
     this.deps = deps;
@@ -151,12 +161,39 @@ export class TacticalBattle {
 
   get highlights(): TacticalHighlights {
     const hasLines = this.lookingOverGround || this.state.phase !== "walking";
-    return { ...NOTHING_LIT, ...(this.lookingOverGround ? this.ground() : NO_GROUND), hasLines, ...this.moves() };
+    const moves = { ...NOTHING_LIT, ...this.moves() };
+    return { ...moves, ...(this.lookingOverGround ? this.ground() : NO_GROUND), hasLines, pointed: this.pointed(moves) };
   }
 
   /** Shows which cells can be walked on and which are closed, until told to stop. */
   lookOverGround(looking: boolean): void {
     this.lookingOverGround = looking;
+  }
+
+  /** What the player points at without clicking, or that they point at nothing: `highlights` says where a click there would send somebody. */
+  considers(pointing: BoardIntent | null): void {
+    this.considered = pointing;
+  }
+
+  /** The cell that a click would have to do with now, where the player points; none where it would be refused, or only choose one of their own. */
+  private pointed({ walks, targets }: Pick<TacticalHighlights, "walks" | "targets">): PointedCell | null {
+    const { space, walk } = this.deps.session.context;
+    const command = this.considered && this.askedBy(this.considered);
+    const isAmong = (cells: readonly Point[], at: Point) => cells.find((cell) => space.sameCell(cell, at)) ?? null;
+    const cell = (at: Point | null | undefined, does: PointedCell["does"]) => (at ? { at, does } : null);
+    const standsAt = (id: BattleFighterId) => findBattleFighter(this.state.battle, id)?.at ?? null;
+    switch (command?.type) {
+      case "send":
+        return cell(walk.cellAt(this.shown, command.fighterIds, command.to), "walk");
+      case "walk":
+        return cell(isAmong(walks, command.to), "walk");
+      case "attack":
+        return this.picked.size > 0 ? cell(standsAt(command.targetId), "strike") : null;
+      case "strike":
+        return cell(isAmong(targets, standsAt(command.targetId) as Point), "strike");
+      default:
+        return null;
+    }
   }
 
   private ground(): GroundCells {
@@ -219,19 +256,16 @@ export class TacticalBattle {
         this.pick(intent.fighterIds, intent.add);
         break;
       case "pickEverybody":
+        if (this.state.phase === "fighting") this.notice = "In a fight they act one at a time.";
         this.picked = this.everybody();
         break;
       case "pause":
         this.paused = intent.paused && this.state.phase === "walking";
         break;
       case "pointAtCell":
-        this.pointAtCell(intent.at);
-        break;
       case "pointAtFighter":
-        this.pointAtFighter(intent.fighterId, intent.add);
-        break;
       case "pointAtDoor":
-        this.dispatch({ type: "useDoor", sideId: this.deps.sideId, fighterIds: [...this.picked], doorId: intent.doorId });
+        this.pointAt(intent);
         break;
       case "endActivation":
         this.dispatch({ type: "endActivation", sideId: this.deps.sideId });
@@ -275,7 +309,6 @@ export class TacticalBattle {
         this.computerWait = FIGHT_OPENS_AFTER;
         break;
       case "fightEnded":
-        this.news = event;
         this.picked = this.everybody();
         break;
       case "strikeRolled":
@@ -339,36 +372,39 @@ export class TacticalBattle {
     if (own.length > 0) this.picked = new Set([...(add ? this.picked : []), ...own]);
   }
 
-  private pointAtCell(at: Point): void {
-    const state = this.state;
-    const { space } = this.deps.session.context;
-    if (state.phase === "walking") {
-      this.dispatch({ type: "send", sideId: this.deps.sideId, fighterIds: [...this.picked], to: at });
-      return;
-    }
-    const standing = state.battle.fighters.find((fighter) => isStanding(fighter) && space.sameCell(fighter.at, at) && (fighter.sideId === this.deps.sideId || this.seen().has(fighter.id)));
-    if (standing) {
-      this.pointAtFighter(standing.id);
-      return;
-    }
-    const acting = this.playerActing();
-    if (acting) this.dispatch({ type: "walk", sideId: this.deps.sideId, fighterId: acting.id, to: at });
+  /** A click on the board chooses one of the player's own who stands there, or sends those chosen. */
+  private pointAt(pointing: BoardIntent): void {
+    const there = this.whoStandsAt(pointing);
+    const command = this.askedBy(pointing);
+    if (there?.sideId === this.deps.sideId) this.choose(there.id, pointing.type === "pointAtFighter" && pointing.add);
+    else if (command) this.dispatch(command);
   }
 
-  private pointAtFighter(fighterId: BattleFighterId, add = false): void {
-    const fighter = findBattleFighter(this.state.battle, fighterId);
-    if (!fighter || !isStanding(fighter)) return;
-    if (fighter.sideId === this.deps.sideId) {
-      this.choose(fighterId, add);
-      return;
-    }
-    if (!this.seen().has(fighterId)) return;
-    if (this.state.phase === "walking") {
-      this.dispatch({ type: "attack", sideId: this.deps.sideId, fighterIds: [...this.picked], targetId: fighterId });
-      return;
-    }
+  /** What a click there asks of those picked, or in a fight of the one acting; null where it asks nothing of them. */
+  private askedBy(pointing: BoardIntent): TacticalCommand | null {
+    const { sideId } = this.deps;
+    const fighterIds = [...this.picked];
+    if (pointing.type === "pointAtDoor") return { type: "useDoor", sideId, fighterIds, doorId: pointing.doorId };
+    const isWalking = this.state.phase === "walking";
     const acting = this.playerActing();
-    if (acting) this.dispatch({ type: "strike", sideId: this.deps.sideId, fighterId: acting.id, targetId: fighterId });
+    const there = this.whoStandsAt(pointing);
+    if (there) {
+      if (there.sideId === sideId) return null;
+      if (isWalking) return { type: "attack", sideId, fighterIds, targetId: there.id };
+      return acting && { type: "strike", sideId, fighterId: acting.id, targetId: there.id };
+    }
+    if (pointing.type !== "pointAtCell") return null;
+    if (isWalking) return { type: "send", sideId, fighterIds, to: pointing.at };
+    return acting && { type: "walk", sideId, fighterId: acting.id, to: pointing.at };
+  }
+
+  /** Whoever in sight stands where the player points: the fighter themselves, or, while everybody goes from cell to cell, whoever has the cell. */
+  private whoStandsAt(pointing: BoardIntent): BattleFighter | null {
+    const { space } = this.deps.session.context;
+    const inSight = this.shown.fighters.filter(isStanding);
+    if (pointing.type === "pointAtFighter") return inSight.find(({ id }) => id === pointing.fighterId) ?? null;
+    if (pointing.type !== "pointAtCell" || this.state.phase === "walking") return null;
+    return inSight.find((fighter) => space.sameCell(fighter.at, pointing.at)) ?? null;
   }
 
   /** Ends the battle as picked. */

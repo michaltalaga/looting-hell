@@ -69,6 +69,24 @@ describe("a band walking about a battlefield", () => {
   });
 });
 
+describe("the cell that whoever is sent to a spot takes first", () => {
+  it("is one of those they go to, the spot's own unless somebody else has it, however large the crowd round it", () => {
+    const middle = { x: 10, z: 10 };
+    const far = (cell: Point) => apart(cell, middle);
+    const { walk, space, send, now } = onFoot(boardOf(), (cells) => cells.toSorted((a, b) => far(a) - far(b)).slice(0, 30).map((at, index) => fighterOf(`f${index}`, "south", { at })));
+    const first = now().fighters[0]?.at as Point;
+    expect(walk.cellAt(now(), ["f0"], first)).toEqual(first);
+    expect(walk.cellAt(now(), [], first)).toBeNull();
+    const free = walk.cellAt(now(), ["f29"], first) as Point;
+    const isTaken = (cell: Point) => now().fighters.some(({ id, at }) => id !== "f29" && space.sameCell(at, cell));
+    expect(isTaken(free)).toBe(false);
+    expect(space.cells.filter((cell) => space.distance(cell, first) < space.distance(free, first)).every(isTaken)).toBe(true);
+    const elsewhere = space.cells[0] as Point;
+    const cell = walk.cellAt(now(), ["f3", "f4", "f5"], elsewhere) as Point;
+    expect([...send(["f3", "f4", "f5"], elsewhere).values()].map((route) => route.at(-1))).toContainEqual(cell);
+  });
+});
+
 describe("one who has just felled somebody", () => {
   it("finishes their strike where they stand, and only then sets out", () => {
     const { walk, space, now } = onFoot(boardOf(), (cells) => [fighterOf("a", "south", { at: cells[0] as Point })]);

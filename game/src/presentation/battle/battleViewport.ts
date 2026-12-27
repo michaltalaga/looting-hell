@@ -1,7 +1,8 @@
 import type { BattleFighter } from "../../domain/battle/battleState";
 import { hearHeldKeys, HeldKeys, movesCamera } from "../dom/cameraKeys";
 import type { CameraMove } from "../dom/cameraKeys";
-import { listenForClicks } from "../dom/clicks";
+import { listenForClicks, restingMouse } from "../dom/clicks";
+import type { PointerPlace } from "../dom/dragging";
 import { listenForDrags } from "../dom/dragging";
 import { el } from "../dom/elements";
 import type { EngineFactory } from "./babylon/battleStage";
@@ -19,12 +20,19 @@ const PAN_SPEED = 14;
 const TURN_SPEED = 1.6;
 const ZOOM_SPEED = 1.2;
 
+/** A key pressed on the board, and whether Shift was held with it, or Ctrl, which is Command on a Mac. */
+export interface KeyPress {
+  readonly code: string;
+  readonly shift: boolean;
+  readonly ctrl: boolean;
+}
+
 /** What the player does on the board, beyond moving the camera; where it takes boxes, one is drawn with Shift held. */
 export interface BoardInput extends Partial<BoxInput> {
   /** A press that didn't drag, at these canvas pixels, with Shift held or not. */
   click(x: number, y: number, add: boolean): void;
-  /** A key the camera doesn't use was pressed on the board, with Shift held or not; true when it was used, so the page doesn't act on it too. */
-  key(code: string, shift: boolean): boolean;
+  /** A key the camera doesn't use was pressed on the board, or any with Ctrl; true when it was used, so the page doesn't act on it too. */
+  key(press: KeyPress): boolean;
   /** Keys that do something for as long as they are down, which the screen asks about (see `isHeld`). */
   readonly holdable: readonly string[];
 }
@@ -48,6 +56,7 @@ export class BattleViewport<Stage extends BoardStage> {
   private readonly meter = new FrameRateMeter();
   private readonly keys = new HeldKeys();
   private readonly hand: BoardHand;
+  private readonly mouse: () => PointerPlace | null;
   private readonly stopListening: readonly (() => void)[];
   private input: BoardInput | null = null;
 
@@ -64,6 +73,7 @@ export class BattleViewport<Stage extends BoardStage> {
     this.hand = new BoardHand(this.canvas, () => this.shown);
     const box = new PickBox(this.canvas, () => this.input);
     this.box = box.element;
+    this.mouse = restingMouse(this.canvas);
     listenForClicks(this.canvas, (event) => this.input?.click(event.offsetX, event.offsetY, event.shiftKey));
     const listening = new AbortController();
     (keysFrom ?? this.canvas).addEventListener("keydown", (event) => this.keyDown(event), { signal: listening.signal });
@@ -96,6 +106,11 @@ export class BattleViewport<Stage extends BoardStage> {
   /** Passes what the player does on the board to this input from now on. */
   attach(input: BoardInput): void {
     this.input = input;
+  }
+
+  /** What the player points at without pressing anything, in the canvas's pixels; null while they point at nothing on it. */
+  get pointedAt(): PointerPlace | null {
+    return this.mouse();
   }
 
   /** Whether this key, the camera's or one of the input's holdable ones, is down now. */
@@ -156,9 +171,12 @@ export class BattleViewport<Stage extends BoardStage> {
 
   /** A key that isn't one to hold is passed on, pressed on the board or while nothing on the page has the keys. */
   private keyDown(event: KeyboardEvent): void {
-    const { code, target, shiftKey, ctrlKey, metaKey } = event;
-    if ((target !== this.canvas && target !== this.canvas.ownerDocument.body) || ctrlKey || metaKey) return;
-    if (!movesCamera(code) && !this.input?.holdable.includes(code) && this.input?.key(code, shiftKey)) event.preventDefault();
+    const { code, target, shiftKey: shift, altKey, ctrlKey, metaKey } = event;
+    if (target !== this.canvas && target !== this.canvas.ownerDocument.body) return;
+    const ctrl = ctrlKey || metaKey;
+    // Ctrl with Alt is how Windows tells of AltGr, which types letters.
+    if (ctrl ? altKey : movesCamera(code) || this.input?.holdable.includes(code)) return;
+    if (this.input?.key({ code, shift, ctrl })) event.preventDefault();
   }
 }
 

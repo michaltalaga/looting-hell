@@ -35,6 +35,10 @@ const LIT_GROUND = 20_000;
 /** How many times as red as green and as blue a closed hex is at least when lit, which neither the brown ground nor the yellow light at the band's feet ever is, and pixels that must turn so. */
 const LIT_RED = 2.5;
 const LIT_CLOSED = 1_000;
+/** The border of the hex the mouse points at is nearly white with a touch of blue: how bright its green is at least, from 0 to 255. How far round the mouse it is looked for in the small window, in pixels, and how many of them must be its at least. */
+const BORDER_GREEN = 150;
+const ROUND_THE_MOUSE = 60;
+const BORDER_SHOWN = 40;
 /** How far from the middle of the board somebody the view has gone to may be, sideways, in pixels. */
 const NEAR_MIDDLE = 10;
 /** A box drawn round the first of the band and whoever stands beside them, from the tag over their head, and how far ahead of it they are sent, in pixels. */
@@ -283,6 +287,8 @@ test("in open country the band is walked about before anybody is met: by ones, b
   await expect(picked(page)).toHaveCount(1);
   await portraits.nth(1).click({ modifiers: ["Shift"] });
   await expect(picked(page)).toHaveCount(2);
+  await page.keyboard.press("Control+a");
+  await expect(picked(page)).toHaveCount(OPENING_BAND);
   await page.keyboard.down("Shift");
   await page.mouse.move(tag.x - BOX.aside, tag.y - BOX.above);
   await page.mouse.down();
@@ -450,6 +456,25 @@ test.describe("in a small window, which is drawn faster", () => {
     expect(after.green - before.green).toBeLessThan(LIT_GROUND / 10);
     expect(after.red - before.red).toBeLessThan(LIT_CLOSED / 2);
   });
+
+  for (const look of ["3d", "pixel-2"]) {
+    test(`the hex the mouse points at is marked, and no longer once the mouse is elsewhere (${look})`, async ({ page }) => {
+      await openTrial(page, `&look=${look}`);
+      await page.getByRole("button", { name: "Pause" }).click();
+      const spot = { x: SMALL_BOARD.x + SMALL_BOARD.width * 0.6, y: SMALL_BOARD.y + SMALL_BOARD.height * 0.25 };
+      const clip = { x: spot.x - ROUND_THE_MOUSE, y: spot.y - ROUND_THE_MOUSE, width: ROUND_THE_MOUSE * 2, height: ROUND_THE_MOUSE * 2 };
+      const borderShown = async () => {
+        await framesDrawn(page);
+        const picture = await page.screenshot({ clip, timeout: LAYOUT_ONLY.timeout });
+        return countPixels(page, picture, (red, green, blue) => green > BORDER_GREEN && green >= red && blue > green);
+      };
+      const before = await borderShown();
+      await page.mouse.move(spot.x, spot.y);
+      await expect.poll(borderShown, DRAWN).toBeGreaterThan(before + BORDER_SHOWN);
+      await page.getByRole("button", { name: "Go on" }).hover();
+      await expect.poll(borderShown, DRAWN).toBeLessThanOrEqual(before);
+    });
+  }
 
   test("a house is gone into by a click on its roof, which comes off while somebody is inside or left Alt is held", async ({ page }) => {
     await openTrial(page, "&place=open-country&mood=bright", HOUSE.seed);

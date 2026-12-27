@@ -1,6 +1,6 @@
 import type { Aim, TacticalBattle } from "../../../application/battle/tactics/tacticalBattle";
 import type { BattleHistoryModel } from "../../../application/battle/tactics/battleHistory";
-import type { TacticalIntent } from "../../../application/battle/tactics/tacticalIntent";
+import type { BoardIntent, TacticalIntent } from "../../../application/battle/tactics/tacticalIntent";
 import type { TacticalBanner, TacticalViewModel } from "../../../application/battle/tactics/tacticalModel";
 import type { TacticalView } from "../../../application/battle/tactics/tacticalView";
 import type { BattleFighter, BattleFighterId, BattleState } from "../../../domain/battle/battleState";
@@ -14,6 +14,7 @@ import { adminTools, forAdmin } from "../../dom/adminTools";
 import { SHOWS_MORE } from "../../dom/cameraKeys";
 import { actionButton, bareActionButton, el } from "../../dom/elements";
 import type { EngineFactory } from "../babylon/battleStage";
+import type { KeyPress } from "../battleViewport";
 import { BattleViewport, woundMeter } from "../battleViewport";
 import type { BoardLook } from "../boardLook";
 import type { GridStage } from "../boardStage";
@@ -29,6 +30,7 @@ import { StylePicker } from "../stylePicker";
 import { BattleHistoryTray } from "./battleHistoryTray";
 import { EndTray } from "./endTray";
 import { FighterPortraits } from "./fighterPortraits";
+import { WalkingSign } from "./walkingSign";
 import "../../dom/styles.css";
 import "../../dom/uiKit.css";
 import "../battleScreen.css";
@@ -69,6 +71,7 @@ export class TacticsScreen implements TacticalView {
   private stopListening: Unsubscribe | null = null;
   private opening: BattleOpening | null = null;
   private fightSign: FightSign | null = null;
+  private readonly walkingSign = new WalkingSign();
   private endingScript: EndingScript | null = null;
   private ending: BattleEnding | null = null;
   /** The last fighter to fall, for the ending to show; nobody once a side has left the field. */
@@ -87,9 +90,9 @@ export class TacticsScreen implements TacticalView {
       banner: el("div", { className: "tactics-banner-slot" }),
     };
     const { canvas, box, tags, frameRate } = this.viewport;
-    this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, box, tags, this.slots.bar, el("div", { className: "side-slot first" }, this.portraits.element), this.slots.hint, this.slots.banner, frameRate);
+    this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, box, tags, this.slots.bar, el("div", { className: "side-slot first" }, this.portraits.element), this.slots.hint, this.walkingSign.element, this.slots.banner, frameRate);
     root.append(this.element);
-    this.viewport.attach({ click: (x, y, add) => this.clickAt(x, y, add), canBox: () => this.scene?.battle.state.phase === "walking", boxed: (area) => this.pickWithin(area), key: (code, shift) => this.key(code, shift), holdable: [SHOWS_MORE] });
+    this.viewport.attach({ click: (x, y, add) => this.clickAt(x, y, add), canBox: () => this.scene?.battle.state.phase === "walking", boxed: (area) => this.pickWithin(area), key: (press) => this.key(press), holdable: [SHOWS_MORE] });
   }
 
   /** The board as drawn now. */
@@ -159,6 +162,7 @@ export class TacticsScreen implements TacticalView {
     this.stopListening?.();
     this.opening?.dispose();
     this.fightSign?.dispose();
+    this.walkingSign.dispose();
     this.ending?.dispose();
     this.viewport.dispose();
     this.element.remove();
@@ -181,8 +185,10 @@ export class TacticsScreen implements TacticalView {
     scene.follow?.(shown);
     const state = this.look.boardAs ? { ...shown, board: this.look.boardAs(shown.board) } : shown;
     this.viewport.stage.draw({ state, chosen: battle.selection, atRest: battle.atRest, bound: battle.bound, looksInside: this.viewport.isHeld(SHOWS_MORE) || this.ending !== null, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
-    this.viewport.stage.drawCells(scene.space, battle.highlights);
-    const { aims } = battle.highlights;
+    battle.considers(this.considered());
+    const { highlights } = battle;
+    this.viewport.stage.drawCells(scene.space, highlights);
+    const { aims } = highlights;
     const aimAt = (fighter: BattleFighter) => aims.find((aim) => aim.fighterId === fighter.id);
     const tagged = shown.fighters.filter((fighter) => battle.selection.has(fighter.id) || aimAt(fighter));
     this.viewport.placeTags(tagged, (fighter) => `${fighter.name} ${fighter.woundsLeft}/${fighter.wounds} ${oddsLabel(aimAt(fighter))}`, (fighter) => {
@@ -235,6 +241,8 @@ export class TacticsScreen implements TacticalView {
   private hear(event: TacticalSessionEvent): void {
     this.stage.announce(event);
     if (event.type === "fightBegan") this.fightSign?.show();
+    if (event.type === "fightEnded") this.walkingSign.show();
+    if (event.type === "fightBegan" || event.type === "battleWon" || event.type === "wentBack") this.walkingSign.takeDown();
     if (event.type === "battleWon" || event.type === "wentBack") this.fightSign?.takeDown();
     if (event.type === "fighterDown") this.lastFallen = event.fighterId;
     if (event.type === "retreated" || event.type === "wentBack") this.lastFallen = null;
@@ -300,15 +308,24 @@ export class TacticsScreen implements TacticalView {
 
   private readonly emit = (intent: TacticalIntent): void => this.scene?.battle.handle(intent);
 
-  /** A click on a fighter of the board picks it, with Shift beside those picked already; one on a door picks that, and anywhere else on the board the spot there. */
   private clickAt(x: number, y: number, add: boolean): void {
-    const scene = this.scene;
-    if (!scene) return;
-    const picked = this.viewport.stage.pick(x, y, this.viewport.width, this.viewport.height, scene.battle.shown.fighters);
-    if (!picked) return;
-    if ("fighterId" in picked) this.emit({ type: "pointAtFighter", fighterId: picked.fighterId, add });
-    else if ("doorId" in picked) this.emit({ type: "pointAtDoor", doorId: picked.doorId });
-    else this.emit({ type: "pointAtCell", at: picked.ground });
+    const pointing = this.pointingAt(x, y, add);
+    if (pointing) this.emit(pointing);
+  }
+
+  /** What the mouse rests on, so that the board shows where a click would send them; nothing while the battle opens or ends. */
+  private considered(): BoardIntent | null {
+    const mouse = this.opening || this.ending ? null : this.viewport.pointedAt;
+    return mouse && this.pointingAt(mouse.x, mouse.y);
+  }
+
+  /** Whoever points at a fighter of the board picks it, with Shift beside those picked already; at a door that, and anywhere else on the board the spot there. */
+  private pointingAt(x: number, y: number, add = false): BoardIntent | null {
+    const picked = this.scene && this.viewport.stage.pick(x, y, this.viewport.width, this.viewport.height, this.scene.battle.shown.fighters);
+    if (!picked) return null;
+    if ("fighterId" in picked) return { type: "pointAtFighter", fighterId: picked.fighterId, add };
+    if ("doorId" in picked) return { type: "pointAtDoor", doorId: picked.doorId };
+    return { type: "pointAtCell", at: picked.ground };
   }
 
   /** A box drawn on the board picks whoever of the player's has their middle in it. */
@@ -320,10 +337,11 @@ export class TacticsScreen implements TacticalView {
     this.emit({ type: "pickFighters", fighterIds: within.map(({ fighterId }) => fighterId) });
   }
 
-  /** Tab chooses the next fighter, with Shift the one before. Space stops time and has it go on while nobody fights; in a fight, Space or Enter ends the activation of the fighter acting. */
-  private key(code: string, shift: boolean): boolean {
-    if (code === "Tab") {
-      if (!this.opening && !this.ending) this.emit({ type: "nextFighter", back: shift });
+  /** Tab chooses the next fighter, with Shift the one before, and Ctrl and A picks everybody; any other key with Ctrl is the browser's. Space stops time and has it go on while nobody fights; in a fight, Space or Enter ends the activation of the fighter acting. */
+  private key({ code, shift, ctrl }: KeyPress): boolean {
+    if (ctrl && code !== "KeyA") return false;
+    if (ctrl || code === "Tab") {
+      if (!this.opening && !this.ending) this.emit(ctrl ? { type: "pickEverybody" } : { type: "nextFighter", back: shift });
       return true;
     }
     if (code !== "Enter" && code !== "Space") return false;
