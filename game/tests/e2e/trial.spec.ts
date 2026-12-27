@@ -473,7 +473,8 @@ async function expectToLightUp(page: Page, tag: Spot): Promise<Spot> {
     return light.getAttribute("class");
   }, DRAWN).toContain("pointed");
   const clip = (await light.boundingBox())!;
-  const brightness = async () => brightnessOf(page, await page.screenshot({ clip, timeout: LAYOUT_ONLY.timeout }));
+  // The tags of whoever stands by may lie over them, however they came to stand there.
+  const brightness = async () => brightnessOf(page, await page.screenshot({ clip, style: ".battle-tags { visibility: hidden; }", timeout: LAYOUT_ONLY.timeout }));
   const lit = await brightness();
   await button.hover();
   await expect(light).not.toHaveClass(/pointed/, DRAWN);
