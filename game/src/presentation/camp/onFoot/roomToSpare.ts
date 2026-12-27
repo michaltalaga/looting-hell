@@ -5,6 +5,8 @@ import type { GroundPoint } from "../road/ground";
 /** What nobody walks through: a line on the ground, such as a body lying there, or a point for somebody standing, and how near its middle one may come, in metres. */
 export interface Obstacle extends Line {
   readonly clear: number;
+  /** Whether it goes on past its ends, as far as anybody could go: there is no way round it. */
+  readonly isEndless?: boolean;
 }
 
 /** The ground is looked at in squares so large, in metres. */
@@ -24,14 +26,14 @@ export class RoomToSpare {
   private readonly near: number;
   private readonly spare: Float32Array;
 
-  /** `places`: those that have to be on it. It ends so many metres `round` them, or, with none given, past everything on it. */
+  /** `places`: those that have to be on it. It ends so many metres `round` them, or, with none given, past everything on it but what is endless. */
   constructor(places: readonly GroundPoint[], obstacles: readonly Obstacle[], round: number | null = null) {
     let [left, right, near, far] = [Infinity, -Infinity, Infinity, -Infinity];
     const takeIn = ({ x, z }: GroundPoint, reach: number) => {
       [left, right, near, far] = [Math.min(left, x - reach), Math.max(right, x + reach), Math.min(near, z - reach), Math.max(far, z + reach)];
     };
     for (const place of places) takeIn(place, round ?? PAST_ALL);
-    if (round === null) { for (const { from, to, clear } of obstacles) for (const end of [from, to]) takeIn(end, clear + PAST_ALL); }
+    if (round === null) { for (const { from, to, clear, isEndless } of obstacles) if (!isEndless) { for (const end of [from, to]) takeIn(end, clear + PAST_ALL); } }
     [this.left, this.near] = [left, near];
     this.columns = Math.ceil((right - left) / SQUARE) + 1;
     this.rows = Math.ceil((far - near) / SQUARE) + 1;

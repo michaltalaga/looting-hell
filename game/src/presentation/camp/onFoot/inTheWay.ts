@@ -78,14 +78,14 @@ interface Extent {
   readonly half: number;
 }
 
-/** The stream, which only the bridge leads over, and the bridge's walls. */
+/** The stream, which only the bridge leads over, however far one goes along it, and the bridge's walls. */
 export function theStream(): readonly Obstacle[] {
   const bankAt = (x: number): GroundPoint => ({ x, z: -fromStream({ x, z: 0 }) });
   return [1, -1].flatMap((side) => {
     const wall = (z: number) => ({ x: side * BRIDGE.half, z });
     return [
       { from: wall(STREAM.z - BRIDGE.long / 2), to: wall(STREAM.z + BRIDGE.long / 2), clear: BRIDGE.wall + PASSES },
-      ...STREAM_BENDS.slice(1).map((x, index) => ({ from: bankAt(side * (STREAM_BENDS[index] ?? x)), to: bankAt(side * x), clear: NEAR_STREAM })),
+      ...STREAM_BENDS.slice(1).map((x, index) => ({ from: bankAt(side * (STREAM_BENDS[index] ?? x)), to: bankAt(side * x), clear: NEAR_STREAM, isEndless: true })),
     ];
   });
 }

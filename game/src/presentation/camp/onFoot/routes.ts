@@ -37,6 +37,10 @@ export const BESIDE_GRAVE = 0.9;
 const STRAIGHT_TO_BED = 1.9;
 /** So far before that they wait until those before them have left the beds, in metres. */
 const BEFORE_BEDS = 4;
+/** Those who are carried go down the road this far behind each other, and wait as far behind each other, in metres. */
+export const BEHIND = APART + 3.4;
+/** Nobody waits with a stretcher on the bridge, nor so near to its ends that others can't get on or off it past them, in metres. */
+const OFF_THE_BRIDGE = 1.2;
 
 /** Those who come home on foot go in two files, so far to the sides of the road's middle, which is left to whoever leads them, and pass a place on it every so often, in metres. */
 const FILES = [0.55, -0.55] as const;
@@ -96,21 +100,29 @@ export function fetchedFrom(plan: RoadPlan, nth: number): Start {
   return { front, rear, isOnGround: true };
 }
 
-/** From the gate of Hell through that of the cemetery and up to a grave, head first. Whoever has others waiting before them waits so much further from the cemetery's gate, in metres. */
-export function wayToGrave(plan: RoadPlan, grave: GroundPoint, inTheWay: readonly Obstacle[], behind: number, { start = startOf(plan), gone }: From = {}): Route {
+/** From the gate of Hell through that of the cemetery and up to a grave, head first. They wait before the cemetery's gate, behind so many others. */
+export function wayToGrave(plan: RoadPlan, grave: GroundPoint, inTheWay: readonly Obstacle[], others: number, { start = startOf(plan), gone }: From = {}): Route {
   const gate = besideOf(CEMETERY_GATE, AT_THE_GATE);
   const lane = grave.x + BESIDE_GRAVE;
   const way = roomiest(downToTheCamp(plan, start), gate, inTheWay, [{ x: lane, z: gate.z }, { x: lane, z: grave.z + FROM_ITS_MIDDLE.front }], BEND.cemetery, gone);
-  return { way, from: APART, waitsAt: way.nearest(gate) - behind, aside: BESIDE_GRAVE, buries: true, takesUp: start.isOnGround };
+  return { way, from: APART, waitsAt: waitingIn(way, plan, way.nearest(gate), others), aside: BESIDE_GRAVE, buries: true, takesUp: start.isOnGround };
 }
 
-/** From the gate of Hell to where somebody's bed would be, head first from its foot. Whoever has others brought to their beds before them waits for that so far behind the first who waits, in metres; null for whoever needn't wait. */
-export function wayToBed(plan: RoadPlan, bed: Standing, inTheWay: readonly Obstacle[], behind: number | null, { start = startOf(plan), gone }: From = {}): Route {
+/** From the gate of Hell to where somebody's bed would be, head first from its foot. Whoever has others brought to their beds before them waits for that, behind so many others; null for whoever needn't wait. */
+export function wayToBed(plan: RoadPlan, bed: Standing, inTheWay: readonly Obstacle[], others: number | null, { start = startOf(plan), gone }: From = {}): Route {
   const feet = wayOf(bed.turn);
   const alongIt = (far: number): GroundPoint => ({ x: bed.x + feet.x * far, z: bed.z + feet.z * far });
   const foot = alongIt(FROM_ITS_MIDDLE.rear + STRAIGHT_TO_BED - LIES.aside);
   const way = roomiest(downToTheCamp(plan, start), foot, inTheWay, [alongIt(-FROM_ITS_MIDDLE.front - LIES.aside)], BEND.bed, gone);
-  return { way, from: APART, waitsAt: behind === null ? null : Math.max(APART, way.nearest(foot) - BEFORE_BEDS - behind), aside: 0, buries: false, takesUp: start.isOnGround };
+  return { way, from: APART, waitsAt: others === null ? null : waitingIn(way, plan, way.nearest(foot) - BEFORE_BEDS, others), aside: 0, buries: false, takesUp: start.isOnGround };
+}
+
+/** How far along their way somebody waits who has so many `others` waiting before them, the first of whom waits as far as this: one behind the other, and none on the bridge, as it is the only way over the stream and there is no room beside a stretcher for everybody. */
+function waitingIn(way: RoundedWay, { bridge }: RoadPlan, first: number, others: number): number {
+  const [on, off] = [1, -1].map((end) => way.nearest({ x: bridge.x, z: bridge.z + end * (BRIDGE.long / 2 + OFF_THE_BRIDGE) })) as [number, number];
+  const clearOfIt = (along: number) => (along > on && along - APART < off ? on : along);
+  const waits = Array.from({ length: others }).reduce<number>((along) => clearOfIt(along - BEHIND), clearOfIt(first));
+  return Math.max(APART, waits);
 }
 
 /**

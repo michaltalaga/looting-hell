@@ -63,6 +63,14 @@ describe("the way round what nobody walks through", () => {
     }
   });
 
+  it("squeezes through the one gap in a wall that is endless, and goes round the end of the same wall if it isn't", () => {
+    const gate = [standing(12, 2, 0.6), standing(13, 2, 0.6)];
+    const wayPast = (isEndless: boolean) => wayRound(FROM, TO, [...gate, { from: { x: -9, z: 2 }, to: { x: 11, z: 2 }, clear: 1.2, isEndless }, { from: { x: 14, z: 2 }, to: { x: 60, z: 2 }, clear: 1.2, isEndless }]);
+    const crossesAt = (way: readonly { readonly x: number; readonly z: number }[]) => way.findLast(({ z }) => z < 2)?.x;
+    expect(crossesAt(wayPast(true))).toBeGreaterThan(11);
+    expect(crossesAt(wayPast(false))).toBeLessThan(-9);
+  });
+
   it("goes through the least where there is no way at all", () => {
     const thin = [2, 3, 4];
     const ring = Array.from({ length: 24 }, (_, index) => standing(3 * Math.cos((index / 12) * Math.PI), 3 * Math.sin((index / 12) * Math.PI), thin.includes(index) ? 0.45 : 0.8));

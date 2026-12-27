@@ -15,7 +15,7 @@ import type { MarkerPaths } from "./gravestones";
 import { bedRoom } from "./inTheWay";
 import type { Left, Stance } from "./performer";
 import type { Start } from "./routes";
-import { BY_STRETCHER, fetchedFrom, LIE_IN_SIGHT, startOf, wayToBed, wayToGrave } from "./routes";
+import { BEHIND, BY_STRETCHER, fetchedFrom, LIE_IN_SIGHT, startOf, wayToBed, wayToGrave } from "./routes";
 import type { Takes, Track } from "./takingTurns";
 import { LOOKS, takesAlong, willMeet } from "./takingTurns";
 import type { Obstacle } from "./wayRound";
@@ -60,8 +60,6 @@ export interface HomecomingPaths {
 export const AT_ONCE = LIE_IN_SIGHT;
 /** How many hands it takes to bring so many home. */
 export const handsFor = (brought: number): number => 2 * Math.min(brought, AT_ONCE);
-/** Those who are carried go down the road this far behind each other, and wait as far behind each other before the cemetery, in metres. */
-const BEHIND = APART + 3.4;
 /** Where the priest stands beside a grave to bless it, and how long that takes, in seconds. */
 const BLESSING = { at: { x: 1.0, out: -0.1, turn: -90 }, takes: 6.6 } as const;
 /** Those with a stretcher stop for whoever is to come too near to them within so many looks from now: longer than they take to stop, or to get all of the stretcher across somebody's way from where they stand. */
@@ -327,8 +325,7 @@ export class Homecoming {
     const from = { start: this.startFor(comer), gone };
     const around = this.paths.inTheWayOf(brought.id);
     const inLine = this.boundLike(comer, index).filter((other) => !this.isHome(other)).length;
-    const behind = Math.max(0, inLine - 1) * BEHIND;
-    return "grave" in brought ? wayToGrave(plan, graveOf(brought.grave), around, behind, from) : wayToBed(plan, brought.bed, around, inLine > 0 ? behind : null, from);
+    return "grave" in brought ? wayToGrave(plan, graveOf(brought.grave), around, Math.max(0, inLine - 1), from) : wayToBed(plan, brought.bed, around, inLine > 0 ? inLine - 1 : null, from);
   }
 
   /** Whether it is somebody's turn to go down the road: everybody who walks home is out of the gate of Hell and past where they start, and those who go before them are far enough ahead of there. */
