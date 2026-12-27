@@ -5,6 +5,7 @@ import type { Rest } from "../lyingDown";
 import { Arm } from "./arm";
 import type { Bend } from "./arm";
 import { BodySurface } from "./bodySurface";
+import { beyondReach } from "./largeHands";
 import { OtherHand } from "./otherHand";
 import type { Holding } from "./otherHand";
 import { movedBy, skinOf } from "./skin";
@@ -29,6 +30,9 @@ const THEIRS = 0.65;
 /** A hand this near to the line of what the other one holds holds it too; one this far off doesn't, in metres. */
 const HOLDS_TOO = 0.04;
 const HOLDS_NOT = 0.1;
+/** An arrow lies on a bow while it goes by this near to the hand that holds that bow, above it, and doesn't this far from it, in metres. */
+const LIES_ON = 0.07;
+const LIES_BESIDE = 0.12;
 /** Arms are folded once each wrist is this far past the other, and no further from it than this; this far off they aren't, in metres. */
 const FOLDED_PAST = 0.05;
 const FOLDED_NEAR = 0.2;
@@ -50,6 +54,8 @@ interface Measured {
   readonly hand: TransformNode;
   /** The middle of its closed hand, in the hand's own axes. */
   readonly fist: Vector3;
+  /** How much further that is than moves have it, in the same axes. */
+  readonly beyond: Vector3;
   /** Where what it holds is, which may slide through the hand or fall out of it. */
   readonly holds: TransformNode;
 }
@@ -70,13 +76,24 @@ export function elbowRoomOf(skeleton: Skeleton, meshes: readonly AbstractMesh[])
   return (rest) => {
     otherHand.letBack();
     for (const { arm } of arms) arm.letBack();
+    // Folded arms stay as far past each other as moves have them, however large their hands are.
+    const folded = foldedBy(arms.map(({ arm }) => arm.held), arms.map(({ arm }) => arm.shoulder));
+    for (const each of arms) drawIn(each, 1 - folded);
     surface.bend();
     const [before, places] = [arms.map(holdingOf), arms.map(({ holds }) => holds.getAbsolutePosition().clone())];
-    if (makeRoom(arms, (place, thick) => outOf(rest, place, thick, surface.push(place, thick)))) otherHand.follow(before, places, arms.map(holdingOf));
+    if (makeRoom(arms, folded, (place, thick) => outOf(rest, place, thick, surface.push(place, thick)))) otherHand.follow(before, places, arms.map(holdingOf));
   };
 }
 
-const holdingOf = ({ hand, fist, holds }: Measured): Holding => ({ fist: Vector3.TransformCoordinates(fist, hand.getWorldMatrix()), holds });
+/** Brings a hand larger than moves have it nearer, all or a share of what it takes for the middle of it to be where they have it: on what it holds. */
+function drawIn({ arm, hand, beyond }: Measured, share: number): void {
+  if (beyond.lengthSquared() * share === 0) return;
+  const { elbow, wrist } = arm.held;
+  arm.bendTo(arm.within({ elbow, wrist: wrist.subtract(Vector3.TransformNormal(beyond, hand.getWorldMatrix()).scaleInPlace(share)) }));
+}
+
+const fistOf = ({ hand, fist }: Measured): Vector3 => Vector3.TransformCoordinates(fist, hand.getWorldMatrix());
+const holdingOf = (arm: Measured): Holding => ({ fist: fistOf(arm), holds: arm.holds });
 
 /** One of a body's arms, measured as it is modelled; null for a body that has none. */
 function armOf(skeleton: Skeleton, skin: readonly SkinPoint[], side: string): Measured | null {
@@ -88,11 +105,13 @@ function armOf(skeleton: Skeleton, skin: readonly SkinPoint[], side: string): Me
   const [upper, lower, hand, socket] = [boneOf("upperarm"), boneOf("lowerarm"), boneOf("hand"), boneOf("socket_hand")];
   if (!upper || !lower || !hand || !socket) return null;
   const movedMostlyBy = (bones: RegExp) => skin.filter((point) => movedBy(point, bones) >= THEIRS).map(({ at }) => at);
+  const fist = Vector3.TransformCoordinates(socket.at, hand.toBone);
   const [sleeve, palm] = [movedMostlyBy(new RegExp(`^(upperarm|lowerarm|hand)_${side}$`)), movedMostlyBy(new RegExp(`^hand_${side}$`))];
   return {
     arm: new Arm(upper.node, lower.node, hand.node),
     hand: hand.node,
-    fist: Vector3.TransformCoordinates(socket.at, hand.toBone),
+    fist,
+    beyond: beyondReach(hand.node, fist),
     holds: socket.node,
     thick: {
       upper: UPPER_ARM.map((share) => thickAt(sleeve, upper.at, lower.at, share)),
@@ -111,22 +130,23 @@ function outOf({ high, share }: Rest, place: Vector3, thick: number, push: Vecto
   return new Vector3(push.x, push.y + Math.max(0, inIt) * share, push.z);
 }
 
-/** Moves arms out of the body, a little further as long as any part of them is in it, and says whether any had to go. */
-function makeRoom(arms: readonly Measured[], push: Push): boolean {
+/** Moves arms, folded this far, out of the body, a little further as long as any part of them is in it, and says whether any had to go. Folded arms go as one, or one would go through the other. */
+function makeRoom(arms: readonly Measured[], folded: number, push: Push): boolean {
   const before = arms.map(({ arm }) => arm.held);
   const fists = arms.map(({ hand, fist }) => Vector3.TransformNormal(fist, hand.getWorldMatrix()));
-  const together = holdTogether(arms);
-  // Folded arms go as one, too, or one would go through the other.
-  const folded = foldedBy(before, arms.map(({ arm }) => arm.shoulder));
+  const { way: drawnAlong, share: drawn } = drawnBow(arms);
+  const together = Math.max(holdTogether(arms), drawn);
   let bends = before;
   let moved = false;
   for (let tries = 0; tries < TRIES; tries += 1) {
     const last = bends;
     const pushes = arms.map(({ arm, thick }, index) => pushOn(arm.shoulder, last[index] as Bend, fists[index] as Vector3, thick, push, folded));
     const shared = blend(pushes.map(({ wrist }) => wrist));
+    // A bow is drawn as far as it was.
+    const kept = (out: Vector3) => out.subtract(drawnAlong.scale(Vector3.Dot(out, drawnAlong) * drawn));
     const next = arms.map(({ arm }, index) => {
       const [bend, push] = [last[index] as Bend, pushes[index] as Bend];
-      return arm.within({ elbow: bend.elbow.add(push.elbow), wrist: bend.wrist.add(Vector3.Lerp(push.wrist, shared, Math.max(together, folded))) }, 1 - folded * (1 - BENT));
+      return arm.within({ elbow: bend.elbow.add(push.elbow), wrist: bend.wrist.add(kept(Vector3.Lerp(push.wrist, shared, Math.max(together, folded)))) }, 1 - folded * (1 - BENT));
     });
     if (next.every((bend, index) => apart(bend, last[index] as Bend) < LITTLE)) break;
     bends = next;
@@ -172,11 +192,23 @@ function holdTogether([right, left]: readonly Measured[]): number {
   if (!right || !left) return 0;
   const held = right.holds.getWorldMatrix();
   const along = Vector3.TransformNormal(Vector3.Up(), held).normalize();
-  const off = Math.max(...[right, left].map(({ hand, fist }) => {
-    const to = Vector3.TransformCoordinates(fist, hand.getWorldMatrix()).subtractInPlace(held.getTranslation());
+  const off = Math.max(...[right, left].map((arm) => {
+    const to = fistOf(arm).subtractInPlace(held.getTranslation());
     return to.subtract(along.scale(Vector3.Dot(to, along))).length();
   }));
   return shareOf(off, HOLDS_NOT, HOLDS_TOO);
+}
+
+/** Which way an arrow points that one hand holds and that lies on the bow in the other one, and how far it does, from 0 to 1. Each of the two hangs from the bone of the hand that doesn't hold it. */
+function drawnBow([right, left]: readonly Measured[]): { readonly way: Vector3; readonly share: number } {
+  if (!right || !left) return { way: Vector3.Zero(), share: 0 };
+  const [shoots, holds] = [right, left].map(fistOf) as [Vector3, Vector3];
+  const [bow, arrow] = [right.holds.getAbsolutePosition(), left.holds];
+  const way = Vector3.TransformNormal(Vector3.Up(), arrow.getWorldMatrix()).normalize();
+  const to = holds.subtract(arrow.getAbsolutePosition());
+  const beside = to.subtract(way.scale(Vector3.Dot(to, way))).length();
+  const isThere = shareOf(Vector3.Distance(arrow.getAbsolutePosition(), shoots), HOLDS_NOT, HOLDS_TOO) * shareOf(Vector3.Distance(bow, holds), HOLDS_NOT, HOLDS_TOO);
+  return { way, share: isThere * shareOf(beside, LIES_BESIDE, LIES_ON) };
 }
 
 /** How far the arms are folded, from 0 to 1: each wrist past the other one, and near it. */

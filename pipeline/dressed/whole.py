@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from glb import Glb, GlbWriter
-from moves import HELD, TRAVELLING, on_the_spot, write_clip
+from moves import ALL_KEYS_A_SECOND, HELD, TRAVELLING, on_the_spot, write_clip
 from outfit import COLOUR, GLOW, NORMAL, SURFACE, Injury, Layer, Outfit
 from sheet import Cell, laid_out, sheet_of
 from skeleton import Skeleton
@@ -16,8 +16,7 @@ from stumps import Shortened, shortened
 
 MESH = "fighter"
 QUALITY = {COLOUR: 88, NORMAL: 86, SURFACE: 80, GLOW: 85}
-KEYS_A_SECOND = 30
-"""Keys a second kept of each clip: as many as the battle shows."""
+KEYS_A_SECOND = ALL_KEYS_A_SECOND
 CALM, CALM_KEYS_A_SECOND = "idle", 10
 """What the moves of standing about are called from the start of their names, and how many keys a second are enough for them, as nothing in them is quick."""
 SHARES = 65535

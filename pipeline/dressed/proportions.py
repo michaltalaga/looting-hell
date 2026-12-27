@@ -1,5 +1,6 @@
 """A figure's proportions for a size of a few dozen pixels: a bigger head that looks up at the camera, bigger hands and
-feet. What such a bone moves grows with it, so hats, hair and gloves still fit."""
+feet. What such a bone moves grows with it, so hats, hair and gloves still fit. Moves are made for hands as they were, so
+hands say in the model how much they have grown, and the game keeps them where a move has them: on what they hold."""
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -30,9 +31,12 @@ class Growth:
 
 
 HANDS, FEET = 1.3, 1.2
+HAND = "hand_"
+GROWN_BY = "grown"
+"""What a hand's bone says in its glTF extras: how many times as large it is as moves have it (the game knows it by the same: `src/presentation/battle/babylon/arms/largeHands.ts`)."""
 GROWN = [
     Growth("head", 1.42, 1.42, 20),
-    *(Growth(f"hand_{side}", HANDS, HANDS) for side in "lr"),
+    *(Growth(f"{HAND}{side}", HANDS, HANDS) for side in "lr"),
     # Feet grow along the ground alone, or they would sink in it.
     *(Growth(f"foot_{side}", FEET, 1.0) for side in "lr"),
 ]
@@ -45,7 +49,8 @@ def grown(skeleton: Skeleton, layers: list[Layer], growths: Sequence[Growth] = G
     for growth in (growth for growth in growths if growth.bone in skeleton.names):
         moves[list(skeleton.under(growth.bone))] = growth.about(skeleton.place_of(skeleton.names.index(growth.bone))[:3, 3])
     shaped = [replace(layer, points=moved(layer.points, 1.0, layer, moves), normals=unit(moved(layer.normals, 0.0, layer, moves))) for layer in layers]
-    return skeleton.shifted([matrix @ skeleton.place_of(joint)[:, 3] for joint, matrix in enumerate(moves)]), shaped
+    hands = {growth.bone: {GROWN_BY: growth.high} for growth in growths if growth.bone.startswith(HAND)}
+    return skeleton.shifted([matrix @ skeleton.place_of(joint)[:, 3] for joint, matrix in enumerate(moves)]).noting(hands), shaped
 
 
 def moved(vectors: np.ndarray, whole: float, layer: Layer, moves: np.ndarray) -> np.ndarray:

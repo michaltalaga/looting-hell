@@ -12,7 +12,8 @@ import { GROUND_IN_VIEW } from "../storeysInView";
 import { fractionOf } from "../fraction";
 import { TURN_SPEED, turnedToward } from "../turning";
 import type { BakedBody, ClipRows } from "./bakedBody";
-import { showing, UNTINTED } from "./bakedBody";
+import { UNTINTED } from "./bakedBody";
+import { showing } from "./bakedRows";
 import { bodyPointsOf } from "./bodyPoints";
 import type { FighterDress } from "./crowdModels";
 import { CrowdModels } from "./crowdModels";
@@ -25,6 +26,7 @@ import type { HeldModel } from "./heldModel";
 import type { InstanceBatch } from "./instanceBatch";
 import { InstanceBatches } from "./instanceBatches";
 import type { ModelLibrary } from "./modelLibrary";
+import type { Pulled } from "./shots/bowstring";
 import { Flights } from "./shots/flights";
 import type { Loosed } from "./shots/loosed";
 import { mouthOf } from "./shots/loosed";
@@ -288,11 +290,12 @@ export class FighterCrowd {
     });
   }
 
-  /** Draws something held or shot here, its meshes placed in it as made unless said otherwise. */
-  private drawThing(model: HeldModel | null, placed: Matrix, places?: readonly Matrix[]): void {
+  /** Draws something held or shot here, its meshes as made unless its string is pulled. */
+  private drawThing(model: HeldModel | null, placed: Matrix, pulled?: readonly Pulled[]): void {
     for (const [index, { mesh, local, worldInverse }] of (model?.meshes ?? []).entries()) {
-      (places?.[index] ?? local).multiplyToRef(placed, this.scratch.product);
-      this.batch(mesh, false).add(this.scratch.product.multiply(worldInverse));
+      const { place, bend } = pulled?.[index] ?? { place: local, bend: 0 };
+      place.multiplyToRef(placed, this.scratch.product);
+      this.batch(mesh, false).add(this.scratch.product.multiply(worldInverse), undefined, showing(bend));
     }
   }
 
@@ -354,13 +357,13 @@ export class FighterCrowd {
   /** How far toward the one it strikes a fighter stands, or back from it, so that what it holds lands there; it is back on its spot by the strike's end. */
   private strikingStep(shown: Shown, fighter: BattleFighter, reach: Reach, row: number, { timeLeft, elapsed }: { readonly timeLeft: number; readonly elapsed: number }): number {
     const distance = Math.hypot(fighter.facing.x, fighter.facing.z);
-    const smooth = steppedOn(shown.step, stepToStrike(distance, reach.furthest), timeLeft, elapsed);
+    const smooth = steppedOn(shown.step, stepToStrike(distance, reach.furthest, fighter.blow?.shot !== undefined), timeLeft, elapsed);
     // However long a weapon is and however soon it swings, it never comes out behind the target.
     return Math.min(smooth, furthestStep(distance, reach.byRow[row] ?? 0));
   }
 
-  private batch(mesh: Mesh, animated: boolean): InstanceBatch {
-    return this.batches.of(mesh, { colours: animated, settings: animated });
+  private batch(mesh: Mesh, coloured: boolean): InstanceBatch {
+    return this.batches.of(mesh, { colours: coloured });
   }
 }
 

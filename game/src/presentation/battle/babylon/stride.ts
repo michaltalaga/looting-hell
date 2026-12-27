@@ -1,4 +1,4 @@
-import { BAKE_FPS } from "./bakedBody";
+import { BAKE_FPS } from "./bakedRows";
 import type { BakedBody, ClipRows } from "./bakedBody";
 
 /** Rows a second of a clip that takes a body along its way, twice as fine as the rest: a foot on the ground is seen to slip by up to a row. */

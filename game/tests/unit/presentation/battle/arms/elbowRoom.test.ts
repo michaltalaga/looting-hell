@@ -104,6 +104,48 @@ describe("room for a body's arms", () => {
     expect(between().equalsWithEpsilon(apart, 0.01)).toBe(true);
   });
 
+  it("moves both hands alike that draw a bow, but never along the arrow, so that it is drawn as far", () => {
+    build(STOUT);
+    // Both elbows are bent, so that the hands can go further from the shoulders.
+    for (const [side, forward, across] of [["r", 0.1, 0.1], ["l", 0.3, 0.1]] as const) {
+      turn(side, forward, across);
+      body.nodes.get(`lowerarm_${side}`)!.rotationQuaternion = Quaternion.RotationYawPitchRoll(0, -0.7, 0);
+    }
+    body.place();
+    const [shoots, holds] = [placeOf("socket_hand_r"), placeOf("socket_hand_l")];
+    const drawn = holds.subtract(shoots);
+    // The bow hangs from the right hand's bone and is in the left hand, the arrow the other way round, pointing at the bow.
+    const [bow, arrow] = [body.nodes.get("socket_hand_r")!, body.nodes.get("socket_hand_l")!];
+    bow.setAbsolutePosition(holds);
+    arrow.setAbsolutePosition(shoots);
+    const world = Quaternion.FromUnitVectorsToRef(Vector3.Up(), drawn.normalizeToNew(), new Quaternion());
+    arrow.rotationQuaternion = Quaternion.Inverse(body.nodes.get("hand_l")!.absoluteRotationQuaternion).multiply(world);
+    for (const each of [bow, arrow]) each.computeWorldMatrix(true);
+    const hands = ["hand_r", "hand_l"].map(placeOf);
+    elbowRoomOf(body.skeleton, body.meshes)(ON_THEIR_FEET);
+    const [right, left] = ["hand_r", "hand_l"].map((name, index) => placeOf(name).subtract(hands[index]!)) as [Vector3, Vector3];
+    expect(right.length()).toBeGreaterThan(NEARLY);
+    expect(left.equalsWithEpsilon(right, 0.01)).toBe(true);
+    expect(Math.abs(Vector3.Dot(right, drawn.normalizeToNew()))).toBeLessThan(0.01);
+    // What each of them holds is still in it.
+    expect(placeOf("socket_hand_r").equalsWithEpsilon(holds.add(left), 0.01)).toBe(true);
+    expect(placeOf("socket_hand_l").equalsWithEpsilon(shoots.add(right), 0.01)).toBe(true);
+  });
+
+  it("draws hands that are larger than a move takes them for back, so that their middle is where it has it", () => {
+    build(SLIM);
+    turn("r", 0.8);
+    turn("l", 1.2);
+    const [wrists, middles] = [["hand_r", "hand_l"].map(placeOf), ["socket_hand_r", "socket_hand_l"].map(placeOf)];
+    for (const side of ["r", "l"]) body.nodes.get(`hand_${side}`)!.metadata = { gltf: { extras: { grown: 1.25 } } };
+    const makeRoom = elbowRoomOf(body.skeleton, body.meshes);
+    // However often it is asked: a hand goes back once.
+    for (let time = 0; time < 2; time += 1) {
+      makeRoom(ON_THEIR_FEET);
+      for (const [index, name] of ["socket_hand_r", "socket_hand_l"].entries()) expect(placeOf(name).equalsWithEpsilon(Vector3.Lerp(wrists[index]!, middles[index]!, 1 / 1.25), 1e-3)).toBe(true);
+    }
+  });
+
   it("keeps what hangs from one hand's bone in the other hand, where that one holds it", () => {
     build(STOUT);
     const socket = body.nodes.get("socket_hand_r")!;
