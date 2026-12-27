@@ -9,6 +9,17 @@ const KIND_STEP = 40 / 255;
 /** The alpha that says a point is of this kind. */
 export const alphaOf = (kind: PixelKind): string => (kind * KIND_STEP).toFixed(4);
 
+/** An art pixel's depth, in metres, and its kind share one number: the kind counts these. */
+export const KIND_WORTH = 1024;
+/** Defines `kindOf` and `depthOf` an art pixel. */
+export const ART_GLSL = `
+int kindOf(vec4 art) { return int(art.a / ${KIND_WORTH.toFixed(1)}); }
+float depthOf(vec4 art) { return mod(art.a, ${KIND_WORTH.toFixed(1)}); }`;
+/** A shadow's points along an art pixel's side: its edge needs no more. */
+export const SHADOW_ACROSS = 2;
+/** A shadow lies on what an art pixel shows if that is no further from it than this, in metres, before or behind it, and than the ground an art pixel covers; else it lies on other ground, out of sight behind a rise. */
+const ON_WHAT_SHOWS = 0.8;
+
 /** Most lamps that light the board at once; the nearest to the camera's aim get a place. */
 export const MOST_LAMPS = 12;
 
@@ -151,20 +162,29 @@ void main() {
   gl_Position = viewProjection * at;
 }`;
 
-/** Things pressed flat onto the ground along the light, however it lies: their shadows. What of them is under the ground throws none. */
+/** Things pressed flat onto the ground along the light, however it lies: their shadows. What of them is under the ground throws none, and what falls on ground that is out of sight isn't seen. */
 export const PRESSED_VERTEX = `${WORLD_VERTEX}
 uniform vec2 slant;
+uniform mat4 view;
 varying float vAbove;
+varying float vDeep;
 ${LAND_GLSL}
 void main() {
   ${TO_WORLD}
   vAbove = at.y - landAt(at.xz);
   at.xz += slant * max(vAbove, 0.0);
   at.y = landAt(at.xz);
+  vDeep = (view * at).z;
   gl_Position = viewProjection * at;
 }`;
 export const PRESSED_FRAGMENT = `varying float vAbove;
+varying float vDeep;
+uniform sampler2D art;
+${ART_GLSL}
 void main() {
   if (vAbove < 0.0) discard;
+  vec4 shown = texelFetch(art, ivec2(gl_FragCoord.xy) / ${SHADOW_ACROSS}, 0);
+  float covered = fwidth(vDeep) * ${SHADOW_ACROSS.toFixed(1)};
+  if (abs(depthOf(shown) - vDeep) > ${ON_WHAT_SHOWS.toFixed(2)} + covered) discard;
   gl_FragColor = vec4(1.0);
 }`;

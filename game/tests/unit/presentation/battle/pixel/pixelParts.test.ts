@@ -8,7 +8,7 @@ import { eyeColumns, eyeParts } from "../../../../../src/presentation/battle/bab
 import { coverOf, COVERS } from "../../../../../src/presentation/battle/babylon/groundCover";
 import type { PixelLens } from "../../../../../src/presentation/battle/babylon/pixel/pixelLens";
 import { FLAT, PERSPECTIVE, perspectiveFrom } from "../../../../../src/presentation/battle/babylon/pixel/pixelLens";
-import { PixelLight } from "../../../../../src/presentation/battle/babylon/pixel/pixelLight";
+import { PixelLight, sunFor } from "../../../../../src/presentation/battle/babylon/pixel/pixelLight";
 import { PixelTile, SHINING, TILE_SIZE } from "../../../../../src/presentation/battle/babylon/pixel/pixelTile";
 import { CLIFF_TILES, COVER_TILES, SURFACE_TILES } from "../../../../../src/presentation/battle/babylon/pixel/pixelTiles";
 import { HexSpace } from "../../../../../src/rules/battle/hexSpace";
@@ -288,13 +288,21 @@ describe("the pixel camera", () => {
 });
 
 describe("the pixel light", () => {
-  it("throws shadows to the same side of the picture whichever way the camera looks", () => {
-    const light = new PixelLight();
-    const acrossPicture = (yaw: number) => {
-      light.follow(yaw, { x: 0, z: 0 });
-      return light.slant.x * Math.cos(yaw) - light.slant.y * Math.sin(yaw);
-    };
-    expect(acrossPicture(0)).toBeGreaterThan(0);
-    expect(acrossPicture(2)).toBeCloseTo(acrossPicture(0), 5);
+  /** Where a spot lies for a viewer who looks this way: how far to their right and how far ahead. */
+  const seenBy = (yaw: number, { x, z }: { readonly x: number; readonly z: number }) => ({ right: x * Math.cos(yaw) - z * Math.sin(yaw), ahead: x * Math.sin(yaw) + z * Math.cos(yaw) });
+
+  it("has the sun on the left of whoever a view opens for, high and behind them, whichever way they look", () => {
+    for (const yaw of [0, 0.7, -2, Math.PI]) {
+      const sun = sunFor(yaw);
+      const { right, ahead } = seenBy(yaw, sun);
+      expect([right < 0, sun.y > 0, ahead < 0]).toEqual([true, true, true]);
+    }
+  });
+
+  it("throws shadows away from the sun, further the lower it stands", () => {
+    const [low, high] = [new PixelLight(new Vector3(-2, 1, 1)), new PixelLight(new Vector3(-2, 3, 1))];
+    for (const { slant } of [low, high]) expect(slant.x / slant.y).toBeCloseTo(-2, 5);
+    expect(low.slant.x).toBeGreaterThan(high.slant.x);
+    expect(high.slant.x).toBeGreaterThan(0);
   });
 });

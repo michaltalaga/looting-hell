@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { InternalTexture, InternalTextureSource, NullEngine } from "@babylonjs/core";
 import type { Mesh, Scene } from "@babylonjs/core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TacticalHighlights } from "../../../../../src/application/battle/tactics/tacticalBattle";
 import type { BattleFighter, BattleState } from "../../../../../src/domain/battle/battleState";
 import type { Board } from "../../../../../src/domain/battle/board";
@@ -233,6 +233,28 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     expect(camera()["goal"]).toBeNull();
     stage.draw(frameOf([near, far], BOARD, ["near"]));
     expect(camera()["goal"]).toEqual(near.at);
+  });
+
+  it("keeps the sun and its shadows where they are while the camera turns", async () => {
+    await show(frameOf([]));
+    const { light } = stage["canvas"];
+    const { yaw } = camera();
+    const [sun, slant] = [light.sun.clone(), light.slant.clone()];
+    stage.turn(2);
+    await show(frameOf([]));
+    expect(camera().yaw).not.toBeCloseTo(yaw, 1);
+    expect([light.sun, light.slant]).toEqual([sun, slant]);
+  });
+
+  it("knows what each art pixel shows before it draws the shadows, as they lie on that alone", async () => {
+    await show(frameOf([]));
+    const picture = stage["canvas"]["picture"];
+    const order: string[] = [];
+    picture["targets"]?.shadows.onBeforeRenderObservable.add(() => order.push("shadows"));
+    const render = vi.spyOn(picture["renderer"], "render").mockImplementation((_pass, into) => void order.push((into as { readonly name?: string } | undefined)?.name ?? "page"));
+    stage.render();
+    render.mockRestore();
+    expect(order.slice(0, 2)).toEqual(["pixel art", "shadows"]);
   });
 
   it("zooms within limits", async () => {

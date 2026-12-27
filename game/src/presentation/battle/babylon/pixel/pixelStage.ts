@@ -23,6 +23,7 @@ import { SceneryView } from "../sceneryView";
 import { HELL_BEYOND } from "./pixelBeyond";
 import { PixelBlood } from "./pixelBlood";
 import type { PixelCamera } from "./pixelCamera";
+import { START_YAW } from "./pixelCamera";
 import type { PageSpot, PixelView } from "./pixelCanvas";
 import { PixelCanvas } from "./pixelCanvas";
 import { faceInPose } from "./pixelFace";
@@ -30,6 +31,7 @@ import { PixelFires } from "./pixelFires";
 import { PixelFootPools } from "./pixelFootPools";
 import { PixelGround } from "./pixelGround";
 import { NEAREST } from "./pixelLens";
+import { sunFor } from "./pixelLight";
 
 /** On a board not seen before: page pixels to a metre at the start, and how far ahead of the middle of the player's set-up zone the camera aims, in metres. */
 const OPENING_DENSITY = 26;
@@ -76,7 +78,7 @@ export class PixelStage implements GridStage {
     this.engine = engine;
     this.sights = sights;
     this.scene = new Scene(engine);
-    this.canvas = new PixelCanvas(this.scene, view, HELL_BEYOND);
+    this.canvas = new PixelCanvas(this.scene, view, HELL_BEYOND, sunFor(START_YAW));
     const { camera, materials } = this.canvas;
     this.camera = camera;
     this.ground = new PixelGround(this.scene, materials);
@@ -110,7 +112,7 @@ export class PixelStage implements GridStage {
     this.footPools.draw(this.footLights.follow(frame, seconds));
     this.follow(state.fighters, frame.chosen);
     this.placeCamera(state.board, seconds);
-    this.canvas.light.follow(this.camera.yaw, this.camera.target);
+    this.canvas.light.lightNear(this.camera.target);
     this.fires.draw(this.camera);
     this.spatter.step(seconds, state.board);
     this.blood.draw(this.spatter, this.camera);

@@ -8,6 +8,7 @@ import { PixelFires } from "../../battle/babylon/pixel/pixelFires";
 import { perspectiveFrom } from "../../battle/babylon/pixel/pixelLens";
 import { PixelMarks } from "../../battle/babylon/pixel/pixelMarks";
 import type { BandDrawn } from "./campBand";
+import { SUNLIGHT } from "./campDrawing";
 import type { CampDrawing, CampDrawingMaker, CampDress, CampPlace, Ringed, Shaft, Spotlight, Vapour } from "./campDrawing";
 import type { Opening } from "./groundOpenings";
 import { LightShaft } from "./lightShaft";
@@ -59,7 +60,7 @@ class PixelCamp implements CampDrawing {
   constructor(scene: Scene, { plan, lamp, throat, viewer, daylight = 1 }: CampPlace, pixelSize: number) {
     this.scene = scene;
     this.viewer = viewer;
-    this.canvas = new PixelCanvas(scene, { pixelSize, lens: perspectiveFrom(viewer.minZ, () => viewer.fov) }, HELL_BEYOND);
+    this.canvas = new PixelCanvas(scene, { pixelSize, lens: perspectiveFrom(viewer.minZ, () => viewer.fov) }, HELL_BEYOND, SUNLIGHT.negate());
     const { materials } = this.canvas;
     ({ fighters: this.fighters, still: this.still, paper: this.paper } = pixelDress(this.canvas));
     materials.lieOn(landOf(plan));

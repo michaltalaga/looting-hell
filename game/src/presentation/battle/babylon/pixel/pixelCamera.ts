@@ -7,7 +7,7 @@ import type { PixelLens } from "./pixelLens";
 /** How steeply it looks down at the start, in radians. */
 const START_PITCH = 0.62;
 /** Which way it looks at the start: up the board, a little across, so hexes and houses show two sides. */
-const START_YAW = -0.42;
+export const START_YAW = -0.42;
 /** How much of the way to where it glides is left after a second. */
 const GLIDE_LEFT = 0.004;
 /** Nearer than this to where it glides, in metres, it has arrived. */

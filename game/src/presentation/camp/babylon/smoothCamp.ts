@@ -6,6 +6,7 @@ import { gradePicture, GRIM_GRADE } from "../../battle/babylon/atmosphere/pictur
 import { softSpot } from "../../battle/babylon/atmosphere/softSpots";
 import type { FighterLight } from "../../battle/babylon/fighterLight";
 import { fillAir } from "./campAir";
+import { SUNLIGHT } from "./campDrawing";
 import type { CampDrawing, CampDrawingMaker, CampDress, CampPlace, Ringed, Shaft, Spotlight, Vapour } from "./campDrawing";
 import type { OpenableGround, Opening } from "./groundOpenings";
 import type { LightShaft } from "./lightShaft";
@@ -18,9 +19,9 @@ import type { SmoothStyle } from "./smoothDress";
 import { smoothDress } from "./smoothDress";
 import { softVapour, VapourSheet } from "./vapour";
 
-/** The light: a cold sky, a low sun behind the viewer's shoulder, the fire in the gate and the lamps where the band is. */
+/** The light: a cold sky, the sun, the fire in the gate and the lamps where the band is. */
 const SKY = { colour: "#8d8796", ground: "#4a2a20", strength: 0.95 } as const;
-const SUN = { way: new Vector3(0.62, -0.72, 0.5), colour: "#e8cfb0", strength: 4.2 } as const;
+const SUN = { colour: "#e8cfb0", strength: 4.2 } as const;
 /** The glow from the gate's throat falls on its lips and on the road from its mouth: from this high over the throat's end and this far before it, in metres. The throat itself is painted lit. */
 const GATE_GLOW = { colour: "#ff3a1c", strength: 55, reach: 16, from: new Vector3(0, 1.8, -15) } as const;
 const LAMP = { colour: "#ff9a4a", strength: 160, reach: 26 } as const;
@@ -174,7 +175,7 @@ class SmoothCamp implements CampDrawing {
     sky.diffuse = Color3.FromHexString(SKY.colour);
     sky.groundColor = Color3.FromHexString(SKY.ground);
     sky.intensity = SKY.strength * this.daylight;
-    const sun = new DirectionalLight("camp sun", SUN.way.normalizeToNew(), this.scene);
+    const sun = new DirectionalLight("camp sun", SUNLIGHT.normalizeToNew(), this.scene);
     sun.diffuse = Color3.FromHexString(SUN.colour);
     sun.intensity = SUN.strength * this.daylight;
     return { sky, sun, gate: this.fire("camp gate glow", throat.add(GATE_GLOW.from), GATE_GLOW), lamp: this.fire("camp lamp", lamp, LAMP) };

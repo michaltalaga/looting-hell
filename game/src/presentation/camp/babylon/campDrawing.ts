@@ -1,8 +1,12 @@
-import type { AbstractMesh, Mesh, Scene, TargetCamera, Vector3 } from "@babylonjs/core";
+import { Vector3 } from "@babylonjs/core";
+import type { AbstractMesh, Mesh, Scene, TargetCamera } from "@babylonjs/core";
 import type { FighterDress } from "../../battle/babylon/fighterCrowd";
 import type { RoadPlan } from "../road/roadPlan";
 import type { BandDrawn } from "./campBand";
 import type { Opening } from "./groundOpenings";
+
+/** The way the sunlight goes in the camp, whatever draws it: a low sun, behind the left shoulder of a viewer who comes in. */
+export const SUNLIGHT = new Vector3(0.62, -0.72, 0.5);
 
 /** A light held over somebody while the rest of the place goes dark. */
 export interface Spotlight {

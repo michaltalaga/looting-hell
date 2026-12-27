@@ -8,7 +8,7 @@ import { alphaOf, KIND, LIGHT_GLSL, NOISE_GLSL, OKLAB_GLSL, SHINES_BELOW, SOLID_
 import type { Tones } from "../../battle/babylon/pixel/pixelShaders";
 import { coverIndex, TEXELS_GLSL } from "../../battle/babylon/pixel/pixelTexels";
 import type { RoadPlan } from "../road/roadPlan";
-import { campStream } from "./campStream";
+import { campStream, WATER_LEVEL } from "./campStream";
 import { OpenableGround } from "./groundOpenings";
 import type { Opening } from "./groundOpenings";
 import { asideAt, burntAt, cobbledAt, grassAt, OVER, roadway, wetAt, wholeGround } from "./roadLand";
@@ -104,12 +104,12 @@ export class PixelRoadGround {
   }
 }
 
-/** How high the ground lies all over the camp, for shadows to fall on. */
+/** How high the ground lies all over the camp, or the water over it, for shadows to fall on. */
 export function landOf(plan: RoadPlan): PixelLand {
   const [left, right] = NET.x;
   const [near, far] = NET.z;
   const columns = right - left + 1;
-  const heights = Float32Array.from({ length: columns * (far - near + 1) }, (_, index) => plan.heightAt({ x: left + (index % columns), z: near + Math.floor(index / columns) }));
+  const heights = Float32Array.from({ length: columns * (far - near + 1) }, (_, index) => Math.max(plan.heightAt({ x: left + (index % columns), z: near + Math.floor(index / columns) }), WATER_LEVEL));
   return { from: { x: left, z: near }, apart: 1, columns, heights };
 }
 

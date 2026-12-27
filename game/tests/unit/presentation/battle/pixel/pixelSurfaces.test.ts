@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { CreateBox, NullEngine, PBRMaterial, RawTexture, Scene, VertexBuffer } from "@babylonjs/core";
+import { CreateBox, NullEngine, PBRMaterial, RawTexture, Scene, Vector3, VertexBuffer } from "@babylonjs/core";
 import type { Mesh, ShaderMaterial } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { PixelLight } from "../../../../../src/presentation/battle/babylon/pixel/pixelLight";
@@ -14,7 +14,7 @@ let surfaces: PixelSurfaces;
 beforeEach(() => {
   engine = new NullEngine();
   scene = new Scene(engine);
-  materials = new PixelMaterials(scene, new PixelLight());
+  materials = new PixelMaterials(scene, new PixelLight(Vector3.Up()));
   surfaces = new PixelSurfaces(materials);
 });
 
