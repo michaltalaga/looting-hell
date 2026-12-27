@@ -45,9 +45,9 @@ MOVES = {
     ),
     "one-hand-swing": strike(
         replace(GUARD, at=0.36, grip=(-0.40, 0.02, -0.08), along=(-0.45, 0.65, -0.6), up=(-0.6, 0.0, -0.8), chest=(-40, -2, 0), hips=(0, -0.05, -0.05), left_foot=(0.02, 0.04, 0.10), left_at=(0.12, -0.12, 0.38)),
-        replace(GUARD, at=0.50, grip=(-0.36, -0.02, 0.28), along=(-0.70, 0.35, 0.62), up=(-0.7, 0, -0.7), chest=(-14, 8, 0), hips=(0, -0.09, 0.04), left_foot=(0.02, 0.02, 0.26), left_at=(0.26, -0.40, 0.16)),
+        replace(GUARD, at=0.50, grip=(-0.36, -0.02, 0.28), along=(-0.50, 0.45, 0.74), up=(-0.7, 0, -0.7), chest=(-14, 8, 0), hips=(0, -0.09, 0.04), left_foot=(0.02, 0.02, 0.26), left_at=(0.26, -0.40, 0.16)),
         replace(GUARD, at=0.60, grip=(-0.06, -0.08, 0.50), along=(0.0, 0.04, 1), up=(-1, 0.1, 0), chest=(18, 16, 0), hips=(0, -0.12, 0.10), left_foot=(0.02, 0, 0.32), left_at=DRAWN_BACK),
-        replace(GUARD, at=0.73, grip=(0.22, -0.16, 0.34), along=(0.9, 0.05, 0.45), up=(-0.45, 0.1, 0.9), chest=(42, 16, 0), hips=(0, -0.13, 0.10), left_foot=(0.02, 0, 0.32), left_at=DRAWN_BACK),
+        replace(GUARD, at=0.73, grip=(0.16, -0.16, 0.36), along=(0.65, 0.05, 0.75), up=(-0.45, 0.1, 0.9), chest=(34, 16, 0), hips=(0, -0.13, 0.10), left_foot=(0.02, 0, 0.32), left_at=DRAWN_BACK),
         replace(GUARD, at=1.0),
         seconds=1.35,
     ),
