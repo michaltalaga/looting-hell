@@ -1,7 +1,6 @@
 import type { FactoryGrid } from "../grids.ts";
-import { textOf } from "../json.ts";
 import { placeToHash } from "../places.ts";
-import { headingField, isCover } from "../schema.ts";
+import { headingField, isCover, titleOf } from "../schema.ts";
 import type { Collection, Field, MadeElsewhere, PageTab } from "../schema.ts";
 import { coverEditor } from "./coverEditor.ts";
 import { h } from "./dom.ts";
@@ -58,7 +57,7 @@ export interface RecordPage {
 export function recordPage(collection: Collection, target: EditTarget, parts: PageParts): RecordPage {
   const { schema } = collection;
   const drafts = parts.drafts;
-  const title = heading(textOf(recordOf(target)?.[schema.titleKey], target.recordId), headingField(schema), target);
+  const title = heading(titleOf(schema, recordOf(target), target.recordId), headingField(schema), target);
   const covers = schema.fields.filter(isCover).map((field) => coverEditor(field, schema, target, h("div", { className: "record-fields" }, ...fieldsBeside(schema, target, "cover")), drafts?.field === field ? drafts.area : null));
   const how = [...fieldsBeside(schema, target, "made"), ...(drafts && !isCover(drafts.field) ? [drafts.area] : [])];
   const record = recordOf(target);
@@ -71,7 +70,7 @@ export function recordPage(collection: Collection, target: EditTarget, parts: Pa
 
 /** Where the record's file is made, for one that isn't made here: in words, and a link to the page that makes it. */
 function madeElsewhere(collection: Collection, target: EditTarget, { words, on }: MadeElsewhere): HTMLElement {
-  const name = on && textOf(target.workspace.record(collection.id, on)?.[collection.schema.titleKey], on);
+  const name = on && titleOf(collection.schema, target.workspace.record(collection.id, on), on);
   return h("p", { className: "made-elsewhere muted" }, words, on && h("a", { attrs: { href: placeToHash({ kind: "record", collection: collection.id, id: on }) } }, name));
 }
 

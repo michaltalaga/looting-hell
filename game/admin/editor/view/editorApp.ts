@@ -19,7 +19,7 @@ import type { OpenSections } from "../openSections.ts";
 import { getAt } from "../paths.ts";
 import type { Path } from "../paths.ts";
 import type { PictureColours } from "../pictureColours.ts";
-import { isShown } from "../schema.ts";
+import { isShown, titleOf } from "../schema.ts";
 import type { ColorsField, Comparison, ListField, PanelView, RecordPanel } from "../schema.ts";
 import type { SourceFiles } from "../sourceFiles.ts";
 import type { Workspace } from "../workspace.ts";
@@ -301,7 +301,7 @@ export class EditorApp {
     const collection = this.workspace.collection(job.collection);
     const record = this.workspace.record(job.collection, job.recordId);
     const what = job.task === MAKE_TASK ? collection?.made?.label : job.task === DRAFTS_TASK ? collection?.drafts?.label : job.task;
-    const name = record && collection ? textOf(record[collection.schema.titleKey], job.recordId) : job.recordId;
+    const name = record && collection ? titleOf(collection.schema, record, job.recordId) : job.recordId;
     return { title: `${name}: ${what ?? job.task}`, open: record ? () => this.go({ kind: "record", collection: job.collection, id: job.recordId }) : null };
   }
 

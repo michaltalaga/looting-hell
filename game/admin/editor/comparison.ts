@@ -2,7 +2,7 @@ import { asArray, idOf, isJsonObject, textOf } from "./json.ts";
 import type { Json, JsonObject } from "./json.ts";
 import { getAt } from "./paths.ts";
 import type { Path } from "./paths.ts";
-import { fieldAt } from "./schema.ts";
+import { fieldAt, titleOf } from "./schema.ts";
 import type { Comparison, Field } from "./schema.ts";
 import type { Workspace } from "./workspace.ts";
 
@@ -17,6 +17,8 @@ export interface ComparisonRow {
   readonly recordId: string;
   readonly recordTitle: string;
   readonly item: JsonObject;
+  /** The item by its name, or by its record's where it has none. */
+  readonly itemTitle: string;
   /** Where the item sits inside its record. */
   readonly path: Path;
 }
@@ -40,14 +42,16 @@ export function comparisonColumns(workspace: Workspace, comparison: Comparison):
 /** One row for each item of the list, record by record, in the order given or sorted by one column. */
 export function comparisonRows(workspace: Workspace, comparison: Comparison, sort: ComparisonSort | null = null): readonly ComparisonRow[] {
   const collection = workspace.collection(comparison.collection);
-  if (!collection) return [];
-  const rows = workspace.records(comparison.collection).flatMap((record) =>
-    asArray(record[comparison.list]).flatMap((item, index) =>
+  const list = collection && fieldAt(collection.schema, comparison.list);
+  if (!collection || list?.kind !== "list") return [];
+  const rows = workspace.records(comparison.collection).flatMap((record) => {
+    const recordTitle = titleOf(collection.schema, record);
+    return asArray(record[comparison.list]).flatMap((item, index) =>
       isJsonObject(item)
-        ? [{ recordId: idOf(record), recordTitle: textOf(record[collection.schema.titleKey], idOf(record)), item, path: [comparison.list, index] }]
+        ? [{ recordId: idOf(record), recordTitle, item, itemTitle: titleOf(list.item, item, recordTitle), path: [comparison.list, index] }]
         : []
-    )
-  );
+    );
+  });
   if (!sort) return rows;
   const path = sort.column.split(".");
   const direction = sort.descending ? -1 : 1;

@@ -1,5 +1,5 @@
 import type { FactoryGrid } from "./grids.ts";
-import { isJsonObject } from "./json.ts";
+import { idOf, isJsonObject, textOf } from "./json.ts";
 import type { Json, JsonObject } from "./json.ts";
 import type { MenuEntry } from "./menu.ts";
 
@@ -302,6 +302,11 @@ export function lookedAt(fields: readonly Field[]): readonly { readonly in: stri
 /** Whether a field is its record's main picture, drawn at the top of its page rather than among its fields. */
 export function isCover(field: Field): field is FileField {
   return field.kind === "file" && field.cover === true;
+}
+
+/** What a record or an item goes by: the text its schema names it by, or where it has none what is given instead, its id if nothing is. */
+export function titleOf(schema: Pick<RecordSchema, "titleKey">, named: JsonObject | undefined, otherwise = idOf(named)): string {
+  return textOf(named?.[schema.titleKey], otherwise);
 }
 
 /** The text that names a record or an item, which its heading shows and renames, so no field repeats it. */

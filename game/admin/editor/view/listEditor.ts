@@ -2,7 +2,7 @@ import { uniqueName } from "../ids.ts";
 import { asArray, idOf, isJsonObject, textOf } from "../json.ts";
 import type { JsonObject } from "../json.ts";
 import type { Path } from "../paths.ts";
-import { headingField } from "../schema.ts";
+import { headingField, titleOf } from "../schema.ts";
 import type { ListField, RecordSchema } from "../schema.ts";
 import { adder } from "./adder.ts";
 import { copyButton } from "./copyButton.ts";
@@ -41,7 +41,7 @@ interface Copying {
 
 /** A list of objects under its title and how many there are: open cards, lines that open into cards, or rows of a table, as the field asks. */
 export function listEditor(field: ListField, target: EditTarget, path: Path, fieldsOf: ItemFields): HTMLElement {
-  const { label, copy, item: { titleKey } } = field;
+  const { label, copy } = field;
   // Items are edited in place without drawing again, so adding and removing read the list as it is now.
   const current = () => asArray(valueAt(target, path)).filter(isJsonObject);
   const insert = (item: JsonObject, place: number) => {
@@ -56,7 +56,7 @@ export function listEditor(field: ListField, target: EditTarget, path: Path, fie
   };
   const copying = (index: number): Copying | null => {
     if (!copy) return null;
-    const names = () => current().map((listed) => textOf(listed[titleKey]));
+    const names = () => current().map((listed) => titleOf(field.item, listed, ""));
     return {
       freeName: () => uniqueName(names()[index] ?? "", names()),
       copyAs: (name) => {

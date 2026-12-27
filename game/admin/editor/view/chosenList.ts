@@ -1,7 +1,7 @@
 import { getAt } from "../paths.ts";
 import type { Path } from "../paths.ts";
 import { asArray, idOf, isJsonObject, textOf } from "../json.ts";
-import { fieldAt, isShown } from "../schema.ts";
+import { fieldAt, isShown, titleOf } from "../schema.ts";
 import type { ChoiceField, ChosenThings, Field, GroupField, PanelView, RecordPanel, RefField } from "../schema.ts";
 import { choicesNow, chosenId, isInButtons } from "./choices.ts";
 import { button, h } from "./dom.ts";
@@ -137,7 +137,7 @@ export class ChosenList implements ChosenThings {
     const schema = this.target.workspace.collection(this.target.collectionId)?.schema;
     if (list === undefined) {
       const [group, record] = [schema ? fieldAt(schema, key) : undefined, recordOf(this.target)];
-      return schema && record && group?.kind === "group" ? { id: idOf(record), name: textOf(record[schema.titleKey], idOf(record)), path: [key], group } : null;
+      return schema && record && group?.kind === "group" ? { id: idOf(record), name: titleOf(schema, record), path: [key], group } : null;
     }
     const [listField, group] = schema ? [fieldAt(schema, list), fieldAt(schema, `${list}.${key}`)] : [];
     const id = this.view.previewedItem(list);
@@ -145,7 +145,7 @@ export class ChosenList implements ChosenThings {
     const index = items.findIndex((item) => idOf(item) === id);
     const item = items[index];
     if (listField?.kind !== "list" || group?.kind !== "group" || id === null || !isJsonObject(item)) return null;
-    return { id, name: textOf(item[listField.item.titleKey], id), path: [list, index, key], group };
+    return { id, name: titleOf(listField.item, item, id), path: [list, index, key], group };
   }
 }
 
