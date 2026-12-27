@@ -27,6 +27,9 @@ console.error("resources " + (process.env.BLENDER_USER_RESOURCES ?? "none"));
 if (args.includes("fail")) process.exit(3);
 `;
 
+/** Longer than Node takes to start on a slow machine and than the slow program below is silent, shorter than all it says takes. */
+const HANGS_MS = 3000;
+
 describe("running a program", () => {
   it("tells each line it prints, from both its outputs", async () => {
     const lines: string[] = [];
@@ -37,6 +40,16 @@ describe("running a program", () => {
   it("fails with its last lines when it ends with an error, or can't start", async () => {
     await expect(runProcess(process.execPath, ["-e", "console.log('broke'); process.exit(2)"], {}, () => undefined)).rejects.toThrow(/broke/);
     await expect(runProcess(join(tmpdir(), "no-such-program"), [], {}, () => undefined)).rejects.toThrow();
+  });
+
+  it("stops one that hangs, so that what waits for its turn gets it, but not one that is only slow", async () => {
+    const lines: string[] = [];
+    const listeners = process.listenerCount("exit");
+    const hanging = runProcess(process.execPath, ["-e", "console.log('begun'); setInterval(() => {}, 1000)"], {}, (line) => lines.push(line), HANGS_MS);
+    const slow = runProcess(process.execPath, ["-e", "let left = 5; const talk = setInterval(() => { console.log(left); if (--left === 0) clearInterval(talk); }, 800)"], {}, () => undefined, HANGS_MS);
+    await Promise.all([expect(hanging).rejects.toThrow(/begun/), expect(slow).resolves.toBeUndefined()]);
+    expect(lines).toEqual(["begun"]);
+    await expect.poll(() => process.listenerCount("exit")).toBe(listeners);
   });
 });
 
