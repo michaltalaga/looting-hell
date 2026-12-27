@@ -10,6 +10,8 @@ import type { EngineFactory } from "./babylon/battleStage";
 import { retireEngine } from "./babylon/retireEngine";
 import { BoardHand } from "./boardHand";
 import type { BoardStage } from "./boardStage";
+import type { Picture } from "./clearPart";
+import { clearPart } from "./clearPart";
 import { FrameRateMeter } from "./frameRate";
 import type { FrameRateReading } from "./frameRate";
 import type { BoxInput } from "./pickBox";
@@ -117,6 +119,17 @@ export class BattleViewport<Stage extends BoardStage> {
 
   get height(): number {
     return this.canvas.clientHeight;
+  }
+
+  /** The board's picture with these panels over it, measured as it is asked for. */
+  pictureUnder(panels: readonly Element[]): Picture {
+    const { canvas, width, height } = this;
+    const clear = () => {
+      const { left, top } = canvas.getBoundingClientRect();
+      const over = panels.map((panel) => panel.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0);
+      return clearPart({ left: 0, top: 0, right: width, bottom: height }, over.map((box) => ({ left: box.left - left, top: box.top - top, right: box.right - left, bottom: box.bottom - top })));
+    };
+    return { width, height, clear };
   }
 
   /** Passes what the player does on the board to this input from now on. */

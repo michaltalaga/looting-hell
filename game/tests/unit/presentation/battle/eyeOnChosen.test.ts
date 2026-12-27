@@ -3,6 +3,7 @@ import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import type { Sight } from "../../../../src/presentation/battle/boardSight";
 import type { BoardStage } from "../../../../src/presentation/battle/boardStage";
 import { EyeOnChosen } from "../../../../src/presentation/battle/eyeOnChosen";
+import type { CanvasBox } from "../../../../src/presentation/battle/pickBox";
 import { fighterOf } from "../../support/battleFixtures";
 
 const WIDTH = 800;
@@ -32,8 +33,12 @@ const foe = fighterOf("foe", "north", { at: { x: 32, z: 30 } });
 let stage: MapStage;
 let eye: EyeOnChosen;
 
-const look = (chosen: readonly BattleFighter[], seconds = STEP) => {
-  for (let passed = 0; passed < seconds; passed += STEP) eye.frame(STEP, stage as unknown as BoardStage, chosen, WIDTH, HEIGHT);
+/** Nothing lies over the picture, unless a test says so. */
+const WHOLE: CanvasBox = { left: 0, top: 0, right: WIDTH, bottom: HEIGHT };
+
+const look = (chosen: readonly BattleFighter[], seconds = STEP, clear = WHOLE) => {
+  const picture = { width: WIDTH, height: HEIGHT, clear: () => clear };
+  for (let passed = 0; passed < seconds; passed += STEP) eye.frame(STEP, stage as unknown as BoardStage, chosen, picture);
 };
 
 /** Looks at the middle of somebody, which lies over the ground a little behind their feet, from as near as before. */
@@ -83,6 +88,29 @@ describe("the eye on whoever is chosen", () => {
       expect(metresHigh).toBeGreaterThan(OPENING.metresHigh);
       expect(toNear + toFoe).toBeGreaterThanOrEqual(distance);
       expect(Math.max(toNear, toFoe)).toBeLessThan(distance);
+    }
+  });
+
+  it("shows them beside the panels that lie over the board, and goes to one who is under a panel", () => {
+    // Straight down, so that a pixel of the picture is as long both ways.
+    stage.sight = { ...OPENING, pitch: Math.PI / 2 };
+    const clear: CanvasBox = { left: 300, top: 60, right: 760, bottom: 500 };
+    const spotsOf = (fighters: readonly BattleFighter[]) => stage.screenSpots(fighters);
+    const hidden = fighterOf("hidden", "south", { at: { x: 5, z: 10 } });
+    look([hidden], 3);
+    expect(stage.sight.aim).toEqual(OPENING.aim);
+    look([], STEP);
+    look([hidden], 3, clear);
+    for (const { x, y } of spotsOf([hidden])) {
+      expect(x).toBeCloseTo((clear.left + clear.right) / 2);
+      expect(Math.abs(y - (clear.top + clear.bottom) / 2)).toBeLessThan(HEIGHT / 10);
+    }
+    look([near, foe], 3, clear);
+    for (const { x, y } of spotsOf([near, foe])) {
+      expect(x).toBeGreaterThan(clear.left);
+      expect(x).toBeLessThan(clear.right);
+      expect(y).toBeGreaterThan(clear.top);
+      expect(y).toBeLessThan(clear.bottom);
     }
   });
 

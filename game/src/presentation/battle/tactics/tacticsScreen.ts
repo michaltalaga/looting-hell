@@ -1,10 +1,9 @@
-import type { Aim, TacticalBattle } from "../../../application/battle/tactics/tacticalBattle";
+import type { TacticalBattle } from "../../../application/battle/tactics/tacticalBattle";
 import type { BattleHistoryModel } from "../../../application/battle/tactics/battleHistory";
 import type { BoardIntent, TacticalIntent } from "../../../application/battle/tactics/tacticalIntent";
 import type { TacticalBanner, TacticalViewModel } from "../../../application/battle/tactics/tacticalModel";
 import type { TacticalView } from "../../../application/battle/tactics/tacticalView";
 import type { BattleFighter, BattleFighterId, BattleState } from "../../../domain/battle/battleState";
-import { isStanding } from "../../../domain/battle/battleState";
 import type { Board } from "../../../domain/battle/board";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
@@ -16,7 +15,7 @@ import { SHOWS_MORE } from "../../dom/cameraKeys";
 import { actionButton, bareActionButton, el } from "../../dom/elements";
 import type { EngineFactory } from "../babylon/battleStage";
 import type { KeyPress } from "../battleViewport";
-import { BattleViewport, woundMeter } from "../battleViewport";
+import { BattleViewport } from "../battleViewport";
 import type { BoardLook } from "../boardLook";
 import type { GridStage } from "../boardStage";
 import type { EndingScript } from "../ending/battleEnding";
@@ -32,17 +31,16 @@ import { BattleOpening } from "../opening/battleOpening";
 import { FightSign } from "../opening/fightSign";
 import { StylePicker } from "../stylePicker";
 import { BattleHistoryTray } from "./battleHistoryTray";
+import { battleTags } from "./battleTags";
 import { EndTray } from "./endTray";
 import { FighterPortraits } from "./fighterPortraits";
 import type { PortraitsHost, PortraitsOf } from "./fighterPortraits";
-import { storeyArrow, StoreyPicker } from "./storeyPicker";
+import { StoreyPicker } from "./storeyPicker";
 import { WalkingSign } from "./walkingSign";
 import "../../dom/styles.css";
 import "../../dom/uiKit.css";
 import "../battleScreen.css";
 import "./tactics.css";
-
-const PERCENT = 100;
 
 /** What a turn-based battle's screen draws besides the battle: its grid, and the scenery and parts its models need. */
 export interface TacticsScene {
@@ -206,7 +204,7 @@ export class TacticsScreen implements TacticalView {
     this.playEnding(seconds, shown.board);
     // While the battle ends, the camera has a way of its own; while it opens too, but then nobody new is looked at, as the battle waits.
     // While a box is drawn it stays too, or the box would slip off those it is drawn round.
-    if (!this.ending && !this.pickedBefore) this.eye.frame(seconds, this.viewport.stage, shown.fighters.filter(({ id }) => battle.selection.has(id)), this.viewport.width, this.viewport.height);
+    if (!this.ending && !this.pickedBefore) this.eye.frame(seconds, this.viewport.stage, shown.fighters.filter(({ id }) => battle.selection.has(id)), this.viewport.pictureUnder(this.panels()));
     scene.follow?.(shown);
     this.showStorey(battle);
     const { storeys } = this;
@@ -216,27 +214,19 @@ export class TacticsScreen implements TacticalView {
     const { highlights, pointedFighter } = battle;
     this.viewport.lightUp(pointedFighter?.id ?? null, pointedFighter ? sideLight(battle.sideIndex(pointedFighter.sideId)) : "");
     this.viewport.stage.drawCells(scene.space, highlights);
-    const { aims } = highlights;
-    const aimAt = (fighter: BattleFighter) => aims.find((aim) => aim.fighterId === fighter.id);
-    const isMeant = (fighter: BattleFighter) => battle.selection.has(fighter.id) || fighter.id === pointedFighter?.id || aimAt(fighter) !== undefined;
-    // Whoever is on another floor of a house has a short tag too, to be found by.
-    const floorsUp = ({ at }: BattleFighter) => storeys.floorsUp(at);
-    const tagged = shown.fighters.filter((fighter) => isMeant(fighter) || (isStanding(fighter) && floorsUp(fighter) !== 0));
-    this.viewport.placeTags(tagged, {
-      shown: (fighter) => `${fighter.name} ${isMeant(fighter) ? `${fighter.woundsLeft}/${fighter.wounds}` : ""} ${oddsLabel(aimAt(fighter))} ${floorsUp(fighter)}`,
-      label: (fighter) => {
-        const aim = aimAt(fighter);
-        const arrow = floorsUp(fighter) === 0 ? [] : [storeyArrow(floorsUp(fighter) > 0)];
-        if (!isMeant(fighter)) return [...arrow, fighter.name];
-        return [...arrow, `${fighter.name} `, woundMeter(fighter.woundsLeft, fighter.wounds), ...(aim ? [el("span", { className: "tag-odds", attrs: { "data-testid": "hit-chance", title: oddsTitle(aim) } }, oddsLabel(aim))] : [])];
-      },
-      active: ({ id, sideId }) => (battle.active.has(id) ? sideLight(battle.sideIndex(sideId)) : null),
-    });
-    this.viewport.placeMarks(shown.fighters.filter((fighter) => battle.active.has(fighter.id) && !tagged.includes(fighter)));
+    const tags = battleTags(battle, storeys);
+    this.viewport.placeTags(tags.fighters, tags);
+    this.viewport.placeMarks(shown.fighters.filter((fighter) => battle.active.has(fighter.id) && !tags.fighters.includes(fighter)));
     this.viewport.stage.render();
     const readiness = this.viewport.stage.isReady ? "ready" : "loading";
     if (this.element.getAttribute("data-state") !== readiness) this.element.setAttribute("data-state", readiness);
     this.element.toggleAttribute("data-expecting", this.viewport.stage.isExpecting);
+  }
+
+  /** What lies over the board while the player looks about on it. */
+  private panels(): readonly Element[] {
+    const { slots: { bar, hint }, portraits: { band, enemies } } = this;
+    return [...bar.children, band.element, hint, enemies.element];
   }
 
   /** Whether the battle's opening still plays, which nothing of the battle goes on under. */
@@ -473,14 +463,4 @@ export class TacticsScreen implements TacticalView {
     if (this.ending) this.ending.leave(() => this.emit(intent));
     else this.emit(intent);
   }
-}
-
-/** The chance each attack of the strike on offer hits, as the tag over its target shows it. */
-function oddsLabel(aim: Aim | undefined): string {
-  return aim ? `${Math.round(aim.odds.hitChance * PERCENT)}%` : "";
-}
-
-/** The strike on offer in full, for a pointer resting on the tag. */
-function oddsTitle({ odds }: Aim): string {
-  return `${odds.weapon.name}: ${odds.attacks} attacks, each hits ${oddsLabel({ fighterId: "", odds })}, ${odds.damage} wounds a hit, ${odds.criticalDamage} a critical`;
 }
