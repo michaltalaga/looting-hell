@@ -1,7 +1,7 @@
 /* The storeys of the houses and their roofs, in the bottom right corner over the frame rate, the shown one lit. */
 .storey-picker {
   position: absolute;
-  right: 16px;
+  right: calc(16px + var(--details-room, 0px));
   bottom: 56px;
   display: flex;
   flex-direction: column;
@@ -27,7 +27,7 @@
 @media (max-width: 760px), (max-height: 500px) {
   .storey-picker {
     top: 92px;
-    right: 8px;
+    right: calc(8px + var(--details-room, 0px));
     bottom: auto;
   }
   .storey-picker .button {

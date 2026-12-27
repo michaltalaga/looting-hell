@@ -19,7 +19,10 @@ export class Tray {
     this.tray.hidden = true;
     this.element = el("div", { className: "tray-menu", attrs: { "data-testid": name } }, this.toggle, this.tray);
     this.element.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && this.open) this.show(false);
+      if (event.key !== "Escape" || !this.open) return;
+      // One press closes one thing: what lies open beside the tray stays.
+      event.stopPropagation();
+      this.show(false);
     });
   }
 

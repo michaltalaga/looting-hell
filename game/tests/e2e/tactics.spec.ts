@@ -4,6 +4,7 @@ import { expect, test } from "./fixtures.ts";
 import { expectOverLayout } from "./adminTools.ts";
 import { atRest } from "./atRest.ts";
 import { chooseMission, hire, learnAll, lineUp, setOut, takeMission } from "./campPage.ts";
+import { expectToFit } from "./fit.ts";
 import { WHOLE } from "./inSight.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
@@ -45,11 +46,11 @@ const isOnBoard = ({ x, y }: { readonly x: number; readonly y: number }) => x > 
 
 test.describe.configure({ timeout: TEST_IN_3D_MS });
 
-async function openBoard(page: Page): Promise<Locator> {
+async function openBoard(page: Page, mission = "Rob the toll-gate"): Promise<Locator> {
   await startGame(page);
-  await chooseMission(page);
+  await chooseMission(page, mission);
   await setOut(page).click();
-  await expect(page.getByTestId("battle-opening")).toContainText("Rob the toll-gate", DRAWN);
+  await expect(page.getByTestId("battle-opening")).toContainText(mission, DRAWN);
   return skipOpening(page);
 }
 
@@ -135,6 +136,46 @@ test("the muster leads into the mission: the band walks up freely until it is no
   await expect(afterBattle).toContainText("Rob the toll-gate");
   await expect(afterBattle).toContainText("Upkeep for this mission");
   await expect(afterBattle.locator("[data-fighter]")).toHaveCount(band);
+});
+
+test("the details of a fighter open over the board, as on their card in camp, and follow whoever is clicked", async ({ page }) => {
+  // A mission with a house, whose floors are chosen beside the card.
+  const battle = await openBoard(page, "Plunder the sunken farm");
+  const band = await picked(page).count();
+  const card = (name: string) => battle.getByRole("article", { name });
+  const portrait = (name: string) => page.locator(".tactics-chip").filter({ hasText: name });
+  const details = page.getByRole("button", { name: "Details" });
+  await details.click();
+  // The leader comes first, as nobody is picked alone.
+  await expect(card("Mother Geertruy")).toContainText("Frying pan, Cleaver, Breastplate");
+  await expect(card("Mother Geertruy")).toContainText("Wounds");
+  await expect(card("Mother Geertruy")).toContainText("Battle cry");
+  await expect(card("Mother Geertruy").locator(".fighter-card-figure img")).toBeVisible(DRAWN);
+  await expectToFit(page, "a fighter's details in a battle");
+  await expect(battle.getByTestId("storeys").getByRole("button", { name: "Ground" })).toBeVisible();
+  const floors = await atRest(battle.getByTestId("storeys"));
+  const cardAt = await atRest(card("Mother Geertruy"));
+  expect(floors.x + floors.width).toBeLessThan(cardAt.x);
+  await expect(page).toHaveScreenshot("details.png", LAYOUT_ONLY);
+  await page.setViewportSize(SMALL_WINDOW);
+
+  // A right click looks at somebody without picking them; a click does both.
+  await portrait("Old Trui").click({ button: "right" });
+  await expect(card("Old Trui")).toContainText("Ladle");
+  await expect(card("Mother Geertruy")).toHaveCount(0);
+  await expect(picked(page)).toHaveCount(band);
+  await portrait("Fat Mayken").click();
+  await expect(card("Fat Mayken")).toContainText("Mallet");
+  await expect(picked(page)).toHaveCount(1);
+
+  // It has a picture in every look, and is still open once that has changed.
+  await chooseLook(battle, "pixel-2");
+  await expect(card("Fat Mayken").locator(".fighter-card-figure img")).toBeVisible(DRAWN);
+  await page.keyboard.press("Escape");
+  await expect(card("Fat Mayken")).toHaveCount(0);
+  await details.click();
+  await card("Fat Mayken").locator("..").getByRole("button", { name: "Close" }).click();
+  await expect(card("Fat Mayken")).toHaveCount(0);
 });
 
 /** How much of a patch of the board is whole squares of this size. */

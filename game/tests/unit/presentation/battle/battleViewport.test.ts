@@ -85,11 +85,14 @@ describe("keys that do something while held", () => {
     // Nothing on the page has the keys, as after a click on a button that is gone since.
     send(document.body, "keydown", "Enter");
     expect(pressed).toHaveBeenCalledTimes(2);
+    send(panel, "keydown", "Escape");
+    expect(pressed, "no button has a use for that one").toHaveBeenLastCalledWith({ code: "Escape", shift: false, ctrl: false });
+    pressed.mockClear();
     viewport.dispose();
     send(panel, "keyup", HOLD);
     expect(viewport.isHeld(HOLD)).toBe(true);
     send(document.body, "keydown", "Enter");
-    expect(pressed).toHaveBeenCalledTimes(2);
+    expect(pressed).not.toHaveBeenCalled();
   });
 
   it("are told apart from those pressed with Ctrl, the camera's too, which stay the browser's unless they are used, and from the letters AltGr types", () => {

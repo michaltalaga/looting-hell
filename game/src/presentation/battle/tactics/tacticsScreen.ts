@@ -33,6 +33,8 @@ import { FightSign } from "../opening/fightSign";
 import { StylePicker } from "../stylePicker";
 import { BattleHistoryTray } from "./battleHistoryTray";
 import { EndTray } from "./endTray";
+import type { CardOf } from "./fighterDetails";
+import { FighterDetails } from "./fighterDetails";
 import { FighterPortraits } from "./fighterPortraits";
 import { storeyArrow, StoreyPicker } from "./storeyPicker";
 import { WalkingSign } from "./walkingSign";
@@ -74,7 +76,8 @@ export class TacticsScreen implements TacticalView {
   private readonly storeyPicker = new StoreyPicker((turned) => this.shownStorey.turnTo(turned));
   /** What of the board the last frame showed. */
   private storeys = GROUND_IN_VIEW;
-  private readonly portraits = new FighterPortraits({ emit: (intent) => this.emit(intent), goTo: (fighterId) => this.goTo(fighterId), portraitOf: (fighterId) => this.portraitOf(fighterId) });
+  private readonly details = new FighterDetails((isOpen) => this.element.toggleAttribute("data-details", isOpen));
+  private readonly portraits = new FighterPortraits({ emit: (intent) => this.emit(intent), goTo: (fighterId) => this.goTo(fighterId), portraitOf: (fighterId) => this.portraitOf(fighterId), details: this.details });
   private look: BoardLook;
   private scene: TacticsScene | null = null;
   private stopListening: Unsubscribe | null = null;
@@ -99,7 +102,7 @@ export class TacticsScreen implements TacticalView {
       banner: el("div", { className: "tactics-banner-slot" }),
     };
     const { canvas, light, box, tags, frameRate } = this.viewport;
-    this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, light, box, tags, this.slots.bar, el("div", { className: "side-slot first" }, this.portraits.element), this.storeyPicker.element, this.slots.hint, this.walkingSign.element, this.slots.banner, frameRate);
+    this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, light, box, tags, this.details.element, this.slots.bar, el("div", { className: "side-slot first" }, this.portraits.element), this.storeyPicker.element, this.slots.hint, this.walkingSign.element, this.slots.banner, frameRate);
     root.append(this.element);
     this.viewport.attach({ click: (x, y, add) => this.clickAt(x, y, add), canBox: () => this.scene?.battle.state.phase === "walking", boxed: (area) => this.pickWithin(area), key: (press) => this.key(press), holdable: [SHOWS_MORE] });
   }
@@ -141,6 +144,11 @@ export class TacticsScreen implements TacticalView {
     this.optionsSlot.replaceChildren(...options);
   }
 
+  /** Lets the player open the card of any of their fighters over the board. */
+  offerDetails(cardOf: CardOf): void {
+    this.details.offer(cardOf);
+  }
+
   /** Starts drawing this battle and passing it what the player does. */
   connect(scene: TacticsScene): void {
     this.scene = scene;
@@ -157,6 +165,7 @@ export class TacticsScreen implements TacticalView {
     if (model.history) this.offerHistory(model.history);
     this.put("bar", [model.title, model.heading, model.turn, model.actions, model.retreat], () => this.bar(model));
     this.portraits.show(model);
+    this.details.show(model.fighters);
     this.put("hint", [model.hint, model.notice, model.newsLine], () =>
       el(
         "div",
@@ -296,6 +305,7 @@ export class TacticsScreen implements TacticalView {
     this.viewport.restage(look.stage);
     this.element.setAttribute("data-state", "loading");
     this.portraits.redraw();
+    this.details.redraw();
     if (this.scene) this.expectEverybody(this.scene);
   }
 
@@ -364,13 +374,14 @@ export class TacticsScreen implements TacticalView {
     this.emit({ type: "pickFighters", fighterIds: within.map(({ fighterId }) => fighterId) });
   }
 
-  /** Tab chooses the next fighter, with Shift the one before, and Ctrl and A picks everybody; any other key with Ctrl is the browser's. Page Up and Page Down turn to the floor above and below. Space stops time and has it go on while nobody fights; in a fight, Space or Enter ends the activation of the fighter acting. */
+  /** Escape closes a fighter's card. Tab chooses the next fighter, with Shift the one before, and Ctrl and A picks everybody; any other key with Ctrl is the browser's. Page Up and Page Down turn to the floor above and below. Space stops time and has it go on while nobody fights; in a fight, Space or Enter ends the activation of the fighter acting. */
   private key({ code, shift, ctrl }: KeyPress): boolean {
     if (ctrl && code !== "KeyA") return false;
     if (ctrl || code === "Tab") {
       if (!this.opening && !this.ending) this.emit(ctrl ? { type: "pickEverybody" } : { type: "nextFighter", back: shift });
       return true;
     }
+    if (code === "Escape") return this.details.close();
     if (code === "PageUp" || code === "PageDown") return this.turnStorey(code === "PageUp" ? 1 : -1);
     if (code !== "Enter" && code !== "Space") return false;
     const battle = this.scene?.battle;

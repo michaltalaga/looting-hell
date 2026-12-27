@@ -1,0 +1,51 @@
+/* The camp's card of a fighter over the board: this lies over all of it, as what the card measures its room by, and lets everything beside the card through. */
+.tactics-details {
+  --hud-room: 74px;
+  --wider: 0px;
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  pointer-events: none;
+}
+.tactics-details > * {
+  position: absolute;
+  pointer-events: auto;
+}
+/* How much of the right side the open card takes, for what else stands there or in the middle to give way to it. */
+.tactics {
+  --details-room: 0px;
+}
+.tactics[data-details] {
+  --details-room: 404px;
+}
+.tactics .battle-hint-slot {
+  left: calc((100% - var(--details-room)) / 2);
+}
+.tactics .frame-rate {
+  right: calc(10px + var(--details-room));
+}
+
+/* In a narrow window it comes up from the bottom, beside the band's portraits and over the line under the board. */
+@media (max-width: 899px) {
+  .tactics-details {
+    bottom: 48px;
+    left: 292px;
+  }
+  .tactics[data-details] {
+    --details-room: 0px;
+  }
+  /* It lies where the floors of the houses are chosen; keys still turn them. */
+  .tactics[data-details] .storey-picker {
+    display: none;
+  }
+}
+/* On a phone the portraits lie along the bottom, so it stands on them, in place of that line. */
+@media (max-width: 760px), (max-height: 500px) {
+  .tactics-details {
+    bottom: 100px;
+    left: 0;
+  }
+  .tactics[data-details] .battle-hint-slot {
+    display: none;
+  }
+}

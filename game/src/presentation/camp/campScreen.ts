@@ -2,11 +2,11 @@ import type { RandomSource } from "../../domain/ports/randomSource";
 import type { BoardScreenModel, CampScreenModel, RosterRowModel } from "../../application/view/viewModel";
 import type { LaidBoard, MissionBoardView, Point } from "../dom/board/missionBoardView";
 import { PICKED } from "../dom/clicks";
-import { closeButton } from "../dom/closeButton";
 import type { Emit } from "../dom/elements";
 import { ARROW_ICON, actionButton, el, icon } from "../dom/elements";
 import { campCard } from "./campCards";
 import "./camp.css";
+import { cardSlot } from "./cardSlot";
 import type { CampListener } from "./campMoments";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneFighter, SheetsOver } from "./campScene";
 import type { CampStyles } from "./campStyles";
@@ -302,7 +302,7 @@ export class CampScreen {
     this.element.setAttribute("aria-label", model.homeName);
     const parts = [
       this.isStoodIn ? this.toMissions(model) : this.parts.hint?.element,
-      card ? el("aside", { className: "camp-card-slot", attrs: { "aria-label": "Chosen" } }, card, closeButton(() => this.select(null))) : null,
+      card && cardSlot(card, () => this.select(null)),
     ];
     this.hud.replaceChildren(...parts.filter((part) => part != null));
   }

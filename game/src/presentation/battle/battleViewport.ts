@@ -181,10 +181,10 @@ export class BattleViewport<Stage extends BoardStage> {
     this.stage.zoom(zoom * ZOOM_SPEED * seconds);
   }
 
-  /** A key that isn't one to hold is passed on, pressed on the board or while nothing on the page has the keys. */
+  /** A key that isn't one to hold is passed on, pressed on the board or while nothing on the page has the keys; Escape wherever they are, as no button has a use for it. */
   private keyDown(event: KeyboardEvent): void {
     const { code, target, shiftKey: shift, altKey, ctrlKey, metaKey } = event;
-    if (target !== this.canvas && target !== this.canvas.ownerDocument.body) return;
+    if (code !== "Escape" && target !== this.canvas && target !== this.canvas.ownerDocument.body) return;
     const ctrl = ctrlKey || metaKey;
     // Ctrl with Alt is how Windows tells of AltGr, which types letters.
     if (ctrl ? altKey : movesCamera(code) || this.input?.holdable.includes(code)) return;
