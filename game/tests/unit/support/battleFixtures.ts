@@ -72,6 +72,10 @@ export function tacticalOf(fighters: readonly BattleFighter[], more: Partial<Tac
 
 /** Moves played out at the usual pace. */
 export const USUAL_PLAYBACK = stepByStep(() => USUAL_PACE);
+/** A weapon that strikes by hand. */
+export const BLADE = weaponOf("blade", 1, 2, 3, 2, 4);
+/** How long a strike by hand takes, whatever it is made with. */
+export const USUAL_STRIKE = USUAL_PLAYBACK.strike(BLADE, 1);
 
 /** The providers of a turn-based battle on an empty board of hexes, its dice given. */
 export function tacticalContext(random: RandomSource, board: Board = boardOf()): TacticalContext {

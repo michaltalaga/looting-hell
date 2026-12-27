@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { themeProblems } from "../../../src/application/themeCheck";
+import { MISSILES, SHOOTS_NOTHING } from "../../../src/domain/model/missile";
 import type { Theme } from "../../../src/domain/model/theme";
 import { EffectRegistry } from "../../../src/rules/effects/effectRegistry";
 import { STANDARD_EFFECT_HANDLERS } from "../../../src/rules/effects/handlers";
@@ -162,6 +163,12 @@ describe("theme check of weapons and ability costs", () => {
     const { critical: _critical, ...missing } = strong;
     expect(check(withGear([{ id: "club", name: "Club", weapon: missing }]))).toHaveLength(1);
     expect(check(withGear([{ id: "club", name: "Club", weapon: { ...strong, luck: 1 } }]))).toHaveLength(1);
+  });
+
+  it("takes a weapon that shoots what there is to shoot, or nothing, and no other", () => {
+    const shooting = (shoots: string) => withGear([{ id: "sling", name: "Sling", weapon: strong, shoots } as Theme["equipment"][number]]);
+    for (const shoots of [...MISSILES, SHOOTS_NOTHING]) expect(check(shooting(shoots)), shoots).toEqual([]);
+    expect(check(shooting("pumpkin"))).toHaveLength(1);
   });
 
   it("takes no cost, nothing and a cooldown, but not a cost it doesn't know nor a cooldown shorter than a turn", () => {

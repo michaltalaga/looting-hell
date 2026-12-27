@@ -1,0 +1,11 @@
+import type { BattleFighter } from "../../../domain/battle/battleState";
+import { swinging } from "../../../domain/battle/blow";
+import type { Playback } from "../../../domain/battle/ports/playback";
+import type { TacticalState } from "../../../domain/battle/tacticalState";
+import type { Weapon } from "../../../domain/battle/weapon";
+
+/** The attacker, who begins to strike or shoot at a target now: for how long depends on the weapon, and on how far off the target is. */
+export function striking(attacker: BattleFighter, target: BattleFighter, weapon: Weapon, { battle }: TacticalState, playback: Playback): BattleFighter {
+  const distance = Math.hypot(target.at.x - attacker.at.x, target.at.z - attacker.at.z);
+  return swinging(attacker, target, battle.clock, playback.strike(weapon, distance));
+}

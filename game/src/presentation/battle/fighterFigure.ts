@@ -23,6 +23,8 @@ export interface HeldPart {
   readonly fit: PartFit | null;
   /** How it is drawn bigger than made; none: as made. */
   readonly grown?: PartGrowth;
+  /** It is what the weapon shoots, such as an arrow: there only while a move has it in the hand or on the weapon. */
+  readonly loaded?: boolean;
 }
 
 /** How a part is drawn bigger than made: this many times, but no longer than `longest` metres for it, or a long weapon would reach past the fighter it strikes. */

@@ -1,5 +1,7 @@
 import type { BattleFighter, BattleFighterId, BattleState } from "../../domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../domain/battle/battleState";
+import type { Blow } from "../../domain/battle/blow";
+import { letGoAt } from "../../domain/battle/blow";
 import type { Gait } from "../../domain/battle/pace";
 import type { Board } from "../../domain/battle/board";
 import type { Point } from "../../domain/battle/point";
@@ -27,8 +29,6 @@ export interface HeardBattle {
   readonly terrain: TerrainType;
   readonly props: readonly PropDefinition[];
   readonly equipment: readonly EquipmentDefinition[];
-  /** Seconds from the start of a strike until its blow lands. */
-  readonly landsAfter: number;
 }
 
 /** What is heard of a battle once it can be played: its surroundings, each blow, cry and fall, and the footsteps of the fighters in sight. */
@@ -92,7 +92,7 @@ export class BattleSounds {
         if (this.fighter(event.fighterId)?.sideId === this.heard.battle.sideId) this.player.play("click");
         break;
       case "swung":
-        this.swing(this.weapon(event.weaponId));
+        this.swing(this.weapon(event.weaponId), this.fighter(event.attackerId)?.blow);
         break;
       case "doorOpened":
         this.player.play("door-opens");
@@ -111,12 +111,14 @@ export class BattleSounds {
     }
   }
 
-  private swing({ swing }: WeaponSounds): void {
-    if (swing) this.player.play(swing, { after: Math.max(0, this.heard.landsAfter - SWING_LEAD) });
+  /** What is heard on the way to the blow: the weapon cutting the air, or the shot. */
+  private swing({ swing, fires }: WeaponSounds, blow: Blow | null | undefined): void {
+    if (!blow) return;
+    if (swing) this.player.play(swing, { after: Math.max(0, blow.landsAt - blow.swungAt - SWING_LEAD) });
+    if (fires) this.player.play(fires, { after: letGoAt(blow) - blow.swungAt });
   }
 
-  private land({ fires, hit, miss }: WeaponSounds, wounded: boolean, defenderId: BattleFighterId): void {
-    if (fires) this.player.play(fires);
+  private land({ hit, miss }: WeaponSounds, wounded: boolean, defenderId: BattleFighterId): void {
     if (!wounded) {
       if (miss) this.player.play(miss);
       return;

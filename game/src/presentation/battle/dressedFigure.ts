@@ -27,7 +27,8 @@ export function dressedFigures(models: Readonly<Record<string, DressedModels>>, 
     body,
     show: [WHOLE],
     tints: {},
-    held: grown ? held.map((part) => ({ ...part, grown })) : held,
+    // What is shot is as long as its weapon is drawn for: it only grows thicker.
+    held: grown ? held.map((part) => ({ ...part, grown: part.loaded ? { ...grown, longest: 0 } : grown })) : held,
     ...(fleshless ? { spills: SPLINTERS } : {}),
     ...(marks ? { marks } : {}),
   });

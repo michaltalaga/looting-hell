@@ -17,25 +17,33 @@ import type { HeldModel } from "./heldModel";
 import { fitMatrix, heldModelOf } from "./heldModel";
 import { InstanceBatch } from "./instanceBatch";
 import type { ModelLibrary } from "./modelLibrary";
+import { Flights } from "./shots/flights";
+import type { Loosed } from "./shots/loosed";
+import { mouthOf } from "./shots/loosed";
+import type { Puff } from "./shots/powder";
 import { paceOf, roundLasts, roundRow, STANDING, STANDING_RATES, standingRound } from "./standing";
 import { strikeRow } from "./strikeClip";
 import { furthestStep, steppedOn, stepToStrike } from "./strikeStep";
 import { STEPS_RATE, Strides, walkRow } from "./stride";
 import type { Reach } from "./weaponReach";
-import { reachIn } from "./weaponReach";
+import { isLoaded, reachIn } from "./weaponReach";
 
 /** The clip each thing a fighter does plays; one who goes down has a fall picked for it. */
 const CLIPS: Readonly<Record<Exclude<Activity, "down">, string>> = { idle: "idle", walking: "walk", running: "run", striking: "attack" };
 /** The clip of a fighter whom a blow has just wounded, played while it does nothing else. */
 const REELING = "hit";
+/** The clip of a fighter who has just shot with what must be loaded again, played while it does nothing else. */
+const LOADING = "reload";
 /** Only these clips are baked: a body's model holds many more. */
-const PLAYED = new Set([...Object.values(CLIPS), ...FALLS, ...STANDING, REELING]);
+const PLAYED = new Set([...Object.values(CLIPS), ...FALLS, ...STANDING, REELING, LOADING]);
 /** Clips that play once from their start and then hold their last frame. */
-const PLAYED_ONCE = new Set([...FALLS, REELING]);
+const PLAYED_ONCE = new Set([...FALLS, REELING, LOADING]);
 /** Clips that take a fighter along its way. */
 const STEPPED = new Set([CLIPS.walking, CLIPS.running]);
 const RATES = new Map([...STANDING_RATES, ...[...STEPPED].map((clip) => [clip, STEPS_RATE] as const)]);
 const FLOATS_PER_MATRIX = 16;
+/** How high up its target a missile hits, as a share of how tall that is. */
+const CHEST = 0.7;
 /** One who hasn't gone down is neither turned nor thrown by a fall. */
 const UPRIGHT: Pick<Fall, "turn" | "thrown"> = { turn: 0, thrown: { x: 0, z: 0 } };
 
@@ -61,6 +69,8 @@ interface Shown {
   startedAt: number;
   /** A blow has just wounded it. */
   reels: boolean;
+  /** It has shot, and has yet to load again. */
+  unloaded: boolean;
   headStart: number;
   at: Point;
   walked: number;
@@ -69,6 +79,17 @@ interface Shown {
   step: number;
   position: Vector3;
   row: number;
+  /** When the shot it last fired left, on the battle's clock. */
+  shotAt: number | null;
+  /** What it holds, as last drawn. */
+  inHand: readonly InHand[];
+}
+
+/** Something a fighter holds, where it is on the board: its own axes, as it is made, taken there. */
+interface InHand {
+  readonly part: HeldPart;
+  readonly model: HeldModel;
+  readonly placed: Matrix;
 }
 
 /** A fighter with what it does: the battle says what, and once it goes down, how it falls is picked for it. */
@@ -117,6 +138,8 @@ export class FighterCrowd {
   /** Whom the last picture was to show. */
   private wanted: readonly FighterFigure[] = [];
   private lastTime = 0;
+  private left: Loosed[] = [];
+  private readonly flights = new Flights();
 
   constructor(scene: Scene, library: ModelLibrary, isFar: FarTest = NEVER_FAR, dress: FighterDress = AS_THE_MODEL) {
     this.scene = scene;
@@ -125,10 +148,21 @@ export class FighterCrowd {
     this.dress = dress;
   }
 
+  /** What has left fighters' weapons since the picture before the last. */
+  get loosed(): readonly Loosed[] {
+    return this.left;
+  }
+
+  /** The streaks that arrows and bolts leave in the air at this moment. */
+  wakes(time: number): readonly Puff[] {
+    return this.flights.wakes(time);
+  }
+
   /** Draws every fighter where the battle has it at this time; models load the first time they are needed. */
   draw(fighters: readonly BattleFighter[], figureOf: (fighter: BattleFighter) => FighterFigure | null, time: number, { fallen = [], board }: FallingGround = {}): void {
     const elapsed = Math.max(0, time - this.lastTime);
     this.lastTime = time;
+    this.left = [];
     for (const batch of this.batches.values()) batch.begin();
     const present = new Set<BattleFighterId>();
     const wanted = new Set<FighterFigure>();
@@ -146,6 +180,8 @@ export class FighterCrowd {
       this.drawFighter({ fighter, fall }, figure, body, time, elapsed);
     }
     for (const id of this.shown.keys()) if (!present.has(id)) this.shown.delete(id);
+    for (const fighter of fighters) this.shoot(fighter, fighters.find(({ id }) => id === fighter.blow?.targetId), figureOf, time);
+    for (const { part, placed } of this.flights.at(time, board)) this.drawThing(this.heldModel(part.model), placed);
     for (const batch of this.batches.values()) batch.finish();
     this.wanted = [...wanted];
   }
@@ -169,8 +205,13 @@ export class FighterCrowd {
 
   /** Something happened in the battle just now: a fighter whom a blow has wounded reels, unless it falls or has something else to do, or the blow is taken back. */
   announce(event: TacticalSessionEvent): void {
-    if (event.type === "wentBack") { for (const each of this.shown.values()) each.reels = false; }
-    const shown = event.type === "struck" && event.wounds > 0 ? this.shown.get(event.defenderId) : undefined;
+    if (event.type === "wentBack") {
+      for (const each of this.shown.values()) each.reels = each.unloaded = false;
+      this.flights.clear();
+    }
+    if (event.type !== "struck" || event.wounds === 0) return;
+    this.flights.wounded(event.attackerId);
+    const shown = this.shown.get(event.defenderId);
     if (!shown) return;
     shown.reels = true;
     // One still reeling from the last blow starts over.
@@ -235,19 +276,53 @@ export class FighterCrowd {
       const drawn = far && part.far ? part.far : part;
       this.batch(drawn.mesh, true).add(drawn.world.multiply(place).multiply(drawn.worldInverse), colourOf(figure, part.name), setting);
     }
-    for (const part of figure.held) {
-      const held = this.heldModel(part.model);
-      const socket = body.sockets.get(part.bone);
-      if (!held || !socket) continue;
-      Matrix.FromArrayToRef(socket, shown.row * FLOATS_PER_MATRIX, this.scratch.socket);
-      // The part's size and fit, in the socket's own axes, come between the part and the socket.
-      this.fit(part, held).multiplyToRef(this.scratch.socket, this.scratch.socket);
-      for (const mesh of held.meshes) {
-        mesh.local.multiplyToRef(this.scratch.socket, this.scratch.product);
-        this.scratch.product.multiplyToRef(place, this.scratch.product);
-        this.batch(mesh.mesh, false).add(this.scratch.product.multiply(mesh.worldInverse));
-      }
+    const inHand = this.inHand(figure, body, shown.row, place);
+    const loaded = inHand.find(({ part }) => part.loaded);
+    for (const { part, model, placed } of inHand) {
+      // Its string goes to the tail of what lies on it.
+      const pulled = loaded && !part.loaded ? model.string?.pulledTo(Vector3.TransformCoordinates(loaded.placed.getTranslation(), Matrix.Invert(placed))) : undefined;
+      this.drawThing(model, placed, pulled);
     }
+    // What was about to be shot is remembered from the last picture it was in.
+    shown.inHand = loaded || !fighter.blow ? inHand : [...inHand, ...shown.inHand.filter(({ part }) => part.loaded)];
+  }
+
+  /** What a fighter holds as it is drawn in this row of its body's moves, leaving out what is put away. */
+  private inHand(figure: FighterFigure, body: BakedBody, row: number, place: Matrix): readonly InHand[] {
+    return figure.held.flatMap((part): InHand[] => {
+      const model = this.heldModel(part.model);
+      const socket = body.sockets.get(part.bone);
+      if (!model || !socket || (part.loaded && !isLoaded(body, part.bone, row))) return [];
+      Matrix.FromArrayToRef(socket, row * FLOATS_PER_MATRIX, this.scratch.socket);
+      // The part's size and fit, in the socket's own axes, come between the part and the socket.
+      return [{ part, model, placed: this.fit(part, model).multiply(this.scratch.socket).multiply(place) }];
+    });
+  }
+
+  /** Draws something held or shot here, its meshes placed in it as made unless said otherwise. */
+  private drawThing(model: HeldModel | null, placed: Matrix, places?: readonly Matrix[]): void {
+    for (const [index, { mesh, local, worldInverse }] of (model?.meshes ?? []).entries()) {
+      (places?.[index] ?? local).multiplyToRef(placed, this.scratch.product);
+      this.batch(mesh, false).add(this.scratch.product.multiply(worldInverse));
+    }
+  }
+
+  /** Notes a shot as it leaves the weapon, and lets an arrow or a bolt fly to its target. */
+  private shoot({ id, blow, facing }: BattleFighter, target: BattleFighter | undefined, figureOf: (fighter: BattleFighter) => FighterFigure | null, time: number): void {
+    const shown = this.shown.get(id);
+    if (!shown || !blow?.shot || time < blow.shot.leavesAt || shown.shotAt === blow.shot.leavesAt) return;
+    const { missile, leavesAt } = blow.shot;
+    shown.shotAt = leavesAt;
+    shown.unloaded = true;
+    const way = new Vector3(facing.x, 0, facing.z).normalize();
+    const from = mouthOf(shown.inHand.filter(({ part }) => !part.loaded).map(({ model, placed }) => ({ corners: model.corners, placed })), way);
+    if (from) this.left.push({ missile, from, way });
+    const loaded = shown.inHand.find(({ part }) => part.loaded);
+    const figure = target && figureOf(target);
+    if (!loaded || !target || !figure) return;
+    const head = Vector3.TransformCoordinates(new Vector3(0, loaded.model.length, 0), loaded.placed);
+    const chest = new Vector3(target.at.x, (this.heightOf(figure) ?? 0) * CHEST, target.at.z);
+    this.flights.loose({ shooterId: id, part: loaded.part, tail: loaded.placed.getTranslation(), head, target: chest, leavesAt, landsAt: blow.landsAt });
   }
 
   /** Keeps track of what a fighter shows: a new clip starts from its first frame, and the fighter turns smoothly. */
@@ -256,13 +331,14 @@ export class FighterCrowd {
     let shown = this.shown.get(fighter.id);
     const isNew = shown === undefined;
     if (!shown) {
-      shown = { clip: "", startedAt: time, reels: false, headStart: 0, at: fighter.at, walked: 0, turn: facing, falling: 0, step: 0, position: new Vector3(), row: 0 };
+      shown = { clip: "", startedAt: time, reels: false, unloaded: false, headStart: 0, at: fighter.at, walked: 0, turn: facing, falling: 0, step: 0, position: new Vector3(), row: 0, shotAt: null, inHand: [] };
       this.shown.set(fighter.id, shown);
     }
-    const reeling = body.clips.get(REELING);
-    const over = shown.clip === REELING && shown.row === reeling?.end;
-    shown.reels &&= fighter.activity === "idle" && reeling !== undefined && !over;
-    const clip = shown.reels ? REELING : clipFor({ fighter, fall }, body);
+    const isOver = (clip: string) => shown.clip === clip && shown.row === body.clips.get(clip)?.end;
+    shown.reels &&= fighter.activity === "idle" && body.clips.has(REELING) && !isOver(REELING);
+    // One who has something else to do first is taken to load on the way.
+    shown.unloaded &&= (fighter.activity === "idle" || fighter.blow !== null) && body.clips.has(LOADING) && !isOver(LOADING);
+    const clip = shown.reels ? REELING : shown.unloaded && fighter.activity === "idle" ? LOADING : clipFor({ fighter, fall }, body);
     if (shown.clip !== clip) {
       shown.clip = clip;
       // One who had fallen before it was first drawn lies there already.
@@ -298,11 +374,11 @@ export class FighterCrowd {
   private reach(figure: FighterFigure, body: BakedBody): Reach {
     const known = this.reaches.get(figure);
     if (known !== undefined) return known;
-    const held = figure.held.flatMap((part) => {
+    const held = figure.held.filter(({ loaded }) => !loaded).flatMap((part) => {
       const model = this.heldModel(part.model);
       return model ? [{ bone: part.bone, corners: model.corners.map((corner) => Vector3.TransformCoordinates(corner, this.fit(part, model))) }] : [];
     });
-    const reach = reachIn(body, CLIPS.striking, held);
+    const reach = reachIn(body, CLIPS.striking, held, figure.held.find(({ loaded }) => loaded)?.bone);
     if (!this.lacks(figure)) this.reaches.set(figure, reach);
     return reach;
   }

@@ -1,12 +1,12 @@
 import { applyTacticalEvents } from "../../../domain/battle/applyTacticalEvent";
 import type { BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
 import { facingTo, findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
-import { swinging } from "../../../domain/battle/blow";
 import { noticed, watchOf } from "../../../domain/battle/noticing";
 import type { StrikeOdds } from "../../../domain/battle/ports/tacticalRules";
 import { bestStrike } from "../../../domain/battle/strikes";
 import type { FightCause, Place, TacticalFact } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
+import { striking } from "./striking";
 import type { TacticalContext } from "./tacticalCommands";
 import type { TacticalStep } from "./turns";
 
@@ -53,7 +53,7 @@ function struckFirst(state: TacticalState, { attacker, target, odds }: FirstBlow
     { type: "activated", fighterId: attacker.id, isFree: true },
     { type: "swung", attackerId: attacker.id, defenderId: target.id, weaponId: odds.weapon.id },
   ], context);
-  return { ...begun, state: { ...begun.state, battle: replaceBattleFighter(begun.state.battle, swinging(attacker, target, state.battle.clock, context.playback.strike)) } };
+  return { ...begun, state: { ...begun.state, battle: replaceBattleFighter(begun.state.battle, striking(attacker, target, odds.weapon, state, context.playback)) } };
 }
 
 /** The fight begun, with what follows at once; those who walked about are still on their way to their cells. */

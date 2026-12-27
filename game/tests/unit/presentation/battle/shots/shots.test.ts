@@ -1,0 +1,170 @@
+import { Matrix, Vector3 } from "@babylonjs/core";
+import { describe, expect, it } from "vitest";
+import type { WeaponMesh } from "../../../../../src/presentation/battle/babylon/shots/bowstring";
+import { Bowstring } from "../../../../../src/presentation/battle/babylon/shots/bowstring";
+import type { Flight } from "../../../../../src/presentation/battle/babylon/shots/flights";
+import { Flights } from "../../../../../src/presentation/battle/babylon/shots/flights";
+import type { Loosed } from "../../../../../src/presentation/battle/babylon/shots/loosed";
+import { mouthOf } from "../../../../../src/presentation/battle/babylon/shots/loosed";
+import type { Puff } from "../../../../../src/presentation/battle/babylon/shots/powder";
+import { Powder } from "../../../../../src/presentation/battle/babylon/shots/powder";
+
+const NORTH = new Vector3(0, 0, 1);
+const FRAME = 1 / 60;
+const middleOf = (puffs: readonly Puff[]) => puffs.reduce((sum, { at }) => sum.add(at), Vector3.Zero()).scale(1 / puffs.length);
+
+describe("where a shot leaves a weapon", () => {
+  it("is the middle of the end that points at the target, wherever the weapon is held", () => {
+    const barrel = [new Vector3(-0.1, 0, 0), new Vector3(0.1, 0, 0), new Vector3(-0.1, 1, 0), new Vector3(0.1, 1, 0)];
+    const held = Matrix.RotationX(Math.PI / 2).multiply(Matrix.Translation(3, 1.5, 2));
+    const mouth = mouthOf([{ corners: barrel, placed: held }], NORTH)!;
+    expect(mouth.equalsWithEpsilon(new Vector3(3, 1.5, 3), 1e-6)).toBe(true);
+    expect(mouthOf([], NORTH)).toBeNull();
+  });
+});
+
+describe("a gun's fire and smoke", () => {
+  const FROM = new Vector3(4, 1.5, 4);
+  const shot = (missile: Loosed["missile"]): Loosed => ({ missile, from: FROM, way: NORTH });
+  const fired = (...missiles: readonly Loosed["missile"][]) => {
+    const powder = new Powder();
+    powder.fire(missiles.map(shot));
+    return powder;
+  };
+
+  it("come out of a gun alone", () => {
+    expect(fired("arrow", "bolt").puffs).toEqual([]);
+    expect(fired("ball").puffs.length).toBeGreaterThan(0);
+  });
+
+  it("flash ahead of the muzzle, and leave a cloud that spreads, thins and is gone", () => {
+    const powder = fired("ball");
+    powder.step(FRAME);
+    const flames = powder.puffs.filter(({ heat }) => heat > 0);
+    expect(flames.length).toBeGreaterThan(0);
+    expect(middleOf(flames).z).toBeGreaterThan(FROM.z);
+    powder.step(0.5);
+    const young = powder.puffs;
+    expect(young.every(({ heat }) => heat === 0)).toBe(true);
+    expect(middleOf(young).z).toBeGreaterThan(FROM.z);
+    powder.step(0.7);
+    const widest = (puffs: readonly Puff[]) => Math.max(...puffs.map(({ width }) => width));
+    const thickest = (puffs: readonly Puff[]) => Math.max(...puffs.map(({ thick }) => thick));
+    expect(widest(powder.puffs)).toBeGreaterThan(widest(young));
+    expect(thickest(powder.puffs)).toBeLessThan(thickest(young));
+    powder.step(10);
+    expect(powder.puffs).toEqual([]);
+  });
+
+  it("are gone at once when they are cleared", () => {
+    const powder = fired("ball", "ball");
+    powder.clear();
+    expect(powder.puffs).toEqual([]);
+  });
+});
+
+describe("an arrow on its way", () => {
+  const BOARD = {};
+  const [LEAVES, LANDS] = [2, 3];
+  const LONG = 0.8;
+  const TAIL = new Vector3(5, 1.5, 5);
+  const flight = (more: Partial<Flight> = {}): Flight => ({
+    shooterId: "a",
+    part: { model: "arrow.glb", bone: "socket_hand_l", fit: null, loaded: true },
+    tail: TAIL,
+    head: TAIL.add(NORTH.scale(LONG)),
+    target: new Vector3(5, 1.2, 20),
+    leavesAt: LEAVES,
+    landsAt: LANDS,
+    ...more,
+  });
+  const loosed = (...flights: readonly Flight[]) => {
+    const all = new Flights();
+    all.at(0, BOARD);
+    for (const each of flights) all.loose(each);
+    return all;
+  };
+  /** Where an arrow's tail and head are: it is made pointing up from its tail. */
+  const endsAt = (flights: Flights, time: number, board: unknown = BOARD) => flights.at(time, board).map(({ placed }) => [0, LONG].map((up) => Vector3.TransformCoordinates(new Vector3(0, up, 0), placed)) as [Vector3, Vector3]);
+
+  it("leaves with its head where it was, flies in an arc with its head first, and hits as the blow lands", () => {
+    const flights = loosed(flight());
+    const at = (time: number) => endsAt(flights, time)[0]!;
+    expect(at(LEAVES)[1].equalsWithEpsilon(flight().head, 1e-6)).toBe(true);
+    expect(at(LANDS)[1].equalsWithEpsilon(flight().target, 1e-6)).toBe(true);
+    const [tail, head] = at((LEAVES + LANDS) / 2);
+    expect(head.z).toBeGreaterThan(tail.z);
+    expect(head.y).toBeGreaterThan((flight().head.y + flight().target.y) / 2);
+    expect(at(LEAVES + 0.1)[1].y - at(LEAVES + 0.1)[0].y).toBeGreaterThan(0);
+    expect(at(LANDS - 0.1)[1].y - at(LANDS - 0.1)[0].y).toBeLessThan(0);
+  });
+
+  it("is gone into whom it wounds, while the others fly on", () => {
+    const flights = loosed(flight(), flight({ shooterId: "b" }));
+    flights.wounded("a");
+    expect(endsAt(flights, LANDS)).toHaveLength(1);
+  });
+
+  it("springs off when it wounds nobody, and lies flat on the ground from then on", () => {
+    const flights = loosed(flight());
+    const [[tail, head], later] = [endsAt(flights, LANDS + 3)[0]!, endsAt(flights, LANDS + 60)[0]!];
+    for (const end of [tail, head]) {
+      expect(end.y).toBeGreaterThan(0);
+      expect(end.y).toBeLessThan(0.1);
+    }
+    expect(later[0].equalsWithEpsilon(tail, 1e-6)).toBe(true);
+    expect(Vector3.Distance(tail, flight().target)).toBeLessThan(3);
+  });
+
+  it("leaves a streak behind it as it flies, and none once it lies there", () => {
+    const flights = loosed(flight());
+    const half = (LEAVES + LANDS) / 2;
+    const wake = flights.wakes(half);
+    expect(wake.length).toBeGreaterThan(0);
+    const { z } = endsAt(flights, half)[0]![0];
+    for (const { at } of wake) expect(at.z).toBeLessThanOrEqual(z + 1e-6);
+    expect(flights.wakes(LANDS + 1)).toEqual([]);
+  });
+
+  it("is on its own board alone", () => {
+    const flights = loosed(flight());
+    expect(endsAt(flights, LANDS)).toHaveLength(1);
+    expect(endsAt(flights, LANDS, {})).toHaveLength(0);
+  });
+});
+
+describe("a bow's string", () => {
+  /** A bow standing up, its limbs bent back to a string behind them: each mesh with its middle where it turns. */
+  const [ROOT, TIP] = [new Vector3(0, 0.1, 0), new Vector3(0, 0.8, -0.2)];
+  const mirrored = ({ x, y, z }: Vector3) => new Vector3(x, -y, z);
+  const mesh = (name: string, middle: Vector3, end: Vector3): WeaponMesh => ({ name, local: Matrix.Translation(middle.x, middle.y, middle.z), corners: [middle, end] });
+  const REST = new Vector3(0, 0, -0.2);
+  const BOW = [mesh("grip", Vector3.Zero(), ROOT), mesh("limb-upper", ROOT, TIP), mesh("string-upper", TIP, REST), mesh("limb-lower", mirrored(ROOT), mirrored(TIP)), mesh("string-lower", mirrored(TIP), REST)];
+  /** Where a mesh's far end gets to. */
+  const endOf = (places: readonly Matrix[], index: number) => {
+    const { corners, local } = BOW[index]!;
+    return Vector3.TransformCoordinates(corners[1]!, Matrix.Invert(local).multiply(places[index]!));
+  };
+
+  it("goes to the tail of the arrow on it, the limbs bending with it and the string as long as before", () => {
+    const tail = new Vector3(0, 0, -0.5);
+    const places = Bowstring.of(BOW)!.pulledTo(tail);
+    expect(places[0]!.equals(BOW[0]!.local)).toBe(true);
+    for (const [limb, string] of [[1, 2], [3, 4]] as const) {
+      expect(endOf(places, string).equalsWithEpsilon(tail, 1e-6)).toBe(true);
+      const tip = endOf(places, limb);
+      expect(places[string]!.getTranslation().equalsWithEpsilon(tip, 1e-6)).toBe(true);
+      expect(tip.z).toBeLessThan(TIP.z);
+      expect(Vector3.Distance(tip, tail)).toBeCloseTo(Vector3.Distance(TIP, REST));
+    }
+  });
+
+  it("is as made with nothing on it, or with an arrow that is still in the hand", () => {
+    const string = Bowstring.of(BOW)!;
+    for (const tail of [null, new Vector3(0.5, 0, -0.5), new Vector3(0, 0, 0.3)]) expect(string.pulledTo(tail)).toEqual(BOW.map(({ local }) => local));
+  });
+
+  it("is a thing of bows alone", () => {
+    expect(Bowstring.of([mesh("blade", Vector3.Zero(), TIP)])).toBeNull();
+  });
+});

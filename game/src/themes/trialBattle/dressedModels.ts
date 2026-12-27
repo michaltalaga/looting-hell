@@ -8,7 +8,7 @@ interface Models {
   readonly body: string;
   /** All bones, under whatever it wears. */
   readonly fleshless?: boolean;
-  readonly held: readonly { readonly model: string; readonly bone: string; readonly fit: PartFit }[];
+  readonly held: readonly { readonly model: string; readonly bone: string; readonly fit: PartFit; readonly loaded?: boolean }[];
 }
 
 /** The content's dressed figures as each look draws them, by their ids; `pipeline/dressed/` makes the models and writes the list. */

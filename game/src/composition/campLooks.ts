@@ -93,7 +93,8 @@ function dressed(figureId: string, figures: TrialFigures): CampFigure | null {
   const figure = figures(figureId);
   if (!figure) return null;
   const clips = CAMP_CLIPS[FIGURE_BUILDS.get(figureId) ?? ""];
-  return { ...figure, campClips: clips ? campModel(clips) : null, tools: toolsOf(figures) };
+  // Nobody shoots in the camp, whose clips know of nothing to shoot.
+  return { ...figure, held: figure.held.filter(({ loaded }) => !loaded), campClips: clips ? campModel(clips) : null, tools: toolsOf(figures) };
 }
 
 /** What everybody takes up for the moves that need a tool, whatever they hold otherwise. */

@@ -1,5 +1,6 @@
 import { Constants, RawTexture, Texture } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
+import { fraction } from "../../fraction";
 
 /** Pixels across a soft round spot; a flame is twice as tall as it is wide. */
 const SPOT_SIZE = 64;
@@ -24,6 +25,13 @@ const POOL_FALLOFF: readonly (readonly [number, number])[] = [
 const FLAME_FALLOFF: readonly (readonly [number, number])[] = [
   [0, 1],
   [0.4, 0.55],
+  [1, 0],
+];
+/** Smoke holds together further out, then ends sooner. */
+const SMOKE_FALLOFF: readonly (readonly [number, number])[] = [
+  [0, 0.95],
+  [0.35, 0.8],
+  [0.7, 0.3],
   [1, 0],
 ];
 const CHANNELS = 4;
@@ -61,6 +69,29 @@ function whiteFade(scene: Scene, name: string, width: number, height: number, di
 /** A soft round white spot, opaque at its centre: smoke, ash, mist and sparks are drawn with it. */
 export function softSpot(scene: Scene): Texture {
   return roundSpot(scene, "soft spot", SPOT_FALLOFF);
+}
+
+/** Billows in a puff of smoke: how many lie across it, the largest first, each half as strong as the one before, and how far they push its edge in and out, as a share of its half. */
+const BILLOWS = { across: [3, 6, 12], push: 0.9 } as const;
+
+/** A white puff of smoke: a soft spot whose edge and body billow. */
+export function smokeSpot(scene: Scene): Texture {
+  const half = SPOT_SIZE / 2;
+  return whiteFade(scene, "smoke", SPOT_SIZE, SPOT_SIZE, (x, y) => {
+    const billow = BILLOWS.across.reduce((sum, across, index) => sum + (patch((x / SPOT_SIZE) * across, (y / SPOT_SIZE) * across) - 0.5) / 2 ** index, 0);
+    // The square's own edge stays clear, whatever billows there.
+    const out = Math.hypot(x - half, y - half) / half;
+    return Math.max(out ** 6, out + BILLOWS.push * billow * (1 - out / 2));
+  }, SMOKE_FALLOFF);
+}
+
+/** A repeatable number from 0 to 1 that changes smoothly from place to place, in patches 1 wide. */
+function patch(x: number, y: number): number {
+  const [left, low] = [Math.floor(x), Math.floor(y)];
+  const [across, up] = [x - left, y - low].map((share) => share * share * (3 - 2 * share)) as [number, number];
+  const at = (right: number, above: number) => fraction((left + right) * 57 + low + above);
+  const row = (above: number) => at(0, above) * (1 - across) + at(1, above) * across;
+  return row(0) * (1 - up) + row(1) * up;
 }
 
 /** A soft round white pool, for light on the ground round somebody. */

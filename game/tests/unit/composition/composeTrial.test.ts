@@ -19,7 +19,7 @@ import { HexSpace } from "../../../src/rules/battle/hexSpace";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
-import { boardOf, fighterOf, USUAL_PLAYBACK } from "../support/battleFixtures";
+import { boardOf, fighterOf, USUAL_STRIKE } from "../support/battleFixtures";
 import { DRESSED_FIGHTERS } from "../support/dressedFighters";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
@@ -237,8 +237,8 @@ describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURE
     const distance = nextDistance();
     let time = 10;
     const reached: { readonly landed: boolean; readonly z: number }[] = [];
-    const { landsAfter, endsAfter } = USUAL_PLAYBACK.strike;
-    const striking = swinging(fighter, { ...fighter, id: "target", at: { x: SPOT.x, z: SPOT.z + distance } }, time, USUAL_PLAYBACK.strike);
+    const { landsAfter, endsAfter } = USUAL_STRIKE;
+    const striking = swinging(fighter, { ...fighter, id: "target", at: { x: SPOT.x, z: SPOT.z + distance } }, time, USUAL_STRIKE);
     const landsAt = time + landsAfter;
     for (const ends = time + endsAfter; time < ends; time += FRAME) {
       crowd.draw([striking], () => figure, time);

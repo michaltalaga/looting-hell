@@ -16,6 +16,7 @@ import type { BattleReadyRoster, RosterFighter } from "../domain/contracts/battl
 import type { BattleReport } from "../domain/contracts/battleReport";
 import type { PropDefinition, TerrainType } from "../domain/model/battlefield";
 import type { EquipmentDefinition } from "../domain/model/equipment";
+import { SHOOTS_NOTHING } from "../domain/model/missile";
 import type { PartDefinition } from "../domain/model/look";
 import type { Theme } from "../domain/model/theme";
 import type { RecruitType, WarbandType } from "../domain/model/warband";
@@ -125,7 +126,7 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
         currencyPerTakedown: host.encounter ? 0 : CURRENCY_PER_TAKEDOWN,
       }, course)),
   });
-  const heard = { battle, terrain, props: battlefield.props, equipment: theme.equipment, landsAfter: playback.strike.landsAfter };
+  const heard = { battle, terrain, props: battlefield.props, equipment: theme.equipment };
   return { battle, space, props: battlefield.props, parts: theme.parts ?? [], heard };
 }
 
@@ -170,6 +171,6 @@ function rivalBand(type: WarbandType, count: number, equipment: readonly Equipme
 function weaponsOf(itemIds: readonly string[], equipment: readonly EquipmentDefinition[]): Weapon[] {
   return itemIds.flatMap((itemId) => {
     const item = equipment.find((candidate) => candidate.id === itemId);
-    return item?.weapon ? [{ id: item.id, name: item.name, stats: item.weapon }] : [];
+    return item?.weapon ? [{ id: item.id, name: item.name, stats: item.weapon, ...(item.shoots && item.shoots !== SHOOTS_NOTHING ? { shoots: item.shoots } : {}) }] : [];
   });
 }

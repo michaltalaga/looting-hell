@@ -16,7 +16,7 @@ import { modelCatalogue, modelPath } from "../../../src/presentation/battle/mode
 import { pixelFigureOf } from "../../../src/presentation/battle/pixelFigure";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { boardOf, fighterOf, USUAL_PLAYBACK } from "../support/battleFixtures";
+import { boardOf, fighterOf, USUAL_STRIKE } from "../support/battleFixtures";
 
 /** Half a body's thickness, in metres: a weapon that gets this far past its target's middle comes out behind it. */
 const HALF_A_BODY = 0.2;
@@ -101,7 +101,7 @@ async function strikeOf(figure: FighterFigure, distance: number): Promise<Moment
   const moments: Moment[] = [];
   const target = fighterOf("t", "north", { at: { x: SPOT.x, z: SPOT.z + distance } });
   const swung = time;
-  for (let fighter = swinging(idle, target, swung, USUAL_PLAYBACK.strike); fighter.blow; fighter = doneStriking(fighter, time)) {
+  for (let fighter = swinging(idle, target, swung, USUAL_STRIKE); fighter.blow; fighter = doneStriking(fighter, time)) {
     if (time >= fighter.blow.landsAt) fighter = followingThrough(fighter, time);
     show(fighter);
     moments.push({ at: time - swung, reached: furthestHeld() - SPOT.z, stood: crowd.poseOf("a", figure)!.position.z - SPOT.z });
@@ -133,7 +133,7 @@ describe("a fall", () => {
 describe.each(Object.entries(LOOKS))("a wounding blow in %s", (_look, draw) => {
   // One test for each fighter type, so a slow machine needs no more time for the whole crowd.
   it.each(TYPES)("makes $id reel, for no longer than it takes till the next one acts", async (type) => {
-    const { landsAfter, endsAfter } = USUAL_PLAYBACK.strike;
+    const { landsAfter, endsAfter } = USUAL_STRIKE;
     const figure = figureFor(type, draw);
     await strikeOf(figure, NEXT);
     const { start, end, rate } = crowd.bakedBodies().find(({ url }) => url === figure.body)!.clips.get("hit")!;
@@ -178,7 +178,7 @@ describe.each(Object.entries(LOOKS))("a strike in %s", (_look, draw) => {
       // A gun points at its target all along.
       if (figure.held.length === 0 || (draw === pixelFigureOf && type.look?.rightHand === "arquebus")) continue;
       const moments = await strikeOf(figure, NEXT);
-      const { landsAfter } = USUAL_PLAYBACK.strike;
+      const { landsAfter } = USUAL_STRIKE;
       const landing = moments.find(({ at }) => at >= landsAfter)!;
       expect(landing.reached, type.id).toBeGreaterThan(furthestOf(moments) - ARRIVED);
       const before = moments.filter(({ at }) => at < landsAfter - 3 * FRAME);

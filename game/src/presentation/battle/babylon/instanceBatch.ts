@@ -1,5 +1,5 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
-import type { Color3, Mesh } from "@babylonjs/core";
+import type { Color3, Color4, Mesh } from "@babylonjs/core";
 
 const FLOATS_PER_MATRIX = 16;
 /** Which batch fills a mesh's instances. */
@@ -34,11 +34,11 @@ export class InstanceBatch {
     this.count = 0;
   }
 
-  /** One more instance: where it is, its colour and its animation settings, where the batch carries them. */
-  add(matrix: Matrix, colour?: Color3, setting?: readonly [number, number, number, number]): void {
+  /** One more instance: where it is, its colour (opaque unless it says otherwise) and its animation settings, where the batch carries them. */
+  add(matrix: Matrix, colour?: Color3 | Color4, setting?: readonly [number, number, number, number]): void {
     if (this.count * FLOATS_PER_MATRIX >= this.matrices.length) this.grow();
     matrix.copyToArray(this.matrices, this.count * FLOATS_PER_MATRIX);
-    if (this.colours && colour) this.colours.set([colour.r, colour.g, colour.b, 1], this.count * 4);
+    if (this.colours && colour) this.colours.set([colour.r, colour.g, colour.b, "a" in colour ? colour.a : 1], this.count * 4);
     if (this.settings && setting) this.settings.set(setting, this.count * 4);
     this.count += 1;
   }

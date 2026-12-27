@@ -1,12 +1,14 @@
 import { GATHERINGS } from "../../src/themes/lootingHell/camp.ts";
 import type { AbilityCost } from "../../src/domain/model/abilities.ts";
+import { SHOOTS_NOTHING } from "../../src/domain/model/missile.ts";
+import type { Missile } from "../../src/domain/model/missile.ts";
 import type { StatDefinition } from "../../src/domain/model/stats.ts";
 import type { Ruleset } from "../../src/domain/rules/ruleset.ts";
 import { uniqueId, uniqueName } from "../editor/ids.ts";
 import { asArray, idOf, isJsonObject, textOf } from "../editor/json.ts";
 import type { JsonObject } from "../editor/json.ts";
 import { optionsOf } from "../editor/schema.ts";
-import type { Collection, Comparison, ContentCheck, ContentSnapshot, EditorContent, Field, ItemStarts, RecordPanel, RecordSchema } from "../editor/schema.ts";
+import type { ChoiceField, Collection, Comparison, ContentCheck, ContentSnapshot, EditorContent, Field, ItemStarts, RecordPanel, RecordSchema } from "../editor/schema.ts";
 import { CAMP_MODELS } from "./campModels.ts";
 import { lastingInjuries } from "./injuries.ts";
 import { MODELS } from "./models.ts";
@@ -187,6 +189,16 @@ function warbands(numbers: GameNumbers, fighters: FighterDesign): Collection {
   };
 }
 
+/** What a weapon shoots, which is seen on its way in a battle. */
+const SHOOTS: ChoiceField = {
+  kind: "choice",
+  key: "shoots",
+  label: "Shoots",
+  options: optionsOf<Missile | typeof SHOOTS_NOTHING>({ [SHOOTS_NOTHING]: "Nothing", ball: "Bullets", arrow: "Arrows", bolt: "Bolts" }),
+  unset: SHOOTS_NOTHING,
+  shownWhen: { key: "weapon" },
+};
+
 /** A piece of gear: a weapon has its numbers, turned on by the box in their title; any item may bring abilities, and says how it looks on whoever carries it. */
 function equipment(numbers: GameNumbers): Collection {
   return {
@@ -194,7 +206,7 @@ function equipment(numbers: GameNumbers): Collection {
     label: "Equipment",
     itemLabel: "item",
     canAdd: true,
-    schema: { titleKey: "name", fields: [NAME, statTiles("weapon", "Weapon", numbers.weaponStats, { optional: true }), WEAPON_LOOK, GEAR_LOOK, WEAPON_SOUND, ABILITIES, ID], blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name }) },
+    schema: { titleKey: "name", fields: [NAME, statTiles("weapon", "Weapon", numbers.weaponStats, { optional: true }), WEAPON_LOOK, SHOOTS, GEAR_LOOK, WEAPON_SOUND, ABILITIES, ID], blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name }) },
   };
 }
 

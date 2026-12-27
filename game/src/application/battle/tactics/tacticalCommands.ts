@@ -1,7 +1,6 @@
 import { applyTacticalEvent, applyTacticalEvents } from "../../../domain/battle/applyTacticalEvent";
 import type { BattleFighter, SideId } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
-import { swinging } from "../../../domain/battle/blow";
 import type { Door } from "../../../domain/battle/doors";
 import { findDoor, isAtDoor, isDoorOpen, isDoorwayFree, turning } from "../../../domain/battle/doors";
 import { distanceTo } from "../../../domain/battle/footprint";
@@ -18,6 +17,7 @@ import { bestStrike, weaponsReaching } from "../../../domain/battle/strikes";
 import { enemiesWithinReach, walksOf } from "../../../domain/battle/walks";
 import type { RandomSource } from "../../../domain/ports/randomSource";
 import { landBlow } from "./landBlow";
+import { striking } from "./striking";
 import { afterActivation } from "./turns";
 
 /** The providers one turn-based battle runs on. */
@@ -169,7 +169,7 @@ function strike(state: TacticalState, command: Extract<TacticalCommand, { type: 
   if (!isStanding(target)) return refused({ code: "fighterDown", fighterId: target.id });
   const odds = bestStrike(state, fighter, target, walked, context);
   if (!odds) return refused({ code: "tooFar" });
-  return underWay(swinging(fighter, target, state.battle.clock, context.playback.strike), state, { type: "swung", attackerId: fighter.id, defenderId: target.id, weaponId: odds.weapon.id });
+  return underWay(striking(fighter, target, odds.weapon, state, context.playback), state, { type: "swung", attackerId: fighter.id, defenderId: target.id, weaponId: odds.weapon.id });
 }
 
 /** The side's fighter acting is done for this round. */

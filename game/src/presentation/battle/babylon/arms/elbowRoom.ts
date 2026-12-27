@@ -5,6 +5,8 @@ import { shareOf } from "../shareOf";
 import { Arm } from "./arm";
 import type { Bend } from "./arm";
 import { BodySurface } from "./bodySurface";
+import { OtherHand } from "./otherHand";
+import type { Holding } from "./otherHand";
 import { movedBy, skinOf } from "./skin";
 import type { SkinPoint } from "./skin";
 
@@ -56,19 +58,25 @@ interface Measured {
  * Measures a body as it is modelled and dressed; the function it gives moves its arms out of its flesh and clothes, as it
  * is held at that moment. Moves are made for one slim body wearing nothing, so a stouter or thickly dressed one would have
  * its hands and forearms, and the shafts of what it holds, in its belly and skirts. It is measured on the model itself, so
- * a new body, garment or move needs nothing said about it. What both hands hold moves with both.
+ * a new body, garment or move needs nothing said about it. What both hands hold moves with both, and what hangs from one
+ * hand's bone while the other hand holds it, with that other one.
  */
 export function elbowRoomOf(skeleton: Skeleton, meshes: readonly AbstractMesh[]): (rest: Rest) => void {
   const skin = skinOf(meshes);
   const arms = SIDES.flatMap((side) => armOf(skeleton, skin, side) ?? []);
   if (arms.length === 0) return () => {};
   const surface = new BodySurface(skin.filter((point) => movedBy(point, NOT_BODY) < 1 - THEIRS));
+  const otherHand = new OtherHand();
   return (rest) => {
+    otherHand.letBack();
     for (const { arm } of arms) arm.letBack();
     surface.bend();
-    makeRoom(arms, (place, thick) => outOf(rest, place, thick, surface.push(place, thick)));
+    const [before, places] = [arms.map(holdingOf), arms.map(({ holds }) => holds.getAbsolutePosition().clone())];
+    if (makeRoom(arms, (place, thick) => outOf(rest, place, thick, surface.push(place, thick)))) otherHand.follow(before, places, arms.map(holdingOf));
   };
 }
+
+const holdingOf = ({ hand, fist, holds }: Measured): Holding => ({ fist: Vector3.TransformCoordinates(fist, hand.getWorldMatrix()), holds });
 
 /** One of a body's arms, measured as it is modelled; null for a body that has none. */
 function armOf(skeleton: Skeleton, skin: readonly SkinPoint[], side: string): Measured | null {
@@ -103,8 +111,8 @@ function outOf({ high, share }: Rest, place: Vector3, thick: number, push: Vecto
   return new Vector3(push.x, push.y + Math.max(0, inIt) * share, push.z);
 }
 
-/** Moves arms out of the body, a little further as long as any part of them is in it. */
-function makeRoom(arms: readonly Measured[], push: Push): void {
+/** Moves arms out of the body, a little further as long as any part of them is in it, and says whether any had to go. */
+function makeRoom(arms: readonly Measured[], push: Push): boolean {
   const before = arms.map(({ arm }) => arm.held);
   const fists = arms.map(({ hand, fist }) => Vector3.TransformNormal(fist, hand.getWorldMatrix()));
   const together = holdTogether(arms);
@@ -124,7 +132,7 @@ function makeRoom(arms: readonly Measured[], push: Push): void {
     bends = next;
     moved = true;
   }
-  if (!moved) return;
+  if (!moved) return false;
   const [right, left] = arms;
   if (right && left) {
     // The hand that goes along with the other goes as far as that one got.
@@ -133,6 +141,7 @@ function makeRoom(arms: readonly Measured[], push: Push): void {
     bends = [bends[0] as Bend, left.arm.within({ elbow: bend.elbow, wrist: Vector3.Lerp(bend.wrist, own.add(got), together) })];
   }
   for (const [index, { arm }] of arms.entries()) arm.bendTo(bends[index] as Bend);
+  return true;
 }
 
 /** How far an elbow or a wrist went from one bend to another, whichever went further. */

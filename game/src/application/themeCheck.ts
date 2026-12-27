@@ -1,6 +1,7 @@
 import { ABILITY_COST_KINDS } from "../domain/model/abilities";
 import type { AbilityDefinition, AbilityGrant, Params } from "../domain/model/abilities";
 import type { EquipmentDefinition } from "../domain/model/equipment";
+import { MISSILES, SHOOTS_NOTHING } from "../domain/model/missile";
 import type { FoeType } from "../domain/model/foe";
 import type { ImprovementDefinition } from "../domain/model/home";
 import type { MissionDefinition } from "../domain/model/mission";
@@ -147,9 +148,11 @@ function statProblems(stats: Stats, known: ReadonlySet<string>, where: string): 
   ];
 }
 
-/** A weapon has every number the ruleset gives weapons, and no other. */
+/** A weapon has every number the ruleset gives weapons, and no other, and shoots only what there is to shoot. */
 function weaponProblems(item: EquipmentDefinition, known: KnownIds): string[] {
-  return item.weapon ? statProblems(item.weapon, known.weaponStats, `equipment ${item.id} as a weapon`) : [];
+  const where = `equipment ${item.id} as a weapon`;
+  const missiles: readonly string[] = [...MISSILES, SHOOTS_NOTHING];
+  return [...(item.weapon ? statProblems(item.weapon, known.weaponStats, where) : []), ...(item.shoots && !missiles.includes(item.shoots) ? [`${where}: shoots unknown "${item.shoots}"`] : [])];
 }
 
 function improvementProblems(improvement: ImprovementDefinition, known: KnownIds, effects: EffectEngine): string[] {

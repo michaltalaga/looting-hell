@@ -2,18 +2,20 @@ import { describe, expect, it } from "vitest";
 import { landBlow } from "../../../../src/application/battle/tactics/landBlow";
 import { handleTacticalCommand } from "../../../../src/application/battle/tactics/tacticalCommands";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
+import type { StrikeTiming } from "../../../../src/domain/battle/blow";
 import { followingThrough, swinging } from "../../../../src/domain/battle/blow";
 import type { Pace } from "../../../../src/domain/battle/pace";
 import type { Point } from "../../../../src/domain/battle/point";
 import { seenBy } from "../../../../src/domain/battle/sight";
 import type { TacticalCommand } from "../../../../src/domain/battle/tacticalCommand";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
+import { MISSILES } from "../../../../src/domain/model/missile";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { PACES } from "../../../../src/rules/battle/tactics/paces";
 import { stepByStep } from "../../../../src/rules/battle/tactics/stepByStepPlayback";
 import { charging, flanking } from "../../../../src/rules/battle/tactics/strikeEdges";
 import { TacticalAi } from "../../../../src/rules/battle/tactics/tacticalAi";
-import { USUAL_PLAYBACK, battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
+import { BLADE, USUAL_PLAYBACK, USUAL_STRIKE, battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
 import { ScriptedRandom } from "../../support/fixtures";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 
@@ -134,13 +136,24 @@ describe("playing moves out step by step", () => {
   });
 
   it("takes as long over a strike at any pace", () => {
-    expect(new Set(PACES.map((pace) => JSON.stringify(stepByStep(() => pace).strike))).size).toBe(1);
+    expect(new Set(PACES.map((pace) => JSON.stringify(stepByStep(() => pace).strike(BLADE, 1)))).size).toBe(1);
+  });
+
+  it("has a shot leave the weapon and land the later the further off the target is, and the strike go on until it is seen to land", () => {
+    for (const missile of MISSILES) {
+      const [near, far] = [1, 8].map((distance) => USUAL_PLAYBACK.strike({ ...BLADE, shoots: missile }, distance)) as [StrikeTiming, StrikeTiming];
+      expect(near.shot, missile).toMatchObject({ missile, leavesAfter: far.shot?.leavesAfter });
+      expect(near.landsAfter, missile).toBeGreaterThan(near.shot!.leavesAfter);
+      expect(far.landsAfter, missile).toBeGreaterThan(near.landsAfter);
+      for (const { landsAfter, endsAfter } of [near, far]) expect(endsAfter, missile).toBeGreaterThan(landsAfter);
+    }
+    expect(USUAL_PLAYBACK.strike(BLADE, 1)).toEqual(USUAL_PLAYBACK.strike(BLADE, 8));
   });
 
   it("shows a strike for a moment, then the fighter stands idle; fallen fighters stay down", () => {
-    const { landsAfter, endsAfter } = USUAL_PLAYBACK.strike;
+    const { landsAfter, endsAfter } = USUAL_STRIKE;
     const target = fighterOf("x", "north", { activity: "down" });
-    const battle = battleOf([swinging(fighterOf("a", "south"), target, 0, USUAL_PLAYBACK.strike), target]);
+    const battle = battleOf([swinging(fighterOf("a", "south"), target, 0, USUAL_STRIKE), target]);
     const partway = USUAL_PLAYBACK.advance(battle, landsAfter);
     expect((partway.fighters[0] as BattleFighter).activity).toBe("striking");
     // The battle lands the blow, not the playback: until it has, the strike isn't over.

@@ -8,7 +8,7 @@ import { findBattleFighter, replaceBattleFighter } from "../../../../src/domain/
 import type { Point } from "../../../../src/domain/battle/point";
 import type { TacticalCommand } from "../../../../src/domain/battle/tacticalCommand";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
-import { AVERAGE, battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
+import { AVERAGE, USUAL_STRIKE, battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
 import { ScriptedRandom } from "../../support/fixtures";
 
 /** Dice that always roll lowest: every strike hits and wounds. */
@@ -38,7 +38,7 @@ const eventTypes = (outcome: TacticalOutcome) => (outcome.ok ? outcome.events.ma
 /** What this many seconds bring, as the battle's session lets them pass. */
 const after = (seconds: number, state: TacticalState, context: TacticalContext = ctx): TacticalStep => landBlow({ ...state, battle: context.playback.advance(state.battle, seconds) }, context);
 /** Strikes, and waits for the blow to land. */
-const struck = (state: TacticalState, targetId = "x", context: TacticalContext = ctx) => after(context.playback.strike.landsAfter, run(state, { type: "strike", sideId: "south", fighterId: "a", targetId }, context), context);
+const struck = (state: TacticalState, targetId = "x", context: TacticalContext = ctx) => after(USUAL_STRIKE.landsAfter, run(state, { type: "strike", sideId: "south", fighterId: "a", targetId }, context), context);
 const typesOf = ({ events }: TacticalStep) => events.map((event) => event.type);
 
 describe("activating fighters in turn", () => {
@@ -160,7 +160,7 @@ describe("striking", () => {
     expect(fighter(swung, "a").activity).toBe("striking");
     expect(fighter(swung, "x").woundsLeft).toBe(2 * BLOW);
     expect(swung.sideToAct).toBe("south");
-    const { landsAfter, endsAfter } = ctx.playback.strike;
+    const { landsAfter, endsAfter } = USUAL_STRIKE;
     const early = after(landsAfter / 2, swung);
     expect(early.events).toEqual([]);
     expect(fighter(early.state, "x").woundsLeft).toBe(2 * BLOW);
@@ -314,7 +314,7 @@ describe("ending a battle by hand", () => {
     const a = fighterOf("a", "south", { at: ctx.space.neighbours(x.at)[0] as Point });
     const swung = run(run(tacticalOf([a, x]), { type: "activate", sideId: "south", fighterId: "a" }), { type: "strike", sideId: "south", fighterId: "a", targetId: "x" });
     const over = stateOf(ended(swung, "north", {}));
-    const later = after(ctx.playback.strike.endsAfter, over);
+    const later = after(USUAL_STRIKE.endsAfter, over);
     expect(later.events).toEqual([]);
     expect(fighter(later.state, "x").woundsLeft).toBe(2 * BLOW);
     expect(ctx.playback.busy(over.battle)).toBe(false);

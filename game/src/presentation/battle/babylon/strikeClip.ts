@@ -1,4 +1,5 @@
 import type { Blow } from "../../../domain/battle/blow";
+import { letGoAt } from "../../../domain/battle/blow";
 import type { ClipRows } from "./bakedBody";
 import type { Reach } from "./weaponReach";
 
@@ -7,11 +8,13 @@ const CONTACT = 0.06;
 
 /**
  * The row of a strike's clip to show at this moment. The clip is played slower or faster than it was made, so that
- * what strikes arrives when the battle says the blow lands, and the clip ends when the strike does.
+ * what strikes arrives when the battle says the blow lands, or a shot leaves, and the clip ends when the strike does.
  */
-export function strikeRow(blow: Blow, time: number, rows: ClipRows, { arrives }: Reach): number {
+export function strikeRow(blow: Blow, time: number, rows: ClipRows, { arrives, leaves }: Reach): number {
   const last = rows.end - rows.start;
-  const frame = time < blow.landsAt ? arrives * shareOf(time, blow.swungAt, blow.landsAt) : arrives + (last - arrives) * shareOf(time, blow.landsAt + CONTACT, blow.endsAt);
+  const letsGo = letGoAt(blow);
+  const done = blow.shot ? leaves : arrives;
+  const frame = time < letsGo ? done * shareOf(time, blow.swungAt, letsGo) : done + (last - done) * shareOf(time, letsGo + CONTACT, blow.endsAt);
   return rows.start + Math.floor(frame);
 }
 

@@ -21,6 +21,7 @@ import { housesSeen } from "../houseParts";
 import type { ReadModel } from "../modelLibrary";
 import { ModelLibrary } from "../modelLibrary";
 import { SceneryView } from "../sceneryView";
+import { Powder } from "../shots/powder";
 import { HELL_BEYOND } from "./pixelBeyond";
 import { PixelBlood } from "./pixelBlood";
 import type { PixelCamera } from "./pixelCamera";
@@ -33,6 +34,7 @@ import { PixelFootPools } from "./pixelFootPools";
 import { PixelGround } from "./pixelGround";
 import { NEAREST } from "./pixelLens";
 import { sunFor } from "./pixelLight";
+import { PixelPowder } from "./pixelPowder";
 
 /** On a board not seen before: page pixels to a metre at the start, and how far ahead of the middle of the ground the band comes in on the camera aims, in metres. */
 const OPENING_DENSITY = 26;
@@ -59,6 +61,8 @@ export class PixelStage implements GridStage {
   private readonly fires: PixelFires;
   private readonly spatter = new Spatter();
   private readonly blood: PixelBlood;
+  private readonly powder = new Powder();
+  private readonly powderView: PixelPowder;
   private board: Board | null = null;
   private lastFrame: StageFrame | null = null;
   private space: GridSpace | null = null;
@@ -85,6 +89,7 @@ export class PixelStage implements GridStage {
     this.footPools = new PixelFootPools(this.scene, materials);
     this.fires = new PixelFires(this.scene, materials);
     this.blood = new PixelBlood(this.scene, materials);
+    this.powderView = new PixelPowder(this.scene, materials);
   }
 
   get isReady(): boolean {
@@ -113,6 +118,9 @@ export class PixelStage implements GridStage {
     this.fires.draw(this.camera);
     this.spatter.step(seconds, state.board);
     this.blood.draw(this.spatter, this.camera);
+    this.powder.step(seconds);
+    this.powder.fire(this.crowd.loosed);
+    this.powderView.draw([...this.powder.puffs, ...this.crowd.wakes(state.clock)], this.camera);
     const poses = state.fighters.flatMap((fighter) => this.crowd.poseOf(fighter.id, frame.figureOf(fighter)) ?? []);
     this.canvas.eyes.draw(poses.flatMap((pose) => faceInPose(pose) ?? []), this.camera);
     this.loaded = !this.sceneryPending && !this.crowd.loading;
@@ -124,7 +132,9 @@ export class PixelStage implements GridStage {
     this.crowd.announce(event);
     const spill = this.lastFrame && spillOf(event, this.lastFrame, (figure) => this.crowd.heightOf(figure));
     if (spill) this.spatter.spill(spill);
-    if (event.type === "wentBack") this.spatter.clean();
+    if (event.type !== "wentBack") return;
+    this.spatter.clean();
+    this.powder.clear();
   }
 
   drawCells(space: GridSpace, highlights: TacticalHighlights): void {
@@ -211,6 +221,7 @@ export class PixelStage implements GridStage {
     this.footPools.dispose();
     this.fires.dispose();
     this.blood.dispose();
+    this.powderView.dispose();
     this.canvas.dispose();
     this.scene.dispose();
   }
@@ -258,7 +269,7 @@ export class PixelStage implements GridStage {
   /** Puts new meshes in the picture: fighters' appear as their models load. */
   private listMeshes(): void {
     const standing: AbstractMesh[] = [...this.scenery.drawn, ...this.crowd.casters];
-    const seen = [...this.ground.drawn, ...standing, ...this.footPools.drawn, ...this.canvas.eyes.drawn, ...this.fires.drawn, ...this.blood.drawn];
+    const seen = [...this.ground.drawn, ...standing, ...this.footPools.drawn, ...this.canvas.eyes.drawn, ...this.fires.drawn, ...this.blood.drawn, ...this.powderView.drawn];
     this.canvas.list(seen, standing, this.changed);
     this.changed = false;
   }

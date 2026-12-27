@@ -1,13 +1,15 @@
 import type { BattleState } from "../battleState";
 import type { StrikeTiming } from "../blow";
 import type { Gait } from "../pace";
+import type { Weapon } from "../weapon";
 
 /**
  * How long a turn-based battle's moves take: fighters walk their ways and strike their blows over a moment,
  * and no one acts until they have.
  */
 export interface Playback {
-  readonly strike: StrikeTiming;
+  /** How long a strike takes with this weapon at a target this far off, in metres. */
+  strike(weapon: Weapon, distance: number): StrikeTiming;
   /** How fighters go their ways now. */
   gait(): Gait;
   /** Whether a fighter is still walking or striking. */

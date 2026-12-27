@@ -26,6 +26,8 @@ import { ModelLibrary } from "./modelLibrary";
 import type { ReadModel } from "./modelLibrary";
 import { housesSeen } from "./houseParts";
 import { applyMood } from "./mood";
+import { Powder } from "./shots/powder";
+import { PowderView } from "./shots/powderView";
 import type { SurfaceLookFactory } from "./surfaceLook";
 import type { AtmosphereFactory, BoardAtmosphere } from "./atmosphere/boardAtmosphere";
 
@@ -77,6 +79,8 @@ export class BattleStage implements BoardStage {
   private readonly footPools: FootPools;
   private readonly spatter = new Spatter();
   private readonly blood: BloodView;
+  private readonly powder = new Powder();
+  private readonly powderView: PowderView;
   private readonly atmosphere: BoardAtmosphere;
   private readonly fighterLight: FighterLight | undefined;
   private readonly sights: SightKeeper | null;
@@ -113,6 +117,7 @@ export class BattleStage implements BoardStage {
     this.crowd = new FighterCrowd(this.scene, library, farBySize(this.camera, engine), this.fighterLight);
     this.footPools = new FootPools(this.scene);
     this.blood = new BloodView(this.scene);
+    this.powderView = new PowderView(this.scene);
     this.atmosphere = looks.atmosphere({ scene: this.scene, camera: this.camera, moon: this.moon });
   }
 
@@ -143,7 +148,10 @@ export class BattleStage implements BoardStage {
     this.footPools.draw(this.footLights.follow(frame, seconds));
     this.spatter.step(seconds, frame.state.board);
     this.blood.draw(this.spatter);
+    this.powder.step(seconds);
+    this.powder.fire(this.crowd.loosed);
     this.keepCameraOnBoard();
+    this.powderView.draw([...this.powder.puffs, ...this.crowd.wakes(frame.state.clock)], this.camera);
     this.castShadows();
     this.atmosphere.update(seconds);
     this.loaded = !this.boardPending && !this.crowd.loading;
@@ -156,7 +164,9 @@ export class BattleStage implements BoardStage {
     this.crowd.announce(event);
     const spill = this.lastFrame && spillOf(event, this.lastFrame, (figure) => this.crowd.heightOf(figure));
     if (spill) this.spatter.spill(spill);
-    if (event.type === "wentBack") this.spatter.clean();
+    if (event.type !== "wentBack") return;
+    this.spatter.clean();
+    this.powder.clear();
   }
 
   /** The fighter a click at these canvas pixels landed on, or else the door, or the spot on the board or under a roof, or nothing. */
@@ -240,6 +250,7 @@ export class BattleStage implements BoardStage {
     if (this.shownBoard && this.sight) this.sights?.keep(this.shownBoard, this.sight);
     this.atmosphere.dispose();
     this.blood.dispose();
+    this.powderView.dispose();
     this.boardView.dispose();
     this.crowd.dispose();
     this.fighterLight?.dispose();

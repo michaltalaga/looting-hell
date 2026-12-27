@@ -104,6 +104,28 @@ describe("room for a body's arms", () => {
     expect(between().equalsWithEpsilon(apart, 0.01)).toBe(true);
   });
 
+  it("keeps what hangs from one hand's bone in the other hand, where that one holds it", () => {
+    build(STOUT);
+    const socket = body.nodes.get("socket_hand_r")!;
+    const inLeft = () => {
+      socket.setAbsolutePosition(placeOf("socket_hand_l"));
+      socket.computeWorldMatrix(true);
+    };
+    inLeft();
+    const [where, own] = [placeOf("socket_hand_l"), socket.position.clone()];
+    const makeRoom = elbowRoomOf(body.skeleton, body.meshes);
+    makeRoom(ON_THEIR_FEET);
+    expect(Vector3.Distance(placeOf("socket_hand_l"), where)).toBeGreaterThan(NEARLY);
+    expect(placeOf("socket_hand_r").equalsWithEpsilon(placeOf("socket_hand_l"), 1e-3)).toBe(true);
+    // A move that places it anew has it where it says; one that leaves it alone finds it where it was.
+    makeRoom(ON_THEIR_FEET);
+    expect(placeOf("socket_hand_r").equalsWithEpsilon(placeOf("socket_hand_l"), 1e-3)).toBe(true);
+    turn("r", 1.5);
+    turn("l", 1.5);
+    makeRoom(ON_THEIR_FEET);
+    expect(socket.position.equalsWithEpsilon(own, 1e-6)).toBe(true);
+  });
+
   it("goes evenly as an arm swings past the body, and lets one alone that is past the body's end", () => {
     build(STOUT);
     const makeRoom = elbowRoomOf(body.skeleton, body.meshes);

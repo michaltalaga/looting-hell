@@ -1,9 +1,11 @@
 import { AnimationGroup, BakedVertexAnimationManager, Color3, Constants, Matrix, PBRMaterial, RawTexture, StandardMaterial, Texture, TransformNode, Vector3 } from "@babylonjs/core";
 import type { AssetContainer, Mesh, Node, Scene, Skeleton } from "@babylonjs/core";
+import { Grip } from "./arms/grip";
 import type { Steps } from "./bitByBit";
 import { BodyRows } from "./bodyRows";
 import { fittingOf } from "./fitting";
 import { placeAnew } from "./placeAnew";
+import { PUT_AWAY } from "./weaponReach";
 
 /** Rows of the animation texture per second of animation, for a clip not asked for finer. */
 export const BAKE_FPS = 30;
@@ -58,7 +60,7 @@ export interface BakedBody {
   readonly rows: BodyRows;
 }
 
-/** Clips of another model with the same bones, for a body that lacks them. What they don't move stays as the body's own clip `after` starts, such as fingers closed round what it holds. */
+/** Clips of another model with the same bones, for a body that lacks them. What they don't move stays as the body's own clip `after` starts, such as fingers closed round what it holds, and what it holds in them. */
 export interface LentClips {
   readonly groups: readonly AnimationGroup[];
   readonly after: string;
@@ -128,8 +130,10 @@ export function* bakeBody(url: string, container: AssetContainer, scene: Scene, 
   yield;
   const fit = fittingOf(skeleton, dressed);
   const moving = nodes.filter((node) => !meshes.includes(node as Mesh));
-  const record = (row: number) => {
+  const grip = new Grip(skeleton);
+  const record = (row: number, holdAs?: () => void) => {
     placeAnew(moving);
+    holdAs?.();
     const raised = new Vector3(0, fit(), 0);
     skeleton.prepare(true);
     for (const [source, data] of boneData) {
@@ -143,7 +147,7 @@ export function* bakeBody(url: string, container: AssetContainer, scene: Scene, 
       node.getWorldMatrix().copyToArray(data, row * 16);
       raise(data.subarray(row * 16, (row + 1) * 16), raised);
     }
-    for (const [joint, node] of jointNodes.entries()) node.getAbsolutePosition().add(raised).toArray(joints[joint] as Float32Array, row * 3);
+    for (const [joint, node] of jointNodes.entries()) bodily(node).getAbsolutePosition().add(raised).toArray(joints[joint] as Float32Array, row * 3);
   };
   if (groups.length === 0) record(0);
   const before = lent && copy.animationGroups.find((group) => clipName(group.name) === lent.after);
@@ -152,14 +156,18 @@ export function* bakeBody(url: string, container: AssetContainer, scene: Scene, 
     before.pause();
     before.goToFrame(before.from);
     before.stop();
+    placeAnew(moving);
+    grip.note();
   }
   for (const group of groups) {
     const rows = clips.get(clipName(group.name)) as ClipRows;
+    const placed = new Set(group.targetedAnimations.map(({ target }) => target as TransformNode));
+    const holdAs = borrowed.includes(group) ? () => grip.keep(placed) : undefined;
     group.start(false);
     group.pause();
     for (let row = rows.start; row <= rows.end; row += 1) {
       group.goToFrame(Math.min(group.from + ((row - rows.start) * GLTF_FPS) / rows.rate, group.to));
-      record(row);
+      record(row, holdAs);
       yield;
     }
     group.stop();
@@ -191,6 +199,9 @@ export function* bakeBody(url: string, container: AssetContainer, scene: Scene, 
   const rows = new BodyRows({ recordings, sockets, joints, bones: bones.map(({ name }) => clipName(name)), parents: bones.map((bone) => bone.getParent()?.getIndex() ?? -1), spareFrom, count: rowCount });
   return { url, parts, clips, sockets, joints, height, skeleton, rows };
 }
+
+/** What of the body is at a joint: the hand itself, where what hangs there is put away. */
+const bodily = (node: TransformNode): TransformNode => (node.getAbsolutePosition().y < PUT_AWAY ? (node.parent as TransformNode) : node);
 
 /** Moves everything these matrices place by as much. */
 function raise(matrices: Float32Array, { x, y, z }: Vector3): void {

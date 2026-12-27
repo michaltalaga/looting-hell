@@ -1,5 +1,12 @@
+import type { Missile } from "../model/missile";
 import type { BattleFighter, BattleFighterId } from "./battleState";
 import { facingTo } from "./battleState";
+
+/** What a fighter shoots at its target, and when it leaves the weapon, on the battle's clock. */
+export interface Shot {
+  readonly missile: Missile;
+  readonly leavesAt: number;
+}
 
 /** A blow a fighter strikes. Its moments are on the battle's clock, in seconds. */
 export interface Blow {
@@ -10,6 +17,8 @@ export interface Blow {
   /** When the fighter is done with it. */
   readonly endsAt: number;
   readonly landed: boolean;
+  /** What is shot, where the weapon shoots; it lands as the shot gets to the target. */
+  readonly shot?: Shot;
 }
 
 /**
@@ -19,11 +28,19 @@ export interface Blow {
 export interface StrikeTiming {
   readonly landsAfter: number;
   readonly endsAfter: number;
+  /** What is shot, and how long until it leaves the weapon. */
+  readonly shot?: { readonly missile: Missile; readonly leavesAfter: number };
 }
 
 /** The fighter as it starts a strike at this moment, turned to its target. */
-export function swinging(fighter: BattleFighter, target: BattleFighter, clock: number, { landsAfter, endsAfter }: StrikeTiming): BattleFighter {
-  return { ...turnedTo(fighter, target), activity: "striking", blow: { targetId: target.id, swungAt: clock, landsAt: clock + landsAfter, endsAt: clock + endsAfter, landed: false } };
+export function swinging(fighter: BattleFighter, target: BattleFighter, clock: number, { landsAfter, endsAfter, shot }: StrikeTiming): BattleFighter {
+  const blow: Blow = { targetId: target.id, swungAt: clock, landsAt: clock + landsAfter, endsAt: clock + endsAfter, landed: false, ...(shot && { shot: { missile: shot.missile, leavesAt: clock + shot.leavesAfter } }) };
+  return { ...turnedTo(fighter, target), activity: "striking", blow };
+}
+
+/** When the fighter's own part of a blow is done: its weapon lands, or what it shoots leaves. */
+export function letGoAt({ shot, landsAt }: Blow): number {
+  return shot?.leavesAt ?? landsAt;
 }
 
 /** The fighter turned to another: one who strikes to its target, and the target to whoever comes at it. */

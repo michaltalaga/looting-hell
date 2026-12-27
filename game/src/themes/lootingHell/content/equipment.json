@@ -154,6 +154,7 @@
       "critical": 8
     },
     "held": "arquebus",
+    "shoots": "ball",
     "sound": "gun"
   },
   {

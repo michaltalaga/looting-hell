@@ -46,7 +46,7 @@ export interface WeaponSounds {
   readonly name: string;
   /** Heard just before its blow lands. */
   readonly swing: SoundId | null;
-  /** Heard as the blow lands, whatever it does, such as a shot. */
+  /** Heard as it shoots, before what it shoots lands. */
   readonly fires: SoundId | null;
   readonly hit: SoundId;
   readonly miss: SoundId | null;
