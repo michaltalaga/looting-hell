@@ -8,7 +8,7 @@ import type { Room } from "../../battle/room/room";
 import type { GroundPoint, Standing } from "../road/ground";
 import type { Gait } from "./rooms";
 import { inTheWayOf } from "./rooms";
-import { endOf } from "./walking";
+import { backwards, endOf } from "./walking";
 import type { Walker } from "./walking";
 import type { Obstacle } from "./wayRound";
 import { waysRound } from "./wayRound";
@@ -49,9 +49,12 @@ export interface Tried {
   readonly touches: number;
 }
 
-/** Somebody's steps to a place, clear of everything that takes these rooms; where there is no such way, those that come through the least. */
-export function clearSteps(...tries: Parameters<typeof stepsTried>): readonly Footing[] {
-  return atOnce(bestOf(stepsTried(...tries)))?.footings ?? [];
+/** Somebody's steps to a place, clear of everything that takes these rooms: straight there, or else a step back first, from what they stand right before. Where there is no such way, those that come through the least. */
+export function clearSteps(walker: Walker, goer: Goer, stands: Standing, to: Standing, taken: readonly Room[], on: OnTheWay = {}): readonly Footing[] {
+  const straight = atOnce(bestOf(stepsTried(walker, goer, stands, to, taken, on)));
+  if (straight && straight.touches <= HARDLY) return straight.footings;
+  const first = backwards(walker, goer.id, stands, goer.rounds);
+  return atOnce(bestOf(stepsTried(walker, goer, stands, to, taken, { ...on, first }), straight))?.footings ?? [];
 }
 
 /** The first steps that are clear of everything, or else those that touch the least; no more are worked out than that takes, and it may be left for later after each, and whenever none has been found yet. Once it `isDue`, the best so far will do. */
