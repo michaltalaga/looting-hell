@@ -6,6 +6,7 @@ import { battleAfter } from "../../../../src/domain/battle/applyTacticalEvent";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import { findBattleFighter } from "../../../../src/domain/battle/battleState";
 import type { Point } from "../../../../src/domain/battle/point";
+import { seenBy } from "../../../../src/domain/battle/sight";
 import type { TacticalFact, TacticalSessionEvent } from "../../../../src/domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
 import { SimpleEventBus } from "../../../../src/infrastructure/events/simpleEventBus";
@@ -48,6 +49,14 @@ function field(own: readonly (readonly [string, number, number])[], guards: read
     return holds();
   };
   return { session, context, heard, cell, fighter, until, attempt: (command: Parameters<typeof handleTacticalCommand>[1]) => handleTacticalCommand(session.state, command, context) };
+}
+
+/** Walks these on to a spot, past every stop at the sight of somebody, until the fight has begun. */
+function walkIntoTheFight({ session, until }: Pick<ReturnType<typeof field>, "session" | "until">, fighterIds: readonly string[], to: Point): void {
+  const stands = () => fighterIds.every((id) => findBattleFighter(session.state.battle, id)?.route.length === 0);
+  while (session.state.phase === "walking") {
+    if (!session.dispatch({ type: "send", sideId: "south", fighterIds, to }).ok || !until(() => session.state.phase === "fighting" || stands())) return;
+  }
 }
 
 /** Nobody stands on another's cell, and everybody on one. */
@@ -100,12 +109,46 @@ describe("walking about freely", () => {
   });
 });
 
+describe("coming in sight of an enemy", () => {
+  it("stops all who are on their way, each on a cell of their own, before anybody notices them; whoever goes on may", () => {
+    const { session, context, heard, cell, until } = field([["a", 9, 1], ["b", 11, 1]], [["x", 10, 18], ["y", 12, 19]]);
+    const to = cell(10, 12);
+    const stands = () => session.state.battle.fighters.every(({ route }) => route.length === 0);
+    session.dispatch({ type: "send", sideId: "south", fighterIds: ["a", "b"], to });
+    expect(until(stands)).toBe(true);
+    expect(session.state.phase).toBe("walking");
+    expect(typesOf(heard)).toEqual(["sent", "cameThisFar", "sighted"]);
+    expectCellsOfTheirOwn(session.state, context);
+    expect(seenBy(session.state.battle, "south", context.space, context.tactics).size).toBeGreaterThan(0);
+    for (const id of ["a", "b"]) expect(context.space.distance(findBattleFighter(session.state.battle, id)?.at as Point, to)).toBeGreaterThan(1);
+    // Nobody of that group stops them a second time.
+    session.dispatch({ type: "send", sideId: "south", fighterIds: ["a", "b"], to });
+    until(stands);
+    expect(typesOf(heard).filter((type) => type === "sighted")).toHaveLength(1);
+    expect(battleAfter(session.steps, session.steps.length).sighted).toEqual(session.state.sighted);
+  });
+
+  it("stops them for each other group anew, and tells of one seen while nobody walks", () => {
+    const { session, heard, cell, fighter, until } = field([["a", 10, 1]], [["x", 10, 11], ["z", 10, 19]], { watches: [["x"], ["z"]] });
+    session.advance(FRAME);
+    expect(heard).toEqual([{ type: "sighted", by: "a", whom: ["x"], ways: [] }]);
+    // Past x's back, who looks the other way.
+    const { state } = session;
+    session["current"] = { ...state, battle: { ...state.battle, fighters: state.battle.fighters.map((one) => (one.id === "x" ? { ...one, facing: { x: 1, z: 0 } } : one)) } };
+    session.dispatch({ type: "send", sideId: "south", fighterIds: ["a"], to: cell(4, 11) });
+    expect(until(() => heard.some((event) => event.type === "sighted" && event.whom.includes("z")))).toBe(true);
+    until(() => fighter("a").route.length === 0);
+    expect(session.state.phase).toBe("walking");
+    expect(fighter("a").at).not.toEqual(cell(4, 11));
+  });
+});
+
 describe("the two sides meeting", () => {
   it("begins the fight as one who keeps watch notices somebody: all of their group know, and their side opens", () => {
     const { session, context, heard, cell, until } = field([["a", 9, 1], ["b", 11, 1]], [["x", 10, 15], ["y", 13, 16], ["z", 2, 19, NORTH]], { watches: [["x", "y"], ["z"]] });
-    session.dispatch({ type: "send", sideId: "south", fighterIds: ["a", "b"], to: cell(10, 13) });
-    expect(until(() => session.state.phase === "fighting")).toBe(true);
-    expect(typesOf(heard)).toEqual(["sent", "cameThisFar", "fightBegan", "roundStarted"]);
+    walkIntoTheFight({ session, until }, ["a", "b"], cell(10, 13));
+    expect(session.state.phase).toBe("fighting");
+    expect(typesOf(heard).slice(-4)).toEqual(["sent", "cameThisFar", "fightBegan", "roundStarted"]);
     const begun = heard.find((event): event is Extract<TacticalFact, { type: "fightBegan" }> => event.type === "fightBegan");
     expect(begun?.cause).toMatchObject({ type: "noticed", by: "x" });
     expect(session.state).toMatchObject({ round: 1, sideToAct: "north", opener: "north", unaware: ["z"] });
@@ -126,7 +169,8 @@ describe("the two sides meeting", () => {
     const { session, heard, fighter, until } = field([["a", 10, 1], ["b", 8, 1]], [["x", 10, 12, NORTH], ["y", 12, 13, NORTH]]);
     session.dispatch({ type: "attack", sideId: "south", fighterIds: ["a", "b"], targetId: "x" });
     expect(until(() => heard.some(({ type }) => type === "roundStarted"))).toBe(true);
-    expect(typesOf(heard)).toEqual(["sent", "cameThisFar", "fightBegan", "activated", "swung", "struck", "strikeRolled", "activationEnded", "roundStarted"]);
+    // They saw whom they went for on the way, and went on.
+    expect(typesOf(heard)).toEqual(["sent", "cameThisFar", "sighted", "cameThisFar", "fightBegan", "activated", "swung", "struck", "strikeRolled", "activationEnded", "roundStarted"]);
     expect(heard).toContainEqual(expect.objectContaining({ type: "fightBegan", cause: expect.objectContaining({ type: "attacked", whom: "x" }) }));
     // It cost nobody their turn, and everybody of the group they went for is awake.
     expect(session.state).toMatchObject({ round: 1, sideToAct: "north", spent: [], unaware: [], activation: null });
@@ -163,8 +207,8 @@ describe("the two sides meeting", () => {
 describe("a fight in the middle of a battle", () => {
   it("is joined by others who notice it, who then take their turns", () => {
     const { session, heard, cell, until } = field([["a", 10, 1]], [["x", 10, 11], ["z", 3, 11]], { watches: [["x"], ["z"]] });
-    session.dispatch({ type: "send", sideId: "south", fighterIds: ["a"], to: cell(10, 9) });
-    until(() => session.state.phase === "fighting" && !session.busy);
+    walkIntoTheFight({ session, until }, ["a"], cell(10, 9));
+    until(() => !session.busy);
     expect(session.state.unaware).toEqual(["z"]);
     // One of the player's comes into the other group's sight.
     const { state } = session;
@@ -177,8 +221,8 @@ describe("a fight in the middle of a battle", () => {
 
   it("ends as the last who knows of the band falls: it walks about freely again, and the next one begins a new round", () => {
     const { session, heard, cell, until } = field([["a", 10, 1]], [["x", 10, 11], ["z", 3, 19]], { watches: [["x"], ["z"]] });
-    session.dispatch({ type: "send", sideId: "south", fighterIds: ["a"], to: cell(10, 9) });
-    until(() => session.state.phase === "fighting" && !session.busy);
+    walkIntoTheFight({ session, until }, ["a"], cell(10, 9));
+    until(() => !session.busy);
     const { state, context } = session;
     const beside = context.space.neighbours(cell(10, 11)).find(({ z }) => z < 11) as Point;
     session["current"] = { ...state, sideToAct: "south", battle: { ...state.battle, fighters: state.battle.fighters.map((one) => (one.id === "a" ? { ...one, at: beside } : one.id === "x" ? { ...one, woundsLeft: 1 } : one)) } };
@@ -194,7 +238,8 @@ describe("a fight in the middle of a battle", () => {
       until(() => !session.busy);
     }
     expect(session.state.phase).toBe("walking");
-    expect(typesOf(heard).slice(-3)).toEqual(["fighterDown", "activationEnded", "fightEnded"]);
+    const types = typesOf(heard);
+    expect(types.slice(types.indexOf("fighterDown"), types.indexOf("fightEnded") + 1)).toEqual(["fighterDown", "activationEnded", "fightEnded"]);
     const { round } = session.state;
     session.dispatch({ type: "attack", sideId: "south", fighterIds: ["a"], targetId: "z" });
     expect(until(() => session.state.phase === "fighting" && session.state.activation === null)).toBe(true);

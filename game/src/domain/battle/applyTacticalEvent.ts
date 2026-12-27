@@ -3,6 +3,7 @@ import { wayTo } from "../steps";
 import type { BattleFighter, BattleFighterId, SideId } from "./battleState";
 import { facingMiddle, facingTo, findBattleFighter, replaceBattleFighter, wounded } from "./battleState";
 import { notStriking, turnedTo } from "./blow";
+import { watchOf } from "./noticing";
 import type { Point } from "./point";
 import type { Place, TacticalEvent, TacticalFact } from "./tacticalEvents";
 import type { TacticalState } from "./tacticalState";
@@ -21,6 +22,8 @@ export function applyTacticalEvent(state: TacticalState, event: TacticalFact): T
       return { ...state, phase: "fighting" };
     case "sent":
       return sent(state, event);
+    case "sighted":
+      return { ...sent(state, { type: "sent", ways: event.ways, targetId: null }), sighted: [...(state.sighted ?? []), ...event.whom.flatMap((id) => watchOf(state, id))] };
     case "cameThisFar":
       return placed(state, event.places);
     case "fightBegan":

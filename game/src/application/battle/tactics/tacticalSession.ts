@@ -12,6 +12,7 @@ import { Chronicle } from "../../chronicle/chronicle";
 import { atDoors } from "./atDoors";
 import { landBlow } from "./landBlow";
 import { joining, meeting } from "./meeting";
+import { sighting } from "./sighting";
 import type { TacticalContext, TacticalOutcome } from "./tacticalCommands";
 import { handleTacticalCommand } from "./tacticalCommands";
 
@@ -94,10 +95,10 @@ export class TacticalSession {
   private walkOn(seconds: number): void {
     this.current = { ...this.current, battle: this.context.walk.advance(this.current.battle, seconds) };
     this.lookToDoors();
-    const met = meeting(this.current, this.context);
-    if (!met) return;
+    const step = meeting(this.current, this.context) ?? sighting(this.current, this.context);
+    if (!step) return;
     this.noteHowFarTheyCame();
-    this.commit(met.state, met.events);
+    this.commit(step.state, step.events);
   }
 
   private fightOn(seconds: number): void {

@@ -16,6 +16,7 @@ import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSu
 import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogue";
 import { modelPath } from "../../../../src/presentation/battle/modelCatalogue";
 import type { BoardLook } from "../../../../src/presentation/battle/boardLook";
+import type { Sight } from "../../../../src/presentation/battle/boardSight";
 import { figureOf } from "../../../../src/presentation/battle/fighterFigure";
 import { GridBattleStage } from "../../../../src/presentation/battle/babylon/gridBattleStage";
 import { TacticsScreen } from "../../../../src/presentation/battle/tactics/tacticsScreen";
@@ -232,7 +233,8 @@ describe("the hex battle's screen", () => {
     screen.frame(0.1);
     chipOf(second).dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
     for (let frame = 0; frame < 20; frame += 1) screen.frame(0.1);
-    expect(screen.stage.sight?.aim).toEqual(second.at);
+    const { aim } = screen.stage.sight as Sight;
+    expect(Math.hypot(aim.x - second.at.x, aim.z - second.at.z)).toBeLessThan(1);
     expect(picked()).toEqual([first.id]);
   });
 
@@ -548,9 +550,10 @@ describe("the hex battle's screen", () => {
   });
 
   describe("for a player who may go back", () => {
+    // Nobody of theirs falls, so whoever has acted is there to be counted.
     beforeEach(() => {
       close();
-      open({ goesBack: true });
+      open({ goesBack: true, roster: unbeatableBand() });
     });
 
     const tray = () => root.querySelector<HTMLElement>(".history-tray");

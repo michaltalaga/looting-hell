@@ -108,6 +108,8 @@ export class TacticalBattle {
   private drawnAbout = "";
   private finished = false;
   private lookingOverGround = false;
+  /** Who has just come in sight, and whose, until the player does something. */
+  private justSighted: Extract<TacticalFact, { type: "sighted" }> | null = null;
   /** What the player points at without clicking. */
   private considered: BoardIntent | null = null;
 
@@ -137,10 +139,10 @@ export class TacticalBattle {
     return { ...battle, fighters: battle.fighters.filter((fighter) => fighter.sideId === this.deps.sideId || !isStanding(fighter) || seen.has(fighter.id)) };
   }
 
-  /** The fighters to look at now: the one acting, or picked alone, or the two through whom a fight has just begun. */
+  /** The fighters to look at now: the one acting, or picked alone, or an enemy who has just come in sight and whoever saw them, or the two through whom a fight has just begun. */
   get selection(): ReadonlySet<BattleFighterId> {
     const { phase, activation } = this.state;
-    if (phase === "walking") return this.picked.size === 1 ? this.picked : new Set();
+    if (phase === "walking") return this.justSighted ? new Set([this.justSighted.by, ...this.justSighted.whom]) : this.picked.size === 1 ? this.picked : new Set();
     if (activation) return new Set([activation.fighterId]);
     const { news } = this;
     if (phase !== "fighting" || (news?.type !== "fightBegan" && news?.type !== "joinedFight")) return new Set();
@@ -161,7 +163,7 @@ export class TacticalBattle {
 
   get highlights(): TacticalHighlights {
     const hasLines = this.lookingOverGround || this.state.phase !== "walking";
-    const moves = { ...NOTHING_LIT, ...this.moves() };
+    const moves = { ...NOTHING_LIT, ...(this.state.phase === "walking" ? { aims: this.surprise() } : this.moves()) };
     return { ...moves, ...(this.lookingOverGround ? this.ground() : NO_GROUND), hasLines, pointed: this.pointed(moves) };
   }
 
@@ -173,6 +175,11 @@ export class TacticalBattle {
   /** What the player points at without clicking, or that they point at nothing: `highlights` says where a click there would send somebody. */
   considers(pointing: BoardIntent | null): void {
     this.considered = pointing;
+  }
+
+  /** Whoever in sight the player points at without clicking, friend or enemy. */
+  get pointedFighter(): BattleFighter | null {
+    return this.considered && this.whoStandsAt(this.considered);
   }
 
   /** The cell that a click would have to do with now, where the player points; none where it would be refused, or only choose one of their own. */
@@ -194,6 +201,17 @@ export class TacticalBattle {
       default:
         return null;
     }
+  }
+
+  /** The strike on the enemy pointed at that one of those picked can make from where they stand, while nobody fights: a click there does just that. */
+  private surprise(): readonly Aim[] {
+    const { state, considered } = this;
+    const command = considered && this.askedBy(considered);
+    if (command?.type !== "attack") return [];
+    const target = findBattleFighter(state.battle, command.targetId);
+    const able = target ? fightersOf(state, this.deps.sideId).filter(({ id, route }) => this.picked.has(id) && route.length === 0) : [];
+    const [odds] = able.flatMap((fighter) => bestStrike(state, fighter, target as BattleFighter, 0, this.deps.session.context) ?? []);
+    return odds ? [{ fighterId: command.targetId, odds }] : [];
   }
 
   private ground(): GroundCells {
@@ -245,6 +263,7 @@ export class TacticalBattle {
 
   handle(intent: TacticalIntent): void {
     this.notice = null;
+    this.justSighted = null;
     switch (intent.type) {
       case "chooseFighter":
         this.choose(intent.fighterId, intent.add);
@@ -310,6 +329,10 @@ export class TacticalBattle {
         break;
       case "fightEnded":
         this.picked = this.everybody();
+        break;
+      case "sighted":
+        this.justSighted = event;
+        this.news = event;
         break;
       case "strikeRolled":
       case "joinedFight":

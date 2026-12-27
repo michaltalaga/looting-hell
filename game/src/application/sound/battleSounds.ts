@@ -86,6 +86,8 @@ export class BattleSounds {
         // A note is put up that says so.
         this.player.play("parchment");
         break;
+      // The same beat warns of an enemy who has come in sight.
+      case "sighted":
       case "roundStarted":
         this.player.play("round-drum");
         break;

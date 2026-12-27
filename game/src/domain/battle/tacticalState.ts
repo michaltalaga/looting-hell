@@ -35,6 +35,8 @@ export interface TacticalState {
   readonly watches: readonly (readonly BattleFighterId[])[];
   /** Those of them who haven't noticed anybody yet: they stand where they are and take no part in a fight. */
   readonly unaware: readonly BattleFighterId[];
+  /** Those of them whom the first side has had in sight as it walked about freely, or one of their group; none: nobody. */
+  readonly sighted?: readonly BattleFighterId[];
   /** Who, while walking about freely, is on the way to attack whom. */
   readonly hunts: Readonly<Record<BattleFighterId, BattleFighterId>>;
   /** Who, while walking about freely, is on the way to a door, to do what there; none: nobody. */

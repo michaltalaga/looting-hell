@@ -36,6 +36,15 @@ const look = (chosen: readonly BattleFighter[], seconds = STEP) => {
   for (let passed = 0; passed < seconds; passed += STEP) eye.frame(STEP, stage as unknown as BoardStage, chosen, WIDTH, HEIGHT);
 };
 
+/** Looks at the middle of somebody, which lies over the ground a little behind their feet, from as near as before. */
+const expectToLookAt = ({ at }: BattleFighter) => {
+  const { aim, ...rest } = stage.sight as Sight;
+  expect(aim.x).toBeCloseTo(at.x);
+  expect(aim.z).toBeGreaterThanOrEqual(at.z);
+  expect(aim.z).toBeLessThan(at.z + 1);
+  expect({ ...rest, aim: OPENING.aim }).toEqual(OPENING);
+};
+
 beforeEach(() => {
   stage = new MapStage();
   eye = new EyeOnChosen();
@@ -50,19 +59,38 @@ describe("the eye on whoever is chosen", () => {
     expect(stage.sight?.aim.x).toBeGreaterThan(OPENING.aim.x);
     expect(stage.sight?.aim.x).toBeLessThan(far.at.x);
     look([far], 3);
-    expect(stage.sight).toEqual({ ...OPENING, aim: far.at });
+    expectToLookAt(far);
   });
 
-  it("looks between the two who have just met", () => {
+  it("looks between the two who have just met, as near as before where that shows both", () => {
     look([far, foe], 3);
-    expect(stage.sight?.aim).toEqual({ x: 31, z: 28 });
+    const { aim, metresHigh } = stage.sight as Sight;
+    expect(aim.x).toBeCloseTo(31);
+    expect(aim.z).toBeGreaterThan(far.at.z);
+    expect(aim.z).toBeLessThan(foe.at.z);
+    expect(metresHigh).toBe(OPENING.metresHigh);
+  });
+
+  it("looks from further off at two who stand far apart, from whichever side, so that both are in view", () => {
+    for (const yaw of [0, 1, 2.5]) {
+      stage.sight = { ...OPENING, yaw };
+      eye = new EyeOnChosen();
+      look([]);
+      look([near, foe], 3);
+      const { aim, metresHigh } = stage.sight as Sight;
+      const distance = Math.hypot(foe.at.x - near.at.x, foe.at.z - near.at.z);
+      const [toNear, toFoe] = [near, foe].map(({ at }) => Math.hypot(at.x - aim.x, at.z - aim.z)) as [number, number];
+      expect(metresHigh).toBeGreaterThan(OPENING.metresHigh);
+      expect(toNear + toFoe).toBeGreaterThanOrEqual(distance);
+      expect(Math.max(toNear, toFoe)).toBeLessThan(distance);
+    }
   });
 
   it("goes there once: neither as they walk on, nor back as nobody is chosen", () => {
     look([far], 3);
     look([{ ...far, at: { x: 2, z: 2 } }], 3);
     look([], 3);
-    expect(stage.sight?.aim).toEqual(far.at);
+    expectToLookAt(far);
   });
 
   it("leaves the view to a player who moves it meanwhile", () => {
@@ -77,10 +105,10 @@ describe("the eye on whoever is chosen", () => {
     look([near], 3);
     eye.goTo(near);
     look([near], 3);
-    expect(stage.sight).toEqual({ ...OPENING, aim: near.at });
+    expectToLookAt(near);
     eye.goTo(foe);
     look([near], 3);
-    expect(stage.sight?.aim).toEqual(foe.at);
+    expectToLookAt(foe);
   });
 
   it("leaves the view a battle opens with, though somebody out of it is chosen already", () => {
@@ -91,6 +119,6 @@ describe("the eye on whoever is chosen", () => {
     look([far], 3);
     expect(stage.sight).toBe(OPENING);
     look([foe], 3);
-    expect(stage.sight?.aim).toEqual(foe.at);
+    expectToLookAt(foe);
   });
 });
