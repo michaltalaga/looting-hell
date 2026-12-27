@@ -1,6 +1,8 @@
 import type { Ray, Scene } from "@babylonjs/core";
 import { Vector3 } from "@babylonjs/core";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
+import { apart } from "../../battle/room/lines";
+import type { Room } from "../../battle/room/room";
 import type { CampSceneModel, CampTarget, SceneBuilding, SceneFighter } from "../campScene";
 import { borneAs } from "../onFoot/bearing";
 import { Goings } from "../onFoot/goings";
@@ -8,6 +10,7 @@ import type { Brought, Hands } from "../onFoot/homecoming";
 import { handsFor, Homecoming } from "../onFoot/homecoming";
 import { backSince, fallenSince, isStillBrought, seenNow } from "../onFoot/fallen";
 import { graveAt, heapAt, theFence, theStream, thingOf } from "../onFoot/inTheWay";
+import { highUp } from "../onFoot/ladders";
 import type { Stance } from "../onFoot/performer";
 import { Rounds } from "../onFoot/rounds";
 import { BY_STRETCHER, wayHome } from "../onFoot/routes";
@@ -22,7 +25,7 @@ import type { CampFigure, CampLook } from "../road/campLook";
 import type { Marker } from "../road/cemetery";
 import { CEMETERY_GATE, graveOf, headOf, layCemetery, markerOf, MARKERS } from "../road/cemetery";
 import { missionBoardOf } from "../road/gathering";
-import type { Keeper, Scenery } from "../road/gathering";
+import type { Keeper, Ladder, Scenery } from "../road/gathering";
 import type { GraveWork } from "../road/graveWork";
 import { FILLED, heapOf, isCovered, isHeaped } from "../road/graveWork";
 import type { GroundPoint, Standing } from "../road/ground";
@@ -47,7 +50,7 @@ import { Onlooker } from "./onlooker";
 import { RoadCamera } from "./roadCamera";
 import type { PicturePart } from "./roadCamera";
 import { groundBy, groundUnderfoot } from "./roadLand";
-import { ThingRooms } from "./thingRooms";
+import { ThingRooms, WALKED_INTO } from "./thingRooms";
 
 /** What somebody covers to the pointer, from the ground up: so tall, in metres, and this share of it wide. Whoever lies down covers their bed. */
 const TAKES = { standing: { tall: 1.85, wide: 0.62 }, low: { tall: 1.25, wide: 0.62 }, lying: { tall: 1, wide: 1.5 } } as const;
@@ -56,15 +59,15 @@ const TAKES = { standing: { tall: 1.85, wide: 0.62 }, low: { tall: 1.25, wide: 0
 export interface PersonsPlace {
   readonly id: string;
   readonly ground: Vector3;
-  /** How high over the ground what they are on is, such as a bed, in metres. */
+  /** How high over the ground what they are on is, such as a bed or a loft, in metres. */
   readonly raised: number;
   /** In metres, and as a share of that. */
   readonly tall: number;
   readonly wide: number;
 }
 
-export function placeOf({ id, x, z, pose }: Stance & { readonly id: string }, plan: RoadPlan): PersonsPlace {
-  const takes = pose.raised > 0 ? TAKES.lying : isLow(pose) ? TAKES.low : TAKES.standing;
+export function placeOf({ id, x, z, pose, loft }: Stance & { readonly id: string }, plan: RoadPlan): PersonsPlace {
+  const takes = pose.raised > 0 && !loft ? TAKES.lying : isLow(pose) ? TAKES.low : TAKES.standing;
   return { id, ground: pointAt({ x, z }, groundUnderfoot(plan, { x, z })), raised: pose.raised, ...takes };
 }
 
@@ -107,6 +110,8 @@ export interface StageListener {
 
 /** Nobody comes nearer to the gate of Hell than on the road through it, this far to either side, in metres. */
 const GATE_PASSED = 3.5;
+/** A building's ladders are no further from its middle than this, in metres. */
+const ITS_LADDERS = 4;
 /** The earth beside a grave is in nobody's way while there is no more of it than this, from 0 to 1. */
 const NO_HEAP = 0.3;
 
@@ -194,7 +199,8 @@ export class CampStage implements Curtained {
     this.sites = new BuildingSites(this.models, whereabouts.buildings, {
       begin: () => hear({ type: "workBegins" }),
       ready: (id) => this.onlooker.watch(id, this.sites.cornersOf(id)),
-      waits: () => this.onlooker.isComing,
+      // Nobody is left up in what falls apart under them.
+      waits: (id) => this.onlooker.isComing || this.isClimbed(id),
       strike: (strike) => {
         if (raisesDust(strike)) this.drawing.strike(strike.at, strike.wide);
         hear({ type: "pieceStrikes", way: strike.way, direction: strike.direction });
@@ -217,6 +223,7 @@ export class CampStage implements Curtained {
       rooms: roomsOf(this.band, (id) => this.figures.get(id) ?? null),
       things: () => [...this.thingRooms.all, ...this.homecoming.rooms],
       fences: () => this.fences(),
+      onLoft: (ladder) => this.onLoft(ladder),
     });
     this.homecoming = new Homecoming({
       plan,
@@ -307,7 +314,7 @@ export class CampStage implements Curtained {
     const lively = model.buildings.flatMap(({ id }) => {
       const plot = plan.plots.find((candidate) => candidate.id === id);
       const standing = this.sites.levelOf(id);
-      return plot && standing > 0 ? [{ plot, level: standing, life: look.lifeAt(id) }] : [];
+      return plot && standing > 0 ? [{ plot, level: standing, life: look.lifeAt(id), isWhole: this.sites.isWhole(id) }] : [];
     });
     const band = this.whereabouts.band = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively, this.whereabouts.band);
     const residents = arrangeVillagers(look, { buildings: lively, cemetery: layCemetery(model.dead.length), bedsides: band.bedsides });
@@ -503,6 +510,18 @@ export class CampStage implements Curtained {
     this.dug.update(gravedigger === null ? null : this.band.endOfHeld(gravedigger));
     const openings = this.dug.openings();
     if (openings) this.drawing.openGround(openings);
+  }
+
+  /** Whether anybody is still up on this building. */
+  private isClimbed(building: string): boolean {
+    const plot = this.plan.plots.find(({ id }) => id === building);
+    return plot !== undefined && this.goings.isAnybodyUp(plot, ITS_LADDERS);
+  }
+
+  /** The room that all takes that stands on a building's loft. */
+  private onLoft(ladder: Ladder): readonly Room[] {
+    const plot = this.plan.plots.find((candidate) => apart(candidate, ladder) < ITS_LADDERS);
+    return (plot ? this.sites.namesOf(plot.id) : []).map((name) => this.models.roomOf(name, WALKED_INTO, groundUnderfoot(this.plan, ladder) + highUp(ladder)));
   }
 
   private isOnTheMove(id: string): boolean {

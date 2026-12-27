@@ -128,9 +128,14 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
     const statistics = page.getByTestId("statistics");
     await expect(statistics.getByTestId("champion")).toBeVisible();
     await expectToFit(page, "a battle's statistics");
-    await statistics.getByRole("button", { name: /The whole campaign/ }).click();
+    await page.keyboard.press("Escape");
+    await (await openOptions(page)).getByRole("button", { name: "Show statistics" }).click();
+    await expect(statistics.getByRole("region", { name: "The whole campaign" })).toBeVisible();
     await expectToFit(page, "the campaign's statistics");
     await statistics.getByText("Gold in and out").click();
     await expectToFit(page, "the gold in and out");
+    await statistics.getByRole("button", { name: "Break into the counting house" }).click();
+    await expect(statistics.getByTestId("champion")).toBeVisible();
+    await expectToFit(page, "a battle's statistics beside the list of battles");
   });
 }

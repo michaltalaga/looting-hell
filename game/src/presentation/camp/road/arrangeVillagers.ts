@@ -4,10 +4,9 @@ import type { CampLook } from "./campLook";
 import { CEMETERY_GATE, hasOwnGrave } from "./cemetery";
 import type { Cemetery } from "./cemetery";
 import { isThere } from "./gathering";
-import type { Job, Keeper, Stop } from "./gathering";
+import type { Call, Job, Keeper, Stop } from "./gathering";
 import { besideOf } from "./ground";
 import type { Standing } from "./ground";
-import type { RoadPlot } from "./roadPlan";
 
 /** Where villagers belong: in the places of the camp that have some, at the buildings that stand, in the cemetery as it is, and by whoever lies wounded. */
 export interface VillagersPlaces extends Pick<BandArrangement, "bedsides"> {
@@ -29,7 +28,7 @@ export function arrangeVillagers({ gathering, cemeteryLife }: Pick<CampLook, "ga
   const seesToGraves = (keeper: Keeper, by: Placement): Placement => ({ ...by, round: [...visited.flatMap((grave) => (keeper.atGraves ? [besideGrave(keeper.atGraves, grave, cemetery.walls)] : [])), ...roundOf(keeper, CEMETERY_GATE)] });
   return [
     ...gathering.villagers.map(({ villager, ...place }) => ({ id: villager, ...place })),
-    ...buildings.flatMap(({ plot, level, life }) => (life.keepers ?? []).filter((keeper) => isThere(keeper, level)).map((keeper) => keeps(keeper, plot, level, bedsides))),
+    ...buildings.flatMap(({ plot, level, life, isWhole }) => (life.keepers ?? []).filter((keeper) => isThere(keeper, level)).map((keeper) => keeps(keeper, { plot, level, isWhole }, bedsides))),
     ...cemeteryLife.gate.map((keeper) => seesToGraves(keeper, { id: keeper.villager, ...stopAt(keeper, CEMETERY_GATE) })),
     ...(last ? cemeteryLife.graveside.map((keeper) => seesToGraves(keeper, { id: keeper.villager, ...besideGrave(keeper, last, cemetery.walls) })) : []),
   ];
@@ -45,8 +44,8 @@ export function villagersOf({ gathering, cemeteryLife, lifeAt }: Pick<CampLook, 
 }
 
 /** Whoever keeps a building, at their place there, or by the first of the wounded, if they look after those. From there they see to the next one and to their work by turns. */
-function keeps(keeper: Keeper, plot: RoadPlot, level: number, bedsides: readonly Stop[]): Placement {
-  const work = [stopAt(keeper, plot, plot.scale), ...roundOf(keeper, plot, level, plot.scale)];
+function keeps(keeper: Keeper, { plot, level, isWhole }: Omit<LivelyPlace, "life">, bedsides: readonly Stop[]): Placement {
+  const work = [stopAt(keeper, plot, plot.scale), ...roundOf(keeper, plot, level, plot.scale).filter(({ up }) => !up || isWhole)];
   const [first, ...round] = (keeper.tends && bedsides.length > 0 ? byTurns(bedsides, work) : work) as [Stop, ...Stop[]];
   return { id: keeper.villager, ...first, round };
 }
@@ -54,7 +53,7 @@ function keeps(keeper: Keeper, plot: RoadPlot, level: number, bedsides: readonly
 /** Where else somebody goes who keeps a thing, as it is at this level. */
 const roundOf = ({ round = [] }: Keeper, thing: Standing, level = 1, scale?: number): readonly Stop[] => round.filter((job) => isThere(job, level)).map((job) => stopAt(job, thing, scale));
 
-const stopAt = (job: Job, thing: Standing, scale?: number): Stop => ({ ...besideOf(thing, job, scale), doing: job.doing });
+const stopAt = ({ up, doing, ...at }: Call, thing: Standing, scale = 1): Stop => ({ ...besideOf(thing, at, scale), doing, ...(up && { up: { ...besideOf(thing, up, scale), rungs: up.rungs, scale } }) });
 
 /** One of these, then one of those, and so on, until all of both have come at least once. */
 function byTurns(these: readonly Stop[], those: readonly Stop[]): readonly Stop[] {

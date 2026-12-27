@@ -33,13 +33,13 @@ let strikes: Strike[];
 let sites: BuildingSites;
 let atOnce: boolean;
 /** Whether the work is to wait for somebody. */
-let waited: boolean;
+let waitedFor: string | null;
 
 const makeSites = () =>
   new BuildingSites(models, seen, {
     begin: () => told.push("begins"),
     ready: () => told.push("ready"),
-    waits: () => waited,
+    waits: (id) => id === waitedFor,
     strike: (strike) => strikes.push(strike),
     stir: () => undefined,
     rest: (_id, raised) => told.push(raised ? "raised" : "rests"),
@@ -48,7 +48,7 @@ const makeSites = () =>
 beforeEach(() => {
   engine = new NullEngine();
   scene = new Scene(engine);
-  [seen, told, strikes, atOnce, waited] = [new Map(), [], [], false, false];
+  [seen, told, strikes, atOnce, waitedFor] = [new Map(), [], [], false, null];
   models = new CampModels(scene, new ModelLibrary(scene, (url) => (FILES[url] ? Promise.resolve(FILES[url]) : Promise.reject(new Error("no such model")))), { still: () => undefined }, () => undefined, () => 0);
   sites = makeSites();
 });
@@ -157,13 +157,13 @@ describe("the camp's building sites", () => {
 
   it("wait with the work for whoever is on the way to watch it, what stood there still standing, and knowing the room it will take", async () => {
     await show(EMPTY);
-    waited = true;
+    waitedFor = "forge";
     await show(FIRST);
     pass(WHILE);
     expect([sites.busy, told]).toEqual([true, ["begins", "ready"]]);
     expect([isWhole("/empty.glb"), inSight("/forge-1.glb"), strikes]).toEqual([true, [false, false, false], []]);
     expect(Math.max(...sites.cornersOf("forge").map(({ y }) => y))).toBeCloseTo(1, 1);
-    waited = false;
+    waitedFor = null;
     pass(WHILE);
     expect([isWhole("/forge-1.glb"), told.at(-1)]).toEqual([true, "raised"]);
   });

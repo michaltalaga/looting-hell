@@ -22,3 +22,7 @@ Only `presentation/dom/fonts/fonts.css` names a font; a style asks for a variabl
 The mouse has the game's own cursor (Michal, 2026-12-27): a style asks for `var(--cursor, default)`, or `var(--cursor-lit, pointer)` over what a click does something to, never for one of the system's, and every page of the game calls `composeCursor`. `gameCursors.test.ts` checks both; `docs/design/ui-kits.md`, "The mouse cursor".
 
 A button's colour says what a click does (Michal, 2026-12-26): yellow leads on, blue makes or mends, red destroys, dark is back, cancel and the rest. So every button is made by `button(meaning, …)` or `actionButton` (`presentation/dom/`), never styled on its own, and a screen has one yellow one. `docs/design/ui-kits.md`, "Buttons".
+
+What is read at length over a screen, such as the statistics, lies on `largeSheet` (`presentation/dom/largeSheet.ts`): in the middle of the window and as large whatever is on it, as a sheet that changes size at a click annoyed him (Michal, 2026-12-27).
+
+A component's style never counts on coming after another's: common ones are in a layer (`common.css`), which any rule of a component beats, and between two components' rules the weight decides, not the order (`styleOrder.spec.ts`).

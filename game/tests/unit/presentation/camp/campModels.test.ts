@@ -25,6 +25,21 @@ it("measure the room of many things of one model wherever one of them stands, as
   scene.getEngine().dispose();
 });
 
+it("measure the room of a thing over a floor of its own, such as a loft's, apart from that over the ground", async () => {
+  const scene = new Scene(new NullEngine());
+  const models = new CampModels(scene, new ModelLibrary(scene, () => Promise.resolve(tinyJoined(["post"]))), { still: () => undefined }, () => undefined, () => 0);
+  models.place("tower", { x: 0, z: 0, turn: 0, height: 0, model: "/tower.glb" });
+  await expect.poll(() => models.loading).toBe(false);
+  const top = models.topOf("tower")!;
+  const highest = (floor?: number) => Math.max(0, ...models.roomOf("tower", 0.5, floor).map(({ band }) => band));
+  const fromTheGround = highest();
+  expect(fromTheGround).toBeGreaterThan(0);
+  expect(highest(top / 2)).toBeLessThan(fromTheGround);
+  expect(models.roomOf("tower", 0.5, top)).toEqual([]);
+  expect(highest()).toBe(fromTheGround);
+  scene.getEngine().dispose();
+});
+
 it("are drawn only where they are shown, though they stand there ready", async () => {
   const scene = new Scene(new NullEngine());
   let changes = 0;

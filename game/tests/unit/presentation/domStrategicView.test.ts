@@ -582,15 +582,16 @@ describe("DOM strategic view: debug mode", () => {
 describe("DOM strategic view: the statistics", () => {
   const show = (of: "campaign" | number): Intent => ({ type: "showStatistics", of });
   const figure = { name: "Grietje", role: "Rioter", leader: false, skin: "#fff", upper: "#fff", lower: "#fff", skirt: true, armour: null, feet: "#000", hat: false };
-  const row = (id: string, share: number) => ({ fighterId: id, name: id, damage: share * 20, share, detail: `${id} did this` });
+  const row = (id: string, share: number) => ({ fighterId: id, name: id, dealt: { amount: `${share * 20} damage`, share }, details: [`${id} did this`], fell: null });
   const CAMPAIGN: StatisticsSheetModel = {
     title: "The whole campaign",
     subtitle: "1 battle",
     tallies: [{ label: "Played", value: "2 h 5 min", note: null }, { label: "Attacks", value: "12", note: "50% hit" }],
     champion: { title: "Most damage", name: "Grietje", recruitId: "rioter", lastingInjuries: [], figure, damage: "20 damage", detail: null },
+    fightersLabel: "Who did what",
     fighters: [row("Grietje", 1), row("Trijn", 0.25)],
-    purchases: [{ label: "Fighters", detail: "Rioter ×2", amount: "100 gold" }],
-    funds: [{ label: "Wages", detail: "", amount: "−40 gold" }],
+    parts: [{ label: "What was bought", rows: [{ label: "Fighters", detail: "Rioter ×2", amount: "100 gold" }] }, { label: "Gold in and out", rows: [{ label: "Wages", detail: "", amount: "−40 gold" }] }],
+    folds: true,
     note: "Not counted: one.",
   };
   const STATISTICS: StatisticsModel = {
@@ -645,6 +646,16 @@ describe("DOM strategic view: the statistics", () => {
   it("open on what was bought where nobody fought", () => {
     view.render(withStatistics({ ...STATISTICS, sheet: { ...CAMPAIGN, champion: null, fighters: [] } }));
     expect(opened()).toEqual(["What was bought"]);
+  });
+
+  it("show all of a battle open, with no bar where nobody noted who dealt what, and no list beside one shown alone", () => {
+    const quick = { fighterId: "Grietje", name: "Grietje", dealt: null, details: ["+2 experience"], fell: "Fell: lost an eye" };
+    view.render(withStatistics({ ...STATISTICS, choices: [], sheet: { ...CAMPAIGN, champion: null, fighters: [quick], folds: false } }));
+    expect(folds()).toEqual([]);
+    expect(testId("statistics").querySelectorAll(".sums")).toHaveLength(2);
+    expect(testId("statistics").querySelector(".deeds-bar")).toBeNull();
+    expect(testId("statistics").textContent).toContain("Fell: lost an eye");
+    expect(testId("statistics").querySelector("nav")).toBeNull();
   });
 
   it("choose a battle, and say they are being counted until they are", () => {

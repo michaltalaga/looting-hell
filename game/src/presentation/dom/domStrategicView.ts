@@ -18,7 +18,7 @@ import { Hud } from "./hud";
 import { statisticsSheet } from "../statistics/statisticsSheet";
 import { UiKitDresser } from "./uiKit";
 import type { UiKits } from "./uiKit";
-import "./styles.css";
+import "./common.css";
 import "./uiKit.css";
 
 /** No UI kits: every screen keeps the game's own look. */

@@ -39,7 +39,6 @@
 }
 .quest-board-name {
   color: #e2cfa4;
-  font-size: 2.6rem;
   text-shadow: 0 2px 0 #000, 0 0 18px #000;
 }
 .quest-sheets {
@@ -330,9 +329,6 @@
     gap: 18px;
     padding: var(--hud-room) 12px 24px;
   }
-  .quest-board-name {
-    font-size: 2rem;
-  }
   .quest-sheets {
     gap: 14px 12px;
   }
@@ -372,9 +368,6 @@
   .quest-board {
     gap: 14px;
     padding: var(--hud-room) 28px 18px;
-  }
-  .quest-board-name {
-    font-size: 2rem;
   }
   .quest-sheets {
     gap: 20px;

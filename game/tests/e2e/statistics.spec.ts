@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { building, chooseMission, hire, KIT_LAYOUT, learnAll } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
+import { WHOLE } from "./inSight.ts";
 import { isSave, startGame } from "./newGame.ts";
 import { noteBlows } from "./notedBlows.ts";
 import { openOptions } from "./optionsTray.ts";
@@ -11,6 +12,9 @@ const MISSION = "Break into the counting house";
 
 const statistics = (page: Page) => page.getByTestId("statistics");
 const tally = (page: Page, label: string) => statistics(page).locator(".tally").filter({ hasText: label }).locator(".tally-value");
+
+/** The sheet they are on. */
+const sheet = (page: Page) => statistics(page).locator(".large-sheet");
 
 /** Opens the whole campaign's statistics from the options. */
 async function openStatistics(page: Page) {
@@ -61,6 +65,8 @@ test("a battle's statistics, right after it and later, say who dealt the most da
   await expect(tally(page, "Damage dealt")).toHaveText("147");
   await expect(statistics(page).getByTestId("champion")).toContainText("42 damage");
   await expect(statistics(page).locator(".deeds > li")).toHaveCount(6);
+  await expect(statistics(page).getByRole("region", { name: "Whom you fought" })).toContainText("Horned warden");
+  await expect(statistics(page).getByRole("navigation"), "no other battle is told of here").toHaveCount(0);
   await expect(page).toHaveScreenshot("battle.png", { ...KIT_LAYOUT, mask: [tally(page, "Played")] });
   await page.keyboard.press("Escape");
   const saved = page.waitForResponse(isSave);
@@ -73,13 +79,37 @@ test("a battle's statistics, right after it and later, say who dealt the most da
   await expect(page).toHaveScreenshot("campaign.png", { ...KIT_LAYOUT, mask: [tally(page, "Played")] });
   await statistics(page).getByRole("button", { name: MISSION }).click();
   await expect(statistics(page).getByRole("region", { name: MISSION })).toBeVisible();
+  await expect(statistics(page).getByRole("region", { name: "Whom you fought" })).toBeVisible();
 });
 
-test("a quick battle's statistics say that nobody saw who did what", async ({ page }) => {
+test("the statistics lie in the middle of the window, and stay as large whatever is chosen", async ({ page }) => {
+  await startGame(page);
+  await noteBlows(page);
+  await chooseMission(page, MISSION);
+  await page.getByRole("button", { name: "Quick battle" }).click();
+  await learnAll(page);
+  await page.getByRole("button", { name: "Back to camp" }).click();
+  await openStatistics(page);
+  await expect(sheet(page)).toBeInViewport(WHOLE);
+  const opened = await sheet(page).boundingBox();
+  const window = page.viewportSize();
+  if (!opened || !window) throw new Error("The sheet isn't shown");
+  expect(opened.x + opened.width / 2).toBeCloseTo(window.width / 2, 0);
+  expect(opened.y + opened.height / 2).toBeCloseTo(window.height / 2, 0);
+  await statistics(page).getByText("Gold in and out").click();
+  expect(await sheet(page).boundingBox()).toEqual(opened);
+  await statistics(page).getByRole("button", { name: MISSION }).click();
+  await expect(statistics(page).getByRole("region", { name: MISSION })).toBeVisible();
+  expect(await sheet(page).boundingBox()).toEqual(opened);
+});
+
+test("a quick battle's statistics say who fought and that nobody counted the blows", async ({ page }) => {
   await startGame(page);
   await chooseMission(page, MISSION);
   await page.getByRole("button", { name: "Quick battle" }).click();
   await openBattleStatistics(page);
-  await expect(statistics(page)).toContainText("A quick battle");
-  await expect(statistics(page).locator(".deeds")).toHaveCount(0);
+  await expect(statistics(page)).toContainText("Nobody counted the blows");
+  await expect(statistics(page).locator(".deeds > li")).toHaveCount(6);
+  await expect(statistics(page).locator(".deeds-bar")).toHaveCount(0);
+  await expect(page).toHaveScreenshot("quick-battle.png", KIT_LAYOUT);
 });

@@ -39,7 +39,7 @@ import { FighterPortraits } from "./fighterPortraits";
 import type { PortraitsHost, PortraitsOf } from "./fighterPortraits";
 import { StoreyPicker } from "./storeyPicker";
 import { WalkingSign } from "./walkingSign";
-import "../../dom/styles.css";
+import "../../dom/common.css";
 import "../../dom/uiKit.css";
 import "../battleScreen.css";
 import "./tactics.css";

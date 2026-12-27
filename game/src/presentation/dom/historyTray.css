@@ -16,7 +16,7 @@
   font: inherit;
 }
 /* A long campaign's battles scroll in a box of their own, so what is below them stays in sight. */
-.history-battles {
+.history-moments.history-battles {
   flex-shrink: 0;
   overflow-y: auto;
   max-height: 40dvh;

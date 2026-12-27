@@ -20,6 +20,8 @@ export interface LivelyPlace {
   readonly plot: RoadPlot;
   readonly level: number;
   readonly life: BuildingLife;
+  /** Whether nothing is being built or torn down there. */
+  readonly isWhole: boolean;
 }
 
 /** Which place in the camp somebody has: of what, such as the beds, the seats or a building by its id, and which of those. */

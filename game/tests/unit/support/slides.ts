@@ -1,5 +1,6 @@
 import { Vector3 } from "@babylonjs/core";
 import type { CampBand, CastMember } from "../../../src/presentation/camp/babylon/campBand";
+import { LADDER_MOVES } from "../../../src/presentation/camp/onFoot/ladders";
 import { BED_MOVES, isLow, isLying } from "../../../src/presentation/camp/onFoot/upAndDown";
 
 /** What a person's feet stand on: the ball of each. */
@@ -11,9 +12,9 @@ const HELD = 0.5;
 /** Somebody who is put elsewhere from one look to the next, instead of going there, gets further than this, in metres. */
 const PUT_THERE = 0.6;
 
-/** Getting out of a bed or into it, or up from the ground: nobody takes a step meanwhile. */
-const RISING: ReadonlySet<string> = new Set(BED_MOVES);
-const isOnFoot = ({ pose }: Pick<CastMember, "pose">): boolean => pose.raised === 0 && !isLow(pose) && !isLying(pose) && ![pose, ...(pose.over ?? [])].some(({ clip }) => RISING.has(clip));
+/** Getting out of a bed or into it, up from the ground, or up a ladder: nobody takes a step meanwhile. */
+const RISING: ReadonlySet<string> = new Set([...BED_MOVES, ...LADDER_MOVES]);
+const isOnFoot = ({ pose, loft }: Pick<CastMember, "pose" | "loft">): boolean => (pose.raised === 0 || loft !== undefined) && !isLow(pose) && !isLying(pose) && ![pose, ...(pose.over ?? [])].some(({ clip }) => RISING.has(clip));
 
 /** Where somebody was last seen, and how far they and the foot that held the ground best have got since their steps were last judged, in metres. */
 interface Seen {
@@ -30,7 +31,7 @@ export class Slides {
   private walked = 0;
 
   /** Looks at how all of these who are on their feet stand on the ground at a moment. */
-  look(when: string, band: Pick<CampBand, "jointOf">, people: readonly Pick<CastMember, "id" | "x" | "z" | "pose">[]): void {
+  look(when: string, band: Pick<CampBand, "jointOf">, people: readonly Pick<CastMember, "id" | "x" | "z" | "pose" | "loft">[]): void {
     const onFoot = people.filter(isOnFoot);
     for (const id of this.seen.keys()) if (!onFoot.some((one) => one.id === id)) this.seen.delete(id);
     for (const { id, x, z } of onFoot) {
