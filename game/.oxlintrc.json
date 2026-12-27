@@ -1,4 +1,4 @@
-// Lint catches real bugs, and files that grow too large (.claude/rules/file-size.md). Formatting is dprint's job and is never checked.
+// Lint catches real bugs, and files that grow too large (.claude/rules/modular.md). Formatting is dprint's job and is never checked.
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "categories": { "correctness": "error" },
