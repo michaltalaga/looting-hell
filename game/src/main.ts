@@ -88,8 +88,8 @@ async function openCamp(app: HTMLElement): Promise<void> {
   const heard = campSounds(sounds);
   const enterCamp = () => heard.enter(game.session.state);
   const links = [
-    { label: "Show statistics", open: () => void game.controller.handle({ type: "showStatistics", of: "campaign" }) },
     { label: "Main menu", open: () => void game.controller.handle({ type: "toMainMenu" }) },
+    { label: "Show statistics", open: () => void game.controller.handle({ type: "showStatistics", of: "campaign" }) },
   ];
   const store = new LibraryCampaignStore(library, gameId, campaign, {
     onFailure: (error) => console.warn("The game couldn't be saved", error),

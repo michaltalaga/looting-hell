@@ -13,6 +13,7 @@ import type { Unsubscribe } from "../../../domain/ports/eventBus";
 import { adminTools, forAdmin } from "../../dom/adminTools";
 import { SHOWS_MORE } from "../../dom/cameraKeys";
 import { actionButton, bareActionButton, el } from "../../dom/elements";
+import { ways } from "../../dom/ways";
 import type { EngineFactory } from "../babylon/battleStage";
 import type { KeyPress } from "../battleViewport";
 import { BattleViewport } from "../battleViewport";
@@ -62,7 +63,9 @@ export interface TacticsScene {
 export class TacticsScreen implements TacticalView {
   private readonly element: HTMLElement;
   private readonly viewport: BattleViewport<GridStage>;
-  private readonly slots: Record<"bar" | "hint" | "banner", HTMLElement>;
+  /** What the page itself lays over the board, such as the choices of the trial battle: the view keeps clear of it as of the screen's own panels. */
+  readonly pagePanels: Element[] = [];
+  private readonly slots: Record<"bar" | "ways" | "hint" | "banner", HTMLElement>;
   private readonly drawn = new Map<string, string>();
   private readonly figures = new Map<string, FighterFigure | null>();
   private readonly lookSlot: HTMLElement;
@@ -101,6 +104,7 @@ export class TacticsScreen implements TacticalView {
     this.adminSlot = adminTools("battle-options-slot battle-admin trays-left");
     this.slots = {
       bar: el("div", { className: "battle-bar-slot" }),
+      ways: el("div", { className: "battle-ways-slot" }),
       hint: el("div", { className: "battle-hint-slot" }),
       banner: el("div", { className: "tactics-banner-slot" }),
     };
@@ -115,7 +119,7 @@ export class TacticsScreen implements TacticalView {
     };
     this.portraits = { band: new FighterPortraits(host), enemies: new FighterPortraits(host, "enemies") };
     const { canvas, light, box, tags, frameRate } = this.viewport;
-    this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, light, box, tags, this.details.element, this.slots.bar, el("div", { className: "side-slot first" }, this.portraits.band.element), el("div", { className: "side-slot last" }, this.portraits.enemies.element), this.storeyPicker.element, this.slots.hint, this.walkingSign.element, this.slots.banner, frameRate);
+    this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, light, box, tags, this.details.element, this.slots.bar, el("div", { className: "side-slot first" }, this.portraits.band.element), el("div", { className: "side-slot last" }, this.portraits.enemies.element), this.storeyPicker.element, this.slots.hint, this.slots.ways, this.walkingSign.element, this.slots.banner, frameRate);
     root.append(this.element);
     this.viewport.attach({ click: (x, y, add) => this.clickAt(x, y, add), canBox: () => !this.isOpening && this.scene?.battle.state.phase === "walking", boxed: (area) => this.pickWithin(area), boxDone: (kept) => this.boxDone(kept), key: (press) => this.key(press), holdable: [SHOWS_MORE] });
   }
@@ -176,7 +180,8 @@ export class TacticsScreen implements TacticalView {
     if (model.banner) this.end(model.banner);
     this.showEndTray(model.endByHand);
     if (model.history) this.offerHistory(model.history);
-    this.put("bar", [model.title, model.heading, model.turn, model.actions, model.retreat], () => this.bar(model));
+    this.put("bar", [model.title, model.heading, model.turn, model.retreat], () => this.bar(model));
+    this.put("ways", [model.actions, model.phase], () => ways({ left: [], right: model.actions.map((action) => actionButton(action, this.emit, model.phase === "fighting" ? "onward" : "other")) }));
     this.portraits.band.show(model);
     this.portraits.enemies.show({ fighters: model.enemies, label: model.enemiesLabel });
     this.details.show(model.fighters);
@@ -235,8 +240,8 @@ export class TacticsScreen implements TacticalView {
 
   /** What lies over the board while the player looks about on it. */
   private panels(): readonly Element[] {
-    const { slots: { bar, hint }, portraits: { band, enemies }, details } = this;
-    return [...bar.children, band.element, hint, ...details.element.children, enemies.element];
+    const { slots: { bar, hint, ways: corners }, portraits: { band, enemies }, details } = this;
+    return [...bar.children, band.element, hint, ...corners.querySelectorAll(".button"), ...details.element.children, enemies.element, ...this.pagePanels];
   }
 
   /** Whether the battle's opening still plays, which nothing of the battle goes on under. */
@@ -453,7 +458,6 @@ export class TacticsScreen implements TacticalView {
       el("span", { className: "grow" }),
       this.optionsSlot,
       model.retreat ? actionButton(model.retreat, this.emit, "destroy") : null,
-      ...model.actions.map((action) => actionButton(action, this.emit, model.phase === "fighting" ? "onward" : "other")),
       this.adminSlot,
     );
   }

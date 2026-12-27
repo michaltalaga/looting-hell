@@ -23,6 +23,8 @@ The mouse has the game's own cursor (Michal, 2026-12-27): a style asks for `var(
 
 A button's colour says what a click does (Michal, 2026-12-26): yellow leads on, blue makes or mends, red destroys, dark is back, cancel and the rest. So every button is made by `button(meaning, …)` or `actionButton` (`presentation/dom/`), never styled on its own, and a screen has one yellow one. `docs/design/ui-kits.md`, "Buttons".
 
+Buttons of a whole screen stand in the window's bottom corners (Michal, 2026-12-27): the way back and the rest at the left, the way on at the right. `ways` (`presentation/dom/ways.ts`) puts them there, never a foot of a screen's own; a screen with something down there leaves them `--ways-room`. `docs/design/ui-kits.md`, "Where buttons stand".
+
 What is read at length over a screen, such as the statistics, lies on `largeSheet` (`presentation/dom/largeSheet.ts`): in the middle of the window and as large whatever is on it, as a sheet that changes size at a click annoyed him (Michal, 2026-12-27).
 
 A component's style never counts on coming after another's: common ones are in a layer (`common.css`), which any rule of a component beats, and between two components' rules the weight decides, not the order (`styleOrder.spec.ts`).

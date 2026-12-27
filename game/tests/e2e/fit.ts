@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { expectButtonsInCorners } from "./buttonPlaces.ts";
 import { expect } from "./fixtures.ts";
 import { expectOwnFonts } from "./ownFonts.ts";
 
@@ -14,11 +15,12 @@ const scrolling = (page: Page) =>
       .map((part) => (part === document.documentElement ? "the page" : part.className))
   );
 
-/** Checks the page as it stands, its fonts and its size in each laptop's window, and leaves it in the last one. */
+/** Checks the page as it stands, its fonts, its size and where its buttons stand in each laptop's window, and leaves it in the last one. */
 export async function expectToFit(page: Page, screen: string) {
   await expectOwnFonts(page, screen);
   for (const size of LAPTOPS) {
     await page.setViewportSize(size);
     await expect.poll(() => scrolling(page), `${screen} at ${size.width} by ${size.height}`).toEqual([]);
+    await expectButtonsInCorners(page, `${screen} at ${size.width} by ${size.height}`);
   }
 }

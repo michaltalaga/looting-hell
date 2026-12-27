@@ -7,10 +7,12 @@ import { SideBySide } from "../camp/sideBySide";
 import { abilityList } from "../dom/abilityList";
 import { adminTools, forAdmin } from "../dom/adminTools";
 import type { ButtonMeaning } from "../dom/button";
+import type { Child } from "../dom/elements";
 import { button, el, HOURGLASS_ICON, icon } from "../dom/elements";
 import { withGold } from "../dom/goldText";
 import { logo } from "../dom/logo";
 import { optionSwitch } from "../dom/optionSwitch";
+import { ways } from "../dom/ways";
 import "../dom/common.css";
 import "./games.css";
 
@@ -74,7 +76,7 @@ export class DomGamesView implements GamesView {
     );
   }
 
-  private screen(screen: GamesScreenModel): Node[] {
+  private screen(screen: GamesScreenModel): Child[] {
     switch (screen.kind) {
       case "loading":
         return [el("p", { className: "games-waiting muted" }, "Opening your games…")];
@@ -82,20 +84,21 @@ export class DomGamesView implements GamesView {
         return [
           el("h1", { className: "heading games-heading" }, "Your games"),
           el("p", { className: "games-problem" }, screen.message),
-          el("div", { className: "games-actions" }, this.button("onward", "Try again", { type: "retry" }), this.button("other", "Main menu", { type: "back" })),
+          ways({ left: [this.button("other", "Main menu", { type: "back" })], right: [this.button("onward", "Try again", { type: "retry" })] }),
         ];
       case "list":
         return [
           el("h1", { className: "heading games-heading" }, "Your games"),
           ...(screen.guestNote ? [el("div", { className: "guest-note" }, el("p", {}, screen.guestNote), this.button("other", "Sign in", { type: "signIn" }))] : []),
           screen.games.length > 0 ? inLine(screen.games.map((game) => this.savedGame(game))) : el("p", { className: "games-waiting" }, "No warband of yours stands before Hell yet."),
-          el("div", { className: "games-actions" }, this.button("make", "New game", { type: "newGame" }), this.button("other", "Main menu", { type: "back" })),
+          ways({ left: [this.button("other", "Main menu", { type: "back" })], right: [this.button("make", "New game", { type: "newGame" })] }),
         ];
       case "choose":
         return [
           el("h1", { className: "heading games-heading" }, "Choose your warband"),
           inLine(screen.warbands.map((warband) => this.warband(warband))),
-          el("div", { className: "games-actions" }, this.button("other", "Back", { type: "back" }), screen.starts && this.starts(screen.starts)),
+          ways({ left: [this.button("other", "Back", { type: "back" })], right: [] }),
+          screen.starts && this.starts(screen.starts),
         ];
     }
   }

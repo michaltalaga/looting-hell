@@ -23,6 +23,18 @@ The words on a button always say what it does, so the colour is never the only s
 
 All four are one strip of the warband's material, drawn by AI once and dyed by code, so they differ in nothing but the colour, and the colours mean the same whatever the warband: they belong to the components, not to a warband's words. A warband without a kit, and the pages before any warband is chosen, wear the strips of the kit the battle's titles were drawn with, so no screen is left with buttons of another kind.
 
+### Where buttons stand
+
+They used to stand wherever a screen had room: far left, far right or in the middle. Michal picked one place for all of them, "always at the sides", for now (2026-12-27; bottom middle and a mix of both were the other two shown, https://claude.ai/artifact/8sYishF5Jpuu3nh1VHVDSf):
+
+- **The way back is in the bottom left corner** of the window, and after it whatever else there is, such as details or a tool to read by.
+- **The way on is in the bottom right corner**, the last thing there and the largest on the screen; a shorter way to the same place (Quick battle) stands before it.
+- **In a battle** the bottom right corner holds the action of the moment: End activation, or Pause while the band walks freely. Retreat stands alone at the top, so nobody ends a battle by a slip. On a phone the band's portraits have the foot of the screen, and the button stands on them.
+- **What belongs to one of several things** stays with it (Continue under its band, Take it on its parchment), and so does the button of a box that asks for nothing else (Count the losses). Cards keep the same order along their own foot: back at the left, on at the right.
+- **Nothing that is pressed repeatedly to hurry** (Skip) stands where the next screen's way on will be.
+
+One component lays them out (`presentation/dom/ways.ts`), and every screen that is checked for its size is checked for this too (`tests/e2e/buttonPlaces.ts`).
+
 ## The mouse cursor
 
 The cursor is a piece of the kit as well: an ordinary arrow made of what the warband is made of, so nobody has to learn how to point with it. Mad Meg's is an old plank with a nail in it (Michal, 2026-12-27, "for now", his pick out of eleven arrows). A warband without one, and the pages that are no warband's, wear hers.
