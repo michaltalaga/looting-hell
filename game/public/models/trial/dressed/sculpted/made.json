@@ -1147,6 +1147,158 @@
     ],
     "fleshless": false
   },
+  "day-labourer": {
+    "model": "/models/wardrobe/man/body.glb",
+    "hide": [
+      "dyed-crown",
+      "dyed-lengths",
+      "skin-shoulders",
+      "skin-chest",
+      "skin-hips",
+      "skin-thighs",
+      "skin-knees",
+      "skin-upper-arms",
+      "skin-forearms",
+      "skin-shins",
+      "skin-feet"
+    ],
+    "tints": {
+      "skin-collar": "#a87a5c",
+      "skin-shoulders": "#a87a5c",
+      "skin-chest": "#a87a5c",
+      "skin-hips": "#a87a5c",
+      "skin-thighs": "#a87a5c",
+      "skin-knees": "#a87a5c",
+      "skin-shins": "#a87a5c",
+      "skin-feet": "#a87a5c",
+      "skin-upper-arms": "#a87a5c",
+      "skin-forearms": "#a87a5c",
+      "skin-hands": "#a87a5c"
+    },
+    "worn": [
+      {
+        "model": "/models/wardrobe/man/head-old.glb",
+        "tints": {
+          "skin": "#a87a5c"
+        }
+      },
+      {
+        "model": "/models/wardrobe/man/hat-hood.glb",
+        "tints": {
+          "skin": "#a87a5c",
+          "dyed": "#5a4632"
+        }
+      },
+      {
+        "model": "/models/wardrobe/man/tunic.glb",
+        "tints": {
+          "skin": "#a87a5c",
+          "dyed": "#4c5048"
+        }
+      },
+      {
+        "model": "/models/wardrobe/man/trousers.glb",
+        "tints": {
+          "skin": "#a87a5c",
+          "dyed": "#5a4c3a"
+        }
+      },
+      {
+        "model": "/models/wardrobe/man/belt.glb",
+        "tints": {
+          "skin": "#a87a5c"
+        }
+      },
+      {
+        "model": "/models/wardrobe/man/scarf.glb",
+        "tints": {
+          "skin": "#a87a5c",
+          "dyed": "#6e3a2a"
+        }
+      },
+      {
+        "model": "/models/wardrobe/man/wraps-arms.glb",
+        "tints": {
+          "skin": "#a87a5c",
+          "dyed": "#8d8372"
+        }
+      },
+      {
+        "model": "/models/wardrobe/man/wraps-feet.glb",
+        "tints": {
+          "skin": "#a87a5c",
+          "dyed": "#8d8372"
+        }
+      }
+    ],
+    "injuries": [],
+    "shapes": {
+      "stout": 0.05
+    },
+    "moves": [
+      {
+        "id": "idle",
+        "clip": "idle"
+      },
+      {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
+      },
+      {
+        "id": "walk",
+        "clip": "walk"
+      },
+      {
+        "id": "run",
+        "clip": "jog"
+      },
+      {
+        "id": "attack",
+        "clip": "punch"
+      },
+      {
+        "id": "block",
+        "clip": "block"
+      },
+      {
+        "id": "dodge",
+        "clip": "dodge"
+      },
+      {
+        "id": "hit",
+        "clip": "hit"
+      },
+      {
+        "id": "knockback",
+        "clip": "knockback"
+      },
+      {
+        "id": "get-up",
+        "clip": "get-up"
+      },
+      {
+        "id": "death",
+        "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
+      }
+    ],
+    "fleshless": false
+  },
   "double-pay": {
     "model": "/models/wardrobe/man/body.glb",
     "hide": [
@@ -2086,6 +2238,156 @@
       {
         "id": "hit",
         "clip": "one-hand-hit"
+      },
+      {
+        "id": "knockback",
+        "clip": "knockback"
+      },
+      {
+        "id": "get-up",
+        "clip": "get-up"
+      },
+      {
+        "id": "death",
+        "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
+      }
+    ],
+    "fleshless": false
+  },
+  "goosewife": {
+    "model": "/models/wardrobe/woman/body.glb",
+    "hide": [
+      "skin-shoulders",
+      "skin-chest",
+      "skin-hips",
+      "skin-thighs",
+      "skin-knees",
+      "skin-upper-arms",
+      "skin-forearms",
+      "skin-shins",
+      "skin-feet"
+    ],
+    "tints": {
+      "skin-collar": "#d3ac90",
+      "skin-shoulders": "#d3ac90",
+      "skin-chest": "#d3ac90",
+      "skin-hips": "#d3ac90",
+      "skin-thighs": "#d3ac90",
+      "skin-knees": "#d3ac90",
+      "skin-shins": "#d3ac90",
+      "skin-feet": "#d3ac90",
+      "skin-upper-arms": "#d3ac90",
+      "skin-forearms": "#d3ac90",
+      "skin-hands": "#d3ac90"
+    },
+    "worn": [
+      {
+        "model": "/models/wardrobe/woman/head-young.glb",
+        "tints": {
+          "skin": "#d3ac90"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/hair-braids.glb",
+        "tints": {
+          "skin": "#d3ac90",
+          "dyed-crown": "#7a5a34",
+          "dyed-lengths": "#7a5a34"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/dress.glb",
+        "tints": {
+          "skin": "#d3ac90",
+          "dyed": "#5b3f33"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/apron.glb",
+        "tints": {
+          "skin": "#d3ac90"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/belt.glb",
+        "tints": {
+          "skin": "#d3ac90"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/scarf.glb",
+        "tints": {
+          "skin": "#d3ac90",
+          "dyed": "#7d765c"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/wraps-arms.glb",
+        "tints": {
+          "skin": "#d3ac90",
+          "dyed": "#8d8372"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/wraps-feet.glb",
+        "tints": {
+          "skin": "#d3ac90",
+          "dyed": "#8d8372"
+        }
+      }
+    ],
+    "injuries": [],
+    "shapes": {
+      "stout": 0.45
+    },
+    "moves": [
+      {
+        "id": "idle",
+        "clip": "idle"
+      },
+      {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
+      },
+      {
+        "id": "walk",
+        "clip": "walk"
+      },
+      {
+        "id": "run",
+        "clip": "jog"
+      },
+      {
+        "id": "attack",
+        "clip": "punch"
+      },
+      {
+        "id": "block",
+        "clip": "block"
+      },
+      {
+        "id": "dodge",
+        "clip": "dodge"
+      },
+      {
+        "id": "hit",
+        "clip": "hit"
       },
       {
         "id": "knockback",

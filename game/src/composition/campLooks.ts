@@ -76,6 +76,7 @@ function lookOf(warband: WarbandType, figures: TrialFigures): CampLook {
     lifeAt: (id) => BUILDINGS[id] ?? {},
     cemeteryLife: CEMETERY,
     villager: (id) => VILLAGERS.get(id) ?? null,
+    lendAHand: [...VILLAGERS.values()].filter(({ lendsAHand }) => lendsAHand).map(({ id }) => id),
     figureOf: (likeness) => {
       if ("villagerId" in likeness) return VILLAGERS.has(likeness.villagerId) ? dressed(likeness.villagerId, figures) ?? standIn : null;
       const figure = recruits.get(likeness.recruitId) ?? standIn;

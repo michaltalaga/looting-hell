@@ -4,7 +4,8 @@ import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { CampSceneModel, CampTarget, SceneBuilding, SceneFighter } from "../campScene";
 import { borneAs } from "../onFoot/bearing";
 import { Goings } from "../onFoot/goings";
-import { Homecoming } from "../onFoot/homecoming";
+import type { Brought, Hands } from "../onFoot/homecoming";
+import { handsFor, Homecoming } from "../onFoot/homecoming";
 import { backSince, fallenSince, isStillBrought, seenNow } from "../onFoot/fallen";
 import { graveAt, heapAt, theFence, theStream, thingOf } from "../onFoot/inTheWay";
 import type { Stance } from "../onFoot/performer";
@@ -14,7 +15,7 @@ import type { Obstacle } from "../onFoot/wayRound";
 import { anvilWork } from "../road/anvilWork";
 import { arrangeBand, leastMissed } from "../road/arrangeBand";
 import type { BandArrangement, Placement } from "../road/arrangeBand";
-import { arrangeVillagers } from "../road/arrangeVillagers";
+import { arrangeOthers, arrangeVillagers } from "../road/arrangeVillagers";
 import { worksOf } from "../road/buildingWorks";
 import type { CampFigure, CampLook } from "../road/campLook";
 import type { Marker } from "../road/cemetery";
@@ -80,6 +81,13 @@ interface Buried extends Pick<GravePlace, "id"> {
   readonly marker: Marker;
 }
 
+/** Who comes home from a battle, by their ids, whoever of them `fell`, and who can carry them. */
+interface ComingHome extends Omit<Hands, "areReady"> {
+  readonly team: readonly string[];
+  readonly fell: readonly Brought[];
+}
+const NOBODY: ComingHome = { team: [], fell: [], inHell: [], inCamp: [] };
+
 /** Where everybody is bound, by their ids: where they belong, whether or not they are there yet. */
 export type Bound = ReadonlyMap<string, GroundPoint>;
 
@@ -139,6 +147,8 @@ export class CampStage implements Curtained {
   private figures: ReadonlyMap<string, CampFigure | null> = new Map();
   /** Each of the dead's grave, by their ids: what it and its marker were put down as, and which of the graves of that kind it is. */
   private graves: ReadonlyMap<string, { readonly of: string; readonly markedBy: string; readonly copy: number }> = new Map();
+  /** Those from elsewhere who have come to lend a hand, by their ids. */
+  private others: readonly string[] = [];
   /** The dead, in the order they died. */
   private dead: readonly SceneFighter[] = [];
   /** Who looks after the wounded; null while nobody is hurt. */
@@ -295,13 +305,17 @@ export class CampStage implements Curtained {
       return plot && standing > 0 ? [{ plot, level: standing, life: look.lifeAt(id) }] : [];
     });
     const band = this.whereabouts.band = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively, this.whereabouts.band);
-    const villagers = arrangeVillagers(look, { buildings: lively, cemetery: layCemetery(model.dead.length), bedside: band.bedside });
-    this.carer = [...band.fighters, ...villagers].find(({ doing }) => doing === "tend")?.id ?? null;
-    this.figures = new Map([...[...model.band, ...model.dead].map((fighter) => [fighter.id, look.figureOf(fighter)] as const), ...villagers.map(({ id }) => [id, look.figureOf({ villagerId: id })] as const)]);
+    const residents = arrangeVillagers(look, { buildings: lively, cemetery: layCemetery(model.dead.length), bedside: band.bedside });
+    this.carer = [...band.fighters, ...residents].find(({ doing }) => doing === "tend")?.id ?? null;
+    this.figures = new Map([...[...model.band, ...model.dead].map((fighter) => [fighter.id, look.figureOf(fighter)] as const), ...[...residents.map(({ id }) => id), ...look.lendAHand].map((id) => [id, look.figureOf({ villagerId: id })] as const)]);
     this.dead = model.dead;
     const isWalkedTo = isLookedAt && this.isPeopled && !this.still();
     if (!isWalkedTo) this.homecoming.end();
+    const were = isWalkedTo ? this.others : [];
+    this.others = this.othersFor(this.comingHome(model, band, residents, isWalkedTo), residents, were);
+    const villagers = [...residents, ...arrangeOthers(this.others)];
     this.goings.settle({ ...band, villagers }, isWalkedTo ? look.gathering.hire : null);
+    for (const id of this.others) if (!were.includes(id)) this.goings.putInPlace(id);
     this.isPeopled = true;
     this.bringHome(model, band, villagers, isWalkedTo);
     this.stand();
@@ -310,22 +324,47 @@ export class CampStage implements Curtained {
 
   /**
    * Has everybody who went to a battle since the player saw the camp last come home from it: those on their feet walk, and
-   * whoever fell is carried behind them, by those who went, then by those who stayed, and by villagers once the band has
-   * nobody left; those who weren't in the battle expect them at the gate of Hell. Where there are too few hands for all, the dead are carried, and the wounded walk. Whoever is hurt or healed in the camp itself goes to their bed, or away from it, on their own feet.
+   * whoever fell is carried. Whoever is hurt or healed in the camp itself goes to their bed, or away from it, on their own feet.
    */
   private bringHome(model: CampSceneModel, arrangement: BandArrangement, villagers: readonly Placement[], isInCamp: boolean): void {
-    const before = this.whereabouts.seen;
+    this.homecoming.keepOnly((brought) => isStillBrought(brought, model, arrangement), (id) => this.canCarry(id, model));
+    const { team, fell, ...hands } = this.comingHome(model, arrangement, villagers, isInCamp);
     this.bandNow = seenNow(model);
-    const canCarry = (id: string) => this.figures.get(id)?.campClips != null && (this.look.villager(id)?.lendsAHand ?? model.band.some((fighter) => fighter.id === id && !fighter.recovering));
-    this.homecoming.keepOnly((brought) => isStillBrought(brought, model, arrangement), canCarry);
-    if (!before || this.still()) return;
-    const team = new Set(isInCamp ? [] : backSince(before, model));
+    this.homecoming.bring(fell, { ...hands, areReady: !isInCamp });
+    const walk = team.filter((id) => !fell.some((brought) => brought.id === id) && !this.homecoming.isBusy(id));
+    this.goings.comeIn(arrangement.fighters.filter(({ id }) => walk.includes(id)).map(({ id }) => id), (nth) => wayHome(this.plan, nth));
+  }
+
+  /**
+   * Who comes home from a battle since the player saw the camp last, whoever of them fell, and who can carry those: some
+   * who went, and in the camp first the rest of the band, then villagers, who expect them at the gate of Hell.
+   */
+  private comingHome(model: CampSceneModel, arrangement: BandArrangement, villagers: readonly Placement[], isInCamp: boolean): ComingHome {
+    const before = this.whereabouts.seen;
+    if (!before || this.still()) return NOBODY;
+    const team = isInCamp ? [] : backSince(before, model);
     const fighters = leastMissed(arrangement.fighters);
-    const handsOf = (people: readonly Placement[]) => people.map(({ id }) => id).filter((id) => canCarry(id) && !this.homecoming.isBusy(id));
-    const fell = fallenSince(before.fallen, model, arrangement).filter((brought) => (!isInCamp || "grave" in brought) && !this.homecoming.isCarried(brought.id));
-    const brought = this.homecoming.bring(fell, { inHell: handsOf(fighters.filter(({ id }) => team.has(id))), inCamp: handsOf([...fighters.filter(({ id }) => !team.has(id)), ...villagers]), areReady: !isInCamp });
-    const walk = arrangement.fighters.filter(({ id }) => team.has(id) && !brought.includes(id) && !this.homecoming.isBusy(id));
-    this.goings.comeIn(walk.toSorted((one, other) => Number(one.doing === "lie") - Number(other.doing === "lie")).map(({ id }) => id), (nth) => wayHome(this.plan, nth));
+    const handsOf = (people: readonly Placement[]) => people.map(({ id }) => id).filter((id) => this.canCarry(id, model) && !this.homecoming.isBusy(id));
+    return {
+      team,
+      fell: fallenSince(before.fallen, model, arrangement).filter((brought) => (!isInCamp || "grave" in brought) && !this.homecoming.isCarried(brought.id)),
+      inHell: handsOf(fighters.filter(({ id }) => team.includes(id))),
+      inCamp: handsOf([...fighters.filter(({ id }) => !team.includes(id)), ...villagers]),
+    };
+  }
+
+  private canCarry(id: string, { band }: CampSceneModel): boolean {
+    return this.figures.get(id)?.campClips != null && (this.look.villager(id)?.lendsAHand ?? band.some((fighter) => fighter.id === id && !fighter.recovering));
+  }
+
+  /** Who has to come from elsewhere, as there are too few hands in the band and the camp to carry all who fell at once, besides those who `were` here already and have yet to leave. */
+  private othersFor({ fell, inHell, inCamp }: ComingHome, residents: readonly Placement[], were: readonly string[]): readonly string[] {
+    const live = new Set(residents.map(({ id }) => id));
+    const stay = were.filter((id) => !live.has(id) && (this.homecoming.isBusy(id) || !this.goings.isInPlace(id)));
+    const free = stay.filter((id) => !this.homecoming.isBusy(id));
+    const missing = Math.max(0, handsFor(fell.length) - inHell.length - inCamp.length - free.length);
+    const atHome = this.look.lendAHand.filter((id) => !live.has(id) && !stay.includes(id) && this.figures.get(id)?.campClips != null);
+    return [...stay, ...atHome.slice(0, missing)];
   }
 
   /** Who does this at funerals here; null where nobody can be seen to. */

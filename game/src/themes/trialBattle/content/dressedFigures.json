@@ -660,6 +660,16 @@
       ]
     }
   },
+  "day-labourer": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/day-labourer.glb",
+      "held": []
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/day-labourer.glb",
+      "held": []
+    }
+  },
   "double-pay": {
     "smooth": {
       "body": "models/trial/dressed/smooth/double-pay.glb",
@@ -1094,6 +1104,16 @@
           }
         }
       ]
+    }
+  },
+  "goosewife": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/goosewife.glb",
+      "held": []
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/goosewife.glb",
+      "held": []
     }
   },
   "hag": {
