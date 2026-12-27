@@ -245,7 +245,7 @@ describe("whoever marks a grave", () => {
 
   it("bears a gravestone off the ground, close to their body, with nothing else in their hands", async () => {
     const stone = await drawnOf("marker-stone", { pose: BEARS });
-    expect(stone.low).toBeGreaterThan(0.15);
+    expect(stone.low).toBeGreaterThan(0.1);
     expect(stone.off).toBeLessThan(0.6);
     expect((await drawnOf(SPADE, { pose: BEARS })).corners).toBe(0);
     expect((await drawnOf("marker-stone", {})).corners).toBe(0);

@@ -31,12 +31,15 @@ const handAt = (x: number, y: number, z: number): PartFit => ({ turn: { x: 0, y:
 
 /** The moves and grips are made for each other in `pipeline/handling/markers.py`. */
 const OVER_THE_SHOULDER: Way = { stands: "shoulder", walk: "shoulder-walk", sets: { clip: "shoulder-set", takes: 4.2, rests: [2.95, 3.25] }, fit: handAt(0, -0.3, 0) };
-const IN_BOTH_ARMS: Way = { stands: "hug", walk: "hug-walk", sets: { clip: "hug-set", takes: 4.4, rests: [2.85, 3.1] }, fit: handAt(0.35, -0.55, 0) };
+/** By hands so high over its foot, in metres: the taller it is, the higher, so that it stays under their chin. */
+const inBothArms = (move: string, high: number): Way => ({ stands: move, walk: `${move}-walk`, sets: { clip: `${move}-set`, takes: 4.4, rests: [2.85, 3.1] }, fit: handAt(0.35, -high, 0) });
+const STONE_IN_ARMS = inBothArms("hug", 0.66);
+const BOARD_IN_ARMS = inBothArms("hug-board", 0.94);
 
 /** The bone that whoever bears something holds it by. */
 const BEARING_HAND = "socket_hand_r";
 /** How far behind something whoever sets it up stands, in metres, facing the way it does. */
-export const BEHIND_IT = 0.5;
+export const BEHIND_IT = 0.56;
 
 const emptyHanded: Pose = { ...STROLL.stands, holds: false };
 /** How somebody goes about who has left what they hold somewhere. */
@@ -48,8 +51,8 @@ const borne = (bears: Marker, { stands, walk, ...way }: Way, rounds: number): Be
 export const BEARINGS: Readonly<Record<Marker, Bearing>> = {
   cross: borne("cross", OVER_THE_SHOULDER, 1.1),
   stake: borne("stake", OVER_THE_SHOULDER, 1.1),
-  board: borne("board", IN_BOTH_ARMS, 1),
-  stone: borne("stone", IN_BOTH_ARMS, 0.75),
+  board: borne("board", BOARD_IN_ARMS, 1),
+  stone: borne("stone", STONE_IN_ARMS, 0.75),
   tomb: borne("tomb", OVER_THE_SHOULDER, 0.95),
 };
 
@@ -63,4 +66,4 @@ export function borneAs(models: Readonly<Record<Marker, string>>): Borne {
 }
 
 /** The walks of those who bear such things. */
-export const MARKERS_WALKS: readonly string[] = [OVER_THE_SHOULDER, IN_BOTH_ARMS].map(({ walk }) => walk);
+export const MARKERS_WALKS: readonly string[] = [OVER_THE_SHOULDER, STONE_IN_ARMS, BOARD_IN_ARMS].map(({ walk }) => walk);
