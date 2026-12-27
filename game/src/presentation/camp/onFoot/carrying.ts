@@ -184,19 +184,16 @@ export class Carrying {
     this.yields = yields;
   }
 
-  /** Where they stand, or are going to, for a while: from the one behind to the one in front; null while they go by. */
-  get stand(): { readonly from: GroundPoint; readonly to: GroundPoint } | null {
+  /** Where they stand, or are going to, for a while: from the one behind to the one in front. Those who stop for somebody stand where they stop, and then where they are to wait. None while they go by. */
+  get stands(): readonly { readonly from: GroundPoint; readonly to: GroundPoint }[] {
     if (this.isThere) {
       const left = this.route.aside - this.stepped;
-      return { from: aside(this.placeOf("rear"), left), to: aside(this.placeOf("front"), left) };
+      return [{ from: aside(this.placeOf("rear"), left), to: aside(this.placeOf("front"), left) }];
     }
-    if (this.yields) {
-      const { along, speed } = this.progress;
-      const stops = Math.min(this.stop, along + speed ** 2 / (2 * PACE.stops));
-      return { from: this.placeOf("rear", stops), to: this.placeOf("front", stops) };
-    }
-    const { way } = this.route;
-    return this.waitsAt === null ? null : { from: way.at(way.behind(this.waitsAt, APART)), to: way.at(this.waitsAt) };
+    const { along, speed } = this.progress;
+    const stops = this.yields ? [Math.min(this.stop, along + speed ** 2 / (2 * PACE.stops))] : [];
+    const waits = this.waitsAt === null || stops.some((at) => this.stopsAt(at)) ? [] : [this.waitsAt];
+    return [...stops, ...waits].map((at) => ({ from: this.placeOf("rear", at), to: this.placeOf("front", at) }));
   }
 
   private get along(): number {

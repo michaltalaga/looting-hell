@@ -114,9 +114,9 @@ describe("two who carry somebody on a stretcher", () => {
   it("stop within a step for whoever crosses their way, and then go on", () => {
     const carrying = carry(false);
     watch(carrying, 5);
-    expect(carrying.stand).toBeNull();
+    expect(carrying.stands).toEqual([]);
     carrying.giveWay(true);
-    const willStand = carrying.stand!;
+    const [willStand] = carrying.stands;
     // Whoever comes behind them goes by where they stop, not by how they would go on.
     const [stops, goesOn] = [carrying.ahead(40)[0]!.at(-1)!, carrying.ahead(40, "goOn")[0]!.at(-1)!];
     const looks = watch(carrying, 4);
@@ -124,13 +124,27 @@ describe("two who carry somebody on a stretcher", () => {
     expect(apart(looks[0]!.front, stood.front)).toBeLessThan(1);
     expect(jumps(looks.slice(looks.length / 2).map(({ front }) => front))).toBe(0);
     expect(stood.front.pose.clip).toBe(movesOf("front").standing);
-    expect(carrying.stand!.to).toMatchObject({ x: stood.front.x, z: stood.front.z });
-    expect(apart(willStand.to, stood.front)).toBeLessThan(0.05);
+    expect(carrying.stands).toMatchObject([{ to: { x: stood.front.x, z: stood.front.z } }]);
+    expect(apart(willStand!.to, stood.front)).toBeLessThan(0.05);
     expect(apart(stops, stood.front)).toBeLessThan(0.05);
     expect(apart(goesOn, stood.front)).toBeGreaterThan(2);
     carrying.giveWay(false);
     watch(carrying);
     expect(carrying.isOver).toBe(true);
+  });
+
+  it("say where they stop for somebody and where they wait after that, so that nobody goes round the one through the other", () => {
+    const carrying = carry(true, { waitsAt: 10 });
+    const at = (along: number) => expect.objectContaining({ x: expect.closeTo(carrying.soFar!.way.at(along).x, 1), z: expect.closeTo(carrying.soFar!.way.at(along).z, 1) });
+    watch(carrying, 3);
+    expect(carrying.stands).toMatchObject([{ to: at(10) }]);
+    carrying.giveWay(true);
+    watch(carrying, 3);
+    expect(carrying.stands).toMatchObject([{ to: at(carrying.soFar!.along) }, { to: at(10) }]);
+    carrying.giveWay(false);
+    watch(carrying, 30);
+    carrying.giveWay(true);
+    expect(carrying.stands).toMatchObject([{ to: at(10) }]);
   });
 
   it("go on by another way from where they have stopped, without a jump, and wait on that where they are to", () => {
@@ -158,11 +172,11 @@ describe("two who carry somebody on a stretcher", () => {
     const carrying = carry(true, { aside: 0.9, buries: true });
     repeatUntil(() => carrying.isThere, () => carrying.pass(LOOK));
     // Whoever comes to stand by them finds out where they are going to be.
-    const willStand = carrying.stand!;
+    const [willStand] = carrying.stands;
     const looks = watch(carrying);
     const last = looks.at(-1)!;
-    expect(apart(willStand.to, last.front)).toBeLessThan(0.01);
-    expect(apart(willStand.from, last.rear)).toBeLessThan(0.01);
+    expect(apart(willStand!.to, last.front)).toBeLessThan(0.01);
+    expect(apart(willStand!.from, last.rear)).toBeLessThan(0.01);
     // Facing right, their left is away from the viewer.
     expect(last.front.z).toBeCloseTo(0.9, 1);
     expect(last.litter.carries).toBe("c");

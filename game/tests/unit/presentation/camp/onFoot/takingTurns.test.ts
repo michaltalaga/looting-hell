@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FOOTINGS_A_SECOND, glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
 import { roundRoom } from "../../../../../src/presentation/battle/room/room";
-import { LOOKS, takingTurns, Turns } from "../../../../../src/presentation/camp/onFoot/takingTurns";
+import { LOOKS, takesAlong, takingTurns, Turns, willMeet } from "../../../../../src/presentation/camp/onFoot/takingTurns";
 import type { Trip } from "../../../../../src/presentation/camp/onFoot/takingTurns";
 
 const RISES = 2;
@@ -130,5 +130,15 @@ describe("taking turns on the way", () => {
     turns.after(100, goes("a", [0, 0], [6, 0]));
     turns.after(100, goes("a", [0, 9], [6, 9]));
     expect(turns.after(101.5, crossing).setsOff).toBe(101.5);
+  });
+
+  it("tells of two who only just miss each other that they would meet if one of them were a little late", () => {
+    const along = (x: number, z: number, ahead: number) => takesAlong(Array.from({ length: 6 * LOOKS }, (_, look) => (ahead + look / LOOKS) * (x === 0 ? 1 : -1)).map((gone) => (x === 0 ? { x: gone, z } : { x, z: gone })), roundRoom(0.4, 1.8));
+    const goesFirst = along(0, 0, 0);
+    const crosses = (seconds: number) => along(3, 0, -3 - seconds);
+    expect(willMeet(goesFirst, crosses(0))).toBe(true);
+    expect(willMeet(goesFirst, crosses(1.5))).toBe(false);
+    expect(willMeet(goesFirst, crosses(1.5), LOOKS)).toBe(true);
+    expect(willMeet(goesFirst, crosses(4), LOOKS)).toBe(false);
   });
 });

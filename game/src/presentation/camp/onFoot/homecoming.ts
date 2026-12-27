@@ -66,6 +66,8 @@ const BLESSING = { at: { x: 1.0, out: -0.1, turn: -90 }, takes: 6.6 } as const;
 const LOOKS_AHEAD = 4 * LOOKS;
 /** Once stopped, they go on only when the way will be free for this many looks more, or they would set off and stop again at every moment, their feet dragged along. */
 const GOES_ON = LOOKS;
+/** And only when it would be as free if somebody were so many looks early or late: nobody goes quite as was foreseen. */
+const TO_SPARE = 0.4 * LOOKS;
 /** How often along its way it is looked at how much room a stretcher takes, in metres. */
 const SWEPT = 0.4;
 /** A bed nearer to a stretcher than this is that stretcher, in metres. */
@@ -226,7 +228,7 @@ export class Homecoming {
     const { carrying, doing } = comer;
     const waits = this.waitingOf(comer);
     if (waits) return [bedRoom(waits.litter.at)];
-    return carrying && (doing === "carried" || doing === "blessed") ? roomOfStand(carrying) : [];
+    return carrying && (doing === "carried" || doing === "blessed") ? roomsOfStands(carrying) : [];
   }
 
   /** Whoever lies at the gate of Hell until they are fetched, and the stretcher under them; null for anybody else, and for one there is no room for in sight until their bearers come. */
@@ -378,7 +380,7 @@ export class Homecoming {
 
   /** Whether those who wait may go on so far now. Before they do, they look for a way round what has come to stand on theirs meanwhile: only then, as that takes a while. */
   private mayGoOn(comer: Homecomer, carrying: Carrying, index: number, ...ahead: Parameters<Carrying["ahead"]>): boolean {
-    const isFree = () => this.isFree(carrying.ahead(...ahead), index);
+    const isFree = () => this.isFree(carrying.ahead(...ahead), index, TO_SPARE);
     if (!isFree()) return false;
     const { soFar } = carrying;
     if (soFar) carrying.turnTo(this.routeOf(comer, index, soFar));
@@ -387,7 +389,7 @@ export class Homecoming {
 
   /** Whoever sets off from now on waits for this stretcher to go by; one that stands for somebody is gone round instead, also by those already on their way. */
   private clearTheWay(carrying: Carrying): void {
-    for (const room of roomOfStand(carrying)) this.paths.goings.standsInTheWay(room);
+    for (const room of roomsOfStands(carrying)) this.paths.goings.standsInTheWay(room);
     this.paths.goings.giveWayTo(`stretcher of ${carrying.carried.id}`, carrying.isYielding ? [] : carrying.ahead(), BY_STRETCHER);
   }
 
@@ -403,12 +405,12 @@ export class Homecoming {
   }
 
   /** Whether nobody on the move, nor any stretcher that set off before this one, comes too near to one that goes these ways from now on. */
-  private isFree(tracks: readonly Track[], index: number): boolean {
+  private isFree(tracks: readonly Track[], index: number, late = 0): boolean {
     const looks = Math.max(...tracks.map(({ length }) => length));
     const stretchers = this.comers.slice(0, index).flatMap(({ carrying, doing }) => (carrying && (doing === "carried" || doing === "blessed") ? carrying.ahead(looks) : []));
     const take = (track: Track): Takes => takesAlong(track, BY_STRETCHER);
     const ours = tracks.map(take);
-    return ![...this.paths.goings.takesAhead(looks), ...stretchers.map(take)].some((other) => ours.some((track) => willMeet(track, other)));
+    return ![...this.paths.goings.takesAhead(looks), ...stretchers.map(take)].some((other) => ours.some((track) => willMeet(track, other, late)));
   }
 
   /** Tells whoever digs whose graves there is work at. */
@@ -516,5 +518,5 @@ function sweptOn({ way }: Route): readonly Room[] {
   return looks.map((along) => BY_STRETCHER.map((slice) => ({ ...slice, from: way.at(way.behind(along, APART)), to: way.at(along) })));
 }
 
-/** The room of a stretcher that stands somewhere for a while, or is going to, with its bearers; none while it goes by. */
-const roomOfStand = ({ stand }: Carrying): readonly Room[] => (stand ? [BY_STRETCHER.map((slice) => ({ ...slice, ...stand }))] : []);
+/** The room of a stretcher wherever it stands for a while, or is going to, with its bearers; none while it goes by. */
+const roomsOfStands = ({ stands }: Carrying): readonly Room[] => stands.map((stand) => BY_STRETCHER.map((slice) => ({ ...slice, ...stand })));

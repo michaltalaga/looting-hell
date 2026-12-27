@@ -172,8 +172,8 @@ export const taking = (room: Room): (at: Placed & Partial<Footing>) => Taken => 
 /** What something takes along its way that has neither front nor back. */
 export const takesAlong = (track: Track, room: Room): Takes => track.map((at) => ({ ...at, heading: 0 })).map(taking(room));
 
-/** Whether two who are both looked at from now on ever come too near to each other; whoever is done stays where they are. */
-export const willMeet = (one: Takes, other: Takes): boolean => one.some((at, look) => (other[look] ?? other.at(-1))?.meets(at) ?? false);
+/** Whether two who are both looked at from now on ever come too near to each other, or would if one of them were so many looks `late`; whoever is done stays where they are. */
+export const willMeet = (one: Takes, other: Takes, late = 0): boolean => [...new Set([0, late, -late])].some((by) => one.some((at, look) => (other[Math.max(0, look + by)] ?? other.at(-1))?.meets(at) ?? false));
 
 function trackOf({ there, stays, back, rooms = { walking: ANYBODY, there: ANYBODY } }: Trip): Takes {
   const every = FOOTINGS_A_SECOND / LOOKS;
