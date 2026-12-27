@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { CampFigures } from "../../../../../src/presentation/camp/babylon/stage/campFigures";
 import { HelpersThere } from "../../../../../src/presentation/camp/babylon/stage/helpersThere";
 import { Returns } from "../../../../../src/presentation/camp/babylon/stage/returns";
-import type { Brought, Hands } from "../../../../../src/presentation/camp/onFoot/homecoming";
+import type { Brought, Hands } from "../../../../../src/presentation/camp/onFoot/home/trips";
 import { arrangeBand } from "../../../../../src/presentation/camp/road/arrangeBand";
 import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
 import type { CampLook } from "../../../../../src/presentation/camp/road/campLook";

@@ -1,8 +1,9 @@
 import type { CampSceneModel } from "../../campScene";
 import { backSince, fallenSince, isStillBrought, seenNow } from "../../onFoot/fallen";
 import type { Goings } from "../../onFoot/goings";
-import type { Brought, Hands, Homecoming } from "../../onFoot/homecoming";
-import { handsFor } from "../../onFoot/homecoming";
+import type { Brought, Hands } from "../../onFoot/home/trips";
+import { handsFor } from "../../onFoot/home/trips";
+import type { Homecoming } from "../../onFoot/homecoming";
 import { wayHome } from "../../onFoot/routes";
 import { leastMissed } from "../../road/arrangeBand";
 import type { BandArrangement, Placement } from "../../road/arrangeBand";
