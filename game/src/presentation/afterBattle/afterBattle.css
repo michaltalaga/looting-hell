@@ -110,9 +110,6 @@
   /* Clear of the torn edge of a sheet. */
   margin-left: 40px;
 }
-.after-battle-speed [aria-pressed="true"] {
-  box-shadow: 0 0 0 2px var(--gold), 0 0 14px 2px rgb(240 180 80 / 0.55);
-}
 /* What the battle brought: bare over the chest it lands in, as the gold is in the corner. It is there from the start, so that the relics' pictures are taken before anybody throws one in. */
 .after-battle .takings {
   position: relative;
