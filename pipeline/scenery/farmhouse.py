@@ -109,7 +109,7 @@ def window(out: tuple[int, int, int], left: float, right: float, seed: int) -> l
 def hearth(wall: float, y: float) -> list[Part]:
     """A hearth against the end wall at the right, a pot on its embers; the chimney over it is of the top."""
     front, half = wall - 0.52, 0.50
-    parts = [beam((wall - 0.05, y + side * (half - 0.08), 0.0), (wall - 0.05, y + side * (half - 0.08), CUT), 0.17, 0.98, "masonry_up", 200 + side, (0, 1, 0), 0, 0.03, 1) for side in (-1, 1)]
+    parts = [beam((front + 0.27, y + side * (half - 0.08), 0.0), (front + 0.27, y + side * (half - 0.08), CUT), 0.50, 0.17, "masonry_up", 200 + side, (0, side, 0), 0, 0.03, 1) for side in (-1, 1)]
     parts += [panel(square(-half, half, 0.0, CUT), 0.06, "charred", (wall - 0.02, y, 0), facing(LEFT), 203)]
     parts += [beam((front + 0.24, y - half, 0.09), (front + 0.24, y + half, 0.09), 0.62, 0.18, "rock", 204, (0, 0, 1), 0, 0.04, 1)]
     parts += [beam((front + 0.02, y - half - 0.03, 0.88), (front + 0.02, y + half + 0.03, 0.88), 0.20, 0.17, "dark_wood", 205, LEFT, 0.004, 0.05)]
