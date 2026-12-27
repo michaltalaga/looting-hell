@@ -38,6 +38,8 @@ const TEXTURED_GROUND: ReadonlyMap<string, TexturedSurface> = new Map([
   ["ground", { texture: "earth", tint: "#ffffff" }],
   ["road", { texture: "cobble", tint: "#9a9088" }],
   ["grass", { texture: "grass", tint: "#ffffff" }],
+  // A house's floor, coloured in the ground's vertices too.
+  ["planks", { texture: "wood", tint: "#ffffff" }],
 ]);
 
 /** Props built by hand, of masonry and woodwork, get textures; rocks and trees keep their own look. */

@@ -4,6 +4,8 @@ import type { Board } from "../../../domain/battle/board";
 import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { ModelUrl } from "../modelCatalogue";
 import type { BoardGround } from "./boardGround";
+import type { HousesSeen } from "./houseParts";
+import type { HousePick, OnPage, PageSpot } from "./housePicks";
 import type { ModelLibrary } from "./modelLibrary";
 import { glowingPieces } from "./glowingPieces";
 import { MAX_LIGHTS } from "./lightCap";
@@ -51,6 +53,16 @@ export class BoardView {
     if (!drawn) return false;
     this.lamps(board, props);
     return true;
+  }
+
+  /** Moves what moves on the board on by so many seconds: the parts of its houses. */
+  follow(seen: HousesSeen, seconds: number): void {
+    this.scenery.follow(seen, seconds);
+  }
+
+  /** What of a house is seen at this spot of the picture. */
+  houseAt(spot: PageSpot, onPage: OnPage): HousePick | null {
+    return this.scenery.houseAt(spot, onPage);
   }
 
   dispose(): void {

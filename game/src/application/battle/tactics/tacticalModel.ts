@@ -1,5 +1,6 @@
 import type { BattleFighter, BattleFighterId, BattleSide, SideId } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
+import { doorsOf } from "../../../domain/battle/doors";
 import type { BattleNews, StrikeRolled } from "../../../domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { TacticalPhase, TacticalState } from "../../../domain/battle/tacticalState";
@@ -215,7 +216,7 @@ function actions({ state, busy, paused }: TacticalSnapshot, yourTurn: boolean): 
 
 function hint(snapshot: TacticalSnapshot, yourTurn: boolean): string {
   const { state } = snapshot;
-  if (state.phase === "walking") return snapshot.picked.size > 0 ? "Click where they are to go, or an enemy to attack. Shift and drag picks several, Tab the next one." : "Click one of your fighters to pick them, or hold Shift and drag a box round several.";
+  if (state.phase === "walking") return snapshot.picked.size > 0 ? `Click where they are to go,${doorsOf(state.battle.board).length > 0 ? " a door to open" : ""} or an enemy to attack. Shift and drag picks several, Tab the next one.` : "Click one of your fighters to pick them, or hold Shift and drag a box round several.";
   if (state.phase === "over") return "";
   if (!yourTurn) return "The enemy acts. Fighters out of sight stay hidden.";
   if (!state.activation) return "Choose one of your fighters who hasn't acted to act. Tab goes to the next one.";

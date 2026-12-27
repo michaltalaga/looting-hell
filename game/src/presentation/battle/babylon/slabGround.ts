@@ -1,6 +1,8 @@
 import { Color3, Mesh, VertexData } from "@babylonjs/core";
 import type { Material, Scene, StandardMaterial } from "@babylonjs/core";
 import type { Board } from "../../../domain/battle/board";
+import type { Footprint } from "../../../domain/battle/footprint";
+import { seenFrom } from "../../../domain/battle/footprint";
 import type { Point } from "../../../domain/battle/point";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { PropDefinition } from "../../../domain/model/battlefield";
@@ -10,13 +12,15 @@ import { cliffOf } from "./cliffShape";
 import { lit } from "./flatSurfaces";
 import type { Cover } from "./groundCover";
 import { coverOf, PAST_DARK, slabLattice, underOf } from "./groundCover";
+import { cutAlong, FLOOR_COVER, floorUnder } from "./houseFloors";
 import { boardLiquids, streamsOver } from "./liquid/boardLiquids";
 import { LiquidView } from "./liquid/liquidView";
 import { fraction } from "../fraction";
+import { housesOn } from "../standingHouses";
 import type { SurfaceLook } from "./surfaceLook";
 
 /** The look's ground materials the slab is drawn with. */
-type GroundMaterial = "ground" | "grass" | "road";
+type GroundMaterial = "ground" | "grass" | "road" | "planks";
 
 /** How each cover looks: the ground material it is drawn with, and the colour that tints it. */
 const COVER_LOOKS: Readonly<Record<Cover, { readonly material: GroundMaterial; readonly colour: string }>> = {
@@ -40,6 +44,7 @@ const COVER_LOOKS: Readonly<Record<Cover, { readonly material: GroundMaterial; r
   sand: { material: "ground", colour: "#d8b47c" },
   scorched: { material: "ground", colour: "#7a5a3c" },
   withered: { material: "grass", colour: "#8c7462" },
+  planks: { material: "planks", colour: "#9a8674" },
 };
 /** How much a cell's shade may differ from the next one's. */
 const SHADE_SPREAD = 0.1;
@@ -77,7 +82,7 @@ export class SlabGround implements BoardGround {
   show(board: Board, props: readonly PropDefinition[]): void {
     this.clear();
     const lattice = slabLattice(this.gridOf(board), streamsOver(board.pieces, props));
-    this.top(lattice, board);
+    this.top(lattice, board, housesOn(board, props).map(({ floor }) => floor));
     this.mesh("cliff", cliffOf(lattice.rim, underOf(board)), "ground");
     this.liquids.show(boardLiquids(board.pieces, props, lattice));
   }
@@ -92,14 +97,23 @@ export class SlabGround implements BoardGround {
     for (const mesh of this.meshes.splice(0)) mesh.dispose();
   }
 
-  /** The cells' tops, one mesh for each material they are drawn with. */
-  private top({ cells, corners }: CellLattice, board: Board): void {
+  /** The cells' tops, one mesh for each material they are drawn with; those that a house stands over are cut along its floor. */
+  private top({ cells, corners }: CellLattice, board: Board, floors: readonly Footprint[]): void {
     const byMaterial = new Map<GroundMaterial, Triangles>();
-    for (const cell of cells) {
-      const { material, colour } = COVER_LOOKS[coverOf(cell, board)];
+    const lay = (patch: readonly Point[], cover: Cover, shade: number, mapped: (at: Point) => Point) => {
+      const { material, colour } = COVER_LOOKS[cover];
       const shape = byMaterial.get(material) ?? { positions: [], uvs: [], colours: [] };
       byMaterial.set(material, shape);
-      addCell(shape, cell, corners, Color3.FromHexString(colour).toLinearSpace().scale(shadeOf(cell)));
+      addPatch(shape, patch, Color3.FromHexString(colour).toLinearSpace().scale(shade), mapped);
+    };
+    for (const cell of cells) {
+      const patch = corners.map(({ x, z }) => ({ x: cell.at.x + x, z: cell.at.z + z }));
+      const floor = floorUnder(floors, cell, corners);
+      const { on, beside } = floor ? cutAlong(floor, patch) : { on: [], beside: [patch] };
+      const shift = { x: rollOf(cell, 1) * TEXTURE_SHIFT, z: rollOf(cell, 2) * TEXTURE_SHIFT };
+      for (const piece of beside) lay(piece, coverOf(cell, board), shadeOf(cell), (at) => ({ x: at.x + shift.x, z: at.z + shift.z }));
+      // Its boards run on from cell to cell, along the house.
+      if (floor) lay(on, FLOOR_COVER, 1, (at) => seenFrom(floor, at));
     }
     for (const [material, shape] of byMaterial) this.mesh(`cells ${material}`, facingUp(shape), material);
   }
@@ -120,14 +134,13 @@ export function slabGround(gridOf: (board: Board) => GridSpace): BoardGroundFact
   return (scene, look) => new SlabGround(scene, look, gridOf);
 }
 
-/** Adds a cell's top, a fan of triangles from its first corner, wound to face up. */
-function addCell(shape: Triangles, cell: LatticeCell, corners: readonly Point[], colour: Color3): void {
-  const shift = { x: rollOf(cell, 1) * TEXTURE_SHIFT, z: rollOf(cell, 2) * TEXTURE_SHIFT };
+/** Adds a patch of ground, a fan of triangles from its first corner, wound to face up; `mapped` says which spot of its texture shows where, in metres. */
+function addPatch(shape: Triangles, corners: readonly Point[], colour: Color3, mapped: (at: Point) => Point): void {
   for (let corner = 1; corner + 1 < corners.length; corner += 1) {
-    for (const { x, z } of [corners[0], corners[corner + 1], corners[corner]] as Point[]) {
-      const at = { x: cell.at.x + x, z: cell.at.z + z };
+    for (const at of [corners[0], corners[corner + 1], corners[corner]] as Point[]) {
+      const texture = mapped(at);
       shape.positions.push(at.x, 0, at.z);
-      shape.uvs.push(at.x + shift.x, at.z + shift.z);
+      shape.uvs.push(texture.x, texture.z);
       shape.colours.push(colour.r, colour.g, colour.b, 1);
     }
   }

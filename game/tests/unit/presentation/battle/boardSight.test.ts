@@ -1,25 +1,15 @@
 // @vitest-environment jsdom
-import { InternalTexture, InternalTextureSource, NullEngine } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Point } from "../../../../src/domain/battle/point";
-import { stillAir } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
-import { BattleStage } from "../../../../src/presentation/battle/babylon/battleStage";
-import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
-import { HexSpace } from "../../../../src/rules/battle/hexSpace";
-import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
-import type { PixelLens } from "../../../../src/presentation/battle/babylon/pixel/pixelLens";
-import { FLAT, PERSPECTIVE } from "../../../../src/presentation/battle/babylon/pixel/pixelLens";
-import { PixelStage } from "../../../../src/presentation/battle/babylon/pixel/pixelStage";
 import { BoardHand } from "../../../../src/presentation/battle/boardHand";
 import { HIGHEST_PITCH, LOWEST_PITCH, SightKeeper } from "../../../../src/presentation/battle/boardSight";
 import type { BoardStage, StageFrame } from "../../../../src/presentation/battle/boardStage";
 import { grimBoard } from "../../../../src/presentation/battle/grimBoard";
 import { openingOnBand } from "../../../../src/presentation/battle/tactics/openingView";
 import { battleOf, boardOf } from "../../support/battleFixtures";
+import type { Look } from "../../support/boardLooks";
+import { HEIGHT, PIXEL, stageLooks, WIDTH } from "../../support/boardLooks";
 
-const WIDTH = 1200;
-const HEIGHT = 900;
-const PIXEL = 3;
 /** Near the middle of the picture, in pixels: there perspective hardly shows, so looks with and without it agree. */
 const NEAR = 30;
 /** Near the picture's corners, in pixels. */
@@ -28,25 +18,8 @@ const CORNERS = [[60, 60], [WIDTH - 60, 60], [60, HEIGHT - 60], [WIDTH - 60, HEI
 const ART_PIXELS_OFF = 2;
 const STATE = battleOf([], { board: boardOf() });
 const FRAME: StageFrame = { state: STATE, chosen: new Set(), atRest: new Set(), bound: [], props: [], sideIndex: () => 0, figureOf: () => null };
-const NO_FILES = () => Promise.reject(new Error("no such file"));
 
-let engine: NullEngine;
-
-beforeEach(() => {
-  engine = new NullEngine({ renderWidth: WIDTH, renderHeight: HEIGHT, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 1 });
-  const canvas = document.createElement("canvas");
-  engine.getRenderingCanvas = () => canvas;
-  // The null engine has no depth textures of its own.
-  engine.createDepthStencilTexture = () => new InternalTexture(engine, InternalTextureSource.DepthStencil);
-});
-
-afterEach(() => engine.dispose());
-
-type Look = (sights: SightKeeper) => BoardStage;
-const smooth: Look = (sights) => new BattleStage(engine, NO_FILES, () => null, { surfaces: (scene) => new FlatSurfaces(scene), ground: slabGround((board) => new HexSpace(board)), atmosphere: stillAir, sights });
-const pixelsThrough = (lens: PixelLens): Look => (sights) => new PixelStage(engine, NO_FILES, () => null, { pixelSize: PIXEL, lens }, sights);
-const pixels = pixelsThrough(FLAT);
-const pixelsInPerspective = pixelsThrough(PERSPECTIVE);
+const { smooth, pixels, pixelsInPerspective } = stageLooks({ beforeEach, afterEach });
 /** Every change between two looks that see differently. */
 const CHANGES = [[smooth, pixels], [pixels, smooth], [smooth, pixelsInPerspective], [pixelsInPerspective, pixels]] as const;
 

@@ -14,6 +14,8 @@ const DOORWAY = 0.9;
 /** Half as long as the house's inside is: three hexes to either side of its middle, where a side of two hexes is. */
 const HALF = 3 * ACROSS;
 
+const NO_BAR: Partial<PropDefinition> = { cover: "none", blocksMovement: false };
+
 /** One end of the house, as seen from its front: three openings, two rows apart, with wall between them. Its outer side looks away from the middle. */
 function end(side: 1 | -1, openings: readonly [WallKind, WallKind, WallKind]): readonly WallPart[] {
   const on = { right: side * HALF, depth: THICK, turn: side * -90 };
@@ -46,6 +48,9 @@ export const HOUSE: PropDefinition = propOf(
     },
   },
 );
+
+/** That house with what is drawn of it apart: its top, over all of it, and the leaf of a door. */
+export const HOUSE_PROPS: readonly PropDefinition[] = [HOUSE, propOf("house-top", { width: 2 * HALF + 1, depth: 5 * ALONG + 1, height: 5 }, NO_BAR), propOf("house-door", { width: DOORWAY, depth: 0.1, height: 2 }, NO_BAR)];
 
 /** A board with that house in its middle, its rows of hexes along the board's; and where things are in it. */
 export function housed(more: Partial<Board> = {}) {

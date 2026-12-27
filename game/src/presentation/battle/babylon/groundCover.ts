@@ -11,7 +11,7 @@ import { fraction } from "../fraction";
 /** The board as a slab cut along its cells: which cells it has, and what each is covered with. Every look that draws a slab shares it. */
 
 /** The kinds of ground a cell can be covered with, in the order they lie in the pixel looks' sheet of tiles. */
-export const COVERS = ["grass", "earth", "rock", "cobble", "ash", "cinders", "crust", "lava_cracks", "ice", "snow", "flesh", "gristle", "flagstone", "mud", "gore", "bog", "stagnant", "sand", "scorched", "withered"] as const;
+export const COVERS = ["grass", "earth", "rock", "cobble", "ash", "cinders", "crust", "lava_cracks", "ice", "snow", "flesh", "gristle", "flagstone", "mud", "gore", "bog", "stagnant", "sand", "scorched", "withered", "planks"] as const;
 export type Cover = (typeof COVERS)[number];
 
 /** What the slab is made of under its cover, as its sides show. */
@@ -62,7 +62,7 @@ export function coverOf(cell: LatticeCell, board: Board): Cover {
   const laid = surface ? SURFACE_COVERS[surface.kind] : undefined;
   if (laid) return laid;
   const worn = WORN[board.soil];
-  if (worn && board.obstacles.some(({ footing, height }) => footing !== null && height > 2.5 && footing.width > 2 && distanceTo(footing, cell.at) < WORN_NEAR)) return worn;
+  if (worn && board.obstacles.some(({ footing, height, wall }) => footing !== null && (wall !== undefined || height > 2.5) && footing.width > 2 && distanceTo(footing, cell.at) < WORN_NEAR)) return worn;
   return patchiness(cell.at) < mix.patches ? mix.patch : mix.main;
 }
 

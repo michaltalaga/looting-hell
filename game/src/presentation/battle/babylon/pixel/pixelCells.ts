@@ -1,6 +1,8 @@
 import { Mesh, VertexData } from "@babylonjs/core";
 import type { Material, Scene } from "@babylonjs/core";
 import type { TacticalHighlights } from "../../../../application/battle/tactics/tacticalBattle";
+import type { Footprint } from "../../../../domain/battle/footprint";
+import { seenFrom } from "../../../../domain/battle/footprint";
 import type { Point } from "../../../../domain/battle/point";
 import type { LatticeCell } from "../cellLattice";
 import { keyOf } from "../cellLattice";
@@ -11,6 +13,19 @@ export const LIT = { none: 0, walk: 1, target: 2, acting: 3, open: 4, closed: 5 
 /** Where a cell's own numbers say how it is lit, and how many numbers it has. */
 const STATE = 1;
 const NUMBERS = 4;
+/** How a cell says which floor it lies on: the way that is turned and its middle, both as the floor's own two ways have them, and half its sides. */
+const FLOOR_NUMBERS = 4;
+const HALVES = 2;
+/** What a cell on no floor has for its sides, which nothing lies within. */
+const NOWHERE = -1;
+
+/** What the cells of a sheet show, each its own. */
+export interface CellShows {
+  /** The number of what covers it. */
+  readonly coverAt: (cell: LatticeCell) => number;
+  /** The floor that all or a part of it lies on. */
+  readonly floorAt?: (cell: LatticeCell) => Footprint | null;
+}
 
 /** Cells of the ground drawn as one shape, an instance for each, that can be lit one by one. */
 export class PixelCells {
@@ -19,8 +34,8 @@ export class PixelCells {
   private readonly places: ReadonlyMap<string, number>;
   private lit: number[] = [];
 
-  /** `coverAt` gives each cell the number of what covers it; the cells lie `lift` metres over the ground. */
-  constructor(name: string, scene: Scene, material: Material, cells: readonly LatticeCell[], corners: readonly Point[], coverAt: (cell: LatticeCell) => number, lift = 0) {
+  /** The cells lie `lift` metres over the ground. */
+  constructor(name: string, scene: Scene, material: Material, cells: readonly LatticeCell[], corners: readonly Point[], { coverAt, floorAt }: CellShows, lift = 0) {
     this.mesh = new Mesh(name, scene);
     shapeOf(corners).applyToMesh(this.mesh);
     this.mesh.alwaysSelectAsActiveMesh = true;
@@ -35,6 +50,7 @@ export class PixelCells {
     });
     this.mesh.thinInstanceSetBuffer("matrix", matrices, 16, true);
     this.mesh.thinInstanceSetBuffer("cell", this.data, NUMBERS, false);
+    if (floorAt) this.layFloors(cells.map(floorAt));
   }
 
   /** Lights these cells, and puts out the rest. */
@@ -62,6 +78,20 @@ export class PixelCells {
   dispose(): void {
     this.mesh.dispose();
   }
+
+  private layFloors(floors: readonly (Footprint | null)[]): void {
+    const lies = floors.flatMap((floor) => (floor ? lieOf(floor) : Array<number>(FLOOR_NUMBERS).fill(0)));
+    const halves = floors.flatMap((floor) => (floor ? [floor.width / 2, floor.depth / 2] : [NOWHERE, NOWHERE]));
+    this.mesh.thinInstanceSetBuffer("floorLie", new Float32Array(lies), FLOOR_NUMBERS, true);
+    this.mesh.thinInstanceSetBuffer("floorHalves", new Float32Array(halves), HALVES, true);
+  }
+}
+
+/** The way a floor is turned (cosine, sine), and its middle along its own two ways. */
+function lieOf({ at, turn }: Footprint): readonly number[] {
+  const angle = (turn * Math.PI) / 180;
+  const middle = seenFrom({ at: { x: 0, z: 0 }, turn }, at);
+  return [Math.cos(angle), Math.sin(angle), middle.x, middle.z];
 }
 
 /** A cell's top: a triangle of its own for each side, so each point knows which side it lies by. */

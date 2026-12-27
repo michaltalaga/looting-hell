@@ -574,4 +574,22 @@ describe("the hex battle's screen", () => {
     screen.dispose();
     screen.frame(0.016);
   });
+
+  it("points at the door that a click is on, and shows the houses' insides while left Alt is held", async () => {
+    await untilReady();
+    const pointAt = vi.spyOn(tactics.battle, "handle");
+    vi.spyOn(GridBattleStage.prototype, "pick").mockReturnValueOnce({ doorId: "the back door" });
+    click(WIDTH / 2, HEIGHT / 2);
+    expect(pointAt).toHaveBeenLastCalledWith({ type: "pointAtDoor", doorId: "the back door" });
+    const drawn = vi.spyOn(GridBattleStage.prototype, "draw");
+    const looksInside = () => {
+      screen.frame(0.016);
+      return drawn.mock.lastCall![0].looksInside;
+    };
+    expect(looksInside()).toBe(false);
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { code: "AltLeft", altKey: true, bubbles: true }));
+    expect(looksInside()).toBe(true);
+    document.body.dispatchEvent(new KeyboardEvent("keyup", { code: "AltLeft", bubbles: true }));
+    expect(looksInside()).toBe(false);
+  });
 });

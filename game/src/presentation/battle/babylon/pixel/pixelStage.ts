@@ -17,6 +17,7 @@ import { Spatter } from "../blood/spatter";
 import { spillOf } from "../blood/spill";
 import { drawnWhole } from "../drawnWhole";
 import { FighterCrowd } from "../fighterCrowd";
+import { housesSeen } from "../houseParts";
 import type { ReadModel } from "../modelLibrary";
 import { ModelLibrary } from "../modelLibrary";
 import { SceneryView } from "../sceneryView";
@@ -104,6 +105,7 @@ export class PixelStage implements GridStage {
     const seconds = Math.min(this.engine.getDeltaTime() / MS_PER_SECOND, LONGEST_STEP);
     if (state.board !== this.board) this.showBoard(state.board, frame);
     this.canvas.light.time += seconds;
+    this.scenery.follow(housesSeen(frame), seconds);
     this.crowd.draw(state.fighters, frame.figureOf, state.clock, state);
     this.footPools.draw(this.footLights.follow(frame, seconds));
     this.canvas.place(state.board);
@@ -150,6 +152,11 @@ export class PixelStage implements GridStage {
       if (spot.depth > NEAREST && distance <= PICK_REACH * spot.perMetre && (!nearest || distance < nearest.distance)) nearest = { id: fighter.id, distance };
     }
     if (nearest) return { fighterId: nearest.id };
+    const onHouse = this.scenery.houseAt({ x, y }, (corner) => {
+      const spot = this.canvas.onPage(corner, height);
+      return spot.depth > NEAREST ? spot : null;
+    });
+    if (onHouse) return onHouse;
     const ground = this.groundPoint(x, y, width, height);
     return ground ? { ground } : null;
   }

@@ -1,8 +1,12 @@
 import { Mesh } from "@babylonjs/core";
-import type { AbstractMesh, AssetContainer, Scene, TransformNode } from "@babylonjs/core";
-import type { Board, SceneryPiece } from "../../../domain/battle/board";
+import type { AbstractMesh, AssetContainer, Matrix, Scene, TransformNode } from "@babylonjs/core";
+import type { Board } from "../../../domain/battle/board";
 import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { ModelUrl } from "../modelCatalogue";
+import { housesOn } from "../standingHouses";
+import type { HousesSeen } from "./houseParts";
+import type { HousePick, OnPage, PageSpot } from "./housePicks";
+import { HouseParts } from "./houseParts";
 import { drawAtAll, modelAtAll } from "./manyPlaces";
 import type { ModelLibrary } from "./modelLibrary";
 import { pieceMatrix } from "./piecePlace";
@@ -10,7 +14,10 @@ import { placeholderShape } from "./placeholders";
 import { fraction } from "../fraction";
 import type { SceneryLook } from "./surfaceLook";
 
-/** The board's scenery: each prop's model, or its stand-in, drawn in one go for all its pieces, in the look given. */
+/** Stands a prop in as many other places. */
+type Move = (places: readonly Matrix[]) => void;
+
+/** The board's scenery: each prop's model, or its stand-in, drawn in one go for all its pieces, in the look given. The parts of houses move. */
 export class SceneryView {
   private readonly scene: Scene;
   private readonly look: SceneryLook;
@@ -18,6 +25,9 @@ export class SceneryView {
   private readonly modelUrl: ModelUrl;
   private readonly meshes: AbstractMesh[] = [];
   private readonly roots: TransformNode[] = [];
+  private houses = new HouseParts([], []);
+  /** How each prop that is a part of a house is moved. */
+  private readonly moves = new Map<string, Move>();
   /** Counts calls to show, so a slower one that was overtaken draws nothing. */
   private generation = 0;
 
@@ -39,7 +49,8 @@ export class SceneryView {
    */
   async show(board: Board, props: readonly PropDefinition[], before: () => void): Promise<boolean> {
     const generation = ++this.generation;
-    const used = props.filter((prop) => board.pieces.some((piece) => piece.propId === prop.id));
+    const houses = new HouseParts(housesOn(board, props), props);
+    const used = props.filter((prop) => houses.propIds.includes(prop.id) || board.pieces.some((piece) => piece.propId === prop.id));
     const models = await Promise.all(used.map(async (prop) => {
       const url = this.modelUrl("props", prop.id);
       // A model that can't be read is drawn as its stand-in.
@@ -48,13 +59,26 @@ export class SceneryView {
     if (generation !== this.generation) return false;
     this.clear();
     before();
+    this.houses = houses;
     for (const [index, prop] of used.entries()) {
-      const pieces = board.pieces.filter((piece) => piece.propId === prop.id);
+      const moves = houses.propIds.includes(prop.id);
+      const places = moves ? houses.placesOf(prop.id) : board.pieces.filter((piece) => piece.propId === prop.id).map((piece) => pieceMatrix(piece));
       const model = models[index];
-      if (model) this.modelPieces(model, prop, pieces);
-      else this.placeholderPieces(prop, pieces);
+      const move = model ? this.drawModel(model, prop, places, moves) : this.drawPlaceholder(prop, places, moves);
+      if (moves) this.moves.set(prop.id, move);
     }
     return true;
+  }
+
+  /** Moves the parts of the houses on by so many seconds: tops come off and doors swing. */
+  follow(seen: HousesSeen, seconds: number): void {
+    if (!this.houses.follow(seen, seconds)) return;
+    for (const [propId, move] of this.moves) move(this.houses.placesOf(propId));
+  }
+
+  /** What of a house is seen at this spot of the picture. */
+  houseAt(spot: PageSpot, onPage: OnPage): HousePick | null {
+    return this.houses.pick(spot, onPage);
   }
 
   dispose(): void {
@@ -64,25 +88,29 @@ export class SceneryView {
 
   private clear(): void {
     for (const mesh of [...this.meshes.splice(0), ...this.roots.splice(0)]) mesh.dispose();
+    this.moves.clear();
   }
 
-  /** A prop with a model: each of its meshes drawn once for all its pieces. */
-  private modelPieces(model: AssetContainer, prop: PropDefinition, pieces: readonly SceneryPiece[]): void {
-    const { root, meshes } = modelAtAll(model, prop.id, pieces.map((piece) => pieceMatrix(piece)), (mesh) => this.look.dress(mesh, prop.kind));
+  /** A prop with a model: each of its meshes drawn once for all its places. */
+  private drawModel(model: AssetContainer, prop: PropDefinition, places: readonly Matrix[], moves: boolean): Move {
+    const { root, meshes, moveTo } = modelAtAll(model, prop.id, places, (mesh) => this.look.dress(mesh, prop.kind), moves);
     this.meshes.push(...meshes.map(asScenery));
     if (root) this.roots.push(root);
+    return moveTo;
   }
 
-  /** A prop without a model yet: its stand-in, one mesh per material, drawn once for all its pieces. */
-  private placeholderPieces(prop: PropDefinition, pieces: readonly SceneryPiece[]): void {
+  /** A prop without a model yet: its stand-in, one mesh per material, drawn once for all its places. */
+  private drawPlaceholder(prop: PropDefinition, places: readonly Matrix[], moves: boolean): Move {
+    const all: Move[] = [];
     const shape = placeholderShape(prop, Math.floor(fraction(prop.id.length * 131 + prop.id.charCodeAt(0)) * 1000));
     for (const [surface, data] of shape) {
       const mesh = new Mesh(`${prop.id} ${surface}`, this.scene);
       data.applyToMesh(mesh);
       mesh.material = this.look.material(surface, prop.glow);
-      drawAtAll(mesh, pieces.map((piece) => pieceMatrix(piece)));
+      all.push(drawAtAll(mesh, places, moves));
       this.meshes.push(asScenery(mesh));
     }
+    return (other) => all.forEach((move) => move(other));
   }
 }
 

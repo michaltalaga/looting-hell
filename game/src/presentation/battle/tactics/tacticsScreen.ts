@@ -180,7 +180,7 @@ export class TacticsScreen implements TacticalView {
     if (!this.opening && !this.ending) this.eye.frame(seconds, this.viewport.stage, shown.fighters.filter(({ id }) => battle.selection.has(id)), this.viewport.width, this.viewport.height);
     scene.follow?.(shown);
     const state = this.look.boardAs ? { ...shown, board: this.look.boardAs(shown.board) } : shown;
-    this.viewport.stage.draw({ state, chosen: battle.selection, atRest: battle.atRest, bound: battle.bound, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
+    this.viewport.stage.draw({ state, chosen: battle.selection, atRest: battle.atRest, bound: battle.bound, looksInside: this.viewport.isHeld(SHOWS_MORE) || this.ending !== null, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
     this.viewport.stage.drawCells(scene.space, battle.highlights);
     const { aims } = battle.highlights;
     const aimAt = (fighter: BattleFighter) => aims.find((aim) => aim.fighterId === fighter.id);
@@ -299,13 +299,14 @@ export class TacticsScreen implements TacticalView {
 
   private readonly emit = (intent: TacticalIntent): void => this.scene?.battle.handle(intent);
 
-  /** A click on a fighter of the board picks it, with Shift beside those picked already; anywhere else on the board picks the spot there. */
+  /** A click on a fighter of the board picks it, with Shift beside those picked already; one on a door picks that, and anywhere else on the board the spot there. */
   private clickAt(x: number, y: number, add: boolean): void {
     const scene = this.scene;
     if (!scene) return;
     const picked = this.viewport.stage.pick(x, y, this.viewport.width, this.viewport.height, scene.battle.shown.fighters);
     if (!picked) return;
     if ("fighterId" in picked) this.emit({ type: "pointAtFighter", fighterId: picked.fighterId, add });
+    else if ("doorId" in picked) this.emit({ type: "pointAtDoor", doorId: picked.doorId });
     else this.emit({ type: "pointAtCell", at: picked.ground });
   }
 

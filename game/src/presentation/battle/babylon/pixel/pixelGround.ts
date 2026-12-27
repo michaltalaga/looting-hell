@@ -6,8 +6,10 @@ import type { GridSpace } from "../../../../domain/battle/ports/gridSpace";
 import type { PropDefinition } from "../../../../domain/model/battlefield";
 import type { CellLattice, LatticeCell } from "../cellLattice";
 import { coverOf, COVERS, PAST_DARK, SLAB_DEPTH, slabLattice, underOf } from "../groundCover";
+import { FLOOR_COVER, floorUnder } from "../houseFloors";
 import { boardLiquids, streamsOver } from "../liquid/boardLiquids";
 import { LiquidView } from "../liquid/liquidView";
+import { housesOn } from "../../standingHouses";
 import { LIT, PixelCells } from "./pixelCells";
 import type { PixelMaterials } from "./pixelMaterials";
 import { TEXELS_PER_METRE } from "./pixelMaterials";
@@ -25,6 +27,9 @@ const OVER_LIQUID = 0.016;
 const WADED = 0.3;
 
 const CELL_VERTEX = SOLID_VERTEX.replace("varying vec2 vUv;", "varying vec2 vUv;\nattribute vec4 cell;\nvarying vec4 vCell;").replace("vUv = uv;", "vUv = uv;\n  vCell = cell;");
+/** The same, with the floor of a house that a cell may lie on. */
+const FLOORED_VERTEX = CELL_VERTEX.replace("varying vec4 vCell;", "varying vec4 vCell;\nattribute vec4 floorLie;\nattribute vec2 floorHalves;\nvarying vec4 vFloorLie;\nvarying vec2 vFloorHalves;")
+  .replace("vCell = cell;", "vCell = cell;\n  vFloorLie = floorLie;\n  vFloorHalves = floorHalves;");
 
 /** `leftToEdge()`: how many art pixels are left to the cell's edge; vUv.x runs from 0 in its middle to 1 there. */
 const EDGE_GLSL = `
@@ -35,7 +40,7 @@ float leftToEdge() { return (1.0 - vUv.x) / max(length(vec2(dFdx(vUv.x), dFdy(vU
  * border. The ground past the grid lies darker, with no lines, so it shows where fighters can't go.
  */
 const CELL_FRAGMENT = `
-varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv; varying vec4 vCell;
+varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv; varying vec4 vCell; varying vec4 vFloorLie; varying vec2 vFloorHalves;
 uniform sampler2D covers;
 uniform vec4 lit[${LIT_COLOURS.length}];
 uniform float lines;
@@ -44,9 +49,12 @@ ${EDGE_GLSL}
 ${OKLAB_GLSL}
 ${LIGHT_GLSL}
 void main() {
-  lookAt(vAt.xz * ${TEXELS_PER_METRE.toFixed(1)});
+  // A house's floor, its boards laid along the house.
+  vec2 inHouse = vec2(vFloorLie.x * vAt.x - vFloorLie.y * vAt.z, vFloorLie.y * vAt.x + vFloorLie.x * vAt.z) - vFloorLie.zw;
+  bool indoors = all(lessThan(abs(inHouse), vFloorHalves));
+  lookAt((indoors ? inHouse : vAt.xz) * ${TEXELS_PER_METRE.toFixed(1)});
   int state = int(vCell.y + 0.5);
-  vec4 own = tileSeen(covers, int(vCell.x + 0.5), 0);
+  vec4 own = tileSeen(covers, indoors ? ${COVERS.indexOf(FLOOR_COVER)} : int(vCell.x + 0.5), 0);
   vec3 lab = own.a < ${SHINES_BELOW} ? shining(toLab(own.rgb), vAt) : underNight(toLab(own.rgb), lampSteps(vAt, checkered()));
   float left = leftToEdge();
   if (state > 0) {
@@ -118,7 +126,7 @@ export class PixelGround {
     this.scene = scene;
     this.materials = materials;
     this.liquids = new LiquidView(scene, (kind) => materials.liquid(kind));
-    this.top = materials.keep("cells", { vertexSource: CELL_VERTEX, fragmentSource: CELL_FRAGMENT }, { attributes: ["cell"], uniforms: ["lit", "lines"], samplers: ["covers"] });
+    this.top = materials.keep("cells", { vertexSource: FLOORED_VERTEX, fragmentSource: CELL_FRAGMENT }, { attributes: ["cell", "floorLie", "floorHalves"], uniforms: ["lit", "lines"], samplers: ["covers"] });
     this.top.setTexture("covers", materials.covers());
     this.wet = materials.keep("wet cells", { vertexSource: CELL_VERTEX, fragmentSource: WET_CELL_FRAGMENT }, { attributes: ["cell"], uniforms: ["lit", "lines"] });
     for (const material of [this.top, this.wet]) material.setArray4("lit", LIT_COLOURS.flatMap((colour) => Color4.FromHexString(`${colour}ff`).asArray()));
@@ -135,9 +143,10 @@ export class PixelGround {
     const wetted = new Map([...liquids.values()].flatMap((sheet) => [...sheet.wetted]));
     this.side = this.cliff(lattice, board);
     this.liquids.show(liquids);
-    const coverAt = (cell: LatticeCell) => COVERS.indexOf(coverOf(cell, board));
-    this.cells = [new PixelCells("cells", this.scene, this.top, lattice.cells, lattice.corners, coverAt)];
-    if (wetted.size > 0) this.cells.push(new PixelCells("wet cells", this.scene, this.wet, [...wetted.keys()], lattice.corners, (cell) => ((wetted.get(cell) as number) < WADED ? 1 : 0), OVER_LIQUID));
+    const floors = housesOn(board, props).map(({ floor }) => floor);
+    const shows = { coverAt: (cell: LatticeCell) => COVERS.indexOf(coverOf(cell, board)), floorAt: (cell: LatticeCell) => floorUnder(floors, cell, lattice.corners) };
+    this.cells = [new PixelCells("cells", this.scene, this.top, lattice.cells, lattice.corners, shows)];
+    if (wetted.size > 0) this.cells.push(new PixelCells("wet cells", this.scene, this.wet, [...wetted.keys()], lattice.corners, { coverAt: (cell) => ((wetted.get(cell) as number) < WADED ? 1 : 0) }, OVER_LIQUID));
   }
 
   /** Lights these cells, and puts out the rest; shows the grid's lines, or not. */

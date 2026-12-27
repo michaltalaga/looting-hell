@@ -159,6 +159,7 @@ export const COVER_TILES: Readonly<Record<Cover, Painter>> = {
     for (let index = 0; index < 26; index += 1) tile.rect(tile.upTo(TILE_SIZE), tile.upTo(TILE_SIZE), 1, 2 + tile.upTo(3), "#7d7052");
     return tile;
   },
+  planks: () => boards("#5a4532", ["#624c38", "#513d2c"], "#33241a", 8, 311),
 };
 
 /** The slab's sides under ground of each cover: layers of earth or rock. */

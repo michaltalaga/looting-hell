@@ -74,7 +74,8 @@ describe("architecture", () => {
     const pure = files.filter((file) => ["domain", "rules", "themes", "application"].includes(layerOf(file)));
     for (const file of pure) {
       const text = readFileSync(file, "utf8");
-      expect(text, relative(SRC, file)).not.toMatch(/\b(document|window|localStorage|Math\.random|Date\.now)\b/);
+      // The browser's window, not one in a house.
+      expect(text, relative(SRC, file)).not.toMatch(/\b(document|localStorage|Math\.random|Date\.now)\b|\bwindow(\??\.\w|\[)|typeof window/);
     }
   });
 

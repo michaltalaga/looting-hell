@@ -1,5 +1,6 @@
 import type { TacticalHighlights } from "../../application/battle/tactics/tacticalBattle";
 import type { BattleFighter, BattleFighterId, BattleState } from "../../domain/battle/battleState";
+import type { DoorId } from "../../domain/battle/board";
 import type { GridSpace } from "../../domain/battle/ports/gridSpace";
 import type { Point } from "../../domain/battle/point";
 import type { TacticalSessionEvent } from "../../domain/battle/tacticalEvents";
@@ -8,7 +9,7 @@ import type { Sight } from "./boardSight";
 import type { FighterFigure } from "./fighterFigure";
 
 /** What a click on the board landed on. */
-export type Picked = { readonly fighterId: BattleFighterId } | { readonly ground: Point } | null;
+export type Picked = { readonly fighterId: BattleFighterId } | { readonly doorId: DoorId } | { readonly ground: Point } | null;
 
 /** What the stage draws each frame. */
 export interface StageFrame {
@@ -18,6 +19,8 @@ export interface StageFrame {
   readonly atRest: ReadonlySet<BattleFighterId>;
   /** Where those who walk about freely are bound, marked on the ground. */
   readonly bound: readonly Point[];
+  /** Whether to see into every house, not only into those with somebody inside: their tops are off. */
+  readonly looksInside?: boolean;
   readonly props: readonly PropDefinition[];
   readonly sideIndex: (sideId: string) => number;
   readonly figureOf: (fighter: BattleFighter) => FighterFigure | null;
@@ -45,7 +48,7 @@ export interface BoardStage {
   /** Something happened in the battle just now: the stage shows it its own way, such as blood from a wound, or not at all. */
   announce(event: TacticalSessionEvent): void;
   render(): void;
-  /** The fighter a click at these canvas pixels landed on, or else the spot on the board, or nothing. */
+  /** The fighter a click at these canvas pixels landed on, or else the door, or the spot on the board, or nothing. */
   pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked;
   /** The spot on the board under these canvas pixels, or null off the board. */
   groundPoint(x: number, y: number, width: number, height: number): Point | null;

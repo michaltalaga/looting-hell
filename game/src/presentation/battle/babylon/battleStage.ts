@@ -24,6 +24,7 @@ import type { FighterLight, FighterLightFactory } from "./fighterLight";
 import { FootPools } from "./footPools";
 import { ModelLibrary } from "./modelLibrary";
 import type { ReadModel } from "./modelLibrary";
+import { housesSeen } from "./houseParts";
 import { applyMood } from "./mood";
 import type { SurfaceLookFactory } from "./surfaceLook";
 import type { AtmosphereFactory, BoardAtmosphere } from "./atmosphere/boardAtmosphere";
@@ -137,6 +138,7 @@ export class BattleStage implements BoardStage {
     this.lastFrame = frame;
     const seconds = Math.min(this.scene.getEngine().getDeltaTime() / MS_PER_SECOND, LONGEST_STEP);
     if (frame.state.board !== this.shownBoard) this.showBoard(frame.state.board, frame.props);
+    this.boardView.follow(housesSeen(frame), seconds);
     this.crowd.draw(frame.state.fighters, frame.figureOf, frame.state.clock, frame.state);
     this.footPools.draw(this.footLights.follow(frame, seconds));
     this.spatter.step(seconds, frame.state.board);
@@ -157,7 +159,7 @@ export class BattleStage implements BoardStage {
     if (event.type === "wentBack") this.spatter.clean();
   }
 
-  /** The fighter a click at these canvas pixels landed on, or else the spot on the board, or nothing. */
+  /** The fighter a click at these canvas pixels landed on, or else the door, or the spot on the board or under a roof, or nothing. */
   pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked {
     let nearest: { id: BattleFighterId; distance: number } | null = null;
     for (const fighter of fighters.filter(isStanding)) {
@@ -166,6 +168,8 @@ export class BattleStage implements BoardStage {
       if (distance <= PICK_RADIUS && (!nearest || distance < nearest.distance)) nearest = { id: fighter.id, distance };
     }
     if (nearest) return { fighterId: nearest.id };
+    const onHouse = this.boardView.houseAt({ x, y }, (spot) => this.onPage(spot, width, height));
+    if (onHouse) return onHouse;
     const ground = this.groundPoint(x, y, width, height);
     return ground ? { ground } : null;
   }
@@ -302,7 +306,17 @@ export class BattleStage implements BoardStage {
   }
 
   private project(at: Point, height: number, width: number, canvasHeight: number): { x: number; y: number } {
-    const spot = Vector3.Project(new Vector3(at.x, height, at.z), Matrix.Identity(), this.scene.getTransformMatrix(), this.camera.viewport.toGlobal(width, canvasHeight));
-    return { x: spot.x, y: spot.y };
+    const { x, y } = this.projected(new Vector3(at.x, height, at.z), width, canvasHeight);
+    return { x, y };
+  }
+
+  /** Where a spot over the board is on a canvas of this size; null behind the camera. */
+  private onPage(spot: Vector3, width: number, height: number): { x: number; y: number } | null {
+    const { x, y, z } = this.projected(spot, width, height);
+    return z > 0 && z < 1 ? { x, y } : null;
+  }
+
+  private projected(spot: Vector3, width: number, height: number): Vector3 {
+    return Vector3.Project(spot, Matrix.Identity(), this.scene.getTransformMatrix(), this.camera.viewport.toGlobal(width, height));
   }
 }
