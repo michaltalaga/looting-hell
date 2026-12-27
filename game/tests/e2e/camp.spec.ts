@@ -201,7 +201,7 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   await expect(muster.getByText("7 going", { exact: true })).toBeVisible();
   await expect(page.getByTestId("mission-cost")).toHaveText("101 gold");
   await expect(page.getByTestId("mission-kept")).toHaveText("−1 to 59 gold");
-  await muster.getByRole("button", { name: "Stats, gear and abilities" }).click();
+  await muster.getByRole("button", { name: "Stats and abilities" }).click();
   await expect(page.getByTestId("battle-roster")).toBeVisible();
   await expect(page.getByTestId("battle-roster").locator("tbody [data-fighter]")).toHaveCount(7);
 
@@ -251,7 +251,6 @@ test("the campaign survives a reload", async ({ page }) => {
   await expect(page.getByTestId("muster-screen")).toBeVisible();
   await expect(page.getByTestId("muster-mission")).toContainText("Strip the burning chapel");
   await expect(funds(page)).toHaveText("300");
-  await page.getByRole("button", { name: "Other missions" }).click();
   await page.getByRole("button", { name: "Back to camp" }).click();
   await expect(await building(page, "bell-of-alarms")).toContainText("Level 1 of 2");
 });
@@ -285,10 +284,6 @@ test("the band can't outgrow its camp, until a tavern makes room", async ({ page
 test("the camp leads into the missions, and every screen on the way leads back to it", async ({ page }) => {
   const back = page.getByRole("button", { name: "Back to camp" });
   await missions(page);
-  await back.click();
-  await expect(page.getByTestId("camp-screen")).toBeVisible();
-  await takeMission(page);
-  await page.getByRole("button", { name: "Other missions" }).click();
   await back.click();
   await expect(page.getByTestId("camp-screen")).toBeVisible();
   await takeMission(page);

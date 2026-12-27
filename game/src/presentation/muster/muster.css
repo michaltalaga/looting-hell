@@ -5,7 +5,7 @@
 }
 .screen.muster {
   /* What is left for the band: from the top, the right, the bottom and the left. */
-  --room: 84px 24px 74px 344px;
+  --room: 84px 24px var(--ways-room) 344px;
   position: relative;
   flex: 1 1 0;
   min-height: 0;
@@ -24,8 +24,7 @@
   inset: var(--room);
   visibility: hidden;
 }
-.muster-title,
-.muster-foot {
+.muster-title {
   position: absolute;
   z-index: 1;
 }
@@ -73,46 +72,7 @@
   color: var(--ink-red);
 }
 
-.muster-foot {
-  inset: auto 28px 22px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px;
-  pointer-events: none;
-}
-.muster-foot > * {
-  pointer-events: auto;
-}
-.muster-ways {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 20px;
-}
-.button.muster-go {
-  flex: none;
-  min-height: 56px;
-  padding: 0 44px;
-  font-size: 1.4rem;
-}
 /* The numbers open over the parchment, and close at a click on anything else. */
-.muster-numbers-toggle {
-  padding: 6px 4px;
-  border: 0;
-  background: none;
-  color: #cbbb99;
-  font: inherit;
-  font-size: 0.9rem;
-  text-decoration: underline;
-  text-decoration-color: rgb(203 187 153 / 0.45);
-  text-underline-offset: 4px;
-  text-shadow: 0 1px 6px #000;
-  cursor: var(--cursor-lit, pointer);
-}
-.muster-numbers-toggle:hover {
-  color: #fff3d6;
-}
 .tray-menu > .tray.muster-numbers-tray {
   inset: auto auto calc(100% + 14px) 0;
   z-index: 2;
@@ -327,16 +287,6 @@
   /* There is no room for a large band's names side by side: whoever is tapped is named. */
   .crowded .muster-fighter:not(:focus) .muster-name {
     display: none;
-  }
-  .muster-foot {
-    inset: auto 10px 12px;
-    flex-direction: column-reverse;
-    align-items: stretch;
-    gap: 12px;
-  }
-  .muster-ways {
-    justify-content: center;
-    gap: 12px 18px;
   }
   .tray-menu > .tray.muster-numbers-tray {
     position: fixed;

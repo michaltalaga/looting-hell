@@ -3,9 +3,11 @@ import type { CampStyles } from "../camp/campStyles";
 import type { MissionBoardView } from "../dom/board/missionBoardView";
 import type { Emit } from "../dom/elements";
 import { takeAnyKey } from "../battle/splash/anyKey";
+import { buttonClass } from "../dom/button";
 import { actionButton, el } from "../dom/elements";
 import { withGold } from "../dom/goldText";
 import { Tray } from "../dom/tray";
+import { ways } from "../dom/ways";
 import { musterCards } from "./musterCards";
 import type { MusterView, MusterViewMaker } from "./musterView";
 import "../camp/camp.css";
@@ -40,7 +42,7 @@ export class MusterScreen {
   private shown: Shown | null = null;
   /** The whole screen, as last drawn. */
   private screen: HTMLElement | null = null;
-  private readonly numbers = new Tray("muster-numbers");
+  private readonly numbers = new Tray("muster-numbers", buttonClass("other"));
 
   /** The band is drawn in the style the camp is drawn in. */
   constructor(quests: MissionBoardView, styles: CampStyles) {
@@ -59,12 +61,7 @@ export class MusterScreen {
       room,
       el("header", { className: "muster-title" }, el("h1", { className: "heading" }, model.heading), el("p", { className: "gold" }, model.countLabel)),
       el("aside", { className: "quest-beside muster-side", attrs: { "aria-label": "The mission", "data-testid": "muster-mission" } }, model.mission ? this.quests.notice(model.mission, bill) : el("div", { className: "box" }, bill)),
-      el(
-        "footer",
-        { className: "muster-foot" },
-        el("div", { className: "muster-ways" }, ...[model.toCamp, model.back, model.fight].map((way) => actionButton(way, emit, "other")), this.numbersOf(model)),
-        actionButton(model.fightOnBoard, emit, "onward", "muster-go"),
-      ),
+      ways({ left: [actionButton(model.toCamp, emit, "other"), this.numbersOf(model)], right: [actionButton(model.fight, emit, "other"), actionButton(model.fightOnBoard, emit, "onward")] }),
     );
     return this.screen;
   }
@@ -127,7 +124,7 @@ export class MusterScreen {
 
   /** The roster exactly as the battle gets it, for a player who wants the numbers. */
   private numbersOf(model: MusterScreenModel): HTMLElement {
-    const heading = "Stats, gear and abilities";
+    const heading = "Stats and abilities";
     return this.numbers.render(heading, [el("span", {}, heading)], [el("div", { className: "muster-roster" }, rosterTable(model), appliedBox(model.applied), abilityCards(model.abilities))]);
   }
 }

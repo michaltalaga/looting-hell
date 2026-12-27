@@ -77,7 +77,8 @@ test("a click anywhere on a parchment tells what is known, of one mission at a t
   await click("toll-gate");
   await known.getByRole("button", { name: "Take it" }).click();
   await expect(page.getByTestId("muster-mission")).toContainText("Rob the toll-gate");
-  await page.getByRole("button", { name: "Other missions" }).click();
+  await page.getByRole("button", { name: "Back to camp" }).click();
+  await missions(page);
   await takeMission(page, "Strip the burning chapel");
   await expect(page.getByTestId("muster-mission")).toContainText("Strip the burning chapel");
 });

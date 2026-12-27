@@ -8,7 +8,7 @@
   align-items: center;
   justify-content: safe center;
   gap: 20px;
-  padding: var(--hud-room) 28px 24px;
+  padding: var(--hud-room) 28px var(--ways-room);
   overflow: hidden auto;
   outline: none;
 }
@@ -18,15 +18,17 @@
   box-shadow: inset 0 0 160px 40px rgb(0 0 0 / 0.75);
 }
 /* While the player walks up to the board, or back from it, only its sheets are seen, which `sheetFlight.ts` lays over those nailed to it. */
-.quest-board-back {
+.quest-board > .ways {
+  /* In its corner however far down the sheets are scrolled, on a phone. */
+  position: fixed;
   transition: opacity 250ms ease-out;
 }
 /* The buttons alone, on the way there: turned off for the whole board, clicks would have Chrome draw every sheet anew as it lands. */
-.quest-board[data-reading="coming"] :is(.quest-board-back, .quest-open),
+.quest-board[data-reading="coming"] :is(.ways, .quest-open),
 .quest-board[data-reading="leaving"] {
   pointer-events: none;
 }
-.quest-board:is([data-reading="coming"], [data-reading="leaving"]) :is(.quest-board-back, .quest-offer) {
+.quest-board:is([data-reading="coming"], [data-reading="leaving"]) :is(.ways, .quest-offer) {
   opacity: 0;
 }
 .quest-board:is([data-reading="coming"], [data-reading="leaving"]) .quest-offer {
@@ -327,7 +329,7 @@
 @media (max-width: 700px) {
   .quest-board {
     gap: 18px;
-    padding: var(--hud-room) 12px 24px;
+    padding: var(--hud-room) 12px var(--ways-room);
   }
   .quest-sheets {
     gap: 14px 12px;
@@ -367,7 +369,7 @@
 @media (max-height: 760px) and (min-width: 701px) {
   .quest-board {
     gap: 14px;
-    padding: var(--hud-room) 28px 18px;
+    padding: var(--hud-room) 28px var(--ways-room);
   }
   .quest-sheets {
     gap: 20px;
