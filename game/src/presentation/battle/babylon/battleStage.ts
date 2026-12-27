@@ -142,9 +142,10 @@ export class BattleStage implements BoardStage {
 
   pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked {
     return pickOnBoard({ x, y }, fighters, {
-      chestOf: ({ at }) => this.onPage(partAt(at, "chest"), width, height),
+      seenAt: ({ x: across, z }, high) => this.onPage(new Vector3(across, high, z), width, height),
       house: () => this.boardView.houseAt({ x, y }, (spot) => this.onPage(spot, width, height)),
-      ground: () => this.groundPoint(x, y, width, height),
+      ground: () => this.groundAt(x, y, width, height),
+      board: this.shownBoard,
     });
   }
 

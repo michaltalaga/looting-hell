@@ -1,5 +1,5 @@
-import { Scene } from "@babylonjs/core";
-import type { AbstractEngine, AbstractMesh, Vector3 } from "@babylonjs/core";
+import { Scene, Vector3 } from "@babylonjs/core";
+import type { AbstractEngine, AbstractMesh } from "@babylonjs/core";
 import type { TacticalHighlights } from "../../../../application/battle/tactics/tacticalBattle";
 import type { Board } from "../../../../domain/battle/board";
 import type { BattleFighter, BattleFighterId } from "../../../../domain/battle/battleState";
@@ -127,9 +127,10 @@ export class PixelStage implements GridStage {
 
   pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked {
     return pickOnBoard({ x, y }, fighters, {
-      chestOf: ({ at }) => this.onPage(partAt(at, "chest"), height),
+      seenAt: ({ x: across, z }, high) => this.onPage(new Vector3(across, high, z), height),
       house: () => this.scenery.houseAt({ x, y }, (corner) => this.onPage(corner, height)),
-      ground: () => this.groundPoint(x, y, width, height),
+      ground: () => this.groundAt(x, y, width, height),
+      board: this.board,
     });
   }
 
