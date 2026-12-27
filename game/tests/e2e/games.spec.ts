@@ -103,6 +103,8 @@ test.describe("in a browser without 3D", () => {
     await answerLate(page, STILL_SAVING_MS);
     await chooseMission(page, "Break into the counting house");
     await page.getByRole("button", { name: "Quick battle" }).click();
+    // The battle's outcome is recorded once it is shown; its save is still on its way (answered late) as the player leaves.
+    await expect(page.getByTestId("after-battle")).toBeVisible();
     await page.goto("/games");
     await expect(troop(page, "Mad Meg's mob")).toContainText("After 1 battle");
   });
