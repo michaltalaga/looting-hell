@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { band, building, chooseMission, coffer, hires, learnAll, missions, readMission, recruit } from "./campPage.ts";
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
@@ -53,6 +54,21 @@ test.describe("on the computer that serves the game", () => {
   });
 });
 
+/** As many as a warband may come to have to hire, more than any has yet. */
+const MANY_TO_HIRE = 12;
+
+/** Lines up copies of those there are to hire until there are so many, each under a name of two lines, for looks alone. */
+const haveToHire = (page: Page, many: number) =>
+  page.locator(".hires").evaluate((line, wanted) => {
+    const [first] = line.children;
+    if (!first) throw new Error("There is nobody to hire");
+    while (line.childElementCount < wanted) {
+      const another = first.cloneNode(true) as Element;
+      another.querySelector(".line-up-name")?.replaceChildren("Master of the watch");
+      line.append(another);
+    }
+  }, many);
+
 for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
   test(`the camp of ${warband}, its cards and its missions fit a laptop's window`, async ({ page }) => {
     await startGame(page, warband);
@@ -70,6 +86,9 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
       await recruit(page, name);
       await expectToFit(page, `the card of a ${name} to hire`);
     }
+    await page.getByRole("button", { name: "Back" }).click();
+    await haveToHire(page, MANY_TO_HIRE);
+    await expectToFit(page, `${MANY_TO_HIRE} to hire`);
     await coffer(page);
     await expectToFit(page, "the ledger");
     await missions(page);

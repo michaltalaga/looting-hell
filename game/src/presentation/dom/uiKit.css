@@ -106,14 +106,14 @@
   --round: 20px;
   top: calc(var(--hud-room) - var(--round) + 6px);
   right: 4px;
-  width: min(400px, 100%);
+  width: min(400px + var(--wider), 100%);
   max-height: calc(100% - var(--hud-room) + var(--round) - 6px);
   padding: var(--round) var(--round) 26px;
 }
 /* The way to another part of the camp stands clear of that wider box. */
 @container (min-width: 900px) {
   .kit-card .in-kit .camp:has(.camp-card-slot) .camp-overlay > .camp-way[data-edge="right"] {
-    right: calc(min(400px, 100%) + 4px);
+    right: calc(min(400px + var(--wider), 100%) + 4px);
   }
 }
 @container (max-width: 899px) {
