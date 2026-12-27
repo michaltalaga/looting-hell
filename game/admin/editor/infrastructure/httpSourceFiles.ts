@@ -1,27 +1,20 @@
-import { isJsonObject } from "../json.ts";
-import type { Json } from "../json.ts";
 import type { SourceFiles } from "../sourceFiles.ts";
-import type { Fetch } from "./httpJobs.ts";
-import { reasonIn } from "./reasonIn.ts";
+import type { Fetch } from "./httpApi.ts";
+import { HttpApi } from "./httpApi.ts";
 
 /** Source files kept by the editor's local server, over its API. */
 export class HttpSourceFiles implements SourceFiles {
-  private readonly baseUrl: string;
-  private readonly fetch: Fetch;
+  private readonly api: HttpApi;
 
   constructor(baseUrl: string, fetch: Fetch) {
-    this.baseUrl = baseUrl;
-    this.fetch = fetch;
+    this.api = new HttpApi(baseUrl, fetch);
   }
 
-  async add(collectionId: string, recordId: string, file: Blob, name: string): Promise<string> {
-    const response = await this.fetch(`${this.baseUrl}/${encodeURIComponent(collectionId)}/${encodeURIComponent(recordId)}?name=${encodeURIComponent(name)}`, { method: "POST", body: file });
-    const body = (await response.json()) as Json;
-    if (response.ok && isJsonObject(body) && typeof body["file"] === "string") return body["file"];
-    throw new Error(reasonIn(body, response));
+  add(collectionId: string, recordId: string, file: Blob, name: string): Promise<string> {
+    return this.api.askFor("file", `${this.api.url(collectionId, recordId)}?name=${encodeURIComponent(name)}`, { method: "POST", body: file });
   }
 
   url(path: string): string {
-    return `${this.baseUrl}/${path.split("/").map(encodeURIComponent).join("/")}`;
+    return this.api.url(...path.split("/"));
   }
 }

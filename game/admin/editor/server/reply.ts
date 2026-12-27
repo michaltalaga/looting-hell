@@ -8,6 +8,11 @@ export interface Reply {
   file(path: string, contentType?: string): void;
 }
 
+/** Refuses a way of asking that an address doesn't take. */
+export function notAllowed(method: string, path: string, reply: Reply): void {
+  reply.json(405, { error: `${method} isn't allowed at ${path}` });
+}
+
 /** Answers over HTTP, and says so where answering failed. */
 export function httpReply(response: ServerResponse): Reply & { failed(error: unknown): void } {
   const json = (status: number, body: Json) => {

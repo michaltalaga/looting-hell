@@ -24,6 +24,11 @@ export function localApi(name: string, path: string, answer: AnswerRequest): Plu
   };
 }
 
+/** The names an address under an API leads through, without what is asked after them. */
+export function namesOf(path: string): string[] {
+  return path.split("?")[0]?.split("/").filter(Boolean) ?? [];
+}
+
 /** Reads a request's body for what answers it; one too big is refused. */
 export function withBody(answer: AnswerBody): AnswerRequest {
   return async (request, reply) => {

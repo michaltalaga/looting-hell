@@ -1,35 +1,22 @@
 import type { ContentStore } from "../contentStore.ts";
-import type { Json, JsonObject } from "../json.ts";
-import type { Fetch } from "./httpJobs.ts";
-import { reasonIn } from "./reasonIn.ts";
+import { idOf } from "../json.ts";
+import type { JsonObject } from "../json.ts";
+import type { Fetch } from "./httpApi.ts";
+import { HttpApi, sending } from "./httpApi.ts";
 
 /** Content kept in files by the editor's local server, over its API. */
 export class HttpContentStore implements ContentStore {
-  private readonly baseUrl: string;
-  private readonly fetch: Fetch;
+  private readonly api: HttpApi;
 
   constructor(baseUrl: string, fetch: Fetch) {
-    this.baseUrl = baseUrl;
-    this.fetch = fetch;
+    this.api = new HttpApi(baseUrl, fetch);
   }
 
   async load(collectionId: string): Promise<readonly JsonObject[]> {
-    return (await this.request(`${this.baseUrl}/${encodeURIComponent(collectionId)}`)) as readonly JsonObject[];
+    return (await this.api.ask(this.api.url(collectionId))) as readonly JsonObject[];
   }
 
   async save(collectionId: string, record: JsonObject): Promise<void> {
-    const id = typeof record["id"] === "string" ? record["id"] : "";
-    await this.request(`${this.baseUrl}/${encodeURIComponent(collectionId)}/${encodeURIComponent(id)}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(record),
-    });
-  }
-
-  private async request(url: string, init?: RequestInit): Promise<Json> {
-    const response = await this.fetch(url, init);
-    const body = (await response.json()) as Json;
-    if (!response.ok) throw new Error(reasonIn(body, response));
-    return body;
+    await this.api.ask(this.api.url(collectionId, idOf(record)), sending("PUT", record));
   }
 }

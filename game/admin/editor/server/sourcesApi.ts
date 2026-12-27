@@ -9,6 +9,7 @@ import { isSafeId, slug } from "../ids.ts";
 import type { Json } from "../json.ts";
 import { noteInJson } from "./jsonFile.ts";
 import { localApi } from "./localApi.ts";
+import { notAllowed } from "./reply.ts";
 import type { Reply } from "./reply.ts";
 
 /** The biggest file kept: a big model, not a mistake. */
@@ -89,7 +90,7 @@ export async function answerSources(root: string, accept: readonly string[], met
     if (!file || !(await isFile(file))) return reply.json(404, { error: `No file ${trimmed}` });
     return reply.file(file, contentTypeOf(file));
   }
-  if (method !== "POST") return reply.json(405, { error: `${method} isn't allowed at ${url}` });
+  if (method !== "POST") return notAllowed(method, url, reply);
   const [collectionId = "", recordId = "", ...rest] = trimmed.split("/");
   const name = new URLSearchParams(query).get("name") ?? "";
   if (rest.length > 0 || !name) return reply.json(400, { error: "Send the file to /<collection>/<record>?name=<its name>" });

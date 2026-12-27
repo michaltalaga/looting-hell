@@ -2,7 +2,8 @@ import type { Plugin } from "vite";
 import { JOBS_API } from "../api.ts";
 import type { JobState, JobSummary } from "../jobs.ts";
 import type { Json } from "../json.ts";
-import { localApi } from "./localApi.ts";
+import { localApi, namesOf } from "./localApi.ts";
+import { notAllowed } from "./reply.ts";
 import type { Reply } from "./reply.ts";
 
 /** Lines kept of what a job said: the page shows the last. */
@@ -72,6 +73,13 @@ export class JobBoard {
     return this.jobs.some((job) => job.state === "running");
   }
 
+  /** Starts a job for a page that asked for it, which is told its id to follow it by. */
+  startFor(reply: Reply, about: JobAbout, work: (say: (line: string) => void) => Promise<void>): JobSummary {
+    const job = this.start(about, work);
+    reply.json(202, { job: job.id });
+    return job;
+  }
+
   /** Waits for a job to end, however it ends. */
   async ended(id: string): Promise<void> {
     await this.jobs.find((job) => job.id === id)?.ended;
@@ -89,8 +97,8 @@ function summary(job: BoardJob): JobSummary {
 
 /** Answers `GET /` with every job and `GET /<id>` with one. */
 export function answerJobs(board: JobBoard, method: string, path: string, reply: Reply): void {
-  const [id, ...rest] = path.split("?")[0]?.split("/").filter(Boolean) ?? [];
-  if (method !== "GET") return reply.json(405, { error: `${method} isn't allowed at ${path}` });
+  const [id, ...rest] = namesOf(path);
+  if (method !== "GET") return notAllowed(method, path, reply);
   if (id === undefined) return reply.json(200, board.list() as unknown as Json);
   const job = rest.length === 0 ? board.get(id) : undefined;
   if (!job) return reply.json(404, { error: `No job ${path}` });

@@ -3,15 +3,15 @@ import { extname, join } from "node:path";
 import type { Plugin } from "vite";
 import { CELL_TASK, GRIDS_API, NO_STEER, steerOf, steered } from "../grids.ts";
 import { isSafeId } from "../ids.ts";
-import { isJsonObject } from "../json.ts";
 import type { Json, JsonObject } from "../json.ts";
 import { CellVersions } from "./cellVersions.ts";
 import type { JobBoard } from "./jobBoard.ts";
 import { noteInJson, readJsonObject } from "./jsonFile.ts";
-import { localApi, withBody } from "./localApi.ts";
+import { localApi, namesOf, withBody } from "./localApi.ts";
 import { MADE_FROM_FILE } from "./madeFilesApi.ts";
+import { notAllowed } from "./reply.ts";
 import type { Reply } from "./reply.ts";
-import { parsedJson } from "./requestBody.ts";
+import { NO_ORDER, orderIn } from "./requestBody.ts";
 
 /** One cell to make: its row, its column, and what the page says it is made from. */
 export interface CellOrder {
@@ -87,7 +87,7 @@ export class GridsApi {
   }
 
   async answer(method: string, path: string, body: string, reply: Reply): Promise<void> {
-    const [gridId = "", row, column, what, name, last, ...rest] = path.split("?")[0]?.split("/").filter(Boolean) ?? [];
+    const [gridId = "", row, column, what, name, last, ...rest] = namesOf(path);
     const maker = this.makers.find((candidate) => candidate.grid === gridId);
     if (maker && method === "GET" && row !== undefined && column === undefined && isSharedFile(row)) return sendFile(join(maker.folder, row), MODEL_TYPES, reply);
     const ids = [row, column].filter((id) => id !== undefined);
@@ -108,12 +108,11 @@ export class GridsApi {
   }
 
   private make(maker: CellMaker, cell: Cell, body: string, reply: Reply): void {
-    const request = parsedJson(body);
-    if (!isJsonObject(request) || !("from" in request)) return reply.json(400, { error: "The body must be JSON with what to make the cell from, as `from`" });
-    const from = request["from"] ?? null;
+    const order = orderIn(body);
+    if (!order) return reply.json(400, NO_ORDER);
     this.startJob(maker, cell, reply, async (say) => {
       try {
-        const version = await this.makeVersion(maker, cell, () => from, say);
+        const version = await this.makeVersion(maker, cell, () => order.from, say);
         await this.use(maker, cell, version);
       } catch (error) {
         await this.showStepsOfFailed(maker, cell);
@@ -123,12 +122,12 @@ export class GridsApi {
   }
 
   private tryMore(maker: CellMaker, cell: Cell, body: string, reply: Reply): void {
-    const request = parsedJson(body);
-    const count = isJsonObject(request) ? request["count"] : undefined;
-    if (!isJsonObject(request) || !("from" in request) || typeof count !== "number" || !Number.isInteger(count) || count < 1 || count > MAX_TRIES) {
+    const order = orderIn(body);
+    const count = order?.["count"];
+    if (!order || typeof count !== "number" || !Number.isInteger(count) || count < 1 || count > MAX_TRIES) {
       return reply.json(400, { error: `The body must be JSON with what to make the tries from, as \`from\`, and how many, 1 to ${MAX_TRIES}, as \`count\`` });
     }
-    const from = request["from"] ?? null;
+    const { from } = order;
     const note = steerOf(from).note;
     this.startJob(maker, cell, reply, async (say) => {
       for (let tried = 1; tried <= count; tried++) {
@@ -140,8 +139,7 @@ export class GridsApi {
   }
 
   private startJob(maker: CellMaker, cell: Cell, reply: Reply, work: (say: (line: string) => void) => Promise<void>): void {
-    const job = this.board.start({ collection: maker.grid, recordId: `${cell.row}/${cell.column}`, task: CELL_TASK }, work);
-    reply.json(202, { job: job.id });
+    this.board.startFor(reply, { collection: maker.grid, recordId: `${cell.row}/${cell.column}`, task: CELL_TASK }, work);
   }
 
   /** Makes a version of the cell into a folder of its own, having kept the cell as it was first, if it has no versions yet. */
@@ -207,10 +205,6 @@ export class GridsApi {
 interface Cell {
   readonly row: string;
   readonly column: string;
-}
-
-function notAllowed(method: string, path: string, reply: Reply): void {
-  reply.json(405, { error: `${method} isn't allowed at ${path}` });
 }
 
 /** A shared file's name: a model's, with nothing that leads out of the grid's folder. */
