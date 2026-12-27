@@ -318,15 +318,17 @@ test.describe("in a small window, which is drawn faster", () => {
       const first = await passTurn(page);
       const second = await passTurn(page);
       await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
-      await expect(chips(page, "spent")).toHaveCount(2);
+      // Whether they are still standing is up to the enemy.
+      const readyNamed = (name: string) => chips(page, "ready").filter({ hasText: name });
+      for (const name of [first, second]) await expect(readyNamed(name), `${name} has had their turn`).toHaveCount(0);
 
       await goBack.getByRole("button", { name: "Go back", exact: true }).click();
       await expect(earlier.getByRole("button", { name: /^Go back: Before .* acted$/ })).toHaveCount(2);
       await expect(page).toHaveScreenshot("history-open.png", FIGHT_LAYOUT_ONLY);
       await earlier.getByRole("button", { name: `Go back: Before ${second} acted` }).click();
       await expect(earlier).toBeHidden();
-      await expect(chips(page, "spent")).toHaveCount(1);
-      await expect(chips(page, "spent")).toContainText(first);
+      await expect(readyNamed(second), "their turn is taken back").toHaveCount(1);
+      await expect(readyNamed(first), "the turn before is not").toHaveCount(0);
 
       await page.getByRole("button", { name: "Retreat" }).click();
       const back = battle.getByRole("button", { name: "Back to my last turn" });
