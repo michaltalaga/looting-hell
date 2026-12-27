@@ -1,6 +1,7 @@
-import { AnimationGroup, BakedVertexAnimationManager, Color3, Constants, Matrix, PBRMaterial, RawTexture, StandardMaterial, Texture, TransformNode, Vector3 } from "@babylonjs/core";
-import type { AssetContainer, Mesh, Node, Scene, Skeleton } from "@babylonjs/core";
+import { AnimationGroup, Color3, Matrix, PBRMaterial, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
+import type { AssetContainer, BakedVertexAnimationManager, Mesh, Node, Scene, Skeleton } from "@babylonjs/core";
 import { Grip } from "./arms/grip";
+import { BAKE_FPS, rowsPlayer } from "./bakedRows";
 import type { Steps } from "./bitByBit";
 import { BodyRows } from "./bodyRows";
 import { fittingOf } from "./fitting";
@@ -8,12 +9,8 @@ import { partName } from "./modelPieces";
 import { placeAnew } from "./placeAnew";
 import { PUT_AWAY } from "./shots/bowstring";
 
-/** Rows of the animation texture per second of animation, for a clip not asked for finer. */
-export const BAKE_FPS = 30;
 /** The shader divides by how many rows a clip has after its first, so a pose held still has its one row twice. */
 const FEWEST_ROWS = 2;
-/** The shader's own clock stands at this many seconds, past its first round of any one row: which row is shown is worked out here, for each body drawn. */
-const SHADER_CLOCK = 1;
 /** Frames per second of glTF animations in Babylon. */
 const GLTF_FPS = 60;
 /** Meshes whose colour never changes from fighter to fighter. */
@@ -171,12 +168,7 @@ export function* bakeBody(url: string, container: AssetContainer, scene: Scene, 
     group.stop();
   }
   for (const group of [...copy.animationGroups, ...borrowed]) group.dispose();
-  const managers = new Map(sources.map((source) => {
-    const manager = new BakedVertexAnimationManager(scene);
-    manager.time = SHADER_CLOCK;
-    manager.texture = RawTexture.CreateRGBATexture(boneData.get(source) as Float32Array, floatsPerRow / 4, rowCount, scene, false, false, Texture.NEAREST_NEAREST, Constants.TEXTURETYPE_FLOAT);
-    return [source, manager];
-  }));
+  const managers = new Map(sources.map((source) => [source, rowsPlayer(boneData.get(source) as Float32Array, rowCount, scene)]));
   const every = meshes.map((mesh, index): BodyPart => {
     const source = sourceOf[index] as number;
     const manager = managers.get(source) as BakedVertexAnimationManager;
@@ -235,9 +227,4 @@ function whiten(mesh: Mesh): void {
   const material = mesh.material;
   if (material instanceof PBRMaterial) material.albedoColor = Color3.White();
   if (material instanceof StandardMaterial) material.diffuseColor = Color3.White();
-}
-
-/** The animation setting that shows a body in this one row: the shader counts a clip's rows from its second one on, so the clip is this row and the one before. */
-export function showing(row: number): readonly [number, number, number, number] {
-  return [row - 1, row, 0, BAKE_FPS];
 }

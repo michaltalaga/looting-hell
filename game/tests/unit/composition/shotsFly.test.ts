@@ -19,6 +19,8 @@ const SPOT = { x: 10, z: 4 };
 const FAR = 9;
 /** How near to where it should be a missile is, in metres: its hexes and its frames are no finer. */
 const NEAR = 0.5;
+/** A limb bent this far, in rows of its bends, is plainly seen to be. */
+const BENT = 30;
 /** Longer than anybody takes to load a weapon again, in seconds. */
 const AFTERWARDS = 6;
 /** Every weapon that shoots, with a fighter type that carries it. */
@@ -40,11 +42,12 @@ const { scene, library } = sceneOfModels(afterAll);
 const crowd = new FighterCrowd(scene, library);
 afterAll(() => crowd.dispose());
 
-/** A moment of a shot, in seconds from its start: what has just left the weapon, where arrows and bolts are to be seen, and which of its moves the shooter is in. */
+/** A moment of a shot, in seconds from its start: what has just left the weapon, where arrows and bolts are to be seen, how far the weapon's limbs are bent, and which of its moves the shooter is in. */
 interface Moment {
   readonly at: number;
   readonly loosed: readonly Loosed[];
   readonly missiles: readonly Vector3[];
+  readonly bends: readonly number[];
   readonly clip: string;
 }
 
@@ -72,7 +75,7 @@ async function shotOf(look: FigureSet, figure: FighterFigure, weapon: Weapon, wo
     show(fighter, time);
     const { body, row } = crowd.poseOf("a", figure)!;
     const clip = [...body.clips].find(([, { start, end }]) => row >= start && row <= end)?.[0] ?? "";
-    moments.push({ at: time, loosed: crowd.loosed, missiles: missilesOf(figure), clip });
+    moments.push({ at: time, loosed: crowd.loosed, missiles: missilesOf(figure), bends: bendsNow(), clip });
   }
   return { blow, moments };
 }
@@ -95,6 +98,9 @@ function missilesOf({ held }: FighterFigure): Vector3[] {
   const drawn = mesh.isVisible ? mesh.thinInstanceCount : 0;
   return Array.from({ length: drawn }, (_, index) => Vector3.TransformCoordinates(center, mesh.computeWorldMatrix(true).multiply(Matrix.FromArray(mesh._thinInstanceDataStorage.matrixData as Float32Array, index * 16))));
 }
+
+/** The row that each limb of a bow or a crossbow now drawn is shown in: 0 as made, and further on the more it is bent. */
+const bendsNow = (): readonly number[] => scene.meshes.filter((mesh) => mesh.name.startsWith("held limb-") && mesh.isVisible).map((mesh) => (mesh as Mesh)._userThinInstanceBuffersStorage.data["bakedVertexAnimationSettingsInstanced"]![1]!);
 
 describe.each(LOOKS)("a shot in the look %s", (look) => {
   it.each(SHOOTERS)("leaves $id's weapon once, as the battle says, from its end", async ({ figure, weapon, missile }) => {
@@ -125,6 +131,16 @@ describe.each(LOOKS)("a shot in the look %s", (look) => {
     expect(Math.abs(flying.at(-1)!.missiles[0]!.z - SPOT.z - FAR)).toBeLessThan(NEAR + 0.5);
     const after = moments.find(({ at }) => at >= blow.landsAt + FRAME)!;
     expect(after.missiles).toEqual([]);
+  });
+
+  it.each(SEEN)("leaves $id's weapon as its bent limbs spring back, a crossbow's until it is spanned again", async ({ figure, weapon, missile }) => {
+    const { blow, moments } = await shotOf(look, TRIAL_FIGURES[look](figure)!, weapon, 2);
+    const bendsAt = (seconds: number) => moments.find(({ at }) => at >= seconds)!.bends;
+    // A bow is drawn for each shot; a crossbow is carried spanned.
+    const spanned = missile === "bolt";
+    for (const seconds of [0, moments.at(-1)!.at]) expect(bendsAt(seconds).map((bend) => bend > BENT)).toEqual([spanned, spanned]);
+    expect(bendsAt(letGoAt(blow) - 2 * FRAME).every((bend) => bend > BENT)).toBe(true);
+    expect(bendsAt(letGoAt(blow) + 2 * FRAME)).toEqual([0, 0]);
   });
 
   it.each(SEEN)("leaves $id's arrow or bolt lying by a target it doesn't wound", async ({ figure, weapon }) => {

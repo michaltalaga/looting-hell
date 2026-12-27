@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Board } from "../../../../../src/domain/battle/board";
 import { STOREY } from "../../../../../src/domain/battle/storeys";
 import type { ModelPiece } from "../../../../../src/presentation/battle/babylon/modelPieces";
+import type { Pulled } from "../../../../../src/presentation/battle/babylon/shots/bowstring";
 import { Bowstring } from "../../../../../src/presentation/battle/babylon/shots/bowstring";
 import type { Flight } from "../../../../../src/presentation/battle/babylon/shots/flights";
 import { Flights } from "../../../../../src/presentation/battle/babylon/shots/flights";
@@ -169,35 +170,46 @@ describe("a bow's string", () => {
   const mesh = (name: string, middle: Vector3, end: Vector3): ModelPiece => ({ name, local: Matrix.Translation(middle.x, middle.y, middle.z), corners: [middle, end] });
   const REST = new Vector3(0, 0, -0.2);
   const BOW = [mesh("grip", Vector3.Zero(), ROOT), mesh("limb-upper", ROOT, TIP), mesh("string-upper", TIP, REST), mesh("limb-lower", mirrored(ROOT), mirrored(TIP)), mesh("string-lower", mirrored(TIP), REST)];
-  /** Where a mesh's far end gets to. */
-  const endOf = (places: readonly Matrix[], index: number) => {
+  const [UPPER, LOWER] = [[1, 2], [3, 4]] as const;
+  /** Where a mesh's middle and its far end get to. */
+  const endsOf = (pulled: readonly Pulled[], index: number) => {
     const { corners, local } = BOW[index]!;
-    return Vector3.TransformCoordinates(corners[1]!, Matrix.Invert(local).multiply(places[index]!));
+    return corners.map((corner) => Vector3.TransformCoordinates(corner, Matrix.Invert(local).multiply(pulled[index]!.place))) as [Vector3, Vector3];
   };
 
   it("goes to the tail of the arrow on it, the limbs bending with it and the string as long as before", () => {
     const tail = new Vector3(0, 0, -0.5);
-    const places = Bowstring.of(BOW)!.pulledTo(tail);
-    expect(places[0]!.equals(BOW[0]!.local)).toBe(true);
-    for (const [limb, string] of [[1, 2], [3, 4]] as const) {
-      expect(endOf(places, string).equalsWithEpsilon(tail, 1e-6)).toBe(true);
-      const tip = endOf(places, limb);
-      expect(places[string]!.getTranslation().equalsWithEpsilon(tip, 1e-6)).toBe(true);
+    const string = Bowstring.of(BOW)!;
+    const pulled = string.pulledTo(tail);
+    expect(pulled[0]).toEqual({ place: BOW[0]!.local, bend: 0 });
+    for (const [side, [limb, half]] of [UPPER, LOWER].entries()) {
+      const tip = string.limbs[side]!.limb.tipIn(pulled[limb]!.bend);
+      const [tied, end] = endsOf(pulled, half);
+      expect(tied.equalsWithEpsilon(tip, 1e-6)).toBe(true);
+      expect(end.equalsWithEpsilon(tail, 1e-6)).toBe(true);
       expect(tip.z).toBeLessThan(TIP.z);
-      expect(Vector3.Distance(tip, tail)).toBeCloseTo(Vector3.Distance(TIP, REST));
+      expect(Math.abs(Vector3.Distance(tip, tail) - Vector3.Distance(TIP, REST))).toBeLessThan(0.005);
     }
+  });
+
+  it("bends the limbs further the further it is pulled, and springs back once it is let go", () => {
+    const string = Bowstring.of(BOW)!;
+    const bends = [0, 0.1, 0.2, 0.3].map((back) => string.pulledTo(REST.add(new Vector3(0, 0, -back)))[1]!.bend);
+    expect(bends[0]).toBe(0);
+    for (const [index, bend] of bends.entries()) if (index > 0) expect(bend).toBeGreaterThan(bends[index - 1]!);
+    expect(string.pulledTo(null)[1]!.bend).toBe(0);
   });
 
   it("bends the whole of a limb that is a mesh for each of its colours", () => {
     const bent = Bowstring.of([...BOW, mesh("limb-upper", ROOT, TIP), mesh("limb-lower", mirrored(ROOT), mirrored(TIP))])!.pulledTo(new Vector3(0, 0, -0.5));
-    expect(bent[5]!.equals(bent[1]!)).toBe(true);
-    expect(bent[6]!.equals(bent[3]!)).toBe(true);
-    expect(bent[5]!.equals(BOW[1]!.local)).toBe(false);
+    expect(bent[5]!.bend).toBeGreaterThan(0);
+    expect(bent[5]!.bend).toBe(bent[1]!.bend);
+    expect(bent[6]!.bend).toBe(bent[3]!.bend);
   });
 
   it("is as made with nothing on it, or with an arrow that is still in the hand", () => {
     const string = Bowstring.of(BOW)!;
-    for (const tail of [null, new Vector3(0.5, 0, -0.5), new Vector3(0, 0, 0.3)]) expect(string.pulledTo(tail)).toEqual(BOW.map(({ local }) => local));
+    for (const tail of [null, new Vector3(0.5, 0, -0.5), new Vector3(0, 0, 0.3)]) expect(string.pulledTo(tail)).toEqual(BOW.map(({ local }) => ({ place: local, bend: 0 })));
   });
 
   it("is a thing of bows alone", () => {
