@@ -4,6 +4,7 @@ import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { OpeningPlan, Post } from "../../../domain/battle/ports/openingPlan";
 import type { TacticalRules } from "../../../domain/battle/ports/tacticalRules";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
+import type { PrizeKind } from "../../../domain/battle/prize";
 import type { Weapon } from "../../../domain/battle/weapon";
 import type { Stats } from "../../../domain/model/stats";
 import type { RandomSource } from "../../../domain/ports/randomSource";
@@ -35,16 +36,19 @@ export interface TacticalSetup {
   readonly intruders: SideToField;
   /** Those who keep watch, and know nothing of them. */
   readonly guards: SideToField;
+  /** What the intruders have come for; none: only to beat the others. */
+  readonly prize?: PrizeKind;
 }
 
 /** Into the board, away from the edge the intruders come in over. */
 const INWARDS = { x: 0, z: 1 };
 
 /** A battle as it opens: the intruders at the edge they come in over, the others keeping watch in their groups. Whoever finds no room stays out. */
-export function setUpTactics({ board, space, plan, tactics, random, intruders, guards }: TacticalSetup): TacticalState {
+export function setUpTactics({ board, space, plan, tactics, random, intruders, guards, prize }: TacticalSetup): TacticalState {
   const entrance = plan.entrance(board, space, intruders.fighters.length);
   const posted = guards.fighters.values();
-  const watches = plan.watches(board, space, entrance, guards.fighters.length, random).map(({ posts, round }) => ({
+  const planned = plan.watches(board, space, entrance, guards.fighters.length, random);
+  const watches = planned.map(({ posts, round }) => ({
     group: posts.flatMap((post) => {
       const { value } = posted.next();
       return value ? [toBattle(value, guards.side, tactics, post)] : [];
@@ -53,6 +57,7 @@ export function setUpTactics({ board, space, plan, tactics, random, intruders, g
   }));
   const watching = watches.flatMap(({ group }) => group);
   const first = intruders.side.id;
+  const lies = prize ? plan.prize(board, space, entrance, planned, random) : null;
   return {
     battle: {
       board,
@@ -64,6 +69,7 @@ export function setUpTactics({ board, space, plan, tactics, random, intruders, g
         }),
         ...watching,
       ],
+      ...(prize && lies ? { prize: { ...prize, ...lies, sideId: first, carrierId: null } } : {}),
       clock: 0,
       winner: null,
     },

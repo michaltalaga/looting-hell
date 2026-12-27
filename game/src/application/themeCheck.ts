@@ -29,6 +29,7 @@ export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEng
     foes: new Set(theme.foes.map((foe) => foe.id)),
     terrains: new Set((theme.battlefield?.terrains ?? []).map((terrain) => terrain.id)),
     sizes: new Set((theme.battlefield?.sizes ?? []).map((size) => size.id)),
+    props: new Set((theme.battlefield?.props ?? []).map((prop) => prop.id)),
   };
   const abilityProblems = (grants: readonly AbilityGrant[], where: string) => grants.filter((grant) => !known.abilities.has(grant.id)).map((grant) => `${where}: unknown ability "${grant.id}"`);
   return [
@@ -64,6 +65,7 @@ interface KnownIds {
   readonly foes: ReadonlySet<string>;
   readonly terrains: ReadonlySet<string>;
   readonly sizes: ReadonlySet<string>;
+  readonly props: ReadonlySet<string>;
 }
 
 /** Whether a warband type may raise an improvement: a shared one, or one naming it. */
@@ -99,6 +101,7 @@ function missionProblems(mission: MissionDefinition, known: KnownIds): string[] 
     ...mission.guards.groups.filter((group) => !known.foes.has(group.foe)).map((group) => `${where}: unknown foe "${group.foe}"`),
     ...(mission.terrains ?? []).filter((id) => !known.terrains.has(id)).map((id) => `${where}: unknown battlefield "${id}"`),
     ...(mission.size === undefined || known.sizes.has(mission.size) ? [] : [`${where}: unknown battlefield size "${mission.size}"`]),
+    ...(mission.prize === undefined || known.props.has(mission.prize.propId) ? [] : [`${where}: unknown prop "${mission.prize.propId}" to carry out`]),
     ...(mission.reward.length === 0 ? [`${where}: pays nothing`] : []),
     ...mission.reward.flatMap((line) => [
       ...(known.loot.has(line.lootId) ? [] : [`${where}: unknown loot "${line.lootId}"`]),

@@ -34,8 +34,8 @@ export interface TacticalRules {
   wounds(stats: Stats): number;
   /** What a fighter with no weapon strikes with. */
   readonly unarmed: Weapon;
-  /** How many cells a fighter may walk in one activation. */
-  steps(fighter: BattleFighter): number;
+  /** How many cells a fighter may walk in one activation, with the battle's prize on their back or without. */
+  steps(fighter: BattleFighter, battle: Pick<BattleState, "prize">): number;
   /** Whether a fighter sees another: near enough, and nothing tall between them. */
   sees(viewer: BattleFighter, target: BattleFighter, space: GridSpace): boolean;
   /** How one who keeps watch notices somebody who walks about on this cell; null where they don't. */

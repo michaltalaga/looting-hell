@@ -1,7 +1,8 @@
 """Plots by the road before there is a building on them: one staked out, and one being built on."""
+from goods import chest
 from part import Part, Prop, Stain
 from remains import rag, rope, skull
-from things import chest, lantern_post
+from things import lantern_post
 from timber import beam, boards
 
 HALF = (2.3, 1.7)

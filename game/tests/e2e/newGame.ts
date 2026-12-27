@@ -1,9 +1,7 @@
 import type { Page, Response } from "@playwright/test";
+import { SEED } from "./dice.ts";
 import { expect } from "./fixtures.ts";
 import { layoutOnly } from "./screenshots.ts";
-
-/** The seed every test's rolls start from, so battles repeat. */
-export const SEED = 7;
 
 /** How screenshots of the player's games and of the choice of a warband are compared. */
 export const GAMES_LAYOUT = layoutOnly("kitPieces.css", "gamesLayout.css");
@@ -33,12 +31,12 @@ export async function leadWarband(page: Page, warband: string): Promise<string> 
   return gameId;
 }
 
-/** Starts a new game the way a player does, from the list of games, and opens its camp with a fixed seed. Resolves to the game's id. */
-export async function startGame(page: Page, warband = "Mad Meg's mob"): Promise<string> {
+/** Starts a new game the way a player does, from the list of games, and opens its camp with a fixed seed, every test's unless it needs one of its own. Resolves to the game's id. */
+export async function startGame(page: Page, warband = "Mad Meg's mob", seed = SEED): Promise<string> {
   await page.goto(`/games?seed=${SEED}`);
   await page.getByRole("button", { name: "New game" }).click();
   const gameId = await leadWarband(page, warband);
-  await page.goto(`/camp?game=${gameId}&seed=${SEED}`);
+  await page.goto(`/camp?game=${gameId}&seed=${seed}`);
   await expect(page.getByTestId("camp-screen")).toBeVisible();
   return gameId;
 }

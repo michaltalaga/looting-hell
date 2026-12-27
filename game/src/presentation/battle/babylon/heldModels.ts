@@ -68,12 +68,12 @@ export class HeldModels {
     return this.fit(part, model).multiply(socketAt(socket, row, placement));
   }
 
-  /** All that a figure holds in this row of its body's moves, leaving out what is put away or hasn't loaded. */
+  /** All that a figure holds in this row of its body's moves, leaving out what is put away or hasn't loaded, and what it has on its back. */
   allInHand(figure: FighterFigure, body: BakedBody, row: number, placement: Matrix): readonly InHand[] {
     return figure.held.flatMap((part): InHand[] => {
       const model = this.get(part.model);
       const socket = body.sockets.get(part.bone);
-      if (!model || !socket || (part.loaded && !isLoaded(body, part.bone, row))) return [];
+      if (!model || !socket || part.borne || (part.loaded && !isLoaded(body, part.bone, row))) return [];
       return [{ part, model, placed: this.inHand(part, model, socket, row, placement) }];
     });
   }

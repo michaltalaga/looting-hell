@@ -16,7 +16,7 @@ import { ManualFrames, stubCanvases } from "../../title/titleTestKit";
 const board = boardOf();
 /** Where the player was looking from as the last blow landed: turned right round, and then some. */
 const watched: Sight = { ...openingOnBand(1280, 800)(board), yaw: 7 };
-const fallenAt = { x: 5, z: 9 };
+const decidedAt = { x: 5, z: 9 };
 const ASPECT = 1.6;
 const STEP = 0.05;
 
@@ -71,14 +71,14 @@ afterEach(() => {
 
 describe("a battle's ending", () => {
   it("closes in on the last fall and rests on it before a word is said, then draws back over the whole field under the title", () => {
-    end({ won: true, fallenAt });
+    end({ won: true, decidedAt });
     play(FALL_SECONDS + 2 * STEP);
     const close = stage.sight;
     play(LYING_SECONDS - 4 * STEP);
     expect(title()).toBeNull();
     expect(stage.sight).toBe(close);
-    expect(stage.sight.aim.x).toBeCloseTo(fallenAt.x, 1);
-    expect(stage.sight.aim.z).toBeCloseTo(fallenAt.z, 1);
+    expect(stage.sight.aim.x).toBeCloseTo(decidedAt.x, 1);
+    expect(stage.sight.aim.z).toBeCloseTo(decidedAt.z, 1);
     expect(stage.sight.metresHigh).toBeLessThan(watched.metresHigh);
     play(1);
     expect(title()?.textContent).toBe("Victory");
@@ -88,7 +88,7 @@ describe("a battle's ending", () => {
   });
 
   it("never moves the camera by a jump, nor out of what every look can show", () => {
-    end({ won: false, fallenAt });
+    end({ won: false, decidedAt });
     play(FALL_SECONDS + STEP);
     splash().click();
     play(TITLE_SECONDS + DRAWING_BACK_SECONDS);
@@ -106,13 +106,13 @@ describe("a battle's ending", () => {
   });
 
   it("shows the defeat at once when the player has left the field", () => {
-    end({ won: false, fallenAt: null });
+    end({ won: false, decidedAt: null });
     play(1);
     expect(title()?.textContent).toBe("Defeat");
   });
 
   it("keeps clicks and keys from the battle until the outcome is told, then hands the field and the camera over", () => {
-    end({ won: true, fallenAt });
+    end({ won: true, decidedAt });
     play(STEP);
     expect(pressAKey().defaultPrevented).toBe(true);
     play(STEP);
@@ -133,7 +133,7 @@ describe("a battle's ending", () => {
 
   it("goes dark before the player is gone, once however often they ask", () => {
     const gone = vi.fn();
-    end({ won: true, fallenAt: null });
+    end({ won: true, decidedAt: null });
     ending.leave(gone);
     vi.advanceTimersByTime(LEAVING_SECONDS * 1000);
     expect(gone).not.toHaveBeenCalled();
@@ -147,7 +147,7 @@ describe("a battle's ending", () => {
   });
 
   it("leaves the camera alone for a player who asked for less motion", () => {
-    end({ won: true, fallenAt }, true);
+    end({ won: true, decidedAt }, true);
     play(FALL_SECONDS + LYING_SECONDS + TITLE_SECONDS + 1);
     expect(seen).toEqual([]);
     expect(title()?.textContent).toBe("Victory");

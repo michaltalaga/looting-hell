@@ -56,6 +56,7 @@ export function boardLooks({ read, modelUrl }: LookSources, { setting, drawnSett
         ...dressedAs,
       }),
     figureOf: ({ look, fitOf }) => (look ? figureOf(look, modelUrl, fitOf) : null),
+    propModel: (propId) => smoothModels(modelUrl)("props", propId),
   });
   return [
     in3D("3d", "3D", setting),
@@ -65,6 +66,7 @@ export function boardLooks({ read, modelUrl }: LookSources, { setting, drawnSett
       picture: lookPicture(`boards/${pixelStyleId(pixelSize)}`),
       stage: (engine) => new PixelStage(engine, read, modelUrl, { pixelSize, lens }, sights),
       figureOf: (order) => pixelFigureOf(order, modelUrl),
+      propModel: (propId) => modelUrl("props", propId),
     })),
     ...(drawnSetting ? [in3D(DRAWN_ID, "Drawn", drawnSetting)] : []),
   ];

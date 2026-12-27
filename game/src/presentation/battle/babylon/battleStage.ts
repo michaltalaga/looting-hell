@@ -5,11 +5,10 @@ import type { BattleFighter, BattleFighterId } from "../../../domain/battle/batt
 import type { Point } from "../../../domain/battle/point";
 import { floorHeight } from "../../../domain/battle/storeys";
 import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
-import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { Spot } from "../../dom/coverings";
 import type { Sight, SightKeeper } from "../boardSight";
 import { distanceFor, FIELD_OF_VIEW, HIGHEST_PITCH, isSamePlace, LEAST_HIGH, LOWEST_PITCH, mostHigh } from "../boardSight";
-import type { BoardStage, BodyPart, Picked, ScreenSpot, StageFrame } from "../boardStage";
+import type { BoardStage, BodyPart, Picked, Placed, ScreenSpot, StageFrame } from "../boardStage";
 import type { FighterFigure } from "../fighterFigure";
 import type { ModelUrl } from "../modelCatalogue";
 import type { SeenSpot } from "../pickOnBoard";
@@ -104,7 +103,7 @@ export class BattleStage implements BoardStage {
     this.fighterLight = looks.fighterLight?.(this.scene, this.camera);
     this.crowd = new FighterCrowd(this.scene, library, farBySize(this.camera, engine), this.fighterLight);
     this.footPools = new FootPools(this.scene, softPools(this.scene));
-    this.play = new StagePlay({ scene: this.scene, crowd: this.crowd, houses: this.boardView, footPools: this.footPools });
+    this.play = new StagePlay({ scene: this.scene, crowd: this.crowd, moving: this.boardView, footPools: this.footPools });
     this.blood = new BloodView(this.scene);
     this.powderView = new PowderView(this.scene);
     this.atmosphere = looks.atmosphere({ scene: this.scene, camera: this.camera, moon: this.moon });
@@ -134,7 +133,7 @@ export class BattleStage implements BoardStage {
 
   draw(frame: StageFrame): void {
     const seconds = this.play.step;
-    if (frame.state.board !== this.shownBoard) this.showBoard(frame.state.board, frame.props);
+    if (frame.state.board !== this.shownBoard) this.showBoard(frame.state.board, frame);
     this.play.follow(frame, seconds);
     this.keepCameraOnBoard();
     this.blood.draw(this.play.blood);
@@ -176,7 +175,7 @@ export class BattleStage implements BoardStage {
   }
 
   /** Where these fighters' heads are on a canvas of this size. */
-  screenSpots(fighters: readonly BattleFighter[], width: number, height: number, part: BodyPart = "head"): ScreenSpot[] {
+  screenSpots(fighters: readonly Placed[], width: number, height: number, part: BodyPart = "head"): ScreenSpot[] {
     return fighters.map((fighter) => {
       const { x, y } = this.projected(partAt(fighter.at, part), width, height);
       return { fighterId: fighter.id, x, y };
@@ -236,7 +235,7 @@ export class BattleStage implements BoardStage {
     this.scene.dispose();
   }
 
-  private showBoard(board: Board, props: readonly PropDefinition[]): void {
+  private showBoard(board: Board, { props, state }: StageFrame): void {
     // A board in the same place keeps the light and the camera as they are.
     const samePlace = isSamePlace(this.shownBoard, board);
     this.shownBoard = board;
@@ -247,7 +246,7 @@ export class BattleStage implements BoardStage {
       if (seen) this.lookFrom(seen);
     }
     this.boardPending = true;
-    this.boardShown = this.boardView.show(board, props).then((drawn) => {
+    this.boardShown = this.boardView.show(board, props, state.prize).then((drawn) => {
       if (!drawn) return;
       this.atmosphere.show(board, this.boardView.glows);
       this.boardPending = false;

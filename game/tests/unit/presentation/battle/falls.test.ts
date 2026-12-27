@@ -26,9 +26,9 @@ const HOUND = { clips: DOG.clips, joints: [[-0.3, -0.5], [-0.3, 0], [-0.3, 0.5],
 const fallen = (id: string, more: Partial<BattleFighter> = {}) => fighterOf(id, "south", { activity: "down", facing: { x: 0, z: 1.65 }, ...more });
 
 /** How each of these came to lie, in the order they fell. */
-function fallsOf(down: readonly BattleFighter[], body = PERSON, { obstacles = [], stairs = [] }: Partial<FallingGround> = {}): readonly Fall[] {
+function fallsOf(down: readonly BattleFighter[], body = PERSON, ground: Partial<FallingGround> = {}): readonly Fall[] {
   const bodies = new FallenBodies();
-  bodies.follow(down, () => body, { obstacles, stairs });
+  bodies.follow(down, () => body, { ...OPEN, ...ground });
   return down.map(({ id }) => bodies.fallOf(id)!);
 }
 
@@ -81,6 +81,15 @@ describe("those who fall in a battle", () => {
       const id = `mob-f${index}`;
       expect(between(headOf(fallsOf([fallen(id)])[0]!), 0)).toBeGreaterThan(0.2);
       expect(Math.cos(headOf(fallsOf([fallen(id)], PERSON, { obstacles: [wall] })[0]!))).toBeGreaterThan(-0.5);
+    }
+  });
+
+  it("don't fall over what they came for, which lies there or has dropped beside them", () => {
+    for (let index = 0; index < 12; index += 1) {
+      for (const beside of [{ x: 0, z: 1.2 }, { x: 1.04, z: 0.6 }, { x: 1.04, z: -0.6 }, { x: 0, z: -1.2 }]) {
+        const [fall] = fallsOf([fallen(`mob-f${index}`)], PERSON, { things: [{ x: 10 + beside.x, z: 10 + beside.z }] });
+        for (const { x, z } of groundOf(fall!, PERSON)) expect(Math.hypot(x - beside.x, z - beside.z)).toBeGreaterThan(0.4);
+      }
     }
   });
 

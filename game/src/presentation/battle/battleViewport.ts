@@ -9,13 +9,14 @@ import { el } from "../dom/elements";
 import type { EngineFactory } from "./babylon/battleStage";
 import { retireEngine } from "./babylon/retireEngine";
 import { BoardHand } from "./boardHand";
-import type { BoardStage } from "./boardStage";
 import type { Picture } from "./clearPart";
 import { clearPart } from "./clearPart";
+import type { BoardStage, Placed } from "./boardStage";
 import { FrameRateMeter } from "./frameRate";
 import type { FrameRateReading } from "./frameRate";
 import type { BoxInput } from "./pickBox";
 import { PickBox } from "./pickBox";
+import { signPlace } from "./signPlace";
 
 const MS_PER_SECOND = 1000;
 /** How fast held keys move the camera: its aim in metres a second, its turn in radians a second, its zoom in steps a second (see BattleStage.zoom). */
@@ -49,6 +50,12 @@ export interface FighterTags {
   readonly active: (fighter: BattleFighter) => string | null;
 }
 
+/** Words over a spot of the board; `shown` changes whenever they are to be made anew. */
+export interface PlacedSign extends Placed {
+  readonly shown: string;
+  readonly label: () => readonly (Node | string)[];
+}
+
 /** Makes the stage that draws the board, on the viewport's engine. */
 export type StageFactory<Stage extends BoardStage> = (engine: ReturnType<EngineFactory>) => Stage;
 
@@ -72,6 +79,7 @@ export class BattleViewport<Stage extends BoardStage> {
   private readonly hand: BoardHand;
   private readonly mouse: () => PointerPlace | null;
   private readonly names = el("div");
+  private readonly signs = el("div");
   private readonly marks = el("div", { attrs: { "aria-hidden": "true" } });
   private readonly lit = el("div", { className: "covering", attrs: { "data-testid": "lit-fighter" } });
   private readonly stopListening: readonly (() => void)[];
@@ -80,7 +88,7 @@ export class BattleViewport<Stage extends BoardStage> {
   /** `keysFrom` is where keys are heard: the board alone, or the whole page where nothing else needs them, so that they work after a click on a panel too. */
   constructor(makeEngine: EngineFactory, makeStage: StageFactory<Stage>, keysFrom?: GlobalEventHandlers) {
     this.canvas = el("canvas", { className: "battle-canvas", attrs: { "data-testid": "battlefield", tabindex: "0" } });
-    this.tags = el("div", { className: "battle-tags" }, this.marks, this.names);
+    this.tags = el("div", { className: "battle-tags" }, this.marks, this.names, this.signs);
     this.light = el("div", { className: "coverings", attrs: { "aria-hidden": "true" } }, this.lit);
     this.frameRate = el("div", { className: "frame-rate", attrs: { "data-testid": "frame-rate", title: "Frame rate" } });
     this.engine = makeEngine(this.canvas);
@@ -124,12 +132,12 @@ export class BattleViewport<Stage extends BoardStage> {
   /** The board's picture with these panels over it, measured as it is asked for. */
   pictureUnder(panels: readonly Element[]): Picture {
     const { canvas, width, height } = this;
-    const clear = () => {
+    const over = () => {
       const { left, top } = canvas.getBoundingClientRect();
-      const over = panels.map((panel) => panel.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0);
-      return clearPart({ left: 0, top: 0, right: width, bottom: height }, over.map((box) => ({ left: box.left - left, top: box.top - top, right: box.right - left, bottom: box.bottom - top })));
+      const boxes = panels.map((panel) => panel.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0);
+      return boxes.map((box) => ({ left: box.left - left, top: box.top - top, right: box.right - left, bottom: box.bottom - top }));
     };
-    return { width, height, clear };
+    return { width, height, over, clear: () => clearPart({ left: 0, top: 0, right: width, bottom: height }, over()) };
   }
 
   /** Passes what the player does on the board to this input from now on. */
@@ -165,12 +173,8 @@ export class BattleViewport<Stage extends BoardStage> {
 
   /** Puts a tag over the head of each of these fighters. */
   placeTags(fighters: readonly BattleFighter[], { shown, label, active }: FighterTags): void {
-    this.placeOverHeads(this.names, fighters, "fighter-tag", (tag, fighter) => {
-      const text = shown(fighter);
-      if (tag.dataset["shown"] !== text) {
-        tag.dataset["shown"] = text;
-        tag.replaceChildren(...label(fighter));
-      }
+    this.placeOver(this.names, fighters, "fighter-tag", (tag, fighter) => {
+      say(tag, shown(fighter), () => label(fighter));
       const colour = active(fighter);
       tag.classList.toggle("active", colour !== null);
       tag.style.setProperty("--side", colour);
@@ -179,19 +183,37 @@ export class BattleViewport<Stage extends BoardStage> {
 
   /** Points at each of these fighters from over their head, with no word of who they are. */
   placeMarks(fighters: readonly BattleFighter[]): void {
-    this.placeOverHeads(this.marks, fighters, "fighter-mark");
+    this.placeOver(this.marks, fighters, "fighter-mark");
   }
 
-  private placeOverHeads(place: HTMLElement, fighters: readonly BattleFighter[], kind: string, dress?: (thing: HTMLElement, fighter: BattleFighter) => void): void {
+  /** Says this over a spot of the board, or nothing; at the edge of what these panels leave clear, pointing there, while the spot is out of sight. */
+  placeSign(sign: PlacedSign | null, panels: readonly Element[]): void {
+    if (!sign) return this.signs.replaceChildren();
+    const place = signPlace(sign, this.stage, this.pictureUnder(panels));
+    const tag = tagIn(this.signs, 0, "goal-sign");
+    say(tag, sign.shown, sign.label);
+    standAt(tag, sign.id, place);
+    tag.classList.toggle("beyond", "points" in place);
+    if ("points" in place) tag.style.setProperty("--points", `${place.points}rad`);
+    else tag.style.setProperty("--stalk", `${place.stalk}px`);
+  }
+
+  /** Whether this spot of the canvas is on the sign: it stands clear of whoever crowds round what it is over, so a click on it is one on that. */
+  isOnSign(x: number, y: number): boolean {
+    const sign = this.signs.firstElementChild?.getBoundingClientRect();
+    if (!sign) return false;
+    const { left, top } = this.canvas.getBoundingClientRect();
+    return x + left >= sign.left && x + left <= sign.right && y + top >= sign.top && y + top <= sign.bottom;
+  }
+
+  private placeOver(place: HTMLElement, fighters: readonly BattleFighter[], kind: string, dress?: (tag: HTMLElement, fighter: BattleFighter) => void): void {
     const spots = this.stage.screenSpots(fighters, this.width, this.height);
     while (place.children.length > spots.length) place.lastElementChild?.remove();
     spots.forEach((spot, index) => {
       const fighter = fighters[index] as BattleFighter;
-      const thing = (place.children[index] as HTMLElement | undefined) ?? place.appendChild(el("span", { className: kind, attrs: { "data-testid": kind } }));
-      dress?.(thing, fighter);
-      thing.dataset["fighter"] = fighter.id;
-      thing.style.left = `${spot.x}px`;
-      thing.style.top = `${spot.y}px`;
+      const tag = tagIn(place, index, kind);
+      dress?.(tag, fighter);
+      standAt(tag, fighter.id, spot);
     });
   }
 
@@ -245,4 +267,23 @@ export function woundMeter(left: number, total: number, className = "wound-dots"
   const fill = el("span", { className: "wound-fill" });
   fill.style.width = `${(100 * Math.max(0, left)) / total}%`;
   return el("span", { className, attrs: label }, el("span", { className: "wound-count" }, String(left)), el("span", { className: "wound-bar" }, fill));
+}
+
+/** The tag of this number in a place, made when it is first asked for. */
+function tagIn(place: HTMLElement, index: number, kind: string): HTMLElement {
+  return (place.children[index] as HTMLElement | undefined) ?? place.appendChild(el("span", { className: kind, attrs: { "data-testid": kind } }));
+}
+
+/** Moves a tag to a spot of the picture, and notes whose it is. */
+function standAt(tag: HTMLElement, id: string, { x, y }: { readonly x: number; readonly y: number }): void {
+  tag.dataset["fighter"] = id;
+  tag.style.left = `${x}px`;
+  tag.style.top = `${y}px`;
+}
+
+/** Puts words on a tag, made anew only when what they say changes. */
+function say(tag: HTMLElement, shown: string, label: () => readonly (Node | string)[]): void {
+  if (tag.dataset["shown"] === shown) return;
+  tag.dataset["shown"] = shown;
+  tag.replaceChildren(...label());
 }

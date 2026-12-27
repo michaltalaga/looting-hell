@@ -3,6 +3,7 @@ import { findBattleFighter, isStanding } from "../../../domain/battle/battleStat
 import type { TacticalController } from "../../../domain/battle/ports/tacticalController";
 import type { TacticalKnowledge } from "../../../domain/battle/ports/tacticalRules";
 import type { Point } from "../../../domain/battle/point";
+import { hasPrize } from "../../../domain/battle/prize";
 import { seenBy } from "../../../domain/battle/sight";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
@@ -11,8 +12,8 @@ import { enemiesWithinReach, walkTowards } from "../../../domain/battle/walks";
 
 /**
  * The simplest computer player for a turn-based battle: it acts first with the fighter nearest an enemy
- * it can see, walks it as close as it can and strikes the weakest enemy one of its weapons reaches. It sees only what
- * its fighters see; seeing no enemy, it goes by ear, towards the nearest there is.
+ * it can see, walks it as close as it can and strikes the weakest enemy one of its weapons reaches. Whoever makes off with the prize
+ * comes before anybody else. It sees only what its fighters see; seeing no enemy, it goes by ear, towards the nearest there is.
  */
 export class TacticalAi implements TacticalController {
   decide(state: TacticalState, sideId: SideId, knowledge: TacticalKnowledge): TacticalCommand | null {
@@ -22,8 +23,8 @@ export class TacticalAi implements TacticalController {
     const acting = state.activation ? findBattleFighter(state.battle, state.activation.fighterId) : undefined;
     if (!state.activation || !acting) return this.activate(state, sideId, enemies, knowledge);
     const within = enemiesWithinReach(state, acting, knowledge).filter((enemy) => seen.has(enemy.id));
-    const weakest = [...within].sort((a, b) => a.woundsLeft - b.woundsLeft)[0];
-    if (weakest && !state.activation.struck) return { type: "strike", sideId, fighterId: acting.id, targetId: weakest.id };
+    const target = thiefIn(within, state) ?? within.toSorted((a, b) => a.woundsLeft - b.woundsLeft)[0];
+    if (target && !state.activation.struck) return { type: "strike", sideId, fighterId: acting.id, targetId: target.id };
     if (state.activation.walked === 0) {
       const heard = state.battle.fighters.filter((fighter) => fighter.sideId !== sideId && isStanding(fighter));
       const to = this.closestWalk(state, acting, enemies.length > 0 ? enemies : heard, knowledge);
@@ -40,9 +41,15 @@ export class TacticalAi implements TacticalController {
     return chosen ? { type: "activate", sideId, fighterId: chosen.id } : null;
   }
 
-  /** Where the fighter walks to come nearest to the closest of these. */
-  private closestWalk({ battle }: TacticalState, fighter: BattleFighter, enemies: readonly BattleFighter[], { space, tactics }: TacticalKnowledge): Point | null {
-    const goal = enemies.toSorted((one, other) => space.distance(fighter.at, one.at) - space.distance(fighter.at, other.at))[0];
-    return goal ? walkTowards(battle, fighter, goal.at, tactics.steps(fighter), { space, tactics })?.to ?? null : null;
+  /** Where the fighter walks to come nearest to the closest of these, or to whoever of them has the prize. */
+  private closestWalk(state: TacticalState, fighter: BattleFighter, enemies: readonly BattleFighter[], { space, tactics }: TacticalKnowledge): Point | null {
+    const { battle } = state;
+    const goal = thiefIn(enemies, state) ?? enemies.toSorted((one, other) => space.distance(fighter.at, one.at) - space.distance(fighter.at, other.at))[0];
+    return goal ? walkTowards(battle, fighter, goal.at, tactics.steps(fighter, battle), { space, tactics })?.to ?? null : null;
   }
+}
+
+/** Whoever of these has the prize. */
+function thiefIn(enemies: readonly BattleFighter[], { battle }: TacticalState): BattleFighter | undefined {
+  return enemies.find((enemy) => hasPrize(battle, enemy));
 }

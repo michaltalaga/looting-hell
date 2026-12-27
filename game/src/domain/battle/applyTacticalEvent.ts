@@ -5,6 +5,7 @@ import { facingMiddle, facingTo, findBattleFighter, replaceBattleFighter, wounde
 import { notStriking, turnedTo } from "./blow";
 import { watchOf } from "./noticing";
 import type { Point } from "./point";
+import type { Prize } from "./prize";
 import type { Place, Stop, TacticalEvent, TacticalFact } from "./tacticalEvents";
 import type { Alarm, TacticalState } from "./tacticalState";
 
@@ -47,6 +48,12 @@ export function applyTacticalEvent(state: TacticalState, event: TacticalFact): T
     case "doorOpened":
     case "doorClosed":
       return doorMoved(state, event);
+    case "prizeTaken":
+      return withPrize(state, { carrierId: event.fighterId });
+    case "prizeDropped":
+      return withPrize(state, { carrierId: null, at: event.at });
+    case "prizeCarriedOut":
+      return withPrize(state, { carriedOut: true });
     case "swung":
       return swung(state, event.attackerId, event.defenderId);
     case "struck":
@@ -172,6 +179,11 @@ function down(state: TacticalState, fighterId: BattleFighterId, by: BattleFighte
 
 function over(state: TacticalState, winner: SideId | null): TacticalState {
   return { ...state, phase: "over", activation: null, battle: { ...state.battle, winner } };
+}
+
+function withPrize(state: TacticalState, change: Partial<Prize>): TacticalState {
+  const { prize } = state.battle;
+  return prize ? { ...state, battle: { ...state.battle, prize: { ...prize, ...change } } } : state;
 }
 
 function withFighter(state: TacticalState, id: BattleFighterId, change: (fighter: BattleFighter) => BattleFighter): TacticalState {

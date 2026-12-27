@@ -33,8 +33,8 @@ describe("the standard numbers of a turn-based fight", () => {
   });
 
   it("walks a hex for each point of Move, at least one", () => {
-    expect(tactics.steps(fighterOf("a", "south"))).toBe(4);
-    expect(tactics.steps(fighterOf("a", "south", { stats: { move: 0 } }))).toBe(1);
+    expect(tactics.steps(fighterOf("a", "south"), {})).toBe(4);
+    expect(tactics.steps(fighterOf("a", "south", { stats: { move: 0 } }), {})).toBe(1);
   });
 
   it("sees enemies near enough with nothing tall between, and none far off", () => {

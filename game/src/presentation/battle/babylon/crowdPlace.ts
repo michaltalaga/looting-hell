@@ -2,12 +2,15 @@ import type { BattleState } from "../../../domain/battle/battleState";
 import type { Board } from "../../../domain/battle/board";
 import type { Point } from "../../../domain/battle/point";
 
-/** What stands on a board and what storeys its houses have. */
-export type FightingGround = Pick<Board, "obstacles" | "floors" | "stairs">;
+/** What stands on a board, what storeys its houses have, and where small things lie there, such as what somebody has come for. */
+export interface FightingGround extends Pick<Board, "obstacles" | "floors" | "stairs"> {
+  readonly things?: readonly Point[];
+}
 
-/** What drawing fighters takes of the battle and its view beside themselves: who fell before whom, the board they are on, and which spots of it are in view. */
+/** What drawing fighters takes of the battle and its view beside themselves: who fell before whom, what one side has come for, the board they are on, and which spots of it are in view. */
 export interface CrowdPlace {
   readonly fallen?: BattleState["fallen"];
+  readonly prize?: BattleState["prize"];
   readonly board?: FightingGround;
   readonly shows?: (at: Point) => boolean;
 }

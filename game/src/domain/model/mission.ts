@@ -1,3 +1,5 @@
+import type { PrizeKind } from "../battle/prize";
+
 /** Guards of one kind on a mission: the theme's foe they are, by id, and how many stand there. */
 export interface GuardGroup {
   readonly foe: string;
@@ -27,6 +29,8 @@ export interface MissionDefinition {
   /** How large the battlefield is, by a size's id; as small as its kind is by itself where it doesn't say. */
   readonly size?: string;
   readonly guards: MissionGuards;
+  /** What the warband goes there for: a thing the guards watch over, which wins the battle once it is carried out. None: only beating the guards does. */
+  readonly prize?: PrizeKind;
   readonly reward: readonly RewardLine[];
   /** The warband types offered it, by id; none listed means every warband is. */
   readonly warbands?: readonly string[];

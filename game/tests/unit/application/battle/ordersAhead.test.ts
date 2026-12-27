@@ -5,6 +5,7 @@ import { battleAfter } from "../../../../src/domain/battle/applyTacticalEvent";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../../../src/domain/battle/battleState";
 import type { Point } from "../../../../src/domain/battle/point";
+import type { Prize } from "../../../../src/domain/battle/prize";
 import type { TacticalController } from "../../../../src/domain/battle/ports/tacticalController";
 import type { TacticalSessionEvent } from "../../../../src/domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
@@ -29,14 +30,14 @@ const IDLE: TacticalController = {
 };
 
 /** A fight in round one, the player's side to act, between these: the player's go by letters from the beginning of the alphabet, the enemy from its end. */
-function fightOf(places: Readonly<Record<string, readonly [number, number]>>, more: Partial<TacticalState> = {}, computer = IDLE, board = FIELD) {
+function fightOf(places: Readonly<Record<string, readonly [number, number]>>, more: Partial<TacticalState> = {}, computer = IDLE, board = FIELD, prize: (at: (x: number, z: number) => Point) => Prize | undefined = () => undefined) {
   const random = new SeededRandom(3);
   const context = { ...tacticalContext(random, board), random };
   const cell = (x: number, z: number) => context.space.cellAt({ x, z }) as Point;
   const fighters = Object.entries(places).map(([id, [x, z]]) => fighterOf(id, id < "m" ? "south" : "north", { at: cell(x, z), stats: { move: MOVE, toughness: 3, wounds: 9 }, wounds: 9, woundsLeft: 9 }));
   const bus = new SimpleEventBus<TacticalSessionEvent>();
   const view = new RecordingTacticalView();
-  const session = new TacticalSession(context, bus, tacticalOf(fighters, { battle: battleOf(fighters, { board }), ...more }));
+  const session = new TacticalSession(context, bus, tacticalOf(fighters, { battle: battleOf(fighters, { board, prize: prize(cell) }), ...more }));
   const battle = new TacticalBattle({ session, bus, sideId: "south", computer, kinds: [], view, finish: () => undefined });
   battle.start();
   const heard: string[] = [];
@@ -101,6 +102,19 @@ describe("ordering what comes next while a fighter still walks", () => {
     expect(heard.filter((event) => event === "walked a")).toHaveLength(2);
     expect(heard).not.toContain("tacticalRefused");
     expect(standing("a")).toBe("spent");
+  });
+
+  it("offers whoever goes to what the band has come for the steps they have left with it on their back", () => {
+    const { battle, session, choose, go, wait, walking, cell, space } = fightOf({ a: [12, 4], z: [12, 32] }, {}, IDLE, FIELD, (at) => ({ propId: "strongbox", name: "the strongbox", sideId: "south", at: at(12, 6), carrierId: null, wayOut: [at(2, 2)] }));
+    choose("a");
+    go(12, 6);
+    const farthest = () => Math.max(0, ...battle.highlights.walks.map((at) => space.distance(at, cell(12, 6))));
+    const offeredAhead = farthest();
+    expect(battle.state.battle.prize?.carrierId).toBeNull();
+    wait(WALKED, () => walking().length === 0);
+    expect(battle.state.battle.prize?.carrierId).toBe("a");
+    expect(farthest()).toBe(offeredAhead);
+    expect(offeredAhead).toBeLessThan(session.context.tactics.steps(battle.state.battle.fighters[0] as BattleFighter, {}) - space.distance(cell(12, 4), cell(12, 6)));
   });
 
   it("lets the next fighter be chosen and sent: they go once the walk is over and the enemy has had their turn", () => {

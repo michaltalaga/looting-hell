@@ -11,6 +11,7 @@ import type { Step } from "../../../domain/steps";
 import { standsAfter } from "../../../domain/steps";
 import { Chronicle } from "../../chronicle/chronicle";
 import { atDoors } from "./atDoors";
+import { atPrize, dropping } from "./atPrize";
 import { landBlow } from "./landBlow";
 import { comingToLook, findingNobody, hearing } from "./hearing";
 import { joining, meeting } from "./meeting";
@@ -38,7 +39,7 @@ export interface SessionContext extends TacticalContext {
 type FollowUp = (state: TacticalState, just: readonly TacticalFact[], context: TacticalContext) => TacticalStep | null;
 
 /** Asked in turn, each about the battle as the one before has left it: hooks, so another is only another line. */
-const FOLLOW_UPS: readonly FollowUp[] = [hearing, comingToLook];
+const FOLLOW_UPS: readonly FollowUp[] = [dropping, hearing, comingToLook];
 
 /** The battle after something has happened in it, and that with all that follows of it: one step of the chronicle, so nobody goes back to in between. */
 function withWhatFollows(state: TacticalState, happened: readonly TacticalEvent[], context: TacticalContext): { readonly state: TacticalState; readonly events: readonly TacticalEvent[] } {
@@ -124,7 +125,7 @@ export class TacticalSession {
     const walkedOn = (going: TacticalState): TacticalState => ({ ...going, battle: this.context.walk.advance(going.battle, seconds, going.unaware.filter(isStrolling(going))) });
     this.current = guardsStand ? whileGuardsStand(this.current, walkedOn) : walkedOn(following(goingRound(this.current, this.context), this.context));
     this.lookToDoors();
-    const step = meeting(this.current, this.context) ?? sighting(this.current, this.context) ?? findingNobody(this.current, this.context);
+    const step = atPrize(this.current, this.context) ?? meeting(this.current, this.context) ?? sighting(this.current, this.context) ?? findingNobody(this.current, this.context);
     if (!step) return;
     this.noteHowFarTheyCame();
     this.commit(step.state, step.events);
@@ -134,7 +135,7 @@ export class TacticalSession {
     const { state, events } = landBlow({ ...this.current, battle: this.context.playback.advance(this.current.battle, seconds) }, this.context);
     this.commit(state, events);
     this.lookToDoors();
-    for (const happens of [stoppingShort, joining, walkedOut]) {
+    for (const happens of [atPrize, stoppingShort, joining, walkedOut]) {
       const step = this.current.phase === "fighting" ? happens(this.current, this.context) : null;
       if (step) this.commit(step.state, step.events);
     }

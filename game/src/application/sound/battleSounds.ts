@@ -21,6 +21,8 @@ const SWING_LEAD = 0.2;
 /** Seconds from a blow to the cry it draws, and to the body hitting the ground. */
 const CRY_AFTER = 0.08;
 const FALL_AFTER = 0.55;
+/** And to what they had on their back landing beside them. */
+const DROP_AFTER = 0.7;
 /** And to the shout of those who heard it, once both are over. */
 const SHOUT_AFTER = 0.9;
 /** Fires on a board that sound as loud together as fires can; fewer are quieter. */
@@ -53,7 +55,7 @@ export class BattleSounds {
     const { battle, terrain, props } = this.heard;
     this.player.music([]);
     this.player.surround(surroundingsOf(this.theme, terrain, battle.shown.board, props));
-    this.player.prepare(["order", "round-drum", "war-cry", "far-shout", "parchment", "refusal", "fall", this.theme.steps[terrain.soil]]);
+    this.player.prepare(["order", "round-drum", "war-cry", "far-shout", "parchment", "refusal", "fall", "relic-lands", this.theme.steps[terrain.soil]]);
     const stopListening = battle.listen((event) => this.hear(event));
     return () => {
       stopListening();
@@ -106,6 +108,12 @@ export class BattleSounds {
         break;
       case "swung":
         this.swing(this.weapon(event.weaponId), this.fighter(event.attackerId)?.blow);
+        break;
+      case "prizeTaken":
+        this.player.play("relic-lands");
+        break;
+      case "prizeDropped":
+        this.player.play("relic-lands", { after: DROP_AFTER });
         break;
       case "doorOpened":
         this.player.play("door-opens");

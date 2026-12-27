@@ -4,7 +4,8 @@ import { answerLate } from "./pace.ts";
 import { signInAs } from "./signInPage.ts";
 import { chooseMission, funds, hiring, recruit } from "./campPage.ts";
 import { expectToWear } from "./kitWorn.ts";
-import { GAMES_LAYOUT, leadWarband, SEED, startGame } from "./newGame.ts";
+import { SEED } from "./dice.ts";
+import { GAMES_LAYOUT, leadWarband, startGame } from "./newGame.ts";
 import { expectPicturesShown } from "./pictures.ts";
 
 /** How long a save takes, in milliseconds, for a player to be quicker with their next click. */

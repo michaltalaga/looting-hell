@@ -8,8 +8,10 @@ import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import { isStanding } from "../../../../src/domain/battle/battleState";
 import type { Point } from "../../../../src/domain/battle/point";
 import { metresBetween, partWay } from "../../../../src/domain/battle/point";
+import type { Prize } from "../../../../src/domain/battle/prize";
 import type { BattleNews, TacticalFact } from "../../../../src/domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../../src/domain/battle/tacticalRefusal";
+import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
 import type { RosterFighter } from "../../../../src/domain/contracts/battleReadyRoster";
 import type { BattleReport } from "../../../../src/domain/contracts/battleReport";
 import type { Theme } from "../../../../src/domain/model/theme";
@@ -689,7 +691,7 @@ describe("setting a turn-based battle up", () => {
 
   it("leaves out fighters there is no room for", () => {
     const [first, second] = space.cells as [Point, Point];
-    const state = setUp({ entrance: () => [first], watches: () => [{ posts: [{ at: second, facing: { x: 0, z: -1 } }], round: [] }] });
+    const state = setUp({ entrance: () => [first], watches: () => [{ posts: [{ at: second, facing: { x: 0, z: -1 } }], round: [] }], prize: () => null });
     expect(state.battle.fighters.map(({ id }) => id)).toEqual(["a0", "x0"]);
     expect(state.watches).toEqual([["x0"]]);
   });
@@ -750,6 +752,22 @@ describe("the turn-based battle's words", () => {
     // How far an enemy may still walk is theirs to know.
     expect(enemies[0]?.status).not.toContain("4");
     expect(fighters.map(({ id, standing }) => [id, standing])).toEqual([["a", "ready"]]);
+  });
+
+  it("tells the player what they came for and who has it, and how the battle was won with it", () => {
+    const prize = { propId: "strongbox", name: "the strongbox", sideId: "south", at: { x: 10, z: 10 }, carrierId: null, wayOut: [] };
+    const fighters = [fighterOf("a", "south"), fighterOf("b", "south")];
+    const told = (more: Partial<Prize>, state: Partial<TacticalState> = {}, winner: string | null = null, news: BattleNews | null = null) =>
+      tacticalModel({ state: tacticalOf(fighters, { phase: "walking", ...state, battle: battleOf(fighters, { prize: { ...prize, ...more }, winner }) }), sideId: "south", seen: new Set<string>(), picked: new Set<string>(), paused: false, busy: false, stepsLeft: 4, kinds: LOOTING_HELL.warbandTypes, notice: null, news });
+    const [lying, carried] = [told({}), told({ carrierId: "a" }, {}, null, { type: "prizeTaken", fighterId: "a" })];
+    expect(lying.goal).toContain(prize.name);
+    expect(carried.goal).toContain(prize.name);
+    expect(carried.goal).not.toBe(lying.goal);
+    expect(carried.fighters.map(({ status }) => status.includes(prize.name))).toEqual([true, false]);
+    expect(carried.newsLine).toContain(prize.name);
+    const over = [told({ carrierId: "a", carriedOut: true }, { phase: "over" }, "south"), told({}, { phase: "over" }, "south")];
+    expect(over.map(({ goal, banner }) => [goal, banner?.won, banner?.detail.includes(prize.name)])).toEqual([[null, true, true], [null, true, false]]);
+    expect(told({ sideId: "north" }).goal).toBeNull();
   });
 
   it("counts all who are in sight by the time the band stands", () => {

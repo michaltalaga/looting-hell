@@ -1,9 +1,10 @@
 import type { CanvasBox } from "./pickBox";
 
-/** A picture of the board, in its pixels, and the part of it that nothing lies over, such as the band's portraits. */
+/** A picture of the board, in its pixels, with what lies over it, such as the band's portraits, and the part that nothing lies over. */
 export interface Picture {
   readonly width: number;
   readonly height: number;
+  readonly over: () => readonly CanvasBox[];
   readonly clear: () => CanvasBox;
 }
 
@@ -21,6 +22,6 @@ function areaOf({ left, top, right, bottom }: CanvasBox): number {
   return Math.max(0, right - left) * Math.max(0, bottom - top);
 }
 
-function overlaps(one: CanvasBox, other: CanvasBox): boolean {
+export function overlaps(one: CanvasBox, other: CanvasBox): boolean {
   return one.left < other.right && other.left < one.right && one.top < other.bottom && other.top < one.bottom;
 }

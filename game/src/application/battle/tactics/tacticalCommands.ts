@@ -151,7 +151,7 @@ function walk(state: TacticalState, command: Extract<TacticalCommand, { type: "w
   const { fighter, walked, struck } = acting;
   if (struck) return refused({ code: "alreadyStruck" });
   if (fighter.route.length > 0) return refused({ code: "stillMoving" });
-  const found = walksOf(state.battle, fighter, context.tactics.steps(fighter) - walked, context).find((each) => context.space.sameCell(each.to, command.to));
+  const found = walksOf(state.battle, fighter, context.tactics.steps(fighter, state.battle) - walked, context).find((each) => context.space.sameCell(each.to, command.to));
   if (!found) return refused({ code: "tooFar" });
   const { steps, route } = found;
   const others = state.battle.fighters.filter((other) => isStanding(other) && other.route.length > 0);

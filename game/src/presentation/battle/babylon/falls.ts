@@ -1,10 +1,10 @@
 import type { BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
-import type { Board } from "../../../domain/battle/board";
 import { covers, spotOf } from "../../../domain/battle/footprint";
 import type { Point } from "../../../domain/battle/point";
 import { flightAt, levelOf, riseAt } from "../../../domain/battle/storeys";
 import { fractionOf } from "../fraction";
 import type { BakedBody } from "./bakedBody";
+import type { FightingGround } from "./crowdPlace";
 import { lyingSpots } from "./lyingSpots";
 
 /** The clips a body may fall dead by, each onto another side of the spot it stood on; a body may have only the first. */
@@ -52,7 +52,7 @@ export interface Fall {
 }
 
 /** What those who fall may lie on or against. */
-export type FallingGround = Pick<Board, "obstacles" | "stairs">;
+export type FallingGround = Omit<FightingGround, "floors">;
 
 /** Somebody who lies there: how it fell, which way it is turned now, and the ground it lies on. */
 interface Lying {
@@ -64,7 +64,7 @@ interface Lying {
 
 /**
  * How everybody who has gone down fell. Each falls the way that lays it best clear of those who lie there already, of whoever struck
- * it down and of what stands on the board, so two who die on one spot are both seen. The same battle lays them the same way each time it is drawn anew.
+ * it down and of what stands or lies on the board, so two who die on one spot are both seen. The same battle lays them the same way each time it is drawn anew.
  */
 export class FallenBodies {
   private readonly lying = new Map<BattleFighterId, Lying>();
@@ -86,7 +86,7 @@ export class FallenBodies {
   }
 }
 
-function bestFall(fighter: BattleFighter, body: BakedBody, others: readonly Lying[], { obstacles, stairs }: FallingGround): Lying {
+function bestFall(fighter: BattleFighter, body: BakedBody, others: readonly Lying[], { obstacles, stairs, things = [] }: FallingGround): Lying {
   const { id, at, facing } = fighter;
   const isAsHigh = (other: Point) => levelOf(other) === levelOf(at);
   const near = others.filter((other) => isAsHigh(other.at) && apart(other.at, at) < IN_THE_WAY);
@@ -94,7 +94,7 @@ function bestFall(fighter: BattleFighter, body: BakedBody, others: readonly Lyin
   const solid = obstacles.flatMap(({ footing }) => (footing && isAsHigh(footing.at) ? [footing] : []));
   const beside = near.filter((other) => apart(other.at, at) < SIDE_BY_SIDE);
   // Whoever struck it down stands where it faces.
-  const taken = [...near.flatMap(({ spots }) => spots), { x: at.x + facing.x, z: at.z + facing.z }];
+  const taken = [...near.flatMap(({ spots }) => spots), ...things.filter(isAsHigh), { x: at.x + facing.x, z: at.z + facing.z }];
   // Stairs count as closed ground, but not for whoever falls on them, and there all beside them is.
   const isClosed = (spot: Point) => (flight ? !covers(flight, spot) : solid.some((footing) => covers(footing, spot)));
   const isTaken = (spot: Point) => taken.some((other) => apart(other, spot) < APART) || isClosed(spot);

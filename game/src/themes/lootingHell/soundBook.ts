@@ -72,7 +72,7 @@ const BATTLE = kind("battle", {
   fall: ["A body falls", 0.6],
   heartbeat: ["A heart beats once", 1],
   "soul-leaves": ["A soul leaves", 0.45],
-  "relic-lands": ["A relic falls into the chest", 0.5],
+  "relic-lands": ["A relic falls into the chest, or a prize is taken up or dropped", 0.5],
   "level-reached": ["A new level", 0.4],
   "door-opens": ["A door opens", 0.45],
   "door-shuts": ["A door shuts", 0.45],

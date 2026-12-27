@@ -18,6 +18,8 @@ export function modelAtAll(model: AssetContainer, name: string, places: readonly
   const root = (copy.rootNodes[0] as TransformNode | undefined) ?? null;
   const meshes = (root?.getChildMeshes(false) ?? []).filter((mesh) => mesh.getTotalVertices() > 0) as Mesh[];
   const moving = meshes.map((mesh) => {
+    // Where the copies stand is kept with a mesh's shape, which every other copy of the model shares, such as one held in a hand.
+    mesh.makeGeometryUnique();
     // The model's own matrix keeps glTF's mirror; each copy only adds where it stands.
     const world = mesh.computeWorldMatrix(true).clone();
     const inverse = Matrix.Invert(world);

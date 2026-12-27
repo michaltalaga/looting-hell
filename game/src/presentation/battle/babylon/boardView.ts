@@ -1,12 +1,13 @@
 import { Color3, PointLight } from "@babylonjs/core";
 import type { AbstractMesh, Scene, Vector3 } from "@babylonjs/core";
 import type { Board } from "../../../domain/battle/board";
+import type { PrizeKind } from "../../../domain/battle/prize";
 import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { ModelUrl } from "../modelCatalogue";
 import type { BoardGround } from "./boardGround";
-import type { HousesSeen } from "./houseParts";
 import type { HousePick, OnPage, PageSpot } from "./housePicks";
 import type { ModelLibrary } from "./modelLibrary";
+import type { BoardSeen } from "./movingParts";
 import { glowingPieces } from "./glowingPieces";
 import { MAX_LIGHTS } from "./lightCap";
 import { SceneryView } from "./sceneryView";
@@ -44,9 +45,9 @@ export class BoardView {
     return this.scenery.drawn;
   }
 
-  /** Draws this board in place of the one before, once the models of its props have loaded. Says whether it was drawn. */
-  async show(board: Board, props: readonly PropDefinition[]): Promise<boolean> {
-    const drawn = await this.scenery.show(board, props, () => {
+  /** Draws this board in place of the one before, with what one side has come for on it, once the models of its props have loaded. Says whether it was drawn. */
+  async show(board: Board, props: readonly PropDefinition[], prize?: PrizeKind): Promise<boolean> {
+    const drawn = await this.scenery.show({ board, props, prize }, () => {
       this.clear();
       this.ground.show(board, props);
     });
@@ -55,8 +56,8 @@ export class BoardView {
     return true;
   }
 
-  /** Moves what moves on the board on by so many seconds: the parts of its houses. */
-  follow(seen: HousesSeen, seconds: number): void {
+  /** Moves what moves on the board on by so many seconds: the parts of its houses, and what is carried off it. */
+  follow(seen: BoardSeen, seconds: number): void {
     this.ground.setShown(!seen.storeys.isUnderground);
     this.scenery.follow(seen, seconds);
   }

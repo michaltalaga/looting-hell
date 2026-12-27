@@ -2,7 +2,7 @@
 import numpy as np
 
 import remains
-from forms import ball, limb, slab
+from forms import limb, slab
 from goods import cleaver
 from part import Part, all_moved, larger, lathe, moved, panel, pole, turned
 from sculpted import sculpted
@@ -24,23 +24,6 @@ def keg(at: tuple[float, float, float], seed: int, lying: bool = False, turn: fl
 
 def scaled(parts: list[Part], size: float) -> list[Part]:
     return parts if size == 1.0 else [larger(part, size) for part in parts]
-
-
-def chest(at: tuple[float, float, float], turn: float, seed: int, wide: float = 0.80, open_lid: bool = False, paint: str = "wood") -> list[Part]:
-    """An iron-bound strongbox; open, it shows gold."""
-    deep, high = wide * 0.55, wide * 0.42
-    made = [beam((-wide / 2, 0, high / 2 + 0.03), (wide / 2, 0, high / 2 + 0.03), high, deep, paint, seed, cuts=0, bend=0, rough=0.02)]
-    made += [beam((x * wide, -deep / 2 - 0.008, 0.02), (x * wide, -deep / 2 - 0.008, high + 0.04), 0.06, 0.02, "iron", seed + 1 + index, cuts=0) for index, x in enumerate((-0.36, 0.0, 0.36))]
-    made.append(beam((-0.05, -deep / 2 - 0.03, high * 0.75), (0.05, -deep / 2 - 0.03, high * 0.75), 0.13, 0.03, "bronze", seed + 5, cuts=0, bend=0))
-    arch = [(deep / 2 * np.cos(angle), 0.55 * deep / 2 * np.sin(angle)) for angle in np.linspace(0, np.pi, 6)]
-    top = panel(arch, wide, paint, (0, 0, 0), np.stack([(0, 1, 0), (0, 0, 1), (1, 0, 0)], -1).astype(np.float32), seed + 6)
-    if open_lid:
-        made.append(moved(top, (0, deep * 0.52, high + deep * 0.42), turned((-105, 0, 0))))
-        made.append(sculpted([slab((0, 0, 0), (wide * 0.44, deep * 0.42, 0.03), CLAY, "gilt", rounding=0.02), *[ball((x * wide, y * deep, 0.03), (0.10, 0.07, 0.05), CLAY, "gilt", melt=0.03) for x, y in ((-0.2, 0.1), (0.1, -0.1), (0.28, 0.15))]], 0.03, 160, (0, 0, high + 0.03), seed=seed + 7))
-    else:
-        made.append(moved(top, (0, 0, high + 0.05)))
-        made += [beam((x * wide, -deep / 2, high + 0.06), (x * wide, 0, high + 0.05 + deep * 0.30), 0.06, 0.02, "iron", seed + 8 + index, (0, -0.5, 1), cuts=0) for index, x in enumerate((-0.36, 0.36))]
-    return all_moved(made, at, turned((0, 0, turn)))
 
 
 def lantern(at: tuple[float, float, float], seed: int, size: float = 1.0) -> list[Part]:
