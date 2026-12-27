@@ -48,7 +48,7 @@ const DRESSED_KINDS: ReadonlySet<PropKind> = new Set(["building", "wall", "furni
 const DRESSED_ANYWHERE: ReadonlySet<string> = new Set(["thatch"]);
 
 /**
- * Textured surfaces, like the scene test's street: plaster, stone, wood, roof tiles and cobbles made by `tools/textures`.
+ * Textured surfaces: plaster, stone, wood, roof tiles and cobbles made by `tools/textures`.
  * Surfaces it has no texture for are drawn by the plain look it is given.
  */
 export class TexturedSurfaces implements SurfaceLook {

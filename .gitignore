@@ -7,7 +7,6 @@ playwright-report/
 .claude/settings.local.json
 .env*
 .wrangler/
-prototypes/scene-test/public/baked/
 __pycache__/
 # The detailed 3D models AI made for props from their pictures: 7 MB each, made again from the picture and its seed.
 pipeline/sources/props/*/*-mesh.glb

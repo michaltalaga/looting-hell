@@ -10,7 +10,7 @@ const FULL_FIRE_WIDTH = 0.7;
 export const WIND = new Vector3(0.35, 0, 0.12);
 /** Where a fire's flames start: within this far of its middle at full size, in metres. */
 const FLAME_SPREAD = 0.2;
-/** A fire's light, as the scene test lit its braziers: how bright, how far it reaches, and how far above the fire's base it hangs, in metres. */
+/** A fire's light: how bright, how far it reaches, and how far above the fire's base it hangs, in metres. */
 const FIRE_LIGHT = { brightness: 26, reach: 18, above: 0.5 } as const;
 /** How much a light's brightness flickers, as a share of it, and how far it sways, in metres. */
 const FLICKER = 0.14;

@@ -1,5 +1,4 @@
-// Procedural surfaces, ported from the scene test (prototypes/scene-test). Each sampler gives the height
-// and colour (sRGB, 0 to 1) at a point (u, v) of a square texture that tiles; v grows up the surface.
+// Procedural surfaces. Each sampler gives the height and colour (sRGB, 0 to 1) at a point (u, v) of a square texture that tiles; v grows up the surface.
 
 import type { Cells } from "./noise.ts";
 import { fbm, hash2, lerp, seededStream, smoothstep, stretchedFbm, voronoi } from "./noise.ts";
