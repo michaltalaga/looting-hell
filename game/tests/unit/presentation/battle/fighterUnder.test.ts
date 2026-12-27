@@ -25,7 +25,7 @@ describe("the fighter under a spot of the picture", () => {
 
   it("is the one in front where two are seen in one place, and the one behind where only they are", () => {
     expect(under(at(5, 5, 1.5))).toBe("anna");
-    expect(under(at(5, 6.2, 1.6))).toBe("hans");
+    for (const height of [1, 1.3, 1.6]) expect(under(at(5, 6.2, height))).toBe("hans");
   });
 
   it("is whoever stands on the ground there, up to half a hex from their feet, and nobody further off", () => {

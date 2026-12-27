@@ -7,7 +7,7 @@ import type { SeenSpot } from "./pickOnBoard";
 /** How tall a fighter is to the pointer, and how far to either side of them it still finds them, in metres: a little more than they fill, as nobody aims to the pixel. */
 const TALL = 1.8;
 const REACH = 0.45;
-/** So near to the line from their feet to the top of their head it is on them, whoever else is near: then whoever stands in front is meant. */
+/** So near to the line up their middle it is on them, whoever else is near: then whoever stands in front is meant. The line ends as far under the top of their head, or somebody right behind them would be taken for them. */
 const ON_THEM = 0.2;
 /** Never less than this many pixels to either side, however far off they are. */
 const LEAST_REACH = 14;
@@ -21,7 +21,7 @@ export type SeenAt = (at: Point, height: number) => SeenSpot | null;
 export function fighterUnder(spot: Spot, ground: Point | null, fighters: readonly BattleFighter[], seenAt: SeenAt): BattleFighterId | null {
   const standing = fighters.filter(isStanding);
   const pointedAt = standing.flatMap(({ id, at }) => {
-    const [feet, head] = [seenAt(at, 0), seenAt(at, TALL)];
+    const [feet, head] = [seenAt(at, 0), seenAt(at, TALL - ON_THEM)];
     if (!feet || !head) return [];
     const { perMetre: metre } = feet;
     const beside = distanceTo(spot, feet, head);

@@ -33,13 +33,13 @@ const MOST_TURNS = 40;
 const WOUNDED = /[1-9]\d* wounds?/;
 /** How the line under the band tells of enemies the player sees. */
 const IN_SIGHT = /^\d+ enem(y|ies) in sight$/;
-/** How far below its name tag a fighter's chest is in that window, in pixels. */
-const CHEST_BELOW_TAG = 45;
+/** How far below its name tag a fighter's head is in that window, in pixels: whoever stands before them may hide the rest. */
+const HEAD_BELOW_TAG = 20;
 /** How far apart two fighters are who can't reach each other by hand in that window, in pixels: more than two hexes. */
 const OUT_OF_ARMS_REACH = 100;
 
-/** Where in that window the chest of whoever has this name tag is. */
-const chestUnder = ({ x, y, width, height }: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }) => ({ x: x + width / 2, y: y + height + CHEST_BELOW_TAG });
+/** Where in that window the head of whoever has this name tag is. */
+const headUnder = ({ x, y, width, height }: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }) => ({ x: x + width / 2, y: y + height + HEAD_BELOW_TAG });
 /** Whether something is where only the board shows in that window. */
 const isOnBoard = ({ x, y }: { readonly x: number; readonly y: number }) => x > SMALL_BOARD.x && x < SMALL_BOARD.x + SMALL_BOARD.width && y > SMALL_BOARD.y && y < SMALL_BOARD.y + SMALL_BOARD.height;
 
@@ -301,9 +301,9 @@ test.describe("in a small window, which is drawn faster", () => {
         await archer.click();
         await expect(archer.and(chips(page, "acting"))).toHaveCount(1);
         await framesDrawn(page);
-        const shooter = chestUnder(await atRest(tags.filter({ hasNot: odds }).filter({ hasText: (await archer.locator(".chip-name").textContent()) ?? "" })));
-        const enemies = (await Promise.all((await tags.filter({ has: odds }).all()).map((tag) => tag.boundingBox()))).flatMap((tag) => (tag ? [chestUnder(tag)] : []));
-        const aimedAt = enemies.find((chest) => isOnBoard(chest) && Math.hypot(chest.x - shooter.x, chest.y - shooter.y) > OUT_OF_ARMS_REACH);
+        const shooter = headUnder(await atRest(tags.filter({ hasNot: odds }).filter({ hasText: (await archer.locator(".chip-name").textContent()) ?? "" })));
+        const enemies = (await Promise.all((await tags.filter({ has: odds }).all()).map((tag) => tag.boundingBox()))).flatMap((tag) => (tag ? [headUnder(tag)] : []));
+        const aimedAt = enemies.find((head) => isOnBoard(head) && Math.hypot(head.x - shooter.x, head.y - shooter.y) > OUT_OF_ARMS_REACH);
         if (!aimedAt) {
           await page.getByRole("button", { name: "End activation" }).click();
           continue;
@@ -348,8 +348,8 @@ test.describe("in a small window, which is drawn faster", () => {
         }
         await expect(odds.first()).toHaveText(/^\d+%$/);
         const tag = await atRest(page.getByTestId("fighter-tag").filter({ has: odds }).first());
-        const chest = chestUnder(tag);
-        await page.mouse.click(chest.x, chest.y);
+        const head = headUnder(tag);
+        await page.mouse.click(head.x, head.y);
         // What the strike did is told once its blow has landed, and the fighter is then done for this round.
         await expect(line).toContainText(`${name} strikes`, ENEMY_TURN);
         await expect(chips(page, "acting")).toHaveCount(0, ENEMY_TURN);
