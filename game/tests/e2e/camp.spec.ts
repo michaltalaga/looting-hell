@@ -120,8 +120,18 @@ test("every fighter has their picture at once, with no model loaded for it", asy
   expect(models).toEqual([]);
 });
 
+/** Whether all the code that the page sends for ahead has come, that of the battles, which it asks for last, with it. */
+const allCodeHasCome = (page: Page) =>
+  page.evaluate(() => {
+    const come = new Set(performance.getEntriesByType("resource").map(({ name }) => name));
+    const sentFor = [...document.querySelectorAll<HTMLLinkElement>("link[rel='modulepreload']")].map(({ href }) => href);
+    return sentFor.some((file) => file.includes("tactics")) && sentFor.every((file) => come.has(file));
+  });
+
 test("the game's own files come from the browser's store the second time", async ({ page }) => {
   await expectPicturesShown(scene(page).locator(".line-up-figure img"));
+  // A file still on its way as the page is left never gets into the store.
+  await expect.poll(() => allCodeHasCome(page)).toBe(true);
   await page.goto("/games");
   await page.getByRole("button", { name: "New game" }).waitFor();
   await page.goBack();
