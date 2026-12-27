@@ -6,8 +6,8 @@ CLOTH, HOOD, CLOAK, LEGWEAR, SCARF, WRAPS, RAGS = "cloth", "hood", "cloak", "leg
 IRON, RUSTED, RUST, SPIKE, BRASS = "iron", "rusted", "rust", "spike", "brass"
 LEATHER, HIDE, BOOT, STRAP, FILTH, BLOOD, INSIDE = "leather", "hide", "boot", "strap", "filth", "blood", "inside"
 WAX, TIMBER = "wax", "timber"
-EMBER = "ember"
-SHINING = frozenset({EMBER})
+EMBER, FLAME = "ember", "flame"
+SHINING = frozenset({EMBER, FLAME})
 """The paints that shine by themselves, in light and dark alike."""
 
 PALETTE = {
@@ -42,5 +42,6 @@ PALETTE = {
     WAX: "#e9dcb4",
     TIMBER: "#a5743e",
     EMBER: "#ff7a1e",
+    FLAME: "#ffd873",
 }
 """Neighbours are light beside dark, and blood is the one bright hue."""

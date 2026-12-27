@@ -1,13 +1,16 @@
 # Pixel fighters clear up close
 
-The figures sculpted for pixel art were made to be read at 60 pixels. Where a team is picked they stand several times as large, and there Michal found them unclear (26 December 2026): "the neck runs into the head as if there were no chin", heads "like plain sausages". He turned down the fighters an AI drew (`drawn-look.md`) after seeing them in the game, and liked the pixel ones for being a little like a storybook's. So they stay what they are, large shapes in flat colours, and are only made clearer.
+The figures sculpted for pixel art were made to be read at 60 pixels. Where a team is picked they stand several times as large, and there Michal found them unclear (26 December 2026): "the neck runs into the head as if there were no chin", heads "like plain sausages". He turned down the fighters an AI drew (`drawn-look.md`) after seeing them in the game, and liked the pixel ones for being a little like a storybook's. So they stay pixel art of large shapes, and are only made clearer.
 
-It is a look of its own in the options, "Pixel 2 new", so that he can compare it in the game with today's, which stay as they were. Only Mad Meg's six are made this way, as he asked; everybody else is drawn there as in Pixel 2. The content editor offers it too, where one of the six is shown. He hasn't chosen.
+It is a look of its own in the options, "Pixel 2 new", so that he can compare it in the game with today's, which stay as they were. Only Mad Meg's band is made this way, as he asked; everybody else is drawn there as in Pixel 2. The content editor offers it too, where one of them is shown. He hasn't chosen.
 
-- **A head has a shape:** a jaw, a chin that stands out over the neck, a brow, a closed nose, cheeks. The neck is thinner than the head, and the head sits a little higher.
-- **Shade is painted on**, one darker tone of each colour where a place sees little of the sky (under the chin, a hat's brim, an apron's edge). Pixel art puts no light on figures, so without it a chin and a neck of one colour are one patch.
-- **Eyes have whites**, drawn only from near; from afar they are the dark squares they were.
-- **Clothes that ran together part:** an apron is tied at the waist and falls in folds, boots have a foot and a cuff, a scarf lies close.
-- **Twice as fine a picture and a third more triangles** (1,600). The coarse picture was what made the edges between colours jagged.
+The first try only gave them chins, one darker tone and thinner necks. Asked whether it could be better still (27 December 2026), they were sculpted anew with the full-quality figures beside them:
 
-If he picks it, the other figures get the same manner (`pipeline/pixel_wardrobe/clearer.py`) and it replaces today's; if not, it goes.
+- **They are the same people as in full quality.** The women had men's faces and barrel bodies: they have a jaw, cheekbones, lips, a waist and hips, and the old are gaunt and lined. What the first try had made up went: spikes on the iron hat are candles again.
+- **Each colour comes in several tones**, as a pixel artist would paint it: darker and colder where little sky reaches and in creases, lighter along edges, skin redder in its shade, not greyer. Pixel art puts hardly any light on figures, so without it a chin and a neck of one colour are one patch. Flat colours alone looked like plasticine at that size.
+- **A dark line where one thing lies on another**, as the outline goes round the figure alone: a strap on a tunic, an apron on a skirt.
+- **Things have wear:** torn, muddy hems, folds, rust in blotches, blood that has run, rags wound turn over turn, fists with fingers. What they hold was made again too, or it lay beside them as flat as before.
+- **Eyes have whites, and from near a colour round the pupil**; from afar they are the dark squares they were. Seen from the side they are narrower, or they stood out of the face.
+- **A finer picture and more triangles** (6,500, as many as in full quality): cut to fewer, a hat's brim and a jaw went first.
+
+If he picks it, the other figures get the same manner (`pipeline/pixel_wardrobe/clearer.py`, about 20 seconds a figure) and it replaces today's; if not, it goes.

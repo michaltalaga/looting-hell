@@ -12,11 +12,12 @@ import bpy
 import numpy as np
 import oklab
 from bones import bones
+from brush import LINE_TONE, in_tone, lines, lit_tones
 from clothes import bare_feet
 from cut_down import MARGIN, Skin, decimate, read, unfold, upright
 from face import SOCKET
 from for_pixels import HEAD_CUT, HEAD_SIZE, KEYS_A_SECOND, MOST_BONES, SHINES, unwelded
-from forms import Clay, trimmed
+from forms import FAR, Clay, Form, trimmed
 from glb import Glb, GlbWriter
 from manner import FOR_BATTLE, Manner
 from outfit import Injury, Outfit
@@ -24,7 +25,6 @@ from paints import BONE, INSIDE, OLD_BONE, PALETTE, SHINING, SKIN, SKIN_DARK
 from picture import Picture
 from pieces import PIECES, SHOES
 from proportions import grown
-from shade import sky
 from skin import skin
 from stumps import Stump
 from weights import bone_shares
@@ -48,12 +48,10 @@ PAINT = "paint"
 """What the models' materials are called."""
 STEP = 0.009
 """The cells the clay's skin is drawn through, in metres: a third of an art pixel."""
+NEAR = 0.05
+"""How far off its box a form is still looked at for which one a point lies on, in metres."""
 CREASE = 0.0005
 """How soft the border between two shapes' paint is, in metres."""
-SHADED_UNDER = 0.22
-"""What sees less of the sky than this lies in the shade."""
-IN_SHADE = np.array([-0.105, 0.004, -0.018])
-"""How a colour in the shade differs from itself, in Oklab: darker and colder."""
 UNSHADED = SHINING | {INSIDE}
 """The paints that the shade doesn't change."""
 FACES_IT = 0.2
@@ -92,7 +90,7 @@ def write_shapes(figure: Sculpted, stand: Stand, colours: dict[str, str], clips:
             pictures.append(rest.picture)
     if injuries:
         each = [marked(stand, injury, manner) for injury in injuries]
-        marks = modelled(together(each), stand, PALETTE, MARK_TRIANGLES, MARKS_PICTURE, [Clay(mark.forms) for mark in each])
+        marks = modelled(together(each), stand, PALETTE, MARK_TRIANGLES, MARKS_PICTURE, [Clay(mark.forms) for mark in each], manner.shaded)
         fields, starts = marks.mesh.fields(writer), np.cumsum([0, *(count for _, count in marks.pieces)])
         meshes |= {injury: Drawn(fields, marks.mesh.triangles[start : start + count], len(pictures)) for (injury, count), start in zip(marks.pieces, starts)}
         pictures.append(marks.picture)
@@ -133,7 +131,8 @@ def modelled(figure: Sculpted, stand: Stand, colours: dict[str, str], triangles:
     _, shares = bone_shares(clay, cut.points.astype(np.float32), stand.bones, stiff=False)
     joints = np.argsort(-shares, axis=1)[:, :MOST_BONES]
     weights = np.take_along_axis(shares, joints, 1)
-    return Modelled(OnBones(*unwelded(cut, joints, weights / weights.sum(1, keepdims=True))), painted(cut, clay, figure, colours, side, shaded), pieces)
+    normals = clay.outward(cut.points.astype(np.float32)) if shaded else None
+    return Modelled(OnBones(*unwelded(cut, joints, weights / weights.sum(1, keepdims=True), normals)), painted(cut, clay, figure, colours, side, shaded), pieces)
 
 
 def marked(stand: Stand, injury: Injury, manner: Manner) -> Sculpted:
@@ -224,25 +223,46 @@ def cut_skin(lumps: Sequence[Clay], stand: Stand, triangles: int, side: int) -> 
     return read(whole.data)
 
 
-def painted(cut: Skin, clay: Clay, figure: Sculpted, colours: dict[str, str], side: int, shaded: bool) -> np.ndarray:
-    """The skin's picture: at each point the colour of the shape it lies on, or of the last mark there, darker in the shade where that is asked for."""
+def painted(cut: Skin, clay: Clay, figure: Sculpted, colours: dict[str, str], side: int, toned: bool) -> np.ndarray:
+    """The skin's picture: at each point the colour of the shape it lies on, or of the last mark there, in tones by how it lies where that is asked for."""
     picture = Picture(cut, side)
-    points = picture.points.astype(np.float32)
-    paints = np.array([form.paint for form in clay.forms])[clay.shares(points, CREASE).argmax(1)]
+    points, normals = picture.points.astype(np.float32), picture.normals
+    if toned:
+        # The few triangles lie beside the clay: by the clay itself, borders and shade are as smooth as it was sculpted.
+        points = clay.onto(points, times=1)
+        normals = clay.outward(points)
+    away = np.stack([near_to(form, points, NEAR) for form in clay.forms], 1)
+    owners = away.argmin(1)
+    paints = np.array([form.paint for form in clay.forms], object)[owners].astype(f"U{max(map(len, colours))}")
+    strokes = np.zeros(len(points), int)
     for mark in figure.marks:
-        there = mark.form.distance(points) < 0
+        there = near_to(mark.form, points) < 0
         if mark.on:
             there &= np.isin(paints, mark.on)
         if mark.facing:
-            there &= picture.normals @ np.array(mark.facing) > FACES_IT
-        paints = np.where(there, mark.form.paint, paints)
+            there &= normals @ np.array(mark.facing) > FACES_IT
+        if mark.tone:
+            strokes[there] += mark.tone
+        else:
+            paints[there] = mark.form.paint
     names, kinds = np.unique(paints, return_inverse=True)
     lit = np.array([rgb(colours[name]) for name in names])[kinds]
     solid = np.array([SHINES if name in SHINING else 255 for name in names], np.uint8)
-    if shaded:
-        dim = np.array([rgb(colours[name] if name in UNSHADED else hexed(lab(colours[name]) + IN_SHADE)) for name in names])[kinds]
-        lit = np.where((sky(cut, picture.points, picture.normals) < SHADED_UNDER)[:, None], dim, lit)
+    if toned:
+        tone = lit_tones(cut, clay, picture.points, points, normals) + strokes
+        tone[lines(away, owners, paints, clay.forms, figure.pieces or [""] * len(clay.forms))] = LINE_TONE
+        tone[np.isin(paints, list(UNSHADED))] = 0
+        lit = oklab.to_rgb(in_tone(oklab.from_rgb(lit.astype(float)), tone, np.isin(paints, (SKIN, SKIN_DARK))))
     return picture.painted(np.c_[lit, solid[kinds]])
+
+
+def near_to(form: Form, points: np.ndarray, margin: float = 0.0) -> np.ndarray:
+    """How far points are from a form, worked out only for those in its box or this near it; the rest count as far."""
+    found = np.full(len(points), FAR, np.float32)
+    near = ((points > form.low - margin) & (points < form.high + margin)).all(-1)
+    if near.any():
+        found[near] = form.distance(points[near])
+    return found
 
 
 def extras(face: Face, stand: Stand) -> dict:
@@ -256,5 +276,5 @@ def extras(face: Face, stand: Stand) -> dict:
         "side": way(np.array([1.0, 0.0, 0.0])),
         "size": list(face.size),
         "ink": face.ink,
-        **({"white": face.white} if face.white else {}),
+        **{part: colour for part, colour in (("white", face.white), ("iris", face.iris)) if colour},
     }

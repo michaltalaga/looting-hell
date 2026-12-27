@@ -52,9 +52,8 @@ const NOT_MADE = nothing("No model yet: generate it.");
 
 /** The dressed figure that shows how big things are: one whose arms hang at its sides, with nothing in its hands, in either version. */
 const SCALE_FIGURE = "drummer";
-/** Where the models of what is held are, and those of the same things for the pixel looks. */
-const HELD = "/wardrobe/held/";
-const HELD_IN_PIXELS = "/trial/dressed/sculpted/held/";
+/** Where the models of what is held are. */
+const HELD = "/models/wardrobe/held/";
 /** What a model for pixel art calls the body itself, among the pieces it is made of. */
 const BODY_PIECE = "body";
 const MAKING = "Making it in pixel art…";
@@ -84,14 +83,14 @@ function figureInPixels(record: JsonObject, shown: Figure, pixels: PixelFigures)
   if (creature) return { figures: [{ ...figureInGame(creature), part: BODY_PART, label: shown.label }], notes: [] };
   const { model, making, failed } = pixels.modelOf(idOf(record), outfitOf(record, shown));
   return {
-    figures: [model ? sculptedAs(shown, model) : shown],
+    figures: [model ? sculptedAs(shown, model, pixels.held) : shown],
     ...(making === undefined ? {} : { making: making || MAKING }),
     notes: failed === undefined ? [] : [`It couldn't be made in pixel art as it is now: ${failed}`],
   };
 }
 
-/** A dressed figure in one model sculpted for pixel art, with what it holds as sculpted for it too. */
-function sculptedAs({ model: body, part, worn = [], attached = [], moves = [], label }: Figure, model: string): Figure {
+/** A dressed figure in one model sculpted for pixel art, with what it holds from the folder of the same things sculpted for it too. */
+function sculptedAs({ model: body, part, worn = [], attached = [], moves = [], label }: Figure, model: string, heldIn: string): Figure {
   const pieces = Object.fromEntries([[BODY_PIECE, part], ...worn.map((piece) => [pieceOf(piece.model), piece.part])]) as Record<string, string | undefined>;
   return {
     model,
@@ -99,7 +98,7 @@ function sculptedAs({ model: body, part, worn = [], attached = [], moves = [], l
     show: [WHOLE],
     body,
     pieces,
-    attached: attached.map((held) => ({ ...held, model: held.model.replace(HELD, HELD_IN_PIXELS) })),
+    attached: attached.map((held) => ({ ...held, model: held.model.replace(HELD, heldIn) })),
     // Its clips are named after the moves they show.
     moves: moves.map((move) => ({ ...move, clip: move.id })),
     label,

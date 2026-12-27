@@ -158,8 +158,10 @@ describe("a figure's and a warband's page", () => {
     expect(bandOf(never).clear).toBeUndefined();
     const scene = figureScene(anew, viewOf("figures", "matriarch"));
     const [clear] = scene.alsoAs!.clear!().figures;
-    // Dressed and held as in pixel art, so each thing on it is found and changed there too.
-    expect({ ...clear, model: null }).toEqual({ ...scene.pixelArt![0], model: null });
+    // Dressed as in pixel art, so each thing on it is found and changed there too, and what it holds was made anew as well.
+    const [usual] = scene.pixelArt!;
+    expect({ ...clear, model: null, attached: null }).toEqual({ ...usual, model: null, attached: null });
+    expect(clear!.attached).toEqual(usual!.attached!.map((held) => ({ ...held, model: held.model.replace("/sculpted/", "/clear/") })));
     expect(figureScene(never, viewOf("figures", "newcomer")).alsoAs!.clear).toBeUndefined();
   });
 

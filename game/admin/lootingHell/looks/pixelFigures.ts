@@ -15,8 +15,8 @@ export const FOR_BATTLE: PixelManner = { drafts: "pixel-drafts", inGame: "/model
 export const CLEAR: PixelManner = { drafts: "clear-drafts", inGame: "/models/trial/dressed/clear" };
 /** The note of what each of the game's own was made from, the same for a figure in every manner, as they are made together. */
 export const IN_GAME_MADE_FROM = `${FOR_BATTLE.inGame}/made.json`;
-/** A model takes seconds. When one takes longer than this, in milliseconds, what the tool says tells why, such as that it is being downloaded. */
-const USUAL_MS = 12_000;
+/** A model takes seconds, a clearer one some twenty. When one takes longer than this, in milliseconds, what the tool says tells why, such as that it is being downloaded. */
+const USUAL_MS = 40_000;
 
 /** How the model of a figure for pixel art stands. */
 export interface PixelModel {
@@ -30,6 +30,8 @@ export interface PixelModel {
 
 /** The models of dressed figures for pixel art, each sculpted whole for what the figure has on, so that one dressed otherwise needs another. */
 export interface PixelFigures {
+  /** The folder of what they hold, made in the same manner. */
+  readonly held: string;
   /** The model of the figure of this id as it is dressed now. One that isn't there yet is made, and those who listen are told once it is. */
   modelOf(figureId: string, outfit: Outfit): PixelModel;
   onChange(listener: () => void): () => void;
@@ -50,6 +52,7 @@ export class MadePixelFigures implements PixelFigures {
   private readonly manner: PixelManner;
   private readonly files: MadeFiles;
   private readonly inGame: ReadonlyMap<string, Json>;
+  readonly held: string;
   private readonly now: () => number;
   private drafts: Map<string, Json> = new Map();
   /** The model each figure was last shown as. */
@@ -65,6 +68,7 @@ export class MadePixelFigures implements PixelFigures {
     this.manner = manner;
     this.files = files;
     this.inGame = inGame;
+    this.held = `${manner.inGame}/held/`;
     this.now = now;
   }
 

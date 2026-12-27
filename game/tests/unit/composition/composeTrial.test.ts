@@ -111,13 +111,15 @@ describe("the trial battle", () => {
     for (const kind of KINDS) expect(TRIAL_FIGURES.pixel(kind) === TRIAL_FIGURES.pixelByScript(kind), kind).toBe(!sculpted.includes(kind));
   });
 
-  it("draws Mad Meg's band as sculpted anew in the look for that, holding what they hold in pixel art, and everybody else as pixel art does", () => {
+  it("draws Mad Meg's band as sculpted anew in the look for that, what they hold too, in the same hands, and everybody else as pixel art does", () => {
+    const heldBy = ({ held }: FighterFigure) => held.map((thing) => ({ ...thing, model: thing.model.split("/").at(-1) }));
     const band = LOOTING_HELL.warbandTypes.find(({ id }) => id === "mad-megs-mob")!.recruits.map(({ figure }) => figure!);
     expect(band.length).toBeGreaterThan(0);
     for (const kind of [...KINDS, ...band]) {
       const [anew, before] = [TRIAL_FIGURES.clear(kind)!, TRIAL_FIGURES.pixel(kind)!];
       expect(anew.body !== before.body, kind).toBe(band.includes(kind));
-      expect(anew.held, kind).toEqual(before.held);
+      expect(heldBy(anew), kind).toEqual(heldBy(before));
+      for (const [index, { model }] of anew.held.entries()) expect(model !== before.held[index]!.model, kind).toBe(band.includes(kind));
     }
   });
 
