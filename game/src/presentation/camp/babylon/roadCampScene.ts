@@ -7,6 +7,7 @@ import type { Corners, Point } from "../../dom/board/missionBoardView";
 import { isWithin } from "../../dom/board/perspective";
 import { hearHeldKeys, HeldKeys, SHOWS_MORE } from "../../dom/cameraKeys";
 import { el } from "../../dom/elements";
+import { levelPips } from "../../dom/levelPips";
 import { isSameTarget } from "../campScene";
 import type { CampListener, Steered } from "../campMoments";
 import type { FramePace } from "../framePace";
@@ -489,7 +490,7 @@ class RoadCampScene implements CampScene {
       const height = plan.heightAt(plot);
       const button = this.pickable(`building ${building.id}`, { kind: "building", id: building.id }, "camp-plate", building.name, pointAt(plot, height), RING.building * plot.scale, { "data-plot": building.id, "data-focus": `plot:${building.id}` });
       button.className = `camp-plate status-${building.status}`;
-      button.replaceChildren(el("span", { className: "plate" }, building.name, building.level > 0 && el("span", { className: "pips" }, ...Array.from({ length: building.maxLevel }, (_, index) => el("span", { className: index < building.level ? "pip pip-on" : "pip" })))));
+      button.replaceChildren(el("span", { className: "plate" }, building.name, building.level > 0 && levelPips(building.level, building.maxLevel)));
       this.overlay.lay(button, pointAt(plot, height), 0);
     }
   }

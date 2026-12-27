@@ -2,6 +2,7 @@ import type { RandomSource } from "../../domain/ports/randomSource";
 import type { BoardScreenModel, CampScreenModel, RosterRowModel } from "../../application/view/viewModel";
 import type { LaidBoard, MissionBoardView, Point } from "../dom/board/missionBoardView";
 import { PICKED } from "../dom/clicks";
+import { closeButton } from "../dom/closeButton";
 import type { Emit } from "../dom/elements";
 import { ARROW_ICON, actionButton, el, icon } from "../dom/elements";
 import { campCard } from "./campCards";
@@ -301,7 +302,7 @@ export class CampScreen {
     this.element.setAttribute("aria-label", model.homeName);
     const parts = [
       this.isStoodIn ? this.toMissions(model) : this.parts.hint?.element,
-      card ? el("aside", { className: "camp-card-slot", attrs: { "aria-label": "Chosen" } }, card, this.closeButton()) : null,
+      card ? el("aside", { className: "camp-card-slot", attrs: { "aria-label": "Chosen" } }, card, closeButton(() => this.select(null))) : null,
     ];
     this.hud.replaceChildren(...parts.filter((part) => part != null));
   }
@@ -311,10 +312,6 @@ export class CampScreen {
     const button = actionButton(model.toMissions, this.emit, "onward", "camp-to-missions");
     button.append(icon(ARROW_ICON, 18));
     return button;
-  }
-
-  private closeButton(): HTMLButtonElement {
-    return el("button", { className: "camp-card-close", attrs: { type: "button", "aria-label": "Close" }, onClick: () => this.select(null) }, "×");
   }
 }
 

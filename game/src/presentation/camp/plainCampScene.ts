@@ -1,4 +1,5 @@
 import { el } from "../dom/elements";
+import { levelPips } from "../dom/levelPips";
 import { keepAllInSight } from "./allInSight";
 import type { AllInSight } from "./allInSight";
 import { isSameTarget } from "./campScene";
@@ -83,7 +84,7 @@ function buildingButton({ id, name, kindName, status, level, maxLevel, levelLabe
     { className: `card plain-building status-${status}`, attrs: { type: "button", "data-plot": id, "data-focus": `plot:${id}`, "aria-label": name }, onClick: press },
     el("span", { className: "plain-name heading" }, name),
     el("span", { className: "muted small" }, kindName),
-    el("span", { className: "pips", attrs: { "aria-hidden": "true" } }, ...Array.from({ length: maxLevel }, (_, index) => el("span", { className: index < level ? "pip pip-on" : "pip" }))),
+    levelPips(level, maxLevel),
     el("span", { className: "plain-state small" }, levelLabel),
   );
 }
