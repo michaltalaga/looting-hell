@@ -1,12 +1,12 @@
 # Looting Hell
 
-An original browser skirmish game in a dark-fantasy ruined city: a shared city campaign where warbands fight over loot, with live 1v1 tactical battles in 3D.
+An original browser skirmish game of the 1500s: a warband of common people camps on the road to the gate of Hell and goes in to loot it, in turn-based battles on hexes, in 3D or pixel art. For one player for now.
 
 ## game
 
-The game itself. For now it holds the strategic layer, the loop between fights: camp, muster, battle, aftermath, with looting Hell as the first theme. Battles are simulated until the 3D battle view sends real battle reports. The design is in `docs/design/strategic-layer.md`.
+The game itself: the camp, where the band is hired, healed and housed; the missions board and picking who goes; the battle; and what became of everybody after it. How each is meant to be is in `docs/design/`, such as `camps.md`, `strategic-layer.md` and `hex-battle.md`.
 
-The code follows `CLAUDE.md`: the domain and rules know nothing of the browser, every rule and service is a provider wired in `src/composition/composeGame.ts`, home effects and post-battle steps are hooks, and every change is announced as an event.
+The code follows `CLAUDE.md`: the domain and rules know nothing of the browser, every rule and service is a provider wired in `src/composition/`, and every change is announced as an event.
 
 ```sh
 cd game
@@ -32,11 +32,10 @@ All Cloudflare settings are code in `game/wrangler.jsonc` and `game/wrangler.bui
 
 ## Templates
 
-The working rules, Claude Code hooks, lint and format settings, GitHub workflows and the Cloudflare deploy setup come from two Copier templates: [project-template](https://github.com/michaltalaga/project-template), and [cloudflare-app-template](https://github.com/michaltalaga/cloudflare-app-template) layered on top. Pull in their changes with:
+The working rules, Claude Code hooks, lint and format settings, GitHub workflows and the Cloudflare deploy setup come from Copier templates: [project-template](https://github.com/michaltalaga/project-template), with [cloudflare-app-template](https://github.com/michaltalaga/cloudflare-app-template) and [taiverns-client-app-template](https://github.com/michaltalaga/taiverns-client-app-template) layered on top. Pull in the changes of all three with:
 
 ```sh
-uvx copier update                                                  # project-template
-uvx copier update --answers-file .copier-answers.cloudflare.yml   # cloudflare-app-template
+node scripts/update-templates.ts
 ```
 
 ## prototypes/scene-test

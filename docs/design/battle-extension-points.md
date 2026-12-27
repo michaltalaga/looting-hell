@@ -1,6 +1,6 @@
 # Battle extension points: design notes
 
-Status: brainstorm, 14 December 2026. Nothing here is implemented yet. Companion to [strategic-layer.md](strategic-layer.md).
+Status: brainstorm, 14 December 2026, before the battle was built. The battle there is, and what of it is swappable, is in [hex-battle.md](hex-battle.md); abilities do nothing in it yet. Companion to [strategic-layer.md](strategic-layer.md).
 
 This note covers how abilities and outside effects get into a battle without the battle engine knowing what they are, and how the battlefield's geometry is kept abstract. As in the strategic note, **Decisions** were made by the project owner and **Proposed design** hasn't been confirmed.
 

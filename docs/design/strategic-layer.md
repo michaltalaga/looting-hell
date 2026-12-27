@@ -1,6 +1,6 @@
 # Strategic layer: design notes
 
-Status: brainstorm, 14 December 2026. Nothing here is implemented yet. How abilities enter a battle, and how the battlefield's geometry stays abstract, is in [battle-extension-points.md](battle-extension-points.md). The first theme, looting Hell, is in [setting-looting-hell.md](setting-looting-hell.md).
+Status: sections 1 to 3 are the brainstorm of 14 December 2026, before anything was built; most of 3 is in the game since, some of it otherwise. Sections 4 and 5 say what was decided later and is in the game. How abilities enter a battle, and how the battlefield's geometry stays abstract, is in [battle-extension-points.md](battle-extension-points.md). The first theme, looting Hell, is in [setting-looting-hell.md](setting-looting-hell.md).
 
 This note separates three kinds of content. **Decisions** were made by the project owner. **Proposed design** is a suggestion that hasn't been confirmed. **Deferred** collects ideas for later that nobody has decided on.
 
@@ -109,7 +109,7 @@ A forge, a blessing and a weapons bay can all produce the same effect.
 
 The MVP of this design is in `game/`. Two open questions have provisional answers there, each a provider that can be swapped: unpaid upkeep lowers the most expensive improvement until the rest can be paid, and each theme has one currency.
 
-## 4. Deferred: the shared city
+### 3.8 Deferred: the shared city
 
 These are ideas from the brainstorm, not decisions.
 
@@ -120,7 +120,7 @@ These are ideas from the brainstorm, not decisions.
 - **Fighting the city.** A computer-run opponent for when no human opponent is around. It still produces a battle report.
 - **The campaign is one consumer of battle reports.** Playing with no campaign means plugging in a consumer that does nothing. Several cities, or a private city for a group of friends, could run from the same battles.
 
-## 5. Open questions
+### 3.9 Questions open then
 
 - Which plain roster changes exist. Everything else is an ability.
 - The exact fields of the battle report, to be agreed with the battle session.
