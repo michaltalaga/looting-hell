@@ -1,9 +1,9 @@
 import type { PointerPlace } from "./dragging";
 
 /** How far a press may move and still count as a click rather than a drag, in pixels. */
-const CLICK_SLOP = 6;
+export const CLICK_SLOP = 6;
 /** The one button of a mouse that picks things: the others only look round. A finger counts as it. */
-const MAIN_BUTTON = 0;
+export const MAIN_BUTTON = 0;
 
 /** Calls back for each press on the element that didn't drag, as a drag moves the camera there; neither a second finger, wherever it lands, nor another button of the mouse ever clicks. */
 export function listenForClicks(element: HTMLElement, onClick: (event: PointerEvent) => void): void {
