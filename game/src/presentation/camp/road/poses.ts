@@ -76,6 +76,7 @@ export const POSES: Readonly<Record<Doing, Pose>> = {
   knock: handsFull("knock"),
   "hang-up": handsFull("hang-up"),
   count: handsFull("count"),
+  "keep-watch": handsFull("keep-watch"),
   lie: handsFull("lie", BED),
 };
 

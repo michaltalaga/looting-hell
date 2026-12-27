@@ -92,6 +92,16 @@ describe.each(LOOTING_HELL.warbandTypes)("going up to things in $id's camp", ({ 
     expect(lost.map(({ who }) => who)).toEqual([]);
   });
 
+  it("comes as near to everybody in one push of the wheel, stopping short of what would hide them", () => {
+    const lost = everybody().filter(({ chest }) => {
+      stage.camera.goTo(COMING_IN);
+      stage.camera.nearer(NOTCHES.all, chest);
+      arrive();
+      return stage.camera.bound.away > NEAR || !isInPicture(chest);
+    });
+    expect(lost.map(({ who }) => who)).toEqual([]);
+  });
+
   it("turns round somebody only as far as they are seen from, never up over a roof where they are lost", () => {
     const lost = everybody().filter(({ chest }) =>
       [-1, 1].some((side) => {

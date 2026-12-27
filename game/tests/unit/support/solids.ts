@@ -69,6 +69,16 @@ export function shared(one: Solid, other: Solid): number {
   return count;
 }
 
+/** What of something is further than this from all of these spots, in metres. */
+export function awayFrom(solid: Solid, spots: readonly Vector3[], far: number): Solid {
+  return new Set([...solid].filter((cube) => {
+    const [column, high] = [Math.floor(cube / HIGHEST), (cube % HIGHEST) - 8];
+    const z = column % (2 * FURTHEST);
+    POINT.set((column - z) / (2 * FURTHEST) - FURTHEST, high, z - FURTHEST).addInPlaceFromFloats(0.5, 0.5, 0.5).scaleInPlace(CUBE);
+    return spots.every((spot) => Vector3.Distance(spot, POINT) > far);
+  }));
+}
+
 /** Points all over the faces of these meshes, as they are placed: at every place, where one stands in several. */
 export function surfaceOf(meshes: readonly AbstractMesh[], placesOf: (mesh: AbstractMesh) => readonly Matrix[] = everyPlaceOf): readonly number[] {
   return meshes.flatMap((mesh) => {

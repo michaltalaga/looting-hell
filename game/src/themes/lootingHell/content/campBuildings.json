@@ -40,8 +40,9 @@
         "turn": -15,
         "doing": "stand",
         "round": [
+          { "x": 0.76, "out": 0.74, "turn": 0, "doing": "keep-watch", "up": { "x": -0.128, "out": 2.104, "turn": 174, "rungs": 14 }, "levels": [1] },
+          { "x": 0.9, "out": 0.8, "turn": 0, "doing": "keep-watch", "up": { "x": 0.393, "out": 2.58, "turn": 183, "rungs": 20 }, "levels": [2] },
           { "x": 3.0, "out": 2.2, "turn": 75, "doing": "look-out" },
-          { "x": 0.2, "out": 3.2, "turn": 0, "doing": "stand" },
           { "x": -0.6, "out": 4.0, "turn": -50, "doing": "look-out" }
         ]
       }

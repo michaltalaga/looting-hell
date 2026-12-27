@@ -15,6 +15,7 @@ import { CEMETERY_GATE, MARKERS } from "../../../src/presentation/camp/road/ceme
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { groundUnderfoot } from "../../../src/presentation/camp/babylon/roadLand";
 import type { RoadPlan } from "../../../src/presentation/camp/road/roadPlan";
+import { butForHandsAndFeet, onLadder } from "./aloft";
 import { handsIn, TOOL_AT_WORK, Workplaces } from "./atWork";
 import type { Present } from "./overlaps";
 import { Overlaps, present } from "./overlaps";
@@ -89,8 +90,9 @@ export class CampWatch {
       const isAtIt = mover.one.left && clipOf(mover.one) === mover.one.left.clip;
       const work = this.workplaces.workOf(mover.one);
       const { held, ...bare } = mover;
-      const looked = held && !(work && TOOL_AT_WORK.has(work)) ? mover : bare;
-      if (isOnTheirFeet(mover.one)) this.overlaps.look(`${when} at ${x}, ${z}`, [looked], [...standing, ...(isAtIt ? [] : left)], () => handsIn(work));
+      // Nor is what somebody leans against a ladder clear of it.
+      const looked = held && !(work && TOOL_AT_WORK.has(work)) && !mover.one.loft ? mover : bare;
+      if (isOnTheirFeet(mover.one)) this.overlaps.look(`${when} at ${x}, ${z}`, [butForHandsAndFeet(looked, mover.one, this.stage.band)], [...standing, ...(isAtIt ? [] : left)], () => handsIn(work) + onLadder(clipOf(mover.one)));
     }
   }
 

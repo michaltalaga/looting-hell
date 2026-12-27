@@ -4,6 +4,7 @@ import type { Standing } from "../road/ground";
 import type { Doing } from "../road/gathering";
 import type { Pose } from "../road/poses";
 import { POSES } from "../road/poses";
+import { playedBackwards } from "./performer";
 import type { Act, Stance } from "./performer";
 import { between, standing } from "./walking";
 
@@ -42,7 +43,7 @@ export function standsUp(from: Stance, to: Standing): Act {
 }
 
 /** Comes from where they stand to a place near the ground, laying down what they hold. */
-export const goesDown = (from: Standing, to: Stance): Act => backwards(standsUp(to, from));
+export const goesDown = (from: Standing, to: Stance): Act => playedBackwards(standsUp(to, from));
 
 /** Sits up in a bed this high, swings their legs over its edge and stands up in a place beside it. */
 export function getsOutOf(bed: Standing, side: Side, to: Standing, raised = POSES.lie.raised): readonly Act[] {
@@ -61,9 +62,4 @@ export function getsOutOf(bed: Standing, side: Side, to: Standing, raised = POSE
 }
 
 /** Sits down on a bed's edge, having come to stand before it, and lies down in it. */
-export const getsInto = (bed: Standing, side: Side, from: Standing): readonly Act[] => getsOutOf(bed, side, from).toReversed().map(backwards);
-
-/** The same from its end to its start. */
-function backwards({ lasts, at }: Act): Act {
-  return { lasts, at: (seconds) => at(lasts - seconds) };
-}
+export const getsInto = (bed: Standing, side: Side, from: Standing): readonly Act[] => getsOutOf(bed, side, from).toReversed().map(playedBackwards);

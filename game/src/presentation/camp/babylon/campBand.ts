@@ -31,6 +31,7 @@ import { movesIn, OWN_CLIPS, plainly, POSES, poseShown } from "../road/poses";
 import type { Borne } from "../onFoot/bearing";
 import { MARKERS_WALKS } from "../onFoot/bearing";
 import { BEARERS_WALKS } from "../onFoot/carrying";
+import { LADDER_MOVES } from "../onFoot/ladders";
 import { armSwingOf } from "../onFoot/ownWalk";
 import type { Left, Stance } from "../onFoot/performer";
 import type { CampDress } from "./campDrawing";
@@ -74,6 +75,8 @@ export interface CastMember {
   readonly putDown?: Standing & { readonly height: number; readonly share: number };
   /** Where they left what they hold: it is there now, not in their hands. */
   readonly left?: Left & { readonly height: number };
+  /** The ladder they are on, or whose loft they are on. */
+  readonly loft?: Stance["loft"];
   /** Where what they bear stands upright, and how far it is on its way there from their hands, from 0 to 1. */
   readonly setUp?: Standing & { readonly height: number; readonly share: number };
 }
@@ -457,8 +460,8 @@ export class CampBand implements BandDrawn {
 /** Where somebody is who stands, sits or lies where they are said to. */
 const onTheGround = ({ x, z, turn, height, pose }: Pick<CastMember, "x" | "z" | "turn" | "height" | "pose">): Matrix => Matrix.RotationY(turnOf(turn)).multiply(Matrix.Translation(x, height + pose.raised, z));
 
-/** What a pose is a move of: held still, a clip is another move than played. */
-const moveIn = ({ clip, at }: Pose): string => `${clip} ${at === undefined ? "played" : "held"}`;
+/** What a pose is a move of: held still, a clip is another move than played, and those on a ladder are made to go on from each other, so they are one. */
+const moveIn = ({ clip, at }: Pose): string => (LADDER_MOVES.includes(clip) ? "climbing" : `${clip} ${at === undefined ? "played" : "held"}`);
 
 /** Where a thing made upright is once it lies on the ground on its side; mirrored, as whatever hangs from a figure's bones is. */
 function lying({ corners }: HeldModel, { x, z, turn, height }: Standing & { readonly height: number }): Matrix {

@@ -8,7 +8,7 @@ import { layRoad } from "../../../../src/presentation/camp/road/roadPlan";
 import { LOOK, YARD } from "./campFixtures";
 
 const plan = layRoad([{ id: "smithy", heals: false }, { id: "healer", heals: true }]);
-const standing = (...levels: readonly (readonly [id: string, level: number])[]): readonly LivelyPlace[] => levels.map(([id, level]) => ({ plot: plan.plots.find((plot) => plot.id === id)!, level, life: LOOK.lifeAt(id) }));
+const standing = (...levels: readonly (readonly [id: string, level: number])[]): readonly LivelyPlace[] => levels.map(([id, level]) => ({ plot: plan.plots.find((plot) => plot.id === id)!, level, life: LOOK.lifeAt(id), isWhole: true }));
 const ALWAYS = ["porter", "priest", "undertaker"];
 
 /** Who of the villagers is where, with these buildings, this many wounded and this many dead. */
@@ -51,9 +51,22 @@ describe("the villagers about the camp", () => {
     expect(round(about([]), "porter")).toEqual(["drink"]);
     expect(round(about(standing(["smithy", 1])), "smith")).toEqual(["nod"]);
     const { plot } = standing(["smithy", 1])[0]!;
-    const [stop] = about([{ plot, level: 1, life: LOOK.lifeAt("smithy") }]).at("smith").round!;
+    const [stop] = about([{ plot, level: 1, life: LOOK.lifeAt("smithy"), isWhole: true }]).at("smith").round!;
     expect(Math.hypot(stop!.x - plot.x, stop!.z - plot.z)).toBeCloseTo(Math.hypot(3, 2) * plot.scale);
     expect(round(about([], { dead: 1 }), "undertaker")).toEqual([]);
+  });
+
+  it("climb a ladder to a place on their building's loft, but not while anything is built or torn down there", () => {
+    const [smithy] = standing(["smithy", 1]) as [LivelyPlace];
+    const [keeper] = smithy.life.keepers!;
+    const up = { x: 1, out: 2, turn: 180, rungs: 14 };
+    const life = { ...smithy.life, keepers: [{ ...keeper!, round: [{ x: 0, out: 1, turn: 0, doing: "keep-watch" as const, up }] }] };
+    const round = (isWhole: boolean) => about([{ ...smithy, life, isWhole }]).at("smith").round!;
+    const [stop] = round(true);
+    const { plot } = smithy;
+    expect(stop).toMatchObject({ doing: "keep-watch", up: { rungs: 14, scale: plot.scale } });
+    expect(Math.hypot(stop!.up!.x - plot.x, stop!.up!.z - plot.z)).toBeCloseTo(Math.hypot(up.x, up.out) * plot.scale);
+    expect(round(false)).toEqual([]);
   });
 
   it("look after all of the wounded and see to their own work by turns", () => {
