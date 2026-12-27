@@ -400,14 +400,14 @@ export class TacticsScreen implements TacticalView {
     this.pickedBefore = null;
   }
 
-  /** Escape closes a fighter's card. Tab chooses the next fighter, with Shift the one before, and Ctrl and A picks everybody; any other key with Ctrl is the browser's. Page Up and Page Down turn to the floor above and below. Space stops time and has it go on while nobody fights; in a fight, Space or Enter ends the activation of the fighter acting. */
+  /** Escape closes a fighter's card, or else calls off what was ordered ahead. Tab chooses the next fighter, with Shift the one before, and Ctrl and A picks everybody; any other key with Ctrl is the browser's. Page Up and Page Down turn to the floor above and below. Space stops time and has it go on while nobody fights; in a fight, Space or Enter ends the activation of the fighter acting. */
   private key({ code, shift, ctrl }: KeyPress): boolean {
     if (ctrl && code !== "KeyA") return false;
     if (ctrl || code === "Tab") {
       if (!this.opening && !this.ending) this.emit(ctrl ? { type: "pickEverybody" } : { type: "nextFighter", back: shift });
       return true;
     }
-    if (code === "Escape") return this.details.close();
+    if (code === "Escape") return this.details.close() || this.callOff();
     if (code === "PageUp" || code === "PageDown") return this.turnStorey(code === "PageUp" ? 1 : -1);
     if (code !== "Enter" && code !== "Space") return false;
     const battle = this.scene?.battle;
@@ -417,6 +417,13 @@ export class TacticsScreen implements TacticalView {
     }
     this.emit({ type: "endActivation" });
     return true;
+  }
+
+  /** Calls off what was ordered ahead; false if nothing was. */
+  private callOff(): boolean {
+    const isOrderedAhead = this.scene?.battle.isOrderedAhead ?? false;
+    if (isOrderedAhead) this.emit({ type: "callOff" });
+    return isOrderedAhead;
   }
 
   /** Turns to the next storey up or down that a house has, or to the roofs, where there are any. */

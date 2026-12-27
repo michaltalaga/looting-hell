@@ -49,6 +49,11 @@ describe("whether somebody can set out among others on their way", () => {
     expect(passesClear(walker, [{ at: at(0, 1.2), route: [at(0, 2.4), at(0, 3.6)] }])).toBe(true);
   });
 
+  it("can right above or below the others, on another floor of a house", () => {
+    const upstairs = (z: number): Point => ({ x: 0, z, y: 2.6 });
+    expect(passesClear(walker, [{ at: upstairs(2.4), route: [upstairs(0)] }])).toBe(true);
+  });
+
   it("can't where they would meet, or pass too near, be it only at the very end", () => {
     expect(passesClear(walker, [{ at: at(0, 2.4), route: [at(0, 0)] }])).toBe(false);
     expect(passesClear(walker, [{ at: at(1.2, 1.2), route: [at(-1.2, 1.2)] }])).toBe(false);

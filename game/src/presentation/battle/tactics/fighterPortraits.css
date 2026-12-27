@@ -1,4 +1,4 @@
-/* Fighters as small portraits, four side by side: who is picked in gold, or of the enemies who acts in red, who has acted dimmed, who has fallen in greys. */
+/* Fighters as small portraits, four side by side: who is picked in gold, or of the enemies who acts in red, who has orders that wait in broken gold, who has acted dimmed, who has fallen in greys. */
 .portraits {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -44,6 +44,10 @@
 .tactics-chip.chosen .portrait {
   border-color: var(--gold);
   box-shadow: 0 0 8px rgba(230, 192, 106, 0.55);
+}
+.tactics-chip.standing-ordered .portrait {
+  border-style: dashed;
+  border-color: var(--gold);
 }
 .side-panel.enemies {
   border-top-color: var(--ember);

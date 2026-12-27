@@ -468,7 +468,6 @@ describe("a turn-based battle from the muster", () => {
     battle.handle({ type: "nextFighter" });
     expect(acting()).toBe(ids[1]);
     battle.handle({ type: "endActivation" });
-    battle.handle({ type: "nextFighter" });
     expect(acting()).toBeUndefined();
     settle(battle);
     const [before, after] = [ready().filter((id) => ids.indexOf(id) < 1).at(-1), ready().find((id) => ids.indexOf(id) > 1)];

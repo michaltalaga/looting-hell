@@ -12,7 +12,10 @@ import type { BattleHistoryModel } from "./battleHistory";
 import type { TacticalIntent } from "./tacticalIntent";
 
 /** Where a fighter is in the battle. */
-export type FighterStanding = "unaware" | "waiting" | "underWay" | "ready" | "acting" | "spent" | "down" | "stood" | "fled";
+export type FighterStanding = "unaware" | "waiting" | "underWay" | "ready" | "acting" | "ordered" | "spent" | "down" | "stood" | "fled";
+
+/** Why what the player ordered ahead is called off: something happened that they couldn't have reckoned with. */
+export type CalledOff = "sighted" | "joined" | "struck" | "fallen" | "hindered";
 
 /** One of the player's fighters, or of the enemies they see, as the panels show it. */
 export interface TacticalFighterCard {
@@ -72,6 +75,10 @@ export interface TacticalViewModel {
 /** What the panels are drawn from: the battle, the player's side and what it sees, and what the screen holds. */
 export interface TacticalSnapshot {
   readonly state: TacticalState;
+  /** The battle as the player can expect it to stand once those on the way have arrived and what they ordered is done, whose acting fighter they give orders to; as it is, where nothing is different by then. */
+  readonly outlook?: TacticalState;
+  /** Those of the player's fighters with orders that wait for their moment. */
+  readonly ordered?: ReadonlySet<BattleFighterId>;
   readonly sideId: SideId;
   readonly seen: ReadonlySet<BattleFighterId>;
   /** Those of the player's fighters who go where they point next, while they walk about freely. */
@@ -82,9 +89,11 @@ export interface TacticalSnapshot {
   readonly awaitsOrder?: boolean;
   /** Whether enemies seen before are out of sight now, and the board marks where they were. */
   readonly lostSight?: boolean;
-  /** Whether fighters are still walking or striking. */
+  /** Whether fighters are still walking or striking who have to be waited for. */
   readonly busy: boolean;
-  /** Cells the player's fighter acting may still walk. */
+  /** Whether the player has seen that the enemy has no turn left this round, so that their own needn't wait for each other. */
+  readonly goesAlongside?: boolean;
+  /** Cells the player's fighter acting, or chosen to act next, may still walk. */
   readonly stepsLeft: number;
   readonly kinds: readonly FighterKinds[];
   readonly notice: string | null;
@@ -105,6 +114,7 @@ const STATUS: Readonly<Record<FighterStanding, string>> = {
   underWay: "On the way",
   ready: "Ready",
   acting: "Acting",
+  ordered: "Has orders",
   spent: "Has acted",
   down: "Down",
   stood: "Stood to the end",
@@ -132,7 +142,7 @@ export function tacticalModel(snapshot: TacticalSnapshot): TacticalViewModel {
     pickEverybody: state.phase === "walking" ? pickEverybody(snapshot) : null,
     enemies: enemies.map((fighter) => card(fighter, snapshot)),
     enemiesLabel: enemies.length === 0 ? "No enemy in sight" : `${enemies.length} ${enemies.length === 1 ? "enemy" : "enemies"} in sight`,
-    actions: actions(snapshot, yourTurn),
+    actions: actions(snapshot),
     retreat: state.phase !== "over" ? { label: "Retreat", intent: { type: "retreat" }, enabled: true, reason: null } : null,
     endByHand: snapshot.endByHand ?? null,
     hint: hint(snapshot, yourTurn),
@@ -180,8 +190,10 @@ function strikeLine(strike: StrikeRolled, { state }: TacticalSnapshot): string {
 
 function card(fighter: BattleFighter, snapshot: TacticalSnapshot): TacticalFighterCard {
   const standing = standingOf(fighter, snapshot);
+  const { outlook = snapshot.state } = snapshot;
   const isOwn = fighter.sideId === snapshot.sideId;
-  const choosable = isOwn && (standing === "waiting" || standing === "underWay" || standing === "ready" || standing === "acting");
+  // Once everybody has acted or has their orders, the next round can be begun with anybody.
+  const choosable = isOwn && (standing === "waiting" || standing === "underWay" || standing === "ready" || standing === "acting" || standing === "ordered" || (standing === "spent" && !outlook.spent.includes(fighter.id)));
   return {
     id: fighter.id,
     name: fighter.name,
@@ -196,12 +208,14 @@ function card(fighter: BattleFighter, snapshot: TacticalSnapshot): TacticalFight
   };
 }
 
-function standingOf(fighter: BattleFighter, { state }: TacticalSnapshot): FighterStanding {
+function standingOf(fighter: BattleFighter, { state, outlook = state, ordered, sideId }: TacticalSnapshot): FighterStanding {
   if (!isStanding(fighter)) return "down";
   if (state.phase !== "over" && state.unaware.includes(fighter.id)) return "unaware";
   if (state.phase === "walking") return fighter.route.length > 0 ? "underWay" : "waiting";
   if (state.phase === "over") return state.retreated === fighter.sideId ? "fled" : "stood";
-  if (state.activation?.fighterId === fighter.id) return "acting";
+  if ((fighter.sideId === sideId ? outlook : state).activation?.fighterId === fighter.id) return "acting";
+  if (fighter.route.length > 0) return "underWay";
+  if (ordered?.has(fighter.id)) return "ordered";
   return state.spent.includes(fighter.id) ? "spent" : "ready";
 }
 
@@ -219,22 +233,31 @@ function pickEverybody({ state, sideId, picked }: TacticalSnapshot): TacticalAct
   return { label: "Pick all", intent: { type: "pickEverybody" }, enabled: !isEverybody, reason: isEverybody ? "Everybody is picked." : null };
 }
 
-function actions({ state, busy, paused }: TacticalSnapshot, yourTurn: boolean): TacticalAction[] {
+function actions({ state, outlook = state, paused }: TacticalSnapshot): TacticalAction[] {
   if (state.phase === "walking") return [{ label: paused ? "Go on" : "Pause", intent: { type: "pause", paused: !paused }, enabled: true, reason: null }];
   if (state.phase === "fighting") {
-    const acting = yourTurn && state.activation !== null;
-    return [{ label: "End activation", intent: { type: "endActivation" }, enabled: acting && !busy, reason: acting ? null : "Choose one of your fighters to act first." }];
+    const acting = outlook.activation !== null;
+    return [{ label: "End activation", intent: { type: "endActivation" }, enabled: acting, reason: acting ? null : "Choose one of your fighters to act first." }];
   }
   return [];
 }
 
 function hint(snapshot: TacticalSnapshot, yourTurn: boolean): string {
-  const { state } = snapshot;
+  const { state, outlook = state, ordered } = snapshot;
   if (state.phase === "walking") return walkingHint(snapshot);
   if (state.phase === "over") return "";
-  if (!yourTurn) return "The enemy acts. Fighters out of sight stay hidden.";
-  if (!state.activation) return "Choose one of your fighters who hasn't acted to act. Tab goes to the next one.";
+  if (!yourTurn) return waitingHint(snapshot);
+  if (snapshot.goesAlongside && (!outlook.activation || ordered?.size)) return "The enemy has nobody left to act this round: send your fighters one after the other, without waiting for them to arrive.";
+  if (!outlook.activation) return "Choose one of your fighters who hasn't acted to act. Tab goes to the next one.";
   return "Click a blue hex to walk there, or a red-marked enemy to strike; its tag shows the chance each attack hits.";
+}
+
+/** In a fight, while the player can only order ahead. */
+function waitingHint({ state, outlook = state, ordered, sideId }: TacticalSnapshot): string {
+  if (ordered?.size) return "Your orders are carried out once it is their turn. Escape calls them off.";
+  if (outlook.activation) return "Order already what they do next: it waits until they have arrived.";
+  const acts = state.sideToAct === sideId ? "They are on their way." : "The enemy acts. Fighters out of sight stay hidden.";
+  return `${acts} You can already choose who goes next, and order what they do.`;
 }
 
 /** While nobody fights: once an enemy is in sight, how to attack them before they know comes before anything else. */
@@ -255,6 +278,19 @@ function banner({ state, sideId, history, leaveLabel = "Count the losses" }: Tac
   const detail = state.retreated === sideId ? "You left the field." : won ? "The enemy is broken. The field and its loot are yours." : "Your warband has fallen.";
   const lastTurn = (history?.rounds[0]?.moments[0] ?? history?.beginning)?.actions[0];
   return { title: won ? "Victory" : "Defeat", detail, won, goBack: lastTurn ? { ...lastTurn, label: "Back to my last turn" } : null, leave: { label: leaveLabel, intent: { type: "leave" }, enabled: true, reason: null } };
+}
+
+const CALLED_OFF: Readonly<Record<CalledOff, string>> = {
+  sighted: "Somebody new is in sight",
+  joined: "More of the enemy join the fight",
+  struck: "They were struck at",
+  fallen: "One of yours has fallen",
+  hindered: "It can't be done any more",
+};
+
+/** Tells the player that their orders are called off, and why. */
+export function describeCalledOff(why: CalledOff): string {
+  return `${CALLED_OFF[why]}: what you had ordered ahead is called off.`;
 }
 
 /** A sentence a player can read for any refusal in a turn-based battle. */

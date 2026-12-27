@@ -1,24 +1,27 @@
 import type { BattleFighter, BattleFighterId, BattleState, SideId } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
 import type { TacticalController } from "../../../domain/battle/ports/tacticalController";
-import type { StrikeOdds } from "../../../domain/battle/ports/tacticalRules";
 import type { WatchedGround } from "../../../domain/battle/noticing";
 import { watchedGround } from "../../../domain/battle/noticing";
+import { goesAlongside } from "../../../domain/battle/goingAlongside";
 import type { Point } from "../../../domain/battle/point";
 import { seenBy, seenIn } from "../../../domain/battle/sight";
 import { bestStrike } from "../../../domain/battle/strikes";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { BattleNews, TacticalFact, TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
+import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import { fightersOf, isInFight } from "../../../domain/battle/tacticalState";
-import { enemiesWithinReach, walksOf } from "../../../domain/battle/walks";
 import type { FighterKind, FighterKinds } from "../../../domain/model/fighterKind";
 import type { EventBus, Unsubscribe } from "../../../domain/ports/eventBus";
 import type { EndByHand } from "../../debug/endByHand";
 import { battleHistory } from "./battleHistory";
 import { LastSeen } from "./lastSeen";
+import type { Aim, FightCommand } from "./ordersAhead";
+import { OrdersAhead } from "./ordersAhead";
 import type { BoardIntent, TacticalIntent } from "./tacticalIntent";
-import { describeTacticalRefusal, kindOf, tacticalModel } from "./tacticalModel";
+import type { CalledOff } from "./tacticalModel";
+import { describeCalledOff, describeTacticalRefusal, kindOf, tacticalModel } from "./tacticalModel";
 import type { TacticalSession } from "./tacticalSession";
 import type { TacticalView } from "./tacticalView";
 
@@ -31,12 +34,6 @@ export const FIGHT_OPENS_AFTER = 1.6;
 /** Seconds of battle that pass in one frame at most while only fighters out of the player's sight move, as nobody waits for what they can't see; and how often it is looked meanwhile whether one of them has come in sight, so that they are seen from there on. */
 const UNSEEN_AT_ONCE = 5;
 const UNSEEN_LOOK = 0.05;
-
-/** An enemy the fighter acting may strike, and what striking it would do. */
-export interface Aim {
-  readonly fighterId: BattleFighterId;
-  readonly odds: StrikeOdds;
-}
 
 /** The ground as the player looks it over: the cells free to walk on, and those closed to everyone. A cell somebody in sight stands on is neither. */
 export interface GroundCells {
@@ -59,7 +56,7 @@ export interface PointedCell {
   readonly does: "walk" | "strike";
 }
 
-/** What the board shows of its grid: its lines, while fighters go from cell to cell, and the cells it lights up: where the one acting may walk, and the enemies it may strike, and the one the player points at; and under those, the ground that guards in sight watch, or all of it while the player looks it over. */
+/** What the board shows of its grid: its lines, while fighters go from cell to cell, and the cells it lights up: where the one acting may walk, and the enemies it may strike, or somebody is to strike once their turn comes, and the one the player points at; and under those, the ground that guards in sight watch, or all of it while the player looks it over. */
 export interface TacticalHighlights extends GroundCells {
   readonly hasLines: boolean;
   /** Where those in sight who know nothing of the player's fighters yet would notice one. */
@@ -67,7 +64,7 @@ export interface TacticalHighlights extends GroundCells {
   readonly walks: readonly Point[];
   readonly targets: readonly Point[];
   readonly aims: readonly Aim[];
-  /** Where the one acting stands. */
+  /** Where the one acting stands, or is to stand by the time of what is ordered next. */
   readonly acting: Point | null;
   /** The cell the player points at, where a click would do something with it. */
   readonly pointed: PointedCell | null;
@@ -97,10 +94,13 @@ export interface TacticalBattleDeps {
 /**
  * A battle on a grid between the player's side and the computer's: the player sends their fighters about freely, those
  * picked all at once, until the two sides meet; then these take turns to activate a fighter each, until nobody is left
- * who knows of the player's. The player sees only the enemies their fighters see.
+ * who knows of the player's. The player sees only the enemies their fighters see, and may order what comes next while
+ * somebody is still on the way.
  */
 export class TacticalBattle {
   private readonly deps: TacticalBattleDeps;
+  /** What the player ordered in a fight that waits for its moment. */
+  private readonly orders: OrdersAhead;
   /** Who goes where the player points next, while they walk about freely. */
   private picked: ReadonlySet<BattleFighterId>;
   /** Whom the player chose last: the next fighter is the one after them. */
@@ -129,6 +129,7 @@ export class TacticalBattle {
 
   constructor(deps: TacticalBattleDeps) {
     this.deps = deps;
+    this.orders = new OrdersAhead({ session: deps.session, sideId: deps.sideId, seen: () => this.seen() });
     this.picked = this.everybody();
   }
 
@@ -139,6 +140,11 @@ export class TacticalBattle {
   /** Whether time stands still until the player has it go on. */
   get isPaused(): boolean {
     return this.stopped !== null;
+  }
+
+  /** Whether something the player ordered in a fight still waits for its moment. */
+  get isOrderedAhead(): boolean {
+    return this.orders.isWaiting;
   }
 
   /** The side the player commands. */
@@ -158,20 +164,24 @@ export class TacticalBattle {
     return this.picked;
   }
 
-  /** The fighters to look at now: the one acting, or picked alone, or an enemy who has just come in sight and whoever saw them, or the two through whom a fight has just begun. */
+  /** The fighters to look at now: the one acting, or ordered next, or picked alone, or an enemy who has just come in sight and whoever saw them, or the two through whom a fight has just begun. */
   get selection(): ReadonlySet<BattleFighterId> {
     const { phase, activation } = this.state;
     if (phase === "walking") return this.justSighted ? new Set([this.justSighted.by, ...this.justSighted.whom]) : this.picked.size === 1 ? this.picked : new Set();
-    if (activation) return new Set([activation.fighterId]);
+    const acting = this.expectedActing()?.id ?? activation?.fighterId;
+    if (acting !== undefined) return new Set([acting]);
     const { news } = this;
     if (phase !== "fighting" || (news?.type !== "fightBegan" && news?.type !== "joinedFight")) return new Set();
     return new Set([news.cause.whom, news.cause.by]);
   }
 
-  /** Those whose move it is: the one acting, of either side, or while the band walks about freely those who go where the player points next. */
+  /** Those whose move it is: the enemy acting, or whoever of the player's gets their orders now, or while the band walks about freely those who go where the player points next. */
   get active(): ReadonlySet<BattleFighterId> {
-    const { phase, activation } = this.state;
-    return phase === "walking" ? this.picked : new Set(activation ? [activation.fighterId] : []);
+    const { phase, activation, sideToAct } = this.state;
+    if (phase === "walking") return this.picked;
+    const ordered = sideToAct === this.deps.sideId ? this.expectedActing()?.id : undefined;
+    const acting = ordered ?? activation?.fighterId;
+    return new Set(acting === undefined ? [] : [acting]);
   }
 
   /** Those whose floor of a house is to be seen: whoever is to be looked at, or else all who walk together. */
@@ -180,15 +190,16 @@ export class TacticalBattle {
     return selection.size === 0 && this.state.phase === "walking" ? this.picked : selection;
   }
 
-  /** Those of whom nothing more is asked now: they have acted this round, or the player sends others about. */
+  /** Those of whom nothing more is asked now: they have acted this round, and got where they were going, or the player sends others about. */
   get atRest(): ReadonlySet<BattleFighterId> {
-    if (this.state.phase !== "walking") return new Set(this.state.spent);
+    const { battle, phase, spent } = this.state;
+    if (phase !== "walking") return new Set(spent.filter((id) => !findBattleFighter(battle, id)?.route.length));
     return new Set(fightersOf(this.state, this.deps.sideId).flatMap(({ id }) => (this.picked.has(id) ? [] : [id])));
   }
 
-  /** Where those sent somewhere are bound, while they walk about freely. */
+  /** Where those of the player's are bound who are on the way, or are to go somewhere once their turn comes. */
   get bound(): readonly Point[] {
-    if (this.state.phase !== "walking") return [];
+    if (this.state.phase === "fighting") return this.orders.places;
     return fightersOf(this.state, this.deps.sideId).flatMap(({ route }) => route.slice(-1));
   }
 
@@ -200,7 +211,7 @@ export class TacticalBattle {
   get highlights(): TacticalHighlights {
     const hasLines = this.lookingOverGround || this.state.phase !== "walking";
     const moves = { ...NOTHING_LIT, ...(this.state.phase === "walking" ? { aims: this.surprise() } : this.moves()) };
-    return { ...moves, ...(this.lookingOverGround ? this.ground() : { watched: this.watched() }), hasLines, pointed: this.pointed(moves) };
+    return { ...moves, targets: [...moves.targets, ...this.orders.targets], ...(this.lookingOverGround ? this.ground() : { watched: this.watched() }), hasLines, pointed: this.pointed(moves) };
   }
 
   /** Shows which cells can be walked on and which are closed, until told to stop. */
@@ -268,21 +279,10 @@ export class TacticalBattle {
     return { open: space.cells.filter((cell) => !standing.some((fighter) => space.sameCell(fighter.at, cell))), closed: space.closed };
   }
 
-  /** What the one acting can do now: the cells to walk to, and the enemies to strike. */
+  /** What the one acting can do now, or can be told to do next. */
   private moves(): Partial<TacticalHighlights> {
-    const state = this.state;
-    const acting = this.playerActing();
-    const activation = state.activation;
-    if (!acting || this.deps.session.busy || !activation || activation.struck) return { acting: acting?.at ?? null };
-    const context = this.deps.session.context;
-    const walks = walksOf(state.battle, acting, context.tactics.steps(acting) - activation.walked, context).map((walk) => walk.to);
-    const seen = this.seen();
-    const inReach = enemiesWithinReach(state, acting, context).filter((enemy) => seen.has(enemy.id));
-    const aims = inReach.flatMap((enemy) => {
-      const odds = bestStrike(state, acting, enemy, activation.walked, context);
-      return odds ? [{ fighterId: enemy.id, odds }] : [];
-    });
-    return { walks, targets: inReach.map((enemy) => enemy.at), aims, acting: acting.at };
+    if (this.state.phase !== "fighting") return {};
+    return this.orders.moves ?? { acting: this.orders.actingNow?.at ?? null };
   }
 
   /** What kind of fighter one on the board is, which says how it looks; null for a kind nobody knows. */
@@ -336,7 +336,10 @@ export class TacticalBattle {
         this.pointAt(intent);
         break;
       case "endActivation":
-        this.dispatch({ type: "endActivation", sideId: this.deps.sideId });
+        this.order({ type: "endActivation", sideId: this.deps.sideId });
+        break;
+      case "callOff":
+        this.orders.callOff();
         break;
       case "retreat":
         this.dispatch({ type: "retreat", sideId: this.deps.sideId });
@@ -359,12 +362,13 @@ export class TacticalBattle {
     this.redraw();
   }
 
-  /** Moves the battle on by the time since the last frame, unless the player has stopped it: what was decided plays out, then the computer takes its turn. */
+  /** Moves the battle on by the time since the last frame, unless the player has stopped it: what was decided plays out, the computer takes its turn, then what the player ordered ahead is carried out, at once as their turn comes. */
   frame(seconds: number): void {
     const session = this.deps.session;
     if (!this.isPaused) {
       this.passTime(seconds);
       this.letComputerAct(seconds);
+      this.goOnWithOrders();
       this.lastSeen.look(this.state.battle, this.deps.sideId, this.seen(), session.context);
       this.waitForOrder();
     }
@@ -388,7 +392,11 @@ export class TacticalBattle {
         this.computerWait = FIGHT_OPENS_AFTER;
         break;
       case "fightEnded":
+        this.orders.callOff();
         this.picked = this.everybody();
+        break;
+      case "battleWon":
+        this.orders.callOff();
         break;
       case "sighted":
         this.justSighted = event;
@@ -397,8 +405,15 @@ export class TacticalBattle {
         this.awaitsOrder = Object.keys(this.state.hunts).length === 0;
         break;
       case "strikeRolled":
+        this.news = event;
+        if (this.orders.ordered.has(event.defenderId)) this.callOff("struck");
+        break;
       case "joinedFight":
         this.news = event;
+        this.callOff("joined");
+        break;
+      case "fighterDown":
+        if (findBattleFighter(this.state.battle, event.fighterId)?.sideId === this.deps.sideId) this.callOff("fallen");
         break;
       default:
     }
@@ -408,6 +423,25 @@ export class TacticalBattle {
   private waitForOrder(): void {
     if (!this.awaitsOrder || this.bound.length > 0) return;
     this.stopped = "atSight";
+    this.dirty = true;
+  }
+
+  /** What the player ordered ahead is carried out as its moment comes, unless they have to think again: somebody new is in sight. */
+  private goOnWithOrders(): void {
+    if (this.state.phase !== "fighting" || !this.orders.isWaiting) return;
+    if (this.orders.meetSomebodyNew()) this.callOff("sighted");
+    else if (this.orders.carryOut()) this.tellCalledOff("hindered");
+  }
+
+  /** Drops what waits and tells the player why; with nothing waiting there is nothing to tell. */
+  private callOff(why: CalledOff): void {
+    if (!this.orders.isWaiting) return;
+    this.orders.callOff();
+    this.tellCalledOff(why);
+  }
+
+  private tellCalledOff(why: CalledOff): void {
+    this.notice = describeCalledOff(why);
     this.dirty = true;
   }
 
@@ -436,7 +470,7 @@ export class TacticalBattle {
   /** Picks a fighter to send about, or, in a fight, makes them the one acting. */
   private choose(fighterId: BattleFighterId, add = false): void {
     if (this.state.phase !== "walking") {
-      if (this.dispatch({ type: "activate", sideId: this.deps.sideId, fighterId })) this.lastChosen = fighterId;
+      if (this.told(this.orders.choose(fighterId))) this.lastChosen = fighterId;
       return;
     }
     this.lastChosen = fighterId;
@@ -446,10 +480,11 @@ export class TacticalBattle {
 
   /** Chooses whoever comes this many places after the last one chosen, in the order of the band and round again, among those who can still do something. */
   private chooseNext(step: 1 | -1): void {
-    const { state } = this;
+    const isWalking = this.state.phase === "walking";
+    const state = isWalking ? this.state : this.orders.outlook;
     const band = fightersOf(state, this.deps.sideId);
-    const canAct = (fighter: BattleFighter) => (state.phase === "walking" ? isStanding(fighter) : isInFight(state, fighter) && !state.spent.includes(fighter.id));
-    const last = band.findIndex(({ id }) => id === (this.playerActing()?.id ?? this.lastChosen));
+    const canAct = (fighter: BattleFighter) => (isWalking ? isStanding(fighter) : isInFight(state, fighter) && !state.spent.includes(fighter.id));
+    const last = band.findIndex(({ id }) => id === (this.expectedActing()?.id ?? this.lastChosen));
     // With nobody chosen yet, the first one comes next, and the last one before.
     const from = last < 0 && step < 0 ? 0 : last;
     const after = band.map((_, index) => band[(from + step * (index + 1) + band.length * 2) % band.length] as BattleFighter);
@@ -469,16 +504,17 @@ export class TacticalBattle {
     const there = this.whoStandsAt(pointing);
     const command = this.askedBy(pointing);
     if (there?.sideId === this.deps.sideId) this.choose(there.id, pointing.type === "pointAtFighter" && pointing.add);
+    else if (command?.type === "walk" || command?.type === "strike" || (command?.type === "useDoor" && this.state.phase === "fighting")) this.order(command);
     else if (command) this.dispatch(command);
   }
 
-  /** What a click there asks of those picked, or in a fight of the one acting; null where it asks nothing of them. */
+  /** What a click there asks of those picked, or in a fight of the one acting, or chosen to act next; null where it asks nothing of them. */
   private askedBy(pointing: BoardIntent): TacticalCommand | null {
     const { sideId } = this.deps;
     const fighterIds = [...this.picked];
     if (pointing.type === "pointAtDoor") return { type: "useDoor", sideId, fighterIds, doorId: pointing.doorId };
     const isWalking = this.state.phase === "walking";
-    const acting = this.playerActing();
+    const acting = this.expectedActing();
     const there = this.whoStandsAt(pointing);
     if (there) {
       if (there.sideId === sideId) return null;
@@ -490,13 +526,13 @@ export class TacticalBattle {
     return acting && { type: "walk", sideId, fighterId: acting.id, to: pointing.at };
   }
 
-  /** Whoever in sight stands where the player points: the fighter themselves, or, while everybody goes from cell to cell, whoever has the cell. */
+  /** Whoever in sight stands where the player points: the fighter themselves, or, while everybody goes from cell to cell, whoever has the cell, or is to have it by the time of what is ordered next. */
   private whoStandsAt(pointing: BoardIntent): BattleFighter | null {
     const { space } = this.deps.session.context;
     const inSight = this.shown.fighters.filter(isStanding);
     if (pointing.type === "pointAtFighter") return inSight.find(({ id }) => id === pointing.fighterId) ?? null;
-    if (pointing.type !== "pointAtCell" || this.state.phase === "walking") return null;
-    return inSight.find((fighter) => space.sameCell(fighter.at, pointing.at)) ?? null;
+    if (pointing.type !== "pointAtCell" || this.state.phase !== "fighting") return null;
+    return this.orders.outlook.battle.fighters.find((fighter) => isStanding(fighter) && space.sameCell(fighter.at, pointing.at)) ?? null;
   }
 
   /** Ends the battle as picked. */
@@ -508,6 +544,7 @@ export class TacticalBattle {
   /** Goes back to an earlier moment of the battle, even once it is over, until the player has left the field. */
   private goBack(to: number): void {
     if (!this.deps.goesBack || this.finished) return;
+    this.orders.callOff();
     this.deps.session.goBack(to);
     this.news = null;
     this.picked = this.everybody();
@@ -526,14 +563,24 @@ export class TacticalBattle {
   /** Carries out what the player asked for, telling them why not when it can't be done. */
   private dispatch(command: TacticalCommand): boolean {
     const outcome = this.deps.session.dispatch(command);
-    if (!outcome.ok) {
-      this.notice = describeTacticalRefusal(outcome.refusal);
-      return false;
-    }
+    if (!this.told(outcome.ok ? null : outcome.refusal)) return false;
     this.awaitsOrder = false;
     // The player's own pause holds while they give their orders.
     if (this.stopped === "atSight" || this.state.phase !== "walking") this.stopped = null;
     return true;
+  }
+
+  /** Has the one acting do this in the fight, or whoever acts next once their turn comes. */
+  private order(command: Exclude<FightCommand, { type: "activate" }>): void {
+    this.told(this.orders.order(command));
+  }
+
+  /** Tells the player why something can't be done, if that is so; whether it can. */
+  private told(refusal: TacticalRefusal | null): boolean {
+    if (!refusal) return true;
+    this.notice = describeTacticalRefusal(refusal);
+    this.dirty = true;
+    return false;
   }
 
   /** All of the player's who can be sent anywhere. */
@@ -541,10 +588,9 @@ export class TacticalBattle {
     return new Set(fightersOf(this.state, this.deps.sideId).filter(isStanding).map(({ id }) => id));
   }
 
-  private playerActing(): BattleFighter | null {
-    const activation = this.state.activation;
-    if (!activation || this.state.sideToAct !== this.deps.sideId) return null;
-    return findBattleFighter(this.state.battle, activation.fighterId) ?? null;
+  /** Whom the player gives orders to in a fight: the one acting, or whoever is to act next, as they are to stand by then; nobody while that isn't chosen. */
+  private expectedActing(): BattleFighter | null {
+    return this.state.phase === "fighting" ? this.orders.acting : null;
   }
 
   /** The enemies in the player's sight. Whom only a fighter just struck down saw stays in it until something else happens, so nobody vanishes as they strike; after the last fall of a battle nothing does. */
@@ -564,11 +610,10 @@ export class TacticalBattle {
       .every((fighter) => fighter.sideId !== this.deps.sideId && !isSeen(fighter));
   }
 
-  /** Whom the player sees, and who of theirs is on the way while they walk about freely: both change with no event to tell of it. */
+  /** Whom the player sees, and who of theirs is on the way: both change with no event to tell of it. */
   private about(): string {
-    const { phase } = this.state;
-    if (phase === "over") return "";
-    const underWay = phase === "walking" ? fightersOf(this.state, this.deps.sideId).filter(({ route }) => route.length > 0).map(({ id }) => id) : [];
+    if (this.state.phase === "over") return "";
+    const underWay = fightersOf(this.state, this.deps.sideId).filter(({ route }) => route.length > 0).map(({ id }) => id);
     return [...this.seen(), "|", ...underWay, "|", this.lastSeenAt.length].join(" ");
   }
 
@@ -577,18 +622,21 @@ export class TacticalBattle {
     this.drawnBusy = this.deps.session.busy;
     this.drawnAbout = this.about();
     const state = this.state;
-    const activation = state.activation;
-    const acting = activation ? findBattleFighter(state.battle, activation.fighterId) : undefined;
+    const outlook = state.phase === "fighting" ? this.orders.outlook : state;
+    const acting = this.expectedActing();
     this.deps.view.show(tacticalModel({
       state,
+      outlook,
+      ordered: this.orders.ordered,
       sideId: this.deps.sideId,
       seen: this.seen(),
       picked: this.picked,
       paused: this.isPaused,
       awaitsOrder: this.awaitsOrder,
       lostSight: this.lastSeenAt.length > 0,
-      busy: this.deps.session.busy,
-      stepsLeft: acting && activation ? Math.max(0, this.deps.session.context.tactics.steps(acting) - activation.walked) : 0,
+      busy: this.deps.session.busy && !goesAlongside(state),
+      goesAlongside: goesAlongside(state),
+      stepsLeft: acting && outlook.activation ? Math.max(0, this.deps.session.context.tactics.steps(acting) - outlook.activation.walked) : 0,
       kinds: this.deps.kinds,
       notice: this.notice,
       news: this.news,

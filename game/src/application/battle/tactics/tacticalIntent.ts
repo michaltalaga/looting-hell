@@ -22,6 +22,8 @@ export type TacticalIntent =
   // A click on a door: one of those picked goes to open or close it, or the one acting does.
   | { readonly type: "pointAtDoor"; readonly doorId: string }
   | { readonly type: "endActivation" }
+  // Fighting: takes back what was ordered ahead and hasn't begun yet.
+  | { readonly type: "callOff" }
   | { readonly type: "retreat" }
   // Whoever makes the game picks how the battle ends, and ends it so.
   | EndByHandIntent

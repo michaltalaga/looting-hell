@@ -1,4 +1,5 @@
-import type { Aim, TacticalBattle } from "../../../application/battle/tactics/tacticalBattle";
+import type { Aim } from "../../../application/battle/tactics/ordersAhead";
+import type { TacticalBattle } from "../../../application/battle/tactics/tacticalBattle";
 import type { BattleFighter } from "../../../domain/battle/battleState";
 import { isStanding } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";

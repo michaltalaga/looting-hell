@@ -374,6 +374,25 @@ describe("the hex battle's screen", () => {
       expect(details().getAttribute("aria-pressed")).toBe("false");
     });
 
+    it("close at Escape before that calls off what was ordered ahead", () => {
+      const { battle } = tactics;
+      begin(battle);
+      const [first, second] = own().filter(({ id }) => !battle.state.spent.includes(id)) as [BattleFighter, BattleFighter];
+      const enemies = battle.state.battle.fighters.filter(({ sideId }) => sideId !== battle.sideId);
+      const farness = ({ x, z }: Point) => Math.min(...enemies.map(({ at }) => Math.hypot(at.x - x, at.z - z)));
+      chipOf(first).click();
+      battle.handle({ type: "pointAtCell", at: battle.highlights.walks.toSorted((a, b) => farness(b) - farness(a))[0] as Point });
+      chipOf(second).click();
+      details().click();
+      expect(shown()).toBe(second.id);
+      expect(battle.isOrderedAhead).toBe(true);
+      press("Escape");
+      expect(shown()).toBeNull();
+      expect(battle.isOrderedAhead).toBe(true);
+      press("Escape");
+      expect(battle.isOrderedAhead).toBe(false);
+    });
+
     it("open on somebody by a right click on their portrait, those picked staying so", () => {
       const [, second] = own() as [BattleFighter, BattleFighter];
       const before = picked();
