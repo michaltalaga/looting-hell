@@ -46,4 +46,9 @@ describe("drawing a page again in its place", () => {
     drawInPlace(page, () => draw(page, "warbands/meg", ["hag", "brute"]));
     expect(broughtIn).toEqual(["brute"]);
   });
+
+  it("brings in what was put between others too", () => {
+    drawInPlace(page, () => draw(page, "warbands/meg", ["hag", "witch", "rioter"]));
+    expect(broughtIn).toEqual(["witch"]);
+  });
 });

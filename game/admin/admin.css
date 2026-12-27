@@ -1158,6 +1158,17 @@ input[type="range"]::-webkit-slider-thumb {
   gap: 4px;
 }
 
+/* The box for a copy's name opens before the button, so no button of the item moves */
+.item-buttons .copy {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.item-buttons .adder {
+  margin: 0;
+}
+
 .item.folded .item-cell {
   flex: 1;
   margin: 0;
@@ -2484,18 +2495,24 @@ table.grid th .grid-head {
 }
 
 details.list {
+  --list-ground: var(--panel);
   padding: 10px 12px;
-  background: var(--panel);
+  background: var(--list-ground);
   border: 1px solid var(--line);
   border-radius: 6px;
 }
 
-/* Lines that open are boxes themselves, so the list round them needs none */
+/* Lines that open are boxes themselves, so the list round them needs none: only the page's own ground, for its title to hide what scrolls under it */
 details.list:has(> .items > .item.folded) {
+  --list-ground: var(--ground);
   margin: 0 calc(-1 * var(--outline-room, 0px));
   padding: 0 var(--outline-room, 0px);
-  background: none;
   border: none;
+}
+
+/* With a card open it's the page that scrolls, and a card brought into sight, such as a copy just made, stops under the list's title, not behind it */
+details.list > .items:has(> .item[open]) > .item {
+  scroll-margin-top: 44px;
 }
 
 details.list[open] > summary {
@@ -2515,7 +2532,9 @@ details.list[open] > summary {
   position: sticky;
   z-index: 1;
   top: 0;
-  background: inherit;
+  background: var(--list-ground);
+  /* Hides what scrolls by in the gap over it as well */
+  box-shadow: 0 -8px 0 var(--list-ground);
 }
 
 details.grid-row {

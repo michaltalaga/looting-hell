@@ -21,7 +21,7 @@ import { UI_COMPONENTS } from "./uiKit/uiComponents.ts";
 import { VILLAGERS } from "./villagers.ts";
 import { WARBAND_TABS } from "./warbandTabs.ts";
 import { BODIES as MODEL_BODIES } from "./wardrobe/bodies.ts";
-import { FIGURES, FIGURES_CHECK, figureField, newFigure } from "./wardrobe/figures.ts";
+import { FIGURES, FIGURES_CHECK, copiedFigure, figureField, newFigure } from "./wardrobe/figures.ts";
 import { UI_KIT_GRID_OF } from "./uiKit/uiKitGrid.ts";
 import { UI_LOOK_FIELD } from "./uiKit/uiLook.ts";
 import type { FighterDesign } from "./fighters/fighterDesign.ts";
@@ -122,6 +122,12 @@ const onModel = (fighterType: RecordSchema): ItemStarts => ({
   },
 });
 
+/** A fighter type once more under another name: all it has comes along, whatever that is, and only what its files and saved games know it by is its own. */
+function copyOfType(fighterType: JsonObject, name: string, existing: readonly JsonObject[], content: ContentSnapshot): JsonObject {
+  const { figure } = fighterType;
+  return { ...fighterType, id: uniqueId(name, idsOf(existing)), name, ...(isJsonObject(figure) ? { figure: copiedFigure(figure, name, content) } : {}) };
+}
+
 /** A fighter type on its line in the list: its price and its numbers. */
 function fighterTypeBrief(stats: readonly StatDefinition[], fighterType: JsonObject): string {
   const values = fighterType["stats"];
@@ -167,7 +173,7 @@ function warbands(numbers: GameNumbers, fighters: FighterDesign): Collection {
         { kind: "choice", key: "gathersAt", label: "Gathers", options: Object.values(GATHERINGS).map(({ id, name }) => ({ id, label: name })) },
         { kind: "number", key: "baseCapacity", label: "Places", min: 1, max: MAX_PLACES },
         { ...ABILITIES, label: "Warband abilities" },
-        { kind: "list", key: "recruits", label: "Fighter types", itemLabel: "fighter type", item: fighterType, starts: onModel(fighterType), layout: "folded", previewed: true, brief: (recruit) => fighterTypeBrief(numbers.stats, recruit) },
+        { kind: "list", key: "recruits", label: "Fighter types", itemLabel: "fighter type", item: fighterType, starts: onModel(fighterType), copy: copyOfType, layout: "folded", previewed: true, brief: (recruit) => fighterTypeBrief(numbers.stats, recruit) },
         { kind: "list", key: "startingRoster", label: "Starting fighters", itemLabel: "starting fighter", item: STARTING_FIGHTER, starts: OF_A_TYPE, folded: true, layout: "rows" },
         { kind: "texts", key: "namePool", label: "Names for new hires", folded: true },
       ],

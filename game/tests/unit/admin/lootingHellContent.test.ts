@@ -170,6 +170,27 @@ describe("Looting Hell's content in the editor", () => {
     expect(types().slice(-offered.length - 1).map((type) => type["name"])).toEqual([...offered.map(({ label }) => label), `${woman!.label} 2`]);
   });
 
+  it("copies a fighter type with all it has, its looks too, under ids of its own, so the copy is saved as it is and neither changes the other", async () => {
+    const workspace = await workspaceOnRealFiles();
+    const recruits = workspace.collection("warbands")!.schema.fields.find((field) => field.key === "recruits");
+    if (recruits?.kind !== "list" || !recruits.copy) throw new Error("Fighter types can't be copied");
+    const types = () => asArray(workspace.record("warbands", "mad-megs-mob")!["recruits"]).filter(isJsonObject);
+    const originals = types();
+    for (const original of originals) {
+      // Whatever a fighter type comes to hold one day is copied as well.
+      const copy = recruits.copy({ ...original, someday: ["a", "b"] }, "Poacher", types(), workspace.snapshot());
+      const figure = objectAt(original, "figure");
+      expect(copy).toEqual({ ...original, someday: ["a", "b"], id: copy["id"], name: "Poacher", figure: { ...figure, id: objectAt(copy, "figure")["id"] } });
+      const { someday: _, ...plain } = copy;
+      workspace.edit("warbands", "mad-megs-mob", ["recruits"], [...types(), plain]);
+    }
+    expect(new Set(types().map(idOf)).size).toBe(originals.length * 2);
+    const figures = figuresIn(workspace.snapshot()).map(({ figure }) => idOf(figure));
+    expect(new Set(figures).size).toBe(figures.length);
+    expect(workspace.problems()).toEqual([]);
+    expect(types().slice(0, originals.length)).toEqual(originals);
+  });
+
   it("starts a starting fighter as one of its warband's types, under a name of the warband's that nobody has yet", async () => {
     const workspace = await workspaceOnRealFiles();
     const roster = workspace.collection("warbands")!.schema.fields.find((field) => field.key === "startingRoster");
