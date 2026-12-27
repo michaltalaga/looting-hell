@@ -1,11 +1,11 @@
 import { browserSettings } from "./composition/browserSettings";
 import { composeCursor } from "./composition/composeCursor";
+import type { LentToBattles } from "./composition/composeGame";
 import { composeGame } from "./composition/composeGame";
 import { composeOptions } from "./composition/composeOptions";
 import { missionSheets } from "./composition/missionSheets";
 import { battleSplashes, campSounds, composeSound } from "./composition/composeSound";
 import { showDice } from "./composition/showDice";
-import type { PickedInjury } from "./application/debug/endByHand";
 import { ChoiceOption } from "./application/options/choiceOption";
 import type { BattleReportSource } from "./domain/ports/battleReportSource";
 import type { DebugAccess } from "./domain/ports/debugAccess";
@@ -26,6 +26,7 @@ import { campStyles } from "./composition/campStyles";
 import { campPictureStore } from "./composition/pictureStores";
 import { CAMPAIGN_KITS } from "./composition/uiKits";
 import { CampStyles } from "./presentation/camp/campStyles";
+import { fighterCard } from "./presentation/camp/fighterCard";
 import { plainCampScene } from "./presentation/camp/plainCampScene";
 import { SteeringHint } from "./presentation/camp/steeringHint";
 import { markLook } from "./presentation/dom/markLook";
@@ -54,8 +55,12 @@ const navigator = pageNavigator();
 const boardBattleCode = () => import("./tacticsOverlay");
 
 /** Missions fought turn by turn. `onReturn` is told when the player is back at camp. */
-function boardBattles(random: RepeatableRandom, injuries: readonly PickedInjury[] | null, onReturn: () => void): BattleReportSource {
-  return { fight: (roster, encounter) => boardBattleCode().then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { random, options, sounds, announce: splashesOfNext(), injuries, goesBack: ownComputer })).finally(onReturn) };
+function boardBattles(random: RepeatableRandom, { injuries, fighterInBattle }: LentToBattles, onReturn: () => void): BattleReportSource {
+  const cardOf = (warbandTypeId: string) => (fighterId: string) => {
+    const fighter = fighterInBattle(fighterId);
+    return fighter && fighterCard(fighter, styles.settingFor(warbandTypeId), { actions: [] });
+  };
+  return { fight: (roster, encounter) => boardBattleCode().then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { random, options, sounds, announce: splashesOfNext(), injuries, goesBack: ownComputer, cardOf: cardOf(roster.warbandTypeId) })).finally(onReturn) };
 }
 
 const styles = new CampStyles(campStyles((url) => siteFiles.read(url), campPictureStore(window, servedAt)), options.look);
@@ -103,7 +108,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
     store,
     random,
     timer: new PresenceTimer(document, SYSTEM_CLOCK),
-    boardBattles: (injuries) => boardBattles(random, injuries, enterCamp),
+    boardBattles: (lent) => boardBattles(random, lent, enterCamp),
     onBattleFailure: (error) => console.error("The battle couldn't be fought", error),
     listeners: [(event) => heard.hear(event)],
     navigator,

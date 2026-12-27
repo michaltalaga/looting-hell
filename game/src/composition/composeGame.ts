@@ -10,7 +10,9 @@ import { IMPROVEMENT_TOOLS } from "../application/debug/improvementTools";
 import { createCampaign } from "../application/newCampaign";
 import { StrategicController } from "../application/strategicController";
 import { themeProblems } from "../application/themeCheck";
+import { fighterInBattle } from "../application/view/fighterInBattle";
 import type { StrategicView } from "../application/view/strategicView";
+import type { RosterRowModel } from "../application/view/viewModel";
 import type { CampaignStep } from "../domain/chronicle";
 import { stateAfter } from "../domain/chronicle";
 import type { Theme } from "../domain/model/theme";
@@ -50,11 +52,8 @@ export interface HostServices {
   readonly theme?: Theme;
   /** Defaults to a simulated battle until the battle engine produces reports. */
   readonly battles?: BattleReportSource;
-  /**
-   * Missions fought turn by turn, which need a screen of their own; defaults to the quick battle. They are given the injuries
-   * to pick from for whoever falls, where the player decides fates, and null where the dice alone do.
-   */
-  readonly boardBattles?: (injuries: readonly InjuryDefinition[] | null) => BattleReportSource;
+  /** Missions fought turn by turn, which need a screen of their own; defaults to the quick battle. */
+  readonly boardBattles?: (lent: LentToBattles) => BattleReportSource;
   /** Told what broke a battle down; the player is only told what to do. */
   readonly onBattleFailure?: (error: unknown) => void;
   /** Whether the player may use debug mode's tools, such as adding gold. Defaults to no. */
@@ -65,6 +64,14 @@ export interface HostServices {
   readonly steps?: readonly CampaignStep[];
   /** Whoever else hears all that happens in the campaign, such as its sounds. */
   readonly listeners?: readonly ((event: SessionEvent) => void)[];
+}
+
+/** What the campaign lends the battles fought turn by turn, beside the roster. */
+export interface LentToBattles {
+  /** The injuries to pick from for whoever falls, where the player decides fates; null where the dice alone do. */
+  readonly injuries: readonly InjuryDefinition[] | null;
+  /** One of the team on its mission, as their card tells of them; null for anybody else. */
+  readonly fighterInBattle: (fighterId: string) => RosterRowModel | null;
 }
 
 export interface Game {
@@ -94,7 +101,7 @@ export function composeGame(host: HostServices): Game {
     bus,
     view: host.view,
     battles,
-    boardBattles: host.boardBattles?.(host.decidesFates ? context.ruleset.injuries : null) ?? battles,
+    boardBattles: host.boardBattles?.({ injuries: host.decidesFates ? context.ruleset.injuries : null, fighterInBattle: (fighterId) => fighterInBattle(fighterId, session.state, context) }) ?? battles,
     ...(host.onBattleFailure ? { onBattleFailure: host.onBattleFailure } : {}),
     dice: host.random,
     steps: () => host.store.steps(),

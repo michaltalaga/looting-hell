@@ -3,6 +3,7 @@ import { addFunds, debugModel, STANDARD_DEBUG_TOOLS } from "../../../src/applica
 import { IMPROVEMENT_TOOLS } from "../../../src/application/debug/improvementTools";
 import { aftermathModel } from "../../../src/application/view/aftermathModel";
 import { campModel } from "../../../src/application/view/campModel";
+import { fighterInBattle } from "../../../src/application/view/fighterInBattle";
 import { boardModel } from "../../../src/application/view/boardModel";
 import { fundsModel } from "../../../src/application/view/fundsModel";
 import { musterModel } from "../../../src/application/view/musterModel";
@@ -119,6 +120,13 @@ describe("camp screen", () => {
     expect(fighter.facts?.abilities.map(({ name }) => name), "their own, and what their bell can do").toEqual(["Mob rush", "Ring the bell"]);
     const hired = run(camp, { type: "hire", recruitId: "ringer" }, ctx).warband.fighters.at(-1)!;
     expect(campModel({ ...camp, warband: { ...camp.warband, fighters: [hired] } }, ctx).roster[0], "paid what the card said").toMatchObject({ level: fighter.level, wage: fighter.wage });
+  });
+
+  it("tells of the band's own what they would bring into a battle by themselves, as of those to hire", () => {
+    const equipped = withLevels(camp, { "cauldron-forge": 3 });
+    const rows = campModel(equipped, ctx).roster;
+    expect(rows.map(({ facts }) => facts?.stats.map(({ text }) => Number(text)))).toEqual(equipped.warband.fighters.map(({ stats }) => ctx.ruleset.stats.map(({ id }) => stats[id])));
+    expect(rows.find(({ name }) => name === "Old Trui")?.facts?.gear).toEqual(["Ladle"]);
   });
 
   it("says who went to the last battle, and how manieth that was, once the band is home from it", () => {
@@ -313,6 +321,26 @@ describe("camp screen", () => {
       camp,
     );
     expect(boardModel(sick, ctx).missions[0]?.action).toMatchObject({ enabled: false, reason: "Nobody is fit to fight." });
+  });
+});
+
+describe("a fighter's card during a battle", () => {
+  const forged = withLevels(camp, { "cauldron-forge": 3 });
+  const inBattle = (name: string, state = mustered(ctx, forged)) => fighterInBattle(fighterNamed(state, name).id, state, ctx);
+
+  it("is their card in camp with the numbers and gear they fight with, what the home adds among them, and nothing to do", () => {
+    const { facts: _, ...inCamp } = campModel(forged, ctx).roster.find(({ name }) => name === "Old Trui")!;
+    expect(inBattle("Old Trui")).toMatchObject({ ...inCamp, action: null });
+    expect(inBattle("Old Trui")?.facts?.gear).toEqual(["Ladle", "Cleaver"]);
+    expect(inBattle("Fat Mayken")?.facts?.stats.filter(({ boosted }) => boosted)).toEqual([{ label: "Toughness", text: "5", boosted: true }]);
+  });
+
+  it("is only for those who were sent", () => {
+    const sent = mustered(ctx, forged);
+    const without = run(sent, { type: "toggleMuster", fighterId: fighterNamed(sent, "Old Trui").id }, ctx);
+    expect(inBattle("Old Trui", without)).toBeNull();
+    expect(inBattle("Fat Mayken", without)).not.toBeNull();
+    expect(fighterInBattle("somebody else", sent, ctx)).toBeNull();
   });
 });
 

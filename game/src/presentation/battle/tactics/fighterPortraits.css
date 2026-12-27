@@ -76,9 +76,32 @@
   height: 6px;
   margin: 0;
 }
+.portraits-told {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.portraits-told .button {
+  flex: none;
+  min-width: 0;
+  /* A button's strip is painted a little past the button. */
+  margin-right: 2px;
+  padding: 0 24px;
+}
+.portraits-told .button[hidden] {
+  display: none;
+}
+/* Beside the button, what they are doing goes under their name. */
+.portraits-told:has(.button:not([hidden])) .portraits-caption {
+  flex-direction: column;
+  gap: 0;
+  height: 2.6em;
+}
 /* Who the one pointed at or picked is, always as high, so nothing moves as that changes. */
 .portraits-caption {
   display: flex;
+  flex: 1;
+  min-width: 0;
   justify-content: space-between;
   gap: 8px;
   height: 1.3em;
@@ -104,5 +127,18 @@
   }
   .portraits-caption {
     display: none;
+  }
+  /* The way to a fighter's details stands over them, beside whom they see. */
+  .tactics .side-panel {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+  }
+  .tactics .portraits {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .tactics .portraits-told .button {
+    min-height: 32px;
+    font-size: 0.85rem;
   }
 }

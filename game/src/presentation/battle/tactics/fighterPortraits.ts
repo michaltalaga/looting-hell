@@ -3,6 +3,7 @@ import type { TacticalFighterCard, TacticalViewModel } from "../../../applicatio
 import type { BattleFighterId } from "../../../domain/battle/battleState";
 import { actionButton, el } from "../../dom/elements";
 import { woundMeter } from "../battleViewport";
+import type { FighterDetails } from "./fighterDetails";
 import "./fighterPortraits.css";
 
 /** What the list of portraits asks of the screen it is on. */
@@ -12,6 +13,8 @@ export interface PortraitsHost {
   readonly goTo: (fighterId: BattleFighterId) => void;
   /** The address of a fighter's portrait as the battle is drawn now, or null where there is none. */
   readonly portraitOf: (fighterId: BattleFighterId) => string | null;
+  /** Everything about a fighter, to be opened from the list. */
+  readonly details: Pick<FighterDetails, "button" | "openOn" | "turnTo">;
 }
 
 /** What it shows of the battle. */
@@ -27,8 +30,8 @@ interface Tile {
 
 /**
  * The player's fighters as small portraits, all of them always in the same places: a click picks one, with Shift beside
- * those picked already, and a double click goes to them on the board. A line under them says who the one pointed at is,
- * or else the one picked, and what they are doing.
+ * those picked already, a double click goes to them on the board, and a right click opens their details. Under them
+ * stands who the one pointed at is, or else the one picked, and what they are doing.
  */
 export class FighterPortraits {
   readonly element: HTMLElement;
@@ -42,7 +45,7 @@ export class FighterPortraits {
 
   constructor(host: PortraitsHost) {
     this.host = host;
-    this.element = el("section", { className: "side-panel", attrs: { "aria-label": "Your fighters" } }, this.grid, this.caption, this.foot);
+    this.element = el("section", { className: "side-panel", attrs: { "aria-label": "Your fighters" } }, this.grid, el("div", { className: "portraits-told" }, this.caption, host.details.button), this.foot);
     // A click leaves the keys with the board, so that Tab goes on to the next fighter after it.
     this.element.addEventListener("mousedown", (event) => event.preventDefault());
   }
@@ -73,6 +76,10 @@ export class FighterPortraits {
   private tile(id: BattleFighterId): HTMLButtonElement {
     const element = el("button", { attrs: { type: "button", "data-fighter": id }, onClick: ({ shiftKey }) => this.choose(id, shiftKey) }, el("span", { className: "portrait", attrs: { "aria-hidden": "true" } }));
     element.addEventListener("dblclick", () => this.host.goTo(id));
+    element.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      this.host.details.openOn(id);
+    });
     for (const [come, go] of [["pointerenter", "pointerleave"], ["focus", "blur"]] as const) {
       element.addEventListener(come, () => this.pointAt(id));
       element.addEventListener(go, () => this.pointAt(null));
@@ -83,6 +90,8 @@ export class FighterPortraits {
   private choose(id: BattleFighterId, add: boolean): void {
     const intent = this.tiles.get(id)?.card.intent;
     if (intent) this.host.emit(intent.type === "chooseFighter" ? { ...intent, add } : intent);
+    // Also one who can't be chosen now, having acted or fallen.
+    this.host.details.turnTo(id);
   }
 
   private pointAt(id: BattleFighterId | null): void {

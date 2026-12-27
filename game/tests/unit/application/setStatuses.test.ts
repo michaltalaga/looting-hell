@@ -139,7 +139,7 @@ describe("the dead on their cards", () => {
     expect(living).toMatchObject({ recovering: true, lastingInjuries: ["lost-eye"] });
     expect(living?.wounds).toHaveLength(2);
     const [dead] = campModel(set(hurt, ["cracked-skull", "lost-eye", "dead"]), ctx, { statuses }).dead;
-    expect(dead).toMatchObject({ recovering: false, lastingInjuries: ["lost-eye"] });
+    expect(dead).toMatchObject({ recovering: false, lastingInjuries: ["lost-eye"], facts: null });
     expect(dead?.wounds).toHaveLength(1);
     // Brought back, they would still have to get over it.
     expect(dead?.statuses.filter(({ isOn }) => isOn).map(({ id }) => id)).toEqual(expect.arrayContaining(["cracked-skull", "lost-eye", "dead"]));

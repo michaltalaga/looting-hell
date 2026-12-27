@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { LentToBattles } from "../../../src/composition/composeGame";
 import { composeGame } from "../../../src/composition/composeGame";
 import type { Theme } from "../../../src/domain/model/theme";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
@@ -143,13 +144,28 @@ describe("composition root", () => {
 
   it("lets the battles on the board be ended with any injury only where the host allows it", () => {
     const given: unknown[] = [];
-    const boardBattles = (injuries: unknown) => {
+    const boardBattles = ({ injuries }: LentToBattles) => {
       given.push(injuries);
       return { fight: () => Promise.reject(new Error("not fought")) };
     };
     composeGame({ ...host({ debug: true }), boardBattles });
     composeGame({ ...host({ decidesFates: true }), boardBattles });
     expect(given).toEqual([null, context().ruleset.injuries]);
+  });
+
+  it("lends the battles on the board the cards of those sent to them, as the campaign stands", () => {
+    let lent: LentToBattles | undefined;
+    const boardBattles = (given: LentToBattles) => {
+      lent = given;
+      return { fight: () => Promise.reject(new Error("not fought")) };
+    };
+    const store = new MemoryCampaignStore(newCampaign(context()));
+    const { session } = composeGame({ ...host({ store }), boardBattles });
+    const [first] = session.state.warband.fighters;
+    expect(lent?.fighterInBattle(first!.id), "nobody is sent yet").toBeNull();
+    session.dispatch({ type: "chooseMission", missionId: "toll-gate" });
+    session.dispatch({ type: "toggleMuster", fighterId: first!.id });
+    expect(lent?.fighterInBattle(first!.id)).toMatchObject({ fighterId: first!.id, name: first!.name });
   });
 
   it("refuses a broken theme or one without warbands", () => {
