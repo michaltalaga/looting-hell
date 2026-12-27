@@ -1,17 +1,20 @@
 // @vitest-environment jsdom
 import { NullEngine } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { previewMuster } from "../../../../src/application/queries";
+import { encounterOf, previewMuster } from "../../../../src/application/queries";
 import type { ComposedTactics, TacticsHost } from "../../../../src/composition/composeTactics";
 import { composeTactics } from "../../../../src/composition/composeTactics";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { BattleReport } from "../../../../src/domain/contracts/battleReport";
+import type { Level } from "../../../../src/domain/battle/storeys";
+import { isOnFloor, levelOf } from "../../../../src/domain/battle/storeys";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { stillAir } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
 import { Spatter } from "../../../../src/presentation/battle/babylon/blood/spatter";
 import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
+import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
 import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogue";
 import { modelPath } from "../../../../src/presentation/battle/modelCatalogue";
@@ -43,6 +46,9 @@ let root: HTMLElement;
 let screen: TacticsScreen;
 let tactics: ComposedTactics;
 let reports: BattleReport[];
+
+/** The first mission, fought on this kind of battlefield. */
+const foughtOn = (terrain: string) => ({ ...encounterOf(context(), LOOTING_HELL.missions[0]!), terrains: [terrain] });
 
 /** Opens a battle on a page of its own. */
 function open(more: Partial<TacticsHost> = {}): void {
@@ -628,6 +634,92 @@ describe("the hex battle's screen", () => {
       }
       expect(reports).toHaveLength(0);
     });
+  });
+
+  describe("on ground with a house of several floors", () => {
+    beforeEach(() => {
+      close();
+      open({ encounter: foughtOn("sunken-farm") });
+    });
+
+    /** Has the first of the band stand in the middle of these floors of that house, one on each, with no enemy anywhere to look at. */
+    function putOn(levels: readonly Level[]): readonly BattleFighter[] {
+      const { session } = tactics.battle["deps"];
+      const { battle } = session.state;
+      const { floors } = battle.board;
+      const tall = floors.find(({ at }) => levelOf(at) > 0)!;
+      const awayFrom = (from: Point) => (cell: Point) => Math.hypot(cell.x - from.x, cell.z - from.z);
+      const middleOf = (level: Level) => {
+        const floor = floors.find(({ at }) => at.x === tall.at.x && at.z === tall.at.z && levelOf(at) === level)!;
+        return tactics.space.cells.filter((cell) => isOnFloor(floor, cell)).toSorted((one, other) => awayFrom(floor.at)(one) - awayFrom(floor.at)(other))[0]!;
+      };
+      const places = levels.map(middleOf);
+      session["current"] = { ...session.state, battle: { ...battle, fighters: own().map((fighter, index) => ({ ...fighter, at: places[index] ?? fighter.at })) } };
+      return own();
+    }
+    /** Which floor is shown, as the picker of floors says and as the board is drawn. */
+    const shownFloor = () => {
+      const drawn = vi.spyOn(screen.stage, "draw");
+      screen.frame(0.016);
+      expect(root.querySelectorAll('[data-testid="storeys"] [aria-pressed="true"]')).toHaveLength(1);
+      expect(root.querySelector('[data-testid="storeys"] [aria-pressed="true"]')?.textContent).toBe(FLOORS.get(drawn.mock.lastCall![0].storeys!.level));
+      return drawn.mock.lastCall![0].storeys!.level;
+    };
+    const press = (code: string) => {
+      const event = new KeyboardEvent("keydown", { code, bubbles: true, cancelable: true });
+      canvas().dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    const FLOORS = new Map<Level, string>([[1, "Upper floor"], [0, "Ground"], [-1, "Cellar"]]);
+
+    it("shows that of whoever is picked, and tells who is on another by a name with an arrow up or down", async () => {
+      await untilReady();
+      const [high, low, deep] = putOn([1, 0, -1]) as [BattleFighter, BattleFighter, BattleFighter];
+      const tags = () => new Map([...root.querySelectorAll<HTMLElement>('[data-testid="fighter-tag"]')].map((tag) => [tag.dataset["fighter"], tag.querySelector(".storey-arrow")?.className.replace("storey-arrow ", "") ?? ""]));
+      for (const [who, level, arrows] of [[high, 1, [[high.id, ""], [low.id, "below"], [deep.id, "below"]]], [low, 0, [[low.id, ""], [high.id, "above"], [deep.id, "below"]]], [deep, -1, [[deep.id, ""], [high.id, "above"], [low.id, "above"]]]] as const) {
+        chipOf(who).click();
+        expect(shownFloor()).toBe(level);
+        expect(tags()).toEqual(new Map(arrows));
+      }
+    });
+
+    it("turns to another by its button or by Page Up and Page Down, and no further than the house goes, until somebody else is picked", async () => {
+      await untilReady();
+      const [low, other] = putOn([0]) as [BattleFighter, BattleFighter];
+      chipOf(low).click();
+      expect(shownFloor()).toBe(0);
+      for (const [code, level] of [["PageUp", 1], ["PageUp", 1], ["PageDown", 0], ["PageDown", -1], ["PageDown", -1]] as const) {
+        expect(press(code)).toBe(true);
+        expect(shownFloor()).toBe(level);
+      }
+      button("Upper floor").click();
+      expect(shownFloor()).toBe(1);
+      chipOf(other).click();
+      expect(shownFloor()).toBe(0);
+    });
+
+    it("goes to one on another floor at a double click, and picks in a box only those seen", async () => {
+      await untilReady();
+      const [high, low] = putOn([1, 0]) as [BattleFighter, BattleFighter];
+      chipOf(low).click();
+      expect(shownFloor()).toBe(0);
+      chipOf(high).dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      for (let frame = 0; frame < 20; frame += 1) screen.frame(0.1);
+      expect(shownFloor()).toBe(1);
+      drawBox({ x: 0, y: 0 }, { x: WIDTH, y: HEIGHT });
+      expect(picked()).toContain(high.id);
+      expect(picked()).not.toContain(low.id);
+    });
+  });
+
+  it("offers no floors to turn to where no house has any, and leaves Page Up to the page", () => {
+    close();
+    open({ encounter: foughtOn("woods") });
+    screen.frame(0.016);
+    expect(root.querySelector('[data-testid="storeys"] button')).toBeNull();
+    const event = new KeyboardEvent("keydown", { code: "PageUp", bubbles: true, cancelable: true });
+    canvas().dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
   });
 
   it("offers no way back otherwise", () => {

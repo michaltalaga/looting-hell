@@ -74,6 +74,9 @@ export const TALL_HOUSE: PropDefinition = {
 /** That house with what is drawn of it apart: its top, over all of it, and the leaf of a door. */
 export const HOUSE_PROPS: readonly PropDefinition[] = [HOUSE, propOf("house-top", { width: 2 * HALF + 1, depth: 5 * ALONG + 1, height: 5 }, NO_BAR), propOf("house-door", { width: DOORWAY, depth: 0.1, height: 2 }, NO_BAR)];
 
+/** The taller one with what is drawn of it apart, its other storeys too. */
+export const TALL_HOUSE_PROPS: readonly PropDefinition[] = [TALL_HOUSE, ...HOUSE_PROPS.slice(1), propOf("house-upper", { ...HOUSE.size, height: 6 }, NO_BAR), propOf("house-cellar", { ...HOUSE.size, height: 1 }, NO_BAR)];
+
 /** A board with that house in its middle, or another of its size, its rows of hexes along the board's; and where things are in it. */
 export function housed(more: Partial<Board> = {}, prop = HOUSE) {
   const size = { width: 30, depth: 24, ...more };

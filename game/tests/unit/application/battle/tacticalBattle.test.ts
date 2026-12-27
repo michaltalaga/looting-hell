@@ -70,6 +70,18 @@ describe("walking about before a fight", () => {
     expect(view.last.fighters.every((card) => card.standing === "waiting")).toBe(true);
   });
 
+  it("has the floor of a house followed that those picked are on, however many, and in a fight that of whoever acts", () => {
+    const { battle } = open();
+    const [first, second] = mine(battle).map(({ id }) => id) as [string, string];
+    expect(battle.followed).toEqual(new Set(mine(battle).map(({ id }) => id)));
+    battle.handle({ type: "pickFighters", fighterIds: [first, second] });
+    expect(battle.selection.size).toBe(0);
+    expect([...battle.followed]).toEqual([first, second]);
+    begin(battle);
+    const acting = battle.state.activation?.fighterId;
+    expect([...battle.followed]).toEqual(acting ? [acting] : [...battle.selection]);
+  });
+
   it("picks the fighter clicked alone, adds or drops one with Shift, picks those in a box, and everybody again", () => {
     const { battle, view } = open();
     const [first, second, third] = mine(battle).map(({ id }) => id) as [string, string, string];

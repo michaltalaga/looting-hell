@@ -4,6 +4,7 @@ import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { SUNK } from "../../../src/presentation/camp/babylon/campModels";
+import { BATTLEFIELD } from "../../../src/themes/lootingHell/battlefield";
 
 const MODELS = join(import.meta.dirname, "../../../public/models");
 /** How high up a model the ground comes, in metres, by the folder its file is in. */
@@ -76,8 +77,11 @@ function flickering(triangles: readonly Triangle[], ground: number): number {
   }, 0);
 }
 
+/** The storeys of houses under the ground: none of it is where their floors are. */
+const CELLARS: ReadonlySet<string> = new Set(BATTLEFIELD.props.flatMap(({ house }) => house?.storeys?.filter(({ level }) => level < 0).map(({ prop }) => `${prop}.glb`) ?? []));
+
 describe.each(Object.entries(GROUND))("no model for the %s", (folder, ground) => {
-  const files = readdirSync(join(MODELS, folder), { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".glb"));
+  const files = readdirSync(join(MODELS, folder), { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".glb") && !CELLARS.has(file));
 
   it.each(files)("lies level with the ground, where the two would flicker through each other: %s", async (file) => {
     expect(flickering(await trianglesOf(`${folder}/${file}`), ground)).toBeLessThan(SPECK);

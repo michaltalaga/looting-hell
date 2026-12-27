@@ -5,13 +5,15 @@ import type { BattleState } from "../../../../src/domain/battle/battleState";
 import { covers } from "../../../../src/domain/battle/footprint";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { Level } from "../../../../src/domain/battle/storeys";
+import { levelOf, STOREY } from "../../../../src/domain/battle/storeys";
 import { HouseParts } from "../../../../src/presentation/battle/babylon/houseParts";
 import type { OnPage } from "../../../../src/presentation/battle/babylon/housePicks";
 import { SightKeeper } from "../../../../src/presentation/battle/boardSight";
 import { housesOn } from "../../../../src/presentation/battle/standingHouses";
+import { StoreysInView } from "../../../../src/presentation/battle/storeysInView";
 import { battleOf, fighterOf } from "../../support/battleFixtures";
 import { HEIGHT, stageLooks, WIDTH } from "../../support/boardLooks";
-import { HOUSE_PROPS, housed } from "../../support/houses";
+import { HOUSE_PROPS, housed, TALL_HOUSE, TALL_HOUSE_PROPS } from "../../support/houses";
 
 const { board, middle, at, doors } = housed();
 const INSIDE = at(0.5, 0);
@@ -86,6 +88,43 @@ describe("the parts of a house", () => {
   });
 });
 
+describe("the parts of a house with storeys", () => {
+  const tall = housed({}, TALL_HOUSE);
+  const on = (level: Level, across = 0.5) => tall.at(across, 0, level);
+  const tallParts = () => new HouseParts(housesOn(tall.board, TALL_HOUSE_PROPS), TALL_HOUSE_PROPS);
+  const isThere = (parts: HouseParts, propId: string) => !parts.placesOf(propId)[0]!.equals(Matrix.Scaling(0, 0, 0));
+  /** What there is of it besides the walls of its ground floor. */
+  const thereOf = (parts: HouseParts) => ["house-top", "house-upper", "house-cellar"].filter((propId) => isThere(parts, propId));
+
+  it("are its other storeys too, a cellar on its own floor", () => {
+    const parts = tallParts();
+    expect(parts.propIds).toEqual(["house-top", "house-upper", "house-cellar", "house-door"]);
+    expect(parts.cellarIds).toEqual(["house-cellar"]);
+    parts.follow(seen([on(0)]), A_MOMENT);
+    expect(parts.placesOf("house-cellar")[0]!.getTranslation().y).toBeCloseTo(-STOREY);
+    parts.follow(seen([on(1)], [], { level: 1 }), A_MOMENT);
+    expect(parts.placesOf("house-upper")[0]!.getTranslation().y).toBeCloseTo(0);
+  });
+
+  it("are taken off down to the storey shown, and all there while nobody is in it", () => {
+    const parts = tallParts();
+    for (const [frame, there] of [
+      [seen([OUTSIDE]), ["house-top", "house-upper"]],
+      [seen([on(0)]), ["house-cellar"]],
+      [seen([on(1)]), ["house-cellar"]],
+      [seen([on(1)], [], { level: 1 }), ["house-upper"]],
+      [seen([on(-1)], [], { level: -1 }), ["house-cellar"]],
+      // The player may look at any storey with nobody in it, but the ground is shown by a house left whole.
+      [seen([OUTSIDE], [], { level: 1 }), ["house-upper"]],
+      [seen([OUTSIDE], [], { level: -1 }), ["house-cellar"]],
+      [seen([OUTSIDE]), ["house-top", "house-upper"]],
+    ] as const) {
+      parts.follow(frame, A_MOMENT);
+      expect(thereOf(parts)).toEqual(there);
+    }
+  });
+});
+
 describe("the door at a spot of the picture", () => {
   /** Seen from the east, from above: north is on the right, and what is nearer is lower. */
   const fromTheEast: OnPage = ({ x, y, z }) => ({ x: z * 100, y: x * 50 - y * 80 });
@@ -152,6 +191,30 @@ describe("the roof at a spot of the picture", () => {
 
 describe("a house on a battle's board", () => {
   const looks = Object.entries(stageLooks({ beforeEach, afterEach }));
+
+  it.each(looks)("has the floor shown clicked on in every look, whatever lies under it: %s", async (_, look) => {
+    const tall = housed({}, TALL_HOUSE);
+    const stage = look(new SightKeeper());
+    for (const level of [1, 0, -1]) {
+      const spot = tall.at(1.5, 0, level);
+      const battle = battleOf([fighterOf("in", "south", { at: tall.at(-1.5, 0, level) })], { board: tall.board });
+      // Its model is looked for first.
+      for (let frame = 0; frame < 3; frame += 1) {
+        stage.draw({ state: battle, chosen: new Set(), atRest: new Set(), bound: [], storeys: new StoreysInView(tall.board, level), props: TALL_HOUSE_PROPS, sideIndex: () => 0, figureOf: () => null });
+        stage.lookFrom({ aim: spot, yaw: 0, pitch: 0.9, metresHigh: 12 });
+        stage.render();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+      const [seenAt] = stage.screenSpots([fighterOf("there", "south", { at: spot })], WIDTH, HEIGHT, "chest");
+      const pick = stage.pick(seenAt!.x, seenAt!.y, WIDTH, HEIGHT, battle.fighters);
+      expect(pick && "ground" in pick && levelOf(pick.ground)).toBe(level);
+      const point = stage.groundPoint(seenAt!.x, seenAt!.y, WIDTH, HEIGHT)!;
+      expect(levelOf(point)).toBe(level);
+      // The chest is seen a little further up the picture than the feet.
+      expect(Math.hypot(point.x - spot.x, point.z - spot.z)).toBeLessThan(1.5);
+    }
+    stage.dispose();
+  });
 
   it.each(looks)("has its doors picked by a click in every look, those that are seen: %s", async (_, look) => {
     const stage = look(new SightKeeper());

@@ -98,6 +98,15 @@ describe("a prop's page", () => {
     for (const shown of [itself.figures, itself.pixelArt!]) expect(shown.filter(({ forScale }) => !forScale).map(({ model }) => fileOf(model))).toEqual(["grim-barrel.glb"]);
   });
 
+  it("shows a house to go into in its parts, side by side, each said what it is, those that are made", () => {
+    const house = { top: "farm-top", door: "farm-door", storeys: [{ level: 1, prop: "farm-upper" }, { level: -1, prop: "farm-cellar" }] };
+    const partsIn = (made: readonly string[]) => propScene({ id: "farm", kind: "building", house }, viewOf("props", "farm", made)).figures.filter(({ forScale }) => !forScale);
+    const all = partsIn(["props/farm", "props/farm-top", "props/farm-door", "props/farm-upper", "props/farm-cellar"]);
+    expect(all.map(({ model }) => fileOf(model))).toEqual(["farm.glb", "farm-upper.glb", "farm-cellar.glb", "farm-top.glb", "farm-door.glb"]);
+    expect(new Set(all.map(({ label }) => label)).size).toBe(5);
+    expect(partsIn(["props/farm", "props/farm-top"]).map(({ model }) => fileOf(model))).toEqual(["farm.glb", "farm-top.glb"]);
+  });
+
   it("has nothing to show before its model is made", () => {
     expect(propScene({ id: "hut" }, viewOf("props", "hut"))).toMatchObject({ figures: [], notes: [expect.any(String)] });
   });

@@ -34,12 +34,13 @@ const HAIR = 1e-6;
 const overlaps = (one: Footprint, other: Footprint) => areNearer(one, other, -HAIR);
 const inside = (footprint: Footprint, board: Board) => cornersOf(footprint).every(({ x, z }) => x >= -HAIR && z >= -HAIR && x <= board.width + HAIR && z <= board.depth + HAIR);
 
-/** Every piece stays on the board, off the deployment and other clear ground, and clear of every other piece: a house's walls touch each other alone. */
+/** Every piece stays on the board, off the deployment and other clear ground, and clear of every other piece: the parts of a house, all over its floor, touch each other alone. */
 function expectTidy(board: Board, clear: readonly Area[] = []): void {
+  const ofHouse = ({ footprint }: Obstacle) => board.floors.findIndex((floor) => overlaps(floor, footprint));
   for (const [index, obstacle] of board.obstacles.entries()) {
     expect(inside(obstacle.footprint, board)).toBe(true);
     for (const kept of [...board.deployment, ...clear]) expect(overlaps(obstacle.footprint, footprintOver(kept))).toBe(false);
-    for (const other of board.obstacles.slice(index + 1)) if (!obstacle.wall || !other.wall) expect(overlaps(obstacle.footprint, other.footprint)).toBe(false);
+    for (const other of board.obstacles.slice(index + 1)) if (ofHouse(obstacle) < 0 || ofHouse(obstacle) !== ofHouse(other)) expect(overlaps(obstacle.footprint, other.footprint)).toBe(false);
   }
   for (const [index, floor] of board.floors.entries()) for (const other of board.floors.slice(index + 1)) expect(overlaps(floor, other)).toBe(false);
 }

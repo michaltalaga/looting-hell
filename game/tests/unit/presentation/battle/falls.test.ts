@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import type { Obstacle } from "../../../../src/domain/battle/board";
+import { covers } from "../../../../src/domain/battle/footprint";
+import { STOREY } from "../../../../src/domain/battle/storeys";
 import type { BakedBody } from "../../../../src/presentation/battle/babylon/bakedBody";
 import type { Fall, FallingGround } from "../../../../src/presentation/battle/babylon/falls";
 import { FallenBodies, goneBy } from "../../../../src/presentation/battle/babylon/falls";
 import { lyingSpots } from "../../../../src/presentation/battle/babylon/lyingSpots";
 import { fighterOf } from "../../support/battleFixtures";
+import { housed, TALL_HOUSE } from "../../support/houses";
 
 /** A body of a few joints in a line from the spot it stands on: which way each clip lays it, across and ahead. */
 function bodyLying(ways: Readonly<Record<string, readonly [number, number]>>): BakedBody {
@@ -79,6 +82,22 @@ describe("those who fall in a battle", () => {
       expect(between(headOf(fallsOf([fallen(id)])[0]!), 0)).toBeGreaterThan(0.2);
       expect(Math.cos(headOf(fallsOf([fallen(id)], PERSON, { obstacles: [wall] })[0]!))).toBeGreaterThan(-0.5);
     }
+  });
+
+  it("fall along the stairs they stood on, laid on their slope, and mind nobody on the floor above or below", () => {
+    const { board, at } = housed({}, TALL_HOUSE);
+    const [flight] = board.stairs;
+    const onStairs = { ...at(0, 2), y: STOREY / 2 };
+    for (let index = 0; index < 8; index += 1) {
+      const [fall] = fallsOf([fallen(`mob-f${index}`, { at: onStairs })], PERSON, board);
+      expect(Math.abs(fall!.rise.x)).toBeCloseTo(STOREY / flight!.depth);
+      // No more of them than feet and a head hangs over the edge.
+      const beside = groundOf(fall!, PERSON).filter(({ x, z }) => !covers(flight!, { x: onStairs.x + x, z: onStairs.z + z }));
+      expect(beside.length).toBeLessThan(3);
+    }
+    const [low, high] = [fallen("mob-f1", { at: at(0.5, 0) }), fallen("mob-f2", { at: at(0.5, 0, 1) })];
+    expect(fallsOf([low, high], PERSON, board)[1]).toEqual(fallsOf([high], PERSON, board)[0]);
+    expect(fallsOf([low], PERSON, board)[0]!.rise).toEqual({ x: 0, z: 0 });
   });
 
   it("lie the same way when the battle is drawn anew, and stay as they lie when others fall or a body comes late", () => {

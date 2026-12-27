@@ -1,11 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
+import { NullEngine, Ray, Scene, Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { obstaclesOf } from "../../../src/domain/battle/board";
+import { floorsOf, obstaclesOf, stairsOf } from "../../../src/domain/battle/board";
 import type { Obstacle } from "../../../src/domain/battle/board";
-import { seenFrom, spotOf } from "../../../src/domain/battle/footprint";
+import { covers, seenFrom, spotOf } from "../../../src/domain/battle/footprint";
 import type { Point } from "../../../src/domain/battle/point";
+import type { Level } from "../../../src/domain/battle/storeys";
+import { floorHeight, heightOn, isStairwell, levelOf } from "../../../src/domain/battle/storeys";
 import type { PropDefinition } from "../../../src/domain/model/battlefield";
 import { grimId, isGrimId } from "../../../src/presentation/battle/grimScenery";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
@@ -27,6 +29,10 @@ const CELL = 0.1;
 const STEP_THROUGH = (Math.sqrt(3) * HEX_SIZE) / 2;
 /** What closes a hex though nothing of it is there, for a reason: a fighter would stand between a giant's ribs, in lava, which lies lower than a slab, between the two ends of a broken bridge, or at a corner of the square round a round head. */
 const PARTLY_EMPTY: ReadonlySet<string> = new Set(["ribcage", "lava-pool", "broken-bridge", "hellmouth"]);
+/** Higher than any model, in metres. */
+const ABOVE_ALL = 20;
+/** How far a step of a flight may lie off its even slope, in metres. */
+const STEP = 0.25;
 /** What shows its front to the player is turned one way alone. */
 const TO_THE_PLAYER = [180];
 
@@ -82,9 +88,13 @@ function filled(outline: Stood, { width, depth }: PropDefinition["size"]): Stood
   return whole;
 }
 
-/** The ground a prop's model, or the pool or stream the game draws in it, stands over. */
-async function stoodBy({ id, size, liquids, house }: PropDefinition): Promise<Stood> {
+/** How high up its model a storey's floor is, in metres: only a cellar's model stands on it. */
+const floorIn = (level: Level) => Math.max(0, floorHeight(level));
+
+/** The ground a prop's model, or the pool or stream the game draws in it, stands over on this storey. */
+async function stoodBy({ id, size, liquids, house }: PropDefinition, level: Level = 0): Promise<Stood> {
   const outline = new Stood();
+  const [from, to] = [IN_THE_WAY.from, IN_THE_WAY.to].map((height) => height + floorIn(level)) as [number, number];
   const { meshes } = await library.get(`${id}.glb`);
   for (const mesh of meshes) {
     const world = mesh.computeWorldMatrix(true);
@@ -97,7 +107,7 @@ async function stoodBy({ id, size, liquids, house }: PropDefinition): Promise<St
       for (let one = 0; one <= steps; one += 1) {
         for (let other = 0; other <= steps - one; other += 1) {
           const at = first.add(second.subtract(first).scale(one / steps)).add(third.subtract(first).scale(other / steps));
-          if (at.y >= IN_THE_WAY.from && at.y <= IN_THE_WAY.to) outline.add(at);
+          if (at.y >= from && at.y <= to) outline.add(at);
         }
       }
     }
@@ -108,8 +118,8 @@ async function stoodBy({ id, size, liquids, house }: PropDefinition): Promise<St
   return house ? outline : filled(outline, size);
 }
 
-/** Where a prop turned like this stands when it is seated right in the middle of the board, and the hexes it closes there. */
-function seated(prop: PropDefinition, turn: number): { readonly at: Point; readonly closed: ReadonlySet<string> } {
+/** Where a prop turned like this stands when it is seated right in the middle of the board, and the hexes it closes there on one storey. */
+function seated(prop: PropDefinition, turn: number, level: Level = 0): { readonly at: Point; readonly closed: ReadonlySet<string> } {
   const inTheMiddle = obstaclesOf(prop, MIDDLE, turn, 0);
   const seatOf = (): Point => {
     if (prop.house) return seating.seatsJoining({ at: MIDDLE, turn, ...prop.size }, openingsIn(inTheMiddle).map(({ footprint }) => footprint))[0]!.at;
@@ -118,7 +128,7 @@ function seated(prop: PropDefinition, turn: number): { readonly at: Point; reado
     return { x: MIDDLE.x + seat.at.x - footing!.at.x, z: MIDDLE.z + seat.at.z - footing!.at.z };
   };
   const at = seatOf();
-  return { at, closed: new Set(obstaclesOf(prop, at, turn, 0).flatMap(({ footing }) => (footing ? lattice.under(footing) : [])).map(({ q, r }) => `${q} ${r}`)) };
+  return { at, closed: new Set(obstaclesOf(prop, at, turn, 0).flatMap(({ footing }) => (footing && levelOf(footing.at) === level ? lattice.under(footing) : [])).map(({ q, r }) => `${q} ${r}`)) };
 }
 
 const openingsIn = (obstacles: readonly Obstacle[]) => obstacles.filter(({ wall }) => wall && wall.kind !== "wall");
@@ -127,16 +137,21 @@ const openingsIn = (obstacles: readonly Obstacle[]) => obstacles.filter(({ wall 
 const ROOM = Array.from({ length: 81 }, (_, index) => ({ x: ((index % 9) - 4) * 0.1, z: (Math.floor(index / 9) - 4) * 0.1 })).filter(({ x, z }) => Math.hypot(x, z) <= FIGHTER);
 
 /** Hexes a prop closes though nothing of it is there, and hexes it leaves open though a fighter there would stand in it, each with how much of that room it fills. */
-function wrongs(prop: PropDefinition, stood: Stood, turn: number): readonly string[] {
-  const { at, closed } = seated(prop, turn);
+function wrongs(prop: PropDefinition, stood: Stood, turn: number, level: Level = 0): readonly string[] {
+  const { at, closed } = seated(prop, turn, level);
+  const stairs = prop.house ? stairsOf(prop.house, { at, turn }) : [];
+  const floor = prop.house && floorsOf(prop.house, { at, turn }).find((one) => levelOf(one.at) === level);
   const middle = lattice.axialAt(at);
   const near = [-3, -2, -1, 0, 1, 2, 3];
   return near.flatMap((dq) => near.map((dr) => ({ q: middle.q + dq, r: middle.r + dr }))).flatMap((hex) => {
     const centre = lattice.centreOf(hex);
+    // Another storey has no hexes but those of its floor.
+    if (level !== 0 && !(floor && covers(floor, centre))) return [];
     const filling = ROOM.filter(({ x, z }) => stood.has(seenFrom({ at, turn }, { x: centre.x + x, z: centre.z + z }))).length / ROOM.length;
     const own = seenFrom({ at, turn }, centre);
     const where = `the hex ${own.x.toFixed(1)} m along x and ${own.z.toFixed(1)} m along z from its middle, turned ${turn}, is ${Math.round(filling * 100)}% filled`;
-    if (closed.has(`${hex.q} ${hex.r}`)) return filling < FILLS ? [`closed, but ${where}`] : [];
+    // Where stairs come up there is a hole, not a thing.
+    if (closed.has(`${hex.q} ${hex.r}`)) return !isStairwell({ stairs }, level, centre) && filling < FILLS ? [`closed, but ${where}`] : [];
     return filling > GRAZES ? [`open, but ${where}`] : [];
   });
 }
@@ -152,8 +167,36 @@ describe("what blocks fighters", () => {
   });
 });
 
+/** How high a model goes at a spot of it, in metres, seen from above. */
+async function topAt(id: string, { x, z }: Point): Promise<number> {
+  const { meshes } = await library.get(`${id}.glb`);
+  const down = new Ray(new Vector3(x, ABOVE_ALL, z), Vector3.Down(), ABOVE_ALL * 2);
+  return Math.max(...meshes.flatMap((mesh) => {
+    mesh.computeWorldMatrix(true);
+    const { hit, distance } = down.intersectsMesh(mesh);
+    return hit ? [ABOVE_ALL - distance] : [];
+  }));
+}
+
 describe("a house fighters go into", () => {
   const houses = BATTLEFIELD.props.filter(({ house }) => house);
+  const storeys = houses.flatMap((prop) => (prop.house!.storeys ?? []).map((storey) => [storey.prop, storey.level, prop] as const));
+
+  it.each(storeys)("closes the hexes that the model of each other storey stands on, and those alone: %s", async (id, level, prop) => {
+    const stood = await stoodBy({ ...prop, id }, level);
+    expect(seating.turns.flatMap((turn) => wrongs(prop, stood, turn, level))).toEqual([]);
+  });
+
+  it.each(houses.map((prop) => [prop.id, prop] as const))("has stairs in its models that rise where they do for the rules: %s", async (_, prop) => {
+    for (const flight of stairsOf(prop.house!, { at: { x: 0, z: 0 }, turn: 0 })) {
+      const level = levelOf(flight.at);
+      const id = prop.house!.storeys?.find((storey) => storey.level === level)?.prop ?? prop.id;
+      for (const along of [-0.4, -0.2, 0, 0.2, 0.4]) {
+        const spot = spotOf(flight, 0, along * flight.depth);
+        expect(Math.abs(await topAt(id, spot) - (heightOn(flight, spot) - floorHeight(level) + floorIn(level))), `${id}, ${along}`).toBeLessThan(STEP);
+      }
+    }
+  });
 
   it.each(houses.map((prop) => [prop.id, prop] as const))("has each door and window in the middle of the side that two hexes share, whichever way it is turned, with room on both sides of its doors: %s", (_, prop) => {
     for (const turn of seating.turns) {

@@ -1,6 +1,7 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import type { Board } from "../../../../../src/domain/battle/board";
+import { STOREY } from "../../../../../src/domain/battle/storeys";
 import type { ModelPiece } from "../../../../../src/presentation/battle/babylon/modelPieces";
 import { Bowstring } from "../../../../../src/presentation/battle/babylon/shots/bowstring";
 import type { Flight } from "../../../../../src/presentation/battle/babylon/shots/flights";
@@ -10,6 +11,7 @@ import { mouthOf } from "../../../../../src/presentation/battle/babylon/shots/lo
 import type { Puff } from "../../../../../src/presentation/battle/babylon/shots/powder";
 import { Powder } from "../../../../../src/presentation/battle/babylon/shots/powder";
 import { obstacleOn } from "../../../support/battleFixtures";
+import { housed, TALL_HOUSE } from "../../../support/houses";
 
 const NORTH = new Vector3(0, 0, 1);
 const FRAME = 1 / 60;
@@ -120,6 +122,20 @@ describe("an arrow on its way", () => {
     expect(Vector3.Distance(tail, flight().target)).toBeLessThan(3);
   });
 
+  it("comes down on the floor it flew over, not through it", () => {
+    const { board, at } = housed({}, TALL_HOUSE);
+    const { x, z } = at(0.5, 0);
+    for (const level of [1, 0, -1]) {
+      const over = (height: number, back: number) => new Vector3(x, level * STOREY + height, z - back);
+      const flights = loosedOn(board, flight({ tail: over(1.4, 2 + LONG), head: over(1.4, 2), target: over(1.2, 0) }));
+      const [tail, head] = endsAt(flights, LANDS + 3, board)[0]!;
+      for (const end of [tail, head]) {
+        expect(end.y).toBeGreaterThan(level * STOREY);
+        expect(end.y).toBeLessThan(level * STOREY + 0.1);
+      }
+    }
+  });
+
   it("springs off no further than a wall beside whom it missed", () => {
     const alley = { ...BOARD, obstacles: [obstacleOn({ x0: 4, z0: 15, x1: 4.3, z1: 25 }), obstacleOn({ x0: 5.7, z0: 15, x1: 6, z1: 25 })] };
     const misses = Array.from({ length: 20 }, (_, index) => flight({ leavesAt: LEAVES + index / 100 }));
@@ -142,7 +158,7 @@ describe("an arrow on its way", () => {
   it("is on its own board alone", () => {
     const flights = loosed(flight());
     expect(endsAt(flights, LANDS)).toHaveLength(1);
-    expect(endsAt(flights, LANDS, { obstacles: [] })).toHaveLength(0);
+    expect(endsAt(flights, LANDS, { ...BOARD })).toHaveLength(0);
   });
 });
 

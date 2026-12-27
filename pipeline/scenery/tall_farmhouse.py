@@ -65,8 +65,8 @@ def tall_farmhouse_cellar() -> Prop:
         parts.append(beam(foot + axes @ (-reach, CUT - 0.12, 0.55), foot + axes @ (reach, CUT - 0.12, 0.55), 0.92, 0.20, "soil", 1800 + number, (0, 0, 1), 0.004, 0.05, 5))
     parts += [part for index, side in enumerate((-1, 1)) for part in all_moved(stored(barrel(), (1.0, 0.92)[index], 60 + 95 * index), (LONG - 0.50, side * ROW, 0))]
     parts += all_moved(shelf(1820), (-LONG + 0.10, -ROW, 0)) + all_moved(stored(crate(), 0.92, -8), (-LONG + 0.52, ROW, 0))
-    parts += shackled((0.6, -DEEP + 0.10), 1860)
-    stains = (Stain("blood", (0.6, -DEEP + 0.5, 0.1), (0.7, 0.6, 0.9)), Stain("blood", (-2.0, 0.3, 0), (0.8, 0.5, 0.2)), Stain("soot", (-1.4, -DEEP, 0.9), (0.3, 0.3, 0.5)))
+    parts += shackled((0, -DEEP + 0.10), 1860)
+    stains = (Stain("blood", (0, -DEEP + 0.5, 0.1), (0.7, 0.6, 0.9)), Stain("blood", (-2.0, 0.3, 0), (0.8, 0.5, 0.2)), Stain("soot", (-1.4, -DEEP, 0.9), (0.3, 0.3, 0.5)))
     return Prop(parts, 2048, crooked((0.0, 0.0), 0.0, (0.0, 9.0), LONG, 0.03, 71), mud=0.25, moss=0.35, shade_reach=0.6, stains=stains, keeps_middle=True)
 
 
@@ -170,7 +170,7 @@ def shelf(seed: int) -> list[Part]:
 
 
 def shackled(at: tuple[float, float], seed: int) -> list[Part]:
-    """What is left of somebody chained to the front wall, too low against it to be in anybody's way."""
+    """What is left of somebody chained to the front wall, between two hexes, so in nobody's way."""
     x, y = at
     parts = [part for side in (-1, 1) for part in remains.chain([(x + side * 0.34, y, 1.00), (x + side * 0.30, y + 0.05, 0.72), (x + side * 0.28, y + 0.07, 0.52)], 0.075, seed + side)]
     parts += remains.ribs((x, y + 0.10, 0.24), 0.36, (-70, 0, 0), 5, seed + 5)
