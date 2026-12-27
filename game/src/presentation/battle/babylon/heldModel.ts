@@ -1,11 +1,11 @@
-import { Matrix, Quaternion, Vector3, VertexBuffer } from "@babylonjs/core";
+import { Matrix, Quaternion, Vector3 } from "@babylonjs/core";
 import type { AssetContainer, Mesh, TransformNode } from "@babylonjs/core";
 import type { PartFit } from "../../../domain/model/look";
 import type { HeldPart } from "../fighterFigure";
 import type { SharedMesh } from "./bakedBody";
-import { partName, sharedMesh } from "./bakedBody";
+import { sharedMesh } from "./bakedBody";
+import { piecesOf } from "./modelPieces";
 import { Bowstring } from "./shots/bowstring";
-import type { WeaponMesh } from "./shots/bowstring";
 
 /** The fit of a part held as its model is. */
 const AS_MADE: PartFit = { turn: { x: 0, y: 0, z: 0 }, offset: { x: 0, y: 0, z: 0 } };
@@ -40,15 +40,6 @@ export function heldModelOf(container: AssetContainer, dress: (mesh: Mesh) => vo
   return { meshes, corners, length: top - bottom, string: Bowstring.of(meshes) };
 }
 
-/** The meshes of a model under its root, each with its name, its place there without the root's mirror, and its corners so placed. */
-export function piecesOf(root: TransformNode): readonly (WeaponMesh & { readonly mesh: Mesh })[] {
-  const rootInverse = Matrix.Invert(root.computeWorldMatrix(true));
-  return (root.getChildMeshes(false) as Mesh[]).filter((mesh) => mesh.getTotalVertices() > 0).map((mesh) => {
-    const local = mesh.computeWorldMatrix(true).multiply(rootInverse);
-    return { mesh, name: partName(mesh), local, corners: cornersOf(mesh, local) };
-  });
-}
-
 /** A held part's size and fit as a matrix: grown, turned about the socket's axes, then moved along them. */
 export function fitMatrix({ fit, grown }: HeldPart, length: number): Matrix {
   const { turn, offset } = fit ?? AS_MADE;
@@ -56,11 +47,6 @@ export function fitMatrix({ fit, grown }: HeldPart, length: number): Matrix {
   // A part already longer than it may grow to keeps its length.
   const along = grown && across > 1 ? Math.min(across, Math.max(1, grown.longest / length)) : across;
   return Matrix.Compose(new Vector3(across, along, across), Quaternion.FromEulerAngles(toRadians(turn.x), toRadians(turn.y), toRadians(turn.z)), new Vector3(offset.x, offset.y, offset.z));
-}
-
-function cornersOf(mesh: Mesh, place: Matrix): Vector3[] {
-  const places = mesh.getVerticesData(VertexBuffer.PositionKind) ?? [];
-  return Array.from({ length: places.length / 3 }, (_, index) => Vector3.TransformCoordinates(Vector3.FromArray(places, index * 3), place));
 }
 
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;

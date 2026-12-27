@@ -1,7 +1,7 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import type { Skeleton, TransformNode } from "@babylonjs/core";
 import { placeAnew } from "../placeAnew";
-import { PUT_AWAY } from "../weaponReach";
+import { PUT_AWAY } from "../shots/bowstring";
 
 const SIDES = ["r", "l"] as const;
 

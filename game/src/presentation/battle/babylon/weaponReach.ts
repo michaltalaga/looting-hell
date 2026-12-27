@@ -1,5 +1,6 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import type { BakedBody } from "./bakedBody";
+import { PUT_AWAY } from "./shots/bowstring";
 
 /** The bones a fighter strikes with. */
 const HANDS = ["socket_hand_r", "socket_hand_l"];
@@ -8,8 +9,6 @@ const FLOATS_PER_MATRIX = 16;
 const HEIGHT = 13;
 /** What strikes has arrived once it is this near to as far as it ever gets, in metres. */
 const ARRIVED = 0.05;
-/** A move that has nothing to shoot puts it far under the ground: it is there only while it is higher than this, in metres. */
-export const PUT_AWAY = -1;
 
 /** What a hand holds: the hand's bone, and the corners of the thing in that bone's own axes. */
 export interface InHand {

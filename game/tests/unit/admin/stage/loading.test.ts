@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { NullEngine, Scene, TransformNode, Vector3 } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadingOf } from "../../../../admin/stage/loading.ts";
-import { piecesOf } from "../../../../src/presentation/battle/babylon/heldModel.ts";
+import { piecesOf } from "../../../../src/presentation/battle/babylon/modelPieces.ts";
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary.ts";
 
 const HELD = join(import.meta.dirname, "../../../../public/models/wardrobe/held");

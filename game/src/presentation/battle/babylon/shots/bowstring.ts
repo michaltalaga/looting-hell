@@ -1,5 +1,8 @@
 import { Matrix, Quaternion, Vector3 } from "@babylonjs/core";
+import type { ModelPiece } from "../modelPieces";
 
+/** A move that has nothing to shoot puts it far under the ground: it is there only while it is higher than this, in metres. */
+export const PUT_AWAY = -1;
 /** The meshes of a bow or a crossbow that move: on each side a limb, which bends about its root, and the half of the string tied to its tip. Each has its middle there. */
 const LIMB = "limb-";
 const STRING = "string-";
@@ -9,13 +12,6 @@ const END = 0.01;
 const NOCKED = 0.1;
 const BESIDE = 0.04;
 const BEFORE = 0.03;
-
-/** A mesh of a weapon's model as made: its name, its place in the model, and its corners there. */
-export interface WeaponMesh {
-  readonly name: string;
-  readonly local: Matrix;
-  readonly corners: readonly Vector3[];
-}
 
 /** One side's meshes, by their number in the model, with where the limb bends and where the string is tied to it. */
 interface Side {
@@ -35,7 +31,7 @@ export class Bowstring {
   private readonly back: Vector3;
   private readonly flat: Vector3;
 
-  private constructor(meshes: readonly WeaponMesh[], sides: readonly [Side, Side]) {
+  private constructor(meshes: readonly ModelPiece[], sides: readonly [Side, Side]) {
     const [upper, lower] = sides;
     this.places = meshes.map(({ local }) => local);
     this.sides = sides;
@@ -46,7 +42,7 @@ export class Bowstring {
   }
 
   /** The string of a weapon; null for one that has none. */
-  static of(meshes: readonly WeaponMesh[]): Bowstring | null {
+  static of(meshes: readonly ModelPiece[]): Bowstring | null {
     const side = (name: string): Side | null => {
       const [limb, string] = [LIMB, STRING].map((part) => meshes.findIndex((mesh) => mesh.name === part + name)) as [number, number];
       const [bends, tied] = [meshes[limb], meshes[string]];

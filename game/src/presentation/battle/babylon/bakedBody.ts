@@ -4,8 +4,9 @@ import { Grip } from "./arms/grip";
 import type { Steps } from "./bitByBit";
 import { BodyRows } from "./bodyRows";
 import { fittingOf } from "./fitting";
+import { partName } from "./modelPieces";
 import { placeAnew } from "./placeAnew";
-import { PUT_AWAY } from "./weaponReach";
+import { PUT_AWAY } from "./shots/bowstring";
 
 /** Rows of the animation texture per second of animation, for a clip not asked for finer. */
 export const BAKE_FPS = 30;
@@ -75,11 +76,6 @@ export interface BakeOptions {
   readonly leftOut?: ReadonlySet<string>;
   /** How many rows to leave free after the clips, for poses worked out while the game runs, such as one between two clips. */
   readonly spare?: number;
-}
-
-/** A mesh's name as the model gave it: glTF splits a mesh of several materials into primitives. */
-export function partName(mesh: { readonly name: string }): string {
-  return mesh.name.replace(/^.*? /, "").split("_primitive")[0]?.split(".")[0] ?? mesh.name;
 }
 
 export function sharedMesh(mesh: Mesh): SharedMesh {

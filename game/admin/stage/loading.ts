@@ -1,8 +1,7 @@
 import { Matrix, Quaternion, Vector3 } from "@babylonjs/core";
 import type { TransformNode } from "@babylonjs/core";
-import { piecesOf } from "../../src/presentation/battle/babylon/heldModel.ts";
-import { Bowstring } from "../../src/presentation/battle/babylon/shots/bowstring.ts";
-import { PUT_AWAY } from "../../src/presentation/battle/babylon/weaponReach.ts";
+import { piecesOf } from "../../src/presentation/battle/babylon/modelPieces.ts";
+import { Bowstring, PUT_AWAY } from "../../src/presentation/battle/babylon/shots/bowstring.ts";
 
 /**
  * What a weapon shoots, as its figure is held now: the function given shows it only while the move has it in the hand or

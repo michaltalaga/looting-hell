@@ -6,7 +6,7 @@ import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
 import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
-import { PUT_AWAY } from "../../../src/presentation/battle/babylon/weaponReach";
+import { PUT_AWAY } from "../../../src/presentation/battle/babylon/shots/bowstring";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
 const CLIPS = "models/camp/clips-woman.glb";

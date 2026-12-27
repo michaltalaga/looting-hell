@@ -5,7 +5,7 @@ import type { PropDefinition, PropKind } from "../../../../src/domain/model/batt
 import type { FighterLook } from "../../../../src/domain/model/look";
 import type { TacticalSessionEvent } from "../../../../src/domain/battle/tacticalEvents";
 import type { BakeOptions } from "../../../../src/presentation/battle/babylon/bakedBody";
-import { BAKE_FPS, bakeBody, partName } from "../../../../src/presentation/battle/babylon/bakedBody";
+import { BAKE_FPS, bakeBody } from "../../../../src/presentation/battle/babylon/bakedBody";
 import { BattleStage } from "../../../../src/presentation/battle/babylon/battleStage";
 import { BoardView } from "../../../../src/presentation/battle/babylon/boardView";
 import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
@@ -13,6 +13,7 @@ import { FALLS } from "../../../../src/presentation/battle/babylon/falls";
 import { FighterCrowd } from "../../../../src/presentation/battle/babylon/fighterCrowd";
 import { InstanceBatch } from "../../../../src/presentation/battle/babylon/instanceBatch";
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
+import { partName } from "../../../../src/presentation/battle/babylon/modelPieces";
 import { applyMood } from "../../../../src/presentation/battle/babylon/mood";
 import { placeholderShape } from "../../../../src/presentation/battle/babylon/placeholders";
 import { fraction } from "../../../../src/presentation/battle/fraction";

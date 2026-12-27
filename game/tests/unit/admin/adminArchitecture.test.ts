@@ -14,7 +14,7 @@ const GALLERY = join(ADMIN, "gallery");
 const EDITOR_VIEW_HELPERS = [join(EDITOR, "view", "dom.ts"), join(EDITOR, "view", "pageLinks.ts")];
 
 /** What the stage may borrow from the game: what knows Babylon or the page alone. */
-const GAME_HELPERS = ["battle/babylon/fitting.ts", "battle/babylon/modelFile.ts", "battle/babylon/retireEngine.ts", "battle/babylon/studioCanvas.ts", "dom/clicks.ts"].map((file) => resolve(ADMIN, "../src/presentation", file));
+const GAME_HELPERS = ["battle/babylon/fitting.ts", "battle/babylon/modelFile.ts", "battle/babylon/modelPieces.ts", "battle/babylon/retireEngine.ts", "battle/babylon/shots/bowstring.ts", "battle/babylon/studioCanvas.ts", "dom/clicks.ts"].map((file) => resolve(ADMIN, "../src/presentation", file));
 
 const isInside = (path: string, folder: string) => !relative(folder, path).startsWith("..");
 const editorFiles = sourceFiles(EDITOR);

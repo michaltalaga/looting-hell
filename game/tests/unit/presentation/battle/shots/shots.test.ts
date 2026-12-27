@@ -1,6 +1,6 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
-import type { WeaponMesh } from "../../../../../src/presentation/battle/babylon/shots/bowstring";
+import type { ModelPiece } from "../../../../../src/presentation/battle/babylon/modelPieces";
 import { Bowstring } from "../../../../../src/presentation/battle/babylon/shots/bowstring";
 import type { Flight } from "../../../../../src/presentation/battle/babylon/shots/flights";
 import { Flights } from "../../../../../src/presentation/battle/babylon/shots/flights";
@@ -137,7 +137,7 @@ describe("a bow's string", () => {
   /** A bow standing up, its limbs bent back to a string behind them: each mesh with its middle where it turns. */
   const [ROOT, TIP] = [new Vector3(0, 0.1, 0), new Vector3(0, 0.8, -0.2)];
   const mirrored = ({ x, y, z }: Vector3) => new Vector3(x, -y, z);
-  const mesh = (name: string, middle: Vector3, end: Vector3): WeaponMesh => ({ name, local: Matrix.Translation(middle.x, middle.y, middle.z), corners: [middle, end] });
+  const mesh = (name: string, middle: Vector3, end: Vector3): ModelPiece => ({ name, local: Matrix.Translation(middle.x, middle.y, middle.z), corners: [middle, end] });
   const REST = new Vector3(0, 0, -0.2);
   const BOW = [mesh("grip", Vector3.Zero(), ROOT), mesh("limb-upper", ROOT, TIP), mesh("string-upper", TIP, REST), mesh("limb-lower", mirrored(ROOT), mirrored(TIP)), mesh("string-lower", mirrored(TIP), REST)];
   /** Where a mesh's far end gets to. */
