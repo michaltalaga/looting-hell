@@ -3,6 +3,7 @@ import { browserSettings } from "./composition/browserSettings";
 import { campModelsAhead } from "./composition/campModelsAhead";
 import { campStyles } from "./composition/campStyles";
 import { composeCursor } from "./composition/composeCursor";
+import { campPictureStore } from "./composition/pictureStores";
 import { composeGames } from "./composition/composeGames";
 import { composeOptions } from "./composition/composeOptions";
 import { composeSound } from "./composition/composeSound";
@@ -36,7 +37,7 @@ composeCursor(document, options);
 const servedAt = keptAddresses(KEPT_FILES);
 const readModel: ReadModel = (url) => siteModelFiles((address) => window.fetch(servedAt(address))).read(url);
 /** The bands here are drawn as they were in camp. */
-const styles = new CampStyles(campStyles(readModel), options.look);
+const styles = new CampStyles(campStyles(readModel, campPictureStore(window, servedAt)), options.look);
 const campFiles = (warbandTypeId: string) => campModelsAhead(LOOTING_HELL.warbandTypes, styles.chosen.looks, warbandTypeId).map(servedAt);
 const fetchQuietly = (address: string) => window.fetch(address, { priority: "low" }).then((response) => response.arrayBuffer());
 

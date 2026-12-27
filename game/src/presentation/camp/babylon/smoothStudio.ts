@@ -5,6 +5,7 @@ import type { PictureSize } from "../campScene";
 import type { SmoothStyle } from "./smoothDress";
 import { smoothDress } from "./smoothDress";
 import type { StudioArt } from "./studioArt";
+import { sceneReady } from "./until";
 
 const SKY = { colour: "#b3aaa8", ground: "#5a382a", strength: 1.5 } as const;
 
@@ -29,7 +30,7 @@ export const smoothStudio = (style: SmoothStyle): StudioArt => ({
         camera.fov = opening;
       },
       async draw() {
-        await scene.whenReadyAsync();
+        await sceneReady(scene);
         scene.render();
       },
     };

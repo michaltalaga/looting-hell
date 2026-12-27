@@ -121,6 +121,7 @@ export class CampBand implements BandDrawn {
   private readonly library: ModelLibrary;
   private readonly dress: Pick<CampDress, "fighters">;
   private readonly borne: Borne | null;
+  private readonly still: boolean;
   private readonly acts = new Map<string, Act>();
   private readonly held = new Map<string, HeldModel | "waiting" | null>();
   private readonly fits = new Map<HeldPart, Matrix>();
@@ -140,9 +141,10 @@ export class CampBand implements BandDrawn {
   private posedBefore: ReadonlyMap<string, CampPose> = new Map();
   private time = 0;
 
-  /** `borne`: what anybody may bear here; null where nobody does. */
-  constructor(scene: Scene, library: ModelLibrary, { footSpot, ...dress }: Pick<CampDress, "fighters" | "footSpot">, borne: Borne | null = null) {
+  /** `borne`: what anybody may bear here; null where nobody does. `still`: nobody here ever moves, each held `at` the start of their pose, so no more of their moves is made ready. */
+  constructor(scene: Scene, library: ModelLibrary, { footSpot, ...dress }: Pick<CampDress, "fighters" | "footSpot">, borne: Borne | null = null, still = false) {
     this.borne = borne;
+    this.still = still;
     this.scene = scene;
     this.library = library;
     this.dress = dress;
@@ -448,7 +450,8 @@ export class CampBand implements BandDrawn {
       lent: lent && { groups: lent.animationGroups, after: HANDS_CLOSED },
       rates: RATES,
       leftOut: injuryMeshes(figure),
-      spare: stands ? FLOWING : 0,
+      spare: stands && !this.still ? FLOWING : 0,
+      still: this.still,
     });
     for (const { mesh } of body.parts) {
       // The same figure doing something else is drawn with instances of its own.

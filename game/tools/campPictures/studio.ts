@@ -4,6 +4,8 @@ import { artOf } from "../../src/composition/campStyles";
 import { campLooks } from "../../src/composition/campLooks";
 import { everyCampPicture } from "../../src/composition/everyCampPicture";
 import { everyPortrait } from "../../src/composition/everyPortrait";
+import { GAME_LOOKS } from "../../src/composition/gameLooks";
+import type { DrawnLook } from "../../src/composition/gameLooks";
 import type { ReadModel } from "../../src/presentation/battle/babylon/modelLibrary";
 import { siteModelFiles } from "../../src/presentation/battle/siteModelFiles";
 import { PORTRAIT_RECIPE, STUDIO_RECIPE } from "../../src/presentation/camp/babylon/campStudio";
@@ -29,11 +31,21 @@ declare global {
 const read: ReadModel = (url) => siteModelFiles((address) => fetch(address)).read(url);
 const camp = everyCampPicture(LOOTING_HELL, campLooks());
 const portraits = everyPortrait(LOOTING_HELL, TRIAL_BANDS);
+
+/** The studio of the look a picture was last taken in, which stays set up for the next one in it. */
+let open: { readonly look: DrawnLook; readonly studio: ReturnType<typeof webglCampPictures> } | null = null;
+function studioIn(look: DrawnLook): ReturnType<typeof webglCampPictures> {
+  if (open?.look !== look) {
+    open?.studio.rest();
+    open = { look, studio: webglCampPictures(read, artOf(look)({ smoothArt, pixelArt, drawnArt })) };
+  }
+  return open.studio;
+}
 const takers: Readonly<Record<PictureKind, (name: string) => Promise<string | null> | undefined>> = {
-  camp: (name) => camp.find((picture) => picture.name === name)?.take(webglCampPictures(read, smoothArt)),
+  camp: (name) => camp.find((picture) => picture.name === name)?.take(studioIn(GAME_LOOKS[0])),
   portraits: (name) => {
     const portrait = portraits.find((each) => each.name === name);
-    return portrait?.take(webglCampPictures(read, artOf(portrait.look)({ smoothArt, pixelArt, drawnArt })));
+    return portrait?.take(studioIn(portrait.look));
   },
 };
 window.studio = {

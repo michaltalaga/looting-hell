@@ -7,6 +7,7 @@ import { carryingShaders } from "../../../tools/site/engineShaders.ts";
 import { headStart } from "../../../tools/site/headStart.ts";
 import { keptAddress, keptFiles } from "../../../tools/site/keptFiles.ts";
 import { listsAnew } from "../../../tools/site/listsAnew.ts";
+import { scriptEdition } from "../../../tools/site/scriptEdition.ts";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 
@@ -43,7 +44,7 @@ describe("a built site", () => {
       root,
       configFile: false,
       logLevel: "silent",
-      plugins: [keptFiles("models"), headStart({ pages: ["index.html"], scripts })],
+      plugins: [keptFiles("models"), headStart({ pages: ["index.html"], scripts }), scriptEdition({ pages: ["index.html"], script: "next", name: "next-edition" })],
       build: { rolldownOptions: { input: { index: join(root, "index.html"), next: join(root, "next.html") } } },
     });
 
@@ -71,6 +72,23 @@ describe("a built site", () => {
     expect(built("index.html")).toMatch(/<link rel="prefetch"[^>]*href="\/assets\/next-[^"]+\.js"/);
     expect(built("next.html")).not.toContain("prefetch");
     await expect(site(["nowhere"])).rejects.toThrow();
+  });
+
+  it("tells a page which version of another script it has, which changes with that script and what it imports, and with nothing else", async () => {
+    const edition = async () => {
+      await site([]);
+      return /<meta name="next-edition" content="([^"]+)">/.exec(built("index.html"))?.[1];
+    };
+    const imported = (text: string) => write("shared.ts", `export const SHARED = ${JSON.stringify(text)};`);
+    write("next.ts", `import { SHARED } from "./shared"; document.title = SHARED;`);
+    imported("one");
+    const first = await edition();
+    expect(first).toBeDefined();
+    expect(built("next.html")).not.toContain("next-edition");
+    write("first.ts", `document.title = "another first";`);
+    expect(await edition()).toBe(first);
+    imported("two");
+    expect(await edition()).not.toBe(first);
   });
 });
 
