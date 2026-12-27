@@ -28,7 +28,6 @@
     { "files": ["src/application/battle/tactics/tacticalBattle.ts"], "rules": { "max-lines": ["error", { "max": 500, "skipBlankLines": true, "skipComments": true }] } },
     { "files": ["src/presentation/camp/babylon/campBand.ts"], "rules": { "max-lines": ["error", { "max": 400, "skipBlankLines": true, "skipComments": true }] } },
     { "files": ["src/presentation/camp/onFoot/homecoming.ts"], "rules": { "max-lines": ["error", { "max": 400, "skipBlankLines": true, "skipComments": true }] } },
-    { "files": ["src/presentation/battle/tactics/tacticsScreen.ts"], "rules": { "max-lines": ["error", { "max": 400, "skipBlankLines": true, "skipComments": true }] } },
-    { "files": ["src/application/view/viewModel.ts"], "rules": { "max-lines": ["error", { "max": 350, "skipBlankLines": true, "skipComments": true }] } }
+    { "files": ["src/presentation/battle/tactics/tacticsScreen.ts"], "rules": { "max-lines": ["error", { "max": 400, "skipBlankLines": true, "skipComments": true }] } }
   ]
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { campaignStatistics } from "../../../../src/application/statistics/campaignStatistics";
 import { statisticsModel } from "../../../../src/application/statistics/statisticsModel";
-import type { StatisticsModel, StatisticsSheetModel } from "../../../../src/application/view/viewModel";
+import type { StatisticsModel, StatisticsSheetModel } from "../../../../src/application/statistics/statisticsViewModel";
 import { composeGame } from "../../../../src/composition/composeGame";
 import type { CampaignStep } from "../../../../src/domain/chronicle";
 import type { CampaignStore } from "../../../../src/domain/ports/campaignStore";

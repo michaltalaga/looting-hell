@@ -1,4 +1,4 @@
-import type { ChampionModel, DeedsRowModel, StatisticsChoiceModel, StatisticsModel, StatisticsSheetModel, SumRowModel, TallyModel } from "../../application/view/viewModel";
+import type { ChampionModel, DeedsRowModel, StatisticsChoiceModel, StatisticsModel, StatisticsSheetModel, SumRowModel, TallyModel } from "../../application/statistics/statisticsViewModel";
 import type { CampSetting } from "../camp/campScene";
 import { pictureSlot } from "../camp/picture";
 import { closeButton } from "../dom/closeButton";
