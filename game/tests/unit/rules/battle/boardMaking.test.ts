@@ -173,7 +173,7 @@ describe("placements", () => {
 
   it("what blocks fighters stands on whole hexes, moved there from the spot rolled, and what doesn't stays where it was put", () => {
     const closing = (board: Board) => new HexSpace(board).closed.length / board.pieces.length;
-    const boulder = propOf("boulder", { width: 1.6, depth: 1.4 });
+    const boulder = propOf("boulder", { width: 1.1, depth: 1 });
     const boards = [1, 2, 3].map((seed) => generate("scatter", boulder, 8, "open", seed));
     for (const board of boards) {
       expect(closing(board)).toBe(1);

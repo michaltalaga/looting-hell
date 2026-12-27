@@ -17,7 +17,7 @@ const LONG_ENOUGH = 100;
 /** No two people's middles come nearer to each other than this, in metres. */
 const APART = 0.59;
 /** Nor anybody's and the edge of a thing than this, which is where they squeeze between two of them sideways. */
-const CLEAR_OF_THINGS = 0.15;
+const CLEAR_OF_THINGS = 0.19;
 
 const isUnderWay = ({ fighters }: BattleState) => fighters.some(({ route }) => route.length > 0);
 const apart = (one: Point, other: Point) => Math.hypot(one.x - other.x, one.z - other.z);

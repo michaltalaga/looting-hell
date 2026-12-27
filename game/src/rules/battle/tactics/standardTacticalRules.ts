@@ -9,10 +9,10 @@ import { ATTACKS, CRITICAL, DAMAGE, MOVE, RANGE, STRENGTH, TOUGHNESS, WOUNDS } f
 /** Cells a fighter walks in an activation for each point of Move. */
 const STEPS_PER_MOVE = 1;
 /** How many cells away a fighter sees at night, where nothing blocks its view. */
-const SIGHT_RANGE = 8;
+const SIGHT_RANGE = 11;
 /** How many cells ahead one who keeps watch notices somebody, and how many behind their back: fewer than others see them from, so they can be watched and come up to. */
-const NOTICED_AHEAD = 5;
-const NOTICED_BEHIND = 2;
+const NOTICED_AHEAD = 7;
+const NOTICED_BEHIND = 3;
 /** The chance an attack hits when its Strength, edge included, equals the defender's Toughness. */
 const EVEN_HIT_CHANCE = 0.5;
 /** How much each point of Strength over Toughness, or under it, changes that chance. */

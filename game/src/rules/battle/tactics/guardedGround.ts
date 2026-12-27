@@ -11,7 +11,7 @@ import { cellsAt } from "../freeWalk/sharedSpots";
 /** The most who keep watch together. */
 const MOST_TOGETHER = 3;
 /** How many cells from where the others come in anybody keeps watch, at least: further than any guard sees. */
-const FROM_THE_ENTRANCE = 9;
+const FROM_THE_ENTRANCE = 12;
 /** The same as a share of the way to the furthest cell there is: the larger the ground, the longer the way before anybody is met. */
 const SHARE_OF_THE_WAY = 1 / 3;
 /** So many places are thrown for each group after the first, and the one furthest from the groups there already is taken. */

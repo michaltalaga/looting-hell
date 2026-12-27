@@ -3,6 +3,7 @@ import type { Footprint } from "../../../domain/battle/footprint";
 import { cornersOf, liesBetween } from "../../../domain/battle/footprint";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";
+import { metresFromWay } from "../../../domain/battle/point";
 
 /** How near somebody walks past what stands on the board, from their middle to its edge, in metres. The middle of an open cell is never nearer (`HexLattice.under`). */
 const BESIDE_THINGS = 0.34;
@@ -92,20 +93,12 @@ function thingOn(footing: Footprint): Thing {
 }
 
 function comesInto({ at, reach, sides, corners }: Thing, from: Point, to: Point): boolean {
-  if (metresFrom(at, from, to) > reach) return false;
+  if (metresFromWay(at, from, to) > reach) return false;
   return sides.some((side) => liesBetween(side, from, to)) || corners.some((corner) => comesWithin(corner, from, to, BESIDE_THINGS));
 }
 
 /** Whether the straight way from one spot to another comes this near to a third; where it begins that near already, it must only not come nearer still. */
 export function comesWithin(spot: Point, from: Point, to: Point, metres: number): boolean {
-  const nearest = metresFrom(spot, from, to);
+  const nearest = metresFromWay(spot, from, to);
   return nearest < metres && nearest < Math.hypot(from.x - spot.x, from.z - spot.z);
-}
-
-/** How far a spot is from the straight way between two others where that is nearest to it. */
-function metresFrom(spot: Point, from: Point, to: Point): number {
-  const [x, z] = [to.x - from.x, to.z - from.z];
-  const length = x * x + z * z;
-  const share = length === 0 ? 0 : Math.min(1, Math.max(0, ((spot.x - from.x) * x + (spot.z - from.z) * z) / length));
-  return Math.hypot(from.x + share * x - spot.x, from.z + share * z - spot.z);
 }

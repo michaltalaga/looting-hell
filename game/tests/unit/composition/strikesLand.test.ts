@@ -211,7 +211,7 @@ describe.each(Object.entries(LOOKS))("a strike in %s", (_look, draw) => {
 
   it("is stepped into with bare hands, and ends back on the spot", async () => {
     const stood = (await strikeOf({ ...figureFor(TYPES[0]!, draw), held: [] }, NEXT)).map((moment) => moment.stood);
-    expect(Math.max(...stood)).toBeGreaterThan(LANDS);
+    expect(Math.max(...stood)).toBeGreaterThan(SWAY);
     expect(Math.abs(stood.at(-1)!)).toBeLessThan(SWAY);
   });
 

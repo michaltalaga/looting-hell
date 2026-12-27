@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TacticalIntent } from "../../../../src/application/battle/tactics/tacticalIntent";
 import type { PastMomentModel } from "../../../../src/application/view/viewModel";
-import { begin, openedBattle, playOn, settle } from "../../support/playedBattle";
+import { begin, nextOf, openedBattle, playOn, settle } from "../../support/playedBattle";
 
 type Moment = PastMomentModel<TacticalIntent>;
 
@@ -14,8 +14,7 @@ function fought(turns: number) {
   begin(battle);
   for (let turn = 0; turn < turns; turn += 1) {
     settle(battle);
-    const next = battle.state.battle.fighters.find((fighter) => fighter.sideId === battle.sideId && !battle.state.spent.includes(fighter.id));
-    battle.handle({ type: "chooseFighter", fighterId: next?.id ?? expect.fail("Nobody is left to act") });
+    battle.handle({ type: "chooseFighter", fighterId: nextOf(battle) });
     battle.handle({ type: "endActivation" });
   }
   settle(battle);
@@ -83,7 +82,7 @@ describe("the way back in a battle", () => {
     expect(battle.state.spent.length).toBeLessThan(spent.length);
     act(history().undo);
     expect(battle.state.spent).toEqual(spent);
-    battle.handle({ type: "chooseFighter", fighterId: battle.state.battle.fighters.find((one) => one.sideId === battle.sideId && !spent.includes(one.id))?.id ?? "" });
+    battle.handle({ type: "chooseFighter", fighterId: nextOf(battle) });
     expect(history().undo).toBeNull();
   });
 

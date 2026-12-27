@@ -4,8 +4,10 @@ import type { Point } from "../../domain/battle/point";
 import type { FieldRoom, FieldSize } from "../../domain/model/battlefield";
 
 const SQRT3 = Math.sqrt(3);
+/** How far apart the middles of two neighbouring hexes lie, in metres: people in thick clothes stand about half a metre apart, as neighbours in a crowd do, and a swing still misses the friend beside. */
+export const HEX_ACROSS = 1.2;
 /** Metres from a hex's centre to each of its corners. */
-export const HEX_SIZE = 0.95;
+export const HEX_SIZE = HEX_ACROSS / SQRT3;
 /** How near what stands on the board may come to a hex's centre before the whole hex counts as taken, in metres: about as far as a fighter standing there reaches. */
 const FIGHTER_ROOM = 0.35;
 /** How much ground is left beyond the outermost hexes on each side of a board made for a number of them, in metres. */

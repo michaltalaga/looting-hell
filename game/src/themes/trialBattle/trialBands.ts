@@ -3,32 +3,32 @@ import type { RecruitType, WarbandType } from "../../domain/model/warband";
 
 /** The figures dressed from the wardrobe's pieces, by their ids in the content: Mad Meg's band, then the men, then the dead. */
 const DRESSED: readonly RecruitType[] = [
-  recruit("matriarch", "Matriarch", [4, 4, 18, 2], ["frying-pan", "cleaver"]),
-  recruit("rioter", "Rioter", [4, 3, 10, 2], ["frying-pan"]),
-  recruit("looter", "Looter", [5, 3, 10, 2], ["knife"]),
-  recruit("hag", "Hag", [4, 3, 8, 2], ["ladle"]),
-  recruit("ringer", "Ringer", [4, 3, 10, 2], ["handbell"]),
-  recruit("brute", "Brute", [4, 4, 16, 2], ["mallet", "cleaver"]),
-  recruit("pig-butcher", "Pig butcher", [4, 5, 18, 2], ["cleaver", "knife"]),
-  recruit("goat-preacher", "Goat preacher", [4, 4, 14, 2], ["handbell"]),
-  recruit("hooded-skull", "Hooded skull", [4, 4, 12, 2], ["ladle"]),
-  recruit("masked-brute", "Masked brute", [4, 5, 20, 2], ["mallet"]),
-  recruit("nailed-skeleton", "Nailed skeleton", [4, 4, 12, 2], ["notched-sword"]),
-  recruit("skeleton", "Skeleton", [4, 3, 10, 2], ["notched-sword"]),
+  recruit("matriarch", "Matriarch", [6, 4, 18, 2], ["frying-pan", "cleaver"]),
+  recruit("rioter", "Rioter", [6, 3, 10, 2], ["frying-pan"]),
+  recruit("looter", "Looter", [7, 3, 10, 2], ["knife"]),
+  recruit("hag", "Hag", [6, 3, 8, 2], ["ladle"]),
+  recruit("ringer", "Ringer", [6, 3, 10, 2], ["handbell"]),
+  recruit("brute", "Brute", [6, 4, 16, 2], ["mallet", "cleaver"]),
+  recruit("pig-butcher", "Pig butcher", [6, 5, 18, 2], ["cleaver", "knife"]),
+  recruit("goat-preacher", "Goat preacher", [6, 4, 14, 2], ["handbell"]),
+  recruit("hooded-skull", "Hooded skull", [6, 4, 12, 2], ["ladle"]),
+  recruit("masked-brute", "Masked brute", [6, 5, 20, 2], ["mallet"]),
+  recruit("nailed-skeleton", "Nailed skeleton", [6, 4, 12, 2], ["notched-sword"]),
+  recruit("skeleton", "Skeleton", [6, 3, 10, 2], ["notched-sword"]),
 ];
 
 /** Hell's own, sculpted in code twice: for ordinary 3D and for pixel art. */
 const CREATURES: readonly RecruitType[] = [
-  recruit("flayer", "Flayer demon", [5, 5, 26, 3], ["flaying-blade"]),
-  recruit("hellhound", "Hellhound", [6, 4, 14, 2], ["jaws"]),
+  recruit("flayer", "Flayer demon", [7, 5, 26, 3], ["flaying-blade"]),
+  recruit("hellhound", "Hellhound", [8, 4, 14, 2], ["jaws"]),
 ];
 
 /** Whole figures sculpted by script, each a model of its own. */
 const WHOLE: readonly RecruitType[] = [
-  recruit("peasant-woman", "Peasant woman", [4, 3, 12, 2], ["frying-pan"]),
-  recruit("three-armed-man", "Three-armed man", [4, 4, 16, 2], ["sword", "knife"]),
-  recruit("worm", "Worm", [3, 5, 26, 4], ["maw"]),
-  recruit("dog", "Dog", [6, 3, 8, 1], ["jaws"]),
+  recruit("peasant-woman", "Peasant woman", [6, 3, 12, 2], ["frying-pan"]),
+  recruit("three-armed-man", "Three-armed man", [6, 4, 16, 2], ["sword", "knife"]),
+  recruit("worm", "Worm", [4, 5, 26, 4], ["maw"]),
+  recruit("dog", "Dog", [8, 3, 8, 1], ["jaws"]),
 ];
 
 /**

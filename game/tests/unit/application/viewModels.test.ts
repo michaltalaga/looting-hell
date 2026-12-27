@@ -340,7 +340,7 @@ describe("muster screen", () => {
       "Bell of Alarms: Hidden in the crowd",
     ]);
     const mayken = model.rows.find((r) => r.name === "Fat Mayken");
-    expect(mayken?.values.map((v) => `${v.text}${v.boosted ? "*" : ""}`)).toEqual(["4", "5*", "16", "3"]);
+    expect(mayken?.values.map((v) => `${v.text}${v.boosted ? "*" : ""}`)).toEqual(["6", "5*", "16", "3"]);
     // The leader has a cleaver of her own, so none is made for her.
     expect(model.rows.slice(0, 2).map((row) => row.gear)).toEqual([
       ["Frying pan", "Cleaver", "Breastplate"].map((name) => ({ name, fromHome: null })),

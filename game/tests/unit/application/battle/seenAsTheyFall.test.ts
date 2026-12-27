@@ -54,6 +54,20 @@ function lost(seed: number, goesBack = false) {
   return { ...opened, falls };
 }
 
+/** The enemies whom those of the player's who still stand see. */
+const seenByThose = (battle: TacticalBattle): readonly BattleFighterId[] => {
+  const { space, tactics } = battle["deps"].session.context;
+  return [...seenBy(battle.state.battle, battle.sideId, space, tactics)].sort();
+};
+
+/** Plays a battle until somebody of the player's falls who alone saw one of the enemies, or until it is over. */
+function untilOnlyTheFallenSaw(seed: number): TacticalBattle {
+  const { battle } = openedBattle({}, seed);
+  begin(battle);
+  repeatUntil(() => battle.state.phase !== "fighting" || inSight(battle).length !== seenByThose(battle).length, () => goOn(battle));
+  return battle;
+}
+
 describe("the enemies in sight as one of the player's fighters is struck down", () => {
   it.each(SEEDS)("stay in sight at every fall, whoever struck among them (battle %i)", (seed) => {
     const { falls } = lost(seed);
@@ -89,12 +103,9 @@ describe("the enemies in sight as one of the player's fighters is struck down", 
   });
 
   it("are hidden again, those whom nobody who stands sees, as soon as something else happens", () => {
-    const { battle } = openedBattle({}, 3);
+    const battle = SEEDS.map(untilOnlyTheFallenSaw).find(({ state }) => state.phase === "fighting") ?? expect.fail("Nobody was seen by the fallen alone in any of these battles");
     const { session } = battle["deps"];
-    const { space, tactics } = session.context;
-    const seenByTheStanding = () => [...seenBy(battle.state.battle, battle.sideId, space, tactics)].sort();
-    begin(battle);
-    repeatUntil(() => inSight(battle).length !== seenByTheStanding().length, () => goOn(battle));
+    const seenByTheStanding = () => seenByThose(battle);
     const steps = session.steps.length;
     repeatUntil(() => session.steps.length > steps, () => {
       expect(inSight(battle).length).toBeGreaterThan(seenByTheStanding().length);

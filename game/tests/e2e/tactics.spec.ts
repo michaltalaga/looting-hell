@@ -15,10 +15,10 @@ const SCREENSHOT_TAKEN = { timeout: 60_000 };
 const ENEMY_TURN = { timeout: 120_000 };
 /** The page's pixels an art pixel, or a square of the picture, takes, by look. */
 const PIXEL_SIZES = { drawn: 2, "pixel-2": 2, "pixel-2-new": 2, "pixel-3": 3, "pixel-4": 4 } as const;
-/** How far above a fighter's name tag to click to reach a hex two or three steps in front of them, in pixels. */
+/** How far above a fighter's name tag to click to reach a hex three or four steps in front of them, in pixels. */
 const STEP_AHEAD = 10;
 /** How far to the side of the hex straight ahead to look for a free one, in pixels: about a hex either way. */
-const STEPS_ASIDE = [0, -45, 45, -90, 90];
+const STEPS_ASIDE = [0, -33, 33, -66, 66];
 /** How soon a click on the board shows in the fighter's steps left. */
 const STEP_ANSWERED = { timeout: 5_000 };
 

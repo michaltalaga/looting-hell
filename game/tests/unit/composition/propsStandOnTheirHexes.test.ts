@@ -22,8 +22,8 @@ const FILLS = 0.05;
 const GRAZES = 0.3;
 /** How finely a model is looked at, in metres. */
 const CELL = 0.1;
-/** What nobody may walk through, but whose model leaves its middle empty for a reason: a fighter would stand between a giant's ribs. */
-const HOLLOW: ReadonlySet<string> = new Set(["ribcage"]);
+/** What closes a hex though nothing of it is there, for a reason: a fighter would stand between a giant's ribs, in lava, which lies lower than a slab, between the two ends of a broken bridge, or at a corner of the square round a round head. */
+const PARTLY_EMPTY: ReadonlySet<string> = new Set(["ribcage", "lava-pool", "broken-bridge", "hellmouth"]);
 /** What shows its front to the player is turned one way alone. */
 const TO_THE_PLAYER = [180];
 
@@ -133,6 +133,6 @@ describe("what blocks fighters", () => {
   it.each(modelled)("closes the hexes its model stands on, and those alone (else give the prop a `footing`): %s", async (id, prop) => {
     const stood = await stoodBy({ ...prop, id });
     const found = (prop.hasFront ? TO_THE_PLAYER : seating.turns).flatMap((turn) => wrongs(prop, stood, turn));
-    expect(HOLLOW.has(id) ? found.filter((wrong) => wrong.startsWith("open")) : found).toEqual([]);
+    expect(PARTLY_EMPTY.has(id) ? found.filter((wrong) => wrong.startsWith("open")) : found).toEqual([]);
   });
 });

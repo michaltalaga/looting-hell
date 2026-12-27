@@ -109,7 +109,8 @@ function goForThem(battle: TacticalBattle): void {
   battle.handle({ type: "pointAtCell", at: nearest.at });
 }
 
-function nextOf({ state, sideId }: TacticalBattle): string {
+/** The first of the player's own who can still act this round. */
+export function nextOf({ state, sideId }: TacticalBattle): string {
   const next = state.battle.fighters.find((fighter) => fighter.sideId === sideId && fighter.woundsLeft > 0 && !state.spent.includes(fighter.id));
   if (!next) throw new Error("Nobody is left to act");
   return next.id;

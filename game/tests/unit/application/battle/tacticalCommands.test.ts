@@ -8,7 +8,7 @@ import { findBattleFighter, replaceBattleFighter } from "../../../../src/domain/
 import type { Point } from "../../../../src/domain/battle/point";
 import type { TacticalCommand } from "../../../../src/domain/battle/tacticalCommand";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
-import { battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
+import { AVERAGE, battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
 import { ScriptedRandom } from "../../support/fixtures";
 
 /** Dice that always roll lowest: every strike hits and wounds. */
@@ -129,11 +129,11 @@ describe("walking", () => {
   });
 
   it("stops on coming next to an enemy: no hex past one is in reach", () => {
-    const state = acting([fighterAt("a", "south", 10, 4), fighterAt("x", "north", 10, 8)]);
-    const beside = ctx.space.neighbours(cell(10, 8)).find((spot) => spot.z < 8) as Point;
+    const state = acting([fighterAt("a", "south", 10, 4), fighterAt("x", "north", 10, 6.4)]);
+    const beside = ctx.space.neighbours(cell(10, 6.4)).find((spot) => spot.z < 6.4) as Point;
     expect(attempt(state, { type: "walk", sideId: "south", fighterId: "a", to: beside }).ok).toBe(true);
-    const behind = cell(10, 10.5);
-    expect(ctx.space.distance(cell(10, 4), behind)).toBeLessThanOrEqual(4);
+    const behind = cell(10, 8);
+    expect(ctx.space.distance(cell(10, 4), behind)).toBeLessThanOrEqual(AVERAGE["move"]);
     expect(refusal(attempt(state, { type: "walk", sideId: "south", fighterId: "a", to: behind }))).toBe("tooFar");
   });
 

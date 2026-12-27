@@ -1,4 +1,5 @@
 import type { Area, Point } from "./point";
+import { metresFromWay } from "./point";
 
 /** A rectangle of ground under something, turned any way round its middle. */
 export interface Footprint {
@@ -41,6 +42,13 @@ export function liesBetween(footprint: Footprint, from: Point, to: Point): boole
   // The shares of the way at which the line is between two opposite sides, for both pairs of sides.
   const [across, along] = [sharesWithin(start.x, end.x, footprint.width / 2), sharesWithin(start.z, end.z, footprint.depth / 2)];
   return Math.max(0, across[0], along[0]) < Math.min(1, across[1], along[1]);
+}
+
+/** Whether the straight way from one spot to another comes nearer than this many metres to the ground covered. */
+export function passesWithin(footprint: Footprint, from: Point, to: Point, metres: number): boolean {
+  const { width, depth } = footprint;
+  const grown = [{ ...footprint, width: width + 2 * metres }, { ...footprint, depth: depth + 2 * metres }];
+  return grown.some((ground) => liesBetween(ground, from, to)) || cornersOf(footprint).some((corner) => metresFromWay(corner, from, to) < metres);
 }
 
 /** Between which shares of the way from one number to another it is no further than this from 0; from infinity on where it never is. */

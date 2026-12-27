@@ -44,7 +44,7 @@
       "name": "Matriarch",
       "cost": 125,
       "stats": {
-        "move": 4,
+        "move": 6,
         "toughness": 4,
         "wounds": 22,
         "size": 2
@@ -155,7 +155,7 @@
       "name": "Rioter",
       "cost": 65,
       "stats": {
-        "move": 4,
+        "move": 6,
         "toughness": 3,
         "wounds": 9,
         "size": 2
@@ -261,7 +261,7 @@
       "name": "Looter",
       "cost": 60,
       "stats": {
-        "move": 5,
+        "move": 7,
         "toughness": 3,
         "wounds": 8,
         "size": 2
@@ -368,7 +368,7 @@
       "name": "Hag",
       "cost": 65,
       "stats": {
-        "move": 4,
+        "move": 6,
         "toughness": 3,
         "wounds": 9,
         "size": 2
@@ -477,7 +477,7 @@
       "name": "Ringer",
       "cost": 55,
       "stats": {
-        "move": 4,
+        "move": 6,
         "toughness": 3,
         "wounds": 9,
         "size": 2
@@ -580,7 +580,7 @@
       "name": "Brute",
       "cost": 100,
       "stats": {
-        "move": 4,
+        "move": 6,
         "toughness": 4,
         "wounds": 16,
         "size": 3
@@ -684,7 +684,7 @@
       "name": "Arquebusier",
       "cost": 75,
       "stats": {
-        "move": 4,
+        "move": 6,
         "toughness": 3,
         "wounds": 9,
         "size": 2

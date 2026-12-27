@@ -147,7 +147,7 @@
     "id": "arquebus",
     "name": "Arquebus",
     "weapon": {
-      "range": 8,
+      "range": 11,
       "attacks": 1,
       "strength": 4,
       "damage": 4,

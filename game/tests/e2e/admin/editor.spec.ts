@@ -240,7 +240,7 @@ test("a fighter type shows its stats big, each weapon with its numbers, its othe
   await page.goto("/#record/warbands/landsknechts");
   const drummer = await openFighter(page, "drummer");
   await expect(drummer.locator("[data-group=stats] .stat-tile")).toHaveCount(4);
-  await expect(drummer.getByLabel("Move", { exact: true })).toHaveValue("4");
+  await expect(drummer.getByLabel("Move", { exact: true })).toHaveValue(String((await recruit("landsknechts", "drummer"))?.stats["move"]));
   const knife = drummer.locator(".ref-card[data-ref=knife]");
   await expect(knife.locator(".stat-tile .label")).toHaveText(["Range", "Attacks", "Strength", "Damage", "Critical"]);
   await expect(knife.locator(".stat-tile .value")).toHaveText(["1", "3", "3", "1", "3"]);

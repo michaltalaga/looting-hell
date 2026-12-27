@@ -12,9 +12,9 @@
   "cover": "heavy",
   "blocksMovement": true,
   "footing": {
-    "width": 1.1,
-    "depth": 1.1,
-    "right": 0.05,
+    "width": 2.1,
+    "depth": 2.3,
+    "right": -0.05,
     "front": 0.05
   },
   "glow": null

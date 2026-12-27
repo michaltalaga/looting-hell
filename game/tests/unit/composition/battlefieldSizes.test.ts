@@ -40,7 +40,8 @@ describe("a battlefield made in a size", () => {
   it("is about as full of props as in its kind's own size", () => {
     const allIn = (size: FieldSize | undefined) => filled(MISSIONS_FIELDS.map((terrain) => boardIn(terrain, size, 1)));
     const own = allIn(undefined);
-    for (const size of SIZES) expect(Math.abs(allIn(size) / own - 1), size.name).toBeLessThan(0.2);
+    // A little emptier the larger it is: it has less of an edge for its size, and no second altar.
+    for (const size of SIZES) expect(Math.abs(allIn(size) / own - 1), size.name).toBeLessThan(0.25);
   });
 
   it("is its kind as it is, where no size is asked for", () => {

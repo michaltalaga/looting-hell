@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { Footprint } from "../../../../src/domain/battle/footprint";
 import type { Point } from "../../../../src/domain/battle/point";
-import { HEX_SIZE, HexLattice } from "../../../../src/rules/battle/hexLattice";
+import { HEX_ACROSS as APART, HexLattice } from "../../../../src/rules/battle/hexLattice";
 import { HexSeating } from "../../../../src/rules/battle/hexSeating";
 
 const lattice = new HexLattice({ width: 30, depth: 30 });
 const seating = new HexSeating(lattice);
 const MIDDLE = seating.middleNear({ x: 15, z: 15 });
-/** Metres from one hex's middle to the next one's. */
-const APART = Math.sqrt(3) * HEX_SIZE;
+/** What is as wide as two hexes and as deep as less than one. */
+const TWO_HEXES = [2 * APART, 0.6 * APART] as const;
 
 const thing = (width: number, depth: number, turn = 0, at: Point = { x: MIDDLE.x + 0.4, z: MIDDLE.z + 0.3 }): Footprint => ({ at, width, depth, turn });
 const seatOf = (footing: Footprint) => seating.seats(footing)[0]!;
@@ -17,7 +17,7 @@ const away = (one: Point, other: Point) => Math.hypot(one.x - other.x, one.z - o
 describe("fitting things into hexes", () => {
   it("puts what a hex holds in the middle of the hex it was wanted in, and closes that one alone", () => {
     for (const turn of seating.turns) {
-      for (const [width, depth] of [[0.3, 0.3], [1.5, 1.2], [1.8, 1.4]] as const) {
+      for (const [width, depth] of [[0.3, 0.3], [0.9, 0.75], [1.1, 0.85]] as const) {
         const seat = seatOf(thing(width, depth, turn));
         expect(away(seat.at, MIDDLE)).toBeCloseTo(0);
         expect(lattice.under(seat)).toHaveLength(1);
@@ -27,7 +27,7 @@ describe("fitting things into hexes", () => {
 
   it("puts what takes two hexes evenly between them, whichever way of the hexes it is turned", () => {
     for (const turn of [0, 60, 120]) {
-      const seat = seatOf(thing(3.2, 1, turn));
+      const seat = seatOf(thing(...TWO_HEXES, turn));
       expect(away(seat.at, MIDDLE)).toBeCloseTo(APART / 2);
       expect(lattice.under(seat)).toHaveLength(2);
     }
@@ -41,7 +41,7 @@ describe("fitting things into hexes", () => {
   });
 
   it("gives other seats that fit as well, the nearest to where the thing was wanted first", () => {
-    const wanted = thing(3.2, 1);
+    const wanted = thing(...TWO_HEXES);
     const seats = seating.seats(wanted);
     expect(seats.length).toBeGreaterThan(1);
     const distances = seats.map((seat) => away(seat.at, wanted.at));

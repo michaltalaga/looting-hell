@@ -3,14 +3,14 @@ import type { Stats } from "../../domain/model/stats";
 import { ATTACKS, CRITICAL, DAMAGE, MOVE, RANGE, STRENGTH, TOUGHNESS, WOUNDS } from "./stats";
 
 // Placeholder weights, in gold, chosen so a horde's fighter costs about 60, an elite one about 120 and a leader more.
-const GOLD_PER_MOVE = 2;
+const GOLD_PER_MOVE = 1.4;
 const GOLD_PER_TOUGHNESS = 4;
 const GOLD_PER_WOUND = 2;
 const GOLD_PER_ABILITY = 5;
 /** A weapon's worth is its Attacks times Strength times the damage of a blow, a critical counting this much of its own. */
 const CRITICAL_SHARE = 0.5;
 /** How much more a weapon is worth for each hex of Range beyond the next one. */
-const REACH_SHARE = 0.1;
+const REACH_SHARE = 0.07;
 const GOLD_PER_WEAPON_POINT = 0.6;
 /** A fighter strikes with one weapon at a time, so each weapon after its best is worth this share. */
 const SPARE_WEAPON_SHARE = 0.5;

@@ -12,13 +12,14 @@ const RING_DRIFT = 2;
 const ROW_JITTER = 0.4;
 /** Pieces in one cluster. */
 const CLUSTER_SIZE = 4;
-/** How far a cluster's pieces spread from its centre, in sizes of the piece. */
+/** How far a cluster's pieces spread from its centre, in sizes of the piece, and at least in cells, so that small ones find room beside those that share one. */
 const CLUSTER_SPREAD = 2;
+const CLUSTER_SPREAD_CELLS = 1.5;
 
-/** How many pieces may stand in a ring in one cell, the metres they leave between them there, and how far past the cell's edge they may reach. */
+/** How many pieces may stand in a ring in one cell, the metres they leave between them there, and how far past the cell's edge they may reach: a fighter in the middle of the next one still has room. */
 const RINGS = [2, 3, 4];
 const RING_GAP = 0.02;
-const RING_OVER = 0.1;
+const RING_OVER = 0.25;
 const FULL_TURN = 2 * Math.PI;
 
 /** How far a line across the board may lie from its middle, in metres. */
@@ -121,8 +122,8 @@ export const clusters: Placement = (site, count) => {
 };
 
 /** A spot at random not far from another, for one more of a group. */
-function near({ prop, random }: PlacementSite, { x, z }: Point): Point {
-  const spread = Math.max(prop.size.width, prop.size.depth) * CLUSTER_SPREAD;
+function near({ prop, random, seating }: PlacementSite, { x, z }: Point): Point {
+  const spread = Math.max(Math.max(prop.size.width, prop.size.depth) * CLUSTER_SPREAD, 2 * seating.cellRadius * CLUSTER_SPREAD_CELLS);
   return { x: x + (random.next() - 0.5) * 2 * spread, z: z + (random.next() - 0.5) * 2 * spread };
 }
 
@@ -131,19 +132,23 @@ function putTogether(site: PlacementSite, at: Point, count: number): number {
   if (count === 1) return site.put(at, anyTurn(site)) ? 1 : 0;
   const middle = site.seating.middleNear(at);
   const radius = ringRadius(site, count);
+  const turnAt = (round: number) => (site.prop.hasFront ? FRONT_TO_NEAR_SIDE : (round / FULL_TURN) * 360);
   const start = site.random.next() * FULL_TURN;
-  return Array.from({ length: count }, (_, index) => start + (index * FULL_TURN) / count).filter((round) => site.put({ x: middle.x + radius * Math.sin(round), z: middle.z + radius * Math.cos(round) }, anyTurn(site), { room: 0, exactly: true })).length;
+  return Array.from({ length: count }, (_, index) => start + (index * FULL_TURN) / count).filter((round) => site.put({ x: middle.x + radius * Math.sin(round), z: middle.z + radius * Math.cos(round) }, turnAt(round), { room: 0, exactly: true })).length;
 }
 
-/** How far from the middle of a ring its pieces stand, so that they don't touch however each is turned. */
-function ringRadius({ prop: { size } }: PlacementSite, count: number): number {
-  return (Math.hypot(size.width, size.depth) + RING_GAP) / (2 * Math.sin(Math.PI / count));
+/** How far from the middle of a ring its pieces stand, so that they don't touch: back to back, or, where they have a front to show, however they come to lie. */
+function ringRadius({ prop: { size, hasFront } }: PlacementSite, count: number): number {
+  if (hasFront) return (Math.hypot(size.width, size.depth) + RING_GAP) / (2 * Math.sin(Math.PI / count));
+  return (size.width / Math.tan(Math.PI / count) + size.depth) / 2 + RING_GAP;
 }
 
 /** How many of the rule's pieces fit in one cell: one, where fewer than two do or they block nobody, so that no cell need be shared. */
 function mostInRing(site: PlacementSite): number {
   const { prop, seating } = site;
-  const fits = (count: number) => ringRadius(site, count) + Math.max(prop.size.width, prop.size.depth) / 2 <= seating.cellRadius + RING_OVER;
+  const { width, depth } = prop.size;
+  const reach = (count: number) => (prop.hasFront ? ringRadius(site, count) + Math.max(width, depth) / 2 : Math.hypot(ringRadius(site, count) + depth / 2, width / 2));
+  const fits = (count: number) => reach(count) <= seating.cellRadius + RING_OVER;
   return prop.blocksMovement ? Math.max(1, ...RINGS.filter(fits)) : 1;
 }
 

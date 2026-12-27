@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Obstacle } from "../../../../src/domain/battle/board";
-import { footprintOver, liesBetween } from "../../../../src/domain/battle/footprint";
+import { footprintOver, liesBetween, passesWithin } from "../../../../src/domain/battle/footprint";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { Walk } from "../../../../src/domain/battle/ports/gridSpace";
 import { HEX_SIZE } from "../../../../src/rules/battle/hexLattice";
@@ -179,7 +179,7 @@ describe("hexes on a board", () => {
         for (const to of open().neighbours(cell)) {
           if (!space.isOpen(to) || next.some((one) => space.sameCell(one, to))) continue;
           barred += 1;
-          expect(liesBetween(wall, cell, to)).toBe(true);
+          expect(passesWithin(wall, cell, to, 0.2)).toBe(true);
           expect(space.reachable(cell, 1, OPEN_WALK).some((walk) => space.sameCell(walk.to, to))).toBe(false);
         }
       }

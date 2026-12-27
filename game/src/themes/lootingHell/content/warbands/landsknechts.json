@@ -15,7 +15,7 @@
       "name": "Captain",
       "cost": 150,
       "stats": {
-        "move": 4,
+        "move": 6,
         "toughness": 5,
         "wounds": 28,
         "size": 2
@@ -121,7 +121,7 @@
       "name": "Double-pay man",
       "cost": 130,
       "stats": {
-        "move": 4,
+        "move": 6,
         "toughness": 5,
         "wounds": 22,
         "size": 2
@@ -224,7 +224,7 @@
       "name": "Halberdier",
       "cost": 100,
       "stats": {
-        "move": 4,
+        "move": 6,
         "toughness": 4,
         "wounds": 18,
         "size": 2
@@ -326,7 +326,7 @@
       "name": "Arquebusier",
       "cost": 110,
       "stats": {
-        "move": 4,
+        "move": 6,
         "toughness": 4,
         "wounds": 14,
         "size": 2
@@ -429,7 +429,7 @@
       "name": "Drummer",
       "cost": 70,
       "stats": {
-        "move": 4,
+        "move": 6,
         "toughness": 4,
         "wounds": 14,
         "size": 2
@@ -528,7 +528,7 @@
       "name": "Camp follower",
       "cost": 55,
       "stats": {
-        "move": 5,
+        "move": 7,
         "toughness": 3,
         "wounds": 8,
         "size": 2

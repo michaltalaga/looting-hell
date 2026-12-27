@@ -12,8 +12,8 @@
   "cover": "light",
   "blocksMovement": true,
   "footing": {
-    "width": 2.55,
-    "depth": 0.7,
+    "width": 2.8,
+    "depth": 2.2,
     "right": -0.15,
     "front": 0
   },

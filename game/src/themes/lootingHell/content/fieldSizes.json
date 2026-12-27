@@ -2,13 +2,13 @@
   {
     "id": "medium",
     "name": "Medium",
-    "across": 22,
-    "along": 30
+    "across": 30,
+    "along": 40
   },
   {
     "id": "large",
     "name": "Large",
-    "across": 30,
-    "along": 40
+    "across": 40,
+    "along": 55
   }
 ]

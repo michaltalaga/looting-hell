@@ -11,6 +11,12 @@
   },
   "cover": "heavy",
   "blocksMovement": true,
+  "footing": {
+    "width": 3.4,
+    "depth": 4.4,
+    "right": -0.1,
+    "front": -0.1
+  },
   "glow": null,
   "liquids": [
     {

@@ -3,7 +3,7 @@
     "id": "imp",
     "name": "Imp",
     "stats": {
-      "move": 5,
+      "move": 7,
       "toughness": 2,
       "wounds": 6,
       "size": 1
@@ -17,7 +17,7 @@
     "id": "hypocrite",
     "name": "Hypocrite",
     "stats": {
-      "move": 2,
+      "move": 3,
       "toughness": 5,
       "wounds": 15,
       "size": 2
@@ -31,7 +31,7 @@
     "id": "cantor",
     "name": "Cantor",
     "stats": {
-      "move": 3,
+      "move": 4,
       "toughness": 3,
       "wounds": 10,
       "size": 2
@@ -45,7 +45,7 @@
     "id": "clerk-devil",
     "name": "Clerk-devil",
     "stats": {
-      "move": 4,
+      "move": 6,
       "toughness": 3,
       "wounds": 8,
       "size": 2
@@ -59,7 +59,7 @@
     "id": "horned-warden",
     "name": "Horned warden",
     "stats": {
-      "move": 4,
+      "move": 6,
       "toughness": 4,
       "wounds": 20,
       "size": 3
@@ -73,7 +73,7 @@
     "id": "malebranche",
     "name": "Malebranche",
     "stats": {
-      "move": 4,
+      "move": 6,
       "toughness": 4,
       "wounds": 15,
       "size": 2
@@ -87,7 +87,7 @@
     "id": "fiend",
     "name": "Fiend",
     "stats": {
-      "move": 4,
+      "move": 6,
       "toughness": 4,
       "wounds": 20,
       "size": 3

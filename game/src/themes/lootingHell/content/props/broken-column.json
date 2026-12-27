@@ -12,10 +12,10 @@
   "cover": "heavy",
   "blocksMovement": true,
   "footing": {
-    "width": 2.25,
-    "depth": 1.1,
-    "right": -0.15,
-    "front": -0.25
+    "width": 2.4,
+    "depth": 2,
+    "right": 0,
+    "front": -0.1
   },
   "glow": null
 }

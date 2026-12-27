@@ -14,10 +14,10 @@
   "cover": "heavy",
   "blocksMovement": true,
   "footing": {
-    "width": 4.05,
-    "depth": 3.7,
-    "right": 0,
-    "front": 0
+    "width": 4.6,
+    "depth": 4.4,
+    "right": -0.2,
+    "front": -0.1
   },
   "glow": "#ff7a20",
   "hasFront": true

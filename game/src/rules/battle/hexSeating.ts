@@ -15,8 +15,8 @@ const SPOT_EVERY = 0.1;
 const FEWEST_SPOTS = 3;
 /** How much worse than the best a place may fit and still count as good: less than anyone sees. */
 const AS_GOOD = 0.05;
-/** How much worse than the best a place may fit and still do where nothing better is free, in square metres: about half a hex standing empty. */
-const STILL_DOES = 1.2;
+/** How much worse than the best a place may fit and still do where nothing better is free, in square metres: half a hex standing empty. */
+const STILL_DOES = HEX_AREA / 2;
 
 /** Fits things into hexes: on the middle of one, or between two or three of them. */
 export class HexSeating implements Seating {
