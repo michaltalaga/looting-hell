@@ -74,12 +74,12 @@ describe("the game's models of its dressed figures", () => {
     expect(json(LIST)).toEqual(JSON.parse(readFileSync(join(GAME, LIST), "utf8")));
   });
 
-  it("are held things too, which the clearer pixel art draws as today's does, having no copies of its own", async () => {
+  it("are held things too, of which each look draws its own copies", async () => {
     const heldBy = (look: string) => ((json(LIST)["rioter"] as JsonObject)[look] as { held: { model: string }[] }).held.map(({ model }) => model);
     rmSync(inGame(LIST));
     await files.writeList(await files.figures());
-    expect(heldBy("clear")).toEqual(heldBy("sculpted"));
-    expect(heldBy("clear")).not.toEqual(heldBy("smooth"));
+    for (const look of ["sculpted", "clear"]) for (const model of heldBy(look)) expect(model).toContain(`/${look}/held/`);
+    expect(heldBy("smooth")).not.toEqual(heldBy("sculpted"));
   });
 
   it("are left as they are while every figure is dressed as its models are", async () => {

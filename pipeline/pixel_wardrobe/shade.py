@@ -1,5 +1,7 @@
 """Where little sky reaches a figure for all that hangs over it: under a chin, a brim, an arm, an apron's hem. The game's
 light throws no shadow of a figure on itself, so without this a head runs into its neck in one flat colour."""
+from collections.abc import Callable
+
 import numpy as np
 from cut_down import Skin
 from mathutils import Vector
@@ -23,13 +25,18 @@ ROUND, WIDE = 12, 0.012
 def sky(cut: Skin, points: np.ndarray, normals: np.ndarray) -> np.ndarray:
     """How much of the sky above it each of these points of the skin sees, from 0 to 1."""
     tree = BVHTree.FromPolygons(cut.points.tolist(), cut.triangles.tolist())
-    kept = np.unique(np.floor(points / APART).astype(int), axis=0, return_index=True)[1]
     ways = [Vector(way) for way in upward()]
-    seen = np.array([open_to(tree, Vector(point), Vector(normal), ways) for point, normal in zip(points[kept], normals[kept])])
+    return at_spots(points, normals, lambda spots, facing: np.array([open_to(tree, Vector(spot), Vector(way), ways) for spot, way in zip(spots, facing)]))
+
+
+def at_spots(points: np.ndarray, normals: np.ndarray, ask: Callable[[np.ndarray, np.ndarray], np.ndarray], apart: float = APART, wide: float = WIDE) -> np.ndarray:
+    """What `ask` says of points of the skin that face these ways, asked only at spots this far apart: the rest take the mean of those round them."""
+    kept = np.unique(np.floor(points / apart).astype(int), axis=0, return_index=True)[1]
+    said = ask(points[kept], normals[kept])
     far, near = cKDTree(points[kept]).query(points, k=ROUND)
     alike = np.maximum(np.einsum("nkx,nx->nk", normals[kept][near], normals), 0.02)
-    weights = np.exp(-((far / WIDE) ** 2)) * alike + 1e-9
-    return (weights * seen[near]).sum(1) / weights.sum(1)
+    weights = np.exp(-((far / wide) ** 2)) * alike + 1e-9
+    return (weights * said[near]).sum(1) / weights.sum(1)
 
 
 def open_to(tree: BVHTree, point: Vector, normal: Vector, ways: list[Vector]) -> float:

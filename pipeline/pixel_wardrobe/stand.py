@@ -76,6 +76,8 @@ class Mark:
     on: tuple[str, ...] = ()
     facing: tuple[float, float, float] | None = None
     """The way the skin must face, more or less, to take it."""
+    tone: int = 0
+    """How many tones darker or lighter it makes the paint there, in place of its own: a fold, a lock of hair, a glint. Only a figure painted in tones shows it."""
 
 
 @dataclass(frozen=True)
@@ -87,6 +89,8 @@ class Face:
     ink: str
     white: str | None = None
     """The colour of the eyes' whites, seen from near, for those that have any."""
+    iris: str | None = None
+    """That of the ring round their pupils, seen from nearer still."""
 
 
 @dataclass
