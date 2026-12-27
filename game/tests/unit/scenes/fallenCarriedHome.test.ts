@@ -1,20 +1,19 @@
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { homeForWarband } from "../../../src/domain/model/home";
 import { CampStage } from "../../../src/presentation/camp/babylon/campStage";
 import type { PersonsPlace } from "../../../src/presentation/camp/babylon/campStage";
-import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
 import type { Litter } from "../../../src/presentation/camp/onFoot/carrying";
 import { CEMETERY_GATE } from "../../../src/presentation/camp/road/cemetery";
 import { wayOf } from "../../../src/presentation/camp/road/ground";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
-import { deckAt, inStream, layRoad } from "../../../src/presentation/camp/road/roadPlan";
-import { Whereabouts } from "../../../src/presentation/camp/road/whereabouts";
+import { deckAt, inStream } from "../../../src/presentation/camp/road/roadPlan";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { building, fighter } from "../presentation/camp/campFixtures";
+import { building, fighter, quietCamp } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
 import type { Solid } from "../support/campSolids";
 import { solidsOf, solidsOfBody } from "../support/campSolids";
+import { campStageOf } from "../support/campStages";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { Slides } from "../support/slides";
 
@@ -42,9 +41,6 @@ const NEAR = 0.05;
 const REACH = 2.5;
 /** Somebody drawn this near to where somebody is, is them, in metres. */
 const HERE = 0.05;
-/** What isn't looked at here: how things are drawn. */
-const DRAWING = Object.fromEntries(["spotlight", "ring", "stand", "openGround", "still", "paper", "stir", "strike", "update"].map((does) => [does, () => undefined]));
-const DRESS = { footSpot: null, fighters: { body: () => undefined, held: () => undefined, moves: () => undefined } };
 
 const { scene, library } = sceneOfModels(afterAll);
 
@@ -60,9 +56,7 @@ function homecomingOf(warband: (typeof LOOTING_HELL.warbandTypes)[number]) {
   // One figure for all, as each is made ready on its own.
   const { id: recruitId } = warband.recruits[1]!;
   const figure = looks.figureOf(fighter("any", { recruitId }));
-  const look = { ...looks, figureOf: () => figure };
-  const improvements = homeForWarband(LOOTING_HELL.home, warband.id).improvements;
-  const plan = layRoad(improvements.map(({ id }) => ({ id, heals: Boolean(look.lifeAt(id).beds) })));
+  const { improvements } = homeForWarband(LOOTING_HELL.home, warband.id);
   const walkedInto = new Set<string>();
   const slidOver = new Set<string>();
   const carriers = new Set<string>();
@@ -70,29 +64,21 @@ function homecomingOf(warband: (typeof LOOTING_HELL.warbandTypes)[number]) {
   /** Brings home the last ones hurt and the last who fell of so many dead, the leader fit unless `everybody` has been hurt since before; says how many that is. It goes on until all of them are, and the camp is as it should be then. */
   const bringHome = async ({ level, hurt = 0, dead = 0, fell = 1, everybody = false }: { readonly level: number; readonly hurt?: number; readonly dead?: number; readonly fell?: number; readonly everybody?: boolean }, isAsItShould: (stage: CampStage) => boolean = () => true): Promise<number> => {
     carriers.clear();
-    const model: CampSceneModel = {
+    const model = quietCamp({
       buildings: improvements.map(({ id }) => building(id, level)),
       band: Array.from({ length: BAND }, (_, index) => fighter(`f${index}`, { recruitId, leader: index === 0, recovering: everybody || (index > 0 && index <= hurt) })),
       dead: Array.from({ length: dead }, (_, index) => fighter(`d${index}`, { recruitId })),
       lastBattle: { number: 1, team: [...Array.from({ length: BAND }, (_, index) => `f${index}`), ...Array.from({ length: fell }, (_, index) => `d${dead - 1 - index}`)] },
-      missions: [],
-      selected: null,
-    };
-    const ids = (those: readonly { readonly id: string }[]) => new Set(those.map(({ id }) => id));
-    const before = { buildings: new Map(), seen: { battles: 0, fallen: { hurt: ids(everybody ? model.band : model.band.slice(0, Math.max(0, hurt + 1 - AT_ONCE))), dead: ids(model.dead.slice(0, Math.max(0, dead - fell))) } } };
+    });
+    const ids = (those: readonly { readonly id: string }[]) => those.map(({ id }) => id);
+    const seen = { hurt: ids(everybody ? model.band : model.band.slice(0, Math.max(0, hurt + 1 - AT_ONCE))), dead: ids(model.dead.slice(0, Math.max(0, dead - fell))) };
     const slides = new Slides();
-    const stage = new CampStage(scene, plan, look, library, () => ({ ...DRAWING, ...DRESS }) as never, new Whereabouts(before), { changed: () => undefined, rested: () => undefined, hear: () => undefined, clear: () => ({ right: 0, up: 0, wide: 1, high: 1 }), still: () => false });
-    const shown = vi.spyOn(stage.band, "show");
+    const { stage, plan, look, cast, litters, drawn } = campStageOf(warband.id, { scene, library }, { still: () => false, seen, figureOf: () => figure });
     stage.build(model.buildings);
     stage.settle(model, false);
     stage.bury(look);
     const brought = [...model.dead, ...model.band].filter(({ id }) => stage.isCarried(id));
-    const isLoading = async () => {
-      await arrived(library);
-      stage.update(0, 1, false);
-      return stage.loading;
-    };
-    await expect.poll(isLoading, { interval: 1 }).toBe(false);
+    await drawn(false);
     const near = solidsOf(stage, plan, (name) => !isGrave(name));
     // Earth is thrown back into the open ones before anybody else is carried in.
     const inCemetery = new Set<string | null>();
@@ -104,12 +90,10 @@ function homecomingOf(warband: (typeof LOOTING_HELL.warbandTypes)[number]) {
     for (let now = 0; now < LONG && (brought.some(({ id }) => stage.isCarried(id)) || !isAsItShould(stage)); now += LOOK) {
       // The moves of whoever carries are made ready meanwhile.
       await arrived(library);
-      shown.mockClear();
       stage.update(LOOK, 1, true);
-      const [cast = [], litters = []] = shown.mock.lastCall ?? [];
-      const carried = new Set(litters.map(({ carries }) => carries));
-      slides.look(`after ${now.toFixed(1)} s`, stage.band, cast.filter(({ id }) => !carried.has(id)));
-      for (const litter of litters) {
+      const carried = new Set(litters().map(({ carries }) => carries));
+      slides.look(`after ${now.toFixed(1)} s`, stage.band, cast().filter(({ id }) => !carried.has(id)));
+      for (const litter of litters()) {
         for (const bearer of [litter.front, litter.rear]) carriers.add(bearer);
         if (litter.at.x < CEMETERY_GATE.x && !inCemetery.has(litter.carries)) {
           inCemetery.add(litter.carries);
@@ -133,16 +117,16 @@ function homecomingOf(warband: (typeof LOOTING_HELL.warbandTypes)[number]) {
     return brought.length;
   };
 
-  return { bringHome, carriers, walkedInto, slidOver, look };
+  return { bringHome, carriers, walkedInto, slidOver, looks };
 }
 
 describe("bringing the fallen home", () => {
   describe.each(LOOTING_HELL.warbandTypes)("the wounded of $id", (warband) => {
     it.each(HURT)("are $brought of $hurt, taken to their beds through nothing that stands there, on foot, in a camp of level $level", { timeout: LIMIT_MS }, async ({ level, hurt, brought }) => {
-      const { bringHome, carriers, walkedInto, slidOver, look } = homecomingOf(warband);
+      const { bringHome, carriers, walkedInto, slidOver, looks } = homecomingOf(warband);
       expect(await bringHome({ level, hurt })).toBe(brought);
       // The band carries its own as long as enough of them are on their feet.
-      expect([...carriers].some((id) => look.villager(id))).toBe(brought * 2 > BAND - hurt);
+      expect([...carriers].some((id) => looks.villager(id))).toBe(brought * 2 > BAND - hurt);
       expect([...walkedInto]).toEqual([]);
       expect([...slidOver]).toEqual([]);
     });
@@ -157,11 +141,11 @@ describe("bringing the fallen home", () => {
   });
 
   it("has villagers carry all at once with nobody of the band on their feet, some of whom come from elsewhere and leave again", { timeout: 2 * LIMIT_MS }, async () => {
-    const { bringHome, carriers, walkedInto, slidOver, look } = homecomingOf(LOOTING_HELL.warbandTypes[0]!);
-    const isFromElsewhere = (id: string) => !look.gathering.villagers.some(({ villager }) => villager === id);
+    const { bringHome, carriers, walkedInto, slidOver, looks } = homecomingOf(LOOTING_HELL.warbandTypes[0]!);
+    const isFromElsewhere = (id: string) => !looks.gathering.villagers.some(({ villager }) => villager === id);
     expect(await bringHome({ level: 0, dead: AT_ONCE, fell: AT_ONCE, everybody: true }, (stage) => stage.places.filter(({ id }) => carriers.has(id) && isFromElsewhere(id)).every(({ ground }) => ground.z < OUT_OF_SIGHT))).toBe(AT_ONCE);
     expect(carriers.size).toBe(2 * AT_ONCE);
-    expect([...carriers].every((id) => look.villager(id)?.lendsAHand)).toBe(true);
+    expect([...carriers].every((id) => looks.villager(id)?.lendsAHand)).toBe(true);
     expect([...carriers].some(isFromElsewhere)).toBe(true);
     expect([...walkedInto]).toEqual([]);
     expect([...slidOver]).toEqual([]);

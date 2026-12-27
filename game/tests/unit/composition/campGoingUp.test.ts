@@ -1,9 +1,8 @@
 import { Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { CampStage } from "../../../src/presentation/camp/babylon/campStage";
 import { COMING_IN } from "../../../src/presentation/camp/road/campView";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { building, fighter, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
+import { bandOf, buildingsAt, quietCamp } from "../presentation/camp/campFixtures";
 import { campStageOf } from "../support/campStages";
 import { sceneOfModels } from "../support/sceneOfModels";
 
@@ -23,23 +22,16 @@ const NEAR = 5;
 const MIDDLE = { right: 0, up: -0.2 } as const;
 
 describe.each(LOOTING_HELL.warbandTypes)("going up to things in $id's camp", ({ id, recruits }) => {
-  const { scene, library } = sceneOfModels(afterAll);
-  let stage: CampStage;
+  const { stage, look, improvements, drawn } = campStageOf(id, sceneOfModels(afterAll));
 
   beforeAll(() => {
-    const camp = campStageOf(id, scene, library);
-    stage = camp.stage;
-    const buildings = camp.improvements.map(({ id: buildingId, levels }) => building(buildingId, levels.length));
-    const band = Array.from({ length: BAND }, (_, index) => fighter(`f${index}`, { recruitId: recruits[index % recruits.length]!.id, leader: index === 0, recovering: index > 0 && index <= HURT }));
+    const buildings = buildingsAt(improvements, Infinity);
     stage.build(buildings);
-    stage.settle({ buildings, band, dead: [], lastBattle: YET_TO_FIGHT, missions: [], selected: null }, false);
-    stage.bury(camp.look);
+    stage.settle(quietCamp({ buildings, band: bandOf(recruits, BAND, HURT) }), false);
+    stage.bury(look);
   });
   beforeEach(async () => {
-    await expect.poll(() => {
-      stage.update(0, ASPECT, true);
-      return !stage.loading && stage.band.poses.length >= BAND;
-    }).toBe(true);
+    await drawn();
     stage.camera.goTo(COMING_IN);
     arrive();
   });

@@ -1,12 +1,9 @@
-import { Scene } from "@babylonjs/core";
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
-import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
+import { describe, expect, it, onTestFinished } from "vitest";
 import type { CastMember } from "../../../src/presentation/camp/babylon/campBand";
 import { isLow, isLying } from "../../../src/presentation/camp/onFoot/upAndDown";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { building, fighter, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
+import { bandOf, buildingsAt, fighter, quietCamp } from "../presentation/camp/campFixtures";
 import { handsIn, TOOL_AT_WORK } from "../support/atWork";
 import { atEachStop, campStageOf } from "../support/campStages";
 import type { Present } from "../support/overlaps";
@@ -27,15 +24,6 @@ const LOOKS = 3;
 const APART = 1.3;
 const ASPECT = 1;
 
-let scene: Scene;
-let library: ModelLibrary;
-beforeEach(() => {
-  ({ scene, library } = sceneOfModels(onTestFinished));
-});
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
 const clipIn = (name: string) => /\((.*)\)$/.exec(name)?.[1] ?? "";
 /** Whoever beats iron holds the piece on their anvil. */
 const holdsTheirWork = (one: string, other: string) => other === `work ${one.split(" ")[0]}` || handsIn(clipIn(one));
@@ -44,9 +32,9 @@ const isTending = (one: string, other: string) => [one, other].some((who) => who
 
 describe("nobody in their place in the camp stands in anybody else, nor in a thing", () => {
   it.each(LOOTING_HELL.warbandTypes)("$id, with its buildings at every level and its cemetery filling up", async ({ id: warbandId, recruits }) => {
-    const shown = vi.spyOn(CampBand.prototype, "show");
-    const { stage, look: campLook, improvements, whereabouts } = campStageOf(warbandId, scene, library);
-    const inHand = new DrawnBand(library);
+    const models = sceneOfModels(onTestFinished);
+    const { stage, look: campLook, improvements, whereabouts, cast, drawn: everybodyDrawn } = campStageOf(warbandId, models);
+    const inHand = new DrawnBand(models.library);
     const solids = new Map<string, Solid>();
     const thingsThere = (): readonly Present[] =>
       stage.models.names.map((name) => {
@@ -54,20 +42,16 @@ describe("nobody in their place in the camp stands in anybody else, nor in a thi
         if (!GROWS_IN_NUMBER.test(name)) solids.set(name, body);
         return { name, body };
       });
-    const band = Array.from({ length: BAND }, (_, index) => fighter(`f${index}`, { recruitId: recruits[index % recruits.length]!.id, leader: index === 0, recovering: index > 0 && index <= HURT }));
+    const band = bandOf(recruits, BAND, HURT);
     const overlaps = new Overlaps();
     for (const { level, dead } of CAMPS) {
-      const buildings = improvements.map(({ id, levels }) => building(id, Math.min(level, levels.length)));
+      const buildings = buildingsAt(improvements, level);
       stage.build(buildings);
-      const camp = { buildings, band, dead: Array.from({ length: dead }, (_, index) => fighter(`d${index}`, { recruitId: recruits[0]!.id })), lastBattle: YET_TO_FIGHT, missions: [], selected: null };
-      const cast = () => shown.mock.lastCall![0];
+      const camp = quietCamp({ buildings, band, dead: Array.from({ length: dead }, (_, index) => fighter(`d${index}`, { recruitId: recruits[0]!.id })) });
       const settled = async () => {
         stage.settle(camp, false);
         stage.bury(campLook);
-        await expect.poll(() => {
-          stage.update(0, ASPECT, true);
-          return !stage.loading && stage.band.poses.length === cast().length;
-        }).toBe(true);
+        await everybodyDrawn();
       };
       await settled();
       const things = thingsThere();

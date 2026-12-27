@@ -1,14 +1,10 @@
 import { Ray, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
-import { campLooks } from "../../../src/composition/campLooks";
-import { homeForWarband } from "../../../src/domain/model/home";
-import { CampStage } from "../../../src/presentation/camp/babylon/campStage";
 import type { CampView } from "../../../src/presentation/camp/road/campView";
-import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
-import { Whereabouts } from "../../../src/presentation/camp/road/whereabouts";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { building } from "../presentation/camp/campFixtures";
+import { buildingsAt } from "../presentation/camp/campFixtures";
+import { campStageOf } from "../support/campStages";
 import { sceneOfModels } from "../support/sceneOfModels";
 
 const ASPECT = 16 / 9;
@@ -20,7 +16,7 @@ const CLEAR = 0.5;
 /** Long enough to be wherever they are bound. */
 const [FRAMES, A_WHILE] = [6, 1];
 
-const { scene, library } = sceneOfModels(afterAll);
+const models = sceneOfModels(afterAll);
 
 /** Whether a mesh is part of a building. */
 function isOfBuilding(mesh: AbstractMesh): boolean {
@@ -30,12 +26,8 @@ function isOfBuilding(mesh: AbstractMesh): boolean {
 
 describe("looking about the camp", () => {
   it.each(LOOTING_HELL.warbandTypes.map(({ id }) => id))("never puts the viewer inside a building or the ground, wherever they go in %s's camp", async (id) => {
-    const look = campLooks().lookFor(id);
-    const { improvements } = homeForWarband(LOOTING_HELL.home, id);
-    const plan = layRoad(improvements.map((improvement) => ({ id: improvement.id, heals: Boolean(look.lifeAt(improvement.id).beds) })));
-    const drawing = { spotlight: () => undefined, ring: () => undefined, stand: () => undefined, openGround: () => undefined, still: () => undefined, update: () => undefined, strike: () => undefined, stir: () => undefined };
-    const stage = new CampStage(scene, plan, look, library, () => drawing as never, new Whereabouts(), { changed: () => undefined, rested: () => undefined, hear: () => undefined, clear: () => ({ right: 0, up: 0, wide: 1, high: 1 }), still: () => true });
-    stage.build(improvements.map(({ id: buildingId, levels }) => building(buildingId, levels.length)));
+    const { stage, plan, improvements } = campStageOf(id, models);
+    stage.build(buildingsAt(improvements, Infinity));
     await expect.poll(() => stage.loading).toBe(false);
     stage.update(0, ASPECT, true);
     const walls = stage.models.drawn.filter((mesh) => mesh.getTotalVertices() > 0 && isOfBuilding(mesh));

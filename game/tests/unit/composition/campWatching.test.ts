@@ -1,14 +1,10 @@
 import { Ray, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
-import { campLooks } from "../../../src/composition/campLooks";
-import { homeForWarband } from "../../../src/domain/model/home";
-import { CampStage } from "../../../src/presentation/camp/babylon/campStage";
 import type { PicturePart } from "../../../src/presentation/camp/babylon/roadCamera";
-import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
-import { Whereabouts } from "../../../src/presentation/camp/road/whereabouts";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { building } from "../presentation/camp/campFixtures";
+import { campStageOf } from "../support/campStages";
 import { sceneOfModels } from "../support/sceneOfModels";
 
 /** Windows, and the part of each that the building's card, and the gold and the menu over it, leave free. */
@@ -23,7 +19,7 @@ const [WALK, WHILE] = [40, 160];
 /** So many spots of a building are looked at, and no more than this share of them may be behind something else that stands in the camp. */
 const HIDDEN = { spots: 60, most: 0.1 } as const;
 
-const { scene, library } = sceneOfModels(afterAll);
+const models = sceneOfModels(afterAll);
 
 /** Whether a mesh is part of what was put in the camp under a name that begins like this. */
 function isOf(mesh: AbstractMesh, name: string): boolean {
@@ -50,13 +46,9 @@ describe("watching a building go up or come down", () => {
   const camps = LOOTING_HELL.warbandTypes.flatMap(({ id }) => WINDOWS.map((window) => ({ id, name: window.name, window })));
 
   it.each(camps)("shows all of it on $name in $id's camp, with nothing before it, at every level, from before the first piece moves", async ({ id, window: { aspect, free } }) => {
-    const look = campLooks().lookFor(id);
-    const { improvements } = homeForWarband(LOOTING_HELL.home, id);
-    const plan = layRoad(improvements.map((improvement) => ({ id: improvement.id, heals: Boolean(look.lifeAt(improvement.id).beds) })));
     /** Whether the viewer was there each time something moved. */
     let wasThere: boolean[] = [];
-    const drawing = { spotlight: () => undefined, ring: () => undefined, stand: () => undefined, openGround: () => undefined, still: () => undefined, update: () => undefined, strike: () => undefined, stir: () => wasThere.push(stage.camera.isThere) };
-    const stage = new CampStage(scene, plan, look, library, () => drawing as never, new Whereabouts(), { changed: () => undefined, rested: () => undefined, hear: () => undefined, clear: () => free, still: () => false });
+    const { stage, improvements } = campStageOf(id, models, { still: () => false, clear: free, stir: () => wasThere.push(stage.camera.isThere) });
     const levels = new Map(improvements.map((improvement) => [improvement.id, 0]));
     const turnTo = async (buildingId: string, level: number) => {
       levels.set(buildingId, level);
@@ -79,7 +71,7 @@ describe("watching a building go up or come down", () => {
         const eye = stage.camera.camera.position.clone();
         const toPicture = stage.camera.camera.getViewMatrix(true).multiply(stage.camera.camera.getProjectionMatrix(true));
         const spots = corners.map((corner) => Vector3.TransformCoordinates(corner, toPicture));
-        const [rights, ups] = [spots.map(({ x }) => x * (scene.getEngine().getAspectRatio(stage.camera.camera) / aspect)), spots.map(({ y }) => y)];
+        const [rights, ups] = [spots.map(({ x }) => x * (models.scene.getEngine().getAspectRatio(stage.camera.camera) / aspect)), spots.map(({ y }) => y)];
         const reach = [Math.min(...rights) - (free.right - free.wide), free.right + free.wide - Math.max(...rights), Math.min(...ups) - (free.up - free.high), free.up + free.high - Math.max(...ups)];
         if (reach.some((share) => share < 0)) cutOff.push(`${buildingId}, to level ${level}: ${reach.map((share) => share.toFixed(2)).join(" ")}`);
         // The first time is what goes up being hidden, and what comes down being taken apart, before anything moves.

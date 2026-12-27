@@ -1,13 +1,10 @@
-import { Scene } from "@babylonjs/core";
-import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
-import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
-import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
+import { expect, it, onTestFinished } from "vitest";
 import type { PersonsPlace } from "../../../src/presentation/camp/babylon/campStage";
 import { fractionOf } from "../../../src/presentation/battle/fraction";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
 import { CEMETERY_GATE } from "../../../src/presentation/camp/road/cemetery";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { building, fighter, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
+import { building, fighter, quietCamp } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
 import { campStageOf } from "../support/campStages";
 import { CampWatch } from "../support/campWatch";
@@ -31,15 +28,6 @@ const HAPPENS = ["hire", "hurt", "heal", "die", "build", "hurt", "heal"] as cons
 /** What happens in a camp, and when, comes of its number alone. More of them, and for longer, are worth a try after a change to how people go about: `CAMPS=11,12,13 CAMP_SECONDS=260`. */
 const CAMPS = (process.env["CAMPS"] ?? "4,7").split(",").map(Number);
 const SECONDS = Number(process.env["CAMP_SECONDS"] ?? 80);
-
-let scene: Scene;
-let library: ModelLibrary;
-beforeEach(() => {
-  ({ scene, library } = sceneOfModels(onTestFinished));
-});
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 /** Numbers from 0 to 1 that look drawn by lot, the same ones for a number every time. */
 function drawnBy(number: number): () => number {
@@ -80,7 +68,7 @@ class Troubled {
   get model(): CampSceneModel {
     const band = this.everybody.filter(({ id }) => !this.died.includes(id));
     const dead = this.died.map((id) => this.everybody.find((one) => one.id === id)!);
-    return { buildings: this.buildings.map(({ id }) => building(id, this.built.has(id) ? 1 : 0)), band, dead, lastBattle: YET_TO_FIGHT, missions: [], selected: null };
+    return quietCamp({ buildings: this.buildings.map(({ id }) => building(id, this.built.has(id) ? 1 : 0)), band, dead });
   }
 
   /** Something happens. The leader stays as they are. */
@@ -107,12 +95,11 @@ class Troubled {
 
 it.each(CAMPS)("nobody goes through anybody or anything, or slides over the ground, however much happens while they are still on their way: camp %i", { timeout: 1_000_000 }, async (number) => {
   const { id: warbandId, recruits } = LOOTING_HELL.warbandTypes[number % LOOTING_HELL.warbandTypes.length]!;
-  const shown = vi.spyOn(CampBand.prototype, "show");
-  const cast = () => shown.mock.lastCall![0];
-  const { stage, plan, look, improvements } = campStageOf(warbandId, scene, library, false, { buildings: new Map(), seen: { battles: 0, fallen: { hurt: new Set(), dead: new Set() } } }, fractionOf(`camp ${number}`));
+  const models = sceneOfModels(onTestFinished);
+  const { stage, plan, look, improvements, cast, litters, drawn } = campStageOf(warbandId, models, { still: () => false, seen: {}, chance: fractionOf(`camp ${number}`) });
   const random = drawnBy(number);
   const camp = new Troubled(recruits, improvements, random);
-  const watch = new CampWatch(stage, plan, look, new DrawnBand(library));
+  const watch = new CampWatch(stage, plan, look, new DrawnBand(models.library));
   // A building going up flies about in pieces.
   const takeIn = () => watch.takeIn(camp.everybody.flatMap((each) => look.figureOf(each) ?? []).concat(cast().map(({ figure }) => figure)), (name) => ["building", "grave"].some((left) => name.startsWith(left)));
   const settleAs = (isLookedAt: boolean) => {
@@ -121,12 +108,7 @@ it.each(CAMPS)("nobody goes through anybody or anything, or slides over the grou
     stage.bury(look);
   };
   settleAs(false);
-  const isLoaded = async () => {
-    await arrived(library);
-    stage.update(0, ASPECT, false);
-    return !stage.loading && stage.band.poses.length === cast().length;
-  };
-  await expect.poll(isLoaded, { interval: 1 }).toBe(true);
+  await drawn(false);
 
   let next = 0;
   for (let now = 0; now < SECONDS; now += LOOK) {
@@ -136,14 +118,12 @@ it.each(CAMPS)("nobody goes through anybody or anything, or slides over the grou
       settleAs(true);
     }
     // The moves of whoever is to go somewhere are made ready meanwhile.
-    await arrived(library);
+    await arrived(models.library);
     stage.update(LOOK, ASPECT, true);
     stage.bury(look);
     await takeIn();
     const isWatched = ({ id, ground }: PersonsPlace) => ground.x < CEMETERY_GATE.x + BY_THE_GATE || stage.walkers.some((walker) => walker.id === id);
-    watch.look(`after ${now.toFixed(1)} s`, cast(), stage.places.filter(isWatched).map(({ id }) => id), shown.mock.lastCall![1]);
-    // A picture shown is a lot to remember, and only the last is asked for.
-    shown.mock.calls.splice(0, shown.mock.calls.length - 1);
+    watch.look(`after ${now.toFixed(1)} s`, cast(), stage.places.filter(isWatched).map(({ id }) => id), litters());
   }
   expect(watch.overlaps.all).toEqual([]);
   expect(watch.treads.all).toEqual([]);

@@ -84,14 +84,20 @@ export const mission = (id: string): MissionCardModel => ({ missionId: id, name:
 /** The last battle of a band that has fought none. */
 export const YET_TO_FIGHT: CampSceneModel["lastBattle"] = { number: 0, team: [] };
 
-export const CAMP: CampSceneModel = {
+/** Buildings of a warband's camp raised to a level, or as far as each goes. */
+export const buildingsAt = (improvements: readonly { readonly id: string; readonly levels: readonly unknown[] }[], level: number): SceneBuilding[] => improvements.map(({ id, levels }) => building(id, Math.min(level, levels.length)));
+
+/** So many fighters, of these types in turn: `f0` leads them, and the first so many after them are hurt. */
+export const bandOf = (recruits: readonly { readonly id: string }[], size: number, hurt = 0): SceneFighter[] => Array.from({ length: size }, (_, index) => fighter(`f${index}`, { recruitId: recruits[index % recruits.length]!.id, leader: index === 0, recovering: index > 0 && index <= hurt }));
+
+/** A camp whose band has nobody dead, has yet to fight and has no missions on offer, unless told otherwise. */
+export const quietCamp = (about: Pick<CampSceneModel, "buildings" | "band"> & Partial<CampSceneModel>): CampSceneModel => ({ dead: [], lastBattle: YET_TO_FIGHT, missions: [], selected: null, ...about });
+
+export const CAMP: CampSceneModel = quietCamp({
   buildings: [building("smithy", 1), building("healer", 1), building("shrine", 0)],
   band: [fighter("a", { leader: true }), fighter("b", { recovering: true, wounds: ["broken arm", "one ear"] }), fighter("c")],
-  dead: [],
-  lastBattle: YET_TO_FIGHT,
   missions: [mission("mill"), mission("vault"), mission("crypt")],
-  selected: null,
-};
+});
 
 /** Pictures named for whom they show; none of a "ghost". */
 export const PICTURES: CampPictures = {
