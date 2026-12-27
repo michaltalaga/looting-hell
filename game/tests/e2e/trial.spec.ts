@@ -82,10 +82,12 @@ async function clashes(page: Page): Promise<readonly string[]> {
   return [...cutOff, ...over];
 }
 
-/** Picks the first of the band alone, who comes in at its middle, near the middle of the screen: gives the tag over their head. */
+/** Picks the first of the band alone, who comes in at its middle, near the middle of the screen: gives the tag over their head, which whoever the mouse comes to rest on has too. */
 async function tagOfMiddle(page: Page): Promise<Locator> {
-  await chips(page, "waiting").first().click();
-  const tag = page.getByTestId("fighter-tag");
+  const portrait = chips(page, "waiting").first();
+  const chosen = await portrait.getAttribute("data-fighter");
+  await portrait.click();
+  const tag = page.locator(`[data-testid="fighter-tag"][data-fighter="${chosen}"]`);
   await expect(tag).toBeVisible();
   return tag;
 }
