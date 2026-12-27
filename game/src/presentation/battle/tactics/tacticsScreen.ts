@@ -261,6 +261,7 @@ export class TacticsScreen implements TacticalView {
     this.look = look;
     this.figures.clear();
     this.viewport.restage(look.stage);
+    this.element.setAttribute("data-state", "loading");
     this.portraits.redraw();
     if (this.scene) this.expectEverybody(this.scene);
   }

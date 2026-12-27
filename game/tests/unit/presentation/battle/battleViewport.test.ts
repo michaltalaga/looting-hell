@@ -117,11 +117,13 @@ describe("the mouse over the board", () => {
   const [LEFT, MIDDLE, RIGHT] = [0, 1, 2];
   const SIGHT: Sight = { aim: { x: 5, z: 5 }, yaw: 0, pitch: 0.8, metresHigh: 10 };
 
-  function boardUnderMouse() {
+  /** A board, or a stage put up a moment ago that has none to look at before `putUp`. */
+  function boardUnderMouse(isUp = true) {
     let sight = SIGHT;
+    let up = isUp;
     const stage = {
       get sight() {
-        return sight;
+        return up ? sight : null;
       },
       lookFrom: (to: Sight) => {
         sight = to;
@@ -129,7 +131,7 @@ describe("the mouse over the board", () => {
       groundAt: () => null,
       groundPoint: () => null,
       zoom: (steps: number) => {
-        sight = { ...sight, metresHigh: sight.metresHigh * Math.exp(-steps) };
+        if (up) sight = { ...sight, metresHigh: sight.metresHigh * Math.exp(-steps) };
       },
       dispose: () => {},
     } as unknown as BoardStage;
@@ -143,7 +145,10 @@ describe("the mouse over the board", () => {
       send("pointermove", 160, 130, button);
       send("pointerup", 160, 130, button);
     };
-    return { viewport, click, send, drag, look: () => sight };
+    const putUp = () => {
+      up = true;
+    };
+    return { viewport, click, send, drag, putUp, look: () => sight };
   }
 
   it("moves the board with the left button and turns it with the others, as in the camp", () => {
@@ -183,5 +188,15 @@ describe("the mouse over the board", () => {
     viewport.dispose();
     drag(LEFT);
     expect(look()).toEqual(nearer);
+  });
+
+  it("goes as far with the wheel where it was turned before a stage's first frame, as after a change of look", () => {
+    const [upAlready, putUpLater] = [boardUnderMouse(), boardUnderMouse(false)];
+    for (const { viewport } of [upAlready, putUpLater]) viewport.canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, cancelable: true }));
+    putUpLater.viewport.tick(FRAME_SECONDS);
+    putUpLater.putUp();
+    for (const { viewport } of [upAlready, putUpLater]) viewport.tick(FRAME_SECONDS);
+    expect(putUpLater.look()).toEqual(upAlready.look());
+    expect(putUpLater.look()).not.toEqual(SIGHT);
   });
 });

@@ -389,6 +389,8 @@ describe("the hex battle's screen", () => {
     (root.querySelector('[data-look="other"]') as HTMLButtonElement).click();
     expect(remembered).toEqual(["other"]);
     expect(screen.stage).not.toBe(before);
+    // Said at once: on a slow machine the next frame may take seconds to come.
+    expect(root.querySelector(".tactics")?.getAttribute("data-state")).toBe("loading");
     screen.frame(0.016);
     expect(root.querySelector(".tactics")?.getAttribute("data-state")).toBe("loading");
     await untilReady();

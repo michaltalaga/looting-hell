@@ -41,15 +41,15 @@ export class BoardHand implements Dragged {
     this.spot = this.stage().groundPoint(x, y, width, height);
   }
 
-  /** Goes on with what the wheel asked for. */
+  /** Goes on with what the wheel asked for, once there is a view to change: a stage put up a moment ago has none before its first frame. */
   tick(seconds: number): void {
-    if (this.left === 0) return;
-    const step = Math.abs(this.left) < THERE ? this.left : this.left * (1 - LEFT_AFTER_A_SECOND ** seconds);
-    this.left -= step;
     const stage = this.stage();
     const before = stage.sight;
+    if (this.left === 0 || !before) return;
+    const step = Math.abs(this.left) < THERE ? this.left : this.left * (1 - LEFT_AFTER_A_SECOND ** seconds);
+    this.left -= step;
     stage.zoom(step);
-    if (before && stage.sight && this.spot) stage.lookFrom(holding(this.spot, before, stage.sight));
+    if (stage.sight && this.spot) stage.lookFrom(holding(this.spot, before, stage.sight));
   }
 
   private onCanvas({ x, y }: PointerPlace): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } {
