@@ -2207,8 +2207,9 @@ table.grid th .grid-head {
 
 .grid-row-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 6px 14px;
 }
 
 .grid-row-head h3 {
@@ -2292,14 +2293,28 @@ table.grid th .grid-head {
 
 /*
  * A record's main picture, such as a warband's concept art: big, first on its page, with the colours taken from it.
- * It takes what is left of the page by the lines of about six items under it, the same on every tab.
+ * It takes what is left of the page by the lines of the items under it, six to nine of them, the same on every tab.
  */
 .cover {
-  --cover-height: clamp(130px, 100cqh - 545px, 52cqh);
+  --lines: 6;
+  --line-height: 50px;
+  --cover-height: clamp(130px, 100cqh - 245px - var(--lines) * var(--line-height), 52cqh);
   display: flex;
   flex-direction: column;
   gap: 8px;
   max-width: 1100px;
+}
+
+.view:has(.items > .item.folded:nth-child(7)) .cover {
+  --lines: 7;
+}
+
+.view:has(.items > .item.folded:nth-child(8)) .cover {
+  --lines: 8;
+}
+
+.view:has(.items > .item.folded:nth-child(9)) .cover {
+  --lines: 9;
 }
 
 .cover-picture {
@@ -2334,8 +2349,18 @@ table.grid th .grid-head {
 /* In a low window what changes the picture stands beside it, not under it */
 @container (height < 760px) {
   .cover:not(:has(> .cover-change[open])) {
-    --cover-height: clamp(130px, 100cqh - 495px, 52cqh);
+    --cover-height: clamp(110px, 100cqh - 195px - max(300px, var(--lines) * var(--line-height)), 52cqh);
     flex-direction: row;
+  }
+
+  /* More than six lines stand closer, so that they are all in sight */
+  .view:has(.items > .item.folded:nth-child(7)) .cover {
+    --line-height: 37px;
+  }
+
+  .items:has(> .item.folded:nth-child(7)) > .item.folded > summary {
+    min-height: 31px;
+    padding-block: 0;
   }
 
   .cover:not(:has(> .cover-change[open])) img {
