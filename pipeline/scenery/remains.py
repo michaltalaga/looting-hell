@@ -3,8 +3,8 @@ from collections.abc import Sequence
 
 import numpy as np
 
-from forms import ball, limb, smooth
-from part import Part, Vector, all_moved, along, larger, lathe, moved, pole, sheet, turned
+from forms import ball, limb, smooth, unit
+from part import Loose, Part, Vector, all_moved, along, larger, lathe, moved, pole, sheet, turned
 from sculpted import sculpted
 
 BONES = ("prop",)
@@ -129,8 +129,8 @@ def parchment(at: Vector, out: Vector, wide: float = 0.16, tall: float = 0.28, s
     return [page.but(half=(tall / 2, wide / 2, 1.0)), nail(np.array(at) + turn @ np.array((0.02, 0, 0.012)), out, 0.016, seed)]
 
 
-def rag(top: tuple[Vector, Vector], drop: float, paint: str = "cloth", seed: int = 0, columns: int = 6, rows: int = 5, sag: float = 0.1, blow: Vector = (0, 0, 0), ragged: float = 0.35, fold: float = 0.05, out: Vector = (0, -1, 0)) -> Part:
-    """Torn cloth hung between two places: sagging between them, in folds, its hem in tatters; `blow` is how far its hem is carried off."""
+def rag(top: tuple[Vector, Vector], drop: float, paint: str = "cloth", seed: int = 0, columns: int = 6, rows: int = 5, sag: float = 0.1, blow: Vector = (0, 0, 0), ragged: float = 0.35, fold: float = 0.05, out: Vector = (0, -1, 0), streams: bool = False) -> Part:
+    """Torn cloth hung between two places: sagging between them, in folds, its hem in tatters; `blow` is how far its hem is carried off, `out` the way off what it hangs on. One that `streams` is held by its side at the first place, as a flag on a pole is, and not by its top."""
     rng = np.random.default_rng(seed)
     first, last = (np.array(place, np.float32) for place in top)
     wide = float(np.linalg.norm(last - first))
@@ -146,7 +146,19 @@ def rag(top: tuple[Vector, Vector], drop: float, paint: str = "cloth", seed: int
         hang = 4 * share * (1 - share) * sag * (1 - 0.5 * down)
         surface[row, column] = first + (last - first) * share + np.array((0, 0, -1)) * (length + hang) + outward * wave + carried * down**1.6
         flat[row, column] = (length, share * wide, 0)
-    return sheet(surface, flat, paint, seed=seed)
+    loose = Loose(flat[..., 1 if streams else 0].ravel(), level(last - first) if streams else off(last - first, outward), streams)
+    return sheet(surface, flat, paint, seed=seed, loose=loose)
+
+
+def level(way: np.ndarray) -> np.ndarray:
+    """A way laid level, one long."""
+    return np.array(unit((way[0], way[1], 0)), np.float32)
+
+
+def off(edge: np.ndarray, out: np.ndarray) -> np.ndarray:
+    """The level way straight off an edge, on the side of `out`."""
+    across = level(np.array((edge[1], -edge[0], 0)))
+    return across if np.dot(across, out) >= 0 else -across
 
 
 def heap(parts: Sequence[Part], by: Vector, turn: Vector = (0, 0, 0)) -> list[Part]:

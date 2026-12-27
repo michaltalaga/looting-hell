@@ -13,6 +13,18 @@ BOUNDLESS = 9.0
 
 
 @dataclass(frozen=True)
+class Loose:
+    """How a cloth is free to move, for the game to have the wind move it (`pipeline/camp/wind.py`)."""
+
+    far: np.ndarray
+    """How far each of its points is from where it is held, in metres along the cloth."""
+    way: np.ndarray
+    """Where it streams to from its pole, or the way it swings off what it hangs on; level, one long."""
+    streams: bool
+    """Whether it is held by its side, as a flag on a pole is, and not by its top."""
+
+
+@dataclass(frozen=True)
 class Part:
     """One piece of a prop. Its own axes: x along its grain, y across it, z out of its face."""
 
@@ -42,6 +54,8 @@ class Part:
     """How much finer than the rest it is painted."""
     blend: float = 0.01
     """Over how far the paints of what it was sculpted from pass into one another, in metres on its own axes."""
+    loose: Loose | None = None
+    """How the wind may move it, if it is cloth that hangs free."""
 
     def but(self, **changes: object) -> "Part":
         return replace(self, **changes)
@@ -107,7 +121,8 @@ def moved(part: Part, by: Vector = (0, 0, 0), turn: np.ndarray | None = None, ab
     """A part, or what is made of it, turned about a place and then moved."""
     turn = np.eye(3, dtype=np.float32) if turn is None else turn
     middle = np.array(about, np.float32)
-    return part.but(points=((part.points - middle) @ turn.T + middle + np.array(by, np.float32)).astype(np.float32), axes=(turn @ part.axes).astype(np.float32))
+    loose = part.loose and replace(part.loose, way=turn @ part.loose.way)
+    return part.but(points=((part.points - middle) @ turn.T + middle + np.array(by, np.float32)).astype(np.float32), axes=(turn @ part.axes).astype(np.float32), loose=loose)
 
 
 def all_moved(parts: Sequence[Part], by: Vector = (0, 0, 0), turn: np.ndarray | None = None, about: Vector = (0, 0, 0)) -> list[Part]:
@@ -116,7 +131,8 @@ def all_moved(parts: Sequence[Part], by: Vector = (0, 0, 0), turn: np.ndarray | 
 
 def larger(part: Part, times: float) -> Part:
     """A part made this many times larger about the prop's middle."""
-    grown = part.but(points=part.points * times, uvs=tuple(patch * times for patch in part.uvs))
+    loose = part.loose and replace(part.loose, far=part.loose.far * times)
+    grown = part.but(points=part.points * times, uvs=tuple(patch * times for patch in part.uvs), loose=loose)
     return grown.but(scale=part.scale * times) if part.clay else grown.but(own=part.own * times, half=tuple(side * times for side in part.half))
 
 

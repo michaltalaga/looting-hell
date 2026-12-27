@@ -74,7 +74,7 @@ def stacked(at: tuple[float, float], seed: int, count: int = 5) -> list[Part]:
 def tents_2() -> Prop:
     """A captain's pavilion with the tents of his men about it."""
     parts = pavilion((0.0, 1.0), 1.75, 1.75, 3.9, "gold_stripes", 10) + ridge_tent((-2.75, 0.15), 1.05, 1.45, 0.85, 2.25, "red_stripes", 70, True, False) + ridge_tent((2.75, 0.25), 1.05, 1.45, 0.85, 2.2, "sailcloth", 120, True, False)
-    parts += stacked((-1.35, -1.35), 170, 6) + rack((1.55, -1.25), 1.5, 5, 200, -8) + banner((-1.05, -0.95), 4.6, 1.15, 2.3, "red_stripes", 240)
+    parts += stacked((-1.35, -1.35), 170, 6) + rack((1.55, -1.25), 1.5, 5, 200, -8) + banner((-1.05, -0.95), 4.6, 1.15, 1.8, "red_stripes", 240)
     parts += table((0.25, -1.55), 1.3, 250, 0.65, 0.74, 6) + [part for x in (-0.2, 0.5) for part in tankard((x, -1.6, 0.79), 270 + int(x * 10))] + candles([(0.15, -1.5, 0.79)], 276) + chest((-0.55, -0.75, 0), 12, 280, 0.8)
     parts += lantern_post((3.35, -1.65), 2.5, 300, -1) + skulls([(-2.2, -1.75, 0.12), (2.3, -1.7, 0.12)], 310) + keg((-3.85, -1.0, 0), 316) + keg((-3.6, -1.3, 0), 326)
     return Prop(parts, 1024, mud=0.5, moss=0.05, shade_reach=0.7)
@@ -149,6 +149,6 @@ def tap_house() -> Prop:
     parts += shingled(((-3.9, 0.05, 3.35), (3.9, 0.05, 3.3)), ((-4.0, -1.35, 2.72), (4.0, -1.35, 2.68)), 3, "shingle", 300, 0.06, 12, ((1, 9),))
     parts += chimney_stack(-2.4, 3.0, 5.2, 8.6, 330, 0.9) + [part for x, seed in ((-3.3, 340), (0.0, 350), (3.4, 360)) for part in hung((x, -1.25, 2.72), lantern((0, 0, 0), seed, 1.2), 0.15, seed + 8)]
     parts += [beam((3.55, -0.1, 4.6), (3.6, -1.55, 4.7), 0.15, 0.15, "dark_wood", 370, (0, 0, 1), cuts=0, ends=("sawn", "sharp"))] + remains.chain([(3.6, -1.35, 4.6), (3.6, -1.35, 4.25)], 0.10, 371) + [lathe([(0.52, 0.0), (0.33, 0.06), (0.31, 0.34), (0.16, 0.52), (0.0, 0.55)], "iron", 11, (3.6, -1.35, 3.68), seed=374, rough=0.03)]
-    parts += [remains.rag(((x, -0.10, 4.95), (x + 0.95, -0.10, 4.95)), 1.7, paint, 380 + index, 5, 6, 0.03, (0.04, -0.1, 0), 0.35, 0.05) for index, (x, paint) in enumerate(((-2.05, "red_stripes"), (1.1, "gold_stripes")))]
+    parts += [remains.rag(((x, -0.10, 4.95), (x + 0.95, -0.10, 4.95)), 1.35, paint, 380 + index, 5, 6, 0.03, (0.04, -0.1, 0), 0.35, 0.05) for index, (x, paint) in enumerate(((-2.05, "red_stripes"), (1.1, "gold_stripes")))]
     stains = (Stain("soot", (0, -0.1, 2.9), (2.6, 0.5, 0.5)), Stain("soot", (-2.4, 3.0, 8.4), (0.7, 0.7, 0.8)), Stain("blood", (2.4, -0.4, 0.4), (0.5, 0.5, 0.4)))
     return Prop(parts, 1024, crooked((0.010, -0.012), 0.24, (5.0, 7.7), 3.8, 0.07, 81), mud=0.5, moss=0.35, shade_reach=0.9, stains=stains)

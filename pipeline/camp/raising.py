@@ -10,9 +10,7 @@ Usage: python raising.py [--to <folder>] [<name> ...]
 It writes this into models that are made already, a second or two each; `make.py` runs it for those it made.
 """
 import argparse
-import json
 import re
-import struct
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -24,7 +22,8 @@ HERE = Path(__file__).parent
 PIPELINE = HERE.parent
 sys.path[:0] = [str(HERE), *(str(PIPELINE / folder) for folder in ("scenery", "wardrobe", "sculpt"))]
 
-from part import Part, Prop  # noqa: E402  The folders come first.
+from camp_model import Model, runs, standing  # noqa: E402  The folders come first.
+from part import Part  # noqa: E402
 
 STONE = {"masonry", "masonry_up", "great_masonry", "rock"}
 CLOTH = {"sailcloth", "bandage", "red_cloth", "red_stripes", "gold_stripes", "sacking", "cloth", "black_cloth", "parchment", "blanket"}
@@ -178,79 +177,10 @@ def near(one: np.ndarray, other: np.ndarray) -> bool:
     return bool((np.maximum(one.min(0), other.min(0)) - np.minimum(one.max(0), other.max(0)) < TOUCHING).all())
 
 
-def standing(prop: Prop) -> list[Part]:
-    """A prop's parts as they stand in its model."""
-    import bake
-
-    points = np.concatenate([part.points for part in prop.parts])
-    low, high = points.min(0), points.max(0)
-    return bake.standing(prop, (*(high - low)[:2].tolist(), float(high[2])))
-
-
-class Model:
-    """A model of one mesh in a GLB, whose JSON can be written anew."""
-
-    def __init__(self, path: Path) -> None:
-        self.path = path
-        data = path.read_bytes()
-        long = struct.unpack("<I", data[12:16])[0]
-        self.json = json.loads(data[20 : 20 + long])
-        self.binary = data[20 + long :]
-        self.mesh = self.json["meshes"][0]["primitives"][0]
-
-    def numbers(self, accessor: int) -> np.ndarray:
-        about = self.json["accessors"][accessor]
-        view = self.json["bufferViews"][about["bufferView"]]
-        kind = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}[about["componentType"]]
-        wide = {"SCALAR": 1, "VEC3": 3}[about["type"]]
-        start = 8 + view.get("byteOffset", 0) + about.get("byteOffset", 0)
-        return np.frombuffer(self.binary, kind, about["count"] * wide, start).reshape(-1, wide)
-
-    @property
-    def corners(self) -> np.ndarray:
-        """Where its corners are, on the axes it was made on: z up, y to its back."""
-        x, y, z = self.numbers(self.mesh["attributes"]["POSITION"]).T
-        return np.stack([x, -z, y], -1)
-
-    @property
-    def triangles(self) -> np.ndarray:
-        return self.numbers(self.mesh["indices"]).reshape(-1, 3)
-
-    def note(self, name: str, said: object) -> None:
-        """Writes a note into its node's extras."""
-        self.json["nodes"][0].setdefault("extras", {})[name] = said
-        text = json.dumps(self.json, separators=(",", ":")).encode()
-        text += b" " * (-len(text) % 4)
-        whole = 20 + len(text) + len(self.binary)
-        self.path.write_bytes(struct.pack("<4sIII4s", b"glTF", 2, whole, len(text), b"JSON") + text + self.binary)
-
-
 def counted(model: Model, pieces: Sequence[Piece]) -> list[Piece]:
-    """The pieces with how many of the model's corners are theirs, without those nobody can see. The model keeps its corners in the order of the parts."""
-    from scipy.sparse import coo_matrix
-    from scipy.sparse.csgraph import connected_components
-
-    corners, triangles = model.corners, model.triangles
-    at: dict[bytes, set[int]] = {}
-    for index, piece in enumerate(pieces):
-        for point in piece.points + 0.0:
-            at.setdefault(point.astype(np.float32).tobytes(), set()).add(index)
-    joined = coo_matrix((np.ones(2 * len(triangles)), (triangles[:, [0, 1]].ravel(), triangles[:, [1, 2]].ravel())), (len(corners),) * 2)
-    count, patch = connected_components(joined, directed=False)
-    # Two pieces may meet at a corner, never at a whole patch.
-    whose: list[set[int] | None] = [None] * count
-    for corner, part_of in zip(corners + 0.0, patch):
-        there = at.get(corner.astype(np.float32).tobytes(), set())
-        held = whose[part_of]
-        whose[part_of] = there if held is None else held & there
-    owners = []
-    for part_of in patch:
-        possible = [index for index in whose[part_of] or () if index >= (owners[-1] if owners else 0)]
-        if not possible:
-            raise ValueError(f"{model.path.stem} isn't made of these parts: make it anew")
-        owners.append(min(possible))
-    for index, piece in enumerate(pieces):
-        piece.corners = owners.count(index)
+    """The pieces with how many of the model's corners are theirs, without those nobody can see."""
+    for piece, there in zip(pieces, runs(model, [piece.points for piece in pieces])):
+        piece.corners = len(there)
     return [piece for piece in pieces if piece.corners]
 
 

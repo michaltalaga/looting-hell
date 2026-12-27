@@ -47,5 +47,5 @@ def staked(at: tuple[float, float], seed: int) -> list[Part]:
     lean = 0.12 * np.sign(x)
     made = [pole([(x, y, 1.4), (x + lean * 0.4, y, 2.4), (x + lean, y, 3.45)], [0.045, 0.042, 0.030], "dark_wood", 5, seed=seed, rough=0.08)]
     made.append(remains.skull((x + lean, y - 0.02, 3.35), 0.34, (-10, 6, 10 * np.sign(x)), True, 240, seed=seed + 1))
-    made.append(remains.rag(((x + lean * 0.5 - 0.02, y - 0.05, 2.75), (x + lean * 0.5 + 0.62, y - 0.05, 2.85)), 0.8, "black_cloth", seed + 2, 5, 4, 0.05, (0.15, 0.1, 0), 0.6, 0.05))
+    made.append(remains.rag(((x + lean * 0.5 - 0.02, y - 0.05, 2.75), (x + lean * 0.5 + 0.62, y - 0.05, 2.85)), 0.8, "black_cloth", seed + 2, 5, 4, 0.05, (0.15, 0.1, 0), 0.6, 0.05, streams=True))
     return made
