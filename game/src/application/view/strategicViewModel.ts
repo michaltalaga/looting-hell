@@ -14,6 +14,8 @@ import type { HistoryModel, ScreenModel, StrategicViewModel } from "./viewModel"
 export interface ViewStatus {
   readonly notice: string | null;
   readonly busy: boolean;
+  /** Whether the details of the battle just fought lie open. */
+  readonly detailsOpen?: boolean;
 }
 
 /** What is offered beside the game for testing it. */
@@ -27,7 +29,7 @@ export interface TestingAids extends CampAids {
 /** Everything a view needs to draw the current moment of the campaign. */
 export function strategicViewModel(state: CampaignState, context: CampaignContext, status: ViewStatus, { debugTools = [], history = null, ...campAids }: TestingAids = {}, statistics: StatisticsModel | null = null): StrategicViewModel {
   return {
-    screen: screenModel(state, context, status.busy, campAids),
+    screen: screenModel(state, context, status, campAids),
     funds: fundsModel(state, context),
     notice: status.notice,
     busy: status.busy,
@@ -38,7 +40,7 @@ export function strategicViewModel(state: CampaignState, context: CampaignContex
   };
 }
 
-function screenModel(state: CampaignState, context: CampaignContext, busy: boolean, campAids: CampAids): ScreenModel {
+function screenModel(state: CampaignState, context: CampaignContext, { busy, detailsOpen }: ViewStatus, campAids: CampAids): ScreenModel {
   switch (state.phase) {
     case "camp":
       return campModel(state, context, campAids);
@@ -47,6 +49,6 @@ function screenModel(state: CampaignState, context: CampaignContext, busy: boole
     case "muster":
       return musterModel(state, context, busy);
     case "aftermath":
-      return aftermathModel(state, context);
+      return aftermathModel(state, context, detailsOpen);
   }
 }

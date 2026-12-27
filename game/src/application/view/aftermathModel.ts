@@ -19,7 +19,7 @@ const NOTHING = "—";
 /** The fates from the gravest to the lightest. */
 const GRAVEST_FIRST: readonly Fate[] = ["dead", "scarred", "wounded", "recovered"];
 
-export function aftermathModel(state: CampaignState, context: CampaignContext): AftermathScreenModel {
+export function aftermathModel(state: CampaignState, context: CampaignContext, detailsOpen = false): AftermathScreenModel {
   const record = state.lastAftermath;
   if (!record) throw new Error("The aftermath screen needs a recorded battle");
   const fell = record.fighters.filter((fighter) => fighter.takenOutBy !== null);
@@ -47,6 +47,11 @@ export function aftermathModel(state: CampaignState, context: CampaignContext): 
     loot: record.loot.map((line) => lootLine(line, context)),
     total: { label: "Gained on this mission", funds: record.fundsGained, currency: context.theme.skin.currencyName },
     upkeepNote: `Upkeep for this mission, ${money(bill.buildings + bill.wages, context)} (wages ${money(bill.wages, context)}, buildings ${money(bill.buildings, context)}), is paid at ${context.theme.skin.homeShortName.toLowerCase()}.`,
+    details: {
+      open: { label: "Details", intent: { type: "showDetails" }, enabled: true, reason: null },
+      close: { label: "Close", intent: { type: "closeDetails" }, enabled: true, reason: null },
+      isOpen: detailsOpen,
+    },
     statistics: SHOW_LAST_BATTLE,
     continue: {
       label: backHome(context),

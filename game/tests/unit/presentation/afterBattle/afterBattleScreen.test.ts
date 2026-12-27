@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChoiceOption } from "../../../../src/application/options/choiceOption";
 import type { AftermathScreenModel, FallenModel, Fate, GrowthModel, LootLineModel, MissionNameModel, RosterRowModel, VeteranModel } from "../../../../src/application/view/viewModel";
+import type { Intent } from "../../../../src/application/view/intent";
 import type { AfterBattleMoment } from "../../../../src/presentation/afterBattle/afterBattleMoments";
 import { AfterBattleScreen } from "../../../../src/presentation/afterBattle/afterBattleScreen";
 import type { AfterBattleViewMaker, Fought } from "../../../../src/presentation/afterBattle/afterBattleView";
@@ -41,6 +42,7 @@ const MODEL: AftermathScreenModel = {
   loot: [line("coin", 60, 60), line("toe", 90)],
   total: { label: "Gained", funds: 170, currency: "gold" },
   upkeepNote: "",
+  details: { open: { label: "Details", intent: { type: "showDetails" }, enabled: true, reason: null }, close: { label: "Close", intent: { type: "closeDetails" }, enabled: true, reason: null }, isOpen: false },
   statistics: { label: "Statistics", intent: { type: "showStatistics", of: "last" }, enabled: true, reason: null },
   continue: { label: "Back", intent: { type: "enterCamp" }, enabled: true, reason: null },
 };
@@ -48,7 +50,8 @@ const MODEL: AftermathScreenModel = {
 let told: string[];
 let shown: readonly Fought[];
 let moments: AfterBattleMoment[];
-let left: number;
+/** What the player asked for on it. */
+let asked: Intent[];
 /** The game's look, 3D at first. */
 let look: ReturnType<typeof twoLooks>;
 let pace: ChoiceOption<TellingPace>;
@@ -93,9 +96,7 @@ const quests = {
 };
 const open = async (model = MODEL, afterBattle = () => Promise.resolve(written)) => {
   const styles = new CampStyles([{ ...style("3d"), afterBattle }, { ...style("pixel"), afterBattle }], look);
-  screen = new AfterBattleScreen(model, { styles, quests, announce: (moment) => moments.push(moment), pace }, () => {
-    left += 1;
-  });
+  screen = new AfterBattleScreen(model, { styles, quests, announce: (moment) => moments.push(moment), pace }, (intent) => asked.push(intent));
   document.body.append(screen.element);
   await vi.advanceTimersByTimeAsync(A_WHILE);
   told = told.filter((what) => what !== "as always");
@@ -122,7 +123,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   told = [];
   moments = [];
-  left = 0;
+  asked = [];
   look = twoLooks();
   pace = new ChoiceOption({ read: () => null, write: () => undefined }, "pace", TELLING_PACES);
 });
@@ -281,7 +282,7 @@ describe("the screen after a battle", () => {
     expect(screen.element.querySelector('[data-fighter="e"]')?.textContent).toContain("Level 2");
     expect(total()).toBe("170");
     button("Back")?.click();
-    expect(left).toBe(1);
+    expect(asked).toEqual([MODEL.continue.intent]);
   });
 
   it("counts the loot as it lands, with what else the battle brought only once all of it has", async () => {
@@ -329,7 +330,7 @@ describe("the screen after a battle", () => {
     await vi.advanceTimersByTimeAsync(A_WHILE);
     expect([moments.length, told.length]).toEqual(before);
     button("Back")?.click();
-    expect(left).toBe(1);
+    expect(asked).toEqual([MODEL.continue.intent]);
   });
 
   it("goes faster for a player who asks for it, back to normal once they ask for that, and the next time as they had it last", async () => {
@@ -380,7 +381,7 @@ describe("the screen after a battle", () => {
     expect(phase()).toBe("known");
     expect(screen.element.querySelector('[data-testid="takings"]')?.textContent).toContain("Nothing was carried off");
     button("Back")?.click();
-    expect(left).toBe(1);
+    expect(asked).toEqual([MODEL.continue.intent]);
   });
 
   it("counts a bonus that came with no loot, as there is no chest to count it over", async () => {
@@ -389,14 +390,12 @@ describe("the screen after a battle", () => {
     expect(screen.element.querySelector(".after-battle-foot [data-testid='aftermath-total']")?.textContent).toBe("20");
   });
 
-  it("keeps all there is to know behind a button", async () => {
+  it("offers all else there is to know once every fate is known, and not before", async () => {
     await open();
+    expect(button("Details")).toBeUndefined();
     button("Skip")?.click();
-    const report = screen.element.querySelector<HTMLElement>(".report-tray");
-    expect(report?.hidden).toBe(true);
     button("Details")?.click();
-    expect(report?.hidden).toBe(false);
-    for (const told of ["Fighter d", "dead consequence", "toe detail", "The weaker band."]) expect(report?.textContent).toContain(told);
+    expect(asked).toEqual([MODEL.details.open.intent]);
   });
 
   const refused = () => {
