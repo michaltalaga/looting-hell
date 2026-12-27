@@ -9,10 +9,16 @@ export interface Post {
   readonly facing: Point;
 }
 
+/** A group who keep watch together: where each stands as the battle opens, and the spots they walk round from there, the first the one they are at; none: they stay where they are. */
+export interface Watch {
+  readonly posts: readonly Post[];
+  readonly round: readonly Point[];
+}
+
 /** Where everybody stands as a battle opens: a provider, so that battles can differ. */
 export interface OpeningPlan {
   /** The open cells the side that breaks in comes in on, for this many fighters. */
   entrance(board: Board, space: GridSpace, fighters: number): readonly Point[];
   /** Where this many fighters keep watch, in groups, on a board that others come into on these cells. */
-  posts(board: Board, space: GridSpace, entrance: readonly Point[], guards: number, random: RandomSource): readonly (readonly Post[])[];
+  watches(board: Board, space: GridSpace, entrance: readonly Point[], guards: number, random: RandomSource): readonly Watch[];
 }

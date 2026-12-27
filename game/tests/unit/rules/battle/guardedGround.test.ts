@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Board } from "../../../../src/domain/battle/board";
 import { doorsOf } from "../../../../src/domain/battle/doors";
 import { covers } from "../../../../src/domain/battle/footprint";
 import type { Point } from "../../../../src/domain/battle/point";
@@ -15,6 +16,8 @@ const BAND = 8;
 const board = boardOf({ width: 36, depth: 36 });
 const space = new HexSpace(board);
 const entrance = GUARDED_GROUND.entrance(board, space, BAND);
+const watchesOn = (ground: Board, cells: HexSpace, wayIn: readonly Point[], guards: number, seed: number) => GUARDED_GROUND.watches(ground, cells, wayIn, guards, new SeededRandom(seed));
+const groupsOn = (...on: Parameters<typeof watchesOn>) => watchesOn(...on).map(({ posts }) => posts);
 const distinct = (cells: readonly Point[]) => new Set(cells.map(({ x, z }) => `${x},${z}`)).size;
 
 describe("where the band comes in", () => {
@@ -35,7 +38,7 @@ describe("where they keep watch", () => {
   it.each([1, 3, 4, 7])("is in small groups, %i in all, out of whose sight the band comes in", (guards) => {
     const rules = new StandardTacticalRules();
     for (const seed of SEEDS) {
-      const posts = GUARDED_GROUND.posts(board, space, entrance, guards, new SeededRandom(seed));
+      const posts = groupsOn(board, space, entrance, guards, seed);
       const all = posts.flat();
       expect(distinct(all.map(({ at }) => at))).toBe(guards);
       for (const group of posts) expect(group.length).toBeLessThanOrEqual(3);
@@ -43,7 +46,7 @@ describe("where they keep watch", () => {
       expect(alone.length).toBe(guards === 1 ? 1 : 0);
       for (const { at, facing } of all) {
         const watcher = fighterOf("x", "north", { at, facing });
-        for (const spot of entrance) expect(rules.notices(watcher, fighterOf("a", "south", { at: spot }), space, false)).toBe(false);
+        for (const spot of entrance) expect(rules.notices(watcher, spot, space)).toBeNull();
       }
     }
   });
@@ -53,7 +56,7 @@ describe("where they keep watch", () => {
       const ground = boardOf({ width: 36, depth });
       const cells = new HexSpace(ground);
       const wayIn = GUARDED_GROUND.entrance(ground, cells, BAND);
-      const posts = SEEDS.flatMap((seed) => GUARDED_GROUND.posts(ground, cells, wayIn, 7, new SeededRandom(seed)).flat());
+      const posts = SEEDS.flatMap((seed) => groupsOn(ground, cells, wayIn, 7, seed).flat());
       return Math.min(...posts.flatMap(({ at }) => wayIn.map((spot) => cells.distance(at, spot))));
     };
     expect(nearestOn(80)).toBeGreaterThan(nearestOn(36) * 1.5);
@@ -63,7 +66,7 @@ describe("where they keep watch", () => {
     const divided = boardOf({ width: 36, depth: 36, obstacles: [obstacleOn({ x0: 0, z0: 24, x1: 36, z1: 25 })] });
     const parted = new HexSpace(divided);
     for (const seed of SEEDS) {
-      for (const { at } of GUARDED_GROUND.posts(divided, parted, GUARDED_GROUND.entrance(divided, parted, BAND), 6, new SeededRandom(seed)).flat()) expect(at.z).toBeLessThan(24);
+      for (const { at } of groupsOn(divided, parted, GUARDED_GROUND.entrance(divided, parted, BAND), 6, seed).flat()) expect(at.z).toBeLessThan(24);
     }
   });
 
@@ -71,7 +74,7 @@ describe("where they keep watch", () => {
     const small = boardOf({ width: 12, depth: 12 });
     const tight = new HexSpace(small);
     const way = GUARDED_GROUND.entrance(small, tight, 3);
-    const posts = GUARDED_GROUND.posts(small, tight, way, 4, new SeededRandom(1)).flat();
+    const posts = groupsOn(small, tight, way, 4, 1).flat();
     expect(posts).toHaveLength(4);
     for (const { at } of posts) expect(at.z).toBeGreaterThan(5);
   });
@@ -83,7 +86,7 @@ describe("where they keep watch", () => {
     const isInside = ({ at }: { readonly at: Point }) => covers(withHouse.floors[0]!, at);
     const looksToDoor = ({ at, facing }: { readonly at: Point; readonly facing: Point }) => doorsOf(withHouse).some(({ ground: { at: door } }) => (door.x - at.x) * facing.x + (door.z - at.z) * facing.z > 0);
     for (const seed of SEEDS) {
-      const [first] = GUARDED_GROUND.posts(withHouse, rooms, wayIn, 7, new SeededRandom(seed));
+      const [first] = groupsOn(withHouse, rooms, wayIn, 7, seed);
       expect(first).toHaveLength(3);
       expect(first!.every(isInside)).toBe(true);
       expect(first!.every(looksToDoor)).toBe(true);
@@ -93,7 +96,43 @@ describe("where they keep watch", () => {
   it("is nowhere near a house right where the band comes in", () => {
     const { board: atTheEdge } = housed({ width: 40, depth: 50, deployment: [{ x0: 5, z0: 18, x1: 35, z1: 21 }] });
     const rooms = new HexSpace(atTheEdge);
-    const posts = GUARDED_GROUND.posts(atTheEdge, rooms, GUARDED_GROUND.entrance(atTheEdge, rooms, BAND), 6, new SeededRandom(1)).flat();
+    const posts = groupsOn(atTheEdge, rooms, GUARDED_GROUND.entrance(atTheEdge, rooms, BAND), 6, 1).flat();
     for (const { at } of posts) expect(covers(atTheEdge.floors[0]!, at)).toBe(false);
+  });
+});
+
+describe("the round a group walks", () => {
+  it("goes from where they stand over other spots out of sight of where the band comes in, each a short walk from the last", () => {
+    const rules = new StandardTacticalRules();
+    for (const seed of SEEDS) {
+      for (const { posts, round } of watchesOn(board, space, entrance, 7, seed)) {
+        expect(distinct(round)).toBe(3);
+        expect(posts.map(({ at }) => at)).toContainEqual(round[0]);
+        for (const [index, stop] of round.entries()) {
+          const next = round[(index + 1) % round.length] as Point;
+          expect(space.distance(stop, next)).toBeGreaterThanOrEqual(6);
+          expect(space.distance(stop, next)).toBeLessThanOrEqual(11);
+          const guard = fighterOf("x", "north", { at: stop, facing: { x: 0, z: -1 } });
+          expect(entrance.some((spot) => rules.notices(guard, spot, space))).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("is none for those who keep a house, and leads nobody else into one", () => {
+    const { board: withHouse } = housed({ width: 40, depth: 50 });
+    const rooms = new HexSpace(withHouse);
+    const wayIn = GUARDED_GROUND.entrance(withHouse, rooms, BAND);
+    for (const seed of SEEDS) {
+      const [inside, ...outside] = watchesOn(withHouse, rooms, wayIn, 7, seed);
+      expect(inside!.round).toEqual([]);
+      for (const stop of outside.flatMap(({ round }) => round.slice(1))) expect(covers(withHouse.floors[0]!, stop)).toBe(false);
+    }
+  });
+
+  it("is none where there is nowhere to go", () => {
+    const small = boardOf({ width: 6, depth: 8 });
+    const tight = new HexSpace(small);
+    for (const { round } of watchesOn(small, tight, GUARDED_GROUND.entrance(small, tight, 3), 4, 1)) expect(round).toEqual([]);
   });
 });

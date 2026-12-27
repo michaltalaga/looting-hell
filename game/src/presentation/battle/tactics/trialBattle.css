@@ -16,6 +16,11 @@
 .trial-choices .tray {
   top: calc(100% + 8px);
 }
+/* The enemies in sight stand under these choices. */
+.tactics:has(~ .trial-choices) .side-slot.last {
+  top: 130px;
+  max-height: calc(100% - 178px);
+}
 .trial-choices .look-card {
   text-decoration: none;
 }
@@ -66,6 +71,9 @@
 
 /* On a phone they lie in one line under the bar. */
 @media (max-width: 760px), (max-height: 500px) {
+  .tactics:has(~ .trial-choices) .side-slot.last {
+    top: 92px;
+  }
   .trial-choices {
     top: 56px;
     right: auto;
@@ -100,6 +108,9 @@
   }
   .tactics .frame-rate {
     top: 96px;
+  }
+  .tactics:has(~ .trial-choices) .side-slot.last {
+    top: 130px;
   }
 }
 @media (max-height: 500px) {

@@ -18,7 +18,7 @@ const foe = fighterOf("foe", "north", { at: { x: 9, z: 6 } });
 /** The lights of a battle, asked for frame after frame. */
 function lit() {
   const lights = new FootLights();
-  return (seconds: number, fighters: readonly BattleFighter[] = [mine, foe], atRest: readonly string[] = [], bound: readonly Point[] = []) => lights.follow({ state: battleOf(fighters), atRest: new Set(atRest), bound, sideIndex: (sideId) => (sideId === "south" ? 0 : 1) }, seconds);
+  return (seconds: number, fighters: readonly BattleFighter[] = [mine, foe], atRest: readonly string[] = [], bound: readonly Point[] = [], active: readonly string[] = []) => lights.follow({ state: battleOf(fighters), active: new Set(active), atRest: new Set(atRest), bound, sideIndex: (sideId) => (sideId === "south" ? 0 : 1) }, seconds);
 }
 
 describe("the light at fighters' feet", () => {
@@ -47,11 +47,30 @@ describe("the light at fighters' feet", () => {
     expect(follow(LONG)[0]).toEqual(full);
   });
 
+  it("is far stronger on whoever's move it is than on those who only may act, of either side", () => {
+    const follow = lit();
+    const [waiting] = follow(STEP);
+    const [acting, foeWaiting] = follow(LONG, [mine, foe], [], [], ["mine"]);
+    expect(acting!.strength).toBeGreaterThan(1.5 * waiting!.strength);
+    expect(foeWaiting!.strength).toBe(waiting!.strength);
+    const [mineAgain, foeActing] = follow(LONG, [mine, foe], [], [], ["foe"]);
+    expect(foeActing!.strength).toBe(acting!.strength);
+    expect(mineAgain!.strength).toBe(waiting!.strength);
+  });
+
   it("lies weakly, in the player's colour, wherever one of theirs is bound", () => {
     const [bound, full] = lit()(STEP, [mine, foe], [], [{ x: 7, z: 8 }]);
     expect(bound).toMatchObject({ at: { x: 7, z: 8 }, colour: full!.colour });
     expect(bound!.strength).toBeGreaterThan(0);
     expect(bound!.strength).toBeLessThan(full!.strength);
+  });
+
+  it("stays weakly, in the enemy's colour, where one of them was last seen", () => {
+    const lights = new FootLights();
+    const [left, , full] = lights.follow({ state: battleOf([mine, foe]), active: new Set(), atRest: new Set(), bound: [], lastSeen: [{ x: 2, z: 9 }], sideIndex: (sideId) => (sideId === "south" ? 0 : 1) }, STEP);
+    expect(left).toMatchObject({ at: { x: 2, z: 9 }, colour: full!.colour });
+    expect(left!.strength).toBeGreaterThan(0);
+    expect(left!.strength).toBeLessThan(full!.strength);
   });
 
   it("goes out as they fall, whether they had acted or not", () => {
@@ -77,7 +96,7 @@ describe("the light at fighters' feet", () => {
   it("lies on the floor shown and on the stairs to it, no wider than those are, and isn't seen on any other", () => {
     const { board, at } = housed({}, TALL_HOUSE);
     const [high, onStairs, low] = [fighterOf("high", "south", { at: at(0.5, 0, 1) }), fighterOf("stairs", "south", { at: { ...at(0.5, 2), y: STOREY / 4 } }), fighterOf("low", "south", { at: at(0.5, 0) })];
-    const litOn = (level: number) => new FootLights().follow({ state: battleOf([high, onStairs, low], { board }), atRest: new Set(), bound: [], sideIndex: () => 0, storeys: new StoreysInView(board, level) }, STEP);
+    const litOn = (level: number) => new FootLights().follow({ state: battleOf([high, onStairs, low], { board }), active: new Set(["low"]), atRest: new Set(), bound: [], sideIndex: () => 0, storeys: new StoreysInView(board, level) }, STEP);
     expect(litOn(1).map((light) => light.at)).toEqual([high.at, onStairs.at]);
     expect(litOn(0).map((light) => light.at)).toEqual([onStairs.at, low.at]);
     const [sloping, level] = litOn(0);

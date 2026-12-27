@@ -14,8 +14,10 @@ export interface CanvasBox {
 export interface BoxInput {
   /** Whether a box can be drawn now; where not, the drag moves the view as any other does. */
   canBox(): boolean;
-  /** A box was drawn round this part of the canvas. */
+  /** The box being drawn is round this part of the canvas now. */
   boxed(box: CanvasBox): void;
+  /** It is drawn no more: let go, or, where not `kept`, given up. */
+  boxDone(kept: boolean): void;
 }
 
 /** The box a player draws round several fighters to pick them, shown while it is drawn. */
@@ -34,18 +36,25 @@ export class PickBox implements Boxing {
   }
 
   draw(from: PointerPlace, to: PointerPlace): void {
-    const { left, top, right, bottom } = this.between(from, to);
+    const box = this.between(from, to);
+    const { left, top, right, bottom } = box;
     this.element.hidden = false;
     Object.assign(this.element.style, { left: `${left}px`, top: `${top}px`, width: `${right - left}px`, height: `${bottom - top}px` });
+    this.input()?.boxed?.(box);
   }
 
   end(from: PointerPlace, to: PointerPlace): void {
-    this.giveUp();
-    this.input()?.boxed?.(this.between(from, to));
+    this.draw(from, to);
+    this.done(true);
   }
 
   giveUp(): void {
+    this.done(false);
+  }
+
+  private done(kept: boolean): void {
     this.element.hidden = true;
+    this.input()?.boxDone?.(kept);
   }
 
   private between(one: PointerPlace, other: PointerPlace): CanvasBox {

@@ -5,7 +5,10 @@ import type { Point } from "../../../domain/battle/point";
 import { heightOf, metresBetween } from "../../../domain/battle/point";
 import type { OpenGround } from "./openGround";
 
-/** Somebody and a cell they could take, and how far it is from them, in metres. */
+/** Whoever is on their way would sooner go this much further, in metres, than turn back for a cell. */
+const NO_TURNING_BACK = 1.5;
+
+/** Somebody and a cell they could take, and how far it is from them, in metres; one behind somebody on their way counts as further. */
 interface Step {
   readonly fighter: BattleFighter;
   readonly cell: Point;
@@ -37,7 +40,12 @@ function stepsFrom(fighter: BattleFighter, space: GridSpace, ground: OpenGround)
   const own = space.cells.find((cell) => space.sameCell(cell, at));
   const near = space.neighbours(at);
   const around = [...near, ...near.flatMap((cell) => space.neighbours(cell))].filter((cell) => ground.isClear(at, cell));
-  return [...(own ? [own] : []), ...new Map(around.map((cell) => [`${cell.x} ${cell.z} ${heightOf(cell)}`, cell])).values()].map((cell) => ({ fighter, cell, metres: metresBetween(cell, at) }));
+  return [...(own ? [own] : []), ...new Map(around.map((cell) => [`${cell.x} ${cell.z} ${heightOf(cell)}`, cell])).values()].map((cell) => ({ fighter, cell, metres: metresBetween(cell, at) + (isBehind(fighter, cell) ? NO_TURNING_BACK : 0) }));
+}
+
+/** Whether somebody on their way would have to turn back for a cell. */
+function isBehind({ at, route: [next] }: BattleFighter, cell: Point): boolean {
+  return next !== undefined && (next.x - at.x) * (cell.x - at.x) + (next.z - at.z) * (cell.z - at.z) < 0;
 }
 
 /** Whether a cell lies next to an enemy whom the fighter wasn't beside already: nobody is thrown into a melee by where the cells happen to lie. */

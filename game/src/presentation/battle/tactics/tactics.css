@@ -30,13 +30,17 @@
   background: var(--gold-tag);
   color: var(--gold-tag-text);
 }
-/* Under the band, and in sight however long that is: whom they see, and what picks them all. */
+/* A card that opens at the right says how much room it takes. */
+.tactics .side-slot.last {
+  right: calc(10px + var(--details-room, 0px));
+}
+/* Under the band, and in sight however long that is: what picks them all. */
 .tactics-foot {
   position: sticky;
   bottom: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
   min-height: 44px;
   margin: -4px -12px -12px;
@@ -44,14 +48,12 @@
   padding: 6px 14px 7px 12px;
   background: rgba(23, 18, 14, 0.94);
 }
+.tactics-foot:empty {
+  display: none;
+}
 .tactics-foot .button {
   min-width: 0;
   padding: 0 24px;
-}
-.tactics-enemies {
-  margin: 0;
-  color: var(--ember-soft);
-  font-size: 0.9rem;
 }
 .tactics-banner-slot {
   position: absolute;
@@ -190,7 +192,18 @@
     min-height: 32px;
     font-size: 0.85rem;
   }
-  .tactics .tactics-enemies {
+  /* The enemies in sight stand in a row at the right, under the frame rate, how many there are over them. */
+  .tactics .side-slot.last {
+    top: 92px;
+    right: 8px;
+    width: auto;
+    max-width: calc(100% - 16px);
+    overflow-x: auto;
+  }
+  .tactics .side-panel.enemies {
+    padding: 4px 8px 6px;
+    border-width: 1px;
+    border-radius: 6px;
     font-size: 0.8rem;
   }
   .tactics .battle-hint-slot {

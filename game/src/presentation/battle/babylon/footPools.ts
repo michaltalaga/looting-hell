@@ -62,5 +62,5 @@ export function softPools(scene: Scene): FootPoolLook {
   light.opacityTexture = poolSpot(scene);
   light.alphaMode = Constants.ALPHA_ADD;
   light.fogEnabled = false;
-  return { material: light, reach: { full: 1.35, out: 0.85 }, brightest: 0.42, lift: 0.03 };
+  return { material: light, reach: { full: 1.7, out: 0.85 }, brightest: 0.52, lift: 0.03 };
 }

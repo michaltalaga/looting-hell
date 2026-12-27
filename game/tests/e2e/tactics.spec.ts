@@ -34,15 +34,13 @@ const MOST_TURNS = 40;
 const WOUNDED = /[1-9]\d* wounds?/;
 /** How the line under the band tells of enemies the player sees. */
 const IN_SIGHT = /^\d+ enem(y|ies) in sight$/;
-/** How far below its name tag a fighter's chest is in that window, in pixels. */
-const CHEST_BELOW_TAG = 45;
+/** How far below its name tag a fighter's head is in that window, in pixels: whoever stands before them may hide the rest. */
+const HEAD_BELOW_TAG = 20;
 /** How far apart two fighters are who can't reach each other by hand in that window, in pixels: more than two hexes. */
 const OUT_OF_ARMS_REACH = 100;
 
-/** Where in that window the chest of whoever has this name tag is. */
-const chestUnder = ({ x, y, width, height }: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }) => ({ x: x + width / 2, y: y + height + CHEST_BELOW_TAG });
-/** Whether something is where only the board shows in that window. */
-const isOnBoard = ({ x, y }: { readonly x: number; readonly y: number }) => x > SMALL_BOARD.x && x < SMALL_BOARD.x + SMALL_BOARD.width && y > SMALL_BOARD.y && y < SMALL_BOARD.y + SMALL_BOARD.height;
+/** Where in that window the head of whoever has this name tag is. */
+const headUnder = ({ x, y, width, height }: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }) => ({ x: x + width / 2, y: y + height + HEAD_BELOW_TAG });
 
 test.describe.configure({ timeout: TEST_IN_3D_MS });
 
@@ -70,6 +68,9 @@ async function takeAStep(page: Page, chip: Locator, nameTag: Locator): Promise<v
   throw new Error("No hex round the fighter took them");
 }
 
+/** The name over a fighter's head, by the fighter's id. */
+const nameTagOf = (page: Page, fighterId: string | null): Locator => page.locator(`[data-testid="fighter-tag"][data-fighter="${fighterId}"]`);
+
 /** Opens the tool that ends the battle by hand. */
 async function openEndTray(page: Page): Promise<Locator> {
   await page.getByTestId("end-battle").getByRole("button").click();
@@ -96,7 +97,7 @@ test("the muster leads into the mission: the band walks up freely until it is no
   // Only whoever makes the game may end a battle as they like.
   await expect(page.getByTestId("end-battle")).toHaveCount(0);
   await expect(page.getByTestId("enemies")).toHaveText("No enemy in sight");
-  const band = await page.locator(".tactics-chip").count();
+  const band = await page.locator(".band .tactics-chip").count();
   expect(band).toBeGreaterThan(1);
   await expect(chips(page, "waiting")).toHaveCount(band);
   await expect(picked(page)).toHaveCount(band);
@@ -178,8 +179,11 @@ test("the details of a fighter open over the board, as on their card in camp, an
   await expect(card("Fat Mayken")).toHaveCount(0);
 });
 
+/** The board alone, without what is written and marked over it. */
+const BARE_BOARD = { style: ".fighter-tag, .fighter-mark { visibility: hidden }", ...DRAWN };
+
 /** How much of a patch of the board is whole squares of this size. */
-const boardInSquaresOf = async (page: Page, size: number) => inSquaresOf(page, shownAs(await page.screenshot({ clip: PATCH, ...DRAWN })), size);
+const boardInSquaresOf = async (page: Page, size: number) => inSquaresOf(page, shownAs(await page.screenshot({ clip: PATCH, ...BARE_BOARD })), size);
 
 test("a mission is drawn in the game's look, which the options change in the middle of it, and so is what follows it", async ({ page }) => {
   const battle = await openBoard(page);
@@ -259,7 +263,7 @@ test.describe("in a small window, which is drawn faster", () => {
         await page.getByTestId("history").getByRole("button", { name: "Go back", exact: true }).click();
         await page.getByRole("button", { name: /^Fight again: Before / }).click();
         await expect(page.getByTestId("hex-battle")).toHaveAttribute("data-state", "ready", DRAWN);
-        await expect(page.locator(".tactics-chip .chip-name")).toHaveText(["Mother Geertruy", "Kaat the Sack", "Fat Mayken"]);
+        await expect(page.locator(".band .tactics-chip .chip-name")).toHaveText(["Mother Geertruy", "Kaat the Sack", "Fat Mayken"]);
         // Left before its end, it is still the last battle.
         await page.reload();
         await expect(page.getByTestId("muster-screen")).toBeVisible();
@@ -339,14 +343,17 @@ test.describe("in a small window, which is drawn faster", () => {
         await archer.click();
         await expect(archer.and(chips(page, "acting"))).toHaveCount(1);
         await framesDrawn(page);
-        const shooter = chestUnder(await atRest(tags.filter({ hasNot: odds }).filter({ hasText: (await archer.locator(".chip-name").textContent()) ?? "" })));
-        const enemies = (await Promise.all((await tags.filter({ has: odds }).all()).map((tag) => tag.boundingBox()))).flatMap((tag) => (tag ? [chestUnder(tag)] : []));
-        const aimedAt = enemies.find((chest) => isOnBoard(chest) && Math.hypot(chest.x - shooter.x, chest.y - shooter.y) > OUT_OF_ARMS_REACH);
+        const shooter = headUnder(await atRest(tags.filter({ hasNot: odds }).filter({ hasText: (await archer.locator(".chip-name").textContent()) ?? "" })));
+        const enemies = await Promise.all((await tags.filter({ has: odds }).all()).map(async (tag) => ({ id: await tag.getAttribute("data-fighter"), box: await tag.boundingBox() })));
+        const aimedAt = enemies.find(({ box }) => box && Math.hypot(headUnder(box).x - shooter.x, headUnder(box).y - shooter.y) > OUT_OF_ARMS_REACH);
         if (!aimedAt) {
           await page.getByRole("button", { name: "End activation" }).click();
           continue;
         }
-        await page.mouse.click(aimedAt.x, aimedAt.y);
+        // Their portrait takes the view to them, clear of the panels.
+        await page.locator(`.tactics-chip[data-fighter="${aimedAt.id}"]`).click();
+        const head = headUnder(await atRest(nameTagOf(page, aimedAt.id)));
+        await page.mouse.click(head.x, head.y);
         await expect(page.getByTestId("news-line")).toContainText("Bow", ENEMY_TURN);
         await expect(chips(page, "acting")).toHaveCount(0, ENEMY_TURN);
         shot = true;
@@ -386,8 +393,8 @@ test.describe("in a small window, which is drawn faster", () => {
         }
         await expect(odds.first()).toHaveText(/^\d+%$/);
         const tag = await atRest(page.getByTestId("fighter-tag").filter({ has: odds }).first());
-        const chest = chestUnder(tag);
-        await page.mouse.click(chest.x, chest.y);
+        const head = headUnder(tag);
+        await page.mouse.click(head.x, head.y);
         // What the strike did is told once its blow has landed, and the fighter is then done for this round.
         await expect(line).toContainText(`${name} strikes`, ENEMY_TURN);
         await expect(chips(page, "acting")).toHaveCount(0, ENEMY_TURN);
@@ -409,7 +416,7 @@ test.describe("in a small window, which is drawn faster", () => {
       }
       await tray.getByRole("button", { name: "End the battle" }).click();
       await expect(battle).toHaveAttribute("data-phase", "over");
-      await expect(chips(page, "down")).toHaveCount(await page.locator(".tactics-chip").count());
+      await expect(chips(page, "down")).toHaveCount(await page.locator(".band .tactics-chip").count());
       await expect(page.getByTestId("battle-ending").getByText("Defeat", { exact: true })).toBeVisible(DRAWN);
       await expect(page.getByTestId("enemies")).toHaveText(enemies);
     });

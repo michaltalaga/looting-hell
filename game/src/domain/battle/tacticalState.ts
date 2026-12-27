@@ -1,6 +1,7 @@
 import type { BattleFighter, BattleFighterId, BattleState, SideId } from "./battleState";
 import { isStanding } from "./battleState";
 import type { DoorId } from "./board";
+import type { Point } from "./point";
 import type { Weapon } from "./weapon";
 
 /** Where a battle is: the first side walking about freely, as nobody knows of it, a fight in turns, or over. */
@@ -13,6 +14,12 @@ export interface Activation {
   readonly struck: boolean;
   /** Whether it is the blow of one who attacks before anybody knew: it is nobody's turn, and the first round begins only after it. */
   readonly isFree?: boolean;
+}
+
+/** The round a group walks while they keep watch: from each spot to the next, and from the last to the first again. */
+export interface Patrol {
+  readonly who: readonly BattleFighterId[];
+  readonly stops: readonly Point[];
 }
 
 /** What somebody is sent to a door for: to open it, or to close it. */
@@ -33,7 +40,9 @@ export interface TacticalState {
   readonly phase: TacticalPhase;
   /** Those who keep watch together, in groups: what one of a group notices, all of it know. */
   readonly watches: readonly (readonly BattleFighterId[])[];
-  /** Those of them who haven't noticed anybody yet: they stand where they are and take no part in a fight. */
+  /** The rounds that some of those groups walk, until they notice somebody; none: all of them stand where they are. */
+  readonly patrols?: readonly Patrol[];
+  /** Those of them who haven't noticed anybody yet: they take no part in a fight, and stand where they are while there is one. */
   readonly unaware: readonly BattleFighterId[];
   /** Those of them whom the first side has had in sight as it walked about freely, or one of their group; none: nobody. */
   readonly sighted?: readonly BattleFighterId[];

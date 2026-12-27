@@ -20,21 +20,22 @@ import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogu
 import { modelPath } from "../../../../src/presentation/battle/modelCatalogue";
 import type { BoardLook } from "../../../../src/presentation/battle/boardLook";
 import type { Sight } from "../../../../src/presentation/battle/boardSight";
+import { SightKeeper } from "../../../../src/presentation/battle/boardSight";
 import { figureOf } from "../../../../src/presentation/battle/fighterFigure";
 import { GridBattleStage } from "../../../../src/presentation/battle/babylon/gridBattleStage";
 import { TacticsScreen } from "../../../../src/presentation/battle/tactics/tacticsScreen";
 import { tinyFigure } from "../../admin/stage/tinyModels";
 import { context, mustered } from "../../support/fixtures";
-import { begin, meet, playOn, unbeatableBand } from "../../support/playedBattle";
+import { begin, meet, NOBODY_IN_SIGHT, playOn, unbeatableBand } from "../../support/playedBattle";
 
 /** Every body is the tiny figure; nothing else has a model, so props are stand-ins. */
 const modelUrl: ModelUrl = (collection, id) => (collection === "bodies" ? modelPath(collection, id) : null);
 const read = (url: string) => (url.startsWith("models/bodies/") ? Promise.resolve(tinyFigure()) : Promise.reject(new Error("no such file")));
-const lookNamed = (id: string): BoardLook => ({
+const lookNamed = (id: string, sights?: SightKeeper): BoardLook => ({
   id,
   name: id,
   picture: null,
-  stage: (engine) => new GridBattleStage(engine, read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), ground: slabGround((board) => new HexSpace(board)), atmosphere: stillAir }),
+  stage: (engine) => new GridBattleStage(engine, read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), ground: slabGround((board) => new HexSpace(board)), atmosphere: stillAir, sights }),
   figureOf: ({ look, fitOf }) => (look ? figureOf(look, modelUrl, fitOf) : null),
   portraitOf: ({ body }) => (id === "bare" ? null : `${id}/${body}.webp`),
 });
@@ -51,13 +52,13 @@ let reports: BattleReport[];
 const foughtOn = (terrain: string) => ({ ...encounterOf(context(), LOOTING_HELL.missions[0]!), terrains: [terrain] });
 
 /** Opens a battle on a page of its own. */
-function open(more: Partial<TacticsHost> = {}): void {
+function open(more: Partial<TacticsHost> = {}, look = LOOKS[0] as BoardLook): void {
   root = document.createElement("div");
   document.body.append(root);
-  screen = new TacticsScreen(root, () => new NullEngine(), LOOKS[0] as BoardLook);
+  screen = new TacticsScreen(root, () => new NullEngine(), look);
   const ctx = context();
   reports = [];
-  tactics = composeTactics({ roster: previewMuster(ctx, mustered(ctx)).roster, view: screen, random: new SeededRandom(2), finish: (report) => reports.push(report), ...more });
+  tactics = composeTactics({ roster: previewMuster(ctx, mustered(ctx)).roster, view: screen, random: new SeededRandom(NOBODY_IN_SIGHT), finish: (report) => reports.push(report), ...more });
   screen.connect(tactics);
   tactics.battle.start();
   const canvas = root.querySelector("canvas") as HTMLCanvasElement;
@@ -96,12 +97,16 @@ interface CanvasSpot {
   readonly y: number;
 }
 
+/** The mouse with Shift held: pressed on the canvas, and then moved, let go or taken away, wherever that is. */
+function shifted(type: "pointerdown" | "pointermove" | "pointerup" | "pointercancel", { x, y }: CanvasSpot): void {
+  (type === "pointerdown" ? canvas() : window).dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y, shiftKey: true }));
+}
+
 /** Draws a box from one spot of the canvas to another, Shift held. */
 function drawBox(from: CanvasSpot, to: CanvasSpot): void {
-  const send = (type: string, { x, y }: CanvasSpot, on: EventTarget) => on.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y, shiftKey: true }));
-  send("pointerdown", from, canvas());
-  send("pointermove", to, window);
-  send("pointerup", to, window);
+  shifted("pointerdown", from);
+  shifted("pointermove", to);
+  shifted("pointerup", to);
 }
 
 const own = () => tactics.battle.state.battle.fighters.filter(({ sideId }) => sideId === tactics.battle.sideId);
@@ -133,7 +138,7 @@ function onScreen(at: Point): { x: number; y: number } {
 
 /** Has the next fighter do nothing, and what follows play out until it is the player's turn again; tells who it was. */
 function passTurn(): string {
-  const chip = root.querySelector(".tactics-chip.standing-ready") as HTMLButtonElement;
+  const chip = root.querySelector(".band .tactics-chip.standing-ready") as HTMLButtonElement;
   const name = chip.querySelector(".chip-name")?.textContent ?? "";
   chip.click();
   button("End activation").click();
@@ -235,7 +240,7 @@ describe("the hex battle's screen", () => {
   });
 
   it("shows each of the band by a portrait as the battle is drawn, or by how their name begins, in the same place whatever becomes of them", () => {
-    const portraits = () => [...root.querySelectorAll(".tactics-chip .portrait")].map((portrait) => portrait.querySelector("img")?.getAttribute("src") ?? portrait.textContent);
+    const portraits = () => [...root.querySelectorAll(".band .tactics-chip .portrait")].map((portrait) => portrait.querySelector("img")?.getAttribute("src") ?? portrait.textContent);
     const drawnAs = (look: string) => own().map((fighter) => `${look}/${screen["figureOf"](fighter)?.body}.webp`);
     const places = own().map(chipOf);
     expect(portraits()).toEqual(drawnAs("plain"));
@@ -255,7 +260,7 @@ describe("the hex battle's screen", () => {
     await untilReady();
     const [first, second] = own() as [BattleFighter, BattleFighter];
     const caption = () => [...(root.querySelector(".portraits-caption")?.children ?? [])].map(({ textContent }) => textContent);
-    expect(caption()).toEqual([`${own().length} picked`, ""]);
+    expect(caption()).toEqual([`${own().length} picked`, expect.stringContaining("Shift")]);
     chipOf(first).click();
     expect(caption()).toEqual([first.name, "Waits"]);
     chipOf(second).dispatchEvent(new Event("pointerenter"));
@@ -268,6 +273,56 @@ describe("the hex battle's screen", () => {
     const { aim } = screen.stage.sight as Sight;
     expect(Math.hypot(aim.x - second.at.x, aim.z - second.at.z)).toBeLessThan(1);
     expect(picked()).toEqual([first.id]);
+  });
+
+  it("points at whoever's move it is: by the tag over one alone, which stands out in their side's colour, and by a mark over each of several", async () => {
+    await untilReady();
+    const over = (kind: string) => {
+      screen.frame(0.016);
+      return [...root.querySelectorAll<HTMLElement>(`[data-testid="${kind}"]`)].map(({ dataset }) => dataset["fighter"]);
+    };
+    const [first, second] = own() as [BattleFighter, BattleFighter];
+    expect(over("fighter-mark")).toEqual(own().map(({ id }) => id));
+    chipOf(first).click();
+    chipOf(second).dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }));
+    expect([over("fighter-mark"), over("fighter-tag")]).toEqual([[first.id, second.id], []]);
+    chipOf(second).click();
+    expect([over("fighter-mark"), over("fighter-tag")]).toEqual([[], [second.id]]);
+    const tag = () => root.querySelector(`[data-testid="fighter-tag"][data-fighter="${second.id}"]`) as HTMLElement;
+    expect(tag().classList.contains("active")).toBe(true);
+    expect(tag().style.getPropertyValue("--side")).not.toBe("");
+    // Somebody only pointed at is named beside them, and no more.
+    chipOf(first).dispatchEvent(new Event("pointerenter"));
+    expect(over("fighter-tag")).toEqual(expect.arrayContaining([first.id, second.id]));
+    expect(root.querySelectorAll(".fighter-tag.active")).toHaveLength(1);
+    expect(tag().classList.contains("active")).toBe(true);
+  });
+
+  it("shows the enemies in sight as portraits of their own, lights up whoever's is pointed at, and goes to them by a click", async () => {
+    const enemies = () => [...root.querySelectorAll<HTMLButtonElement>(".enemies .tactics-chip")];
+    expect(enemies()).toHaveLength(0);
+    expect(text("enemies")).toBe("No enemy in sight");
+    begin(tactics.battle);
+    await untilReady();
+    const inSight = tactics.battle.shown.fighters.filter(({ sideId, activity }) => sideId !== tactics.battle.sideId && activity !== "down");
+    expect(enemies().map((tile) => tile.getAttribute("data-fighter"))).toEqual(inSight.map(({ id }) => id));
+    expect(text("enemies")).toContain(String(inSight.length));
+    const [foe] = inSight as [BattleFighter];
+    const lit = root.querySelector('[data-testid="lit-fighter"]') as HTMLElement;
+    const before = tactics.battle.state;
+    enemies()[0]?.dispatchEvent(new Event("pointerenter"));
+    screen.frame(0.016);
+    expect(text("enemies")).toContain(foe.name);
+    expect(lit.classList.contains("pointed")).toBe(true);
+    enemies()[0]?.click();
+    enemies()[0]?.dispatchEvent(new Event("pointerleave"));
+    for (let frame = 0; frame < 20; frame += 1) screen.frame(0.05);
+    expect(lit.classList.contains("pointed")).toBe(false);
+    const { aim } = screen.stage.sight as Sight;
+    expect(Math.hypot(aim.x - foe.at.x, aim.z - foe.at.z)).toBeLessThan(1);
+    // Looking at them is no order.
+    expect(tactics.battle.state.activation).toEqual(before.activation);
+    expect(tactics.battle.state.spent).toEqual(before.spent);
   });
 
   describe("a fighter's details", () => {
@@ -401,6 +456,27 @@ describe("the hex battle's screen", () => {
     expect(picked()).toHaveLength(own().length);
   });
 
+  it("picks those a box is round while it is still drawn, the view staying, and whoever was picked before where it is round nobody or given up", async () => {
+    await untilReady();
+    const [first, second] = own() as [BattleFighter, BattleFighter];
+    const other = chestOf(second);
+    click(other.x, other.y);
+    screen.frame(1);
+    const chest = chestOf(first);
+    const corner = { x: chest.x - 2, y: chest.y - 2 };
+    shifted("pointerdown", corner);
+    shifted("pointermove", { x: chest.x + 8, y: chest.y + 2 });
+    expect(picked()).toContain(first.id);
+    const moved = vi.spyOn(screen.stage, "lookFrom");
+    screen.frame(1);
+    expect(moved).not.toHaveBeenCalled();
+    shifted("pointermove", { x: corner.x, y: corner.y - 1 });
+    expect(picked()).toEqual([second.id]);
+    shifted("pointermove", { x: WIDTH, y: HEIGHT });
+    shifted("pointercancel", { x: WIDTH, y: HEIGHT });
+    expect(picked()).toEqual([second.id]);
+  });
+
   it("draws no box in a fight, where a drag with Shift moves the view as any other", async () => {
     begin(tactics.battle);
     await untilReady();
@@ -487,7 +563,7 @@ describe("the hex battle's screen", () => {
   it("ends an activation by key once a fight has begun, and leaves by the banner once the player retreats", () => {
     begin(tactics.battle);
     expect(text("turn")).toBe("Your turn");
-    (root.querySelector(".tactics-chip.standing-ready") as HTMLButtonElement).click();
+    (root.querySelector(".band .tactics-chip.standing-ready") as HTMLButtonElement).click();
     canvas().dispatchEvent(new KeyboardEvent("keydown", { code: "Enter", bubbles: true }));
     expect(tactics.battle.state.sideToAct).toBe("north");
     canvas().dispatchEvent(new KeyboardEvent("keydown", { code: "KeyZ", bubbles: true }));
@@ -501,7 +577,7 @@ describe("the hex battle's screen", () => {
 
   it("shows the ground while left Alt is held, wherever on the page the last click was, each hex lit once", () => {
     begin(tactics.battle);
-    const chip = root.querySelector(".tactics-chip") as HTMLButtonElement;
+    const chip = root.querySelector(".band .tactics-chip") as HTMLButtonElement;
     chip.click();
     const drawn = vi.spyOn(screen.stage, "drawCells");
     const litNow = () => {
@@ -606,6 +682,31 @@ describe("the hex battle's screen", () => {
     expect(own().some(({ route }) => route.length > 0)).toBe(true);
   });
 
+  it("waits under its opening, and then looks at whoever comes in sight at once", async () => {
+    close();
+    const start: Sight = { aim: { x: 18, z: 4 }, yaw: 0, pitch: 1, metresHigh: 10 };
+    open({}, lookNamed("near", new SightKeeper(() => start)));
+    screen.openWith({ place: "", random: new SeededRandom(1), frames: { next: () => {} }, still: false });
+    // Somebody of the enemy stands before the band, to be seen from the first moment on, and out of the view the battle opens with.
+    const { session } = tactics.battle["deps"];
+    const { space } = tactics;
+    const steps = (cell: Point) => Math.min(...own().map(({ at }) => space.distance(cell, at)));
+    const ahead = space.cells.filter((cell) => steps(cell) === 10).reduce((best, cell) => (cell.x > best.x ? cell : best));
+    const [enemy] = session.state.battle.fighters.filter(({ sideId }) => sideId !== tactics.battle.sideId) as [BattleFighter];
+    session["current"] = { ...session.state, battle: { ...session.state.battle, fighters: session.state.battle.fighters.map((one) => (one.id === enemy.id ? { ...one, at: ahead, facing: { x: 0, z: 1 } } : one)) } };
+    const clock = () => tactics.battle.state.battle.clock;
+    const before = clock();
+    await untilReady();
+    for (let frame = 0; frame < 20; frame += 1) screen.frame(0.1);
+    expect(clock()).toBe(before);
+    (root.querySelector('[data-testid="battle-opening"]') as HTMLElement).click();
+    for (let frame = 0; frame < 30; frame += 1) screen.frame(0.1);
+    expect(clock()).toBeGreaterThan(before);
+    expect(text("news-line")).toContain(enemy.name);
+    const { aim } = screen.stage.sight as Sight;
+    expect(Math.hypot(aim.x - ahead.x, aim.z - ahead.z)).toBeLessThan(Math.hypot(start.aim.x - ahead.x, start.aim.z - ahead.z));
+  });
+
   it("ends with the last fall, then its splash, then the banner, and is left through the dark", async () => {
     const heard: string[] = [];
     screen.endWith({ random: new SeededRandom(1), frames: { next: () => {} }, still: false, announce: ({ type }) => heard.push(type) });
@@ -681,7 +782,7 @@ describe("the hex battle's screen", () => {
 
     const tray = () => root.querySelector<HTMLElement>(".history-tray");
     const wayBack = (label: string) => root.querySelector<HTMLButtonElement>(`.history-tray button[aria-label="${label}"]`)!;
-    const spent = () => [...root.querySelectorAll(".tactics-chip.standing-spent .chip-name")].map((name) => name.textContent);
+    const spent = () => [...root.querySelectorAll(".band .tactics-chip.standing-spent .chip-name")].map((name) => name.textContent);
     it("takes a turn back from the hourglass, which closes, and offers the moment left", () => {
       begin(tactics.battle);
       const [first, second] = [passTurn(), passTurn()];

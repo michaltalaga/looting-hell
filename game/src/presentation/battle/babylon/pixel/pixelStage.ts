@@ -1,5 +1,5 @@
-import { Scene } from "@babylonjs/core";
-import type { AbstractEngine, AbstractMesh, Vector3 } from "@babylonjs/core";
+import { Scene, Vector3 } from "@babylonjs/core";
+import type { AbstractEngine, AbstractMesh } from "@babylonjs/core";
 import type { TacticalHighlights } from "../../../../application/battle/tactics/tacticalBattle";
 import type { Board } from "../../../../domain/battle/board";
 import type { BattleFighter, BattleFighterId } from "../../../../domain/battle/battleState";
@@ -22,7 +22,7 @@ import { FootPools } from "../footPools";
 import type { ReadModel } from "../modelLibrary";
 import { ModelLibrary } from "../modelLibrary";
 import { SceneryView } from "../sceneryView";
-import { partAt, StagePlay } from "../stagePlay";
+import { over, partAt, StagePlay } from "../stagePlay";
 import { HELL_BEYOND } from "./pixelBeyond";
 import { PixelBlood } from "./pixelBlood";
 import type { PixelCamera } from "./pixelCamera";
@@ -136,11 +136,12 @@ export class PixelStage implements GridStage {
     this.play.drawn();
   }
 
-  pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked {
+  pick(x: number, y: number, _width: number, height: number, fighters: readonly BattleFighter[]): Picked {
     return pickOnBoard({ x, y }, this.storeys.amongFighters(fighters), {
-      chestOf: ({ at }) => this.onPage(partAt(at, "chest"), height),
+      seenAt: (at, high) => this.onPage(over(at, high), height),
       house: () => this.scenery.houseAt({ x, y }, (corner) => this.onPage(corner, height)),
-      ground: () => this.groundPoint(x, y, width, height),
+      ground: () => this.storeys.met(this.canvas.lookThrough(x, y, height)),
+      board: this.board,
     });
   }
 

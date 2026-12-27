@@ -35,9 +35,9 @@ export class Walkers {
     return this.now.get(id);
   }
 
-  /** Everybody on their way goes this many metres on: few, as they look out for each other only between two steps. */
-  goOn(metres: number): void {
-    for (const { id } of [...this.now.values()].filter(isOnTheWay).toSorted(goesFirst)) this.now.set(id, this.movedOn(this.now.get(id) as BattleFighter, metres));
+  /** Everybody on their way goes on, each as many metres as this says: few, as they look out for each other only between two steps. */
+  goOn(metres: (id: string) => number): void {
+    for (const { id } of [...this.now.values()].filter(isOnTheWay).toSorted(goesFirst)) this.now.set(id, this.movedOn(this.now.get(id) as BattleFighter, metres(id)));
   }
 
   /** Whether somebody on their way stands for a reason that ends by itself: they let another by, or wait for a narrow place that these, who get on, are in or bound for as well. */

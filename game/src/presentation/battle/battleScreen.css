@@ -33,6 +33,36 @@
   font-size: 0.85rem;
   white-space: nowrap;
 }
+/* Whose move it is stands out from everybody named beside them: their tag is filled with their side's colour and points down at their head. */
+.fighter-tag.active {
+  z-index: 1;
+  transform: translate(-50%, calc(-100% - 12px));
+  padding: 2px 12px 3px;
+  border-color: #1a120b;
+  background: var(--side);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--side) 60%, transparent);
+  color: #1a120b;
+  font-weight: 600;
+  font-size: 1rem;
+}
+/* The pointer down at a head, dark at its edge so that it shows over any ground: the lower end of such a tag, and all there is over one of several picked. */
+.fighter-tag.active::after,
+.fighter-mark {
+  position: absolute;
+  width: 18px;
+  height: 13px;
+  background: conic-gradient(from -36deg at 50% 100%, var(--side, #ffdc80) 72deg, transparent 0);
+  filter: drop-shadow(0 0 1px #1a120b) drop-shadow(0 1px 1px #1a120b);
+}
+.fighter-tag.active::after {
+  content: "";
+  top: calc(100% - 1px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.fighter-mark {
+  transform: translate(-50%, -100%);
+}
 
 .battle-bar {
   position: absolute;
@@ -65,15 +95,19 @@
   font-size: 1.5rem;
   color: var(--gold);
 }
+/* No taller than what is in it, so the board under it can be clicked. */
 .side-slot {
   position: absolute;
   top: 62px;
-  bottom: 48px;
   width: 272px;
+  max-height: calc(100% - 110px);
   overflow-y: auto;
 }
 .side-slot.first {
   left: 10px;
+}
+.side-slot.last {
+  right: 10px;
 }
 .side-panel {
   display: flex;

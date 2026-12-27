@@ -27,7 +27,7 @@ import { ModelLibrary } from "./modelLibrary";
 import type { ReadModel } from "./modelLibrary";
 import { applyMood, showSky } from "./mood";
 import { PowderView } from "./shots/powderView";
-import { partAt, StagePlay } from "./stagePlay";
+import { over, partAt, StagePlay } from "./stagePlay";
 import type { SurfaceLookFactory } from "./surfaceLook";
 import type { AtmosphereFactory, BoardAtmosphere } from "./atmosphere/boardAtmosphere";
 
@@ -151,9 +151,10 @@ export class BattleStage implements BoardStage {
 
   pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked {
     return pickOnBoard({ x, y }, this.storeys.amongFighters(fighters), {
-      chestOf: ({ at }) => this.onPage(partAt(at, "chest"), width, height),
+      seenAt: (at, high) => this.onPage(over(at, high), width, height),
       house: () => this.boardView.houseAt({ x, y }, (spot) => this.onPage(spot, width, height)),
-      ground: () => this.groundPoint(x, y, width, height),
+      ground: () => this.storeys.met(this.lookThrough(x, y, width, height)),
+      board: this.shownBoard,
     });
   }
 

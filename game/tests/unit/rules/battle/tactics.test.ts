@@ -5,6 +5,7 @@ import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import type { StrikeTiming } from "../../../../src/domain/battle/blow";
 import { followingThrough, swinging } from "../../../../src/domain/battle/blow";
 import type { Pace } from "../../../../src/domain/battle/pace";
+import { noticed as noticedIn, watchedGround } from "../../../../src/domain/battle/noticing";
 import type { Point } from "../../../../src/domain/battle/point";
 import { seenBy } from "../../../../src/domain/battle/sight";
 import type { TacticalCommand } from "../../../../src/domain/battle/tacticalCommand";
@@ -180,25 +181,39 @@ describe("noticing somebody who comes near", () => {
   const cellsAway = (cells: number, towardZ: number) => {
     let spot = guard.at;
     for (let gone = 0; gone < cells; gone += 1) spot = beside(spot, towardZ);
-    return fighterOf("a", "south", { at: spot });
+    return spot;
   };
-  const farthest = (towardZ: number, isStealingUp = false) => [6, 5, 4, 3, 2, 1].find((cells) => tactics.notices(guard, cellsAway(cells, towardZ), space, isStealingUp)) ?? 0;
+  const noticed = (cells: number, towardZ: number, on = space) => tactics.notices(guard, cellsAway(cells, towardZ), on);
+  const farthest = (towardZ: number) => [6, 5, 4, 3, 2, 1].find((cells) => noticed(cells, towardZ)) ?? 0;
 
   it("reaches much further ahead than behind", () => {
     expect(farthest(-1)).toBeGreaterThan(farthest(1));
     expect(farthest(1)).toBeGreaterThan(0);
   });
 
-  it("hears nobody who steals up from behind, and sees them ahead all the same", () => {
-    expect(farthest(1, true)).toBe(0);
-    expect(farthest(-1, true)).toBe(farthest(-1));
+  it("is by sight ahead and by ear behind", () => {
+    expect(noticed(farthest(-1), -1)).toBe("seen");
+    expect(noticed(farthest(1), 1)).toBe("heard");
   });
 
   it("goes through no wall", () => {
     const walled = new HexSpace(boardOf({ obstacles: [obstacleOn({ x0: 2, z0: 8, x1: 18, z1: 9 })] }));
-    const beyond = cellsAway(3, -1);
-    expect(tactics.notices(guard, beyond, space, false)).toBe(true);
-    expect(tactics.notices(guard, beyond, walled, false)).toBe(false);
+    expect(noticed(3, -1)).toBe("seen");
+    expect(noticed(3, -1, walled)).toBeNull();
+  });
+
+  it("happens wherever the ground is shown as watched, and nowhere else; whoever steals up on them isn't heard", () => {
+    const other = at("y", "north", 6, 12, { facing: { x: 1, z: 0 } });
+    const board = boardOf({ obstacles: [obstacleOn({ x0: 7, z0: 7, x1: 9, z1: 8 })] });
+    const context = { space: new HexSpace(board), tactics };
+    const { seen, heard } = watchedGround([guard, other], context);
+    expect(Math.min(seen.length, heard.length)).toBeGreaterThan(0);
+    const there = (spot: Point, hunts: TacticalState["hunts"] = {}) => noticedIn(tacticalOf([guard, other, fighterOf("a", "south", { at: spot })], { phase: "walking", watches: [["x", "y"]], unaware: ["x", "y"], hunts }), context) !== null;
+    const watched = new Set([...seen, ...heard]);
+    for (const spot of context.space.cells) expect(there(spot)).toBe(watched.has(spot));
+    for (const spot of heard) expect(there(spot, { a: "x" })).toBe(false);
+    for (const spot of seen) expect(there(spot, { a: "x" })).toBe(true);
+    expect(watchedGround([], context)).toEqual({ seen: [], heard: [] });
   });
 });
 

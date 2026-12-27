@@ -34,25 +34,33 @@ const LIT_GROUND = 20_000;
 /** How many times as red as green and as blue a closed hex is at least when lit, which neither the brown ground nor the yellow light at the band's feet ever is, and pixels that must turn so. */
 const LIT_RED = 2.5;
 const LIT_CLOSED = 1_000;
+/** The same for ground that a guard in sight watches, whose tint is thinner, and which is no more green than blue, unlike the molten rock round the board. How much of it is in the window is up to which way they look: some 10,000 pixels or more, or a tenth of that round one who has their back to the band. */
+const WATCHED_RED = 1.45;
+const NOT_ORANGE = 1.2;
+const LIT_WATCHED = 700;
 /** The border of the hex the mouse points at is nearly white with a touch of blue: how bright its green is at least, from 0 to 255. How far round the mouse it is looked for in the small window, in pixels, and how many of them must be its at least. */
 const BORDER_GREEN = 150;
 const ROUND_THE_MOUSE = 60;
 const BORDER_SHOWN = 40;
 /** How far down from the tag over somebody's head the mouse goes at a time to be on them, in pixels, and how much brighter they are at least while it is. */
 const DOWN_THEM = 8;
+/** How far below the tag a figure reaches at most, in pixels: the search starts again from the tag beyond it. */
+const FIGURE_REACH = 160;
 const LIT_FIGHTER = 1.1;
 /** A battlefield with a guard who comes in sight a few steps up the field, and a click that sends the band there in the small window. */
 const GUARD = { seed: "seed=2", ahead: { x: 600, y: 150 } };
-/** How far from the middle of the board somebody the view has gone to may be, sideways, in pixels. */
-const NEAR_MIDDLE = 10;
+/** The tag over an enemy's head: some of the band go by the same names. */
+const ENEMY_TAG = "[data-testid=fighter-tag][data-fighter^=rival]";
+/** How far beside the middle of what the panels leave clear somebody the view goes to may stand, as a share of its width: whoever is nearer to the viewer than what is in the picture's own middle stands a little further out. */
+const NEAR_MIDDLE = 0.05;
 /** A box drawn round the first of the band and whoever stands beside them, from the tag over their head, and how far ahead of it they are sent, in pixels. */
 const BOX = { aside: 200, above: 20, below: 160 };
 const AHEAD = 180;
 /** A window with few pixels to draw, and the part of it where only the board shows. */
 const SMALL_WINDOW = { width: 960, height: 540 };
 const SMALL_BOARD = { x: 290, y: 120, width: 670, height: 330 };
-/** A battlefield with a farmhouse of several floors right before the band, where the board is taken hold of and how far it is dragged to bring the house into that window, and where it then is there: all of it, a part of its front clear of buttons and tags with the floor of its ground floor behind, clicks that land on that floor and on the one above, and some of the ground beside the house. Another once what stands in open country changes. */
-const HOUSE = { seed: "seed=1", grip: { x: 500, y: 150 }, drag: { x: 150, y: 310 }, all: { x: 330, y: 40, width: 460, height: 410 }, front: { x: 525, y: 185, width: 80, height: 75 }, inside: { x: 575, y: 215 }, upstairs: { x: 600, y: 180 }, beside: { x: 290, y: 430, width: 90, height: 50 } };
+/** A battlefield with a farmhouse of several floors right before the band, where the board is taken hold of, and which spot the tag over the first of the band is dragged towards to bring the house into that window, wherever the view had her, and where it then is there: all of it, a part of its front clear of buttons, and of the tag over whoever is inside, with the floor of its ground floor behind, clicks that land on that floor and on the one above, and some of the ground beside the house. Another once what stands in open country changes. */
+const HOUSE = { seed: "seed=1", grip: { x: 500, y: 150 }, towards: { x: 642, y: 498 }, all: { x: 330, y: 40, width: 460, height: 410 }, front: { x: 545, y: 165, width: 90, height: 65 }, inside: { x: 575, y: 215 }, upstairs: { x: 600, y: 180 }, beside: { x: 290, y: 430, width: 90, height: 50 } };
 /** How much darker the floor of a house is than its front, as a share of its brightness, and where the ground is than itself while a cellar is shown; and how much of the front's part of the picture is lit green while the floor behind it is. */
 const FLOOR_DARKER = 0.75;
 const UNDER_THE_GROUND = 0.5;
@@ -275,7 +283,7 @@ test("in open country the band is walked about before anybody is met: by ones, b
   await expect(page.getByRole("button", { name: "Pick all" })).toBeDisabled();
 
   // Everybody has a portrait: a click picks one, Tab the next and with Shift the one before, a double click brings one into the middle.
-  const portraits = page.locator(".tactics-chip");
+  const portraits = page.locator(".band .tactics-chip");
   await expectPicturesShown(portraits.locator("img"));
   await expect(portraits.locator("img")).toHaveCount(OPENING_BAND);
   await tagOfMiddle(page);
@@ -284,9 +292,13 @@ test("in open country the band is walked about before anybody is met: by ones, b
     await expect(picked(page)).toHaveCount(1);
     await expect(portraits.nth(index)).toHaveAttribute("aria-pressed", "true");
   }
+  // The view goes to somebody asked for: they stand in the middle of what the portraits leave free of the board.
   const board = (await page.getByTestId("battlefield").boundingBox(DRAWN))!;
+  const band = (await page.locator(".side-panel.band").boundingBox(DRAWN))!;
   await portraits.last().dblclick();
-  expect(Math.abs((await whereItStops(page, page.getByTestId("fighter-tag"))).x - (board.x + board.width / 2))).toBeLessThanOrEqual(NEAR_MIDDLE);
+  const clear = { from: band.x + band.width, to: board.x + board.width };
+  const share = ((await whereItStops(page, page.getByTestId("fighter-tag"))).x - clear.from) / (clear.to - clear.from);
+  expect(Math.abs(share - 1 / 2)).toBeLessThanOrEqual(NEAR_MIDDLE);
 
   // One, then one more, then those in a box drawn round some of them, then all.
   await portraits.first().dblclick();
@@ -434,13 +446,17 @@ test("the battlefield turns bright and grimdark again while the battle and the c
   }
 });
 
-/** How many pixels of the board are clearly green, as hexes free to walk on are lit, and how many clearly red, as closed ones are, once the page has drawn what was just done. */
-async function groundLit(page: Page): Promise<{ readonly green: number; readonly red: number }> {
+/** Whether a pixel is so many times as red as it is green and blue. */
+const isRedder = (red: number, green: number, blue: number, times: number) => red > CLEARLY && red > green * times && red > blue * times;
+
+/** How many pixels of the board are clearly green, as hexes free to walk on are lit, how many clearly red, as closed ones are, and how many of the thinner red of ground that a guard watches, once the page has drawn what was just done. */
+async function groundLit(page: Page): Promise<{ readonly green: number; readonly red: number; readonly watched: number }> {
   await framesDrawn(page);
   const picture = await page.screenshot({ clip: SMALL_BOARD, timeout: LAYOUT_ONLY.timeout });
   return {
     green: await countPixels(page, picture, (red, green, blue) => green > red + CLEARLY && green > blue + CLEARLY),
-    red: await countPixels(page, picture, (red, green, blue) => red > CLEARLY && red > green * LIT_RED && red > blue * LIT_RED),
+    red: await countPixels(page, picture, (red, green, blue) => isRedder(red, green, blue, LIT_RED)),
+    watched: await countPixels(page, picture, (red, green, blue) => isRedder(red, green, blue, WATCHED_RED) && green < blue * NOT_ORANGE),
   };
 }
 
@@ -451,7 +467,7 @@ async function expectToLightUp(page: Page, tag: Spot): Promise<Spot> {
   const on = { ...tag };
   // Down from the tag, which is over their head, as far as it takes.
   await expect.poll(async () => {
-    on.y += DOWN_THEM;
+    on.y = on.y + DOWN_THEM > tag.y + FIGURE_REACH ? tag.y + DOWN_THEM : on.y + DOWN_THEM;
     await page.mouse.move(on.x, on.y);
     await framesDrawn(page);
     return light.getAttribute("class");
@@ -501,26 +517,40 @@ test.describe("in a small window, which is drawn faster", () => {
       await page.getByRole("button", { name: "Go on" }).hover();
       await expect.poll(borderShown, DRAWN).toBeLessThanOrEqual(before);
 
-      await page.locator(".tactics-chip").first().dblclick();
+      await page.locator(".band .tactics-chip").first().dblclick();
       await expectToLightUp(page, await whereItStops(page, page.getByTestId("fighter-tag")));
     });
   }
 
-  test("the band stops as an enemy comes in sight, whom the view shows, and who is lit up under the mouse and attacked by a click", async ({ page }) => {
-    const battle = await openTrial(page, "&look=3d", GUARD.seed);
-    await page.mouse.click(GUARD.ahead.x, GUARD.ahead.y);
-    const news = page.getByTestId("news-line");
-    await expect(news).toContainText("in sight", ENEMY_TURN);
-    await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND, ENEMY_TURN);
-    await expect(battle).toHaveAttribute("data-phase", "walking");
-    await expect(page.getByTestId("hint")).toContainText("Click an enemy to attack");
-    const [name] = ((await news.textContent()) ?? "").split(" in sight");
-    const enemy = await expectToLightUp(page, await whereItStops(page, page.getByTestId("fighter-tag").filter({ hasText: name })));
+  for (const look of ["3d", "pixel-2"]) {
+    test(`the band and time stop as an enemy comes in sight, whom the view shows with the ground they watch, and who is lit up under the mouse and attacked by a click (${look})`, async ({ page }) => {
+      const battle = await openTrial(page, `&look=${look}`, GUARD.seed);
+      const unwatched = await groundLit(page);
+      await page.mouse.click(GUARD.ahead.x, GUARD.ahead.y);
+      const news = page.getByTestId("news-line");
+      await expect(news).toContainText("in sight", ENEMY_TURN);
+      await expect(page.getByTestId("turn")).toHaveText("Paused", ENEMY_TURN);
+      await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND);
+      await expect(battle).toHaveAttribute("data-phase", "walking");
+      await expect(page.getByTestId("hint")).toContainText("Click an enemy to attack");
+      await expect.poll(async () => (await groundLit(page)).watched, DRAWN).toBeGreaterThan(unwatched.watched + LIT_WATCHED);
+      // How many of them come in sight at once is up to how fast the machine draws, as they walk about.
+      const [name] = ((await news.textContent()) ?? "").split(/ and \d+ more| in sight/);
+      const tag = page.locator(ENEMY_TAG).filter({ hasText: name }).first();
+      await expect(tag).toBeVisible();
+      // Their portrait, at the right, tells of them, and shows on the board which of them it is.
+      const portrait = page.locator(".enemies .tactics-chip").filter({ hasText: name }).first();
+      await expect(portrait.locator("img")).toBeVisible();
+      await portrait.hover();
+      await expect(page.getByTestId("enemies")).toHaveText(new RegExp(`^${name}`, "u"));
+      await expect(page.getByTestId("lit-fighter")).toHaveClass(/pointed/u, DRAWN);
+      const enemy = await expectToLightUp(page, await whereItStops(page, tag));
 
-    await page.mouse.click(enemy.x, enemy.y);
-    await expect(chips(page, "underWay")).not.toHaveCount(0, DRAWN);
-    await expect(battle).toHaveAttribute("data-phase", "fighting", ENEMY_TURN);
-  });
+      await page.mouse.click(enemy.x, enemy.y);
+      await expect(page.getByTestId("turn")).not.toHaveText("Paused", DRAWN);
+      await expect(battle).toHaveAttribute("data-phase", "fighting", ENEMY_TURN);
+    });
+  }
 
   test.describe("a house right before the band", () => {
     const tagIn = (page: Page) => page.getByTestId("fighter-tag");
@@ -534,8 +564,8 @@ test.describe("in a small window, which is drawn faster", () => {
     const lookAtIt = async (page: Page) => {
       await openTrial(page, "&place=open-country&mood=bright", HOUSE.seed);
       await page.locator(".tactics-chip").first().dblclick();
-      await whereItStops(page, tagIn(page));
-      await dragBoard(page, HOUSE.grip, HOUSE.drag);
+      const { x, y } = await whereItStops(page, tagIn(page));
+      await dragBoard(page, HOUSE.grip, { x: HOUSE.towards.x - x, y: HOUSE.towards.y - y });
       await whereItStops(page, tagIn(page));
     };
 
