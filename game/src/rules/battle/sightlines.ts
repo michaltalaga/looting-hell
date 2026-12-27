@@ -53,8 +53,8 @@ function hides(obstacle: Obstacle, from: Point, to: Point): boolean {
   return !covers(footprint, from) && !covers(footprint, to);
 }
 
-function isAtWindow(window: Footprint, at: Point): boolean {
-  return levelOf(window.at) === levelOf(at) && distanceTo(window, at) <= AT_WINDOW;
+function isAtWindow(opening: Footprint, at: Point): boolean {
+  return levelOf(opening.at) === levelOf(at) && distanceTo(opening, at) <= AT_WINDOW;
 }
 
 /** Whether the line from one's eyes to the other's comes against something, rather than passing beside, over or under it. */
