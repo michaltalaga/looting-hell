@@ -1,7 +1,7 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import type { Mesh } from "@babylonjs/core";
 import { bodyPointsOf } from "../../../src/presentation/battle/babylon/bodyPoints";
-import type { CampPose } from "../../../src/presentation/camp/babylon/campBand";
+import type { CampPose } from "../../../src/presentation/camp/babylon/band/campPose";
 import type { CampStage } from "../../../src/presentation/camp/babylon/campStage";
 import { groundUnderfoot } from "../../../src/presentation/camp/babylon/roadLand";
 import type { RoadPlan } from "../../../src/presentation/camp/road/roadPlan";

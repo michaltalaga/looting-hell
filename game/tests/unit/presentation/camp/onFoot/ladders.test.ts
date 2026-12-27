@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { atOnce } from "../../../../../src/presentation/battle/babylon/bitByBit";
 import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
 import { between, roundRoom } from "../../../../../src/presentation/battle/room/room";
-import type { Climber } from "../../../../../src/presentation/camp/onFoot/ladders";
+import type { Climber } from "../../../../../src/presentation/camp/onFoot/floors/floor";
 import { beforeLadder, climbsDown, climbsTo, highUp, LADDER_MOVES, upOn } from "../../../../../src/presentation/camp/onFoot/ladders";
 import type { Act, Stance } from "../../../../../src/presentation/camp/onFoot/performer";
 import { roomThere } from "../../../../../src/presentation/camp/onFoot/rooms";

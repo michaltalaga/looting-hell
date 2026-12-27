@@ -2,6 +2,10 @@
 .gold-sum {
   white-space: nowrap;
 }
+/* Where the dot before it is only read out, a gap stands in for it; a button keeps such a gap by itself. */
+:not(.button) > .unseen + .gold-sum {
+  margin-left: 0.5em;
+}
 .gold-sum .gold-icon {
   display: inline-block;
   margin: -4px 0.25em -4px 0.1em;

@@ -2,7 +2,7 @@ import type { CampSceneModel } from "../campScene";
 import type { Arrangement } from "../road/arrangeBand";
 import { hasOwnGrave, inTurn, markerOf } from "../road/cemetery";
 import type { Fallen, SeenBand } from "../road/whereabouts";
-import type { Brought } from "./homecoming";
+import type { Brought } from "./home/trips";
 
 type Band = Pick<CampSceneModel, "band" | "dead">;
 

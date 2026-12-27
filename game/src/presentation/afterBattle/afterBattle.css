@@ -207,73 +207,14 @@
   width: 100%;
   height: 100%;
 }
-/* The whole report opens in the middle of the screen, large enough to be read with ease. */
 .after-battle-onward {
   position: relative;
   flex: none;
 }
 /* The way on stands exactly in the middle, whatever is beside it. */
-.after-battle-onward > .tray-menu {
+.after-battle-onward > .after-battle-details {
   position: absolute;
   left: calc(100% + 20px);
-}
-.after-battle-onward .tray-menu > .report-tray {
-  /* The screen contains it, so it is fixed in its middle, not in the window's. */
-  position: fixed;
-  z-index: 3;
-  inset: 0;
-  margin: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  overflow: visible;
-  width: min(1120px, 92cqw);
-  height: fit-content;
-  max-height: calc(100cqh - 90px);
-  font-size: 1.2rem;
-}
-.report-tray :is(.small, .name) {
-  font-size: inherit;
-}
-.report-tray h3 {
-  font-size: 1.45rem;
-}
-.after-battle-onward .tray-menu > .report-tray[hidden] {
-  display: none;
-}
-/* The band beside the rest, or over it where the window is narrow. Only these scroll, for a large band: the way to the statistics stays in sight. */
-.report-columns {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px 44px;
-  overflow-y: auto;
-  min-height: 0;
-}
-.report-column {
-  display: grid;
-  flex: 1 1 340px;
-  align-content: start;
-  gap: 18px;
-}
-.report-part {
-  display: grid;
-  gap: 4px;
-}
-.report-foot {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-}
-.report-foot > .button {
-  flex: none;
-}
-.report-row {
-  display: grid;
-  grid-template-columns: minmax(130px, 2fr) 5fr;
-  gap: 10px;
-  align-items: baseline;
 }
 
 /* Only one of the two titles is seen, and nothing asks for a click before there is something to click. What is told of one fighter is told alone. */
@@ -620,7 +561,7 @@
     flex-direction: column-reverse;
     gap: 14px;
   }
-  .after-battle-onward > .tray-menu {
+  .after-battle-onward > .after-battle-details {
     position: static;
   }
   .after-battle-hint {

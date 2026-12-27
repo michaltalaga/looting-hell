@@ -37,7 +37,7 @@ describe.each(LOOTING_HELL.warbandTypes)("as the dead of $id are buried, their g
     const settleAs = async (model: CampSceneModel, isLookedAt: boolean) => {
       stage.build(model.buildings);
       stage.settle(model, isLookedAt);
-      stage.bury(look);
+      stage.bury();
       await drawn(false);
     };
     if (where === "in the camp") await settleAs(campWith(dead - fell, () => false), false);
@@ -56,7 +56,7 @@ describe.each(LOOTING_HELL.warbandTypes)("as the dead of $id are buried, their g
       // The moves of whoever carries are made ready meanwhile.
       await arrived(models.library);
       stage.update(LOOK, ASPECT, true);
-      stage.bury(look);
+      stage.bury();
       watch.lookAtWhoeverIsBusy(`after ${now.toFixed(1)} s`, cast(), litters());
     }
     expect(isOver()).toBe(true);

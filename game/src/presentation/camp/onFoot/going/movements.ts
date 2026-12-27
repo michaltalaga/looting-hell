@@ -1,0 +1,64 @@
+import { between } from "../../../battle/room/room";
+import type { Room } from "../../../battle/room/room";
+import { floorOf } from "../floors/floors";
+import { placed } from "../rooms";
+import type { Takes, Turns } from "../takingTurns";
+import { HERE, LOOKS, taking } from "../takingTurns";
+import type { Clock } from "./clock";
+import type { Everybody } from "./everybody";
+import type { Goer } from "./goer";
+import { isMoving } from "./goer";
+import type { Physique } from "./physique";
+
+/** Where those on the move will be from now on, and what room they take there. */
+export class Movements {
+  private readonly everybody: Everybody;
+  private readonly physique: Physique;
+  private readonly turns: Turns;
+  private readonly clock: Clock;
+
+  constructor(everybody: Everybody, physique: Physique, turns: Turns, clock: Clock) {
+    this.everybody = everybody;
+    this.physique = physique;
+    this.turns = turns;
+    this.clock = clock;
+  }
+
+  /** The room that everybody who is on the move, or about to be, will take for so many looks from now on, and where. */
+  takesAhead(looks: number): readonly Takes[] {
+    const movers = this.everybody.about.filter(({ waits, rests, lent }) => !lent && (waits || this.clock.now < rests));
+    return movers.map((goer) => this.takesOf(goer, looks));
+  }
+
+  /** Everybody who goes somewhere on their own feet, or is about to. */
+  get movers(): readonly Goer[] {
+    return this.everybody.about.filter((goer) => !goer.lent && isMoving(goer, this.clock.now));
+  }
+
+  /** The room that somebody on the move takes from now on until they come to their place, and where. */
+  wayAhead(goer: Goer): Takes {
+    return this.takesOf(goer, Math.ceil((goer.arrives - this.clock.now) * LOOKS));
+  }
+
+  /** Whether somebody who walks now comes too near to whatever takes this room, on the way they go. */
+  comesBy(goer: Goer, room: Room): boolean {
+    const there = taking(room)(HERE);
+    return !goer.lent && isMoving(goer, this.clock.now) && this.wayAhead(goer).some((at) => at.meets(there));
+  }
+
+  /** Whether anybody is where something is to be put down who doesn't belong there, or is still to come by there, carried or before they turn off to another way: those who bring it do, and whoever sits down on it. */
+  isInTheWayOf(room: Room): boolean {
+    const { now } = this.clock;
+    const isThere = ({ bound, performer }: Goer) => this.physique.roomIn(bound.id, performer.at(now)).some((taken) => between(taken, room) < 0);
+    return this.turns.isToBePassed(room, now) || this.everybody.about.some((goer) => !goer.lent && (goer.waits || isMoving(goer, now)) && (isThere(goer) || (goer.waits && this.comesBy(goer, room))));
+  }
+
+  /** The room somebody takes at each of so many looks from now on, and where. */
+  private takesOf({ bound, performer }: Goer, looks: number): Takes {
+    return Array.from({ length: looks }, (_, look) => {
+      const stance = performer.at(this.clock.now + look / LOOKS);
+      const { pose, ...at } = floorOf(stance).fromTheGround(stance);
+      return taking(pose.over ? this.physique.roomWalking(bound) : this.physique.roomOf(bound.id, pose))(placed(at));
+    });
+  }
+}

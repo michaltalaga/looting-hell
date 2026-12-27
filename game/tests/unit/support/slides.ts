@@ -1,5 +1,6 @@
 import { Vector3 } from "@babylonjs/core";
-import type { CampBand, CastMember } from "../../../src/presentation/camp/babylon/campBand";
+import type { CastMember } from "../../../src/presentation/camp/babylon/band/cast";
+import type { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import { LADDER_MOVES } from "../../../src/presentation/camp/onFoot/ladders";
 import { BED_MOVES, isLow, isLying } from "../../../src/presentation/camp/onFoot/upAndDown";
 

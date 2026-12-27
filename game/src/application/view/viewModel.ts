@@ -372,6 +372,8 @@ export interface AftermathScreenModel {
   /** All the funds gained, loot and bonuses alike. */
   readonly total: { readonly label: string; readonly funds: number; readonly currency: string };
   readonly upkeepNote: string;
+  /** What opens and closes the sheet with all there is to know, and whether it is open. */
+  readonly details: { readonly open: ActionModel; readonly close: ActionModel; readonly isOpen: boolean };
   readonly statistics: ActionModel;
   readonly continue: ActionModel;
 }

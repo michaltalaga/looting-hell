@@ -1,4 +1,5 @@
-import type { CampBand, CastMember } from "../../../src/presentation/camp/babylon/campBand";
+import type { CastMember } from "../../../src/presentation/camp/babylon/band/cast";
+import type { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 
 const FEET = ["ball_l", "ball_r"] as const;
 /** Somebody walks while their steps show more than this in how they are held. */

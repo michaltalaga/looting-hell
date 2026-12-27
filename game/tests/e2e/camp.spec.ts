@@ -216,7 +216,9 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   const afterBattle = await learnAll(page);
   await expect(afterBattle.locator("[data-fighter]")).toHaveCount(6);
   await expect(afterBattle).toContainText("Rob the toll-gate");
-  await expect(afterBattle).toContainText("Upkeep for this mission, 92 gold (wages 72 gold, buildings 20 gold)");
+  await afterBattle.getByRole("button", { name: "Details" }).click();
+  await expect(page.getByTestId("battle-details")).toContainText("Upkeep for this mission, 92 gold (wages 72 gold, buildings 20 gold)");
+  await page.keyboard.press("Escape");
   const gained = Number((await page.getByTestId("aftermath-total").textContent())?.replace(/\D/g, ""));
 
   await page.getByRole("button", { name: "Back to camp" }).click();

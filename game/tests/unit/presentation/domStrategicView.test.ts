@@ -4,6 +4,7 @@ import type { Intent } from "../../../src/application/view/intent";
 import { STANDARD_DEBUG_TOOLS } from "../../../src/application/debug/debugTools";
 import { missionsOffered } from "../../../src/application/queries";
 import { strategicViewModel } from "../../../src/application/view/strategicViewModel";
+import { statisticsModel } from "../../../src/application/statistics/statisticsModel";
 import type { StatisticsModel, StatisticsSheetModel } from "../../../src/application/statistics/statisticsViewModel";
 import type { HistoryModel, StrategicViewModel } from "../../../src/application/view/viewModel";
 import type { CampaignState } from "../../../src/domain/model/campaign";
@@ -20,8 +21,8 @@ const ctx = context();
 const camp = newCampaign(ctx);
 const matriarch = fighterNamed(camp, "Mother Geertruy");
 
-function modelOf(state: CampaignState, status: { notice?: string; busy?: boolean } = {}): StrategicViewModel {
-  return strategicViewModel(state, ctx, { notice: status.notice ?? null, busy: status.busy ?? false });
+function modelOf(state: CampaignState, status: { notice?: string; busy?: boolean; detailsOpen?: boolean } = {}): StrategicViewModel {
+  return strategicViewModel(state, ctx, { notice: null, busy: false, ...status });
 }
 
 /** The camp laid out plainly, which needs no 3D. */
@@ -382,14 +383,42 @@ describe("DOM strategic view: aftermath", () => {
     await vi.advanceTimersByTimeAsync(TO_ITS_END);
     expect(testId("after-battle").textContent).toContain("Victory");
     expect(testId("after-battle").textContent).toContain("Rob the toll-gate");
-    // One sum, the bonus in it; what it is made of is in the report.
+    // One sum, the bonus in it; what it is made of is in the details.
     expect(testId("takings").textContent).toBe(String(fought.lastAftermath?.fundsGained ?? 0));
-    expect(document.querySelector(".report-tray")?.textContent).toContain("Underdog bonus");
     expect(fought.lastAftermath?.fundsGained).toBeGreaterThan(50);
-    expect(testId("after-battle").textContent).toContain("Mission prize");
-    expect(testId("after-battle").textContent).toContain("Riot");
     button("Back to camp").click();
     expect(intents).toEqual([{ type: "enterCamp" }]);
+    view.render(modelOf(fought, { detailsOpen: true }));
+    for (const told of ["Rob the toll-gate", matriarch.name, "Underdog bonus", "Mission prize", "Riot"]) expect(testId("battle-details").textContent).toContain(told);
+  });
+
+  it("lays the details over the screen, and the battle's statistics over them, each out of reach under the next and giving the focus back as it closes", async () => {
+    const state = mustered(ctx, camp);
+    const fought = run(state, { type: "recordBattle", report: report(state) }, ctx);
+    const over = (detailsOpen: boolean, statistics = false) => view.render(strategicViewModel(fought, ctx, { notice: null, busy: false, detailsOpen }, {}, statistics ? statisticsModel(null, "last", camp.warband.typeId, ctx) : null));
+    await showAfterBattle(fought);
+    button("Skip").click();
+    button("Details").focus();
+    button("Details").click();
+    over(true);
+    const inReach = (id: string) => !testId(id).hasAttribute("inert");
+    expect([inReach("after-battle"), inReach("battle-details")]).toEqual([false, true]);
+    expect(testId("battle-details").contains(document.activeElement)).toBe(true);
+
+    button("Statistics of this battle").focus();
+    button("Statistics of this battle").click();
+    over(true, true);
+    expect([inReach("after-battle"), inReach("battle-details"), inReach("statistics")]).toEqual([false, false, true]);
+    expect(testId("statistics").contains(document.activeElement)).toBe(true);
+
+    over(true);
+    expect(inReach("battle-details")).toBe(true);
+    expect(document.activeElement).toBe(button("Statistics of this battle"));
+    testId("battle-details").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    over(false);
+    expect(inReach("after-battle")).toBe(true);
+    expect(document.activeElement).toBe(button("Details"));
+    expect(intents).toEqual([{ type: "showDetails" }, { type: "showStatistics", of: "last" }, { type: "closeDetails" }]);
   });
 
   it("says when nothing was carried off", async () => {

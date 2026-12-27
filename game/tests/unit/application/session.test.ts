@@ -115,6 +115,27 @@ describe("strategic controller", () => {
     expect(view.last.notice).toBeNull();
   });
 
+  it("keeps a battle's details open until they are closed or the player moves on", async () => {
+    let state = () => newCampaign(context());
+    const { session, controller, view } = controllerFor(reportingBattle(() => state()));
+    state = () => session.state;
+    const areOpen = () => view.last.screen.kind === "aftermath" && view.last.screen.details.isOpen;
+    const fight = async () => {
+      await setOut({ controller, session });
+      await controller.handle({ type: "fight" });
+    };
+    await fight();
+    expect(areOpen()).toBe(false);
+    await controller.handle({ type: "showDetails" });
+    expect(areOpen()).toBe(true);
+    await controller.handle({ type: "closeDetails" });
+    expect(areOpen()).toBe(false);
+    await controller.handle({ type: "showDetails" });
+    await controller.handle({ type: "enterCamp" });
+    await fight();
+    expect(areOpen(), "after the next battle").toBe(false);
+  });
+
   it("fights with the sealed roster and records the report", async () => {
     let state = () => newCampaign(context());
     const fight = vi.fn((roster: BattleReadyRoster) => reportingBattle(state).fight(roster));

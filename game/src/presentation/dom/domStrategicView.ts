@@ -4,6 +4,7 @@ import type { AftermathScreenModel, ScreenModel, StrategicViewModel } from "../.
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { AfterBattleListener } from "../afterBattle/afterBattleMoments";
 import { AfterBattleScreen } from "../afterBattle/afterBattleScreen";
+import { detailsSheet } from "../afterBattle/detailsSheet";
 import { USUAL_PACE } from "../afterBattle/tellingPaces";
 import type { PaceChoice } from "../afterBattle/tellingPaces";
 import { CampScreen } from "../camp/campScreen";
@@ -15,6 +16,8 @@ import type { Emit } from "./elements";
 import { button, el, focusKey, focusOn } from "./elements";
 import { withGold } from "./goldText";
 import { Hud } from "./hud";
+import { SheetsOver } from "./sheetsOver";
+import type { OpenSheet } from "./sheetsOver";
 import { statisticsSheet } from "../statistics/statisticsSheet";
 import { UiKitDresser } from "./uiKit";
 import type { UiKits } from "./uiKit";
@@ -52,8 +55,7 @@ export class DomStrategicView implements StrategicView {
   private model: StrategicViewModel | null = null;
   /** The battle being told of. */
   private afterBattle: { readonly battleId: string; readonly screen: AfterBattleScreen } | null = null;
-  /** What had the keyboard's focus as the statistics were opened, to have it back once they close. */
-  private beforeStatistics: string | null = null;
+  private readonly sheetsOver = new SheetsOver();
 
   constructor(root: HTMLElement, camp: CampScreenParts, quests: MissionBoardView, kits: UiKits = NO_KITS, { options = [], announce = () => undefined, pace = ALWAYS_USUAL }: StrategicViewExtras = {}) {
     this.root = root;
@@ -69,14 +71,12 @@ export class DomStrategicView implements StrategicView {
   }
 
   render(model: StrategicViewModel): void {
-    const wereOpen = Boolean(this.model?.statistics);
     this.model = model;
     void this.dresser.wear(model.uiKit);
     const focused = this.focusedKey();
-    this.root.replaceChildren(this.layout(model));
-    if (model.statistics && !wereOpen) this.beforeStatistics = focused;
-    const keepsFocus = Boolean(model.statistics) === wereOpen;
-    this.restoreFocus(keepsFocus ? focused : model.statistics ? focusKey(model.statistics.close.intent) : this.beforeStatistics);
+    const sheets = this.sheets(model);
+    this.root.replaceChildren(this.layout(model, sheets));
+    this.restoreFocus(this.sheetsOver.focusFor(sheets, focused));
   }
 
   setOut(): Promise<void> {
@@ -99,20 +99,26 @@ export class DomStrategicView implements StrategicView {
     for (const listener of [...this.listeners]) listener(intent);
   };
 
-  private layout(model: StrategicViewModel): HTMLElement {
-    const { statistics } = model;
+  private layout(model: StrategicViewModel, sheets: readonly OpenSheet[]): HTMLElement {
     const hud = this.hud.render(model, this.emit);
     const screen = this.screen(model.screen, model.busy);
-    // Nothing under the statistics can be reached while they are open.
-    for (const under of [hud, screen]) under.toggleAttribute("inert", statistics !== null);
+    this.sheetsOver.cover([hud, screen], sheets);
     return el(
       "div",
       { className: `app in-kit${model.busy ? " busy" : ""}${model.screen.kind === "camp" || model.screen.kind === "board" ? " app-camp" : ""}`, attrs: { "aria-busy": String(model.busy) } },
       hud,
       model.notice ? this.notice(model.notice) : null,
       screen,
-      statistics && statisticsSheet(statistics, this.emit, this.styles.settingFor(statistics.warbandType)),
+      ...sheets.map(({ element }) => element),
     );
+  }
+
+  /** What lies open over the screen, the last on top. */
+  private sheets({ screen, statistics }: StrategicViewModel): readonly OpenSheet[] {
+    return [
+      ...(screen.kind === "aftermath" && screen.details.isOpen ? [{ element: detailsSheet(screen, this.emit), closeKey: focusKey(screen.details.close.intent) }] : []),
+      ...(statistics ? [{ element: statisticsSheet(statistics, this.emit, this.styles.settingFor(statistics.warbandType)), closeKey: focusKey(statistics.close.intent) }] : []),
+    ];
   }
 
   /**
