@@ -12,8 +12,8 @@ export interface SiteListener {
   begin(id: string): void;
   /** All that is to be seen of the change is there, so it is known how much room it takes. */
   ready(id: string): void;
-  /** Whether the work is to wait, such as for whoever is on the way to watch it. */
-  waits(): boolean;
+  /** Whether the work on this building is to wait, such as for whoever is on the way to watch it. */
+  waits(id: string): boolean;
   /** A piece struck the ground or the building. */
   strike(strike: Strike): void;
   /** Something moved. */
@@ -86,7 +86,7 @@ export class BuildingSites {
     for (const [id, site] of this.sites) {
       if (!site.busy || !site.change) continue;
       if (site.construction) {
-        if (this.hear.waits()) continue;
+        if (this.hear.waits(id)) continue;
         site.construction.update(seconds);
       } else if (!this.begin(id, site, site.change)) continue;
       this.hear.stir();

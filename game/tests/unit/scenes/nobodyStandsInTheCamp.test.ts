@@ -4,6 +4,7 @@ import { isLow, isLying } from "../../../src/presentation/camp/onFoot/upAndDown"
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { bandOf, buildingsAt, fighter, quietCamp } from "../presentation/camp/campFixtures";
+import { butForHandsAndFeet } from "../support/aloft";
 import { handsIn, TOOL_AT_WORK } from "../support/atWork";
 import { atEachStop, campStageOf } from "../support/campStages";
 import type { Present } from "../support/overlaps";
@@ -62,8 +63,8 @@ describe("nobody in their place in the camp stands in anybody else, nor in a thi
           const [ids, poses] = [cast().map(({ id }) => id), stage.band.poses];
           const there = ids.filter(isLookedAt);
           inHand.now({ poses: poses.filter((_, index) => isLookedAt(ids[index]!)) }).forEach((drawn, index) => {
-            const { pose } = cast()[ids.indexOf(there[index]!)]!;
-            everybody.set(there[index]!, { pose, ...present(`${there[index]} (${pose.clip})`, drawn) });
+            const one = cast()[ids.indexOf(there[index]!)]!;
+            everybody.set(one.id, { pose: one.pose, ...butForHandsAndFeet(present(`${one.id} (${one.pose.clip})`, drawn), one, stage.band) });
           });
           const people = there.map((id) => everybody.get(id)!);
           overlaps.look(`level ${level}, stop ${stop}`, people, [...everybody].filter(([id]) => !isLookedAt(id)).map(([, other]) => other), isTending);

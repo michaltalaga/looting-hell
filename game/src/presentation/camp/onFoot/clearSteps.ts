@@ -50,10 +50,13 @@ export interface Tried {
 }
 
 /** Somebody's steps to a place, clear of everything that takes these rooms: straight there, or else a step back first, from what they stand right before. Where there is no such way, those that come through the least. */
-export function clearSteps(walker: Walker, goer: Goer, stands: Standing, to: Standing, taken: readonly Room[], on: OnTheWay = {}): readonly Footing[] {
-  const straight = atOnce(bestOf(stepsTried(walker, goer, stands, to, taken, on)));
+export const clearSteps = (...to: Parameters<typeof clearStepsTo>): readonly Footing[] => atOnce(clearStepsTo(...to));
+
+/** The same, found bit by bit. */
+export function* clearStepsTo(walker: Walker, goer: Goer, stands: Standing, to: Standing, taken: readonly Room[], on: OnTheWay = {}): Steps<readonly Footing[]> {
+  const straight = yield* bestOf(stepsTried(walker, goer, stands, to, taken, on));
   if (straight && straight.touches <= HARDLY) return straight.footings;
-  return atOnce(bestOf(steppingBackFirst(walker, goer, stands, to, taken, on), straight))?.footings ?? [];
+  return (yield* bestOf(steppingBackFirst(walker, goer, stands, to, taken, on), straight))?.footings ?? [];
 }
 
 /** The same a step back from where somebody stands, no further than they need to. */

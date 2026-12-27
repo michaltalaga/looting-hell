@@ -2,7 +2,7 @@ import type { Marker } from "./cemetery";
 import type { Beside, GroundPoint, Standing } from "./ground";
 
 /** What a fighter in camp may be seen doing; how each looks is the scene's affair. */
-export const DOINGS = ["stand", "talk", "nod", "fold-arms", "refuse", "drink", "lean", "sit", "sit-talk", "crouch", "tend", "forge", "hammer", "drill", "dig", "shovel", "bless", "pray", "rummage", "look-over", "knock", "stir", "saw", "hang-up", "count", "look-out", "lie"] as const;
+export const DOINGS = ["stand", "talk", "nod", "fold-arms", "refuse", "drink", "lean", "sit", "sit-talk", "crouch", "tend", "forge", "hammer", "drill", "dig", "shovel", "bless", "pray", "rummage", "look-over", "knock", "stir", "saw", "hang-up", "count", "look-out", "keep-watch", "lie"] as const;
 export type Doing = (typeof DOINGS)[number];
 
 /** A model standing in the camp, by its address under the site's `models/`, without its ending. */
@@ -29,9 +29,19 @@ export interface Seat extends GroundPoint {
   readonly turn?: number;
 }
 
+/** A ladder up to a loft: where its foot is, and the way whoever climbs it faces. */
+export interface Ladder extends Standing {
+  /** So many rungs up its loft is: an even number, as one climbs it by twos. */
+  readonly rungs: number;
+  /** How many times its made size it is drawn. */
+  readonly scale: number;
+}
+
 /** A place where somebody does something for a while. */
 export interface Stop extends Standing {
   readonly doing: Doing;
+  /** The ladder they climb to it, where it is on a loft. */
+  readonly up?: Ladder;
 }
 
 /** Where a villager stands, and what they do there. */
@@ -92,6 +102,12 @@ export interface Post extends Job {
   readonly suits: readonly string[];
 }
 
+/** A place somebody goes to on their round. */
+export interface Call extends Job {
+  /** The ladder they climb to it, where it is on a loft of the building: nobody does while that is being built or torn down. */
+  readonly up?: Beside & Pick<Ladder, "rungs">;
+}
+
 /** A villager's place at what they look after. */
 export interface Keeper extends Job {
   /** Who of the villagers, by id. */
@@ -99,7 +115,7 @@ export interface Keeper extends Job {
   /** Whether they look after the wounded whenever there are any. */
   readonly tends?: boolean;
   /** What else they have to do there, each at a place of its own: they go from one to the next, and then back to the first. */
-  readonly round?: readonly Job[];
+  readonly round?: readonly Call[];
   /** What they do at the grave whenever somebody is buried; without it, a funeral is not their business. */
   readonly atFunerals?: Extract<Doing, "bless" | "shovel">;
   /** What they do beside the newest graves, one after another; without it, they don't go round them. */

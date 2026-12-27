@@ -119,11 +119,11 @@ export class RoadCamera {
     this.steer(this.sees(this.bound) && !this.sees(turned) ? turnedBy(this.bound, 0, tilt) : turned);
   }
 
-  /** Goes so many notches of a wheel nearer to a point, or to what the viewer looks at, or further back; at once past whatever they would have to look over, and no nearer where that is all there is. */
+  /** Goes so many notches of a wheel nearer to a point, or to what the viewer looks at, or further back; at once past whatever they would have to look over, and where that is all there is, only as near as they still see it. */
   nearer(notches: number, to: Vector3 | null): void {
     const nearerStill = (more: number) => nearerBy(this.bound, notches + more, to && this.spotAt(to));
     const isLost = notches > 0 && this.sees(this.bound) && !this.sees(nearerStill(0));
-    this.steer(isLost ? (this.pastWhatHides(nearerStill) ?? this.bound) : nearerStill(0));
+    this.steer(isLost ? (this.pastWhatHides(nearerStill) ?? this.beforeWhatHides(nearerStill, notches) ?? this.bound) : nearerStill(0));
   }
 
   /** Walks to where something on the ground is seen from near. */
@@ -285,6 +285,11 @@ export class RoadCamera {
   /** The first view on the way nearer in which the viewer sees what they go up to; `nearer`: the view so many notches further on. */
   private pastWhatHides(nearer: (more: number) => CampView): CampView | undefined {
     return Array.from({ length: PAST.most / PAST.step + 1 }, (_, step) => nearer(step * PAST.step)).find((view) => this.sees(view));
+  }
+
+  /** The last view on the way so many notches nearer in which the viewer still sees what they go up to. */
+  private beforeWhatHides(nearer: (more: number) => CampView, notches: number): CampView | undefined {
+    return Array.from({ length: Math.ceil(notches / PAST.step) }, (_, step) => nearer(-(step + 1) * PAST.step)).find((view) => this.sees(view));
   }
 
   /** Whether the viewer has what they look at in the picture, not lost under it as they stand high over something. */

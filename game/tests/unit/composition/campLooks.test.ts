@@ -191,7 +191,7 @@ describe("what each warband's camp is made of", () => {
     const plan = layRoad(buildings.map(({ id }) => ({ id, heals: Boolean(look.lifeAt(id).beds) })));
     for (const [hurt, level] of [[0, 0], [1, 1], [4, 2], [0, 3]] as const) {
       const band = Array.from({ length: FULL_BAND }, (_, index): CampFighter => ({ id: `f${index}`, recruitId: warband.recruits[index % warband.recruits.length]?.id ?? "", leads: index === 0, recovering: index > 0 && index <= hurt, owed: false }));
-      const { fighters } = arrangeBand(band, look.gathering, plan.plots.map((plot) => ({ plot, level, life: look.lifeAt(plot.id) })));
+      const { fighters } = arrangeBand(band, look.gathering, plan.plots.map((plot) => ({ plot, level, life: look.lifeAt(plot.id), isWhole: true })));
       expect(new Set(fighters.map(({ x, z }) => `${x} ${z}`)).size, `${hurt} hurt, level ${level}`).toBe(FULL_BAND);
     }
   });
