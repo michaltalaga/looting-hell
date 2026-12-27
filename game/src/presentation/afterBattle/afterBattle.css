@@ -58,11 +58,16 @@
   top: 66px;
   pointer-events: none;
 }
-/* What is left for everybody: over the row of buttons, and what of them casts a shadow. */
+/* What is left for everybody: over the row of buttons, and what of them casts a shadow, and beside an open card. */
 .after-battle-room {
   position: absolute;
   inset: 0 0 96px;
   visibility: hidden;
+}
+@container (min-width: 900px) {
+  .after-battle:has(.camp-card-slot) :is(.after-battle-room, .in-pictures) {
+    right: 396px;
+  }
 }
 /* What came of the mission is written on its parchment. */
 .quest-outcome {
@@ -302,8 +307,12 @@
 .name-tag {
   pointer-events: auto;
 }
-.name-tag {
+/* Whoever a click does nothing with just then isn't lit up either. */
+:is(.fate-tag, .name-tag)[aria-disabled="true"] {
   cursor: var(--cursor, default) !important;
+}
+.after-battle .covering.unlit::before {
+  pointer-events: none;
 }
 .fate-tag .plate,
 .name-tag .plate {
@@ -320,7 +329,7 @@
   color: var(--muted);
   opacity: 0;
 }
-.name-tag:hover .plate {
+.name-tag:is(:hover, .pointed, :focus-visible) .plate {
   opacity: 1;
 }
 .fate-tag .plate {
@@ -328,7 +337,7 @@
   transform-origin: 50% 0;
   margin-top: 2px;
 }
-.fate-tag:focus-visible {
+:is(.fate-tag, .name-tag):focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 4px;
 }
@@ -350,9 +359,6 @@
 }
 .plate {
   transition: opacity 0.4s ease;
-}
-.fate-tag[data-fate] {
-  cursor: var(--cursor, default) !important;
 }
 .fate-dead {
   --stamp: var(--blood);
@@ -392,7 +398,7 @@
   padding: 2px 12px 3px;
   font-size: 1.5rem;
 }
-.fate-tag:is(.looked-at, :hover) .fate-consequence {
+.fate-tag:is(.looked-at, :hover, .pointed) .fate-consequence {
   display: block;
 }
 
@@ -410,7 +416,7 @@
   color: var(--text);
   opacity: 1;
 }
-.name-tag:has(.learnt):not(:hover) .plate-name {
+.name-tag:has(.learnt):not(:hover, .pointed, :focus-visible) .plate-name {
   display: none;
 }
 .growth-learnt {
@@ -459,7 +465,7 @@
 .crowded .growth.learnt {
   min-width: 44px;
 }
-.crowded :not(:hover) > .plate :is(.growth-of, .growth-gain) {
+.crowded :not(:hover, .pointed) > .plate :is(.growth-of, .growth-gain) {
   display: none;
 }
 .crowded .risen .growth-levels strong {

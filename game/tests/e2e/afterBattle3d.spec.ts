@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { atRest } from "./atRest.ts";
 import { KIT_LAYOUT, chooseMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { startGame } from "./newGame.ts";
@@ -19,7 +20,7 @@ const SAT_UP = 1.5;
 test.describe.configure({ timeout: TEST_IN_3D_MS });
 test.use({ viewport: WINDOW });
 
-const fallen = (page: Page, name: string) => page.getByTestId("after-battle").locator("button[data-fighter]").filter({ hasText: name });
+const fallen = (page: Page, name: string) => page.getByTestId("after-battle").locator(".fate-tag").filter({ hasText: name });
 /** How tall somebody is on the screen, in pixels. */
 const tallness = async (page: Page, name: string) => (await fallen(page, name).boundingBox())?.height ?? Number.NaN;
 /** Has the page itself mark each relic seen as it lands: it is shown for less than half a second, which a slow machine's looks now and then miss. */
@@ -70,7 +71,7 @@ test("after a battle the fallen lie before the gate, a click on one shows whethe
   await expect(screen).toHaveAttribute("data-phase", "choosing", DRAWN);
   await markRelicsSeen(screen);
   await noteFaintestLevel(screen);
-  await screen.locator("button[data-fighter]:not([data-fate])").click();
+  await screen.locator(".fate-tag:not([data-fate])").click();
   await expect(screen).toHaveAttribute("data-phase", "looting", PLAYED_OUT);
   await expect(page.getByTestId("aftermath-total")).toHaveText("0");
   // The relic lands last, and is seen only until all of it is counted.
@@ -85,4 +86,16 @@ test("after a battle the fallen lie before the gate, a click on one shows whethe
   await expect.poll(async () => Math.abs((await tallness(page, "Mother Geertruy")) - lying.leader), DRAWN).toBeLessThan(2);
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("after-battle-3d-known.png", { ...KIT_LAYOUT, ...DRAWN });
+
+  // Whoever is pointed at lights up, and a click on them, not on their name alone, opens their card.
+  const neel = await fallen(page, "Neel Ladle").getAttribute("data-fighter");
+  const body = await atRest(screen.locator(`[data-covers="fighter ${neel}"]`));
+  await page.mouse.move(body.x + body.width / 2, body.y + body.height / 2);
+  await expect(fallen(page, "Neel Ladle")).toHaveClass(/pointed/);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(screen.locator("[data-fighter-card]")).toContainText("Neel Ladle");
+  // The band comes out from behind the card.
+  const card = (await screen.locator(".camp-card-slot").boundingBox())!;
+  await expect.poll(() => screen.locator("[data-covers]").evaluateAll((all) => Math.max(...all.map((each) => each.getBoundingClientRect().right))), DRAWN).toBeLessThanOrEqual(card.x);
 });

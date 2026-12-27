@@ -58,6 +58,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
       fate: null,
       figure: { ...figureOf(`F ${index}`, { name: "Anybody", hireable: true }), leader: index === 0 },
       tag: document.createElement("button"),
+      covering: document.createElement("div"),
     }));
     const view = bandAtGate({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp, still: () => false, pace: neverJumps })({ look, pictures: PICTURES }, fought, { loot: [{ lootId: "gold", pieces: 60 }], sum: document.createElement("div") }, { room: document.createElement("div"), sheet: document.createElement("div") });
     document.body.replaceChildren(view.element);

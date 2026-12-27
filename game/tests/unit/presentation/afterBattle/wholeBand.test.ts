@@ -11,18 +11,19 @@ const LYING = { tall: 0.75, wide: 1.95 };
 const STANDING = { tall: 1.85, wide: 1.15 };
 const HALF_UP = Math.tan(0.67 / 2);
 const FOOT = 96;
+const CARD = 396;
 /** As the mission's sheet hangs in the corner, with its print and without. */
 const SHEET: Box = { left: 18, right: 334, top: 66, bottom: 440 };
 const SHORT_SHEET: Box = { ...SHEET, bottom: 270 };
 
 /** So many who fought, the first of whom fell, before a picture this large. */
-function battle(people: number, fell: number, wide: number, high: number, sheet: Box | null = SHEET): { readonly band: BandSeen; readonly place: PlaceForBand } {
+function battle(people: number, fell: number, wide: number, high: number, sheet: Box | null = SHEET, right = wide): { readonly band: BandSeen; readonly place: PlaceForBand } {
   const fighters = Array.from({ length: people }, (_, index) => ({ id: `f${index}`, fell: index < fell, leads: index === fell }));
   const { spots, chest, halfWide } = lineUp(fighters, wide / high);
   const those = (areDown: boolean, size: typeof LYING): readonly Upright[] => fighters.filter((fighter) => fighter.fell === areDown).map(({ id }) => ({ at: spots.get(id) as Standing, ...size }));
   return {
     band: { lying: those(true, LYING), standing: those(false, STANDING), chest: { at: { x: chest.x, z: chest.z - 0.45 }, tall: 0.75, wide: 1.6 }, halfWide },
-    place: { picture: { wide, high, halfUp: HALF_UP }, bottom: high - FOOT, sheet },
+    place: { picture: { wide, high, halfUp: HALF_UP }, right, bottom: high - FOOT, sheet },
   };
 }
 
@@ -54,6 +55,15 @@ describe("how all of a band is seen after its battle", () => {
       expect(box.bottom).toBeLessThanOrEqual(high - FOOT + 1);
     }
     for (const box of all.chest) expect(box.bottom).toBeLessThanOrEqual(high - FOOT + 1);
+  });
+
+  it.each([[4, 2, 1366, 768, SHEET], [9, 4, 1920, 1080, SHEET], [12, 5, 1600, 900, SHORT_SHEET]])("%i of them, %i fallen, in a window of %i by %i, come out from behind an open card, and go behind nothing else for it", (people, fell, wide, high, sheet) => {
+    const card = wide - CARD;
+    for (const box of seen(battle(people, fell, wide, high, sheet, card)).people) {
+      expect(overlap(box, sheet)).toBe(false);
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(card);
+    }
   });
 
   it("is in balance: the band, which weighs the most, comes a little to the side of what is light, never as far as the middle of what that leaves", () => {

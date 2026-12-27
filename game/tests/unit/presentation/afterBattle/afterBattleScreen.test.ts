@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChoiceOption } from "../../../../src/application/options/choiceOption";
-import type { AftermathScreenModel, FallenModel, Fate, GrowthModel, LootLineModel, MissionNameModel, VeteranModel } from "../../../../src/application/view/viewModel";
+import type { AftermathScreenModel, FallenModel, Fate, GrowthModel, LootLineModel, MissionNameModel, RosterRowModel, VeteranModel } from "../../../../src/application/view/viewModel";
 import type { AfterBattleMoment } from "../../../../src/presentation/afterBattle/afterBattleMoments";
 import { AfterBattleScreen } from "../../../../src/presentation/afterBattle/afterBattleScreen";
 import type { AfterBattleViewMaker, Fought } from "../../../../src/presentation/afterBattle/afterBattleView";
@@ -20,6 +20,8 @@ const learnt = (levels: GrowthModel["levels"] = []): GrowthModel => ({ learnt: "
 const veteran = (id: string, growth: GrowthModel | null = learnt()): VeteranModel => ({ fighterId: id, recruitId: "rioter", lastingInjuries: [], name: `Fighter ${id}`, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), growth });
 const line = (lootId: string, funds: number, pieces = 1): LootLineModel => ({ lootId, isCoin: lootId === "coin", pieces, name: lootId, detail: `${lootId} detail`, funds, amount: `+${funds}` });
 const fallen = (id: string, fate: Fate): FallenModel => ({ ...veteran(id), fate, verdict: `${fate} verdict`, consequence: `${fate} consequence`, scar: fate === "scarred" ? "lost-eye" : null });
+/** As the camp tells of them. */
+const row = (fighter: VeteranModel): RosterRowModel => ({ ...fighter, level: "", advances: 0, recovering: false, wounds: [], wage: "", owed: false, detail: "", badge: null, action: null, statuses: [], dead: fighter.fighterId === "c", facts: null });
 const MODEL: AftermathScreenModel = {
   kind: "aftermath",
   battleId: "battle",
@@ -28,6 +30,7 @@ const MODEL: AftermathScreenModel = {
   mission: { missionId: "mill", name: "Rob the mill" },
   outcome: "won",
   summary: "Beat the millers after 3 rounds.",
+  cards: ["a", "b", "c", "d", "e"].map((id) => row(veteran(id))),
   battlefield: null,
   abilities: [],
   underdog: "The weaker band.",
@@ -161,6 +164,46 @@ describe("the screen after a battle", () => {
     tag("c").click();
     await vi.advanceTimersByTimeAsync(A_WHILE);
     expect(told).toHaveLength(3);
+  });
+
+  it("lights up whoever can be clicked, and nobody else: a fallen one whose fate can be asked for, and everybody once all is known", async () => {
+    const lit = () => shown.filter(({ covering }) => !covering.classList.contains("unlit")).map(({ id }) => id);
+    await open();
+    expect(lit()).toEqual(["a", "b", "c"]);
+    shown.find(({ id }) => id === "a")?.covering.click();
+    await vi.advanceTimersByTimeAsync(STILL_WAITING);
+    expect(told).toEqual(["await a"]);
+    expect(lit()).toEqual([]);
+    await vi.advanceTimersByTimeAsync(A_WHILE);
+    expect(lit()).toEqual(["b", "c"]);
+    await askAll(["b", "c"]);
+    expect(phase()).toBe("known");
+    expect(lit()).toEqual(["a", "b", "c", "d", "e"]);
+  });
+
+  it("opens the card of whoever is clicked once all is known, one at a time, and puts it away at a second click on them, one beside everybody or Escape", async () => {
+    const card = () => screen.element.querySelector("[data-fighter-card]")?.getAttribute("data-fighter-card") ?? null;
+    const picked = () => shown.filter(({ tag, covering }) => [tag, covering].every(({ classList }) => classList.contains("selected"))).map(({ id }) => id);
+    await open();
+    await askAll(["a", "b", "c"]);
+    expect(card()).toBeNull();
+    shown.find(({ id }) => id === "d")?.covering.click();
+    expect([card(), picked()]).toEqual(["d", ["d"]]);
+    tag("c").click();
+    expect([card(), picked()]).toEqual(["c", ["c"]]);
+    // It stays open as the game's look changes.
+    look.choose("pixel");
+    screen.redress();
+    await vi.advanceTimersByTimeAsync(A_WHILE);
+    expect([card(), picked()]).toEqual(["c", ["c"]]);
+    tag("c").click();
+    expect([card(), picked()]).toEqual([null, []]);
+    tag("a").click();
+    screen.element.querySelector<HTMLElement>(".after-battle-stage")?.click();
+    expect(card()).toBeNull();
+    tag("a").click();
+    tag("a").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect([card(), picked()]).toEqual([null, []]);
   });
 
   /** How long it is from one beat of the heart to the next, before a fate befalls somebody and after it, in milliseconds. */

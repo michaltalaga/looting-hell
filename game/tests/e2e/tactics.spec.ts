@@ -243,7 +243,7 @@ test.describe("in a small window, which is drawn faster", () => {
       await leave.click();
       const afterBattle = await learnAll(page, DRAWN);
       const fates = { "Mother Geertruy": "dead", "Kaat the Sack": "scarred", "Fat Mayken": "wounded", "Old Trui": "recovered" };
-      for (const [name, fate] of Object.entries(fates)) await expect(afterBattle.locator("button[data-fighter]").filter({ hasText: name })).toHaveAttribute("data-fate", fate, DRAWN);
+      for (const [name, fate] of Object.entries(fates)) await expect(afterBattle.locator(".fate-tag").filter({ hasText: name })).toHaveAttribute("data-fate", fate, DRAWN);
       await expect(afterBattle.locator("[data-fate]")).toHaveCount(Object.keys(fates).length);
       await expect(afterBattle).toContainText("Victory");
     });

@@ -23,7 +23,7 @@ const HURRIED = 10;
 const CLIPS = ["idle", "walk", "tend", "cling", "go-limp", "get-up", "empty-pocket", "exult"];
 const LOOT: readonly Spoil[] = [{ lootId: "gold", pieces: 60 }, { lootId: "toe", pieces: 2 }];
 
-const person = (id: string, fell: boolean, recruitId = "rioter"): Fought => ({ id, recruitId, lastingInjuries: [], scar: null, fell, fate: null, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), tag: document.createElement("button") });
+const person = (id: string, fell: boolean, recruitId = "rioter"): Fought => ({ id, recruitId, lastingInjuries: [], scar: null, fell, fate: null, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), tag: document.createElement("button"), covering: document.createElement("div") });
 
 /** The made-up figure, its model's head being the patch that shows once an eye is lost. */
 const onceBlinded: typeof LOOK.figureOf = (fighter) => {
@@ -89,7 +89,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the ban
     art = drawnIn;
   });
 
-  it("opens once everything is there, everybody with their tag on the page", async () => {
+  it("opens once everything is there, everybody with their tag on the page and covered to be pointed at", async () => {
     show();
     let isOpen = false;
     void view.opened.then(() => (isOpen = true));
@@ -100,7 +100,9 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the ban
     expect(isOpen).toBe(true);
     expect(view.element.dataset["state"]).toBe("ready");
     expect(bodies()).toBe(3);
-    for (const { tag } of fought) expect(tag.isConnected && tag.style.transform !== "").toBe(true);
+    for (const { tag, covering } of fought) {
+      for (const { isConnected, style } of [tag, covering]) expect(isConnected && style.display !== "none" && style.transform !== "").toBe(true);
+    }
   });
 
   it("comes close to the one whose fate is awaited, and goes back to everybody after", async () => {

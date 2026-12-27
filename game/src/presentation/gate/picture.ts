@@ -50,8 +50,8 @@ export function boxOf({ at, tall, wide }: Upright, foot: GroundPoint, { away, ra
 }
 
 /**
- * How far to the right whatever is `movable` has to come for the picture to be in balance, in pixels: all in it weighs by how
- * large it is and how much it matters, and rests on the middle, as on a scale.
+ * How far to the right whatever is `movable` has to come for a picture this wide to be in balance, in pixels: all in it weighs by
+ * how large it is and how much it matters, and rests on the middle, as on a scale.
  */
 export function outOfBalance(movable: readonly Weighed[], fixed: readonly Weighed[], wide: number): number {
   const weight = ({ box, matters }: Weighed) => (box.right - box.left) * (box.bottom - box.top) * matters;

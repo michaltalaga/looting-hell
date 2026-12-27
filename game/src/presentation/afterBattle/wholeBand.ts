@@ -29,38 +29,39 @@ export interface BandSeen {
   readonly halfWide: number;
 }
 
-/** The picture they are seen in: how much of it is left for them from its top edge, and the sheet that lies over it, if there is one. */
+/** The picture they are seen in: how much of it is left for them, from its top left corner, and the sheet that lies over it, if there is one. */
 export interface PlaceForBand {
   readonly picture: Picture;
+  readonly right: number;
   readonly bottom: number;
   readonly sheet: Box | null;
 }
 
 /**
  * How the viewer sees all of the band: from as near as shows all of them, with the picture in balance, the band weighing the
- * most in it, and nobody behind the sheet or what the player clicks at the foot of the screen.
+ * most in it, and nobody behind the sheet, an open card or what the player clicks at the foot of the screen.
  */
 export function wholeBand(band: BandSeen, place: PlaceForBand): Framing {
-  const { picture: { wide, high, halfUp }, sheet } = place;
-  const nearest = Math.max(WHOLE.nearest, (band.halfWide * high) / (halfUp * (wide - 2 * EDGE)));
+  const { picture: { wide, high, halfUp }, right } = place;
+  const nearest = Math.max(WHOLE.nearest, (band.halfWide * high) / (halfUp * (right - 2 * EDGE)));
   const from = (away: number): Framing => {
     const framing = balanced(away, band, place);
-    const behind = sheet ? behindSheet(framing, sheet, band, place) : 0;
+    const behind = behindSheet(framing, band, place);
     return behind > 0 && behind <= ASTRAY * wide ? balanced(away, band, place, behind) : framing;
   };
   let framing = from(nearest);
-  while (sheet && framing.away < nearest * FURTHEST && behindSheet(framing, sheet, band, place) > 0) framing = from(framing.away * BACK_OFF);
+  while (framing.away < nearest * FURTHEST && !isClear(framing, band, place)) framing = from(framing.away * BACK_OFF);
   return framing;
 }
 
-/** Seen from so far away, with everything at rest on the picture's middle or so many pixels to the right of there, as long as nobody is out of it for that. */
-function balanced(away: number, band: BandSeen, { picture, bottom, sheet }: PlaceForBand, further = 0): Framing {
+/** Seen from so far away, with everything at rest on the middle of what is left for them or so many pixels to the right of there, as long as nobody is out of it for that. */
+function balanced(away: number, band: BandSeen, { picture, right, bottom, sheet }: PlaceForBand, further = 0): Framing {
   const { wide, high, halfUp } = picture;
   const straight = { away, raised: WHOLE.raised, over: overFirstRow(away, 0, band, picture, bottom) };
   const weigh = (things: readonly Upright[], matters: number) => things.map((thing) => ({ box: boxOf(thing, LOOKED_AT, straight, picture), matters }));
   const seen = [...weigh([...band.lying, ...band.standing], MATTERS.band), ...weigh(band.chest ? [band.chest] : [], MATTERS.rest)];
-  const free = wide / 2 - EDGE - (band.halfWide * high) / (2 * halfUp * away);
-  const toRight = Math.max(-free, Math.min(free, further + outOfBalance(seen, sheet ? [{ box: sheet, matters: MATTERS.rest }] : [], wide)));
+  const halfAcross = EDGE + (band.halfWide * high) / (2 * halfUp * away);
+  const toRight = Math.max(halfAcross - wide / 2, Math.min(right - halfAcross - wide / 2, further + outOfBalance(seen, sheet ? [{ box: sheet, matters: MATTERS.rest }] : [], right)));
   const aside = -Math.atan((toRight * 2 * halfUp) / high);
   // Who looks to one side has whatever is on the other nearer before them, and so lower in the picture.
   return { ...straight, over: overFirstRow(away, aside, band, picture, bottom), aside };
@@ -74,12 +75,22 @@ function overFirstRow(away: number, aside: number, { lying, standing, chest }: B
   return Math.min(wide < high ? WHOLE.over.tall : WHOLE.over.wide, ...lying.map((each) => clear(each, TOLD.under)), ...standing.map((each) => clear(each, 0)), ...(chest ? [clear(chest, 0)] : []));
 }
 
+/** Whether everybody is seen whole, with what is told of them. */
+function isClear(framing: Framing, band: BandSeen, place: PlaceForBand): boolean {
+  return behindSheet(framing, band, place) === 0 && toldBoxes(framing, band, place).every(({ left, right }) => left >= 0 && right <= place.right);
+}
+
 /** How far behind the sheet anybody is, or what is told of them, in pixels; none where it lies over nobody. */
-function behindSheet(framing: Framing, sheet: Box, { lying, standing }: BandSeen, { picture }: PlaceForBand): number {
+function behindSheet(framing: Framing, band: BandSeen, place: PlaceForBand): number {
+  const { sheet } = place;
+  return sheet ? Math.max(0, ...toldBoxes(framing, band, place).filter((box) => overlap(sheet, box)).map(({ left }) => Math.ceil(sheet.right - left))) : 0;
+}
+
+/** The parts of the picture everybody takes, with what is told over them. */
+function toldBoxes(framing: Framing, { lying, standing }: BandSeen, { picture }: PlaceForBand): readonly Box[] {
   const seen = (thing: Upright, told: number): Box => {
     const box = boxOf(thing, LOOKED_AT, framing, picture);
     return { ...box, top: box.top - told };
   };
-  const boxes = [...lying.map((each) => seen(each, 0)), ...standing.map((each) => seen(each, TOLD.over))];
-  return Math.max(0, ...boxes.filter((box) => overlap(sheet, box)).map(({ left }) => Math.ceil(sheet.right - left)));
+  return [...lying.map((each) => seen(each, 0)), ...standing.map((each) => seen(each, TOLD.over))];
 }

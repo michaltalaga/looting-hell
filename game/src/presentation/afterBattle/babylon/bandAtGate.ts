@@ -76,7 +76,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
   private line: LineUp;
   /** How the viewer sees all of them. */
   private whole: Framing;
-  private readonly sheetGrows = new ResizeObserver(() => this.frame());
+  private readonly placeChanges = new ResizeObserver(() => this.frame());
   private troupe: Troupe;
   private stances: ReadonlyMap<string, Stance> = new Map();
   /** Whose fate has been seen. */
@@ -107,7 +107,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
     this.whole = this.framed();
     this.lookAtAll();
     this.stage.begin(this);
-    this.sheetGrows.observe(place.sheet);
+    for (const part of [place.sheet, place.room]) this.placeChanges.observe(part);
   }
 
   get element(): HTMLElement {
@@ -183,7 +183,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
   }
 
   dispose(): void {
-    this.sheetGrows.disconnect();
+    this.placeChanges.disconnect();
     this.stage.dispose();
   }
 
@@ -210,11 +210,12 @@ class BandAtGate implements AfterBattleView, GatePlay {
   }
 
   layTags(overlay: Overlay): void {
-    for (const { id, tag } of this.fought) {
+    for (const { id, tag, covering } of this.fought) {
       const stance = this.stances.get(id);
       if (!stance) continue;
       const { tall, wide } = isDown(stance.pose) ? TAKES.lying : TAKES.standing;
       overlay.lay(tag, this.stage.footOf(stance), tall, wide);
+      overlay.cover(covering, this.stage.band.roomOf(id));
     }
     if (this.loot.length > 0) overlay.lay(this.sum, this.stage.footOf(this.line.chest).add(new Vector3(0, SUM_HIGH, 0)), 0);
   }
@@ -242,7 +243,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
     if (wide === 0 || high === 0) return NOWHERE;
     const picture = { wide, high, halfUp: this.stage.viewer.halfUp };
     const [room, sheet] = [this.boxOf(this.place.room), this.boxOf(this.place.sheet)];
-    return wholeBand(this.seen, { picture, bottom: room?.bottom ?? high, sheet });
+    return wholeBand(this.seen, { picture, right: room?.right ?? wide, bottom: room?.bottom ?? high, sheet });
   }
 
   /** Where a part of the screen lies over the picture; null while it isn't there. */

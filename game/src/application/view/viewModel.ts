@@ -353,6 +353,8 @@ export interface AftermathScreenModel {
   readonly mission: MissionNameModel | null;
   readonly outcome: BattleOutcome;
   readonly summary: string;
+  /** All that is told of everybody who fought, as in camp, but with nothing to be done about it here. */
+  readonly cards: readonly RosterRowModel[];
   /** Where it was fought, where that is known. */
   readonly battlefield: string | null;
   readonly abilities: readonly { readonly name: string; readonly when: string }[];

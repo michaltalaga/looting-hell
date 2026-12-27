@@ -1,4 +1,5 @@
-import type { AftermathScreenModel, FallenModel, Fate, VeteranModel } from "../../application/view/viewModel";
+import type { AftermathScreenModel, FallenModel } from "../../application/view/viewModel";
+import type { CampSetting } from "../camp/campScene";
 import type { CampStyles } from "../camp/campStyles";
 import type { MissionBoardView } from "../dom/board/missionBoardView";
 import type { Emit } from "../dom/elements";
@@ -6,18 +7,19 @@ import { ARROW_ICON, actionButton, el, icon } from "../dom/elements";
 import "../camp/camp.css";
 import "./afterBattle.css";
 import type { AfterBattleListener } from "./afterBattleMoments";
-import type { AfterBattleView, AfterBattleViewMaker, Fought } from "./afterBattleView";
+import type { AfterBattleView, AfterBattleViewMaker } from "./afterBattleView";
 import { bandInPictures } from "./bandInPictures";
-import { FateTag, NameTag } from "./fighterTag";
-import type { FighterTag } from "./fighterTag";
+import type { FateTag } from "./fighterTag";
 import { Heart } from "./heart";
 import { OutcomeSheet } from "./outcomeSheet";
+import { PickedCard } from "./pickedCard";
 import { battleReport } from "./report";
 import { speedsOf } from "./speeds";
 import { Takings } from "./takings";
 import { USUAL_PACE } from "./tellingPaces";
 import type { PaceChoice } from "./tellingPaces";
 import { Waits } from "./waits";
+import { WhoFought } from "./whoFought";
 
 /** How long the title stands over everybody coming out of the dark, in seconds. */
 const RISING = 2;
@@ -60,11 +62,10 @@ export class AfterBattleScreen {
   private readonly room = el("div", { className: "after-battle-room", attrs: { "aria-hidden": "true" } });
   private readonly foot = el("div", { className: "after-battle-foot" });
   private readonly speed: HTMLElement;
-  private readonly fallen: ReadonlyMap<string, FateTag>;
-  private readonly tags: ReadonlyMap<string, FighterTag>;
+  private readonly fighters: WhoFought;
   private readonly takings: Takings;
   private readonly onward: HTMLButtonElement;
-  private readonly told = new Set<string>();
+  private readonly card: PickedCard;
   private readonly waits = new Waits();
   private readonly heart = new Heart(() => {
     this.view?.beat();
@@ -83,22 +84,24 @@ export class AfterBattleScreen {
     this.model = model;
     this.parts = parts;
     this.emit = emit;
-    this.fallen = new Map(model.fallen.map((fighter) => [fighter.fighterId, new FateTag(fighter, () => void this.ask(fighter))]));
-    this.tags = new Map<string, FighterTag>([...this.fallen, ...model.standing.map((fighter): [string, FighterTag] => [fighter.fighterId, new NameTag(fighter)])]);
+    this.fighters = new WhoFought(model, (fighterId) => this.click(fighterId));
     this.takings = new Takings(model);
     this.onward = actionButton(model.continue, emit, "onward");
     this.onward.append(icon(ARROW_ICON, 18));
     this.sheet = new OutcomeSheet(model, parts.quests);
+    this.card = new PickedCard(model.cards, { setting: () => this.setting, mark: (picked) => this.fighters.mark(picked) });
     this.speed = speedsOf(parts.pace, { chosen: () => this.hurry(), skip: () => this.skip() });
     this.element = el(
       "section",
-      { className: `screen after-battle${this.tags.size < CROWD ? "" : " crowded"}`, attrs: { "data-testid": "after-battle", "aria-label": "After the battle" } },
+      { className: `screen after-battle${this.fighters.size < CROWD ? "" : " crowded"}`, attrs: { "data-testid": "after-battle", "aria-label": "After the battle" } },
       this.stage,
       this.room,
       el("div", { className: "after-battle-splash", attrs: { "aria-hidden": "true" } }, el("span", { className: "eyebrow" }, model.mission?.name ?? "The fight is over"), el("h1", { className: "heading" }, "After the battle")),
       this.sheet.element,
       el("div", { className: "after-battle-bar" }, this.foot, this.speed),
+      this.card.element,
     );
+    this.closesCard();
     this.hurry();
     this.turnTo("opening");
     this.show();
@@ -119,6 +122,7 @@ export class AfterBattleScreen {
     this.heart.stop();
     this.view?.dispose();
     this.view = null;
+    this.card.redraw();
     this.show();
   }
 
@@ -136,9 +140,7 @@ export class AfterBattleScreen {
   }
 
   private shown(make: AfterBattleViewMaker): void {
-    const { warbandType, fallen, standing, loot } = this.model;
-    const lying = fallen.map((fighter): Fought => ({ ...this.fought(fighter), fell: true, scar: fighter.scar, fate: this.told.has(fighter.fighterId) ? fighter.fate : null }));
-    const view = make(this.parts.styles.settingFor(warbandType), inNoTellingOrder([...lying, ...standing.map((fighter) => this.fought(fighter))]), { loot, sum: this.takings.element }, { room: this.room, sheet: this.sheet.element });
+    const view = make(this.setting, this.fighters.shown, { loot: this.model.loot, sum: this.takings.element }, { room: this.room, sheet: this.sheet.element });
     this.view = view;
     this.hurry();
     this.stage.replaceChildren(view.element);
@@ -148,13 +150,8 @@ export class AfterBattleScreen {
   private async begin(view: AfterBattleView): Promise<void> {
     await view.opened;
     if (this.isGone || this.view !== view) return;
-    this.takings.dress(this.parts.styles.settingFor(this.model.warbandType));
+    this.takings.dress(this.setting);
     await (this.phase === "opening" ? this.open(view) : this.goOn(view));
-  }
-
-  /** Somebody as they came through the battle on their feet. */
-  private fought({ fighterId, recruitId, lastingInjuries, figure }: VeteranModel): Fought {
-    return { id: fighterId, recruitId, lastingInjuries, scar: null, figure, fell: false, fate: null, tag: (this.tags.get(fighterId) as FighterTag).element };
   }
 
   private async open(view: AfterBattleView): Promise<void> {
@@ -169,26 +166,43 @@ export class AfterBattleScreen {
   /** Goes on in a new view from where the last one was left. */
   private async goOn(view: AfterBattleView): Promise<void> {
     const { awaited } = this;
-    if (this.phase === "known") view.finish(this.fates);
+    if (this.phase === "known") view.finish(this.fighters.fates);
     else if (this.phase === "looting" || this.phase === "learning") this.skip();
-    else if (this.unknown.length === 0) await this.tellWhatTheyGot(view);
+    else if (this.fighters.unknown.length === 0) await this.tellWhatTheyGot(view);
     else {
       this.turnTo("choosing");
       if (awaited) await this.ask(awaited);
     }
   }
 
+  /** A click on somebody: the fate of a fallen one is asked for, and once all is known, all else about anybody. */
+  private click(fighterId: string): void {
+    const fallen = this.fighters.unknown.find((each) => each.fighterId === fighterId);
+    if (this.phase === "known") this.card.pick(fighterId);
+    else if (fallen) void this.ask(fallen);
+  }
+
+  /** A click beside everybody puts the open card away, as Escape does. */
+  private closesCard(): void {
+    this.stage.addEventListener("click", ({ target }) => {
+      if (!(target instanceof Element && target.closest(".covering, [data-fighter]"))) this.card.close();
+    });
+    this.element.addEventListener("keydown", ({ key }) => {
+      if (key === "Escape") this.card.close();
+    });
+  }
+
   /** The player asked what became of somebody: a comrade goes to see, and it befalls them before it is put into words. */
   private async ask(fighter: FallenModel): Promise<void> {
     const { view } = this;
     const { fighterId, fate } = fighter;
-    const tag = this.fallen.get(fighterId);
-    if (!view || !tag || this.told.has(fighterId) || (this.phase !== "choosing" && this.phase !== "learnt")) return;
+    const tag = this.fighters.fateTagOf(fighterId);
+    if (!view || !tag || (this.phase !== "choosing" && this.phase !== "learnt")) return;
     this.asked += 1;
     const asked = this.asked;
     this.awaited = fighter;
     this.turnTo("awaiting");
-    for (const each of this.fallen.values()) each.lookAway();
+    this.fighters.lookAway();
     tag.awaitFate();
     this.heart.start();
     await this.unlessOver(view.awaitFate(fighterId));
@@ -211,13 +225,13 @@ export class AfterBattleScreen {
     this.heart.stop();
     view.lookAtAll();
     tag.lookAway();
-    const [next] = this.unknown;
+    const [next] = this.fighters.unknown;
     if (!next) {
       await this.tellWhatTheyGot(view);
       return;
     }
     this.turnTo("choosing");
-    if (tag.element === document.activeElement) this.fallen.get(next.fighterId)?.element.focus({ preventScroll: true });
+    if (tag.element === document.activeElement) this.fighters.tagOf(next.fighterId)?.element.focus({ preventScroll: true });
   }
 
   /** The loot goes into the chest, what everybody learnt is seen, and whoever rises a level does. */
@@ -225,10 +239,10 @@ export class AfterBattleScreen {
     this.turnTo("looting");
     await this.unlessOver(view.bringLoot((spoil, share) => this.land(spoil, share)));
     this.takings.countAll();
-    const learnt = this.veterans.filter(({ growth }) => growth !== null);
+    const learnt = this.fighters.veterans.filter(({ growth }) => growth !== null);
     if (learnt.length > 0) {
       this.turnTo("learning");
-      for (const { fighterId } of learnt) this.tags.get(fighterId)?.learn();
+      for (const { fighterId } of learnt) this.fighters.tagOf(fighterId)?.learn();
       await this.unlessOver(this.waits.after(LEARNING));
       const risen = learnt.filter(({ growth }) => growth !== null && growth.levels.length > 0).map(({ fighterId }) => fighterId);
       if (risen.length > 0) await this.unlessOver(view.raiseUp(risen, (fighterId) => this.rise(fighterId)));
@@ -244,7 +258,7 @@ export class AfterBattleScreen {
 
   private rise(fighterId: string): void {
     if (this.isOver) return;
-    this.tags.get(fighterId)?.rise();
+    this.fighters.tagOf(fighterId)?.rise();
     this.parts.announce({ type: "levelReached" });
   }
 
@@ -252,16 +266,13 @@ export class AfterBattleScreen {
   private skip(): void {
     const { view } = this;
     if (!view || this.isOver) return;
-    for (const { fighterId } of this.unknown) this.tell(fighterId);
+    for (const { fighterId } of this.fighters.unknown) this.tell(fighterId);
     this.takings.countAll();
-    for (const tag of this.tags.values()) {
-      tag.learn();
-      tag.rise();
-    }
-    for (const tag of this.fallen.values()) tag.lookAway();
+    this.fighters.tellWhatTheyLearnt();
+    this.fighters.lookAway();
     this.element.classList.add("skipped");
     this.end();
-    view.finish(this.fates);
+    view.finish(this.fighters.fates);
   }
 
   private end(): void {
@@ -272,12 +283,10 @@ export class AfterBattleScreen {
 
   /** Puts a fighter's fate into words. */
   private tell(fighterId: string): void {
-    const fighter = this.model.fallen.find((each) => each.fighterId === fighterId);
-    if (!fighter) return;
-    this.told.add(fighterId);
+    const fate = this.fighters.tell(fighterId);
+    if (!fate) return;
     this.awaited = null;
-    this.fallen.get(fighterId)?.tell();
-    this.parts.announce({ type: "fateRevealed", fate: fighter.fate });
+    this.parts.announce({ type: "fateRevealed", fate });
   }
 
   /** Tells it at the pace the player chose. */
@@ -288,16 +297,9 @@ export class AfterBattleScreen {
     this.element.classList.toggle("hurried", times > USUAL_PACE.times);
   }
 
-  private get veterans(): readonly VeteranModel[] {
-    return [...this.model.fallen, ...this.model.standing];
-  }
-
-  private get fates(): ReadonlyMap<string, Fate> {
-    return new Map(this.model.fallen.map(({ fighterId, fate }) => [fighterId, fate]));
-  }
-
-  private get unknown(): readonly FallenModel[] {
-    return inNoTellingOrder(this.model.fallen.map((fighter) => ({ fighter, id: fighter.fighterId }))).map(({ fighter }) => fighter).filter(({ fighterId }) => !this.told.has(fighterId));
+  /** What everybody is drawn in now. */
+  private get setting(): CampSetting {
+    return this.parts.styles.settingFor(this.model.warbandType);
   }
 
   private get isOver(): boolean {
@@ -318,6 +320,7 @@ export class AfterBattleScreen {
     this.phase = phase;
     this.element.dataset["phase"] = phase;
     this.foot.replaceChildren(...this.footFor(phase));
+    this.fighters.offer(phase === "known" ? "everybody" : phase === "choosing" || phase === "learnt" ? "unknown" : "nobody");
     if (phase === "known") this.giveWayOn();
   }
 
@@ -344,9 +347,4 @@ export class AfterBattleScreen {
     this.speed.remove();
     if (atKeyboard) this.onward.focus({ preventScroll: true });
   }
-}
-
-/** The model lists the gravest fates first, which would give them away. */
-function inNoTellingOrder<T extends { readonly id: string }>(fighters: readonly T[]): readonly T[] {
-  return fighters.toSorted((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
 }

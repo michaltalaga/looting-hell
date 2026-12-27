@@ -17,6 +17,8 @@ export interface Fought {
   readonly fate: Fate | null;
   /** What the player reads and clicks of them: the view lays it where they are seen. */
   readonly tag: HTMLElement;
+  /** What covers them in the picture, wherever they are seen, to be pointed at and clicked. */
+  readonly covering: HTMLElement;
 }
 
 /** One kind of loot the band brings home. */
@@ -34,7 +36,7 @@ export interface Haul {
 
 /** What else the screen lays over the view's picture: the view keeps everybody clear of it. */
 export interface PlaceAfterBattle {
-  /** An empty part of the screen that ends where what the player clicks at its foot begins. */
+  /** An empty part of the screen that ends where what the player clicks at its foot begins, and where a card stands open at its side. */
   readonly room: HTMLElement;
   /** Where it is written what came of the mission, in a corner of the picture. */
   readonly sheet: HTMLElement;

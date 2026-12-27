@@ -106,7 +106,7 @@
   --round: 20px;
   top: calc(var(--hud-room) - var(--round) + 6px);
   right: 4px;
-  width: min(400px + var(--wider), 100%);
+  width: min(400px + var(--wider, 0px), 100%);
   max-height: calc(100% - var(--hud-room) + var(--round) - 6px);
   padding: var(--round) var(--round) 26px;
 }

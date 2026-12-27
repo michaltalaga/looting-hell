@@ -587,6 +587,19 @@ describe("aftermath screen", () => {
     expect(aftermathModel({ ...state }, ctx).battleId).toBe(aftermathModel(state, ctx).battleId);
   });
 
+  it("has the camp's card of everybody who fought, alive or dead, with nothing to be done about it, and of nobody else", () => {
+    const [fallen] = record.fighters;
+    const hurt = { ...state.warband.fighters.find(({ id }) => id === "b")!, condition: { kind: "recovering" as const, injuryId: "cracked-skull", battlesToMiss: 1 } };
+    const buried = { ...hurt, id: fallen!.fighterId, name: fallen!.name };
+    const after = { ...state, warband: { ...state.warband, fighters: state.warband.fighters.map((fighter) => (fighter.id === "b" ? hurt : fighter)), dead: [buried] } };
+    const { roster, dead } = campModel(after, ctx);
+    const inCamp = [...roster, ...dead].filter(({ fighterId }) => record.fighters.some((fighter) => fighter.fighterId === fighterId));
+    expect(inCamp.find(({ fighterId }) => fighterId === "b")?.action).not.toBeNull();
+    const { cards } = aftermathModel(after, ctx);
+    expect(cards.map(({ fighterId }) => fighterId).toSorted()).toEqual(record.fighters.map(({ fighterId }) => fighterId).toSorted());
+    expect(cards).toEqual(inCamp.map((row) => ({ ...row, action: null })));
+  });
+
   it("tells what happened to every fighter", () => {
     const model = aftermathModel(state, ctx);
     expect(model).toMatchObject({
