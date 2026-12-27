@@ -12,6 +12,7 @@ import { expectToWear } from "./kitWorn.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { countPixels, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
+import { expectButtonsInCorners } from "./buttonPlaces.ts";
 import { chooseLook, moveVeryFast } from "./optionsTray.ts";
 
 /** The computer's whole turn, played out step by step at a couple of frames a second. */
@@ -105,6 +106,7 @@ test("the muster leads into the mission: the band walks up freely until it is no
   expect(band).toBeGreaterThan(1);
   await expect(chips(page, "waiting")).toHaveCount(band);
   await expect(picked(page)).toHaveCount(band);
+  await expectButtonsInCorners(page, "a band walking freely");
   await expect(page).toHaveScreenshot("walking.png", LAYOUT_ONLY);
 
   await moveVeryFast(battle);
@@ -116,6 +118,15 @@ test("the muster leads into the mission: the band walks up freely until it is no
   await page.setViewportSize(window);
   await expect(page.getByTestId("round")).toHaveText("Round 1");
   await expect(page.getByTestId("news-line")).not.toBeEmpty();
+
+  await expectButtonsInCorners(page, "a fight");
+  // The line that says what to do leaves the board beside it to be clicked.
+  expect(
+    await page.locator(".battle-hint-slot").evaluate((line) => {
+      const { left, bottom } = line.getBoundingClientRect();
+      return document.elementFromPoint(left + 2, bottom - 2)?.localName;
+    }),
+  ).toBe("canvas");
 
   // Whoever noticed the band begins.
   await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
@@ -162,6 +173,8 @@ test("the details of a fighter open over the board, as on their card in camp, an
   const floors = await atRest(battle.getByTestId("storeys"));
   const cardAt = await atRest(card("Mother Geertruy"));
   expect(floors.x + floors.width).toBeLessThan(cardAt.x);
+  // The corner stays the button's.
+  expect(cardAt.y + cardAt.height).toBeLessThan((await atRest(page.getByRole("button", { name: "Pause" }))).y);
   await expect(page).toHaveScreenshot("details.png", LAYOUT_ONLY);
   await page.setViewportSize(SMALL_WINDOW);
 

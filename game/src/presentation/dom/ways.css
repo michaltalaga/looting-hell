@@ -1,0 +1,64 @@
+/* The buttons at the foot of a screen, in the window's bottom corners on every one (`ways.ts`). */
+:root {
+  /* How far from the window's edges they stand, and how much of a screen's foot they take with that. */
+  --ways-aside: 28px;
+  --ways-below: 24px;
+  --ways-room: 90px;
+}
+@media (max-height: 760px) {
+  :root {
+    --ways-below: 16px;
+    --ways-room: 80px;
+  }
+}
+.ways {
+  position: absolute;
+  z-index: 1;
+  inset: auto var(--ways-aside) var(--ways-below);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  /* Between the corners the screen under it is clicked. */
+  pointer-events: none;
+}
+.ways > * {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+}
+.ways-right {
+  justify-content: flex-end;
+}
+.ways > * > * {
+  pointer-events: auto;
+}
+/* The one thing a screen is for is the largest on it. */
+.ways .button-onward {
+  min-height: 56px;
+  padding: 0 44px;
+  font-size: 1.4rem;
+}
+
+/* On a phone there is no room for all of them side by side: the way on lies across the foot, the rest over it. */
+@media (max-width: 700px) {
+  :root {
+    --ways-aside: 12px;
+    --ways-below: 14px;
+  }
+  .ways {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .ways > * {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .ways .button {
+    padding: 0 20px;
+  }
+  .ways .button:not(:only-child) {
+    flex: auto;
+  }
+}

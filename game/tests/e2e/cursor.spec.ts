@@ -31,9 +31,16 @@ const cursorOver = (thing: Locator) =>
     return { picture: source, length: Math.round(picture.naturalHeight / Number(density)) };
   });
 
+/** Opens the title screen with the mouse in the middle of it: a browser now and then tells a new page of a mouse that nobody has moved yet, at 0, 0, which is the window's edge. */
+async function openTitle(page: Page): Promise<void> {
+  const { width, height } = page.viewportSize()!;
+  await page.goto("/");
+  await page.mouse.move(width / 2, height / 2);
+}
+
 test("the cursor's size is chosen on the title screen or in the camp, changes at once and is remembered in both", async ({ page }) => {
   const everywhere = page.locator("body");
-  await page.goto("/");
+  await openTitle(page);
   await expect.poll(() => cursorOver(everywhere)).toMatchObject({ length: USUAL });
   await page.getByRole("menuitem", { name: "Options" }).click();
   await expect(cursorSizes(page).getByRole("button")).toHaveText(SIZES.map(([name]) => name));
@@ -52,7 +59,7 @@ test("the cursor's size is chosen on the title screen or in the camp, changes at
   await inCamp.getByRole("button", { name: "Large" }).click();
   await expect.poll(() => cursorOver(everywhere)).toMatchObject({ length: 48 });
 
-  await page.goto("/");
+  await openTitle(page);
   await expect.poll(() => cursorOver(everywhere)).toMatchObject({ length: 48 });
   await page.getByRole("menuitem", { name: "Options" }).click();
   await expect(chosen(cursorSizes(page))).toHaveText("Large");
@@ -78,9 +85,8 @@ test("the cursor is drawn as the game is, painted or in pixel art, and has anoth
 
 test("near the window's edges, where a browser shows no cursor of a page's, the game draws it itself, over a dialog too", async ({ page }) => {
   const { width, height } = page.viewportSize()!;
-  await page.goto("/");
+  await openTitle(page);
   await expect.poll(() => cursorOver(page.locator("body"))).toMatchObject({ length: USUAL });
-  await page.mouse.move(width / 2, height / 2);
   await expect(drawn(page)).toHaveCount(0);
   await page.mouse.move(width - 40, height - 5);
   await expect(drawn(page)).toBeVisible();

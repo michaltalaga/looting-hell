@@ -253,13 +253,11 @@ describe("DOM strategic view: muster", () => {
     lineUpCard(matriarch.id).click();
     button("Through the gate").click();
     button("Quick battle").click();
-    button("Other missions").click();
     button("Back to camp").click();
     expect(intents).toEqual([
       { type: "toggleMuster", fighterId: matriarch.id },
       { type: "fightOnBoard" },
       { type: "fight" },
-      { type: "goTo", phase: "board" },
       { type: "goTo", phase: "camp" },
     ]);
   });
@@ -276,7 +274,7 @@ describe("DOM strategic view: muster", () => {
     await show(modelOf(state));
     const isHidden = () => root.querySelector<HTMLElement>(".muster-numbers-tray")?.hidden;
     expect(isHidden()).toBe(true);
-    button("Stats, gear and abilities").click();
+    button("Stats and abilities").click();
     await show(modelOf(run(state, { type: "toggleMuster", fighterId: matriarch.id }, ctx)));
     expect(isHidden()).toBe(false);
     lineUpCard(matriarch.id).dispatchEvent(new Event("pointerdown", { bubbles: true }));
