@@ -25,6 +25,7 @@ import { TELLING_PACES } from "./presentation/afterBattle/tellingPaces";
 import { DomStrategicView } from "./presentation/dom/domStrategicView";
 import { MISSION_PICTURES } from "./themes/lootingHell/missionPictures";
 import { campStyles } from "./composition/campStyles";
+import { campPictureStore } from "./composition/pictureStores";
 import { CAMPAIGN_KITS } from "./composition/uiKits";
 import { CampStyles } from "./presentation/camp/campStyles";
 import { plainCampScene } from "./presentation/camp/plainCampScene";
@@ -71,7 +72,7 @@ function boardBattles(random: RepeatableRandom, injuries: readonly PickedInjury[
   return { fight: (roster, encounter) => boardBattleCode().then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { random, options, sounds, announce: splashesOfNext(), injuries, goesBack: ownComputer })).finally(onReturn) };
 }
 
-const styles = new CampStyles(campStyles(readModel), options.look);
+const styles = new CampStyles(campStyles(readModel, campPictureStore(window, servedAt)), options.look);
 // The engine is the camp's largest file: sent for at once, it comes while the game itself is being looked up.
 // The battles' code comes right after, not as a mission starts: on one's own computer a pull may have changed it by then,
 // and code of two versions doesn't fit together. Where it can't be had yet, a mission asks for it again.

@@ -1,4 +1,6 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { PictureStore } from "../../../../src/domain/ports/pictureStore";
 import { KeptPictures } from "../../../../src/presentation/camp/keptPictures";
 import type { PictureTaker } from "../../../../src/presentation/camp/keptPictures";
 import { LOOK, whoIsIn, WOMAN } from "./campFixtures";
@@ -7,6 +9,8 @@ const taker = { fighter: vi.fn<PictureTaker["fighter"]>(() => Promise.resolve("f
 /** A place on the page, laid out at a size and wanted for as long as it is said to be. */
 const place = (isWanted: () => boolean, width = 300, height = 200) => ({ isWanted, laidOut: () => Promise.resolve({ width, height }) });
 const wanted = place(() => true);
+/** A store that holds what it is given, by name, as one left from an earlier visit does. */
+const storeOf = (held = new Map<string, string>()) => ({ held, read: vi.fn<PictureStore["read"]>((name) => Promise.resolve(held.get(name) ?? null)), keep: vi.fn<PictureStore["keep"]>((name, picture) => Promise.resolve(void held.set(name, picture))) });
 /** A look in which each type is drawn as a figure of its own. */
 const APART: typeof LOOK = { ...LOOK, figureOf: (likeness) => ({ ...WOMAN, body: `/${whoIsIn(likeness)}.glb` }) };
 
@@ -101,5 +105,55 @@ describe("pictures of the camp", () => {
     expect(taker.rest).not.toHaveBeenCalled();
     await second;
     await expect.poll(() => taker.rest.mock.calls.length).toBe(1);
+  });
+});
+
+describe("pictures kept between visits", () => {
+  const visit = (store: PictureStore, load = () => Promise.resolve(taker)) => new KeptPictures(load, "made to fit", store);
+
+  it("are taken on the first visit alone, and load nothing on the next", async () => {
+    const store = storeOf();
+    const before = visit(store);
+    expect([await before.fighter(LOOK, { recruitId: "rioter" }, false, wanted), await before.relic(LOOK, "toe", wanted)]).toEqual(["fighter.png", "relic.png"]);
+    const load = vi.fn(() => Promise.resolve(taker));
+    const after = visit(store, load);
+    expect([await after.fighter(LOOK, { recruitId: "rioter" }, false, wanted), await after.relic(LOOK, "toe", wanted)]).toEqual(["fighter.png", "relic.png"]);
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it("are there at once, whatever has still to be taken before them", async () => {
+    const store = storeOf();
+    await visit(store).fighter(APART, { recruitId: "hag" }, false, wanted);
+    const pictures = visit(store, () => new Promise(() => undefined));
+    void pictures.fighter(APART, { recruitId: "rioter" }, false, wanted);
+    expect(await pictures.fighter(APART, { recruitId: "hag" }, false, wanted)).toBe("fighter.png");
+  });
+
+  it("are taken anew of whoever looks otherwise since, is wounded, or has a place of another size or on a sharper screen", async () => {
+    const store = storeOf();
+    const take = (look = LOOK, wounded = false, place = wanted) => visit(store).fighter(look, { recruitId: "rioter" }, wounded, place);
+    const timesTaken = () => taker.fighter.mock.calls.length;
+    await take();
+    await take({ ...LOOK, figureOf: () => ({ ...WOMAN, held: [] }) });
+    expect(timesTaken()).toBe(2);
+    await take(LOOK, true);
+    expect(timesTaken()).toBe(3);
+    await take(LOOK, false, place(() => true, 150, 100));
+    expect(timesTaken()).toBe(4);
+    vi.stubGlobal("devicePixelRatio", 2);
+    await take();
+    vi.unstubAllGlobals();
+    expect(timesTaken()).toBe(5);
+    await take();
+    expect(timesTaken()).toBe(5);
+  });
+
+  it("are none that couldn't be taken", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const store = storeOf();
+    taker.fighter.mockRejectedValueOnce(new Error("no such model"));
+    expect(await visit(store).fighter(LOOK, { recruitId: "rioter" }, false, wanted)).toBeNull();
+    expect(store.keep).not.toHaveBeenCalled();
+    expect(await visit(store).fighter(LOOK, { recruitId: "rioter" }, false, wanted)).toBe("fighter.png");
   });
 });

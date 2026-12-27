@@ -1,3 +1,4 @@
+import type { PictureStore } from "../../domain/ports/pictureStore";
 import type { FighterFigure } from "../battle/fighterFigure";
 import type { CampPictures, PictureRoom, PictureSize } from "./campScene";
 import { fighterPictureName, relicPictureName } from "./pictureNames";
@@ -19,67 +20,99 @@ export interface PortraitTaker {
 /** Whether one picture serves every place it is shown in, made smaller there, or each is taken for places of one size, as pixel art must be for its pixels to stay whole. */
 export type PictureFit = "one for all" | "made to fit";
 
+/** What is to be in a picture: its name among this page's, and everything that it is taken of. */
+interface Subject {
+  readonly name: string;
+  readonly takenOf: unknown;
+}
+
+/** Keeps pictures no longer than the page is open. */
+const NOWHERE: PictureStore = { read: () => Promise.resolve(null), keep: () => Promise.resolve() };
+
 /**
- * Pictures kept once taken, and taken by something loaded only when the first is asked for. They are taken one at a
- * time, so the page stays quick meanwhile, and only while somebody still waits for them: a player gone on to a battle
- * has the graphics card to it alone. A picture that can't be taken, as in a browser that draws no 3D, is null.
+ * Pictures kept once taken, for later visits too where there is a `store` for them, and taken by something loaded only
+ * when the first is asked for that isn't kept. They are taken one at a time, so the page stays quick meanwhile, and only
+ * while somebody still waits for them: a player gone on to a battle has the graphics card to it alone. A picture that
+ * can't be taken, as in a browser that draws no 3D, is null.
  */
 export class KeptPictures implements CampPictures {
   private readonly load: () => Promise<PictureTaker>;
   private readonly fit: PictureFit;
+  private readonly store: PictureStore;
   private readonly kept = new Map<string, Promise<string | null>>();
   /** Who asked for each picture whose turn hasn't come yet. */
   private readonly waiting = new Map<string, PictureRoom[]>();
   private last: Promise<unknown> = Promise.resolve();
   private taker: Promise<PictureTaker> | null = null;
 
-  constructor(load: () => Promise<PictureTaker>, fit: PictureFit = "one for all") {
+  constructor(load: () => Promise<PictureTaker>, fit: PictureFit = "one for all", store: PictureStore = NOWHERE) {
     this.load = load;
     this.fit = fit;
+    this.store = store;
   }
 
   fighter(look: CampLook, fighter: Likeness, wounded: boolean, room: PictureRoom): Promise<string | null> {
     const name = fighterPictureName(look, fighter, wounded);
-    return name === null ? Promise.resolve(null) : this.fitted(name, room, (taker, size) => taker.fighter(look, fighter, wounded, size));
+    return name === null ? Promise.resolve(null) : this.fitted({ name, takenOf: [look.figureOf(fighter), wounded] }, room, (taker, size) => taker.fighter(look, fighter, wounded, size));
   }
 
   relic(look: CampLook, lootId: string, room: PictureRoom): Promise<string | null> {
     const name = relicPictureName(look, lootId);
-    return name === null ? Promise.resolve(null) : this.fitted(name, room, (taker, size) => taker.relic(look, lootId, size));
+    return name === null ? Promise.resolve(null) : this.fitted({ name, takenOf: look.lootModel(lootId) }, room, (taker, size) => taker.relic(look, lootId, size));
   }
 
-  private async fitted(key: string, room: PictureRoom, take: (taker: PictureTaker, size: PictureSize | null) => Promise<string | null>): Promise<string | null> {
-    if (this.fit === "one for all") return this.once(key, room, (taker) => take(taker, null));
+  private async fitted(subject: Subject, room: PictureRoom, take: (taker: PictureTaker, size: PictureSize | null) => Promise<string | null>): Promise<string | null> {
+    if (this.fit === "one for all") return this.once(subject, room, (taker) => take(taker, null));
     const size = await room.laidOut();
-    return this.once(`${key} ${size.width}x${size.height}`, room, (taker) => take(taker, size));
+    // A sharper screen, such as a second one the window is moved to, has more points in a place of the same size.
+    const fit = `${size.width}x${size.height}@${window.devicePixelRatio}`;
+    return this.once({ name: `${subject.name} ${fit}`, takenOf: [subject.takenOf, fit] }, room, (taker) => take(taker, size));
   }
 
-  private once(key: string, room: PictureRoom, take: (taker: PictureTaker) => Promise<string | null>): Promise<string | null> {
-    const found = this.kept.get(key);
+  private once({ name, takenOf }: Subject, room: PictureRoom, take: (taker: PictureTaker) => Promise<string | null>): Promise<string | null> {
+    const found = this.kept.get(name);
     if (found) {
-      this.waiting.get(key)?.push(room);
+      this.waiting.get(name)?.push(room);
       return found;
     }
-    this.waiting.set(key, [room]);
-    const picture = this.last.then(() => this.takeIfWanted(key, take));
-    this.last = picture;
-    this.kept.set(key, picture);
+    this.waiting.set(name, [room]);
+    const picture = this.fromStoreOrTaken(name, JSON.stringify(takenOf), take);
+    this.kept.set(name, picture);
     return picture;
   }
 
-  private async takeIfWanted(key: string, take: (taker: PictureTaker) => Promise<string | null>): Promise<string | null> {
-    const isWanted = () => this.waiting.get(key)?.some((room) => room.isWanted()) ?? false;
+  /** One kept on an earlier visit is there at once, whatever is still to be taken before it. */
+  private async fromStoreOrTaken(name: string, storedAs: string, take: (taker: PictureTaker) => Promise<string | null>): Promise<string | null> {
+    const stored = await this.store.read(storedAs);
+    if (stored !== null) {
+      this.had(name);
+      return stored;
+    }
+    const taken = this.last.then(() => this.takeIfWanted(name, take));
+    this.last = taken;
+    const picture = await taken;
+    if (picture !== null) void this.store.keep(storedAs, picture);
+    return picture;
+  }
+
+  private async takeIfWanted(name: string, take: (taker: PictureTaker) => Promise<string | null>): Promise<string | null> {
+    const isWanted = () => this.waiting.get(name)?.some((room) => room.isWanted()) ?? false;
     try {
       const taker = isWanted() ? await (this.taker ??= this.load()) : null;
       // Loading takes a while too, and the player may be gone by then.
       if (taker && isWanted()) return await take(taker);
-      this.kept.delete(key);
+      this.kept.delete(name);
     } catch (error) {
-      console.warn(`No picture could be taken of ${key}`, error);
+      console.warn(`No picture could be taken of ${name}`, error);
     } finally {
-      this.waiting.delete(key);
-      if (this.waiting.size === 0) void this.taker?.then((taker) => taker.rest(), () => undefined);
+      this.had(name);
     }
     return null;
+  }
+
+  /** Nobody waits for this picture any more; once that is so of all, what takes them is put away. */
+  private had(name: string): void {
+    this.waiting.delete(name);
+    if (this.waiting.size === 0) void this.taker?.then((taker) => taker.rest(), () => undefined);
   }
 }
