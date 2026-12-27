@@ -1,12 +1,13 @@
 import { NOTHING_BEYOND } from "../../battle/babylon/pixel/pixelBeyond";
 import { PixelCanvas } from "../../battle/babylon/pixel/pixelCanvas";
+import type { PixelView } from "../../battle/babylon/pixel/pixelCanvas";
 import { faceInPose } from "../../battle/babylon/pixel/pixelFace";
 import { NEAREST, perspectiveFrom } from "../../battle/babylon/pixel/pixelLens";
 import { sunFor } from "../../battle/babylon/pixel/pixelLight";
 import type { PictureSize } from "../campScene";
 import { pixelDress } from "./pixelDress";
 import type { StudioArt } from "./studioArt";
-import { until } from "./until";
+import { sceneReady, until } from "./until";
 
 /** A picture has at least this many pixels from top to bottom: in a room too low for that its pixels are finer than the camp's, or nobody could tell what it shows. */
 const LEAST_ROWS = 32;
@@ -24,9 +25,14 @@ export const pixelStudio = (pixelSize: number): StudioArt => {
       return { width: inWhole(width, pixelIn(height)), height: inWhole(height, pixelIn(height)) };
     },
     on(scene) {
-      const pixel = pixelIn(scene.getEngine().getRenderHeight());
       let opening = 0;
-      const canvas = new PixelCanvas(scene, { pixelSize: pixel, lens: perspectiveFrom(NEAREST, () => opening) }, NOTHING_BEYOND, sunFor(0));
+      const view: PixelView = {
+        get pixelSize() {
+          return pixelIn(scene.getEngine().getRenderHeight());
+        },
+        lens: perspectiveFrom(NEAREST, () => opening),
+      };
+      const canvas = new PixelCanvas(scene, view, NOTHING_BEYOND, sunFor(0));
       return {
         ...pixelDress(canvas),
         look(from, wide) {
@@ -36,7 +42,7 @@ export const pixelStudio = (pixelSize: number): StudioArt => {
         async draw({ poses, meshes }) {
           canvas.eyes.draw(poses.flatMap((pose) => faceInPose(pose) ?? []), canvas.camera);
           canvas.list([...meshes, ...canvas.eyes.drawn], [], true);
-          await scene.whenReadyAsync();
+          await sceneReady(scene);
           await until(() => canvas.isReady);
           canvas.render();
         },

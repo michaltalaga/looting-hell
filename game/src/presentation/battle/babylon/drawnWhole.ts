@@ -6,5 +6,12 @@ import type { Scene } from "@babylonjs/core";
  * made for the hidden ones too, and for lights not yet set, which nothing ever uses.
  */
 export function drawnWhole(scene: Scene): boolean {
-  return scene.meshes.every((mesh) => !mesh.isVisible || !mesh.isEnabled() || mesh.isReady(true));
+  return shownIn(scene).every((mesh) => mesh.isReady(true)) && linesReady(scene);
 }
+
+/** Whether the lines round the meshes that have one can be drawn. Babylon asks nobody to wait for them: it draws a mesh without its line until the line's own shader is made. */
+export function linesReady(scene: Scene): boolean {
+  return shownIn(scene).every((mesh) => !mesh.renderOutline || mesh.subMeshes.every((part) => scene.getOutlineRenderer().isReady(part, mesh.hasThinInstances)));
+}
+
+const shownIn = ({ meshes }: Scene) => meshes.filter((mesh) => mesh.isVisible && mesh.isEnabled());

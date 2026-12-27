@@ -2,7 +2,8 @@ import { Quaternion, Scene, Vector3 } from "@babylonjs/core";
 import { bodyPointsOf } from "../../battle/babylon/bodyPoints";
 import { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { ReadModel } from "../../battle/babylon/modelLibrary";
-import type { StudioCanvasFactory } from "../../battle/babylon/studioCanvas";
+import { retireEngine } from "../../battle/babylon/retireEngine";
+import type { StudioCanvas, StudioCanvasFactory } from "../../battle/babylon/studioCanvas";
 import type { FighterFigure } from "../../battle/fighterFigure";
 import type { PictureSize } from "../campScene";
 import type { PictureTaker, PortraitTaker } from "../keptPictures";
@@ -37,11 +38,23 @@ const PORTRAIT = { points: 128, down: 0.05, away: 6, head: 0.8, over: 0.05, asid
 /** The bones of a head, whatever body it is on; what has none is seen whole. */
 const ALL_BUT_HEAD = /^(?!(head|jaw)$)/i;
 
-/** Takes pictures of the band's figures and of its relics against nothing at all, on a stage nobody sees, in the style of its art. */
+/** What pictures are taken on, one after another: whatever was in one is ready at once for the next. */
+interface Stage {
+  readonly canvas: StudioCanvas;
+  readonly scene: Scene;
+  readonly drawing: StudioDrawing;
+  readonly library: ModelLibrary;
+  readonly band: CampBand;
+  readonly relics: Map<string, LooseThing>;
+}
+
+/** Takes pictures of the band's figures and of its relics against nothing at all, on a stage nobody sees, in the style of its art. The stage stays until the studio rests, as setting it up and making its shaders takes longer than a picture. */
 export class CampStudio implements PictureTaker, PortraitTaker {
   private readonly makeCanvas: StudioCanvasFactory;
   private readonly readModel: ReadModel;
   private readonly art: StudioArt;
+  private stage: Stage | null = null;
+  private last: Promise<unknown> = Promise.resolve();
 
   constructor(makeCanvas: StudioCanvasFactory, readModel: ReadModel, art: StudioArt) {
     this.makeCanvas = makeCanvas;
@@ -53,26 +66,26 @@ export class CampStudio implements PictureTaker, PortraitTaker {
     const figure = look.figureOf(fighter);
     if (!figure) return null;
     const { width, height, away, down } = SHOT;
-    return this.take({ width, height: height * WITH_WEAPON }, room, async (scene, drawing, size) => {
-      const band = await this.seated(scene, drawing, figure, POSES[wounded ? "crouch" : "stand"]);
+    return this.take({ width, height: height * WITH_WEAPON }, room, async (stage, size) => {
+      const band = await seated(stage, figure, POSES[wounded ? "crouch" : "stand"]);
       // A place taller than a fighter shows more of what is over them.
       const taller = Math.max(1, size.height / size.width / (height / width));
       const metres = SHOT.metres * this.art.headroom * taller;
       const eye = new Vector3(0, metres / 2 - FLOOR + away * Math.sin(down), -away * Math.cos(down));
-      drawing.look({ eye, yaw: 0, pitch: down, ahead: away }, 2 * Math.atan(metres / 2 / away));
+      stage.drawing.look({ eye, yaw: 0, pitch: down, ahead: away }, 2 * Math.atan(metres / 2 / away));
       return band;
     });
   }
 
   async portrait(figure: FighterFigure): Promise<string | null> {
     const { points, down, away, head, over, aside } = PORTRAIT;
-    return this.take({ width: points, height: points }, null, async (scene, drawing) => {
+    return this.take({ width: points, height: points }, null, async (stage) => {
       // Nothing in its hands, which would only cross its face.
-      const band = await this.seated(scene, drawing, { ...figure, held: [], campClips: null }, POSES.stand);
+      const band = await seated(stage, { ...figure, held: [], campClips: null }, POSES.stand);
       const { middle, high, large } = headIn(band);
       const metres = large / head;
       const eye = middle.add(new Vector3(metres * aside, high / 2 + metres * (over - 1 / 2) + away * Math.sin(down), -away * Math.cos(down)));
-      drawing.look({ eye, yaw: 0, pitch: down, ahead: away }, 2 * Math.atan(metres / 2 / away));
+      stage.drawing.look({ eye, yaw: 0, pitch: down, ahead: away }, 2 * Math.atan(metres / 2 / away));
       return band;
     });
   }
@@ -81,10 +94,9 @@ export class CampStudio implements PictureTaker, PortraitTaker {
     const model = look.lootModel(lootId);
     if (model === null) return null;
     const { points, turned, down, away, margin } = RELIC_SHOT;
-    return this.take({ width: points, height: points }, room, async (scene, drawing, size) => {
-      const relic = new LooseThing(await new ModelLibrary(scene, this.readModel).get(model), (mesh) => drawing.fighters.held(mesh));
-      // It lies on nothing, so it throws no shadow.
-      drawing.footSpot?.setEnabled(false);
+    return this.take({ width: points, height: points }, room, async ({ drawing, library, relics }, size) => {
+      const relic = relics.get(model) ?? new LooseThing(await library.get(model), (mesh) => drawing.fighters.held(mesh));
+      relics.set(model, relic);
       const lies = Quaternion.RotationYawPitchRoll(turned, 0, 0);
       relic.begin();
       relic.add(Vector3.Zero(), lies);
@@ -97,32 +109,55 @@ export class CampStudio implements PictureTaker, PortraitTaker {
     });
   }
 
-  /** Somebody alone before the camera, held at the start of a pose, or the picture would show whatever they do by the way. */
-  private async seated(scene: Scene, drawing: StudioDrawing, figure: CampFigure, pose: Pose): Promise<CampBand> {
-    const band = new CampBand(scene, new ModelLibrary(scene, this.readModel), drawing);
-    band.show([{ id: SITTER, figure, pose: { ...pose, at: 0 }, x: 0, z: 0, turn: TURNED, height: 0 }]);
-    await until(() => {
-      band.update(0);
-      return !band.loading;
-    });
-    band.update(0);
-    return band;
+  rest(): void {
+    const { stage } = this;
+    this.stage = null;
+    if (stage) retireEngine(stage.canvas.engine, () => stage.scene.dispose());
   }
 
-  /** Takes one picture on a stage of its own; `seat` puts there what is in it and turns the camera to it. */
-  private async take(usual: PictureSize, room: PictureSize | null, seat: (scene: Scene, drawing: StudioDrawing, size: PictureSize) => Promise<Sitting>): Promise<string> {
-    const size = this.art.sizeFor(usual, room);
-    const { engine, picture } = this.makeCanvas(size.width, size.height);
-    const scene = new Scene(engine);
-    try {
-      const drawing = this.art.on(scene);
-      await drawing.draw(await seat(scene, drawing, size));
-      return picture();
-    } finally {
-      scene.dispose();
-      engine.dispose();
-    }
+  /** Takes one picture, once the one before is taken; `seat` puts on the stage what is in it and turns the camera to it. */
+  private take(usual: PictureSize, room: PictureSize | null, seat: (stage: Stage, size: PictureSize) => Promise<Sitting>): Promise<string> {
+    const taken = this.last.then(async () => {
+      const size = this.art.sizeFor(usual, room);
+      const stage = this.stage ??= this.open(size);
+      stage.canvas.resize(size.width, size.height);
+      clear(stage);
+      await stage.drawing.draw(await seat(stage, size));
+      return stage.canvas.picture();
+    });
+    this.last = taken.catch(() => undefined);
+    return taken;
   }
+
+  private open({ width, height }: PictureSize): Stage {
+    const canvas = this.makeCanvas(width, height);
+    const scene = new Scene(canvas.engine);
+    const [drawing, library] = [this.art.on(scene), new ModelLibrary(scene, this.readModel)];
+    return { canvas, scene, drawing, library, band: new CampBand(scene, library, drawing, null, true), relics: new Map() };
+  }
+}
+
+/** Sends off whoever and whatever was in the last picture. */
+function clear({ band, relics }: Stage): void {
+  band.show([]);
+  band.update(0);
+  for (const relic of relics.values()) {
+    relic.begin();
+    relic.finish();
+  }
+}
+
+/** Somebody alone before the camera, held at the start of a pose, or the picture would show whatever they do by the way. Fails where a model of theirs can't be had: a picture is kept, so one without their sword would stay. */
+async function seated({ band, library }: Stage, figure: CampFigure, pose: Pose): Promise<CampBand> {
+  await Promise.all([figure.body, ...figure.held.map(({ model }) => model)].map((model) => library.get(model)));
+  band.show([{ id: SITTER, figure, pose: { ...pose, at: 0 }, x: 0, z: 0, turn: TURNED, height: 0 }]);
+  await until(() => {
+    band.update(0);
+    return !band.loading;
+  });
+  band.update(0);
+  if (band.poses.length === 0) throw new Error(`${figure.body} can't be shown as it does "${pose.clip}"`);
+  return band;
 }
 
 /** Where the middle of the head of whoever sits there is, how high it is, and how large the longer way as the camera sees it, in metres. */

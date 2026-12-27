@@ -3,7 +3,7 @@ import { KeptPictures } from "../../../../src/presentation/camp/keptPictures";
 import type { PictureTaker } from "../../../../src/presentation/camp/keptPictures";
 import { LOOK, whoIsIn, WOMAN } from "./campFixtures";
 
-const taker = { fighter: vi.fn<PictureTaker["fighter"]>(() => Promise.resolve("fighter.png")), relic: vi.fn<PictureTaker["relic"]>(() => Promise.resolve("relic.png")) };
+const taker = { fighter: vi.fn<PictureTaker["fighter"]>(() => Promise.resolve("fighter.png")), relic: vi.fn<PictureTaker["relic"]>(() => Promise.resolve("relic.png")), rest: vi.fn<PictureTaker["rest"]>() };
 /** A place on the page, laid out at a size and wanted for as long as it is said to be. */
 const place = (isWanted: () => boolean, width = 300, height = 200) => ({ isWanted, laidOut: () => Promise.resolve({ width, height }) });
 const wanted = place(() => true);
@@ -91,5 +91,15 @@ describe("pictures of the camp", () => {
     taker.fighter.mockRejectedValueOnce(new Error("no such model"));
     const pictures = new KeptPictures(() => Promise.resolve(taker));
     expect(await Promise.all([pictures.fighter(APART, { recruitId: "rioter" }, false, wanted), pictures.fighter(APART, { recruitId: "hag" }, false, wanted)])).toEqual([null, "fighter.png"]);
+  });
+
+  it("puts away what takes them once no more are wanted, and not between two", async () => {
+    const pictures = new KeptPictures(() => Promise.resolve(taker));
+    const first = pictures.fighter(APART, { recruitId: "rioter" }, false, wanted);
+    const second = pictures.fighter(APART, { recruitId: "hag" }, false, wanted);
+    await first;
+    expect(taker.rest).not.toHaveBeenCalled();
+    await second;
+    await expect.poll(() => taker.rest.mock.calls.length).toBe(1);
   });
 });

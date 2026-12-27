@@ -60,7 +60,7 @@ describe("the camp's pictures made ahead", () => {
   });
 
   it("asks the studio for what the picture is named for", async () => {
-    const taker = { fighter: vi.fn((_look, likeness: Likeness, wounded: boolean) => Promise.resolve(`${whoIsIn(likeness)} ${wounded}`)), relic: vi.fn((_look, lootId: string) => Promise.resolve(lootId)) };
+    const taker = { fighter: vi.fn((_look, likeness: Likeness, wounded: boolean) => Promise.resolve(`${whoIsIn(likeness)} ${wounded}`)), relic: vi.fn((_look, lootId: string) => Promise.resolve(lootId)), rest: () => undefined };
     const take = (name: string) => pictures.find((picture) => picture.name === name)?.take(taker);
     expect(await take("trial/dressed/smooth/hag")).toBe("hag false");
     expect(await take("trial/dressed/smooth/rioter-wounded")).toBe("rioter true");

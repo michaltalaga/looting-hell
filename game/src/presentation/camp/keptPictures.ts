@@ -7,6 +7,8 @@ import type { CampLook, Likeness } from "./road/campLook";
 export interface PictureTaker {
   fighter(look: CampLook, fighter: Likeness, wounded: boolean, room: PictureSize | null): Promise<string | null>;
   relic(look: CampLook, lootId: string, room: PictureSize | null): Promise<string | null>;
+  /** Puts away what it takes them with, as no more are wanted for now. */
+  rest(): void;
 }
 
 /** Takes a portrait of a figure, its head and shoulders, whenever it is told to. */
@@ -76,6 +78,7 @@ export class KeptPictures implements CampPictures {
       console.warn(`No picture could be taken of ${key}`, error);
     } finally {
       this.waiting.delete(key);
+      if (this.waiting.size === 0) void this.taker?.then((taker) => taker.rest(), () => undefined);
     }
     return null;
   }

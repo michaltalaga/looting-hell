@@ -31,14 +31,17 @@ const AT = { x: 3, z: 5, height: 2 };
 let engine: NullEngine;
 let scene: Scene;
 let spot: Mesh;
+let library: ModelLibrary;
+let dress: ConstructorParameters<typeof CampBand>[2];
 let band: CampBand;
 
 beforeEach(() => {
   engine = new NullEngine();
   scene = new Scene(engine);
   spot = CreateGround("spot", { width: SPOT, height: SPOT }, scene);
-  const library = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
-  band = new CampBand(scene, library, { fighters: { body: () => undefined, held: () => undefined }, footSpot: spot });
+  library = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
+  dress = { fighters: { body: () => undefined, held: () => undefined }, footSpot: spot };
+  band = new CampBand(scene, library, dress);
 });
 
 afterEach(() => {
@@ -86,6 +89,21 @@ describe("the band's fighters", () => {
     const { rows: [atStart, atEnd], clips } = await rowsOf({ a: { ...LYING, at: 0 }, b: { ...LYING, at: 1 } }, 5);
     const { start, end } = clips.get(LYING.clip)!;
     expect([atStart, atEnd]).toEqual([start, end]);
+  });
+});
+
+describe("a band held still, to have its picture taken", () => {
+  it("is held as any other is at the start of a pose, with no more of its moves made ready", async () => {
+    const held = { a: { ...POSES.stand, at: 0 } };
+    const { rows: [row], clips } = await rowsOf(held);
+    const [moving, body] = [clips.get(POSES.stand.clip)!, band.poses[0]!.body];
+    expect(row).toBe(moving.start);
+    band = new CampBand(scene, library, dress, null, true);
+    const { rows: [stillRow], clips: stillClips } = await rowsOf(held);
+    const still = stillClips.get(POSES.stand.clip)!;
+    expect(stillRow).toBe(still.start);
+    expect(still.end - still.start).toBeLessThan(moving.end - moving.start);
+    expect(band.poses[0]!.body.rows.read(still.start)).toEqual(body.rows.read(moving.start));
   });
 });
 
