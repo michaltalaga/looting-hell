@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { TacticalContext, TacticalOutcome } from "../../../../src/application/battle/tactics/tacticalCommands";
 import { handleTacticalCommand } from "../../../../src/application/battle/tactics/tacticalCommands";
 import { TacticalSession } from "../../../../src/application/battle/tactics/tacticalSession";
+import type { Board } from "../../../../src/domain/battle/board";
 import { battleAfter } from "../../../../src/domain/battle/applyTacticalEvent";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import { findBattleFighter } from "../../../../src/domain/battle/battleState";
@@ -27,8 +28,16 @@ const WALLED = boardOf({ obstacles: [obstacleOn({ x0: 3, z0: 9, x1: 20, z1: 10 }
 const typesOf = (events: readonly { readonly type: string }[]) => events.map(({ type }) => type);
 const refusal = (outcome: TacticalOutcome) => (outcome.ok ? null : outcome.refusal.code);
 
+/** What is otherwise on a field: its board, who keeps watch with whom, how far the player's weapons reach, and the stops of the round each group walks, by the group's first. */
+interface FieldMore {
+  readonly board?: Board;
+  readonly watches?: readonly (readonly string[])[];
+  readonly range?: number;
+  readonly rounds?: Readonly<Record<string, readonly (readonly [number, number])[]>>;
+}
+
 /** Those of the south walking about freely on a board, and those of the north who keep watch, each group's ids given. */
-function field(own: readonly (readonly [string, number, number])[], guards: readonly (readonly [string, number, number, Point?])[], { board = boardOf(), watches = [guards.map(([id]) => id)], range = 1 } = {}) {
+function field(own: readonly (readonly [string, number, number])[], guards: readonly (readonly [string, number, number, Point?])[], { board = boardOf(), watches = [guards.map(([id]) => id)], range = 1, rounds = {} }: FieldMore = {}) {
   const random = new SeededRandom(4);
   const context = { ...tacticalContext(random, board), random };
   const cell = (x: number, z: number) => context.space.cellAt({ x, z }) as Point;
@@ -36,8 +45,9 @@ function field(own: readonly (readonly [string, number, number])[], guards: read
     ...own.map(([id, x, z]) => fighterOf(id, "south", { at: cell(x, z), facing: NORTH, ...STURDY })),
     ...guards.map(([id, x, z, facing = SOUTH]) => fighterOf(id, "north", { at: cell(x, z), facing, ...STURDY })),
   ];
+  const patrols = watches.flatMap((who) => (rounds[who[0] ?? ""] ? [{ who, stops: rounds[who[0] ?? ""]!.map(([x, z]) => cell(x, z)) }] : []));
   const arms = Object.fromEntries(own.map(([id]) => [id, [weaponOf("Cleaver", range, 3, 4, 2, 4)]]));
-  const state = tacticalOf(fighters, { battle: { ...tacticalOf(fighters).battle, board }, phase: "walking", round: 0, watches, unaware: guards.map(([id]) => id), arms });
+  const state = tacticalOf(fighters, { battle: { ...tacticalOf(fighters).battle, board }, phase: "walking", round: 0, watches, patrols, unaware: guards.map(([id]) => id), arms });
   const bus = new SimpleEventBus<TacticalSessionEvent>();
   const heard: TacticalSessionEvent[] = [];
   bus.subscribe((event) => heard.push(event));
@@ -140,6 +150,75 @@ describe("coming in sight of an enemy", () => {
     until(() => fighter("a").route.length === 0);
     expect(session.state.phase).toBe("walking");
     expect(fighter("a").at).not.toEqual(cell(4, 11));
+  });
+});
+
+describe("guards on their rounds", () => {
+  const ROUND = { x: [[4, 13], [14, 13], [9, 18]] } as const;
+  const stopsAt = ({ context, fighter }: Pick<ReturnType<typeof field>, "context" | "fighter">, id: string, [x, z]: readonly [number, number]) => context.space.distance(fighter(id).at, context.space.cellAt({ x, z }) as Point) <= 1;
+
+  it("go together from stop to stop and round again, stand a while at each, and are never a step of the battle's course", () => {
+    const made = field([["a", 1, 1]], [["x", 4, 13, NORTH], ["y", 5, 13, NORTH]], { rounds: ROUND, board: WALLED });
+    const { session, context, heard, fighter, until } = made;
+    const walks = () => fighter("x").route.length > 0 || fighter("y").route.length > 0;
+    expect(until(walks)).toBe(true);
+    const { clock } = session.state.battle;
+    expect(clock).toBeGreaterThan(3);
+    for (const stop of [ROUND.x[1], ROUND.x[2], ROUND.x[0]]) {
+      expect(until(() => !walks())).toBe(true);
+      for (const id of ["x", "y"]) expect(stopsAt(made, id, stop)).toBe(true);
+      expectCellsOfTheirOwn(session.state, context);
+      const cameAt = session.state.battle.clock;
+      expect(until(walks)).toBe(true);
+      expect(session.state.battle.clock - cameAt).toBeGreaterThan(3);
+    }
+    expect(heard).toEqual([]);
+    expect(session.steps).toHaveLength(1);
+  });
+
+  it("walk slower than the band, and look where they go", () => {
+    const { fighter, session, until } = field([["a", 1, 1]], [["x", 4, 12, NORTH]], { rounds: { x: [[4, 12], [16, 12]] }, board: WALLED });
+    until(() => fighter("x").route.length > 0);
+    session.dispatch({ type: "send", sideId: "south", fighterIds: ["a"], to: { x: 14, z: 1 } });
+    const from = { a: fighter("a").at.x, x: fighter("x").at.x };
+    session.advance(2);
+    expect(fighter("x").at.x - from.x).toBeGreaterThan(1);
+    expect(fighter("x").at.x - from.x).toBeLessThan((fighter("a").at.x - from.a) * 0.8);
+    const { x: along, z: aside } = fighter("x").facing;
+    expect(along).toBeGreaterThan(Math.abs(aside) * 3);
+  });
+
+  it("notice whoever they come upon, and fight from cells of their own", () => {
+    const { session, context, until } = field([["a", 14, 12]], [["x", 4, 12, NORTH], ["y", 4, 14, NORTH]], { rounds: { x: [[4, 12], [16, 12]] } });
+    expect(until(() => session.state.phase === "fighting")).toBe(true);
+    expect(session.state.unaware).toEqual([]);
+    until(() => !session.busy);
+    expectCellsOfTheirOwn(session.state, context);
+    for (const { at } of session.state.battle.fighters) expect(context.space.cellAt(at)).toEqual(at);
+  });
+
+  it("are followed by whoever goes for them from behind, and struck though they walk on", () => {
+    const { session, heard, fighter, until } = field([["a", 1, 10]], [["x", 6, 10, { x: 1, z: 0 }]], { rounds: { x: [[6, 10], [18, 10]] } });
+    until(() => fighter("x").route.length > 0);
+    const from = fighter("x").at.x;
+    session.dispatch({ type: "attack", sideId: "south", fighterIds: ["a"], targetId: "x" });
+    expect(until(() => session.state.phase === "fighting")).toBe(true);
+    expect(fighter("x").at.x).toBeGreaterThan(from + 1);
+    expect(heard).toContainEqual(expect.objectContaining({ type: "fightBegan", cause: { type: "attacked", by: "a", whom: "x" } }));
+  });
+
+  it("stand still while others fight, and go on after it", () => {
+    const { session, cell, fighter, until } = field([["a", 10, 1]], [["z", 10, 11], ["x", 3, 19, NORTH]], { watches: [["z"], ["x"]], rounds: { x: [[3, 19], [15, 19]] } });
+    until(() => fighter("x").route.length > 0);
+    walkIntoTheFight({ session, until }, ["a"], cell(10, 9));
+    until(() => !session.busy);
+    const { at } = fighter("x");
+    session.advance(20);
+    expect(fighter("x").at).toEqual(at);
+    const { state } = session;
+    session["current"] = { ...state, phase: "walking", unaware: ["x"], battle: { ...state.battle, fighters: state.battle.fighters.map((one) => (one.id === "z" ? { ...one, activity: "down", woundsLeft: 0 } : one)) } };
+    expect(until(() => fighter("x").route.length > 0)).toBe(true);
+    expect(session.state.battle.clock - state.battle.clock).toBeGreaterThan(3);
   });
 });
 

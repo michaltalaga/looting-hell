@@ -9,6 +9,7 @@ import type { TacticalState } from "../../../src/domain/battle/tacticalState";
 import type { RandomSource } from "../../../src/domain/ports/randomSource";
 import type { TacticalContext } from "../../../src/application/battle/tactics/tacticalCommands";
 import { BandOnFoot } from "../../../src/rules/battle/freeWalk/bandOnFoot";
+import { WalkingRounds } from "../../../src/rules/battle/freeWalk/walkingRounds";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
 import { StandardTacticalRules } from "../../../src/rules/battle/tactics/standardTacticalRules";
 import { charging, flanking } from "../../../src/rules/battle/tactics/strikeEdges";
@@ -80,5 +81,6 @@ export const USUAL_STRIKE = USUAL_PLAYBACK.strike(BLADE, 1);
 /** The providers of a turn-based battle on an empty board of hexes, its dice given. */
 export function tacticalContext(random: RandomSource, board: Board = boardOf()): TacticalContext {
   const space = new HexSpace(board);
-  return { space, walk: new BandOnFoot(board, space, () => USUAL_PACE), tactics: new StandardTacticalRules(), edges: [flanking, charging], playback: USUAL_PLAYBACK, random };
+  const walk = new BandOnFoot(board, space, () => USUAL_PACE);
+  return { space, walk, duty: new WalkingRounds(walk, () => USUAL_PACE), tactics: new StandardTacticalRules(), edges: [flanking, charging], playback: USUAL_PLAYBACK, random };
 }

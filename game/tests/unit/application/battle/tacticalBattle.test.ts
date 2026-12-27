@@ -18,12 +18,12 @@ import { GUARDED_GROUND } from "../../../../src/rules/battle/tactics/guardedGrou
 import { StandardTacticalRules } from "../../../../src/rules/battle/tactics/standardTacticalRules";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
 import { battleOf, boardOf, fighterOf, tacticalOf, weaponOf } from "../../support/battleFixtures";
-import { begin, FRAME, meet, openedBattle, playOn, settle, unbeatableBand, wholeBand } from "../../support/playedBattle";
+import { begin, FRAME, meet, NOBODY_IN_SIGHT, openedBattle, playOn, settle, unbeatableBand, wholeBand } from "../../support/playedBattle";
 
 /** A frame as slow as a screen drawn on the CPU makes, in seconds. */
 const SLOW_FRAME = 3;
 
-const open = (seed = 2, theme: Theme = LOOTING_HELL) => openedBattle({ theme }, seed);
+const open = (seed = NOBODY_IN_SIGHT, theme: Theme = LOOTING_HELL) => openedBattle({ theme }, seed);
 
 const mine = (battle: TacticalBattle) => battle.state.battle.fighters.filter((one) => one.sideId === "south");
 const theirs = (battle: TacticalBattle) => battle.state.battle.fighters.filter((one) => one.sideId === "north");
@@ -217,14 +217,14 @@ describe("walking about before a fight", () => {
   });
 
   it("stops the band as an enemy comes in sight, says who it is and how to attack them, and looks at them until the player does something", () => {
-    const { battle, view } = open(5);
+    const { battle, view } = open();
     for (let tries = 0; tries < 20 && view.last.newsLine === null; tries += 1) {
       battle.handle({ type: "pointAtCell", at: theirs(battle)[0]?.at as Point });
       for (let passed = 0; passed < 30 && view.last.newsLine === null; passed += FRAME) battle.frame(FRAME);
     }
     const seen = battle.shown.fighters.filter(({ sideId }) => sideId === "north");
     expect(seen.some(({ name }) => view.last.newsLine?.includes(name))).toBe(true);
-    expect(view.last.hint).toContain("haven't noticed");
+    expect(view.last.hint).toContain("they would notice you");
     settle(battle, 2);
     for (let passed = 0; passed < 2; passed += FRAME) battle.frame(FRAME);
     expect(battle.state.phase).toBe("walking");
@@ -234,6 +234,97 @@ describe("walking about before a fight", () => {
     expect(looksAt.filter((id) => mine(battle).some((one) => one.id === id))).toHaveLength(1);
     battle.handle({ type: "pickEverybody" });
     expect(battle.selection.size).toBe(0);
+  });
+});
+
+/** Sends the whole band at the enemy until one of them comes in sight, and lets them come to a stand. */
+function sight(battle: TacticalBattle): void {
+  const inSight = () => battle.shown.fighters.some(({ sideId }) => sideId === "north");
+  for (let tries = 0; tries < 20 && !inSight(); tries += 1) {
+    battle.handle({ type: "pointAtCell", at: theirs(battle)[0]?.at as Point });
+    for (let passed = 0; passed < 30 && !inSight() && battle.bound.length > 0; passed += FRAME) battle.frame(FRAME);
+  }
+  expect(inSight()).toBe(true);
+  for (let passed = 0; passed < 5; passed += FRAME) battle.frame(FRAME);
+  expect(battle.state.phase).toBe("walking");
+}
+
+describe("a guard in sight", () => {
+  const clockOf = (battle: TacticalBattle) => {
+    const { clock } = battle.state.battle;
+    battle.frame(1);
+    return battle.state.battle.clock - clock;
+  };
+
+  it("has time stand still once the band stands, until the player gives an order or has it go on", () => {
+    for (const goesOn of [{ type: "pause", paused: false }, { type: "pointAtCell", at: null }] as const) {
+      const { battle, view } = open();
+      expect(clockOf(battle)).toBeGreaterThan(0);
+      sight(battle);
+      expect(battle.isPaused).toBe(true);
+      expect(clockOf(battle)).toBe(0);
+      expect(view.last.newsLine).toContain("still");
+      // Choosing who goes is no order yet.
+      battle.handle({ type: "chooseFighter", fighterId: mine(battle)[0]?.id as string });
+      expect(clockOf(battle)).toBe(0);
+      const [first] = mine(battle) as [BattleFighter];
+      battle.handle(goesOn.type === "pause" ? goesOn : { type: "pointAtCell", at: { x: first.at.x, z: first.at.z - 2 } });
+      expect(battle.isPaused).toBe(false);
+      expect(clockOf(battle)).toBeGreaterThan(0);
+      expect(view.last.newsLine).not.toContain("still");
+    }
+  });
+
+  it("doesn't stop whoever is on the way to attack one", () => {
+    const { battle } = open();
+    const enemy = theirs(battle)[0] as BattleFighter;
+    battle["deps"].session.dispatch({ type: "attack", sideId: "south", fighterIds: mine(battle).map(({ id }) => id), targetId: enemy.id });
+    for (let passed = 0; passed < 60 && battle.state.phase === "walking"; passed += FRAME) {
+      battle.frame(FRAME);
+      expect(battle.isPaused).toBe(false);
+    }
+    expect(battle.state.phase).toBe("fighting");
+  });
+
+  it("shows the ground they watch, which goes as the ground is looked over, or they are out of sight", () => {
+    const { battle } = open();
+    const watched = () => battle.highlights.watched.seen.length;
+    expect(watched()).toBe(0);
+    sight(battle);
+    expect(watched()).toBeGreaterThan(0);
+    expect(battle.highlights.watched).toBe(battle.highlights.watched);
+    battle.lookOverGround(true);
+    expect(watched()).toBe(0);
+    battle.lookOverGround(false);
+    expect(watched()).toBeGreaterThan(0);
+    const { session } = battle["deps"];
+    session["current"] = { ...session.state, unaware: [] };
+    expect(watched()).toBe(0);
+  });
+
+  it("is marked where they were last seen, which the player is told of, until they are seen again or the battle goes back", () => {
+    const { battle, view } = openedBattle({ goesBack: true }, NOBODY_IN_SIGHT);
+    sight(battle);
+    expect(battle.lastSeenAt).toEqual([]);
+    battle.handle({ type: "pause", paused: false });
+    const seen = theirs(battle).filter(({ id }) => battle.shown.fighters.some((one) => one.id === id));
+    const { session } = battle["deps"];
+    const before = session.state;
+    const away = mine(battle)[0] as BattleFighter;
+    const put = (at: (one: BattleFighter) => Point) => {
+      session["current"] = { ...session.state, battle: { ...session.state.battle, fighters: session.state.battle.fighters.map((one) => (one.sideId === "north" ? { ...one, at: at(one), route: [] } : one)) } };
+      battle.frame(FRAME);
+    };
+    const corner = session.context.space.cells.reduce((best, cell) => (session.context.space.distance(cell, away.at) > session.context.space.distance(best, away.at) ? cell : best));
+    put(() => corner);
+    expect(battle.shown.fighters.some(({ sideId }) => sideId === "north")).toBe(false);
+    expect(battle.lastSeenAt).toHaveLength(seen.length);
+    expect(view.last.hint).toContain("last seen");
+    put((one) => before.battle.fighters.find(({ id }) => id === one.id)?.at as Point);
+    expect(battle.lastSeenAt).toEqual([]);
+    put(() => corner);
+    battle.handle({ type: "goBack", to: 1 });
+    expect(battle.lastSeenAt).toEqual([]);
   });
 });
 
@@ -547,7 +638,7 @@ describe("setting a turn-based battle up", () => {
 
   it("leaves out fighters there is no room for", () => {
     const [first, second] = space.cells as [Point, Point];
-    const state = setUp({ entrance: () => [first], posts: () => [[{ at: second, facing: { x: 0, z: -1 } }]] });
+    const state = setUp({ entrance: () => [first], watches: () => [{ posts: [{ at: second, facing: { x: 0, z: -1 } }], round: [] }] });
     expect(state.battle.fighters.map(({ id }) => id)).toEqual(["a0", "x0"]);
     expect(state.watches).toEqual([["x0"]]);
   });
@@ -592,10 +683,18 @@ describe("the turn-based battle's words", () => {
     expect(tacticalModel({ ...walking, picked: new Set(["a"]) }).hint).toContain("where they are to go");
     const arms = { a: [{ ...weaponOf("Bow", 14, 1, 3, 4, 5), shoots: "arrow" as const }] };
     const sighting = { ...walking, picked: new Set(["a"]), seen: new Set(["x"]), state: tacticalOf([fighterOf("a", "south"), fighterOf("x", "north")], { phase: "walking" }) };
-    expect(tacticalModel(sighting).hint).toContain("haven't noticed");
+    expect(tacticalModel(sighting).hint).toContain("they would notice you");
     expect([sighting, { ...sighting, state: { ...sighting.state, arms } }].map((one) => tacticalModel(one).hint.includes("shoots from afar"))).toEqual([false, true]);
     expect([tacticalModel(walking), tacticalModel({ ...walking, picked: new Set(["a"]) }), seeing].map(({ pickEverybody }) => pickEverybody?.enabled)).toEqual([true, false, undefined]);
     expect([false, true].map((paused) => tacticalModel({ ...walking, paused }).actions.map(({ intent }) => intent))).toEqual([[{ type: "pause", paused: true }], [{ type: "pause", paused: false }]]);
+  });
+
+  it("counts all who are in sight by the time the band stands", () => {
+    const state = tacticalOf([fighterOf("Anna", "south"), fighterOf("Hans", "north"), fighterOf("Jörg", "north")], { phase: "walking" });
+    const news: BattleNews = { type: "sighted", by: "Anna", whom: ["Hans"], ways: [] };
+    const line = (awaitsOrder: boolean) => tacticalModel({ state, sideId: "south", seen: new Set(["Hans", "Jörg"]), picked: new Set<string>(), paused: awaitsOrder, awaitsOrder, busy: false, stepsLeft: 0, kinds: LOOTING_HELL.warbandTypes, notice: null, news }).newsLine;
+    expect(line(false)).toMatch(/^Hans in sight\.$/u);
+    expect(line(true)).toMatch(/^Hans and 1 more in sight\. .*still/u);
   });
 
   it("has a line for each piece of news", () => {
@@ -604,9 +703,8 @@ describe("the turn-based battle's words", () => {
     const cause = { type: "noticed", by: "Hans", whom: "Anna" } as const;
     expect(line({ type: "fightBegan", cause, aware: ["Hans"], places: [] })).toMatch(/Hans.*Anna/u);
     expect(line({ type: "fightBegan", cause: { type: "attacked", by: "Anna", whom: "Hans" }, aware: ["Hans"], places: [] })).toMatch(/Anna.*Hans/u);
-    const ways = [{ fighterId: "Anna", route: [] }];
     expect(line({ type: "sighted", by: "Anna", whom: ["Hans"], ways: [] })).toMatch(/^Hans in sight\.$/u);
-    expect(line({ type: "sighted", by: "Anna", whom: ["Hans", "Jörg"], ways })).toMatch(/Hans and 1 more.*stops/u);
+    expect(line({ type: "sighted", by: "Anna", whom: ["Hans", "Jörg"], ways: [] })).toMatch(/^Hans and 1 more in sight\.$/u);
     expect(line({ type: "joinedFight", cause, aware: ["Hans"] })).not.toContain("more");
     expect(line({ type: "joinedFight", cause, aware: ["Hans", "Jörg"] })).toContain("1 more");
   });

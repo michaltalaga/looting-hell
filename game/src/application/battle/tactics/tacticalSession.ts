@@ -12,6 +12,7 @@ import { Chronicle } from "../../chronicle/chronicle";
 import { atDoors } from "./atDoors";
 import { landBlow } from "./landBlow";
 import { joining, meeting } from "./meeting";
+import { following, goingRound } from "./onTheirRounds";
 import { sighting } from "./sighting";
 import type { TacticalContext, TacticalOutcome } from "./tacticalCommands";
 import { handleTacticalCommand } from "./tacticalCommands";
@@ -93,7 +94,9 @@ export class TacticalSession {
   }
 
   private walkOn(seconds: number): void {
-    this.current = { ...this.current, battle: this.context.walk.advance(this.current.battle, seconds) };
+    // Neither guards on their rounds nor whoever follows them is a step of the chronicle: that notes where all have come to before anything else happens.
+    const going = following(goingRound(this.current, this.context), this.context);
+    this.current = { ...going, battle: this.context.walk.advance(going.battle, seconds, going.unaware) };
     this.lookToDoors();
     const step = meeting(this.current, this.context) ?? sighting(this.current, this.context);
     if (!step) return;

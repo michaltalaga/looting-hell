@@ -1,0 +1,8 @@
+import type { Way } from "../tacticalEvents";
+import type { TacticalState } from "../tacticalState";
+
+/** What those who keep watch do while nobody they know of is there. It decides only where they go and when: whom they notice on the way is the rules'. */
+export interface GuardDuty {
+  /** Who of them sets out at this moment, and their ways. Asked again and again, as time passes. */
+  settingOut(state: TacticalState): readonly Way[];
+}

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { InternalTexture, InternalTextureSource, NullEngine } from "@babylonjs/core";
 import type { Mesh, Scene } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { TacticalHighlights } from "../../../../../src/application/battle/tactics/tacticalBattle";
+import { NOTHING_LIT } from "../../../../../src/application/battle/tactics/tacticalBattle";
 import type { BattleFighter, BattleState } from "../../../../../src/domain/battle/battleState";
 import type { Board } from "../../../../../src/domain/battle/board";
 import type { Point } from "../../../../../src/domain/battle/point";
@@ -33,7 +33,7 @@ const PROPS = [HOUSE, FIRE, LANTERN, ROCK, RIVER];
 const BOARD = boardOf({
   pieces: [{ propId: "house", at: { x: 5, z: 12 }, turn: 1 }, { propId: "fire", at: { x: 10, z: 8 }, turn: 0 }, { propId: "lantern", at: { x: 14, z: 8 }, turn: 0 }, { propId: "rock", at: { x: 16, z: 14 }, turn: 0 }],
 });
-const DARK: TacticalHighlights = { open: [], closed: [], walks: [], targets: [], aims: [], acting: null, pointed: null, hasLines: false };
+const DARK = NOTHING_LIT;
 /** A real pixel fighter, with its picture and its face. */
 const RIOTER = new Uint8Array(readFileSync(fileAt("models/pixel-fighters/mad-megs-mob.rioter.glb")));
 const FILES: Record<string, Uint8Array> = { [modelPath("bodies", "man")]: tinyFigure(), [modelPath("parts", "club")]: tinyPart(), [modelPath("props", "house")]: tinyPart(6), [modelPath("pixel-fighters", "rioter")]: RIOTER };

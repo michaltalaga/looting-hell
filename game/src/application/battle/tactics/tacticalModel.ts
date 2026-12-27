@@ -74,8 +74,12 @@ export interface TacticalSnapshot {
   readonly seen: ReadonlySet<BattleFighterId>;
   /** Those of the player's fighters who go where they point next, while they walk about freely. */
   readonly picked: ReadonlySet<BattleFighterId>;
-  /** Whether the player has stopped time, as they may while nobody fights. */
+  /** Whether time stands still, as it may while nobody fights. */
   readonly paused: boolean;
+  /** Whether time stands still, or is about to, until the player says what to do about whoever has come in sight. */
+  readonly awaitsOrder?: boolean;
+  /** Whether enemies seen before are out of sight now, and the board marks where they were. */
+  readonly lostSight?: boolean;
   /** Whether fighters are still walking or striking. */
   readonly busy: boolean;
   /** Cells the player's fighter acting may still walk. */
@@ -149,8 +153,11 @@ function newsLine(news: BattleNews, snapshot: TacticalSnapshot): string {
       return strikeLine(news, snapshot);
     case "fightBegan":
       return news.cause.type === "noticed" ? `${nameOf(news.cause.by)} has noticed ${nameOf(news.cause.whom)}.` : `${nameOf(news.cause.by)} falls upon ${nameOf(news.cause.whom)}.`;
-    case "sighted":
-      return `${nameOf(news.whom[0] as BattleFighterId)}${news.whom.length > 1 ? ` and ${news.whom.length - 1} more` : ""} in sight.${news.ways.length > 0 ? " Your band stops." : ""}`;
+    case "sighted": {
+      // More of them may have come in sight by the time everybody stands.
+      const others = Math.max(news.whom.length, snapshot.awaitsOrder ? enemiesInSight(snapshot).length : 0) - 1;
+      return `${nameOf(news.whom[0] as BattleFighterId)}${others > 0 ? ` and ${others} more` : ""} in sight.${snapshot.awaitsOrder ? " Time stands still until you give an order." : ""}`;
+    }
     case "joinedFight":
       return `${nameOf(news.cause.by)} has noticed the fight${news.aware.length > 1 ? ` and brings ${news.aware.length - 1} more` : ""}.`;
   }
@@ -230,8 +237,9 @@ function walkingHint(snapshot: TacticalSnapshot): string {
   if (picked.size === 0) return "Click one of your fighters to pick them, or hold Shift and drag a box round several.";
   if (enemiesInSight(snapshot).length > 0) {
     const hasShooter = fightersOf(state, sideId).some((fighter) => isStanding(fighter) && state.arms[fighter.id]?.some(({ shoots }) => shoots));
-    return `They haven't noticed you. Click an enemy to attack: ${hasShooter ? "a shooter picked alone shoots from afar, others strike first only from behind" : "from behind you strike first, from the front they notice you"}.`;
+    return `Inside the red line they would notice you. Click an enemy to attack: ${hasShooter ? "a shooter picked alone shoots from afar, others strike first only from behind" : "from behind you strike first, from the front they notice you"}.`;
   }
+  if (snapshot.lostSight) return "A red light marks where an enemy was last seen. Click where they are to go.";
   return `Click where they are to go,${doorsOf(state.battle.board).length > 0 ? " a door to open" : ""} or an enemy to attack. Shift and drag picks several, Ctrl+A everybody, Tab the next one.`;
 }
 

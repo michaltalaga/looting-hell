@@ -14,8 +14,8 @@ export interface FreeWalk {
   cellAt(battle: BattleState, fighterIds: readonly BattleFighterId[], to: Point): Point | null;
   /** The way each of these goes to the nearest cell that suits them, each to another; those for whom there is none stay. */
   waysWhere(battle: BattleState, fighterIds: readonly BattleFighterId[], suits: (fighter: BattleFighter, cell: Point) => boolean): readonly Way[];
-  /** Lets this much time pass, in seconds: those on their way walk on. */
-  advance(battle: BattleState, seconds: number): BattleState;
+  /** Lets this much time pass, in seconds: those on their way walk on, these of them at a stroll. */
+  advance(battle: BattleState, seconds: number, strolling?: readonly BattleFighterId[]): BattleState;
   /** The cell each of these takes as a fight begins, wherever they were: the nearest that is free, never through a wall, nor next to an enemy they weren't beside already. */
   cellsFor(battle: BattleState, fighterIds: readonly BattleFighterId[]): ReadonlyMap<BattleFighterId, Point>;
 }

@@ -23,9 +23,9 @@ export class Walkers {
     return this.now.get(id);
   }
 
-  /** Everybody on their way goes this many metres on: few, as they look out for each other only between two steps. */
-  goOn(metres: number): void {
-    for (const { id } of [...this.now.values()].filter(isOnTheWay).toSorted(goesFirst)) this.now.set(id, this.movedOn(this.now.get(id) as BattleFighter, metres));
+  /** Everybody on their way goes on, each as many metres as this says: few, as they look out for each other only between two steps. */
+  goOn(metres: (id: string) => number): void {
+    for (const { id } of [...this.now.values()].filter(isOnTheWay).toSorted(goesFirst)) this.now.set(id, this.movedOn(this.now.get(id) as BattleFighter, metres(id)));
   }
 
   private movedOn(before: BattleFighter, metres: number): BattleFighter {

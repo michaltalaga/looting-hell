@@ -3,8 +3,8 @@ import { facingTo } from "../../../domain/battle/battleState";
 import { doorsOf } from "../../../domain/battle/doors";
 import type { Footprint } from "../../../domain/battle/footprint";
 import { areNearer, covers } from "../../../domain/battle/footprint";
-import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
-import type { OpeningPlan, Post } from "../../../domain/battle/ports/openingPlan";
+import type { GridSpace, Walk } from "../../../domain/battle/ports/gridSpace";
+import type { OpeningPlan, Post, Watch } from "../../../domain/battle/ports/openingPlan";
 import type { Point } from "../../../domain/battle/point";
 import { contains } from "../../../domain/battle/point";
 import type { RandomSource } from "../../../domain/ports/randomSource";
@@ -19,14 +19,17 @@ const FROM_THE_ENTRANCE = 12;
 const SHARE_OF_THE_WAY = 1 / 3;
 /** So many places are thrown for each group after the first, and the one furthest from the groups there already is taken. */
 const PLACES_THROWN = 8;
+/** How many stops the round of a group has, the one they begin at among them, and how many steps it is from one to the next, at least and at most. */
+const STOPS = 3;
+const LEG = { least: 6, most: 11 };
 /** How far to either side of the way in a guard may look, in radians, so that each has a back to be come at from. */
 const LOOKS_ASIDE = (70 * Math.PI) / 180;
 
 /**
  * The first side comes in along the south edge, in the strip the board's layout keeps free for it (with the nearest cells
  * added where that holds too few): row by row from the edge, each filled from its middle. The others keep watch in small groups,
- * anywhere further in, the groups well apart, looking more or less to where somebody would come from. Where there are houses to
- * go into, one group is in one of them, looking to its door.
+ * anywhere further in, the groups well apart, looking more or less to where somebody would come from, and walk a round of a few
+ * spots there. Where there are houses to go into, one group stays in one of them, looking to its door.
  */
 export const GUARDED_GROUND: OpeningPlan = {
   entrance(board: Board, space: GridSpace, fighters: number): readonly Point[] {
@@ -38,10 +41,10 @@ export const GUARDED_GROUND: OpeningPlan = {
     return [...inside, ...beyond].slice(0, fighters);
   },
 
-  posts(board: Board, space: GridSpace, entrance: readonly Point[], guards: number, random: RandomSource): readonly (readonly Post[])[] {
+  watches(board: Board, space: GridSpace, entrance: readonly Point[], guards: number, random: RandomSource): readonly Watch[] {
     const wayIn = entrance[0];
     if (!wayIn || guards === 0) return [];
-    const within = space.reachable(wayIn, Infinity, { occupied: () => false, stopsAt: () => false }).map(({ to }) => to);
+    const within = reachableFrom(wayIn, space).map(({ to }) => to);
     const fromEntrance = new Map(within.map((cell) => [cell, Math.min(...entrance.map((other) => space.distance(cell, other)))]));
     const atLeast = Math.max(FROM_THE_ENTRANCE, SHARE_OF_THE_WAY * [...fromEntrance.values()].reduce((furthest, steps) => Math.max(furthest, steps), 0));
     const far = within.filter((cell) => (fromEntrance.get(cell) ?? 0) >= atLeast);
@@ -49,16 +52,36 @@ export const GUARDED_GROUND: OpeningPlan = {
     const places = far.length >= guards ? far : within.slice(-guards);
     const taken: Point[] = [];
     const home = houseKept(board, places, random);
+    const outside = places.filter((place) => !board.floors.some((floor) => covers(floor, place)));
     return groupsOf(guards).map((size, index) => {
       const house = index === 0 ? home : null;
       const middle = house ? pickFrom(random, house.cells) : apartFrom(taken, places, random);
       const cells = cellsAt(space, middle, size, (cell) => (house !== null && !covers(house.floor, cell)) || taken.some((other) => space.sameCell(other, cell)));
       taken.push(...cells);
       const watched = house ? doorTo(board, house.floor, wayIn) : wayIn;
-      return cells.map((at) => ({ at, facing: turned(facingTo(at, watched), (random.next() * 2 - 1) * LOOKS_ASIDE) }));
+      const posts = cells.map((at): Post => ({ at, facing: turned(facingTo(at, watched), (random.next() * 2 - 1) * LOOKS_ASIDE) }));
+      return { posts, round: house ? [] : roundFrom(middle, outside, space, random) };
     });
   },
 };
+
+/** A round that begins at this spot, over others of these, each a short walk from all the rest; none where there is nowhere to go. */
+function roundFrom(first: Point, places: readonly Point[], space: GridSpace, random: RandomSource): readonly Point[] {
+  const stops = [first];
+  let within = places;
+  while (stops.length < STOPS) {
+    const near = new Set(reachableFrom(stops.at(-1) as Point, space, LEG.most).filter(({ steps }) => steps >= LEG.least).map(({ to }) => nameOf(to)));
+    within = within.filter((place) => near.has(nameOf(place)));
+    if (within.length === 0) break;
+    stops.push(pickFrom(random, within));
+  }
+  return stops.length > 1 ? stops : [];
+}
+
+/** Every cell somebody can walk to from here, in at most this many steps. */
+function reachableFrom(from: Point, space: GridSpace, steps = Infinity): readonly Walk[] {
+  return space.reachable(from, steps, { occupied: () => false, stopsAt: () => false });
+}
 
 /** A house somebody keeps watch in: its floor, and the cells on it. */
 interface KeptHouse {
@@ -90,6 +113,8 @@ function apartFrom(taken: readonly Point[], places: readonly Point[], random: Ra
   const gap = (place: Point) => Math.min(...taken.map((other) => metres(place, other)));
   return Array.from({ length: PLACES_THROWN }, () => pickFrom(random, places)).reduce((best, place) => (gap(place) > gap(best) ? place : best));
 }
+
+const nameOf = ({ x, z }: Point): string => `${x} ${z}`;
 
 function turned({ x, z }: Point, by: number): Point {
   return { x: x * Math.cos(by) + z * Math.sin(by), z: z * Math.cos(by) - x * Math.sin(by) };
