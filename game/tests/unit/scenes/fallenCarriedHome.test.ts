@@ -41,7 +41,7 @@ const GO_FAR = 20;
 const BODY = 0.2;
 const LITTER = { wide: 0.32, long: [-1, -0.5, 0, 0.5, 1] } as const;
 const NEAR = 0.05;
-/** Whoever stands further than this from a stretcher's middle has nothing of themselves in its way, in metres. */
+/** Whoever stands further than this from a stretcher's middle has nothing of themselves in its way, in metres, and one of its bearers who has gone so far from where it was set down is about their own business again. */
 const REACH = 2.5;
 /** Somebody drawn this near to where somebody is, is them, in metres. */
 const HERE = 0.05;
@@ -136,7 +136,7 @@ function homecomingOf(warband: (typeof LOOTING_HELL.warbandTypes)[number]) {
           const who = stage.places.find(({ ground }) => Math.hypot(ground.x - at.x, ground.z - at.z) < HERE);
           return !who || isOfIt(who) || who.id === litter.carries ? [] : solidsOfBody(pose, who.id);
         });
-        for (const { ground } of stage.places.filter(isOfIt)) lookAt(`${litter.carries}'s bearer`, ground, BODY, others);
+        for (const { ground } of stage.places.filter((place) => isOfIt(place) && Math.hypot(place.ground.x - litter.at.x, place.ground.z - litter.at.z) < REACH)) lookAt(`${litter.carries}'s bearer`, ground, BODY, others);
         if (litter.held === 1) { for (const edge of edgesOf(litter)) lookAt(`${litter.carries}'s stretcher`, edge, NEAR, others); }
       }
     }

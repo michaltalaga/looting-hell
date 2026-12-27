@@ -28,8 +28,9 @@ export const LOOKS = 10;
 export const APART = 0.25;
 const WAITS = 0.25;
 const LONGEST = 120;
-/** Once their way is clear they may still wait for any of these, in seconds, about as long as a round of steps takes: for the moment when they come to be least in step with others. */
-const HESITATES = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6] as const;
+/** Once their way is clear they may still wait for the moment when they come to be least in step with others: each so much later is tried, for as long as waiting isn't worse than the best one yet, up to a longest, in seconds. */
+const HESITATES = 0.1;
+const LONGEST_HESITATION = 8;
 /** Two are in step while their rounds of steps are less than this share of one apart: the nearer, the more. Whose steps show less than so much is about to stop, or has only just set off, and whoever is further off than this isn't seen with them, in metres. */
 const IN_STEP = 0.2;
 const STEPS_SHOW = 0.5;
@@ -85,7 +86,7 @@ export class Turns {
   /** The turn, or one a moment later, that has them least in step with those already on their way. */
   private outOfStep(turn: Turn, from: number, waits: number, trip: Trip, way: Takes): Turn {
     let [best, least] = [turn, Infinity];
-    for (const longer of HESITATES) {
+    for (let longer = 0; longer <= LONGEST_HESITATION && longer * WAITING < least; longer += HESITATES) {
       const bad = this.going.reduce((sum, other) => sum + stepsAlike(way, turn.setsOff + longer, other.track, other.from) ** LONGER_IS_WORSE, longer * WAITING);
       const later = bad < least ? (longer === 0 ? turn : this.clearTurn(from, waits + longer, trip, way)) : null;
       if (later) [best, least] = [later, bad];

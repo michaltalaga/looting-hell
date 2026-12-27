@@ -8,9 +8,9 @@ const STRETCH = 3;
 const ALIKE = 0.9;
 /** Whoever walks further off than this isn't seen with them, in metres. */
 const NEAR = 5;
-/** People who walk each in their own way come to be in step now and then. Those who are for more than this share of their way together march, unless that ends within a second. */
+/** People who walk each in their own way come to be in step now and then. Those who are for more than this share of their way together march, unless that is over within two rounds of steps, as when they only pass each other, in seconds. */
 const MARCHES = 0.5;
-const SHORTEST = 1;
+const SHORTEST = 2;
 
 /** How many looks two walked beside each other for, and in how many of them they were in step. */
 interface Pair {
@@ -57,15 +57,15 @@ export class Marching {
 
   /** Those who walked beside each other for long enough to tell. */
   get walkedTogether(): readonly string[] {
-    return this.long.map(([name]) => name);
+    return [...this.pairs].flatMap(([name, { together }]) => (this.isLong(together) ? [name] : []));
   }
 
   get all(): readonly string[] {
-    return this.long.flatMap(([name, { together, inStep }]) => (inStep / together > MARCHES ? [`${name} march for ${Math.round((100 * inStep) / together)}% of their way`] : []));
+    return [...this.pairs].flatMap(([name, { together, inStep }]) => (this.isLong(inStep) && inStep / together > MARCHES ? [`${name} march for ${Math.round((100 * inStep) / together)}% of their way`] : []));
   }
 
-  private get long(): readonly (readonly [string, Pair])[] {
-    return [...this.pairs].filter(([, { together }]) => together >= SHORTEST * this.aSecond);
+  private isLong(looks: number): boolean {
+    return looks >= SHORTEST * this.aSecond;
   }
 }
 

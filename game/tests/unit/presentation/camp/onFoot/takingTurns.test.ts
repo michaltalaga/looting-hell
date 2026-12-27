@@ -46,6 +46,24 @@ describe("taking turns on the way", () => {
     expect(alike.length).toBeLessThan(seconds.length / 4);
   });
 
+  it("has whoever could only set off at once in step with somebody, or else once something has come by, let that come by first", () => {
+    const [first, second] = [stepping(goes("a", [0, 0], [0, 12])), stepping(goes("b", [3, 0], [3, 12]))];
+    const together = 2 / 1.2;
+    // It stands right where the second one sets off, from just after they would be gone until a second and a half later.
+    const comesBy = Array.from({ length: 20 }, (_, look) => (look < 5 ? { x: 9, z: 0 } : { x: 3, z: 0 }));
+    const setsOffBeside = (others: readonly Trip[]) => {
+      const turns = new Turns();
+      for (const other of others) turns.after(0, other);
+      turns.giveWayTo("cart", [comesBy], CART, together);
+      return turns.after(together, second).setsOff - together;
+    };
+    expect(setsOffBeside([])).toBe(0);
+    const later = setsOffBeside([first]);
+    expect(later).toBeGreaterThan(comesBy.length / LOOKS - 0.5);
+    const off = (later * 1.2) % 1;
+    expect(Math.min(off, 1 - off)).toBeGreaterThan(0.1);
+  });
+
   it("has one wait on their feet until their way is clear", () => {
     const turns = new Turns();
     turns.after(0, goes("a", [0, 0], [6, 0]));
