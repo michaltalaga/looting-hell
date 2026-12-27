@@ -132,11 +132,10 @@ function passTurn(): string {
 }
 
 async function untilReady(): Promise<void> {
-  for (let tries = 0; tries < 10 && root.querySelector(".tactics")?.getAttribute("data-state") !== "ready"; tries += 1) {
+  await expect.poll(() => {
     screen.frame(0.016);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  }
-  expect(root.querySelector(".tactics")?.getAttribute("data-state")).toBe("ready");
+    return root.querySelector(".tactics")?.getAttribute("data-state");
+  }).toBe("ready");
 }
 
 describe("the hex battle's screen", () => {

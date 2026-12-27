@@ -15,7 +15,8 @@ import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
 import { deckAt, inStream, layRoad } from "../../../src/presentation/camp/road/roadPlan";
 import { Whereabouts } from "../../../src/presentation/camp/road/whereabouts";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { building, fighter, settle } from "../presentation/camp/campFixtures";
+import { building, fighter } from "../presentation/camp/campFixtures";
+import { arrived } from "../support/arrived";
 import type { Solid } from "../support/campSolids";
 import { solidsOf, solidsOfBody } from "../support/campSolids";
 import { Slides } from "../support/slides";
@@ -102,7 +103,8 @@ function homecomingOf(warband: (typeof LOOTING_HELL.warbandTypes)[number]) {
     stage.settle(model, false);
     stage.bury(look);
     const brought = [...model.dead, ...model.band].filter(({ id }) => stage.isCarried(id));
-    const isLoading = () => {
+    const isLoading = async () => {
+      await arrived(library);
       stage.update(0, 1, false);
       return stage.loading;
     };
@@ -117,7 +119,7 @@ function homecomingOf(warband: (typeof LOOTING_HELL.warbandTypes)[number]) {
     };
     for (let now = 0; now < LONG && (brought.some(({ id }) => stage.isCarried(id)) || !isAsItShould(stage)); now += LOOK) {
       // The moves of whoever carries are made ready meanwhile.
-      await settle();
+      await arrived(library);
       shown.mockClear();
       stage.update(LOOK, 1, true);
       const [cast = [], litters = []] = shown.mock.lastCall ?? [];
