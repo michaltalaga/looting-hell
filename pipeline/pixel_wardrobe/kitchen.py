@@ -1,32 +1,6 @@
-"""The things that Mad Meg's band holds, clear from near: worn metal in a few tones, rivets, grain in the wood, and blood that has run.
-Whatever isn't here is held as for a battle, as in `tools.py`, whose places in the hand these keep."""
+"""The kitchen things that Mad Meg's band fights with: worn metal in a few tones, rivets, grain in the wood, and blood that has run."""
 import numpy as np
-from tools import BLACK, BLOOD, BRASS, DARK_IRON, EDGE, GRIP, IRON, POLE, RUST, SHINE, STEEL, WOOD, Part, plate, round_thing
-
-WORN, DRIED, GRAIN, PATINA, SOOT, BROTH = "#9a9ca1", "#5c0d10", "#7a5029", "#6f6a35", "#262328", "#7a5a2c"
-PROUD = 0.002
-"""How far what lies on a thing stands out of it, in metres."""
-
-
-def rivets(colour: str, wide: float, *places: tuple[float, float], half: float) -> list[Part]:
-    """Rivets driven through a flat thing, each place given ahead and along the grip."""
-    return [round_thing(colour, (0, along, ahead), "x", [(-half, wide), (half, wide)], 6) for ahead, along in places]
-
-
-def drops(colour: str, half: float, *each: tuple[float, float, float, float]) -> list[Part]:
-    """Blood that has run along a blade towards the grip: where each drop began, ahead and along, how far it came, and how wide it is."""
-    return [plate(colour, [(ahead - wide, along), (ahead - 0.6 * wide, along - far), (ahead, along - far - wide), (ahead + 0.6 * wide, along - far), (ahead + wide, along)], half) for ahead, along, far, wide in each]
-
-
-def staves(colour: str, middle: tuple[float, float, float], radius: float, *each: tuple[float, float, float]) -> list[Part]:
-    """Lines of grain along a round thing that lies across the grip, each at this turn round it, in degrees, from here to there."""
-    found = []
-    for turn, start, end in each:
-        way, aside = np.array([np.cos(np.radians(turn)), np.sin(np.radians(turn)), 0]), np.array([-np.sin(np.radians(turn)), np.cos(np.radians(turn)), 0])
-        corners = [np.array(middle) + way * (radius + rise) + aside * 0.006 * side + np.array([0, 0, far]) for rise in (-0.012, PROUD) for side, far in ((-1, start), (1, start), (1, end), (-1, end))]
-        found.append((colour, np.array(corners), np.array([(0, 2, 1), (0, 3, 2), (4, 5, 6), (4, 6, 7), *(face for a, b in ((0, 1), (1, 2), (2, 3), (3, 0)) for face in ((a, b, b + 4), (a, b + 4, a + 4)))])))
-    return found
-
+from tools import BLACK, BLOOD, BRASS, BROTH, DARK_IRON, DRIED, EDGE, GRAIN, GRIP, IRON, PATINA, POLE, PROUD, RUST, SHINE, SOOT, STEEL, WOOD, WORN, Part, drops, plate, rivets, round_thing, staves
 
 def cleaver() -> list[Part]:
     """A butcher's: a hole to hang it by, an edge ground bright and bitten, rust along the back."""
@@ -123,6 +97,3 @@ def handbell() -> list[Part]:
         round_thing(IRON, (0, 0, 0), "y", [(0.240, 0.012), (0.262, 0.012)], 6),
         round_thing(WORN, (0, 0, 0), "y", [(0.256, 0.020), (0.268, 0.032), (0.286, 0.032), (0.296, 0.018)], 8),
     ]
-
-
-CLEAR_TOOLS = {"cleaver": cleaver, "knife": knife, "mallet": mallet, "ladle": ladle, "frying-pan": frying_pan, "handbell": handbell}

@@ -1,10 +1,119 @@
-"""Heads for pixel art: large, with one thing about each that tells it apart at a glance. They are sculpted along the head's
-own axes from its joint: to its left, up, and ahead."""
+"""People's heads for pixel art, clear from near: a face with a jaw, a chin, cheekbones, lips and eyes set in shade, young or old, a
+woman's or a man's. Heads are sculpted along the head's own axes from its joint: to its left, up, and ahead."""
+from dataclasses import dataclass, replace
+
+from by_hand import line
 from forms import Form, ball, both, limb, placed
-from paints import BLOOD, BONE, EMBER, FUR, HAIR, HORN, INSIDE, SKIN, SKIN_DARK, WOUND
+from paints import EMBER, FLAME, HAIR, INSIDE, SKIN, SKIN_DARK, WOUND
 from stand import HEAD_SIZE, Face, Mark, Sculpted, Stand
 
 HEAD = "head"
+EYE_WHITE, EYE_INK, IRIS = "#d8c8ac", "#0e0706", "#6b7a5c"
+FLESH = (SKIN, SKIN_DARK)
+"""What of a face its lines and shades are drawn on."""
+
+
+@dataclass(frozen=True)
+class Features:
+    """What tells one face from another, in metres along the head's axes."""
+
+    jaw: tuple[float, float]
+    """Half the width of the jaw at its corners, and how high they are."""
+    chin: tuple[float, float, float]
+    """Half its width, how low it is, and how far out."""
+    cheeks: tuple[float, float]
+    """How round they are, and how high."""
+    nose: tuple[float, float, float]
+    """How far out its tip is, how low, and how thick."""
+    lips: tuple[float, float]
+    """How full they are, and half the width of the mouth."""
+    brows: tuple[float, float]
+    """How thick they are, and how high."""
+    ridge: float
+    """How far the bone over the eyes stands out."""
+    eyes: tuple[float, float]
+    """How large each is."""
+
+
+YOUNG_WOMAN = Features((0.050, 0.012), (0.023, -0.024, 0.101), (0.034, 0.078), (0.139, 0.069, 0.0145), (0.0090, 0.031), (0.0070, 0.147), 0.0, (0.036, 0.021))
+OLD_WOMAN = replace(YOUNG_WOMAN, cheeks=(0.026, 0.078), nose=(0.152, 0.060, 0.0185), lips=(0.0050, 0.031))
+YOUNG_MAN = Features((0.066, 0.000), (0.034, -0.033, 0.100), (0.022, 0.086), (0.152, 0.061, 0.0180), (0.0050, 0.035), (0.0105, 0.142), 0.016, (0.033, 0.017))
+OLD_MAN = replace(YOUNG_MAN, jaw=(0.060, 0.004), cheeks=(0.018, 0.088), nose=(0.163, 0.053, 0.0205), lips=(0.0035, 0.033))
+
+
+def features(stand: Stand, old: bool) -> Features:
+    return (OLD_WOMAN if old else YOUNG_WOMAN) if stand.woman else (OLD_MAN if old else YOUNG_MAN)
+
+
+def face(stand: Stand, old: bool = False, scarred: bool = False) -> Sculpted:
+    """A bare head, its mood hard: brows drawn down over eyes in shade, and a shut mouth."""
+    has = features(stand, old)
+    (out, low, thick), (jaw, corner), (wide, under, ahead), (round_, cheek) = has.nose, has.jaw, has.chin, has.cheeks
+    full, mouth = has.lips
+    drawn, brow = has.brows
+    # The old go bald under a coif: their brows are bare skin in shade.
+    brows = {"tone": -2} if old and not any(name.startswith(("hair", "beard")) for name in stand.worn) else {}
+    clay = [
+        ball((0, 0.160, -0.022), (0.106, 0.110, 0.128), HEAD, SKIN),
+        ball((0, 0.108, 0.038), (0.084, 0.072, 0.080), HEAD, SKIN, melt=0.03),
+        *both(ball((0.050, cheek, 0.066), (0.036, round_, 0.040), HEAD, SKIN, melt=0.035)),
+        limb([(-jaw - 0.020, corner + 0.050, 0.000), (-jaw, corner, 0.044), (0, under + 0.008, ahead - 0.015), (jaw, corner, 0.044), (jaw + 0.020, corner + 0.050, 0.000)], [0.022, 0.024, 0.026, 0.024, 0.022], HEAD, SKIN, melt=0.032),
+        ball((0, 0.024, 0.066), (0.050, 0.040, 0.050), HEAD, SKIN, melt=0.025),
+        ball((0, under, ahead), (wide, 0.018, 0.020), HEAD, SKIN, melt=0.014),
+        limb([(0, 0.124, 0.110), (0, low + 0.012, out), (0, low, out - 0.012)], [0.0105, thick, thick - 0.002], HEAD, SKIN, melt=0.010),
+        *both(ball((0.013, low + 0.001, out - 0.014), (0.009, 0.009, 0.012), HEAD, SKIN, melt=0.004), ball((0.104, 0.095, -0.014), (0.018, 0.034, 0.024), HEAD, SKIN)),
+        ball((0, 0.029, 0.106), (0.026, 0.017, 0.015), HEAD, SKIN, melt=0.010),
+        *([limb([(-0.074, brow + 0.002, 0.082), (-0.036, brow - 0.004, 0.108), (0, brow - 0.006, 0.112), (0.036, brow - 0.004, 0.108), (0.074, brow + 0.002, 0.082)], [has.ridge * 0.8, has.ridge, has.ridge * 0.9, has.ridge, has.ridge * 0.8], HEAD, SKIN, melt=0.016)] if has.ridge else []),
+        *(both(ball((0.045, 0.004, 0.056), (0.022, 0.026, 0.030), HEAD, SKIN, melt=0.02)) if old and stand.woman else []),
+    ]
+    marks = [
+        *([] if stand.woman else rough(old)),
+        *both_marks(Mark(ball((0.043, 0.110, 0.115), (0.031, 0.020, 0.050), HEAD, INSIDE), FLESH, tone=-1), Mark(ball((0.045, 0.092, 0.115), (0.022, 0.006, 0.050), HEAD, INSIDE), FLESH, tone=-1)),
+        *both_marks(Mark(limb([(0.014, brow - 0.016, 0.115), (0.048, brow, 0.110), (0.080, brow - 0.009, 0.085)], [(0.040, 0.93 * drawn), (0.040, drawn), (0.040, 0.64 * drawn)], HEAD, HAIR, wide=(0, 0, 1)), FLESH, **brows)),
+        *both_marks(Mark(ball((0.010, low - 0.012, out - 0.008), (0.006, 0.0055, 0.020), HEAD, INSIDE), FLESH, tone=-3)),
+        Mark(ball((0, 0.036, 0.120), (0.68 * mouth, full * 0.85, 0.040), HEAD, SKIN_DARK), FLESH),
+        Mark(ball((0, 0.021, 0.120), (0.61 * mouth, full, 0.040), HEAD, SKIN_DARK), FLESH),
+        Mark(limb([(-mouth, 0.0245, 0.110), (-0.45 * mouth, 0.0295, 0.118), (0, 0.0285, 0.120), (0.45 * mouth, 0.0295, 0.118), (mouth, 0.0245, 0.110)], [(0.030, 0.0044), (0.030, 0.0060), (0.030, 0.0060), (0.030, 0.0060), (0.030, 0.0044)], HEAD, INSIDE, wide=(0, 0, 1)), FLESH),
+        *(wrinkles() if old else []),
+        *(scar() if scarred else []),
+    ]
+    return Sculpted(set_on(stand, clay), on_head(stand, marks), Face((0.043, 0.109, 0.103 if stand.woman else 0.110), has.eyes, EYE_INK, EYE_WHITE, IRIS))
+
+
+def rough(old: bool) -> list[Mark]:
+    """A man's face: hollow under the cheekbones, and, but for the old, unshaven round the mouth and along the jaw."""
+    stubble = Mark(ball((0, -0.012, 0.075), (0.120, 0.058, 0.090), HEAD, INSIDE), FLESH, tone=-1)
+    return [] if old else [*hollow_cheeks(), stubble]
+
+
+def hollow_cheeks() -> list[Mark]:
+    """A shade under each cheekbone, from the ear towards the mouth."""
+    return both_marks(line([(0.092, 0.070, 0.050), (0.074, 0.054, 0.080), (0.058, 0.036, 0.096)], 0.0085, HEAD, -1, FLESH))
+
+
+def wrinkles() -> list[Mark]:
+    """An old face's lines: across the brow, from the nose round the mouth, beside the eyes, and cheeks fallen in."""
+    lines = [
+        *both_marks(line([(0.024, 0.066, 0.125), (0.036, 0.042, 0.115), (0.036, 0.016, 0.105)], 0.006, HEAD, -1, FLESH), line([(0.080, 0.112, 0.085), (0.094, 0.118, 0.060)], 0.005, HEAD, -1, FLESH)),
+        line([(-0.050, 0.178, 0.095), (0, 0.170, 0.115), (0.050, 0.178, 0.095)], 0.006, HEAD, -1, FLESH),
+        line([(-0.042, 0.198, 0.090), (0, 0.191, 0.110), (0.042, 0.198, 0.090)], 0.006, HEAD, -1, FLESH),
+    ]
+    return [*lines, *hollow_cheeks()]
+
+
+def third_eye(stand: Stand) -> Sculpted:
+    """An eye open upright in the middle of the forehead, swollen round it, a black slit in its glow."""
+    lids = [ball((side * 0.021, 0.196, 0.098), (0.013, 0.040, 0.020), HEAD, SKIN, melt=0.012) for side in (-1, 1)]
+    almond = lambda wide, high, paint: ball((0, 0.196, 0.110), (wide, high, 0.060), HEAD, paint)
+    marks = [Mark(almond(0.034, 0.044, INSIDE), FLESH, tone=-2), Mark(almond(0.023, 0.035, INSIDE), FLESH), Mark(almond(0.017, 0.028, FLAME), (INSIDE,)), Mark(almond(0.011, 0.017, EMBER), (FLAME,)), Mark(almond(0.0045, 0.015, INSIDE), (EMBER, FLAME))]
+    return Sculpted(set_on(stand, lids), on_head(stand, marks))
+
+
+def scar() -> list[Mark]:
+    """A cut from the brow over the left eye down the cheek, sewn up with thick thread."""
+    cut = [(0.034, 0.225, 0.085), (0.044, 0.150, 0.110), (0.052, 0.080, 0.110), (0.058, 0.020, 0.090)]
+    stitches = [limb([(x - 0.013, up + 0.003, ahead), (x + 0.013, up - 0.003, ahead)], [0.0032, 0.0032], HEAD, INSIDE) for x, up, ahead in ((0.036, 0.205, 0.095), (0.041, 0.175, 0.105), (0.054, 0.066, 0.110), (0.057, 0.036, 0.100))]
+    return [Mark(limb(cut, [(0.030, 0.0070)] * 4, HEAD, WOUND, wide=(0, 0, 1)), FLESH), *(Mark(form, (*FLESH, WOUND)) for form in stitches)]
 
 
 def set_on(stand: Stand, forms: list[Form]) -> list[Form]:
@@ -12,100 +121,11 @@ def set_on(stand: Stand, forms: list[Form]) -> list[Form]:
     return [placed(form, stand.head_at, HEAD_SIZE, stand.head_axes) for form in forms]
 
 
-def human(stand: Stand, old: bool = False, scarred: bool = False) -> Sculpted:
-    """A person's bare head: brow, cheeks, nose and jaw in few planes, with brows and a mouth that show."""
-    jaw = 0.052 if old else 0.066
-    clay = [
-        ball((0, 0.150, -0.020), (0.112, 0.122, 0.135), HEAD, SKIN),
-        ball((0, 0.080, 0.030), (0.092, 0.095, 0.095), HEAD, SKIN, melt=0.05),
-        ball((0, 0.008, 0.060), (jaw, 0.045, 0.062), HEAD, SKIN, melt=0.04),
-        limb([(0, 0.125, 0.118), (0, 0.066, 0.165 if old else 0.152)], [0.017, 0.026 if old else 0.023], HEAD, SKIN, melt=0.012),
-        limb([(-0.075, 0.138, 0.090), (0, 0.140, 0.122), (0.075, 0.138, 0.090)], [0.016, 0.018, 0.016], HEAD, SKIN, melt=0.02),
-        *both(ball((0.112, 0.095, -0.010), (0.022, 0.040, 0.028), HEAD, SKIN), *([ball((0.055, 0.030, 0.075), (0.028, 0.034, 0.035), HEAD, SKIN, melt=0.02)] if old else [])),
-    ]
-    marks = [
-        *both(limb([(0.018, 0.142, 0.130), (0.084, 0.160, 0.110)], [0.014, 0.012], HEAD, HAIR)),
-        ball((0, 0.022, 0.130), (0.038, 0.012, 0.060), HEAD, INSIDE),
-        *(both(ball((0.066, 0.045, 0.110), (0.020, 0.040, 0.050), HEAD, SKIN_DARK)) if old else []),
-    ]
-    if scarred:
-        marks.append(limb([(0.050, 0.225, 0.090), (0.074, 0.120, 0.110), (0.050, 0.005, 0.110)], [0.015, 0.015, 0.015], HEAD, WOUND))
-    return Sculpted(set_on(stand, clay), [Mark(form, (SKIN, SKIN_DARK)) for form in set_on(stand, marks)], Face((0.044, 0.110, 0.125), (0.026, 0.030), "#0e0706"))
+def on_head(stand: Stand, marks: list[Mark]) -> list[Mark]:
+    """Marks made along the head's axes, where the figure's head is."""
+    return [replace(mark, form=form) for mark, form in zip(marks, set_on(stand, [mark.form for mark in marks]))]
 
 
-def skull(stand: Stand) -> Sculpted:
-    """A bare skull: a great white dome, cheekbones, and a jaw of teeth."""
-    clay = [
-        ball((0, 0.150, -0.015), (0.115, 0.122, 0.135), HEAD, BONE),
-        limb([(-0.085, 0.082, 0.060), (0, 0.090, 0.110), (0.085, 0.082, 0.060)], [0.026, 0.030, 0.026], HEAD, BONE, melt=0.03),
-        ball((0, 0.045, 0.075), (0.058, 0.050, 0.060), HEAD, BONE, melt=0.03),
-        ball((0, -0.010, 0.070), (0.062, 0.030, 0.058), HEAD, BONE),
-    ]
-    marks = [
-        *both(ball((0.050, 0.112, 0.120), (0.036, 0.034, 0.070), HEAD, INSIDE), ball((0.082, 0.035, 0.080), (0.026, 0.030, 0.050), HEAD, INSIDE)),
-        ball((0, 0.066, 0.150), (0.016, 0.022, 0.050), HEAD, INSIDE),
-        ball((0, 0.016, 0.130), (0.060, 0.008, 0.080), HEAD, INSIDE),
-        *both(ball((0.018, 0.018, 0.130), (0.006, 0.026, 0.050), HEAD, INSIDE)),
-    ]
-    return Sculpted(set_on(stand, clay), [Mark(form, (BONE,)) for form in set_on(stand, marks)], Face((0.050, 0.112, 0.128), (0.028, 0.028), "#d8401c"))
-
-
-def pig(stand: Stand, scarred: bool = False) -> Sculpted:
-    """A butchered pig's head: a long snout with its raw flat end, tusks, ears like torn leaves, small eyes deep under a scowl."""
-    clay = [
-        ball((0, 0.13, -0.02), (0.135, 0.135, 0.15), HEAD, SKIN),
-        ball((0, 0.04, 0.0), (0.15, 0.095, 0.13), HEAD, SKIN, melt=0.05),
-        limb([(0, 0.085, 0.06), (0, 0.065, 0.235)], [(0.095, 0.085), (0.078, 0.066)], HEAD, SKIN, melt=0.04),
-        ball((0, 0.068, 0.245), (0.088, 0.074, 0.028), HEAD, SKIN_DARK),
-        *both(
-            limb([(0.02, 0.165, 0.125), (0.10, 0.205, 0.075)], [0.03, 0.028], HEAD, SKIN_DARK, melt=0.01),
-            limb([(0.085, 0.205, -0.03), (0.175, 0.250, 0.0), (0.245, 0.165, 0.055)], [(0.026, 0.055), (0.026, 0.070), (0.010, 0.016)], HEAD, SKIN, wide=(0.35, 0.75, 0.35)),
-            limb([(0.072, 0.02, 0.20), (0.105, 0.045, 0.225), (0.10, 0.095, 0.235)], [0.022, 0.019, 0.009], HEAD, BONE),
-        ),
-    ]
-    marks = [
-        Mark(ball((0, 0.0, 0.16), (0.10, 0.028, 0.16), HEAD, BLOOD), (SKIN, SKIN_DARK)),
-        *(Mark(form, (SKIN, SKIN_DARK)) for form in both(ball((0.066, 0.140, 0.14), (0.040, 0.034, 0.07), HEAD, INSIDE), ball((0.036, 0.072, 0.28), (0.022, 0.030, 0.03), HEAD, INSIDE))),
-        *(Mark(form, (SKIN,)) for form in both(ball((0.20, 0.20, 0.09), (0.060, 0.065, 0.065), HEAD, SKIN_DARK))),
-        Mark(ball((-0.25, 0.16, 0.05), (0.04, 0.05, 0.08), HEAD, BLOOD), (SKIN, SKIN_DARK)),
-        *(Mark(ball((x, -0.045, 0.05), (0.045, high, 0.2), HEAD, BLOOD), (SKIN,)) for x, high in ((-0.08, 0.05), (0.0, 0.08), (0.09, 0.045))),
-    ]
-    if scarred:
-        marks.append(Mark(limb([(0.060, 0.260, 0.060), (0.100, 0.130, 0.120), (0.085, 0.010, 0.130)], [0.018, 0.018, 0.018], HEAD, WOUND), (SKIN, SKIN_DARK)))
-    return Sculpted(set_on(stand, clay), [Mark(set_on(stand, [mark.form])[0], mark.on) for mark in marks], Face((0.062, 0.138, 0.13), (0.028, 0.028), "#f2c14a"))
-
-
-def goat(stand: Stand, scarred: bool = False) -> Sculpted:
-    """A goat's head: a long face hanging to a blunt muzzle, ears straight out, a beard, and tall horns swept back."""
-    clay = [
-        ball((0, 0.140, -0.015), (0.108, 0.115, 0.130), HEAD, FUR),
-        limb([(0, 0.130, 0.070), (0, 0.060, 0.150), (0, 0.005, 0.195)], [(0.086, 0.076), (0.066, 0.060), (0.056, 0.048)], HEAD, FUR, melt=0.04),
-        limb([(0, -0.030, 0.150), (0, -0.090, 0.150), (0, -0.150, 0.125)], [0.036, 0.034, 0.008], HEAD, FUR),
-        limb([(0, 0.060, -0.010), (0, -0.085, 0.000)], [0.108, 0.118], HEAD, FUR, melt=0.04),
-        *both(
-            limb([(0.085, 0.150, -0.020), (0.165, 0.150, 0.000), (0.245, 0.115, 0.010)], [(0.020, 0.030), (0.020, 0.044), (0.008, 0.014)], HEAD, FUR, wide=(0, 0.3, 1)),
-            limb([(0.045, 0.225, 0.020), (0.065, 0.330, 0.000), (0.110, 0.430, -0.060), (0.170, 0.480, -0.140)], [0.036, 0.034, 0.026, 0.008], HEAD, HORN),
-        ),
-    ]
-    marks = [
-        ball((0, 0.000, 0.235), (0.050, 0.030, 0.035), HEAD, INSIDE),
-        ball((0, -0.028, 0.190), (0.075, 0.009, 0.060), HEAD, INSIDE),
-        *both(ball((0.070, 0.130, 0.095), (0.030, 0.030, 0.050), HEAD, INSIDE), ball((0.180, 0.135, 0.050), (0.055, 0.022, 0.045), HEAD, SKIN_DARK)),
-    ]
-    if scarred:
-        marks.append(limb([(0.060, 0.235, 0.070), (0.085, 0.130, 0.090), (0.050, 0.020, 0.165)], [0.017, 0.017, 0.015], HEAD, WOUND))
-    rings = both(*(ball(at, (0.060, 0.010, 0.060), HEAD, INSIDE) for at in ((0.055, 0.285, 0.010), (0.080, 0.365, -0.015), (0.115, 0.430, -0.060))))
-    return Sculpted(set_on(stand, clay), [*(Mark(form, (FUR,)) for form in set_on(stand, marks)), *(Mark(form, (HORN,)) for form in set_on(stand, rings))], Face((0.066, 0.130, 0.105), (0.028, 0.024), "#f0b23a"))
-
-
-def horns(stand: Stand) -> Sculpted:
-    """A ram's horns: up out of the brow, round behind the ears and forward to a point."""
-    horn = limb([(0.062, 0.215, 0.050), (0.115, 0.300, 0.020), (0.185, 0.290, -0.040), (0.205, 0.190, -0.050), (0.180, 0.125, 0.030)], [0.036, 0.036, 0.034, 0.028, 0.008], HEAD, HORN)
-    rings = [ball(at, (0.013, 0.060, 0.060), HEAD, INSIDE) for at in ((0.110, 0.290, 0.020), (0.160, 0.305, -0.015))]
-    return Sculpted(set_on(stand, both(horn)), [Mark(form, (HORN,)) for form in set_on(stand, both(*rings))])
-
-
-def third_eye(stand: Stand) -> Sculpted:
-    """A burning eye open in the middle of the forehead, in a black slit."""
-    slit, eye = ball((0, 0.205, 0.110), (0.030, 0.036, 0.060), HEAD, INSIDE), ball((0, 0.205, 0.110), (0.016, 0.026, 0.060), HEAD, EMBER)
-    return Sculpted([], [Mark(form, on) for form, on in zip(set_on(stand, [slit, eye]), ((SKIN,), (INSIDE,)))])
+def both_marks(*marks: Mark) -> list[Mark]:
+    """Each mark, made on the left, on both sides."""
+    return [replace(mark, form=form) for mark in marks for form in both(mark.form)]

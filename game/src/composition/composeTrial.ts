@@ -33,7 +33,7 @@ import type { ComposedTactics } from "./composeTactics";
 import { composeTactics } from "./composeTactics";
 import { GAME_LOOKS } from "./gameLooks";
 import { lookPicture } from "./lookPictures";
-import { DRAWN_SQUARES, pixelStyleId } from "./pixelSizes";
+import { DRAWN_SQUARES } from "./pixelSizes";
 import { TRIAL_FIGURES } from "./trialFigures";
 
 /** How many fighters a side may bring: its dressed figures and hell's creatures once, or every figure there is, as many as two whole bands would. */
@@ -89,8 +89,6 @@ const drawnInHell = (light: HellLight): Setting3D => adriftInHell({ ...light, gr
 
 /** What each of the game's looks draws the figures on trial as, by its id. */
 const FIGURES_IN: ReadonlyMap<string, TrialFigures> = new Map(GAME_LOOKS.map(({ id, figures }) => [id, TRIAL_FIGURES[figures]]));
-/** The game's looks in pixel art with figures of their own, each by the look here that draws in such pixels: that one is offered once more with those figures. */
-const WITH_OTHER_FIGURES = GAME_LOOKS.flatMap((look) => (look.manner === "pixel art" && look.figures !== "pixel" ? [{ ...look, drawnAs: pixelStyleId(look.squares) }] : []));
 
 /** The trial's looks in each mood, the same ones in both, all opening on the same view and keeping it from one to another. In the grim one, the pixel looks show the scenery made grim too. `lens`: how the pixel looks see depth, where not as the game's battles do. */
 export function trialLooks(sources: LookSources, opening: OpeningSight, lens?: PixelLens): Readonly<Record<TrialMood, readonly BoardLook[]>> {
@@ -101,13 +99,10 @@ export function trialLooks(sources: LookSources, opening: OpeningSight, lens?: P
   };
 }
 
-/** The hex battle's looks, each drawing the figures on trial as made for it, and one of them once more for each look with figures of its own. In ordinary 3D the scenery is the one made grim, as the figures are. */
+/** The hex battle's looks, each drawing the figures on trial as made for it. In ordinary 3D the scenery is the one made grim, as the figures are. */
 function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper, lens?: PixelLens): readonly BoardLook[] {
-  const looks = boardLooks(sources, { setting: adriftInHell(light), drawnSetting: drawnInHell(light), sights, lens, smoothModels: grimScenery });
-  return [
-    ...looks.map((look) => drawing(look, FIGURES_IN.get(look.id) ?? TRIAL_FIGURES.pixel)),
-    ...WITH_OTHER_FIGURES.flatMap(({ id, name, figures, drawnAs }) => looks.filter((look) => look.id === drawnAs).map((look) => ({ ...drawing(look, TRIAL_FIGURES[figures]), id, name, picture: lookPicture(`boards/${id}`) }))),
-  ];
+  return boardLooks(sources, { setting: adriftInHell(light), drawnSetting: drawnInHell(light), sights, lens, smoothModels: grimScenery })
+    .map((look) => drawing(look, FIGURES_IN.get(look.id) ?? TRIAL_FIGURES.pixel));
 }
 
 /** A look that draws its fighters as these figures, and those whose kind has none among them as it did; somebody stands in for one it can't draw either. */

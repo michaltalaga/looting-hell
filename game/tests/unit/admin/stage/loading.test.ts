@@ -8,7 +8,7 @@ import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelL
 
 const MODELS = join(import.meta.dirname, "../../../../public/models");
 /** What is held, as each look has it: in full quality, and for pixel art, where a limb is a mesh for each of its colours. */
-const LOOKS = ["wardrobe/held", "trial/dressed/sculpted/held", "trial/dressed/clear/held"];
+const LOOKS = ["wardrobe/held", "trial/dressed/sculpted/held"];
 const WEAPONS = LOOKS.flatMap((look) => ["bow", "crossbow"].map((weapon) => ({ look, weapon })));
 const NEAR = 0.03;
 let engine: NullEngine;

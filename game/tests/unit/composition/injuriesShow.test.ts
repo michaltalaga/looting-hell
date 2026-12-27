@@ -17,7 +17,7 @@ import { context, mustered, updateFighter } from "../support/fixtures";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
 const LASTING = context().ruleset.injuries.filter(({ outcome }) => outcome.kind === "lasting").map(({ id }) => id);
-const LOOKS = [["ordinary 3D", TRIAL_FIGURES.smooth, DRESSED_MODELS.smooth], ["pixel art", TRIAL_FIGURES.pixel, DRESSED_MODELS.sculpted], ["pixel art clearer from near", TRIAL_FIGURES.clear, DRESSED_MODELS.clear]] as const;
+const LOOKS = [["ordinary 3D", TRIAL_FIGURES.smooth, DRESSED_MODELS.smooth], ["pixel art", TRIAL_FIGURES.pixel, DRESSED_MODELS.sculpted]] as const;
 /** Where a GLB's description of itself begins, after the lengths of the file and of it. */
 const [LENGTH_AT, JSON_AT] = [12, 20];
 

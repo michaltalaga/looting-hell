@@ -6,8 +6,8 @@ import { GAME_LOOKS } from "../../../src/composition/gameLooks";
 import { modelPath } from "../../../src/presentation/battle/modelCatalogue";
 
 describe("the game's looks", () => {
-  it("are ordinary 3D first, then pixel art in two sizes and once more with new fighters, then fighters that an AI drew, each with a picture for its card", () => {
-    expect(GAME_LOOKS.map(({ id }) => id)).toEqual(["3d", "pixel-2", "pixel-3", "pixel-2-new", "drawn"]);
+  it("are ordinary 3D first, then pixel art in two sizes, then fighters that an AI drew, each with a picture for its card", () => {
+    expect(GAME_LOOKS.map(({ id }) => id)).toEqual(["3d", "pixel-2", "pixel-3", "drawn"]);
     for (const { id, picture } of GAME_LOOKS) expect(picture, id).toContain(`/${id}.webp`);
   });
 
@@ -16,6 +16,8 @@ describe("the game's looks", () => {
     expect(openedAt("?game=7&look=pixel-2", "pixel-3")).toBe("pixel-2");
     expect(openedAt("?look=woodcut", "pixel-3")).toBe("pixel-3");
     expect(openedAt("", null)).toBe("3d");
+    // A look that was there beside it for a while.
+    expect([openedAt("?look=pixel-2-new", null), openedAt("", "pixel-2-new")]).toEqual(["pixel-2", "pixel-2"]);
   });
 
   it("open in ordinary 3D for whoever chose a look last that is there no more", () => {

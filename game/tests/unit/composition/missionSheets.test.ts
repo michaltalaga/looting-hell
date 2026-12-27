@@ -11,6 +11,6 @@ describe("the missions' sheets in each look of the game", () => {
       look.chosen = { id };
       return drawing() instanceof PixelSheets;
     });
-    expect(inPixels).toEqual(["pixel-2", "pixel-3", "pixel-2-new", "drawn"]);
+    expect(inPixels).toEqual(["pixel-2", "pixel-3", "drawn"]);
   });
 });

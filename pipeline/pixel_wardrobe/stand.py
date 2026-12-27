@@ -1,13 +1,8 @@
 """What a figure for pixel art is sculpted on: its joints, already in the proportions that show at a few dozen pixels, and
 the few things every piece asks of them."""
-import sys
 from dataclasses import dataclass, field
-from pathlib import Path
 
 import numpy as np
-
-PIPELINE = Path(__file__).parent.parent
-sys.path[:0] = [str(PIPELINE / folder) for folder in ("pixel", "sculpt", "dressed")]
 from forms import Form
 from skeleton import Skeleton
 
@@ -15,6 +10,11 @@ MAN_HIGH = 1.624
 """How high a man's head joint is, in metres: pieces are sculpted to a man's size and made as much smaller as the figure is."""
 HEAD_SIZE = 1.06
 """How large every head is beside what it was sculpted as."""
+HEAD_LIFT = -0.045
+"""How much higher than its joint a person's head is set, in metres: lower, as its chin is sculpted level with the joint and in full
+quality lies under it, so a head set on the joint stands on a neck three times as long as there."""
+CHIN_UNDER = 0.024
+"""How far under where a person's head is set its chin and jaw reach, in metres."""
 LOOKS_UP = np.radians(20)
 """How far a head is tipped back, so that a camera above it sees the face."""
 
@@ -28,6 +28,8 @@ class Stand:
     """The names of all it wears, for what is worn over something."""
     fleshless: bool = False
     """All bones, under whatever it wears."""
+    woman: bool = False
+    """A woman's waist, bust and face, or a man's."""
     head_lift: float = 0.0
     """How much higher its head is set than the joint, in metres, so that as much of the neck shows under it as should."""
     chin_under: float = 0.0

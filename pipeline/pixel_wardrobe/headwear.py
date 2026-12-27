@@ -1,104 +1,94 @@
-"""Hair, beards, hats, hoods and masks for pixel art, made along the head's own axes."""
+"""Hats, hoods and masks that are clear from near: candles that burn and drip, iron with rust on it, linen in folds."""
 import numpy as np
+from by_hand import Folds, line, patches, torn
 from draped import bell, within
-from forms import ball, both, hoop, limb, slab
-from heads import HEAD, set_on
-from paints import BEARD, EMBER, HAIR, HOOD, INSIDE, IRON, RUST, RUSTED, SPIKE, STRAP, WAX
+from forms import Form, ball, both, hoop, limb, slab
+from heads import HEAD, both_marks, on_head, set_on
+from paints import EMBER, FLAME, HOOD, INSIDE, IRON, RUST, RUSTED, STRAP, WAX
 from stand import Face, Mark, Sculpted, Stand
 
-
-def off_the_face(points: np.ndarray) -> np.ndarray:
-    """How far points are past the hairline: in front of the ears and under the brow."""
-    _, up, ahead = points.T
-    return np.minimum(ahead - 0.015, 0.225 - 0.35 * ahead - up)
-
-
-def cropped(stand: Stand) -> Sculpted:
-    """Hair hacked short, a dark cap that stands up a little."""
-    cap = within(ball((0, 0.160, -0.025), (0.128, 0.138, 0.148), HEAD, HAIR), off_the_face, lambda points: 0.03 - points[:, 1])
-    return Sculpted(set_on(stand, [cap]))
-
-
-def matted(stand: Stand) -> Sculpted:
-    """Long hair hanging in thick matted locks on both sides of the face and down the back."""
-    cap = within(ball((0, 0.155, -0.025), (0.126, 0.135, 0.145), HEAD, HAIR), off_the_face)
-    locks = both(limb([(0.105, 0.150, 0.030), (0.125, 0.040, 0.050), (0.120, -0.090, 0.075)], [0.030, 0.036, 0.016], HEAD, HAIR), limb([(0.075, 0.130, -0.110), (0.090, 0.000, -0.120), (0.085, -0.140, -0.095)], [0.055, 0.058, 0.022], HEAD, HAIR))
-    return Sculpted(set_on(stand, [cap, *locks]))
-
-
-def braids(stand: Stand) -> Sculpted:
-    """Hair parted into two braids as thick as ropes, down over the breast, each tied at its end."""
-    cap = within(ball((0, 0.155, -0.025), (0.126, 0.135, 0.145), HEAD, HAIR), off_the_face)
-    plaits = [ball((0.118 + 0.004 * link, 0.085 - 0.058 * link, 0.035 + 0.020 * link), (0.036, 0.038, 0.036), HEAD, HAIR) for link in range(5)]
-    tie, tail = ball((0.138, -0.195, 0.130), (0.030, 0.016, 0.030), HEAD, STRAP), limb([(0.138, -0.205, 0.132), (0.142, -0.260, 0.135)], [0.028, 0.012], HEAD, HAIR)
-    return Sculpted(set_on(stand, [cap, *both(*plaits, tie, tail)]))
-
-
-def topknot(stand: Stand) -> Sculpted:
-    """Long hair bound up hard into a knot on the crown, its end falling behind."""
-    cap = within(ball((0, 0.157, -0.025), (0.122, 0.130, 0.142), HEAD, HAIR), off_the_face, lambda points: 0.07 - points[:, 1])
-    band, knot = ball((0, 0.295, -0.055), (0.040, 0.020, 0.040), HEAD, STRAP), ball((0, 0.340, -0.065), (0.058, 0.046, 0.058), HEAD, HAIR)
-    tail = limb([(0, 0.355, -0.090), (0, 0.330, -0.175), (0, 0.215, -0.215)], [0.036, 0.034, 0.010], HEAD, HAIR)
-    return Sculpted(set_on(stand, [cap, band, knot, tail]))
-
-
-def beard(stand: Stand) -> Sculpted:
-    """A full beard from ear to ear, combed to a blunt point on the breast, under a drooping moustache."""
-    jaw = within(ball((0, 0.030, 0.045), (0.108, 0.075, 0.105), HEAD, BEARD), lambda points: points[:, 1] - 0.012 - 0.9 * np.abs(points[:, 0]) * (points[:, 2] < 0.11), lambda points: -0.005 - points[:, 2])
-    point = limb([(0, -0.010, 0.095), (0, -0.080, 0.118), (0, -0.155, 0.110)], [(0.076, 0.050), (0.058, 0.040), (0.016, 0.014)], HEAD, BEARD, melt=0.02)
-    moustache = limb([(0.004, 0.044, 0.135), (0.050, 0.030, 0.118), (0.072, -0.010, 0.095)], [0.014, 0.017, 0.012], HEAD, BEARD)
-    return Sculpted(set_on(stand, [jaw, point, *both(moustache)]))
+def candle(at: tuple[float, float, float], high: float, thick: float, lean: tuple[float, float] = (0, 0)) -> tuple[list[Form], list[Mark]]:
+    """A burning candle stuck fast in the wax that ran down it."""
+    x, up, ahead = at
+    top = (x + lean[0], up + high, ahead + lean[1])
+    body = limb([at, top], [thick * 1.1, thick], HEAD, WAX)
+    pool = ball(at, (thick * 1.8, thick * 0.75, thick * 1.8), HEAD, WAX, melt=0.008)
+    runs = [limb([(top[0] + side * thick, top[1] - 0.004, top[2] + front * thick), (x + side * thick * 1.15, up + low * high, ahead + front * thick * 1.15)], [thick * 0.42, thick * 0.55], HEAD, WAX) for side, front, low in ((0.75, 0.65, 0.35), (-0.95, 0.2, 0.55))]
+    flame = limb([(top[0], top[1] + 0.012, top[2]), (top[0], top[1] + 0.026, top[2]), (top[0] + 0.004, top[1] + 0.064, top[2])], [thick * 0.62, thick * 0.80, 0.003], HEAD, EMBER)
+    heart = ball((top[0], top[1] + 0.022, top[2]), (thick * 0.52, 0.017, thick * 1.2), HEAD, FLAME)
+    return [body, pool, *runs, flame], [Mark(heart, (EMBER,))]
 
 
 def candles(stand: Stand) -> Sculpted:
     """An iron crown with thick candles burning on it, wax run down over its rim."""
-    crown = hoop((0, 0.215, -0.025), (0, 1, 0), (0.138, 0.152), 0.034, 0.036, HEAD, IRON)
-    lights, runs = [], []
-    for turn, high in ((0, 0.085), (55, 0.060), (120, 0.080), (180, 0.065), (240, 0.075), (305, 0.070)):
-        x, z = 0.142 * np.sin(np.radians(turn)), 0.156 * np.cos(np.radians(turn)) - 0.025
-        lights += [limb([(x, 0.215, z), (x, 0.235 + high, z)], [0.026, 0.024], HEAD, WAX), limb([(x, 0.240 + high, z), (x, 0.300 + high, z)], [0.022, 0.006], HEAD, EMBER)]
-        runs.append(ball((x, 0.215, z), (0.022, 0.030, 0.022), HEAD, WAX))
-    return Sculpted(set_on(stand, [crown, *lights]), [Mark(form, (IRON,)) for form in set_on(stand, runs)])
+    crown = hoop((0, 0.212, -0.025), (0, 1, 0), (0.134, 0.148), 0.024, 0.034, HEAD, RUSTED)
+    forms, marks = [crown], [patches(0.045, 0.45, 5, IRON, (RUSTED,))]
+    for turn, high in ((4, 0.080), (52, 0.052), (101, 0.070), (152, 0.055), (208, 0.075), (258, 0.050), (308, 0.066)):
+        side = np.radians(turn)
+        lit, hearts = candle((0.140 * np.sin(side), 0.226, 0.154 * np.cos(side) - 0.025), high, 0.0205)
+        forms += lit
+        marks += on_head(stand, hearts)
+    return Sculpted(set_on(stand, forms), marks)
+
+
+def kettle(stand: Stand) -> Sculpted:
+    """A foot soldier's wide iron hat, rusted through, with candles stuck to its brim and its crown by their own wax."""
+    brim = bell(stand, [(0.196, 0.222, 0.216, -0.030), (0.208, 0.228, 0.222, -0.030), (0.252, 0.138, 0.140, -0.033)], RUSTED, bones=(HEAD,), follow=None)
+    dome = ball((0, 0.245, -0.033), (0.130, 0.118, 0.138), HEAD, RUSTED)
+    ridge = limb([(0, 0.300, 0.085), (0, 0.366, 0.010), (0, 0.366, -0.075), (0, 0.290, -0.155)], [0.010, 0.012, 0.012, 0.010], HEAD, RUSTED, melt=0.010)
+    band = hoop((0, 0.256, -0.033), (0, 1, 0), (0.132, 0.140), 0.012, 0.022, HEAD, IRON)
+    nails = [ball((0.139 * np.sin(turn), 0.256, 0.147 * np.cos(turn) - 0.033), 0.0085, HEAD, IRON) for turn in np.radians(np.arange(20, 380, 45))]
+    forms, marks = [brim, dome, ridge, band, *nails], [patches(0.060, 0.34, 11, IRON, (RUSTED,)), patches(0.050, 0.38, 4, RUST, (RUSTED, IRON)), Mark(set_on(stand, [ball((0, 0.165, -0.02), (0.40, 0.045, 0.40), HEAD, INSIDE)])[0], (RUSTED, IRON, RUST), (0, -1, 0))]
+    for at, high, lean in (((0.150, 0.222, 0.060), 0.072, (0.006, 0)), ((0.078, 0.222, 0.128), 0.044, (0, 0.004)), ((-0.160, 0.220, 0.030), 0.060, (-0.008, 0)), ((0.004, 0.352, -0.030), 0.060, (0, 0)), ((-0.080, 0.222, -0.170), 0.055, (0, 0))):
+        lit, hearts = candle(at, high, 0.0205, lean)
+        forms += lit
+        marks += on_head(stand, hearts)
+    return Sculpted(set_on(stand, forms), marks)
 
 
 def coif(stand: Stand) -> Sculpted:
-    """A tight linen cap over the ears, tied under the chin, its cloth hanging down the nape."""
-    cap = within(ball((0, 0.150, -0.020), (0.130, 0.138, 0.150), HEAD, HOOD), lambda points: np.minimum(points[:, 2] - 0.050, 0.265 - 0.30 * points[:, 2] - points[:, 1]))
-    side = limb([(0.118, 0.120, 0.015), (0.112, 0.030, 0.030), (0.060, -0.035, 0.050), (0.000, -0.045, 0.055)], [(0.016, 0.048), (0.016, 0.036), (0.016, 0.026), (0.016, 0.024)], HEAD, HOOD, wide=(1, 0, 0))
-    nape = limb([(0, 0.090, -0.120), (0, -0.050, -0.140), (0, -0.160, -0.150)], [(0.115, 0.040), (0.130, 0.036), (0.120, 0.014)], HEAD, HOOD, melt=0.02)
-    return Sculpted(set_on(stand, [cap, *both(side), nape]))
-
-
-def iron_mask(stand: Stand) -> Sculpted:
-    """An iron face, strapped on, eaten by rust: a hard brow, black slits with a glint in them, a ridge for a nose, and holes to breathe through."""
-    plate = within(ball((0, 0.090, 0.020), (0.128, 0.150, 0.155), HEAD, IRON), lambda points: 0.040 - points[:, 2])
-    ridge, brow = limb([(0, 0.170, 0.158), (0, 0.045, 0.190)], [0.016, 0.026], HEAD, IRON, melt=0.015), limb([(-0.090, 0.168, 0.115), (0, 0.160, 0.165), (0.090, 0.168, 0.115)], [0.020, 0.022, 0.020], HEAD, RUSTED, melt=0.01)
-    strap = hoop((0, 0.140, -0.015), (0, 1, 0), (0.128, 0.150), 0.026, 0.040, HEAD, STRAP)
-    slits = both(slab((0.050, 0.118, 0.150), (0.036, 0.016, 0.080), HEAD, INSIDE))
-    holes = [ball((x, up, 0.170), (0.011, 0.011, 0.060), HEAD, INSIDE) for x, up in ((-0.050, 0.040), (0.050, 0.040), (-0.030, 0.000), (0.030, 0.000))]
-    rust = [ball((0.085, 0.020, 0.110), (0.045, 0.050, 0.070), HEAD, RUST), ball((-0.055, 0.215, 0.110), (0.055, 0.030, 0.060), HEAD, RUSTED)]
-    return Sculpted(set_on(stand, [strap, plate, ridge, brow]), [Mark(form, (IRON, RUST, RUSTED)) for form in set_on(stand, [*rust, *slits, *holes])], Face((0.050, 0.118, 0.160), (0.022, 0.018), "#f2dfae"))
-
-
-def spiked_kettle(stand: Stand) -> Sculpted:
-    """A wide hat of rusted iron, bare metal where it was struck, with spikes on it like a crown."""
-    brim = bell(stand, [(0.200, 0.232, 0.222, -0.032), (0.222, 0.236, 0.226, -0.032), (0.262, 0.140, 0.140, -0.035)], RUSTED, bones=(HEAD,), follow=None)
-    dome = ball((0, 0.245, -0.035), (0.134, 0.115, 0.138), HEAD, RUSTED)
-    spikes = [limb([(0, 0.33, -0.035), (0, 0.480, -0.035)], [0.034, 0.008], HEAD, SPIKE)]
-    for turn in np.radians((35, 145, 215, 325)):
-        x, z = 0.160 * np.sin(turn), 0.160 * np.cos(turn)
-        spikes.append(limb([(x, 0.240, z - 0.035), (1.30 * x, 0.380, 1.30 * z - 0.035)], [0.032, 0.008], HEAD, SPIKE))
-    under = ball((0, 0.17, -0.02), (0.40, 0.045, 0.40), HEAD, INSIDE)
-    bare = [ball((0.09, 0.27, 0.06), (0.06, 0.05, 0.06), HEAD, IRON), ball((-0.17, 0.215, 0.09), (0.07, 0.04, 0.06), HEAD, IRON), ball((-0.05, 0.26, -0.15), (0.08, 0.05, 0.06), HEAD, IRON)]
-    return Sculpted(set_on(stand, [brim, dome, *spikes]), [*(Mark(form, (RUSTED,)) for form in set_on(stand, bare)), Mark(set_on(stand, [under])[0], (RUSTED,), (0, -1, 0))])
+    """A tight linen cap over the ears, its strings hanging loose beside the chin, its cloth down the nape in folds."""
+    front = lambda points: np.minimum(points[:, 2] - 0.046, 0.262 - 0.30 * points[:, 2] - points[:, 1])
+    close = within(ball((0, 0.153, -0.022), (0.124, 0.134, 0.146), HEAD, HOOD), front)
+    side = limb([(0.112, 0.130, 0.020), (0.110, 0.055, 0.022), (0.096, 0.000, 0.030)], [(0.014, 0.046), (0.014, 0.036), (0.012, 0.016)], HEAD, HOOD, wide=(1, 0, 0))
+    string = limb([(0.096, 0.004, 0.034), (0.098, -0.060, 0.060), (0.092, -0.130, 0.085)], [0.008, 0.0065, 0.006], HEAD, HOOD)
+    nape = [limb([(x, 0.090, -0.128), (1.15 * x, -0.040, -0.146), (1.25 * x, -0.150 - low, -0.140)], [0.040, 0.036, 0.010], HEAD, HOOD, melt=0.012) for x, low in ((-0.075, 0.0), (-0.025, 0.03), (0.030, 0.01), (0.078, 0.035))]
+    hem = Mark(within(ball((0, 0.153, -0.022), (0.150, 0.160, 0.170), HEAD, INSIDE), lambda points: np.abs(front(points) + 0.014) - 0.0035), (HOOD,), tone=-2)
+    seam = line([(0, 0.285, 0.040), (0, 0.292, -0.040), (0, 0.220, -0.160)], 0.007, HEAD, -2, (HOOD,))
+    return Sculpted(set_on(stand, [close, *both(side, string), *nape]), on_head(stand, [hem, seam]))
 
 
 def hood(stand: Stand) -> Sculpted:
-    """A great pointed hood, black inside, with a mantle over the shoulders."""
-    face = ball((0, 0.090, 0.130), (0.112, 0.150, 0.200), HEAD, INSIDE)
-    peak = limb([(0, 0.130, 0.010), (0, 0.255, -0.040), (0, 0.330, -0.130)], [(0.165, 0.175), (0.115, 0.125), (0.030, 0.030)], HEAD, HOOD)
-    cowl = within(peak, lambda points: -face.distance(points))
-    dark = face.but(distance=lambda points: face.distance(points) - 0.012)
-    high, low = stand.at("head", 0, 0.0)[1], stand.at("spine_03", 0, 0.10)[1]
-    mantle = bell(stand, [(high, *stand.metres(0.13, 0.13), 0.0), (stand.at("upperarm_l", 0, 0.045)[1], *stand.metres(0.245, 0.165), 0.0), (low, *stand.metres(0.325, 0.215), 0.01)], HOOD, bones=("spine_03",), follow=None, melt=0.02)
-    return Sculpted([*set_on(stand, [cowl]), mantle], [Mark(set_on(stand, [dark])[0], (HOOD,))])
+    """A great pointed hood, black inside, with a ragged mantle over the shoulders."""
+    opening = ball((0, 0.090, 0.130), (0.106, 0.142, 0.200), HEAD, INSIDE)
+    peak = limb([(0, 0.130, 0.010), (0, 0.255, -0.040), (0, 0.330, -0.130)], [(0.156, 0.170), (0.112, 0.125), (0.026, 0.026)], HEAD, HOOD)
+    cowl = within(peak, lambda points: -opening.distance(points))
+    dark = opening.but(distance=lambda points: opening.distance(points) - 0.010)
+    rim = Mark(opening.but(distance=lambda points: np.abs(opening.distance(points) - 0.020) - 0.0045), (HOOD,), tone=1)
+    creases = [line([(0, 0.300, 0.045), (0, 0.330, -0.040), (0, 0.250, -0.180)], 0.009, HEAD, -1, (HOOD,)), *both_marks(line([(0.115, 0.000, 0.060), (0.145, 0.090, 0.000), (0.110, 0.210, -0.080)], 0.010, HEAD, -1, (HOOD,)), line([(0.090, -0.040, 0.080), (0.150, 0.020, -0.020), (0.120, 0.110, -0.130)], 0.010, HEAD, -1, (HOOD,)))]
+    return Sculpted([*set_on(stand, [cowl]), mantle(stand)], [*on_head(stand, [rim, *creases]), Mark(set_on(stand, [dark])[0], (HOOD,)), *mantle_folds(stand).marks(HOOD)])
+
+
+def mantle_folds(stand: Stand) -> Folds:
+    return Folds(11, 0.014 * stand.size, stand.at("head", 0, 0.0)[1], stand.at("spine_03", 0, 0.12)[1], seed=1.7)
+
+
+def mantle(stand: Stand) -> Form:
+    high, low = stand.at("head", 0, 0.0)[1], stand.at("spine_03", 0, 0.06)[1]
+    cloth = bell(stand, [(high, *stand.metres(0.110, 0.115), 0.0), (stand.at("upperarm_l", 0, 0.050)[1], *stand.metres(0.225, 0.150), 0.0), (stand.at("upperarm_l", 0, -0.050)[1], *stand.metres(0.290, 0.190), 0.005), (low, *stand.metres(0.300, 0.205), 0.01)], HOOD, bones=("spine_03",), follow=None, melt=0.02)
+    return within(mantle_folds(stand).on(cloth), torn(low, 0.085 * stand.size, 13, seed=4))
+
+
+def iron_mask(stand: Stand) -> Sculpted:
+    """An iron face, strapped on, nailed round its rim and blotched with rust: a hard brow, black slits with a glint in them, drawn out
+    into a beak, holes to breathe through, and a guard for the chin."""
+    plate = within(ball((0, 0.090, 0.020), (0.128, 0.150, 0.155), HEAD, IRON), lambda points: 0.040 - points[:, 2])
+    ridge, brow = limb([(0, 0.172, 0.155), (0, 0.110, 0.182), (0, 0.040, 0.208), (0, 0.004, 0.170)], [0.014, 0.018, 0.022, 0.014], HEAD, IRON, melt=0.018), limb([(-0.090, 0.168, 0.115), (0, 0.160, 0.165), (0.090, 0.168, 0.115)], [0.020, 0.022, 0.020], HEAD, RUSTED, melt=0.01)
+    strap = hoop((0, 0.140, -0.015), (0, 1, 0), (0.128, 0.150), 0.026, 0.040, HEAD, STRAP)
+    guard = ball((0, -0.022, 0.078), (0.082, 0.048, 0.066), HEAD, IRON, melt=0.02)
+    nails = both(*(ball((x, up, ahead), 0.0085, HEAD, IRON) for x, up, ahead in ((0.050, 0.205, 0.112), (0.098, 0.150, 0.095), (0.104, 0.080, 0.095), (0.080, 0.005, 0.095))))
+    slits = both(slab((0.050, 0.118, 0.150), (0.036, 0.013, 0.080), HEAD, INSIDE))
+    holes = both(*(ball((x, up, 0.150), (0.0075, 0.0075, 0.060), HEAD, INSIDE) for x, up in ((0.044, 0.058), (0.064, 0.044), (0.046, 0.030), (0.066, 0.014), (0.046, 0.002))))
+    rust = [ball((0.085, 0.020, 0.110), (0.045, 0.050, 0.070), HEAD, RUST), ball((-0.055, 0.215, 0.110), (0.055, 0.030, 0.060), HEAD, RUSTED)]
+    rusty = [patches(0.055, 0.45, 3, RUSTED, (IRON,)), patches(0.040, 0.36, 8, RUST, (RUSTED,))]
+    return Sculpted(set_on(stand, [strap, plate, ridge, brow, guard, *nails]), [*rusty, *(Mark(form, (IRON, RUST, RUSTED)) for form in set_on(stand, [*rust, *slits, *holes]))], Face((0.050, 0.118, 0.140), (0.022, 0.013), "#f2dfae"))

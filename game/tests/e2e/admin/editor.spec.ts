@@ -341,18 +341,16 @@ test.describe("a warband's whole band", () => {
   });
 });
 
-test("a fighter type is seen in the looks that have figures of their own, turned round and walking like any other, but a weapon is offered no such version", async ({ page }) => {
+test("a fighter type is seen as an AI drew it, turned round and walking like any other, but a weapon is offered no such version", async ({ page }) => {
   await page.goto("/#record/warbands/mad-megs-mob");
-  for (const [look, version] of [["Pixel 2 new", "pixel-2-new"], ["Drawn", "drawn"]] as const) {
-    await versionButton(page, look).first().click();
-    await expect(viewer(page).first()).toHaveAttribute("data-version", version, DRAWN);
-    await expect(viewer(page).first()).toHaveAttribute("data-figures", "1", DRAWN);
-    await page.getByRole("button", { name: "Walk", exact: true }).first().click();
-    await expect(page.getByRole("button", { name: "Walk", exact: true }).first()).toHaveAttribute("aria-pressed", "true");
-  }
+  await versionButton(page, "Drawn").first().click();
+  await expect(viewer(page).first()).toHaveAttribute("data-version", "drawn", DRAWN);
+  await expect(viewer(page).first()).toHaveAttribute("data-figures", "1", DRAWN);
+  await page.getByRole("button", { name: "Walk", exact: true }).first().click();
+  await expect(page.getByRole("button", { name: "Walk", exact: true }).first()).toHaveAttribute("aria-pressed", "true");
   await page.goto("/#record/parts/halberd");
   await expect(versionButton(page, "Pixel 3")).toBeVisible();
-  for (const look of ["Pixel 2 new", "Drawn"]) await expect(versionButton(page, look)).toBeHidden();
+  await expect(versionButton(page, "Drawn")).toBeHidden();
 });
 
 /** Adds a weapon to hold, whose model is still to be made. */

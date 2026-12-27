@@ -3,8 +3,10 @@ over embers in its torn flank."""
 from dataclasses import dataclass
 
 import numpy as np
+from by_hand import line, patches
 from forms import Form, ball, both, hoop, limb, placed, unit
-from paints import BLOOD, BONE, EMBER, INSIDE, PALETTE, RUSTED
+from heads import both_marks
+from paints import BLOOD, BONE, EMBER, FLAME, FUR, INSIDE, PALETTE, RUSTED
 from pixel_model import Pixels, beads
 from proportions import Growth
 from stand import Face, Mark, Sculpted, Stand
@@ -12,7 +14,7 @@ from stand import Face, Mark, Sculpted, Stand
 from rig import UPRIGHT
 from stances import HELLHOUND
 
-FUR, FUR_DARK, RAW, CLAW = "fur", "fur-dark", "raw", "claw"
+FUR_DARK, RAW, CLAW = "fur-dark", "raw", "claw"
 COLOURS = PALETTE | {FUR: "#46342e", FUR_DARK: "#2a1e1b", RAW: "#8e2a1e", BONE: "#e2d2a8", CLAW: "#a08a68", RUSTED: "#8a5236"}
 LIFT = 14
 """How far its head is tipped back, in degrees."""
@@ -65,18 +67,32 @@ def body() -> list[Form]:
         *both(*fore, *hind),
         *tufts,
         *spikes,
+        *[limb([(0, along, high), (0, along + 0.050, high - 0.075), (0, along + 0.110, high - 0.105)], [0.022, 0.015, 0.003], bone, FUR_DARK) for along, high, bone in ((0.475, 0.600, "tail_1"), (0.575, 0.640, "tail_2"), (0.660, 0.680, "tail_2"))],
     ]
 
 
 def wounds() -> list[Mark]:
-    """The torn flank, with embers behind the ribs, and a raw haunch; on its left the ribs show only as furrows."""
-    ribs = [limb([(-0.13, along, 0.610), (-0.13, along - 0.015, 0.445)], [0.0165, 0.0165], "chest", BONE) for along in (-0.115, -0.045, 0.025)]
-    furrows = [limb([(0.13, along, 0.580), (0.13, along - 0.015, 0.440)], [0.0125, 0.0125], "chest", FUR_DARK) for along in (-0.110, -0.045, 0.020)]
-    side = lambda form: form.but(distance=lambda points: form.distance(np.c_[np.sign(points[:, 0]) * 0.13, points[:, 1:]]))
+    """The torn flank, with embers behind the ribs, and a raw haunch; on its left the ribs show only as furrows. Its fur is singed, parted at the joints, and gone between its toes."""
+    ribs = [limb([(-0.13, along + 0.012, 0.618), (-0.13, along, 0.530), (-0.13, along - 0.026, 0.440)], [0.0100, 0.0115, 0.0085], "chest", BONE) for along in (-0.135, -0.090, -0.045, 0.000, 0.045)]
+    furrows = [limb([(0.13, along + 0.012, 0.590), (0.13, along, 0.520), (0.13, along - 0.024, 0.440)], [0.0050, 0.0075, 0.0050], "chest", INSIDE) for along in (-0.150, -0.105, -0.060, -0.015, 0.030)]
+    side = lambda form: form.but(distance=lambda points: form.distance(np.c_[np.sign(points[:, 0]) * 0.13, points[:, 1:]]), low=form.low - (0.2, 0, 0), high=form.high + (0.2, 0, 0))
     torn = side(ball((-0.13, -0.045, 0.525), (0.10, 0.125, 0.095), "chest", RAW))
     fire = side(ball((-0.13, -0.045, 0.510), (0.10, 0.085, 0.055), "chest", EMBER))
     haunch = side(ball((0.13, 0.265, 0.455), (0.10, 0.052, 0.065), "hips", RAW))
-    return [Mark(torn, (FUR,)), Mark(fire, (FUR,)), *(Mark(side(form), (FUR,)) for form in (*ribs, *furrows)), Mark(haunch, (FUR,))]
+    core = side(ball((-0.13, -0.045, 0.505), (0.10, 0.050, 0.028), "chest", FLAME))
+    toes = [line([(x, along, 0.062), (x, along - 0.045, 0.040), (x, along - 0.060, 0.010)], 0.009, "forepaw_L", -3, (FUR, CLAW)) for along in (-0.235, 0.268) for x in (0.075, 0.103)]
+    strands = [line([(0.10, along, high), (0.10, along + 0.045, high - 0.075)], 0.010, "chest", tone, (FUR,)) for along, high, tone in ((-0.225, 0.600, -2), (-0.250, 0.520, -1), (-0.195, 0.470, -2), (0.235, 0.520, -1), (0.300, 0.500, -2), (0.265, 0.420, 1), (-0.160, 0.400, -2), (0.245, 0.345, -2))]
+    return [
+        patches(0.075, 0.34, 6, on=(FUR,), tone=-1),
+        *both_marks(*toes, *(Mark(side(mark.form), mark.on, tone=mark.tone) for mark in strands)),
+        Mark(torn, (FUR,)),
+        Mark(fire, (RAW,)),
+        Mark(core, (EMBER,)),
+        *(Mark(side(form), (RAW, EMBER, FLAME)) for form in ribs),
+        *(Mark(side(form), (FUR,), tone=-2) for form in furrows),
+        Mark(haunch, (FUR,)),
+        *(Mark(side(limb([(0.13, along, 0.500), (0.13, along + 0.018, 0.415)], [0.006, 0.004], "hips", INSIDE)), (RAW,), tone=-2) for along in (0.245, 0.270, 0.292)),
+    ]
 
 
 def collar(stand: Stand) -> list[Form]:
@@ -117,15 +133,21 @@ def head(stand: Stand) -> Sculpted:
         Mark(ball((0, -0.030, 0.345), (0.080, 0.040, 0.075), "head", BLOOD), (BONE,)),
         Mark(ball((0, -0.115, 0.250), (0.080, 0.030, 0.090), "jaw", BLOOD), (BONE,)),
         Mark(ball((0, 0.080, 0.105), (0.040, 0.070, 0.055), "head", RAW), (BONE,)),
+        *both_marks(
+            line([(0.018, 0.034, 0.385), (0.030, 0.026, 0.375)], 0.015, "head", -4),
+            line([(0.050, 0.075, 0.200), (0.034, 0.060, 0.245), (0.044, 0.045, 0.290)], 0.008, "head", -2, (BONE,)),
+            line([(0.072, 0.040, 0.170), (0.066, 0.020, 0.230)], 0.009, "head", -2, (BONE,)),
+            line([(0.060, -0.075, 0.120), (0.050, -0.092, 0.200)], 0.008, "jaw", -2, (BONE,)),
+        ),
     ]
     on = lambda form: placed(form, stand.bones["head"][0], 1.06, stand.head_axes)
-    return Sculpted([on(form) for form in clay], [Mark(on(mark.form), mark.on, mark.facing) for mark in marks], Face((0.064, 0.080, 0.140), (0.038, 0.030), "#ff9a2a"))
+    return Sculpted([on(form) for form in clay], [Mark(on(mark.form), mark.on, mark.facing, tone=mark.tone) for mark in marks], Face((0.064, 0.080, 0.140), (0.038, 0.030), "#ff9a2a"))
 
 
 def shapes(stand: Stand) -> Sculpted:
     on = lambda form: placed(form, (0, 0, 0), stand.size, UPRIGHT.T)
     skull = head(stand)
-    return Sculpted([*(on(form) for form in body()), *collar(stand), *skull.forms], [*(Mark(on(mark.form), mark.on) for mark in wounds()), *skull.marks], skull.face)
+    return Sculpted([*(on(form) for form in body()), *collar(stand), *skull.forms], [*(Mark(on(mark.form), mark.on, tone=mark.tone) for mark in wounds()), *skull.marks], skull.face)
 
 
 PIXELS = Pixels(shapes, COLOURS, GROWTHS, OnFourLegs)
