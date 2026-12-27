@@ -22,13 +22,13 @@ const NEAR = 5;
 const MIDDLE = { right: 0, up: -0.2 } as const;
 
 describe.each(LOOTING_HELL.warbandTypes)("going up to things in $id's camp", ({ id, recruits }) => {
-  const { stage, look, improvements, drawn } = campStageOf(id, sceneOfModels(afterAll));
+  const { stage, improvements, drawn } = campStageOf(id, sceneOfModels(afterAll));
 
   beforeAll(() => {
     const buildings = buildingsAt(improvements, Infinity);
     stage.build(buildings);
     stage.settle(quietCamp({ buildings, band: bandOf(recruits, BAND, HURT) }), false);
-    stage.bury(look);
+    stage.bury();
   });
   beforeEach(async () => {
     await drawn();

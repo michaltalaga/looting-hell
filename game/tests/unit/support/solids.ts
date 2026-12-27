@@ -5,7 +5,8 @@ import type { HeldModel } from "../../../src/presentation/battle/babylon/heldMod
 import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
 import type { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { HeldPart } from "../../../src/presentation/battle/fighterFigure";
-import type { CampBand, CampPose } from "../../../src/presentation/camp/babylon/campBand";
+import type { CampPose } from "../../../src/presentation/camp/babylon/band/campPose";
+import type { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 
 /** Two things are in each other where their surfaces are in the same small cube, this wide, in metres. */
 const CUBE = 0.05;

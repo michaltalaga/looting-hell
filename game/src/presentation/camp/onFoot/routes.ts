@@ -7,7 +7,7 @@ import type { RoadPlan } from "../road/roadPlan";
 import { BRIDGE, GATE_FOOT } from "../road/roadPlan";
 import type { Bearers, Gone, Route } from "./carrying";
 import { APART, FROM_ITS_MIDDLE, LIES } from "./carrying";
-import type { Kept } from "./goings";
+import type { Kept } from "./going/goer";
 import { RoundedWay } from "./roundedWay";
 import type { Obstacle } from "./wayRound";
 import { distanceTo, waysRound } from "./wayRound";

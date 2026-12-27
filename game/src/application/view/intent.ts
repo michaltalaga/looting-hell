@@ -16,5 +16,8 @@ export type Intent =
   // The statistics of a battle, by the step it was recorded in, of the last one, or of the whole campaign.
   | { readonly type: "showStatistics"; readonly of: number | "last" | "campaign" }
   | { readonly type: "closeStatistics" }
+  // All there is to know of the battle just fought.
+  | { readonly type: "showDetails" }
+  | { readonly type: "closeDetails" }
   | { readonly type: "toMainMenu" }
   | { readonly type: "dismissNotice" };

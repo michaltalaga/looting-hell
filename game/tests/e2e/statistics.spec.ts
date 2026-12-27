@@ -26,7 +26,7 @@ async function openStatistics(page: Page) {
 async function openBattleStatistics(page: Page) {
   const afterBattle = await learnAll(page);
   await afterBattle.getByRole("button", { name: "Details" }).click();
-  await afterBattle.getByRole("button", { name: "Statistics of this battle" }).click();
+  await page.getByRole("button", { name: "Statistics of this battle" }).click();
 }
 
 test("the options show what the campaign comes to: what was bought, for how much, and every battle", async ({ page }) => {
@@ -68,6 +68,8 @@ test("a battle's statistics, right after it and later, say who dealt the most da
   await expect(statistics(page).getByRole("region", { name: "Whom you fought" })).toContainText("Horned warden");
   await expect(statistics(page).getByRole("navigation"), "no other battle is told of here").toHaveCount(0);
   await expect(page).toHaveScreenshot("battle.png", { ...KIT_LAYOUT, mask: [tally(page, "Played")] });
+  // Back to the details, and from them to the screen.
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   const saved = page.waitForResponse(isSave);
   await page.getByRole("button", { name: "Back to camp" }).click();
