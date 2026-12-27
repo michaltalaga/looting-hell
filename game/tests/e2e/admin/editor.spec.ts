@@ -331,16 +331,18 @@ test.describe("a warband's whole band", () => {
   });
 });
 
-test("a fighter type is seen as an AI drew it, turned round and walking like any other, but a weapon is offered no such version", async ({ page }) => {
+test("a fighter type is seen in the looks that have figures of their own, turned round and walking like any other, but a weapon is offered no such version", async ({ page }) => {
   await page.goto("/#record/warbands/mad-megs-mob");
-  await versionButton(page, "Drawn").first().click();
-  await expect(viewer(page).first()).toHaveAttribute("data-version", "drawn", DRAWN);
-  await expect(viewer(page).first()).toHaveAttribute("data-figures", "1", DRAWN);
-  await page.getByRole("button", { name: "Walk", exact: true }).first().click();
-  await expect(page.getByRole("button", { name: "Walk", exact: true }).first()).toHaveAttribute("aria-pressed", "true");
+  for (const [look, version] of [["Pixel 2 new", "pixel-2-new-perspective"], ["Drawn", "drawn"]] as const) {
+    await versionButton(page, look).first().click();
+    await expect(viewer(page).first()).toHaveAttribute("data-version", version, DRAWN);
+    await expect(viewer(page).first()).toHaveAttribute("data-figures", "1", DRAWN);
+    await page.getByRole("button", { name: "Walk", exact: true }).first().click();
+    await expect(page.getByRole("button", { name: "Walk", exact: true }).first()).toHaveAttribute("aria-pressed", "true");
+  }
   await page.goto("/#record/parts/halberd");
   await expect(versionButton(page, "Pixel 3")).toBeVisible();
-  await expect(versionButton(page, "Drawn")).toBeHidden();
+  for (const look of ["Pixel 2 new", "Drawn"]) await expect(versionButton(page, look)).toBeHidden();
 });
 
 /** Adds a weapon to hold, whose model is still to be made. */
@@ -426,7 +428,7 @@ test("a weapon is made by AI: pictures drafted from a prompt, one used, its 3D m
 /** How many triangles the 3D view says it draws, once it has drawn the last change. */
 const triangles = async (page: Page) => Number(((await page.getByTestId("stage-status").textContent()) ?? "").replace(/\D/g, ""));
 /** The switch over a 3D view between full quality and the battle's pixel looks. */
-const versionButton = (page: Page, name: "Full quality" | "Pixel 2" | "Pixel 3" | "Pixel 4" | "Drawn" | "Perspective") => page.getByTestId("panel").getByRole("button", { name, exact: true });
+const versionButton = (page: Page, name: string) => page.getByTestId("panel").getByRole("button", { name, exact: true });
 /** Opens a record from the menu. */
 async function openFromMenu(page: Page, way: readonly string[], name: string): Promise<void> {
   await (await openMenu(page, ...way)).getByRole("button", { name, exact: true }).click();

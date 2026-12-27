@@ -13,7 +13,7 @@ import { FIGHTER_GRID } from "../fighters/fighterGrid.ts";
 import { VILLAGERS_ID } from "../villagers.ts";
 import { LINEUP_SECTION } from "../warbandTabs.ts";
 import { madeFigure, partFits } from "./look.ts";
-import type { PixelFigures } from "./pixelFigures.ts";
+import type { PixelModels } from "./pixelFigures.ts";
 import { bandScene, bodyScene, campScene, fighterScene, figureScene, injuryScene, modelScene, partScene, propScene, villagerScene } from "./scenes.ts";
 import type { Describe, Scene } from "./scenes.ts";
 
@@ -24,9 +24,9 @@ const SETTLE_MS = 150;
  * Looting Hell's 3D panels, each beside its record: a model or a figure dressed from the wardrobe, big,
  * since it is what its page is for; what a lasting injury leaves on fighters; the fighter type of a warband being looked at, with what it has on, to be changed
  * there too, and in a section of its own the whole band; a villager of its camp, changed the same way; a thing in hand, a prop, a thing in camp, a body. Each draws its record as it is
- * being edited, at full quality, or in pixel art while that is chosen over it and there is such a version.
+ * being edited, at full quality, or in the one of the game's other looks chosen over it, of those it has models for.
  */
-export function lootingHellPanels(makeEngine: EngineFactory, load: ModelLoader, versions: Versions, pixels: PixelFigures): readonly RecordPanel[] {
+export function lootingHellPanels(makeEngine: EngineFactory, load: ModelLoader, versions: Versions, pixels: PixelModels): readonly RecordPanel[] {
   const panel = (collection: string, describe: Describe, shown: Pick<RecordPanel, "section" | "large" | "edits"> = {}): RecordPanel => ({ collection, ...shown, mount: (host, view) => mountStage(host, view, describe, new StageView(host, makeEngine, load), versions, pixels) });
   return [
     panel("figures", figureScene, { large: true }),
@@ -71,7 +71,7 @@ function figureOfCell(model: ShownModel, record: PanelView): Figure {
 }
 
 /** Keeps a stage showing its record's scene in the version chosen over it, until stopped. What is chosen of the thing shown lies over it, and a click on a part of the thing opens the choices for that. */
-function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stage: StageView, versions: Versions, pixels: PixelFigures): () => void {
+function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stage: StageView, versions: Versions, pixels: PixelModels): () => void {
   const document = host.ownerDocument;
   const picker = new VersionSwitch(document, versions, () => draw());
   const tag = Object.assign(document.createElement("span"), { className: "version-tag", textContent: "Not in full quality yet" });
@@ -91,31 +91,30 @@ function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stag
   const draw = () => {
     const record = view.content().get(view.collection)?.find((candidate) => candidate["id"] === view.recordId);
     const scene: Scene = record ? describe(record, view, pixels) : { figures: [], notes: [] };
-    picker.offer((version) => !version.drawn || scene.drawn !== undefined);
+    const others = new Map(Object.entries(scene.alsoAs ?? {}));
+    picker.offer((version) => version === versions[0] || others.has(version.shows));
     const { current } = picker;
-    const asAsked = current.drawn ? scene.drawn?.() : current.pixelArt ? scene.pixelArt?.() : undefined;
-    // What was never made in pixel art, or never drawn, is shown at its best.
-    const seenIn = asAsked ? current : versions[0];
+    const asAsked = others.get(current.shows)?.();
     const { figures, notes: said } = asAsked ?? scene;
-    picker.element.hidden = !scene.pixelArt;
+    picker.element.hidden = others.size === 0;
     tag.hidden = scene.simple !== true || asAsked !== undefined;
     stage.sayWork(asAsked?.making ?? "");
     notes.replaceChildren(...said.map((note) => Object.assign(document.createElement("li"), { textContent: note })));
-    const next = JSON.stringify([figures, seenIn.id]);
+    const next = JSON.stringify([figures, current.id]);
     if (next === shown) return;
     shown = next;
-    void stage.show(figures, seenIn);
+    void stage.show(figures, current);
   };
   draw();
   const stop = view.onChange(() => {
     clearTimeout(timer);
     timer = setTimeout(draw, SETTLE_MS);
   });
-  const stopPixels = pixels.onChange(draw);
+  const stopPixels = Object.values(pixels).map((figures) => figures.onChange(draw));
   return () => {
     clearTimeout(timer);
     stop();
-    stopPixels();
+    for (const stopListening of stopPixels) stopListening();
     stage.dispose();
     top.remove();
     notes.remove();

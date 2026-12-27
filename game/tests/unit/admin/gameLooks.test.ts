@@ -2,12 +2,13 @@
 import { CreateBox, InternalTexture, InternalTextureSource, NullEngine, PBRMaterial, Vector3, VertexBuffer } from "@babylonjs/core";
 import type { Mesh } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { GAME_VERSIONS } from "../../../admin/lootingHell/looks/gameLooks.ts";
+import { GAME_VERSIONS, PLACE_VERSIONS } from "../../../admin/lootingHell/looks/gameLooks.ts";
 import { liquidsOf } from "../../../admin/lootingHell/looks/liquids.ts";
 import type { Figure } from "../../../admin/stage/figure.ts";
 import { ModelStage } from "../../../admin/stage/modelStage.ts";
 import type { Version } from "../../../admin/stage/versions.ts";
 import { boardLooks, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "../../../src/composition/boardLooks.ts";
+import { GAME_LOOKS } from "../../../src/composition/gameLooks.ts";
 import { stillAir } from "../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere.ts";
 import { LIE } from "../../../src/presentation/battle/babylon/liquid/liquidSheet.ts";
 import { PixelStage } from "../../../src/presentation/battle/babylon/pixel/pixelStage.ts";
@@ -19,7 +20,7 @@ import { tinyFigure, tinyPart } from "./stage/tinyModels.ts";
 const WIDTH = 600;
 const HEIGHT = 400;
 const FILES: Record<string, Uint8Array> = { "/figure.glb": tinyFigure(), "/part.glb": tinyPart(), "/house.glb": tinyPart(6) };
-const PIXELS = GAME_VERSIONS.filter(({ pixelArt }) => pixelArt);
+const PIXELS = GAME_VERSIONS.filter(({ flat }) => flat);
 
 let engine: NullEngine;
 let stage: ModelStage;
@@ -40,17 +41,25 @@ afterEach(() => {
 });
 
 describe("the versions the editor shows things in", () => {
-  it("are full quality first, then each of the battle's pixel looks under its own id, with perspective until that is turned off", () => {
+  it("are the looks the game's options offer, each under its name there, with ordinary 3D as full quality", () => {
+    const [best, ...others] = GAME_LOOKS;
+    expect(GAME_VERSIONS.map(({ shows }) => shows)).toEqual([best, ...others].map(({ figures }) => figures));
+    expect(GAME_VERSIONS.slice(1).map(({ label }) => label)).toEqual(others.map(({ name }) => name));
+    expect(new Set(GAME_VERSIONS.flatMap(({ id, flat }) => (flat ? [id, flat.id] : [id]))).size).toBe(GAME_VERSIONS.length + PIXELS.length);
+  });
+
+  it("are for a place full quality first, then each of the battle's pixel looks under its own id, with perspective until that is turned off", () => {
     const looks = boardLooks({ read: () => Promise.reject(new Error("not read")), modelUrl: () => null }, { setting: { ground: slabGround((board) => new HexSpace(board)), atmosphere: stillAir }, depths: [PIXELS_FLAT, PIXELS_IN_PERSPECTIVE] });
     const inPixels = looks.filter((look) => {
       const drawnBy = look.stage(engine);
       drawnBy.dispose();
       return drawnBy instanceof PixelStage;
     });
-    expect(GAME_VERSIONS[0].pixelArt).toBe(false);
+    const [best, ...places] = PLACE_VERSIONS;
+    expect(best.flat).toBeUndefined();
     const { id: ending } = PIXELS_IN_PERSPECTIVE;
-    expect(PIXELS.flatMap(({ id, flat }) => [flat!.id, id])).toEqual(inPixels.map(({ id }) => id));
-    for (const { id, label, flat } of PIXELS) {
+    expect(places.flatMap(({ id, flat }) => [flat!.id, id])).toEqual(inPixels.map(({ id }) => id));
+    for (const { id, label, flat } of places) {
       expect(id).toBe(`${flat!.id}${ending}`);
       expect(inPixels.map(({ name }) => name)).toContain(label);
     }
@@ -59,7 +68,7 @@ describe("the versions the editor shows things in", () => {
 
 describe("figures as an AI drew them", () => {
   it("are shown as bright as they were drawn, as this picture isn't graded", () => {
-    open(GAME_VERSIONS.find(({ drawn }) => drawn)!);
+    open(GAME_VERSIONS.find(({ shows }) => shows === "drawn")!);
     const body = CreateBox("body", {}, stage.scene);
     const paint = new PBRMaterial("paint", stage.scene);
     paint.unlit = true;

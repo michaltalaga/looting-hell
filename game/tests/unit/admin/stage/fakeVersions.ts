@@ -12,15 +12,15 @@ export interface TellTale {
 }
 
 /** Ordinary 3D, drawn with nothing of the game's. */
-export const FULL: Version = { id: "full", label: "Full quality", pixelArt: false, look: smoothLook() };
+export const FULL: Version = { id: "full", label: "Full quality", shows: "smooth", look: smoothLook() };
 
-/** Pixel art that draws nothing, and writes down what it was asked to. */
-export function pixelVersion(id = "pixel"): Version & { readonly told: TellTale } {
+/** Pixel art that draws nothing, and writes down what it was asked to. It shows the models of this name. */
+export function pixelVersion(id = "pixel", shows = "pixel"): Version & { readonly told: TellTale } {
   const told: TellTale = { dressed: [], stood: [], drawn: 0, standing: 0 };
   return {
     id,
     label: id,
-    pixelArt: true,
+    shows,
     told,
     look: () => {
       told.standing += 1;

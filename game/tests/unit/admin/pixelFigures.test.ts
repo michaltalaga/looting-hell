@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { isSafeId } from "../../../admin/editor/ids.ts";
 import type { JsonObject } from "../../../admin/editor/json.ts";
 import { pixelDraftsFolder } from "../../../admin/lootingHell/looks/pixelDraftsFolder.ts";
-import { MadePixelFigures, PIXEL_DRAFTS } from "../../../admin/lootingHell/looks/pixelFigures.ts";
+import { CLEAR, FOR_BATTLE, MadePixelFigures } from "../../../admin/lootingHell/looks/pixelFigures.ts";
 import { dressedFigure } from "../../../admin/lootingHell/wardrobe/figure.ts";
 import { partHandlings } from "../../../admin/lootingHell/wardrobe/handling.ts";
 import { outfitJson, outfitOf } from "../../../admin/lootingHell/wardrobe/outfit.ts";
@@ -28,7 +28,7 @@ describe("what a figure's models are made from", () => {
   });
 });
 
-describe("a figure's model for pixel art", () => {
+describe.each([["as the game draws everybody", FOR_BATTLE], ["clearer from near", CLEAR]])("a figure's model for pixel art, %s", (_, manner) => {
   const plain = outfit();
   const booted = outfit({ clothes: { feet: "boots" } });
   const hooded = outfit({ clothes: { mainColour: "#3344aa" } });
@@ -41,12 +41,12 @@ describe("a figure's model for pixel art", () => {
     files = new MemoryMadeFiles();
     clock = 0;
     told = 0;
-    pixels = new MadePixelFigures(files, new Map([["hag", outfitJson(plain)]]), () => clock);
+    pixels = new MadePixelFigures(manner, files, new Map([["hag", outfitJson(plain)]]), () => clock);
     pixels.onChange(() => (told += 1));
     await pixels.read();
   });
 
-  const drafts = () => files.made.get(PIXEL_DRAFTS) ?? new Map();
+  const drafts = () => files.made.get(manner.drafts) ?? new Map();
   /** Lets the model being made now end. */
   async function ended(): Promise<void> {
     const before = told;
@@ -56,7 +56,7 @@ describe("a figure's model for pixel art", () => {
 
   it("is the game's own while that shows the figure as it is, and nothing is made then", () => {
     const { model, making } = pixels.modelOf("hag", plain);
-    expect(model).toContain("/hag.glb");
+    expect(model).toBe(`${manner.inGame}/hag.glb`);
     expect(making).toBeUndefined();
     expect(files.asked).toEqual([]);
   });
@@ -81,7 +81,7 @@ describe("a figure's model for pixel art", () => {
     const { model } = pixels.modelOf("hag", booted);
     pixels.modelOf("hag", plain);
     expect(pixels.modelOf("hag", booted)).toEqual({ model });
-    const again = new MadePixelFigures(files, new Map());
+    const again = new MadePixelFigures(manner, files, new Map());
     await again.read();
     expect(again.modelOf("hag", booted)).toEqual({ model });
     expect(files.asked).toHaveLength(1);

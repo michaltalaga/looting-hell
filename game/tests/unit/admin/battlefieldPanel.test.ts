@@ -100,7 +100,7 @@ beforeEach(() => {
     },
     sizes: [LARGE],
     make: (terrain, props, number, size) => composeBattlefield(terrain, props, new SeededRandom(number), size),
-    looks: () => (version) => (version.pixelArt ? looks.pixel : looks.full),
+    looks: () => (version) => (version.shows === "pixel" ? looks.pixel : looks.full),
     versions,
   });
   stop = panel.mount(host, view);
