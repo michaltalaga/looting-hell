@@ -121,14 +121,15 @@ class Clip:
             curve.update()
 
 
-def retarget(rig: bpy.types.Object, library: bpy.types.Object, pairs: dict[str, str], source: bpy.types.Action, name: str, frames: int | None = None) -> None:
-    """Copies a library's clip onto the rig, or only its first frames."""
+def retarget(rig: bpy.types.Object, library: bpy.types.Object, pairs: dict[str, str], source: bpy.types.Action, name: str, starts: int = 0, frames: int | None = None) -> None:
+    """Copies a library's clip onto the rig, from its start or a later frame on, whole or only so many frames of it."""
     aligned = aligned_rests(rig, library, pairs)
     library_rests = {bone.name: rest_rotation(bone) for bone in library.data.bones}
     order = hierarchy(rig)
     moving_from = library.data.bones[pairs[MOVING_BONE]].head_local
     scale = rig.data.bones[MOVING_BONE].head_local.z / moving_from.z
     first, last = (round(f) for f in source.frame_range)
+    first += starts
     if frames:
         last = min(last, first + frames - 1)
     library.animation_data.action = source
@@ -160,7 +161,7 @@ def without_fingers(pairs: dict[str, str]) -> dict[str, str]:
 
 
 def add_clips(rig: bpy.types.Object, animations: str, named: str = "clips.json") -> None:
-    """Every clip of a list, by the name it gives. A clip's `frames` takes only that many from its start; its `fingers`, when false, leaves them to whoever plays it, as they are closed round what the fighter holds."""
+    """Every clip of a list, by the name it gives. A clip's `starts` leaves out so many frames of its start, and its `frames` takes only that many; its `fingers`, when false, leaves them to whoever plays it, as they are closed round what the fighter holds."""
     folder = Path(animations)
     sources = json.loads((folder / "sources.json").read_text(encoding="utf-8"))
     clips = json.loads((folder / named).read_text(encoding="utf-8"))
@@ -176,7 +177,7 @@ def add_clips(rig: bpy.types.Object, animations: str, named: str = "clips.json")
         pairs = bone_pairs(rig, library, source.get("bones", {}))
         for name, clip in clips.items():
             if clip["library"] == library_id:
-                retarget(rig, library, pairs if clip.get("fingers", True) else without_fingers(pairs), imported[clip["clip"]], name, clip.get("frames"))
+                retarget(rig, library, pairs if clip.get("fingers", True) else without_fingers(pairs), imported[clip["clip"]], name, clip.get("starts", 0), clip.get("frames"))
         armature = library.data
         bpy.data.objects.remove(library, do_unlink=True)
         bpy.data.armatures.remove(armature)

@@ -15,6 +15,7 @@ REPOSITORY = Path(__file__).parent.parent.parent
 sys.path[:0] = [str(REPOSITORY / "pipeline" / "pixel")]
 import after_battle
 import bearers
+import chores
 import falls
 import folded_arms
 import graveside
@@ -34,11 +35,13 @@ WARDROBE = REPOSITORY / "game" / "public" / "models" / "wardrobe"
 CLIPS = "clips.glb"
 CAMP = REPOSITORY / "game" / "public" / "models" / "camp"
 MOVES = one_hand.MOVES | gun.MOVES | pole.MOVES | greatsword.MOVES
-CAMP_MOVES = after_battle.MOVES | graveside.MOVES | bearers.MOVES | markers.MOVES | smithy.MOVES
+CAMP_MOVES = after_battle.MOVES | graveside.MOVES | bearers.MOVES | markers.MOVES | smithy.MOVES | chores.MOVES
 FOLD_ARMS = "fold-arms"
 RIGHT_FINGERS = tuple(f"_0{joint}_r" for joint in (1, 2, 3))
 FAR = 0.02
 """How far off its hold a hand may be before it is said, in metres."""
+UNHURRIED = 15
+"""How many times a second it is written how the body is in a chore: half as often as in other moves, as nothing there is quick."""
 
 
 def builds() -> list[str]:
@@ -66,6 +69,7 @@ def with_moves(library: Glb) -> GlbWriter:
 def with_camp_moves(library: Glb, camp: Glb) -> GlbWriter:
     """The camp's clips with its own moves in them, made on top of the library's."""
     body, theirs = Body(library), Body(camp)
+    body.learned[chores.KNEEL] = theirs.clip(chores.KNEEL)
     writer = GlbWriter()
     writer.json |= {key: value for key, value in camp.json.items() if key in ("scene", "scenes", "nodes")}
     clips = [(clip["name"], theirs.clip(clip["name"])) for clip in camp.json["animations"] if clip["name"] not in (*CAMP_MOVES, FOLD_ARMS)]
@@ -73,7 +77,7 @@ def with_camp_moves(library: Glb, camp: Glb) -> GlbWriter:
     clips.append((FOLD_ARMS, pose.keys(times)))
     # The right hand goes on holding what it holds.
     clips += [(name, {key: keys for key, keys in made(body, name, move).items() if not key[0].endswith(RIGHT_FINGERS)}) for name, move in CAMP_MOVES.items()]
-    writer.json["animations"] = [write_clip(writer, name, keys, theirs.nodes, None, FRAMES_A_SECOND) for name, keys in clips]
+    writer.json["animations"] = [write_clip(writer, name, keys, theirs.nodes, None, UNHURRIED if name in chores.MOVES else FRAMES_A_SECOND) for name, keys in clips]
     return writer
 
 
