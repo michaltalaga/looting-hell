@@ -140,9 +140,9 @@
   text-align: center;
 }
 
-/* A sheet on the board is as large as the window lets four of them be, and all on it grows with it. */
+/* A sheet on the board is as large as the window lets all of them (`--sheets`) be side by side, as they hang on the one in the camp, and all on it grows with it. */
 .quest-place {
-  --room: clamp(190px, min(20.5vw, 36dvh), 420px);
+  --room: clamp(190px, min(85vw / var(--sheets, 4), 36dvh), 420px);
   --width: var(--room);
   --part: calc(var(--width) / 100);
   position: relative;

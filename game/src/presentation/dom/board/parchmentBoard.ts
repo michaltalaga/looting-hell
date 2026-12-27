@@ -27,6 +27,7 @@ export class ParchmentBoard implements MissionBoardView {
     const drawing = this.drawing();
     const places = model.missions.map((mission, index) => this.place(mission, { index, slidesLeft: index >= model.missions.length / 2 }, drawing, open, emit));
     const sheets = el("div", { className: "quest-sheets" }, ...places.map(({ element }) => element));
+    sheets.style.setProperty("--sheets", String(places.length));
     const element = el(
       "main",
       { className: "quest-board", attrs: { "data-testid": "board-screen", "aria-label": model.heading, tabindex: "-1" } },
