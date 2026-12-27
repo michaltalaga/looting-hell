@@ -203,7 +203,7 @@ export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
     shot({ file: "falls/boots-leather-jump-01.flac" }, { file: "falls/stomp_01.ogg", gain: -3 }),
     shot({ file: "falls/boots-leather-jump-02.flac" }, { file: "falls/stomp_01.ogg", gain: -5 }),
   ],
-  deploy: each("falls/boots-leather-jump-01.flac", "falls/boots-leather-jump-02.flac", "falls/boots-leather-jump-03.flac"),
+  order: each("falls/boots-leather-jump-01.flac", "falls/boots-leather-jump-02.flac", "falls/boots-leather-jump-03.flac"),
 
   "round-drum": [fading(0.5, drum(0, 0), drum(0.42, -4))],
   // Lub-dub: a deep blow and a shorter, higher one, nearly as loud and close behind, so that they are heard as two of one beat however fast it races (`heart.ts`).
@@ -222,9 +222,9 @@ export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
   "war-cry": [{ ...fading(1.4, { file: "crowd/shouting.ogg", from: 0.1, to: 3.8 }), fadeIn: 0.1 }],
   // What battles open to, in turn, each with a drum as the title lands.
   "opening-bell": [fading(0.7, toll(20.29, 22.82), drum(TITLE_SLAMS, -3))],
-  "opening-bell-deployment": [fading(1.4, toll(25.34, 26.74), drum(TITLE_SLAMS, -4))],
+  "fight-bell": [fading(1.4, toll(25.34, 26.74), drum(TITLE_SLAMS, -4))],
   "opening-damned": [{ ...fading(1.2, chant(9, 12.6, 0), drum(TITLE_SLAMS, 0), drum(TITLE_SLAMS + 1.4, -5)), fadeIn: 0.25 }],
-  "opening-damned-deployment": [{ ...fading(1.2, chant(12.6, 15, -2), drum(TITLE_SLAMS, 0)), fadeIn: 0.25 }],
+  "fight-damned": [{ ...fading(1.2, chant(12.6, 15, -2), drum(TITLE_SLAMS, 0)), fadeIn: 0.25 }],
   "opening-blow": [fading(1, deepBlow("horror/mid-8.flac"), { file: "horror/mid-19.flac", gain: -7, filter: slowed(0.8) }, drum(TITLE_SLAMS, 0))],
-  "opening-blow-deployment": [fading(1, deepBlow("horror/mid-3.flac"), drum(TITLE_SLAMS, 0))],
+  "fight-blow": [fading(1, deepBlow("horror/mid-3.flac"), drum(TITLE_SLAMS, 0))],
 };

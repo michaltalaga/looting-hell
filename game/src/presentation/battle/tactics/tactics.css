@@ -62,12 +62,28 @@
 .tactics-chip .wound-bar {
   flex: 1;
 }
-.tactics-chip.standing-acting .chip-doing,
-.tactics-chip.standing-toPlace .chip-doing {
+.tactics-chip:is(.standing-acting, .standing-underWay) .chip-doing {
   color: var(--gold);
 }
+/* Under the band, and in sight however long that is: whom they see, and what picks them all. */
+.tactics-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  margin: -4px -12px -12px;
+  padding: 0 12px;
+  background: rgba(23, 18, 14, 0.94);
+}
+.tactics-foot .button {
+  min-width: 0;
+  padding: 0 24px;
+}
 .tactics-enemies {
-  margin: 4px 0 0;
+  margin: 0;
   color: var(--ember-soft);
   font-size: 0.9rem;
 }
@@ -117,14 +133,14 @@
   margin: 0;
 }
 
-/* What the last strike did, above the line saying what clicking does. */
+/* The last thing worth telling, such as what a strike did, above the line saying what clicking does. */
 .tactics-lines {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
 }
-.tactics-strike {
+.tactics-news {
   margin: 0;
   padding: 4px 14px;
   border-radius: 14px;
@@ -168,8 +184,7 @@
   }
   .tactics .battle-title,
   .tactics .tactics-turn,
-  .tactics .side-head,
-  .tactics[data-phase="deployment"] .tactics-heading {
+  .tactics .side-head {
     display: none;
   }
   .tactics .tactics-heading {
@@ -195,12 +210,22 @@
     border-width: 1px 0 0;
     border-radius: 0;
   }
-  .tactics .tactics-enemies {
-    position: sticky;
+  .tactics .tactics-foot {
+    bottom: auto;
     left: 8px;
     order: -1;
+    justify-content: flex-start;
     width: max-content;
+    min-height: 0;
     margin: 0;
+    padding: 0;
+    background: none;
+  }
+  .tactics .tactics-foot .button {
+    min-height: 32px;
+    font-size: 0.85rem;
+  }
+  .tactics .tactics-enemies {
     font-size: 0.8rem;
   }
   .tactics .fighter-chips {
@@ -218,7 +243,7 @@
     text-overflow: ellipsis;
   }
   .tactics .battle-hint-slot {
-    bottom: 84px;
+    bottom: 102px;
     width: 94%;
   }
   .tactics .battle-hint {
@@ -227,7 +252,7 @@
     text-align: center;
     white-space: normal;
   }
-  .tactics .tactics-strike {
+  .tactics .tactics-news {
     font-size: 0.8rem;
     text-align: center;
     white-space: normal;

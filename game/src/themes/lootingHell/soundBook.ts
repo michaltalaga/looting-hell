@@ -48,14 +48,14 @@ const CAMP = kind("camp", {
 
 const BATTLE = kind("battle", {
   "opening-bell": ["Battle opens: a bell", 0.8],
-  "opening-bell-deployment": ["Deployment: a bell", 0.6],
+  "fight-bell": ["A fight begins: a bell", 0.6],
   "opening-damned": ["Battle opens: the damned", 0.8],
-  "opening-damned-deployment": ["Deployment: the damned", 0.6],
+  "fight-damned": ["A fight begins: the damned", 0.6],
   "opening-blow": ["Battle opens: a deep blow", 0.8],
-  "opening-blow-deployment": ["Deployment: a deep blow", 0.6],
+  "fight-blow": ["A fight begins: a deep blow", 0.6],
   "war-cry": ["War cry", 0.5],
   "round-drum": ["A new round", 0.5],
-  deploy: ["Set down", 0.4],
+  order: ["They set out", 0.4],
   fall: ["A body falls", 0.6],
   heartbeat: ["A heart beats once", 1],
   "soul-leaves": ["A soul leaves", 0.45],

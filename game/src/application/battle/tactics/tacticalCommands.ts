@@ -2,14 +2,16 @@ import { applyTacticalEvent, applyTacticalEvents } from "../../../domain/battle/
 import type { BattleFighter, SideId } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
 import { swinging } from "../../../domain/battle/blow";
+import type { FreeWalk } from "../../../domain/battle/ports/freeWalk";
 import type { Playback } from "../../../domain/battle/ports/playback";
 import type { TacticalKnowledge } from "../../../domain/battle/ports/tacticalRules";
+import type { Point } from "../../../domain/battle/point";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
-import type { TacticalFact } from "../../../domain/battle/tacticalEvents";
+import type { TacticalFact, Way } from "../../../domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
-import { zoneOf } from "../../../domain/battle/tacticalState";
-import { bestStrike } from "../../../domain/battle/strikes";
+import { isInFight } from "../../../domain/battle/tacticalState";
+import { bestStrike, weaponsReaching } from "../../../domain/battle/strikes";
 import { enemiesWithinReach, walksOf } from "../../../domain/battle/walks";
 import type { RandomSource } from "../../../domain/ports/randomSource";
 import { landBlow } from "./landBlow";
@@ -18,6 +20,7 @@ import { afterActivation } from "./turns";
 /** The providers one turn-based battle runs on. */
 export interface TacticalContext extends TacticalKnowledge {
   readonly playback: Playback;
+  readonly walk: FreeWalk;
   readonly random: RandomSource;
 }
 
@@ -37,10 +40,10 @@ const refused = (refusal: TacticalRefusal): TacticalOutcome => ({ ok: false, ref
 /** Carries out one command of a turn-based battle. Pure: it reads the state and returns a new one, or says why not. */
 export function handleTacticalCommand(state: TacticalState, command: TacticalCommand, context: TacticalContext): TacticalOutcome {
   switch (command.type) {
-    case "deploy":
-      return deploy(state, command, context);
-    case "startBattle":
-      return startBattle(state);
+    case "send":
+      return send(state, command, context);
+    case "attack":
+      return attack(state, command, context);
     case "activate":
       return activate(state, command, context);
     case "walk":
@@ -56,25 +59,44 @@ export function handleTacticalCommand(state: TacticalState, command: TacticalCom
   }
 }
 
-/** Sets one of the side's fighters down on a free cell of its zone, from the reserve or from where it stood. */
-function deploy(state: TacticalState, command: Extract<TacticalCommand, { type: "deploy" }>, { space }: TacticalContext): TacticalOutcome {
-  if (state.phase !== "deployment") return refused({ code: "wrongPhase" });
-  const fighter = state.reserve.find((one) => one.id === command.fighterId) ?? findBattleFighter(state.battle, command.fighterId);
-  if (!fighter) return refused({ code: "unknownFighter", fighterId: command.fighterId });
-  if (fighter.sideId !== command.sideId) return refused({ code: "notYourFighter", fighterId: fighter.id });
-  const cell = zoneOf(state, command.sideId).find((each) => space.sameCell(each, command.at));
-  if (!cell) return refused({ code: "outOfZone" });
-  if (state.battle.fighters.some((other) => other.id !== fighter.id && space.sameCell(other.at, cell))) return refused({ code: "noRoom" });
-  return accepted(state, { type: "deployed", fighterId: fighter.id, at: cell });
+/** All of these set out for a spot together, while their side walks about freely. */
+function send(state: TacticalState, { sideId, fighterIds, to }: Extract<TacticalCommand, { type: "send" }>, { walk }: TacticalContext): TacticalOutcome {
+  const problem = walkingProblem(state, sideId, fighterIds);
+  return problem ? refused(problem) : setOut(state, walk.waysTo(state.battle, fighterIds, to), null);
 }
 
-/** Ends setting up once every fighter stands on the board, and begins the first round. */
-function startBattle(state: TacticalState): TacticalOutcome {
-  if (state.phase !== "deployment") return refused({ code: "wrongPhase" });
-  if (state.reserve.length > 0) return refused({ code: "reserveLeft" });
-  const first = state.battle.sides[0];
-  if (!first || state.battle.sides.some((side) => !state.battle.fighters.some((fighter) => fighter.sideId === side.id))) return refused({ code: "reserveLeft" });
-  return accepted(state, { type: "battleStarted" }, { type: "roundStarted", round: 1, sideId: first.id });
+/** All of these set out to where one of their weapons reaches an enemy who knows nothing of them. */
+function attack(state: TacticalState, { sideId, fighterIds, targetId }: Extract<TacticalCommand, { type: "attack" }>, context: TacticalContext): TacticalOutcome {
+  const problem = walkingProblem(state, sideId, fighterIds);
+  if (problem) return refused(problem);
+  const target = findBattleFighter(state.battle, targetId);
+  if (!target) return refused({ code: "unknownFighter", fighterId: targetId });
+  if (target.sideId === sideId) return refused({ code: "notAnEnemy", fighterId: targetId });
+  if (!isStanding(target)) return refused({ code: "fighterDown", fighterId: targetId });
+  const reaches = (fighter: BattleFighter, at: Point) => weaponsReaching(state, { ...fighter, at }, target, context).length > 0;
+  return setOut(state, context.walk.waysWhere(state.battle, fighterIds, reaches), targetId);
+}
+
+/** Those who have a way are on it now; the others stay where they are. */
+function setOut(state: TacticalState, ways: readonly Way[], targetId: string | null): TacticalOutcome {
+  if (ways.length === 0) return refused({ code: "nobodySent" });
+  const outcome = accepted(state, { type: "sent", ways, targetId });
+  const routes = new Map(ways.map(({ fighterId, route }) => [fighterId, route]));
+  const fighters = state.battle.fighters.map((fighter) => ({ ...fighter, route: routes.get(fighter.id) ?? fighter.route }));
+  return { ...outcome, state: { ...outcome.state, battle: { ...state.battle, fighters } } };
+}
+
+/** Why these can't be sent anywhere: their side doesn't walk about freely, or one of them can't go. */
+function walkingProblem(state: TacticalState, sideId: SideId, fighterIds: readonly string[]): TacticalRefusal | null {
+  if (state.phase !== "walking") return { code: "wrongPhase" };
+  if (fighterIds.length === 0) return { code: "nobodySent" };
+  for (const fighterId of fighterIds) {
+    const fighter = findBattleFighter(state.battle, fighterId);
+    if (!fighter) return { code: "unknownFighter", fighterId };
+    if (fighter.sideId !== sideId) return { code: "notYourFighter", fighterId };
+    if (!isStanding(fighter)) return { code: "fighterDown", fighterId };
+  }
+  return null;
 }
 
 /** Makes one of the side's fighters that hasn't acted this round the one acting: in place of another only while that one has done nothing. */
@@ -85,6 +107,7 @@ function activate(state: TacticalState, command: Extract<TacticalCommand, { type
   if (!fighter) return refused({ code: "unknownFighter", fighterId: command.fighterId });
   if (fighter.sideId !== command.sideId) return refused({ code: "notYourFighter", fighterId: fighter.id });
   if (!isStanding(fighter)) return refused({ code: "fighterDown", fighterId: fighter.id });
+  if (!isInFight(state, fighter)) return refused({ code: "notInFight", fighterId: fighter.id });
   if (state.spent.includes(fighter.id)) return refused({ code: "alreadyActed", fighterId: fighter.id });
   const current = state.activation;
   if (current?.fighterId === fighter.id) return accepted(state);
@@ -143,7 +166,7 @@ function retreat(before: TacticalState, command: Extract<TacticalCommand, { type
 
 /** Ends the battle the way it is wanted, whatever was going on, a blow on its way included: the losing side leaves the field if any of it still stands. */
 function endAs(state: TacticalState, { winnerId, fallen }: Extract<TacticalCommand, { type: "endAs" }>): TacticalOutcome {
-  if (state.phase !== "fighting") return refused({ code: "wrongPhase" });
+  if (state.phase === "over") return refused({ code: "wrongPhase" });
   const { sides, fighters } = state.battle;
   if (!sides.some((side) => side.id === winnerId)) return refused({ code: "unknownSide", sideId: winnerId });
   const unknown = Object.keys(fallen).find((fighterId) => !findBattleFighter(state.battle, fighterId));

@@ -1,17 +1,17 @@
 import type { Page } from "@playwright/test";
-import { setBandDown, skipOpening } from "../../e2e/battlePage.ts";
+import { everybodyReady, skipOpening } from "../../e2e/battlePage.ts";
 import type { PerfScenario } from "../scenario.ts";
 
 /** How long the board and every model may take to show, drawn on the CPU. */
 const READY_TIMEOUT_MS = 120_000;
 
-/** The trial battle as it opens, in ordinary 3D and grimdark, in a fixed place, with this many fighters a side set down. */
+/** The trial battle as it opens, in ordinary 3D and grimdark, in a fixed place, with this many fighters a side. */
 const battleOf = (fightersASide: number): PerfScenario => ({
   name: `battle-${fightersASide}-a-side`,
   async open(page: Page) {
     await page.goto(`/trial?seed=1&place=town-street&mood=grimdark&look=3d&fighters=${fightersASide}`);
     await skipOpening(page);
-    await setBandDown(page, READY_TIMEOUT_MS);
+    await everybodyReady(page, READY_TIMEOUT_MS);
   },
 });
 

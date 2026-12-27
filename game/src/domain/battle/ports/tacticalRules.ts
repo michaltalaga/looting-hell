@@ -34,6 +34,8 @@ export interface TacticalRules {
   steps(fighter: BattleFighter): number;
   /** Whether a fighter sees another: near enough, and nothing tall between them. */
   sees(viewer: BattleFighter, target: BattleFighter, space: GridSpace): boolean;
+  /** Whether one who keeps watch notices an enemy who walks about: seen from the front, or heard close behind them unless that one is stealing up on them or somebody they keep watch with. */
+  notices(watcher: BattleFighter, intruder: BattleFighter, space: GridSpace, isStealingUp: boolean): boolean;
   /** How many cells away a weapon strikes. */
   range(weapon: Weapon): number;
   /** What striking this defender with this weapon may do, with the attacker's edge (from flanking, charging and the like; may be less than 0). */

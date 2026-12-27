@@ -1,9 +1,11 @@
 import type { Point } from "./point";
 
-/** Every change of a turn-based battle: setting fighters down, starting, and each side's activations; a side may also leave the field, and whoever makes the game may end it as they like. */
+/** Every change of a battle that a side asks for: where its fighters go while it walks about freely, and its activations in a fight; it may also leave the field, and whoever makes the game may end the battle as they like. */
 export type TacticalCommand =
-  | { readonly type: "deploy"; readonly sideId: string; readonly fighterId: string; readonly at: Point }
-  | { readonly type: "startBattle" }
+  /** All of these walk to a spot together, each to a place of their own there. */
+  | { readonly type: "send"; readonly sideId: string; readonly fighterIds: readonly string[]; readonly to: Point }
+  /** All of these go for an enemy who knows nothing of them: whoever comes near enough first strikes, and the fight begins. */
+  | { readonly type: "attack"; readonly sideId: string; readonly fighterIds: readonly string[]; readonly targetId: string }
   | { readonly type: "activate"; readonly sideId: string; readonly fighterId: string }
   | { readonly type: "walk"; readonly sideId: string; readonly fighterId: string; readonly to: Point }
   | { readonly type: "strike"; readonly sideId: string; readonly fighterId: string; readonly targetId: string }

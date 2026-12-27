@@ -70,8 +70,6 @@ describe("a mission fought on the board", () => {
     const [mission] = LOOTING_HELL.missions;
     const coins = (encounter: BattleEncounter | undefined) => {
       const { battle, reports } = open(encounter);
-      battle.handle({ type: "placeRest" });
-      battle.handle({ type: "startBattle" });
       const session = battle["deps"].session;
       session["current"] = { ...session.state, takedowns: { [roster.fighters[0]!.id]: 2 } };
       battle.handle({ type: "retreat" });
@@ -92,11 +90,11 @@ describe("the pace chosen for battles", () => {
       let pace = paces[0] as Pace;
       const { battle } = composeTactics({ roster, view: { show: () => {} }, random: new SeededRandom(1), pace: () => pace, finish: () => {} });
       battle.start();
-      battle.handle({ type: "placeRest" });
-      battle.handle({ type: "startBattle" });
       const walker = () => battle.state.battle.fighters.find((fighter) => fighter.sideId === PLAYER)!;
       battle.handle({ type: "chooseFighter", fighterId: walker().id });
-      battle.handle({ type: "pointAtCell", at: battle.highlights.walks.at(-1)! });
+      battle.handle({ type: "pointAtCell", at: { x: walker().at.x, z: walker().at.z + 6 } });
+      pace = paces[0] as Pace;
+      battle.frame(FRAME);
       const gaits = [walker().activity];
       let frames = 0;
       for (; walker().route.length > 0; frames++) {
@@ -129,7 +127,6 @@ describe("who fights on missions", () => {
 
   it("are drawn as their kind says, on both sides", () => {
     const { battle } = open(encounterOf(ctx, LOOTING_HELL.missions[0]!));
-    battle.handle({ type: "placeRest" });
     for (const fighter of battle.state.battle.fighters) {
       const own = kinds.find((kind) => kind.id === fighter.recruitId);
       expect(battle.kindOf(fighter)?.figure, `${fighter.sideId === PLAYER ? "own" : "enemy"} ${fighter.recruitId}`).toBe(own?.figure);

@@ -73,19 +73,19 @@ export class PixelCanvas {
   }
 
   /** Readies the picture for the canvas's size as it is now, and the camera for it, keeping its aim within `bounds`, where there are any. */
-  place(bounds: { readonly width: number; readonly depth: number } | null, seconds: number): void {
+  place(bounds: { readonly width: number; readonly depth: number } | null): void {
     const [width, height] = [this.engine.getRenderWidth(), this.engine.getRenderHeight()];
     const pixel = this.canvasPixel;
     const size = { columns: Math.max(1, Math.ceil(width / pixel)), rows: Math.max(1, Math.ceil(height / pixel)), pixel };
     this.picture.resize(size);
-    this.camera.place({ ...size, density: this.perMetre / this.pagePixel }, bounds, seconds);
+    this.camera.place({ ...size, density: this.perMetre / this.pagePixel }, bounds);
   }
 
   /** Has the scene seen from here, `opening` radians of it from the picture's top to its bottom, and lights the lamps near there. */
   lookFrom(viewer: Standpoint, opening: number): void {
     this.camera.standAt(viewer);
     this.perMetre = this.pageHeight / (2 * viewer.ahead * Math.tan(opening / 2));
-    this.place(null, 0);
+    this.place(null);
     this.light.lightNear(this.camera.target);
   }
 

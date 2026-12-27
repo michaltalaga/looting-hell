@@ -3,6 +3,7 @@ import type { Footprint } from "../../domain/battle/footprint";
 import { covers, liesBetween } from "../../domain/battle/footprint";
 import type { GridSpace, Walk, WalkLimits } from "../../domain/battle/ports/gridSpace";
 import type { Point } from "../../domain/battle/point";
+import type { Axial } from "./hexLattice";
 import { HexLattice } from "./hexLattice";
 
 /** Scenery at least this tall, in metres, with heavy cover, hides what is behind it. */
@@ -18,18 +19,19 @@ export class HexSpace implements GridSpace {
   private readonly lattice: HexLattice;
   /** 1 for each hex a fighter may stand on. */
   private readonly open: Uint8Array;
+  /** The steps from a hex to the next, both open, that would go over the end or the corner of something standing between them, as `<from> <to>`. */
+  private readonly barred: ReadonlySet<string>;
+  /** The hexes one can step to from each, found once for each as it is first asked for. */
+  private readonly nextTo = new Map<number, readonly number[]>();
   private readonly screens: readonly Footprint[];
 
   constructor(board: Pick<Board, "width" | "depth" | "obstacles">, size?: number) {
     this.lattice = new HexLattice(board, size);
     this.screens = board.obstacles.filter((obstacle) => obstacle.cover === "heavy" && obstacle.height >= SIGHT_HEIGHT).map((obstacle) => obstacle.footprint);
     this.open = new Uint8Array(this.lattice.count).fill(1);
-    for (const { footing } of board.obstacles) {
-      for (const hex of footing ? this.lattice.under(footing) : []) {
-        const index = this.lattice.indexOf(hex);
-        if (index !== null) this.open[index] = 0;
-      }
-    }
+    const footings = board.obstacles.flatMap(({ footing }) => footing ?? []);
+    for (const index of footings.flatMap((footing) => this.lattice.under(footing)).map((hex) => this.lattice.indexOf(hex))) if (index !== null) this.open[index] = 0;
+    this.barred = new Set(footings.flatMap((footing) => this.stepsOver(footing)));
     const every = Array.from(this.open, (isOpen, index) => ({ isOpen: isOpen === 1, centre: this.centreOf(index) }));
     this.cells = every.filter(({ isOpen }) => isOpen).map(({ centre }) => centre);
     this.closed = every.filter(({ isOpen }) => !isOpen).map(({ centre }) => centre);
@@ -45,6 +47,11 @@ export class HexSpace implements GridSpace {
   cellAt(at: Point): Point | null {
     const index = this.indexAt(at);
     return index === null ? null : this.centreOf(index);
+  }
+
+  isOpen(at: Point): boolean {
+    const index = this.indexAt(at);
+    return index !== null && this.open[index] === 1;
   }
 
   sameCell(first: Point, second: Point): boolean {
@@ -78,7 +85,15 @@ export class HexSpace implements GridSpace {
       const index = queue[head] as number;
       const taken = stepsTo.get(index) as number;
       if (index !== start) {
-        walks.push({ to: this.centreOf(index), steps: taken, route: this.routeTo(index, cameFrom) });
+        const way = () => this.routeTo(index, cameFrom);
+        // Worked out only when asked for: on a large board there are thousands of walks, of which one is taken.
+        walks.push({
+          to: this.centreOf(index),
+          steps: taken,
+          get route() {
+            return way();
+          },
+        });
         if (limits.stopsAt(this.centreOf(index))) continue;
       }
       if (taken >= steps) continue;
@@ -109,9 +124,21 @@ export class HexSpace implements GridSpace {
     return route.reverse();
   }
 
-  private openNeighbours(index: number): number[] {
-    const { lattice } = this;
-    return lattice.neighboursOf(lattice.axialOf(index)).map((next) => lattice.indexOf(next)).filter((next): next is number => next !== null && this.open[next] === 1);
+  private openNeighbours(index: number): readonly number[] {
+    const known = this.nextTo.get(index);
+    if (known) return known;
+    const next = this.openAround(this.lattice.axialOf(index)).filter((other) => !this.barred.has(`${index} ${other}`));
+    this.nextTo.set(index, next);
+    return next;
+  }
+
+  private openAround(hex: Axial): number[] {
+    return this.lattice.neighboursOf(hex).map((next) => this.lattice.indexOf(next)).filter((next): next is number => next !== null && this.open[next] === 1);
+  }
+
+  private stepsOver(footing: Footprint): readonly string[] {
+    const beside = this.lattice.beside(footing).map((hex) => this.lattice.indexOf(hex)).filter((index): index is number => index !== null && this.open[index] === 1);
+    return beside.flatMap((from) => this.openAround(this.lattice.axialOf(from)).filter((to) => liesBetween(footing, this.centreOf(from), this.centreOf(to))).flatMap((to) => [`${from} ${to}`, `${to} ${from}`]));
   }
 
   private centreOf(index: number): Point {

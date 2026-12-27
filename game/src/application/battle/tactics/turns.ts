@@ -2,6 +2,7 @@ import type { BattleState, SideId } from "../../../domain/battle/battleState";
 import { isStanding } from "../../../domain/battle/battleState";
 import type { TacticalFact } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
+import { isInFight } from "../../../domain/battle/tacticalState";
 
 /** A turn-based battle after a change, and what happened in it. */
 export interface TacticalStep {
@@ -15,16 +16,25 @@ export function lastSideStanding(battle: BattleState): SideId | null {
   return standing.length === 1 ? (standing[0]?.id ?? null) : null;
 }
 
-/** What it brings that the fighter has acted: the turn goes on to the other side if it has a fighter yet to act, else back; a new round begins once all have acted. */
+/**
+ * What it brings that the fighter has acted: the turn goes on to the other side if it has a fighter yet to act, else back; a new
+ * round begins once all have acted, or after a free blow, another side the first to act in it. With nobody left on one side who knows of the other, the fight ends.
+ */
 export function afterActivation(state: TacticalState, fighterId: string): readonly TacticalFact[] {
-  const spent = [...state.spent, fighterId];
-  const ready = (sideId: SideId) => state.battle.fighters.some((fighter) => fighter.sideId === sideId && isStanding(fighter) && !spent.includes(fighter.id));
-  const sides = state.battle.sides.map((side) => side.id);
-  const after = sides.indexOf(state.sideToAct);
-  const next = [...sides.slice(after + 1), ...sides.slice(0, after + 1)].find(ready) ?? null;
-  const ended: TacticalFact = { type: "activationEnded", fighterId, next };
-  if (next !== null) return [ended];
-  const round = state.round + 1;
-  // Sides take turns to open a round.
-  return [ended, { type: "roundStarted", round, sideId: sides[(round - 1) % sides.length] as SideId }];
+  const { activation, battle, opener, round, sideToAct } = state;
+  const sides = battle.sides.map((side) => side.id);
+  const inFight = battle.fighters.filter((fighter) => isInFight(state, fighter));
+  const ended = (next: SideId | null): TacticalFact => ({ type: "activationEnded", fighterId, next });
+  if (new Set(inFight.map(({ sideId }) => sideId)).size < 2) return [ended(null), { type: "fightEnded" }];
+  const ready = activation?.isFree ? [] : inFight.filter(({ id }) => id !== fighterId && !state.spent.includes(id));
+  const next = [...sidesAfter(sides, sideToAct), sideToAct].find((sideId) => ready.some((fighter) => fighter.sideId === sideId)) ?? null;
+  if (next !== null) return [ended(next)];
+  const [other = opener] = sidesAfter(sides, activation?.isFree ? sideToAct : opener);
+  return [ended(null), { type: "roundStarted", round: round + 1, sideId: other }];
+}
+
+/** The other sides in the order they take turns after this one. */
+function sidesAfter(sides: readonly SideId[], sideId: SideId): readonly SideId[] {
+  const at = sides.indexOf(sideId);
+  return [...sides.slice(at + 1), ...sides.slice(0, at)];
 }

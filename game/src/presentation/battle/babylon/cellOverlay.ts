@@ -14,15 +14,14 @@ const FILL_SHARE = 0.9;
 /** The lines of the grid, drawn over the ground: dark ones, as the pixel looks draw them. */
 const LINES = { colour: "#1a120a", alpha: 0.34 };
 const FILL_ALPHA = 0.3;
-/** What each kind of lit cell is filled with: where to set fighters down, where to walk, whom to strike, who acts, and, looking the ground over, what is free to walk on and what is closed. */
-const ZONE_COLOUR = Color3.FromHexString("#e0a43a");
+/** What each kind of lit cell is filled with: where to walk, whom to strike, who acts, and, looking the ground over, what is free to walk on and what is closed. */
 const WALK_COLOUR = Color3.FromHexString("#5c8de8");
 const TARGET_COLOUR = Color3.FromHexString("#e8452c");
 const ACTING_COLOUR = Color3.FromHexString("#fff2c0");
 const OPEN_COLOUR = Color3.FromHexString("#6cb446");
 const CLOSED_COLOUR = Color3.FromHexString("#d8203a");
 
-/** The cells of a grid drawn on the board: every open cell's outline, faintly, and the cells the battle lights up, filled. */
+/** The cells of a grid drawn on the board: every open cell's outline, faintly, where its lines are to show, and the cells the battle lights up, filled. */
 export class CellOverlay {
   private readonly scene: Scene;
   private readonly material: StandardMaterial;
@@ -43,6 +42,7 @@ export class CellOverlay {
 
   draw(space: GridSpace, highlights: TacticalHighlights): void {
     if (space !== this.shownSpace) this.show(space);
+    this.grid?.setEnabled(highlights.hasLines);
     const fills = this.fills as InstanceBatch;
     fills.begin();
     // A cell is filled once, by the first that lights it: the ground shows only where nothing else does.
@@ -55,7 +55,6 @@ export class CellOverlay {
         fills.add(Matrix.Translation(cell.x, FILL_LIFT, cell.z), colour);
       }
     };
-    fill(highlights.zone, ZONE_COLOUR);
     fill(highlights.walks, WALK_COLOUR);
     fill(highlights.targets, TARGET_COLOUR);
     fill(highlights.acting ? [highlights.acting] : [], ACTING_COLOUR);

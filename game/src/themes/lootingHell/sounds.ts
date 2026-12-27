@@ -32,9 +32,9 @@ export const LOOTING_HELL_SOUNDS: SoundTheme = {
     battle: ["music-battle-apocalypse", "music-battle-ancient-evil", "music-battle-catacombs"],
   },
   openings: [
-    { battle: "opening-bell", deployment: "opening-bell-deployment" },
-    { battle: "opening-damned", deployment: "opening-damned-deployment" },
-    { battle: "opening-blow", deployment: "opening-blow-deployment" },
+    { battle: "opening-bell", fight: "fight-bell" },
+    { battle: "opening-damned", fight: "fight-damned" },
+    { battle: "opening-blow", fight: "fight-blow" },
   ],
   weapons: WEAPONS,
   usualWeapon: USUAL_WEAPON,

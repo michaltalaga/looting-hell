@@ -23,7 +23,7 @@ export type GameSound =
   | "relic-lands"
   | "level-reached"
   | "slam"
-  | "deploy"
+  | "order"
   | "round-drum"
   | "war-cry"
   | "fall"
@@ -69,10 +69,10 @@ export interface Soundscape {
   readonly strays: readonly StraySound[];
 }
 
-/** What a battle opens to: heard as it begins, and as the deployment does. */
+/** What a battle opens to: heard as it does, and each time a fight begins in it. */
 export interface BattleOpening {
   readonly battle: SoundId;
-  readonly deployment: SoundId;
+  readonly fight: SoundId;
 }
 
 /** Everything a theme is heard by. */

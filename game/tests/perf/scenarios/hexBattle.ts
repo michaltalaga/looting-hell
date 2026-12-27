@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { setBandDown, skipOpening } from "../../e2e/battlePage.ts";
+import { everybodyReady, skipOpening } from "../../e2e/battlePage.ts";
 import { chooseMission, setOut } from "../../e2e/campPage.ts";
 import type { PerfScenario } from "../scenario.ts";
 
@@ -9,7 +9,7 @@ const READY_TIMEOUT_MS = 120_000;
 /** Fixes the battlefield and who stands where: each draws at its own cost. */
 const SEED = 1;
 
-/** A new band's first mission drawn in this look, its fighters set down. */
+/** A new band's first mission drawn in this look, as the band comes in. */
 const missionIn = (name: string, look: string): PerfScenario => ({
   name,
   async open(page: Page) {
@@ -23,7 +23,7 @@ const missionIn = (name: string, look: string): PerfScenario => ({
     await page.evaluate(() => window.frameProbe?.forgetLoading());
     await setOut(page).click();
     await skipOpening(page);
-    await setBandDown(page, READY_TIMEOUT_MS);
+    await everybodyReady(page, READY_TIMEOUT_MS);
   },
 });
 

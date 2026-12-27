@@ -1,0 +1,11 @@
+/*
+ * What a fight leaves on its screen by the way it goes: wounds, who has acted or fallen, the line of news. The band walks
+ * to where it is met in real time, so no two machines see the same fight, and pictures of one show none of this.
+ */
+.tactics .chip-wounds,
+.tactics .tactics-news {
+  visibility: hidden;
+}
+.tactics .tactics-chip {
+  opacity: 1 !important;
+}

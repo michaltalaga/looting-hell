@@ -8,6 +8,7 @@ import type { Weapon } from "../../../src/domain/battle/weapon";
 import type { TacticalState } from "../../../src/domain/battle/tacticalState";
 import type { RandomSource } from "../../../src/domain/ports/randomSource";
 import type { TacticalContext } from "../../../src/application/battle/tactics/tacticalCommands";
+import { BandOnFoot } from "../../../src/rules/battle/freeWalk/bandOnFoot";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
 import { StandardTacticalRules } from "../../../src/rules/battle/tactics/standardTacticalRules";
 import { charging, flanking } from "../../../src/rules/battle/tactics/strikeEdges";
@@ -66,7 +67,7 @@ export function weaponOf(id: string, range: number, attacks: number, strength: n
 
 /** A turn-based battle on hexes between these fighters, fighting in round one with the south to act, unless told otherwise. */
 export function tacticalOf(fighters: readonly BattleFighter[], more: Partial<TacticalState> = {}): TacticalState {
-  return { battle: battleOf(fighters), phase: "fighting", reserve: [], zones: [], round: 1, sideToAct: "south", activation: null, spent: [], takedowns: {}, retreated: null, arms: {}, ...more };
+  return { battle: battleOf(fighters), phase: "fighting", watches: [], unaware: [], hunts: {}, round: 1, opener: "south", sideToAct: "south", activation: null, spent: [], takedowns: {}, retreated: null, arms: {}, ...more };
 }
 
 /** Moves played out at the usual pace. */
@@ -74,5 +75,6 @@ export const USUAL_PLAYBACK = stepByStep(() => USUAL_PACE);
 
 /** The providers of a turn-based battle on an empty board of hexes, its dice given. */
 export function tacticalContext(random: RandomSource, board: Board = boardOf()): TacticalContext {
-  return { space: new HexSpace(board), tactics: new StandardTacticalRules(), edges: [flanking, charging], playback: USUAL_PLAYBACK, random };
+  const space = new HexSpace(board);
+  return { space, walk: new BandOnFoot(board, space, () => USUAL_PACE), tactics: new StandardTacticalRules(), edges: [flanking, charging], playback: USUAL_PLAYBACK, random };
 }

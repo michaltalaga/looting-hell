@@ -1,6 +1,6 @@
 import type { BattleFighter, BattleFighterId, BattleSide, SideId } from "../../../domain/battle/battleState";
-import { isStanding } from "../../../domain/battle/battleState";
-import type { StrikeRolled } from "../../../domain/battle/tacticalEvents";
+import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
+import type { BattleNews, StrikeRolled } from "../../../domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { TacticalPhase, TacticalState } from "../../../domain/battle/tacticalState";
 import { fightersOf } from "../../../domain/battle/tacticalState";
@@ -11,7 +11,7 @@ import type { BattleHistoryModel } from "./battleHistory";
 import type { TacticalIntent } from "./tacticalIntent";
 
 /** Where one of the player's fighters is in the battle. */
-export type FighterStanding = "toPlace" | "placed" | "ready" | "acting" | "spent" | "down" | "stood" | "fled";
+export type FighterStanding = "waiting" | "underWay" | "ready" | "acting" | "spent" | "down" | "stood" | "fled";
 
 /** One of the player's fighters, as the side panel shows it. */
 export interface TacticalFighterCard {
@@ -50,16 +50,18 @@ export interface TacticalViewModel {
   readonly yourTurn: boolean;
   readonly warbandName: string;
   readonly fighters: readonly TacticalFighterCard[];
+  /** Picks the whole band at once, while it walks about freely; null while it doesn't. */
+  readonly pickEverybody: TacticalAction | null;
   readonly enemiesLabel: string;
-  /** The actions of the moment, such as starting the battle or ending an activation. */
+  /** The actions of the moment, such as ending an activation. */
   readonly actions: readonly TacticalAction[];
   readonly retreat: TacticalAction | null;
   /** How the battle is to end, for a player who may end it as they like; null for anyone else. */
   readonly endByHand: EndByHandModel | null;
   readonly hint: string;
   readonly notice: string | null;
-  /** What the last strike did, in a line, or null before the first. */
-  readonly strikeLine: string | null;
+  /** The last thing worth telling, such as what a strike did or who noticed whom, in a line; null before the first. */
+  readonly newsLine: string | null;
   readonly banner: TacticalBanner | null;
   /** The way back to earlier moments of the battle, or null where it isn't offered. */
   readonly history: BattleHistoryModel | null;
@@ -70,15 +72,17 @@ export interface TacticalSnapshot {
   readonly state: TacticalState;
   readonly sideId: SideId;
   readonly seen: ReadonlySet<BattleFighterId>;
-  /** The fighter chosen to be set down next. */
-  readonly chosen: BattleFighterId | null;
+  /** Those of the player's fighters who go where they point next, while they walk about freely. */
+  readonly picked: ReadonlySet<BattleFighterId>;
+  /** Whether the player has stopped time, as they may while nobody fights. */
+  readonly paused: boolean;
   /** Whether fighters are still walking or striking. */
   readonly busy: boolean;
   /** Cells the player's fighter acting may still walk. */
   readonly stepsLeft: number;
   readonly kinds: readonly FighterKinds[];
   readonly notice: string | null;
-  readonly lastStrike: StrikeRolled | null;
+  readonly news: BattleNews | null;
   /** The way back to earlier moments, where it is offered. */
   readonly history?: BattleHistoryModel | null;
   /** What the battle is called; the hex battle unless told otherwise. */
@@ -90,14 +94,20 @@ export interface TacticalSnapshot {
 }
 
 const STATUS: Readonly<Record<FighterStanding, string>> = {
-  toPlace: "To set down",
-  placed: "Set down",
+  waiting: "Waits",
+  underWay: "On the way",
   ready: "Ready",
   acting: "Acting",
   spent: "Has acted",
   down: "Down",
   stood: "Stood to the end",
   fled: "Left the field",
+};
+
+const HEADINGS: Readonly<Record<TacticalPhase, (state: TacticalState) => string>> = {
+  walking: () => "Unnoticed",
+  fighting: ({ round }) => `Round ${round}`,
+  over: () => "The battle is over",
 };
 
 /** What the turn-based battle's panels show, in words. */
@@ -110,18 +120,19 @@ export function tacticalModel(snapshot: TacticalSnapshot): TacticalViewModel {
   return {
     phase: state.phase,
     title: snapshot.title ?? "Hex battle",
-    heading: state.phase === "deployment" ? "Deployment" : state.phase === "fighting" ? `Round ${state.round}` : "The battle is over",
+    heading: HEADINGS[state.phase](state),
     turn: turnLine(snapshot, yourTurn),
     yourTurn,
     warbandName: side?.name ?? "",
     fighters: fightersOf(state, sideId).map((fighter) => card(fighter, snapshot)),
-    enemiesLabel: state.phase === "deployment" ? "The enemy hides somewhere in the north" : inSight === 0 ? "No enemy in sight" : `${inSight} ${inSight === 1 ? "enemy" : "enemies"} in sight`,
+    pickEverybody: state.phase === "walking" ? pickEverybody(snapshot) : null,
+    enemiesLabel: inSight === 0 ? "No enemy in sight" : `${inSight} ${inSight === 1 ? "enemy" : "enemies"} in sight`,
     actions: actions(snapshot, yourTurn),
-    retreat: state.phase === "fighting" ? { label: "Retreat", intent: { type: "retreat" }, enabled: true, reason: null } : null,
+    retreat: state.phase !== "over" ? { label: "Retreat", intent: { type: "retreat" }, enabled: true, reason: null } : null,
     endByHand: snapshot.endByHand ?? null,
     hint: hint(snapshot, yourTurn),
     notice: snapshot.notice,
-    strikeLine: snapshot.lastStrike ? strikeLine(snapshot.lastStrike, snapshot) : null,
+    newsLine: snapshot.news ? newsLine(snapshot.news, snapshot) : null,
     banner: banner(snapshot),
     history: snapshot.history ?? null,
   };
@@ -131,6 +142,21 @@ export function tacticalModel(snapshot: TacticalSnapshot): TacticalViewModel {
 export function kindOf(fighter: BattleFighter, sides: readonly BattleSide[], kinds: readonly FighterKinds[]): FighterKind | null {
   const side = sides.find((candidate) => candidate.id === fighter.sideId);
   return kinds.find((candidate) => candidate.id === side?.warbandTypeId)?.recruits.find((kind) => kind.id === fighter.recruitId) ?? null;
+}
+
+/** The last thing worth telling, in a line. */
+function newsLine(news: BattleNews, snapshot: TacticalSnapshot): string {
+  const nameOf = (fighterId: BattleFighterId) => findBattleFighter(snapshot.state.battle, fighterId)?.name ?? fighterId;
+  switch (news.type) {
+    case "strikeRolled":
+      return strikeLine(news, snapshot);
+    case "fightBegan":
+      return news.cause.type === "noticed" ? `${nameOf(news.cause.by)} has noticed ${nameOf(news.cause.whom)}.` : `${nameOf(news.cause.by)} falls upon ${nameOf(news.cause.whom)}.`;
+    case "joinedFight":
+      return `${nameOf(news.cause.by)} has noticed the fight${news.aware.length > 1 ? ` and brings ${news.aware.length - 1} more` : ""}.`;
+    case "fightEnded":
+      return "Nobody who saw you is left standing.";
+  }
 }
 
 /** What a strike did, such as "Old Trui strikes Hans (Cleaver): 2 of 3 hit, 1 critical, 7 wounds. Hans falls." */
@@ -146,7 +172,7 @@ function strikeLine(strike: StrikeRolled, { state }: TacticalSnapshot): string {
 
 function card(fighter: BattleFighter, snapshot: TacticalSnapshot): TacticalFighterCard {
   const standing = standingOf(fighter, snapshot);
-  const choosable = snapshot.state.phase === "deployment" || standing === "ready" || standing === "acting";
+  const choosable = standing === "waiting" || standing === "underWay" || standing === "ready" || standing === "acting";
   return {
     id: fighter.id,
     name: fighter.name,
@@ -156,35 +182,33 @@ function card(fighter: BattleFighter, snapshot: TacticalSnapshot): TacticalFight
     wounds: fighter.wounds,
     standing,
     status: standing === "acting" ? `${snapshot.stepsLeft} ${snapshot.stepsLeft === 1 ? "step" : "steps"} left` : STATUS[standing],
-    chosen: snapshot.chosen === fighter.id || standing === "acting",
+    chosen: snapshot.state.phase === "walking" ? snapshot.picked.has(fighter.id) : standing === "acting",
     intent: choosable ? { type: "chooseFighter", fighterId: fighter.id } : null,
   };
 }
 
 function standingOf(fighter: BattleFighter, { state }: TacticalSnapshot): FighterStanding {
-  if (state.reserve.some((one) => one.id === fighter.id)) return "toPlace";
   if (!isStanding(fighter)) return "down";
-  if (state.phase === "deployment") return "placed";
+  if (state.phase === "walking") return fighter.route.length > 0 ? "underWay" : "waiting";
   if (state.phase === "over") return state.retreated === fighter.sideId ? "fled" : "stood";
   if (state.activation?.fighterId === fighter.id) return "acting";
   return state.spent.includes(fighter.id) ? "spent" : "ready";
 }
 
-function turnLine({ state, busy }: TacticalSnapshot, yourTurn: boolean): string {
-  if (state.phase === "deployment") return "Set your fighters down";
+function turnLine({ state, busy, paused }: TacticalSnapshot, yourTurn: boolean): string {
+  if (state.phase === "walking") return paused ? "Paused" : "Nobody knows you are here";
   if (state.phase === "over") return "";
   if (yourTurn) return "Your turn";
   return busy ? "Watch them move" : "The enemy's turn";
 }
 
-function actions({ state, sideId, busy }: TacticalSnapshot, yourTurn: boolean): TacticalAction[] {
-  if (state.phase === "deployment") {
-    const left = state.reserve.filter((fighter) => fighter.sideId === sideId).length;
-    return [
-      { label: "Set the rest down", intent: { type: "placeRest" }, enabled: left > 0, reason: left > 0 ? null : "Every fighter stands on the board." },
-      { label: "Start the battle", intent: { type: "startBattle" }, enabled: left === 0, reason: left === 0 ? null : `Set ${left} more ${left === 1 ? "fighter" : "fighters"} down first.` },
-    ];
-  }
+function pickEverybody({ state, sideId, picked }: TacticalSnapshot): TacticalAction {
+  const isEverybody = fightersOf(state, sideId).filter(isStanding).every(({ id }) => picked.has(id));
+  return { label: "Pick all", intent: { type: "pickEverybody" }, enabled: !isEverybody, reason: isEverybody ? "Everybody is picked." : null };
+}
+
+function actions({ state, busy, paused }: TacticalSnapshot, yourTurn: boolean): TacticalAction[] {
+  if (state.phase === "walking") return [{ label: paused ? "Go on" : "Pause", intent: { type: "pause", paused: !paused }, enabled: true, reason: null }];
   if (state.phase === "fighting") {
     const acting = yourTurn && state.activation !== null;
     return [{ label: "End activation", intent: { type: "endActivation" }, enabled: acting && !busy, reason: acting ? null : "Choose one of your fighters to act first." }];
@@ -194,7 +218,7 @@ function actions({ state, sideId, busy }: TacticalSnapshot, yourTurn: boolean): 
 
 function hint(snapshot: TacticalSnapshot, yourTurn: boolean): string {
   const { state } = snapshot;
-  if (state.phase === "deployment") return snapshot.chosen ? "Click a lit hex to set the chosen fighter down there." : "Choose a fighter, then click a lit hex.";
+  if (state.phase === "walking") return snapshot.picked.size > 0 ? "Click where they are to go, or an enemy to attack. Shift and drag picks several." : "Click one of your fighters to pick them, or hold Shift and drag a box round several.";
   if (state.phase === "over") return "";
   if (!yourTurn) return "The enemy acts. Fighters out of sight stay hidden.";
   if (!state.activation) return "Choose one of your fighters who hasn't acted to act.";
@@ -205,7 +229,7 @@ function banner({ state, sideId, history, leaveLabel = "Count the losses" }: Tac
   if (state.phase !== "over") return null;
   const won = state.battle.winner === sideId;
   const detail = state.retreated === sideId ? "You left the field." : won ? "The enemy is broken. The field and its loot are yours." : "Your warband has fallen.";
-  const lastTurn = history?.rounds[0]?.moments[0]?.actions[0];
+  const lastTurn = (history?.rounds[0]?.moments[0] ?? history?.beginning)?.actions[0];
   return { title: won ? "Victory" : "Defeat", detail, won, goBack: lastTurn ? { ...lastTurn, label: "Back to my last turn" } : null, leave: { label: leaveLabel, intent: { type: "leave" }, enabled: true, reason: null } };
 }
 
@@ -218,10 +242,10 @@ export function describeTacticalRefusal(refusal: TacticalRefusal): string {
       return "It isn't your turn.";
     case "stillMoving":
       return "Wait until they have finished moving.";
-    case "outOfZone":
-      return "Set your fighters down in the lit hexes.";
-    case "reserveLeft":
-      return "Set every fighter down first.";
+    case "nobodySent":
+      return "Nobody can get there.";
+    case "notInFight":
+      return "That fighter doesn't know of the fight.";
     case "alreadyActed":
       return "That fighter has already acted this round.";
     case "anotherActing":
@@ -242,7 +266,5 @@ export function describeTacticalRefusal(refusal: TacticalRefusal): string {
       return "That fighter is down.";
     case "notAnEnemy":
       return "That fighter is on the same side.";
-    case "noRoom":
-      return "There is no room there.";
   }
 }

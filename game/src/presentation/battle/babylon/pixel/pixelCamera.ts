@@ -8,10 +8,6 @@ import type { PixelLens } from "./pixelLens";
 const START_PITCH = 0.62;
 /** Which way it looks at the start: up the board, a little across, so hexes and houses show two sides. */
 export const START_YAW = -0.42;
-/** How much of the way to where it glides is left after a second. */
-const GLIDE_LEFT = 0.004;
-/** Nearer than this to where it glides, in metres, it has arrived. */
-const ARRIVED = 0.02;
 
 /** A spot in the picture, in art pixels from its bottom left corner, and how deep it lies from the camera, in metres. */
 export interface PictureSpot {
@@ -40,7 +36,6 @@ export class PixelCamera {
   aimHeight = 0;
   private tilt = START_PITCH;
   private aim: Point = { x: 0, z: 0 };
-  private goal: Point | null = null;
   private columns = 1;
   private rows = 1;
   private perMetre = 1;
@@ -87,7 +82,6 @@ export class PixelCamera {
   /** Aims at a spot on the ground at once. */
   aimAt(at: Point): void {
     this.aim = at;
-    this.goal = null;
   }
 
   /** Stands here at once and looks this way, however steeply, its aim so many metres ahead. */
@@ -98,11 +92,6 @@ export class PixelCamera {
     const level = ahead * Math.cos(pitch);
     this.aimAt({ x: eye.x + Math.sin(yaw) * level, z: eye.z + Math.cos(yaw) * level });
     this.aimHeight = eye.y - ahead * Math.sin(pitch);
-  }
-
-  /** Glides until it aims at this spot, unless it is moved by hand first. */
-  glideTo(at: Point): void {
-    this.goal = at;
   }
 
   startView(): void {
@@ -117,8 +106,7 @@ export class PixelCamera {
   }
 
   /** Readies the camera for a picture of this size and density, keeping its aim within `bounds`, where there are any. */
-  place(picture: { readonly columns: number; readonly rows: number; readonly density: number }, bounds: { readonly width: number; readonly depth: number } | null, seconds: number): void {
-    this.glide(seconds);
+  place(picture: { readonly columns: number; readonly rows: number; readonly density: number }, bounds: { readonly width: number; readonly depth: number } | null): void {
     if (bounds) this.aim = { x: Math.min(bounds.width, Math.max(0, this.aim.x)), z: Math.min(bounds.depth, Math.max(0, this.aim.z)) };
     this.columns = picture.columns;
     this.rows = picture.rows;
@@ -182,12 +170,5 @@ export class PixelCamera {
   /** The step from a distance to the nearest whole art pixel. */
   private toWhole(metres: number): number {
     return Math.round(metres * this.perMetre) / this.perMetre - metres;
-  }
-
-  private glide(seconds: number): void {
-    if (!this.goal) return;
-    const left = GLIDE_LEFT ** seconds;
-    this.aim = { x: this.goal.x + (this.aim.x - this.goal.x) * left, z: this.goal.z + (this.aim.z - this.goal.z) * left };
-    if (Math.hypot(this.goal.x - this.aim.x, this.goal.z - this.aim.z) < ARRIVED) this.aimAt(this.goal);
   }
 }

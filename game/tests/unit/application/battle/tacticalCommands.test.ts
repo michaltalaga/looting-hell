@@ -41,55 +41,6 @@ const after = (seconds: number, state: TacticalState, context: TacticalContext =
 const struck = (state: TacticalState, targetId = "x", context: TacticalContext = ctx) => after(context.playback.strike.landsAfter, run(state, { type: "strike", sideId: "south", fighterId: "a", targetId }, context), context);
 const typesOf = ({ events }: TacticalStep) => events.map((event) => event.type);
 
-describe("setting up a turn-based battle", () => {
-  const zone = [cell(8, 2), cell(10, 2), cell(12, 2)];
-  const waiting = fighterOf("a", "south", { at: zone[0] as Point });
-  const setUp = () => tacticalOf([fighterAt("x", "north", 10, 17)], { phase: "deployment", round: 0, reserve: [waiting], zones: [{ sideId: "south", cells: zone }] });
-
-  it("sets a fighter down from the reserve on a free hex of its side's zone, facing the middle of the board", () => {
-    const outcome = attempt(setUp(), { type: "deploy", sideId: "south", fighterId: "a", at: { x: (zone[1] as Point).x + 0.2, z: (zone[1] as Point).z + 0.1 } });
-    expect(eventTypes(outcome)).toEqual(["deployed"]);
-    const state = (outcome as Extract<TacticalOutcome, { ok: true }>).state;
-    expect(state.reserve).toHaveLength(0);
-    expect(fighter(state, "a").at).toEqual(zone[1]);
-    expect(fighter(state, "a").facing.z).toBeGreaterThan(0);
-  });
-
-  it("moves a fighter already set down to another hex of the zone", () => {
-    const once = run(setUp(), { type: "deploy", sideId: "south", fighterId: "a", at: zone[1] as Point });
-    const twice = run(once, { type: "deploy", sideId: "south", fighterId: "a", at: zone[2] as Point });
-    expect(fighter(twice, "a").at).toEqual(zone[2]);
-    expect(twice.battle.fighters.filter((one) => one.id === "a")).toHaveLength(1);
-  });
-
-  it("refuses a hex outside the zone, a hex taken, another side's fighter, a fighter nobody knows, and any time but setting up", () => {
-    const state = setUp();
-    expect(refusal(attempt(state, { type: "deploy", sideId: "south", fighterId: "a", at: cell(10, 10) }))).toBe("outOfZone");
-    const crowded = { ...state, battle: { ...state.battle, fighters: [...state.battle.fighters, fighterOf("b", "south", { at: zone[1] as Point })] } };
-    expect(refusal(attempt(crowded, { type: "deploy", sideId: "south", fighterId: "a", at: zone[1] as Point }))).toBe("noRoom");
-    expect(refusal(attempt(state, { type: "deploy", sideId: "north", fighterId: "a", at: zone[1] as Point }))).toBe("notYourFighter");
-    expect(refusal(attempt(state, { type: "deploy", sideId: "south", fighterId: "ghost", at: zone[1] as Point }))).toBe("unknownFighter");
-    expect(refusal(attempt({ ...state, phase: "fighting" }, { type: "deploy", sideId: "south", fighterId: "a", at: zone[1] as Point }))).toBe("wrongPhase");
-  });
-
-  it("starts the first round, the first side to act, only once every fighter stands on the board", () => {
-    expect(refusal(attempt(setUp(), { type: "startBattle" }))).toBe("reserveLeft");
-    const placed = run(setUp(), { type: "deploy", sideId: "south", fighterId: "a", at: zone[0] as Point });
-    const started = attempt(placed, { type: "startBattle" });
-    expect(eventTypes(started)).toEqual(["battleStarted", "roundStarted"]);
-    const state = (started as Extract<TacticalOutcome, { ok: true }>).state;
-    expect(state.phase).toBe("fighting");
-    expect(state.round).toBe(1);
-    expect(state.sideToAct).toBe("south");
-    expect(refusal(attempt(state, { type: "startBattle" }))).toBe("wrongPhase");
-  });
-
-  it("won't start a battle a side has no fighters in", () => {
-    const lonely = tacticalOf([fighterAt("a", "south", 10, 2)], { phase: "deployment", round: 0 });
-    expect(refusal(attempt(lonely, { type: "startBattle" }))).toBe("reserveLeft");
-  });
-});
-
 describe("activating fighters in turn", () => {
   const twoAgainstOne = () => tacticalOf([fighterAt("a", "south", 6, 4), fighterAt("b", "south", 14, 4), fighterAt("x", "north", 10, 16)]);
 
@@ -106,8 +57,9 @@ describe("activating fighters in turn", () => {
     expect(refusal(attempt(state, { type: "activate", sideId: "south", fighterId: "ghost" }))).toBe("unknownFighter");
     const fallen = { ...state, battle: battleOf(state.battle.fighters.map((one) => (one.id === "a" ? { ...one, activity: "down" as const, woundsLeft: 0 } : one))) };
     expect(refusal(attempt(fallen, { type: "activate", sideId: "south", fighterId: "a" }))).toBe("fighterDown");
+    expect(refusal(attempt({ ...state, unaware: ["a"] }, { type: "activate", sideId: "south", fighterId: "a" }))).toBe("notInFight");
     expect(refusal(attempt({ ...state, spent: ["a"] }, { type: "activate", sideId: "south", fighterId: "a" }))).toBe("alreadyActed");
-    expect(refusal(attempt({ ...state, phase: "deployment" }, { type: "activate", sideId: "south", fighterId: "a" }))).toBe("wrongPhase");
+    expect(refusal(attempt({ ...state, phase: "walking" }, { type: "activate", sideId: "south", fighterId: "a" }))).toBe("wrongPhase");
   });
 
   it("switches to another fighter while the first has done nothing, but not once it has walked", () => {
@@ -133,6 +85,16 @@ describe("activating fighters in turn", () => {
     expect(next.spent).toEqual([]);
     // The sides take turns to open a round.
     expect(next.sideToAct).toBe("north");
+  });
+
+  it("leaves those who know nothing of the fight out of the turns, and ends it once nobody else is left on their side", () => {
+    const state = tacticalOf([fighterAt("a", "south", 6, 4), fighterAt("x", "north", 10, 16), fighterAt("y", "north", 14, 16)], { unaware: ["y"], spent: ["x"], activation: { fighterId: "a", walked: 0, struck: false } });
+    const round = attempt(state, { type: "endActivation", sideId: "south" });
+    expect(round).toMatchObject({ ok: true, events: [{ type: "activationEnded", next: null }, { type: "roundStarted", sideId: "north" }] });
+    const felled = { ...state, battle: battleOf(state.battle.fighters.map((one) => (one.id === "x" ? { ...one, activity: "down" as const, woundsLeft: 0 } : one))) };
+    const ended = attempt(felled, { type: "endActivation", sideId: "south" });
+    expect(eventTypes(ended)).toEqual(["activationEnded", "fightEnded"]);
+    expect((ended as Extract<TacticalOutcome, { ok: true }>).state).toMatchObject({ phase: "walking", activation: null, unaware: ["y"] });
   });
 
   it("refuses to end an activation nobody started, or while fighters still move", () => {
@@ -358,8 +320,11 @@ describe("ending a battle by hand", () => {
     expect(ctx.playback.busy(over.battle)).toBe(false);
   });
 
-  it("refuses a battle not being fought, and a side or a fighter nobody knows", () => {
-    expect(refusal(ended(field({ phase: "deployment" }), "south", {}))).toBe("wrongPhase");
+  it("ends one in which the two sides haven't even met", () => {
+    expect(stateOf(ended(field({ phase: "walking", round: 0 }), "south", { x: null }))).toMatchObject({ phase: "over", battle: { winner: "south" } });
+  });
+
+  it("refuses a battle that is over, and a side or a fighter nobody knows", () => {
     expect(refusal(ended(field({ phase: "over" }), "south", {}))).toBe("wrongPhase");
     expect(refusal(ended(field(), "east", {}))).toBe("unknownSide");
     expect(refusal(ended(field(), "south", { ghost: null }))).toBe("unknownFighter");
