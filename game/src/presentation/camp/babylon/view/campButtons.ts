@@ -8,9 +8,11 @@ import { missionBoardOf } from "../../road/gathering";
 import { BOARD } from "../../road/missionBoard";
 import type { RoadPlan } from "../../road/roadPlan";
 import { pointAt } from "../campModels";
-import type { CampStage, GravePlace, PersonsPlace } from "../campStage";
+import type { CampStage } from "../campStage";
 import type { Overlay } from "../overlay";
 import { groundUnderfoot } from "../roadLand";
+import type { GravePlace } from "../stage/cemetery";
+import type { PersonsPlace } from "../stage/people";
 import type { Pickables } from "./pickables";
 
 /** How wide the rings are round what can be picked, in metres. */
