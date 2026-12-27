@@ -15,10 +15,10 @@ const SCREENSHOT_TAKEN = { timeout: 60_000 };
 const ENEMY_TURN = { timeout: 120_000 };
 /** The page's pixels an art pixel, or a square of the picture, takes, by look. */
 const PIXEL_SIZES = { drawn: 2, "pixel-2": 2, "pixel-2-new": 2, "pixel-3": 3, "pixel-4": 4 } as const;
-/** How far above a fighter's name tag to click to reach a hex three or four steps in front of them, in pixels. */
-const STEP_AHEAD = 10;
-/** How far to the side of the hex straight ahead to look for a free one, in pixels: about a hex either way. */
-const STEPS_ASIDE = [0, -33, 33, -66, 66];
+/** Where to look for a free hex, in pixels below a fighter's name tag: three or four rows in front of them, then one and two behind them, as water or a wall may run right before them. */
+const ROWS_LOOKED_AT = [-10, 185, 235];
+/** How far to the side to look in each row, in pixels: a hex either way. */
+const STEPS_ASIDE = [0, -85, 85];
 /** How soon a click on the board shows in the fighter's steps left. */
 const STEP_ANSWERED = { timeout: 5_000 };
 
@@ -47,16 +47,20 @@ async function openBoard(page: Page): Promise<Locator> {
   return skipOpening(page);
 }
 
-/** Clicks the hexes ahead of the fighter until one takes them: something may stand on any of them, as the board is another whenever a battlefield is added. */
+/** Clicks hexes ahead of the fighter, then behind, until one takes them: something may stand on any of them, as the board is another whenever a battlefield is added. */
 async function takeAStep(page: Page, chip: Locator, nameTag: Locator): Promise<void> {
   const before = await chip.textContent();
   const tag = await atRest(nameTag);
-  for (const aside of STEPS_ASIDE) {
-    await page.mouse.click(tag.x + tag.width / 2 + aside, tag.y - STEP_AHEAD);
-    const walked = await expect(chip).not.toHaveText(before ?? "", STEP_ANSWERED).then(() => true, () => false);
-    if (walked) return;
+  for (const [below, aside] of ROWS_LOOKED_AT.flatMap((row) => STEPS_ASIDE.map((step) => [row, step] as const))) {
+    await page.mouse.click(tag.x + tag.width / 2 + aside, tag.y + below);
+    const answered = await expect(chip).not.toHaveText(before ?? "", STEP_ANSWERED).then(() => true, () => false);
+    if (!answered) continue;
+    if (!((await chip.getAttribute("class")) ?? "").includes("standing-ready")) return;
+    // One of the band stood there, and was picked instead.
+    await chip.click();
+    await expect(chip).toHaveText(before ?? "");
   }
-  throw new Error("No hex ahead of the fighter took them");
+  throw new Error("No hex round the fighter took them");
 }
 
 /** Opens the tool that ends the battle by hand. */
