@@ -1,0 +1,5 @@
+/*
+ * The common styles, in a layer under every other: a screen's own rule always beats a common one. By the order of the
+ * files alone it wouldn't, as they come in one order in the built game and in another from a developer's own server.
+ */
+@import "./styles.css" layer(common);

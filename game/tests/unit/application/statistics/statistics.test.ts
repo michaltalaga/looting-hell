@@ -3,7 +3,9 @@ import { campaignStatistics } from "../../../../src/application/statistics/campa
 import { statisticsModel } from "../../../../src/application/statistics/statisticsModel";
 import type { StatisticsModel, StatisticsSheetModel } from "../../../../src/application/statistics/statisticsViewModel";
 import { composeGame } from "../../../../src/composition/composeGame";
+import type { TacticalFact } from "../../../../src/domain/battle/tacticalEvents";
 import type { CampaignStep } from "../../../../src/domain/chronicle";
+import type { AftermathRecord } from "../../../../src/domain/model/aftermath";
 import type { CampaignStore } from "../../../../src/domain/ports/campaignStore";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { MemoryCampaignStore } from "../../../../src/infrastructure/storage/memoryCampaignStore";
@@ -43,7 +45,15 @@ function game({ store = new MemoryCampaignStore(), timed = true }: { readonly st
   return { controller, session, view, fight, home, statistics, sheet, steps };
 }
 
+const part = ({ parts }: StatisticsSheetModel, label: string) => parts.find((one) => one.label === label)?.rows ?? [];
 const tally = ({ tallies }: StatisticsSheetModel, label: string) => tallies.find((one) => one.label === label)?.value;
+
+/** The id of one of those the battle in these steps was fought against. */
+function enemyIdIn(steps: readonly CampaignStep[]): string {
+  const { course } = steps.flatMap(({ events }) => events).find((event) => event.type === "battleFought") ?? expect.fail("No battle was noted");
+  const opened = course.events.find((event) => event.type === "battleOpened");
+  return opened?.battle.battle.fighters.find(({ sideId }) => sideId !== course.sideId)?.id ?? expect.fail("Nobody to fight");
+}
 
 describe("a campaign's statistics", () => {
   it("count what was bought and what it cost, and the gold gained and spent by what for", async () => {
@@ -114,7 +124,7 @@ describe("a campaign's statistics", () => {
 });
 
 describe("the statistics on the screen", () => {
-  it("open on the whole campaign or the last battle, list the battles latest first, and close", async () => {
+  it("open on the last battle alone, or on the whole campaign with its battles to choose from, latest first, and close", async () => {
     const { controller, fight, home, statistics, sheet, view } = game();
     expect(view.last.statistics).toBeNull();
     await fight("fight");
@@ -122,18 +132,26 @@ describe("the statistics on the screen", () => {
     await fight("fightOnBoard");
     await controller.handle({ type: "showStatistics", of: "last" });
     const battle = sheet();
-    expect(statistics().choices.map(({ isShown }) => isShown)).toEqual([false, true, false]);
+    expect(statistics().choices, "the battle just fought is shown on its own").toEqual([]);
     expect(battle.champion?.name).toBe(battle.fighters[0]?.name);
-    expect(battle.fighters.map(({ damage }) => damage)).toEqual(battle.fighters.map(({ damage }) => damage).toSorted((a, b) => b - a));
-    expect(battle.fighters[0]?.share).toBe(1);
-    expect([battle.purchases, battle.funds, battle.note]).toEqual([[], [], null]);
+    const shares = battle.fighters.map(({ dealt }) => dealt?.share ?? -1);
+    expect(shares).toEqual(shares.toSorted((a, b) => b - a));
+    expect(shares[0]).toBe(1);
+    expect([battle.folds, battle.note]).toEqual([false, null]);
 
-    await controller.handle(statistics().choices[0]?.intent ?? expect.fail("Nothing to choose"));
+    await controller.handle({ type: "showStatistics", of: "campaign" });
+    expect(statistics().choices.map(({ isShown }) => isShown)).toEqual([true, false, false]);
+    const [, latest] = statistics().choices;
     expect(sheet().title).not.toBe(battle.title);
     // The quick battle tells nothing, so the campaign's numbers are the noted one's, and it says so.
     expect(tally(sheet(), "Damage dealt")).toBe(tally(battle, "Damage dealt"));
     expect(sheet().note).toContain("1 battle");
-    expect(sheet().funds.length).toBeGreaterThan(0);
+    expect(part(sheet(), "Gold in and out")).not.toHaveLength(0);
+    expect(sheet().folds).toBe(true);
+
+    await controller.handle(latest?.intent ?? expect.fail("Nothing to choose"));
+    expect(sheet(), "the same details, whichever way it is opened").toEqual(battle);
+    expect(statistics().choices.map(({ isShown }) => isShown)).toEqual([false, true, false]);
 
     await controller.handle(statistics().close.intent);
     expect(view.last.statistics).toBeNull();
@@ -148,19 +166,55 @@ describe("the statistics on the screen", () => {
     expect(statisticsModel(told, "campaign", MOB, ctx).sheet?.champion?.lastingInjuries).toEqual(["lost-eye"]);
   });
 
-  it("show a quick battle's outcome and say why there is no more", async () => {
-    const { controller, fight, sheet, statistics } = game();
+  it("tell of a battle who fell to whom, what became of them, whom they fought and what it brought", async () => {
+    const { fight, steps } = game();
+    await fight("fightOnBoard");
+    const told = await steps();
+    const { aftermath, falls } = campaignStatistics(told).battles[0] ?? expect.fail("No battle");
+    const [first, second] = aftermath.fighters;
+    const ledger = { lootId: "devils-ledger-page", amount: 1, funds: 80 };
+    const changed: AftermathRecord = {
+      ...aftermath,
+      underdog: { ratingGap: 5, funds: 30, experience: 1 },
+      loot: [{ lootId: "mammons-gold", amount: 40, funds: 40 }, ledger],
+      fighters: aftermath.fighters.map((fighter) => (fighter === first ? { ...fighter, takenOutBy: "Imps", injuryId: "lost-eye", advances: [{ statId: "move", amount: 1 }] } : { ...fighter, takenOutBy: null, injuryId: null })),
+    };
+    const fallen: TacticalFact = { type: "fighterDown", fighterId: first?.fighterId ?? "", by: enemyIdIn(told) };
+    const retold = told.map((step) => ({
+      ...step,
+      events: step.events.map((event) => (event.type === "battleRecorded" ? { ...event, aftermath: changed } : event.type === "battleFought" ? { ...event, course: { ...event.course, events: [...event.course.events, fallen] } } : event)),
+    }));
+    const { sheet } = statisticsModel(retold, "last", MOB, ctx);
+    const row = (id: string | undefined) => sheet?.fighters.find(({ fighterId }) => fighterId === id);
+    expect(row(first?.fighterId)?.fell).toContain("Imp");
+    expect(row(first?.fighterId)?.fell).toContain("lost an eye");
+    expect(row(first?.fighterId)?.details.join()).toContain("+1 Move");
+    expect(row(second?.fighterId)?.fell).toBeNull();
+    const enemies = sheet?.parts.find(({ label }) => label === "Whom you fought")?.rows;
+    expect(enemies?.map(({ label }) => label)).toEqual([`Imp ×${falls?.enemies.length}`]);
+    const brought = sheet?.parts.find(({ label }) => label === "What it brought")?.rows;
+    expect(brought?.map(({ amount }) => amount)).toEqual(["+40 gold", "+80 gold", "+30 gold"]);
+  });
+
+  it("tell of a quick battle who fought and what became of them, and say why there is no more", async () => {
+    const { controller, fight, session, sheet } = game();
     await fight("fight");
     await controller.handle({ type: "showStatistics", of: "last" });
-    expect(sheet()).toMatchObject({ champion: null, fighters: [] });
-    expect(sheet().note).not.toBeNull();
-    expect(statistics().choices[1]?.outcome).not.toBeNull();
+    const { fighters, champion, note, tallies } = sheet();
+    const fought = session.state.lastAftermath?.fighters ?? [];
+    expect(champion).toBeNull();
+    expect(note).not.toBeNull();
+    expect(fighters.map(({ fighterId }) => fighterId)).toEqual(fought.map(({ fighterId }) => fighterId));
+    expect(fighters.every(({ dealt }) => dealt === null)).toBe(true);
+    expect(fighters.map(({ fell }) => fell !== null)).toEqual(fought.map(({ takenOutBy }) => takenOutBy !== null));
+    expect(tallies.map(({ value }) => value), "nothing is left blank").not.toContain("—");
+    expect(part(sheet(), "Whom you fought")).toEqual([]);
   });
 
   it("have something to say of a campaign that has only begun", async () => {
     const { controller, sheet } = game({ timed: false });
     await controller.handle({ type: "showStatistics", of: "last" });
-    expect(sheet()).toMatchObject({ champion: null, fighters: [], purchases: [], funds: [] });
+    expect(sheet()).toMatchObject({ champion: null, fighters: [], parts: [] });
     expect(tally(sheet(), "Bought")).toBe("0");
   });
 
@@ -169,7 +223,7 @@ describe("the statistics on the screen", () => {
     await controller.handle({ type: "raise", improvementId: "gaping-jaw" });
     for (const recruitId of ["looter", "rioter", "rioter"]) await controller.handle({ type: "hire", recruitId });
     await controller.handle({ type: "showStatistics", of: "campaign" });
-    const [fighters, buildings, ...others] = sheet().purchases;
+    const [fighters, buildings, ...others] = part(sheet(), "What was bought");
     expect(fighters?.detail).toBe("Rioter ×2, Looter ×1");
     expect(buildings?.detail).toContain("×1");
     expect(others).toEqual([]);

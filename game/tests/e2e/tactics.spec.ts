@@ -310,7 +310,7 @@ test.describe("in a small window, which is drawn faster", () => {
       await afterBattle.getByRole("button", { name: "Details" }).click();
       await afterBattle.getByRole("button", { name: "Statistics of this battle" }).click();
       const statistics = page.getByTestId("statistics");
-      await expect(statistics.getByRole("region", { name: "Rob the toll-gate" })).toContainText("Lost against");
+      await expect(statistics.getByRole("region", { name: "Rob the toll-gate" })).toContainText("Lost to");
       await expect(statistics.locator(".tally", { hasText: "Played" })).toContainText(/[1-9]\d* (s|min)/);
       await expect(statistics.locator(".deeds > li").first()).toContainText("attacks hit");
     });

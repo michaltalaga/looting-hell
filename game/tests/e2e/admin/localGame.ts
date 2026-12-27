@@ -16,7 +16,7 @@ const GAME = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 /** What of the game's folder the server reads: its pages, its code, its files, its Worker and the editor. */
 const PARTS = ["index.html", "games.html", "camp.html", "trial.html", "package.json", "wrangler.jsonc", "src", "public", "worker", "admin"];
 /** Where each spec's game runs: specs run side by side, so each needs an address of its own. */
-export const LOCAL_GAME_URLS = { editor: "http://127.0.0.1:5177", accounts: "http://127.0.0.1:5178" };
+export const LOCAL_GAME_URLS = { editor: "http://127.0.0.1:5177", accounts: "http://127.0.0.1:5178", styles: "http://127.0.0.1:5179" };
 /** How often to look whether the server answers yet, and for how long. */
 const LOOK_AGAIN_MS = 250;
 const START_TIMEOUT_MS = 60_000;

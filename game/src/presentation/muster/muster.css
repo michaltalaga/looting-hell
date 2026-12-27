@@ -48,7 +48,7 @@
   left: 18px;
   width: 316px;
 }
-.quest-notice {
+.quest-sheet.quest-notice {
   gap: 7px;
   padding: 36px 34px 30px;
 }
@@ -124,7 +124,7 @@
 .muster-numbers-toggle:hover {
   color: #fff3d6;
 }
-.tray-menu > .muster-numbers-tray {
+.tray-menu > .tray.muster-numbers-tray {
   inset: auto auto calc(100% + 14px) 0;
   z-index: 2;
   overflow: visible;
@@ -279,7 +279,8 @@
 .in-cards .line-up-card:not(.going):hover .line-up-figure {
   filter: brightness(0.85);
 }
-.in-cards .line-up-card.going {
+/* Weighs less than a kit's card, where a glow round its torn edge says the same. */
+:where(.in-cards) .line-up-card.going {
   border-color: var(--gold);
   box-shadow: 0 0 0 2px #ffd35c;
 }
@@ -309,7 +310,7 @@
   .muster-side {
     top: 80px;
   }
-  .quest-notice {
+  .quest-sheet.quest-notice {
     gap: 4px;
     padding: 32px 34px 22px;
   }
@@ -339,7 +340,7 @@
     left: 8px;
     width: calc(100% - 16px);
   }
-  .quest-notice {
+  .quest-sheet.quest-notice {
     padding: 26px 34px 20px;
   }
   .quest-notice :is(.quest-picture, .quest-tale, .quest-guards),
@@ -360,7 +361,7 @@
     justify-content: center;
     gap: 12px 18px;
   }
-  .tray-menu > .muster-numbers-tray {
+  .tray-menu > .tray.muster-numbers-tray {
     position: fixed;
     inset: auto 8px 172px;
     width: auto;

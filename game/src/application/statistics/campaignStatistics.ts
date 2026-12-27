@@ -3,8 +3,8 @@ import { campaignWayTo } from "../../domain/chronicle";
 import type { DomainEvent } from "../../domain/events";
 import type { AftermathRecord } from "../../domain/model/aftermath";
 import type { FundsReason } from "../../domain/model/campaign";
-import type { Deeds } from "./battleDeeds";
-import { deedsIn, NO_DEEDS, together } from "./battleDeeds";
+import type { Deeds, Falls } from "./battleDeeds";
+import { deedsIn, fallsIn, NO_DEEDS, together } from "./battleDeeds";
 
 /** One of the band's fighters, who may be dead since, and what they did in all the battles counted. */
 export interface FighterStatistics {
@@ -22,11 +22,15 @@ export interface FighterStatistics {
 export interface BattleStatistics {
   /** The step it was recorded in, which tells one battle from another. */
   readonly step: number;
+  /** When it was told of, in milliseconds since 1970. */
+  readonly at: number;
   readonly aftermath: AftermathRecord;
   /** How long it took to play; null where nobody timed it. */
   readonly seconds: number | null;
   /** Whether its blows were noted: not of a quick battle, nor of one fought before battles were. */
   readonly noted: boolean;
+  /** Who fell to whom; null where its blows weren't noted. */
+  readonly falls: Falls | null;
   readonly fighters: readonly FighterStatistics[];
 }
 
@@ -75,14 +79,14 @@ export function campaignStatistics(steps: readonly CampaignStep[]): CampaignStat
   };
 }
 
-function battleIn({ number, played, events }: CampaignStep): readonly BattleStatistics[] {
+function battleIn({ number, at, played, events }: CampaignStep): readonly BattleStatistics[] {
   const recorded = events.find((event) => event.type === "battleRecorded");
   if (!recorded) return [];
   const { aftermath } = recorded;
   const course = events.find((event) => event.type === "battleFought")?.course;
   const deeds = course ? deedsIn(course) : null;
   const fighters = aftermath.fighters.map(({ fighterId, name, recruitId = "", leadsAs, lastingInjuries = [] }) => ({ fighterId, name, recruitId, lastingInjuries, ...(leadsAs === undefined ? {} : { leadsAs }), battles: 1, deeds: deeds && (deeds.get(fighterId) ?? NO_DEEDS) }));
-  return [{ step: number, aftermath, seconds: played ?? null, noted: deeds !== null, fighters }];
+  return [{ step: number, at, aftermath, seconds: played ?? null, noted: deeds !== null, falls: course ? fallsIn(course) : null, fighters }];
 }
 
 /** Everyone who fought in any of these battles, as they were in the last of theirs, with all they did. */
