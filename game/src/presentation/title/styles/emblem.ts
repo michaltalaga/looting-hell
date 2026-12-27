@@ -1,5 +1,6 @@
+import coinArt from "../art/coin.webp";
 import type { TitleStyle } from "../titleStyle";
-import { between, oneOf, pointIn, replay, TITLE_ART } from "./kit";
+import { between, oneOf, pointIn, replay } from "./kit";
 import "./emblem.css";
 
 interface Crumb {
@@ -29,7 +30,7 @@ export const EMBLEM: TitleStyle = {
   mount(host) {
     const { random } = host;
     const letters = NAME.split("").map((letter, i) => (letter === " " ? " " : `<span aria-hidden="true" style="--i:${i}">${letter}</span>`)).join("");
-    host.art.innerHTML = `<div class="em-coin"><div class="em-shadow"></div><div class="em-drop"><div class="em-sway"><img src="${TITLE_ART}coin.webp" alt=""><div class="em-sheen"></div></div></div></div><h1 class="em-name" aria-label="Looting Hell">${letters}</h1><div class="em-rule"></div>`;
+    host.art.innerHTML = `<div class="em-coin"><div class="em-shadow"></div><div class="em-drop"><div class="em-sway"><img src="${coinArt}" alt=""><div class="em-sheen"></div></div></div></div><h1 class="em-name" aria-label="Looting Hell">${letters}</h1><div class="em-rule"></div>`;
     const coin = host.art.querySelector(".em-coin") as HTMLElement;
     const sway = host.art.querySelector(".em-sway") as HTMLElement;
     sway.addEventListener("animationend", (event) => {

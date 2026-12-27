@@ -2,7 +2,7 @@ import type { RandomSource } from "../../../domain/ports/randomSource";
 import { el } from "../../dom/elements";
 import type { FrameClock } from "../../title/particleField";
 import { ParticleField } from "../../title/particleField";
-import { centreOf, replay, TITLE_ART } from "../../title/styles/kit";
+import { centreOf, replay } from "../../title/styles/kit";
 import "../../title/styles/moltenMotion.css";
 import type { Flake } from "./ash";
 import { shakenOff, fallingAsh } from "./ash";
@@ -24,7 +24,8 @@ export interface SplashEnvironment {
 
 /** A title's lettering: a picture of an empty parchment, and the words printed on it. */
 export interface Lettering {
-  readonly file: string;
+  /** The empty parchment the words are laid on. */
+  readonly parchment: string;
   readonly words: string;
   readonly width: number;
   readonly height: number;
@@ -102,8 +103,7 @@ export function splashTitle(name: string, ...parts: readonly HTMLElement[]): HTM
 }
 
 /** The parchment is asked for at once, so that it is there when its title's turn comes. */
-export function lettering({ file, words, width, height, middle, letters }: Lettering): HTMLElement {
-  const parchment = `${TITLE_ART}${file}`;
+export function lettering({ parchment, words, width, height, middle, letters }: Lettering): HTMLElement {
   const title = el(
     "div",
     { className: "splash-lettering" },

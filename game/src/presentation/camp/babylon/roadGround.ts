@@ -2,7 +2,6 @@ import { Color3, Mesh } from "@babylonjs/core";
 import type { Material, Scene, VertexData } from "@babylonjs/core";
 import { FlatSurfaces } from "../../battle/babylon/flatSurfaces";
 import { LiquidView } from "../../battle/babylon/liquid/liquidView";
-import { TEXTURE_FOLDER } from "../../battle/babylon/surfaceTextures";
 import { TexturedSurfaces } from "../../battle/babylon/texturedSurfaces";
 import type { GroundPoint } from "../road/ground";
 import type { RoadPlan } from "../road/roadPlan";
@@ -17,7 +16,7 @@ const COBBLES = { clean: [0.72, 0.66, 0.62], burnt: [0.324, 0.297, 0.279] } as c
 
 /** The camp's ground: the muddy valley and its hill, dead grass in patches, the cobbled road, and the stream. The mud and the grass can be opened. */
 export function roadGround(scene: Scene, plan: RoadPlan): readonly OpenableGround[] {
-  const surfaces = new TexturedSurfaces(scene, TEXTURE_FOLDER, new FlatSurfaces(scene));
+  const surfaces = new TexturedSurfaces(scene, new FlatSurfaces(scene));
   const mud = layer(scene, "camp ground", surfaces.ground("ground"), wholeGround(plan, OVER.mud, (at) => [...tintAt(at), 1]));
   const grass = layer(scene, "camp grass", surfaces.ground("grass"), wholeGround(plan, OVER.grass, (at) => [...linear(COLOURS.withered), grassAt(plan, at)]), OVER.grass);
   layer(scene, "camp road", surfaces.ground("road"), roadway(plan, OVER.road, (at) => [...cobblesAt(at), cobbledAt(plan, at)]), OVER.road);

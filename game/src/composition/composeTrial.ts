@@ -28,10 +28,11 @@ import { TRIAL_BANDS, TRIAL_WEAPONS } from "../themes/trialBattle/trialBands";
 import { TRIAL_TERRAINS } from "../themes/trialBattle/trialTerrains";
 import { gridOf } from "./battlefieldProviders";
 import type { LookSources, Setting3D } from "./boardLooks";
-import { boardLooks, BOARD_PICTURES } from "./boardLooks";
+import { boardLooks } from "./boardLooks";
 import type { ComposedTactics } from "./composeTactics";
 import { composeTactics } from "./composeTactics";
 import { GAME_LOOKS } from "./gameLooks";
+import { lookPicture } from "./lookPictures";
 import { DRAWN_SQUARES, pixelStyleId } from "./pixelSizes";
 import { TRIAL_FIGURES } from "./trialFigures";
 
@@ -43,8 +44,6 @@ export const MOST_A_SIDE = 50;
 export const FIRST_TRIAL_LOOK = "3d";
 /** What in the address picks the size of the bands, the place and its mood. */
 export const TRIAL_CHOICES = { size: "fighters", place: "place", mood: "mood" } as const;
-/** Where the places' pictures, taken in the trial itself, are served from. */
-const PLACE_PICTURES = "/textures/places";
 
 /** How the places can be shown: made grim at dusk, or bright, with every detail in plain sight. */
 export type TrialMood = "grimdark" | "bright";
@@ -52,7 +51,7 @@ export const TRIAL_MOODS: readonly MoodChoice<TrialMood>[] = [{ id: "grimdark", 
 
 /** The places on offer, each with its picture in this mood. */
 export function trialPlaces(mood: TrialMood): readonly PlaceChoice[] {
-  return TRIAL_TERRAINS.map(({ id, name }) => ({ id, name, picture: `${PLACE_PICTURES}/${mood}/${id}.webp` }));
+  return TRIAL_TERRAINS.map(({ id, name }) => ({ id, name, picture: lookPicture(`places/${mood}/${id}`) }));
 }
 
 /** The trial battle's theme: the game's own scenery and weapons, with the figures on trial for its bands, in one of its places. */
@@ -107,7 +106,7 @@ function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper, le
   const looks = boardLooks(sources, { setting: adriftInHell(light), drawnSetting: drawnInHell(light), sights, lens, smoothModels: grimScenery });
   return [
     ...looks.map((look) => drawing(look, FIGURES_IN.get(look.id) ?? TRIAL_FIGURES.pixel)),
-    ...WITH_OTHER_FIGURES.flatMap(({ id, name, figures, drawnAs }) => looks.filter((look) => look.id === drawnAs).map((look) => ({ ...drawing(look, TRIAL_FIGURES[figures]), id, name, picture: `${BOARD_PICTURES}/${id}.webp` }))),
+    ...WITH_OTHER_FIGURES.flatMap(({ id, name, figures, drawnAs }) => looks.filter((look) => look.id === drawnAs).map((look) => ({ ...drawing(look, TRIAL_FIGURES[figures]), id, name, picture: lookPicture(`boards/${id}`) }))),
   ];
 }
 

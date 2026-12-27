@@ -6,6 +6,7 @@ import { LiquidMaterials } from "./liquid/liquidMaterials";
 import { planarMapped } from "./planarMapping";
 import type { SurfaceName } from "./shapeBuilder";
 import type { SurfaceLook } from "./surfaceLook";
+import { surfacePicture } from "./surfacePictures";
 import type { SurfaceTexture, TextureMap } from "./surfaceTextures";
 import { SURFACE_TEXTURES, textureFile } from "./surfaceTextures";
 
@@ -53,16 +54,13 @@ const DRESSED_ANYWHERE: ReadonlySet<string> = new Set(["thatch"]);
  */
 export class TexturedSurfaces implements SurfaceLook {
   private readonly scene: Scene;
-  private readonly folder: string;
   private readonly plain: SurfaceLook;
   private readonly liquids: LiquidMaterials;
   private readonly textures = new Map<string, Texture>();
   private readonly materials = new Map<string, PBRMaterial>();
 
-  /** `folder` is where the texture files are served, such as `/textures/surfaces`. */
-  constructor(scene: Scene, folder: string, plain: SurfaceLook) {
+  constructor(scene: Scene, plain: SurfaceLook) {
     this.scene = scene;
-    this.folder = folder;
     this.plain = plain;
     this.liquids = new LiquidMaterials(scene);
   }
@@ -118,7 +116,7 @@ export class TexturedSurfaces implements SurfaceLook {
     let loaded = this.textures.get(key);
     if (!loaded) {
       // Colour is stored as sRGB; a normal map holds plain directions.
-      loaded = new Texture(`${this.folder}/${key}`, this.scene, { samplingMode: Texture.TRILINEAR_SAMPLINGMODE, gammaSpace: map === "albedo" });
+      loaded = new Texture(surfacePicture(texture, map), this.scene, { samplingMode: Texture.TRILINEAR_SAMPLINGMODE, gammaSpace: map === "albedo" });
       // Texture coordinates are in metres: one texture covers its square of the world.
       loaded.uScale = 1 / SURFACE_TEXTURES[texture].metres;
       loaded.vScale = loaded.uScale;

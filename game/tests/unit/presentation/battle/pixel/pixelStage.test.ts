@@ -85,9 +85,13 @@ function frameOf(fighters: readonly BattleFighter[], board: Board = BOARD, chose
   };
 }
 
+/** How long a slow machine may take to load the figures and scenery before a test looks at them. */
+const LOADING_PATIENCE_MS = 60_000;
+
 async function show(frame: StageFrame, highlights = DARK): Promise<void> {
   const space = new HexSpace(frame.state.board);
-  for (let tries = 0; tries < 20; tries += 1) {
+  const giveUpAt = Date.now() + LOADING_PATIENCE_MS;
+  while (Date.now() < giveUpAt) {
     stage.draw(frame);
     stage.drawCells(space, highlights);
     stage.render();

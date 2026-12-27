@@ -85,7 +85,6 @@ describe("the trial battle", () => {
   it("shows a picture of each place in each mood, and opens in the first unless the address asks for another", () => {
     const pictures = TRIAL_MOODS.flatMap(({ id }) => trialPlaces(id)).map(({ picture }) => picture);
     expect(new Set(pictures).size).toBe(PLACES.length * TRIAL_MOODS.length);
-    for (const picture of pictures) expect(existsSync(join(PUBLIC, picture)), picture).toBe(true);
     const [first, second] = PLACES;
     expect(placeFrom(`?place=${second?.id}`).id).toBe(second?.id);
     for (const search of ["", "?place=nowhere"]) expect(placeFrom(search).id).toBe(first?.id);
@@ -140,7 +139,7 @@ describe("the trial battle", () => {
     expect(looks.map((look) => look.id)).toEqual([FIRST_TRIAL_LOOK, "pixel-2", "pixel-3", "drawn", "pixel-2-new"]);
     const others: Readonly<Record<string, TrialFigures>> = { [FIRST_TRIAL_LOOK]: TRIAL_FIGURES.smooth, drawn: TRIAL_FIGURES.drawn, "pixel-2-new": TRIAL_FIGURES.clear };
     for (const look of looks) {
-      expect(existsSync(join(PUBLIC, look.picture as string)), look.id).toBe(true);
+      expect(look.picture, look.id).toContain(`/${look.id}.webp`);
       for (const recruitId of KINDS) expect(look.figureOf({ fighter: fighterOf("a", "south", { recruitId }), warbandTypeId: "trial-band", figure: recruitId, look: null, fitOf: () => null })).toBe((others[look.id] ?? TRIAL_FIGURES.pixel)(recruitId));
     }
     // The same looks in both moods, but for the ground and the light.

@@ -1,5 +1,7 @@
+import baseArt from "../art/painting-base.webp";
+import signArt from "../art/painting-sign.webp";
 import type { TitleStyle } from "../titleStyle";
-import { between, oneOf, replay, TAU, TITLE_ART } from "./kit";
+import { between, oneOf, replay, TAU } from "./kit";
 import "./painting.css";
 
 interface Fleck {
@@ -37,7 +39,7 @@ export const OIL_PAINTING: TitleStyle = {
     const { random } = host;
     const glints = COINS.map(([x, y], i) => `<span class="pt-glint" style="left:${((x / ART_SIZE) * 100).toFixed(2)}%;top:${((y / ART_SIZE) * 100).toFixed(2)}%;--d:${(1.5 + ((i * 1.13) % 3.6)).toFixed(2)}s"></span>`).join("");
     const crows = CROWS.map(([top, seconds, delay]) => `<span class="pt-crow" style="top:${top}%;--t:${seconds}s;--d:${delay}s">${CROW}</span>`).join("");
-    host.back.innerHTML = `<div class="pt-backdrop"></div><div class="pt-canvas"><div class="pt-drift"><img src="${TITLE_ART}painting-base.webp" alt=""><div class="pt-sky"></div><div class="pt-lid"></div><div class="pt-sign"><img src="${TITLE_ART}painting-sign.webp" alt="Looting Hell"></div>${glints}${crows}</div></div><div class="pt-shade"></div>`;
+    host.back.innerHTML = `<div class="pt-backdrop"></div><div class="pt-canvas"><div class="pt-drift"><img src="${baseArt}" alt=""><div class="pt-sky"></div><div class="pt-lid"></div><div class="pt-sign"><img src="${signArt}" alt="Looting Hell"></div>${glints}${crows}</div></div><div class="pt-shade"></div>`;
     const flecks = host.particles<Fleck>(
       {
         count: FLECK_COUNT,

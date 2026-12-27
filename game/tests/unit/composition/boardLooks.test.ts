@@ -33,7 +33,7 @@ function engineOnPage(): NullEngine {
 describe("the hex battle's looks", () => {
   it("are the smooth 3D first, then pixel art in two sizes, each with a picture", () => {
     expect(looks.map((look) => look.id)).toEqual(["3d", "pixel-2", "pixel-3"]);
-    for (const look of looks) expect(inPublic(look.picture as string), look.id).toBe(true);
+    for (const look of looks) expect(look.picture, look.id).toContain(`/${look.id}.webp`);
   });
 
   it("see depth with perspective, as the camp does, unless a page asks for parallel rays", () => {

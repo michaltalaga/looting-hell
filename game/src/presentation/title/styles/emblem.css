@@ -111,8 +111,8 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  -webkit-mask: url("/title/coin-mask.png") center / 100% 100%;
-  mask: url("/title/coin-mask.png") center / 100% 100%;
+  -webkit-mask: url("../art/coin-mask.png") center / 100% 100%;
+  mask: url("../art/coin-mask.png") center / 100% 100%;
 }
 [data-style="emblem"] .em-sheen::before {
   content: "";

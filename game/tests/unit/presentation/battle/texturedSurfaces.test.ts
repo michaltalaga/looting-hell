@@ -6,6 +6,7 @@ import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSu
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
 import { planarMapped } from "../../../../src/presentation/battle/babylon/planarMapping";
 import { ShapeBuilder } from "../../../../src/presentation/battle/babylon/shapeBuilder";
+import { surfacePicture } from "../../../../src/presentation/battle/babylon/surfacePictures";
 import { SURFACE_TEXTURES } from "../../../../src/presentation/battle/babylon/surfaceTextures";
 import { TexturedSurfaces } from "../../../../src/presentation/battle/babylon/texturedSurfaces";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
@@ -71,14 +72,14 @@ describe("planar mapping", () => {
 });
 
 describe("textured surfaces", () => {
-  const look = () => new TexturedSurfaces(scene, "/textures/surfaces", new FlatSurfaces(scene));
+  const look = () => new TexturedSurfaces(scene, new FlatSurfaces(scene));
 
   it("draw plaster, stone, timber and roofs with their textures, scaled to metres, and leave the rest to the plain look", () => {
     const surfaces = look();
     const plaster = surfaces.material("plaster", null) as PBRMaterial;
     expect(plaster).toBeInstanceOf(PBRMaterial);
-    expect((plaster.albedoTexture as Texture).url).toBe("/textures/surfaces/plaster-albedo.png");
-    expect((plaster.bumpTexture as Texture).url).toBe("/textures/surfaces/plaster-normal.png");
+    expect((plaster.albedoTexture as Texture).url).toBe(surfacePicture("plaster", "albedo"));
+    expect((plaster.bumpTexture as Texture).url).toBe(surfacePicture("plaster", "normal"));
     expect((plaster.albedoTexture as Texture).uScale).toBe(1 / SURFACE_TEXTURES.plaster.metres);
     expect(surfaces.material("plaster", null)).toBe(plaster);
     for (const surface of ["stone", "timber", "roof"] as const) expect(surfaces.material(surface, null)).toBeInstanceOf(PBRMaterial);
@@ -123,11 +124,11 @@ describe("textured surfaces", () => {
   it("pave roads with cobbles and the rest of the ground with earth, on the board's own texture coordinates, and leave other ground plain", async () => {
     const surfaces = look();
     const road = surfaces.ground("road") as PBRMaterial;
-    expect((road.albedoTexture as Texture).url).toBe("/textures/surfaces/cobble-albedo.png");
+    expect((road.albedoTexture as Texture).url).toBe(surfacePicture("cobble", "albedo"));
     expect(surfaces.ground("road")).toBe(road);
     expect(surfaces.ground("mud")).toBeNull();
     // The board's own ground is trodden earth, coloured by the board in its vertices.
-    expect(((surfaces.ground("ground") as PBRMaterial).albedoTexture as Texture).url).toBe("/textures/surfaces/earth-albedo.png");
+    expect(((surfaces.ground("ground") as PBRMaterial).albedoTexture as Texture).url).toBe(surfacePicture("earth", "albedo"));
     const board = boardOf({ surfaces: [{ kind: "road", area: { x0: 7, z0: 0, x1: 13, z1: 20 } }] });
     const slab = slabGround((shown) => new HexSpace(shown))(scene, surfaces);
     await new BoardView(scene, slab, surfaces, new ModelLibrary(scene, () => Promise.reject(new Error("no models"))), () => null).show(board, []);

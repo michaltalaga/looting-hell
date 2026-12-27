@@ -1,5 +1,6 @@
+import inkArt from "../art/woodcut-ink.webp";
 import type { TitleStyle } from "../titleStyle";
-import { between, centreOf, replay, TAU, TITLE_ART } from "./kit";
+import { between, centreOf, replay, TAU } from "./kit";
 import "./woodcut.css";
 
 interface Speck {
@@ -34,7 +35,7 @@ export const WOODCUT: TitleStyle = {
   mount(host) {
     const { random } = host;
     host.back.innerHTML = '<div class="wc-paper"></div><div class="wc-candle"></div>';
-    host.art.innerHTML = `<img class="wc-ink" src="${TITLE_ART}woodcut-ink.webp" alt="Looting Hell">${EYES.map((eye) => `<span class="wc-eye" style="left:${eye.x}%;top:${eye.y}%;width:${eye.size}%"></span>`).join("")}<div class="wc-roller"></div>`;
+    host.art.innerHTML = `<img class="wc-ink" src="${inkArt}" alt="Looting Hell">${EYES.map((eye) => `<span class="wc-eye" style="left:${eye.x}%;top:${eye.y}%;width:${eye.size}%"></span>`).join("")}<div class="wc-roller"></div>`;
     host.front.innerHTML = '<div class="wc-grain"></div>';
     const specks = host.particles<Speck>(
       {

@@ -5,17 +5,14 @@ import type { ReadModel } from "../presentation/battle/babylon/modelLibrary";
 import type { PixelLens } from "../presentation/battle/babylon/pixel/pixelLens";
 import { PERSPECTIVE } from "../presentation/battle/babylon/pixel/pixelLens";
 import { PixelStage } from "../presentation/battle/babylon/pixel/pixelStage";
-import { TEXTURE_FOLDER } from "../presentation/battle/babylon/surfaceTextures";
 import { TexturedSurfaces } from "../presentation/battle/babylon/texturedSurfaces";
 import type { BoardLook } from "../presentation/battle/boardLook";
 import { SightKeeper } from "../presentation/battle/boardSight";
 import { figureOf } from "../presentation/battle/fighterFigure";
 import type { ModelUrl } from "../presentation/battle/modelCatalogue";
 import { pixelFigureOf } from "../presentation/battle/pixelFigure";
+import { lookPicture } from "./lookPictures";
 import { DRAWN_ID, PIXEL_SIZES, pixelStyleId } from "./pixelSizes";
-
-/** Where the looks' pictures are served from. */
-export const BOARD_PICTURES = "/textures/boards";
 
 /** What the looks are drawn with: the made models. */
 export interface LookSources {
@@ -51,10 +48,10 @@ export function boardLooks({ read, modelUrl }: LookSources, { setting, drawnSett
   const in3D = (id: string, name: string, dressedAs: Setting3D): BoardLook => ({
     id,
     name,
-    picture: `${BOARD_PICTURES}/${id}.webp`,
+    picture: lookPicture(`boards/${id}`),
     stage: (engine) =>
       new GridBattleStage(engine, read, smoothModels(modelUrl), {
-        surfaces: (scene) => new TexturedSurfaces(scene, TEXTURE_FOLDER, new FlatSurfaces(scene)),
+        surfaces: (scene) => new TexturedSurfaces(scene, new FlatSurfaces(scene)),
         sights,
         ...dressedAs,
       }),
@@ -65,7 +62,7 @@ export function boardLooks({ read, modelUrl }: LookSources, { setting, drawnSett
     ...PIXEL_SIZES.map((pixelSize): BoardLook => ({
       id: pixelStyleId(pixelSize),
       name: `Pixel ${pixelSize}`,
-      picture: `${BOARD_PICTURES}/${pixelStyleId(pixelSize)}.webp`,
+      picture: lookPicture(`boards/${pixelStyleId(pixelSize)}`),
       stage: (engine) => new PixelStage(engine, read, modelUrl, { pixelSize, lens }, sights),
       figureOf: (order) => pixelFigureOf(order, modelUrl),
     })),
