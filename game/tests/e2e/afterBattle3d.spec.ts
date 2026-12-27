@@ -34,7 +34,23 @@ const markRelicsSeen = (screen: Locator) =>
     new MutationObserver(mark).observe(element, { subtree: true, childList: true, attributeFilter: ["class"] });
   });
 
-test("after a battle the fallen lie before the gate, a click on one shows whether they get up, and everybody brings the loot to the chest", async ({ page }) => {
+/** Has the page itself note, picture by picture, how solid the words of a new level are at their faintest: they once faded in over the light behind them, too briefly to be seen from here. */
+const noteFaintestLevel = (screen: Locator) =>
+  screen.evaluate((element) => {
+    let faintest = 1;
+    const look = () => {
+      for (const words of element.querySelectorAll(".risen .growth-levels")) {
+        let solid = 1;
+        for (let part: Element | null = words; part && part !== element; part = part.parentElement) solid *= Number(getComputedStyle(part).opacity);
+        faintest = Math.min(faintest, solid);
+        element.setAttribute("data-faintest-level", String(faintest));
+      }
+      if (element.isConnected) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+
+test("after a battle the fallen lie before the gate, a click on one shows whether they get up, everybody brings the loot to the chest, and who rises a level is told of it plainly", async ({ page }) => {
   await startGame(page);
   await chooseMission(page, "Waylay the relic procession");
   await page.getByRole("button", { name: "Quick battle" }).click();
@@ -56,6 +72,7 @@ test("after a battle the fallen lie before the gate, a click on one shows whethe
   await expect(fallen(page, "Mother Geertruy")).toHaveAttribute("data-fate", "dead", PLAYED_OUT);
   await expect(screen).toHaveAttribute("data-phase", "choosing", DRAWN);
   await markRelicsSeen(screen);
+  await noteFaintestLevel(screen);
   await screen.locator("button[data-fighter]:not([data-fate])").click();
   await expect(screen).toHaveAttribute("data-phase", "looting", PLAYED_OUT);
   await expect(page.getByTestId("aftermath-total")).toHaveText("0");
@@ -64,6 +81,7 @@ test("after a battle the fallen lie before the gate, a click on one shows whethe
   await expect(page.getByTestId("takings")).toHaveText(/^[1-9]\d*$/);
   await expect(screen).toHaveAttribute("data-phase", "known", PLAYED_OUT);
   await expect(screen.locator(".takings-relic.landed")).toHaveCount(0);
+  await expect(screen).toHaveAttribute("data-faintest-level", "1");
   // Everybody is seen again as from the start, in the window of the start: the wounded one sits up, the dead one lies where they lay.
   await page.setViewportSize(WINDOW);
   await expect.poll(() => tallness(page, "Neel Ladle"), DRAWN).toBeGreaterThan(lying.wounded * SAT_UP);

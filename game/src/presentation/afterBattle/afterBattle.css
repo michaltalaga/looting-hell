@@ -291,6 +291,7 @@
 }
 .name-tag .plate {
   bottom: 100%;
+  transform-origin: 50% 100%;
   border-color: transparent;
   background: rgb(12 8 6 / 0.55);
   color: var(--muted);
@@ -301,6 +302,7 @@
 }
 .fate-tag .plate {
   top: 100%;
+  transform-origin: 50% 0;
   margin-top: 2px;
 }
 .fate-tag:focus-visible {
@@ -413,12 +415,19 @@
 .risen .growth-levels {
   display: grid;
   justify-items: center;
-  color: var(--gold);
   line-height: 1.15;
 }
 .risen .growth-levels strong {
-  font-size: 1.35em;
-  font-weight: 400;
+  color: #ffdc94;
+  font-size: 1.4em;
+}
+/* It is read over the light that falls on them, and before whoever stands beside them. */
+.plate:has(> .risen) {
+  border-color: var(--gold);
+  background: rgb(12 8 6 / 0.92);
+}
+[data-phase="learning"] :is(.name-tag, .fate-tag):has(.risen) {
+  z-index: 1500 !important;
 }
 .risen .growth-learnt {
   display: none;
@@ -434,15 +443,30 @@
   font-size: 1.1em;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .looked-at .fate-stamp,
-  .risen .growth-levels {
+  .looked-at .fate-stamp {
     animation: fate-stamp 0.22s ease-in backwards;
+  }
+  /* Whoever reaches a level has it said large, for as long as the light is on them. */
+  [data-phase="learning"] .plate:has(> .risen) {
+    animation: level-told 1.8s ease-in-out;
   }
   .learnt .growth-fill {
     animation: growth-fill 1.4s ease-out backwards;
   }
   .hurried .growth-fill {
     animation-duration: 0.6s;
+  }
+  .hurried .plate:has(> .risen) {
+    animation-duration: 0.72s;
+  }
+}
+@keyframes level-told {
+  8% {
+    scale: 1.7;
+  }
+  14%,
+  75% {
+    scale: 1.5;
   }
 }
 @keyframes growth-fill {

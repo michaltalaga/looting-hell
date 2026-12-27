@@ -170,12 +170,12 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the ban
     void view.raiseUp(["a", "c"], (id) => risen.push(id)).then(done);
     await draw(2);
     expect(risen).toHaveLength(1);
-    expect(stage.scene.getMeshByName("light shaft")?.isVisible).toBe(true);
+    expect(stage.scene.getMeshByName("light shafts")?.isVisible).toBe(true);
     view.hurry(HURRIED);
     await draw(VERY_LONG);
     expect(risen.toSorted()).toEqual(["a", "c"]);
     expect(done).toHaveBeenCalledOnce();
-    expect(stage.scene.getMeshByName("light shaft")?.isVisible).toBe(false);
+    expect(stage.scene.getMeshByName("light shafts")?.isVisible).toBe(false);
   });
 });
 
