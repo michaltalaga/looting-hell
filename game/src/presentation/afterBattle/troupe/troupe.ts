@@ -2,7 +2,7 @@ import type { Fate } from "../../../application/view/viewModel";
 import type { Footing } from "../../battle/babylon/footwork";
 import type { Room } from "../../battle/room/room";
 import { between, turning } from "../../battle/room/room";
-import { SAME_PLACE } from "../../camp/onFoot/goings";
+import { isSamePlace } from "../../camp/onFoot/samePlace";
 import type { Act, Stance } from "../../camp/onFoot/performer";
 import { Performer } from "../../camp/onFoot/performer";
 import { clearSteps } from "../../camp/onFoot/clearSteps";
@@ -251,7 +251,7 @@ export class Troupe {
   private takenBut(but: readonly string[], now: number): readonly Room[] {
     const others = [...this.members.values()].filter(({ id }) => !but.includes(id)).flatMap(({ id, spot }): readonly Room[] => {
       const there = this.roomNow(id, now);
-      return !this.able.includes(id) || apart(this.performerOf(id).at(now), spot) < SAME_PLACE ? [there] : [there, roomThere(this.rooms(id, STANDS), spot)];
+      return !this.able.includes(id) || isSamePlace(this.performerOf(id).at(now), spot) ? [there] : [there, roomThere(this.rooms(id, STANDS), spot)];
     });
     return [...(this.chest ? [this.chest.room()] : []), ...others];
   }

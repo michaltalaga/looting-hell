@@ -1,17 +1,16 @@
 import { eased, shareOf } from "../../../domain/shares";
 import type { Steps } from "../../battle/babylon/bitByBit";
 import type { Footing } from "../../battle/babylon/footwork";
-import type { Room } from "../../battle/room/room";
 import { besideOf } from "../road/ground";
 import type { Standing } from "../road/ground";
 import type { Ladder } from "../road/gathering";
 import type { Pose } from "../road/poses";
 import { EMPTY_HANDED } from "./bearing";
 import { clearStepsTo } from "./clearSteps";
+import type { Climber } from "./floors/floor";
 import { playedBackwards } from "./performer";
 import type { Act, Left, Stance } from "./performer";
 import { backwards, standing, stepsUp, walks } from "./walking";
-import type { Walker } from "./walking";
 
 /** How every ladder of the camp is made, in metres: how far apart its rungs are, how far it goes in for each metre up, and how far the edge of its loft is behind it (`pipeline/camp/watch.py`). */
 const MADE = { rung: 0.3066, slope: 0.2, toEdge: 0.07 } as const;
@@ -39,14 +38,6 @@ export const highUp = (ladder: Ladder): number => highAt(ladder, ladder.rungs);
 
 /** Somebody on the loft a ladder leads up to: what they hold is left leaning against its foot, so that both hands are free. */
 export const upOn = (ladder: Ladder, at: Standing, pose: Pose): Stance => ({ ...standing(at, { ...pose, holds: false, raised: highUp(ladder) }), loft: ladder, left: leantOn(ladder) });
-
-/** Somebody who climbs: how they find their steps, the room they take as they walk with empty hands, and what there is on a loft to walk into. */
-export interface Climber {
-  readonly walker: Walker;
-  readonly id: string;
-  readonly room: Room;
-  readonly onLoft: (ladder: Ladder) => readonly Room[];
-}
 
 /** Climbs a ladder, from right before it, and goes to a place on its loft. */
 export function* climbsTo({ walker, onLoft, ...goer }: Climber, ladder: Ladder, place: Standing): Steps<readonly Act[]> {

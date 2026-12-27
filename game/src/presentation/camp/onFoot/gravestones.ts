@@ -8,7 +8,8 @@ import type { Pose } from "../road/poses";
 import { POSES } from "../road/poses";
 import type { Setting } from "./bearing";
 import { BEARINGS, BEHIND_IT, EMPTY_HANDED } from "./bearing";
-import type { Errand, Goings } from "./goings";
+import type { Errand } from "./going/goer";
+import type { Goings } from "./goings";
 import type { Left, Stance } from "./performer";
 import type { Gait } from "./rooms";
 

@@ -23,7 +23,6 @@
   "overrides": [
     { "files": ["src/**", "admin/**", "worker/**", "infra/**", "tools/**"], "rules": { "max-lines": ["error", { "max": 300, "skipBlankLines": true, "skipComments": true }] } },
     // Larger ones from before the limit. A number here only ever goes down; a file split small enough loses its line.
-    { "files": ["src/presentation/camp/onFoot/goings.ts"], "rules": { "max-lines": ["error", { "max": 600, "skipBlankLines": true, "skipComments": true }] } },
     { "files": ["src/presentation/camp/babylon/campStage.ts"], "rules": { "max-lines": ["error", { "max": 550, "skipBlankLines": true, "skipComments": true }] } },
     { "files": ["src/application/battle/tactics/tacticalBattle.ts"], "rules": { "max-lines": ["error", { "max": 500, "skipBlankLines": true, "skipComments": true }] } },
     { "files": ["src/presentation/camp/babylon/campBand.ts"], "rules": { "max-lines": ["error", { "max": 400, "skipBlankLines": true, "skipComments": true }] } },

@@ -9,7 +9,7 @@ import type { PersonsPlace } from "../../../src/presentation/camp/babylon/campSt
 import { pointAt } from "../../../src/presentation/camp/babylon/campModels";
 import { Overlay } from "../../../src/presentation/camp/babylon/overlay";
 import { RoadCamera } from "../../../src/presentation/camp/babylon/roadCamera";
-import { inPlace } from "../../../src/presentation/camp/onFoot/goings";
+import { inPlace } from "../../../src/presentation/camp/onFoot/going/goer";
 import { highUp, upOn } from "../../../src/presentation/camp/onFoot/ladders";
 import { standing } from "../../../src/presentation/camp/onFoot/walking";
 import { arrangeBand } from "../../../src/presentation/camp/road/arrangeBand";

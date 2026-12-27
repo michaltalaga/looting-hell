@@ -9,7 +9,7 @@ import type { Pose } from "../road/poses";
 import type { RoadPlan } from "../road/roadPlan";
 import type { Bearers, Carried, Gone, Litter, Route, Steps } from "./carrying";
 import { APART, Carrying, liesIn, movesOf, waitingOn } from "./carrying";
-import { SAME_PLACE } from "./goings";
+import { isSamePlace } from "./samePlace";
 import type { Goings } from "./goings";
 import { Gravedigging } from "./gravedigging";
 import type { MarkerPaths } from "./gravestones";
@@ -20,7 +20,6 @@ import { BEHIND, BY_STRETCHER, fetchedFrom, LIE_IN_SIGHT, startOf, wayToBed, way
 import type { Takes, Track } from "./takingTurns";
 import { LOOKS, takesAlong, willMeet } from "./takingTurns";
 import type { Obstacle } from "./wayRound";
-import { apart } from "./wayRound";
 
 /** Somebody who fell in battle and is brought home: to their grave, by its number, which is then marked, or to where their bed would be. */
 export type Brought =
@@ -243,7 +242,7 @@ export class Homecoming {
 
   /** Whether a stretcher stands there in place of a bed, or is on its way there. */
   isBed(bed: Standing): boolean {
-    return this.comers.some(({ brought }) => "bed" in brought && apart(brought.bed, bed) < SAME_PLACE);
+    return this.comers.some(({ brought }) => "bed" in brought && isSamePlace(brought.bed, bed));
   }
 
   /** The graves of those who are still to be buried, by their numbers, and how far the work at each has got. */
@@ -283,7 +282,7 @@ export class Homecoming {
 
   /** Whether the bed somebody was brought on is still out: a sleeper who gets up leaves it. */
   private isLainOn({ brought }: Homecomer): boolean {
-    return "bed" in brought && this.paths.goings.bedsOut.some((bed) => apart(bed, brought.bed) < SAME_PLACE);
+    return "bed" in brought && this.paths.goings.bedsOut.some((bed) => isSamePlace(bed, brought.bed));
   }
 
   private replace(index: number, comer: Homecomer): void {
