@@ -36,41 +36,44 @@ export interface MissionHost {
 
 /**
  * A mission fought turn by turn on the hex board, opened over the camp. It is drawn in the game's look, as the trial battle
- * draws it grimdark, and changes with it. Resolves with the battle's report once the player leaves the field.
+ * draws it grimdark, and changes with it. Resolves with the battle's report once the player leaves the field; one that can't
+ * start leaves nothing lying over the camp.
  */
 export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleEncounter | undefined, { random, options, sounds, announce, injuries, goesBack }: MissionHost): Promise<BattleReport> {
   const servedAt = keptAddresses(KEPT_FILES);
   const files = siteModelFiles((url) => fetch(servedAt(url)));
   const looks = trialLooks({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files) }, openingOnBand(window.innerWidth, window.innerHeight)).grimdark;
-  const host = document.body.appendChild(document.createElement("div"));
-  dressBattle(host, roster.warbandTypeId);
-  const screen = new TacticsScreen(host, boardEngine, boardLookIn(looks, options.look.chosen));
-  const stopLook = options.look.listen((chosen) => screen.wear(boardLookIn(looks, chosen)));
-  const splash = { ...browserSplash(window), announce };
-  screen.openWith({ place: encounter?.name ?? "", ...splash });
-  screen.endWith(splash);
-  const tray = new OptionsTray(options);
-  screen.offerOptions(tray.element);
-  return new Promise((resolve) => {
-    const tactics = composeTactics({
-      roster,
-      ...(encounter ? { encounter } : {}),
-      view: screen,
-      random,
-      pace: () => options.pace.chosen,
-      injuries,
-      goesBack,
-      finish: (report) => {
-        stop();
-        stopSounds();
-        tray.dispose();
-        stopLook();
-        screen.dispose();
-        host.remove();
-        resolve(report);
-      },
+  /** What to put away as the battle is left, in the order it was set up. */
+  const setUp: (() => void)[] = [];
+  const leave = () => setUp.reverse().forEach((putAway) => putAway());
+  try {
+    const host = document.body.appendChild(document.createElement("div"));
+    setUp.push(() => host.remove());
+    dressBattle(host, roster.warbandTypeId);
+    const screen = new TacticsScreen(host, boardEngine, boardLookIn(looks, options.look.chosen));
+    setUp.push(() => screen.dispose());
+    setUp.push(options.look.listen((chosen) => screen.wear(boardLookIn(looks, chosen))));
+    const splash = { ...browserSplash(window), announce };
+    screen.openWith({ place: encounter?.name ?? "", ...splash });
+    screen.endWith(splash);
+    const tray = new OptionsTray(options);
+    setUp.push(() => tray.dispose());
+    screen.offerOptions(tray.element);
+    return await new Promise((resolve) => {
+      const tactics = composeTactics({
+        roster,
+        ...(encounter ? { encounter } : {}),
+        view: screen,
+        random,
+        pace: () => options.pace.chosen,
+        injuries,
+        goesBack,
+        finish: resolve,
+      });
+      setUp.push(hearBattle(screen, tactics, sounds));
+      setUp.push(tactics.battle.start());
     });
-    const stopSounds = hearBattle(screen, tactics, sounds);
-    const stop = tactics.battle.start();
-  });
+  } finally {
+    leave();
+  }
 }
