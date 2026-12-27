@@ -1,0 +1,11 @@
+.ability-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--body);
+}
+.ability-list-name {
+  font-family: var(--display);
+  font-size: 1.05rem;
+  color: var(--gold-tag-text);
+}

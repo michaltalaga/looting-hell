@@ -168,7 +168,7 @@
   left: auto;
 }
 .camp:has(.camp-card-slot) .camp-overlay > .camp-way[data-edge="right"] {
-  right: calc(min(340px, 100% - 40px) + 32px);
+  right: calc(min(340px + var(--wider), 100% - 40px) + 32px);
 }
 .camp-way .plate {
   padding: 4px 12px 6px;
@@ -413,12 +413,26 @@
   top: 18px;
   left: 24px;
 }
+/* More to hire than six have more columns, and a card wider by as much, so up to twelve stand in two rows, which a laptop's window has room for. */
+.camp {
+  --more-columns: 0;
+  --wider: calc(var(--more-columns) * 104px);
+}
+.camp:has(.recruit:nth-child(7)) {
+  --more-columns: 1;
+}
+.camp:has(.recruit:nth-child(9)) {
+  --more-columns: 2;
+}
+.camp:has(.recruit:nth-child(11)) {
+  --more-columns: 3;
+}
 .camp-card-slot {
   /* Room over the card, as an admin's tools stand on its upper edge. */
   --over: 14px;
   top: calc(var(--hud-room) - var(--over));
   right: 20px;
-  width: min(340px, calc(100% - 40px));
+  width: min(340px + var(--wider), 100% - 40px);
   max-height: calc(100% - var(--hud-room) + var(--over) - 16px);
   padding-top: var(--over);
   overflow: auto;
@@ -456,19 +470,52 @@
   place-items: end center;
   align-self: stretch;
   /* In a low window the figure gives way to the words under it, so the card needs no scroll. */
-  height: clamp(110px, 100cqh - 410px, 300px);
+  height: clamp(110px, 100cqh - var(--told, 410px), 300px);
   background: radial-gradient(ellipse 50% 55% at 50% 100%, rgb(150 52 20 / 0.45), transparent);
 }
-/* What can be done with a building, one under another across its card, as on the card where fighters are hired. */
+/* More is told of somebody yet to be hired: up to three abilities. */
+.fighter-card.with-facts {
+  --told: 480px;
+}
+/* What can be done with a building, one under another across its card. */
 .building-card .card-foot {
   flex-direction: column;
   align-items: stretch;
   gap: 14px;
 }
-.hire-card .hires {
+/* Those to hire stand side by side on the card itself, none on a sheet of their own. */
+.hires {
+  display: grid;
+  grid-template-columns: repeat(calc(3 + var(--more-columns)), minmax(0, 1fr));
+  gap: 10px 6px;
+}
+.recruit {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  align-items: center;
+  gap: 1px;
+  padding: 0 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.recruit:hover {
+  background: color-mix(in srgb, var(--text) 11%, transparent);
+}
+.recruit:focus-visible {
+  outline: 2px solid var(--gold);
+}
+/* Level with the others', under a name of two lines too. */
+.recruit-price {
+  margin-top: auto;
+}
+/* Can't be hired now, but looked at all the same. */
+.recruit.out-of-reach > * {
+  opacity: 0.5;
 }
 .camp-card .card-top {
   padding-right: 28px;
@@ -515,12 +562,6 @@
   align-self: flex-start;
   margin-top: 4px;
 }
-.hire-card .hire {
-  display: flex;
-  flex-direction: column;
-  /* Clear of the button's torn edge. */
-  gap: 8px;
-}
 
 /* On a narrow screen nothing stands beside anything: the camp takes the whole width, and a card comes up from the bottom, over them. */
 @container (max-width: 899px) {
@@ -539,6 +580,9 @@
     width: calc(100% - 16px);
     max-height: 62%;
   }
+  .hires {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .line-up {
     --card-width: 104px;
     gap: 8px;
@@ -549,22 +593,7 @@
   .fighter-card-figure {
     height: 200px;
   }
-}
-
-/* In a low window the hires stand closer, so all of them are in sight. */
-@container (max-height: 620px) and (min-width: 900px) {
-  .hire-card {
-    gap: 2px;
-    padding: 6px 14px 4px;
-  }
-  .hire-card .hires {
-    gap: 6px;
-  }
-  .hire-card .hire {
-    gap: 5px;
-    line-height: 1.05;
-  }
-  .hire-card .button {
-    min-height: 34px;
+  .with-facts .fighter-card-figure {
+    height: 150px;
   }
 }

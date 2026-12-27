@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { band, funds, hires } from "./campPage.ts";
+import { band, funds, hire } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { GAMES_LAYOUT, leadWarband, OWN_COMPUTER, SEED } from "./newGame.ts";
 
@@ -22,7 +22,7 @@ test("a band starts with its leader alone, and gold to recruit the rest", async 
   await leadWarband(page, "Mad Meg's mob");
   await expect(band(page)).toHaveCount(1);
   await expect(funds(page)).toHaveText("855");
-  await (await hires(page)).getByRole("button", { name: /Hire a rioter/ }).click();
+  await hire(page, "Rioter");
   await expect(band(page)).toHaveCount(2);
   await expect(funds(page)).toHaveText("790");
 });

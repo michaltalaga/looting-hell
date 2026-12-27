@@ -7,10 +7,11 @@ import type { CampaignContext } from "../campaignContext";
 import { wagesOf } from "../campaignContext";
 import { chosenMission, previewMuster, prizeWorth, upkeepBill } from "../queries";
 import type { Intent } from "./intent";
+import { statsOf } from "./fighterFacts";
 import { linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
 import type { AbilityCardModel, ActionModel, MissionCostModel, MusterChoiceModel, MusterScreenModel, RosterTableRowModel } from "./viewModel";
-import { abilityName, amountOrRange, backHome, describeRefusal, fighterName, improvementName, missesMissions, money, plural, statLabel } from "./words";
+import { abilityName, amountOrRange, backHome, describeRefusal, equipmentName, fighterName, improvementName, missesMissions, money, plural, statLabel } from "./words";
 import { billTotal } from "../../domain/rules/ruleset";
 
 const NOTHING = "—";
@@ -79,26 +80,17 @@ function choice(fighter: Fighter, drafts: readonly MusterDraft[], state: Campaig
     checked,
     enabled: checked || context.ruleset.muster.isEligible(fighter),
     note: fighter.condition.kind === "recovering" ? missesMissions(fighter.condition.battlesToMiss, state, context) : null,
-    stats: context.ruleset.stats.map(({ id, label }) => ({ label, ...statOf(drafted ?? fighter, id) })),
+    stats: statsOf(drafted ?? fighter, context),
     gear: (drafted?.equipment.map(({ equipmentId }) => equipmentId) ?? fighter.equipment).map((id) => equipmentName(context, id)),
     intent: { type: "toggleMuster", fighterId: fighter.id },
   };
-}
-
-/** One of somebody's numbers; a fighter who isn't drafted has nothing added to theirs. */
-function statOf({ stats, statChanges = [] }: Pick<Fighter, "stats"> & Partial<Pick<DraftFighter, "statChanges">>, id: string): { readonly text: string; readonly boosted: boolean } {
-  return { text: String(stats[id] ?? 0), boosted: statChanges.some((change) => change.statId === id) };
-}
-
-function equipmentName(context: CampaignContext, id: string): string {
-  return context.theme.equipment.find((item) => item.id === id)?.name ?? id;
 }
 
 function tableRow(fighter: DraftFighter, context: CampaignContext): RosterTableRowModel {
   return {
     fighterId: fighter.id,
     name: fighter.name,
-    values: context.ruleset.stats.map(({ id }) => statOf(fighter, id)),
+    values: statsOf(fighter, context),
     gear: fighter.equipment.map((item) => ({
       name: equipmentName(context, item.equipmentId),
       fromHome: item.fromImprovementId ? improvementName(context, item.fromImprovementId) : null,

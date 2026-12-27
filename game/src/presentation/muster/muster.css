@@ -227,22 +227,6 @@
   font-size: 1.15rem;
   font-weight: 400;
 }
-.muster-stats {
-  display: flex;
-  gap: 14px;
-  padding: 2px 0;
-}
-.muster-stats > span {
-  display: grid;
-  justify-items: center;
-}
-.muster-stats b {
-  font-size: 1.15rem;
-}
-.muster-stats small {
-  color: var(--muted);
-  font-size: 0.75rem;
-}
 .muster-act {
   color: var(--gold);
 }

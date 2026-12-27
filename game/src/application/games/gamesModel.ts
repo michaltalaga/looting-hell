@@ -5,7 +5,7 @@ import type { BandStart } from "../../domain/rules/bandStart";
 import type { CampaignContext } from "../campaignContext";
 import { figureInBand, figureOf } from "../figures";
 import { fundsToStart } from "../newCampaign";
-import { campaignTime, money } from "../view/words";
+import { abilitiesOf, campaignTime, money } from "../view/words";
 import type { BandMemberModel, GamesScreenModel, GamesViewModel, SavedGameCardModel, StartsModel, WarbandChoiceModel } from "./gamesView";
 
 /** Where the games screen is: waiting for the list, showing it, choosing a new game's warband, or unable to reach the games. */
@@ -83,10 +83,7 @@ function warbandChoice(type: WarbandType, start: BandStart, context: CampaignCon
     band: startingBand(type, roster),
     fundsLabel: money(fundsToStart(context, type, start), context),
     rosterLabel: rosterLabel(type, roster),
-    abilities: type.abilities.flatMap((grant) => {
-      const ability = context.theme.abilities.find((candidate) => candidate.id === grant.id);
-      return ability ? [{ name: ability.name, rule: ability.rule }] : [];
-    }),
+    abilities: abilitiesOf(context, type.abilities),
     chooseLabel: `Lead ${type.name}`,
   };
 }

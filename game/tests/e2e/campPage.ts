@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { expect } from "./fixtures.ts";
 
@@ -34,6 +34,23 @@ export async function hires(page: Page) {
   if (!(await hireCard.isVisible())) await scene(page).locator(".camp-hire").click();
   await expect(hireCard).toBeVisible();
   return hireCard;
+}
+
+/** Opens the card of somebody there is to hire, such as "Rioter", from among the others. */
+export async function recruit(page: Page, name: string) {
+  await (await hires(page)).getByRole("button", { name }).click();
+  const recruitCard = page.getByRole("article", { name, exact: true });
+  await expect(recruitCard).toBeVisible();
+  return recruitCard;
+}
+
+/** The button on somebody's card that hires them. */
+export const hiring = (recruitCard: Locator) => recruitCard.getByRole("button", { name: /^Hire/ });
+
+/** Hires a fighter of a type, such as "Rioter", from their card. */
+export async function hire(page: Page, name: string) {
+  await hiring(await recruit(page, name)).click();
+  await expect(page.getByRole("article", { name: "Hire" })).toBeVisible();
 }
 
 /** Opens the ledger by clicking the gold, unless it is open already. */

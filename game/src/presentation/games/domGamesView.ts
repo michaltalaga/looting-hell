@@ -4,6 +4,7 @@ import { bandTogether, nobodyTogether } from "../camp/bandTogether";
 import type { StandingBand } from "../camp/bandTogether";
 import type { CampStyles } from "../camp/campStyles";
 import { SideBySide } from "../camp/sideBySide";
+import { abilityList } from "../dom/abilityList";
 import { adminTools, forAdmin } from "../dom/adminTools";
 import type { ButtonMeaning } from "../dom/button";
 import { button, el, HOURGLASS_ICON, icon } from "../dom/elements";
@@ -144,7 +145,7 @@ export class DomGamesView implements GamesView {
         el("p", { className: "troop-tagline" }, warband.tagline),
         facts(warband.fundsLabel, null),
         el("p", { className: "small" }, warband.rosterLabel),
-        el("ul", { className: "troop-abilities small" }, ...warband.abilities.map(({ name, rule }) => el("li", {}, el("span", { className: "troop-ability" }, name), ...withGold(` ${rule}`)))),
+        abilityList(warband.abilities),
       ),
       el("div", { className: "troop-actions" }, this.button("onward", warband.chooseLabel, pick)),
     );

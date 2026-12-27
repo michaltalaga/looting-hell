@@ -14,7 +14,7 @@ describe("the tag of somebody to pick", () => {
     expect(button.querySelector(".muster-word")?.textContent).toBe("Stays");
     const tip = button.querySelector('[role="tooltip"]')!;
     for (const told of ["Fighter a", "Rioter", "Level 1", "unhurt", "Ladle", "+9 gold"]) expect(tip.textContent).toContain(told);
-    expect(tip.querySelectorAll(".muster-stats .green")).toHaveLength(1);
+    expect(tip.querySelectorAll(".stat-row .green")).toHaveLength(1);
   });
 
   it("shows their wage once they go, and hands over the choice as it is now when clicked", () => {

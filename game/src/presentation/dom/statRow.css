@@ -1,0 +1,16 @@
+.stat-row {
+  display: flex;
+  gap: 14px;
+  padding: 2px 0;
+}
+.stat-row > span {
+  display: grid;
+  justify-items: center;
+}
+.stat-row b {
+  font-size: 1.15rem;
+}
+.stat-row small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}

@@ -154,17 +154,6 @@
 .troop-played {
   color: var(--muted);
 }
-.troop-abilities {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--body);
-}
-.troop-ability {
-  font-family: var(--display);
-  font-size: 1.05rem;
-  color: var(--gold-tag-text);
-}
 .troop-actions {
   display: flex;
   flex-wrap: wrap;

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { building, chooseMission, hires, KIT_LAYOUT, learnAll } from "./campPage.ts";
+import { building, chooseMission, hire, KIT_LAYOUT, learnAll } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { isSave, startGame } from "./newGame.ts";
 import { noteBlows } from "./notedBlows.ts";
@@ -35,7 +35,7 @@ test("the options show what the campaign comes to: what was bought, for how much
   await expect(page.getByRole("button", { name: "Options" })).toBeFocused();
 
   await (await building(page, "gaping-jaw")).getByRole("button", { name: /160 gold/ }).click();
-  await (await hires(page)).getByRole("button", { name: /Hire a rioter/ }).click();
+  await hire(page, "Rioter");
   await openStatistics(page);
   await expect(tally(page, "Bought")).toHaveText("2");
   const bought = statistics(page).locator(".sums").first();

@@ -280,6 +280,63 @@ describe("the camp screen", () => {
     expect(sceneNow().shown.at(-1)?.selected).toBeNull();
   });
 
+  describe("where fighters are hired", () => {
+    const HIRE: CampTarget = { kind: "hire" };
+    const recruit = (id: string) => element.querySelector<HTMLButtonElement>(`[data-recruit="${id}"]`);
+    const named = (name: string) => [...element.querySelectorAll<HTMLButtonElement>(".camp-card button")].find(({ textContent }) => textContent.startsWith(name));
+    const escape = () => (document.activeElement ?? element).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+    beforeEach(async () => {
+      open();
+      await settle();
+      sceneNow().pick(HIRE);
+    });
+
+    it("lines up everybody there is to hire, each with their price and one icon of gold", () => {
+      expect([...element.querySelectorAll("[data-recruit]")].map((found) => found.getAttribute("data-recruit"))).toEqual(model.hires.map(({ id }) => id));
+      expect(card()?.querySelectorAll(".gold-icon")).toHaveLength(model.hires.length);
+      expect(named("Hire"), "nobody is hired unseen").toBeUndefined();
+    });
+
+    it("opens somebody's card at a click, and hires them only from there, back among the others then", () => {
+      recruit("hag")?.click();
+      expect(intents).toEqual([]);
+      const { facts } = model.hires.find(({ id }) => id === "hag")!.fighter;
+      for (const told of [...facts!.stats.map(({ label, text }) => `${text}${label}`), ...facts!.gear, ...facts!.abilities.map(({ rule }) => rule)]) expect(card()?.textContent).toContain(told);
+      expect(sceneNow().shown.at(-1)?.selected, "the place to hire at stays picked").toEqual(HIRE);
+      named("Hire")?.click();
+      expect(intents).toEqual([{ type: "hire", recruitId: "hag" }]);
+      screen.render(model, (intent) => intents.push(intent));
+      expect(recruit("hag")).not.toBeNull();
+    });
+
+    it("goes back to the others by the button and on Escape, the keyboard still where it was, and closes on the next Escape", () => {
+      for (const back of [() => named("Back")?.click(), escape]) {
+        recruit("brute")?.click();
+        expect(document.activeElement, "a key held down hires nobody").toBe(named("Back"));
+        back();
+        expect(document.activeElement).toBe(recruit("brute"));
+      }
+      escape();
+      expect(card()).toBeNull();
+    });
+
+    it("keeps to the one looked at while the camp changes, until they are no longer to be had or the player goes elsewhere", () => {
+      const shown = () => card()?.getAttribute("aria-label");
+      recruit("brute")?.click();
+      screen.render({ ...model }, () => undefined);
+      expect(shown()).toBe("Brute");
+      screen.render({ ...model, hires: model.hires.filter(({ id }) => id !== "brute") }, () => undefined);
+      expect(shown()).toBe("Hire");
+      screen.render(model, () => undefined);
+      expect(shown()).toBe("Hire");
+      recruit("brute")?.click();
+      sceneNow().pick(JAW);
+      sceneNow().pick(HIRE);
+      expect(shown()).toBe("Hire");
+    });
+  });
+
   it("has a villager who is picked say something, something else each time, and tell no more of the game than that", async () => {
     open();
     await settle();

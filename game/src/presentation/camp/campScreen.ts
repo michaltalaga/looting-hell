@@ -9,6 +9,7 @@ import "./camp.css";
 import type { CampListener } from "./campMoments";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneFighter, SheetsOver } from "./campScene";
 import type { CampStyles } from "./campStyles";
+import { Hiring } from "./hiring";
 import type { Room } from "./road/missionBoard";
 import { Whereabouts } from "./road/whereabouts";
 import { SmallTalk } from "./smallTalk";
@@ -68,6 +69,10 @@ export class CampScreen {
   private whereabouts: Whereabouts;
   private readonly smallTalk = new SmallTalk();
   private readonly statuses = new StatusFold();
+  private readonly hiring = new Hiring(() => {
+    this.draw();
+    return this.hud;
+  });
   /** The missions laid out to be read, and where; null while the player is about the camp. */
   private laid: LaidBoard | null = null;
   /** The missions just read, on their way back to the board that stands in the camp. */
@@ -88,7 +93,7 @@ export class CampScreen {
     this.element.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
       if (this.goBack) this.goBack();
-      else if (this.selected) this.select(null);
+      else if (this.selected && !this.hiring.stepBack()) this.select(null);
     });
   }
 
@@ -282,6 +287,7 @@ export class CampScreen {
 
   private select(target: CampTarget | null): void {
     if (target?.kind === "villager") this.smallTalk.comeUpTo(target.id);
+    this.hiring.leave();
     this.selected = target;
     this.draw();
   }
@@ -289,7 +295,7 @@ export class CampScreen {
   private draw(): void {
     const model = this.model;
     if (!model) return;
-    const card = this.selected ? campCard(this.selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { smallTalk: this.smallTalk, statuses: this.statuses, editor: this.typeEditor }) : null;
+    const card = this.selected ? campCard(this.selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { smallTalk: this.smallTalk, hiring: this.hiring, statuses: this.statuses, editor: this.typeEditor }) : null;
     if (this.selected && !card) this.selected = null;
     this.scene?.show(sceneModelOf(model, this.selected));
     this.element.setAttribute("aria-label", model.homeName);

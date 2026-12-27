@@ -12,7 +12,7 @@ import type { CampStyles } from "../camp/campStyles";
 import { MusterScreen } from "../muster/musterScreen";
 import type { MissionBoardView } from "./board/missionBoardView";
 import type { Emit } from "./elements";
-import { button, el, focusKey } from "./elements";
+import { button, el, focusKey, focusOn } from "./elements";
 import { withGold } from "./goldText";
 import { Hud } from "./hud";
 import { statisticsSheet } from "../statistics/statisticsSheet";
@@ -161,8 +161,6 @@ export class DomStrategicView implements StrategicView {
   }
 
   private restoreFocus(key: string | null): void {
-    if (key === null) return;
-    const match = [...this.root.querySelectorAll<HTMLElement>("[data-focus]")].find((element) => element.getAttribute("data-focus") === key);
-    match?.focus();
+    if (key !== null) focusOn(this.root, key);
   }
 }
