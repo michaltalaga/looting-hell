@@ -58,6 +58,21 @@ describe("the release a build of the game is", () => {
     }
   });
 
+  it("is that of the code there is, where newer releases are known of but weren't pulled, or only a part of the way", () => {
+    git(origin, "tag", "v0.1.2");
+    const copy = clone();
+    for (const file of ["one", "two", "three"]) commit(file, file);
+    git(origin, "tag", "v0.1.3");
+    commit("four", "four");
+    git(origin, "tag", "v0.1.4");
+    git(copy, "fetch", "--quiet", "--tags");
+    expect(releaseIn(copy).version).toBe("v0.1.2");
+    git(copy, "merge", "--quiet", "--ff-only", "v0.1.3~1");
+    expect(releaseIn(copy).version).toBe("v0.1.3");
+    git(copy, "merge", "--quiet", "--ff-only", "v0.1.4");
+    expect(releaseIn(copy).version).toBe("v0.1.4");
+  });
+
   it("has no number when the tags can't be had, but still its day", () => {
     const copy = clone("--depth=1");
     rmSync(origin, { recursive: true });
