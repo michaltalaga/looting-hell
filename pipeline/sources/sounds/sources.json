@@ -988,5 +988,38 @@
         "packed": "as FLAC, which loses nothing"
       }
     }
+  },
+  "medieval-weapon-textures": {
+    "name": "Medieval sound effects - Weapon Textures",
+    "by": "Still North Media",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/medieval-sound-effects-weapon-textures",
+    "downloaded": "2026-12-27",
+    "files": {
+      "bows/longbow-shoot.flac": {
+        "download": "https://opengameart.org/sites/default/files/medieval_sfx_textures_1_of_2.7z",
+        "fileInDownload": "English Longbow Shoot.wav",
+        "sha256": "c25684ccdab3eb13f17a0ffa637fbd175659d092665f16c0bce8510d46c4fbee",
+        "packed": "as FLAC, which loses nothing"
+      },
+      "bows/crossbow-shoot.flac": {
+        "download": "https://opengameart.org/sites/default/files/medieval_sfx_textures_1_of_2.7z",
+        "fileInDownload": "Crossbow Shoot.wav",
+        "sha256": "d8c68f970540d73ab6fe2db5309166e6dd911876501a16bb4df43498247e19b2",
+        "packed": "as FLAC, which loses nothing"
+      },
+      "bows/arrow-pass.flac": {
+        "download": "https://opengameart.org/sites/default/files/medieval_sfx_textures_1_of_2.7z",
+        "fileInDownload": "Scythian Recurve Arrow Pass.wav",
+        "sha256": "386ef860049508743bbae3d85674733564a1a3c055a84530c55d3f529819bef3",
+        "packed": "as FLAC, which loses nothing"
+      },
+      "bows/bolt-pass.flac": {
+        "download": "https://opengameart.org/sites/default/files/medieval_sfx_textures_1_of_2.7z",
+        "fileInDownload": "Crossbow Bolt Pass.wav",
+        "sha256": "ac98202fddf710e0a503e8a86aca358845d4d51eb20d832bff3144655ffc8bb9",
+        "packed": "as FLAC, which loses nothing"
+      }
+    }
   }
 }

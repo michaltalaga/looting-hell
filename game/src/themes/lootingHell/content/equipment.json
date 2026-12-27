@@ -144,6 +144,34 @@
     "sound": "great-blade"
   },
   {
+    "id": "bow",
+    "name": "Bow",
+    "weapon": {
+      "range": 14,
+      "attacks": 1,
+      "strength": 3,
+      "damage": 3,
+      "critical": 6
+    },
+    "held": "bow",
+    "shoots": "arrow",
+    "sound": "bow"
+  },
+  {
+    "id": "crossbow",
+    "name": "Crossbow",
+    "weapon": {
+      "range": 12,
+      "attacks": 1,
+      "strength": 4,
+      "damage": 3,
+      "critical": 7
+    },
+    "held": "crossbow",
+    "shoots": "bolt",
+    "sound": "crossbow"
+  },
+  {
     "id": "arquebus",
     "name": "Arquebus",
     "weapon": {

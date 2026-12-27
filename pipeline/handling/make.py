@@ -15,7 +15,9 @@ REPOSITORY = Path(__file__).parent.parent.parent
 sys.path[:0] = [str(REPOSITORY / "pipeline" / "pixel")]
 import after_battle
 import bearers
+import bow
 import chores
+import crossbow
 import falls
 import folded_arms
 import graveside
@@ -34,7 +36,7 @@ from moves import write_clip
 WARDROBE = REPOSITORY / "game" / "public" / "models" / "wardrobe"
 CLIPS = "clips.glb"
 CAMP = REPOSITORY / "game" / "public" / "models" / "camp"
-MOVES = one_hand.MOVES | gun.MOVES | pole.MOVES | greatsword.MOVES
+MOVES = one_hand.MOVES | gun.MOVES | bow.MOVES | crossbow.MOVES | pole.MOVES | greatsword.MOVES
 CAMP_MOVES = after_battle.MOVES | graveside.MOVES | bearers.MOVES | markers.MOVES | smithy.MOVES | chores.MOVES
 FOLD_ARMS = "fold-arms"
 RIGHT_FINGERS = tuple(f"_0{joint}_r" for joint in (1, 2, 3))

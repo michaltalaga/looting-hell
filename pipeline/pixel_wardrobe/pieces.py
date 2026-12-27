@@ -26,6 +26,7 @@ PIECES = {
     "shoulder-plate": (armour.shoulder_plate, None),
     "shoulder-spikes": (armour.shoulder_plate, None),
     "cloak": (clothes.cloak, CLOAK),
+    "quiver": (clothes.quiver, None),
     "wraps-arms": (clothes.arm_wraps, WRAPS),
     "wraps-feet": (clothes.foot_wraps, RAGS),
     "head-pig": (heads.pig, None),

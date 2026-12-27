@@ -84,6 +84,8 @@ const BLOWS = kind("blows", {
   "hit-bell": ["Handbell hits", 0.6],
   "hit-shot": ["Bullet hits", 0.5],
   shot: ["Gunshot", 0.9],
+  "bow-shot": ["Bow lets go", 0.55],
+  "crossbow-shot": ["Crossbow lets go", 0.65],
   "miss-blade": ["Blade parried", 0.3],
   "miss-blunt": ["Blunt weapon parried", 0.45],
   "miss-shot": ["Bullet misses", 0.3],
@@ -118,6 +120,8 @@ export const WEAPONS = {
   pan: { name: "Frying pan", swing: "swing-heavy", fires: null, hit: "hit-pan", miss: "miss-blunt" },
   bell: { name: "Bell", swing: "swing-light", fires: null, hit: "hit-bell", miss: null },
   gun: { name: "Gun", swing: null, fires: "shot", hit: "hit-shot", miss: "miss-shot" },
+  bow: { name: "Bow", swing: null, fires: "bow-shot", hit: "hit-shot", miss: "miss-blunt" },
+  crossbow: { name: "Crossbow", swing: null, fires: "crossbow-shot", hit: "hit-shot", miss: "miss-blunt" },
   bite: { name: "Bite", swing: null, fires: null, hit: "hit-blade", miss: null },
 } as const satisfies Readonly<Record<string, WeaponSounds>>;
 /** What a weapon sounds like that doesn't say. */

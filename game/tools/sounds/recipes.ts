@@ -56,12 +56,20 @@ const FAR_OFF = "highpass=f=180,lowpass=f=1100,aecho=0.8:0.7:180|340|610:0.5|0.3
 const WOMAN = "woman-groans/groans.ogg";
 const MAN = "man-grunts/grunts.opus";
 const GUN = "gunshots/black-powder.flac";
+const LONGBOW = "bows/longbow-shoot.flac";
+const CROSSBOW = "bows/crossbow-shoot.flac";
+const ARROW = "bows/arrow-pass.flac";
+const BOLT = "bows/bolt-pass.flac";
 const PLANKS = "workshop/wood-hammering.flac";
 const DRIPS = "drips/basement.flac";
 const CROWS = "crows/crows.ogg";
 const DRUMS = "war-drums/horde.opus";
 
 const drum = (at: number, gain: number): Cut => ({ file: DRUMS, from: 0, to: 0.9, at, gain, filter: "afade=t=out:st=0.15:d=0.75" });
+/** The hum of the room the bows were recorded in, taken off. */
+const NO_HUM = "highpass=f=320,highpass=f=320";
+/** A string let go, slapping against its bow, and what it shoots rushing off through the air. */
+const loosed = (string: Cut, rushing: Cut): Shot => fading(0.15, { filter: NO_HUM, ...string }, { filter: "highpass=f=250", gain: -4, ...rushing });
 const HEART = "heart/heartbeat-slow.flac";
 /**
  * One of the two blows of a heart's beat as it is heard from inside the body, so deep (`rate`) and so long: it swells for a moment,
@@ -178,6 +186,16 @@ export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
     fading(0.35, { file: GUN, from: 0.82, to: 1.5 }),
     fading(0.35, { file: GUN, from: 2.24, to: 2.9 }),
     fading(0.35, { file: GUN, from: 2.92, to: 3.46 }),
+  ],
+  "bow-shot": [
+    loosed({ file: LONGBOW, from: 0.1, to: 0.42 }, { file: ARROW, from: 0.51, to: 1.02 }),
+    loosed({ file: LONGBOW, from: 0.77, to: 1.1 }, { file: ARROW, from: 1.12, to: 1.62 }),
+    loosed({ file: LONGBOW, from: 1.25, to: 1.6 }, { file: ARROW, from: 2.18, to: 2.7 }),
+  ],
+  "crossbow-shot": [
+    loosed({ file: CROSSBOW, from: 0.32, to: 0.75 }, { file: BOLT, from: 0.55, to: 1 }),
+    loosed({ file: CROSSBOW, from: 1.41, to: 1.85 }, { file: BOLT, from: 1.41, to: 1.86 }),
+    loosed({ file: CROSSBOW, from: 2.49, to: 2.9 }, { file: BOLT, from: 2.33, to: 2.78 }),
   ],
   "miss-blade": each("clashes/sword_clash.1.ogg", "clashes/sword_clash.3.ogg", "clashes/sword_clash.5.ogg", "clashes/sword_clash.8.ogg"),
   "miss-blunt": each("wood/wood_hit_01.ogg", "wood/wood_hit_03.ogg", "wood/wood_hit_05.ogg"),

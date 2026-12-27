@@ -59,9 +59,9 @@ export function drawnFrom(figures: readonly BattleFigure[], hasModel: HasModel):
 }
 
 /** A thing held as a look draws it: from a copy of its own, where it has one. */
-function heldIn(look: BattleLook, { model, bone, turn, offset }: Attachment, hasModel: HasModel): Json {
+function heldIn(look: BattleLook, { model, bone, turn, offset, loaded }: Attachment, hasModel: HasModel): Json {
   const own = `${BATTLE_MODELS}/${look}/held/${model.split("/").at(-1)}`;
-  return { model: onSite(hasModel(own) ? own : model), bone, fit: { turn: inAxes(turn), offset: inAxes(offset) } };
+  return { model: onSite(hasModel(own) ? own : model), bone, fit: { turn: inAxes(turn), offset: inAxes(offset) }, ...(loaded ? { loaded } : {}) };
 }
 
 const inAxes = ([x, y, z]: readonly [number, number, number] = [0, 0, 0]): Json => ({ x, y, z });

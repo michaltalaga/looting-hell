@@ -10,8 +10,9 @@ export function figureInGame({ body, show, tints, held, lostEyes }: FighterFigur
   return { model: servedFrom(body), show, tints, ...(lostEyes ? { lostEyes } : {}), attached: held.map(attachment), moves: CREATURE_MOVES };
 }
 
-function attachment({ model, bone, fit }: HeldPart): Attachment {
-  if (!fit) return { model: servedFrom(model), bone };
+function attachment({ model, bone, fit, loaded }: HeldPart): Attachment {
+  const held = { model: servedFrom(model), bone, ...(loaded ? { loaded } : {}) };
+  if (!fit) return held;
   const { turn, offset } = fit;
-  return { model: servedFrom(model), bone, turn: [turn.x, turn.y, turn.z], offset: [offset.x, offset.y, offset.z] };
+  return { ...held, turn: [turn.x, turn.y, turn.z], offset: [offset.x, offset.y, offset.z] };
 }

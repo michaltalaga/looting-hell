@@ -5,7 +5,7 @@ from collections.abc import Callable
 import numpy as np
 from draped import LEGS, Limit, Ring, ahead_of, bell, hanging, rise, stripe, torn, within
 from forms import Form, ball, both, facing, hoop, limb, slab, unit
-from paints import BLOOD, BOOT, BRASS, CLOAK, CLOTH, FILTH, HIDE, INSIDE, LEATHER, LEGWEAR, RAGS, SCARF, SKIN, STRAP, WRAPS
+from paints import BLOOD, BOOT, BRASS, CLOAK, CLOTH, FILTH, HIDE, INSIDE, IRON, LEATHER, LEGWEAR, RAGS, SCARF, SKIN, STRAP, WRAPS
 from stand import Mark, Sculpted, Stand
 
 TRUNK = ("pelvis", "spine_01", "spine_02", "spine_03")
@@ -200,6 +200,19 @@ def cloak(stand: Stand) -> Sculpted:
     lining = slab(stand.at("pelvis", 0, 0, -0.05), stand.metres(0.6, 1.2, 0.06), "pelvis", INSIDE)
     tears = [ball((stand.size * x, stand.at("foot_l", 0, 0.08)[1], -0.3), stand.metres(0.045, high, 0.4), "pelvis", CLOAK) for x, high in ((-0.24, 0.16), (-0.07, 0.24), (0.12, 0.15), (0.27, 0.22))]
     return Sculpted([torn(behind, *tears)], [Mark(lining, (CLOAK,), (0, 0, 1))])
+
+
+def quiver(stand: Stand) -> Sculpted:
+    """A pale quiver across the back, white feathers over the right shoulder, on a dark strap."""
+    fat = stand.stout
+    foot, mouth = stand.at("spine_01", 0.10, -0.02, -0.215 - 0.07 * fat), stand.at("spine_03", -0.125, 0.235, -0.205 - 0.03 * fat)
+    way = unit(mouth - foot)
+    case = limb([foot, mouth], stand.metres(0.056, 0.074), "spine_03", LEATHER)
+    feathers = [limb([mouth + 0.01 * stand.size * way, mouth + stand.size * (0.15 * way + np.array([x, 0, z]))], stand.metres(0.030, 0.042), "spine_03", WRAPS) for x, z in ((-0.045, 0.0), (0.045, -0.015))]
+    rim = slab(mouth, stand.metres(0.15, 0.022, 0.15), "spine_03", STRAP, turn=facing(way))
+    dipped = slab(mouth + 0.10 * stand.size * way, stand.metres(0.2, 0.016, 0.2), "spine_03", BLOOD, turn=facing(way))
+    girth = stripe(stand.at("spine_03", -0.13, 0.26), stand.at("spine_01", 0.19, 0.0), 0.05 * stand.size, "spine_03", STRAP)
+    return Sculpted([case, *feathers], [Mark(rim, (LEATHER, WRAPS)), Mark(dipped, (WRAPS,)), Mark(girth, (CLOTH, HIDE, IRON))])
 
 
 def jerkin(stand: Stand) -> Sculpted:

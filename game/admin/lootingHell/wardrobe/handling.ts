@@ -9,6 +9,8 @@ import type { FigureMove } from "../../stage/figure.ts";
 export interface Handling extends Option {
   /** It takes both hands, so it is held in the right one and the left is kept empty for it. */
   readonly bothHands: boolean;
+  /** What it shoots, where that is seen in the hand and on the weapon: a thing of the wardrobe's, which the moves put there and take away. */
+  readonly loads?: string;
   readonly moves: readonly FigureMove[];
 }
 
@@ -76,6 +78,9 @@ function twoHanded(kind: string, own: readonly FigureMove[]): readonly FigureMov
   return everyones.map((each) => ({ ...each, clip: `${kind}-${each.clip}` }));
 }
 
+/** What is done with what is shot from the shoulder. */
+const FROM_THE_SHOULDER: readonly FigureMove[] = [move("carry", "Carry"), move("ready", "Aim", "aim"), endingMove("attack", "Shoot", "shoot"), endingMove("reload", "Reload")];
+
 /** Every way of using something held. A new weapon takes one of them; a new way is a line here and its clips in the pipeline. */
 export const HANDLINGS: readonly Handling[] = [
   { id: "stab", label: "Stabs", bothHands: false, moves: oneHanded("one-hand-stab") },
@@ -97,8 +102,10 @@ export const HANDLINGS: readonly Handling[] = [
     id: "gun",
     label: "Long gun",
     bothHands: true,
-    moves: twoHanded("gun", [move("carry", "Carry"), move("ready", "Aim", "aim"), endingMove("attack", "Shoot", "shoot"), endingMove("reload", "Reload")]),
+    moves: twoHanded("gun", FROM_THE_SHOULDER),
   },
+  { id: "crossbow", label: "Crossbow", bothHands: true, loads: "bolt", moves: twoHanded("crossbow", FROM_THE_SHOULDER) },
+  { id: "bow", label: "Bow", bothHands: true, loads: "arrow", moves: twoHanded("bow", [move("ready", "Aim", "aim"), endingMove("attack", "Shoot", "shoot")]) },
 ];
 
 /** How something held is used, by its part's id: what its record says, or nothing for a part that isn't held or isn't there. */

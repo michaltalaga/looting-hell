@@ -26,6 +26,7 @@ const PARTS: JsonObject[] = [
   { id: "sword", name: "Sword", place: "hand", handling: "swing" },
   { id: "ladle", name: "Ladle", place: "hand", handling: "swing" },
   { id: "arquebus", name: "Arquebus", place: "hand", handling: "gun" },
+  { id: "bow", name: "Bow", place: "hand", handling: "bow" },
   { id: "beret", name: "Beret", place: "hat" },
 ];
 const handlingOf = partHandlings(new Map([["parts", PARTS]]));
@@ -175,6 +176,12 @@ describe("a figure dressed from the wardrobe", () => {
     expect(clipOf(figure({ hands: { right: "arquebus" } }), "idle")).not.toBe(clipOf(figure({ hands: { right: "knife" } }), "idle"));
     expect(clipOf(figure({ hands: { right: "arquebus" } }), "reload")).toBeDefined();
     expect(clipOf(figure({ hands: { right: "knife" } }), "reload")).toBeUndefined();
+  });
+
+  it("has what its weapon shoots beside it, where that is seen, for its moves to put on it and take away", () => {
+    const loaded = (right: string | null) => shown(figure({ hands: { right } })).attached?.filter((attachment) => attachment.loaded).map(({ model }) => model);
+    expect(loaded("bow")).toEqual([wardrobeModel("held", "arrow")]);
+    for (const other of [null, "knife", "arquebus"]) expect(loaded(other), String(other)).toEqual([]);
   });
 
   it("isn't saved with a thing for two hands in its left one, or beside another, nor with one that doesn't say how it is used", () => {

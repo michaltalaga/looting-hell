@@ -3,6 +3,7 @@ import type { AbstractEngine, AbstractMesh, AssetContainer, InstantiatedEntries,
 import { fittingOf } from "../../src/presentation/battle/babylon/fitting.ts";
 import { openModel } from "../../src/presentation/battle/babylon/modelFile.ts";
 import type { Figure, FigureMove, ModelLoader, Move, WorkedMove } from "./figure.ts";
+import { loadingOf } from "./loading.ts";
 import type { StageDress, StageLook, StageLookFactory } from "./stageLook.ts";
 import { WorkedMoves } from "./workedMoves.ts";
 import type { Worker } from "./workedMoves.ts";
@@ -64,6 +65,8 @@ interface Shown {
   readonly parts: ReadonlyMap<AbstractMesh, PartOfFace>;
   /** Fits the move it is held in now to its body, and says how far it is to be raised to be on the ground, in metres; null for what has no body. */
   readonly fit: (() => number) | null;
+  /** Shows what its weapon shoots as it is held now, or puts it away, and pulls the weapon's string; null for one with nothing to be seen on it. */
+  readonly load: (() => void) | null;
 }
 
 /** What a triangle of a mesh is when it is pointed at, by its number; nothing where it is no part of anything. */
@@ -282,6 +285,7 @@ export class ModelStage {
     if (pieces) { for (const mesh of meshesOf({ entries: [body] })) parts.set(mesh, partsByPiece(mesh, pieces)); }
     const attached: InstantiatedEntries[] = [];
     const inFocus: InstantiatedEntries[] = [];
+    const [weapons, shot]: [TransformNode[], TransformNode[]] = [[], []];
     for (const piece of figure.worn ?? []) {
       const made = await this.instantiate(piece.model, problems);
       if (!made) continue;
@@ -307,18 +311,20 @@ export class ModelStage {
       holder.position = new Vector3(x, y, z);
       holder.rotationQuaternion = Quaternion.FromEulerAngles(turnX ?? 0, turnY ?? 0, turnZ ?? 0);
       attached.push(part);
+      (attachment.loaded ? shot : weapons).push(holder);
       if (attachment.inFocus) inFocus.push(part);
     }
     const [skeleton] = body.skeletons;
     // Whatever it wears lies under it too; what it holds may hang into the ground.
     const dressed = meshesOf({ entries }).filter((mesh) => mesh.isEnabled(false));
     const fit = skeleton ? fittingOf(skeleton, dressed) : null;
+    const load = weapons[0] && shot[0] ? loadingOf(weapons[0], shot[0]) : null;
     entries.push(...attached);
     const made = { entries, clips: await this.sharedClips(figure.model, bones, problems) };
     const clips = animationsOf(made);
     // Only a move that ends does so by itself: one that goes on and on is stopped.
     for (const clip of clips) clip.onAnimationGroupEndObservable.add(() => this.resting.set(clip, REST));
-    return { attached, inFocus, parts, fit, surfaces, ...made, moves: movesOf(figure, clips), worked: figure.worked ?? [], worker, materials, label: figure.label, forScale: figure.forScale === true, lostEyes: figure.lostEyes ?? [], top: Vector3.Zero() };
+    return { attached, inFocus, parts, fit, load, surfaces, ...made, moves: movesOf(figure, clips), worked: figure.worked ?? [], worker, materials, label: figure.label, forScale: figure.forScale === true, lostEyes: figure.lostEyes ?? [], top: Vector3.Zero() };
   }
 
   /** What stood in a figure's place before it, there in its model but out of sight. */
@@ -442,12 +448,12 @@ function asPosed<Found>(meshes: readonly AbstractMesh[], look: () => Found): Fou
   return found;
 }
 
-/** The box round all the meshes of these nodes, or round those `counted`. */
-function boundsOf(roots: readonly Node[], counted?: (mesh: AbstractMesh) => boolean): { readonly min: Vector3; readonly max: Vector3 } {
+/** The box round all the meshes of these nodes that aren't left out of the picture, or round those of them `counted`. */
+function boundsOf(roots: readonly Node[], counted: (mesh: AbstractMesh) => boolean = () => true): { readonly min: Vector3; readonly max: Vector3 } {
   const min = new Vector3(Infinity, Infinity, Infinity);
   const max = new Vector3(-Infinity, -Infinity, -Infinity);
   for (const root of roots) {
-    const bounds = root.getHierarchyBoundingVectors(true, counted);
+    const bounds = root.getHierarchyBoundingVectors(true, (mesh) => mesh.isEnabled(false) && counted(mesh));
     min.minimizeInPlace(bounds.min);
     max.maximizeInPlace(bounds.max);
   }
@@ -478,12 +484,13 @@ function standInRow(figures: readonly Shown[]): void {
 }
 
 /** Suits the move a figure makes to its body, as the game does: its arms stay out of its flesh and clothes, and it is on the ground where it lies or kneels. */
-function suit({ entries, fit }: Shown): void {
+function suit({ entries, fit, load }: Shown): void {
   const root = entries[0]?.rootNodes[0] as TransformNode | undefined;
   if (!root || !fit) return;
   root.position.y = 0;
   for (const node of [root, ...root.getDescendants(false)]) node.computeWorldMatrix(true);
   root.position.y = fit();
+  load?.();
 }
 
 /** Shows a figure's body and all that hangs from it, or takes it out of sight. */

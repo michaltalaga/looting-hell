@@ -5,10 +5,13 @@ from pathlib import Path
 
 import bpy
 import numpy as np
+from mathutils import Matrix
+from mathutils import Vector as Place
 
 import figure as sculptor
 from atlas import Atlas
 from figure import Attention, Piece
+from forms import Vector
 from paint import Paint
 from regions import Parts
 from weights import Bones
@@ -43,6 +46,8 @@ class Made:
     parts: Parts | None = None
     """How its clays are cut into meshes that can be hidden one by one under what is worn over them."""
     stump: Stump | None = None
+    hinges: dict[str, Vector] = field(default_factory=dict)
+    """Where the meshes of something held that move by themselves are turned about: their own middles in the model."""
 
 
 def bones_of(armature: bpy.types.Object) -> Bones:
@@ -80,11 +85,15 @@ def give_stoutness(thing: bpy.types.Object, stout: Grows) -> None:
 
 
 def write_held(made: Made, out: Path) -> None:
-    """Writes a rigid thing as a GLB without bones, its grip at the middle."""
+    """Writes what is held as a GLB without bones, its grip at the middle."""
     # All of the scene is written, so nothing may be left in it: not Blender's own cube, nor the thing made before.
     bpy.ops.wm.read_homefile(use_empty=True)
     objects, images = painted(made, out.stem)
-    export(joined(objects, made), images, out)
+    parts = joined(objects, made)
+    for name, hinge in made.hinges.items():
+        parts[name].data.transform(Matrix.Translation(-Place(hinge)))
+        parts[name].location = hinge
+    export(parts, images, out)
 
 
 def joined(objects: list[bpy.types.Object], made: Made) -> dict[str, bpy.types.Object]:

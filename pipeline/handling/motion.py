@@ -18,6 +18,10 @@ ARM = 0.5295
 """How long the arm is that moments are told for, in metres: a longer or shorter one holds things farther or nearer."""
 HIPS_HIGH = 0.914
 """How high the hips are that moments are told for."""
+NOCK, SHELF = 0.055, 0.021
+"""How far over a bow's grip an arrow lies on it, and how far to its left, in metres."""
+PUT_AWAY = np.array([0.0, -100.0, 0.0])
+"""Where a missile is while there is none to be seen: far under the ground, which the game takes as a sign to leave it out."""
 JOINING = 0.4
 """How long a move takes to leave the one it `joins`, and to come back to it, in seconds."""
 
@@ -46,15 +50,19 @@ class Moment:
     left_on: float = 1.0
     """Whether the left hand is on the weapon, or where `left_at` says (1), or does as in the library's move (0)."""
     left_at: Way = (0.22, -0.28, 0.28)
-    """In a move of one hand, where the left hand is, from the middle between the shoulders."""
+    """In a move of one hand, where the left hand is, from the middle between the shoulders. A bow is in the left hand, so there it is the right one."""
     left_along: Way = (0.0, 0.8, 0.6)
-    """In a move of one hand, which way what the left hand holds points; never straight to a side."""
+    """In a move of one hand, or with a bow, which way what that other hand holds points; never straight to a side."""
     from_ground: float = 0.0
     """Whether `grip` and `left_at` are counted from the point between the feet instead of the shoulders (1), for hands that go to something on the ground, however tall the figure is."""
     stands: float = 0.0
     """Whether the weapon stands on the ground (1), sliding through the right hand to reach it."""
     aside: Way = (0.0, 0.0, 0.0)
     """How far off the weapon the left hand is, such as when it loads a gun."""
+    draw: float = 0.0
+    """How far behind a bow's grip its string is pulled, in metres."""
+    on_string: float = 0.0
+    """Whether the hand that isn't on a bow's grip pulls its string (1), or is where `left_at` says (0)."""
     hips: Way = (0.0, 0.0, 0.0)
     hips_turn: Way = (0.0, 0.0, 0.0)
     chest: Way = (0.0, 0.0, 0.0)
@@ -78,6 +86,32 @@ class Drop:
     """Where its own grip then is, from the point between the feet."""
     along: Way
     up: Way
+
+
+@dataclass(frozen=True)
+class Missile:
+    """What a weapon shoots, which goes from the hand that loads it to the weapon and is gone once it is shot. All times are in seconds."""
+
+    taken: float
+    """When it is first in the hand that loads: before that it isn't there."""
+    laid: float
+    """When it is on the weapon, its tail on the string: from here on the hand and the string go together."""
+    shot: float
+    """When it is gone again."""
+    pointing: Way = (0.1, -0.95, -0.15)
+    """Which way it points as it is taken."""
+
+
+ALWAYS = Missile(-1.0, -1.0, np.inf)
+"""On the weapon all the time."""
+
+
+@dataclass(frozen=True)
+class Nut:
+    """What holds a crossbow's string once it is pulled, from the weapon's grip, in metres."""
+
+    along: float
+    over: float
 
 
 @dataclass(frozen=True)
@@ -109,6 +143,12 @@ class Move:
     """How far the weapon goes on from its own grip to the end it stands on, in metres: behind the grip when less than nothing."""
     stride: float = 1.0
     """How long the steps are, and how high the feet are lifted, as a share of the library's."""
+    bow: bool = False
+    """The weapon is a bow: `grip` says where the left hand holds it, and the right one pulls its string."""
+    missile: Missile | None = None
+    """What it shoots, while there is any to be seen."""
+    nut: Nut | None = None
+    """Where a crossbow's string is held."""
 
 
 def played(body: Body, move: Move) -> tuple[np.ndarray, Pose, float]:
@@ -209,27 +249,70 @@ def take_up(pose: Pose, before: Pose, track: dict[str, np.ndarray], move: Move, 
     grounded = track["from_ground"]
     from_middle = lambda ways: (facing @ ways[..., None])[..., 0] * size
     reached = lambda ways: (middle + from_middle(ways)) * (1 - grounded) + ways * grounded
-    right = reached(track["grip"])
+    main = reached(track["grip"])
     slide = track["slide"] * size
-    slide += track["stands"] * (standing(right, along, move.foot) - slide)
-    grip = right - along * slide
+    slide += track["stands"] * (standing(main, along, move.foot) - slide)
+    grip = main - along * slide
     tilt = np.radians(move.tilt)
+    holding = Grip(main, np.cos(tilt) * along + np.sin(tilt) * up, np.cos(tilt) * up - np.sin(tilt) * along)
+    if move.bow or move.one_hand:
+        points = (facing @ unit(track["left_along"])[..., None])[..., 0]
+        # Counted from much the same side as at a bow's string, so that a hand on its way there isn't turned right over.
+        side = np.cross(points, facing[..., 0]) if move.bow else np.cross(facing[..., 0], points)
+        other = Grip(reached(track["left_at"]), points, unit(side))
+        if move.bow:
+            other = drawing(other, grip + along * NOCK + up * track["draw"] * size, along, up, track["on_string"])
+    else:
+        other = Grip(grip + along * track["left"] * size + from_middle(track["aside"]), along, up)
     on = {"r": track["right_on"][:, 0], "l": track["left_on"][:, 0]}
-    off = hold(pose, "r", Grip(right, np.cos(tilt) * along + np.sin(tilt) * up, np.cos(tilt) * up - np.sin(tilt) * along), on["r"], move.loops)
+    weapon, loading = ("l", "r") if move.bow else ("r", "l")
+    off = hold(pose, weapon, holding, on[weapon], move.loops)
     # The weapon goes into the hand before the hand is let back to what the library's move does, so that it goes along.
-    put(pose, grip, along, up, move.blade)
-    ease_back(pose, before, "r", on["r"])
-    if on["l"].any():
-        if move.one_hand:
-            points = (facing @ unit(track["left_along"])[..., None])[..., 0]
-            left = Grip(reached(track["left_at"]), points, unit(np.cross(facing[..., 0], points)))
-        else:
-            left = Grip(grip + along * track["left"] * size + from_middle(track["aside"]), along, up)
-        off = max(off, hold(pose, "l", left, on["l"], move.loops))
-        ease_back(pose, before, "l", on["l"])
+    put(pose, SOCKETS[0], grip, along, up, move.blade)
+    ease_back(pose, before, weapon, on[weapon])
+    if on[loading].any():
+        off = max(off, hold(pose, loading, other, on[loading], move.loops))
+        ease_back(pose, before, loading, on[loading])
+    if move.bow:
+        # It hangs from the bones of the arm that has just been moved.
+        put(pose, SOCKETS[0], grip, along, up, move.blade)
     if move.drops:
         fall(pose, move.drops, times, move.blade)
+    if move.missile or move.bow or move.nut:
+        load(pose, move, times, other.spots)
     return off
+
+
+def drawing(free: Grip, string: np.ndarray, along: np.ndarray, up: np.ndarray, on: np.ndarray) -> Grip:
+    """The hand that shoots a bow: free, or on its way to the string, or on it."""
+    return Grip(free.spots + (string - free.spots) * on, unit(free.along + (along - free.along) * on), unit(free.side + (up - free.side) * on))
+
+
+def load(pose: Pose, move: Move, times: np.ndarray, hand: np.ndarray) -> None:
+    """Puts what the weapon shoots into the other hand's socket: in the hand that takes it, then on the weapon, and out of sight whenever there is none."""
+    turns, spots = pose.place(SOCKETS[0])
+    missile = move.missile or Missile(np.inf, np.inf, np.inf)
+    if move.bow:
+        # From the string past the bow's side, on which it lies.
+        tail = hand
+        way = unit(np.einsum("fij,j->fi", turns, (0.0, NOCK, SHELF)) + spots - hand)
+    else:
+        nut = move.nut
+        along, over = turns[..., 1], -turns[..., 2]
+        # The hand pulls the string as far as the nut, which keeps it there once the hand goes on to something else.
+        pulled = np.maximum(((hand - spots) * along).sum(-1, keepdims=True), nut.along)
+        loading = (times >= missile.laid) & (missile.laid > 0)
+        pulled = np.minimum.accumulate(np.where(loading[:, None], pulled, np.inf if missile.laid > 0 else nut.along), axis=0)
+        pulled = np.where(np.isfinite(pulled), pulled, nut.along)
+        tail, way = spots + along * pulled + over * nut.over, along
+        tail = np.where((times < missile.laid)[:, None], hand, tail)
+    share = np.clip((times - missile.taken) / max(missile.laid - missile.taken, 1e-6), 0, 1)[:, None] if np.isfinite(missile.taken) else np.ones((len(times), 1))
+    share = share * share * (3 - 2 * share)
+    way = unit(np.array(missile.pointing) * (1 - share) + way * share)
+    there = ((times >= missile.taken) & (times < missile.shot))[:, None]
+    side = across(np.broadcast_to(turns[..., 1] if move.bow else turns[..., 0], way.shape), way)
+    pose.turn_to(SOCKETS[1], np.stack([side, way, np.cross(side, way)], -1))
+    pose.move_to(SOCKETS[1], np.where(there, tail, PUT_AWAY))
 
 
 def chest_facing(pose: Pose) -> np.ndarray:
@@ -240,7 +323,7 @@ def chest_facing(pose: Pose) -> np.ndarray:
 
 def ease_back(pose: Pose, before: Pose, side: str, on: np.ndarray) -> None:
     """Leaves an arm, and what it holds, as far from the library's move as it is `on`."""
-    arm = ("clavicle", "upperarm", "lowerarm", "hand", *(("socket_hand",) if side == "r" else ()))
+    arm = ("clavicle", "upperarm", "lowerarm", "hand", "socket_hand") if side == "r" else ("clavicle", "upperarm", "lowerarm", "hand")
     eased_from(pose, before, [pose.body.at(f"{bone}_{side}") for bone in arm], on)
 
 
@@ -276,10 +359,10 @@ def arm_of(body: Body) -> float:
     return float(sum(np.linalg.norm(body.moves[body.at(bone)]) for bone in ("lowerarm_r", "hand_r")))
 
 
-def put(pose: Pose, grip: np.ndarray, along: np.ndarray, up: np.ndarray, blade: bool) -> None:
-    """Turns and moves the weapon in the right hand's hold, whichever way the hand is turned: its own grip here, pointing there."""
-    pose.turn_to(SOCKETS[0], weapon_turn(along, up, blade))
-    pose.move_to(SOCKETS[0], grip)
+def put(pose: Pose, socket: str, grip: np.ndarray, along: np.ndarray, up: np.ndarray, blade: bool) -> None:
+    """Turns and moves the weapon in its hold, whichever way the hand is turned: its own grip here, pointing there."""
+    pose.turn_to(socket, weapon_turn(along, up, blade))
+    pose.move_to(socket, grip)
 
 
 def weapon_turn(along: np.ndarray, up: np.ndarray, blade: bool) -> np.ndarray:

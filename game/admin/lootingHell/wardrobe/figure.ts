@@ -5,7 +5,7 @@ import type { Attachment, Figure, Worn } from "../../stage/figure.ts";
 import type { ModelUrl, PartFit } from "../looks/look.ts";
 import { BODIES, bodyOf, heldInUse } from "./bodies.ts";
 import type { Body } from "./bodies.ts";
-import type { HandlingOf } from "./handling.ts";
+import type { Handling, HandlingOf } from "./handling.ts";
 import { STOUTEST, slotField } from "./fields.ts";
 import type { Section, Slot, SlotChoice } from "./slots.ts";
 
@@ -17,7 +17,7 @@ const STOUT = "stout";
 const BARE = "skin";
 const DYED = "dyed";
 /** What is carried made in the wardrobe's look, held in place of the plain part of the same id: kitchen things sculpted anew, plain tools and weapons painted anew. */
-export const WARDROBE_PARTS: readonly string[] = ["frying-pan", "ladle", "knife", "cleaver", "mallet", "hammer", "handbell", "halberd", "two-handed-sword", "arquebus", "notched-sword", "spade"];
+export const WARDROBE_PARTS: readonly string[] = ["frying-pan", "ladle", "knife", "cleaver", "mallet", "hammer", "handbell", "halberd", "two-handed-sword", "arquebus", "bow", "crossbow", "notched-sword", "spade"];
 
 /** What a figure's own body is pointed at as, and each thing on it: the place its choice is kept at in the figure's record. */
 export const BODY_PART = "body.build";
@@ -51,6 +51,7 @@ export function dressedFigure(record: JsonObject, modelUrl: ModelUrl, fitOf: Par
   const kept = objectAt(record, "body");
   const own = body.colour && textOf(kept[body.colour.key], body.colour.blank);
   const taken = body.wears.flatMap((section) => chosen(section, record).map(({ slot, choice }) => ({ choice, part: `${section.key}.${slot.key}`, dyes: choice.dyed && slot.dye ? everyOf(slot.dye.meshes ?? [DYED], textOf(objectAt(record, section.key)[slot.dye.key], slot.dye.blank)) : {} })));
+  const handling = handlingOf(heldInUse(record, bodies));
   const instead: Readonly<Record<string, string>> = Object.assign({}, ...taken.map(({ choice }) => choice.instead));
   return {
     model: wardrobeModel(body.id, "body"),
@@ -60,8 +61,8 @@ export function dressedFigure(record: JsonObject, modelUrl: ModelUrl, fitOf: Par
     exactColours: true,
     worn: taken.flatMap(({ choice, part, dyes }) => choice.pieces.map((piece): Worn => ({ part, model: wardrobeModel(body.id, instead[piece] ?? piece), tints: { ...everyOf([BARE], own), ...dyes } }))),
     shapes: body.stout ? { [STOUT]: (Number(kept["stoutness"]) || 0) / STOUTEST } : {},
-    attached: heldBy(body, objectAt(record, "hands"), modelUrl, fitOf),
-    moves: handlingOf(heldInUse(record, bodies))?.moves ?? body.moves,
+    attached: [...heldBy(body, objectAt(record, "hands"), modelUrl, fitOf), ...loadedBy(handling)],
+    moves: handling?.moves ?? body.moves,
   };
 }
 
@@ -72,6 +73,9 @@ function heldBy({ grips }: Body, held: JsonObject, modelUrl: ModelUrl, fitOf: Pa
     return model ? [{ part: `hands.${key}`, model, bone, ...fitOf(part) }] : [];
   });
 }
+
+/** What a weapon shoots, at the bone that the moves bring it by: the hand that loads it is empty otherwise. */
+const loadedBy = (handling: Handling | undefined): Attachment[] => (handling?.loads ? [{ model: wardrobeModel("held", handling.loads), bone: "socket_hand_l", loaded: true }] : []);
 
 /** The same colour for each of these meshes; none where there is no colour. */
 const everyOf = (meshes: readonly string[], colour: string | undefined): Record<string, string> => (colour === undefined ? {} : Object.fromEntries(meshes.map((mesh) => [mesh, colour])));

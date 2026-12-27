@@ -2,18 +2,23 @@ import { describe, expect, it } from "vitest";
 import { BattleSounds, surroundingsOf } from "../../../../src/application/sound/battleSounds";
 import type { HeardBattle } from "../../../../src/application/sound/battleSounds";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
+import type { StrikeTiming } from "../../../../src/domain/battle/blow";
+import { swinging } from "../../../../src/domain/battle/blow";
 import type { Gait } from "../../../../src/domain/battle/pace";
 import type { TacticalSessionEvent } from "../../../../src/domain/battle/tacticalEvents";
 import type { PropDefinition, TerrainType } from "../../../../src/domain/model/battlefield";
 import type { EquipmentDefinition } from "../../../../src/domain/model/equipment";
+import type { Missile } from "../../../../src/domain/model/missile";
 import { LOOTING_HELL_SOUNDS } from "../../../../src/themes/lootingHell/sounds";
 import { battleOf, boardOf, fighterOf } from "../../support/battleFixtures";
 import { RecordingPlayer } from "../../support/recordingPlayer";
 
 const LANDS_AFTER = 0.6;
+const BY_HAND: StrikeTiming = { landsAfter: LANDS_AFTER, endsAfter: 1 };
+const shotOf = (missile: Missile): StrikeTiming => ({ landsAfter: 1.5, endsAfter: 2, shot: { missile, leavesAfter: 0.9 } });
 const PLAYER = "south";
 const RIVAL = "north";
-const EQUIPMENT = [{ id: "cleaver", sound: "blade" }, { id: "arquebus", sound: "gun" }, { id: "stick" }, { id: "relic", sound: "a sound nobody made" }] as unknown as readonly EquipmentDefinition[];
+const EQUIPMENT = [{ id: "cleaver", sound: "blade" }, { id: "arquebus", sound: "gun" }, { id: "bow", sound: "bow" }, { id: "stick" }, { id: "relic", sound: "a sound nobody made" }] as unknown as readonly EquipmentDefinition[];
 const TERRAIN = { id: "plain", soil: "grass", sound: "country" } as unknown as TerrainType;
 const { weapons, places, usualPlace, scenery } = LOOTING_HELL_SOUNDS;
 
@@ -32,13 +37,20 @@ function setUp({ figure = null as string | null } = {}) {
       return () => listeners.delete(listener);
     },
   };
-  const sounds = new BattleSounds(player, LOOTING_HELL_SOUNDS, { battle, terrain: TERRAIN, props: [], equipment: EQUIPMENT, landsAfter: LANDS_AFTER });
+  const sounds = new BattleSounds(player, LOOTING_HELL_SOUNDS, { battle, terrain: TERRAIN, props: [], equipment: EQUIPMENT });
+  const tell = (event: TacticalSessionEvent) => listeners.forEach((listener) => listener(event));
   return {
     player,
     sounds,
     change: (id: string, more: Partial<BattleFighter>) => void (fighters = fighters.map((fighter) => (fighter.id === id ? { ...fighter, ...more } : fighter))),
     follow: () => sounds.follow(battle.shown),
-    tell: (event: TacticalSessionEvent) => listeners.forEach((listener) => listener(event)),
+    tell,
+    /** Meg starts a strike at the guard. */
+    swing: (weaponId: string, strike: StrikeTiming) => {
+      const [meg, guard, ...rest] = fighters;
+      fighters = [swinging(meg!, guard!, 0, strike), guard!, ...rest];
+      tell({ type: "swung", attackerId: "meg", defenderId: "guard", weaponId });
+    },
   };
 }
 const FIGHT_BEGAN: TacticalSessionEvent = { type: "fightBegan", cause: { type: "noticed", by: "guard", whom: "meg" }, aware: ["guard"], places: [] };
@@ -68,9 +80,9 @@ describe("a battle's sounds", () => {
   });
 
   it("have a weapon cut the air just before its blow lands, then hit and draw a cry", () => {
-    const { player, sounds, tell } = setUp();
+    const { player, sounds, tell, swing: strike } = setUp();
     sounds.start();
-    tell({ type: "swung", attackerId: "meg", defenderId: "guard", weaponId: "cleaver" });
+    strike("cleaver", BY_HAND);
     const [swing] = player.played.splice(0);
     expect(swing).toMatchObject({ sound: weapons["blade"]!.swing });
     expect(swing!.after).toBeGreaterThan(0);
@@ -79,15 +91,15 @@ describe("a battle's sounds", () => {
     expect(player.heard()).toEqual([weapons["blade"]!.hit, "man-hurt"]);
   });
 
-  it("have a gun go off whatever it hits, and no wound no cry", () => {
-    const { player, sounds, tell } = setUp();
+  it.each([["arquebus", "gun", "ball"], ["bow", "bow", "arrow"]] as const)("have a %s let go as its shot leaves, whatever it hits, and no wound no cry", (weapon, sound, missile) => {
+    const { player, sounds, tell, swing } = setUp();
     sounds.start();
-    tell({ type: "swung", attackerId: "meg", defenderId: "guard", weaponId: "arquebus" });
-    expect(player.heard()).toEqual([]);
-    tell(blow("arquebus", "missed"));
-    expect(player.heard()).toEqual(["shot", weapons["gun"]!.miss]);
-    tell(blow("arquebus", "wounded"));
-    expect(player.heard()).toEqual(["shot", weapons["gun"]!.hit, "man-hurt"]);
+    swing(weapon, shotOf(missile));
+    expect(player.played.splice(0)).toMatchObject([{ sound: weapons[sound]!.fires, after: 0.9 }]);
+    tell(blow(weapon, "missed"));
+    expect(player.heard()).toEqual([weapons[sound]!.miss]);
+    tell(blow(weapon, "wounded"));
+    expect(player.heard()).toEqual([weapons[sound]!.hit, "man-hurt"]);
   });
 
   it("give a weapon that names no sound, or one there isn't, the usual one", () => {

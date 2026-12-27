@@ -38,6 +38,12 @@ describe("the moves a page can show", () => {
     for (const { id, figures } of dressable) for (const { moves = [] } of figures) expect(moves.map((move) => move.id), id).toEqual(expect.arrayContaining(EVERYONES));
   });
 
+  it("are in a model's files once each, or making them anew has left the old ones beside them", () => {
+    const files = new Set(shown(models, modelScene).flatMap(({ figures }) => figures.map(({ model }) => model)));
+    expect(files.size).toBeGreaterThan(0);
+    for (const file of files) expect(clipsOf(file).filter((clip, index, all) => all.indexOf(clip) !== index), file).toEqual([]);
+  });
+
   it("are the same for each creature, in every version, and each has its button", () => {
     const creatures = shown(models.filter(({ bodies }) => bodies === undefined), modelScene);
     expect(creatures.length).toBeGreaterThan(0);

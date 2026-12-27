@@ -37,7 +37,7 @@ FACES = REPOSITORY / "pipeline" / "sources" / "dressed-figures" / "faces.json"
 CLEARER = REPOSITORY / "pipeline" / "sources" / "dressed-figures" / "clearer.json"
 """Who is sculpted for pixel art once more, clearer to those who see them from near."""
 MODELS = PUBLIC / "models" / "trial" / "dressed"
-PLAYED = ("idle", "idle-shift", "idle-look", "walk", "run", "attack", "hit", *FALLS)
+PLAYED = ("idle", "idle-shift", "idle-look", "walk", "run", "attack", "reload", "hit", *FALLS)
 """The moves a battle plays, which every model holds. The rest are in files that the models for pixel art name, one for all of a build that use what they hold alike; in ordinary 3D the wardrobe's own library has them."""
 SMOOTH, PIXEL, SCULPTED, CLEAR_LOOK, HELD, MOVES = "smooth", "pixel", "sculpted", "clear", "held", "moves"
 MADE_FROM = "made.json"

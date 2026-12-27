@@ -105,6 +105,8 @@ export interface Attachment {
   readonly offset?: Xyz;
   /** What the figure is shown for: the camera starts close to it, rather than taking in the whole figure. */
   readonly inFocus?: boolean;
+  /** It is what the weapon it holds shoots, such as an arrow: there only while a move has it in the hand or on the weapon, whose string goes with it. */
+  readonly loaded?: boolean;
 }
 
 /** Three numbers along x, y and z. */

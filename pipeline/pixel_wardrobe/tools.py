@@ -1,5 +1,7 @@
 """Kitchen things and weapons in hand, for pixel art: larger than life, of a few flat faces, with a bright edge where they cut. They lie
 as the wardrobe's do, along the socket's second axis with the grip at its middle, so that the same fit holds them."""
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -10,6 +12,7 @@ from sheet import linear
 STEEL, EDGE, IRON, WOOD, GRIP, BLOOD = "#7c7f86", "#e4e6e8", "#4b4a50", "#a5743e", "#5a3a22", "#8f0f0d"
 RUST, DARK_IRON, POLE, EARTH = "#8a4a2a", "#565459", "#7d5630", "#4a3a2b"
 BRASS, SHINE, BLACK = "#c79a3e", "#f0d27a", "#170a09"
+GUT, FEATHER, BONE = "#efe4c4", "#e8e0d2", "#d9cba6"
 Part = tuple[str, np.ndarray, np.ndarray]
 """A colour, points, and triangles."""
 ACROSS = np.array([[0, 0, -1], [0, 1, 0], [1, 0, 0]], float)
@@ -40,6 +43,22 @@ def round_thing(colour: str, middle: tuple[float, float, float], axis: str, ring
     first, last, count = len(rings) * sides, len(rings) * sides + 1, (len(rings) - 1) * sides
     faces += [each for side in range(sides) for each in ((first, (side + 1) % sides, side), (last, count + side, count + (side + 1) % sides))]
     return colour, np.concatenate([*points, *ends]), np.array(faces)
+
+
+def strip(colour: str, line: Sequence[tuple[float, float]], wide: Sequence[float], half: float) -> list[Part]:
+    """A flat band along a line, its points given as a plate's are, this wide at each of them and this thick to each side."""
+    points, across = np.array(line, float), np.array(wide) / 2
+    ways = np.gradient(points, axis=0)
+    out = np.stack([ways[:, 1], -ways[:, 0]], -1) / np.linalg.norm(ways, axis=-1, keepdims=True) * across[:, None]
+    return [plate(colour, [tuple(corner) for corner in (points[at] - out[at], points[at] + out[at], points[at + 1] + out[at + 1], points[at + 1] - out[at + 1])], half) for at in range(len(points) - 1)]
+
+
+@dataclass(frozen=True)
+class Tool:
+    """A thing held: what of it is one rigid whole, and what the game turns by itself, each named and with the point it is hinged at, as the wardrobe's `bows.py` has them."""
+
+    whole: list[Part]
+    hinged: dict[str, tuple[tuple[float, float, float], list[Part]]] = field(default_factory=dict)
 
 
 def cleaver() -> list[Part]:
@@ -164,11 +183,78 @@ def spade() -> list[Part]:
     )
 
 
+def bow() -> Tool:
+    """A dark bow with tips of bone, bound with rope, its string pale. Its string is at the first axis' side, as every bow's."""
+    root, tip, end = (0.0, 0.08), (-0.160, 0.700), (-0.165, 0.790)
+
+    def half(up: int) -> list[Part]:
+        flipped = lambda *points: [(ahead, up * along) for ahead, along in points]
+        return edgewise(
+            *strip(GRIP, flipped((0.0, 0.05), (-0.025, 0.34), (-0.075, 0.53), tip), (0.056, 0.056, 0.050, 0.040), 0.022),
+            *strip(BONE, flipped((-0.145, 0.665), end), (0.050, 0.034), 0.024),
+            *strip(WOOD, flipped((-0.012, 0.22), (-0.024, 0.33)), (0.066, 0.066), 0.027),
+        )
+
+    hinged = {}
+    for name, up in (("upper", 1), ("lower", -1)):
+        hinged[f"limb-{name}"] = ((0.0, up * root[1], 0.0), half(up))
+        hinged[f"string-{name}"] = ((-tip[0], up * tip[1], 0.0), edgewise(*strip(GUT, [(tip[0], up * tip[1]), (tip[0], 0)], (0.013, 0.013), 0.0065)))
+    return Tool(edgewise(plate(BLACK, [(-0.030, -0.09), (0.032, -0.09), (0.032, 0.09), (-0.030, 0.09)], 0.026)), hinged)
+
+
+def shot(long: float, thick: float, head: float, vane: float) -> list[Part]:
+    """What flies: a shaft with a bright head this long, and vanes this long, striped so that they are seen from afar."""
+    wide = thick * 3.2
+    tail = lambda colour, low, high, off: [plate(colour, [(-wide, low), (wide, low), (wide, high), (-wide, high)], 0.005 + off), *edgewise(plate(colour, [(-wide, low), (wide, low), (wide, high), (-wide, high)], 0.005 + off))]
+    return [
+        round_thing(POLE, (0, 0, 0), "y", [(0, thick), (long - head, thick)], 5),
+        plate(EDGE, [(-head * 0.42, long - head), (head * 0.42, long - head), (0.0, long)], thick * 0.9),
+        *edgewise(plate(STEEL, [(-head * 0.30, long - head), (head * 0.30, long - head), (0.0, long - 0.01)], thick * 0.8)),
+        *tail(FEATHER, 0.02, 0.02 + vane, 0),
+        *tail(BLOOD, 0.02 + vane * 0.35, 0.02 + vane * 0.65, 0.001),
+    ]
+
+
+def arrow() -> list[Part]:
+    return shot(0.78, 0.011, 0.11, 0.17)
+
+
+def bolt() -> list[Part]:
+    return shot(0.35, 0.014, 0.09, 0.10)
+
+
+def crossbow() -> Tool:
+    """A black steel bow across a stock of warm wood, a stirrup before it."""
+    root, tip, nock = (0.03, 0.40, -0.022), (0.33, 0.345, -0.034), (0.0, 0.30, -0.044)
+
+    def across(colour: str, line: Sequence[tuple[float, float]], wide: Sequence[float], half: float, high: float) -> list[Part]:
+        """A strip that lies level across the stock, each point given to the side and along."""
+        turned = edgewise(*strip(colour, [(-side, along) for side, along in line], wide, half))
+        return [(paint, points + np.array([0, 0, high]), triangles) for paint, points, triangles in turned]
+
+    hinged = {}
+    for name, side in (("upper", 1), ("lower", -1)):
+        limb = across(DARK_IRON, [(side * 0.02, 0.405), (side * 0.17, 0.40), (side * 0.34, 0.342)], (0.050, 0.046, 0.036), 0.020, root[2])
+        shine = across(EDGE, [(side * 0.31, 0.362), (side * 0.36, 0.340)], (0.040, 0.034), 0.022, root[2])
+        string = across(GUT, [(side * tip[0], tip[1]), (0.0, nock[1])], (0.013, 0.013), 0.0065, nock[2])
+        hinged[f"limb-{name}"] = ((side * root[0], *root[1:]), limb + shine)
+        hinged[f"string-{name}"] = ((side * tip[0], tip[1], nock[2]), string)
+    whole = [
+        plate(WOOD, [(-0.032, 0.44), (-0.032, -0.06), (-0.010, -0.33), (0.085, -0.33), (0.045, -0.12), (0.024, 0.02), (0.022, 0.44)][::-1], 0.026),
+        plate(BONE, [(-0.042, 0.10), (-0.030, 0.10), (-0.030, 0.35), (-0.042, 0.35)], 0.016),
+        plate(BRASS, [(-0.050, 0.095), (0.020, 0.095), (0.020, 0.145), (-0.036, 0.145)], 0.030),
+        *strip(DARK_IRON, [(0.030, 0.10), (0.066, 0.02), (0.090, -0.14)], (0.018, 0.018, 0.018), 0.009),
+        *across(DARK_IRON, [(-0.055, 0.43), (-0.050, 0.55), (0.050, 0.55), (0.055, 0.43)], (0.024, 0.024, 0.024, 0.024), 0.014, -0.008),
+        plate(POLE, [(-0.046, 0.365), (0.034, 0.365), (0.034, 0.435), (-0.046, 0.435)], 0.032),
+    ]
+    return Tool(whole, hinged)
+
+
 def edgewise(*parts: Part) -> list[Part]:
     return [(colour, points @ ACROSS.T, triangles) for colour, points, triangles in parts]
 
 
-TOOLS = {
+TOOLS: dict[str, Callable[[], list[Part] | Tool]] = {
     "cleaver": cleaver,
     "knife": knife,
     "mallet": mallet,
@@ -181,19 +267,28 @@ TOOLS = {
     "arquebus": arquebus,
     "handbell": handbell,
     "spade": spade,
+    "bow": bow,
+    "arrow": arrow,
+    "crossbow": crossbow,
+    "bolt": bolt,
 }
 
 
-def write_tool(parts: list[Part], path: Path) -> None:
+def write_tool(made: list[Part] | Tool, path: Path) -> None:
+    tool = made if isinstance(made, Tool) else Tool(made)
     writer = GlbWriter()
-    primitives, materials = [], []
-    for number, (colour, points, triangles) in enumerate(parts):
-        corners = points[triangles]
-        normals = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
-        normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-12)
-        fields = {"POSITION": writer.add(corners.reshape(-1, 3).astype(np.float32), bounds=True), "NORMAL": writer.add(np.repeat(normals, 3, 0).astype(np.float32))}
-        primitives.append({"attributes": fields, "indices": writer.add(np.arange(3 * len(triangles)).astype(np.uint16)), "material": number})
-        shade = linear(np.array([int(colour[at : at + 2], 16) for at in (1, 3, 5)], np.uint8))
-        materials.append({"name": f"paint-{number}", "doubleSided": True, "pbrMetallicRoughness": {"baseColorFactor": [*np.round(shade, 4).tolist(), 1], "metallicFactor": 0}})
-    writer.json |= {"scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"name": "plain", "mesh": 0}], "meshes": [{"name": "plain", "primitives": primitives}], "materials": materials}
+    nodes, meshes, materials = [], [], []
+    for name, (hinge, parts) in {"plain": ((0, 0, 0), tool.whole), **tool.hinged}.items():
+        primitives = []
+        for colour, points, triangles in parts:
+            corners = points[triangles] - np.array(hinge)
+            normals = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+            normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-12)
+            fields = {"POSITION": writer.add(corners.reshape(-1, 3).astype(np.float32), bounds=True), "NORMAL": writer.add(np.repeat(normals, 3, 0).astype(np.float32))}
+            primitives.append({"attributes": fields, "indices": writer.add(np.arange(3 * len(triangles)).astype(np.uint16)), "material": len(materials)})
+            shade = linear(np.array([int(colour[at : at + 2], 16) for at in (1, 3, 5)], np.uint8))
+            materials.append({"name": f"paint-{len(materials)}", "doubleSided": True, "pbrMetallicRoughness": {"baseColorFactor": [*np.round(shade, 4).tolist(), 1], "metallicFactor": 0}})
+        nodes.append({"name": name, "mesh": len(meshes)} | ({"translation": list(hinge)} if any(hinge) else {}))
+        meshes.append({"name": name, "primitives": primitives})
+    writer.json |= {"scene": 0, "scenes": [{"nodes": [*range(len(nodes))]}], "nodes": nodes, "meshes": meshes, "materials": materials}
     writer.write(path)

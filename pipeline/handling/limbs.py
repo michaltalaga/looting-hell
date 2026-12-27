@@ -127,7 +127,8 @@ def turn_arm(pose: Pose, side: str, upper: np.ndarray, lower: np.ndarray, hand: 
     """Turns an arm's bones so, the forearm taking its share of the hand's twist."""
     body = pose.body
     along = hinge(body, f"lowerarm_{side}", f"hand_{side}")[2]
-    twist = twist_about(np.swapaxes(lower, -1, -2) @ hand @ body.turns[body.at(f"hand_{side}")].T, along)
+    # A twist that passes half a turn goes on from there, or the forearm would flip over between two frames.
+    twist = np.unwrap(twist_about(np.swapaxes(lower, -1, -2) @ hand @ body.turns[body.at(f"hand_{side}")].T, along))
     pose.turn_to(f"upperarm_{side}", upper)
     pose.turn_to(f"lowerarm_{side}", lower @ about(along[None], twist * FOREARM_SHARE))
     pose.turn_to(f"hand_{side}", hand)

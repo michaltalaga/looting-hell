@@ -8,6 +8,7 @@ import armour
 import beasts
 import blades
 import body
+import bows
 import dead
 import digging
 import garments
@@ -17,6 +18,7 @@ import human
 import injuries
 import joint
 import kitchen
+import quiver
 import skins
 import smithy
 import tools
@@ -120,6 +122,7 @@ FOR_ALL: dict[str, Callable[[Build], Made]] = {
     "breastplate": worn(armour.breastplate),
     "scarf": worn(garments.scarf),
     "cloak": worn(garments.cloak),
+    "quiver": worn(quiver.quiver),
     "boots": worn(garments.boots),
     "apron": worn(garments.apron),
     "belt": worn(garments.belt),
@@ -143,6 +146,10 @@ HELD: dict[str, Callable[[Path], Made]] = {
     "notched-sword": lambda plain: blades.notched_sword(),
     "spade": lambda plain: digging.spade(),
     "hammer": lambda plain: smithy.hammer(),
+    "bow": lambda plain: bows.bow(),
+    "arrow": lambda plain: bows.arrow(),
+    "crossbow": lambda plain: bows.crossbow(),
+    "bolt": lambda plain: bows.bolt(),
     **tools.REPAINTED,
 }
 """What is carried, the same for every build, made with the folder of the game's plain parts at hand."""

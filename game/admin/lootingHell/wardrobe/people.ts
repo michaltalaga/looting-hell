@@ -127,7 +127,7 @@ const CLOTHES_SLOTS: readonly Slot[] = [
   { key: "belt", label: "Belt", choices: [none("None"), one("belt", "Pouches, keys, skull")], onlyWith: { key: "main", is: ["dress", "tunic"] } },
   { key: "ribs", label: "Between the ribs", choices: [none("Nothing"), one("nailed-heart", "Nailed heart")], onlyWith: { key: "main", is: ["none", "rags"] } },
   { key: "neck", label: "Neck", choices: [none("Bare"), one("scarf", "Scarf", { dyed: true }), one("collar-chain", "Iron collar and chain", { offeredWhen: DEAD })], dye: { key: "neckColour", label: "Scarf colour", blank: "#6b2a22" } },
-  { key: "back", label: "Back", choices: [none("Bare"), one("cloak", "Cloak", { dyed: true })], dye: { key: "backColour", label: "Cloak colour", blank: "#3a3430" } },
+  { key: "back", label: "Back", choices: [none("Bare"), one("cloak", "Cloak", { dyed: true }), one("quiver", "Quiver")], dye: { key: "backColour", label: "Cloak colour", blank: "#3a3430" } },
   { key: "shoulder", label: "Shoulder", choices: [none("Bare"), one("shoulder-plate", "Rusty plate"), one("shoulder-spikes", "Spiked plate", { offeredWhen: DEAD })], forGear: true },
   { key: "arms", label: "Forearms", choices: [none("Bare"), one("wraps-arms", "Bandages", { covers: ["skin-forearms"], dyed: true })], dye: { key: "armsColour", label: "Bandage colour", blank: "#d8cbb0" } },
   {

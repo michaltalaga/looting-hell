@@ -1,0 +1,21 @@
+{
+  "id": "crossbow",
+  "name": "Crossbow",
+  "place": "hand",
+  "handling": "crossbow",
+  "source": "shape",
+  "shape": "arquebus",
+  "length": 0.85,
+  "fit": {
+    "turn": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  }
+}
