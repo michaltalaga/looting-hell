@@ -72,8 +72,8 @@ describe("a part's fit at its socket", () => {
   const fits = partFits(content);
 
   it("is read from the part, each axis a number, and none for a part without one", () => {
-    expect(fits("pike")).toEqual({ turn: [0, 90, -10], offset: [0.1, 0, 0] });
-    expect(fits("odd")).toEqual({ turn: [0, 0, 0], offset: [0, 0, 0] });
+    expect(fits("pike")).toEqual({ turn: { x: 0, y: 90, z: -10 }, offset: { x: 0.1, y: 0, z: 0 } });
+    expect(fits("odd")).toEqual({ turn: { x: 0, y: 0, z: 0 }, offset: { x: 0, y: 0, z: 0 } });
     expect(fits("knife")).toBeNull();
     expect(fits("none")).toBeNull();
     expect(partFits(new Map())("pike")).toBeNull();

@@ -2,7 +2,7 @@ import type { FighterLook, InjuryMark, PartFit } from "../../domain/model/look";
 import type { ModelUrl } from "./modelCatalogue";
 
 /** A head part's place in a look for a fighter with no head at all. */
-const HEADLESS = "headless";
+export const HEADLESS = "headless";
 /** The bone each slot of a look hangs its part at, as the pipeline's bodies name them. */
 const SLOT_BONES = [
   ["head", "socket_head"],

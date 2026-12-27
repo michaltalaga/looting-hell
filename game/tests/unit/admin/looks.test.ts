@@ -11,11 +11,12 @@ import { PythonBlender } from "../../../admin/blender/pythonBlender.ts";
 import type { Json, JsonObject } from "../../../admin/editor/json.ts";
 import type { Field } from "../../../admin/editor/schema.ts";
 import { BODIES, bodySpec } from "../../../admin/lootingHell/looks/bodies.ts";
-import { BLANK_LOOK, NO_HEAD, lookFigure, lookProblems } from "../../../admin/lootingHell/looks/look.ts";
-import type { ModelUrl } from "../../../admin/lootingHell/looks/look.ts";
+import { BLANK_LOOK, lookFigure, lookProblems } from "../../../admin/lootingHell/looks/look.ts";
 import { lootingHellMakers, MODELS_FOLDER } from "../../../admin/lootingHell/looks/makers.ts";
 import { CLEAR, FOR_BATTLE } from "../../../admin/lootingHell/looks/pixelFigures.ts";
 import { PART_PLACES, PARTS } from "../../../admin/lootingHell/looks/parts.ts";
+import { HEADLESS } from "../../../src/presentation/battle/fighterFigure.ts";
+import type { ModelUrl } from "../../../src/presentation/battle/modelCatalogue.ts";
 
 const numberFields = BODIES.schema.fields.filter((field): field is Extract<Field, { kind: "number" }> => field.kind === "number");
 /** A slider that moves one of MPFB's macros, from 0 up, and one that moves a pair of targets, either way from 0. */
@@ -89,7 +90,7 @@ describe("a fighter type's look on the stage", () => {
 
   it("puts a head part in place of the body's head, or none at all on a headless fighter", () => {
     const fishHead = lookFigure(look({ head: "fish" }), "Deep one", modelUrl);
-    const headless = lookFigure(look({ head: NO_HEAD }), "Headless", modelUrl);
+    const headless = lookFigure(look({ head: HEADLESS }), "Headless", modelUrl);
     if ("missing" in fishHead || "missing" in headless) throw new Error("not shown");
     for (const figure of [fishHead, headless]) {
       expect(figure.show).toContain("stump");
@@ -119,7 +120,7 @@ describe("the check of a look", () => {
 
   it("accepts a look whose body and parts exist and go where they are put", () => {
     expect(lookProblems(look({ head: "fish", hat: "beret", rightHand: "knife" }), "Hag", content)).toEqual([]);
-    expect(lookProblems(look({ head: NO_HEAD, body: "" }), "Hag", content)).toEqual([]);
+    expect(lookProblems(look({ head: HEADLESS, body: "" }), "Hag", content)).toEqual([]);
     expect(lookProblems(look({ garment: "kirtle" }), "Hag", content)).toEqual([]);
   });
 
