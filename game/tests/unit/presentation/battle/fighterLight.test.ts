@@ -1,4 +1,4 @@
-import { CreateBox, FreeCamera, NullEngine, PBRMaterial, Scene, StandardMaterial, Vector3 } from "@babylonjs/core";
+import { CreateBox, FreeCamera, NullEngine, PBRMaterial, PointLight, Scene, StandardMaterial, Vector3 } from "@babylonjs/core";
 import type { DirectionalLight, Mesh } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { litForTheViewer } from "../../../../src/presentation/battle/babylon/fighterLight";
@@ -48,6 +48,18 @@ describe("the fighters' own light", () => {
         expect(key.transformedDirection.y).toBeLessThan(0);
       }
     }
+  });
+
+  it("comes at the same place among the lights of whoever is there before the board's lamps and after, as another order would be another shader", () => {
+    const light = litForTheViewer(scene, camera);
+    const early = boxOf(new PBRMaterial("early", scene));
+    light.body(early);
+    new PointLight("lamp", Vector3.Zero(), scene);
+    const late = boxOf(new PBRMaterial("late", scene));
+    light.body(late);
+    const order = (mesh: Mesh) => mesh.lightSources.map(({ name }) => name);
+    expect(order(late)).toHaveLength(2);
+    expect(order(late)).toEqual(order(early));
   });
 
   it("goes out with the stage", () => {

@@ -169,6 +169,26 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     expect(drawn("eyes")).toBe(1);
   });
 
+  it("puts no eyes in the air before the first board is there, though the fighter's model is", async () => {
+    let boardArrives = () => {};
+    const arrived = new Promise<void>((resolve) => {
+      boardArrives = resolve;
+    });
+    stage.dispose();
+    stage = new PixelStage(engine, (url) => (url === modelPath("props", "house") ? arrived.then(() => read(url)) : read(url)), modelUrl, view, sights);
+    const frame = frameOf([fighterOf("toward", "south", { facing: { x: 0, z: -1 } })]);
+    for (let tries = 0; tries < 1000 && (tries === 0 || stage["crowd"].loading); tries += 1) {
+      stage.draw(frame);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    stage.draw(frame);
+    expect(stage["crowd"].loading).toBe(false);
+    expect(["eyes", "foot light"].map(drawn)).toEqual([0, 0]);
+    boardArrives();
+    await show(frame);
+    expect(["eyes", "foot light"].map(drawn)).toEqual([2, 1]);
+  });
+
   it("lights the cells it is told to, and puts them out again", async () => {
     const space = new HexSpace(BOARD);
     const frame = frameOf([]);

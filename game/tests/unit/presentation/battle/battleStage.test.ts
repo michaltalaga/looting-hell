@@ -622,6 +622,29 @@ describe("the battle stage", () => {
     stage.dispose();
   });
 
+  it("draws nobody before the first board is there, though their models are, and everybody once it is", async () => {
+    let boardArrives = () => {};
+    const arrived = new Promise<void>((resolve) => {
+      boardArrives = resolve;
+    });
+    const late = (url: string) => (url === modelPath("props", "house") ? arrived.then(() => read(url)) : read(url));
+    const stage = new BattleStage(engine, late, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), ground, atmosphere: stillAir });
+    const state = { ...STATE, board: boardOf({ pieces: [{ propId: "house", at: { x: 3, z: 10 }, turn: 1 as const }] }) };
+    const shown = { ...frame(state), props: [propOf("house", { width: HOUSE_WIDTH })] };
+    for (let frames = 0; frames < 100 && (frames === 0 || stage.crowd.loading); frames += 1) {
+      stage.draw(shown);
+      await settle();
+    }
+    stage.draw(shown);
+    expect(stage.crowd.loading).toBe(false);
+    expect(["baked body", "foot light"].map((name) => drawnCount(stage.scene, name))).toEqual([0, 0]);
+    boardArrives();
+    await stage.ready;
+    stage.draw(shown);
+    expect(["baked body", "foot light"].map((name) => drawnCount(stage.scene, name))).toEqual([3, 2]);
+    stage.dispose();
+  });
+
   it("shows a new board when the battle has one", async () => {
     const stage = await readyStage();
     const wider = { ...STATE, board: boardOf({ width: 40 }) };

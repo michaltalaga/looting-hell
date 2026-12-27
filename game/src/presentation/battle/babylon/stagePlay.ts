@@ -26,6 +26,9 @@ import { Powder } from "./shots/powder";
 const LONGEST_STEP = 0.1;
 const MS_PER_SECOND = 1000;
 
+/** Nobody is in view anywhere. */
+const NOWHERE = () => false;
+
 /** The spot this many metres over a place on the board. */
 export function over(at: Point, metres: number): Vector3 {
   return new Vector3(at.x, heightOf(at) + metres, at.z);
@@ -55,6 +58,9 @@ export class StagePlay {
   private readonly powder = new Powder();
   private lastFrame: StageFrame | null = null;
   private expected: readonly FighterFigure[] = [];
+  private boardIsComing = true;
+  /** Whether there has been a board to stand on yet. */
+  private hasBoard = false;
   private loaded = false;
   private whole = false;
 
@@ -85,14 +91,25 @@ export class StagePlay {
     return this.lastFrame?.storeys ?? GROUND_IN_VIEW;
   }
 
-  /** Shows the battle as it is now, this many seconds after the last frame. */
-  follow(frame: StageFrame, seconds: number): void {
+  /**
+   * Whether whoever stands here is drawn. Nobody is before there is a first board: they would hang in the air, and be drawn
+   * by shaders that are all made again once its lamps are lit.
+   */
+  get shows(): (at: Point) => boolean {
+    return this.hasBoard ? this.storeys.shows : NOWHERE;
+  }
+
+  /** Shows the battle as it is now, this many seconds after the last frame; `boardIsComing` while the models of its board load. */
+  follow(frame: StageFrame, seconds: number, boardIsComing: boolean): void {
     const { state, figureOf } = frame;
     const { crowd, moving, footPools } = this.parts;
     this.lastFrame = frame;
+    this.boardIsComing = boardIsComing;
+    this.hasBoard ||= !boardIsComing;
+    const { shows } = this;
     moving.follow(boardSeen(frame), seconds);
-    crowd.draw(state.fighters, figureOf, state.clock, { ...state, shows: this.storeys.shows });
-    footPools.draw(this.footLights.follow(frame, seconds));
+    crowd.draw(state.fighters, figureOf, state.clock, { ...state, shows });
+    footPools.draw(this.footLights.follow(frame, seconds).filter(({ at }) => shows(at)));
     this.spatter.step(seconds, state.board);
     this.powder.step(seconds);
     this.powder.fire(crowd.loosed);
@@ -129,7 +146,8 @@ export class StagePlay {
   }
 
   /** Goes on making ready whoever is needed, once a frame, in a hurry until the stage is ready: the board comes first, as what is expected would hold up its models. */
-  makeReady(boardIsComing: boolean, stageIsReady: boolean): void {
+  makeReady(stageIsReady: boolean): void {
+    const { boardIsComing } = this;
     this.loaded = !boardIsComing && !this.parts.crowd.loading;
     this.parts.crowd.makeReady(boardIsComing ? [] : this.expected, !(this.loaded && stageIsReady));
   }

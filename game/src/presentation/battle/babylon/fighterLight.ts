@@ -55,6 +55,8 @@ export const litForTheViewer: FighterLightFactory = (scene, camera) => {
   const light = (mesh: Mesh): void => {
     key.includedOnlyMeshes.push(mesh);
     key.setEnabled(true);
+    // In the order they were made, whether the mesh was there before the board's lamps or after: another order is another shader.
+    mesh.lightSources.sort((one, other) => one.uniqueId - other.uniqueId);
     if (!(mesh.material instanceof PBRMaterial)) return;
     mesh.material.reflectionTexture = around;
     takeLights(mesh.material, MOST_LIGHTS);

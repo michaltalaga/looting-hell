@@ -134,14 +134,14 @@ export class BattleStage implements BoardStage {
   draw(frame: StageFrame): void {
     const seconds = this.play.step;
     if (frame.state.board !== this.shownBoard) this.showBoard(frame.state.board, frame);
-    this.play.follow(frame, seconds);
+    this.play.follow(frame, seconds, this.boardPending);
     this.keepCameraOnBoard();
     this.blood.draw(this.play.blood);
     this.powderView.draw(this.play.smoke, this.camera);
     this.castShadows();
     this.atmosphere.update(seconds, this.storeys.isUnderground);
     showSky(this.scene, frame.state.board.mood, this.storeys.isUnderground);
-    this.play.makeReady(this.boardPending, this.isReady);
+    this.play.makeReady(this.isReady);
   }
 
   announce(event: TacticalSessionEvent): void {

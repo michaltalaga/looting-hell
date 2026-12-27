@@ -103,7 +103,7 @@ export class PixelStage implements GridStage {
     const seconds = this.play.step;
     if (state.board !== this.board) this.showBoard(state.board, frame);
     this.canvas.light.time += seconds;
-    this.play.follow(frame, seconds);
+    this.play.follow(frame, seconds, this.sceneryPending);
     const { storeys } = this;
     this.canvas.isUnderground = storeys.isUnderground;
     this.canvas.place(state.board);
@@ -111,9 +111,9 @@ export class PixelStage implements GridStage {
     this.fires.draw(this.camera, storeys.shows);
     this.blood.draw(this.play.blood, this.camera);
     this.powderView.draw(this.play.smoke, this.camera);
-    const poses = storeys.amongFighters(state.fighters).flatMap((fighter) => this.crowd.poseOf(fighter.id, frame.figureOf(fighter)) ?? []);
+    const poses = state.fighters.filter(({ at }) => this.play.shows(at)).flatMap((fighter) => this.crowd.poseOf(fighter.id, frame.figureOf(fighter)) ?? []);
     this.canvas.eyes.draw(poses.flatMap((pose) => faceInPose(pose) ?? []), this.camera);
-    this.play.makeReady(this.sceneryPending, this.isReady);
+    this.play.makeReady(this.isReady);
   }
 
   announce(event: TacticalSessionEvent): void {
