@@ -65,7 +65,7 @@
   line-height: 1.2;
   text-shadow: none;
   white-space: nowrap;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 .button-onward {
   font-size: 1.15rem;
@@ -81,7 +81,7 @@
 .button:disabled {
   border-image: var(--off);
   color: color-mix(in srgb, var(--ink) 60%, transparent);
-  cursor: not-allowed;
+  cursor: var(--cursor, not-allowed);
 }
 .button:focus-visible {
   outline: 2px solid #e6c06a;

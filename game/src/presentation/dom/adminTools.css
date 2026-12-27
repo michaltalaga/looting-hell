@@ -27,7 +27,7 @@
   flex-shrink: 0;
 }
 button.admin-tool {
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 button.admin-tool:is(:hover, [aria-expanded="true"]):not(:disabled) {
   border-color: var(--gold);
@@ -35,7 +35,7 @@ button.admin-tool:is(:hover, [aria-expanded="true"]):not(:disabled) {
 }
 button.admin-tool:disabled {
   opacity: 0.5;
-  cursor: default;
+  cursor: var(--cursor, default);
 }
 button.admin-tool:focus-visible {
   outline: 2px solid var(--gold);

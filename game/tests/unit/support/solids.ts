@@ -30,8 +30,39 @@ export function solidOf(points: ArrayLike<number>, place: Matrix = Matrix.Identi
 
 const POINT = new Vector3();
 
-/** In how many cubes two surfaces both are. */
+/** The ground that something is over, in cubes: from where to where it reaches. */
+interface Reach {
+  readonly x: readonly [from: number, to: number];
+  readonly z: readonly [from: number, to: number];
+}
+
+/** What has been measured already: a building is compared with everybody at every look. */
+const REACHES = new WeakMap<Solid, Reach>();
+
+function reachOf(solid: Solid): Reach {
+  const known = REACHES.get(solid);
+  if (known) return known;
+  let [fromX, toX, fromZ, toZ] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const cube of solid) {
+    const column = Math.floor(cube / HIGHEST);
+    const z = column % (2 * FURTHEST);
+    const x = (column - z) / (2 * FURTHEST);
+    fromX = Math.min(fromX, x);
+    toX = Math.max(toX, x);
+    fromZ = Math.min(fromZ, z);
+    toZ = Math.max(toZ, z);
+  }
+  const reach: Reach = { x: [fromX, toX], z: [fromZ, toZ] };
+  REACHES.set(solid, reach);
+  return reach;
+}
+
+const meet = ([from, to]: readonly [number, number], [otherFrom, otherTo]: readonly [number, number]): boolean => from <= otherTo && otherFrom <= to;
+
+/** In how many cubes two surfaces both are. Most things in a camp are far from each other, so that is looked at first. */
 export function shared(one: Solid, other: Solid): number {
+  const [reach, otherReach] = [reachOf(one), reachOf(other)];
+  if (!meet(reach.x, otherReach.x) || !meet(reach.z, otherReach.z)) return 0;
   const [few, many] = one.size < other.size ? [one, other] : [other, one];
   let count = 0;
   for (const cube of few) if (many.has(cube)) count += 1;

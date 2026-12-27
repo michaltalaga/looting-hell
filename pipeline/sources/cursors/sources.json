@@ -1,0 +1,12 @@
+{
+  "old-plank.webp": {
+    "made": "2026-12-27",
+    "by": "tAIverns",
+    "model": "ming-image-0.2-design",
+    "job": "c6a9d5dd-4bf4-4ae4-93b7-396e18c43ab1",
+    "licence": "MIT",
+    "seed": 3070,
+    "prompt": "One broad arrowhead shape with a short tail, exactly the shape of a computer mouse pointer, sawn out of one rough old wooden board, grey-brown, with deep grain, splintered edges and one rusted nail. Hand-painted grimdark illustration of about 1500, matte, worn and dirty, muted colours, dim cold light, strong contrast between the light side and the shaded side. One simple bold shape of few large parts with a clear outline, known at once even when it is as small as a fingernail; no fine detail. Seen flat from the front, its sharp point at the upper left. Centred, large, whole, alone on a perfectly plain flat pure black background, wide black margins on every side. No ground, no shadow, no frame, no letters, nothing else.",
+    "then": "its grey wood tinted brown, then made Mad Meg's mouse cursor by the steps of the editor's UI kit, as game/src/themes/lootingHell/uiKits/mad-megs-mob/cursor/"
+  }
+}

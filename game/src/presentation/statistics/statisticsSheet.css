@@ -52,7 +52,7 @@
   color: var(--text);
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 .statistics-choice .small {
   font-size: 0.875rem;
@@ -112,7 +112,7 @@
 .statistics-fold > summary {
   padding: 4px 0;
   font-size: 1.2rem;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 .statistics-fighters {
   display: grid;

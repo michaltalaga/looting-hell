@@ -5,7 +5,7 @@ import { blankPicture, drawn } from "../../../../admin/lootingHell/uiKit/picture
 import type { Picture, Rgba } from "../../../../admin/lootingHell/uiKit/picture.ts";
 import type { PictureFiles } from "../../../../admin/lootingHell/uiKit/pictureFiles.ts";
 import { DRAW_MODEL, drawPrompt, drawSeed, drawStep, drawnSize } from "../../../../admin/lootingHell/uiKit/steps/drawStep.ts";
-import { BUTTON, SEAL, SHEET, STYLE, workOf } from "./support.ts";
+import { ARROW, BUTTON, SEAL, SHEET, STYLE, workOf } from "./support.ts";
 
 const BLACK: Rgba = [0, 0, 0, 255];
 const WHITE: Rgba = [255, 255, 255, 255];
@@ -71,6 +71,11 @@ describe("drawing a piece", () => {
     const noted = drawPrompt(workOf(BUTTON, undefined, STYLE, { note: "more rusty metal.", variation: 0 }), "black");
     expect(noted).toContain("more rusty metal");
     expect(drawPrompt(workOf(BUTTON, undefined, STYLE, { note: "  ", variation: 0 }), "black")).toBe(prompt);
+  });
+
+  it("asks for room to write on wherever that is written on, and not on an arrow", () => {
+    const asksForRoom = (component = SHEET) => drawPrompt(workOf(component), "black").includes("free to write on");
+    expect([SHEET, BUTTON, SEAL, ARROW].map(asksForRoom)).toEqual([true, true, true, false]);
   });
 
   it("draws the same piece of the same warband from the same seed, and other pieces and tries from others", () => {

@@ -8,7 +8,8 @@ import type { PersonsPlace } from "../../../src/presentation/camp/babylon/campSt
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
 import { CEMETERY_GATE } from "../../../src/presentation/camp/road/cemetery";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { building, fighter, settle, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
+import { building, fighter, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
+import { arrived } from "../support/arrived";
 import { campStageOf } from "../support/campStages";
 import { CampWatch } from "../support/campWatch";
 import { DrawnBand } from "../support/solids";
@@ -58,7 +59,7 @@ describe.each(LOOTING_HELL.warbandTypes)("as the dead of $id are buried, their g
       selected: null,
     });
     const isLoaded = async () => {
-      await settle();
+      await arrived(library);
       stage.update(0, ASPECT, false);
       return !stage.loading && stage.band.poses.length === cast().length;
     };
@@ -82,7 +83,7 @@ describe.each(LOOTING_HELL.warbandTypes)("as the dead of $id are buried, their g
     expect(isOver()).toBe(false);
     for (let now = 0; now < LONG && !isOver(); now += LOOK) {
       // The moves of whoever carries are made ready meanwhile.
-      await settle();
+      await arrived(library);
       stage.update(LOOK, ASPECT, true);
       stage.bury(look);
       const isWatched = ({ id, ground }: PersonsPlace) => ground.x < CEMETERY_GATE.x + BY_THE_GATE || stage.walkers.some((walker) => walker.id === id);

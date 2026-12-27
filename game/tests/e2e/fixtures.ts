@@ -11,6 +11,8 @@ export interface PageOptions {
   readonly framesPerSecond: number | null;
   /** Whether the browser draws 3D. A spec that looks at none turns it off: on the CPU it would slow the tests beside it. */
   readonly draws3d: boolean;
+  /** Whether the cursor that the game draws on the page near the window's edges is seen. Only a spec about the cursor asks for it: a screenshot has none otherwise, wherever a test left the mouse. */
+  readonly showsCursor: boolean;
 }
 
 /** Runs in the page: the browser answers as one without WebGL does. */
@@ -19,8 +21,16 @@ export function refuse3d(): void {
   prototype.getContext = new Proxy(prototype.getContext, { apply: (contextOf, canvas, [kind, ...options]: [string, ...unknown[]]) => (kind.includes("webgl") ? null : Reflect.apply(contextOf, canvas, [kind, ...options])) });
 }
 
-async function setUp(page: Page, { framesPerSecond, draws3d }: PageOptions): Promise<void> {
+/** Runs in the page: the cursor drawn on it is there, but not seen. */
+function hideCursor(): void {
+  const style = new CSSStyleSheet();
+  style.replaceSync(".drawn-cursor { visibility: hidden !important; }");
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, style];
+}
+
+async function setUp(page: Page, { framesPerSecond, draws3d, showsCursor }: PageOptions): Promise<void> {
   if (!draws3d) await page.addInitScript(refuse3d);
+  if (!showsCursor) await page.addInitScript(hideCursor);
   if (framesPerSecond !== null) await page.addInitScript(capFrames, framesPerSecond);
   await goAt(paceOf(process.env["E2E_PACE"]), page);
 }
@@ -32,19 +42,20 @@ async function setUp(page: Page, { framesPerSecond, draws3d }: PageOptions): Pro
 export const test = base.extend<PageOptions & { pageErrors: string[]; pageSetUp: void; openElsewhere: () => Promise<Page> }>({
   framesPerSecond: [null, { option: true }],
   draws3d: [true, { option: true }],
+  showsCursor: [false, { option: true }],
   pageSetUp: [
-    async ({ page, framesPerSecond, draws3d }, use) => {
-      await setUp(page, { framesPerSecond, draws3d });
+    async ({ page, framesPerSecond, draws3d, showsCursor }, use) => {
+      await setUp(page, { framesPerSecond, draws3d, showsCursor });
       await use();
     },
     { auto: true },
   ],
-  openElsewhere: async ({ browser, framesPerSecond, draws3d }, use) => {
+  openElsewhere: async ({ browser, framesPerSecond, draws3d, showsCursor }, use) => {
     const opened: Page[] = [];
     await use(async () => {
       const page = await browser.newPage();
       opened.push(page);
-      await setUp(page, { framesPerSecond, draws3d });
+      await setUp(page, { framesPerSecond, draws3d, showsCursor });
       return page;
     });
     await Promise.all(opened.map((page) => page.close()));

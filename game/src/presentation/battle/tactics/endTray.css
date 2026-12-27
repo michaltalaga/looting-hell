@@ -38,7 +38,7 @@
   font: inherit;
   font-size: 0.95rem;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 .end-battle-fighter:hover,
 .end-battle-fighter[aria-expanded="true"] {

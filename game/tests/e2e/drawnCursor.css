@@ -1,0 +1,8 @@
+/* The cursor that the game draws on the page near the window's edges, alone on one plain ground. */
+body > *:not(.drawn-cursor) {
+  visibility: hidden !important;
+}
+html,
+body {
+  background: #55504a !important;
+}

@@ -16,6 +16,8 @@ export interface KitPiece {
   /** The colours to write in on it, its text and what stands out in it, or null to keep the game's own. */
   readonly ink: string | null;
   readonly accent: string | null;
+  /** Where in its picture a cursor points, in pixels; null for what points at nothing. */
+  readonly tip: { readonly x: number; readonly y: number } | null;
   /** Where each of its looks is: `normal`, and those it has of `hover`, `pressed` and `disabled`. */
   readonly looks: ReadonlyMap<string, string>;
 }
@@ -51,19 +53,24 @@ export function withButtonsOf(standIn: string, kits: UiKits): UiKits {
   return { kitFor: async (warband) => new Map([...(await onlyButtons(kits).kitFor(standIn)), ...(await kits.kitFor(warband))]) };
 }
 
+/** The piece that is the mouse's cursor (`cursor/`). */
+export const CURSOR_PIECE = "cursor";
+
 /** Pieces are made at twice the size they are drawn, so they stay sharp on fine screens. */
 const PIXELS_PER_CSS_PIXEL = 2;
 
 /** The class that turns a piece on, and the variables its rules read: each of its looks as a whole `border-image`, its plain colour and its inks. */
 export function kitStyle(kit: UiKit): { readonly classes: readonly string[]; readonly variables: Readonly<Record<string, string>> } {
   const variables: Record<string, string> = {};
-  for (const [id, piece] of kit) {
+  /** What fits round something; a piece that keeps its own size, a cursor, isn't worn by the screens. */
+  const frames = [...kit].filter(([, { scaling }]) => scaling !== "fixed");
+  for (const [id, piece] of frames) {
     for (const [look, url] of piece.looks) variables[`--kit-${id}-${look}`] = borderImage(piece, url);
     if (piece.paper) variables[`--kit-${id}-paper`] = piece.paper;
     if (piece.ink) variables[`--kit-${id}-ink`] = piece.ink;
     if (piece.accent) variables[`--kit-${id}-accent`] = piece.accent;
   }
-  return { classes: [...kit.keys()].map((id) => `kit-${id}`), variables };
+  return { classes: frames.map(([id]) => `kit-${id}`), variables };
 }
 
 /** A look of a piece as the browser draws it round what wears it, over its edge by the piece's reach. A piece without corners is all middle, so it is scaled whole. */

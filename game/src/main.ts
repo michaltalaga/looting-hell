@@ -1,5 +1,6 @@
 import KEPT_FILES from "virtual:kept-files";
 import { browserSettings } from "./composition/browserSettings";
+import { composeCursor } from "./composition/composeCursor";
 import { composeGame } from "./composition/composeGame";
 import { composeOptions } from "./composition/composeOptions";
 import { missionSheets } from "./composition/missionSheets";
@@ -55,6 +56,7 @@ const readModel: ReadModel = (url) => siteModelFiles((address) => fetch(servedAt
 const settings = browserSettings(window);
 const options = composeOptions(settings, window.location.search);
 markLook(document.documentElement, options.look);
+const wearCursorOf = composeCursor(document, options);
 const sounds = composeSound(window, options.sound);
 const splashesOfNext = battleSplashes(sounds);
 const fetchFromSite = (address: string, init: RequestInit) => window.fetch(address, init);
@@ -90,6 +92,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
     navigator.open("games");
     return;
   }
+  void wearCursorOf(campaign.warband.typeId);
   // Only the game run on the developer's own machine has the content editor beside it: a built game has no trace of this.
   const editing = import.meta.env.DEV ? (await import("./localEditing")).localEditing(window) : {};
   const random = new SeededRandom(seedFrom(window.location.search, freshSeed));

@@ -32,15 +32,16 @@ const NEGATIVE = "writing, letters, numbers, text, handwriting, signature, water
 const SEED_PER_VARIATION = 7919;
 const SEED_RANGE = 2147483647;
 
-/** What AI is told to draw: the piece in the warband's words and with the note on what to change, alone on the ground and empty, so that it can be cut out and written on. */
+/** What AI is told to draw: the piece in the warband's words and with the note on what to change, alone on the ground so that it can be cut out, and empty where it is to be written on. */
 export function drawPrompt(work: PieceWork, ground: GroundColour): string {
   const { component, style, steer } = work;
+  const isWrittenOn = component.shape !== "arrow";
   return [
     sentence(style.material),
-    "Its middle is completely clean, with no stains and no spots.",
+    ...(isWrittenOn ? ["Its middle is completely clean, with no stains and no spots."] : []),
     ...(steer.note.trim() ? [`Above all: ${sentence(steer.note)}`] : []),
     `Seen perfectly flat and straight from the front, ${component.description.replace(/[.\s]+$/, "")}, lying alone on a plain flat pure ${ground} background with wide ${ground} margins on every side, no shadow around it.`,
-    "It is empty and left free to write on: no writing, no letters, no symbols, no picture anywhere.",
+    `${isWrittenOn ? "It is empty and left free to write on: no" : "No"} writing, no letters, no symbols, no picture anywhere.`,
     ...(style.mood ? [sentence(style.mood)] : []),
   ].join(" ");
 }

@@ -1,0 +1,16 @@
+{
+  "id": "cursor",
+  "name": "Mouse cursor",
+  "description": "one broad arrowhead with a short tail, exactly the shape of a computer mouse pointer, its point at the upper left",
+  "madeOf": "pointer",
+  "scaling": "fixed",
+  "shape": "arrow",
+  "width": 128,
+  "height": 128,
+  "reach": 0,
+  "states": {
+    "hover": true,
+    "pressed": false,
+    "disabled": false
+  }
+}

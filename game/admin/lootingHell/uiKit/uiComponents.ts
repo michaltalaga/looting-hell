@@ -12,7 +12,7 @@ import type { Material } from "./uiLook.ts";
  */
 export type Scaling = "nine-slice" | "whole" | "fixed";
 /** A piece's outline, in its plain sketch. */
-export type Shape = "rectangle" | "circle";
+export type Shape = "rectangle" | "circle" | "arrow";
 /** The looks a piece has besides its own, each made from it, such as a button under the pointer. */
 export type PieceState = "hover" | "pressed" | "disabled";
 
@@ -25,6 +25,7 @@ export const SCALINGS: readonly (Option & { readonly id: Scaling })[] = [
 export const SHAPES: readonly (Option & { readonly id: Shape })[] = [
   { id: "rectangle", label: "Rectangle" },
   { id: "circle", label: "Circle" },
+  { id: "arrow", label: "Arrow" },
 ];
 
 export const PIECE_STATES: readonly (Option & { readonly id: PieceState })[] = [

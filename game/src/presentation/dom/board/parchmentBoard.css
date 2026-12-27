@@ -176,7 +176,7 @@
   inset: 0;
   border: 0;
   background: none;
-  cursor: pointer;
+  cursor: var(--cursor-lit, pointer);
 }
 .quest-open:focus-visible {
   outline: none;
