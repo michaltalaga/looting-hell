@@ -410,7 +410,7 @@
   --over: 14px;
   top: calc(var(--hud-room) - var(--over));
   right: 20px;
-  width: min(340px + var(--wider), 100% - 40px);
+  width: min(340px + var(--wider, 0px), 100% - 40px);
   max-height: calc(100% - var(--hud-room) + var(--over) - 16px);
   padding-top: var(--over);
   overflow: auto;

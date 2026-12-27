@@ -3,8 +3,6 @@ import type { Scene } from "@babylonjs/core";
 
 /** How high the picture opens, in radians. */
 const OPENING = 0.67;
-/** How the viewer sees everybody: from how high up, in radians, how far the middle of the picture is over the first row, in radians, in a wide picture and in a tall one, which has more under it, and from how near at the nearest, in metres. */
-const WHOLE = { raised: 0.31, over: { wide: 0.11, tall: 0.1 }, nearest: 7.6 } as const;
 /** How the viewer sees one of them. `wide`: how much of the world the picture must show across, in metres. */
 const CLOSE = { raised: 0.36, nearest: 4.6, wide: 2.7 } as const;
 /** How the viewer sees the chest, with whoever stands round it: from high enough to look into it. */
@@ -64,11 +62,6 @@ export class FieldCamera {
       const { away, raised, over, aside = 0 } = framing(this.looked);
       return { eye: eyeFrom(at(), away, raised), down: raised - over, aside };
     };
-  }
-
-  /** Looks at everybody: the first row's middle, and how far they reach to each side of it, in metres. */
-  lookAtAll(firstRow: Vector3, halfWide: () => number): void {
-    this.look(() => firstRow, () => ({ away: Math.max(WHOLE.nearest, halfWide() / this.halfAcross), raised: WHOLE.raised, over: this.aspect < 1 ? WHOLE.over.tall : WHOLE.over.wide }));
   }
 
   /** Comes close to somebody. */

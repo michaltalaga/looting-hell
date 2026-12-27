@@ -1,7 +1,7 @@
 import { Vector3 } from "@babylonjs/core";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
-import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
+import { heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
 import type { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { CampPose } from "../../../src/presentation/camp/babylon/campBand";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
@@ -30,11 +30,10 @@ const END = 0.03;
 const CLEAR = 0.05;
 
 /** The corners of what somebody holds, as they are now. */
-async function cornersHeld({ held, body, row, placement }: CampPose, library: ModelLibrary): Promise<readonly Vector3[]> {
-  const corners = await Promise.all(held.map(async (part) => {
+async function cornersHeld({ held }: CampPose, library: ModelLibrary): Promise<readonly Vector3[]> {
+  const corners = await Promise.all(held.map(async ({ part, at }) => {
     const model = heldModelOf(await library.get(part.model), () => undefined);
-    const inHand = fitMatrix(part, model.length).multiply(body.rows.socketOf(body.rows.read(row), part.bone)!).multiply(placement);
-    return model.corners.map((corner) => Vector3.TransformCoordinates(corner, inHand));
+    return model.corners.map((corner) => Vector3.TransformCoordinates(corner, at));
   }));
   return corners.flat();
 }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
-import { coverSpots, outlineOf } from "../../../../src/presentation/dom/coverings";
+import { describe, expect, it, vi } from "vitest";
+import { coverSpots, coveringFor, outlineOf } from "../../../../src/presentation/dom/coverings";
 
 describe("an outline round spots", () => {
   it("goes from one outer spot to the next, and leaves out those within and those on its sides", () => {
@@ -23,5 +23,21 @@ describe("what covers a thing in the picture", () => {
     expect(covering.style.getPropertyValue("--outline").match(/[\d.]+(?=px)/g)?.map(Number)).toEqual([0, 0, 20, 0, 10, 40]);
     expect(coverSpots(covering, [])).toBe(false);
     expect(covering.style.display).toBe("none");
+  });
+
+  it("lights up with its button while either is pointed at, and a click on it is one on the button", () => {
+    const button = document.createElement("button");
+    const clicked = vi.fn();
+    button.addEventListener("click", clicked);
+    const covering = coveringFor(button, "fighter a");
+    const lit = () => [button, covering].map(({ classList }) => classList.contains("pointed"));
+    for (const element of [button, covering]) {
+      element.dispatchEvent(new Event("pointerenter"));
+      expect(lit()).toEqual([true, true]);
+      element.dispatchEvent(new Event("pointerleave"));
+      expect(lit()).toEqual([false, false]);
+    }
+    covering.click();
+    expect(clicked).toHaveBeenCalledOnce();
   });
 });

@@ -17,6 +17,8 @@ export interface Fought {
   readonly fate: Fate | null;
   /** What the player reads and clicks of them: the view lays it where they are seen. */
   readonly tag: HTMLElement;
+  /** What covers them in the picture, wherever they are seen, to be pointed at and clicked. */
+  readonly covering: HTMLElement;
 }
 
 /** One kind of loot the band brings home. */
@@ -32,8 +34,24 @@ export interface Haul {
   readonly sum: HTMLElement;
 }
 
+/** What else the screen lays over the view's picture: the view keeps everybody clear of it. */
+export interface PlaceAfterBattle {
+  /** An empty part of the screen that ends where what the player clicks at its foot begins, and where a card stands open at its side. */
+  readonly room: HTMLElement;
+  /** Where it is written what came of the mission, in a corner of the picture. */
+  readonly sheet: HTMLElement;
+}
+
 /** Told as part of a kind of loot falls into the chest: which kind, by its place among them, and how much of all of it, from 0 to 1. */
 export type Landed = (spoil: number, share: number) => void;
+
+/** What befalls a fallen fighter, as it is seen. */
+export interface Befalling {
+  /** Resolves once it may be put into words. */
+  readonly worded: Promise<void>;
+  /** Resolves once there is no more to see of it: whoever got up holds again what fell from their hands. */
+  readonly over: Promise<void>;
+}
 
 /**
  * One way of showing everybody who fought once a battle is over, such as in 3D before the gate of Hell: a provider,
@@ -48,8 +66,8 @@ export interface AfterBattleView {
   awaitFate(fighterId: string): Promise<void>;
   /** A heart beats once, while a fate is awaited or after somebody has come through. */
   beat(): void;
-  /** What befalls a fallen fighter is seen; resolves once it may be put into words. */
-  showFate(fighterId: string, fate: Fate): Promise<void>;
+  /** What befalls a fallen fighter is seen. */
+  showFate(fighterId: string, fate: Fate): Befalling;
   /** Looks at everybody again. */
   lookAtAll(): void;
   /** Everybody who can brings what they carry; resolves once all of it lies in the chest. */
@@ -64,4 +82,4 @@ export interface AfterBattleView {
 }
 
 /** `haul`: with no loot where they bring nothing, and then no chest either. */
-export type AfterBattleViewMaker = (setting: CampSetting, fought: readonly Fought[], haul: Haul) => AfterBattleView;
+export type AfterBattleViewMaker = (setting: CampSetting, fought: readonly Fought[], haul: Haul, place: PlaceAfterBattle) => AfterBattleView;

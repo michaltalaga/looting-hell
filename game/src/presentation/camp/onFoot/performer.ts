@@ -11,7 +11,7 @@ export interface Left extends Standing {
 /** How somebody is at one moment: where, and how they hold themselves. */
 export interface Stance extends Standing {
   readonly pose: Pose;
-  /** Where what they hold is laid on the ground, and how far it is on its way there from their hands, from 0 to 1. */
+  /** Where they stand, or would stand, to take up what they hold: it lies on the ground before them there, and how far it is on its way there from their hands, from 0 to 1. */
   readonly putDown?: Standing & { readonly share: number };
   /** Where they left what they hold: it is there now, not in their hands. */
   readonly left?: Left;

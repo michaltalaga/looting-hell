@@ -135,6 +135,8 @@ Whoever is struck at turns to face the striker, and a blow that wounds shows at 
 
 Two who died on one spot lay in the same pose, one hidden in the other (Michal, 26 December 2026). So whoever can has four ways to fall, each onto another side of where they stood, and turns as they fall: each takes the way that lays them best clear of those who lie there already, of whoever struck them down and of what stands on the board. It is only for show. The battle says no more than who fell in which order, so that it lays them the same way when it is drawn anew.
 
+What a falling fighter holds leaves their hands on the way down and comes to rest flat on the ground beside them, clear of bodies and of what lies there already (Michal, 27 December 2026: a bow in a lying hand stood in the ground). Where that is follows from the thing's own model, so a new weapon needs nothing said about it.
+
 ## A battle told in events, and going back (Michal, 25 December 2026)
 
 He wanted statistics of all that happens, and to rewind a battle, so a battle is told in events as the campaign is (`strategic-layer.md`, section 5), by the same chronicle: whatever changes the battle is an event that holds what came of every roll, and the events alone, played again from the start, make the same battle.

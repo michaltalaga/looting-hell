@@ -1,4 +1,4 @@
-import type { BoardScreenModel, MissionCardModel } from "../../../application/view/viewModel";
+import type { BoardScreenModel, MissionCardModel, MissionNameModel } from "../../../application/view/viewModel";
 import type { Emit } from "../elements";
 import type { SheetHang } from "./sheetHang";
 
@@ -53,6 +53,8 @@ export interface MissionBoardView {
   board(model: BoardScreenModel, emit: Emit): LaidBoard;
   /** One mission written up as it is on the board, with the bill under it, to keep beside the band while a team is picked. */
   notice(mission: MissionCardModel, bill: HTMLElement): HTMLElement;
+  /** What came of a mission, written on the same sheet as its notice once those who went are back from it. */
+  outcome(mission: MissionNameModel | null, told: HTMLElement): HTMLElement;
   /** The same sheets as they are seen from across the camp; null where no picture can be drawn. */
   strip(missions: readonly MissionCardModel[]): Promise<SheetStrip | null>;
 }

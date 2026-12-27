@@ -1,51 +1,65 @@
 import type { FallenModel, GrowthModel, VeteranModel } from "../../application/view/viewModel";
+import { coveringFor } from "../dom/coverings";
 import { el } from "../dom/elements";
 
 const UNKNOWN = "?";
 
-/** What is laid over a fighter after the battle: their name, what became of them once that is told, and what they learnt. */
-export interface FighterTag {
-  readonly element: HTMLElement;
-  /** What they learnt is seen, and the way to their next level fills. */
-  learn(): void;
-  /** Every level they reached is told. */
-  rise(): void;
-}
+/** What is laid over a fighter after the battle: their name, what became of them once that is told, and what they learnt. A click on it, or on the fighter, does what is on offer just then. */
+export abstract class FighterTag {
+  readonly element: HTMLButtonElement;
+  /** Covers the fighter in the picture, who lights up while they can be clicked. */
+  readonly covering: HTMLElement;
+  protected readonly growth: GrowthPlate;
 
-/** Over somebody who stood to the end. */
-export class NameTag implements FighterTag {
-  readonly element: HTMLElement;
-  private readonly growth: GrowthPlate;
-
-  constructor({ fighterId, name, growth }: VeteranModel) {
+  protected constructor(className: string, { fighterId, growth }: VeteranModel, onClick: () => void) {
+    this.element = el("button", { className, attrs: { type: "button", "data-fighter": fighterId }, onClick });
+    this.covering = coveringFor(this.element, `fighter ${fighterId}`);
     this.growth = new GrowthPlate(growth);
-    this.element = el("div", { className: "name-tag", attrs: { "data-fighter": fighterId } }, el("span", { className: "plate" }, el("span", { className: "plate-name" }, name), this.growth.element));
+    this.offer(false);
   }
 
+  /** Whether a click does anything now. */
+  offer(isOffered: boolean): void {
+    this.element.setAttribute("aria-disabled", String(!isOffered));
+    this.covering.classList.toggle("unlit", !isOffered);
+  }
+
+  /** Whether the player picked them. */
+  mark(isPicked: boolean): void {
+    for (const { classList } of [this.element, this.covering]) classList.toggle("selected", isPicked);
+    this.element.setAttribute("aria-pressed", String(isPicked));
+  }
+
+  /** What they learnt is seen, and the way to their next level fills. */
   learn(): void {
     this.growth.learn();
   }
 
+  /** Every level they reached is told. */
   rise(): void {
     this.growth.rise();
   }
 }
 
-/** Over somebody who fell: what is clicked to learn their fate, and shows it then. */
-export class FateTag implements FighterTag {
-  readonly element: HTMLElement;
-  private readonly fighter: FallenModel;
-  private readonly growth: GrowthPlate;
+/** Over somebody who stood to the end. */
+export class NameTag extends FighterTag {
+  constructor(fighter: VeteranModel, onClick: () => void) {
+    super("name-tag", fighter, onClick);
+    this.element.setAttribute("aria-label", fighter.name);
+    this.element.append(el("span", { className: "plate" }, el("span", { className: "plate-name" }, fighter.name), this.growth.element));
+  }
+}
 
-  constructor(fighter: FallenModel, ask: () => void) {
-    const { fighterId, name, figure, growth } = fighter;
+/** Over somebody who fell: what is clicked to learn their fate, and shows it then. */
+export class FateTag extends FighterTag {
+  private readonly fighter: FallenModel;
+
+  constructor(fighter: FallenModel, onClick: () => void) {
+    super("fate-tag", fighter, onClick);
+    const { name, figure } = fighter;
     this.fighter = fighter;
-    this.growth = new GrowthPlate(growth);
-    this.element = el(
-      "button",
-      { className: "fate-tag", attrs: { type: "button", "data-fighter": fighterId, "aria-label": `Learn the fate of ${name}, ${figure.role}` }, onClick: ask },
-      el("span", { className: "plate" }, el("span", { className: "fate-unknown", attrs: { "aria-hidden": "true" } }, UNKNOWN), name),
-    );
+    this.element.setAttribute("aria-label", `Learn the fate of ${name}, ${figure.role}`);
+    this.element.append(el("span", { className: "plate" }, el("span", { className: "fate-unknown", attrs: { "aria-hidden": "true" } }, UNKNOWN), name));
   }
 
   awaitFate(): void {
@@ -66,14 +80,6 @@ export class FateTag implements FighterTag {
     element.replaceChildren(
       el("span", { className: "plate" }, el("span", { className: "plate-name" }, name), el("strong", { className: "fate-stamp" }, verdict), el("span", { className: "fate-consequence small" }, consequence), this.growth.element),
     );
-  }
-
-  learn(): void {
-    this.growth.learn();
-  }
-
-  rise(): void {
-    this.growth.rise();
   }
 }
 

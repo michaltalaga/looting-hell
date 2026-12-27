@@ -26,7 +26,7 @@ const { scene, library } = sceneOfModels(afterAll);
 
 /** The lowest that anything in somebody's hands reaches now: the middle of the hammer's face, as it lands flat. */
 async function lowestHeld({ held, body, row, placement }: CampPose): Promise<Vector3> {
-  const corners = await Promise.all(held.map(async (part) => {
+  const corners = await Promise.all(held.map(async ({ part }) => {
     const model = heldModelOf(await library.get(part.model), () => undefined);
     const socket = body.rows.socketOf(body.rows.read(row), part.bone)!;
     const inHand = fitMatrix(part, model.length).multiply(socket).multiply(placement);
@@ -70,7 +70,7 @@ describe("whoever beats iron in the camp", () => {
         for (let look = 0; look < ROUND * LOOKS_A_SECOND; look += 1) {
           stage.update(1 / LOOKS_A_SECOND, 1, true);
           for (const pose of stage.band.poses.filter(({ id }) => hammerers.includes(id))) {
-            expect(pose.held.map(({ model }) => model), pose.id).toEqual(hammer.map(({ model }) => model));
+            expect(pose.held.map(({ part }) => part.model), pose.id).toEqual(hammer.map(({ model }) => model));
             const spot = await lowestHeld(pose);
             if (spot.y < (blows.get(pose.id)?.y ?? Infinity)) blows.set(pose.id, spot);
           }
