@@ -171,6 +171,13 @@ describe("a bow's string", () => {
     }
   });
 
+  it("bends the whole of a limb that is a mesh for each of its colours", () => {
+    const bent = Bowstring.of([...BOW, mesh("limb-upper", ROOT, TIP), mesh("limb-lower", mirrored(ROOT), mirrored(TIP))])!.pulledTo(new Vector3(0, 0, -0.5));
+    expect(bent[5]!.equals(bent[1]!)).toBe(true);
+    expect(bent[6]!.equals(bent[3]!)).toBe(true);
+    expect(bent[5]!.equals(BOW[1]!.local)).toBe(false);
+  });
+
   it("is as made with nothing on it, or with an arrow that is still in the hand", () => {
     const string = Bowstring.of(BOW)!;
     for (const tail of [null, new Vector3(0.5, 0, -0.5), new Vector3(0, 0, 0.3)]) expect(string.pulledTo(tail)).toEqual(BOW.map(({ local }) => local));

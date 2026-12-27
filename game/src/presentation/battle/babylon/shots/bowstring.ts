@@ -3,7 +3,7 @@ import type { ModelPiece } from "../modelPieces";
 
 /** A move that has nothing to shoot puts it far under the ground: it is there only while it is higher than this, in metres. */
 export const PUT_AWAY = -1;
-/** The meshes of a bow or a crossbow that move: on each side a limb, which bends about its root, and the half of the string tied to its tip. Each has its middle there. */
+/** The meshes of a bow or a crossbow that move: on each side a limb, which bends about its root, and the half of the string tied to its tip. Each has its middle there, and is a mesh for each of its colours. */
 const LIMB = "limb-";
 const STRING = "string-";
 /** The string's far end is what of its mesh is this near to as far as it gets from the tip, in metres. */
@@ -13,10 +13,10 @@ const NOCKED = 0.1;
 const BESIDE = 0.04;
 const BEFORE = 0.03;
 
-/** One side's meshes, by their number in the model, with where the limb bends and where the string is tied to it. */
+/** One side's meshes, by their numbers in the model, with where the limb bends and where the string is tied to it. */
 interface Side {
-  readonly limb: number;
-  readonly string: number;
+  readonly limb: readonly number[];
+  readonly string: readonly number[];
   readonly root: Vector3;
   readonly tip: Vector3;
 }
@@ -35,7 +35,7 @@ export class Bowstring {
     const [upper, lower] = sides;
     this.places = meshes.map(({ local }) => local);
     this.sides = sides;
-    this.middle = farEnd(meshes[upper.string]?.corners ?? [], upper.tip);
+    this.middle = farEnd(upper.string.flatMap((index) => meshes[index]?.corners ?? []), upper.tip);
     this.along = upper.tip.subtract(lower.tip).normalize();
     this.back = across(this.middle.subtract(Vector3.Center(upper.root, lower.root)), this.along).normalize();
     this.flat = Vector3.Cross(this.back, this.along);
@@ -44,8 +44,8 @@ export class Bowstring {
   /** The string of a weapon; null for one that has none. */
   static of(meshes: readonly ModelPiece[]): Bowstring | null {
     const side = (name: string): Side | null => {
-      const [limb, string] = [LIMB, STRING].map((part) => meshes.findIndex((mesh) => mesh.name === part + name)) as [number, number];
-      const [bends, tied] = [meshes[limb], meshes[string]];
+      const [limb, string] = [LIMB, STRING].map((part) => [...meshes.keys()].filter((index) => meshes[index]?.name === part + name)) as [number[], number[]];
+      const [bends, tied] = [meshes[limb[0] ?? -1], meshes[string[0] ?? -1]];
       return bends && tied ? { limb, string, root: bends.local.getTranslation(), tip: tied.local.getTranslation() } : null;
     };
     const [upper, lower] = [side("upper"), side("lower")];
@@ -58,6 +58,7 @@ export class Bowstring {
    */
   pulledTo(tail: Vector3 | null): readonly Matrix[] {
     const places = [...this.places];
+    const move = (part: readonly number[], by: Matrix) => part.forEach((index) => (places[index] = (places[index] as Matrix).multiply(by)));
     const off = tail?.subtract(this.middle);
     if (!tail || !off || !this.reaches(off)) return places;
     const nocked = this.middle.add(this.along.scale(Vector3.Dot(off, this.along)));
@@ -65,8 +66,8 @@ export class Bowstring {
       const long = Vector3.Distance(tip, nocked);
       const bent = root.add(bentTo(tip.subtract(root), tail.subtract(root), long));
       const stretched = long / Vector3.Distance(tip, this.middle);
-      places[limb] = (places[limb] as Matrix).multiply(moved(root, root, tip.subtract(root), bent.subtract(root), 1));
-      places[string] = (places[string] as Matrix).multiply(moved(tip, bent, this.middle.subtract(tip), tail.subtract(bent), stretched));
+      move(limb, moved(root, root, tip.subtract(root), bent.subtract(root), 1));
+      move(string, moved(tip, bent, this.middle.subtract(tip), tail.subtract(bent), stretched));
     }
     return places;
   }

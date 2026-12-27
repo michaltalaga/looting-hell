@@ -10,6 +10,8 @@ import { Bowstring, PUT_AWAY } from "../../src/presentation/battle/babylon/shots
 export function loadingOf(weapon: TransformNode, loaded: TransformNode): () => void {
   const pieces = piecesOf(weapon);
   const string = Bowstring.of(pieces);
+  // A part of several colours is a mesh for each, under a node that holds the part's place.
+  const underNode = pieces.map(({ mesh }) => weapon.computeWorldMatrix(true).multiply(Matrix.Invert(mesh.parent?.computeWorldMatrix(true) ?? Matrix.Identity())));
   const meshes = loaded.getChildMeshes(false);
   return () => {
     const tail = loaded.computeWorldMatrix(true).getTranslation();
@@ -17,6 +19,6 @@ export function loadingOf(weapon: TransformNode, loaded: TransformNode): () => v
     for (const mesh of meshes) mesh.setEnabled(isThere);
     if (!string) return;
     const pulled = string.pulledTo(isThere ? Vector3.TransformCoordinates(tail, Matrix.Invert(weapon.computeWorldMatrix(true))) : null);
-    for (const [index, { mesh }] of pieces.entries()) pulled[index]?.decompose(mesh.scaling, mesh.rotationQuaternion ??= new Quaternion(), mesh.position);
+    for (const [index, { mesh }] of pieces.entries()) pulled[index]?.multiply(underNode[index] as Matrix).decompose(mesh.scaling, mesh.rotationQuaternion ??= new Quaternion(), mesh.position);
   };
 }
