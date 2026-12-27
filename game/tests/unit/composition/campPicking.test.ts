@@ -10,10 +10,13 @@ import { pointAt } from "../../../src/presentation/camp/babylon/campModels";
 import { Overlay } from "../../../src/presentation/camp/babylon/overlay";
 import { RoadCamera } from "../../../src/presentation/camp/babylon/roadCamera";
 import { inPlace } from "../../../src/presentation/camp/onFoot/goings";
+import { highUp, upOn } from "../../../src/presentation/camp/onFoot/ladders";
+import { standing } from "../../../src/presentation/camp/onFoot/walking";
 import { arrangeBand } from "../../../src/presentation/camp/road/arrangeBand";
 import type { CampFighter } from "../../../src/presentation/camp/road/arrangeBand";
 import { arrangeVillagers } from "../../../src/presentation/camp/road/arrangeVillagers";
 import { layCemetery } from "../../../src/presentation/camp/road/cemetery";
+import { POSES } from "../../../src/presentation/camp/road/poses";
 import type { RoadPlan } from "../../../src/presentation/camp/road/roadPlan";
 import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
 import { Whereabouts } from "../../../src/presentation/camp/road/whereabouts";
@@ -91,5 +94,13 @@ describe("picking fighters in the camp", () => {
             }
           }
     expect([...hidden]).toEqual([]);
+  });
+
+  it("has somebody up on a loft picked and named up there, not on the ground under it", () => {
+    const plan = layRoad([]);
+    const [ladder, at] = [{ x: 4, z: -3, turn: 30, rungs: 14, scale: 1 }, { x: 4, z: -2, turn: 30 }];
+    const [above, below] = [upOn(ladder, at, POSES["keep-watch"]), standing(at, POSES.stand)].map((stance) => placeOf({ ...stance, id: "watchman" }, plan));
+    expect(above!.ground.y - below!.ground.y).toBeCloseTo(highUp(ladder));
+    expect({ ...above, ground: null }).toEqual({ ...below, ground: null });
   });
 });

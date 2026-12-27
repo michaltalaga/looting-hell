@@ -58,8 +58,9 @@ const TAKES = { standing: { tall: 1.85, wide: 0.62 }, low: { tall: 1.25, wide: 0
 /** Where a fighter or a villager is in the camp, and what they cover there to the pointer. */
 export interface PersonsPlace {
   readonly id: string;
+  /** What they are on, straight under them: the ground, a ladder's rung or a loft. */
   readonly ground: Vector3;
-  /** How high over the ground what they are on is, such as a bed or a loft, in metres. */
+  /** How high over that the bed they lie in is, in metres. */
   readonly raised: number;
   /** In metres, and as a share of that. */
   readonly tall: number;
@@ -67,8 +68,9 @@ export interface PersonsPlace {
 }
 
 export function placeOf({ id, x, z, pose, loft }: Stance & { readonly id: string }, plan: RoadPlan): PersonsPlace {
-  const takes = pose.raised > 0 && !loft ? TAKES.lying : isLow(pose) ? TAKES.low : TAKES.standing;
-  return { id, ground: pointAt({ x, z }, groundUnderfoot(plan, { x, z })), raised: pose.raised, ...takes };
+  const [climbed, raised] = loft ? [pose.raised, 0] : [0, pose.raised];
+  const takes = raised > 0 ? TAKES.lying : isLow(pose) ? TAKES.low : TAKES.standing;
+  return { id, ground: pointAt({ x, z }, groundUnderfoot(plan, { x, z }) + climbed), raised, ...takes };
 }
 
 /** Where one of the dead lies. */
