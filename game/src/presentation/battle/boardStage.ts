@@ -14,14 +14,19 @@ export type Picked = { readonly fighterId: BattleFighterId } | { readonly ground
 export interface StageFrame {
   readonly state: BattleState;
   readonly chosen: ReadonlySet<BattleFighterId>;
-  /** Those who have acted this round already. */
-  readonly acted: ReadonlySet<BattleFighterId>;
+  /** Those of whom nothing more is asked now, such as whoever has acted this round already. */
+  readonly atRest: ReadonlySet<BattleFighterId>;
+  /** Where those who walk about freely are bound, marked on the ground. */
+  readonly bound: readonly Point[];
   readonly props: readonly PropDefinition[];
   readonly sideIndex: (sideId: string) => number;
   readonly figureOf: (fighter: BattleFighter) => FighterFigure | null;
 }
 
-/** Where a fighter's head is on the screen, in pixels from the canvas's top left. */
+/** A part of a fighter to find on the screen: over their head, where a tag goes, or their middle. */
+export type BodyPart = "head" | "chest";
+
+/** Where a part of a fighter is on the screen, in pixels from the canvas's top left. */
 export interface ScreenSpot {
   readonly fighterId: BattleFighterId;
   readonly x: number;
@@ -46,8 +51,8 @@ export interface BoardStage {
   groundPoint(x: number, y: number, width: number, height: number): Point | null;
   /** The ground under these canvas pixels, beyond the board's edges too, or null where the picture shows none. */
   groundAt(x: number, y: number, width: number, height: number): Point | null;
-  /** Where these fighters' heads are on a canvas of this size. */
-  screenSpots(fighters: readonly BattleFighter[], width: number, height: number): readonly ScreenSpot[];
+  /** Where these fighters' heads are on a canvas of this size, or another part of them. */
+  screenSpots(fighters: readonly BattleFighter[], width: number, height: number, part?: BodyPart): readonly ScreenSpot[];
   /** Moves the camera's aim across the board, in metres to its right and forward as the camera looks. */
   pan(right: number, forward: number): void;
   /** Turns the camera round its aim by this angle, in radians: more than 0 to look farther left. */
@@ -63,6 +68,6 @@ export interface BoardStage {
 
 /** A battlefield cut into cells, some of them lit. */
 export interface GridStage extends BoardStage {
-  /** Draws the grid's cells, and lights those the battle lights up. */
+  /** Draws the grid's lines, while there are to be any, and lights the cells the battle lights up. */
   drawCells(space: GridSpace, highlights: TacticalHighlights): void;
 }

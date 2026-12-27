@@ -56,7 +56,8 @@ function everyPlaceOf(mesh: AbstractMesh): readonly Matrix[] {
   return mesh instanceof Mesh && mesh.thinInstanceCount > 0 ? mesh.thinInstanceGetWorldMatrices().map((copy) => copy.multiply(own)) : [own];
 }
 
-function pointsOn(a: Vector3, b: Vector3, c: Vector3): readonly number[] {
+/** Points all over a face between three corners, three numbers each. */
+export function pointsOn(a: Vector3, b: Vector3, c: Vector3): readonly number[] {
   const [along, across] = [b.subtract(a), c.subtract(a)];
   const steps = Math.max(1, Math.ceil(Math.max(along.length(), across.length(), Vector3.Distance(b, c)) / CLOSE));
   const points: number[] = [];

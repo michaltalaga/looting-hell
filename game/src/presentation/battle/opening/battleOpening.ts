@@ -11,7 +11,7 @@ import { OpeningTimeline } from "./openingTimeline";
 /** How long the splash takes to fade once it is over, in seconds (`battleSplash.css`); then it is taken off the page. */
 const FADE_SECONDS = 0.6;
 
-/** How a battle opens: what it is called, what the splash needs, and who goes along with it, such as its sounds. */
+/** How a battle opens, and the fights in it: what it is called, what the splash needs, and who goes along with it, such as its sounds. */
 export interface OpeningScript extends SplashEnvironment {
   readonly place: string;
   readonly announce?: OpeningListener;

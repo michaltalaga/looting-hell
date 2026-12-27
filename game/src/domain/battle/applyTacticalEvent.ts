@@ -4,7 +4,7 @@ import type { BattleFighter, BattleFighterId, SideId } from "./battleState";
 import { facingMiddle, facingTo, findBattleFighter, replaceBattleFighter, wounded } from "./battleState";
 import { notStriking, turnedTo } from "./blow";
 import type { Point } from "./point";
-import type { TacticalEvent, TacticalFact } from "./tacticalEvents";
+import type { Place, TacticalEvent, TacticalFact, Way } from "./tacticalEvents";
 import type { TacticalState } from "./tacticalState";
 
 /**
@@ -19,10 +19,20 @@ export function applyTacticalEvent(state: TacticalState, event: TacticalFact): T
       return deployed(state, event.fighterId, event.at);
     case "battleStarted":
       return { ...state, phase: "fighting" };
+    case "sent":
+      return sent(state, event.ways, event.targetId);
+    case "cameThisFar":
+      return placed(state, event.places);
+    case "fightBegan":
+      return { ...placed(aware(state, event), event.places), phase: "fighting", hunts: {}, spent: [], activation: null };
+    case "joinedFight":
+      return aware(state, event);
+    case "fightEnded":
+      return { ...state, phase: "walking", spent: [], activation: null };
     case "roundStarted":
-      return { ...state, round: event.round, sideToAct: event.sideId, spent: [], activation: null };
+      return { ...state, round: event.round, opener: event.sideId, sideToAct: event.sideId, spent: [], activation: null };
     case "activated":
-      return { ...state, activation: { fighterId: event.fighterId, walked: 0, struck: false } };
+      return activated(state, event);
     case "walked":
       return walked(state, event.fighterId, event.route, event.steps);
     case "swung":
@@ -61,19 +71,51 @@ export function battleAfter(steps: readonly Step<TacticalEvent>[], number: numbe
   return applyTacticalEvents(opened.battle, since);
 }
 
+/** The battle with these gone their ways, on to this enemy, if to anybody; who went for somebody else before no longer does. */
+function sent(state: TacticalState, ways: readonly Way[], targetId: BattleFighterId | null): TacticalState {
+  const going = new Set(ways.map(({ fighterId }) => fighterId));
+  const others = Object.entries(state.hunts).filter(([id]) => !going.has(id));
+  const hunts = Object.fromEntries([...others, ...(targetId === null ? [] : [...going].map((id) => [id, targetId] as const))]);
+  return ways.reduce((gone, { fighterId, route }) => withFighter(gone, fighterId, (fighter) => arrived(fighter, route)), { ...state, hunts });
+}
+
+/** The battle with these standing where they are said to, on their way nowhere. */
+function placed(state: TacticalState, places: readonly Place[]): TacticalState {
+  return places.reduce((so, { fighterId, at, facing }) => withFighter(so, fighterId, (fighter) => ({ ...fighter, at, facing, route: [], activity: "idle" })), state);
+}
+
+/** The battle with these knowing of the other side, and turned to whoever it is they met. */
+function aware(state: TacticalState, { cause, aware: ids }: Pick<Extract<TacticalFact, { type: "fightBegan" | "joinedFight" }>, "cause" | "aware">): TacticalState {
+  const intruder = findBattleFighter(state.battle, cause.type === "noticed" ? cause.whom : cause.by);
+  const known = { ...state, unaware: state.unaware.filter((id) => !ids.includes(id)) };
+  return intruder ? ids.reduce<TacticalState>((so, id) => withFighter(so, id, (fighter) => turnedTo(fighter, intruder)), known) : known;
+}
+
+/** The battle with this fighter acting. A free blow is nobody's turn, so it says itself whose side strikes it. */
+function activated(state: TacticalState, { fighterId, isFree }: Extract<TacticalFact, { type: "activated" }>): TacticalState {
+  const activation = { fighterId, walked: 0, struck: false };
+  if (!isFree) return { ...state, activation };
+  return { ...state, activation: { ...activation, isFree }, sideToAct: findBattleFighter(state.battle, fighterId)?.sideId ?? state.sideToAct };
+}
+
+/** The fighter at the end of a way, facing as they came. */
+function arrived(fighter: BattleFighter, route: readonly Point[]): BattleFighter {
+  const [from, to] = [fighter.at, ...route].slice(-2);
+  return from && to ? { ...fighter, at: to, facing: facingTo(from, to), route: [], activity: "idle" } : { ...fighter, route: [], activity: "idle" };
+}
+
+/** Only in saved games: one set down by hand before the battle. */
 function deployed(state: TacticalState, fighterId: BattleFighterId, at: Point): TacticalState {
-  const fighter = state.reserve.find((one) => one.id === fighterId) ?? findBattleFighter(state.battle, fighterId);
+  const { reserve = [] } = state;
+  const fighter = reserve.find((one) => one.id === fighterId) ?? findBattleFighter(state.battle, fighterId);
   if (!fighter) return state;
   const others = state.battle.fighters.filter((other) => other.id !== fighterId);
-  return { ...state, reserve: state.reserve.filter((one) => one.id !== fighterId), battle: { ...state.battle, fighters: [...others, { ...fighter, at, facing: facingMiddle(state.battle.board, at) }] } };
+  return { ...state, reserve: reserve.filter((one) => one.id !== fighterId), battle: { ...state.battle, fighters: [...others, { ...fighter, at, facing: facingMiddle(state.battle.board, at) }] } };
 }
 
 function walked(state: TacticalState, fighterId: BattleFighterId, route: readonly Point[], steps: number): TacticalState {
   const { activation } = state;
-  const there = withFighter(state, fighterId, (fighter) => {
-    const [from = fighter.at, to = fighter.at] = [fighter.at, ...route].slice(-2);
-    return { ...fighter, at: to, facing: facingTo(from, to) };
-  });
+  const there = withFighter(state, fighterId, (fighter) => arrived(fighter, route));
   return activation ? { ...there, activation: { ...activation, walked: activation.walked + steps } } : there;
 }
 

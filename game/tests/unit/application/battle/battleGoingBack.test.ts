@@ -36,15 +36,33 @@ describe("the way back in a battle", () => {
     expect(view.last.banner?.goBack ?? null).toBeNull();
   });
 
-  it("offers nothing before the battle begins, then the moment before it", () => {
+  it("offers nothing as the band comes in, then the way back to that moment", () => {
     const { battle, view } = openedBattle({ goesBack: true });
     expect(view.last.history).toMatchObject({ undo: null, rounds: [], beginning: null });
+    const entrance = battle.state.battle.fighters.map(({ at }) => at);
     begin(battle);
     const { beginning } = view.last.history ?? expect.fail("No way back is offered");
     battle.handle(beginning?.actions[0]?.intent ?? expect.fail("It isn't offered"));
-    expect(battle.state).toMatchObject({ phase: "deployment", reserve: [] });
-    battle.handle({ type: "startBattle" });
+    expect(battle.state).toMatchObject({ phase: "walking", round: 0 });
+    expect(battle.state.battle.fighters.map(({ at }) => at)).toEqual(entrance);
+    begin(battle);
     expect(battle.state.phase).toBe("fighting");
+  });
+
+  it("offers the moment before each order, wherever everybody had come by then", () => {
+    const { battle, view } = openedBattle({ goesBack: true });
+    const own = () => battle.state.battle.fighters.filter(({ sideId }) => sideId === battle.sideId);
+    const { z } = own()[0]?.at ?? expect.fail("Nobody came in");
+    battle.handle({ type: "pointAtCell", at: { x: 10, z: z + 6 } });
+    battle.frame(1);
+    const midway = own().map(({ at }) => at);
+    battle.handle({ type: "pointAtCell", at: { x: 14, z: z + 3 } });
+    battle.frame(1);
+    const orders = view.last.history?.rounds[0]?.moments ?? [];
+    expect(orders).toHaveLength(1);
+    battle.handle(orders[0]?.actions[0]?.intent ?? expect.fail("It isn't offered"));
+    expect(own().map(({ at }) => at)).toEqual(midway);
+    expect(own().every(({ route }) => route.length === 0)).toBe(true);
   });
 
   it("lists the player's turns, the latest first, each by who acted in it, and takes them back to one", () => {

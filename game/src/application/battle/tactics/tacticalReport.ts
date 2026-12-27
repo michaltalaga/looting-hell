@@ -56,11 +56,6 @@ export function tacticalReport(state: TacticalState, facts: ReportFacts, course:
     loot: [{ warbandId: roster.warbandId, items: facts.currencyId && coins > 0 ? [{ lootId: facts.currencyId, amount: coins }] : [] }],
     abilitiesUsed: [],
     battlefieldDamage: [],
-    ...(course.length > 0 && course.length <= LONGEST_COURSE ? { course: keptCourse(course, facts.sideId) } : {}),
+    ...(course.length > 0 && course.length <= LONGEST_COURSE ? { course: { sideId: facts.sideId, events: course } satisfies BattleCourse } : {}),
   };
-}
-
-/** A battle's course as it is kept: without the cells the sides could set up in, half of its size and of no use once they have. */
-function keptCourse(events: readonly TacticalFact[], sideId: SideId): BattleCourse {
-  return { sideId, events: events.map((event) => (event.type === "battleOpened" ? { ...event, battle: { ...event.battle, zones: [] } } : event)) };
 }

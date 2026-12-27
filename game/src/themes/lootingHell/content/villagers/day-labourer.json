@@ -1,0 +1,58 @@
+{
+  "id": "day-labourer",
+  "name": "Joris Peeters",
+  "trade": "Day labourer",
+  "work": "Does whatever work there is today",
+  "lendsAHand": true,
+  "sayings": [
+    "Yesterday I carried stones up the hill. Today I carry them down. The pay is the same.",
+    "I was promised bread and a roof. The bread was real.",
+    "A day's work for a day's wage. They never say which day.",
+    "I had a field once. It's somewhere under all this."
+  ],
+  "figure": {
+    "id": "day-labourer",
+    "body": {
+      "build": "man",
+      "skin": "#a87a5c",
+      "bone": "#d6c69e",
+      "stoutness": 5
+    },
+    "head": {
+      "head": "head-old",
+      "furColour": "#6b5a4a",
+      "scar": "none",
+      "mark": "none",
+      "hair": "none",
+      "hairColour": "#5a3a20",
+      "beard": "none",
+      "beardColour": "#5a3a20",
+      "hat": "hat-hood",
+      "hatColour": "#5a4632",
+      "mask": "none"
+    },
+    "clothes": {
+      "main": "tunic",
+      "mainColour": "#4c5048",
+      "legs": "trousers",
+      "legsColour": "#5a4c3a",
+      "over": "none",
+      "apron": "none",
+      "belt": "belt",
+      "ribs": "none",
+      "neck": "scarf",
+      "neckColour": "#6e3a2a",
+      "back": "none",
+      "backColour": "#3a3430",
+      "shoulder": "none",
+      "arms": "wraps-arms",
+      "armsColour": "#8d8372",
+      "feet": "wraps-feet",
+      "feetColour": "#8d8372"
+    },
+    "hands": {
+      "right": null,
+      "left": null
+    }
+  }
+}

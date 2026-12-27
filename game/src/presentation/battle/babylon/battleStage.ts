@@ -8,7 +8,7 @@ import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents
 import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { Sight, SightKeeper } from "../boardSight";
 import { distanceFor, FIELD_OF_VIEW, HIGHEST_PITCH, isSamePlace, LEAST_HIGH, LOWEST_PITCH, mostHigh } from "../boardSight";
-import type { BoardStage, Picked, ScreenSpot, StageFrame } from "../boardStage";
+import type { BoardStage, BodyPart, Picked, ScreenSpot, StageFrame } from "../boardStage";
 import type { FighterFigure } from "../fighterFigure";
 import { FootLights } from "../footLight";
 import type { ModelUrl } from "../modelCatalogue";
@@ -43,8 +43,7 @@ const HIGHEST_TILT = QUARTER_TURN - LOWEST_PITCH;
 const CAMERA_DISTANCE = 1.15;
 /** How far from a fighter's feet a click may land and still pick it, in pixels, measured at its chest. */
 const PICK_RADIUS = 30;
-const CHEST_HEIGHT = 1;
-const HEAD_HEIGHT = 2;
+const HEIGHTS: Readonly<Record<BodyPart, number>> = { chest: 1, head: 2 };
 
 /** Makes the engine that draws on the canvas: WebGL in the browser, a stand-in in tests. */
 export type EngineFactory = (canvas: HTMLCanvasElement) => AbstractEngine;
@@ -162,7 +161,7 @@ export class BattleStage implements BoardStage {
   pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked {
     let nearest: { id: BattleFighterId; distance: number } | null = null;
     for (const fighter of fighters.filter(isStanding)) {
-      const spot = this.project(fighter.at, CHEST_HEIGHT, width, height);
+      const spot = this.project(fighter.at, HEIGHTS.chest, width, height);
       const distance = Math.hypot(spot.x - x, spot.y - y);
       if (distance <= PICK_RADIUS && (!nearest || distance < nearest.distance)) nearest = { id: fighter.id, distance };
     }
@@ -191,8 +190,8 @@ export class BattleStage implements BoardStage {
   }
 
   /** Where these fighters' heads are on a canvas of this size. */
-  screenSpots(fighters: readonly BattleFighter[], width: number, height: number): ScreenSpot[] {
-    return fighters.map((fighter) => ({ fighterId: fighter.id, ...this.project(fighter.at, HEAD_HEIGHT, width, height) }));
+  screenSpots(fighters: readonly BattleFighter[], width: number, height: number, part: BodyPart = "head"): ScreenSpot[] {
+    return fighters.map((fighter) => ({ fighterId: fighter.id, ...this.project(fighter.at, HEIGHTS[part], width, height) }));
   }
 
   /** Moves the camera's aim across the board, in metres to its right and forward as the camera looks. */

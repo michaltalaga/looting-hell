@@ -3,6 +3,7 @@
   "name": "Barbara Kroes",
   "trade": "Alewife",
   "work": "Pours the ale at the Gaping Jaw",
+  "lendsAHand": true,
   "sayings": [
     "It is ale. Mostly. The rest is for flavour.",
     "Pay first. I have seen where you lot go in the morning.",

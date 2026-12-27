@@ -1,4 +1,5 @@
 import type { BattleFighterId } from "../../../domain/battle/battleState";
+import { findBattleFighter } from "../../../domain/battle/battleState";
 import { battleAfter, battleCourse } from "../../../domain/battle/applyTacticalEvent";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalEvent, TacticalFact, TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
@@ -9,8 +10,12 @@ import type { Step } from "../../../domain/steps";
 import { standsAfter } from "../../../domain/steps";
 import { Chronicle } from "../../chronicle/chronicle";
 import { landBlow } from "./landBlow";
+import { joining, meeting } from "./meeting";
 import type { TacticalContext, TacticalOutcome } from "./tacticalCommands";
 import { handleTacticalCommand } from "./tacticalCommands";
+
+/** The longest that passes at once, in seconds, however long a frame took: nobody comes past anybody who keeps watch between two looks. */
+const LONGEST_MOMENT = 0.1;
 
 /** What one command, or the time gone by, made happen in a battle, and where the dice stood after it. */
 export interface BattleStep extends Step<TacticalEvent> {
@@ -66,15 +71,33 @@ export class TacticalSession {
       this.bus.publish({ type: "tacticalRefused", refusal: outcome.refusal });
       return outcome;
     }
+    this.noteHowFarTheyCame();
     this.commit(outcome.state, outcome.events);
     return outcome;
   }
 
-  /** Lets this many seconds pass: fighters walk on, a blow whose moment has come lands, and the battle's clock, which fighters breathe by, runs on. */
+  /** Lets this many seconds pass: fighters walk on, whoever keeps watch notices them, a blow whose moment has come lands, and the battle's clock, which fighters breathe by, runs on. */
   advance(seconds: number): void {
-    const { playback } = this.context;
-    const { state, events } = landBlow({ ...this.current, battle: playback.advance(this.current.battle, seconds) }, this.context);
+    const moments = Math.max(1, Math.ceil(seconds / LONGEST_MOMENT));
+    for (let moment = 0; moment < moments; moment += 1) {
+      if (this.current.phase === "walking") this.walkOn(seconds / moments);
+      else this.fightOn(seconds / moments);
+    }
+  }
+
+  private walkOn(seconds: number): void {
+    this.current = { ...this.current, battle: this.context.walk.advance(this.current.battle, seconds) };
+    const met = meeting(this.current, this.context);
+    if (!met) return;
+    this.noteHowFarTheyCame();
+    this.commit(met.state, met.events);
+  }
+
+  private fightOn(seconds: number): void {
+    const { state, events } = landBlow({ ...this.current, battle: this.context.playback.advance(this.current.battle, seconds) }, this.context);
     this.commit(state, events);
+    const joined = state.phase === "fighting" ? joining(state, this.context) : null;
+    if (joined) this.commit(joined.state, joined.events);
   }
 
   /** Goes back to how the battle stood after a step, the dice too: whoever then does the same rolls the same. The clock runs on. */
@@ -82,6 +105,20 @@ export class TacticalSession {
     const earlier = this.chronicle.stateAfter(to);
     this.context.random.position = (this.steps[to - 1] as BattleStep).dice;
     this.commit({ ...earlier, battle: { ...earlier.battle, clock: this.current.battle.clock } }, [{ type: "wentBack", to }]);
+  }
+
+  /**
+   * The chronicle has everybody who was sent somewhere there already. Before anything comes between, it notes where they really
+   * are: on their way still, or on another's place, where two made way for each other.
+   */
+  private noteHowFarTheyCame(): void {
+    if (this.current.phase !== "walking") return;
+    const noted = this.chronicle.stateAfter(this.steps.length).battle;
+    const places = this.current.battle.fighters.flatMap(({ id, at, facing }) => {
+      const place = findBattleFighter(noted, id)?.at;
+      return place && place.x === at.x && place.z === at.z ? [] : [{ fighterId: id, at, facing }];
+    });
+    if (places.length > 0) this.commit(this.current, [{ type: "cameThisFar", places }]);
   }
 
   private commit(state: TacticalState, events: readonly TacticalEvent[]): void {

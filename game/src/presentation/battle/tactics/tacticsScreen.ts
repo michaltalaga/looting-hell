@@ -19,9 +19,12 @@ import type { BoardLook } from "../boardLook";
 import type { GridStage } from "../boardStage";
 import type { EndingScript } from "../ending/battleEnding";
 import { BattleEnding } from "../ending/battleEnding";
+import { EyeOnChosen } from "../eyeOnChosen";
 import type { FighterFigure } from "../fighterFigure";
+import type { CanvasBox } from "../pickBox";
 import type { OpeningScript } from "../opening/battleOpening";
 import { BattleOpening } from "../opening/battleOpening";
+import { FightSign } from "../opening/fightSign";
 import { StylePicker } from "../stylePicker";
 import { BattleHistoryTray } from "./battleHistoryTray";
 import { EndTray } from "./endTray";
@@ -60,10 +63,12 @@ export class TacticsScreen implements TacticalView {
   private readonly adminSlot: HTMLElement;
   private readonly endTray = new EndTray((intent) => this.emit(intent));
   private readonly history = new BattleHistoryTray();
+  private readonly eye = new EyeOnChosen();
   private look: BoardLook;
   private scene: TacticsScene | null = null;
   private stopListening: Unsubscribe | null = null;
   private opening: BattleOpening | null = null;
+  private fightSign: FightSign | null = null;
   private endingScript: EndingScript | null = null;
   private ending: BattleEnding | null = null;
   /** The last fighter to fall, for the ending to show; nobody once a side has left the field. */
@@ -82,10 +87,10 @@ export class TacticsScreen implements TacticalView {
       hint: el("div", { className: "battle-hint-slot" }),
       banner: el("div", { className: "tactics-banner-slot" }),
     };
-    const { canvas, tags, frameRate } = this.viewport;
-    this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, tags, this.slots.bar, this.slots.panel, this.slots.hint, this.slots.banner, frameRate);
+    const { canvas, box, tags, frameRate } = this.viewport;
+    this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, box, tags, this.slots.bar, this.slots.panel, this.slots.hint, this.slots.banner, frameRate);
     root.append(this.element);
-    this.viewport.attach({ click: (x, y) => this.clickAt(x, y), key: (code) => this.key(code), holdable: [SHOWS_MORE] });
+    this.viewport.attach({ click: (x, y, add) => this.clickAt(x, y, add), canBox: () => this.scene?.battle.state.phase === "walking", boxed: (area) => this.pickWithin(area), key: (code) => this.key(code), holdable: [SHOWS_MORE] });
   }
 
   /** The board as drawn now. */
@@ -107,8 +112,10 @@ export class TacticsScreen implements TacticalView {
     this.lookSlot.replaceChildren(picker.element);
   }
 
-  /** Opens the battle with a splash and a flight over the board; without this, it starts at once. */
+  /** Opens the battle with a splash and a flight over the board, and each fight in it with a sign; without this, they start at once. */
   openWith(script: OpeningScript): void {
+    this.fightSign = new FightSign(script.announce);
+    this.element.append(this.fightSign.element);
     this.opening = new BattleOpening(this.element, script);
     this.element.setAttribute("data-opening", this.opening.stage);
   }
@@ -138,12 +145,12 @@ export class TacticsScreen implements TacticalView {
     this.showEndTray(model.endByHand);
     if (model.history) this.offerHistory(model.history);
     this.put("bar", [model.title, model.heading, model.turn, model.actions, model.retreat], () => this.bar(model));
-    this.put("panel", [model.fighters, model.enemiesLabel, model.warbandName], () => this.panel(model));
-    this.put("hint", [model.hint, model.notice, model.strikeLine], () =>
+    this.put("panel", [model.fighters, model.enemiesLabel, model.pickEverybody, model.warbandName], () => this.panel(model));
+    this.put("hint", [model.hint, model.notice, model.newsLine], () =>
       el(
         "div",
         { className: "tactics-lines" },
-        model.strikeLine ? el("p", { className: "tactics-strike", attrs: { "data-testid": "strike-line", role: "log" } }, model.strikeLine) : null,
+        model.newsLine ? el("p", { className: "tactics-news", attrs: { "data-testid": "news-line", role: "log" } }, model.newsLine) : null,
         el("p", { className: `battle-hint${model.notice ? " notice" : ""}`, attrs: { "data-testid": "hint", role: "status" } }, model.notice ?? model.hint),
       ));
     this.put("banner", [model.banner], () => (model.banner ? this.banner(model.banner) : el("span")));
@@ -152,6 +159,7 @@ export class TacticsScreen implements TacticalView {
   dispose(): void {
     this.stopListening?.();
     this.opening?.dispose();
+    this.fightSign?.dispose();
     this.ending?.dispose();
     this.viewport.dispose();
     this.element.remove();
@@ -169,9 +177,11 @@ export class TacticsScreen implements TacticalView {
     const shown = battle.shown;
     this.playOpening(seconds, shown.board);
     this.playEnding(seconds, shown.board);
+    // While the battle opens and ends, the camera has a way of its own.
+    if (!this.opening && !this.ending) this.eye.frame(seconds, this.viewport.stage, shown.fighters.filter(({ id }) => battle.selection.has(id)), this.viewport.width, this.viewport.height);
     scene.follow?.(shown);
     const state = this.look.boardAs ? { ...shown, board: this.look.boardAs(shown.board) } : shown;
-    this.viewport.stage.draw({ state, chosen: battle.selection, acted: battle.acted, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
+    this.viewport.stage.draw({ state, chosen: battle.selection, atRest: battle.atRest, bound: battle.bound, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
     this.viewport.stage.drawCells(scene.space, battle.highlights);
     const { aims } = battle.highlights;
     const aimAt = (fighter: BattleFighter) => aims.find((aim) => aim.fighterId === fighter.id);
@@ -225,6 +235,8 @@ export class TacticsScreen implements TacticalView {
 
   private hear(event: TacticalSessionEvent): void {
     this.stage.announce(event);
+    if (event.type === "fightBegan") this.fightSign?.show();
+    if (event.type === "battleWon" || event.type === "wentBack") this.fightSign?.takeDown();
     if (event.type === "fighterDown") this.lastFallen = event.fighterId;
     if (event.type === "retreated" || event.type === "wentBack") this.lastFallen = null;
     if (event.type === "wentBack") this.takeBackEnding();
@@ -253,10 +265,9 @@ export class TacticsScreen implements TacticalView {
     if (this.scene) this.expectEverybody(this.scene);
   }
 
-  /** Has the stage make everybody ready who is still to be set down or seen, enemies too. */
+  /** Has the stage make everybody ready who may come into sight, enemies too. */
   private expectEverybody({ battle }: TacticsScene): void {
-    const { reserve, battle: { fighters } } = battle.state;
-    this.stage.expect([...new Set([...reserve, ...fighters].flatMap((fighter) => this.figureOf(fighter) ?? []))]);
+    this.stage.expect([...new Set(battle.state.battle.fighters.flatMap((fighter) => this.figureOf(fighter) ?? []))]);
   }
 
   private figureOf(fighter: BattleFighter): FighterFigure | null {
@@ -273,19 +284,33 @@ export class TacticsScreen implements TacticalView {
 
   private readonly emit = (intent: TacticalIntent): void => this.scene?.battle.handle(intent);
 
-  /** A click on a fighter of the board picks it; anywhere else on the board picks the cell there. */
-  private clickAt(x: number, y: number): void {
+  /** A click on a fighter of the board picks it, with Shift beside those picked already; anywhere else on the board picks the spot there. */
+  private clickAt(x: number, y: number, add: boolean): void {
     const scene = this.scene;
     if (!scene) return;
     const picked = this.viewport.stage.pick(x, y, this.viewport.width, this.viewport.height, scene.battle.shown.fighters);
     if (!picked) return;
-    if ("fighterId" in picked) this.emit({ type: "pointAtFighter", fighterId: picked.fighterId });
+    if ("fighterId" in picked) this.emit({ type: "pointAtFighter", fighterId: picked.fighterId, add });
     else this.emit({ type: "pointAtCell", at: picked.ground });
   }
 
-  /** Enter or Space ends the activation of the fighter acting. */
+  /** A box drawn on the board picks whoever of the player's has their middle in it. */
+  private pickWithin({ left, top, right, bottom }: CanvasBox): void {
+    const scene = this.scene;
+    if (!scene) return;
+    const own = scene.battle.shown.fighters.filter(({ sideId }) => sideId === scene.battle.sideId);
+    const within = this.viewport.stage.screenSpots(own, this.viewport.width, this.viewport.height, "chest").filter(({ x, y }) => x >= left && x <= right && y >= top && y <= bottom);
+    this.emit({ type: "pickFighters", fighterIds: within.map(({ fighterId }) => fighterId) });
+  }
+
+  /** Space stops time and has it go on while nobody fights; in a fight, Space or Enter ends the activation of the fighter acting. */
   private key(code: string): boolean {
     if (code !== "Enter" && code !== "Space") return false;
+    const battle = this.scene?.battle;
+    if (battle?.state.phase === "walking") {
+      if (code === "Space") this.emit({ type: "pause", paused: !battle.isPaused });
+      return true;
+    }
     this.emit({ type: "endActivation" });
     return true;
   }
@@ -314,7 +339,7 @@ export class TacticsScreen implements TacticalView {
       el("span", { className: "grow" }),
       this.optionsSlot,
       model.retreat ? actionButton(model.retreat, this.emit, "destroy") : null,
-      ...model.actions.map((action, index) => actionButton(action, this.emit, index === model.actions.length - 1 ? "onward" : "other")),
+      ...model.actions.map((action) => actionButton(action, this.emit, model.phase === "fighting" ? "onward" : "other")),
       this.adminSlot,
     );
   }
@@ -325,7 +350,12 @@ export class TacticsScreen implements TacticalView {
       { className: "side-panel", attrs: { "aria-label": "Your fighters", style: `--side: ${CREST_COLOUR}` } },
       el("div", { className: "side-head" }, el("span", { className: "side-crest", attrs: { "aria-hidden": "true" } }), el("div", { className: "stack" }, el("span", { className: "side-title" }, "Your band"), el("span", { className: "side-warband" }, model.warbandName))),
       el("div", { className: "fighter-chips" }, ...model.fighters.map((fighter) => this.fighterChip(fighter))),
-      el("p", { className: "tactics-enemies", attrs: { "data-testid": "enemies" } }, model.enemiesLabel),
+      el(
+        "div",
+        { className: "tactics-foot" },
+        el("p", { className: "tactics-enemies", attrs: { "data-testid": "enemies" } }, model.enemiesLabel),
+        model.pickEverybody ? actionButton(model.pickEverybody, this.emit, "other") : null,
+      ),
     );
   }
 
@@ -336,7 +366,7 @@ export class TacticsScreen implements TacticalView {
       {
         className: `fighter-chip tactics-chip standing-${fighter.standing}${fighter.chosen ? " chosen" : ""}${fighter.standing === "down" ? " activity-down" : ""}`,
         attrs: { type: "button", title: fighter.weapons.length > 0 ? `${fighter.kind}: ${fighter.weapons.join(", ")}` : fighter.kind, "data-fighter": fighter.id, "aria-pressed": String(fighter.chosen), ...(intent ? {} : { disabled: "" }) },
-        onClick: () => intent && this.emit(intent),
+        onClick: ({ shiftKey }) => intent && this.emit(intent.type === "chooseFighter" ? { ...intent, add: shiftKey } : intent),
       },
       el("span", { className: "chip-name" }, fighter.name),
       woundMeter(fighter.woundsLeft, fighter.wounds, "chip-wounds"),

@@ -3,7 +3,7 @@ export type Child = Node | string | null | undefined | false;
 export interface ElementOptions {
   readonly className?: string;
   readonly attrs?: Readonly<Record<string, string>>;
-  readonly onClick?: () => void;
+  readonly onClick?: (event: MouseEvent) => void;
   readonly onChange?: () => void;
 }
 
@@ -12,7 +12,7 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, options: Eleme
   const element = document.createElement(tag);
   if (options.className) element.className = options.className;
   for (const [name, value] of Object.entries(options.attrs ?? {})) element.setAttribute(name, value);
-  if (options.onClick) element.addEventListener("click", options.onClick);
+  if (options.onClick) (element as HTMLElement).addEventListener("click", options.onClick);
   if (options.onChange) element.addEventListener("change", options.onChange);
   for (const child of children) if (child) element.append(child);
   return element;

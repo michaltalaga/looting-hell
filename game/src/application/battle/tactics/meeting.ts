@@ -1,0 +1,82 @@
+import { applyTacticalEvents } from "../../../domain/battle/applyTacticalEvent";
+import type { BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
+import { facingTo, findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
+import { swinging } from "../../../domain/battle/blow";
+import { noticed, watchOf } from "../../../domain/battle/noticing";
+import type { StrikeOdds } from "../../../domain/battle/ports/tacticalRules";
+import { bestStrike } from "../../../domain/battle/strikes";
+import type { FightCause, Place, TacticalFact } from "../../../domain/battle/tacticalEvents";
+import type { TacticalState } from "../../../domain/battle/tacticalState";
+import type { TacticalContext } from "./tacticalCommands";
+import type { TacticalStep } from "./turns";
+
+/** Somebody who has come near enough to the enemy they went for to strike, and that strike. */
+interface FirstBlow {
+  readonly attacker: BattleFighter;
+  readonly target: BattleFighter;
+  readonly odds: StrikeOdds;
+}
+
+/**
+ * The fight that begins now, if the two sides have just met while one walked about freely: somebody got to the enemy they went for
+ * and strikes a free blow, after which the enemy opens the first round; or one who keeps watch noticed them, and their side opens it.
+ * Everybody who walks about goes to a cell of their own first. Pure, as commands are: time does this, not a side.
+ */
+export function meeting(state: TacticalState, context: TacticalContext): TacticalStep | null {
+  const blow = firstBlow(state, context);
+  if (blow) return struckFirst(state, blow, context);
+  const cause = noticed(state, context);
+  const watcher = cause && findBattleFighter(state.battle, cause.by);
+  return cause && watcher ? met(state, cause, [{ type: "roundStarted", round: state.round + 1, sideId: watcher.sideId }], context) : null;
+}
+
+/** Those who have just noticed the fight and join in, if anybody has. */
+export function joining(state: TacticalState, context: TacticalContext): TacticalStep | null {
+  const cause = noticed(state, context);
+  if (!cause) return null;
+  const events: readonly TacticalFact[] = [{ type: "joinedFight", cause, aware: awareBy(state, cause.by) }];
+  return { state: applyTacticalEvents(state, events), events };
+}
+
+function firstBlow(state: TacticalState, context: TacticalContext): FirstBlow | null {
+  for (const [hunterId, targetId] of Object.entries(state.hunts)) {
+    const [attacker, target] = [findBattleFighter(state.battle, hunterId), findBattleFighter(state.battle, targetId)];
+    if (!attacker || !target || attacker.route.length > 0 || attacker.blow || !isStanding(attacker) || !isStanding(target)) continue;
+    const odds = bestStrike(state, attacker, target, 0, context);
+    if (odds) return { attacker, target, odds };
+  }
+  return null;
+}
+
+function struckFirst(state: TacticalState, { attacker, target, odds }: FirstBlow, context: TacticalContext): TacticalStep {
+  const begun = met(state, { type: "attacked", by: attacker.id, whom: target.id }, [
+    { type: "activated", fighterId: attacker.id, isFree: true },
+    { type: "swung", attackerId: attacker.id, defenderId: target.id, weaponId: odds.weapon.id },
+  ], context);
+  return { ...begun, state: { ...begun.state, battle: replaceBattleFighter(begun.state.battle, swinging(attacker, target, state.battle.clock, context.playback.strike)) } };
+}
+
+/** The fight begun, with what follows at once; those who walked about are still on their way to their cells. */
+function met(state: TacticalState, cause: FightCause, since: readonly TacticalFact[], { walk, playback }: TacticalContext): TacticalStep {
+  const walking = state.battle.fighters.filter((fighter) => isStanding(fighter) && !state.unaware.includes(fighter.id));
+  const cells = walk.cellsFor(state.battle, walking.map(({ id }) => id));
+  const places = walking.map((fighter): Place => {
+    const at = cells.get(fighter.id) ?? fighter.at;
+    return { fighterId: fighter.id, at, facing: isThere(fighter, at) ? fighter.facing : facingTo(fighter.at, at) };
+  });
+  const guarded = cause.type === "noticed" ? cause.by : cause.whom;
+  const events: readonly TacticalFact[] = [{ type: "fightBegan", cause, aware: awareBy(state, guarded), places }, ...since];
+  const begun = applyTacticalEvents(state, events);
+  const battle = walking.reduce((so, fighter) => {
+    const at = cells.get(fighter.id);
+    return at && !isThere(fighter, at) ? replaceBattleFighter(so, { ...fighter, route: [at], activity: playback.gait() }) : so;
+  }, begun.battle);
+  return { state: { ...begun, battle }, events };
+}
+
+/** Those of a group who are still there to be told what one of them knows. */
+function awareBy(state: TacticalState, id: BattleFighterId): readonly BattleFighterId[] {
+  return watchOf(state, id).filter((other) => state.unaware.includes(other));
+}
+
+const isThere = ({ at }: BattleFighter, cell: BattleFighter["at"]): boolean => at.x === cell.x && at.z === cell.z;

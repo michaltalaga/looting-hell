@@ -5,8 +5,8 @@ import type { Point } from "../../../../domain/battle/point";
 import type { LatticeCell } from "../cellLattice";
 import { keyOf } from "../cellLattice";
 
-/** How a cell is lit: not at all, where to set fighters down, where to walk, whom to strike, who acts, and, looking the ground over, what is free to walk on and what is closed. */
-export const LIT = { none: 0, zone: 1, walk: 2, target: 3, acting: 4, open: 5, closed: 6 } as const;
+/** How a cell is lit: not at all, where to walk, whom to strike, who acts, and, looking the ground over, what is free to walk on and what is closed. */
+export const LIT = { none: 0, walk: 1, target: 2, acting: 3, open: 4, closed: 5 } as const;
 
 /** Where a cell's own numbers say how it is lit, and how many numbers it has. */
 const STATE = 1;
@@ -53,7 +53,6 @@ export class PixelCells {
     // The ground first, so everything else shows over it.
     light(highlights.open, LIT.open);
     light(highlights.closed, LIT.closed);
-    light(highlights.zone, LIT.zone);
     light(highlights.walks, LIT.walk);
     light(highlights.targets, LIT.target);
     if (highlights.acting) light([highlights.acting], LIT.acting);

@@ -12,10 +12,11 @@ import { Gravestones } from "./gravestones";
 import { digRoom } from "./inTheWay";
 import type { Left } from "./performer";
 
-/** Somebody who is to be buried in a grave, by its number, what is to mark it, and whether they lie in it by now, blessed, with nobody but whoever digs still to come there. */
+/** Somebody who is to be buried in a grave, by its number, what is to mark it, whether those who carry them are on the last of their way there, and whether they lie in it by now, blessed, with nobody but whoever digs still to come there. */
 export interface Burial {
   readonly grave: number;
   readonly marker: Marker;
+  readonly isLetIn: boolean;
   readonly isLaid: boolean;
 }
 
@@ -25,9 +26,10 @@ interface Task {
   readonly does: keyof typeof STANDS;
 }
 
-/** Where whoever digs a grave and fills it in stands, at its foot with the heap within a spade's reach, and where they wait out of the way of those who carry, beside its middle. */
+/** Where whoever digs a grave and fills it in stands, at its foot with the heap within a spade's reach, where they rest from that, and where they wait out of the way of those who carry, beside its middle. */
 const STANDS = {
   waits: { x: -0.95, out: 1.55, turn: 135, doing: "stand" },
+  rests: { x: 0.05, out: 1.58, turn: 180, doing: "stand" },
   digs: { x: 0.05, out: 1.58, turn: 180, doing: "dig" },
   fills: { x: 0.05, out: 1.58, turn: 180, doing: "shovel" },
 } as const;
@@ -61,6 +63,12 @@ export class Gravedigging {
     return this.works;
   }
 
+  /** Whether somebody may be carried to a grave: it is dug, and whoever digs is out of the way, digging another or waiting beside this one. */
+  isReady(grave: number): boolean {
+    const { task } = this;
+    if (!task || !this.isDug(grave)) return false;
+    return task.does === "digs" ? !this.isDug(task.grave) : isIdle(task) && this.isThere;
+  }
   /** Whether a grave is dug, and whether it is filled in again, with all that marks it. */
   isDug(grave: number): boolean {
     return this.workAt(grave).dug >= OPEN.dug;
@@ -103,7 +111,7 @@ export class Gravedigging {
   pass(seconds: number): void {
     this.marking.pass(seconds);
     const { task } = this;
-    if (!task || task.does === "waits" || !this.isThere) return;
+    if (!task || isIdle(task) || !this.isThere) return;
     const work = this.workAt(task.grave);
     const far = seconds / SPADEFUL;
     if (task.does === "digs" && work.dug === 0) this.goings.standsInTheWay(digRoom(graveOf(task.grave)));
@@ -120,7 +128,7 @@ export class Gravedigging {
   /** What whoever digs does at every moment of it, so that the spade goes with the earth; null for anybody else, and while nobody digs. */
   poseOf(id: string): Pose | null {
     const { task } = this;
-    if (!task || task.does === "waits" || id !== this.gravedigger() || !this.isThere) return null;
+    if (!task || isIdle(task) || id !== this.gravedigger() || !this.isThere) return null;
     const work = this.workAt(task.grave);
     return isHeaped(work) ? POSES.stand : { ...(task.does === "digs" ? POSES.dig : POSES.shovel), at: strokeOf(work) };
   }
@@ -135,7 +143,7 @@ export class Gravedigging {
     return this.works.get(grave) ?? UNTOUCHED;
   }
 
-  /** A hole once begun is dug to its floor. Then earth goes over whoever lies in theirs, before the next is dug. */
+  /** A hole once begun is dug to its floor. Then earth goes over whoever lies in theirs, before the next is dug. With nothing to do, whoever digs stays where they are while somebody is carried to another grave, or they would come by there among those who carry. */
   private taskFor(burials: readonly Burial[]): Task | null {
     const begun = burials.find(({ grave }) => this.workAt(grave).dug > 0 && !this.isDug(grave));
     const laid = burials.find(({ isLaid }) => isLaid);
@@ -143,6 +151,11 @@ export class Gravedigging {
     if (begun) return { grave: begun.grave, does: "digs" };
     if (laid) return { grave: laid.grave, does: "fills" };
     if (next) return { grave: next.grave, does: "digs" };
-    return burials[0] ? { grave: burials[0].grave, does: "waits" } : null;
+    const [first] = burials;
+    if (!first) return null;
+    if (first.isLetIn && this.task && this.task.grave !== first.grave) return { grave: this.task.grave, does: "rests" };
+    return { grave: first.grave, does: "waits" };
   }
 }
+
+const isIdle = ({ does }: Task): boolean => does === "waits" || does === "rests";

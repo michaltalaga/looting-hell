@@ -147,7 +147,7 @@ describe("the pixel camera", () => {
   function seenThrough(lens: PixelLens): PixelCamera {
     const made = new PixelCamera(new Scene(engine), lens);
     made.aimAt({ x: 12.34, z: 9.87 });
-    made.place(PICTURE, BOUNDS, 0);
+    made.place(PICTURE, BOUNDS);
     return made;
   }
 
@@ -197,7 +197,7 @@ describe("the pixel camera", () => {
     expect(metreAt(leaning, 4)).toBeGreaterThan(metreAt(leaning, 16) * 1.2);
     for (const seen of [camera, leaning]) {
       seen.pitch = 0;
-      seen.place(PICTURE, BOUNDS, 0);
+      seen.place(PICTURE, BOUNDS);
     }
     expect(camera.groundAt(200, PICTURE.rows)).not.toBeNull();
     expect(leaning.groundAt(200, PICTURE.rows)).toBeNull();
@@ -208,7 +208,7 @@ describe("the pixel camera", () => {
     const leaning = seenThrough(PERSPECTIVE);
     const spots = Array.from({ length: 20 }, () => {
       leaning.pan(0.01, 0.01);
-      leaning.place(PICTURE, BOUNDS, 0);
+      leaning.place(PICTURE, BOUNDS);
       return leaning.spotOf(new Vector3(12, 0, 4));
     });
     const steps = spots.slice(1).map(({ x, y }, step) => Math.hypot(x - spots[step]!.x, y - spots[step]!.y));
@@ -224,24 +224,17 @@ describe("the pixel camera", () => {
     const [x, y] = share();
     for (let step = 0; step < 5; step += 1) {
       camera.pan(0.137, 0.071);
-      camera.place(PICTURE, BOUNDS, 0);
+      camera.place(PICTURE, BOUNDS);
       expect(share()[0]).toBeCloseTo(x as number, 4);
       expect(share()[1]).toBeCloseTo(y as number, 4);
     }
   });
 
-  it("glides to a spot and stops there, unless it is moved by hand, and never leaves the board", () => {
-    camera.glideTo({ x: 20, z: 20 });
-    camera.place(PICTURE, BOUNDS, 0.1);
-    expect(camera.target.x).toBeGreaterThan(12.34);
-    expect(camera.target.x).toBeLessThan(20);
-    for (let frame = 0; frame < 60; frame += 1) camera.place(PICTURE, BOUNDS, 0.1);
-    expect(camera.target).toEqual({ x: 20, z: 20 });
-    camera.glideTo({ x: 5, z: 5 });
+  it("never leaves the board, however far it is moved", () => {
     camera.pan(100, 0);
-    camera.place(PICTURE, BOUNDS, 0.1);
+    camera.place(PICTURE, BOUNDS);
     expect(camera.target.x).toBeLessThanOrEqual(BOUNDS.width);
-    expect(camera.target.x).toBeGreaterThan(5);
+    expect(camera.target.x).toBeGreaterThan(12.34);
   });
 
   it("stands where a viewer stands and sees what they see, however steeply they look", () => {
@@ -249,7 +242,7 @@ describe("the pixel camera", () => {
     const [yaw, pitch, ahead, opening] = [0.4, -0.2, 20, 0.7];
     const seen = new PixelCamera(new Scene(engine), perspectiveFrom(0.5, () => opening));
     seen.standAt({ eye, yaw, pitch, ahead });
-    seen.place({ ...PICTURE, density: PICTURE.rows / (2 * ahead * Math.tan(opening / 2)) }, null, 0);
+    seen.place({ ...PICTURE, density: PICTURE.rows / (2 * ahead * Math.tan(opening / 2)) }, null);
     expect(Vector3.Distance(seen.camera.position, eye)).toBeCloseTo(0, 4);
     const far = eye.add(new Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).scale(35));
     const spot = seen.spotOf(far);
@@ -261,11 +254,11 @@ describe("the pixel camera", () => {
   it("moves what lies far beyond along with a board, but for a viewer who stands in the scene only as they turn", () => {
     const { drift } = camera;
     camera.pan(4, 0);
-    camera.place(PICTURE, BOUNDS, 0);
+    camera.place(PICTURE, BOUNDS);
     expect(camera.drift).not.toEqual(drift);
     const stood = (x: number, yaw: number) => {
       camera.standAt({ eye: { x, y: 9, z: 0 }, yaw, pitch: 0.2, ahead: 20 });
-      camera.place(PICTURE, null, 0);
+      camera.place(PICTURE, null);
       return camera.drift;
     };
     expect(stood(5, 0.1)).toEqual(stood(0, 0.1));
@@ -278,7 +271,7 @@ describe("the pixel camera", () => {
     camera.pitch = -10;
     expect(steepest).toBeGreaterThan(camera.pitch);
     for (const seen of [camera, seenThrough(PERSPECTIVE)]) {
-      seen.place(PICTURE, BOUNDS, 0);
+      seen.place(PICTURE, BOUNDS);
       const square = seen.squareAt(50, 60, 80, 2, 3);
       const [low, high] = [new Vector3(0, 0, 0), new Vector3(1, 1, 0)].map((corner) => seen.spotOf(Vector3.TransformCoordinates(corner, square)));
       expect([low?.x, low?.y, high?.x, high?.y].map((value) => Math.round((value as number) * 1000) / 1000)).toEqual([50, 60, 52, 63]);

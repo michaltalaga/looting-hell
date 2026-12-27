@@ -9,7 +9,7 @@ import type { Point } from "../../../../domain/battle/point";
 import type { TacticalSessionEvent } from "../../../../domain/battle/tacticalEvents";
 import type { Sight, SightKeeper } from "../../boardSight";
 import { isSamePlace, LEAST_HIGH, mostHigh } from "../../boardSight";
-import type { GridStage, Picked, ScreenSpot, StageFrame } from "../../boardStage";
+import type { BodyPart, GridStage, Picked, ScreenSpot, StageFrame } from "../../boardStage";
 import type { FighterFigure } from "../../fighterFigure";
 import { FootLights } from "../../footLight";
 import type { ModelUrl } from "../../modelCatalogue";
@@ -33,15 +33,12 @@ import { PixelGround } from "./pixelGround";
 import { NEAREST } from "./pixelLens";
 import { sunFor } from "./pixelLight";
 
-/** On a board not seen before: page pixels to a metre at the start, and how far ahead of the middle of the player's set-up zone the camera aims, in metres. */
+/** On a board not seen before: page pixels to a metre at the start, and how far ahead of the middle of the ground the band comes in on the camera aims, in metres. */
 const OPENING_DENSITY = 26;
-const AHEAD_OF_ZONE = 3.25;
+const AHEAD_OF_BAND = 3.25;
 /** How far from a fighter's chest a click may land and still pick it, in metres on the picture, and where chest and head are. */
 const PICK_REACH = 0.55;
-const CHEST_HEIGHT = 0.9;
-const HEAD_HEIGHT = 2.05;
-/** A chosen fighter nearer the picture's edge than this share of it brings the camera along. */
-const EDGE_SHARE = 0.16;
+const HEIGHTS: Readonly<Record<BodyPart, number>> = { chest: 0.9, head: 2.05 };
 /** A frame never moves things on by more than this, in seconds, however long it took. */
 const LONGEST_STEP = 0.1;
 const MS_PER_SECOND = 1000;
@@ -70,7 +67,6 @@ export class PixelStage implements GridStage {
   private whole = false;
   /** The meshes in the picture have changed though there may be as many. */
   private changed = false;
-  private followed: BattleFighterId | null = null;
   private expected: readonly FighterFigure[] = [];
 
   /** Shows a board as `sights` last saw it, if it did: stages that share them show the same view one after another. */
@@ -110,8 +106,7 @@ export class PixelStage implements GridStage {
     this.canvas.light.time += seconds;
     this.crowd.draw(state.fighters, frame.figureOf, state.clock, state);
     this.footPools.draw(this.footLights.follow(frame, seconds));
-    this.follow(state.fighters, frame.chosen);
-    this.placeCamera(state.board, seconds);
+    this.canvas.place(state.board);
     this.canvas.light.lightNear(this.camera.target);
     this.fires.draw(this.camera);
     this.spatter.step(seconds, state.board);
@@ -149,7 +144,7 @@ export class PixelStage implements GridStage {
   pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked {
     let nearest: { id: BattleFighterId; distance: number } | null = null;
     for (const fighter of fighters.filter(isStanding)) {
-      const spot = this.onPage(fighter.at, CHEST_HEIGHT, height);
+      const spot = this.onPage(fighter.at, HEIGHTS.chest, height);
       const distance = Math.hypot(spot.x - x, spot.y - y);
       // With perspective the camera may stand among the fighters: those behind it are out of reach.
       if (spot.depth > NEAREST && distance <= PICK_REACH * spot.perMetre && (!nearest || distance < nearest.distance)) nearest = { id: fighter.id, distance };
@@ -169,9 +164,9 @@ export class PixelStage implements GridStage {
     return this.canvas.groundAt(x, y, height);
   }
 
-  screenSpots(fighters: readonly BattleFighter[], _width: number, height: number): ScreenSpot[] {
+  screenSpots(fighters: readonly BattleFighter[], _width: number, height: number, part: BodyPart = "head"): ScreenSpot[] {
     return fighters.map((fighter) => {
-      const { x, y } = this.onPage(fighter.at, HEAD_HEIGHT, height);
+      const { x, y } = this.onPage(fighter.at, HEIGHTS[part], height);
       return { fighterId: fighter.id, x, y };
     });
   }
@@ -219,8 +214,6 @@ export class PixelStage implements GridStage {
     this.space = null;
     this.canvas.light.night = board.mood.darkness / 100;
     if (!samePlace) this.lookAt(board);
-    // Whoever is chosen already doesn't move the view it opens with.
-    [this.followed = null] = frame.chosen;
     this.sceneryPending = true;
     void this.scenery.show(board, frame.props, () => {
       this.fires.show(board, frame.props);
@@ -232,7 +225,7 @@ export class PixelStage implements GridStage {
     });
   }
 
-  /** Looks at a board as it was last seen, or else at where the player sets up. */
+  /** Looks at a board as it was last seen, or else at where the band comes in. */
   private lookAt(board: Board): void {
     const seen = this.sights.of(board);
     this.camera.startView();
@@ -242,30 +235,12 @@ export class PixelStage implements GridStage {
     }
     this.zoomTo(OPENING_DENSITY, board);
     const [first] = board.deployment;
-    this.camera.aimAt(first ? { x: (first.x0 + first.x1) / 2, z: (first.z0 + first.z1) / 2 + AHEAD_OF_ZONE } : { x: board.width / 2, z: board.depth / 2 });
-  }
-
-  private placeCamera(board: Board, seconds: number): void {
-    this.canvas.place(board, seconds);
+    this.camera.aimAt(first ? { x: (first.x0 + first.x1) / 2, z: (first.z0 + first.z1) / 2 + AHEAD_OF_BAND } : { x: board.width / 2, z: board.depth / 2 });
   }
 
   private zoomTo(perMetre: number, board: Board): void {
     const { pageHeight } = this.canvas;
     this.canvas.perMetre = Math.min(pageHeight / LEAST_HIGH, Math.max(pageHeight / mostHigh(board), perMetre));
-  }
-
-  /** Brings a fighter chosen since into view, when they stand near the picture's edge or past it. */
-  private follow(fighters: readonly BattleFighter[], chosen: ReadonlySet<BattleFighterId>): void {
-    const [id = null] = chosen;
-    if (id === this.followed) return;
-    this.followed = id;
-    const fighter = fighters.find((each) => each.id === id);
-    if (!fighter) return;
-    const scale = this.engine.getHardwareScalingLevel();
-    const [width, height] = [this.engine.getRenderWidth() * scale, this.engine.getRenderHeight() * scale];
-    const spot = this.onPage(fighter.at, CHEST_HEIGHT, height);
-    const within = (place: number, whole: number) => place > whole * EDGE_SHARE && place < whole * (1 - EDGE_SHARE);
-    if (!within(spot.x, width) || !within(spot.y, height)) this.camera.glideTo(fighter.at);
   }
 
   /** A spot this high over the board, on the page. */

@@ -15,7 +15,7 @@ import type { MarkerPaths } from "./gravestones";
 import { bedRoom } from "./inTheWay";
 import type { Left, Stance } from "./performer";
 import type { Start } from "./routes";
-import { BY_STRETCHER, fetchedFrom, LIE_IN_SIGHT, startOf, wayToBed, wayToGrave } from "./routes";
+import { BEHIND, BY_STRETCHER, fetchedFrom, LIE_IN_SIGHT, startOf, wayToBed, wayToGrave } from "./routes";
 import type { Takes, Track } from "./takingTurns";
 import { LOOKS, takesAlong, willMeet } from "./takingTurns";
 import type { Obstacle } from "./wayRound";
@@ -56,18 +56,18 @@ export interface HomecomingPaths {
   readonly markers: MarkerPaths;
 }
 
-/** So many are carried at once, at most. */
-export const AT_ONCE = 4;
-/** Those who are carried go down the road this far behind each other, and wait as far behind each other before the cemetery, in metres. */
-const BEHIND = APART + 3.4;
+/** So many are carried at once, at most: as many as can lie in sight at the gate of Hell. */
+export const AT_ONCE = LIE_IN_SIGHT;
+/** How many hands it takes to bring so many home. */
+export const handsFor = (brought: number): number => 2 * Math.min(brought, AT_ONCE);
 /** Where the priest stands beside a grave to bless it, and how long that takes, in seconds. */
 const BLESSING = { at: { x: 1.0, out: -0.1, turn: -90 }, takes: 6.6 } as const;
-/** Whoever looks after the wounded stands here while others are carried to their beds, from where they kneel: at the head of the beds, on the side where there is none. */
-const OFF_THE_BEDS = { x: -1.95, out: -0.35, turn: 0 } as const;
 /** Those with a stretcher stop for whoever is to come too near to them within so many looks from now: longer than they take to stop, or to get all of the stretcher across somebody's way from where they stand. */
 const LOOKS_AHEAD = 4 * LOOKS;
 /** Once stopped, they go on only when the way will be free for this many looks more, or they would set off and stop again at every moment, their feet dragged along. */
 const GOES_ON = LOOKS;
+/** How often along its way it is looked at how much room a stretcher takes, in metres. */
+const SWEPT = 0.4;
 /** A bed nearer to a stretcher than this is that stretcher, in metres. */
 const SAME_PLACE = 0.2;
 const BEARERS = ["front", "rear"] as const;
@@ -107,8 +107,8 @@ export class Homecoming {
   /** How long ago those who carry last looked out for others, in seconds, and whether they do now: every frame would be a waste. */
   private sinceLook = 0;
   private isLookingOut = false;
-  /** Whether whoever looks after the wounded has been told to make room for the stretchers. */
-  private isRoomMade = false;
+  /** Where whoever looks after the wounded stands meanwhile, out of the way of all who are carried to a bed; null while nobody is. */
+  private carerWaits: Standing | null = null;
 
   constructor(paths: HomecomingPaths) {
     this.paths = paths;
@@ -116,17 +116,19 @@ export class Homecoming {
   }
 
   /**
-   * Has these brought home, those bound for a bed first, each by two of these `hands`, and says who is: nobody where there
-   * are no two. Whoever is to be fetched lies at the gate of Hell from now on, and those whose bearers stand ready there go
-   * before those who have yet to come out of it. Where there are fewer hands than all of them need, whoever isn't dead is
-   * left to walk, and the same two go back for the next of the dead.
+   * Has these brought home, those bound for a bed first, each by two of these `hands`, and says who is, in the order
+   * they set off. Whoever is to be fetched lies at the gate of Hell from now on, and those whose bearers stand ready there
+   * go before those who have yet to come out of it. Nobody goes back for another one, as that would take too long: where
+   * there are more than can be carried at once, the first of them are where they belong already.
    */
   bring(brought: readonly Brought[], hands: Hands): readonly string[] {
+    const free = this.nextToLie;
     const trips = tripsOf(brought, hands);
-    const [fetched, free] = [trips.filter(({ isFetched }) => isFetched), this.nextToLie];
+    const fetched = trips.filter(({ isFetched }) => isFetched);
     const comers = trips.map((trip): Homecomer => ({ brought: trip.brought, bearers: trip.bearers, lies: trip.isFetched ? free + fetched.indexOf(trip) : null, isSentFor: trip.isExpected, carrying: null, doing: "waits", since: 0 }));
     this.comers = [...this.comers, ...comers];
     for (const comer of comers) this.expect(comer);
+    this.carerWaits = null;
     this.seeToGraves();
     return comers.map(({ brought: { id } }) => id);
   }
@@ -155,9 +157,10 @@ export class Homecoming {
     const all = this.comers;
     if (all.every(goesOn)) return;
     this.comers = all.filter(goesOn);
-    for (const [index, comer] of all.entries()) if (!goesOn(comer)) this.callOff(comer, all.slice(0, index).filter(goesOn));
+    for (const comer of all) if (!goesOn(comer)) this.callOff(comer);
     const { priest, carer } = this.paths.helpers();
     for (const helper of [priest, carer]) this.dismiss(helper);
+    this.carerWaits = null;
     this.seeToGraves();
   }
 
@@ -295,11 +298,10 @@ export class Homecoming {
   private setOff(comer: Homecomer, index: number): Homecomer {
     const { brought, bearers, lies, isSentFor } = comer;
     const { goings } = this.paths;
-    const [start, earlier] = [this.startFor(comer), this.comers.slice(0, index)];
+    const start = this.startFor(comer);
     // All are asked for at once, so that nobody waits for one after another.
     const isReady = [this.paths.hasReady(brought.id, liesIn("grave" in brought)), ...BEARERS.map((bearer) => this.paths.hasReady(bearers[bearer], movesOf(bearer).all))].every(Boolean);
     if (lies !== null && !isSentFor) {
-      if (earlier.some((other) => haveSameBearers(other, comer))) return comer;
       for (const bearer of BEARERS) goings.send(bearers[bearer], { ...start[bearer], doing: "stand" });
       return { ...comer, isSentFor: true };
     }
@@ -307,7 +309,7 @@ export class Homecoming {
     if (!isReady || !areThere) return comer;
     const steps = { front: this.paths.stepsOf(bearers.front, "front"), rear: this.paths.stepsOf(bearers.rear, "rear") };
     if (!steps.front || !steps.rear) {
-      this.callOff(comer, earlier);
+      this.callOff(comer);
       return { ...comer, doing: "over" };
     }
     for (const bearer of BEARERS) this.lend(bearers[bearer]);
@@ -323,8 +325,7 @@ export class Homecoming {
     const from = { start: this.startFor(comer), gone };
     const around = this.paths.inTheWayOf(brought.id);
     const inLine = this.boundLike(comer, index).filter((other) => !this.isHome(other)).length;
-    const behind = Math.max(0, inLine - 1) * BEHIND;
-    return "grave" in brought ? wayToGrave(plan, graveOf(brought.grave), around, behind, from) : wayToBed(plan, brought.bed, around, inLine > 0 ? behind : null, from);
+    return "grave" in brought ? wayToGrave(plan, graveOf(brought.grave), around, Math.max(0, inLine - 1), from) : wayToBed(plan, brought.bed, around, inLine > 0 ? inLine - 1 : null, from);
   }
 
   /** Whether it is somebody's turn to go down the road: everybody who walks home is out of the gate of Hell and past where they start, and those who go before them are far enough ahead of there. */
@@ -392,10 +393,10 @@ export class Homecoming {
     return this.comers.slice(0, index).filter((other) => areBoundAlike(other.brought, brought));
   }
 
-  /** Whether it is somebody's turn: whoever is brought to a bed before them lies in it, or the grave before theirs is filled in and theirs is dug, and their bearers are on their way back. */
+  /** Whether it is somebody's turn: whoever is brought to a bed before them lies in it, or the grave before theirs is filled in and theirs is dug, with nobody at its foot, and their bearers are on their way back. */
   private isLetIn(comer: Homecomer, index: number): boolean {
-    const isDug = !("grave" in comer.brought) || this.digging.isDug(comer.brought.grave);
-    return isDug && this.boundLike(comer, index).every((other) => this.isHome(other) && !BEARERS.some((bearer) => this.paths.goings.isToBeSent(other.bearers[bearer])));
+    const isReady = !("grave" in comer.brought) || this.digging.isReady(comer.brought.grave);
+    return isReady && this.boundLike(comer, index).every((other) => this.isHome(other) && !BEARERS.some((bearer) => this.paths.goings.isToBeSent(other.bearers[bearer])));
   }
 
   /** Whether nobody on the move, nor any stretcher that set off before this one, comes too near to one that goes these ways from now on. */
@@ -409,17 +410,27 @@ export class Homecoming {
 
   /** Tells whoever digs whose graves there is work at. */
   private seeToGraves(): void {
-    this.digging.see(this.comers.flatMap(({ brought, doing }) => ("grave" in brought && doing !== "over" ? [{ grave: brought.grave, marker: brought.marker, isLaid: doing === "buried" }] : [])));
+    this.digging.see(this.comers.flatMap(({ brought, doing, carrying }) => ("grave" in brought && doing !== "over" ? [{ grave: brought.grave, marker: brought.marker, isLetIn: carrying !== null && !carrying.isHeldUp, isLaid: doing === "buried" }] : [])));
   }
 
-  /** Whoever looks after the wounded is out of the way of the stretchers until the last of them stands by the others. */
+  /** Whoever looks after the wounded is out of the way of the stretchers until the last of them stands by the others. They are sent once, as each call has them set off again. */
   private callCarer(): void {
     const { carer } = this.paths.helpers();
-    const kneels = carer === null ? null : this.paths.goings.ownPlaceOf(carer);
-    const isRoomNeeded = this.comers.some(({ brought, doing }) => "bed" in brought && doing !== "over");
-    if (carer === null || !kneels || !(isRoomNeeded || this.isRoomMade)) return;
-    this.isRoomMade = isRoomNeeded;
-    this.paths.goings.send(carer, isRoomNeeded ? { ...besideOf(kneels, OFF_THE_BEDS), doing: "stand" } : null);
+    if (carer === null) return;
+    // Whoever carries goes back to the wounded afterwards.
+    const isNeededOut = this.boundForBeds.length > 0 && !this.isBusy(carer);
+    if (isNeededOut === (this.carerWaits !== null)) return;
+    this.carerWaits = isNeededOut ? this.offTheirWays(carer) : null;
+    if (!this.isBusy(carer)) this.paths.goings.send(carer, this.carerWaits && { ...this.carerWaits, doing: "stand" });
+  }
+
+  private get boundForBeds(): readonly Homecomer[] {
+    return this.comers.filter(({ brought, doing }) => "bed" in brought && doing !== "over");
+  }
+
+  /** Where somebody is in the way of nobody who is brought to a bed, near where they belong. */
+  private offTheirWays(id: string): Standing | null {
+    return this.paths.goings.asideFrom(id, this.boundForBeds.flatMap((comer) => sweptOn(this.routeOf(comer, 0))));
   }
 
   /** The bearers stand by until the priest has come and is done. */
@@ -450,9 +461,9 @@ export class Homecoming {
     this.paths.goings.lend(id, () => this.stanceOf(id));
   }
 
-  /** Has somebody be where they were to be brought. Their bearers stay with whom they carry of those brought `earlier`, if anybody. */
-  private callOff(comer: Homecomer, earlier: readonly Homecomer[]): void {
-    if (isAtWork(comer) && !earlier.some((other) => haveSameBearers(other, comer))) this.letGo(comer.bearers);
+  /** Has somebody be where they were to be brought. */
+  private callOff(comer: Homecomer): void {
+    if (isAtWork(comer)) this.letGo(comer.bearers);
     this.paths.goings.putInPlace(comer.brought.id);
   }
 
@@ -467,14 +478,12 @@ export class Homecoming {
 
 /** Who is brought home by whom, in the order they go down the road: first those whose bearers stand ready at the gate of Hell. Those bound for beds stay in the order given, and so do those bound for graves, as nobody can be carried past whoever lies before them. */
 function tripsOf(brought: readonly Brought[], hands: Hands): readonly Trip[] {
-  const pairs = pairsOf(hands).slice(0, AT_ONCE);
-  const walk = Math.max(0, brought.length - pairs.length);
-  const carried = pairs.length === 0 ? [] : brought.filter((each, index) => "grave" in each || index >= walk);
+  const pairs = pairsOf(hands).slice(0, Math.min(brought.length, AT_ONCE));
+  const carried = brought.slice(brought.length - pairs.length);
   const trips = carried.map((each, index): Trip => {
-    const bearers = pairs[index % pairs.length] as Bearers<string>;
-    const isFirst = index < pairs.length;
-    const isFetched = !isFirst || BEARERS.some((bearer) => hands.inCamp.includes(bearers[bearer]));
-    return { brought: each, bearers, isFetched, isExpected: isFetched && isFirst && hands.areReady };
+    const bearers = pairs[index] as Bearers<string>;
+    const isFetched = BEARERS.some((bearer) => hands.inCamp.includes(bearers[bearer]));
+    return { brought: each, bearers, isFetched, isExpected: isFetched && hands.areReady };
   });
   const inTurn = [...trips.filter(({ isExpected }) => isExpected), ...trips.filter(({ isExpected }) => !isExpected)];
   return inTurn.map((trip, index) => {
@@ -483,11 +492,11 @@ function tripsOf(brought: readonly Brought[], hands: Hands): readonly Trip[] {
   });
 }
 
-/** Two for each stretcher: those in Hell together, and those in the camp; one of each only where there are no others. */
+/** Two for each stretcher: those in Hell together, and those in the camp; last of all one of each, where both are left over. */
 function pairsOf({ inHell, inCamp }: Hands): readonly Bearers<string>[] {
   const inTwos = (ids: readonly string[]) => Array.from({ length: Math.floor(ids.length / 2) }, (_, pair) => ({ front: ids[pair * 2] as string, rear: ids[pair * 2 + 1] as string }));
-  const pairs = [...inTwos(inHell), ...inTwos(inCamp)];
-  return pairs.length > 0 ? pairs : inTwos([...inHell, ...inCamp]);
+  const leftOver = (ids: readonly string[]) => ids.slice(ids.length - (ids.length % 2));
+  return [...inTwos(inHell), ...inTwos(inCamp), ...inTwos([...leftOver(inHell), ...leftOver(inCamp)])];
 }
 
 /** Whether both are bound for a bed, or both for a grave. */
@@ -497,7 +506,12 @@ const carriedOf = (brought: Brought): Carried => ({ id: brought.id, isDead: "gra
 /** Whether two have still to carry somebody, or stand by them, and whether somebody is one of those two. */
 const isAtWork = ({ doing }: Homecomer): boolean => doing === "waits" || doing === "carried" || doing === "blessed";
 const isBearer = ({ bearers }: Homecomer, id: string): boolean => bearers.front === id || bearers.rear === id;
-const haveSameBearers = (one: Homecomer, other: Homecomer): boolean => isAtWork(one) && (isBearer(one, other.bearers.front) || isBearer(one, other.bearers.rear));
+
+/** All the room a stretcher goes through on its way. */
+function sweptOn({ way }: Route): readonly Room[] {
+  const looks = Array.from({ length: Math.ceil((way.long - APART) / SWEPT) + 1 }, (_, look) => Math.min(way.long, APART + look * SWEPT));
+  return looks.map((along) => BY_STRETCHER.map((slice) => ({ ...slice, from: way.at(way.behind(along, APART)), to: way.at(along) })));
+}
 
 /** The room of a stretcher that stands somewhere for a while, or is going to, with its bearers; none while it goes by. */
 const roomOfStand = ({ stand }: Carrying): readonly Room[] => (stand ? [BY_STRETCHER.map((slice) => ({ ...slice, ...stand }))] : []);

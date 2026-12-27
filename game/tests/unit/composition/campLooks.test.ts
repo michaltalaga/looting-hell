@@ -186,7 +186,7 @@ describe("what each warband's camp is made of", () => {
       const aside = Math.abs((x - reader.x) * towards.z - (z - reader.z) * towards.x);
       return ahead > READER.behind && ahead < along - READER.behind && aside < (PLANKS.wide / 2) * (ahead / along) + READER.shoulder;
     };
-    const things = [...gathering.scenery.filter((thing) => thing !== board), ...gathering.seats, ...gathering.beds, ...gathering.villagers, gathering.leader, gathering.hire];
+    const things = [...gathering.scenery.filter((thing) => thing !== board), ...gathering.seats, ...gathering.beds, ...gathering.moreBeds, ...gathering.villagers, gathering.leader, gathering.hire];
     expect(things.filter(between)).toEqual([]);
   });
 

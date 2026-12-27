@@ -1,0 +1,115 @@
+{
+  "id": "open-country",
+  "name": "Open country",
+  "layout": "open",
+  "size": {
+    "width": 67.2,
+    "depth": 81
+  },
+  "soil": "grass",
+  "ground": "#66653a",
+  "mood": {
+    "sky": "#1a0c0d",
+    "fog": "#5a2a22",
+    "darkness": 0
+  },
+  "sound": "country",
+  "props": [
+    {
+      "prop": "cottage",
+      "count": {
+        "min": 6,
+        "max": 8
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "well",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "haystack",
+      "count": {
+        "min": 5,
+        "max": 7
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "fence",
+      "count": {
+        "min": 10,
+        "max": 14
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "cart",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "broken-cart",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "pine",
+      "count": {
+        "min": 8,
+        "max": 12
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "broad-tree",
+      "count": {
+        "min": 7,
+        "max": 10
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "dead-tree",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "rock",
+      "count": {
+        "min": 6,
+        "max": 9
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "stump",
+      "count": {
+        "min": 4,
+        "max": 7
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "bush",
+      "count": {
+        "min": 14,
+        "max": 18
+      },
+      "place": "scatter"
+    }
+  ]
+}

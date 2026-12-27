@@ -27,6 +27,8 @@ export interface GridSpace {
   distance(from: Point, to: Point): number;
   /** The centre of the cell holding this spot, open or not, or null off the grid. */
   cellAt(at: Point): Point | null;
+  /** Whether a fighter may stand on the cell holding this spot. */
+  isOpen(at: Point): boolean;
   /** Whether two spots lie in the same cell. */
   sameCell(first: Point, second: Point): boolean;
   /** The corners of the cell holding this spot, round its edge, for drawing it. */

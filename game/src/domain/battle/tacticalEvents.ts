@@ -7,19 +7,47 @@ import type { TacticalState } from "./tacticalState";
 /** What a strike came to. */
 export type StrikeResult = "missed" | "wounded";
 
+/** Where somebody stands, and which way they face. */
+export interface Place {
+  readonly fighterId: BattleFighterId;
+  readonly at: Point;
+  readonly facing: Point;
+}
+
+/** The way somebody walks: the spots they come through, the last the one they stop on; none where they are there already. */
+export interface Way {
+  readonly fighterId: BattleFighterId;
+  readonly route: readonly Point[];
+}
+
+/** Why a fight begins: one who kept watch noticed somebody, or somebody attacked one who knew nothing of them. */
+export type FightCause = { readonly type: "noticed" | "attacked"; readonly by: BattleFighterId; readonly whom: BattleFighterId };
+
 /**
  * What happens in a turn-based battle, one fact at a time. An event holds what came of the rules and the dice, so events
  * alone make the battle's state (`applyTacticalEvent`): a battle can be gone back in, and told again long after it.
  * The view, sound and the statistics listen.
  */
 export type TacticalFact =
-  /** A battle's chronicle opens with it as it stood, before anyone was set down by hand. */
+  /** A battle's chronicle opens with it as it stood, before anyone moved. */
   | { readonly type: "battleOpened"; readonly battle: TacticalState }
+  // These two are only in saved games: until 27 December 2026 the player set their fighters down by hand, and then began the battle.
   | { readonly type: "deployed"; readonly fighterId: BattleFighterId; readonly at: Point }
   | { readonly type: "battleStarted" }
+  /** While the side walked about freely, these set out, to attack this enemy or only to get somewhere. */
+  | { readonly type: "sent"; readonly ways: readonly Way[]; readonly targetId: BattleFighterId | null }
+  /** Those still on their way had come this far: noted before anything that the way itself doesn't lead to. */
+  | { readonly type: "cameThisFar"; readonly places: readonly Place[] }
+  /** The two sides meet: these know of it from now on, and everybody takes these cells. */
+  | { readonly type: "fightBegan"; readonly cause: FightCause; readonly aware: readonly BattleFighterId[]; readonly places: readonly Place[] }
+  /** Others who kept watch noticed the fight's intruders and join in. */
+  | { readonly type: "joinedFight"; readonly cause: FightCause; readonly aware: readonly BattleFighterId[] }
+  /** Nobody who knows of the first side is left standing: it walks about freely again. */
+  | { readonly type: "fightEnded" }
   /** A round begins, this side the first to act in it. */
   | { readonly type: "roundStarted"; readonly round: number; readonly sideId: SideId }
-  | { readonly type: "activated"; readonly fighterId: BattleFighterId }
+  /** This fighter acts; or strikes a free blow, which is nobody's turn, at one who knew nothing of them. */
+  | { readonly type: "activated"; readonly fighterId: BattleFighterId; readonly isFree?: boolean }
   /** A fighter set out through these cells, the last the one it stops on. */
   | { readonly type: "walked"; readonly fighterId: BattleFighterId; readonly steps: number; readonly route: readonly Point[] }
   // A strike began. What it came to is announced as `struck` once its blow lands.
@@ -49,6 +77,9 @@ export type TacticalEvent = TacticalFact | WentBack;
 
 /** What one strike's dice did. */
 export type StrikeRolled = Extract<TacticalFact, { type: "strikeRolled" }>;
+
+/** What the player is told of as it happens. */
+export type BattleNews = Extract<TacticalFact, { type: "strikeRolled" | "fightBegan" | "joinedFight" | "fightEnded" }>;
 
 /** Everything a turn-based battle announces: its facts, and the commands it turned down. */
 export type TacticalSessionEvent = TacticalEvent | { readonly type: "tacticalRefused"; readonly refusal: TacticalRefusal };

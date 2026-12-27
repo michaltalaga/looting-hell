@@ -1,24 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { setUpTactics } from "../../../../src/application/battle/tactics/setUpTactics";
 import type { TacticalBattle } from "../../../../src/application/battle/tactics/tacticalBattle";
+import { FIGHT_OPENS_AFTER } from "../../../../src/application/battle/tactics/tacticalBattle";
 import { describeTacticalRefusal, tacticalModel } from "../../../../src/application/battle/tactics/tacticalModel";
 import { tacticalReport } from "../../../../src/application/battle/tactics/tacticalReport";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import { isStanding } from "../../../../src/domain/battle/battleState";
-import type { GridSpace } from "../../../../src/domain/battle/ports/gridSpace";
 import type { Point } from "../../../../src/domain/battle/point";
-import type { TacticalFact } from "../../../../src/domain/battle/tacticalEvents";
+import type { BattleNews, TacticalFact } from "../../../../src/domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../../src/domain/battle/tacticalRefusal";
 import type { RosterFighter } from "../../../../src/domain/contracts/battleReadyRoster";
 import type { BattleReport } from "../../../../src/domain/contracts/battleReport";
 import type { Theme } from "../../../../src/domain/model/theme";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
-import { EDGE_AND_FAR_HALF } from "../../../../src/rules/battle/tactics/edgeAndFarHalf";
+import { GUARDED_GROUND } from "../../../../src/rules/battle/tactics/guardedGround";
 import { StandardTacticalRules } from "../../../../src/rules/battle/tactics/standardTacticalRules";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
 import { battleOf, boardOf, fighterOf, tacticalOf, weaponOf } from "../../support/battleFixtures";
-import { begin, FRAME, openedBattle, playOn, settle, wholeBand } from "../../support/playedBattle";
+import { begin, FRAME, meet, openedBattle, playOn, settle, unbeatableBand, wholeBand } from "../../support/playedBattle";
 
 /** A frame as slow as a screen drawn on the CPU makes, in seconds. */
 const SLOW_FRAME = 3;
@@ -26,70 +26,143 @@ const SLOW_FRAME = 3;
 const open = (seed = 5, theme: Theme = LOOTING_HELL) => openedBattle({ theme }, seed);
 
 const mine = (battle: TacticalBattle) => battle.state.battle.fighters.filter((one) => one.sideId === "south");
-const freeZone = (battle: TacticalBattle) => battle.highlights.zone;
+const theirs = (battle: TacticalBattle) => battle.state.battle.fighters.filter((one) => one.sideId === "north");
+/** A spot further in than where the band comes in, where nobody notices them yet. */
+const ahead = (battle: TacticalBattle): Point => {
+  const [first] = mine(battle) as [BattleFighter];
+  return { x: first.at.x, z: first.at.z + 5 };
+};
+/** Puts one of the enemy right next to one of the player's fighters, and tells where. */
+function putBeside(battle: TacticalBattle, fighter: BattleFighter, enemy: BattleFighter): Point {
+  const { session } = battle["deps"];
+  const { space } = session.context;
+  const next = space.neighbours(fighter.at).find((cell) => !battle.state.battle.fighters.some((one) => space.sameCell(one.at, cell))) as Point;
+  session["current"] = { ...session.state, battle: { ...session.state.battle, fighters: session.state.battle.fighters.map((one) => (one.id === enemy.id ? { ...one, at: next } : one)) } };
+  return next;
+}
 
-describe("a turn-based battle from the muster", () => {
-  it("waits for the player to set the sent roster down in a lit zone, hiding the enemy meanwhile", () => {
+describe("walking about before a fight", () => {
+  it("opens with the roster sent at the edge, everybody picked, the enemy keeping watch out of sight, and no grid", () => {
     const { battle, view, roster: sent } = open();
-    expect(battle.state.phase).toBe("deployment");
-    expect(view.last.heading).toBe("Deployment");
+    expect(battle.state.phase).toBe("walking");
+    expect(view.last.heading).toBe("Unnoticed");
     expect(view.last.fighters.map((card) => card.id)).toEqual(sent.fighters.map((fighter) => fighter.id));
-    expect(view.last.fighters.every((card) => card.standing === "toPlace")).toBe(true);
-    expect(view.last.fighters[0]?.chosen).toBe(true);
-    expect(freeZone(battle).length).toBeGreaterThanOrEqual(sent.fighters.length);
-    expect(battle.state.battle.fighters.filter((one) => one.sideId === "north")).toHaveLength(sent.fighters.length);
-    expect(battle.shown.fighters).toHaveLength(0);
-    expect(view.last.actions.find((action) => action.label === "Start the battle")?.enabled).toBe(false);
+    expect(view.last.fighters.every((card) => card.standing === "waiting" && card.chosen)).toBe(true);
+    expect(theirs(battle)).toHaveLength(sent.fighters.length);
+    expect(battle.shown.fighters).toHaveLength(sent.fighters.length);
+    expect(battle.highlights).toMatchObject({ hasLines: false, walks: [], targets: [] });
+    expect([battle.atRest.size, battle.bound.length]).toEqual([0, 0]);
   });
 
-  it("sets the chosen fighter down where the player clicks in the zone, then chooses the next", () => {
-    const { battle, view, roster: sent } = open();
-    const [first, second] = sent.fighters as [RosterFighter, RosterFighter];
-    const spot = freeZone(battle)[0] as Point;
-    battle.handle({ type: "pointAtCell", at: spot });
-    expect(mine(battle).map((one) => one.id)).toEqual([first.id]);
-    expect(battle.selection.has(second.id)).toBe(true);
-    expect(freeZone(battle).some((cell) => cell.x === spot.x && cell.z === spot.z)).toBe(false);
-    battle.handle({ type: "pointAtCell", at: { x: battle.state.battle.board.width / 2, z: battle.state.battle.board.depth - 1 } });
-    expect(view.last.notice).toBe("Set your fighters down in the lit hexes.");
-    // A fighter set down is picked up again by clicking it, and set down elsewhere.
-    battle.handle({ type: "pointAtCell", at: spot });
-    expect(battle.selection.has(first.id)).toBe(true);
-    expect(battle.highlights.acting).toEqual(spot);
-    const elsewhere = freeZone(battle)[0] as Point;
-    battle.handle({ type: "pointAtCell", at: elsewhere });
-    expect(mine(battle).find((one) => one.id === first.id)?.at).toEqual(elsewhere);
-    // Choosing the fighter chosen lets it go.
-    battle.handle({ type: "chooseFighter", fighterId: second.id });
-    expect(battle.selection.size).toBe(0);
-    battle.handle({ type: "pointAtCell", at: freeZone(battle)[0] as Point });
-    expect(mine(battle)).toHaveLength(1);
-  });
-
-  it("sets the rest down along the board's edge, from the middle of the zone", () => {
-    const { battle, roster: sent } = open();
-    const across = freeZone(battle).map((cell) => cell.x);
-    const middle = (Math.min(...across) + Math.max(...across)) / 2;
-    const edge = Math.min(...freeZone(battle).map((cell) => cell.z));
-    battle.handle({ type: "placeRest" });
-    const placed = mine(battle).filter((one) => one.at.z === edge).map((one) => one.at.x);
-    expect(mine(battle)).toHaveLength(sent.fighters.length);
-    const stillFree = freeZone(battle).filter((cell) => cell.z === edge).map((cell) => Math.abs(cell.x - middle));
-    expect(Math.max(...placed.map((x) => Math.abs(x - middle)))).toBeLessThanOrEqual(Math.min(Infinity, ...stillFree));
-  });
-
-  it("starts once everyone stands, the player first; their fighter walks where they click, lit hexes showing where it may", () => {
+  it("sends everybody picked where the player clicks, all at once, and shows where they are bound until they are there", () => {
     const { battle, view } = open();
-    begin(battle);
+    battle.handle({ type: "pointAtCell", at: ahead(battle) });
+    expect(view.last.fighters.every((card) => card.standing === "underWay")).toBe(true);
+    expect(battle.bound).toHaveLength(mine(battle).length);
+    const from = mine(battle).map(({ at }) => at);
+    battle.frame(1);
+    mine(battle).forEach(({ at }, index) => expect(at).not.toEqual(from[index]));
+    while (battle.bound.length > 0) battle.frame(FRAME);
+    expect(view.last.fighters.every((card) => card.standing === "waiting")).toBe(true);
+  });
+
+  it("picks the fighter clicked alone, adds or drops one with Shift, picks those in a box, and everybody again", () => {
+    const { battle, view } = open();
+    const [first, second, third] = mine(battle).map(({ id }) => id) as [string, string, string];
+    const picked = () => view.last.fighters.filter(({ chosen }) => chosen).map(({ id }) => id).sort();
+    battle.handle({ type: "pointAtFighter", fighterId: first });
+    expect(picked()).toEqual([first]);
+    expect([...battle.selection]).toEqual([first]);
+    expect(battle.atRest.size).toBe(mine(battle).length - 1);
+    battle.handle({ type: "pointAtFighter", fighterId: second, add: true });
+    expect(picked()).toEqual([first, second].sort());
+    battle.handle({ type: "chooseFighter", fighterId: first, add: true });
+    expect(picked()).toEqual([second]);
+    const enemy = theirs(battle)[0]?.id ?? "";
+    battle.handle({ type: "pickFighters", fighterIds: [first, third, enemy] });
+    expect(picked()).toEqual([first, third].sort());
+    battle.handle({ type: "pickFighters", fighterIds: [second], add: true });
+    expect(picked()).toEqual([first, second, third].sort());
+    // A box with nobody in it changes nothing.
+    battle.handle({ type: "pickFighters", fighterIds: [] });
+    expect(picked()).toHaveLength(3);
+    battle.handle({ type: "pickEverybody" });
+    expect(picked()).toHaveLength(mine(battle).length);
+    battle.handle({ type: "chooseFighter", fighterId: first });
+    battle.handle({ type: "pointAtCell", at: ahead(battle) });
+    expect(battle.bound).toHaveLength(1);
+  });
+
+  it("stops while the player has paused it, and takes their orders meanwhile", () => {
+    const { battle, view } = open();
+    battle.handle({ type: "pause", paused: true });
+    expect(view.last.turn).toBe("Paused");
+    battle.handle({ type: "pointAtCell", at: ahead(battle) });
+    const from = mine(battle).map(({ at }) => at);
+    const { clock } = battle.state.battle;
+    battle.frame(1);
+    expect(mine(battle).map(({ at }) => at)).toEqual(from);
+    expect(battle.state.battle.clock).toBe(clock);
+    expect(battle.bound).toHaveLength(from.length);
+    battle.handle({ type: "pause", paused: false });
+    battle.frame(1);
+    expect(mine(battle)[0]?.at).not.toEqual(from[0]);
+  });
+
+  it("attacks an enemy clicked, once one is in sight", () => {
+    const { battle } = open();
+    const [first] = mine(battle) as [BattleFighter];
+    const [enemy] = theirs(battle) as [BattleFighter];
+    battle.handle({ type: "pointAtFighter", fighterId: enemy.id });
+    expect(battle.bound).toHaveLength(0);
+    putBeside(battle, first, enemy);
+    battle.handle({ type: "chooseFighter", fighterId: first.id });
+    battle.handle({ type: "pointAtFighter", fighterId: enemy.id });
+    expect(battle.state.hunts).toEqual({ [first.id]: enemy.id });
+  });
+});
+
+describe("the two sides meeting", () => {
+  it("tells who noticed whom, looks at the two, shows the grid, and gives the player a moment before the enemy moves", () => {
+    const { battle, view } = open();
+    meet(battle);
     expect(battle.state.phase).toBe("fighting");
     expect(view.last.heading).toBe("Round 1");
+    expect(battle.highlights.hasLines).toBe(true);
+    const names = [...battle.selection].map((id) => battle.state.battle.fighters.find((one) => one.id === id)?.name ?? "");
+    expect(names).toHaveLength(2);
+    for (const name of names) expect(view.last.newsLine).toContain(name);
+    for (let passed = FRAME; passed < FIGHT_OPENS_AFTER - FRAME; passed += FRAME) battle.frame(FRAME);
+    expect(battle.state.activation).toBeNull();
+    settle(battle);
+    expect(battle.state.spent.length).toBeGreaterThan(0);
+  });
+
+  it("can't be paused, and is over once nobody who knows of the band is left: everybody is picked and walks on", () => {
+    const { battle, view } = openedBattle({ roster: unbeatableBand() });
+    meet(battle);
+    battle.handle({ type: "pause", paused: true });
+    expect(battle.isPaused).toBe(false);
+    playOn(battle, () => battle.state.phase === "fighting");
+    expect(battle.state.phase).toBe("walking");
+    expect(battle.state.unaware.length).toBeGreaterThan(0);
+    expect(view.last.newsLine).toBe("Nobody who saw you is left standing.");
+    expect(view.last.fighters.filter(({ standing }) => standing !== "down").every(({ chosen }) => chosen)).toBe(true);
+    expect(battle.highlights.hasLines).toBe(false);
+  });
+});
+
+describe("a turn-based battle from the muster", () => {
+  it("lets the player's fighter walk where they click, lit hexes showing where it may", () => {
+    const { battle, view } = open();
+    begin(battle);
     expect(view.last.turn).toBe("Your turn");
-    const [walker] = mine(battle) as [BattleFighter];
-    expect(battle.highlights.walks).toHaveLength(0);
-    battle.handle({ type: "chooseFighter", fighterId: walker.id });
-    expect(view.last.fighters.find((card) => card.id === walker.id)?.status).toBe("4 steps left");
+    const walker = mine(battle).find((one) => {
+      battle.handle({ type: "chooseFighter", fighterId: one.id });
+      return battle.highlights.walks.length > 3;
+    }) as BattleFighter;
+    expect(view.last.fighters.find((card) => card.id === walker.id)?.status).toBe(`${walker.stats["move"]} steps left`);
     const walks = battle.highlights.walks;
-    expect(walks.length).toBeGreaterThan(0);
     expect(battle.highlights.acting).toEqual(walker.at);
     const to = walks.at(-1) as Point;
     battle.handle({ type: "pointAtCell", at: to });
@@ -108,12 +181,12 @@ describe("a turn-based battle from the muster", () => {
     const { open: free, closed } = battle.highlights;
     expect(closed).toEqual(space.closed);
     expect(closed.length).toBeGreaterThan(0);
-    for (const fighter of mine(battle)) expect(isIn(free, fighter.at)).toBe(false);
+    for (const fighter of mine(battle).filter(isStanding)) expect(isIn(free, fighter.at)).toBe(false);
     // An enemy out of sight isn't given away by a gap in the free ground.
     const hidden = battle.state.battle.fighters.filter((one) => !battle.shown.fighters.some((seen) => seen.id === one.id));
     expect(hidden.length).toBeGreaterThan(0);
     for (const enemy of hidden) expect(isIn(free, enemy.at)).toBe(true);
-    expect(free).toHaveLength(space.cells.length - battle.shown.fighters.length);
+    expect(free).toHaveLength(space.cells.length - battle.shown.fighters.filter(isStanding).length);
     battle.lookOverGround(false);
     expect([battle.highlights.open, battle.highlights.closed]).toEqual([[], []]);
   });
@@ -122,16 +195,17 @@ describe("a turn-based battle from the muster", () => {
     const { battle, view } = open();
     begin(battle);
     const [first] = mine(battle) as [BattleFighter];
+    const before = battle.atRest;
     battle.handle({ type: "chooseFighter", fighterId: first.id });
-    expect(battle.acted.size).toBe(0);
+    expect(battle.atRest).toEqual(before);
     battle.handle({ type: "endActivation" });
-    expect([...battle.acted]).toEqual([first.id]);
+    expect([...battle.atRest]).toEqual([...before, first.id]);
     expect(battle.state.sideToAct).toBe("north");
     expect(view.last.yourTurn).toBe(false);
     expect(view.last.hint).toContain("enemy");
     settle(battle);
     expect(battle.state.sideToAct).toBe("south");
-    expect(battle.state.spent.some((id) => id.startsWith("rival"))).toBe(true);
+    expect(battle.state.spent.filter((id) => id.startsWith("rival")).length).toBeGreaterThan(before.size);
     expect(view.last.turn).toBe("Your turn");
   });
 
@@ -140,8 +214,8 @@ describe("a turn-based battle from the muster", () => {
     begin(battle);
     playOn(battle, () => battle.state.round === 1);
     expect(battle.state.round).toBe(2);
-    expect(battle.acted.size).toBeLessThan(battle.state.battle.fighters.length / 2);
-    for (const id of battle.acted) expect(battle.state.spent).toContain(id);
+    expect(battle.atRest.size).toBeLessThan(battle.state.battle.fighters.length / 2);
+    for (const id of battle.atRest) expect(battle.state.spent).toContain(id);
   });
 
   it("keeps the computer's pace in time, not in frames: one slow frame lets it make several moves", () => {
@@ -159,20 +233,18 @@ describe("a turn-based battle from the muster", () => {
     const { battle, view } = open();
     begin(battle);
     const [first, second] = mine(battle) as [BattleFighter, BattleFighter];
-    const space = battle["deps"].session.context.space as GridSpace;
-    const enemy = battle.state.battle.fighters.find((one) => one.sideId === "north") as BattleFighter;
-    // Put an enemy right next to one of the player's fighters, so the computer acts with it and strikes at once.
-    const next = space.neighbours(first.at).find((cell) => !battle.state.battle.fighters.some((one) => space.sameCell(one.at, cell))) as Point;
-    const session = battle["deps"].session;
-    session["current"] = { ...session.state, battle: { ...session.state.battle, fighters: session.state.battle.fighters.map((one) => (one.id === enemy.id ? { ...one, at: next } : one)) } };
+    const { session } = battle["deps"];
+    // An enemy right next to one of the player's fighters: the computer acts with it and strikes at once.
+    const enemy = theirs(battle).find(({ id }) => !battle.state.unaware.includes(id) && !battle.state.spent.includes(id)) as BattleFighter;
+    putBeside(battle, first, enemy);
     battle.handle({ type: "chooseFighter", fighterId: second.id });
     battle.handle({ type: "endActivation" });
     battle.frame(SLOW_FRAME);
     expect(battle.shown.fighters.find((one) => one.id === enemy.id)?.activity).toBe("striking");
-    expect(battle.lastStrike).toBeNull();
+    expect(battle["news"]).not.toMatchObject({ attackerId: enemy.id });
     expect(view.last.turn).toBe("Watch them move");
     battle.frame(SLOW_FRAME);
-    expect(battle.lastStrike?.attackerId).toBe(enemy.id);
+    expect(battle["news"]).toMatchObject({ type: "strikeRolled", attackerId: enemy.id });
     expect(session.busy).toBe(false);
     expect(battle.state.sideToAct).toBe("south");
     expect(view.last.turn).toBe("Your turn");
@@ -195,12 +267,8 @@ describe("a turn-based battle from the muster", () => {
     const { battle, view } = open();
     begin(battle);
     const [first] = mine(battle) as [BattleFighter];
-    const space = battle["deps"].session.context.space as GridSpace;
-    const enemy = battle.state.battle.fighters.find((one) => one.sideId === "north") as BattleFighter;
-    // Put an enemy right next to the player's fighter.
-    const next = space.neighbours(first.at).find((cell) => !battle.state.battle.fighters.some((one) => space.sameCell(one.at, cell))) as Point;
-    const session = battle["deps"].session;
-    session["current"] = { ...session.state, battle: { ...session.state.battle, fighters: session.state.battle.fighters.map((one) => (one.id === enemy.id ? { ...one, at: next } : one)) } };
+    const enemy = theirs(battle)[0] as BattleFighter;
+    const next = putBeside(battle, first, enemy);
     battle.handle({ type: "chooseFighter", fighterId: first.id });
     expect(battle.highlights.targets).toEqual([next]);
     // The tag over the enemy offers the strike of the fighter's best weapon, with its chance to hit.
@@ -208,23 +276,22 @@ describe("a turn-based battle from the muster", () => {
     expect(aim?.fighterId).toBe(enemy.id);
     expect(battle.state.arms[first.id]?.map((weapon) => weapon.id)).toContain(aim?.odds.weapon.id);
     expect(aim?.odds.hitChance).toBeGreaterThan(0);
-    expect(view.last.strikeLine).toBeNull();
+    const told = view.last.newsLine;
     battle.handle({ type: "pointAtCell", at: next });
     expect(battle.highlights.targets).toHaveLength(0);
     expect(battle.highlights.aims).toHaveLength(0);
     // What the strike did is told once its blow lands.
-    expect(view.last.strikeLine).toBeNull();
+    expect(view.last.newsLine).toBe(told);
     settle(battle, 1);
     expect(battle.state.spent).toContain(first.id);
-    expect(battle.lastStrike?.weaponName).toBe(aim?.odds.weapon.name);
-    expect(view.last.strikeLine).toContain(aim?.odds.weapon.name);
+    expect(view.last.newsLine).toContain(aim?.odds.weapon.name);
   });
 
   it("ends when the player retreats, and hands the camp a report once they leave the field", () => {
     const { battle, view, reports, roster: sent } = open();
     battle.handle({ type: "leave" });
     expect(reports).toHaveLength(0);
-    begin(battle);
+    meet(battle);
     battle.handle({ type: "retreat" });
     expect(battle.state.phase).toBe("over");
     expect(view.last.banner?.title).toBe("Defeat");
@@ -286,11 +353,10 @@ describe("the report of a turn-based battle", () => {
     expect(tacticalReport(ended("south"), { ...facts, currencyId: null }).loot[0]?.items).toEqual([]);
   });
 
-  it("holds all that led there, without the cells the sides set up in; not of a battle gone on for too long to keep", () => {
-    const opening: TacticalFact = { type: "battleOpened", battle: tacticalOf([], { zones: [{ sideId: "south", cells: [{ x: 1, z: 1 }] }] }) };
+  it("holds all that led there; not of a battle gone on for too long to keep", () => {
+    const opening: TacticalFact = { type: "battleOpened", battle: tacticalOf([]) };
     const passed: TacticalFact = { type: "activationEnded", fighterId: a.id, next: "north" };
-    const { course } = tacticalReport(ended("south"), facts, [opening, passed]);
-    expect(course).toMatchObject({ sideId: "south", events: [{ type: "battleOpened", battle: { zones: [] } }, passed] });
+    expect(tacticalReport(ended("south"), facts, [opening, passed]).course).toEqual({ sideId: "south", events: [opening, passed] });
     expect(tacticalReport(ended("south"), facts, [opening, ...Array.from({ length: 20_000 }, () => passed)]).course).toBeUndefined();
     expect(tacticalReport(ended("south"), facts).course).toBeUndefined();
   });
@@ -302,22 +368,25 @@ describe("setting a turn-based battle up", () => {
   const side = (id: string) => ({ id, name: id, warbandTypeId: "mob" });
   const band = (prefix: string, count: number) => Array.from({ length: count }, (_, index) => ({ id: `${prefix}${index}`, name: `${prefix}${index}`, recruitId: "rioter", stats: { move: 4, wounds: 2 }, weapons: [weaponOf(`${prefix}-club`, 1, 2, 3, 1, 3)] }));
 
-  it("keeps fighters set down by hand in the reserve, and puts the rest on distinct hexes of their zone", () => {
-    const state = setUpTactics({ board, space, plan: EDGE_AND_FAR_HALF, tactics: new StandardTacticalRules(), random: new SeededRandom(2), sides: [{ side: side("south"), fighters: band("a", 3), placement: "byHand" }, { side: side("north"), fighters: band("x", 5), placement: "atRandom" }] });
-    expect(state.reserve.map((one) => one.id)).toEqual(["a0", "a1", "a2"]);
-    const placed = state.battle.fighters;
-    expect(placed).toHaveLength(5);
-    expect(new Set(placed.map((one) => `${one.at.x},${one.at.z}`)).size).toBe(5);
-    for (const one of placed) expect(state.zones[1]?.cells).toContainEqual(one.at);
-    expect(placed.every((one) => one.wounds === 2 && isStanding(one))).toBe(true);
+  const setUp = (plan = GUARDED_GROUND) => setUpTactics({ board, space, plan, tactics: new StandardTacticalRules(), random: new SeededRandom(2), intruders: { side: side("south"), fighters: band("a", 3) }, guards: { side: side("north"), fighters: band("x", 5) } });
+
+  it("puts everybody on a hex of their own, whole and armed: those who come in awake, the others on watch in groups", () => {
+    const state = setUp();
+    expect(state).toMatchObject({ phase: "walking", round: 0, unaware: ["x0", "x1", "x2", "x3", "x4"] });
+    expect(state.battle.fighters.map(({ id }) => id)).toEqual(["a0", "a1", "a2", "x0", "x1", "x2", "x3", "x4"]);
+    expect(new Set(state.battle.fighters.map((one) => `${one.at.x},${one.at.z}`)).size).toBe(8);
+    expect(state.watches.flat()).toEqual(state.unaware);
+    expect(state.watches.length).toBeGreaterThan(1);
+    expect(state.battle.fighters.every((one) => one.wounds === 2 && isStanding(one))).toBe(true);
     expect(state.arms["a1"]?.map((weapon) => weapon.id)).toEqual(["a-club"]);
     expect(state.arms["x4"]?.map((weapon) => weapon.id)).toEqual(["x-club"]);
   });
 
-  it("leaves out fighters its zone has no room for", () => {
-    const tight = { ...EDGE_AND_FAR_HALF, zone: () => [space.cells[0] as Point] };
-    const state = setUpTactics({ board, space, plan: tight, tactics: new StandardTacticalRules(), random: new SeededRandom(2), sides: [{ side: side("north"), fighters: band("x", 3), placement: "atRandom" }] });
-    expect(state.battle.fighters).toHaveLength(1);
+  it("leaves out fighters there is no room for", () => {
+    const [first, second] = space.cells as [Point, Point];
+    const state = setUp({ entrance: () => [first], posts: () => [[{ at: second, facing: { x: 0, z: -1 } }]] });
+    expect(state.battle.fighters.map(({ id }) => id)).toEqual(["a0", "x0"]);
+    expect(state.watches).toEqual([["x0"]]);
   });
 });
 
@@ -327,14 +396,13 @@ describe("the turn-based battle's words", () => {
       { code: "wrongPhase" },
       { code: "notYourTurn" },
       { code: "stillMoving" },
-      { code: "outOfZone" },
-      { code: "reserveLeft" },
+      { code: "nobodySent" },
+      { code: "notInFight", fighterId: "a" },
       { code: "alreadyActed", fighterId: "a" },
       { code: "anotherActing", fighterId: "a" },
       { code: "notActing", fighterId: "a" },
       { code: "tooFar" },
       { code: "alreadyStruck" },
-      { code: "noRoom" },
     ];
     const sentences = refusals.map(describeTacticalRefusal);
     expect(new Set(sentences).size).toBe(refusals.length);
@@ -342,7 +410,7 @@ describe("the turn-based battle's words", () => {
 
   it("names the victor, and how many enemies are in sight", () => {
     const won = tacticalOf([fighterOf("a", "south")], { phase: "over", battle: battleOf([fighterOf("a", "south")], { winner: "south" }) });
-    const snapshot = { state: won, sideId: "south", seen: new Set<string>(), chosen: null, busy: false, stepsLeft: 1, kinds: LOOTING_HELL.warbandTypes, notice: null, lastStrike: null };
+    const snapshot = { state: won, sideId: "south", seen: new Set<string>(), picked: new Set<string>(), paused: false, busy: false, stepsLeft: 1, kinds: LOOTING_HELL.warbandTypes, notice: null, news: null };
     const model = tacticalModel(snapshot);
     expect(model.banner?.title).toBe("Victory");
     expect(model.banner?.won).toBe(true);
@@ -356,23 +424,36 @@ describe("the turn-based battle's words", () => {
     expect(seeing.fighters[0]?.status).toBe("1 step left");
     expect(tacticalModel({ ...snapshot, state: fighting, busy: true }).turn).toBe("Watch them move");
     expect(tacticalModel({ ...snapshot, state: { ...fighting, sideToAct: "north" } }).turn).toBe("The enemy's turn");
-    const placing = tacticalOf([fighterOf("a", "south")], { phase: "deployment" });
-    expect(tacticalModel({ ...snapshot, state: placing }).hint).toBe("Choose a fighter, then click a lit hex.");
-    expect(tacticalModel({ ...snapshot, state: placing }).actions[0]?.enabled).toBe(false);
+    const walking = { ...snapshot, state: tacticalOf([fighterOf("a", "south")], { phase: "walking" }) };
+    expect(tacticalModel(walking).hint).toContain("pick them");
+    expect(tacticalModel({ ...walking, picked: new Set(["a"]) }).hint).toContain("where they are to go");
+    expect([tacticalModel(walking), tacticalModel({ ...walking, picked: new Set(["a"]) }), seeing].map(({ pickEverybody }) => pickEverybody?.enabled)).toEqual([true, false, undefined]);
+    expect([false, true].map((paused) => tacticalModel({ ...walking, paused }).actions.map(({ intent }) => intent))).toEqual([[{ type: "pause", paused: true }], [{ type: "pause", paused: false }]]);
+  });
+
+  it("has a line for each piece of news", () => {
+    const state = tacticalOf([fighterOf("Anna", "south"), fighterOf("Hans", "north"), fighterOf("Jörg", "north")]);
+    const line = (news: BattleNews) => tacticalModel({ state, sideId: "south", seen: new Set<string>(), picked: new Set<string>(), paused: false, busy: false, stepsLeft: 0, kinds: LOOTING_HELL.warbandTypes, notice: null, news }).newsLine ?? "";
+    const cause = { type: "noticed", by: "Hans", whom: "Anna" } as const;
+    expect(line({ type: "fightBegan", cause, aware: ["Hans"], places: [] })).toMatch(/Hans.*Anna/u);
+    expect(line({ type: "fightBegan", cause: { type: "attacked", by: "Anna", whom: "Hans" }, aware: ["Hans"], places: [] })).toMatch(/Anna.*Hans/u);
+    expect(line({ type: "joinedFight", cause, aware: ["Hans"] })).not.toContain("more");
+    expect(line({ type: "joinedFight", cause, aware: ["Hans", "Jörg"] })).toContain("1 more");
+    expect(line({ type: "fightEnded" })).not.toBe("");
   });
 
   it("lists each fighter's weapons, and says what the last strike did", () => {
     const state = tacticalOf([fighterOf("a", "south"), fighterOf("x", "north", { activity: "down", woundsLeft: 0 })], { arms: { a: [weaponOf("Cleaver", 1, 3, 4, 2, 4)] } });
-    const snapshot = { state, sideId: "south", seen: new Set<string>(), chosen: null, busy: false, stepsLeft: 1, kinds: LOOTING_HELL.warbandTypes, notice: null, lastStrike: null };
+    const snapshot = { state, sideId: "south", seen: new Set<string>(), picked: new Set<string>(), paused: false, busy: false, stepsLeft: 1, kinds: LOOTING_HELL.warbandTypes, notice: null, news: null };
     expect(tacticalModel(snapshot).fighters[0]?.weapons).toEqual(["Cleaver"]);
-    expect(tacticalModel(snapshot).strikeLine).toBeNull();
+    expect(tacticalModel(snapshot).newsLine).toBeNull();
     const strike = { type: "strikeRolled" as const, attackerId: "a", defenderId: "x", weaponName: "Cleaver", attacks: 3, hits: 2, criticals: 1, wounds: 6 };
-    const line = tacticalModel({ ...snapshot, lastStrike: strike }).strikeLine ?? "";
+    const line = tacticalModel({ ...snapshot, news: strike }).newsLine ?? "";
     expect(line).toContain("Cleaver");
     expect(line).toContain("2 of 3");
     expect(line).toContain("1 critical");
     expect(line).toContain("x falls");
-    const missed = tacticalModel({ ...snapshot, lastStrike: { ...strike, defenderId: "a", hits: 0, criticals: 0, wounds: 0 } }).strikeLine ?? "";
+    const missed = tacticalModel({ ...snapshot, news: { ...strike, defenderId: "a", hits: 0, criticals: 0, wounds: 0 } }).newsLine ?? "";
     expect(missed).toContain("miss");
     expect(missed).not.toContain("falls");
   });

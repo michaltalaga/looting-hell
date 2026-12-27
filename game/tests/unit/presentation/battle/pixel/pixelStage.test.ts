@@ -33,7 +33,7 @@ const PROPS = [HOUSE, FIRE, LANTERN, ROCK, RIVER];
 const BOARD = boardOf({
   pieces: [{ propId: "house", at: { x: 5, z: 12 }, turn: 1 }, { propId: "fire", at: { x: 10, z: 8 }, turn: 0 }, { propId: "lantern", at: { x: 14, z: 8 }, turn: 0 }, { propId: "rock", at: { x: 16, z: 14 }, turn: 0 }],
 });
-const DARK: TacticalHighlights = { open: [], closed: [], zone: [], walks: [], targets: [], aims: [], acting: null };
+const DARK: TacticalHighlights = { open: [], closed: [], walks: [], targets: [], aims: [], acting: null, hasLines: false };
 /** A real pixel fighter, with its picture and its face. */
 const RIOTER = new Uint8Array(readFileSync(join(import.meta.dirname, "../../../../../public/models/pixel-fighters/mad-megs-mob.rioter.glb")));
 const FILES: Record<string, Uint8Array> = { [modelPath("bodies", "man")]: tinyFigure(), [modelPath("parts", "club")]: tinyPart(), [modelPath("props", "house")]: tinyPart(6), [modelPath("pixel-fighters", "rioter")]: RIOTER };
@@ -72,7 +72,8 @@ function frameOf(fighters: readonly BattleFighter[], board: Board = BOARD, chose
   return {
     state,
     chosen: new Set(chosen),
-    acted: new Set(),
+    atRest: new Set(),
+    bound: [],
     props: PROPS,
     sideIndex: (sideId) => (sideId === "south" ? 0 : 1),
     figureOf: (fighter) =>
@@ -168,7 +169,7 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     stage.drawCells(space, DARK);
     expect(lit()).toBe(0);
     const [a, b, c, d] = space.cells as [never, never, never, never];
-    stage.drawCells(space, { ...DARK, zone: [a], walks: [b], targets: [c], acting: d });
+    stage.drawCells(space, { ...DARK, walks: [a, b], targets: [c], acting: d });
     expect(lit()).toBe(4);
     stage.drawCells(space, { ...DARK, walks: [b, { x: -50, z: -50 }] });
     expect(lit()).toBe(1);
@@ -210,29 +211,15 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     expect(stage.pick(5, HEIGHT - 5, WIDTH, HEIGHT, [])).toBeNull();
   });
 
-  it("glides to a fighter chosen out of view, and stays put for one in view", async () => {
-    const near = fighterOf("near", "south", { at: { x: 10, z: 6 } });
+  it("leaves the view as another look left it", async () => {
     const far = fighterOf("far", "south", { at: { x: 18, z: 19 } });
-    await show(frameOf([near, far]));
-    // With perspective the far end of the board takes less room, and is all in view unless the camera comes nearer.
-    stage.zoom(0.5);
-    stage.draw(frameOf([near, far], BOARD, ["near"]));
-    expect(camera()["goal"]).toBeNull();
-    stage.draw(frameOf([near, far], BOARD, ["far"]));
-    expect(camera()["goal"]).toEqual(far.at);
-  });
-
-  it("leaves the view as another look left it, though a fighter chosen before is out of it", async () => {
-    const far = fighterOf("far", "south", { at: { x: 18, z: 19 } });
-    const near = fighterOf("near", "south", { at: { x: 0, z: 0 } });
-    await show(frameOf([near, far]));
+    await show(frameOf([far]));
     stage.zoom(1);
+    const { sight } = stage;
     stage.dispose();
     stage = new PixelStage(engine, read, modelUrl, view, sights);
-    await show(frameOf([near, far], BOARD, ["far"]));
-    expect(camera()["goal"]).toBeNull();
-    stage.draw(frameOf([near, far], BOARD, ["near"]));
-    expect(camera()["goal"]).toEqual(near.at);
+    await show(frameOf([far], BOARD, ["far"]));
+    expect(stage.sight).toEqual(sight);
   });
 
   it("keeps the sun and its shadows where they are while the camera turns", async () => {

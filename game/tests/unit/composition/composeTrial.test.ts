@@ -2,7 +2,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Matrix, NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { TacticalState } from "../../../src/domain/battle/tacticalState";
 import type { TacticalViewModel } from "../../../src/application/battle/tactics/tacticalModel";
+import { gridOf } from "../../../src/composition/battlefieldProviders";
 import { bandSizeFrom, MOST_A_SIDE, composeTrial, FIRST_TRIAL_LOOK, moodFrom, placeFrom, TRIAL_BAND_SIZES, TRIAL_MOODS, trialLooks, trialPlaces } from "../../../src/composition/composeTrial";
 import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
 import { swinging } from "../../../src/domain/battle/blow";
@@ -49,12 +51,13 @@ function trial(fightersASide: number, seed = 3, place = "") {
   return { battle, last: () => shown.at(-1) as TacticalViewModel, finished: () => finished };
 }
 
+const sides = ({ battle }: TacticalState) => battle.sides.map(({ id }) => battle.fighters.filter(({ sideId }) => sideId === id));
+
 describe("the trial battle", () => {
   it.each(TRIAL_BAND_SIZES)("fields %i armed fighters a side, as many kinds among them as there is room for", (size) => {
     const { state } = trial(size).battle;
-    expect(state.reserve).toHaveLength(size);
-    expect(state.battle.fighters).toHaveLength(size);
-    for (const side of [state.reserve, state.battle.fighters]) expect(new Set(side.map((fighter) => fighter.recruitId))).toEqual(new Set(KINDS.slice(0, size)));
+    for (const side of sides(state)) expect(side).toHaveLength(size);
+    for (const side of sides(state)) expect(new Set(side.map((fighter) => fighter.recruitId))).toEqual(new Set(KINDS.slice(0, size)));
     for (const weapons of Object.values(state.arms)) expect(weapons.length).toBeGreaterThan(0);
   });
 
@@ -66,10 +69,17 @@ describe("the trial battle", () => {
       const kinds = new Set(board.pieces.map(({ propId }) => LOOTING_HELL.battlefield?.props.find((prop) => prop.id === propId)?.kind));
       expect(kinds).toContain("building");
       expect(kinds.size).toBeGreaterThan(2);
-      battle.handle({ type: "placeRest" });
-      expect(battle.state.reserve).toHaveLength(0);
       expect(battle.state.battle.fighters).toHaveLength(BIGGEST * 2);
     }
+  });
+
+  it("has a place far larger than any mission's, to walk about before anybody is met", () => {
+    const { battle } = trial(TRIAL_BAND_SIZES[0], 3, "open-country");
+    const { board } = battle.state.battle;
+    const largest = Math.max(...(LOOTING_HELL.battlefield?.sizes ?? []).map((size) => size.along * size.across));
+    expect(gridOf(board).cells.length).toBeGreaterThan(largest * 1.5);
+    const [own = [], guards = []] = sides(battle.state);
+    for (const one of own) for (const guard of guards) expect(Math.hypot(one.at.x - guard.at.x, one.at.z - guard.at.z)).toBeGreaterThan(20);
   });
 
   it("shows a picture of each place in each mood, and opens in the first unless the address asks for another", () => {
@@ -90,7 +100,7 @@ describe("the trial battle", () => {
 
   it("fields dressed figures and all of hell's creatures, and nothing older, while its bands are small", () => {
     const { state } = trial(TRIAL_BAND_SIZES[0]).battle;
-    const fielded = state.reserve.map((fighter) => fighter.recruitId);
+    const fielded = (sides(state)[0] ?? []).map((fighter) => fighter.recruitId);
     expect(fielded).toEqual(expect.arrayContaining(CREATURES));
     expect([...DRESSED_FIGHTERS, ...CREATURES]).toEqual(expect.arrayContaining(fielded));
   });
@@ -113,8 +123,6 @@ describe("the trial battle", () => {
 
   it("offers another fight, not a camp, once it is over", () => {
     const { battle, last, finished } = trial(TRIAL_BAND_SIZES[0]);
-    battle.handle({ type: "placeRest" });
-    battle.handle({ type: "startBattle" });
     battle.handle({ type: "retreat" });
     battle.frame(FRAME);
     expect(last().banner?.leave.label).toBe("Fight again");

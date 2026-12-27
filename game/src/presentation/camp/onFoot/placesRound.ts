@@ -78,9 +78,9 @@ export function firstFree(places: readonly Standing[], room: Room, taken: readon
   return best;
 }
 
-/** The nearest place to a seat or a bed's side where somebody stands clear of everything who gets up from there or is about to go down: ahead of it if they can. */
-export function standsBy(at: Standing, room: Room, taken: readonly Room[]): FreePlace {
-  const places = Array.from({ length: BY.steps }, (_, step) => (step + 1) * BY.step).flatMap((far) => BY.ways.map((way) => ({ ...besideOf(at, { x: far * Math.sin((way * Math.PI) / 180), out: far * Math.cos((way * Math.PI) / 180), turn: 0 }) })));
+/** The nearest place to a seat or a bed's side where somebody stands clear of everything who gets up from there or is about to go down: ahead of it if they can. `steps`: how far from there it may be, each step so far. */
+export function standsBy(at: Standing, room: Room, taken: readonly Room[], steps: number = BY.steps): FreePlace {
+  const places = Array.from({ length: steps }, (_, step) => (step + 1) * BY.step).flatMap((far) => BY.ways.map((way) => ({ ...besideOf(at, { x: far * Math.sin((way * Math.PI) / 180), out: far * Math.cos((way * Math.PI) / 180), turn: 0 }) })));
   return firstFree([at, ...places], room, taken) ?? { place: at, free: -Infinity };
 }
 

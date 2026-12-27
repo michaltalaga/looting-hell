@@ -64,7 +64,7 @@ describe("the lasting injuries of the rules", () => {
     const [first] = camp.musterSelection;
     const { roster } = previewMuster(ctx, updateFighter(camp, first!, { lastingInjuries: LASTING }));
     const { battle } = composeTactics({ roster, view: { show: () => undefined }, random: new SeededRandom(1), finish: () => undefined });
-    const byId = new Map(battle.state.reserve.map((fighter) => [fighter.id, fighter]));
+    const byId = new Map(battle.state.battle.fighters.map((fighter) => [fighter.id, fighter]));
     const hurt = byId.get(first!) as BattleFighter;
     expect(hurt.lastingInjuries).toEqual(LASTING);
     expect([...byId.values()].filter(({ lastingInjuries = [] }) => lastingInjuries.length > 0)).toEqual([hurt]);

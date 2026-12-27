@@ -487,7 +487,7 @@ describe("the battle stage", () => {
   const HEIGHT = 600;
   const DARK = { sky: "#102030", fog: "#203040", darkness: 90 };
   const STATE: BattleState = battleOf([fighterOf("a", "south", { at: { x: 8, z: 4 } }), fighterOf("b", "north", { at: { x: 12, z: 16 } }), fighterOf("c", "north", { at: { x: 12, z: 14 }, activity: "down" })]);
-  const frame = (state: BattleState = STATE) => ({ state, chosen: new Set(["a"]), acted: new Set<string>(), props: [propOf("crate")], sideIndex: () => 0, figureOf: () => FIGURE });
+  const frame = (state: BattleState = STATE) => ({ state, chosen: new Set(["a"]), atRest: new Set<string>(), bound: [], props: [propOf("crate")], sideIndex: () => 0, figureOf: () => FIGURE });
 
   /** Draws frames until everything has loaded: a body's held parts load once the body has. */
   async function drawUntilReady(stage: BattleStage, state: BattleState = STATE) {

@@ -3,14 +3,17 @@ import type { EndByHandIntent } from "../../debug/endByHand";
 
 /** What a player asks for on the turn-based battle's screen. */
 export type TacticalIntent =
-  // Setting up: choose which fighter to set down next. Fighting: make it the one acting.
-  | { readonly type: "chooseFighter"; readonly fighterId: string }
-  // A click on the board: set the chosen fighter down there, or walk the one acting there.
+  // Walking about freely: pick this fighter alone, or add them to those picked, or take them out again. Fighting: make them the one acting.
+  | { readonly type: "chooseFighter"; readonly fighterId: string; readonly add?: boolean }
+  // Walking about freely: pick all of these, instead of those picked before or beside them.
+  | { readonly type: "pickFighters"; readonly fighterIds: readonly string[]; readonly add?: boolean }
+  | { readonly type: "pickEverybody" }
+  // Walking about freely: time stops, or goes on.
+  | { readonly type: "pause"; readonly paused: boolean }
+  // A click on the board: those picked go there, or the one acting walks there.
   | { readonly type: "pointAtCell"; readonly at: Point }
-  // A click on a fighter on the board: one's own is chosen, an enemy is struck.
-  | { readonly type: "pointAtFighter"; readonly fighterId: string }
-  | { readonly type: "placeRest" }
-  | { readonly type: "startBattle" }
+  // A click on a fighter on the board: one's own is chosen, an enemy is attacked.
+  | { readonly type: "pointAtFighter"; readonly fighterId: string; readonly add?: boolean }
   | { readonly type: "endActivation" }
   | { readonly type: "retreat" }
   // Whoever makes the game picks how the battle ends, and ends it so.

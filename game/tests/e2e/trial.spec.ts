@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { type Box, atRest } from "./atRest.ts";
-import { DRAWN, LAYOUT_ONLY, skipOpening } from "./battlePage.ts";
+import { chips, DRAWN, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening } from "./battlePage.ts";
 import { expectDragToTakeNothing } from "./dragging.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { listenTo, PERSONS_BROWSER, UNHEARD } from "./listener.ts";
@@ -16,10 +16,12 @@ const SEED = "seed=3";
 /** How many fighters a side the page opens with, and the next size it offers. */
 const OPENING_BAND = 14;
 const BIGGER_BAND = 20;
+/** How many places it offers. */
+const PLACES = 7;
 const PHONE = { width: 412, height: 839 };
 const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
 /** What a player must be able to see and tap at once, whatever the screen. */
-const CONTROLS = [".battle-look-slot button", ".options-toggle", ".battle-bar .button-onward", ".band-sizes", ".moods", ".place-picker button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first"];
+const CONTROLS = [".battle-look-slot button", ".options-toggle", ".battle-bar > .button:last-of-type", ".band-sizes", ".moods", ".place-picker button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first"];
 /** How far a fighter near the middle of the screen may move, in pixels, when 3D gives way to flat pixels: 3D draws near things larger, those don't. */
 const PERSPECTIVE = 40;
 /** The same for pixels with perspective, which show what 3D does, but in art pixels, 3 wide. */
@@ -29,9 +31,12 @@ const DRAG = 250;
 /** How much more of one of red, green and blue than of the others makes a pixel clearly that colour, from 0 to 255; and at least how many pixels of the small board turn green once the free hexes are lit. */
 const CLEARLY = 25;
 const LIT_GROUND = 20_000;
-/** How many times as red as green and as blue a closed hex is at least when lit, which the brown ground and the yellow zone never are, and pixels that must turn so. */
+/** How many times as red as green and as blue a closed hex is at least when lit, which neither the brown ground nor the yellow light at the band's feet ever is, and pixels that must turn so. */
 const LIT_RED = 2.5;
 const LIT_CLOSED = 1_000;
+/** A box drawn round the first of the band and whoever stands beside them, from the tag over their head, and how far ahead of it they are sent, in pixels. */
+const BOX = { aside: 200, above: 20, below: 160 };
+const AHEAD = 180;
 /** A window with few pixels to draw, and the part of it where only the board shows. */
 const SMALL_WINDOW = { width: 960, height: 540 };
 const SMALL_BOARD = { x: 290, y: 120, width: 670, height: 330 };
@@ -42,8 +47,6 @@ const TITLE_LANDED = 8;
 const MEASURED = { timeout: 15_000 };
 
 test.describe.configure({ timeout: 300_000 });
-
-const chips = (page: Page, standing: string) => page.locator(`.tactics-chip.standing-${standing}`);
 
 async function openTrial(page: Page, options = ""): Promise<Locator> {
   await page.goto(`/trial?${SEED}${options}`);
@@ -63,10 +66,9 @@ async function clashes(page: Page): Promise<readonly string[]> {
   return [...cutOff, ...over];
 }
 
-/** Sets the band down, each row from its middle, and chooses the first, who stands near the middle of the screen: gives the tag over its head. */
+/** Picks the first of the band alone, who comes in at its middle, near the middle of the screen: gives the tag over their head. */
 async function tagOfMiddle(page: Page): Promise<Locator> {
-  await page.getByRole("button", { name: "Set the rest down" }).click();
-  await chips(page, "placed").first().click();
+  await chips(page, "waiting").first().click();
   const tag = page.getByTestId("fighter-tag");
   await expect(tag).toBeVisible();
   return tag;
@@ -114,13 +116,11 @@ test("the trial battle opens in ordinary 3D with its frame rate shown, is fought
   const battle = await openTrial(page);
   await expect(page.getByRole("button", { name: /^Look/ })).toContainText("3D");
   await expect(page.getByTestId("frame-rate")).toContainText("FPS");
-  await expect(chips(page, "toPlace")).toHaveCount(OPENING_BAND);
+  await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND);
   await expect.poll(() => clashes(page)).toEqual([]);
   await expect(page).toHaveScreenshot("trial-desktop.png", LAYOUT_ONLY);
 
-  await page.getByRole("button", { name: "Set the rest down" }).click();
-  await expect(chips(page, "placed")).toHaveCount(OPENING_BAND);
-  await page.getByRole("button", { name: "Start the battle" }).click();
+  await meetTheEnemy(page);
   await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
   await chips(page, "ready").first().click();
   await page.getByRole("button", { name: "End activation" }).click();
@@ -129,8 +129,8 @@ test("the trial battle opens in ordinary 3D with its frame rate shown, is fought
 
   await page.getByRole("button", { name: "Retreat" }).click();
   await page.getByTestId("banner").getByRole("button", { name: "Fight again" }).click();
-  await expect(battle).toHaveAttribute("data-phase", "deployment", DRAWN);
-  await expect(chips(page, "toPlace")).toHaveCount(OPENING_BAND);
+  await expect(battle).toHaveAttribute("data-phase", "walking", DRAWN);
+  await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND);
 });
 
 test.describe("frame by frame, on a clock of its own", () => {
@@ -156,32 +156,29 @@ test.describe("frame by frame, on a clock of its own", () => {
       return page.getByTestId("hex-battle").getAttribute(part);
     }, { ...DRAWN, intervals: [FRAME_MS] }).toBe(stage);
 
-  test("a battle opens with a splash over the whole field, then over the deployment, and then hands the board over", async ({ page }) => {
+  test("a battle opens with the place's name over the whole field, then flies down to the band, and hands the board over", async ({ page }) => {
     const battle = await openFrozen(page);
-    const title = (name: string) => page.locator(`[data-title="${name}"]`);
+    const place = page.locator('[data-title="place"]');
 
     await expect(page.locator(".trial-choices")).toBeHidden();
-    await playedTo(page, "data-opening", "battle");
+    await playedTo(page, "data-opening", "field");
     await expect(battle).toHaveAttribute("data-state", "ready");
     await playOn(page, TITLE_LANDED);
-    await expect(title("battle")).toHaveCSS("opacity", "1");
-    await expectPicturesShown(page.locator(".splash-lettering img"));
-    await expect(page.getByTestId("battle-opening").getByText("Battle begins", { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(place).toHaveCSS("opacity", "1");
+    await expect(place).toContainText("Cottages");
+    await expect(place.getByRole("heading")).toBeInViewport({ ratio: 1 });
     await expectOwnFonts(page, "a battle's opening");
-    await expect(page).toHaveScreenshot("opening-battle.png", LAYOUT_ONLY);
+    await expect(page).toHaveScreenshot("opening-field.png", LAYOUT_ONLY);
 
-    await playedTo(page, "data-opening", "deployment");
-    await playOn(page, TITLE_LANDED);
-    await expect(title("battle")).toHaveCSS("opacity", "0");
-    await expect(page.getByTestId("battle-opening").getByText("Deployment", { exact: true })).toBeInViewport({ ratio: 1 });
-    await expect(page).toHaveScreenshot("opening-deployment.png", LAYOUT_ONLY);
+    await playedTo(page, "data-opening", "landing");
+    // The name stays up as the camera comes down.
+    await expect(place).toBeVisible();
 
     await playedTo(page, "data-opening", "over");
     await playOn(page, TITLE_LANDED);
     await expect(page.getByTestId("battle-opening")).toHaveCount(0);
     await expect(page.locator(".trial-choices")).toBeVisible();
-    await page.getByRole("button", { name: "Set the rest down" }).click();
-    await expect(chips(page, "placed")).toHaveCount(OPENING_BAND);
+    await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND);
   });
 
   test("a battle ends with a splash that says how, before it can be left, and the field goes dark as it is", async ({ page }) => {
@@ -189,14 +186,12 @@ test.describe("frame by frame, on a clock of its own", () => {
     await page.keyboard.press("Escape");
     await playedTo(page, "data-opening", "over");
     await playOn(page, TITLE_LANDED);
-    await page.getByRole("button", { name: "Set the rest down" }).click();
-    await page.getByRole("button", { name: "Start the battle" }).click();
     await page.getByRole("button", { name: "Retreat" }).click();
 
     await expect(battle).toHaveAttribute("data-ending", "title");
     const leave = page.getByRole("button", { name: "Fight again" });
     await expect(leave).toBeHidden();
-    await expect(page.getByRole("button", { name: "Set the rest down" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Pause" })).toBeHidden();
     await playedTo(page, "data-ending", "told");
     await expectPicturesShown(page.locator(".splash-lettering img"));
     await expectOnScreen(page, page.getByTestId("battle-ending").getByText("Defeat", { exact: true }));
@@ -216,23 +211,21 @@ test.describe("frame by frame, on a clock of its own", () => {
 test("a click skips a battle's opening", async ({ page }) => {
   await page.goto(`/trial?${SEED}`);
   const battle = page.getByTestId("hex-battle");
-  await expect(battle).toHaveAttribute("data-opening", "battle", DRAWN);
+  await expect(battle).toHaveAttribute("data-opening", "field", DRAWN);
   await page.getByTestId("battle-opening").click();
   await expect(battle).toHaveAttribute("data-opening", "over", DRAWN);
-  await expect(page.getByRole("button", { name: "Set the rest down" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
 });
 
 test.describe("in a person's browser", () => {
   test.use(PERSONS_BROWSER);
 
-  test("a battle is heard: its music, its fighters set down and its start, as loud as the options in its bar say", async ({ page }) => {
+  test("a battle is heard: its music, an order given and how a fight begins, as loud as the options in its bar say", async ({ page }) => {
     const listener = await listenTo(page, { asPerson: true });
     await openTrial(page, "&mood=bright");
-    await page.getByRole("button", { name: "Set the rest down" }).click();
-    await page.getByRole("button", { name: "Start the battle" }).click();
-    await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
+    await meetTheEnemy(page);
     const kinds = () => [...listener.files].map((file) => file.replace(/-\d+$/, ""));
-    await expect.poll(kinds, DRAWN).toEqual(expect.arrayContaining(["ambience-wind", "click", "deploy", "war-cry"]));
+    await expect.poll(kinds, DRAWN).toEqual(expect.arrayContaining(["ambience-wind", "click", "order", "war-cry"]));
     expect(kinds().filter((kind) => kind.startsWith("music-battle"))).toHaveLength(1);
     await expect.poll(() => listener.loudness(), DRAWN).toBeGreaterThan(UNHEARD);
 
@@ -247,12 +240,48 @@ test.describe("in a person's browser", () => {
   });
 });
 
+test("in open country the band is walked about before anybody is met: by ones, by several and by all, and a pause stops them", async ({ page }) => {
+  const battle = await openTrial(page, "&place=open-country&mood=bright");
+  await expect(page.getByRole("button", { name: /^Place/ })).toContainText("Open country");
+  await expect(picked(page)).toHaveCount(OPENING_BAND);
+  await expect(page.getByRole("button", { name: "Pick all" })).toBeDisabled();
+
+  // One, then one more, then those in a box drawn round some of them, then all.
+  const tag = await whereItStops(page, await tagOfMiddle(page));
+  await expect(picked(page)).toHaveCount(1);
+  await page.locator(".tactics-chip").nth(1).click({ modifiers: ["Shift"] });
+  await expect(picked(page)).toHaveCount(2);
+  await page.keyboard.down("Shift");
+  await page.mouse.move(tag.x - BOX.aside, tag.y - BOX.above);
+  await page.mouse.down();
+  await page.mouse.move(tag.x + BOX.aside, tag.y + BOX.below, { steps: 5 });
+  await expect(page.getByTestId("pick-box")).toBeVisible();
+  await page.mouse.up();
+  await page.keyboard.up("Shift");
+  await expect(page.getByTestId("pick-box")).toBeHidden();
+  const boxed = await picked(page).count();
+  expect(boxed).toBeGreaterThan(1);
+  expect(boxed).toBeLessThan(OPENING_BAND);
+
+  // Paused, only they are sent off, and nobody sets out before time goes on.
+  await page.getByRole("button", { name: "Pause" }).click();
+  await expect(page.getByTestId("turn")).toHaveText("Paused");
+  await page.mouse.click(tag.x, tag.y - AHEAD);
+  await expect(chips(page, "underWay")).toHaveCount(boxed);
+  await page.locator(".tactics-chip").first().click();
+  expect(apart(await whereItStops(page, page.getByTestId("fighter-tag")), tag)).toBeLessThanOrEqual(1);
+  await page.getByRole("button", { name: "Go on" }).click();
+  await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND, ENEMY_TURN);
+  await expect(battle).toHaveAttribute("data-phase", "walking");
+  await expect(page.getByTestId("enemies")).toHaveText("No enemy in sight");
+});
+
 test("a bigger battle is chosen from the page", async ({ page }) => {
   await openTrial(page);
   await page.getByRole("link", { name: String(BIGGER_BAND) }).click();
   await expect(page).toHaveURL(new RegExp(`fighters=${BIGGER_BAND}`));
   await skipOpening(page);
-  await expect(chips(page, "toPlace")).toHaveCount(BIGGER_BAND);
+  await expect(chips(page, "waiting")).toHaveCount(BIGGER_BAND);
   await expect(page.getByRole("link", { name: String(BIGGER_BAND) })).toHaveAttribute("aria-current", "page");
 });
 
@@ -263,14 +292,14 @@ test("another place is chosen from pictures of them, keeping the bands' size", a
   await places.click();
   const tray = page.getByRole("group", { name: "Places" });
   const cards = tray.getByRole("link");
-  await expect(cards).toHaveCount(6);
+  await expect(cards).toHaveCount(PLACES);
   await expect(cards.filter({ hasText: "Cottages" })).toHaveAttribute("aria-current", "page");
   await expectPicturesShown(cards.locator("img"));
   await cards.filter({ hasText: "Market square" }).click();
   await expect(page).toHaveURL(/place=market-square/);
   await skipOpening(page);
   await expect(places).toContainText("Market square");
-  await expect(chips(page, "toPlace")).toHaveCount(BIGGER_BAND);
+  await expect(chips(page, "waiting")).toHaveCount(BIGGER_BAND);
 });
 
 test("every look opens on the same view", async ({ page }) => {
@@ -345,12 +374,12 @@ test("the battlefield turns bright and grimdark again while the battle and the c
     await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
     await expect(mood(name)).toHaveAttribute("aria-pressed", "true");
     await expect(page).toHaveURL(new RegExp(`mood=${folder}`));
-    await expect(chips(page, "placed")).toHaveCount(OPENING_BAND);
+    await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND);
     expect(apart(await middleOf(tag), moved), name).toBeLessThanOrEqual(1);
     // The other places are shown as they would look.
     await page.getByRole("button", { name: /^Place/ }).click();
     const pictures = page.getByRole("group", { name: "Places" }).locator(`img[src*="/${folder}/"]`);
-    await expect(pictures).toHaveCount(6);
+    await expect(pictures).toHaveCount(PLACES);
     await expectPicturesShown(pictures);
     await page.getByRole("button", { name: /^Place/ }).click();
   }
@@ -372,8 +401,8 @@ test.describe("in a small window, which is drawn faster", () => {
   test("holding left Alt shows where one can walk and what is closed, for as long as it is held", async ({ page }) => {
     await openTrial(page);
     // The last click was on a button: the key works all the same.
-    await page.getByRole("button", { name: "Set the rest down" }).click();
-    await expect(chips(page, "placed")).toHaveCount(OPENING_BAND);
+    await page.getByRole("button", { name: "Pause" }).click();
+    await expect(page.getByRole("button", { name: "Go on" })).toBeVisible();
     const before = await groundLit(page);
     await page.keyboard.down("AltLeft");
     const held = await groundLit(page);
@@ -396,7 +425,7 @@ test("a battlefield left bright opens bright the next time", async ({ page }) =>
 test.describe("on a phone", () => {
   test.use({ viewport: PHONE, hasTouch: true });
 
-  test("everything fits either way up, and a finger sets fighters down and fights", async ({ page }) => {
+  test("everything fits either way up, and a finger sends the band off and fights", async ({ page }) => {
     await openTrial(page);
     await expect(page.getByTestId("frame-rate")).toContainText("FPS", DRAWN);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(PHONE.width);
@@ -415,10 +444,9 @@ test.describe("on a phone", () => {
     for (const name of await looks.locator(".look-card-name").all()) expect(await name.evaluate((shown) => shown.scrollWidth <= shown.clientWidth)).toBe(true);
     await page.getByRole("button", { name: /^Look/ }).tap();
 
-    await page.getByTestId("battlefield").tap({ position: { x: PHONE.width / 2, y: PHONE.height * 0.53 } });
-    await expect(chips(page, "placed")).toHaveCount(1);
-    await page.getByRole("button", { name: "Set the rest down" }).tap();
-    await page.getByRole("button", { name: "Start the battle" }).tap();
+    await page.getByTestId("battlefield").tap({ position: { x: PHONE.width / 2, y: PHONE.height * 0.35 } });
+    await expect(chips(page, "underWay").first()).toBeVisible();
+    await meetTheEnemy(page);
     await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
     await chips(page, "ready").first().tap();
     await expect(chips(page, "acting")).toHaveCount(1);
@@ -426,7 +454,7 @@ test.describe("on a phone", () => {
 
     await page.setViewportSize(PHONE_ON_ITS_SIDE);
     await expect.poll(() => clashes(page)).toEqual([]);
-    await expect(page).toHaveScreenshot("trial-phone-on-its-side.png", LAYOUT_ONLY);
+    await expect(page).toHaveScreenshot("trial-phone-on-its-side.png", FIGHT_LAYOUT_ONLY);
     for (const [name, tray] of [[/^Place/, "Places"], [/^Look/, "Looks"]] as const) {
       await page.getByRole("button", { name }).tap();
       await expectOnScreen(page, page.getByRole("group", { name: tray }));

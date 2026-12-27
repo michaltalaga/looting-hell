@@ -48,6 +48,8 @@ export interface Gathering {
   readonly seats: readonly Seat[];
   /** Where the wounded lie while the camp has no healer. */
   readonly beds: readonly Standing[];
+  /** Where more of them lie once those beds, or the healer's, are full. */
+  readonly moreBeds: readonly Standing[];
   /** Those of the villagers who are about whatever was built: some can always lend a hand. */
   readonly villagers: readonly VillagerPlace[];
   /** Where somebody new would come in. */

@@ -69,8 +69,17 @@ const KEPT_TOGETHER = 4;
 const ONE_IN = 2;
 /** Where somebody looking after the wounded kneels: beside the middle of a bed, facing it. */
 const AT_BEDSIDE: Beside = { x: 0.95, out: 0.35, turn: -90 };
-/** How far apart further people stand once every seat is taken, in metres, and how many to a row. */
-const OVERFLOW = { apart: 1.3, perRow: 8, front: -6.8 } as const;
+/** Rows in front of all the rest, for a band larger than its gathering place was laid out for: how far apart they stand in a row, how far the rows, and how far before the camp's middle the first one is, in metres. */
+interface Rows {
+  readonly apart: number;
+  readonly perRow: number;
+  readonly deep: number;
+  readonly front: number;
+}
+/** Further people, once every seat is taken. */
+const STANDING: Rows = { apart: 1.3, perRow: 8, deep: 1.3, front: -6.8 };
+/** Further beds, once every one is taken: two bearers bring a stretcher in from a bed's foot, and one of them goes on past its head. */
+const LYING: Rows = { apart: 2.4, perRow: 5, deep: 4.7, front: -10.6 };
 
 /**
  * Gives each of the band something to do that fits how they are: the wounded lie at the healer's, or at the
@@ -140,10 +149,11 @@ function bedsFor(lying: readonly number[], gathering: Gathering, places: readonl
   return [...new Set([...ready, ...lying])].toSorted((one, other) => one - other).map((nth) => bedAt(nth, gathering, places));
 }
 
-/** Where a bed stands: the healer's own come first, then those where the band gathers. */
-function bedAt(nth: number, gathering: Gathering, places: readonly LivelyPlace[]): Standing {
-  const known = [...healersBeds(places), ...gathering.beds];
-  return known[nth] ?? inOverflow(nth - known.length);
+/** Where a bed stands: at the healer's, or where the band gathers while there is none, and then wherever there is room for more. */
+function bedAt(nth: number, { beds, moreBeds }: Gathering, places: readonly LivelyPlace[]): Standing {
+  const healers = healersBeds(places);
+  const known = [...(healers.length > 0 ? healers : beds), ...moreBeds];
+  return known[nth] ?? inRows(nth - known.length, LYING);
 }
 
 function healersBeds(places: readonly LivelyPlace[]): readonly Standing[] {
@@ -202,7 +212,7 @@ function seated(fighters: readonly CampFighter[], gathering: Gathering, before: 
     const nth = taken.get(fighter.id) ?? 0;
     const spot = { of: SEAT, nth };
     const seat = gathering.seats[nth];
-    if (!seat) return placed(fighter, inOverflow(nth - gathering.seats.length), "stand", spot);
+    if (!seat) return placed(fighter, inRows(nth - gathering.seats.length, STANDING), "stand", spot);
     const inCompany = seats.some((other) => other !== seat && other?.group === seat.group);
     return placed(fighter, facingGroup(seat, gathering.groups), inCompany ? seat.doing : seat.alone, spot);
   });
@@ -220,9 +230,8 @@ function placed(fighter: CampFighter, at: Standing, doing: Doing, spot: Spot): F
 
 const ON_THEIR_FEET: ReadonlySet<Doing> = new Set(["stand", "talk", "nod", "drink", "lean", "forge", "hammer", "drill"]);
 
-/** Places in front of all the rest, for a band larger than its gathering place was laid out for. */
-function inOverflow(index: number): Standing {
-  const across = index % OVERFLOW.perRow;
-  const row = Math.floor(index / OVERFLOW.perRow);
-  return { x: (across - (OVERFLOW.perRow - 1) / 2) * OVERFLOW.apart + (row % 2) * (OVERFLOW.apart / 2), z: OVERFLOW.front - row * OVERFLOW.apart, turn: 0 };
+function inRows(index: number, { apart, perRow, deep, front }: Rows): Standing {
+  const across = index % perRow;
+  const row = Math.floor(index / perRow);
+  return { x: (across - (perRow - 1) / 2) * apart + (row % 2) * (apart / 2), z: front - row * deep, turn: 0 };
 }

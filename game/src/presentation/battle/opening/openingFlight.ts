@@ -3,7 +3,7 @@ import type { Sight } from "../boardSight";
 import { mostHigh } from "../boardSight";
 import { sweep } from "../splash/sweep";
 import { wholeBoard } from "../tactics/openingView";
-import { BATTLE_SECONDS, DEPLOYMENT_SECONDS } from "./openingTimeline";
+import { FIELD_SECONDS, LANDING_SECONDS } from "./openingTimeline";
 
 const QUARTER_TURN = Math.PI / 2;
 /** How steeply the camera looks down on the whole field: low, so that its houses and trees stand up against hell. */
@@ -13,7 +13,7 @@ const DRIFT = 0.3;
 const NEARING = 0.1;
 
 /** When the camera has landed, in seconds since the opening began. */
-export const LANDED = BATTLE_SECONDS + DEPLOYMENT_SECONDS;
+export const LANDED = FIELD_SECONDS + LANDING_SECONDS;
 
 /** Where the camera is at each moment of a battle's opening, in seconds since it began. */
 export type OpeningFlight = (seconds: number) => Sight;
@@ -28,14 +28,14 @@ export function flightOver(board: Board, landing: Sight, aspect: number): Openin
   const side: Sight = { aim: { x: board.width - nearDepth, z: board.depth / 2 }, yaw: -QUARTER_TURN, pitch: PITCH, metresHigh: Math.min(metresHigh, mostHigh(board) / (1 + NEARING)) };
   // The drift goes on under the sweep, so the camera never stops between the two.
   const drifting = (seconds: number): Sight => {
-    const left = 1 - seconds / BATTLE_SECONDS;
+    const left = 1 - seconds / FIELD_SECONDS;
     return { ...side, yaw: side.yaw - DRIFT * left, metresHigh: side.metresHigh * (1 + NEARING * left) };
   };
-  return (seconds) => (seconds < LANDED ? sweep(drifting(seconds), landing, (seconds - BATTLE_SECONDS) / DEPLOYMENT_SECONDS) : landing);
+  return (seconds) => (seconds < LANDED ? sweep(drifting(seconds), landing, (seconds - FIELD_SECONDS) / LANDING_SECONDS) : landing);
 }
 
 /** The same without moving, for a player who asked for less motion: the whole field, then a cut to the landing. */
 export function cutOver(board: Board, landing: Sight, aspect: number): OpeningFlight {
-  const whole = flightOver(board, landing, aspect)(BATTLE_SECONDS);
-  return (seconds) => (seconds < BATTLE_SECONDS ? whole : landing);
+  const whole = flightOver(board, landing, aspect)(FIELD_SECONDS);
+  return (seconds) => (seconds < FIELD_SECONDS ? whole : landing);
 }

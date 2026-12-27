@@ -50,7 +50,7 @@ export class BattleSounds {
     const { battle, terrain, props } = this.heard;
     this.player.music([]);
     this.player.surround(surroundingsOf(this.theme, terrain, battle.shown.board, props));
-    this.player.prepare(["deploy", "round-drum", "war-cry", "refusal", "fall", this.theme.steps[terrain.soil]]);
+    this.player.prepare(["order", "round-drum", "war-cry", "refusal", "fall", this.theme.steps[terrain.soil]]);
     const stopListening = battle.listen((event) => this.hear(event));
     return () => {
       stopListening();
@@ -76,10 +76,10 @@ export class BattleSounds {
 
   private hear(event: TacticalSessionEvent): void {
     switch (event.type) {
-      case "deployed":
-        this.player.play("deploy");
+      case "sent":
+        this.player.play("order");
         break;
-      case "battleStarted":
+      case "fightBegan":
         this.player.play("war-cry");
         break;
       case "roundStarted":

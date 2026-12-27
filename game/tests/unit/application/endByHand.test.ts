@@ -7,6 +7,7 @@ import { isStanding } from "../../../src/domain/battle/battleState";
 import type { BattleReport } from "../../../src/domain/contracts/battleReport";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { context, mustered, run } from "../support/fixtures";
+import { meet } from "../support/playedBattle";
 
 const PLAYER = "south";
 const ctx = context();
@@ -24,10 +25,7 @@ function open({ allowed = true } = {}) {
   const pick = (fighterId: string, fateId: string) => battle.handle({ type: "pickFate", fighterId, fateId });
   const fateOf = (fighterId: string) => model().fates.find((fate) => fate.fighterId === fighterId) ?? expect.fail("No such fighter");
   const lit = (fighterId: string) => fateOf(fighterId).choices.filter(({ isOn }) => isOn).map(({ label }) => label);
-  const fightOn = () => {
-    battle.handle({ type: "placeRest" });
-    battle.handle({ type: "startBattle" });
-  };
+  const fightOn = () => meet(battle);
   /** Strikes a fighter down, as a blow would. */
   const fell = (id: string) => {
     const session = battle["deps"].session;
@@ -51,7 +49,7 @@ describe("a battle ended by hand", () => {
     expect(player.last().endByHand).toBeNull();
     player.battle.handle({ type: "pickOutcome", won: true });
     player.battle.handle({ type: "endByHand" });
-    expect(player.battle.state.phase).toBe("deployment");
+    expect(player.battle.state.phase).toBe("walking");
     const maker = open();
     expect(maker.model().fates.map(({ fighterId }) => fighterId)).toEqual(roster.fighters.map(({ id }) => id));
     maker.battle.handle({ type: "endByHand" });
@@ -71,7 +69,7 @@ describe("a battle ended by hand", () => {
     expect(lit(leader)).toEqual(["Dead"]);
   });
 
-  it("is won with the enemy all down, before anybody was even set down, each of one's own as picked", () => {
+  it("is won with the enemy all down, before the two sides even met, each of one's own as picked", () => {
     const { battle, pick, reported } = open();
     pick(leader, "dead");
     pick(second, "lost-eye");

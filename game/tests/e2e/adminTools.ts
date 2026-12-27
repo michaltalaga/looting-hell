@@ -18,7 +18,7 @@ export async function expectOverLayout(screen: Locator): Promise<number> {
     const given = whereTheyStand();
     // What is in the camp itself lies under the whole HUD, whoever plays.
     const says = (element: Element) => [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
-    const uncovered = others.filter((element) => (element.matches("button") || says(element)) && element.checkVisibility() && !element.closest('[data-testid="camp-scene"]'));
+    const uncovered = others.filter((element) => (element.matches("button") || says(element)) && element.checkVisibility({ visibilityProperty: true }) && !element.closest('[data-testid="camp-scene"]'));
     const meet = (one: DOMRect, other: DOMRect) => one.left < other.right && other.left < one.right && one.top < other.bottom && other.top < one.bottom;
     const covered = uncovered.filter((element) => tools.some((tool) => meet(tool.getBoundingClientRect(), element.getBoundingClientRect())));
     for (const place of places) place.style.display = "none";

@@ -5,7 +5,6 @@ import { previewMuster } from "../../../../src/application/queries";
 import type { ComposedTactics, TacticsHost } from "../../../../src/composition/composeTactics";
 import { composeTactics } from "../../../../src/composition/composeTactics";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
-import { isStanding } from "../../../../src/domain/battle/battleState";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { BattleReport } from "../../../../src/domain/contracts/battleReport";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
@@ -22,7 +21,7 @@ import { GridBattleStage } from "../../../../src/presentation/battle/babylon/gri
 import { TacticsScreen } from "../../../../src/presentation/battle/tactics/tacticsScreen";
 import { tinyFigure } from "../../admin/stage/tinyModels";
 import { context, mustered } from "../../support/fixtures";
-import { repeatUntil } from "../../support/repeatUntil";
+import { begin, meet } from "../../support/playedBattle";
 
 /** Every body is the tiny figure; nothing else has a model, so props are stand-ins. */
 const modelUrl: ModelUrl = (collection, id) => (collection === "bodies" ? modelPath(collection, id) : null);
@@ -71,13 +70,43 @@ const button = (name: string) => [...root.querySelectorAll("button")].find((cand
 const canvas = () => root.querySelector("canvas") as HTMLCanvasElement;
 const text = (testId: string) => root.querySelector(`[data-testid="${testId}"]`)?.textContent;
 
-function click(x: number, y: number): void {
+function click(x: number, y: number, shiftKey = false): void {
   for (const type of ["pointerdown", "pointerup"]) {
-    const event = new PointerEvent(type, { bubbles: true, button: 0, isPrimary: true });
+    const event = new PointerEvent(type, { bubbles: true, button: 0, isPrimary: true, shiftKey });
     Object.defineProperty(event, "offsetX", { value: x });
     Object.defineProperty(event, "offsetY", { value: y });
     canvas().dispatchEvent(event);
   }
+}
+
+/** A spot on the canvas, in pixels. */
+interface CanvasSpot {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Draws a box from one spot of the canvas to another, Shift held. */
+function drawBox(from: CanvasSpot, to: CanvasSpot): void {
+  const send = (type: string, { x, y }: CanvasSpot, on: EventTarget) => on.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y, shiftKey: true }));
+  send("pointerdown", from, canvas());
+  send("pointermove", to, window);
+  send("pointerup", to, window);
+}
+
+const own = () => tactics.battle.state.battle.fighters.filter(({ sideId }) => sideId === tactics.battle.sideId);
+/** The ids of those whose lines say that they are picked. */
+const picked = () => [...root.querySelectorAll('.tactics-chip[aria-pressed="true"]')].map((chip) => chip.getAttribute("data-fighter"));
+const chipOf = ({ id }: Pick<BattleFighter, "id">) => root.querySelector(`.tactics-chip[data-fighter="${id}"]`) as HTMLButtonElement;
+
+/** Where a fighter's middle is on the canvas. */
+const chestOf = (fighter: BattleFighter) => screen.stage.screenSpots([fighter], WIDTH, HEIGHT, "chest")[0] as CanvasSpot;
+
+/** A hex a few steps ahead of the band, where nobody stands. */
+function freeSpot(): Point {
+  const [first] = own() as [BattleFighter];
+  const away = ({ x, z }: Point) => Math.hypot(x - first.at.x, z - first.at.z);
+  const ahead = tactics.space.cells.filter((cell) => cell.z > first.at.z + 2 && tactics.space.isOpen(cell));
+  return ahead.toSorted((a, b) => away(a) - away(b))[0] as Point;
 }
 
 /** Where the hex holding a spot on the board is on the canvas: below the spot's head height, where the ground there shows. */
@@ -110,26 +139,95 @@ async function untilReady(): Promise<void> {
 }
 
 describe("the hex battle's screen", () => {
-  it("opens on deployment: the round, the player's band to set down, and the actions of the moment", async () => {
-    expect(root.querySelector(".tactics")?.getAttribute("data-phase")).toBe("deployment");
-    expect(text("round")).toBe("Deployment");
-    expect(root.querySelectorAll(".tactics-chip")).toHaveLength(tactics.battle.state.reserve.length);
-    expect(button("Start the battle").disabled).toBe(true);
-    expect(text("hint")).toContain("lit hex");
+  it("opens with the band walking about unnoticed: everybody picked, no hexes drawn, and what a click does", async () => {
+    expect(root.querySelector(".tactics")?.getAttribute("data-phase")).toBe("walking");
+    expect(text("round")).toBe("Unnoticed");
+    expect(picked()).toHaveLength(own().length);
+    expect(button("Pick all").disabled).toBe(true);
+    expect(text("hint")).toContain("Click where");
+    const drawn = vi.spyOn(screen.stage, "drawCells");
+    screen.frame(0.016);
+    expect(drawn.mock.lastCall?.[1]).toMatchObject({ hasLines: false, walks: [], targets: [], acting: null });
     await untilReady();
   });
 
-  it("sets a fighter down where the board is clicked, and picks fighters from the panel", async () => {
+  it("sends whoever is picked where the board is clicked, each marked where they are bound", async () => {
     await untilReady();
-    const reserve = tactics.battle.state.reserve.length;
-    const spot = onScreen(tactics.battle.highlights.zone[0] as Point);
-    click(spot.x, spot.y);
-    expect(tactics.battle.state.reserve).toHaveLength(reserve - 1);
-    const placed = tactics.battle.state.battle.fighters.find((fighter) => fighter.sideId === "south") as { id: string };
-    (root.querySelector(`.tactics-chip[data-fighter="${placed.id}"]`) as HTMLButtonElement).click();
-    expect([...tactics.battle.selection]).toEqual([placed.id]);
+    const [first, second, ...rest] = own() as [BattleFighter, BattleFighter, ...BattleFighter[]];
+    chipOf(first).click();
+    expect(picked()).toEqual([first.id]);
     screen.frame(0.016);
     expect(root.querySelectorAll('[data-testid="fighter-tag"]')).toHaveLength(1);
+    chipOf(second).dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }));
+    expect(picked()).toEqual([first.id, second.id]);
+    const spot = onScreen(freeSpot());
+    click(spot.x, spot.y);
+    const walking = () => own().filter(({ route }) => route.length > 0).map(({ id }) => id);
+    expect(walking()).toEqual([first.id, second.id]);
+    expect(rest.every(({ id }) => chipOf({ id }).querySelector(".chip-doing")?.textContent === "Waits")).toBe(true);
+    const drawn = vi.spyOn(screen.stage, "draw");
+    screen.frame(0.016);
+    expect(drawn.mock.lastCall?.[0].bound).toHaveLength(2);
+  });
+
+  it("picks everybody in a box drawn with Shift held, and one on the board by a click, others beside them with Shift", async () => {
+    await untilReady();
+    const [first, second] = own() as [BattleFighter, BattleFighter];
+    const [chest, other] = [chestOf(first), chestOf(second)];
+    click(chest.x, chest.y);
+    expect(picked()).toEqual([first.id]);
+    click(other.x, other.y, true);
+    expect(picked()).toEqual([first.id, second.id]);
+    drawBox({ x: chest.x - 2, y: chest.y - 2 }, { x: chest.x + 8, y: chest.y + 2 });
+    expect(picked()).toContain(first.id);
+    expect(picked().length).toBeLessThan(own().length);
+    drawBox({ x: 0, y: 0 }, { x: WIDTH, y: HEIGHT });
+    expect(picked()).toHaveLength(own().length);
+  });
+
+  it("draws no box in a fight, where a drag with Shift moves the view as any other", async () => {
+    begin(tactics.battle);
+    await untilReady();
+    const moved = vi.spyOn(screen.stage, "lookFrom");
+    const picks = vi.spyOn(tactics.battle, "handle");
+    drawBox({ x: 100, y: 100 }, { x: 300, y: 300 });
+    expect(moved).toHaveBeenCalled();
+    expect(picks).not.toHaveBeenCalled();
+  });
+
+  it("stops time by Space while the band walks, takes orders meanwhile, and has it go on by the button", async () => {
+    await untilReady();
+    canvas().dispatchEvent(new KeyboardEvent("keydown", { code: "Space", bubbles: true }));
+    expect(text("turn")).toBe("Paused");
+    const before = own().map(({ at }) => at);
+    const spot = onScreen(freeSpot());
+    click(spot.x, spot.y);
+    screen.frame(0.1);
+    expect(own().some(({ route }) => route.length > 0)).toBe(true);
+    expect(own().map(({ at }) => at)).toEqual(before);
+    button("Go on").click();
+    screen.frame(0.1);
+    expect(own().map(({ at }) => at)).not.toEqual(before);
+  });
+
+  it("slams down a sign as the two sides meet, over hexes drawn from then on, and takes it down as the battle is won or gone back in", () => {
+    const heard: string[] = [];
+    close();
+    open({ goesBack: true });
+    screen.openWith({ place: "", random: new SeededRandom(1), frames: { next: () => {} }, still: false, announce: ({ type }) => heard.push(type) });
+    const isUp = () => root.querySelector('[data-testid="fight-sign"]')?.classList.contains("up");
+    expect(isUp()).toBe(false);
+    meet(tactics.battle);
+    expect(isUp()).toBe(true);
+    expect(heard).toEqual(["fightBegins"]);
+    expect(text("round")).toBe("Round 1");
+    expect(text("news-line")).not.toBe("");
+    const drawn = vi.spyOn(screen.stage, "drawCells");
+    screen.frame(0.016);
+    expect(drawn.mock.lastCall?.[1].hasLines).toBe(true);
+    root.querySelector<HTMLButtonElement>('.history-tray button[aria-label="Go back: As your band came in"]')?.click();
+    expect(isUp()).toBe(false);
+    expect(text("round")).toBe("Unnoticed");
   });
 
   it("has everybody made ready from the start, enemies too, so that whoever comes on the board is there at once, in any look", async () => {
@@ -146,24 +244,21 @@ describe("the hex battle's screen", () => {
     screen.offerLooks(LOOKS, () => {});
     (root.querySelector(".tray-button") as HTMLButtonElement).click();
     (root.querySelector('[data-look="other"]') as HTMLButtonElement).click();
-    const { reserve, battle: { fighters } } = tactics.battle.state;
-    const bodies = new Set([...reserve, ...fighters].map((fighter) => screen["figureOf"](fighter)?.body));
+    const bodies = new Set(tactics.battle.state.battle.fighters.map((fighter) => screen["figureOf"](fighter)?.body));
     expect(new Set(expected.mock.lastCall?.[0].map(({ body }) => body))).toEqual(bodies);
     expected.mockRestore();
     screen.frame(0.016);
     expect(isExpecting()).toBe(true);
     await untilNobodyIsExpected();
-    button("Set the rest down").click();
+    begin(tactics.battle);
     screen.frame(0.016);
     expect(root.querySelector(".tactics")?.getAttribute("data-state")).toBe("ready");
   });
 
-  it("starts the battle, ends an activation by key, and leaves by the banner once the player retreats", () => {
-    button("Set the rest down").click();
-    button("Start the battle").click();
-    expect(text("round")).toBe("Round 1");
+  it("ends an activation by key once a fight has begun, and leaves by the banner once the player retreats", () => {
+    begin(tactics.battle);
     expect(text("turn")).toBe("Your turn");
-    (root.querySelector(".tactics-chip") as HTMLButtonElement).click();
+    (root.querySelector(".tactics-chip.standing-ready") as HTMLButtonElement).click();
     canvas().dispatchEvent(new KeyboardEvent("keydown", { code: "Enter", bubbles: true }));
     expect(tactics.battle.state.sideToAct).toBe("north");
     canvas().dispatchEvent(new KeyboardEvent("keydown", { code: "KeyZ", bubbles: true }));
@@ -176,8 +271,7 @@ describe("the hex battle's screen", () => {
   });
 
   it("shows the ground while left Alt is held, wherever on the page the last click was, each hex lit once", () => {
-    button("Set the rest down").click();
-    button("Start the battle").click();
+    begin(tactics.battle);
     const chip = root.querySelector(".tactics-chip") as HTMLButtonElement;
     chip.click();
     const drawn = vi.spyOn(screen.stage, "drawCells");
@@ -200,8 +294,7 @@ describe("the hex battle's screen", () => {
   });
 
   it("tags an enemy the fighter acting may strike with the chance each attack hits, and says what the strike did", () => {
-    button("Set the rest down").click();
-    button("Start the battle").click();
+    begin(tactics.battle);
     const battle = tactics.battle;
     const first = battle.state.battle.fighters.find((fighter) => fighter.sideId === "south") as BattleFighter;
     const enemy = battle.state.battle.fighters.find((fighter) => fighter.sideId === "north") as BattleFighter;
@@ -213,12 +306,12 @@ describe("the hex battle's screen", () => {
     const odds = root.querySelector('[data-testid="hit-chance"]');
     expect(odds?.textContent).toMatch(/^\d+%$/);
     expect(odds?.getAttribute("title")).toContain("attacks");
-    expect(root.querySelector('[data-testid="strike-line"]')).toBeNull();
+    const before = text("news-line");
     battle.handle({ type: "pointAtFighter", fighterId: enemy.id });
-    expect(root.querySelector('[data-testid="strike-line"]')).toBeNull();
+    expect(text("news-line")).toBe(before);
     const told = vi.spyOn(screen.stage, "announce");
     screen.frame(1);
-    expect(text("strike-line")).toContain(first.name);
+    expect(text("news-line")).toContain(`${first.name} strikes`);
     // The board hears of it too, to show it; once the screen is closed, it no longer does.
     expect(told).toHaveBeenCalledWith(expect.objectContaining({ type: "struck", attackerId: first.id, defenderId: enemy.id }));
     told.mockClear();
@@ -231,7 +324,6 @@ describe("the hex battle's screen", () => {
   it("changes how the battle is drawn from the bar while it goes on, and remembers the look chosen", async () => {
     const remembered: string[] = [];
     screen.offerLooks(LOOKS, (id) => remembered.push(id));
-    button("Set the rest down").click();
     await untilReady();
     const before = screen.stage;
     const placed = tactics.battle.state.battle.fighters.length;
@@ -247,7 +339,6 @@ describe("the hex battle's screen", () => {
   });
 
   it("wears the look of the same name at once when others are offered, shown its board as it asks, the battle going on", async () => {
-    button("Set the rest down").click();
     await untilReady();
     const { stage: before } = screen;
     const { board } = tactics.battle.shown;
@@ -270,7 +361,7 @@ describe("the hex battle's screen", () => {
     const start = screen.stage.sight;
     await untilReady();
     screen.frame(0.1);
-    expect(opening()).toBe("battle");
+    expect(opening()).toBe("field");
     expect(screen.stage.sight).not.toEqual(start);
     (root.querySelector('[data-testid="battle-opening"]') as HTMLElement).click();
     screen.frame(0.1);
@@ -279,17 +370,16 @@ describe("the hex battle's screen", () => {
     expect(screen.stage.sight?.metresHigh).toBeCloseTo(start?.metresHigh ?? NaN);
     for (let frame = 0; frame < 20; frame += 1) screen.frame(0.1);
     expect(root.querySelector('[data-testid="battle-opening"]')).toBeNull();
-    const spot = onScreen(tactics.battle.highlights.zone[0] as Point);
+    const spot = onScreen(freeSpot());
     click(spot.x, spot.y);
-    expect(tactics.battle.state.battle.fighters.some((fighter) => fighter.sideId === "south")).toBe(true);
+    expect(own().some(({ route }) => route.length > 0)).toBe(true);
   });
 
   it("ends with the last fall, then its splash, then the banner, and is left through the dark", async () => {
     const heard: string[] = [];
     screen.endWith({ random: new SeededRandom(1), frames: { next: () => {} }, still: false, announce: ({ type }) => heard.push(type) });
     const ending = () => root.querySelector(".tactics")?.getAttribute("data-ending");
-    button("Set the rest down").click();
-    button("Start the battle").click();
+    begin(tactics.battle);
     await untilReady();
     // One enemy is left, a wound from falling, beside a fighter of the player's who strikes too often to miss.
     const { battle } = tactics;
@@ -320,8 +410,7 @@ describe("the hex battle's screen", () => {
     expect(root.querySelector("[data-testid=end-battle] .admin-tool")).toBeNull();
     close();
     open({ injuries: context().ruleset.injuries });
-    button("Set the rest down").click();
-    button("Start the battle").click();
+    begin(tactics.battle);
     const wrench = root.querySelector("[data-testid=end-battle] .admin-tool") as HTMLButtonElement;
     const clock = () => tactics.battle.state.battle.clock;
     screen.frame(0.1);
@@ -362,8 +451,7 @@ describe("the hex battle's screen", () => {
     const wayBack = (label: string) => root.querySelector<HTMLButtonElement>(`.history-tray button[aria-label="${label}"]`)!;
     const spent = () => [...root.querySelectorAll(".tactics-chip.standing-spent .chip-name")].map((name) => name.textContent);
     it("takes a turn back from the hourglass, which closes, and offers the moment left", () => {
-      button("Set the rest down").click();
-      button("Start the battle").click();
+      begin(tactics.battle);
       const [first, second] = [passTurn(), passTurn()];
       expect(spent()).toEqual([first, second]);
       root.querySelector<HTMLButtonElement>("[data-testid=history] .admin-tool")?.click();
@@ -378,21 +466,19 @@ describe("the hex battle's screen", () => {
     });
 
     it("wipes the board clean of the blood that was spilt since", () => {
-      button("Set the rest down").click();
-      button("Start the battle").click();
+      begin(tactics.battle);
       passTurn();
       const clean = vi.spyOn(Spatter.prototype, "clean");
-      wayBack("Go back: Before the battle began").click();
+      wayBack("Go back: As your band came in").click();
       expect(clean).toHaveBeenCalled();
-      expect(text("round")).toBe("Deployment");
+      expect(text("round")).toBe("Unnoticed");
     });
 
     it("takes back the end, its splash too, and tells it again when it comes again", () => {
       const heard: string[] = [];
       screen.endWith({ random: new SeededRandom(1), frames: { next: () => {} }, still: false, announce: ({ type }) => heard.push(type) });
       const ending = () => root.querySelector(".tactics")?.getAttribute("data-ending") ?? null;
-      button("Set the rest down").click();
-      button("Start the battle").click();
+      begin(tactics.battle);
       for (const time of [1, 2]) {
         passTurn();
         button("Retreat").click();
@@ -411,29 +497,23 @@ describe("the hex battle's screen", () => {
 
   it("offers no way back otherwise", () => {
     expect(root.querySelector("[data-testid=history] .admin-tool")).toBeNull();
-    button("Set the rest down").click();
-    button("Start the battle").click();
+    begin(tactics.battle);
     button("Retreat").click();
     expect(text("banner")).not.toContain("Back to my last turn");
   });
 
-  it("picks an enemy in sight by a click on it", () => {
+  it("brings those through whom a fight begins into view, and picks an enemy there by a click on it", async () => {
+    await untilReady();
+    meet(tactics.battle);
+    for (let frame = 0; frame < 15; frame += 1) screen.frame(0.1);
     const pointAt = vi.spyOn(tactics.battle, "handle");
-    button("Set the rest down").click();
-    button("Start the battle").click();
-    const enemy = () => tactics.battle.shown.fighters.find((fighter) => fighter.sideId === "north" && isStanding(fighter));
-    repeatUntil(() => enemy() !== undefined, passTurn, 30);
-    const seen = enemy()!;
-    const spot = onScreen(seen.at);
-    click(spot.x, spot.y - 20);
-    expect(pointAt).toHaveBeenLastCalledWith({ type: "pointAtFighter", fighterId: seen.id });
-  });
-
-  it("bears a click beside the board, and a frame after it was left", () => {
-    expect(() => {
-      click(-50, -50);
-      screen.dispose();
-      screen.frame(0.016);
-    }).not.toThrow();
+    const seen = tactics.battle.shown.fighters.find((fighter) => fighter.sideId === "north") as BattleFighter;
+    const spot = chestOf(seen);
+    expect(spot.x > 0 && spot.x < WIDTH && spot.y > 0 && spot.y < HEIGHT).toBe(true);
+    click(spot.x, spot.y);
+    expect(pointAt).toHaveBeenLastCalledWith({ type: "pointAtFighter", fighterId: seen.id, add: false });
+    click(-50, -50);
+    screen.dispose();
+    screen.frame(0.016);
   });
 });

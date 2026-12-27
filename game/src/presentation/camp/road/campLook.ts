@@ -24,7 +24,7 @@ export interface Villager {
   readonly work: string;
   /** What they say to whoever speaks to them, one thing at a time. */
   readonly sayings: readonly string[];
-  /** Whether they do what the band has nobody left to do, such as carrying its dead; the others have work of their own. */
+  /** Whether they come to do what the band has nobody left to do, such as carrying its dead, from other camps too; the rest have work of their own. */
   readonly lendsAHand: boolean;
 }
 
@@ -68,6 +68,8 @@ export interface CampLook {
   readonly cemeteryLife: CemeteryLife;
   /** Somebody of the villagers, or null for an id none of them has. */
   villager(villagerId: string): Villager | null;
+  /** All the villagers who lend a hand, whether or not they live in this camp, by id. */
+  readonly lendAHand: readonly string[];
   /** Somebody's figure, or null while there is none: for a fighter, of their type. */
   figureOf(likeness: Likeness): CampFigure | null;
 }

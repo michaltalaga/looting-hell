@@ -16,8 +16,9 @@ const HOME = { id: "digger", doing: "stand", x: CEMETERY_GATE.x - 4, z: CEMETERY
 /** A grave in the middle of a row, the one dug to the left of it later on, and the one to its right. */
 const [MIDDLE, RIGHT, LEFT] = [0, 1, 2] as const;
 
-const coming = (...graves: readonly number[]): readonly Burial[] => graves.map((grave) => ({ grave, marker: "cross", isLaid: false }));
-const laidIn = (grave: number): Burial => ({ grave, marker: "cross", isLaid: true });
+const coming = (...graves: readonly number[]): readonly Burial[] => graves.map((grave) => ({ grave, marker: "cross", isLetIn: false, isLaid: false }));
+const letIn = (grave: number): Burial => ({ grave, marker: "cross", isLetIn: true, isLaid: false });
+const laidIn = (grave: number): Burial => ({ grave, marker: "cross", isLetIn: true, isLaid: true });
 
 let goings: Goings;
 let digging: Gravedigging;
@@ -68,6 +69,25 @@ describe("whoever digs the graves", () => {
     until(coming(RIGHT, MIDDLE, LEFT), () => goings.isInPlace("digger") && digging.poseOf("digger") === null);
     expect(apart(where(), graveOf(RIGHT))).toBeLessThan(2);
     expect([...digging.graves.values()]).toEqual([OPEN, OPEN, OPEN]);
+  });
+
+  it("has nobody carried to a grave until they have stepped aside from it", () => {
+    until(coming(MIDDLE), areDug(MIDDLE));
+    expect(digging.isReady(MIDDLE)).toBe(false);
+    until(coming(MIDDLE), () => digging.isReady(MIDDLE));
+    expect([goings.isInPlace("digger"), digging.poseOf("digger")]).toEqual([true, null]);
+  });
+
+  it("stays by the hole dug last while somebody is carried to an earlier one, and then fills that in", () => {
+    const burials = [letIn(RIGHT), ...coming(MIDDLE)];
+    until(burials, () => isBegun(MIDDLE));
+    expect(digging.isReady(RIGHT)).toBe(true);
+    until(burials, areDug(MIDDLE));
+    const there = where();
+    expect(() => until(burials, () => apart(where(), there) > 0.1)).toThrow();
+    expect(digging.poseOf("digger")).toBeNull();
+    until([laidIn(RIGHT), ...coming(MIDDLE)], () => digging.isFilled(RIGHT));
+    expect(apart(where(), graveOf(RIGHT))).toBeLessThan(2);
   });
 
   it("leaves a grave for later that would be in the way of somebody who comes before", () => {

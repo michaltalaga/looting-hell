@@ -1,36 +1,39 @@
 import type { BattleFighter, BattleFighterId, BattleState, SideId } from "./battleState";
-import type { Point } from "./point";
+import { isStanding } from "./battleState";
 import type { Weapon } from "./weapon";
 
-/** Where a turn-based battle is: sides setting up, fighting, or over. */
-export type TacticalPhase = "deployment" | "fighting" | "over";
+/** Where a battle is: the first side walking about freely, as nobody knows of it, a fight in turns, or over. */
+export type TacticalPhase = "walking" | "fighting" | "over";
 
 /** The fighter acting now and what it has done so far: cells walked, and whether it has struck. */
 export interface Activation {
   readonly fighterId: BattleFighterId;
   readonly walked: number;
   readonly struck: boolean;
-}
-
-/** Where one side may set its fighters down: the centres of its cells. */
-export interface DeploymentZone {
-  readonly sideId: SideId;
-  readonly cells: readonly Point[];
+  /** Whether it is the blow of one who attacks before anybody knew: it is nobody's turn, and the first round begins only after it. */
+  readonly isFree?: boolean;
 }
 
 /**
- * A battle fought in turns on a grid, by alternating activations: the sides take turns to activate one
- * fighter each, which walks and strikes, until every standing fighter has acted; then a new round begins.
+ * A battle on a grid. Its first side walks about in real time until one of those who watch notices it, or it attacks.
+ * Then they fight in turns, by alternating activations: the sides take turns to activate one fighter each, which walks
+ * and strikes, until everybody in the fight has acted; then a new round begins. Once nobody is left who knows of the
+ * first side, it walks about freely again.
  */
 export interface TacticalState {
-  /** The board, the sides and the fighters set down; fighters walk and strike in it as in any battle. */
+  /** The board, the sides and their fighters, who walk and strike in it. */
   readonly battle: BattleState;
   readonly phase: TacticalPhase;
-  /** Fighters not yet set down. */
-  readonly reserve: readonly BattleFighter[];
-  readonly zones: readonly DeploymentZone[];
-  /** Rounds begun, 0 while setting up. */
+  /** Those who keep watch together, in groups: what one of a group notices, all of it know. */
+  readonly watches: readonly (readonly BattleFighterId[])[];
+  /** Those of them who haven't noticed anybody yet: they stand where they are and take no part in a fight. */
+  readonly unaware: readonly BattleFighterId[];
+  /** Who, while walking about freely, is on the way to attack whom. */
+  readonly hunts: Readonly<Record<BattleFighterId, BattleFighterId>>;
+  /** Rounds begun, all fights of the battle taken together; 0 before the first. */
   readonly round: number;
+  /** The side that opened this round; the next one is another's to open. */
+  readonly opener: SideId;
   /** The side whose turn it is to activate a fighter. */
   readonly sideToAct: SideId;
   readonly activation: Activation | null;
@@ -44,13 +47,15 @@ export interface TacticalState {
   readonly injuries?: Readonly<Record<BattleFighterId, string>>;
   /** The weapons each fighter carries; one with none fights with the rules' bare hands. */
   readonly arms: Readonly<Record<BattleFighterId, readonly Weapon[]>>;
+  /** Fighters waiting to be set down by hand: only in saved games, in the course of a battle fought while that was still done. */
+  readonly reserve?: readonly BattleFighter[];
 }
 
-/** A side's fighters, those still to be set down first. */
-export function fightersOf({ reserve, battle }: TacticalState, sideId: SideId): readonly BattleFighter[] {
-  return [...reserve, ...battle.fighters].filter((fighter) => fighter.sideId === sideId);
+export function fightersOf({ battle }: Pick<TacticalState, "battle">, sideId: SideId): readonly BattleFighter[] {
+  return battle.fighters.filter((fighter) => fighter.sideId === sideId);
 }
 
-export function zoneOf(state: TacticalState, sideId: SideId): readonly Point[] {
-  return state.zones.find((zone) => zone.sideId === sideId)?.cells ?? [];
+/** Whether a fighter takes part in the fight: one who stands, and knows of the other side. */
+export function isInFight({ unaware }: Pick<TacticalState, "unaware">, fighter: BattleFighter): boolean {
+  return isStanding(fighter) && !unaware.includes(fighter.id);
 }

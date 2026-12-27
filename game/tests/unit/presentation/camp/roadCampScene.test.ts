@@ -541,7 +541,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     });
 
     it("has a grave dug for each who fell, and nothing put up on any before they lie there", async () => {
-      scene.show({ ...FELL, dead: ["x", "y", "z"].map((id) => fighter(id, { advances: 4 })) });
+      scene.show({ ...FELL, band: [...UNHURT.band, fighter("f")], dead: ["x", "y", "z"].map((id) => fighter(id, { advances: 4 })) });
       await draw(20);
       const across = (graves: readonly { readonly x: number }[]) => graves.map(({ x }) => x).toSorted((one, other) => one - other);
       expect(across(placed(/^grave \d+ pit$/))).toEqual(across([0, 1, 2].map(graveOf)).map((x) => expect.closeTo(x)));

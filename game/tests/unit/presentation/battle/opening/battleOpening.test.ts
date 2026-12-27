@@ -6,7 +6,7 @@ import type { BoardStage } from "../../../../../src/presentation/battle/boardSta
 import { BattleOpening } from "../../../../../src/presentation/battle/opening/battleOpening";
 import { LANDED } from "../../../../../src/presentation/battle/opening/openingFlight";
 import type { OpeningMoment } from "../../../../../src/presentation/battle/opening/openingTimeline";
-import { BATTLE_SECONDS } from "../../../../../src/presentation/battle/opening/openingTimeline";
+import { FIELD_SECONDS } from "../../../../../src/presentation/battle/opening/openingTimeline";
 import { openingOnBand } from "../../../../../src/presentation/battle/tactics/openingView";
 import { boardOf } from "../../../support/battleFixtures";
 import { ManualFrames, stubCanvases } from "../../title/titleTestKit";
@@ -75,15 +75,15 @@ describe("a battle's opening", () => {
     expect(splash().dataset["stage"]).toBe("waiting");
     stage.isReady = true;
     play(1);
-    expect(splash().dataset["stage"]).toBe("battle");
+    expect(splash().dataset["stage"]).toBe("field");
     expect(stage.sight.yaw).toBeGreaterThan(start.yaw);
-    play(BATTLE_SECONDS);
-    expect(splash().dataset["stage"]).toBe("deployment");
+    play(FIELD_SECONDS);
+    expect(splash().dataset["stage"]).toBe("landing");
     play(LANDED);
     expect(opening.stage).toBe("over");
     expect(stage.sight).toEqual(landing);
     expect(opening.isGone).toBe(true);
-    expect(moments).toEqual(["battleBegins", "deploymentBegins"]);
+    expect(moments).toEqual(["battleOpens", "bandComesIn"]);
   });
 
   it("lands the camera and lets it go as soon as it is skipped, by a click or by a key", () => {
@@ -97,7 +97,7 @@ describe("a battle's opening", () => {
       play(STEP);
       expect(opening.stage).toBe("over");
       expect(stage.sight).toEqual(landing);
-      expect(moments).toEqual(["battleBegins", "openingSkipped"]);
+      expect(moments).toEqual(["battleOpens", "openingSkipped"]);
       const moved = { ...landing, yaw: 1 };
       stage.lookFrom(moved);
       play(STEP);
@@ -127,16 +127,19 @@ describe("a battle's opening", () => {
     press("Shift");
     press("r", { ctrlKey: true });
     play(STEP);
-    expect(opening.stage).toBe("battle");
+    expect(opening.stage).toBe("field");
   });
 
-  it("shakes ash off each title as it lands, and none for a player who asked for less motion, whose camera only cuts", () => {
+  it("slams the name of the place down as the field shows, where it stays up as the camera lands; no slam for a player who asked for less motion, whose camera only cuts", () => {
     open();
     stage.isReady = true;
     play(1);
-    expect(splash().querySelectorAll('.landed[data-title="battle"]')).toHaveLength(1);
-    play(BATTLE_SECONDS);
-    expect(splash().querySelectorAll('.landed[data-title="deployment"]')).toHaveLength(1);
+    const title = splash().querySelector('[data-title="place"]');
+    expect(title?.textContent).toBe("Rob the toll-gate");
+    expect(splash().querySelectorAll(".landed[data-title]")).toHaveLength(1);
+    play(FIELD_SECONDS);
+    expect(splash().dataset["stage"]).toBe("landing");
+    expect(title?.classList.contains("landed")).toBe(true);
     opening.dispose();
 
     stage = stageSeeing(landing);
@@ -147,7 +150,7 @@ describe("a battle's opening", () => {
     play(1);
     expect(stage.sight).toEqual(whole);
     expect(splash().querySelectorAll(".landed")).toHaveLength(0);
-    play(BATTLE_SECONDS);
+    play(FIELD_SECONDS);
     expect(stage.sight).toEqual(landing);
   });
 });
