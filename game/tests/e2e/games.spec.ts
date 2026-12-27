@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures.ts";
+import { expect, refuse3d, test } from "./fixtures.ts";
 import { answerLate } from "./pace.ts";
 import { signInAs } from "./signInPage.ts";
 import { chooseMission, funds, hiring, recruit } from "./campPage.ts";
@@ -9,6 +9,8 @@ import { expectPicturesShown } from "./pictures.ts";
 
 /** How long a save takes, in milliseconds, for a player to be quicker with their next click. */
 const STILL_SAVING_MS = 1500;
+/** How long a slow machine with no graphics card may take over the pictures of whole bands. */
+const BAND_DRAWN = { timeout: 60_000 };
 const PHONE = { width: 390, height: 844 };
 
 const list = (page: Page) => page.getByTestId("games-list");
@@ -49,6 +51,24 @@ test("a guest starts a game with the warband they choose, and finds it in their 
   await newGame(page, "Landsknecht company");
   await troop(page, "Landsknecht company").getByRole("button", { name: "Continue" }).click();
   await expect(funds(page)).toHaveText("600");
+});
+
+test("in pixel art the bands' pictures are taken once and kept in the browser: opened again, the games show the same ones without drawing anything in 3D", async ({ page }) => {
+  const bands = page.locator(".band-together");
+  const pictures = bands.getByRole("img").locator("img");
+  /** Opens the choice of a warband, and gives the pictures it shows once everybody is there. */
+  const choosing = async () => {
+    await page.goto("/games?look=pixel-2");
+    await page.getByRole("button", { name: "New game" }).click();
+    await expect(bands).toHaveCount(2);
+    for (const band of await bands.all()) await expect(band).toHaveCSS("opacity", "1", BAND_DRAWN);
+    await expect(pictures).toHaveCount(12);
+    await expectPicturesShown(pictures);
+    return pictures.evaluateAll((all) => all.map((picture) => (picture as HTMLImageElement).src));
+  };
+  const first = await choosing();
+  await page.addInitScript(refuse3d);
+  expect(await choosing()).toEqual(first);
 });
 
 // Its camp and its mission are opened too, which are quicker without 3D.
