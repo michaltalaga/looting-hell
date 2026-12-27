@@ -34,7 +34,7 @@ export interface StrategicViewExtras {
   readonly pace?: PaceChoice;
 }
 
-const ALWAYS_USUAL: PaceChoice = { chosen: USUAL_PACE, choose: () => undefined };
+const ALWAYS_USUAL: PaceChoice = { offered: [USUAL_PACE], chosen: USUAL_PACE, choose: () => undefined };
 
 /** Draws the game between fights into a DOM element, in the warband's UI kit, and reports clicks as intents. */
 export class DomStrategicView implements StrategicView {

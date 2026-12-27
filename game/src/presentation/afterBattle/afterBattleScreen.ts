@@ -2,6 +2,7 @@ import type { AftermathScreenModel, FallenModel, Fate, VeteranModel } from "../.
 import type { CampStyles } from "../camp/campStyles";
 import type { Emit } from "../dom/elements";
 import { ARROW_ICON, actionButton, button, el, icon } from "../dom/elements";
+import { markChosen, optionSwitch } from "../dom/optionSwitch";
 import "../camp/camp.css";
 import "./afterBattle.css";
 import type { AfterBattleListener } from "./afterBattleMoments";
@@ -13,7 +14,7 @@ import { Heart } from "./heart";
 import { battleReport } from "./report";
 import { successionBanner } from "./succession";
 import { Takings } from "./takings";
-import { FASTER_PACE, USUAL_PACE } from "./tellingPaces";
+import { USUAL_PACE } from "./tellingPaces";
 import type { PaceChoice } from "./tellingPaces";
 import { Waits } from "./waits";
 
@@ -54,7 +55,7 @@ export class AfterBattleScreen {
   private readonly stage = el("div", { className: "after-battle-stage" });
   private readonly head: HTMLElement;
   private readonly foot = el("div", { className: "after-battle-foot" });
-  private readonly speed = el("div", { className: "after-battle-speed" });
+  private readonly speed: HTMLElement;
   private readonly fallen: ReadonlyMap<string, FateTag>;
   private readonly tags: ReadonlyMap<string, FighterTag>;
   private readonly takings: Takings;
@@ -85,6 +86,7 @@ export class AfterBattleScreen {
     this.onward.append(icon(ARROW_ICON, 18));
     const eyebrow = () => el("span", { className: "eyebrow" }, model.mission ?? "The fight is over");
     this.head = el("header", { className: "after-battle-title" }, eyebrow(), el("h1", { className: `heading outcome outcome-${model.outcome}` }, model.title), el("p", {}, model.summary), el("p", { className: "muted" }, model.fellLabel));
+    this.speed = this.speeds();
     this.element = el(
       "section",
       { className: `screen after-battle${this.tags.size < CROWD ? "" : " crowded"}`, attrs: { "data-testid": "after-battle", "aria-label": "After the battle" } },
@@ -270,23 +272,23 @@ export class AfterBattleScreen {
     this.parts.announce({ type: "fateRevealed", fate: fighter.fate });
   }
 
+  /** The paces side by side, the one it is told at lit, and the way straight to the end. */
+  private speeds(): HTMLElement {
+    const { offered, chosen } = this.parts.pace;
+    const paces = optionSwitch("Speed", offered, chosen.id, (id) => {
+      this.parts.pace.choose(id);
+      markChosen(paces, id);
+      this.hurry();
+    });
+    return el("div", { className: "after-battle-speed" }, offered.length > 1 && paces, button("other", { onClick: () => this.skip() }, "Skip"));
+  }
+
   /** Tells it at the pace the player chose. */
   private hurry(): void {
     const { times } = this.parts.pace.chosen;
-    const hurried = times > USUAL_PACE.times;
     this.waits.times = times;
     this.view?.hurry(times);
-    this.element.classList.toggle("hurried", hurried);
-    this.speed.replaceChildren(
-      button("other", { attrs: { "aria-pressed": String(hurried) }, onClick: () => this.choosePace(hurried ? USUAL_PACE.id : FASTER_PACE.id) }, "Faster"),
-      button("other", { onClick: () => this.skip() }, "Skip"),
-    );
-  }
-
-  private choosePace(id: string): void {
-    this.parts.pace.choose(id);
-    this.hurry();
-    this.speed.querySelector("button")?.focus();
+    this.element.classList.toggle("hurried", times > USUAL_PACE.times);
   }
 
   private get veterans(): readonly VeteranModel[] {

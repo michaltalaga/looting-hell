@@ -11,7 +11,7 @@ import type { BandDrawn } from "./campBand";
 import { SUNLIGHT } from "./campDrawing";
 import type { CampDrawing, CampDrawingMaker, CampDress, CampPlace, Ringed, Shaft, Spotlight, Vapour } from "./campDrawing";
 import type { Opening } from "./groundOpenings";
-import { LightShaft } from "./lightShaft";
+import { LightShafts } from "./lightShaft";
 import { pixelDress } from "./pixelDress";
 import { landOf, PixelRoadGround } from "./pixelRoadGround";
 import { pixelShaft } from "./pixelShaft";
@@ -45,7 +45,7 @@ class PixelCamp implements CampDrawing {
   private readonly ground: PixelRoadGround;
   private readonly fires: PixelFires;
   private readonly marks: PixelMarks;
-  private readonly falling: LightShaft;
+  private readonly falling: LightShafts;
   private readonly rising: VapourSheet;
   private readonly clods = new Clods();
   private readonly flying: PixelBlood;
@@ -69,8 +69,7 @@ class PixelCamp implements CampDrawing {
     this.place = { lamp, throat };
     this.dusk = 1 - (1 - DUSK) * daylight;
     this.spotlight(null);
-    const falling = pixelShaft(materials);
-    this.falling = new LightShaft(scene, falling, (share) => falling.setFloat("seen", share));
+    this.falling = new LightShafts(scene, viewer, pixelShaft(materials));
     this.rising = new VapourSheet(scene, viewer, pixelVapour(materials));
     this.marks = new PixelMarks(scene, materials);
     this.flying = new PixelBlood(scene, materials);
@@ -104,8 +103,8 @@ class PixelCamp implements CampDrawing {
     this.canvas.light.shine(this.fires.lamps);
   }
 
-  shaft(shaft: Shaft | null): void {
-    this.falling.show(shaft);
+  shafts(shafts: readonly Shaft[]): void {
+    this.falling.show(shafts);
   }
 
   vapour(vapour: Vapour | null): void {

@@ -17,7 +17,7 @@ const afterBattle = (page: Page) => page.getByTestId("after-battle");
 /** What stands for a fallen fighter on the screen after the battle: clicked to learn their fate. */
 const fallen = (page: Page, name: string) => afterBattle(page).locator("button[data-fighter]").filter({ hasText: name });
 const total = (page: Page) => page.getByTestId("aftermath-total");
-const faster = (page: Page) => afterBattle(page).getByRole("button", { name: "Faster" });
+const speed = (page: Page, name: "Normal" | "Faster") => afterBattle(page).getByRole("group", { name: "Speed" }).getByRole("button", { name });
 
 test.beforeEach(async ({ page }) => {
   await startGame(page);
@@ -63,11 +63,17 @@ test("everybody who fought is shown after the battle, each fallen fighter's fate
   await expect(page).toHaveScreenshot("after-battle-details.png", KIT_LAYOUT);
 });
 
-test("a player who won't wait has it told faster, after every battle to come, or skips to the end", async ({ page }) => {
+test("a player who won't wait has it told faster, after every battle to come, goes back to the normal speed, or skips to the end", async ({ page }) => {
   const screen = afterBattle(page);
   await expect(screen).toHaveAttribute("data-phase", "choosing");
-  await faster(page).click();
-  await expect(faster(page)).toHaveAttribute("aria-pressed", "true");
+  // Both speeds stand side by side, and the one that is on is lit: he couldn't tell whether there was a way back from the faster one (Michal, 2026-12-27).
+  await expect(speed(page, "Normal")).toHaveAttribute("aria-pressed", "true");
+  await speed(page, "Faster").click();
+  await expect(speed(page, "Normal")).toHaveAttribute("aria-pressed", "false");
+  await speed(page, "Normal").click();
+  await expect(speed(page, "Normal")).toHaveAttribute("aria-pressed", "true");
+  await expect(speed(page, "Faster")).toHaveAttribute("aria-pressed", "false");
+  await speed(page, "Faster").click();
   await screen.getByRole("button", { name: "Skip" }).click();
   await expect(screen).toHaveAttribute("data-phase", "known");
   await expect(screen.locator("[data-fate]")).toHaveCount(3);
@@ -76,7 +82,7 @@ test("a player who won't wait has it told faster, after every battle to come, or
   await page.getByRole("button", { name: "Back to camp" }).click();
   await chooseMission(page);
   await page.getByRole("button", { name: "Quick battle" }).click();
-  await expect(faster(page)).toHaveAttribute("aria-pressed", "true");
+  await expect(speed(page, "Faster")).toHaveAttribute("aria-pressed", "true");
 });
 
 test("the dead are gone for good, the wounded miss the next mission, and the band goes on under a new leader", async ({ page }) => {

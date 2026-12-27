@@ -9,8 +9,7 @@ import { fillAir } from "./campAir";
 import { SUNLIGHT } from "./campDrawing";
 import type { CampDrawing, CampDrawingMaker, CampDress, CampPlace, Ringed, Shaft, Spotlight, Vapour } from "./campDrawing";
 import type { OpenableGround, Opening } from "./groundOpenings";
-import type { LightShaft } from "./lightShaft";
-import { softShaft } from "./lightShaft";
+import { LightShafts, softShaft } from "./lightShaft";
 import { Clods } from "./raising/dust";
 import { SoftDust } from "./raising/softDust";
 import { Rings } from "./rings";
@@ -66,7 +65,7 @@ class SmoothCamp implements CampDrawing {
   private readonly ground: readonly OpenableGround[];
   private readonly lampAt: Vector3;
   private readonly daylight: number;
-  private readonly falling: LightShaft;
+  private readonly falling: LightShafts;
   private readonly rising: VapourSheet;
   private readonly clods = new Clods();
   private readonly flying: BloodView;
@@ -94,7 +93,7 @@ class SmoothCamp implements CampDrawing {
     fillAir(scene, spot, throat.add(EMBERS_FROM));
     ({ fighters: this.fighters, footSpot: this.footSpot, still: this.still, paper: this.paper } = smoothDress(scene, viewer, spot, style));
     this.rings = new Rings(scene);
-    this.falling = softShaft(scene);
+    this.falling = new LightShafts(scene, viewer, softShaft(scene));
     this.rising = new VapourSheet(scene, viewer, softVapour(scene));
     this.rising.mesh.alphaIndex = this.falling.mesh.alphaIndex;
     this.flying = new BloodView(scene);
@@ -138,8 +137,8 @@ class SmoothCamp implements CampDrawing {
     lamp.range = isHeld ? HELD_LIGHT_REACH : LAMP.reach;
   }
 
-  shaft(shaft: Shaft | null): void {
-    this.falling.show(shaft);
+  shafts(shafts: readonly Shaft[]): void {
+    this.falling.show(shafts);
   }
 
   vapour(vapour: Vapour | null): void {

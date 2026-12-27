@@ -83,24 +83,42 @@ describe("the light over whoever all look at", () => {
 });
 
 describe("the light on whoever rises a level", () => {
-  it("falls at once, fades, and is gone; the next one's takes its place", () => {
-    let shown: Shaft | null = null;
-    const shafts = new LevelShafts({ shaft: (shaft) => void (shown = shaft) });
+  const setUp = () => {
+    let shown: readonly Shaft[] = [];
+    const shafts = new LevelShafts({ shafts: (falling) => void (shown = falling) });
     const at = (now: number) => {
       shafts.update(now);
-      return shown as Shaft | null;
+      return shown;
     };
-    expect(at(0)).toBeNull();
+    return { shafts, at };
+  };
+
+  it("falls at once, fades, and is gone", () => {
+    const { shafts, at } = setUp();
+    expect(at(0)).toEqual([]);
     shafts.fall(new Vector3(1, 0, 0), 1);
-    expect(at(1.4)?.share).toBe(1);
-    expect(at(2.6)?.share).toBeLessThan(1);
-    shafts.fall(new Vector3(2, 0, 0), 3);
-    expect(at(3.4)).toMatchObject({ share: 1, at: { x: 2 } });
-    at(9);
-    expect(at(9.1)).toBeNull();
+    expect(at(1.4)).toMatchObject([{ share: 1, at: { x: 1 } }]);
+    expect(at(2.6)[0]?.share).toBeLessThan(1);
+    expect(at(9)).toEqual([]);
     shafts.fall(new Vector3(1, 0, 0), 10);
     shafts.clear();
-    expect(at(10.5)).toBeNull();
+    expect(at(10.5)).toEqual([]);
+  });
+
+  it("never goes out all at once, whoever rises next", () => {
+    const { shafts, at } = setUp();
+    shafts.fall(new Vector3(1, 0, 0), 0);
+    at(1.4);
+    shafts.fall(new Vector3(2, 0, 0), 1.5);
+    const first = () => at(now).find((shaft) => shaft.at.x === 1)?.share ?? 0;
+    let now = 1.5;
+    for (let before = first(); before > 0;) {
+      now += FRAME;
+      const after = first();
+      expect(before - after).toBeLessThan(0.1);
+      before = after;
+    }
+    expect(at(now)).toMatchObject([{ at: { x: 2 } }]);
   });
 });
 

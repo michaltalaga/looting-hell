@@ -255,8 +255,9 @@ describe("the screen after a battle", () => {
     expect(left).toBe(1);
   });
 
-  it("goes faster for a player who asks for it, and the next time from the start", async () => {
+  it("goes faster for a player who asks for it, back to normal once they ask for that, and the next time as they had it last", async () => {
     await open();
+    expect(button("Normal")?.getAttribute("aria-pressed")).toBe("true");
     button("Faster")?.click();
     expect(told).toEqual(["faster"]);
     expect(button("Faster")?.getAttribute("aria-pressed")).toBe("true");
@@ -271,7 +272,9 @@ describe("the screen after a battle", () => {
       return waited;
     };
     const fast = await wordsAfter("a");
-    button("Faster")?.click();
+    button("Normal")?.click();
+    expect(button("Normal")?.getAttribute("aria-pressed")).toBe("true");
+    expect(button("Faster")?.getAttribute("aria-pressed")).toBe("false");
     expect(await wordsAfter("b")).toBeGreaterThan(fast);
     button("Faster")?.click();
     screen.dispose();

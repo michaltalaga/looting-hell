@@ -20,10 +20,11 @@ export interface Spotlight {
   readonly dark: number;
 }
 
-/** A shaft of light that falls on somebody: on which spot, and how much of it is seen, from 0 to 1. */
+/** A shaft of light that falls on somebody: on which spot, how much of it is seen, from 0 to 1, and for how many seconds it has been falling. */
 export interface Shaft {
   readonly at: Vector3;
   readonly share: number;
+  readonly lasted: number;
 }
 
 /** Vapour that comes off a body: from where to where the body lies, and how much of it is over, from 0 to 1. */
@@ -80,8 +81,8 @@ export interface CampDrawing extends CampDress {
   ring(picked: Ringed | null, pointed: Ringed | null): void;
   /** Holds a light over somebody, or is on the way there from how the place is always lit, from 0 to 1; null has it lit as always. */
   spotlight(light: Spotlight | null, share?: number): void;
-  /** Lets light fall on somebody; null has none. */
-  shaft(shaft: Shaft | null): void;
+  /** Lets light fall on people, and on nobody else. */
+  shafts(shafts: readonly Shaft[]): void;
   /** Has vapour come off somebody; null has none. */
   vapour(vapour: Vapour | null): void;
   /** Something this wide, in metres, struck the ground or a building here: earth and dust fly up. */
