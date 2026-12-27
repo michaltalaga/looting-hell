@@ -11,8 +11,7 @@ const DOOR = { doorId: "door-1" };
 const METRE = 40;
 
 /** What a click on a spot of the board means, with a door there or none. */
-const clicked = (at: Point, house: typeof DOOR | null = null) =>
-  pickOnBoard({ x: at.x * METRE, y: at.z * METRE }, [ANNA, FALLEN], { seenAt: ({ x, z }) => ({ x: x * METRE, y: z * METRE, perMetre: METRE }), house: () => house, ground: () => at, board: BOARD });
+const clicked = (at: Point, house: typeof DOOR | null = null) => pickOnBoard({ x: at.x * METRE, y: at.z * METRE }, [ANNA, FALLEN], { seenAt: ({ x, z }) => ({ x: x * METRE, y: z * METRE, perMetre: METRE }), house: () => house, ground: () => at, board: BOARD });
 
 describe("a click on the picture of a board", () => {
   it("means whoever stands there first, then a door, then the ground", () => {

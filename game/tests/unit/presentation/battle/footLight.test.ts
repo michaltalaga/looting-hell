@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import type { Point } from "../../../../src/domain/battle/point";
-import { FootLights } from "../../../../src/presentation/battle/footLight";
+import { STOREY } from "../../../../src/domain/battle/storeys";
+import { FootLights, reachOf } from "../../../../src/presentation/battle/footLight";
+import { StoreysInView } from "../../../../src/presentation/battle/storeysInView";
 import { battleOf, fighterOf } from "../../support/battleFixtures";
+import { housed, TALL_HOUSE } from "../../support/houses";
 
 /** Seconds to a frame. */
 const STEP = 1 / 60;
@@ -88,5 +91,20 @@ describe("the light at fighters' feet", () => {
     expect(follow(STEP, [mine, foe], ["foe"])[1]).toEqual(low);
     follow(STEP, [mine]);
     expect(follow(STEP)[1]!.strength).toBeGreaterThan(low!.strength);
+  });
+
+  it("lies on the floor shown and on the stairs to it, no wider than those are, and isn't seen on any other", () => {
+    const { board, at } = housed({}, TALL_HOUSE);
+    const [high, onStairs, low] = [fighterOf("high", "south", { at: at(0.5, 0, 1) }), fighterOf("stairs", "south", { at: { ...at(0.5, 2), y: STOREY / 4 } }), fighterOf("low", "south", { at: at(0.5, 0) })];
+    const litOn = (level: number) => new FootLights().follow({ state: battleOf([high, onStairs, low], { board }), active: new Set(["low"]), atRest: new Set(), bound: [], sideIndex: () => 0, storeys: new StoreysInView(board, level) }, STEP);
+    expect(litOn(1).map((light) => light.at)).toEqual([high.at, onStairs.at]);
+    expect(litOn(0).map((light) => light.at)).toEqual([onStairs.at, low.at]);
+    const [sloping, level] = litOn(0);
+    expect(Math.abs(sloping!.rise.x)).toBeGreaterThan(0);
+    expect(level!.rise).toEqual({ x: 0, z: 0 });
+    const reaches = { full: 0.7, out: 0.4 };
+    expect(reachOf(sloping!, reaches)).toBe(board.stairs[0]!.width / 2);
+    expect(reachOf(level!, reaches)).toBe(reaches.full);
+    expect(reachOf({ ...level!, strength: 0 }, reaches)).toBe(reaches.out);
   });
 });

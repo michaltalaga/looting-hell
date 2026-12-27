@@ -5,6 +5,7 @@ import { doneStriking } from "../../../domain/battle/blow";
 import type { Playback } from "../../../domain/battle/ports/playback";
 import type { Pace } from "../../../domain/battle/pace";
 import type { Point } from "../../../domain/battle/point";
+import { metresBetween, partWay } from "../../../domain/battle/point";
 import type { Weapon } from "../../../domain/battle/weapon";
 import type { Missile } from "../../../domain/model/missile";
 
@@ -56,14 +57,14 @@ function movedOn(fighter: BattleFighter, seconds: number, { speed, gait }: Pace)
   const route = [...fighter.route];
   while (left > 0 && route.length > 0) {
     const next = route[0] as Point;
-    const distance = Math.hypot(next.x - at.x, next.z - at.z);
+    const distance = metresBetween(at, next);
     facing = facingOnTheWay({ at, facing }, next);
     if (distance <= left) {
       at = next;
       left -= distance;
       route.shift();
     } else {
-      at = { x: at.x + (next.x - at.x) * (left / distance), z: at.z + (next.z - at.z) * (left / distance) };
+      at = partWay(at, next, left / distance);
       left = 0;
     }
   }

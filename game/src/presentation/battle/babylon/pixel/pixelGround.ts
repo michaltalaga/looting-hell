@@ -2,7 +2,10 @@ import { Color4, Mesh, VertexData } from "@babylonjs/core";
 import type { Scene, ShaderMaterial } from "@babylonjs/core";
 import type { TacticalHighlights } from "../../../../application/battle/tactics/tacticalBattle";
 import type { Board } from "../../../../domain/battle/board";
+import type { Point } from "../../../../domain/battle/point";
+import { heightOf } from "../../../../domain/battle/point";
 import type { GridSpace } from "../../../../domain/battle/ports/gridSpace";
+import { levelOf } from "../../../../domain/battle/storeys";
 import type { PropDefinition } from "../../../../domain/model/battlefield";
 import type { CellLattice, LatticeCell } from "../cellLattice";
 import { coverOf, COVERS, PAST_DARK, SLAB_DEPTH, slabLattice, underOf } from "../groundCover";
@@ -11,6 +14,7 @@ import { boardLiquids, streamsOver } from "../liquid/boardLiquids";
 import { LiquidView } from "../liquid/liquidView";
 import { ENEMY_LIGHT } from "../../footLight";
 import { housesOn } from "../../standingHouses";
+import type { StoreysInView } from "../../storeysInView";
 import { LIT, PixelCells, RIM_FROM, WATCHED, WATCHED_FROM } from "./pixelCells";
 import type { PixelMaterials } from "./pixelMaterials";
 import { TEXELS_PER_METRE } from "./pixelMaterials";
@@ -29,19 +33,33 @@ const SHOWN_GLSL = `
 uniform vec4 watchedLight;
 int litAs(int shown) { return shown & ${(1 << WATCHED_FROM) - 1}; }
 int watchedAs(int shown) { return (shown >> ${WATCHED_FROM}) & 3; }
-bool onWatchedLine(int shown, int side, float left) { return ((shown >> (${RIM_FROM} + side)) & 1) == 1 && left < 1.5; }`;
+bool onWatchedLine(int shown, int side, float left) { return ((shown >> (${RIM_FROM} + side)) & 1) == 1 && left < 1.5; }
+/** How much of the colour of watched ground is its light, on the line round it and inside. */
+float shareWatched(int shown, int side, float left) {
+  int watched = watchedAs(shown);
+  if (watched == 0) return 0.0;
+  return onWatchedLine(shown, side, left) ? ${WATCHED_LIGHT.line} : watched == ${WATCHED.seen} ? ${WATCHED_LIGHT.seen} : ${WATCHED_LIGHT.heard};
+}`;
 /** The lit border of a cell begins an art pixel inside its edge and is one wide, of a cell pointed at twice that. */
 const BORDER_GLSL = `
 bool onBorder(int state, float left) { return left >= 1.0 && left < (state >= ${LIT.pointedWalk} ? 3.0 : 2.0); }`;
+/** `shareLit(state, left)`: how much of a lit cell's colour is its light, on its border and inside it. */
+const LIT_GLSL = `
+float shareLit(int state, float left) {
+  if (onBorder(state, left)) return state >= ${LIT.pointedWalk} ? 0.9 : 0.75;
+  return state == ${LIT.acting} ? 0.42 : 0.26;
+}`;
 /** The light of a cell under water lies this far over the ground, in metres, so it shows on top of the water. */
 const OVER_LIQUID = 0.016;
+/** And that of one on a floor so far over the floor. */
+const OVER_FLOOR = 0.03;
 /** Water no deeper than this, in metres, can be waded: the grid's lines show through it. */
 const WADED = 0.3;
 
 const CELL_VERTEX = SOLID_VERTEX.replace("varying vec2 vUv;", "varying vec2 vUv;\nattribute vec4 cell;\nvarying vec4 vCell;").replace("vUv = uv;", "vUv = uv;\n  vCell = cell;");
-/** The same, with the floor of a house that a cell may lie on. */
-const FLOORED_VERTEX = CELL_VERTEX.replace("varying vec4 vCell;", "varying vec4 vCell;\nattribute vec4 floorLie;\nattribute vec2 floorHalves;\nvarying vec4 vFloorLie;\nvarying vec2 vFloorHalves;")
-  .replace("vCell = cell;", "vCell = cell;\n  vFloorLie = floorLie;\n  vFloorHalves = floorHalves;");
+/** The same, with the floor of a house that a cell may lie on, and a hole that may be in it. */
+const FLOORED_VERTEX = CELL_VERTEX.replace("varying vec4 vCell;", "varying vec4 vCell;\nattribute vec4 floorLie, holeLie;\nattribute vec2 floorHalves, holeHalves;\nvarying vec4 vFloorLie, vHoleLie;\nvarying vec2 vFloorHalves, vHoleHalves;")
+  .replace("vCell = cell;", "vCell = cell;\n  vFloorLie = floorLie;\n  vFloorHalves = floorHalves;\n  vHoleLie = holeLie;\n  vHoleHalves = holeHalves;");
 
 /** `leftToEdge()`: how many art pixels are left to the cell's edge; vUv.x runs from 0 in its middle to 1 there. */
 const EDGE_GLSL = `
@@ -52,32 +70,33 @@ float leftToEdge() { return (1.0 - vUv.x) / max(length(vec2(dFdx(vUv.x), dFdy(vU
  * border. The ground past the grid lies darker, with no lines, so it shows where fighters can't go.
  */
 const CELL_FRAGMENT = `
-varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv; varying vec4 vCell; varying vec4 vFloorLie; varying vec2 vFloorHalves;
+varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv; varying vec4 vCell; varying vec4 vFloorLie; varying vec2 vFloorHalves; varying vec4 vHoleLie; varying vec2 vHoleHalves;
 uniform sampler2D covers;
 uniform vec4 lit[${LIT_COLOURS.length}];
 uniform float lines;
 ${TEXELS_GLSL}
 ${EDGE_GLSL}
 ${BORDER_GLSL}
+${LIT_GLSL}
 ${SHOWN_GLSL}
 ${OKLAB_GLSL}
 ${LIGHT_GLSL}
+/** Where this point lies as something has it that is turned so and has its middle there. */
+vec2 within(vec4 lie) { return vec2(lie.x * vAt.x - lie.y * vAt.z, lie.y * vAt.x + lie.x * vAt.z) - lie.zw; }
 void main() {
+  // Stairs lead down here.
+  if (all(lessThan(abs(within(vHoleLie)), vHoleHalves))) discard;
   // A house's floor, its boards laid along the house.
-  vec2 inHouse = vec2(vFloorLie.x * vAt.x - vFloorLie.y * vAt.z, vFloorLie.y * vAt.x + vFloorLie.x * vAt.z) - vFloorLie.zw;
+  vec2 inHouse = within(vFloorLie);
   bool indoors = all(lessThan(abs(inHouse), vFloorHalves));
   lookAt((indoors ? inHouse : vAt.xz) * ${TEXELS_PER_METRE.toFixed(1)});
   int shown = int(vCell.y + 0.5), side = int(vUv.y + 0.5);
-  int state = litAs(shown), watched = watchedAs(shown);
+  int state = litAs(shown);
   vec4 own = tileSeen(covers, indoors ? ${COVERS.indexOf(FLOOR_COVER)} : int(vCell.x + 0.5), 0);
   vec3 lab = own.a < ${SHINES_BELOW} ? shining(toLab(own.rgb), vAt) : underNight(toLab(own.rgb), lampSteps(vAt, checkered()));
   float left = leftToEdge();
-  if (watched > 0) lab = mix(lab, toLab(watchedLight.rgb), onWatchedLine(shown, side, left) ? ${WATCHED_LIGHT.line} : watched == ${WATCHED.seen} ? ${WATCHED_LIGHT.seen} : ${WATCHED_LIGHT.heard});
-  if (state > 0) {
-    vec3 glow = toLab(lit[state].rgb);
-    lab = mix(lab, glow, state == ${LIT.acting} ? 0.42 : 0.26);
-    if (onBorder(state, left)) lab = mix(lab, glow, state >= ${LIT.pointedWalk} ? 0.9 : 0.75);
-  }
+  lab = mix(lab, toLab(watchedLight.rgb), shareWatched(shown, side, left));
+  if (state > 0) lab = mix(lab, toLab(lit[state].rgb), shareLit(state, left));
   // Two cells of the grid share a line, half in each; a side with none beyond it has the whole line to itself.
   bool open = ((int(vCell.w + 0.5) >> side) & 1) == 1;
   if (lines > 0.5 && vCell.z < 0.5 && left < (open ? 1.05 : 0.55)) lab = vec3(lab.x * 0.76, lab.yz * 0.9);
@@ -112,6 +131,29 @@ void main() {
   gl_FragColor = vec4(lit[state].rgb * (border ? 0.9 : 0.8), ${alphaOf(KIND.ground)});
 }`;
 
+/**
+ * What shows of a cell on a floor or stairs, which their own model draws: its light and the grid's lines. It counts as part of
+ * the house, whose art pixels take the mean of what they cover, so it is given as large a share of each one's points as it is to colour.
+ */
+const RAISED_CELL_FRAGMENT = `
+varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv; varying vec4 vCell;
+uniform vec4 lit[${LIT_COLOURS.length}];
+uniform float across, lines;
+${EDGE_GLSL}
+${BORDER_GLSL}
+${LIT_GLSL}
+${SHOWN_GLSL}
+void main() {
+  int shown = int(vCell.y + 0.5);
+  int state = litAs(shown);
+  float left = leftToEdge();
+  bool isLine = lines > 0.5 && left < 0.55;
+  float share = isLine ? 0.4 : state > 0 ? shareLit(state, left) : shareWatched(shown, int(vUv.y + 0.5), left);
+  vec2 point = mod(floor(gl_FragCoord.xy), across);
+  if (point.y * across + point.x + 0.5 > share * across * across) discard;
+  gl_FragColor = vec4(isLine ? vec3(0.08, 0.05, 0.07) : state > 0 ? lit[state].rgb : watchedLight.rgb, ${alphaOf(KIND.scenery)});
+}`;
+
 /** The slab's side: layers of earth or rock, the cover hanging ragged over its edge. */
 const CLIFF_FRAGMENT = `
 varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv;
@@ -140,26 +182,32 @@ export class PixelGround {
   private readonly materials: PixelMaterials;
   private readonly top: ShaderMaterial;
   private readonly wet: ShaderMaterial;
+  private readonly onFloors: ShaderMaterial;
   private readonly liquids: LiquidView;
   /** The cells' tops, and the light of those under water. */
   private cells: PixelCells[] = [];
+  /** What shows of the cells in view on other floors and on stairs, whose own look is their model's. */
+  private raised: PixelCells | null = null;
+  private corners: readonly Point[] = [];
+  private storeys: StoreysInView | null = null;
   private side: Mesh | null = null;
 
   constructor(scene: Scene, materials: PixelMaterials) {
     this.scene = scene;
     this.materials = materials;
     this.liquids = new LiquidView(scene, (kind) => materials.liquid(kind));
-    this.top = materials.keep("cells", { vertexSource: FLOORED_VERTEX, fragmentSource: CELL_FRAGMENT }, { attributes: ["cell", "floorLie", "floorHalves"], uniforms: ["lit", "lines", "watchedLight"], samplers: ["covers"] });
+    this.top = materials.keep("cells", { vertexSource: FLOORED_VERTEX, fragmentSource: CELL_FRAGMENT }, { attributes: ["cell", "floorLie", "floorHalves", "holeLie", "holeHalves"], uniforms: ["lit", "lines", "watchedLight"], samplers: ["covers"] });
     this.top.setTexture("covers", materials.covers());
     this.wet = materials.keep("wet cells", { vertexSource: CELL_VERTEX, fragmentSource: WET_CELL_FRAGMENT }, { attributes: ["cell"], uniforms: ["lit", "lines", "watchedLight"] });
-    for (const material of [this.top, this.wet]) {
+    this.onFloors = materials.keep("raised cells", { vertexSource: CELL_VERTEX, fragmentSource: RAISED_CELL_FRAGMENT }, { attributes: ["cell"], uniforms: ["lit", "lines", "watchedLight"] });
+    for (const material of this.shining) {
       material.setArray4("lit", LIT_COLOURS.flatMap((colour) => Color4.FromHexString(`${colour}ff`).asArray()));
       material.setColor4("watchedLight", Color4.FromHexString(`${ENEMY_LIGHT}ff`));
     }
   }
 
   get drawn(): readonly Mesh[] {
-    return [...this.cells.map(({ mesh }) => mesh), ...(this.side ? [this.side] : []), ...this.liquids.drawn];
+    return [...this.onGround, ...(this.raised ? [this.raised.mesh] : [])];
   }
 
   show(board: Board, space: GridSpace, props: readonly PropDefinition[]): void {
@@ -170,15 +218,28 @@ export class PixelGround {
     this.side = this.cliff(lattice, board);
     this.liquids.show(liquids);
     const floors = housesOn(board, props).map(({ floor }) => floor);
-    const shows = { coverAt: (cell: LatticeCell) => COVERS.indexOf(coverOf(cell, board)), floorAt: (cell: LatticeCell) => floorUnder(floors, cell, lattice.corners) };
+    const holes = board.stairs.filter(({ at }) => levelOf(at) < 0);
+    const shows = { coverAt: (cell: LatticeCell) => COVERS.indexOf(coverOf(cell, board)), floorAt: (cell: LatticeCell) => floorUnder(floors, cell, lattice.corners), holeAt: (cell: LatticeCell) => floorUnder(holes, cell, lattice.corners) };
+    this.corners = lattice.corners;
     this.cells = [new PixelCells("cells", this.scene, this.top, lattice.cells, lattice.corners, shows)];
     if (wetted.size > 0) this.cells.push(new PixelCells("wet cells", this.scene, this.wet, [...wetted.keys()], lattice.corners, { coverAt: (cell) => ((wetted.get(cell) as number) < WADED ? 1 : 0) }, OVER_LIQUID));
   }
 
+  /** Shows the storey in view. Says whether there are other meshes for it than before. */
+  follow(space: GridSpace, storeys: StoreysInView): boolean {
+    if (storeys === this.storeys) return false;
+    this.storeys = storeys;
+    for (const mesh of this.onGround) mesh.setEnabled(!storeys.isUnderground);
+    this.raised?.dispose();
+    const cells = storeys.among(space.cells).filter((cell) => heightOf(cell) !== 0).map((at) => ({ at, past: 0, open: 0 }));
+    this.raised = cells.length > 0 ? new PixelCells("raised cells", this.scene, this.onFloors, cells, this.corners, { coverAt: () => 1, riseAt: (at) => storeys.riseAt(at) }, OVER_FLOOR) : null;
+    return true;
+  }
+
   /** Lights these cells, and puts out the rest; shows the grid's lines, or not. */
   light(highlights: TacticalHighlights): void {
-    for (const material of [this.top, this.wet]) material.setFloat("lines", highlights.hasLines ? 1 : 0);
-    for (const cells of this.cells) cells.light(highlights);
+    for (const material of this.shining) material.setFloat("lines", highlights.hasLines ? 1 : 0);
+    for (const cells of [...this.cells, ...(this.raised ? [this.raised] : [])]) cells.light(highlights);
   }
 
   dispose(): void {
@@ -186,6 +247,18 @@ export class PixelGround {
     this.side?.dispose();
     this.side = null;
     this.liquids.dispose();
+    this.raised?.dispose();
+    this.raised = null;
+    this.storeys = null;
+  }
+
+  /** The materials of cells that can be lit. */
+  private get shining(): readonly ShaderMaterial[] {
+    return [this.top, this.wet, this.onFloors];
+  }
+
+  private get onGround(): readonly Mesh[] {
+    return [...this.cells.map(({ mesh }) => mesh), ...(this.side ? [this.side] : []), ...this.liquids.drawn];
   }
 
   /** The slab's sides, along every edge with no cell beyond it; each keeps the cover of its cell in its second texture coordinate. */

@@ -2,6 +2,7 @@ import type { BattleFighter, BattleFighterId } from "../../domain/battle/battleS
 import { isStanding } from "../../domain/battle/battleState";
 import type { Point } from "../../domain/battle/point";
 import type { StageFrame } from "./boardStage";
+import { GROUND_IN_VIEW } from "./storeysInView";
 
 /** The light of each side's fighters, in the order of sides: the player's a soft yellow, the enemy's red. */
 const SIDE_LIGHTS: readonly string[] = ["#ffdc80", "#ff4a34"];
@@ -20,11 +21,20 @@ const LAST_SEEN = 0.3;
 /** How many seconds a light takes from its full strength to none, or back. */
 const FADES_FOR = 0.9;
 
-/** The light somebody stands in: where, in what colour, and how strong it is, from 0 (none) to 1. */
+/** The light somebody stands in: where, on what slope, in what colour, and how strong it is, from 0 (none) to 1. */
 export interface FootLight {
   readonly at: Point;
+  /** How much higher what it falls on gets with each metre over the board, as on stairs. */
+  readonly rise: Point;
+  /** How far it may reach at most, in metres, so that on stairs it doesn't fall past them. */
+  readonly room: number;
   readonly colour: string;
   readonly strength: number;
+}
+
+/** How far a light reaches from the middle of whoever stands in it, in metres, where it reaches this far at its full strength and as it goes out. */
+export function reachOf({ strength, room }: FootLight, { full, out }: { readonly full: number; readonly out: number }): number {
+  return Math.min(room, out + (full - out) * strength);
 }
 
 /**
@@ -36,16 +46,17 @@ export interface FootLight {
 export class FootLights {
   private readonly strengths = new Map<BattleFighterId, number>();
 
-  /** The lights as they are this many seconds after the last frame. Somebody not seen until now has theirs at once. */
-  follow({ state: { fighters }, active, atRest, bound, lastSeen = [], sideIndex }: Pick<StageFrame, "state" | "active" | "atRest" | "bound" | "lastSeen" | "sideIndex">, seconds: number): readonly FootLight[] {
+  /** The lights in view as they are this many seconds after the last frame. Somebody not seen until now has theirs at once. */
+  follow({ state: { fighters }, active, atRest, bound, lastSeen = [], sideIndex, storeys = GROUND_IN_VIEW }: Pick<StageFrame, "state" | "active" | "atRest" | "bound" | "lastSeen" | "sideIndex" | "storeys">, seconds: number): readonly FootLight[] {
+    const lying = (at: Point) => ({ at, rise: storeys.riseAt(at), room: storeys.sidesAt(at) });
     const present = new Set(fighters.map(({ id }) => id));
     for (const id of this.strengths.keys()) if (!present.has(id)) this.strengths.delete(id);
-    const waiting = [...bound.map((at) => ({ at, colour: OWN_LIGHT, strength: BOUND })), ...lastSeen.map((at) => ({ at, colour: ENEMY_LIGHT, strength: LAST_SEEN }))];
+    const waiting = [...bound.map((at) => ({ ...lying(at), colour: OWN_LIGHT, strength: BOUND })), ...lastSeen.map((at) => ({ ...lying(at), colour: ENEMY_LIGHT, strength: LAST_SEEN }))];
     const own = fighters.flatMap((fighter) => {
       const strength = this.strengthen(fighter, active.has(fighter.id) ? 1 : atRest.has(fighter.id) ? AT_REST : MAY_ACT, seconds);
-      return strength > 0 ? [{ at: fighter.at, colour: sideLight(sideIndex(fighter.sideId)), strength }] : [];
+      return strength > 0 ? [{ ...lying(fighter.at), colour: sideLight(sideIndex(fighter.sideId)), strength }] : [];
     });
-    return [...waiting, ...own];
+    return [...waiting, ...own].filter(({ at }) => storeys.shows(at));
   }
 
   /** How strong the light of somebody is by now, on its way to what it is to be while they stand. */

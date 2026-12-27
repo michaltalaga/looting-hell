@@ -33,6 +33,13 @@ describe("the fighter under a spot of the picture", () => {
     expect(under(at(5.8, 5), { x: 5.8, z: 5 })).toBeNull();
   });
 
+  it("is nobody on the floor above or below the one pointed at", () => {
+    const upstairs = { ...anna, at: { ...anna.at, y: 3 } };
+    const spot = at(5.55, 5);
+    expect(under(spot, { x: 5.55, z: 5, y: 3 }, [upstairs])).toBe("anna");
+    expect(under({ ...spot, x: 0 }, { x: 5.55, z: 5 }, [upstairs])).toBeNull();
+  });
+
   it("is found from far off too, where they are only a few pixels wide, but never behind the viewer or once fallen", () => {
     const far: SeenAt = (place, height) => {
       const { x, y, perMetre } = seenAt(place, height)!;

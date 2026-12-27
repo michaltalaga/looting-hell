@@ -11,7 +11,7 @@ import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCr
 import type { Loosed } from "../../../src/presentation/battle/babylon/shots/loosed";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { fighterOf, USUAL_PLAYBACK } from "../support/battleFixtures";
+import { boardOf, fighterOf, USUAL_PLAYBACK } from "../support/battleFixtures";
 import { sceneOfModels } from "../support/sceneOfModels";
 
 const FRAME = 1 / 60;
@@ -50,7 +50,7 @@ interface Moment {
 
 /** Plays a shot to its end, and on until whoever shot stands idle again. */
 async function shotOf(look: FigureSet, figure: FighterFigure, weapon: Weapon, wounds: number): Promise<{ readonly blow: Blow; readonly moments: readonly Moment[] }> {
-  const board = {} as never;
+  const board = boardOf({});
   const target = fighterOf("t", "north", { at: { x: SPOT.x, z: SPOT.z + FAR }, facing: { x: 0, z: -1 } });
   const idle = fighterOf("a", "south", { at: SPOT, facing: { x: 0, z: 1 } });
   const show = (fighter: BattleFighter, time: number) => crowd.draw([fighter, target], ({ id }) => (id === "a" ? figure : TRIAL_FIGURES[look](TARGET)), time, { board });

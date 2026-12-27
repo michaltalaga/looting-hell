@@ -1951,6 +1951,38 @@
       "height": 0.8
     }
   },
+  "tall-farmhouse": {
+    "shape": "grim_tall_farmhouse",
+    "size": {
+      "width": 7.79,
+      "depth": 5.5,
+      "height": 2.39
+    }
+  },
+  "tall-farmhouse-cellar": {
+    "shape": "grim_tall_farmhouse_cellar",
+    "size": {
+      "width": 9.12,
+      "depth": 7.11,
+      "height": 2.37
+    }
+  },
+  "tall-farmhouse-top": {
+    "shape": "grim_tall_farmhouse_top",
+    "size": {
+      "width": 8.09,
+      "depth": 6.32,
+      "height": 7.71
+    }
+  },
+  "tall-farmhouse-upper": {
+    "shape": "grim_tall_farmhouse_upper",
+    "size": {
+      "width": 7.57,
+      "depth": 5.52,
+      "height": 4.25
+    }
+  },
   "tall-house": {
     "shape": "tall_house",
     "size": {

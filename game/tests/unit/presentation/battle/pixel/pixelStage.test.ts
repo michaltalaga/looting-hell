@@ -16,9 +16,11 @@ import { SightKeeper } from "../../../../../src/presentation/battle/boardSight";
 import type { StageFrame } from "../../../../../src/presentation/battle/boardStage";
 import type { ModelUrl } from "../../../../../src/presentation/battle/modelCatalogue";
 import { modelPath } from "../../../../../src/presentation/battle/modelCatalogue";
+import { StoreysInView } from "../../../../../src/presentation/battle/storeysInView";
 import { HexSpace } from "../../../../../src/rules/battle/hexSpace";
 import { tinyFigure, tinyPart } from "../../../admin/stage/tinyModels";
 import { battleOf, boardOf, fighterOf, propOf } from "../../../support/battleFixtures";
+import { housed, TALL_HOUSE, TALL_HOUSE_PROPS } from "../../../support/houses";
 import { fileAt } from "../../../support/publicFiles";
 
 const WIDTH = 900;
@@ -219,6 +221,33 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     stage.drawCells(space, { ...DARK, walks: [middle] });
     expect(lightsIn("cells")).not.toContain(walked);
     expect(watching({ seen: [], heard: [] })).toEqual([0, 0]);
+  });
+
+  it("lights the cells and draws the lights and the blood of the floor of a house that is shown, and none on any other", async () => {
+    const { board, at } = housed({}, TALL_HOUSE);
+    const space = new HexSpace(board);
+    const [high, low] = [at(0.5, 0, 1), at(0.5, 0)];
+    const frameAt = (level: number): StageFrame => ({ ...frameOf([fighterOf("a", "south", { at: high }), fighterOf("b", "north", { at: low })], board), props: TALL_HOUSE_PROPS, storeys: new StoreysInView(board, level) });
+    const raised = () => [...stage["ground"]["raised"]?.["data"] ?? []].filter((value, index) => index % 4 === 1 && value > 0).length;
+    const lit = () => {
+      stage.drawCells(space, { ...DARK, walks: [at(1.5, 0, 1)], targets: [at(1.5, 0)] });
+      return [litIn("cells"), raised()];
+    };
+    await show(frameAt(0));
+    expect(lit()).toEqual([1, 0]);
+    expect(drawn("foot light")).toBe(1);
+    await show(frameAt(1));
+    expect(lit()[1]).toBe(1);
+    stage.drawCells(space, { ...DARK, watched: { seen: [high, low], heard: [] } });
+    expect(raised()).toBe(1);
+    expect(drawn("foot light")).toBe(1);
+    stage.announce({ type: "struck", attackerId: "b", defenderId: "a", weaponId: "sword", result: "wounded", wounds: 2 });
+    engine.getDeltaTime = () => 1000 * STEP;
+    for (let passed = 0; passed < 3; passed += STEP) stage.draw(frameAt(1));
+    expect(drawn("blood spots on floors")).toBeGreaterThan(0);
+    expect(drawn("blood spots")).toBe(0);
+    stage.draw(frameAt(0));
+    expect(drawn("blood spots on floors")).toBe(0);
   });
 
   it("draws the board's river, and the light of the cells under it on top of it", async () => {

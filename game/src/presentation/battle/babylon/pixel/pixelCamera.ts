@@ -2,6 +2,8 @@ import { FreeCamera, Matrix, Vector3 } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
 import type { Point } from "../../../../domain/battle/point";
 import { HIGHEST_PITCH, LOWEST_PITCH } from "../../boardSight";
+import type { Look } from "../../storeysInView";
+import { spotAsHigh } from "../../storeysInView";
 import type { PixelLens } from "./pixelLens";
 
 /** How steeply it looks down at the start, in radians. */
@@ -149,13 +151,16 @@ export class PixelCamera {
     return Matrix.FromValues(across.x, across.y, across.z, 0, along.x, along.y, along.z, 0, this.forward.x, this.forward.y, this.forward.z, 0, corner.x, corner.y, corner.z, 1);
   }
 
+  /** The way the viewer looks through a spot in the picture. */
+  lookThrough(x: number, y: number): Look {
+    const seen = this.worldAt(x, y, this.distance);
+    const step = this.worldAt(x, y, this.distance + 1).subtractInPlace(seen);
+    return { from: seen.subtract(step.scale(this.distance)), step };
+  }
+
   /** The spot on the ground seen at a spot in the picture, or null where it shows none: at the horizon or over it. */
   groundAt(x: number, y: number): Point | null {
-    const from = this.worldAt(x, y, this.distance);
-    const ray = this.worldAt(x, y, this.distance + 1).subtractInPlace(from);
-    if (ray.y >= 0) return null;
-    const along = -from.y / ray.y;
-    return { x: from.x + ray.x * along, z: from.z + ray.z * along };
+    return spotAsHigh(this.lookThrough(x, y), 0);
   }
 
   /** What lies at a spot in the picture this deep. */

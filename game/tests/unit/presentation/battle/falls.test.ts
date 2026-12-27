@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import type { Obstacle } from "../../../../src/domain/battle/board";
+import { covers } from "../../../../src/domain/battle/footprint";
+import { STOREY } from "../../../../src/domain/battle/storeys";
 import type { BakedBody } from "../../../../src/presentation/battle/babylon/bakedBody";
-import type { Fall } from "../../../../src/presentation/battle/babylon/falls";
+import type { Fall, FallingGround } from "../../../../src/presentation/battle/babylon/falls";
 import { FallenBodies } from "../../../../src/presentation/battle/babylon/falls";
 import { lyingSpots } from "../../../../src/presentation/battle/babylon/lyingSpots";
 import { fighterOf } from "../../support/battleFixtures";
+import { housed, TALL_HOUSE } from "../../support/houses";
 
 /** A body of a few joints in a line from the spot it stands on: which way each clip lays it, across and ahead. */
 function bodyLying(ways: Readonly<Record<string, readonly [number, number]>>): BakedBody {
@@ -15,6 +18,7 @@ function bodyLying(ways: Readonly<Record<string, readonly [number, number]>>): B
 }
 
 const PERSON = bodyLying({ death: [0, -1], "death-front": [0, 1], "death-side": [1, 0], "death-crumpled": [-1, 0] });
+const OPEN: FallingGround = { obstacles: [], stairs: [] };
 /** One that only falls on its back. */
 const DOG = bodyLying({ death: [0, -1] });
 /** One that only drops where it stands, and lies all about its spot. */
@@ -22,9 +26,9 @@ const HOUND = { clips: DOG.clips, joints: [[-0.3, -0.5], [-0.3, 0], [-0.3, 0.5],
 const fallen = (id: string, more: Partial<BattleFighter> = {}) => fighterOf(id, "south", { activity: "down", facing: { x: 0, z: 1.65 }, ...more });
 
 /** How each of these came to lie, in the order they fell. */
-function fallsOf(down: readonly BattleFighter[], body = PERSON, obstacles: readonly Obstacle[] = []): readonly Fall[] {
+function fallsOf(down: readonly BattleFighter[], body = PERSON, { obstacles = [], stairs = [] }: Partial<FallingGround> = {}): readonly Fall[] {
   const bodies = new FallenBodies();
-  bodies.follow(down, () => body, obstacles);
+  bodies.follow(down, () => body, { obstacles, stairs });
   return down.map(({ id }) => bodies.fallOf(id)!);
 }
 
@@ -76,30 +80,46 @@ describe("those who fall in a battle", () => {
     for (let index = 0; index < 12; index += 1) {
       const id = `mob-f${index}`;
       expect(between(headOf(fallsOf([fallen(id)])[0]!), 0)).toBeGreaterThan(0.2);
-      expect(Math.cos(headOf(fallsOf([fallen(id)], PERSON, [wall])[0]!))).toBeGreaterThan(-0.5);
+      expect(Math.cos(headOf(fallsOf([fallen(id)], PERSON, { obstacles: [wall] })[0]!))).toBeGreaterThan(-0.5);
     }
+  });
+
+  it("fall along the stairs they stood on, laid on their slope, and mind nobody on the floor above or below", () => {
+    const { board, at } = housed({}, TALL_HOUSE);
+    const [flight] = board.stairs;
+    const onStairs = { ...at(0, 2), y: STOREY / 2 };
+    for (let index = 0; index < 8; index += 1) {
+      const [fall] = fallsOf([fallen(`mob-f${index}`, { at: onStairs })], PERSON, board);
+      expect(Math.abs(fall!.rise.x)).toBeCloseTo(STOREY / flight!.depth);
+      // No more of them than feet and a head hangs over the edge.
+      const beside = groundOf(fall!, PERSON).filter(({ x, z }) => !covers(flight!, { x: onStairs.x + x, z: onStairs.z + z }));
+      expect(beside.length).toBeLessThan(3);
+    }
+    const [low, high] = [fallen("mob-f1", { at: at(0.5, 0) }), fallen("mob-f2", { at: at(0.5, 0, 1) })];
+    expect(fallsOf([low, high], PERSON, board)[1]).toEqual(fallsOf([high], PERSON, board)[0]);
+    expect(fallsOf([low], PERSON, board)[0]!.rise).toEqual({ x: 0, z: 0 });
   });
 
   it("lie the same way when the battle is drawn anew, and stay as they lie when others fall or a body comes late", () => {
     const down = [1, 2, 3].map((number) => fallen(`mob-f${number}`));
     const together = fallsOf(down);
     const bodies = new FallenBodies();
-    for (let number = 1; number <= down.length; number += 1) bodies.follow(down.slice(0, number), () => PERSON, []);
+    for (let number = 1; number <= down.length; number += 1) bodies.follow(down.slice(0, number), () => PERSON, OPEN);
     expect(down.map(({ id }) => bodies.fallOf(id))).toEqual(together);
     const late = new FallenBodies();
-    late.follow(down, ({ id }) => (id === "mob-f1" ? null : PERSON), []);
+    late.follow(down, ({ id }) => (id === "mob-f1" ? null : PERSON), OPEN);
     expect(late.fallOf("mob-f2")).toBeUndefined();
-    late.follow(down, () => PERSON, []);
+    late.follow(down, () => PERSON, OPEN);
     expect(down.map(({ id }) => late.fallOf(id))).toEqual(together);
   });
 
   it("are passed over when they have no body, and forgotten once they stand again", () => {
     const [one, other] = [fallen("mob-f1"), fallen("mob-f2")];
     const bodies = new FallenBodies();
-    bodies.follow([one, other], ({ id }) => (id === one.id ? undefined : PERSON), []);
+    bodies.follow([one, other], ({ id }) => (id === one.id ? undefined : PERSON), OPEN);
     expect(bodies.fallOf(one.id)).toBeUndefined();
     expect(bodies.fallOf(other.id)).toBeDefined();
-    bodies.follow([], () => PERSON, []);
+    bodies.follow([], () => PERSON, OPEN);
     expect(bodies.fallOf(other.id)).toBeUndefined();
   });
 

@@ -5,6 +5,7 @@ import type { Footprint } from "./footprint";
 import { distanceTo, liesBetween, spotOf } from "./footprint";
 import type { Point } from "./point";
 import type { GridSpace } from "./ports/gridSpace";
+import { levelOf } from "./storeys";
 import type { TacticalFact } from "./tacticalEvents";
 
 /** How far beyond a door the cell on either side of it is looked for, in metres. */
@@ -39,7 +40,7 @@ export function isAtDoor({ ground }: Door, at: Point, space: GridSpace): boolean
 
 /** Whether nobody is in the doorway, so that the door can be closed. */
 export function isDoorwayFree({ ground }: Door, { fighters }: Pick<BattleState, "fighters">): boolean {
-  return !fighters.some((fighter) => isStanding(fighter) && distanceTo(ground, fighter.at) < IN_DOORWAY);
+  return !fighters.some((fighter) => isStanding(fighter) && metresTo(ground, fighter.at) < IN_DOORWAY);
 }
 
 /** The first closed door somebody on their way is about to come through, and who. */
@@ -48,10 +49,15 @@ export function comesThrough(battle: BattleState): { readonly door: Door; readon
   for (const fighter of battle.fighters) {
     const next = fighter.route[0];
     if (!next || !isStanding(fighter)) continue;
-    const door = closed.find(({ ground }) => distanceTo(ground, fighter.at) < OPENS_WITHIN && liesBetween(ground, fighter.at, next));
+    const door = closed.find(({ ground }) => metresTo(ground, fighter.at) < OPENS_WITHIN && liesBetween(ground, fighter.at, next));
     if (door) return { door, fighter };
   }
   return null;
+}
+
+/** Metres from somebody to a doorway on the storey they are on; without end to one over or under them. */
+function metresTo(doorway: Footprint, at: Point): number {
+  return levelOf(at) === levelOf(doorway.at) ? distanceTo(doorway, at) : Infinity;
 }
 
 /** What happens as somebody right beside a door does what it takes: it opens, or closes where it stood open. */

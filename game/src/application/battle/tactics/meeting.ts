@@ -2,6 +2,7 @@ import { applyTacticalEvents } from "../../../domain/battle/applyTacticalEvent";
 import type { BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
 import { facingTo, findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
 import { noticed, watchOf } from "../../../domain/battle/noticing";
+import { isSameSpot } from "../../../domain/battle/point";
 import type { StrikeOdds } from "../../../domain/battle/ports/tacticalRules";
 import { bestStrike } from "../../../domain/battle/strikes";
 import type { FightCause, Place, TacticalFact } from "../../../domain/battle/tacticalEvents";
@@ -80,4 +81,4 @@ function awareBy(state: TacticalState, id: BattleFighterId): readonly BattleFigh
   return watchOf(state, id).filter((other) => state.unaware.includes(other));
 }
 
-const isThere = ({ at }: Pick<BattleFighter, "at">, cell: BattleFighter["at"]): boolean => at.x === cell.x && at.z === cell.z;
+const isThere = ({ at }: Pick<BattleFighter, "at">, cell: BattleFighter["at"]): boolean => isSameSpot(at, cell);

@@ -7,7 +7,7 @@ import type { BattlefieldContent } from "../../domain/model/battlefield";
 export function battlefieldProblems(content: BattlefieldContent, layouts: ReadonlySet<string>, placements: ReadonlySet<string>): string[] {
   const props = new Set(content.props.map((prop) => prop.id));
   const starts = content.props.flatMap(({ id, lineStart }) => (!lineStart || props.has(lineStart) ? [] : [`prop ${id}: its line begins with an unknown prop "${lineStart}"`]));
-  const houses = content.props.flatMap(({ id, house }) => (house ? [house.top, house.door] : []).filter((part) => !props.has(part)).map((part) => `prop ${id}: a part of it is an unknown prop "${part}"`));
+  const houses = content.props.flatMap(({ id, house }) => (house ? [house.top, house.door, ...(house.storeys ?? []).map(({ prop }) => prop)] : []).filter((part) => !props.has(part)).map((part) => `prop ${id}: a part of it is an unknown prop "${part}"`));
   const terrains = content.terrains.flatMap((terrain) => {
     const where = `terrain ${terrain.id}`;
     return [

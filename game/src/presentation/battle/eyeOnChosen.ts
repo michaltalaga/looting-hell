@@ -1,4 +1,5 @@
 import type { BattleFighter } from "../../domain/battle/battleState";
+import { heightOf } from "../../domain/battle/point";
 import type { Sight } from "./boardSight";
 import type { BoardStage } from "./boardStage";
 import { sweep } from "./splash/sweep";
@@ -70,11 +71,12 @@ function isWellInView(stage: BoardStage, { aim, metresHigh }: Sight, fighters: r
 function showing(fighters: readonly BattleFighter[], sight: Sight, aspect: number): Sight {
   const [sin, cos] = [Math.sin(sight.yaw), Math.cos(sight.yaw)];
   const aside = fighters.map(({ at }) => cos * at.x - sin * at.z);
-  const ahead = fighters.map(({ at }) => sin * at.x + cos * at.z);
+  // Seen from above, what is high up lies over the ground further back, by this much for each metre.
+  const behind = 1 / Math.tan(sight.pitch);
+  const ahead = fighters.map(({ at }) => sin * at.x + cos * at.z + heightOf(at) * behind);
   const [left, near] = [Math.min(...aside), Math.min(...ahead)];
   const across = Math.max(...aside) - left;
-  // Seen from above, a head lies over the ground this far behind the feet.
-  const headBehind = TALL / Math.tan(sight.pitch);
+  const headBehind = TALL * behind;
   const { nearDepth, metresHigh } = wholeBoard({ across, along: Math.max(...ahead) + headBehind - near }, aspect, sight.pitch);
   const [right, forward] = [left + across / 2, near + nearDepth];
   return { ...sight, aim: { x: cos * right + sin * forward, z: cos * forward - sin * right }, metresHigh: Math.max(sight.metresHigh, metresHigh / TOGETHER_SHARE) };

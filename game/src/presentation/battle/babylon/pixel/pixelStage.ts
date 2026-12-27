@@ -5,6 +5,7 @@ import type { Board } from "../../../../domain/battle/board";
 import type { BattleFighter, BattleFighterId } from "../../../../domain/battle/battleState";
 import type { GridSpace } from "../../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../../domain/battle/point";
+import { floorHeight } from "../../../../domain/battle/storeys";
 import type { TacticalSessionEvent } from "../../../../domain/battle/tacticalEvents";
 import type { Spot } from "../../../dom/coverings";
 import type { Sight, SightKeeper } from "../../boardSight";
@@ -14,12 +15,14 @@ import type { FighterFigure } from "../../fighterFigure";
 import type { ModelUrl } from "../../modelCatalogue";
 import type { SeenSpot } from "../../pickOnBoard";
 import { onBoard, pickOnBoard } from "../../pickOnBoard";
+import type { StoreysInView } from "../../storeysInView";
+import { spotAsHigh } from "../../storeysInView";
 import { FighterCrowd } from "../fighterCrowd";
 import { FootPools } from "../footPools";
 import type { ReadModel } from "../modelLibrary";
 import { ModelLibrary } from "../modelLibrary";
 import { SceneryView } from "../sceneryView";
-import { partAt, StagePlay } from "../stagePlay";
+import { over, partAt, StagePlay } from "../stagePlay";
 import { HELL_BEYOND } from "./pixelBeyond";
 import { PixelBlood } from "./pixelBlood";
 import type { PixelCamera } from "./pixelCamera";
@@ -77,6 +80,11 @@ export class PixelStage implements GridStage {
     this.powderView = new PixelPowder(this.scene, materials);
   }
 
+  /** What of the board was in view in the last frame. */
+  private get storeys(): StoreysInView {
+    return this.play.storeys;
+  }
+
   get isReady(): boolean {
     return this.play.isDrawn && this.canvas.isReady;
   }
@@ -96,12 +104,14 @@ export class PixelStage implements GridStage {
     if (state.board !== this.board) this.showBoard(state.board, frame);
     this.canvas.light.time += seconds;
     this.play.follow(frame, seconds);
+    const { storeys } = this;
+    this.canvas.isUnderground = storeys.isUnderground;
     this.canvas.place(state.board);
-    this.canvas.light.lightNear(this.camera.target);
-    this.fires.draw(this.camera);
-    this.blood.draw(this.play.spatter, this.camera);
+    this.canvas.light.lightNear(this.camera.target, storeys.shows);
+    this.fires.draw(this.camera, storeys.shows);
+    this.blood.draw(this.play.blood, this.camera);
     this.powderView.draw(this.play.smoke, this.camera);
-    const poses = state.fighters.flatMap((fighter) => this.crowd.poseOf(fighter.id, frame.figureOf(fighter)) ?? []);
+    const poses = storeys.amongFighters(state.fighters).flatMap((fighter) => this.crowd.poseOf(fighter.id, frame.figureOf(fighter)) ?? []);
     this.canvas.eyes.draw(poses.flatMap((pose) => faceInPose(pose) ?? []), this.camera);
     this.play.makeReady(this.sceneryPending, this.isReady);
   }
@@ -116,6 +126,7 @@ export class PixelStage implements GridStage {
       this.ground.show(this.board, space, this.lastFrame?.props ?? []);
       this.changed = true;
     }
+    this.changed = this.ground.follow(space, this.storeys) || this.changed;
     this.ground.light(highlights);
   }
 
@@ -125,21 +136,21 @@ export class PixelStage implements GridStage {
     this.play.drawn();
   }
 
-  pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked {
-    return pickOnBoard({ x, y }, fighters, {
-      seenAt: ({ x: across, z }, high) => this.onPage(new Vector3(across, high, z), height),
+  pick(x: number, y: number, _width: number, height: number, fighters: readonly BattleFighter[]): Picked {
+    return pickOnBoard({ x, y }, this.storeys.amongFighters(fighters), {
+      seenAt: (at, high) => this.onPage(over(at, high), height),
       house: () => this.scenery.houseAt({ x, y }, (corner) => this.onPage(corner, height)),
-      ground: () => this.groundAt(x, y, width, height),
+      ground: () => this.storeys.met(this.canvas.lookThrough(x, y, height)),
       board: this.board,
     });
   }
 
-  groundPoint(x: number, y: number, width: number, height: number): Point | null {
-    return onBoard(this.groundAt(x, y, width, height), this.board);
+  groundPoint(x: number, y: number, _width: number, height: number): Point | null {
+    return onBoard(this.storeys.met(this.canvas.lookThrough(x, y, height)), this.board);
   }
 
   groundAt(x: number, y: number, _width: number, height: number): Point | null {
-    return this.canvas.groundAt(x, y, height);
+    return spotAsHigh(this.canvas.lookThrough(x, y, height), floorHeight(this.storeys.level));
   }
 
   screenSpots(fighters: readonly BattleFighter[], _width: number, height: number, part: BodyPart = "head"): ScreenSpot[] {

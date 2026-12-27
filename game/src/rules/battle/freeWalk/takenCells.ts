@@ -2,6 +2,7 @@ import type { BattleFighter, BattleFighterId } from "../../../domain/battle/batt
 import { isStanding } from "../../../domain/battle/battleState";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";
+import { heightOf, metresBetween } from "../../../domain/battle/point";
 import type { OpenGround } from "./openGround";
 
 /** Whoever is on their way would sooner go this much further, in metres, than turn back for a cell. */
@@ -39,7 +40,7 @@ function stepsFrom(fighter: BattleFighter, space: GridSpace, ground: OpenGround)
   const own = space.cells.find((cell) => space.sameCell(cell, at));
   const near = space.neighbours(at);
   const around = [...near, ...near.flatMap((cell) => space.neighbours(cell))].filter((cell) => ground.isClear(at, cell));
-  return [...(own ? [own] : []), ...new Map(around.map((cell) => [`${cell.x} ${cell.z}`, cell])).values()].map((cell) => ({ fighter, cell, metres: Math.hypot(cell.x - at.x, cell.z - at.z) + (isBehind(fighter, cell) ? NO_TURNING_BACK : 0) }));
+  return [...(own ? [own] : []), ...new Map(around.map((cell) => [`${cell.x} ${cell.z} ${heightOf(cell)}`, cell])).values()].map((cell) => ({ fighter, cell, metres: metresBetween(cell, at) + (isBehind(fighter, cell) ? NO_TURNING_BACK : 0) }));
 }
 
 /** Whether somebody on their way would have to turn back for a cell. */

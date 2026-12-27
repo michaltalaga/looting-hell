@@ -4,9 +4,12 @@ import type { PointedCell, TacticalHighlights } from "../../../application/battl
 import type { WatchedGround } from "../../../domain/battle/noticing";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";
+import { heightOf } from "../../../domain/battle/point";
 import { ENEMY_LIGHT } from "../footLight";
+import type { StoreysInView } from "../storeysInView";
 import { keyOf, patchOf, waysOver } from "./cellLattice";
 import { InstanceBatch } from "./instanceBatch";
+import { lyingOn } from "./leaning";
 
 /** How far above the ground the grid and its lit cells sit, so the ground never covers them, in metres. */
 const GRID_LIFT = 0.025;
@@ -31,7 +34,7 @@ const CLOSED_COLOUR = Color3.FromHexString("#d8203a");
 /** What the cell pointed at is lit in, by what a click there does. */
 const POINTED_COLOURS: Readonly<Record<PointedCell["does"], Color3>> = { walk: Color3.FromHexString("#dbe8ff"), strike: Color3.FromHexString("#ff9a80") };
 
-/** The cells of a grid drawn on the board: every open cell's outline, faintly, where its lines are to show, and the cells the battle lights up, filled, over the ground that guards watch. */
+/** The cells of a grid drawn on the board, of the storey in view: every open cell's outline, faintly, where its lines are to show, and the cells the battle lights up, filled, over the ground that guards watch. */
 export class CellOverlay {
   private readonly scene: Scene;
   private readonly material: StandardMaterial;
@@ -47,6 +50,7 @@ export class CellOverlay {
   /** A cell's corners, measured from its centre. */
   private corners: readonly Point[] = [];
   private shownSpace: GridSpace | null = null;
+  private shownStoreys: StoreysInView | null = null;
 
   constructor(scene: Scene) {
     this.scene = scene;
@@ -55,8 +59,8 @@ export class CellOverlay {
     this.watchedMaterial = glowing("watched ground", 1, scene);
   }
 
-  draw(space: GridSpace, highlights: TacticalHighlights): void {
-    if (space !== this.shownSpace) this.show(space);
+  draw(space: GridSpace, highlights: TacticalHighlights, storeys: StoreysInView): void {
+    if (space !== this.shownSpace || storeys !== this.shownStoreys) this.show(space, storeys);
     this.grid?.setEnabled(highlights.hasLines);
     const [fills, rim] = [this.fills, this.rim] as [InstanceBatch, InstanceBatch];
     fills.begin();
@@ -64,18 +68,18 @@ export class CellOverlay {
     // A cell is filled once, by the first that lights it: the ground shows only where nothing else does.
     const filled = new Set<string>();
     const fill = (cells: readonly Point[], colour: Color3) => {
-      for (const cell of cells) {
+      for (const cell of storeys.among(cells)) {
         const key = keyOf(cell);
         if (filled.has(key)) continue;
         filled.add(key);
-        fills.add(Matrix.Translation(cell.x, FILL_LIFT, cell.z), colour);
+        fills.add(lyingOn(cell, storeys.riseAt(cell), FILL_LIFT), colour);
       }
     };
     const { pointed } = highlights;
-    if (pointed) {
+    if (pointed && storeys.shows(pointed.at)) {
       const colour = POINTED_COLOURS[pointed.does];
       fill([pointed.at], colour.scale(POINTED_FILL));
-      rim.add(Matrix.Translation(pointed.at.x, RIM.lift, pointed.at.z), colour);
+      rim.add(lyingOn(pointed.at, storeys.riseAt(pointed.at), RIM.lift), colour);
     }
     fill(highlights.walks, WALK_COLOUR);
     fill(highlights.targets, TARGET_COLOUR);
@@ -84,7 +88,7 @@ export class CellOverlay {
     fill(highlights.open, OPEN_COLOUR);
     fills.finish();
     rim.finish();
-    this.drawWatched(highlights.watched);
+    this.drawWatched(highlights.watched, storeys);
   }
 
   dispose(): void {
@@ -94,17 +98,17 @@ export class CellOverlay {
     this.watchedMaterial.dispose();
   }
 
-  private drawWatched(watched: WatchedGround): void {
+  private drawWatched(watched: WatchedGround, storeys: StoreysInView): void {
     if (watched === this.drawnWatched) return;
     this.drawnWatched = watched;
-    const { seen, heard } = watched;
+    const [seen, heard] = [storeys.among(watched.seen), storeys.among(watched.heard)];
     const [ground, line] = [this.watched, this.watchedLine] as [InstanceBatch, InstanceBatch];
     ground.begin();
     line.begin();
     const { r, g, b } = WATCHED_COLOUR;
     const [first] = waysOver(this.corners);
     patchOf([...seen, ...heard], this.corners).forEach(({ at, rim }, index) => {
-      const there = Matrix.Translation(at.x, WATCHED.lift, at.z);
+      const there = lyingOn(at, storeys.riseAt(at), WATCHED.lift);
       ground.add(there, new Color4(r, g, b, index < seen.length ? WATCHED.seen : WATCHED.heard));
       waysOver(this.corners).forEach((way, side) => {
         if (((rim >> side) & 1) === 1) line.add(Matrix.RotationY(headingOf(way) - headingOf(first as Point)).multiply(there), new Color4(r, g, b, WATCHED.line));
@@ -121,11 +125,12 @@ export class CellOverlay {
   }
 
   /** Draws a new grid: its outlines, and the shapes its lit cells are filled and rimmed with. */
-  private show(space: GridSpace): void {
+  private show(space: GridSpace, storeys: StoreysInView): void {
     this.shownSpace = space;
+    this.shownStoreys = storeys;
     this.takeDown();
-    const lines = space.cells.map((cell) => {
-      const corners = space.outline(cell).map((corner) => new Vector3(corner.x, GRID_LIFT, corner.z));
+    const lines = storeys.among(space.cells).map((cell) => {
+      const corners = space.outline(cell).map((corner) => new Vector3(corner.x, heightOf(corner) + GRID_LIFT, corner.z));
       return [...corners, corners[0] as Vector3];
     });
     this.grid = MeshBuilder.CreateLineSystem("grid", { lines }, this.scene);

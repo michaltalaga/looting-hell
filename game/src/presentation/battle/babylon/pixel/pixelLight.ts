@@ -49,9 +49,9 @@ export class PixelLight {
     this.lamps = lamps;
   }
 
-  /** Lights the lamps nearest to where the camera aims. */
-  lightNear(aim: { readonly x: number; readonly z: number }): void {
-    const near = [...this.lamps].sort((a, b) => distance(a.at, aim) - distance(b.at, aim)).slice(0, MOST_LAMPS);
+  /** Lights the lamps nearest to where the camera aims, of those that are in view. */
+  lightNear(aim: { readonly x: number; readonly z: number }, shows: (at: Vector3) => boolean = () => true): void {
+    const near = this.lamps.filter(({ at }) => shows(at)).sort((a, b) => distance(a.at, aim) - distance(b.at, aim)).slice(0, MOST_LAMPS);
     near.forEach((lamp, index) => {
       this.lampFloats.splice(index * 4, 4, lamp.at.x, lamp.at.y, lamp.at.z, lamp.reach);
       this.tintFloats.splice(index * 3, 3, ...tintOf(lamp.colour));

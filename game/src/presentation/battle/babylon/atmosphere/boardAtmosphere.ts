@@ -26,8 +26,8 @@ export interface AtmosphereStage {
 export interface BoardAtmosphere {
   /** Fills a newly drawn board's air, in place of the last board's. */
   show(board: Board, glows: readonly Glow[]): void;
-  /** Moves on what flickers and drifts by this many seconds. */
-  update(seconds: number): void;
+  /** Moves on what flickers and drifts by this many seconds. In a cellar, under all of it, nothing of it is seen. */
+  update(seconds: number, isUnderground: boolean): void;
   dispose(): void;
 }
 

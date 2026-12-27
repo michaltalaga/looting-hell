@@ -28,7 +28,7 @@ export type PlacementName = keyof typeof PLACEMENTS;
 const GROWTHS: Readonly<Record<PlacementName, Growth>> = { scatter: BY_AREA, clusters: BY_AREA, rows: BY_ROW, edges: BY_RIM, across: BY_WIDTH };
 
 /** The cells a board is fought on: the same ones its ways across are found in while it is made. */
-export const gridOf = (board: Pick<Board, "width" | "depth" | "obstacles">): GridSpace => new HexSpace(board);
+export const gridOf = (board: Pick<Board, "width" | "depth" | "obstacles"> & Partial<Pick<Board, "floors" | "stairs">>): GridSpace => new HexSpace(board);
 
 /** What every board is made with: what stands on it fits its cells, and there are always ways across. */
 const MAKERS: BoardMakers = { layouts: LAYOUTS, placements: PLACEMENTS, requirements: [waysAcross(gridOf)], seatingOf: (size) => new HexSeating(new HexLattice(size)) };

@@ -1,8 +1,10 @@
 import { Color3, Constants, Matrix, MeshBuilder, StandardMaterial } from "@babylonjs/core";
 import type { Material, Mesh, Scene } from "@babylonjs/core";
 import type { FootLight } from "../footLight";
+import { reachOf } from "../footLight";
 import { poolSpot } from "./atmosphere/softSpots";
 import { InstanceBatch } from "./instanceBatch";
+import { lyingOn } from "./leaning";
 
 /** How the light at fighters' feet looks: a square on the ground drawn with this material, in the colour each light has. */
 export interface FootPoolLook {
@@ -34,11 +36,12 @@ export class FootPools {
   }
 
   draw(lights: readonly FootLight[]): void {
-    const { reach: { full, out }, brightest, lift } = this.look;
+    const { reach, brightest, lift } = this.look;
     this.pools.begin();
-    for (const { at, colour, strength } of lights) {
-      const reach = out + (full - out) * strength;
-      this.pools.add(Matrix.Scaling(reach, 1, reach).multiply(Matrix.Translation(at.x, lift, at.z)), Color3.FromHexString(colour).toLinearSpace().scale(brightest * strength));
+    for (const light of lights) {
+      const { at, rise, colour, strength } = light;
+      const far = reachOf(light, reach);
+      this.pools.add(Matrix.Scaling(far, 1, far).multiply(lyingOn(at, rise, lift)), Color3.FromHexString(colour).toLinearSpace().scale(brightest * strength));
     }
     this.pools.finish();
   }

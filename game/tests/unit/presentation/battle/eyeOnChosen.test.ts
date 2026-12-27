@@ -111,6 +111,18 @@ describe("the eye on whoever is chosen", () => {
     expectToLookAt(foe);
   });
 
+  it("looks at one on an upper floor where they are seen, up the picture from the ground under them", () => {
+    const upstairs = { ...far, at: { ...far.at, y: 2.4 } };
+    look([far], 3);
+    const low = (stage.sight as Sight).aim;
+    look([], STEP);
+    look([near], 3);
+    look([upstairs], 3);
+    const high = (stage.sight as Sight).aim;
+    expect(high.x).toBeCloseTo(low.x);
+    expect(high.z - low.z).toBeCloseTo(2.4 / Math.tan(OPENING.pitch));
+  });
+
   it("leaves the view a battle opens with, though somebody out of it is chosen already", () => {
     eye = new EyeOnChosen();
     stage.sight = null;

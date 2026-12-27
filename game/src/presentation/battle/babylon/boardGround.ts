@@ -7,6 +7,8 @@ import type { SurfaceLook } from "./surfaceLook";
 export interface BoardGround {
   /** Draws this board's ground in place of the one before. */
   show(board: Board, props: readonly PropDefinition[]): void;
+  /** Whether it is seen at all: it isn't from the cellars under it. */
+  setShown(isShown: boolean): void;
   dispose(): void;
 }
 

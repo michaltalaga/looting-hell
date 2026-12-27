@@ -7,6 +7,7 @@ import { tacticalReport } from "../../../../src/application/battle/tactics/tacti
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import { isStanding } from "../../../../src/domain/battle/battleState";
 import type { Point } from "../../../../src/domain/battle/point";
+import { metresBetween, partWay } from "../../../../src/domain/battle/point";
 import type { BattleNews, TacticalFact } from "../../../../src/domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../../src/domain/battle/tacticalRefusal";
 import type { RosterFighter } from "../../../../src/domain/contracts/battleReadyRoster";
@@ -68,6 +69,18 @@ describe("walking about before a fight", () => {
     mine(battle).forEach(({ at }, index) => expect(at).not.toEqual(from[index]));
     while (battle.bound.length > 0) battle.frame(FRAME);
     expect(view.last.fighters.every((card) => card.standing === "waiting")).toBe(true);
+  });
+
+  it("has the floor of a house followed that those picked are on, however many, and in a fight that of whoever acts", () => {
+    const { battle } = open();
+    const [first, second] = mine(battle).map(({ id }) => id) as [string, string];
+    expect(battle.followed).toEqual(new Set(mine(battle).map(({ id }) => id)));
+    battle.handle({ type: "pickFighters", fighterIds: [first, second] });
+    expect(battle.selection.size).toBe(0);
+    expect([...battle.followed]).toEqual([first, second]);
+    begin(battle);
+    const acting = battle.state.activation?.fighterId;
+    expect([...battle.followed]).toEqual(acting ? [acting] : [...battle.selection]);
   });
 
   it("picks the fighter clicked alone, adds or drops one with Shift, picks those in a box, and everybody again", () => {
@@ -575,10 +588,38 @@ describe("a turn-based battle from the muster", () => {
     const { battle } = open();
     begin(battle);
     const session = battle["deps"].session;
-    const hidden = battle.state.battle.fighters.find((one) => one.sideId === "north" && !battle.shown.fighters.includes(one)) as BattleFighter;
-    session["current"] = { ...session.state, battle: battleOf(session.state.battle.fighters.map((one) => (one.id === hidden.id ? { ...one, route: [{ x: one.at.x + 1, z: one.at.z }], activity: "walking" as const } : one)), { board: session.state.battle.board, sides: session.state.battle.sides }) };
+    const { tactics, space } = session.context;
+    const further = ({ x, z }: Point) => ({ x: x + 1, z });
+    const isSeenAt = (one: BattleFighter, at: Point) => mine(battle).some((watcher) => tactics.sees(watcher, { ...one, at }, space));
+    // One who comes in sight on the way there is looked at from there on.
+    const hidden = theirs(battle).find((one) => [0, 0.25, 0.5, 0.75, 1].every((share) => !isSeenAt(one, partWay(one.at, further(one.at), share)))) as BattleFighter;
+    session["current"] = { ...session.state, battle: battleOf(session.state.battle.fighters.map((one) => (one.id === hidden.id ? { ...one, route: [further(one.at)], activity: "walking" as const } : one)), { board: session.state.battle.board, sides: session.state.battle.sides }) };
     battle.frame(FRAME);
     expect(session.busy).toBe(false);
+  });
+
+  it("shows whoever walks into sight from where they come in sight, not only once they have got where they go", () => {
+    const { battle } = open();
+    begin(battle);
+    const { session } = battle["deps"];
+    const [hidden, ...others] = theirs(battle).filter((one) => !battle.shown.fighters.includes(one)) as [BattleFighter, ...BattleFighter[]];
+    const [target] = mine(battle) as [BattleFighter];
+    const beside = putBeside(battle, target, hidden);
+    const farOff = { x: target.at.x, z: target.at.z + 40 };
+    const walkers = new Map([[hidden.id, { at: farOff, route: [beside], activity: "walking" as const }]]);
+    session["current"] = { ...session.state, battle: { ...session.state.battle, fighters: session.state.battle.fighters.filter(({ id }) => !others.some((one) => one.id === id)).map((one) => ({ ...one, route: [], ...walkers.get(one.id) })) } };
+    const inSight = () => battle.shown.fighters.find(({ id }) => id === hidden.id);
+    expect(inSight()).toBeUndefined();
+    const isSeenAt = (at: Point) => mine(battle).some((watcher) => session.context.tactics.sees(watcher, { ...hidden, at }, session.context.space));
+    const way = Array.from({ length: 1000 }, (_, step) => partWay(farOff, beside, step / 1000));
+    const comesInSight = way.find(isSeenAt) as Point;
+    expect(metresBetween(comesInSight, beside)).toBeGreaterThan(3);
+    for (let frames = 0; frames < 20 && !inSight(); frames += 1) battle.frame(FRAME);
+    const seenAt = inSight()?.at as Point;
+    expect(metresBetween(seenAt, comesInSight)).toBeLessThan(0.5);
+    // From there on they walk before the player's eyes, at the pace of all others.
+    battle.frame(FRAME);
+    expect(metresBetween(inSight()?.at as Point, seenAt)).toBeLessThan(1);
   });
 
   it("draws the rival from another warband type, and from the same one when the theme has no other", () => {

@@ -1,0 +1,15 @@
+{
+  "id": "tall-farmhouse-cellar",
+  "name": "Tall farmhouse, its cellar",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_tall_farmhouse_cellar",
+  "size": {
+    "width": 9.12,
+    "depth": 7.11,
+    "height": 2.37
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null
+}

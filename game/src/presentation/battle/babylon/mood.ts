@@ -13,12 +13,19 @@ const MOON_LIGHT_IN_DARK = 1.9;
 const DAY_COLOUR = Color3.FromHexString("#fff0d8");
 const NIGHT_COLOUR = Color3.FromHexString("#9fb2e0");
 
+/** What is seen round a cellar. */
+const UNDERGROUND = "#070505";
+
+/** Colours what lies beyond the board: its sky, or the dark round its cellars. */
+export function showSky(scene: Scene, { sky }: Mood, isUnderground: boolean): void {
+  scene.clearColor = Color4.FromHexString(`${isUnderground ? UNDERGROUND : sky}ff`);
+}
+
 /** Sets the sky, the fog and the light for how dark and murky a board is. */
 export function applyMood(scene: Scene, sky: HemisphericLight, moon: DirectionalLight, mood: Mood): void {
   const dark = within(mood.darkness / 100);
-  const skyColour = Color3.FromHexString(mood.sky);
   const fog = Color3.FromHexString(mood.fog);
-  scene.clearColor = new Color4(skyColour.r, skyColour.g, skyColour.b, 1);
+  showSky(scene, mood, false);
   scene.fogMode = Scene.FOGMODE_EXP2;
   scene.fogColor = fog;
   scene.fogDensity = FOG_DENSITY + (FOG_DENSITY_IN_DARK - FOG_DENSITY) * dark;

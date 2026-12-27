@@ -3,6 +3,7 @@ import type { AbstractEngine } from "@babylonjs/core";
 import type { Board } from "../../../domain/battle/board";
 import type { BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
+import { floorHeight } from "../../../domain/battle/storeys";
 import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { Spot } from "../../dom/coverings";
@@ -13,6 +14,8 @@ import type { FighterFigure } from "../fighterFigure";
 import type { ModelUrl } from "../modelCatalogue";
 import type { SeenSpot } from "../pickOnBoard";
 import { onBoard, pickOnBoard } from "../pickOnBoard";
+import type { Look, StoreysInView } from "../storeysInView";
+import { spotAsHigh } from "../storeysInView";
 import { BloodView } from "./blood/bloodView";
 import type { BoardGroundFactory } from "./boardGround";
 import { BoardView } from "./boardView";
@@ -22,9 +25,9 @@ import type { FighterLight, FighterLightFactory } from "./fighterLight";
 import { FootPools, softPools } from "./footPools";
 import { ModelLibrary } from "./modelLibrary";
 import type { ReadModel } from "./modelLibrary";
-import { applyMood } from "./mood";
+import { applyMood, showSky } from "./mood";
 import { PowderView } from "./shots/powderView";
-import { partAt, StagePlay } from "./stagePlay";
+import { over, partAt, StagePlay } from "./stagePlay";
 import type { SurfaceLookFactory } from "./surfaceLook";
 import type { AtmosphereFactory, BoardAtmosphere } from "./atmosphere/boardAtmosphere";
 
@@ -107,6 +110,11 @@ export class BattleStage implements BoardStage {
     this.atmosphere = looks.atmosphere({ scene: this.scene, camera: this.camera, moon: this.moon });
   }
 
+  /** What of the board was in view in the last frame. */
+  protected get storeys(): StoreysInView {
+    return this.play.storeys;
+  }
+
   /** Resolves once the board last asked for is drawn. */
   get ready(): Promise<void> {
     return this.boardShown;
@@ -129,10 +137,11 @@ export class BattleStage implements BoardStage {
     if (frame.state.board !== this.shownBoard) this.showBoard(frame.state.board, frame.props);
     this.play.follow(frame, seconds);
     this.keepCameraOnBoard();
-    this.blood.draw(this.play.spatter);
+    this.blood.draw(this.play.blood);
     this.powderView.draw(this.play.smoke, this.camera);
     this.castShadows();
-    this.atmosphere.update(seconds);
+    this.atmosphere.update(seconds, this.storeys.isUnderground);
+    showSky(this.scene, frame.state.board.mood, this.storeys.isUnderground);
     this.play.makeReady(this.boardPending, this.isReady);
   }
 
@@ -141,27 +150,29 @@ export class BattleStage implements BoardStage {
   }
 
   pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked {
-    return pickOnBoard({ x, y }, fighters, {
-      seenAt: ({ x: across, z }, high) => this.onPage(new Vector3(across, high, z), width, height),
+    return pickOnBoard({ x, y }, this.storeys.amongFighters(fighters), {
+      seenAt: (at, high) => this.onPage(over(at, high), width, height),
       house: () => this.boardView.houseAt({ x, y }, (spot) => this.onPage(spot, width, height)),
-      ground: () => this.groundAt(x, y, width, height),
+      ground: () => this.storeys.met(this.lookThrough(x, y, width, height)),
       board: this.shownBoard,
     });
   }
 
   groundPoint(x: number, y: number, width: number, height: number): Point | null {
-    return onBoard(this.groundAt(x, y, width, height), this.shownBoard);
+    return onBoard(this.storeys.met(this.lookThrough(x, y, width, height)), this.shownBoard);
   }
 
   groundAt(x: number, y: number, width: number, height: number): Point | null {
+    return spotAsHigh(this.lookThrough(x, y, width, height), floorHeight(this.storeys.level));
+  }
+
+  /** The way the viewer looks through a spot of a canvas of this size. */
+  private lookThrough(x: number, y: number, width: number, height: number): Look {
     const view = this.camera.getViewMatrix();
     const projection = this.camera.getProjectionMatrix();
     const near = Vector3.Unproject(new Vector3(x, y, 0), width, height, Matrix.Identity(), view, projection);
     const far = Vector3.Unproject(new Vector3(x, y, 1), width, height, Matrix.Identity(), view, projection);
-    const direction = far.subtract(near);
-    if (direction.y >= 0) return null;
-    const along = -near.y / direction.y;
-    return { x: near.x + direction.x * along, z: near.z + direction.z * along };
+    return { from: near, step: far.subtract(near) };
   }
 
   /** Where these fighters' heads are on a canvas of this size. */

@@ -1,5 +1,5 @@
 import { Color3, Matrix, Mesh, VertexData } from "@babylonjs/core";
-import type { Scene } from "@babylonjs/core";
+import type { Scene, Vector3 } from "@babylonjs/core";
 import type { Board } from "../../../../domain/battle/board";
 import type { PropDefinition } from "../../../../domain/model/battlefield";
 import type { BoardFire, GlowingPiece } from "../glowingPieces";
@@ -90,10 +90,11 @@ export class PixelFires {
     this.fires = glows.flatMap(({ colour, fires }) => fires.filter(isDrawn).map((fire) => ({ ...fire, hue: hueOf(colour) })));
   }
 
-  /** Turns the flames to the viewer. */
-  draw(camera: PixelCamera): void {
+  /** Turns the flames to the viewer, those that are in view. */
+  draw(camera: PixelCamera, shows: (at: Vector3) => boolean = () => true): void {
     this.batch.begin();
     this.fires.forEach(({ at, width, hue }, index) => {
+      if (!shows(at)) return;
       const wide = width * FLAME.wider;
       const turn = Matrix.Scaling(wide, wide * FLAME.taller, 1).multiply(Matrix.RotationY(camera.yaw)).multiply(Matrix.Translation(at.x, at.y, at.z));
       this.batch.add(turn, new Color3((index * 0.37) % 1, hue / TURN, 0));

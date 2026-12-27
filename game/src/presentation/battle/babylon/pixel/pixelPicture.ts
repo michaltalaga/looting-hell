@@ -16,6 +16,9 @@ const APART_GAP = 0.4;
 /** A surface may slope this many times more from one art pixel to the next than it did before and still have no fold: each pixel's depth is that of one of its points. */
 const SLOPE_SLACK = 2;
 
+/** What is seen round a cellar: its red, green and blue. */
+const UNDERGROUND = [0.03, 0.02, 0.025] as const;
+
 /** The size of the picture, in art pixels, and how big each is on the canvas, in the canvas's own pixels. */
 export interface PictureSize {
   readonly columns: number;
@@ -77,6 +80,8 @@ uniform sampler2D art;
 uniform sampler2D shadows;
 uniform float time;
 uniform vec2 drift;
+uniform float underground;
+const vec4 DARK = vec4(${UNDERGROUND.map((share) => share.toFixed(3)).join(", ")}, 1.0);
 ${OKLAB_GLSL}
 ${ART_GLSL}
 bool body(int kind) { return kind == ${KIND.scenery} || kind == ${KIND.figure}; }
@@ -112,7 +117,7 @@ void main() {
     else if (gap > ${FOLD_GAP.toFixed(2)}) { vec3 l = toLab(c); c = fromLab(vec3(l.x * 0.62, l.yz * 0.9)); }
   } else if (kind != ${KIND.glow}) {
     if (nearest < depth + 0.12 || (kind == ${KIND.none} && nearest < 9000.0)) c = outlined(beside.rgb);
-    else if (kind == ${KIND.none}) { vec4 far = beyond(p, slab); c = far.rgb; shown = far.a; }
+    else if (kind == ${KIND.none}) { vec4 far = underground > 0.5 ? DARK : beyond(p, slab); c = far.rgb; shown = far.a; }
     else if (kind == ${KIND.ground}) {
       float dark = 0.0;
       for (int i = 0; i < ${SHADOW_ACROSS * SHADOW_ACROSS}; i++) dark += texelFetch(shadows, p * ${SHADOW_ACROSS} + ivec2(i % ${SHADOW_ACROSS}, i / ${SHADOW_ACROSS}), 0).r;
@@ -133,6 +138,8 @@ export interface PictureMoment {
   readonly time: number;
   /** How far the smoke beyond the board has moved with the camera, in art pixels. */
   readonly drift: { readonly x: number; readonly y: number };
+  /** Whether it is of a cellar, with nothing but the dark round it. */
+  readonly isUnderground: boolean;
 }
 
 /** The targets a picture of one size is drawn through. */
@@ -157,7 +164,7 @@ export class PixelPicture {
   private readonly renderer: EffectRenderer;
   private readonly passes: Record<"vote" | "finish" | "show", EffectWrapper>;
   private targets: Targets | null = null;
-  private moment: PictureMoment = { time: 0, drift: { x: 0, y: 0 } };
+  private moment: PictureMoment = { time: 0, drift: { x: 0, y: 0 }, isUnderground: false };
   private seen: AbstractMesh[] = [];
   private casters: AbstractMesh[] = [];
 
@@ -181,11 +188,12 @@ export class PixelPicture {
         effect.setDepthStencilTexture("depths", points);
         effect.setInt("across", across);
       }),
-      finish: pass("pixel finish", finishBefore(beyond), ["time", "drift"], ["art", "shadows"], (effect, { art, shadows }) => {
+      finish: pass("pixel finish", finishBefore(beyond), ["time", "drift", "underground"], ["art", "shadows"], (effect, { art, shadows }) => {
         effect.setTexture("art", art);
         effect.setTexture("shadows", shadows);
         effect.setFloat("time", this.moment.time);
         effect.setFloat2("drift", this.moment.drift.x, this.moment.drift.y);
+        effect.setFloat("underground", this.moment.isUnderground ? 1 : 0);
       }),
       show: pass("pixel show", SHOW, ["pixel"], ["picture"], (effect, { picture, size }) => {
         effect.setTexture("picture", picture);

@@ -4,6 +4,7 @@ import type { Board, Obstacle } from "../../../../src/domain/battle/board";
 import { areNearer, cornersOf, footprintOver } from "../../../../src/domain/battle/footprint";
 import type { Footprint } from "../../../../src/domain/battle/footprint";
 import type { PropDefinition } from "../../../../src/domain/model/battlefield";
+import { levelOf } from "../../../../src/domain/battle/storeys";
 import type { BoardDraft, Placement } from "../../../../src/domain/battle/ports/boardMaking";
 import type { Area, Point } from "../../../../src/domain/battle/point";
 import { contains } from "../../../../src/domain/battle/point";
@@ -34,14 +35,21 @@ const HAIR = 1e-6;
 const overlaps = (one: Footprint, other: Footprint) => areNearer(one, other, -HAIR);
 const inside = (footprint: Footprint, board: Board) => cornersOf(footprint).every(({ x, z }) => x >= -HAIR && z >= -HAIR && x <= board.width + HAIR && z <= board.depth + HAIR);
 
-/** Every piece stays on the board, off the deployment and other clear ground, and clear of every other piece: a house's walls touch each other alone. */
+/** The floors of the board's houses that lie on the ground, one for each house. */
+const groundFloors = (board: Board) => board.floors.filter(({ at }) => levelOf(at) === 0);
+/** Which house something is a part of, by its place among them; -1 for what stands by itself. */
+const houseIn = (board: Board) => ({ footprint }: Obstacle) => groundFloors(board).findIndex((floor) => overlaps(floor, footprint));
+
+/** Every piece stays on the board, off the deployment and other clear ground, and clear of every other piece: the parts of a house, all over its floor, touch each other alone. */
 function expectTidy(board: Board, clear: readonly Area[] = []): void {
+  const ofHouse = houseIn(board);
   for (const [index, obstacle] of board.obstacles.entries()) {
     expect(inside(obstacle.footprint, board)).toBe(true);
     for (const kept of [...board.deployment, ...clear]) expect(overlaps(obstacle.footprint, footprintOver(kept))).toBe(false);
-    for (const other of board.obstacles.slice(index + 1)) if (!obstacle.wall || !other.wall) expect(overlaps(obstacle.footprint, other.footprint)).toBe(false);
+    for (const other of board.obstacles.slice(index + 1)) if (ofHouse(obstacle) < 0 || ofHouse(obstacle) !== ofHouse(other)) expect(overlaps(obstacle.footprint, other.footprint)).toBe(false);
   }
-  for (const [index, floor] of board.floors.entries()) for (const other of board.floors.slice(index + 1)) expect(overlaps(floor, other)).toBe(false);
+  const houses = groundFloors(board);
+  for (const [index, floor] of houses.entries()) for (const other of houses.slice(index + 1)) expect(overlaps(floor, other)).toBe(false);
 }
 
 describe("an area", () => {
@@ -88,7 +96,7 @@ describe("the board generator", () => {
     for (const seed of [1, 2, 3]) {
       const board = generator.generate(terrain, BATTLEFIELD.props, new SeededRandom(seed));
       expectTidy(board, LAYOUTS[terrain.layout as keyof typeof LAYOUTS].plan(terrain.size).clear);
-      expect(board.pieces).toHaveLength(board.obstacles.filter(({ wall }) => !wall).length + board.floors.length);
+      expect(board.pieces).toHaveLength(board.obstacles.filter((obstacle) => houseIn(board)(obstacle) < 0).length + groundFloors(board).length);
       for (const rule of terrain.props) expect(board.pieces.filter((piece) => piece.propId === rule.prop).length).toBeLessThanOrEqual(rule.count.max);
       expect(board.pieces.length).toBeGreaterThan(0);
     }

@@ -32,7 +32,8 @@ describe("a battlefield made in a size", () => {
   it.each(SIZES.flatMap((size) => BATTLEFIELD.terrains.map((terrain) => [size.name, terrain.name, size, terrain] as const)))("%s, %s holds that many hexes, and can be walked all over", (_size, _terrain, size, terrain) => {
     for (const seed of SEEDS) {
       const space = gridOf(boardIn(terrain, size, seed));
-      expect(space.cells.length + space.closed.length).toBe(size.across * size.along);
+      // Those of an upper floor and of a cellar lie right over and under them.
+      expect(new Set([...space.cells, ...space.closed].map(({ x, z }) => `${x} ${z}`)).size).toBe(size.across * size.along);
       expect(space.reachable(space.cells[0]!, ANY_STEPS, { occupied: () => false, stopsAt: () => false })).toHaveLength(space.cells.length - 1);
     }
   });

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
+import { covers } from "../../../../src/domain/battle/footprint";
+import type { Level } from "../../../../src/domain/battle/storeys";
+import { STOREY } from "../../../../src/domain/battle/storeys";
 import type { TacticalEvent } from "../../../../src/domain/battle/tacticalEvents";
 import { Spatter } from "../../../../src/presentation/battle/babylon/blood/spatter";
 import type { Spill } from "../../../../src/presentation/battle/babylon/blood/spill";
@@ -7,7 +10,7 @@ import { BLOOD, spillOf } from "../../../../src/presentation/battle/babylon/bloo
 import type { StageFrame } from "../../../../src/presentation/battle/boardStage";
 import type { FighterFigure, Spillage } from "../../../../src/presentation/battle/fighterFigure";
 import { battleOf, boardOf, fighterOf } from "../../support/battleFixtures";
-import { housed } from "../../support/houses";
+import { housed, TALL_HOUSE } from "../../support/houses";
 
 const FRAME = 1 / 60;
 const TALL = 1.8;
@@ -27,6 +30,11 @@ describe("what an event spills", () => {
     expect(spill).toMatchObject({ from: { x: 10, z: 10 }, away: { x: 0, z: 1 }, wounds: 3, of: BLOOD });
     expect(spill.from.y).toBeGreaterThan(TALL / 3);
     expect(spill.from.y).toBeLessThan(TALL);
+  });
+
+  it("comes from as high as the one wounded stands", () => {
+    const upstairs = { ...hurt, at: { ...hurt.at, y: STOREY } };
+    expect(spillOf(wounded, frameOf([striker, upstairs]), tall)!.from.y).toBeCloseTo(spillOf(wounded, frameOf([striker, hurt]), tall)!.from.y + STOREY);
   });
 
   it("is what the figure is made of, where that isn't flesh", () => {
@@ -107,6 +115,17 @@ describe("the spatter", () => {
     // Those it stopped lie at its foot.
     expect(stopped.filter(({ z }) => z > wall - 0.2).length).toBeGreaterThan(stopped.length / 4);
     expect(spilled(at(2.5, 0), { x: 1, z: 0 }).some(({ x }) => x > at(3.5, 0).x)).toBe(true);
+  });
+
+  it("lies on the floor of the storey it was spilt on, and none of it on another but down the stairs", () => {
+    const { board, at } = housed({}, TALL_HOUSE);
+    const heights = (level: Level) => {
+      const spatter = new Spatter();
+      spatter.step(FRAME, board);
+      spatter.spill(spillFrom({ from: { ...at(0.5, 0), y: level * STOREY + 1 }, away: { x: 1, z: 0 }, wounds: 1000 }));
+      return new Set(settled(spatter, board).lying.filter(({ x, z }) => !board.stairs.some((flight) => covers(flight, { x, z }))).map(({ y }) => y));
+    };
+    for (const level of [1, 0, -1]) expect(heights(level)).toEqual(new Set([level * STOREY]));
   });
 
   it("falls past the board's edge without a trace, and is gone with the board", () => {

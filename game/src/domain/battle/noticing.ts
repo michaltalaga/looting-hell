@@ -2,6 +2,7 @@ import type { BattleFighter, BattleFighterId } from "./battleState";
 import { isStanding } from "./battleState";
 import type { Point } from "./point";
 import type { TacticalKnowledge } from "./ports/tacticalRules";
+import { metresBetween } from "./point";
 import type { FightCause } from "./tacticalEvents";
 import type { TacticalState } from "./tacticalState";
 
@@ -18,7 +19,7 @@ export function noticed(state: TacticalState, { space, tactics }: Pick<TacticalK
       if (intruder.sideId === watcher.sideId) continue;
       const notice = tactics.notices(watcher, space.cellAt(intruder.at) ?? intruder.at, space);
       if (notice === null || (notice === "heard" && isStealingUp(intruder))) continue;
-      const metres = metresBetween(watcher, intruder);
+      const metres = metresBetween(watcher.at, intruder.at);
       if (!nearest || metres < nearest.metres) nearest = { cause: { type: "noticed", by: watcher.id, whom: intruder.id }, metres };
     }
   }
@@ -49,8 +50,4 @@ export function watchedGround(watchers: readonly BattleFighter[], { space, tacti
     else if (notices.includes("heard")) heard.push(cell);
   }
   return { seen, heard };
-}
-
-function metresBetween(one: BattleFighter, other: BattleFighter): number {
-  return Math.hypot(one.at.x - other.at.x, one.at.z - other.at.z);
 }

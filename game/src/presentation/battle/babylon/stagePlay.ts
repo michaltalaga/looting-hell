@@ -2,6 +2,7 @@ import { Vector3 } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
 import type { BattleFighterId } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
+import { heightOf } from "../../../domain/battle/point";
 import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import type { BodyPart, StageFrame } from "../boardStage";
 import type { FighterFigure } from "../fighterFigure";
@@ -9,6 +10,9 @@ import type { FootLight } from "../footLight";
 import { FootLights } from "../footLight";
 import type { SeenSpot } from "../pickOnBoard";
 import { PART_HEIGHTS } from "../pickOnBoard";
+import type { StoreysInView } from "../storeysInView";
+import { GROUND_IN_VIEW } from "../storeysInView";
+import type { Spattered } from "./blood/spatter";
 import { Spatter } from "./blood/spatter";
 import { spillOf } from "./blood/spill";
 import { drawnWhole } from "./drawnWhole";
@@ -22,10 +26,13 @@ import { Powder } from "./shots/powder";
 const LONGEST_STEP = 0.1;
 const MS_PER_SECOND = 1000;
 
-/** Where a part is of a fighter standing here. */
-export function partAt({ x, z }: Point, part: BodyPart): Vector3 {
-  return new Vector3(x, PART_HEIGHTS[part], z);
+/** The spot this many metres over a place on the board. */
+export function over(at: Point, metres: number): Vector3 {
+  return new Vector3(at.x, heightOf(at) + metres, at.z);
 }
+
+/** Where a part is of a fighter standing here. */
+export const partAt = (at: Point, part: BodyPart): Vector3 => over(at, PART_HEIGHTS[part]);
 
 /** What draws the parts of a battle that every look has. */
 export interface StageParts {
@@ -41,7 +48,7 @@ export interface StageParts {
  * ground, the camera and the light, and draws blood and smoke its own way.
  */
 export class StagePlay {
-  readonly spatter = new Spatter();
+  private readonly spatter = new Spatter();
   private readonly parts: StageParts;
   private readonly footLights = new FootLights();
   private readonly powder = new Powder();
@@ -72,22 +79,34 @@ export class StagePlay {
     return this.expected.some((figure) => this.parts.crowd.lacks(figure));
   }
 
+  /** What of the board was in view in the last frame. */
+  get storeys(): StoreysInView {
+    return this.lastFrame?.storeys ?? GROUND_IN_VIEW;
+  }
+
   /** Shows the battle as it is now, this many seconds after the last frame. */
   follow(frame: StageFrame, seconds: number): void {
     const { state, figureOf } = frame;
     const { crowd, houses, footPools } = this.parts;
     this.lastFrame = frame;
     houses.follow(housesSeen(frame), seconds);
-    crowd.draw(state.fighters, figureOf, state.clock, state);
+    crowd.draw(state.fighters, figureOf, state.clock, { ...state, shows: this.storeys.shows });
     footPools.draw(this.footLights.follow(frame, seconds));
     this.spatter.step(seconds, state.board);
     this.powder.step(seconds);
     this.powder.fire(crowd.loosed);
   }
 
-  /** The smoke of shots and the streaks behind arrows, as they hang in the air now. */
+  /** The blood in view, as it flies and lies now. */
+  get blood(): Spattered {
+    const { spatter: { flying, lying }, storeys } = this;
+    return { flying: storeys.among(flying), lying: storeys.among(lying) };
+  }
+
+  /** The smoke of shots and the streaks behind arrows in view, as they hang in the air now. */
   get smoke(): readonly Puff[] {
-    return [...this.powder.puffs, ...(this.lastFrame ? this.parts.crowd.wakes(this.lastFrame.state.clock) : [])];
+    const wakes = this.lastFrame ? this.parts.crowd.wakes(this.lastFrame.state.clock) : [];
+    return [...this.powder.puffs, ...wakes].filter(({ at }) => this.storeys.shows(at));
   }
 
   /** Where spots all over a fighter as it is drawn now are in the picture, found there by `onPage`: none for what is behind the viewer. */

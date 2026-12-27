@@ -1,6 +1,7 @@
 import type { BattleFighter, BattleFighterId } from "../../domain/battle/battleState";
 import { isStanding } from "../../domain/battle/battleState";
 import type { Point } from "../../domain/battle/point";
+import { metresBetween } from "../../domain/battle/point";
 import type { Spot } from "../dom/coverings";
 import type { SeenSpot } from "./pickOnBoard";
 
@@ -29,7 +30,7 @@ export function fighterUnder(spot: Spot, ground: Point | null, fighters: readonl
   });
   const [seen] = pointedAt.toSorted((one, other) => one.beside - other.beside || other.feet.y - one.feet.y);
   if (seen || !ground) return seen?.id ?? null;
-  const metres = ({ at }: BattleFighter) => Math.hypot(at.x - ground.x, at.z - ground.z);
+  const metres = ({ at }: BattleFighter) => metresBetween(at, ground);
   const [nearest] = standing.toSorted((one, other) => metres(one) - metres(other));
   return nearest && metres(nearest) <= OWN_GROUND ? nearest.id : null;
 }

@@ -5,7 +5,7 @@ import type { StrikeOdds } from "../../../domain/battle/ports/tacticalRules";
 import type { WatchedGround } from "../../../domain/battle/noticing";
 import { watchedGround } from "../../../domain/battle/noticing";
 import type { Point } from "../../../domain/battle/point";
-import { seenBy } from "../../../domain/battle/sight";
+import { seenBy, seenIn } from "../../../domain/battle/sight";
 import { bestStrike } from "../../../domain/battle/strikes";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { BattleNews, TacticalFact, TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
@@ -28,8 +28,9 @@ export const COMPUTER_PAUSE = 0.35;
 const MOST_COMPUTER_MOVES_A_FRAME = 8;
 /** Seconds before the computer's first move of a fight: the player looks round who has noticed whom. */
 export const FIGHT_OPENS_AFTER = 1.6;
-/** Seconds of battle that pass at once while only fighters out of the player's sight move: nobody waits for what they can't see. */
-const UNSEEN_STEP = 5;
+/** Seconds of battle that pass in one frame at most while only fighters out of the player's sight move, as nobody waits for what they can't see; and how often it is looked meanwhile whether one of them has come in sight, so that they are seen from there on. */
+const UNSEEN_AT_ONCE = 5;
+const UNSEEN_LOOK = 0.05;
 
 /** An enemy the fighter acting may strike, and what striking it would do. */
 export interface Aim {
@@ -171,6 +172,12 @@ export class TacticalBattle {
   get active(): ReadonlySet<BattleFighterId> {
     const { phase, activation } = this.state;
     return phase === "walking" ? this.picked : new Set(activation ? [activation.fighterId] : []);
+  }
+
+  /** Those whose floor of a house is to be seen: whoever is to be looked at, or else all who walk together. */
+  get followed(): ReadonlySet<BattleFighterId> {
+    const { selection } = this;
+    return selection.size === 0 && this.state.phase === "walking" ? this.picked : selection;
   }
 
   /** Those of whom nothing more is asked now: they have acted this round, or the player sends others about. */
@@ -356,13 +363,20 @@ export class TacticalBattle {
   frame(seconds: number): void {
     const session = this.deps.session;
     if (!this.isPaused) {
-      // While the band comes to a stand for somebody in sight, they stand too, or they would be gone again by the time it does.
-      session.advance(this.onlyUnseenMoving() ? UNSEEN_STEP : seconds, () => this.awaitsOrder);
+      this.passTime(seconds);
       this.letComputerAct(seconds);
       this.lastSeen.look(this.state.battle, this.deps.sideId, this.seen(), session.context);
       this.waitForOrder();
     }
     if (this.dirty || session.busy !== this.drawnBusy || this.about() !== this.drawnAbout) this.redraw();
+  }
+
+  /** Lets the time of a frame pass. A walk out of the player's sight passes at once, but no further than to where they see it. */
+  private passTime(seconds: number): void {
+    const { session } = this.deps;
+    // While the band comes to a stand for somebody in sight, they stand too, or they would be gone again by the time it does.
+    if (!this.onlyUnseenMoving()) return session.advance(seconds, () => this.awaitsOrder);
+    for (let passed = 0; passed < UNSEEN_AT_ONCE && this.onlyUnseenMoving(); passed += UNSEEN_LOOK) session.advance(UNSEEN_LOOK);
   }
 
   /** What an event changes for the player, beyond the battle itself. */
@@ -541,11 +555,13 @@ export class TacticalBattle {
 
   /** Whether fighters are moving in a fight but none of them where the player can see: their walk needn't be watched. */
   private onlyUnseenMoving(): boolean {
-    const { playback } = this.deps.session.context;
-    if (this.state.phase !== "fighting" || !playback.busy(this.state.battle)) return false;
-    const moving = this.state.battle.fighters.filter((fighter) => isStanding(fighter) && (fighter.route.length > 0 || fighter.blow !== null));
-    const seen = this.seen();
-    return moving.every((fighter) => fighter.sideId !== this.deps.sideId && !seen.has(fighter.id));
+    const { context, justFallen } = this.deps.session;
+    const { battle } = this.state;
+    if (this.state.phase !== "fighting" || !context.playback.busy(battle)) return false;
+    const isSeen = seenIn(battle, this.deps.sideId, context.space, context.tactics, justFallen);
+    return battle.fighters
+      .filter((fighter) => isStanding(fighter) && (fighter.route.length > 0 || fighter.blow !== null))
+      .every((fighter) => fighter.sideId !== this.deps.sideId && !isSeen(fighter));
   }
 
   /** Whom the player sees, and who of theirs is on the way while they walk about freely: both change with no event to tell of it. */

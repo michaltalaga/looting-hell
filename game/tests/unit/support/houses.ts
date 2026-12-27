@@ -1,8 +1,10 @@
 import type { Board } from "../../../src/domain/battle/board";
-import { floorOf, obstaclesOf } from "../../../src/domain/battle/board";
+import { floorsOf, obstaclesOf, stairsOf } from "../../../src/domain/battle/board";
 import { doorsOf } from "../../../src/domain/battle/doors";
 import type { Point } from "../../../src/domain/battle/point";
-import type { PropDefinition, WallKind, WallPart } from "../../../src/domain/model/battlefield";
+import { atHeight } from "../../../src/domain/battle/point";
+import { floorHeight } from "../../../src/domain/battle/storeys";
+import type { HouseStairs, PropDefinition, WallKind, WallPart } from "../../../src/domain/model/battlefield";
 import { HEX_SIZE, HexLattice } from "../../../src/rules/battle/hexLattice";
 import { boardOf, propOf } from "./battleFixtures";
 
@@ -30,6 +32,9 @@ function end(side: 1 | -1, openings: readonly [WallKind, WallKind, WallKind]): r
   ];
 }
 
+/** Its other two walls, whole. */
+const SIDES = [1, -1].map((side): WallPart => ({ kind: "wall", width: 2 * HALF + THICK, depth: THICK, right: 0, front: side * 2.5 * ALONG, turn: 0 }));
+
 /** A house five rows of hexes deep, with a door in the middle of each end, between two windows; its other two walls are whole. */
 export const HOUSE: PropDefinition = propOf(
   "house",
@@ -43,25 +48,46 @@ export const HOUSE: PropDefinition = propOf(
       walls: [
         ...end(1, ["window", "door", "window"]),
         ...end(-1, ["window", "door", "window"]),
-        ...[1, -1].map((side): WallPart => ({ kind: "wall", width: 2 * HALF + THICK, depth: THICK, right: 0, front: side * 2.5 * ALONG, turn: 0 })),
+        ...SIDES,
       ],
     },
   },
 );
 
+/** Stairs in the middle of the row of hexes along one of its whole walls. */
+const stairs = (from: number, side: 1 | -1): HouseStairs => ({ from, width: 0.9, depth: 2 * ACROSS, right: 0, front: side * 2 * ALONG, turn: -90 });
+
+/** The same with an upper floor, windows at either end, and a cellar with none. The stairs up go along its north wall, those out of the cellar along its south one, both to the west. */
+export const TALL_HOUSE: PropDefinition = {
+  ...HOUSE,
+  id: "tall-house",
+  house: {
+    ...HOUSE.house!,
+    storeys: [
+      { level: 1, prop: "house-upper", walls: [...end(1, ["window", "window", "window"]), ...end(-1, ["window", "window", "window"]), ...SIDES] },
+      { level: -1, prop: "house-cellar", walls: [...end(1, ["wall", "wall", "wall"]), ...end(-1, ["wall", "wall", "wall"]), ...SIDES] },
+    ],
+    stairs: [stairs(0, 1), stairs(-1, -1)],
+  },
+};
+
 /** That house with what is drawn of it apart: its top, over all of it, and the leaf of a door. */
 export const HOUSE_PROPS: readonly PropDefinition[] = [HOUSE, propOf("house-top", { width: 2 * HALF + 1, depth: 5 * ALONG + 1, height: 5 }, NO_BAR), propOf("house-door", { width: DOORWAY, depth: 0.1, height: 2 }, NO_BAR)];
 
-/** A board with that house in its middle, its rows of hexes along the board's; and where things are in it. */
-export function housed(more: Partial<Board> = {}) {
+/** The taller one with what is drawn of it apart, its other storeys too. */
+export const TALL_HOUSE_PROPS: readonly PropDefinition[] = [TALL_HOUSE, ...HOUSE_PROPS.slice(1), propOf("house-upper", { ...HOUSE.size, height: 6 }, NO_BAR), propOf("house-cellar", { ...HOUSE.size, height: 1 }, NO_BAR)];
+
+/** A board with that house in its middle, or another of its size, its rows of hexes along the board's; and where things are in it. */
+export function housed(more: Partial<Board> = {}, prop = HOUSE) {
   const size = { width: 30, depth: 24, ...more };
   const lattice = new HexLattice(size);
   const cell = lattice.centreOf(lattice.axialAt({ x: size.width / 2, z: size.depth / 2 }));
   // Its middle is a side that two hexes share.
   const middle: Point = { x: cell.x + ACROSS / 2, z: cell.z };
-  const board = boardOf({ ...size, pieces: [{ propId: HOUSE.id, at: middle, turn: 0 }], obstacles: obstaclesOf(HOUSE, middle, 0, 0), floors: [floorOf(HOUSE.house!, { at: middle, turn: 0 })], ...more });
-  /** The middle of a hex, counted from the house's middle: so many and a half across, so many rows along. */
-  const at = (across: number, rows: number): Point => ({ x: middle.x + across * ACROSS, z: middle.z + rows * ALONG });
+  const place = { at: middle, turn: 0 };
+  const board = boardOf({ ...size, pieces: [{ propId: prop.id, ...place }], obstacles: obstaclesOf(prop, middle, 0, 0), floors: floorsOf(prop.house!, place), stairs: stairsOf(prop.house!, place), ...more });
+  /** The middle of a hex, counted from the house's middle: so many and a half across, so many rows along, on one of its storeys. */
+  const at = (across: number, rows: number, level = 0): Point => atHeight({ x: middle.x + across * ACROSS, z: middle.z + rows * ALONG }, floorHeight(level));
   const [west, east] = doorsOf(board).toSorted((one, other) => one.ground.at.x - other.ground.at.x).map(({ id }) => id) as [string, string];
   return { board, middle, at, doors: { west, east } };
 }

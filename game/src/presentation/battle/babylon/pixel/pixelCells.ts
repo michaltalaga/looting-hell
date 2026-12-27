@@ -7,6 +7,7 @@ import { seenFrom } from "../../../../domain/battle/footprint";
 import type { Point } from "../../../../domain/battle/point";
 import type { LatticeCell, PatchCell } from "../cellLattice";
 import { keyOf, patchOf } from "../cellLattice";
+import { lyingOn } from "../leaning";
 
 /** How a cell is lit: not at all, where to walk, whom to strike, who acts, looking the ground over, what is free to walk on and what is closed, and last what the player points at, to go there or to strike. */
 export const LIT = { none: 0, walk: 1, target: 2, acting: 3, open: 4, closed: 5, pointedWalk: 6, pointedStrike: 7 } as const;
@@ -21,11 +22,12 @@ const LIT_BITS = (1 << WATCHED_FROM) - 1;
 /** Where a cell's own numbers say how it is lit, and how many numbers it has. */
 const STATE = 1;
 const NUMBERS = 4;
-/** How a cell says which floor it lies on: the way that is turned and its middle, both as the floor's own two ways have them, and half its sides. */
+/** How a cell says which floor it lies on, or which hole is in it: the way that is turned and its middle, both as the floor's own two ways have them, and half its sides. */
 const FLOOR_NUMBERS = 4;
 const HALVES = 2;
 /** What a cell on no floor has for its sides, which nothing lies within. */
 const NOWHERE = -1;
+const LEVEL: Point = { x: 0, z: 0 };
 
 /** What the cells of a sheet show, each its own. */
 export interface CellShows {
@@ -33,6 +35,10 @@ export interface CellShows {
   readonly coverAt: (cell: LatticeCell) => number;
   /** The floor that all or a part of it lies on. */
   readonly floorAt?: (cell: LatticeCell) => Footprint | null;
+  /** The hole that all or a part of it is cut by. Where one of the two is said, both are. */
+  readonly holeAt?: (cell: LatticeCell) => Footprint | null;
+  /** How much higher it gets with each metre over the board, as on stairs. */
+  readonly riseAt?: (at: Point) => Point;
 }
 
 /** Cells of the ground drawn as one shape, an instance for each, that can be lit one by one. */
@@ -45,8 +51,8 @@ export class PixelCells {
   /** The watched ground as shown last, and what shows it: it stays the same one until it changes. */
   private watched: { readonly ground: WatchedGround; readonly patch: readonly PatchCell[] } | null = null;
 
-  /** The cells lie `lift` metres over the ground. */
-  constructor(name: string, scene: Scene, material: Material, cells: readonly LatticeCell[], corners: readonly Point[], { coverAt, floorAt }: CellShows, lift = 0) {
+  /** The cells lie `lift` metres over the ground, or their floor. */
+  constructor(name: string, scene: Scene, material: Material, cells: readonly LatticeCell[], corners: readonly Point[], { coverAt, floorAt, holeAt, riseAt = () => LEVEL }: CellShows, lift = 0) {
     this.corners = corners;
     this.mesh = new Mesh(name, scene);
     shapeOf(corners).applyToMesh(this.mesh);
@@ -57,12 +63,13 @@ export class PixelCells {
     this.data = new Float32Array(cells.length * NUMBERS);
     this.places = new Map(cells.map((cell, place) => [keyOf(cell.at), place]));
     cells.forEach((cell, place) => {
-      matrices.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, cell.at.x, lift, cell.at.z, 1], place * 16);
+      matrices.set(lyingOn(cell.at, riseAt(cell.at), lift).asArray(), place * 16);
       this.data.set([coverAt(cell), LIT.none, cell.past, cell.open], place * NUMBERS);
     });
     this.mesh.thinInstanceSetBuffer("matrix", matrices, 16, true);
     this.mesh.thinInstanceSetBuffer("cell", this.data, NUMBERS, false);
-    if (floorAt) this.layFloors(cells.map(floorAt));
+    if (floorAt) this.lay("floor", cells.map(floorAt));
+    if (holeAt) this.lay("hole", cells.map(holeAt));
   }
 
   /** Lights these cells, and puts out the rest. A cell that is watched shows that under any other light. */
@@ -102,11 +109,12 @@ export class PixelCells {
     return this.watched.patch;
   }
 
-  private layFloors(floors: readonly (Footprint | null)[]): void {
-    const lies = floors.flatMap((floor) => (floor ? lieOf(floor) : Array<number>(FLOOR_NUMBERS).fill(0)));
-    const halves = floors.flatMap((floor) => (floor ? [floor.width / 2, floor.depth / 2] : [NOWHERE, NOWHERE]));
-    this.mesh.thinInstanceSetBuffer("floorLie", new Float32Array(lies), FLOOR_NUMBERS, true);
-    this.mesh.thinInstanceSetBuffer("floorHalves", new Float32Array(halves), HALVES, true);
+  /** Has each cell know the floor, or the hole, that it lies on. */
+  private lay(what: "floor" | "hole", under: readonly (Footprint | null)[]): void {
+    const lies = under.flatMap((each) => (each ? lieOf(each) : Array<number>(FLOOR_NUMBERS).fill(0)));
+    const halves = under.flatMap((each) => (each ? [each.width / 2, each.depth / 2] : [NOWHERE, NOWHERE]));
+    this.mesh.thinInstanceSetBuffer(`${what}Lie`, new Float32Array(lies), FLOOR_NUMBERS, true);
+    this.mesh.thinInstanceSetBuffer(`${what}Halves`, new Float32Array(halves), HALVES, true);
   }
 }
 

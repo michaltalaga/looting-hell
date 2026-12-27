@@ -1,7 +1,8 @@
 import type { BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
-import type { Obstacle } from "../../../domain/battle/board";
+import type { Board } from "../../../domain/battle/board";
 import { covers, spotOf } from "../../../domain/battle/footprint";
 import type { Point } from "../../../domain/battle/point";
+import { flightAt, levelOf, riseAt } from "../../../domain/battle/storeys";
 import { fractionOf } from "../fraction";
 import type { BakedBody } from "./bakedBody";
 import { lyingSpots } from "./lyingSpots";
@@ -42,12 +43,16 @@ const TURN_SECTION = 0x5bd1e995;
 const LEANING_SECTION = 0x85ebca6b;
 const STAYS: Point = { x: 0, z: 0 };
 
-/** How somebody falls: by which clip, how far it has turned by the end, in radians, and how far it was thrown aside over the board. */
+/** How somebody falls: by which clip, how far it has turned by the end, in radians, how far it was thrown aside over the board, and how much higher the stairs it lies on get with each metre over the board, if it lies on any. */
 export interface Fall {
   readonly clip: string;
   readonly turn: number;
   readonly thrown: Point;
+  readonly rise: Point;
 }
+
+/** What those who fall may lie on or against. */
+export type FallingGround = Pick<Board, "obstacles" | "stairs">;
 
 /** Somebody who lies there: how it fell, which way it is turned now, and the ground it lies on. */
 interface Lying {
@@ -65,14 +70,14 @@ export class FallenBodies {
   private readonly lying = new Map<BattleFighterId, Lying>();
 
   /** Picks a fall for each who has gone down since; `down` holds them in the order they fell. One whose body is still on its way (null) holds up those after it, and one with none (undefined) is passed over. */
-  follow(down: readonly BattleFighter[], bodyOf: (fighter: BattleFighter) => BakedBody | null | undefined, obstacles: readonly Obstacle[]): void {
+  follow(down: readonly BattleFighter[], bodyOf: (fighter: BattleFighter) => BakedBody | null | undefined, ground: FallingGround): void {
     const ids = new Set(down.map(({ id }) => id));
     for (const id of this.lying.keys()) if (!ids.has(id)) this.lying.delete(id);
     for (const fighter of down) {
       if (this.lying.has(fighter.id)) continue;
       const body = bodyOf(fighter);
       if (body === null) return;
-      if (body) this.lying.set(fighter.id, bestFall(fighter, body, [...this.lying.values()], obstacles));
+      if (body) this.lying.set(fighter.id, bestFall(fighter, body, [...this.lying.values()], ground));
     }
   }
 
@@ -81,15 +86,20 @@ export class FallenBodies {
   }
 }
 
-function bestFall(fighter: BattleFighter, body: BakedBody, others: readonly Lying[], obstacles: readonly Obstacle[]): Lying {
+function bestFall(fighter: BattleFighter, body: BakedBody, others: readonly Lying[], { obstacles, stairs }: FallingGround): Lying {
   const { id, at, facing } = fighter;
-  const near = others.filter((other) => apart(other.at, at) < IN_THE_WAY);
+  const isAsHigh = (other: Point) => levelOf(other) === levelOf(at);
+  const near = others.filter((other) => isAsHigh(other.at) && apart(other.at, at) < IN_THE_WAY);
+  const flight = flightAt(stairs, at);
+  const solid = obstacles.flatMap(({ footing }) => (footing && isAsHigh(footing.at) ? [footing] : []));
   const beside = near.filter((other) => apart(other.at, at) < SIDE_BY_SIDE);
   // Whoever struck it down stands where it faces.
   const taken = [...near.flatMap(({ spots }) => spots), { x: at.x + facing.x, z: at.z + facing.z }];
-  const isTaken = (spot: Point) => taken.some((other) => apart(other, spot) < APART) || obstacles.some(({ footing }) => footing !== null && covers(footing, spot));
+  // Stairs count as closed ground, but not for whoever falls on them, and there all beside them is.
+  const isClosed = (spot: Point) => (flight ? !covers(flight, spot) : solid.some((footing) => covers(footing, spot)));
+  const isTaken = (spot: Point) => taken.some((other) => apart(other, spot) < APART) || isClosed(spot);
   const bestOf = (throws: readonly Point[]) =>
-    waysToFall(fighter, body, throws)
+    waysToFall(fighter, body, throws, riseAt(stairs, at))
       .map((lying) => {
         const covered = lying.spots.filter(isTaken).length / Math.max(1, lying.spots.length);
         return { lying, covered, cost: covered + dislikeOf(lying, id, beside) };
@@ -99,8 +109,8 @@ function bestFall(fighter: BattleFighter, body: BakedBody, others: readonly Lyin
   return covered > CROWDED ? bestOf([STAYS, ...throwsAwayFrom(facing)]).lying : lying;
 }
 
-/** Every way a fighter may fall with this body, thrown aside each of these ways. */
-function waysToFall({ id, at, facing }: BattleFighter, body: BakedBody, throws: readonly Point[]): readonly Lying[] {
+/** Every way a fighter may fall with this body, thrown aside each of these ways, where the ground rises so. */
+function waysToFall({ id, at, facing }: BattleFighter, body: BakedBody, throws: readonly Point[], rise: Point): readonly Lying[] {
   const own = (fractionOf(id, TURN_SECTION) * 2 - 1) * OWN_TURN;
   const known = FALLS.filter((clip) => body.clips.has(clip));
   return (known.length > 0 ? known : FALLS.slice(0, 1)).flatMap((clip) => {
@@ -109,7 +119,7 @@ function waysToFall({ id, at, facing }: BattleFighter, body: BakedBody, throws: 
       const turn = own + further;
       const turned = Math.atan2(facing.x, facing.z) + turn;
       const lies = { at: { x: at.x + thrown.x, z: at.z + thrown.z }, turn: (turned * 180) / Math.PI };
-      return { fall: { clip, turn, thrown }, at, turned, spots: spots.map(({ x, z }) => spotOf(lies, x, z)) };
+      return { fall: { clip, turn, thrown, rise }, at, turned, spots: spots.map(({ x, z }) => spotOf(lies, x, z)) };
     }));
   });
 }

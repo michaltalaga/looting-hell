@@ -6,9 +6,10 @@ import { areNearer, covers } from "../../../domain/battle/footprint";
 import type { GridSpace, Walk } from "../../../domain/battle/ports/gridSpace";
 import type { OpeningPlan, Post, Watch } from "../../../domain/battle/ports/openingPlan";
 import type { Point } from "../../../domain/battle/point";
-import { contains } from "../../../domain/battle/point";
+import { contains, metresBetween } from "../../../domain/battle/point";
 import type { RandomSource } from "../../../domain/ports/randomSource";
 import { pickFrom } from "../../../domain/ports/randomSource";
+import { endsOf, floorUnder, isOnFloor, levelOf } from "../../../domain/battle/storeys";
 import { cellsAt } from "../freeWalk/sharedSpots";
 
 /** The most who keep watch together. */
@@ -29,7 +30,8 @@ const LOOKS_ASIDE = (70 * Math.PI) / 180;
  * The first side comes in along the south edge, in the strip the board's layout keeps free for it (with the nearest cells
  * added where that holds too few): row by row from the edge, each filled from its middle. The others keep watch in small groups,
  * anywhere further in, the groups well apart, looking more or less to where somebody would come from, and walk a round of a few
- * spots there. Where there are houses to go into, one group stays in one of them, looking to its door.
+ * spots there. Where there are houses to go into, one group stays on a floor of one of them, looking to its door, or to where
+ * stairs come out there. Nobody stands on stairs.
  */
 export const GUARDED_GROUND: OpeningPlan = {
   entrance(board: Board, space: GridSpace, fighters: number): readonly Point[] {
@@ -37,28 +39,28 @@ export const GUARDED_GROUND: OpeningPlan = {
     if (!strip) return [];
     const middle = { x: (strip.x0 + strip.x1) / 2, z: (strip.z0 + strip.z1) / 2 };
     const inside = space.cells.filter((cell) => contains(strip, cell)).toSorted((one, other) => one.z - other.z || Math.abs(one.x - middle.x) - Math.abs(other.x - middle.x));
-    const beyond = space.cells.filter((cell) => !contains(strip, cell)).toSorted((one, other) => metres(one, middle) - metres(other, middle));
+    const beyond = space.cells.filter((cell) => !contains(strip, cell)).toSorted((one, other) => metresBetween(one, middle) - metresBetween(other, middle));
     return [...inside, ...beyond].slice(0, fighters);
   },
 
   watches(board: Board, space: GridSpace, entrance: readonly Point[], guards: number, random: RandomSource): readonly Watch[] {
     const wayIn = entrance[0];
     if (!wayIn || guards === 0) return [];
-    const within = reachableFrom(wayIn, space).map(({ to }) => to);
+    const within = reachableFrom(wayIn, space).map(({ to }) => to).filter((cell) => floorUnder(cell) !== null);
     const fromEntrance = new Map(within.map((cell) => [cell, Math.min(...entrance.map((other) => space.distance(cell, other)))]));
     const atLeast = Math.max(FROM_THE_ENTRANCE, SHARE_OF_THE_WAY * [...fromEntrance.values()].reduce((furthest, steps) => Math.max(furthest, steps), 0));
     const far = within.filter((cell) => (fromEntrance.get(cell) ?? 0) >= atLeast);
     // On ground too small for that, the furthest there is must do.
     const places = far.length >= guards ? far : within.slice(-guards);
     const taken: Point[] = [];
-    const home = houseKept(board, places, random);
+    const home = floorKept(board, places, random);
     const outside = places.filter((place) => !board.floors.some((floor) => covers(floor, place)));
     return groupsOf(guards).map((size, index) => {
       const house = index === 0 ? home : null;
       const middle = house ? pickFrom(random, house.cells) : apartFrom(taken, places, random);
-      const cells = cellsAt(space, middle, size, (cell) => (house !== null && !covers(house.floor, cell)) || taken.some((other) => space.sameCell(other, cell)));
+      const cells = cellsAt(space, middle, size, (cell) => (house !== null && !isOnFloor(house.floor, cell)) || taken.some((other) => space.sameCell(other, cell)));
       taken.push(...cells);
-      const watched = house ? doorTo(board, house.floor, wayIn) : wayIn;
+      const watched = house ? wayOnto(board, house.floor, wayIn) : wayIn;
       const posts = cells.map((at): Post => ({ at, facing: turned(facingTo(at, watched), (random.next() * 2 - 1) * LOOKS_ASIDE) }));
       return { posts, round: house ? [] : roundFrom(middle, outside, space, random) };
     });
@@ -83,22 +85,24 @@ function reachableFrom(from: Point, space: GridSpace, steps = Infinity): readonl
   return space.reachable(from, steps, { occupied: () => false, stopsAt: () => false });
 }
 
-/** A house somebody keeps watch in: its floor, and the cells on it. */
-interface KeptHouse {
+/** A floor of a house that somebody keeps watch on, and the cells there. */
+interface KeptFloor {
   readonly floor: Footprint;
   readonly cells: readonly Point[];
 }
 
-/** One of the houses that have room for a group in these places, or null where none has. */
-function houseKept({ floors }: Board, places: readonly Point[], random: RandomSource): KeptHouse | null {
-  const houses = floors.map((floor) => ({ floor, cells: places.filter((place) => covers(floor, place)) })).filter(({ cells }) => cells.length >= MOST_TOGETHER);
-  return houses.length > 0 ? pickFrom(random, houses) : null;
+/** One of the floors of houses that have room for a group in these places, or null where none has. */
+function floorKept({ floors }: Board, places: readonly Point[], random: RandomSource): KeptFloor | null {
+  const kept = floors.map((floor) => ({ floor, cells: places.filter((place) => isOnFloor(floor, place)) })).filter(({ cells }) => cells.length >= MOST_TOGETHER);
+  return kept.length > 0 ? pickFrom(random, kept) : null;
 }
 
-/** The middle of the door of a house that is nearest to a spot outside. */
-function doorTo(board: Board, floor: Footprint, from: Point): Point {
+/** Where somebody from a spot outside comes onto a floor of a house: its nearest door, or on another storey than the one on the ground, where stairs come out on it. */
+function wayOnto(board: Board, floor: Footprint, from: Point): Point {
+  const level = levelOf(floor.at);
   const doors = doorsOf(board).filter(({ ground }) => areNearer(floor, ground, 0)).map(({ ground }) => ground.at);
-  return doors.reduce((nearest, door) => (metres(door, from) < metres(nearest, from) ? door : nearest), doors[0] ?? from);
+  const landings = board.stairs.flatMap((stairs) => Object.values(endsOf(stairs))).filter((end) => levelOf(end) === level && covers(floor, end));
+  return (level === 0 ? doors : landings).reduce<Point | null>((nearest, way) => (nearest && metresBetween(nearest, from) <= metresBetween(way, from) ? nearest : way), null) ?? from;
 }
 
 /** How many keep watch in each group, as even as they can be. */
@@ -110,7 +114,7 @@ function groupsOf(guards: number): readonly number[] {
 /** One of these places, thrown for, well away from those that are taken. */
 function apartFrom(taken: readonly Point[], places: readonly Point[], random: RandomSource): Point {
   if (taken.length === 0) return pickFrom(random, places);
-  const gap = (place: Point) => Math.min(...taken.map((other) => metres(place, other)));
+  const gap = (place: Point) => Math.min(...taken.map((other) => metresBetween(place, other)));
   return Array.from({ length: PLACES_THROWN }, () => pickFrom(random, places)).reduce((best, place) => (gap(place) > gap(best) ? place : best));
 }
 
@@ -118,8 +122,4 @@ const nameOf = ({ x, z }: Point): string => `${x} ${z}`;
 
 function turned({ x, z }: Point, by: number): Point {
   return { x: x * Math.cos(by) + z * Math.sin(by), z: z * Math.cos(by) - x * Math.sin(by) };
-}
-
-function metres(one: Point, other: Point): number {
-  return Math.hypot(one.x - other.x, one.z - other.z);
 }

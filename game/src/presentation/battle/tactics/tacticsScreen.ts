@@ -4,6 +4,7 @@ import type { BoardIntent, TacticalIntent } from "../../../application/battle/ta
 import type { TacticalBanner, TacticalViewModel } from "../../../application/battle/tactics/tacticalModel";
 import type { TacticalView } from "../../../application/battle/tactics/tacticalView";
 import type { BattleFighter, BattleFighterId, BattleState } from "../../../domain/battle/battleState";
+import { isStanding } from "../../../domain/battle/battleState";
 import type { Board } from "../../../domain/battle/board";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
@@ -23,6 +24,8 @@ import { BattleEnding } from "../ending/battleEnding";
 import { EyeOnChosen } from "../eyeOnChosen";
 import type { FighterFigure } from "../fighterFigure";
 import { sideLight } from "../footLight";
+import { ShownStorey, turnsOf } from "../shownStorey";
+import { GROUND_IN_VIEW } from "../storeysInView";
 import type { CanvasBox } from "../pickBox";
 import type { OpeningScript } from "../opening/battleOpening";
 import { BattleOpening } from "../opening/battleOpening";
@@ -32,6 +35,7 @@ import { BattleHistoryTray } from "./battleHistoryTray";
 import { EndTray } from "./endTray";
 import { FighterPortraits } from "./fighterPortraits";
 import type { PortraitsHost, PortraitsOf } from "./fighterPortraits";
+import { storeyArrow, StoreyPicker } from "./storeyPicker";
 import { WalkingSign } from "./walkingSign";
 import "../../dom/styles.css";
 import "../../dom/uiKit.css";
@@ -67,6 +71,10 @@ export class TacticsScreen implements TacticalView {
   private readonly endTray = new EndTray((intent) => this.emit(intent));
   private readonly history = new BattleHistoryTray();
   private readonly eye = new EyeOnChosen();
+  private readonly shownStorey = new ShownStorey();
+  private readonly storeyPicker = new StoreyPicker((turned) => this.shownStorey.turnTo(turned));
+  /** What of the board the last frame showed. */
+  private storeys = GROUND_IN_VIEW;
   private readonly portraits: Readonly<Record<PortraitsOf, FighterPortraits>>;
   private look: BoardLook;
   private scene: TacticsScene | null = null;
@@ -105,7 +113,7 @@ export class TacticsScreen implements TacticalView {
     };
     this.portraits = { band: new FighterPortraits(host), enemies: new FighterPortraits(host, "enemies") };
     const { canvas, light, box, tags, frameRate } = this.viewport;
-    this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, light, box, tags, this.slots.bar, el("div", { className: "side-slot first" }, this.portraits.band.element), el("div", { className: "side-slot last" }, this.portraits.enemies.element), this.slots.hint, this.walkingSign.element, this.slots.banner, frameRate);
+    this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, light, box, tags, this.slots.bar, el("div", { className: "side-slot first" }, this.portraits.band.element), el("div", { className: "side-slot last" }, this.portraits.enemies.element), this.storeyPicker.element, this.slots.hint, this.walkingSign.element, this.slots.banner, frameRate);
     root.append(this.element);
     this.viewport.attach({ click: (x, y, add) => this.clickAt(x, y, add), canBox: () => !this.isOpening && this.scene?.battle.state.phase === "walking", boxed: (area) => this.pickWithin(area), boxDone: (kept) => this.boxDone(kept), key: (press) => this.key(press), holdable: [SHOWS_MORE] });
   }
@@ -200,20 +208,27 @@ export class TacticsScreen implements TacticalView {
     // While a box is drawn it stays too, or the box would slip off those it is drawn round.
     if (!this.ending && !this.pickedBefore) this.eye.frame(seconds, this.viewport.stage, shown.fighters.filter(({ id }) => battle.selection.has(id)), this.viewport.width, this.viewport.height);
     scene.follow?.(shown);
+    this.showStorey(battle);
+    const { storeys } = this;
     const state = this.look.boardAs ? { ...shown, board: this.look.boardAs(shown.board) } : shown;
-    this.viewport.stage.draw({ state, active: battle.active, atRest: battle.atRest, bound: battle.bound, lastSeen: battle.lastSeenAt, looksInside: this.viewport.isHeld(SHOWS_MORE) || this.ending !== null, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
+    this.viewport.stage.draw({ state, active: battle.active, atRest: battle.atRest, bound: battle.bound, lastSeen: battle.lastSeenAt, looksInside: this.viewport.isHeld(SHOWS_MORE) || this.ending !== null, storeys, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
     battle.considers(this.considered());
     const { highlights, pointedFighter } = battle;
     this.viewport.lightUp(pointedFighter?.id ?? null, pointedFighter ? sideLight(battle.sideIndex(pointedFighter.sideId)) : "");
     this.viewport.stage.drawCells(scene.space, highlights);
     const { aims } = highlights;
     const aimAt = (fighter: BattleFighter) => aims.find((aim) => aim.fighterId === fighter.id);
-    const tagged = shown.fighters.filter((fighter) => battle.selection.has(fighter.id) || fighter.id === pointedFighter?.id || aimAt(fighter));
+    const isMeant = (fighter: BattleFighter) => battle.selection.has(fighter.id) || fighter.id === pointedFighter?.id || aimAt(fighter) !== undefined;
+    // Whoever is on another floor of a house has a short tag too, to be found by.
+    const floorsUp = ({ at }: BattleFighter) => storeys.floorsUp(at);
+    const tagged = shown.fighters.filter((fighter) => isMeant(fighter) || (isStanding(fighter) && floorsUp(fighter) !== 0));
     this.viewport.placeTags(tagged, {
-      shown: (fighter) => `${fighter.name} ${fighter.woundsLeft}/${fighter.wounds} ${oddsLabel(aimAt(fighter))}`,
+      shown: (fighter) => `${fighter.name} ${isMeant(fighter) ? `${fighter.woundsLeft}/${fighter.wounds}` : ""} ${oddsLabel(aimAt(fighter))} ${floorsUp(fighter)}`,
       label: (fighter) => {
         const aim = aimAt(fighter);
-        return [`${fighter.name} `, woundMeter(fighter.woundsLeft, fighter.wounds), ...(aim ? [el("span", { className: "tag-odds", attrs: { "data-testid": "hit-chance", title: oddsTitle(aim) } }, oddsLabel(aim))] : [])];
+        const arrow = floorsUp(fighter) === 0 ? [] : [storeyArrow(floorsUp(fighter) > 0)];
+        if (!isMeant(fighter)) return [...arrow, fighter.name];
+        return [...arrow, `${fighter.name} `, woundMeter(fighter.woundsLeft, fighter.wounds), ...(aim ? [el("span", { className: "tag-odds", attrs: { "data-testid": "hit-chance", title: oddsTitle(aim) } }, oddsLabel(aim))] : [])];
       },
       active: ({ id, sideId }) => (battle.active.has(id) ? sideLight(battle.sideIndex(sideId)) : null),
     });
@@ -227,6 +242,14 @@ export class TacticsScreen implements TacticalView {
   /** Whether the battle's opening still plays, which nothing of the battle goes on under. */
   private get isOpening(): boolean {
     return this.opening !== null && this.opening.stage !== "over";
+  }
+
+  /** Opens the houses to whoever is picked, or, once the battle is over, to the last to fall, unless the player has turned them otherwise since. */
+  private showStorey({ shown, followed, state }: TacticalBattle): void {
+    const looksAt = this.ending ? state.battle.fighters.filter(({ id }) => id === this.lastFallen) : shown.fighters.filter(({ id }) => followed.has(id));
+    this.shownStorey.follow(looksAt);
+    this.storeys = this.shownStorey.inView(shown.board, shown.fighters);
+    this.storeyPicker.show(turnsOf(shown.board), this.shownStorey.turned);
   }
 
   /** The opening's part of a frame, while there is one: `data-opening` says how far it is, and hides the panels until it is over. */
@@ -331,7 +354,9 @@ export class TacticsScreen implements TacticalView {
 
   private goTo(fighterId: BattleFighterId): void {
     const fighter = this.fighterBy(fighterId);
-    if (fighter) this.eye.goTo(fighter);
+    if (!fighter) return;
+    this.eye.goTo(fighter);
+    this.shownStorey.goTo(fighter);
   }
 
   private readonly emit = (intent: TacticalIntent): void => this.scene?.battle.handle(intent);
@@ -363,7 +388,7 @@ export class TacticsScreen implements TacticalView {
     const scene = this.scene;
     if (!scene) return;
     const before = this.pickedBefore ??= [...scene.battle.pickedNow];
-    const own = scene.battle.shown.fighters.filter(({ sideId }) => sideId === scene.battle.sideId);
+    const own = this.storeys.amongFighters(scene.battle.shown.fighters).filter(({ sideId }) => sideId === scene.battle.sideId);
     const within = this.viewport.stage.screenSpots(own, this.viewport.width, this.viewport.height, "chest").filter(({ x, y }) => x >= left && x <= right && y >= top && y <= bottom);
     const boxed = within.map(({ fighterId }) => fighterId);
     this.emit({ type: "pickFighters", fighterIds: boxed.length > 0 ? boxed : before });
@@ -374,13 +399,14 @@ export class TacticsScreen implements TacticalView {
     this.pickedBefore = null;
   }
 
-  /** Tab chooses the next fighter, with Shift the one before, and Ctrl and A picks everybody; any other key with Ctrl is the browser's. Space stops time and has it go on while nobody fights; in a fight, Space or Enter ends the activation of the fighter acting. */
+  /** Tab chooses the next fighter, with Shift the one before, and Ctrl and A picks everybody; any other key with Ctrl is the browser's. Page Up and Page Down turn to the floor above and below. Space stops time and has it go on while nobody fights; in a fight, Space or Enter ends the activation of the fighter acting. */
   private key({ code, shift, ctrl }: KeyPress): boolean {
     if (ctrl && code !== "KeyA") return false;
     if (ctrl || code === "Tab") {
       if (!this.opening && !this.ending) this.emit(ctrl ? { type: "pickEverybody" } : { type: "nextFighter", back: shift });
       return true;
     }
+    if (code === "PageUp" || code === "PageDown") return this.turnStorey(code === "PageUp" ? 1 : -1);
     if (code !== "Enter" && code !== "Space") return false;
     const battle = this.scene?.battle;
     if (battle?.state.phase === "walking") {
@@ -389,6 +415,16 @@ export class TacticsScreen implements TacticalView {
     }
     this.emit({ type: "endActivation" });
     return true;
+  }
+
+  /** Turns to the next storey up or down that a house has, or to the roofs, where there are any. */
+  private turnStorey(way: 1 | -1): boolean {
+    const board = this.scene?.battle.shown.board;
+    if (!board || this.opening || this.ending) return false;
+    const turns = turnsOf(board);
+    const next = turns[turns.indexOf(this.shownStorey.turned) - way];
+    if (next !== undefined) this.shownStorey.turnTo(next);
+    return turns.length > 0;
   }
 
   /** Swaps a part of the screen only when what it shows changed, so a click is never lost to a redraw. */

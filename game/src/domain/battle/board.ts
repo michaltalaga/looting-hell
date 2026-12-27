@@ -2,6 +2,9 @@ import type { Cover, Mood, PropDefinition, PropFooting, PropHouse, Soil, WallPar
 import type { Footprint } from "./footprint";
 import { spotOf } from "./footprint";
 import type { Area, Point } from "./point";
+import { atHeight, heightOf } from "./point";
+import type { Level, Stairs } from "./storeys";
+import { floorHeight, STOREY } from "./storeys";
 
 /** A prop standing on the board. */
 export interface SceneryPiece {
@@ -20,7 +23,7 @@ export type HouseWall = { readonly kind: "wall" | "window" } | { readonly kind: 
 
 /** What a piece of scenery, or a part of one, means to the rules: the ground it takes, and how it blocks. */
 export interface Obstacle {
-  /** All the ground under it, a tree's crown too. */
+  /** All the ground under it, a tree's crown too. It lies as high as the floor that the thing stands on. */
   readonly footprint: Footprint;
   /** The ground it stands on, where nobody can walk, or null where fighters walk through it, as through grass. */
   readonly footing: Footprint | null;
@@ -51,8 +54,10 @@ export interface Board {
   readonly pieces: readonly SceneryPiece[];
   /** What the pieces mean to the rules, in their order: each is one, but a house one for every part of its walls. */
   readonly obstacles: readonly Obstacle[];
-  /** The ground inside each house fighters go into. */
+  /** The floors of the houses fighters go into, one for each storey, the one on the ground too. */
   readonly floors: readonly Footprint[];
+  /** The stairs in those houses. */
+  readonly stairs: readonly Stairs[];
   /** Where each side sets up, in side order. */
   readonly deployment: readonly Area[];
 }
@@ -61,17 +66,32 @@ export interface Board {
 export function obstaclesOf(prop: PropDefinition, at: Point, turn: number, piece: number): readonly Obstacle[] {
   const { size: { width, depth, height }, footing, house, cover, blocksMovement } = prop;
   if (!house) return [{ footprint: groundOf(prop, at, turn), footing: blocksMovement ? groundUnder(footing ?? { width, depth, right: 0, front: 0 }, { at, turn }) : null, height, cover }];
-  return house.walls.map((part, index): Obstacle => {
-    const footprint = groundUnder(part, { at, turn });
-    // Whoever comes to a door walks through it.
-    return part.kind === "door" ? { footprint, footing: null, height, cover, wall: { kind: "door", id: `${piece}-${index}` } } : { footprint, footing: footprint, height, cover, wall: { kind: part.kind } };
-  });
+  const walls = storeysOf(house).flatMap((storey) => storey.walls.map((part) => ({ part, level: storey.level })));
+  return [
+    ...walls.map(({ part, level }, index): Obstacle => {
+      const footprint = groundUnder(part, { at: atHeight(at, floorHeight(level)), turn });
+      // Whoever comes to a door walks through it.
+      return part.kind === "door" ? { footprint, footing: null, height: STOREY, cover, wall: { kind: "door", id: `${piece}-${index}` } } : { footprint, footing: footprint, height: STOREY, cover, wall: { kind: part.kind } };
+    }),
+    // Stairs close the ground they stand on, and as much of the floor they come out on.
+    ...stairsOf(house, { at, turn }).flatMap((stairs) => [stairs, { ...stairs, at: atHeight(stairs.at, heightOf(stairs.at) + STOREY) }].map((ground): Obstacle => ({ footprint: ground, footing: ground, height: STOREY, cover: "none" }))),
+  ];
 }
 
-/** The ground inside a house standing here, out to the middle of its walls, which lie as far to one side of its middle as to the other. */
-export function floorOf({ walls }: PropHouse, { at, turn }: Pick<Footprint, "at" | "turn">): Footprint {
+/** Every storey of a house with its walls, the one on the ground first. */
+function storeysOf({ walls, storeys = [] }: PropHouse): readonly { readonly level: Level; readonly walls: readonly WallPart[] }[] {
+  return [{ level: 0, walls }, ...storeys];
+}
+
+/** The floors of a house standing here, one for each storey, the one on the ground first: each goes out to the middle of its walls, which lie as far to one side of the house's middle as to the other. */
+export function floorsOf(house: PropHouse, { at, turn }: Pick<Footprint, "at" | "turn">): readonly Footprint[] {
   const furthest = (offs: readonly number[]) => Math.max(...offs.map(Math.abs));
-  return { at, turn, width: 2 * furthest(walls.map(({ right }) => right)), depth: 2 * furthest(walls.map(({ front }) => front)) };
+  return storeysOf(house).map(({ level, walls }) => ({ at: atHeight(at, floorHeight(level)), turn, width: 2 * furthest(walls.map(({ right }) => right)), depth: 2 * furthest(walls.map(({ front }) => front)) }));
+}
+
+/** The stairs of a house standing here. */
+export function stairsOf({ stairs = [] }: PropHouse, { at, turn }: Pick<Footprint, "at" | "turn">): readonly Stairs[] {
+  return stairs.map((flight) => groundUnder(flight, { at: atHeight(at, floorHeight(flight.from)), turn }));
 }
 
 /** All the ground a prop standing here covers. */

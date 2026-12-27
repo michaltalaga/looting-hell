@@ -3,9 +3,12 @@ import type { Mesh } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NOTHING_LIT } from "../../../../src/application/battle/tactics/tacticalBattle";
 import type { Point } from "../../../../src/domain/battle/point";
+import { heightOf } from "../../../../src/domain/battle/point";
 import { CellOverlay } from "../../../../src/presentation/battle/babylon/cellOverlay";
+import { GROUND_IN_VIEW, StoreysInView } from "../../../../src/presentation/battle/storeysInView";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { boardOf } from "../../support/battleFixtures";
+import { housed, TALL_HOUSE } from "../../support/houses";
 
 const HEX_SIDES = 6;
 const space = new HexSpace(boardOf());
@@ -32,16 +35,16 @@ const drawn = (name: string) => meshNamed(name).thinInstanceCount;
 
 describe("the ground that guards watch, in 3D", () => {
   it("is tinted whole, inside one line round all of it", () => {
-    overlay.draw(space, { ...NOTHING_LIT, watched: { seen: [middle], heard: [] } });
+    overlay.draw(space, { ...NOTHING_LIT, watched: { seen: [middle], heard: [] } }, GROUND_IN_VIEW);
     expect([drawn("watched ground"), drawn("watched line")]).toEqual([1, HEX_SIDES]);
-    overlay.draw(space, { ...NOTHING_LIT, watched: { seen: [middle, ...round.slice(1)], heard: round.slice(0, 1) } });
+    overlay.draw(space, { ...NOTHING_LIT, watched: { seen: [middle, ...round.slice(1)], heard: round.slice(0, 1) } }, GROUND_IN_VIEW);
     expect([drawn("watched ground"), drawn("watched line")]).toEqual([1 + HEX_SIDES, 3 * HEX_SIDES]);
-    overlay.draw(space, NOTHING_LIT);
+    overlay.draw(space, NOTHING_LIT, GROUND_IN_VIEW);
     expect([drawn("watched ground"), drawn("watched line")]).toEqual([0, 0]);
   });
 
   it("has its line along the very sides that lead out of it", () => {
-    overlay.draw(space, { ...NOTHING_LIT, watched: { seen: [middle, ...round.slice(1)], heard: [] } });
+    overlay.draw(space, { ...NOTHING_LIT, watched: { seen: [middle, ...round.slice(1)], heard: [] } }, GROUND_IN_VIEW);
     // The only side of the one in the middle with none beyond it is the one to the neighbour left out.
     const out = round[0] as Point;
     const line = meshNamed("watched line");
@@ -55,9 +58,21 @@ describe("the ground that guards watch, in 3D", () => {
 
   it("lies there on another board as on the first", () => {
     const watched = { seen: [middle], heard: [] };
-    overlay.draw(space, { ...NOTHING_LIT, watched });
-    overlay.draw(new HexSpace(boardOf()), { ...NOTHING_LIT, watched });
+    overlay.draw(space, { ...NOTHING_LIT, watched }, GROUND_IN_VIEW);
+    overlay.draw(new HexSpace(boardOf()), { ...NOTHING_LIT, watched }, GROUND_IN_VIEW);
     expect(drawn("watched ground")).toBe(1);
+  });
+
+  it("is shown on the floor of a house that is in view, at its height, and on no other", () => {
+    const { board, at } = housed({}, TALL_HOUSE);
+    const inside = new HexSpace(board);
+    const [low, high] = [at(0.5, 0), at(0.5, 0, 1)];
+    const watched = { seen: [low, high], heard: [] };
+    for (const [level, cell] of [[0, low], [1, high]] as const) {
+      overlay.draw(inside, { ...NOTHING_LIT, watched }, new StoreysInView(board, level));
+      expect([drawn("watched ground"), drawn("watched line")]).toEqual([1, HEX_SIDES]);
+      expect(meshNamed("watched ground").thinInstanceGetWorldMatrices()[0]!.m[13]).toBeCloseTo(heightOf(cell), 1);
+    }
   });
 });
 
