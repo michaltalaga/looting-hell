@@ -28,8 +28,29 @@ const BODY_VOICES: Readonly<Record<string, VoiceSounds>> = {
 export const LOOTING_HELL_SOUNDS: SoundTheme = {
   sounds: SOUNDS,
   music: {
-    camp: ["music-camp-silence", "music-camp-chant", "music-camp-confined"],
-    battle: ["music-battle-apocalypse", "music-battle-ancient-evil", "music-battle-catacombs"],
+    // Pieces unlike one another stand side by side, as they are played in this order.
+    camp: [
+      "music-camp-silence",
+      "music-camp-organ",
+      "music-camp-shadows",
+      "music-camp-prelude",
+      "music-camp-chant",
+      "music-camp-aftermath",
+      "music-camp-confined",
+      "music-camp-castle",
+      "music-camp-gongs",
+    ],
+    battle: [
+      "music-battle-apocalypse",
+      "music-battle-hunted",
+      "music-battle-streets",
+      "music-battle-catacombs",
+      "music-battle-temple",
+      "music-battle-trepidation",
+      "music-battle-ancient-evil",
+      "music-battle-wasteland",
+      "music-battle-confrontation",
+    ],
   },
   openings: [
     { battle: "opening-bell", fight: "fight-bell" },

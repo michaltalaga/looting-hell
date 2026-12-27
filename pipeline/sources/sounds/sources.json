@@ -63,6 +63,196 @@
       }
     }
   },
+  "prelude-in-f-minor": {
+    "name": "Prelude in F# Minor",
+    "by": "Kistol",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/prelude-in-f-minor",
+    "downloaded": "2026-12-27",
+    "files": {
+      "music/prelude.ogg": {
+        "download": "https://opengameart.org/sites/default/files/Prelude%20in%20F%23%20Minor_0.ogg",
+        "sha256": "556f1ffd3f95d4e63a9bc0f3d56e7c3a197003acaed2817945f2a642f7147dc0"
+      }
+    }
+  },
+  "dark-castle-part-i": {
+    "name": "Dark Castle - Part I",
+    "by": "Umplix",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/dark-castle-part-i",
+    "downloaded": "2026-12-27",
+    "files": {
+      "music/dark-castle.opus": {
+        "download": "https://opengameart.org/sites/default/files/dark_castle_-_part1.wav",
+        "packed": "as Opus, 192 kbit/s",
+        "sha256": "4b34817b6b41d5c219bfd81bc970df109a15c648ea176dbe5e1f39320d5b7130"
+      }
+    }
+  },
+  "ambient-sound-creepy": {
+    "name": "ambient sound creepy",
+    "by": "DaGameKnower",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/ambient-sound-creepy",
+    "downloaded": "2026-12-27",
+    "files": {
+      "music/ambient-creepy.mp3": {
+        "download": "https://opengameart.org/sites/default/files/ambientmusic.mp3",
+        "sha256": "11dba7e6d9238710f569061c282ccfd417fc105face70501e7f0d43d86395bd2"
+      }
+    }
+  },
+  "horror-cliche": {
+    "name": "Horror Cliche",
+    "by": "Indieteur",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/horror-cliche",
+    "downloaded": "2026-12-27",
+    "files": {
+      "music/horror-cliche.mp3": {
+        "download": "https://opengameart.org/sites/default/files/Horror%20Clich%C3%A9_0.mp3",
+        "sha256": "e98769d867658459734aefbea1ae13971069db80922e5bd53bb338f750f94906"
+      }
+    }
+  },
+  "aftermath": {
+    "name": "Aftermath",
+    "by": "Indieteur",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/aftermath",
+    "downloaded": "2026-12-27",
+    "files": {
+      "music/aftermath.mp3": {
+        "download": "https://opengameart.org/sites/default/files/Aftermath_0.mp3",
+        "sha256": "adfc1590e06a1f9a715c49a48e9cce05c95bd1cee83000ad9d9aaa18f93f1b60"
+      }
+    }
+  },
+  "when-the-shadows-gather": {
+    "name": "When the Shadows Gather",
+    "by": "Tsorthan Grove",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/when-the-shadows-gather",
+    "downloaded": "2026-12-27",
+    "files": {
+      "music/when-the-shadows-gather.ogg": {
+        "download": "https://opengameart.org/sites/default/files/when_the_shadows_gather_0.ogg",
+        "sha256": "8aa56ebc57d73757b22190dc4f97679e861a7b6d8d203ebeb5a5787cfeee1e5b"
+      }
+    }
+  },
+  "night-of-the-streets-horrorsuspense": {
+    "name": "Night of the Streets [Horror/Suspense]",
+    "by": "nene",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/night-of-the-streets-horrorsuspense",
+    "downloaded": "2026-12-27",
+    "files": {
+      "music/night-of-the-streets.mp3": {
+        "download": "https://opengameart.org/sites/default/files/Night%20of%20the%20Streets_0.mp3",
+        "sha256": "4bb17590f70a05007a236c9818604763dfb176c16e1348bb75a2d016d1c91e76"
+      }
+    }
+  },
+  "hidden-temple": {
+    "name": "Hidden Temple",
+    "by": "Eldritch Grim",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/hidden-temple",
+    "downloaded": "2026-12-27",
+    "files": {
+      "music/hidden-temple.opus": {
+        "download": "https://opengameart.org/sites/default/files/hidden_temple_0.wav",
+        "packed": "as Opus, 192 kbit/s",
+        "sha256": "fba22b072560eb298900509bb9b02ff72870f28d62a9961b2448f6b94241ee87"
+      }
+    }
+  },
+  "the-confrontation": {
+    "name": "The Confrontation",
+    "by": "Umplix",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/the-confrontation",
+    "downloaded": "2026-12-27",
+    "files": {
+      "music/the-confrontation.opus": {
+        "download": "https://opengameart.org/sites/default/files/i_killed_your_brother_0.wav",
+        "packed": "as Opus, 192 kbit/s",
+        "sha256": "0a8044c955681cf161b88d7caed1d32018e8abb27bc44ea031567efdbfcb8d47"
+      }
+    }
+  },
+  "where-is-he": {
+    "name": "Where is He?",
+    "by": "Eldritch Grim",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/where-is-he",
+    "downloaded": "2026-12-27",
+    "files": {
+      "music/where-is-he.opus": {
+        "download": "https://opengameart.org/sites/default/files/where_is_he.wav",
+        "packed": "as Opus, 192 kbit/s",
+        "sha256": "0c657d84bb605e15b8953d6d57268a9a101608ca2bd3a0da4ac7c208d906f8e9"
+      }
+    }
+  },
+  "horror-atmosphere": {
+    "name": "Horror Atmosphere",
+    "by": "Juhani Junkala (SubspaceAudio)",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/horror-atmosphere",
+    "downloaded": "2026-12-27",
+    "files": {
+      "music/horror-atmosphere.opus": {
+        "download": "https://opengameart.org/sites/default/files/Juhani%20Junkala%20-%20Post%20Apocalyptic%20Wastelands%20%5BLoop%20Ready%5D.ogg",
+        "packed": "as Opus, 128 kbit/s",
+        "sha256": "9bca16a077ba8fb63f7e7636a80d71cb5542709755621a861b7bcb366d40f0fd"
+      }
+    }
+  },
+  "trepidation": {
+    "name": "Trepidation",
+    "by": "Tsorthan Grove",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/trepidation",
+    "downloaded": "2026-12-27",
+    "files": {
+      "music/trepidation.opus": {
+        "download": "https://opengameart.org/sites/default/files/trepidation.flac",
+        "packed": "as Opus, 192 kbit/s",
+        "sha256": "5dd2e1417944aaf268d66824630238cace1c5e8ce9cdcfbe6a4b8c9c7e2247ce"
+      }
+    }
+  },
+  "hunted-by-the-evil": {
+    "name": "Hunted by the Evil",
+    "by": "Umplix",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/hunted-by-the-evil",
+    "downloaded": "2026-12-27",
+    "files": {
+      "music/hunted-by-the-evil.opus": {
+        "download": "https://opengameart.org/sites/default/files/hunted_by_evil.wav",
+        "packed": "as Opus, 192 kbit/s",
+        "sha256": "b2d8cfa6289b5eb84c925447dad2b4c120a2135075feca97824b5ccb0f374764"
+      }
+    }
+  },
+  "death-to-the-king": {
+    "name": "Death to the King",
+    "by": "Eldritch Grim",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/death-to-the-king",
+    "downloaded": "2026-12-27",
+    "files": {
+      "music/death-to-the-king.opus": {
+        "download": "https://opengameart.org/sites/default/files/death_to_the_king.wav",
+        "packed": "as Opus, 192 kbit/s",
+        "sha256": "a41bcb8d1ddeaf832c39efcb8e06bbe6010f645f268507864af3b6357dc82169"
+      }
+    }
+  },
   "medieval-defeat-theme": {
     "name": "Medieval: Defeat Theme",
     "by": "RandomMind",
