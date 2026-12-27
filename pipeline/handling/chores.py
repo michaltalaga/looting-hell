@@ -208,6 +208,16 @@ LOOKED_OUT = (
     replace(SHADED, at=5.0, chest=(0, -3, 0), head=(0, -6, 0)),
 )
 
+HAND_ON_THE_RAIL = hands(0, (-0.30, 0.90, 0.24), (0.02, 1.62, 0.20), right_thumb=(0.75, 0.05, 0.6), left_thumb=(-0.85, 0.25, 0.1), **ASTRIDE | {"hips": (-0.03, -0.02, 0.02), "chest": (-6, 8, 0), "head": (-10, 0, 0)})
+"""Up on a loft with nothing to hold: the right hand leans on its rail, the left one is over the eyes."""
+KEPT_WATCH = (
+    HAND_ON_THE_RAIL,
+    replace(HAND_ON_THE_RAIL, at=1.6, chest=(-14, 9, 0), head=(-26, 2, 0)),
+    replace(HAND_ON_THE_RAIL, at=2.9, chest=(-14, 10, 0), head=(-30, 4, 0)),
+    replace(HAND_ON_THE_RAIL, at=4.6, chest=(6, 8, 0), head=(16, 0, 0)),
+    replace(HAND_ON_THE_RAIL, at=6.0, chest=(8, 9, 0), head=(26, 3, 0)),
+)
+
 BUSY = {"still": True, "one_hand": True, "follows": 0, "blade": False}
 KNEEL = "kneel"
 """A man on one knee, held still: a clip of the camp's (`camp-clips.json`)."""
@@ -221,5 +231,6 @@ MOVES = {
     "saw": Move(SAWN, "idle", seconds=5.6, keeps_head=0.4, **BUSY | {"blade": True}),
     "hang-up": Move(STRAIGHTENED, "idle", seconds=5.2, keeps_head=0.4, **BUSY),
     "count": Move(COUNTED, "idle", seconds=5.4, keeps_head=0.4, **BUSY),
+    "keep-watch": Move(KEPT_WATCH, "idle", seconds=7.4, keeps_head=0.4, **BUSY),
     "look-out": Move(LOOKED_OUT, "idle", seconds=6.0, keeps_head=0.4, **HELD, **BUSY | {"follows": 0.4, "blade": True}),
 }

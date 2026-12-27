@@ -9,7 +9,7 @@ const plan = layRoad([{ id: "smithy", heals: false }, { id: "healer", heals: tru
 const placeOf = (id: string, level = 1): LivelyPlace => {
   const plot = plan.plots.find((candidate) => candidate.id === id);
   if (!plot) throw new Error(`No plot for ${id}`);
-  return { plot, level, life: LOOK.lifeAt(id) };
+  return { plot, level, life: LOOK.lifeAt(id), isWhole: true };
 };
 const member = (id: string, more: Partial<CampFighter> = {}): CampFighter => ({ id, recruitId: "rioter", leads: false, recovering: false, owed: false, ...more });
 const rioters = (count: number, from = 0) => Array.from({ length: count }, (_, index) => member(`r${from + index}`));

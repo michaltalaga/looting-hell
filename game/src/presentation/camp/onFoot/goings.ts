@@ -2,6 +2,7 @@ import type { Steps } from "../../battle/babylon/bitByBit";
 import { between, turning } from "../../battle/room/room";
 import type { Room } from "../../battle/room/room";
 import type { Arrangement, Placement } from "../road/arrangeBand";
+import type { Ladder } from "../road/gathering";
 import type { GroundPoint, Standing } from "../road/ground";
 import { besideOf } from "../road/ground";
 import { movesIn, POSES } from "../road/poses";
@@ -11,10 +12,12 @@ import type { Tried } from "./clearSteps";
 import { bedRoom } from "./inTheWay";
 import type { Act, Stance } from "./performer";
 import { Performer } from "./performer";
+import type { Climber } from "./ladders";
+import { beforeLadder, climbsDown, climbsTo, LADDER_MOVES, upOn } from "./ladders";
 import { firstFree, standsBy } from "./placesRound";
 import type { FreePlace } from "./placesRound";
 import type { Gait, Rooms } from "./rooms";
-import { FREE, inTheWayOf, placed, roomThere, STANDS, STROLL, walksWith } from "./rooms";
+import { FREE, inTheWayOf, placed, roomThere, STANDS, STROLL, TURNS, walksWith } from "./rooms";
 import type { Takes, Track } from "./takingTurns";
 import { APART, HERE, LOOKS, taking, Turns } from "./takingTurns";
 import { BED_MOVES, besideBed, getsInto, getsOutOf, goesDown, isLow, isLying, SIDES, standsUp } from "./upAndDown";
@@ -35,6 +38,8 @@ export interface Paths {
   things(): readonly Room[];
   /** Where nobody can walk, whatever stands there. */
   fences?(): readonly Obstacle[];
+  /** The room that all takes that stands on the loft this ladder leads up to, by its height over the floor there. */
+  onLoft?(ladder: Ladder): readonly Room[];
   /** How many rounds of steps whoever goes somewhere takes a second; a stroll unless told otherwise. */
   readonly rounds?: number;
 }
@@ -47,7 +52,7 @@ export interface Kept {
 }
 
 /** What somebody is to do elsewhere, and where; or how they are to go there and stand there then, on the very spot, whatever else is near it. */
-export type Errand = Pick<Placement, "x" | "z" | "turn" | "doing"> & { readonly goes?: Gait };
+export type Errand = Pick<Placement, "x" | "z" | "turn" | "doing" | "up"> & { readonly goes?: Gait };
 /** Where somebody is to be, and how they are to go there. */
 type Bound = Placement & Pick<Errand, "goes">;
 
@@ -113,7 +118,14 @@ interface Sending {
 const byItself = ({ clip, holds, bears, raised }: Pose): Pose => ({ clip, holds, ...(bears && { bears }), raised });
 
 /** How somebody is who is where they belong. */
-export const inPlace = (at: Bound): Stance => standing(at, poseIn(at));
+export const inPlace = (at: Bound): Stance => (at.up ? upOn(at.up, at, poseIn(at)) : standing(at, poseIn(at)));
+/** Somebody who is to be there instead of where they were to be. */
+function instead(own: Placement, errand: Errand): Bound {
+  const { up: _up, ...who } = own;
+  return { ...who, ...errand };
+}
+/** Whoever is on a ladder or up on its loft, as they stand before it: nobody else is to come by there meanwhile. */
+const atItsFoot = (stance: Stance): Stance => (stance.loft ? standing(beforeLadder(stance.loft)) : stance);
 const poseIn = ({ doing, goes }: Pick<Bound, "doing" | "goes">): Pose => goes?.stands ?? POSES[doing];
 const atRest = (bound: Bound): Goer => ({ bound, performer: new Performer(inPlace(bound)), waits: false, isCutOff: false, rises: -Infinity, setsOff: -Infinity, arrives: -Infinity, rests: -Infinity, leaves: null, comesBy: null, appears: -Infinity, lent: null });
 const isAlike = (one: Bound, other: Bound): boolean => one.x === other.x && one.z === other.z && one.turn === other.turn && one.doing === other.doing && one.goes === other.goes;
@@ -245,7 +257,7 @@ export class Goings {
   send(id: string, errand: Errand | null): void {
     const [goer, own] = [this.goers.get(id), this.own.get(id)];
     if (!goer || !own) return;
-    const bound = errand ? { ...own, ...errand } : own;
+    const bound = errand ? instead(own, errand) : own;
     if (errand) this.elsewhere.set(id, bound);
     else this.elsewhere.delete(id);
     this.goers = new Map([...this.goers, [id, rebound(goer, bound, this.now)]]);
@@ -255,7 +267,7 @@ export class Goings {
   moveOn(id: string, stop: Errand): void {
     const [goer, own] = [this.goers.get(id), this.own.get(id)];
     if (!goer || !own) return;
-    const bound = { ...own, ...stop };
+    const bound = instead(own, stop);
     this.own = new Map([...this.own, [id, bound]]);
     if (!this.elsewhere.has(id)) this.goers = new Map([...this.goers, [id, rebound(goer, bound, this.now)]]);
   }
@@ -264,7 +276,7 @@ export class Goings {
   waitAt(id: string, errand: Errand): void {
     const own = this.own.get(id);
     if (!own) return;
-    const bound = { ...own, ...errand };
+    const bound = instead(own, errand);
     this.elsewhere.set(id, bound);
     this.goers = new Map([...this.goers, [id, atRest(bound)]]);
   }
@@ -289,6 +301,14 @@ export class Goings {
   /** Whether somebody has been sent elsewhere than where they belong, or is lent out. */
   isCalledAway(id: string): boolean {
     return this.elsewhere.has(id) || (this.goers.get(id)?.lent ?? null) !== null;
+  }
+
+  /** Whether anybody is still up a ladder no further from here than this, in metres. */
+  isAnybodyUp(by: GroundPoint, reach: number): boolean {
+    return [...this.goers.values()].some((goer) => {
+      const loft = this.nowOf(goer)?.loft;
+      return loft !== undefined && apart(loft, by) < reach;
+    });
   }
 
   /** Whether somebody is still to be sent where they are bound: nobody knows yet which way they will go. */
@@ -433,11 +453,11 @@ export class Goings {
   private unknown(): readonly { readonly id: string; readonly poses: readonly Pose[] }[] {
     return [...this.goers.values()].flatMap(({ bound, performer, waits, lent }) => {
       const { id } = bound;
-      const there = poseIn(bound);
       const goes = waits && !lent;
-      const shown = [there, ...(goes ? [performer.at(this.now).pose] : [])];
+      const shown = [inPlace(bound), ...(goes ? [performer.at(this.now)] : [])].map((stance) => atItsFoot(stance).pose);
+      const climbs = goes && (bound.up ?? performer.at(this.now).loft) !== undefined;
       const isEmptyHanded = goes && shown.some((pose) => isLow(pose) || isLying(pose) || !pose.holds);
-      const all = [...shown.filter((pose) => !isLying(pose)).map((pose) => [byItself(pose)]), ...(goes ? [this.walksOf(bound)] : []), ...(isEmptyHanded ? [EMPTY_HANDED] : [])];
+      const all = [...shown.filter((pose) => !isLying(pose)).map((pose) => [byItself(pose)]), ...(goes ? [this.walksOf(bound)] : []), ...(isEmptyHanded ? [EMPTY_HANDED] : []), ...(climbs ? [TURNS] : [])];
       return all.filter((poses) => this.paths.rooms.knows?.(id, poses) === false).map((poses) => ({ id, poses }));
     });
   }
@@ -500,9 +520,9 @@ export class Goings {
   }
 
   private movesOf({ bound, performer }: Goer): readonly string[] {
-    const there = poseIn(bound);
-    const isInBed = isLying(there) || isLying(performer.at(this.now).pose);
-    return [...EVERYBODYS_MOVES, this.gaitOf(bound).walk, there.clip, ...(isInBed ? BED_MOVES : [])];
+    const [there, now] = [inPlace(bound), performer.at(this.now)];
+    const isInBed = isLying(there.pose) || isLying(now.pose);
+    return [...EVERYBODYS_MOVES, this.gaitOf(bound).walk, there.pose.clip, ...(isInBed ? BED_MOVES : []), ...(there.loft || now.loft ? LADDER_MOVES : [])];
   }
 
   /** How somebody goes where they are bound, and what they show on their way there. */
@@ -521,7 +541,7 @@ export class Goings {
     const free = isWalking ? this.now + WALKS_ON : Math.max(this.now, performer.freeAt);
     const stance = performer.at(free);
     const place = inPlace(bound);
-    if (!isWalking && !isLying(stance.pose) && !isLying(place.pose) && apart(stance, bound) < SAME_PLACE) {
+    if (!isWalking && !isLying(stance.pose) && !isLying(place.pose) && isOnOneFloor(stance, place) && apart(stance, bound) < SAME_PLACE) {
       const getsUp = isLow(stance.pose) && !isLow(place.pose) ? [standsUp(stance, bound)] : [];
       return { ...goer, bound, waits: false, isCutOff: false, rises: free, setsOff: free, arrives: free, leaves: null, rests: performer.from(free, ...getsUp, stays(place, 0)) + COMES_TO_REST };
     }
@@ -529,7 +549,10 @@ export class Goings {
     const room = this.paths.rooms(id, this.walksOf(bound));
     // Whoever has come in by a way keeps to it only until they are where they belong.
     const past = isWalking || isYetToCome(goer, this.now) ? (goer.comesBy?.past(stance, bound) ?? []) : [];
-    const find = () => this.wayBetween(goer, stance, place, past, isWalking ? free : null, mayWait ? this.aboutToLeave(id) : []);
+    const climber = (): Climber => ({ walker: this.paths.walker, id, room: this.paths.rooms(id, TURNS), onLoft: (ladder) => this.paths.onLoft?.(ladder) ?? [] });
+    const comesDown = stance.loft ? yield* climbsDown(climber(), stance.loft, stance) : [];
+    const goesUp = place.loft ? yield* climbsTo(climber(), place.loft, place) : [];
+    const find = () => this.wayBetween(goer, atItsFoot(stance), atItsFoot(place), past, isWalking ? free : null, mayWait ? this.aboutToLeave(id) : []);
     let way = yield* find();
     // Somebody else may have come to stand in it meanwhile.
     while (way && touchesOn(way.footings, room, this.metBy(goer), way.since, this.paths.fences?.()) > way.touches + HARDLY) {
@@ -538,9 +561,10 @@ export class Goings {
     }
     if (!way) return null;
     const { up, down, footings } = way;
-    const rises = up.acts.reduce((sum, { lasts }) => sum + lasts, 0);
+    const upThere = [...comesDown, ...up.acts];
+    const rises = upThere.reduce((sum, { lasts }) => sum + lasts, 0);
     const there = endOf(footings, down.by);
-    const downThere = down.acts(there);
+    const downThere = [...down.acts(there), ...goesUp];
     // Until they are down there they stand beside it, where nobody is to come by.
     const stands = downThere.reduce((sum, { lasts }) => sum + lasts, 0);
     const trip = { id, rises, there: footings, stays: stands, back: [], rooms: { walking: room, there: room }, ...(isLying(place.pose) && { bed: bedRoom(bound) }) };
@@ -548,8 +572,8 @@ export class Goings {
     const turn = isWalking ? this.turns.goesOn(free, trip) : this.turns.after(Math.max(free, this.now, this.nextFrom), trip);
     const { setsOff } = turn;
     const walk = walks(footings, this.gaitOf(bound));
-    performer.from(turn.rises, ...up.acts, ...(isWalking ? [] : [stays(standing(up.by), 0)]));
-    const settled = isLow(place.pose) || isLying(place.pose) ? place : { ...place, ...there };
+    performer.from(turn.rises, ...upThere, ...(isWalking ? [] : [stays(standing(up.by), 0)]));
+    const settled = isLow(place.pose) || isLying(place.pose) || place.loft ? place : { ...place, ...there };
     const rests = performer.thereafter(setsOff, walk, ...downThere, stays(settled, 0)) + COMES_TO_REST;
     // Whoever walks already has set off long ago, though they turn off only then.
     const began = isWalking ? { rises: goer.rises, setsOff: goer.setsOff } : turn;
@@ -559,7 +583,7 @@ export class Goings {
   /** The place somebody is sent to, or the nearest to it where they are in nothing: whoever sends them needn't know what else stands there. Where people belong is arranged so already. */
   private withRoom(bound: Bound): Bound {
     const there = inPlace(bound);
-    if (!this.elsewhere.has(bound.id) || bound.goes || isLying(there.pose)) return bound;
+    if (!this.elsewhere.has(bound.id) || bound.goes || isLying(there.pose) || there.loft) return bound;
     return { ...bound, ...standsBy(bound, this.roomOf(bound.id, there.pose), this.staysBut(bound.id)).place };
   }
 
@@ -655,14 +679,15 @@ export class Goings {
   private takesOf({ bound, performer }: Goer, looks: number): Takes {
     const { id } = bound;
     return Array.from({ length: looks }, (_, look) => {
-      const { pose, ...at } = performer.at(this.now + look / LOOKS);
+      const { pose, ...at } = atItsFoot(performer.at(this.now + look / LOOKS));
       return taking(pose.over ? this.paths.rooms(id, this.walksOf(bound)) : this.roomOf(id, pose))(placed(at));
     });
   }
 
   /** The room somebody takes who does this here, however they move as they do; none of their own in a bed. */
   private roomIn(id: string, stance: Stance): readonly Room[] {
-    return isLying(stance.pose) ? [] : [roomThere(this.roomOf(id, stance.pose), stance)];
+    const there = atItsFoot(stance);
+    return isLying(there.pose) ? [] : [roomThere(this.roomOf(id, there.pose), there)];
   }
 
   private roomOf(id: string, pose: Pose): Room {
@@ -725,6 +750,9 @@ function mayHelp({ up, down }: Ends, best: Ends, touched: readonly GroundPoint[]
   const end = isOtherStart ? best.up.by : best.down.by;
   return isOtherStart !== isOtherEnd && touched.some((spot) => apart(spot, end) < NEAR_AN_END);
 }
+
+/** Whether two places are both on the ground, or on one loft. */
+const isOnOneFloor = ({ loft }: Stance, other: Stance): boolean => (loft && other.loft ? apart(loft, other.loft) < SAME_PLACE : loft === other.loft);
 
 const isSamePlace = (one: Standing, other: Standing): boolean => one.x === other.x && one.z === other.z && one.turn === other.turn;
 

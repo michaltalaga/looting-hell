@@ -52,7 +52,7 @@ interface Placed {
   /** Where people come near it, for a thing far larger than that. */
   readonly passed: Thing["passed"];
   /** The room it takes, in pieces so large, found once it is asked for. */
-  readonly rooms: Map<number, Room>;
+  readonly rooms: Map<string, Room>;
 }
 
 /** What stands still in the camp: buildings, scenery, beds. A model loads once however many times it is put down. */
@@ -170,20 +170,22 @@ export class CampModels {
   /**
    * The room a thing takes where it stands, by all it is made of but for what one steps over or walks on, band by band of
    * height over the ground there; none until its model has loaded, and as it was then however its pieces move. `piece`: every
-   * square of so many metres of it on its own, for what one may walk into.
+   * square of so many metres of it on its own, for what one may walk into. `floor`: how high the floor is that one walks on
+   * instead of the ground, such as a loft's.
    */
-  roomOf(name: string, piece = Infinity): Room {
+  roomOf(name: string, piece = Infinity, floor?: number): Room {
     const placed = this.things.get(name);
     const meshes = placed && this.meshes.get(placed);
     if (!placed || !meshes) return [];
-    const room = placed.rooms.get(piece) ?? roomOfFaces(meshes.flatMap((mesh) => facesOver(mesh, this.underfoot, placed.passed)), piece, STEPPED_OVER);
-    placed.rooms.set(piece, room);
+    const measured = floor === undefined ? `${piece}` : `${piece} over ${floor}`;
+    const room = placed.rooms.get(measured) ?? roomOfFaces(meshes.flatMap((mesh) => facesOver(mesh, floor === undefined ? this.underfoot : () => floor, placed.passed)), piece, STEPPED_OVER);
+    placed.rooms.set(measured, room);
     return room;
   }
 
   /** Whether that room is known already: working it out takes a while. */
   isMeasured(name: string, piece = Infinity): boolean {
-    return this.things.get(name)?.rooms.has(piece) ?? true;
+    return this.things.get(name)?.rooms.has(`${piece}`) ?? true;
   }
 
   get loading(): boolean {

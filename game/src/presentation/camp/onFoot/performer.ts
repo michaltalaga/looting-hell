@@ -1,3 +1,4 @@
+import type { Ladder } from "../road/gathering";
 import type { Standing } from "../road/ground";
 import type { Pose } from "../road/poses";
 
@@ -14,6 +15,8 @@ export interface Stance extends Standing {
   readonly putDown?: Standing & { readonly share: number };
   /** Where they left what they hold: it is there now, not in their hands. */
   readonly left?: Left;
+  /** The ladder they are on, or whose loft they are on. */
+  readonly loft?: Ladder;
   /** Where what they bear stands upright, and how far it is on its way there from their hands, from 0 to 1. */
   readonly setUp?: Standing & { readonly share: number };
 }
@@ -23,6 +26,9 @@ export interface Act {
   readonly lasts: number;
   readonly at: (seconds: number) => Stance;
 }
+
+/** The same from its end to its start. */
+export const playedBackwards = ({ lasts, at }: Act): Act => ({ lasts, at: (seconds) => at(lasts - seconds) });
 
 /** Somebody who does one thing after another, and stays as the last one left them. */
 export class Performer {

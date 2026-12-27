@@ -5,6 +5,7 @@ import type { Room } from "../../../../../src/presentation/battle/room/room";
 import { Goings, inPlace } from "../../../../../src/presentation/camp/onFoot/goings";
 import type { Paths } from "../../../../../src/presentation/camp/onFoot/goings";
 import { bedRoom } from "../../../../../src/presentation/camp/onFoot/inTheWay";
+import { beforeLadder, highUp, LADDER_MOVES } from "../../../../../src/presentation/camp/onFoot/ladders";
 import { roomThere } from "../../../../../src/presentation/camp/onFoot/rooms";
 import { isLow, isLying } from "../../../../../src/presentation/camp/onFoot/upAndDown";
 import { apart, distanceTo } from "../../../../../src/presentation/camp/onFoot/wayRound";
@@ -468,6 +469,71 @@ describe("going to another place in the camp", () => {
     const after = watch(goings, ["a"]).of("a");
     expect(jumps([before.at(-1)!, ...after])).toBeLessThan(JUMP);
     expect(after.at(-1)).toMatchObject({ x: 0, z: 5 });
+  });
+
+  describe("up a ladder", () => {
+    const LADDER = { x: 0, z: 6, turn: 0, rungs: 14, scale: 1 };
+    const DOWN = at("a", "stand", 3, 3);
+    const UP: Placement = { ...at("a", "keep-watch", 0.3, 3, 90), up: LADDER };
+    const settle = (goings: Goings, isUp: boolean, others: readonly Placement[] = [], before: typeof COMES_IN | null = COMES_IN) => goings.settle({ villagers: [], fighters: [isUp ? UP : DOWN, ...others], beds: [] }, before);
+    const stepsUp = (stances: readonly { readonly pose: { readonly raised: number } }[]) => Math.max(...stances.slice(1).map(({ pose }, index) => Math.abs(pose.raised - stances[index]!.pose.raised)));
+
+    it("climbs to a place on its loft and comes down again, and is up there at once when nobody looks on", () => {
+      const goings = camp();
+      settle(goings, true, [], null);
+      expect(goings.stanceOf("a")).toMatchObject({ x: UP.x, z: UP.z, loft: LADDER, pose: { clip: "keep-watch", raised: highUp(LADDER) } });
+      for (const isUp of [false, true]) {
+        settle(goings, isUp);
+        const seen = watch(goings, ["a"], 60).of("a");
+        expect(jumps(seen)).toBeLessThan(JUMP);
+        expect(stepsUp(seen)).toBeLessThan(JUMP);
+        // They get off the ground, and onto it, nowhere but at the ladder.
+        for (const stance of seen.filter(({ pose }) => pose.raised > 0 && pose.raised < 1)) expect(apart(stance, LADDER)).toBeLessThan(1);
+        expect(seen.at(-1)).toMatchObject(isUp ? { x: UP.x, z: UP.z, turn: UP.turn, pose: { clip: "keep-watch", raised: highUp(LADDER) } } : { x: DOWN.x, z: DOWN.z, pose: { clip: "idle", raised: 0, holds: true } });
+        expect(goings.isInPlace("a")).toBe(true);
+      }
+    });
+
+    it.each([4, 7, 10, 13, 16, 19])("goes on up and only then comes down who is called back %i seconds after they were sent", (seconds) => {
+      const goings = camp();
+      settle(goings, false, [], null);
+      settle(goings, true);
+      const before = watch(goings, ["a"], seconds).of("a");
+      settle(goings, false);
+      const seen = [...before, ...watch(goings, ["a"], 60).of("a")];
+      expect(jumps(seen)).toBeLessThan(JUMP);
+      expect(stepsUp(seen)).toBeLessThan(JUMP);
+      expect(seen.at(-1)).toMatchObject({ x: DOWN.x, z: DOWN.z, pose: { clip: "idle", raised: 0 } });
+    });
+
+    it("tells of anybody up there until they are down, and has the others keep out of the place before the ladder meanwhile, not from under the loft", () => {
+      const goings = camp();
+      const [before, under] = [beforeLadder(LADDER), { x: UP.x, z: UP.z }];
+      const passes = (z: number, isThere: boolean) => at(`at ${z}`, "stand", isThere ? 4 : -4, z);
+      const others = (isThere: boolean) => [passes(before.z, isThere), passes(under.z, isThere)];
+      settle(goings, true, others(false), null);
+      expect([goings.isAnybodyUp(LADDER, 1), goings.isAnybodyUp({ x: 9, z: 9 }, 1)]).toEqual([true, false]);
+      settle(goings, true, others(true));
+      const nearest = (id: string, to: { readonly x: number; readonly z: number }) => Math.min(...of(id).map((stance) => apart(stance, to)));
+      const { of } = watch(goings, others(true).map(({ id }) => id));
+      expect(nearest(`at ${before.z}`, before)).toBeGreaterThan(NEAREST);
+      expect(nearest(`at ${under.z}`, under)).toBeLessThan(0.1);
+      settle(goings, false, others(true));
+      watch(goings, ["a"], 3);
+      expect(goings.isAnybodyUp(LADDER, 1)).toBe(true);
+      watch(goings, ["a"], 60);
+      expect(goings.isAnybodyUp(LADDER, 1)).toBe(false);
+    });
+
+    it("sends nobody up before the moves for it are at hand", () => {
+      let isReady = false;
+      const goings = camp({ hasReady: (_id, moves) => isReady || !moves.some((move) => LADDER_MOVES.includes(move)) });
+      settle(goings, false, [], null);
+      settle(goings, true);
+      expect(jumps(watch(goings, ["a"], 3).of("a"))).toBe(0);
+      isReady = true;
+      expect(watch(goings, ["a"], 60).of("a").at(-1)!.pose.raised).toBe(highUp(LADDER));
+    });
   });
 
   it("changes what somebody does on the spot without a step", () => {

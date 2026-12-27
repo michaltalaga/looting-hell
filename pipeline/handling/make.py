@@ -1,5 +1,5 @@
 """Adds to a build's library of moves those it lacks: a run at the pace of a battle, more ways to fall dead, and those for what it holds: weapons for both hands, and blows of one.
-Adds to the camp's clips of that build what is done after a battle, at a grave, at an anvil, with crossed arms, and by whoever carries somebody or what marks a grave.
+Adds to the camp's clips of that build what is done after a battle, at a grave, at an anvil, with crossed arms, on a ladder, and by whoever carries somebody or what marks a grave.
 
 Usage: python make.py [--build <build>] [--to <folder>]
 
@@ -17,6 +17,7 @@ import after_battle
 import bearers
 import bow
 import chores
+import climb
 import crossbow
 import falls
 import folded_arms
@@ -74,11 +75,12 @@ def with_camp_moves(library: Glb, camp: Glb) -> GlbWriter:
     body.learned[chores.KNEEL] = theirs.clip(chores.KNEEL)
     writer = GlbWriter()
     writer.json |= {key: value for key, value in camp.json.items() if key in ("scene", "scenes", "nodes")}
-    clips = [(clip["name"], theirs.clip(clip["name"])) for clip in camp.json["animations"] if clip["name"] not in (*CAMP_MOVES, FOLD_ARMS)]
+    moves = CAMP_MOVES | climb.moves(body)
+    clips = [(clip["name"], theirs.clip(clip["name"])) for clip in camp.json["animations"] if clip["name"] not in (*moves, FOLD_ARMS)]
     times, pose = folded_arms.arms_folded(body)
     clips.append((FOLD_ARMS, pose.keys(times)))
     # The right hand goes on holding what it holds.
-    clips += [(name, {key: keys for key, keys in made(body, name, move).items() if not key[0].endswith(RIGHT_FINGERS)}) for name, move in CAMP_MOVES.items()]
+    clips += [(name, {key: keys for key, keys in made(body, name, move).items() if not key[0].endswith(RIGHT_FINGERS)}) for name, move in moves.items()]
     writer.json["animations"] = [write_clip(writer, name, keys, theirs.nodes, None, UNHURRIED if name in chores.MOVES else FRAMES_A_SECOND) for name, keys in clips]
     return writer
 
