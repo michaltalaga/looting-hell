@@ -6,6 +6,8 @@ export interface PixelCut {
   readonly name: string;
   readonly pixelsPerEm: number;
   readonly inkShare: number;
+  /** Characters drawn as others are. */
+  readonly writtenAs?: ReadonlyMap<string, string>;
 }
 
 /** A block of ink in whole pixels, its foot counted up from the line the letters stand on. */
@@ -30,7 +32,7 @@ const CURVE_PIECES = 8;
 
 /** The font with each letter drawn in whole pixels, for a page to show in sizes where each is a whole number of its own. */
 export function cutIntoPixels(font: Font, characters: Iterable<string>, cut: PixelCut): Font {
-  const glyphs = [...new Set(characters)].filter((character) => font.hasChar(character)).map((character) => pixelGlyph(font, font.charToGlyph(character), character, cut));
+  const glyphs = [...new Set(characters)].filter((character) => font.hasChar(character)).map((character) => pixelGlyph(font, font.charToGlyph(cut.writtenAs?.get(character) ?? character), character, cut));
   const pixels = (units: number) => Math.round((units / font.unitsPerEm) * cut.pixelsPerEm) * UNITS_PER_PIXEL;
   return new opentype.Font({
     familyName: cut.name,

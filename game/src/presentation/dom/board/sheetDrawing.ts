@@ -51,13 +51,13 @@ export class SmoothSheets implements SheetDrawing {
   }
 
   strip(missions: readonly MissionCardModel[], pictures: MissionPictures): Promise<SheetStrip | null> {
-    return paintedStrip(missions, pictures, this, { ...SMOOTH, font: pageFont("--quill") }, this.tools);
+    return paintedStrip(missions, pictures, this, inFonts(SMOOTH, { name: "--quill", prize: "--quill" }), this.tools);
   }
 }
 
 const INK = { black: "#22140c", red: "#8a1c0e" } as const;
 /** A sheet as `parchmentBoard.css` lays it out, at the size it has in a usual window. */
-const SMOOTH: Omit<SheetStyle, "font"> = {
+const SMOOTH: Unwritten = {
   wide: 274,
   pointsPerUnit: 1.4,
   margin: 25,
@@ -65,8 +65,8 @@ const SMOOTH: Omit<SheetStyle, "font"> = {
   foot: 30,
   gap: 6,
   nail: { down: 20, size: 14 },
-  name: { margin: 25, size: 32, step: 31, weight: "400", colour: INK.black },
-  prize: { margin: 25, size: 25, step: 25, weight: "700", colour: INK.red },
+  name: { margin: 25, size: 30, step: 31, colour: INK.black },
+  prize: { margin: 25, size: 23, step: 25, colour: INK.red },
   sign: { picture: goldPicture("3d"), high: 24, gap: 6 },
 };
 
@@ -80,14 +80,23 @@ export async function paintedStrip(missions: readonly MissionCardModel[], pictur
       return picture ? tools.loadImage(picture) : Promise.resolve(null);
     })),
     tools.loadImage(style.sign.picture),
-    fontReady(style.font),
+    fontReady(style.name.font),
+    fontReady(style.prize.font),
   ]);
   const picture = paintSheets(missions, (_, index) => ({ paper: papers[index] as HTMLImageElement, print: prints[index] ?? null, sign }), style, tools.makeCanvas);
   return picture && { picture, hangs };
 }
 
-/** A font as the page's style sheet names it. */
-export function pageFont(name: "--quill" | "--pixel-quill"): string {
+type Line = SheetStyle["name"];
+/** How sheets are painted, but for the fonts, which only the page knows. */
+export type Unwritten = Omit<SheetStyle, "name" | "prize"> & { readonly [Kind in "name" | "prize"]: Omit<Line, "font"> };
+
+/** How sheets are painted, each of their lines in the font that the page's style sheet has under this name. */
+export function inFonts(style: Unwritten, { name, prize }: Readonly<Record<"name" | "prize", `--${string}`>>): SheetStyle {
+  return { ...style, name: { ...style.name, font: pageFont(name) }, prize: { ...style.prize, font: pageFont(prize) } };
+}
+
+function pageFont(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "serif";
 }
 

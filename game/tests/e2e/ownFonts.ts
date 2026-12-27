@@ -6,7 +6,7 @@ import { expect } from "./fixtures.ts";
 // really drew with.
 
 /** The fonts as they call themselves; a weight of one adds its name after it, such as "Grenze SemiBold". */
-const OWN = ["Grenze", "Jim Nightshade", "Quill in pixels"];
+const OWN = ["Grenze", "Charm", "Quill in pixels"];
 const isOwn = (family: string) => OWN.some((own) => family === own || family.startsWith(`${own} `));
 
 type PageNode = Awaited<ReturnType<typeof tree>>;
