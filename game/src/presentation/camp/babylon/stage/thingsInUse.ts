@@ -3,7 +3,7 @@ import type { CampLook } from "../../road/campLook";
 import type { Standing } from "../../road/ground";
 import { poseShown } from "../../road/poses";
 import type { RoadPlan } from "../../road/roadPlan";
-import type { CastMember } from "../campBand";
+import type { CastMember } from "../band/cast";
 import type { CampModels, Thing } from "../campModels";
 import { SUNK } from "../campModels";
 import { groundUnderfoot } from "../roadLand";

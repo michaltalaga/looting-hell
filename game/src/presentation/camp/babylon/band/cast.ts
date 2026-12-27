@@ -1,0 +1,39 @@
+import { Matrix } from "@babylonjs/core";
+import type { Left, Stance } from "../../onFoot/performer";
+import type { CampFigure } from "../../road/campLook";
+import type { Standing } from "../../road/ground";
+import type { Pose } from "../../road/poses";
+import { turnOf } from "../campModels";
+
+/** Someone in the camp: how they look, what they do and where. */
+export interface CastMember {
+  readonly id: string;
+  readonly figure: CampFigure;
+  readonly pose: Pose;
+  readonly x: number;
+  readonly z: number;
+  readonly turn: number;
+  /** How high the ground is there. */
+  readonly height: number;
+  /** Whether what they do flows into what they do next, and shows what is laid over it, instead of changing at once. It is worked out for them every frame, so only for whoever needs it. */
+  readonly flows?: boolean;
+  /** How much of the light that falls on them they show, from 0 to 1; all of it when left out. */
+  readonly lit?: number;
+  /** Where on the ground what they hold is put down, and how far it is on its way there from their hands, from 0 to 1. */
+  readonly putDown?: Standing & { readonly height: number; readonly share: number };
+  /** Where they left what they hold: it is there now, not in their hands. */
+  readonly left?: Left & { readonly height: number };
+  /** The ladder they are on, or whose loft they are on. */
+  readonly loft?: Stance["loft"];
+  /** Where what they bear stands upright, and how far it is on its way there from their hands, from 0 to 1. */
+  readonly setUp?: Standing & { readonly height: number; readonly share: number };
+}
+
+/** Somebody who is so now, as the band is shown, on ground so high. */
+export function castAs({ putDown, left, setUp, ...held }: Stance, heightAt: (at: Standing) => number): Omit<CastMember, "id" | "figure"> {
+  const onGround = <At extends Standing>(at: At) => ({ ...at, height: heightAt(at) });
+  return { ...onGround(held), ...(putDown && { putDown: onGround(putDown) }), ...(left && { left: onGround(left) }), ...(setUp && { setUp: onGround(setUp) }) };
+}
+
+/** Where somebody is who stands, sits or lies where they are said to. */
+export const onTheGround = ({ x, z, turn, height, pose }: Pick<CastMember, "x" | "z" | "turn" | "height" | "pose">): Matrix => Matrix.RotationY(turnOf(turn)).multiply(Matrix.Translation(x, height + pose.raised, z));

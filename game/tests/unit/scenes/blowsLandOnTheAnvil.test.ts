@@ -2,7 +2,7 @@ import type { AbstractMesh, Node, TransformNode } from "@babylonjs/core";
 import { Ray, Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
 import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
-import type { CampPose } from "../../../src/presentation/camp/babylon/campBand";
+import type { CampPose } from "../../../src/presentation/camp/babylon/band/campPose";
 import type { CampStage } from "../../../src/presentation/camp/babylon/campStage";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { bandOf, buildingsAt, quietCamp } from "../presentation/camp/campFixtures";

@@ -1,7 +1,7 @@
 import type { MusterChoiceModel } from "../../../application/view/viewModel";
 import { roomsOf } from "../../camp/babylon/bandRooms";
 import { walkerOf } from "../../camp/babylon/bandWalker";
-import type { CastMember } from "../../camp/babylon/campBand";
+import type { CastMember } from "../../camp/babylon/band/cast";
 import type { Overlay } from "../../camp/babylon/overlay";
 import type { CampDrawnWith } from "../../camp/babylon/roadCampScene";
 import { ThingRooms } from "../../camp/babylon/thingRooms";

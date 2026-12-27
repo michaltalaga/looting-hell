@@ -3,7 +3,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
 import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
 import type { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
-import type { CampPose } from "../../../src/presentation/camp/babylon/campBand";
+import type { CampPose } from "../../../src/presentation/camp/babylon/band/campPose";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { buildingsAt, fighter, quietCamp } from "../presentation/camp/campFixtures";
 import { isAtWork } from "../support/atWork";
