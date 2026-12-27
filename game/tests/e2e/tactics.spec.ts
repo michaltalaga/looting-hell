@@ -227,6 +227,7 @@ test.describe("in a small window, which is drawn faster", () => {
       const goBack = battle.getByTestId("history");
       const earlier = goBack.getByRole("group", { name: "Go back" });
       await meetTheEnemy(page);
+      await expect(battle.getByTestId("fight-sign")).toBeHidden(DRAWN);
       await expectOverLayout(battle);
       const first = await passTurn(page);
       const second = await passTurn(page);
