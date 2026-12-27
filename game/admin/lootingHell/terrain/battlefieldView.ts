@@ -8,7 +8,7 @@ import type { GridStage } from "../../../src/presentation/battle/boardStage.ts";
 import { button, h } from "../../editor/view/dom.ts";
 
 /** How the camera is moved, as in the battle itself. */
-const CONTROLS = "Drag to turn, right-drag to move, wheel to zoom";
+const CONTROLS = "Drag to move, right-drag to look from another side, wheel to zoom";
 /** Nobody is on the field, so none of its cells are lit. */
 const NOTHING_LIT: TacticalHighlights = { ...NO_GROUND, zone: [], walks: [], targets: [], aims: [], acting: null };
 

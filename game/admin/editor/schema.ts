@@ -81,6 +81,9 @@ export interface Option {
   readonly label: string;
 }
 
+/** A choice among the ids of a type, each with its label, so that one added to the type can't be missing here. */
+export const optionsOf = <Id extends string>(labels: Readonly<Record<Id, string>>): readonly Option[] => Object.entries<string>(labels).map(([id, label]) => ({ id, label }));
+
 /** A choice, which may be offered only while something holds. */
 export interface Choice extends Option {
   readonly offeredWhen?: Condition;

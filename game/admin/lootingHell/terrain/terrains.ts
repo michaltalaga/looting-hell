@@ -2,7 +2,9 @@ import { uniqueId } from "../../editor/ids.ts";
 import { asArray, idOf, isJsonObject, textOf } from "../../editor/json.ts";
 import type { Json } from "../../editor/json.ts";
 import { PLACE_SOUND } from "../sounds/sounds.ts";
+import { optionsOf } from "../../editor/schema.ts";
 import type { Collection, ContentCheck, Option, RecordSchema } from "../../editor/schema.ts";
+import type { Soil } from "../../../src/domain/model/battlefield.ts";
 
 /** How a terrain's generator lays out a battlefield. Each is a generator of its own in the game. */
 export const LAYOUTS: readonly Option[] = [
@@ -13,20 +15,20 @@ export const LAYOUTS: readonly Option[] = [
 ];
 
 /** What the ground mostly is: pixel looks draw it so, with patches of others in it. */
-export const SOILS: readonly Option[] = [
-  { id: "grass", label: "Grass" },
-  { id: "earth", label: "Bare earth" },
-  { id: "rock", label: "Rock" },
-  { id: "ash", label: "Ash and cinders" },
-  { id: "brimstone", label: "Brimstone with lava cracks" },
-  { id: "ice", label: "Ice and snow" },
-  { id: "flesh", label: "Flesh" },
-  { id: "flagstone", label: "Dark flagstones" },
-  { id: "mire", label: "Blood-soaked mud" },
-  { id: "marsh", label: "Marsh" },
-  { id: "sand", label: "Burning sand" },
-  { id: "blight", label: "Dead grass and mud" },
-];
+export const SOILS = optionsOf<Soil>({
+  grass: "Grass",
+  earth: "Bare earth",
+  rock: "Rock",
+  ash: "Ash and cinders",
+  brimstone: "Brimstone with lava cracks",
+  ice: "Ice and snow",
+  flesh: "Flesh",
+  flagstone: "Dark flagstones",
+  mire: "Blood-soaked mud",
+  marsh: "Marsh",
+  sand: "Burning sand",
+  blight: "Dead grass and mud",
+});
 
 /** Where a generator puts the props of a rule. */
 export const PLACES: readonly Option[] = [

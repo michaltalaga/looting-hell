@@ -1,9 +1,11 @@
 import { GATHERINGS } from "../../src/themes/lootingHell/camp.ts";
+import type { AbilityCost } from "../../src/domain/model/abilities.ts";
 import type { StatDefinition } from "../../src/domain/model/stats.ts";
 import type { Ruleset } from "../../src/domain/rules/ruleset.ts";
 import { uniqueId, uniqueName } from "../editor/ids.ts";
 import { asArray, idOf, isJsonObject, textOf } from "../editor/json.ts";
 import type { JsonObject } from "../editor/json.ts";
+import { optionsOf } from "../editor/schema.ts";
 import type { Collection, Comparison, ContentCheck, ContentSnapshot, EditorContent, Field, ItemStarts, RecordPanel, RecordSchema } from "../editor/schema.ts";
 import { CAMP_MODELS } from "./campModels.ts";
 import { lastingInjuries } from "./injuries.ts";
@@ -202,7 +204,7 @@ const COST: Field = {
   key: "cost",
   label: "Cost",
   fields: [
-    { kind: "choice", key: "kind", label: "Kind", options: [{ id: "none", label: "Nothing, always works" }, { id: "cooldown", label: "Cooldown" }] },
+    { kind: "choice", key: "kind", label: "Kind", options: optionsOf<AbilityCost["kind"]>({ none: "Nothing, always works", cooldown: "Cooldown" }) },
     { kind: "number", key: "turns", label: "Turns", min: 1, max: MAX_COOLDOWN, shownWhen: { key: "kind", is: ["cooldown"] } },
   ],
 };

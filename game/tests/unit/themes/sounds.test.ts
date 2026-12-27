@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { BODIES } from "../../../admin/lootingHell/wardrobe/bodies";
 import type { SoundId } from "../../../src/domain/model/sound";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { LOOTING_HELL_SOUNDS } from "../../../src/themes/lootingHell/sounds";
@@ -44,8 +45,8 @@ describe("Looting Hell's sounds", () => {
     for (const { id, sound } of [...(LOOTING_HELL.battlefield?.terrains ?? []), ...TRIAL_TERRAINS]) if (sound) expect(places[sound], id).toBeDefined();
   });
 
-  it("give women, men and hell's creatures voices of their own", () => {
-    expect(new Set(["woman", "man", "skeleton", "flayer", "hellhound"].map((figure) => voiceOf(figure).dies)).size).toBe(5);
+  it("give every kind of body a voice of its own: a new one would speak as a man", () => {
+    expect(new Set(BODIES.map(({ id }) => voiceOf(id).dies)).size).toBe(BODIES.length);
   });
 });
 

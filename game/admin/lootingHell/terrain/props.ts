@@ -1,29 +1,28 @@
 import { uniqueId } from "../../editor/ids.ts";
 import { grimId, isGrimId } from "../../../src/presentation/battle/grimScenery.ts";
-import type { LiquidKind } from "../../../src/domain/model/battlefield.ts";
+import type { Cover, LiquidForm, LiquidKind, PropKind } from "../../../src/domain/model/battlefield.ts";
 import { idOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
+import { optionsOf } from "../../editor/schema.ts";
 import type { Collection, Field, Option } from "../../editor/schema.ts";
 import { BLANK_SOURCE, PICTURE_DRAFTS, sourceFields, sourceOf } from "../sources/modelSource.ts";
 import { PROP_SHAPES } from "./propShapes.ts";
 
 /** What a prop is, which a terrain's generator may use to place it: houses in rows, trees scattered. */
-export const PROP_KINDS: readonly (Option & { readonly plural: string })[] = [
-  { id: "building", label: "Building", plural: "Buildings" },
-  { id: "furniture", label: "Furniture", plural: "Furniture" },
-  { id: "light", label: "Light", plural: "Lights" },
-  { id: "tree", label: "Tree", plural: "Trees" },
-  { id: "rock", label: "Rock", plural: "Rocks" },
-  { id: "wall", label: "Wall or fence", plural: "Walls and fences" },
-  { id: "other", label: "Other", plural: "Other" },
-];
+export const PROP_KINDS: readonly (Option & { readonly plural: string })[] = Object.entries(
+  {
+    building: { label: "Building", plural: "Buildings" },
+    furniture: { label: "Furniture", plural: "Furniture" },
+    light: { label: "Light", plural: "Lights" },
+    tree: { label: "Tree", plural: "Trees" },
+    rock: { label: "Rock", plural: "Rocks" },
+    wall: { label: "Wall or fence", plural: "Walls and fences" },
+    other: { label: "Other", plural: "Other" },
+  } satisfies Record<PropKind, Omit<Option, "id"> & { readonly plural: string }>,
+).map(([id, named]) => ({ id, ...named }));
 
 /** How much a prop shields a fighter behind it. */
-export const COVER: readonly Option[] = [
-  { id: "none", label: "None" },
-  { id: "light", label: "Light" },
-  { id: "heavy", label: "Heavy" },
-];
+export const COVER = optionsOf<Cover>({ none: "None", light: "Light", heavy: "Heavy" });
 
 /** Sizes in metres, to the centimetre. */
 const METRES = { min: 0.05, max: 100, step: 0.01 } as const;
@@ -84,15 +83,14 @@ const FIRES: Field = {
 };
 
 /** What a liquid in a prop is, and how it lies there. */
-const LIQUID_LABELS: Readonly<Record<LiquidKind, string>> = { water: "Water", "dirty-water": "Dirty water", blood: "Blood", pitch: "Pitch" };
-const LIQUID_KINDS: readonly Option[] = Object.entries(LIQUID_LABELS).map(([id, label]) => ({ id, label }));
-const LIQUID_FORMS: readonly Option[] = [
-  { id: "stream", label: "Stream, on into the next piece" },
-  { id: "spring", label: "Spring, where a stream begins" },
-  { id: "pool", label: "Pool on the ground" },
-  { id: "bowl", label: "Round, full to its rim" },
-  { id: "trough", label: "Square, full to its rim" },
-];
+const LIQUID_KINDS = optionsOf<LiquidKind>({ water: "Water", "dirty-water": "Dirty water", blood: "Blood", pitch: "Pitch" });
+const LIQUID_FORMS = optionsOf<LiquidForm>({
+  stream: "Stream, on into the next piece",
+  spring: "Spring, where a stream begins",
+  pool: "Pool on the ground",
+  bowl: "Round, full to its rim",
+  trough: "Square, full to its rim",
+});
 
 /** The liquids in a prop, which the game draws moving over its model. */
 const LIQUIDS: Field = {
