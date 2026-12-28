@@ -11,6 +11,10 @@ import type { RandomSource } from "../../../src/domain/ports/randomSource";
 import type { TacticalContext } from "../../../src/application/battle/tactics/tacticalCommands";
 import { BandOnFoot } from "../../../src/rules/battle/freeWalk/bandOnFoot";
 import { WalkingRounds } from "../../../src/rules/battle/freeWalk/walkingRounds";
+import { bringingOutLoot } from "../../../src/rules/battle/goals/bringingOutLoot";
+import { carryingOutThePrize } from "../../../src/rules/battle/goals/carryingOutThePrize";
+import { holdingTheField } from "../../../src/rules/battle/goals/holdingTheField";
+import { killingTheQuarry } from "../../../src/rules/battle/goals/killingTheQuarry";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
 import { AlternatingTurns } from "../../../src/rules/battle/tactics/alternatingTurns";
 import { StandardTacticalRules } from "../../../src/rules/battle/tactics/standardTacticalRules";
@@ -93,10 +97,13 @@ export const BLADE = weaponOf("blade", 1, 2, 3, 2, 4);
 /** How long a strike by hand takes, whatever it is made with. */
 export const USUAL_STRIKE = USUAL_PLAYBACK.strike(BLADE, 1);
 
+/** What a side may win by in the game. */
+export const GOALS = [killingTheQuarry, carryingOutThePrize, bringingOutLoot, holdingTheField];
+
 /** The providers of a turn-based battle on an empty board of hexes, its dice given. */
 export function tacticalContext(random: RandomSource, board: Board = boardOf()): TacticalContext {
   const space = new HexSpace(board);
   const tactics = new StandardTacticalRules();
   const walk = new BandOnFoot(board, space, () => USUAL_PACE, tactics);
-  return { space, walk, duty: new WalkingRounds(walk, () => USUAL_PACE), tactics, edges: [flanking, charging], turns: new AlternatingTurns(), allowance: new WalkThenStrike(), playback: USUAL_PLAYBACK, random };
+  return { space, walk, duty: new WalkingRounds(walk, () => USUAL_PACE), tactics, edges: [flanking, charging], turns: new AlternatingTurns(), allowance: new WalkThenStrike(), goals: GOALS, playback: USUAL_PLAYBACK, random };
 }

@@ -33,7 +33,7 @@ export function bestMove(state: TacticalState, activation: Activation, acting: B
   const { space, tactics, allowance } = knowledge;
   const danger = dangerFrom(state, acting, enemies, knowledge);
   const caution = CAUTION * Math.max(0, 1 - round / PATIENCE);
-  const wayTo = hasPrize(battle, acting) ? goalSigns(state, acting.sideId, new Set())[0]?.at : undefined;
+  const wayTo = hasPrize(battle, acting) ? goalSigns(state, acting.sideId, new Set(), knowledge.goals)[0]?.at : undefined;
   const gapAt = (at: Point) => Math.min(...enemies.map((enemy) => space.distance(at, enemy.at)));
   const cost = (at: Point) => caution * danger(at) + (wayTo ? NEARER_HOME * space.distance(at, wayTo) : NEARER * gapAt(at));
   const walks = mayWalk ? walksOf(battle, acting, allowance.stepsLeft(activation, tactics.steps(acting, battle)), knowledge) : [];

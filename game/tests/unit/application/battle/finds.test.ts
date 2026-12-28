@@ -7,7 +7,7 @@ import type { TacticalCommand } from "../../../../src/domain/battle/tacticalComm
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { TacticalAi } from "../../../../src/rules/battle/tactics/tacticalAi";
-import { boardOf, obstacleOn, weaponOf } from "../../support/battleFixtures";
+import { boardOf, GOALS, obstacleOn, weaponOf } from "../../support/battleFixtures";
 import { battleOnFoot, LOOK } from "../../support/battleOnFoot";
 
 const board = boardOf();
@@ -188,7 +188,7 @@ describe("what comes home of all that was taken", () => {
 
   it("is what they have in their pockets as they run, and in both hands only once they are at the way out", () => {
     const { order, home, session } = battle(places, FINDS);
-    expect(wayOutFor(session.state, "south")).toEqual([OUT, cell(8, 1)]);
+    expect(wayOutFor(session.state, "south", GOALS)).toEqual([OUT, cell(8, 1)]);
     order({ type: "retreat", sideId: "south" });
     expect(home()).toEqual(["in-pocket", "at-the-way-out"]);
   });

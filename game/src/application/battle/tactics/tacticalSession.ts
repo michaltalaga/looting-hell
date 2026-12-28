@@ -12,7 +12,6 @@ import { standsAfter } from "../../../domain/steps";
 import { Chronicle } from "../../chronicle/chronicle";
 import { atDoors } from "./atDoors";
 import { findsInSight } from "./findsInSight";
-import { gettingAway } from "./gettingAway";
 import { gettingHome } from "./gettingHome";
 import { landBlow } from "./landBlow";
 import { comingToLook, findingNobody, hearing } from "./hearing";
@@ -25,6 +24,7 @@ import { takingUp } from "./takingUp";
 import type { TacticalContext, TacticalOutcome } from "./tacticalCommands";
 import { handleTacticalCommand } from "./tacticalCommands";
 import type { TacticalStep } from "./turns";
+import { winning } from "./winning";
 
 /** The longest that passes at once, in seconds, however long a frame took: nobody comes past anybody who keeps watch between two looks. */
 const LONGEST_MOMENT = 0.1;
@@ -133,7 +133,7 @@ export class TacticalSession {
     const walkedOn = (going: TacticalState): TacticalState => ({ ...going, battle: this.context.walk.advance(going.battle, seconds, going.unaware.filter(isStrolling(going))) });
     this.current = guardsStand ? whileGuardsStand(this.current, walkedOn) : walkedOn(following(goingRound(this.current, this.context), this.context));
     this.lookToDoors();
-    const step = takingUp(this.current, this.context) ?? gettingAway(this.current, this.context) ?? meeting(this.current, this.context) ?? sighting(this.current, this.context) ?? findingNobody(this.current, this.context) ?? findsInSight(this.current, this.context);
+    const step = takingUp(this.current, this.context) ?? winning(this.current, this.context) ?? meeting(this.current, this.context) ?? sighting(this.current, this.context) ?? findingNobody(this.current, this.context) ?? findsInSight(this.current, this.context);
     if (!step) return;
     this.noteHowFarTheyCame();
     this.commit(step.state, step.events);
@@ -143,7 +143,7 @@ export class TacticalSession {
     const { state, events } = landBlow({ ...this.current, battle: this.context.playback.advance(this.current.battle, seconds) }, this.context);
     this.commit(state, events);
     this.lookToDoors();
-    for (const happens of [takingUp, gettingAway, stoppingShort, joining, findsInSight, walkedOut]) {
+    for (const happens of [takingUp, winning, stoppingShort, joining, findsInSight, walkedOut]) {
       const step = this.current.phase === "fighting" ? happens(this.current, this.context) : null;
       if (step) this.commit(step.state, step.events);
     }

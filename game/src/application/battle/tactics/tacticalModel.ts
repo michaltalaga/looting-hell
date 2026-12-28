@@ -1,9 +1,8 @@
-import type { BattleFighter, BattleFighterId, BattleSide, SideId } from "../../../domain/battle/battleState";
+import type { BattleFighter, BattleFighterId, BattleSide } from "../../../domain/battle/battleState";
 import { isStanding, lastSideStanding } from "../../../domain/battle/battleState";
 import type { Find } from "../../../domain/battle/plunder";
 import { carriedBy, findsHome, inBothHands } from "../../../domain/battle/plunder";
 import { hasPrize } from "../../../domain/battle/prize";
-import { hasDoneItsJob, isQuarryDown } from "../../../domain/battle/quarry";
 import type { TacticalPhase, TacticalState } from "../../../domain/battle/tacticalState";
 import { fightersOf } from "../../../domain/battle/tacticalState";
 import type { FighterKind, FighterKinds } from "../../../domain/model/fighterKind";
@@ -16,6 +15,7 @@ import type { TacticalIntent } from "./tacticalIntent";
 import { newsLine } from "./tacticalNews";
 import type { TacticalSnapshot } from "./tacticalSnapshot";
 import { enemiesInSight, hasTheField } from "./tacticalSnapshot";
+import { mayFinish } from "./winning";
 
 /** Where a fighter is in the battle. */
 export type FighterStanding = "unaware" | "alarmed" | "waiting" | "underWay" | "ready" | "acting" | "ordered" | "spent" | "down" | "stood" | "fled";
@@ -106,7 +106,7 @@ export function tacticalModel(snapshot: TacticalSnapshot): TacticalViewModel {
   const { state, sideId } = snapshot;
   const yourTurn = state.phase === "fighting" && state.sideToAct === sideId && !snapshot.busy;
   const enemies = enemiesInSight(snapshot);
-  const isDone = state.phase !== "over" && hasDoneItsJob(state.battle, sideId);
+  const isDone = mayFinish(state, sideId, snapshot.goals);
   return {
     phase: state.phase,
     title: snapshot.title ?? "Battle",
@@ -215,16 +215,14 @@ function banner(snapshot: TacticalSnapshot): TacticalBanner | null {
   const { state, sideId, history, leaveLabel = "Count the losses" } = snapshot;
   if (state.phase !== "over") return null;
   const won = state.battle.winner === sideId;
-  const detail = [state.retreated === sideId ? "You left the field." : won ? wonBy(state, sideId) : "Your warband has fallen.", bringsHome(snapshot)].join(" ").trim();
+  const detail = [state.retreated === sideId ? "You left the field." : won ? wonBy(snapshot) : "Your warband has fallen.", bringsHome(snapshot)].join(" ").trim();
   const lastTurn = (history?.rounds[0]?.moments[0] ?? history?.beginning)?.actions[0];
   return { title: won ? "Victory" : "Defeat", detail, won, goBack: lastTurn ? { ...lastTurn, label: "Back to my last turn" } : null, leave: { label: leaveLabel, intent: { type: "leave" }, enabled: true, reason: null } };
 }
 
-/** How the battle was won: by killing whom they came for, by getting away with what they came for, or by beating the enemy. */
-function wonBy({ battle }: TacticalState, sideId: SideId): string {
-  const { prize } = battle;
-  if (isQuarryDown(battle, sideId) && lastSideStanding(battle) !== sideId) return `${capitalised(battle.quarry?.name ?? "")} is dead, and the others may keep the field.`;
-  return prize?.carriedOut ? `You got away with ${prize.name}.` : `The enemy is broken. ${prize?.isHome ? `The field is yours, and ${prize.name}.` : "The field is yours."}`;
+/** How the battle was won, by whichever of the goals it was. */
+function wonBy({ state, sideId, goals }: TacticalSnapshot): string {
+  return capitalised(goals.map(({ victory }) => victory?.(state, sideId)).find((line) => typeof line === "string") ?? "");
 }
 
 /** What the band has made by taking things, once the battle is over; nothing said where they took none. */

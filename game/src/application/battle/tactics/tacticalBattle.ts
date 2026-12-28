@@ -139,7 +139,7 @@ export class TacticalBattle {
 
   /** What is said over spots of the board: over anything there is to take that the player's fighters have found, and last, so over all of these, over where they are to go next for what, or whom, they have come for. */
   get signs(): readonly BoardSign[] {
-    return [...findSigns(this.state, this.sideId, this.deps.currency), ...goalSigns(this.state, this.sideId, this.sight.enemies)];
+    return [...findSigns(this.state, this.sideId, this.deps.currency), ...goalSigns(this.state, this.sideId, this.sight.enemies, this.deps.session.context.goals)];
   }
 
   /** What lies there to be taken that the player points at without clicking, by its id. */

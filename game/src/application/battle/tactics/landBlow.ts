@@ -1,6 +1,6 @@
 import { applyTacticalEvents } from "../../../domain/battle/applyTacticalEvent";
 import type { BattleFighter } from "../../../domain/battle/battleState";
-import { findBattleFighter, isStanding, lastSideStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
+import { findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
 import type { Blow } from "../../../domain/battle/blow";
 import { blowDue, followingThrough } from "../../../domain/battle/blow";
 import type { TacticalKnowledge } from "../../../domain/battle/ports/tacticalRules";
@@ -11,6 +11,7 @@ import { isFought, stepsWalked } from "../../../domain/battle/tacticalState";
 import type { RandomSource } from "../../../domain/ports/randomSource";
 import type { TacticalStep } from "./turns";
 import { afterActivation, isUsedUp } from "./turns";
+import { wonNow } from "./winning";
 
 /** What landing a blow takes: the battle's rules, and its dice. */
 export interface LandingContext extends TacticalKnowledge {
@@ -19,8 +20,7 @@ export interface LandingContext extends TacticalKnowledge {
 
 /**
  * Lands the blow that is on its way, if it is due by this moment on the battle's clock: rolls its dice, takes the
- * wounds, and ends the striker's activation if they may do nothing more. Whoever fells the last of the first side wins the battle by it; the first side,
- * which came by itself, holds the field and walks about on it until it has seen enough (`finish`). Pure, as commands are: time does this, not a side.
+ * wounds, and ends the battle, if it wins it for a side, or the striker's activation, if they may do nothing more. Pure, as commands are: time does this, not a side.
  */
 export function landBlow(state: TacticalState, context: LandingContext, by: number = state.battle.clock): TacticalStep {
   // Nobody acts while a blow is on its way, so there is never a second one.
@@ -29,10 +29,9 @@ export function landBlow(state: TacticalState, context: LandingContext, by: numb
   if (!attacker || !blow) return { state, events: [] };
   const struck = rolled(state, attacker, blow, context);
   const hurt = applyTacticalEvents({ ...state, battle: replaceBattleFighter(state.battle, followingThrough(attacker, state.battle.clock)) }, struck);
-  const last = lastSideStanding(hurt.battle);
-  const isBeatenOff = last !== null && last !== hurt.battle.sides[0]?.id;
+  const won = wonNow(hurt, context);
   const goesOn = hurt.activation !== null && isFought(hurt) && !isUsedUp(hurt, context);
-  const since: readonly TacticalFact[] = isBeatenOff ? [{ type: "battleWon", sideId: last }] : goesOn ? [] : afterActivation(hurt, attacker.id, context.turns);
+  const since = won.length > 0 || goesOn ? won : afterActivation(hurt, attacker.id, context.turns);
   return { state: applyTacticalEvents(hurt, since), events: [...struck, ...since] };
 }
 

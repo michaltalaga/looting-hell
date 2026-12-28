@@ -1,5 +1,5 @@
 import type { BattleFighter, BattleFighterId, BattleState, SideId } from "./battleState";
-import { isStanding } from "./battleState";
+import { isStanding, lastSideStanding } from "./battleState";
 import type { DoorId } from "./board";
 import type { Point } from "./point";
 import type { Weapon } from "./weapon";
@@ -108,6 +108,11 @@ export function fightersOf({ battle }: Pick<TacticalState, "battle">, sideId: Si
 /** Whether a fighter takes part in the fight: one who stands, and knows of the other side. */
 export function isInFight({ unaware }: Pick<TacticalState, "unaware">, fighter: BattleFighter): boolean {
   return isStanding(fighter) && !unaware.includes(fighter.id);
+}
+
+/** Whether anybody is left who would keep a side from walking off with what it has. */
+export function hasRivals({ phase, battle }: Pick<TacticalState, "phase" | "battle">, sideId: SideId): boolean {
+  return phase !== "over" && lastSideStanding(battle) !== sideId;
 }
 
 /** Whether there are still two sides to the fight. */

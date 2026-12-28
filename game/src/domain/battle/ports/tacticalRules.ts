@@ -4,6 +4,7 @@ import type { BattleFighter, BattleState } from "../battleState";
 import type { Find } from "../plunder";
 import type { Point } from "../point";
 import type { Weapon } from "../weapon";
+import type { Goal } from "./goal";
 import type { GridSpace } from "./gridSpace";
 import type { TurnAllowance } from "./turnAllowance";
 import type { TurnOrder } from "./turnOrder";
@@ -69,11 +70,13 @@ export interface StrikeSituation {
 /** One thing that gives a strike an edge, such as flanking: asked in turn, their edges added up. Hooks, so new ones plug in. */
 export type StrikeEdge = (situation: StrikeSituation) => number;
 
-/** What a turn-based battle's rules work with: its grid, its numbers, its edges, whose turn it is and what a turn allows. */
+/** What a turn-based battle's rules work with: its grid, its numbers, its edges, whose turn it is, what a turn allows and what a side may win by. */
 export interface TacticalKnowledge {
   readonly space: GridSpace;
   readonly tactics: TacticalRules;
   readonly edges: readonly StrikeEdge[];
   readonly turns: TurnOrder;
   readonly allowance: TurnAllowance;
+  /** What a side may be out for, the first thing first. */
+  readonly goals: readonly Goal[];
 }

@@ -23,6 +23,10 @@ import { pickFrom } from "../domain/ports/randomSource";
 import { SimpleEventBus } from "../infrastructure/events/simpleEventBus";
 import { BandOnFoot } from "../rules/battle/freeWalk/bandOnFoot";
 import { WalkingRounds } from "../rules/battle/freeWalk/walkingRounds";
+import { bringingOutLoot } from "../rules/battle/goals/bringingOutLoot";
+import { carryingOutThePrize } from "../rules/battle/goals/carryingOutThePrize";
+import { holdingTheField } from "../rules/battle/goals/holdingTheField";
+import { killingTheQuarry } from "../rules/battle/goals/killingTheQuarry";
 import { allPlunder } from "../rules/battle/tactics/allPlunder";
 import { AlternatingTurns } from "../rules/battle/tactics/alternatingTurns";
 import { GUARDED_GROUND } from "../rules/battle/tactics/guardedGround";
@@ -45,6 +49,8 @@ const RIVAL_WARBAND_ID = "rival";
 export const FOES = "foes";
 /** Loot paid out for each enemy a fighter fells where no mission pays for the battle. */
 const CURRENCY_PER_TAKEDOWN = 10;
+/** What a side may win by, the first thing first. */
+const GOALS = [killingTheQuarry, carryingOutThePrize, bringingOutLoot, holdingTheField];
 const ID_RADIX = 36;
 const ID_RANGE = 1_000_000_000;
 
@@ -96,7 +102,7 @@ export function openTactics({ theme, roster, encounter, random, pace = () => USU
   });
   const bus = new SimpleEventBus<TacticalSessionEvent>();
   const walk = new BandOnFoot(board, space, pace, tactics);
-  const context = { space, tactics, edges: [flanking, charging], turns: new AlternatingTurns(), allowance: new WalkThenStrike(), playback: stepByStep(pace), walk, duty: new WalkingRounds(walk, pace), random };
+  const context = { space, tactics, edges: [flanking, charging], turns: new AlternatingTurns(), allowance: new WalkThenStrike(), goals: GOALS, playback: stepByStep(pace), walk, duty: new WalkingRounds(walk, pace), random };
   const reportId = `board-${Math.floor(random.next() * ID_RANGE).toString(ID_RADIX)}`;
   const currency = theme.loot.find((loot) => loot.kind === "currency");
   return {
@@ -111,6 +117,7 @@ export function openTactics({ theme, roster, encounter, random, pace = () => USU
     report: (ended, course) =>
       tacticalReport(ended, {
         id: reportId,
+        goals: GOALS,
         roster,
         sideId: PLAYER_SIDE,
         opponent: { warbandId: RIVAL_WARBAND_ID, name: enemy.name, rating: enemy.rating },

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { OrdersAhead } from "../../../../src/application/battle/tactics/ordersAhead";
+import { tacticalModel } from "../../../../src/application/battle/tactics/tacticalModel";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
+import type { Goal } from "../../../../src/domain/battle/ports/goal";
 import type { TacticalKnowledge } from "../../../../src/domain/battle/ports/tacticalRules";
 import type { TurnAllowance } from "../../../../src/domain/battle/ports/turnAllowance";
 import type { TurnOrder } from "../../../../src/domain/battle/ports/turnOrder";
@@ -8,7 +10,8 @@ import type { TacticalSessionEvent } from "../../../../src/domain/battle/tactica
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
 import { isInFight } from "../../../../src/domain/battle/tacticalState";
 import { TacticalAi } from "../../../../src/rules/battle/tactics/tacticalAi";
-import { boardOf } from "../../support/battleFixtures";
+import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
+import { boardOf, GOALS } from "../../support/battleFixtures";
 import { battleOnFoot } from "../../support/battleOnFoot";
 
 const FIELD = boardOf({ width: 24, depth: 36 });
@@ -43,6 +46,16 @@ const TWO_ACTIONS: TurnAllowance = {
   forbids: (_, { did }) => (did.length < 2 ? null : { code: "nothingLeft" }),
   stepsLeft: ({ did }, steps) => (did.length < 2 ? steps : 0),
   hasBegun: ({ did }) => did.length > 0,
+};
+
+/** First blood wins the battle at once, for whoever drew it. */
+const FIRST_BLOOD: Goal = {
+  reached: ({ battle }) => {
+    const hurt = battle.fighters.find(({ woundsLeft, wounds }) => woundsLeft < wounds);
+    return hurt ? { sideId: hurt.sideId === "south" ? "north" : "south", events: [] } : null;
+  },
+  task: () => "draw the first blood",
+  victory: () => "The first blood was yours.",
 };
 
 /** What was done in each turn of a fight, in order. */
@@ -91,5 +104,23 @@ describe("a battle by other rules than the game's", () => {
     expect(orders.moves).toBeNull();
     until(() => session.state.sideToAct === "north");
     expect(session.state.spent).toEqual(["a"]);
+  });
+
+  it("is won by another goal, in the same moment as the blow that reaches it, with everybody still standing", () => {
+    const { session, heard, isOver } = foughtBy({ goals: [FIRST_BLOOD, ...GOALS] }, { a: { x: 8, z: 12 }, b: { x: 14, z: 12 }, x1: { x: 8, z: 18 }, x2: { x: 14, z: 18 } }, ({ phase }) => phase === "over");
+    expect(isOver).toBe(true);
+    const { battle: { fighters, winner } } = session.state;
+    expect(fighters.filter(({ woundsLeft, wounds }) => woundsLeft < wounds)).toHaveLength(1);
+    expect(fighters.find(({ sideId }) => sideId === winner)).toBeDefined();
+    expect(fighters.filter(({ sideId, woundsLeft, wounds }) => sideId === winner && woundsLeft < wounds)).toEqual([]);
+    expect(heard.at(-1)?.type).toBe("battleWon");
+  });
+
+  it("tells the player what there is to do for another goal, and how it was won", () => {
+    const { session } = battleOnFoot({ a: { x: 10, z: 10 }, x1: { x: 10, z: 34 } }, { board: FIELD }, { phase: "fighting" }, { goals: [FIRST_BLOOD, ...GOALS] });
+    const { state, context: { goals } } = session;
+    const model = (of: TacticalState) => tacticalModel({ state: of, sideId: "south", seen: new Set(), picked: new Set(), paused: false, busy: false, walkLeft: "4 steps", goals, kinds: LOOTING_HELL.warbandTypes, notice: null, news: null });
+    expect(JSON.stringify(model(state))).toContain("Draw the first blood");
+    expect(JSON.stringify(model({ ...state, phase: "over", battle: { ...state.battle, winner: "south" } }))).toContain("The first blood was yours.");
   });
 });

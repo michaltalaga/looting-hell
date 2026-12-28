@@ -16,7 +16,6 @@ import type { TacticalFact, Way } from "../../../domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { Activation, Deed, DoorErrand, TacticalState } from "../../../domain/battle/tacticalState";
 import { isInFight, stepsWalked } from "../../../domain/battle/tacticalState";
-import { hasDoneItsJob } from "../../../domain/battle/quarry";
 import { bestStrike, weaponsReaching } from "../../../domain/battle/strikes";
 import { takesUp } from "../../../domain/battle/thingsLying";
 import { walksOf } from "../../../domain/battle/walks";
@@ -27,6 +26,7 @@ import { loadingUp } from "./loadingUp";
 import { settingOut } from "./settingOut";
 import { striking } from "./striking";
 import { afterActivation } from "./turns";
+import { mayFinish } from "./winning";
 
 /** The providers one turn-based battle runs on. */
 export interface TacticalContext extends TacticalKnowledge {
@@ -228,10 +228,10 @@ function retreat(before: TacticalState, command: Extract<TacticalCommand, { type
   return { ...left, events: [...events, ...left.events] };
 }
 
-/** The side that has the field to itself, or has killed the one it came for, is done there, and has won. In a fight a blow already swung lands first. */
+/** The side has done what it takes to win, and says so. In a fight a blow already swung lands first. */
 function finish(before: TacticalState, { sideId }: Extract<TacticalCommand, { type: "finish" }>, context: TacticalContext): TacticalOutcome {
   if (before.phase === "over") return refused({ code: "wrongPhase" });
-  if (!hasDoneItsJob(before.battle, sideId)) return refused({ code: "enemyStanding" });
+  if (!mayFinish(before, sideId, context.goals)) return refused({ code: "enemyStanding" });
   const { state, events } = landBlow(before, context, Infinity);
   if (state.phase === "over") return { ok: true, state, events };
   const done = accepted(state, { type: "battleWon", sideId });
