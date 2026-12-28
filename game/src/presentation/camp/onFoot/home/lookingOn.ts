@@ -47,17 +47,19 @@ export class LookingOn {
   }
 
   /** What somebody does as they look on: each their own thing. */
-  static doingOf(id: string, { doings }: Sight): Doing {
+  static doingOf(id: string, { doings }: Pick<Sight, "doings">): Doing {
     return doings[Math.floor(fractionOf(id) * doings.length)] ?? "stand";
   }
 
-  /** Sends somebody to look on, where nobody is in anybody's way; whoever finds no such place goes where they belong. */
-  call(id: string, sight: Sight, apart: number): void {
+  /** Sends somebody to look on, where nobody is in anybody's way; whoever finds no such place goes where they belong. False while it isn't known yet how much room they take there. */
+  call(id: string, sight: Sight, apart: number): boolean {
     const doing = LookingOn.doingOf(id, sight);
     const place = this.goings.firstClear(id, sight.places(apart), POSES[doing]);
-    if (!place) return;
+    if (place === "not yet") return false;
+    if (!place) return true;
     this.goings.send(id, { ...place, doing, ...(sight.rounds && { rounds: sight.rounds }) });
     this.there = [...this.there, id];
+    return true;
   }
 
   /** Whether all of them have come to their places. */

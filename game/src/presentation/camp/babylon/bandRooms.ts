@@ -11,7 +11,7 @@ import type { LaidDown } from "./laidDown";
 const SOMEBODY = roundRoom(0.35, 1.8);
 
 /** Knows how much room everybody in a band takes, all who look alike measured once for whatever they do, and whether that has been done yet. */
-export function roomsOf(band: Pick<CampBand, "roomIn">, figureOf: (id: string) => CampFigure | null): Rooms & { knows(id: string, poses: readonly Pose[]): boolean } {
+export function roomsOf(band: Pick<CampBand, "roomIn">, figureOf: (id: string) => CampFigure | null): Rooms & { knows(id: string, poses: readonly Pose[], but?: "hands"): boolean } {
   const measured = new Map<string, Room | null>();
   const keyOf = (figure: CampFigure, poses: readonly Pose[], but?: "hands") => JSON.stringify([figure, but, poses]);
   const rooms: Rooms = (id, poses, but) => {
@@ -25,9 +25,9 @@ export function roomsOf(band: Pick<CampBand, "roomIn">, figureOf: (id: string) =
     }
     return measured.get(key) ?? SOMEBODY;
   };
-  const knows = (id: string, poses: readonly Pose[]) => {
+  const knows = (id: string, poses: readonly Pose[], but?: "hands") => {
     const figure = figureOf(id);
-    return !figure || measured.has(keyOf(figure, poses));
+    return !figure || measured.has(keyOf(figure, poses, but));
   };
   return Object.assign(rooms, { knows });
 }

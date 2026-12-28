@@ -1,18 +1,16 @@
 import type { Standing } from "../../road/ground";
 import type { Goings } from "../goings";
 import { LADEN, STROLL } from "../rooms";
-import { isInAfter, placesBefore, settingFrom, settingInAt, SETTINGS } from "./relicWindow";
-import type { RelicWindow, Setting, WindowFor } from "./relicWindow";
+import { isInAfter, MEASURED_IN, settingInAt, SETTINGS, wayInto } from "./relicWindow";
+import type { RelicWindow, WayIn, WindowFor } from "./relicWindow";
 
 /** Whoever brings a relic waits for those who are to look on for so long at most, once they stand before its window, in seconds. */
 const WAITS = 20;
 
 /** A relic on its way home: who brings it, which it is, where it goes, and how whoever brings it sets it in there from where they stand. */
-interface UnderWay {
+interface UnderWay extends WayIn {
   readonly id: string;
   readonly window: RelicWindow;
-  readonly stands: Standing;
-  readonly setting: Setting;
   readonly doing: "comes" | "sets";
   /** For how long they have been waiting there, or setting it in, in seconds. */
   readonly since: number;
@@ -23,7 +21,7 @@ const isSameWindow = (one: RelicWindow, other: RelicWindow): boolean => one.x ==
 /** A relic brought home in somebody's arms, and set in its window before everybody's eyes. */
 export class RelicOnItsWay {
   /** The moves that setting off with it takes; those of setting it in may be made ready on the way. */
-  static readonly moves: readonly string[] = [LADEN.stands.clip, LADEN.walk, STROLL.stands.clip, STROLL.walk];
+  static readonly moves: readonly string[] = [...MEASURED_IN, LADEN.walk, STROLL.stands.clip, STROLL.walk];
   private readonly goings: Goings;
   private readonly hasReady: (id: string, moves: readonly string[]) => boolean;
   private underWay: UnderWay | null = null;
@@ -54,12 +52,13 @@ export class RelicOnItsWay {
     return this.underWay?.window ?? null;
   }
 
-  /** Has somebody bring a relic to this window; says whether there is a place to stand before it. */
-  bring(id: string, window: RelicWindow): boolean {
-    const stands = this.goings.firstClear(id, placesBefore(window), LADEN.stands, "hands");
-    if (!stands) return false;
-    this.underWay = { id, window, stands, setting: settingFrom(stands, window), doing: "comes", since: 0 };
-    this.goings.send(id, { ...stands, doing: "stand", goes: LADEN });
+  /** Has somebody bring a relic to this window; says whether there is a place to stand before it, or "not yet" while that isn't known. */
+  bring(id: string, window: RelicWindow): boolean | "not yet" {
+    const wayIn = wayInto(window, (places, { pose, but }) => this.goings.firstClear(id, places, pose, but));
+    if (!wayIn) return false;
+    if (wayIn === "not yet") return wayIn;
+    this.underWay = { ...wayIn, id, window, doing: "comes", since: 0 };
+    this.goings.send(id, { ...wayIn.stands, doing: "stand", goes: LADEN });
     return true;
   }
 
@@ -70,7 +69,8 @@ export class RelicOnItsWay {
     if (goings.ownPlaceOf(underWay.id) === null) this.underWay = null;
     else if (underWay.doing === "sets") this.setIn(underWay, seconds);
     else if (window === "not yet") return;
-    else if (!window || (!isSameWindow(window, underWay.window) && !this.bring(underWay.id, window))) this.leaveIt(underWay.id);
+    else if (!window) this.leaveIt(underWay.id);
+    else if (!isSameWindow(window, underWay.window)) this.bringElsewhere(underWay.id, window);
     else if (this.hasReady(underWay.id, SETTINGS) && goings.isInPlace(underWay.id)) this.wait(underWay, seconds, areLookingOn);
   }
 
@@ -78,6 +78,11 @@ export class RelicOnItsWay {
   end(): void {
     if (this.underWay) this.goings.putInPlace(this.underWay.id);
     this.underWay = null;
+  }
+
+  /** The window has gone to another place meanwhile, and they go there; if nobody can stand before it, they have nothing more to do with it. */
+  private bringElsewhere(id: string, window: RelicWindow): void {
+    if (this.bring(id, window) === false) this.leaveIt(id);
   }
 
   /** They have nothing more to do with it: they go where they belong. */

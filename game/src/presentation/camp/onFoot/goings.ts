@@ -172,8 +172,9 @@ export class Goings {
     return own ? standsBy({ x: own.x, z: own.z, turn: own.turn }, this.physique.roomStanding(id), [...this.surroundings.roundSomebody(id), ...ways], STEPS_OUT_OF_THE_WAY).place : null;
   }
 
-  /** The first of these places where somebody who holds themselves so there is in nothing and nobody's way, `but` for their hands where those are to touch something; null where there is none. */
-  firstClear(id: string, places: readonly Standing[], pose: Pose, but?: "hands"): Standing | null {
+  /** The first of these places where somebody who holds themselves so there is in nothing and nobody's way, `but` for their hands where those are to touch something; null where there is none, and "not yet" while it isn't known how much room they take so. */
+  firstClear(id: string, places: readonly Standing[], pose: Pose, but?: "hands"): Standing | "not yet" | null {
+    if (!this.physique.knowsRoomOf(id, pose, but)) return "not yet";
     const found = firstFree(places, this.physique.roomOf(id, pose, but), this.surroundings.roundSomebody(id), this.surroundings.fences);
     return found && found.free >= FREE ? found.place : null;
   }

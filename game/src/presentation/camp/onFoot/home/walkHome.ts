@@ -1,6 +1,7 @@
 import type { RelicHome } from "../../../../application/view/viewModel";
 import type { RoadPlan } from "../../road/roadPlan";
 import { alongTheFence } from "../../road/cemetery";
+import { POSES } from "../../road/poses";
 import type { Goings } from "../goings";
 import { STROLL } from "../rooms";
 import { wayHome } from "../routes";
@@ -118,7 +119,7 @@ export class WalkHome {
     if (relic && !this.relic.isGoingOn) {
       const window = this.paths.windowOf(relic.lootId);
       if (window === "not yet" && since < PATIENCE) return;
-      if (window && window !== "not yet" && this.relic.bring(relic.bearerId, window)) return;
+      if (window && window !== "not yet" && this.relic.bring(relic.bearerId, window) !== false) return;
       // There is nowhere to set it in: it is where it is kept, and whoever wanted it walks home like everybody else.
       this.gathering = { ...gathering, relic: null, walkers: this.everybodyIn(gathering) };
       this.brings = null;
@@ -127,8 +128,7 @@ export class WalkHome {
     const [next, ...others] = toPlace;
     const sight = this.sight();
     if (next !== undefined && sight) {
-      this.lookingOn.call(next, sight, goings.passageFor(walkers));
-      this.gathering = { ...gathering, toPlace: others };
+      if (this.lookingOn.call(next, sight, goings.passageFor(walkers))) this.gathering = { ...gathering, toPlace: others };
       return;
     }
     const everybody = this.everybodyIn(gathering);
@@ -137,17 +137,21 @@ export class WalkHome {
     this.comeIn(everybody);
   }
 
-  /** Whether all of them have the moves at hand that say how much room they take; what they do there may be made ready on the way. */
+  /** Whether all of them have the moves at hand that say how much room they take, on their way and there. */
   private areReady({ walkers, relic }: Gathering): boolean {
-    const moves = [STROLL.stands.clip, STROLL.walk];
-    return [...(relic ? [this.paths.hasReady(relic.bearerId, RelicOnItsWay.moves)] : []), ...walkers.map((id) => this.paths.hasReady(id, moves))].every(Boolean);
+    const movesOf = (id: string) => [STROLL.stands.clip, STROLL.walk, POSES[LookingOn.doingOf(id, { doings: this.doings })].clip];
+    return [...(relic ? [this.paths.hasReady(relic.bearerId, RelicOnItsWay.moves)] : []), ...walkers.map((id) => this.paths.hasReady(id, movesOf(id)))].every(Boolean);
+  }
+
+  private get doings(): Sight["doings"] {
+    return this.mourns ? MOURNING : WATCHING;
   }
 
   /** What those who come home go to see; null where there is nothing. */
   private sight(): Sight | null {
-    if (this.mourns) return { places: alongTheFence, doings: MOURNING };
+    if (this.mourns) return { places: alongTheFence, doings: this.doings };
     const { window, stands } = this.relic;
-    return window && stands ? { places: roundIt(window, apart(window, stands) + BEHIND, this.paths.plan.road), doings: WATCHING, rounds: IN_PROCESSION } : null;
+    return window && stands ? { places: roundIt(window, apart(window, stands) + BEHIND, this.paths.plan.road), doings: this.doings, rounds: IN_PROCESSION } : null;
   }
 
   /** Those who look on go where they belong once it has been over for a while. */

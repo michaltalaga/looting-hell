@@ -34,17 +34,19 @@ let goings: Goings;
 let home: WalkHome;
 let window: WindowFor;
 let isReady: boolean;
+/** Whether it is known how much room somebody takes who sets a relic in. */
+let isMeasured: boolean;
 let isLayingToRest: boolean;
 let busy: Set<string>;
 /** Those who came in, in that order. */
 let cameIn: string[];
 
 beforeEach(() => {
-  [window, isReady, isLayingToRest, busy, cameIn] = [WINDOW, true, false, new Set(), []];
+  [window, isReady, isMeasured, isLayingToRest, busy, cameIn] = [WINDOW, true, true, false, new Set(), []];
   goings = new Goings({
     walker: (_id, from, way, { gait: { rounds }, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: ((180 - from.turn) * Math.PI) / 180 }, way, { rounds, heading: ((180 - turn) * Math.PI) / 180, past })],
     hasReady: () => true,
-    rooms: () => SLIM,
+    rooms: Object.assign(() => SLIM, { knows: (_id: string, _poses: unknown, but?: "hands") => !but || isMeasured }),
     things: () => [],
   });
   goings.settle({ fighters: PLACES, villagers: [], beds: [] }, null);
@@ -171,6 +173,16 @@ describe("coming home on foot", () => {
     pass();
     expect([home.relicOut, home.bringer]).toEqual([null, null]);
     until(isEverybodyHome);
+  });
+
+  it("waits until it is known from where the relic can be set in", () => {
+    isMeasured = false;
+    home.begin({ walkers: THREE, relic: RELIC, mourns: false });
+    for (let now = 0; now < 20; now += LOOK) pass();
+    expect([goings.stanceOf("keeper"), home.relicOut]).toEqual([null, RELIC.lootId]);
+    isMeasured = true;
+    until(() => home.relicOut === null);
+    expect(lookingOn()).toEqual(THREE);
   });
 
   it("is over at once when nobody looks on", () => {

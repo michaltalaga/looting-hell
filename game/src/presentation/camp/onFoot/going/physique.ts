@@ -21,11 +21,11 @@ export interface Bodies {
   /** Whether somebody has all of these moves at hand; those they lack are made ready. */
   hasReady(id: string, moves: readonly string[]): boolean;
   /** How much room each of them takes, whatever they do. Where that has to be measured first, which takes a while, it says what it `knows` already. */
-  readonly rooms: Rooms & { knows?(id: string, poses: readonly Pose[]): boolean };
+  readonly rooms: Rooms & { knows?(id: string, poses: readonly Pose[], but?: "hands"): boolean };
 }
 
 /** A pose without what is laid over it. */
-const byItself = ({ clip, holds, bears, raised }: Pose): Pose => ({ clip, holds, ...(bears && { bears }), raised });
+const byItself = ({ clip, holds, loaded, bears, raised }: Pose): Pose => ({ clip, holds, ...(loaded && { loaded }), ...(bears && { bears }), raised });
 
 /** What of anybody's going about comes from who they are: how they go, which moves they need for it, and how much room they take meanwhile. */
 export class Physique {
@@ -52,7 +52,13 @@ export class Physique {
     return this.bodies.rooms(id, [byItself(pose)], but);
   }
 
-  /** The same where they are, as others have to keep clear of it; none of their own where what they are on takes it, such as a bed. */
+  /** Whether that is known by now; it is measured once all that takes is at hand. */
+  knowsRoomOf(id: string, pose: Pose, but?: "hands"): boolean {
+    this.roomOf(id, pose, but);
+    return this.bodies.rooms.knows?.(id, [byItself(pose)], but) !== false;
+  }
+
+  /** The room somebody takes where they are, as others have to keep clear of it; none of their own where what they are on takes it, such as a bed. */
   roomIn(id: string, stance: Stance): readonly Room[] {
     const there = floorOf(stance).fromTheGround(stance);
     return postureOf(there.pose).on ? [] : [roomThere(this.roomOf(id, there.pose), there)];

@@ -1,6 +1,7 @@
 import { eased, shareOf } from "../../../../domain/shares";
 import type { Standing } from "../../road/ground";
 import { besideOf } from "../../road/ground";
+import type { Pose } from "../../road/poses";
 import type { Stance } from "../performer";
 import { LADEN } from "../rooms";
 import { apart } from "../wayRound";
@@ -40,6 +41,17 @@ const OFFERED_UP: Setting = { clip: "offer-up", takes: 4.6, rises: [1.7, 2.9], g
 /** The moves of all of these. */
 export const SETTINGS: readonly string[] = [...BY_HAND, OFFERED_UP].map(({ clip }) => clip);
 
+/** What somebody does with a relic, whose room for that is measured, `but` for their hands where those are to touch something. */
+interface Doing {
+  readonly pose: Pose;
+  readonly but?: "hands";
+}
+
+/** Setting it in by hand, and holding it up. How much room that takes says from where it is done, so the moves are needed before anybody goes there. */
+const REACHING: Doing = { pose: LADEN.stands, but: "hands" };
+const OFFERING: Doing = { pose: { ...LADEN.stands, clip: OFFERED_UP.clip } };
+export const MEASURED_IN: readonly string[] = [REACHING, OFFERING].map(({ pose }) => pose.clip);
+
 /** Hands reach in from no further than this before the middle of a window, and to a floor no more than this off the one a move is made for, in metres. */
 const REACHES = { from: 1.3, off: 0.25 } as const;
 /** It goes in so high over the floor, clear of what lies round the window's edge, in metres, and is set down within so many seconds. */
@@ -48,13 +60,33 @@ const SET_DOWN = { from: 0.06, within: 0.2 } as const;
 const BEFORE = { nearest: 0.96, step: 0.04, steps: 60 } as const;
 
 /** Where one may stand to set something into a window, the nearest place first. */
-export const placesBefore = (window: RelicWindow): readonly Standing[] => Array.from({ length: BEFORE.steps }, (_, step) => besideOf(window, { x: 0, out: BEFORE.nearest + step * BEFORE.step, turn: 180 }));
+const placesBefore = (window: RelicWindow): readonly Standing[] => Array.from({ length: BEFORE.steps }, (_, step) => besideOf(window, { x: 0, out: BEFORE.nearest + step * BEFORE.step, turn: 180 }));
 
-/** How whoever stands there gets a relic into its window: by hand if they can reach it. */
-export function settingFrom(place: Standing, window: RelicWindow): Setting {
+/** How somebody gets a relic into its window, and where they stand for that. */
+export interface WayIn {
+  readonly stands: Standing;
+  readonly setting: Setting;
+}
+
+/** The first of these places where somebody who does this is in nothing and nobody's way; null where there is none, and "not yet" while it isn't known how much room that takes. */
+type FirstClear = (places: readonly Standing[], doing: Doing) => Standing | "not yet" | null;
+
+/** How somebody gets a relic into its window: by hand from right before it if they can reach it, or else held up, from where all they do with it is clear of what stands under that window. Null where there is no room for either, and "not yet" while that isn't known. */
+export function wayInto(window: RelicWindow, firstClear: FirstClear): WayIn | "not yet" | null {
+  const places = placesBefore(window);
+  const nearest = firstClear(places, REACHING);
+  if (nearest === "not yet") return nearest;
+  const byHand = nearest && settingByHand(nearest, window);
+  if (byHand) return { stands: nearest, setting: byHand };
+  const below = firstClear(places, OFFERING);
+  return below && (below === "not yet" ? below : { stands: below, setting: OFFERED_UP });
+}
+
+/** How whoever stands there sets a relic in by hand; null where they can't reach its window. */
+function settingByHand(place: Standing, window: RelicWindow): Setting | null {
+  if (apart(place, window) > REACHES.from) return null;
   const off = ({ floor }: { readonly floor: number }) => Math.abs(floor - window.over);
-  const nearest = BY_HAND.toSorted((one, other) => off(one) - off(other)).find((way) => off(way) <= REACHES.off);
-  return nearest && apart(place, window) <= REACHES.from ? nearest : OFFERED_UP;
+  return BY_HAND.toSorted((one, other) => off(one) - off(other)).find((way) => off(way) <= REACHES.off) ?? null;
 }
 
 /** When a relic comes to stand on the floor of its window, from when to when, in seconds. */
