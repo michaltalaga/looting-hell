@@ -1,15 +1,14 @@
 import type { Locator, Page } from "@playwright/test";
 import { atRest } from "./atRest.ts";
 import { skipOpening } from "./battlePage.ts";
-import { FOR_A_RELIC, KIT_LAYOUT, chooseMission, setOut } from "./campPage.ts";
+import { KIT_LAYOUT, chooseMission, setOut } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { GLOW, glowOfHell } from "./pictures.ts";
-import { hasReliquary } from "./savedGame.ts";
 
 // Everybody in 3D before the gate of Hell once a battle is over: fates learnt, the loot put into the chest. Drawn on the CPU, so it runs with the other heavy 3D specs.
-// With the tests' seed, the first quick battle fells three of the six who go: the leader dies, two are laid up. Its mission is one for a relic, which whoever wants it comes to fetch.
+// With the tests' seed, the first quick battle fells three of the six who go: the leader dies, two are laid up.
 
 /** Somebody walks over to the fallen one first, and everybody to the chest. */
 const PLAYED_OUT = { timeout: 120_000 };
@@ -43,10 +42,9 @@ const noteFaintestLevel = (screen: Locator) =>
     requestAnimationFrame(look);
   });
 
-test("after a battle the fallen lie before the gate, a click on one shows whether they get up, the relic goes to who came for it, and who rises a level is told of it plainly", async ({ page }) => {
+test("after a battle the fallen lie before the gate, a click on one shows whether they get up, the gold goes into the chest, and who rises a level is told of it plainly", async ({ page }) => {
   await startGame(page);
-  await hasReliquary(page);
-  await chooseMission(page, FOR_A_RELIC);
+  await chooseMission(page, "Plunder the sunken farm");
   await page.getByRole("button", { name: "Quick battle" }).click();
   const screen = page.getByTestId("after-battle");
   await expect(screen.locator('[data-view="gate"]')).toHaveAttribute("data-state", "ready", DRAWN);
@@ -68,9 +66,8 @@ test("after a battle the fallen lie before the gate, a click on one shows whethe
   await noteFaintestLevel(screen);
   await screen.locator(".fate-tag:not([data-fate])").click();
   await expect(screen).toHaveAttribute("data-phase", "looting", PLAYED_OUT);
-  // Nothing is paid for a relic, so there is nothing to count.
-  await expect(page.getByTestId("client")).toContainText("Takes the toe home", PLAYED_OUT);
-  await expect(page.getByTestId("takings")).toHaveCount(0);
+  await expect(page.getByTestId("aftermath-total")).toHaveText("0");
+  await expect(page.getByTestId("takings")).toHaveText(/^[1-9]\d*$/, PLAYED_OUT);
   await expect(screen).toHaveAttribute("data-phase", "known", PLAYED_OUT);
   await expect(screen).toHaveAttribute("data-faintest-level", "1");
   // Everybody is seen again as from the start, in the window of the start: the wounded one sits up, the dead one lies where they lay.

@@ -1,10 +1,11 @@
 import type { Page } from "@playwright/test";
 import { atRest } from "./atRest.ts";
-import { KIT_LAYOUT, chooseMission, chooseRaid, funds, hellMap, learnAll, setOut } from "./campPage.ts";
+import { FOR_A_RELIC, KIT_LAYOUT, chooseMission, chooseRaid, funds, hellMap, learnAll, setOut } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { startGame } from "./newGame.ts";
 import { chooseLook } from "./optionsTray.ts";
+import { hasReliquary } from "./savedGame.ts";
 
 // Choosing where in hell to go looting, on the map behind the gate of Hell. The gate itself is clicked with the rest of the 3D camp (camp3d.spec.ts).
 test.use({ draws3d: false });
@@ -116,6 +117,7 @@ test("a raid pays what is carried out of it, and something else goes on in its d
 
 test("what lies deeper is told by nothing until a raid finds the way, its relic is won and the way is opened, which unrolls the map", async ({ page }) => {
   await startGame(page, undefined, FIRST_IS_WON);
+  await hasReliquary(page);
   await hellMap(page);
   await roll(page).click();
   await expect(told(page)).toContainText("Nobody in the band knows the way yet");
@@ -124,7 +126,7 @@ test("what lies deeper is told by nothing until a raid finds the way, its relic 
   await page.keyboard.press("Escape");
 
   // Whoever wins the relic finds where it fits, however little they have raided.
-  await chooseMission(page, "Waylay the relic procession");
+  await chooseMission(page, FOR_A_RELIC);
   await expect(page.getByTestId("muster-mission")).not.toContainText("Opens the way");
   await fightAndComeHome(page, "They found a way further down");
   await hellMap(page);
