@@ -15,7 +15,7 @@ export interface Measurement {
   readonly makingReadyMs: number;
   /** Shader programs the page linked while it loaded, each a cost of loading. */
   readonly shaderPrograms: number;
-  /** Bytes of every file the page loaded, after unpacking. */
+  /** Bytes of every file the page and the threads beside it loaded, after unpacking. */
   readonly bytesLoaded: number;
   /** How long the fixed speed test took on the machine that measured it, in ms, to compare times across machines. */
   readonly speedTestMs: number;

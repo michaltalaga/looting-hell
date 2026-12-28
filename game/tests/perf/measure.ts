@@ -1,7 +1,8 @@
 import type { CDPSession, Page } from "@playwright/test";
+import { bytesOf } from "./loadedFiles.ts";
 import { summarize, type Measurement } from "./measurement.ts";
 import { installFrameProbe } from "./probe/frameProbe.ts";
-import { bytesLoaded, speedTest } from "./probe/pageCosts.ts";
+import { askedFiles, speedTest } from "./probe/pageCosts.ts";
 import type { PerfScenario } from "./scenario.ts";
 import type { ShaderDefines } from "./shaders.ts";
 
@@ -24,6 +25,13 @@ async function mainThreadTime(devTools: CDPSession): Promise<number> {
   const seconds = metrics.find((metric) => metric.name === MAIN_THREAD_TIME)?.value;
   if (seconds === undefined) throw new Error(`The browser reports no ${MAIN_THREAD_TIME}`);
   return seconds * MS_PER_SECOND;
+}
+
+/** Bytes of all the page has loaded, and the threads beside it, since the scenario last forgot what was loaded on the way. */
+async function bytesLoaded(page: Page): Promise<number> {
+  const since = await page.evaluate(() => window.frameProbe?.loadingSince() ?? 0);
+  const ofThreads = await Promise.all(page.workers().map((thread) => thread.evaluate(askedFiles)));
+  return bytesOf([...(await page.evaluate(askedFiles)), ...ofThreads.flat().filter(({ at }) => at >= since)]);
 }
 
 /** What a page costs, and the shaders it made, which tell why when they are too many. */
@@ -55,7 +63,7 @@ export async function measure(page: Page, scenario: PerfScenario): Promise<Measu
   await waitForFrames(page, MEASURED_FRAMES);
   const mainThreadMs = (await mainThreadTime(devTools)) - threadBefore;
   const frames = await page.evaluate(() => window.frameProbe?.frames().slice(0) ?? []);
-  const loaded = await page.evaluate(bytesLoaded);
+  const loaded = await bytesLoaded(page);
   await page.goto("about:blank");
   const speedTestMs = Math.min(speedTestBefore, await page.evaluate(speedTest));
   return { costs: summarize({ frames, mainThreadMs, makingReadyMs, shaderPrograms: shaders.length, bytesLoaded: loaded, speedTestMs }), shaders };
