@@ -2,18 +2,21 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { BattleState } from "../../../../src/domain/battle/battleState";
-import { covers } from "../../../../src/domain/battle/footprint";
+import { floorsOf } from "../../../../src/domain/battle/board";
+import { covers, spotOf as spotOn } from "../../../../src/domain/battle/footprint";
+import { doorsOf } from "../../../../src/domain/battle/doors";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { Level } from "../../../../src/domain/battle/storeys";
 import { levelOf, STOREY } from "../../../../src/domain/battle/storeys";
 import { HouseParts } from "../../../../src/presentation/battle/babylon/houseParts";
+import type { PropDefinition } from "../../../../src/domain/model/battlefield";
 import type { OnPage } from "../../../../src/presentation/battle/babylon/housePicks";
 import { SightKeeper } from "../../../../src/presentation/battle/boardSight";
 import { housesOn } from "../../../../src/presentation/battle/standingHouses";
 import { GROUND_IN_VIEW, StoreysInView } from "../../../../src/presentation/battle/storeysInView";
 import { battleOf, fighterOf } from "../../support/battleFixtures";
 import { HEIGHT, stageLooks, WIDTH } from "../../support/boardLooks";
-import { HOUSE_PROPS, housed, TALL_HOUSE, TALL_HOUSE_PROPS } from "../../support/houses";
+import { HOUSE, HOUSE_PROPS, housed, TALL_HOUSE, TALL_HOUSE_PROPS } from "../../support/houses";
 
 const { board, middle, at, doors } = housed();
 const INSIDE = at(0.5, 0);
@@ -156,6 +159,20 @@ describe("the door at a spot of the picture", () => {
     parts.follow(seen([BEFORE], [doors.east], { looksInside: true }), A_MOMENT);
     expect(doorIn(parts, leaf)).toBe(doors.east);
   });
+
+  it("is none between two rooms until the house is open", () => {
+    const parted: PropDefinition = { ...HOUSE, house: { ...HOUSE.house!, walls: [...HOUSE.house!.walls, { kind: "door", width: 0.9, depth: 0.2, right: 0, front: 0, turn: 90 }] } };
+    const rooms = housed({}, parted);
+    const between = doorsOf(rooms.board).find(({ ground }) => ground.at.x === rooms.middle.x)!.id;
+    const props = [parted, ...HOUSE_PROPS.slice(1)];
+    const parts = new HouseParts(housesOn(rooms.board, props), props);
+    for (const openDoors of [[], [between]]) {
+      parts.follow(seen([], openDoors), A_WHILE);
+      expect(doorIn(parts, spotOf(0))).toBeNull();
+    }
+    parts.follow(seen([], [], { looksInside: true }), A_WHILE);
+    expect(doorIn(parts, spotOf(0))).toBe(between);
+  });
 });
 
 describe("the roof at a spot of the picture", () => {
@@ -185,6 +202,27 @@ describe("the roof at a spot of the picture", () => {
     expect(under(parts, middle.x + 8, 4, middle.z)).toBeNull();
     parts.follow(seen([INSIDE], [], { storeys: OPEN }), A_MOMENT);
     expect(under(parts, middle.x, 5, middle.z)).toBeNull();
+  });
+});
+
+describe("the roof of a house that is no rectangle", () => {
+  /** Seen from straight above, so that only what lies over a spot counts. */
+  const fromAbove: OnPage = ({ x, z }) => ({ x: x * 100, y: -z * 100 });
+  // Three sides, each going out to 4 m from its middle.
+  const corners = [0, 120, 240].map((turn) => ({ right: 4 * Math.sin((turn * Math.PI) / 180), front: 4 * Math.cos((turn * Math.PI) / 180) }));
+  const cornered = { ...HOUSE, house: { ...HOUSE.house!, outline: corners } };
+  const standing = { at: { x: 20, z: 20 }, turn: 50 };
+  const under = (right: number, front: number) => {
+    const parts = new HouseParts(housesOn({ pieces: [{ propId: cornered.id, ...standing }], obstacles: [] }, [cornered]), [cornered]);
+    const at = spotOn(standing, -right, front);
+    const picked = parts.pick(fromAbove(new Vector3(at.x, 3, at.z))!, fromAbove);
+    return picked && "ground" in picked ? picked.ground : null;
+  };
+
+  it("means the ground inside, and nothing beside its walls, even in the corners of the square round it", () => {
+    const [floor] = floorsOf(cornered.house, standing);
+    for (const [right, front] of [[0, 0], [0, 2.5], [1.6, -1.2], [-1.6, -1.2]] as const) expect(covers(floor!, under(right, front)!)).toBe(true);
+    for (const [right, front] of [[2.6, 2.6], [-2.6, 2.6], [0, -3]] as const) expect(under(right, front)).toBeNull();
   });
 });
 

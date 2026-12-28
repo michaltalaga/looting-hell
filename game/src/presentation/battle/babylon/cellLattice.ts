@@ -4,6 +4,8 @@ import { atHeight, heightOf } from "../../../domain/battle/point";
 
 /** Centres are told apart by their place rounded to this share of a metre. */
 const KEY_SCALE = 50;
+/** Centres lie on round numbers of metres, some of them just between two keys, where a rounding error would tell a cell from itself: so all are shifted by this share of a key first. */
+const OFF_ROUND = 0.23;
 
 /** A cell of the ground as drawn: one of the grid's, or one past its edge that only holds the scenery there. */
 export interface LatticeCell {
@@ -101,5 +103,5 @@ function sidesWithout(ways: readonly Point[], hasNeighbour: (way: Point) => bool
 
 /** A cell's centre as a key: the same cell reached another way has the same one. */
 export function keyOf(at: Point): string {
-  return [at.x, at.z, heightOf(at)].map((metres) => Math.round(metres * KEY_SCALE)).join();
+  return [at.x, at.z, heightOf(at)].map((metres) => Math.round(metres * KEY_SCALE + OFF_ROUND)).join();
 }

@@ -12,7 +12,7 @@ import { cliffOf } from "./cliffShape";
 import { lit } from "./flatSurfaces";
 import type { Cover } from "./groundCover";
 import { coverOf, PAST_DARK, slabLattice, underOf } from "./groundCover";
-import { clearOf, cutAlong, FLOOR_COVER, floorUnder } from "./houseFloors";
+import { clearOf, cutAlong, FLOOR_COVER, floorsDrawnFor, floorUnder } from "./houseFloors";
 import { boardLiquids, streamsOver } from "./liquid/boardLiquids";
 import { LiquidView } from "./liquid/liquidView";
 import { fraction } from "../fraction";
@@ -104,7 +104,7 @@ export class SlabGround implements BoardGround {
 
   /** The cells' tops, one mesh for each material they are drawn with; those that a house stands over are cut along its floor, and have a hole where stairs lead down from it. */
   private top({ cells, corners }: CellLattice, board: Board, houses: readonly StandingHouse[]): void {
-    const floors = houses.map(({ floor }) => floor);
+    const floors = floorsDrawnFor(houses);
     const holes = board.stairs.filter(({ at }) => levelOf(at) < 0);
     const byMaterial = new Map<GroundMaterial, Triangles>();
     const lay = (patch: readonly Point[], cover: Cover, shade: number, mapped: (at: Point) => Point) => {

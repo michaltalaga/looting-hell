@@ -9,7 +9,7 @@ import { levelOf } from "../../../../domain/battle/storeys";
 import type { PropDefinition } from "../../../../domain/model/battlefield";
 import type { CellLattice, LatticeCell } from "../cellLattice";
 import { coverOf, COVERS, PAST_DARK, SLAB_DEPTH, slabLattice, underOf } from "../groundCover";
-import { FLOOR_COVER, floorUnder } from "../houseFloors";
+import { FLOOR_COVER, floorsDrawnFor, floorUnder } from "../houseFloors";
 import { boardLiquids, streamsOver } from "../liquid/boardLiquids";
 import { LiquidView } from "../liquid/liquidView";
 import { ENEMY_LIGHT, WAY_OUT_LIGHT } from "../../footLight";
@@ -217,7 +217,7 @@ export class PixelGround {
     const wetted = new Map([...liquids.values()].flatMap((sheet) => [...sheet.wetted]));
     this.side = this.cliff(lattice, board);
     this.liquids.show(liquids);
-    const floors = housesOn(board, props).map(({ floor }) => floor);
+    const floors = floorsDrawnFor(housesOn(board, props));
     const holes = board.stairs.filter(({ at }) => levelOf(at) < 0);
     const shows = { coverAt: (cell: LatticeCell) => COVERS.indexOf(coverOf(cell, board)), floorAt: (cell: LatticeCell) => floorUnder(floors, cell, lattice.corners), holeAt: (cell: LatticeCell) => floorUnder(holes, cell, lattice.corners) };
     this.corners = lattice.corners;
@@ -231,7 +231,7 @@ export class PixelGround {
     this.storeys = storeys;
     for (const mesh of this.onGround) mesh.setEnabled(!storeys.isUnderground);
     this.raised?.dispose();
-    const cells = storeys.among(space.cells).filter((cell) => heightOf(cell) !== 0).map((at) => ({ at, past: 0, open: 0 }));
+    const cells = space.isSeamless ? [] : storeys.among(space.cells).filter((cell) => heightOf(cell) !== 0).map((at) => ({ at, past: 0, open: 0 }));
     this.raised = cells.length > 0 ? new PixelCells("raised cells", this.scene, this.onFloors, cells, this.corners, { coverAt: () => 1, riseAt: (at) => storeys.riseAt(at) }, OVER_FLOOR) : null;
     return true;
   }

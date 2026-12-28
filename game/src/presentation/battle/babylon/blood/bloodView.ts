@@ -7,7 +7,7 @@ import type { FlyingDrop, Spattered, Spot } from "./spatter";
 /** How much longer than wide a drop is drawn for each metre a second it flies: a streak reads as flying. */
 const STREAK = 0.6;
 /** How far above the ground or a floor spots lie: over it, but under the grid's lines and the marks round fighters. */
-const LIFT = 0.015;
+const LIFT = 0.02;
 /** How bright it is where no light falls. */
 const IN_THE_DARK = 0.2;
 /** A wet spot is this much darker than a drop: it has soaked in. */
