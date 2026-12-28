@@ -5,6 +5,7 @@ import { findOf, knownFinds, lyingFinds } from "../../../../domain/battle/plunde
 import type { Point } from "../../../../domain/battle/point";
 import { lyingPrize } from "../../../../domain/battle/prize";
 import type { TacticalCommand } from "../../../../domain/battle/tacticalCommand";
+import type { Going } from "../fighterMoves";
 import type { OrdersAhead } from "../ordersAhead";
 import type { PointedCell } from "../tacticalHighlights";
 import type { BoardIntent } from "../tacticalIntent";
@@ -68,9 +69,9 @@ export class Pointing {
     if (pointing.type === "pointAtDoor") return { type: "useDoor", sideId, fighterIds, doorId: pointing.doorId };
     const isWalking = this.session.state.phase === "walking";
     if (pointing.type === "pointAtFind") {
-      const at = knownFinds(lyingFinds(this.session.state.battle)).find(({ id }) => id === pointing.findId)?.at;
       if (isWalking) return { type: "takeUp", sideId, fighterIds, findId: pointing.findId };
-      return acting && at ? { type: "walk", sideId, fighterId: acting.id, to: at } : null;
+      const at = this.placeOf(pointing.findId);
+      return acting && at ? this.walks(acting.id, at) : null;
     }
     const there = this.whoStandsAt(pointing);
     if (there) {
@@ -80,7 +81,28 @@ export class Pointing {
     }
     if (pointing.type !== "pointAtCell") return null;
     if (isWalking) return this.sends(fighterIds, pointing.at);
-    return acting && { type: "walk", sideId, fighterId: acting.id, to: pointing.at };
+    return acting && this.walks(acting.id, pointing.at);
+  }
+
+  /** The way the one acting would go for a click where the player points: to there, or to where they can strike whoever stands there. */
+  get way(): Going | null {
+    const { considered } = this;
+    const { moves } = this.orders;
+    if (!considered || !moves) return null;
+    const there = this.whoStandsAt(considered);
+    if (there) return there.sideId === this.sideId ? null : moves.comeTo(there.id);
+    const at = considered.type === "pointAtCell" ? considered.at : considered.type === "pointAtFind" ? this.placeOf(considered.findId) : undefined;
+    return at ? moves.goingTo(at) : null;
+  }
+
+  /** Has the one acting walk to a spot, or as near to it as they get. */
+  private walks(fighterId: string, at: Point): TacticalCommand {
+    return { type: "walk", sideId: this.sideId, fighterId, to: this.orders.moves?.goingTo(at)?.to ?? at };
+  }
+
+  /** Where this lies, if the player knows of it. */
+  private placeOf(findId: string): Point | undefined {
+    return knownFinds(lyingFinds(this.session.state.battle)).find(({ id }) => id === findId)?.at;
   }
 
   /** Sends these to a spot, or to take up what they know to lie on that cell. */

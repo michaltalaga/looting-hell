@@ -27,8 +27,8 @@ export interface TacticalSnapshot {
   readonly busy: boolean;
   /** Whether the player has seen that the enemy has no turn left this round, so that their own needn't wait for each other. */
   readonly goesAlongside?: boolean;
-  /** Cells the player's fighter acting, or chosen to act next, may still walk. */
-  readonly stepsLeft: number;
+  /** How far the player's fighter acting, or chosen to act next, may still walk, as they are told it, such as "3 steps". */
+  readonly walkLeft: string;
   readonly kinds: readonly FighterKinds[];
   readonly notice: string | null;
   readonly news: BattleNews | null;

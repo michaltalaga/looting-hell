@@ -20,14 +20,20 @@ export interface WalkLimits {
  * geometry themselves. A step is as far as a fighter goes for a point of Move; across small cells a way takes parts of steps too.
  */
 export interface GridSpace {
+  /** Whether its cells are so small that nobody is to notice them: people go anywhere, and what is shown of it is ground, not cells. */
+  readonly isSeamless: boolean;
   /** The centre of every cell a fighter may stand on. */
   readonly cells: readonly Point[];
   /** The centre of every other cell of the grid: something stands there that closes it to everyone. Not those that only a house's walls stand on over or under the ground, as half of each is beside the house. */
   readonly closed: readonly Point[];
+  /** How long a step is, in metres. */
+  readonly metresAStep: number;
   /** How many steps a walk has to have left to be worth setting out on. */
   readonly leastWalk: number;
   /** How many steps apart two spots are. */
   distance(from: Point, to: Point): number;
+  /** The open cells no further from a spot than this many steps, whatever stands between. */
+  within(at: Point, steps: number): readonly Point[];
   /** The centre of the cell holding this spot, open or not, or null off the grid: the very same point each time, so that cells can be looked up by it. */
   cellAt(at: Point): Point | null;
   /** Whether a fighter may stand on the cell holding this spot. */

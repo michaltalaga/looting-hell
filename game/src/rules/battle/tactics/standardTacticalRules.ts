@@ -60,6 +60,10 @@ export class StandardTacticalRules implements TacticalRules {
     return space.distance(viewer.at, target.at) <= SIGHT_RANGE && space.canSee(viewer.at, target.at);
   }
 
+  get noticesWithin(): number {
+    return Math.max(NOTICED_AHEAD, NOTICED_BEHIND);
+  }
+
   notices({ at, facing }: BattleFighter, cell: Point, space: GridSpace): Notice | null {
     const isAhead = facing.x * (cell.x - at.x) + facing.z * (cell.z - at.z) >= 0;
     if (space.distance(at, cell) > (isAhead ? NOTICED_AHEAD : NOTICED_BEHIND) || !space.canSee(at, cell)) return null;

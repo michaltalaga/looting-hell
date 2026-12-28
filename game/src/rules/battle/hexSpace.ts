@@ -4,7 +4,7 @@ import type { GridSpace, Walk, WalkLimits } from "../../domain/battle/ports/grid
 import type { Point } from "../../domain/battle/point";
 import { heightOf } from "../../domain/battle/point";
 import { floorUnder } from "../../domain/battle/storeys";
-import { HEX_ACROSS, HexLattice } from "./hexLattice";
+import { HEX_ACROSS, HEX_SIZE, HexLattice } from "./hexLattice";
 import type { Join } from "./hexPlaces";
 import { HexPlaces } from "./hexPlaces";
 import type { Ground } from "./sightedSpace";
@@ -20,6 +20,8 @@ const PAST_THINGS = 0.2;
 export class HexSpace extends SightedSpace implements GridSpace {
   readonly cells: readonly Point[];
   readonly closed: readonly Point[];
+  readonly isSeamless = false;
+  readonly metresAStep: number;
   readonly leastWalk = 1;
   private readonly lattice: HexLattice;
   private readonly places: HexPlaces;
@@ -31,8 +33,9 @@ export class HexSpace extends SightedSpace implements GridSpace {
   private readonly nextTo = new Map<number, readonly Join[]>();
   private readonly obstacles: Ground["obstacles"];
 
-  constructor(board: Ground, size?: number) {
+  constructor(board: Ground, size = HEX_SIZE) {
     super(board);
+    this.metresAStep = (size / HEX_SIZE) * HEX_ACROSS;
     this.lattice = new HexLattice(board, size);
     this.places = new HexPlaces(this.lattice, board);
     this.obstacles = board.obstacles;
@@ -52,6 +55,10 @@ export class HexSpace extends SightedSpace implements GridSpace {
     const dr = second.r - first.r;
     // From one floor to the next it is as far as the storey is high, however near they lie over each other.
     return Math.max((Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2, Math.round(Math.abs(heightOf(to) - heightOf(from)) / HEX_ACROSS));
+  }
+
+  within(at: Point, steps: number): readonly Point[] {
+    return this.cells.filter((cell) => this.distance(at, cell) <= steps);
   }
 
   cellAt(at: Point): Point | null {

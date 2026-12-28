@@ -57,6 +57,14 @@ describe("ground on which fighters go anywhere", () => {
     expect(space.reachable(from, 0.3, ANYWHERE)).toEqual([]);
   });
 
+  it("tells the open ground round a spot, whatever stands between", () => {
+    const space = new FreeSpace(boardOf({ obstacles: [obstacleOn({ x0: 11, z0: 6, x1: 12, z1: 14 })] }));
+    const from = { x: 10, z: 10 };
+    const near = new Set(space.within(from, 3));
+    for (const cell of space.cells) expect(near.has(cell)).toBe(space.distance(from, cell) <= 3);
+    expect([...near].some(({ x }) => x > 12)).toBe(true);
+  });
+
   it("goes round what stands there however it is turned, never nearer to it than a fighter has room", () => {
     const ground: Footprint = { at: { x: 10, z: 10 }, width: 8, depth: 0.6, turn: 32 };
     const space = new FreeSpace(boardOf({ obstacles: [{ ...obstacleOn({ x0: 0, z0: 0, x1: 1, z1: 1 }), footprint: ground, footing: ground }] }));

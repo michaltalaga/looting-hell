@@ -136,6 +136,15 @@ export class FinePlaces {
     return found;
   }
 
+  /** The numbers of all open places near a spot, on whichever storey: none further from it over the board than this, in metres. */
+  round(spot: Point, metres: number): readonly number[] {
+    const at = { x: spot.x, z: spot.z };
+    const cells = this.lattice.within(metres, { at, width: 0, depth: 0, turn: 0 });
+    const numbers = this.levels.flatMap((_, storey) => cells.map((cell) => storey * this.lattice.count + cell));
+    const spots = this.laneSpots.flatMap((lane, index) => (metresBetween(at, { x: lane.at.x, z: lane.at.z }) <= metres ? [this.levels.length * this.lattice.count + index] : []));
+    return [...numbers, ...spots].filter((number) => this.open[number] === 1);
+  }
+
   /** Whether a place is a spot of a lane, which nobody comes past but along it. */
   isInLane(number: number): boolean {
     return number >= this.levels.length * this.lattice.count;

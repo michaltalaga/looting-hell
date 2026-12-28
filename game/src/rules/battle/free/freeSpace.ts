@@ -26,6 +26,8 @@ const LEAST_WALK = 0.5;
  * them, and all distances are in metres, told in steps. So what stands on it may stand anywhere and be of any shape.
  */
 export class FreeSpace extends SightedSpace implements GridSpace {
+  readonly isSeamless = true;
+  readonly metresAStep = STEP;
   readonly leastWalk = LEAST_WALK;
   private readonly places: FinePlaces;
   private readonly straight: StraightWay;
@@ -57,6 +59,10 @@ export class FreeSpace extends SightedSpace implements GridSpace {
   distance(from: Point, to: Point): number {
     const metres = isLevel(from, to) ? Math.hypot(from.x - to.x, from.z - to.z) : metresBetween(from, to);
     return Math.max(0, metres - BODY) / STEP;
+  }
+
+  within(at: Point, steps: number): readonly Point[] {
+    return this.places.round(at, steps * STEP + BODY).map((place) => this.places.centreOf(place)).filter((cell) => this.distance(at, cell) <= steps);
   }
 
   cellAt(at: Point): Point | null {

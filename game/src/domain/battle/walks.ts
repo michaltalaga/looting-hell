@@ -18,20 +18,29 @@ const ANYWHERE: WalkLimits = { occupied: () => false, stopsAt: () => false };
  * the side sees changes nothing, so no way that is missing gives them away; whoever comes next to one stops there after all.
  * Coming to something that they take up ends a walk too; anybody else goes round it.
  */
-export function walksOf(battle: BattleState, fighter: BattleFighter, steps: number, { space, tactics }: Pick<TacticalKnowledge, "space" | "tactics">): readonly Walk[] {
+export function walksOf(battle: BattleState, fighter: BattleFighter, steps: number, knowledge: Pick<TacticalKnowledge, "space" | "tactics">): readonly Walk[] {
+  return knowledge.space.reachable(fighter.at, steps, limitsOf(battle, fighter, knowledge));
+}
+
+/** The way a fighter would go to a cell, however many turns that takes, by the same rules; null where none leads there. */
+export function wayTo(battle: BattleState, fighter: BattleFighter, cell: Point, knowledge: Pick<TacticalKnowledge, "space" | "tactics">): Walk | null {
+  return knowledge.space.nearest(fighter.at, limitsOf(battle, fighter, knowledge), (each) => knowledge.space.sameCell(each, cell));
+}
+
+function limitsOf(battle: BattleState, fighter: BattleFighter, { space, tactics }: Pick<TacticalKnowledge, "space" | "tactics">): WalkLimits {
   const seen = seenBy(battle, fighter.sideId, space, tactics);
   const friends = battle.fighters.filter((other) => other.id !== fighter.id && other.sideId === fighter.sideId && isStanding(other));
   const enemies = battle.fighters.filter((other) => seen.has(other.id));
   const taken = [...friends.map(({ at, route }) => route.at(-1) ?? at), ...enemies.map(({ at }) => at)];
   // Whoever stands too near to somebody already may still walk away from them.
   const isInTheWay = (other: Point, cell: Point) => space.crowds(other, cell) && metresBetween(other, cell) < metresBetween(other, fighter.at);
-  return space.reachable(fighter.at, steps, {
+  return {
     occupied: (cell: Point) => {
       const thing = thingOn(battle, cell, space);
       return taken.some((other) => isInTheWay(other, cell)) || (thing !== null && !takesUp(battle, fighter, thing, tactics));
     },
     stopsAt: (cell: Point) => enemies.some((enemy) => space.holdsUp(enemy.at, fighter.at, cell)) || thingOn(battle, cell, space) !== null,
-  });
+  };
 }
 
 /** The standing enemies one of the fighter's weapons reaches from where it stands. */
