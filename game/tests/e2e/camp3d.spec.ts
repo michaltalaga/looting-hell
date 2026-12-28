@@ -56,7 +56,7 @@ const PATCH = { x: 120, y: 200, width: 600, height: 300 };
 const BARE_CAMP = { clip: PATCH, style: ".camp-overlay, .camp-hud, [data-testid='board-screen'] { visibility: hidden }", ...DRAWN };
 
 /** A relic, and its model, which the camp loads only to show it. */
-const RELIC = { id: "arm-of-st-christopher", model: "/arm-reliquary-" };
+const RELIC = { id: "arm-of-st-christopher", model: "/arm-on-cushion-" };
 /** A saved game whose band has that relic, as winning it takes missions. */
 const withRelic = (saved: string): unknown => JSON.parse(saved, (key, value: unknown) => (key === "stash" ? [{ lootId: RELIC.id, amount: 1 }] : value));
 
