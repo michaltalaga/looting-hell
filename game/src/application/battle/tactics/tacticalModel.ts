@@ -83,7 +83,7 @@ function card(fighter: BattleFighter, snapshot: TacticalSnapshot): TacticalFight
     id: fighter.id,
     name: fighter.name,
     kind: kindOf(fighter, snapshot.state.battle.sides, snapshot.kinds)?.name ?? fighter.recruitId,
-    weapons: (snapshot.state.arms[fighter.id] ?? []).map((weapon) => weapon.name),
+    weapons: (snapshot.state.arms[fighter.id] ?? []).map(({ id, name }) => ({ id, name })),
     woundsLeft: fighter.woundsLeft,
     wounds: fighter.wounds,
     standing,

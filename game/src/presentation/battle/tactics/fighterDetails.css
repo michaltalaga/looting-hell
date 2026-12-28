@@ -25,7 +25,7 @@
 /* In a narrow window it comes up from the bottom, beside the band's portraits. */
 @media (max-width: 899px) {
   .tactics-details {
-    left: 292px;
+    left: calc(var(--side-panel) + 20px);
   }
   .tactics[data-details] {
     --details-room: 0px;

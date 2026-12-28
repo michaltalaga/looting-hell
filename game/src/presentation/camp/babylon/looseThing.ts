@@ -26,9 +26,9 @@ export class LooseThing {
     for (const batch of this.batches) batch.begin();
   }
 
-  /** One more of it, there and turned so. */
-  add(at: Vector3, turned: Quaternion): void {
-    this.addIn(looseIn(at, turned));
+  /** One more of it, there and turned so, drawn as many times larger along each of its own axes as `large` says. */
+  add(at: Vector3, turned: Quaternion, large?: Vector3): void {
+    this.addIn(looseIn(at, turned, large));
   }
 
   /** One more of it, in a place of its own, mirrored as whatever somebody holds is. */
@@ -45,12 +45,12 @@ export class LooseThing {
     return this.model.corners;
   }
 
-  /** Every corner of one that is there and turned so. */
-  cornersOf(at: Vector3, turned: Quaternion): readonly Vector3[] {
-    const place = looseIn(at, turned);
+  /** Every corner of one that is there and turned so, and as large. */
+  cornersOf(at: Vector3, turned: Quaternion, large?: Vector3): readonly Vector3[] {
+    const place = looseIn(at, turned, large);
     return this.model.corners.map((corner) => Vector3.TransformCoordinates(corner, place));
   }
 }
 
-/** The place of a thing that is there, turned so and drawn this large. */
-export const looseIn = (at: Vector3, turned: Quaternion, large = 1): Matrix => MIRRORED.multiply(Matrix.Compose(new Vector3(large, large, large), turned, at));
+/** The place of a thing that is there, turned so and drawn this large, or along each of its own axes. */
+export const looseIn = (at: Vector3, turned: Quaternion, large: number | Vector3 = 1): Matrix => MIRRORED.multiply(Matrix.Compose(typeof large === "number" ? new Vector3(large, large, large) : large, turned, at));

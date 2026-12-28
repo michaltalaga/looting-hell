@@ -873,9 +873,9 @@ describe("the turn-based battle's words", () => {
   });
 
   it("lists each fighter's weapons, and says what the last strike did", () => {
-    const state = tacticalOf([fighterOf("a", "south"), fighterOf("x", "north", { activity: "down", woundsLeft: 0 })], { arms: { a: [weaponOf("Cleaver", 1, 3, 4, 2, 4)] } });
+    const state = tacticalOf([fighterOf("a", "south"), fighterOf("x", "north", { activity: "down", woundsLeft: 0 })], { arms: { a: [weaponOf("Cleaver", 1, 3, 4, 2, 4), weaponOf("Knife", 1, 3, 4, 2, 4)] } });
     const snapshot = { state, sideId: "south", seen: new Set<string>(), picked: new Set<string>(), paused: false, busy: false, walkLeft: "1 step", context, kinds: LOOTING_HELL.warbandTypes, notice: null, news: null };
-    expect(tacticalModel(snapshot).fighters[0]?.weapons).toEqual(["Cleaver"]);
+    expect(tacticalModel(snapshot).fighters[0]?.weapons.map(({ name }) => name)).toEqual(["Cleaver", "Knife"]);
     expect(tacticalModel(snapshot).newsLine).toBeNull();
     const strike = { type: "strikeRolled" as const, attackerId: "a", defenderId: "x", weaponName: "Cleaver", attacks: 3, hits: 2, criticals: 1, wounds: 6 };
     const line = tacticalModel({ ...snapshot, news: strike }).newsLine ?? "";

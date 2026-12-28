@@ -1,5 +1,5 @@
 // Takes the pictures of fighters and relics that the camp's cards show, and the portraits in a battle's list of
-// fighters (npm run bake:pictures): those missing or out of date, or with --all every one. They are taken by the game's
+// fighters with the icons of weapons on them (npm run bake:pictures): those missing or out of date, or with --all every one. They are taken by the game's
 // own studio in a browser, Playwright's or the one CHROMIUM_PATH names. A test fails while any is out of date.
 
 import { existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { chromium } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import sharp from "sharp";
+import type { WebpOptions } from "sharp";
 import { createServer } from "vite";
 import { fingerprint } from "./madeFrom.ts";
 import type { MadeFrom } from "./madeFrom.ts";
@@ -14,13 +15,15 @@ import type { PictureKind } from "./studio.ts";
 
 const GAME = join(import.meta.dirname, "..", "..");
 const PUBLIC = join(GAME, "public");
-/** Where the pictures of each kind are kept: the camp's of the look it is drawn in, the portraits of all looks together. */
+/** Where the pictures of each kind are kept: the camp's of the look it is drawn in, the portraits and icons of all looks together. */
 const FOLDERS: Readonly<Record<PictureKind, string>> = {
   camp: join(GAME, "src", "themes", "lootingHell", "campPictures", "3d"),
   portraits: join(GAME, "src", "themes", "lootingHell", "portraits"),
+  weaponIcons: join(GAME, "src", "themes", "lootingHell", "weaponIcons"),
 };
 const STUDIO = "/tools/campPictures/studio.html";
-const QUALITY = 86;
+/** How the pictures of each kind are packed: an icon keeps every point as it is, as it has few. */
+const PACKED: Readonly<Record<PictureKind, WebpOptions>> = { camp: { quality: 86 }, portraits: { quality: 86 }, weaponIcons: { lossless: true } };
 /** WebGL drawn on the CPU where there is no graphics card. */
 const BROWSER_ARGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
 
@@ -54,7 +57,7 @@ async function bake(page: Page, kind: PictureKind): Promise<void> {
       const picture = await page.evaluate(([askedKind, askedName]) => window.studio?.take(askedKind, askedName), [kind, name] as const);
       if (!picture) throw new Error(`No picture could be taken of ${name}`);
       mkdirSync(dirname(fileOf(name)), { recursive: true });
-      await sharp(Buffer.from(picture.slice(picture.indexOf(",") + 1), "base64")).webp({ quality: QUALITY }).toFile(fileOf(name));
+      await sharp(Buffer.from(picture.slice(picture.indexOf(",") + 1), "base64")).webp(PACKED[kind]).toFile(fileOf(name));
       console.log(`Took ${name}`);
     }
     made[name] = print;

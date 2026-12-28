@@ -4,14 +4,18 @@ import { everyCampPicture } from "../../../src/composition/everyCampPicture";
 import { everyPortrait } from "../../../src/composition/everyPortrait";
 import { GAME_LOOKS } from "../../../src/composition/gameLooks";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
+import { TRIAL_WEAPONS } from "../../../src/composition/theme";
+import { everyWeaponIcon, weaponIconName } from "../../../src/composition/weaponIcons";
 import { injured } from "../../../src/presentation/battle/injuredFigure";
 import { portraitName } from "../../../src/presentation/battle/portraitName";
-import { PORTRAIT_RECIPE, STUDIO_RECIPE } from "../../../src/presentation/camp/babylon/campStudio";
+import { ICON_RECIPE, PORTRAIT_RECIPE, STUDIO_RECIPE } from "../../../src/presentation/camp/babylon/campStudio";
 import type { Likeness } from "../../../src/presentation/camp/road/campLook";
 import { CAMP_PICTURES } from "../../../src/themes/lootingHell/campPictures";
 import MADE from "../../../src/themes/lootingHell/campPictures/3d/made.json";
 import { PORTRAITS } from "../../../src/themes/lootingHell/portraits";
 import PORTRAITS_MADE from "../../../src/themes/lootingHell/portraits/made.json";
+import { WEAPON_ICONS } from "../../../src/themes/lootingHell/weaponIcons";
+import ICONS_MADE from "../../../src/themes/lootingHell/weaponIcons/made.json";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { whoIsIn } from "../presentation/camp/campFixtures";
@@ -48,6 +52,24 @@ describe("the camp's pictures made ahead", () => {
         expect(PORTRAITS.has(hurt), hurt).toBe(true);
         expect(hurt).toBe(drawn.marks ? `${whole}-lost-eye` : whole);
       }
+    }
+  });
+
+  it("has every weapon's icon for a battle's portraits, none that none shows, each of its model as it is now", () => {
+    const wanted = everyWeaponIcon([...LOOTING_HELL.equipment, ...TRIAL_WEAPONS]);
+    expect([...WEAPON_ICONS.keys()].sort()).toEqual(wanted.map(({ name }) => name).sort());
+    const outOfDate = wanted.filter(({ name, models, posed }) => (ICONS_MADE as Readonly<Record<string, string>>)[name] !== fingerprint({ models, posed, recipe: ICON_RECIPE }, PUBLIC));
+    expect(outOfDate.map(({ name }) => name)).toEqual([]);
+  });
+
+  it("has an icon in every look of the game for each weapon that anybody fights with, held or their own teeth", () => {
+    const fighters = [...LOOTING_HELL.warbandTypes, ...TRIAL_BANDS].flatMap(({ recruits }) => recruits);
+    const weapons = new Set([...LOOTING_HELL.equipment, ...TRIAL_WEAPONS].filter(({ weapon }) => weapon).map(({ id }) => id));
+    const used = new Set([...fighters, ...LOOTING_HELL.foes].flatMap(({ equipment }) => equipment).filter((id) => weapons.has(id)));
+    expect([...used]).toEqual(expect.arrayContaining(["cleaver", "jaws", "maw"]));
+    for (const { figures } of GAME_LOOKS) {
+      for (const id of used) expect(WEAPON_ICONS.has(weaponIconName(figures, id) ?? ""), `${figures} ${id}`).toBe(true);
+      expect(weaponIconName(figures, "bare-fists")).toBeNull();
     }
   });
 

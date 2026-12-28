@@ -74,6 +74,7 @@ export class TacticsScreen implements TacticalView {
       goTo: (fighterId) => this.goTo(fighterId),
       pointAt: (fighterId) => this.orders.pointAtPortrait(fighterId),
       portraitOf: (fighterId) => this.portraitOf(fighterId),
+      weaponIconOf: (weaponId) => this.look.weaponIconOf?.(weaponId) ?? null,
       detailsOpened: (isOpen) => this.element.toggleAttribute("data-details", isOpen),
       isEndTold: () => interludes.isEnding,
       leave: (intent) => interludes.leave(() => emit(intent)),

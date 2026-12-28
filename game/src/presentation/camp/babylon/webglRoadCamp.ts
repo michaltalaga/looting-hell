@@ -8,7 +8,7 @@ import type { MusterViewMaker } from "../../muster/musterView";
 import { isAutomated } from "../../automatedBrowser";
 import type { CampSceneMaker } from "../campScene";
 import { keepsTime, neverJumps } from "../framePace";
-import type { PictureTaker, PortraitTaker } from "../keptPictures";
+import type { PictureTaker, PortraitTaker, WeaponIconTaker } from "../keptPictures";
 import type { CampArt } from "./campArt";
 import type { CampDrawingMaker } from "./campDrawing";
 import { CampStudio } from "./campStudio";
@@ -44,6 +44,6 @@ export function webglMuster(readModel: ReadModel, { camp }: CampArt): MusterView
 }
 
 /** Pictures of the camp's models taken with WebGL in this art, on a canvas of their own that nobody sees. */
-export function webglCampPictures(readModel: ReadModel, { studio }: CampArt): PictureTaker & PortraitTaker {
+export function webglCampPictures(readModel: ReadModel, { studio }: CampArt): PictureTaker & PortraitTaker & WeaponIconTaker {
   return new CampStudio(webglStudioCanvas, readModel, studio);
 }
