@@ -7,6 +7,9 @@ const LOOK = 0.1;
 /** Seconds of battle after which nothing more will come of it, such as with somebody nobody can get to: the player's side leaves the field. */
 const LONG_ENOUGH = 1200;
 
+/** Seconds that giving an order counts for: in a fight where nobody can do anything no time passes by itself, and it would go on for good. */
+const AN_ORDER = 0.5;
+
 /** Who gives a side its orders. */
 export interface LedSide {
   readonly sideId: SideId;
@@ -18,14 +21,16 @@ export interface LedSide {
  * each is asked as its turn comes. Nothing here knows the rules: it only passes on what the two decide.
  */
 export function playOut(session: TacticalSession, own: LedSide, rival: LedSide): void {
-  for (let passed = 0; session.state.phase !== "over"; passed += LOOK) {
+  let passed = 0;
+  while (session.state.phase !== "over") {
     if (passed > LONG_ENOUGH) {
       session.dispatch({ type: "retreat", sideId: own.sideId });
       return;
     }
     if (session.state.phase === "walking") giveOrder(session, own);
-    while (session.state.phase === "fighting" && !session.busy && takeTurn(session, session.state.sideToAct === own.sideId ? own : rival));
+    while (session.state.phase === "fighting" && !session.busy && passed <= LONG_ENOUGH && takeTurn(session, session.state.sideToAct === own.sideId ? own : rival)) passed += AN_ORDER;
     session.advance(LOOK);
+    passed += LOOK;
   }
 }
 

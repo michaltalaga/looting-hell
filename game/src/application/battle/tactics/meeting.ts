@@ -59,7 +59,10 @@ function struckFirst(state: TacticalState, { attacker, target, odds }: FirstBlow
 
 /** The fight begun, with what follows at once; those who walked about are still on their way to their cells. */
 function met(state: TacticalState, cause: FightCause, since: readonly TacticalFact[], { walk, playback, space }: TacticalContext): TacticalStep {
-  const isOnACell = ({ at, route }: BattleFighter) => route.length === 0 && isThere({ at }, space.cellAt(at) ?? at);
+  const isOnACell = ({ at, route }: BattleFighter) => {
+    const cell = space.cellAt(at);
+    return route.length === 0 && cell !== null && isThere({ at }, cell);
+  };
   const walking = state.battle.fighters.filter((fighter) => isStanding(fighter) && !(state.unaware.includes(fighter.id) && isOnACell(fighter)));
   const cells = walk.cellsFor(state.battle, walking.map(({ id }) => id));
   const places = walking.map((fighter): Place => {

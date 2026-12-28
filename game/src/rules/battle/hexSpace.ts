@@ -78,7 +78,8 @@ export class HexSpace implements GridSpace {
 
   neighbours(cell: Point): readonly Point[] {
     const index = this.places.at(cell);
-    return index === null ? [] : this.openNeighbours(index).map(({ to }) => this.places.centreOf(to));
+    const next = index === null ? this.places.roundSpot(cell).filter((place) => this.open[place] === 1) : this.openNeighbours(index).map(({ to }) => to);
+    return next.map((place) => this.places.centreOf(place));
   }
 
   canSee(from: Point, to: Point): boolean {

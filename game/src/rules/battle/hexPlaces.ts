@@ -84,6 +84,12 @@ export class HexPlaces {
     return this.lattice.neighboursOf(this.hexOf(number)).flatMap((hex) => this.lattice.indexOf(hex) ?? []).map((hex) => storey + hex);
   }
 
+  /** The numbers of the places round a spot that is in none, on its own floor: it lies over the edge of the board, where the last hexes leave notches. */
+  roundSpot(spot: Point): readonly number[] {
+    const hexes = this.lattice.neighboursOf(this.lattice.axialAt(spot)).flatMap((hex) => this.lattice.indexOf(hex) ?? []);
+    return hexes.flatMap((hex) => this.onLevel(hex, levelOf(spot)) ?? []).filter((number) => this.there.has(number));
+  }
+
   /** Where stairs lead to from a place. */
   joinsOf(number: number): readonly Join[] {
     return this.joins.get(number) ?? NO_JOINS;

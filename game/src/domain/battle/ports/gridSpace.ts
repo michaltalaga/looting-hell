@@ -34,7 +34,7 @@ export interface GridSpace {
   sameCell(first: Point, second: Point): boolean;
   /** The corners of the cell holding this spot, round its edge, for drawing it. */
   outline(cell: Point): readonly Point[];
-  /** The open cells next to this one. */
+  /** The open cells next to the one holding this spot, or round the spot itself where it lies off the grid, as between the last cells and the board's edge. */
   neighbours(cell: Point): readonly Point[];
   /** Every cell a fighter here can walk to in at most this many steps, with the way there; the cell it stands on is not among them. */
   reachable(from: Point, steps: number, limits: WalkLimits): readonly Walk[];

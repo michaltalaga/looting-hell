@@ -5,7 +5,7 @@ import type { Point } from "../../../../src/domain/battle/point";
 import type { Walk } from "../../../../src/domain/battle/ports/gridSpace";
 import { HEX_SIZE } from "../../../../src/rules/battle/hexLattice";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
-import { boardOf, obstacleOn } from "../../support/battleFixtures";
+import { boardOf, notchAtTheEdge, obstacleOn } from "../../support/battleFixtures";
 
 /** More steps than any walk on these boards takes. */
 const ANY_STEPS = 100;
@@ -54,6 +54,18 @@ describe("hexes on a board", () => {
     expect(space.cellAt({ x: middle.x + 0.4, z: middle.z + 0.3 })).toEqual(middle);
     expect(space.cellAt({ x: -5, z: 10 })).toBeNull();
     expect(space.cellAt({ x: 10, z: 40 })).toBeNull();
+  });
+
+  it("knows the hexes round a spot in a notch at the board's edge, which lies in none itself", () => {
+    const space = open();
+    const notch = notchAtTheEdge(space);
+    expect(space.cellAt(notch)).toBeNull();
+    const round = space.neighbours(notch);
+    expect(round.length).toBeGreaterThan(0);
+    for (const cell of round) {
+      expect(space.isOpen(cell)).toBe(true);
+      expect(metres(cell, notch)).toBeLessThan(2 * HEX_SIZE + 0.1);
+    }
   });
 
   it("tells the hexes scenery closes from the open ones, every hex of the grid being one or the other", () => {

@@ -13,6 +13,13 @@ import { boardOf, fighterOf, battleOf, tacticalContext, tacticalOf, weaponOf } f
 const board = boardOf();
 const SWORD = weaponOf("sword", 1, 2, 4, 1, 2);
 const NOBODY: TacticalController = { decide: () => null };
+/** Has everybody take their turn, and do nothing with it. */
+const IDLER: TacticalController = {
+  decide: ({ activation, battle, spent }, sideId) => {
+    const next = activation ? undefined : battle.fighters.find(({ id, sideId: side }) => side === sideId && !spent.includes(id));
+    return next ? { type: "activate", sideId, fighterId: next.id } : null;
+  },
+};
 
 function battle(more: Partial<TacticalState> = {}): TacticalSession {
   const random = new SeededRandom(7);
@@ -32,9 +39,12 @@ describe("a battle played out with nobody looking on", () => {
     expect(session.state.battle.winner).not.toBeNull();
   });
 
-  it("ends with the band leaving the field where nobody ever does anything", () => {
+  it.each([
+    ["ever gives an order", NOBODY],
+    ["does anything with their turns, round after round", IDLER],
+  ])("ends with the band leaving the field where nobody %s", (_what, commander) => {
     const session = battle();
-    playOut(session, { sideId: "south", commander: NOBODY }, { sideId: "north", commander: NOBODY });
+    playOut(session, { sideId: "south", commander }, { sideId: "north", commander });
     expect(session.state).toMatchObject({ phase: "over", retreated: "south" });
   });
 });

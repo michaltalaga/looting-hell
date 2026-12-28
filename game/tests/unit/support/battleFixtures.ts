@@ -1,7 +1,8 @@
 import type { Board, Obstacle } from "../../../src/domain/battle/board";
 import { footprintOver } from "../../../src/domain/battle/footprint";
 import type { BattleFighter, BattleState } from "../../../src/domain/battle/battleState";
-import type { Area } from "../../../src/domain/battle/point";
+import type { Area, Point } from "../../../src/domain/battle/point";
+import type { GridSpace } from "../../../src/domain/battle/ports/gridSpace";
 import type { PropDefinition, TerrainType } from "../../../src/domain/model/battlefield";
 import type { Stats } from "../../../src/domain/model/stats";
 import type { Weapon } from "../../../src/domain/battle/weapon";
@@ -39,6 +40,14 @@ export function boardOf(more: Partial<Board> = {}): Board {
     { x0: 5, z0: depth - 4.5, x1: width - 5, z1: depth - 0.5 },
   ];
   return { terrainId: "field", width, depth, soil: "grass", ground: "#333333", mood: { sky: "#000000", fog: "#111111", darkness: 40 }, surfaces: [], pieces: [], obstacles: [], floors: [], stairs: [], deployment, ...more };
+}
+
+/** A spot by a board's left edge where one can walk, but that lies in no cell: every other row of hexes begins half a hex further in. */
+export function notchAtTheEdge(space: GridSpace): Point {
+  const edge = Math.min(...space.cells.map(({ x }) => x));
+  const notch = space.cells.map(({ z }) => ({ x: edge, z })).find((at) => space.cellAt(at) === null);
+  if (!notch) throw new Error("This grid has no notches at its left edge.");
+  return notch;
 }
 
 export const AVERAGE: Stats = { move: 4, toughness: 3, wounds: 1, size: 2 };

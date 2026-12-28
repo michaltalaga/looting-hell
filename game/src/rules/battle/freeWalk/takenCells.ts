@@ -28,7 +28,7 @@ export function takenCells(all: readonly BattleFighter[], ids: readonly BattleFi
   }
   // Where a crowd or an enemy leaves none of those, any free cell must do, the nearest as one walks.
   for (const fighter of taking.filter(({ id }) => !taken.has(id))) {
-    const cell = space.reachable(fighter.at, Infinity, { occupied: () => false, stopsAt: () => false }).find(({ to }) => isFree(to))?.to;
+    const cell = ground.wayTo(fighter.at, isFree, [])?.at(-1);
     if (cell) taken.set(fighter.id, cell);
   }
   return taken;

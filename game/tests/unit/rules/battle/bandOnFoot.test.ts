@@ -8,7 +8,7 @@ import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom
 import { BandOnFoot } from "../../../../src/rules/battle/freeWalk/bandOnFoot";
 import { USUAL_PACE } from "../../../../src/rules/battle/tactics/paces";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
-import { battleOf, boardOf, fighterOf, obstacleOn } from "../../support/battleFixtures";
+import { battleOf, boardOf, fighterOf, notchAtTheEdge, obstacleOn } from "../../support/battleFixtures";
 
 const FRAME = 1 / 15;
 const BAND = 14;
@@ -136,5 +136,12 @@ describe("the cells a band takes as a fight begins", () => {
     const guard = now().fighters[0]?.at as Point;
     const cells = walk.cellsFor(now(), ["f0", "f1", "f2"]);
     for (const cell of cells.values()) expect(space.distance(cell, guard)).toBeGreaterThan(1);
+  });
+
+  it("are on the grid also for whoever just walks along the board's edge, where the hexes leave notches", () => {
+    const { walk, space, now } = onFoot(boardOf(), () => [fighterOf("f0", "south", { at: notchAtTheEdge(gridOf(boardOf())) })]);
+    const cell = walk.cellsFor(now(), ["f0"]).get("f0");
+    expect(cell && space.isOpen(cell)).toBe(true);
+    expect(walk.waysTo(now(), ["f0"], { x: 10, z: 10 })).toHaveLength(1);
   });
 });
