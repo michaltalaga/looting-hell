@@ -1,7 +1,7 @@
 import type { BattleFighter, BattleFighterId, SideId } from "../../../../domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../../../domain/battle/battleState";
 import type { Point } from "../../../../domain/battle/point";
-import { fightersOf, isInFight } from "../../../../domain/battle/tacticalState";
+import { fightersOf } from "../../../../domain/battle/tacticalState";
 import type { OrdersAhead } from "../ordersAhead";
 import type { TacticalSession } from "../tacticalSession";
 
@@ -73,10 +73,11 @@ export class Chosen {
 
   /** Whoever comes this many places after the last one chosen, in the order of the band and round again, among those who can still do something. */
   next(step: 1 | -1): BattleFighterId | null {
+    const { turns } = this.session.context;
     const isWalking = this.session.state.phase === "walking";
     const state = isWalking ? this.session.state : this.orders.outlook;
     const band = fightersOf(state, this.sideId);
-    const canAct = (fighter: BattleFighter) => (isWalking ? isStanding(fighter) : isInFight(state, fighter) && !state.spent.includes(fighter.id));
+    const canAct = (fighter: BattleFighter) => (isWalking ? isStanding(fighter) : turns.isYetToAct(state, fighter));
     const last = band.findIndex(({ id }) => id === (this.acting?.id ?? this.last));
     // With nobody chosen yet, the first one comes next, and the last one before.
     const from = last < 0 && step < 0 ? 0 : last;

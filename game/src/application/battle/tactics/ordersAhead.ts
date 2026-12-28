@@ -6,7 +6,7 @@ import { isSameSpot } from "../../../domain/battle/point";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
-import { fightersOf, isInFight } from "../../../domain/battle/tacticalState";
+import { fightersOf } from "../../../domain/battle/tacticalState";
 import { enemiesWithinReach } from "../../../domain/battle/walks";
 import { FighterMoves } from "./fighterMoves";
 import { isUsedUp } from "./onTheWay";
@@ -222,11 +222,11 @@ export class OrdersAhead {
 
   /** The battle once everybody has got where they are going, and taken up what they went for, with whoever can do nothing more having acted, and the next round begun if all of the side have. */
   private settled(state: TacticalState): TacticalState {
-    const { sideId } = this.deps;
+    const { session: { context: { turns } }, sideId } = this.deps;
     const arrivedAll = { ...state, battle: { ...state.battle, fighters: state.battle.fighters.map((fighter) => arrived(fighter, sideId)) } };
     const there = takingUp(arrivedAll, this.contextOf(arrivedAll))?.state ?? arrivedAll;
     const by = isUsedUp(there, this.contextOf(there)) ? hasActed(there) : there;
-    const isRoundOver = !by.activation && fightersOf(by, sideId).every((fighter) => !isInFight(by, fighter) || by.spent.includes(fighter.id));
+    const isRoundOver = !by.activation && fightersOf(by, sideId).every((fighter) => !turns.isYetToAct(by, fighter));
     return isRoundOver ? { ...by, spent: [] } : by;
   }
 

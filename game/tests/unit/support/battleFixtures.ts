@@ -12,6 +12,7 @@ import type { TacticalContext } from "../../../src/application/battle/tactics/ta
 import { BandOnFoot } from "../../../src/rules/battle/freeWalk/bandOnFoot";
 import { WalkingRounds } from "../../../src/rules/battle/freeWalk/walkingRounds";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
+import { AlternatingTurns } from "../../../src/rules/battle/tactics/alternatingTurns";
 import { StandardTacticalRules } from "../../../src/rules/battle/tactics/standardTacticalRules";
 import { charging, flanking } from "../../../src/rules/battle/tactics/strikeEdges";
 import { USUAL_PACE } from "../../../src/rules/battle/tactics/paces";
@@ -92,5 +93,5 @@ export function tacticalContext(random: RandomSource, board: Board = boardOf()):
   const space = new HexSpace(board);
   const tactics = new StandardTacticalRules();
   const walk = new BandOnFoot(board, space, () => USUAL_PACE, tactics);
-  return { space, walk, duty: new WalkingRounds(walk, () => USUAL_PACE), tactics, edges: [flanking, charging], playback: USUAL_PLAYBACK, random };
+  return { space, walk, duty: new WalkingRounds(walk, () => USUAL_PACE), tactics, edges: [flanking, charging], turns: new AlternatingTurns(), playback: USUAL_PLAYBACK, random };
 }

@@ -88,3 +88,8 @@ export function fightersOf({ battle }: Pick<TacticalState, "battle">, sideId: Si
 export function isInFight({ unaware }: Pick<TacticalState, "unaware">, fighter: BattleFighter): boolean {
   return isStanding(fighter) && !unaware.includes(fighter.id);
 }
+
+/** Whether there are still two sides to the fight. */
+export function isFought(state: Pick<TacticalState, "battle" | "unaware">): boolean {
+  return new Set(state.battle.fighters.filter((fighter) => isInFight(state, fighter)).map(({ sideId }) => sideId)).size > 1;
+}

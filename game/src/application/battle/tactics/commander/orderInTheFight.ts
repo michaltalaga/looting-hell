@@ -36,7 +36,7 @@ export function orderInTheFight(state: TacticalState, sideId: SideId, knowledge:
 
 /** Whoever yet to act can do the most where they stand, as each blow struck before the enemy's own counts; or whoever is nearest to the enemy. */
 function whoActs(state: TacticalState, sideId: SideId, enemies: readonly BattleFighter[], knowledge: TacticalKnowledge): BattleFighter | undefined {
-  const ready = fightersOf(state, sideId).filter((fighter) => isInFight(state, fighter) && !state.spent.includes(fighter.id));
+  const ready = fightersOf(state, sideId).filter((fighter) => knowledge.turns.isYetToAct(state, fighter));
   const does = (fighter: BattleFighter) =>
     Math.max(
       0,

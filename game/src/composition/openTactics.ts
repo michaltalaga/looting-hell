@@ -24,6 +24,7 @@ import { SimpleEventBus } from "../infrastructure/events/simpleEventBus";
 import { BandOnFoot } from "../rules/battle/freeWalk/bandOnFoot";
 import { WalkingRounds } from "../rules/battle/freeWalk/walkingRounds";
 import { allPlunder } from "../rules/battle/tactics/allPlunder";
+import { AlternatingTurns } from "../rules/battle/tactics/alternatingTurns";
 import { GUARDED_GROUND } from "../rules/battle/tactics/guardedGround";
 import { GuardedHoard } from "../rules/battle/tactics/guardedHoard";
 import { USUAL_PACE } from "../rules/battle/tactics/paces";
@@ -94,7 +95,7 @@ export function openTactics({ theme, roster, encounter, random, pace = () => USU
   });
   const bus = new SimpleEventBus<TacticalSessionEvent>();
   const walk = new BandOnFoot(board, space, pace, tactics);
-  const context = { space, tactics, edges: [flanking, charging], playback: stepByStep(pace), walk, duty: new WalkingRounds(walk, pace), random };
+  const context = { space, tactics, edges: [flanking, charging], turns: new AlternatingTurns(), playback: stepByStep(pace), walk, duty: new WalkingRounds(walk, pace), random };
   const reportId = `board-${Math.floor(random.next() * ID_RANGE).toString(ID_RADIX)}`;
   const currency = theme.loot.find((loot) => loot.kind === "currency");
   return {

@@ -30,7 +30,7 @@ export function landBlow(state: TacticalState, context: LandingContext, by: numb
   const hurt = applyTacticalEvents({ ...state, battle: replaceBattleFighter(state.battle, followingThrough(attacker, state.battle.clock)) }, struck);
   const last = lastSideStanding(hurt.battle);
   const isBeatenOff = last !== null && last !== hurt.battle.sides[0]?.id;
-  const since: readonly TacticalFact[] = isBeatenOff ? [{ type: "battleWon", sideId: last }] : afterActivation(hurt, attacker.id);
+  const since: readonly TacticalFact[] = isBeatenOff ? [{ type: "battleWon", sideId: last }] : afterActivation(hurt, attacker.id, context.turns);
   return { state: applyTacticalEvents(hurt, since), events: [...struck, ...since] };
 }
 

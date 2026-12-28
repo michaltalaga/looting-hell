@@ -5,6 +5,7 @@ import type { Find } from "../plunder";
 import type { Point } from "../point";
 import type { Weapon } from "../weapon";
 import type { GridSpace } from "./gridSpace";
+import type { TurnOrder } from "./turnOrder";
 
 /** What one strike with a weapon may do: how many attacks it rolls, each one's chance to hit and to be critical, and the wounds of a hit and of a critical one. */
 export interface StrikeOdds {
@@ -67,9 +68,10 @@ export interface StrikeSituation {
 /** One thing that gives a strike an edge, such as flanking: asked in turn, their edges added up. Hooks, so new ones plug in. */
 export type StrikeEdge = (situation: StrikeSituation) => number;
 
-/** What a turn-based battle's rules work with: its grid, its numbers and its edges. */
+/** What a turn-based battle's rules work with: its grid, its numbers, its edges and whose turn it is. */
 export interface TacticalKnowledge {
   readonly space: GridSpace;
   readonly tactics: TacticalRules;
   readonly edges: readonly StrikeEdge[];
+  readonly turns: TurnOrder;
 }

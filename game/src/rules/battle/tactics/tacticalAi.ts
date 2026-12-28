@@ -7,7 +7,6 @@ import { hasPrize } from "../../../domain/battle/prize";
 import { seenBy } from "../../../domain/battle/sight";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
-import { isInFight } from "../../../domain/battle/tacticalState";
 import { enemiesWithinReach, walkTowards } from "../../../domain/battle/walks";
 
 /**
@@ -34,8 +33,8 @@ export class TacticalAi implements TacticalController {
   }
 
   /** The fighter yet to act that stands nearest an enemy in sight, or the first yet to act. */
-  private activate(state: TacticalState, sideId: SideId, enemies: readonly BattleFighter[], { space }: TacticalKnowledge): TacticalCommand | null {
-    const ready = state.battle.fighters.filter((fighter) => fighter.sideId === sideId && isInFight(state, fighter) && !state.spent.includes(fighter.id));
+  private activate(state: TacticalState, sideId: SideId, enemies: readonly BattleFighter[], { space, turns }: TacticalKnowledge): TacticalCommand | null {
+    const ready = state.battle.fighters.filter((fighter) => fighter.sideId === sideId && turns.isYetToAct(state, fighter));
     const gap = (fighter: BattleFighter) => Math.min(Infinity, ...enemies.map((enemy) => space.distance(fighter.at, enemy.at)));
     const chosen = [...ready].sort((a, b) => gap(a) - gap(b))[0];
     return chosen ? { type: "activate", sideId, fighterId: chosen.id } : null;
