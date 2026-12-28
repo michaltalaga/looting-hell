@@ -3,6 +3,9 @@ import type { Change } from "./changes/change.ts";
 import { readChange } from "./changes/change.ts";
 import { STYLES, styleOf, USUAL } from "./player/styles.ts";
 
+/** In place of the id of a type of fighter: each that can be hired. */
+export const EVERYBODY = "all";
+
 /** What the simulator was asked for on the command line. */
 export interface Options {
   /** The warbands to look at; none named: all. */
@@ -12,6 +15,8 @@ export interface Options {
   readonly campaigns: number;
   readonly missions: number;
   readonly styleIds: readonly string[];
+  /** The types of fighters to play without as well, or `EVERYBODY` for one after another. */
+  readonly without: readonly string[];
   readonly seed: number;
   /** Whether all that was found out is to be printed as JSON, not as text. */
   readonly asJson: boolean;
@@ -30,6 +35,7 @@ export const USAGE = `Plays campaigns by the game's own rules and says how its e
   --missions <n>     missions in each campaign (default 30)
   --fights <n>       missions fought first to learn what each fighter is worth (default 700); 0 campaigns and more fights for fighters alone
   --styles <ids>     ways to play, of ${STYLES.map(({ id }) => id).join(", ")}, or all (default usual); the first one counts
+  --without <ids>    types of fighters to play without as well, each in as many campaigns again, or ${EVERYBODY}: who is a must leaves no choice, who isn't missed and hardly ever goes is of no use
   --seed <n>         other dice (default 1)
   --json             everything found out, as JSON`;
 
@@ -40,6 +46,7 @@ const NAMES = {
   missions: { type: "string", default: "30" },
   fights: { type: "string", default: "700" },
   styles: { type: "string", default: USUAL.id },
+  without: { type: "string", default: "" },
   seed: { type: "string", default: "1" },
   json: { type: "boolean", default: false },
   help: { type: "boolean", default: false },
@@ -60,8 +67,11 @@ export function readOptions(words: readonly string[]): Options | null {
     campaigns: number("campaigns", 0),
     missions: number("missions", 1),
     fights: number("fights", 1),
-    styleIds: values.styles === "all" ? [USUAL, ...STYLES.filter((style) => style !== USUAL)].map(({ id }) => id) : values.styles.split(",").map((id) => styleOf(id.trim()).id),
+    styleIds: values.styles === "all" ? [USUAL, ...STYLES.filter((style) => style !== USUAL)].map(({ id }) => id) : listed(values.styles).map((id) => styleOf(id).id),
+    without: listed(values.without),
     seed: number("seed", 1),
     asJson: values.json,
   };
 }
+
+const listed = (ids: string): readonly string[] => ids.split(",").map((id) => id.trim()).filter((id) => id !== "");

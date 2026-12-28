@@ -24,6 +24,14 @@ Between two missions they buy whatever promises more gold than it costs, by what
 
 They don't know what a building is good for, nor do they plan more than a mission ahead, so a person may do better. How often they win beside how often they expected to is in every report: far apart, the player misjudges the game, and the rest of the report means little.
 
+## Playing without somebody
+
+What a fighter does for a team says little of whether the band could do as well with others for the same gold. So the same campaigns are played again, with the same dice, by a band that never has that type and starts with the gold those would have cost ("restricted play": Jaffe and others, "Evaluating Competitive Game Balance with Restricted Play", 2012). Whoever is a must leaves the player no choice. Whoever isn't missed and hardly ever goes is of no use at their price or with their stats; one who often goes and still isn't missed does only what others do as well. What share of its gold a band has to go short of for that is Claude's call.
+
+## In what order things are settled
+
+Michal (2026-12-28): there are no players yet whose games could be counted, as the makers of Slay the Spire do, so a workable baseline comes from simulation, and players may settle the details one day. Stats are chosen by eye, as what somebody is differs from an ordinary human (whoever is big is stronger), and the simulator takes them as given: it says what such a fighter is worth, never what they should be like. So stats come first, then prices and wages, and prizes last, as each depends on those before it.
+
 ## The Balance page
 
 For Michal, who looks now and then: a page beside the editor plays the campaigns on his own computer and shows the few numbers that count first (who goes broke, whether there is something left to want, how many missions are won), then the gold mission by mission, and each fighter's price beside what they do for the band. A price can be typed in there and tried: what comes of it is set beside the game as it is. It is not saved, as a price tried is a question, not a decision.

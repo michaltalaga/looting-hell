@@ -18,6 +18,8 @@ export interface CampaignJob {
   readonly changes: readonly Change[];
   readonly warbandId: string;
   readonly styleId: string;
+  /** The type of fighter the band makes do without, from beginning to end; null when it may have anybody. */
+  readonly without: string | null;
   /** What the player has learned of the game before. */
   readonly practice: Practice;
   readonly missions: number;

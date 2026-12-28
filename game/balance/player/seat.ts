@@ -10,6 +10,8 @@ export interface Seat {
   readonly state: CampaignState;
   readonly practice: Practice;
   readonly style: Style;
+  /** The type of fighter they never hire, to see what it is missed for; null when they hire anybody. */
+  readonly without: string | null;
   /** What would come of a command, which isn't given. */
   readonly foresee: (command: Command) => Outcome;
 }

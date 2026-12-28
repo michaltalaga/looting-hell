@@ -17,11 +17,11 @@ export interface Habit {
 const strengthensTheBand: Habit = {
   gives: ["heal", "hire"],
   wishes(seat) {
-    const { context, state, style } = seat;
+    const { context, state, style, without } = seat;
     const { fighters, typeId } = state.warband;
     const now = worthOfNext(seat);
     const heals = fighters.flatMap(({ id, condition }) => (condition.kind === "recovering" ? [{ command: { type: "heal", fighterId: id } as const, lasts: missionsMissed(context, state, condition.battlesToMiss) }] : []));
-    const hires = warbandTypeOf(context, typeId).recruits.map(({ id }) => ({ command: { type: "hire", recruitId: id } as const, lasts: style.patience }));
+    const hires = warbandTypeOf(context, typeId).recruits.filter(({ id }) => id !== without).map(({ id }) => ({ command: { type: "hire", recruitId: id } as const, lasts: style.patience }));
     return [...heals, ...hires]
       .flatMap(({ command, lasts }) => {
         const then = after(seat, command);
