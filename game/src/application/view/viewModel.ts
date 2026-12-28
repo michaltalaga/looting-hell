@@ -173,6 +173,8 @@ export interface MissionCardModel extends MissionNameModel {
   /** Each group of guards, once scouted; null while only a rough word is known. */
   readonly guardGroups: readonly GuardGroupModel[] | null;
   readonly intel: BadgeModel;
+  /** Who has it done, and what they pay for; null where nobody asked for it. */
+  readonly client: string | null;
 }
 
 /** A mission on offer, to be taken. */
@@ -330,6 +332,11 @@ export interface LootLineModel {
   readonly isCoin: boolean;
   /** How many pieces of it, or how much coin. */
   readonly pieces: number;
+  /** Which fighter carried it out of the battle, and whether that took both arms; nobody told of a mission's pay, or in an older save. */
+  readonly by: string | null;
+  readonly inBothArms: boolean;
+  /** Whether it is what the mission pays. */
+  readonly isPay: boolean;
   readonly name: string;
   /** Where it came from and went. */
   readonly detail: string;
@@ -337,6 +344,21 @@ export interface LootLineModel {
   readonly funds: number;
   /** That in words, such as "+24". */
   readonly amount: string;
+}
+
+/** Whoever had the mission done, who waits for the band to come back from it. */
+export interface ClientModel {
+  /** Who they are among those who live in the camps. */
+  readonly villagerId: string;
+  readonly name: string;
+  readonly trade: string;
+  /** What is told of them until the band has come before them, and after that. */
+  readonly waits: string;
+  readonly verdict: string;
+  /** Whether what they asked for is done. */
+  readonly pays: boolean;
+  /** The thing they are handed, by its prop, and which fighter brought it, where that is known; null where there is none to hand over. */
+  readonly takes: { readonly propId: string; readonly broughtBy: string | null } | null;
 }
 
 /** What became of a fighter who fell: gone for good, marked for good, laid up for a while, or none the worse. */
@@ -377,6 +399,7 @@ export interface AftermathScreenModel {
   /** Those who stood to the end. */
   readonly standing: readonly VeteranModel[];
   readonly loot: readonly LootLineModel[];
+  readonly client: ClientModel | null;
   /** All the funds gained, loot and bonuses alike. */
   readonly total: { readonly label: string; readonly funds: number; readonly currency: string };
   readonly upkeepNote: string;

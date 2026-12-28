@@ -35,6 +35,14 @@ export function describeTacticalRefusal(refusal: TacticalRefusal): string {
       return "Somebody stands in the doorway.";
     case "unknownDoor":
       return "There is no such door.";
+    case "unknownFind":
+      return "There is no such thing there.";
+    case "noRoom":
+      return "They have no room for that beside what they carry.";
+    case "handsFull":
+      return "Both their hands are full: they have to put it down first.";
+    case "handsFree":
+      return "They have nothing in both hands.";
     case "notInFight":
       return "That fighter doesn't know of the fight.";
     case "alreadyActed":

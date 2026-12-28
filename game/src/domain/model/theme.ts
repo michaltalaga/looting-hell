@@ -1,5 +1,6 @@
 import type { AbilityDefinition } from "./abilities";
 import type { BattlefieldContent } from "./battlefield";
+import type { ClientDefinition } from "./client";
 import type { EquipmentDefinition } from "./equipment";
 import type { FoeType } from "./foe";
 import type { HomeDefinition } from "./home";
@@ -39,6 +40,8 @@ export interface Theme {
   readonly home: HomeDefinition;
   /** The jobs on offer between fights. */
   readonly missions: readonly MissionDefinition[];
+  /** Whoever may have one of them done. */
+  readonly clients?: readonly ClientDefinition[];
   /** Who guards them. */
   readonly foes: readonly FoeType[];
   readonly warbandTypes: readonly WarbandType[];

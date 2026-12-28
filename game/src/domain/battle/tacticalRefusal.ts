@@ -13,6 +13,12 @@ export type TacticalRefusal =
   | { readonly code: "unknownDoor"; readonly doorId: string }
   | { readonly code: "notAtDoor" }
   | { readonly code: "doorwayTaken" }
+  | { readonly code: "unknownFind"; readonly findId: string }
+  /** What they carry leaves them none for this. */
+  | { readonly code: "noRoom" }
+  /** Something is in both their hands. */
+  | { readonly code: "handsFull"; readonly fighterId: string }
+  | { readonly code: "handsFree"; readonly fighterId: string }
   | { readonly code: "notInFight"; readonly fighterId: string }
   | { readonly code: "alreadyActed"; readonly fighterId: string }
   | { readonly code: "anotherActing"; readonly fighterId: string }

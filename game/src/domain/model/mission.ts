@@ -19,6 +19,15 @@ export interface RewardLine {
   readonly max: number;
 }
 
+/** What the reward of a special mission is promised for, and paid only once it is done: something is brought home, or one of the guards is killed. */
+export type MissionObjective = ({ readonly type: "bring" } & PrizeKind) | {
+  readonly type: "kill";
+  /** The kind of guard; of several, the first. */
+  readonly foe: string;
+  /** What they are called, with an article, as it stands within a sentence. */
+  readonly name: string;
+};
+
 /** A job a warband can go on: what it pays and who stands in the way. Content, as data. */
 export interface MissionDefinition {
   readonly id: string;
@@ -29,8 +38,10 @@ export interface MissionDefinition {
   /** How large the battlefield is, by a size's id; as small as its kind is by itself where it doesn't say. */
   readonly size?: string;
   readonly guards: MissionGuards;
-  /** What the warband goes there for: a thing the guards watch over, which wins the battle once it is carried out. None: only beating the guards does. */
-  readonly prize?: PrizeKind;
+  /** What the warband goes there for. None: only beating the guards wins the battle, and the reward. */
+  readonly objective?: MissionObjective;
+  /** Whoever has it done, by id: they wait for what it is about, and pay for it. */
+  readonly client?: string;
   readonly reward: readonly RewardLine[];
   /** The warband types offered it, by id; none listed means every warband is. */
   readonly warbands?: readonly string[];

@@ -125,7 +125,7 @@ export function encounterOf(context: CampaignContext, mission: MissionDefinition
   const guards: Fighter[] = mission.guards.groups.flatMap((group, groupIndex) => {
     const { id: recruitId, name, stats, equipment } = foeOf(context, group);
     return Array.from({ length: group.count }, (_, index) => ({
-      id: `guard-${groupIndex + 1}-${index + 1}`,
+      id: guardId(groupIndex, index),
       name,
       recruitId,
       stats,
@@ -138,5 +138,14 @@ export function encounterOf(context: CampaignContext, mission: MissionDefinition
     }));
   });
   const fighters: RosterFighter[] = guards.map(({ id, name, recruitId, stats, equipment }) => ({ id, name, recruitId, stats, equipment }));
-  return { name: mission.name, opposition: { name: mission.guards.name, rating: context.ruleset.rating.rate(guards), fighters }, terrains: mission.terrains ?? [], ...(mission.size ? { size: mission.size } : {}), ...(mission.prize ? { prize: mission.prize } : {}) };
+  return { name: mission.name, opposition: { name: mission.guards.name, rating: context.ruleset.rating.rate(guards), fighters }, terrains: mission.terrains ?? [], ...(mission.size ? { size: mission.size } : {}), ...objectiveIn(mission) };
 }
+
+/** What a mission is about, with whom to kill picked out among its guards. */
+function objectiveIn({ objective, guards }: MissionDefinition): Pick<BattleEncounter, "objective"> {
+  if (objective?.type !== "kill") return objective ? { objective } : {};
+  const group = guards.groups.findIndex(({ foe }) => foe === objective.foe);
+  return group < 0 ? {} : { objective: { type: "kill", fighterId: guardId(group, 0), name: objective.name } };
+}
+
+const guardId = (group: number, index: number): string => `guard-${group + 1}-${index + 1}`;

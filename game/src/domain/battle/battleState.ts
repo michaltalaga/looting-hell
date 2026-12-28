@@ -2,8 +2,10 @@ import type { Stats } from "../model/stats";
 import type { Blow } from "./blow";
 import type { Board, DoorId } from "./board";
 import type { Gait } from "./pace";
+import type { Plunder } from "./plunder";
 import type { Point } from "./point";
 import type { Prize } from "./prize";
+import type { Quarry } from "./quarry";
 
 export type SideId = string;
 export type BattleFighterId = string;
@@ -49,6 +51,10 @@ export interface BattleState {
   readonly fallen?: readonly BattleFighterId[];
   /** What one side has come for; none: only to beat the other. */
   readonly prize?: Prize;
+  /** What else there is to be taken there; none: nothing. */
+  readonly plunder?: Plunder;
+  /** Whom one side has come to kill, if anybody. */
+  readonly quarry?: Quarry;
   /** Seconds of battle played so far. */
   readonly clock: number;
   /** The side left standing once the other side's fighters are all down, or null. */

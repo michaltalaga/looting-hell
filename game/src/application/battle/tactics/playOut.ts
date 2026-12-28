@@ -4,7 +4,7 @@ import type { TacticalSession } from "./tacticalSession";
 
 /** Seconds of battle that pass between two looks at it: as long as nobody comes past a guard unnoticed. */
 const LOOK = 0.1;
-/** Seconds of battle after which nothing more will come of it, such as with somebody nobody can get to: the player's side leaves the field. */
+/** Seconds of battle after which nothing more will come of it, such as with somebody nobody can get to: the player's side is done there, or leaves the field. */
 const LONG_ENOUGH = 1200;
 
 /** Seconds that giving an order counts for: in a fight where nobody can do anything no time passes by itself, and it would go on for good. */
@@ -24,7 +24,7 @@ export function playOut(session: TacticalSession, own: LedSide, rival: LedSide):
   let passed = 0;
   while (session.state.phase !== "over") {
     if (passed > LONG_ENOUGH) {
-      session.dispatch({ type: "retreat", sideId: own.sideId });
+      if (!session.dispatch({ type: "finish", sideId: own.sideId }).ok) session.dispatch({ type: "retreat", sideId: own.sideId });
       return;
     }
     if (session.state.phase === "walking") giveOrder(session, own);

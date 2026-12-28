@@ -10,14 +10,14 @@ import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import { fightersOf, isInFight } from "../../../domain/battle/tacticalState";
 import { enemiesWithinReach, walksOf } from "../../../domain/battle/walks";
-import { takingUp } from "./atPrize";
 import { isUsedUp } from "./onTheWay";
 import type { TacticalOutcome } from "./tacticalCommands";
 import { handleTacticalCommand } from "./tacticalCommands";
 import type { SessionContext, TacticalSession } from "./tacticalSession";
+import { takingUp } from "./takingUp";
 
 /** What a side may be told to do in its turn. */
-export type FightCommand = Extract<TacticalCommand, { type: "activate" | "walk" | "strike" | "useDoor" | "endActivation" }>;
+export type FightCommand = Extract<TacticalCommand, { type: "activate" | "walk" | "strike" | "useDoor" | "putDown" | "endActivation" }>;
 
 /** An enemy the fighter acting may strike, and what striking it would do. */
 export interface Aim {

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { BandCommander } from "../../../../src/application/battle/tactics/commander/bandCommander";
 import { playOut } from "../../../../src/application/battle/tactics/playOut";
 import { TacticalSession } from "../../../../src/application/battle/tactics/tacticalSession";
+import { findsHome } from "../../../../src/domain/battle/plunder";
+import type { Point } from "../../../../src/domain/battle/point";
 import type { TacticalController } from "../../../../src/domain/battle/ports/tacticalController";
 import type { TacticalSessionEvent } from "../../../../src/domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
@@ -37,6 +39,16 @@ describe("a battle played out with nobody looking on", () => {
     expect(session.state).toMatchObject({ phase: "over", retreated: null });
     expect(session.state.round).toBeGreaterThan(0);
     expect(session.state.battle.winner).not.toBeNull();
+  });
+
+  it("brings home what lay about, once the field is the band's", () => {
+    const session = battle({ phase: "walking", round: 0, unaware: ["x"] });
+    const { state } = session;
+    const at = session.context.space.cellAt({ x: 5, z: 10 }) as Point;
+    session["current"] = { ...state, battle: { ...state.battle, fighters: state.battle.fighters.map((one) => (one.sideId === "north" ? { ...one, woundsLeft: 1 } : one)), plunder: { sideId: "south", wayOut: [], finds: [{ id: "p", lootId: "painting", amount: 1, name: "the painting", propId: "painting", bulk: "hands", worth: 120, at, carrierId: null }] } } };
+    playOut(session, { sideId: "south", commander: new BandCommander() }, { sideId: "north", commander: new TacticalAi() });
+    expect(session.state.battle.winner).toBe("south");
+    expect(findsHome(session.state.battle).map(({ id }) => id)).toEqual(["p"]);
   });
 
   it.each([

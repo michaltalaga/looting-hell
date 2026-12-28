@@ -20,6 +20,14 @@ export function pickFrom<T>(random: RandomSource, items: readonly T[]): T {
   return items[rollBetween(random, 0, items.length - 1)] as T;
 }
 
+/** One of these, each as much likelier than another as it weighs more. */
+export function pickWeighted<T extends { readonly weight: number }>(random: RandomSource, items: readonly T[]): T {
+  let left = random.next() * items.reduce((sum, { weight }) => sum + weight, 0);
+  const picked = items.find(({ weight }) => (left -= weight) < 0) ?? items.at(-1);
+  if (!picked) throw new Error("Can't pick from an empty list");
+  return picked;
+}
+
 /** True with the given probability (0 to 1). */
 export function chance(random: RandomSource, probability: number): boolean {
   return random.next() < probability;

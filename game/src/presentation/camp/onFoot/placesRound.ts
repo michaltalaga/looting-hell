@@ -12,9 +12,10 @@ const STEP = 0.03;
 const FURTHEST = 4;
 /** Somebody looks at what is this share of the way from the middle of a thing to themselves: whoever stands at its end looks at that end. */
 const LOOKS_AT = 0.3;
-/** One who would have to wait for another at their place would rather go this much further to one that is free, in metres; and nobody goes where somebody is all the while, as long as there is any other place. */
-const RATHER_FREE = 1.4;
+/** Nobody goes where somebody is all the while, as long as there is any other place: as if it were so much further off, in metres. */
 const NEVER = 100;
+/** No more people than this are ever placed round a thing at once. */
+const AT_ONCE = 5;
 /** Whoever gets up from a seat stands no further from it than so many times so far, in metres, on one of these sides of it, in degrees: the likeliest first. */
 const BY = { step: 0.08, steps: 12, ways: [0, 45, -45, 90, -90, 135, -135, 180] } as const;
 
@@ -41,23 +42,68 @@ export interface PlaceTaken {
 }
 
 /**
- * Gives everybody a place round a thing, as near to it as their own size lets them, looking at it: none stands in it, and
- * each takes a free place on their own side if there is one. Where there are more people than room, places are given out
- * again, and those whose places meet have to take turns.
+ * Gives everybody a place round a thing, as near to it as their own size lets them, looking at it: none stands in it, nor
+ * where somebody is already. As many as have room there stand there together, the first of them first, each on their own
+ * side so that no two cross, and all together as near as can be. The others come after them, and find places anew.
  */
-export function placesRound(thing: Gathered, comers: readonly Comer[]): readonly PlaceTaken[] {
-  const taken: PlaceTaken[] = [];
-  for (const { id, from, room } of comers) {
-    const places = thing.ways.map((way) => {
-      const place = nearestTo(thing, way, room);
-      const there = roomThere(room, place);
-      const meets = (others: readonly { readonly room: Room }[]) => others.filter((other) => between(other.room, there) < FREE).length;
-      return { place, room: there, far: apart(from, place) + RATHER_FREE * meets(taken) + NEVER * meets(thing.about.filter((other) => other.of !== id)) };
-    });
-    const best = places.reduce((one, other) => (other.far < one.far ? other : one));
-    taken.push({ id, place: best.place, room: best.room });
+export function placesRound(thing: Gathered, comers: readonly Comer[]): readonly (readonly PlaceTaken[])[] {
+  if (comers.length === 0) return [];
+  const offered = comers.slice(0, AT_ONCE).map((comer) => placesOf(thing, comer));
+  for (let many = offered.length; many > 1; many -= 1) {
+    const together = allClear(offered.slice(0, many).toSorted((one, other) => one.side - other.side));
+    if (together) return [together, ...placesRound(thing, comers.slice(many))];
   }
-  return taken;
+  const { places } = offered[0] as Offered;
+  return [[places.reduce((one, other) => (other.far < one.far ? other : one))], ...placesRound(thing, comers.slice(1))];
+}
+
+/** A place somebody may take, and how far off it is, in metres. */
+interface PlaceOffered extends PlaceTaken {
+  readonly far: number;
+}
+
+/** The places somebody may take, by the way they are from the thing, and the way they come from, in degrees. */
+interface Offered {
+  readonly side: number;
+  readonly places: readonly PlaceOffered[];
+}
+
+function placesOf(thing: Gathered, { id, from, room }: Comer): Offered {
+  const about = thing.about.filter((other) => other.of !== id);
+  const places = thing.ways.toSorted((one, other) => one - other).map((way) => {
+    const place = nearestTo(thing, way, room);
+    const there = roomThere(room, place);
+    return { id, place, room: there, far: apart(from, place) + NEVER * about.filter((other) => between(other.room, there) < FREE).length };
+  });
+  return { side: (turnToward(thing.middle, from) + 360) % 360, places };
+}
+
+/** A place for each of them, one after another round the thing, all of them clear of each other, with the least to walk in all; null where there is no room for that. */
+function allClear(comers: readonly Offered[]): readonly PlaceTaken[] | null {
+  let best: { readonly taken: readonly PlaceOffered[]; readonly far: number } | null = null;
+  const isClear = clearOfEachOther();
+  const place = (taken: readonly PlaceOffered[], from: number, far: number): void => {
+    const comer = comers[taken.length];
+    if (!comer) best = { taken, far };
+    for (const [index, next] of comer?.places.entries() ?? []) {
+      if (index < from || next.far >= NEVER || far + next.far >= (best?.far ?? Infinity)) continue;
+      if (taken.every((other) => isClear(other, next))) place([...taken, next], index + 1, far + next.far);
+    }
+  };
+  place([], 0, 0);
+  return (best as { readonly taken: readonly PlaceOffered[] } | null)?.taken ?? null;
+}
+
+/** Whether two who stand there come too near to each other, each pair looked at once. */
+function clearOfEachOther(): (one: PlaceTaken, other: PlaceTaken) => boolean {
+  const known = new Map<PlaceTaken, Map<PlaceTaken, boolean>>();
+  return (one, other) => {
+    const ofOne = known.get(one) ?? new Map<PlaceTaken, boolean>();
+    known.set(one, ofOne);
+    const is = ofOne.get(other) ?? between(one.room, other.room) >= FREE;
+    ofOne.set(other, is);
+    return is;
+  };
 }
 
 /** A place, and how much is left free round somebody who stands there, in metres: less than 0 where they are in something. */

@@ -1,13 +1,12 @@
 import { Mesh } from "@babylonjs/core";
 import type { AbstractMesh, AssetContainer, Matrix, Scene, TransformNode } from "@babylonjs/core";
 import type { Board } from "../../../domain/battle/board";
-import type { PrizeKind } from "../../../domain/battle/prize";
 import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { ModelUrl } from "../modelCatalogue";
 import { housesOn } from "../standingHouses";
 import type { HousePick, OnPage, PageSpot } from "./housePicks";
 import { HouseParts } from "./houseParts";
-import { LyingPrize } from "./lyingPrize";
+import { LyingThings } from "./lyingThings";
 import { drawAtAll, modelAtAll } from "./manyPlaces";
 import type { ModelLibrary } from "./modelLibrary";
 import type { BoardSeen, MovingParts } from "./movingParts";
@@ -19,14 +18,14 @@ import type { SceneryLook } from "./surfaceLook";
 /** Stands a prop in as many other places. */
 type Move = (places: readonly Matrix[]) => void;
 
-/** What scenery is of: a board, the props its pieces are, and what one side has come for on it, if anything. */
+/** What scenery is of: a board, the props its pieces are, and those that things lying about on it are, one for each thing. */
 export interface SceneryOf {
   readonly board: Board;
   readonly props: readonly PropDefinition[];
-  readonly prize?: PrizeKind | undefined;
+  readonly things?: readonly string[] | undefined;
 }
 
-/** The board's scenery: each prop's model, or its stand-in, drawn in one go for all its pieces, in the look given. The parts of houses move, and what a side has come for is carried off. */
+/** The board's scenery: each prop's model, or its stand-in, drawn in one go for all its pieces, in the look given. The parts of houses move, and what lies about is carried off. */
 export class SceneryView {
   private readonly scene: Scene;
   private readonly look: SceneryLook;
@@ -61,10 +60,10 @@ export class SceneryView {
    * Draws this board's scenery in place of the one before, once its models have loaded; `before` runs just ahead
    * of that, for whatever changes with it. Says whether it was drawn.
    */
-  async show({ board, props, prize }: SceneryOf, before: () => void): Promise<boolean> {
+  async show({ board, props, things = [] }: SceneryOf, before: () => void): Promise<boolean> {
     const generation = ++this.generation;
     const houses = new HouseParts(housesOn(board, props), props);
-    const moving = [houses, ...(prize ? [new LyingPrize(prize.propId)] : [])];
+    const moving = [houses, new LyingThings(things)];
     const moves = (prop: PropDefinition) => moving.some(({ propIds }) => propIds.includes(prop.id));
     const used = props.filter((prop) => moves(prop) || board.pieces.some((piece) => piece.propId === prop.id));
     const models = await Promise.all(used.map(async (prop) => {

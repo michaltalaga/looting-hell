@@ -8,8 +8,8 @@ import type { TacticalState } from "../../../domain/battle/tacticalState";
 import type { FighterKind } from "../../../domain/model/fighterKind";
 import type { EventBus, Unsubscribe } from "../../../domain/ports/eventBus";
 import { ComputersTurns } from "./computersTurns";
-import type { GoalSign } from "./goalSign";
-import { goalSign } from "./goalSign";
+import type { BoardSign } from "./goalSign";
+import { findSigns, goalSigns } from "./goalSign";
 import type { FightCommand } from "./ordersAhead";
 import { OrdersAhead } from "./ordersAhead";
 import { Attention } from "./player/attention";
@@ -137,9 +137,14 @@ export class TacticalBattle {
     return this.lit.now;
   }
 
-  /** Where the player's fighters are to go next for what they have come for. */
-  get goalSign(): GoalSign | null {
-    return goalSign(this.state, this.sideId);
+  /** What is said over spots of the board: over anything there is to take that the player's fighters have found, and last, so over all of these, over where they are to go next for what, or whom, they have come for. */
+  get signs(): readonly BoardSign[] {
+    return [...findSigns(this.state, this.sideId, this.deps.currency), ...goalSigns(this.state, this.sideId, this.sight.enemies)];
+  }
+
+  /** What lies there to be taken that the player points at without clicking, by its id. */
+  get pointedFind(): string | null {
+    return this.pointing.find;
   }
 
   /** Shows which cells can be walked on and which are closed, until told to stop. */
@@ -226,7 +231,10 @@ export class TacticalBattle {
       case "pointAtCell":
       case "pointAtFighter":
       case "pointAtDoor":
+      case "pointAtFind":
         return this.pointAt(intent);
+      case "putDown":
+        return this.state.phase === "fighting" ? this.order({ ...intent, sideId }) : this.dispatch({ ...intent, sideId });
       case "endActivation":
         return this.order({ type: "endActivation", sideId });
       case "callOff":
@@ -276,6 +284,11 @@ export class TacticalBattle {
       case "prizeDropped":
         this.told.of(event);
         this.callOff("joined");
+        break;
+      case "findsSeen":
+      case "findTaken":
+      case "findsDropped":
+        this.told.of(event);
         break;
       case "fighterDown":
         if (findBattleFighter(this.state.battle, event.fighterId)?.sideId === this.deps.sideId) this.callOff("fallen");

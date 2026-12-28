@@ -285,6 +285,13 @@ describe("mission reward step", () => {
     expect(result.campaign.funds).toBe(base.funds + 150 + 120);
   });
 
+  it("pays only once what the mission was about is done too", () => {
+    const after = (objectiveMet: boolean) => step.apply(stepContext(ctx, base, { ...report(base), objectiveMet }, new ScriptedRandom([0]), mission));
+    expect(after(false).campaign.funds).toBe(base.funds);
+    expect(after(false).aftermath.loot).toEqual([]);
+    expect(after(true).campaign.funds).toBe(base.funds + 100);
+  });
+
   it("pays nothing for a mission lost, drawn, or a battle with no mission", () => {
     expect(reward(base, "them").campaign.funds).toBe(base.funds);
     expect(step.apply(stepContext(ctx, base, report(base))).campaign.funds).toBe(base.funds);
@@ -319,6 +326,13 @@ describe("loot step", () => {
       { lootId: "toe-of-st-servatius", amount: 1, funds: 300 },
     ]);
     expect(result.campaign.funds).toBe(state.funds + 288 + 300);
+  });
+
+  it("sells each thing carried out on a line of its own, with who carried it", () => {
+    const items = [{ lootId: "painting", amount: 1, by: matriarch.id }, { lootId: "silver-chalice", amount: 1, by: trui.id }, { lootId: "painting", amount: 1, by: trui.id }];
+    const { aftermath, campaign } = step.apply(stepContext(ctx, base, report(base, { loot: items })));
+    expect(aftermath.loot).toEqual([{ ...items[0], funds: 120 }, { ...items[1], funds: 45 }, { ...items[2], funds: 120 }]);
+    expect(campaign.funds).toBe(base.funds + 285);
   });
 
   it("ignores other warbands' loot and refuses unknown loot", () => {

@@ -34,6 +34,8 @@ test("each mission is a parchment on the board with its name, picture and prize 
   await expect(page).toHaveScreenshot("missions.png", KIT_LAYOUT);
   const known = await readMission(page, "Rob the toll-gate");
   await expect(known).toContainText("Imps take a toll of souls");
+  // Nobody anonymous has it done (Michal, 2026-12-28).
+  await expect(known.locator(".quest-client")).toContainText("Lambrecht Vos");
   await expect(known).toContainText("Toll-imps, a handful");
   await expect(known).toContainText("Rough word");
   await expect(page).toHaveScreenshot("mission-known.png", KIT_LAYOUT);
@@ -79,8 +81,8 @@ test("a click anywhere on a parchment tells what is known, of one mission at a t
   await expect(page.getByTestId("muster-mission")).toContainText("Rob the toll-gate");
   await page.getByRole("button", { name: "Back to camp" }).click();
   await missions(page);
-  await takeMission(page, "Strip the burning chapel");
-  await expect(page.getByTestId("muster-mission")).toContainText("Strip the burning chapel");
+  await takeMission(page, "Silence the cantor");
+  await expect(page.getByTestId("muster-mission")).toContainText("Silence the cantor");
 });
 
 test("in pixel art the parchments are pixel art too, in the same pixels, and so is the one beside the band", async ({ page }) => {

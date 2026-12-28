@@ -303,6 +303,18 @@ describe("Looting Hell's content in the editor", () => {
     expect(workspace.problems()).toEqual([]);
   });
 
+  it("has new loot ready to be found, and lets a house hold only what can be carried out of it", async () => {
+    const workspace = await workspaceOnRealFiles();
+    expect(workspace.add("loot", "Altar cloth")).toMatchObject({ id: "altar-cloth", kind: "item", carried: { bulk: "pocket", name: "the altar cloth" } });
+    expect(workspace.problems()).toEqual([]);
+    const { fields } = workspace.collection("props")!.schema;
+    const household = fields.find(({ key }) => key === "household")!;
+    const isOffered = (id: string) => isShown(household, { holder: workspace.record("props", id) ?? undefined, fields });
+    expect([isOffered("farmhouse"), isOffered("painting")]).toEqual([true, false]);
+    workspace.edit("props", "farmhouse", ["household", "goods", 0, "loot"], "toe-of-st-servatius");
+    expect(workspace.problems()).toHaveLength(1);
+  });
+
   it("shows a fighter type as a card: stats as tiles, its weapons as cards and other gear as chips, how it looks folded under them", () => {
     const warbands = content.collections.find((collection) => collection.id === "warbands")!;
     const recruits = warbands.schema.fields.find((field) => field.key === "recruits");

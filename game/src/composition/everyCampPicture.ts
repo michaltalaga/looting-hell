@@ -21,7 +21,7 @@ export function everyCampPicture(theme: Theme, looks: CampLooks): readonly CampP
   const pictures = theme.warbandTypes.flatMap((warband) => {
     const look = looks.lookFor(warband.id);
     const buildings = homeForWarband(theme.home, warband.id).improvements.map(({ id }) => id);
-    return [...fightersOf(warband, look), ...villagersOf(look, buildings).flatMap((villagerId) => villagerIn(look, villagerId)), ...theme.equipment.flatMap(({ id }) => weaponIn(look, id)), ...theme.loot.flatMap(({ id }) => relicIn(look, id))];
+    return [...fightersOf(warband, look), ...villagersOf(look, buildings).flatMap((villagerId) => villagerIn(look, villagerId)), ...theme.equipment.flatMap(({ id }) => weaponIn(look, id)), ...theme.loot.flatMap(({ id, kind }) => (kind === "item" ? relicIn(look, id) : []))];
   });
   return [...new Map(pictures.map((picture) => [picture.name, picture])).values()];
 }

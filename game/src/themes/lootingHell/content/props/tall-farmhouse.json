@@ -337,5 +337,33 @@
         "turn": 90
       }
     ]
+  },
+  "household": {
+    "count": {
+      "min": 3,
+      "max": 4
+    },
+    "goods": [
+      {
+        "loot": "brass-candlestick",
+        "weight": 4
+      },
+      {
+        "loot": "silver-chalice",
+        "weight": 3
+      },
+      {
+        "loot": "painting",
+        "weight": 2
+      },
+      {
+        "loot": "mammons-gold",
+        "weight": 1,
+        "amount": {
+          "min": 100,
+          "max": 180
+        }
+      }
+    ]
   }
 }

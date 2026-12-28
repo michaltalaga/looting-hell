@@ -131,7 +131,7 @@ describe("textured surfaces", () => {
     expect(((surfaces.ground("ground") as PBRMaterial).albedoTexture as Texture).url).toBe(surfacePicture("earth", "albedo"));
     const board = boardOf({ surfaces: [{ kind: "road", area: { x0: 7, z0: 0, x1: 13, z1: 20 } }] });
     const slab = slabGround((shown) => new HexSpace(shown))(scene, surfaces);
-    await new BoardView(scene, slab, surfaces, new ModelLibrary(scene, () => Promise.reject(new Error("no models"))), () => null).show(board, []);
+    await new BoardView(scene, slab, surfaces, new ModelLibrary(scene, () => Promise.reject(new Error("no models"))), () => null).show({ board, props: [] });
     const patch = scene.getMeshByName("cells road") as Mesh;
     expect(patch.material).toBe(road);
     expect(patch.isVerticesDataPresent(VertexBuffer.ColorKind)).toBe(true);

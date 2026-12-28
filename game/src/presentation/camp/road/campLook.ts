@@ -1,4 +1,5 @@
 import type { FighterFigure, HeldPart } from "../../battle/fighterFigure";
+import { bearing, inBothArms } from "../../battle/fighterFigure";
 import type { Marker } from "./cemetery";
 import type { BuildingLife, CemeteryLife, Gathering, Scenery } from "./gathering";
 import type { Iron, Pose } from "./poses";
@@ -11,8 +12,11 @@ export interface CampFigure extends FighterFigure {
   readonly tools?: Readonly<Record<string, readonly HeldPart[]>>;
 }
 
-/** What a figure has in its hands in a pose. */
-export const inHands = ({ held, tools }: Pick<CampFigure, "held" | "tools">, { clip, holds }: Pose): readonly HeldPart[] => (holds ? tools?.[clip] ?? held : []);
+/** What a figure has in its hands in a pose, or on its back while they are needed; what it brings is there only as long as its arms are round it. */
+export const inHands = ({ held, tools }: Pick<CampFigure, "held" | "tools">, { clip, holds, loaded = false }: Pose): readonly HeldPart[] => holds ? (tools?.[clip] ?? held).filter(({ fitted }) => loaded || !fitted || fitted === "slung") : [];
+
+/** A figure that brings this thing in both arms, with what it holds slung on its back all the while; on its own back where it has none of the moves for that. */
+export const bringing = (figure: CampFigure, model: string): CampFigure => ({ ...figure, ...(figure.campClips ? inBothArms : bearing)(figure, model) });
 
 /** Somebody who lives in the camp and is not of the band. */
 export interface Villager {
@@ -56,7 +60,7 @@ export interface CampLook {
   readonly anvilWork: Readonly<Record<Iron, readonly string[]>>;
   /** What marks a grave, each kind a thing of its own that somebody can carry. */
   readonly markers: Readonly<Record<Marker, string>>;
-  /** What a piece of loot looks like, or null for coin, and for what has no model. */
+  /** What a piece of loot looks like, coin as what it is carried out in; null for what has no model. */
   lootModel(lootId: string): string | null;
   /** What a weapon looks like in the hands of whoever holds it, or null for one nobody is made with. */
   weaponModel(equipmentId: string): string | null;

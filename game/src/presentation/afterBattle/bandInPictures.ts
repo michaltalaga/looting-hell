@@ -4,7 +4,7 @@ import { pictureSlot } from "../camp/picture";
 import { el } from "../dom/elements";
 import { figureSvg } from "../games/figure";
 import type { Likeness } from "../camp/road/campLook";
-import type { AfterBattleView, AfterBattleViewMaker, Befalling, Fought, Haul, Landed, Spoil } from "./afterBattleView";
+import type { AfterBattleView, AfterBattleViewMaker, Befalling, Fought, Haul, LootTold } from "./afterBattleView";
 import { scarred } from "./scarred";
 
 /** How tall a painted figure stands in for a picture that can't be taken, in pixels. */
@@ -18,15 +18,17 @@ class BandInPictures implements AfterBattleView {
   readonly element: HTMLElement;
   readonly opened = Promise.resolve();
   private readonly setting: CampSetting;
-  private readonly loot: readonly Spoil[];
+  private readonly haul: Haul;
   private readonly places: ReadonlyMap<string, { readonly fought: Fought; readonly element: HTMLElement }>;
 
-  constructor(setting: CampSetting, fought: readonly Fought[], { loot, sum }: Haul) {
+  constructor(setting: CampSetting, fought: readonly Fought[], haul: Haul) {
     this.setting = setting;
-    this.loot = loot;
+    this.haul = haul;
+    const { finds, pay, client, sum } = haul;
     const sorted = [...fought.filter(({ fell }) => fell), ...fought.filter(({ fell }) => !fell)];
     this.places = new Map(sorted.map((each) => [each.id, { fought: each, element: el("div", { className: "fought-place" }, this.pictureOf(each, each, each.fell), each.tag) }]));
-    this.element = el("div", { className: "after-battle-view in-pictures", attrs: { "data-view": "pictures", "data-state": "ready" } }, loot.length > 0 && sum, ...[...this.places.values()].map(({ element }) => element));
+    const waits = client && el("div", { className: "fought-place client-place" }, this.pictureFor({ villagerId: client.villagerId }, false, () => el("span", {})), client.tag);
+    this.element = el("div", { className: "after-battle-view in-pictures", attrs: { "data-view": "pictures", "data-state": "ready" } }, finds.length + pay.length > 0 && sum, ...[...this.places.values()].map(({ element }) => element), waits);
     for (const { id, fate } of fought) if (fate) this.showFate(id, fate);
   }
 
@@ -51,8 +53,11 @@ class BandInPictures implements AfterBattleView {
     for (const { element } of this.places.values()) element.classList.remove("looked-at");
   }
 
-  bringLoot(landed: Landed): Promise<void> {
-    for (const spoil of this.loot.keys()) landed(spoil, 1);
+  bringLoot(told: LootTold): Promise<void> {
+    const { finds, pay, client } = this.haul;
+    if (client) told.answered();
+    for (const find of finds) told.thrownDown(find);
+    for (const { spoil, share } of [...pay, ...finds]) told.landed(spoil, share);
     return Promise.resolve();
   }
 
@@ -75,7 +80,11 @@ class BandInPictures implements AfterBattleView {
   }
 
   private pictureOf({ figure }: Fought, likeness: Likeness, down: boolean): HTMLElement {
+    return this.pictureFor(likeness, down, () => figureSvg(figure, STAND_IN_HEIGHT));
+  }
+
+  private pictureFor(likeness: Likeness, down: boolean, standIn: () => Element): HTMLElement {
     const { look, pictures } = this.setting;
-    return pictureSlot("fate-figure", (room) => pictures.fighter(look, likeness, down, room), () => figureSvg(figure, STAND_IN_HEIGHT));
+    return pictureSlot("fate-figure", (room) => pictures.fighter(look, likeness, down, room), standIn);
   }
 }

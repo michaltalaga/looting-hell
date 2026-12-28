@@ -3,7 +3,7 @@ import numpy as np
 
 import remains
 from forms import ball, limb, slab
-from part import Part, Prop, Stain, all_moved, along, lathe, moved, panel, pole, turned
+from part import Part, Prop, Stain, all_moved, along, larger, lathe, moved, panel, pole, turned
 from sculpted import sculpted
 from timber import band, beam, boards, lid, staves
 
@@ -92,7 +92,8 @@ def reliquary() -> Prop:
     parts.append(pole([(-wide / 2 - 0.03, 0, ridge), (wide / 2 + 0.03, 0, ridge)], [0.014, 0.014], "gilt", 6, seed=26))
     parts += [lathe([(0.010, 0.0), (0.012, 0.02), (0.022, 0.04), (0.012, 0.065), (0.0, 0.085)], "gilt", 7, (x * wide, 0, ridge), seed=27 + index) for index, x in enumerate((-0.5, 0.0, 0.5))]
     parts += [ball_of_glass((x, -deep / 2 - 0.012, eaves - 0.012), 40 + index) for index, x in enumerate((-0.14, 0.0, 0.14))]
-    return Prop(parts, 512, mud=0.08, moss=0.0, shade_reach=0.12)
+    # As wide as the hands of whoever carries it are apart (`pipeline/handling/loot.py`).
+    return Prop([larger(part, 1.17) for part in parts], 512, mud=0.08, moss=0.0, shade_reach=0.12)
 
 
 def ball_of_glass(at: tuple[float, float, float], seed: int) -> Part:

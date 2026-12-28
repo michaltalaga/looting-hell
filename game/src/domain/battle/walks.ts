@@ -3,26 +3,28 @@ import { isStanding } from "./battleState";
 import type { Walk } from "./ports/gridSpace";
 import type { TacticalKnowledge } from "./ports/tacticalRules";
 import type { Point } from "./point";
-import { isPrizeOn } from "./prize";
 import { seenBy } from "./sight";
 import { weaponsReaching } from "./strikes";
 import type { TacticalState } from "./tacticalState";
+import { takesUp, thingOn } from "./thingsLying";
 
 /**
  * Where a fighter can walk with these steps, as far as their side knows: the cells of others who stand are taken, or of those on
  * their way the ones they are bound for, and coming next to an enemy ends a walk (its zone of control). An enemy whom nobody of
  * the side sees changes nothing, so no way that is missing gives them away; whoever comes next to one stops there after all.
- * Coming to the prize ends a walk too, for those who are here for it; the others go round it.
+ * Coming to something that they take up ends a walk too; anybody else goes round it.
  */
 export function walksOf(battle: BattleState, fighter: BattleFighter, steps: number, { space, tactics }: Pick<TacticalKnowledge, "space" | "tactics">): readonly Walk[] {
   const seen = seenBy(battle, fighter.sideId, space, tactics);
   const friends = battle.fighters.filter((other) => other.id !== fighter.id && other.sideId === fighter.sideId && isStanding(other));
   const enemies = battle.fighters.filter((other) => seen.has(other.id));
-  const isTheirs = battle.prize?.sideId === fighter.sideId;
   const taken = [...friends.map(({ at, route }) => route.at(-1) ?? at), ...enemies.map(({ at }) => at)];
   return space.reachable(fighter.at, steps, {
-    occupied: (cell: Point) => taken.some((at) => space.sameCell(at, cell)) || (!isTheirs && isPrizeOn(battle, cell, space)),
-    stopsAt: (cell: Point) => enemies.some((enemy) => space.touches(enemy.at, cell)) || isPrizeOn(battle, cell, space),
+    occupied: (cell: Point) => {
+      const thing = thingOn(battle, cell, space);
+      return taken.some((at) => space.sameCell(at, cell)) || (thing !== null && !takesUp(battle, fighter, thing, tactics));
+    },
+    stopsAt: (cell: Point) => enemies.some((enemy) => space.touches(enemy.at, cell)) || thingOn(battle, cell, space) !== null,
   });
 }
 

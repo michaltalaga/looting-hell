@@ -1,13 +1,17 @@
 """What a grim prop is made of: rotten wood, cracked plaster, mossy stone, rust, thatch and bark, painted from each part's own place, so that grain runs along every plank and no two are alike."""
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
 
+import bpy
 import numpy as np
 
 import grim
 from noise import blotches, cloudy, pebbles, random_at, strands
 from paint import Coat, Spots, mix, rgb, rise
 
+PICTURES = Path(__file__).parent.parent / "sources" / "pictures"
 UPWARD = np.array((0, 0, 1), np.float32)
 STRIP = 0.62
 """How wide the strips are that a tent is sewn from, in metres."""
@@ -56,6 +60,7 @@ STRAW, STRAW_ROTTEN, STRAW_PALE = rgb("#806a42"), rgb("#3b2f20"), rgb("#ab9462")
 BARK, BARK_DEEP, BARK_PALE = rgb("#55483c"), rgb("#17110d"), rgb("#8b7c6a")
 SLATE, SLATE_DARK, SLATE_PALE = rgb("#4d4a51"), rgb("#232126"), rgb("#76717a")
 GILT, GILT_DARK = rgb("#c08a2e"), rgb("#4a2f10")
+SILVER, SILVER_DARK = rgb("#8b8982"), rgb("#2c2a27")
 PAGE, PAGE_DARK, INK, SEAL = rgb("#b9a479"), rgb("#6b5433"), rgb("#1f1610"), rgb("#6d120c")
 EMBER, EMBER_LOW = rgb("#ffb04a"), rgb("#d8420e")
 MEAT, MEAT_DARK, FAT = rgb("#7d2219"), rgb("#3a0d0a"), rgb("#c2a183")
@@ -265,6 +270,48 @@ def gilt(spots: Place) -> Coat:
     return Coat(mix(GILT, GILT_DARK, 0.85 * dull), 0.38 + 0.3 * dull, 0.35 * (1 - dull), 0.002 * blotches(spots.at, 0.02, 642))
 
 
+def brass(spots: Place) -> Coat:
+    """Brass that nobody polishes: brown in broad patches, yellow where hands take hold of it."""
+    dull = rise(cloudy(spots.at, 0.13, 645, 3), 0.30, 0.80)
+    return Coat(mix(rgb("#b98a3c"), rgb("#5b4119"), 0.75 * dull), 0.36 + 0.3 * dull, 0.32 * (1 - dull), 0.001 * blotches(spots.at, 0.02, 646))
+
+
+def church_silver(spots: Place) -> Coat:
+    """Church silver, black where nobody's thumb rubs it. Like all metal here it is painted more than it shines."""
+    tarnished = rise(cloudy(spots.at, 0.05, 651, 4), 0.42, 0.74)
+    return Coat(mix(SILVER, SILVER_DARK, 0.80 * tarnished), 0.34 + 0.3 * tarnished, 0.30 * (1 - tarnished), 0.001 * blotches(spots.at, 0.015, 652))
+
+
+def coins(spots: Place) -> Coat:
+    """A heap of coins seen from above: each its own edge, tone and shade under the next."""
+    inside, which = pebbles(spots.at * (1, 1, 0.6), spots.fine(0.046), 661)
+    lit = rise(inside, 0.06, 0.30)
+    colour = mix(GILT_DARK * 0.45, mix(GILT, rgb("#e0b04c"), which), lit) * (0.72 + 0.4 * which)[:, None]
+    return Coat(colour, 0.42, 0.25 * lit, 0.006 * lit)
+
+
+def picture_of(name: str, ground: np.ndarray) -> Callable[[Place], Coat]:
+    """A picture out of `pipeline/sources/pictures/`, laid over the face of a part whose grain runs up it; everywhere else on it is only its `ground`."""
+
+    def painted(spots: Place) -> Coat:
+        points = pixels_of(name)
+        rows, columns = points.shape[:2]
+        up, aside = (spots.own[:, axis] / (2 * spots.half[:, axis]) + 0.5 for axis in (0, 1))
+        colour = points[np.clip((up * rows).astype(int), 0, rows - 1), np.clip(((1 - aside) * columns).astype(int), 0, columns - 1)]
+        dirt = rise(cloudy(spots.at, 0.16, 671), 0.50, 0.85)
+        return Coat(np.where((spots.out[:, 2] > 0.5)[:, None], colour * (1 - 0.35 * dirt)[:, None], ground), 0.55, 0, 0.0006 * blotches(spots.at, 0.012, 672))
+
+    return painted
+
+
+@cache
+def pixels_of(name: str) -> np.ndarray:
+    """A picture's points, its lowest row first, as Blender gives them."""
+    picture = bpy.data.images.load(str(PICTURES / name))
+    columns, rows = picture.size
+    return np.array(picture.pixels[:], np.float32).reshape(rows, columns, -1)[..., :3]
+
+
 def parchment(spots: Place) -> Coat:
     """A prayer or a warrant: lines of ink, a red seal, brown edges."""
     own, half = spots.own, spots.half
@@ -451,7 +498,11 @@ SURFACES: dict[str, Callable[[Place], Coat]] = {
     "bark": bark,
     "iron": iron,
     "bronze": bronze,
+    "brass": brass,
     "gilt": gilt,
+    "church_silver": church_silver,
+    "coins": coins,
+    "burning_town": picture_of("burning-town.jpg", WOOD_DARK),
     "parchment": parchment,
     "lashing": lashing,
     "horn": horn,

@@ -92,6 +92,7 @@ describe("architecture", () => {
       "SimpleEventBus",
       "SeededRandom",
       "CloudGameLibrary",
+      "SurelySavedLibrary",
       "LibraryCampaignStore",
       "DomStrategicView",
       "LayoutBoardGenerator",

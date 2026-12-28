@@ -4,6 +4,7 @@ import type { BattleFighter, BattleFighterId, SideId } from "./battleState";
 import { facingMiddle, facingTo, findBattleFighter, replaceBattleFighter, wounded } from "./battleState";
 import { notStriking, turnedTo } from "./blow";
 import { watchOf } from "./noticing";
+import type { Find } from "./plunder";
 import type { Point } from "./point";
 import type { Prize } from "./prize";
 import type { Place, Stop, TacticalEvent, TacticalFact } from "./tacticalEvents";
@@ -54,6 +55,17 @@ export function applyTacticalEvent(state: TacticalState, event: TacticalFact): T
       return withPrize(state, { carrierId: null, at: event.at });
     case "prizeCarriedOut":
       return withPrize(state, { carriedOut: true });
+    case "findsSeen":
+      return withFinds(state, (find) => (event.findIds.includes(find.id) ? { ...find, isKnown: true } : find));
+    case "findTaken":
+      return withFinds(state, (find) => (find.id === event.findId ? { ...find, carrierId: event.fighterId, isKnown: true } : find));
+    case "findsDropped":
+      return withFinds(state, (find) => {
+        const lies = event.laid.find(({ findId }) => findId === find.id);
+        return lies ? { ...find, carrierId: null, at: lies.at } : find;
+      });
+    case "broughtHome":
+      return withFinds(event.withPrize ? withPrize(state, { isHome: true }) : state, (find) => (event.findIds.includes(find.id) ? { ...find, isHome: true } : find));
     case "swung":
       return swung(state, event.attackerId, event.defenderId);
     case "struck":
@@ -184,6 +196,11 @@ function over(state: TacticalState, winner: SideId | null): TacticalState {
 function withPrize(state: TacticalState, change: Partial<Prize>): TacticalState {
   const { prize } = state.battle;
   return prize ? { ...state, battle: { ...state.battle, prize: { ...prize, ...change } } } : state;
+}
+
+function withFinds(state: TacticalState, change: (find: Find) => Find): TacticalState {
+  const { plunder } = state.battle;
+  return plunder ? { ...state, battle: { ...state.battle, plunder: { ...plunder, finds: plunder.finds.map(change) } } } : state;
 }
 
 function withFighter(state: TacticalState, id: BattleFighterId, change: (fighter: BattleFighter) => BattleFighter): TacticalState {

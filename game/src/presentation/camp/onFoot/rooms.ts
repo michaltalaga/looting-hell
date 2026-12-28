@@ -1,3 +1,4 @@
+import { ARMS_FULL } from "../../battle/babylon/fighterClips";
 import type { Placed } from "../../battle/babylon/footwork";
 import { roomAt, sidesOf } from "../../battle/room/room";
 import type { Room } from "../../battle/room/room";
@@ -25,6 +26,9 @@ export interface Gait {
 
 /** How everybody goes about who carries nothing heavy. */
 export const STROLL: Gait = { stands: POSES.stand, walk: "walk", rounds: 1.2 };
+
+/** How everybody goes about with both arms round something. */
+export const LADEN: Gait = { stands: { clip: ARMS_FULL.idle, holds: true, loaded: true, raised: 0 }, walk: ARMS_FULL.walking, rounds: 1 };
 
 /** What somebody shows as they walk so. */
 export const walksWith = ({ stands, walk }: Gait): readonly Pose[] => Array.from({ length: STEPS }, (_, step) => ({ ...stands, at: 0, over: [{ clip: walk, at: step / STEPS, share: 1 }] }));

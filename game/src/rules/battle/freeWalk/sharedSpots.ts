@@ -1,7 +1,7 @@
+import { isAtStairs } from "../../../domain/battle/passages";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";
 import { metresBetween } from "../../../domain/battle/point";
-import { floorUnder } from "../../../domain/battle/storeys";
 
 /** The cells at a spot for this many to stand on, the nearest to it as one walks, so none behind a wall; none that is taken, nor any on stairs or right at their ends, where they would stand in everybody's way, but the one that was asked for. */
 export function cellsAt(space: GridSpace, to: Point, count: number, isTaken: (cell: Point) => boolean): readonly Point[] {
@@ -15,11 +15,6 @@ export function cellsAt(space: GridSpace, to: Point, count: number, isTaken: (ce
     const isAll = !round.some((walk) => walk.steps === steps);
     if (free.length >= count || isAll) return free.toSorted((one, other) => one.steps - other.steps || metres(one.to) - metres(other.to)).slice(0, count).map((walk) => walk.to);
   }
-}
-
-/** Whether a cell is on stairs or the one before or beyond them, where whoever stands is in everybody's way. */
-export function isAtStairs(space: GridSpace, cell: Point): boolean {
-  return [cell, ...space.neighbours(cell)].some((one) => floorUnder(one) === null);
 }
 
 /** How many cells round a spot are looked at first. */

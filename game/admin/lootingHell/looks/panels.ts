@@ -8,13 +8,14 @@ import { VersionSwitch } from "../../stage/versions.ts";
 import type { Version, Versions } from "../../stage/versions.ts";
 import { CAMP_MODELS } from "../campModels.ts";
 import { INJURIES_ID } from "../injuries.ts";
+import { LOOT_ID } from "../loot.ts";
 import { MODELS } from "../models.ts";
 import { FIGHTER_GRID } from "../fighters/fighterGrid.ts";
 import { VILLAGERS_ID } from "../villagers.ts";
 import { LINEUP_SECTION } from "../warbandTabs.ts";
 import { madeFigure, partFits } from "./look.ts";
 import type { PixelFigures } from "./pixelFigures.ts";
-import { bandScene, bodyScene, campScene, fighterScene, figureScene, injuryScene, modelScene, partScene, propScene, villagerScene } from "./scenes.ts";
+import { bandScene, bodyScene, campScene, fighterScene, figureScene, injuryScene, lootScene, modelScene, partScene, propScene, villagerScene } from "./scenes.ts";
 import type { Describe, Scene } from "./scenes.ts";
 
 /** How long the panel waits after an edit before it shows the change, so typing doesn't reload models at every key. */
@@ -37,6 +38,7 @@ export function lootingHellPanels(makeEngine: EngineFactory, load: ModelLoader, 
     panel(VILLAGERS_ID, villagerScene, { large: true, edits: { group: "figure" } }),
     panel("parts", partScene, { large: true }),
     panel("props", propScene),
+    panel(LOOT_ID, lootScene),
     panel(CAMP_MODELS.id, campScene),
     panel("bodies", bodyScene),
   ];

@@ -246,11 +246,11 @@ test("the same seed fights the same battle", async ({ page, openElsewhere }) => 
 test("the campaign survives a reload", async ({ page }) => {
   await (await building(page, "bell-of-alarms")).getByRole("button", { name: /Build/ }).click();
   const saved = page.waitForResponse(isSave);
-  await chooseMission(page, "Strip the burning chapel");
+  await chooseMission(page, "Silence the cantor");
   await saved;
   await page.reload();
   await expect(page.getByTestId("muster-screen")).toBeVisible();
-  await expect(page.getByTestId("muster-mission")).toContainText("Strip the burning chapel");
+  await expect(page.getByTestId("muster-mission")).toContainText("Silence the cantor");
   await expect(funds(page)).toHaveText("300");
   await page.getByRole("button", { name: "Back to camp" }).click();
   await expect(await building(page, "bell-of-alarms")).toContainText("Level 1 of 2");

@@ -24,26 +24,34 @@ describe("giving out places round a thing", () => {
   const comer = (id: string, x: number, room = SLIM) => ({ id, from: { x, z: 4 }, room });
 
   it("puts everybody as near as their own size lets them, looking at it, and in nobody else's place", () => {
-    const places = placesRound(gathered, [comer("slim", 0), comer("stout", -3, STOUT), comer("other", 3)]);
-    for (const { room } of places) {
+    const [places = [], ...later] = placesRound(gathered, [comer("slim", 0), comer("stout", -3, STOUT), comer("other", 3)]);
+    expect(later).toEqual([]);
+    expect(places).toHaveLength(3);
+    const placeOf = (id: string) => places.find((each) => each.id === id)!;
+    for (const { room, place } of places) {
       expect(between(room, CHEST)).toBeGreaterThan(0);
-      expect(between(room, CHEST)).toBeLessThan(0.15);
+      expect(Math.abs(Math.sin(((place.turn - turnToward(place, MIDDLE)) * Math.PI) / 180))).toBeLessThan(0.5);
     }
-    const [slim, stout, other] = places as [(typeof places)[0], (typeof places)[0], (typeof places)[0]];
-    expect(between(slim.room, stout.room)).toBeGreaterThan(0);
-    expect(between(slim.room, other.room)).toBeGreaterThan(0);
-    // Each comes to their own side of it.
-    expect(stout.place.x).toBeLessThan(0);
-    expect(other.place.x).toBeGreaterThan(0);
-    for (const { place } of places) expect(Math.abs(Math.sin(((place.turn - turnToward(place, MIDDLE)) * Math.PI) / 180))).toBeLessThan(0.5);
+    for (const [one, other] of [["slim", "stout"], ["slim", "other"], ["stout", "other"]] as const) expect(between(placeOf(one).room, placeOf(other).room)).toBeGreaterThan(0);
+    // Each comes to their own side of it, so that none crosses another's way.
+    expect(placeOf("stout").place.x).toBeLessThan(placeOf("slim").place.x);
+    expect(placeOf("slim").place.x).toBeLessThan(placeOf("other").place.x);
+    const [[alone] = []] = placesRound(gathered, [comer("alone", 0)]);
+    expect(between(alone!.room, CHEST)).toBeLessThan(0.15);
   });
 
-  it("gives a place out again once all are taken, but never one where somebody stands all the while, if there is another", () => {
+  it("has whoever finds no room there with the others come after them, and nobody where somebody is all the while, if there is another place", () => {
     const comers = Array.from({ length: 8 }, (_, index) => comer(`f${index}`, index - 4));
     const lying = { room: roomThere(SLIM, { x: 0, z: 1, turn: 0 }) };
-    const places = placesRound({ ...gathered, about: [lying, { of: "f0", room: roomThere(SLIM, { x: -1, z: 0.8, turn: 0 }) }] }, comers);
-    expect(new Set(places.map(({ id }) => id)).size).toBe(8);
-    for (const { room } of places) expect(between(room, lying.room)).toBeGreaterThan(0);
+    const waves = placesRound({ ...gathered, about: [lying, { of: "f0", room: roomThere(SLIM, { x: -1, z: 0.8, turn: 0 }) }] }, comers);
+    expect(waves.length).toBeGreaterThan(1);
+    expect(waves.flat().map(({ id }) => id).toSorted()).toEqual(comers.map(({ id }) => id));
+    for (const wave of waves) {
+      for (const [index, { room }] of wave.entries()) {
+        expect(between(room, lying.room)).toBeGreaterThan(0);
+        for (const other of wave.slice(index + 1)) expect(between(room, other.room)).toBeGreaterThan(0);
+      }
+    }
   });
 
   it("takes the first of several places that is free, or else the one that is the least in anything", () => {

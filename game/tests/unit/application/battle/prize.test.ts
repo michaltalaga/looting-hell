@@ -1,21 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { goalSign, wayOutFor } from "../../../../src/application/battle/tactics/goalSign";
-import { TacticalSession } from "../../../../src/application/battle/tactics/tacticalSession";
+import { goalSigns, wayOutFor } from "../../../../src/application/battle/tactics/goalSign";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
-import { findBattleFighter } from "../../../../src/domain/battle/battleState";
+import type { Find, Plunder } from "../../../../src/domain/battle/plunder";
+import { findsHome } from "../../../../src/domain/battle/plunder";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { Prize } from "../../../../src/domain/battle/prize";
-import type { TacticalSessionEvent } from "../../../../src/domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
-import { SimpleEventBus } from "../../../../src/infrastructure/events/simpleEventBus";
-import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { TacticalAi } from "../../../../src/rules/battle/tactics/tacticalAi";
-import { battleOf, boardOf, fighterOf, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
+import { boardOf, weaponOf } from "../../support/battleFixtures";
+import { battleOnFoot, LOOK } from "../../support/battleOnFoot";
 
-const FRAME = 0.05;
-/** Longer than any walk over this board takes, in seconds. */
-const LONG_ENOUGH = 60;
 /** Nobody's middle comes nearer than this to where the prize lies, in metres, but whoever takes it up. */
 const CLEAR = 0.55;
 const board = boardOf();
@@ -23,32 +18,15 @@ const space = new HexSpace(board);
 const cell = (x: number, z: number) => space.cellAt({ x, z }) as Point;
 const [HERE, BEYOND, FAR, OUT] = [cell(10, 10), cell(10, 14), cell(3, 18), cell(10, 1)];
 const PRIZE: Prize = { propId: "strongbox", name: "the strongbox", sideId: "south", at: HERE, carrierId: null, wayOut: [OUT, cell(8, 1)] };
+const NOBODY: ReadonlySet<string> = new Set();
 const MIGHTY = weaponOf("maul", 1, 9, 9, 9, 9);
+const painting = (carrierId: string): Find => ({ id: `of-${carrierId}`, lootId: "painting", amount: 1, name: "the painting", propId: "painting", bulk: "hands", worth: 120, at: FAR, carrierId, isKnown: true });
 const apart = (one: Point, other: Point) => Math.hypot(one.x - other.x, one.z - other.z);
 
-/** A battle for the prize between these: whoever is named with an `x` keeps watch over it, or fights for it. */
-function battle(places: Readonly<Record<string, Point>>, more: Partial<TacticalState> = {}, prize: Partial<Prize> = {}) {
-  const random = new SeededRandom(4);
-  const context = { ...tacticalContext(random, board), random };
-  const fighters = Object.entries(places).map(([id, at]) => fighterOf(id, id.startsWith("x") ? "north" : "south", { at, facing: { x: 0, z: 1 } }));
-  const guards = fighters.filter(({ sideId }) => sideId === "north").map(({ id }) => id);
-  const bus = new SimpleEventBus<TacticalSessionEvent>();
-  const heard: TacticalSessionEvent[] = [];
-  bus.subscribe((event) => heard.push(event));
-  const walking = more.phase === "fighting" ? {} : { phase: "walking" as const, round: 0, unaware: guards, sighted: guards };
-  const session = new TacticalSession(context, bus, tacticalOf(fighters, { battle: battleOf(fighters, { board, prize: { ...PRIZE, ...prize } }), watches: [guards], ...walking, ...more }));
-  const fighter = (id: string) => findBattleFighter(session.state.battle, id) as BattleFighter;
-  const until = (holds: () => boolean, look: () => void = () => undefined) => {
-    for (let passed = 0; passed < LONG_ENOUGH && !holds(); passed += FRAME) {
-      session.advance(FRAME);
-      look();
-    }
-    return holds();
-  };
-  const send = (to: Point, ...fighterIds: string[]) => session.dispatch({ type: "send", sideId: "south", fighterIds, to });
-  const carrier = () => session.state.battle.prize?.carrierId ?? null;
-  const told = (type: TacticalSessionEvent["type"]) => heard.filter((event) => event.type === type);
-  return { session, heard, fighter, until, send, carrier, told, arrived: (id: string) => () => fighter(id).route.length === 0 };
+/** A battle for the prize between these. */
+function battle(places: Readonly<Record<string, Point>>, more: Partial<TacticalState> = {}, prize: Partial<Prize> = {}, plunder?: Plunder) {
+  const field = battleOnFoot(places, { board, prize: { ...PRIZE, ...prize }, ...(plunder ? { plunder } : {}) }, more);
+  return { ...field, carrier: () => field.session.state.battle.prize?.carrierId ?? null };
 }
 
 describe("what the band has come for, while they walk about freely", () => {
@@ -81,7 +59,7 @@ describe("what the band has come for, while they walk about freely", () => {
       let seconds = 0;
       send(cell(14, 6), "a");
       until(arrived("a"), () => {
-        seconds += FRAME;
+        seconds += LOOK;
       });
       return seconds;
     };
@@ -102,25 +80,47 @@ describe("what the band has come for, while they walk about freely", () => {
     expect(told("prizeCarriedOut")).toEqual([{ type: "prizeCarriedOut", fighterId: "a" }]);
     expect(told("battleWon")).toHaveLength(1);
   });
+
+  it("is pointed to before the way out, which is shown as well once somebody carries anything there, and after it is taken only that", () => {
+    const signs = (prize: Partial<Prize>, finds: readonly Find[]) => goalSigns(battle({ a: cell(10, 6), x: FAR }, {}, prize, { sideId: "south", wayOut: [OUT], finds }).session.state, "south", NOBODY).map(({ at }) => at);
+    expect(signs({}, [])).toEqual([HERE]);
+    expect(signs({}, [painting("a")])).toEqual([HERE, OUT]);
+    expect(signs({ carrierId: "a", wayOut: [OUT] }, [])).toEqual([OUT]);
+  });
+
+  it("is got away with together with all that others carry out behind it, each of them on the way out and not beside it", () => {
+    const wayOut = space.cells.filter(({ z }) => Math.abs(z - OUT.z) < 0.1);
+    const to = wayOut[Math.floor(wayOut.length / 2)] as Point;
+    const { session, until, send, fighter } = battle({ near: cell(10, 6), free: cell(12, 6), prize: cell(8, 6), late: cell(14, 14), x: FAR }, {}, { carrierId: "prize", wayOut }, { sideId: "south", wayOut, finds: [painting("near"), painting("late")] });
+    send(to, "near", "free", "prize", "late");
+    expect(until(() => session.state.phase === "over")).toBe(true);
+    expect(fighter("prize").at).toEqual(to);
+    expect(findsHome(session.state.battle).map(({ id }) => id)).toEqual(["of-near", "of-late"]);
+  });
 });
 
 describe("what the band has come for, with nobody left to keep it from them", () => {
-  it("is still taken up by whoever comes to it, but carrying it out ends nothing, nor is anybody told to: the field is theirs until they finish", () => {
-    const { session, until, send, carrier, arrived, fighter, told } = battle({ a: cell(10, 6), x: FAR });
-    const { state } = session;
-    session["current"] = { ...state, battle: { ...state.battle, fighters: state.battle.fighters.map((one) => (one.id === "x" ? { ...one, activity: "down", woundsLeft: 0 } : one)) } };
-    expect(goalSign(state, "south")).not.toBeNull();
-    expect(goalSign(session.state, "south")).toBeNull();
+  it("is still taken up by whoever comes to it, and pointed to until then, but carrying it out ends nothing, nor is anybody told to: the field is theirs until they finish", () => {
+    const { session, until, send, carrier, arrived, fighter, told, fell } = battle({ a: cell(10, 6), x: FAR });
+    fell("x");
+    expect(goalSigns(session.state, "south", NOBODY)).toMatchObject([{ at: HERE }]);
     send(HERE, "a");
     expect(until(() => carrier() === "a")).toBe(true);
     send(OUT, "a");
     expect(until(arrived("a"))).toBe(true);
     until(() => false);
     expect(fighter("a").at).toEqual(OUT);
-    expect([goalSign(session.state, "south"), wayOutFor(session.state, "south")]).toEqual([null, []]);
+    expect([goalSigns(session.state, "south", NOBODY), wayOutFor(session.state, "south")]).toEqual([[], []]);
     expect([session.state.phase, told("prizeCarriedOut"), told("battleWon")]).toEqual(["walking", [], []]);
     session.dispatch({ type: "finish", sideId: "south" });
     expect(session.state.battle.winner).toBe("south");
+    expect(session.state.battle.prize?.isHome).toBe(true);
+  });
+
+  it("stays there where they finish without it", () => {
+    const { session } = battle({ a: cell(10, 6) });
+    session.dispatch({ type: "finish", sideId: "south" });
+    expect([session.state.battle.winner, session.state.battle.prize?.isHome ?? false]).toEqual(["south", false]);
   });
 });
 

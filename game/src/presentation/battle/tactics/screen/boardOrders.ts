@@ -98,12 +98,13 @@ export class BoardOrders implements BoardInput {
     return mouse && this.pointingAt(mouse.x, mouse.y);
   }
 
-  /** Whoever points at a fighter of the board picks it, with Shift beside those picked already; at a door that, at the sign what it is over, and anywhere else on the board the spot there. */
+  /** Whoever points at a fighter of the board picks it, with Shift beside those picked already; at a door that, at a sign what it is over, and anywhere else on the board the spot there. */
   private pointingAt(x: number, y: number, add = false): BoardIntent | null {
     const { viewport } = this.from;
     const battle = this.from.battle();
-    const goal = battle?.goalSign;
-    if (goal && viewport.isOnSign(x, y)) return { type: "pointAtCell", at: goal.at };
+    const sign = viewport.signAt(x, y);
+    const signed = sign === null ? undefined : battle?.signs.find(({ id }) => id === sign);
+    if (signed) return signed.on;
     const picked = battle && viewport.stage.pick(x, y, viewport.width, viewport.height, battle.shown.fighters);
     if (!picked) return null;
     if ("fighterId" in picked) return { type: "pointAtFighter", fighterId: picked.fighterId, add };

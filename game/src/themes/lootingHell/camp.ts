@@ -12,7 +12,7 @@ export const ROADSIDE = roadside;
 export const CAMP_BUILDINGS = campBuildings;
 /** Who looks after the cemetery, which every camp has. */
 export const CEMETERY_LIFE = cemetery;
-/** The model of each relic a band brings home, by the loot's id (`pipeline/camp/shapes.py`). Coin has none: it falls as coins. */
+/** The model of each relic that is only ever paid out, by the loot's id (`pipeline/camp/shapes.py`): what is found in battles is brought home as the prop it lies there as. Coin has none: it falls as coins. */
 export const LOOT_MODELS: Readonly<Record<string, string>> = { "toe-of-st-servatius": "toe-reliquary", "gilded-lead-cloak": "lead-cloak", "devils-ledger-page": "ledger-page" };
 /** What may lie on an anvil while somebody beats it, by its model (`pipeline/camp/anvil_work.py`), and what each is: glowing where there is a fire, cold where there is none. */
 export const ANVIL_WORK = {

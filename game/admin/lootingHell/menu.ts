@@ -2,6 +2,7 @@ import { idOf } from "../editor/json.ts";
 import type { MenuEntry } from "../editor/menu.ts";
 import { CAMP_KINDS, CAMP_MODELS } from "./campModels.ts";
 import { INJURIES_ID } from "./injuries.ts";
+import { LOOT_ID } from "./loot.ts";
 import { MODELS } from "./models.ts";
 import { SOUND_KINDS, SOUNDS } from "./sounds/sounds.ts";
 import { isInFullQuality, PROP_KINDS } from "./terrain/props.ts";
@@ -15,7 +16,7 @@ const NOT_YET = "Not in full quality yet";
 
 /**
  * The editor's menu: the warbands, with what is made for all of them in bulk and who else lives in their camps; the items their fighters
- * carry and what they can do; and the assets the game is built from, those seen most first, each thing
+ * carry, what they can do and what they bring home; and the assets the game is built from, those seen most first, each thing
  * once, those in full quality before the rest. A new kind of content gets its line here; until it has one,
  * the editor lists it at the end.
  */
@@ -37,6 +38,7 @@ export const MENU: readonly MenuEntry[] = [
       { kind: "records", collection: "equipment", label: "Weapons", itemLabel: "weapon", only: { key: "weapon", has: true } },
       { kind: "records", collection: "equipment", label: "Gear", itemLabel: "piece of gear", only: { key: "weapon", has: false } },
       { kind: "records", collection: "abilities" },
+      { kind: "records", collection: LOOT_ID },
     ],
   },
   {

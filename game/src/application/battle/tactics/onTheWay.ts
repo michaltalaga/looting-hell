@@ -1,6 +1,7 @@
 import { applyTacticalEvents } from "../../../domain/battle/applyTacticalEvent";
 import type { BattleFighter, BattleState } from "../../../domain/battle/battleState";
 import { facingTo, findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
+import { withHandsFree } from "../../../domain/battle/plunder";
 import type { Point } from "../../../domain/battle/point";
 import { isSameSpot } from "../../../domain/battle/point";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
@@ -53,10 +54,10 @@ export function walkedOut(state: TacticalState, context: TacticalContext): Tacti
   return { state: applyTacticalEvents(state, events), events };
 }
 
-/** Whether the fighter acting has walked and can do nothing more: no steps left, and nobody within reach from where they stand. */
+/** Whether the fighter acting has walked and can do nothing more: no steps left, and nobody within reach from where they stand, nor would there be if they put down what is in both their hands. */
 export function isUsedUp(state: TacticalState, context: TacticalContext): boolean {
   const { activation, battle } = state;
   const fighter = activation && findBattleFighter(battle, activation.fighterId);
   if (!fighter || activation.struck || activation.walked === 0 || activation.walked < context.tactics.steps(fighter, battle)) return false;
-  return enemiesWithinReach(state, fighter, context).length === 0;
+  return enemiesWithinReach({ ...state, battle: withHandsFree(battle) }, fighter, context).length === 0;
 }

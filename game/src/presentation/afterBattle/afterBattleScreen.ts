@@ -10,7 +10,9 @@ import "./afterBattle.css";
 import type { AfterBattleListener } from "./afterBattleMoments";
 import type { AfterBattleView, AfterBattleViewMaker } from "./afterBattleView";
 import { bandInPictures } from "./bandInPictures";
+import { ClientTag } from "./clientTag";
 import type { FateTag } from "./fighterTag";
+import { haulOf } from "./haulOf";
 import { Heart } from "./heart";
 import { OutcomeSheet } from "./outcomeSheet";
 import { PickedCard } from "./pickedCard";
@@ -33,7 +35,7 @@ const CROWD = 10;
 
 /**
  * How far the telling is: everybody still on their way out of the dark, whose fate to learn being up to the player,
- * waiting for one, looking at one just learnt, the loot being put into the chest, what everybody learnt being seen, or
+ * waiting for one, looking at one just learnt, the loot being paid for, what everybody learnt being seen, or
  * all of it known.
  */
 type Phase = "opening" | "choosing" | "awaiting" | "learnt" | "looting" | "learning" | "known";
@@ -48,7 +50,7 @@ export interface AfterBattleParts {
 
 /**
  * All that is told after a battle, on the field itself: everybody who fought, the fallen on the ground, and nobody's
- * fate told until the player asks for it, one fighter at a time; then the loot, what everybody learnt and who rose a
+ * fate told until the player asks for it, one fighter at a time; then what the mission pays and the loot fetches, what everybody learnt and who rose a
  * level. The rules have long decided all of it; only the telling is here.
  */
 export class AfterBattleScreen {
@@ -65,6 +67,7 @@ export class AfterBattleScreen {
   private readonly corners = el("div");
   private readonly fighters: WhoFought;
   private readonly takings: Takings;
+  private readonly client: ClientTag | null;
   private readonly onward: HTMLButtonElement;
   private readonly card: PickedCard;
   private readonly waits = new Waits();
@@ -87,6 +90,7 @@ export class AfterBattleScreen {
     this.emit = emit;
     this.fighters = new WhoFought(model, (fighterId) => this.click(fighterId));
     this.takings = new Takings(model);
+    this.client = model.client && new ClientTag(model.client);
     this.onward = actionButton(model.continue, emit, "onward");
     this.onward.append(icon(ARROW_ICON, 18));
     this.sheet = new OutcomeSheet(model, parts.quests);
@@ -103,7 +107,7 @@ export class AfterBattleScreen {
       this.card.element,
       this.corners,
     );
-    this.closesCard();
+    this.card.closesOn(this.stage, this.element);
     this.hurry();
     this.turnTo("opening");
     this.show();
@@ -142,7 +146,7 @@ export class AfterBattleScreen {
   }
 
   private shown(make: AfterBattleViewMaker): void {
-    const view = make(this.setting, this.fighters.shown, { loot: this.model.loot, sum: this.takings.element }, { room: this.room, sheet: this.sheet.element });
+    const view = make(this.setting, this.fighters.shown, haulOf(this.model, this.takings.element, this.client), { room: this.room, sheet: this.sheet.element });
     this.view = view;
     this.hurry();
     this.stage.replaceChildren(view.element);
@@ -182,16 +186,6 @@ export class AfterBattleScreen {
     const fallen = this.fighters.unknown.find((each) => each.fighterId === fighterId);
     if (this.phase === "known") this.card.pick(fighterId);
     else if (fallen) void this.ask(fallen);
-  }
-
-  /** A click beside everybody puts the open card away, as Escape does. */
-  private closesCard(): void {
-    this.stage.addEventListener("click", ({ target }) => {
-      if (!(target instanceof Element && target.closest(".covering, [data-fighter]"))) this.card.close();
-    });
-    this.element.addEventListener("keydown", ({ key }) => {
-      if (key === "Escape") this.card.close();
-    });
   }
 
   /** The player asked what became of somebody: a comrade goes to see, and it befalls them before it is put into words. */
@@ -236,10 +230,18 @@ export class AfterBattleScreen {
     if (tag.element === document.activeElement) this.fighters.tagOf(next.fighterId)?.element.focus({ preventScroll: true });
   }
 
-  /** The loot goes into the chest, what everybody learnt is seen, and whoever rises a level does. */
+  /** Whoever had the mission done pays, what was carried out is sold, what everybody learnt is seen, and whoever rises a level does. */
   private async tellWhatTheyGot(view: AfterBattleView): Promise<void> {
     this.turnTo("looting");
-    await this.unlessOver(view.bringLoot((spoil, share) => this.land(spoil, share)));
+    await this.unlessOver(view.bringLoot({
+      answered: () => {
+        if (!this.isOver) this.client?.answer();
+      },
+      thrownDown: ({ inArms }) => {
+        if (!this.isOver) this.parts.announce({ type: "findThrownDown", isLarge: inArms });
+      },
+      landed: (spoil, share) => this.land(spoil, share),
+    }));
     this.takings.countAll();
     const learnt = this.fighters.veterans.filter(({ growth }) => growth !== null);
     if (learnt.length > 0) {
@@ -269,6 +271,7 @@ export class AfterBattleScreen {
     const { view } = this;
     if (!view || this.isOver) return;
     for (const { fighterId } of this.fighters.unknown) this.tell(fighterId);
+    this.client?.answer();
     this.takings.countAll();
     this.fighters.tellWhatTheyLearnt();
     this.fighters.lookAway();

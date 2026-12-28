@@ -121,8 +121,12 @@
   text-wrap: balance;
 }
 .quest-tale,
+.quest-client,
 .quest-guards {
   text-wrap: balance;
+}
+.quest-client {
+  text-align: center;
 }
 .quest-guards {
   display: flex;

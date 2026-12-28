@@ -1,0 +1,122 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { Matrix, NullEngine, Scene, Vector3 } from "@babylonjs/core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
+import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
+import { bodyPointsOf } from "../../../src/presentation/battle/babylon/bodyPoints";
+import { CrowdModels } from "../../../src/presentation/battle/babylon/crowdModels";
+import { ARMS_FULL, PLAYED, RATES } from "../../../src/presentation/battle/babylon/fighterClips";
+import type { InHand } from "../../../src/presentation/battle/babylon/heldModels";
+import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
+import { boxOf, inThrees } from "../../../src/presentation/battle/babylon/onBody/corners";
+import { ARMS } from "../../../src/presentation/battle/babylon/onBody/standing";
+import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
+import { hugging } from "../../../src/presentation/battle/fighterFigure";
+import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+
+const PUBLIC = join(import.meta.dirname, "../../../public");
+/** Whatever loot takes both hands. */
+const LARGE = [...new Set(LOOTING_HELL.loot.flatMap(({ carried }) => (carried?.bulk === "hands" ? [carried.prop] : [])))];
+/** Everybody whom a player may send. */
+const FIGHTERS = LOOTING_HELL.warbandTypes.flatMap(({ recruits }) => recruits.flatMap(({ figure }) => figure ?? []));
+const LOOKS = ["smooth", "pixel"] as const;
+/** The rows of a move are looked at this far apart. */
+const EVERY = 8;
+/** A hand's middle is no further than this from the side it holds, in metres. */
+const NEAR = 0.09;
+/** Of a painting's thickness, how much a body may press into it as they are struck, in metres. */
+const PRESSED = 0.02;
+/** A weapon on the back is this near to it, and one more lies over it, in metres. */
+const [CLOSE, OVER_ANOTHER] = [0.08, 0.05];
+
+let engine: NullEngine;
+let scene: Scene;
+let models: CrowdModels;
+
+beforeAll(() => {
+  engine = new NullEngine();
+  scene = new Scene(engine);
+  const library = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
+  models = new CrowdModels(scene, library, { body: () => {}, held: () => {} }, { played: PLAYED, rates: RATES });
+});
+afterAll(() => {
+  scene.dispose();
+  engine.dispose();
+});
+
+const cornersOf = ({ model, placed }: InHand) => model.corners.map((corner) => Vector3.TransformCoordinates(corner, placed));
+const fleshOf = (body: BakedBody, { show }: FighterFigure, row: number) => inThrees(bodyPointsOf(body, show, ARMS).as(body.rows.read(row)));
+const socketOf = (body: BakedBody, name: string, row: number) => Matrix.FromArray(body.sockets.get(name)!, row * 16).getTranslation();
+
+/** How far ahead a thing's front is at each height, as made: straight from its foot to its top, so that one leaning back is one too. */
+function frontOf(corners: readonly Vector3[]): (y: number) => number {
+  const { min, max } = boxOf(corners);
+  const quarter = (max.y - min.y) / 4;
+  const foremost = (of: readonly Vector3[]) => of.reduce((most, corner) => (corner.z > most.z ? corner : most));
+  const [low, high] = [foremost(corners.filter(({ y }) => y <= min.y + quarter)), foremost(corners.filter(({ y }) => y >= max.y - quarter))];
+  return (y) => low.z + ((high.z - low.z) * (y - low.y)) / (high.y - low.y);
+}
+
+/** The smallest distance from any of these spots to something held, taken for the box round it as it is made. */
+function gapTo({ model, placed }: InHand, spots: readonly Vector3[]): number {
+  const [{ min, max }, toOwn, size] = [boxOf(model.corners), Matrix.Invert(placed), Vector3.TransformNormal(Vector3.Up(), placed).length()];
+  return size * spots.reduce((least, spot) => {
+    const own = Vector3.TransformCoordinates(spot, toOwn);
+    return Math.min(least, Vector3.Distance(own, Vector3.Clamp(own, min, max)));
+  }, Infinity);
+}
+
+/** Every so many rows of everything somebody does with their arms full. */
+function* rowsOf(body: BakedBody): Iterable<{ readonly clip: string; readonly row: number }> {
+  for (const clip of Object.values(ARMS_FULL)) {
+    const { start, end } = body.clips.get(clip)!;
+    for (let row = start; row <= end; row += EVERY) yield { clip, row };
+  }
+}
+
+/** The furthest something is from where it should be, and when. */
+class Worst {
+  by = 0;
+  at = "";
+
+  look(by: number, at: string): void {
+    if (by > this.by) [this.by, this.at] = [by, at];
+  }
+}
+
+describe.each(LOOKS)("whoever carries something large, in the look %s", (look) => {
+  it.each(FIGHTERS)("has both hands at its sides and it before them, and what they held on their back: %s", async (id) => {
+    const [offIts, through, inGround, hovers] = [new Worst(), new Worst(), new Worst(), new Worst()];
+    for (const prop of LARGE) {
+      const figure = hugging(TRIAL_FIGURES[look](id)!, `models/props/${prop}.glb`);
+      models.askFor(figure);
+      await models.settled();
+      const body = models.body(figure)!;
+      for (const { clip, row } of rowsOf(body)) {
+        const at = `${prop}, ${clip}, row ${row}`;
+        const inHand = models.inHand(figure, body, row, Matrix.Identity());
+        const thing = inHand.find(({ part }) => part.fitted === "hugged")!;
+        // As it is made, seen from its own middle.
+        const [own, front, toOwn] = [boxOf(thing.model.corners), frontOf(thing.model.corners), Matrix.Invert(thing.placed)];
+        for (const [hand, side] of [["socket_hand_r", own.min.x], ["socket_hand_l", own.max.x]] as const) {
+          const { x, y, z } = Vector3.TransformCoordinates(socketOf(body, hand, row), toOwn);
+          offIts.look(Math.max(Math.abs(x - side), own.min.y - y, y - own.max.y, own.min.z - z, z - own.max.z), at);
+        }
+        const flesh = fleshOf(body, figure, row);
+        for (const spot of flesh) {
+          const { x, y, z } = Vector3.TransformCoordinates(spot, toOwn);
+          if (x > own.min.x && x < own.max.x && y > own.min.y && y < own.max.y) through.look(z - front(y), at);
+        }
+        for (const [index, weapon] of inHand.filter(({ part }) => part.fitted === "slung").entries()) {
+          inGround.look(-boxOf(cornersOf(weapon)).min.y, `${at}, ${weapon.part.model}`);
+          hovers.look(gapTo(weapon, flesh) - index * OVER_ANOTHER, `${at}, ${weapon.part.model}`);
+        }
+      }
+    }
+    expect(offIts.by, `a hand off its side: ${offIts.at}`).toBeLessThan(NEAR);
+    expect(through.by, `the body through its front: ${through.at}`).toBeLessThan(PRESSED);
+    expect(inGround.by, `what is on the back in the ground: ${inGround.at}`).toBe(0);
+    expect(hovers.by, `what is on the back off it: ${hovers.at}`).toBeLessThan(CLOSE);
+  });
+});

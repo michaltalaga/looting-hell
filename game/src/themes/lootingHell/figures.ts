@@ -23,5 +23,12 @@ const filedUnder = ({ id, body }: FigureRecord): string => (isCreature(body.buil
 const READY = import.meta.glob<FigureRecord>("./content/figures/*.json", { eager: true, import: "default" });
 const FIGHTERS = [madMegsMob, landsknechts].flatMap(({ recruits }) => recruits.map(({ figure }) => figure));
 
+/** The bodies whose bones the others stand on, and so those that moves are made for: a skeleton's are a man's. */
+const BONES_OF: Readonly<Record<string, Bones>> = { woman: "woman", man: "man", skeleton: "man" };
+export type Bones = "woman" | "man";
+
 /** Which of the wardrobe's bodies each dressed figure stands on, by its id: the fighter types', the villagers', and those put together ready for foes. */
 export const FIGURE_BUILDS: ReadonlyMap<string, string> = new Map([...FIGHTERS, ...VILLAGER_FIGURES, ...Object.values(READY)].map(({ id, body }) => [id, body.build]));
+
+/** Whose bones a dressed figure stands on, by its id; null for one that isn't dressed, such as a creature. */
+export const bonesOf = (figureId: string): Bones | null => BONES_OF[FIGURE_BUILDS.get(figureId) ?? ""] ?? null;

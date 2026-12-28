@@ -1,0 +1,16 @@
+{
+  "id": "brass-candlestick",
+  "name": "Brass candlestick",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_candlestick",
+  "size": {
+    "width": 0.22,
+    "depth": 0.22,
+    "height": 0.42
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null,
+  "hasFront": true
+}

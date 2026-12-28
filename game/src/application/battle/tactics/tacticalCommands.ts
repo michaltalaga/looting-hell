@@ -8,18 +8,23 @@ import { passesClear } from "../../../domain/battle/passing";
 import type { FreeWalk } from "../../../domain/battle/ports/freeWalk";
 import type { GuardDuty } from "../../../domain/battle/ports/guardDuty";
 import type { Playback } from "../../../domain/battle/ports/playback";
+import { inBothHands, lyingFinds } from "../../../domain/battle/plunder";
 import type { TacticalKnowledge } from "../../../domain/battle/ports/tacticalRules";
 import type { Point } from "../../../domain/battle/point";
-import { metresBetween } from "../../../domain/battle/point";
+import { isSameSpot, metresBetween } from "../../../domain/battle/point";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalFact, Way } from "../../../domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { DoorErrand, TacticalState } from "../../../domain/battle/tacticalState";
 import { isInFight } from "../../../domain/battle/tacticalState";
+import { hasDoneItsJob } from "../../../domain/battle/quarry";
 import { bestStrike, weaponsReaching } from "../../../domain/battle/strikes";
+import { takesUp } from "../../../domain/battle/thingsLying";
 import { walksOf } from "../../../domain/battle/walks";
 import type { RandomSource } from "../../../domain/ports/randomSource";
+import { lettingGoOf } from "./lettingGo";
 import { landBlow } from "./landBlow";
+import { loadingUp } from "./loadingUp";
 import { settingOut } from "./settingOut";
 import { striking } from "./striking";
 import { afterActivation } from "./turns";
@@ -54,6 +59,10 @@ export function handleTacticalCommand(state: TacticalState, command: TacticalCom
       return attack(state, command, context);
     case "useDoor":
       return useDoor(state, command, context);
+    case "takeUp":
+      return takeUp(state, command, context);
+    case "putDown":
+      return putDown(state, command, context);
     case "activate":
       return activate(state, command, context);
     case "walk":
@@ -65,9 +74,9 @@ export function handleTacticalCommand(state: TacticalState, command: TacticalCom
     case "retreat":
       return retreat(state, command, context);
     case "finish":
-      return finish(state, command);
+      return finish(state, command, context);
     case "endAs":
-      return endAs(state, command);
+      return endAs(state, command, context);
   }
 }
 
@@ -85,6 +94,7 @@ function attack(state: TacticalState, { sideId, fighterIds, targetId }: Extract<
   if (!target) return refused({ code: "unknownFighter", fighterId: targetId });
   if (target.sideId === sideId) return refused({ code: "notAnEnemy", fighterId: targetId });
   if (!isStanding(target)) return refused({ code: "fighterDown", fighterId: targetId });
+  if (fighterIds.every((id) => inBothHands(state.battle, { id }))) return refused({ code: "handsFull", fighterId: fighterIds[0] as string });
   const reaches = (fighter: BattleFighter, at: Point) => weaponsReaching(state, { ...fighter, at }, target, context).length > 0;
   return setOut(state, context.walk.waysWhere(state.battle, fighterIds, reaches), targetId);
 }
@@ -109,6 +119,31 @@ function turnDoor(state: TacticalState, sideId: SideId, door: Door, context: Tac
   if (!isAtDoor(door, acting.fighter.at, context.space)) return refused({ code: "notAtDoor" });
   if (isDoorOpen(state.battle, door) && !isDoorwayFree(door, state.battle)) return refused({ code: "doorwayTaken" });
   return accepted(state, turning(door, acting.fighter, state.battle));
+}
+
+/** Whoever of these is nearest to something worth taking goes there for it, of those with room for it; one already on the way to another only where nobody else can. */
+function takeUp(state: TacticalState, { sideId, fighterIds, findId }: Extract<TacticalCommand, { type: "takeUp" }>, { walk, tactics }: TacticalContext): TacticalOutcome {
+  const problem = walkingProblem(state, sideId, fighterIds);
+  if (problem) return refused(problem);
+  const { battle } = state;
+  const find = lyingFinds(battle).find(({ id }) => id === findId);
+  if (!find) return refused({ code: "unknownFind", findId });
+  const able = battle.fighters.filter((fighter) => fighterIds.includes(fighter.id) && takesUp(battle, fighter, { find }, tactics));
+  if (able.length === 0) return refused({ code: "noRoom" });
+  const isBusy = ({ route }: BattleFighter) => lyingFinds(battle).some((other) => other !== find && isSameSpot(other.at, route.at(-1) ?? find.at));
+  const metres = (fighter: BattleFighter) => metresBetween(find.at, fighter.at);
+  const [nearest] = able.toSorted((one, other) => Number(isBusy(one)) - Number(isBusy(other)) || metres(one) - metres(other));
+  return setOut(state, nearest ? walk.waysTo(battle, [nearest.id], find.at) : [], null);
+}
+
+/** What is in both hands of one of a side comes to lie beside them: while it walks about freely anybody's, in a fight that of the one acting, and it costs them nothing. */
+function putDown(state: TacticalState, { sideId, fighterId }: Extract<TacticalCommand, { type: "putDown" }>, context: TacticalContext): TacticalOutcome {
+  const acting = state.phase === "fighting" ? actingFighter(state, sideId, fighterId, context) : null;
+  const problem = acting ? (acting.ok ? null : acting.refusal) : walkingProblem(state, sideId, [fighterId]);
+  if (problem) return refused(problem);
+  const fighter = findBattleFighter(state.battle, fighterId) as BattleFighter;
+  const held = inBothHands(state.battle, fighter);
+  return held ? accepted(state, ...lettingGoOf(state, fighter, [held], false, context)) : refused({ code: "handsFree", fighterId });
 }
 
 /** Those who have a way are on it now; the others stay where they are. */
@@ -171,6 +206,7 @@ function strike(state: TacticalState, command: Extract<TacticalCommand, { type: 
   if (!target) return refused({ code: "unknownFighter", fighterId: command.targetId });
   if (target.sideId === fighter.sideId) return refused({ code: "notAnEnemy", fighterId: target.id });
   if (!isStanding(target)) return refused({ code: "fighterDown", fighterId: target.id });
+  if (inBothHands(state.battle, fighter)) return refused({ code: "handsFull", fighterId: fighter.id });
   const odds = bestStrike(state, fighter, target, walked, context);
   if (!odds) return refused({ code: "tooFar" });
   return underWay(striking(fighter, target, odds.weapon, state, context.playback), state, { type: "swung", attackerId: fighter.id, defenderId: target.id, weaponId: odds.weapon.id });
@@ -195,15 +231,18 @@ function retreat(before: TacticalState, command: Extract<TacticalCommand, { type
   return { ...left, events: [...events, ...left.events] };
 }
 
-/** The side that has the field to itself is done there, and has won. */
-function finish(state: TacticalState, { sideId }: Extract<TacticalCommand, { type: "finish" }>): TacticalOutcome {
-  if (state.phase !== "walking") return refused({ code: "wrongPhase" });
-  if (lastSideStanding(state.battle) !== sideId) return refused({ code: "enemyStanding" });
-  return accepted(state, { type: "battleWon", sideId });
+/** The side that has the field to itself, or has killed the one it came for, is done there, and has won. In a fight a blow already swung lands first. */
+function finish(before: TacticalState, { sideId }: Extract<TacticalCommand, { type: "finish" }>, context: TacticalContext): TacticalOutcome {
+  if (before.phase === "over") return refused({ code: "wrongPhase" });
+  if (!hasDoneItsJob(before.battle, sideId)) return refused({ code: "enemyStanding" });
+  const { state, events } = landBlow(before, context, Infinity);
+  if (state.phase === "over") return { ok: true, state, events };
+  const done = accepted(state, { type: "battleWon", sideId });
+  return { ...done, events: [...events, ...done.events] };
 }
 
-/** Ends the battle the way it is wanted, whatever was going on, a blow on its way included: the losing side leaves the field if any of it still stands. */
-function endAs(state: TacticalState, { winnerId, fallen }: Extract<TacticalCommand, { type: "endAs" }>): TacticalOutcome {
+/** Ends the battle the way it is wanted, whatever was going on, a blow on its way included: the losing side leaves the field if any of it still stands, and the winners have on them all they could have taken. */
+function endAs(state: TacticalState, { winnerId, fallen }: Extract<TacticalCommand, { type: "endAs" }>, context: TacticalContext): TacticalOutcome {
   if (state.phase === "over") return refused({ code: "wrongPhase" });
   const { sides, fighters } = state.battle;
   if (!sides.some((side) => side.id === winnerId)) return refused({ code: "unknownSide", sideId: winnerId });
@@ -212,10 +251,12 @@ function endAs(state: TacticalState, { winnerId, fallen }: Extract<TacticalComma
   const falling = Object.keys(fallen).filter((fighterId) => fighters.some((fighter) => fighter.id === fighterId && isStanding(fighter)));
   const leaving = fighters.find((fighter) => fighter.sideId !== winnerId && isStanding(fighter) && !falling.includes(fighter.id));
   const injuries = Object.fromEntries(Object.entries(fallen).filter((settled): settled is [string, string] => settled[1] !== null));
+  const fell: readonly TacticalFact[] = [{ type: "endedByHand", injuries }, ...falling.map((fighterId) => ({ type: "fighterDown", fighterId, by: null }) as const)];
+  const laden = loadingUp(applyTacticalEvents(state, fell), winnerId, context);
   return accepted(
     state,
-    { type: "endedByHand", injuries },
-    ...falling.map((fighterId) => ({ type: "fighterDown", fighterId, by: null }) as const),
+    ...fell,
+    ...laden.events,
     ...(leaving ? [{ type: "retreated", sideId: leaving.sideId } as const] : []),
     { type: "battleWon", sideId: winnerId },
   );

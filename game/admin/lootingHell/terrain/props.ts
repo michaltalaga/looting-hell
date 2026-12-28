@@ -5,6 +5,7 @@ import { idOf, textOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
 import { optionsOf } from "../../editor/schema.ts";
 import type { Collection, Field, Option } from "../../editor/schema.ts";
+import { HOUSEHOLD } from "../loot.ts";
 import { BLANK_SOURCE, PICTURE_DRAFTS, sourceFields, sourceOf } from "../sources/modelSource.ts";
 import { isGrim } from "./grimShapes.ts";
 import { PROP_SHAPES } from "./propShapes.ts";
@@ -173,6 +174,7 @@ export const PROPS: Collection = {
       FIRES,
       LIQUIDS,
       HOUSE,
+      HOUSEHOLD,
       { kind: "ref", key: "lineStart", label: "In a line, begins with", collection: "props", none: "Nothing else", advanced: true },
       { kind: "boolean", key: "hasFront", label: "Has a front (faces the player)", advanced: true },
       { kind: "boolean", key: "grimInPixels", label: "In pixel art, its full-quality model where all is grim", advanced: true },

@@ -131,9 +131,22 @@
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
-/* What to do stands between the band and the button in the corner, in as many lines as that takes. */
+/* How much of the foot the button in the corner takes, and two of them, as where there is something to put down. */
+.tactics {
+  --corner-buttons: 290px;
+}
+.tactics:has(.ways-right > :nth-child(2)) {
+  --corner-buttons: 440px;
+}
+.tactics:has(.ways-right > .button-onward:nth-child(2)) {
+  --corner-buttons: 535px;
+}
+/* What to do stands beside that, in the middle as far as there is room, in as many lines as it takes. */
 .tactics .battle-hint-slot {
-  width: calc(100% - 580px);
+  --beside: max(var(--corner-buttons), var(--details-room));
+  left: max(28px, min(var(--beside), 100% - var(--beside) - 640px));
+  right: var(--beside);
+  transform: none;
   /* The board is clicked beside the words, and under them. */
   pointer-events: none;
 }
@@ -237,8 +250,11 @@
     font-size: 1.05rem;
   }
   .tactics .battle-hint-slot {
+    right: auto;
     bottom: 158px;
+    left: calc((100% - var(--details-room)) / 2);
     width: 94%;
+    transform: translateX(-50%);
   }
   .tactics .battle-hint {
     padding: 4px 12px;
@@ -295,10 +311,16 @@
 
 /* On its side, there is only room for one row of cards, and for what to do beside the button. */
 @media (max-height: 500px) {
+  .tactics {
+    --corner-buttons: 200px;
+  }
+  .tactics:has(.ways-right > :nth-child(2)) {
+    --corner-buttons: 350px;
+  }
   .tactics .battle-hint-slot {
     left: 8px;
     bottom: 104px;
-    width: calc(100% - 200px);
+    width: calc(100% - var(--corner-buttons));
     transform: none;
   }
   .tactics .choice-tray .tray {
