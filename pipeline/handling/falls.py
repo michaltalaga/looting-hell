@@ -23,7 +23,11 @@ LEFT_AND_RIGHT = ("l", "r")
 TRUNK = {"pelvis": 0.0, "spine_01": 0.33, "spine_02": 0.67, "spine_03": 1.0}
 """The bones between the hips and the chest, and how far each is on the way from how the hips are turned to how the chest is."""
 RESTS_ON = {
-    **{"pelvis": 0.11, "spine_02": 0.11, "spine_03": 0.12, "neck_01": 0.06, "socket_head": 0.10},
+    "pelvis": 0.11,
+    "spine_02": 0.11,
+    "spine_03": 0.12,
+    "neck_01": 0.06,
+    "socket_head": 0.10,
     **{f"{bone}_{side}": thick for side in LEFT_AND_RIGHT for bone, thick in {"upperarm": 0.07, "lowerarm": 0.045, "hand": 0.03, "thigh": 0.10, "calf": 0.055, "foot": 0.05, "ball": 0.0}.items()},
 }
 """The joints a body may rest on, and how thick it is round each, in metres."""

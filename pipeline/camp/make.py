@@ -40,7 +40,7 @@ def make_here(name: str, out: Path) -> None:
 
 
 def make(name: str, out: Path) -> str:
-    done = subprocess.run([sys.executable, __file__, "--here", "--to", out, name], capture_output=True, text=True)
+    done = subprocess.run([sys.executable, __file__, "--here", "--to", out, name], capture_output=True, text=True, check=False)
     report = next((line for line in done.stdout.splitlines() if line.startswith("REPORT ")), None)
     if done.returncode or not report:
         raise SystemExit(f"{name}: {done.stderr[-2000:]}")

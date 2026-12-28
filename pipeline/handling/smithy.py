@@ -1,5 +1,6 @@
 """What is done at an anvil: a piece of iron is held on it with tongs and beaten."""
 from dataclasses import replace
+from typing import Any
 
 import numpy as np
 
@@ -15,7 +16,7 @@ TONGS = (0.25, 0.97, 0.37)
 """Where the left hand is, on the ends of the tongs."""
 
 
-def swung(at: float, face: Way, along: Way, down: Way, **body: object) -> Moment:
+def swung(at: float, face: Way, along: Way, down: Way, **body: Any) -> Moment:
     """The hammer's face here, counted from between the feet, its handle pointing there from the hand and the face looking down that way."""
     handle = np.array(along) / np.linalg.norm(along)
     up = -np.array(down, float)

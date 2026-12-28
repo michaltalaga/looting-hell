@@ -1,4 +1,5 @@
 """Hair and beards, in locks with dark between them."""
+from collections.abc import Sequence
 import numpy as np
 from by_hand import line, tinted
 from draped import within
@@ -28,7 +29,7 @@ def parting() -> list[Mark]:
     return [line([(0, 0.255, 0.095), (0, 0.292, 0.020), (0, 0.280, -0.080), (0, 0.200, -0.160)], 0.010, HEAD, -2, (HAIR,)), *both_marks(*combed)]
 
 
-def locks(stand: Stand, left: list[Lock], middle: list[Lock] = []) -> tuple[list[Form], list[Mark]]:
+def locks(stand: Stand, left: list[Lock], middle: Sequence[Lock] = ()) -> tuple[list[Form], list[Mark]]:
     """Locks on both sides of the head, and those of its middle, every other one darker."""
     forms, marks = [], []
     for number, (way, thick) in enumerate([*left, *middle]):

@@ -1,7 +1,6 @@
 """The arena of the damned: they fight for the pleasure of an audience that has been dead longer than they have."""
-import math
 
-from solids import bar, box, chain, column, crystal, lathe, placed, prism, ring, rugged, skull, tapered
+from solids import bar, box, chain, crystal, lathe, placed, ring, rugged, skull, tapered
 
 
 def skull_stand(m) -> list:

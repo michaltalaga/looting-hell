@@ -47,7 +47,7 @@ def bone_weights(dress: bpy.types.Object, skin: bpy.types.Object, rig: bpy.types
     names = {bone.name for bone in rig.data.bones}
     weights = blib.group_weights(skin)
     owner = body.dominant_bones(skin, names)
-    sources = [i for i in range(len(skin.data.vertices)) if owner[i] and not any(word in owner[i] for word in NOT_COPIED)]
+    sources = [i for i, bone in zip(range(len(skin.data.vertices)), owner) if bone and not any(word in bone for word in NOT_COPIED)]
     nearest = KDTree(len(sources))
     for n, i in enumerate(sources):
         nearest.insert(skin.data.vertices[i].co, n)

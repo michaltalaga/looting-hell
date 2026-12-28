@@ -223,7 +223,7 @@ def filled_weights(mesh, weights: np.ndarray, matched: np.ndarray) -> np.ndarray
     for k in np.unique(island):
         if not held[island == k].any():
             held[island == k] = True
-    laplacian = diags(np.asarray(adjacency.sum(1)).ravel()) - adjacency
+    laplacian = (diags(np.asarray(adjacency.sum(1)).ravel()) - adjacency).tocsr()
     free, fixed = np.where(~held)[0], np.where(held)[0]
     if len(free):
         node_weights[free] = spsolve(laplacian[free][:, free].tocsc(), -(laplacian[free][:, fixed] @ node_weights[fixed]))

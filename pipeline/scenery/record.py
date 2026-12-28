@@ -6,16 +6,17 @@ Run it after a change to a house's plan, before make_all.py. The houses are thos
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 HERE = Path(__file__).parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "wardrobe"), str(HERE.parent / "sculpt")]
 
-import numpy as np  # noqa: E402
+import numpy as np
 
-from make_all import CONTENT  # noqa: E402
-from part import warped  # noqa: E402
-from planned import rules_of  # noqa: E402
-from shapes import PLANS, SHAPES  # noqa: E402
+from make_all import CONTENT
+from part import warped
+from planned import rules_of
+from shapes import PLANS, SHAPES
 
 
 def size_of(shape: str) -> dict[str, float]:
@@ -37,7 +38,7 @@ def write(prop: str) -> None:
     save(top_file, {**top, "size": size_of(top["shape"])})
 
 
-def save(file: Path, record: dict[str, object]) -> None:
+def save(file: Path, record: dict[str, Any]) -> None:
     file.write_text(json.dumps(record, indent=2) + "\n")
 
 

@@ -9,9 +9,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-import bpy  # noqa: E402
+import bpy
 
-import blib  # noqa: E402
+import blib
 
 AT_REST = 1e-4
 REST_VALUE = {"location": 0.0, "scale": 1.0}

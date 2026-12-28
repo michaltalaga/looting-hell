@@ -29,8 +29,12 @@ def unwrung(keys: Keys, skeleton: Skeleton) -> Keys:
         rest = np.array(nodes[lower].get("rotation", (0, 0, 0, 1))) * CONJUGATE
         twist = np.unwrap([2 * np.arctan2(own[:3] @ down_lower, own[3]) for own in (turned(rest, turn) for turn in turns[lower])], period=2 * np.pi)
         twist -= 2 * np.pi * np.round(np.median(twist) / (2 * np.pi))
-        for bone, change in ((upper, lambda turn, by: turned(turn, about(down_upper, TO_UPPER * by))), (lower, lambda turn, by: turned(turned(about(down_upper, -TO_UPPER * by), turn), about(down_lower, -TO_HAND * by))), (hand, lambda turn, by: turned(about(down_lower, TO_HAND * by), turn))):
-            made[(bone, "rotation")] = (times, continuous(np.array([change(turn, by) for turn, by in zip(turns[bone], twist)])))
+        shared = {
+            upper: [turned(turn, about(down_upper, TO_UPPER * by)) for turn, by in zip(turns[upper], twist)],
+            lower: [turned(turned(about(down_upper, -TO_UPPER * by), turn), about(down_lower, -TO_HAND * by)) for turn, by in zip(turns[lower], twist)],
+            hand: [turned(about(down_lower, TO_HAND * by), turn) for turn, by in zip(turns[hand], twist)],
+        }
+        made |= {(bone, "rotation"): (times, continuous(np.array(each))) for bone, each in shared.items()}
     return made
 
 

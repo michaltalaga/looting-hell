@@ -2,7 +2,7 @@
 import math
 import random
 
-from solids import bar, box, column, lathe, placed, ring, rugged, skull, tapered
+from solids import bar, box, lathe, placed, ring, rugged, skull, tapered
 
 
 def hive_mound(m) -> list:

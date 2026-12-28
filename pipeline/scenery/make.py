@@ -15,9 +15,9 @@ HERE = Path(__file__).parent
 # The wardrobe's paints and the sculptor's tools are used as they are.
 sys.path[:0] = [str(HERE), str(HERE.parent / "wardrobe"), str(HERE.parent / "sculpt")]
 
-import bpy  # noqa: E402
-import bake  # noqa: E402
-import shapes  # noqa: E402
+import bpy
+import bake
+import shapes
 
 
 def main(shape: str, width: str, depth: str, height: str, out: str) -> None:

@@ -118,7 +118,7 @@ def giant_inkwell() -> Prop:
             tip = root + side * of * wide + way * 0.24
             points = [tuple(root), tuple(tip), tuple(tip + way * 0.12 - side * of * 0.05), tuple(tail)]
             axes = np.stack([side, way, np.cross(side, way)], -1).astype(np.float32)
-            flat = [((np.array(point) - root) @ side, (np.array(point) - root) @ way) for point in points]
+            flat = [(float((np.array(point) - root) @ side), float((np.array(point) - root) @ way)) for point in points]
             parts.append(panel(flat if of > 0 else flat[::-1], 0.010, "black_cloth", tuple(root), axes, 40 + index + 10 * (of > 0)))
     parts += [remains.skull((0.50, -0.92, 0.13), 0.25, (-16, 0, 20), True, 220, seed=70), page((0.72, -0.62, 0.012), -30, 0.32, 0.42, 72)]
     return Prop(parts, 1024, mud=0.0, moss=0.0, shade_reach=0.3)

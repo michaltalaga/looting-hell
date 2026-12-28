@@ -1,5 +1,6 @@
 """A bow, held in the left hand by its middle; the right one takes arrows from the quiver on the back and pulls the string."""
 from dataclasses import replace
+from typing import Any
 
 from both_hands import dodge, falls, get_up, knockback
 from jog import JOG
@@ -22,7 +23,7 @@ LET_GO = {"left_at": (-0.16, 0.06, -0.16), "left_along": (0.2, 0.9, 0.3)}
 
 TAKEN, LAID, SHOT = 0.40, 0.75, 1.40
 
-HELD = {"bow": True}
+HELD: dict[str, Any] = {"bow": True}
 
 MOVES = {
     "bow-idle": Move((LOWERED,), "idle", **HELD),

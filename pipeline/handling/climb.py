@@ -93,7 +93,7 @@ class Climber:
     """A body, and where its feet and hands go on a ladder."""
 
     def __init__(self, body: Body) -> None:
-        turns, spots = body.posed("idle", np.zeros(1)).places()
+        _, spots = body.posed("idle", np.zeros(1)).places()
         self.size = float(spots[0, body.at(HIPS), 1]) / HIPS_HIGH
         self.long = arm_of(body) / ARM
         self.feet = {side: spots[0, body.at(f"foot_{side}")] * (1, 0, 1) for side in ("l", "r")}
@@ -175,7 +175,7 @@ class Climber:
     def moment(self, at: float, held: Held) -> Moment:
         """The same as a figure's moves are told: its feet and hips from where they are when it stands idle, its hands from between its feet."""
         feet = [(spot - held.root - self.feet[side]) / self.size for side, spot in (("l", held.left_foot), ("r", held.right_foot))]
-        ahead = tuple((1 - eased) * (out - self.outward[side]) for side, out, eased in zip(("l", "r"), (TURNED_OUT, -TURNED_OUT), held.at_ease))
+        left, right = ((1 - eased) * (out - self.outward[side]) for side, out, eased in zip(("l", "r"), (TURNED_OUT, -TURNED_OUT), held.at_ease))
         return Moment(
             at,
             grip=way(held.right_hand - held.root),
@@ -193,7 +193,7 @@ class Climber:
             head=(0, held.head, 0),
             left_foot=way(feet[0]),
             right_foot=way(feet[1]),
-            feet_turn=ahead,
+            feet_turn=(left, right),
         )
 
 

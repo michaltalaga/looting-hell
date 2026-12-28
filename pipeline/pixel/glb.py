@@ -113,8 +113,8 @@ class GlbWriter:
     def add_picture(self, picture: np.ndarray) -> int:
         """A picture of few colours, as a small indexed PNG; one with a fourth channel says how opaque each point is."""
         data = io.BytesIO()
-        ways = {"method": Image.Quantize.FASTOCTREE} if picture.shape[2] == 4 else {}
-        Image.fromarray(picture).quantize(256, dither=Image.Dither.NONE, **ways).save(data, "PNG")
+        method = Image.Quantize.FASTOCTREE if picture.shape[2] == 4 else None
+        Image.fromarray(picture).quantize(256, method, dither=Image.Dither.NONE).save(data, "PNG")
         return self.add_image(data.getvalue(), "image/png")
 
     def add_photo(self, picture: np.ndarray, quality: int) -> int:

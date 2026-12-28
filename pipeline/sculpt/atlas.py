@@ -87,7 +87,8 @@ def covered(uv: np.ndarray, side: int) -> tuple[np.ndarray, np.ndarray, np.ndarr
         held = (second > -slack) & (third > -slack) & (second + third < 1 + slack)
         shares = np.stack([1 - second - third, second, third], -1)[held].astype(np.float32)
         found.append((rows[held], columns[held], np.full(held.sum(), index), shares))
-    return tuple(np.concatenate(values) for values in zip(*found))
+    rows, columns, triangles, shares = (np.concatenate(values) for values in zip(*found))
+    return rows, columns, triangles, shares
 
 
 def side_by_side(points: np.ndarray) -> np.ndarray:

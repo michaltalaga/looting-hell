@@ -1,7 +1,7 @@
 """The walls of the houses that fighters go into: what they are filled with, their timbers, and the doorways and windows in them.
 
 Every such house is made in two halves, cut at a man's chest: the lower one stays, the upper one the game lifts off while somebody is inside."""
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 import numpy as np
 
@@ -32,7 +32,7 @@ class Wall(NamedTuple):
         return facing(self.out)
 
 
-def timber(wall: Wall, start: tuple[float, float], end: tuple[float, float], wide: float, seed: int, off: float = 0.0, thick: float = THICK + 0.06, **more: object) -> Part:
+def timber(wall: Wall, start: tuple[float, float], end: tuple[float, float], wide: float, seed: int, off: float = 0.0, thick: float = THICK + 0.06, **more: Any) -> Part:
     """A beam in a wall, from one place on it to another."""
     return beam(wall.foot + wall.axes @ (*start, off), wall.foot + wall.axes @ (*end, off), wide, thick, "dark_wood", seed, wall.out, 0.004, 0.05, **more)
 

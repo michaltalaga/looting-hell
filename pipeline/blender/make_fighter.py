@@ -18,15 +18,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-import bpy  # noqa: E402
-import numpy as np  # noqa: E402
+import bpy
+import numpy as np
 
-import blib  # noqa: E402
-import body  # noqa: E402
-import garment  # noqa: E402
-import materials  # noqa: E402
-import retarget  # noqa: E402
-from measure import Measurements  # noqa: E402
+import blib
+import body
+import garment
+import materials
+import retarget
+from measure import Measurements
 
 CLOTH_TILE = 0.25  # metres of garment one picture of its cloth covers
 OTHER_CLOTHES = ("shirt", "trousers", "skirt", "breastplate")

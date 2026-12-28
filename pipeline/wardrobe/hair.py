@@ -1,4 +1,6 @@
 """Hair that fits every human head: matted, braided or cropped, of a grey-brown that any colour can be laid over."""
+from typing import Any
+
 import numpy as np
 
 from build import Build
@@ -46,7 +48,7 @@ def cap(thick: float = 0.0075, line: np.ndarray = HAIRLINE, wild: float = 1.0) -
     return lump.but(distance=combed)
 
 
-def lock(places: list[tuple[float, float, float]], thick: list[float], flat: float = 0.55, bones: tuple[str, ...] = ("head",), **more: object) -> Form:
+def lock(places: list[tuple[float, float, float]], thick: list[float], flat: float = 0.55, bones: tuple[str, ...] = ("head",), **more: Any) -> Form:
     """A matted lock of hair: a flat tail, its end in a point."""
     line = np.array(places)
     out = line.mean(0) - (0, 0.01, line.mean(0)[2])
@@ -71,7 +73,7 @@ def matted() -> list[Form]:
             way = np.array((side * np.sin(turn + 0.05 * odd), -np.cos(turn + 0.05 * odd)))
             flare = 0.012 * np.cos(index * 3.3 + side)
 
-            def at(wide: float, deep: float, high: float) -> tuple[float, float, float]:
+            def at(wide: float, deep: float, high: float, way: np.ndarray = way) -> tuple[float, float, float]:
                 return (wide * way[0], 0.012 + deep * way[1], high)
 
             line = [at(0.050, 0.066, 0.092), at(0.074 + 0.6 * off, 0.094 + 0.6 * off, 0.045), at(0.077 + off, 0.096 + off, -0.012), at(0.073 + 1.1 * off, 0.086 + 1.2 * off, -0.085), at(0.070 + 1.5 * off + flare, 0.076 + 1.5 * off + flare, bottom)]
@@ -95,7 +97,7 @@ def braided() -> list[Form]:
 def cropped() -> list[Form]:
     """Hacked off short with a knife, sticking up in tufts."""
     tufts = []
-    for index, (turn, tilt) in enumerate([(turn, tilt) for tilt, count in ((0.35, 5), (0.80, 9), (1.18, 10)) for turn in np.linspace(0, 2 * np.pi, count, endpoint=False) + tilt]):
+    for index, (turn, tilt) in enumerate([(turn, back) for back, count in ((0.35, 5), (0.80, 9), (1.18, 10)) for turn in np.linspace(0, 2 * np.pi, count, endpoint=False) + back]):
         way = np.array((np.sin(turn) * np.sin(tilt), -np.cos(turn) * np.sin(tilt), np.cos(tilt)))
         if way[1] < -0.55 and way[2] < 0.55:
             continue
@@ -118,7 +120,7 @@ def beard() -> list[Form]:
     """A long, matted beard and moustache."""
 
     def jaw(points: np.ndarray) -> np.ndarray:
-        x, y, z = points.T
+        x, _, z = points.T
         lump = (np.linalg.norm((points - (0, -0.040, -0.082)) / (0.0600, 0.0640, 0.0500), axis=-1) - 1) * 0.050
         mouth = 0.0165 - np.hypot(x * 0.55, z + 0.071)
         return np.maximum.reduce([lump, mouth * 0.9, z + 0.030 - 0.30 * np.maximum(np.abs(x) - 0.030, 0)])

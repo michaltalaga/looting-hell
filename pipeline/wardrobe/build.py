@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from forms import Clay, Form, placed, unit
+from forms import Clay, Form, Vector, placed, unit
 from weights import Bones, bone_shares
 
 BONE_CHAIN = ("pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head")
@@ -83,7 +83,8 @@ class Build:
     def ring(self, high: float) -> tuple[float, float, float]:
         """Half the trunk's width, how far back its middle is and half its depth, at a height."""
         rings = np.array(self.shape.trunk)
-        return tuple(float(np.interp(high, rings[:, 0], rings[:, column])) for column in (1, 2, 3))
+        half, middle, deep = (float(np.interp(high, rings[:, 0], rings[:, column])) for column in (1, 2, 3))
+        return half, middle, deep
 
     @property
     def head(self) -> "HeadPlace":
@@ -110,7 +111,7 @@ class HeadPlace:
         """Points of the build as a head's own."""
         return (points - self.at) / self.size
 
-    def there(self, place: tuple[float, float, float]) -> np.ndarray:
+    def there(self, place: Vector) -> np.ndarray:
         return self.at + self.size * np.array(place, np.float32)
 
 

@@ -125,6 +125,6 @@ def sheet_of(cells: list[Cell], kind: str, size: float = 1.0) -> np.ndarray | No
             picture = dyed(picture, cell.layer.dye)
         own = np.array(picture.shape[1::-1])
         start, end = np.rint(cell.corner * side / SIDE).astype(int), np.rint((cell.corner + cell.points) * side / SIDE).astype(int)
-        cut = Image.fromarray(picture).resize(tuple(end - start), Image.LANCZOS, box=(*(cell.low * own), *(cell.high * own)))
-        sheet[start[1] : end[1], start[0] : end[0]] = cut
+        cut = Image.fromarray(picture).resize(tuple(end - start), Image.Resampling.LANCZOS, box=(*(cell.low * own), *(cell.high * own)))
+        sheet[start[1] : end[1], start[0] : end[0]] = np.asarray(cut)
     return sheet

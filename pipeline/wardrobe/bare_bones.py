@@ -53,22 +53,22 @@ def vertebrae(build: Build) -> list[Form]:
     """Each with a spur out behind, which stand up along the back, and one to each side."""
     line = spine_line(build)
     ahead = np.gradient(line, axis=0)
-    found = []
-    for middle, along in zip(line, ahead):
-        name, up = spine_bone(build, middle), unit(along)
-        thick = float(np.interp(middle[2], [0.98, 1.13, 1.45, 1.58], [1.20, 1.05, 0.95, 0.85]))
-        back = unit(np.cross((1, 0, 0), up))
-        back = back if back[1] > 0 else -back
+    return [form for middle, along in zip(line, ahead) for form in vertebra(spine_bone(build, middle), middle, unit(along))]
 
-        def there(out: float, behind: float, high: float) -> np.ndarray:
-            return middle + thick * (out * np.array((1, 0, 0)) + behind * back) + high * up
 
-        found += [
-            ball(middle, (0.0225 * thick, 0.0200 * thick, 0.0150), name, "bones", facing(-back, up)),
-            limb([there(0, 0.014, 0), there(0, 0.038, -0.008), there(0, 0.056, -0.022)], [(0.0065, 0.0085), (0.0050, 0.0075), (0.0035, 0.0050)], name, "bones", rounds=2),
-            limb([there(-0.034, 0.016, 0.002), there(0, 0.010, 0), there(0.034, 0.016, 0.002)], [0.0056, 0.0070, 0.0056], name, "bones", rounds=2),
-        ]
-    return found
+def vertebra(name: str, middle: np.ndarray, up: np.ndarray) -> list[Form]:
+    thick = float(np.interp(middle[2], [0.98, 1.13, 1.45, 1.58], [1.20, 1.05, 0.95, 0.85]))
+    back = unit(np.cross((1, 0, 0), up))
+    back = back if back[1] > 0 else -back
+
+    def there(out: float, behind: float, high: float) -> np.ndarray:
+        return middle + thick * (out * np.array((1, 0, 0)) + behind * back) + high * up
+
+    return [
+        ball(middle, (0.0225 * thick, 0.0200 * thick, 0.0150), name, "bones", facing(-back, up)),
+        limb([there(0, 0.014, 0), there(0, 0.038, -0.008), there(0, 0.056, -0.022)], [(0.0065, 0.0085), (0.0050, 0.0075), (0.0035, 0.0050)], name, "bones", rounds=2),
+        limb([there(-0.034, 0.016, 0.002), there(0, 0.010, 0), there(0.034, 0.016, 0.002)], [0.0056, 0.0070, 0.0056], name, "bones", rounds=2),
+    ]
 
 
 def rib_cage(broken: dict[tuple[int, int], float]) -> list[Form]:

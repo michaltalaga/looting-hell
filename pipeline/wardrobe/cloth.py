@@ -5,6 +5,7 @@ import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -109,7 +110,7 @@ class Wearer:
         self.arm = np.array([shoulder, elbow, wrist, build.tip("middle_03_l")])
         self.lengths = np.linalg.norm(np.diff(self.arm, axis=0), axis=-1)
 
-    def over(self, grow: float, paint: str, low: tuple[float, float, float], high: tuple[float, float, float], folds: Relief | None = None, ends: Reach | None = None, **more: object) -> Form:
+    def over(self, grow: float, paint: str, low: tuple[float, float, float], high: tuple[float, float, float], folds: Relief | None = None, ends: Reach | None = None, **more: Any) -> Form:
         """Cloth lying this far off the skin, and folded further, within a box and as far as `ends` lets it."""
         lowest, highest = np.array(low, np.float32), np.array(high, np.float32)
 

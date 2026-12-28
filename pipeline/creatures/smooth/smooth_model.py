@@ -63,4 +63,4 @@ def corners(made: bpy.types.Object, shares: tuple[list[str], np.ndarray], names:
 def photo(picture: np.ndarray, share: float) -> np.ndarray:
     whole = Image.fromarray(np.rint(np.clip(picture[::-1], 0, 1) * 255).astype(np.uint8))
     side = round(len(picture) * share)
-    return np.array(whole if side == len(picture) else whole.resize((side, side), Image.LANCZOS))
+    return np.array(whole if side == len(picture) else whole.resize((side, side), Image.Resampling.LANCZOS))

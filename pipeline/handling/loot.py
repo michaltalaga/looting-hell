@@ -1,5 +1,6 @@
 """How whoever carries something large out of a battle goes about it, a painting or a chest: both arms round it, walking, hurrying and struck, and throwing it onto the heap in the end. Such things are all as wide as `BETWEEN_HANDS` says (`pipeline/scenery/finds.py`), whoever carries them."""
 from dataclasses import replace
+from typing import Any
 
 from body import Body
 from markers import LETS_GO, edges
@@ -18,11 +19,11 @@ def moves(body: Body) -> dict[str, Move]:
     """The moves for a body, whose hands have to be as far apart as anybody's, however long its arms are."""
     wide = BETWEEN_HANDS / 2 / (arm_of(body) / ARM)
 
-    def held(at: float, down: float = 0.0, ahead: float = 0.0, **posture: object) -> Moment:
+    def held(at: float, down: float = 0.0, ahead: float = 0.0, **posture: Any) -> Moment:
         return edges(at, (0, HANG - down, BEFORE + ahead), 0, wide=wide, **posture)
 
     carried = held(0, hips=(0, -0.04, 0), hips_turn=(0, -4, 0), chest=(0, -7, 0), head=(0, 4, 0))
-    how = {"one_hand": True, "blade": False}
+    how: dict[str, Any] = {"one_hand": True, "blade": False}
     return {
         "carry": Move((carried,), "idle", follows=0, **how),
         "carry-walk": Move((carried,), "walk", stride=0.75, follows=0, **how),

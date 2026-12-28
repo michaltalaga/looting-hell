@@ -2,6 +2,7 @@
 its muzzle bare to the bone, in a spiked collar with a broken chain."""
 from collections.abc import Sequence
 from dataclasses import replace
+from typing import Any
 
 import grim
 import numpy as np
@@ -121,7 +122,7 @@ def at_size(paint: Paint) -> Paint:
 
 
 def trunk() -> list[Form]:
-    back = {"grain": (0, 1, -0.25)}
+    back: dict[str, Any] = {"grain": (0, 1, -0.25)}
     spine = [(0, -0.150, 0.590), (0, 0.020, 0.565), (0, 0.170, 0.552), (0, 0.300, 0.540)]
     ribs = []
     for number in range(8):
@@ -180,7 +181,7 @@ def mane() -> list[Form]:
 
 
 def legs() -> list[Form]:
-    down = {"grain": (0, 0, -1)}
+    down: dict[str, Any] = {"grain": (0, 0, -1)}
     fore = [
         ball((0.074, -0.180, 0.500), (0.034, 0.060, 0.112), "chest", "coat", facing((0, 1, 0.35)), melt=0.035, **down),
         limb([(0.083, -0.185, 0.440), (0.088, -0.165, 0.350), (0.088, -0.142, 0.265)], [(0.035, 0.052), (0.028, 0.039), (0.022, 0.027)], ("foreleg_up_L",), "coat", melt=0.040, **down),
@@ -219,7 +220,7 @@ def claws() -> tuple[list, list[float], list[str]]:
 
 
 def head() -> list[Form]:
-    back = {"grain": (0, 1, 0.1)}
+    back: dict[str, Any] = {"grain": (0, 1, 0.1)}
     return [
         ball((0, -0.360, 0.752), (0.057, 0.080, 0.052), "head", "face", facing((0, 1, 0.12)), melt=0.030, **back),
         limb([(0, -0.415, 0.740), (0, -0.485, 0.722), (0, -0.556, 0.712)], [(0.0430, 0.0360), (0.0320, 0.0270), (0.0265, 0.0210)], "head", "face", melt=0.022, **back),

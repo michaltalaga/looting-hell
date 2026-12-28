@@ -1,6 +1,7 @@
 """What a figure for pixel art is sculpted on: its joints, already in the proportions that show at a few dozen pixels, and
 the few things every piece asks of them."""
 from dataclasses import dataclass, field
+from typing import cast
 
 import numpy as np
 from forms import Form
@@ -49,8 +50,9 @@ class Stand:
     def between(self, one: str, other: str, share: float, x: float = 0, y: float = 0, z: float = 0) -> np.ndarray:
         return self.bones[one][0] * (1 - share) + self.bones[other][0] * share + self.size * np.array([x, y, z])
 
-    def metres(self, *lengths: float) -> tuple[float, ...]:
-        return tuple(self.size * length for length in lengths)
+    def metres[*Lengths](self, *lengths: *Lengths) -> tuple[*Lengths]:
+        """As many of a man's metres on this figure."""
+        return cast("tuple[*Lengths]", tuple(self.size * cast(float, length) for length in lengths))
 
     @property
     def head_at(self) -> np.ndarray:
@@ -106,3 +108,9 @@ class Sculpted:
     face: Face | None = None
     pieces: list[str] = field(default_factory=list)
     """The piece each form is of, where the model is to say so."""
+
+    @property
+    def look(self) -> Face:
+        """The face of what has one, as a head does."""
+        assert self.face, "these shapes have no face"
+        return self.face

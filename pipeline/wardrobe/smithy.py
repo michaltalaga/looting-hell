@@ -1,6 +1,5 @@
 """What iron is beaten with, made about the hand's grip as a cleaver is, its face where a cleaver's edge is."""
 import grim
-import numpy as np
 from figure import Piece
 from forms import Clay, limb, slab
 from kitchen import GRIP, black_iron

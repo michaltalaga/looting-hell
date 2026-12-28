@@ -9,11 +9,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-import bpy  # noqa: E402
+import bpy
 
-import blib  # noqa: E402
-import body_weights  # noqa: E402
-import cloth_layers  # noqa: E402
+import blib
+import body_weights
+import cloth_layers
 
 CLIPS = "clips"  # the skeleton's glTF extra naming the shared clips, as kit fighters' do
 LOOSE = "loose"

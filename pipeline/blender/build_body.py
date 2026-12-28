@@ -14,13 +14,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-import bpy  # noqa: E402
+import bpy
 
-import blib  # noqa: E402
-import body  # noqa: E402
-import detail  # noqa: E402
-import materials  # noqa: E402
-import retarget  # noqa: E402
+import blib
+import body
+import detail
+import materials
+import retarget
 
 
 def main(spec_path: str, sources: str, out: str) -> None:

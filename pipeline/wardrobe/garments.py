@@ -2,6 +2,7 @@
 
 Thin sheets of clay tear when their mesh is drawn; an outside alone doesn't, and is drawn from both of its sides."""
 from dataclasses import replace
+from typing import Any
 
 import numpy as np
 
@@ -212,7 +213,7 @@ def jerkin(wearer: Wearer) -> Made:
         for side in (1, -1):
             ends = []
             for x, z in ((-0.024 * side, low), (0.024 * side, low + (lace_to - lace_from) / 5)):
-                half, back, deep = build.ring(z)
+                _, back, deep = build.ring(z)
                 ends.append((x, back - deep - 0.030 - build.shape.chest * 0.6 * rise(np.array([z]), waist + 0.08, waist + 0.2)[0], z))
             laces.append(limb([ends[0], np.mean(ends, 0) - (0, 0.004, 0), ends[1]], [0.0034] * 3, wearer.bones, "rope", follow=wearer.follow, rounds=2))
     paints = {**grim.PAINTS}
@@ -420,7 +421,7 @@ def belt(wearer: Wearer) -> Made:
         return limb([hung(turn, 0.0, 0.016), hung(turn, low * 0.6, 0.012), hung(turn, low, off)], [(0.0075, 0.0040)] * 3, HANGS_FROM, "strap", wide=(np.cos(turn), np.sin(turn), 0), follow=skirt.swing)
 
 
-    def whole(at: np.ndarray) -> dict[str, object]:
+    def whole(at: np.ndarray) -> dict[str, Any]:
         """A hard thing hung here swings as one, without bending."""
         share = skirt.swing(at[None].astype(np.float32))
         return {"follow": lambda points: np.repeat(share, len(points), 0)}
@@ -456,7 +457,7 @@ def belt(wearer: Wearer) -> Made:
     ], grim.PAINTS, side=512)
 
 
-def small_skull(at: np.ndarray, turn: float, bones: tuple[str, ...], swung: dict[str, object]) -> list[Form]:
+def small_skull(at: np.ndarray, turn: float, bones: tuple[str, ...], swung: dict[str, Any]) -> list[Form]:
     """Something's little skull, hung up by its crown."""
     out = facing((np.sin(turn), -np.cos(turn), 0))
 

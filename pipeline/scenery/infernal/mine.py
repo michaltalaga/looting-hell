@@ -1,4 +1,5 @@
 """The mines under Hell, where the greedy dig for gold they may not keep."""
+from collections.abc import Sequence
 import numpy as np
 
 import remains
@@ -34,7 +35,7 @@ def shovel(foot: tuple[float, float, float], top: tuple[float, float, float], se
     return [pole([foot, tuple(end + way * 0.08)], [0.022, 0.022], "wood", 6, seed=seed, rough=0.08), panel([(-0.15, 0.0), (0.15, 0.0), (0.16, 0.28), (0.0, 0.42), (-0.15, 0.30)], 0.022, "iron", tuple(end), axes, seed + 1)]
 
 
-def split_rock(lumps: list[tuple[tuple[float, float, float], tuple[float, float, float]]], cuts: list[tuple[float, float, float]], middle: tuple[float, float, float], paint: str, seed: int, step: float, triangles: int, more: list | None = None) -> Part:
+def split_rock(lumps: list[tuple[tuple[float, float, float], tuple[float, float, float]]], cuts: Sequence[tuple[float, float, float]], middle: tuple[float, float, float], paint: str, seed: int, step: float, triangles: int, more: list | None = None) -> Part:
     """Rock of a few lumps, split off along flat faces: which way each looks (round and up, in degrees) and how far out it is."""
     forms = [ball(at, radii, CLAY, paint, melt=0.06 if index else 0.0) for index, (at, radii) in enumerate(lumps)]
     for turn, up, out in cuts:

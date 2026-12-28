@@ -37,7 +37,7 @@ def library_material(name: str) -> bpy.types.Material:
     found = bpy.data.materials.get(name)
     if found:
         return found
-    texture, size, metal, rough = LIBRARY[name]
+    texture, _, metal, rough = LIBRARY[name]
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nodes, links = mat.node_tree.nodes, mat.node_tree.links

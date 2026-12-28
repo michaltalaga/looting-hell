@@ -18,10 +18,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-import bpy  # noqa: E402
-from mathutils import Matrix, Vector  # noqa: E402
+import bpy
+from mathutils import Matrix, Vector
 
-import blib  # noqa: E402
+import blib
 
 # The most triangles each kind of model may keep: a part is small on screen, a prop is drawn many times.
 MAX_TRIANGLES = {"part": 6000, "prop": 20000}

@@ -2,6 +2,7 @@
 a cauldron, saw at a table, rummage in a chest or a tub, reach up to a line, count coins, look out and pray. Heights and
 ways are counted from between the feet, so that whoever does it reaches what stands there, however tall they are."""
 from dataclasses import replace
+from typing import Any
 
 import numpy as np
 
@@ -12,7 +13,7 @@ PALM_DOWN = {"r": (1.0, 0.1, 0.25), "l": (-0.9, 0.1, 0.42)}
 """Which way a hand's thumb is when its palm faces the ground, a little ahead as arms come in from the sides."""
 
 
-def hands(at: float, right: Way, left: Way, right_thumb: Way = PALM_DOWN["r"], left_thumb: Way = PALM_DOWN["l"], **body: object) -> Moment:
+def hands(at: float, right: Way, left: Way, right_thumb: Way = PALM_DOWN["r"], left_thumb: Way = PALM_DOWN["l"], **body: Any) -> Moment:
     """Both hands empty, each here, its thumb pointing that way."""
     side = np.cross(right_thumb, (0, 0, 1)) if abs(right_thumb[1]) > 0.7 else np.array((0, 1, 0))
     return Moment(at, grip=right, along=right_thumb, up=tuple(side.tolist()), left_at=left, left_along=left_thumb, from_ground=1, **body)
@@ -42,7 +43,7 @@ def wound_round(times: int) -> tuple[Moment, ...]:
 TIED = ROUND_TAKES * ROUNDS
 
 
-def dabs(at: float, right: Way, left: Way, **body: object) -> Moment:
+def dabs(at: float, right: Way, left: Way, **body: Any) -> Moment:
     return hands(at, right, left, right_thumb=(0.6, 0.55, 0.3), left_thumb=(-0.5, 0.6, 0.5), **body)
 
 
@@ -71,7 +72,7 @@ BENT = ASTRIDE | {"hips": (0, -0.13, -0.10), "hips_turn": (0, 38, 0), "chest": (
 """Bent over what stands knee-high."""
 
 
-def rummages(at: float, right: Way, left: Way, twist: float, **more: object) -> Moment:
+def rummages(at: float, right: Way, left: Way, twist: float, **more: Any) -> Moment:
     return hands(at, right, left, **BENT | {"chest": (twist, 42, 0)} | more)
 
 
@@ -116,12 +117,12 @@ FACE = 0.56
 """How far ahead the end of a keg is that somebody knocks at, in metres."""
 
 
-def knocks(at: float, aside: float, high: float, off: float, **more: object) -> Moment:
+def knocks(at: float, aside: float, high: float, off: float, **more: Any) -> Moment:
     """The right fist so far from a keg's end, the left palm against it."""
     return hands(at, (aside, high, FACE - ON_IT - off), (0.19, 0.98, FACE - ON_IT), right_thumb=(0.9, 0.4, 0.1), left_thumb=(-0.65, 0.75, 0.0), **ASTRIDE | {"hips": (0, -0.04, -0.03), "hips_turn": (0, 12, 0), "chest": (0, 14, 0), "head": (0, 8, 0)} | more)
 
 
-def knocked(at: float, aside: float, high: float, **more: object) -> tuple[Moment, ...]:
+def knocked(at: float, aside: float, high: float, **more: Any) -> tuple[Moment, ...]:
     """Three raps, one after another."""
     return tuple(knocks(at + 0.17 * step, aside, high, 0.0 if step % 2 else 0.09, **more) for step in range(7))
 
@@ -186,7 +187,7 @@ IN_THE_PALM: Way = (0.07, 1.10, 0.30)
 """Where the left hand is held flat with the coins on it."""
 
 
-def counted(at: float, apart: float, **more: object) -> Moment:
+def counted(at: float, apart: float, **more: Any) -> Moment:
     """The right hand so far over the left palm."""
     aside, high, ahead = IN_THE_PALM
     return hands(at, (aside - 0.05 - apart * 0.5, high + 0.05 + apart, ahead + 0.01), IN_THE_PALM, right_thumb=(0.6, 0.15, 0.75), left_thumb=(0.75, 0.0, 0.65), **ASTRIDE | {"chest": (4, 6, 0), "head": (6, 22, 0)} | more)
@@ -218,7 +219,7 @@ KEPT_WATCH = (
     replace(HAND_ON_THE_RAIL, at=6.0, chest=(8, 9, 0), head=(26, 3, 0)),
 )
 
-BUSY = {"still": True, "one_hand": True, "follows": 0, "blade": False}
+BUSY: dict[str, Any] = {"still": True, "one_hand": True, "follows": 0, "blade": False}
 KNEEL = "kneel"
 """A man on one knee, held still: a clip of the camp's (`camp-clips.json`)."""
 MOVES = {
@@ -228,7 +229,7 @@ MOVES = {
     "look-over": Move(LOOKED_OVER_IT, "idle", seconds=6.0, keeps_head=0.4, **BUSY),
     "knock": Move(TAPPED, "idle", seconds=5.9, keeps_head=0.4, **BUSY),
     "stir": Move(stirred(3), "idle", seconds=3 * STIR_TAKES, keeps_head=0.4, **BUSY),
-    "saw": Move(SAWN, "idle", seconds=5.6, keeps_head=0.4, **BUSY | {"blade": True}),
+    "saw": Move(SAWN, "idle", seconds=5.6, keeps_head=0.4, **{**BUSY, "blade": True}),
     "hang-up": Move(STRAIGHTENED, "idle", seconds=5.2, keeps_head=0.4, **BUSY),
     "count": Move(COUNTED, "idle", seconds=5.4, keeps_head=0.4, **BUSY),
     "keep-watch": Move(KEPT_WATCH, "idle", seconds=7.4, keeps_head=0.4, **BUSY),

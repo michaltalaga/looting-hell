@@ -84,12 +84,13 @@ def write_whole(outfit: Outfit, library: Glb, clips: dict[str, str], path: Path,
 
 def whole_and_shortened(writer: GlbWriter, body: OnBones, skeleton: Skeleton, injuries: Sequence[Injury]) -> dict[str, Drawn]:
     """A figure's own mesh, and, for the injury that takes a limb, the same one without it: both share their points."""
-    lost = next((injury for injury in injuries if injury.stump), None)
+    lost = next(((injury.id, injury.stump) for injury in injuries if injury.stump), None)
     if lost is None:
         return {MESH: Drawn(body.fields(writer), body.triangles)}
-    end = shortened(body.points, body.joints, body.weights, body.triangles, skeleton, lost.stump)
+    injury, stump = lost
+    end = shortened(body.points, body.joints, body.weights, body.triangles, skeleton, stump)
     fields = body.fields(writer, end)
-    return {MESH: Drawn(fields, body.triangles), without(lost.id): Drawn(fields, end.triangles)}
+    return {MESH: Drawn(fields, body.triangles), without(injury): Drawn(fields, end.triangles)}
 
 
 def without(injury: str) -> str:

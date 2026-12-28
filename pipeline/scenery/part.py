@@ -2,12 +2,15 @@
 import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
+from typing import Any
 
 import numpy as np
 
 from forms import Clay, smooth, unit
 
-Vector = Sequence[float]
+Vector = Sequence[float] | np.ndarray
+Line = Sequence[Vector] | np.ndarray
+"""Places one after another."""
 BOUNDLESS = 9.0
 """Half the size of what has no edges that way, in metres."""
 
@@ -57,7 +60,7 @@ class Part:
     loose: Loose | None = None
     """How the wind may move it, if it is cloth that hangs free."""
 
-    def but(self, **changes: object) -> "Part":
+    def but(self, **changes: Any) -> "Part":
         return replace(self, **changes)
 
 
@@ -162,7 +165,7 @@ def warped(part: Part, warp: Callable[[np.ndarray], np.ndarray]) -> Part:
     return part.but(points=((part.points - middle) @ turn.T + warp(middle)).astype(np.float32), axes=(turn @ part.axes).astype(np.float32))
 
 
-def tube(line: np.ndarray, rings: np.ndarray, paint: str, faces_out: np.ndarray, ends: tuple[bool, bool] = (True, True), smooth_skin: bool = True, **more: object) -> Part:
+def tube(line: np.ndarray, rings: np.ndarray, paint: str, faces_out: np.ndarray, ends: tuple[bool, bool] = (True, True), smooth_skin: bool = True, **more: Any) -> Part:
     """A skin round a line: `rings` holds, for each point of the line, its corners' places across it (y and z on its own axes). `faces_out` is the way its z axis looks at each point of the line."""
     count, corners = rings.shape[:2]
     lengths = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=-1))])
@@ -189,7 +192,7 @@ def tube(line: np.ndarray, rings: np.ndarray, paint: str, faces_out: np.ndarray,
     return Part(points.reshape(-1, 3).astype(np.float32), own.reshape(-1, 3).astype(np.float32), tuple(faces), tuple(uvs), np.array(charts), np.array(face_axes, np.float32), paint, smooth=smooth_skin, **more)
 
 
-def pole(points: Sequence[Vector], radii: Sequence[float], paint: str, sides: int = 6, rounds: int = 1, seed: int = 0, rough: float = 0.0, **more: object) -> Part:
+def pole(points: Line, radii: Vector, paint: str, sides: int = 6, rounds: int = 1, seed: int = 0, rough: float = 0.0, **more: Any) -> Part:
     """A round thing along a line, as thick as given at each point; `rounds` steps between each two make the line a curve, and `rough` is how uneven it is, as a share of its thickness."""
     line = smooth(np.array(points, np.float32), rounds)
     thick = smooth(np.array(radii, np.float32)[:, None], rounds)[:, 0]
@@ -201,7 +204,7 @@ def pole(points: Sequence[Vector], radii: Sequence[float], paint: str, sides: in
     return tube(line, rings, paint, np.broadcast_to(face, line.shape), seed=seed, **more)
 
 
-def lathe(profile: Sequence[tuple[float, float]], paint: str, sides: int = 12, at: Vector = (0, 0, 0), turn: np.ndarray | None = None, seed: int = 0, rough: float = 0.0, smooth_skin: bool = True, **more: object) -> Part:
+def lathe(profile: Sequence[tuple[float, float]], paint: str, sides: int = 12, at: Vector = (0, 0, 0), turn: np.ndarray | None = None, seed: int = 0, rough: float = 0.0, smooth_skin: bool = True, **more: Any) -> Part:
     """A round thing turned about an upright axis: its radius and height, from one end to the other; its grain runs up it."""
     outline = np.array(profile, np.float32)
     rng = np.random.default_rng(seed)
@@ -231,7 +234,7 @@ def lathe(profile: Sequence[tuple[float, float]], paint: str, sides: int = 12, a
     return Part((flat_points @ place.T + np.array(at, np.float32)).astype(np.float32), own.astype(np.float32), tuple(faces), tuple(uvs), np.array(charts), np.broadcast_to(place @ axes, (len(faces), 3, 3)).astype(np.float32), paint, seed=seed, smooth=smooth_skin, **more)
 
 
-def sheet(surface: np.ndarray, own: np.ndarray, paint: str, seed: int = 0, smooth_skin: bool = True, kept: np.ndarray | None = None, **more: object) -> Part:
+def sheet(surface: np.ndarray, own: np.ndarray, paint: str, seed: int = 0, smooth_skin: bool = True, kept: np.ndarray | None = None, **more: Any) -> Part:
     """A skin with no thickness through a grid of points (rows, columns, 3), `own` where each lies when the sheet is flat; seen from both sides. `kept` says which of its squares are there."""
     rows, columns = surface.shape[:2]
     number = np.arange(rows * columns).reshape(rows, columns)
@@ -252,7 +255,7 @@ def sheet(surface: np.ndarray, own: np.ndarray, paint: str, seed: int = 0, smoot
     return Part(surface.reshape(-1, 3).astype(np.float32), own.reshape(-1, 3).astype(np.float32), tuple(faces), tuple(uvs), np.zeros(len(faces), np.int64), np.array(axes, np.float32), paint, seed=seed, smooth=smooth_skin, **more)
 
 
-def panel(outline: Sequence[tuple[float, float]], thick: float, paint: str, at: Vector = (0, 0, 0), axes: np.ndarray | None = None, seed: int = 0, rounded: float = 0.0, **more: object) -> Part:
+def panel(outline: Line, thick: float, paint: str, at: Vector = (0, 0, 0), axes: np.ndarray | None = None, seed: int = 0, rounded: float = 0.0, **more: Any) -> Part:
     """A flat piece cut to an outline, given counter-clockwise on its own x (across) and y (up), its face looking along its z; without `axes` it stands upright and looks to the front."""
     turn = np.stack([(1, 0, 0), (0, 0, 1), (0, -1, 0)], -1).astype(np.float32) if axes is None else axes
     shape = np.array(outline, np.float32)

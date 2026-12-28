@@ -5,7 +5,7 @@ import numpy as np
 
 from body import SKIN
 from build import Build
-from forms import Form, ball, both, facing, limb, shaped
+from forms import Form, ball, both, facing, limb
 from joint import faded
 from noise import blotches, cloudy
 from paint import Coat, Paint, Spots, from_lines, mix, rgb, rise

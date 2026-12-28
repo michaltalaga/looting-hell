@@ -16,9 +16,9 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 sys.path[:0] = [str(HERE), *(str(HERE.parent / folder) for folder in ("pixel", "sculpt", "pixel_wardrobe"))]
-from glb import Glb  # noqa: E402
-from outfit import outfit_of  # noqa: E402
-from pixel_figure import write_sculpted  # noqa: E402
+from glb import Glb
+from outfit import outfit_of
+from pixel_figure import write_sculpted
 
 PUBLIC = HERE.parent.parent / "game" / "public"
 

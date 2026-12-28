@@ -4,14 +4,14 @@ import os
 import bpy
 
 import blib
-from sockets import add_sockets  # noqa: F401  (make_fighter.py calls it as body.add_sockets)
+from sockets import add_sockets
 from mpfb import enable_mpfb
 
 enable_mpfb()
-from bl_ext.user_default.mpfb.entities.objectproperties import HumanObjectProperties  # noqa: E402
-from bl_ext.user_default.mpfb.services.humanservice import HumanService  # noqa: E402
-from bl_ext.user_default.mpfb.services.locationservice import LocationService  # noqa: E402
-from bl_ext.user_default.mpfb.services.targetservice import TargetService  # noqa: E402
+from bl_ext.user_default.mpfb.entities.objectproperties import HumanObjectProperties  # pyright: ignore[reportMissingImports]
+from bl_ext.user_default.mpfb.services.humanservice import HumanService  # pyright: ignore[reportMissingImports]
+from bl_ext.user_default.mpfb.services.locationservice import LocationService  # pyright: ignore[reportMissingImports]
+from bl_ext.user_default.mpfb.services.targetservice import TargetService  # pyright: ignore[reportMissingImports]
 
 RIG = "game_engine"
 TORSO = {"spine_01", "spine_02", "spine_03"}
@@ -76,7 +76,7 @@ def dominant_bones(human: bpy.types.Object, bone_names: set[str]) -> list[str | 
     result = []
     for weights in blib.group_weights(human):
         bones = {k: w for k, w in weights.items() if k in bone_names}
-        result.append(max(bones, key=bones.get) if bones else None)
+        result.append(max(bones, key=lambda bone: bones[bone]) if bones else None)
     return result
 
 

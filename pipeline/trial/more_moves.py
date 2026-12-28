@@ -76,12 +76,17 @@ def main(specs: Path, originals: Path, out: Path, wanted: list[str]) -> None:
     for name, spec in json.loads(specs.read_text()).items():
         if wanted and name not in wanted:
             continue
-        original = Glb(originals / spec["file"])
-        [root] = original.json["scenes"][0]["nodes"]
-        moves = moves_of(spec, original)
         path = out / f"{name}.glb"
-        write_moves(path, original.json["nodes"], root, lambda writer: [write_clip(writer, move, keys, original.json["nodes"], None, FRAMES_A_SECOND, spec["travels"]) for move, keys in moves.items()])
-        print(name, ", ".join(moves), path.stat().st_size // 1024, "KB")
+        made = make(spec, Glb(originals / spec["file"]), path)
+        print(name, ", ".join(made), path.stat().st_size // 1024, "KB")
+
+
+def make(spec: dict, original: Glb, path: Path) -> list[str]:
+    """Writes a figure's moves, and says their names."""
+    [root] = original.json["scenes"][0]["nodes"]
+    moves = moves_of(spec, original)
+    write_moves(path, original.json["nodes"], root, lambda writer: [write_clip(writer, move, keys, original.json["nodes"], None, FRAMES_A_SECOND, spec["travels"]) for move, keys in moves.items()])
+    return list(moves)
 
 
 if __name__ == "__main__":

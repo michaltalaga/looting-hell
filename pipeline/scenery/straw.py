@@ -4,10 +4,10 @@ from collections.abc import Sequence
 import numpy as np
 
 from noise import cloudy
-from part import Part, Vector, sheet
+from part import Line, Part, Vector, sheet
 
 
-def thatched(ridge: tuple[Vector, Vector], eaves: tuple[Vector, Vector], thick: float = 0.30, tiers: int = 4, columns: int = 18, seed: int = 0, lumps: float = 0.12, ragged: float = 0.22, holes: Sequence[tuple[int, int]] = (), paint: str = "thatch") -> list[Part]:
+def thatched(ridge: Line, eaves: Line, thick: float = 0.30, tiers: int = 4, columns: int = 18, seed: int = 0, lumps: float = 0.12, ragged: float = 0.22, holes: Sequence[tuple[int, int]] = (), paint: str = "thatch") -> list[Part]:
     """One slope of a thatched roof, laid in tiers from its ridge down to its eaves, each hanging over the next in tatters. `holes` are the (tier, column) that have fallen in, counted from the ridge."""
     rng = np.random.default_rng(seed)
     top, foot = (np.array(line, np.float32) for line in (ridge, eaves))

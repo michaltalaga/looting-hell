@@ -1,6 +1,7 @@
 """Clay: lumps described by how far any point is from their surface, melted into each other or cut out of each other."""
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
+from typing import Any
 
 import numpy as np
 
@@ -16,7 +17,9 @@ FAR = 1.0
 OTHER_SIDE = {"_L": "_R", "_l": "_r"}
 """How a bone's name ends on the left, and on the right."""
 
-Vector = Sequence[float]
+Vector = Sequence[float] | np.ndarray
+Line = Sequence[Vector] | np.ndarray
+"""Places one after another."""
 Box = tuple[Vector, Vector]
 """The lowest and the highest corner of a part of space."""
 
@@ -42,14 +45,14 @@ class Form:
     follow: Callable[[np.ndarray], np.ndarray] | None = None
     """How much each point follows each of its bones, a row a point, where that isn't by which bone is nearest."""
 
-    def but(self, **changes: object) -> "Form":
+    def but(self, **changes: Any) -> "Form":
         return replace(self, **changes)
 
     def grain_at(self, points: np.ndarray) -> np.ndarray:
         return self.grain(points) if callable(self.grain) else np.broadcast_to(np.asarray(self.grain, np.float32), points.shape)
 
 
-def ball(centre: Vector, radii: Vector | float, bones: str | tuple[str, ...], paint: str, turn: np.ndarray | None = None, **more: object) -> Form:
+def ball(centre: Vector, radii: Vector | float, bones: str | tuple[str, ...], paint: str, turn: np.ndarray | None = None, **more: Any) -> Form:
     """An egg with these radii along its own axes, which `turn`'s columns give."""
     middle = np.array(centre, np.float32)
     radii = np.broadcast_to(np.array(radii, np.float32), 3)
@@ -65,7 +68,7 @@ def ball(centre: Vector, radii: Vector | float, bones: str | tuple[str, ...], pa
     return Form(distance, middle - reach, middle + reach, listed(bones), paint, **more)
 
 
-def limb(points: Sequence[Vector], radii: Sequence[float | tuple[float, float]], bones: str | tuple[str, ...], paint: str, wide: Vector = (1, 0, 0), rounds: int = 4, **more: object) -> Form:
+def limb(points: Line, radii: Sequence[float | tuple[float, float]], bones: str | tuple[str, ...], paint: str, wide: Vector = (1, 0, 0), rounds: int = 4, **more: Any) -> Form:
     """A tube along a smooth line through these points, thick as given at each: a radius, or one along `wide` and one across it."""
     line = smooth(np.array(points, np.float32), rounds)
     pairs = np.array([radius if isinstance(radius, tuple) else (radius, radius) for radius in radii], np.float32)
@@ -108,7 +111,7 @@ def near_pieces(at: np.ndarray, line: np.ndarray, fattest: np.ndarray, thinnest:
     return np.flatnonzero(away - round_them - fattest <= (away + round_them - thinnest).min() + NEAR_SLACK)
 
 
-def slab(centre: Vector, half: Vector, bones: str | tuple[str, ...], paint: str, turn: np.ndarray | None = None, rounding: float = 0.004, **more: object) -> Form:
+def slab(centre: Vector, half: Vector, bones: str | tuple[str, ...], paint: str, turn: np.ndarray | None = None, rounding: float = 0.004, **more: Any) -> Form:
     """A box with rounded edges."""
     middle = np.array(centre, np.float32)
     inner = np.array(half, np.float32) - rounding
@@ -122,7 +125,7 @@ def slab(centre: Vector, half: Vector, bones: str | tuple[str, ...], paint: str,
     return Form(distance, middle - reach, middle + reach, listed(bones), paint, **more)
 
 
-def shaped(form: Form, by: Callable[[np.ndarray], np.ndarray], most: float) -> Form:
+def shaped(form: Form, by: Callable[[np.ndarray], np.ndarray | float], most: float) -> Form:
     """A form pushed out by as much as `by` says at each point, at most this far: folds, rings, dents."""
     return form.but(distance=lambda points: form.distance(points) - by(points), low=form.low - most, high=form.high + most)
 
@@ -139,7 +142,7 @@ def cut_off(at: Vector, way: Vector, reach: float, bones: str | tuple[str, ...],
     return Form(lambda points: (end - points) @ ahead, end - reach, end + reach, listed(bones), paint, cut=True)
 
 
-def hoop(centre: Vector, axis: Vector, radii: tuple[float, float], thick: float, high: float, bones: str | tuple[str, ...], paint: str, up: Vector = (0, 0, 1), **more: object) -> Form:
+def hoop(centre: Vector, axis: Vector, radii: tuple[float, float], thick: float, high: float, bones: str | tuple[str, ...], paint: str, up: Vector = (0, 0, 1), **more: Any) -> Form:
     """A flat band round an axis, such as a belt: an oval this wide to its side and along `up`, this thick, and this high along its axis."""
     middle, turn = np.array(centre, np.float32), facing(axis, up)
 
@@ -156,7 +159,7 @@ def hoop(centre: Vector, axis: Vector, radii: tuple[float, float], thick: float,
 
 def placed(form: Form, at: Vector, scale: float = 1.0, turn: np.ndarray | None = None) -> Form:
     """A form made about its own middle, put at a place, made this many times larger, and turned by `turn`, whose columns are its own axes there."""
-    middle = np.array(at, np.float32)
+    middle, follow = np.array(at, np.float32), form.follow
     axes = np.eye(3, dtype=np.float32) if turn is None else turn.astype(np.float32)
 
     def own(points: np.ndarray) -> np.ndarray:
@@ -170,13 +173,13 @@ def placed(form: Form, at: Vector, scale: float = 1.0, turn: np.ndarray | None =
         high=there.max(0),
         melt=form.melt * scale,
         grain=lambda points: form.grain_at(own(points)) @ axes.T,
-        follow=form.follow and (lambda points: form.follow(own(points))),
+        follow=follow and (lambda points: follow(own(points))),
     )
 
 
 def mirrored(form: Form) -> Form:
     """The same form on the figure's other side, moving with that side's bones."""
-    flip = np.array([-1, 1, 1], np.float32)
+    flip, follow = np.array([-1, 1, 1], np.float32), form.follow
     names = tuple(name[:-2] + OTHER_SIDE.get(name[-2:], name[-2:]) for name in form.bones)
     return form.but(
         distance=lambda points: form.distance(points * flip),
@@ -184,7 +187,7 @@ def mirrored(form: Form) -> Form:
         high=form.low * [-1, 0, 0] + form.high * [0, 1, 1],
         bones=names,
         grain=lambda points: form.grain_at(points * flip) * flip,
-        follow=form.follow and (lambda points: form.follow(points * flip)),
+        follow=follow and (lambda points: follow(points * flip)),
     )
 
 

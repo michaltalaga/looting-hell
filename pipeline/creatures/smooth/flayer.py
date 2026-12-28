@@ -1,6 +1,7 @@
 """A demon of the flaying pits: skin charred black over raw red flesh, embers in its cracks, a goat's legs, great horns, one
 of them broken, and a loincloth of what it has skinned."""
 from dataclasses import replace
+from typing import Any
 
 import grim
 import numpy as np
@@ -160,7 +161,7 @@ def trunk(build: Build) -> list[Form]:
 
     def rib(high: float, wide_bone: float, paint: str, out: float) -> Form:
         turns = (118, 92, 66, 44, 26)
-        return limb([round_it(high - 0.050 * (118 - turn) / 92 + 0.030 * rise(np.array(turn), 40, 20), turn, out) for turn in turns], [wide_bone * share for share in (0.7, 1.0, 1.0, 0.9, 0.5)], upper, paint, melt=0.009 if paint == skin else 0.003)
+        return limb([round_it(high - 0.050 * (118 - turn) / 92 + 0.030 * float(rise(np.array(turn), 40, 20)), turn, out) for turn in turns], [wide_bone * share for share in (0.7, 1.0, 1.0, 0.9, 0.5)], upper, paint, melt=0.009 if paint == skin else 0.003)
 
     ribs = [rib(chest - 0.050 - 0.040 * number, 0.0150, skin, 0.000) for number in range(5)]
     bared = [rib(chest - 0.070 - 0.040 * number, 0.0115, "bone", 0.000) for number in range(1, 4)]
@@ -192,7 +193,7 @@ def goat_leg(build: Build) -> list[Form]:
     """The left leg in its fur, to the hoof."""
     hip, knee, hock, pastern = (build.at(bone) for bone in ("thigh_l", "calf_l", "foot_l", "ball_l"))
     down = np.array((0, 0.25, -1))
-    fall = {"grain": down}
+    fall: dict[str, Any] = {"grain": down}
     back = np.array((0, 1.0, 0))
 
     def between(one: np.ndarray, other: np.ndarray, share: float) -> np.ndarray:

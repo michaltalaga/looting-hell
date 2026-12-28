@@ -37,7 +37,7 @@ def close_hands(armature: bpy.types.Object) -> None:
                 curve.update()
 
 
-def closed_pose(armature: bpy.types.Object) -> dict[str, tuple[float, float, float, float]]:
+def closed_pose(armature: bpy.types.Object) -> dict[str, tuple[float, ...]]:
     """How each bone of the fingers is turned in a closed hand."""
     fingers = {bone.name for bone in armature.data.bones if bone.name.split("_")[0] in CURLED}
     pose = {bone: [1.0, 0.0, 0.0, 0.0] for bone in fingers}
@@ -48,7 +48,7 @@ def closed_pose(armature: bpy.types.Object) -> dict[str, tuple[float, float, flo
     return {bone: tuple(turn) for bone, turn in pose.items()}
 
 
-def hollow(armature: bpy.types.Object, side: str, closed: dict[str, tuple[float, float, float, float]]) -> Vector:
+def hollow(armature: bpy.types.Object, side: str, closed: dict[str, tuple[float, ...]]) -> Vector:
     """How far the middle of what a closed hand can hold is from its socket at rest, along the armature's axes."""
     bones = armature.data.bones
     socket = bones[f"socket_hand_{side}"].matrix_local

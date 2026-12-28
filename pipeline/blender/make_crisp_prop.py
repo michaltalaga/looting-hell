@@ -13,11 +13,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-import bpy  # noqa: E402
+import bpy
 
-import blib  # noqa: E402
-import clean_model  # noqa: E402
-import crisp  # noqa: E402
+import blib
+import clean_model
+import crisp
 
 
 def main(source: str, picture: str, height: str, triangles: str, out: str) -> None:
