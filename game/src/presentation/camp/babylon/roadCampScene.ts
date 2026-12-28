@@ -249,7 +249,7 @@ class RoadCampScene implements CampScene {
     this.buttons.hangPlates(stage);
     this.relicButtons.show(stage);
     this.pickables.cover(stage);
-    this.overlay.arrange(stage.camera.camera, this.element.clientWidth, this.element.clientHeight);
+    this.overlay.arrange(stage.camera.eye, this.element.clientWidth, this.element.clientHeight);
   }
 
   private fit(): void {

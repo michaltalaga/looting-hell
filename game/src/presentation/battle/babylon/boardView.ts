@@ -1,10 +1,12 @@
-import type { AbstractMesh, Scene, Vector3 } from "@babylonjs/core";
+import type { AbstractMesh, Scene } from "@babylonjs/core";
 import { Color3, PointLight } from "@babylonjs/core";
 import type { BoardPicture } from "../../../application/view/battle/boardPicture";
 import type { PropLook } from "../../../domain/model/scenery";
+import type { Vector3 } from "../../space/vector3";
 import type { ModelUrl } from "../modelCatalogue";
 import type { Glow } from "./atmosphere/boardAtmosphere";
 import type { BoardGround } from "./boardGround";
+import { engineVector } from "./engineSpace";
 import { glowingPieces } from "./glowingPieces";
 import type { HousePick, OnPage, PageSpot } from "./housePicks";
 import { MAX_LIGHTS } from "./lightCap";
@@ -93,7 +95,7 @@ export class BoardView {
   }
 
   private lamp(at: Vector3, colour: Color3, board: BoardPicture): PointLight {
-    const light = new PointLight(`lamp ${this.lights.length}`, at.clone(), this.scene);
+    const light = new PointLight(`lamp ${this.lights.length}`, engineVector(at), this.scene);
     light.diffuse = colour;
     light.specular = Color3.Black();
     light.range = LAMP_RANGE;

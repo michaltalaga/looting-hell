@@ -1,5 +1,6 @@
-import { Vector2, Vector3 } from "@babylonjs/core";
 import type { ShaderMaterial } from "@babylonjs/core";
+import { Vector2, Vector3 } from "@babylonjs/core";
+import type { Spot } from "../../../space/vector3";
 import { oklabOf } from "./oklab";
 import { MOST_LAMPS } from "./pixelShaders";
 
@@ -14,7 +15,7 @@ const LAMP_COLOURS = 0.027;
 
 /** A lamp or a fire that lights what is near it: how far, in metres, and in what colour. */
 export interface PixelLamp {
-  readonly at: Vector3;
+  readonly at: Spot;
   readonly reach: number;
   readonly colour: string;
 }
@@ -50,7 +51,7 @@ export class PixelLight {
   }
 
   /** Lights the lamps nearest to where the camera aims, of those that are in view. */
-  lightNear(aim: { readonly x: number; readonly z: number }, shows: (at: Vector3) => boolean = () => true): void {
+  lightNear(aim: { readonly x: number; readonly z: number }, shows: (at: Spot) => boolean = () => true): void {
     const near = this.lamps.filter(({ at }) => shows(at)).sort((a, b) => distance(a.at, aim) - distance(b.at, aim)).slice(0, MOST_LAMPS);
     near.forEach((lamp, index) => {
       this.lampFloats.splice(index * 4, 4, lamp.at.x, lamp.at.y, lamp.at.z, lamp.reach);

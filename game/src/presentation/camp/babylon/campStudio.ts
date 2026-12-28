@@ -1,19 +1,22 @@
-import { Quaternion, Scene, Vector3 } from "@babylonjs/core";
+import { Scene } from "@babylonjs/core";
 import { bodyPointsOf } from "../../battle/babylon/bodyPoints";
-import { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { ReadModel } from "../../battle/babylon/modelLibrary";
+import { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import { retireEngine } from "../../battle/babylon/retireEngine";
 import type { StudioCanvas, StudioCanvasFactory } from "../../battle/babylon/studioCanvas";
 import type { FighterFigure } from "../../battle/fighterFigure";
+import { spotIn } from "../../space/matrix";
+import { Quaternion } from "../../space/quaternion";
+import { Vector3 } from "../../space/vector3";
 import type { PictureSize } from "../campScene";
 import type { PictureTaker, PortraitTaker } from "../keptPictures";
 import type { CampFigure, CampLook, Likeness } from "../road/campLook";
 import type { Pose } from "../road/poses";
 import { POSES } from "../road/poses";
 import { CampBand } from "./campBand";
+import { laidAcross } from "./laidAcross";
 import { LooseThing } from "./looseThing";
 import type { Sitting, StudioArt, StudioDrawing } from "./studioArt";
-import { laidAcross } from "./laidAcross";
 import { until } from "./until";
 
 /** Which way of taking pictures this is. Raise it whenever the same models would come out looking different, so that those made ahead (`tools/campPictures/`) are made again. */
@@ -196,7 +199,7 @@ function headIn({ poses }: Sitting): { readonly middle: Vector3; readonly high: 
     const held = body.rows.read(row);
     const head = bodyPointsOf(body, figure.show, ALL_BUT_HEAD).as(held);
     const seen = head.length > 0 ? head : bodyPointsOf(body, figure.show).as(held);
-    return Array.from({ length: seen.length / 3 }, (_, at) => Vector3.TransformCoordinates(Vector3.FromArray(seen, at * 3), placement));
+    return Array.from({ length: seen.length / 3 }, (_, at) => spotIn(Vector3.FromArray(seen, at * 3), placement));
   });
   const [[left, right], [bottom, top], [near, far]] = [spanOf(points.map(({ x }) => x)), spanOf(points.map(({ y }) => y)), spanOf(points.map(({ z }) => z))];
   return { middle: new Vector3(left + right, bottom + top, near + far).scale(1 / 2), high: top - bottom, large: Math.max(right - left, top - bottom) };

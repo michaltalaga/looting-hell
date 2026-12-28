@@ -1,7 +1,7 @@
-import { Matrix } from "@babylonjs/core";
 import type { Skeleton, TransformNode } from "@babylonjs/core";
-import type { BakedBody } from "../bakedBody";
+import { Matrix } from "../../../space/matrix";
 import type { FighterFigure } from "../../fighterFigure";
+import type { BakedBody } from "../bakedBody";
 import type { FighterPose } from "../fighterCrowd";
 
 /** The bone a pixel fighter's face is measured from. */
@@ -43,7 +43,7 @@ const faces = new WeakMap<BakedBody, PixelFace | null>();
 export function faceOn(skeleton: Skeleton, { lostEyes = [] }: EyesOf = {}): PlacedFace | null {
   const socket = socketOf(skeleton);
   const face = socket && faceAt(socket);
-  return face ? { face, head: socket.computeWorldMatrix(true), lost: lostEyes } : null;
+  return face ? { face, head: Matrix.of(socket.computeWorldMatrix(true).clone()), lost: lostEyes } : null;
 }
 
 /** The face of a fighter drawn from a baked body; null for one whose model says nothing of it: a plain body keeps the eyes it was made with. */

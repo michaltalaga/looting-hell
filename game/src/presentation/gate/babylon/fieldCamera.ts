@@ -1,5 +1,5 @@
-import { TargetCamera, Vector3 } from "@babylonjs/core";
-import type { Scene } from "@babylonjs/core";
+import type { Eye } from "../../space/eye";
+import { Vector3 } from "../../space/vector3";
 
 /** How high the picture opens, in radians. */
 const OPENING = 0.67;
@@ -33,21 +33,20 @@ interface Sight {
   readonly aside: number;
 }
 
+const NOWHERE: Sight = { eye: Vector3.Zero(), down: 0, aside: 0 };
+
 /** The viewer before the gate: before everybody, or over one of them. */
 export class FieldCamera {
-  readonly camera: TargetCamera;
   private aspect = 1;
   private at: Sight | null = null;
-  private wanted: () => Sight;
+  private wanted: () => Sight = () => NOWHERE;
   /** How long the viewer has looked at what they look at now, in seconds. */
   private looked = 0;
 
-  constructor(scene: Scene) {
-    this.camera = new TargetCamera("field camera", Vector3.Zero(), scene);
-    this.camera.minZ = NEAR;
-    this.camera.maxZ = FAR;
-    this.camera.fov = OPENING;
-    this.wanted = () => ({ eye: Vector3.Zero(), down: 0, aside: 0 });
+  /** What the field is seen through now. */
+  get eye(): Eye {
+    const { eye, down, aside } = this.at ?? NOWHERE;
+    return { at: eye, turn: aside, down, opening: OPENING, aspect: this.aspect, near: NEAR, far: FAR };
   }
 
   /** How far the top edge of the picture is from its middle, for each metre away. */
@@ -88,8 +87,6 @@ export class FieldCamera {
     const share = from && !atOnce && !resized ? 1 - LAG ** seconds : 1;
     const toward = (start: number, end: number) => start + (end - start) * share;
     this.at = from ? { eye: Vector3.Lerp(from.eye, goal.eye, share), down: toward(from.down, goal.down), aside: toward(from.aside, goal.aside) } : goal;
-    this.camera.position.copyFrom(this.at.eye);
-    this.camera.rotation.set(this.at.down, this.at.aside, 0);
     return true;
   }
 

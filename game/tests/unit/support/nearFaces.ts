@@ -1,5 +1,7 @@
-import { Ray, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh } from "@babylonjs/core";
+import { Ray, Vector3 } from "@babylonjs/core";
+import { engineVector } from "../../../src/presentation/battle/babylon/engineSpace";
+import type { Spot } from "../../../src/presentation/space/vector3";
 import { everyPlaceOf } from "./solids";
 
 /** So many sides are looked to for walls. */
@@ -10,7 +12,7 @@ export class NearFaces {
   private readonly faces: readonly (readonly [Vector3, Vector3, Vector3])[];
   private readonly reach: number;
 
-  constructor(meshes: readonly AbstractMesh[], at: Vector3, reach: number) {
+  constructor(meshes: readonly AbstractMesh[], at: Spot, reach: number) {
     this.reach = reach;
     this.faces = meshes.flatMap((mesh) => {
       const [corners, faces] = [mesh.getVerticesData("position"), mesh.getIndices()];
@@ -23,15 +25,15 @@ export class NearFaces {
   }
 
   /** How far the nearest face is from a spot, in metres. */
-  awayFrom(spot: Vector3): number {
-    return Math.min(this.reach, ...this.faces.map(([a, b, c]) => Vector3.ProjectOnTriangleToRef(spot, a, b, c, ON_IT)));
+  awayFrom(spot: Spot): number {
+    return Math.min(this.reach, ...this.faces.map(([a, b, c]) => Vector3.ProjectOnTriangleToRef(engineVector(spot), a, b, c, ON_IT)));
   }
 
   /** How far the first wall is to each side of a spot, in metres, or infinitely far where there is none within reach. */
-  wallsRound(spot: Vector3): readonly number[] {
+  wallsRound(spot: Spot): readonly number[] {
     return Array.from({ length: SIDES }, (_, side) => {
       const turn = (side / SIDES) * 2 * Math.PI;
-      const ray = new Ray(spot, new Vector3(Math.sin(turn), 0, Math.cos(turn)), this.reach);
+      const ray = new Ray(engineVector(spot), new Vector3(Math.sin(turn), 0, Math.cos(turn)), this.reach);
       return Math.min(...this.faces.map(([a, b, c]) => ray.intersectsTriangle(a, b, c)?.distance ?? Infinity).filter((away) => away >= 0));
     });
   }
@@ -40,4 +42,4 @@ export class NearFaces {
 const ON_IT = new Vector3();
 
 /** Whether the box round a face comes within reach of a spot. */
-const comesNear = (face: readonly Vector3[], at: Vector3, reach: number): boolean => (["x", "y", "z"] as const).every((axis) => Math.min(...face.map((corner) => corner[axis])) < at[axis] + reach && Math.max(...face.map((corner) => corner[axis])) > at[axis] - reach);
+const comesNear = (face: readonly Vector3[], at: Spot, reach: number): boolean => (["x", "y", "z"] as const).every((axis) => Math.min(...face.map((corner) => corner[axis])) < at[axis] + reach && Math.max(...face.map((corner) => corner[axis])) > at[axis] - reach);

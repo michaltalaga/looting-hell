@@ -1,12 +1,12 @@
-import { Vector3 } from "@babylonjs/core";
+import { Vector3 } from "../../../space/vector3";
 import { thingOf } from "../../onFoot/inTheWay";
 import type { CampLook } from "../../road/campLook";
 import { CEMETERY_GATE } from "../../road/cemetery";
-import { missionBoardOf } from "../../road/gathering";
 import type { Scenery } from "../../road/gathering";
+import { missionBoardOf } from "../../road/gathering";
 import type { TallThing } from "../../road/headroom";
-import { GATE_FOOT } from "../../road/roadPlan";
 import type { RoadPlan } from "../../road/roadPlan";
+import { GATE_FOOT } from "../../road/roadPlan";
 import type { CampModels } from "../campModels";
 import { groundUnderfoot } from "../roadLand";
 

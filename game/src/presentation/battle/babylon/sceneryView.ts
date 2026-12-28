@@ -1,7 +1,8 @@
-import type { AbstractMesh, AssetContainer, Matrix, Scene, TransformNode } from "@babylonjs/core";
+import type { AbstractMesh, AssetContainer, Scene, TransformNode } from "@babylonjs/core";
 import { Mesh } from "@babylonjs/core";
 import type { BoardPicture } from "../../../application/view/battle/boardPicture";
 import type { PropLook } from "../../../domain/model/scenery";
+import type { Matrix } from "../../space/matrix";
 import { fraction } from "../fraction";
 import type { ModelUrl } from "../modelCatalogue";
 import { HouseParts } from "./houseParts";

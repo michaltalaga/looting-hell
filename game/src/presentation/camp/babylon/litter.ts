@@ -1,4 +1,6 @@
-import { Matrix, Quaternion, Vector3 } from "@babylonjs/core";
+import { Matrix, spotIn } from "../../space/matrix";
+import { Quaternion } from "../../space/quaternion";
+import { Vector3 } from "../../space/vector3";
 import type { Litter } from "../onFoot/carrying";
 import { LIES } from "../onFoot/carrying";
 import { turnOf } from "./campModels";
@@ -44,7 +46,7 @@ export function litterPlace(litter: LitterShown, jointOf: JointOf): Matrix | nul
 export function ropesOf({ front, rear, roped }: LitterShown, stands: Matrix, jointOf: JointOf): readonly Matrix[] {
   if (roped <= 0) return [];
   return [[front, TIED.along], [rear, -TIED.along]].flatMap(([id, along]) => {
-    const knots = [-TIED.aside, TIED.aside].map((aside) => Vector3.TransformCoordinates(new Vector3(aside, POLES_HIGH, along as number), stands));
+    const knots = [-TIED.aside, TIED.aside].map((aside) => spotIn(new Vector3(aside, POLES_HIGH, along as number), stands));
     return HANDS.flatMap((bone) => {
       const hand = jointOf(id as string, bone);
       const knot = hand && knots.toSorted((one, other) => Vector3.Distance(one, hand) - Vector3.Distance(other, hand))[0];
@@ -57,7 +59,7 @@ export function ropesOf({ front, rear, roped }: LitterShown, stands: Matrix, joi
 function drawnTight(from: Vector3, to: Vector3): readonly Matrix[] {
   const long = Vector3.Distance(from, to);
   if (long < SHORTEST) return [];
-  return [Matrix.Compose(new Vector3(1, long, 1), Quaternion.FromUnitVectorsToRef(Vector3.Up(), to.subtract(from).normalize(), new Quaternion()), from)];
+  return [Matrix.Compose(new Vector3(1, long, 1), Quaternion.FromUnitVectors(Vector3.Up(), to.subtract(from).normalize()), from)];
 }
 
 /** Level from side to side, its poles along the line between its bearers' hands. The hands are as far before its middle as they are behind it. */

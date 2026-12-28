@@ -1,7 +1,9 @@
-import type { Scene, Vector3 } from "@babylonjs/core";
-import { Color3, Matrix, Mesh, VertexData } from "@babylonjs/core";
+import type { Scene } from "@babylonjs/core";
+import { Color3, Mesh, VertexData } from "@babylonjs/core";
 import type { BoardPicture } from "../../../../application/view/battle/boardPicture";
 import type { PropLook } from "../../../../domain/model/scenery";
+import { Matrix } from "../../../space/matrix";
+import type { Vector3 } from "../../../space/vector3";
 import type { BoardFire, GlowingPiece } from "../glowingPieces";
 import { glowingPieces } from "../glowingPieces";
 import { InstanceBatch } from "../instanceBatch";

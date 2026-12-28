@@ -1,5 +1,5 @@
-import { Matrix } from "@babylonjs/core";
 import type { BaseTexture, ThinEngine } from "@babylonjs/core";
+import { Matrix } from "../../space/matrix";
 
 const FLOATS_PER_MATRIX = 16;
 const FLOATS_PER_PLACE = 3;

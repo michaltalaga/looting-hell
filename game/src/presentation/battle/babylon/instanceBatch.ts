@@ -1,5 +1,7 @@
-import { Matrix, Vector3 } from "@babylonjs/core";
 import type { Color3, Color4, Mesh } from "@babylonjs/core";
+import type { Place } from "../../space/matrix";
+import { Matrix, spotIn } from "../../space/matrix";
+import type { Vector3 } from "../../space/vector3";
 import { showing } from "./bakedRows";
 import { keepsOwnPlaces } from "./ownPlaces";
 
@@ -32,7 +34,7 @@ export class InstanceBatch {
   }
 
   get first(): Vector3 | null {
-    return this.count === 0 ? null : Vector3.TransformCoordinates(Matrix.FromArray(this.matrices).getTranslation(), this.mesh.getWorldMatrix());
+    return this.count === 0 ? null : spotIn(Matrix.FromArray(this.matrices).getTranslation(), this.mesh.getWorldMatrix());
   }
 
   begin(): void {
@@ -40,9 +42,9 @@ export class InstanceBatch {
   }
 
   /** One more instance: where it is, its colour (opaque unless it says otherwise) and its animation settings (as made unless they say otherwise), where the batch carries them. */
-  add(matrix: Matrix, colour?: Color3 | Color4, setting?: readonly [number, number, number, number]): void {
+  add({ m }: Place, colour?: Color3 | Color4, setting?: readonly [number, number, number, number]): void {
     if (this.count * FLOATS_PER_MATRIX >= this.matrices.length) this.grow();
-    matrix.copyToArray(this.matrices, this.count * FLOATS_PER_MATRIX);
+    this.matrices.set(m, this.count * FLOATS_PER_MATRIX);
     if (this.colours && colour) this.colours.set([colour.r, colour.g, colour.b, "a" in colour ? colour.a : 1], this.count * 4);
     this.settings?.set(setting ?? AS_MADE, this.count * 4);
     this.count += 1;

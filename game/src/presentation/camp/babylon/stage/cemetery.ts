@@ -1,13 +1,13 @@
-import type { Vector3 } from "@babylonjs/core";
+import type { Vector3 } from "../../../space/vector3";
 import type { SceneFighter } from "../../campScene";
 import type { Burials } from "../../onFoot/home/burials";
 import { graveAt, heapAt, theFence } from "../../onFoot/inTheWay";
 import type { Obstacle } from "../../onFoot/wayRound";
 import type { CampLook } from "../../road/campLook";
-import { graveOf, headOf, layCemetery, markerOf, MARKERS } from "../../road/cemetery";
 import type { Marker } from "../../road/cemetery";
-import { FILLED, heapOf, isCovered, isHeaped } from "../../road/graveWork";
+import { graveOf, headOf, layCemetery, markerOf, MARKERS } from "../../road/cemetery";
 import type { GraveWork } from "../../road/graveWork";
+import { FILLED, heapOf, isCovered, isHeaped } from "../../road/graveWork";
 import type { Standing } from "../../road/ground";
 import type { RoadPlan } from "../../road/roadPlan";
 import type { CampModels } from "../campModels";

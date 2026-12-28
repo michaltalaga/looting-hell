@@ -1,6 +1,8 @@
-import { Bone, Matrix, Skeleton, VertexBuffer } from "@babylonjs/core";
 import type { Mesh } from "@babylonjs/core";
+import { Bone, Skeleton, VertexBuffer } from "@babylonjs/core";
+import { Matrix } from "../../../space/matrix";
 import { rowsPlayer } from "../bakedRows";
+import { engineMatrix } from "../engineSpace";
 import type { ModelPiece } from "../modelPieces";
 import type { BowLimb } from "./bowLimb";
 import { BENDS, JOINTS } from "./bowLimb";
@@ -20,7 +22,7 @@ export function stringOf(pieces: readonly (ModelPiece & { readonly mesh: Mesh })
 function giveJoints({ mesh, local, corners }: ModelPiece & { readonly mesh: Mesh }, limb: BowLimb): void {
   const scene = mesh.getScene();
   const skeleton = new Skeleton(`${mesh.name} limb`, `${mesh.uniqueId} limb`, scene);
-  for (let joint = 0; joint < JOINTS; joint += 1) new Bone(`joint ${joint}`, skeleton, null, Matrix.Identity());
+  for (let joint = 0; joint < JOINTS; joint += 1) new Bone(`joint ${joint}`, skeleton, null, engineMatrix(Matrix.Identity()));
   mesh.skeleton = skeleton;
   mesh.setVerticesData(
     VertexBuffer.MatricesIndicesKind,
@@ -43,7 +45,7 @@ function giveJoints({ mesh, local, corners }: ModelPiece & { readonly mesh: Mesh
   // The joints move it in the model, and the shader in its own space.
   const back = Matrix.Invert(local);
   const rows = Array.from({ length: BENDS + 1 }, (_, bend) => [...limb.jointsIn(bend).map((joint) => local.multiply(joint).multiply(back)), Matrix.Identity()]);
-  const player = rowsPlayer(Float32Array.from(rows.flatMap((joints) => joints.flatMap((joint) => [...joint.asArray()]))), rows.length, scene);
+  const player = rowsPlayer(Float32Array.from(rows.flatMap((joints) => joints.flatMap((joint) => Array.from(joint.m)))), rows.length, scene);
   mesh.bakedVertexAnimationManager = player;
   mesh.onDisposeObservable.addOnce(() => {
     skeleton.dispose();

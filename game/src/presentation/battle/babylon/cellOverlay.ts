@@ -1,9 +1,10 @@
 import type { LinesMesh, Scene } from "@babylonjs/core";
-import { Color3, Color4, Matrix, Mesh, MeshBuilder, StandardMaterial, Vector3, VertexData } from "@babylonjs/core";
+import { Color3, Color4, Mesh, MeshBuilder, StandardMaterial, Vector3, VertexData } from "@babylonjs/core";
 import type { BoardHighlights, WatchedCells } from "../../../application/view/battle/boardHighlights";
 import type { BoardCells } from "../../../application/view/battle/boardPicture";
 import type { Point } from "../../../domain/battle/point";
 import { heightOf } from "../../../domain/battle/point";
+import { Matrix as Place } from "../../space/matrix";
 import { ENEMY_LIGHT, WAY_OUT_LIGHT } from "../footLight";
 import type { LitKind } from "../marks/litCells";
 import { LIT_CELLS } from "../marks/litCells";
@@ -117,7 +118,7 @@ export class CellOverlay {
       const there = lyingOn(at, storeys.riseAt(at), WATCHED.lift);
       ground.add(there, new Color4(r, g, b, index < seen.length ? WATCHED.seen : WATCHED.heard));
       waysOver(this.corners).forEach((way, side) => {
-        if (((rim >> side) & 1) === 1) line.add(Matrix.RotationY(headingOf(way) - headingOf(first as Point)).multiply(there), new Color4(r, g, b, WATCHED.line));
+        if (((rim >> side) & 1) === 1) line.add(Place.RotationY(headingOf(way) - headingOf(first as Point)).multiply(there), new Color4(r, g, b, WATCHED.line));
       });
     });
     ground.finish();

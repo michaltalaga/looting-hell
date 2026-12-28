@@ -1,4 +1,5 @@
-import { Matrix, Vector3 } from "@babylonjs/core";
+import { Matrix } from "../../../space/matrix";
+import { Vector3 } from "../../../space/vector3";
 import { SOCKET_HAND } from "../../fighterFigure";
 import { boxOf } from "./corners";
 import type { StandingBody } from "./standing";
@@ -22,7 +23,7 @@ const MIRRORED = Matrix.Scaling(-1, 1, 1);
 export function huggedBy(body: StandingBody, corners: readonly Vector3[]): Matrix | null {
   const [bone, other] = [body.bone(SOCKET_HAND), body.bone(OTHER_HAND)];
   if (!bone || !other) return null;
-  const hands = bone.getTranslation().add(other.getTranslation()).scaleInPlace(0.5);
+  const hands = Vector3.Center(bone.getTranslation(), other.getTranslation());
   const { min, max } = boxOf(corners);
   const tall = max.y - min.y;
   const high = min.y + Math.min(tall * HOLDS_AT.share, HOLDS_AT.most);
@@ -38,7 +39,7 @@ export function huggedBy(body: StandingBody, corners: readonly Vector3[]): Matri
 
 /** How far ahead of its own middle a thing's edges are at this height, going by the line through all their corners: a painting leans back. */
 function depthAt(edges: readonly Vector3[], high: number): number {
-  const mean = edges.reduce((sum, corner) => sum.addInPlace(corner), new Vector3()).scaleInPlace(1 / edges.length);
+  const mean = Vector3.Middle(edges);
   const total = (of: (corner: Vector3) => number) => edges.reduce((sum, corner) => sum + of(corner), 0);
   const [together, apart] = [total(({ y, z }) => (y - mean.y) * (z - mean.z)), total(({ y }) => (y - mean.y) ** 2)];
   return mean.z + (apart > 0 ? together / apart : 0) * (high - mean.y);

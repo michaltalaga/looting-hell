@@ -1,11 +1,13 @@
-import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
+import { NullEngine, Scene } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ModelLibrary } from "../../../../../src/presentation/battle/babylon/modelLibrary";
 import { CampModels } from "../../../../../src/presentation/camp/babylon/campModels";
-import type { Strike } from "../../../../../src/presentation/camp/babylon/raising/strike";
 import { OpenGraves } from "../../../../../src/presentation/camp/babylon/raising/openGraves";
-import { FILLED, OPEN, UNTOUCHED } from "../../../../../src/presentation/camp/road/graveWork";
+import type { Strike } from "../../../../../src/presentation/camp/babylon/raising/strike";
 import type { GraveWork } from "../../../../../src/presentation/camp/road/graveWork";
+import { FILLED, OPEN, UNTOUCHED } from "../../../../../src/presentation/camp/road/graveWork";
+import { spotIn } from "../../../../../src/presentation/space/matrix";
+import { Vector3 } from "../../../../../src/presentation/space/vector3";
 import { tinyBuilding } from "../../../admin/stage/tinyModels";
 import { settle } from "../campFixtures";
 
@@ -100,7 +102,7 @@ describe("the graves that are dug and filled in before the player's eyes", () =>
     expect(carried).toHaveLength(LUMPS / OPEN.dug);
     const mesh = scene.transformNodes.find(({ name }) => name === "grave 4 earth")!.getChildMeshes().find((each) => each.getTotalVertices() > 0)!;
     for (const { low, high } of carried) {
-      const middle = Vector3.TransformCoordinates(Vector3.FromArray(low.map((value, axis) => (value + high[axis]!) / 2)), mesh.computeWorldMatrix(true));
+      const middle = spotIn(Vector3.FromArray(low.map((value, axis) => (value + high[axis]!) / 2)), mesh.computeWorldMatrix(true));
       expect(Vector3.Distance(middle, blade)).toBeLessThan(0.2);
     }
   });

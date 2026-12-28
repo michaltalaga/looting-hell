@@ -1,11 +1,12 @@
-import type { ArcRotateCamera, Color3, DirectionalLight, PointLight, Scene, Vector3 } from "@babylonjs/core";
+import type { ArcRotateCamera, Color3, DirectionalLight, PointLight, Scene } from "@babylonjs/core";
 import type { BoardPicture } from "../../../../application/view/battle/boardPicture";
+import type { Spot } from "../../../space/vector3";
 
 /** A fire on a piece of scenery, or the shine of one where nothing burns, such as a pool of lava: where it is, how big it is, and the light it casts, if any. */
 export interface Glow {
   /** The prop it belongs to: fires of one prop look alike. */
   readonly propId: string;
-  readonly at: Vector3;
+  readonly at: Spot;
   /** How wide its fire is, in metres; 0 where nothing burns. */
   readonly width: number;
   readonly colour: Color3;

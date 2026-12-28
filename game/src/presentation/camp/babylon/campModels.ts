@@ -1,11 +1,15 @@
-import { Matrix, Mesh, Quaternion, TransformNode, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh, AssetContainer, Scene } from "@babylonjs/core";
+import { Mesh, TransformNode } from "@babylonjs/core";
+import { engineMatrix } from "../../battle/babylon/engineSpace";
 import { modelAtAll } from "../../battle/babylon/manyPlaces";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
-import { distanceTo } from "../../battle/room/lines";
 import type { Line } from "../../battle/room/lines";
-import { roomOfFaces } from "../../battle/room/room";
+import { distanceTo } from "../../battle/room/lines";
 import type { Room } from "../../battle/room/room";
+import { roomOfFaces } from "../../battle/room/room";
+import { Matrix, spotIn, spotsIn } from "../../space/matrix";
+import { Quaternion } from "../../space/quaternion";
+import { Vector3 } from "../../space/vector3";
 import type { GroundPoint, Standing } from "../road/ground";
 import type { CampDress } from "./campDrawing";
 import { furthestOut } from "./outline";
@@ -85,7 +89,7 @@ export class CampModels {
       for (const group of animationGroups) group.dispose();
       for (const root of rootNodes) root.parent = placed.node;
       const scale = thing.fits ? scaleFor(thing.fits, sizeOf(placed.node)) : thing.scale;
-      placeMatrix({ ...thing, scale }).decomposeToTransformNode(placed.node);
+      engineMatrix(placeMatrix({ ...thing, scale })).decomposeToTransformNode(placed.node);
       const meshes = placed.node.getChildMeshes();
       for (const mesh of meshes) {
         mesh.isPickable = false;
@@ -146,7 +150,7 @@ export class CampModels {
     if (!placed || !meshes) return [];
     const outline = placed.outline ??= furthestOut(meshes, placed.copies.length > 0 ? "small" : "large");
     const one = placed.copies[copy];
-    return one ? one.outline ??= outline.map((point) => Vector3.TransformCoordinates(point, one.at)) : outline;
+    return one ? one.outline ??= outline.map((point) => spotIn(point, one.at)) : outline;
   }
 
   /** What a thing is drawn of: null until its model has loaded, and nothing if it couldn't be. */
@@ -157,14 +161,15 @@ export class CampModels {
 
   /** The room a thing takes, in the world. */
   boundsOf(name: string): { readonly min: Vector3; readonly max: Vector3 } | null {
-    return this.things.get(name)?.node.getHierarchyBoundingVectors(true) ?? null;
+    const bounds = this.things.get(name)?.node.getHierarchyBoundingVectors(true);
+    return bounds ? { min: Vector3.of(bounds.min), max: Vector3.of(bounds.max) } : null;
   }
 
   /** The corners of the boxes round a thing's parts, in the world: the room it takes, whichever way it is turned. None until its model has loaded. */
   cornersOf(name: string): readonly Vector3[] {
     const placed = this.things.get(name);
     const parts = (placed && this.meshes.get(placed)) ?? [];
-    return parts.filter((mesh) => mesh.getTotalVertices() > 0).flatMap((mesh) => mesh.getBoundingInfo().boundingBox.vectorsWorld);
+    return parts.filter((mesh) => mesh.getTotalVertices() > 0).flatMap((mesh) => mesh.getBoundingInfo().boundingBox.vectorsWorld.map(Vector3.of));
   }
 
   /**
@@ -228,8 +233,6 @@ export class CampModels {
   }
 }
 
-const POINT = new Vector3();
-
 /** A mesh's corners, in the world but their height over the ground, and those of its faces that one can't go under, for each place it stands in; of a thing `passed` only somewhere, those near to there. */
 function facesOver(mesh: AbstractMesh, underfoot: (at: GroundPoint) => number, passed: Thing["passed"]): readonly { readonly corners: ArrayLike<number>; readonly faces: ArrayLike<number> }[] {
   const [corners, faces] = [mesh.getVerticesData("position"), mesh.getIndices()];
@@ -237,12 +240,8 @@ function facesOver(mesh: AbstractMesh, underfoot: (at: GroundPoint) => number, p
   const world = mesh.computeWorldMatrix(true);
   const stands = mesh instanceof Mesh && mesh.hasThinInstances ? mesh.thinInstanceGetWorldMatrices().map((copy) => copy.multiply(world)) : [world];
   return stands.map((at) => {
-    const placed = new Float32Array(corners.length);
-    for (let corner = 0; corner < corners.length; corner += 3) {
-      Vector3.TransformCoordinatesFromFloatsToRef(corners[corner] ?? 0, corners[corner + 1] ?? 0, corners[corner + 2] ?? 0, at, POINT);
-      POINT.y -= underfoot(POINT);
-      POINT.toArray(placed, corner);
-    }
+    const placed = spotsIn(corners, at);
+    for (let corner = 0; corner < placed.length; corner += 3) placed[corner + 1]! -= underfoot({ x: placed[corner] as number, z: placed[corner + 2] as number });
     const isInTheWay = (first: number) => {
       const face = [0, 1, 2].map((side) => Vector3.FromArray(placed, (faces[first + side] ?? 0) * 3));
       const isNear = !passed || distanceTo(passed, { x: middleOf(face, "x"), z: middleOf(face, "z") }) < passed.clear;
@@ -261,7 +260,7 @@ export const scaleFor = ({ wide, tall, deep }: Fit, size: Vector3): number => Ma
 /** The size of a model that hasn't been put anywhere yet. */
 function sizeOf(model: TransformNode): Vector3 {
   const { min, max } = model.getHierarchyBoundingVectors(true);
-  return max.subtract(min);
+  return Vector3.of(max).subtract(min);
 }
 
 /** Where a thing stands, as Babylon has it. */

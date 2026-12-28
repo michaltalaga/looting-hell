@@ -1,10 +1,10 @@
-import { Vector3 } from "@babylonjs/core";
 import { describe, expect, it, vi } from "vitest";
 import { DepartingSouls } from "../../../../../src/presentation/afterBattle/babylon/departingSouls";
 import { FieldClock } from "../../../../../src/presentation/afterBattle/babylon/fieldClock";
 import { FieldLight, LIGHTS } from "../../../../../src/presentation/afterBattle/babylon/fieldLight";
 import { LevelShafts } from "../../../../../src/presentation/afterBattle/babylon/levelShafts";
 import type { Shaft, Spotlight, Vapour } from "../../../../../src/presentation/camp/babylon/campDrawing";
+import { Vector3 } from "../../../../../src/presentation/space/vector3";
 
 const FRAME = 0.05;
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -61,10 +61,10 @@ describe("the light over whoever all look at", () => {
 
   it("stays on the middle of them wherever they go", () => {
     const { light, pass } = setUp();
-    const middle = Vector3.Zero();
-    light.over(() => middle.clone(), "awaited");
+    let middle = Vector3.Zero();
+    light.over(() => middle, "awaited");
     pass(2);
-    middle.x = 3;
+    middle = new Vector3(3, middle.y, middle.z);
     expect(pass(FRAME)[0]!.on.x).toBe(3);
   });
 

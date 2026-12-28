@@ -1,10 +1,12 @@
-import { Matrix, Quaternion, Vector3 } from "@babylonjs/core";
 import type { TransformNode } from "@babylonjs/core";
-import { piecesOf } from "../../src/presentation/battle/babylon/modelPieces.ts";
+import { Quaternion } from "@babylonjs/core";
 import { showing } from "../../src/presentation/battle/babylon/bakedRows.ts";
+import { engineMatrix } from "../../src/presentation/battle/babylon/engineSpace.ts";
+import { piecesOf } from "../../src/presentation/battle/babylon/modelPieces.ts";
 import { stringOf } from "../../src/presentation/battle/babylon/shots/bentLimbs.ts";
 import type { Pulled } from "../../src/presentation/battle/babylon/shots/bowstring.ts";
 import { PUT_AWAY } from "../../src/presentation/battle/babylon/shots/bowstring.ts";
+import { Matrix, spotIn } from "../../src/presentation/space/matrix.ts";
 
 /**
  * What a weapon shoots, as its figure is held now: the function given shows it only while the move has it in the hand or
@@ -14,17 +16,17 @@ export function loadingOf(weapon: TransformNode, loaded: TransformNode): () => v
   const pieces = piecesOf(weapon);
   const string = stringOf(pieces);
   // A part of several colours is a mesh for each, under a node that holds the part's place.
-  const underNode = pieces.map(({ mesh }) => weapon.computeWorldMatrix(true).multiply(Matrix.Invert(mesh.parent?.computeWorldMatrix(true) ?? Matrix.Identity())));
+  const underNode = pieces.map(({ mesh }) => Matrix.of(weapon.computeWorldMatrix(true)).multiply(Matrix.Invert(mesh.parent?.computeWorldMatrix(true) ?? Matrix.Identity())));
   const meshes = loaded.getChildMeshes(false);
   return () => {
     const tail = loaded.computeWorldMatrix(true).getTranslation();
     const isThere = tail.y > PUT_AWAY;
     for (const mesh of meshes) mesh.setEnabled(isThere);
     if (!string) return;
-    const pulled = string.pulledTo(isThere ? Vector3.TransformCoordinates(tail, Matrix.Invert(weapon.computeWorldMatrix(true))) : null);
+    const pulled = string.pulledTo(isThere ? spotIn(tail, Matrix.Invert(weapon.computeWorldMatrix(true))) : null);
     for (const [index, { mesh }] of pieces.entries()) {
       const { place, bend } = pulled[index] as Pulled;
-      place.multiply(underNode[index] as Matrix).decompose(mesh.scaling, mesh.rotationQuaternion ??= new Quaternion(), mesh.position);
+      engineMatrix(place.multiply(underNode[index] as Matrix)).decompose(mesh.scaling, mesh.rotationQuaternion ??= new Quaternion(), mesh.position);
       mesh.bakedVertexAnimationManager?.animationParameters.set(...showing(bend));
     }
   };

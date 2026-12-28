@@ -1,12 +1,15 @@
-import { Matrix, Mesh, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh } from "@babylonjs/core";
+import { Matrix, Mesh, Vector3 } from "@babylonjs/core";
 import { bodyPointsOf } from "../../../src/presentation/battle/babylon/bodyPoints";
+import { engineMatrix, engineVector } from "../../../src/presentation/battle/babylon/engineSpace";
 import type { HeldModel } from "../../../src/presentation/battle/babylon/heldModel";
 import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
 import type { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { HeldPart } from "../../../src/presentation/battle/fighterFigure";
 import type { CampPose, HeldThing } from "../../../src/presentation/camp/babylon/band/campPose";
 import type { CampBand } from "../../../src/presentation/camp/babylon/campBand";
+import type { Place } from "../../../src/presentation/space/matrix";
+import type { Spot } from "../../../src/presentation/space/vector3";
 
 /** Two things are in each other where their surfaces are in the same small cube, this wide, in metres. */
 const CUBE = 0.05;
@@ -19,11 +22,12 @@ const HIGHEST = 512;
 /** The small cubes that something's surface is in. */
 export type Solid = ReadonlySet<number>;
 
-/** Surfaces, wherever they are put. */
-export function solidOf(points: ArrayLike<number>, place: Matrix = Matrix.Identity()): Solid {
+/** Surfaces, wherever they are put: found by the engine's own sums, so that no mistake in the game's is shared. */
+export function solidOf(points: ArrayLike<number>, place: Place = Matrix.Identity()): Solid {
+  const world = engineMatrix(place);
   const cubes = new Set<number>();
   for (let at = 0; at < points.length; at += 3) {
-    Vector3.TransformCoordinatesFromFloatsToRef(points[at]!, points[at + 1]!, points[at + 2]!, place, POINT);
+    Vector3.TransformCoordinatesFromFloatsToRef(points[at]!, points[at + 1]!, points[at + 2]!, world, POINT);
     cubes.add(((Math.floor(POINT.x / CUBE) + FURTHEST) * 2 * FURTHEST + Math.floor(POINT.z / CUBE) + FURTHEST) * HIGHEST + Math.floor(POINT.y / CUBE) + 8);
   }
   return cubes;
@@ -71,21 +75,22 @@ export function shared(one: Solid, other: Solid): number {
 }
 
 /** What of something is further than this from all of these spots, in metres. */
-export function awayFrom(solid: Solid, spots: readonly Vector3[], far: number): Solid {
+export function awayFrom(solid: Solid, spots: readonly Spot[], far: number): Solid {
+  const from = spots.map(engineVector);
   return new Set([...solid].filter((cube) => {
     const [column, high] = [Math.floor(cube / HIGHEST), (cube % HIGHEST) - 8];
     const z = column % (2 * FURTHEST);
     POINT.set((column - z) / (2 * FURTHEST) - FURTHEST, high, z - FURTHEST).addInPlaceFromFloats(0.5, 0.5, 0.5).scaleInPlace(CUBE);
-    return spots.every((spot) => Vector3.Distance(spot, POINT) > far);
+    return from.every((spot) => Vector3.Distance(spot, POINT) > far);
   }));
 }
 
 /** Points all over the faces of these meshes, as they are placed: at every place, where one stands in several. */
-export function surfaceOf(meshes: readonly AbstractMesh[], placesOf: (mesh: AbstractMesh) => readonly Matrix[] = everyPlaceOf): readonly number[] {
+export function surfaceOf(meshes: readonly AbstractMesh[], placesOf: (mesh: AbstractMesh) => readonly Place[] = everyPlaceOf): readonly number[] {
   return meshes.flatMap((mesh) => {
     const [corners, faces] = [mesh.getVerticesData("position"), mesh.getIndices()];
     if (!corners || !faces) return [];
-    return placesOf(mesh).flatMap((world) => {
+    return placesOf(mesh).map(engineMatrix).flatMap((world) => {
       const corner = (at: number) => Vector3.TransformCoordinates(Vector3.FromArray(corners, faces[at]! * 3), world);
       return Array.from({ length: faces.length / 3 }, (_, face) => pointsOn(corner(face * 3), corner(face * 3 + 1), corner(face * 3 + 2))).flat();
     });
@@ -111,7 +116,7 @@ export function pointsOn(a: Vector3, b: Vector3, c: Vector3): readonly number[] 
 export interface Drawn {
   readonly body: Solid;
   readonly held: Solid;
-  readonly at: Vector3;
+  readonly at: Spot;
 }
 
 /** Everybody of a band as the graphics card puts them, flesh, clothes and all, from the model files the game ships. */

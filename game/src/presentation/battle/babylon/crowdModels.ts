@@ -1,5 +1,6 @@
-import { Vector3 } from "@babylonjs/core";
-import type { Matrix, Mesh, Scene } from "@babylonjs/core";
+import type { Mesh, Scene } from "@babylonjs/core";
+import type { Matrix } from "../../space/matrix";
+import { spotIn } from "../../space/matrix";
 import type { FighterFigure } from "../fighterFigure";
 import { injuryMeshes } from "../injuredFigure";
 import type { BakedBody } from "./bakedBody";
@@ -88,7 +89,7 @@ export class CrowdModels {
     if (known !== undefined) return known;
     const held = figure.held.filter(({ loaded, fitted }) => !loaded && !fitted).flatMap((part) => {
       const model = this.held.get(part.model);
-      return model ? [{ bone: part.bone, corners: model.corners.map((corner) => Vector3.TransformCoordinates(corner, this.held.fit(part, model))) }] : [];
+      return model ? [{ bone: part.bone, corners: model.corners.map((corner) => spotIn(corner, this.held.fit(part, model))) }] : [];
     });
     const reach = reachIn(body, striking, held, figure.held.find(({ loaded }) => loaded)?.bone);
     if (!this.lacks(figure)) this.reaches.set(figure, reach);

@@ -1,10 +1,11 @@
-import { Matrix, Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { swinging } from "../../../src/domain/battle/blow";
 import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
 import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
+import { Matrix, spotIn } from "../../../src/presentation/space/matrix";
+import { Vector3 } from "../../../src/presentation/space/vector3";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
 import { DRESSED_MODELS } from "../../../src/themes/lootingHell/figures/dressedModels";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
@@ -64,7 +65,7 @@ describe.each([["ordinary 3D", FIGURE_SETS.smooth], ["pixel art", FIGURE_SETS.pi
     const weapon = held.find(({ bone }) => bone === STRIKES);
     if (!weapon) return [Vector3.Zero()];
     const { corners, length } = heldModelOf(await library.get(weapon.model), () => {});
-    return corners.map((corner) => Vector3.TransformCoordinates(corner, fitMatrix(weapon, length)));
+    return corners.map((corner) => spotIn(corner, fitMatrix(weapon, length)));
   }
 
   it.each(EVERYONE)("%s has every mesh it shows, and every move the battle plays", async (kind) => {
@@ -100,7 +101,7 @@ describe.each([["ordinary 3D", FIGURE_SETS.smooth], ["pixel art", FIGURE_SETS.pi
       crowd.draw([asShown(striking)], () => figure, time);
       const pose = crowd.poseOf(kind, figure)!;
       const place = Matrix.FromArray(strikes, pose.row * 16);
-      const seen = points.map((point) => Vector3.TransformCoordinates(point, place)).filter(({ y }) => y > 0);
+      const seen = points.map((point) => spotIn(point, place)).filter(({ y }) => y > 0);
       reached.push({ landed: time >= landsAt, z: pose.position.z - SPOT.z + Math.max(...seen.map(({ z }) => z)) });
     }
     const furthest = Math.max(...reached.map(({ z }) => z));

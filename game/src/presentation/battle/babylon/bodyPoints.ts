@@ -1,5 +1,6 @@
-import { Vector3 } from "@babylonjs/core";
-import type { BaseTexture, Matrix } from "@babylonjs/core";
+import type { BaseTexture } from "@babylonjs/core";
+import type { Matrix } from "../../space/matrix";
+import { spotIn } from "../../space/matrix";
 import type { BakedBody, BodyPart } from "./bakedBody";
 import { clipName } from "./bakedBody";
 import type { HeldBody } from "./bodyRows";
@@ -45,25 +46,23 @@ export class BodyPoints {
       const places: number[] = [];
       for (let corner = 0; corner * 3 < corners.length; corner += this.every) {
         const [x, y, z] = [corners[corner * 3], corners[corner * 3 + 1], corners[corner * 3 + 2]] as [number, number, number];
-        SUM.setAll(0);
+        let [sumX, sumY, sumZ] = [0, 0, 0];
         let leftOut = 0;
         for (let mover = corner * INFLUENCES; mover < (corner + 1) * INFLUENCES; mover += 1) {
           const share = weights[mover] as number;
           const at = (bones[mover] as number) * FLOATS_PER_MATRIX;
           const along = (axis: number) => x * matrices[at + axis]! + y * matrices[at + 4 + axis]! + z * matrices[at + 8 + axis]! + matrices[at + 12 + axis]!;
-          if (share > 0) SUM.addInPlaceFromFloats(share * along(0), share * along(1), share * along(2));
+          if (share > 0) [sumX, sumY, sumZ] = [sumX + share * along(0), sumY + share * along(1), sumZ + share * along(2)];
           if (this.left.has(bones[mover] as number)) leftOut += share;
         }
         if (leftOut > HALF) continue;
-        Vector3.TransformCoordinatesToRef(SUM, world, SUM);
-        places.push(SUM.x, SUM.y, SUM.z);
+        const spot = spotIn({ x: sumX, y: sumY, z: sumZ }, world);
+        places.push(spot.x, spot.y, spot.z);
       }
       return places;
     });
   }
 }
-
-const SUM = new Vector3();
 
 const READ = new WeakMap<BakedBody, Map<string, BodyPoints>>();
 

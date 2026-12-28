@@ -1,7 +1,8 @@
-import { Matrix, Vector3 } from "@babylonjs/core";
 import type { BakedBody } from "../../../battle/babylon/bakedBody";
 import type { FighterPose } from "../../../battle/babylon/fighterCrowd";
 import type { HeldPart } from "../../../battle/fighterFigure";
+import { Matrix, spotIn } from "../../../space/matrix";
+import { Vector3 } from "../../../space/vector3";
 
 const FLOATS_PER_PLACE = 3;
 /** How far a body reaches past its joints, in metres: its flesh, clothes and hair. */
@@ -27,21 +28,21 @@ export type Placed = Pick<CampPose, "body" | "row" | "placement">;
 /** Where a joint of a body is, by its bone's name; null for a bone it hasn't. */
 export function jointAt({ body, row, placement }: Placed, bone: string): Vector3 | null {
   const joint = jointsOf(body).get(bone);
-  return joint ? Vector3.TransformCoordinates(Vector3.FromArray(joint, row * FLOATS_PER_PLACE), placement) : null;
+  return joint ? spotIn(Vector3.FromArray(joint, row * FLOATS_PER_PLACE), placement) : null;
 }
 
 /** The line through the middle of a body, the way it is longest as it is held now, from end to end. */
 export function lineThrough({ body, row, placement }: Placed): readonly [Vector3, Vector3] {
   const reach = reachOf(body, row);
   const longest = Math.max(...reach.map(({ long }) => long));
-  const end = (way: number) => Vector3.TransformCoordinates(Vector3.FromArray(reach.map(({ middle, long }) => middle + (long === longest ? (way * long) / 2 : 0))), placement);
+  const end = (way: number) => spotIn(Vector3.FromArray(reach.map(({ middle, long }) => middle + (long === longest ? (way * long) / 2 : 0))), placement);
   return [end(-1), end(1)];
 }
 
 /** The corners of the room a body takes as it is held now. */
 export function cornersRound({ body, row, placement }: Placed): readonly Vector3[] {
   const [across, up, along] = reachOf(body, row).map(({ middle, long }) => [middle - long / 2 - FLESH, middle + long / 2 + FLESH] as const) as [Ends, Ends, Ends];
-  return across.flatMap((x) => up.flatMap((y) => along.map((z) => Vector3.TransformCoordinates(new Vector3(x, y, z), placement))));
+  return across.flatMap((x) => up.flatMap((y) => along.map((z) => spotIn(new Vector3(x, y, z), placement))));
 }
 
 /** Lays a spot of shadow this wide under a body: as it is under somebody standing, drawn out along somebody lying. */

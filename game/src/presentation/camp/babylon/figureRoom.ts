@@ -1,14 +1,15 @@
-import { Vector3 } from "@babylonjs/core";
-import type { Matrix } from "@babylonjs/core";
+import type { BakedBody } from "../../battle/babylon/bakedBody";
 import { bodyPointsOf } from "../../battle/babylon/bodyPoints";
 import type { HeldBody } from "../../battle/babylon/bodyRows";
-import type { BakedBody } from "../../battle/babylon/bakedBody";
 import { heldAt } from "../../battle/babylon/standing";
-import { roomOf } from "../../battle/room/room";
 import type { Room } from "../../battle/room/room";
+import { roomOf } from "../../battle/room/room";
+import type { Matrix } from "../../space/matrix";
+import { spotIn } from "../../space/matrix";
+import type { Vector3 } from "../../space/vector3";
 import type { Pose } from "../road/poses";
-import { layOver } from "./laidOver";
 import type { Move } from "./laidOver";
+import { layOver } from "./laidOver";
 
 /** A pose that isn't held still is looked at this many times on its way through its move. */
 const LOOKS = 6;
@@ -60,7 +61,5 @@ export function figureRoom({ show, holds, moveOf }: Measurable, poses: readonly 
 }
 
 function placed(corners: readonly Vector3[], hand: Matrix): readonly number[] {
-  return corners.flatMap((corner) => Vector3.TransformCoordinatesToRef(corner, hand, AT).asArray());
+  return corners.flatMap((corner) => spotIn(corner, hand).asArray());
 }
-
-const AT = new Vector3();

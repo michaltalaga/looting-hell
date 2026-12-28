@@ -1,8 +1,10 @@
-import { Color3, Matrix, Mesh, VertexData } from "@babylonjs/core";
-import type { Scene, Vector3 } from "@babylonjs/core";
+import type { Scene } from "@babylonjs/core";
+import { Color3, Mesh, VertexData } from "@babylonjs/core";
+import { Matrix } from "../../../space/matrix";
+import type { Vector3 } from "../../../space/vector3";
 import { InstanceBatch } from "../instanceBatch";
 import type { PixelMaterials } from "./pixelMaterials";
-import { alphaOf, KIND, INKED_VERTEX } from "./pixelShaders";
+import { alphaOf, INKED_VERTEX, KIND } from "./pixelShaders";
 
 /** How far from its middle the ring lies as it is made, in metres, and how far above the ground, so it is never covered. */
 const RING_RADIUS = 0.42;

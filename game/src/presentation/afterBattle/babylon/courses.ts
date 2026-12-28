@@ -1,7 +1,9 @@
-import { Matrix, Quaternion, Vector3 } from "@babylonjs/core";
 import { eased, within } from "../../../domain/shares";
 import { laidFlat } from "../../battle/babylon/laidFlat";
 import { looseIn } from "../../camp/babylon/looseThing";
+import { Matrix, spotIn } from "../../space/matrix";
+import { Quaternion } from "../../space/quaternion";
+import { Vector3 } from "../../space/vector3";
 import type { Lying, Rest } from "../heaped";
 import { FALLS, hop } from "./chestRoom";
 import type { Course } from "./looseThings";
@@ -28,13 +30,13 @@ export interface Laid extends Lying {
 /** Lays a thing down flat, by its corners as it is made. */
 export function lyingFlat(corners: readonly Vector3[]): Laid {
   const place = laidFlat(corners, AS_MADE, Vector3.Zero());
-  const { low, high } = extentOf(corners.map((corner) => Vector3.TransformCoordinates(corner, place)));
+  const { low, high } = extentOf(corners.map((corner) => spotIn(corner, place)));
   return { place: place.multiply(Matrix.Translation(-(low.x + high.x) / 2, 0, -(low.z + high.z) / 2)), wide: high.x - low.x, deep: high.z - low.z, high: high.y - low.y };
 }
 
 /** Sets a thing down as it stands, by its corners as it is made. */
 export function standingThere(corners: readonly Vector3[]): Laid {
-  const { low, high } = extentOf(corners.map((corner) => Vector3.TransformCoordinates(corner, AS_MADE)));
+  const { low, high } = extentOf(corners.map((corner) => spotIn(corner, AS_MADE)));
   return { place: AS_MADE.multiply(Matrix.Translation(-(low.x + high.x) / 2, -low.y, -(low.z + high.z) / 2)), wide: high.x - low.x, deep: high.z - low.z, high: high.y - low.y, stands: true };
 }
 
@@ -65,9 +67,9 @@ export function intoChest(at: number, held: Held, lies: { readonly at: Vector3; 
     const share = within(gone / FALLS);
     if (gone < 0) return from;
     const start = from.getTranslation();
-    const place = Vector3.Lerp(start, lies.at, share);
-    place.y = start.y + (lies.at.y - start.y) * share * share + hop(gone - FALLS);
-    return looseIn(place, Quaternion.RotationYawPitchRoll(lies.turn + (1 - share) * 1.4, (1 - share) * 0.9, 0));
+    const { x, z } = Vector3.Lerp(start, lies.at, share);
+    const y = start.y + (lies.at.y - start.y) * share * share + hop(gone - FALLS);
+    return looseIn(new Vector3(x, y, z), Quaternion.RotationYawPitchRoll(lies.turn + (1 - share) * 1.4, (1 - share) * 0.9, 0));
   };
 }
 

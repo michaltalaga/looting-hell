@@ -1,4 +1,4 @@
-import type { Vector3 } from "@babylonjs/core";
+import type { Vector3 } from "../../../space/vector3";
 import type { Direction, Way } from "../../campMoments";
 import type { PiecedMesh } from "./piecedMesh";
 import { strikesAt, strikesGround } from "./ways";

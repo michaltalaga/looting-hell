@@ -1,11 +1,14 @@
-import { Matrix, Ray, TargetCamera, Vector3 } from "@babylonjs/core";
-import type { Scene } from "@babylonjs/core";
-import { aboveOf, allowed, apartFrom, between, COMING_IN, ENTRANCE, held, lookingAt, movedBy, nearerBy, overGraves, turnedBy, watching } from "../road/campView";
+import type { Eye, Sight } from "../../space/eye";
+import { before, lookOf } from "../../space/eye";
+import { Matrix, spotIn, wayIn } from "../../space/matrix";
+import type { Spot } from "../../space/vector3";
+import { Vector3 } from "../../space/vector3";
 import type { CampView, Gaze, SpotSeen } from "../road/campView";
-import type { Lookout as Spot } from "../road/missionBoard";
+import { aboveOf, allowed, apartFrom, between, COMING_IN, ENTRANCE, held, lookingAt, movedBy, nearerBy, overGraves, turnedBy, watching } from "../road/campView";
 import type { GroundPoint } from "../road/ground";
-import { GATE_FOOT } from "../road/roadPlan";
+import type { Lookout } from "../road/missionBoard";
 import type { RoadPlan } from "../road/roadPlan";
+import { GATE_FOOT } from "../road/roadPlan";
 import type { Whereabouts } from "../road/whereabouts";
 
 /** Whoever watches something for longer stops where they see it whole: as near as they are to come, and further back by such steps, in metres, until it fills no more than this share of the room it has in the picture, or they are as far as they go. */
@@ -23,7 +26,7 @@ const LOST_UNDER = 0.75;
 /** Where the viewer would lose what they go up to, they go on past what is in the way, by so many notches of a wheel at a time, and by so many at most: all the way there. */
 const PAST = { step: 0.5, most: 12 } as const;
 /** How high the picture opens, in radians, on a screen wide enough; on a narrow one it opens until this much shows to each side of the band, in metres, but no more than this. */
-const OPENING = { usual: 0.67, half: 9.5, most: 1.25 } as const;
+const OPENING = { usual: 0.67, half: 9.5, most: 1.25, unsized: 0.8 } as const;
 /** How quickly the viewer comes to where they are bound: this share of the way is left after a second when they are taken there, and when the player moves them by hand. */
 const LAG = { taken: 0.002, byHand: 0.00001 } as const;
 /** How fast they are taken there at most, in metres a second: the cemetery is a long way off. */
@@ -36,9 +39,10 @@ const LED = 1.1;
 /** The ground is dragged along with the pointer, but where it lies far off, as if it were no further than this many times what is looked at, and as if it were seen at least so steeply, in radians. */
 const DRAGGED = { furthest: 1.6, steepness: 0.2 } as const;
 /** How far ahead of the viewer the ground is looked for, and in what steps, in metres. */
-const SIGHT = { furthest: 130, step: 1 } as const;
+const LOOKED_FOR = { furthest: 130, step: 1 } as const;
 const HALVINGS = 8;
-const NOWHERE: Spot = { x: 0, y: 0, z: 0, turn: 0 };
+const NOWHERE: Lookout = { x: 0, y: 0, z: 0, turn: 0 };
+const MIDDLE: PicturePoint = { right: 0, up: 0 };
 const NEAR = 0.5;
 const FAR = 420;
 
@@ -68,30 +72,34 @@ interface Pose {
 
 /** The viewer's eye. The player moves it over the camp, up to things and back, and turns it to the sides; it never goes through anything, nor round behind what stands there. */
 export class RoadCamera {
-  readonly camera: TargetCamera;
   private readonly plan: RoadPlan;
   private readonly whereabouts: Whereabouts;
   private readonly headroom: Headroom;
   /** What the viewer looks at now, on their way to what they are bound to. */
   private at: CampView;
   private byHand = false;
+  /** Where the eye is on that way, how high its picture opens, in radians, and how many times as wide as high that is; 0 until the picture has a size. */
+  private stood: Pick<Eye, "at" | "turn" | "down"> = { at: Vector3.Zero(), turn: 0, down: 0 };
+  private opening: number = OPENING.unsized;
   private aspect = 0;
   /** How far to the left of the road there is something to see, in metres. */
   private reach = 0;
   /** A spot off the road the viewer was led to, whether they are still wanted there, and how much of the way to it they are, from 0 to 1. */
-  private spot: Spot | null = null;
+  private spot: Lookout | null = null;
   private led = false;
   private onWay = 0;
 
-  constructor(scene: Scene, plan: RoadPlan, whereabouts: Whereabouts, headroom: Headroom = () => 0) {
+  constructor(plan: RoadPlan, whereabouts: Whereabouts, headroom: Headroom = () => 0) {
     this.plan = plan;
     this.whereabouts = whereabouts;
     this.headroom = headroom;
     this.at = this.bound;
-    this.camera = new TargetCamera("camp camera", Vector3.Zero(), scene);
-    this.camera.minZ = NEAR;
-    this.camera.maxZ = FAR;
     this.stand();
+  }
+
+  /** What the camp is seen through now. */
+  get eye(): Eye {
+    return { ...this.stood, opening: this.opening, aspect: this.aspect || 1, near: NEAR, far: FAR };
   }
 
   /** Moves the viewer as if the pointer dragged the ground along, this many pixels right and down from a point of a picture so high. */
@@ -101,10 +109,10 @@ export class RoadCamera {
     const level = Math.hypot(aim.x - eye.x, aim.z - eye.z);
     const slope = Math.atan2(this.evenGround(this.at) - this.evenGround(eye), level);
     const ahead = new Vector3(Math.sin(this.at.turn), 0, Math.cos(this.at.turn));
-    const upright = ahead.scale(-Math.sin(slope)).addInPlaceFromFloats(0, Math.cos(slope), 0);
+    const upright = ahead.scale(-Math.sin(slope)).add(new Vector3(0, Math.cos(slope), 0));
     const steepness = Math.max(-Vector3.Dot(direction, upright), DRAGGED.steepness);
     const off = Math.min(-Vector3.Dot(eye.subtract(aim), upright) / Math.min(Vector3.Dot(direction, upright), -Number.EPSILON), DRAGGED.furthest * this.at.away);
-    const perPixel = (2 * off * Vector3.Dot(direction, this.camera.getForwardRay().direction) * Math.tan(this.camera.fov / 2)) / Math.max(height, 1);
+    const perPixel = (2 * off * Vector3.Dot(direction, this.rayThrough(MIDDLE).direction) * Math.tan(this.opening / 2)) / Math.max(height, 1);
     this.steer(movedBy(this.bound, -right * perPixel, (down * perPixel) / steepness));
   }
 
@@ -120,7 +128,7 @@ export class RoadCamera {
   }
 
   /** Goes so many notches of a wheel nearer to a point, or to what the viewer looks at, or further back; at once past whatever they would have to look over, and where that is all there is, only as near as they still see it. */
-  nearer(notches: number, to: Vector3 | null): void {
+  nearer(notches: number, to: Spot | null): void {
     const nearerStill = (more: number) => nearerBy(this.bound, notches + more, to && this.spotAt(to));
     const isLost = notches > 0 && this.sees(this.bound) && !this.sees(nearerStill(0));
     this.steer(isLost ? (this.pastWhatHides(nearerStill) ?? this.beforeWhatHides(nearerStill, notches) ?? this.bound) : nearerStill(0));
@@ -162,7 +170,7 @@ export class RoadCamera {
   }
 
   /** Leads the viewer off the road to a spot, where they stay until let back; at once, or as a walk. */
-  lead(spot: Spot, atOnce: boolean): void {
+  lead(spot: Lookout, atOnce: boolean): void {
     this.led = true;
     if (atOnce) this.onWay = 1;
     this.spot = spot;
@@ -184,10 +192,8 @@ export class RoadCamera {
 
   /** What turns the camp into the picture for whoever stands at the spot, as `lookOf` the camera does for the viewer. */
   get fromSpot(): Matrix {
-    const { x, y, z, turn } = this.spot ?? NOWHERE;
-    const eye = new Vector3(x, y, z);
-    const ahead = Vector3.TransformNormal(Vector3.Forward(), Matrix.RotationY(radians(turn)));
-    return Matrix.LookAtLH(eye, eye.add(ahead), Vector3.Up()).multiply(this.camera.getProjectionMatrix());
+    const { turn, ...at } = this.spot ?? NOWHERE;
+    return lookOf({ ...this.eye, at, turn: radians(turn), down: 0 });
   }
 
   /** Whether the viewer has come to the spot they were led to. */
@@ -196,23 +202,23 @@ export class RoadCamera {
   }
 
   /** The way the viewer looks through a point of the picture. */
-  rayThrough({ right, up }: PicturePoint): Ray {
-    const high = Math.tan(this.camera.fov / 2);
+  rayThrough({ right, up }: PicturePoint): Sight {
+    const high = Math.tan(this.opening / 2);
     const way = new Vector3(right * high * this.aspect, up * high, 1);
-    const { x, y } = this.camera.rotation;
-    return new Ray(this.camera.position.clone(), Vector3.TransformNormal(way, Matrix.RotationYawPitchRoll(y, x, 0)).normalize(), SIGHT.furthest);
+    const { at, turn, down } = this.stood;
+    return { origin: Vector3.of(at), direction: wayIn(way, Matrix.RotationYawPitchRoll(turn, down, 0)).normalize(), reach: LOOKED_FOR.furthest };
   }
 
   /** Where the ground is met on such a way, or null where it isn't. */
-  groundMet({ origin, direction }: Ray): Vector3 | null {
+  groundMet({ origin, direction, reach }: Sight): Vector3 | null {
     const pointAt = (off: number) => origin.add(direction.scale(off));
     const isUnder = (off: number) => {
       const point = pointAt(off);
       return point.y < this.plan.heightAt(point);
     };
-    for (let off: number = SIGHT.step; off <= SIGHT.furthest; off += SIGHT.step) {
+    for (let off: number = LOOKED_FOR.step; off <= reach; off += LOOKED_FOR.step) {
       if (!isUnder(off)) continue;
-      let [over, under] = [off - SIGHT.step, off];
+      let [over, under] = [off - LOOKED_FOR.step, off];
       for (let halving = 0; halving < HALVINGS; halving += 1) {
         const middle = (over + under) / 2;
         if (isUnder(middle)) under = middle;
@@ -228,7 +234,7 @@ export class RoadCamera {
     const resized = aspect !== this.aspect && Number.isFinite(aspect) && aspect > 0;
     if (resized) {
       this.aspect = aspect;
-      this.camera.fov = held(2 * Math.atan(OPENING.half / ENTRANCE.off / aspect), OPENING.usual, OPENING.most);
+      this.opening = held(2 * Math.atan(OPENING.half / ENTRANCE.off / aspect), OPENING.usual, OPENING.most);
     }
     const left = apartFrom(this.at, this.bound);
     if (left < THERE && this.onWay === (this.led ? 1 : 0)) return resized;
@@ -255,14 +261,13 @@ export class RoadCamera {
     const { eye, turn, down } = this.poseFor(this.at);
     const spot = this.spot ?? NOWHERE;
     const mix = (road: number, off: number) => road + (off - road) * this.onWay;
-    this.camera.position.set(mix(eye.x, spot.x), mix(eye.y, spot.y), mix(eye.z, spot.z));
-    this.camera.rotation.set(mix(down, 0), mix(turn, radians(spot.turn)), 0);
+    this.stood = { at: new Vector3(mix(eye.x, spot.x), mix(eye.y, spot.y), mix(eye.z, spot.z)), turn: mix(turn, radians(spot.turn)), down: mix(down, 0) };
   }
 
   /** The gaze that has something, looked at like this, in the middle of this part of the picture, and which part of it that takes; null for what isn't all before the viewer. */
   private aimed(view: CampView, corners: readonly Vector3[], part: PicturePart): { readonly gaze: Gaze; readonly seen: PicturePart | null } {
     const { eye, turn, down } = this.poseFor(view);
-    const high = Math.tan(this.camera.fov / 2);
+    const high = Math.tan(this.opening / 2);
     const opening = { high, wide: high * this.aspect };
     let gaze: Gaze = { turn: 0, down: 0 };
     const taken = () => partTaken(corners, eye, { turn: turn + gaze.turn, down: down + gaze.down }, opening);
@@ -295,7 +300,7 @@ export class RoadCamera {
   /** Whether the viewer has what they look at in the picture, not lost under it as they stand high over something. */
   private sees(view: CampView): boolean {
     const { eye, aim, down } = this.poseFor(allowed(view, this.reach));
-    return Math.atan2(eye.y - aim.y, Math.hypot(aim.x - eye.x, aim.z - eye.z)) - down < (LOST_UNDER * this.camera.fov) / 2;
+    return Math.atan2(eye.y - aim.y, Math.hypot(aim.x - eye.x, aim.z - eye.z)) - down < (LOST_UNDER * this.opening) / 2;
   }
 
   /** The viewer stands over what they look at by the view alone, so they rise with the ground. Whatever has them stand higher still changes how high they are, never how far down they look. */
@@ -316,15 +321,15 @@ export class RoadCamera {
     return Math.max(0, felt.reduce((sum, at) => sum + this.plan.heightAt(at) / felt.length, 0));
   }
 
-  private spotAt(point: Vector3): SpotSeen {
+  private spotAt(point: Spot): SpotSeen {
     return { x: point.x, z: point.z, up: point.y - this.evenGround(point) };
   }
 }
 
 /** The part of the picture that something with these corners takes for whoever looks this way, whose picture opens so far to each side of its middle, a metre away; null if any of it isn't before them. */
-function partTaken(corners: readonly Vector3[], eye: Vector3, { turn, down }: Gaze, opening: { readonly wide: number; readonly high: number }): PicturePart | null {
-  const look = Matrix.RotationYawPitchRoll(turn, down, 0).multiply(Matrix.Translation(eye.x, eye.y, eye.z)).invert();
-  const points = corners.map((corner) => Vector3.TransformCoordinates(corner, look));
+function partTaken(corners: readonly Vector3[], at: Vector3, { turn, down }: Gaze, opening: { readonly wide: number; readonly high: number }): PicturePart | null {
+  const look = before({ at, turn, down });
+  const points = corners.map((corner) => spotIn(corner, look));
   if (points.some(({ z }) => z < NEAR)) return null;
   const [rights, ups] = [points.map(({ x, z }) => x / z / opening.wide), points.map(({ y, z }) => y / z / opening.high)];
   const [left, right, low, high] = [Math.min(...rights), Math.max(...rights), Math.min(...ups), Math.max(...ups)];

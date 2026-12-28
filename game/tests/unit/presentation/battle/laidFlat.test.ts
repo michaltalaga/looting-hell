@@ -1,6 +1,8 @@
-import { Matrix, Vector3 } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
+import { engineMatrix } from "../../../../src/presentation/battle/babylon/engineSpace";
 import { laidFlat } from "../../../../src/presentation/battle/babylon/laidFlat";
+import { Matrix, spotIn, wayIn } from "../../../../src/presentation/space/matrix";
+import { Vector3 } from "../../../../src/presentation/space/vector3";
 
 const NEAR = 3;
 
@@ -12,17 +14,17 @@ const CROSSBOW = [...box([-0.03, 0, -0.03], [0.03, 0.7, 0.03]), ...box([-0.35, 0
 
 function laid(corners: readonly Vector3[], inHand: Matrix, hand: Vector3) {
   const lies = laidFlat(corners, inHand, hand);
-  const heights = corners.map((corner) => Vector3.TransformCoordinates(corner, lies).y);
+  const heights = corners.map((corner) => spotIn(corner, lies).y);
   return { lies, low: Math.min(...heights), high: Math.max(...heights) };
 }
 
 describe("a thing let go of", () => {
   it.each([
     ["a sword held up", SWORD, Matrix.Translation(0.2, 1, 0.3)],
-    ["a sword pointing down, half in the ground", SWORD, Matrix.RotationX(3).multiply(Matrix.Translation(0.2, 0.4, 0.3))],
-    ["a sword held aslant", SWORD, Matrix.RotationZ(1.1).multiply(Matrix.RotationY(0.7)).multiply(Matrix.Translation(0.2, 1, 0.3))],
+    ["a sword pointing down, half in the ground", SWORD, Matrix.RotationAxis(Vector3.Right(), 3).multiply(Matrix.Translation(0.2, 0.4, 0.3))],
+    ["a sword held aslant", SWORD, Matrix.RotationAxis(Vector3.Forward(), 1.1).multiply(Matrix.RotationY(0.7)).multiply(Matrix.Translation(0.2, 1, 0.3))],
     ["a crossbow held upright", CROSSBOW, Matrix.Translation(0.2, 1, 0.3)],
-    ["a crossbow on its bow", CROSSBOW, Matrix.RotationX(Math.PI).multiply(Matrix.Translation(0.2, 0.7, 0.3))],
+    ["a crossbow on its bow", CROSSBOW, Matrix.RotationAxis(Vector3.Right(), Math.PI).multiply(Matrix.Translation(0.2, 0.7, 0.3))],
   ])("lies flat on the ground: %s", (_, corners, inHand) => {
     const { low, high } = laid(corners, inHand, new Vector3(0.2, 1, 0.3));
     expect(low).toBeCloseTo(0, NEAR);
@@ -31,17 +33,17 @@ describe("a thing let go of", () => {
 
   it("lies where the hand was, and as it was turned there", () => {
     const hand = new Vector3(0.2, 1, 0.3);
-    const held = Matrix.RotationZ(-1.4).multiply(Matrix.RotationY(0.7)).multiply(Matrix.Translation(hand.x, hand.y, hand.z));
+    const held = Matrix.RotationAxis(Vector3.Forward(), -1.4).multiply(Matrix.RotationY(0.7)).multiply(Matrix.Translation(hand.x, hand.y, hand.z));
     const { lies } = laid(SWORD, held, hand);
-    const { x, z } = Vector3.TransformCoordinates(Vector3.Zero(), lies);
+    const { x, z } = spotIn(Vector3.Zero(), lies);
     expect(x).toBeCloseTo(hand.x, 1);
     expect(z).toBeCloseTo(hand.z, 1);
-    const [pointed, points] = [held, lies].map((place) => Vector3.TransformNormal(Vector3.Up(), place)) as [Vector3, Vector3];
+    const [pointed, points] = [held, lies].map((place) => wayIn(Vector3.Up(), place)) as [Vector3, Vector3];
     expect(Vector3.Dot(points, new Vector3(pointed.x, 0, pointed.z).normalize())).toBeGreaterThan(0.95);
   });
 
   it("isn't turned into its mirror image", () => {
     const mirrored = Matrix.Scaling(1, 1, -1).multiply(Matrix.Translation(0, 1, 0));
-    expect(laidFlat(SWORD, mirrored, new Vector3(0, 1, 0)).determinant()).toBeLessThan(0);
+    expect(engineMatrix(laidFlat(SWORD, mirrored, new Vector3(0, 1, 0))).determinant()).toBeLessThan(0);
   });
 });

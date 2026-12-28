@@ -1,12 +1,12 @@
-import type { Vector3 } from "@babylonjs/core";
+import type { Vector3 } from "../../../space/vector3";
 import type { Goings } from "../../onFoot/goings";
 import type { Burials } from "../../onFoot/home/burials";
 import type { Homecoming } from "../../onFoot/homecoming";
 import type { Stance } from "../../onFoot/performer";
 import { isLow } from "../../onFoot/upAndDown";
 import type { RoadPlan } from "../../road/roadPlan";
-import { castAs } from "../band/cast";
 import type { CastMember } from "../band/cast";
+import { castAs } from "../band/cast";
 import { pointAt } from "../campModels";
 import { groundUnderfoot } from "../roadLand";
 import type { CampFigures } from "./campFigures";

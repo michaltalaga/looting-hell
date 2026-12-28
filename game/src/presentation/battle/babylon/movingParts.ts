@@ -1,5 +1,5 @@
-import { Matrix } from "@babylonjs/core";
 import type { FieldPicture } from "../../../application/view/battle/battlePicture";
+import { Matrix } from "../../space/matrix";
 import type { StageFrame } from "../boardStage";
 import type { StoreysInView } from "../storeysInView";
 import { GROUND_IN_VIEW } from "../storeysInView";

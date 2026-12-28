@@ -1,5 +1,5 @@
 import type { AbstractEngine, AbstractMesh } from "@babylonjs/core";
-import { Scene, Vector3 } from "@babylonjs/core";
+import { Scene } from "@babylonjs/core";
 import type { FighterShown } from "../../../../application/view/battle/battlePicture";
 import type { BattleMoment } from "../../../../application/view/battle/battleToShow";
 import type { BoardHighlights } from "../../../../application/view/battle/boardHighlights";
@@ -8,6 +8,7 @@ import type { BoardCells, BoardPicture } from "../../../../application/view/batt
 import type { Point } from "../../../../domain/battle/point";
 import { floorHeight } from "../../../../domain/battle/storeys";
 import type { Spot } from "../../../dom/coverings";
+import type { Spot as InScene } from "../../../space/vector3";
 import type { Sight, SightKeeper } from "../../boardSight";
 import { isSamePlace, LEAST_HIGH, mostHigh } from "../../boardSight";
 import type { BodyPart, GridStage, Picked, Placed, ScreenSpot, StageFrame } from "../../boardStage";
@@ -247,7 +248,7 @@ export class PixelStage implements GridStage {
   }
 
   /** Where a spot over the board is on the page. With perspective the camera may stand among the fighters: what is behind it is out of reach. */
-  private onPage(spot: Vector3, canvasHeight: number): SeenSpot | null {
+  private onPage(spot: InScene, canvasHeight: number): SeenSpot | null {
     const seen = this.canvas.onPage(spot, canvasHeight);
     return seen.depth > NEAREST ? seen : null;
   }

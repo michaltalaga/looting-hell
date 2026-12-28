@@ -13,11 +13,11 @@ import { arrangeBand } from "../road/arrangeBand";
 import { arrangeOthers, arrangeVillagers } from "../road/arrangeVillagers";
 import type { CampLook } from "../road/campLook";
 import { layCemetery } from "../road/cemetery";
-import { missionBoardOf } from "../road/gathering";
 import type { Doing } from "../road/gathering";
+import { missionBoardOf } from "../road/gathering";
 import type { GroundPoint } from "../road/ground";
-import { headroomOver } from "../road/headroom";
 import type { TallThing } from "../road/headroom";
+import { headroomOver } from "../road/headroom";
 import type { RoadPlan } from "../road/roadPlan";
 import type { Whereabouts } from "../road/whereabouts";
 import { CampBand } from "./campBand";
@@ -27,21 +27,21 @@ import type { Curtained } from "./curtain";
 import { MissionSheets } from "./missionSheets";
 import { Onlooker } from "./onlooker";
 import { BuildingSites } from "./raising/buildingSites";
-import type { Strike } from "./raising/strike";
 import { OpenGraves } from "./raising/openGraves";
-import { RoadCamera } from "./roadCamera";
+import type { Strike } from "./raising/strike";
 import type { PicturePart } from "./roadCamera";
+import { RoadCamera } from "./roadCamera";
 import { groundBy, groundUnderfoot } from "./roadLand";
 import { Buildings } from "./stage/buildings";
 import { CampFigures } from "./stage/campFigures";
 import { CampPaths } from "./stage/campPaths";
-import { Cemetery } from "./stage/cemetery";
 import type { GravePlace } from "./stage/cemetery";
+import { Cemetery } from "./stage/cemetery";
 import { Furnishings } from "./stage/furnishings";
 import { HelpersThere } from "./stage/helpersThere";
 import { Outlines } from "./stage/outlines";
-import { People } from "./stage/people";
 import type { PersonsPlace } from "./stage/people";
+import { People } from "./stage/people";
 import { Relics } from "./stage/relics";
 import { Returns } from "./stage/returns";
 import { ThingsInUse } from "./stage/thingsInUse";
@@ -121,7 +121,7 @@ export class CampStage implements Curtained {
     this.whereabouts = whereabouts;
     this.hear = hear;
     this.still = still;
-    this.camera = new RoadCamera(scene, plan, whereabouts, (at) => headroomOver(this.tall, at));
+    this.camera = new RoadCamera(plan, whereabouts, (at) => headroomOver(this.tall, at));
     this.drawing = this.drawingBy(drawn);
     const restood = () => {
       this.stale = true;
@@ -326,7 +326,7 @@ export class CampStage implements Curtained {
       plan,
       lamp: pointAt(lamp, plan.heightAt(lamp) + lamp.high),
       throat: pointAt(plan.throat, plan.heightAt(plan.throat)),
-      viewer: this.camera.camera,
+      viewer: () => this.camera.eye,
     });
   }
 

@@ -1,8 +1,8 @@
-import { Vector3 } from "@babylonjs/core";
 import { expect, it, onTestFinished } from "vitest";
-import { building, quietCamp, relic } from "../campFixtures";
+import { Vector3 } from "../../../../../src/presentation/space/vector3";
 import { campStageOf } from "../../../support/campStages";
 import { sceneOfModels } from "../../../support/sceneOfModels";
+import { building, quietCamp, relic } from "../campFixtures";
 
 const KEPT = ["toe-of-st-servatius", "feather-of-gabriel", "arm-of-st-christopher", "coals-of-st-lawrence", "devils-ledger-page"];
 

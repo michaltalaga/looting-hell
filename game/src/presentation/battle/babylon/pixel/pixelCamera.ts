@@ -1,9 +1,13 @@
-import { FreeCamera, Matrix, Vector3 } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
+import { FreeCamera } from "@babylonjs/core";
 import type { Point } from "../../../../domain/battle/point";
+import { Matrix } from "../../../space/matrix";
+import type { Spot } from "../../../space/vector3";
+import { Vector3 } from "../../../space/vector3";
 import { HIGHEST_PITCH, LOWEST_PITCH } from "../../boardSight";
 import type { Look } from "../../storeysInView";
 import { spotAsHigh } from "../../storeysInView";
+import { engineVector } from "../engineSpace";
 import type { PixelLens } from "./pixelLens";
 
 /** How steeply it looks down at the start, in radians. */
@@ -47,14 +51,14 @@ export class PixelCamera {
   private stands = false;
   private readonly lens: PixelLens;
   /** The spot in the picture's middle, and the picture's own axes. */
-  private readonly middle = new Vector3();
-  private readonly right = new Vector3(1, 0, 0);
-  private readonly up = new Vector3(0, 1, 0);
-  private readonly forward = new Vector3(0, 0, 1);
+  private middle = Vector3.Zero();
+  private right = Vector3.Right();
+  private up = Vector3.Up();
+  private forward = Vector3.Forward();
 
   constructor(scene: Scene, lens: PixelLens) {
     this.lens = lens;
-    this.camera = new FreeCamera("pixel camera", Vector3.Zero(), scene);
+    this.camera = new FreeCamera("pixel camera", engineVector(Vector3.Zero()), scene);
   }
 
   get pitch(): number {
@@ -114,33 +118,33 @@ export class PixelCamera {
     this.rows = picture.rows;
     this.perMetre = picture.density;
     const [sinYaw, cosYaw, sinPitch, cosPitch] = [Math.sin(this.yaw), Math.cos(this.yaw), Math.sin(this.tilt), Math.cos(this.tilt)];
-    this.forward.set(sinYaw * cosPitch, -sinPitch, cosYaw * cosPitch);
-    this.right.set(cosYaw, 0, -sinYaw);
-    Vector3.CrossToRef(this.forward, this.right, this.up);
+    this.forward = new Vector3(sinYaw * cosPitch, -sinPitch, cosYaw * cosPitch);
+    this.right = new Vector3(cosYaw, 0, -sinYaw);
+    this.up = Vector3.Cross(this.forward, this.right);
     const aim = new Vector3(this.aim.x, this.aimHeight, this.aim.z);
-    this.middle.copyFrom(aim);
+    this.middle = aim;
     if (this.lens.holdsStill) {
-      for (const axis of [this.right, this.up]) this.middle.addInPlace(axis.scale(this.toWhole(Vector3.Dot(aim, axis))));
+      for (const axis of [this.right, this.up]) this.middle = this.middle.add(axis.scale(this.toWhole(Vector3.Dot(aim, axis))));
     }
     const [wide, high] = [this.columns / this.perMetre, this.rows / this.perMetre];
     this.distance = this.lens.distanceFor(high);
-    this.camera.position.copyFrom(this.middle).subtractInPlace(this.forward.scale(this.distance));
+    this.camera.position.copyFrom(engineVector(this.middle.subtract(this.forward.scale(this.distance))));
     this.camera.rotation.set(this.tilt, this.yaw, 0);
     this.lens.fit(this.camera, wide, high);
   }
 
   /** Where a spot in the world falls in the picture. */
-  spotOf(at: Vector3): PictureSpot {
-    const way = at.subtract(this.middle);
+  spotOf(at: Spot): PictureSpot {
+    const way = Vector3.of(at).subtract(this.middle);
     const depth = Vector3.Dot(way, this.forward) + this.distance;
     const density = this.densityAt(depth);
     return { x: Vector3.Dot(way, this.right) * density + this.columns / 2, y: Vector3.Dot(way, this.up) * density + this.rows / 2, depth };
   }
 
   /** The way from a spot in the world to the viewer. */
-  towardViewer(at: Vector3): Vector3 {
+  towardViewer(at: Spot): Vector3 {
     const { x, y, depth } = this.spotOf(at);
-    return this.worldAt(x, y, depth - 1).subtractInPlace(at).normalize();
+    return this.worldAt(x, y, depth - 1).subtract(at).normalize();
   }
 
   /** Lays a unit square over these whole art pixels, this deep behind the picture. */
@@ -148,13 +152,13 @@ export class PixelCamera {
     const corner = this.worldAt(left, bottom, depth);
     const density = this.densityAt(depth);
     const [across, along] = [this.right.scale(width / density), this.up.scale(height / density)];
-    return Matrix.FromValues(across.x, across.y, across.z, 0, along.x, along.y, along.z, 0, this.forward.x, this.forward.y, this.forward.z, 0, corner.x, corner.y, corner.z, 1);
+    return Matrix.FromAxes(across, along, this.forward).multiply(Matrix.Translation(corner.x, corner.y, corner.z));
   }
 
   /** The way the viewer looks through a spot in the picture. */
   lookThrough(x: number, y: number): Look {
     const seen = this.worldAt(x, y, this.distance);
-    const step = this.worldAt(x, y, this.distance + 1).subtractInPlace(seen);
+    const step = this.worldAt(x, y, this.distance + 1).subtract(seen);
     return { from: seen.subtract(step.scale(this.distance)), step };
   }
 
@@ -168,8 +172,8 @@ export class PixelCamera {
     const density = this.densityAt(depth);
     return this.middle
       .add(this.right.scale((x - this.columns / 2) / density))
-      .addInPlace(this.up.scale((y - this.rows / 2) / density))
-      .addInPlace(this.forward.scale(depth - this.distance));
+      .add(this.up.scale((y - this.rows / 2) / density))
+      .add(this.forward.scale(depth - this.distance));
   }
 
   /** The step from a distance to the nearest whole art pixel. */

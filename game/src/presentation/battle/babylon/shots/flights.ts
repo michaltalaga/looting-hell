@@ -1,4 +1,3 @@
-import { Matrix, Quaternion, Vector3 } from "@babylonjs/core";
 import type { BoardPicture } from "../../../../application/view/battle/boardPicture";
 import type { Footprint } from "../../../../domain/battle/footprint";
 import { passesWithin } from "../../../../domain/battle/footprint";
@@ -6,6 +5,9 @@ import { heightOf } from "../../../../domain/battle/point";
 import type { HouseStoreys } from "../../../../domain/battle/storeys";
 import { heightBelow } from "../../../../domain/battle/storeys";
 import { shareOf } from "../../../../domain/shares";
+import { Matrix, wayIn } from "../../../space/matrix";
+import { Quaternion } from "../../../space/quaternion";
+import { Vector3 } from "../../../space/vector3";
 import type { HeldPart } from "../../fighterFigure";
 import { fraction } from "../../fraction";
 import type { Puff } from "./powder";
@@ -117,9 +119,9 @@ function flying({ tail, head, target, leavesAt, landsAt }: Flight, time: number)
   const gone = shareOf(time, leavesAt, leavesAt + lasts);
   const line = target.subtract(head);
   const drop = (GRAVITY * lasts ** 2) / 2;
-  const at = head.add(line.scale(gone)).addInPlaceFromFloats(0, drop * gone * (1 - gone), 0);
-  const way = line.addInPlaceFromFloats(0, drop * (1 - 2 * gone), 0).normalize();
-  return { tail: at.subtractInPlace(way.scale(Vector3.Distance(tail, head))), way };
+  const at = head.add(line.scale(gone)).add(new Vector3(0, drop * gone * (1 - gone), 0));
+  const way = line.add(new Vector3(0, drop * (1 - 2 * gone), 0)).normalize();
+  return { tail: at.subtract(way.scale(Vector3.Distance(tail, head))), way };
 }
 
 function wakeOf(flight: Flight, time: number): readonly Puff[] {
@@ -140,23 +142,23 @@ function springOf(flight: Flight, solid: readonly Solid[], storeys: HouseStoreys
   const level = new Vector3(way.x, 0, way.z).normalize();
   const floor = heightBelow(storeys, middle);
   const falls = (GLANCES.up + Math.sqrt(GLANCES.up ** 2 + 2 * GRAVITY * Math.max(0, middle.y - floor - GLANCES.lies))) / GRAVITY;
-  const aside = new Vector3(level.z, 0, -level.x).scaleInPlace((side < 0.5 ? -1 : 1) * GLANCES.aside * (0.6 + 0.4 * side) * falls).addInPlace(level.scale(-GLANCES.back * falls));
+  const aside = new Vector3(level.z, 0, -level.x).scale((side < 0.5 ? -1 : 1) * GLANCES.aside * (0.6 + 0.4 * side) * falls).add(level.scale(-GLANCES.back * falls));
   const inTheWay = solid.filter(({ from, to }) => middle.y >= from && floor < to);
   const share = SPRINGS_AS_FAR_AS.find((far) => !inTheWay.some(({ ground }) => passesWithin(ground, middle, middle.add(aside.scale(far)), long / 2))) ?? 0;
   const yaw = turn * Math.PI * 2;
-  return { middle, way, long, aside: aside.scaleInPlace(share), falls, lying: new Vector3(Math.cos(yaw), 0, Math.sin(yaw)) };
+  return { middle, way, long, aside: aside.scale(share), falls, lying: new Vector3(Math.cos(yaw), 0, Math.sin(yaw)) };
 }
 
 /** It tumbles as it springs off, and lies flat where it comes down. */
 function sprungOff({ middle, way, long, aside, falls, lying }: Spring, since: number): Lie {
   const flown = Math.min(since, falls);
   const share = flown / falls;
-  const at = middle.add(aside.scale(share)).addInPlaceFromFloats(0, GLANCES.up * flown - (GRAVITY * flown ** 2) / 2, 0);
-  const tumbled = Vector3.TransformNormal(Vector3.Lerp(way, lying, share).normalize(), Matrix.RotationAxis(Vector3.Cross(lying, Vector3.Up()), Math.PI * 2 * TUMBLES * (1 - share)));
-  return { tail: at.subtractInPlace(tumbled.scale(long / 2)), way: tumbled };
+  const at = middle.add(aside.scale(share)).add(new Vector3(0, GLANCES.up * flown - (GRAVITY * flown ** 2) / 2, 0));
+  const tumbled = wayIn(Vector3.Lerp(way, lying, share).normalize(), Matrix.RotationAxis(Vector3.Cross(lying, Vector3.Up()), Math.PI * 2 * TUMBLES * (1 - share)));
+  return { tail: at.subtract(tumbled.scale(long / 2)), way: tumbled };
 }
 
 /** The place of what is made pointing upward from its tail. */
 function placeOf({ tail, way }: Lie): Matrix {
-  return Quaternion.FromUnitVectorsToRef(Vector3.Up(), way, new Quaternion()).toRotationMatrix(new Matrix()).multiply(Matrix.Translation(tail.x, tail.y, tail.z));
+  return Matrix.Turned(Quaternion.FromUnitVectors(Vector3.Up(), way)).multiply(Matrix.Translation(tail.x, tail.y, tail.z));
 }

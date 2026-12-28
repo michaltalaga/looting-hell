@@ -1,5 +1,8 @@
-import { Color3, Matrix, Mesh, Quaternion, Vector3, VertexData } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
+import { Color3, Mesh, VertexData } from "@babylonjs/core";
+import { Matrix } from "../../../space/matrix";
+import { Quaternion } from "../../../space/quaternion";
+import { Vector3 } from "../../../space/vector3";
 import type { Spattered } from "../blood/spatter";
 import { InstanceBatch } from "../instanceBatch";
 import type { PixelCamera } from "./pixelCamera";

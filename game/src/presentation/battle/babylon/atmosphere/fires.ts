@@ -1,13 +1,13 @@
-import { Color4, ParticleSystem, Vector3 } from "@babylonjs/core";
 import type { Particle, PointLight, Scene, Texture } from "@babylonjs/core";
+import { Color4, ParticleSystem, Vector3 } from "@babylonjs/core";
+import type { Spot } from "../../../space/vector3";
+import { WIND } from "../../windOverBoard";
 import type { Glow } from "./boardAtmosphere";
-import { applyLook } from "./particleLook";
 import type { ParticleLook } from "./particleLook";
+import { applyLook } from "./particleLook";
 
 /** A fire this wide, in metres, burns at full size (a brazier's); a narrower one (a lantern's) is smaller. */
 const FULL_FIRE_WIDTH = 0.7;
-/** The wind that bends flames and carries smoke and sparks, in metres a second. */
-export const WIND = new Vector3(0.35, 0, 0.12);
 /** Where a fire's flames start: within this far of its middle at full size, in metres. */
 const FLAME_SPREAD = 0.2;
 /** A fire's light: how bright, how far it reaches, and how far above the fire's base it hangs, in metres. */
@@ -97,7 +97,7 @@ const SMOKE_NARROWING = 0.75;
 
 /** One kind of prop's fires: all of them drawn by the same few particle systems. */
 interface FireGroup {
-  readonly spots: readonly Vector3[];
+  readonly spots: readonly Spot[];
   readonly scale: number;
 }
 
@@ -133,7 +133,7 @@ export class Fires {
     burning.forEach((glow, index) => {
       if (!glow.light) return;
       const scale = fireScale(glow.width);
-      const hangs = glow.at.add(new Vector3(0, FIRE_LIGHT.above * scale, 0));
+      const hangs = new Vector3(glow.at.x, glow.at.y + FIRE_LIGHT.above * scale, glow.at.z);
       const brightness = FIRE_LIGHT.brightness * scale;
       glow.light.range = FIRE_LIGHT.reach * scale;
       glow.light.intensity = brightness;
@@ -171,14 +171,14 @@ export class Fires {
   }
 
   /** A particle system whose particles start at one of these spots, picked at random, within `spread` of it and `rise` above it. */
-  private system(name: string, kind: FireParticles, spots: readonly Vector3[], scale: number, spread: number, rise: number): ParticleSystem {
+  private system(name: string, kind: FireParticles, spots: readonly Spot[], scale: number, spread: number, rise: number): ParticleSystem {
     const system = new ParticleSystem(`fire ${name} ${this.systems.length}`, Math.ceil(kind.most * spots.length * scale), this.scene);
     system.particleTexture = this.spot;
     system.emitter = Vector3.Zero();
     system.emitRate = kind.perSecond * spots.length * scale;
     applyLook(system, kind.look, scale);
     system.startPositionFunction = (_world, position: Vector3, _particle: Particle) => {
-      const spot = spots[Math.floor(Math.random() * spots.length)] as Vector3;
+      const spot = spots[Math.floor(Math.random() * spots.length)] as Spot;
       position.set(spot.x + (Math.random() * 2 - 1) * spread, spot.y + rise + Math.random() * spread * 0.25, spot.z + (Math.random() * 2 - 1) * spread);
     };
     this.systems.push(system);
@@ -188,7 +188,7 @@ export class Fires {
 
 /** Fires grouped by their prop and size: a group's fires are all alike. */
 function groupsOf(glows: readonly Glow[]): FireGroup[] {
-  const byProp = new Map<string, { spots: Vector3[]; width: number }>();
+  const byProp = new Map<string, { spots: Spot[]; width: number }>();
   for (const glow of glows) {
     const alike = `${glow.propId} ${glow.width}`;
     const group = byProp.get(alike) ?? { spots: [], width: glow.width };

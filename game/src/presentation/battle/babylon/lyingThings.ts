@@ -1,4 +1,4 @@
-import type { Matrix } from "@babylonjs/core";
+import type { Matrix } from "../../space/matrix";
 import type { BoardSeen, MovingParts } from "./movingParts";
 import { GONE } from "./movingParts";
 import { pieceMatrix } from "./piecePlace";

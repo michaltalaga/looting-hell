@@ -1,8 +1,9 @@
-import { Vector3 } from "@babylonjs/core";
-import type { Matrix } from "@babylonjs/core";
 import type { Footprint } from "../../../domain/battle/footprint";
 import { covers, spotOf } from "../../../domain/battle/footprint";
 import type { Point } from "../../../domain/battle/point";
+import type { Matrix } from "../../space/matrix";
+import { spotIn } from "../../space/matrix";
+import { Vector3 } from "../../space/vector3";
 import { distanceTo } from "../uprightUnder";
 
 /** What of a house a click is on: a door, or the roof, which means the ground it hides. */
@@ -44,7 +45,7 @@ const OFF_THE_WALLS = 0.6;
 /** Whether a door's leaf is seen at this spot of the picture. */
 export function isLeafAt({ place, width, height, seenFrom }: HungLeaf, spot: PageSpot, onPage: OnPage): boolean {
   if (seenFrom === "nowhere") return false;
-  const corners = [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([across = 0, up = 0]) => onPage(Vector3.TransformCoordinates(new Vector3((across * width) / 2, up * height, 0), place)));
+  const corners = [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([across = 0, up = 0]) => onPage(spotIn(new Vector3((across * width) / 2, up * height, 0), place)));
   return isShown(corners) && (seenFrom === "both" || roundness(corners) >= 0) && isWithin(corners, spot);
 }
 

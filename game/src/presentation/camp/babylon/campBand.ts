@@ -1,5 +1,5 @@
+import type { Mesh, Scene } from "@babylonjs/core";
 import { Color3 } from "@babylonjs/core";
-import type { Matrix, Mesh, Scene, Vector3 } from "@babylonjs/core";
 import { showing } from "../../battle/babylon/bakedRows";
 import type { HeldModel } from "../../battle/babylon/heldModel";
 import { HeldModels } from "../../battle/babylon/heldModels";
@@ -8,6 +8,8 @@ import { InstanceBatches } from "../../battle/babylon/instanceBatches";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import { FittedThings } from "../../battle/babylon/onBody/fittedThings";
 import type { Room } from "../../battle/room/room";
+import type { Matrix } from "../../space/matrix";
+import type { Vector3 } from "../../space/vector3";
 import type { Borne } from "../onFoot/bearing";
 import type { CampFigure } from "../road/campLook";
 import type { Marker } from "../road/cemetery";
@@ -15,17 +17,17 @@ import type { Pose } from "../road/poses";
 import { POSES, poseShown } from "../road/poses";
 import { BandMoves } from "./band/bandMoves";
 import { BodiesHeld } from "./band/bodiesHeld";
-import { cornersRound, jointAt, lineThrough, spotUnder } from "./band/campPose";
 import type { CampPose } from "./band/campPose";
-import { onTheGround } from "./band/cast";
+import { cornersRound, jointAt, lineThrough, spotUnder } from "./band/campPose";
 import type { CastMember } from "./band/cast";
+import { onTheGround } from "./band/cast";
 import { roomTaken } from "./band/roomTaken";
 import { MIRRORED, ThingsInHand } from "./band/thingsInHand";
 import type { CampDress } from "./campDrawing";
 import { LaidDown } from "./laidDown";
 import type { Move } from "./laidOver";
-import { litterPlace, ON_LITTER, ropesOf } from "./litter";
 import type { LitterShown } from "./litter";
+import { litterPlace, ON_LITTER, ropesOf } from "./litter";
 
 /** Everybody as they are drawn now: how they hold their bodies, and their own meshes with those of what they hold. */
 export interface BandDrawn {

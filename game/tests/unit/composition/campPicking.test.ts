@@ -1,25 +1,24 @@
 // @vitest-environment jsdom
-import { NullEngine, Scene } from "@babylonjs/core";
-import type { Vector3 } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { homeForWarband } from "../../../src/domain/model/home";
-import { placeOf } from "../../../src/presentation/camp/babylon/stage/people";
-import type { PersonsPlace } from "../../../src/presentation/camp/babylon/stage/people";
 import { pointAt } from "../../../src/presentation/camp/babylon/campModels";
 import { Overlay } from "../../../src/presentation/camp/babylon/overlay";
 import { RoadCamera } from "../../../src/presentation/camp/babylon/roadCamera";
+import type { PersonsPlace } from "../../../src/presentation/camp/babylon/stage/people";
+import { placeOf } from "../../../src/presentation/camp/babylon/stage/people";
 import { inPlace } from "../../../src/presentation/camp/onFoot/going/goer";
 import { highUp, upOn } from "../../../src/presentation/camp/onFoot/ladders";
 import { standing } from "../../../src/presentation/camp/onFoot/walking";
-import { arrangeBand } from "../../../src/presentation/camp/road/arrangeBand";
 import type { CampFighter } from "../../../src/presentation/camp/road/arrangeBand";
+import { arrangeBand } from "../../../src/presentation/camp/road/arrangeBand";
 import { arrangeVillagers } from "../../../src/presentation/camp/road/arrangeVillagers";
 import { layCemetery } from "../../../src/presentation/camp/road/cemetery";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import type { RoadPlan } from "../../../src/presentation/camp/road/roadPlan";
 import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
 import { Whereabouts } from "../../../src/presentation/camp/road/whereabouts";
+import type { Vector3 } from "../../../src/presentation/space/vector3";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 
 const SCREENS = [{ width: 1366, height: 633 }, { width: 390, height: 844 }];
@@ -43,8 +42,7 @@ interface Box {
 
 /** Where the game lays everybody's button, and the one to hire, for a viewer who has just come into the camp. */
 function buttonsOf(places: readonly PersonsPlace[], hire: Vector3, plan: RoadPlan, { width, height }: { readonly width: number; readonly height: number }): readonly Box[] {
-  const engine = new NullEngine({ renderWidth: width, renderHeight: height, textureSize: 256, deterministicLockstep: false, lockstepMaxSteps: 1 });
-  const viewer = new RoadCamera(new Scene(engine), plan, new Whereabouts());
+  const viewer = new RoadCamera(plan, new Whereabouts());
   viewer.update(1, width / height);
   const overlay = new Overlay(document.createElement("div"));
   const buttons = places.map(({ id, ground, tall, wide }) => {
@@ -55,13 +53,12 @@ function buttonsOf(places: readonly PersonsPlace[], hire: Vector3, plan: RoadPla
   const toHire = document.createElement("button");
   [toHire.style.width, toHire.style.height] = [`${HIRE.wide}px`, `${HIRE.high}px`];
   overlay.lay(toHire, hire, 0);
-  overlay.arrange(viewer.camera, width, height);
+  overlay.arrange(viewer.eye, width, height);
   const boxes = [...buttons, { id: "hire", button: toHire }].map(({ id, button: { style } }) => {
     const [middle = NaN, bottom = NaN] = [...style.transform.matchAll(/(-?[\d.]+)px/g)].map(([, pixels]) => Number(pixels));
     const [wide, high] = [parseFloat(style.width), parseFloat(style.height)];
     return { id, left: middle - wide / 2, right: middle + wide / 2, top: bottom - high, bottom, order: Number(style.zIndex) };
   });
-  engine.dispose();
   return boxes;
 }
 

@@ -1,13 +1,13 @@
-import { Vector3 } from "@babylonjs/core";
-import type { Camera, Matrix } from "@babylonjs/core";
 import type { Corners, Point } from "../../../dom/board/missionBoardView";
 import { isWithin } from "../../../dom/board/perspective";
+import { lookOf, seenBy } from "../../../space/eye";
+import type { Matrix } from "../../../space/matrix";
+import { Vector3 } from "../../../space/vector3";
 import type { SheetsOver, StandingBoard } from "../../campScene";
-import { missionBoardOf } from "../../road/gathering";
 import type { Gathering } from "../../road/gathering";
+import { missionBoardOf } from "../../road/gathering";
 import { plankCorners, readingSpot } from "../../road/missionBoard";
 import type { CampStage } from "../campStage";
-import { lookOf, seenBy } from "../overlay";
 import { groundUnderfoot } from "../roadLand";
 
 /** The viewer before the mission board, on the way there or on the way back. */
@@ -71,8 +71,7 @@ export class BoardVisit implements StandingBoard {
     const [board, stage] = [missionBoardOf(this.host.gathering), this.host.stage()];
     if (!board || !stage) return false;
     const ground = groundUnderfoot(stage.plan, board);
-    const { camera } = stage.camera;
-    const corners = this.cornersSeen(camera, lookOf(camera))(plankCorners(board).map(({ x, y, z }) => new Vector3(x, ground + y, z)));
+    const corners = this.cornersSeen(lookOf(stage.camera.eye))(plankCorners(board).map(({ x, y, z }) => new Vector3(x, ground + y, z)));
     const { left, top } = this.host.view.getBoundingClientRect();
     return corners !== null && isWithin(corners, { x: at.x - left, y: at.y - top });
   }
@@ -90,7 +89,7 @@ export class BoardVisit implements StandingBoard {
     if (!visit || visit.back || !standing) return;
     const size = { wide: view.clientWidth, high: view.clientHeight };
     if (size.wide === 0) return;
-    stage.camera.lead(readingSpot(standing, groundUnderfoot(stage.plan, standing), missions(), visit.sheets.room(), size, stage.camera.camera.fov), visit.atOnce);
+    stage.camera.lead(readingSpot(standing, groundUnderfoot(stage.plan, standing), missions(), visit.sheets.room(), size, stage.camera.eye.opening), visit.atOnce);
     if (stage.camera.atSpot && isSeen()) visit.come();
   }
 
@@ -98,8 +97,8 @@ export class BoardVisit implements StandingBoard {
   laySheets(stage: CampStage): void {
     const { visit } = this;
     if (!visit) return;
-    const { way, camera, fromSpot } = stage.camera;
-    const [now, close] = [this.cornersSeen(camera, lookOf(camera)), this.cornersSeen(camera, fromSpot)];
+    const { way, eye, fromSpot } = stage.camera;
+    const [now, close] = [this.cornersSeen(lookOf(eye)), this.cornersSeen(fromSpot)];
     const nailed = (stage.sheets?.corners ?? []).flatMap((corners) => {
       const last = close(corners);
       return last ? [{ now: now(corners), close: last }] : [];
@@ -109,8 +108,8 @@ export class BoardVisit implements StandingBoard {
   }
 
   /** Finds where in the view the corners of something are seen, or null while any of them isn't before the viewer. */
-  private cornersSeen(camera: Camera, look: Matrix): (corners: readonly Vector3[]) => Corners | null {
-    const seen = seenBy(camera, look, this.host.view.clientWidth, this.host.view.clientHeight);
+  private cornersSeen(look: Matrix): (corners: readonly Vector3[]) => Corners | null {
+    const seen = seenBy(look, this.host.view.clientWidth, this.host.view.clientHeight);
     return (corners) => {
       const points = corners.map(seen);
       return points.includes(null) ? null : (points as unknown as Corners);

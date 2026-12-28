@@ -1,6 +1,6 @@
-import type { Vector3 } from "@babylonjs/core";
 import type { FlyingDrop } from "../../../battle/babylon/blood/spatter";
 import { fraction } from "../../../battle/fraction";
+import type { Spot } from "../../../space/vector3";
 
 /** Earth thrown up where something heavy lands: so many clods for each metre of it, never more than so many, this wide, in metres. */
 const CLODS = { each: 7, most: 26, width: { least: 0.025, most: 0.075 } } as const;
@@ -26,7 +26,7 @@ export class Clods {
   }
 
   /** Something this wide, in metres, struck the ground here. */
-  strike(at: Vector3, wide: number): void {
+  strike(at: Spot, wide: number): void {
     const count = Math.min(CLODS.most, Math.ceil(wide * CLODS.each));
     this.clods = [
       ...this.clods,

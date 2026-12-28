@@ -1,21 +1,23 @@
-import { CreateGround, Matrix, Scene, Vector3 } from "@babylonjs/core";
 import type { Mesh } from "@babylonjs/core";
+import { CreateGround, Scene } from "@babylonjs/core";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { campLooks } from "../../../../src/composition/campLooks";
 import type { ClipRows } from "../../../../src/presentation/battle/babylon/bakedBody";
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
-import { CampBand } from "../../../../src/presentation/camp/babylon/campBand";
 import type { CastMember } from "../../../../src/presentation/camp/babylon/band/cast";
 import { roomsOf } from "../../../../src/presentation/camp/babylon/bandRooms";
+import { CampBand } from "../../../../src/presentation/camp/babylon/campBand";
 import { BEARINGS, borneAs } from "../../../../src/presentation/camp/onFoot/bearing";
 import { FROM_ITS_MIDDLE, movesOf } from "../../../../src/presentation/camp/onFoot/carrying";
 import { WALKS } from "../../../../src/presentation/camp/onFoot/rooms";
 import type { CampFigure } from "../../../../src/presentation/camp/road/campLook";
-import { movesIn, POSES } from "../../../../src/presentation/camp/road/poses";
-import type { Pose } from "../../../../src/presentation/camp/road/poses";
 import { SPADEFUL } from "../../../../src/presentation/camp/road/graveWork";
-import { settle } from "./campFixtures";
+import type { Pose } from "../../../../src/presentation/camp/road/poses";
+import { movesIn, POSES } from "../../../../src/presentation/camp/road/poses";
+import { Matrix, spotIn, wayIn } from "../../../../src/presentation/space/matrix";
+import { Vector3 } from "../../../../src/presentation/space/vector3";
 import { sceneOfModels } from "../../support/sceneOfModels";
+import { settle } from "./campFixtures";
 
 const LOOK = campLooks().lookFor("mad-megs-mob");
 const RIOTER = LOOK.figureOf({ recruitId: "rioter" })!;
@@ -47,11 +49,11 @@ async function shadowsUnder(pose: Pose): Promise<Matrix[]> {
     band.update(0);
   }
   band.update(0);
-  return spot.thinInstanceCount > 0 ? spot.thinInstanceGetWorldMatrices() : [];
+  return spot.thinInstanceCount > 0 ? spot.thinInstanceGetWorldMatrices().map(Matrix.of) : [];
 }
 
 /** How far a shadow reaches either way over the ground, in metres. */
-const reaches = (shadow: Matrix) => [new Vector3(SPOT, 0, 0), new Vector3(0, 0, SPOT)].map((way) => Vector3.TransformNormal(way, shadow).length());
+const reaches = (shadow: Matrix) => [new Vector3(SPOT, 0, 0), new Vector3(0, 0, SPOT)].map((way) => wayIn(way, shadow).length());
 
 /** The rows of their bodies' animation that these fighters show, once they are ready and this many seconds have passed. */
 async function rowsOf(poses: Readonly<Record<string, Pose>>, seconds = 0, flows = false): Promise<{ readonly rows: readonly number[]; readonly clips: ReadonlyMap<string, ClipRows> }> {
@@ -281,7 +283,7 @@ describe("whoever marks a grave", () => {
     const corners = marking.meshes.filter(({ name, thinInstanceCount }) => name.startsWith(`held ${model}`) && thinInstanceCount > 0).flatMap((mesh) => {
       const place = mesh.thinInstanceGetWorldMatrices()[0]!.multiply(mesh.getWorldMatrix());
       const all = mesh.getVerticesData("position")!;
-      return Array.from({ length: all.length / 3 }, (_, corner) => Vector3.TransformCoordinates(Vector3.FromArray(all, corner * 3), place));
+      return Array.from({ length: all.length / 3 }, (_, corner) => spotIn(Vector3.FromArray(all, corner * 3), place));
     });
     const span = (axis: "x" | "y" | "z") => [Math.min(...corners.map((corner) => corner[axis])), Math.max(...corners.map((corner) => corner[axis]))] as const;
     const [[left, right], [low, high], [near, far]] = [span("x"), span("y"), span("z")];

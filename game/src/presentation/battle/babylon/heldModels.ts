@@ -1,5 +1,5 @@
-import { Matrix } from "@babylonjs/core";
 import type { Mesh } from "@babylonjs/core";
+import { Matrix } from "../../space/matrix";
 import type { FighterFigure, HeldPart } from "../fighterFigure";
 import type { BakedBody } from "./bakedBody";
 import type { HeldModel } from "./heldModel";

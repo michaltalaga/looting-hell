@@ -1,6 +1,6 @@
+import { NullEngine, Scene } from "@babylonjs/core";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Matrix, NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
@@ -13,6 +13,8 @@ import { boxOf, inThrees } from "../../../src/presentation/battle/babylon/onBody
 import { ARMS } from "../../../src/presentation/battle/babylon/onBody/standing";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
 import { hugging } from "../../../src/presentation/battle/fighterFigure";
+import { Matrix, spotIn, wayIn } from "../../../src/presentation/space/matrix";
+import { Vector3 } from "../../../src/presentation/space/vector3";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
@@ -45,7 +47,7 @@ afterAll(() => {
   engine.dispose();
 });
 
-const cornersOf = ({ model, placed }: InHand) => model.corners.map((corner) => Vector3.TransformCoordinates(corner, placed));
+const cornersOf = ({ model, placed }: InHand) => model.corners.map((corner) => spotIn(corner, placed));
 const fleshOf = (body: BakedBody, { show }: FighterFigure, row: number) => inThrees(bodyPointsOf(body, show, ARMS).as(body.rows.read(row)));
 const socketOf = (body: BakedBody, name: string, row: number) => Matrix.FromArray(body.sockets.get(name)!, row * 16).getTranslation();
 
@@ -60,10 +62,10 @@ function frontOf(corners: readonly Vector3[]): (y: number) => number {
 
 /** The smallest distance from any of these spots to something held, taken for the box round it as it is made. */
 function gapTo({ model, placed }: InHand, spots: readonly Vector3[]): number {
-  const [{ min, max }, toOwn, size] = [boxOf(model.corners), Matrix.Invert(placed), Vector3.TransformNormal(Vector3.Up(), placed).length()];
+  const [{ min, max }, toOwn, size] = [boxOf(model.corners), Matrix.Invert(placed), wayIn(Vector3.Up(), placed).length()];
   return size * spots.reduce((least, spot) => {
-    const own = Vector3.TransformCoordinates(spot, toOwn);
-    return Math.min(least, Vector3.Distance(own, Vector3.Clamp(own, min, max)));
+    const own = spotIn(spot, toOwn);
+    return Math.min(least, Vector3.Distance(own, Vector3.Maximize(min, Vector3.Minimize(own, max))));
   }, Infinity);
 }
 
@@ -100,12 +102,12 @@ describe.each(LOOKS)("whoever carries something large, in the look %s", (look) =
         // As it is made, seen from its own middle.
         const [own, front, toOwn] = [boxOf(thing.model.corners), frontOf(thing.model.corners), Matrix.Invert(thing.placed)];
         for (const [hand, side] of [["socket_hand_r", own.min.x], ["socket_hand_l", own.max.x]] as const) {
-          const { x, y, z } = Vector3.TransformCoordinates(socketOf(body, hand, row), toOwn);
+          const { x, y, z } = spotIn(socketOf(body, hand, row), toOwn);
           offIts.look(Math.max(Math.abs(x - side), own.min.y - y, y - own.max.y, own.min.z - z, z - own.max.z), at);
         }
         const flesh = fleshOf(body, figure, row);
         for (const spot of flesh) {
-          const { x, y, z } = Vector3.TransformCoordinates(spot, toOwn);
+          const { x, y, z } = spotIn(spot, toOwn);
           if (x > own.min.x && x < own.max.x && y > own.min.y && y < own.max.y) through.look(z - front(y), at);
         }
         for (const [index, weapon] of inHand.filter(({ part }) => part.fitted === "slung").entries()) {

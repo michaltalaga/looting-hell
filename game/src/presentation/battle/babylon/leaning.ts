@@ -1,6 +1,6 @@
-import { Matrix } from "@babylonjs/core";
 import type { Point } from "../../../domain/battle/point";
 import { heightOf } from "../../../domain/battle/point";
+import { Matrix } from "../../space/matrix";
 
 /** How far over stairs lies what would lie right on a floor: over the edges of their steps, in metres. */
 const OVER_STEPS = 0.1;
@@ -9,5 +9,5 @@ const OVER_STEPS = 0.1;
 export function lyingOn(at: Point, rise: Point, lift: number): Matrix {
   const isLevel = rise.x === 0 && rise.z === 0;
   // Read row by row: how much of x, y and z a step along each of its own axes gives.
-  return Matrix.FromValues(1, rise.x, 0, 0, 0, 1, 0, 0, 0, rise.z, 1, 0, at.x, heightOf(at) + lift + (isLevel ? 0 : OVER_STEPS), at.z, 1);
+  return new Matrix([1, rise.x, 0, 0, 0, 1, 0, 0, 0, rise.z, 1, 0, at.x, heightOf(at) + lift + (isLevel ? 0 : OVER_STEPS), at.z, 1]);
 }

@@ -1,8 +1,11 @@
-import { Color3, CreateCylinder, Matrix, PBRMaterial, Quaternion, Vector3 } from "@babylonjs/core";
 import type { Mesh, Scene } from "@babylonjs/core";
+import { Color3, CreateCylinder, PBRMaterial } from "@babylonjs/core";
 import { within } from "../../../domain/shares";
 import { InstanceBatch } from "../../battle/babylon/instanceBatch";
 import type { CampDress } from "../../camp/babylon/campDrawing";
+import { Matrix } from "../../space/matrix";
+import { Quaternion } from "../../space/quaternion";
+import { Vector3 } from "../../space/vector3";
 import { chance, FALLS, hop, restIn } from "./chestRoom";
 
 /** A coin, larger than life so that it is seen. */
@@ -71,10 +74,10 @@ export class Coins {
     const from = this.letGoFrom.get(each) ?? each.from() ?? to;
     this.letGoFrom.set(each, from);
     const share = within(gone / FALLS);
-    const place = Vector3.Lerp(from, to, share);
-    place.y = from.y + (to.y - from.y) * share * share + ARCH * Math.hypot(to.x - from.x, to.z - from.z) * 4 * share * (1 - share) + hop(gone - FALLS);
+    const { x, z } = Vector3.Lerp(from, to, share);
+    const y = from.y + (to.y - from.y) * share * share + ARCH * Math.hypot(to.x - from.x, to.z - from.z) * 4 * share * (1 - share) + hop(gone - FALLS);
     const wobbles = (of: number) => (chance(seed + of) - 0.5) * 0.7;
-    this.batch.add(Matrix.Compose(Vector3.OneReadOnly, Quaternion.RotationYawPitchRoll(seed * 2.4, (1 - share) * 9 + wobbles(7), (1 - share) * 7 + wobbles(13)), place));
+    this.batch.add(Matrix.Compose(Vector3.One(), Quaternion.RotationYawPitchRoll(seed * 2.4, (1 - share) * 9 + wobbles(7), (1 - share) * 7 + wobbles(13)), new Vector3(x, y, z)));
   }
 }
 

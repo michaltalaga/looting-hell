@@ -1,8 +1,8 @@
 import type { Scene } from "@babylonjs/core";
-import { Vector3 } from "@babylonjs/core";
 import type { BattleMoment } from "../../../application/view/battle/battleToShow";
 import type { Point } from "../../../domain/battle/point";
 import { heightOf } from "../../../domain/battle/point";
+import { Vector3 } from "../../space/vector3";
 import type { BodyPart, StageFrame } from "../boardStage";
 import type { FighterFigure } from "../fighterFigure";
 import type { FootLight } from "../footLight";

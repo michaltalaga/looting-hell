@@ -1,5 +1,5 @@
 import type { Mesh } from "@babylonjs/core";
-import { Matrix, NullEngine, Scene } from "@babylonjs/core";
+import { NullEngine, Scene } from "@babylonjs/core";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -13,6 +13,7 @@ import { bodyPointsOf } from "../../../src/presentation/battle/babylon/bodyPoint
 import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
+import { Matrix } from "../../../src/presentation/space/matrix";
 import { shownFighter } from "../support/battleShown";
 import { DRESSED_FIGHTERS } from "../support/dressedFighters";
 import { housed, TALL_HOUSE } from "../support/houses";

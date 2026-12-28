@@ -1,5 +1,7 @@
-import { Color3, Mesh, Vector3, VertexData } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
+import { Color3, Mesh, VertexData } from "@babylonjs/core";
+import { spotIn, wayIn } from "../../../space/matrix";
+import { Vector3 } from "../../../space/vector3";
 import { InstanceBatch } from "../instanceBatch";
 import type { PixelCamera } from "./pixelCamera";
 import type { PlacedFace } from "./pixelFace";
@@ -61,9 +63,9 @@ export class PixelEyes {
 
   private look({ face, head, lost }: PlacedFace, camera: PixelCamera): void {
     const toward = camera.towardViewer(head.getTranslation());
-    const [ahead, side] = [face.ahead, face.side].map((way) => Vector3.TransformNormal(Vector3.FromArray(way), head).normalize()) as [Vector3, Vector3];
+    const [ahead, side] = [face.ahead, face.side].map((way) => wayIn(Vector3.FromArray(way), head).normalize()) as [Vector3, Vector3];
     const seen = [-1, 1].map((way, eye) => !lost.includes(eye) && Vector3.Dot(ahead.add(side.scale(way * TO_ITS_SIDE)).normalize(), toward) > SEEN_FROM) as [boolean, boolean];
-    const spots = face.eyes.map((eye) => camera.spotOf(Vector3.TransformCoordinates(Vector3.FromArray(eye), head)));
+    const spots = face.eyes.map((eye) => camera.spotOf(spotIn(Vector3.FromArray(eye), head)));
     const depth = Math.min(...spots.map((spot) => spot.depth));
     const [wide, high] = face.size;
     const [width, height] = [wide * (face.white === undefined ? 1 : shareSeen(side, toward)), high].map((metres) => Math.max(1, Math.round(metres * camera.densityAt(depth)))) as [number, number];

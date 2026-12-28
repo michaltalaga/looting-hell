@@ -1,8 +1,9 @@
-import { Matrix, Vector3 } from "@babylonjs/core";
 import type { FighterShown } from "../../../application/view/battle/battlePicture";
 import type { Point } from "../../../domain/battle/point";
 import type { Level } from "../../../domain/battle/storeys";
 import { eased, shareOf } from "../../../domain/shares";
+import { Matrix, spotIn } from "../../space/matrix";
+import { Vector3 } from "../../space/vector3";
 import type { FighterFigure, HeldPart } from "../fighterFigure";
 import type { Room } from "../room/room";
 import { between, roomAt, roomOf, roundRoom } from "../room/room";
@@ -101,7 +102,7 @@ export class FallenThings {
 /** The room somebody's body takes who is placed so and shows this row of its moves. */
 function roomOfBody(body: BakedBody, { show }: FighterFigure, row: number, place: Matrix): Room {
   const flesh = bodyPointsOf(body, show).as(body.rows.read(row));
-  return roomOf(Array.from({ length: flesh.length / FLOATS_PER_POINT }, (_, index) => Vector3.TransformCoordinates(Vector3.FromArray(flesh, index * FLOATS_PER_POINT), place).asArray()).flat());
+  return roomOf(Array.from({ length: flesh.length / FLOATS_PER_POINT }, (_, index) => spotIn(Vector3.FromArray(flesh, index * FLOATS_PER_POINT), place).asArray()).flat());
 }
 
 /** How far a thing has to be moved over the ground, and which way, to lie clear of all this: as little as can be, or to where it is in it the least. */

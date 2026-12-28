@@ -1,5 +1,7 @@
-import type { Ray, Scene } from "@babylonjs/core";
-import { Vector3 } from "@babylonjs/core";
+import type { Scene } from "@babylonjs/core";
+import { engineRay } from "../../../battle/babylon/engineSpace";
+import type { Sight } from "../../../space/eye";
+import { Vector3 } from "../../../space/vector3";
 import type { CampTarget } from "../../campScene";
 import type { CampBand } from "../campBand";
 import type { CampModels } from "../campModels";
@@ -51,12 +53,12 @@ export class Outlines {
   }
 
   /** What the viewer looking this way sees first of what stands in the camp and of the ground, and where; null for the sky. */
-  firstSeen(way: Ray): Vector3 | null {
+  firstSeen(way: Sight): Vector3 | null {
     const { scene, models, camera } = this.seen;
     // Copies of one model stand elsewhere than their mesh says; they are the cemetery's fences and graves, low enough to look at the ground there.
     const drawn = new Set(models.drawn.filter((mesh) => !mesh.hasThinInstances));
-    const met = scene.pickWithRay(way, (mesh) => drawn.has(mesh))?.pickedPoint;
-    const spots = [met, camera.groundMet(way)].filter((spot): spot is Vector3 => Boolean(spot));
+    const met = scene.pickWithRay(engineRay(way), (mesh) => drawn.has(mesh))?.pickedPoint;
+    const spots = [met && Vector3.of(met), camera.groundMet(way)].filter((spot): spot is Vector3 => Boolean(spot));
     return spots.toSorted((one, other) => Vector3.Distance(one, way.origin) - Vector3.Distance(other, way.origin))[0] ?? null;
   }
 }

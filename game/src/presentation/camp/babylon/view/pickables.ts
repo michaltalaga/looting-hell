@@ -1,7 +1,7 @@
-import type { Vector3 } from "@babylonjs/core";
 import { el } from "../../../dom/elements";
-import { isSameTarget } from "../../campScene";
+import type { Vector3 } from "../../../space/vector3";
 import type { CampTarget } from "../../campScene";
+import { isSameTarget } from "../../campScene";
 import type { Ringed } from "../campDrawing";
 import type { CampStage } from "../campStage";
 import type { Overlay } from "../overlay";

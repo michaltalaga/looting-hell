@@ -7,9 +7,10 @@ import type { AfterBattleView, ClientSeen, Find, Fought, Haul, LootTold, Payment
 import { bandAtGate } from "../../../../src/presentation/afterBattle/babylon/bandAtGate";
 import { injured } from "../../../../src/presentation/battle/injuredFigure";
 import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
-import { lookOf, seenBy } from "../../../../src/presentation/camp/babylon/overlay";
 import { neverJumps } from "../../../../src/presentation/camp/framePace";
+import { lookOf, seenBy } from "../../../../src/presentation/space/eye";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
+import { eyeOf } from "../../support/eyeOf";
 import { CAMP_CLIPS, LOOK, PICTURES } from "../camp/campFixtures";
 import { NullStage } from "../camp/nullStage";
 
@@ -72,7 +73,7 @@ const bodies = () => stage.scene.meshes.filter((mesh) => mesh.name.endsWith("bod
 const drawnOf = (name: string) => stage.scene.meshes.filter((mesh) => mesh.name.includes(name) && mesh.isVisible && mesh.isEnabled()).reduce((sum, mesh) => sum + (mesh as Mesh).thinInstanceCount, 0);
 /** Where the coins are seen, in pixels. */
 const coinsSeen = () => {
-  const seen = seenBy(stage.scene.activeCamera!, lookOf(stage.scene.activeCamera!), 1200, 800);
+  const seen = seenBy(lookOf(eyeOf(stage.scene.activeCamera as TargetCamera)), 1200, 800);
   const coins = stage.scene.getMeshByName("coin") as Mesh;
   return coins.thinInstanceGetWorldMatrices().slice(0, coins.thinInstanceCount).flatMap((matrix) => seen(matrix.getTranslation()) ?? []);
 };

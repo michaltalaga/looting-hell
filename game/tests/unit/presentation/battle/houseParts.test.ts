@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { Matrix, Vector3 } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { floorsOf } from "../../../../src/domain/battle/board";
 import { doorsOf } from "../../../../src/domain/battle/doors";
@@ -12,6 +11,9 @@ import { HouseParts } from "../../../../src/presentation/battle/babylon/housePar
 import type { OnPage } from "../../../../src/presentation/battle/babylon/housePicks";
 import { SightKeeper } from "../../../../src/presentation/battle/boardSight";
 import { GROUND_IN_VIEW, StoreysInView } from "../../../../src/presentation/battle/storeysInView";
+import { spotIn } from "../../../../src/presentation/space/matrix";
+import { Vector3 } from "../../../../src/presentation/space/vector3";
+import { isGone } from "../../support/alike";
 import { fieldOf, shownBoard, shownFighter } from "../../support/battleShown";
 import { HEIGHT, stageLooks, WIDTH } from "../../support/boardLooks";
 import { HOUSE, HOUSE_PROPS, housed, TALL_HOUSE, TALL_HOUSE_PROPS } from "../../support/houses";
@@ -35,10 +37,10 @@ const seen = (spots: readonly Point[], openDoors: readonly string[] = [], more: 
 const OPEN = new StoreysInView(board);
 
 const partsOf = () => new HouseParts(board.houses, HOUSE_PROPS);
-const topIsOff = (parts: HouseParts) => parts.placesOf("house-top")[0]!.equals(Matrix.Scaling(0, 0, 0));
+const topIsOff = (parts: HouseParts) => isGone(parts.placesOf("house-top")[0]!);
 /** The leaf of the east door, and where its edge away from the hinges is. */
 const eastLeaf = (parts: HouseParts) => parts.placesOf("house-door").toSorted((one, other) => other.getTranslation().x - one.getTranslation().x)[0]!;
-const edgeOf = (parts: HouseParts) => Vector3.TransformCoordinates(new Vector3(0.45, 0, 0), eastLeaf(parts));
+const edgeOf = (parts: HouseParts) => spotIn(new Vector3(0.45, 0, 0), eastLeaf(parts));
 
 describe("the parts of a house", () => {
   it("are its top, over it, and a leaf in each doorway", () => {
@@ -80,7 +82,7 @@ describe("the parts of a house", () => {
       // It lies along the wall beside the doorway, clear of who walks through.
       expect(Math.abs(edgeOf(parts).z - middle.z)).toBeGreaterThan(1);
       parts.follow(seen([OUTSIDE]), A_WHILE);
-      expect([...eastLeaf(parts).asArray()]).toEqual([...shut.asArray()].map((value) => expect.closeTo(value)));
+      expect(Array.from(eastLeaf(parts).m)).toEqual(Array.from(shut.m, (value) => expect.closeTo(value)));
     }
   });
 
@@ -95,7 +97,7 @@ describe("the parts of a house with storeys", () => {
   const tall = housed({}, TALL_HOUSE);
   const openTo = (level: Level) => seen([], [], { storeys: new StoreysInView(tall.board, level) });
   const tallParts = () => new HouseParts(tall.shown.houses, TALL_HOUSE_PROPS);
-  const isThere = (parts: HouseParts, propId: string) => !parts.placesOf(propId)[0]!.equals(Matrix.Scaling(0, 0, 0));
+  const isThere = (parts: HouseParts, propId: string) => !isGone(parts.placesOf(propId)[0]!);
   /** What there is of it besides the walls of its ground floor. */
   const thereOf = (parts: HouseParts) => ["house-top", "house-upper", "house-cellar"].filter((propId) => isThere(parts, propId));
 
@@ -151,7 +153,7 @@ describe("the door at a spot of the picture", () => {
     parts.follow(seen([INSIDE], [], { storeys: OPEN }), A_MOMENT);
     expect(doorIn(parts, spotOf(-3))).toBe(doors.west);
     parts.follow(seen([BEFORE], [doors.east]), A_WHILE);
-    const { x, y, z } = Vector3.TransformCoordinates(new Vector3(0, 1, 0), eastLeaf(parts));
+    const { x, y, z } = spotIn(new Vector3(0, 1, 0), eastLeaf(parts));
     const leaf = fromTheEast(new Vector3(x, y, z))!;
     expect(doorIn(parts, leaf)).toBeNull();
     parts.follow(seen([BEFORE], [doors.east], { looksInside: true }), A_MOMENT);

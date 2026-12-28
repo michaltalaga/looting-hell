@@ -1,5 +1,5 @@
-import { Matrix } from "@babylonjs/core";
-import type { Vector3 } from "@babylonjs/core";
+import { Matrix } from "../../../space/matrix";
+import type { Vector3 } from "../../../space/vector3";
 import type { BakedBody } from "../bakedBody";
 import { bodyPointsOf } from "../bodyPoints";
 import { inThrees } from "./corners";

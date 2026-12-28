@@ -1,4 +1,3 @@
-import { Vector3 } from "@babylonjs/core";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import type { CastMember } from "../../../src/presentation/camp/babylon/band/cast";
@@ -6,6 +5,7 @@ import { Construction } from "../../../src/presentation/camp/babylon/raising/con
 import { highUp } from "../../../src/presentation/camp/onFoot/ladders";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
 import { POSES } from "../../../src/presentation/camp/road/poses";
+import { Vector3 } from "../../../src/presentation/space/vector3";
 import { building, fighter, quietCamp } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
 import { campStageOf } from "../support/campStages";

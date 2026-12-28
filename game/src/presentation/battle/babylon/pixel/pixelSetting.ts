@@ -2,6 +2,7 @@ import type { Mesh, Scene, Vector3 } from "@babylonjs/core";
 import type { BoardHighlights } from "../../../../application/view/battle/boardHighlights";
 import type { BoardCells, BoardPicture } from "../../../../application/view/battle/boardPicture";
 import type { PropLook } from "../../../../domain/model/scenery";
+import type { Spot } from "../../../space/vector3";
 import type { StoreysInView } from "../../storeysInView";
 import type { PixelBeyond } from "./pixelBeyond";
 import type { PixelCamera } from "./pixelCamera";
@@ -29,7 +30,7 @@ export interface PixelBoardFires {
   /** Lights this board's glowing props in place of those before. */
   show(board: BoardPicture, props: readonly PropLook[]): void;
   /** Turns those in view to the viewer. */
-  draw(camera: PixelCamera, shows: (at: Vector3) => boolean): void;
+  draw(camera: PixelCamera, shows: (at: Spot) => boolean): void;
   dispose(): void;
 }
 

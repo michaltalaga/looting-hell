@@ -1,7 +1,8 @@
+import type { Material, Scene, VertexData } from "@babylonjs/core";
 import { Color3, Constants, CreateGroundVertexData, CreatePlaneVertexData, Matrix, Mesh, ShaderMaterial } from "@babylonjs/core";
-import type { Material, Scene, TargetCamera, VertexData } from "@babylonjs/core";
 import { InstanceBatch } from "../../battle/babylon/instanceBatch";
 import { INKED_VERTEX, NOISE_GLSL } from "../../battle/babylon/pixel/pixelShaders";
+import type { Eye } from "../../space/eye";
 import type { Shaft } from "./campDrawing";
 
 /** The sheets it is drawn on: how wide and how high they are, and how far behind whoever stands in it the one stands, and before them the other, in metres. */
@@ -56,10 +57,10 @@ float shaftAt(vec2 uv, vec3 how) {
 /** The shafts of light that fall on people: for each a sheet that stands upright behind them, one before them, both turned to the viewer, and a pool of it on the ground, all in one mesh, made of whatever a look draws light with. */
 export class LightShafts {
   private readonly falling: InstanceBatch;
-  private readonly viewer: TargetCamera;
+  private readonly viewer: () => Eye;
 
   /** `material` finds in `vInk` what `shaftAt` takes for `how`. */
-  constructor(scene: Scene, viewer: TargetCamera, material: Material) {
+  constructor(scene: Scene, viewer: () => Eye, material: Material) {
     this.viewer = viewer;
     const mesh = meshOfLight(scene);
     mesh.isPickable = false;
@@ -74,7 +75,7 @@ export class LightShafts {
   }
 
   show(shafts: readonly Shaft[]): void {
-    const { x, z } = this.viewer.position;
+    const { x, z } = this.viewer().at;
     this.falling.begin();
     for (const { at, share, lasted } of shafts) {
       if (share <= 0) continue;

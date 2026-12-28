@@ -1,4 +1,4 @@
-import { Vector3 } from "@babylonjs/core";
+import { Vector3 } from "../../space/vector3";
 
 /** The room in the chest, from the middle of its foot: how far to each side, how high its floor is and how high it may be filled, in metres. */
 const INSIDE = { x: 0.44, z: 0.26, floor: 0.26, brim: 0.5 } as const;

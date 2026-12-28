@@ -1,6 +1,6 @@
-import { Vector3 } from "@babylonjs/core";
 import { eased, within } from "../../../domain/shares";
 import type { CampDrawing, Spotlight } from "../../camp/babylon/campDrawing";
+import { Vector3 } from "../../space/vector3";
 
 /**
  * Where the light hangs from the middle of what it falls on, and how bright it is and how dark all else: over one whose fate is

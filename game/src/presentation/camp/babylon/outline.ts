@@ -1,5 +1,6 @@
-import { Vector3 } from "@babylonjs/core";
 import type { AbstractMesh } from "@babylonjs/core";
+import { spotsIn } from "../../space/matrix";
+import { Vector3 } from "../../space/vector3";
 
 /** A thing's outline is known from its furthest points in these directions, spread evenly all round: fewer do for a small thing, of which there may be many. */
 const DIRECTIONS = { large: spread(96), small: spread(24) } as const;
@@ -7,22 +8,19 @@ const DIRECTIONS = { large: spread(96), small: spread(24) } as const;
 /** The points of these meshes furthest out on every side, in the world: few, yet from anywhere they are seen as far apart as the whole thing. */
 export function furthestOut(meshes: readonly AbstractMesh[], size: keyof typeof DIRECTIONS = "large"): readonly Vector3[] {
   const furthest = DIRECTIONS[size].map((direction) => ({ direction, reach: -Infinity, point: Vector3.Zero() }));
-  const point = new Vector3();
   for (const mesh of meshes) {
-    const corners = mesh.getVerticesData("position") ?? [];
-    const world = mesh.computeWorldMatrix(true);
+    const corners = spotsIn(mesh.getVerticesData("position") ?? [], mesh.computeWorldMatrix(true));
     for (let at = 0; at < corners.length; at += 3) {
-      Vector3.TransformCoordinatesFromFloatsToRef(corners[at] ?? 0, corners[at + 1] ?? 0, corners[at + 2] ?? 0, world, point);
       for (const side of furthest) {
-        const reach = Vector3.Dot(point, side.direction);
+        const reach = (corners[at] as number) * side.direction.x + (corners[at + 1] as number) * side.direction.y + (corners[at + 2] as number) * side.direction.z;
         if (reach <= side.reach) continue;
         side.reach = reach;
-        side.point.copyFrom(point);
+        side.point = Vector3.FromArray(corners, at);
       }
     }
   }
   const points = furthest.filter(({ reach }) => reach > -Infinity).map(({ point: at }) => at);
-  return points.filter((one, index) => points.findIndex((other) => other.equals(one)) === index);
+  return points.filter((one, index) => points.findIndex(({ x, y, z }) => x === one.x && y === one.y && z === one.z) === index);
 }
 
 /** This many directions spread evenly over a ball, along a spiral from its top to its bottom. */

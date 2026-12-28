@@ -1,6 +1,7 @@
 import { TransformNode, Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
 import { loadingOf } from "../../../../admin/stage/loading.ts";
+import { engineMatrix } from "../../../../src/presentation/battle/babylon/engineSpace";
 import { piecesOf } from "../../../../src/presentation/battle/babylon/modelPieces.ts";
 import { cornersShown } from "../../support/bakedSkin.ts";
 import { sceneOfModels } from "../../support/sceneOfModels.ts";
@@ -21,7 +22,7 @@ async function held(look: string, name: string): Promise<{ readonly holder: Tran
 }
 
 /** The corners of its parts of this name as they are drawn, bent as they are now, in the weapon. */
-const cornersOf = (root: TransformNode, part: string) => piecesOf(root).filter(({ name }) => name.startsWith(part)).flatMap(({ mesh, local }) => cornersShown(mesh).map((corner) => Vector3.TransformCoordinates(corner, local)));
+const cornersOf = (root: TransformNode, part: string) => piecesOf(root).filter(({ name }) => name.startsWith(part)).flatMap(({ mesh, local }) => cornersShown(mesh).map((corner) => Vector3.TransformCoordinates(corner, engineMatrix(local))));
 const middleOf = (points: readonly Vector3[]) => points.reduce((sum, point) => sum.add(point), Vector3.Zero()).scale(1 / points.length);
 /** The number of the corner furthest from a place. */
 const furthest = (points: readonly Vector3[], from: Vector3) => points.reduce((far, point, index) => (Vector3.Distance(point, from) > Vector3.Distance(points[far]!, from) ? index : far), 0);

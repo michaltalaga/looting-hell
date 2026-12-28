@@ -1,9 +1,11 @@
-import { DynamicTexture, Mesh, PBRMaterial, TransformNode, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
 import type { AbstractMesh, Scene } from "@babylonjs/core";
+import { DynamicTexture, Mesh, PBRMaterial, TransformNode, VertexBuffer, VertexData } from "@babylonjs/core";
 import type { SheetStrip } from "../../dom/board/missionBoardView";
+import { spotIn } from "../../space/matrix";
+import { Vector3 } from "../../space/vector3";
 import type { Standing } from "../road/ground";
-import { nailSheets, PLANKS } from "../road/missionBoard";
 import type { NailedSheet } from "../road/missionBoard";
+import { nailSheets, PLANKS } from "../road/missionBoard";
 import type { CampDress } from "./campDrawing";
 import { turnOf } from "./campModels";
 
@@ -44,7 +46,7 @@ export class MissionSheets {
     const positions = this.mesh?.getVerticesData(VertexBuffer.PositionKind);
     if (!this.mesh || !positions) return [];
     const world = this.mesh.computeWorldMatrix(true);
-    const at = (point: number) => Vector3.TransformCoordinates(Vector3.FromArray(positions, point * 3), world);
+    const at = (point: number) => spotIn(Vector3.FromArray(positions, point * 3), world);
     return Array.from({ length: positions.length / 3 / POINTS }, (_, index) => CORNERS.map((point) => at(index * POINTS + point)));
   }
 

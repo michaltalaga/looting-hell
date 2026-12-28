@@ -1,4 +1,3 @@
-import { Matrix, Vector3 } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import type { Board } from "../../../../../src/domain/battle/board";
 import { STOREY } from "../../../../../src/domain/battle/storeys";
@@ -11,6 +10,9 @@ import type { Loosed } from "../../../../../src/presentation/battle/babylon/shot
 import { mouthOf } from "../../../../../src/presentation/battle/babylon/shots/loosed";
 import type { Puff } from "../../../../../src/presentation/battle/babylon/shots/powder";
 import { Powder } from "../../../../../src/presentation/battle/babylon/shots/powder";
+import { Matrix, spotIn } from "../../../../../src/presentation/space/matrix";
+import { Vector3 } from "../../../../../src/presentation/space/vector3";
+import { isThere } from "../../../support/alike";
 import { obstacleOn } from "../../../support/battleFixtures";
 import { housed, TALL_HOUSE } from "../../../support/houses";
 
@@ -21,9 +23,9 @@ const middleOf = (puffs: readonly Puff[]) => puffs.reduce((sum, { at }) => sum.a
 describe("where a shot leaves a weapon", () => {
   it("is the middle of the end that points at the target, wherever the weapon is held", () => {
     const barrel = [new Vector3(-0.1, 0, 0), new Vector3(0.1, 0, 0), new Vector3(-0.1, 1, 0), new Vector3(0.1, 1, 0)];
-    const held = Matrix.RotationX(Math.PI / 2).multiply(Matrix.Translation(3, 1.5, 2));
+    const held = Matrix.RotationAxis(Vector3.Right(), Math.PI / 2).multiply(Matrix.Translation(3, 1.5, 2));
     const mouth = mouthOf([{ corners: barrel, placed: held }], NORTH)!;
-    expect(mouth.equalsWithEpsilon(new Vector3(3, 1.5, 3), 1e-6)).toBe(true);
+    expect(isThere(mouth, new Vector3(3, 1.5, 3))).toBe(true);
     expect(mouthOf([], NORTH)).toBeNull();
   });
 });
@@ -92,13 +94,13 @@ describe("an arrow on its way", () => {
   };
   const loosed = (...flights: readonly Flight[]) => loosedOn(BOARD, ...flights);
   /** Where an arrow's tail and head are: it is made pointing up from its tail. */
-  const endsAt = (flights: Flights, time: number, board: Ground = BOARD) => flights.at(time, board).map(({ placed }) => [0, LONG].map((up) => Vector3.TransformCoordinates(new Vector3(0, up, 0), placed)) as [Vector3, Vector3]);
+  const endsAt = (flights: Flights, time: number, board: Ground = BOARD) => flights.at(time, board).map(({ placed }) => [0, LONG].map((up) => spotIn(new Vector3(0, up, 0), placed)) as [Vector3, Vector3]);
 
   it("leaves with its head where it was, flies in an arc with its head first, and hits as the blow lands", () => {
     const flights = loosed(flight());
     const at = (time: number) => endsAt(flights, time)[0]!;
-    expect(at(LEAVES)[1].equalsWithEpsilon(flight().head, 1e-6)).toBe(true);
-    expect(at(LANDS)[1].equalsWithEpsilon(flight().target, 1e-6)).toBe(true);
+    expect(isThere(at(LEAVES)[1], flight().head)).toBe(true);
+    expect(isThere(at(LANDS)[1], flight().target)).toBe(true);
     const [tail, head] = at((LEAVES + LANDS) / 2);
     expect(head.z).toBeGreaterThan(tail.z);
     expect(head.y).toBeGreaterThan((flight().head.y + flight().target.y) / 2);
@@ -119,7 +121,7 @@ describe("an arrow on its way", () => {
       expect(end.y).toBeGreaterThan(0);
       expect(end.y).toBeLessThan(0.1);
     }
-    expect(later[0].equalsWithEpsilon(tail, 1e-6)).toBe(true);
+    expect(isThere(later[0], tail)).toBe(true);
     expect(Vector3.Distance(tail, flight().target)).toBeLessThan(3);
   });
 
@@ -174,7 +176,7 @@ describe("a bow's string", () => {
   /** Where a mesh's middle and its far end get to. */
   const endsOf = (pulled: readonly Pulled[], index: number) => {
     const { corners, local } = BOW[index]!;
-    return corners.map((corner) => Vector3.TransformCoordinates(corner, Matrix.Invert(local).multiply(pulled[index]!.place))) as [Vector3, Vector3];
+    return corners.map((corner) => spotIn(corner, Matrix.Invert(local).multiply(pulled[index]!.place))) as [Vector3, Vector3];
   };
 
   it("goes to the tail of the arrow on it, the limbs bending with it and the string as long as before", () => {
@@ -185,8 +187,8 @@ describe("a bow's string", () => {
     for (const [side, [limb, half]] of [UPPER, LOWER].entries()) {
       const tip = string.limbs[side]!.limb.tipIn(pulled[limb]!.bend);
       const [tied, end] = endsOf(pulled, half);
-      expect(tied.equalsWithEpsilon(tip, 1e-6)).toBe(true);
-      expect(end.equalsWithEpsilon(tail, 1e-6)).toBe(true);
+      expect(isThere(tied, tip)).toBe(true);
+      expect(isThere(end, tail)).toBe(true);
       expect(tip.z).toBeLessThan(TIP.z);
       expect(Math.abs(Vector3.Distance(tip, tail) - Vector3.Distance(TIP, REST))).toBeLessThan(0.005);
     }

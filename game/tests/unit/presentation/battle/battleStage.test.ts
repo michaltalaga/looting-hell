@@ -1,4 +1,4 @@
-import { Color3, DirectionalLight, HemisphericLight, Matrix, Mesh, NullEngine, PointLight, Scene, Vector3 } from "@babylonjs/core";
+import { Color3, DirectionalLight, HemisphericLight, Mesh, NullEngine, PointLight, Scene } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FieldPicture, FighterShown } from "../../../../src/application/view/battle/battlePicture";
 import type { BattleMoment } from "../../../../src/application/view/battle/battleToShow";
@@ -12,6 +12,7 @@ import { bakeBody } from "../../../../src/presentation/battle/babylon/bakedBody"
 import { BAKE_FPS } from "../../../../src/presentation/battle/babylon/bakedRows";
 import { BattleStage } from "../../../../src/presentation/battle/babylon/battleStage";
 import { BoardView } from "../../../../src/presentation/battle/babylon/boardView";
+import { engineVector } from "../../../../src/presentation/battle/babylon/engineSpace";
 import { FALLS } from "../../../../src/presentation/battle/babylon/falls";
 import { FighterCrowd } from "../../../../src/presentation/battle/babylon/fighterCrowd";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
@@ -26,6 +27,8 @@ import { figureOf } from "../../../../src/presentation/battle/fighterFigure";
 import { fraction } from "../../../../src/presentation/battle/fraction";
 import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogue";
 import { modelPath } from "../../../../src/presentation/battle/modelCatalogue";
+import { Matrix, spotIn } from "../../../../src/presentation/space/matrix";
+import { Vector3 } from "../../../../src/presentation/space/vector3";
 import { tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { atOnce } from "../../support/atOnce";
 import { propOf } from "../../support/battleFixtures";
@@ -291,7 +294,7 @@ describe("the fighter crowd", () => {
     expect(pose.position.x).toBe(4);
     expect(pose.position.z).toBe(6);
     expect(pose.body).toBe(crowd.bakedBodies()[0]);
-    expect(Vector3.TransformCoordinates(Vector3.Zero(), pose.placement).x).toBeCloseTo(4);
+    expect(spotIn(Vector3.Zero(), pose.placement).x).toBeCloseTo(4);
     expect(crowd.poseOf("nobody", FIGURE)).toBeNull();
     expect(crowd.poseOf("a", null)).toBeNull();
   });
@@ -476,8 +479,8 @@ describe("instance batches", () => {
 describe("the mood", () => {
   it("makes a darker board's light dimmer and its fog thicker", () => {
     const scene = new Scene(engine);
-    const sky = new HemisphericLight("sky", Vector3.Up(), scene);
-    const moon = new DirectionalLight("moon", Vector3.Down(), scene);
+    const sky = new HemisphericLight("sky", engineVector(Vector3.Up()), scene);
+    const moon = new DirectionalLight("moon", engineVector(new Vector3(0, -1, 0)), scene);
     applyMood(scene, sky, moon, { sky: "#202020", fog: "#303030", darkness: 10 });
     const [bright, fog] = [sky.intensity, scene.fogDensity];
     applyMood(scene, sky, moon, { sky: "#202020", fog: "#303030", darkness: 150 });

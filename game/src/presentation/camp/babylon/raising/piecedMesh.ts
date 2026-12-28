@@ -1,8 +1,10 @@
-import { Matrix, Vector3, VertexBuffer } from "@babylonjs/core";
 import type { AbstractMesh, Mesh } from "@babylonjs/core";
+import { VertexBuffer } from "@babylonjs/core";
 import { heldNearer, WIND, WIND_WIDE } from "../../../battle/babylon/wind/looseCloth";
-import { piecesOf } from "./pieces";
+import { Matrix, spotIn } from "../../../space/matrix";
+import { Vector3 } from "../../../space/vector3";
 import type { Piece, Triple } from "./pieces";
+import { piecesOf } from "./pieces";
 import type { PieceRoom, Pose } from "./ways";
 
 /** What a corner has that moves with it: where it is, which way it faces, how its picture lies there, whose fourth number stays, and how far it may go in the wind. */
@@ -84,12 +86,12 @@ export class PiecedMesh {
 
   /** Where a spot of the model is in the world. */
   inWorld([x, y, z]: Triple): Vector3 {
-    return Vector3.TransformCoordinates(new Vector3(x, y, z), this.mesh.computeWorldMatrix(true));
+    return spotIn(new Vector3(x, y, z), this.mesh.computeWorldMatrix(true));
   }
 
   /** Where a place in the world is on the model's axes. */
   fromWorld(at: Vector3): Triple {
-    const { x, y, z } = Vector3.TransformCoordinates(at, Matrix.Invert(this.mesh.computeWorldMatrix(true)));
+    const { x, y, z } = spotIn(at, Matrix.Invert(this.mesh.computeWorldMatrix(true)));
     return [x, y, z];
   }
 

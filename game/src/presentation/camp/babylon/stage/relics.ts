@@ -1,5 +1,5 @@
-import type { Vector3 } from "@babylonjs/core";
 import type { RelicModel } from "../../../../application/view/relicModel";
+import type { Vector3 } from "../../../space/vector3";
 import type { SceneBuilding } from "../../campScene";
 import type { WindowFor } from "../../onFoot/home/relicWindow";
 import type { CampLook } from "../../road/campLook";

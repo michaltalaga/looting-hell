@@ -1,14 +1,14 @@
-import type { Vector3 } from "@babylonjs/core";
 import { within } from "../../../../domain/shares";
+import type { Vector3 } from "../../../space/vector3";
 import type { GraveWork, Lump, Spot } from "../../road/graveWork";
-import { FILLED, heapOf, holeOf, looseOf, lumpAt, SETTING_TAKES, settingOf, moundOf, rimOf } from "../../road/graveWork";
+import { FILLED, heapOf, holeOf, looseOf, lumpAt, moundOf, rimOf, SETTING_TAKES, settingOf } from "../../road/graveWork";
 import { besideOf } from "../../road/ground";
 import type { CampModels, Thing } from "../campModels";
 import type { Opening } from "../groundOpenings";
 import { isDrawn, PiecedMesh } from "./piecedMesh";
 import type { Triple } from "./pieces";
-import { strikeBetween } from "./strike";
 import type { Strike } from "./strike";
+import { strikeBetween } from "./strike";
 import type { PieceRoom, Pose } from "./ways";
 import { poseOf, secondsOf } from "./ways";
 

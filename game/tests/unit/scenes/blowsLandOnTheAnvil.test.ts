@@ -1,9 +1,11 @@
 import type { AbstractMesh, Node, TransformNode } from "@babylonjs/core";
-import { Ray, Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
+import { engineRay } from "../../../src/presentation/battle/babylon/engineSpace";
 import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
 import type { CampPose } from "../../../src/presentation/camp/babylon/band/campPose";
 import type { CampStage } from "../../../src/presentation/camp/babylon/campStage";
+import { spotIn } from "../../../src/presentation/space/matrix";
+import { Vector3 } from "../../../src/presentation/space/vector3";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { bandOf, buildingsAt, quietCamp } from "../presentation/camp/campFixtures";
 import { campStageOf } from "../support/campStages";
@@ -30,7 +32,7 @@ async function lowestHeld({ held, body, row, placement }: CampPose): Promise<Vec
     const model = heldModelOf(await library.get(part.model), () => undefined);
     const socket = body.rows.socketOf(body.rows.read(row), part.bone)!;
     const inHand = fitMatrix(part, model.length).multiply(socket).multiply(placement);
-    return model.corners.map((corner) => Vector3.TransformCoordinates(corner, inHand));
+    return model.corners.map((corner) => spotIn(corner, inHand));
   }));
   const all = corners.flat();
   const bottom = Math.min(...all.map(({ y }) => y));
@@ -40,7 +42,7 @@ async function lowestHeld({ held, body, row, placement }: CampPose): Promise<Vec
 
 /** How high the first thing under a spot is, but for the pieces on the anvils. */
 function metUnder(stage: CampStage, x: number, y: number, z: number): number {
-  const ray = new Ray(new Vector3(x, y + 0.2, z), new Vector3(0, -1, 0), 2);
+  const ray = engineRay({ origin: new Vector3(x, y + 0.2, z), direction: new Vector3(0, -1, 0), reach: 2 });
   const meshes = stage.models.names.filter((name) => !name.startsWith("work ")).flatMap((name): readonly AbstractMesh[] => stage.models.meshesOf(name) ?? []);
   return Math.max(...meshes.flatMap((mesh) => ray.intersectsMesh(mesh).pickedPoint?.y ?? []));
 }
@@ -49,7 +51,7 @@ function metUnder(stage: CampStage, x: number, y: number, z: number): number {
 function lies(stage: CampStage, name: string): Vector3 {
   let node: Node = stage.models.meshesOf(name)![0]!;
   while (node.parent) node = node.parent;
-  return (node as TransformNode).absolutePosition;
+  return Vector3.of((node as TransformNode).absolutePosition);
 }
 
 describe("whoever beats iron in the camp", () => {

@@ -1,4 +1,5 @@
-import { Matrix, Vector3 } from "@babylonjs/core";
+import { Matrix, spotIn } from "../../space/matrix";
+import { Vector3 } from "../../space/vector3";
 import type { BakedBody } from "./bakedBody";
 import { PUT_AWAY } from "./shots/bowstring";
 
@@ -54,11 +55,10 @@ function reachAt(body: BakedBody, row: number, { bone, corners }: InHand): numbe
   const socket = body.sockets.get(bone);
   if (!socket) return 0;
   const place = Matrix.FromArray(socket, row * FLOATS_PER_MATRIX);
-  const at = new Vector3();
   let furthest = 0;
   for (const corner of corners) {
-    Vector3.TransformCoordinatesToRef(corner, place, at);
-    if (at.y > 0) furthest = Math.max(furthest, at.z);
+    const { y, z } = spotIn(corner, place);
+    if (y > 0) furthest = Math.max(furthest, z);
   }
   return furthest;
 }

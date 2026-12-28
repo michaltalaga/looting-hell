@@ -1,4 +1,5 @@
-import { Matrix, Quaternion, Vector3 } from "@babylonjs/core";
+import { Quaternion } from "../../space/quaternion";
+import { Vector3 } from "../../space/vector3";
 
 /** How a weapon is tilted in its picture, in radians, its business end up: a long one then fills a square place best. */
 const TILT = Math.PI / 4;
@@ -18,7 +19,7 @@ export function laidAcross(corners: readonly Vector3[]): Quaternion {
   // The third is what the other two leave it, or the thing would be mirrored.
   ways[thin] = thin === (long + 2) % 3 ? Vector3.Cross(ways[long], ways[broad]) : Vector3.Cross(ways[broad], ways[long]);
   const [x, y, z] = ways as [Vector3, Vector3, Vector3];
-  const turned = Quaternion.FromRotationMatrix(Matrix.FromValues(x.x, x.y, x.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, 0, 0, 0, 1));
+  const turned = Quaternion.RotationQuaternionFromAxis(x, y, z);
   return Quaternion.RotationAxis(Vector3.Forward(), TILT).multiply(turned);
 }
 

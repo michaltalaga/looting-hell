@@ -1,7 +1,10 @@
-import { Color3, Matrix, Mesh, MeshBuilder, Quaternion, StandardMaterial, Vector3, VertexData } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
-import { InstanceBatch } from "../instanceBatch";
+import { Color3, Mesh, MeshBuilder, StandardMaterial, VertexData } from "@babylonjs/core";
+import { Matrix } from "../../../space/matrix";
+import { Quaternion } from "../../../space/quaternion";
+import { Vector3 } from "../../../space/vector3";
 import { fraction } from "../../fraction";
+import { InstanceBatch } from "../instanceBatch";
 import type { FlyingDrop, Spattered, Spot } from "./spatter";
 
 /** How much longer than wide a drop is drawn for each metre a second it flies: a streak reads as flying. */
@@ -74,7 +77,7 @@ function fill<T extends FlyingDrop | Spot>(batch: InstanceBatch, all: readonly T
 function dropPlace({ x, y, z, speed, width }: FlyingDrop): Matrix {
   const way = new Vector3(speed.x, speed.y, speed.z);
   const long = width * (1 + way.length() * STREAK);
-  const turn = Quaternion.FromUnitVectorsToRef(FORWARD, way.normalize(), new Quaternion());
+  const turn = Quaternion.FromUnitVectors(FORWARD, way.normalize());
   return Matrix.Compose(new Vector3(width, width, long), turn, new Vector3(x, y, z));
 }
 

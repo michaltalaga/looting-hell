@@ -1,12 +1,12 @@
-import { Matrix } from "@babylonjs/core";
 import { roomOfHeld } from "../../battle/babylon/heldModel";
 import type { HeldModels } from "../../battle/babylon/heldModels";
 import { socketAt } from "../../battle/babylon/heldModels";
 import { laidFlat } from "../../battle/babylon/laidFlat";
 import { heldAt } from "../../battle/babylon/standing";
 import type { HeldPart } from "../../battle/fighterFigure";
-import { between } from "../../battle/room/room";
 import type { Room } from "../../battle/room/room";
+import { between } from "../../battle/room/room";
+import { Matrix } from "../../space/matrix";
 import { ON_THE_GROUND } from "../onFoot/layingDown";
 import type { Left, Stance } from "../onFoot/performer";
 import { FREE } from "../onFoot/rooms";

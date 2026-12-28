@@ -1,6 +1,8 @@
-import { Color3, Constants, CreatePlane, Matrix, Mesh, ShaderMaterial, Vector2, Vector3, Vector4 } from "@babylonjs/core";
-import type { Scene, TargetCamera } from "@babylonjs/core";
+import type { Scene } from "@babylonjs/core";
+import { Color3, Constants, CreatePlane, Matrix, Mesh, ShaderMaterial, Vector2, Vector4 } from "@babylonjs/core";
 import { NOISE_GLSL } from "../../battle/babylon/pixel/pixelShaders";
+import type { Eye } from "../../space/eye";
+import { Vector3 } from "../../space/vector3";
 import type { Vapour } from "./campDrawing";
 
 /** The cold light a soul is made of. */
@@ -56,9 +58,9 @@ float vapourAt(vec2 uv) {
 export class VapourSheet {
   readonly mesh: Mesh;
   private readonly material: ShaderMaterial;
-  private readonly viewer: TargetCamera;
+  private readonly viewer: () => Eye;
 
-  constructor(scene: Scene, viewer: TargetCamera, material: ShaderMaterial) {
+  constructor(scene: Scene, viewer: () => Eye, material: ShaderMaterial) {
     this.viewer = viewer;
     this.material = material;
     this.mesh = CreatePlane("vapour", { size: 1 }, scene);
@@ -77,7 +79,7 @@ export class VapourSheet {
     const [left, right] = vapour.off.map((end) => this.onSheet(end, stands)).toSorted((a, b) => a.x - b.x) as [Vector2, Vector2];
     const foot = Math.min(left.y, right.y) - SHEET.under;
     const size = new Vector2(right.x - left.x + SHEET.past * 2, SHEET.high);
-    this.mesh.position.copyFrom(stands).y += foot;
+    this.mesh.position.set(stands.x, stands.y + foot, stands.z);
     this.mesh.scaling.set(size.x, size.y, 1);
     this.material.setVector4("ends", new Vector4(left.x, left.y - foot, right.x, right.y - foot));
     this.material.setVector2("size", size);
@@ -86,13 +88,14 @@ export class VapourSheet {
 
   /** The way the viewer looks, over the ground. */
   private get ahead(): Vector3 {
-    const { y: yaw } = this.viewer.rotation;
-    return new Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    const { turn } = this.viewer();
+    return new Vector3(Math.sin(turn), 0, Math.cos(turn));
   }
 
   /** Where the viewer sees something on an upright sheet that stands there and faces them: how far to its right and how far over it, in metres. */
   private onSheet(spot: Vector3, stands: Vector3): Vector2 {
-    const { ahead, viewer: { position: eye } } = this;
+    const { ahead } = this;
+    const eye = Vector3.of(this.viewer().at);
     const way = spot.subtract(eye);
     const seen = eye.add(way.scale(Vector3.Dot(stands.subtract(eye), ahead) / Vector3.Dot(way, ahead))).subtract(stands);
     return new Vector2(seen.x * ahead.z - seen.z * ahead.x, seen.y);

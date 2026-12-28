@@ -1,6 +1,7 @@
-import { Vector3 } from "@babylonjs/core";
 import type { BoardPicture, PieceShown } from "../../../application/view/battle/boardPicture";
 import type { PropLook } from "../../../domain/model/scenery";
+import { spotIn } from "../../space/matrix";
+import { Vector3 } from "../../space/vector3";
 import { pieceMatrix } from "./piecePlace";
 
 /** Where a prop's light hangs when nothing burns on it, as a share of its height: a lantern's glass, a pool's surface. */
@@ -31,11 +32,7 @@ export function glowingPieces(board: BoardPicture, props: readonly PropLook[]): 
 function glowing(piece: PieceShown, prop: PropLook, colour: string): GlowingPiece {
   const place = pieceMatrix(piece);
   // Seen from its front, a model's right is toward -x: Babylon's axes are left-handed.
-  const fires = (prop.fires ?? []).map(({ right, front, height, width }) => ({ at: Vector3.TransformCoordinates(new Vector3(-right, height, front), place), width }));
-  const light = fires.length > 0 ? middleOf(fires) : new Vector3(piece.at.x, prop.size.height * LIGHT_HEIGHT, piece.at.z);
+  const fires = (prop.fires ?? []).map(({ right, front, height, width }) => ({ at: spotIn(new Vector3(-right, height, front), place), width }));
+  const light = fires.length > 0 ? Vector3.Middle(fires.map(({ at }) => at)) : new Vector3(piece.at.x, prop.size.height * LIGHT_HEIGHT, piece.at.z);
   return { prop, colour, light, fires };
-}
-
-function middleOf(fires: readonly BoardFire[]): Vector3 {
-  return fires.reduce((sum, { at }) => sum.addInPlace(at), Vector3.Zero()).scaleInPlace(1 / fires.length);
 }

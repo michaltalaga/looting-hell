@@ -1,9 +1,10 @@
-import { Vector3 } from "@babylonjs/core";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
 import type { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { CampPose } from "../../../src/presentation/camp/babylon/band/campPose";
+import { spotIn } from "../../../src/presentation/space/matrix";
+import { Vector3 } from "../../../src/presentation/space/vector3";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { buildingsAt, fighter, quietCamp } from "../presentation/camp/campFixtures";
 import { isAtWork } from "../support/atWork";
@@ -33,7 +34,7 @@ const CLEAR = 0.05;
 async function cornersHeld({ held }: CampPose, library: ModelLibrary): Promise<readonly Vector3[]> {
   const corners = await Promise.all(held.map(async ({ part, at }) => {
     const model = heldModelOf(await library.get(part.model), () => undefined);
-    return model.corners.map((corner) => Vector3.TransformCoordinates(corner, at));
+    return model.corners.map((corner) => spotIn(corner, at));
   }));
   return corners.flat();
 }
@@ -47,7 +48,7 @@ interface Moment {
 
 async function momentOf(pose: CampPose, clip: string, things: NearFaces, library: ModelLibrary): Promise<Moment> {
   const { body, row, placement } = pose;
-  const hands = HANDS.map((bone) => things.awayFrom(Vector3.TransformCoordinates(Vector3.Zero(), body.rows.socketOf(body.rows.read(row), bone)!.multiply(placement))) < TOUCHES);
+  const hands = HANDS.map((bone) => things.awayFrom(spotIn(Vector3.Zero(), body.rows.socketOf(body.rows.read(row), bone)!.multiply(placement))) < TOUCHES);
   const held = clip in TOOLS ? await cornersHeld(pose, library) : [];
   const lowest = Math.min(...held.map(({ y }) => y));
   const end = held.filter(({ y }) => y < lowest + END);

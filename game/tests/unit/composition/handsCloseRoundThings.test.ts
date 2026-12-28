@@ -1,4 +1,3 @@
-import { Matrix, Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
@@ -8,8 +7,10 @@ import type { HeldModel } from "../../../src/presentation/battle/babylon/heldMod
 import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
 import type { FighterFigure, HeldPart } from "../../../src/presentation/battle/fighterFigure";
 import { POSES } from "../../../src/presentation/camp/road/poses";
-import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+import { Matrix, spotIn } from "../../../src/presentation/space/matrix";
+import { Vector3 } from "../../../src/presentation/space/vector3";
 import { DRESSED_MODELS } from "../../../src/themes/lootingHell/figures/dressedModels";
+import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { atOnce } from "../support/atOnce";
 import type { SkinFace } from "../support/bakedSkin";
 import { cornersShown, facesOf } from "../support/bakedSkin";
@@ -52,7 +53,7 @@ type Face = readonly Vector3[];
 /** The faces of a thing held, but for a bow's string. */
 const solidOf = ({ meshes }: HeldModel): readonly Face[] =>
   meshes.filter(({ mesh }) => !mesh.name.includes("string-")).flatMap(({ mesh, local }) => {
-    const [corners, order] = [cornersShown(mesh).map((corner) => Vector3.TransformCoordinates(corner, local)), mesh.getIndices()!];
+    const [corners, order] = [cornersShown(mesh).map((corner) => spotIn(corner, local)), mesh.getIndices()!];
     return Array.from({ length: order.length / 3 }, (_, face) => [0, 1, 2].map((corner) => corners[order[face * 3 + corner]!]!));
   });
 
@@ -82,7 +83,7 @@ const intoHeld = (body: BakedBody, part: HeldPart, held: HeldModel, row: number)
 /** How far round what a figure holds this hand of it is open in a row of its moves, in degrees. */
 function openIn(body: BakedBody, hand: readonly SkinFace[], part: HeldPart, held: HeldModel, row: number): number {
   const into = intoHeld(body, part, held, row);
-  return openRound(solidOf(held), hand.map((face) => face.map(({ at }) => Vector3.TransformCoordinates(at(row), into))));
+  return openRound(solidOf(held), hand.map((face) => face.map(({ at }) => spotIn(at(row), into))));
 }
 
 describe("whoever holds something in both hands", () => {
@@ -118,7 +119,7 @@ describe("whoever digs in the camp, by a move made for hands of a usual size", (
     for (const side of ["r", "l"]) {
       const hand = handOf(body, figure.show, side);
       const isOnIt = (row: number) => {
-        const { x, z } = middleOf(hand.flatMap((face) => face.map(({ at }) => Vector3.TransformCoordinates(at(row), intoHeld(body, spade, held, row)))));
+        const { x, z } = middleOf(hand.flatMap((face) => face.map(({ at }) => spotIn(at(row), intoHeld(body, spade, held, row)))));
         return Math.hypot(x, z) < ON_IT;
       };
       expect(rows.filter(isOnIt).length / rows.length, side).toBeGreaterThan(MOSTLY);

@@ -1,8 +1,9 @@
-import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { FieldCamera } from "../../../../src/presentation/gate/babylon/fieldCamera";
-import { boxOf, outOfBalance, overlap } from "../../../../src/presentation/gate/picture";
 import type { Box } from "../../../../src/presentation/gate/picture";
+import { boxOf, outOfBalance, overlap } from "../../../../src/presentation/gate/picture";
+import { lookOf, seenBy } from "../../../../src/presentation/space/eye";
+import { Vector3 } from "../../../../src/presentation/space/vector3";
 
 const WIDE = 1600;
 const HIGH = 900;
@@ -11,14 +12,10 @@ const FRAMING = { away: 8, raised: 0.31, over: 0.08, aside: -0.06 };
 
 describe("where something is seen", () => {
   it("is where the viewer before the gate has it", () => {
-    const viewer = new FieldCamera(new Scene(new NullEngine({ renderWidth: WIDE, renderHeight: HIGH, textureSize: 64, deterministicLockstep: false, lockstepMaxSteps: 1 })));
+    const viewer = new FieldCamera();
     viewer.look(() => new Vector3(FOOT.x, 0, FOOT.z), () => FRAMING);
     viewer.update(0, WIDE / HIGH, true);
-    const seen = (x: number, y: number, z: number) => {
-      const { camera } = viewer;
-      const { x: right, y: up } = Vector3.TransformCoordinates(new Vector3(x, y, z), camera.getViewMatrix(true).multiply(camera.getProjectionMatrix(true)));
-      return { x: ((right + 1) / 2) * WIDE, y: ((1 - up) / 2) * HIGH };
-    };
+    const seen = (x: number, y: number, z: number) => seenBy(lookOf(viewer.eye), WIDE, HIGH)({ x, y, z })!;
     const box = boxOf({ at: { x: 3, z: 22 }, tall: 1.8, wide: 1 }, FOOT, FRAMING, { wide: WIDE, high: HIGH, halfUp: viewer.halfUp });
     const [foot, head] = [seen(3, 0, 22), seen(3, 1.8, 22)];
     expect((box.left + box.right) / 2).toBeCloseTo(foot.x, 0);

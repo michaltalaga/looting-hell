@@ -1,5 +1,6 @@
-import { Color3, Constants, Matrix, MeshBuilder, StandardMaterial } from "@babylonjs/core";
 import type { Material, Mesh, Scene } from "@babylonjs/core";
+import { Color3, Constants, MeshBuilder, StandardMaterial } from "@babylonjs/core";
+import { Matrix } from "../../space/matrix";
 import type { FootLight } from "../footLight";
 import { reachOf } from "../footLight";
 import { poolSpot } from "./atmosphere/softSpots";

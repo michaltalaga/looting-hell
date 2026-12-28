@@ -1,5 +1,7 @@
-import { Color3, Material, Matrix, Mesh, PBRMaterial, Vector3, VertexData } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
+import { Color3, Material, Mesh, PBRMaterial, VertexData } from "@babylonjs/core";
+import { Matrix, spotIn, wayIn } from "../../../space/matrix";
+import { Vector3 } from "../../../space/vector3";
 import { sharedMesh } from "../bakedBody";
 import type { HeldModel } from "../heldModel";
 
@@ -48,8 +50,8 @@ export function strapsRound(flesh: readonly Vector3[], thing: readonly Triangle[
     const along = new Vector3(Math.cos(tilt), Math.sin(tilt), 0);
     const aside = new Vector3(-Math.sin(tilt), Math.cos(tilt), 0);
     const loop = tightRound([...fleshUnder(flesh, through, along, aside), ...cutOf(thing, through, along, aside)]);
-    const spot = ({ along: far, before }: Flat, side: number, off: Vector3) => Vector3.TransformCoordinates(through.add(along.scale(far)).add(aside.scale((side * WIDE) / 2)).add(new Vector3(0, 0, before)).add(off), from);
-    const way = (direction: Vector3) => Vector3.TransformNormal(direction, from).normalize();
+    const spot = ({ along: far, before }: Flat, side: number, off: Vector3) => spotIn(through.add(along.scale(far)).add(aside.scale((side * WIDE) / 2)).add(new Vector3(0, 0, before)).add(off), from);
+    const way = (direction: Vector3) => wayIn(direction, from).normalize();
     loop.forEach((here, index) => {
       const next = loop[(index + 1) % loop.length] as Flat;
       // Round it goes counter-clockwise, so what is out is on its right.

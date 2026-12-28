@@ -6,6 +6,7 @@ import type { BoardPicture } from "../../../application/view/battle/boardPicture
 import type { Point } from "../../../domain/battle/point";
 import { floorHeight } from "../../../domain/battle/storeys";
 import type { Spot } from "../../dom/coverings";
+import type { Spot as InScene } from "../../space/vector3";
 import type { Sight, SightKeeper } from "../boardSight";
 import { distanceFor, FIELD_OF_VIEW, HIGHEST_PITCH, isSamePlace, LEAST_HIGH, LOWEST_PITCH, mostHigh } from "../boardSight";
 import type { BoardStage, BodyPart, Picked, Placed, ScreenSpot, StageFrame } from "../boardStage";
@@ -19,6 +20,7 @@ import type { AtmosphereFactory, BoardAtmosphere } from "./atmosphere/boardAtmos
 import { BloodView } from "./blood/bloodView";
 import type { BoardGroundFactory } from "./boardGround";
 import { BoardView } from "./boardView";
+import { engineVector } from "./engineSpace";
 import { FighterCrowd } from "./fighterCrowd";
 import { farBySize } from "./fighterDetail";
 import type { FighterLight, FighterLightFactory } from "./fighterLight";
@@ -295,13 +297,13 @@ export class BattleStage implements BoardStage {
   }
 
   /** Where a spot over the board is on a canvas of this size; null behind the camera. */
-  private onPage(spot: Vector3, width: number, height: number): SeenSpot | null {
+  private onPage(spot: InScene, width: number, height: number): SeenSpot | null {
     const { x, y, z } = this.projected(spot, width, height);
-    const ahead = Vector3.TransformCoordinates(spot, this.camera.getViewMatrix()).z;
+    const ahead = Vector3.TransformCoordinates(engineVector(spot), this.camera.getViewMatrix()).z;
     return z > 0 && z < 1 ? { x, y, perMetre: (height * this.distanceFor(1)) / ahead } : null;
   }
 
-  private projected(spot: Vector3, width: number, height: number): Vector3 {
-    return Vector3.Project(spot, Matrix.Identity(), this.scene.getTransformMatrix(), this.camera.viewport.toGlobal(width, height));
+  private projected(spot: InScene, width: number, height: number): Vector3 {
+    return Vector3.Project(engineVector(spot), Matrix.Identity(), this.scene.getTransformMatrix(), this.camera.viewport.toGlobal(width, height));
   }
 }

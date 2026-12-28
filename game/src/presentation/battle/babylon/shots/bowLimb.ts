@@ -1,4 +1,5 @@
-import { Matrix, Vector3 } from "@babylonjs/core";
+import { Matrix } from "../../../space/matrix";
+import { Vector3 } from "../../../space/vector3";
 
 /** How far round a limb may be bent at its tip, in radians, and in how many steps it gets there: each moves the tip by less than a third of a centimetre. */
 const ROUNDEST = Math.PI / 3;
@@ -57,7 +58,7 @@ export class BowLimb {
     const round = roundIn(bend) * share;
     const gone = this.long * share;
     if (round === 0) return this.root.add(this.along.scale(gone));
-    return this.root.add(this.along.scale((gone * Math.sin(round)) / round)).addInPlace(this.back.scale((gone * (1 - Math.cos(round))) / round));
+    return this.root.add(this.along.scale((gone * Math.sin(round)) / round)).add(this.back.scale((gone * (1 - Math.cos(round))) / round));
   }
 }
 

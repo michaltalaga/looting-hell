@@ -1,4 +1,4 @@
-import type { Matrix } from "@babylonjs/core";
+import type { Matrix } from "../../../space/matrix";
 import type { Left, Stance } from "../../onFoot/performer";
 import type { CampFigure } from "../../road/campLook";
 import type { Standing } from "../../road/ground";

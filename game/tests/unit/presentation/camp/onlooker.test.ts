@@ -1,10 +1,10 @@
-import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it } from "vitest";
 import { Onlooker } from "../../../../src/presentation/camp/babylon/onlooker";
 import type { Standing } from "../../../../src/presentation/camp/babylon/onlooker";
 import { RoadCamera } from "../../../../src/presentation/camp/babylon/roadCamera";
 import { layRoad } from "../../../../src/presentation/camp/road/roadPlan";
 import { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
+import { Vector3 } from "../../../../src/presentation/space/vector3";
 
 const ASPECT = 1.6;
 const STEP = 0.1;
@@ -15,7 +15,6 @@ const ALL = { right: 0, up: 0, wide: 1, high: 1 };
 /** Nearer to each other than this, two places are the same, in metres. */
 const SAME = 0.05;
 
-let engine: NullEngine;
 let camera: RoadCamera;
 let whereabouts: Whereabouts;
 let onlooker: Onlooker;
@@ -41,7 +40,7 @@ const pass = (seconds: number) => {
     onlooker.update(STEP);
   }
 };
-const eye = () => camera.camera.position.clone();
+const eye = () => Vector3.of(camera.eye.at);
 const awayFrom = (id: string) => Vector3.Distance(eye(), Vector3.Center(...(standing.cornersOf(id).slice(0, 2) as [Vector3, Vector3])));
 const isAt = (place: Vector3) => Vector3.Distance(eye(), place) < SAME;
 /** A building changes: it is worked on, and stands so high afterwards. */
@@ -56,17 +55,12 @@ const finish = (id: string, top: number) => {
 };
 
 beforeEach(() => {
-  engine = new NullEngine();
   whereabouts = new Whereabouts();
-  camera = new RoadCamera(new Scene(engine), plan, whereabouts);
+  camera = new RoadCamera(plan, whereabouts);
   tops = { smithy: 3, shrine: 3 };
   busy = new Set();
   onlooker = new Onlooker(camera, standing, whereabouts, () => ALL);
   pass(1);
-});
-
-afterEach(() => {
-  engine.dispose();
 });
 
 it("brings the viewer near to a building they ask for, and back to where they stood once they leave it", () => {
@@ -175,7 +169,7 @@ it("knows where to go back to in a camp drawn anew, as in another look", () => {
   const before = eye();
   onlooker.visit("smithy");
   pass(A_WHILE);
-  camera = new RoadCamera(new Scene(engine), plan, whereabouts);
+  camera = new RoadCamera(plan, whereabouts);
   onlooker = new Onlooker(camera, standing, whereabouts, () => ALL);
   pass(1);
   expect(awayFrom("smithy")).toBeLessThan(15);

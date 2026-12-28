@@ -1,14 +1,15 @@
-import { Matrix, Vector3 } from "@babylonjs/core";
 import type { HeldModel } from "../../../battle/babylon/heldModel";
 import type { HeldModels } from "../../../battle/babylon/heldModels";
 import { socketAt } from "../../../battle/babylon/heldModels";
 import { boxOf } from "../../../battle/babylon/onBody/corners";
 import type { FittedThings } from "../../../battle/babylon/onBody/fittedThings";
 import type { HeldPart } from "../../../battle/fighterFigure";
+import { Matrix, spotIn } from "../../../space/matrix";
+import { Vector3 } from "../../../space/vector3";
 import type { Borne } from "../../onFoot/bearing";
 import type { SetIn } from "../../onFoot/home/relicWindow";
-import { inHands } from "../../road/campLook";
 import type { CampFigure } from "../../road/campLook";
+import { inHands } from "../../road/campLook";
 import type { Marker } from "../../road/cemetery";
 import type { Pose } from "../../road/poses";
 import { placeMatrix, scaleFor, SUNK } from "../campModels";
@@ -100,8 +101,8 @@ export class ThingsInHand {
     if (!longest) return null;
     const { at, model, socket } = longest;
     const bottom = Math.min(...model.corners.map(({ y }) => y));
-    const hand = Vector3.TransformCoordinates(Vector3.Zero(), socketAt(socket, row, placement));
-    const [low, high] = [bottom, bottom + model.length].map((y) => Vector3.TransformCoordinates(new Vector3(0, y, 0), at)) as [Vector3, Vector3];
+    const hand = spotIn(Vector3.Zero(), socketAt(socket, row, placement));
+    const [low, high] = [bottom, bottom + model.length].map((y) => spotIn(new Vector3(0, y, 0), at)) as [Vector3, Vector3];
     return Vector3.Distance(low, hand) > Vector3.Distance(high, hand) ? low : high;
   }
 
@@ -133,6 +134,6 @@ function onItsWayIn(inHand: Matrix, model: HeldModel, { fits, height, clears, ri
   // It stands on a floor there, so it doesn't sink into it as things sink into the ground.
   const place = MIRRORED.multiply(placeMatrix({ ...at, height: height + clears + SUNK, scale: scaleFor(fits, max.subtract(min)) }));
   const [from, to] = [inHand, place].map((matrix) => matrix.getTranslation()) as [Vector3, Vector3];
-  const { x, z } = Vector3.Lerp(from, to, share);
-  return Matrix.DecomposeLerp(inHand, place, risen).setTranslationFromFloats(x, from.y + (to.y - from.y) * risen, z);
+  const aside = Vector3.Lerp(from, to, share).subtract(Vector3.Lerp(from, to, risen));
+  return Matrix.DecomposeLerp(inHand, place, risen).multiply(Matrix.Translation(aside.x, 0, aside.z));
 }

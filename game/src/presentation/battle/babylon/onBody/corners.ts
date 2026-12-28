@@ -1,4 +1,4 @@
-import { Vector3 } from "@babylonjs/core";
+import { Vector3 } from "../../../space/vector3";
 
 /** The room something takes, by its two outermost corners. */
 export interface Box {
@@ -7,11 +7,8 @@ export interface Box {
 }
 
 export function boxOf(corners: readonly Vector3[]): Box {
-  const [min, max] = [new Vector3(Infinity, Infinity, Infinity), new Vector3(-Infinity, -Infinity, -Infinity)];
-  for (const corner of corners) {
-    min.minimizeInPlace(corner);
-    max.maximizeInPlace(corner);
-  }
+  let [min, max] = [new Vector3(Infinity, Infinity, Infinity), new Vector3(-Infinity, -Infinity, -Infinity)];
+  for (const corner of corners) [min, max] = [Vector3.Minimize(min, corner), Vector3.Maximize(max, corner)];
   return { min, max };
 }
 

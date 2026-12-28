@@ -1,4 +1,4 @@
-import type { Vector3 } from "@babylonjs/core";
+import type { Vector3 } from "../../../space/vector3";
 import type { CampTarget } from "../../campScene";
 import type { GroundPoint } from "../../road/ground";
 import type { CampStage } from "../campStage";

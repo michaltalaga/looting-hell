@@ -1,6 +1,7 @@
-import { Vector3 } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { laidAcross } from "../../../../src/presentation/camp/babylon/laidAcross";
+import { Matrix, spotIn } from "../../../../src/presentation/space/matrix";
+import { Vector3 } from "../../../../src/presentation/space/vector3";
 
 /** The corners of a box between two others. */
 const box = ([x1, y1, z1]: readonly number[], [x2, y2, z2]: readonly number[]) => [x1!, x2!].flatMap((x) => [y1!, y2!].flatMap((y) => [z1!, z2!].map((z) => new Vector3(x, y, z))));
@@ -16,7 +17,7 @@ describe("a weapon laid across its picture", () => {
     ["pointing away", cleaver((length, breadth, thickness) => [thickness, breadth, -length])],
   ])("is seen from its broad side, its far end at the upper right and its edge below, however it is modelled: %s", (_, corners) => {
     const turned = laidAcross(corners);
-    const seen = corners.map((corner) => corner.applyRotationQuaternion(turned));
+    const seen = corners.map((corner) => spotIn(corner, Matrix.Turned(turned)));
     expect(spanOf(seen.map(({ z }) => z)), "thin to the viewer").toBeCloseTo(0.01);
     const furthest = seen.reduce((far, corner) => (corner.length() > far.length() ? corner : far));
     expect(furthest.x).toBeGreaterThan(0);

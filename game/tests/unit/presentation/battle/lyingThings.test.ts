@@ -1,14 +1,16 @@
-import { Matrix, Vector3 } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import type { ThingShown } from "../../../../src/application/view/battle/battlePicture";
 import { LyingThings } from "../../../../src/presentation/battle/babylon/lyingThings";
 import { GROUND_IN_VIEW, StoreysInView } from "../../../../src/presentation/battle/storeysInView";
+import { spotIn } from "../../../../src/presentation/space/matrix";
+import { Vector3 } from "../../../../src/presentation/space/vector3";
+import { isGone } from "../../support/alike";
 import { fieldOf } from "../../support/battleShown";
 import { housed, TALL_HOUSE } from "../../support/houses";
 
 const BOX: ThingShown = { propId: "box", at: { x: 3, z: 5 } };
 const seen = (things: readonly ThingShown[] = [BOX], storeys = GROUND_IN_VIEW) => ({ field: fieldOf([], { things }), looksInside: false, storeys });
-const whereabouts = (thing: LyingThings) => thing.placesOf("box").map((place) => (place.equals(Matrix.Scaling(0, 0, 0)) ? null : Vector3.TransformCoordinates(Vector3.Zero(), place).asArray()));
+const whereabouts = (thing: LyingThings) => thing.placesOf("box").map((place) => (isGone(place) ? null : spotIn(Vector3.Zero(), place).asArray()));
 
 describe("what lies on the board to be taken up", () => {
   it("lies in its place until somebody has it, and where it is dropped after that", () => {

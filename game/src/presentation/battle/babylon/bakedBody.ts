@@ -1,5 +1,6 @@
-import { AnimationGroup, Color3, Matrix, PBRMaterial, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 import type { AssetContainer, BakedVertexAnimationManager, Mesh, Node, Scene, Skeleton } from "@babylonjs/core";
+import { AnimationGroup, Color3, Matrix, PBRMaterial, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
+import { Matrix as Place } from "../../space/matrix";
 import { Grip } from "./arms/grip";
 import { inLargerHand } from "./arms/largeHands";
 import { BAKE_FPS, rowsPlayer } from "./bakedRows";
@@ -30,8 +31,8 @@ export interface ClipRows {
 export interface SharedMesh {
   readonly mesh: Mesh;
   /** Where the mesh sits in its model; it keeps glTF's mirror, which instances can't carry. */
-  readonly world: Matrix;
-  readonly worldInverse: Matrix;
+  readonly world: Place;
+  readonly worldInverse: Place;
 }
 
 export interface BodyPart extends SharedMesh {
@@ -79,8 +80,8 @@ export interface BakeOptions {
 }
 
 export function sharedMesh(mesh: Mesh): SharedMesh {
-  const world = mesh.computeWorldMatrix(true).clone();
-  return { mesh, world, worldInverse: Matrix.Invert(world) };
+  const world = Place.of(mesh.computeWorldMatrix(true).clone());
+  return { mesh, world, worldInverse: Place.Invert(world) };
 }
 
 /**
@@ -184,7 +185,7 @@ export function* bakeBody(url: string, container: AssetContainer, scene: Scene, 
   });
   const byName = new Map(every.map((part) => [part.name, part]));
   const parts = every.filter((part) => !part.name.startsWith(FAR_PREFIX)).map((part) => ({ ...part, far: byName.get(FAR_PREFIX + part.name) ?? null }));
-  const recordings = sources.map((source) => ({ data: boneData.get(source) as Float32Array, texture: managers.get(source)?.texture ?? null, meshInverse: Matrix.Invert((meshes[source] as Mesh).getWorldMatrix()) }));
+  const recordings = sources.map((source) => ({ data: boneData.get(source) as Float32Array, texture: managers.get(source)?.texture ?? null, meshInverse: Place.Invert((meshes[source] as Mesh).getWorldMatrix()) }));
   // Matrices are kept by each bone's own number, which isn't always its place in the list.
   const bones = skeleton.bones.toSorted((one, other) => one.getIndex() - other.getIndex());
   const rows = new BodyRows({ recordings, sockets, joints, bones: bones.map(({ name }) => clipName(name)), parents: bones.map((bone) => bone.getParent()?.getIndex() ?? -1), spareFrom, count: rowCount });

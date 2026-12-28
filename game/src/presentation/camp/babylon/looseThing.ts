@@ -1,8 +1,10 @@
-import { Matrix, Vector3 } from "@babylonjs/core";
-import type { AssetContainer, Mesh, Quaternion } from "@babylonjs/core";
+import type { AssetContainer, Mesh } from "@babylonjs/core";
 import type { HeldModel } from "../../battle/babylon/heldModel";
 import { heldModelOf } from "../../battle/babylon/heldModel";
 import { InstanceBatch } from "../../battle/babylon/instanceBatch";
+import { Matrix, spotIn } from "../../space/matrix";
+import type { Quaternion } from "../../space/quaternion";
+import { Vector3 } from "../../space/vector3";
 
 /** Whatever hangs from a figure's bones is mirrored, and so is what is let go of. */
 const MIRRORED = Matrix.Scaling(1, 1, -1);
@@ -48,7 +50,7 @@ export class LooseThing {
   /** Every corner of one that is there and turned so. */
   cornersOf(at: Vector3, turned: Quaternion): readonly Vector3[] {
     const place = looseIn(at, turned);
-    return this.model.corners.map((corner) => Vector3.TransformCoordinates(corner, place));
+    return this.model.corners.map((corner) => spotIn(corner, place));
   }
 }
 

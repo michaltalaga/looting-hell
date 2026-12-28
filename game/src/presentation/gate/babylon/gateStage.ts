@@ -1,20 +1,21 @@
-import { Scene, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine, Mesh } from "@babylonjs/core";
+import { Scene } from "@babylonjs/core";
 import { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import { retireEngine } from "../../battle/babylon/retireEngine";
-import { CampBand } from "../../camp/babylon/campBand";
 import type { CastMember } from "../../camp/babylon/band/cast";
 import type { BandDrawn } from "../../camp/babylon/campBand";
+import { CampBand } from "../../camp/babylon/campBand";
 import type { CampDrawing } from "../../camp/babylon/campDrawing";
 import { CampModels, pointAt } from "../../camp/babylon/campModels";
 import { Curtain } from "../../camp/babylon/curtain";
 import { Overlay } from "../../camp/babylon/overlay";
 import type { CampDrawnWith } from "../../camp/babylon/roadCampScene";
-import type { FramePace } from "../../camp/framePace";
 import { groundUnderfoot } from "../../camp/babylon/roadLand";
+import type { FramePace } from "../../camp/framePace";
 import type { CampLook } from "../../camp/road/campLook";
 import type { GroundPoint } from "../../camp/road/ground";
 import { el } from "../../dom/elements";
+import type { Vector3 } from "../../space/vector3";
 import { FIRST_ROW, gateGround } from "../gateGround";
 import type { Box, Picture } from "../picture";
 import { FieldCamera } from "./fieldCamera";
@@ -88,14 +89,14 @@ export class GateStage {
     this.scene = new Scene(this.engine);
     this.scene.skipPointerMovePicking = true;
     this.curtain = new Curtain(this.element, waiting);
-    this.viewer = new FieldCamera(this.scene);
+    this.viewer = new FieldCamera();
     const { gate, throat } = this.ground;
     this.drawing = drawn(this.scene, {
       plan: this.ground,
       lamp: pointAt(lamp, this.ground.heightAt(lamp) + lamp.high),
       throat: pointAt(throat, this.ground.heightAt(throat)),
       daylight,
-      viewer: this.viewer.camera,
+      viewer: () => this.viewer.eye,
     });
     this.library = new ModelLibrary(this.scene, readModel);
     this.models = new CampModels(this.scene, this.library, this.drawing, () => {
@@ -168,7 +169,7 @@ export class GateStage {
     this.curtain.draw({ loading: this.models.loading || this.band.loading || play.things?.loading === true, isReady: () => this.drawing.isReady(), draw: () => this.drawing.draw(this.drawn(play)) }, passed);
     if (this.curtain.isClosed) return;
     play.layTags(this.overlay);
-    this.overlay.arrange(this.viewer.camera, this.element.clientWidth, this.element.clientHeight);
+    this.overlay.arrange(this.viewer.eye, this.element.clientWidth, this.element.clientHeight);
     if (this.element.dataset["state"] === "ready") return;
     this.element.dataset["state"] = "ready";
     play.onOpen();

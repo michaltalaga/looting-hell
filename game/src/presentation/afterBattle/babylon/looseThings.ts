@@ -1,8 +1,10 @@
+import type { Mesh } from "@babylonjs/core";
 import { PBRMaterial } from "@babylonjs/core";
-import type { Matrix, Mesh, Vector3 } from "@babylonjs/core";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { CampDress } from "../../camp/babylon/campDrawing";
 import { LooseThing } from "../../camp/babylon/looseThing";
+import type { Matrix } from "../../space/matrix";
+import type { Vector3 } from "../../space/vector3";
 
 /** Where a thing is at a time, in seconds; null while it isn't there to be seen. */
 export type Course = (now: number) => Matrix | null;

@@ -1,4 +1,6 @@
-import { Matrix, Quaternion, Vector3 } from "@babylonjs/core";
+import { Matrix, spotIn, wayIn } from "../../space/matrix";
+import { Quaternion } from "../../space/quaternion";
+import { Vector3 } from "../../space/vector3";
 
 /** A thing is tipped over a little at a time, at first so far, and in the end no more than this, in radians. */
 const TIPS = { first: 0.35, last: 0.004 } as const;
@@ -19,16 +21,16 @@ const furthest = new WeakMap<readonly Vector3[], readonly Vector3[]>();
  */
 export function laidFlat(corners: readonly Vector3[], inHand: Matrix, hand: Vector3): Matrix {
   const aboutHand = inHand.multiply(Matrix.Translation(-hand.x, -hand.y, -hand.z));
-  const outside = furthestOut(corners).map((corner) => Vector3.TransformCoordinates(corner, aboutHand));
-  const tipped = aboutHand.multiply(tippedOver(outside, Vector3.TransformCoordinates(middleOf(corners), aboutHand)).toRotationMatrix(new Matrix()));
+  const outside = furthestOut(corners).map((corner) => spotIn(corner, aboutHand));
+  const tipped = aboutHand.multiply(Matrix.Turned(tippedOver(outside, spotIn(Vector3.Middle(corners), aboutHand))));
   const fallen = tipped.multiply(Matrix.RotationY(turnedFrom(aboutHand, tipped)));
-  const lowest = corners.reduce((low, corner) => Math.min(low, Vector3.TransformCoordinates(corner, fallen).y), Infinity);
+  const lowest = corners.reduce((low, corner) => Math.min(low, spotIn(corner, fallen).y), Infinity);
   return fallen.multiply(Matrix.Translation(hand.x, -lowest, hand.z));
 }
 
 /** How far a thing that tipped over has to be turned back to point the way it did, in radians; it may point any way that stood upright. */
 function turnedFrom(before: Matrix, after: Matrix): number {
-  const [pointed, points] = [before, after].map((place) => Vector3.TransformNormal(Vector3.Up(), place)) as [Vector3, Vector3];
+  const [pointed, points] = [before, after].map((place) => wayIn(Vector3.Up(), place)) as [Vector3, Vector3];
   if (Math.min(Math.hypot(pointed.x, pointed.z), Math.hypot(points.x, points.z)) < UPRIGHT) return 0;
   return Math.atan2(pointed.x, pointed.z) - Math.atan2(points.x, points.z);
 }
@@ -48,12 +50,12 @@ function tippedOver(outside: readonly Vector3[], middle: Vector3): Quaternion {
 
 /** Tips a thing over whichever way brings its middle nearer to the ground, until no way does. */
 function atRest(outside: readonly Vector3[], middle: Vector3, from: Quaternion): Tipped {
-  const highOf = (turn: Matrix) => Vector3.TransformNormal(middle, turn).y - lowestOf(outside, turn);
-  let lies: Tipped = { turn: from, high: highOf(from.toRotationMatrix(new Matrix())) };
+  const highOf = (turn: Matrix) => wayIn(middle, turn).y - lowestOf(outside, turn);
+  let lies: Tipped = { turn: from, high: highOf(Matrix.Turned(from)) };
   for (let far = TIPS.first; far > TIPS.last;) {
     const tried = WAYS.map((way) => {
       const turn = Quaternion.RotationAxis(way, far).multiply(lies.turn);
-      return { turn, high: highOf(turn.toRotationMatrix(new Matrix())) };
+      return { turn, high: highOf(Matrix.Turned(turn)) };
     });
     const lowest = tried.reduce((one, other) => (other.high < one.high ? other : one));
     if (lowest.high < lies.high) lies = lowest;
@@ -62,10 +64,7 @@ function atRest(outside: readonly Vector3[], middle: Vector3, from: Quaternion):
   return lies;
 }
 
-const lowestOf = (points: readonly Vector3[], turn: Matrix): number => points.reduce((lowest, point) => Math.min(lowest, Vector3.TransformNormal(point, turn).y), Infinity);
-
-/** Where all of a thing's corners are taken together, as heavy as each other. */
-const middleOf = (corners: readonly Vector3[]): Vector3 => corners.reduce((sum, corner) => sum.addInPlace(corner), Vector3.Zero()).scaleInPlace(1 / Math.max(1, corners.length));
+const lowestOf = (points: readonly Vector3[], turn: Matrix): number => points.reduce((lowest, point) => Math.min(lowest, wayIn(point, turn).y), Infinity);
 
 function furthestOut(corners: readonly Vector3[]): readonly Vector3[] {
   const known = furthest.get(corners);

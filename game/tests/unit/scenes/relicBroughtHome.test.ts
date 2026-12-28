@@ -1,9 +1,9 @@
-import type { Vector3 } from "@babylonjs/core";
 import { describe, expect, it, onTestFinished } from "vitest";
 import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
 import { bringingHome } from "../../../src/presentation/camp/road/campLook";
 import { CEMETERY_GATE } from "../../../src/presentation/camp/road/cemetery";
 import { turnedBetween, turnToward } from "../../../src/presentation/camp/road/ground";
+import type { Vector3 } from "../../../src/presentation/space/vector3";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { building, fighter, quietCamp, relic } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";

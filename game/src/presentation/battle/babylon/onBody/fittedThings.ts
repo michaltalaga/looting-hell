@@ -1,5 +1,6 @@
-import { Matrix, Vector3 } from "@babylonjs/core";
 import type { Mesh, Scene } from "@babylonjs/core";
+import { Matrix, spotIn } from "../../../space/matrix";
+import type { Vector3 } from "../../../space/vector3";
 import type { FighterFigure, HeldPart } from "../../fighterFigure";
 import { SOCKET_BACK, SOCKET_HAND } from "../../fighterFigure";
 import type { BakedBody } from "../bakedBody";
@@ -53,7 +54,7 @@ export class FittedThings {
     if (!onBody || !bone) return [];
     const laid: LaidOn[] = [];
     const hung = held.filter((part) => part.bone === SOCKET_BACK && !part.fitted && !part.loaded).flatMap((part) => this.cornersOf(part, (model) => this.held.fit(part, model)));
-    const beside = () => [...hung, ...laid.flatMap(({ model, fit }) => cornersAt(model, fit))].map((corner) => Vector3.TransformCoordinates(corner, bone));
+    const beside = () => [...hung, ...laid.flatMap(({ model, fit }) => cornersAt(model, fit))].map((corner) => spotIn(corner, bone));
     const lay = (part: HeldPart, model: HeldModel, fit: Matrix) => laid.push({ part, model, bone: SOCKET_BACK, fit });
     for (const how of ["worn", "strapped"] as const) {
       for (const { part, model } of this.fitted(held, how)) {
@@ -104,4 +105,4 @@ function once(known: WeakMap<FighterFigure, readonly LaidOn[]>, figure: FighterF
   return laid ?? [];
 }
 
-const cornersAt = ({ corners }: HeldModel, fit: Matrix): readonly Vector3[] => corners.map((corner) => Vector3.TransformCoordinates(corner, fit));
+const cornersAt = ({ corners }: HeldModel, fit: Matrix): readonly Vector3[] => corners.map((corner) => spotIn(corner, fit));

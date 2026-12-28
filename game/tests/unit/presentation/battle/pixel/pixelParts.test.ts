@@ -1,9 +1,10 @@
-import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
+import { NullEngine, Scene } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { gridOf } from "../../../../../src/composition/battlefieldProviders";
 import type { Point } from "../../../../../src/domain/battle/point";
 import type { LatticeCell } from "../../../../../src/presentation/battle/babylon/cellLattice";
 import { keyOf, latticeOf, patchOf } from "../../../../../src/presentation/battle/babylon/cellLattice";
+import { engineVector } from "../../../../../src/presentation/battle/babylon/engineSpace";
 import { coverOf, COVERS } from "../../../../../src/presentation/battle/babylon/groundCover";
 import { PixelCamera } from "../../../../../src/presentation/battle/babylon/pixel/pixelCamera";
 import { eyeColumns, eyeParts, shareSeen } from "../../../../../src/presentation/battle/babylon/pixel/pixelEyes";
@@ -12,6 +13,8 @@ import { FLAT, PERSPECTIVE, perspectiveFrom } from "../../../../../src/presentat
 import { PixelLight, sunFor } from "../../../../../src/presentation/battle/babylon/pixel/pixelLight";
 import { PixelTile, SHINING, TILE_SIZE } from "../../../../../src/presentation/battle/babylon/pixel/pixelTile";
 import { CLIFF_TILES, COVER_TILES, SURFACE_TILES } from "../../../../../src/presentation/battle/babylon/pixel/pixelTiles";
+import { spotIn } from "../../../../../src/presentation/space/matrix";
+import { Vector3 } from "../../../../../src/presentation/space/vector3";
 import { HexGround } from "../../../../../src/rules/battle/hexGround";
 import { HEX_SIZE } from "../../../../../src/rules/battle/hexLattice";
 import { HexSpace } from "../../../../../src/rules/battle/hexSpace";
@@ -215,7 +218,7 @@ describe("the pixel camera", () => {
     for (const seen of [camera, seenThrough(PERSPECTIVE)]) {
       const at = new Vector3(9, 1.5, 12);
       const spot = seen.spotOf(at);
-      const drawn = Vector3.TransformCoordinates(at, seen.camera.getViewMatrix(true).multiply(seen.camera.getProjectionMatrix(true)));
+      const drawn = spotIn(at, seen.camera.getViewMatrix(true).multiply(seen.camera.getProjectionMatrix(true)));
       expect(((drawn.x + 1) / 2) * PICTURE.columns).toBeCloseTo(spot.x, 2);
       expect(((drawn.y + 1) / 2) * PICTURE.rows).toBeCloseTo(spot.y, 2);
     }
@@ -225,7 +228,7 @@ describe("the pixel camera", () => {
     const depthOf = (seen: PixelCamera, metresAway: number) => {
       const { position } = seen.camera;
       const ahead = seen.camera.getForwardRay().direction.scale(metresAway);
-      return Vector3.TransformCoordinates(position.add(ahead), seen.camera.getViewMatrix(true).multiply(seen.camera.getProjectionMatrix(true))).z;
+      return spotIn(position.add(ahead), seen.camera.getViewMatrix(true).multiply(seen.camera.getProjectionMatrix(true))).z;
     };
     const [near, far] = [0.3, 1.5];
     const nearest = seenThrough(PERSPECTIVE).camera.getEngine().isNDCHalfZRange ? 0 : -1;
@@ -317,7 +320,7 @@ describe("the pixel camera", () => {
     for (const seen of [camera, seenThrough(PERSPECTIVE)]) {
       seen.place(PICTURE, BOUNDS);
       const square = seen.squareAt(50, 60, 80, 2, 3);
-      const [low, high] = [new Vector3(0, 0, 0), new Vector3(1, 1, 0)].map((corner) => seen.spotOf(Vector3.TransformCoordinates(corner, square)));
+      const [low, high] = [new Vector3(0, 0, 0), new Vector3(1, 1, 0)].map((corner) => seen.spotOf(spotIn(corner, square)));
       expect([low?.x, low?.y, high?.x, high?.y].map((value) => Math.round((value as number) * 1000) / 1000)).toEqual([50, 60, 52, 63]);
       expect(low?.depth).toBeCloseTo(80, 3);
     }
@@ -337,7 +340,7 @@ describe("the pixel light", () => {
   });
 
   it("throws shadows away from the sun, further the lower it stands", () => {
-    const [low, high] = [new PixelLight(new Vector3(-2, 1, 1)), new PixelLight(new Vector3(-2, 3, 1))];
+    const [low, high] = [new PixelLight(engineVector(new Vector3(-2, 1, 1))), new PixelLight(engineVector(new Vector3(-2, 3, 1)))];
     for (const { slant } of [low, high]) expect(slant.x / slant.y).toBeCloseTo(-2, 5);
     expect(low.slant.x).toBeGreaterThan(high.slant.x);
     expect(high.slant.x).toBeGreaterThan(0);

@@ -1,5 +1,5 @@
-import { Vector3 } from "@babylonjs/core";
 import { el } from "../../../dom/elements";
+import { Vector3 } from "../../../space/vector3";
 import type { CampStage } from "../campStage";
 import type { Overlay } from "../overlay";
 import type { SeenRelic } from "../stage/relics";
@@ -27,7 +27,7 @@ export class RelicButtons {
 
   /** Has a button for each relic that is seen from near now, and for no other. */
   show({ relics, camera, onlooker }: CampStage): void {
-    const eye = camera.camera.position;
+    const eye = camera.eye.at;
     const near = relics.seen.filter(({ building, min, max }) => building === onlooker.visited || Vector3.Distance(eye, Vector3.Center(min, max)) < TOLD_APART);
     if (near.length === this.made.length && near.every((relic, index) => isSame(relic, this.made[index]))) return;
     this.made = near;
@@ -55,5 +55,5 @@ export class RelicButtons {
 }
 
 function isSame(one: SeenRelic, other: SeenRelic | undefined): boolean {
-  return other !== undefined && one.name === other.name && one.relic.lootId === other.relic.lootId && one.relic.opens === other.relic.opens && one.min.equals(other.min);
+  return other !== undefined && one.name === other.name && one.relic.lootId === other.relic.lootId && one.relic.opens === other.relic.opens && Vector3.Distance(one.min, other.min) === 0;
 }

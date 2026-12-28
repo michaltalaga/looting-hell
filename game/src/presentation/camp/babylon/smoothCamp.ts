@@ -1,13 +1,16 @@
-import { Color3, Color4, DirectionalLight, HemisphericLight, PBRMaterial, PointLight, Scene, ShadowGenerator, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh } from "@babylonjs/core";
+import { Color3, Color4, DirectionalLight, HemisphericLight, PBRMaterial, PointLight, Scene, ShadowGenerator, Vector3 } from "@babylonjs/core";
 import { HellSmoke } from "../../battle/babylon/atmosphere/hellSmoke";
-import { BloodView } from "../../battle/babylon/blood/bloodView";
 import { gradePicture, GRIM_GRADE } from "../../battle/babylon/atmosphere/pictureGrading";
 import { softSpot } from "../../battle/babylon/atmosphere/softSpots";
+import { BloodView } from "../../battle/babylon/blood/bloodView";
+import { engineVector } from "../../battle/babylon/engineSpace";
 import type { FighterLight } from "../../battle/babylon/fighterLight";
+import type { Spot } from "../../space/vector3";
 import { fillAir } from "./campAir";
-import { SUNLIGHT } from "./campDrawing";
 import type { CampDrawing, CampDrawingMaker, CampDress, CampPlace, Ringed, Shaft, Spotlight, Vapour } from "./campDrawing";
+import { SUNLIGHT } from "./campDrawing";
+import { EyeCamera } from "./eyeCamera";
 import type { OpenableGround, Opening } from "./groundOpenings";
 import { LightShafts, softShaft } from "./lightShaft";
 import { Clods } from "./raising/dust";
@@ -58,6 +61,7 @@ class SmoothCamp implements CampDrawing {
   readonly still: CampDress["still"];
   readonly paper: CampDress["paper"];
   private readonly scene: Scene;
+  private readonly eye: EyeCamera;
   private readonly smoke: HellSmoke;
   private readonly shadows: ShadowGenerator;
   private readonly picked: PickedRing;
@@ -76,22 +80,24 @@ class SmoothCamp implements CampDrawing {
 
   constructor(scene: Scene, { plan, lamp, throat, viewer, daylight = 1 }: CampPlace, style: SmoothStyle) {
     this.scene = scene;
-    scene.activeCamera = viewer;
+    this.eye = new EyeCamera(scene, viewer);
+    const { camera } = this.eye;
+    scene.activeCamera = camera;
     scene.clearColor = Color4.FromColor3(Color3.FromHexString(HAZE.colour).toLinearSpace(), 1);
     scene.fogMode = Scene.FOGMODE_EXP2;
     scene.fogDensity = HAZE.thickness;
     scene.fogColor = Color3.FromHexString(HAZE.colour).toLinearSpace();
-    gradePicture(scene, viewer, { ...CAMP_GRADE, squares: style.squares }, true);
-    this.lampAt = lamp.clone();
+    gradePicture(scene, camera, { ...CAMP_GRADE, squares: style.squares }, true);
+    this.lampAt = engineVector(lamp);
     this.daylight = daylight;
-    this.lights = this.light(throat, lamp);
+    this.lights = this.light(engineVector(throat), this.lampAt.clone());
     this.shadows = stillShadows(this.lights.sun);
     this.smoke = new HellSmoke(scene);
     this.smoke.resize(SMOKE_RADIUS);
     this.ground = roadGround(scene, plan);
     const spot = softSpot(scene);
-    fillAir(scene, spot, throat.add(EMBERS_FROM));
-    ({ fighters: this.fighters, footSpot: this.footSpot, still: this.still, paper: this.paper } = smoothDress(scene, viewer, spot, style));
+    fillAir(scene, spot, engineVector(throat).add(EMBERS_FROM));
+    ({ fighters: this.fighters, footSpot: this.footSpot, still: this.still, paper: this.paper } = smoothDress(scene, camera, spot, style));
     this.picked = new PickedRing(scene);
     this.falling = new LightShafts(scene, viewer, softShaft(scene));
     this.rising = new VapourSheet(scene, viewer, softVapour(scene));
@@ -101,6 +107,7 @@ class SmoothCamp implements CampDrawing {
   }
 
   isReady(): boolean {
+    this.eye.follow();
     return this.scene.isReady();
   }
 
@@ -132,7 +139,7 @@ class SmoothCamp implements CampDrawing {
     this.fighters.dim(left(LEFT.fighters));
     // It dies down where it hangs before it burns up where it is held: on its way at full strength it would flare on whoever it passed.
     const isHeld = light !== null && held > 0.5;
-    lamp.position.copyFrom(isHeld ? light.on.add(light.from) : this.lampAt);
+    lamp.position.copyFrom(isHeld ? engineVector(light.on.add(light.from)) : this.lampAt);
     lamp.intensity = LAMP.strength * (isHeld ? light.strength : 1) * Math.abs(2 * held - 1);
     lamp.range = isHeld ? HELD_LIGHT_REACH : LAMP.reach;
   }
@@ -145,9 +152,9 @@ class SmoothCamp implements CampDrawing {
     this.rising.show(vapour);
   }
 
-  strike(at: Vector3, wide: number): void {
+  strike(at: Spot, wide: number): void {
     this.clods.strike(at, wide);
-    this.dust.strike(at, wide);
+    this.dust.strike(engineVector(at), wide);
   }
 
   stir(): void {
@@ -165,6 +172,7 @@ class SmoothCamp implements CampDrawing {
   }
 
   draw(): void {
+    this.eye.follow();
     this.flying.draw(this.clods);
     this.scene.render();
   }
@@ -174,7 +182,7 @@ class SmoothCamp implements CampDrawing {
     sky.diffuse = Color3.FromHexString(SKY.colour);
     sky.groundColor = Color3.FromHexString(SKY.ground);
     sky.intensity = SKY.strength * this.daylight;
-    const sun = new DirectionalLight("camp sun", SUNLIGHT.normalizeToNew(), this.scene);
+    const sun = new DirectionalLight("camp sun", engineVector(SUNLIGHT.normalize()), this.scene);
     sun.diffuse = Color3.FromHexString(SUN.colour);
     sun.intensity = SUN.strength * this.daylight;
     return { sky, sun, gate: this.fire("camp gate glow", throat.add(GATE_GLOW.from), GATE_GLOW), lamp: this.fire("camp lamp", lamp, LAMP) };

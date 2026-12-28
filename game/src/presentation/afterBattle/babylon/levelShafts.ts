@@ -1,5 +1,5 @@
-import type { Vector3 } from "@babylonjs/core";
 import type { CampDrawing, Shaft } from "../../camp/babylon/campDrawing";
+import type { Vector3 } from "../../space/vector3";
 
 /** How soon the light is seen whole, how long it stays so, and how long it takes to fade, in seconds. */
 const TIMES = { comes: 0.3, stays: 0.9, fades: 1.3 } as const;

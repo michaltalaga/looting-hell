@@ -1,5 +1,7 @@
-import { Matrix, Vector3, VertexBuffer } from "@babylonjs/core";
 import type { Mesh, TransformNode } from "@babylonjs/core";
+import { VertexBuffer } from "@babylonjs/core";
+import { Matrix, spotIn } from "../../space/matrix";
+import { Vector3 } from "../../space/vector3";
 
 /** A mesh of a model as made: its name, its place in the model, and its corners there. */
 export interface ModelPiece {
@@ -17,12 +19,12 @@ export function partName(mesh: { readonly name: string }): string {
 export function piecesOf(root: TransformNode): readonly (ModelPiece & { readonly mesh: Mesh })[] {
   const rootInverse = Matrix.Invert(root.computeWorldMatrix(true));
   return (root.getChildMeshes(false) as Mesh[]).filter((mesh) => mesh.getTotalVertices() > 0).map((mesh) => {
-    const local = mesh.computeWorldMatrix(true).multiply(rootInverse);
+    const local = Matrix.of(mesh.computeWorldMatrix(true)).multiply(rootInverse);
     return { mesh, name: partName(mesh), local, corners: cornersOf(mesh, local) };
   });
 }
 
 function cornersOf(mesh: Mesh, place: Matrix): Vector3[] {
   const places = mesh.getVerticesData(VertexBuffer.PositionKind) ?? [];
-  return Array.from({ length: places.length / 3 }, (_, index) => Vector3.TransformCoordinates(Vector3.FromArray(places, index * 3), place));
+  return Array.from({ length: places.length / 3 }, (_, index) => spotIn(Vector3.FromArray(places, index * 3), place));
 }

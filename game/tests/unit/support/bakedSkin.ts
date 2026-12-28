@@ -1,6 +1,7 @@
 import type { AbstractMesh, IBakedVertexAnimationManager } from "@babylonjs/core";
 import { Matrix, Vector3 } from "@babylonjs/core";
 import type { BakedBody, BodyPart } from "../../../src/presentation/battle/babylon/bakedBody";
+import { engineMatrix } from "../../../src/presentation/battle/babylon/engineSpace";
 
 const INFLUENCES = [0, 1, 2, 3];
 
@@ -38,7 +39,7 @@ export function cornersShown(mesh: AbstractMesh): readonly Vector3[] {
 function pointsOf({ skeleton }: BakedBody, { mesh, manager, world }: BodyPart): readonly SkinPoint[] {
   const names = new Map(skeleton.bones.map((bone) => [bone.getIndex(), bone.name.replace(/^baked /, "")]));
   return movedBy(mesh, manager).map(({ at, movers }) => ({
-    at: (row) => Vector3.TransformCoordinates(at(row), world),
+    at: (row) => Vector3.TransformCoordinates(at(row), engineMatrix(world)),
     shares: new Map(movers.map(({ bone, share }) => [names.get(bone) ?? "", share])),
   }));
 }

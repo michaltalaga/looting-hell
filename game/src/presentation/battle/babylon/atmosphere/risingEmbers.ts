@@ -1,7 +1,7 @@
 import type { Scene, Texture } from "@babylonjs/core";
 import { Color4, ParticleSystem, Vector3 } from "@babylonjs/core";
 import type { BoardPicture } from "../../../../application/view/battle/boardPicture";
-import { WIND } from "./fires";
+import { WIND } from "../../windOverBoard";
 import type { ParticleLook } from "./particleLook";
 import { applyLook } from "./particleLook";
 

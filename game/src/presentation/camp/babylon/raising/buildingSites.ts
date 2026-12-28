@@ -1,10 +1,10 @@
-import type { Vector3 } from "@babylonjs/core";
+import type { Vector3 } from "../../../space/vector3";
 import type { BuildingWorks } from "../../road/buildingWorks";
 import type { CampModels, Thing } from "../campModels";
 import { WALKED_INTO } from "../thingRooms";
 import { Construction } from "./construction";
-import type { Strike } from "./strike";
 import { isDrawn } from "./piecedMesh";
+import type { Strike } from "./strike";
 
 /** Told of what goes on at the camp's building sites. */
 export interface SiteListener {

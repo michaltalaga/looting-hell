@@ -1,4 +1,5 @@
-import { Matrix, Vector3 } from "@babylonjs/core";
+import { Matrix, wayIn } from "../../../space/matrix";
+import { Vector3 } from "../../../space/vector3";
 import { SOCKET_BACK } from "../../fighterFigure";
 import { boxOf } from "./corners";
 import type { StandingBody } from "./standing";
@@ -26,16 +27,15 @@ export function slungOn(body: StandingBody, corners: readonly Vector3[], beside:
   const isLong = size.y > LONG;
   const lean = ((isLong ? LEANS.long : LEANS.short) * Math.PI) / 180;
   const side = index % 2 === 0 ? 1 : -1;
-  const along = new Vector3(side * Math.sin(lean), Math.cos(lean), 0).scaleInPlace(isLong ? 1 : -1);
+  const along = new Vector3(side * Math.sin(lean), Math.cos(lean), 0).scale(isLong ? 1 : -1);
   const out = new Vector3(0, 0, -1);
   // Mirrored, as whatever is held is on a body.
   const across = Vector3.Cross(out, along);
   const isFlatAlongZ = size.z <= size.x;
-  const turn = Matrix.Identity();
-  Matrix.FromXYZAxesToRef(isFlatAlongZ ? across : out, along, isFlatAlongZ ? out : across.scale(-1), turn);
-  const placed = corners.map((corner) => Vector3.TransformNormal(corner, turn));
+  const turn = Matrix.FromAxes(isFlatAlongZ ? across : out, along, isFlatAlongZ ? out : across.scale(-1));
+  const placed = corners.map((corner) => wayIn(corner, turn));
   const box = boxOf(placed);
-  const middle = Vector3.TransformNormal(min.add(max).scaleInPlace(0.5), turn);
+  const middle = wayIn(Vector3.Center(min, max), turn);
   const wide = Math.min(size.x, size.z) === size.z ? size.x : size.z;
   const at = { x: -middle.x, y: body.height * MIDDLE - middle.y };
   const isUnder = (spot: Vector3) => {

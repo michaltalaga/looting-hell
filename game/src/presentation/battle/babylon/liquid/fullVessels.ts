@@ -1,4 +1,5 @@
-import { Vector3 } from "@babylonjs/core";
+import { spotIn, wayIn } from "../../../space/matrix";
+import { Vector3 } from "../../../space/vector3";
 import { pieceMatrix } from "../piecePlace";
 import type { LiquidPiece } from "./groundBodies";
 import { turningAt } from "./groundBodies";
@@ -19,8 +20,8 @@ export function fillVessel(sheet: LiquidSheet, { piece, liquid }: LiquidPiece): 
   const [wide, long] = [liquid.width / 2, liquid.depth / 2];
   /** A corner by where it is between the middle and the rim, which is 1 away. */
   const corner = (x: number, z: number, fromRim: number) => {
-    const at = Vector3.TransformCoordinates(new Vector3(x * wide, liquid.height, z * long), place);
-    const flow = Vector3.TransformNormal(new Vector3(turningAt(x, z).x, 0, turningAt(x, z).z), place);
+    const at = spotIn(new Vector3(x * wide, liquid.height, z * long), place);
+    const flow = wayIn(new Vector3(turningAt(x, z).x, 0, turningAt(x, z).z), place);
     return { place: [at.x, at.y, at.z], normal: [0, 1, 0], lie: { shore: PAST_RIM + fromRim * Math.min(wide, long), bed: BED, flow: { x: flow.x, z: flow.z } }, run: { x: at.x, z: at.z } } as const;
   };
   if (liquid.form === "trough") {

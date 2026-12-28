@@ -1,5 +1,7 @@
-import { Matrix, Vector3, VertexBuffer } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
+import { VertexBuffer } from "@babylonjs/core";
+import { Matrix, spotIn } from "../../../space/matrix";
+import type { Vector3 } from "../../../space/vector3";
 import { SOCKET_BACK } from "../../fighterFigure";
 import type { HeldModel } from "../heldModel";
 import { boxOf, inThrees } from "./corners";
@@ -33,7 +35,7 @@ export function burdenOn(body: StandingBody, thing: HeldModel, how: keyof typeof
   const isBeforeIt = (spot: Vector3) => Math.abs(spot.x) <= (size.max.x - size.min.x) / 2 && spot.y >= y + size.min.y && spot.y <= y + size.max.y;
   const back = [...body.flesh(ARMS), ...beside].filter(isBeforeIt).reduce((out, { z }) => Math.min(out, z), 0);
   const place = FRONT_BEHIND.multiply(Matrix.Translation(x, y, back + harness.pressedIn + size.min.z));
-  const box = boxOf(thing.corners.map((corner) => Vector3.TransformCoordinates(corner, place)));
+  const box = boxOf(thing.corners.map((corner) => spotIn(corner, place)));
   const { flesh, thing: held, ways } = harness.strap({ height: body.height, flesh: body.flesh(ARMS_AND_HEAD), faces: facesOf(thing, place), box });
   return { fit: place.multiply(Matrix.Invert(bone)), straps: strapsRound(flesh, held, ways, { from: Matrix.Invert(place), scene }) };
 }
@@ -42,7 +44,7 @@ export function burdenOn(body: StandingBody, thing: HeldModel, how: keyof typeof
 function facesOf({ meshes }: HeldModel, place: Matrix): readonly Triangle[] {
   return meshes.flatMap(({ mesh, local }) => {
     const there = local.multiply(place);
-    const corners = inThrees([...(mesh.getVerticesData(VertexBuffer.PositionKind) ?? [])]).map((corner) => Vector3.TransformCoordinates(corner, there));
+    const corners = inThrees([...(mesh.getVerticesData(VertexBuffer.PositionKind) ?? [])]).map((corner) => spotIn(corner, there));
     const order = [...(mesh.getIndices() ?? [])].map((corner) => corners[corner] as Vector3);
     return Array.from({ length: Math.floor(order.length / 3) }, (_, face) => order.slice(face * 3, face * 3 + 3) as unknown as Triangle);
   });

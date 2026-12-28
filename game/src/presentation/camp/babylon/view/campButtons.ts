@@ -1,6 +1,6 @@
-import { Vector3 } from "@babylonjs/core";
 import { el } from "../../../dom/elements";
 import { levelPips } from "../../../dom/levelPips";
+import { Vector3 } from "../../../space/vector3";
 import type { CampSceneModel, SceneBuilding } from "../../campScene";
 import type { CampLook } from "../../road/campLook";
 import { CEMETERY_GATE } from "../../road/cemetery";

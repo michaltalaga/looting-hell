@@ -1,6 +1,8 @@
-import { ArcRotateCamera, NullEngine, Scene, Vector3 } from "@babylonjs/core";
+import { ArcRotateCamera, NullEngine, Scene } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { engineVector } from "../../../../src/presentation/battle/babylon/engineSpace";
 import { FAR_BELOW_PIXELS, farBySize, screenHeight } from "../../../../src/presentation/battle/babylon/fighterDetail";
+import { Vector3 } from "../../../../src/presentation/space/vector3";
 
 let engines: NullEngine[];
 
@@ -8,7 +10,7 @@ let engines: NullEngine[];
 function cameraOn(renderHeight: number, radius = 5): { engine: NullEngine; camera: ArcRotateCamera } {
   const engine = new NullEngine({ renderWidth: renderHeight * 2, renderHeight, textureSize: 256, deterministicLockstep: false, lockstepMaxSteps: 1 });
   engines.push(engine);
-  return { engine, camera: new ArcRotateCamera("camera", 0, 0.8, radius, Vector3.Zero(), new Scene(engine)) };
+  return { engine, camera: new ArcRotateCamera("camera", 0, 0.8, radius, engineVector(Vector3.Zero()), new Scene(engine)) };
 }
 
 beforeEach(() => {

@@ -1,10 +1,10 @@
-import { Matrix } from "@babylonjs/core";
 import type { Footprint } from "../../../domain/battle/footprint";
 import { distanceToWay, roomWithin } from "../../../domain/battle/footprint";
 import type { Point } from "../../../domain/battle/point";
 import { heightOf } from "../../../domain/battle/point";
 import type { Level } from "../../../domain/battle/storeys";
 import { flightAt, isOnFloor, levelOf } from "../../../domain/battle/storeys";
+import { Matrix } from "../../space/matrix";
 import type { FightingGround } from "./crowdPlace";
 import type { Fall } from "./falls";
 import { placementOf } from "./placement";

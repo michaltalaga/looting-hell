@@ -1,8 +1,8 @@
-import { Vector3 } from "@babylonjs/core";
 import type { CastMember } from "../../../src/presentation/camp/babylon/band/cast";
 import type { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import { LADDER_MOVES } from "../../../src/presentation/camp/onFoot/ladders";
 import { BED_MOVES, isLow, isLying } from "../../../src/presentation/camp/onFoot/upAndDown";
+import type { Spot } from "../../../src/presentation/space/vector3";
 
 /** What a person's feet stand on: the ball of each. */
 const FEET = ["ball_l", "ball_r"] as const;
@@ -21,8 +21,8 @@ const isOnFoot = ({ pose, loft }: Pick<CastMember, "pose" | "loft">): boolean =>
 
 /** Where somebody was last seen, and how far they and the foot that held the ground best have got since their steps were last judged, in metres. */
 interface Seen {
-  readonly at: Vector3;
-  readonly feet: readonly Vector3[];
+  readonly at: Spot;
+  readonly feet: readonly Spot[];
   readonly far: number;
   readonly slid: number;
 }
@@ -40,7 +40,7 @@ export class Slides {
     for (const { id, x, z } of onFoot) {
       const feet = FEET.flatMap((foot) => band.jointOf(id, foot) ?? []);
       const before = this.seen.get(id);
-      const at = new Vector3(x, 0, z);
+      const at = { x, y: 0, z };
       const further = before && feet.length === FEET.length && before.feet.length === FEET.length ? along(before.at, at) : 0;
       const isGoingOn = before !== undefined && further < SWINGS;
       if (further > PUT_THERE) this.find(id, `${id} was put ${further.toFixed(1)} m further, ${when}`);
@@ -69,4 +69,4 @@ export class Slides {
 }
 
 /** How far one is from another over the ground. */
-const along = (one: Vector3, other: Vector3): number => Math.hypot(one.x - other.x, one.z - other.z);
+const along = (one: Spot, other: Spot): number => Math.hypot(one.x - other.x, one.z - other.z);

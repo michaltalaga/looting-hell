@@ -1112,9 +1112,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     /** How far past the room a sheet's foot may be seen, in pixels, as it curls towards the viewer. */
     const NEAR = 15;
     const boardAt = LOOK.gathering.scenery[0] ?? { x: Number.NaN, z: Number.NaN };
-    /** The viewer's eye, which stands somewhere before anything is drawn through it. */
-    const viewer = () => (drawn().getCameraByName("camp camera") as TargetCamera).position;
-    const fromBoard = () => Math.hypot(viewer().x - boardAt.x, viewer().z - boardAt.z);
+    const fromBoard = () => Math.hypot(camera().position.x - boardAt.x, camera().position.z - boardAt.z);
     /** Whether it is in the picture: pixel art is drawn from lists of its own. */
     const isSeen = (mesh: AbstractMesh | undefined) => mesh !== undefined && drawn().customRenderTargets.every(({ name, renderList }) => name !== "pixel points" || renderList?.includes(mesh));
     const board = () => {
@@ -1246,10 +1244,10 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       void board().comeUp(sheetsOver().over, true).then(come);
       scene.show(CAMP);
       stage.engine._renderLoop();
-      expect(fromBoard()).toBeLessThan(CLOSE);
       expect(come).not.toHaveBeenCalled();
       await draw();
       expect(come).toHaveBeenCalledOnce();
+      expect(fromBoard()).toBeLessThan(CLOSE);
       expect(nailed()[0]?.isEnabled()).toBe(false);
     });
 

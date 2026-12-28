@@ -1,6 +1,8 @@
-import { MeshBuilder, NullEngine, Scene, Vector3 } from "@babylonjs/core";
+import { MeshBuilder, NullEngine, Scene } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { furthestOut } from "../../../../src/presentation/camp/babylon/outline";
+import { Vector3 } from "../../../../src/presentation/space/vector3";
+import { isThere } from "../../support/alike";
 
 describe("the points of a thing furthest out", () => {
   let engine: NullEngine;
@@ -19,7 +21,7 @@ describe("the points of a thing furthest out", () => {
     inside.position.copyFrom(box.position);
     const points = furthestOut([box, inside]);
     expect(points).toHaveLength(8);
-    for (const x of [9, 11]) for (const y of [0, 4]) for (const z of [-3, 3]) expect(points.some((point) => point.equalsWithEpsilon(new Vector3(x, y, z)))).toBe(true);
+    for (const x of [9, 11]) for (const y of [0, 4]) for (const z of [-3, 3]) expect(points.some((point) => isThere(point, new Vector3(x, y, z)))).toBe(true);
   });
 
   it("are none where there is nothing", () => {

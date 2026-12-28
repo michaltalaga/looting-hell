@@ -1,5 +1,5 @@
-import { Vector3 } from "@babylonjs/core";
-import type { AbstractMesh, Scene, TargetCamera } from "@babylonjs/core";
+import type { AbstractMesh, Scene } from "@babylonjs/core";
+import { engineVector } from "../../battle/babylon/engineSpace";
 import { HELL_BEYOND } from "../../battle/babylon/pixel/pixelBeyond";
 import { PixelBlood } from "../../battle/babylon/pixel/pixelBlood";
 import { PixelCanvas } from "../../battle/babylon/pixel/pixelCanvas";
@@ -7,9 +7,11 @@ import { faceInPose } from "../../battle/babylon/pixel/pixelFace";
 import { PixelFires } from "../../battle/babylon/pixel/pixelFires";
 import { perspectiveFrom } from "../../battle/babylon/pixel/pixelLens";
 import { PixelMarks } from "../../battle/babylon/pixel/pixelMarks";
+import type { Eye } from "../../space/eye";
+import { Vector3 } from "../../space/vector3";
 import type { BandDrawn } from "./campBand";
-import { SUNLIGHT } from "./campDrawing";
 import type { CampDrawing, CampDrawingMaker, CampDress, CampPlace, Ringed, Shaft, Spotlight, Vapour } from "./campDrawing";
+import { SUNLIGHT } from "./campDrawing";
 import type { Opening } from "./groundOpenings";
 import { LightShafts } from "./lightShaft";
 import { pixelDress } from "./pixelDress";
@@ -41,7 +43,7 @@ class PixelCamp implements CampDrawing {
   readonly paper: CampDress["paper"];
   private readonly scene: Scene;
   private readonly canvas: PixelCanvas;
-  private readonly viewer: TargetCamera;
+  private readonly viewer: () => Eye;
   private readonly ground: PixelRoadGround;
   private readonly fires: PixelFires;
   private readonly marks: PixelMarks;
@@ -60,7 +62,7 @@ class PixelCamp implements CampDrawing {
   constructor(scene: Scene, { plan, lamp, throat, viewer, daylight = 1 }: CampPlace, pixelSize: number) {
     this.scene = scene;
     this.viewer = viewer;
-    this.canvas = new PixelCanvas(scene, { pixelSize, lens: perspectiveFrom(viewer.minZ, () => viewer.fov) }, HELL_BEYOND, SUNLIGHT.negate());
+    this.canvas = new PixelCanvas(scene, { pixelSize, lens: perspectiveFrom(viewer().near, () => viewer().opening) }, HELL_BEYOND, engineVector(SUNLIGHT.scale(-1)));
     const { materials } = this.canvas;
     ({ fighters: this.fighters, still: this.still, paper: this.paper } = pixelDress(this.canvas));
     materials.lieOn(landOf(plan));
@@ -124,7 +126,8 @@ class PixelCamp implements CampDrawing {
 
   draw(band: BandDrawn): void {
     const { canvas, viewer } = this;
-    canvas.lookFrom({ eye: viewer.position, yaw: viewer.rotation.y, pitch: viewer.rotation.x, ahead: AHEAD }, viewer.fov);
+    const { at, turn, down, opening } = viewer();
+    canvas.lookFrom({ eye: at, yaw: turn, pitch: down, ahead: AHEAD }, opening);
     this.fires.draw(canvas.camera);
     this.flying.draw(this.clods, canvas.camera);
     canvas.eyes.draw(band.poses.flatMap((pose) => faceInPose(pose) ?? []), canvas.camera);

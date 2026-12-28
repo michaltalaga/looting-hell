@@ -1,7 +1,10 @@
-import { Ray, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh } from "@babylonjs/core";
+import { Ray, Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
+import { engineVector } from "../../../src/presentation/battle/babylon/engineSpace";
 import type { PicturePart } from "../../../src/presentation/camp/babylon/roadCamera";
+import { lookOf } from "../../../src/presentation/space/eye";
+import { spotIn } from "../../../src/presentation/space/matrix";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { building } from "../presentation/camp/campFixtures";
 import { campStageOf } from "../support/campStages";
@@ -68,10 +71,10 @@ describe("watching a building go up or come down", () => {
         pass(1);
         const corners = stage.sites.cornersOf(buildingId);
         pass(WALK);
-        const eye = stage.camera.camera.position.clone();
-        const toPicture = stage.camera.camera.getViewMatrix(true).multiply(stage.camera.camera.getProjectionMatrix(true));
-        const spots = corners.map((corner) => Vector3.TransformCoordinates(corner, toPicture));
-        const [rights, ups] = [spots.map(({ x }) => x * (models.scene.getEngine().getAspectRatio(stage.camera.camera) / aspect)), spots.map(({ y }) => y)];
+        const eye = engineVector(stage.camera.eye.at);
+        const toPicture = lookOf(stage.camera.eye);
+        const spots = corners.map((corner) => spotIn(corner, toPicture));
+        const [rights, ups] = [spots.map(({ x }) => x), spots.map(({ y }) => y)];
         const reach = [Math.min(...rights) - (free.right - free.wide), free.right + free.wide - Math.max(...rights), Math.min(...ups) - (free.up - free.high), free.up + free.high - Math.max(...ups)];
         if (reach.some((share) => share < 0)) cutOff.push(`${buildingId}, to level ${level}: ${reach.map((share) => share.toFixed(2)).join(" ")}`);
         // The first time is what goes up being hidden, and what comes down being taken apart, before anything moves.

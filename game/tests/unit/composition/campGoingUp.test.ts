@@ -1,6 +1,8 @@
 import { Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMING_IN } from "../../../src/presentation/camp/road/campView";
+import { lookOf } from "../../../src/presentation/space/eye";
+import { spotIn } from "../../../src/presentation/space/matrix";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { bandOf, buildingsAt, quietCamp } from "../presentation/camp/campFixtures";
 import { campStageOf } from "../support/campStages";
@@ -39,7 +41,7 @@ describe.each(LOOTING_HELL.warbandTypes)("going up to things in $id's camp", ({ 
   const arrive = () => {
     for (let frame = 0; frame < FRAMES; frame++) stage.camera.update(A_WHILE, ASPECT);
   };
-  const angle = () => stage.camera.camera.rotation.x;
+  const angle = () => stage.camera.eye.down;
   /** Everybody in the camp, by where their chest is. */
   const everybody = () =>
     stage.band.poses.map(({ id: who, placement }) => {
@@ -47,8 +49,7 @@ describe.each(LOOTING_HELL.warbandTypes)("going up to things in $id's camp", ({ 
       return { who, chest: new Vector3(x, stage.plan.heightAt({ x, z }) + CHEST, z) };
     });
   const isInPicture = (spot: Vector3) => {
-    const { camera } = stage.camera;
-    const { x, y } = Vector3.TransformCoordinates(spot, camera.getViewMatrix(true).multiply(camera.getProjectionMatrix(true)));
+    const { x, y } = spotIn(spot, lookOf(stage.camera.eye));
     return Math.max(Math.abs(x), Math.abs(y)) < 1;
   };
 
@@ -57,13 +58,13 @@ describe.each(LOOTING_HELL.warbandTypes)("going up to things in $id's camp", ({ 
       stage.camera.goTo(COMING_IN);
       stage.camera.nearer(nearer, null);
       arrive();
-      const [least, heights] = [angle(), [stage.camera.camera.position.y]];
+      const [least, heights] = [angle(), [stage.camera.eye.at.y]];
       expect(least).toBeCloseTo(COMING_IN.tilt);
       for (let drag = 0; drag < UP_THE_ROAD.drags; drag++) {
         stage.camera.drag(0, UP_THE_ROAD.pixels, MIDDLE, UP_THE_ROAD.height);
         arrive();
         expect(angle()).toBeCloseTo(least);
-        heights.push(stage.camera.camera.position.y);
+        heights.push(stage.camera.eye.at.y);
       }
       expect(heights.at(-1)).toBeGreaterThan(heights[0]! + 8);
     }

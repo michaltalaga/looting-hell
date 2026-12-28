@@ -1,6 +1,7 @@
-import { Ray, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh } from "@babylonjs/core";
+import { Ray, Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
+import { engineVector } from "../../../src/presentation/battle/babylon/engineSpace";
 import type { CampView } from "../../../src/presentation/camp/road/campView";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { buildingsAt } from "../presentation/camp/campFixtures";
@@ -36,7 +37,7 @@ describe("looking about the camp", () => {
     const inside = VIEWS.filter((view) => {
       stage.camera.goTo(view);
       for (let frame = 0; frame < FRAMES; frame++) stage.camera.update(A_WHILE, ASPECT);
-      const { position } = stage.camera.camera;
+      const position = engineVector(stage.camera.eye.at);
       const isUnderRoof = walls.some((mesh) => new Ray(position, Vector3.Up(), 30).intersectsMesh(mesh, true).hit);
       const isAtWall = walls.some((mesh) => ways.some((way) => new Ray(position, way, CLEAR).intersectsMesh(mesh, true).hit));
       return isUnderRoof || isAtWall || position.y < plan.heightAt(position) + CLEAR;

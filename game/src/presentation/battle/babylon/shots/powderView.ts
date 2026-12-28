@@ -1,5 +1,7 @@
-import { Color3, Color4, Constants, Matrix, MeshBuilder, StandardMaterial, Vector3 } from "@babylonjs/core";
 import type { Camera, Mesh, Scene, Texture } from "@babylonjs/core";
+import { Color3, Color4, Constants, MeshBuilder, StandardMaterial } from "@babylonjs/core";
+import { Matrix, wayIn } from "../../../space/matrix";
+import { Vector3 } from "../../../space/vector3";
 import { smokeSpot, softSpot } from "../atmosphere/softSpots";
 import { InstanceBatch } from "../instanceBatch";
 import type { Puff } from "./powder";
@@ -27,7 +29,7 @@ export class PowderView {
   }
 
   draw(puffs: readonly Puff[], camera: Camera): void {
-    const seen = camera.getWorldMatrix();
+    const seen = Matrix.of(camera.getWorldMatrix());
     const eye = seen.getTranslation();
     this.smoke.begin();
     // The furthest first, as each lies over those behind it.
@@ -55,8 +57,9 @@ export class PowderView {
 
 /** A square this wide here, turned as the viewer is, and this much further round, in radians. */
 function facing(seen: Matrix, at: Vector3, width: number, turn = 0): Matrix {
-  const square = seen.getRotationMatrix().multiply(Matrix.Translation(at.x, at.y, at.z));
-  return Matrix.RotationZ(turn).multiply(Matrix.Scaling(width, width, width)).multiply(square);
+  const [right, up, ahead] = [Vector3.Right(), Vector3.Up(), Vector3.Forward()].map((axis) => wayIn(axis, seen).normalize()) as [Vector3, Vector3, Vector3];
+  const square = Matrix.FromAxes(right, up, ahead).multiply(Matrix.Translation(at.x, at.y, at.z));
+  return Matrix.RotationAxis(Vector3.Forward(), turn).multiply(Matrix.Scaling(width, width, width)).multiply(square);
 }
 
 function batchOf(name: string, blend: number, spot: Texture, scene: Scene): InstanceBatch {

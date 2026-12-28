@@ -1,5 +1,7 @@
-import { Color3, PBRMaterial, Vector3 } from "@babylonjs/core";
 import type { Camera, Mesh, Scene } from "@babylonjs/core";
+import { Color3, PBRMaterial, Vector3 } from "@babylonjs/core";
+import type { Spot } from "../../space/vector3";
+import { engineVector } from "./engineSpace";
 import type { FighterLightFactory } from "./fighterLight";
 import { litForTheViewer } from "./fighterLight";
 import { firstStandsAt } from "./instanceBatch";
@@ -57,8 +59,8 @@ function asDrawn({ imageProcessingConfiguration: { toneMappingEnabled, exposure 
 }
 
 /** How many metres a page pixel covers at a spot, seen by this camera; none where nobody stands. */
-function metresAPixel(scene: Scene, camera: Camera, at: Vector3 | null): number {
+function metresAPixel(scene: Scene, camera: Camera, at: Spot | null): number {
   const engine = scene.getEngine();
   const high = engine.getRenderHeight() * engine.getHardwareScalingLevel();
-  return at ? (2 * Math.tan(camera.fov / 2) * Vector3.Distance(at, camera.globalPosition)) / high : 0;
+  return at ? (2 * Math.tan(camera.fov / 2) * Vector3.Distance(engineVector(at), camera.globalPosition)) / high : 0;
 }

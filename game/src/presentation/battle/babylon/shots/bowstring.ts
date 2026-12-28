@@ -1,4 +1,6 @@
-import { Matrix, Quaternion, Vector3 } from "@babylonjs/core";
+import { Matrix } from "../../../space/matrix";
+import { Quaternion } from "../../../space/quaternion";
+import { Vector3 } from "../../../space/vector3";
 import type { ModelPiece } from "../modelPieces";
 import { BowLimb } from "./bowLimb";
 
@@ -92,7 +94,7 @@ export class Bowstring {
 
 /** Takes what is at one place to another, with what went one way from it going the other way instead, and as far. */
 function moved(from: Vector3, to: Vector3, went: Vector3, goes: Vector3): Matrix {
-  const [times, turn] = [goes.length() / went.length(), Quaternion.FromUnitVectorsToRef(went.normalizeToNew(), goes.normalizeToNew(), new Quaternion())];
+  const [times, turn] = [goes.length() / went.length(), Quaternion.FromUnitVectors(went.normalize(), goes.normalize())];
   return Matrix.Translation(-from.x, -from.y, -from.z).multiply(Matrix.Compose(new Vector3(times, times, times), turn, to));
 }
 
@@ -106,5 +108,5 @@ function farEnd(corners: readonly Vector3[], from: Vector3): Vector3 {
   const far = corners.map((corner) => Vector3.Distance(corner, from));
   const furthest = Math.max(...far);
   const end = corners.filter((_, index) => (far[index] as number) > furthest - END);
-  return end.reduce((sum, corner) => sum.addInPlace(corner), Vector3.Zero()).scaleInPlace(1 / Math.max(1, end.length));
+  return Vector3.Middle(end);
 }

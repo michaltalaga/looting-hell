@@ -1,4 +1,3 @@
-import { Matrix } from "@babylonjs/core";
 import { isStanding } from "../../../application/view/battle/battlePicture";
 import type { DoorShown, HouseShown } from "../../../application/view/battle/boardPicture";
 import { covers, distanceTo, seenFrom, spotOf } from "../../../domain/battle/footprint";
@@ -7,6 +6,7 @@ import type { Level } from "../../../domain/battle/storeys";
 import { floorHeight } from "../../../domain/battle/storeys";
 import type { PropLook, StoreyLook } from "../../../domain/model/scenery";
 import { eased } from "../../../domain/shares";
+import { Matrix } from "../../space/matrix";
 import type { HousePick, HungLeaf, OnPage, PageSpot, Roof } from "./housePicks";
 import { isLeafAt, isRoofAt, spotUnder } from "./housePicks";
 import type { BoardSeen, MovingParts } from "./movingParts";

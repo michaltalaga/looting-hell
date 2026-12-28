@@ -1,6 +1,6 @@
-import { Vector3 } from "@babylonjs/core";
+import { Vector3 } from "../../../space/vector3";
 import { fraction } from "../../fraction";
-import { WIND } from "../atmosphere/fires";
+import { WIND } from "../../windOverBoard";
 import type { Loosed } from "./loosed";
 
 /** One part of what a gun blows out of its muzzle: where it is, how wide, in metres, how hot, from 1 (white-hot) to 0 (cold smoke), how thick, from 1 down to 0 (gone), how far round it lies, in radians, and how much light it catches, from 0 (the underside of the cloud) to 1. */
@@ -86,7 +86,7 @@ function puffsOf(blast: Blast): readonly Puff[] {
   const thrown = (part: number, speed: number, spread: number) => {
     const [round, out] = [drawn(part, 0) * Math.PI * 2, Math.sqrt(drawn(part, 1)) * spread];
     const aside = new Vector3(way.z, 0, -way.x).scale(Math.cos(round) * out);
-    return way.add(aside).addInPlaceFromFloats(0, Math.sin(round) * out, 0).scaleInPlace(speed);
+    return way.add(aside).add(new Vector3(0, Math.sin(round) * out, 0)).scale(speed);
   };
   const smoke = Array.from({ length: SMOKE.puffs }, (_, part): Puff | null => {
     const lived = age / between(SMOKE.life, drawn(part, 2));
@@ -94,7 +94,7 @@ function puffsOf(blast: Blast): readonly Puff[] {
     // Each puff is thrown a bit less far than the next, so that the smoke is a cloud drawn out from the muzzle.
     const speed = between(SMOKE.speed, ((part + drawn(part, 3)) / SMOKE.puffs) ** 1.5);
     const gone = (1 - Math.exp(-SMOKE.drag * age)) / SMOKE.drag;
-    const at = from.add(thrown(part, speed, SMOKE.spread).scaleInPlace(gone)).addInPlace(WIND.scale(age * lived)).addInPlaceFromFloats(0, SMOKE.rises * age, 0);
+    const at = from.add(thrown(part, speed, SMOKE.spread).scale(gone)).add(WIND.scale(age * lived)).add(new Vector3(0, SMOKE.rises * age, 0));
     const width = between(SMOKE.width, Math.sqrt(lived)) * (0.7 + 0.6 * drawn(part, 4));
     return { at, width, heat: 0, thick: SMOKE.thick * Math.min(1, lived / SMOKE.comesUp) * (1 - lived) ** 1.4, turn: (drawn(part, 0) + lived * SMOKE.turns) * Math.PI * 2, lit: 0.5 + Math.sin(drawn(part, 0) * Math.PI * 2) * 0.5 * Math.sqrt(drawn(part, 1)) };
   });
@@ -102,7 +102,7 @@ function puffsOf(blast: Blast): readonly Puff[] {
     const part = SMOKE.puffs + index;
     const lived = age / between(GRAINS.life, drawn(part, 2));
     if (lived >= 1) return null;
-    const at = from.add(thrown(part, between(GRAINS.speed, drawn(part, 3)), GRAINS.spread).scaleInPlace(age)).addInPlaceFromFloats(0, (-GRAVITY * age * age) / 2, 0);
+    const at = from.add(thrown(part, between(GRAINS.speed, drawn(part, 3)), GRAINS.spread).scale(age)).add(new Vector3(0, (-GRAVITY * age * age) / 2, 0));
     return { at, width: between(GRAINS.width, drawn(part, 4)), heat: 1 - lived * 0.7, thick: 1, turn: 0, lit: 1 };
   });
   const burnt = age / FLASH.lasts;

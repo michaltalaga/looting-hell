@@ -1,5 +1,6 @@
-import { Vector3 } from "@babylonjs/core";
 import type { AbstractMesh } from "@babylonjs/core";
+import { spotIn } from "../../space/matrix";
+import { Vector3 } from "../../space/vector3";
 
 /** How large a thing may be where it is to stand, in metres. */
 export interface Fit {
@@ -20,5 +21,5 @@ const noteOf = (mesh: AbstractMesh): readonly Line[] => (mesh.metadata as { gltf
 
 /** The places for things in a model as it stands, in the order they are filled; none in one that says of none. */
 export function standsIn(meshes: readonly AbstractMesh[]): readonly Stand[] {
-  return meshes.flatMap((mesh) => noteOf(mesh).map(([x, y, z, wide, tall, deep]) => ({ at: Vector3.TransformCoordinates(new Vector3(x, y, z), mesh.getWorldMatrix()), wide, tall, deep })));
+  return meshes.flatMap((mesh) => noteOf(mesh).map(([x, y, z, wide, tall, deep]) => ({ at: spotIn(new Vector3(x, y, z), mesh.getWorldMatrix()), wide, tall, deep })));
 }

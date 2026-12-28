@@ -1,10 +1,11 @@
-import { Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import type { Pace } from "../../../src/domain/battle/pace";
 import type { FighterPose } from "../../../src/presentation/battle/babylon/fighterCrowd";
 import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
+import { spotIn } from "../../../src/presentation/space/matrix";
+import { Vector3 } from "../../../src/presentation/space/vector3";
 import { PACES } from "../../../src/rules/battle/tactics/paces";
 import { stepByStep } from "../../../src/rules/battle/tactics/stepByStepPlayback";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
@@ -58,7 +59,7 @@ async function wayOf(figure: FighterFigure, pace: Pace): Promise<FighterPose[]> 
 /** Each time a foot stands on the ground: how far it drifts along the way until it is lifted, in metres. */
 function drifts(poses: readonly FighterPose[]): number[] {
   const { joints } = poses[0]!.body;
-  const paths = joints.map((joint) => poses.map(({ row, placement }) => Vector3.TransformCoordinates(Vector3.FromArray(joint, row * 3), placement)));
+  const paths = joints.map((joint) => poses.map(({ row, placement }) => spotIn(Vector3.FromArray(joint, row * 3), placement)));
   // Feet are the joints lowest of all at some moment, of those that don't merely ride along.
   const swinging = paths.filter((path) => spanOf(path.map(({ z }, frame) => z - poses[frame]!.position.z)) > SWINGS);
   const feet = swinging.filter((path) => path.some(({ y }, frame) => swinging.every((other) => y <= other[frame]!.y)));

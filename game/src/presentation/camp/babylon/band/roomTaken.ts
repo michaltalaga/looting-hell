@@ -1,7 +1,7 @@
-import { Vector3 } from "@babylonjs/core";
 import { ARMS_FULL, CLIPS } from "../../../battle/babylon/fighterClips";
 import type { HeldModels } from "../../../battle/babylon/heldModels";
 import type { Room } from "../../../battle/room/room";
+import { spotIn } from "../../../space/matrix";
 import type { CampFigure } from "../../road/campLook";
 import type { Pose } from "../../road/poses";
 import { movesIn, poseShown } from "../../road/poses";
@@ -25,6 +25,6 @@ export function roomTaken({ moves, things, models }: MeasuredOn, figure: CampFig
   const held = [...new Set(shown.flatMap((pose) => things.inPose(figure, pose)))].map((part) => ({ part, model: models.ask(part.model) }));
   const needed = [...shown.flatMap(movesIn), ...(held.some(({ part }) => part.fitted) ? FITTED_IN : [])];
   if (!moves.hasReady(figure, needed, false) || held.some(({ model }) => model === "waiting")) return "waiting";
-  const holds = held.flatMap(({ part }) => things.fits(figure, part).map(({ model, bone, fit }) => ({ isHeldIn: (pose: Pose) => things.inPose(figure, pose).includes(part), bone, corners: model.corners.map((corner) => Vector3.TransformCoordinates(corner, fit)) })));
+  const holds = held.flatMap(({ part }) => things.fits(figure, part).map(({ model, bone, fit }) => ({ isHeldIn: (pose: Pose) => things.inPose(figure, pose).includes(part), bone, corners: model.corners.map((corner) => spotIn(corner, fit)) })));
   return figureRoom({ show: figure.show, holds, moveOf: (clip) => moves.moveOf(figure, clip) }, shown, but);
 }

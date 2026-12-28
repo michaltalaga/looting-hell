@@ -1,7 +1,7 @@
-import { Vector3 } from "@babylonjs/core";
 import { hearHeldKeys, HeldKeys, SHOWS_MORE } from "../../../dom/cameraKeys";
-import { listenForDrags } from "../../../dom/dragging";
 import type { PointerPlace } from "../../../dom/dragging";
+import { listenForDrags } from "../../../dom/dragging";
+import { Vector3 } from "../../../space/vector3";
 import type { CampListener, Steered } from "../../campMoments";
 import type { CampStage } from "../campStage";
 import type { Pickable } from "./pickables";

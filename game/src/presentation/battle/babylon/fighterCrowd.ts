@@ -1,5 +1,5 @@
 import type { AbstractMesh, Mesh, Scene } from "@babylonjs/core";
-import { Color3, Matrix, Vector3 } from "@babylonjs/core";
+import { Color3 } from "@babylonjs/core";
 import type { FighterShown } from "../../../application/view/battle/battlePicture";
 import { isStanding } from "../../../application/view/battle/battlePicture";
 import type { BattleMoment } from "../../../application/view/battle/battleToShow";
@@ -7,6 +7,8 @@ import type { Point } from "../../../domain/battle/point";
 import { heightOf, metresBetween } from "../../../domain/battle/point";
 import { riseAt } from "../../../domain/battle/storeys";
 import { eased, shareOf } from "../../../domain/shares";
+import { Matrix, spotIn } from "../../space/matrix";
+import { Vector3 } from "../../space/vector3";
 import type { FighterFigure } from "../fighterFigure";
 import { fractionOf } from "../fraction";
 import { GROUND_IN_VIEW } from "../storeysInView";
@@ -23,7 +25,7 @@ import type { Doing } from "./fallenThings";
 import { FallenThings } from "./fallenThings";
 import type { Fall } from "./falls";
 import { FallenBodies } from "./falls";
-import { ARMS_FULL, CLIPS, clipFor, LOADING, PLAYED, PLAYED_ONCE, RATES, REELING, STEPPED } from "./fighterClips";
+import { ARMS_FULL, clipFor, CLIPS, LOADING, PLAYED, PLAYED_ONCE, RATES, REELING, STEPPED } from "./fighterClips";
 import type { HeldModel } from "./heldModel";
 import type { InHand } from "./heldModels";
 import type { InstanceBatch } from "./instanceBatch";
@@ -110,7 +112,6 @@ export class FighterCrowd {
   private readonly models: CrowdModels;
   private readonly batches = new InstanceBatches();
   private readonly shown = new Map<string, Shown>();
-  private readonly scratch = { place: new Matrix(), product: new Matrix() };
   private readonly strides = new Strides();
   private readonly fallen = new FallenBodies();
   private readonly fallenThings: FallenThings;
@@ -180,7 +181,7 @@ export class FighterCrowd {
     const body = figure ? this.models.body(figure) : null;
     if (!shown || !figure || !body) return null;
     const placement = placementOf(turnOf(shown), shown.position, shown.leaning);
-    return { figure, position: shown.position.clone(), turn: turnOf(shown), placement, row: shown.row, body };
+    return { figure, position: shown.position, turn: turnOf(shown), placement, row: shown.row, body };
   }
 
   /** Points all over a fighter's flesh and clothes as they were last drawn, on the board; none while they aren't drawn. */
@@ -191,7 +192,7 @@ export class FighterCrowd {
     const flesh = bodyPointsOf(body, pose.figure.show).as(body.rows.read(row));
     const points = flesh.length / FLOATS_PER_POINT;
     const every = Math.max(1, Math.floor(points / OUTLINED_BY));
-    return Array.from({ length: Math.ceil(points / every) }, (_, index) => Vector3.TransformCoordinates(Vector3.FromArray(flesh, index * every * FLOATS_PER_POINT), placement));
+    return Array.from({ length: Math.ceil(points / every) }, (_, index) => spotIn(Vector3.FromArray(flesh, index * every * FLOATS_PER_POINT), placement));
   }
 
   /** Something happened in the battle just now: a fighter whom a blow has wounded reels, unless it falls or has something else to do, or the blow is taken back. */
@@ -260,8 +261,8 @@ export class FighterCrowd {
     const setting = showing(shown.row);
     shown.step = fighter.blow && reach ? this.strikingStep(shown, fighter, reach, shown.row - rows.start, { timeLeft: fighter.blow.endsAt - time, elapsed }) : steppedOn(shown.step, 0, 0, elapsed);
     const [x, z] = [Math.sin(shown.turn) * shown.step + thrown.x * gone, Math.cos(shown.turn) * shown.step + thrown.z * gone];
-    shown.position.set(fighter.at.x + x, heightOf(fighter.at) + x * rise.x + z * rise.z, fighter.at.z + z);
-    const place = placementOf(turnOf(shown), shown.position, shown.leaning, this.scratch.place);
+    shown.position = new Vector3(fighter.at.x + x, heightOf(fighter.at) + x * rise.x + z * rise.z, fighter.at.z + z);
+    const place = placementOf(turnOf(shown), shown.position, shown.leaning);
     const far = this.isFar(shown.position);
     for (const part of isInView ? body.parts : []) {
       if (!figure.show.includes(part.name)) continue;
@@ -272,7 +273,7 @@ export class FighterCrowd {
     const loaded = inHand.find(({ part }) => part.loaded);
     for (const { part, model, placed } of isInView ? inHand : []) {
       // Its string goes to the tail of what lies on it.
-      const pulled = loaded && !part.loaded ? model.string?.pulledTo(Vector3.TransformCoordinates(loaded.placed.getTranslation(), Matrix.Invert(placed))) : undefined;
+      const pulled = loaded && !part.loaded ? model.string?.pulledTo(spotIn(loaded.placed.getTranslation(), Matrix.Invert(placed))) : undefined;
       this.drawThing(model, placed, pulled);
     }
     // What was about to be shot is remembered from the last picture it was in.
@@ -283,8 +284,7 @@ export class FighterCrowd {
   private drawThing(model: HeldModel | null, placed: Matrix, pulled?: readonly Pulled[]): void {
     for (const [index, { mesh, local, worldInverse }] of (model?.meshes ?? []).entries()) {
       const { place, bend } = pulled?.[index] ?? { place: local, bend: 0 };
-      place.multiplyToRef(placed, this.scratch.product);
-      this.batch(mesh, false).add(this.scratch.product.multiply(worldInverse), undefined, showing(bend));
+      this.batch(mesh, false).add(place.multiply(placed).multiply(worldInverse), undefined, showing(bend));
     }
   }
 
@@ -301,7 +301,7 @@ export class FighterCrowd {
     const loaded = shown.inHand.find(({ part }) => part.loaded);
     const figure = target && figureOf(target);
     if (!loaded || !target || !figure) return;
-    const head = Vector3.TransformCoordinates(new Vector3(0, loaded.model.length, 0), loaded.placed);
+    const head = spotIn(new Vector3(0, loaded.model.length, 0), loaded.placed);
     const chest = new Vector3(target.at.x, heightOf(target.at) + (this.heightOf(figure) ?? 0) * CHEST, target.at.z);
     this.flights.loose({ shooterId: id, part: loaded.part, tail: loaded.placed.getTranslation(), head, target: chest, leavesAt, landsAt: blow.landsAt });
   }

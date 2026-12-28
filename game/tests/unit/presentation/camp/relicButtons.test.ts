@@ -29,7 +29,7 @@ async function reliquary(level: number, relics: readonly string[]) {
     buttons.show(stage);
     pickables.mark();
     pickables.cover(stage);
-    overlay.arrange(stage.camera.camera, SIZE.width, SIZE.height);
+    overlay.arrange(stage.camera.eye, SIZE.width, SIZE.height);
   };
   return {
     stage,

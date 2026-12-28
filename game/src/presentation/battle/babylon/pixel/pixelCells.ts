@@ -63,7 +63,7 @@ export class PixelCells {
     this.data = new Float32Array(cells.length * NUMBERS);
     this.places = new Map(cells.map((cell, place) => [keyOf(cell.at), place]));
     cells.forEach((cell, place) => {
-      matrices.set(lyingOn(cell.at, riseAt(cell.at), lift).asArray(), place * 16);
+      matrices.set(lyingOn(cell.at, riseAt(cell.at), lift).m, place * 16);
       this.data.set([coverAt(cell), NOT_LIT, cell.past, cell.open], place * NUMBERS);
     });
     this.mesh.thinInstanceSetBuffer("matrix", matrices, 16, true);

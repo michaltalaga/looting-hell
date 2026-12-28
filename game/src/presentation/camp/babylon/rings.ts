@@ -1,5 +1,5 @@
-import { Color3, CreateTorus, StandardMaterial, Vector3 } from "@babylonjs/core";
 import type { Mesh, Scene } from "@babylonjs/core";
+import { Color3, CreateTorus, StandardMaterial } from "@babylonjs/core";
 import type { Ringed } from "./campDrawing";
 
 /** The colour of the ring round what is picked, and round a villager who is, as they aren't the player's. */
@@ -27,7 +27,7 @@ export class PickedRing {
     this.mesh.setEnabled(picked !== null);
     if (!picked) return;
     this.material.emissiveColor = Color3.FromHexString(picked.colour ?? RING_COLOURS.picked);
-    this.mesh.position = picked.at.add(new Vector3(0, RING_LIFT, 0));
+    this.mesh.position.set(picked.at.x, picked.at.y + RING_LIFT, picked.at.z);
     this.mesh.scaling.set(picked.ring, 1, picked.ring);
   }
 }

@@ -1,5 +1,6 @@
-import { Color4, PBRMaterial, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine, AbstractMesh, Mesh, Scene } from "@babylonjs/core";
+import { Color4, PBRMaterial, Vector3 } from "@babylonjs/core";
+import type { Spot } from "../../../space/vector3";
 import type { Look } from "../../storeysInView";
 import type { FighterDress } from "../crowdModels";
 import type { SceneryLook } from "../surfaceLook";
@@ -93,7 +94,7 @@ export class PixelCanvas {
   }
 
   /** Where a spot of the scene is on a canvas this many page pixels high. */
-  onPage(at: Vector3, canvasHeight: number): PageSpot {
+  onPage(at: Spot, canvasHeight: number): PageSpot {
     const spot = this.camera.spotOf(at);
     return { x: spot.x * this.pagePixel, y: canvasHeight - spot.y * this.pagePixel, depth: spot.depth, perMetre: this.camera.densityAt(spot.depth) * this.pagePixel };
   }

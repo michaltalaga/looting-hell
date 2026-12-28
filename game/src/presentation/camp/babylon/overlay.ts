@@ -1,8 +1,9 @@
-import { Matrix, Vector3 } from "@babylonjs/core";
-import type { Camera } from "@babylonjs/core";
 import { shareOf } from "../../../domain/shares";
 import { coverSpots } from "../../dom/coverings";
 import { el } from "../../dom/elements";
+import type { Eye } from "../../space/eye";
+import { lookOf, seenBy } from "../../space/eye";
+import { Vector3 } from "../../space/vector3";
 
 /** A button laid over the 3D picture where the thing it stands for is seen. */
 interface Laid {
@@ -41,20 +42,6 @@ const LIT = { far: 12, near: 5, least: 0.25 } as const;
 /** Of two things of a kind the nearer one is on top: from this, their distance from the viewer is taken, in metres. A sign at the picture's edge lies over every button. */
 const ON_TOP = { signs: 1500, buttons: 1000, coverings: 500 } as const;
 
-/** What turns places into the picture for whoever looks through the camera, whether or not the picture is drawn with it. */
-export function lookOf(camera: Camera): Matrix {
-  return camera.getViewMatrix().multiply(camera.getProjectionMatrix());
-}
-
-/** Finds where things are seen in the camera's picture, in pixels of a view this large; null for what isn't before the viewer. `look` says where the viewer is: where the camera is now (`lookOf`), or anywhere else. */
-export function seenBy(camera: Camera, look: Matrix, width: number, height: number): (at: Vector3) => Vector3 | null {
-  const viewport = camera.viewport.toGlobal(width, height);
-  return (at) => {
-    const seen = Vector3.Project(at, Matrix.IdentityReadOnly, look, viewport);
-    return seen.z > 0 && seen.z < 1 ? seen : null;
-  };
-}
-
 /** Keeps buttons over what they stand for, and what covers a whole thing over it, as the viewer moves, the nearer ones on top. */
 export class Overlay {
   readonly element: HTMLElement;
@@ -89,7 +76,7 @@ export class Overlay {
   cover(element: HTMLElement, points: readonly Vector3[]): void {
     if (!this.coverings.has(element)) this.group.append(element);
     if (this.coverings.get(element)?.points === points) return;
-    const middle = points.reduce((sum, point) => sum.add(point), Vector3.Zero()).scale(1 / Math.max(1, points.length));
+    const middle = Vector3.Middle(points);
     this.coverings.set(element, { element, points, middle });
   }
 
@@ -100,8 +87,8 @@ export class Overlay {
   }
 
   /** Lays every button where its thing is now seen, in the size it is seen in. */
-  arrange(camera: Camera, width: number, height: number): void {
-    const seen = seenBy(camera, lookOf(camera), width, height);
+  arrange(eye: Eye, width: number, height: number): void {
+    const seen = seenBy(lookOf(eye), width, height);
     for (const { button, foot, tall, wide, sign } of this.laid.values()) {
       const at = seen(foot);
       if (sign) {
@@ -116,14 +103,14 @@ export class Overlay {
         button.style.width = `${Math.max(SMALLEST.width, high * wide).toFixed(1)}px`;
       }
       button.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%)`;
-      button.style.zIndex = layerOf(ON_TOP.buttons, foot, camera);
+      button.style.zIndex = layerOf(ON_TOP.buttons, foot, eye);
     }
     for (const { element, points, middle } of this.coverings.values()) {
       const at = seen(middle);
       const isFarOff = at !== null && (at.x < -FAR_OFF * width || at.x > (1 + FAR_OFF) * width);
       if (!coverSpots(element, isFarOff ? [] : points.flatMap((point) => seen(point) ?? []))) continue;
-      element.style.setProperty("--light", lightAt(Vector3.Distance(middle, camera.globalPosition)).toFixed(2));
-      element.style.zIndex = layerOf(ON_TOP.coverings, middle, camera);
+      element.style.setProperty("--light", lightAt(Vector3.Distance(middle, eye.at)).toFixed(2));
+      element.style.zIndex = layerOf(ON_TOP.coverings, middle, eye);
     }
   }
 
@@ -140,6 +127,6 @@ function lightAt(away: number): number {
   return LIT.least + (1 - LIT.least) * shareOf(away, LIT.near, LIT.far);
 }
 
-function layerOf(onTop: number, at: Vector3, camera: Camera): string {
-  return String(Math.round(onTop - Vector3.Distance(at, camera.globalPosition)));
+function layerOf(onTop: number, at: Vector3, eye: Eye): string {
+  return String(Math.round(onTop - Vector3.Distance(at, eye.at)));
 }

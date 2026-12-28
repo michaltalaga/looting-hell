@@ -1,4 +1,4 @@
-import { Vector3 } from "@babylonjs/core";
+import { Vector3 } from "../../../space/vector3";
 import type { Box } from "./corners";
 import type { StrapWay, Triangle } from "./strap";
 

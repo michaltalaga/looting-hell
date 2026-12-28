@@ -1,4 +1,3 @@
-import { Quaternion, Vector3 } from "@babylonjs/core";
 import type { Mesh, Scene } from "@babylonjs/core";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { CampBand } from "../../camp/babylon/campBand";
@@ -6,6 +5,8 @@ import type { CampDress } from "../../camp/babylon/campDrawing";
 import { looseIn } from "../../camp/babylon/looseThing";
 import type { Overlay } from "../../camp/babylon/overlay";
 import type { CampLook } from "../../camp/road/campLook";
+import { Quaternion } from "../../space/quaternion";
+import { Vector3 } from "../../space/vector3";
 import type { Find, Haul, LootPart } from "../afterBattleView";
 import { heaped } from "../heaped";
 import type { Thrown } from "../troupe/bringing";
@@ -14,12 +15,12 @@ import { PASSING } from "../troupe/dealing";
 import type { Dropped } from "../troupe/pockets";
 import type { Sold } from "../troupe/sale";
 import { restIn } from "./chestRoom";
-import { Coins } from "./coins";
 import type { Pour } from "./coins";
-import { handedOver, heapedAt, intoChest, lyingFlat, ontoPile, SOLD, standingThere, untilSold } from "./courses";
+import { Coins } from "./coins";
 import type { Laid } from "./courses";
-import { LooseThings } from "./looseThings";
+import { handedOver, heapedAt, intoChest, lyingFlat, ontoPile, SOLD, standingThere, untilSold } from "./courses";
 import type { Course } from "./looseThings";
+import { LooseThings } from "./looseThings";
 
 /** The hand that takes things out of a pocket or a pack, by its bone. */
 const TAKING_HAND = "hand_l";
