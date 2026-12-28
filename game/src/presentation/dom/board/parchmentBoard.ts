@@ -63,7 +63,8 @@ export class ParchmentBoard implements MissionBoardView {
   }
 
   notice(mission: MissionCardModel, bill: HTMLElement): HTMLElement {
-    return this.beside(mission, prize(mission), tale(mission.description), client(mission), opens(mission), guards(mission), bill);
+    // Without the tale: the player has just read it where they took the mission.
+    return this.beside(mission, prize(mission), client(mission), opens(mission), guards(mission), bill);
   }
 
   outcome(mission: MissionNameModel | null, told: HTMLElement): HTMLElement {
