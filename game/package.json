@@ -52,7 +52,7 @@
   "devDependencies": {
     "@babylonjs/core": "9.40.0",
     "@babylonjs/loaders": "9.40.0",
-    "@cloudflare/vite-plugin": "1.72.3",
+    "@cloudflare/vite-plugin": "2.2.0",
     "@dprint/json": "0.28.3",
     "@dprint/markdown": "0.31.1",
     "@dprint/typescript": "0.104.2",
