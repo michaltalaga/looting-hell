@@ -1,6 +1,6 @@
 import { turning } from "../../../battle/room/room";
-import type { Standing } from "../../road/ground";
-import { besideOf } from "../../road/ground";
+import type { GroundPoint, Standing } from "../../road/ground";
+import { besideOf, turnedBetween, turnToward } from "../../road/ground";
 import { POSES } from "../../road/poses";
 import type { Stance } from "../performer";
 import { firstFree } from "../placesRound";
@@ -10,6 +10,8 @@ import type { Around, Posture } from "./posture";
 
 /** Whoever turns on the spot comes so far out of where they stand, in metres. */
 const SHUFFLES = 0.05;
+/** Whoever has to turn no further than this for where they are bound, in degrees, does so as they walk, and needs no room to turn on the spot. */
+const AHEAD = 30;
 
 /** A place so far behind another, in metres. */
 interface Behind {
@@ -26,19 +28,21 @@ function stepsBehind(at: Standing, { room, taken, fences }: Around): { readonly 
   return { atOnce: here.free >= 0 || near.free <= here.free, behind: [...new Set([...likely, ...steps])] };
 }
 
+const isAhead = (from: Standing, bound: GroundPoint): boolean => Math.abs(turnedBetween(from.turn, turnToward(from, bound))) <= AHEAD;
+
 /** Whoever had their hands full and takes up what they hold as they go lets them come down first. */
 const emptiesHands = (from: Stance, { gait }: Around) => (from.pose.holds || !gait.stands.holds ? [] : [stays(standing(from, { ...POSES.stand, holds: false }), HANDS_COME_DOWN)]);
 
-/** Standing, whatever they do meanwhile. They set off at once, unless they have more room to turn a step back, or that step first; and they walk right to their place, or to a step behind it, and up to it from there. */
+/** Standing, whatever they do meanwhile. They set off at once, unless they have to turn and have more room for it a step back: then that step comes first, as it does where they would walk into something otherwise. And they walk right to their place, or to a step behind it, and up to it from there. */
 export const ON_THEIR_FEET: Posture = {
   isShownBy: () => true,
   moves: [],
   isBeside: false,
   on: null,
-  getsUp(from, _bound, around) {
+  getsUp(from, bound, around) {
     const { atOnce, behind } = stepsBehind(from, around);
     const acts = emptiesHands(from, around);
-    return [...(atOnce ? [{ by: from, acts }] : []), ...behind.map(({ far }) => ({ by: from, acts, stepsBack: far }))];
+    return [...(atOnce || isAhead(from, bound) ? [{ by: from, acts }] : []), ...behind.map(({ far }) => ({ by: from, acts, stepsBack: far }))];
   },
   standsUpThere: () => [],
   goesDown: (place, _from, around) => [{ by: place, acts: () => [] }, ...stepsBehind(place, around).behind.map(({ by }) => ({ by, acts: () => [], stepsUpTo: place }))],

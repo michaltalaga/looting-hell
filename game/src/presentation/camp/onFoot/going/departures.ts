@@ -8,7 +8,6 @@ import { standsBy } from "../placesRound";
 import { postureOf } from "../postures/postures";
 import { FREE } from "../rooms";
 import { isSamePlace } from "../samePlace";
-import { APART } from "../takingTurns";
 import type { Trip, Turns } from "../takingTurns";
 import { endOf, standing, stays, walks } from "../walking";
 import type { Walker } from "../walking";
@@ -40,6 +39,8 @@ interface Needs {
   readonly ways: WaysThere;
   readonly turns: Turns;
   readonly clock: Clock;
+  /** How long after one the next sets off at the soonest, in seconds. */
+  readonly apart: number;
 }
 
 /** Sends people off: off what they are on, onto their feet, along their way once it is their turn, and into their place. */
@@ -92,7 +93,7 @@ export class Departures {
 
   /** Somebody has set off, and the next one does so a little later. */
   letPass(): void {
-    this.nextFrom = Math.max(this.needs.clock.now, this.nextFrom) + APART;
+    this.nextFrom = Math.max(this.needs.clock.now, this.nextFrom) + this.needs.apart;
   }
 
   /** Has somebody do what they are to do right where they are. */

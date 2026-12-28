@@ -6,6 +6,8 @@ import { isYetToCome } from "./goer";
 export class Everybody {
   private readonly clock: Clock;
   private goers: ReadonlyMap<string, Goer> = new Map();
+  /** Those who wait to be sent somewhere, whoever was asked first before the others. */
+  private readonly asked = new Set<string>();
 
   constructor(clock: Clock) {
     this.clock = clock;
@@ -25,6 +27,11 @@ export class Everybody {
     return this.all.filter((goer) => !isYetToCome(goer, this.clock.now));
   }
 
+  /** Those who are still to be sent somewhere, in the order in which they were asked to go. */
+  get waiting(): readonly Goer[] {
+    return [...this.asked].flatMap((id) => this.get(id) ?? []).filter(({ lent }) => !lent);
+  }
+
   get(id: string): Goer | undefined {
     return this.goers.get(id);
   }
@@ -32,10 +39,20 @@ export class Everybody {
   /** From now on there are these, and nobody else. */
   become(goers: readonly Goer[]): void {
     this.goers = new Map(goers.map((goer) => [goer.bound.id, goer]));
+    for (const id of this.asked) if (!this.goers.has(id)) this.asked.delete(id);
+    this.note(goers);
   }
 
   /** From now on these are as is said here, and the others as they were. */
   put(...goers: readonly Goer[]): void {
     this.goers = new Map([...this.goers, ...goers.map((goer): [string, Goer] => [goer.bound.id, goer])]);
+    this.note(goers);
+  }
+
+  private note(goers: readonly Goer[]): void {
+    for (const { bound: { id }, waits } of goers) {
+      if (waits) this.asked.add(id);
+      else this.asked.delete(id);
+    }
   }
 }

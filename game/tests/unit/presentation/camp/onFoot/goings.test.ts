@@ -547,6 +547,19 @@ describe("going to another place in the camp", () => {
     expect(of("b").at(-1)!.pose.clip).toBe("idle");
   });
 
+  it("has people set off one right after another where they are not to keep anybody waiting", () => {
+    const lastOff = (paths: Partial<Paths>) => {
+      const goings = camp(paths);
+      const ids = Array.from({ length: 8 }, (_, index) => `${index}`);
+      const settle = (z: number) => goings.settle({ villagers: [], fighters: ids.map((id, index) => at(id, "stand", index * 6, z)), beds: [] }, z > 0 ? COMES_IN : null);
+      settle(0);
+      settle(8);
+      const { of } = watch(goings, ids);
+      return Math.max(...ids.map((id) => of(id).findIndex((stance) => apart(stance, of(id)[0]!) > 0.1))) * LOOK;
+    };
+    expect(lastOff({ apart: 0.05 })).toBeLessThan(lastOff({}) - 0.5);
+  });
+
   it("has nobody move who keeps their place", () => {
     const goings = camp();
     goings.settle({ villagers: [], fighters: [at("a", "talk", 2, 0), lying("b")], beds: [BED] }, null);

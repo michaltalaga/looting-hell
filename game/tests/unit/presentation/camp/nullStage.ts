@@ -11,15 +11,26 @@ const NEVER_COMES = 1;
 export class NullStage {
   readonly engine: NullEngine;
   private clock = 0;
+  /** What the page is to tell whoever watches the size of something on it. */
+  private readonly watchers = new Set<() => void>();
 
   /** Every element on the page is this large, in pixels. */
   constructor(width: number, height: number) {
     vi.spyOn(performance, "now").mockImplementation(() => this.clock);
+    const { watchers } = this;
     vi.stubGlobal(
       "ResizeObserver",
       class {
-        observe(): void {}
-        disconnect(): void {}
+        private readonly tell: () => void;
+        constructor(tell: () => void) {
+          this.tell = tell;
+        }
+        observe(): void {
+          watchers.add(this.tell);
+        }
+        disconnect(): void {
+          watchers.delete(this.tell);
+        }
       },
     );
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width);
@@ -45,6 +56,11 @@ export class NullStage {
       this.clock += millisecondsEach;
       this.engine._renderLoop();
     }
+  }
+
+  /** Something on the page has another size now. */
+  resized(): void {
+    for (const tell of this.watchers) tell();
   }
 
   /** Once the view is disposed of: waits until its engine is gone, and gives the page back. */

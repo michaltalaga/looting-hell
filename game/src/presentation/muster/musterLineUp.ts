@@ -6,7 +6,7 @@ import { FIRST_ROW } from "../gate/gateGround";
 import { boxOf, overlap } from "../gate/picture";
 import type { Box, Picture } from "../gate/picture";
 
-/** How far apart two stand side by side in one row, and how far one row is behind another, in metres: so far that whoever steps forward or back finds a way between them, whatever they carry. */
+/** How far apart two stand side by side where all are in one row and so nobody has to come through between them, and how far one row is behind another, in metres. */
 const APART = 1.2;
 const BEHIND = 1.5;
 /** How far those who stay stand behind the last row of those who go, in metres. */
@@ -62,20 +62,22 @@ export interface MusterLine extends Framing {
 
 /**
  * Gives everybody a line of their own from the viewer's eye into the dark: they stand at its far end, and step forward along
- * it. So nobody changes places when somebody else is picked, and nobody who goes hides somebody who stays.
+ * it. So nobody changes places when somebody else is picked, and nobody who goes hides somebody who stays. Whoever has a row
+ * before them walks through between two of it, so those stand a `passage` apart, in metres: any less, and they would go all
+ * the way round.
  */
-export function musterLine(band: readonly Mustered[], room: Room): MusterLine {
-  const lines = Array.from({ length: MOST_ROWS }, (_, more) => lineIn(more + 1, band, room));
+export function musterLine(band: readonly Mustered[], room: Room, passage: number): MusterLine {
+  const lines = Array.from({ length: MOST_ROWS }, (_, more) => lineIn(more + 1, band, room, more === 0 ? APART : passage));
   return lines.find(({ away }) => away <= FAR_OFF) ?? (lines.at(-1) as MusterLine);
 }
 
-/** The band in so many rows, seen from as near as shows all of them. */
-function lineIn(rows: number, band: readonly Mustered[], room: Room): MusterLine {
+/** The band in so many rows, those side by side in one so far `apart`, seen from as near as shows all of them. */
+function lineIn(rows: number, band: readonly Mustered[], room: Room, apart: number): MusterLine {
   const { picture: { wide, high, halfUp }, free } = room;
   /** How much of the world a pixel shows, in metres for each metre away. */
   const perPixel = (2 * halfUp) / high;
   // A narrow window has no room to spare beside a bench at one end only.
-  const line = across(band, rows, wide > high);
+  const line = across(band, rows, apart, wide > high);
   const raised = RAISED.oneRow + (rows - 1) * RAISED.eachMore;
   const over = Math.atan((free.bottom - high / 2) * perPixel);
   const seenFrom = (before: number): MusterLine => ({ ...placed(line, before), rows, away: before / Math.cos(raised), raised, over });
@@ -100,11 +102,11 @@ interface Across {
 }
 
 /** `ableInMiddle`: whether those who may go keep the middle, or all of the line has it, benches too. */
-function across(band: readonly Mustered[], rows: number, ableInMiddle: boolean): Across {
+function across(band: readonly Mustered[], rows: number, apart: number, ableInMiddle: boolean): Across {
   const firstStays = (rows - 1) * BEHIND + STEP;
   const able = band.filter(({ hurt }) => !hurt).toSorted((a, b) => Number(b.leads) - Number(a.leads));
-  const offs = fromMiddleOut(able.length, APART / rows);
-  const ableWide = staggered(able.length, APART, rows);
+  const offs = fromMiddleOut(able.length, apart / rows);
+  const ableWide = staggered(able.length, apart, rows);
   const seated = inPairs(band.filter(({ hurt }) => hurt));
   const spots = benchesBeside(ableWide, seated.length, rows);
   const right = Math.max(ableWide / 2, ...spots.map(({ off }) => off + BENCH.wide / 2));
@@ -113,7 +115,7 @@ function across(band: readonly Mustered[], rows: number, ableInMiddle: boolean):
   return {
     able: able.map(({ id }, index) => {
       const off = offs[index] as number;
-      const behind = rowOf(off - (offs[0] as number), rows) * BEHIND;
+      const behind = rowOf(off - (offs[0] as number), rows, apart) * BEHIND;
       return { id, stays: { off: off - middle, behind: firstStays + behind }, goes: { off: off - middle, behind } };
     }),
     benches: spots.map(({ off, row }, index) => ({ at: { off: off - middle, behind: firstStays + BENCH.behind + row * BEHIND }, sitters: seated[index] as readonly Mustered[] })),
@@ -156,8 +158,8 @@ function benchesBeside(ableWide: number, count: number, rows: number): readonly 
 const staggered = (count: number, wide: number, rows: number) => (count === 0 ? 0 : wide * (1 + (count - 1) / rows));
 
 /** The row somebody this far to a side of the leader stands in: the leader in the first, their neighbours in the next ones. */
-function rowOf(off: number, rows: number): number {
-  const place = Math.round((off * rows) / APART);
+function rowOf(off: number, rows: number, apart: number): number {
+  const place = Math.round((off * rows) / apart);
   return ((place % rows) + rows) % rows;
 }
 

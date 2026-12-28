@@ -61,8 +61,14 @@
   color: var(--ink-faded);
   font-size: 1rem;
 }
-.quest-bill .num {
-  text-align: right;
+/* No line of it ever wraps, so the parchment stays as large while its numbers change with every click. */
+.quest-bill .spread {
+  gap: 8px;
+  white-space: nowrap;
+}
+/* In pixels its longest line fits in this cut of the letters, and in no larger one. */
+.quest-sheet.in-pixels .quest-bill {
+  font: 18px/21px var(--pixel-quill-18);
 }
 .bill-kept {
   padding-top: 3px;

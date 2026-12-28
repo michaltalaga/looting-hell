@@ -1,6 +1,6 @@
 import { eased, shareOf, within } from "../../../domain/shares";
 import type { GroundPoint, Standing } from "../road/ground";
-import { turnToward, wayOf } from "../road/ground";
+import { turnedBetween, turnToward, wayOf } from "../road/ground";
 import type { Pose } from "../road/poses";
 import { POSES } from "../road/poses";
 import type { Stance } from "./performer";
@@ -402,7 +402,7 @@ function lyingOn({ x, z, turn }: Standing, { isDead }: Carried, held: number, is
 function speedsAlong(way: RoundedWay): readonly number[] {
   const turnAt = (along: number) => turnToward(way.at(way.behind(along, APART)), way.at(along));
   const turns = Array.from({ length: Math.ceil(way.long / BENDS.every) + 1 }, (_, index) => turnAt(index * BENDS.every));
-  const speeds = turns.slice(1).map((turn, index) => (BENDS.turns * BENDS.every) / Math.abs(((turn - (turns[index] as number) + 540) % 360) - 180));
+  const speeds = turns.slice(1).map((turn, index) => (BENDS.turns * BENDS.every) / Math.abs(turnedBetween(turns[index] as number, turn)));
   for (let index = speeds.length - 2; index >= 0; index -= 1) speeds[index] = Math.min(speeds[index] as number, Math.sqrt((speeds[index + 1] as number) ** 2 + 2 * PACE.builds * BENDS.every));
   return speeds;
 }

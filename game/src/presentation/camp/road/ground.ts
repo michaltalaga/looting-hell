@@ -30,6 +30,9 @@ export function turnToward(from: GroundPoint, to: GroundPoint): number {
   return (Math.atan2(to.x - from.x, from.z - to.z) * HALF_TURN) / Math.PI;
 }
 
+/** How far one has to turn from facing one way to face another, the short way round, in degrees: less than 0 the other way. */
+export const turnedBetween = (from: number, to: number): number => ((((to - from) % 360) + 540) % 360) - 180;
+
 /** Where on the ground a place beside a thing is, with the thing drawn `scale` times its size. */
 export function besideOf(thing: Standing, { x, out, turn }: Beside, scale = 1): Standing {
   const ahead = wayOf(thing.turn);

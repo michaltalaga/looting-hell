@@ -102,6 +102,21 @@ test("in pixel art the parchments are pixel art too, in the same pixels, and so 
   await expectInPixels(".quest-notice", 2);
 });
 
+test("the parchment beside the band stays as large as it is, whatever sums the bill on it comes to", async ({ page }) => {
+  await takeMission(page, "Rob the toll-gate");
+  const heights = () => page.locator(".muster-side, .quest-bill > *").evaluateAll((parts) => parts.map((part) => part.getBoundingClientRect().height));
+  for (const look of ["3d", `pixel-${PIXEL}`, "drawn"]) {
+    await chooseLook(page, look);
+    await expect(page.locator(".quest-notice canvas")).toHaveCount(look === "3d" ? 0 : 2);
+    await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe("loaded");
+    const before = await heights();
+    // A longer one than any band comes to, in place of the number beside the coins.
+    await left(page).locator(".gold-sum").evaluate((sum) => sum.childNodes[1]!.replaceWith("−1209 to −1149"));
+    await expect(left(page)).toContainText("−1209");
+    expect(await heights()).toEqual(before);
+  }
+});
+
 test("clicking who goes grows the bill, and nobody goes until picked", async ({ page }) => {
   await takeMission(page, "Rob the toll-gate");
   const quick = page.getByRole("button", { name: "Quick battle" });

@@ -3,8 +3,8 @@ import type { GroundPoint, Standing } from "../camp/road/ground";
 import type { Framing } from "../gate/babylon/fieldCamera";
 import { FIRST_ROW } from "../gate/gateGround";
 
-/** Those who set out are bound for the gate's mouth, this far behind its middle, in rows of so many, so far apart, in metres. */
-const MOUTH = { deep: 1, perRow: 4, apart: 1.3, behind: 1.6 } as const;
+/** Those who set out are bound for the gate's mouth, this far behind its middle, in rows of so many, so far behind each other, in metres. */
+const MOUTH = { deep: 1, perRow: 3, behind: 1.6 } as const;
 const INTO_HELL = 180;
 /** The viewer looks after them until their middle has come this much nearer to the gate, in metres: all of them are on their way by then, even of a large band. */
 const SEEN_FOR = 9.5;
@@ -17,12 +17,12 @@ export interface SetsOut {
   readonly from: GroundPoint;
 }
 
-/** Where each of them is bound: whoever is nearest the gate goes in first, and nobody crosses the way of anybody beside them. */
-export function placesInTheMouth(gate: GroundPoint, going: readonly SetsOut[]): ReadonlyMap<string, Standing> {
-  const { deep, perRow, apart, behind } = MOUTH;
+/** Where each of them is bound, whoever is nearest the gate first, as they go in first: nobody crosses the way of anybody beside them, and two of a row are a `passage` apart, in metres, so that others come through between them. */
+export function placesInTheMouth(gate: GroundPoint, going: readonly SetsOut[], passage: number): ReadonlyMap<string, Standing> {
+  const { deep, perRow, behind } = MOUTH;
   const nearest = going.toSorted((one, other) => other.from.z - one.from.z);
   const rows = Array.from({ length: Math.ceil(going.length / perRow) }, (_, row) => nearest.slice(row * perRow, (row + 1) * perRow).toSorted((one, other) => one.from.x - other.from.x));
-  return new Map(rows.flatMap((inRow, row) => inRow.map(({ id }, place): [string, Standing] => [id, { x: gate.x + (place - (inRow.length - 1) / 2) * apart, z: gate.z + deep - row * behind, turn: INTO_HELL }])));
+  return new Map(rows.flatMap((inRow, row) => inRow.map(({ id }, place): [string, Standing] => [id, { x: gate.x + (place - (inRow.length - 1) / 2) * passage, z: gate.z + deep - row * behind, turn: INTO_HELL }])));
 }
 
 /** How far up the road the middle of all these is. */
