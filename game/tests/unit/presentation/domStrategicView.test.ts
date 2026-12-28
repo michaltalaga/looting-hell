@@ -266,9 +266,9 @@ describe("DOM strategic view: muster", () => {
     ]);
   });
 
-  it("keeps the mission's parchment beside the band, with its tale and the bill", async () => {
+  it("keeps the mission's parchment beside the band with the bill, but without the tale the player has just read", async () => {
     await show(modelOf(mustered(ctx, camp)));
-    expect(testId("muster-mission").textContent).toContain("Hypocrites walk in procession");
+    expect(testId("muster-mission").textContent).not.toContain("Hypocrites walk in procession");
     expect(testId("mission-cost").textContent).toBe("81 gold");
     expect(testId("mission-kept").textContent).toBe("189 to 279 gold");
   });
