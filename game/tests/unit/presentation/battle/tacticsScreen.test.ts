@@ -661,7 +661,7 @@ describe("the hex battle's screen", () => {
     screen.frame(0.016);
     const odds = root.querySelector('[data-testid="hit-chance"]');
     expect(odds?.textContent).toMatch(/^\d+%$/);
-    expect(odds?.getAttribute("title")).toContain("attacks");
+    expect(odds?.getAttribute("aria-description")).toContain("attacks");
     const before = text("news-line");
     battle.handle({ type: "pointAtFighter", fighterId: enemy.id });
     expect(text("news-line")).toBe(before);

@@ -5,7 +5,7 @@ import { ChoiceTray } from "../../../../src/presentation/battle/choiceTray";
 const choice = (name: string) => Object.assign(document.createElement("button"), { textContent: name });
 
 function shownTray(): { tray: ChoiceTray; button: () => HTMLButtonElement; choices: () => string[] } {
-  const tray = new ChoiceTray({ label: "Board", title: "Another board", trayLabel: "Boards" }, "board-picker");
+  const tray = new ChoiceTray({ label: "Board", tip: "Another board", trayLabel: "Boards" }, "board-picker");
   tray.show("Cave", [choice("Cave"), choice("Woods")]);
   document.body.append(tray.element);
   return {

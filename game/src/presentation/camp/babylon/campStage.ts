@@ -88,7 +88,8 @@ export class CampStage implements Curtained {
   private readonly whereabouts: Whereabouts;
   private readonly hear: CampListener;
   private readonly still: () => boolean;
-  private readonly onlooker: Onlooker;
+  /** Takes the viewer up to a building and back. */
+  readonly onlooker: Onlooker;
   private readonly furnishings: Furnishings;
   private readonly buildings: Buildings;
   readonly relics: Relics;
@@ -121,7 +122,6 @@ export class CampStage implements Curtained {
     this.hear = hear;
     this.still = still;
     this.camera = new RoadCamera(scene, plan, whereabouts, (at) => headroomOver(this.tall, at));
-    this.onlooker = new Onlooker(this.camera, clear);
     this.drawing = this.drawingBy(drawn);
     const restood = () => {
       this.stale = true;
@@ -129,6 +129,7 @@ export class CampStage implements Curtained {
     };
     const models = this.models = new CampModels(scene, library, this.drawing, restood, (at) => groundBy(plan, at));
     this.sites = this.sitesFor(rested);
+    this.onlooker = new Onlooker(this.camera, this.sites, whereabouts, clear);
     this.band = new CampBand(scene, library, this.drawing, borneAs(look.markers));
     this.figures = new CampFigures(look);
     this.helpers = new HelpersThere(look, this.figures);
@@ -170,6 +171,11 @@ export class CampStage implements Curtained {
   /** Whether a thing lights up once it is picked or pointed at. Not a building while it is put up, as the light would lie on the air where the rest of it is to be, nor while the viewer takes in what has been. */
   lightsUp(target: CampTarget): boolean {
     return target.kind !== "building" || (this.sites.isWhole(target.id) && !this.onlooker.isWatching);
+  }
+
+  /** Whether the viewer has come up to a thing that the player picked. */
+  isVisited(target: CampTarget): boolean {
+    return target.kind === "building" && target.id === this.onlooker.visited;
   }
 
   /**
@@ -327,7 +333,7 @@ export class CampStage implements Curtained {
   private sitesFor(rested: () => void): BuildingSites {
     return new BuildingSites(this.models, this.whereabouts.buildings, {
       begin: () => this.hear({ type: "workBegins" }),
-      ready: (id) => this.onlooker.watch(id, this.sites.cornersOf(id)),
+      ready: (id) => this.onlooker.watch(id),
       // Nobody is left up in what falls apart under them.
       waits: (id) => this.onlooker.isComing || this.buildings.isClimbed(id, (by, reach) => this.goings.isAnybodyUp(by, reach)),
       strike: (strike) => this.strike(strike, raisesDust(strike)),

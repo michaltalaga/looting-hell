@@ -142,10 +142,10 @@ describe("DOM strategic view: camp", () => {
     await show(modelOf(withLevels(withFunds(camp, 20), { "bell-of-alarms": 2 })));
     const tooDear = `Too dear: it costs ${MAD_MEGS_MOB.recruits.find((recruit) => recruit.id === "brute")!.cost} gold and you have 20 gold.`;
     open(".camp-hire");
-    expect(recruit("brute").title).toBe(tooDear);
+    expect(recruit("brute").dataset["tip"]).toBe(tooDear);
     recruit("brute").click();
     expect(hireButton().disabled, "looked at, but not hired").toBe(true);
-    expect(hireButton().title).toBe(tooDear);
+    expect(hireButton().dataset["tip"]).toBe(tooDear);
     open('[data-plot="bell-of-alarms"]');
     expect(root.querySelectorAll('[data-improvement="bell-of-alarms"] .button-make'), "it can't be raised any higher").toHaveLength(0);
   });
@@ -230,7 +230,7 @@ describe("DOM strategic view: board of missions", () => {
     view.render(modelOf(wounded));
     const takes = [...testId("board-screen").querySelectorAll<HTMLButtonElement>(".quest-details button")];
     expect(takes).toHaveLength(offered);
-    for (const take of takes) expect(take).toMatchObject({ disabled: true, title: "Nobody is fit to fight." });
+    for (const take of takes) expect([take.disabled, take.dataset["tip"]]).toEqual([true, "Nobody is fit to fight."]);
     // Why is written there too, for whoever points at nothing.
     expect(testId("board-screen").querySelectorAll(".quest-refusal")).toHaveLength(offered);
   });

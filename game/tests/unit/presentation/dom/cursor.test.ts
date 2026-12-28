@@ -83,6 +83,7 @@ describe("the cursor over the page", () => {
     vi.spyOn(root, "clientHeight", "get").mockReturnValue(HIGH);
     // jsdom has no popovers.
     HTMLElement.prototype.showPopover = vi.fn();
+    HTMLElement.prototype.hidePopover = vi.fn();
     over = "--cursor";
     vi.stubGlobal("getComputedStyle", () => ({ cursor: over.startsWith("--") ? asked(over) : over }));
     document.body.replaceChildren();
@@ -92,6 +93,7 @@ describe("the cursor over the page", () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
+    delete (HTMLElement.prototype as Partial<HTMLElement>).hidePopover;
   });
 
   it("is the browser's to show, in all its looks, with the system's where it can't", () => {
@@ -123,6 +125,16 @@ describe("the cursor over the page", () => {
   it("is drawn on the page from where any of its looks would stick out of the window", () => {
     move(WIDE - 25, 300);
     expect(drawn()?.style.backgroundImage).toBe('url("/plain.png")');
+  });
+
+  it("stays over what opens over the page meanwhile, such as a tooltip", () => {
+    const opens = (what: Element) => what.dispatchEvent(Object.assign(new Event("toggle"), { newState: "open" }));
+    const tooltip = document.body.appendChild(document.createElement("div"));
+    move(WIDE - 10, 300);
+    const shows = vi.fn();
+    HTMLElement.prototype.showPopover = shows;
+    opens(tooltip);
+    expect(shows.mock.contexts).toContain(drawn());
   });
 
   it("leaves a field to type in there the browser's own sign", () => {

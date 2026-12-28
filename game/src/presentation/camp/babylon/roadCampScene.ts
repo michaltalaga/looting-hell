@@ -23,6 +23,7 @@ import { Following } from "./view/following";
 import { NailedMissions } from "./view/nailedMissions";
 import { Pickables } from "./view/pickables";
 import { partOf } from "./view/pictureParts";
+import { RelicButtons } from "./view/relicButtons";
 import { Steering } from "./view/steering";
 
 /** Makes the engine that draws on the canvas: WebGL in the browser. */
@@ -74,6 +75,7 @@ class RoadCampScene implements CampScene {
   private readonly resize = new ResizeObserver(() => this.fit());
   private readonly pickables: Pickables;
   private readonly buttons: CampButtons;
+  private readonly relicButtons: RelicButtons;
   private readonly steering: Steering;
   private readonly following = new Following();
   private readonly missions: NailedMissions;
@@ -119,12 +121,17 @@ class RoadCampScene implements CampScene {
     const stage = () => this.stage;
     this.overlay = new Overlay(layer);
     this.pickables = new Pickables(this.overlay, {
-      pick,
+      pick: (target) => {
+        pick(target);
+        if (target.kind === "building") this.visit(target.id);
+      },
       selected: () => this.model?.selected ?? null,
+      isVisited: (target) => this.stage?.isVisited(target) ?? false,
       ring: (picked) => this.stage?.ring(picked),
       // Whoever is pointed at may hold themselves otherwise than when they were covered last.
       pointedElsewhere: moved,
     });
+    this.relicButtons = new RelicButtons(this.overlay, this.pickables);
     this.buttons = new CampButtons(look, this.overlay, this.pickables, {
       toCemetery: () => {
         this.leaveOff();
@@ -165,6 +172,7 @@ class RoadCampScene implements CampScene {
     this.buttons.show(model, stage, graves);
     if (stage.sheets) this.missions.show(this.stageKey, model.missions);
     this.pickables.mark();
+    if (model.selected === null) stage.onlooker.leave();
     this.following.belong(stage, model.selected, new Map([...bound, ...graves.map(({ id, ground }) => [id, ground] as const)]), [...stage.places, ...graves]);
     this.stale = true;
     this.sayState();
@@ -239,6 +247,7 @@ class RoadCampScene implements CampScene {
     // Whoever isn't drawn yet can't be covered before they are.
     this.stale = stage.band.loading;
     this.buttons.hangPlates(stage);
+    this.relicButtons.show(stage);
     this.pickables.cover(stage);
     this.overlay.arrange(stage.camera.camera, this.element.clientWidth, this.element.clientHeight);
   }
@@ -248,6 +257,12 @@ class RoadCampScene implements CampScene {
     if (this.element.clientWidth === 0) return;
     this.engine.resize();
     this.stale = true;
+  }
+
+  /** Has the viewer come up to a building, now that its card is laid out beside it. */
+  private visit(id: string): void {
+    this.leaveOff();
+    this.stage?.onlooker.visit(id);
   }
 
   /** The player goes elsewhere: the viewer neither goes with anybody any more nor up to anything. */

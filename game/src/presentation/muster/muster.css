@@ -166,18 +166,15 @@
   bottom: calc(100% + 6px);
   left: max(-14px, calc(50% + var(--beside-sheet)));
   display: none;
-  justify-items: start;
-  gap: 4px;
   width: 224px;
-  padding: 10px 14px 11px;
-  border: 1px solid #6b5230;
-  border-radius: 4px;
-  background: rgb(15 10 8 / 0.93);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.6);
-  color: var(--text);
   line-height: 1.2;
   text-align: left;
-  pointer-events: none;
+}
+.muster-tip .tip-words {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 10px 14px 11px;
 }
 .leftward .muster-tip {
   right: -14px;

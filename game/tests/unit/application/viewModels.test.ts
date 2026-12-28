@@ -13,6 +13,7 @@ import { strategicViewModel } from "../../../src/application/view/strategicViewM
 import type { CampScreenModel } from "../../../src/application/view/viewModel";
 import { describeRefusal, money, plural, signed } from "../../../src/application/view/words";
 import { raidsOf } from "../../../src/domain/model/hell";
+import type { HellLevel } from "../../../src/domain/model/hell";
 import type { Refusal } from "../../../src/domain/model/refusal";
 import type { AftermathRecord } from "../../../src/domain/model/aftermath";
 import { DIVINE } from "../../../src/themes/divine/divineTheme";
@@ -261,11 +262,23 @@ describe("camp screen", () => {
   it("says which relics lie in the building that keeps them, in the order they came in, once it is built", () => {
     const stash = [{ lootId: "feather-of-gabriel", amount: 1 }, { lootId: "toe-of-st-servatius", amount: 2 }];
     const pious = { ...camp, warband: { ...camp.warband, stash } };
-    const relicsIn = (state: typeof camp, id = "reliquary") => card(campModel(state, ctx), id).relics;
+    const relicsIn = (state: typeof camp, id = "reliquary") => card(campModel(state, ctx), id).relics.map(({ lootId }) => lootId);
     expect(relicsIn(withLevels(pious, { reliquary: 1 }))).toEqual(["feather-of-gabriel", "toe-of-st-servatius", "toe-of-st-servatius"]);
     expect(relicsIn(withLevels(camp, { reliquary: 1 }))).toEqual([]);
     expect(relicsIn(pious), "it isn't built").toEqual([]);
     expect(relicsIn(withLevels(pious, { reliquary: 1, "gaping-jaw": 1 }), "gaping-jaw"), "it keeps none").toEqual([]);
+  });
+
+  it("says of each relic kept what it opens, as far as the band knows, and nothing of a level it hasn't found the way to", () => {
+    const [dis, river] = LOOTING_HELL.hell!.slice(1) as [HellLevel, HellLevel];
+    const keeping = (lootId: string, waysOpened: readonly string[] = []) => ({ ...camp, warband: { ...camp.warband, stash: [{ lootId, amount: 1 }], waysOpened } });
+    const opens = (state: typeof camp) => card(campModel(withLevels(state, { reliquary: 1 }), ctx), "reliquary").relics.map((relic) => relic.opens)[0]!;
+    const [toe, arm] = [dis, river].map(({ barrier }) => barrier!.lootId) as [string, string];
+    const told = [opens(keeping(toe)), opens(keeping(arm)), opens(keeping(toe, [dis.id])), opens(keeping(arm, [dis.id]))];
+    expect(new Set(told.slice(0, 3)).size, "one that fits, one nobody knows, and one that has been used").toBe(3);
+    expect(told[3], "the way that it opens is the next one now").toBe(told[0]);
+    expect(told[2]).toContain(dis.name);
+    for (const words of [told[0], told[1], told[3]]) for (const { name } of [dis, river]) expect(words).not.toContain(name);
   });
 
   it("offers to have a building gone only to whoever may, and only one that is built", () => {
