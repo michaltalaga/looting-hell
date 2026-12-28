@@ -4,7 +4,7 @@ import "./choiceTray.css";
 /** What a tray's button says: what is chosen here, and what a click does. */
 export interface TrayWords {
   readonly label: string;
-  readonly title: string;
+  readonly tip: string;
   /** The tray's name for screen readers. */
   readonly trayLabel: string;
 }
@@ -46,10 +46,10 @@ export class ChoiceTray {
   }
 
   private draw(): void {
-    const { label, title, trayLabel } = this.words;
+    const { label, tip, trayLabel } = this.words;
     const toggle = button(
       "other",
-      { className: "tray-button", attrs: { "aria-expanded": String(this.open), title }, onClick: () => this.setOpen(!this.open) },
+      { className: "tray-button", attrs: { "aria-expanded": String(this.open) }, tip, onClick: () => this.setOpen(!this.open) },
       el("span", { className: "tray-label" }, label),
       el("span", { className: "tray-name" }, this.chosenName),
     );

@@ -97,7 +97,7 @@ export class BattleViewport<Stage extends BoardStage> {
     this.canvas = el("canvas", { className: "battle-canvas", attrs: { "data-testid": "battlefield", tabindex: "0" } });
     this.tags = el("div", { className: "battle-tags" }, this.marks, this.names, this.signs);
     this.light = el("div", { className: "coverings", attrs: { "aria-hidden": "true" } }, this.lit);
-    this.frameRate = el("div", { className: "frame-rate", attrs: { "data-testid": "frame-rate", title: "Frame rate" } });
+    this.frameRate = el("div", { className: "frame-rate", attrs: { "data-testid": "frame-rate" }, tip: "Frame rate" });
     this.engine = makeEngine(this.canvas);
     this.shown = makeStage(this.engine);
     const View = this.canvas.ownerDocument.defaultView ?? window;

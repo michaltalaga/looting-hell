@@ -48,7 +48,7 @@ export function fighterRows(kind: PriceKind, warband: WarbandType, studies: read
       const fair = study && kind.fair(study);
       return h(
         "div",
-        { className: now === price.now ? "fighter-row" : "fighter-row tried", attrs: { "data-fighter": name, title: study ? told(study, kind) : "" } },
+        { className: now === price.now ? "fighter-row" : "fighter-row tried", attrs: { "data-fighter": name }, tip: study ? told(study, kind) : "" },
         h("span", { className: "name" }, name),
         input,
         h("div", { className: "track" }, ...marks.map((gold) => h("i", { className: "grid", attrs: at(gold) })), fair && h("i", { className: "fair", attrs: { style: `left: ${share(fair.low)}; right: calc(100% - ${share(fair.high)})` } }), h("i", { className: "price", attrs: at(now) })),
