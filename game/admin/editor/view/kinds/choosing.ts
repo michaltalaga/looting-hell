@@ -1,3 +1,4 @@
+import { setTip } from "../../../../src/presentation/dom/tooltip/tip.ts";
 import { asArray, idOf, isJsonObject, textOf } from "../../json.ts";
 import type { Path } from "../../paths.ts";
 import { placeToHash } from "../../places.ts";
@@ -68,7 +69,7 @@ function openedRef(field: RefField, target: EditTarget, path: Path): HTMLElement
     const id = textOf(valueAt(target, path));
     link.hidden = id === "";
     link.href = placeToHash({ kind: "record", collection: field.collection, id });
-    link.title = `Opens ${refChoices(field, target, id).find((choice) => choice.id === id)?.label ?? id}`;
+    setTip(link, `Opens ${refChoices(field, target, id).find((choice) => choice.id === id)?.label ?? id}`);
   };
   follow();
   const input = refSelect(field, target, path);

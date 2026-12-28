@@ -11,7 +11,7 @@ export interface PlaceChoice {
 
 /** A button that names the place fought in and opens a tray of the others: cards that each lead to a new battle there. */
 export function placePicker(places: readonly PlaceChoice[], chosen: string, addressOf: (id: string) => string): HTMLElement {
-  const tray = new ChoiceTray({ label: "Place", title: "Fight somewhere else", trayLabel: "Places" }, "place-picker");
+  const tray = new ChoiceTray({ label: "Place", tip: "Fight somewhere else", trayLabel: "Places" }, "place-picker");
   const cards = places.map(({ id, name, picture }) =>
     el(
       "a",

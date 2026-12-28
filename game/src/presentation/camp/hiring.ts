@@ -58,7 +58,7 @@ export class Hiring {
       this.lookedAt = hire;
       focusOn(this.redraw(), BACK);
     };
-    return picturedCard(setting, fighter, { className: enabled ? "recruit" : "recruit out-of-reach", attrs: { "data-recruit": id, "data-focus": focusKey(intent), ...(reason && !enabled ? { title: reason } : {}) }, onClick: look }, el("span", { className: "recruit-price" }, ...withGold(price)));
+    return picturedCard(setting, fighter, { className: enabled ? "recruit" : "recruit out-of-reach", attrs: { "data-recruit": id, "data-focus": focusKey(intent) }, ...(reason && !enabled ? { tip: reason } : {}), onClick: look }, el("span", { className: "recruit-price" }, ...withGold(price)));
   }
 
   private oneOf({ fighter }: HireModel, setting: CampSetting, emit: Emit): HTMLElement {

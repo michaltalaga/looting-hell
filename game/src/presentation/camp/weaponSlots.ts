@@ -14,7 +14,7 @@ export function weaponSlots(weapons: readonly WeaponModel[], { look, pictures }:
     ...weapons.map(({ equipmentId, name, stats }) =>
       scrap(
         "li",
-        { className: "weapon-slot", attrs: { "data-weapon": equipmentId, title: name, "aria-label": name } },
+        { className: "weapon-slot", attrs: { "data-weapon": equipmentId, "aria-label": name }, tip: name },
         pictureSlot("weapon-picture", (room) => pictures.weapon(look, equipmentId, room), () => el("span", {})),
         statRow(stats),
       )

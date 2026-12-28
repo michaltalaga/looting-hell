@@ -130,7 +130,7 @@ export class GridBoard implements MakingPart {
       const viewed = this.viewedCell([grid], row);
       const isViewed = viewed?.column === column;
       const inRow = () => void this.open(grid, row, column, true);
-      const showing = grid.cellModels ? { title: "Shows it in 3D", run: () => this.showModel(grid, row, column) } : { title: "Shows the pictures of each step", run: inRow };
+      const showing = grid.cellModels ? { tip: "Shows it in 3D", run: () => this.showModel(grid, row, column) } : { tip: "Shows the pictures of each step", run: inRow };
       return { words: JSON.stringify([cell ?? null, isViewed]), nodes: cell ? itemCell(cell, label, name, act, pictured ? { ...showing, isViewed } : null, inRow) : [] };
     });
     return area;

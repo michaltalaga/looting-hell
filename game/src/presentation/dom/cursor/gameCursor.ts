@@ -35,6 +35,7 @@ export class GameCursor {
     // Heard before anything on the page, which may keep the mouse to itself.
     page.addEventListener("pointermove", (event) => this.follow(event), { capture: true });
     page.documentElement.addEventListener("pointerleave", () => this.leaveEdge());
+    page.addEventListener("toggle", (event) => this.stayOnTop(event), { capture: true });
   }
 
   wear(looks: CursorLooks): void {
@@ -53,6 +54,13 @@ export class GameCursor {
     // Over whatever else lies over the page, a dialog too.
     this.drawn.showPopover();
     this.drawOn();
+  }
+
+  /** What opens over the page now, such as a tooltip, lies over what opened before it, the cursor among it: so that opens anew. */
+  private stayOnTop({ target, newState }: ToggleEvent): void {
+    if (!this.atEdge || target === this.drawn || newState !== "open") return;
+    this.drawn.hidePopover();
+    this.drawn.showPopover();
   }
 
   /** Draws it frame by frame for as long as it is at the edge: what the mouse is over may turn into something else while it rests, as a board that moves under it does. */
