@@ -754,6 +754,13 @@ test.describe("on a phone", () => {
     await expect(chips(page, "acting")).toHaveCount(1);
     await expect.poll(() => clashes(page)).toEqual([]);
 
+    // Whoever of the enemies is pointed at stays where they are, though what is said over them takes more or less room then.
+    const enemy = page.locator(".enemies .tactics-chip").first();
+    const before = await enemy.boundingBox();
+    await enemy.hover();
+    await expect(page.getByTestId("enemies")).not.toContainText("in sight");
+    expect(await enemy.boundingBox()).toEqual(before);
+
     await page.setViewportSize(PHONE_ON_ITS_SIDE);
     await expect.poll(() => clashes(page)).toEqual([]);
     await expect(page).toHaveScreenshot("trial-phone-on-its-side.png", FIGHT_LAYOUT_ONLY);
