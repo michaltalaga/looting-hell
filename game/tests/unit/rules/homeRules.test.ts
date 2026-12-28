@@ -4,8 +4,11 @@ import { homeForWarband } from "../../../src/domain/model/home";
 import { DataDrivenHomeRules } from "../../../src/rules/home/dataDrivenHomeRules";
 import { HELLMOUTH_CAMP } from "../../../src/themes/lootingHell/home";
 import { DIVINE } from "../../../src/themes/divine/divineTheme";
+import { needing } from "../support/fixtures";
 
 const camp = new DataDrivenHomeRules(HELLMOUTH_CAMP);
+/** The camp, but that its Reliquary needs the forge. */
+const strict = new DataDrivenHomeRules(needing("reliquary", { improvementId: "cauldron-forge", level: 2 }).home);
 const empty = { levels: {} };
 
 describe("data-driven home rules", () => {
@@ -43,11 +46,11 @@ describe("data-driven home rules", () => {
   });
 
   it("enforces prerequisites", () => {
-    expect(camp.check({ levels: { "cauldron-forge": 1 } }, "reliquary").refusals).toEqual([
+    expect(strict.check({ levels: { "cauldron-forge": 1 } }, "reliquary").refusals).toEqual([
       { code: "prerequisite", improvementId: "cauldron-forge", level: 2 },
     ]);
-    expect(camp.check({ levels: { "cauldron-forge": 2 } }, "reliquary").refusals).toEqual([]);
-    expect(() => camp.raise(empty, "reliquary")).toThrow(/prerequisite/);
+    expect(strict.check({ levels: { "cauldron-forge": 2 } }, "reliquary").refusals).toEqual([]);
+    expect(() => strict.raise(empty, "reliquary")).toThrow(/prerequisite/);
   });
 
   it("enforces exclusive groups", () => {
@@ -105,12 +108,12 @@ describe("data-driven home rules", () => {
 
   it("makes an improvement dormant when it loses a prerequisite: no effects, no upkeep", () => {
     const home = { levels: { "cauldron-forge": 1, reliquary: 1 } };
-    expect(camp.isDormant(home, "reliquary")).toBe(true);
-    expect(camp.isDormant(home, "cauldron-forge")).toBe(false);
-    expect(camp.isDormant(empty, "reliquary")).toBe(false);
-    expect(camp.isDormant(home, "moat")).toBe(false);
-    expect(camp.improvementUpkeep(home, "reliquary")).toBe(0);
-    expect(camp.activeEffects(home).map((e) => e.improvementId)).toEqual(["cauldron-forge"]);
+    expect(strict.isDormant(home, "reliquary")).toBe(true);
+    expect(strict.isDormant(home, "cauldron-forge")).toBe(false);
+    expect(strict.isDormant(empty, "reliquary")).toBe(false);
+    expect(strict.isDormant(home, "moat")).toBe(false);
+    expect(strict.improvementUpkeep(home, "reliquary")).toBe(0);
+    expect(strict.activeEffects(home).map((e) => e.improvementId)).toEqual(["cauldron-forge"]);
   });
 
   it("builds a level that takes missions: the level below works, nothing more is raised, and each mission brings it nearer", () => {

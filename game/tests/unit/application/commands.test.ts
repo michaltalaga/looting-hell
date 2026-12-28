@@ -13,7 +13,7 @@ import { READY_BAND } from "../../../src/rules/starts/bandStarts";
 import { DIVINE } from "../../../src/themes/divine/divineTheme";
 import { LANDSKNECHTS } from "../../../src/themes/lootingHell/landsknechts";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
-import { ScriptedRandom, attempt, context, d100, fighterNamed, firstMission, inPhase, mustered, newCampaign, refusalOf, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
+import { ScriptedRandom, attempt, context, d100, fighterNamed, firstMission, inPhase, mustered, needing, newCampaign, refusalOf, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
 
 const ctx = context();
 const camp = newCampaign(ctx);
@@ -138,7 +138,8 @@ describe("raise", () => {
 
   it("refuses the wrong phase, the home's own refusals and short funds", () => {
     expect(refusalOf(attempt(inPhase(camp, "aftermath"), { type: "raise", improvementId: "gaping-jaw" }, ctx)).code).toBe("wrongPhase");
-    expect(refusalOf(attempt(camp, { type: "raise", improvementId: "reliquary" }, ctx)).code).toBe("prerequisite");
+    const strict = context(needing("reliquary", { improvementId: "cauldron-forge", level: 2 }));
+    expect(refusalOf(attempt(camp, { type: "raise", improvementId: "reliquary" }, strict)).code).toBe("prerequisite");
     expect(refusalOf(attempt(withLevels(camp, { "bell-of-alarms": 2 }), { type: "raise", improvementId: "bell-of-alarms" }, ctx)).code).toBe("maxLevel");
     expect(refusalOf(attempt(withFunds(camp, 0), { type: "raise", improvementId: "gaping-jaw" }, ctx)).code).toBe("insufficientFunds");
     expect(refusalOf(attempt(owing(camp, 7), { type: "raise", improvementId: "gaping-jaw" }, ctx))).toEqual({ code: "wagesOwed", amount: 7 });

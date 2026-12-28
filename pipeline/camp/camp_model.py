@@ -1,4 +1,4 @@
-"""A model of the camp's as it was written, and which of its corners are of which of the parts it was made from: what `raising.py` and `wind.py` tell the game about it goes by that."""
+"""A model of the camp's as it was written, and which of its corners are of which of the parts it was made from: what `raising.py`, `wind.py` and `stands.py` tell the game about it goes by that."""
 from collections.abc import Sequence
 from pathlib import Path
 

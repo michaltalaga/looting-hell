@@ -87,6 +87,18 @@ class Prop:
     """Whether its parts are also seen one without another: none of them then hides or shades anything of the others."""
     keeps_middle: bool = False
     """Whether it stands about the middle it was made round, rather than about that of all it covers."""
+    places: tuple["Stand", ...] = field(default_factory=tuple)
+    """Where the game may stand things in it, such as relics, in the order they are filled."""
+
+
+@dataclass(frozen=True)
+class Stand:
+    """Room for a thing in a prop: the middle of the floor it stands on, and how wide, tall and deep it may be, in metres."""
+
+    at: Vector
+    wide: float
+    tall: float
+    deep: float
 
 
 @dataclass(frozen=True)

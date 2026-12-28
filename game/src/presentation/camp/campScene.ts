@@ -29,6 +29,8 @@ export interface SceneBuilding {
   readonly raised: number;
   /** Its level in words, such as "Not built" or "Level 1 of 3". */
   readonly levelLabel: string;
+  /** The relics that lie in it, by loot id, in the order they came in. */
+  readonly relics: readonly string[];
 }
 
 /** A fighter of the band, as a scene shows them. */

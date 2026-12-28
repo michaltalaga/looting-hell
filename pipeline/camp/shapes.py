@@ -1,6 +1,7 @@
 """Every model of the camp, by its file's name. A building's has its level at its end."""
 from collections.abc import Callable
 
+import altarpiece
 import anvil_work
 import bridge
 import cemetery
@@ -31,8 +32,8 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "cauldron-forge-3": forge.forge_3,
     "fences-stall-1": loot.fence_1,
     "fences-stall-2": loot.fence_2,
-    "reliquary-1": loot.reliquary_1,
-    "reliquary-2": loot.reliquary_2,
+    "reliquary-1": altarpiece.reliquary_1,
+    "reliquary-2": altarpiece.reliquary_2,
     "sutlers-wagon-1": soldiers.sutler_1,
     "sutlers-wagon-2": soldiers.sutler_2,
     "tent-lines-1": soldiers.tents_1,

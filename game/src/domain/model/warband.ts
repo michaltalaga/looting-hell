@@ -111,6 +111,11 @@ export function keeps({ stash }: Pick<Warband, "stash">, lootId: string): boolea
   return stash.some((item) => item.lootId === lootId && item.amount > 0);
 }
 
+/** The relics a band keeps, one by one, in the order they came in. */
+export function relicsOf({ stash }: Pick<Warband, "stash">): readonly string[] {
+  return stash.flatMap(({ lootId, amount }) => Array.from({ length: amount }, () => lootId));
+}
+
 /** The band with so many more of something that it keeps. */
 export function stashed(warband: Warband, { lootId, amount }: StashedItem): Warband {
   const had = warband.stash.find((item) => item.lootId === lootId);
