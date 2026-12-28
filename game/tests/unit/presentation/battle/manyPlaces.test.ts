@@ -1,6 +1,7 @@
 import type { Mesh } from "@babylonjs/core";
 import { AssetContainer, CreateBox, Matrix, NullEngine, Scene, TransformNode } from "@babylonjs/core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { InstanceBatch } from "../../../../src/presentation/battle/babylon/instanceBatch";
 import { heldModelOf } from "../../../../src/presentation/battle/babylon/heldModel";
 import { drawAtAll, modelAtAll } from "../../../../src/presentation/battle/babylon/manyPlaces";
 
@@ -29,5 +30,32 @@ describe("one model standing on the board and held by somebody", () => {
     expect(lying.geometry).not.toBe(held.geometry);
     expect(placesOf(lying)).toEqual([[3, 0, 5]]);
     expect(placesOf(held)).toEqual([[1, 1, 1], [2, 1, 1]]);
+  });
+
+  /** Where the graphics card draws a mesh's copies, by the last it was given: Babylon's own list of them is right even where that isn't. */
+  const drawnAt = (mesh: Mesh, many: number, given: ReadonlyMap<unknown, Float32Array>) => {
+    const places = mesh.getVertexBuffer("world3")!;
+    const [data, stride, offset] = [given.get(places.getBuffer())!, places.byteStride / 4, places.byteOffset / 4];
+    return Array.from({ length: many }, (_, index) => [...data.slice(index * stride + offset, index * stride + offset + 3)]);
+  };
+
+  it.each(["held first", "laid down first"])("is drawn in every place by whoever draws it there, %s", (order) => {
+    const given = new Map<unknown, Float32Array>();
+    vi.spyOn(engine, "updateDynamicVertexBuffer").mockImplementation((buffer, data) => void given.set(buffer, Float32Array.from(data as Float32Array)));
+    const batchOf = (at: readonly Matrix[]) => {
+      const batch = new InstanceBatch(heldModelOf(model, () => {}).meshes[0]!.mesh, { colours: false, settings: false });
+      return () => {
+        batch.begin();
+        for (const place of at) batch.add(place);
+        batch.finish();
+        return batch.mesh;
+      };
+    };
+    const both = [batchOf([Matrix.Translation(1, 1, 1), Matrix.Translation(2, 1, 1)]), batchOf([Matrix.Translation(3, 0, 5)])];
+    // Each is filled anew at every frame, in whichever order.
+    const drawn = (order === "held first" ? both : both.toReversed()).map((fill) => fill());
+    const [held, lying] = (order === "held first" ? drawn : drawn.toReversed()) as [Mesh, Mesh];
+    expect(drawnAt(held, 2, given)).toEqual([[1, 1, 1], [2, 1, 1]]);
+    expect(drawnAt(lying, 1, given)).toEqual([[3, 0, 5]]);
   });
 });

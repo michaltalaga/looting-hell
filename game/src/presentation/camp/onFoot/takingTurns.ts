@@ -76,11 +76,6 @@ export class Turns {
     return taken;
   }
 
-  /** When they could set off, no sooner than `from`, if it were their turn next. */
-  wouldSetOff(from: number, trip: Trip): number {
-    return from + this.firstClear(from, trip, trackOf(trip)).waits + (trip.rises ?? 0);
-  }
-
   /** How long they wait until their way is clear, and their turn then; null if it never is, however long they wait. */
   private firstClear(from: number, trip: Trip, way: Takes): { readonly waits: number; readonly turn: Turn | null } {
     let waits = 0;

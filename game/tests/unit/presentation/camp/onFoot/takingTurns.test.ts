@@ -18,17 +18,6 @@ describe("taking turns on the way", () => {
     expect(second).toBeLessThan(0.5);
   });
 
-  it("says when somebody could set off without giving them their turn, so that who goes next can be chosen", () => {
-    const turns = new Turns();
-    const across = goes("across", [-3, 3], [3, 3]);
-    turns.after(0, { ...goes("a", [0, 0], [0, 6]), stays: 5 });
-    const later = turns.wouldSetOff(0, across);
-    expect(later).toBeGreaterThan(0);
-    expect(turns.wouldSetOff(0, goes("b", [6, 0], [6, 6]))).toBe(0);
-    expect(turns.wouldSetOff(0, across)).toBe(later);
-    expect(turns.after(0, across).setsOff).toBeGreaterThanOrEqual(later);
-  });
-
   it("has nobody set off in step with somebody already on their way, but whoever is alone at once", () => {
     const [first, second] = [stepping(goes("a", [0, 0], [0, 8])), stepping(goes("b", [3, 0], [3, 8]))];
     // By then the first one's round begins anew, just as the second one's would.

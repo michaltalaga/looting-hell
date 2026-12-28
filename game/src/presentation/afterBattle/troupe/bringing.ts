@@ -1,4 +1,3 @@
-import type { Footing } from "../../battle/babylon/footwork";
 import type { Room } from "../../battle/room/room";
 import { turning } from "../../battle/room/room";
 import type { Act } from "../../camp/onFoot/performer";
@@ -8,7 +7,7 @@ import { posesIn, TURNS } from "../../camp/onFoot/rooms";
 import type { Trip } from "../../camp/onFoot/takingTurns";
 import { APART, Turns } from "../../camp/onFoot/takingTurns";
 import { isSamePlace } from "../../camp/onFoot/samePlace";
-import { endOf, standing, stays, walks } from "../../camp/onFoot/walking";
+import { endOf, walks } from "../../camp/onFoot/walking";
 import type { Standing } from "../../camp/road/ground";
 import { ARMS_OPEN, emptiesPockets, HAND_OPENS, LASTS, throwsDown } from "./acts";
 import type { Field } from "./field";
@@ -24,8 +23,6 @@ export interface Thrown extends Throw {
 
 /** From this many on who go there, they are many. */
 const QUEUE = 6;
-/** Whoever stands by the pile is reckoned with for so long, in seconds: until all have thrown down what they have. */
-const UNTIL_ALL_HAVE = 60;
 /** The ways one may stand from the pile to throw something onto it, in degrees: behind it and at its ends, as the viewer looks at it from its front. */
 const ROUND_PILE = [180, 160, 200, 140, 220, 120, 240, 100, 260, 80, 280] as const;
 /** Whoever turns on the spot sways so far out of it, in metres. */
@@ -34,21 +31,15 @@ const SOMEWHERE: Standing = { x: 0, z: 0, turn: 0 };
 /** What somebody shows as they empty their pockets, and as they throw something down. */
 const THROWS = { pockets: posesIn(emptiesPockets(SOMEWHERE)), arms: posesIn(throwsDown(SOMEWHERE)) } as const;
 
-/** How somebody goes to the pile and back again, and what they throw down there. */
+/** Somebody's way, no sooner than `from`: what they do on it from its beginning to its end, how it is reckoned with by others, and what they throw down, so long after they set off, in seconds. */
 interface Goes {
-  readonly id: string;
-  readonly there: Act;
-  readonly throws: ReturnType<typeof throwsAll>;
-  readonly back: readonly Footing[];
+  readonly from: number;
+  readonly acts: readonly Act[];
   readonly trip: Trip;
+  readonly throws: ThrownAfter;
 }
 
-/** Somebody who is to go to their place, once they are done where they are and no sooner than this. */
-interface Leaves {
-  readonly id: string;
-  readonly steps: readonly Footing[];
-  readonly from: number;
-}
+type ThrownAfter = readonly { readonly find: number; readonly fromArms: boolean; readonly after: number }[];
 
 /** What the band carried out: whoever has something on them throws it onto a pile, one after another, and all go to their places. */
 export class Bringing {
@@ -75,55 +66,33 @@ export class Bringing {
   }
 
   /**
-   * They walk to the pile together, as many as have room there, and throw down what they have; then they go to their places
-   * as the next ones come. Whoever was somewhere else goes to their place too, once done there. Says when each thing is let go of.
+   * They walk to the pile, as many together as have room there, throw down what they have, and go to their places at once, so that
+   * nobody waits for longer than somebody before them takes for that. Whoever was somewhere else goes to their place too, once done
+   * there. Says when each thing is let go of.
    */
   bring(now: number): readonly Thrown[] {
     const turns = new Turns();
-    const goes = this.toThePile(now);
-    const away = this.away(now).map((id) => ({ id, steps: this.stepsHome(id, now), from: now }));
-    let from = now;
-    const thrown = goes.flatMap((wave, index) => {
-      const come = wave.map((one, turn) => this.comes(one, turns, Math.max(from + turn * APART, this.readyAt(one.id, now))));
-      from = Math.max(...come.map(({ over }) => over));
-      this.allLeave([...(index === 0 ? away : []), ...wave.map(({ id, back }) => ({ id, steps: back, from }))], turns);
-      return come.flatMap((each) => each.thrown);
-    });
-    if (goes.length === 0) this.allLeave(away, turns);
-    return thrown.toSorted((one, other) => one.at - other.at);
+    const goes = [...this.away(now).map((id) => this.goesHome(id, now)), ...this.toThePile(now)];
+    // Those who can go first are sent first, as their turns are reckoned from then on.
+    const inTurn = goes.map((one, turn) => ({ ...one, from: Math.max(now + turn * APART, one.from) })).toSorted((one, other) => one.from - other.from);
+    return inTurn.flatMap(({ from, acts, trip, throws }) => {
+      const { setsOff } = turns.after(from, trip);
+      this.field.performerOf(trip.id).thereafter(setsOff, ...acts);
+      return throws.map(({ after, ...what }) => ({ ...what, by: trip.id, at: setsOff + after }));
+    }).toSorted((one, other) => one.at - other.at);
   }
 
-  /** Somebody walks to the pile when it is their turn, throws down what they have, and stays there. */
-  private comes({ id, there, throws, trip }: Goes, turns: Turns, from: number): { readonly thrown: readonly Thrown[]; readonly over: number } {
-    const start = turns.after(from, trip).setsOff;
-    const over = this.field.performerOf(id).thereafter(start, there, ...throws.acts, stays(standing(there.at(there.lasts)), 0));
-    return { over, thrown: throws.opens.map(({ after, ...what }) => ({ ...what, by: id, at: start + there.lasts + after })) };
-  }
-
-  /** All of these go to their places, always the one next who can go the soonest: some stand in the way of others until they go themselves. */
-  private allLeave(leaving: readonly Leaves[], turns: Turns): void {
-    const left = new Set(leaving);
-    for (let turn = 0;; turn += 1) {
-      const [next] = [...left].map((one) => {
-        const [from, trip] = [this.readyAt(one.id, one.from + turn * APART), this.homeward(one)];
-        return { one, from, trip, setsOff: turns.wouldSetOff(from, trip) };
-      }).toSorted((one, other) => one.setsOff - other.setsOff);
-      if (!next) return;
-      left.delete(next.one);
-      const { id, steps } = next.one;
-      this.field.performerOf(id).thereafter(turns.after(next.from, next.trip).setsOff, walks(steps, this.field.gaitOf(id)));
-    }
-  }
-
-  private homeward({ id, steps }: Leaves): Trip {
-    const walking = this.field.rooms(id, this.field.walking(id));
-    return { id, there: steps, stays: 0, back: [], rooms: { walking, there: walking } };
+  private goesHome(id: string, now: number): Goes {
+    const { field } = this;
+    const steps = field.steps(id, this.from(id, now), field.homeOf(id), PACE.usual, now);
+    const walking = field.rooms(id, field.walking(id));
+    return { from: this.readyAt(id, now), acts: [walks(steps, field.gaitOf(id))], trip: { id, there: steps, stays: 0, back: [], rooms: { walking, there: walking } }, throws: [] };
   }
 
   /** How everybody goes there who has something to throw down, those together who have room there together. */
-  private toThePile(now: number): readonly (readonly Goes[])[] {
+  private toThePile(now: number): readonly Goes[] {
     const pace = this.who.length < QUEUE ? PACE.usual : PACE.queueing;
-    return this.places(now).map((wave) => wave.map((mine) => this.goes(mine, wave, pace, now)));
+    return this.places(now).flatMap((wave) => wave.map((mine) => this.goes(mine, wave, pace, now)));
   }
 
   private goes({ id, place }: PlaceTaken, wave: readonly PlaceTaken[], pace: number, now: number): Goes {
@@ -134,18 +103,15 @@ export class Bringing {
     const walking = field.rooms(id, field.walking(id));
     field.unburden(id);
     const there = walks(steps, gait);
-    const stood = there.at(there.lasts);
+    const { acts, throws } = throwsAll(this.loads.get(id) as Load, there.at(there.lasts));
+    const back = field.steps(id, endOf(steps, place), field.homeOf(id), pace, now, others);
+    const stays = acts.reduce((sum, { lasts }) => sum + lasts, 0);
     return {
-      id,
-      there,
-      throws: throwsAll(this.loads.get(id) as Load, stood),
-      back: field.steps(id, endOf(steps, place), field.homeOf(id), pace, now, others),
-      trip: { id, there: steps, stays: UNTIL_ALL_HAVE, back: [], rooms: { walking, there: this.roomAtPile(id) } },
+      from: this.readyAt(id, now),
+      acts: [there, ...acts, walks(back, field.gaitOf(id))],
+      trip: { id, there: steps, stays, back, rooms: { walking, there: this.roomAtPile(id) } },
+      throws: throws.map(({ after, ...what }) => ({ ...what, after: there.lasts + after })),
     };
-  }
-
-  private stepsHome(id: string, now: number): readonly Footing[] {
-    return this.field.steps(id, this.from(id, now), this.field.homeOf(id), PACE.usual, now);
   }
 
   /** Whoever has nothing to throw down and is neither in their place nor on their way there. */
@@ -177,13 +143,13 @@ export class Bringing {
 }
 
 /** All that somebody throws down who stands there: what is in their arms, then what is in their pockets, two things at a time; and how long after they begin each is let go of, in seconds. */
-function throwsAll({ inArms, pockets }: Load, at: Standing): { readonly acts: readonly Act[]; readonly opens: readonly { readonly find: number; readonly fromArms: boolean; readonly after: number }[] } {
+function throwsAll({ inArms, pockets }: Load, at: Standing): { readonly acts: readonly Act[]; readonly throws: ThrownAfter } {
   const first = inArms === null ? [] : [throwsDown(at)];
   const since = first.reduce((sum, { lasts }) => sum + lasts, 0);
   const rounds = Math.ceil(pockets.length / HAND_OPENS.length);
   return {
     acts: [...first, ...Array.from({ length: rounds }, () => emptiesPockets(at))],
-    opens: [
+    throws: [
       ...(inArms === null ? [] : [{ find: inArms, fromArms: true, after: ARMS_OPEN }]),
       ...pockets.map((find, index) => ({ find, fromArms: false, after: since + Math.floor(index / HAND_OPENS.length) * LASTS.emptyPocket + (HAND_OPENS[index % HAND_OPENS.length] as number) })),
     ],
