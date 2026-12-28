@@ -58,6 +58,15 @@ describe("the missions' sheets as pixel art", () => {
     expect(sizeNow(print)).toEqual([50, 30]);
   });
 
+  it("is as high as its picture where the sheet leaves that open, with no bare parchment over and under it", async () => {
+    const { paint } = recordingTools(recordingContext().context);
+    const picture = Object.assign(new Image(), { width: 760, height: 380 });
+    Object.defineProperties(picture, { naturalWidth: { value: 760 }, naturalHeight: { value: 380 } });
+    const print = new PixelSheets({ ...paint, loadImage: () => Promise.resolve(picture) }, PIXEL).print("vault.webp");
+    await settled();
+    expect(Number.parseFloat(print.style.aspectRatio)).toBe(2);
+  });
+
   it("paints a print once for each size it is seen in, however often its sheet is laid out", async () => {
     const { paint, made } = recordingTools(recordingContext().context);
     const sheets = new PixelSheets(paint, PIXEL);

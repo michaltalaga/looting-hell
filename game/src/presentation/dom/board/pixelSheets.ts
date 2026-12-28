@@ -87,7 +87,11 @@ export class PixelSheets implements SheetDrawing {
       const size = scale === null ? room : { wide: Math.max(1, Math.round(image.naturalWidth * scale)), high: Math.max(1, Math.round(image.naturalHeight * scale)) };
       context?.drawImage(this.paintedOnce(url, image, kind, size.wide, size.high), Math.round((room.wide - size.wide) / 2), Math.round((room.high - size.high) / 2));
     };
-    this.tools.loadImage(url).then((image) => new ResizeObserver(() => draw(image)).observe(canvas)).catch((error: unknown) => console.warn("A sheet couldn't be drawn in pixels", error));
+    this.tools.loadImage(url).then((image) => {
+      // As high as the print is, where the sheet leaves that open: a canvas that isn't drawn yet would be square.
+      if (kind === "print") canvas.style.aspectRatio = String(image.naturalWidth / image.naturalHeight);
+      new ResizeObserver(() => draw(image)).observe(canvas);
+    }).catch((error: unknown) => console.warn("A sheet couldn't be drawn in pixels", error));
     return canvas;
   }
 
