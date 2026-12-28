@@ -24,6 +24,7 @@ import folded_arms
 import graveside
 import greatsword
 import gun
+import loot
 import markers
 import one_hand
 import pole
@@ -37,6 +38,8 @@ from moves import write_clip
 WARDROBE = REPOSITORY / "game" / "public" / "models" / "wardrobe"
 CLIPS = "clips.glb"
 CAMP = REPOSITORY / "game" / "public" / "models" / "camp"
+ARMS_FULL = REPOSITORY / "game" / "public" / "models" / "moves"
+"""Where the moves are of whoever carries something in both arms through a battle, for a fighter to be lent once there is such a thing."""
 MOVES = one_hand.MOVES | gun.MOVES | bow.MOVES | crossbow.MOVES | pole.MOVES | greatsword.MOVES
 CAMP_MOVES = after_battle.MOVES | graveside.MOVES | bearers.MOVES | markers.MOVES | smithy.MOVES | chores.MOVES
 FOLD_ARMS = "fold-arms"
@@ -75,13 +78,25 @@ def with_camp_moves(library: Glb, camp: Glb) -> GlbWriter:
     body.learned[chores.KNEEL] = theirs.clip(chores.KNEEL)
     writer = GlbWriter()
     writer.json |= {key: value for key, value in camp.json.items() if key in ("scene", "scenes", "nodes")}
-    moves = CAMP_MOVES | climb.moves(body)
+    moves = CAMP_MOVES | climb.moves(body) | {name: move for name, move in loot.moves(body).items() if name in loot.AFTERWARDS}
     clips = [(clip["name"], theirs.clip(clip["name"])) for clip in camp.json["animations"] if clip["name"] not in (*moves, FOLD_ARMS)]
     times, pose = folded_arms.arms_folded(body)
     clips.append((FOLD_ARMS, pose.keys(times)))
     # The right hand goes on holding what it holds.
     clips += [(name, {key: keys for key, keys in made(body, name, move).items() if not key[0].endswith(RIGHT_FINGERS)}) for name, move in moves.items()]
     writer.json["animations"] = [write_clip(writer, name, keys, theirs.nodes, None, UNHURRIED if name in chores.MOVES else FRAMES_A_SECOND) for name, keys in clips]
+    return writer
+
+
+def with_arms_full(library: Glb, camp: Glb) -> GlbWriter:
+    """The moves of whoever has both arms round something, on the bones that the camp's clips name."""
+    body, theirs = Body(library), Body(camp)
+    writer = GlbWriter()
+    writer.json |= {key: value for key, value in camp.json.items() if key in ("scene", "scenes", "nodes")}
+    times, pose = jogged(body)
+    body.learned[JOG] = in_place(body) | pose.keys(times, (HIPS,))
+    clips = [(name, {key: keys for key, keys in made(body, name, move).items() if not key[0].endswith(RIGHT_FINGERS)}) for name, move in loot.moves(body).items() if name in loot.IN_BATTLE]
+    writer.json["animations"] = [write_clip(writer, name, keys, theirs.nodes, None, FRAMES_A_SECOND) for name, keys in clips]
     return writer
 
 
@@ -112,4 +127,7 @@ if __name__ == "__main__":
         camp = CAMP / f"clips-{build}.glb"
         if camp.exists():
             with_camp_moves(library, Glb(camp)).write(camp if given.to == WARDROBE else given.to / camp.name)
+            full = (ARMS_FULL if given.to == WARDROBE else given.to) / f"arms-full-{build}.glb"
+            full.parent.mkdir(parents=True, exist_ok=True)
+            with_arms_full(library, Glb(camp)).write(full)
         with_moves(library).write(path)
