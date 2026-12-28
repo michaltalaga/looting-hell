@@ -1,7 +1,7 @@
-import type { ActionModel, BadgeModel } from "../../application/view/viewModel";
 import type { Intent } from "../../application/view/intent";
+import type { ActionModel, BadgeModel } from "../../application/view/viewModel";
+import type { ButtonMeaning } from "../ui/piece";
 import { buttonClass } from "./button";
-import type { ButtonMeaning } from "./button";
 import { el } from "./el";
 import { withGold } from "./goldText";
 import { svgDrawing } from "./svgDrawing";

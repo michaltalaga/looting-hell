@@ -2,6 +2,14 @@ import { el } from "./elements";
 import { setTip } from "./tooltip/tip";
 import "./tray.css";
 
+/** How a tray is made, where it isn't as its name says. */
+export interface TrayMaking {
+  /** For a button that looks like another tray's. */
+  readonly toggleClass?: string | undefined;
+  /** Told as it is opened and as it is closed. */
+  readonly opened?: (isOpen: boolean) => void;
+}
+
 /**
  * A button that opens a tray of things laid over the screen, such as the ledger behind the gold. Its element is
  * kept between redraws, so the tray stays open while the player clicks through it; the button, Escape or a click
@@ -9,12 +17,14 @@ import "./tray.css";
  */
 export class Tray {
   readonly element: HTMLElement;
-  private readonly toggle: HTMLButtonElement;
-  private readonly tray: HTMLElement;
+  /** What opens it, and what then holds its contents. */
+  readonly toggle: HTMLButtonElement;
+  readonly tray: HTMLElement;
+  private readonly opened: ((isOpen: boolean) => void) | undefined;
   private open = false;
 
-  /** `toggleClass` is for a button that looks like another tray's. */
-  constructor(name: string, toggleClass = `${name}-toggle`) {
+  constructor(name: string, { toggleClass = `${name}-toggle`, opened }: TrayMaking = {}) {
+    this.opened = opened;
     this.toggle = el("button", { className: toggleClass, attrs: { type: "button", "aria-expanded": "false", "data-focus": `${name}-toggle` }, onClick: () => this.show(!this.open) });
     this.tray = el("div", { className: `card tray ${name}-tray`, attrs: { role: "group" } });
     this.tray.hidden = true;
@@ -34,7 +44,7 @@ export class Tray {
 
   /** Changes the button alone: what is in the tray stays as it is, such as a slider being dragged. */
   face(heading: string, face: readonly Node[]): void {
-    this.tray.setAttribute("aria-label", heading);
+    this.call(heading);
     this.toggle.replaceChildren(...face);
     const words = this.toggle.textContent?.trim() ?? "";
     // A face of icons alone goes by the heading; one that says it already needn't say it twice.
@@ -42,10 +52,20 @@ export class Tray {
     setTip(this.toggle, words === heading ? null : heading);
   }
 
+  call(heading: string): void {
+    this.toggle.title = heading;
+    this.tray.setAttribute("aria-label", heading);
+  }
+
   private fill(contents: readonly Node[]): void {
-    this.toggle.disabled = contents.length === 0;
     this.tray.replaceChildren(...contents);
-    if (this.toggle.disabled) this.show(false);
+    this.offer(contents.length > 0);
+  }
+
+  /** Whether there is anything to open. */
+  offer(isAnything: boolean): void {
+    this.toggle.disabled = !isAnything;
+    if (!isAnything) this.show(false);
   }
 
   close(): void {
@@ -55,10 +75,12 @@ export class Tray {
   private show(open: boolean): void {
     // What had the focus in the tray is about to be hidden.
     if (!open && this.tray.contains(this.tray.ownerDocument.activeElement)) this.toggle.focus();
+    const isAnother = open !== this.open;
     this.open = open;
     this.tray.hidden = !open;
     this.hearElsewhere(open);
     this.toggle.setAttribute("aria-expanded", String(open));
+    if (isAnother) this.opened?.(open);
   }
 
   /** Only an open tray listens to the whole page, so one that is thrown away leaves nothing behind there. */

@@ -3,12 +3,13 @@ import { describe, expect, it } from "vitest";
 import { campModel } from "../../../../src/application/presenters/campModel";
 import type { RosterRowModel } from "../../../../src/application/view/viewModel";
 import { fighterCard } from "../../../../src/presentation/camp/fighterCard";
+import { elementOf } from "../../../../src/presentation/dom/ui/pageSurface";
 import { context, newCampaign } from "../../support/fixtures";
 import { LOOK, PICTURES } from "./campFixtures";
 
 const ctx = context();
 const [leader] = campModel(newCampaign(ctx), ctx).roster as [RosterRowModel];
-const cardOf = (row: RosterRowModel) => fighterCard(row, { look: LOOK, pictures: PICTURES }, { actions: [] });
+const cardOf = (row: RosterRowModel) => elementOf(fighterCard(row, { look: LOOK, pictures: PICTURES }, { actions: [] }));
 const slotsOn = (card: HTMLElement) => [...card.querySelectorAll<HTMLElement>("[data-weapon]")];
 
 describe("a fighter's card", () => {

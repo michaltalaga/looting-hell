@@ -1,20 +1,30 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { SmallTalk } from "../../../../src/presentation/camp/smallTalk";
+import { PageSurface } from "../../../../src/presentation/dom/ui/pageSurface";
 
 const SMITH = { id: "smith", sayings: ["one", "two", "three"] };
 const PRIEST = { id: "priest", sayings: ["amen"] };
 
 describe("small talk with a villager", () => {
-  const card = (talk: SmallTalk, villager = SMITH) => {
-    const [words, foot] = talk.render(villager);
-    return { words: () => words?.textContent, goOn: () => foot?.querySelector("button")?.click() };
-  };
+  /** The villagers' card, shown anew as they go on. */
+  function talking(): { talk: SmallTalk; words: (villager?: typeof SMITH) => string | undefined; goOn: () => void } {
+    const card = document.createElement("div");
+    const surface = new PageSurface(card);
+    let shown = SMITH;
+    const draw = () => surface.show(...talk.pieces(shown));
+    const talk = new SmallTalk(draw);
+    const words = (villager = shown) => {
+      shown = villager;
+      draw();
+      return card.querySelector(".saying")?.textContent;
+    };
+    return { talk, words, goOn: () => card.querySelector("button")?.click() };
+  }
 
   it("goes on one thing after another, and then from the start", () => {
-    const talk = new SmallTalk();
+    const { talk, words, goOn } = talking();
     talk.comeUpTo("smith");
-    const { words, goOn } = card(talk);
     const heard = [words()];
     for (let more = 0; more < 3; more += 1) {
       goOn();
@@ -24,13 +34,13 @@ describe("small talk with a villager", () => {
   });
 
   it("says the same while the card is only drawn anew, and something new to whoever comes back", () => {
-    const talk = new SmallTalk();
+    const { talk, words } = talking();
     talk.comeUpTo("smith");
-    expect(card(talk).words()).toBe("one");
-    expect(card(talk).words()).toBe("one");
+    expect(words()).toBe("one");
+    expect(words()).toBe("one");
     talk.comeUpTo("priest");
-    expect(card(talk, PRIEST).words()).toBe("amen");
+    expect(words(PRIEST)).toBe("amen");
     talk.comeUpTo("smith");
-    expect(card(talk).words()).toBe("two");
+    expect(words(SMITH)).toBe("two");
   });
 });

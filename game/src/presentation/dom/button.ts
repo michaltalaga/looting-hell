@@ -1,13 +1,7 @@
+import type { ButtonMeaning } from "../ui/piece";
 import type { Child, ElementOptions } from "./el";
 import { el } from "./el";
 import "./button.css";
-
-/**
- * What a click on a button does, told by its colour alike on every screen (`docs/design/ui-kits.md`, "Buttons"):
- * `onward` leads on, to what the screen is for, and stands alone on it; `make` creates or mends something; `destroy`
- * loses something for good; `other` is all the rest, such as the way back.
- */
-export type ButtonMeaning = "onward" | "make" | "destroy" | "other";
 
 /** The classes of a button, for one that something else makes, such as a tray's. `also` are those of its place on the screen. */
 export function buttonClass(meaning: ButtonMeaning, also = ""): string {

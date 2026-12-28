@@ -34,6 +34,14 @@ afterEach(() => vi.unstubAllGlobals());
 
 const sized = (element: HTMLElement, size: { readonly wide?: number; readonly high?: number }) => Object.defineProperties(element, { clientWidth: { value: size.wide ?? 0, configurable: true }, clientHeight: { value: size.high ?? 0, configurable: true } });
 
+/** The grid that these bands stand in, each in a cell of it. */
+function gridOf(...bands: readonly StandingBand[]): HTMLElement {
+  const grid = document.createElement("div");
+  grid.className = "troops";
+  for (const { element } of bands) grid.appendChild(document.createElement("article")).append(element);
+  return grid;
+}
+
 const bandOf = (count: number): StandingBand => bandTogether({ look: LOOK, pictures: { fighter: () => Promise.resolve(null), turntable: () => Promise.resolve(null), relic: () => Promise.resolve(null), weapon: () => Promise.resolve(null) } }, Array.from({ length: count }, (_, index) => fighter(String(index))));
 
 const metreOf = ({ element }: StandingBand) => Number.parseFloat(element.style.getPropertyValue("--metre"));
@@ -42,9 +50,9 @@ const columnsOf = (grid: HTMLElement) => grid.style.gridTemplateColumns.split(" 
 describe("bands side by side", () => {
   it("draws a crowd and a leader alone at one size, the crowd in a wider column", () => {
     const [crowd, alone] = [bandOf(14), bandOf(1)];
-    const grid = sized(document.createElement("div"), { wide: 1000 });
+    const grid = sized(gridOf(crowd, alone), { wide: 1000 });
     for (const { element } of [crowd, alone]) sized(element, { high: 300 });
-    new SideBySide(LEAST).show(grid, [crowd, alone]);
+    new SideBySide(LEAST).show([crowd, alone]);
     expect(metreOf(crowd)).toBeGreaterThan(0);
     expect(metreOf(alone)).toBe(metreOf(crowd));
     expect(columnsOf(grid)[0]).toBeGreaterThan(columnsOf(grid)[1]!);
@@ -52,16 +60,16 @@ describe("bands side by side", () => {
 
   it("goes by the lowest of the places, as words under one band may leave it less height", () => {
     const bands = [bandOf(3), bandOf(3)];
-    const grid = sized(document.createElement("div"), { wide: 1000 });
+    sized(gridOf(...bands), { wide: 1000 });
     bands.forEach(({ element }, index) => sized(element, { high: index === 0 ? 400 : 100 }));
-    new SideBySide(LEAST).show(grid, bands);
+    new SideBySide(LEAST).show(bands);
     for (const band of bands) expect(metreOf(band)).toBeLessThan(100);
   });
 
   it("waits until it has a place on the page, then follows its size", () => {
     const band = bandOf(6);
-    const grid = document.createElement("div");
-    new SideBySide(LEAST).show(grid, [band]);
+    const grid = gridOf(band);
+    new SideBySide(LEAST).show([band]);
     expect(metreOf(band)).toBeNaN();
     sized(grid, { wide: 1000 });
     sized(band.element, { high: 300 });
@@ -75,11 +83,11 @@ describe("bands side by side", () => {
   it("lets go of the bands shown before", () => {
     const sideBySide = new SideBySide(LEAST);
     const [before, now] = [bandOf(2), bandOf(2)];
-    const grid = document.createElement("div");
-    sideBySide.show(grid, [before]);
-    sideBySide.show(grid, [now]);
+    const grid = gridOf(before, now);
+    sideBySide.show([before]);
+    sideBySide.show([now]);
     expect([...watched]).toEqual([grid, now.element]);
-    sideBySide.show(null, []);
+    sideBySide.show([]);
     expect(watched.size).toBe(0);
   });
 });

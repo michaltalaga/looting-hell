@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Turntable } from "../../../../src/presentation/camp/campScene";
-import { turnable } from "../../../../src/presentation/camp/turnable";
+import { Turnable } from "../../../../../src/presentation/dom/ui/turnable";
+import type { Turntable } from "../../../../../src/presentation/ui/piece";
 
 const settled = () => new Promise((resolve) => setTimeout(resolve));
 
-let resized: (() => void)[] = [];
 let place: HTMLElement;
+let turned: Turnable;
 /** How far they were turned at each drawing, and what lets each be done. */
 let drawn: { readonly turned: number; readonly done: () => void }[] = [];
 const leave = vi.fn();
-const table: Turntable = { draw: (turned) => new Promise((resolve) => drawn.push({ turned, done: resolve })), leave };
+const table: Turntable = { draw: (turned) => new Promise<void>((resolve) => drawn.push({ turned, done: resolve })), leave };
 const standThere = vi.fn(() => Promise.resolve<Turntable | null>(table));
 
 /** Has the mouse do this at a point across the place. */
@@ -24,31 +24,16 @@ async function drawAll(): Promise<void> {
 }
 
 beforeEach(() => {
-  [resized, drawn] = [[], []];
+  drawn = [];
   vi.clearAllMocks();
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      private readonly tell: () => void;
-      constructor(tell: () => void) {
-        this.tell = tell;
-      }
-      observe(): void {
-        resized.push(this.tell);
-      }
-      disconnect(): void {
-        resized = resized.filter((tell) => tell !== this.tell);
-      }
-    },
-  );
-  place = turnable(document.createElement("span"), standThere);
+  place = document.createElement("span");
+  turned = new Turnable(place, standThere);
   Object.assign(place, { setPointerCapture: () => undefined });
   place.append(document.createElement("img"));
   document.body.append(place);
 });
 afterEach(() => {
   place.remove();
-  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -60,7 +45,7 @@ describe("somebody to be turned round", () => {
     await drawAll();
     mouse("pointermove", 50);
     await settled();
-    expect(drawn.map(({ turned }) => turned)).toEqual([0]);
+    expect(drawn.map((one) => one.turned)).toEqual([0]);
     expect(place.querySelector("canvas")).toBeNull();
     expect(place.querySelector("img")).not.toBeNull();
   });
@@ -77,7 +62,7 @@ describe("somebody to be turned round", () => {
     mouse("pointermove", 0);
     await settled();
     await drawAll();
-    const [first, second, ...more] = drawn.map(({ turned }) => turned) as [number, number, ...number[]];
+    const [first, second, ...more] = drawn.map((one) => one.turned) as [number, number, ...number[]];
     expect(first).toBeGreaterThan(0);
     expect(second).toBeCloseTo(first * 0.75);
     expect(more).toEqual([]);
@@ -94,18 +79,24 @@ describe("somebody to be turned round", () => {
     expect(drawn[1]!.turned).toBeGreaterThanOrEqual(drawn[0]!.turned);
   });
 
-  it("is put away once the place isn't on the page any more, and not before", async () => {
+  it("is put away once nobody is to be turned there any more, or another is", async () => {
+    mouse("pointerdown", 0);
+    mouse("pointermove", 40);
+    await settled();
+    await drawAll();
+    expect(leave).not.toHaveBeenCalled();
+    turned.turnTo(standThere);
+    await settled();
+    expect(leave).toHaveBeenCalledOnce();
+    expect(place.querySelector("canvas")).toBeNull();
     mouse("pointerenter");
     await settled();
     await drawAll();
-    for (const tell of resized) tell();
+    // The next is seen from the front to begin with.
+    expect(drawn.at(-1)?.turned).toBe(0);
+    turned.leave();
     await settled();
-    expect(leave).not.toHaveBeenCalled();
-    place.remove();
-    for (const tell of resized) tell();
-    await settled();
-    expect(leave).toHaveBeenCalledOnce();
-    expect(resized).toEqual([]);
+    expect(leave).toHaveBeenCalledTimes(2);
   });
 
   it("stays as pictured where nobody can be turned", async () => {
@@ -116,7 +107,7 @@ describe("somebody to be turned round", () => {
     await settled();
     expect(place.querySelector("canvas")).toBeNull();
     expect(warned).not.toHaveBeenCalled();
-    place = turnable(place, () => Promise.reject(new Error("no such model")));
+    turned.turnTo(() => Promise.reject(new Error("no such model")));
     mouse("pointerdown", 0);
     mouse("pointermove", 40);
     await settled();

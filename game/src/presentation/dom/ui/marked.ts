@@ -1,0 +1,41 @@
+import type { About } from "../../ui/piece";
+
+type Attributes = Readonly<Record<string, string | undefined>>;
+
+/** What a piece says of itself, put on the element it is drawn as. Others may mark that element too, so only what this said is taken back once it holds no more. */
+export class Marked {
+  private readonly element: HTMLElement;
+  private classes: readonly string[] = [];
+  private attributes: ReadonlyMap<string, string> = new Map();
+  private amounts: readonly string[] = [];
+
+  constructor(element: HTMLElement) {
+    this.element = element;
+  }
+
+  /** `classes` and `attributes`: those of its kind, besides what is said of any piece. */
+  say({ name, label, tip, unread, isBusy, marks, amounts }: About, { classes = "", ...attributes }: Attributes & { readonly classes?: string } = {}): void {
+    this.name(`${classes} ${name ?? ""}`.split(" ").filter(Boolean));
+    this.describe({ ...attributes, "aria-label": label, title: tip, "aria-hidden": unread ? "true" : undefined, "aria-busy": isBusy === undefined ? undefined : String(isBusy), ...Object.fromEntries(Object.entries(marks ?? {}).map(([mark, value]) => [`data-${mark}`, value])) });
+    this.measure(amounts ?? {});
+  }
+
+  private name(classes: readonly string[]): void {
+    this.element.classList.remove(...this.classes.filter((one) => !classes.includes(one)));
+    this.element.classList.add(...classes);
+    this.classes = classes;
+  }
+
+  private describe(attributes: Attributes): void {
+    const now = new Map(Object.entries(attributes).flatMap(([name, value]) => (value === undefined ? [] : [[name, value] as const])));
+    for (const name of this.attributes.keys()) if (!now.has(name)) this.element.removeAttribute(name);
+    for (const [name, value] of now) if (this.attributes.get(name) !== value) this.element.setAttribute(name, value);
+    this.attributes = now;
+  }
+
+  private measure(amounts: Readonly<Record<string, number>>): void {
+    for (const name of this.amounts) if (!(name in amounts)) this.element.style.removeProperty(`--${name}`);
+    for (const [name, amount] of Object.entries(amounts)) this.element.style.setProperty(`--${name}`, String(amount));
+    this.amounts = Object.keys(amounts);
+  }
+}
