@@ -122,7 +122,7 @@ export class Pointing {
   private isPrizeOn(cell: Point): boolean {
     const { state: { battle }, context: { space } } = this.session;
     const prize = lyingPrize(battle);
-    return prize !== null && prize.sideId === this.sideId && space.sameCell(prize.at, cell);
+    return prize !== null && prize.sideId === this.sideId && space.treadsOn(cell, prize.at);
   }
 
   /** Whoever in sight stands where the player points: the fighter themselves, or, while everybody goes from cell to cell, whoever has the cell, or is to have it by the time of what is ordered next. */

@@ -25,7 +25,7 @@ const PLACES = 8;
 const PHONE = { width: 412, height: 839 };
 const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
 /** What a player must be able to see and tap at once, whatever the screen. */
-const CONTROLS = [".battle-look-slot button", ".options-toggle", ".battle-bar > .button:last-of-type", ".ways .button", "[aria-label='Fighters a side']", "[aria-label='How fighters move']", ".moods", ".place-picker button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first"];
+const CONTROLS = [".battle-look-slot button", ".options-toggle", ".battle-bar > .button:last-of-type", ".ways .button", "[aria-label='Fighters a side']", "[aria-label='How fighters move']", ".moods", ".place-picker button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first", ".side-panel.enemies"];
 /** How far a fighter near the middle of the screen may move, in pixels, when 3D gives way to flat pixels: 3D draws near things larger, those don't. */
 const PERSPECTIVE = 40;
 /** How far the mouse drags the board, and its wheel turns to go nearer, in pixels. */

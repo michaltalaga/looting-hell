@@ -99,7 +99,7 @@
   }
 }
 
-/* Upright, the choices take two rows, the mood beside the frame rate; on its side, there is only room for one row of cards. */
+/* Upright, the choices take two rows, the mood beside the frame rate, which is told alone, for want of room; on its side, there is only room for one row of cards. */
 @media (max-width: 480px) {
   .trial-choices {
     flex-flow: row wrap;
@@ -111,11 +111,14 @@
   .tactics .frame-rate {
     top: 96px;
   }
+  .tactics:has(~ .trial-choices) .frame-rate span {
+    display: none;
+  }
   .tactics:has(~ .trial-choices) .side-slot.last {
-    top: 130px;
+    top: 146px;
   }
   .tactics:has(~ .trial-choices) .storey-picker {
-    top: 138px;
+    top: 154px;
   }
 }
 @media (max-height: 500px) {

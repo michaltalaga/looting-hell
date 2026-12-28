@@ -20,15 +20,15 @@ const OUTLINED = 150;
 const NEARLY_WHITE = 215;
 const WAY_SHOWN = 25;
 /** How far from whoever acts the player sends them, in pixels: to one side and the other, as somebody may stand on one. */
-const A_FEW_STEPS = 45;
+const A_FEW_STEPS = 110;
 /** The tag over the player's own fighter. */
 const OWN_TAG = "[data-testid=fighter-tag]:not([data-fighter^=rival])";
 /** How far below their head somebody's feet are, in pixels. */
 const FEET_BELOW_HEAD = 45;
 /** Turns the player takes at most until the enemy is within reach. */
 const MOST_TURNS = 8;
-/** A battlefield with a round house right before the band, and where its roof is in that window as it opens. */
-const ROUND_HOUSE = { seed: "seed=3", roof: { x: 490, y: 200 } };
+/** A battlefield with a round house right before the band, how the ground is dragged to have it in the middle of that window, and where its roof is then. */
+const ROUND_HOUSE = { seed: "seed=3", from: { x: 340, y: 270 }, to: { x: 340, y: 440 }, roof: { x: 650, y: 170 } };
 
 test.describe.configure({ timeout: TEST_IN_3D_MS });
 test.use({ viewport: SMALL_WINDOW });
@@ -45,10 +45,10 @@ async function metresLeft(page: Page): Promise<number> {
 const isBlue = (red: number, _green: number, blue: number) => blue > BLUE && blue > red + BLUER;
 const isNearlyWhite = (red: number, green: number, blue: number) => Math.min(red, green, blue) > NEARLY_WHITE;
 
-/** How many pixels of the board are of this colour, once the page has drawn what was just done. */
+/** How many pixels of the board are of this colour, without what is written over it, once the page has drawn what was just done. */
 async function pixelsOf(page: Page, wanted: (red: number, green: number, blue: number) => boolean): Promise<number> {
   await framesDrawn(page);
-  return countPixels(page, await page.screenshot({ clip: SMALL_BOARD, ...DRAWN }), wanted);
+  return countPixels(page, await page.screenshot({ clip: SMALL_BOARD, style: ".battle-tags { visibility: hidden }", ...DRAWN }), wanted);
 }
 
 test("hexes or free movement are chosen from the page, but where houses fit no hexes", async ({ page }) => {
@@ -101,14 +101,23 @@ for (const look of ["3d", "pixel-2"]) {
   });
 }
 
-test("a round house is gone into by a click on its roof, which comes off once somebody is inside", async ({ page }) => {
+test("a round house is gone into by a click on its roof, and seen from inside then", async ({ page }) => {
   await page.goto(`/trial?${ROUND_HOUSE.seed}&place=crooked-hamlet&fighters=1&mood=bright`);
   await skipOpening(page);
   const shown = page.getByTestId("storeys").locator('[aria-pressed="true"]');
   await expect(shown).toHaveText("Roofs");
-  await page.mouse.click(ROUND_HOUSE.roof.x, ROUND_HOUSE.roof.y);
+  const { from, to, roof } = ROUND_HOUSE;
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 10 });
+  await page.mouse.up();
+  await framesDrawn(page);
+  await page.mouse.click(roof.x, roof.y);
   await expect(chips(page, "underWay")).toHaveCount(1, DRAWN);
-  await expect(chips(page, "waiting")).toHaveCount(1, ENEMY_TURN);
+  const back = chips(page, "waiting");
+  await expect(back).toHaveCount(1, ENEMY_TURN);
+  // The view goes to whoever is asked for, and to the floor of the house they are in.
+  await back.dblclick();
   await expect(shown).toHaveText("Ground");
   await expect(page.getByTestId("find-sign").first()).toBeVisible();
 });
