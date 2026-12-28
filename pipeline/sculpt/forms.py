@@ -62,7 +62,7 @@ def ball(centre: Vector, radii: Vector | float, bones: str | tuple[str, ...], pa
         own = (points - middle) @ axes
         near = np.linalg.norm(own / radii, axis=-1)
         slope = np.linalg.norm(own / (radii * radii), axis=-1)
-        return near * (near - 1) / np.maximum(slope, 1e-6)
+        return np.where(near < 1e-4, -radii.min(), near * (near - 1) / np.maximum(slope, 1e-6))
 
     reach = np.sqrt(((axes * radii) ** 2).sum(-1))
     return Form(distance, middle - reach, middle + reach, listed(bones), paint, **more)
