@@ -8,6 +8,8 @@
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   padding: 16px;
+  /* It has the keys after a click on its paper, which needs no showing. */
+  outline: none;
   background: rgb(0 0 0 / 0.66);
 }
 .large-sheet {

@@ -152,8 +152,8 @@ describe("the mouse over the board", () => {
       dispose: () => {},
     } as unknown as BoardStage;
     const viewport = new BattleViewport(stillCanvas, () => stage);
-    const click = vi.fn();
-    viewport.attach({ click, key: () => false, holdable: [] });
+    const [click, letGo] = [vi.fn(), vi.fn()];
+    viewport.attach({ click, letGo, key: () => false, holdable: [] });
     document.body.append(viewport.canvas);
     const send = (type: string, x: number, y: number, button: number) => viewport.canvas.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, button, pointerId: 1, isPrimary: true, bubbles: true, cancelable: true }));
     const drag = (button: number) => {
@@ -164,7 +164,7 @@ describe("the mouse over the board", () => {
     const putUp = () => {
       up = true;
     };
-    return { viewport, click, send, drag, putUp, look: () => sight };
+    return { viewport, click, letGo, send, drag, putUp, look: () => sight };
   }
 
   it("moves the board with the left button and turns it with the others, as in the camp", () => {
@@ -182,16 +182,21 @@ describe("the mouse over the board", () => {
     }
   });
 
-  it("clicks with the left button alone, so that no order is given by one that turns the board", () => {
-    const { click, send } = boardUnderMouse();
-    for (const button of [MIDDLE, RIGHT]) {
+  it("clicks with the left button alone, so that no order is given by one that turns the board, and lets go with the right one where that turns nothing", () => {
+    const { click, letGo, send, drag } = boardUnderMouse();
+    const press = (button: number) => {
       send("pointerdown", 100, 100, button);
       send("pointerup", 100, 100, button);
-    }
+    };
+    press(MIDDLE);
+    drag(RIGHT);
+    expect(letGo).not.toHaveBeenCalled();
+    press(RIGHT);
+    expect(letGo).toHaveBeenCalledOnce();
     expect(click).not.toHaveBeenCalled();
-    send("pointerdown", 100, 100, LEFT);
-    send("pointerup", 100, 100, LEFT);
+    press(LEFT);
     expect(click).toHaveBeenCalledOnce();
+    expect(letGo).toHaveBeenCalledOnce();
   });
 
   it("points at a spot while it rests there, not as it drags, and a finger points at nothing", () => {

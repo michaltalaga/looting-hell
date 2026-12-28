@@ -1,7 +1,7 @@
 import type { FighterShown } from "../../application/view/battle/battlePicture";
 import type { CameraMove } from "../dom/cameraKeys";
 import { hearHeldKeys, HeldKeys, movesCamera } from "../dom/cameraKeys";
-import { listenForClicks, restingMouse } from "../dom/clicks";
+import { listenForClicks, restingMouse, RIGHT_BUTTON } from "../dom/clicks";
 import { coverSpots } from "../dom/coverings";
 import type { PointerPlace } from "../dom/dragging";
 import { listenForDrags } from "../dom/dragging";
@@ -33,6 +33,8 @@ export interface KeyPress {
 export interface BoardInput extends Partial<BoxInput> {
   /** A press that didn't drag, at these canvas pixels, with Shift held or not. */
   click(x: number, y: number, add: boolean): void;
+  /** A press of the right button that didn't drag, anywhere on the board. */
+  letGo?(): void;
   /** A key the camera doesn't use was pressed on the board, or any with Ctrl; true when it was used, so the page doesn't act on it too. */
   key(press: KeyPress): boolean;
   /** The wheel was turned a step up, or down, with no key held; without this, it goes nearer as it does with Ctrl held. */
@@ -108,6 +110,7 @@ export class BattleViewport<Stage extends BoardStage> {
     this.box = box.element;
     this.mouse = restingMouse(this.canvas);
     listenForClicks(this.canvas, (event) => this.input?.click(event.offsetX, event.offsetY, event.shiftKey));
+    listenForClicks(this.canvas, () => this.input?.letGo?.(), RIGHT_BUTTON);
     const listening = new AbortController();
     (keysFrom ?? this.canvas).addEventListener("keydown", (event) => this.keyDown(event), { signal: listening.signal });
     this.stopListening = [

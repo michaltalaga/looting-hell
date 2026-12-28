@@ -131,6 +131,21 @@ export class OrdersAhead {
     return problem ?? this.give(fighterId, command, this.waiting);
   }
 
+  /** Has nobody chosen any more, one step at a time: takes back the last choice while it waits with no orders, or else all orders that wait, or else the turn of the one acting, who may have done nothing in it. */
+  letGo(): TacticalRefusal | null {
+    const { session, sideId } = this.deps;
+    if (this.isWaiting) {
+      const kept = withoutMereChoice(this.waiting);
+      this.waiting = kept.length < this.waiting.length ? kept : [];
+      return null;
+    }
+    const { acting, outlook } = this;
+    if (!acting) return null;
+    if (this.hasBegun(outlook)) return this.refused({ code: "alreadyBegun", fighterId: acting.id });
+    const outcome = session.dispatch({ type: "deactivate", sideId });
+    return outcome.ok ? null : outcome.refusal;
+  }
+
   /** Takes back all orders not carried out yet. */
   callOff(): void {
     this.waiting = [];

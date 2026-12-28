@@ -64,6 +64,8 @@ export function handleTacticalCommand(state: TacticalState, command: TacticalCom
       return putDown(state, command, context);
     case "activate":
       return activate(state, command, context);
+    case "deactivate":
+      return deactivate(state, command, context);
     case "walk":
       return walk(state, command, context);
     case "strike":
@@ -178,6 +180,16 @@ function activate(state: TacticalState, command: Extract<TacticalCommand, { type
   if (current?.fighterId === fighter.id) return accepted(state);
   if (current && context.allowance.hasBegun(current)) return refused({ code: "anotherActing", fighterId: current.fighterId });
   return accepted(state, { type: "activated", fighterId: fighter.id });
+}
+
+/** Nobody of the side acts any more, and it is still their turn: only while the one acting has done nothing. */
+function deactivate(state: TacticalState, { sideId }: Extract<TacticalCommand, { type: "deactivate" }>, context: TacticalContext): TacticalOutcome {
+  const blocked = turnProblem(state, sideId, context, context.turns.goesAlongside(state));
+  if (blocked) return refused(blocked);
+  const { activation } = state;
+  if (!activation) return refused({ code: "notActing", fighterId: "" });
+  if (context.allowance.hasBegun(activation)) return refused({ code: "alreadyBegun", fighterId: activation.fighterId });
+  return accepted(state, { type: "deactivated", fighterId: activation.fighterId });
 }
 
 /** The fighter acting walks to a cell it can reach with the steps it has left: never through another fighter, and stopping on coming next to an enemy. Where others of its side may still be on their way, it sets out only once it won't walk into them. */

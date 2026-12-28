@@ -40,7 +40,7 @@ interface Tile {
 
 /**
  * Fighters as small portraits. The player's own are all there, always in the same places: a click picks one, with Shift
- * beside those picked already, a double click goes to them on the board, and a right click opens their details. The line under them says who the one pointed
+ * beside those picked already, or lets one of these go, a double click goes to them on the board, and a right click opens their details. The line under them says who the one pointed
  * at is, or else the one picked, and what they are doing; with several picked, how to pick only some of them on the board.
  * Of the enemies only those in sight are there, and a click goes to them; the line over them says how many they are, or
  * who the one pointed at is.
