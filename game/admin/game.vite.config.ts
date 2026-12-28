@@ -8,6 +8,9 @@ import { restartsWithItsCode } from "./editor/server/restartsWithItsCode.ts";
 import { CONTENT_ROOT, EDITOR_SERVER, GAME_FOLDER, board } from "./editorServer.ts";
 import { ADMIN_ACCOUNT, PLAYER_ACCOUNTS, signedInFromTheStart } from "./localAccounts.ts";
 
+/** Plain text settings as the plugin's bindings. */
+const texts = (settings: Readonly<Record<string, string>>) => Object.fromEntries(Object.entries(settings).map(([name, value]) => [name, { type: "text" as const, value }]));
+
 /**
  * The game on the developer's own machine (`npm start`): its pages, its Worker with the saved games, and the content
  * editor beside them at /admin/, so that a fighter is edited from the game itself. It signs the player in to a local
@@ -22,6 +25,6 @@ export default defineConfig(async () => {
     // A page changes only when it is opened again: a file saved meanwhile would throw the player out of a battle.
     server: { port: 5174, strictPort: true, hmr: false },
     // No debugger for the Worker: two such servers started at once, as the browser tests' are, would both take the same port for it.
-    plugins: [gameRelease(GAME_FOLDER), keptFiles("models"), listsAnew("src"), signedInFromTheStart(signIn), cloudflare({ config: { vars: signIn.settings }, inspectorPort: false }), restartsWithItsCode(board), ...EDITOR_SERVER],
+    plugins: [gameRelease(GAME_FOLDER), keptFiles("models"), listsAnew("src"), signedInFromTheStart(signIn), cloudflare({ config: (loaded) => ({ ...loaded, worker: { ...loaded.worker, env: { ...loaded.worker.env, ...texts(signIn.settings) } } }), inspectorPort: false }), restartsWithItsCode(board), ...EDITOR_SERVER],
   };
 });
