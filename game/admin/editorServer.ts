@@ -3,7 +3,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadEnv } from "vite";
 import type { Plugin } from "vite";
+import { oneFile } from "../tools/oneFile/oneFile.ts";
 import { chosenAiJobs, taivernsClient } from "./ai/chosenAiJobs.ts";
+import { playerApi } from "./balance/server/playerApi.ts";
 import { chosenBlender, userCacheFolder } from "./blender/chosenBlender.ts";
 import { runProcess } from "./blender/runProcess.ts";
 import { SerialBlender } from "./blender/serialBlender.ts";
@@ -92,4 +94,5 @@ export const EDITOR_SERVER: readonly Plugin[] = [
     board,
   ),
   galleryApi(conceptArtFolder),
+  playerApi(() => oneFile(join(ADMIN_FOLDER, "balanceWorker.ts"), "browser")),
 ];

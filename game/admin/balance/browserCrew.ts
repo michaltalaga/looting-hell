@@ -10,10 +10,7 @@ export interface BrowserCrew extends Crew {
   readonly dismiss: () => void;
 }
 
-/** How often a thread whose files don't come is hired anew before its job is given up: one of hundreds may fail to come on a busy machine. */
-const HIRES = 3;
-
-/** A thread, and what became of it if it broke: why, or nothing where it could never be loaded, as the browser then says no more. */
+/** A thread, and what became of it if it broke. */
 interface Thread {
   readonly worker: Worker;
   readonly breaking: Promise<{ readonly broke: string }>;
@@ -25,19 +22,44 @@ export function crewInBrowser(hire: () => Worker, threads: number): BrowserCrew 
   return { ...crewOf(workers.map(({ hand }) => hand)), dismiss: () => workers.forEach(({ dismiss }) => dismiss()) };
 }
 
+/** A crew hired once somebody has something for it to play. One that could not be hired is tried again the next time. */
+export class CrewWhenNeeded {
+  private readonly hire: () => Promise<BrowserCrew>;
+  private crew: Promise<BrowserCrew> | null = null;
+
+  constructor(hire: () => Promise<BrowserCrew>) {
+    this.hire = hire;
+  }
+
+  get(): Promise<BrowserCrew> {
+    if (this.crew) return this.crew;
+    const crew = this.hire();
+    this.crew = crew;
+    crew.catch(() => this.forget(crew));
+    return crew;
+  }
+
+  /** Has it drop everything, also one still being hired. Whoever plays after this gets another. */
+  dismiss(): void {
+    this.crew?.then(({ dismiss }) => dismiss(), () => undefined);
+    this.crew = null;
+  }
+
+  private forget(crew: Promise<BrowserCrew>): void {
+    if (this.crew === crew) this.crew = null;
+  }
+}
+
 /** One of the crew, who gets another thread whenever theirs breaks. */
 function onThread(hire: () => Worker): { readonly hand: Hand; readonly dismiss: () => void } {
   let thread = threadOf(hire());
   const hand = async <J extends Job>(job: J): Promise<TaleOf<J>> => {
-    for (let hires = 1;; hires += 1) {
-      const answer = await Promise.race([thread.breaking, answerOf(thread.worker, job)]);
-      if ("tale" in answer) return answer.tale as TaleOf<J>;
-      if ("error" in answer) throw new Error(answer.error);
-      thread.worker.terminate();
-      thread = threadOf(hire());
-      if (answer.broke) throw new Error(answer.broke);
-      if (hires === HIRES) throw new Error("the browser could not load what plays the campaigns");
-    }
+    const answer = await Promise.race([thread.breaking, answerOf(thread.worker, job)]);
+    if ("tale" in answer) return answer.tale as TaleOf<J>;
+    if ("error" in answer) throw new Error(answer.error);
+    thread.worker.terminate();
+    thread = threadOf(hire());
+    throw new Error(answer.broke);
   };
   return { hand, dismiss: () => thread.worker.terminate() };
 }
@@ -47,7 +69,8 @@ function threadOf(worker: Worker): Thread {
   return {
     worker,
     breaking: new Promise((resolve) => {
-      worker.onerror = ({ message }) => resolve({ broke: message ?? "" });
+      // A browser doesn't always say why.
+      worker.onerror = ({ message }) => resolve({ broke: message || "a thread of the browser could not go on" });
     }),
   };
 }
