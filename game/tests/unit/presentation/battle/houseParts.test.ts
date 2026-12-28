@@ -224,6 +224,13 @@ describe("the roof of a house that is no rectangle", () => {
     for (const [right, front] of [[0, 0], [0, 2.5], [1.6, -1.2], [-1.6, -1.2]] as const) expect(covers(floor!, under(right, front)!)).toBe(true);
     for (const [right, front] of [[2.6, 2.6], [-2.6, 2.6], [0, -3]] as const) expect(under(right, front)).toBeNull();
   });
+
+  it("means nothing farther off in line with one of its edges", () => {
+    for (const [from, to] of [[0, 1], [1, 2], [2, 0]] as const) {
+      const beyond = (way: "right" | "front") => corners[to]![way] + (corners[to]![way] - corners[from]![way]) / 2;
+      expect(under(beyond("right"), beyond("front"))).toBeNull();
+    }
+  });
 });
 
 describe("a house on a battle's board", () => {

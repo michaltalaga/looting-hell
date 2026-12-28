@@ -4,6 +4,7 @@ import type { DoorId } from "../../../domain/battle/board";
 import type { Footprint } from "../../../domain/battle/footprint";
 import { covers, spotOf } from "../../../domain/battle/footprint";
 import type { Point } from "../../../domain/battle/point";
+import { distanceTo } from "../uprightUnder";
 
 /** What of a house a click is on: a door, or the roof, which means the ground it hides. */
 export type HousePick = { readonly doorId: DoorId } | { readonly ground: Point };
@@ -104,14 +105,12 @@ function spotOver(thing: Footprint, x: number, z: number, height: number, onPage
 const isShown = (corners: readonly (PageSpot | null)[]): corners is readonly PageSpot[] => corners.every((corner) => corner !== null);
 
 /** Whether a spot of the picture is on a shape with these corners, or right beside it. */
-function isWithin(corners: readonly PageSpot[], { x, y }: PageSpot): boolean {
-  const round = Math.sign(roundness(corners)) || 1;
-  return corners.every((corner, index) => {
-    const next = corners[(index + 1) % corners.length] as PageSpot;
-    const [along, down] = [next.x - corner.x, next.y - corner.y];
-    // How far the spot is on the inner side of this edge.
-    return (round * (along * (y - corner.y) - down * (x - corner.x))) / (Math.hypot(along, down) || 1) > -BESIDE;
-  });
+function isWithin(corners: readonly PageSpot[], spot: PageSpot): boolean {
+  const edges = corners.map((corner, index) => [corner, corners[(index + 1) % corners.length] as PageSpot] as const);
+  const round = Math.sign(roundness(corners));
+  // One seen edge-on is a line, with nothing inside.
+  const isInside = round !== 0 && edges.every(([from, to]) => round * ((to.x - from.x) * (spot.y - from.y) - (to.y - from.y) * (spot.x - from.x)) >= 0);
+  return isInside || edges.some(([from, to]) => distanceTo(spot, from, to) < BESIDE);
 }
 
 /** Twice the area of a shape in the picture: more than 0 where its corners go round one way, less where they go round the other. */
