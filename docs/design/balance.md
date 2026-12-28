@@ -28,7 +28,7 @@ They don't know what a building is good for, nor do they plan more than a missio
 
 ## Playing without somebody
 
-What a fighter does for a team says little of whether the band could do as well with others for the same gold. So the same campaigns are played again, with the same dice, by a band that never has that type and starts with the gold those would have cost ("restricted play": Jaffe and others, "Evaluating Competitive Game Balance with Restricted Play", 2012). Whoever is a must leaves the player no choice. Whoever isn't missed and hardly ever goes is of no use at their price or with their stats; one who often goes and still isn't missed does only what others do as well. What share of its gold a band has to go short of for that is Claude's call.
+What a fighter does for a team says little of whether the band could do as well with others for the same gold. So the same campaigns are played again, with the same dice, by a band that never has that type and starts with the gold those would have cost ("restricted play": Jaffe and others, "Evaluating Competitive Game Balance with Restricted Play", 2012). Whoever is a must, as bands go broke only without them or go short of a good part of their gold, leaves the player no choice. Whoever isn't missed and hardly ever goes is of no use at their price or with their stats; one who often goes and still isn't missed does only what others do as well. What share of its gold a band has to go short of for that is Claude's call.
 
 ## In what order things are settled
 
