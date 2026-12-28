@@ -1,15 +1,13 @@
-import type { GridSpace, Walk, WalkLimits } from "../../../domain/battle/ports/gridSpace";
+import type { GridSpace, Walk, WalkLimits, Whereabouts } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";
-import { heightOf, metresBetween } from "../../../domain/battle/point";
-import { HEX_ACROSS } from "../hexLattice";
+import { heightOf, METRES_A_STEP, metresAcross, metresBetween } from "../../../domain/battle/point";
 import type { Ground } from "../sightedSpace";
 import { SightedSpace } from "../sightedSpace";
 import { FinePlaces } from "./finePlaces";
+import type { Along } from "./fineWays";
+import { FineWays } from "./fineWays";
 import { StraightWay } from "./straightWay";
-import { waysOut } from "./waysOut";
 
-/** How long a step is, in metres: as from one hex to the next, so every number of the rules means the same on both. */
-export const STEP = HEX_ACROSS;
 /** How near to each other two people stand at the nearest, from middle to middle, in metres. */
 const ELBOW_ROOM = 1;
 /** How near to the middle of something that lies there somebody stands in it, in metres. */
@@ -27,9 +25,10 @@ const LEAST_WALK = 0.5;
  */
 export class FreeSpace extends SightedSpace implements GridSpace {
   readonly isSeamless = true;
-  readonly metresAStep = STEP;
+  readonly metresAStep = METRES_A_STEP;
   readonly leastWalk = LEAST_WALK;
   private readonly places: FinePlaces;
+  private readonly ways: FineWays;
   private readonly straight: StraightWay;
   private readonly walled: () => ReadonlySet<number>;
   private known: { readonly cells?: readonly Point[]; readonly closed?: readonly Point[] } = {};
@@ -38,6 +37,7 @@ export class FreeSpace extends SightedSpace implements GridSpace {
   constructor(board: Ground, cell?: number) {
     super(board);
     this.places = new FinePlaces(board, cell);
+    this.ways = new FineWays(this.places, METRES_A_STEP);
     this.straight = new StraightWay(board.obstacles);
     // Of a house's walls over and under the ground, half is in the air beside it, or in the earth.
     this.walled = () => new Set(board.obstacles.flatMap(({ wall, footing }) => (wall && footing && heightOf(footing.at) !== 0 ? this.places.under(footing) : [])));
@@ -57,12 +57,12 @@ export class FreeSpace extends SightedSpace implements GridSpace {
   }
 
   distance(from: Point, to: Point): number {
-    const metres = isLevel(from, to) ? Math.hypot(from.x - to.x, from.z - to.z) : metresBetween(from, to);
-    return Math.max(0, metres - BODY) / STEP;
+    const metres = isLevel(from, to) ? metresAcross(from, to) : metresBetween(from, to);
+    return Math.max(0, metres - BODY) / METRES_A_STEP;
   }
 
   within(at: Point, steps: number): readonly Point[] {
-    return this.places.round(at, steps * STEP + BODY).map((place) => this.places.centreOf(place)).filter((cell) => this.distance(at, cell) <= steps);
+    return this.places.round(at, steps * METRES_A_STEP + BODY).map((place) => this.places.centreOf(place)).filter((cell) => this.distance(at, cell) <= steps);
   }
 
   cellAt(at: Point): Point | null {
@@ -108,60 +108,45 @@ export class FreeSpace extends SightedSpace implements GridSpace {
   }
 
   neighbours(cell: Point): readonly Point[] {
-    const next: Point[] = [];
     const place = this.places.at(cell);
-    if (place !== null) this.places.eachStep(place, (to) => next.push(this.places.centreOf(to)));
-    return next;
+    if (place === null) return [];
+    const { count, to } = this.places.stepsFrom(place);
+    return Array.from(to.subarray(0, count), (next) => this.places.centreOf(next));
   }
 
   reachable(from: Point, steps: number, limits: WalkLimits): readonly Walk[] {
-    return steps < LEAST_WALK ? [] : this.waysFrom(from, steps, limits);
+    const start = this.places.at(from);
+    return start === null || steps < LEAST_WALK ? [] : this.ways.reachable(start, steps, limits, this.alongFrom(from, limits));
   }
 
-  nearest(from: Point, limits: WalkLimits, will: (cell: Point) => boolean): Walk | null {
-    const last = this.waysFrom(from, Infinity, limits, will).at(-1);
-    return last && will(last.to) ? last : null;
+  nearest(from: Point, limits: WalkLimits, will: (cell: Point) => boolean, lie?: Whereabouts): Walk | null {
+    const start = this.places.at(from);
+    // Where nothing there will do, the whole board would be looked through for it.
+    if (start === null || (lie && !this.within(lie.at, lie.steps).some((cell) => will(cell) && !limits.occupied(cell)))) return null;
+    return this.ways.nearest(start, limits, will, this.alongFrom(from, limits), lie && { ...lie, steps: lie.steps + BODY / METRES_A_STEP });
   }
 
   joinedTo(from: readonly Point[], letIn: (cell: Point) => boolean): readonly Point[] {
-    const seen = new Uint8Array(this.places.count);
-    const joined: number[] = [];
-    const add = (place: number) => {
-      seen[place] = 1;
-      joined.push(place);
-    };
-    for (const cell of from) {
-      const place = this.places.at(cell);
-      if (place !== null && seen[place] === 0 && this.places.isOpen(place)) add(place);
-    }
-    // A list goes on over what is added to it on the way.
-    for (const place of joined) {
-      this.places.eachStep(place, (to) => {
-        if (seen[to] === 0 && letIn(this.places.centreOf(to))) add(to);
-      });
-    }
-    return joined.map((place) => this.places.centreOf(place));
+    const starts = from.map((cell) => this.places.at(cell)).filter((place): place is number => place !== null && this.places.isOpen(place));
+    return this.ways.joinedTo(starts, letIn).map((place) => this.places.centreOf(place));
   }
 
   stepsAlong(from: Point, way: readonly Point[]): number {
-    return way.reduce((sum, spot, index) => sum + metresBetween(way[index - 1] ?? from, spot), 0) / STEP;
+    return way.reduce((sum, spot, index) => sum + metresBetween(way[index - 1] ?? from, spot), 0) / METRES_A_STEP;
   }
 
   touches(one: Point, other: Point): boolean {
     return this.distance(one, other) <= 1 && !this.isWalledOff(one, other);
   }
 
-  private waysFrom(from: Point, steps: number, limits: WalkLimits, endsAt?: (cell: Point) => boolean): readonly Walk[] {
-    const start = this.places.at(from);
-    if (start === null) return [];
-    // From where they stand, which need not be the middle of a cell.
-    const along = (places: readonly number[]) => this.straight.along(from, places.slice(1).map((place) => ({ at: this.places.centreOf(place), isInLane: this.places.isInLane(place) })), limits);
-    return waysOut(this.places, { from: start, metres: steps * STEP, limits, step: STEP, along, ...(endsAt ? { endsAt } : {}) });
-  }
-
   /** Whoever is next to an enemy already may go where they like: they are only held up by one they come up to. */
   holdsUp(enemy: Point, from: Point, cell: Point): boolean {
     return this.touches(enemy, cell) && !this.touches(enemy, from);
+  }
+
+  /** Straight ways from where somebody stands, which need not be the middle of a cell. */
+  private alongFrom(from: Point, limits: WalkLimits): Along {
+    return (places) => this.straight.along(from, places.slice(1).map((place) => ({ at: this.places.centreOf(place), isInLane: this.places.isInLane(place) })), limits);
   }
 }
 

@@ -1,6 +1,7 @@
 import { applyTacticalEvents } from "../../../domain/battle/applyTacticalEvent";
 import type { BattleFighter, BattleState } from "../../../domain/battle/battleState";
 import { facingTo, findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
+import { isDoorShutBetween } from "../../../domain/battle/doors";
 import type { Point } from "../../../domain/battle/point";
 import { isSameSpot, metresBetween } from "../../../domain/battle/point";
 import type { Stop, TacticalFact } from "../../../domain/battle/tacticalEvents";
@@ -36,14 +37,23 @@ export function stoppingShort(state: TacticalState, context: TacticalContext): T
   return { state: { ...stopped, battle }, events };
 }
 
-/** The cell where somebody's walk ends before its time, if it does: the next on their way where one of the battle's stops ends it, such as an enemy beside it, or the one they are in where one stands on the next, as soon as nothing is between the two. */
-function stopOf(walker: BattleFighter, battle: BattleState, { space, tactics, stops }: TacticalContext): Point | null {
+/** Where somebody's walk ends before its time, if it does: at the next cell of their way where one of the battle's stops ends it, such as an enemy beside it, or here where one stands on the next; one behind a closed door is found only once it is open. */
+function stopOf(walker: BattleFighter, battle: BattleState, context: TacticalContext): Point | null {
+  const { space, tactics, stops } = context;
   const { at, sideId, route: [next, ...on] } = walker;
   if (!next) return null;
   const enemies = battle.fighters.filter((other) => other.sideId !== sideId && isStanding(other));
   const inTheWay = enemies.find((enemy) => space.crowds(enemy.at, next) && metresBetween(enemy.at, next) < metresBetween(enemy.at, at));
-  if (inTheWay) return space.touches(at, inTheWay.at) ? space.cellAt(at) : null;
+  if (inTheWay && isDoorShutBetween(battle, at, inTheWay.at)) return null;
+  if (inTheWay) return placeAbout(walker, battle, context);
   return on.length > 0 && endsWalk({ battle, walker, enemies, space, tactics }, stops)(next) ? next : null;
+}
+
+/** Where somebody who stops on their way comes to stand: right here, or in the middle of a cell where there are such; in somebody's way, as right behind a door just opened, or in a doorway, at the nearest place with room. */
+function placeAbout({ id, at }: BattleFighter, battle: BattleState, { space, walk }: TacticalContext): Point | null {
+  const here = space.isSeamless ? at : space.cellAt(at);
+  const isRoom = here !== null && space.isOpen(here) && !battle.fighters.some((other) => other.id !== id && isStanding(other) && space.crowds(other.at, here));
+  return isRoom ? here : (walk.cellsFor(battle, [id]).get(id) ?? here);
 }
 
 /** The fighter acting has got where they walked and can do nothing more: they have acted, without the player having to say so. Known only once they are there, as only there do they see whom they can reach. */

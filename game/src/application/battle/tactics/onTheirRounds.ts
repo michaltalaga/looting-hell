@@ -1,10 +1,9 @@
-import type { BattleFighter } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
-import type { Point } from "../../../domain/battle/point";
 import { weaponsReaching } from "../../../domain/battle/strikes";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import { onTheirWays } from "./settingOut";
 import type { TacticalContext } from "./tacticalCommands";
+import { waysToStrike } from "./waysToStrike";
 
 /** The battle with those guards on their way whose round goes on now. */
 export function goingRound(state: TacticalState, { duty }: Pick<TacticalContext, "duty">): TacticalState {
@@ -23,7 +22,7 @@ export function following(state: TacticalState, context: Pick<TacticalContext, "
   return Object.entries(state.hunts).reduce((so, [hunterId, targetId]) => {
     const [hunter, target] = [findBattleFighter(so.battle, hunterId), findBattleFighter(so.battle, targetId)];
     if (!hunter || !target || !isStanding(hunter) || !isStanding(target)) return so;
-    const reaches = (from: BattleFighter, at: Point) => weaponsReaching(so, { ...from, at }, target, context).length > 0;
-    return reaches(hunter, hunter.route.at(-1) ?? hunter.at) ? so : onTheirWays(so, context.walk.waysWhere(so.battle, [hunterId], reaches));
+    const isThere = weaponsReaching(so, { ...hunter, at: hunter.route.at(-1) ?? hunter.at }, target, context).length > 0;
+    return isThere ? so : onTheirWays(so, waysToStrike(so, [hunterId], target, context));
   }, state);
 }

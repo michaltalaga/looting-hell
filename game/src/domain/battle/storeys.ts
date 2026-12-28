@@ -3,7 +3,7 @@ import { covers, seenFrom, spotOf } from "./footprint";
 import type { Point } from "./point";
 import { atHeight, heightOf } from "./point";
 
-/** How high every storey of a house is, from its floor to the next one, in metres: two hexes, so stairs two hexes long lead up through it. */
+/** How high every storey of a house is, from its floor to the next one, in metres: two steps, so stairs two steps long lead up through it. */
 export const STOREY = 2.4;
 
 /** Heights that differ by less than this, in metres, are the same. */

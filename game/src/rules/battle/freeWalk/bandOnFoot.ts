@@ -4,7 +4,7 @@ import { doneStriking } from "../../../domain/battle/blow";
 import type { Board } from "../../../domain/battle/board";
 import type { Pace } from "../../../domain/battle/pace";
 import type { FreeWalk } from "../../../domain/battle/ports/freeWalk";
-import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
+import type { GridSpace, Whereabouts } from "../../../domain/battle/ports/gridSpace";
 import type { TacticalRules } from "../../../domain/battle/ports/tacticalRules";
 import type { Point } from "../../../domain/battle/point";
 import { isSameSpot, metresBetween } from "../../../domain/battle/point";
@@ -58,7 +58,7 @@ export class BandOnFoot implements FreeWalk {
     const standing = whereTheyStand(others);
     return [...spots].flatMap(([fighter, spot]) => {
       const isSpot = (cell: Point) => this.space.sameCell(cell, spot);
-      return this.wayOf(fighter, isSpot, [...standing, ...placesOfThings(battle).filter((at) => !isSpot(at))]);
+      return this.wayOf(fighter, isSpot, [...standing, ...placesOfThings(battle).filter((at) => !this.space.crowds(at, spot))], { at: spot, steps: 0 });
     });
   }
 
@@ -67,14 +67,14 @@ export class BandOnFoot implements FreeWalk {
     return this.roomAt(battle, to, going.slice(0, 1), others)[0] ?? null;
   }
 
-  waysWhere(battle: BattleState, fighterIds: readonly BattleFighterId[], suits: (fighter: BattleFighter, cell: Point) => boolean): readonly Way[] {
+  waysWhere(battle: BattleState, fighterIds: readonly BattleFighterId[], suits: (fighter: BattleFighter, cell: Point) => boolean, lie?: Whereabouts): readonly Way[] {
     const { going, others } = apart(battle, fighterIds);
     const things = placesOfThings(battle);
     const taken = [...others.map(boundFor), ...things];
     const standing = [...whereTheyStand(others), ...things];
     const ways: Way[] = [];
     for (const fighter of going) {
-      const [way] = this.wayOf(fighter, (cell) => suits(fighter, cell) && !this.ground.isTaken(cell, taken), standing);
+      const [way] = this.wayOf(fighter, (cell) => suits(fighter, cell) && !this.ground.isTaken(cell, taken), standing, lie);
       if (!way) continue;
       ways.push(way);
       taken.push(way.route.at(-1) ?? fighter.at);
@@ -166,8 +166,8 @@ export class BandOnFoot implements FreeWalk {
   }
 
   /** The way to the nearest cell that will do, round these people; between them where there is no way round. */
-  private wayOf(fighter: BattleFighter, will: (cell: Point) => boolean, people: readonly Point[]): readonly Way[] {
-    const route = this.ground.wayTo(fighter.at, will, people) ?? this.ground.wayThrough(fighter.at, will, people);
+  private wayOf(fighter: BattleFighter, will: (cell: Point) => boolean, people: readonly Point[], lie?: Whereabouts): readonly Way[] {
+    const route = this.ground.wayTo(fighter.at, will, people, lie) ?? this.ground.wayThrough(fighter.at, will, people, lie);
     return route ? [{ fighterId: fighter.id, route: route.filter((spot) => !isSameSpot(spot, fighter.at)) }] : [];
   }
 }

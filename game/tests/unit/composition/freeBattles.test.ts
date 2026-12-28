@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BandCommander } from "../../../src/application/battle/tactics/commander/bandCommander";
 import { playOut } from "../../../src/application/battle/tactics/playOut";
-import { freeBattlefieldOf } from "../../../src/composition/battlefieldProviders";
+import { battlefieldOf } from "../../../src/composition/battlefieldProviders";
 import { openTactics } from "../../../src/composition/openTactics";
 import { isStanding } from "../../../src/domain/battle/battleState";
 import type { Footprint } from "../../../src/domain/battle/footprint";
@@ -23,14 +23,14 @@ const ROSTER = {
   abilities: [],
   fighters: BAND!.recruits.slice(0, 6).map((kind, index) => ({ id: `band-${index}`, name: kind.name, recruitId: kind.id, stats: kind.stats, equipment: kind.equipment })),
 };
-/** How near to each other two people may stand, and to a thing's ground, from their middle, in metres. */
-const APART = 0.99;
+/** How near to each other two people may stand, and to a thing's ground, from their middle, in metres: a little nearer than they mean to, as one may stop between two cells, or right before a closed door. */
+const APART = 0.9;
 const OFF_THINGS = 0.3;
 
 function open(place: string, seed: number) {
   const terrains = TRIAL_TERRAINS.filter(({ id }) => id === place);
   const theme: Theme = { ...LOOTING_HELL, warbandTypes: TRIAL_BANDS, equipment: [...LOOTING_HELL.equipment, ...TRIAL_WEAPONS], battlefield: { props: LOOTING_HELL.battlefield!.props, terrains } };
-  return openTactics({ theme, roster: ROSTER, random: new SeededRandom(seed), pace: () => PACES.at(-1)!, fields: freeBattlefieldOf(theme) });
+  return openTactics({ theme, roster: ROSTER, random: new SeededRandom(seed), pace: () => PACES.at(-1)!, fields: battlefieldOf(theme) });
 }
 
 describe("battles where fighters go anywhere", () => {

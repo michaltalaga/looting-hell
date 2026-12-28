@@ -5,7 +5,12 @@ import { carriedBy, findsHome } from "../../../../src/domain/battle/plunder";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { TacticalCommand } from "../../../../src/domain/battle/tacticalCommand";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
+import type { TacticalKnowledge } from "../../../../src/domain/battle/ports/tacticalRules";
+import { FreeSpace } from "../../../../src/rules/battle/free/freeSpace";
+import { BandOnFoot } from "../../../../src/rules/battle/freeWalk/bandOnFoot";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
+import { USUAL_PACE } from "../../../../src/rules/battle/tactics/paces";
+import { StandardTacticalRules } from "../../../../src/rules/battle/tactics/standardTacticalRules";
 import { TacticalAi } from "../../../../src/rules/battle/tactics/tacticalAi";
 import { boardOf, GOALS, obstacleOn, weaponOf } from "../../support/battleFixtures";
 import { battleOnFoot, LOOK } from "../../support/battleOnFoot";
@@ -23,9 +28,9 @@ const cup = (id: string, at: Point, more: Partial<Find> = {}): Find => ({ id, lo
 const painting = (id: string, at: Point, more: Partial<Find> = {}): Find => cup(id, at, { lootId: "painting", name: "the painting", bulk: "hands", worth: 120, ...more });
 
 /** A battle in which these lie about, or are on somebody already. */
-function battle(places: Readonly<Record<string, Point>>, finds: readonly Find[], more: Partial<TacticalState> = {}, on = board) {
+function battle(places: Readonly<Record<string, Point>>, finds: readonly Find[], more: Partial<TacticalState> = {}, on = board, rules: Partial<TacticalKnowledge> = {}) {
   const plunder: Plunder = { sideId: "south", wayOut: [OUT, cell(8, 1)], finds };
-  const field = battleOnFoot(places, { board: on, plunder }, more);
+  const field = battleOnFoot(places, { board: on, plunder }, more, rules);
   const { session } = field;
   const has = (id: string) => carriedBy(session.state.battle, { id }).map((find) => find.id);
   const home = () => findsHome(session.state.battle).map((find) => find.id);
@@ -64,6 +69,16 @@ describe("things worth taking, while the band walks about freely", () => {
     expect(take("one", "far", "full", "near")).toBeNull();
     expect(space.sameCell(fighter("near").route.at(-1)!, HERE)).toBe(true);
     expect(until(() => has("near").length > 0)).toBe(true);
+  });
+
+  it("are taken up one after the other, however near to each other they lie", () => {
+    const space = new FreeSpace(board);
+    const rules = { space, walk: new BandOnFoot(board, space, () => USUAL_PACE, new StandardTacticalRules()) };
+    const { take, until, has } = battle({ a: { x: 10, z: 4 }, x: FAR }, [cup("one", { x: 10, z: 10 }), cup("other", { x: 10.6, z: 10.3 })], {}, board, rules);
+    for (const id of ["one", "other"]) {
+      expect(take(id, "a"), id).toBeNull();
+      expect(until(() => has("a").includes(id)), id).toBe(true);
+    }
   });
 
   it("go into the pockets while there is room in them, and one alone into both hands", () => {

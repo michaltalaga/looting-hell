@@ -28,6 +28,8 @@ import { winning } from "./winning";
 
 /** The longest that passes at once, in seconds, however long a frame took: nobody comes past anybody who keeps watch between two looks. */
 const LONGEST_MOMENT = 0.1;
+/** The shortest that passes at once in a fight, in seconds, so that somebody a hair before a spot gets to it. */
+const SHORTEST_MOMENT = 0.001;
 
 /** What one command, or the time gone by, made happen in a battle, and where the dice stood after it. */
 export interface BattleStep extends Step<TacticalEvent> {
@@ -139,7 +141,17 @@ export class TacticalSession {
     this.commit(step.state, step.events);
   }
 
+  /** Somebody on their way is looked after at each spot of it, however long a picture takes: a slow machine's battle goes as a quick one's. */
   private fightOn(seconds: number): void {
+    let left = seconds;
+    do {
+      const moment = Math.min(left, Math.max(SHORTEST_MOMENT, this.context.playback.untilNextSpot(this.current.battle)));
+      this.fightOnFor(moment);
+      left -= moment;
+    } while (left > 0);
+  }
+
+  private fightOnFor(seconds: number): void {
     const { state, events } = landBlow({ ...this.current, battle: this.context.playback.advance(this.current.battle, seconds) }, this.context);
     this.commit(state, events);
     this.lookToDoors();

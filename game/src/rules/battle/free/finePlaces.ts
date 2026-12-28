@@ -8,7 +8,7 @@ import { FIGHTER_ROOM } from "../hexLattice";
 import type { Ground } from "../sightedSpace";
 import { FineLattice } from "./fineLattice";
 import type { Lane } from "./lanes";
-import { doorwayLane, spotIn, stairsLane } from "./lanes";
+import { doorwayLane, spotIn, spotNear, stairsLane } from "./lanes";
 
 /** From how far away one steps onto the end of a lane from the cells round it, in metres: far enough that there is always one, whichever way it is turned, and not as far as through a wall. */
 const ONTO_A_LANE = 0.75;
@@ -38,6 +38,14 @@ const STRIDES: readonly Stride[] = [1, -1].flatMap((way): readonly Stride[] => [
 ]);
 /** Marks a cell whose free steps have been looked for, beside a bit for each of them. */
 const LOOKED = 1 << STRIDES.length;
+const ALL_STRIDES = LOOKED - 1;
+
+/** The steps from a place: how many there are, where each leads, and how many units long it is. */
+export interface Steps {
+  readonly count: number;
+  readonly to: Int32Array;
+  readonly units: Int32Array;
+}
 
 /** A spot of a lane, which is a place of its own. */
 interface LaneSpot {
@@ -66,15 +74,19 @@ export class FinePlaces {
   private readonly laneSpots: readonly LaneSpot[];
   /** The number of each lane's first spot. */
   private readonly firstSpots: ReadonlyMap<Lane, number>;
+  /** The lane that each cell has given way to. */
+  private readonly laneOver: ReadonlyMap<number, Lane>;
   /** 1 for each number that has a place, and for each place somebody may stand in. */
   private readonly there: Uint8Array;
   private readonly open: Uint8Array;
-  /** How much each step adds to a cell's number, and what those between are. */
-  private readonly strides: readonly { readonly by: number; readonly units: number; readonly over: readonly number[] }[];
+  /** How much each step adds to a cell's number, how many units long it is, and what those between are. */
+  private readonly strides: { readonly by: Int32Array; readonly units: Int32Array; readonly over: readonly (readonly number[])[] };
   /** The steps that are free from each cell, a bit for each, found once as they are first asked for. */
   private readonly free: Int32Array;
   /** The steps onto the lanes and along them, by the place they lead from. */
   private readonly joins = new Map<number, Join[]>();
+  /** The answer of `stepsFrom`, written anew each time. */
+  private readonly steps: { count: number; readonly to: Int32Array; readonly units: Int32Array };
   /** The middle of each place, worked out once as it is first asked for. */
   private readonly centres: Point[] = [];
 
@@ -84,7 +96,11 @@ export class FinePlaces {
     this.lattice = new FineLattice(board, cell);
     this.unit = this.lattice.cell / UNITS_A_CELL;
     const { columns } = this.lattice;
-    this.strides = STRIDES.map(({ right, up, units, between }) => ({ by: up * columns + right, units, over: between.map(([aside, ahead]) => ahead * columns + aside) }));
+    this.strides = {
+      by: Int32Array.from(STRIDES, ({ right, up }) => up * columns + right),
+      units: Int32Array.from(STRIDES, ({ units }) => units),
+      over: STRIDES.map(({ between }) => between.map(([aside, ahead]) => ahead * columns + aside)),
+    };
     this.levels = [...new Set([0, ...floors.map(({ at }) => levelOf(at))])];
     const isWide = ({ spots }: Lane) => spots.every((spot) => !footings.some((footing) => levelOf(footing.at) === levelOf(spot) && distanceTo(footing, spot) < FIGHTER_ROOM));
     this.lanes = [...stairs.map(stairsLane), ...obstacles.filter(({ wall }) => wall?.kind === "door").map(doorwayLane).filter(isWide)];
@@ -92,15 +108,18 @@ export class FinePlaces {
     const onFloors = this.levels.length * this.lattice.count;
     this.firstSpots = new Map(this.lanes.map((lane, index) => [lane, onFloors + this.lanes.slice(0, index).reduce((sum, { spots }) => sum + spots.length, 0)]));
     this.count = onFloors + this.laneSpots.length;
+    this.laneOver = new Map(this.lanes.flatMap((lane) => lane.own.flatMap((own) => this.on(own).map((number) => [number, lane] as const))));
     this.there = this.thereOn(floors);
     this.open = this.there.slice();
     this.free = new Int32Array(this.count);
     for (const footing of footings) for (const index of this.under(footing)) this.open[index] = 0;
     this.joinLanes(footings);
     this.closePockets();
+    const most = STRIDES.length + Math.max(0, ...[...this.joins.values()].map((joins) => joins.length));
+    this.steps = { count: 0, to: new Int32Array(most), units: new Int32Array(most) };
   }
 
-  /** The place a spot is in, or null where there is none. */
+  /** The place a spot is in, or null where there is none. Beside a lane that has the middle of its cell, that is the nearest place of the lane. */
   at(spot: Point): number | null {
     for (const lane of this.lanes) {
       const index = spotIn(lane, spot);
@@ -108,7 +127,10 @@ export class FinePlaces {
     }
     const cell = this.lattice.indexAt(spot);
     const number = cell === null ? null : this.onLevel(cell, levelOf(spot));
-    return number !== null && this.there[number] === 1 ? number : null;
+    if (number === null || this.there[number] === 1) return number;
+    const lane = this.laneOver.get(number);
+    const index = lane ? spotNear(lane, spot) : null;
+    return lane && index !== null ? (this.firstSpots.get(lane) as number) + index : null;
   }
 
   centreOf(number: number): Point {
@@ -160,22 +182,29 @@ export class FinePlaces {
     return this.spotBy(number)?.lane.isStairs ?? false;
   }
 
-  /** Does this for every open place one can step to from here, told how many units away it is. */
-  eachStep(from: number, does: (to: number, units: number) => void): void {
+  /** The steps to every open place near this one. There is one answer, written over by the next, as a search asks this many thousands of times. */
+  stepsFrom(from: number): Steps {
+    const { steps, strides } = this;
+    steps.count = 0;
     const joins = this.joins.get(from);
-    if (joins) { for (const { to, units } of joins) if (this.open[to] === 1) does(to, units); }
-    if (this.isInLane(from)) return;
-    const free = this.free[from] || this.freeFrom(from);
-    for (let index = 0; index < this.strides.length; index += 1) {
-      if ((free & (1 << index)) === 0) continue;
-      const { by, units } = this.strides[index] as { readonly by: number; readonly units: number };
-      does(from + by, units);
+    if (joins) { for (const { to, units } of joins) if (this.open[to] === 1) this.addStep(to, units); }
+    if (this.isInLane(from)) return steps;
+    for (let left = (this.free[from] || this.freeFrom(from)) & ALL_STRIDES; left !== 0; left &= left - 1) {
+      const stride = Math.clz32(1) - Math.clz32(left & -left);
+      this.addStep(from + (strides.by[stride] as number), strides.units[stride] as number);
     }
+    return steps;
   }
 
   /** The numbers of the cells on whose middle nobody could stand for this. */
   under(footing: Footprint): readonly number[] {
     return this.lattice.within(FIGHTER_ROOM, footing).flatMap((cell) => this.onLevel(cell, levelOf(footing.at)) ?? []);
+  }
+
+  private addStep(to: number, units: number): void {
+    this.steps.to[this.steps.count] = to;
+    this.steps.units[this.steps.count] = units;
+    this.steps.count += 1;
   }
 
   /** Which steps from a cell to one near it are free. */
@@ -184,10 +213,9 @@ export class FinePlaces {
     const [column, row] = [from % count % columns, Math.floor((from % count) / columns)];
     const isOnBoard = ({ right, up }: Stride) => column + right >= 0 && column + right < columns && row + up >= 0 && row + up < rows;
     const isFree = (cell: number) => this.open[cell] === 1;
-    const free = STRIDES.reduce((bits, stride, index) => {
-      const { by, over } = this.strides[index] as { readonly by: number; readonly over: readonly number[] };
-      return isOnBoard(stride) && isFree(from + by) && over.every((between) => isFree(from + between)) ? bits | (1 << index) : bits;
-    }, LOOKED);
+    const { by, over } = this.strides;
+    const isClear = (index: number) => isFree(from + (by[index] as number)) && (over[index] ?? []).every((between) => isFree(from + between));
+    const free = STRIDES.reduce((bits, stride, index) => (isOnBoard(stride) && isClear(index) ? bits | (1 << index) : bits), LOOKED);
     this.free[from] = free;
     return free;
   }
@@ -196,7 +224,7 @@ export class FinePlaces {
   private thereOn(floors: readonly Footprint[]): Uint8Array {
     const there = new Uint8Array(this.count).fill(1, 0, this.lattice.count).fill(1, this.levels.length * this.lattice.count);
     for (const floor of floors.filter(({ at }) => levelOf(at) !== 0)) for (const number of this.on(floor)) there[number] = 1;
-    for (const own of this.lanes.flatMap((lane) => lane.own)) for (const number of this.on(own)) there[number] = 0;
+    for (const number of this.laneOver.keys()) there[number] = 0;
     return there;
   }
 
@@ -224,7 +252,7 @@ export class FinePlaces {
   }
 
   private join(one: number, other: number, from: Point, to: Point): void {
-    const units = Math.round(metresBetween(from, to) / this.unit);
+    const units = Math.ceil(metresBetween(from, to) / this.unit - A_HAIR);
     for (const [start, end] of [[one, other], [other, one]] as const) this.joins.set(start, [...(this.joins.get(start) ?? []), { to: end, units }]);
   }
 

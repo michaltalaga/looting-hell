@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { obstaclesOf } from "../../../../src/domain/battle/board";
 import { doorsOf, isAtDoor } from "../../../../src/domain/battle/doors";
-import { covers } from "../../../../src/domain/battle/footprint";
+import { covers, spotOf } from "../../../../src/domain/battle/footprint";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { PropRule } from "../../../../src/domain/model/battlefield";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
@@ -13,7 +13,8 @@ import { StandardTacticalRules } from "../../../../src/rules/battle/tactics/stan
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { bestStrike } from "../../../../src/domain/battle/strikes";
 import { enemiesWithinReach, walksOf } from "../../../../src/domain/battle/walks";
-import { boardsOf } from "../../../../src/composition/battlefieldProviders";
+import type { BattleFields } from "../../../../src/composition/battlefieldProviders";
+import { battlefieldOf, gridOf, hexBattlefieldOf } from "../../../../src/composition/battlefieldProviders";
 import { battleOf, fighterOf, propOf, tacticalContext, tacticalOf, terrainOf, weaponOf } from "../../support/battleFixtures";
 import { ACROSS, HOUSE, housed } from "../../support/houses";
 
@@ -143,13 +144,27 @@ describe("walking freely round a house", () => {
 describe("a house put on a board", () => {
   const field = (...rules: PropRule[]) => terrainOf({ size: { width: 60, depth: 50 }, props: rules });
   const props = [HOUSE, propOf("house-top"), propOf("house-door"), propOf("crate")];
-  const boards = boardsOf({ props, terrains: [field()] });
-  if ("problems" in boards) throw new Error(boards.problems.join());
-  const made = [1, 2, 3, 4, 5].map((seed) => boards.generator.generate(field({ prop: "house", count: { min: 3, max: 3 }, place: "scatter" }, { prop: "crate", count: { min: 120, max: 120 }, place: "scatter" }), props, new SeededRandom(seed)));
+  const theme = { id: "houses", battlefield: { props, terrains: [field()] } };
+  const madeBy = ({ generator }: BattleFields) => [1, 2, 3, 4, 5].map((seed) => generator.generate(field({ prop: "house", count: { min: 3, max: 3 }, place: "scatter" }, { prop: "crate", count: { min: 120, max: 120 }, place: "scatter" }), props, new SeededRandom(seed)));
+  const [made, onHexes] = [madeBy(battlefieldOf(theme)), madeBy(hexBattlefieldOf(theme))];
 
-  it("stands where each door leads from a hex to the next, whichever way it is turned, with nothing in the way", () => {
-    const turns = new Set<number>();
+  it("can be gone straight through by each of its doors, whichever way it is turned, with nothing in the way", () => {
     for (const one of made) {
+      const grid = gridOf(one);
+      expect(doorsOf(one)).toHaveLength(6);
+      expect(new Set(doorsOf(one).map(({ id }) => id)).size).toBe(6);
+      for (const { ground } of doorsOf(one)) {
+        const [inside, outside] = [-1, 1].map((metre) => spotOf(ground, 0, metre)) as [Point, Point];
+        const through = grid.nearest(inside, ANYWHERE, (cell) => grid.sameCell(cell, outside));
+        expect(through?.steps, `${ground.at.x} ${ground.at.z} ${ground.turn}`).toBeLessThan(2.5);
+      }
+    }
+    expect(new Set(made.flatMap(({ pieces }) => pieces.filter(({ propId }) => propId === HOUSE.id).map(({ turn }) => turn))).size).toBeGreaterThan(6);
+  });
+
+  it("stands on hexes where each door leads from one to the next, whichever way it is turned, with nothing in the way", () => {
+    const turns = new Set<number>();
+    for (const one of onHexes) {
       const grid = new HexSpace(one);
       const houses = one.pieces.filter(({ propId }) => propId === HOUSE.id);
       expect(houses).toHaveLength(3);
