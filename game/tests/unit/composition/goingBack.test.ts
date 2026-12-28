@@ -10,7 +10,7 @@ import { SimulatedBattle } from "../../../src/infrastructure/battle/simulatedBat
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { HeadlessStrategicView } from "../../../src/presentation/headless/headlessStrategicView";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { NOW, RecordingNavigator } from "../support/fixtures";
+import { context, firstMission, NOW, RecordingNavigator } from "../support/fixtures";
 
 /** Keeps a game with its steps, as they come back from the site: through JSON. */
 class KeptGame implements CampaignStore {
@@ -56,7 +56,7 @@ function opened(kept = new KeptGame(), seed = 3) {
   /** Into a battle of the list again, the last unless told. */
   const fightAgain = (battle = 0) => does(history().battles[battle]?.actions.find(({ intent }) => intent.type === "fightAgain"));
   const muster = async () => {
-    await controller.handle({ type: "chooseMission", missionId: "sunken-farm" });
+    await controller.handle({ type: "chooseMission", missionId: firstMission(context(), session.state, "sunken-farm").id });
     // Those who went the last time are picked already.
     const { warband, musterSelection } = session.state;
     const team = warband.fighters.filter(({ condition }) => condition.kind === "ready").slice(0, 2);

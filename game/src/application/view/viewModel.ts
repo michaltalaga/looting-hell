@@ -219,6 +219,8 @@ export interface BoardScreenModel {
   readonly camp: CampScreenModel;
   readonly heading: string;
   readonly missions: readonly MissionOfferModel[];
+  /** What is said in their place where there are none. */
+  readonly none: string;
   readonly back: ActionModel;
 }
 

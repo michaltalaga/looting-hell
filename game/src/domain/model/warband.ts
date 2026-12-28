@@ -63,6 +63,8 @@ export interface Warband {
   /** What it keeps for good, such as relics. */
   readonly stash: readonly StashedItem[];
   readonly battlesPlayed: number;
+  /** The missions it did all that was asked on, by id, raids into hell among them; a band saved before that was remembered has none. */
+  readonly missionsDone?: readonly string[];
   /** Next number used to make a unique fighter id. */
   readonly nextSerial: number;
 }
@@ -91,10 +93,12 @@ export function raised(warband: Warband, fighterId: string): Warband {
 }
 
 /** The band after one more battle, in which these of its dead fell. */
-export function fought(warband: Warband, missionId: string | null, fallen: readonly string[]): Warband {
+export function fought(warband: Warband, { missionId = null, fallen, isDone }: { readonly missionId?: string | null; readonly fallen: readonly string[]; readonly isDone: boolean }): Warband {
   const battle = warband.battlesPlayed + 1;
   const dead = warband.dead?.map((fighter) => (fallen.includes(fighter.id) ? { ...fighter, fellIn: { battle, missionId } } : fighter));
-  return { ...warband, battlesPlayed: battle, ...(dead ? { dead } : {}) };
+  const { missionsDone = [] } = warband;
+  const isNews = isDone && missionId !== null && !missionsDone.includes(missionId);
+  return { ...warband, battlesPlayed: battle, ...(dead ? { dead } : {}), ...(isNews ? { missionsDone: [...missionsDone, missionId] } : {}) };
 }
 
 /** The band with a new fighter in it; the next one gets the next number. */

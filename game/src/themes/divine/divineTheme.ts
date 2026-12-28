@@ -17,6 +17,7 @@ export const DIVINE: Theme = {
     improvementNoun: "blessing",
     currencyName: "favour",
     phaseNames: { camp: "Devotion", board: "Callings", map: "Paths" },
+    noMissions: "Nothing calls now.",
     musterHeading: "Who walks?",
     setOutLabel: "Set out",
   },

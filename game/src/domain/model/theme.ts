@@ -18,6 +18,8 @@ export interface ThemeSkin {
   readonly improvementNoun: string;
   readonly currencyName: string;
   readonly phaseNames: Readonly<Record<"camp" | "board" | "map", string>>;
+  /** What is said where the missions would be, when there are none for the band. */
+  readonly noMissions: string;
   readonly musterHeading: string;
   /** What the button says that takes the fighters picked into the mission's battle. */
   readonly setOutLabel: string;

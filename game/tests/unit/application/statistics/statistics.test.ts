@@ -12,7 +12,7 @@ import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom
 import { MemoryCampaignStore } from "../../../../src/infrastructure/storage/memoryCampaignStore";
 import { HeadlessStrategicView } from "../../../../src/presentation/headless/headlessStrategicView";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
-import { context, newCampaign, NOW, RecordingNavigator } from "../../support/fixtures";
+import { context, firstMission, newCampaign, NOW, RecordingNavigator } from "../../support/fixtures";
 
 const MINUTE = 60;
 const ctx = context();
@@ -35,7 +35,7 @@ function game({ store = new MemoryCampaignStore(), timed = true }: { readonly st
   opened.start();
   const { controller, session } = opened;
   const fight = async (how: "fight" | "fightOnBoard") => {
-    await controller.handle({ type: "chooseMission", missionId: "sunken-farm" });
+    await controller.handle({ type: "chooseMission", missionId: firstMission(context(), session.state, "sunken-farm").id });
     for (const { id, condition } of session.state.warband.fighters) if (condition.kind === "ready" && !session.state.musterSelection.includes(id)) await controller.handle({ type: "toggleMuster", fighterId: id });
     await controller.handle({ type: how });
   };

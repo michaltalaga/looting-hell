@@ -131,9 +131,9 @@ describe("the missions' sheets as pixel art", () => {
     const drawings = [new SmoothSheets(paint), new PixelSheets(paint, PIXEL)];
     let chosen = 0;
     const board = new ParchmentBoard(new Map(), () => drawings[chosen] ?? new SmoothSheets(paint));
-    const model = { heading: "Missions", missions: [], back: { label: "Back to camp", enabled: true, intent: { type: "goTo", phase: "camp" } } };
+    const model = { heading: "Missions", missions: [], none: "Nothing now", back: { label: "Back to camp", enabled: true, intent: { type: "goTo", phase: "camp" } } };
     const classOf = () => board.notice(mission("mill"), document.createElement("div")).classList.contains("in-pixels");
-    expect(board.board(model as never, () => undefined).sheets.children).toHaveLength(0);
+    expect(board.board(model as never, () => undefined).sheets.textContent).toBe("Nothing now");
     expect(classOf()).toBe(false);
     chosen = 1;
     expect(classOf()).toBe(true);

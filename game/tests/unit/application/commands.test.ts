@@ -4,7 +4,8 @@ import { accepted } from "../../../src/application/commands/command";
 import type { Command } from "../../../src/application/commands/command";
 import { nameForHire, newFighter } from "../../../src/application/fighterFactory";
 import { createCampaign } from "../../../src/application/newCampaign";
-import { chosenMission, encounterOf, healCost, hireCost, intelLevel, previewMuster, upkeepBill, wagesDue } from "../../../src/application/queries";
+import { chosenMission, encounterOf, healCost, hireCost, intelLevel, missionsOffered, previewMuster, upkeepBill, wagesDue } from "../../../src/application/queries";
+import type { BattleReport } from "../../../src/domain/contracts/battleReport";
 import { reportProblem } from "../../../src/application/reportCheck";
 import { warbandTypeOf } from "../../../src/application/campaignContext";
 import { joinedBy } from "../../../src/domain/model/warband";
@@ -351,6 +352,23 @@ describe("recordBattle", () => {
     expect(outcome.events.map((e) => e.type).slice(-2)).toEqual(["battleRecorded", "phaseChanged"]);
     expect(outcome.events).toContainEqual({ type: "fundsGained", amount: 20, reason: "loot", subjectId: "mammons-gold" });
     expect(outcome.events).toContainEqual({ type: "fundsGained", amount: reward?.funds, reason: "prize", subjectId: "mammons-gold" });
+  });
+
+  it("takes what a client asked for off the board once it is done, for good, but not while it isn't", () => {
+    const { id } = firstMission(ctx, camp);
+    const offeredAfter = (result: Partial<BattleReport>, state = mustering) => {
+      const after = run(state, { type: "recordBattle", report: { ...report(state), ...result } }, ctx);
+      return { after, offered: missionsOffered(ctx, after).map((mission) => mission.id) };
+    };
+    expect(offeredAfter({ winnerWarbandId: null }).offered).toContain(id);
+    expect(offeredAfter({ objectiveMet: false }).offered).toContain(id);
+    const { after, offered } = offeredAfter({ objectiveMet: true });
+    expect(offered).not.toContain(id);
+    expect(offered).toHaveLength(missionsOffered(ctx, camp).length - 1);
+    const home = inPhase(after, "camp");
+    expect(refusalOf(attempt(home, { type: "chooseMission", missionId: id }, ctx))).toMatchObject({ code: "unknownMission" });
+    // Losing another battle later doesn't bring it back.
+    expect(offeredAfter({ winnerWarbandId: null }, mustered(ctx, home)).offered).not.toContain(id);
   });
 
   it("keeps the course of a battle fought turn by turn, which changes nothing", () => {

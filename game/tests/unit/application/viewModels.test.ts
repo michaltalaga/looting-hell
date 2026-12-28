@@ -547,6 +547,13 @@ describe("mission board", () => {
     expect(missions.at(-1)?.reward).toEqual(["150–240 gold"]);
   });
 
+  it("has something to say in their place once the band has done them all", () => {
+    const missionsDone = offered(camp).map(({ missionId }) => missionId);
+    const model = boardModel({ ...camp, warband: { ...camp.warband, missionsDone } }, ctx);
+    expect(model.missions).toEqual([]);
+    expect(model.none).not.toBe("");
+  });
+
   it("counts the guards once a watchtower scouts them", () => {
     const [procession] = offered(withLevels(camp, { "bell-of-alarms": 1 }));
     expect(procession).toMatchObject({

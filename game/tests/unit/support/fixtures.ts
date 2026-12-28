@@ -1,10 +1,11 @@
+import { firstAftermath } from "../../../src/application/commands/recordBattle";
 import type { CampaignContext } from "../../../src/application/campaignContext";
 import { CampaignSession } from "../../../src/application/campaignSession";
 import type { SessionEvent } from "../../../src/application/campaignSession";
 import type { Command, Outcome } from "../../../src/application/commands/command";
 import { STANDARD_COMMAND_HANDLERS, handle } from "../../../src/application/commands/handlers";
 import { createCampaign } from "../../../src/application/newCampaign";
-import { hooksFor } from "../../../src/application/queries";
+import { hooksFor, missionsOffered, raidsOffered } from "../../../src/application/queries";
 import { campaignContext } from "../../../src/composition/composeGame";
 import type { BattleReport, FighterAction } from "../../../src/domain/contracts/battleReport";
 import type { CampaignState } from "../../../src/domain/model/campaign";
@@ -151,9 +152,10 @@ export function report(state: CampaignState, options: ReportOptions = {}): Battl
   };
 }
 
-/** The first mission a campaign's warband is offered. */
-export function firstMission(ctx: CampaignContext, state: CampaignState): MissionDefinition {
-  const [mission] = ctx.missions.missionsFor(state.warband);
+/** The first mission a campaign's warband may go on, or this one while it is offered: a special one, or a raid into hell once those are done. */
+export function firstMission(ctx: CampaignContext, state: CampaignState, wanted?: string): MissionDefinition {
+  const offered = [...missionsOffered(ctx, state), ...raidsOffered(ctx, state)];
+  const mission = offered.find(({ id }) => id === wanted) ?? offered[0];
   if (!mission) throw new Error("No mission on offer");
   return mission;
 }
@@ -180,7 +182,6 @@ export function sessionFor(ctx: CampaignContext, state: CampaignState = newCampa
 
 /** The context a post-battle step receives, with an empty aftermath for each fighter who fought. */
 export function stepContext(ctx: CampaignContext, state: CampaignState, battle: BattleReport, random: RandomSource = ctx.random, mission: MissionDefinition | null = null): PostBattleContext {
-  const own = battle.fighters.filter((result) => result.warbandId === state.warband.id);
   return {
     report: battle,
     mission,
@@ -189,25 +190,6 @@ export function stepContext(ctx: CampaignContext, state: CampaignState, battle: 
     random,
     campaign: state,
     events: [],
-    aftermath: {
-      reportId: battle.id,
-      opponentName: "the Malebranche",
-      outcome: "won",
-      rounds: battle.rounds,
-      locationTag: null,
-      fighters: own.map((result) => ({
-        fighterId: result.fighterId,
-        name: result.fighterId,
-        takenOutBy: result.takenOut?.by ?? null,
-        injuryId: null,
-        died: false,
-        experienceGained: 0,
-        advances: [],
-      })),
-      loot: [],
-      underdog: null,
-      abilitiesUsed: [],
-      fundsGained: 0,
-    },
+    aftermath: firstAftermath(battle, state.warband),
   };
 }

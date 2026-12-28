@@ -41,8 +41,8 @@ describe("a campaign played by the simulator", () => {
     expect(await play(quickWorld, { seed: 4 })).not.toEqual(tale);
   });
 
-  it("goes on for its time where every battle is won, the band growing and building with the gold", async () => {
-    const { missions: gone, isStuck } = await play(decided(true, false), { missions: 20 });
+  it("goes on for its time where every battle is won, the band growing and building with the gold it has", async () => {
+    const { missions: gone, isStuck } = await play(decided(true, false), { missions: 20, changes: [readChange(`${band.id}.startingFunds=3000`)] });
     expect([isStuck, gone.length]).toEqual([false, 20]);
     expect(gone.every(({ isWon, team }) => isWon && team.every(({ fell }) => !fell))).toBe(true);
     expect(gone.at(-1)?.home.fighters).toBeGreaterThan(gone[0]?.home.fighters ?? Infinity);

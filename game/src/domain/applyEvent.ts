@@ -2,6 +2,7 @@ import type { StateEvent } from "./events";
 import { lacking } from "./model/abilities";
 import type { CampaignState, FundsReason } from "./model/campaign";
 import { addLedgerEntry, openLedger } from "./model/campaign";
+import { isMissionDone } from "./model/aftermath";
 import type { Fighter } from "./model/fighter";
 import { READY } from "./model/fighter";
 import type { HomeState } from "./model/home";
@@ -65,7 +66,11 @@ export function applyEvent(state: CampaignState, event: StateEvent): CampaignSta
     case "battleRecorded":
       return {
         ...state,
-        warband: fought(state.warband, event.aftermath.missionId ?? null, event.aftermath.fighters.filter((fighter) => fighter.died).map(({ fighterId }) => fighterId)),
+        warband: fought(state.warband, {
+          missionId: event.aftermath.missionId ?? null,
+          fallen: event.aftermath.fighters.filter((fighter) => fighter.died).map(({ fighterId }) => fighterId),
+          isDone: isMissionDone(event.aftermath),
+        }),
         lastAftermath: event.aftermath,
         battlesSinceUpkeep: state.battlesSinceUpkeep + 1,
       };

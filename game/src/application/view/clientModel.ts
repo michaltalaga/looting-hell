@@ -1,4 +1,5 @@
 import type { AftermathRecord } from "../../domain/model/aftermath";
+import { isMissionDone } from "../../domain/model/aftermath";
 import type { MissionDefinition, MissionObjective } from "../../domain/model/mission";
 import type { CampaignContext } from "../campaignContext";
 import type { ClientModel } from "./viewModel";
@@ -19,12 +20,13 @@ export function clientTerms(mission: MissionDefinition, context: CampaignContext
 }
 
 /** Whoever had the mission done, as they wait for the band to come back from it, and what comes of that; null where nobody did. */
-export function clientModel({ missionId, outcome, objectiveMet = outcome === "won", broughtBy }: AftermathRecord, context: CampaignContext): ClientModel | null {
+export function clientModel(aftermath: AftermathRecord, context: CampaignContext): ClientModel | null {
+  const { missionId, broughtBy } = aftermath;
   const mission = missionId ? context.missions.mission(missionId) : undefined;
   const client = mission && clientOf(mission, context);
   if (!mission?.objective || !client) return null;
   const { objective } = mission;
-  const pays = objectiveMet && outcome === "won";
+  const pays = isMissionDone(aftermath);
   const words = wordsOf(objective);
   return {
     villagerId: client.id,

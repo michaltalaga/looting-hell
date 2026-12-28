@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import type { HellLevel } from "../../../src/domain/model/hell";
-import type { LootDefinition } from "../../../src/domain/model/loot";
 import type { MissionDefinition } from "../../../src/domain/model/mission";
 import type { Warband } from "../../../src/domain/model/warband";
 import { ChangingHell } from "../../../src/rules/missions/changingHell";
@@ -16,7 +15,6 @@ const HELL: readonly HellLevel[] = [
   { id: "river", name: "The river", about: "", barrier: { words: "Blood.", relic: "An arm", why: "" }, districts: [] },
   { id: "ice", name: "The ice", about: "", barrier: { words: "Cold.", relic: "A toe again", why: "", lootId: TOE }, districts: [{ id: "lake", name: "Lake", about: "", raids: raids("i0") }] },
 ];
-const LOOT: readonly LootDefinition[] = [{ id: "coin", name: "Coin", kind: "currency" }, { id: TOE, name: "Toe", kind: "item", price: 250, kept: true }];
 
 const band = (more: Partial<Warband> = {}): Warband => ({ ...newCampaign().warband, ...more });
 const withToe = band({ stash: [{ lootId: TOE, amount: 1 }] });
@@ -59,23 +57,24 @@ describe("the map of hell", () => {
 });
 
 describe("the board of missions", () => {
-  const relicHunt = mission("relic-hunt", { reward: [{ lootId: "coin", min: 1, max: 1 }, { lootId: TOE, min: 1, max: 1 }] });
+  const forClient = mission("job", { client: "priest" });
+  const forNobody = mission("for-nobody");
   const forOthers = mission("for-others", { warbands: ["somebody-else"] });
-  const board = new DataDrivenMissionBoard({ missions: [mission("job"), relicHunt, forOthers], hell: HELL, loot: LOOT });
+  const board = new DataDrivenMissionBoard({ missions: [forClient, forNobody, forOthers], hell: HELL });
   const ids = (missions: readonly MissionDefinition[]) => missions.map(({ id }) => id);
 
   it("offers a band the special missions meant for it, and none of what goes on in hell", () => {
-    expect(ids(board.missionsFor(band()))).toEqual(["job", "relic-hunt"]);
+    expect(ids(board.missionsFor(band()))).toEqual(["job", "for-nobody"]);
   });
 
-  it("no longer offers a relic that the band has", () => {
-    expect(ids(board.missionsFor(withToe))).toEqual(["job"]);
+  it("no longer offers what a client asked for once the band has done it, but goes on offering what nobody did", () => {
+    expect(ids(board.missionsFor(band({ missionsDone: ["job", "for-nobody", "f0"] })))).toEqual(["for-nobody"]);
   });
 
   it("knows a raid as it knows a mission, whoever may be on it", () => {
     expect(board.mission("t1")?.id).toBe("t1");
     expect(board.mission("for-others")?.id).toBe("for-others");
     expect(board.mission("nothing")).toBeUndefined();
-    expect(ids(board.everyMissionFor(band().typeId))).toEqual(["job", "relic-hunt", "f0", "f1", "f2", "m0", "m1", "m2", "m3", "t0", "t1", "i0"]);
+    expect(ids(board.everyMissionFor(band().typeId))).toEqual(["job", "for-nobody", "f0", "f1", "f2", "m0", "m1", "m2", "m3", "t0", "t1", "i0"]);
   });
 });

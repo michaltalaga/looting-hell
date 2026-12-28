@@ -1,3 +1,4 @@
+import { isMissionDone } from "../../../domain/model/aftermath";
 import type { RewardLine } from "../../../domain/model/mission";
 import { rollBetween } from "../../../domain/ports/randomSource";
 import type { PostBattleContext, PostBattleStep } from "../../../domain/rules/postBattle";
@@ -8,8 +9,8 @@ export class MissionRewardStep implements PostBattleStep {
   readonly id = "missionReward";
 
   apply(context: PostBattleContext): PostBattleContext {
-    const { mission, report, campaign } = context;
-    if (!mission || report.winnerWarbandId !== campaign.warband.id || report.objectiveMet === false) return context;
+    const { mission, aftermath } = context;
+    if (!mission || !isMissionDone(aftermath)) return context;
     return mission.reward.reduce((current, line) => this.pay(current, line), context);
   }
 

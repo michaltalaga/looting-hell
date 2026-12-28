@@ -15,6 +15,7 @@ export function boardModel(state: CampaignState, context: CampaignContext): Boar
     camp: campModel(state, context),
     heading: context.theme.skin.phaseNames.board,
     missions: missionsOffered(context, state).map((mission) => missionOnOffer(mission, state, context)),
+    none: context.theme.skin.noMissions,
     back: commandAction(backHome(context), { type: "goTo", phase: "camp" }, state, context),
   };
 }

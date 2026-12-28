@@ -18,6 +18,19 @@ const left = (page: Page) => page.getByTestId("mission-kept");
 /** Whether the page itself stays where it is, so that nothing laid over it, such as the top menu, can be scrolled away. */
 const standsStill = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.documentElement.scrollHeight <= window.innerHeight);
 
+/** Has the game that is open saved as one whose band has done these missions, and opens it again. */
+async function hasDone(page: Page, missionsDone: readonly string[]): Promise<void> {
+  const isSaved = await page.evaluate(async (done) => {
+    const game = `/api/games/${new URLSearchParams(window.location.search).get("game")}`;
+    const { state } = (await (await fetch(game)).json()) as { state: { campaign: { warband: object } } };
+    const campaign = { ...state.campaign, phase: "camp", warband: { ...state.campaign.warband, missionsDone: done } };
+    return (await fetch(game, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ summary: {}, state: { ...state, campaign }, steps: [] }) })).ok;
+  }, missionsDone);
+  expect(isSaved).toBe(true);
+  await page.reload();
+  await expect(page.getByTestId("camp-screen")).toBeVisible();
+}
+
 test.beforeEach(async ({ page }) => {
   await startGame(page);
 });
@@ -47,6 +60,22 @@ test("each mission is a parchment on the board with its name, picture and prize 
   await readMission(page, "Plunder the sunken farm");
   await expect(known).toContainText("Scouted");
   await expect(known).toContainText("4 × Imp");
+});
+
+test("what a client asked for is gone from the board once it is done, and a board with nothing left on it says so and leads back", async ({ page }) => {
+  const board = await missions(page);
+  await expect(board.locator(".quest-none")).toHaveCount(0);
+  await hasDone(page, ["sunken-farm", "burning-chapel"]);
+  await expect((await missions(page)).locator("[data-mission]")).toHaveCount(1);
+  await expect(board.locator('[data-mission="relic-procession"]')).toBeVisible();
+
+  await hasDone(page, ["sunken-farm", "burning-chapel", "relic-procession"]);
+  await expect((await missions(page)).locator("[data-mission]")).toHaveCount(0);
+  await expect(board.locator(".quest-none")).toBeInViewport(WHOLE);
+  await expect(page).toHaveScreenshot("missions-none.png", KIT_LAYOUT);
+  await board.getByRole("button", { name: "Back to camp" }).click();
+  await expect(page.getByTestId("camp-screen")).toBeVisible();
+  await expect(board).toHaveCount(0);
 });
 
 test("a parchment stays where it is nailed, lit up, under the mouse", async ({ page }) => {

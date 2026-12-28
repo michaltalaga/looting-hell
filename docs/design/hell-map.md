@@ -1,6 +1,6 @@
 # The map of Hell
 
-Behind the gate of Hell lies a map, on which the player picks where to go looting (Michal, 28 December 2026). The board of missions keeps only a few special ones, each with somebody who wants something done; what a band lives on is what it carries out of Hell.
+Behind the gate of Hell lies a map, on which the player picks where to go looting (Michal, 28 December 2026). The board of missions keeps only a few special ones, each with somebody who wants something done, and each done only once: the farm of 150 to 240 gold, plundered again and again, paid so much better than any raid that nobody would have gone on one. What a band lives on is what it carries out of Hell.
 
 - **The map is a historical one.** Botticelli's funnel, drawn about 1485 for Dante, was what it all began from; of nine drawn maps (a city, a sea monster, a sea chart and so on) Michal picked the funnel "for now". So a map is a provider (`HellMapView`), and a painted one is a picture with the places of its levels and districts (`MapPicture`): another picture is a new file of places. A theme without a Hell has no map.
 - **A level is seen, not numbered.** Its districts are places where devils have work to do, since Hell has an economy: they ferry, pawn, sell indulgences, cook and dig. The districts stay; what goes on in each is a raid of its own that changes after every mission, on a battlefield made by chance. There are no fixed spots to clear (Michal).
