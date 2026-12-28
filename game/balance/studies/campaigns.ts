@@ -25,6 +25,7 @@ export interface CampaignStudy {
   readonly styleId: string;
   readonly campaigns: number;
   readonly missions: number;
+  /** The share of campaigns in which the band went broke: it owed its people their wages time after time, or could send nobody any more. */
   readonly broke: Ranged;
   readonly brokeIs: Judgement;
   /** After how many missions the first and the usual one of those who went broke did; null when nobody did. */
@@ -44,13 +45,16 @@ export interface CampaignStudy {
   readonly homecomings: readonly Homecoming[];
 }
 
+/** A band that comes home so many times in a row without the gold to pay its people is broke: it can go on, but neither hires nor builds. */
+const TIMES_OWING = 3;
+
 const POOR = 0.1;
 const RICH = 0.9;
 
 /** What came of campaigns played in one style. */
 export function studyCampaigns(styleId: string, tales: readonly CampaignTale[], missions: number): CampaignStudy {
-  const broke = shareOf(tales.filter(({ isBroke }) => isBroke).length, tales.length);
-  const brokeAfter = tales.filter(({ isBroke }) => isBroke).map((tale) => tale.missions.length);
+  const brokeAfter = tales.map(missionsUntilBroke).filter((after) => after !== null);
+  const broke = shareOf(brokeAfter.length, tales.length);
   const gone = tales.flatMap((tale) => tale.missions);
   const wanting = shareOf(gone.filter(({ home }) => isWanting(home)).length, gone.length);
   return {
@@ -70,6 +74,13 @@ export function studyCampaigns(styleId: string, tales: readonly CampaignTale[], 
     gold: goldOnAverage(gone.map(({ gold, home }) => together(gold, home.gold))),
     homecomings: homecomingsOf(tales, missions),
   };
+}
+
+/** After how many missions a band was broke: it kept owing its people their wages, or there was nobody to send any more. Null when it never was. */
+function missionsUntilBroke({ missions, isStuck }: CampaignTale): number | null {
+  const owing = missions.findIndex((_, at) => at + 1 >= TIMES_OWING && missions.slice(at + 1 - TIMES_OWING, at + 1).every(({ home }) => home.owed > 0));
+  if (owing >= 0) return owing;
+  return isStuck ? missions.length : null;
 }
 
 /** Whether something was left to buy that the band couldn't afford, once the player had bought all they wanted. */

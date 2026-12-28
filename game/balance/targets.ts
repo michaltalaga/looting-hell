@@ -11,7 +11,7 @@ export interface Target {
  * broke, and there is always something the band can't afford yet. How far from that is still well is Claude's call.
  */
 export const TARGETS = {
-  /** The share of campaigns that go broke. */
+  /** The share of campaigns that go broke: that keep owing wages, or have nobody left to send. */
   broke: { least: 0.1, most: 0.3 },
   /** On how many of all missions a band sets out with something still too dear for it. */
   wanting: { least: 0.9, most: 1 },

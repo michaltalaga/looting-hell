@@ -6,7 +6,7 @@ How to run it and judge what it says: `.claude/rules/balance.md`. The code is `g
 
 Michal asked (2026-12-28) for the economy to be checked by itself: how often battles are won, who dies and how many, whether missions pay, and whether fighters with such numbers at such a price are worth it. Not one exact answer but a range: with these prices a band is so rich that it has nothing to do with its gold, or it is a beggar after the third mission.
 
-- **What the economy is to be like** (agreed with him): somebody who plays sensibly goes broke in about one campaign of five, and there is always something the band can't afford yet. `targets.ts` holds it.
+- **What the economy is to be like** (agreed with him): somebody who plays sensibly goes broke in about one campaign of five, and there is always something the band can't afford yet. `targets.ts` holds it. The game lets a band go on that can't pay its people, only without hiring or building, so broke means here that it keeps owing them, or has nobody left to send (Claude's call).
 - **For an agent first.** He looks at it now and then; Claude is to run it, judge it and suggest what to change. So it is a command that prints text or JSON.
 - **It outlives the rules.** How battles are fought isn't settled, and he wants neither a new battle engine nor new rules to mean a new simulator. This decides how it is built.
 

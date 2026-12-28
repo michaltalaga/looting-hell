@@ -21,8 +21,8 @@ export async function playCampaign(world: World, { warbandId, styleId, practice,
   while (told.length < missions) {
     const home = spendAtHome(seat, campaign);
     const plan = bestPlan(seat());
-    if (!plan) return { missions: told, isBroke: true };
+    if (!plan) return { missions: told, isStuck: true };
     told.push({ ...(await goOnMission(campaign, plan.missionId, plan.fighterIds)), home, expected: plan.winning });
   }
-  return { missions: told, isBroke: false };
+  return { missions: told, isStuck: false };
 }

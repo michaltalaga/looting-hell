@@ -76,7 +76,7 @@ export interface CampaignMission extends MissionTale {
 export interface CampaignTale {
   readonly missions: readonly CampaignMission[];
   /** Whether it ended before its time, as nobody could go on a mission any more nor was there the gold to change that. */
-  readonly isBroke: boolean;
+  readonly isStuck: boolean;
 }
 
 /** What each kind of job comes to. */

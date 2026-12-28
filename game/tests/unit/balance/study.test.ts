@@ -16,7 +16,7 @@ const ask = (...words: string[]) => {
 function mission(home: Partial<HomeTale> = {}): CampaignMission {
   return { missionId: "gate", isWon: true, rounds: 4, team: [{ typeId: "looter", fell: true, died: false, felled: 1 }], gold: { prize: 100, wages: -30 }, healing: 25, expected: 0.8, home: { funds: 200, owed: 0, fighters: 5, hurt: 1, hired: [], raised: [], gold: { heal: -20 }, stillToBuy: { price: 300, funds: 180 }, ...home } };
 }
-const tale = (missions: readonly CampaignMission[], isBroke = false): CampaignTale => ({ missions, isBroke });
+const tale = (missions: readonly CampaignMission[], isStuck = false): CampaignTale => ({ missions, isStuck });
 
 describe("what is told of campaigns", () => {
   it("is how many went broke and when, and whether there was always something still too dear", () => {
@@ -27,6 +27,13 @@ describe("what is told of campaigns", () => {
     expect(study.gold).toEqual({ heal: -20, prize: 100, wages: -30 });
     expect(study.homecomings[0]).toEqual({ mission: 0, going: 1, funds: { poor: 200, middle: 200, rich: 200 }, fighters: 5, hurt: 1 });
     expect(study.homecomings[2]).toMatchObject({ going: 0.5, funds: { middle: 900 } });
+  });
+
+  it("counts a band as broke that keeps owing its people their wages, not one that did so now and then", () => {
+    const [paid, owing] = [mission(), mission({ owed: 20 })];
+    const brokeAfter = (...missions: readonly CampaignMission[]) => studyCampaigns("usual", [tale(missions)], missions.length).brokeAfter?.first ?? null;
+    expect(brokeAfter(paid, owing, owing, paid, owing, owing)).toBeNull();
+    expect(brokeAfter(paid, paid, owing, owing, owing, paid)).toBe(4);
   });
 
   it("is held against what is wanted only as far as so few tries can tell", () => {

@@ -42,16 +42,16 @@ describe("a campaign played by the simulator", () => {
   });
 
   it("goes on for its time where every battle is won, the band growing and building with the gold", async () => {
-    const { missions: gone, isBroke } = await play(decided(true, false), { missions: 20 });
-    expect([isBroke, gone.length]).toEqual([false, 20]);
+    const { missions: gone, isStuck } = await play(decided(true, false), { missions: 20 });
+    expect([isStuck, gone.length]).toEqual([false, 20]);
     expect(gone.every(({ isWon, team }) => isWon && team.every(({ fell }) => !fell))).toBe(true);
     expect(gone.at(-1)?.home.fighters).toBeGreaterThan(gone[0]?.home.fighters ?? Infinity);
     expect(gone.flatMap(({ home }) => home.raised).length).toBeGreaterThan(0);
   });
 
   it("ends broke where every battle is lost with everybody who went, once nobody can go and nothing is left to pay for it", async () => {
-    const { missions: gone, isBroke } = await play(decided(false, true), { missions: 200 });
-    expect(isBroke).toBe(true);
+    const { missions: gone, isStuck } = await play(decided(false, true), { missions: 200 });
+    expect(isStuck).toBe(true);
     expect(gone.length).toBeLessThan(200);
     expect(gone.every(({ isWon }) => !isWon)).toBe(true);
     expect(gone.some(({ home }) => (home.gold["heal"] ?? 0) < 0 || home.hired.length > 0)).toBe(true);
