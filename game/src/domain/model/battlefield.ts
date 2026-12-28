@@ -59,10 +59,20 @@ export interface PropFooting {
 /** What a part of a house's walls is: a stretch of the wall itself, or what stands in an opening in it. */
 export type WallKind = "wall" | "window" | "door";
 
-/** A part of a house's walls, and the ground it takes. Together they go all the way round it. */
+/** A part of a house's walls, and the ground it takes. Together they go all the way round it, and between its rooms. */
 export interface WallPart extends PropFooting {
   readonly kind: WallKind;
   /** Which way its outer side looks, in degrees clockwise seen from above; 0 is the house's front. */
+  readonly turn: number;
+}
+
+/** A corner of a house's floor: how far to its right and toward its front it is from its middle. */
+export type HouseCorner = Pick<PropFooting, "right" | "front">;
+
+/** Something that stands in a house, in people's way: they walk round it, and see over it unless it is higher than they are. */
+export interface HouseFurniture extends PropFooting {
+  readonly height: number;
+  /** Which way it is turned, in degrees clockwise seen from above. */
   readonly turn: number;
 }
 
@@ -83,10 +93,13 @@ export interface HouseStairs extends PropFooting {
   readonly turn: number;
 }
 
-/** A house fighters go into. Where it stands, each of its doors and windows lies in the middle of the side that two cells share, and its stairs lie along a row of cells. */
+/** A house fighters go into. Where a battle is fought on hexes, each of its doors and windows lies in the middle of the side that two cells share, and its stairs lie along a row of cells. */
 export interface PropHouse {
   /** The walls of the storey on the ground. */
   readonly walls: readonly WallPart[];
+  /** The corners of its floor, in order round it, where that is no rectangle: such a house stands only where a battle has no hexes, and its model has a floor of its own. */
+  readonly outline?: readonly HouseCorner[];
+  readonly furniture?: readonly HouseFurniture[];
   /** Its other storeys, where it has more than the one on the ground. */
   readonly storeys?: readonly HouseStorey[];
   readonly stairs?: readonly HouseStairs[];

@@ -57,3 +57,16 @@ describe("the ground under a thing", () => {
     expect(areNearer(wall(45), { ...wall(45), at: { x: 11.5, z: 11.5 } }, 0)).toBe(false);
   });
 });
+
+describe("ground of another shape than a rectangle", () => {
+  /** An L, 6 m wide and 4 m deep, without its corner toward its own +X and +Z. */
+  const outline = [{ x: -3, z: -2 }, { x: 3, z: -2 }, { x: 3, z: 0 }, { x: 0, z: 0 }, { x: 0, z: 2 }, { x: -3, z: 2 }];
+
+  it("covers what lies within its corners alone, whichever way it is turned", () => {
+    for (const turn of [0, 35, 90, 200]) {
+      const ground: Footprint = { at: { x: 10, z: 10 }, width: 6, depth: 4, turn, outline };
+      for (const [x, z] of [[-2, 1], [-2, -1], [2, -1], [0.5, -0.5]] as const) expect(covers(ground, spotOf(ground, x, z))).toBe(true);
+      for (const [x, z] of [[2, 1], [0.5, 0.5], [3.5, -1], [-2, 2.5]] as const) expect(covers(ground, spotOf(ground, x, z))).toBe(false);
+    }
+  });
+});

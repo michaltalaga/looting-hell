@@ -11,10 +11,12 @@ import graves
 import homes
 import springs
 import tall_farmhouse
+import wayhouses
 import woods
 import yard
 from infernal import SHAPES as INFERNAL
 from part import Prop
+from planned import Plan
 
 SHAPES: dict[str, Callable[[], Prop]] = {
     "grim_backpack": finds.backpack,
@@ -34,6 +36,8 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "grim_coin_chest": finds.coin_chest,
     "grim_cottage": homes.cottage,
     "grim_crate": goods.crate,
+    "grim_crooked_inn": wayhouses.crooked_inn,
+    "grim_crooked_inn_top": wayhouses.crooked_inn_top,
     "grim_dead_tree": woods.dead_tree,
     "grim_farmhouse": farmhouse.farmhouse,
     "grim_farmhouse_door": farmhouse.farmhouse_door,
@@ -53,6 +57,8 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "grim_puppet_booth": fair.puppet_booth,
     "grim_reliquary": goods.reliquary,
     "grim_rock": woods.rock,
+    "grim_round_house": wayhouses.round_house,
+    "grim_round_house_top": wayhouses.round_house_top,
     "grim_ruin": fire.ruin,
     "grim_stocks": yard.stocks,
     "grim_straw_dummy": yard.straw_dummy,
@@ -68,3 +74,6 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "grim_well": yard.well,
     **INFERNAL,
 }
+
+PLANS: dict[str, Plan] = {"grim_crooked_inn": wayhouses.INN, "grim_round_house": wayhouses.ROUND_HOUSE}
+"""The houses built from a plan, which the rules' measures of them come from as well, by the shape of their lower half."""

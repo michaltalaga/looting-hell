@@ -527,6 +527,22 @@
       "height": 0.8
     }
   },
+  "crooked-inn": {
+    "shape": "grim_crooked_inn",
+    "size": {
+      "width": 10.25,
+      "depth": 8.27,
+      "height": 2.33
+    }
+  },
+  "crooked-inn-top": {
+    "shape": "grim_crooked_inn_top",
+    "size": {
+      "width": 10.96,
+      "depth": 9.43,
+      "height": 5.48
+    }
+  },
   "crucible": {
     "shape": "crucible",
     "size": {
@@ -3301,6 +3317,22 @@
       "width": 3.35,
       "depth": 2.5,
       "height": 3.2
+    }
+  },
+  "round-house": {
+    "shape": "grim_round_house",
+    "size": {
+      "width": 7.04,
+      "depth": 7.19,
+      "height": 2.33
+    }
+  },
+  "round-house-top": {
+    "shape": "grim_round_house_top",
+    "size": {
+      "width": 8.18,
+      "depth": 8.32,
+      "height": 5.97
     }
   },
   "ruin": {

@@ -73,6 +73,10 @@ export function obstaclesOf(prop: PropDefinition, at: Point, turn: number, piece
       // Whoever comes to a door walks through it.
       return part.kind === "door" ? { footprint, footing: null, height: STOREY, cover, wall: { kind: "door", id: `${piece}-${index}` } } : { footprint, footing: footprint, height: STOREY, cover, wall: { kind: part.kind } };
     }),
+    ...(house.furniture ?? []).map((thing): Obstacle => {
+      const footprint = groundUnder(thing, { at, turn });
+      return { footprint, footing: footprint, height: thing.height, cover };
+    }),
     // Stairs close the ground they stand on, and as much of the floor they come out on.
     ...stairsOf(house, { at, turn }).flatMap((stairs) => [stairs, { ...stairs, at: atHeight(stairs.at, heightOf(stairs.at) + STOREY) }].map((ground): Obstacle => ({ footprint: ground, footing: ground, height: STOREY, cover: "none" }))),
   ];
@@ -83,10 +87,15 @@ function storeysOf({ walls, storeys = [] }: PropHouse): readonly { readonly leve
   return [{ level: 0, walls }, ...storeys];
 }
 
-/** The floors of a house standing here, one for each storey, the one on the ground first: each goes out to the middle of its walls, which lie as far to one side of the house's middle as to the other. */
+/** The floors of a house standing here, one for each storey, the one on the ground first: each goes out to the middle of its walls, on both sides of the house's middle as far as on the one where they are further off. */
 export function floorsOf(house: PropHouse, { at, turn }: Pick<Footprint, "at" | "turn">): readonly Footprint[] {
   const furthest = (offs: readonly number[]) => Math.max(...offs.map(Math.abs));
-  return storeysOf(house).map(({ level, walls }) => ({ at: atHeight(at, floorHeight(level)), turn, width: 2 * furthest(walls.map(({ right }) => right)), depth: 2 * furthest(walls.map(({ front }) => front)) }));
+  // Seen from its front, a house's right is toward its -X.
+  const outline = house.outline?.map(({ right, front }): Point => ({ x: -right, z: front }));
+  return storeysOf(house).map(({ level, walls }) => {
+    const ends = house.outline ?? walls;
+    return { at: atHeight(at, floorHeight(level)), turn, width: 2 * furthest(ends.map(({ right }) => right)), depth: 2 * furthest(ends.map(({ front }) => front)), ...(outline && { outline }) };
+  });
 }
 
 /** The stairs of a house standing here. */
