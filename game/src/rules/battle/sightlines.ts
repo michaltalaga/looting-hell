@@ -5,6 +5,7 @@ import type { Point } from "../../domain/battle/point";
 import { heightOf, partWay } from "../../domain/battle/point";
 import { levelOf, STOREY } from "../../domain/battle/storeys";
 import type { Storeys } from "./hexPlaces";
+import { Screens } from "./screens";
 
 /** How high over their feet people look, and are seen, in metres: scenery at least this tall, with heavy cover, hides what is behind it. */
 const SIGHT_HEIGHT = 1.4;
@@ -13,25 +14,25 @@ const AT_WINDOW = 1;
 
 /** What stands between two spots of a board, with its doors as they are now. */
 export class Sightlines {
-  private readonly screens: readonly Obstacle[];
+  private readonly screens: Screens;
   /** The parts of houses that let nobody strike through them. */
-  private readonly walls: readonly Obstacle[];
+  private readonly walls: Screens;
   private readonly storeys: Required<Storeys>;
 
   constructor({ obstacles, floors = [], stairs = [] }: Pick<Board, "obstacles"> & Storeys, openDoors: readonly DoorId[]) {
     const standing = obstacles.filter(({ wall }) => wall?.kind !== "door" || !openDoors.includes(wall.id));
-    this.screens = standing.filter(({ cover, height }) => cover === "heavy" && height >= SIGHT_HEIGHT);
-    this.walls = standing.filter(({ wall }) => wall !== undefined && wall.kind !== "window");
+    this.screens = new Screens(standing.filter(({ cover, height }) => cover === "heavy" && height >= SIGHT_HEIGHT));
+    this.walls = new Screens(standing.filter(({ wall }) => wall !== undefined && wall.kind !== "window"));
     this.storeys = { floors, stairs };
   }
 
   canSee(from: Point, to: Point): boolean {
-    return !this.screens.some((screen) => hides(screen, from, to)) && !this.storeys.floors.some((floor) => this.isUnderCeiling(floor, from, to));
+    return !this.screens.hasBetween(from, to, (obstacle) => hides(obstacle, from, to)) && !this.storeys.floors.some((floor) => this.isUnderCeiling(floor, from, to));
   }
 
   /** Whether a wall or a closed door stands between two spots next to each other. */
   isWalledOff(one: Point, other: Point): boolean {
-    return this.walls.some((wall) => standsBetween(wall, one, other));
+    return this.walls.hasBetween(one, other, (wall) => standsBetween(wall, one, other));
   }
 
   /** Whether the ceiling over this floor lies between two spots: it is whole but for where stairs lead up through it. */

@@ -5,6 +5,7 @@ import { findOf, knownFinds, lyingFinds } from "../../../../domain/battle/plunde
 import type { Point } from "../../../../domain/battle/point";
 import { lyingPrize } from "../../../../domain/battle/prize";
 import type { TacticalCommand } from "../../../../domain/battle/tacticalCommand";
+import type { Going } from "../fighterMoves";
 import type { OrdersAhead } from "../ordersAhead";
 import type { PointedCell } from "../tacticalHighlights";
 import type { BoardIntent } from "../tacticalIntent";
@@ -68,9 +69,9 @@ export class Pointing {
     if (pointing.type === "pointAtDoor") return { type: "useDoor", sideId, fighterIds, doorId: pointing.doorId };
     const isWalking = this.session.state.phase === "walking";
     if (pointing.type === "pointAtFind") {
-      const at = knownFinds(lyingFinds(this.session.state.battle)).find(({ id }) => id === pointing.findId)?.at;
       if (isWalking) return { type: "takeUp", sideId, fighterIds, findId: pointing.findId };
-      return acting && at ? { type: "walk", sideId, fighterId: acting.id, to: at } : null;
+      const at = this.placeOf(pointing.findId);
+      return acting && at ? this.walks(acting.id, at) : null;
     }
     const there = this.whoStandsAt(pointing);
     if (there) {
@@ -80,7 +81,28 @@ export class Pointing {
     }
     if (pointing.type !== "pointAtCell") return null;
     if (isWalking) return this.sends(fighterIds, pointing.at);
-    return acting && { type: "walk", sideId, fighterId: acting.id, to: pointing.at };
+    return acting && this.walks(acting.id, pointing.at);
+  }
+
+  /** The way the one acting would go for a click where the player points: to there, or to where they can strike whoever stands there. */
+  get way(): Going | null {
+    const { considered } = this;
+    const { moves } = this.orders;
+    if (!considered || !moves) return null;
+    const there = this.whoStandsAt(considered);
+    if (there) return there.sideId === this.sideId ? null : moves.comeTo(there.id);
+    const at = considered.type === "pointAtCell" ? considered.at : considered.type === "pointAtFind" ? this.placeOf(considered.findId) : undefined;
+    return at ? moves.goingTo(at) : null;
+  }
+
+  /** Has the one acting walk to a spot, or as near to it as they get. */
+  private walks(fighterId: string, at: Point): TacticalCommand {
+    return { type: "walk", sideId: this.sideId, fighterId, to: this.orders.moves?.goingTo(at)?.to ?? at };
+  }
+
+  /** Where this lies, if the player knows of it. */
+  private placeOf(findId: string): Point | undefined {
+    return knownFinds(lyingFinds(this.session.state.battle)).find(({ id }) => id === findId)?.at;
   }
 
   /** Sends these to a spot, or to take up what they know to lie on that cell. */
@@ -93,14 +115,14 @@ export class Pointing {
   /** What the player knows to lie on a cell to be taken up. */
   private knownOn(cell: Point): Find | undefined {
     const { state: { battle }, context: { space } } = this.session;
-    return knownFinds(lyingFinds(battle)).find(({ at }) => space.sameCell(at, cell));
+    return knownFinds(lyingFinds(battle)).find(({ at }) => space.treadsOn(cell, at));
   }
 
   /** Whether what the player's side has come for lies on a cell. */
   private isPrizeOn(cell: Point): boolean {
     const { state: { battle }, context: { space } } = this.session;
     const prize = lyingPrize(battle);
-    return prize !== null && prize.sideId === this.sideId && space.sameCell(prize.at, cell);
+    return prize !== null && prize.sideId === this.sideId && space.treadsOn(cell, prize.at);
   }
 
   /** Whoever in sight stands where the player points: the fighter themselves, or, while everybody goes from cell to cell, whoever has the cell, or is to have it by the time of what is ordered next. */
@@ -108,7 +130,7 @@ export class Pointing {
     if (pointing.type === "pointAtFighter") return this.sight.standing.find(({ id }) => id === pointing.fighterId) ?? null;
     if (pointing.type !== "pointAtCell" || this.session.state.phase !== "fighting") return null;
     const { space } = this.session.context;
-    return this.orders.outlook.battle.fighters.find((fighter) => isStanding(fighter) && space.sameCell(fighter.at, pointing.at)) ?? null;
+    return this.orders.outlook.battle.fighters.find((fighter) => isStanding(fighter) && space.treadsOn(pointing.at, fighter.at)) ?? null;
   }
 
   /** The cell that a click would have to do with now, where the player points; none where it would be refused, or only choose one of their own. `walks` and `targets` are where the one acting may walk and strike. */

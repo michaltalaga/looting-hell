@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import { FighterMoves } from "../../../../src/application/battle/tactics/fighterMoves";
+import type { BattleFighter } from "../../../../src/domain/battle/battleState";
+import type { Board } from "../../../../src/domain/battle/board";
+import { metresBetween } from "../../../../src/domain/battle/point";
+import type { Point } from "../../../../src/domain/battle/point";
+import type { TacticalKnowledge } from "../../../../src/domain/battle/ports/tacticalRules";
+import { FreeSpace, STEP } from "../../../../src/rules/battle/free/freeSpace";
+import { HexSpace } from "../../../../src/rules/battle/hexSpace";
+import { StandardTacticalRules } from "../../../../src/rules/battle/tactics/standardTacticalRules";
+import { boardOf, fighterOf, obstacleOn, tacticalOf } from "../../support/battleFixtures";
+
+const HERE: Point = { x: 5, z: 10 };
+/** As far as an average fighter's Move takes them, in metres. */
+const FAR = 4 * STEP;
+const fighter = fighterOf("a", "south", { at: HERE });
+
+function movesOn(board: Board, others: readonly BattleFighter[] = [], isFree = true): { readonly moves: FighterMoves; readonly knowledge: TacticalKnowledge } {
+  const knowledge = { space: isFree ? new FreeSpace(board) : new HexSpace(board), tactics: new StandardTacticalRules(), edges: [] };
+  return { moves: new FighterMoves(tacticalOf([fighter, ...others]), fighter, 0, knowledge), knowledge };
+}
+
+describe("what a fighter can be told to do where nobody sees any cells", () => {
+  it("is to walk to the very spot pointed at, where they get that far", () => {
+    const { moves } = movesOn(boardOf());
+    const spot = { x: 7.6, z: 11.3 };
+    const going = moves.goingTo(spot)!;
+    expect(metresBetween(going.to, spot)).toBeLessThan(0.3);
+    expect(going.route.at(-1)).toEqual(going.to);
+    expect(going.beyond).toEqual([]);
+  });
+
+  it("is to go as far as they can toward a spot further off, the rest of the way being told apart", () => {
+    const { moves } = movesOn(boardOf());
+    const spot = { x: 15, z: 10 };
+    const going = moves.goingTo(spot)!;
+    expect(metresBetween(HERE, going.to)).toBeGreaterThan(FAR - 0.6);
+    expect(metresBetween(HERE, going.to)).toBeLessThan(FAR + 0.3);
+    expect(going.beyond[0]).toEqual(going.to);
+    expect(metresBetween(going.beyond.at(-1)!, spot)).toBeLessThan(0.3);
+  });
+
+  it("is to stand right by a wall that is pointed at, and nothing for a spot far inside one, or off the board", () => {
+    const { moves } = movesOn(boardOf({ obstacles: [obstacleOn({ x0: 7, z0: 6, x1: 12, z1: 14 })] }));
+    const going = moves.goingTo({ x: 7.1, z: 10 })!;
+    expect(going.to.x).toBeLessThan(7);
+    expect(metresBetween(going.to, { x: 7.1, z: 10 })).toBeLessThan(0.8);
+    expect(moves.goingTo({ x: 9.5, z: 10 })).toBeNull();
+    expect(moves.goingTo({ x: -3, z: 10 })).toBeNull();
+  });
+
+  it("is to strike whoever they reach or can come up to, from the nearest spot that will do", () => {
+    const [beside, near, far] = [fighterOf("beside", "north", { at: { x: 5, z: 11.1 } }), fighterOf("near", "north", { at: { x: 8.5, z: 10 } }), fighterOf("far", "north", { at: { x: 16, z: 10 } })];
+    const { moves, knowledge } = movesOn(boardOf(), [beside, near, far]);
+    expect(moves.aims.map(({ fighterId }) => fighterId)).toEqual(["beside", "near"]);
+    expect(moves.targets).toEqual([beside.at, near.at]);
+    expect(moves.comeTo("beside")).toBeNull();
+    expect(moves.comeTo("far")).toBeNull();
+    const { to, route } = moves.comeTo("near")!;
+    expect(route.at(-1)).toEqual(to);
+    expect(knowledge.space.touches(to, near.at)).toBe(true);
+    // No nearer to them than need be.
+    expect(metresBetween(to, near.at)).toBeGreaterThan(STEP);
+  });
+
+  it("is nothing of the kind on hexes, where a cell is picked first", () => {
+    const { moves } = movesOn(boardOf(), [fighterOf("near", "north", { at: { x: 8.5, z: 10 } })], false);
+    expect(moves.goingTo({ x: 7, z: 10 })).toBeNull();
+    expect(moves.comeTo("near")).toBeNull();
+    expect(moves.aims).toEqual([]);
+  });
+});

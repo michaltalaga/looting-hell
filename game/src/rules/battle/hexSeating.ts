@@ -73,22 +73,27 @@ export class HexSeating implements Seating {
   private misfitOf(footing: Footprint): number {
     const closed = this.lattice.under(footing);
     if (closed.length === 0) return Number.POSITIVE_INFINITY;
-    const isClosed = (at: Point) => {
-      const { q, r } = this.lattice.axialAt(at);
-      return closed.some((hex) => hex.q === q && hex.r === r);
-    };
-    const spots = spotsOn(footing);
     const area = footing.width * footing.depth;
-    const inside = (area * spots.filter(isClosed).length) / spots.length;
+    const inside = area * this.shareIn(closed, footing);
     return closed.length * HEX_AREA - inside + SPILL_WEIGHT * (area - inside);
+  }
+
+  /** How much of the ground under a thing lies in these hexes, by spots spread evenly over it. */
+  private shareIn(hexes: readonly Axial[], footing: Footprint): number {
+    const [across, along] = [spotsAlong(footing.width), spotsAlong(footing.depth)];
+    let inside = 0;
+    for (const x of across) {
+      for (const z of along) {
+        const { q, r } = this.lattice.axialAt(spotOf(footing, x, z));
+        if (hexes.some((hex) => hex.q === q && hex.r === r)) inside += 1;
+      }
+    }
+    return inside / (across.length * along.length);
   }
 }
 
-/** Spots spread evenly over the ground under a thing. */
-function spotsOn(footing: Footprint): readonly Point[] {
-  const along = (length: number) => {
-    const count = Math.max(FEWEST_SPOTS, Math.ceil(length / SPOT_EVERY));
-    return Array.from({ length: count }, (_, spot) => ((spot + 0.5) / count - 0.5) * length);
-  };
-  return along(footing.width).flatMap((x) => along(footing.depth).map((z) => spotOf(footing, x, z)));
+/** Spots spread evenly along a side of a thing, from its middle. */
+function spotsAlong(length: number): readonly number[] {
+  const count = Math.max(FEWEST_SPOTS, Math.ceil(length / SPOT_EVERY));
+  return Array.from({ length: count }, (_, spot) => ((spot + 0.5) / count - 0.5) * length);
 }

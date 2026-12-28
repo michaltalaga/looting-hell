@@ -14,10 +14,13 @@ import type { WorldWith } from "./play/world.ts";
 /** Nobody asks when a simulated campaign was played, and the same job has to come to the same tale. */
 const NO_TIME = { now: () => 0 };
 
+/** The battlefields as they are in the game: making them takes longer than many a battle, and hardly any change is one of theirs. */
+const BATTLEFIELDS = keptBoards(LOOTING_HELL);
+
 /** The one place that says what the simulator plays: the game's own content and rules, and the engine its battles are fought with. A new engine is a line here. */
 export const lootingHellWorld: WorldWith = (changes) => {
   const theme = changed(LOOTING_HELL, changes);
-  const fields = keptBoards(theme);
+  const fields = theme.battlefield === LOOTING_HELL.battlefield ? BATTLEFIELDS : keptBoards(theme);
   return {
     context: (random) => campaignContext(theme, random),
     battles: (random) => playedOutBattles({ theme, random, fields }),

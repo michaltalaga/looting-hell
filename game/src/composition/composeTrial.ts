@@ -9,7 +9,7 @@ import type { HellLight } from "../presentation/battle/babylon/atmosphere/hellAt
 import { HELL_DAY, HELL_DUSK, HellAtmosphere } from "../presentation/battle/babylon/atmosphere/hellAtmosphere";
 import { drawnForTheViewer } from "../presentation/battle/babylon/drawnFighters";
 import { litForTheViewer } from "../presentation/battle/babylon/fighterLight";
-import type { PixelLens } from "../presentation/battle/babylon/pixel/pixelLens";
+import type { TilesOf } from "../presentation/battle/babylon/pixel/pixelStage";
 import { slabGround } from "../presentation/battle/babylon/slabGround";
 import type { BoardLook } from "../presentation/battle/boardLook";
 import type { OpeningSight } from "../presentation/battle/boardSight";
@@ -27,7 +27,7 @@ import { STAND_IN_FIGURE } from "../themes/trialBattle/dressedModels";
 import { TRIAL_BANDS, TRIAL_WEAPONS } from "../themes/trialBattle/trialBands";
 import { TRIAL_TERRAINS } from "../themes/trialBattle/trialTerrains";
 import { gridOf } from "./battlefieldProviders";
-import type { LookSources, Setting3D } from "./boardLooks";
+import type { BoardDrawing, LookSources, Setting3D } from "./boardLooks";
 import { boardLooks } from "./boardLooks";
 import type { ComposedTactics } from "./composeTactics";
 import { composeTactics } from "./composeTactics";
@@ -35,6 +35,8 @@ import { GAME_LOOKS } from "./gameLooks";
 import { lookPicture } from "./lookPictures";
 import { DRAWN_SQUARES } from "./pixelSizes";
 import { TRIAL_FIGURES } from "./trialFigures";
+import type { TrialMovement } from "./trialMovement";
+import { FIELDS_FOR } from "./trialMovement";
 
 /** How many fighters a side may bring: its dressed figures and hell's creatures once, or every figure there is, as many as two whole bands would. */
 export const TRIAL_BAND_SIZES = [14, 20] as const;
@@ -64,10 +66,12 @@ const themeAt = (place: TerrainType): Theme => ({
   battlefield: { props: LOOTING_HELL.battlefield?.props ?? [], terrains: [place] },
 });
 
-/** What only the host can give the trial battle: its size and place, where the panels go, the dice, and what follows it. */
+/** What only the host can give the trial battle: its size and place, how fighters move there, where the panels go, the dice, and what follows it. */
 export interface TrialHost {
   readonly fightersASide: number;
   readonly place: TerrainType;
+  /** On hexes, unless told otherwise. */
+  readonly movement?: TrialMovement;
   readonly view: TacticalView;
   readonly random: RepeatableRandom;
   /** How fast fighters go their ways now. */
@@ -77,15 +81,16 @@ export interface TrialHost {
   readonly finish: () => void;
 }
 
-/** A battle on the hex board between two bands of the figures on trial, by the hex battle's own rules; nothing of it reaches a campaign. */
-export function composeTrial({ fightersASide, place, ...host }: TrialHost): ComposedTactics {
-  return composeTactics({ roster: rosterOf(TRIAL_BANDS[0] as WarbandType, fightersASide), ...host, theme: themeAt(place), leaveLabel: "Fight again" });
+/** A battle between two bands of the figures on trial, by the game's own rules; nothing of it reaches a campaign. */
+export function composeTrial({ fightersASide, place, movement = "hexes", ...host }: TrialHost): ComposedTactics {
+  const theme = themeAt(place);
+  return composeTactics({ roster: rosterOf(TRIAL_BANDS[0] as WarbandType, fightersASide), ...host, theme, fields: FIELDS_FOR[movement](theme), leaveLabel: "Fight again" });
 }
 
-/** The smooth 3D look's board, cut out along its hexes and adrift in hell, as the pixel looks show theirs, its fighters lit so that the player sees them. */
-const adriftInHell = (light: HellLight, fighterLight = litForTheViewer): Setting3D => ({ ground: slabGround(gridOf), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true, light }), fighterLight });
+/** The smooth 3D look's board, cut out along its cells and adrift in hell, as the pixel looks show theirs, its fighters lit so that the player sees them. */
+const adriftInHell = (light: HellLight, tilesOf: TilesOf = gridOf, fighterLight = litForTheViewer): Setting3D => ({ ground: slabGround(tilesOf), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true, light }), fighterLight });
 /** The same in squares, for fighters that an AI drew. */
-const drawnInHell = (light: HellLight): Setting3D => adriftInHell({ ...light, grade: { ...light.grade, squares: DRAWN_SQUARES } }, drawnForTheViewer);
+const drawnInHell = (light: HellLight, tilesOf?: TilesOf): Setting3D => adriftInHell({ ...light, grade: { ...light.grade, squares: DRAWN_SQUARES } }, tilesOf, drawnForTheViewer);
 
 /** What each of the game's looks draws the figures on trial as, by its id. */
 const FIGURES_IN: ReadonlyMap<string, TrialFigures> = new Map(GAME_LOOKS.map(({ id, figures }) => [id, TRIAL_FIGURES[figures]]));
@@ -93,18 +98,18 @@ const FIGURES_IN: ReadonlyMap<string, TrialFigures> = new Map(GAME_LOOKS.map(({ 
 /** The props whose grim model pixel art draws too, where the land is cursed. Hell's own are grim as they are, and were made for pixel art, in which a model full of detail turns to mud. */
 const GRIM_IN_PIXELS: ReadonlySet<string> = new Set(LOOTING_HELL.battlefield?.props.filter(({ grimInPixels }) => grimInPixels).map(({ id }) => id));
 
-/** The trial's looks in each mood, the same ones in both, all opening on the same view and keeping it from one to another. In the grim one, the pixel looks show the ordinary scenery made grim too. `lens`: how the pixel looks see depth, where not as the game's battles do. */
-export function trialLooks(sources: LookSources, opening: OpeningSight, lens?: PixelLens): Readonly<Record<TrialMood, readonly BoardLook[]>> {
+/** The trial's looks in each mood, the same ones in both, all opening on the same view and keeping it from one to another. In the grim one, the pixel looks show the ordinary scenery made grim too. */
+export function trialLooks(sources: LookSources, opening: OpeningSight, how: BoardDrawing = {}): Readonly<Record<TrialMood, readonly BoardLook[]>> {
   const sights = new SightKeeper(opening);
   return {
-    grimdark: looksIn(HELL_DUSK, { ...sources, modelUrl: grimScenery(sources.modelUrl, (id) => GRIM_IN_PIXELS.has(id)) }, sights, lens).map((look) => ({ ...look, boardAs: grimBoard })),
-    bright: looksIn(HELL_DAY, sources, sights, lens),
+    grimdark: looksIn(HELL_DUSK, { ...sources, modelUrl: grimScenery(sources.modelUrl, (id) => GRIM_IN_PIXELS.has(id)) }, sights, how).map((look) => ({ ...look, boardAs: grimBoard })),
+    bright: looksIn(HELL_DAY, sources, sights, how),
   };
 }
 
 /** The hex battle's looks, each drawing the figures on trial as made for it. In ordinary 3D the scenery is the one made grim, as the figures are. */
-function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper, lens?: PixelLens): readonly BoardLook[] {
-  return boardLooks(sources, { setting: adriftInHell(light), drawnSetting: drawnInHell(light), sights, lens, smoothModels: grimScenery })
+function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper, how: BoardDrawing): readonly BoardLook[] {
+  return boardLooks(sources, { setting: adriftInHell(light, how.tilesOf), drawnSetting: drawnInHell(light, how.tilesOf), sights, ...how, smoothModels: grimScenery })
     .map((look) => drawing(look, FIGURES_IN.get(look.id) ?? TRIAL_FIGURES.pixel));
 }
 

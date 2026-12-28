@@ -1,6 +1,6 @@
 import type { WatchedGround } from "../../../domain/battle/noticing";
 import type { Point } from "../../../domain/battle/point";
-import type { Aim } from "./ordersAhead";
+import type { Aim, Going } from "./fighterMoves";
 
 /** The ground as the player looks it over: the cells free to walk on, and those closed to everyone. A cell somebody in sight stands on is neither. */
 export interface GroundCells {
@@ -15,7 +15,7 @@ export const NO_GROUND: GroundCells = { open: [], closed: [] };
 export const UNWATCHED: WatchedGround = { seen: [], heard: [] };
 
 /** Nothing lit at all, nor the grid's lines shown. */
-export const NOTHING_LIT: TacticalHighlights = { ...NO_GROUND, hasLines: false, watched: UNWATCHED, walks: [], targets: [], aims: [], acting: null, wayOut: [], pointed: null };
+export const NOTHING_LIT: TacticalHighlights = { ...NO_GROUND, hasLines: false, watched: UNWATCHED, walks: [], targets: [], aims: [], way: null, acting: null, wayOut: [], pointed: null };
 
 /** The cell a click where the player points would have to do with: they would go there, or attack whoever stands on it. */
 export interface PointedCell {
@@ -31,6 +31,8 @@ export interface TacticalHighlights extends GroundCells {
   readonly walks: readonly Point[];
   readonly targets: readonly Point[];
   readonly aims: readonly Aim[];
+  /** On ground without cells one can see, the way the one acting would go for a click where the player points; none where it would send them nowhere. */
+  readonly way: Going | null;
   /** Where the one acting stands, or is to stand by the time of what is ordered next. */
   readonly acting: Point | null;
   /** Where one of the player's who has what they came for gets away with it; nowhere while nobody has it. */

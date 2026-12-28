@@ -2,7 +2,7 @@ import type { BattleFighter } from "../../../domain/battle/battleState";
 import type { Board } from "../../../domain/battle/board";
 import type { Footprint } from "../../../domain/battle/footprint";
 import { cornersOf, liesBetween, seenFrom, sharesOver } from "../../../domain/battle/footprint";
-import { isAtStairs } from "../../../domain/battle/passages";
+import { inTheWayFrom } from "../../../domain/battle/inTheWay";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";
 import { heightOf, isSameSpot, metresBetween, metresFromWay, partWay } from "../../../domain/battle/point";
@@ -85,7 +85,7 @@ export class OpenGround {
 
   /** Whether whoever stands on this cell is in the way of all who use some stairs. */
   isAtStairs(cell: Point): boolean {
-    return isAtStairs(this.space, cell);
+    return this.space.isAtStairs(cell);
   }
 
   /** The shortest way from a spot to the nearest cell that will do, round these people, as straight as it can be; null where none can be got to. */
@@ -110,13 +110,14 @@ export class OpenGround {
     return null;
   }
 
-  /** `taken`: whose cells can't be come through; `beside`: how near people are passed. */
+  /** `taken`: whose places can't be come through; `beside`: how near people are passed. */
   private wayPast(from: Point, will: (cell: Point) => boolean, people: readonly Point[], { taken, beside }: { readonly taken: readonly Point[]; readonly beside: number }): readonly Point[] | null {
     const start = this.stepOnto(from, taken);
     if (!start) return null;
-    const free = (cell: Point) => will(cell) && !this.isTaken(cell, people);
+    const isTaken = this.space.crowding(people);
+    const free = (cell: Point) => will(cell) && !isTaken(cell);
     if (free(start)) return this.straightened(from, [start], people, beside);
-    const walk = this.space.reachable(start, Infinity, { occupied: (cell) => this.isTaken(cell, taken), stopsAt: () => false }).find(({ to }) => free(to));
+    const walk = this.space.nearest(start, { occupied: inTheWayFrom(from, taken, this.space), stopsAt: () => false }, free);
     if (!walk) return null;
     const route = [start, ...walk.route];
     // Whoever stands on the way itself is to be moved on, not walked round.
@@ -126,10 +127,11 @@ export class OpenGround {
   /** The cell a way from this spot begins on: its own, or, for one who walks across a closed one's corner or past somebody on theirs, the nearest beside it that is clear to walk to. */
   private stepOnto(from: Point, people: readonly Point[]): Point | null {
     const own = this.space.cellAt(from);
+    const isInTheWay = inTheWayFrom(from, people, this.space);
     // Whoever stands in the middle of theirs is there already, however near to it another has come.
-    if (own && this.space.isOpen(own) && (isSameSpot(own, from) || !this.isTaken(own, people))) return own;
+    if (own && this.space.isOpen(own) && (isSameSpot(own, from) || !isInTheWay(own))) return own;
     const metres = (cell: Point) => metresBetween(cell, from);
-    const beside = this.space.neighbours(from).filter((cell) => !this.isTaken(cell, people)).toSorted((one, other) => metres(one) - metres(other));
+    const beside = this.space.neighbours(from).filter((cell) => !isInTheWay(cell)).toSorted((one, other) => metres(one) - metres(other));
     const clear = beside.find((cell) => this.isClear(from, cell, people)) ?? beside.find((cell) => this.isClear(from, cell));
     // Among people, who can make room, a way that begins through a thing is none.
     return clear ?? (people.length > 0 ? null : beside[0] ?? null);
@@ -143,8 +145,9 @@ export class OpenGround {
     return this.space.neighbours(from).filter((cell) => others.some((one) => metresBetween(one, cell) < metresBetween(from, cell)));
   }
 
-  private isTaken(cell: Point, people: readonly Point[]): boolean {
-    return people.some((one) => this.space.sameCell(one, cell));
+  /** Whether one of these leaves nobody else room to stand on this cell. */
+  isTaken(cell: Point, people: readonly Point[]): boolean {
+    return people.some((one) => this.space.crowds(one, cell));
   }
 
   /** A way from cell to cell with every corner cut that can be: from each spot straight to the last one it is clear to. */

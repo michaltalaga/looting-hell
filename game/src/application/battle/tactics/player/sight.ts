@@ -1,21 +1,20 @@
 import type { BattleFighter, BattleFighterId, BattleState, SideId } from "../../../../domain/battle/battleState";
 import { isStanding } from "../../../../domain/battle/battleState";
 import type { WatchedGround } from "../../../../domain/battle/noticing";
-import { watchedGround } from "../../../../domain/battle/noticing";
 import { knownFinds } from "../../../../domain/battle/plunder";
 import type { Point } from "../../../../domain/battle/point";
 import { seenBy, seenIn } from "../../../../domain/battle/sight";
 import { LastSeen } from "../lastSeen";
 import { UNWATCHED } from "../tacticalHighlights";
 import type { TacticalSession } from "../tacticalSession";
+import { WatchKept } from "./watchKept";
 
 /** What the player sees of the battle: only the enemies whom their own fighters see. */
 export class Sight {
   private readonly session: TacticalSession;
   private readonly sideId: SideId;
   private readonly lastSeen = new LastSeen();
-  /** The ground watched when it was last asked for, by whom, from where. */
-  private lastWatched: { readonly by: string; readonly ground: WatchedGround } = { by: "", ground: UNWATCHED };
+  private readonly watchKept = new WatchKept();
 
   constructor(session: TacticalSession, sideId: SideId) {
     this.session = session;
@@ -52,11 +51,7 @@ export class Sight {
     const { battle, unaware, phase } = this.session.state;
     if (phase === "over" || unaware.length === 0) return UNWATCHED;
     const { enemies } = this;
-    const watchers = battle.fighters.filter(({ id }) => enemies.has(id) && unaware.includes(id));
-    // Worked out anew only as one of them comes or goes, or walks, or turns, or a door does.
-    const by = JSON.stringify([battle.openDoors, watchers.map(({ id, at, facing }) => [id, at, facing])]);
-    if (by !== this.lastWatched.by) this.lastWatched = { by, ground: watchedGround(watchers, this.session.context) };
-    return this.lastWatched.ground;
+    return this.watchKept.by(battle.fighters.filter(({ id }) => enemies.has(id) && unaware.includes(id)), battle, this.session.context);
   }
 
   /** Whether fighters are moving in a fight but none of them where the player can see: their walk needn't be watched. */

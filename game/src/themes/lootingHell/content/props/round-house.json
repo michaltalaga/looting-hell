@@ -1,0 +1,349 @@
+{
+  "id": "round-house",
+  "name": "Round house to go into",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_round_house",
+  "size": {
+    "width": 7.04,
+    "depth": 7.19,
+    "height": 2.33
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "house": {
+    "top": "round-house-top",
+    "door": "farmhouse-door",
+    "outline": [
+      {
+        "right": -0.666,
+        "front": 3.35
+      },
+      {
+        "right": 0.666,
+        "front": 3.35
+      },
+      {
+        "right": 1.898,
+        "front": 2.84
+      },
+      {
+        "right": 2.84,
+        "front": 1.898
+      },
+      {
+        "right": 3.35,
+        "front": 0.666
+      },
+      {
+        "right": 3.35,
+        "front": -0.666
+      },
+      {
+        "right": 2.84,
+        "front": -1.898
+      },
+      {
+        "right": 1.898,
+        "front": -2.84
+      },
+      {
+        "right": 0.666,
+        "front": -3.35
+      },
+      {
+        "right": -0.666,
+        "front": -3.35
+      },
+      {
+        "right": -1.898,
+        "front": -2.84
+      },
+      {
+        "right": -2.84,
+        "front": -1.898
+      },
+      {
+        "right": -3.35,
+        "front": -0.666
+      },
+      {
+        "right": -3.35,
+        "front": 0.666
+      },
+      {
+        "right": -2.84,
+        "front": 1.898
+      },
+      {
+        "right": -1.898,
+        "front": 2.84
+      }
+    ],
+    "walls": [
+      {
+        "kind": "door",
+        "width": 0.9,
+        "depth": 0.2,
+        "right": 0.0,
+        "front": 3.35,
+        "turn": 0.0
+      },
+      {
+        "kind": "wall",
+        "width": 0.316,
+        "depth": 0.2,
+        "right": -0.608,
+        "front": 3.35,
+        "turn": 0.0
+      },
+      {
+        "kind": "wall",
+        "width": 0.316,
+        "depth": 0.2,
+        "right": 0.608,
+        "front": 3.35,
+        "turn": 0.0
+      },
+      {
+        "kind": "wall",
+        "width": 1.533,
+        "depth": 0.2,
+        "right": 1.282,
+        "front": 3.095,
+        "turn": -22.501
+      },
+      {
+        "kind": "wall",
+        "width": 1.533,
+        "depth": 0.2,
+        "right": 2.369,
+        "front": 2.369,
+        "turn": -45.0
+      },
+      {
+        "kind": "window",
+        "width": 0.8,
+        "depth": 0.2,
+        "right": 3.095,
+        "front": 1.282,
+        "turn": -67.499
+      },
+      {
+        "kind": "wall",
+        "width": 0.366,
+        "depth": 0.2,
+        "right": 2.872,
+        "front": 1.821,
+        "turn": -67.499
+      },
+      {
+        "kind": "wall",
+        "width": 0.366,
+        "depth": 0.2,
+        "right": 3.318,
+        "front": 0.743,
+        "turn": -67.499
+      },
+      {
+        "kind": "wall",
+        "width": 1.533,
+        "depth": 0.2,
+        "right": 3.35,
+        "front": 0.0,
+        "turn": -90.0
+      },
+      {
+        "kind": "wall",
+        "width": 1.533,
+        "depth": 0.2,
+        "right": 3.095,
+        "front": -1.282,
+        "turn": -112.501
+      },
+      {
+        "kind": "window",
+        "width": 0.8,
+        "depth": 0.2,
+        "right": 2.369,
+        "front": -2.369,
+        "turn": -135.0
+      },
+      {
+        "kind": "wall",
+        "width": 0.366,
+        "depth": 0.2,
+        "right": 2.781,
+        "front": -1.956,
+        "turn": -135.0
+      },
+      {
+        "kind": "wall",
+        "width": 0.366,
+        "depth": 0.2,
+        "right": 1.956,
+        "front": -2.781,
+        "turn": -135.0
+      },
+      {
+        "kind": "wall",
+        "width": 1.533,
+        "depth": 0.2,
+        "right": 1.282,
+        "front": -3.095,
+        "turn": -157.499
+      },
+      {
+        "kind": "wall",
+        "width": 1.533,
+        "depth": 0.2,
+        "right": 0.0,
+        "front": -3.35,
+        "turn": -180.0
+      },
+      {
+        "kind": "door",
+        "width": 0.9,
+        "depth": 0.2,
+        "right": -1.282,
+        "front": -3.095,
+        "turn": 157.499
+      },
+      {
+        "kind": "wall",
+        "width": 0.316,
+        "depth": 0.2,
+        "right": -0.72,
+        "front": -3.328,
+        "turn": 157.499
+      },
+      {
+        "kind": "wall",
+        "width": 0.316,
+        "depth": 0.2,
+        "right": -1.844,
+        "front": -2.862,
+        "turn": 157.499
+      },
+      {
+        "kind": "wall",
+        "width": 1.533,
+        "depth": 0.2,
+        "right": -2.369,
+        "front": -2.369,
+        "turn": 135.0
+      },
+      {
+        "kind": "wall",
+        "width": 1.533,
+        "depth": 0.2,
+        "right": -3.095,
+        "front": -1.282,
+        "turn": 112.501
+      },
+      {
+        "kind": "window",
+        "width": 0.8,
+        "depth": 0.2,
+        "right": -3.35,
+        "front": 0.0,
+        "turn": 90.0
+      },
+      {
+        "kind": "wall",
+        "width": 0.366,
+        "depth": 0.2,
+        "right": -3.35,
+        "front": -0.583,
+        "turn": 90.0
+      },
+      {
+        "kind": "wall",
+        "width": 0.366,
+        "depth": 0.2,
+        "right": -3.35,
+        "front": 0.583,
+        "turn": 90.0
+      },
+      {
+        "kind": "wall",
+        "width": 1.533,
+        "depth": 0.2,
+        "right": -3.095,
+        "front": 1.282,
+        "turn": 67.499
+      },
+      {
+        "kind": "wall",
+        "width": 1.533,
+        "depth": 0.2,
+        "right": -2.369,
+        "front": 2.369,
+        "turn": 45.0
+      },
+      {
+        "kind": "wall",
+        "width": 1.533,
+        "depth": 0.2,
+        "right": -1.282,
+        "front": 3.095,
+        "turn": 22.501
+      }
+    ],
+    "furniture": [
+      {
+        "width": 1.0,
+        "depth": 1.0,
+        "right": 0.0,
+        "front": -0.15,
+        "turn": 0.0,
+        "height": 1.0
+      },
+      {
+        "width": 1.7,
+        "depth": 0.8,
+        "right": -1.87,
+        "front": 1.87,
+        "turn": -135.0,
+        "height": 0.95
+      },
+      {
+        "width": 0.42,
+        "depth": 0.42,
+        "right": 1.15,
+        "front": 1.45,
+        "turn": 0.0,
+        "height": 0.52
+      }
+    ]
+  },
+  "household": {
+    "count": {
+      "min": 2,
+      "max": 3
+    },
+    "goods": [
+      {
+        "loot": "brass-candlestick",
+        "weight": 4
+      },
+      {
+        "loot": "silver-chalice",
+        "weight": 3
+      },
+      {
+        "loot": "painting",
+        "weight": 2
+      },
+      {
+        "loot": "mammons-gold",
+        "weight": 1,
+        "amount": {
+          "min": 100,
+          "max": 180
+        }
+      }
+    ]
+  }
+}

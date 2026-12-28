@@ -8,7 +8,7 @@ import type { PixelKind } from "./pixelShaders";
 import { alphaOf, INKED_VERTEX, KIND } from "./pixelShaders";
 
 /** How far above the ground or a floor spots lie: over it, but under the rings round fighters. */
-const LIFT = 0.01;
+const LIFT = 0.02;
 /** Both are drawn this much larger than in smooth 3D, to be some pixels wide; and a wet spot is this much darker than a drop. */
 const LARGER = 2;
 const SOAKED = 0.62;

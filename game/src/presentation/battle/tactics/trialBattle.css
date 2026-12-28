@@ -23,7 +23,7 @@
 .trial-choices .look-card {
   text-decoration: none;
 }
-.band-sizes,
+.link-picker,
 .moods {
   display: flex;
   align-items: center;
@@ -38,10 +38,10 @@
 .moods {
   padding-left: 5px;
 }
-.band-sizes-label {
+.link-picker-label {
   margin-right: 4px;
 }
-.band-size {
+.link-choice {
   min-width: 30px;
   padding: 3px 6px;
   border-radius: 14px;
@@ -59,7 +59,7 @@
   cursor: var(--cursor-lit, pointer);
 }
 .mood[aria-pressed="true"],
-.band-size[aria-current] {
+.link-choice[aria-current] {
   background: var(--gold-tag);
   color: var(--gold-tag-text);
 }
@@ -99,7 +99,7 @@
   }
 }
 
-/* Upright, the choices take two rows, the mood beside the frame rate; on its side, there is only room for one row of cards. */
+/* Upright, the choices take two rows, the mood beside the frame rate, which is told alone, for want of room; on its side, there is only room for one row of cards. */
 @media (max-width: 480px) {
   .trial-choices {
     flex-flow: row wrap;
@@ -111,11 +111,14 @@
   .tactics .frame-rate {
     top: 96px;
   }
+  .tactics:has(~ .trial-choices) .frame-rate span {
+    display: none;
+  }
   .tactics:has(~ .trial-choices) .side-slot.last {
-    top: 130px;
+    top: 146px;
   }
   .tactics:has(~ .trial-choices) .storey-picker {
-    top: 138px;
+    top: 154px;
   }
 }
 @media (max-height: 500px) {

@@ -3,7 +3,6 @@ import { findBattleFighter, isStanding } from "../../../domain/battle/battleStat
 import { doneStriking } from "../../../domain/battle/blow";
 import type { Board } from "../../../domain/battle/board";
 import type { Pace } from "../../../domain/battle/pace";
-import { isAtStairs } from "../../../domain/battle/passages";
 import type { FreeWalk } from "../../../domain/battle/ports/freeWalk";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { TacticalRules } from "../../../domain/battle/ports/tacticalRules";
@@ -75,7 +74,7 @@ export class BandOnFoot implements FreeWalk {
     const standing = [...whereTheyStand(others), ...things];
     const ways: Way[] = [];
     for (const fighter of going) {
-      const [way] = this.wayOf(fighter, (cell) => suits(fighter, cell) && !taken.some((other) => this.space.sameCell(other, cell)), standing);
+      const [way] = this.wayOf(fighter, (cell) => suits(fighter, cell) && !this.ground.isTaken(cell, taken), standing);
       if (!way) continue;
       ways.push(way);
       taken.push(way.route.at(-1) ?? fighter.at);
@@ -108,13 +107,13 @@ export class BandOnFoot implements FreeWalk {
 
   /** Who of these goes to which cell at a spot, so that nobody crosses another's way. Those it is for come first, and the others stand round them. */
   private spotsAt(battle: BattleState, to: Point, going: readonly BattleFighter[], others: readonly BattleFighter[]): ReadonlyMap<BattleFighter, Point> {
-    const cells = this.roomAt(battle, to, going, others);
     const first = this.whoComesFirst(battle, to, going);
     const theirs = this.roomAt(battle, to, first, others, (cell) => this.isAsGoodFor(first, battle, to, cell));
-    const left = cells.filter((cell) => !theirs.some((other) => this.space.sameCell(other, cell)));
-    const rest = going.filter((fighter) => !first.includes(fighter)).slice(0, left.length);
-    const shared = sharedOut(rest.map(({ at }) => at), left);
-    return new Map([...theirs.map((cell, index) => [first[index] as BattleFighter, cell] as const), ...rest.map((fighter, index) => [fighter, shared[index] as Point] as const)]);
+    const rest = going.filter((fighter) => !first.includes(fighter));
+    const left = this.roomAt(battle, to, rest, others, (cell) => !this.ground.isTaken(cell, theirs));
+    const sent = rest.slice(0, left.length);
+    const shared = sharedOut(sent.map(({ at }) => at), left);
+    return new Map([...theirs.map((cell, index) => [first[index] as BattleFighter, cell] as const), ...sent.map((fighter, index) => [fighter, shared[index] as Point] as const)]);
   }
 
   /** Whom a spot is for above all: where that is the way out, whoever has something heavy, the prize before all; where something lies, the nearest who takes it up, as the others would stand in the way of one from further off. */
@@ -134,7 +133,7 @@ export class BandOnFoot implements FreeWalk {
     const thing = thingOn(battle, to, this.space);
     const isMeant = thing !== null && going.every((fighter) => takesUp(battle, fighter, thing, this.tactics));
     const taken = [...others.map(boundFor), ...(isMeant ? [] : placesOfThings(battle))];
-    return cellsAt(this.space, to, going.length, (cell) => !willDo(cell) || taken.some((other) => this.space.sameCell(other, cell)));
+    return cellsAt(this.space, to, going.length, (cell) => !willDo(cell) || this.ground.isTaken(cell, taken));
   }
 
   /** Whoever of these is held up in a crowd for good makes do with a cell nearby; where that won't do they brush past those in their way, until they are out of the crowd. */
@@ -161,7 +160,7 @@ export class BandOnFoot implements FreeWalk {
     if (!willDo(stuck.at)) return null;
     const [elsewhere, things] = [apart(battle, [stuck.id]).others, placesOfThings(battle)];
     const others = [end, ...elsewhere.map(boundFor), ...things];
-    const isFree = (cell: Point) => !others.some((other) => this.space.sameCell(other, cell)) && levelOf(cell) === levelOf(end) && !isAtStairs(this.space, cell) && this.isAsGoodFor([stuck], battle, end, cell);
+    const isFree = (cell: Point) => !this.ground.isTaken(cell, others) && levelOf(cell) === levelOf(end) && !this.ground.isAtStairs(cell) && this.isAsGoodFor([stuck], battle, end, cell);
     const [way] = this.wayOf(stuck, isFree, [...elsewhere.map(({ at }) => at), ...things]);
     return way && willDo(way.route.at(-1) ?? stuck.at) ? way : null;
   }

@@ -41,6 +41,8 @@ export interface TacticalRules {
   hasRoomFor(carried: readonly Pick<Find, "bulk">[], another: Pick<Find, "bulk">): boolean;
   /** Whether a fighter sees somebody, or something that lies there: near enough, and nothing tall between them. */
   sees(viewer: BattleFighter, target: Pick<BattleFighter, "at">, space: GridSpace): boolean;
+  /** How many cells away one who keeps watch notices anybody at the most. */
+  readonly noticesWithin: number;
   /** How one who keeps watch notices somebody who walks about on this cell; null where they don't. */
   notices(watcher: BattleFighter, cell: Point, space: GridSpace): Notice | null;
   /** How many cells away a weapon strikes. */

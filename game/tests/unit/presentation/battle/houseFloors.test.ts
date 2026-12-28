@@ -68,6 +68,15 @@ describe("the ground under a house", () => {
     expect(trianglesIn([], "boards")).toHaveLength(0);
   });
 
+  it("is left as it is where the house has a floor of its own", () => {
+    const { floor } = housesOn(housed().board, HOUSE_PROPS)[0]!;
+    const [right, front] = [floor.width / 2, floor.depth / 2];
+    const outline = [{ right, front }, { right: -right, front }, { right: 0, front: -front }];
+    const props = HOUSE_PROPS.map((prop) => (prop.house ? { ...prop, house: { ...prop.house, outline } } : prop));
+    expect(trianglesIn(props, "boards")).toHaveLength(0);
+    expect(total(trianglesIn(props))).toBeCloseTo(total(trianglesIn([])), 1);
+  });
+
   it("has a hole where stairs lead down into a cellar, and none where they lead up", () => {
     const tall = housed({}, TALL_HOUSE);
     const [up, down] = tall.board.stairs as [Footprint, Footprint];

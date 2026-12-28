@@ -1,4 +1,4 @@
-import type { BattleFighterId } from "../../../domain/battle/battleState";
+import type { BattleFighterId, BattleState } from "../../../domain/battle/battleState";
 import { findBattleFighter } from "../../../domain/battle/battleState";
 import { battleAfter, battleCourse } from "../../../domain/battle/applyTacticalEvent";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
@@ -61,6 +61,8 @@ export class TacticalSession {
   private readonly bus: EventBus<TacticalSessionEvent>;
   private readonly chronicle = new Chronicle<BattleStep, TacticalState>(battleAfter);
   private current: TacticalState;
+  /** What the battle runs on, as it was last asked for: the same until a door moves, and asked for many times a moment. */
+  private lastContext: { readonly openDoors: BattleState["openDoors"]; readonly context: SessionContext } | null = null;
 
   constructor(context: SessionContext, bus: EventBus<TacticalSessionEvent>, state: TacticalState) {
     this.providers = context;
@@ -71,7 +73,9 @@ export class TacticalSession {
 
   /** What the battle runs on, its grid with the doors as they are now. */
   get context(): SessionContext {
-    return { ...this.providers, space: this.providers.space.withOpen(this.current.battle.openDoors ?? []) };
+    const { openDoors } = this.current.battle;
+    if (!this.lastContext || this.lastContext.openDoors !== openDoors) this.lastContext = { openDoors, context: { ...this.providers, space: this.providers.space.withOpen(openDoors ?? []) } };
+    return this.lastContext.context;
   }
 
   get state(): TacticalState {

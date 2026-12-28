@@ -1,5 +1,9 @@
+import { within } from "../shares";
 import type { Area, Point } from "./point";
 import { atHeight, heightOf, metresFromWay } from "./point";
+
+/** So little that sums in floating point may be off by it, in square metres. */
+const A_HAIR = 1e-6;
 
 /** A rectangle of ground under something, turned any way round its middle. It lies as high as its middle does; whatever asks of it only which spots lie over or under it says nothing of heights. */
 export interface Footprint {
@@ -8,6 +12,8 @@ export interface Footprint {
   readonly depth: number;
   /** Which way it is turned, in degrees clockwise seen from above: 0 faces +Z. */
   readonly turn: number;
+  /** The corners of the ground it takes of that rectangle, in order round it, along its own +X and +Z from its middle, where it isn't all of it: the floor of a round house, or of one with wings. */
+  readonly outline?: readonly Point[];
 }
 
 /** Where a spot of a turned thing lies on the board: given to the thing's own +X and +Z from its middle. */
@@ -39,7 +45,16 @@ export function roomWithin(footprint: Footprint, spot: Point): number {
 }
 
 export function covers(footprint: Footprint, spot: Point): boolean {
-  return distanceTo(footprint, spot) === 0;
+  return distanceTo(footprint, spot) === 0 && (!footprint.outline || isInside(footprint.outline, seenFrom(footprint, spot)));
+}
+
+/** Whether a spot lies within these corners: a line from it to one side then goes over an odd number of their sides. */
+function isInside(corners: readonly Point[], { x, z }: Point): boolean {
+  const crossed = corners.filter((corner, index) => {
+    const next = corners[(index + 1) % corners.length] as Point;
+    return corner.z > z !== next.z > z && x < corner.x + ((next.x - corner.x) * (z - corner.z)) / (next.z - corner.z);
+  });
+  return crossed.length % 2 === 1;
 }
 
 /** Whether the straight line from one spot to another goes over the ground covered. */
@@ -49,11 +64,23 @@ export function liesBetween(footprint: Footprint, from: Point, to: Point): boole
 
 /** Between which shares of the straight way from one spot to another it goes over the ground covered; null where it doesn't. */
 export function sharesOver(footprint: Footprint, from: Point, to: Point): readonly [number, number] | null {
+  // Most of what stands on a board is nowhere near a way, and that is quickly told.
+  if (passesFarBeside(footprint, from, to)) return null;
   const [start, end] = [seenFrom(footprint, from), seenFrom(footprint, to)];
   // The shares of the way at which the line is between two opposite sides, for both pairs of sides.
   const [across, along] = [sharesWithin(start.x, end.x, footprint.width / 2), sharesWithin(start.z, end.z, footprint.depth / 2)];
   const [first, last] = [Math.max(0, across[0], along[0]), Math.min(1, across[1], along[1])];
   return first < last ? [first, last] : null;
+}
+
+/** Whether the straight way from one spot to another stays further from the middle of the ground covered than any of its corners is. */
+function passesFarBeside({ at, width, depth }: Footprint, from: Point, to: Point): boolean {
+  const [x, z] = [to.x - from.x, to.z - from.z];
+  const [toMiddleX, toMiddleZ] = [at.x - from.x, at.z - from.z];
+  const length = x * x + z * z;
+  const share = length === 0 ? 0 : within((toMiddleX * x + toMiddleZ * z) / length);
+  const [offX, offZ] = [toMiddleX - share * x, toMiddleZ - share * z];
+  return offX * offX + offZ * offZ > (width * width + depth * depth) / 4 + A_HAIR;
 }
 
 /** Whether the straight way from one spot to another comes nearer than this many metres to the ground covered. */

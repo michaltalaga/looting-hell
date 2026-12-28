@@ -1,6 +1,7 @@
 import { Scene, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine, AbstractMesh } from "@babylonjs/core";
 import type { TacticalHighlights } from "../../../../application/battle/tactics/tacticalHighlights";
+import { NOTHING_LIT } from "../../../../application/battle/tactics/tacticalHighlights";
 import type { Board } from "../../../../domain/battle/board";
 import type { BattleFighter, BattleFighterId } from "../../../../domain/battle/battleState";
 import type { GridSpace } from "../../../../domain/battle/ports/gridSpace";
@@ -19,10 +20,12 @@ import type { StoreysInView } from "../../storeysInView";
 import { spotAsHigh } from "../../storeysInView";
 import { FighterCrowd } from "../fighterCrowd";
 import { FootPools } from "../footPools";
+import { GroundMarksView } from "../groundMarksView";
 import type { ReadModel } from "../modelLibrary";
 import { ModelLibrary } from "../modelLibrary";
 import { SceneryView } from "../sceneryView";
 import { over, partAt, StagePlay } from "../stagePlay";
+import { flatMarks } from "./flatMarks";
 import { HELL_BEYOND } from "./pixelBeyond";
 import { PixelBlood } from "./pixelBlood";
 import type { PixelCamera } from "./pixelCamera";
@@ -41,13 +44,18 @@ import { ringedPools } from "./ringedPools";
 const OPENING_DENSITY = 26;
 const AHEAD_OF_BAND = 3.25;
 
-/** The battle on the hex board drawn as pixel art. */
+/** The cells that ground is cut along which shows none of its own. */
+export type TilesOf = (board: Board) => GridSpace;
+
+/** The battle drawn as pixel art. */
 export class PixelStage implements GridStage {
   private readonly scene: Scene;
   private readonly sights: SightKeeper;
   private readonly canvas: PixelCanvas;
   private readonly camera: PixelCamera;
   private readonly ground: PixelGround;
+  private readonly marks: GroundMarksView;
+  private readonly tilesOf: TilesOf | undefined;
   private readonly scenery: SceneryView;
   private readonly crowd: FighterCrowd;
   private readonly footPools: FootPools;
@@ -63,13 +71,15 @@ export class PixelStage implements GridStage {
   private changed = false;
 
   /** Shows a board as `sights` last saw it, if it did: stages that share them show the same view one after another. */
-  constructor(engine: AbstractEngine, read: ReadModel, modelUrl: ModelUrl, view: PixelView, sights: SightKeeper) {
+  constructor(engine: AbstractEngine, read: ReadModel, modelUrl: ModelUrl, view: PixelView, sights: SightKeeper, tilesOf?: TilesOf) {
     this.sights = sights;
+    this.tilesOf = tilesOf;
     this.scene = new Scene(engine);
     this.canvas = new PixelCanvas(this.scene, view, HELL_BEYOND, sunFor(START_YAW));
     const { camera, materials } = this.canvas;
     this.camera = camera;
     this.ground = new PixelGround(this.scene, materials);
+    this.marks = new GroundMarksView(this.scene, flatMarks(materials));
     const library = new ModelLibrary(this.scene, read);
     this.scenery = new SceneryView(this.scene, this.canvas.scenery, library, modelUrl);
     this.crowd = new FighterCrowd(this.scene, library, () => false, this.canvas.fighters);
@@ -123,11 +133,12 @@ export class PixelStage implements GridStage {
   drawCells(space: GridSpace, highlights: TacticalHighlights): void {
     if (space !== this.space && this.board) {
       this.space = space;
-      this.ground.show(this.board, space, this.lastFrame?.props ?? []);
+      this.ground.show(this.board, space.isSeamless && this.tilesOf ? this.tilesOf(this.board) : space, this.lastFrame?.props ?? []);
       this.changed = true;
     }
     this.changed = this.ground.follow(space, this.storeys) || this.changed;
-    this.ground.light(highlights);
+    if (space.isSeamless) this.marks.draw(highlights, this.storeys);
+    this.ground.light(space.isSeamless ? NOTHING_LIT : highlights);
   }
 
   render(): void {
@@ -193,6 +204,7 @@ export class PixelStage implements GridStage {
   dispose(): void {
     if (this.board && this.sight) this.sights.keep(this.board, this.sight);
     this.ground.dispose();
+    this.marks.dispose();
     this.scenery.dispose();
     this.crowd.dispose();
     this.footPools.dispose();
@@ -247,7 +259,7 @@ export class PixelStage implements GridStage {
   /** Puts new meshes in the picture: fighters' appear as their models load. */
   private listMeshes(): void {
     const standing: AbstractMesh[] = [...this.scenery.drawn, ...this.crowd.casters];
-    const seen = [...this.ground.drawn, ...standing, ...this.footPools.drawn, ...this.canvas.eyes.drawn, ...this.fires.drawn, ...this.blood.drawn, ...this.powderView.drawn];
+    const seen = [...this.ground.drawn, ...this.marks.drawn, ...standing, ...this.footPools.drawn, ...this.canvas.eyes.drawn, ...this.fires.drawn, ...this.blood.drawn, ...this.powderView.drawn];
     this.canvas.list(seen, standing, this.changed);
     this.changed = false;
   }

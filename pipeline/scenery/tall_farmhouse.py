@@ -6,12 +6,13 @@ the cellar without anything above it, so that is a prop on a floor of its own.""
 import numpy as np
 
 import remains
-from farmhouse import ACROSS, BACK, CHIMNEY_AT, CUT, DEEP, EAVE, ENDS, FRONT, LONG, RIDGE, ROW, SIDES, THICK, WINDOW, WINDOW_AT, chimney, dresser, gable, hearth, high_walls, infill, low_walls, square, wall_of
+from farmhouse import ACROSS, BACK, CHIMNEY_AT, DEEP, ENDS, FRONT, LONG, RIDGE, ROW, SIDES, WINDOW_AT, chimney, dresser, gable, hearth, high_walls, low_walls, wall_of
 from goods import barrel, crate
 from part import Part, Prop, Stain, all_moved, larger, panel, pole, turned
 from roofs import ridge_spikes, roof
 from timber import beam, boards
 from walls import LEFT, RIGHT, crooked, facing
+from wallwork import CUT, EAVE, THICK, WINDOW, infill, square
 
 STOREY = 2.4
 """How far apart its floors are."""
@@ -58,8 +59,9 @@ def tall_farmhouse_cellar() -> Prop:
     """Its cellar, on its own floor: flags, walls of rough stone to a man's chest with the earth behind them, and the stairs out."""
     parts = flags(1700) + stairs(STAIRS_AT, 0, 1750) + banister(STAIRS_AT, 0, 1780)
     for number, out in enumerate((*SIDES, *ENDS)):
-        axes, foot, half = wall_of(out)
-        parts.append(infill(out, square(-half - THICK, half + THICK, -0.05, CUT), 1790 + number, "masonry", THICK + 0.04))
+        wall = wall_of(out)
+        axes, foot, half = wall.axes, wall.foot, wall.half
+        parts.append(infill(wall, square(-half - THICK, half + THICK, -0.05, CUT), 1790 + number, "masonry", THICK + 0.04))
         # The earth lies behind the walls, along the sides past the corners, so that no two banks lie in each other.
         reach = half + (0.96 if number < len(SIDES) else 0.10)
         parts.append(beam(foot + axes @ (-reach, CUT - 0.12, 0.55), foot + axes @ (reach, CUT - 0.12, 0.55), 0.92, 0.20, "soil", 1800 + number, (0, 0, 1), 0.004, 0.05, 5))

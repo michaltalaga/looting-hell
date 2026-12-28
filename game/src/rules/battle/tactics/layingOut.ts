@@ -14,7 +14,7 @@ import { closesNoWay } from "./openWays";
 export function laidOut(goods: readonly Good[], places: readonly Point[], { space, wayIn, lying }: PlunderGround): readonly Find[] {
   return goods.reduce<readonly Find[]>((finds, good) => {
     const others = [...lying, ...finds.map(({ at }) => at)];
-    const at = places.find((place) => !others.some((other) => space.sameCell(other, place)) && closesNoWay(place, wayIn, space, others));
+    const at = places.find((place) => !others.some((other) => space.crowds(other, place)) && closesNoWay(place, wayIn, space, others));
     return at ? [...finds, findOf(good, `find-${others.length + 1}`, at)] : finds;
   }, []);
 }
@@ -26,7 +26,7 @@ function findOf({ loot, carried, amount }: Good, id: string, at: Point): Find {
 /** So many cells round where a group stays, the nearest to it as one walks and none that is taken; on the same floor where that is in a house. */
 export function cellsRound(home: Point, count: number, board: Board, space: GridSpace, taken: readonly Point[]): readonly Point[] {
   const indoors = board.floors.find((floor) => isOnFloor(floor, home));
-  return cellsAt(space, home, count, (cell) => taken.some((other) => space.sameCell(other, cell)) || (indoors !== undefined && !isOnFloor(indoors, cell)));
+  return cellsAt(space, home, count, (cell) => taken.some((other) => space.crowds(other, cell)) || (indoors !== undefined && !isOnFloor(indoors, cell)));
 }
 
 export function inAnyOrder(cells: readonly Point[], random: RandomSource): readonly Point[] {

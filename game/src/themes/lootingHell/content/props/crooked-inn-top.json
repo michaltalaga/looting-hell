@@ -1,0 +1,15 @@
+{
+  "id": "crooked-inn-top",
+  "name": "Crooked inn, its roof",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_crooked_inn_top",
+  "size": {
+    "width": 10.96,
+    "depth": 9.43,
+    "height": 5.48
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null
+}

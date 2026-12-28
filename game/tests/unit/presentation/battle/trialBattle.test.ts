@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import { addressWith } from "../../../../src/presentation/battle/tactics/addressWith";
-import { bandSizePicker } from "../../../../src/presentation/battle/tactics/bandSizePicker";
+import { linkPicker } from "../../../../src/presentation/battle/tactics/linkPicker";
 import { moodPicker } from "../../../../src/presentation/battle/tactics/moodPicker";
 import { openingOnBand } from "../../../../src/presentation/battle/tactics/openingView";
 import { placePicker } from "../../../../src/presentation/battle/tactics/placePicker";
@@ -9,7 +9,8 @@ import { boardOf } from "../../support/battleFixtures";
 
 describe("the trial battle's page", () => {
   it("links to the battle in each size and marks the one being fought", () => {
-    const links = [...bandSizePicker([6, 12], 12, (size) => `?fighters=${size}`).querySelectorAll("a")];
+    const choices = ["6", "12"].map((size) => ({ id: size, name: size }));
+    const links = [...linkPicker({ what: "Fighters a side", choices, chosen: "12", addressOf: (size) => `?fighters=${size}` }).querySelectorAll("a")];
     expect(links.map((link) => link.getAttribute("href"))).toEqual(["?fighters=6", "?fighters=12"]);
     expect(links.map((link) => link.getAttribute("aria-current"))).toEqual([null, "page"]);
   });

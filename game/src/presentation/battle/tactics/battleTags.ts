@@ -1,4 +1,4 @@
-import type { Aim } from "../../../application/battle/tactics/ordersAhead";
+import type { Aim } from "../../../application/battle/tactics/fighterMoves";
 import type { TacticalBattle } from "../../../application/battle/tactics/tacticalBattle";
 import type { BattleFighter } from "../../../domain/battle/battleState";
 import { isStanding } from "../../../domain/battle/battleState";
@@ -62,6 +62,6 @@ function oddsLabel(aim: Aim | undefined): string {
 
 /** The strike on offer in full, for a pointer resting on the tag. */
 function oddsTitle(aim: Aim): string {
-  const { odds, loudness } = aim;
-  return `${odds.weapon.name}: ${odds.attacks} attacks, each hits ${oddsLabel(aim)}, ${odds.damage} wounds a hit, ${odds.criticalDamage} a critical, heard ${loudness} hexes away`;
+  const { odds, heardFrom } = aim;
+  return `${odds.weapon.name}: ${odds.attacks} attacks, each hits ${oddsLabel(aim)}, ${odds.damage} wounds a hit, ${odds.criticalDamage} a critical, heard ${heardFrom} away`;
 }
