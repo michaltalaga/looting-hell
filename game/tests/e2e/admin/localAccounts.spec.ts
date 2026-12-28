@@ -1,3 +1,5 @@
+import { readdir } from "node:fs/promises";
+import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { ADMIN_ACCOUNT, PLAYER_ACCOUNTS } from "../../../admin/localAccounts.ts";
 import { funds } from "../campPage.ts";
@@ -9,6 +11,8 @@ import type { LocalGame } from "./localGame.ts";
 
 /** How long the tests may take: the server starts first. */
 const TIMEOUT_MS = 120_000;
+/** Where the server keeps each player's games. Any other place would lose those a developer has already. */
+const KEPT_GAMES = ".wrangler/state/v3/do/looting-hell-GamesObject";
 const [PLAYER, OTHER_PLAYER] = PLAYER_ACCOUNTS as [string, string];
 
 let game: LocalGame;
@@ -66,6 +70,7 @@ test("one click switches to another account, with games of its own and no debug 
   await openGames(page);
   await expect(savedGame(page, adminsGame)).toBeVisible();
   await expect(savedGame(page, playersGame)).toHaveCount(0);
+  expect((await readdir(join(game.folder, KEPT_GAMES))).length).toBeGreaterThan(1);
 });
 
 test("whoever signs out plays on as a guest until they click an account", async ({ page }) => {

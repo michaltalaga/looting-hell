@@ -49,6 +49,7 @@ describe("this project's Cloudflare settings", () => {
     ".github/workflows/ci.yml",
     `${APP}/tests/e2e/home.spec.ts`,
     `${APP}/infra/cloudflare/main.ts`,
+    `${APP}/cloudflare.config.ts`,
     `${APP}/playwright.config.ts`,
     `${APP}/.oxlintrc.json`,
     `${APP}/.husky/pre-commit`,
