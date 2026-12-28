@@ -169,6 +169,19 @@ describe("ordering what comes next while a fighter still walks", () => {
     expect(heard).toContain("activationEnded a");
   });
 
+  it("counts whoever strikes as having acted from the moment they swing, never as ready again", () => {
+    const { choose, strike, standing, heard, wait } = fightOf({ a: [12, 4], b: [4, 4], z: [12, 5] });
+    choose("a");
+    strike("z");
+    const shown = new Set<string | undefined>();
+    wait(WALKED, () => {
+      if (heard.includes("swung")) shown.add(standing("a"));
+      return heard.includes("activationEnded a");
+    });
+    expect([...shown]).toEqual(["spent"]);
+    expect(standing("b")).toBe("ready");
+  });
+
   it("ends the turn of the one walking when told to, but not by a click on another while they could still strike", () => {
     const { battle, view, one, choose, go, end, space, standing, wait, heard } = fightOf({ a: [12, 4], b: [16, 4], z: [12, 8.4] });
     choose("a");

@@ -172,7 +172,8 @@ function standingOf(fighter: BattleFighter, { state, outlook = state, ordered, s
   if ((fighter.sideId === sideId ? outlook : state).activation?.fighterId === fighter.id) return "acting";
   if (fighter.route.length > 0) return "underWay";
   if (ordered?.has(fighter.id)) return "ordered";
-  return state.spent.includes(fighter.id) ? "spent" : "ready";
+  // Whoever acts still, but has nothing left to do by the outlook, is at their last blow.
+  return state.spent.includes(fighter.id) || state.activation?.fighterId === fighter.id ? "spent" : "ready";
 }
 
 function turnLine(snapshot: TacticalSnapshot, yourTurn: boolean): string {
