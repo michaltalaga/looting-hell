@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aboveOf, allowed, apartFrom, between, COMING_IN, lookingAt, movedBy, nearerBy, NEAREST, overGraves, turnedBy, watching } from "../../../../src/presentation/camp/road/campView";
+import { aboveOf, allowed, apartFrom, between, COMING_IN, eyesOver, lookingAt, movedBy, nearerBy, NEAREST, overGraves, raisedBy, turnedBy, watching } from "../../../../src/presentation/camp/road/campView";
 import { layCemetery } from "../../../../src/presentation/camp/road/cemetery";
 import type { CampView } from "../../../../src/presentation/camp/road/campView";
 
@@ -53,6 +53,44 @@ describe("looking about the camp", () => {
     const on = movedBy(right, 0, 6);
     expect([on.x, on.z]).toEqual([expect.closeTo(6), expect.closeTo(0)]);
     expect(on.up).toBe(COMING_IN.up);
+  });
+
+  it("goes straight up and down, by less from near, and changes nothing else of what is seen", () => {
+    const near = nearerBy(COMING_IN, 30, SPOT);
+    for (const view of [COMING_IN, near]) {
+      const { raised, ...rest } = raisedBy(view, 1, 5);
+      expect(raised).toBeGreaterThan(0);
+      expect({ ...view, ...rest }).toEqual(view);
+      expect(raisedBy(view, -1, 5).raised).toBeLessThan(0);
+    }
+    expect(raisedBy(near, 1, 5).raised).toBeLessThan((raisedBy(COMING_IN, 1, 5).raised ?? 0) / 3);
+  });
+
+  it("goes no further down than there is room, nor further up than the whole camp is seen from, and turns back at once from either", () => {
+    const ROOM = 3;
+    const low = raisedBy(COMING_IN, -50, ROOM);
+    expect(low.raised).toBeCloseTo(-ROOM);
+    expect(raisedBy(low, -1, 0)).toEqual(low);
+    // The ground holds them up by 2 m: up is from there, and there is no further down.
+    expect(raisedBy(COMING_IN, 1, -2).raised).toBeGreaterThan(2);
+    expect(raisedBy(COMING_IN, -1, -2).raised).toBeCloseTo(0);
+    const top = allowed(raisedBy(COMING_IN, 50, ROOM), GRAVES);
+    expect(eyesOver(top).high).toBeLessThan(30);
+    expect(allowed(raisedBy(top, 1, ROOM), GRAVES)).toEqual(top);
+    // Whoever looks down from as high already, by the tilt alone, stays there.
+    expect(allowed({ ...COMING_IN, tilt: 1.2 }, GRAVES).raised).toBe(0);
+  });
+
+  it("comes back from up there on the way to whatever it goes up to, and on the way back, but not all at once", () => {
+    const up = raisedBy(COMING_IN, 5, 5);
+    expect(nearerBy(up, 20, SPOT).raised).toBeCloseTo(0, 1);
+    const [one, all] = [nearerBy(up, -1, null), nearerBy(up, -40, null)];
+    expect(one.raised).toBeGreaterThan((up.raised ?? 0) / 2);
+    expect(apartFrom(all, COMING_IN)).toBeCloseTo(0, 1);
+    expect(movedBy(turnedBy(up, 0.3, 0.1), 4, 9).raised).toBe(up.raised);
+    expect(lookingAt(up, SPOT)).toEqual(lookingAt(COMING_IN, SPOT));
+    expect(between(COMING_IN, up, 0.5).raised).toBeCloseTo((up.raised ?? 0) / 2);
+    expect(apartFrom(up, COMING_IN)).toBeCloseTo(up.raised ?? 0);
   });
 
   it("keeps to the valley, before what stands there and over the ground", () => {

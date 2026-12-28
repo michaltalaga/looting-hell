@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { Boxing, Climbing, Dragged } from "../../../../src/presentation/dom/dragging";
+import type { Boxing, Dragged, Rising } from "../../../../src/presentation/dom/dragging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listenForDrags } from "../../../../src/presentation/dom/dragging";
 
@@ -66,9 +66,9 @@ describe("dragging over a 3D view", () => {
     expect(wheel.defaultPrevented).toBe(true);
   });
 
-  describe("where the wheel climbs from floor to floor with Ctrl held", () => {
-    const climb = vi.fn<Climbing["climb"]>();
-    let climbs = true;
+  describe("where the wheel raises the view with Ctrl held", () => {
+    const rise = vi.fn<Rising["rise"]>();
+    let rises = true;
     const wheel = (deltaY: number, more: WheelEventInit = {}) => {
       const event = new WheelEvent("wheel", { deltaY, clientX: 30, clientY: 40, bubbles: true, cancelable: true, ...more });
       element.dispatchEvent(event);
@@ -77,26 +77,26 @@ describe("dragging over a 3D view", () => {
 
     beforeEach(() => {
       stop();
-      climbs = true;
-      stop = listenForDrags(element, { drag, nearer, look }, { climbing: { begins: () => climbs, climb } });
+      rises = true;
+      stop = listenForDrags(element, { drag, nearer, look }, { rising: { begins: () => rises, rise } });
     });
 
-    it("goes up a floor with each push toward the player and down with each away, also with Command held, and nearer with no key held", () => {
-      for (const deltaY of [100, -100, -66]) wheel(deltaY, { ctrlKey: true });
+    it("goes up when turned toward the player and down when turned away, also with Command held, and nearer with no key held", () => {
+      for (const deltaY of [100, -50]) wheel(deltaY, { ctrlKey: true });
       wheel(250, { metaKey: true });
-      expect(climb.mock.calls).toEqual([[1], [-1], [-1], [1]]);
+      expect(rise.mock.calls).toEqual([[1], [-0.5], [2.5]]);
       expect(nearer).not.toHaveBeenCalled();
       wheel(-200);
       wheel(100);
       expect(nearer.mock.calls).toEqual([[2, { x: 30, y: 40 }], [-1, { x: 30, y: 40 }]]);
-      expect(climb).toHaveBeenCalledTimes(4);
+      expect(rise).toHaveBeenCalledTimes(3);
     });
 
-    it("goes nearer with Ctrl held too while there is nothing to climb", () => {
-      climbs = false;
+    it("goes nearer with Ctrl held too while there is no way up", () => {
+      rises = false;
       wheel(-100, { ctrlKey: true });
       expect(nearer).toHaveBeenCalledOnce();
-      expect(climb).not.toHaveBeenCalled();
+      expect(rise).not.toHaveBeenCalled();
     });
   });
 

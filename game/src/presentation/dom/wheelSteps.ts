@@ -13,3 +13,12 @@ export class WheelSteps {
     return notches > 0 ? 1 : -1;
   }
 }
+
+/** Hears how far a wheel is turned, in notches, and passes on the whole steps it makes. */
+export function inSteps(step: (way: 1 | -1) => void): (notches: number) => void {
+  const steps = new WheelSteps();
+  return (notches) => {
+    const way = steps.take(notches);
+    if (way !== 0) step(way);
+  };
+}
