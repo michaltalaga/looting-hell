@@ -2,7 +2,7 @@ import { ADMIN_URL } from "./admin/adminContent.ts";
 import { expect, test } from "./fixtures.ts";
 
 const GAME_PAGES = ["/", "/games", "/camp", "/trial", "/account", "/privacy"];
-const EDITOR_PAGES = [`${ADMIN_URL}/`, `${ADMIN_URL}/gallery.html`];
+const EDITOR_PAGES = [`${ADMIN_URL}/`, `${ADMIN_URL}/gallery.html`, `${ADMIN_URL}/balance.html`];
 /** Where a browser looks for the icon of a page that names none: for its tab, and for a phone's home screen. */
 const ICONS = ["/favicon.ico", "/apple-touch-icon.png"];
 

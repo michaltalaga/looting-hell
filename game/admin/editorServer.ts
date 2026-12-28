@@ -66,8 +66,10 @@ export const board = new JobBoard();
 const pipelineFolders = { pipeline: PIPELINE_FOLDER, contentRoot: CONTENT_ROOT, sources: sourcesRoot };
 const SOURCE_FILES = [...MODEL_FILES, ...PICTURE_FILES];
 
-/** The files the editor writes: its pages read them through its server, so a saved or made file must not reload them. */
-export const EDITED_FILES = [`**/${CONTENT_FOLDER}/**`, `**/${MODELS_FOLDER}/**`, `**/${UI_KITS_FOLDER}/**`];
+/** The files the editor makes: its pages read them through its server, so one made anew must not reload them. */
+export const MADE_FILES = [`**/${MODELS_FOLDER}/**`, `**/${UI_KITS_FOLDER}/**`];
+/** Whether a file is content the editor saves. The balance page plays by it, so it must have it as it is when that page is opened. */
+export const isContent = (file: string): boolean => file.includes(`/${CONTENT_FOLDER}/`);
 
 /**
  * The content editor's server, as the plugins that answer its pages. It runs only on the developer's own machine and is

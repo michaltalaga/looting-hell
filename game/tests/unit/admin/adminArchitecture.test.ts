@@ -10,6 +10,11 @@ const BLENDER = join(ADMIN, "blender");
 const STAGE = join(ADMIN, "stage");
 const AI = join(ADMIN, "ai");
 const GALLERY = join(ADMIN, "gallery");
+const BALANCE = join(ADMIN, "balance");
+/** The simulator whose findings the balance page shows, and the only file of it that names the game's engine and content. */
+const SIMULATOR = resolve(ADMIN, "../balance");
+const SIMULATORS_GAME = join(SIMULATOR, "lootingHellWorld.ts");
+const GAME_MODELS = resolve(ADMIN, "../src/domain/model");
 /** What the gallery may borrow from the editor: its helpers for drawing a page. */
 const EDITOR_VIEW_HELPERS = [join(EDITOR, "view", "dom.ts"), join(EDITOR, "view", "pageLinks.ts")];
 
@@ -50,6 +55,14 @@ describe("the content editor's architecture", () => {
     for (const specifier of importsOf(file).filter((s) => s.startsWith("."))) {
       const target = resolve(dirname(file), specifier);
       expect(isInside(target, GALLERY) || EDITOR_VIEW_HELPERS.includes(target), `${relative(ADMIN, file)} imports ${specifier}`).toBe(true);
+    }
+  });
+
+  it.each(sourceFiles(BALANCE).map((file) => [relative(ADMIN, file), file]))("%s shows how any game's economy does: it imports only its own files, the simulator without its game, the game's models and the editor's own files", (_name, file) => {
+    for (const specifier of importsOf(file)) {
+      const target = resolve(dirname(file), specifier);
+      const isAllowed = [BALANCE, SIMULATOR, GAME_MODELS, EDITOR].some((folder) => isInside(target, folder)) && target !== SIMULATORS_GAME;
+      expect(isAllowed, `${relative(ADMIN, file)} imports ${specifier}`).toBe(true);
     }
   });
 

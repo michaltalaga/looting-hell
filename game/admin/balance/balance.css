@@ -1,0 +1,417 @@
+/* The balance page: what was found out fills the window under the bar, and only a table longer than its place scrolls. */
+.balance {
+  --price: #d9673a;
+  --gained: #3d8fd1;
+  --well: #8fbf6f;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+  height: calc(100dvh - var(--bar-height));
+  padding: 12px 20px 16px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+}
+
+.controls .warbands {
+  display: flex;
+  margin-right: 10px;
+}
+
+.controls .warbands button {
+  border-radius: 0;
+  margin-left: -1px;
+}
+
+.controls .warbands button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.controls .warbands button:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.controls .warbands button[aria-pressed="true"] {
+  background: var(--input);
+  border-color: var(--gold);
+  color: var(--gold);
+  opacity: 1;
+  z-index: 1;
+}
+
+.controls progress {
+  width: 180px;
+  height: 8px;
+  accent-color: var(--ember);
+}
+
+.run-status {
+  margin: 0;
+  color: var(--muted);
+}
+
+.found {
+  display: grid;
+  grid-template: "verdicts fighters" auto "why fighters" minmax(0, 1fr) / minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 12px;
+  min-height: 0;
+}
+
+.found[inert] {
+  opacity: 0.55;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.panel h2 {
+  font-size: 15px;
+}
+
+.panel .note,
+.verdict .note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.panel.fighters {
+  grid-area: fighters;
+}
+
+.panel.why {
+  grid-area: why;
+}
+
+.panel.nothing-yet {
+  grid-area: verdicts / verdicts / why / why;
+  justify-content: center;
+  padding: 0 18%;
+  color: var(--muted);
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* The numbers that count */
+.verdicts {
+  grid-area: verdicts;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.verdict {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 10px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.verdict h3 {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.verdict p {
+  margin: 0;
+}
+
+/* Room for two lines always, so that nothing moves when the numbers change */
+.verdict .note {
+  min-height: 2lh;
+}
+
+.verdict-value strong {
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.verdict-value .was {
+  margin-left: 8px;
+  color: var(--muted);
+}
+
+.verdict-word {
+  font-weight: 600;
+}
+
+.verdict-word .sign {
+  margin-right: 6px;
+}
+
+.verdict-word.well .sign {
+  color: var(--well);
+}
+
+.verdict-word.off .sign {
+  color: var(--danger);
+}
+
+.verdict-word.open .sign {
+  color: var(--muted);
+}
+
+/* The gold bands come home with */
+.gold-chart {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  margin: 0;
+}
+
+.gold-chart figcaption,
+.gold-chart .told {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.gold-chart svg {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.gold-chart text {
+  fill: var(--muted);
+  font: 11px var(--font);
+}
+
+.gold-chart .end {
+  fill: var(--text);
+}
+
+.gold-chart .grid {
+  stroke: var(--line);
+}
+
+.gold-chart .between {
+  fill: var(--price);
+  opacity: 0.14;
+}
+
+.gold-chart polyline {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.gold-chart .line {
+  stroke: var(--price);
+}
+
+.gold-chart .line-before {
+  stroke: var(--muted);
+}
+
+.gold-chart .cross {
+  stroke: var(--line-strong);
+}
+
+.gold-chart .dot {
+  fill: var(--price);
+  stroke: var(--panel);
+  stroke-width: 2;
+}
+
+/* What fighters cost and are worth */
+.fighter-rows {
+  display: grid;
+  grid-template-columns: minmax(80px, auto) 74px minmax(0, 1fr) 62px;
+  align-content: start;
+  align-items: center;
+  gap: 7px 14px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.fighter-row {
+  display: contents;
+}
+
+.fighter-row.head > * {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.fighter-row input {
+  width: 100%;
+  padding: 3px 6px;
+  text-align: right;
+}
+
+.fighter-row.tried input {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.fighter-row .track {
+  position: relative;
+  height: 22px;
+  margin: 0 12px;
+}
+
+.fighter-row .track > * {
+  position: absolute;
+}
+
+.fighter-row .axis > span {
+  transform: translateX(-50%);
+}
+
+.fighter-row .grid {
+  top: -4px;
+  bottom: -4px;
+  width: 1px;
+  background: var(--line);
+}
+
+.fighter-row .fair {
+  top: 7px;
+  bottom: 7px;
+}
+
+.fighter-row .price {
+  top: 50%;
+  translate: -50% -50%;
+}
+
+.fighter-rows .fair {
+  background: #7d6a50;
+  border-radius: 4px;
+}
+
+.fighter-rows .price {
+  width: 14px;
+  height: 14px;
+  background: var(--price);
+  border: 2px solid var(--panel);
+  border-radius: 50%;
+}
+
+.fighter-row .worth {
+  color: var(--muted);
+}
+
+.fighter-row :is(.is-cheap, .is-dear) {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.fighter-rows .key {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.fighter-rows .key .fair {
+  width: 26px;
+  height: 8px;
+  margin-left: 14px;
+}
+
+/* Tables of what was found */
+.scrolls {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+table.numbers {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+table.numbers :is(th, td) {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  text-align: right;
+}
+
+table.numbers th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+table.numbers thead th {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12px;
+  vertical-align: bottom;
+}
+
+/* Gold gained and spent, from the middle out */
+.flows {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 60px;
+  align-content: start;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.flow {
+  display: contents;
+}
+
+.flow .bar-place {
+  position: relative;
+  height: 18px;
+  background: linear-gradient(var(--line-strong), var(--line-strong)) center / 1px 100% no-repeat;
+}
+
+.flow .bar-place i {
+  position: absolute;
+  height: 100%;
+}
+
+.flow .gained {
+  left: 50%;
+  background: var(--gained);
+  border-radius: 0 4px 4px 0;
+}
+
+.flow .spent {
+  right: 50%;
+  background: var(--price);
+  border-radius: 4px 0 0 4px;
+}
+
+.flow .amount {
+  text-align: right;
+}
+
+.flows .note {
+  grid-column: 1 / -1;
+}
