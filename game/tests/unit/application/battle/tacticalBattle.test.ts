@@ -849,6 +849,8 @@ describe("the turn-based battle's words", () => {
     expect(line).toContain("2 of 3");
     expect(line).toContain("1 critical");
     expect(line).toContain("x falls");
+    // How many wounds is shown beside whoever has them.
+    expect(line).not.toMatch(/wound/u);
     const missed = tacticalModel({ ...snapshot, news: { ...strike, defenderId: "a", hits: 0, criticals: 0, wounds: 0 } }).newsLine ?? "";
     expect(missed).toContain("miss");
     expect(missed).not.toContain("falls");

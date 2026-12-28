@@ -43,6 +43,9 @@ export interface Spillage {
   readonly wet: boolean;
 }
 
+/** What most fighters spill. */
+export const BLOOD: Spillage = { colour: "#a3161c", wet: true };
+
 /** What is drawn for a fighter: its body's model, which of its meshes show and in what colours, and the parts it holds. */
 export interface FighterFigure {
   readonly body: string;
@@ -58,6 +61,9 @@ export interface FighterFigure {
   /** The eyes it lost, as its model counts the two, for a look that draws eyes itself; none: it has both. */
   readonly lostEyes?: readonly number[];
 }
+
+/** What a wound knocks out of this figure. */
+export const spillageOf = (figure: FighterFigure | null): Spillage => figure?.spills ?? BLOOD;
 
 /** The figure with this thing strapped to its back. */
 export function bearing(figure: FighterFigure, model: string): FighterFigure {

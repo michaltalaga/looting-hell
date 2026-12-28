@@ -195,7 +195,7 @@ function heardLine({ state, seen, heardBy }: TacticalSnapshot): string {
   return ` ${seen.has(heardBy) ? findBattleFighter(state.battle, heardBy)?.name ?? heardBy : "Somebody out of sight"} heard it and comes to look.`;
 }
 
-/** What a strike did, such as "Old Trui strikes Hans (Cleaver): 2 of 3 hit, 1 critical, 7 wounds. Hans falls." */
+/** What a strike's dice did, such as "Old Trui strikes Hans (Cleaver): 2 of 3 hit, 1 critical. Hans falls." The wounds it dealt are shown beside whoever has them. */
 function strikeLine(strike: StrikeRolled, { state }: TacticalSnapshot): string {
   const nameOf = (fighterId: BattleFighterId) => state.battle.fighters.find((fighter) => fighter.id === fighterId)?.name ?? fighterId;
   const defender = state.battle.fighters.find((fighter) => fighter.id === strike.defenderId);
@@ -203,7 +203,7 @@ function strikeLine(strike: StrikeRolled, { state }: TacticalSnapshot): string {
   if (strike.hits === 0) return `${opening}: ${strike.attacks === 1 ? "it misses" : `all ${strike.attacks} miss`}.`;
   const criticals = strike.criticals > 0 ? `, ${strike.criticals} critical` : "";
   const falls = defender && !isStanding(defender) ? ` ${defender.name} falls.` : "";
-  return `${opening}: ${strike.hits} of ${strike.attacks} hit${criticals}, ${strike.wounds} ${strike.wounds === 1 ? "wound" : "wounds"}.${falls}`;
+  return `${opening}: ${strike.hits} of ${strike.attacks} hit${criticals}.${falls}`;
 }
 
 function card(fighter: BattleFighter, snapshot: TacticalSnapshot): TacticalFighterCard {

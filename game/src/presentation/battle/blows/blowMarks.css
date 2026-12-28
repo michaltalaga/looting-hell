@@ -1,0 +1,15 @@
+/* What blows came to, each beside whoever was hit, over the names of fighters: whoever struck may stand before them, and a name lay over the number. */
+.blow-marks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.blow-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.blow-mark.in-squares {
+  image-rendering: pixelated;
+}

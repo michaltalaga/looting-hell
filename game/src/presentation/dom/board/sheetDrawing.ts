@@ -1,13 +1,11 @@
 import type { MissionCardModel } from "../../../application/view/viewModel";
+import { fontReady, pageFont } from "../fonts/pageFont";
 import { goldPicture } from "../paintedIcons";
 import type { MissionPictures, SheetStrip } from "./missionBoardView";
 import type { SheetHang } from "./sheetHang";
 import { hangOf } from "./sheetHang";
 import type { SheetStyle } from "./sheetPainter";
 import { paintSheets } from "./sheetPainter";
-
-/** How long the sheets seen from across the camp wait for their fonts, in ms, before they are written in others. */
-const FONT_PATIENCE_MS = 1500;
 
 /** What pictures are loaded and drawn with. */
 export interface PaintTools {
@@ -94,14 +92,4 @@ export type Unwritten = Omit<SheetStyle, "name" | "prize"> & { readonly [Kind in
 /** How sheets are painted, each of their lines in the font that the page's style sheet has under this name. */
 export function inFonts(style: Unwritten, { name, prize }: Readonly<Record<"name" | "prize", `--${string}`>>): SheetStyle {
   return { ...style, name: { ...style.name, font: pageFont(name) }, prize: { ...style.prize, font: pageFont(prize) } };
-}
-
-function pageFont(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "serif";
-}
-
-/** Waits for the font, but not for long: a sheet across the camp can be read in any. */
-async function fontReady(font: string): Promise<void> {
-  const loaded = Promise.resolve(document.fonts?.load(`20px ${font}`)).catch(() => undefined);
-  await Promise.race([loaded, new Promise((resolve) => setTimeout(resolve, FONT_PATIENCE_MS))]);
 }

@@ -34,6 +34,10 @@ describe("the hex battle's looks", () => {
     for (const look of looks) expect(look.picture, look.id).toContain(`/${look.id}.webp`);
   });
 
+  it("say how wide the squares of their picture are, the smooth one none, so that what lies over the board is drawn in the same", () => {
+    expect(boardLooks(SOURCES, { setting, drawnSetting: setting }).map(({ id, squares }) => [id, squares])).toEqual([["3d", undefined], ["pixel-2", 2], ["pixel-3", 3], ["drawn", 2]]);
+  });
+
   it("see depth with perspective, as the camp does, unless a page asks for parallel rays", () => {
     const holdsStill = (lens?: PixelLens) => {
       const engine = engineOnPage();

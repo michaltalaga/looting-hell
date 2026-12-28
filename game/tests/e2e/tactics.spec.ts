@@ -10,6 +10,7 @@ import { expectToFit } from "./fit.ts";
 import { WHOLE } from "./inSight.ts";
 import { whileStandingStill } from "./heldFrames.ts";
 import { expectToWear } from "./kitWorn.ts";
+import { markedBlows, noteMarkedBlows } from "./markedBlows.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { countPixels, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
@@ -30,8 +31,9 @@ const SMALL_BOARD = { x: 290, y: 70, width: 670, height: 380 };
 const PATCH = { x: 300, y: 96, width: 480, height: 360 };
 /** Turns the player takes at most until the sides have met and drawn blood. */
 const MOST_TURNS = 40;
-/** How the line about a strike tells of wounds. */
-const WOUNDED = /[1-9]\d* wounds?/;
+/** What is shown beside whoever a blow is struck at: how many wounds, or that it missed. */
+const WOUNDED = /^[1-9]\d* wounds?$/;
+const STRUCK_AT = /^([1-9]\d* wounds?|Miss)$/;
 /** How the line under the band tells of enemies the player sees. */
 const IN_SIGHT = /^\d+ enem(y|ies) in sight$/;
 /** For a look at what is so already. */
@@ -459,27 +461,36 @@ test.describe("in a small window, which is drawn faster", () => {
       expect(shot).toBe(true);
     });
 
-    test("a fighter strikes the enemy beside it, a wound leaves blood on the ground, and the enemies in sight stay as the last of the band falls", async ({ page }) => {
+    test("a fighter strikes the enemy beside it, what it came to is shown beside them, a wound leaves blood on the ground, and the enemies in sight stay as the last of the band falls", async ({ page }) => {
       const battle = await openBoard(page);
       await chooseLook(battle, "pixel-3");
       await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
       await meetTheEnemy(page);
       const clean = await bloodOnGround(page);
+      await noteMarkedBlows(page);
 
       // The band stands still until the enemy comes to them, then strikes back, until a blow of either side has wounded and
       // its blood is in sight: the view goes along with whoever acts, so it may leave the first blood behind.
-      const line = page.getByTestId("news-line");
-      const struck = async () => ((await line.count()) > 0 ? ((await line.textContent()) ?? "") : "");
       let [strikes, wounded, blood] = [0, false, clean];
       const look = async () => {
-        wounded ||= WOUNDED.test(await struck());
+        wounded ||= (await markedBlows(page)).some(({ says }) => WOUNDED.test(says));
         if (wounded) blood = await bloodOnGround(page);
       };
       for (let turn = 0; turn < MOST_TURNS && !(strikes > 0 && blood > clean); turn += 1) {
-        const isStruck = await strikeInReach(page, await chooseNext(page));
+        const name = await chooseNext(page);
+        const before = (await markedBlows(page)).length;
+        const isStruck = await strikeInReach(page, name);
         await look();
-        if (isStruck) strikes += 1;
-        else await page.getByRole("button", { name: "End activation" }).click();
+        if (!isStruck) {
+          await page.getByRole("button", { name: "End activation" }).click();
+          continue;
+        }
+        strikes += 1;
+        // What the strike came to stands beside the enemy struck, not beside one of the band.
+        await expect.poll(async () => (await markedBlows(page)).length).toBeGreaterThan(before);
+        const { fighterId, says } = (await markedBlows(page))[before]!;
+        expect(says).toMatch(STRUCK_AT);
+        await expect(page.locator(`.band [data-fighter="${fighterId}"]`)).toHaveCount(0);
       }
       expect(strikes).toBeGreaterThan(0);
       expect(blood).toBeGreaterThan(clean);

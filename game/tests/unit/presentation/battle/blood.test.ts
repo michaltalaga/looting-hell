@@ -6,9 +6,10 @@ import { STOREY } from "../../../../src/domain/battle/storeys";
 import type { TacticalEvent } from "../../../../src/domain/battle/tacticalEvents";
 import { Spatter } from "../../../../src/presentation/battle/babylon/blood/spatter";
 import type { Spill } from "../../../../src/presentation/battle/babylon/blood/spill";
-import { BLOOD, spillOf } from "../../../../src/presentation/battle/babylon/blood/spill";
+import { spillOf } from "../../../../src/presentation/battle/babylon/blood/spill";
 import type { StageFrame } from "../../../../src/presentation/battle/boardStage";
 import type { FighterFigure, Spillage } from "../../../../src/presentation/battle/fighterFigure";
+import { BLOOD } from "../../../../src/presentation/battle/fighterFigure";
 import { battleOf, boardOf, fighterOf } from "../../support/battleFixtures";
 import { housed, TALL_HOUSE } from "../../support/houses";
 

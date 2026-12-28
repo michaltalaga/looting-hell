@@ -24,11 +24,11 @@ export function penStroke([x0, y0]: Point, [x1, y1]: Point, width: number, key: 
       const off = stray(0, BOW) * 4 * t * (1 - t) + side * half;
       return [x0 + along[0] * length * t - along[1] * off, y0 + along[1] * length * t + along[0] * off];
     });
-  return smooth([...edge(1), ...edge(-1).reverse()]);
+  return closedCurve([...edge(1), ...edge(-1).reverse()]);
 }
 
 /** A closed line that bends at each point instead of turning a corner there. */
-function smooth(points: readonly Point[]): string {
+export function closedCurve(points: readonly Point[]): string {
   const at = ([x, y]: Point) => `${x.toFixed(2)} ${y.toFixed(2)}`;
   const between = ([x0, y0]: Point, [x1, y1]: Point): Point => [(x0 + x1) / 2, (y0 + y1) / 2];
   const bends = points.map((point, i) => `Q${at(point)} ${at(between(point, points[(i + 1) % points.length]!))}`);

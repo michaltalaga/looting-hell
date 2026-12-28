@@ -1,11 +1,12 @@
 /*
  * Screenshots of a battle check its layout: panels, buttons, borders, chosen states.
- * The 3D board, drawn a little differently by each machine's graphics, is hidden, as is the frame rate, and so are the
+ * The 3D board, drawn a little differently by each machine's graphics, is hidden, with what blows on it came to, as is the frame rate, and so are the
  * letters: Chromium's builds draw glyph edges differently (about 600 pixels on this screen between a
  * cloud session and CI), and the tests check every word they care about themselves.
  */
 .battle-canvas,
 .battle-tags,
+.blow-marks,
 .frame-rate,
 .splash-ash {
   visibility: hidden;

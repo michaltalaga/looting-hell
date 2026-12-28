@@ -12,10 +12,12 @@ import { SHOWS_MORE } from "../../dom/cameraKeys";
 import { el } from "../../dom/elements";
 import type { EngineFactory } from "../babylon/battleStage";
 import { BattleViewport } from "../battleViewport";
+import { BlowMarks } from "../blows/blowMarks";
 import type { BoardLook } from "../boardLook";
 import type { GridStage } from "../boardStage";
 import type { EndingScript } from "../ending/battleEnding";
 import { EyeOnChosen } from "../eyeOnChosen";
+import { spillageOf } from "../fighterFigure";
 import { sideLight } from "../footLight";
 import type { OpeningScript } from "../opening/battleOpening";
 import { StylePicker } from "../stylePicker";
@@ -55,6 +57,7 @@ export class TacticsScreen implements TacticalView {
   private readonly floors = new Floors();
   private readonly orders: BoardOrders;
   private readonly eye = new EyeOnChosen();
+  private readonly blows = new BlowMarks();
   private look: BoardLook;
   private scene: TacticsScene | null = null;
   private figures: BattleFigures | null = null;
@@ -63,6 +66,7 @@ export class TacticsScreen implements TacticalView {
   constructor(root: HTMLElement, makeEngine: EngineFactory, look: BoardLook) {
     const { emit, floors } = this;
     this.look = look;
+    this.blows.drawIn(look.squares);
     const viewport = this.viewport = new BattleViewport(makeEngine, look.stage, root.ownerDocument);
     this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } });
     const interludes = this.interludes = new Interludes(this.element);
@@ -78,7 +82,7 @@ export class TacticsScreen implements TacticalView {
     const { slots, portraits, details } = this.panels;
     this.orders = new BoardOrders({ viewport, battle: () => this.scene?.battle ?? null, interludes, floors, closeDetails: () => details.close(), emit });
     const { canvas, light, box, tags, frameRate } = viewport;
-    this.element.append(canvas, light, box, tags, details.element, slots.bar, el("div", { className: "side-slot first" }, portraits.band.element), el("div", { className: "side-slot last" }, portraits.enemies.element), floors.element, slots.hint, slots.ways, interludes.walkingSign.element, slots.banner, frameRate);
+    this.element.append(canvas, light, box, tags, this.blows.element, details.element, slots.bar, el("div", { className: "side-slot first" }, portraits.band.element), el("div", { className: "side-slot last" }, portraits.enemies.element), floors.element, slots.hint, slots.ways, interludes.walkingSign.element, slots.banner, frameRate);
     root.append(this.element);
     viewport.attach(this.orders);
   }
@@ -153,6 +157,7 @@ export class TacticsScreen implements TacticalView {
   wear(look: BoardLook): void {
     if (look === this.look) return;
     this.look = look;
+    this.blows.drawIn(look.squares);
     this.viewport.restage(look.stage);
     if (this.scene) this.dress(this.scene);
     this.element.setAttribute("data-state", "loading");
@@ -178,6 +183,7 @@ export class TacticsScreen implements TacticalView {
     this.floors.openTo(interludes.isEnding ? interludes.fallenLast(battle.state.battle) : shown.fighters.filter(({ id }) => battle.followed.has(id)), shown);
     this.drawBoard(scene, shown);
     this.drawPointed(scene, shown);
+    this.drawBlows(seconds, shown);
     viewport.stage.render();
     const readiness = viewport.stage.isReady ? "ready" : "loading";
     if (this.element.getAttribute("data-state") !== readiness) this.element.setAttribute("data-state", readiness);
@@ -213,8 +219,22 @@ export class TacticsScreen implements TacticalView {
     viewport.placeSign(signOf(battle.goalSign, inView), this.panels.overBoard);
   }
 
+  /** Draws what the last blows came to, beside whoever they were struck at. */
+  private drawBlows(seconds: number, { fighters }: BattleState): void {
+    const { stage, width, height } = this.viewport;
+    this.blows.frame(seconds, {
+      stage,
+      width,
+      height,
+      fighters,
+      clear: () => this.viewport.pictureUnder(this.panels.overBoard).clear(),
+      spillsOf: (fighter) => spillageOf(this.figures?.of(fighter) ?? null),
+    });
+  }
+
   private hear(event: TacticalSessionEvent): void {
     this.stage.announce(event);
+    this.blows.hear(event);
     if (this.scene) this.interludes.hear(event, this.scene.battle.state.battle);
   }
 

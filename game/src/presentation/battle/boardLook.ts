@@ -19,6 +19,8 @@ export interface FigureOrder {
 /** A way to draw the battle on the hex board: the stage it is drawn on, and the figures its fighters are drawn with. */
 export interface BoardLook extends LookChoice {
   readonly stage: (engine: ReturnType<EngineFactory>) => GridStage;
+  /** How wide the squares are, in page pixels, that its whole picture is made of, so that what is drawn over the board is made of the same; none where it is smooth. */
+  readonly squares?: number;
   /** The board as this look shows it, where that isn't as the battle has it: on other ground, or in another light. The same board must always give the same one. */
   readonly boardAs?: (board: Board) => Board;
   readonly figureOf: (order: FigureOrder) => FighterFigure | null;
