@@ -18,12 +18,6 @@ export class Tray {
     this.tray = el("div", { className: `card tray ${name}-tray`, attrs: { role: "group" } });
     this.tray.hidden = true;
     this.element = el("div", { className: "tray-menu", attrs: { "data-testid": name } }, this.toggle, this.tray);
-    this.element.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || !this.open) return;
-      // One press closes one thing: what lies open beside the tray stays.
-      event.stopPropagation();
-      this.show(false);
-    });
   }
 
   get isOpen(): boolean {
@@ -66,11 +60,25 @@ export class Tray {
   /** Only an open tray listens to the whole page, so one that is thrown away leaves nothing behind there. */
   private hearElsewhere(open: boolean): void {
     const page = this.element.ownerDocument;
-    if (open) page.addEventListener("pointerdown", this.closeFromElsewhere);
-    else page.removeEventListener("pointerdown", this.closeFromElsewhere);
+    if (open) {
+      page.addEventListener("pointerdown", this.closeFromElsewhere);
+      page.addEventListener("keydown", this.closeByEscape, { capture: true });
+    } else {
+      page.removeEventListener("pointerdown", this.closeFromElsewhere);
+      page.removeEventListener("keydown", this.closeByEscape, { capture: true });
+    }
   }
 
   private readonly closeFromElsewhere = (event: Event): void => {
     if (!(event.target instanceof Node && this.element.contains(event.target))) this.show(false);
+  };
+
+  /** Escape is the tray's while nothing else on the page has the keys: a button in it that was pressed and can't be any more, such as Save, has let go of them. */
+  private readonly closeByEscape = (event: KeyboardEvent): void => {
+    const { target } = event;
+    if (event.key !== "Escape" || !(target instanceof Node) || !(this.element.contains(target) || target === this.element.ownerDocument.body)) return;
+    // One press closes one thing: what lies open beside the tray stays.
+    event.stopPropagation();
+    this.show(false);
   };
 }
