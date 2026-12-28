@@ -3,7 +3,7 @@ import type { FighterShown } from "../../../../src/application/view/battle/battl
 import type { Sight } from "../../../../src/presentation/battle/boardSight";
 import type { BoardStage } from "../../../../src/presentation/battle/boardStage";
 import { EyeOnChosen } from "../../../../src/presentation/battle/eyeOnChosen";
-import type { CanvasBox } from "../../../../src/presentation/battle/pickBox";
+import type { Box } from "../../../../src/presentation/space/spot";
 import { shownFighter } from "../../support/battleShown";
 import { MAP_HEIGHT as HEIGHT, MapStage, MAP_WIDTH as WIDTH } from "../../support/mapStage";
 
@@ -18,7 +18,7 @@ let stage: MapStage;
 let eye: EyeOnChosen;
 
 /** Nothing lies over the picture, unless a test says so. */
-const WHOLE: CanvasBox = { left: 0, top: 0, right: WIDTH, bottom: HEIGHT };
+const WHOLE: Box = { left: 0, top: 0, right: WIDTH, bottom: HEIGHT };
 
 const look = (chosen: readonly FighterShown[], seconds = STEP, clear = WHOLE) => {
   const picture = { width: WIDTH, height: HEIGHT, over: () => [], clear: () => clear };
@@ -78,7 +78,7 @@ describe("the eye on whoever is chosen", () => {
   it("shows them beside the panels that lie over the board, and goes to one who is under a panel", () => {
     // Straight down, so that a pixel of the picture is as long both ways.
     stage.sight = { ...OPENING, pitch: Math.PI / 2 };
-    const clear: CanvasBox = { left: 300, top: 60, right: 760, bottom: 500 };
+    const clear: Box = { left: 300, top: 60, right: 760, bottom: 500 };
     const spotsOf = (fighters: readonly FighterShown[]) => stage.screenSpots(fighters);
     const hidden = shownFighter("hidden", "south", { at: { x: 5, z: 10 } });
     look([hidden], 3);

@@ -1,6 +1,6 @@
-import type { Point } from "../../dom/ink";
-import { closedCurve } from "../../dom/ink";
-import { fraction } from "../fraction";
+import type { Point } from "../../ink";
+import { closedCurve } from "../../ink";
+import { fraction } from "../../../battle/fraction";
 
 /** How far a splash's edge lies from its middle, more or less, in its own units; its tongues reach further. */
 export const SPLASH_REACH = 100;

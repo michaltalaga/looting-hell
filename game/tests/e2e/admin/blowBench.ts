@@ -2,9 +2,10 @@ import type { FighterShown } from "../../../src/application/view/battle/battlePi
 import type { BattleMoment } from "../../../src/application/view/battle/battleToShow";
 import type { BoardSeen } from "../../../src/presentation/battle/blows/blowMarks";
 import { BlowMarks } from "../../../src/presentation/battle/blows/blowMarks";
-import { WORDS_WEIGHT } from "../../../src/presentation/battle/blows/edgedWords";
+import { WORDS_WEIGHT } from "../../../src/presentation/dom/battle/blows/edgedWords";
 import type { Spillage } from "../../../src/presentation/battle/fighterFigure";
 import { BLOOD } from "../../../src/presentation/battle/fighterFigure";
+import { PageBlows } from "../../../src/presentation/dom/battle/blows/pageBlows";
 import { fontReady, pageFont } from "../../../src/presentation/dom/fonts/pageFont";
 import "../../../src/presentation/dom/fonts/fonts.css";
 
@@ -60,7 +61,8 @@ function shownOn({ wounds, critical = false, fells = false, fromRight = false, s
     spillsOf: () => spills,
     stage: { screenSpots: (fighters, _width, _height, part = "head") => fighters.map(({ id }) => ({ fighterId: id, x: places[id] as number, y: HURT[part] })) },
   };
-  const marks = new BlowMarks();
+  const page = new PageBlows();
+  const marks = new BlowMarks(page);
   marks.drawIn(squares);
   const events: readonly BattleMoment[] = [
     { type: "blowLanded", attackerId: "striker", defenderId: "hurt", wounds, isCritical: critical },
@@ -69,6 +71,6 @@ function shownOn({ wounds, critical = false, fells = false, fromRight = false, s
   for (const event of events) marks.hear(event);
   marks.frame(0, board);
   marks.frame(after, board);
-  ground.append(marks.element);
+  ground.append(page.element);
   return ground;
 }

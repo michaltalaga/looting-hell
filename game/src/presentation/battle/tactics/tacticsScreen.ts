@@ -8,13 +8,13 @@ import type { PartDefinition } from "../../../domain/model/look";
 import type { PropLook } from "../../../domain/model/scenery";
 import type { Unsubscribe } from "../../../domain/ports/eventBus";
 import { SHOWS_MORE } from "../../ui/heldKeys";
-import { el } from "../../dom/elements";
-import { OnPage } from "../../dom/ui/kinds/drawing";
-import { PageSurface } from "../../dom/ui/pageSurface";
-import type { EngineCanvasMaker } from "../../engine/engineCanvas";
-import type { Child } from "../../ui/piece";
-import { drawing } from "../../ui/pieces";
+import type { Child, Piece } from "../../ui/piece";
+import { box, drawing } from "../../ui/pieces";
+import { Place } from "../../ui/place";
+import type { Surface } from "../../ui/surface";
+import type { BoardDrawnWith } from "../battleViewport";
 import { BattleViewport } from "../battleViewport";
+import type { BlowDrawings } from "../blows/blowDrawings";
 import { BlowMarks } from "../blows/blowMarks";
 import type { BoardLook } from "../boardLook";
 import type { GridStage } from "../boardStage";
@@ -46,8 +46,11 @@ export interface TacticsScene {
   readonly follow?: () => void;
 }
 
-/** What of the panels lies over the board while the player looks about on it, which the view keeps clear of. */
-const OVER_BOARD = ".battle-bar, .side-panel, .battle-hint-slot, .battle-ways-slot .button, .tactics-details > *";
+/** What a battle is seen in and drawn by. */
+export interface BattleDrawnWith extends BoardDrawnWith {
+  /** Draws what blows come to. */
+  readonly blows: BlowDrawings;
+}
 
 /**
  * The turn-based battle's screen: the 3D board with its hexes filling the window, and over it the panels and what plays
@@ -56,35 +59,38 @@ const OVER_BOARD = ".battle-bar, .side-panel, .battle-hint-slot, .battle-ways-sl
  * of their own; this one draws the board, frame by frame.
  */
 export class TacticsScreen implements TacticalView {
-  private readonly element: HTMLElement;
+  private readonly surface: Surface;
   private readonly viewport: BattleViewport<GridStage>;
-  /** Where the panels are, over the board. */
-  private readonly page: PageSurface;
   private readonly panels: BattlePanels;
-  /** What the page itself lays over the board, such as the choices of the trial battle: the view keeps clear of it as of the screen's own panels. */
-  readonly pagePanels: Element[] = [];
+  /** What lies over the board besides the screen's own panels, and where that is. */
+  private besides: (place: Place) => Child = () => null;
+  private readonly besidesPlace = new Place();
   /** What picks how the battle is drawn, where the player may; and whatever has nothing to do with this battle, such as the options of the whole game. */
   private picker: () => Child = () => null;
   private options: readonly Child[] = [];
   private readonly interludes: Interludes;
-  private readonly walkingSign: OnPage;
   private readonly floors = new Floors();
   private readonly orders: BoardOrders;
   private readonly eye = new EyeOnChosen();
-  private readonly blows = new BlowMarks();
+  private readonly blowsSheet: Piece;
+  private readonly blows: BlowMarks;
   private look: BoardLook;
   private scene: TacticsScene | null = null;
   private figures: BattleFigures | null = null;
   private stopListening: Unsubscribe | null = null;
+  /** How far the battle is, once it is told, and its picture. */
+  private phase: string | null = null;
+  private state: { readonly isReady: boolean; readonly isExpecting: boolean } = { isReady: false, isExpecting: false };
 
-  constructor(root: HTMLElement, drawOn: EngineCanvasMaker, look: BoardLook) {
-    const { emit, floors, showPanels: changed } = this;
+  constructor(surface: Surface, { blows, ...board }: BattleDrawnWith, look: BoardLook) {
+    const { emit, floors, showAll: changed } = this;
+    this.surface = surface;
     this.look = look;
+    this.blowsSheet = drawing(blows.sheet);
+    this.blows = new BlowMarks(blows);
     this.blows.drawIn(look.squares);
-    const viewport = this.viewport = new BattleViewport(drawOn, look.stage, root.ownerDocument);
-    this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } });
-    const interludes = this.interludes = new Interludes(this.element);
-    this.walkingSign = new OnPage(interludes.walkingSign.element);
+    const viewport = this.viewport = new BattleViewport(board, look.stage);
+    const interludes = this.interludes = new Interludes(changed);
     this.panels = new BattlePanels({
       emit,
       goTo: (fighterId) => this.goTo(fighterId),
@@ -96,13 +102,8 @@ export class TacticsScreen implements TacticalView {
     });
     const { details } = this.panels;
     this.orders = new BoardOrders({ viewport, battle: () => this.scene?.battle.picture ?? null, interludes, floors, tell: (why) => this.panels.tell(why), closeDetails: () => details.close(), emit });
-    const { canvas, light, box, tags, frameRate } = viewport;
-    this.element.append(canvas, light, box, tags, this.blows.element);
-    this.page = new PageSurface(this.element);
-    this.showPanels();
-    this.element.append(frameRate);
-    root.append(this.element);
     viewport.attach(this.orders);
+    this.showAll();
   }
 
   /** The board as drawn now. */
@@ -122,7 +123,13 @@ export class TacticsScreen implements TacticalView {
     };
     wear(this.look.id);
     this.picker = () => stylePicker(looks, this.look.id, choose);
-    this.showPanels();
+    this.showAll();
+  }
+
+  /** Lays something of the page's own over the board, such as the choices of the trial battle: the view keeps clear of its place as of the screen's own panels. */
+  layBesides(besides: (place: Place) => Child): void {
+    this.besides = besides;
+    this.showAll();
   }
 
   /** Opens the battle with a splash and a flight over the board, and each fight in it with a sign; without this, they start at once. */
@@ -138,7 +145,7 @@ export class TacticsScreen implements TacticalView {
   /** Puts options that have nothing to do with this battle, such as those of the whole game, in its bar. */
   offerOptions(...options: readonly Child[]): void {
     this.options = options;
-    this.showPanels();
+    this.showAll();
   }
 
   /** Lets the player open the card of any of their fighters over the board. */
@@ -152,21 +159,20 @@ export class TacticsScreen implements TacticalView {
     this.stopListening = scene.battle.listen((event) => this.hear(event));
     this.dress(scene);
     this.viewport.run((seconds) => this.frame(seconds));
-    this.viewport.canvas.focus();
+    this.viewport.focus();
   }
 
   show(model: TacticalViewModel): void {
-    this.element.setAttribute("data-phase", model.phase);
+    this.phase = model.phase;
     if (model.banner && this.scene) this.interludes.end(model.banner.won);
     this.panels.hear(model);
   }
 
   dispose(): void {
     this.stopListening?.();
-    this.page.remove();
     this.interludes.dispose();
     this.viewport.dispose();
-    this.element.remove();
+    this.surface.remove();
   }
 
   /** Draws the battle this way from now on; it goes on as it was, seen from the same spot. */
@@ -176,9 +182,9 @@ export class TacticsScreen implements TacticalView {
     this.blows.drawIn(look.squares);
     this.viewport.restage(look.stage);
     if (this.scene) this.dress(this.scene);
-    this.element.setAttribute("data-state", "loading");
+    this.state = { ...this.state, isReady: false };
     this.panels.details.redraw();
-    this.showPanels();
+    this.showAll();
   }
 
   /** One frame: the battle moves on, the board and its lit cells are drawn, and the tags follow their fighters. */
@@ -202,19 +208,33 @@ export class TacticsScreen implements TacticalView {
     this.drawPointed(scene, picture);
     this.drawBlows(seconds, picture);
     viewport.stage.render();
-    const readiness = viewport.stage.isReady ? "ready" : "loading";
-    if (this.element.getAttribute("data-state") !== readiness) this.element.setAttribute("data-state", readiness);
-    this.element.toggleAttribute("data-expecting", viewport.stage.isExpecting);
+    const { isReady, isExpecting } = viewport.stage;
+    if (isReady === this.state.isReady && isExpecting === this.state.isExpecting) return;
+    this.state = { isReady, isExpecting };
+    this.showAll();
   }
 
-  /** Shows the panels as they are to be now. */
-  private readonly showPanels = (): void => {
-    this.page.show(...this.panels.pieces({ look: this.picker(), options: this.options, storeys: this.floors.picker, sign: drawing(this.walkingSign) }));
-    this.element.toggleAttribute("data-details", this.panels.details.isOpen);
+  /** Shows the battle with all that lies over it as that is to be now. */
+  private readonly showAll = (): void => {
+    const { viewport, panels, interludes, phase, state: { isReady, isExpecting } } = this;
+    this.surface.show(
+      box(
+        {
+          name: "battle-screen tactics in-kit",
+          marks: { testid: "hex-battle", state: isReady ? "ready" : "loading", ...(phase !== null && { phase }), ...interludes.stages, ...(isExpecting && { expecting: "" }), ...(panels.details.isOpen && { details: "" }) },
+        },
+        viewport.piece,
+        this.blowsSheet,
+        ...panels.pieces({ look: this.picker(), options: this.options, storeys: this.floors.picker, sign: interludes.note }),
+        viewport.frameRate,
+        ...interludes.pieces,
+      ),
+      this.besides(this.besidesPlace),
+    );
   };
 
-  private get overBoard(): readonly Element[] {
-    return [...this.element.querySelectorAll(OVER_BOARD), ...this.pagePanels];
+  private get overBoard(): readonly Place[] {
+    return [...this.panels.overBoard, this.besidesPlace];
   }
 
   private drawBoard({ battle, props }: TacticsScene, picture: BattlePicture): void {
@@ -234,8 +254,8 @@ export class TacticsScreen implements TacticalView {
     const { viewport, floors: { inView } } = this;
     const pointed = battle.pointAt(this.orders.considered);
     const { highlights, fighter } = pointed;
-    viewport.canvas.toggleAttribute("data-on-thing", pointed.isThing);
-    viewport.canvas.toggleAttribute("data-walks-there", highlights.pointed?.does === "walk");
+    viewport.mark("on-thing", pointed.isThing);
+    viewport.mark("walks-there", highlights.pointed?.does === "walk");
     viewport.lightUp(fighter?.id ?? null, fighter ? SIDE_LIGHTS[fighter.side] : "");
     viewport.stage.drawCells(space, highlights);
     const tags = battleTags(picture, pointed, inView);

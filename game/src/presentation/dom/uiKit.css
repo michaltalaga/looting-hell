@@ -119,7 +119,7 @@
 }
 /* The way to another part of the camp stands clear of that wider box. */
 @container (min-width: 900px) {
-  .kit-card .in-kit .camp:has(.camp-card-slot) .camp-overlay > .camp-way[data-edge="right"] {
+  .kit-card .in-kit .camp:has(.camp-card-slot) .view-overlay > .camp-way[data-edge="right"] {
     right: calc(min(400px + var(--wider), 100%) + 4px);
   }
 }

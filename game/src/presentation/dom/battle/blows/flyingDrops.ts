@@ -1,4 +1,4 @@
-import { fraction } from "../fraction";
+import { fraction } from "../../../battle/fraction";
 
 /** How drops fly off a blow, in pixels and seconds: away from the striker, up, and down again as they fall. */
 const FLIES = { away: [-60, 290], up: [40, 300], falls: 960, lasts: [0.35, 0.75] } as const;

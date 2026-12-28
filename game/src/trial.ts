@@ -15,8 +15,7 @@ import { addressWith } from "./presentation/battle/tactics/addressWith";
 import { linkPicker } from "./presentation/battle/tactics/linkPicker";
 import { moodPicker } from "./presentation/battle/tactics/moodPicker";
 import { placePicker } from "./presentation/battle/tactics/placePicker";
-import { el } from "./presentation/dom/elements";
-import { PageSurface } from "./presentation/dom/ui/pageSurface";
+import { box } from "./presentation/ui/pieces";
 import { siteFiles } from "./siteFiles";
 import "./presentation/battle/tactics/trialBattle.css";
 
@@ -40,9 +39,6 @@ const { pace, cursorSize, sound } = composeOptions(settings);
 composeCursor(document, { cursorSize });
 const sounds = composeSound(window, sound);
 const { screen } = battleScreen(root, { look, place: place.name, announce: battleSplashes(sounds)(), options: { pace, cursorSize, sound } });
-const besideBar = root.appendChild(el("div", { className: "trial-choices" }));
-const choices = new PageSurface(besideBar);
-screen.pagePanels.push(besideBar);
 showIn(mood);
 const trial = composeTrial({
   fightersASide,
@@ -62,7 +58,7 @@ function showIn(mood: Mood): void {
   const addressAsking = (choice: string) => (id: string) => addressWith(window.location.search, choice, id);
   const movements = movementsAt(place.id);
   screen.offerLooks(looks[mood], (id) => settings.write(TRIAL_LOOK_SETTING, id));
-  choices.show(
+  const choices = [
     moodPicker(TRIAL_MOODS, mood, (chosen) => {
       settings.write(TRIAL_MOOD_SETTING, chosen);
       // The address may ask for a mood too: from now on for this one, or the next battle would go back.
@@ -72,5 +68,6 @@ function showIn(mood: Mood): void {
     placePicker(trialPlaces(mood), place.id, addressAsking(TRIAL_CHOICES.place)),
     linkPicker({ what: "Fighters a side", label: "A side", choices: TRIAL_BAND_SIZES.map((size) => ({ id: String(size), name: String(size) })), chosen: String(fightersASide), addressOf: addressAsking(TRIAL_CHOICES.size) }),
     ...(movements.length > 1 ? [linkPicker({ what: "How fighters move", choices: movements, chosen: movement, addressOf: addressAsking(MOVEMENT_CHOICE) })] : []),
-  );
+  ];
+  screen.layBesides((place) => ({ ...box({ name: "trial-choices" }, ...choices), place }));
 }

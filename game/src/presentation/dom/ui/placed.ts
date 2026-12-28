@@ -28,8 +28,8 @@ export class Placed implements Seen {
   }
 
   box(): Box | null {
-    const { left, right, top, bottom, width } = this.element.getBoundingClientRect();
-    return width > 0 ? { left, right, top, bottom } : null;
+    const { left, right, top, bottom, width, height } = this.element.getBoundingClientRect();
+    return width > 0 && height > 0 ? { left, right, top, bottom } : null;
   }
 
   hasKeys(): boolean {

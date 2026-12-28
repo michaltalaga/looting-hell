@@ -1,20 +1,6 @@
-import type { Rgb } from "../../picture";
-import type { CanvasBox } from "../pickBox";
-import type { Spillage } from "../fighterFigure";
-
-/** What a blow came to, as it is shown beside whoever it was struck at. */
-export interface Blow {
-  /** The wounds it dealt; none for a miss. */
-  readonly wounds: number;
-  /** Whether it is to stand out: a critical hit, or one that felled them. */
-  readonly isHard: boolean;
-  /** What comes out of them. */
-  readonly spills: Spillage;
-  /** Which way it went across the picture: to the right (1), or to the left (-1). */
-  readonly way: 1 | -1;
-  /** Which of the battle's blows it is, so that not all look alike. */
-  readonly index: number;
-}
+import type { Box } from "../../../space/spot";
+import type { Rgb } from "../../../picture";
+import type { Blow } from "../../../battle/blows/blowDrawings";
 
 /**
  * How a blow is shown, moment by moment. It is drawn round where it landed, which is 0, 0, in pixels of the page, for a
@@ -24,13 +10,13 @@ export interface BlowPicture {
   /** How long it is seen, in seconds. */
   readonly lasts: number;
   /** All it may ever be drawn on. */
-  within(blow: Blow): CanvasBox;
+  within(blow: Blow): Box;
   /** What it says, in words. */
   says(blow: Blow): string;
   /** How large the letters are that say it. */
   letters(blow: Blow): number;
   /** The part of it that has to be in sight for it to be read. */
-  reads(blow: Blow): CanvasBox;
+  reads(blow: Blow): Box;
   /** The few colours it is drawn in, which pixel art keeps to. */
   colours(blow: Blow): readonly Rgb[];
   /** How much of it is seen, from 0 to 1, as it comes and goes. */

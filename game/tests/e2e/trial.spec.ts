@@ -526,7 +526,7 @@ async function expectToLightUp(page: Page, tag: Spot): Promise<Spot> {
   }, DRAWN).toContain("pointed");
   const clip = (await light.boundingBox())!;
   // Without the name tags of whoever stands before them, which may lie over the light.
-  const brightness = async () => brightnessOf(page, await page.screenshot({ clip, style: ".battle-tags { visibility: hidden; }", timeout: LAYOUT_ONLY.timeout }));
+  const brightness = async () => brightnessOf(page, await page.screenshot({ clip, style: ".view-overlay > :not(.coverings) { visibility: hidden; }", timeout: LAYOUT_ONLY.timeout }));
   const lit = await brightness();
   await button.hover();
   await expect(light).not.toHaveClass(/pointed/, DRAWN);
@@ -697,7 +697,7 @@ test.describe("in a small window, which is drawn faster", () => {
       const cursor = () => page.getByTestId("battlefield").evaluate((board) => getComputedStyle(board).cursor);
       const stalk = await dearest.evaluate((sign) => Number.parseFloat((sign as HTMLElement).style.getPropertyValue("--stalk")));
       await page.mouse.move(HOUSE.beside.x, HOUSE.beside.y);
-      await expect.poll(() => page.locator("[data-on-thing]").count()).toBe(0);
+      await expect.poll(() => page.locator(".battle-view.on-thing").count()).toBe(0);
       const overGround = await cursor();
       await page.mouse.move(x + width / 2, y + height + stalk + BELOW_STALK);
       await expect.poll(cursor).not.toBe(overGround);

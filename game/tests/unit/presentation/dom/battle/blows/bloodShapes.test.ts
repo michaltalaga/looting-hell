@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { SPLASH_REACH, splashOutline, trickleOutline } from "../../../../../src/presentation/battle/blows/bloodShapes";
-import { flyingDrops } from "../../../../../src/presentation/battle/blows/flyingDrops";
+import { SPLASH_REACH, splashOutline, trickleOutline } from "../../../../../../src/presentation/dom/battle/blows/bloodShapes";
+import { flyingDrops } from "../../../../../../src/presentation/dom/battle/blows/flyingDrops";
 
 /** Where the lines of an outline begin and end, but for its rounded ends. */
 const cornersOf = (outline: string) => [...outline.matchAll(/(-?[\d.]+) (-?[\d.]+)(?=[A-Z]|$)/gu)].map(([, x, y]) => ({ x: Number(x), y: Number(y) }));

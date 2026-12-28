@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { BoardStage, Placed } from "../../../../src/presentation/battle/boardStage";
-import type { CanvasBox } from "../../../../src/presentation/battle/pickBox";
+import type { Box } from "../../../../src/presentation/space/spot";
 import type { SignPlace } from "../../../../src/presentation/battle/signPlace";
 import { signPlace } from "../../../../src/presentation/battle/signPlace";
 import { MAP_HEIGHT, MapStage, MAP_WIDTH } from "../../support/mapStage";
 
 /** What a panel at the left and a bar at the top leave of the picture. */
-const CLEAR: CanvasBox = { left: 200, top: 60, right: MAP_WIDTH, bottom: MAP_HEIGHT };
+const CLEAR: Box = { left: 200, top: 60, right: MAP_WIDTH, bottom: MAP_HEIGHT };
 /** That panel is no higher than this, so there is board to be seen under it. */
 const PANEL_ENDS = 400;
-const PANELS: readonly CanvasBox[] = [{ left: 0, top: 0, right: MAP_WIDTH, bottom: 60 }, { left: 0, top: 60, right: 200, bottom: PANEL_ENDS }];
+const PANELS: readonly Box[] = [{ left: 0, top: 0, right: MAP_WIDTH, bottom: 60 }, { left: 0, top: 60, right: 200, bottom: PANEL_ENDS }];
 const MIDDLE = { x: 500, y: 330 };
 
 /** Twelve metres from top to bottom, with 10, 10 in the middle; it notes what was looked for on it. */

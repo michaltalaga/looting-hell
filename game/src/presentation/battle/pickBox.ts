@@ -1,35 +1,32 @@
-import type { Spot } from "../space/spot";
+import type { Box, Spot } from "../space/spot";
+import type { LaidPiece } from "../ui/layer";
+import { box } from "../ui/pieces";
 import type { Boxing } from "../ui/steering";
-import { el } from "../dom/elements";
+import type { View } from "../ui/view";
+import { TAG_ORDER } from "./tagOrder";
 import "./pickBox.css";
-
-/** A box on the canvas, in its pixels. */
-export interface CanvasBox {
-  readonly left: number;
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-}
 
 /** What a box is drawn for. */
 export interface BoxInput {
   /** Whether a box can be drawn now; where not, the drag moves the view as any other does. */
   canBox(): boolean;
-  /** The box being drawn is round this part of the canvas now. */
-  boxed(box: CanvasBox): void;
+  /** The box being drawn is round this part of the picture now. */
+  boxed(box: Box): void;
   /** It is drawn no more: let go, or, where not `kept`, given up. */
   boxDone(kept: boolean): void;
 }
 
 /** The box a player draws round several fighters to pick them, shown while it is drawn. */
 export class PickBox implements Boxing {
-  readonly element = el("div", { className: "pick-box", attrs: { "data-testid": "pick-box", hidden: "" } });
-  private readonly canvas: HTMLCanvasElement;
+  private readonly view: Pick<View, "box" | "layer">;
   private readonly input: () => Partial<BoxInput> | null;
+  private readonly laid: LaidPiece;
 
-  constructor(canvas: HTMLCanvasElement, input: () => Partial<BoxInput> | null) {
-    this.canvas = canvas;
+  constructor(view: Pick<View, "box" | "layer">, input: () => Partial<BoxInput> | null) {
+    this.view = view;
     this.input = input;
+    this.laid = view.layer.lay(box({ name: "pick-box", marks: { testid: "pick-box" } }));
+    this.laid.put(null);
   }
 
   begins(): boolean {
@@ -37,11 +34,10 @@ export class PickBox implements Boxing {
   }
 
   draw(from: Spot, to: Spot): void {
-    const box = this.between(from, to);
-    const { left, top, right, bottom } = box;
-    this.element.hidden = false;
-    Object.assign(this.element.style, { left: `${left}px`, top: `${top}px`, width: `${right - left}px`, height: `${bottom - top}px` });
-    this.input()?.boxed?.(box);
+    const drawn = this.between(from, to);
+    const { left, top, right, bottom } = drawn;
+    this.laid.put({ spot: { x: (left + right) / 2, y: bottom }, size: { width: right - left, height: bottom - top }, order: TAG_ORDER.box });
+    this.input()?.boxed?.(drawn);
   }
 
   end(from: Spot, to: Spot): void {
@@ -54,12 +50,12 @@ export class PickBox implements Boxing {
   }
 
   private done(kept: boolean): void {
-    this.element.hidden = true;
+    this.laid.put(null);
     this.input()?.boxDone?.(kept);
   }
 
-  private between(one: Spot, other: Spot): CanvasBox {
-    const { left, top } = this.canvas.getBoundingClientRect();
+  private between(one: Spot, other: Spot): Box {
+    const { left, top } = this.view.box;
     return { left: Math.min(one.x, other.x) - left, top: Math.min(one.y, other.y) - top, right: Math.max(one.x, other.x) - left, bottom: Math.max(one.y, other.y) - top };
   }
 }

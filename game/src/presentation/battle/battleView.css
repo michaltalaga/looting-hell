@@ -1,0 +1,95 @@
+/* The board of a battle, with what is laid over it, all of which is under what comes after the board on the screen. */
+.battle-view {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  outline: none;
+  touch-action: none;
+}
+/* Over a thing that the player's fighters can use or take. */
+.battle-view.on-thing {
+  cursor: var(--cursor-hand, pointer);
+}
+/* What is laid over a spot stands on it with the middle of its foot: a name hangs a little higher. */
+.fighter-tag {
+  translate: 0 -20%;
+  padding: 1px 8px;
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  background: rgba(18, 14, 11, 0.85);
+  color: var(--text);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+/* Over anything to be taken: what it is worth. */
+.board-sign {
+  --high: calc(var(--stalk, 0) * 1px);
+  translate: 0 calc(-1 * var(--high));
+  padding: 1px 10px 2px;
+  border: 1px solid #1a120b;
+  border-radius: 3px;
+  background: rgba(18, 14, 11, 0.85);
+  color: var(--gold);
+  font-weight: 600;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+/* Over what the band came for, and then over the way out with it: gold, as that is lit. */
+.goal-sign {
+  background: var(--gold);
+  color: #1a120b;
+}
+/* It stands on a stalk, over the heads and names of those who crowd round the spot. */
+.board-sign::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 1.5px);
+  box-sizing: border-box;
+  width: 3px;
+  height: var(--high);
+  background: linear-gradient(var(--gold), color-mix(in srgb, var(--gold) 40%, transparent));
+}
+/* Where the spot is out of sight, it waits at the picture's edge with an arrow that points there. */
+.board-sign.beyond {
+  translate: 0 50%;
+}
+.board-sign.beyond::after {
+  display: none;
+}
+.board-sign.beyond::before {
+  content: "";
+  display: inline-block;
+  width: 0.8em;
+  height: 0.75em;
+  margin-right: 0.5em;
+  transform: rotate(calc(var(--points) * 1rad));
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%);
+}
+/* Whose move it is stands out from everybody named beside them: their tag is filled with their side's colour and points down at their head. */
+.fighter-tag.active {
+  translate: 0 -12px;
+  padding: 2px 12px 3px;
+  border-color: #1a120b;
+  background: var(--side);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--side) 60%, transparent);
+  color: #1a120b;
+  font-weight: 600;
+  font-size: 1rem;
+}
+/* The pointer down at a head, dark at its edge so that it shows over any ground: the lower end of such a tag, and all there is over one of several picked. */
+.fighter-tag.active::after,
+.fighter-mark {
+  width: 18px;
+  height: 13px;
+  background: conic-gradient(from -36deg at 50% 100%, var(--side, #ffdc80) 72deg, transparent 0);
+  filter: drop-shadow(0 0 1px #1a120b) drop-shadow(0 1px 1px #1a120b);
+}
+.fighter-tag.active::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 1px);
+  left: 50%;
+  transform: translateX(-50%);
+}

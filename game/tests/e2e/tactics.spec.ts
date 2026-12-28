@@ -216,7 +216,7 @@ test("a mission is drawn in the game's look, which the options change in the mid
   await page.getByTestId("banner").getByRole("button").click(DRAWN);
   const gate = page.getByTestId("after-battle").locator('[data-view="gate"]');
   await expect(gate).toHaveAttribute("data-state", "ready", DRAWN);
-  const gateInSquares = async () => inSquaresOf(page, shownAs(await gate.locator("canvas").screenshot({ style: ".camp-overlay, .hud, .after-battle > :not(.after-battle-stage) { visibility: hidden }", ...DRAWN })), PIXEL_SIZES["pixel-3"]);
+  const gateInSquares = async () => inSquaresOf(page, shownAs(await gate.locator("canvas").screenshot({ style: ".view-overlay, .hud, .after-battle > :not(.after-battle-stage) { visibility: hidden }", ...DRAWN })), PIXEL_SIZES["pixel-3"]);
   await expect.poll(gateInSquares, DRAWN).toBe(1);
 });
 

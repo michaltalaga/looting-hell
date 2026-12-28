@@ -52,6 +52,10 @@ export interface About {
   readonly marks?: Readonly<Record<string, string>> | undefined;
   /** Numbers that its look goes by, such as how long a bar is. */
   readonly amounts?: Readonly<Record<string, number>> | undefined;
+  /** Colours that its look goes by, by what each is for, such as that of a fighter's side. */
+  readonly colours?: Readonly<Record<string, string>> | undefined;
+  /** The picture of what it is printed on, where that shows through the ink. */
+  readonly printedOn?: string | undefined;
 }
 
 /**

@@ -1,6 +1,7 @@
-import { shareOf } from "../../../domain/shares";
-import { rgbOf } from "../../picture";
-import type { Blow, BlowPicture } from "./blowPicture";
+import { shareOf } from "../../../../domain/shares";
+import { rgbOf } from "../../../picture";
+import type { Blow } from "../../../battle/blows/blowDrawings";
+import type { BlowPicture } from "./blowPicture";
 import { EDGE, writeEdged } from "./edgedWords";
 import { slowingDown } from "./motion";
 

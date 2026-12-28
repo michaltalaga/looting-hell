@@ -1,41 +1,44 @@
 import type { BoardPicture } from "../../../application/view/battle/boardPicture";
+import type { PieceOf } from "../../ui/piece";
+import { paragraph, title } from "../../ui/pieces";
 import type { BoardStage } from "../boardStage";
-import { takeAnyKey } from "../../dom/anyKey";
 import type { SplashEnvironment } from "../splash/battleSplash";
+import { BattleSplash, splashDark } from "../splash/battleSplash";
 import type { OpeningFlight } from "./openingFlight";
 import { cutOver, flightOver, LANDED } from "./openingFlight";
-import { OpeningSplash } from "./openingSplash";
 import type { OpeningListener, OpeningStage } from "./openingTimeline";
 import { OpeningTimeline } from "./openingTimeline";
+import "./openingSplash.css";
 
-/** How long the splash takes to fade once it is over, in seconds (`battleSplash.css`); then it is taken off the page. */
+/** How long the splash takes to fade once it is over, in seconds (`battleSplash.css`); then it is taken off the screen. */
 const FADE_SECONDS = 0.6;
 
 /** How a battle opens, and the fights in it: what it is called, what the splash needs, and who goes along with it, such as its sounds. */
 export interface OpeningScript extends SplashEnvironment {
+  /** What the battle is called, such as its mission; one with no name has no title. */
   readonly place: string;
   readonly announce?: OpeningListener;
 }
 
 /**
- * A battle's opening: a splash over the board and a camera flight under it, from the whole field seen from its side to the
- * view the battle starts with. Until it is over it keeps every click and key from the battle, and any of them skips it.
+ * A battle's opening: hell's dark while the board loads, then the name of the place on a sheet over the whole field, and a
+ * camera flight under it, from the field seen from its side to the view the battle starts with. Until it is over it keeps
+ * every click and key from the battle, and any of them skips it.
  */
 export class BattleOpening {
   private readonly script: OpeningScript;
   private readonly timeline: OpeningTimeline;
-  private readonly splash: OpeningSplash;
-  private readonly letKeysGo: () => void;
+  private readonly splash: BattleSplash;
   private flight: OpeningFlight | null = null;
   private landed = false;
   private fading = 0;
 
-  constructor(screen: HTMLElement, script: OpeningScript) {
+  /** `changed`: has it shown again. */
+  constructor(script: OpeningScript, changed: () => void) {
     this.script = script;
     this.timeline = new OpeningTimeline(script.announce);
-    this.splash = new OpeningSplash(script.place, script, () => this.timeline.skip());
-    screen.append(this.splash.element);
-    this.letKeysGo = takeAnyKey(screen.ownerDocument, () => this.timeline.skip());
+    const { place } = script;
+    this.splash = new BattleSplash(script, { testId: "battle-opening", title: place === "" ? null : { name: "place", piece: title({ name: "box splash-sheet" }, place) } }, changed);
   }
 
   get stage(): OpeningStage {
@@ -45,6 +48,15 @@ export class BattleOpening {
   /** Whether nothing of it is left, not even its splash fading out. */
   get isGone(): boolean {
     return this.landed && this.fading >= FADE_SECONDS;
+  }
+
+  get piece(): PieceOf<"part"> {
+    const { stage } = this;
+    return this.splash.piece({
+      stage,
+      anything: stage === "over" ? undefined : () => this.timeline.skip(),
+      under: splashDark(stage !== "waiting", paragraph({ name: "splash-line" }, this.script.place)),
+    });
   }
 
   /** One frame: the camera flies on, before the board is drawn. */
@@ -58,14 +70,12 @@ export class BattleOpening {
     this.timeline.frame(seconds, stage.isReady);
     const over = this.stage === "over";
     if (this.flight) stage.lookFrom(this.flight(over ? LANDED : this.timeline.seconds));
-    this.splash.show(this.stage);
-    if (!over) return;
-    this.landed = true;
-    this.letKeysGo();
+    // The title stays up as the camera comes down; over, the splash fades out whole.
+    if (this.stage === "field") this.splash.slam();
+    this.landed = over;
   }
 
   dispose(): void {
-    this.letKeysGo();
     this.splash.dispose();
   }
 }

@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SeededRandom } from "../../../../../src/infrastructure/random/seededRandom";
 import type { Sight } from "../../../../../src/presentation/battle/boardSight";
 import type { BoardStage } from "../../../../../src/presentation/battle/boardStage";
 import { BattleOpening } from "../../../../../src/presentation/battle/opening/battleOpening";
 import { LANDED } from "../../../../../src/presentation/battle/opening/openingFlight";
 import type { OpeningMoment } from "../../../../../src/presentation/battle/opening/openingTimeline";
 import { FIELD_SECONDS } from "../../../../../src/presentation/battle/opening/openingTimeline";
+import { PageSurface } from "../../../../../src/presentation/dom/ui/pageSurface";
 import { openingOnBand } from "../../../../../src/presentation/battle/tactics/openingView";
 import { shownBoard } from "../../../support/battleShown";
-import { ManualFrames, stubCanvases } from "../../title/titleTestKit";
+import { stillAsh } from "../../../support/stillAsh";
 
 const board = shownBoard();
 const landing = openingOnBand(1280, 800)(board);
@@ -23,21 +23,25 @@ function stageSeeing(sight: Sight) {
 }
 
 let screen: HTMLElement;
-let frames: ManualFrames;
+let page: PageSurface;
 let stage: ReturnType<typeof stageSeeing>;
 let moments: OpeningMoment["type"][];
 let opening: BattleOpening;
 
 function open(still = false): void {
-  opening = new BattleOpening(screen, { place: "Rob the toll-gate", random: new SeededRandom(1), frames, still, announce: (moment) => moments.push(moment.type) });
+  opening = new BattleOpening({ place: "Rob the toll-gate", ...stillAsh(), still, announce: (moment) => moments.push(moment.type) }, () => show());
+  show();
 }
+
+/** Shows it as the battle's screen does. */
+const show = () => page.show(opening.piece);
 
 /** Plays the opening on for so long, timers and frames together. */
 function play(seconds: number): void {
   for (let played = 0; played < seconds; played += STEP) {
     opening.frame(STEP, stage as unknown as BoardStage, board, ASPECT);
+    show();
     vi.advanceTimersByTime(STEP * 1000);
-    frames.tick(STEP * 1000);
   }
 }
 
@@ -50,15 +54,15 @@ const press = (key: string, more: KeyboardEventInit = {}) => {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  stubCanvases();
   screen = document.body.appendChild(document.createElement("div"));
-  frames = new ManualFrames();
+  page = new PageSurface(screen);
   stage = stageSeeing(landing);
   moments = [];
 });
 
 afterEach(() => {
   opening.dispose();
+  page.remove();
   screen.remove();
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -87,7 +91,7 @@ describe("a battle's opening", () => {
   });
 
   it("lands the camera and lets it go as soon as it is skipped, by a click or by a key", () => {
-    for (const skip of [() => splash().click(), () => press("a")]) {
+    for (const skip of [() => splash().dispatchEvent(new Event("pointerdown")), () => press("a")]) {
       stage = stageSeeing(landing);
       stage.isReady = true;
       moments = [];
@@ -103,7 +107,6 @@ describe("a battle's opening", () => {
       play(STEP);
       expect(stage.sight).toBe(moved);
       opening.dispose();
-      expect(splash()).toBeNull();
     }
   });
 

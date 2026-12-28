@@ -1,14 +1,22 @@
 import type { BoardPicture } from "../../../application/view/battle/boardPicture";
 import type { Point } from "../../../domain/battle/point";
+import type { PieceOf } from "../../ui/piece";
 import type { Sight } from "../boardSight";
 import type { BoardStage } from "../boardStage";
-import { takeAnyKey } from "../../dom/anyKey";
 import type { SplashEnvironment } from "../splash/battleSplash";
+import { BattleSplash, splashDark } from "../splash/battleSplash";
+import type { Lettering } from "../splash/lettering";
+import { lettering } from "../splash/lettering";
+import defeat from "../splash/parchments/defeat.webp";
+import victory from "../splash/parchments/victory.webp";
 import { sweep } from "../splash/sweep";
 import { closeOn, CLOSING_SECONDS, DRAWING_BACK_SECONDS, wholeField } from "./endingFlight";
-import { EndingSplash } from "./endingSplash";
 import type { EndingListener, EndingStage } from "./endingTimeline";
 import { EndingTimeline, LEAVING_SECONDS } from "./endingTimeline";
+import "./endingSplash.css";
+
+const VICTORY: Lettering = { parchment: victory, words: "Victory", width: 1200, height: 533, middle: 0.37, letters: 0.185 };
+const DEFEAT: Lettering = { parchment: defeat, words: "Defeat", width: 1200, height: 593, middle: 0.37, letters: 0.215 };
 
 const MS_PER_SECOND = 1000;
 
@@ -41,30 +49,37 @@ export class BattleEnding {
   private readonly script: EndingScript;
   private readonly outcome: BattleOutcome;
   private readonly timeline: EndingTimeline;
-  private readonly splash: EndingSplash;
-  private readonly letKeysGo: () => void;
+  private readonly splash: BattleSplash;
+  /** Has it shown again. */
+  private readonly changed: () => void;
   private move: CameraMove | null = null;
   private going: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(screen: HTMLElement, script: EndingScript, outcome: BattleOutcome) {
+  constructor(script: EndingScript, outcome: BattleOutcome, changed: () => void) {
     this.script = script;
     this.outcome = outcome;
     this.timeline = new EndingTimeline({ won: outcome.won, hasPlace: outcome.decidedAt !== null }, script.announce);
-    this.splash = new EndingSplash(outcome.won, script, () => this.timeline.hurry());
-    this.letKeysGo = takeAnyKey(screen.ownerDocument, () => this.timeline.hurry());
-    this.splash.show(this.stage);
-    screen.append(this.splash.element);
+    this.changed = changed;
+    const { won } = outcome;
+    this.splash = new BattleSplash(script, { testId: "battle-ending", name: won ? "won" : "lost", title: { name: won ? "victory" : "defeat", piece: lettering(won ? VICTORY : DEFEAT) } }, changed);
   }
 
   get stage(): EndingStage {
     return this.timeline.stage;
   }
 
+  /** Nothing of a title while the last fighter falls and lies there, then "Victory", or "Defeat" in a deeper dark, and hell's dark as the player leaves. */
+  get piece(): PieceOf<"part"> {
+    const { stage } = this;
+    const isTold = stage === "told" || stage === "leaving";
+    return this.splash.piece({ stage, anything: isTold ? undefined : () => this.timeline.hurry(), over: splashDark(stage !== "leaving") });
+  }
+
   /** One frame: the camera moves on, before the board is drawn. */
   frame(seconds: number, stage: BoardStage, board: BoardPicture, aspect: number): void {
     this.timeline.frame(seconds);
-    this.splash.show(this.stage);
-    if (this.stage === "told") this.letKeysGo();
+    // Whether the title passed by itself or was hurried on, it is there from here on.
+    if (this.stage === "title" || this.stage === "told") this.splash.slam();
     if (!this.script.still) this.moveCamera(seconds, stage, board, aspect);
   }
 
@@ -72,13 +87,12 @@ export class BattleEnding {
   leave(gone: () => void): void {
     this.timeline.leave();
     if (this.stage !== "leaving" || this.going !== null) return;
-    this.splash.show(this.stage);
+    this.changed();
     this.going = setTimeout(gone, LEAVING_SECONDS * MS_PER_SECOND);
   }
 
   dispose(): void {
     if (this.going !== null) clearTimeout(this.going);
-    this.letKeysGo();
     this.splash.dispose();
   }
 

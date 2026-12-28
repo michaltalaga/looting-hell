@@ -5,6 +5,7 @@ import type { BattleMoment } from "../../../../../src/application/view/battle/ba
 import type { BoardSeen } from "../../../../../src/presentation/battle/blows/blowMarks";
 import { BlowMarks } from "../../../../../src/presentation/battle/blows/blowMarks";
 import { BLOOD } from "../../../../../src/presentation/battle/fighterFigure";
+import { PageBlows } from "../../../../../src/presentation/dom/battle/blows/pageBlows";
 import { shownFighter } from "../../../support/battleShown";
 
 const FRAME = 0.05;
@@ -17,6 +18,7 @@ const PER_METRE = 100;
 /** What was drawn last on any canvas: the words, how large, and the colours used. */
 let words: { readonly text: string; readonly size: number }[];
 let colours: Set<string>;
+let page: PageBlows;
 let marks: BlowMarks;
 
 /** The board as seen from its side, a metre of it so many pixels. */
@@ -38,7 +40,7 @@ function strike(wounds: number, { by = "left", at = "hurt", isCritical = false }
   return { type: "blowLanded", attackerId: by, defenderId: at, wounds, isCritical };
 }
 
-const shown = () => [...marks.element.querySelectorAll<HTMLCanvasElement>("canvas")];
+const shown = () => [...page.element.querySelectorAll<HTMLCanvasElement>("canvas")];
 const says = () => shown().map((canvas) => canvas.getAttribute("aria-label"));
 /** Where the middle of the one mark is, on the page. */
 function middle(): { readonly x: number; readonly y: number } {
@@ -75,7 +77,8 @@ beforeEach(() => {
       });
     } as unknown as HTMLCanvasElement["getContext"],
   );
-  marks = new BlowMarks();
+  page = new PageBlows();
+  marks = new BlowMarks(page);
 });
 
 afterEach(() => {

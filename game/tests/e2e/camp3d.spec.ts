@@ -55,7 +55,7 @@ const A_STEP = 0.25;
 const WENT_OFF = 0.3;
 /** The part of the window looked at for its pixels, clear of the page's header, and what is laid over the camp, left out there. */
 const PATCH = { x: 120, y: 200, width: 600, height: 300 };
-const BARE_CAMP = { clip: PATCH, style: ".camp-overlay, .camp-hud, [data-testid='board-screen'] { visibility: hidden }", ...DRAWN };
+const BARE_CAMP = { clip: PATCH, style: ".view-overlay, .camp-hud, [data-testid='board-screen'] { visibility: hidden }", ...DRAWN };
 
 /** A relic, and its model, which the camp loads only to show it. */
 const RELIC = { id: "arm-of-st-christopher", model: "/arm-on-cushion-" };

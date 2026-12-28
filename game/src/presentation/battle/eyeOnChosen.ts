@@ -1,9 +1,9 @@
+import type { Box } from "../space/spot";
 import type { FighterShown } from "../../application/view/battle/battlePicture";
 import { heightOf } from "../../domain/battle/point";
 import type { Sight } from "./boardSight";
 import type { BoardStage } from "./boardStage";
 import type { Picture } from "./clearPart";
-import type { CanvasBox } from "./pickBox";
 import { sweep } from "./splash/sweep";
 import { wholeBoard } from "./tactics/openingView";
 
@@ -91,7 +91,7 @@ function showing(fighters: readonly FighterShown[], sight: Sight, picture: Pictu
 }
 
 /** How far the middle of a part of the picture lies to the right of the picture's own and below it, in pixels. */
-function fromMiddle({ left, top, right, bottom }: CanvasBox, { width, height }: Picture): { readonly x: number; readonly y: number } {
+function fromMiddle({ left, top, right, bottom }: Box, { width, height }: Picture): { readonly x: number; readonly y: number } {
   return { x: (left + right - width) / 2, y: (top + bottom - height) / 2 };
 }
 

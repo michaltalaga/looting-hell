@@ -33,6 +33,13 @@ export function movesCamera(code: string): boolean {
 /** Held to see more than a view shows by itself: the ground in a battle, all that can be picked in the camp. Not Tab, which is for the next fighter, nor M, kept for a map. */
 export const SHOWS_MORE = "AltLeft";
 
+/** A key pressed, and whether Shift was held with it, or Ctrl, which is Command on a Mac. */
+export interface KeyPress {
+  readonly code: string;
+  readonly shift: boolean;
+  readonly ctrl: boolean;
+}
+
 /** The keys that are down, and how those of the camera move it. */
 export class HeldKeys {
   private readonly held = new Set<string>();

@@ -67,40 +67,8 @@
     transform: var(--risen);
   }
 }
-/* No higher than still fits over the middle of its place once risen. */
-.splash-lettering {
-  position: relative;
-  flex: none;
-  width: min(1000px, 84vw, 150dvh, 78dvh * var(--ratio));
-  aspect-ratio: var(--ratio);
-  container-type: inline-size;
-  isolation: isolate;
-}
 .splash-title.shown > :is(.splash-lettering, .splash-sheet) {
   animation: mg-slam 0.42s cubic-bezier(0.6, 0, 0.9, 0.4) both;
-}
-.splash-lettering > img {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-/* Printed on the parchment: its creases and stains go on through the ink, and where it is torn away there is none. */
-.splash-ink {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: start center;
-  /* The letters' middle, as a share of the parchment's height, whose size is known by its width. */
-  padding-top: calc(100cqw * (var(--middle) / var(--ratio) - var(--letters) / 2));
-  mix-blend-mode: multiply;
-  mask: var(--parchment) center / 100% 100%;
-}
-.splash-words {
-  color: #17110c;
-  font-size: calc(100cqw * var(--letters));
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
 }
 .splash-line {
   color: #cfc6b4;

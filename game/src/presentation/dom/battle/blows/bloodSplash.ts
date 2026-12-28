@@ -1,9 +1,10 @@
-import { shareOf } from "../../../domain/shares";
-import type { Rgb } from "../../picture";
-import { rgbOf } from "../../picture";
-import type { Spillage } from "../fighterFigure";
-import type { CanvasBox } from "../pickBox";
-import type { Blow, BlowPicture } from "./blowPicture";
+import type { Box } from "../../../space/spot";
+import { shareOf } from "../../../../domain/shares";
+import type { Rgb } from "../../../picture";
+import { rgbOf } from "../../../picture";
+import type { Spillage } from "../../../battle/fighterFigure";
+import type { Blow } from "../../../battle/blows/blowDrawings";
+import type { BlowPicture } from "./blowPicture";
 import { SPLASH_REACH, splashOutline, trickleOutline } from "./bloodShapes";
 import { EDGE, writeEdged } from "./edgedWords";
 import { flyingDrops } from "./flyingDrops";
@@ -82,7 +83,7 @@ function placeOf({ wounds, isHard, way }: Blow): { readonly x: number; readonly 
 }
 
 /** A box round the splash's middle, this many times its reach to each side. */
-function boxOf(blow: Blow, share: number): CanvasBox {
+function boxOf(blow: Blow, share: number): Box {
   const { x, y, reach } = placeOf(blow);
   const half = reach * share;
   return { left: x - half, top: y - half, right: x + half, bottom: y + half };

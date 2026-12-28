@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FightSign } from "../../../../../src/presentation/battle/opening/fightSign";
 
@@ -7,12 +6,12 @@ const LONG = 5000;
 
 let sign: FightSign;
 const announce = vi.fn();
-const isUp = () => sign.element.classList.contains("up");
+const changed = vi.fn();
+const isUp = () => sign.piece.name?.split(" ").includes("up");
 
 beforeEach(() => {
   vi.useFakeTimers();
-  sign = new FightSign(announce);
-  document.body.append(sign.element);
+  sign = new FightSign(changed, announce);
 });
 
 afterEach(() => {
@@ -27,11 +26,23 @@ describe("the sign that a fight begins", () => {
     for (const time of [1, 2]) {
       sign.show();
       expect(isUp()).toBe(true);
+      expect(changed).toHaveBeenCalledTimes(2 * time - 1);
       expect(announce).toHaveBeenCalledTimes(time);
       vi.advanceTimersByTime(LONG);
       expect(isUp()).toBe(false);
+      expect(changed).toHaveBeenCalledTimes(2 * time);
     }
     expect(announce).toHaveBeenLastCalledWith({ type: "fightBegins" });
+  });
+
+  it("comes up anew while it is still up from the time before", () => {
+    sign.show();
+    const before = sign.piece.key;
+    vi.advanceTimersByTime(1000);
+    sign.show();
+    expect(sign.piece.key).not.toBe(before);
+    vi.advanceTimersByTime(1000);
+    expect(isUp()).toBe(true);
   });
 
   it("can be taken down at once, and leaves nothing behind", () => {
@@ -40,7 +51,6 @@ describe("the sign that a fight begins", () => {
     expect(isUp()).toBe(false);
     sign.show();
     sign.dispose();
-    expect(sign.element.isConnected).toBe(false);
     expect(vi.getTimerCount()).toBe(0);
   });
 });

@@ -1,9 +1,10 @@
+import type { Box } from "../../../space/spot";
 import type { BattlePicture } from "../../../../application/view/battle/battlePicture";
 import type { BoardIntent, TacticalIntent } from "../../../../application/view/battle/tacticalIntent";
 import { SHOWS_MORE } from "../../../ui/heldKeys";
-import type { BattleViewport, BoardInput, KeyPress } from "../../battleViewport";
+import type { KeyPress } from "../../../ui/heldKeys";
+import type { BattleViewport, BoardInput } from "../../battleViewport";
 import type { GridStage } from "../../boardStage";
-import type { CanvasBox } from "../../pickBox";
 import type { Floors } from "./floors";
 import type { Interludes } from "./interludes";
 
@@ -58,7 +59,7 @@ export class BoardOrders implements BoardInput {
   }
 
   /** The box being drawn on the board picks whoever of the player's has their middle in it; as long as it is round nobody, those picked before stay so. */
-  boxed({ left, top, right, bottom }: CanvasBox): void {
+  boxed({ left, top, right, bottom }: Box): void {
     const { viewport: { stage, width, height }, floors, emit } = this.from;
     const battle = this.from.battle();
     if (!battle) return;

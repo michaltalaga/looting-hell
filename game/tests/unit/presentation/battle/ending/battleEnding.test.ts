@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SeededRandom } from "../../../../../src/infrastructure/random/seededRandom";
 import type { Sight } from "../../../../../src/presentation/battle/boardSight";
 import { HIGHEST_PITCH, LEAST_HIGH, LOWEST_PITCH, mostHigh } from "../../../../../src/presentation/battle/boardSight";
 import type { BoardStage } from "../../../../../src/presentation/battle/boardStage";
@@ -8,10 +7,11 @@ import type { BattleOutcome } from "../../../../../src/presentation/battle/endin
 import { BattleEnding } from "../../../../../src/presentation/battle/ending/battleEnding";
 import { DRAWING_BACK_SECONDS } from "../../../../../src/presentation/battle/ending/endingFlight";
 import { FALL_SECONDS, LEAVING_SECONDS, LYING_SECONDS, TITLE_SECONDS } from "../../../../../src/presentation/battle/ending/endingTimeline";
+import { PageSurface } from "../../../../../src/presentation/dom/ui/pageSurface";
 import { openingOnBand } from "../../../../../src/presentation/battle/tactics/openingView";
 import { shownBoard } from "../../../support/battleShown";
 import { shows } from "../../../support/inPicture";
-import { ManualFrames, stubCanvases } from "../../title/titleTestKit";
+import { stillAsh } from "../../../support/stillAsh";
 
 const board = shownBoard();
 /** Where the player was looking from as the last blow landed: turned right round, and then some. */
@@ -21,21 +21,25 @@ const ASPECT = 1.6;
 const STEP = 0.05;
 
 let screen: HTMLElement;
-let frames: ManualFrames;
+let page: PageSurface;
 let stage: { sight: Sight; lookFrom: (to: Sight) => void };
 let seen: Sight[];
 let ending: BattleEnding;
 
 function end(outcome: BattleOutcome, still = false): void {
-  ending = new BattleEnding(screen, { random: new SeededRandom(1), frames, still }, outcome);
+  ending = new BattleEnding({ ...stillAsh(), still }, outcome, () => show());
+  show();
 }
+
+/** Shows it as the battle's screen does. */
+const show = () => page.show(ending.piece);
 
 /** Plays the ending on for so long, timers and frames together. */
 function play(seconds: number): void {
   for (let played = 0; played < seconds; played += STEP) {
     ending.frame(STEP, stage as unknown as BoardStage, board, ASPECT);
+    show();
     vi.advanceTimersByTime(STEP * 1000);
-    frames.tick(STEP * 1000);
   }
 }
 
@@ -49,9 +53,8 @@ const pressAKey = () => {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  stubCanvases();
   screen = document.body.appendChild(document.createElement("div"));
-  frames = new ManualFrames();
+  page = new PageSurface(screen);
   seen = [];
   stage = {
     sight: watched,
@@ -64,6 +67,7 @@ beforeEach(() => {
 
 afterEach(() => {
   ending.dispose();
+  page.remove();
   screen.remove();
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -90,7 +94,7 @@ describe("a battle's ending", () => {
   it("never moves the camera by a jump, nor out of what every look can show", () => {
     end({ won: false, decidedAt });
     play(FALL_SECONDS + STEP);
-    splash().click();
+    splash().dispatchEvent(new Event("pointerdown"));
     play(TITLE_SECONDS + DRAWING_BACK_SECONDS);
     let before = watched;
     for (const now of seen) {
@@ -121,7 +125,7 @@ describe("a battle's ending", () => {
     expect(pressAKey().defaultPrevented).toBe(true);
     play(STEP);
     expect(ending.stage).toBe("title");
-    splash().click();
+    splash().dispatchEvent(new Event("pointerdown"));
     play(DRAWING_BACK_SECONDS + 2 * STEP);
     expect(ending.stage).toBe("told");
     expect(pressAKey().defaultPrevented).toBe(false);

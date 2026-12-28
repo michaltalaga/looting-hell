@@ -150,16 +150,15 @@ describe("moving a board's camera by hand", () => {
   const LOOKS = [["3D", smooth, 1], ["pixels", pixels, PIXEL * ART_PIXELS_OFF], ["pixels in perspective", pixelsInPerspective, 1]] as const;
   /** Off the picture's middle, where perspective shows, and far enough from its edges to be over the board. */
   const HELD = { x: 700, y: 560 };
-  /** Where the canvas begins in the window. */
+  /** Where the picture begins in the window. */
   const LEFT = 40;
   const TOP = 25;
   const LONG_ENOUGH = 2;
+  const SEEN = { size: { width: WIDTH, height: HEIGHT }, box: { left: LEFT, top: TOP, right: LEFT + WIDTH, bottom: TOP + HEIGHT } };
 
   function handOn(look: Look): { readonly stage: BoardStage; readonly hand: BoardHand; readonly groundUnder: (x: number, y: number) => Point } {
     const stage = shown(look, new SightKeeper(openingOnBand(WIDTH, HEIGHT)));
-    const canvas = Object.defineProperties(document.createElement("canvas"), { clientWidth: { value: WIDTH }, clientHeight: { value: HEIGHT } });
-    canvas.getBoundingClientRect = () => new DOMRect(LEFT, TOP, WIDTH, HEIGHT);
-    return { stage, hand: new BoardHand(canvas, () => stage), groundUnder: (x, y) => stage.groundAt(x, y, WIDTH, HEIGHT) as Point };
+    return { stage, hand: new BoardHand(SEEN, () => stage), groundUnder: (x, y) => stage.groundAt(x, y, WIDTH, HEIGHT) as Point };
   }
 
   /** How far off the ground may be: so many pixels of the picture there. */
@@ -233,7 +232,7 @@ describe("moving a board's camera by hand", () => {
 
   it("does nothing before a board is shown", () => {
     const stage = smooth(new SightKeeper());
-    const hand = new BoardHand(document.createElement("canvas"), () => stage);
+    const hand = new BoardHand(SEEN, () => stage);
     hand.drag(10, 10, { x: 0, y: 0 });
     hand.look(1, 1);
     hand.nearer(1, { x: 0, y: 0 });

@@ -34,7 +34,7 @@ const lookOver = (screen: Locator) =>
     const given = whereTheyStand();
     // What is in the world itself (the camp, the tags over a battle's fighters) lies under the whole HUD, whoever plays.
     const says = (element: Element) => [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
-    const uncovered = others.filter((element) => (element.matches("button") || says(element)) && element.checkVisibility({ visibilityProperty: true }) && !element.closest('[data-testid="camp-scene"], .battle-tags'));
+    const uncovered = others.filter((element) => (element.matches("button") || says(element)) && element.checkVisibility({ visibilityProperty: true }) && !element.closest('[data-testid="camp-scene"], .view-overlay'));
     const meet = (one: DOMRect, other: DOMRect) => one.left < other.right && other.left < one.right && one.top < other.bottom && other.top < one.bottom;
     const covered = uncovered.filter((element) => tools.some((tool) => meet(tool.getBoundingClientRect(), element.getBoundingClientRect())));
     for (const place of places) place.style.display = "none";

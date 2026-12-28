@@ -1,4 +1,4 @@
-import type { Picture } from "../../picture";
+import type { Picture } from "../../../picture";
 
 /** The order in which each square of 4 by 4 gives up its pixels, evenly spread (Bayer's matrix). */
 const ORDER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5] as const;

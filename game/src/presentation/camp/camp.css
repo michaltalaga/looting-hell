@@ -25,19 +25,6 @@
   font-weight: 600;
 }
 
-/* Over a view that isn't whole yet; what is in it comes into sight at once when it is. */
-.camp-curtain {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  margin: 0;
-}
-.curtained > :not(.camp-curtain) {
-  visibility: hidden;
-  opacity: 0;
-}
-
 /* The camp's scene fills the stage. */
 .camp-scene {
   position: absolute;
@@ -53,33 +40,12 @@
 .camp-scene.road:active {
   cursor: var(--cursor, grabbing);
 }
-.camp-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  outline: none;
-}
-.camp-canvas,
-.camp-overlay {
-  transition: opacity 0.35s ease-out;
-}
-.camp-overlay {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  --lit: var(--gold);
-}
 /* Who lives in the camp but isn't the player's is told apart by a colour, in which their name and they themselves light up. */
-.camp-overlay .villager {
+.view-overlay .villager {
   --lit: #a2cdae;
   --glow: rgb(196 242 208);
 }
-.camp-overlay > * {
-  position: absolute;
-  left: 0;
-  top: 0;
+.view-overlay > :where(button) {
   padding: 0;
   border: 0;
   background: none;
@@ -115,37 +81,32 @@
   width: 14px;
   height: 4px;
 }
-.camp-overlay > :hover .plate,
-.camp-overlay > .pointed .plate,
-.camp-overlay > .selected .plate,
+.view-overlay > :hover .plate,
+.view-overlay > .pointed .plate,
+.view-overlay > .selected .plate,
 .all-lit .plate {
   border-color: var(--lit);
   color: var(--lit);
 }
-.camp-overlay > :not(.coverings):is(.selected, .pointed, :hover, :focus-visible) {
+.view-overlay > :not(.coverings):is(.selected, .pointed, :hover, :focus-visible) {
   z-index: 2000 !important;
 }
-/* What covers a thing in the picture takes the pointer within the thing's own outline. All of it lies under every button. */
-.camp-overlay > .coverings {
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-.camp-overlay .covering {
+/* What covers a thing that is picked by a click takes the pointer within the thing's own outline. */
+.covering[data-covers] {
   cursor: var(--cursor-lit, pointer);
 }
-.camp-overlay .covering::before {
+.covering[data-covers]::before {
   pointer-events: auto;
 }
 /* The way to another part of the camp: an arrow at the edge of the picture it is off, clear of the card open there. */
-.camp-overlay > .camp-way[data-edge="left"] {
+.view-overlay > .camp-way[data-edge="left"] {
   left: 12px;
 }
-.camp-overlay > .camp-way[data-edge="right"] {
+.view-overlay > .camp-way[data-edge="right"] {
   right: 12px;
   left: auto;
 }
-.camp:has(.camp-card-slot) .camp-overlay > .camp-way[data-edge="right"] {
+.camp:has(.camp-card-slot) .view-overlay > .camp-way[data-edge="right"] {
   right: calc(min(340px + var(--wider), 100% - 40px) + 32px);
 }
 .camp-way .plate {
@@ -200,7 +161,7 @@
   font: inherit;
   cursor: var(--cursor-lit, pointer);
 }
-.camp-overlay > .camp-hire {
+.view-overlay > .camp-hire {
   display: grid;
   justify-items: center;
   gap: 3px;
@@ -375,7 +336,7 @@
   display: none;
 }
 /* Nothing in the camp is picked or named while the map lies over it. */
-.camp.mapped .camp-overlay {
+.camp.mapped .view-overlay {
   visibility: hidden;
 }
 .camp-hud {

@@ -1,7 +1,8 @@
-import { el } from "../../dom/elements";
-import { pixelled } from "../../dom/board/pixels";
-import type { CanvasBox } from "../pickBox";
-import type { Blow, BlowPicture } from "./blowPicture";
+import type { Box } from "../../../space/spot";
+import { el } from "../../elements";
+import { pixelled } from "../../board/pixels";
+import type { Blow } from "../../../battle/blows/blowDrawings";
+import type { BlowPicture } from "./blowPicture";
 import { dissolved } from "./dissolved";
 
 /** On a screen with finer pixels than this many to one of the page's, a blow is drawn no finer. */
@@ -19,7 +20,7 @@ export class BlowCanvas {
   readonly element: HTMLCanvasElement;
   private readonly picture: BlowPicture;
   private readonly blow: Blow;
-  private readonly within: CanvasBox;
+  private readonly within: Box;
   private readonly grain: BlowGrain;
   /** How many of the canvas's pixels one of the page's holds. */
   private readonly fine: number;

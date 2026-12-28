@@ -1,6 +1,7 @@
 import type { BattleMoment } from "../../../../application/view/battle/battleToShow";
 import type { BoardPicture } from "../../../../application/view/battle/boardPicture";
 import type { Point } from "../../../../domain/battle/point";
+import type { Child } from "../../../ui/piece";
 import type { BoardStage } from "../../boardStage";
 import type { EndingScript } from "../../ending/battleEnding";
 import { BattleEnding } from "../../ending/battleEnding";
@@ -24,11 +25,12 @@ interface Fallen {
 
 /**
  * What plays over a battle between its moments: its opening, the signs that a fight begins and is over, and its ending.
- * `data-opening` and `data-ending` say on the screen how far the first and the last are, which hides its panels meanwhile.
+ * `stages` says how far the first and the last are, by which the screen hides its panels meanwhile.
  */
 export class Interludes {
-  readonly walkingSign = new WalkingSign();
-  private readonly screen: HTMLElement;
+  private readonly walkingSign: WalkingSign;
+  /** Has all of it shown again. */
+  private readonly changed: () => void;
   private opening: BattleOpening | null = null;
   private fightSign: FightSign | null = null;
   private endingScript: EndingScript | null = null;
@@ -37,17 +39,33 @@ export class Interludes {
   private lastFallen: Fallen | null = null;
   /** Where somebody has got away with what they came for, which decides the battle; null while nobody has. */
   private gotAwayAt: Point | null = null;
+  private at: { readonly opening?: string; readonly ending?: string } = {};
 
-  constructor(screen: HTMLElement) {
-    this.screen = screen;
+  constructor(changed: () => void) {
+    this.changed = changed;
+    this.walkingSign = new WalkingSign(changed);
+  }
+
+  /** What of it lies over everything else on the screen. */
+  get pieces(): readonly Child[] {
+    return [this.fightSign?.piece, this.opening?.piece, this.ending?.piece];
+  }
+
+  /** The note that a fight is over, which stands among the panels. */
+  get note(): Child {
+    return this.walkingSign.piece;
+  }
+
+  /** How far the opening is, or has come, and the ending; nothing of one that there isn't. */
+  get stages(): { readonly opening?: string; readonly ending?: string } {
+    return this.at;
   }
 
   /** Opens the battle with a splash and a flight over the board, and each fight in it with a sign; without this, they start at once. */
   openWith(script: OpeningScript): void {
-    this.fightSign = new FightSign(script.announce);
-    this.screen.append(this.fightSign.element);
-    this.opening = new BattleOpening(this.screen, script);
-    this.screen.setAttribute("data-opening", this.opening.stage);
+    this.fightSign = new FightSign(this.changed, script.announce);
+    this.opening = new BattleOpening(script, this.changed);
+    this.say({ opening: this.opening.stage });
   }
 
   /** Ends the battle with a splash over its last fall; without this, its banner shows at once. */
@@ -91,8 +109,8 @@ export class Interludes {
   /** The battle is over: its ending starts, once, and shows whoever decided it, by falling last or by getting away with the prize. */
   end(won: boolean): void {
     if (this.ending || !this.endingScript) return;
-    this.ending = new BattleEnding(this.screen, this.endingScript, { won, decidedAt: this.gotAwayAt ?? this.lastFallen?.at ?? null });
-    this.screen.setAttribute("data-ending", this.ending.stage);
+    this.ending = new BattleEnding(this.endingScript, { won, decidedAt: this.gotAwayAt ?? this.lastFallen?.at ?? null }, this.changed);
+    this.say({ ending: this.ending.stage });
   }
 
   /** The part of a frame that the opening and the ending have, while there is one. */
@@ -117,26 +135,32 @@ export class Interludes {
   private playOpening(seconds: number, { stage, board, aspect }: Picture): void {
     if (!this.opening) return;
     this.opening.frame(seconds, stage, board, aspect);
-    this.say("data-opening", this.opening.stage);
+    this.say({ opening: this.opening.stage });
     if (!this.opening.isGone) return;
     this.opening.dispose();
     this.opening = null;
+    this.changed();
   }
 
   private playEnding(seconds: number, { stage, board, aspect }: Picture): void {
     if (!this.ending) return;
     this.ending.frame(seconds, stage, board, aspect);
-    this.say("data-ending", this.ending.stage);
+    this.say({ ending: this.ending.stage });
   }
 
   /** The battle isn't over after all: the player went back in it. */
   private takeBackEnding(): void {
     this.ending?.dispose();
     this.ending = null;
-    this.screen.removeAttribute("data-ending");
+    const { ending, ...at } = this.at;
+    this.at = at;
+    if (ending !== undefined) this.changed();
   }
 
-  private say(attribute: string, stage: string): void {
-    if (this.screen.getAttribute(attribute) !== stage) this.screen.setAttribute(attribute, stage);
+  private say(at: { readonly opening?: string; readonly ending?: string }): void {
+    const now = { ...this.at, ...at };
+    if (now.opening === this.at.opening && now.ending === this.at.ending) return;
+    this.at = now;
+    this.changed();
   }
 }

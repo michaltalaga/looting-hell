@@ -1173,7 +1173,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       const come = vi.fn();
       const { over, told } = sheetsOver();
       void board().comeUp(over, false).then(come);
-      expect(at(".camp-overlay").hidden).toBe(true);
+      expect(at(".view-overlay").hidden).toBe(true);
       await draw(2);
       expect(fromBoard()).toBeGreaterThan(CLOSE);
       expect(come).not.toHaveBeenCalled();
@@ -1202,7 +1202,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       expect(lefts).toEqual([...lefts].sort((one, other) => one - other));
       const back = vi.fn();
       void board().goBack(false).then(back);
-      expect(at(".camp-overlay").hidden).toBe(false);
+      expect(at(".view-overlay").hidden).toBe(false);
       await draw(2);
       expect(back).not.toHaveBeenCalled();
       expect(nailed()[0]?.isEnabled()).toBe(false);
@@ -1268,7 +1268,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       scene.setShown(true);
       await settle();
       expect(back).toHaveBeenCalledOnce();
-      expect(at(".camp-overlay").hidden).toBe(false);
+      expect(at(".view-overlay").hidden).toBe(false);
       await draw();
       expect(camera().position.subtract(start).length()).toBeLessThan(0.01);
       expect(nailed()[0]?.isEnabled()).toBe(true);

@@ -48,7 +48,7 @@ const isNearlyWhite = (red: number, green: number, blue: number) => Math.min(red
 /** How many pixels of the board are of this colour, without what is written over it, once the page has drawn what was just done. */
 async function pixelsOf(page: Page, wanted: (red: number, green: number, blue: number) => boolean): Promise<number> {
   await framesDrawn(page);
-  return countPixels(page, await page.screenshot({ clip: SMALL_BOARD, style: ".battle-tags { visibility: hidden }", ...DRAWN }), wanted);
+  return countPixels(page, await page.screenshot({ clip: SMALL_BOARD, style: ".view-overlay { visibility: hidden }", ...DRAWN }), wanted);
 }
 
 test("hexes or free movement are chosen from the page, but where houses fit no hexes", async ({ page }) => {

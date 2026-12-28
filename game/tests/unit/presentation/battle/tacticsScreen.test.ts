@@ -25,12 +25,17 @@ import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogu
 import { modelPath } from "../../../../src/presentation/battle/modelCatalogue";
 import { BattleStage } from "../../../../src/presentation/battle/stage/battleStage";
 import { TacticsScreen } from "../../../../src/presentation/battle/tactics/tacticsScreen";
-import { card } from "../../../../src/presentation/ui/pieces";
+import { PageBlows } from "../../../../src/presentation/dom/battle/blows/pageBlows";
+import { PageSurface } from "../../../../src/presentation/dom/ui/pageSurface";
+import { pageView } from "../../../../src/presentation/dom/ui/pageView";
+import { box, card } from "../../../../src/presentation/ui/pieces";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
 import { tinyFigure } from "../../admin/stage/tinyModels";
 import { walkedBy } from "../../support/battleFixtures";
 import { context, mustered } from "../../support/fixtures";
+import "../../support/pageSizes";
 import { begin, meet, NOBODY_IN_SIGHT, playOn, unbeatableBand } from "../../support/playedBattle";
+import { stillAsh } from "../../support/stillAsh";
 
 /** Every body is the tiny figure; nothing else has a model, so props are stand-ins. */
 const modelUrl: ModelUrl = (collection, id) => (collection === "bodies" ? modelPath(collection, id) : null);
@@ -63,15 +68,13 @@ const foughtOn = (terrain: string) => ({ ...encounterOf(context(), LOOTING_HELL.
 function open(more: Partial<TacticsHost> = {}, look = LOOKS[0] as BoardLook): void {
   root = document.createElement("div");
   document.body.append(root);
-  screen = new TacticsScreen(root, babylonCanvases(() => new NullEngine()), look);
+  screen = new TacticsScreen(new PageSurface(root), { seenIn: pageView, drawOn: babylonCanvases(() => new NullEngine()), blows: new PageBlows() }, look);
+  Object.defineProperties(boardView(), { clientWidth: { value: WIDTH }, clientHeight: { value: HEIGHT } });
   const ctx = context();
   reports = [];
   tactics = composeTactics({ roster: previewMuster(ctx, mustered(ctx)).roster, view: screen, random: new SeededRandom(NOBODY_IN_SIGHT), finish: (report) => reports.push(report), ...more });
   screen.connect(tactics.shown);
   tactics.battle.start();
-  const canvas = root.querySelector("canvas") as HTMLCanvasElement;
-  Object.defineProperty(canvas, "clientWidth", { value: WIDTH });
-  Object.defineProperty(canvas, "clientHeight", { value: HEIGHT });
 }
 
 function close(): void {
@@ -90,7 +93,9 @@ afterEach(close);
 const button = (name: string) => [...root.querySelectorAll("button")].find((candidate) => candidate.textContent === name) as HTMLButtonElement;
 /** The button that opens the tray of looks. */
 const pickLook = () => root.querySelector("[data-testid=style-picker] button") as HTMLButtonElement;
-const canvas = () => root.querySelector("canvas") as HTMLCanvasElement;
+/** The board's part of the screen, which has the keyboard, and the picture in it. */
+const boardView = () => root.querySelector('[data-testid="battlefield"]') as HTMLElement;
+const canvas = () => boardView().querySelector("canvas") as HTMLCanvasElement;
 const text = (testId: string) => root.querySelector(`[data-testid="${testId}"]`)?.textContent;
 
 /** What the mouse does over a spot of the canvas. */
@@ -213,7 +218,7 @@ describe("the hex battle's screen", () => {
       return drawn.mock.lastCall?.[1].pointed;
     };
     const rims = () => board()["cells"]["rim"]!.mesh.thinInstanceCount;
-    const walksThere = () => canvas().hasAttribute("data-walks-there");
+    const walksThere = () => boardView().classList.contains("walks-there");
     const at = freeSpot();
     const spot = onScreen(at);
     expect(pointed()).toBeNull();
@@ -231,7 +236,7 @@ describe("the hex battle's screen", () => {
     mouse("pointerleave", spot.x, spot.y);
     expect(pointed()).toBeNull();
     mouse("pointermove", spot.x, spot.y);
-    screen.openWith({ place: "", random: new SeededRandom(1), frames: { next: () => {} }, still: false });
+    screen.openWith({ place: "", ...stillAsh() });
     expect(pointed()).toBeNull();
   });
 
@@ -239,7 +244,7 @@ describe("the hex battle's screen", () => {
     await untilReady();
     const isHand = () => {
       screen.frame(0.016);
-      return canvas().hasAttribute("data-on-thing");
+      return boardView().classList.contains("on-thing");
     };
     screen.stage.pick = () => ({ doorId: "door" });
     expect(isHand()).toBe(false);
@@ -371,7 +376,7 @@ describe("the hex battle's screen", () => {
     let made: string[];
     const shown = () => root.querySelector(".tactics-details [data-card]")?.getAttribute("data-card") ?? null;
     const details = () => button("Details");
-    const press = (code: string, on: Element = canvas()) => on.dispatchEvent(new KeyboardEvent("keydown", { code, bubbles: true, cancelable: true }));
+    const press = (code: string, on: Element = boardView()) => on.dispatchEvent(new KeyboardEvent("keydown", { code, bubbles: true, cancelable: true }));
 
     beforeEach(() => {
       made = [];
@@ -482,17 +487,17 @@ describe("the hex battle's screen", () => {
       on.dispatchEvent(event);
       return event.defaultPrevented;
     };
-    expect(press(canvas())).toBe(true);
+    expect(press(boardView())).toBe(true);
     expect(picked()).toEqual([first.id]);
     expect(press(document.body)).toBe(true);
     expect(picked()).toEqual([second.id]);
-    expect(press(canvas(), { shiftKey: true })).toBe(true);
+    expect(press(boardView(), { shiftKey: true })).toBe(true);
     expect(picked()).toEqual([first.id]);
-    expect(press(canvas(), { code: "KeyA", ctrlKey: true })).toBe(true);
+    expect(press(boardView(), { code: "KeyA", ctrlKey: true })).toBe(true);
     expect(picked()).toHaveLength(own().length);
     chipOf(first).click();
     expect(press(button("Pick all"))).toBe(false);
-    expect(press(canvas(), { ctrlKey: true })).toBe(false);
+    expect(press(boardView(), { ctrlKey: true })).toBe(false);
     expect(picked()).toEqual([first.id]);
     const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
     chipOf(second).dispatchEvent(down);
@@ -547,7 +552,7 @@ describe("the hex battle's screen", () => {
 
   it("stops time by Space while the band walks, takes orders meanwhile, and has it go on by the button", async () => {
     await untilReady();
-    canvas().dispatchEvent(new KeyboardEvent("keydown", { code: "Space", bubbles: true }));
+    boardView().dispatchEvent(new KeyboardEvent("keydown", { code: "Space", bubbles: true }));
     expect(text("turn")).toBe("Paused");
     const before = own().map(({ at }) => at);
     const spot = onScreen(freeSpot());
@@ -564,7 +569,7 @@ describe("the hex battle's screen", () => {
     const heard: string[] = [];
     close();
     open({ goesBack: true });
-    screen.openWith({ place: "", random: new SeededRandom(1), frames: { next: () => {} }, still: false, announce: ({ type }) => heard.push(type) });
+    screen.openWith({ place: "", ...stillAsh(), announce: ({ type }) => heard.push(type) });
     const isUp = () => root.querySelector('[data-testid="fight-sign"]')?.classList.contains("up");
     expect(isUp()).toBe(false);
     meet(tactics.battle);
@@ -622,9 +627,9 @@ describe("the hex battle's screen", () => {
     begin(tactics.battle);
     expect(text("turn")).toBe("Your turn");
     (root.querySelector(".band .tactics-chip.standing-ready") as HTMLButtonElement).click();
-    canvas().dispatchEvent(new KeyboardEvent("keydown", { code: "Enter", bubbles: true }));
+    boardView().dispatchEvent(new KeyboardEvent("keydown", { code: "Enter", bubbles: true }));
     expect(tactics.battle.state.sideToAct).toBe("north");
-    canvas().dispatchEvent(new KeyboardEvent("keydown", { code: "KeyZ", bubbles: true }));
+    boardView().dispatchEvent(new KeyboardEvent("keydown", { code: "KeyZ", bubbles: true }));
     for (let frame = 0; frame < 300 && text("turn") !== "Your turn"; frame += 1) screen.frame(0.1);
     expect(text("turn")).toBe("Your turn");
     button("Retreat").click();
@@ -679,7 +684,7 @@ describe("the hex battle's screen", () => {
     expect(text("news-line")).toContain(`${first.name} strikes`);
     expect(mark()?.getAttribute("data-fighter")).toBe(enemy.id);
     // It lies over fighters' names, or the striker's could hide it.
-    expect(root.querySelector(".battle-tags")!.compareDocumentPosition(mark()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(root.querySelector(".view-overlay")!.compareDocumentPosition(mark()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const wounds = told.mock.calls.flatMap(([event]) => (event.type === "blowLanded" ? [event.wounds] : []))[0] as number;
     expect(mark()?.getAttribute("aria-label")).toMatch(wounds > 0 ? new RegExp(`^${wounds} wounds?$`, "u") : /miss/iu);
     // The board hears of it too, to show it; once the screen is closed, it no longer does.
@@ -726,7 +731,7 @@ describe("the hex battle's screen", () => {
   });
 
   it("opens with a splash that the panels wait for, and then is the battle it would have been", async () => {
-    screen.openWith({ place: "Rob the toll-gate", random: new SeededRandom(1), frames: { next: () => {} }, still: false });
+    screen.openWith({ place: "Rob the toll-gate", ...stillAsh() });
     const opening = () => root.querySelector(".tactics")?.getAttribute("data-opening");
     expect(opening()).toBe("waiting");
     screen.frame(0.016);
@@ -735,7 +740,7 @@ describe("the hex battle's screen", () => {
     screen.frame(0.1);
     expect(opening()).toBe("field");
     expect(screen.stage.sight).not.toEqual(start);
-    (root.querySelector('[data-testid="battle-opening"]') as HTMLElement).click();
+    root.querySelector('[data-testid="battle-opening"]')?.dispatchEvent(new Event("pointerdown"));
     screen.frame(0.1);
     expect(opening()).toBe("over");
     expect(screen.stage.sight?.yaw).toBeCloseTo(start?.yaw ?? NaN);
@@ -751,7 +756,7 @@ describe("the hex battle's screen", () => {
     close();
     const start: Sight = { aim: { x: 18, z: 4 }, yaw: 0, pitch: 1, metresHigh: 10 };
     open({}, lookNamed("near", new SightKeeper(() => start)));
-    screen.openWith({ place: "", random: new SeededRandom(1), frames: { next: () => {} }, still: false });
+    screen.openWith({ place: "", ...stillAsh() });
     // Somebody of the enemy stands before the band, to be seen from the first moment on, and out of the view the battle opens with.
     const { session } = tactics.battle["deps"];
     const space = grid();
@@ -764,7 +769,7 @@ describe("the hex battle's screen", () => {
     await untilReady();
     for (let frame = 0; frame < 20; frame += 1) screen.frame(0.1);
     expect(clock()).toBe(before);
-    (root.querySelector('[data-testid="battle-opening"]') as HTMLElement).click();
+    root.querySelector('[data-testid="battle-opening"]')?.dispatchEvent(new Event("pointerdown"));
     for (let frame = 0; frame < 30; frame += 1) screen.frame(0.1);
     expect(clock()).toBeGreaterThan(before);
     expect(text("news-line")).toContain(enemy.name);
@@ -793,7 +798,7 @@ describe("the hex battle's screen", () => {
   /** Has the end told as a player sees it, and keeps what others may go along with. */
   const hearEnding = (): readonly string[] => {
     const heard: string[] = [];
-    screen.endWith({ random: new SeededRandom(1), frames: { next: () => {} }, still: false, announce: ({ type }) => heard.push(type) });
+    screen.endWith({ ...stillAsh(), announce: ({ type }) => heard.push(type) });
     return heard;
   };
 
@@ -843,7 +848,7 @@ describe("the hex battle's screen", () => {
   });
 
   it("says over what the band came for what it is, shows the way out once somebody has it, and ends by whoever got away with it", async () => {
-    screen.endWith({ random: new SeededRandom(1), frames: { next: () => {} }, still: false });
+    screen.endWith({ ...stillAsh() });
     const { battle } = tactics;
     const space = grid();
     const session = battle["deps"].session;
@@ -951,7 +956,7 @@ describe("the hex battle's screen", () => {
 
     it("takes back the end, its splash too, and tells it again when it comes again", () => {
       const heard: string[] = [];
-      screen.endWith({ random: new SeededRandom(1), frames: { next: () => {} }, still: false, announce: ({ type }) => heard.push(type) });
+      screen.endWith({ ...stillAsh(), announce: ({ type }) => heard.push(type) });
       const ending = () => root.querySelector(".tactics")?.getAttribute("data-ending") ?? null;
       begin(tactics.battle);
       for (const time of [1, 2]) {
@@ -1002,7 +1007,7 @@ describe("the hex battle's screen", () => {
     };
     const press = (code: string) => {
       const event = new KeyboardEvent("keydown", { code, bubbles: true, cancelable: true });
-      canvas().dispatchEvent(event);
+      boardView().dispatchEvent(event);
       return event.defaultPrevented;
     };
     const FLOORS = new Map<string, Level>([["Roofs", 0], ["Upper floor", 1], ["Ground", 0], ["Cellar", -1]]);
@@ -1110,7 +1115,7 @@ describe("the hex battle's screen", () => {
     screen.frame(0.016);
     expect(root.querySelector('[data-testid="storeys"] button')).toBeNull();
     const event = new KeyboardEvent("keydown", { code: "PageUp", bubbles: true, cancelable: true });
-    canvas().dispatchEvent(event);
+    boardView().dispatchEvent(event);
     expect(event.defaultPrevented).toBe(false);
   });
 
@@ -1138,9 +1143,8 @@ describe("the hex battle's screen", () => {
 
   it("shows whoever is looked at clear of what a page lays over the board itself", async () => {
     const LAID_TO = 400;
-    const laid = document.createElement("div");
-    laid.getBoundingClientRect = () => new DOMRect(0, 0, WIDTH, LAID_TO);
-    screen.pagePanels.push(laid);
+    screen.layBesides((place) => ({ ...box({ name: "laid-over" }), place }));
+    root.querySelector(".laid-over")!.getBoundingClientRect = () => new DOMRect(0, 0, WIDTH, LAID_TO);
     await untilReady();
     meet(tactics.battle);
     for (let frame = 0; frame < 15; frame += 1) screen.frame(0.1);

@@ -2,6 +2,7 @@ import type { TacticalViewModel } from "../../../application/view/battle/tactica
 import { ways } from "../../ui/parts/ways";
 import type { Child, PieceOf } from "../../ui/piece";
 import { actionButton, box, log, status } from "../../ui/pieces";
+import { Place } from "../../ui/place";
 import type { BannerHost } from "./battleBanner";
 import { battleBanner } from "./battleBanner";
 import { battleBar } from "./battleBar";
@@ -32,6 +33,8 @@ export class BattlePanels {
   private readonly endTray: EndTray;
   /** Which trays are open that the battle waits for. */
   private readonly openTrays = new Set<string>();
+  /** Where what lies over the board is, by what it is. */
+  private readonly places = { bar: new Place(), band: new Place(), enemies: new Place(), hint: new Place(), ways: new Place() } as const;
   private model: TacticalViewModel | null = null;
   /** Why something the player did on the board itself came to nothing, said in place of what clicking does. */
   private told: string | null = null;
@@ -49,6 +52,11 @@ export class BattlePanels {
     return this.openTrays.size > 0;
   }
 
+  /** What of the panels lies over the board while the player looks about on it, which the view keeps clear of. */
+  get overBoard(): readonly Place[] {
+    return [...Object.values(this.places), this.details.place];
+  }
+
   /** Tells the player why what they did on the board came to nothing, until told that they did something else, by null. */
   tell(why: string | null): void {
     if (why === this.told) return;
@@ -64,14 +72,14 @@ export class BattlePanels {
 
   /** All of them, each in its place over the board. */
   pieces({ look, options, storeys, sign }: BesidePanels): readonly Child[] {
-    const { model, details, portraits: { band, enemies }, host: { emit } } = this;
+    const { model, details, portraits: { band, enemies }, places, host: { emit } } = this;
     return [
       details.piece,
-      box({ name: "battle-bar-slot" }, model && battleBar(model, emit, { look, options, forAdmin: this.adminTrays(model) })),
-      box({ name: "side-slot first", key: "band" }, band.piece(model ?? { fighters: [] })),
-      box({ name: "side-slot last", key: "enemies" }, enemies.piece(model ? { fighters: model.enemies, label: model.enemiesLabel } : { fighters: [] })),
+      box({ name: "battle-bar-slot" }, model && battleBar(model, emit, { look, options, forAdmin: this.adminTrays(model), place: places.bar })),
+      box({ name: "side-slot first", key: "band" }, { ...band.piece(model ?? { fighters: [] }), place: places.band }),
+      box({ name: "side-slot last", key: "enemies" }, { ...enemies.piece(model ? { fighters: model.enemies, label: model.enemiesLabel } : { fighters: [] }), place: places.enemies }),
       storeys,
-      box({ name: "battle-hint-slot" }, model && this.lines(model)),
+      { ...box({ name: "battle-hint-slot" }, model && this.lines(model)), place: places.hint },
       box({ name: "battle-ways-slot" }, model && this.ways(model)),
       sign,
       box({ name: "tactics-banner-slot" }, model?.banner && battleBanner(model.banner, this.host)),
@@ -93,7 +101,7 @@ export class BattlePanels {
   /** What can be done now, in the window's corner. */
   private ways({ actions, finish }: TacticalViewModel): PieceOf<"part"> {
     const { emit } = this.host;
-    return ways({ left: [], right: [...actions.map((action) => actionButton(action, emit, action.intent.type === "endActivation" ? "onward" : "other")), finish && actionButton(finish, emit, "onward")] });
+    return ways({ left: [], right: [...actions.map((action) => actionButton(action, emit, action.intent.type === "endActivation" ? "onward" : "other")), finish && actionButton(finish, emit, "onward")], rightPlace: this.places.ways });
   }
 
   /** What has just happened, and what clicking does now, or why it did nothing. */

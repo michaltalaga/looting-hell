@@ -1,42 +1,39 @@
 import type { FighterShown } from "../../application/view/battle/battlePicture";
-import { hearHeldKeys } from "../dom/cameraKeys";
-import { listenForClicks, restingMouse } from "../dom/clicks";
-import { coverSpots } from "../dom/coverings";
-import { listenForDrags } from "../dom/dragging";
-import { el } from "../dom/elements";
-import { PageSurface } from "../dom/ui/pageSurface";
+import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { EngineCanvas, EngineCanvasMaker } from "../engine/engineCanvas";
 import type { Spot } from "../space/spot";
-import type { CameraMove } from "../ui/heldKeys";
-import { HeldKeys, movesCamera } from "../ui/heldKeys";
-import type { Child } from "../ui/piece";
+import { Changes } from "../ui/changes";
+import type { CameraMove, KeyPress } from "../ui/heldKeys";
+import { HeldKeys } from "../ui/heldKeys";
+import type { Child, Piece } from "../ui/piece";
+import { box, line, live, strong } from "../ui/pieces";
+import type { Place } from "../ui/place";
+import type { View, ViewMaker } from "../ui/view";
 import { BoardHand } from "./boardHand";
-import type { BoardStage, Placed } from "./boardStage";
+import type { PlacedSign } from "./boardSigns";
+import { BoardSigns } from "./boardSigns";
+import type { BoardStage } from "./boardStage";
 import type { Picture } from "./clearPart";
 import { clearPart } from "./clearPart";
 import type { FrameRateReading } from "./frameRate";
 import { FrameRateMeter } from "./frameRate";
+import { LaidTags } from "./laidTags";
+import { LitFighter } from "./litFighter";
 import type { BoxInput } from "./pickBox";
 import { PickBox } from "./pickBox";
-import { signPlace } from "./signPlace";
+import { TAG_ORDER } from "./tagOrder";
+import "./battleView.css";
 
 /** How fast held keys move the camera: its aim in metres a second, its turn in radians a second, its zoom in steps a second (see BoardStage.zoom). */
 const PAN_SPEED = 14;
 const TURN_SPEED = 1.6;
 const ZOOM_SPEED = 1.2;
 
-/** A key pressed on the board, and whether Shift was held with it, or Ctrl, which is Command on a Mac. */
-export interface KeyPress {
-  readonly code: string;
-  readonly shift: boolean;
-  readonly ctrl: boolean;
-}
-
 /** What the player does on the board, beyond moving the camera; where it takes boxes, one is drawn with Shift held. */
 export interface BoardInput extends Partial<BoxInput> {
-  /** A press that didn't drag, at these canvas pixels, with Shift held or not. */
+  /** A press that didn't drag, at these pixels of the picture, with Shift held or not. */
   click(x: number, y: number, add: boolean): void;
-  /** A key the camera doesn't use was pressed on the board, or any with Ctrl; true when it was used, so the page doesn't act on it too. */
+  /** A key the camera doesn't use was pressed on the board, or any with Ctrl; true when it was used, so that nothing else is done with it. */
   key(press: KeyPress): boolean;
   /** The wheel was turned a step up, or down, with no key held; without this, it goes nearer as it does with Ctrl held. */
   climb?(way: 1 | -1): void;
@@ -55,69 +52,68 @@ export interface FighterTags {
   readonly active: (fighter: FighterShown) => string | null;
 }
 
-/** Words over a spot of the board; `shown` changes whenever they are to be made anew. */
-export interface PlacedSign extends Placed {
-  readonly shown: string;
-  readonly label: () => readonly Child[];
-  /** What kind of sign it is, which its looks go by. */
-  readonly kind: string;
-  /** Whether it waits at the picture's edge, pointing there, while its spot is out of sight; else it shows only over it. */
-  readonly pointsThere: boolean;
-}
-
 /** Makes the stage that draws the board, on the viewport's canvas. */
 export type StageFactory<Stage extends BoardStage> = (canvas: EngineCanvas) => Stage;
 
+/** What a board is seen in and drawn by. */
+export interface BoardDrawnWith {
+  readonly seenIn: ViewMaker;
+  readonly drawOn: EngineCanvasMaker;
+}
+
+/** What a viewport differs in from another's. */
+export interface ViewportAbout {
+  readonly tip?: string;
+  /** Whether it hears keys only while the keyboard is at it, as where the player fills in fields beside it; else they work after a click on a panel too. */
+  readonly keysOnlyThere?: boolean;
+}
+
 /**
- * The 3D board of a battle screen: its canvas, the stage drawn on it, a camera moved by the mouse and
- * held keys, name tags over fighters, and the frame rate. A screen lays these out among its panels.
+ * The 3D board of a battle screen: the view it is seen in, the stage drawn there, a camera moved by the mouse and
+ * held keys, what is laid over the board, and the frame rate. A screen lays these out among its panels.
  */
 export class BattleViewport<Stage extends BoardStage> {
-  readonly canvas: HTMLCanvasElement;
-  readonly tags: HTMLElement;
-  /** The light on whoever is pointed at, to lie right over the board. */
-  readonly light: HTMLElement;
-  readonly frameRate: HTMLElement;
-  /** The box being drawn on the board, to lie over it. */
-  readonly box: HTMLElement;
-  /** What draws on the canvas. */
+  /** What draws on the view. */
   private readonly drawing: EngineCanvas;
+  private readonly view: View;
   private shown: Stage;
-  private readonly resizes: ResizeObserver | null;
   private readonly meter = new FrameRateMeter();
+  private reading: FrameRateReading | null = null;
+  private readonly read = new Changes();
+  /** How many pictures a second there are, for a screen that tells the player. */
+  readonly frameRate: Piece = live(this.read.listen, () => {
+    const { reading } = this;
+    return box({ name: "frame-rate", marks: { testid: "frame-rate" }, tip: "Frame rate" }, reading && strong({}, `${Math.round(reading.perSecond)} FPS`), reading && line({}, `${reading.frameMs.toFixed(1)} ms`));
+  });
   private readonly keys = new HeldKeys();
   private readonly hand: BoardHand;
-  private readonly mouse: () => Spot | null;
-  private readonly names = el("div");
-  private readonly signs = el("div");
-  private readonly marks = el("div", { attrs: { "aria-hidden": "true" } });
-  private readonly lit = el("div", { className: "covering", attrs: { "data-testid": "lit-fighter" } });
-  private readonly stopListening: readonly (() => void)[];
+  private readonly lit: LitFighter;
+  private readonly names: LaidTags;
+  private readonly marks: LaidTags;
+  private readonly signs: BoardSigns;
+  private readonly stopListening: readonly Unsubscribe[];
   private input: BoardInput | null = null;
 
-  /** `keysFrom` is where keys are heard: the board alone, or the whole page where nothing else needs them, so that they work after a click on a panel too. */
-  constructor(drawOn: EngineCanvasMaker, makeStage: StageFactory<Stage>, keysFrom?: GlobalEventHandlers) {
-    this.canvas = el("canvas", { className: "battle-canvas", attrs: { "data-testid": "battlefield", tabindex: "0" } });
-    this.tags = el("div", { className: "battle-tags" }, this.marks, this.names, this.signs);
-    this.light = el("div", { className: "coverings", attrs: { "aria-hidden": "true" } }, this.lit);
-    this.frameRate = el("div", { className: "frame-rate", attrs: { "data-testid": "frame-rate" }, tip: "Frame rate" });
-    this.drawing = drawOn(this.canvas);
+  constructor({ seenIn, drawOn }: BoardDrawnWith, makeStage: StageFactory<Stage>, { tip, keysOnlyThere = false }: ViewportAbout = {}) {
+    const view = this.view = seenIn({ name: "battle-view", marks: { testid: "battlefield" }, tip, takesKeys: true, press: ({ x, y }, { shift }) => this.input?.click(x, y, shift) });
+    this.drawing = drawOn(view.canvas);
     this.shown = makeStage(this.drawing);
-    const View = this.canvas.ownerDocument.defaultView ?? window;
-    this.resizes = "ResizeObserver" in View ? new View.ResizeObserver(() => this.drawing.resize()) : null;
-    this.resizes?.observe(this.canvas);
-    this.hand = new BoardHand(this.canvas, () => this.shown, () => this.input?.nears?.());
-    const box = new PickBox(this.canvas, () => this.input);
-    this.box = box.element;
-    this.mouse = restingMouse(this.canvas);
-    listenForClicks(this.canvas, (event) => this.input?.click(event.offsetX, event.offsetY, event.shiftKey));
-    const listening = new AbortController();
-    (keysFrom ?? this.canvas).addEventListener("keydown", (event) => this.keyDown(event), { signal: listening.signal });
+    this.hand = new BoardHand(view, () => this.shown, () => this.input?.nears?.());
+    this.lit = new LitFighter(view.layer);
+    const boxing = new PickBox(view, () => this.input);
+    this.marks = new LaidTags(view.layer);
+    this.names = new LaidTags(view.layer);
+    this.signs = new BoardSigns(view.layer);
     this.stopListening = [
-      () => listening.abort(),
-      listenForDrags(this.canvas, this.hand, { boxing: box, climbing: { begins: () => this.input?.climb !== undefined, climb: (way) => this.input?.climb?.(way) } }),
-      hearHeldKeys(this.keys, { view: View, from: keysFrom ?? this.canvas, holdable: () => this.input?.holdable ?? [] }),
+      view.listen(() => this.drawing.resize()),
+      view.steer(this.hand, { boxing, climbing: { begins: () => this.input?.climb !== undefined, climb: (way) => this.input?.climb?.(way) } }),
+      view.hearKeys(this.keys, { holdable: () => this.input?.holdable ?? [], pressed: (press) => this.input?.key(press) ?? false, onlyThere: keysOnlyThere }),
     ];
+  }
+
+  /** The board with what is laid over it, for a screen to say where it stands. */
+  get piece(): Piece {
+    return this.view.piece;
   }
 
   get stage(): Stage {
@@ -130,22 +126,21 @@ export class BattleViewport<Stage extends BoardStage> {
     this.shown = makeStage(this.drawing);
   }
 
-  /** The canvas's size on the page, in pixels. */
+  /** The picture's size on the screen, in pixels. */
   get width(): number {
-    return this.canvas.clientWidth;
+    return this.view.size.width;
   }
 
   get height(): number {
-    return this.canvas.clientHeight;
+    return this.view.size.height;
   }
 
-  /** The board's picture with these panels over it, measured as it is asked for. */
-  pictureUnder(panels: readonly Element[]): Picture {
-    const { canvas, width, height } = this;
+  /** The board's picture with what stands in these places over it, measured as it is asked for. */
+  pictureUnder(panels: readonly Place[]): Picture {
+    const { view, width, height } = this;
     const over = () => {
-      const { left, top } = canvas.getBoundingClientRect();
-      const boxes = panels.map((panel) => panel.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0);
-      return boxes.map((box) => ({ left: box.left - left, top: box.top - top, right: box.right - left, bottom: box.bottom - top }));
+      const { left, top } = view.box;
+      return panels.flatMap(({ box: panel }) => (panel ? [{ left: panel.left - left, top: panel.top - top, right: panel.right - left, bottom: panel.bottom - top }] : []));
     };
     return { width, height, over, clear: () => clearPart({ left: 0, top: 0, right: width, bottom: height }, over()) };
   }
@@ -155,9 +150,19 @@ export class BattleViewport<Stage extends BoardStage> {
     this.input = input;
   }
 
-  /** What the player points at without pressing anything, in the canvas's pixels; null while they point at nothing on it. */
+  /** Gives the board the keyboard. */
+  focus(): void {
+    this.view.focus();
+  }
+
+  /** Has the look of the board and of the mouse over it go by something that holds or doesn't, such as that a click would do something. */
+  mark(name: string, holds: boolean): void {
+    this.view.mark(name, holds);
+  }
+
+  /** What the player points at without pressing anything, in the picture's pixels; null while they point at nothing on it. */
   get pointedAt(): Spot | null {
-    return this.mouse();
+    return this.view.pointedAt;
   }
 
   /** Whether this key, the camera's or one of the input's holdable ones, is down now. */
@@ -167,7 +172,7 @@ export class BattleViewport<Stage extends BoardStage> {
 
   /** Calls `frame` before every picture from now on, with the seconds since the last one. */
   run(frame: (seconds: number) => void): void {
-    // The canvas was made before the page laid it out: without its true size, the first frame would choose the camera's view for a small default one.
+    // The view was made before the screen laid it out: without its true size, the first frame would choose the camera's view for a small default one.
     this.drawing.resize();
     this.drawing.onFrame(frame);
   }
@@ -175,7 +180,10 @@ export class BattleViewport<Stage extends BoardStage> {
   /** A frame's upkeep before the battle moves on: the frame rate is counted and the camera follows held keys and the wheel. */
   tick(seconds: number): void {
     const reading = this.meter.tick(seconds);
-    if (reading) this.showFrameRate(reading);
+    if (reading) {
+      this.reading = reading;
+      this.read.tell();
+    }
     const move = this.keys.takeMove();
     if (move) this.moveCamera(move, seconds);
     this.hand.tick(seconds);
@@ -183,71 +191,50 @@ export class BattleViewport<Stage extends BoardStage> {
 
   /** Puts a tag over the head of each of these fighters. */
   placeTags(fighters: readonly FighterShown[], { shown, label, active }: FighterTags): void {
-    this.placeOver(this.names, fighters, "fighter-tag", (tag, fighter) => {
-      say(tag, shown(fighter), () => label(fighter));
+    this.placeOver(this.names, fighters, (fighter) => {
       const colour = active(fighter);
-      tag.classList.toggle("active", colour !== null);
-      tag.style.setProperty("--side", colour);
+      return {
+        order: colour === null ? TAG_ORDER.names : TAG_ORDER.active,
+        shown: `${shown(fighter)} ${colour}`,
+        piece: () => line({ name: `fighter-tag ${colour === null ? "" : "active"}`, marks: { testid: "fighter-tag", fighter: fighter.id }, ...(colour !== null && { colours: { side: colour } }) }, ...label(fighter)),
+      };
     });
   }
 
   /** Points at each of these fighters from over their head, with no word of who they are. */
   placeMarks(fighters: readonly FighterShown[]): void {
-    this.placeOver(this.marks, fighters, "fighter-mark");
+    this.placeOver(this.marks, fighters, ({ id }) => ({ order: TAG_ORDER.marks, shown: "", piece: () => line({ name: "fighter-mark", marks: { testid: "fighter-mark", fighter: id }, unread: true }) }));
   }
 
   /** Says each of these over its spot of the board; those that point there do so from the edge of what these panels leave clear while the spot is out of sight. */
-  placeSigns(signs: readonly PlacedSign[], panels: readonly Element[]): void {
-    const picture = this.pictureUnder(panels);
-    const placed = signs.map((sign) => ({ sign, place: signPlace(sign, this.stage, picture) })).filter(({ sign, place }) => sign.pointsThere || "stalk" in place);
-    while (this.signs.children.length > placed.length) this.signs.lastElementChild?.remove();
-    placed.forEach(({ sign, place }, index) => {
-      const tag = tagIn(this.signs, index, "board-sign");
-      if (tag.dataset["testid"] !== sign.kind) {
-        tag.className = `board-sign ${sign.kind}`;
-        tag.dataset["testid"] = sign.kind;
-      }
-      say(tag, sign.shown, sign.label);
-      standAt(tag, sign.id, place);
-      tag.classList.toggle("beyond", "points" in place);
-      if ("points" in place) tag.style.setProperty("--points", `${place.points}rad`);
-      else tag.style.setProperty("--stalk", `${place.stalk}px`);
-    });
+  placeSigns(signs: readonly PlacedSign[], panels: readonly Place[]): void {
+    this.signs.show(signs, this.stage, this.pictureUnder(panels));
   }
 
-  /** Whose sign is at this spot of the canvas, by its id; null for none. It stands clear of whoever crowds round what it is over, so a click on it is one on that. */
+  /** Whose sign is at this spot of the picture, by its id; null for none. It stands clear of whoever crowds round what it is over, so a click on it is one on that. */
   signAt(x: number, y: number): string | null {
-    const { left, top } = this.canvas.getBoundingClientRect();
-    const isOver = (box: DOMRect) => x + left >= box.left && x + left <= box.right && y + top >= box.top && y + top <= box.bottom;
-    return ([...this.signs.children] as HTMLElement[]).findLast((sign) => isOver(sign.getBoundingClientRect()))?.dataset["fighter"] ?? null;
-  }
-
-  private placeOver(place: HTMLElement, fighters: readonly FighterShown[], kind: string, dress?: (tag: HTMLElement, fighter: FighterShown) => void): void {
-    const spots = this.stage.screenSpots(fighters, this.width, this.height);
-    while (place.children.length > spots.length) place.lastElementChild?.remove();
-    spots.forEach((spot, index) => {
-      const fighter = fighters[index] as FighterShown;
-      const tag = tagIn(place, index, kind);
-      dress?.(tag, fighter);
-      standAt(tag, fighter.id, spot);
-    });
+    const { left, top } = this.view.box;
+    return this.signs.at(x + left, y + top);
   }
 
   /** Lights up this fighter in this colour, as they are drawn now, and nobody else; nobody for null. */
   lightUp(fighterId: string | null, colour = ""): void {
-    const isLit = coverSpots(this.lit, fighterId === null ? [] : this.stage.spotsOver(fighterId, this.width, this.height));
-    this.lit.classList.toggle("pointed", isLit);
-    this.lit.style.setProperty("--glow", colour);
+    this.lit.show(fighterId === null ? [] : this.stage.spotsOver(fighterId, this.width, this.height), colour);
   }
 
   dispose(): void {
     for (const stop of this.stopListening) stop();
-    this.resizes?.disconnect();
     this.drawing.dispose(() => this.stage.dispose());
+    this.view.remove();
   }
 
-  private showFrameRate({ perSecond, frameMs }: FrameRateReading): void {
-    this.frameRate.replaceChildren(el("strong", {}, `${Math.round(perSecond)} FPS`), el("span", {}, `${frameMs.toFixed(1)} ms`));
+  private placeOver(tags: LaidTags, fighters: readonly FighterShown[], tagOf: (fighter: FighterShown) => { readonly order: number; readonly shown: string; readonly piece: () => Piece }): void {
+    const spots = this.stage.screenSpots(fighters, this.width, this.height);
+    tags.show(fighters.flatMap((fighter, index) => {
+      const { order, shown, piece } = tagOf(fighter);
+      const spot = spots[index];
+      return spot ? [{ id: fighter.id, at: { spot, order: order + index }, shown, piece }] : [];
+    }));
   }
 
   private moveCamera({ right, forward, turn, zoom }: CameraMove, seconds: number): void {
@@ -255,34 +242,4 @@ export class BattleViewport<Stage extends BoardStage> {
     this.stage.turn(turn * TURN_SPEED * seconds);
     this.stage.zoom(zoom * ZOOM_SPEED * seconds);
   }
-
-  /** A key that isn't one to hold is passed on, pressed on the board or while nothing on the page has the keys; Escape wherever they are, as no button has a use for it. */
-  private keyDown(event: KeyboardEvent): void {
-    const { code, target, shiftKey: shift, altKey, ctrlKey, metaKey } = event;
-    if (code !== "Escape" && target !== this.canvas && target !== this.canvas.ownerDocument.body) return;
-    const ctrl = ctrlKey || metaKey;
-    // Ctrl with Alt is how Windows tells of AltGr, which types letters.
-    if (ctrl ? altKey : movesCamera(code) || this.input?.holdable.includes(code)) return;
-    if (this.input?.key({ code, shift, ctrl })) event.preventDefault();
-  }
-}
-
-/** The tag of this number in a place, made when it is first asked for. */
-function tagIn(place: HTMLElement, index: number, kind: string): HTMLElement {
-  return (place.children[index] as HTMLElement | undefined) ?? place.appendChild(el("span", { className: kind, attrs: { "data-testid": kind } }));
-}
-
-/** Moves a tag to a spot of the picture, and notes whose it is. */
-function standAt(tag: HTMLElement, id: string, { x, y }: { readonly x: number; readonly y: number }): void {
-  tag.dataset["fighter"] = id;
-  tag.style.left = `${x}px`;
-  tag.style.top = `${y}px`;
-}
-
-/** Puts words on a tag, made anew only when what they say changes. */
-function say(tag: HTMLElement, shown: string, label: () => readonly Child[]): void {
-  if (tag.dataset["shown"] === shown) return;
-  tag.dataset["shown"] = shown;
-  tag.replaceChildren();
-  new PageSurface(tag).show(...label());
 }

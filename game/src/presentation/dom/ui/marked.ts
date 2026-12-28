@@ -7,17 +7,18 @@ export class Marked {
   private readonly element: HTMLElement;
   private classes: readonly string[] = [];
   private attributes: ReadonlyMap<string, string> = new Map();
-  private amounts: readonly string[] = [];
+  /** What the look of the element goes by. */
+  private variables: readonly string[] = [];
 
   constructor(element: HTMLElement) {
     this.element = element;
   }
 
   /** `classes` and `attributes`: those of its kind, besides what is said of any piece. */
-  say({ name, label, tip, unread, isBusy, isTold, marks, amounts }: About, { classes = "", ...attributes }: Attributes & { readonly classes?: string } = {}): void {
+  say({ name, label, tip, unread, isBusy, isTold, marks, amounts, colours, printedOn }: About, { classes = "", ...attributes }: Attributes & { readonly classes?: string } = {}): void {
     this.name(`${classes} ${name ?? ""}`.split(" ").filter(Boolean));
     this.describe({ ...attributes, "aria-label": label, title: tip, "aria-hidden": unread ? "true" : undefined, "aria-busy": isBusy === undefined ? undefined : String(isBusy), "aria-live": isTold ? "polite" : undefined, ...Object.fromEntries(Object.entries(marks ?? {}).map(([mark, value]) => [`data-${mark}`, value])) });
-    this.measure(amounts ?? {});
+    this.dress({ ...amounts, ...colours, ...(printedOn !== undefined && { "printed-on": `url("${printedOn}")` }) });
   }
 
   private name(classes: readonly string[]): void {
@@ -33,9 +34,9 @@ export class Marked {
     this.attributes = now;
   }
 
-  private measure(amounts: Readonly<Record<string, number>>): void {
-    for (const name of this.amounts) if (!(name in amounts)) this.element.style.removeProperty(`--${name}`);
-    for (const [name, amount] of Object.entries(amounts)) this.element.style.setProperty(`--${name}`, String(amount));
-    this.amounts = Object.keys(amounts);
+  private dress(variables: Readonly<Record<string, number | string>>): void {
+    for (const name of this.variables) if (!(name in variables)) this.element.style.removeProperty(`--${name}`);
+    for (const [name, value] of Object.entries(variables)) this.element.style.setProperty(`--${name}`, String(value));
+    this.variables = Object.keys(variables);
   }
 }

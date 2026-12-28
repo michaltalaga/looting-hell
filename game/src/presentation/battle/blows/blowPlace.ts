@@ -1,8 +1,7 @@
-import type { Spot } from "../../space/spot";
-import type { CanvasBox } from "../pickBox";
+import type { Box, Spot } from "../../space/spot";
 
 /** How far this box, laid round a spot, has to be moved to be in sight, within the clear part of the picture. It stays where it is for a spot that is out of sight itself. */
-export function broughtInto(clear: CanvasBox, { x, y }: Spot, box: CanvasBox): Spot {
+export function broughtInto(clear: Box, { x, y }: Spot, box: Box): Spot {
   if (x < clear.left || x > clear.right || y < clear.top || y > clear.bottom) return { x: 0, y: 0 };
   return { x: within(clear.left - x - box.left, clear.right - x - box.right), y: within(clear.top - y - box.top, clear.bottom - y - box.bottom) };
 }

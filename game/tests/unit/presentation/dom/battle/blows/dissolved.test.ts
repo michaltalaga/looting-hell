@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { dissolved } from "../../../../../src/presentation/battle/blows/dissolved";
+import { dissolved } from "../../../../../../src/presentation/dom/battle/blows/dissolved";
 
 const SIDE = 16;
 const whole = { width: SIDE, height: SIDE, pixels: new Uint8ClampedArray(SIDE * SIDE * 4).fill(255) };

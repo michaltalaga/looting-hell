@@ -15,6 +15,8 @@ export interface LaidAt {
 
 /** A piece laid over a picture. */
 export interface LaidPiece {
+  /** Has another of its kind there in its place. */
+  show(piece: Piece): void;
   /** Has it be there from now on; null while what it belongs to can't be seen. */
   put(at: LaidAt | null): void;
   take(): void;
@@ -22,7 +24,9 @@ export interface LaidPiece {
 
 /** A piece that covers a thing in a picture, in the thing's own outline, and lights it up. */
 export interface Covering {
-  /** Has it cover what lies between these spots, the thing's outermost; none while the thing can't be seen. `light`: how strong its light is, from 0 to 1. */
+  /** Has another of its kind there in its place. */
+  show(piece: Piece): void;
+  /** Has it cover what lies between these spots, the thing's outermost; none while the thing can't be seen. `light`: how strong its light is, 1 for the usual. */
   over(spots: readonly Spot[], light: number, order: number): void;
   take(): void;
 }

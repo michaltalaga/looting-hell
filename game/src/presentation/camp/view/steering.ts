@@ -48,7 +48,7 @@ export class Steering {
         },
         look: (turn, tilt) => this.steer("looksRound", ({ camera }) => camera.look(turn, tilt)),
       }),
-      view.hearKeys(this.keys, () => [SHOWS_MORE]),
+      view.hearKeys(this.keys, { holdable: () => [SHOWS_MORE] }),
     ];
   }
 

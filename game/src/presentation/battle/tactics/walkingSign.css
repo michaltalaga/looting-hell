@@ -4,6 +4,7 @@
   top: max(74px, 12dvh);
   left: 50%;
   z-index: 2;
+  margin: 0;
   width: max-content;
   max-width: calc(100% - 24px);
   transform: translateX(-50%);
@@ -12,6 +13,8 @@
 }
 .walking-sign.up {
   visibility: visible;
+}
+.walking-sign.up .box {
   animation: walking-sign-comes 0.4s ease-out both, walking-sign-goes 0.6s 3.6s ease-in forwards;
 }
 .walking-sign .box {
@@ -39,7 +42,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .walking-sign.up {
+  .walking-sign.up .box {
     animation: none;
   }
 }

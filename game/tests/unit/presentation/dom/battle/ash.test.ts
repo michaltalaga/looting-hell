@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { SeededRandom } from "../../../../../src/infrastructure/random/seededRandom";
-import type { Flake } from "../../../../../src/presentation/battle/splash/ash";
-import { shakenOff, fallingAsh } from "../../../../../src/presentation/battle/splash/ash";
+import type { Flake } from "../../../../../src/presentation/dom/battle/ash";
+import { shakenOff, fallingAsh } from "../../../../../src/presentation/dom/battle/ash";
 
 const SCREEN = { w: 1280, h: 720 };
 const STEP = 1 / 60;

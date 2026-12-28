@@ -60,11 +60,12 @@ async function walksNear(page: Page, head: Spot, taken?: Spot): Promise<Spot> {
   const spots = spotsRound(head, page.viewportSize()!).filter((spot) => !taken || between(spot, taken) > ANOTHER_HEX).slice(0, MOST_TRIED);
   // Off the portraits first: whoever's portrait it is on is the one pointed at, wherever else the page is told it is.
   await page.mouse.move(head.x, head.y);
-  const walkedTo = await page.getByTestId("battlefield").evaluate(async (canvas, tried) => {
-    for (const spot of tried.filter(({ x, y }) => document.elementFromPoint(x, y) === canvas)) {
-      canvas.dispatchEvent(new PointerEvent("pointermove", { clientX: spot.x, clientY: spot.y, pointerType: "mouse", bubbles: true }));
+  const walkedTo = await page.getByTestId("battlefield").evaluate(async (board, tried) => {
+    const picture = board.querySelector("canvas")!;
+    for (const spot of tried.filter(({ x, y }) => document.elementFromPoint(x, y) === picture)) {
+      picture.dispatchEvent(new PointerEvent("pointermove", { clientX: spot.x, clientY: spot.y, pointerType: "mouse", bubbles: true }));
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      if (canvas.hasAttribute("data-walks-there")) return spot;
+      if (board.classList.contains("walks-there")) return spot;
     }
     return null;
   }, spots);
@@ -73,7 +74,7 @@ async function walksNear(page: Page, head: Spot, taken?: Spot): Promise<Spot> {
 }
 
 /** Where whoever this tag is over stands in the picture: the same whether they are chosen or only pointed at, which makes the tag itself larger or smaller. */
-const placeUnder = (tag: Locator): Promise<string> => tag.evaluate(({ style }) => `${style.left} ${style.top}`);
+const placeUnder = (tag: Locator): Promise<string> => tag.evaluate(({ style }) => style.transform);
 
 /**
  * Where a click sends each of these two, seen from where the view stays as either of them is chosen, and leaves the first one chosen. The view

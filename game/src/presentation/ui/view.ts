@@ -1,14 +1,26 @@
 import type { Unsubscribe } from "../../domain/ports/eventBus";
-import type { Box } from "../space/spot";
-import type { HeldKeys } from "./heldKeys";
+import type { Box, Spot } from "../space/spot";
+import type { HeldKeys, KeyPress } from "./heldKeys";
 import type { Layer } from "./layer";
-import type { About, Canvas, Piece, PictureSize } from "./piece";
+import type { About, Canvas, Held, Piece, PictureSize } from "./piece";
 import type { Dragged, MoreUses } from "./steering";
 
 /** What is said of a view as it is made. */
 export interface ViewAbout extends About {
-  /** What a click on the picture itself does, beside all that lies over it. */
-  readonly press?: () => void;
+  /** What a click on the picture itself does, at this spot of it, beside all that lies over it. */
+  readonly press?: (at: Spot, held: Held) => void;
+  /** Whether the keyboard may be at the view itself, as a click on it has it. */
+  readonly takesKeys?: boolean;
+}
+
+/** Which keys a view hears. */
+export interface KeysHeard {
+  /** Keys that do something for as long as they are down, beside those that move the camera. */
+  holdable(): readonly string[];
+  /** Any other key was pressed at the view or while nothing on the screen has the keyboard, and Escape wherever that is; true when something was done with it, and then it does nothing else. */
+  pressed?(press: KeyPress): boolean;
+  /** Whether keys are heard only while the keyboard is at the view, as other things beside it need them. */
+  readonly onlyThere?: boolean;
 }
 
 /**
@@ -26,6 +38,8 @@ export interface View {
   readonly size: PictureSize;
   /** Where in the window it is. */
   readonly box: Box;
+  /** Where on the picture the mouse rests, with nothing pressed; null while it is elsewhere, or drags. */
+  readonly pointedAt: Spot | null;
   /** Calls whenever it has come to another size, its first one among them. */
   listen(resized: () => void): Unsubscribe;
   /** Has its look go by something that holds there or doesn't. */
@@ -36,8 +50,10 @@ export interface View {
   hideBehind(words: string | null): void;
   /** Has the mouse and fingers over it, over what lies on it too, move whoever looks. */
   steer(dragged: Dragged, more?: MoreUses): Unsubscribe;
-  /** Has the keys held down for the view told to `keys`: the camera's, and those that may be held for something else. */
-  hearKeys(keys: HeldKeys, holdable: () => readonly string[]): Unsubscribe;
+  /** Has the keys held down for the view told to `keys`, and those pressed as `heard` says. */
+  hearKeys(keys: HeldKeys, heard: KeysHeard): Unsubscribe;
+  /** Gives it the keyboard. */
+  focus(): void;
   /** Takes it off its screen for good. */
   remove(): void;
 }

@@ -33,17 +33,10 @@ const SHARED = ["shares", "battle/point", "battle/footprint", "battle/storeys", 
 /** The folders of the presentation that may import a package: what draws in 3D with Babylon, behind interfaces that know of no engine. */
 const DRAWN_WITH_BABYLON = /^presentation\/(.+\/)?babylon\//;
 const BABYLON_PACKAGES = /^@babylonjs\//;
-/** What screens are put together of, with no word of the page they are drawn on. */
-const PIECES = "presentation/ui/";
-/** What only a page has. */
-const OF_A_PAGE = /\b(HTML\w*Element|SVG\w*Element|document\.\w|window\.\w)/;
-/** Those that put pieces on the page themselves, as they aren't made of pieces throughout yet or lay them round something that draws itself there. None is to be added. */
-const PUT_ON_THE_PAGE = [
-  "battle/battleViewport",
-  "battle/boardHand",
-  "battle/pickBox",
-  "battle/tactics/tacticsScreen",
-].map((file) => `presentation/${file}`);
+/** What draws on a page, behind interfaces that know of none: the one place where a page is known, beside the engine that draws on a canvas of it. */
+const DRAWN_ON_A_PAGE = /^presentation\/dom\//;
+/** What only a browser has. */
+const OF_A_BROWSER = /\b(HTML\w*Element|SVG\w*Element|Audio(Context|Node|Param|Buffer)|document\.\w|window\.\w|[nN]avigator|(local|session)Storage|requestAnimationFrame)/;
 /** Entry points wire real objects together, so they may import anything. */
 const ENTRY_POINTS = ["page.ts", "siteFiles.ts", "main.ts", "title.ts", "games.ts", "tacticsOverlay.ts", "trial.ts", "localEditing.ts"];
 
@@ -95,10 +88,10 @@ describe("architecture", () => {
     expect(knowing).toEqual([]);
   });
 
-  it("puts screens together of pieces that know no page, so that another engine could draw the same ones", () => {
-    const isOfPieces = (file: string) => nameOf(file).startsWith(PIECES) || (!nameOf(file).startsWith("presentation/dom/") && ownImports(file).some((name) => name.startsWith(PIECES) && name !== `${PIECES}piece`));
-    const onThePage = files.filter((file) => layerOf(file) === "presentation" && isOfPieces(file) && (ownImports(file).some((name) => name.startsWith("presentation/dom/")) || OF_A_PAGE.test(readFileSync(file, "utf8"))));
-    expect(onThePage.map(nameOf)).toEqual(PUT_ON_THE_PAGE);
+  it("knows of a page only in what draws on one, so that another engine could draw the same screens", () => {
+    const beside = files.filter((file) => layerOf(file) === "presentation" && !DRAWN_ON_A_PAGE.test(nameOf(file)) && !DRAWN_WITH_BABYLON.test(nameOf(file)));
+    const knowing = beside.filter((file) => ownImports(file).some((name) => DRAWN_ON_A_PAGE.test(name)) || OF_A_BROWSER.test(readFileSync(file, "utf8")));
+    expect(knowing.map(nameOf)).toEqual([]);
   });
 
   it("says what there is to see in plain terms, which need nothing else of the game", () => {

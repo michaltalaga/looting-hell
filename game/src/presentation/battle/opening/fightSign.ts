@@ -1,7 +1,8 @@
-import { el } from "../../dom/elements";
+import type { PieceOf } from "../../ui/piece";
+import { box } from "../../ui/pieces";
 import { PassingSign } from "../passingSign";
-import type { Lettering } from "../splash/battleSplash";
-import { lettering } from "../splash/battleSplash";
+import type { Lettering } from "../splash/lettering";
+import { lettering } from "../splash/lettering";
 import battleBegins from "../splash/parchments/battle-begins.webp";
 import type { OpeningListener } from "./openingTimeline";
 import "./fightSign.css";
@@ -14,9 +15,13 @@ const UP_FOR_MS = 1900;
 export class FightSign extends PassingSign {
   private readonly announce: OpeningListener;
 
-  constructor(announce: OpeningListener = () => {}) {
-    super(el("div", { className: "fight-sign", attrs: { "data-testid": "fight-sign", "aria-hidden": "true" } }, lettering(BATTLE_BEGINS)), UP_FOR_MS);
+  constructor(changed: () => void, announce: OpeningListener = () => {}) {
+    super(UP_FOR_MS, changed);
     this.announce = announce;
+  }
+
+  get piece(): PieceOf<"part"> {
+    return box({ name: `fight-sign ${this.state}`, key: this.key, marks: { testid: "fight-sign" }, unread: true }, lettering(BATTLE_BEGINS));
   }
 
   override show(): void {

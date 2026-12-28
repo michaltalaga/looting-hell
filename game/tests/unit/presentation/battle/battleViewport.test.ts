@@ -1,20 +1,38 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { BattleViewport } from "../../../../src/presentation/battle/battleViewport";
 import type { Sight } from "../../../../src/presentation/battle/boardSight";
 import type { BoardStage } from "../../../../src/presentation/battle/boardStage";
+import { elementOf } from "../../../../src/presentation/dom/ui/pageSurface";
+import { pageView } from "../../../../src/presentation/dom/ui/pageView";
 import { stillCanvas } from "../../support/stillCanvas";
+import "../../support/pageSizes";
 
 const FRAME_SECONDS = 0.5;
+const SEEN = { seenIn: pageView, drawOn: stillCanvas };
+/** The boards of the test, which hear the keys of the whole page until they are gone. */
+const boards: BattleViewport<BoardStage>[] = [];
+
+afterEach(() => {
+  for (const board of boards.splice(0)) board.dispose();
+});
+
+/** The board's part of the page, which has the keyboard, and the picture in it, which is clicked. */
+function onPage(viewport: BattleViewport<BoardStage>): { readonly board: HTMLElement; readonly picture: HTMLElement } {
+  const board = elementOf(viewport.piece);
+  if (!boards.includes(viewport)) boards.push(viewport);
+  if (!board.isConnected) document.body.append(board);
+  return { board, picture: board.querySelector("canvas") as HTMLElement };
+}
 
 function viewportWithTurns(): { viewport: BattleViewport<BoardStage>; turns: number[] } {
   const turns: number[] = [];
   const stage = { pan: () => {}, turn: (radians: number) => turns.push(radians), zoom: () => {}, dispose: () => {} } as unknown as BoardStage;
-  const viewport = new BattleViewport(() => ({}) as never, () => stage);
+  const viewport = new BattleViewport(SEEN, () => stage);
   return { viewport, turns };
 }
 
-const key = (viewport: BattleViewport<BoardStage>, type: "keydown" | "keyup", code: string) => viewport.canvas.dispatchEvent(new KeyboardEvent(type, { code }));
+const key = (viewport: BattleViewport<BoardStage>, type: "keydown" | "keyup", code: string) => onPage(viewport).board.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
 
 describe("the camera's keys", () => {
   it("move the camera while held", () => {
@@ -38,41 +56,41 @@ describe("the camera's keys", () => {
 describe("keys that do something while held", () => {
   const HOLD = "AltLeft";
 
-  function pageWithBoard(keysFrom?: Document) {
+  function pageWithBoard(keysOnlyThere = false) {
     const turns: number[] = [];
     const stage = { pan: () => {}, turn: (radians: number) => turns.push(radians), zoom: () => {}, dispose: () => {} } as unknown as BoardStage;
-    const viewport = new BattleViewport(stillCanvas, () => stage, keysFrom);
+    const viewport = new BattleViewport(SEEN, () => stage, { keysOnlyThere });
     const pressed = vi.fn(() => false);
     viewport.attach({ click: () => {}, key: pressed, holdable: [HOLD] });
     const panel = document.body.appendChild(document.createElement("button"));
-    document.body.append(viewport.canvas);
+    const { board, picture } = onPage(viewport);
     /** Presses or lets go of a key there, and says whether the browser may still act on it. */
     const send = (from: EventTarget, type: "keydown" | "keyup", code: string, altKey = false, ctrlKey = false) => from.dispatchEvent(new KeyboardEvent(type, { code, altKey, ctrlKey, bubbles: true, cancelable: true }));
-    return { viewport, panel, send, pressed, turns };
+    return { viewport, board, picture, panel, send, pressed, turns };
   }
 
   it("are held from when they go down until they are let go, and the browser's own use of them is off", () => {
-    const { viewport, send } = pageWithBoard();
+    const { viewport, board, send } = pageWithBoard();
     expect(viewport.isHeld(HOLD)).toBe(false);
-    expect(send(viewport.canvas, "keydown", HOLD, true)).toBe(false);
+    expect(send(board, "keydown", HOLD, true)).toBe(false);
     expect(viewport.isHeld(HOLD)).toBe(true);
     // With Alt, the camera's keys would go back a page or to the address bar.
-    expect(send(viewport.canvas, "keydown", "ArrowLeft", true)).toBe(false);
-    expect(send(viewport.canvas, "keyup", "ArrowLeft", true)).toBe(true);
-    expect(send(viewport.canvas, "keyup", HOLD)).toBe(false);
+    expect(send(board, "keydown", "ArrowLeft", true)).toBe(false);
+    expect(send(board, "keyup", "ArrowLeft", true)).toBe(true);
+    expect(send(board, "keyup", HOLD)).toBe(false);
     expect(viewport.isHeld(HOLD)).toBe(false);
-    expect(send(viewport.canvas, "keydown", "ArrowLeft")).toBe(true);
+    expect(send(board, "keydown", "ArrowLeft")).toBe(true);
   });
 
   it("leave keys nobody asked for to the browser", () => {
-    const { viewport, send } = pageWithBoard();
-    expect(send(viewport.canvas, "keydown", "AltRight", true)).toBe(true);
-    expect(send(viewport.canvas, "keydown", "KeyF", true)).toBe(true);
+    const { viewport, board, send } = pageWithBoard();
+    expect(send(board, "keydown", "AltRight", true)).toBe(true);
+    expect(send(board, "keydown", "KeyF", true)).toBe(true);
     expect(viewport.isHeld("AltRight")).toBe(false);
   });
 
-  it("are heard from the whole page where it is told to, as are the camera's, but a press on a panel's button stays the button's", () => {
-    const { viewport, panel, send, pressed, turns } = pageWithBoard(document);
+  it("are heard from the whole page, as are the camera's, but a press on a panel's button stays the button's", () => {
+    const { viewport, board, panel, send, pressed, turns } = pageWithBoard();
     send(panel, "keydown", HOLD, true);
     send(panel, "keydown", "KeyE", true);
     expect(viewport.isHeld(HOLD)).toBe(true);
@@ -80,7 +98,7 @@ describe("keys that do something while held", () => {
     expect(turns.some((turn) => turn !== 0)).toBe(true);
     send(panel, "keydown", "Enter");
     expect(pressed).not.toHaveBeenCalled();
-    send(viewport.canvas, "keydown", "Enter");
+    send(board, "keydown", "Enter");
     expect(pressed).toHaveBeenLastCalledWith({ code: "Enter", shift: false, ctrl: false });
     // Nothing on the page has the keys, as after a click on a button that is gone since.
     send(document.body, "keydown", "Enter");
@@ -96,34 +114,34 @@ describe("keys that do something while held", () => {
   });
 
   it("are told apart from those pressed with Ctrl, the camera's too, which stay the browser's unless they are used, and from the letters AltGr types", () => {
-    const { viewport, send, pressed, turns } = pageWithBoard();
-    expect(send(viewport.canvas, "keydown", "KeyE", false, true)).toBe(true);
+    const { viewport, board, send, pressed, turns } = pageWithBoard();
+    expect(send(board, "keydown", "KeyE", false, true)).toBe(true);
     expect(pressed).toHaveBeenLastCalledWith({ code: "KeyE", shift: false, ctrl: true });
     viewport.tick(FRAME_SECONDS);
     expect(turns).toHaveLength(0);
     pressed.mockReturnValueOnce(true);
-    expect(send(viewport.canvas, "keydown", "KeyE", false, true)).toBe(false);
+    expect(send(board, "keydown", "KeyE", false, true)).toBe(false);
     pressed.mockClear();
-    send(viewport.canvas, "keydown", "KeyE", true, true);
+    send(board, "keydown", "KeyE", true, true);
     expect(pressed).not.toHaveBeenCalled();
   });
 
-  it("are heard from the board alone unless told otherwise", () => {
-    const { viewport, panel, send } = pageWithBoard();
+  it("are heard from the board alone where it is told to", () => {
+    const { viewport, panel, send } = pageWithBoard(true);
     send(panel, "keydown", HOLD, true);
     expect(viewport.isHeld(HOLD)).toBe(false);
   });
 
   it("are let go when the window is left, and when the mouse shows that Alt is up though the page never heard so", () => {
-    const { viewport, send } = pageWithBoard(document);
+    const { viewport, picture, send } = pageWithBoard();
     send(document.body, "keydown", HOLD, true);
     window.dispatchEvent(new Event("blur"));
     expect(viewport.isHeld(HOLD)).toBe(false);
     send(document.body, "keydown", HOLD, true);
     send(document.body, "keydown", "KeyE", true);
-    viewport.canvas.dispatchEvent(new PointerEvent("pointermove", { altKey: true }));
+    picture.dispatchEvent(new PointerEvent("pointermove", { altKey: true, bubbles: true }));
     expect(viewport.isHeld(HOLD)).toBe(true);
-    viewport.canvas.dispatchEvent(new PointerEvent("pointermove", { altKey: false }));
+    picture.dispatchEvent(new PointerEvent("pointermove", { altKey: false, bubbles: true }));
     expect(viewport.isHeld(HOLD)).toBe(false);
     expect(viewport.isHeld("KeyE")).toBe(true);
   });
@@ -151,11 +169,11 @@ describe("the mouse over the board", () => {
       },
       dispose: () => {},
     } as unknown as BoardStage;
-    const viewport = new BattleViewport(stillCanvas, () => stage);
+    const viewport = new BattleViewport(SEEN, () => stage);
     const click = vi.fn();
     viewport.attach({ click, key: () => false, holdable: [] });
-    document.body.append(viewport.canvas);
-    const send = (type: string, x: number, y: number, button: number) => viewport.canvas.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, button, pointerId: 1, isPrimary: true, bubbles: true, cancelable: true }));
+    const { picture } = onPage(viewport);
+    const send = (type: string, x: number, y: number, button: number) => picture.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, button, pointerId: 1, isPrimary: true, bubbles: true, cancelable: true }));
     const drag = (button: number) => {
       send("pointerdown", 100, 100, button);
       send("pointermove", 160, 130, button);
@@ -164,7 +182,7 @@ describe("the mouse over the board", () => {
     const putUp = () => {
       up = true;
     };
-    return { viewport, click, send, drag, putUp, look: () => sight };
+    return { viewport, picture, click, send, drag, putUp, look: () => sight };
   }
 
   it("moves the board with the left button and turns it with the others, as in the camp", () => {
@@ -195,11 +213,11 @@ describe("the mouse over the board", () => {
   });
 
   it("points at a spot while it rests there, not as it drags, and a finger points at nothing", () => {
-    const { viewport } = boardUnderMouse();
+    const { viewport, picture } = boardUnderMouse();
     const send = (type: string, more: PointerEventInit = {}) => {
       const event = new PointerEvent(type, { pointerType: "mouse", ...more });
       for (const [key, value] of [["offsetX", 70], ["offsetY", 40]] as const) Object.defineProperty(event, key, { value });
-      viewport.canvas.dispatchEvent(event);
+      picture.dispatchEvent(event);
     };
     const rests = { x: 70, y: 40 };
     expect(viewport.pointedAt).toBeNull();
@@ -216,8 +234,8 @@ describe("the mouse over the board", () => {
   });
 
   it("goes nearer with the wheel over the next frames, and hears nothing once the board is gone", () => {
-    const { viewport, drag, look } = boardUnderMouse();
-    viewport.canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, cancelable: true }));
+    const { viewport, picture, drag, look } = boardUnderMouse();
+    picture.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true }));
     expect(look()).toEqual(SIGHT);
     viewport.tick(FRAME_SECONDS);
     const nearer = look();
@@ -228,11 +246,11 @@ describe("the mouse over the board", () => {
   });
 
   it("has the wheel climb where the input does, and goes nearer with Ctrl held then, which it tells of", () => {
-    const { viewport, look } = boardUnderMouse();
+    const { viewport, picture, look } = boardUnderMouse();
     const [climb, nears] = [vi.fn(), vi.fn()];
     viewport.attach({ click: () => {}, key: () => false, holdable: [], climb, nears });
     const wheel = (ctrlKey: boolean) => {
-      viewport.canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, ctrlKey, cancelable: true }));
+      picture.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, ctrlKey, bubbles: true, cancelable: true }));
       viewport.tick(FRAME_SECONDS);
     };
     wheel(false);
@@ -247,7 +265,7 @@ describe("the mouse over the board", () => {
 
   it("goes as far with the wheel where it was turned before a stage's first frame, as after a change of look", () => {
     const [upAlready, putUpLater] = [boardUnderMouse(), boardUnderMouse(false)];
-    for (const { viewport } of [upAlready, putUpLater]) viewport.canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, cancelable: true }));
+    for (const { picture } of [upAlready, putUpLater]) picture.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true }));
     putUpLater.viewport.tick(FRAME_SECONDS);
     putUpLater.putUp();
     for (const { viewport } of [upAlready, putUpLater]) viewport.tick(FRAME_SECONDS);

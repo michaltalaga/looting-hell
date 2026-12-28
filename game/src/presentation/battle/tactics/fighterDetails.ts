@@ -2,6 +2,7 @@ import type { TacticalFighterCard } from "../../../application/view/battle/tacti
 import { cardSlot } from "../../camp/cardSlot";
 import type { Child, PieceOf } from "../../ui/piece";
 import { box, button, leavingKeys } from "../../ui/pieces";
+import { Place } from "../../ui/place";
 import "./fighterDetails.css";
 
 /** Makes the card that tells all there is of one of the player's fighters, as the camp does; null for one it knows nothing of. */
@@ -12,6 +13,8 @@ export type CardOf = (fighterId: string) => PieceOf<"part"> | null;
  * is open it shows whoever was clicked or picked last. The battle goes on meanwhile. Without cards to show, there is no button.
  */
 export class FighterDetails {
+  /** Where the open card is. */
+  readonly place = new Place();
   /** Has all of it shown again. */
   private readonly changed: () => void;
   private cardOf: CardOf | null = null;
@@ -33,7 +36,7 @@ export class FighterDetails {
 
   /** The open card, which lies over the board, under the panels. A click leaves the keys with the board, as on those. */
   get piece(): PieceOf<"part"> {
-    return leavingKeys(box({ name: "tactics-details" }, this.card && cardSlot(this.card, () => this.close())));
+    return leavingKeys(box({ name: "tactics-details" }, this.card && cardSlot(this.card, () => this.close(), this.place)));
   }
 
   get button(): Child {

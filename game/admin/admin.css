@@ -1822,15 +1822,6 @@ button.stage-reset {
   aspect-ratio: 3 / 2;
 }
 
-.battlefield canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  outline: none;
-  touch-action: none;
-}
-
 /* Its sizes stand at the left, across from its looks */
 .version-switch.battlefield-sizes {
   margin-left: 0;
