@@ -24,7 +24,7 @@ def moves(body: Body) -> dict[str, Move]:
     reach = arm_of(body) / ARM
     wide = BETWEEN_HANDS / 2 / reach
 
-    def before_window(at: float, high: float, ahead: float, lean: float, narrow: float = 1, **posture: object) -> Moment:
+    def before_window(at: float, high: float, ahead: float, lean: float, narrow: float = 1, **posture: Any) -> Moment:
         """Held before a window, or in it, so high over the ground, by a back that leans so far: farther where arms are short."""
         bent = lean / reach**2
         body_leans = {"hips": (0, -0.03, 0.05 * bent / 20), "hips_turn": (0, bent * 0.4, 0), "chest": (0, bent * 0.75, 0), "head": (0, -bent * 0.45, 0)}
