@@ -1,3 +1,5 @@
+import type { Vector3 } from "@babylonjs/core";
+import type { RelicModel } from "../../../../application/view/relicModel";
 import type { SceneBuilding } from "../../campScene";
 import type { WindowFor } from "../../onFoot/home/relicWindow";
 import type { CampLook } from "../../road/campLook";
@@ -16,9 +18,18 @@ const BEFORE_IT = 1;
 /** A relic a band keeps, and which place it has in its building: that of how manieth it came in. */
 interface Kept {
   readonly building: string;
-  readonly lootId: string;
+  readonly relic: RelicModel;
   readonly place: number;
 }
+
+/** A relic that is to be seen in its place, by the name it is put down under, and between which corners. */
+export interface SeenRelic extends Omit<Kept, "place"> {
+  readonly name: string;
+  readonly min: Vector3;
+  readonly max: Vector3;
+}
+
+const nameOf = ({ building, place }: Kept) => `relic ${building} ${place}`;
 
 /** The relics a band keeps, where the building they lie in shows them: in the places its model has for them, filled in the order they came in. One that has no places, or none left, shows no more of them. */
 export class Relics {
@@ -39,7 +50,7 @@ export class Relics {
 
   /** What lies in each building from now on. */
   settle(buildings: readonly SceneBuilding[]): void {
-    this.kept = buildings.flatMap(({ id, relics }) => relics.filter((lootId) => this.look.relicModel(lootId) !== null).map((lootId, place) => ({ building: id, lootId, place })));
+    this.kept = buildings.flatMap(({ id, relics }) => relics.filter(({ lootId }) => this.look.relicModel(lootId) !== null).map((relic, place) => ({ building: id, relic, place })));
     this.put();
   }
 
@@ -50,10 +61,19 @@ export class Relics {
     this.put();
   }
 
+  /** Those that are to be seen in their places now. */
+  get seen(): readonly SeenRelic[] {
+    return this.kept.flatMap((kept) => {
+      const name = nameOf(kept);
+      const bounds = this.models.isShown(name) && this.models.outlineOf(name).length > 0 ? this.models.boundsOf(name) : null;
+      return bounds ? [{ name, building: kept.building, relic: kept.relic, ...bounds }] : [];
+    });
+  }
+
   /** Has each relic be in its place, once the building stands whole there; it is out of the way while that is put up, or comes down. */
   put(): void {
     const outside = this.lastOf(this.out);
-    const inPlace = new Map<string, { readonly thing: Thing; readonly isThere: boolean }>(this.kept.flatMap((kept) => this.inPlace(kept).map((thing) => [`relic ${kept.building} ${kept.place}`, { thing, isThere: kept !== outside }] as const)));
+    const inPlace = new Map<string, { readonly thing: Thing; readonly isThere: boolean }>(this.kept.flatMap((kept) => this.inPlace(kept).map((thing) => [nameOf(kept), { thing, isThere: kept !== outside }] as const)));
     for (const [name, { thing, isThere }] of inPlace) {
       this.models.place(name, thing);
       // One on its way is ready there already, so that it can be seen from the very moment it is let go of.
@@ -74,10 +94,10 @@ export class Relics {
   }
 
   private lastOf(lootId: string | null): Kept | undefined {
-    return this.kept.findLast((kept) => kept.lootId === lootId);
+    return this.kept.findLast(({ relic }) => relic.lootId === lootId);
   }
 
-  private inPlace({ building, lootId, place }: Kept): readonly Thing[] {
+  private inPlace({ building, relic: { lootId }, place }: Kept): readonly Thing[] {
     const [model, stand] = [this.look.relicModel(lootId), this.buildings.standsIn(building)[place]];
     // It stands on a floor, so it doesn't sink into the ground as what stands there does.
     return model && stand ? [{ model, x: stand.at.x, z: stand.at.z, height: stand.at.y + SUNK, turn: stand.turn, fits: stand }] : [];

@@ -6,6 +6,7 @@ import { foeOf, hoardWorth, intelLevel } from "../queries";
 import { clientTerms } from "./clientModel";
 import type { MissionCardModel } from "./missionCardModel";
 import type { BadgeModel } from "./viewModel";
+import { OPENS_THE_WAY, opensNext } from "./relicsKept";
 import { lootName, money } from "./words";
 
 /** From this level of intel on, a mission's guards are counted, group by group. */
@@ -37,8 +38,7 @@ export function missionCard(mission: MissionDefinition, state: CampaignState, co
 
 /** What a relic that it pays is wanted for, once the band has found the way it opens. What lies behind that is not told. */
 function opensWords({ reward }: MissionDefinition, { warband }: CampaignState, context: CampaignContext): string | null {
-  const { below } = context.hell.knownTo(warband);
-  return below?.isFound && reward.some(({ lootId }) => lootId === below.barrier.lootId) ? "Opens the way further down" : null;
+  return reward.some(({ lootId }) => opensNext(lootId, warband, context)) ? OPENS_THE_WAY : null;
 }
 
 /** "25–40 gold", or a thing's name, with how many when more than one. */

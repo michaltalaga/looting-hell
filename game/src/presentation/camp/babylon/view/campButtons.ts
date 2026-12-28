@@ -14,6 +14,7 @@ import { groundUnderfoot } from "../roadLand";
 import type { GravePlace } from "../stage/cemetery";
 import type { PersonsPlace } from "../stage/people";
 import type { Pickables } from "./pickables";
+import { isRelic } from "./relicButtons";
 
 /** How wide the rings are round what can be picked, in metres. */
 const RING = { person: 1.15, hire: 1, board: 3.6, building: 6.2, grave: 2.1 } as const;
@@ -74,7 +75,7 @@ export class CampButtons {
     this.showHire(plan);
     this.showBoard(plan);
     if (model.gate) this.showGate(plan, model.gate);
-    this.pickables.keepOnly((name) => present.has(name));
+    this.pickables.keepOnly((name) => present.has(name) || isRelic(name));
   }
 
   /** Keeps the buttons of those on the move with them. The dead are on the move for as long as they are seen. */

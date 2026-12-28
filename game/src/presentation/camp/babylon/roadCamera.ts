@@ -8,8 +8,8 @@ import { GATE_FOOT } from "../road/roadPlan";
 import type { RoadPlan } from "../road/roadPlan";
 import type { Whereabouts } from "../road/whereabouts";
 
-/** Whoever watches something for longer stops where they see it whole: no nearer than the first of these, in metres, and further back by such steps until it fills no more than this share of the room it has in the picture, or they are as far as they go. */
-const WATCHED = { from: 15, step: 0.5, most: 40, fills: 0.86 } as const;
+/** Whoever watches something for longer stops where they see it whole: as near as they are to come, and further back by such steps, in metres, until it fills no more than this share of the room it has in the picture, or they are as far as they go. */
+const WATCHED = { step: 0.5, most: 40, fills: 0.86 } as const;
 /** So many times over the viewer's gaze is set right by how far off the middle they still see something: a gaze straight at it is off by a little, as what is nearer looks larger. */
 const AIMS = 4;
 /** The ground is felt this far to each side, in metres, so that small rises don't shake the viewer. */
@@ -144,12 +144,12 @@ export class RoadCamera {
     this.goTo(overGraves(this.reach));
   }
 
-  /** Walks to as near as something with these corners is seen whole, and turns to it, so that it is in the middle of this part of the picture and nowhere outside. */
-  watch(corners: readonly Vector3[], part: PicturePart): void {
+  /** Walks to as near as something with these corners is seen whole, but no nearer than so many metres, and turns to it, so that it is in the middle of this part of the picture and nowhere outside. */
+  watch(corners: readonly Vector3[], part: PicturePart, nearest: number): void {
     const [low, high] = [corners.reduce((one, other) => Vector3.Minimize(one, other)), corners.reduce((one, other) => Vector3.Maximize(one, other))];
     const middle = this.spotAt(Vector3.Center(low, high));
     this.byHand = false;
-    for (let away: number = WATCHED.from; away <= WATCHED.most; away += WATCHED.step) {
+    for (let away = nearest; away <= WATCHED.most; away += WATCHED.step) {
       const view = watching(middle, away);
       const { gaze, seen } = this.aimed(view, corners, part);
       this.whereabouts.view = { ...view, gaze };
