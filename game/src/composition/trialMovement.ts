@@ -1,7 +1,7 @@
 import type { Theme } from "../domain/model/theme";
 import type { BattleFields } from "./battlefieldProviders";
 import { battlefieldOf, freeBattlefieldOf, gridOf } from "./battlefieldProviders";
-import type { TilesOf } from "../presentation/battle/babylon/pixel/pixelStage";
+import type { TilesOf } from "../presentation/battle/babylon/boardGround";
 import { HexGround } from "../rules/battle/hexGround";
 import { HEX_SIZE } from "../rules/battle/hexLattice";
 import { HexSpace } from "../rules/battle/hexSpace";

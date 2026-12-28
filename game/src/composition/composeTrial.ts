@@ -9,7 +9,12 @@ import type { HellLight } from "../presentation/battle/babylon/atmosphere/hellAt
 import { HELL_DAY, HELL_DUSK, HellAtmosphere } from "../presentation/battle/babylon/atmosphere/hellAtmosphere";
 import { drawnForTheViewer } from "../presentation/battle/babylon/drawnFighters";
 import { litForTheViewer } from "../presentation/battle/babylon/fighterLight";
-import type { TilesOf } from "../presentation/battle/babylon/pixel/pixelStage";
+import type { TilesOf } from "../presentation/battle/babylon/boardGround";
+import { HELL_BEYOND } from "../presentation/battle/babylon/pixel/pixelBeyond";
+import { PixelFires } from "../presentation/battle/babylon/pixel/pixelFires";
+import { pixelSlab } from "../presentation/battle/babylon/pixel/pixelGround";
+import { sunFor } from "../presentation/battle/babylon/pixel/pixelLight";
+import type { PixelSetting } from "../presentation/battle/babylon/pixel/pixelSetting";
 import { slabGround } from "../presentation/battle/babylon/slabGround";
 import type { BoardLook } from "../presentation/battle/boardLook";
 import type { OpeningSight } from "../presentation/battle/boardSight";
@@ -22,7 +27,7 @@ import { grimScenery } from "../presentation/battle/grimScenery";
 import { injured } from "../presentation/battle/injuredFigure";
 import type { TrialFigures } from "../presentation/battle/trialFigure";
 import { gridOf } from "./battlefieldProviders";
-import type { BoardDrawing, LookSources, Setting3D } from "./boardLooks";
+import type { LookChoices, LookSources, Setting3D } from "./boardLooks";
 import { boardLooks } from "./boardLooks";
 import type { ComposedTactics } from "./composeTactics";
 import { composeTactics } from "./composeTactics";
@@ -84,9 +89,17 @@ export function composeTrial({ fightersASide, place, movement = "hexes", ...host
 }
 
 /** The smooth 3D look's board, cut out along its cells and adrift in hell, as the pixel looks show theirs, its fighters lit so that the player sees them. */
-const adriftInHell = (light: HellLight, tilesOf: TilesOf = gridOf, fighterLight = litForTheViewer): Setting3D => ({ ground: slabGround(tilesOf), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true, light }), fighterLight });
+const adriftInHell = (light: HellLight, tilesOf: TilesOf, fighterLight = litForTheViewer): Setting3D => ({ ground: slabGround(tilesOf), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true, light }), fighterLight });
 /** The same in squares, for fighters that an AI drew. */
-const drawnInHell = (light: HellLight, tilesOf?: TilesOf): Setting3D => adriftInHell({ ...light, grade: { ...light.grade, squares: DRAWN_SQUARES } }, tilesOf, drawnForTheViewer);
+const drawnInHell = (light: HellLight, tilesOf: TilesOf): Setting3D => adriftInHell({ ...light, grade: { ...light.grade, squares: DRAWN_SQUARES } }, tilesOf, drawnForTheViewer);
+/** And the board of the pixel looks, in the smoke of the same hell. */
+const pixelsInHell = (tilesOf: TilesOf): PixelSetting => ({ beyond: HELL_BEYOND, sunFor, ground: pixelSlab(tilesOf), fires: (scene, materials) => new PixelFires(scene, materials) });
+
+/** How a page has boards drawn, in every look, where not as the game's battles do. */
+export interface BoardDrawing extends Pick<LookChoices, "lens"> {
+  /** The cells that the ground is cut along: those a battle is fought on, unless told otherwise. */
+  readonly tilesOf?: TilesOf | undefined;
+}
 
 /** What each of the game's looks draws the figures on trial as, by its id. */
 const FIGURES_IN: ReadonlyMap<string, TrialFigures> = new Map(GAME_LOOKS.map(({ id, figures }) => [id, TRIAL_FIGURES[figures]]));
@@ -104,8 +117,8 @@ export function trialLooks(sources: LookSources, opening: OpeningSight, how: Boa
 }
 
 /** The hex battle's looks, each drawing the figures on trial as made for it. In ordinary 3D the scenery is the one made grim, as the figures are. */
-function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper, how: BoardDrawing): readonly BoardLook[] {
-  return boardLooks(sources, { setting: adriftInHell(light, how.tilesOf), drawnSetting: drawnInHell(light, how.tilesOf), sights, ...how, smoothModels: grimScenery })
+function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper, { lens, tilesOf = gridOf }: BoardDrawing): readonly BoardLook[] {
+  return boardLooks(sources, { setting: adriftInHell(light, tilesOf), pixelSetting: pixelsInHell(tilesOf), drawnSetting: drawnInHell(light, tilesOf), sights, lens, smoothModels: grimScenery })
     .map((look) => drawing(look, FIGURES_IN.get(look.id) ?? TRIAL_FIGURES.pixel));
 }
 

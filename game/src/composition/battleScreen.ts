@@ -8,8 +8,7 @@ import { TacticsScreen } from "../presentation/battle/tactics/tacticsScreen";
 import { OptionsTray } from "../presentation/options/optionsTray";
 import type { SplashListener } from "../presentation/sound/splashSounds";
 import { browserSplash } from "./browserSplash";
-import type { BoardDrawing } from "./boardLooks";
-import type { TrialMood } from "./composeTrial";
+import type { BoardDrawing, TrialMood } from "./composeTrial";
 import { trialLooks } from "./composeTrial";
 import { dressBattle } from "./uiKits";
 

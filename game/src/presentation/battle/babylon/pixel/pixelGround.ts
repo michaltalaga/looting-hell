@@ -8,6 +8,7 @@ import type { GridSpace } from "../../../../domain/battle/ports/gridSpace";
 import { levelOf } from "../../../../domain/battle/storeys";
 import type { PropDefinition } from "../../../../domain/model/battlefield";
 import type { CellLattice, LatticeCell } from "../cellLattice";
+import type { TilesOf } from "../boardGround";
 import { coverOf, COVERS, PAST_DARK, SLAB_DEPTH, slabLattice, underOf } from "../groundCover";
 import { FLOOR_COVER, floorsDrawnFor, floorUnder } from "../houseFloors";
 import { boardLiquids, streamsOver } from "../liquid/boardLiquids";
@@ -17,6 +18,7 @@ import { housesOn } from "../../standingHouses";
 import type { StoreysInView } from "../../storeysInView";
 import { LIT, PixelCells, RIM_FROM, WATCHED, WATCHED_FROM } from "./pixelCells";
 import type { PixelMaterials } from "./pixelMaterials";
+import type { PixelBoardGround, PixelSetting } from "./pixelSetting";
 import { TEXELS_PER_METRE } from "./pixelMaterials";
 import { alphaOf, KIND, LIGHT_GLSL, OKLAB_GLSL, SHINES_BELOW, SOLID_VERTEX, tonesGlsl } from "./pixelShaders";
 import { TEXELS_GLSL } from "./pixelTexels";
@@ -176,10 +178,14 @@ void main() {
   gl_FragColor = vec4(fromLab(underNight(lab, 0.0)), ${alphaOf(KIND.cliff)});
 }`;
 
+/** Ground cut along the cells a battle is fought on, or, where it shows none of its own, along these. */
+export const pixelSlab = (tilesOf: TilesOf): PixelSetting["ground"] => (scene, materials) => new PixelGround(scene, materials, tilesOf);
+
 /** The board as a slab of ground cut along its cells, drawn in one go, its cells lit one by one. */
-export class PixelGround {
+export class PixelGround implements PixelBoardGround {
   private readonly scene: Scene;
   private readonly materials: PixelMaterials;
+  private readonly tilesOf: TilesOf;
   private readonly top: ShaderMaterial;
   private readonly wet: ShaderMaterial;
   private readonly onFloors: ShaderMaterial;
@@ -192,9 +198,10 @@ export class PixelGround {
   private storeys: StoreysInView | null = null;
   private side: Mesh | null = null;
 
-  constructor(scene: Scene, materials: PixelMaterials) {
+  constructor(scene: Scene, materials: PixelMaterials, tilesOf: TilesOf) {
     this.scene = scene;
     this.materials = materials;
+    this.tilesOf = tilesOf;
     this.liquids = new LiquidView(scene, (kind) => materials.liquid(kind));
     this.top = materials.keep("cells", { vertexSource: FLOORED_VERTEX, fragmentSource: CELL_FRAGMENT }, { attributes: ["cell", "floorLie", "floorHalves", "holeLie", "holeHalves"], uniforms: ["lit", "lines", "watchedLight"], samplers: ["covers"] });
     this.top.setTexture("covers", materials.covers());
@@ -212,7 +219,7 @@ export class PixelGround {
 
   show(board: Board, space: GridSpace, props: readonly PropDefinition[]): void {
     this.dispose();
-    const lattice = slabLattice(space, streamsOver(board.pieces, props));
+    const lattice = slabLattice(space.isSeamless ? this.tilesOf(board) : space, streamsOver(board.pieces, props));
     const liquids = boardLiquids(board.pieces, props, lattice);
     const wetted = new Map([...liquids.values()].flatMap((sheet) => [...sheet.wetted]));
     this.side = this.cliff(lattice, board);
@@ -225,7 +232,6 @@ export class PixelGround {
     if (wetted.size > 0) this.cells.push(new PixelCells("wet cells", this.scene, this.wet, [...wetted.keys()], lattice.corners, { coverAt: (cell) => ((wetted.get(cell) as number) < WADED ? 1 : 0) }, OVER_LIQUID));
   }
 
-  /** Shows the storey in view. Says whether there are other meshes for it than before. */
   follow(space: GridSpace, storeys: StoreysInView): boolean {
     if (storeys === this.storeys) return false;
     this.storeys = storeys;
@@ -236,7 +242,6 @@ export class PixelGround {
     return true;
   }
 
-  /** Lights these cells, and puts out the rest; shows the grid's lines, or not. */
   light(highlights: TacticalHighlights): void {
     for (const material of this.shining) material.setFloat("lines", highlights.hasLines ? 1 : 0);
     for (const cells of [...this.cells, ...(this.raised ? [this.raised] : [])]) cells.light(highlights);

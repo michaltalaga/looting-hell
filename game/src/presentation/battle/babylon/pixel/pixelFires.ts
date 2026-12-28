@@ -9,6 +9,7 @@ import { hueOf } from "./oklab";
 import type { PixelCamera } from "./pixelCamera";
 import type { PixelLamp } from "./pixelLight";
 import type { PixelMaterials } from "./pixelMaterials";
+import type { PixelBoardFires } from "./pixelSetting";
 import { alphaOf, INKED_VERTEX, KIND, NOISE_GLSL, OKLAB_GLSL } from "./pixelShaders";
 
 /** A fire narrower than this, in metres, such as a lantern's, would be a speck: only its light is drawn. */
@@ -52,7 +53,7 @@ export interface PixelGlow extends Pick<GlowingPiece, "colour" | "light" | "fire
 }
 
 /** The fires on the board: flames that always face the viewer, and the lamps that light what is near them. */
-export class PixelFires {
+export class PixelFires implements PixelBoardFires {
   private readonly batch: InstanceBatch;
   private fires: readonly (BoardFire & { readonly hue: number })[] = [];
   private shining: readonly PixelLamp[] = [];
