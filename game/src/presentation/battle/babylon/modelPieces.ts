@@ -1,14 +1,8 @@
 import type { Mesh, TransformNode } from "@babylonjs/core";
 import { VertexBuffer } from "@babylonjs/core";
+import type { ModelPiece } from "../../engine/drawnPart";
 import { Matrix, spotIn } from "../../space/matrix";
 import { Vector3 } from "../../space/vector3";
-
-/** A mesh of a model as made: its name, its place in the model, and its corners there. */
-export interface ModelPiece {
-  readonly name: string;
-  readonly local: Matrix;
-  readonly corners: readonly Vector3[];
-}
 
 /** A mesh's name as the model gave it: glTF splits a mesh of several materials into primitives. */
 export function partName(mesh: { readonly name: string }): string {

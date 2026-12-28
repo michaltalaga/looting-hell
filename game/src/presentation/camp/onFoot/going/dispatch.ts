@@ -1,4 +1,4 @@
-import type { Steps } from "../../../battle/babylon/bitByBit";
+import type { Steps } from "../../../figures/bitByBit";
 import type { Clock } from "./clock";
 import type { Departures, SentOff } from "./departures";
 import type { Errands } from "./errands";

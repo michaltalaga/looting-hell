@@ -1,9 +1,9 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
-import { gateGround } from "../../../src/presentation/gate/gateGround";
-import { turnOf } from "../../../src/presentation/camp/babylon/campModels";
 import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
+import { turnOf } from "../../../src/presentation/camp/road/thing";
+import { gateGround } from "../../../src/presentation/gate/gateGround";
 import { sceneOfModels } from "../support/sceneOfModels";
 
 /** How near its end the hill's end is, in metres. */

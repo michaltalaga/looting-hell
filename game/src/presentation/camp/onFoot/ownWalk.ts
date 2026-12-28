@@ -1,5 +1,5 @@
-import type { Gait } from "../../battle/babylon/footwork";
 import { fractionOf } from "../../battle/fraction";
+import type { Gait } from "../../figures/footwork";
 
 /** How many times as many steps as others somebody takes in the same time, at the fewest and at the most. */
 const QUICKER = { from: 0.92, to: 1.16 } as const;

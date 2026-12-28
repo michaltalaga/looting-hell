@@ -1,8 +1,8 @@
 import { describe, expect, it, onTestFinished } from "vitest";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
-import { heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
+import { heldModelOf } from "../../../src/presentation/battle/babylon/heldMeshes";
 import type { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
-import type { CampPose } from "../../../src/presentation/camp/babylon/band/campPose";
+import type { CampPose } from "../../../src/presentation/camp/people/campPose";
 import { spotIn } from "../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../src/presentation/space/vector3";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";

@@ -3,9 +3,9 @@ import { Quaternion } from "@babylonjs/core";
 import { showing } from "../../src/presentation/battle/babylon/bakedRows.ts";
 import { engineMatrix } from "../../src/presentation/battle/babylon/engineSpace.ts";
 import { piecesOf } from "../../src/presentation/battle/babylon/modelPieces.ts";
-import { stringOf } from "../../src/presentation/battle/babylon/shots/bentLimbs.ts";
-import type { Pulled } from "../../src/presentation/battle/babylon/shots/bowstring.ts";
-import { PUT_AWAY } from "../../src/presentation/battle/babylon/shots/bowstring.ts";
+import { bendLimbs } from "../../src/presentation/battle/babylon/shots/bentLimbs.ts";
+import type { Pulled } from "../../src/presentation/figures/bow/bowstring.ts";
+import { Bowstring, PUT_AWAY } from "../../src/presentation/figures/bow/bowstring.ts";
 import { Matrix, spotIn } from "../../src/presentation/space/matrix.ts";
 
 /**
@@ -14,7 +14,8 @@ import { Matrix, spotIn } from "../../src/presentation/space/matrix.ts";
  */
 export function loadingOf(weapon: TransformNode, loaded: TransformNode): () => void {
   const pieces = piecesOf(weapon);
-  const string = stringOf(pieces);
+  const string = Bowstring.of(pieces);
+  bendLimbs(string, pieces);
   // A part of several colours is a mesh for each, under a node that holds the part's place.
   const underNode = pieces.map(({ mesh }) => Matrix.of(weapon.computeWorldMatrix(true)).multiply(Matrix.Invert(mesh.parent?.computeWorldMatrix(true) ?? Matrix.Identity())));
   const meshes = loaded.getChildMeshes(false);

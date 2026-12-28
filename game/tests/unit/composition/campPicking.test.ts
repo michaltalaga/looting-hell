@@ -2,7 +2,6 @@
 import { describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { homeForWarband } from "../../../src/domain/model/home";
-import { pointAt } from "../../../src/presentation/camp/babylon/campModels";
 import { Overlay } from "../../../src/presentation/camp/babylon/overlay";
 import { RoadCamera } from "../../../src/presentation/camp/babylon/roadCamera";
 import type { PersonsPlace } from "../../../src/presentation/camp/babylon/stage/people";
@@ -17,6 +16,7 @@ import { layCemetery } from "../../../src/presentation/camp/road/cemetery";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import type { RoadPlan } from "../../../src/presentation/camp/road/roadPlan";
 import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
+import { pointAt } from "../../../src/presentation/camp/road/thing";
 import { Whereabouts } from "../../../src/presentation/camp/road/whereabouts";
 import type { Vector3 } from "../../../src/presentation/space/vector3";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";

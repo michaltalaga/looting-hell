@@ -9,10 +9,11 @@ import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { distanceTo, roomWithin } from "../../../src/domain/battle/footprint";
 import type { Point } from "../../../src/domain/battle/point";
 import { slopeOver, STOREY } from "../../../src/domain/battle/storeys";
-import { bodyPointsOf } from "../../../src/presentation/battle/babylon/bodyPoints";
-import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
+import { BabylonFigures } from "../../../src/presentation/battle/babylon/babylonFigures";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
+import { FighterCrowd } from "../../../src/presentation/battle/crowd/fighterCrowd";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
+import { bodyPointsOf } from "../../../src/presentation/figures/bodyPoints";
 import { Matrix } from "../../../src/presentation/space/matrix";
 import { shownFighter } from "../support/battleShown";
 import { DRESSED_FIGHTERS } from "../support/dressedFighters";
@@ -42,7 +43,7 @@ let crowd: FighterCrowd;
 beforeAll(() => {
   engine = new NullEngine();
   scene = new Scene(engine);
-  crowd = new FighterCrowd(scene, new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url))))));
+  crowd = new FighterCrowd(new BabylonFigures(scene, new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))))));
 });
 
 afterAll(() => {

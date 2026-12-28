@@ -1,63 +1,32 @@
-import type { AssetContainer, BakedVertexAnimationManager, Mesh, Node, Scene, Skeleton } from "@babylonjs/core";
+import type { AssetContainer, BakedVertexAnimationManager, Mesh, Node, Scene } from "@babylonjs/core";
 import { AnimationGroup, Color3, Matrix, PBRMaterial, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
+import type { Steps } from "../../figures/bitByBit";
+import type { Body, ClipRows } from "../../figures/body";
+import { BAKE_FPS, UNTINTED } from "../../figures/body";
+import type { Recording } from "../../figures/bodyRows";
+import { BodyRows } from "../../figures/bodyRows";
+import { PUT_AWAY } from "../../figures/bow/bowstring";
 import { Matrix as Place } from "../../space/matrix";
 import { Grip } from "./arms/grip";
 import { inLargerHand } from "./arms/largeHands";
-import { BAKE_FPS, rowsPlayer } from "./bakedRows";
-import type { Steps } from "./bitByBit";
-import { BodyRows } from "./bodyRows";
+import { BakedPart } from "./bakedPart";
+import { rewriteRow, rowsPlayer } from "./bakedRows";
 import { fittingOf } from "./fitting";
+import { InstanceBatches } from "./instanceBatches";
 import { partName } from "./modelPieces";
+import { notesOn } from "./notes";
 import { placeAnew } from "./placeAnew";
-import { PUT_AWAY } from "./shots/bowstring";
 
 /** The shader divides by how many rows a clip has after its first, so a pose held still has its one row twice. */
 const FEWEST_ROWS = 2;
 /** Frames per second of glTF animations in Babylon. */
 const GLTF_FPS = 60;
-/** Meshes whose colour never changes from fighter to fighter. */
-export const UNTINTED = new Set(["eyes"]);
 /** A part's simple copy is named after it with this in front. */
-export const FAR_PREFIX = "far-";
-
-/** Where a clip's frames are in the animation texture: its first and last row, and how many it plays a second. */
-export interface ClipRows {
-  readonly start: number;
-  readonly end: number;
-  readonly rate: number;
-}
-
-/** One mesh shared by many fighters, each a thin instance with its own data. */
-export interface SharedMesh {
-  readonly mesh: Mesh;
-  /** Where the mesh sits in its model; it keeps glTF's mirror, which instances can't carry. */
-  readonly world: Place;
-  readonly worldInverse: Place;
-}
-
-export interface BodyPart extends SharedMesh {
-  readonly name: string;
-  readonly manager: BakedVertexAnimationManager;
-  /** Its simple copy, with far fewer triangles, for fighters too far off to show the difference; null where the model has none. */
-  readonly far: BodyPart | null;
-}
+const FAR_PREFIX = "far-";
 
 /** A body's model with every clip baked into a texture per mesh: the graphics card plays it back. */
-export interface BakedBody {
-  readonly url: string;
-  /** Its parts as drawn near the camera, each with its simple copy. */
-  readonly parts: readonly BodyPart[];
-  readonly clips: ReadonlyMap<string, ClipRows>;
-  /** Each socket bone's place in the model, row by row. */
-  readonly sockets: ReadonlyMap<string, Float32Array>;
-  /** Where each joint is in the model, row by row: three numbers a row. */
-  readonly joints: readonly Float32Array[];
-  /** How high its highest mesh reaches as modelled, standing, in metres. */
-  readonly height: number;
-  /** The skeleton the parts were baked from, for what is drawn at its bones. */
-  readonly skeleton: Skeleton;
-  /** Everything recorded of a row at once, to be read, and written into the spare ones. */
-  readonly rows: BodyRows;
+export interface BakedBody extends Body {
+  readonly parts: readonly BakedPart[];
 }
 
 /** Clips of another model with the same bones, for a body that lacks them. What they don't move stays as the body's own clip `after` starts, such as fingers closed round what it holds, and what it holds in them. */
@@ -77,11 +46,8 @@ export interface BakeOptions {
   readonly spare?: number;
   /** Records only how each clip begins, for a body that never moves, such as one that has its picture taken: a small part of the work. */
   readonly still?: boolean;
-}
-
-export function sharedMesh(mesh: Mesh): SharedMesh {
-  const world = Place.of(mesh.computeWorldMatrix(true).clone());
-  return { mesh, world, worldInverse: Place.Invert(world) };
+  /** What draws its parts; alone where nobody sees them. */
+  readonly batches?: InstanceBatches;
 }
 
 /**
@@ -89,7 +55,7 @@ export function sharedMesh(mesh: Mesh): SharedMesh {
  * socket's place, lying down with all of it where it lies, its arms held clear of the body, and all raised wherever it would be in the ground. Meshes that sit alike in the model share one
  * recording and one texture. It may be left for later after every row: the body isn't seen before it is done.
  */
-export function* bakeBody(url: string, container: AssetContainer, scene: Scene, wanted: ReadonlySet<string>, { lent = null, rates = new Map(), leftOut = new Set(), spare = 0, still = false }: BakeOptions = {}): Steps<BakedBody> {
+export function* bakeBody(url: string, container: AssetContainer, scene: Scene, wanted: ReadonlySet<string>, { lent = null, rates = new Map(), leftOut = new Set(), spare = 0, still = false, batches = new InstanceBatches() }: BakeOptions = {}): Steps<BakedBody> {
   const copy = container.instantiateModelsToScene((name) => `baked ${name}`, true, { doNotInstantiate: true });
   const root = copy.rootNodes[0] as TransformNode;
   const skeleton = copy.skeletons[0];
@@ -171,25 +137,31 @@ export function* bakeBody(url: string, container: AssetContainer, scene: Scene, 
   }
   for (const group of [...copy.animationGroups, ...borrowed]) group.dispose();
   const managers = new Map(sources.map((source) => [source, rowsPlayer(boneData.get(source) as Float32Array, rowCount, scene)]));
-  const every = meshes.map((mesh, index): BodyPart => {
+  const every = meshes.map((mesh, index) => {
     const source = sourceOf[index] as number;
-    const manager = managers.get(source) as BakedVertexAnimationManager;
-    mesh.bakedVertexAnimationManager = manager;
-    mesh.alwaysSelectAsActiveMesh = true;
+    mesh.bakedVertexAnimationManager = managers.get(source) as BakedVertexAnimationManager;
     mesh.receiveShadows = true;
-    mesh.isPickable = false;
-    const name = partName(mesh);
     // Each fighter's colour multiplies the material's, so tinted meshes start from white; a simple copy shares its part's material.
-    if (!UNTINTED.has(nearName(name))) whiten(mesh);
-    return { ...sharedMesh(mesh), name, manager, far: null };
+    if (!UNTINTED.has(nearName(partName(mesh)))) whiten(mesh);
+    return new BakedPart(mesh, batches, sources.indexOf(source));
   });
   const byName = new Map(every.map((part) => [part.name, part]));
-  const parts = every.filter((part) => !part.name.startsWith(FAR_PREFIX)).map((part) => ({ ...part, far: byName.get(FAR_PREFIX + part.name) ?? null }));
-  const recordings = sources.map((source) => ({ data: boneData.get(source) as Float32Array, texture: managers.get(source)?.texture ?? null, meshInverse: Place.Invert((meshes[source] as Mesh).getWorldMatrix()) }));
+  const parts = every.filter((part) => !part.name.startsWith(FAR_PREFIX));
+  for (const part of parts) part.far = byName.get(FAR_PREFIX + part.name) ?? null;
+  const recordings = sources.map((source): Recording => {
+    const data = boneData.get(source) as Float32Array;
+    const texture = managers.get(source)?.texture ?? null;
+    return { data, meshInverse: Place.Invert((meshes[source] as Mesh).getWorldMatrix()), written: (row) => rewriteRow(texture, data, row, floatsPerRow) };
+  });
   // Matrices are kept by each bone's own number, which isn't always its place in the list.
   const bones = skeleton.bones.toSorted((one, other) => one.getIndex() - other.getIndex());
   const rows = new BodyRows({ recordings, sockets, joints, bones: bones.map(({ name }) => clipName(name)), parents: bones.map((bone) => bone.getParent()?.getIndex() ?? -1), spareFrom, count: rowCount });
-  return { url, parts, clips, sockets, joints, height, skeleton, rows };
+  const jointNames = skeleton.bones.flatMap((bone) => (bone.getTransformNode() ? [clipName(bone.name)] : []));
+  const notes = new Map(skeleton.bones.flatMap((bone) => {
+    const said = notesOn(bone.getTransformNode());
+    return said === undefined ? [] : [[clipName(bone.name), said] as const];
+  }));
+  return { url, parts, clips, sockets, joints, jointNames, height, rows, notes };
 }
 
 /** What of the body is at a joint: the hand itself, where what hangs there is put away. */
@@ -221,7 +193,7 @@ function borrowedClips(groups: readonly AnimationGroup[], nodes: readonly Transf
 }
 
 /** A clip's name, or a bone's, without the prefix its copy was given. */
-export function clipName(copied: string): string {
+function clipName(copied: string): string {
   return copied.replace(/^baked /, "");
 }
 

@@ -1,4 +1,5 @@
 import type { Scene } from "@babylonjs/core";
+import { BabylonFigures } from "../../battle/babylon/babylonFigures";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { CampListener } from "../campMoments";
 import type { CampSceneModel, CampTarget, SceneBuilding } from "../campScene";
@@ -9,6 +10,7 @@ import { broughtHome } from "../onFoot/home/broughtHome";
 import { WalkHome } from "../onFoot/home/walkHome";
 import { theStream } from "../onFoot/inTheWay";
 import { Rounds } from "../onFoot/rounds";
+import { CampBand } from "../people/campBand";
 import { arrangeBand } from "../road/arrangeBand";
 import { arrangeOthers, arrangeVillagers } from "../road/arrangeVillagers";
 import type { CampLook } from "../road/campLook";
@@ -20,9 +22,9 @@ import type { TallThing } from "../road/headroom";
 import { headroomOver } from "../road/headroom";
 import type { RoadPlan } from "../road/roadPlan";
 import type { Whereabouts } from "../road/whereabouts";
-import { CampBand } from "./campBand";
 import type { CampDrawing, CampDrawingMaker, Ringed } from "./campDrawing";
-import { CampModels, pointAt } from "./campModels";
+import { campPlaceOf } from "./campDrawing";
+import { CampModels } from "./campModels";
 import type { Curtained } from "./curtain";
 import { MissionSheets } from "./missionSheets";
 import { Onlooker } from "./onlooker";
@@ -82,7 +84,6 @@ export class CampStage implements Curtained {
   readonly sheets: MissionSheets | null;
   /** What the pointer meets here. */
   readonly outlines: Outlines;
-  private readonly scene: Scene;
   private readonly drawing: CampDrawing;
   private readonly look: CampLook;
   private readonly whereabouts: Whereabouts;
@@ -96,6 +97,7 @@ export class CampStage implements Curtained {
   private readonly cemetery: Cemetery;
   private readonly dug: OpenGraves;
   private readonly figures: CampFigures;
+  private readonly drawn: BabylonFigures;
   private readonly helpers: HelpersThere;
   private readonly goings: Goings;
   private readonly homecoming: BroughtHome["homecoming"];
@@ -115,14 +117,13 @@ export class CampStage implements Curtained {
   private tall: readonly TallThing[] = [];
 
   constructor(scene: Scene, plan: RoadPlan, look: CampLook, library: ModelLibrary, drawn: CampDrawingMaker, whereabouts: Whereabouts, { changed, rested, hear, clear, still }: StageListener) {
-    this.scene = scene;
     this.plan = plan;
     this.look = look;
     this.whereabouts = whereabouts;
     this.hear = hear;
     this.still = still;
     this.camera = new RoadCamera(plan, whereabouts, (at) => headroomOver(this.tall, at));
-    this.drawing = this.drawingBy(drawn);
+    this.drawing = drawn(scene, campPlaceOf(plan, look.gathering.lamp, () => this.camera.eye));
     const restood = () => {
       this.stale = true;
       changed();
@@ -130,7 +131,8 @@ export class CampStage implements Curtained {
     const models = this.models = new CampModels(scene, library, this.drawing, restood, (at) => groundBy(plan, at));
     this.sites = this.sitesFor(rested);
     this.onlooker = new Onlooker(this.camera, this.sites, whereabouts, clear);
-    this.band = new CampBand(scene, library, this.drawing, borneAs(look.markers));
+    this.drawn = new BabylonFigures(scene, library, this.drawing.fighters, this.drawing.footSpot);
+    this.band = new CampBand(this.drawn, borneAs(look.markers));
     this.figures = new CampFigures(look);
     this.helpers = new HelpersThere(look, this.figures);
     this.paths = this.pathsHere();
@@ -273,7 +275,7 @@ export class CampStage implements Curtained {
   }
 
   draw(): void {
-    this.drawing.draw(this.band);
+    this.drawing.draw({ poses: this.band.poses, meshes: this.drawn.meshes });
   }
 
   /** Measures one more of the things there. Those on their way go round whatever has come to stand there, such as a building that goes up. */
@@ -318,16 +320,6 @@ export class CampStage implements Curtained {
   private strike(strike: Strike, isDusty = true): void {
     if (isDusty) this.drawing.strike(strike.at, strike.wide);
     this.hear({ type: "pieceStrikes", way: strike.way, direction: strike.direction });
-  }
-
-  private drawingBy(drawn: CampDrawingMaker): CampDrawing {
-    const { plan, look: { gathering: { lamp } } } = this;
-    return drawn(this.scene, {
-      plan,
-      lamp: pointAt(lamp, plan.heightAt(lamp) + lamp.high),
-      throat: pointAt(plan.throat, plan.heightAt(plan.throat)),
-      viewer: () => this.camera.eye,
-    });
   }
 
   private sitesFor(rested: () => void): BuildingSites {

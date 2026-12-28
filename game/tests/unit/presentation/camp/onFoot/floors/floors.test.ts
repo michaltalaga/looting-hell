@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { atOnce } from "../../../../../../src/presentation/battle/babylon/bitByBit";
 import { roundRoom } from "../../../../../../src/presentation/battle/room/room";
 import { areOnOneFloor, floorOf } from "../../../../../../src/presentation/camp/onFoot/floors/floors";
 import { beforeLadder, LADDER_MOVES, upOn } from "../../../../../../src/presentation/camp/onFoot/ladders";
 import { standing } from "../../../../../../src/presentation/camp/onFoot/walking";
 import { besideOf } from "../../../../../../src/presentation/camp/road/ground";
 import { POSES } from "../../../../../../src/presentation/camp/road/poses";
+import { atOnce } from "../../../../../../src/presentation/figures/bitByBit";
 
 const LADDER = { x: 4, z: -3, turn: 30, rungs: 14, scale: 1 };
 const UP_THERE = besideOf(LADDER, { x: 0.4, out: 3.2, turn: 60 });

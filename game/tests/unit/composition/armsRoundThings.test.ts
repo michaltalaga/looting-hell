@@ -3,16 +3,18 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
-import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
-import { bodyPointsOf } from "../../../src/presentation/battle/babylon/bodyPoints";
-import { CrowdModels } from "../../../src/presentation/battle/babylon/crowdModels";
-import { ARMS_FULL, PLAYED, RATES } from "../../../src/presentation/battle/babylon/fighterClips";
-import type { InHand } from "../../../src/presentation/battle/babylon/heldModels";
+import { BabylonFigures } from "../../../src/presentation/battle/babylon/babylonFigures";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
-import { boxOf, inThrees } from "../../../src/presentation/battle/babylon/onBody/corners";
-import { ARMS } from "../../../src/presentation/battle/babylon/onBody/standing";
+import { CrowdModels } from "../../../src/presentation/battle/crowd/crowdModels";
+import { PLAYED, RATES } from "../../../src/presentation/battle/crowd/fighterClips";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
 import { hugging } from "../../../src/presentation/battle/fighterFigure";
+import type { Body } from "../../../src/presentation/figures/body";
+import { bodyPointsOf } from "../../../src/presentation/figures/bodyPoints";
+import { ARMS_FULL } from "../../../src/presentation/figures/clips";
+import type { InHand } from "../../../src/presentation/figures/heldModels";
+import { boxOf, inThrees } from "../../../src/presentation/figures/onBody/corners";
+import { ARMS } from "../../../src/presentation/figures/onBody/standing";
 import { Matrix, spotIn, wayIn } from "../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../src/presentation/space/vector3";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
@@ -40,7 +42,7 @@ beforeAll(() => {
   engine = new NullEngine();
   scene = new Scene(engine);
   const library = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
-  models = new CrowdModels(scene, library, { body: () => {}, held: () => {} }, { played: PLAYED, rates: RATES });
+  models = new CrowdModels(new BabylonFigures(scene, library), { played: PLAYED, rates: RATES });
 });
 afterAll(() => {
   scene.dispose();
@@ -48,8 +50,8 @@ afterAll(() => {
 });
 
 const cornersOf = ({ model, placed }: InHand) => model.corners.map((corner) => spotIn(corner, placed));
-const fleshOf = (body: BakedBody, { show }: FighterFigure, row: number) => inThrees(bodyPointsOf(body, show, ARMS).as(body.rows.read(row)));
-const socketOf = (body: BakedBody, name: string, row: number) => Matrix.FromArray(body.sockets.get(name)!, row * 16).getTranslation();
+const fleshOf = (body: Body, { show }: FighterFigure, row: number) => inThrees(bodyPointsOf(body, show, ARMS).as(body.rows.read(row)));
+const socketOf = (body: Body, name: string, row: number) => Matrix.FromArray(body.sockets.get(name)!, row * 16).getTranslation();
 
 /** How far ahead a thing's front is at each height, as made: straight from its foot to its top, so that one leaning back is one too. */
 function frontOf(corners: readonly Vector3[]): (y: number) => number {
@@ -70,7 +72,7 @@ function gapTo({ model, placed }: InHand, spots: readonly Vector3[]): number {
 }
 
 /** Every so many rows of everything somebody does with their arms full. */
-function* rowsOf(body: BakedBody): Iterable<{ readonly clip: string; readonly row: number }> {
+function* rowsOf(body: Body): Iterable<{ readonly clip: string; readonly row: number }> {
   for (const clip of Object.values(ARMS_FULL)) {
     const { start, end } = body.clips.get(clip)!;
     for (let row = start; row <= end; row += EVERY) yield { clip, row };

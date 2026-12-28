@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { idOf } from "../../../admin/editor/json.ts";
 import type { JsonObject } from "../../../admin/editor/json.ts";
+import { idOf } from "../../../admin/editor/json.ts";
 import { lootingHellContent } from "../../../admin/lootingHell/content.ts";
 import { drawnDesign } from "../../../admin/lootingHell/fighters/drawn/drawnDesign.ts";
-import { figureScene, modelScene } from "../../../admin/lootingHell/looks/scenes.ts";
 import type { Describe } from "../../../admin/lootingHell/looks/scenes.ts";
+import { figureScene, modelScene } from "../../../admin/lootingHell/looks/scenes.ts";
 import { MODELS } from "../../../admin/lootingHell/models.ts";
 import { figuresIn } from "../../../admin/lootingHell/wardrobe/figures.ts";
-import { FALLS } from "../../../src/presentation/battle/babylon/falls.ts";
+import { FALLS } from "../../../src/presentation/battle/crowd/falls.ts";
 import { standardRuleset } from "../../../src/rules/standard/standardRuleset.ts";
-import { FilesView, clipsOf, gamePixels, gameRecords } from "./gameFiles.ts";
+import { clipsOf, FilesView, gamePixels, gameRecords } from "./gameFiles.ts";
 
 /** What everything that fights can do, whatever body it has. */
 const EVERYONES = ["idle", "walk", "run", "attack", "hit", "death"];

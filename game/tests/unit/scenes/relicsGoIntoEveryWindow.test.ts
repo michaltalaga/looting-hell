@@ -1,8 +1,8 @@
 import { describe, expect, it, onTestFinished } from "vitest";
-import { castAs } from "../../../src/presentation/camp/babylon/band/cast";
 import { groundUnderfoot } from "../../../src/presentation/camp/babylon/roadLand";
 import { RelicOnItsWay } from "../../../src/presentation/camp/onFoot/home/relicOnItsWay";
 import { settingInAt, SETTINGS, wayInto } from "../../../src/presentation/camp/onFoot/home/relicWindow";
+import { castAs } from "../../../src/presentation/camp/people/cast";
 import { bringingHome } from "../../../src/presentation/camp/road/campLook";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { buildingsAt, quietCamp, relic } from "../presentation/camp/campFixtures";

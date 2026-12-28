@@ -1,9 +1,11 @@
 import type { AbstractMesh, Mesh, Scene } from "@babylonjs/core";
-import type { FighterDress } from "../../battle/babylon/crowdModels";
+import type { FighterDress } from "../../battle/babylon/babylonFigures";
 import type { Eye } from "../../space/eye";
 import { Vector3 } from "../../space/vector3";
+import type { CampPose } from "../people/campPose";
+import type { GroundPoint } from "../road/ground";
 import type { RoadPlan } from "../road/roadPlan";
-import type { BandDrawn } from "./campBand";
+import { pointAt } from "../road/thing";
 import type { Opening } from "./groundOpenings";
 
 /** The way the sunlight goes in the camp, whatever draws it: a low sun, behind the left shoulder of a viewer who comes in. */
@@ -54,6 +56,12 @@ export interface Ringed {
   readonly colour?: string;
 }
 
+/** Everybody as they are drawn now: how each holds their body, and all that they and what they hold are drawn with. */
+export interface BandDrawn {
+  readonly poses: readonly CampPose[];
+  readonly meshes: readonly Mesh[];
+}
+
 /** What a camp's drawing is told of the place. */
 export interface CampPlace {
   readonly plan: RoadPlan;
@@ -66,6 +74,15 @@ export interface CampPlace {
   /** The eye the camp is seen through, wherever it is now. */
   readonly viewer: () => Eye;
 }
+
+/** What the drawing is told of a camp on this ground, whose lamp hangs so high over where the band is. */
+export const campPlaceOf = (plan: CampPlace["plan"], lamp: GroundPoint & { readonly high: number }, viewer: CampPlace["viewer"], daylight = 1): CampPlace => ({
+  plan,
+  lamp: pointAt(lamp, plan.heightAt(lamp) + lamp.high),
+  throat: pointAt(plan.throat, plan.heightAt(plan.throat)),
+  daylight,
+  viewer,
+});
 
 /**
  * One way of drawing the camp, such as ordinary 3D or pixel art: its ground, light, fires, air and rings. What stands

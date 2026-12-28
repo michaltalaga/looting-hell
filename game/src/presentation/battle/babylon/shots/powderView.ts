@@ -2,9 +2,9 @@ import type { Camera, Mesh, Scene, Texture } from "@babylonjs/core";
 import { Color3, Color4, Constants, MeshBuilder, StandardMaterial } from "@babylonjs/core";
 import { Matrix, wayIn } from "../../../space/matrix";
 import { Vector3 } from "../../../space/vector3";
+import type { Puff } from "../../crowd/shots/powder";
 import { smokeSpot, softSpot } from "../atmosphere/softSpots";
 import { InstanceBatch } from "../instanceBatch";
-import type { Puff } from "./powder";
 
 /** Powder smoke as hell's light leaves it: pale on top and where it is thick, dark underneath and as it thins out. */
 const SMOKE = { pale: new Color3(1, 0.92, 0.82), dark: new Color3(0.3, 0.27, 0.25) } as const;

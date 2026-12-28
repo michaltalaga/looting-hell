@@ -1,9 +1,10 @@
 import { expect, it, onTestFinished } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
-import { bodyPointsOf } from "../../../src/presentation/battle/babylon/bodyPoints";
-import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
+import { BabylonFigures } from "../../../src/presentation/battle/babylon/babylonFigures";
 import { BEARINGS, borneAs } from "../../../src/presentation/camp/onFoot/bearing";
+import { CampBand } from "../../../src/presentation/camp/people/campBand";
 import type { Marker } from "../../../src/presentation/camp/road/cemetery";
+import { bodyPointsOf } from "../../../src/presentation/figures/bodyPoints";
 import { settle } from "../presentation/camp/campFixtures";
 import { Overlaps } from "../support/overlaps";
 import { sceneOfModels } from "../support/sceneOfModels";
@@ -18,7 +19,7 @@ it.each(Object.keys(BEARINGS) as Marker[])("keeps the head clear of a %s, borne 
   const { scene, library } = sceneOfModels(onTestFinished);
   const look = campLooks().lookFor("mad-megs-mob");
   const borne = borneAs(look.markers);
-  const band = new CampBand(scene, library, { fighters: { body: () => undefined, held: () => undefined }, footSpot: null }, borne);
+  const band = new CampBand(new BabylonFigures(scene, library), borne);
   const drawn = new DrawnBand(library);
   await drawn.load([borne[marker]]);
   const { gait, sets } = BEARINGS[marker];

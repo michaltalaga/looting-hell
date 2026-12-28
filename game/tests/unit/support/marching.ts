@@ -1,5 +1,5 @@
-import type { CastMember } from "../../../src/presentation/camp/babylon/band/cast";
-import type { CampBand } from "../../../src/presentation/camp/babylon/campBand";
+import type { CampBand } from "../../../src/presentation/camp/people/campBand";
+import type { CastMember } from "../../../src/presentation/camp/people/cast";
 
 const FEET = ["ball_l", "ball_r"] as const;
 /** Whoever goes on their own feet does it so, with something in both arms or without. */

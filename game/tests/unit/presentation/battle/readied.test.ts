@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { Readied } from "../../../../src/presentation/battle/babylon/readied";
+import { Readied } from "../../../../src/presentation/figures/readied";
 
 describe("things made ready once each", () => {
   it("begins on a thing as it is first asked for, and has it from then on", async () => {

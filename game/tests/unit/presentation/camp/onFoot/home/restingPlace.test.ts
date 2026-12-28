@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { glideAlong } from "../../../../../../src/presentation/battle/babylon/footwork";
 import { roundRoom } from "../../../../../../src/presentation/battle/room/room";
 import { Goings } from "../../../../../../src/presentation/camp/onFoot/goings";
 import { Comers } from "../../../../../../src/presentation/camp/onFoot/home/comers";
@@ -12,6 +11,7 @@ import { apart } from "../../../../../../src/presentation/camp/onFoot/wayRound";
 import type { Placement } from "../../../../../../src/presentation/camp/road/arrangeBand";
 import type { Standing } from "../../../../../../src/presentation/camp/road/ground";
 import { layRoad } from "../../../../../../src/presentation/camp/road/roadPlan";
+import { glideAlong } from "../../../../../../src/presentation/figures/footwork";
 
 const LOOK = 0.1;
 const LONG = 240;

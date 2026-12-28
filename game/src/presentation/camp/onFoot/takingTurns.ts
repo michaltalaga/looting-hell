@@ -1,7 +1,7 @@
-import type { Footing, Placed } from "../../battle/babylon/footwork";
-import { FOOTINGS_A_SECOND } from "../../battle/babylon/footwork";
-import { between, reachOf, roomAt, roundRoom } from "../../battle/room/room";
 import type { Room } from "../../battle/room/room";
+import { between, reachOf, roomAt, roundRoom } from "../../battle/room/room";
+import type { Footing, Placed } from "../../figures/footwork";
+import { FOOTINGS_A_SECOND } from "../../figures/footwork";
 import type { GroundPoint } from "../road/ground";
 import { FREE } from "./rooms";
 import { apart } from "./wayRound";

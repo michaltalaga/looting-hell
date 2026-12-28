@@ -1,6 +1,6 @@
-import type { CastMember } from "../../../src/presentation/camp/babylon/band/cast";
-import type { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import { LADDER_MOVES } from "../../../src/presentation/camp/onFoot/ladders";
+import type { CampBand } from "../../../src/presentation/camp/people/campBand";
+import type { CastMember } from "../../../src/presentation/camp/people/cast";
 import type { Present } from "./overlaps";
 import { awayFrom } from "./solids";
 

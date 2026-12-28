@@ -1,6 +1,6 @@
-import type { Placed } from "../babylon/footwork";
-import { apart, distanceTo, linesApart } from "./lines";
+import type { Placed } from "../../figures/footwork";
 import type { Line, Spot } from "./lines";
+import { apart, distanceTo, linesApart } from "./lines";
 
 /** What somebody or something is made of at one height: a line, and how far round it that reaches, in metres. */
 export interface Slice extends Line {

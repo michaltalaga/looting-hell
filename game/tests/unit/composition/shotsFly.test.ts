@@ -7,8 +7,9 @@ import type { BattleFighter } from "../../../src/domain/battle/battleState";
 import type { Blow } from "../../../src/domain/battle/blow";
 import { doneStriking, followingThrough, letGoAt, swinging } from "../../../src/domain/battle/blow";
 import type { Weapon } from "../../../src/domain/battle/weapon";
-import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
-import type { Loosed } from "../../../src/presentation/battle/babylon/shots/loosed";
+import { BabylonFigures } from "../../../src/presentation/battle/babylon/babylonFigures";
+import { FighterCrowd } from "../../../src/presentation/battle/crowd/fighterCrowd";
+import type { Loosed } from "../../../src/presentation/battle/crowd/shots/loosed";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { fighterOf, USUAL_PLAYBACK } from "../support/battleFixtures";
@@ -42,7 +43,7 @@ function figureIdOf({ figure }: { readonly figure?: unknown }): string {
 const MISSILES = new Map<string, Mesh>();
 
 const { scene, library } = sceneOfModels(afterAll);
-const crowd = new FighterCrowd(scene, library);
+const crowd = new FighterCrowd(new BabylonFigures(scene, library));
 afterAll(() => crowd.dispose());
 
 /** A moment of a shot, in seconds from its start: what has just left the weapon, where arrows and bolts are to be seen, how far the weapon's limbs are bent, how far the shooter has stepped toward the target, and which of its moves they are in. */

@@ -1,13 +1,13 @@
-import type { Steps } from "../../../battle/babylon/bitByBit";
 import type { Room } from "../../../battle/room/room";
+import type { Steps } from "../../../figures/bitByBit";
 import type { GroundPoint, Standing } from "../../road/ground";
 import type { Tried } from "../clearSteps";
 import { bestOf, HARDLY, stepsTried, touchedOn, touchesOn } from "../clearSteps";
 import type { Stance } from "../performer";
 import type { GetsUp, GoesDown } from "../postures/posture";
 import { postureOf } from "../postures/postures";
-import { backwards, stepsUp } from "../walking";
 import type { Walker } from "../walking";
+import { backwards, stepsUp } from "../walking";
 import { apart } from "../wayRound";
 import type { Clock } from "./clock";
 import type { Bound, Goer } from "./goer";

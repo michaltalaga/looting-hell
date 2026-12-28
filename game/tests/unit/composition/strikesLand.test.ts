@@ -1,4 +1,4 @@
-import type { Mesh, TransformNode } from "@babylonjs/core";
+import type { TransformNode } from "@babylonjs/core";
 import { Matrix, VertexBuffer } from "@babylonjs/core";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -6,8 +6,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { COMPUTER_PAUSE } from "../../../src/application/battle/tactics/computersTurns";
 import type { BattleFighter } from "../../../src/domain/battle/battleState";
 import { doneStriking, followingThrough, swinging } from "../../../src/domain/battle/blow";
-import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
+import { BabylonFigures } from "../../../src/presentation/battle/babylon/babylonFigures";
 import type { FigureOrder } from "../../../src/presentation/battle/boardLook";
+import { FighterCrowd } from "../../../src/presentation/battle/crowd/fighterCrowd";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
 import { figureOf } from "../../../src/presentation/battle/fighterFigure";
 import type { ModelCollection, ModelUrl } from "../../../src/presentation/battle/modelCatalogue";
@@ -57,7 +58,8 @@ function nextDistance(space: HexSpace): number {
 }
 
 const { scene, library } = sceneOfModels(afterAll);
-const crowd = new FighterCrowd(scene, library);
+const figures = new BabylonFigures(scene, library);
+const crowd = new FighterCrowd(figures);
 afterAll(() => crowd.dispose());
 let modelUrl: ModelUrl;
 
@@ -137,7 +139,7 @@ describe.each(Object.entries(LOOKS))("a wounding blow in %s", (_look, draw) => {
 /** How far north anything held is drawn above the ground. */
 function furthestHeld(): number {
   let furthest = SPOT.z;
-  for (const mesh of crowd.casters as Mesh[]) {
+  for (const mesh of figures.meshes) {
     if (!mesh.name.startsWith("held")) continue;
     const places = mesh.getVerticesData(VertexBuffer.PositionKind) ?? [];
     for (let instance = 0; instance < mesh.thinInstanceCount; instance += 1) {

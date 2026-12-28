@@ -1,8 +1,8 @@
 import type { Mesh } from "@babylonjs/core";
 import { AssetContainer, CreateBox, Matrix, NullEngine, Scene, TransformNode } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { heldModelOf } from "../../../../src/presentation/battle/babylon/heldMeshes";
 import { InstanceBatch } from "../../../../src/presentation/battle/babylon/instanceBatch";
-import { heldModelOf } from "../../../../src/presentation/battle/babylon/heldModel";
 import { drawAtAll, modelAtAll } from "../../../../src/presentation/battle/babylon/manyPlaces";
 
 describe("one model standing on the board and held by somebody", () => {
@@ -25,7 +25,7 @@ describe("one model standing on the board and held by somebody", () => {
 
   it("is in each place of its own, however many there are of the other", () => {
     const [lying] = modelAtAll(model, "box", [Matrix.Translation(3, 0, 5)], () => {}).meshes as [Mesh];
-    const [held] = heldModelOf(model, () => {}).meshes.map(({ mesh }) => mesh) as [Mesh];
+    const [held] = heldModelOf(model, () => {}).pieces.map(({ mesh }) => mesh) as [Mesh];
     drawAtAll(held, [Matrix.Translation(1, 1, 1), Matrix.Translation(2, 1, 1)]);
     expect(lying.geometry).not.toBe(held.geometry);
     expect(placesOf(lying)).toEqual([[3, 0, 5]]);
@@ -43,7 +43,7 @@ describe("one model standing on the board and held by somebody", () => {
     const given = new Map<unknown, Float32Array>();
     vi.spyOn(engine, "updateDynamicVertexBuffer").mockImplementation((buffer, data) => void given.set(buffer, Float32Array.from(data as Float32Array)));
     const batchOf = (at: readonly Matrix[]) => {
-      const batch = new InstanceBatch(heldModelOf(model, () => {}).meshes[0]!.mesh, { colours: false, settings: false });
+      const batch = new InstanceBatch(heldModelOf(model, () => {}).pieces[0]!.mesh, { colours: false, settings: false });
       return () => {
         batch.begin();
         for (const place of at) batch.add(place);

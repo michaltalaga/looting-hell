@@ -1,8 +1,8 @@
-import { Color3, Mesh, VertexData } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
+import { Color3, Mesh, VertexData } from "@babylonjs/core";
+import type { Puff } from "../../crowd/shots/powder";
 import { glslColour } from "../glsl";
 import { InstanceBatch } from "../instanceBatch";
-import type { Puff } from "../shots/powder";
 import type { PixelCamera } from "./pixelCamera";
 import type { PixelMaterials } from "./pixelMaterials";
 import { alphaOf, INKED_VERTEX, KIND, NOISE_GLSL } from "./pixelShaders";

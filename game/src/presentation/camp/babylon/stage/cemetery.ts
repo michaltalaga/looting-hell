@@ -10,8 +10,8 @@ import type { GraveWork } from "../../road/graveWork";
 import { FILLED, heapOf, isCovered, isHeaped } from "../../road/graveWork";
 import type { Standing } from "../../road/ground";
 import type { RoadPlan } from "../../road/roadPlan";
+import { pointAt } from "../../road/thing";
 import type { CampModels } from "../campModels";
-import { pointAt } from "../campModels";
 import type { OpenGraves } from "../raising/openGraves";
 import { groundUnderfoot } from "../roadLand";
 

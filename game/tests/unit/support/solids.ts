@@ -1,13 +1,14 @@
 import type { AbstractMesh } from "@babylonjs/core";
 import { Matrix, Mesh, Vector3 } from "@babylonjs/core";
-import { bodyPointsOf } from "../../../src/presentation/battle/babylon/bodyPoints";
 import { engineMatrix, engineVector } from "../../../src/presentation/battle/babylon/engineSpace";
-import type { HeldModel } from "../../../src/presentation/battle/babylon/heldModel";
-import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
+import { heldModelOf } from "../../../src/presentation/battle/babylon/heldMeshes";
 import type { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { HeldPart } from "../../../src/presentation/battle/fighterFigure";
-import type { CampPose, HeldThing } from "../../../src/presentation/camp/babylon/band/campPose";
-import type { CampBand } from "../../../src/presentation/camp/babylon/campBand";
+import type { CampBand } from "../../../src/presentation/camp/people/campBand";
+import type { CampPose, HeldThing } from "../../../src/presentation/camp/people/campPose";
+import { bodyPointsOf } from "../../../src/presentation/figures/bodyPoints";
+import type { HeldModel } from "../../../src/presentation/figures/heldModel";
+import { fitMatrix } from "../../../src/presentation/figures/heldModel";
 import type { Place } from "../../../src/presentation/space/matrix";
 import type { Spot } from "../../../src/presentation/space/vector3";
 
@@ -133,7 +134,7 @@ export class DrawnBand {
     for (const { model: url } of held) {
       if (this.models.has(url)) continue;
       const model = heldModelOf(await this.library.get(url), () => undefined);
-      const local = new Map(model.meshes.map(({ mesh, local: place }) => [mesh as AbstractMesh, place]));
+      const local = new Map(model.pieces.map(({ mesh, local: place }) => [mesh as AbstractMesh, place]));
       this.models.set(url, { model, surface: surfaceOf([...local.keys()], (mesh) => [local.get(mesh)!]) });
     }
   }

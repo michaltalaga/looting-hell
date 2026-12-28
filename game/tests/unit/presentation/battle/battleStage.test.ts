@@ -7,14 +7,13 @@ import type { PropDefinition } from "../../../../src/domain/model/battlefield";
 import type { FighterLook } from "../../../../src/domain/model/look";
 import type { PropKind } from "../../../../src/domain/model/scenery";
 import { stillAir } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
+import { BabylonFigures } from "../../../../src/presentation/battle/babylon/babylonFigures";
 import type { BakeOptions } from "../../../../src/presentation/battle/babylon/bakedBody";
 import { bakeBody } from "../../../../src/presentation/battle/babylon/bakedBody";
-import { BAKE_FPS } from "../../../../src/presentation/battle/babylon/bakedRows";
+import type { BakedPart } from "../../../../src/presentation/battle/babylon/bakedPart";
 import { BattleStage } from "../../../../src/presentation/battle/babylon/battleStage";
 import { BoardView } from "../../../../src/presentation/battle/babylon/boardView";
 import { engineVector } from "../../../../src/presentation/battle/babylon/engineSpace";
-import { FALLS } from "../../../../src/presentation/battle/babylon/falls";
-import { FighterCrowd } from "../../../../src/presentation/battle/babylon/fighterCrowd";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
 import { InstanceBatch } from "../../../../src/presentation/battle/babylon/instanceBatch";
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
@@ -22,11 +21,14 @@ import { partName } from "../../../../src/presentation/battle/babylon/modelPiece
 import { applyMood } from "../../../../src/presentation/battle/babylon/mood";
 import { placeholderShape } from "../../../../src/presentation/battle/babylon/placeholders";
 import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
+import { FALLS } from "../../../../src/presentation/battle/crowd/falls";
+import { FighterCrowd } from "../../../../src/presentation/battle/crowd/fighterCrowd";
 import type { FighterFigure } from "../../../../src/presentation/battle/fighterFigure";
 import { figureOf } from "../../../../src/presentation/battle/fighterFigure";
 import { fraction } from "../../../../src/presentation/battle/fraction";
 import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogue";
 import { modelPath } from "../../../../src/presentation/battle/modelCatalogue";
+import { BAKE_FPS } from "../../../../src/presentation/figures/body";
 import { Matrix, spotIn } from "../../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../../src/presentation/space/vector3";
 import { tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
@@ -168,6 +170,9 @@ describe("baked bodies", () => {
     return atOnce(bakeBody("man", container, scene, wanted, options));
   }
 
+  /** The rows that move a part. */
+  const recording = ({ mesh }: BakedPart) => mesh.bakedVertexAnimationManager;
+
   it("bake only the clips asked for, one after another, and record each socket", async () => {
     const body = await baked(new Set(["walk", "death"]));
     expect([...body.clips.keys()]).toEqual(["walk"]);
@@ -191,15 +196,15 @@ describe("baked bodies", () => {
   it("share one recording between meshes placed alike", async () => {
     const body = await baked(new Set(["idle", "walk"]));
     const [first, second] = body.parts;
-    expect(first!.manager).toBe(second!.manager);
+    expect(recording(first!)).toBe(recording(second!));
     // A row for each frame of every clip.
-    expect(first!.manager.texture!.getSize().height).toBe(body.clips.get("walk")!.end + 1);
+    expect(recording(first!)!.texture!.getSize().height).toBe(body.clips.get("walk")!.end + 1);
   });
 
   it("record the rest pose when no clip asked for is there", async () => {
     const body = await baked(new Set());
     expect(body.clips.size).toBe(0);
-    expect(body.parts[0]!.manager.texture!.getSize().height).toBe(1);
+    expect(recording(body.parts[0]!)!.texture!.getSize().height).toBe(1);
   });
 
   it("refuse a model without a skeleton", async () => {
@@ -228,31 +233,33 @@ describe("a body being made ready", () => {
 describe("the fighter crowd", () => {
   async function crowdWith(fighters: readonly FighterShown[], figure: FighterFigure | null = FIGURE) {
     const scene = new Scene(engine);
-    const crowd = new FighterCrowd(scene, new ModelLibrary(scene, read));
+    const figures = new BabylonFigures(scene, new ModelLibrary(scene, read));
+    const crowd = new FighterCrowd(figures);
     crowd.draw(fighters, () => figure, 0);
     expect(crowd.loading).toBe(true);
     await crowd.settled();
     await settle();
     crowd.draw(fighters, () => figure, 0.1);
     await crowd.settled();
-    return { scene, crowd };
+    return { scene, crowd, figures };
   }
 
   it("draws every fighter's shown meshes as instances of one mesh each, once its body has loaded", async () => {
     const fighters = [shownFighter("a", "south"), shownFighter("b", "north", { at: { x: 5, z: 5 }, activity: "walking" })];
-    const { scene, crowd } = await crowdWith(fighters);
+    const { scene, crowd, figures } = await crowdWith(fighters);
     expect(crowd.loading).toBe(false);
     expect(drawnCount(scene, "baked body")).toBe(2);
     expect(drawnCount(scene, "baked head")).toBe(2);
     expect(crowd.bakedBodies()).toHaveLength(1);
-    expect(crowd.casters.length).toBeGreaterThan(0);
+    expect(figures.meshes.length).toBeGreaterThan(0);
   });
 
   it("draws fighters the camera sees as small with their parts' simple copies, and casts their shadows with them", async () => {
     const scene = new Scene(engine);
     const files: Record<string, Uint8Array> = { [modelPath("bodies", "man")]: tinyFigure(["body", "head", "far-body"]) };
     const library = new ModelLibrary(scene, (url) => (files[url] ? Promise.resolve(files[url]) : Promise.reject(new Error("no such file"))));
-    const crowd = new FighterCrowd(scene, library, (at) => at.x > 3);
+    const figures = new BabylonFigures(scene, library);
+    const crowd = new FighterCrowd(figures, (at) => at.x > 3);
     const fighters = [shownFighter("a", "south", { at: { x: 1, z: 1 } }), shownFighter("b", "north", { at: { x: 5, z: 5 } })];
     crowd.draw(fighters, () => FIGURE, 0);
     await crowd.settled();
@@ -265,7 +272,7 @@ describe("the fighter crowd", () => {
     expect(drawnCount(scene, "baked far-body")).toBe(1);
     // A part with no simple copy is drawn as it is, near or far.
     expect(drawnCount(scene, "baked head")).toBe(2);
-    expect(crowd.casters.map((mesh) => mesh.name)).toContain("baked far-body");
+    expect(figures.meshes.map((mesh) => mesh.name)).toContain("baked far-body");
   });
 
   it("hangs held parts at the bones the body has, and only there, placed by their fit", async () => {
@@ -372,7 +379,7 @@ describe("the fighter crowd", () => {
       crowd.draw(lying, () => FALLING, 10, order);
       crowd.draw(lying, () => FALLING, 30, order);
       const scene = new Scene(engine);
-      const anew = new FighterCrowd(scene, new ModelLibrary(scene, read));
+      const anew = new FighterCrowd(new BabylonFigures(scene, new ModelLibrary(scene, read)));
       for (const time of [40, 40.1]) {
         anew.draw(lying, () => FALLING, time, order);
         await anew.settled();

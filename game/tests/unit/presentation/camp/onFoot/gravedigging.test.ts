@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
 import { roundRoom } from "../../../../../src/presentation/battle/room/room";
 import { Goings } from "../../../../../src/presentation/camp/onFoot/goings";
-import { Gravedigging } from "../../../../../src/presentation/camp/onFoot/gravedigging";
 import type { Burial } from "../../../../../src/presentation/camp/onFoot/gravedigging";
+import { Gravedigging } from "../../../../../src/presentation/camp/onFoot/gravedigging";
 import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import { CEMETERY_GATE, graveOf } from "../../../../../src/presentation/camp/road/cemetery";
 import { FILLED, OPEN, UNTOUCHED } from "../../../../../src/presentation/camp/road/graveWork";
+import { glideAlong } from "../../../../../src/presentation/figures/footwork";
 import { STOCK } from "../campFixtures";
 
 const LOOK = 0.1;

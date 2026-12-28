@@ -1,11 +1,11 @@
+import { Vector3 } from "@babylonjs/core";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
-import { SUNK } from "../../../src/presentation/camp/babylon/campModels";
+import { SUNK } from "../../../src/presentation/camp/road/thing";
 import { BATTLEFIELD } from "../../../src/themes/lootingHell/battlefield";
-import { sceneOfModels } from "../support/sceneOfModels";
 import { fileAt } from "../support/publicFiles";
+import { sceneOfModels } from "../support/sceneOfModels";
 
 const MODELS = fileAt("models");
 /** How high up a model the ground comes, in metres, by the folder its file is in. */

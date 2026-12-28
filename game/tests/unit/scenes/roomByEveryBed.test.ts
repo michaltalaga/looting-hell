@@ -1,5 +1,5 @@
 import { describe, expect, it, onTestFinished } from "vitest";
-import type { CastMember } from "../../../src/presentation/camp/babylon/band/cast";
+import type { CastMember } from "../../../src/presentation/camp/people/cast";
 import type { Standing } from "../../../src/presentation/camp/road/ground";
 import { besideOf } from "../../../src/presentation/camp/road/ground";
 import { POSES } from "../../../src/presentation/camp/road/poses";

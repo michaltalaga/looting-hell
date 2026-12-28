@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
-import { between, roomAt, roundRoom } from "../../../../../src/presentation/battle/room/room";
 import type { Room } from "../../../../../src/presentation/battle/room/room";
+import { between, roomAt, roundRoom } from "../../../../../src/presentation/battle/room/room";
 import { bestOf, clearSteps, HARDLY, stepsTried, touchesOn } from "../../../../../src/presentation/camp/onFoot/clearSteps";
 import { firstFree, placesRound, standsBy } from "../../../../../src/presentation/camp/onFoot/placesRound";
 import { inTheWayOf, passageFor, roomDuring, roomThere, STROLL } from "../../../../../src/presentation/camp/onFoot/rooms";
@@ -10,6 +9,7 @@ import { distanceTo } from "../../../../../src/presentation/camp/onFoot/wayRound
 import type { Standing } from "../../../../../src/presentation/camp/road/ground";
 import { besideOf, turnToward } from "../../../../../src/presentation/camp/road/ground";
 import { POSES } from "../../../../../src/presentation/camp/road/poses";
+import { glideAlong } from "../../../../../src/presentation/figures/footwork";
 
 const SLIM = roundRoom(0.3, 1.8);
 const STOUT = roundRoom(0.55, 1.8);

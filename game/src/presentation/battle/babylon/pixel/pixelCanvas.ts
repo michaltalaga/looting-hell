@@ -2,7 +2,7 @@ import type { AbstractEngine, AbstractMesh, Mesh, Scene } from "@babylonjs/core"
 import { Color4, PBRMaterial, Vector3 } from "@babylonjs/core";
 import type { Spot } from "../../../space/vector3";
 import type { Look } from "../../storeysInView";
-import type { FighterDress } from "../crowdModels";
+import type { FighterDress } from "../babylonFigures";
 import type { SceneryLook } from "../surfaceLook";
 import type { PixelBeyond } from "./pixelBeyond";
 import type { PictureSpot, Standpoint } from "./pixelCamera";

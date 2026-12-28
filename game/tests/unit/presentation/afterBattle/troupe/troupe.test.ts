@@ -1,21 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { fractionOf } from "../../../../../src/presentation/battle/fraction";
 import type { Fate } from "../../../../../src/application/view/viewModel";
-import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
-import { between, roundRoom } from "../../../../../src/presentation/battle/room/room";
-import type { Room } from "../../../../../src/presentation/battle/room/room";
-import type { Standing } from "../../../../../src/presentation/camp/road/ground";
 import { lineUp } from "../../../../../src/presentation/afterBattle/lineUp";
 import { isDown } from "../../../../../src/presentation/afterBattle/troupe/acts";
 import type { Load } from "../../../../../src/presentation/afterBattle/troupe/loads";
+import { Troupe } from "../../../../../src/presentation/afterBattle/troupe/troupe";
+import { fractionOf } from "../../../../../src/presentation/battle/fraction";
+import type { Room } from "../../../../../src/presentation/battle/room/room";
+import { between, roundRoom } from "../../../../../src/presentation/battle/room/room";
 import type { Laid } from "../../../../../src/presentation/camp/onFoot/layingDown";
 import { NOTHING_LAID } from "../../../../../src/presentation/camp/onFoot/layingDown";
 import type { Stance } from "../../../../../src/presentation/camp/onFoot/performer";
-import { passageFor, roomThere } from "../../../../../src/presentation/camp/onFoot/rooms";
 import type { Rooms } from "../../../../../src/presentation/camp/onFoot/rooms";
-import { Troupe } from "../../../../../src/presentation/afterBattle/troupe/troupe";
+import { passageFor, roomThere } from "../../../../../src/presentation/camp/onFoot/rooms";
 import type { Walker } from "../../../../../src/presentation/camp/onFoot/walking";
 import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
+import type { Standing } from "../../../../../src/presentation/camp/road/ground";
+import { glideAlong } from "../../../../../src/presentation/figures/footwork";
 
 const WIDE = 16 / 9;
 const TALL = 390 / 844;

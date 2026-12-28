@@ -1,18 +1,18 @@
 import type { Fate } from "../../../application/view/viewModel";
-import type { Footing } from "../../battle/babylon/footwork";
 import type { Room } from "../../battle/room/room";
 import { clearSteps } from "../../camp/onFoot/clearSteps";
 import type { Laid } from "../../camp/onFoot/layingDown";
-import { Performer } from "../../camp/onFoot/performer";
 import type { Stance } from "../../camp/onFoot/performer";
-import { LADEN, roomThere, STROLL, walksWith } from "../../camp/onFoot/rooms";
+import { Performer } from "../../camp/onFoot/performer";
 import type { Gait, Rooms } from "../../camp/onFoot/rooms";
+import { LADEN, roomThere, STROLL, walksWith } from "../../camp/onFoot/rooms";
 import { isSamePlace } from "../../camp/onFoot/samePlace";
-import { standing, walks } from "../../camp/onFoot/walking";
 import type { Walker } from "../../camp/onFoot/walking";
+import { standing, walks } from "../../camp/onFoot/walking";
 import { apart } from "../../camp/onFoot/wayRound";
 import type { GroundPoint, Standing } from "../../camp/road/ground";
 import type { Pose } from "../../camp/road/poses";
+import type { Footing } from "../../figures/footwork";
 import { isUpAfter } from "./acts";
 import type { Member, Thing } from "./member";
 

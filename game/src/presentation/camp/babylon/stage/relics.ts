@@ -5,8 +5,9 @@ import type { WindowFor } from "../../onFoot/home/relicWindow";
 import type { CampLook } from "../../road/campLook";
 import { besideOf } from "../../road/ground";
 import type { RoadPlan } from "../../road/roadPlan";
-import type { CampModels, Thing } from "../campModels";
-import { SUNK } from "../campModels";
+import type { Thing } from "../../road/thing";
+import { SUNK } from "../../road/thing";
+import type { CampModels } from "../campModels";
 import { groundUnderfoot } from "../roadLand";
 import type { Buildings } from "./buildings";
 

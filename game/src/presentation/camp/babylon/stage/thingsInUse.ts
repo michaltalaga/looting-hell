@@ -1,11 +1,12 @@
+import type { CastMember } from "../../people/cast";
 import { anvilWork } from "../../road/anvilWork";
 import type { CampLook } from "../../road/campLook";
 import type { Standing } from "../../road/ground";
 import { poseShown } from "../../road/poses";
 import type { RoadPlan } from "../../road/roadPlan";
-import type { CastMember } from "../band/cast";
-import type { CampModels, Thing } from "../campModels";
-import { SUNK } from "../campModels";
+import type { Thing } from "../../road/thing";
+import { SUNK } from "../../road/thing";
+import type { CampModels } from "../campModels";
 import { groundUnderfoot } from "../roadLand";
 
 /** What of all that stands in the camp is such a thing, by the names they are put down under. */

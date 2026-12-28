@@ -7,7 +7,7 @@ import { CEMETERY_GATE } from "../../road/cemetery";
 import { missionBoardOf } from "../../road/gathering";
 import { BOARD } from "../../road/missionBoard";
 import type { RoadPlan } from "../../road/roadPlan";
-import { pointAt } from "../campModels";
+import { pointAt } from "../../road/thing";
 import type { CampStage } from "../campStage";
 import type { Overlay } from "../overlay";
 import { groundUnderfoot } from "../roadLand";

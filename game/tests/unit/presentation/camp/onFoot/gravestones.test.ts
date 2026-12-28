@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
 import { roundRoom } from "../../../../../src/presentation/battle/room/room";
 import { BEARINGS, BEHIND_IT, EMPTY_HANDED } from "../../../../../src/presentation/camp/onFoot/bearing";
 import { Goings } from "../../../../../src/presentation/camp/onFoot/goings";
-import { Gravestones } from "../../../../../src/presentation/camp/onFoot/gravestones";
 import type { Unmarked } from "../../../../../src/presentation/camp/onFoot/gravestones";
+import { Gravestones } from "../../../../../src/presentation/camp/onFoot/gravestones";
 import type { Stance } from "../../../../../src/presentation/camp/onFoot/performer";
 import type { Gait } from "../../../../../src/presentation/camp/onFoot/rooms";
 import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
-import { graveOf, headOf } from "../../../../../src/presentation/camp/road/cemetery";
 import type { Marker } from "../../../../../src/presentation/camp/road/cemetery";
+import { graveOf, headOf } from "../../../../../src/presentation/camp/road/cemetery";
+import { glideAlong } from "../../../../../src/presentation/figures/footwork";
 import { STOCK } from "../campFixtures";
 
 const LOOK = 0.1;

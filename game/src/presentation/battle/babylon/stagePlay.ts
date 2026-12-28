@@ -4,6 +4,9 @@ import type { Point } from "../../../domain/battle/point";
 import { heightOf } from "../../../domain/battle/point";
 import { Vector3 } from "../../space/vector3";
 import type { BodyPart, StageFrame } from "../boardStage";
+import type { FighterCrowd } from "../crowd/fighterCrowd";
+import type { Puff } from "../crowd/shots/powder";
+import { Powder } from "../crowd/shots/powder";
 import type { FighterFigure } from "../fighterFigure";
 import type { FootLight } from "../footLight";
 import { FootLights } from "../footLight";
@@ -16,11 +19,8 @@ import type { Spattered } from "./blood/spatter";
 import { Spatter } from "./blood/spatter";
 import { spillOf } from "./blood/spill";
 import { drawnWhole } from "./drawnWhole";
-import type { FighterCrowd } from "./fighterCrowd";
 import type { MovingParts } from "./movingParts";
 import { boardSeen } from "./movingParts";
-import type { Puff } from "./shots/powder";
-import { Powder } from "./shots/powder";
 
 /** A frame never moves things on by more than this, in seconds, however long it took. */
 const LONGEST_STEP = 0.1;

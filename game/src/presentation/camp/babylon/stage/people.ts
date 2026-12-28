@@ -4,10 +4,10 @@ import type { Burials } from "../../onFoot/home/burials";
 import type { Homecoming } from "../../onFoot/homecoming";
 import type { Stance } from "../../onFoot/performer";
 import { isLow } from "../../onFoot/upAndDown";
+import type { CastMember } from "../../people/cast";
+import { castAs } from "../../people/cast";
 import type { RoadPlan } from "../../road/roadPlan";
-import type { CastMember } from "../band/cast";
-import { castAs } from "../band/cast";
-import { pointAt } from "../campModels";
+import { pointAt } from "../../road/thing";
 import { groundUnderfoot } from "../roadLand";
 import type { CampFigures } from "./campFigures";
 

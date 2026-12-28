@@ -22,7 +22,7 @@ const EDITOR_VIEW_HELPERS = [join(EDITOR, "view", "dom.ts"), join(EDITOR, "view"
 const PAGE_HELPERS = ["tip.ts", "tooltip.ts"].map((file) => resolve(ADMIN, "../src/presentation/dom/tooltip", file));
 
 /** What the stage may borrow from the game: what knows Babylon or the page alone. */
-const GAME_HELPERS = ["battle/babylon/bakedRows.ts", "battle/babylon/engineSpace.ts", "battle/babylon/fitting.ts", "battle/babylon/modelFile.ts", "battle/babylon/modelPieces.ts", "battle/babylon/retireEngine.ts", "battle/babylon/shots/bentLimbs.ts", "battle/babylon/shots/bowstring.ts", "battle/babylon/studioCanvas.ts", "dom/clicks.ts", "space/matrix.ts"].map((file) => resolve(ADMIN, "../src/presentation", file)).concat(PAGE_HELPERS);
+const GAME_HELPERS = ["battle/babylon/bakedRows.ts", "battle/babylon/engineSpace.ts", "battle/babylon/fitting.ts", "battle/babylon/modelFile.ts", "battle/babylon/modelPieces.ts", "battle/babylon/retireEngine.ts", "battle/babylon/shots/bentLimbs.ts", "battle/babylon/studioCanvas.ts", "dom/clicks.ts", "figures/bow/bowstring.ts", "space/matrix.ts"].map((file) => resolve(ADMIN, "../src/presentation", file)).concat(PAGE_HELPERS);
 
 const isInside = (path: string, folder: string) => !relative(folder, path).startsWith("..");
 const editorFiles = sourceFiles(EDITOR);

@@ -3,42 +3,21 @@ import { Mesh, TransformNode } from "@babylonjs/core";
 import { engineMatrix } from "../../battle/babylon/engineSpace";
 import { modelAtAll } from "../../battle/babylon/manyPlaces";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
-import type { Line } from "../../battle/room/lines";
 import { distanceTo } from "../../battle/room/lines";
 import type { Room } from "../../battle/room/room";
 import { roomOfFaces } from "../../battle/room/room";
 import { Matrix, spotIn, spotsIn } from "../../space/matrix";
-import { Quaternion } from "../../space/quaternion";
 import { Vector3 } from "../../space/vector3";
-import type { GroundPoint, Standing } from "../road/ground";
+import type { GroundPoint } from "../road/ground";
+import type { Fit, Thing, Things } from "../road/thing";
+import { placeMatrix } from "../road/thing";
 import type { CampDress } from "./campDrawing";
 import { furthestOut } from "./outline";
-import type { Fit } from "./stands";
-
-/** How far a thing sinks into the ground, in metres, so that no edge of it hangs over a slope: a model has no face at this height, as that would lie level with the ground and flicker through it. */
-export const SUNK = 0.04;
 
 /** Whatever of a thing lies no higher over the ground than this, in metres, is stepped over: a threshold, trodden straw. */
 const STEPPED_OVER = 0.12;
 /** Whatever of it lies all higher than this is over everybody's head, whatever they hold up, in metres. */
 const OVER_HEADS = 4;
-
-/** A thing to put in the camp: which model, where, how high the ground is there, and how many times its size. */
-export interface Thing extends Standing {
-  readonly model: string;
-  readonly height: number;
-  readonly scale?: number;
-  /** The room it is to fill where it stands, whatever its own size: it is as large as goes in there. */
-  readonly fits?: Fit;
-  /** Where people come near it, as a line and how far from that, in metres, for a thing so large that they never see most of it from nearby; all round it when left out. */
-  readonly passed?: Line & { readonly clear: number };
-}
-
-/** Many things of one model. */
-export interface Things {
-  readonly model: string;
-  readonly at: readonly Omit<Thing, "model">[];
-}
 
 /** One of many things of a model: where it stands, and its points furthest out, in the world, found once they are asked for. */
 interface Copy {
@@ -261,19 +240,4 @@ export const scaleFor = ({ wide, tall, deep }: Fit, size: Vector3): number => Ma
 function sizeOf(model: TransformNode): Vector3 {
   const { min, max } = model.getHierarchyBoundingVectors(true);
   return Vector3.of(max).subtract(min);
-}
-
-/** Where a thing stands, as Babylon has it. */
-export function placeMatrix({ x, z, turn, height, scale = 1 }: Omit<Thing, "model">): Matrix {
-  return Matrix.Compose(new Vector3(scale, scale, scale), Quaternion.RotationAxis(Vector3.Up(), turnOf(turn)), new Vector3(x, height - SUNK, z));
-}
-
-/** A turn as Babylon counts it, in radians: 0 faces +Z, away from the viewer. */
-export function turnOf(turn: number): number {
-  return Math.PI - (turn * Math.PI) / 180;
-}
-
-/** A place on the ground as a point of the scene. */
-export function pointAt({ x, z }: { readonly x: number; readonly z: number }, height: number): Vector3 {
-  return new Vector3(x, height, z);
 }

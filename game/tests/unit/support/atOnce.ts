@@ -1,4 +1,4 @@
-import type { Steps } from "../../../src/presentation/battle/babylon/bitByBit";
+import type { Steps } from "../../../src/presentation/figures/bitByBit";
 
 /** What work that may be left for later comes to, all of it done now. */
 export function atOnce<Result>(steps: Steps<Result>): Result {

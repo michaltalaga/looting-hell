@@ -17,7 +17,7 @@ export class InstanceBatches {
     for (const batch of this.batches.values()) batch.finish();
   }
 
-  /** The batch of a mesh, made as it is first drawn; it carries which row to show for a mesh that baked rows move. */
+  /** The batch of a mesh, made as it is first drawn, with colours or without for good; it carries which row to show for a mesh that baked rows move. */
   of(mesh: Mesh, { colours }: { readonly colours: boolean }): InstanceBatch {
     const batch = this.batches.get(mesh) ?? new InstanceBatch(mesh, { colours, settings: mesh.bakedVertexAnimationManager !== null });
     this.batches.set(mesh, batch);

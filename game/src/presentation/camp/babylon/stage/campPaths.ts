@@ -6,12 +6,12 @@ import type { WalkHomePaths } from "../../onFoot/home/walkHome";
 import type { Homecoming } from "../../onFoot/homecoming";
 import { BY_STRETCHER } from "../../onFoot/routes";
 import type { Obstacle } from "../../onFoot/wayRound";
+import { roomsOf } from "../../people/bandRooms";
+import { bearersSteps, walkerOf } from "../../people/bandWalker";
+import type { CampBand } from "../../people/campBand";
 import type { CampLook } from "../../road/campLook";
 import type { Ladder } from "../../road/gathering";
 import type { RoadPlan } from "../../road/roadPlan";
-import { roomsOf } from "../bandRooms";
-import { bearersSteps, walkerOf } from "../bandWalker";
-import type { CampBand } from "../campBand";
 import type { ThingRooms } from "../thingRooms";
 import type { CampFigures } from "./campFigures";
 

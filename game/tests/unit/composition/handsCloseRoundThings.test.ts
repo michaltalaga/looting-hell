@@ -3,10 +3,12 @@ import { campLooks } from "../../../src/composition/campLooks";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
-import type { HeldModel } from "../../../src/presentation/battle/babylon/heldModel";
-import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
+import type { HeldMesh } from "../../../src/presentation/battle/babylon/heldMeshes";
+import { heldModelOf } from "../../../src/presentation/battle/babylon/heldMeshes";
 import type { FighterFigure, HeldPart } from "../../../src/presentation/battle/fighterFigure";
 import { POSES } from "../../../src/presentation/camp/road/poses";
+import type { HeldModel } from "../../../src/presentation/figures/heldModel";
+import { fitMatrix } from "../../../src/presentation/figures/heldModel";
 import { Matrix, spotIn } from "../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../src/presentation/space/vector3";
 import { DRESSED_MODELS } from "../../../src/themes/lootingHell/figures/dressedModels";
@@ -51,8 +53,8 @@ function handOf(body: BakedBody, show: readonly string[], side: string): readonl
 type Face = readonly Vector3[];
 
 /** The faces of a thing held, but for a bow's string. */
-const solidOf = ({ meshes }: HeldModel): readonly Face[] =>
-  meshes.filter(({ mesh }) => !mesh.name.includes("string-")).flatMap(({ mesh, local }) => {
+const solidOf = ({ pieces }: HeldModel<HeldMesh>): readonly Face[] =>
+  pieces.filter(({ name }) => !name.startsWith("string-")).flatMap(({ mesh, local }) => {
     const [corners, order] = [cornersShown(mesh).map((corner) => spotIn(corner, local)), mesh.getIndices()!];
     return Array.from({ length: order.length / 3 }, (_, face) => [0, 1, 2].map((corner) => corners[order[face * 3 + corner]!]!));
   });
@@ -78,10 +80,10 @@ function openRound(solid: readonly Face[], hand: readonly Face[]): number {
 }
 
 /** From where a figure is into the axes of what it holds, in a row of its moves. */
-const intoHeld = (body: BakedBody, part: HeldPart, held: HeldModel, row: number) => Matrix.Invert(fitMatrix(part, held.length).multiply(Matrix.FromArray(body.sockets.get(part.bone)!, row * 16)));
+const intoHeld = (body: BakedBody, part: HeldPart, held: HeldModel<HeldMesh>, row: number) => Matrix.Invert(fitMatrix(part, held.length).multiply(Matrix.FromArray(body.sockets.get(part.bone)!, row * 16)));
 
 /** How far round what a figure holds this hand of it is open in a row of its moves, in degrees. */
-function openIn(body: BakedBody, hand: readonly SkinFace[], part: HeldPart, held: HeldModel, row: number): number {
+function openIn(body: BakedBody, hand: readonly SkinFace[], part: HeldPart, held: HeldModel<HeldMesh>, row: number): number {
   const into = intoHeld(body, part, held, row);
   return openRound(solidOf(held), hand.map((face) => face.map(({ at }) => spotIn(at(row), into))));
 }

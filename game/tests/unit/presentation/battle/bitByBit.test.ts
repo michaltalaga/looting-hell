@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Pace, Steps } from "../../../../src/presentation/battle/babylon/bitByBit";
-import { BitByBit } from "../../../../src/presentation/battle/babylon/bitByBit";
+import type { Pace, Steps } from "../../../../src/presentation/figures/bitByBit";
+import { BitByBit } from "../../../../src/presentation/figures/bitByBit";
 
 /** What a step of the work takes, in ms. */
 const STEP_MS = 2;

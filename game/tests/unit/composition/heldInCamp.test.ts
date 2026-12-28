@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
-import { PUT_AWAY } from "../../../src/presentation/battle/babylon/shots/bowstring";
+import { PUT_AWAY } from "../../../src/presentation/figures/bow/bowstring";
 import { sceneOfModels } from "../support/sceneOfModels";
 
 const CLIPS = "models/camp/clips-woman.glb";
@@ -29,7 +29,7 @@ beforeAll(async () => {
 });
 
 const jointAt = (bone: string, row: number) => {
-  const index = body.skeleton.bones.filter((each) => each.getTransformNode()).findIndex(({ name }) => name === bone);
+  const index = body.jointNames.indexOf(bone);
   return Vector3.FromArray(body.joints[index]!, row * 3);
 };
 const rowsOf = (clip: string) => {

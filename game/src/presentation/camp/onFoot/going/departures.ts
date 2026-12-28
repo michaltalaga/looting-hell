@@ -1,5 +1,5 @@
-import type { Steps } from "../../../battle/babylon/bitByBit";
 import type { Room } from "../../../battle/room/room";
+import type { Steps } from "../../../figures/bitByBit";
 import type { Ladder } from "../../road/gathering";
 import type { Climber } from "../floors/floor";
 import { areOnOneFloor, floorOf } from "../floors/floors";
@@ -9,16 +9,15 @@ import { postureOf } from "../postures/postures";
 import { FREE } from "../rooms";
 import { isSamePlace } from "../samePlace";
 import type { Trip, Turns } from "../takingTurns";
-import { endOf, standing, stays, walks } from "../walking";
 import type { Walker } from "../walking";
+import { endOf, standing, stays, walks } from "../walking";
 import type { Clock } from "./clock";
 import type { Errands } from "./errands";
 import type { Bound, Goer } from "./goer";
 import { inPlace, isUnderWay, isYetToCome, WALKS_ON } from "./goer";
 import type { Physique } from "./physique";
 import type { Surroundings } from "./surroundings";
-import type { WayThere } from "./waysThere";
-import type { WaysThere } from "./waysThere";
+import type { WaysThere, WayThere } from "./waysThere";
 
 /** Whoever has come to their place is counted as on the move for this much longer, in seconds: until their last move has flowed into what they do there. */
 const COMES_TO_REST = 0.5;

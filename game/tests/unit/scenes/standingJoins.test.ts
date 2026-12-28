@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
-import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
-import { STANDING, STANDING_RATES } from "../../../src/presentation/battle/babylon/standing";
+import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
+import { STANDING, STANDING_RATES } from "../../../src/presentation/figures/standing";
 import { DRESSED_MODELS } from "../../../src/themes/lootingHell/figures/dressedModels";
 import { atOnce } from "../support/atOnce";
 import { sceneOfModels } from "../support/sceneOfModels";

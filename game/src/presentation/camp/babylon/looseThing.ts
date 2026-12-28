@@ -1,7 +1,7 @@
 import type { AssetContainer, Mesh } from "@babylonjs/core";
-import type { HeldModel } from "../../battle/babylon/heldModel";
-import { heldModelOf } from "../../battle/babylon/heldModel";
-import { InstanceBatch } from "../../battle/babylon/instanceBatch";
+import { heldModelOf } from "../../battle/babylon/heldMeshes";
+import { InstanceBatches } from "../../battle/babylon/instanceBatches";
+import type { HeldModel } from "../../figures/heldModel";
 import { Matrix, spotIn } from "../../space/matrix";
 import type { Quaternion } from "../../space/quaternion";
 import { Vector3 } from "../../space/vector3";
@@ -12,20 +12,19 @@ const MIRRORED = Matrix.Scaling(1, 1, -1);
 /** A thing that hangs from nobody's bone, such as a relic on its way into the chest, drawn as many times over as is asked for. */
 export class LooseThing {
   private readonly model: HeldModel;
-  private readonly batches: readonly InstanceBatch[];
+  private readonly batches = new InstanceBatches();
 
   /** `dress` gives its meshes their materials. */
   constructor(container: AssetContainer, dress: (mesh: Mesh) => void) {
-    this.model = heldModelOf(container, dress);
-    this.batches = this.model.meshes.map(({ mesh }) => new InstanceBatch(mesh, { colours: false, settings: mesh.bakedVertexAnimationManager !== null }));
+    this.model = heldModelOf(container, dress, this.batches);
   }
 
   get meshes(): readonly Mesh[] {
-    return this.batches.map(({ mesh }) => mesh);
+    return this.batches.meshes;
   }
 
   begin(): void {
-    for (const batch of this.batches) batch.begin();
+    this.batches.begin();
   }
 
   /** One more of it, there and turned so. */
@@ -35,11 +34,11 @@ export class LooseThing {
 
   /** One more of it, in a place of its own, mirrored as whatever somebody holds is. */
   addIn(place: Matrix): void {
-    this.model.meshes.forEach(({ local, worldInverse }, index) => this.batches[index]?.add(local.multiply(place).multiply(worldInverse)));
+    for (const piece of this.model.pieces) piece.draw(piece.local.multiply(place));
   }
 
   finish(): void {
-    for (const batch of this.batches) batch.finish();
+    this.batches.finish();
   }
 
   /** Its corners as it is made, for whoever works out where it may lie. */

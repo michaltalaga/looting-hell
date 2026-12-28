@@ -1,8 +1,8 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
-import type { CastMember } from "../../../src/presentation/camp/babylon/band/cast";
 import { Construction } from "../../../src/presentation/camp/babylon/raising/construction";
 import { highUp } from "../../../src/presentation/camp/onFoot/ladders";
+import type { CastMember } from "../../../src/presentation/camp/people/cast";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { Vector3 } from "../../../src/presentation/space/vector3";

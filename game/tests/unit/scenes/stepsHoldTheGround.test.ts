@@ -1,8 +1,9 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import type { Pace } from "../../../src/domain/battle/pace";
-import type { FighterPose } from "../../../src/presentation/battle/babylon/fighterCrowd";
-import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
+import { BabylonFigures } from "../../../src/presentation/battle/babylon/babylonFigures";
+import type { FighterPose } from "../../../src/presentation/battle/crowd/fighterCrowd";
+import { FighterCrowd } from "../../../src/presentation/battle/crowd/fighterCrowd";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
 import { spotIn } from "../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../src/presentation/space/vector3";
@@ -36,7 +37,7 @@ const PATTER = 3.5;
 const KINDS = [...new Set([...TRIAL_BANDS.flatMap((band) => band.recruits.map((recruit) => recruit.id)), ...DRESSED_FIGHTERS])];
 
 const { scene, library } = sceneOfModels(afterAll);
-const crowd = new FighterCrowd(scene, library);
+const crowd = new FighterCrowd(new BabylonFigures(scene, library));
 afterAll(() => crowd.dispose());
 
 /** What a fighter shows in each frame of its way straight ahead. */

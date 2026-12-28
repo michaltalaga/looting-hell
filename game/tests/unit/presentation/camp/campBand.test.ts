@@ -2,18 +2,19 @@ import type { Mesh } from "@babylonjs/core";
 import { CreateGround, Scene } from "@babylonjs/core";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { campLooks } from "../../../../src/composition/campLooks";
-import type { ClipRows } from "../../../../src/presentation/battle/babylon/bakedBody";
+import { BabylonFigures } from "../../../../src/presentation/battle/babylon/babylonFigures";
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
-import type { CastMember } from "../../../../src/presentation/camp/babylon/band/cast";
-import { roomsOf } from "../../../../src/presentation/camp/babylon/bandRooms";
-import { CampBand } from "../../../../src/presentation/camp/babylon/campBand";
 import { BEARINGS, borneAs } from "../../../../src/presentation/camp/onFoot/bearing";
 import { FROM_ITS_MIDDLE, movesOf } from "../../../../src/presentation/camp/onFoot/carrying";
 import { WALKS } from "../../../../src/presentation/camp/onFoot/rooms";
+import { roomsOf } from "../../../../src/presentation/camp/people/bandRooms";
+import { CampBand } from "../../../../src/presentation/camp/people/campBand";
+import type { CastMember } from "../../../../src/presentation/camp/people/cast";
 import type { CampFigure } from "../../../../src/presentation/camp/road/campLook";
 import { SPADEFUL } from "../../../../src/presentation/camp/road/graveWork";
 import type { Pose } from "../../../../src/presentation/camp/road/poses";
 import { movesIn, POSES } from "../../../../src/presentation/camp/road/poses";
+import type { ClipRows } from "../../../../src/presentation/figures/body";
 import { Matrix, spotIn, wayIn } from "../../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../../src/presentation/space/vector3";
 import { sceneOfModels } from "../../support/sceneOfModels";
@@ -31,14 +32,14 @@ const AT = { x: 3, z: 5, height: 2 };
 let scene: Scene;
 let library: ModelLibrary;
 let spot: Mesh;
-let dress: ConstructorParameters<typeof CampBand>[2];
+let figures: BabylonFigures;
 let band: CampBand;
 
 beforeEach(() => {
   ({ scene, library } = sceneOfModels(onTestFinished));
   spot = CreateGround("spot", { width: SPOT, height: SPOT }, scene);
-  dress = { fighters: { body: () => undefined, held: () => undefined }, footSpot: spot };
-  band = new CampBand(scene, library, dress);
+  figures = new BabylonFigures(scene, library, undefined, spot);
+  band = new CampBand(figures);
 });
 
 /** The shadows under a fighter in this pose. */
@@ -90,7 +91,7 @@ describe("a band held still, to have its picture taken", () => {
     const { rows: [row], clips } = await rowsOf(held);
     const [moving, body] = [clips.get(POSES.stand.clip)!, band.poses[0]!.body];
     expect(row).toBe(moving.start);
-    band = new CampBand(scene, library, dress, null, true);
+    band = new CampBand(figures, null, true);
     const { rows: [stillRow], clips: stillClips } = await rowsOf(held);
     const still = stillClips.get(POSES.stand.clip)!;
     expect(stillRow).toBe(still.start);
@@ -210,7 +211,7 @@ describe("somebody carried by two of the band", () => {
   });
 
   it("goes down by ropes from the bearers' hands", async () => {
-    const ropes = () => band.meshes.find(({ name }) => name === "held rope")?.thinInstanceCount;
+    const ropes = () => figures.meshes.find(({ name }) => name === "held rope")?.thinInstanceCount;
     await showCarried({ held: 0, sunk: 0.5, roped: 1 });
     expect(ropes()).toBe(4);
     await showCarried({ held: 0, sunk: 0.95, roped: 0 });
@@ -273,14 +274,15 @@ describe("whoever marks a grave", () => {
 
   /** Between which heights and how far from a place all is that is drawn of a model, with whoever has to do with it held so. */
   const drawnOf = async (model: string, member: Partial<CastMember>, from = AT) => {
-    const marking = new CampBand(scene, library, { fighters: { body: () => undefined, held: () => undefined }, footSpot: spot }, borneAs(LOOK.markers));
+    const drawn = new BabylonFigures(scene, library);
+    const marking = new CampBand(drawn, borneAs(LOOK.markers));
     marking.show([{ id: "d", figure: DIGGER, pose: POSES.stand, turn: 0, ...AT, ...member }]);
     while (marking.loading) {
       await settle();
       marking.update(0);
     }
     marking.update(0);
-    const corners = marking.meshes.filter(({ name, thinInstanceCount }) => name.startsWith(`held ${model}`) && thinInstanceCount > 0).flatMap((mesh) => {
+    const corners = drawn.meshes.filter(({ name, thinInstanceCount }) => name.startsWith(`held ${model}`) && thinInstanceCount > 0).flatMap((mesh) => {
       const place = mesh.thinInstanceGetWorldMatrices()[0]!.multiply(mesh.getWorldMatrix());
       const all = mesh.getVerticesData("position")!;
       return Array.from({ length: all.length / 3 }, (_, corner) => spotIn(Vector3.FromArray(all, corner * 3), place));
@@ -314,7 +316,7 @@ describe("whoever marks a grave", () => {
   });
 
   it("takes the room of what they bear only while they bear it", async () => {
-    band = new CampBand(scene, library, { fighters: { body: () => undefined, held: () => undefined }, footSpot: spot }, borneAs(LOOK.markers));
+    band = new CampBand(figures, borneAs(LOOK.markers));
     const measured = async (pose: Pose) => {
       let room = band.roomIn(DIGGER, [pose]);
       while (room === "waiting") {

@@ -1,15 +1,15 @@
 import { eased, shareOf } from "../../../domain/shares";
-import type { Steps } from "../../battle/babylon/bitByBit";
-import type { Footing } from "../../battle/babylon/footwork";
-import { besideOf } from "../road/ground";
-import type { Standing } from "../road/ground";
+import type { Steps } from "../../figures/bitByBit";
+import type { Footing } from "../../figures/footwork";
 import type { Ladder } from "../road/gathering";
+import type { Standing } from "../road/ground";
+import { besideOf } from "../road/ground";
 import type { Pose } from "../road/poses";
 import { EMPTY_HANDED } from "./bearing";
 import { clearStepsTo } from "./clearSteps";
 import type { Climber } from "./floors/floor";
-import { playedBackwards } from "./performer";
 import type { Act, Left, Stance } from "./performer";
+import { playedBackwards } from "./performer";
 import { backwards, standing, stepsUp, walks } from "./walking";
 
 /** How every ladder of the camp is made, in metres: how far apart its rungs are, how far it goes in for each metre up, and how far the edge of its loft is behind it (`pipeline/camp/watch.py`). */

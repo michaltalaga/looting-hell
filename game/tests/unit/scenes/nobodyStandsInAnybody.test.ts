@@ -10,9 +10,9 @@ import { CLIENT } from "../../../src/presentation/afterBattle/babylon/figuresSee
 import { ClientTag } from "../../../src/presentation/afterBattle/clientTag";
 import { haulOf } from "../../../src/presentation/afterBattle/haulOf";
 import { pixelArt } from "../../../src/presentation/camp/babylon/campArt";
-import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import { CampModels } from "../../../src/presentation/camp/babylon/campModels";
 import { neverJumps } from "../../../src/presentation/camp/framePace";
+import { CampBand } from "../../../src/presentation/camp/people/campBand";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
 import { musterAtGate } from "../../../src/presentation/muster/babylon/musterAtGate";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";

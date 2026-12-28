@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { atOnce } from "../../../../../src/presentation/battle/babylon/bitByBit";
-import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
 import { between, roundRoom } from "../../../../../src/presentation/battle/room/room";
 import type { Climber } from "../../../../../src/presentation/camp/onFoot/floors/floor";
 import { beforeLadder, climbsDown, climbsTo, highUp, LADDER_MOVES, upOn } from "../../../../../src/presentation/camp/onFoot/ladders";
@@ -9,6 +7,8 @@ import { roomThere } from "../../../../../src/presentation/camp/onFoot/rooms";
 import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import { besideOf } from "../../../../../src/presentation/camp/road/ground";
 import { POSES } from "../../../../../src/presentation/camp/road/poses";
+import { atOnce } from "../../../../../src/presentation/figures/bitByBit";
+import { glideAlong } from "../../../../../src/presentation/figures/footwork";
 
 const LOOKS_A_SECOND = 20;
 /** Farther than anybody gets from one look to the next, in metres and in how high they are. */

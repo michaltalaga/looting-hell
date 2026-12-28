@@ -1,11 +1,11 @@
 import type { Mesh } from "@babylonjs/core";
 import { Matrix, Vector3 } from "@babylonjs/core";
-import { bodyPointsOf } from "../../../src/presentation/battle/babylon/bodyPoints";
 import { engineMatrix } from "../../../src/presentation/battle/babylon/engineSpace";
-import type { CampPose } from "../../../src/presentation/camp/babylon/band/campPose";
 import type { CampStage } from "../../../src/presentation/camp/babylon/campStage";
 import { groundUnderfoot } from "../../../src/presentation/camp/babylon/roadLand";
+import type { CampPose } from "../../../src/presentation/camp/people/campPose";
 import type { RoadPlan } from "../../../src/presentation/camp/road/roadPlan";
+import { bodyPointsOf } from "../../../src/presentation/figures/bodyPoints";
 
 /** How high something has to be for somebody to walk into it, in metres: legs step over lower things, and heads go under higher ones. */
 const IN_THE_WAY = { from: 0.45, to: 1.6 } as const;

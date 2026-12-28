@@ -1,5 +1,5 @@
-import type { Steps } from "../../../battle/babylon/bitByBit";
 import type { Room } from "../../../battle/room/room";
+import type { Steps } from "../../../figures/bitByBit";
 import type { Ladder } from "../../road/gathering";
 import type { Pose } from "../../road/poses";
 import type { Act, Stance } from "../performer";

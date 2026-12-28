@@ -1,8 +1,7 @@
+import type { BaseTexture, Scene, ThinEngine } from "@babylonjs/core";
 import { BakedVertexAnimationManager, Constants, RawTexture, Texture } from "@babylonjs/core";
-import type { Scene } from "@babylonjs/core";
+import { BAKE_FPS } from "../../figures/body";
 
-/** Rows of the animation texture per second of animation, for a clip not asked for finer. */
-export const BAKE_FPS = 30;
 /** The shader's own clock stands at this many seconds, past its first round of any one row: which row is shown is worked out here, for each thing drawn. */
 const SHADER_CLOCK = 1;
 
@@ -12,6 +11,12 @@ export function rowsPlayer(matrices: Float32Array, rows: number, scene: Scene): 
   manager.time = SHADER_CLOCK;
   manager.texture = RawTexture.CreateRGBATexture(matrices, matrices.length / rows / 4, rows, scene, false, false, Texture.NEAREST_NEAREST, Constants.TEXTURETYPE_FLOAT);
   return manager;
+}
+
+/** Hands the graphics card one row of those anew, so many numbers of the matrices. */
+export function rewriteRow(texture: BaseTexture | null, matrices: Float32Array, row: number, floats: number): void {
+  const [internal, scene] = [texture?.getInternalTexture(), texture?.getScene()];
+  if (internal && scene) (scene.getEngine() as ThinEngine).updateTextureData(internal, matrices.subarray(row * floats, (row + 1) * floats), 0, row, floats / 4, 1);
 }
 
 /** The animation setting that shows a mesh in this one row: the shader counts a clip's rows from its second one on, so the clip is this row and the one before. */

@@ -1,18 +1,14 @@
 import type { Scene } from "@babylonjs/core";
 import type { Standpoint } from "../../battle/babylon/pixel/pixelCamera";
 import type { PictureSize } from "../campScene";
-import type { CampBand } from "./campBand";
-import type { CampDress } from "./campDrawing";
-
-/** What is in a picture: the meshes, and how whoever is there holds their body. */
-export type Sitting = Pick<CampBand, "poses" | "meshes">;
+import type { BandDrawn, CampDress } from "./campDrawing";
 
 /** One picture being taken: a figure or a thing against nothing at all, dressed and drawn one way. */
 export interface StudioDrawing extends CampDress {
   /** Looks from here, `opening` radians of it from the picture's top to its bottom. */
   look(from: Standpoint, opening: number): void;
   /** Draws whoever or whatever is there, once all of it can be drawn. */
-  draw(sitting: Sitting): Promise<void>;
+  draw(sitting: BandDrawn): Promise<void>;
 }
 
 /** How one way of drawing the camp takes pictures of its band and its relics. */

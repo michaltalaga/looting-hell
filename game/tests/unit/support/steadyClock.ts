@@ -12,8 +12,8 @@ export function steadyClock(): () => number {
 }
 
 // What is made ready beside a moving picture goes by the machine's clock, so who sets off when would differ from machine to machine, and a fault would show in CI alone.
-vi.mock("../../../src/presentation/battle/babylon/bitByBit", async (original) => {
-  const { BitByBit, ...rest } = await original<typeof import("../../../src/presentation/battle/babylon/bitByBit")>();
+vi.mock("../../../src/presentation/figures/bitByBit", async (original) => {
+  const { BitByBit, ...rest } = await original<typeof import("../../../src/presentation/figures/bitByBit")>();
   return {
     ...rest,
     BitByBit: class extends BitByBit {

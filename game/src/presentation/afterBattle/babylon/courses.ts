@@ -1,6 +1,6 @@
 import { eased, within } from "../../../domain/shares";
-import { laidFlat } from "../../battle/babylon/laidFlat";
 import { looseIn } from "../../camp/babylon/looseThing";
+import { laidFlat } from "../../figures/laidFlat";
 import { Matrix, spotIn } from "../../space/matrix";
 import { Quaternion } from "../../space/quaternion";
 import { Vector3 } from "../../space/vector3";

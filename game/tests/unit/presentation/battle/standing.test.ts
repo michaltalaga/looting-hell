@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heldAt, paceOf, roundLasts, roundRow, standingRound } from "../../../../src/presentation/battle/babylon/standing";
+import { heldAt, paceOf, roundLasts, roundRow, standingRound } from "../../../../src/presentation/figures/standing";
 
 const RATE = 10;
 /** Clips of so many seconds each, one after another in the animation texture. */

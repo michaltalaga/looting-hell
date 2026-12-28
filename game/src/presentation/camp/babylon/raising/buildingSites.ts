@@ -1,6 +1,7 @@
 import type { Vector3 } from "../../../space/vector3";
 import type { BuildingWorks } from "../../road/buildingWorks";
-import type { CampModels, Thing } from "../campModels";
+import type { Thing } from "../../road/thing";
+import type { CampModels } from "../campModels";
 import { WALKED_INTO } from "../thingRooms";
 import { Construction } from "./construction";
 import { isDrawn } from "./piecedMesh";

@@ -1,21 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
-import { between, roundRoom } from "../../../../../src/presentation/battle/room/room";
 import type { Room } from "../../../../../src/presentation/battle/room/room";
+import { between, roundRoom } from "../../../../../src/presentation/battle/room/room";
 import { inPlace } from "../../../../../src/presentation/camp/onFoot/going/goer";
-import { Goings } from "../../../../../src/presentation/camp/onFoot/goings";
 import type { Paths } from "../../../../../src/presentation/camp/onFoot/goings";
+import { Goings } from "../../../../../src/presentation/camp/onFoot/goings";
 import { bedRoom } from "../../../../../src/presentation/camp/onFoot/inTheWay";
 import { beforeLadder, highUp, LADDER_MOVES } from "../../../../../src/presentation/camp/onFoot/ladders";
-import { roomThere, STROLL } from "../../../../../src/presentation/camp/onFoot/rooms";
 import type { Gait } from "../../../../../src/presentation/camp/onFoot/rooms";
+import { roomThere, STROLL } from "../../../../../src/presentation/camp/onFoot/rooms";
 import { isLow, isLying } from "../../../../../src/presentation/camp/onFoot/upAndDown";
-import { apart, distanceTo } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import type { Obstacle } from "../../../../../src/presentation/camp/onFoot/wayRound";
+import { apart, distanceTo } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
 import type { Doing } from "../../../../../src/presentation/camp/road/gathering";
 import { besideOf } from "../../../../../src/presentation/camp/road/ground";
 import { POSES } from "../../../../../src/presentation/camp/road/poses";
+import { glideAlong } from "../../../../../src/presentation/figures/footwork";
 
 const LOOK = 0.05;
 /** Longer than anybody here needs to get anywhere, in seconds. */

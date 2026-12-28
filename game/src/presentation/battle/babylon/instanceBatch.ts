@@ -1,4 +1,6 @@
 import type { Color3, Color4, Mesh } from "@babylonjs/core";
+import type { Colour } from "../../space/colour";
+import { WHITE } from "../../space/colour";
 import type { Place } from "../../space/matrix";
 import { Matrix, spotIn } from "../../space/matrix";
 import type { Vector3 } from "../../space/vector3";
@@ -42,10 +44,10 @@ export class InstanceBatch {
   }
 
   /** One more instance: where it is, its colour (opaque unless it says otherwise) and its animation settings (as made unless they say otherwise), where the batch carries them. */
-  add({ m }: Place, colour?: Color3 | Color4, setting?: readonly [number, number, number, number]): void {
+  add({ m }: Place, colour: Colour | Color3 | Color4 = WHITE, setting?: readonly [number, number, number, number]): void {
     if (this.count * FLOATS_PER_MATRIX >= this.matrices.length) this.grow();
     this.matrices.set(m, this.count * FLOATS_PER_MATRIX);
-    if (this.colours && colour) this.colours.set([colour.r, colour.g, colour.b, "a" in colour ? colour.a : 1], this.count * 4);
+    this.colours?.set("r" in colour ? [...colour.asArray(), 1].slice(0, 4) : [...colour, 1], this.count * 4);
     this.settings?.set(setting ?? AS_MADE, this.count * 4);
     this.count += 1;
   }

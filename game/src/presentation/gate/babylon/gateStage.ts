@@ -1,19 +1,21 @@
 import type { AbstractEngine, Mesh } from "@babylonjs/core";
 import { Scene } from "@babylonjs/core";
+import { BabylonFigures } from "../../battle/babylon/babylonFigures";
 import { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import { retireEngine } from "../../battle/babylon/retireEngine";
-import type { CastMember } from "../../camp/babylon/band/cast";
-import type { BandDrawn } from "../../camp/babylon/campBand";
-import { CampBand } from "../../camp/babylon/campBand";
-import type { CampDrawing } from "../../camp/babylon/campDrawing";
-import { CampModels, pointAt } from "../../camp/babylon/campModels";
+import type { BandDrawn, CampDrawing } from "../../camp/babylon/campDrawing";
+import { campPlaceOf } from "../../camp/babylon/campDrawing";
+import { CampModels } from "../../camp/babylon/campModels";
 import { Curtain } from "../../camp/babylon/curtain";
 import { Overlay } from "../../camp/babylon/overlay";
 import type { CampDrawnWith } from "../../camp/babylon/roadCampScene";
 import { groundUnderfoot } from "../../camp/babylon/roadLand";
 import type { FramePace } from "../../camp/framePace";
+import { CampBand } from "../../camp/people/campBand";
+import type { CastMember } from "../../camp/people/cast";
 import type { CampLook } from "../../camp/road/campLook";
 import type { GroundPoint } from "../../camp/road/ground";
+import { pointAt } from "../../camp/road/thing";
 import { el } from "../../dom/elements";
 import type { Vector3 } from "../../space/vector3";
 import { FIRST_ROW, gateGround } from "../gateGround";
@@ -62,6 +64,7 @@ export class GateStage {
   readonly element: HTMLElement;
   readonly viewer: FieldCamera;
   readonly band: CampBand;
+  private readonly figures: BabylonFigures;
   readonly models: CampModels;
   /** Whether everything goes from place to place at once. */
   readonly still: boolean;
@@ -90,21 +93,16 @@ export class GateStage {
     this.scene.skipPointerMovePicking = true;
     this.curtain = new Curtain(this.element, waiting);
     this.viewer = new FieldCamera();
-    const { gate, throat } = this.ground;
-    this.drawing = drawn(this.scene, {
-      plan: this.ground,
-      lamp: pointAt(lamp, this.ground.heightAt(lamp) + lamp.high),
-      throat: pointAt(throat, this.ground.heightAt(throat)),
-      daylight,
-      viewer: () => this.viewer.eye,
-    });
+    const { gate } = this.ground;
+    this.drawing = drawn(this.scene, campPlaceOf(this.ground, lamp, () => this.viewer.eye, daylight));
     this.library = new ModelLibrary(this.scene, readModel);
     this.models = new CampModels(this.scene, this.library, this.drawing, () => {
       this.restood = true;
     }, (at) => this.heightAt(at));
     this.models.place("gate", { ...gate, model: look.models.gate, height: this.ground.heightAt(gate) });
     for (const [index, { model, ...at }] of look.roadside.entries()) if (at.z > SCENERY_FROM) this.models.place(`roadside ${index}`, { ...at, model: look.sceneryModel(model), height: this.ground.heightAt(at) });
-    this.band = new CampBand(this.scene, this.library, this.drawing);
+    this.figures = new BabylonFigures(this.scene, this.library, this.drawing.fighters, this.drawing.footSpot);
+    this.band = new CampBand(this.figures);
   }
 
   /** The view's width for each point of its height; 1 while it has no size. */
@@ -184,8 +182,8 @@ export class GateStage {
   }
 
   private drawn({ things }: GatePlay): BandDrawn {
-    const { poses, meshes } = this.band;
-    return { poses, meshes: things ? [...meshes, ...things.meshes] : meshes };
+    const { meshes } = this.figures;
+    return { poses: this.band.poses, meshes: things ? [...meshes, ...things.meshes] : meshes };
   }
 
   private fit(): void {

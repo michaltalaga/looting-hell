@@ -1,8 +1,8 @@
 import { globSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FALLS } from "../../../src/presentation/battle/babylon/falls";
+import { FALLS } from "../../../src/presentation/battle/crowd/falls";
 import { FALL_SECONDS } from "../../../src/presentation/battle/ending/endingTimeline";
-import { MODELS, clipSeconds } from "../admin/gameFiles";
+import { clipSeconds, MODELS } from "../admin/gameFiles";
 
 /** Where the models of whoever fights in a battle are. */
 const FIGHTERS = ["trial/**/*.glb", "pixel-fighters/*.glb"];

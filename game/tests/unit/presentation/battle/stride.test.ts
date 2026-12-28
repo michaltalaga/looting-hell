@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Strides, strideIn, walkRow } from "../../../../src/presentation/battle/babylon/stride";
+import { strideIn, Strides, walkRow } from "../../../../src/presentation/figures/stride";
 
 /** Another clip's five rows, then a round of ten steps, its last row the first again. */
 const WALK = { start: 5, end: 15, rate: 30 };

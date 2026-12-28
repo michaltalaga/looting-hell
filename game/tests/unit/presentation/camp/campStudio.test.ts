@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { InternalTexture, InternalTextureSource, NullEngine, OutlineRenderer } from "@babylonjs/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CampBand } from "../../../../src/presentation/camp/babylon/campBand";
-import { CampStudio } from "../../../../src/presentation/camp/babylon/campStudio";
 import type { StudioCanvasFactory } from "../../../../src/presentation/battle/babylon/studioCanvas";
-import { POSES } from "../../../../src/presentation/camp/road/poses";
-import { withCubeTextures } from "../../support/cubeTextures";
-import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { drawnArt, pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
+import { CampStudio } from "../../../../src/presentation/camp/babylon/campStudio";
+import { CampBand } from "../../../../src/presentation/camp/people/campBand";
+import { POSES } from "../../../../src/presentation/camp/road/poses";
+import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
+import { withCubeTextures } from "../../support/cubeTextures";
 import { CAMP_CLIPS, LOOK } from "./campFixtures";
 
 const PIXEL = 3;

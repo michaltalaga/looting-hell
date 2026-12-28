@@ -1,8 +1,8 @@
 import type { Skeleton, TransformNode } from "@babylonjs/core";
 import { Matrix } from "../../../space/matrix";
+import type { FighterPose } from "../../crowd/fighterCrowd";
 import type { FighterFigure } from "../../fighterFigure";
-import type { BakedBody } from "../bakedBody";
-import type { FighterPose } from "../fighterCrowd";
+import { notesOn } from "../notes";
 
 /** The bone a pixel fighter's face is measured from. */
 const FACE_SOCKET = "socket_head";
@@ -36,24 +36,16 @@ export interface PlacedFace {
 /** Of a figure's look, what a face depends on. */
 type EyesOf = Pick<FighterFigure, "lostEyes">;
 
-/** What each body's model says of its face, looked up once. */
-const faces = new WeakMap<BakedBody, PixelFace | null>();
-
 /** The face on the bones of a figure that stands by itself; null for one whose model says nothing of it. */
 export function faceOn(skeleton: Skeleton, { lostEyes = [] }: EyesOf = {}): PlacedFace | null {
   const socket = socketOf(skeleton);
-  const face = socket && faceAt(socket);
+  const face = socket && faceIn(notesOn(socket));
   return face ? { face, head: Matrix.of(socket.computeWorldMatrix(true).clone()), lost: lostEyes } : null;
 }
 
 /** The face of a fighter drawn from a baked body; null for one whose model says nothing of it: a plain body keeps the eyes it was made with. */
 export function faceInPose({ figure: { lostEyes = [] }, body, row, placement }: Pick<FighterPose, "figure" | "body" | "row" | "placement">): PlacedFace | null {
-  let face = faces.get(body);
-  if (face === undefined) {
-    const socket = socketOf(body.skeleton);
-    face = socket && faceAt(socket);
-    faces.set(body, face);
-  }
+  const face = faceIn(body.notes.get(FACE_SOCKET));
   const places = body.sockets.get(FACE_SOCKET);
   return face && places ? { face, head: Matrix.FromArray(places, row * FLOATS_PER_MATRIX).multiply(placement), lost: lostEyes } : null;
 }
@@ -62,6 +54,5 @@ function socketOf(skeleton: Skeleton): TransformNode | null {
   return skeleton.bones.find((bone) => bone.name === FACE_SOCKET)?.getTransformNode() ?? null;
 }
 
-function faceAt(socket: TransformNode): PixelFace | null {
-  return (socket.metadata as { gltf?: { extras?: { face?: PixelFace } } } | null | undefined)?.gltf?.extras?.face ?? null;
-}
+/** The face a model tells of beside the bone of the head. */
+const faceIn = (notes: unknown): PixelFace | null => (notes as { readonly face?: PixelFace } | undefined)?.face ?? null;

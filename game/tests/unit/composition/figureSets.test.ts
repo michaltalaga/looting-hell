@@ -1,9 +1,11 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { swinging } from "../../../src/domain/battle/blow";
-import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
-import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
+import { BabylonFigures } from "../../../src/presentation/battle/babylon/babylonFigures";
+import { heldModelOf } from "../../../src/presentation/battle/babylon/heldMeshes";
+import { FighterCrowd } from "../../../src/presentation/battle/crowd/fighterCrowd";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
+import { fitMatrix } from "../../../src/presentation/figures/heldModel";
 import { Matrix, spotIn } from "../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../src/presentation/space/vector3";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
@@ -44,7 +46,7 @@ describe("the figures of every look", () => {
 
 describe.each([["ordinary 3D", FIGURE_SETS.smooth], ["pixel art", FIGURE_SETS.pixel], ["the look with drawings", FIGURE_SETS.drawn]] as const)("the figures made for %s", (_look, figureOf) => {
   const { scene, library } = sceneOfModels(afterAll);
-  const crowd = new FighterCrowd(scene, library);
+  const crowd = new FighterCrowd(new BabylonFigures(scene, library));
   afterAll(() => crowd.dispose());
 
   /** A figure's body, made ready when its own test asks for it: all of them at once take longer than a slow machine may. */

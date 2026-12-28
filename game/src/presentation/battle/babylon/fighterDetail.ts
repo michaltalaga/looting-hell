@@ -1,7 +1,7 @@
 import type { AbstractEngine, Camera } from "@babylonjs/core";
 import type { Spot } from "../../space/vector3";
 import { Vector3 } from "../../space/vector3";
-import type { FarTest } from "./fighterCrowd";
+import type { FarTest } from "../crowd/fighterCrowd";
 
 /** A fighter's height, in metres, for how tall it looks on the screen. */
 const FIGHTER_HEIGHT = 1.8;

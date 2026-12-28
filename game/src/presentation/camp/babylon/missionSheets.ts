@@ -6,8 +6,8 @@ import { Vector3 } from "../../space/vector3";
 import type { Standing } from "../road/ground";
 import type { NailedSheet } from "../road/missionBoard";
 import { nailSheets, PLANKS } from "../road/missionBoard";
+import { turnOf } from "../road/thing";
 import type { CampDress } from "./campDrawing";
-import { turnOf } from "./campModels";
 
 /** A sheet is held by its nail and curls away from the planks towards its foot: so far, in metres, in so many steps down. */
 const CURL = { out: 0.035, steps: 5 } as const;

@@ -2,16 +2,16 @@ import { Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
-import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
-import { FALLS } from "../../../src/presentation/battle/babylon/falls";
+import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
+import { FALLS } from "../../../src/presentation/battle/crowd/falls";
 import { injuryMeshes } from "../../../src/presentation/battle/injuredFigure";
 import { LIES } from "../../../src/presentation/camp/onFoot/carrying";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
-import { facesOf } from "../support/bakedSkin";
 import { atOnce } from "../support/atOnce";
+import { facesOf } from "../support/bakedSkin";
 import { DRESSED_FIGHTERS } from "../support/dressedFighters";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { pointsOn, surfaceOf } from "../support/solids";
@@ -65,8 +65,8 @@ function expectToLie(body: BakedBody, show: readonly string[], row: number): voi
 }
 
 /** Where one of a body's joints is in a row of its clips. */
-function jointAt({ skeleton, joints }: BakedBody, name: string, row: number): Vector3 {
-  return Vector3.FromArray(joints[skeleton.bones.filter((bone) => bone.getTransformNode()).findIndex((bone) => bone.name === name)]!, row * 3);
+function jointAt({ jointNames, joints }: BakedBody, name: string, row: number): Vector3 {
+  return Vector3.FromArray(joints[jointNames.indexOf(name)]!, row * 3);
 }
 
 /** How far each slice of somebody's back, and their head, is off the ground, in metres. */

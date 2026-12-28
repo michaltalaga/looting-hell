@@ -1,23 +1,23 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
 import { roundRoom } from "../../../../../src/presentation/battle/room/room";
 import { Goings } from "../../../../../src/presentation/camp/onFoot/goings";
-import { broughtHome } from "../../../../../src/presentation/camp/onFoot/home/broughtHome";
 import type { BroughtHome, Helpers } from "../../../../../src/presentation/camp/onFoot/home/broughtHome";
+import { broughtHome } from "../../../../../src/presentation/camp/onFoot/home/broughtHome";
 import type { ToGrave } from "../../../../../src/presentation/camp/onFoot/home/burials";
 import type { ToBed } from "../../../../../src/presentation/camp/onFoot/home/sickbeds";
 import { handsFor } from "../../../../../src/presentation/camp/onFoot/home/trips";
 import type { Stance } from "../../../../../src/presentation/camp/onFoot/performer";
 import { LIE_IN_SIGHT, startOf, wayToGrave } from "../../../../../src/presentation/camp/onFoot/routes";
 import { isLying } from "../../../../../src/presentation/camp/onFoot/upAndDown";
-import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import type { Obstacle } from "../../../../../src/presentation/camp/onFoot/wayRound";
+import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
 import { graveOf } from "../../../../../src/presentation/camp/road/cemetery";
-import { isCovered, OPEN } from "../../../../../src/presentation/camp/road/graveWork";
 import type { Doing } from "../../../../../src/presentation/camp/road/gathering";
+import { isCovered, OPEN } from "../../../../../src/presentation/camp/road/graveWork";
 import { POSES } from "../../../../../src/presentation/camp/road/poses";
 import { layRoad } from "../../../../../src/presentation/camp/road/roadPlan";
+import { glideAlong } from "../../../../../src/presentation/figures/footwork";
 import { STOCK } from "../campFixtures";
 
 const LOOK = 0.1;

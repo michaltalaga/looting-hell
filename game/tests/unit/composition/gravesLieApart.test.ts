@@ -1,11 +1,11 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
-import { SUNK, turnOf } from "../../../src/presentation/camp/babylon/campModels";
 import { FROM_ITS_MIDDLE, GRAVE_DEEP } from "../../../src/presentation/camp/onFoot/carrying";
 import { BESIDE_GRAVE, BY_STRETCHER } from "../../../src/presentation/camp/onFoot/routes";
 import { CEMETERY_GATE, isInTheWayTo, layCemetery, MARKERS } from "../../../src/presentation/camp/road/cemetery";
 import type { Standing } from "../../../src/presentation/camp/road/ground";
+import { SUNK, turnOf } from "../../../src/presentation/camp/road/thing";
 import { sceneOfModels } from "../support/sceneOfModels";
 
 /** Bare ground left between two graves, at least, in metres. */

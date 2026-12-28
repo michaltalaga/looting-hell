@@ -1,22 +1,24 @@
 import { Scene } from "@babylonjs/core";
-import { bodyPointsOf } from "../../battle/babylon/bodyPoints";
+import { BabylonFigures } from "../../battle/babylon/babylonFigures";
 import type { ReadModel } from "../../battle/babylon/modelLibrary";
 import { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import { retireEngine } from "../../battle/babylon/retireEngine";
 import type { StudioCanvas, StudioCanvasFactory } from "../../battle/babylon/studioCanvas";
 import type { FighterFigure } from "../../battle/fighterFigure";
+import { bodyPointsOf } from "../../figures/bodyPoints";
 import { spotIn } from "../../space/matrix";
 import { Quaternion } from "../../space/quaternion";
 import { Vector3 } from "../../space/vector3";
 import type { PictureSize } from "../campScene";
 import type { PictureTaker, PortraitTaker } from "../keptPictures";
+import { CampBand } from "../people/campBand";
+import { laidAcross } from "../people/laidAcross";
 import type { CampFigure, CampLook, Likeness } from "../road/campLook";
 import type { Pose } from "../road/poses";
 import { POSES } from "../road/poses";
-import { CampBand } from "./campBand";
-import { laidAcross } from "./laidAcross";
+import type { BandDrawn } from "./campDrawing";
 import { LooseThing } from "./looseThing";
-import type { Sitting, StudioArt, StudioDrawing } from "./studioArt";
+import type { StudioArt, StudioDrawing } from "./studioArt";
 import { until } from "./until";
 
 /** Which way of taking pictures this is. Raise it whenever the same models would come out looking different, so that those made ahead (`tools/campPictures/`) are made again. */
@@ -61,6 +63,7 @@ interface Stage {
   readonly scene: Scene;
   readonly drawing: StudioDrawing;
   readonly library: ModelLibrary;
+  readonly figures: BabylonFigures;
   readonly band: CampBand;
   readonly things: Map<string, LooseThing>;
 }
@@ -93,13 +96,13 @@ export class CampStudio implements PictureTaker, PortraitTaker {
   private whole<Given>(figure: CampFigure, wounded: boolean, turned: number, room: PictureSize | null, given: (canvas: StudioCanvas) => Given): Promise<Given> {
     const { width, height, away, down } = SHOT;
     return this.take({ width, height: height * WITH_WEAPON }, room, async (stage, size) => {
-      const band = await seated(stage, figure, POSES[wounded ? "crouch" : "stand"], TURNED + turned);
+      await seated(stage, figure, POSES[wounded ? "crouch" : "stand"], TURNED + turned);
       // A place taller than a fighter shows more of what is over them.
       const taller = Math.max(1, size.height / size.width / (height / width));
       const metres = SHOT.metres * this.art.headroom * taller;
       const eye = new Vector3(0, metres / 2 - FLOOR + away * Math.sin(down), -away * Math.cos(down));
       stage.drawing.look({ eye, yaw: 0, pitch: down, ahead: away }, 2 * Math.atan(metres / 2 / away));
-      return band;
+      return drawnOf(stage);
     }, given);
   }
 
@@ -112,7 +115,7 @@ export class CampStudio implements PictureTaker, PortraitTaker {
       const metres = large / head;
       const eye = middle.add(new Vector3(metres * aside, high / 2 + metres * (over - 1 / 2) + away * Math.sin(down), -away * Math.cos(down)));
       stage.drawing.look({ eye, yaw: 0, pitch: down, ahead: away }, 2 * Math.atan(metres / 2 / away));
-      return band;
+      return drawnOf(stage);
     }, PICTURE);
   }
 
@@ -149,7 +152,7 @@ export class CampStudio implements PictureTaker, PortraitTaker {
   }
 
   /** Takes one picture, once the one before is taken; `seat` puts on the stage what is in it and turns the camera to it, and `given` hands on what was drawn. */
-  private take<Given>(usual: PictureSize, room: PictureSize | null, seat: (stage: Stage, size: PictureSize) => Promise<Sitting>, given: (canvas: StudioCanvas) => Given): Promise<Given> {
+  private take<Given>(usual: PictureSize, room: PictureSize | null, seat: (stage: Stage, size: PictureSize) => Promise<BandDrawn>, given: (canvas: StudioCanvas) => Given): Promise<Given> {
     const taken = this.last.then(async () => {
       const size = this.art.sizeFor(usual, room);
       const stage = this.stage ??= this.open(size);
@@ -166,9 +169,13 @@ export class CampStudio implements PictureTaker, PortraitTaker {
     const canvas = this.makeCanvas(width, height);
     const scene = new Scene(canvas.engine);
     const [drawing, library] = [this.art.on(scene), new ModelLibrary(scene, this.readModel)];
-    return { canvas, scene, drawing, library, band: new CampBand(scene, library, drawing, null, true), things: new Map() };
+    const figures = new BabylonFigures(scene, library, drawing.fighters, drawing.footSpot);
+    return { canvas, scene, drawing, library, figures, band: new CampBand(figures, null, true), things: new Map() };
   }
 }
+
+/** Whoever sits there, as they are drawn. */
+const drawnOf = ({ band, figures }: Stage): BandDrawn => ({ poses: band.poses, meshes: figures.meshes });
 
 /** Sends off whoever and whatever was in the last picture. */
 function clear({ band, things }: Stage): void {
@@ -194,7 +201,7 @@ async function seated({ band, library }: Stage, figure: CampFigure, pose: Pose, 
 }
 
 /** Where the middle of the head of whoever sits there is, how high it is, and how large the longer way as the camera sees it, in metres. */
-function headIn({ poses }: Sitting): { readonly middle: Vector3; readonly high: number; readonly large: number } {
+function headIn({ poses }: Pick<CampBand, "poses">): { readonly middle: Vector3; readonly high: number; readonly large: number } {
   const points = poses.flatMap(({ figure, body, row, placement }) => {
     const held = body.rows.read(row);
     const head = bodyPointsOf(body, figure.show, ALL_BUT_HEAD).as(held);

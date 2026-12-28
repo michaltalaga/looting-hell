@@ -1,7 +1,8 @@
 import type { AbstractMesh, IBakedVertexAnimationManager } from "@babylonjs/core";
 import { Matrix, Vector3 } from "@babylonjs/core";
-import type { BakedBody, BodyPart } from "../../../src/presentation/battle/babylon/bakedBody";
+import type { BakedPart } from "../../../src/presentation/battle/babylon/bakedPart";
 import { engineMatrix } from "../../../src/presentation/battle/babylon/engineSpace";
+import type { Body } from "../../../src/presentation/figures/body";
 
 const INFLUENCES = [0, 1, 2, 3];
 
@@ -16,17 +17,17 @@ export interface SkinPoint {
 export type SkinFace = readonly [SkinPoint, SkinPoint, SkinPoint];
 
 /** Every point of a body's skin and clothes, of the parts shown, as the graphics card puts it. */
-export const skinOf = (body: BakedBody, show: readonly string[]): readonly SkinPoint[] => partsOf(body, show).flatMap((part) => pointsOf(body, part));
+export const skinOf = (body: Body, show: readonly string[]): readonly SkinPoint[] => partsOf(body, show).flatMap((part) => pointsOf(part));
 
 /** The faces between those points. */
-export function facesOf(body: BakedBody, show: readonly string[]): readonly SkinFace[] {
+export function facesOf(body: Body, show: readonly string[]): readonly SkinFace[] {
   return partsOf(body, show).flatMap((part) => {
-    const [points, corners] = [pointsOf(body, part), part.mesh.getIndices()!];
+    const [points, corners] = [pointsOf(part), part.mesh.getIndices()!];
     return Array.from({ length: corners.length / 3 }, (_, face) => [0, 1, 2].map((corner) => points[corners[face * 3 + corner]!]!) as unknown as SkinFace);
   });
 }
 
-const partsOf = ({ parts }: BakedBody, show: readonly string[]) => parts.filter(({ name }) => show.includes(name));
+const partsOf = ({ parts }: Body, show: readonly string[]) => (parts as readonly BakedPart[]).filter(({ name }) => show.includes(name));
 
 /** A mesh's corners in its own space, as the graphics card moves them in the one row it is shown in; as made for a mesh that has no rows. */
 export function cornersShown(mesh: AbstractMesh): readonly Vector3[] {
@@ -36,9 +37,9 @@ export function cornersShown(mesh: AbstractMesh): readonly Vector3[] {
   return Array.from({ length: corners.length / 3 }, (_, corner) => Vector3.FromArray(corners, corner * 3));
 }
 
-function pointsOf({ skeleton }: BakedBody, { mesh, manager, world }: BodyPart): readonly SkinPoint[] {
-  const names = new Map(skeleton.bones.map((bone) => [bone.getIndex(), bone.name.replace(/^baked /, "")]));
-  return movedBy(mesh, manager).map(({ at, movers }) => ({
+function pointsOf({ mesh, world }: BakedPart): readonly SkinPoint[] {
+  const names = new Map((mesh.skeleton?.bones ?? []).map((bone) => [bone.getIndex(), bone.name.replace(/^baked /, "")]));
+  return movedBy(mesh, mesh.bakedVertexAnimationManager!).map(({ at, movers }) => ({
     at: (row) => Vector3.TransformCoordinates(at(row), engineMatrix(world)),
     shares: new Map(movers.map(({ bone, share }) => [names.get(bone) ?? "", share])),
   }));

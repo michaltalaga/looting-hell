@@ -2,11 +2,11 @@ import { Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
-import { STANDING, STANDING_RATES } from "../../../src/presentation/battle/babylon/standing";
+import { STANDING, STANDING_RATES } from "../../../src/presentation/figures/standing";
 import { DRESSED_MODELS } from "../../../src/themes/lootingHell/figures/dressedModels";
-import { skinOf } from "../support/bakedSkin";
-import type { SkinPoint } from "../support/bakedSkin";
 import { atOnce } from "../support/atOnce";
+import type { SkinPoint } from "../support/bakedSkin";
+import { skinOf } from "../support/bakedSkin";
 import { sceneOfModels } from "../support/sceneOfModels";
 
 /** The moves in which a body stands more or less upright, so that what is inside it can be told by how far out it is at that height. */

@@ -4,9 +4,9 @@ import type { Obstacle } from "../../../../src/domain/battle/board";
 import { covers } from "../../../../src/domain/battle/footprint";
 import { STOREY } from "../../../../src/domain/battle/storeys";
 import type { BakedBody } from "../../../../src/presentation/battle/babylon/bakedBody";
-import type { Fall, FallingGround } from "../../../../src/presentation/battle/babylon/falls";
-import { FallenBodies } from "../../../../src/presentation/battle/babylon/falls";
-import { lyingSpots } from "../../../../src/presentation/battle/babylon/lyingSpots";
+import type { Fall, FallingGround } from "../../../../src/presentation/battle/crowd/falls";
+import { FallenBodies } from "../../../../src/presentation/battle/crowd/falls";
+import { lyingSpots } from "../../../../src/presentation/battle/crowd/lyingSpots";
 import { shownFighter } from "../../support/battleShown";
 import { housed, TALL_HOUSE } from "../../support/houses";
 

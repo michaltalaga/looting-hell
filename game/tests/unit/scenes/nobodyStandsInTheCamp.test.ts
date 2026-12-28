@@ -1,6 +1,6 @@
 import { describe, expect, it, onTestFinished } from "vitest";
-import type { CastMember } from "../../../src/presentation/camp/babylon/band/cast";
 import { isLow, isLying } from "../../../src/presentation/camp/onFoot/upAndDown";
+import type { CastMember } from "../../../src/presentation/camp/people/cast";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { bandOf, buildingsAt, fighter, quietCamp } from "../presentation/camp/campFixtures";

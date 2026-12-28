@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { LitterShown } from "../../../../src/presentation/camp/babylon/litter";
-import { litterPlace, ropesOf } from "../../../../src/presentation/camp/babylon/litter";
+import type { LitterShown } from "../../../../src/presentation/camp/people/litter";
+import { litterPlace, ropesOf } from "../../../../src/presentation/camp/people/litter";
 import { spotIn } from "../../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../../src/presentation/space/vector3";
 

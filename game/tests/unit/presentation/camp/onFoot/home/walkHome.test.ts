@@ -1,17 +1,17 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { glideAlong } from "../../../../../../src/presentation/battle/babylon/footwork";
 import { roundRoom } from "../../../../../../src/presentation/battle/room/room";
 import { Goings } from "../../../../../../src/presentation/camp/onFoot/goings";
-import type { RelicWindow, WindowFor } from "../../../../../../src/presentation/camp/onFoot/home/relicWindow";
 import { roundIt } from "../../../../../../src/presentation/camp/onFoot/home/lookingOn";
+import type { RelicWindow, WindowFor } from "../../../../../../src/presentation/camp/onFoot/home/relicWindow";
 import { WalkHome } from "../../../../../../src/presentation/camp/onFoot/home/walkHome";
 import { wayHome } from "../../../../../../src/presentation/camp/onFoot/routes";
 import { apart } from "../../../../../../src/presentation/camp/onFoot/wayRound";
 import type { Placement } from "../../../../../../src/presentation/camp/road/arrangeBand";
 import { CEMETERY_GATE } from "../../../../../../src/presentation/camp/road/cemetery";
-import { POSES } from "../../../../../../src/presentation/camp/road/poses";
 import { turnedBetween, turnToward } from "../../../../../../src/presentation/camp/road/ground";
+import { POSES } from "../../../../../../src/presentation/camp/road/poses";
 import { layRoad, offRoad } from "../../../../../../src/presentation/camp/road/roadPlan";
+import { glideAlong } from "../../../../../../src/presentation/figures/footwork";
 
 const LOOK = 0.1;
 /** Longer than anybody needs to get anywhere here, in seconds. */

@@ -1,5 +1,5 @@
-import type { Footing } from "../../battle/babylon/footwork";
-import { FOOTINGS_A_SECOND } from "../../battle/babylon/footwork";
+import type { Footing } from "../../figures/footwork";
+import { FOOTINGS_A_SECOND } from "../../figures/footwork";
 import type { GroundPoint, Standing } from "../road/ground";
 import { besideOf, turnedBetween } from "../road/ground";
 import type { Pose } from "../road/poses";

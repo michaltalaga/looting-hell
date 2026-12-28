@@ -10,6 +10,7 @@ import type { Spot as InScene } from "../../space/vector3";
 import type { Sight, SightKeeper } from "../boardSight";
 import { distanceFor, FIELD_OF_VIEW, HIGHEST_PITCH, isSamePlace, LEAST_HIGH, LOWEST_PITCH, mostHigh } from "../boardSight";
 import type { BoardStage, BodyPart, Picked, Placed, ScreenSpot, StageFrame } from "../boardStage";
+import { FighterCrowd } from "../crowd/fighterCrowd";
 import type { FighterFigure } from "../fighterFigure";
 import type { ModelUrl } from "../modelCatalogue";
 import type { SeenSpot } from "../pickOnBoard";
@@ -17,11 +18,11 @@ import { onBoard, pickOnBoard } from "../pickOnBoard";
 import type { Look, StoreysInView } from "../storeysInView";
 import { spotAsHigh } from "../storeysInView";
 import type { AtmosphereFactory, BoardAtmosphere } from "./atmosphere/boardAtmosphere";
+import { BabylonFigures } from "./babylonFigures";
 import { BloodView } from "./blood/bloodView";
 import type { BoardGroundFactory } from "./boardGround";
 import { BoardView } from "./boardView";
 import { engineVector } from "./engineSpace";
-import { FighterCrowd } from "./fighterCrowd";
 import { farBySize } from "./fighterDetail";
 import type { FighterLight, FighterLightFactory } from "./fighterLight";
 import { FootPools, softPools } from "./footPools";
@@ -66,6 +67,7 @@ export class BattleStage implements BoardStage {
   readonly scene: Scene;
   readonly camera: ArcRotateCamera;
   readonly crowd: FighterCrowd;
+  private readonly figures: BabylonFigures;
   private readonly sky: HemisphericLight;
   private readonly moon: DirectionalLight;
   private readonly shadows: ShadowGenerator;
@@ -103,7 +105,8 @@ export class BattleStage implements BoardStage {
     const ground = looks.ground(this.scene, surfaces);
     this.boardView = new BoardView(this.scene, ground, surfaces, library, modelUrl);
     this.fighterLight = looks.fighterLight?.(this.scene, this.camera);
-    this.crowd = new FighterCrowd(this.scene, library, farBySize(this.camera, engine), this.fighterLight);
+    this.figures = new BabylonFigures(this.scene, library, this.fighterLight);
+    this.crowd = new FighterCrowd(this.figures, farBySize(this.camera, engine));
     this.footPools = new FootPools(this.scene, softPools(this.scene));
     this.play = new StagePlay({ scene: this.scene, crowd: this.crowd, moving: this.boardView, footPools: this.footPools });
     this.blood = new BloodView(this.scene);
@@ -273,7 +276,7 @@ export class BattleStage implements BoardStage {
   }
 
   private castShadows(): void {
-    const casters = [...this.boardView.casters, ...this.crowd.casters];
+    const casters = [...this.boardView.casters, ...this.figures.meshes];
     if (casters.length === this.casterCount) return;
     this.casterCount = casters.length;
     const map = this.shadows.getShadowMap();

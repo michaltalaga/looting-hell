@@ -27,8 +27,8 @@ const JOINTS = ["lowerarm_r", "hand_r", "lowerarm_l", "hand_l"] as const;
 const { scene, library } = sceneOfModels(afterAll);
 
 /** Where a body's elbows and wrists are, row by row. */
-function armsOf({ skeleton, joints }: BakedBody): (joint: (typeof JOINTS)[number], row: number) => Vector3 {
-  const places = new Map(skeleton.bones.filter((bone) => bone.getTransformNode()).map(({ name }, index) => [name, joints[index]!]));
+function armsOf({ jointNames, joints }: BakedBody): (joint: (typeof JOINTS)[number], row: number) => Vector3 {
+  const places = new Map(jointNames.map((name, index) => [name, joints[index]!]));
   return (joint, row) => Vector3.FromArray(places.get(joint)!, row * 3);
 }
 

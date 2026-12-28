@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { FOOTINGS_A_SECOND, glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
 import { roundRoom } from "../../../../../src/presentation/battle/room/room";
-import { LOOKS, takesAlong, takingTurns, Turns, willMeet } from "../../../../../src/presentation/camp/onFoot/takingTurns";
 import type { Trip } from "../../../../../src/presentation/camp/onFoot/takingTurns";
+import { LOOKS, takesAlong, takingTurns, Turns, willMeet } from "../../../../../src/presentation/camp/onFoot/takingTurns";
+import { FOOTINGS_A_SECOND, glideAlong } from "../../../../../src/presentation/figures/footwork";
 
 const RISES = 2;
 const CART = roundRoom(0.3, 1.8);

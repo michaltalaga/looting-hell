@@ -3,7 +3,7 @@ import { engineRay } from "../../../battle/babylon/engineSpace";
 import type { Sight } from "../../../space/eye";
 import { Vector3 } from "../../../space/vector3";
 import type { CampTarget } from "../../campScene";
-import type { CampBand } from "../campBand";
+import type { CampBand } from "../../people/campBand";
 import type { CampModels } from "../campModels";
 import type { BuildingSites } from "../raising/buildingSites";
 import type { RoadCamera } from "../roadCamera";

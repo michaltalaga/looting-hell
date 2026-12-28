@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { laidAcross } from "../../../../src/presentation/camp/babylon/laidAcross";
+import { laidAcross } from "../../../../src/presentation/camp/people/laidAcross";
 import { Matrix, spotIn } from "../../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../../src/presentation/space/vector3";
 

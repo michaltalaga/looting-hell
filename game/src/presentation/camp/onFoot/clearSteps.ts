@@ -1,15 +1,15 @@
-import { atOnce } from "../../battle/babylon/bitByBit";
-import type { Steps } from "../../battle/babylon/bitByBit";
-import type { Footing } from "../../battle/babylon/footwork";
-import { FOOTINGS_A_SECOND } from "../../battle/babylon/footwork";
 import { apart, distanceTo } from "../../battle/room/lines";
-import { between, nearTo, reachOf, roomAt } from "../../battle/room/room";
 import type { Room } from "../../battle/room/room";
+import { between, nearTo, reachOf, roomAt } from "../../battle/room/room";
+import type { Steps } from "../../figures/bitByBit";
+import { atOnce } from "../../figures/bitByBit";
+import type { Footing } from "../../figures/footwork";
+import { FOOTINGS_A_SECOND } from "../../figures/footwork";
 import type { GroundPoint, Standing } from "../road/ground";
 import type { Gait } from "./rooms";
 import { inTheWayOf } from "./rooms";
-import { backwards, endOf, STEPS_BACK } from "./walking";
 import type { Walker } from "./walking";
+import { backwards, endOf, STEPS_BACK } from "./walking";
 import type { Obstacle } from "./wayRound";
 import { waysRound } from "./wayRound";
 

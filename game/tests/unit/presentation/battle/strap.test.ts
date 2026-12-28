@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tightRound } from "../../../../src/presentation/battle/babylon/onBody/strap";
+import { tightRound } from "../../../../src/presentation/figures/onBody/strap";
 
 const spot = (along: number, before: number) => ({ along, before });
 

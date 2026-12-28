@@ -1,13 +1,7 @@
 import type { AbstractMesh } from "@babylonjs/core";
 import { spotIn } from "../../space/matrix";
 import { Vector3 } from "../../space/vector3";
-
-/** How large a thing may be where it is to stand, in metres. */
-export interface Fit {
-  readonly wide: number;
-  readonly tall: number;
-  readonly deep: number;
-}
+import type { Fit } from "../road/thing";
 
 /** A place in a model where a thing may stand: the middle of the floor there, in the world, and how large a thing it takes. */
 export interface Stand extends Fit {

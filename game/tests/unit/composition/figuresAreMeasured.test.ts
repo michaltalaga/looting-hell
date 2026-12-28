@@ -1,13 +1,13 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
-import { heldAt } from "../../../src/presentation/battle/babylon/standing";
 import type { Room } from "../../../src/presentation/battle/room/room";
 import { BAND, between, reachOf } from "../../../src/presentation/battle/room/room";
-import type { Measurable } from "../../../src/presentation/camp/babylon/figureRoom";
-import { figureRoom } from "../../../src/presentation/camp/babylon/figureRoom";
 import { bedRoom } from "../../../src/presentation/camp/onFoot/inTheWay";
 import { STANDS, TURNS } from "../../../src/presentation/camp/onFoot/rooms";
+import type { Measurable } from "../../../src/presentation/camp/people/figureRoom";
+import { figureRoom } from "../../../src/presentation/camp/people/figureRoom";
+import { heldAt } from "../../../src/presentation/figures/standing";
 import { Vector3 } from "../../../src/presentation/space/vector3";
 import { atOnce } from "../support/atOnce";
 import { skinOf } from "../support/bakedSkin";

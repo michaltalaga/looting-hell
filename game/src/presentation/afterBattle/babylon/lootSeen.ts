@@ -1,9 +1,9 @@
 import type { Mesh, Scene } from "@babylonjs/core";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
-import type { CampBand } from "../../camp/babylon/campBand";
 import type { CampDress } from "../../camp/babylon/campDrawing";
 import { looseIn } from "../../camp/babylon/looseThing";
 import type { Overlay } from "../../camp/babylon/overlay";
+import type { CampBand } from "../../camp/people/campBand";
 import type { CampLook } from "../../camp/road/campLook";
 import { Quaternion } from "../../space/quaternion";
 import { Vector3 } from "../../space/vector3";

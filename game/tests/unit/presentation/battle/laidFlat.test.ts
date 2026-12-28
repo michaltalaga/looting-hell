@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { engineMatrix } from "../../../../src/presentation/battle/babylon/engineSpace";
-import { laidFlat } from "../../../../src/presentation/battle/babylon/laidFlat";
+import { laidFlat } from "../../../../src/presentation/figures/laidFlat";
 import { Matrix, spotIn, wayIn } from "../../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../../src/presentation/space/vector3";
 

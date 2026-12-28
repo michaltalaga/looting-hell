@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { furthestStep, steppedOn, stepToStrike } from "../../../../src/presentation/battle/babylon/strikeStep";
+import { furthestStep, steppedOn, stepToStrike } from "../../../../src/presentation/battle/crowd/strikeStep";
 
 const NEXT = 1.6;
 

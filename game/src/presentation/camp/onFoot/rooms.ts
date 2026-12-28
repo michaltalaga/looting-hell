@@ -1,7 +1,7 @@
-import { ARMS_FULL } from "../../battle/babylon/fighterClips";
-import type { Placed } from "../../battle/babylon/footwork";
-import { roomAt, sidesOf } from "../../battle/room/room";
 import type { Room } from "../../battle/room/room";
+import { roomAt, sidesOf } from "../../battle/room/room";
+import { ARMS_FULL } from "../../figures/clips";
+import type { Placed } from "../../figures/footwork";
 import type { Standing } from "../road/ground";
 import type { Pose } from "../road/poses";
 import { POSES } from "../road/poses";

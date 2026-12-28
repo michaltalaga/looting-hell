@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BENDS, BowLimb, JOINTS } from "../../../../../src/presentation/battle/babylon/shots/bowLimb";
+import { BENDS, BowLimb, JOINTS } from "../../../../../src/presentation/figures/bow/bowLimb";
 import { spotIn } from "../../../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../../../src/presentation/space/vector3";
 import { isThere } from "../../../support/alike";

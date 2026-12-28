@@ -1,6 +1,6 @@
 import { Vector3 } from "@babylonjs/core";
 import type { CampModels } from "../../../src/presentation/camp/babylon/campModels";
-import type { CastMember } from "../../../src/presentation/camp/babylon/band/cast";
+import type { CastMember } from "../../../src/presentation/camp/people/cast";
 
 /** Earth heaped up beside a grave higher than this is in one's way, and somebody's middle is no nearer to it than this, in metres. A clod or a bone lying about is stepped over. */
 const EARTH = { high: 0.2, off: 0.15 } as const;

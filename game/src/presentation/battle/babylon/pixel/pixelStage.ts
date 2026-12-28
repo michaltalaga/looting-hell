@@ -12,13 +12,14 @@ import type { Spot as InScene } from "../../../space/vector3";
 import type { Sight, SightKeeper } from "../../boardSight";
 import { isSamePlace, LEAST_HIGH, mostHigh } from "../../boardSight";
 import type { BodyPart, GridStage, Picked, Placed, ScreenSpot, StageFrame } from "../../boardStage";
+import { FighterCrowd } from "../../crowd/fighterCrowd";
 import type { FighterFigure } from "../../fighterFigure";
 import type { ModelUrl } from "../../modelCatalogue";
 import type { SeenSpot } from "../../pickOnBoard";
 import { onBoard, pickOnBoard } from "../../pickOnBoard";
 import type { StoreysInView } from "../../storeysInView";
 import { spotAsHigh } from "../../storeysInView";
-import { FighterCrowd } from "../fighterCrowd";
+import { BabylonFigures } from "../babylonFigures";
 import { FootPools } from "../footPools";
 import { GroundMarksView } from "../groundMarksView";
 import type { ReadModel } from "../modelLibrary";
@@ -57,6 +58,7 @@ export class PixelStage implements GridStage {
   private readonly marks: GroundMarksView;
   private readonly scenery: SceneryView;
   private readonly crowd: FighterCrowd;
+  private readonly figures: BabylonFigures;
   private readonly footPools: FootPools;
   private readonly fires: PixelBoardFires;
   private readonly play: StagePlay;
@@ -79,7 +81,8 @@ export class PixelStage implements GridStage {
     this.marks = new GroundMarksView(this.scene, flatMarks(materials));
     const library = new ModelLibrary(this.scene, read);
     this.scenery = new SceneryView(this.scene, this.canvas.scenery, library, modelUrl);
-    this.crowd = new FighterCrowd(this.scene, library, () => false, this.canvas.fighters);
+    this.figures = new BabylonFigures(this.scene, library, this.canvas.fighters);
+    this.crowd = new FighterCrowd(this.figures);
     this.footPools = new FootPools(this.scene, ringedPools(materials));
     this.play = new StagePlay({ scene: this.scene, crowd: this.crowd, moving: this.scenery, footPools: this.footPools });
     this.fires = looks.fires(this.scene, materials);
@@ -255,7 +258,7 @@ export class PixelStage implements GridStage {
 
   /** Puts new meshes in the picture: fighters' appear as their models load. */
   private listMeshes(): void {
-    const standing: AbstractMesh[] = [...this.scenery.drawn, ...this.crowd.casters];
+    const standing: AbstractMesh[] = [...this.scenery.drawn, ...this.figures.meshes];
     const seen = [...this.ground.drawn, ...this.marks.drawn, ...standing, ...this.footPools.drawn, ...this.canvas.eyes.drawn, ...this.fires.drawn, ...this.blood.drawn, ...this.powderView.drawn];
     this.canvas.list(seen, standing, this.changed);
     this.changed = false;

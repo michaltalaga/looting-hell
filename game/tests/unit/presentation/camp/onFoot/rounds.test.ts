@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
 import { roundRoom } from "../../../../../src/presentation/battle/room/room";
 import { Goings } from "../../../../../src/presentation/camp/onFoot/goings";
 import { Rounds } from "../../../../../src/presentation/camp/onFoot/rounds";
 import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
 import type { Stop } from "../../../../../src/presentation/camp/road/gathering";
+import { glideAlong } from "../../../../../src/presentation/figures/footwork";
 
 const LOOK = 0.1;
 /** Longer than anybody stays at a place and takes to get to the next, in seconds. */
