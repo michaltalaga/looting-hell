@@ -1,7 +1,7 @@
 """What keeps the rain off a building, more or less: thatch, shingles, a dormer, a chimney and the spikes on a ridge."""
 import numpy as np
 
-from part import Part, panel, pole
+from part import Part, Vector, panel, pole
 from straw import thatched, verge
 from timber import beam, shingled
 from walls import FRONT, facing, lancet
@@ -34,7 +34,7 @@ def roof(wide: float, deep: float, eave: float, ridge: float, rows: int, paint: 
     return parts
 
 
-def ridge_spikes(start: tuple[float, float, float], end: tuple[float, float, float], count: int, tall: float, seed: int) -> list[Part]:
+def ridge_spikes(start: Vector, end: Vector, count: int, tall: float, seed: int) -> list[Part]:
     """Iron spikes along a ridge, some bent or gone, so that nothing settles there."""
     rng = np.random.default_rng(seed)
     first, last = np.array(start, np.float32), np.array(end, np.float32)

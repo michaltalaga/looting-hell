@@ -4,6 +4,7 @@
 
 - Blender runs only Python, so these scripts are the one exception to "TypeScript only" (Michal chose this 2026-12-16): Python goes nowhere else in the repository.
 - Nobody installs Python or Blender by hand. The content editor runs the scripts when its Generate button is pressed, with a private copy of Blender and MPFB that it downloads itself (`game/admin/blender/`).
+- The scripts are checked by CI alone, on a machine of its own, as nobody else needs Python: `npm run ci:pipeline` in `game/` runs a linter, a type check and the tests in `pipeline/checks/` (three minutes; settings in `pipeline/pyproject.toml`). A session that changes a script runs it before the push. It has no Blender: what of a script needs none is tested there, a folder of tests for each folder of scripts, and whether a change leaves models as they were is seen only by making some before and after and comparing the files, which come out the same to the byte.
 - A script takes everything a model is made from as arguments (a spec, a shape's name, the output path) and knows no content: bodies, parts and looks are data the editor edits.
 - What the scripts make is committed with the content that made it, as files of the game (`game/public/models/`).
 - `pipeline/pixel/` makes the hex battle's pixel fighters, with NumPy and Pillow alone: `fighters.json` in `pipeline/sources/pixel-fighters/` says which figure, colours, build and moves each fighter type takes. The editor doesn't run it yet: run it by hand after a change there.

@@ -1,6 +1,7 @@
 """What everyone does whom a blow wounds, whatever they hold: thrown back a step, folded over the wound, and up again. The
 library's own is a twitch of the head, which nobody sees from as high as a battle is looked at."""
 from dataclasses import replace
+from typing import Any
 
 from motion import Moment, Move
 
@@ -8,7 +9,7 @@ SECONDS = 0.8
 """How long it lasts. The blow is at its start, so it is at its strongest a moment later."""
 
 
-def hit(rest: Moment, thrown: Moment, folded: Moment, **held: object) -> Move:
+def hit(rest: Moment, thrown: Moment, folded: Moment, **held: Any) -> Move:
     """From rest and back: `thrown` and `folded` say what the hands do as the blow throws the body back and as it folds over the wound."""
     return Move(
         (

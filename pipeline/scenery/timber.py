@@ -1,14 +1,15 @@
 """Old woodwork: beams, planks, stakes and shingles, each hewn a little differently, bent, split or broken off."""
 from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 
-from part import BOUNDLESS, Part, Vector, along, lathe, panel, sheet, tube
+from part import BOUNDLESS, Line, Part, Vector, along, lathe, panel, sheet, tube
 
 WOOD = "wood"
 
 
-def beam(start: Vector, end: Vector, wide: float, thick: float, paint: str = WOOD, seed: int = 0, face: Vector = (0, -1, 0), bend: float = 0.012, rough: float = 0.07, cuts: int = 1, ends: tuple[str, str] = ("sawn", "sawn"), narrow: float = 1.0, **more: object) -> Part:
+def beam(start: Vector, end: Vector, wide: float, thick: float, paint: str = WOOD, seed: int = 0, face: Vector = (0, -1, 0), bend: float = 0.012, rough: float = 0.07, cuts: int = 1, ends: tuple[str, str] = ("sawn", "sawn"), narrow: float = 1.0, **more: Any) -> Part:
     """A hewn length of wood from one place to another: `wide` across the way it faces and `thick` through it. `bend` is how far it wanders off straight for each metre of it, `rough` how uneven its corners are as a share of its size, `narrow` how wide its far end is beside the near one. Its ends are `sawn`, `broken` or `sharp`."""
     first, last = np.array(start, np.float32), np.array(end, np.float32)
     length = float(np.linalg.norm(last - first))
@@ -39,7 +40,7 @@ def finished(part: Part, ends: tuple[str, str], way: np.ndarray, size: float, rn
     return part.but(points=points.astype(np.float32))
 
 
-def boards(corner: Vector, across: Vector, up: Vector, count: int, thick: float = 0.03, paint: str = WOOD, seed: int = 0, uneven: float = 0.03, gap: float = 0.06, lost: Sequence[int] = (), broken: Sequence[int] = (), **more: object) -> list[Part]:
+def boards(corner: Vector, across: Vector, up: Vector, count: int, thick: float = 0.03, paint: str = WOOD, seed: int = 0, uneven: float = 0.03, gap: float = 0.06, lost: Sequence[int] = (), broken: Sequence[int] = (), **more: Any) -> list[Part]:
     """Planks side by side filling the square from `corner`, `across` it and `up` each plank's length. `gap` is the share of a plank's width left open beside it; those `lost` are missing, and those `broken` end early."""
     rng = np.random.default_rng(seed)
     start, side, tall = (np.array(way, np.float32) for way in (corner, across, up))
@@ -59,7 +60,7 @@ def boards(corner: Vector, across: Vector, up: Vector, count: int, thick: float 
     return made
 
 
-def shingled(ridge: tuple[Vector, Vector], eaves: tuple[Vector, Vector], rows: int, paint: str = "shingle", seed: int = 0, thick: float = 0.05, columns: int = 9, holes: Sequence[tuple[int, int]] = (), ragged: float = 0.35, **more: object) -> list[Part]:
+def shingled(ridge: Line, eaves: Line, rows: int, paint: str = "shingle", seed: int = 0, thick: float = 0.05, columns: int = 9, holes: Sequence[tuple[int, int]] = (), ragged: float = 0.35, **more: Any) -> list[Part]:
     """One slope of a roof in overlapping rows of shingles, from its eaves up to its ridge; each row is one long strip with a ragged foot, its shingles painted on. `holes` are the (row, column) that have fallen in."""
     rng = np.random.default_rng(seed)
     top, foot = (np.array(line, np.float32) for line in (ridge, eaves))

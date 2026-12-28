@@ -38,7 +38,7 @@ class Figure:
             if picture.width <= side:
                 continue
             small = io.BytesIO()
-            picture.convert("RGB").resize((side, side), Image.LANCZOS).save(small, "JPEG", quality=JPEG_QUALITY)
+            picture.convert("RGB").resize((side, side), Image.Resampling.LANCZOS).save(small, "JPEG", quality=JPEG_QUALITY)
             self.views[image["bufferView"]] = small.getvalue()
             image["mimeType"] = "image/jpeg"
 

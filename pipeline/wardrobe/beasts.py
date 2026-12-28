@@ -1,5 +1,6 @@
 """Heads that aren't human, on the same neck as the human ones, and what can be grown on a human head."""
 from collections.abc import Callable
+from typing import Any
 
 import numpy as np
 
@@ -8,11 +9,11 @@ from body import SKIN, torso
 from build import Build, follows
 from cloth import tatters
 from figure import Piece
-from forms import Clay, Form, ball, both, facing, hoop, limb, shaped, trimmed
+from forms import Clay, Form, ball, both, facing, hoop, limb, shaped
 from human import EYE_SIZE, MOUTH, NAPE, WOMAN, beside, face_paint
 from joint import above, faded, head_piece, minded
 from model import Made
-from noise import blotches, cloudy, strands
+from noise import cloudy, strands
 from paint import Coat, Paint, Spots, mix, rgb, rise
 from scar import Scar, blinded, through
 from skins import BRUISE, FLUSH, dirtied, flesh
@@ -109,7 +110,7 @@ GOAT_SCAR = Scar([(0.030, 0.000, 0.098), (0.045, -0.030, 0.062), (0.052, -0.052,
 
 def goat(build: Build, scar: bool = False) -> Made:
     """A black goat with great horns swept back and a filthy beard."""
-    furred = {"grain": falling}
+    furred: dict[str, Any] = {"grain": falling}
     head = [
         ball((0, 0.004, 0.030), (0.0600, 0.0800, 0.0700), "head", FUR, **furred),
         limb([(0, -0.030, 0.026), (0, -0.095, -0.006), (0, -0.165, -0.046), (0, -0.196, -0.066)], [(0.0480, 0.0480), (0.0370, 0.0390), (0.0300, 0.0290), (0.0260, 0.0215)], "head", FUR, melt=0.030, **furred),

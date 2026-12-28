@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MODELS_FOLDER } from "../../../admin/lootingHell/looks/makers.ts";
@@ -47,5 +47,12 @@ describe("the animations the pipeline gives the bodies", () => {
     const bodies = Object.keys(await readJson<Record<string, unknown>>(join(BODIES, "made.json")));
     expect(bodies.length).toBeGreaterThan(0);
     for (const body of bodies) expect(animationNames(join(BODIES, `${body}.glb`)).sort(), body).toEqual(clips);
+  });
+
+  it("are in no file twice, as whoever asks for it by name gets only the first", async () => {
+    const files = (await readdir(join(GAME, MODELS_FOLDER), { recursive: true })).filter((file) => file.endsWith(".glb"));
+    const moving = files.map((file) => ({ file, names: animationNames(join(GAME, MODELS_FOLDER, file)) })).filter(({ names }) => names.length > 0);
+    expect(moving.length).toBeGreaterThan(0);
+    for (const { file, names } of moving) expect(names.filter((name, place) => names.indexOf(name) !== place), file).toEqual([]);
   });
 });

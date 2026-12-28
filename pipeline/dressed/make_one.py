@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from make import make_figure, make_folders, make_held, make_moves, write_made_from  # noqa: E402
+from make import make_figure, make_folders, make_held, make_moves, write_made_from
 
 
 def main(figure: str, folder: str) -> None:

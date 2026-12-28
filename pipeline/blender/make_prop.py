@@ -13,8 +13,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-import blib  # noqa: E402
-import props  # noqa: E402
+import blib
+import props
 
 
 def main(shape: str, width: str, depth: str, height: str, out: str) -> None:

@@ -1,6 +1,7 @@
 """What everyone does now and then as they stand about, whatever they hold, so that a band isn't a row of the same figure:
 rests on one leg, and looks round. Each joins the way its figure stands idle, so the game plays them between breaths."""
 from dataclasses import replace
+from typing import Any
 
 from motion import Moment, Move
 
@@ -16,7 +17,7 @@ LEFTWARD = {"hips_turn": (6, 0, 0), "chest": (16, -2, 0), "head": (42, -4, 0)}
 RIGHTWARD = {"hips_turn": (-6, 0, 0), "chest": (-15, 0, 0), "head": (-40, 3, 0)}
 
 
-def shift(idle: str, rest: Moment, eased: Moment | None = None, **held: object) -> Move:
+def shift(idle: str, rest: Moment, eased: Moment | None = None, **held: Any) -> Move:
     """From standing `idle`, on both legs, to one leg for a while, and back. What is held is as at rest, or as in `eased`."""
     eased = eased or rest
     return Move(
@@ -35,7 +36,7 @@ def shift(idle: str, rest: Moment, eased: Moment | None = None, **held: object) 
     )
 
 
-def look(idle: str, rest: Moment, **held: object) -> Move:
+def look(idle: str, rest: Moment, **held: Any) -> Move:
     """From standing `idle`, a look over one shoulder, then over the other."""
     return Move(
         (

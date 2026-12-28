@@ -108,7 +108,8 @@ def skeleton_nodes(figure: Figure, spec: dict, build: list[float]) -> list[dict]
     by_name = {node["name"]: node for node in nodes}
     gone = spec.get("without", [])
     for node in nodes:
-        node.pop("mesh", None), node.pop("skin", None)
+        node.pop("mesh", None)
+        node.pop("skin", None)
         extras = node.pop("extras", {})
         if "face" in extras:
             by_name[HEAD_SOCKET]["extras"] = {"face": face_at_socket(extras["face"], by_name[HEAD_SOCKET])}

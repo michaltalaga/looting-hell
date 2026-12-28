@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 from cloth import Skirt, turn_of
-from forms import Form
+from forms import Form, Vector
 from paint import Coat, Paint, Spots, rise
 
 THICK = 0.018
@@ -48,7 +48,7 @@ def girdle(bell: Skirt, high: float, places: int = 16) -> np.ndarray:
     return np.array(found)
 
 
-def dyed(under: Paint, dye: Sequence[float]) -> Paint:
+def dyed(under: Paint, dye: Vector) -> Paint:
     """A paint with its colours multiplied by these."""
 
     def paint(spots: Spots) -> Coat:

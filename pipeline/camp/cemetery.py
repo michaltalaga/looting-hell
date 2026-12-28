@@ -1,10 +1,11 @@
 """Where the band buries its dead: graves, what marks them, which says how much a fighter had come to be worth, a grave while it is open, what fences them all in, and the hut of whoever digs them. A grave's head is to the back, and everything of it stands about the middle of its hole."""
+from typing import Any
 import numpy as np
 
 import remains
 from forms import Form, ball, slab
 from graves import winged_skull
-from part import Part, Prop, Stain, all_moved, panel, pole, turned
+from part import Part, Prop, all_moved, panel, pole, turned
 from roofs import roof
 from sculpted import sculpted
 from things import candles, hung, lantern, skulls
@@ -76,7 +77,7 @@ def crossed(high: float, wide: float, seed: int, paint: str = "wood") -> list[Pa
     ]
 
 
-def marking(parts: list[Part], side: int, **more: float) -> Prop:
+def marking(parts: list[Part], side: int, **more: Any) -> Prop:
     """What marks a grave, on its own: whoever digs the graves carries it there. It stands about where it goes into the earth."""
     return Prop(parts, side, mud=0.2, shade_reach=0.35, keeps_middle=True, **more)
 
@@ -157,7 +158,7 @@ def grave_pit() -> Prop:
     wide, long = HOLE
     # Clay is drawn three cells past its box.
     reach = (wide + 0.16, long + 0.16)
-    hollow = {"cut": True, "lined": True}
+    hollow: dict[str, Any] = {"cut": True, "lined": True}
     dug = [slab((0, 0, 0.5 - DEEP / 2), (wide + 0.015, long + 0.015, 0.5 + DEEP / 2), CLAY, "dug_earth", rounding=0.04, **hollow)]
     strokes = [((side * (wide + 0.01), y), (0.030, 0.11)) for side in (-1, 1) for y in np.linspace(-long + 0.10, long - 0.10, 10)] + [((x, end * (long + 0.01)), (0.09, 0.030)) for end in (-1, 1) for x in (-0.27, -0.09, 0.09, 0.27)]
     dug += [ball((x, y, rng.uniform(-0.75, -0.25)), (across, along, rng.uniform(0.18, 0.34)), CLAY, "dug_earth", melt=0.02, **hollow) for (x, y), (across, along) in strokes]

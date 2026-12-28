@@ -1,0 +1,7 @@
+# What checks the scripts (`npm run ci:pipeline` in `game/`): the packages they use, and the checkers.
+-r ../blender/requirements.txt
+numpy==2.5.5
+scipy-stubs==1.18.1.3
+pyright==1.1.414
+pytest==9.2.0
+ruff==0.16.9

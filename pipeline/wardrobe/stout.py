@@ -18,7 +18,7 @@ def stout(build: Build, points: np.ndarray) -> np.ndarray:
     away = np.stack([field[0] for field in fields], -1)
     shares = np.exp(-(away - away.min(-1, keepdims=True)) / SOFTNESS)
     shares /= shares.sum(-1, keepdims=True)
-    moved = sum(share[:, None] * field[1] for share, field in zip(shares.T, fields))
+    moved = sum((share[:, None] * field[1] for share, field in zip(shares.T, fields)), start=np.zeros_like(points))
     # Nothing crosses the middle: what is on it stays on it.
     moved[:, 0] *= rise(np.abs(points[:, 0]), 0.0, 0.03)
     return moved * np.where(points[:, :1] < 0, (-1, 1, 1), 1)

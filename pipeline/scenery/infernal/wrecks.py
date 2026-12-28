@@ -125,7 +125,8 @@ def dead_helm() -> Prop:
     middle = np.array((0, -0.06, 1.45))
 
     def on(reach: float, turn: float) -> tuple[float, float, float]:
-        return tuple(float(each) for each in middle + reach * np.array((np.cos(turn), 0, np.sin(turn))))
+        x, y, z = (float(each) for each in middle + reach * np.array((np.cos(turn), 0, np.sin(turn))))
+        return x, y, z
 
     for index, turn in enumerate(np.radians(np.arange(12, 372, 45))):
         parts += [pole([on(0.10, turn), on(0.40, turn), on(0.66, turn)], [0.034, 0.026, 0.034], "wood", 6, seed=30 + index), pole([on(0.72, turn), on(0.80, turn), on(0.92, turn), on(0.97, turn)], [0.022, 0.034, 0.030, 0.014], "old_bronze" if index % 3 == 0 else "wood", 6, seed=40 + index)]

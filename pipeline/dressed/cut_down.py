@@ -1,5 +1,7 @@
 """A closed skin cut to few triangles, some of it kept finer, each patch with room of its own in a small picture."""
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 import bpy
 import numpy as np
@@ -33,14 +35,14 @@ def decimate(skin: bpy.types.Object, budget: int, readiness: np.ndarray) -> None
     apply(skin, "DECIMATE", ratio=budget / len(skin.data.polygons), vertex_group=READINESS, vertex_group_factor=1.0, use_collapse_triangulate=True)
 
 
-def apply(skin: bpy.types.Object, kind: str, **settings: object) -> None:
+def apply(skin: bpy.types.Object, kind: str, **settings: Any) -> None:
     modifier = skin.modifiers.new(kind, kind)
     for name, value in settings.items():
         setattr(modifier, name, value)
     bpy.ops.object.modifier_apply(modifier=modifier.name)
 
 
-def unfold(mesh: bpy.types.Mesh, size: callable, margin: float) -> None:
+def unfold(mesh: bpy.types.Mesh, size: Callable[[np.ndarray], np.ndarray], margin: float) -> None:
     """Lays the triangles out flat in patches, those of one size together, each patch as large as `size` says of its middle."""
     mesh.uv_layers.new(name="UVMap")
     sizes = size(np.array([polygon.center[:] for polygon in mesh.polygons]))

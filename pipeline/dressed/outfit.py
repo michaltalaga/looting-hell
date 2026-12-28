@@ -4,6 +4,7 @@ import io
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 from PIL import Image
@@ -89,7 +90,7 @@ def clips_named_by(body: Glb) -> str:
     return said_of(body, MOVES_IN)
 
 
-def said_of(glb: Glb, key: str) -> object:
+def said_of(glb: Glb, key: str) -> Any:
     """What a model says of itself under this name, beside its bones; None where it says nothing."""
     return next((node["extras"][key] for node in glb.json["nodes"] if key in node.get("extras", {})), None)
 

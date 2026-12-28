@@ -10,10 +10,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-import bpy  # noqa: E402
+import bpy
 
-import blib  # noqa: E402
-import retarget  # noqa: E402
+import blib
+import retarget
 
 
 def main(model: str, animations: str, out: str, named: str = "clips.json") -> None:

@@ -64,7 +64,7 @@ def main(wanted: list[str], out: Path) -> None:
     # The smooth ones take a minute each, so they go first.
     jobs = [(look, id) for look in KITS for id in (*(wanted or CREATURES), HELD)]
     with ThreadPoolExecutor(AT_ONCE) as workers:
-        for said in workers.map(lambda job: make_alone(*job, out), jobs):
+        for said in workers.map(lambda job: make_alone(job[0], job[1], out), jobs):
             print(said, flush=True)
 
 

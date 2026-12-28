@@ -479,7 +479,7 @@ def striped(one: str, other: str, wide: float, seed: int) -> Callable[[Place], C
     return paint
 
 
-def as_grim(paint: Callable[[Spots], Coat], dimmed: float = 1.0) -> Callable[[Place], Coat]:
+def as_grim(paint: Callable[[Place], Coat], dimmed: float = 1.0) -> Callable[[Place], Coat]:
     """A paint of the grim figures' own."""
 
     def own(spots: Place) -> Coat:

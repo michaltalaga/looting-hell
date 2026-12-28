@@ -9,7 +9,8 @@ ASKEW = np.array([[0.36, 0.48, -0.80], [-0.80, 0.60, 0.0], [0.48, 0.64, 0.60]], 
 
 def random_at(cells: np.ndarray, seed: int = 0) -> np.ndarray:
     """A number from 0 to 1 for each whole-numbered cell, always the same one."""
-    return scrambled(sum(numbered(cells[:, axis], axis) for axis in range(3)), seed)
+    x, y, z = (numbered(cells[:, axis], axis) for axis in range(3))
+    return scrambled(x + y + z, seed)
 
 
 def numbered(rows: np.ndarray, axis: int) -> np.ndarray:

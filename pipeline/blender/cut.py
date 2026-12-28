@@ -44,7 +44,7 @@ def outline(piece: str, edges: list, counts: dict) -> tuple[np.ndarray, dict]:
 
 def edge_points(span: tuple, ring_size: int) -> list[int]:
     start, end = span
-    return list(range(start, end + 1)) if end >= start else list(range(start, ring_size)) + list(range(0, end + 1))
+    return list(range(start, end + 1)) if end >= start else list(range(start, ring_size)) + list(range(end + 1))
 
 
 def inside(polygon: np.ndarray, points: np.ndarray) -> np.ndarray:

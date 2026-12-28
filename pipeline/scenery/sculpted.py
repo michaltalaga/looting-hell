@@ -1,5 +1,6 @@
 """What no plank or pole can make: shapes sculpted in clay, as the grim figures are, then cut to a few triangles."""
 from collections.abc import Sequence
+from typing import Any
 
 import bpy  # Before bmesh, which only it brings.
 import numpy as np
@@ -15,7 +16,7 @@ def evenly(points: np.ndarray) -> np.ndarray:
     return np.ones(len(points))
 
 
-def sculpted(forms: Sequence[Form], step: float, triangles: int, at: Vector = (0, 0, 0), turn: np.ndarray | None = None, scale: float = 1.0, seed: int = 0, box: Box | None = None, attention: Attention = evenly, **more: object) -> Part:
+def sculpted(forms: Sequence[Form], step: float, triangles: int, at: Vector = (0, 0, 0), turn: np.ndarray | None = None, scale: float = 1.0, seed: int = 0, box: Box | None = None, attention: Attention = evenly, **more: Any) -> Part:
     """A part drawn from forms made about their own middle, in cells of this size, then put at a place, turned and made this many times larger. The forms' own names for their paints are used. With a `box` only what lies in it is drawn, open where the box cuts it."""
     clay = Clay(list(forms), box)
     piece = Piece(clay, "part", step, triangles)

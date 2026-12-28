@@ -6,7 +6,7 @@ the cellar without anything above it, so that is a prop on a floor of its own.""
 import numpy as np
 
 import remains
-from farmhouse import ACROSS, BACK, CHIMNEY_AT, DEEP, ENDS, FRONT, LONG, RIDGE, ROW, SIDES, WINDOW_AT, chimney, dresser, gable, hearth, high_walls, low_walls, wall_of
+from farmhouse import ACROSS, BACK, CHIMNEY_AT, DEEP, ENDS, LONG, RIDGE, ROW, SIDES, WINDOW_AT, chimney, dresser, gable, hearth, high_walls, low_walls, wall_of
 from goods import barrel, crate
 from part import Part, Prop, Stain, all_moved, larger, panel, pole, turned
 from roofs import ridge_spikes, roof

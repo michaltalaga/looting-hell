@@ -11,11 +11,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-import numpy as np  # noqa: E402
-from PIL import Image  # noqa: E402
+import numpy as np
+from PIL import Image
 
-import blib  # noqa: E402
-from cutout import background_colour, figure_alpha  # noqa: E402
+import blib
+from cutout import background_colour, figure_alpha
 
 SEARCH = 0.12  # share of the side searched either side of the middle for the emptiest line
 FIGURE_DIFFERENCE = 40  # summed channel difference from the background that marks the figure when splitting
@@ -47,14 +47,22 @@ def cut(cell: np.ndarray) -> Image.Image:
     return Image.fromarray(np.dstack([cell, alpha * 255]).astype(np.uint8), "RGBA")
 
 
+def box_of(view: Image.Image) -> tuple[int, int, int, int]:
+    """Where the figure is in its view."""
+    box = view.getchannel("A").point([255 if alpha > SOLID else 0 for alpha in range(256)]).getbbox()
+    if box is None:
+        raise SystemExit("A side of the drawing shows nobody.")
+    return box
+
+
 def framed(views: list[Image.Image]) -> list[Image.Image]:
-    boxes = [view.getchannel("A").point(lambda a: 255 if a > SOLID else 0).getbbox() for view in views]
+    boxes = [box_of(view) for view in views]
     largest = max(max(box[3] - box[1], box[2] - box[0]) for box in boxes)
     scale = FILL * SIDE / largest
     out = []
     for view, box in zip(views, boxes):
         crop = view.crop(box)
-        crop = crop.resize((max(1, round(crop.width * scale)), max(1, round(crop.height * scale))), Image.LANCZOS)
+        crop = crop.resize((max(1, round(crop.width * scale)), max(1, round(crop.height * scale))), Image.Resampling.LANCZOS)
         canvas = Image.new("RGBA", (SIDE, SIDE), (0, 0, 0, 0))
         canvas.paste(crop, ((SIDE - crop.width) // 2, (SIDE - crop.height) // 2), crop)
         out.append(canvas)
@@ -70,7 +78,7 @@ def main(sheet: str, folder: str) -> None:
     for i, view in enumerate(views):
         view.save(out / f"view{i}.png")
         strip.paste(view, (SIDE * i, 0), view)
-    strip.resize((SIDE * len(views) // 2, SIDE // 2), Image.LANCZOS).save(out / "views.png")
+    strip.resize((SIDE * len(views) // 2, SIDE // 2), Image.Resampling.LANCZOS).save(out / "views.png")
     print("views", [view.getbbox() for view in views])
 
 

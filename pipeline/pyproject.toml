@@ -1,0 +1,41 @@
+# How the pipeline's scripts are checked (`npm run ci:pipeline` in `game/`).
+
+[tool.ruff]
+target-version = "py313"
+extend-exclude = ["blender/face_paint"]
+
+[tool.ruff.lint]
+# Ruff's own choice of rules, but for what is only a matter of style.
+ignore = ["I001", "RUF007"]
+
+[tool.pyright]
+include = ["."]
+exclude = ["blender/face_paint", "checks/typings"]
+pythonVersion = "3.13"
+# Blender's own modules, which say nothing of their types.
+stubPath = "checks/typings"
+reportMissingModuleSource = "none"
+# The scripts of a folder see those of the folders that they put on their path.
+executionEnvironments = [
+    { root = "checks/tests/camp", extraPaths = ["camp", "scenery", "sculpt", "pixel"] },
+    { root = "checks/tests/handling", extraPaths = ["handling", "pixel"] },
+    { root = "checks/tests/pixel", extraPaths = ["pixel"] },
+    { root = "checks/tests/sculpt", extraPaths = ["sculpt"] },
+    { root = "blender/drawn", extraPaths = ["blender"] },
+    { root = "blender", extraPaths = ["pixel"] },
+    { root = "scenery", extraPaths = ["wardrobe", "sculpt"] },
+    { root = "camp", extraPaths = ["scenery", "wardrobe", "sculpt", "pixel", "dressed"] },
+    { root = "dressed", extraPaths = ["pixel", "sculpt", "pixel_wardrobe"] },
+    { root = "pixel_wardrobe", extraPaths = ["dressed", "sculpt", "pixel"] },
+    { root = "handling", extraPaths = ["pixel"] },
+    { root = "trial/sculpt", extraPaths = ["sculpt"] },
+    { root = "trial", extraPaths = ["pixel", "handling"] },
+    { root = "drawn", extraPaths = ["pixel"] },
+    { root = "wardrobe", extraPaths = ["sculpt", "blender/drawn"] },
+    { root = "creatures/pixel", extraPaths = ["creatures", "pixel_wardrobe", "dressed", "pixel", "sculpt"] },
+    { root = "creatures/smooth", extraPaths = ["creatures", "wardrobe", "dressed", "pixel", "sculpt"] },
+    { root = "creatures", extraPaths = ["dressed", "pixel"] },
+]
+
+[tool.pytest.ini_options]
+addopts = "--quiet --import-mode=importlib"

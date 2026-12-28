@@ -14,7 +14,7 @@ from scipy.spatial import cKDTree
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "pixel"))
 
-import oklab  # noqa: E402
+import oklab
 
 # The model and the picture are compared at this many cells tall and wide, from this many points of the model.
 CELLS = 64

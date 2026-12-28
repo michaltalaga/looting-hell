@@ -57,12 +57,12 @@ def mesh_object(name: str, bm: bmesh.types.BMesh, mat: bpy.types.Material, smoot
     return obj
 
 
-def lathe(name: str, profile: list[tuple[float, float]], mat, segments: int = SEGMENTS, at: Vector = Vector()) -> bpy.types.Object:
+def lathe(name: str, profile: list[tuple[float, float]], mat, segments: int = SEGMENTS, at: Vector | None = None) -> bpy.types.Object:
     """A round shape around +Z. profile: (radius, z) from bottom to top."""
-    bm = bmesh.new()
+    bm, middle = bmesh.new(), at or Vector((0, 0, 0))
     rings = []
     for r, z in profile:
-        ring = [bm.verts.new(at + Vector((r * math.cos(a), r * math.sin(a), z))) for a in (2 * math.pi * i / segments for i in range(segments))]
+        ring = [bm.verts.new(middle + Vector((r * math.cos(a), r * math.sin(a), z))) for a in (2 * math.pi * i / segments for i in range(segments))]
         rings.append(ring)
     for lower, upper in zip(rings, rings[1:]):
         for i in range(segments):

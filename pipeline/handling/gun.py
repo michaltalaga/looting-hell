@@ -1,5 +1,6 @@
 """A long gun, held in both hands: the right on the neck of its stock, the left under its barrel."""
 from dataclasses import replace
+from typing import Any
 
 from both_hands import dodge, falls, get_up, knockback
 from jog import JOG
@@ -20,10 +21,10 @@ STOOD = Moment(0, grip=(-0.04, -0.38, 0.27), along=(0.0, 1, 0.08), up=(0, -0.08,
 """Its butt on the ground before the feet, its muzzle up, to be loaded."""
 AT_POUCH = (0.24, 0.0, -0.14)
 
-HELD = {"blade": False, "tilt": NECK_TILT}
+HELD: dict[str, Any] = {"blade": False, "tilt": NECK_TILT}
 
 
-def carried(kind: str, fore: float, **held: object) -> dict[str, Move]:
+def carried(kind: str, fore: float, **held: Any) -> dict[str, Move]:
     """All that is done with what is shot from the shoulder but shooting and loading it: `fore` is how far from its neck the left hand holds it."""
     held = HELD | held
     across, shouldered, sloped = (replace(moment, left=fore) for moment in (CARRIED, SHOULDERED, SLOPED))

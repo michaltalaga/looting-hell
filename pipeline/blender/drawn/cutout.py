@@ -72,12 +72,12 @@ def background_colour(rgb: np.ndarray) -> np.ndarray:
 def _matte(rgb: np.ndarray) -> np.ndarray:
     """The model's alpha, 0 to 1, for a picture as integer RGB."""
     height, width, _ = rgb.shape
-    small = np.asarray(Image.fromarray(rgb.astype(np.uint8), "RGB").resize((MODEL_SIDE, MODEL_SIDE), Image.LANCZOS)).astype(np.float32)
+    small = np.asarray(Image.fromarray(rgb.astype(np.uint8), "RGB").resize((MODEL_SIDE, MODEL_SIDE), Image.Resampling.LANCZOS)).astype(np.float32)
     small = small / max(float(small.max()), 1e-6) - np.array(MODEL_MEAN, np.float32)
     model = session()
-    out = model.run(None, {model.get_inputs()[0].name: small.transpose(2, 0, 1)[None]})[0][0, 0]
+    out = np.asarray(model.run(None, {model.get_inputs()[0].name: small.transpose(2, 0, 1)[None]})[0])[0, 0]
     out = (out - out.min()) / max(float(out.max() - out.min()), 1e-6)
-    return np.asarray(Image.fromarray((out * 255).astype(np.uint8), "L").resize((width, height), Image.LANCZOS)).astype(float) / 255
+    return np.asarray(Image.fromarray((out * 255).astype(np.uint8), "L").resize((width, height), Image.Resampling.LANCZOS)).astype(float) / 255
 
 
 def figure_alpha(rgb: np.ndarray) -> np.ndarray:

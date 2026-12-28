@@ -22,8 +22,8 @@ HERE = Path(__file__).parent
 PIPELINE = HERE.parent
 sys.path[:0] = [str(HERE), *(str(PIPELINE / folder) for folder in ("scenery", "wardrobe", "sculpt", "pixel"))]
 
-from camp_model import Model, runs, standing  # noqa: E402  The folders come first.
-from part import Part  # noqa: E402
+from camp_model import Model, runs, standing
+from part import Part
 
 STONE = {"masonry", "masonry_up", "great_masonry", "rock"}
 CLOTH = {"sailcloth", "bandage", "red_cloth", "red_stripes", "gold_stripes", "sacking", "cloth", "black_cloth", "parchment", "blanket"}

@@ -1,4 +1,5 @@
 """What more than one thing in Hell is made of: rings, rubble, mounds, beds of coals, spikes, arms that reach."""
+from collections.abc import Sequence
 import numpy as np
 
 import remains
@@ -60,12 +61,12 @@ def logs(at: Vector, out: float, near: float, count: int, thick: float, seed: in
     return made
 
 
-def spikes(places: list[tuple[Vector, Vector]], thick: float, seed: int, paint: str = "iron", sides: int = 4) -> list[Part]:
+def spikes(places: Sequence[tuple[Vector, Vector]], thick: float, seed: int, paint: str = "iron", sides: int = 4) -> list[Part]:
     """Spikes from a foot to a point."""
     return [pole([foot, tip], [thick, thick * 0.08], paint, sides, seed=seed + index) for index, (foot, tip) in enumerate(places)]
 
 
-def bones(places: list[tuple[Vector, Vector]], thick: float, seed: int) -> list[Part]:
+def bones(places: Sequence[tuple[Vector, Vector]], thick: float, seed: int) -> list[Part]:
     return [remains.bone(start, end, thick, seed + index) for index, (start, end) in enumerate(places)]
 
 

@@ -1,5 +1,6 @@
 """How whoever digs the graves brings what marks them: they leave their spade standing in the earth, a cross goes over the shoulder and is pushed into the earth, a stone is hugged in both arms, too heavy for more than short steps, and rocked into its place. Taking any of them up is setting it up, played backwards."""
 from dataclasses import replace
+from typing import Any
 
 import numpy as np
 
@@ -22,7 +23,7 @@ SPADE_BESIDE = (-0.24, 0.40)
 """Where the spade is left standing: how far to the left of the body's middle, and ahead of it, in metres."""
 
 
-def upright(at: float, end: float, lean: float, sinks: float, **more: object) -> Moment:
+def upright(at: float, end: float, lean: float, sinks: float, **more: Any) -> Moment:
     """The spade upright beside the feet, the end of its blade so high over the ground, both hands high up its shaft."""
     aside, ahead = SPADE_BESIDE
     return spade(at, (aside, end, ahead), (0, -1, 0), (0, 0, -1), higher=0.37, hips=(0, -sinks, 0), hips_turn=(0, lean * 0.5, 0), chest=(-6, lean * 0.5, 0), head=(0, 6, 0), **more)
@@ -68,7 +69,7 @@ CROSS_SET = (
 )
 
 
-def edges(at: float, foot: Way, high: float, tilt: float = 0.0, lean: float = 0.0, wide: float = AT_ITS_EDGES, **body: object) -> Moment:
+def edges(at: float, foot: Way, high: float, tilt: float = 0.0, lean: float = 0.0, wide: float = AT_ITS_EDGES, **body: Any) -> Moment:
     """A stone, or whatever else is so wide from its middle to its edges, held by both of these so high over its foot, which is here, tipped to the left and toward the chest, in degrees."""
     aside, back = np.radians((tilt, lean))
     up = np.array((np.sin(aside), np.cos(aside) * np.cos(back), -np.cos(aside) * np.sin(back)))

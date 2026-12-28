@@ -2,8 +2,11 @@
 import multiprocessing
 import os
 from collections.abc import Callable, Sequence
+from typing import Any
 
-_work: Callable | None = None
+PROCESSORS = os.cpu_count() or 1
+
+_work: Callable[[Any], Any]
 
 
 def shared_out[Job, Result](work: Callable[[Job], Result], jobs: Sequence[Job]) -> list[Result]:
@@ -12,9 +15,9 @@ def shared_out[Job, Result](work: Callable[[Job], Result], jobs: Sequence[Job]) 
     _work = work
     if "fork" not in multiprocessing.get_all_start_methods() or len(jobs) < 2:
         return [work(job) for job in jobs]
-    with multiprocessing.get_context("fork").Pool(os.cpu_count()) as pool:
-        return pool.map(_do, jobs, chunksize=max(len(jobs) // (os.cpu_count() * 8), 1))
+    with multiprocessing.get_context("fork").Pool(PROCESSORS) as pool:
+        return pool.map(_do, jobs, chunksize=max(len(jobs) // (PROCESSORS * 8), 1))
 
 
-def _do(job: object) -> object:
+def _do(job: Any) -> Any:
     return _work(job)

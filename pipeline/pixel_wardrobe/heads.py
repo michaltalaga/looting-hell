@@ -1,6 +1,7 @@
 """People's heads for pixel art, clear from near: a face with a jaw, a chin, cheekbones, lips and eyes set in shade, young or old, a
 woman's or a man's. Heads are sculpted along the head's own axes from its joint: to its left, up, and ahead."""
 from dataclasses import dataclass, replace
+from typing import Any
 
 from by_hand import line
 from forms import Form, ball, both, limb, placed
@@ -52,7 +53,7 @@ def face(stand: Stand, old: bool = False, scarred: bool = False) -> Sculpted:
     full, mouth = has.lips
     drawn, brow = has.brows
     # The old go bald under a coif: their brows are bare skin in shade.
-    brows = {"tone": -2} if old and not any(name.startswith(("hair", "beard")) for name in stand.worn) else {}
+    brows: dict[str, Any] = {"tone": -2} if old and not any(name.startswith(("hair", "beard")) for name in stand.worn) else {}
     clay = [
         ball((0, 0.160, -0.022), (0.106, 0.110, 0.128), HEAD, SKIN),
         ball((0, 0.108, 0.038), (0.084, 0.072, 0.080), HEAD, SKIN, melt=0.03),

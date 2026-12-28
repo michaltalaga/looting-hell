@@ -1,5 +1,6 @@
 """What is done at a grave: it is dug, earth is shovelled back into it, and a blessing said over it."""
 from dataclasses import replace
+from typing import Any
 
 import numpy as np
 
@@ -11,7 +12,7 @@ LOW_HAND = -0.32
 """How far along the shaft the left hand is, toward the blade."""
 
 
-def spade(at: float, tip: Way, blade: Way, back: Way, higher: float = 0.0, **body: object) -> Moment:
+def spade(at: float, tip: Way, blade: Way, back: Way, higher: float = 0.0, **body: Any) -> Moment:
     """The end of the blade here, counted from between the feet, the blade pointing there and its back facing that way. Both hands may hold it higher up the shaft, by so many metres."""
     along = -np.array(blade) / np.linalg.norm(blade)
     grip = np.array(tip) + along * (BLADE + higher)

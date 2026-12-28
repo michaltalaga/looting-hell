@@ -73,7 +73,7 @@ def aimed(keys: dict, nodes: list[dict], socket: str) -> dict:
     clip: the library's shot is a pistol's, and what is made to be swung stands up in that hand."""
     place = next(at for at, node in enumerate(nodes) if node["name"] == socket)
     halfway = max(times[-1] for times, _ in keys.values()) / 2
-    posed = [node | {path: sampled(*keys[(node["name"], path)], np.array([halfway]))[0].tolist() for path in ("rotation", "translation") if (node["name"], path) in keys} for node in nodes]
+    posed = [node | {path: sampled(*keys[(node["name"], path)], at=np.array([halfway]))[0].tolist() for path in ("rotation", "translation") if (node["name"], path) in keys} for node in nodes]
     ahead = (place_above(posed, place) @ trs(posed[place]))[:3, :3].T @ AHEAD
     turn = turn_between(ALONG_HELD, ahead / np.linalg.norm(ahead))
     times, values = keys.get((socket, "rotation"), (np.zeros(1), np.array([nodes[place].get("rotation", [0, 0, 0, 1])])))

@@ -93,7 +93,7 @@ def write_shapes(figure: Sculpted, stand: Stand, colours: dict[str, str], clips:
     writer.json |= {"textures": [{"source": writer.add_picture(picture), "sampler": 0} for picture in pictures], "samplers": [{"magFilter": 9728, "minFilter": 9728}]}
     write_figure(writer, stand.skeleton, meshes, [{"name": PAINT, "doubleSided": True, "pbrMetallicRoughness": {"baseColorTexture": {"index": place}, "metallicFactor": 0}} for place in range(len(pictures))])
     socket = stand.skeleton.joints[stand.skeleton.names.index(SOCKET)]
-    writer.json["nodes"][socket] = {**writer.json["nodes"][socket], "extras": {"face": extras(figure.face, stand)}}
+    writer.json["nodes"][socket] = {**writer.json["nodes"][socket], "extras": {"face": extras(figure.look, stand)}}
     if body.pieces:
         next(node for node in writer.json["nodes"] if "mesh" in node)["extras"] = {"pieces": body.pieces}
     writer.json["animations"] = clips(writer)
@@ -132,7 +132,7 @@ def marked(stand: Stand, injury: Injury) -> Sculpted:
 
 def together(parts: Sequence[Sculpted]) -> Sculpted:
     """Several pieces' shapes as one's, without a face."""
-    return Sculpted(*([each for part in parts for each in getattr(part, kind)] for kind in ("forms", "marks")), None, [piece for part in parts for piece in part.pieces])
+    return Sculpted([form for part in parts for form in part.forms], [mark for part in parts for mark in part.marks], None, [piece for part in parts for piece in part.pieces])
 
 
 def by_piece(cut: Skin, clay: Clay, pieces: list[str]) -> tuple[Skin, list[list]]:
@@ -203,8 +203,9 @@ def cut_skin(lumps: Sequence[Clay], stand: Stand, triangles: int, side: int) -> 
         decimate(whole, triangles, np.where(stand.is_head(points), HEAD_CUT, 1.0))
     if len(lumps) > 1:
         bpy.ops.object.join()
-    unfold(whole.data, lambda middles: np.where(stand.is_head(upright(middles)), HEAD_SIZE, 1.0), MARGIN / side)
-    return read(whole.data)
+    cut = bpy.context.view_layer.objects.active.data
+    unfold(cut, lambda middles: np.where(stand.is_head(upright(middles)), HEAD_SIZE, 1.0), MARGIN / side)
+    return read(cut)
 
 
 def painted(cut: Skin, clay: Clay, figure: Sculpted, colours: dict[str, str], side: int) -> np.ndarray:

@@ -19,8 +19,8 @@ HERE = Path(__file__).parent
 PIPELINE = HERE.parent
 sys.path[:0] = [str(HERE), *(str(PIPELINE / folder) for folder in ("scenery", "wardrobe", "sculpt", "pixel"))]
 
-from camp_model import Model, standing  # noqa: E402  The folders come first.
-from part import Prop  # noqa: E402
+from camp_model import Model, standing
+from part import Prop
 
 
 def stands(prop: Prop) -> list[list[float]]:

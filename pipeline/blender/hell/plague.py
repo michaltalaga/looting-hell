@@ -2,7 +2,7 @@
 import math
 import random
 
-from solids import bar, box, column, crystal, lathe, placed, prism, ring, rugged, skull, tapered
+from solids import bar, box, column, lathe, placed, prism, ring, rugged, skull, tapered
 
 
 def plague_house(m) -> list:

@@ -1,7 +1,7 @@
 """Tents: cloth hung over poles and pegged down, patched and sagging, open at the front (-y)."""
 import numpy as np
 
-from part import Part, pole, sheet
+from part import Line, Part, pole, sheet
 from remains import rag, rope
 from timber import beam
 
@@ -9,7 +9,7 @@ SAG = 0.07
 """How far a tent's roof sinks between its ridge and its eaves, as a share of its length."""
 
 
-def cloth_between(top: np.ndarray, foot: np.ndarray, paint: str, seed: int, rows: int = 4, sag: float = SAG, tears: float = 0.0) -> Part:
+def cloth_between(top: Line, foot: Line, paint: str, seed: int, rows: int = 4, sag: float = SAG, tears: float = 0.0) -> Part:
     """Cloth from one line of places to another, sinking between them; `tears` is how far its foot is torn up."""
     rng = np.random.default_rng(seed)
     top, foot = np.asarray(top, np.float32), np.asarray(foot, np.float32)

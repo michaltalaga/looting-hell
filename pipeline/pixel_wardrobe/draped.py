@@ -1,5 +1,6 @@
 """Shapes that several pieces are made of."""
 from collections.abc import Callable
+from typing import Any
 
 import numpy as np
 from forms import Form, unit
@@ -18,7 +19,7 @@ def hanging(stand: Stand) -> Callable[[np.ndarray], np.ndarray]:
     return lambda points: hanging_shares(points[:, 0], points[:, 1], hips, knees)
 
 
-def bell(stand: Stand, rings: list[Ring], paint: str, **more: object) -> Form:
+def bell(stand: Stand, rings: list[Ring], paint: str, **more: Any) -> Form:
     """Cloth all round the body through these rings, solid within; it hangs from the waist unless told what else it moves with."""
     high, wide, deep, ahead = np.array(sorted(rings), np.float32).T
 

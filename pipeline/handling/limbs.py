@@ -43,7 +43,8 @@ class Grip:
 
 def lengths(body: Body, *bones: str) -> tuple[float, float]:
     """How long the two bones of a limb are: `bones` are the second and what hangs at its end."""
-    return tuple(float(np.linalg.norm(body.moves[body.at(bone)])) for bone in bones)
+    second, end = (float(np.linalg.norm(body.moves[body.at(bone)])) for bone in bones)
+    return second, end
 
 
 def hinge(body: Body, middle: str, end: str) -> tuple[np.ndarray, ...]:
@@ -74,11 +75,11 @@ def bent(starts: np.ndarray, middles: np.ndarray, ends: np.ndarray, rest: tuple[
 def hold(pose: Pose, side: str, grip: Grip, on: np.ndarray, loops: bool) -> float:
     """Closes a hand round its handle in every frame, the arm following, and says how far off the worst of the frames in which it is `on` is, in metres."""
     body = pose.body
-    upper, lower, hand, socket = (body.at(f"{bone}_{side}") for bone in ("upperarm", "lowerarm", "hand", "socket_hand"))
+    upper, hand, socket = (body.at(f"{bone}_{side}") for bone in ("upperarm", "hand", "socket_hand"))
     first, second = lengths(body, f"lowerarm_{side}", f"hand_{side}")
     lean_shoulder(pose, side, grip, first + second)
-    turns, spots = pose.places()
-    shoulders, chest = spots[:, upper], turns[:, body.at("spine_03")]
+    _, spots = pose.places()
+    shoulders = spots[:, upper]
     middle = (spots[:, body.at("upperarm_r")] + spots[:, body.at("upperarm_l")]) / 2
     out = across(shoulders - middle, UP[None])
     rest = hinge(body, f"lowerarm_{side}", f"hand_{side}")

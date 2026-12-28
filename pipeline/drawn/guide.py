@@ -28,7 +28,7 @@ def draw_guide(model: Path, out: Path) -> dict[str, tuple[int, int]]:
     with TemporaryDirectory() as folder:
         _render(model, Path(folder))
         views = {side.name: Image.open(Path(folder) / f"{side.name}.png").convert("RGBA") for side in SIDES}
-    reach = {name: (view.getbbox()[0], view.getbbox()[2]) for name, view in views.items()}
+    reach = {name: (box[0], box[2]) for name, view in views.items() if (box := view.getbbox())}
     gap = (SHEET[0] - sum(right - left for left, right in reach.values())) // (len(SIDES) + 1)
     down = (SHEET[1] - VIEW[1]) // 2
     sheet, across, places = Image.new("RGB", SHEET, GROUND), gap, {}

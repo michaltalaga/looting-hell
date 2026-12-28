@@ -13,8 +13,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-import blib  # noqa: E402
-import parts  # noqa: E402
+import blib
+import parts
 
 
 def main(shape: str, out: str) -> None:

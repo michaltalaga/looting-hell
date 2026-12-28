@@ -73,8 +73,8 @@ def torso_piece(m: Measurements, points: np.ndarray, ring: np.ndarray, front: bo
 def armhole_ring(angles: list, positions: list):
     """Where on the bodice each angle round a sleeve's cap is sewn."""
     order = np.argsort(angles)
-    angles, positions = np.asarray(angles)[order], np.asarray(positions)[order]
-    return lambda angle: np.array([np.interp(angle, angles, positions[:, k]) for k in range(3)])
+    turns, places = np.asarray(angles)[order], np.asarray(positions)[order]
+    return lambda angle: np.array([np.interp(angle, turns, places[:, k]) for k in range(3)])
 
 
 def sleeve(m: Measurements, points: np.ndarray, cut: pattern.SleeveCut, side: int, armhole) -> np.ndarray:

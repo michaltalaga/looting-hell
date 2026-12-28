@@ -1,11 +1,11 @@
 """What a hand draws on a figure that is painted in tones (`brush.py`): folds and torn hems of cloth, locks of hair, seams,
 and blotches of rust and grime."""
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
 from draped import Limit, Ring, bell
-from forms import Form, limb, shaped
+from forms import Form, Line, limb, shaped
 from noise import blotches, random_at
 from paint import rise
 from paints import INSIDE
@@ -25,7 +25,7 @@ def tinted(form: Form, tone: int, on: tuple[str, ...] = (), off: float = 0.0015)
     return Mark(form.but(distance=lambda points: form.distance(points) - off), on, tone=tone)
 
 
-def line(points: Sequence[Sequence[float]], wide: float, bones: str, tone: int = -2, on: tuple[str, ...] = ()) -> Mark:
+def line(points: Line, wide: float, bones: str, tone: int = -2, on: tuple[str, ...] = ()) -> Mark:
     """A thin line through these places, this wide."""
     return Mark(limb(points, [wide / 2] * len(points), bones, INSIDE), on, tone=tone)
 

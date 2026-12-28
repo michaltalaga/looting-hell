@@ -1,7 +1,7 @@
 """Paints for a filthy, worn-out world: cloth and leather pale enough to be dyed, rusted iron, wax, bone and blood."""
 import numpy as np
 
-from forms import unit
+from forms import Vector, unit
 from noise import blotches, cloudy, strands
 from paint import Coat, Paint, Spots, mix, rgb, rise
 
@@ -41,7 +41,7 @@ def cloth(coarse: float = 1.0, mud_from: float = 0.0, mud_to: float = 0.0, seed:
     return paint
 
 
-def bloodied(under: Paint, middle: tuple[float, float, float], size: tuple[float, float, float]) -> Paint:
+def bloodied(under: Paint, middle: Vector, size: Vector) -> Paint:
     """Blood wiped and dripped over whatever paint this is, round a place."""
 
     def paint(spots: Spots) -> Coat:

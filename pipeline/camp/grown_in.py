@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from scipy import ndimage
 
-from forms import Clay, Form, unit
+from forms import Clay, Form, Vector, unit
 from paint import rise
 from part import turned
 
@@ -16,9 +16,9 @@ PIPELINE = Path(__file__).parent.parent
 WARDROBE = PIPELINE.parent / "game" / "public" / "models" / "wardrobe"
 # The readers of the figures' models come last, as both folders have files of the same names.
 sys.path += [str(PIPELINE / "pixel"), str(PIPELINE / "dressed")]
-from glb import Glb  # noqa: E402
-from outfit import layers_of  # noqa: E402
-from skeleton import Skeleton  # noqa: E402
+from glb import Glb
+from outfit import layers_of
+from skeleton import Skeleton
 
 SKIN = "taken_skin"
 BLOCK = 0.014
@@ -112,7 +112,7 @@ class Rest:
     axes: np.ndarray
     size: float
 
-    def held(self, start: np.ndarray, way: np.ndarray, long: float, thick: float) -> np.ndarray:
+    def held(self, start: np.ndarray, way: Vector, long: float, thick: float) -> np.ndarray:
         """The way a limb goes from `start`, all from the chest and in the body's own size, once the mud holds its end up or it has sunk down to it."""
         end = self.there(start) + long * self.size * unit(way)
         for _ in range(4):
@@ -151,7 +151,7 @@ def laid(taken: Taken, hill: Clay) -> Form:
 
 def surface_under(hill: Clay, at: tuple[float, float]) -> np.ndarray:
     """Where a line from the front meets the hill at this place."""
-    depths = np.arange(-12, 6, 0.05, np.float32)
+    depths = np.arange(-12, 6, 0.05, dtype=np.float32)
     line = np.stack([np.full(len(depths), at[0], np.float32), depths, np.full(len(depths), at[1], np.float32)], -1)
     return line[np.argmax(hill.distance(line, 0.5) < 0)]
 
@@ -212,18 +212,19 @@ def starved(points: np.ndarray, normals: np.ndarray) -> np.ndarray:
 
 def placed_bones(bones: Skeleton, taken: Taken, lies: Rest) -> np.ndarray:
     """What takes a point of the body at rest to its place in the pose, by each bone; the chest is its middle."""
-    rest = {name: bones.place_of(joint)[:3, 3] for joint, name in enumerate(bones.names)}
+    rest: dict[str | None, np.ndarray] = {name: bones.place_of(joint)[:3, 3] for joint, name in enumerate(bones.names)}
     lines = bones.lines()
     parent = {bones.nodes[child]["name"]: node["name"] for node in bones.nodes for child in node.get("children", [])}
     hung = {f"{bone}_{side}": (ways[min(step, 1)], thick) for side, ways in (("l", taken.left), ("r", taken.right)) for step, (bone, thick) in enumerate(ARM.items())}
     bent = {"spine_02": (taken.bent, 0, 0), "spine_03": (taken.bent, 0, 0), "neck_01": (taken.neck / 2, taken.aside / 2, 0), "head": (taken.neck / 2, taken.aside / 2, 0)}
     bent |= {f"thigh_{side}": (-taken.hips, 0, 0) for side in "lr"}
     # The chest lies as it was laid, so what hangs from it below is bent into the mud.
-    turns, spots = {None: turned((-2 * taken.bent, 0, 0))}, {None: np.zeros(3)}
+    turns: dict[str | None, np.ndarray] = {None: turned((-2 * taken.bent, 0, 0))}
+    spots: dict[str | None, np.ndarray] = {None: np.zeros(3)}
     for name in bones.names:
         above = parent.get(name) if parent.get(name) in rest else None
         turn = turns[above]
-        spots[name] = spots[above] + turn @ (rest[name] - rest.get(above, 0)) * (SHORT_NECK if name in ("neck_01", "head") else 1)
+        spots[name] = spots[above] + turn @ (rest[name] - rest.get(above, np.zeros(3))) * (SHORT_NECK if name in ("neck_01", "head") else 1)
         if name in hung:
             bone = lines[name][1] - lines[name][0]
             way, thick = hung[name]

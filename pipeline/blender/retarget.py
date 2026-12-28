@@ -62,7 +62,7 @@ def load_library(path: Path) -> bpy.types.Object:
 
 def bone_pairs(game: bpy.types.Object, library: bpy.types.Object, renames: dict[str, str]) -> dict[str, str]:
     """Game bone -> library bone, matched by name, ignoring case, after the library's renames."""
-    by_name = {renames.get(bone.name, bone.name).lower(): bone.name for bone in library.data.bones}
+    by_name = {(renames.get(bone.name) or bone.name).lower(): bone.name for bone in library.data.bones}
     return {bone.name: by_name[bone.name.lower()] for bone in game.data.bones if bone.name.lower() in by_name}
 
 

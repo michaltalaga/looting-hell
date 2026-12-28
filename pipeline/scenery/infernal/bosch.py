@@ -109,7 +109,7 @@ def giant_ears() -> Prop:
     skin = "dead_skin"
     parts = []
     for side in (-1, 1):
-        def spot(x: float, y: float, z: float) -> tuple[float, float, float]:
+        def spot(x: float, y: float, z: float, side: int = side) -> tuple[float, float, float]:
             return side * (0.70 + x), y, 1.12 + z
 
         ear = [limb([spot(-0.26, 0.02, -0.86), spot(-0.02, 0.02, -0.40), spot(0.12, 0.02, 0.10), spot(0.10, 0.02, 0.52)], [(0.18, 0.085), (0.42, 0.10), (0.50, 0.10), (0.44, 0.09)], CLAY, skin)]

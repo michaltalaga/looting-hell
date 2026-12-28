@@ -3,7 +3,7 @@
 One plan gives both halves of the model and what the game's rules know of the house, so the two can't differ: `record.py` writes the latter into the house's content."""
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 import numpy as np
 
@@ -74,7 +74,7 @@ class Plan:
         return self.outer + self.inner
 
 
-def rules_of(plan: Plan) -> dict[str, object]:
+def rules_of(plan: Plan) -> dict[str, Any]:
     """What the game's rules know of the house: its walls, the corners of its floor and what stands on it. Seen from its front, to its right and toward its front."""
 
     def lying(at: np.ndarray, width: float, depth: float, turn: float) -> dict[str, float]:
@@ -163,7 +163,7 @@ def planks(room: Sequence[Spot], along: float, seed: int, paint: str = "wood", t
     return made
 
 
-def cut_to(outline: Sequence[Spot], line: float, side: int) -> list[Spot]:
+def cut_to(outline: Sequence[Spot], line: Any, side: int) -> list[Spot]:
     """What of a piece of ground lies over this line across it, or under it where `side` is less than none."""
     kept = []
     for one, other in zip(outline, (*outline[1:], outline[0])):

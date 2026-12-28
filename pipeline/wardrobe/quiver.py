@@ -4,7 +4,7 @@ import numpy as np
 from bows import FEATHER_LONG, Mesh, SHAFT, ash, blade_of, feather, lathe, piece_of
 from cloth import Wearer
 from figure import Piece
-from forms import Clay, Form, Vector, ball, hoop, limb, unit
+from forms import Clay, Form, ball, hoop, limb, unit
 from garments import CLOAK_OVER, creased, furthest_back, off_clothes
 from model import Made
 from noise import cloudy

@@ -137,7 +137,8 @@ def breaking_wheel() -> Prop:
     def on(reach: float, degrees: float, up: float = 0.0) -> tuple[float, float, float]:
         """A place on the wheel, so far from its hub."""
         a = np.radians(degrees)
-        return tuple(float(each) for each in middle + turn @ np.array((reach * np.cos(a), reach * np.sin(a), up), np.float32))
+        x, y, z = (float(each) for each in middle + turn @ np.array((reach * np.cos(a), reach * np.sin(a), up), np.float32))
+        return x, y, z
 
     parts = [pole([(0, 0, 0), (0.02, 0.01, 1.2), (0, 0, 2.48)], [0.140, 0.120, 0.105], "wood", 8, 2, 10, 0.10)]
     parts += wheel((0, 0, 2.55), 0.96, tuple(turn[:, 2]), 8, 0.12, 12, broken=(5,))

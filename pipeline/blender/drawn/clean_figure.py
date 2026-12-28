@@ -14,13 +14,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-import bpy  # noqa: E402
-import bmesh  # noqa: E402
-from mathutils import Matrix, Vector  # noqa: E402
-from mathutils.bvhtree import BVHTree  # noqa: E402
-from mathutils.kdtree import KDTree  # noqa: E402
+import bpy
+import bmesh
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
-import blib  # noqa: E402
+import blib
 
 TURN = math.radians(180)  # Pixal3D's figures face away from the game's front
 TRIANGLES = 7400

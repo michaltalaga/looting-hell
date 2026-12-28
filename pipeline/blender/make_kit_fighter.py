@@ -24,14 +24,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-import bpy  # noqa: E402
-import numpy as np  # noqa: E402
-from mathutils.bvhtree import BVHTree  # noqa: E402
+import bpy
+import numpy as np
+from mathutils.bvhtree import BVHTree
 
-import atlas  # noqa: E402
-import blib  # noqa: E402
-import recolour  # noqa: E402
-import sockets  # noqa: E402
+import atlas
+import blib
+import recolour
+import sockets
 
 BONE_SHAPE = "Icosphere"  # the kit's files carry a sphere for drawing bones, which isn't part of the figure
 SIZE_KEY = "Size"  # each piece's shape key that fits it to the base body
@@ -138,7 +138,7 @@ def drop_covered_skin(body: bpy.types.Object, pieces: list[bpy.types.Object]) ->
 
 def dominant_bones(obj: bpy.types.Object) -> list[str | None]:
     """The bone each vertex follows most, by lower-case name."""
-    return [max(weights, key=weights.get).lower() if weights else None for weights in blib.group_weights(obj)]
+    return [max(weights, key=lambda bone: weights[bone]).lower() if weights else None for weights in blib.group_weights(obj)]
 
 
 def uv_triangles(obj: bpy.types.Object) -> np.ndarray:
@@ -241,7 +241,7 @@ def main(spec_path: str, sources: str, out: str) -> None:
         atlas.mark_looked_at(obj, lambda indices, bones=bones: all(bones[i] in HEAD_BONES for i in indices))
     textures = Textures(root / Path(spec["base"]["model"]).parent, spec["texture"])
     hair_colour = spec["hair"]["colour"]
-    jobs = [(body, spec["base"]["skin"], None)]
+    jobs: list[tuple[bpy.types.Object, list | None, list | None]] = [(body, spec["base"]["skin"], None)]
     jobs += [(obj, hair_colour, None) for obj in base_meshes if obj is not body and obj.data.materials and "Hair" in obj.data.materials[0].name]
     jobs += [(obj, None, None) for obj in base_meshes if obj is not body and not any(obj is job[0] for job in jobs)]
     for piece, meshes in pieces:

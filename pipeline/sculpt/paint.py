@@ -1,10 +1,10 @@
 """Painting a clay: what its surface is like at any point, by the paints its forms name."""
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 import numpy as np
 
-from forms import Clay
+from forms import Clay, Line
 
 EDGE = 0.0025
 """How softly one form's paint gives way to the next one's, in metres."""
@@ -65,7 +65,7 @@ def painted(clay: Clay, points: np.ndarray, paints: dict[str, Paint]) -> Painted
         moved = Spots(points + way * RELIEF_STEP, out, grain)
         slopes.append((coated(moved, by_paint, paints).relief - coat.relief) / RELIEF_STEP)
     tilted = out - grain * slopes[0][:, None] - across * slopes[1][:, None]
-    return Painted(coat.colour, coat.rough, coat.metal, coat.glow, tilted / np.linalg.norm(tilted, axis=-1, keepdims=True))
+    return Painted(coat.colour, np.asarray(coat.rough), np.asarray(coat.metal), np.asarray(coat.glow), tilted / np.linalg.norm(tilted, axis=-1, keepdims=True))
 
 
 def coated(spots: Spots, by_paint: dict[str, np.ndarray], paints: dict[str, Paint]) -> Coat:
@@ -104,13 +104,13 @@ def rgb(code: str) -> np.ndarray:
     return np.array([int(code[at : at + 2], 16) for at in (1, 3, 5)], np.float32) / 255
 
 
-def rise(values: np.ndarray, start: float, end: float) -> np.ndarray:
+def rise(values: np.ndarray, start: float | np.ndarray, end: float | np.ndarray) -> np.ndarray:
     """0 before `start`, 1 past `end`, and smoothly between; `start` may be the greater."""
     share = np.clip((values - start) / (end - start), 0, 1)
     return share * share * (3 - 2 * share)
 
 
-def from_lines(points: np.ndarray, lines: list[list[tuple[float, float, float]]], counted: tuple[float, float, float] = (1, 0.35, 1)) -> np.ndarray:
+def from_lines(points: np.ndarray, lines: Sequence[Line], counted: tuple[float, float, float] = (1, 0.35, 1)) -> np.ndarray:
     """How far each point is from the nearest of these lines. `counted` is how much each way counts: little into a face, so that lines needn't lie right on the skin."""
     squeeze = np.array(counted, np.float32)
     found = np.full(len(points), 9.0, np.float32)

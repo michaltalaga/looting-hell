@@ -11,11 +11,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-import bpy  # noqa: E402
-from mathutils import Vector  # noqa: E402
-from PIL import Image  # noqa: E402
+import bpy
+from mathutils import Vector
+from PIL import Image
 
-import blib  # noqa: E402
+import blib
 
 CELL = 1024
 FILL = 0.85  # the model's largest extent (a person's height, a dog's length) as a share of its cell

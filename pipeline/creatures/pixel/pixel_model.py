@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from for_pixels import KEYS_A_SECOND
-from forms import Form, ball
+from forms import Form, Line, ball
 from paints import IRON
 from pixel_figure import write_shapes
 from proportions import GROWN, Growth, grown
@@ -33,6 +33,6 @@ def write_pixels(pixels: Pixels, stance: Stance, path: Path) -> int:
     return write_shapes(pixels.shapes(stand), stand, pixels.colours, lambda writer: stance.write_clips(stance.played, skeleton, writer, KEYS_A_SECOND), path)
 
 
-def beads(places: Sequence[Sequence[float]], size: float, bones: str | tuple[str, ...]) -> list[Form]:
+def beads(places: Line, size: float, bones: str | tuple[str, ...]) -> list[Form]:
     """A chain, whose links are too small to draw: a bead for each."""
     return [ball(place, size, bones, IRON) for place in places]

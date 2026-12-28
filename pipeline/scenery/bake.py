@@ -259,7 +259,7 @@ def painted(whole: Whole, thing: bpy.types.Object, openness: np.ndarray, prop: P
     corners = np.array([triangle.loops for triangle in mesh.loop_triangles])
     face_of = np.array([triangle.polygon_index for triangle in mesh.loop_triangles])
     rows, columns, triangle, shares = covered(uv[corners], side)
-    order = np.lexsort((triangle, [whole.parts[index].clay is not None for index in whole.part[face_of[triangle]]]))
+    order = np.lexsort((triangle, np.array([whole.parts[index].clay is not None for index in whole.part[face_of[triangle]]])))
     rows, columns, triangle, shares = rows[order], columns[order], triangle[order], shares[order]
 
     def at_spots(values: np.ndarray, part: slice) -> np.ndarray:

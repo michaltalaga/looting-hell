@@ -1,11 +1,10 @@
 """What a lasting injury leaves to be seen on whoever has it, laid over all they wear: a patch over a lost eye, a peg for a
 smashed leg, rags bound round a mangled hand. Each is on the left."""
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import numpy as np
 
-import beasts
 import grim
 import human
 from beasts import GOAT_EYE, GOAT_SCAR, PIG_EYE, SOCKET
@@ -106,7 +105,7 @@ def patch(head: Callable[[Build], Made], eye: LostEye) -> Callable[[Build], Made
         paints = {**grim.PAINTS, "patch": grim.bloodied(grim.strap, tuple(place.there(eye.at - (0, 0, 0.020))), (0.020, 0.030, 0.012))}
         if eye.scar:
             skin_of = whole.pieces[0]
-            pieces.append(Piece(Clay([wounded(clay, place, eye, off_eye)]), skin_of.mesh, 0.0021, 170, 1.8, unseen=under))
+            pieces.append(Piece(Clay([wounded(clay, place, eye.scar, off_eye)]), skin_of.mesh, 0.0021, 170, 1.8, unseen=under))
             paints["wound"] = raw(whole.paints[skin_of.uncut.forms[-1].paint], eye.scar, place)
         return Made(pieces, paints, side=256)
 
@@ -130,13 +129,13 @@ def raw(under: Paint, scar: Scar, place: HeadPlace) -> Paint:
     return paint
 
 
-def wounded(clay: Clay, place: HeadPlace, eye: LostEye, off_eye: Callable[[np.ndarray], np.ndarray]) -> Form:
+def wounded(clay: Clay, place: HeadPlace, scar: Scar, off_eye: Callable[[np.ndarray], np.ndarray]) -> Form:
     """The skin along the wound, but for what the patch covers."""
-    seen = np.array(eye.scar.seen, np.float32)
+    seen = np.array(scar.seen, np.float32)
 
     def distance(points: np.ndarray) -> np.ndarray:
         own = place.own(points)
-        away = from_wound(own, eye.scar) - WOUND_HALF
+        away = from_wound(own, scar) - WOUND_HALF
         return np.maximum.reduce([clay.distance(points, 0.04) - RAISED, away * place.size, (0.86 - off_eye(own)) * 0.02, -(own @ seen) * place.size])
 
     return Form(distance, place.there((-0.02, -0.20, -0.09)), place.there((0.10, 0.03, 0.12)), ("head",), "wound")

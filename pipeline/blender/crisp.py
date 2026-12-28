@@ -19,7 +19,7 @@ from outer_skin import outer_skin
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "pixel"))
 
-import oklab  # noqa: E402
+import oklab
 
 # The blocks a model is rebuilt from as one closed surface, as a share of its longest side: under an art pixel.
 BLOCK_SHARE = 1 / 150
@@ -215,20 +215,20 @@ def in_areas(seen: np.ndarray, where: np.ndarray, facing: np.ndarray, size: floa
 def as_materials(seen: np.ndarray) -> np.ndarray:
     """Which of a few materials each texel is, by k-means, the materials that came out alike joined."""
     counted = seen * [BRIGHTNESS_COUNTS, 1, 1]
-    best = None
+    tries = []
     for seed in range(SEEDS):
         dice = np.random.default_rng(seed)
         centres = counted[dice.choice(len(counted), 1)]
         while len(centres) < COLOURS:
             far = ((counted[:, None] - centres[None]) ** 2).sum(2).min(1)
             centres = np.vstack([centres, counted[dice.choice(len(counted), p=far / far.sum())]])
+        own = np.zeros(len(seen), int)
         for _ in range(25):
             own = ((counted[:, None] - centres[None]) ** 2).sum(2).argmin(1)
             centres = np.array([counted[own == kind].mean(0) if (own == kind).any() else centres[kind] for kind in range(COLOURS)])
         error = float(((counted - centres[own]) ** 2).sum())
-        if best is None or error < best[0]:
-            best = error, own, centres
-    _, own, centres = best
+        tries.append((error, own, centres))
+    _, own, centres = min(tries, key=lambda tried: tried[0])
     while True:
         kinds = [kind for kind in range(COLOURS) if (own == kind).any()]
         gap, kept, gone = min(((float(np.linalg.norm(centres[a] - centres[b])), a, b) for a in kinds for b in kinds if a < b), default=(1.0, 0, 0))

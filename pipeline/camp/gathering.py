@@ -1,6 +1,6 @@
 """Small things people sit on, lie on and stand round, each a model of its own so that a camp can be laid out from them."""
 from part import Prop, Stain
-from remains import beast_skull, chain, claw, nail, rag, rope, shackle, skull
+from remains import beast_skull, chain, claw, nail, rag, shackle, skull
 from things import anvil, bench, candles, keg, lantern, pallet, table, tankard
 from timber import beam
 from walls import FRONT

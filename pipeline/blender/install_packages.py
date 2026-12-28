@@ -9,18 +9,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-import blib  # noqa: E402
+import blib
 
 
 def has_pip() -> bool:
-    return subprocess.run([sys.executable, "-m", "pip", "--version"], capture_output=True).returncode == 0
+    return subprocess.run([sys.executable, "-m", "pip", "--version"], capture_output=True, check=False).returncode == 0
 
 
 def main(requirements: str, folder: str) -> None:
-    if not has_pip():
-        # into Blender's own Python where its folder can be written to, else the user's own
-        if subprocess.run([sys.executable, "-m", "ensurepip"]).returncode != 0:
-            subprocess.check_call([sys.executable, "-m", "ensurepip", "--user"])
+    # Into Blender's own Python where its folder can be written to, else the user's own.
+    if not has_pip() and subprocess.run([sys.executable, "-m", "ensurepip"], check=False).returncode != 0:
+        subprocess.check_call([sys.executable, "-m", "ensurepip", "--user"])
     subprocess.check_call([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "--no-input", "--no-deps", "--target", folder, "-r", requirements])
 
 

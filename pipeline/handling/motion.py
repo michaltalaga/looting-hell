@@ -240,7 +240,7 @@ def shortened(spots: np.ndarray, stride: float) -> np.ndarray:
 def take_up(pose: Pose, before: Pose, track: dict[str, np.ndarray], move: Move, times: np.ndarray) -> float:
     """Brings the hands and the weapon to where the move has them. Says how far off a hand is at worst, in metres."""
     body = pose.body
-    turns, spots = pose.places()
+    _, spots = pose.places()
     middle = (spots[:, body.at("upperarm_r")] + spots[:, body.at("upperarm_l")]) / 2
     facing = share_of(chest_facing(pose), move.follows)
     size = arm_of(body) / ARM
@@ -298,6 +298,7 @@ def load(pose: Pose, move: Move, times: np.ndarray, hand: np.ndarray) -> None:
         way = unit(np.einsum("fij,j->fi", turns, (0.0, NOCK, SHELF)) + spots - hand)
     else:
         nut = move.nut
+        assert nut, "what shoots is a bow, or has a nut"
         along, over = turns[..., 1], -turns[..., 2]
         # The hand pulls the string as far as the nut, which keeps it there once the hand goes on to something else.
         pulled = np.maximum(((hand - spots) * along).sum(-1, keepdims=True), nut.along)

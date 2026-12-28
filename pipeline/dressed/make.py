@@ -81,11 +81,14 @@ def make_alone(id: str, out: Path) -> str:
 def make_moves(records: list[dict], out: Path, only_missing: bool = False) -> None:
     """The moves no battle plays, on bones in the proportions of pixel art."""
     for file, record in {moves_file(record): record for record in records}.items():
-        if only_missing and (out / MOVES / file).exists():
-            continue
-        outfit = outfit_of(record["outfit"], PUBLIC)
-        bones, library = grown(outfit.skeleton, [])[0], Glb(outfit.clips)
-        write_moves(out / MOVES / file, bones.nodes, bones.root, lambda writer: clips_of(writer, bones.nodes, library, clips_for(record, played=False), KEYS_A_SECOND))
+        if not (only_missing and (out / MOVES / file).exists()):
+            make_moves_of(record, out / MOVES / file)
+
+
+def make_moves_of(record: dict, path: Path) -> None:
+    outfit = outfit_of(record["outfit"], PUBLIC)
+    bones, library = grown(outfit.skeleton, [])[0], Glb(outfit.clips)
+    write_moves(path, bones.nodes, bones.root, lambda writer: clips_of(writer, bones.nodes, library, clips_for(record, played=False), KEYS_A_SECOND))
 
 
 def make_held(out: Path, only_missing: bool = False) -> None:
