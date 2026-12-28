@@ -75,15 +75,24 @@ export class BoardOrders implements BoardInput {
     this.pickedBefore = null;
   }
 
-  /** Escape closes a fighter's card, or else calls off what was ordered ahead. Tab chooses the next fighter, with Shift the one before, and Ctrl and A picks everybody; any other key with Ctrl is the browser's. Page Up and Page Down turn to the floor above and below. Space stops time and has it go on while nobody fights; in a fight, Space or Enter ends the activation of the fighter acting. */
+  /** Closes a fighter's card, or else has the player let go of whoever they have picked, once nothing ordered ahead waits any more: one thing at each press. */
+  letGo(): void {
+    const { interludes, closeDetails, emit } = this.from;
+    if (!interludes.hasScreen && !closeDetails()) emit({ type: "letGo" });
+  }
+
+  /** Escape lets go, as the right button does. Tab chooses the next fighter, with Shift the one before, and Ctrl and A picks everybody; any other key with Ctrl is the browser's. Page Up and Page Down turn to the floor above and below. Space stops time and has it go on while nobody fights; in a fight, Space or Enter ends the activation of the fighter acting. */
   key({ code, shift, ctrl }: KeyPress): boolean {
-    const { emit, interludes, closeDetails } = this.from;
+    const { emit, interludes } = this.from;
     if (ctrl && code !== "KeyA") return false;
     if (ctrl || code === "Tab") {
       if (!interludes.hasScreen) emit(ctrl ? { type: "pickEverybody" } : { type: "nextFighter", back: shift });
       return true;
     }
-    if (code === "Escape") return closeDetails() || this.callOff();
+    if (code === "Escape") {
+      this.letGo();
+      return true;
+    }
     if (code === "PageUp" || code === "PageDown") return this.turnFloor(code === "PageUp" ? 1 : -1) !== "noFloors";
     if (code !== "Enter" && code !== "Space") return false;
     const battle = this.from.battle();
@@ -124,13 +133,6 @@ export class BoardOrders implements BoardInput {
     if ("fighterId" in picked) return { type: "pointAtFighter", fighterId: picked.fighterId, add };
     if ("doorId" in picked) return { type: "pointAtDoor", doorId: picked.doorId };
     return { type: "pointAtCell", at: picked.ground };
-  }
-
-  /** Calls off what was ordered ahead; false if nothing was. */
-  private callOff(): boolean {
-    const isOrderedAhead = this.from.battle()?.isOrderedAhead ?? false;
-    if (isOrderedAhead) this.from.emit({ type: "callOff" });
-    return isOrderedAhead;
   }
 
   /** Turns to the floor above or below; tells whether it did, or there is none further that way, or none at all now. */

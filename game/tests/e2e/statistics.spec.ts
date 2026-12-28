@@ -100,6 +100,9 @@ test("the statistics lie in the middle of the window, and stay as large whatever
   expect(opened.y + opened.height / 2).toBeCloseTo(window.height / 2, 0);
   await statistics(page).getByText("Gold in and out").click();
   expect(await sheet(page).boundingBox()).toEqual(opened);
+  // A click on the bare paper leaves the keys with the sheet, so Escape reaches nothing under it.
+  await tally(page, "Played").click();
+  await expect(statistics(page)).toBeFocused();
   await statistics(page).getByRole("button", { name: MISSION }).click();
   await expect(statistics(page).getByRole("region", { name: MISSION })).toBeVisible();
   expect(await sheet(page).boundingBox()).toEqual(opened);
