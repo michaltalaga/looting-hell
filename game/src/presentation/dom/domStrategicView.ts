@@ -4,6 +4,7 @@ import type { AftermathScreenModel, ScreenModel, StrategicViewModel } from "../.
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { AfterBattleListener } from "../afterBattle/afterBattleMoments";
 import { AfterBattleScreen } from "../afterBattle/afterBattleScreen";
+import { movesOnceOver } from "../afterBattle/movesOnceOver";
 import { detailsSheet } from "../afterBattle/detailsSheet";
 import { USUAL_PACE } from "../afterBattle/tellingPaces";
 import type { PaceChoice } from "../afterBattle/tellingPaces";
@@ -86,8 +87,10 @@ export class DomStrategicView implements StrategicView {
     this.restoreFocus(this.sheetsOver.focusFor(sheets, focused));
   }
 
-  setOut(): Promise<void> {
-    return this.muster.setOut();
+  async setOut(): Promise<void> {
+    const screen = this.model?.screen;
+    await this.muster.setOut();
+    if (screen?.kind === "muster") this.styles.chosen.ahead(movesOnceOver(this.styles.settingFor(screen.warbandType).look, screen.choices.filter(({ checked }) => checked)));
   }
 
   onIntent(listener: (intent: Intent) => void): Unsubscribe {

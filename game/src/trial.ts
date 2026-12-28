@@ -17,6 +17,7 @@ import { linkPicker } from "./presentation/battle/tactics/linkPicker";
 import { moodPicker } from "./presentation/battle/tactics/moodPicker";
 import { placePicker } from "./presentation/battle/tactics/placePicker";
 import { siteFiles } from "./siteFiles";
+import { siteMoves } from "./siteMoves";
 import "./presentation/battle/tactics/trialBattle.css";
 
 /** The trial battle's page: fighters picked for it fight on hexes or without them, apart from any campaign, and each battle left leads to a new one. */
@@ -30,7 +31,7 @@ const { search } = window.location;
 const settings = browserSettings(window);
 const place = placeFrom(search);
 const movement = movementFrom(search, place.id);
-const [looks, isAdmin] = await Promise.all([battleLooks(siteFiles, { lens: FLAT, tilesOf: TILES_FOR[movement] }), adminAccess(window.location, fetchFromSite).isAdmin()]);
+const [looks, isAdmin] = await Promise.all([battleLooks(siteFiles, siteMoves, { lens: FLAT, tilesOf: TILES_FOR[movement] }), adminAccess(window.location, fetchFromSite).isAdmin()]);
 const mood = moodFrom(search, settings.read(TRIAL_MOOD_SETTING));
 const look = startingChoice(looks[mood], new URLSearchParams(search).get("look"), settings.read(TRIAL_LOOK_SETTING));
 const fightersASide = bandSizeFrom(search);

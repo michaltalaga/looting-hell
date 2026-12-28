@@ -117,7 +117,7 @@ export const PICTURES: CampPictures = {
 
 const notDrawnHere = () => Promise.reject(new Error("not drawn here"));
 /** A way to draw the made-up camp, its pictures as above and the camp itself not drawn unless told otherwise. */
-export const style = (id: string, pictures = PICTURES, camp: (styleId: string) => Promise<CampSceneMaker> = notDrawnHere): CampStyle => ({ id, looks: { lookFor: () => LOOK }, pictures, camp: () => camp(id), muster: notDrawnHere, afterBattle: notDrawnHere });
+export const style = (id: string, pictures = PICTURES, camp: (styleId: string) => Promise<CampSceneMaker> = notDrawnHere): CampStyle => ({ id, looks: { lookFor: () => LOOK }, pictures, camp: () => camp(id), muster: notDrawnHere, afterBattle: notDrawnHere, ahead: () => undefined });
 /** The same pictures in pixel art. */
 export const PIXEL_PICTURES: CampPictures = {
   fighter: (...asked) => PICTURES.fighter(...asked).then((picture) => picture && `pixels/${picture}`),

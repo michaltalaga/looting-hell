@@ -26,7 +26,7 @@ export class WrittenPicture implements FigureEngine {
   readonly footSpot: FootSpot = { wide: 1, draw: (at) => this.show("foot spot", at, 0) };
 
   bodyOf({ model, clips }: BodyAsked): Promise<Steps<Body>> {
-    return Promise.resolve(this.body(model, [...clips]));
+    return Promise.resolve(this.body(model, [...clips.keys()]));
   }
 
   heldOf(model: string): Promise<HeldModel> {

@@ -5,6 +5,8 @@ import type { InHand } from "../../figures/heldModels";
 import { HeldModels, socketAt } from "../../figures/heldModels";
 import { FittedThings } from "../../figures/onBody/fittedThings";
 import { Readied } from "../../figures/readied";
+import type { MovesAsked } from "../../figures/moves/recordedMove";
+import { atRates } from "../../figures/moves/recordedMove";
 import type { Reach } from "../../figures/weaponReach";
 import { reachIn } from "../../figures/weaponReach";
 import type { Matrix } from "../../space/matrix";
@@ -22,6 +24,15 @@ export interface Baked {
   readonly played: ReadonlySet<string>;
   readonly rates: ReadonlyMap<string, number>;
 }
+
+/** The moves that a figure needs in a crowd. */
+export const movesOf = (figure: FighterFigure, { played, rates }: Baked): MovesAsked => ({
+  model: figure.body,
+  lent: figure.armsFullMoves ? { model: figure.armsFullMoves, after: HANDS_CLOSED } : null,
+  clips: atRates(played, rates),
+  leftOut: injuryMeshes(figure),
+  still: false,
+});
 
 /** The bodies of a crowd's fighters and what they hold: loaded and made ready the first time each is asked for. */
 export class CrowdModels {
@@ -117,12 +128,9 @@ export class CrowdModels {
   }
 
   private askForBody(figure: FighterFigure): Body | "waiting" | null {
-    const { body: model, armsFullMoves } = figure;
     const name = bodyName(figure);
     return this.bodies.ask(name, async () => {
-      const { played, rates } = this.baked;
-      const lent = armsFullMoves ? { model: armsFullMoves, after: HANDS_CLOSED } : null;
-      const reading = this.engine.bodyOf({ model, clips: played, lent, rates, leftOut: injuryMeshes(figure), spare: 0, still: false });
+      const reading = this.engine.bodyOf({ ...movesOf(figure, this.baked), spare: 0 });
       this.reading.push(reading);
       return this.work.add(name, await reading);
     });

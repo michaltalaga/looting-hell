@@ -256,7 +256,7 @@ export class CampStage implements Curtained {
     // On their way in only once the player sees it: how long a camp takes to load is no time to walk home by.
     this.goings.pass(seen ? seconds : 0);
     if (this.people.lookWhoMoves()) this.stand();
-    this.band.update(seconds);
+    this.band.update(seconds, !seen);
     this.moveEarth();
     // Once for everything that came since the last frame: while the camp loads, that is many things.
     if (this.stale) {

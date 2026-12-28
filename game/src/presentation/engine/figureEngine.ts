@@ -1,23 +1,14 @@
 import type { Steps } from "../figures/bitByBit";
 import type { Body } from "../figures/body";
 import type { HeldModel, HeldPiece } from "../figures/heldModel";
+import type { MovesAsked } from "../figures/moves/recordedMove";
 import type { Colour } from "../space/colour";
 import type { Matrix } from "../space/matrix";
 
 /** A body to be made ready: the address of its model, and the clips wanted of it. */
-export interface BodyAsked {
-  readonly model: string;
-  readonly clips: ReadonlySet<string>;
-  /** A model with the same bones whose clips it takes where it lacks them. What those don't move stays as its own clip `after` starts, such as fingers closed round what it holds, and what it holds in them. */
-  readonly lent: { readonly model: string; readonly after: string } | null;
-  /** Rows a second for the clips that need more than others. */
-  readonly rates: ReadonlyMap<string, number>;
-  /** The parts of the model that don't say how thick the body is, such as a peg in place of a leg it still has. */
-  readonly leftOut: ReadonlySet<string>;
+export interface BodyAsked extends MovesAsked {
   /** How many rows to leave free after the clips, for poses worked out while the game runs, such as one between two clips. */
   readonly spare: number;
-  /** Only how each clip begins, for a body that never moves, such as one that has its picture taken: a small part of the work. */
-  readonly still: boolean;
 }
 
 /** The faces of something made while the game runs: corners and the way each looks, three numbers each, and three corners to a face. */

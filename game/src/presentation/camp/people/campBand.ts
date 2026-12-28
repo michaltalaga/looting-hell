@@ -129,8 +129,9 @@ export class CampBand {
     return this.ofDrawn(id, cornersRound) ?? [];
   }
 
-  /** Sets everybody as they are this many seconds later. */
-  update(seconds: number): void {
+  /** Sets everybody as they are this many seconds later. `isAwaited`: the player sees nothing before all of them are ready, so there is no picture to be kept moving meanwhile. */
+  update(seconds: number, isAwaited = false): void {
+    if (isAwaited) this.moves.hurry();
     this.moves.goOn();
     this.bodies.goOn(seconds);
     this.posed = [];

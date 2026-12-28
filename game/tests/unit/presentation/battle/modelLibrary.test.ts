@@ -30,6 +30,15 @@ describe("the models a scene is made of", () => {
     expect(library.loading).toBe(false);
   });
 
+  it("are read again where they couldn't be read at first", async () => {
+    let isOnline = false;
+    const flaky = new ModelLibrary(scene, () => (isOnline ? Promise.resolve(tinyPart()) : Promise.reject(new Error("offline"))));
+    await expect(flaky.get("/sword.glb")).rejects.toThrow();
+    expect(flaky.loading).toBe(false);
+    isOnline = true;
+    expect((await flaky.get("/sword.glb")).meshes.length).toBeGreaterThan(0);
+  });
+
   it("keep still: nobody sees the original of a figure, so none of its moves plays", async () => {
     const figures = new ModelLibrary(scene, () => Promise.resolve(tinyFigure()));
     const { animationGroups } = await figures.get("/fighter.glb");

@@ -14,7 +14,7 @@ import { BabylonProps } from "../babylonProps";
 import { drawnWhole } from "../drawnWhole";
 import { FootPools } from "../footPools";
 import { GroundMarksView } from "../groundMarksView";
-import type { ReadModel } from "../modelLibrary";
+import type { ModelSource } from "../modelLibrary";
 import { ModelLibrary } from "../modelLibrary";
 import { flatMarks } from "./flatMarks";
 import { PixelBlood } from "./pixelBlood";
@@ -51,7 +51,7 @@ export class PixelBoard implements BoardEngine {
   /** The meshes in the picture have changed though there may be as many. */
   private changed = false;
 
-  constructor(engine: AbstractEngine, read: ReadModel, looks: PixelBoardLooks) {
+  constructor(engine: AbstractEngine, { read, moves }: ModelSource, looks: PixelBoardLooks) {
     this.scene = new Scene(engine);
     this.canvas = new PixelCanvas(this.scene, looks, looks.beyond, looks.sunFor(OPENING.yaw));
     const { materials } = this.canvas;
@@ -59,7 +59,7 @@ export class PixelBoard implements BoardEngine {
     this.marks = new GroundMarksView(this.scene, flatMarks(materials));
     const library = new ModelLibrary(this.scene, read);
     this.props = new BabylonProps(this.scene, this.canvas.scenery, library);
-    this.figures = new BabylonFigures(this.scene, library, this.canvas.fighters);
+    this.figures = new BabylonFigures(this.scene, library, { dress: this.canvas.fighters, moves });
     this.footPools = new FootPools(this.scene, ringedPools(materials));
     this.fires = looks.fires(this.scene, materials);
     this.blood = new PixelBlood(this.scene, materials);

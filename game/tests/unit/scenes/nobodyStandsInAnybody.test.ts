@@ -109,7 +109,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
       total: { label: "", funds: 0, currency: "gold" },
     };
     const haul = haulOf(brought, document.createElement("div"), brought.client && new ClientTag(brought.client));
-    const view = bandAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp }), still: () => false, pace: neverJumps })({ look, pictures: PICTURES }, fought, haul, { room: document.createElement("div"), sheet: document.createElement("div") });
+    const view = bandAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, models: { read: readModel }, drawn: pixelArt(3).camp }), still: () => false, pace: neverJumps })({ look, pictures: PICTURES }, fought, haul, { room: document.createElement("div"), sheet: document.createElement("div") });
     document.body.replaceChildren(view.element);
     while (view.element.dataset["state"] !== "ready") await stage.draw(1, FRAME);
     view.hurry(TIMES);
@@ -179,7 +179,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
     });
     const partAt = (where: () => DOMRect) => Object.assign(document.createElement("div"), { getBoundingClientRect: where });
     const [room, sheet] = [partAt(() => new DOMRect(24, 84, 1318, 469)), partAt(() => new DOMRect(18, 12, 316, 270 + (picked.size % 2) * A_LINE))];
-    const view = musterAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp }), still: () => false, pace: neverJumps })({ look: campLooks().lookFor(warbandId), pictures: PICTURES }, { room, sheet, press: () => undefined });
+    const view = musterAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, models: { read: readModel }, drawn: pixelArt(3).camp }), still: () => false, pace: neverJumps })({ look: campLooks().lookFor(warbandId), pictures: PICTURES }, { room, sheet, press: () => undefined });
     document.body.replaceChildren(view.element);
     view.element.getBoundingClientRect = () => new DOMRect(0, 0, 1366, 633);
     view.show(band());

@@ -12,6 +12,7 @@ import type { RepeatableRandom } from "./domain/ports/randomSource";
 import type { CardOf } from "./presentation/battle/tactics/fighterDetails";
 import type { SplashListener } from "./presentation/sound/splashSounds";
 import { siteFiles } from "./siteFiles";
+import { siteMoves } from "./siteMoves";
 
 /** What the camp lends a mission fought over it. */
 export interface MissionHost {
@@ -34,7 +35,7 @@ export interface MissionHost {
  * start leaves nothing lying over the camp.
  */
 export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleEncounter | undefined, { random, options, sounds, announce, injuries, goesBack, cardOf }: MissionHost): Promise<BattleReport> {
-  const looks = (await battleLooks(siteFiles)).grimdark;
+  const looks = (await battleLooks(siteFiles, siteMoves)).grimdark;
   /** What to put away as the battle is left, in the order it was set up. */
   const setUp: (() => void)[] = [];
   const leave = () => setUp.reverse().forEach((putAway) => putAway());

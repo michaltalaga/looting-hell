@@ -34,7 +34,7 @@ const SHARED = ["shares", "battle/point", "battle/footprint", "battle/storeys", 
 const DRAWN_WITH_BABYLON = /^presentation\/(.+\/)?babylon\//;
 const BABYLON_PACKAGES = /^@babylonjs\//;
 /** Entry points wire real objects together, so they may import anything. */
-const ENTRY_POINTS = ["page.ts", "siteFiles.ts", "main.ts", "title.ts", "games.ts", "tacticsOverlay.ts", "trial.ts", "localEditing.ts"];
+const ENTRY_POINTS = ["page.ts", "siteFiles.ts", "main.ts", "title.ts", "games.ts", "tacticsOverlay.ts", "trial.ts", "localEditing.ts", "siteMoves.ts", "recordingThread.ts"];
 
 /** A file by its path from `src/`, without its ending, as the lists above name it. */
 function nameOf(path: string): string {

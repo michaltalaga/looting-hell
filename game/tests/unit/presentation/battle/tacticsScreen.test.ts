@@ -38,7 +38,7 @@ const lookNamed = (id: string, sights?: SightKeeper): BoardLook => ({
   id,
   name: id,
   picture: null,
-  stage: (canvas) => new BattleStage(new SmoothBoard(engineOf(canvas), read, { surfaces: (scene) => new FlatSurfaces(scene), ground: slabGround(hexesOver), atmosphere: stillAir }), modelUrl, sights),
+  stage: (canvas) => new BattleStage(new SmoothBoard(engineOf(canvas), { read }, { surfaces: (scene) => new FlatSurfaces(scene), ground: slabGround(hexesOver), atmosphere: stillAir }), modelUrl, sights),
   figureOf: ({ look, fitOf }) => (look ? figureOf(look, modelUrl, fitOf) : null),
   portraitOf: ({ body }) => (id === "bare" ? null : `${id}/${body}.webp`),
 });

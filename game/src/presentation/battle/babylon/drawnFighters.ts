@@ -33,6 +33,8 @@ export const drawnForTheViewer: FighterLightFactory = (scene, camera) => {
       line(mesh);
       const { material } = mesh;
       if (!(material instanceof PBRMaterial && material.unlit)) return lit.body(mesh);
+      // All bodies of one model share it.
+      if (drawn.has(material)) return;
       material.albedoColor = Color3.White().scale(asDrawn(scene));
       // Its shader is then the same whatever lamps the board has, and is made once.
       takeLights(material, 0);

@@ -25,7 +25,7 @@ const options = composeOptions(browserSettings(window), window.location.search);
 markLook(document.documentElement, options.look);
 composeCursor(document, options);
 /** The bands here are drawn as they were in camp. */
-const styles = new CampStyles(campStyles((url) => siteFiles.read(url), campPictureStore(window, servedAt)), options.look);
+const styles = new CampStyles(campStyles({ read: (url) => siteFiles.read(url) }, campPictureStore(window, servedAt)), options.look);
 const campFiles = (warbandTypeId: string) => campModelsAhead(THEME.warbandTypes, styles.chosen.looks, warbandTypeId).map(servedAt);
 const fetchQuietly = (address: string) => window.fetch(address, { priority: "low" }).then((response) => response.arrayBuffer());
 

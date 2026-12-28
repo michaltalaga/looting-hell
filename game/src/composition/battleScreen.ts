@@ -7,15 +7,16 @@ import { modelCatalogue } from "../presentation/battle/modelCatalogue";
 import { openingOnBand } from "../presentation/battle/tactics/openingView";
 import { TacticsScreen } from "../presentation/battle/tactics/tacticsScreen";
 import { OptionsTray } from "../presentation/options/optionsTray";
+import type { MoveSource } from "../presentation/figures/moves/recordedMove";
 import type { SplashListener } from "../presentation/sound/splashSounds";
 import { browserSplash } from "./browserSplash";
 import type { BoardDrawing, Mood } from "./looksByMood";
 import { looksByMood } from "./looksByMood";
 import { dressBattle } from "./uiKits";
 
-/** The ways a battle in the browser's window can be drawn, in each mood, of the models read from here. `lens`: how the pixel looks see depth, where not as the game's battles do. */
-export async function battleLooks(files: ModelFiles, how?: BoardDrawing): Promise<Readonly<Record<Mood, readonly BoardLook[]>>> {
-  return looksByMood({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files) }, openingOnBand(window.innerWidth, window.innerHeight), how);
+/** The ways a battle in the browser's window can be drawn, in each mood, of the models read from here and moved as `moves` has them. `how`: what isn't drawn as the game's battles are. */
+export async function battleLooks(files: ModelFiles, moves: MoveSource, how?: BoardDrawing): Promise<Readonly<Record<Mood, readonly BoardLook[]>>> {
+  return looksByMood({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files), moves }, openingOnBand(window.innerWidth, window.innerHeight), how);
 }
 
 /** What one battle's screen differs in from another's. */

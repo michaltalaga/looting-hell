@@ -31,7 +31,7 @@ const read = (url: string) => {
   return Promise.resolve(url === CAMP_CLIPS ? tinyClips(["idle", "sit"]) : url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
 const show = async (choices: readonly MusterChoiceModel[], still = false) => {
-  view = musterAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp }), still: () => still, pace: neverJumps })({ look: LOOK, pictures: PICTURES }, { room: document.createElement("div"), sheet: Object.assign(document.createElement("div"), { getBoundingClientRect: () => sheet }), press: (each) => pressed.push(each) });
+  view = musterAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, models: { read }, drawn: art.camp }), still: () => still, pace: neverJumps })({ look: LOOK, pictures: PICTURES }, { room: document.createElement("div"), sheet: Object.assign(document.createElement("div"), { getBoundingClientRect: () => sheet }), press: (each) => pressed.push(each) });
   document.body.append(view.element);
   view.show(choices);
   await draw(LONG);

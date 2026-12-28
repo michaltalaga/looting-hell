@@ -5,9 +5,12 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { figureOf } from "../../../../src/application/presenters/figures";
 import type { AfterBattleView, ClientSeen, Find, Fought, Haul, LootTold, Payment } from "../../../../src/presentation/afterBattle/afterBattleView";
 import { bandAtGate } from "../../../../src/presentation/afterBattle/atGate/bandAtGate";
+import { movesOnceOver } from "../../../../src/presentation/afterBattle/movesOnceOver";
+import { RecordingDesk } from "../../../../src/presentation/battle/babylon/moves/recordingDesk";
 import { injured } from "../../../../src/presentation/battle/injuredFigure";
 import { babylonCamps } from "../../../../src/presentation/camp/babylon/babylonCamp";
 import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
+import type { MovesAsked, MoveSource } from "../../../../src/presentation/figures/moves/recordedMove";
 import { neverJumps } from "../../../../src/presentation/camp/framePace";
 import { lookOf, seenBy } from "../../../../src/presentation/space/eye";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
@@ -55,8 +58,9 @@ const read = (url: string) => {
   if (url === "/gate.glb") return new Promise<Uint8Array>((resolve) => (arrive = () => resolve(tinyPart(1))));
   return Promise.resolve(url === CAMP_CLIPS ? tinyClips(CLIPS) : url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
-const show = (still = false) => {
-  view = bandAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp }), still: () => still, pace: neverJumps })({ look: { ...LOOK, figureOf: onceBlinded }, pictures: PICTURES }, fought, { ...haul, sum }, { room: document.createElement("div"), sheet });
+const BLINDED = { ...LOOK, figureOf: onceBlinded };
+const show = (still = false, moves?: MoveSource) => {
+  view = bandAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, models: { read, moves }, drawn: art.camp }), still: () => still, pace: neverJumps })({ look: BLINDED, pictures: PICTURES }, fought, { ...haul, sum }, { room: document.createElement("div"), sheet });
   document.body.append(view.element);
 };
 const draw = (frames: number) => stage.draw(frames, FRAME_TIME);
@@ -112,6 +116,25 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the ban
     for (const { tag, covering } of fought) {
       for (const { isConnected, style } of [tag, covering]) expect(isConnected && style.display !== "none" && style.transform !== "").toBe(true);
     }
+  });
+
+  it("needs no moves until the first fate is told but those that could be asked for as they set out, whoever falls and whatever they bring", async () => {
+    const desk = new RecordingDesk((url) => Promise.resolve(read(url)));
+    const eachOf = ({ model, lent, clips, leftOut, still }: MovesAsked) => [...clips].map((clip) => JSON.stringify([model, lent, clip, [...leftOut], still]));
+    const needed = new Set<string>();
+    haul = { ...haul, finds: finds("c", "a") };
+    show(false, {
+      recorded: (asked) => {
+        eachOf(asked).forEach((each) => needed.add(each));
+        return desk.record(asked);
+      },
+      ahead: () => {},
+    });
+    await drawOpen();
+    const ahead = new Set(movesOnceOver(BLINDED, fought).flatMap(eachOf));
+    expect(needed.size).toBeGreaterThan(5);
+    expect([...needed].filter((each) => !ahead.has(each))).toEqual([]);
+    desk.dispose();
   });
 
   it("comes close to the one whose fate is awaited, and goes back to everybody after", async () => {

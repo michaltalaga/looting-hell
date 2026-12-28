@@ -22,7 +22,9 @@ A screen opens whole and at once. What would come in piece by piece is made read
 - **A page has all its code soon after it opens.** The server on one's own computer keeps no older version, so code fetched later, after a pull, wouldn't fit the page: the camp fetches the battles' code as soon as it has its own.
 - **The 3D engine is one file**, shaders included. Left to the build tool, it came as over 500, and nothing was drawn before the last.
 - **A 3D view opens on its first whole picture**, and draws nothing until then, as drawing holds up what is loading.
-- **Fighters are made ready bit by bit.** Playing a body's moves once, to write them down for the graphics card, takes a tenth of a second or two for each figure, so a little of it is done in every frame (`BitByBit`), and everybody of a battle, the enemies not yet seen too, is begun with as it opens. Nobody then waits for a fighter, and the picture doesn't stand still when one comes on the board.
+- **How somebody moves is worked out once for as long as the page is open** (`KeptMoves`): every move has to be played through and written down for the graphics card, a tenth of a second or two for each figure, and the camp, the team before the gate, the battle and what follows it show the same people. Threads beside the page do it, what a picture waits for first, so no picture stands still for it.
+- **Fighters are made ready bit by bit.** Putting them into a scene is what is left then, and a little of it is done in every frame (`BitByBit`), more of it while nothing is shown before it is done. Everybody of a battle, the enemies not yet seen too, is begun with as it opens, so nobody waits for a fighter who comes on the board.
+- **What comes next is made ready while the player looks at something else.** The moves for the screen after a battle are asked for as the band goes down.
 - **The next page is fetched on the way to it**: the list of games fetches the camp's scripts, and the models of the camp played last.
 
 ## The automatic check
