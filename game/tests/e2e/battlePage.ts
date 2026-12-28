@@ -165,7 +165,9 @@ export async function meetTheEnemy(page: Page): Promise<void> {
     // Picked anew each time: where one of the band stood on the last spot, the click there picked them alone.
     await press(page.getByRole("button", { name: "Pick all" }));
     const isInSight = (await page.getByTestId("turn").textContent(QUICKLY)) === "Paused" && (await enemy.isVisible());
-    const spot = isInSight ? headUnder(await atRest(enemy)) : { x: width * across, y: height * down };
+    // Where the tag is now, not at rest: the one in sight may be drawn on the move, and a click that misses is tried again by the next round.
+    const tag = isInSight ? await enemy.boundingBox(QUICKLY) : null;
+    const spot = tag ? headUnder(tag) : { x: width * across, y: height * down };
     await page.mouse.click(spot.x, spot.y);
     await framesDrawn(page);
     await bandHasStopped(page);
