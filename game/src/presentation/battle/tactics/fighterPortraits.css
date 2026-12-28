@@ -151,8 +151,13 @@
   .band .portraits-caption {
     display: none;
   }
+  /* The words over them make the panel wider or narrower as somebody is pointed at, so they stand at its right edge, which stays where it is: a portrait never leaves from under the mouse. */
   .enemies .portraits {
     grid-auto-columns: 40px;
+    justify-content: safe end;
+  }
+  .enemies .portraits-caption {
+    justify-content: flex-end;
   }
   /* The way to a fighter's details stands over them, beside whom they see. */
   .tactics .side-panel.band {

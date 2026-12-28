@@ -1,7 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { atRest } from "./atRest.ts";
 import { headUnder, turnWheel } from "./battlePage.ts";
-import { framesDrawn } from "./pictures.ts";
 
 // Where on a battle's board a fighter can be sent by a click. The band gets to where it is noticed in real time, so who and what stands round
 // a fighter then is another in each run: no spot is known to be free, and the game is asked for one.
@@ -26,6 +25,8 @@ const ROWS = 12;
 const FORESHORTENED = 1.6;
 /** Two spots so far apart are never on one hex, in pixels of a small window. */
 const ANOTHER_HEX = 100;
+/** How many spots are tried at most, the nearest first: where none of so many will do, none will. */
+const MOST_TRIED = 80;
 /** How much further out the view goes where two don't fit into it, in the pixels a wheel reports, and how often at most. */
 const FURTHER_OUT = 120;
 const TIMES_FURTHER_OUT = 6;
@@ -42,23 +43,37 @@ function spotsRound(from: Spot, { width, height }: { readonly width: number; rea
     .toSorted((one, other) => onGround(one) - onGround(other));
 }
 
-/** The nearest spot to the fighter chosen, whose name tag this is, where a click sends them, as the board says while the mouse is there; `taken` is where somebody else is to go. */
-export async function whereToWalk(page: Page, tag: Locator, taken?: Spot): Promise<Spot> {
-  const board = page.getByTestId("battlefield");
-  const spots = spotsRound(headUnder(await atRest(tag)), page.viewportSize()!);
-  for (const spot of spots.filter((each) => !taken || between(each, taken) > ANOTHER_HEX)) {
-    await page.mouse.move(spot.x, spot.y);
-    await framesDrawn(page);
-    if (await board.evaluate((canvas) => canvas.hasAttribute("data-walks-there"))) return spot;
-  }
-  throw new Error("The board shows no hex that the fighter chosen could walk to");
+/** The nearest spot to the fighter chosen, whose name tag this is, where a click sends them, as the board says while the mouse is there. */
+export async function whereToWalk(page: Page, tag: Locator): Promise<Spot> {
+  return walksNear(page, await headOf(tag));
 }
 
-/** Where whoever this tag is over stands in the picture, once that stays where it is: the same whether they are chosen or only pointed at. */
-async function placeUnder(tag: Locator): Promise<string> {
-  await atRest(tag);
-  return tag.evaluate(({ style }) => `${style.left} ${style.top}`);
+/** Where the head of whoever this tag is over is in the window, once that stays where it is. */
+const headOf = async (tag: Locator): Promise<Spot> => headUnder(await atRest(tag));
+
+/**
+ * The same for a fighter chosen whose head is here, in a view that has come to rest already; `taken` is where somebody else is to go.
+ * The page itself is told of the mouse on one spot after another: while it draws on the CPU, each move of the real mouse and each question
+ * put to it waits for a frame or more, and with others round the fighter dozens of spots may be tried.
+ */
+async function walksNear(page: Page, head: Spot, taken?: Spot): Promise<Spot> {
+  const spots = spotsRound(head, page.viewportSize()!).filter((spot) => !taken || between(spot, taken) > ANOTHER_HEX).slice(0, MOST_TRIED);
+  // Off the portraits first: whoever's portrait it is on is the one pointed at, wherever else the page is told it is.
+  await page.mouse.move(head.x, head.y);
+  const walkedTo = await page.getByTestId("battlefield").evaluate(async (canvas, tried) => {
+    for (const spot of tried.filter(({ x, y }) => document.elementFromPoint(x, y) === canvas)) {
+      canvas.dispatchEvent(new PointerEvent("pointermove", { clientX: spot.x, clientY: spot.y, pointerType: "mouse", bubbles: true }));
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      if (canvas.hasAttribute("data-walks-there")) return spot;
+    }
+    return null;
+  }, spots);
+  if (!walkedTo) throw new Error("The board shows no hex that the fighter chosen could walk to");
+  return walkedTo;
 }
+
+/** Where whoever this tag is over stands in the picture: the same whether they are chosen or only pointed at, which makes the tag itself larger or smaller. */
+const placeUnder = (tag: Locator): Promise<string> => tag.evaluate(({ style }) => `${style.left} ${style.top}`);
 
 /**
  * Where a click sends each of these two, seen from where the view stays as either of them is chosen, and leaves the first one chosen. The view
@@ -67,14 +82,16 @@ async function placeUnder(tag: Locator): Promise<string> {
 export async function whereBothWalk(page: Page, first: Mine, second: Mine): Promise<readonly [Spot, Spot]> {
   for (let times = 0; times <= TIMES_FURTHER_OUT; times++) {
     await first.chip.click();
+    const firstAt = await headOf(first.tag);
     const place = await placeUnder(first.tag);
     await second.chip.click();
-    await atRest(second.tag);
+    const secondAt = await headOf(second.tag);
+    // Pointed at, the first one has a name tag again.
     await first.chip.hover();
     if ((await placeUnder(first.tag)) === place) {
-      const forSecond = await whereToWalk(page, second.tag);
+      const forSecond = await walksNear(page, secondAt);
       await first.chip.click();
-      return [await whereToWalk(page, first.tag, forSecond), forSecond];
+      return [await walksNear(page, firstAt, forSecond), forSecond];
     }
     await turnWheel(page, FURTHER_OUT, 0.5, 0.5);
   }
