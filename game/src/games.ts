@@ -6,11 +6,11 @@ import { campPictureStore } from "./composition/pictureStores";
 import { composeGames } from "./composition/composeGames";
 import { composeOptions } from "./composition/composeOptions";
 import { composeSound } from "./composition/composeSound";
+import { playersGames } from "./composition/playersGames";
 import { dressButtons } from "./composition/uiKits";
 import { SessionAccountStatus } from "./infrastructure/account/sessionAccountStatus";
 import { onOwnComputer } from "./infrastructure/ownComputer";
 import { FetchedAhead } from "./infrastructure/site/fetchedAhead";
-import { CloudGameLibrary } from "./infrastructure/storage/cloudGameLibrary";
 import { fetchFromSite, openPage, pageNavigator, pageRandom } from "./page";
 import { CampStyles } from "./presentation/camp/campStyles";
 import { markLook } from "./presentation/dom/markLook";
@@ -34,7 +34,7 @@ composeSound(window, options.sound);
 
 composeGames({
   view: new DomGamesView(root, styles),
-  library: new CloudGameLibrary(fetchFromSite),
+  library: playersGames(fetchFromSite, window),
   navigator: pageNavigator(),
   account: new SessionAccountStatus(fetchFromSite),
   headStart: new FetchedAhead(campFiles, fetchQuietly),

@@ -109,6 +109,19 @@ test.describe("in a browser without 3D", () => {
     await page.goto("/games");
     await expect(troop(page, "Mad Meg's mob")).toContainText("After 1 battle");
   });
+
+  test("a change whose save hasn't arrived as the page is loaded anew is there all the same", async ({ page }) => {
+    await startGame(page);
+    // Nothing this page saves gets away, as where the site is slow and the next page asks for the game sooner.
+    await page.evaluate(() => {
+      const ask = window.fetch;
+      window.fetch = (address, init) => init?.method === "PUT" ? new Promise(() => {}) : ask(address, init);
+    });
+    await chooseMission(page, "Break into the counting house");
+    await expect(page.getByTestId("muster-screen")).toBeVisible();
+    await page.reload();
+    await expect(page.getByTestId("muster-mission")).toContainText("Break into the counting house");
+  });
 });
 
 test("a game is deleted only once the player confirms", async ({ page }) => {
