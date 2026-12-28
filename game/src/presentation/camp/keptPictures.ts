@@ -20,6 +20,11 @@ export interface PortraitTaker {
   portrait(figure: FighterFigure): Promise<string | null>;
 }
 
+/** Takes the icon of a weapon, by the address of its model, whenever it is told to. */
+export interface WeaponIconTaker {
+  weaponIcon(model: string): Promise<string | null>;
+}
+
 /** Whether one picture serves every place it is shown in, made smaller there, or each is taken for places of one size, as pixel art must be for its pixels to stay whole. */
 export type PictureFit = "one for all" | "made to fit";
 

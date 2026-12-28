@@ -15,6 +15,8 @@ export interface PortraitsHost {
   readonly goTo: (fighterId: BattleFighterId) => void;
   /** The address of a fighter's portrait as the battle is drawn now, or null where there is none. */
   readonly portraitOf: (fighterId: BattleFighterId) => string | null;
+  /** The address of a weapon's icon, or null for one with none. */
+  readonly weaponIconOf: (weaponId: string) => string | null;
   /** Everything about a fighter, to be opened from the list. */
   readonly details: Pick<FighterDetails, "button" | "openOn" | "turnTo">;
 }
@@ -30,11 +32,15 @@ export interface PortraitsModel {
 /** Whose portraits a list shows: the player's own band's, which are picked by a click, or the enemies' in sight, where a click goes to them. */
 export type PortraitsOf = "band" | "enemies";
 
+/** How many weapons a portrait shows: one in each of its bottom corners, that of the right hand at the left, as whoever looks at the fighter sees it. */
+const CORNERS = 2;
+
 /** One fighter's place in the list, which stays while what it shows changes: a second click, or a pointer resting on it, is never lost. */
 interface Tile {
   readonly element: HTMLButtonElement;
   card: TacticalFighterCard;
-  portrait: string | null | undefined;
+  /** What was last put in the portrait: the picture's address and the icons'. */
+  pictured: string;
   shown: string;
 }
 
@@ -88,7 +94,7 @@ export class FighterPortraits {
 
   /** Gives everybody a place, in their order; whoever had one keeps the same tile. */
   private lay(fighters: readonly TacticalFighterCard[]): void {
-    this.tiles = new Map(fighters.map((card) => [card.id, this.tiles.get(card.id) ?? { element: this.tile(card.id), card, portrait: undefined, shown: "" }]));
+    this.tiles = new Map(fighters.map((card) => [card.id, this.tiles.get(card.id) ?? { element: this.tile(card.id), card, pictured: "", shown: "" }]));
     this.grid.replaceChildren(...[...this.tiles.values()].map(({ element }) => element));
     // Whoever is gone from under the pointer tells of no pointer leaving.
     if (this.pointedAt !== null && !this.tiles.has(this.pointedAt)) this.pointAt(null);
@@ -124,7 +130,6 @@ export class FighterPortraits {
 
   private update(tile: Tile, card: TacticalFighterCard): void {
     tile.card = card;
-    if (tile.portrait === undefined) this.picture(tile);
     const shown = JSON.stringify(card);
     if (tile.shown === shown) return;
     tile.shown = shown;
@@ -132,21 +137,25 @@ export class FighterPortraits {
     element.className = `tactics-chip standing-${card.standing}${card.chosen ? " chosen" : ""}`;
     if (this.of === "band") element.setAttribute("aria-pressed", String(card.chosen));
     element.setAttribute("aria-disabled", String(this.of === "band" && card.intent === null));
-    element.title = card.weapons.length > 0 ? `${card.kind}: ${card.weapons.join(", ")}` : card.kind;
+    element.title = card.weapons.length > 0 ? `${card.kind}: ${card.weapons.map(({ name }) => name).join(", ")}` : card.kind;
     element.replaceChildren(
       element.firstChild as Node,
       el("span", { className: "chip-name unseen" }, card.name),
       woundMeter(card.woundsLeft, card.wounds, "chip-wounds"),
       el("span", { className: "chip-doing unseen" }, card.status),
     );
+    this.picture(tile);
   }
 
-  /** Puts a fighter's portrait in its place; one with none shows how their name begins. */
+  /** Puts a fighter's portrait in its place, one with none showing how their name begins, and what they fight with in its bottom corners. */
   private picture(tile: Tile): void {
-    const portrait = this.host.portraitOf(tile.card.id);
-    if (portrait === tile.portrait) return;
-    tile.portrait = portrait;
-    tile.element.querySelector(".portrait")?.replaceChildren(portrait ? el("img", { attrs: { src: portrait, alt: "", draggable: "false" } }) : tile.card.name.slice(0, 1));
+    const { element, card } = tile;
+    const portrait = this.host.portraitOf(card.id);
+    const icons = card.weapons.flatMap(({ id }) => this.host.weaponIconOf(id) ?? []).slice(0, CORNERS);
+    const pictured = JSON.stringify([portrait, icons]);
+    if (tile.pictured === pictured) return;
+    tile.pictured = pictured;
+    element.querySelector(".portrait")?.replaceChildren(portrait ? picture(portrait) : card.name.slice(0, 1), ...icons.map((icon) => el("span", { className: "weapon-icon" }, picture(icon))));
   }
 
   /** Says who is pointed at, or picked, and what they are doing. */
@@ -158,3 +167,5 @@ export class FighterPortraits {
     if (this.caption.textContent !== `${who}${what}`) this.caption.replaceChildren(el("span", {}, who), el("span", {}, what));
   }
 }
+
+const picture = (src: string): HTMLElement => el("img", { attrs: { src, alt: "", draggable: "false" } });

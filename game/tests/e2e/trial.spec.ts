@@ -71,6 +71,9 @@ const HOUSE = { seed: "seed=1", grip: { x: 500, y: 150 }, towards: { x: 642, y: 
 const FLOOR_DARKER = 0.75;
 const UNDER_THE_GROUND = 0.5;
 const LIT_FLOOR = 0.4;
+/** How far a weapon's icon may stick out over its corner of a portrait, in pixels, and how much of the portrait it covers at most, as a share of its width. */
+const OVER_THE_CORNER = 3;
+const FACE_LEFT_FREE = 0.55;
 /** The time between the frames of a battle's opening, and how many of them its titles take to land, or its splash to fade. */
 const FRAME_MS = 100;
 const TITLE_LANDED = 8;
@@ -153,12 +156,32 @@ async function expectOnScreen(page: Page, shown: Locator): Promise<void> {
   expect(box.y + box.height).toBeLessThanOrEqual(height);
 }
 
+/** The first weapon of each of the band's fighters is in the lower left corner of their portrait, the second in the lower right one, and between them there is room for the face; tells how many each has. */
+async function weaponsInCorners(page: Page): Promise<readonly number[]> {
+  const portraits = page.locator(".band .portrait");
+  await expectPicturesShown(portraits.locator(".weapon-icon img"));
+  const seen = await portraits.evaluateAll((all) =>
+    all.map((portrait) => {
+      const room = portrait.getBoundingClientRect();
+      const icons = [...portrait.querySelectorAll(".weapon-icon")].map((icon) => icon.getBoundingClientRect());
+      return icons.map(({ left, right, bottom, width }, index) => ({ off: Math.max(Math.abs(index === 0 ? left - room.left : right - room.right), Math.abs(bottom - room.bottom)), share: width / room.width }));
+    })
+  );
+  for (const { off, share } of seen.flat()) {
+    expect(off).toBeLessThanOrEqual(OVER_THE_CORNER);
+    expect(share).toBeLessThanOrEqual(FACE_LEFT_FREE);
+  }
+  return seen.map((icons) => icons.length);
+}
+
 test("the trial battle opens in ordinary 3D with its frame rate shown, is fought, and leads to another", async ({ page }) => {
   const battle = await openTrial(page);
   await expect(page.getByRole("button", { name: /^Look/ })).toContainText("3D");
   await expect(page.getByTestId("frame-rate")).toContainText("FPS");
   await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND);
   await expect.poll(() => clashes(page)).toEqual([]);
+  // One weapon, two, or none, as a hellhound has only its teeth.
+  expect(new Set(await weaponsInCorners(page))).toEqual(new Set([0, 1, 2]));
   await expect(page).toHaveScreenshot("trial-desktop.png", LAYOUT_ONLY);
 
   await meetTheEnemy(page);
@@ -328,7 +351,7 @@ test("in open country the band is walked about before anybody is met: by ones, b
   // Everybody has a portrait: a click picks one, Tab the next and with Shift the one before, a double click brings one into the middle.
   const portraits = page.locator(".band .tactics-chip");
   await expectPicturesShown(portraits.locator("img"));
-  await expect(portraits.locator("img")).toHaveCount(OPENING_BAND);
+  await expect(portraits.locator(".portrait > img")).toHaveCount(OPENING_BAND);
   await tagOfMiddle(page);
   for (const [key, index] of [["Tab", 1], ["Shift+Tab", 0], ["Shift+Tab", OPENING_BAND - 1]] as const) {
     await page.keyboard.press(key);
@@ -593,7 +616,7 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect(tag).toBeVisible();
       // Their portrait, at the right, tells of them, and shows on the board which of them it is.
       const portrait = page.locator(".enemies .tactics-chip").filter({ hasText: name }).first();
-      await expect(portrait.locator("img")).toBeVisible();
+      await expect(portrait.locator(".portrait > img")).toBeVisible();
       await portrait.hover();
       await expect(page.getByTestId("enemies")).toHaveText(new RegExp(`^${name}`, "u"));
       await expect(page.getByTestId("lit-fighter")).toHaveClass(/pointed/u, DRAWN);
@@ -732,6 +755,7 @@ test.describe("on a phone", () => {
     await expect(page.getByTestId("frame-rate")).toContainText("FPS", DRAWN);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(PHONE.width);
     await expect.poll(() => clashes(page)).toEqual([]);
+    expect(Math.max(...await weaponsInCorners(page))).toBe(2);
     await expect(page).toHaveScreenshot("trial-phone.png", LAYOUT_ONLY);
 
     // The tray of places opens within the screen, and closes at a touch outside it.

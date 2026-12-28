@@ -1,6 +1,13 @@
 /* The turn-based battle on hexes: the battle screen's look (battleScreen.css), with the round in the bar and a banner to leave by. */
 .tactics {
   z-index: 20;
+  /* How wide the lists of fighters at both sides are: a portrait of pixel art, 64 pixels wide within its frame, then has all of its pixels whole. */
+  --side-panel: 316px;
+}
+@media (max-width: 1100px) {
+  .tactics {
+    --side-panel: 272px;
+  }
 }
 /* While the battle opens, and once it is over, only its splash and the field show. */
 .tactics :is(.battle-bar-slot, .battle-ways-slot, .side-slot, .storey-picker, .battle-hint-slot, .battle-tags, .frame-rate, .tactics-details) {
@@ -100,7 +107,7 @@
 /* An admin's tools stand on the board, under the bar and beside the list of the band, as the bar may be full. */
 .battle-admin {
   top: calc(100% + 10px);
-  left: 294px;
+  left: calc(var(--side-panel) + 22px);
 }
 .tactics-banner-detail {
   margin: 0;

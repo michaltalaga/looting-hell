@@ -39,7 +39,10 @@ const lookNamed = (id: string, sights?: SightKeeper): BoardLook => ({
   stage: (engine) => new GridBattleStage(engine, read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), ground: slabGround((board) => new HexSpace(board)), atmosphere: stillAir, sights }),
   figureOf: ({ look, fitOf }) => (look ? figureOf(look, modelUrl, fitOf) : null),
   portraitOf: ({ body }) => (id === "bare" ? null : `${id}/${body}.webp`),
+  weaponIconOf: (weaponId) => (id === "bare" || weaponId === NO_ICON ? null : `${id}/${weaponId}.webp`),
 });
+/** A weapon that no look has an icon for, such as teeth. */
+const NO_ICON = "ladle";
 /** Rolls that draw a battle whose first fight nobody else hears to its end. */
 const OTHERS_STAY_AWAY = 5;
 const LOOKS = [lookNamed("plain"), lookNamed("other"), lookNamed("bare")];
@@ -286,6 +289,18 @@ describe("the hex battle's screen", () => {
     expect(own().map(chipOf)).toEqual(places);
     expect(places[0]?.className).toContain("standing-spent");
     expect(places[0]?.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("shows on each portrait what the fighter fights with, that of the right hand first, and nothing for what has no icon", () => {
+    const icons = (fighter: BattleFighter) => [...chipOf(fighter).querySelectorAll(".weapon-icon img")].map((icon) => icon.getAttribute("src"));
+    const ofKind = (recruitId: string) => own().find((fighter) => fighter.recruitId === recruitId)!;
+    expect(icons(ofKind("leader"))).toEqual(["plain/frying-pan.webp", "plain/cleaver.webp"]);
+    expect(icons(ofKind("rioter"))).toEqual(["plain/frying-pan.webp"]);
+    expect(icons(ofKind("hag"))).toEqual([]);
+    screen.wear(LOOKS[1] as BoardLook);
+    expect(icons(ofKind("rioter"))).toEqual(["other/frying-pan.webp"]);
+    screen.wear(LOOKS[2] as BoardLook);
+    expect(own().flatMap(icons)).toEqual([]);
   });
 
   it("says who is picked, or pointed at, and what they do, and goes to one on the board at a double click", async () => {

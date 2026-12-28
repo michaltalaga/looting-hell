@@ -23,13 +23,19 @@ import { mayFinish, mayRetreat } from "./winning";
 /** Where a fighter is in the battle. */
 export type FighterStanding = "unaware" | "alarmed" | "waiting" | "underWay" | "ready" | "acting" | "ordered" | "spent" | "down" | "stood" | "fled";
 
+/** A weapon somebody carries, as the panels show it. */
+export interface CarriedWeapon {
+  readonly id: string;
+  readonly name: string;
+}
+
 /** One of the player's fighters, or of the enemies they see, as the panels show it. */
 export interface TacticalFighterCard {
   readonly id: BattleFighterId;
   readonly name: string;
   readonly kind: string;
-  /** The names of the weapons it carries. */
-  readonly weapons: readonly string[];
+  /** The weapons it carries, that of its right hand first. */
+  readonly weapons: readonly CarriedWeapon[];
   readonly woundsLeft: number;
   readonly wounds: number;
   readonly standing: FighterStanding;
@@ -150,7 +156,7 @@ function card(fighter: BattleFighter, snapshot: TacticalSnapshot): TacticalFight
     id: fighter.id,
     name: fighter.name,
     kind: kindOf(fighter, snapshot.state.battle.sides, snapshot.kinds)?.name ?? fighter.recruitId,
-    weapons: (snapshot.state.arms[fighter.id] ?? []).map((weapon) => weapon.name),
+    weapons: (snapshot.state.arms[fighter.id] ?? []).map(({ id, name }) => ({ id, name })),
     woundsLeft: fighter.woundsLeft,
     wounds: fighter.wounds,
     standing,
