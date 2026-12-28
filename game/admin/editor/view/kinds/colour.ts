@@ -28,7 +28,7 @@ export const COLORS: FieldKind<ColorsField> = {
 function colorInput(field: ColorField, target: EditTarget, path: Path): HTMLElement {
   const shown = (stored: Json | undefined) => (stored === undefined ? field.unset : stored);
   const value = shown(valueAt(target, path));
-  const picker = h("input", { attrs: { type: "color", "aria-label": field.label, title: field.label } });
+  const picker = h("input", { attrs: { type: "color", "aria-label": field.label }, tip: field.label });
   picker.value = typeof value === "string" ? value : DEFAULT_COLOR;
   picker.addEventListener("input", () => setValue(target, path, picker.value));
   followValue(picker, target, path, (stored) => (picker.value = textOf(shown(stored), picker.value)));

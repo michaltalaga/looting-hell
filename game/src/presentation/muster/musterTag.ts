@@ -3,6 +3,7 @@ import { coveringFor } from "../dom/coverings";
 import { el } from "../dom/elements";
 import { withGold } from "../dom/goldText";
 import { statRow } from "../dom/statRow";
+import { tipSheet } from "../dom/tooltip/tipSheet";
 
 /** What is read and clicked of somebody in the band, laid where they are seen: who they are, and what sending them costs or why they stay. */
 export class MusterTag {
@@ -51,9 +52,8 @@ export class MusterTag {
 
 /** Everything about somebody pointed at that a player weighs in sending them. */
 function tip({ name, figure, level, wounds, stats, gear, checked, note, wage }: MusterChoiceModel): HTMLElement {
-  return el(
-    "span",
-    { className: "muster-tip", attrs: { role: "tooltip" } },
+  return tipSheet(
+    "muster-tip",
     el("strong", { className: "heading" }, name),
     el("span", { className: "small" }, `${figure.role} · ${level} · `, el("span", { className: wounds.length > 0 ? "muster-wounds" : "" }, wounds.join(", ") || "unhurt")),
     statRow(stats),

@@ -13,7 +13,7 @@ export class StylePicker {
   private chosen: string;
 
   constructor(styles: readonly LookChoice[], chosen: string, choose: (id: string) => void) {
-    this.tray = new ChoiceTray({ label: "Look", title: "Change how the battlefield is drawn", trayLabel: "Looks" }, "style-picker");
+    this.tray = new ChoiceTray({ label: "Look", tip: "Change how the battlefield is drawn", trayLabel: "Looks" }, "style-picker");
     this.styles = styles;
     this.chosen = chosen;
     this.choose = choose;
