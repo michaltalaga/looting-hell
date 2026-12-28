@@ -17,9 +17,11 @@
 .battle-screen > .coverings {
   --light: 1.4;
 }
+/* Which tag lies over which is settled among them alone: all of them are under what comes after them on the screen. */
 .battle-tags {
   position: absolute;
   inset: 0;
+  isolation: isolate;
   pointer-events: none;
 }
 .fighter-tag {

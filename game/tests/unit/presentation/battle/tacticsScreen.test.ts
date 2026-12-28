@@ -73,7 +73,11 @@ function close(): void {
   root.remove();
 }
 
-beforeEach(() => open());
+beforeEach(() => {
+  // What is drawn on canvases over the board isn't looked at here, and jsdom draws nothing.
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  open();
+});
 
 afterEach(close);
 
@@ -619,7 +623,7 @@ describe("the hex battle's screen", () => {
     expect(lit()).toBe(walks.length + 1);
   });
 
-  it("tags an enemy the fighter acting may strike with the chance each attack hits, and says what the strike did", () => {
+  it("tags an enemy the fighter acting may strike with the chance each attack hits, and says what the strike did, and beside them what it came to", () => {
     begin(tactics.battle);
     const battle = tactics.battle;
     const first = battle.state.battle.fighters.find((fighter) => fighter.sideId === "south") as BattleFighter;
@@ -636,8 +640,15 @@ describe("the hex battle's screen", () => {
     battle.handle({ type: "pointAtFighter", fighterId: enemy.id });
     expect(text("news-line")).toBe(before);
     const told = vi.spyOn(screen.stage, "announce");
+    const mark = () => root.querySelector('[data-testid="blow-mark"]');
+    expect(mark()).toBeNull();
     screen.frame(1);
     expect(text("news-line")).toContain(`${first.name} strikes`);
+    expect(mark()?.getAttribute("data-fighter")).toBe(enemy.id);
+    // It lies over fighters' names, or the striker's could hide it.
+    expect(root.querySelector(".battle-tags")!.compareDocumentPosition(mark()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const wounds = told.mock.calls.flatMap(([event]) => (event.type === "struck" ? [event.wounds] : []))[0] as number;
+    expect(mark()?.getAttribute("aria-label")).toMatch(wounds > 0 ? new RegExp(`^${wounds} wounds?$`, "u") : /miss/iu);
     // The board hears of it too, to show it; once the screen is closed, it no longer does.
     expect(told).toHaveBeenCalledWith(expect.objectContaining({ type: "struck", attackerId: first.id, defenderId: enemy.id }));
     told.mockClear();

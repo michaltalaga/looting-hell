@@ -12,7 +12,7 @@ import { figureOf } from "../presentation/battle/fighterFigure";
 import type { ModelUrl } from "../presentation/battle/modelCatalogue";
 import { pixelFigureOf } from "../presentation/battle/pixelFigure";
 import { lookPicture } from "./lookPictures";
-import { DRAWN_ID, PIXEL_SIZES, pixelStyleId } from "./pixelSizes";
+import { DRAWN_ID, DRAWN_SQUARES, PIXEL_SIZES, pixelStyleId } from "./pixelSizes";
 
 /** What the looks are drawn with: the made models. */
 export interface LookSources {
@@ -64,10 +64,11 @@ export function boardLooks({ read, modelUrl }: LookSources, { setting, drawnSett
       id: pixelStyleId(pixelSize),
       name: `Pixel ${pixelSize}`,
       picture: lookPicture(`boards/${pixelStyleId(pixelSize)}`),
+      squares: pixelSize,
       stage: (engine) => new PixelStage(engine, read, modelUrl, { pixelSize, lens }, sights),
       figureOf: (order) => pixelFigureOf(order, modelUrl),
       propModel: (propId) => modelUrl("props", propId),
     })),
-    ...(drawnSetting ? [in3D(DRAWN_ID, "Drawn", drawnSetting)] : []),
+    ...(drawnSetting ? [{ ...in3D(DRAWN_ID, "Drawn", drawnSetting), squares: DRAWN_SQUARES }] : []),
   ];
 }
