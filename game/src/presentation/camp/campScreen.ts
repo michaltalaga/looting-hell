@@ -283,6 +283,7 @@ function sceneModelOf(model: CampScreenModel, selected: CampTarget | null): Camp
       maxLevel: improvement.maxLevel,
       raised: improvement.raised,
       levelLabel: improvement.levelLabel,
+      relics: improvement.relics,
     })),
     band: model.roster.map(sceneFighterOf),
     dead: model.dead.map(sceneFighterOf),

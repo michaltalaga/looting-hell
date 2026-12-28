@@ -107,6 +107,8 @@ export interface ImprovementCardModel {
   /** How far it has come on its way up to its level, from 0 to 1: all of it unless it is being built. What was only just ordered is begun already. */
   readonly raised: number;
   readonly levelLabel: string;
+  /** The relics that lie in it, by loot id, in the order they came in. */
+  readonly relics: readonly string[];
   readonly summary: string;
   readonly next: string | null;
   readonly upkeepLabel: string;

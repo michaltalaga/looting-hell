@@ -3,14 +3,17 @@ from collections.abc import Callable
 
 import numpy as np
 
-from noise import blotches, cloudy, pebbles
+from noise import blotches, cloudy, pebbles, strands
 from paint import Coat, mix, rgb, rise
-from surfaces import EMBER, EMBER_LOW, STONE, STONE_DARK, STONE_PALE, SURFACES, WOOD_DEEP, Place, courses, soil, stones
+from surfaces import EMBER, EMBER_LOW, STONE, STONE_DARK, STONE_PALE, SURFACES, WOOD_DARK, WOOD_DEEP, Place, courses, gilt, picture_of, soil, stones
 
 DEAD, DEAD_DARK, DEAD_ASH, DEAD_DEEP = rgb("#37322e"), rgb("#1b1817"), rgb("#5d5750"), rgb("#070605")
 BELOW, BELOW_HOT = rgb("#b81a0a"), rgb("#ff3214")
 TAKEN, TAKEN_DARK, TAKEN_PALE = rgb("#6b625b"), rgb("#403935"), rgb("#8a7f75")
 BEATEN, SCALE = rgb("#77716a"), rgb("#2b2522")
+BOLE, BARE = rgb("#5a2a1c"), rgb("#2d2119")
+"""The red clay that gold is laid on, and old wood where that is gone too."""
+NICHE, NICHE_DARK, CANDLELIGHT = rgb("#2b1512"), rgb("#0f0908"), rgb("#e08a35")
 HOT_AS_FAR = 0.26
 """How far from where it is beaten iron out of the fire still glows, in metres."""
 BLOCK_WIDE, BLOCK_HIGH = 0.85, 0.46
@@ -145,6 +148,58 @@ def painted_saint(spots: Place) -> Coat:
     return Coat(mix(colour, WOOD_DEEP, 0.8 * blistered), 0.6, 0, -0.003 * blistered)
 
 
+def worn_gilt(spots: Place) -> Coat:
+    """Carved wood whose gold has been rubbed off by three hundred years of hands: a little of it left along the edges, and in flecks where it lay thickest."""
+    gold, fleck = gilt(spots), 0.45 * cloudy(spots.at, 0.11, 661, 4) + 0.55 * strands(spots.at, spots.grain, 0.014, 0.12, 664)
+    wood = mix(BARE, WOOD_DARK * 0.8, strands(spots.at, spots.grain, 0.012, 0.16, 662))
+    colour = mix(wood, BOLE, 0.45 * rise(cloudy(spots.at, 0.20, 663), 0.45, 0.70))
+    kept = np.maximum(rise(fleck + 0.44 * rise(spots.edge, 0.034, 0.006), 0.58, 0.74), 0.35 * rise(fleck, 0.60, 0.66))
+    return Coat(mix(colour, gold.colour, 0.9 * kept), 0.8 - 0.25 * kept, 0.2 * kept, 0.0015 * kept)
+
+
+def carved(paint: Callable[[Place], Coat]) -> Callable[[Place], Coat]:
+    """A band of this paint cut into a row of four-lobed openings, each as wide as the band is high."""
+
+    def own(spots: Place) -> Coat:
+        coat = paint(spots)
+        long, high = 2 * spots.half[:, 0], 2 * spots.half[:, 1]
+        count = np.maximum(1, np.round(long / high))
+        x = ((spots.own[:, 0] / long + 0.5) * count) % 1 - 0.5
+        y = spots.own[:, 1] / high
+        lobes = np.stack([np.hypot(x - dx, y - dy) for dx, dy in ((0.17, 0), (-0.17, 0), (0, 0.17), (0, -0.17))], -1).min(-1) - 0.17
+        front = spots.out[:, 2] > 0.5
+        cut, rim = rise(lobes, 0.025, -0.025) * front, rise(np.abs(lobes - 0.05), 0.045, 0.0) * front
+        colour = mix(coat.colour * (0.80 + 0.45 * rim)[:, None], WOOD_DEEP, 0.92 * cut)
+        return Coat(colour, coat.rough, np.asarray(coat.metal) * (1 - cut), np.asarray(coat.relief) - 0.018 * cut + 0.008 * rim)
+
+    return own
+
+
+def niche(spots: Place) -> Coat:
+    """The back of a window in an altarpiece: red cloth on boards, black with the smoke of candles."""
+    return Coat(mix(NICHE_DARK, NICHE, rise(cloudy(spots.at, 0.16, 664, 4), 0.35, 0.7)), 0.95, 0, 0.002 * blotches(spots.at, 0.02, 665))
+
+
+def candlelit(spots: Place) -> Coat:
+    """The same with candles before it."""
+    coat, wide = niche(spots), spots.half[:, 0]
+    near = np.exp(-((spots.own[:, 0] / (0.85 * wide)) ** 2) - ((spots.own[:, 1] - 0.18) / (0.95 * wide)) ** 2)
+    lit = near * (0.75 + 0.5 * (cloudy(spots.at, 0.09, 666) - 0.5))
+    return Coat(mix(coat.colour, CANDLELIGHT, 0.85 * lit), 0.95, 0, coat.relief, 0.55 * lit)
+
+
+def blistered(paint: Callable[[Place], Coat]) -> Callable[[Place], Coat]:
+    """A painted panel that has been too near to a fire: flakes of it are gone, down to the wood."""
+
+    def own(spots: Place) -> Coat:
+        coat = paint(spots)
+        gone = rise(cloudy(spots.at, 0.13, 667, 4), 0.69, 0.72)
+        burnt = 0.75 * rise(cloudy(spots.at, 0.45, 668, 3), 0.56, 0.80)
+        return Coat(mix(coat.colour * (1 - burnt)[:, None], WOOD_DEEP, 0.9 * gone), 0.6, 0, np.asarray(coat.relief) - 0.003 * gone)
+
+    return own
+
+
 SURFACES.update(
     {
         "great_masonry": great_masonry,
@@ -161,5 +216,12 @@ SURFACES.update(
         "bright_iron": bright_iron,
         "hot_iron": hot_iron,
         "painted_saint": painted_saint,
+        "worn_gilt": worn_gilt,
+        "carved": carved(worn_gilt),
+        "carved_gilt": carved(gilt),
+        "niche": niche,
+        "candlelit": candlelit,
+        "wing_of_michael": blistered(picture_of("st-michael.jpg", WOOD_DARK)),
+        "wing_of_francis": blistered(picture_of("st-francis.jpg", WOOD_DARK)),
     }
 )

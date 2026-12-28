@@ -258,6 +258,16 @@ describe("camp screen", () => {
     expect(card(sworn, "patron-of-war").tearDown?.action.label, "nothing of it can be sold").not.toContain("favour");
   });
 
+  it("says which relics lie in the building that keeps them, in the order they came in, once it is built", () => {
+    const stash = [{ lootId: "feather-of-gabriel", amount: 1 }, { lootId: "toe-of-st-servatius", amount: 2 }];
+    const pious = { ...camp, warband: { ...camp.warband, stash } };
+    const relicsIn = (state: typeof camp, id = "reliquary") => card(campModel(state, ctx), id).relics;
+    expect(relicsIn(withLevels(pious, { reliquary: 1 }))).toEqual(["feather-of-gabriel", "toe-of-st-servatius", "toe-of-st-servatius"]);
+    expect(relicsIn(withLevels(camp, { reliquary: 1 }))).toEqual([]);
+    expect(relicsIn(pious), "it isn't built").toEqual([]);
+    expect(relicsIn(withLevels(pious, { reliquary: 1, "gaping-jaw": 1 }), "gaping-jaw"), "it keeps none").toEqual([]);
+  });
+
   it("offers to have a building gone only to whoever may, and only one that is built", () => {
     const tools = (model: CampScreenModel, id: string) => card(model, id).tools.map(({ intent }) => intent);
     const tester = campModel(camp, ctx, { improvementTools: IMPROVEMENT_TOOLS });

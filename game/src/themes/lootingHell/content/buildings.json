@@ -275,6 +275,7 @@
     "warbands": [
       "mad-megs-mob"
     ],
+    "keepsRelics": true,
     "levels": [
       {
         "cost": 480,

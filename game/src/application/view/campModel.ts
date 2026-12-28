@@ -2,6 +2,7 @@ import type { CampaignState } from "../../domain/model/campaign";
 import type { Fighter } from "../../domain/model/fighter";
 import type { ImprovementDefinition } from "../../domain/model/home";
 import { without } from "../../domain/model/home";
+import { relicsOf } from "../../domain/model/warband";
 import type { DeadFighter, RecruitType } from "../../domain/model/warband";
 import type { CampaignContext } from "../campaignContext";
 import type { FighterStatus } from "../debug/fighterStatuses";
@@ -172,6 +173,7 @@ function improvementCard(improvement: ImprovementDefinition, tools: readonly Imp
     maxLevel,
     raised: raisedSoFar(missionsLeft, current?.buildMissions ?? 0),
     levelLabel: status === "building" ? `Level ${level} of ${maxLevel} · ready after ${plural(missionsLeft, "mission", "missions")}` : levelLabel(status, level, maxLevel),
+    relics: improvement.keepsRelics && level > 0 ? relicsOf(state.warband) : [],
     summary: shown?.summary ?? "",
     next: nextLine(status, level, check.nextLevel?.summary ?? null, firstRefusal ? describeRefusal(firstRefusal, state, context) : null),
     upkeepLabel: `Upkeep ${money(current ? rules.improvementUpkeep(state.home, improvement.id) : (shown?.upkeep ?? 0), context)} a mission`,
