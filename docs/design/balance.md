@@ -18,6 +18,12 @@ What a player has to know, such as how strong an archer is or how many it takes 
 
 What does tie it to the game is what a player may do. Each thing done at home is a `Habit`, and the simulator warns when the game has a command that no habit gives.
 
+## Battles are fought once
+
+Michal expected ten or a hundred times as many campaigns in the same time, and suggested keeping what is worked out again and again (2026-12-28). No battle knows what anything costs, so every battle is remembered by all that it came of, the dice among it, and the next price tried fights only those that come out otherwise: about half of them where one price has changed. Nothing is guessed, so what is found out is the same to the last digit. Other code or other content forgets all of them, as nobody could say which of them still hold.
+
+A first look gains nothing by it: in one study no battle comes up twice, as fighters learn and are hurt. Taking the outcome of another battle by the same kinds of fighters on the same mission would spare hardly half of them in a usual study, and take what fighters learn for nothing. A model that has learned how battles end was put off by him the same day.
+
 ## The sensible player
 
 Between two missions they buy whatever promises more gold than it costs, by what the next mission is worth with it and without it: healing, hiring. What is left goes into buildings, the cheapest first, but for the pay of the next mission. They take the mission and the team that promise the most once everybody is paid and the fallen are made up for. The careful and the bold player weigh risk and savings otherwise: what comes of a campaign lies somewhere between them.

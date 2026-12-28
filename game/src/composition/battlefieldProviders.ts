@@ -78,7 +78,7 @@ export interface BattleFields {
 }
 
 /** The theme's battlefield content and what makes its boards, once checked. */
-export function battlefieldOf(theme: Theme): BattleFields {
+export function battlefieldOf(theme: Pick<Theme, "id" | "battlefield">): BattleFields {
   const battlefield = theme.battlefield;
   if (!battlefield || battlefield.terrains.length === 0) throw new Error(`Theme "${theme.id}" has no terrain types`);
   const boards = boardsOf(battlefield);

@@ -3,6 +3,7 @@ import { studyBand } from "../balance/studies/studyBand.ts";
 import { LOOTING_HELL } from "../src/themes/lootingHell/lootingHellTheme.ts";
 import { BALANCE_PLAYER_API } from "./balance/api.ts";
 import { BalancePage } from "./balance/balancePage.ts";
+import { battlesFoughtBy } from "./balance/battlesInBrowser.ts";
 import { crewInBrowser, CrewWhenNeeded } from "./balance/browserCrew.ts";
 import { BrowserOpenSections } from "./editor/infrastructure/browserOpenSections.ts";
 import { HttpApi } from "./editor/infrastructure/httpApi.ts";
@@ -18,8 +19,9 @@ const threads = Math.max(1, navigator.hardwareConcurrency - 1);
 const server = new HttpApi(BALANCE_PLAYER_API, (url, init) => fetch(url, init));
 /** All threads run one program, loaded once (`balanceWorker.ts` in one file). */
 const crew = new CrewWhenNeeded(async () => {
-  const program = URL.createObjectURL(new Blob([await server.askFor("program", server.url())], { type: "text/javascript" }));
-  return crewInBrowser(() => new Worker(program, { type: "module" }), threads);
+  const code = await server.askFor("program", server.url());
+  const [program, name] = [URL.createObjectURL(new Blob([code], { type: "text/javascript" })), await battlesFoughtBy(code)];
+  return crewInBrowser(() => new Worker(program, { type: "module", name }), threads);
 });
 
 new BalancePage({

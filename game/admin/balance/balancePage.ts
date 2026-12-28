@@ -28,8 +28,9 @@ export interface BalanceSetup {
   readonly stop: () => void;
 }
 
-/** What was found out about a warband: with the prices as they are, and with those tried last. */
+/** What was found out about a warband, looking for so long: with the prices as they are, and with those tried last. */
 interface Found {
+  readonly howLong: HowLong;
   readonly asItIs: BandStudy;
   readonly tried: BandStudy | null;
 }
@@ -73,16 +74,18 @@ export class BalancePage {
     const running = (this.runs += 1);
     this.running = running;
     const changes = this.triedOf(warband).changes();
-    const { order } = this.setup.howLong.find(({ id }) => id === this.length.value) as HowLong;
+    const howLong = this.setup.howLong.find(({ id }) => id === this.length.value) as HowLong;
+    const { order } = howLong;
+    const before = this.found.get(warband.id);
     const orderWith = (tried: StudyOrder["changes"]): StudyOrder => ({ ...order, warbandId: warband.id, changes: tried, styleIds: [USUAL.id], without: [], seed: SEED });
     this.tell("Playing…", 0);
     this.draw();
     try {
       const both = changes.length > 0;
-      const asItIs = await this.setup.study(orderWith([]), (done, all) => this.running === running && this.tell(both ? "With the real prices…" : "Playing…", done / all));
+      const asItIs = both && before?.howLong === howLong ? before.asItIs : await this.setup.study(orderWith([]), (done, all) => this.running === running && this.tell(both ? "With the real prices…" : "Playing…", done / all));
       const tried = both ? await this.setup.study(orderWith(changes), (done, all) => this.running === running && this.tell("With yours…", done / all)) : null;
       if (this.running !== running) return;
-      this.found.set(warband.id, { asItIs, tried });
+      this.found.set(warband.id, { howLong, asItIs, tried });
       this.finish(`${order.campaigns} campaigns of ${order.missions} missions each`);
     } catch (error) {
       if (this.running === running) this.finish(`It broke down: ${error instanceof Error ? error.message : String(error)}`);

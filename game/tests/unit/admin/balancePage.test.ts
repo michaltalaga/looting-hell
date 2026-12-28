@@ -76,6 +76,9 @@ describe("the balance page", () => {
     // Of a price typed in since, nothing is known yet.
     type("Brute, to hire", "20");
     expect(root.querySelector('[aria-label="To hire"] [data-fighter="Brute"] .worth')).toBeNull();
+    press("Try these prices");
+    await expect.poll(status).toMatch(/^3 campaigns/);
+    expect([study.mock.calls.length, changesOf(2)]).toEqual([3, [{ of: [MOB.id, "brute"], field: ["cost"], to: 20, isTimes: false }]]);
     press("Back to the real prices");
     expect(priceField("Brute, to hire").value).toBe("100");
     expect(buttonOf("Back to the real prices")).toBeUndefined();
