@@ -1,5 +1,5 @@
 import type { Command, CommandType } from "../../src/application/commands/command.ts";
-import { hireCost, missionsMissed } from "../../src/application/queries.ts";
+import { hireCost, missionsMissed, missionsOffered } from "../../src/application/queries.ts";
 import { homeRulesOf, warbandTypeOf } from "../../src/application/campaignContext.ts";
 import { bestPlan, worthOfNext } from "./plan.ts";
 import type { Seat } from "./seat.ts";
@@ -31,6 +31,23 @@ const strengthensTheBand: Habit = {
       .filter(({ gain }) => gain > 0)
       .toSorted((one, other) => other.gain - one.gain)
       .map(({ command }) => command);
+  },
+};
+
+/** Builds what a mission can't be taken without, such as a place for the relic it is for, once what the mission leads to is worth the price. */
+const buildsForAMission: Habit = {
+  gives: ["raise"],
+  wishes(seat) {
+    const { context, state } = seat;
+    const now = bestPlan(seat)?.promise ?? -Infinity;
+    return missionsOffered(context, state).flatMap((mission) => {
+      const bar = context.missions.barTo(mission, state.warband, state.home);
+      if (bar?.code !== "noPlaceForRelic") return [];
+      const command = { type: "raise", improvementId: bar.improvementId } as const;
+      const then = after(seat, command);
+      const gain = then && leavesEnough(seat, then) ? (bestPlan(then)?.promise ?? -Infinity) - now : -Infinity;
+      return then && gain > state.funds - then.state.funds ? [command] : [];
+    });
   },
 };
 
@@ -80,7 +97,7 @@ const opensTheWayDown: Habit = {
 };
 
 /** All that a player does at home, in the order they think of it. A new thing to do there is a habit more. */
-export const HABITS: readonly Habit[] = [opensTheWayDown, strengthensTheBand, buildsWithWhatIsLeft, sellsAsALastResort];
+export const HABITS: readonly Habit[] = [opensTheWayDown, strengthensTheBand, buildsForAMission, buildsWithWhatIsLeft, sellsAsALastResort];
 
 /** Whether there is gold enough left then to pay everybody after the next missions, and so much more. Nobody holds back who has nobody to send. */
 function leavesEnough(before: Seat, then: Seat, more = 0): boolean {

@@ -20,11 +20,11 @@ What does tie it to the game is what a player may do. Each thing done at home is
 
 ## The sensible player
 
-Between two missions they buy whatever promises more gold than it costs, by what the next mission is worth with it and without it: healing, hiring. What is left goes into buildings, the cheapest first, but for the pay of the next mission. They take the mission and the team that promise the most once everybody is paid and the fallen are made up for. The careful and the bold player weigh risk and savings otherwise: what comes of a campaign lies somewhere between them.
+Between two missions they buy whatever promises more gold than it costs, by what the next mission is worth with it and without it: healing, hiring. What is left goes into buildings, the cheapest first, but for the pay of the next mission. A mission for a relic pays nothing, so what counts there is where it leads: they go for it, and build what it needs, once the raids behind the way it opens bring enough more than those they know, over all the missions they think ahead. They take the mission and the team that promise the most once everybody is paid and the fallen are made up for. The careful and the bold player weigh risk and savings otherwise: what comes of a campaign lies somewhere between them.
 
 Every campaign has a player of its own, who learned from other fights than the next one, and some play a few campaigns first, from which all learn what missions really bring. With one player for all of them, what that one had wrong, all campaigns had wrong: whoever goes by a few fights alone picks the very mission they think too much of. By which fights had taught them, 6% to 69% of the same campaigns went broke, each time with a range that said otherwise, and a fighter far too good for the price seemed to do the band harm (found 2026-12-28 by planting one).
 
-They don't know what a building is good for, nor do they plan more than a mission ahead, so a person may do better. How often they win beside how often they expected to is in every report: far apart, the player misjudges the game, and the rest of the report means little.
+They don't know what a building is good for, nor, but for relics, do they plan more than a mission ahead, so a person may do better. How often they win beside how often they expected to is in every report: far apart, the player misjudges the game, and the rest of the report means little.
 
 ## Playing without somebody
 

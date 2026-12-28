@@ -4,6 +4,7 @@ import type { CampaignJob, CampaignTale } from "../../../balance/play/job.ts";
 import { playCampaign } from "../../../balance/play/playCampaign.ts";
 import type { WorldWith } from "../../../balance/play/world.ts";
 import type { Practice } from "../../../balance/player/practice.ts";
+import { raidsOf } from "../../../src/domain/model/hell";
 import type { BattleReportSource } from "../../../src/domain/ports/battleReportSource";
 import { SimulatedBattle } from "../../../src/infrastructure/battle/simulatedBattle";
 import { context } from "../support/fixtures";
@@ -47,6 +48,23 @@ describe("a campaign played by the simulator", () => {
     expect(gone.every(({ isWon, team }) => isWon && team.every(({ fell }) => !fell))).toBe(true);
     expect(gone.at(-1)?.home.fighters).toBeGreaterThan(gone[0]?.home.fighters ?? Infinity);
     expect(gone.flatMap(({ home }) => home.raised).length).toBeGreaterThan(0);
+  });
+
+  it("goes for a relic, which pays nothing, only where the way it opens leads to more gold", async () => {
+    const [outskirts, dis] = context().theme.hell!;
+    const relic = "relic-procession";
+    const deeper = raidsOf([dis!]).map(({ id }) => id);
+    const goneTo = async (below: number) => {
+      const takes = Object.fromEntries(missions.map((id) => [id, { won: id === relic ? 0 : deeper.includes(id) ? below : 250, lost: 0 }]));
+      const { missions: gone } = await play(decided(true, false), { missions: 20, changes: [readChange(`${band.id}.startingFunds=3000`)], practice: { ...PRACTICE, takes } });
+      return gone.map(({ missionId }) => missionId);
+    };
+    const drawn = await goneTo(400);
+    expect(drawn.filter((id) => id === relic)).toHaveLength(1);
+    expect(drawn.slice(drawn.indexOf(relic) + 1).every((id) => deeper.includes(id))).toBe(true);
+    const content = await goneTo(250);
+    expect(content).not.toContain(relic);
+    expect(content.some((id) => raidsOf([outskirts!]).some((raid) => raid.id === id))).toBe(true);
   });
 
   it("ends broke where every battle is lost with everybody who went, once nobody can go and nothing is left to pay for it", async () => {
