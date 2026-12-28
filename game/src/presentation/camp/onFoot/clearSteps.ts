@@ -31,7 +31,10 @@ const A_SECOND_LONGER = 0.005;
 const WHERE_THEY_STAND = 0.5;
 /** Whether somebody walks into something is looked at this many times a second; coming this near to it is walking into it, in metres, as they get a little nearer between two looks. */
 const LOOKS = 10;
+const BETWEEN_LOOKS = FOOTINGS_A_SECOND / LOOKS;
 const TOO_NEAR = 0.03;
+/** And in between in a quick turn, where they are the deepest, so that nothing of them swings further than this unseen, in metres: whoever has a chest before them comes a good part of the way round with it between two looks. */
+const SWINGS = 0.15;
 /** Feet stray a little from a way along a fence or the edge of a grave where they turn, and that is no harm up to here, in metres. */
 const STRAYS = 0.1;
 
@@ -136,12 +139,24 @@ export function touchedOn(footings: readonly Footing[], room: Room, taken: reado
   const reach = reachOf(room);
   const past = (at: Footing) => fences.reduce((most, fence) => Math.max(most, fence.clear - STRAYS - distanceTo(fence, at)), 0);
   const deepAt = (at: Footing) => Math.max(past(at), TOO_NEAR - between(roomAt(room, at), nearTo(taken, at, reach + TOO_NEAR)));
-  const looks = footings.filter((_, index) => index >= since && index % (FOOTINGS_A_SECOND / LOOKS) === 0);
+  const looked = [...footings.keys()].filter((index) => index >= since && index % BETWEEN_LOOKS === 0);
+  const looks = looked.map((index) => footings[index] as Footing);
   const [leaves, comes] = [excusedOnTheWayOut(first, deepAt(first), looks), excusedOnTheWayOut(last, deepAt(last), looks.toReversed()).toReversed()];
   return looks.map((at, index) => {
-    const deep = deepAt(at) - Math.max(0, leaves[index] as number, comes[index] as number);
+    const deep = Math.max(deepAt(at), ...swingsAfter(footings, looked[index] as number, reach).map(deepAt)) - Math.max(0, leaves[index] as number, comes[index] as number);
     return { at, deep: Math.max(0, deep) };
   }).filter(({ deep }) => deep > 0);
+}
+
+/** The footings between one look and the next that somebody who reaches so far to their sides is looked at as well, as they turn quickly there. */
+function swingsAfter(footings: readonly Footing[], look: number, reach: number): readonly Footing[] {
+  let swung = 0;
+  return footings.slice(look + 1, look + BETWEEN_LOOKS).filter((at, index) => {
+    swung += 2 * reach * Math.abs(Math.sin((at.heading - (footings[look + index] as Footing).heading) / 2));
+    if (swung < SWINGS) return false;
+    swung = 0;
+    return true;
+  });
 }
 
 /** How deep somebody may still be, at each look, in what they were in where they stood: less the further away they have been, so that nobody who has stepped back from it turns round into it again. */

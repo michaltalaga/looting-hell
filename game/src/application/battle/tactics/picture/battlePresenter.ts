@@ -35,7 +35,7 @@ export class BattlePresenter implements BattleToShow {
 
   get picture(): BattlePicture {
     const { battle } = this;
-    const { shown, selection, active, atRest, bound, followed, isPaused, isOrderedAhead, signs } = battle;
+    const { shown, selection, active, atRest, bound, followed, isPaused, signs } = battle;
     return {
       phase: battle.state.phase,
       isPaused,
@@ -53,7 +53,6 @@ export class BattlePresenter implements BattleToShow {
       atRest,
       bound,
       lastSeen: battle.lastSeenAt,
-      isOrderedAhead,
     };
   }
 

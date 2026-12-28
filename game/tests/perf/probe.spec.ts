@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "../e2e/fixtures.ts";
 import { samplePage, SAMPLE } from "./fixture/samplePage.ts";
 import { measure } from "./measure.ts";
@@ -6,6 +7,8 @@ import { installFrameProbe } from "./probe/frameProbe.ts";
 
 /** Frames to watch the sample page's clock over. */
 const CLOCK_FRAMES = 20;
+/** Longer than a frame. */
+const BETWEEN_FRAMES_MS = 40;
 
 test("the probe counts what a page draws in a frame, the time its frames take and what it loads", async ({ page }) => {
   const { costs: measured, shaders } = await measure(page, samplePage);
@@ -39,9 +42,8 @@ test("a scenario can leave out what was loaded on the way to its own screen", as
   expect(measured.drawCalls).toBe(2);
 });
 
-test("the page's clock moves on 1/60 s from one frame to the next once it is steadied", async ({ page }) => {
-  await page.addInitScript(installFrameProbe);
-  await samplePage.open(page);
+/** How far the sample page's clock moves on from one frame to the next once it is steadied, in ms. */
+async function steadySteps(page: Page): Promise<number[]> {
   const clock = await page.evaluate(async (count) => {
     const { sampleClock } = window as unknown as { sampleClock: number[] };
     const from = sampleClock.length;
@@ -50,6 +52,22 @@ test("the page's clock moves on 1/60 s from one frame to the next once it is ste
     await window.frameProbe?.whenFrames(count);
     return sampleClock.slice(from);
   }, CLOCK_FRAMES);
-  const steps = clock.slice(1).map((time, index) => time - (clock[index] ?? 0));
-  expect(median(steps)).toBeCloseTo(1000 / 60, 1);
+  return clock.slice(1).map((time, index) => time - (clock[index] ?? 0));
+}
+
+test("the page's clock moves on 1/60 s from one frame to the next once it is steadied", async ({ page }) => {
+  await page.addInitScript(installFrameProbe);
+  await samplePage.open(page);
+  expect(median(await steadySteps(page))).toBeCloseTo(1000 / 60, 1);
+});
+
+test("it does so too where the page works for long between two frames and looks at the time", async ({ page }) => {
+  await page.addInitScript(installFrameProbe);
+  await samplePage.open(page);
+  await page.evaluate((busyMs) => {
+    setInterval(() => {
+      for (const until = Date.now() + busyMs; Date.now() < until;) performance.now();
+    });
+  }, BETWEEN_FRAMES_MS);
+  expect(median(await steadySteps(page))).toBeCloseTo(1000 / 60, 1);
 });

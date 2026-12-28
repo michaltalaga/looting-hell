@@ -14,7 +14,7 @@ const SCORCHED = { from: 30, full: 64 } as const;
 /** The mud away from the stream is wet in patches this wide, in metres, and this wet at most. */
 const DAMP = { patch: 7, most: 0.35 } as const;
 /** The road's cobbles: half as wide as this, whole to its shoulder and worn away at its edge. */
-export const ROAD = { half: 2.5, whole: 1.5, bank: STREAM.halfWidth + 0.9 } as const;
+const ROAD = { half: 2.5, whole: 1.5, bank: STREAM.halfWidth + 0.9 } as const;
 /** Each layer lies this far over the one under it, in metres, and is drawn after it. */
 export const LAYER = 0.02;
 /** The ground's layers, from the lowest up. */

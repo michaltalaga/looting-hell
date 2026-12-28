@@ -1,0 +1,19 @@
+{
+  "scaling": "fixed",
+  "width": 128,
+  "height": 128,
+  "cornerWidth": 0,
+  "cornerHeight": 0,
+  "reach": 0,
+  "paper": null,
+  "ink": null,
+  "accent": null,
+  "tip": [
+    64,
+    64
+  ],
+  "looks": [
+    "normal",
+    "hover"
+  ]
+}

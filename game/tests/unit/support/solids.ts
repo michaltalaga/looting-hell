@@ -9,7 +9,9 @@ import type { CampPose, HeldThing } from "../../../src/presentation/camp/people/
 import { bodyPointsOf } from "../../../src/presentation/figures/bodyPoints";
 import type { HeldModel } from "../../../src/presentation/figures/heldModel";
 import { fitMatrix } from "../../../src/presentation/figures/heldModel";
+import { inThrees } from "../../../src/presentation/space/box";
 import type { Place } from "../../../src/presentation/space/matrix";
+import { spotIn } from "../../../src/presentation/space/matrix";
 import type { Spot } from "../../../src/presentation/space/vector3";
 
 /** Two things are in each other where their surfaces are in the same small cube, this wide, in metres. */
@@ -151,6 +153,11 @@ export class DrawnBand {
         at: pose.placement.getTranslation(),
       };
     });
+  }
+
+  /** Points all over something that somebody holds, where it is drawn. */
+  pointsOf({ part, at }: HeldThing): readonly Spot[] {
+    return inThrees(this.models.get(part.model)!.surface).map((point) => spotIn(point, at));
   }
 
   /** These things in the hands of somebody whose body is held so. */

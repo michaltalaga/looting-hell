@@ -67,15 +67,18 @@ export function installFrameProbe(): void {
   let waiting: { count: number; resolve: () => void }[] = [];
 
   // The steady clock runs at real speed within a frame and jumps to the next 1/60 s at a frame's start; it never
-  // goes back, so a frame that read the clock later than that starts where it left off.
+  // goes back, so a frame that read the clock later than that starts where it left off. Between frames, where a page
+  // may read it in a timer, it stops at the next one's start, or the time a slow machine takes to draw would count.
   const realNow = performance.now.bind(performance);
   let isSteady = false;
   let frameStartReal = realNow();
   let frameStartSteady = frameStartReal;
   let latest = frameStartReal;
+  let isInFrame = false;
   performance.now = () => {
     if (!isSteady) return realNow();
-    latest = Math.max(latest, frameStartSteady + (realNow() - frameStartReal));
+    const sinceStart = realNow() - frameStartReal;
+    latest = Math.max(latest, frameStartSteady + (isInFrame ? sinceStart : Math.min(sinceStart, FRAME_MS)));
     return latest;
   };
   const startFrame = () => {
@@ -139,7 +142,12 @@ export function installFrameProbe(): void {
         currentTick = tick;
         if (isSteady) startFrame();
       }
-      callback(isSteady ? frameStartSteady : tick);
+      isInFrame = true;
+      try {
+        callback(isSteady ? frameStartSteady : tick);
+      } finally {
+        isInFrame = false;
+      }
     });
 
   performance.setResourceTimingBufferSize(RESOURCE_ENTRIES);

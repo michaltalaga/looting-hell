@@ -11,8 +11,10 @@ import type { CampSetting, CampTarget, Prompter } from "./campScene";
 import { fighterCard } from "./fighterCard";
 import type { Hiring } from "./hiring";
 import { personStage } from "./personStage";
+import type { CardMaker } from "./pictures/cardsAhead";
 import type { PromptFold } from "./promptFold";
-import type { Villager } from "./road/campLook";
+import { villagersOf } from "./road/arrangeVillagers";
+import type { CampLook, Villager } from "./road/campLook";
 import type { SmallTalk } from "./smallTalk";
 import type { StatusFold } from "./statusFold";
 import type { FighterTypeEditor } from "./typeEditor";
@@ -52,6 +54,23 @@ export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit,
   }
 }
 
+/** Every card with pictures on it that the player may open in the camp as it is now, whoever is there to hire first. An admin's tools take no room on them, so they are left out. */
+export function picturedCards(model: CampScreenModel, look: CampLook, { smallTalk, hiring }: Pick<CardParts, "smallTalk" | "hiring">): readonly CardMaker[] {
+  const { hires, roster, dead, improvements } = model;
+  const standing = improvements.filter(({ level }) => level > 0).map(({ improvementId }) => improvementId);
+  const villagers = villagersOf(look, standing).flatMap((id) => look.villager(id) ?? []);
+  return [
+    ...(hires.length > 0 ? [(setting: CampSetting) => hiring.all(model, setting)] : []),
+    ...roster.map((row) => (setting: CampSetting) => fighterCard(row, setting, { actions: actionsOf(row, NOTHING) })),
+    ...hires.map((hire) => (setting: CampSetting) => hiring.oneOf(hire, setting, NOTHING)),
+    ...villagers.map((villager) => (setting: CampSetting) => villagerCard(villager, setting, smallTalk, null)),
+    ...dead.map((row) => (setting: CampSetting) => fighterCard(row, setting, { actions: actionsOf(row, NOTHING) })),
+  ];
+}
+
+/** What comes of a click on a card that nobody sees. */
+const NOTHING: Emit = () => undefined;
+
 function buildingCard(card: ImprovementCardModel, emit: Emit): HTMLElement {
   return el(
     "article",
@@ -83,8 +102,10 @@ function bandCard(row: RosterRowModel, emit: Emit, setting: CampSetting, statuse
   const editType = edit && el("button", { attrs: { type: "button", "aria-label": `Edit ${row.figure.role}` }, onClick: edit }, "Edit");
   const status = statuses.render(row, emit);
   const admin = [adminRow(...(status ? [status.toggle] : []), ...(editType ? [editType] : [])), status?.panel];
-  return fighterCard(row, setting, { admin, actions: row.action ? [actionButton(row.action, emit, "make")] : [] });
+  return fighterCard(row, setting, { admin, actions: actionsOf(row, emit) });
 }
+
+const actionsOf = ({ action }: RosterRowModel, emit: Emit): readonly HTMLButtonElement[] => (action ? [actionButton(action, emit, "make")] : []);
 
 function villagerCard(villager: Villager, setting: CampSetting, smallTalk: SmallTalk, prompt: FoldParts | null): HTMLElement {
   const { id, name, trade, work } = villager;

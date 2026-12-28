@@ -21,13 +21,19 @@ export interface BattleHistoryModel {
 /** Where a fighter is in the battle. */
 export type FighterStanding = "unaware" | "alarmed" | "waiting" | "underWay" | "ready" | "acting" | "ordered" | "spent" | "down" | "stood" | "fled";
 
+/** A weapon somebody carries, as the panels show it. */
+export interface CarriedWeapon {
+  readonly id: string;
+  readonly name: string;
+}
+
 /** One of the player's fighters, or of the enemies they see, as the panels show it. */
 export interface TacticalFighterCard {
   readonly id: string;
   readonly name: string;
   readonly kind: string;
-  /** The names of the weapons it carries. */
-  readonly weapons: readonly string[];
+  /** The weapons it carries, that of its right hand first. */
+  readonly weapons: readonly CarriedWeapon[];
   readonly woundsLeft: number;
   readonly wounds: number;
   readonly standing: FighterStanding;

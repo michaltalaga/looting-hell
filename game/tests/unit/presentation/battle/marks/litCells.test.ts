@@ -14,7 +14,7 @@ describe("the kinds of lit cells", () => {
 
   it("lie one over another: the ground looked over at the bottom, and what is pointed at on top, by what a click does", () => {
     expect(kindsHere({ open: [HERE], walks: [HERE], wayOut: [HERE], pointed: { at: HERE, does: "walk" } })).toEqual(["open", "walk", "wayOut", "pointedWalk"]);
-    expect(kindsHere({ closed: [HERE], targets: [HERE], pointed: { at: HERE, does: "strike" } })).toEqual(["closed", "target", "pointedStrike"]);
+    for (const does of ["strike", "shoot"] as const) expect(kindsHere({ closed: [HERE], targets: [HERE], pointed: { at: HERE, does } })).toEqual(["closed", "target", "pointedStrike"]);
     expect(kindsHere({ open: [HERE], acting: HERE })).toEqual(["open", "acting"]);
   });
 });

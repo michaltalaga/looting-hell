@@ -2,6 +2,7 @@
 import { NullEngine } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { encounterOf, previewMuster } from "../../../../src/application/queries";
+import { NOTHING_LIT } from "../../../../src/application/view/battle/boardHighlights";
 import { gridOf, hexesOver } from "../../../../src/composition/battlefieldProviders";
 import type { ComposedTactics, TacticsHost } from "../../../../src/composition/composeTactics";
 import { composeTactics } from "../../../../src/composition/composeTactics";
@@ -42,7 +43,10 @@ const lookNamed = (id: string, sights?: SightKeeper): BoardLook => ({
   stage: (canvas) => new BattleStage(new SmoothBoard(engineOf(canvas), { read }, { surfaces: (scene) => new FlatSurfaces(scene), ground: slabGround(hexesOver), atmosphere: stillAir }), modelUrl, sights),
   figureOf: ({ look, fitOf }) => (look ? figureOf(look, modelUrl, fitOf) : null),
   portraitOf: ({ body }) => (id === "bare" ? null : `${id}/${body}.webp`),
+  weaponIconOf: (weaponId) => (id === "bare" || weaponId === NO_ICON ? null : `${id}/${weaponId}.webp`),
 });
+/** A weapon that no look has an icon for. */
+const NO_ICON = "ladle";
 /** Rolls that draw a battle whose first fight nobody else hears to its end. */
 const OTHERS_STAY_AWAY = 5;
 const LOOKS = [lookNamed("plain"), lookNamed("other"), lookNamed("bare")];
@@ -116,9 +120,9 @@ const LETTING_GO: Readonly<Record<string, () => void>> = {
   },
 };
 
-/** A push of the wheel, in the pixels it reports. */
-const [UP, DOWN] = [-100, 100];
-const wheel = (deltaY: number, ctrlKey = false) => canvas().dispatchEvent(new WheelEvent("wheel", { deltaY, ctrlKey, bubbles: true, cancelable: true }));
+/** A push of the wheel toward the player, and one away from them, in the pixels it reports: with Ctrl held a floor up, and down. */
+const [UP, DOWN] = [100, -100];
+const wheel = (deltaY: number, ctrlKey = true) => canvas().dispatchEvent(new WheelEvent("wheel", { deltaY, ctrlKey, bubbles: true, cancelable: true }));
 
 /** A spot on the canvas, in pixels. */
 interface CanvasSpot {
@@ -224,7 +228,7 @@ describe("the hex battle's screen", () => {
       return drawn.mock.lastCall?.[1].pointed;
     };
     const rims = () => board()["cells"]["rim"]!.mesh.thinInstanceCount;
-    const walksThere = () => canvas().hasAttribute("data-walks-there");
+    const walksThere = () => canvas().hasAttribute("data-would-walk");
     const at = freeSpot();
     const spot = onScreen(at);
     expect(pointed()).toBeNull();
@@ -262,6 +266,20 @@ describe("the hex battle's screen", () => {
     expect(isHand()).toBe(true);
     mouse("pointerleave", 100, 100);
     expect(isHand()).toBe(false);
+  });
+
+  it("has the cursor say how a click attacks the enemy it is on, and nothing of it over anybody else", async () => {
+    await untilReady();
+    const { battle } = tactics;
+    const enemy = battle.state.battle.fighters.find(({ sideId }) => sideId === "north") as BattleFighter;
+    const cursorOver = (fighter: BattleFighter, does: "strike" | "shoot" | null) => {
+      vi.spyOn(battle, "highlights", "get").mockReturnValue({ ...NOTHING_LIT, aims: [], pointed: does && { at: fighter.at, does } });
+      screen.frame(0.016);
+      return ["data-would-walk", "data-would-strike", "data-would-shoot"].filter((name) => canvas().hasAttribute(name));
+    };
+    expect(cursorOver(enemy, "strike")).toEqual(["data-would-strike"]);
+    expect(cursorOver(enemy, "shoot")).toEqual(["data-would-shoot"]);
+    expect(cursorOver(own()[0] as BattleFighter, null)).toEqual([]);
   });
 
   it("lights up whoever the mouse is on, in the colour of their side, with their name over them, and nobody once it is gone", async () => {
@@ -306,6 +324,18 @@ describe("the hex battle's screen", () => {
     expect(own().map(chipOf)).toEqual(places);
     expect(places[0]?.className).toContain("standing-spent");
     expect(places[0]?.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("shows on each portrait what the fighter fights with, that of the right hand first, and nothing for what has no icon", () => {
+    const icons = (fighter: BattleFighter) => [...chipOf(fighter).querySelectorAll(".weapon-icon img")].map((icon) => icon.getAttribute("src"));
+    const ofKind = (recruitId: string) => own().find((fighter) => fighter.recruitId === recruitId)!;
+    expect(icons(ofKind("leader"))).toEqual(["plain/frying-pan.webp", "plain/cleaver.webp"]);
+    expect(icons(ofKind("rioter"))).toEqual(["plain/frying-pan.webp"]);
+    expect(icons(ofKind("hag"))).toEqual([]);
+    screen.wear(LOOKS[1] as BoardLook);
+    expect(icons(ofKind("rioter"))).toEqual(["other/frying-pan.webp"]);
+    screen.wear(LOOKS[2] as BoardLook);
+    expect(own().flatMap(icons)).toEqual([]);
   });
 
   it("says who is picked, or pointed at, and what they do, and goes to one on the board at a double click", async () => {
@@ -1139,24 +1169,20 @@ describe("the hex battle's screen", () => {
       expect(shownFloor()).toBe("Roofs");
     });
 
-    it("turns to another by the wheel, a floor at each push, and says how to go nearer where there is none further", async () => {
+    it("turns to another by the wheel with Ctrl held, a floor at each push, and the wheel alone only goes nearer", async () => {
       await untilReady();
       chipOf(putOn([0])[0]!).click();
       expect(shownFloor()).toBe("Ground");
-      const asBefore = text("hint");
       const zoomed = vi.spyOn(screen.stage, "zoom");
-      for (const [way, floor] of [[UP, "Upper floor"], [UP, "Roofs"], [DOWN, "Upper floor"], [DOWN, "Ground"], [DOWN, "Cellar"]] as const) {
+      for (const [way, floor] of [[UP, "Upper floor"], [UP, "Roofs"], [UP, "Roofs"], [DOWN, "Upper floor"], [DOWN, "Ground"], [DOWN, "Cellar"], [DOWN, "Cellar"]] as const) {
         wheel(way);
+        screen.frame(0.016);
         expect(shownFloor()).toBe(floor);
-        expect(text("hint")).toBe(asBefore);
       }
-      wheel(DOWN);
-      expect(shownFloor()).toBe("Cellar");
-      expect(text("hint")).toContain("Ctrl");
       expect(zoomed).not.toHaveBeenCalled();
-      wheel(DOWN, true);
+      wheel(UP, false);
+      screen.frame(0.016);
       expect(shownFloor()).toBe("Cellar");
-      expect(text("hint")).toBe(asBefore);
       expect(zoomed).toHaveBeenCalled();
     });
 
@@ -1197,17 +1223,6 @@ describe("the hex battle's screen", () => {
       expect(picked()).toContain(high.id);
       expect(picked()).not.toContain(low.id);
     });
-  });
-
-  it("tells how to go nearer where no house has floors for the wheel to turn to, until the player does something else", () => {
-    close();
-    open({ encounter: foughtOn("woods") });
-    screen.frame(0.016);
-    const asBefore = text("hint");
-    wheel(UP);
-    expect(text("hint")).toContain("Ctrl");
-    chipOf(own()[0]!).click();
-    expect(text("hint")).toBe(asBefore);
   });
 
   it("offers no floors to turn to where no house has any, and leaves Page Up to the page", () => {

@@ -71,6 +71,7 @@ class RoadCampScene implements CampScene {
   private readonly makeStage: (plan: RoadPlan) => CampStage;
   private readonly still: () => boolean;
   private readonly pace: FramePace;
+  private readonly hear: CampListener;
   private stage: CampStage | null = null;
   private stageKey = "";
   private model: CampSceneModel | null = null;
@@ -86,6 +87,7 @@ class RoadCampScene implements CampScene {
     this.look = look;
     this.still = still;
     this.pace = pace;
+    this.hear = hear;
     // Whatever can be picked lies over the picture, so a click on the picture itself is one beside all of it.
     const canvas = el("canvas", { className: "camp-canvas", attrs: { "aria-hidden": "true" }, onClick: () => pick(null) });
     const layer = el("div", { className: "camp-overlay" });
@@ -200,7 +202,9 @@ class RoadCampScene implements CampScene {
     if (!stage) return;
     this.lightAll(this.steering.asksForMore);
     for (const seconds of this.pace(passed)) this.moveOn(stage, seconds);
+    const wasClosed = this.curtain.isClosed;
     this.curtain.draw({ loading: this.loading, isReady: () => stage.isReady(), draw: () => stage.draw() }, passed);
+    if (wasClosed && !this.curtain.isClosed) this.hear({ type: "opened" });
     // Where things are on the screen is known only once they have been drawn.
     if (!this.curtain.isClosed && this.stale) this.layButtons(stage);
     this.isLookedAt = !this.curtain.isClosed;

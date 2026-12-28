@@ -21,11 +21,17 @@ export interface WayShown {
   readonly beyond: readonly Point[];
 }
 
+/** How somebody is attacked: struck by hand, or shot at. */
+export type Attack = "strike" | "shoot";
+
 /** The cell a click where the player points would have to do with: they would go there, or attack whoever stands on it. */
 export interface PointedCell {
   readonly at: Point;
-  readonly does: "walk" | "strike";
+  readonly does: "walk" | Attack;
 }
+
+/** Whether a click on this cell attacks whoever stands on it. */
+export const isAttacked = ({ does }: PointedCell): boolean => does !== "walk";
 
 /** What the board shows of its grid: its lines, while fighters go from cell to cell, and the cells it lights up. */
 export interface BoardHighlights extends GroundCells {

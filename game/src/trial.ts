@@ -11,6 +11,7 @@ import { MOVEMENT_CHOICE, movementFrom, movementsAt, TILES_FOR } from "./composi
 import { fetchFromSite, openPage, pageRandom } from "./page";
 import { FLAT } from "./presentation/battle/babylon/pixel/pixelLens";
 import { el } from "./presentation/dom/elements";
+import { markPage } from "./presentation/dom/markLook";
 import { startingChoice } from "./application/options/choiceOption";
 import { addressWith } from "./presentation/battle/tactics/addressWith";
 import { linkPicker } from "./presentation/battle/tactics/linkPicker";
@@ -37,6 +38,7 @@ const look = startingChoice(looks[mood], new URLSearchParams(search).get("look")
 const fightersASide = bandSizeFrom(search);
 /** Its looks are chosen on the page itself, as there are more here to compare than the game has. */
 const { pace, cursorSize, sound } = composeOptions(settings);
+markPage(document.documentElement, look.id);
 composeCursor(document, { cursorSize });
 const sounds = composeSound(window, sound);
 const { screen } = battleScreen(root, { look, place: place.name, announce: battleSplashes(sounds)(), options: { pace, cursorSize, sound } });
@@ -60,7 +62,10 @@ trial.battle.start();
 function showIn(mood: Mood): void {
   const addressAsking = (choice: string) => (id: string) => addressWith(window.location.search, choice, id);
   const movements = movementsAt(place.id);
-  screen.offerLooks(looks[mood], (id) => settings.write(TRIAL_LOOK_SETTING, id));
+  screen.offerLooks(looks[mood], (id) => {
+    markPage(document.documentElement, id);
+    settings.write(TRIAL_LOOK_SETTING, id);
+  });
   choices.replaceChildren(
     moodPicker(TRIAL_MOODS, mood, (chosen) => {
       settings.write(TRIAL_MOOD_SETTING, chosen);

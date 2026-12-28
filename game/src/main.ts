@@ -4,7 +4,7 @@ import { composeCursor } from "./composition/composeCursor";
 import type { LentToBattles } from "./composition/composeGame";
 import { composeGame } from "./composition/composeGame";
 import { composeOptions } from "./composition/composeOptions";
-import { mapQuill } from "./composition/mapQuill";
+import { mapMaker } from "./composition/mapMaker";
 import { missionSheets } from "./composition/missionSheets";
 import { PLAIN_VIEWS } from "./composition/plainViews";
 import { playersGames } from "./composition/playersGames";
@@ -106,7 +106,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
     view: new DomStrategicView(
       app,
       { styles, standIns: PLAIN_VIEWS, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), dice: showDice(window.navigator), seen: new KeptSeenBand(tabSettings(window), gameId), ...editing },
-      { missions, map: new PaintedMap(RAID_MAP, drawing, missions, mapQuill(window, paints, sounds)) },
+      { missions, map: new PaintedMap(RAID_MAP, drawing, missions, mapMaker(window, paints, sounds)) },
       CAMPAIGN_KITS,
       { options: [new OptionsTray(options, links).element], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },
     ),

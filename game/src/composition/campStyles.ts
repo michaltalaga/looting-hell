@@ -4,6 +4,8 @@ import type { CampArt } from "../presentation/camp/babylon/campArt";
 import type { CampStyle } from "../presentation/camp/campStyles";
 import { KeptPictures } from "../presentation/camp/keptPictures";
 import { MadePictures } from "../presentation/camp/madePictures";
+import { leisure } from "../presentation/camp/pictures/leisure";
+import { loadedPictures } from "../presentation/camp/pictures/loadedPictures";
 import { campLooks } from "./campLooks";
 import type { DrawnLook } from "./gameLooks";
 import { GAME_LOOKS } from "./gameLooks";
@@ -30,7 +32,7 @@ export function campStyles(models: ModelSource, store: PictureStore | null = nul
     return {
       id: look.id,
       looks: campLooks(FIGURE_SETS[look.figures]),
-      pictures: look.manner === "3d" ? new MadePictures(CAMP_PICTURES, new KeptPictures(takePictures, "one for all", kept)) : new KeptPictures(takePictures, "made to fit", kept),
+      pictures: loadedPictures(look.manner === "3d" ? new MadePictures(CAMP_PICTURES, new KeptPictures(takePictures, "one for all", kept, leisure)) : new KeptPictures(takePictures, "made to fit", kept, leisure)),
       camp: () => campIn3D().then((camp) => camp.webglRoadCamp(models, artIn(camp))),
       muster: () => campIn3D().then((camp) => camp.webglMuster(models, artIn(camp))),
       afterBattle: () => campIn3D().then((camp) => camp.webglAfterBattle(models, artIn(camp))),

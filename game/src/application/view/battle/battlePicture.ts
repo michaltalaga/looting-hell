@@ -114,8 +114,6 @@ export interface BattlePicture extends FieldPicture {
   readonly phase: BattlePhase;
   /** Whether time stands still until the player has it go on. */
   readonly isPaused: boolean;
-  /** Whether something the player ordered in a fight still waits for its moment. */
-  readonly isOrderedAhead: boolean;
   readonly signs: readonly BoardSign[];
   /** Those the player's orders go to while they walk about freely. */
   readonly picked: ReadonlySet<string>;

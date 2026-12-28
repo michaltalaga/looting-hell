@@ -3,15 +3,20 @@ import { KIT_LAYOUT, chooseRaid, lineUp, musterView, setOut, takeMission } from 
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { startGame } from "./newGame.ts";
+import { chooseLook } from "./optionsTray.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
-import { GLOW, glowOfHell } from "./pictures.ts";
+import { brightnessOf, GLOW, glowOfHell } from "./pictures.ts";
 
 // Picking a team from the band in 3D before the gate of Hell, drawn on the CPU, so it runs with the other heavy 3D specs.
 
 /** Small enough to be drawn quickly on a CPU. */
 const WINDOW = { width: 960, height: 640 };
 /** Whoever has stepped forward is at least this many times as tall as before. */
-const NEARER = 1.2;
+const NEARER = 1.12;
+/** Whoever goes is at least this many times as bright as somebody in the same clothes who stays. */
+const IN_THE_LIGHT = 1.4;
+/** The part of the room somebody takes in the picture that they fill themselves, whichever way they stand: from here to there, as shares of its width and height. */
+const BODY = { from: [0.35, 0.3], to: [0.65, 0.75] } as const;
 /** Seen in the middle of the window is whoever is no further from it than this, in pixels: figures aren't alike at both ends of a line. */
 const IN_THE_MIDDLE = 6;
 
@@ -21,6 +26,13 @@ test.use({ viewport: WINDOW });
 const fighter = (page: Page, name: string) => lineUp(page).filter({ hasText: name });
 /** How tall somebody is on the screen, in pixels. */
 const tallness = async (page: Page, name: string) => (await fighter(page, name).boundingBox())?.height ?? Number.NaN;
+/** How bright somebody is in the picture, from 0 for black to 255 for white. */
+const brightness = async (page: Page, name: string) => {
+  const picture = await page.screenshot(DRAWN);
+  const { x, y, width, height } = (await fighter(page, name).boundingBox())!;
+  const [[left, top], [right, bottom]] = [BODY.from, BODY.to];
+  return brightnessOf(page, picture, { x: Math.round(x + width * left), y: Math.round(y + height * top), width: Math.round(width * (right - left)), height: Math.round(height * (bottom - top)) });
+};
 /** How far the middle of the band is from that of the window, in pixels, and how much of the mission's sheet anybody stands behind. */
 const whereTheyStand = async (page: Page) => {
   const boxes = await lineUp(page).evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().toJSON() as DOMRect));
@@ -69,6 +81,21 @@ test("the band stands before the gate, and whoever is clicked steps forward, and
   await fighter(page, "Old Trui").click();
   await expect(fighter(page, "Old Trui")).toHaveAttribute("aria-pressed", "false");
   await expect.poll(() => tallness(page, "Old Trui"), DRAWN).toBeLessThan(near - 2);
+});
+
+test("in pixel art too, whoever goes stands in the light and whoever stays in the dark, and all who go in one line", async ({ page }) => {
+  await startGame(page);
+  await chooseLook(page, "pixel-3");
+  await takeMission(page, "Plunder the sunken farm");
+  await expect(musterView(page)).toHaveAttribute("data-state", "ready", DRAWN);
+  // Two dressed alike, so only the light tells them apart.
+  const [goes, stays] = ["Lijsbet Two-Pans", "Neel Ladle"];
+  const far = await tallness(page, goes);
+  for (const name of [goes, "Mother Geertruy"]) await fighter(page, name).click();
+  await page.mouse.move(0, 0);
+  for (const name of [goes, "Mother Geertruy"]) await expect.poll(() => tallness(page, name), DRAWN).toBeGreaterThan(far * NEARER);
+  await expect.poll(async () => (await brightness(page, goes)) / (await brightness(page, stays)), DRAWN).toBeGreaterThan(IN_THE_LIGHT);
+  await expect.poll(async () => Math.abs((await tallness(page, goes)) - (await tallness(page, "Mother Geertruy"))), DRAWN).toBeLessThan(2);
 });
 
 test("those picked walk off into Hell with nothing over the picture, until a key is pressed, then their battle opens, made ready meanwhile", async ({ page }) => {

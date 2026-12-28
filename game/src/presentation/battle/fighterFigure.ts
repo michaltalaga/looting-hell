@@ -61,6 +61,8 @@ export interface FighterFigure {
   readonly show: readonly string[];
   readonly tints: Readonly<Record<string, string>>;
   readonly held: readonly HeldPart[];
+  /** The models of what it strikes with that is part of its body, such as jaws: only for pictures of its weapons, as its body has them already; none: it has only what it holds. */
+  readonly ownWeapons?: readonly string[];
   /** What flies off it when it is wounded; none: blood. */
   readonly spills?: Spillage;
   /** How its model can show each lasting injury, by the injury's id (`injured` in `injuredFigure.ts` has it do so); none: it shows none. */

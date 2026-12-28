@@ -31,8 +31,8 @@ export interface Things {
   readonly at: readonly Omit<Thing, "model">[];
 }
 
-/** How many times its size a thing may be to go into this room. */
-export const scaleFor = ({ wide, tall, deep }: Fit, size: Vector3): number => Math.min(wide / size.x, tall / size.y, deep / size.z);
+/** How many times its size a thing is to be to go into this room: never larger than it is. */
+export const scaleFor = ({ wide, tall, deep }: Fit, size: Vector3): number => Math.min(1, wide / size.x, tall / size.y, deep / size.z);
 
 /** Where a thing stands, turned and as large as it is there. */
 export function placeMatrix({ x, z, turn, height, scale = 1 }: Omit<Thing, "model">): Matrix {

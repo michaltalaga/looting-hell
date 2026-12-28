@@ -18,6 +18,8 @@ export interface Options {
   /** The types of fighters to play without as well, or `EVERYBODY` for one after another. */
   readonly without: readonly string[];
   readonly seed: number;
+  /** On how many threads to play; null: as many as leave the computer free for other work. */
+  readonly threads: number | null;
   /** Whether all that was found out is to be printed as JSON, not as text. */
   readonly asJson: boolean;
 }
@@ -37,6 +39,7 @@ export const USAGE = `Plays campaigns by the game's own rules and says how its e
   --styles <ids>     ways to play, of ${STYLES.map(({ id }) => id).join(", ")}, or all (default usual); the first one counts
   --without <ids>    types of fighters to play without as well, each in as many campaigns again, or ${EVERYBODY}: who is a must leaves no choice, who isn't missed and hardly ever goes is of no use
   --seed <n>         other dice (default 1)
+  --threads <n>      threads to play on (default half of the computer's cores); what is found out is the same with any number
   --json             everything found out, as JSON`;
 
 const NAMES = {
@@ -48,6 +51,7 @@ const NAMES = {
   styles: { type: "string", default: USUAL.id },
   without: { type: "string", default: "" },
   seed: { type: "string", default: "1" },
+  threads: { type: "string" },
   json: { type: "boolean", default: false },
   help: { type: "boolean", default: false },
 } as const;
@@ -56,7 +60,7 @@ const NAMES = {
 export function readOptions(words: readonly string[]): Options | null {
   const { values } = parseArgs({ args: [...words], options: NAMES, strict: true });
   if (values.help) return null;
-  const number = (name: "campaigns" | "missions" | "fights" | "seed", least: number) => {
+  const number = (name: "campaigns" | "missions" | "fights" | "seed" | "threads", least: number) => {
     const read = Number(values[name]);
     if (!Number.isInteger(read) || read < least) throw new Error(`--${name} takes a whole number of at least ${least}, not "${values[name]}"`);
     return read;
@@ -70,6 +74,7 @@ export function readOptions(words: readonly string[]): Options | null {
     styleIds: values.styles === "all" ? [USUAL, ...STYLES.filter((style) => style !== USUAL)].map(({ id }) => id) : listed(values.styles).map((id) => styleOf(id).id),
     without: listed(values.without),
     seed: number("seed", 1),
+    threads: values.threads === undefined ? null : number("threads", 1),
     asJson: values.json,
   };
 }

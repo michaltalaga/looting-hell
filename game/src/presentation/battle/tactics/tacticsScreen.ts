@@ -77,12 +77,13 @@ export class TacticsScreen implements TacticalView {
       goTo: (fighterId) => this.goTo(fighterId),
       pointAt: (fighterId) => this.orders.pointAtPortrait(fighterId),
       portraitOf: (fighterId) => this.portraitOf(fighterId),
+      weaponIconOf: (weaponId) => this.look.weaponIconOf?.(weaponId) ?? null,
       detailsOpened: (isOpen) => this.element.toggleAttribute("data-details", isOpen),
       isEndTold: () => interludes.isEnding,
       leave: (intent) => interludes.leave(() => emit(intent)),
     });
     const { slots, portraits, details } = this.panels;
-    this.orders = new BoardOrders({ viewport, battle: () => this.scene?.battle.picture ?? null, interludes, floors, tell: (why) => this.panels.tell(why), closeDetails: () => details.close(), emit });
+    this.orders = new BoardOrders({ viewport, battle: () => this.scene?.battle.picture ?? null, interludes, floors, closeDetails: () => details.close(), emit });
     const { canvas, light, box, tags, frameRate } = viewport;
     this.element.append(canvas, light, box, tags, this.blows.element, details.element, slots.bar, el("div", { className: "side-slot first" }, portraits.band.element), el("div", { className: "side-slot last" }, portraits.enemies.element), floors.element, slots.hint, slots.ways, interludes.walkingSign.element, slots.banner, frameRate);
     root.append(this.element);
@@ -236,7 +237,8 @@ export class TacticsScreen implements TacticalView {
     const pointed = battle.pointAt(this.orders.considered);
     const { highlights, fighter } = pointed;
     viewport.canvas.toggleAttribute("data-on-thing", pointed.isThing);
-    viewport.canvas.toggleAttribute("data-walks-there", highlights.pointed?.does === "walk");
+    // What a click there does, which the mouse's cursor tells.
+    for (const does of ["walk", "strike", "shoot"] as const) viewport.canvas.toggleAttribute(`data-would-${does}`, highlights.pointed?.does === does);
     viewport.lightUp(fighter?.id ?? null, fighter ? SIDE_LIGHTS[fighter.side] : "");
     viewport.stage.drawCells(space, highlights);
     const tags = battleTags(picture, pointed, inView);
@@ -287,7 +289,6 @@ export class TacticsScreen implements TacticalView {
   }
 
   private readonly emit = (intent: TacticalIntent): void => {
-    this.panels.tell(null);
     this.scene?.battle.handle(intent);
     if (intent.type === "chooseFighter") this.floors.followAnew();
   };

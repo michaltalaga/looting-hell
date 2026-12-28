@@ -1,0 +1,17 @@
+{
+  "id": "cursor-shoot",
+  "name": "Cursor to shoot",
+  "description": "one thick round ring with a large empty hole in its middle and four short thick bars across the ring at the top, the bottom, the left and the right, exactly the shape of a crosshair, with nothing but the plain background seen through the hole",
+  "madeOf": "pointer",
+  "scaling": "fixed",
+  "shape": "crosshair",
+  "width": 128,
+  "height": 128,
+  "reach": 0,
+  "dye": "#ffe9c4",
+  "states": {
+    "hover": true,
+    "pressed": false,
+    "disabled": false
+  }
+}
