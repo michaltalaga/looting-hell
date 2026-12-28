@@ -1,6 +1,6 @@
 import { Matrix, Ray, TargetCamera, Vector3 } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
-import { aboveOf, allowed, apartFrom, between, COMING_IN, ENTRANCE, held, lookingAt, movedBy, nearerBy, overGraves, turnedBy, watching } from "../road/campView";
+import { allowed, apartFrom, between, COMING_IN, ENTRANCE, eyesOver, held, lookingAt, movedBy, nearerBy, overGraves, raisedBy, turnedBy, watching } from "../road/campView";
 import type { CampView, Gaze, SpotSeen } from "../road/campView";
 import type { Lookout as Spot } from "../road/missionBoard";
 import type { GroundPoint } from "../road/ground";
@@ -64,6 +64,8 @@ interface Pose {
   /** How far to the right of straight up the road they look, and how far down, in radians. */
   readonly turn: number;
   readonly down: number;
+  /** How much lower the view alone could have them before the ground, or what stands on it, held them up; less than 0 where it does. */
+  readonly room: number;
 }
 
 /** The viewer's eye. The player moves it over the camp, up to things and back, and turns it to the sides; it never goes through anything, nor round behind what stands there. */
@@ -103,7 +105,7 @@ export class RoadCamera {
     const ahead = new Vector3(Math.sin(this.at.turn), 0, Math.cos(this.at.turn));
     const upright = ahead.scale(-Math.sin(slope)).addInPlaceFromFloats(0, Math.cos(slope), 0);
     const steepness = Math.max(-Vector3.Dot(direction, upright), DRAGGED.steepness);
-    const off = Math.min(-Vector3.Dot(eye.subtract(aim), upright) / Math.min(Vector3.Dot(direction, upright), -Number.EPSILON), DRAGGED.furthest * this.at.away);
+    const off = Math.min(-Vector3.Dot(eye.subtract(aim), upright) / Math.min(Vector3.Dot(direction, upright), -Number.EPSILON), DRAGGED.furthest * Vector3.Distance(eye, aim));
     const perPixel = (2 * off * Vector3.Dot(direction, this.camera.getForwardRay().direction) * Math.tan(this.camera.fov / 2)) / Math.max(height, 1);
     this.steer(movedBy(this.bound, -right * perPixel, (down * perPixel) / steepness));
   }
@@ -119,10 +121,15 @@ export class RoadCamera {
     this.steer(this.sees(this.bound) && !this.sees(turned) ? turnedBy(this.bound, 0, tilt) : turned);
   }
 
+  /** Goes so many notches of a wheel straight up, or down for less than 0, looking the same way. */
+  raise(notches: number): void {
+    this.steer(raisedBy(this.bound, notches, this.poseFor(this.bound).room));
+  }
+
   /** Goes so many notches of a wheel nearer to a point, or to what the viewer looks at, or further back; at once past whatever they would have to look over, and where that is all there is, only as near as they still see it. */
   nearer(notches: number, to: Vector3 | null): void {
     const nearerStill = (more: number) => nearerBy(this.bound, notches + more, to && this.spotAt(to));
-    const isLost = notches > 0 && this.sees(this.bound) && !this.sees(nearerStill(0));
+    const isLost = notches > 0 && this.isInTheOpen(this.bound) && !this.isInTheOpen(nearerStill(0));
     this.steer(isLost ? (this.pastWhatHides(nearerStill) ?? this.beforeWhatHides(nearerStill, notches) ?? this.bound) : nearerStill(0));
   }
 
@@ -284,12 +291,17 @@ export class RoadCamera {
 
   /** The first view on the way nearer in which the viewer sees what they go up to; `nearer`: the view so many notches further on. */
   private pastWhatHides(nearer: (more: number) => CampView): CampView | undefined {
-    return Array.from({ length: PAST.most / PAST.step + 1 }, (_, step) => nearer(step * PAST.step)).find((view) => this.sees(view));
+    return Array.from({ length: PAST.most / PAST.step + 1 }, (_, step) => nearer(step * PAST.step)).find((view) => this.isInTheOpen(view));
   }
 
   /** The last view on the way so many notches nearer in which the viewer still sees what they go up to. */
   private beforeWhatHides(nearer: (more: number) => CampView, notches: number): CampView | undefined {
-    return Array.from({ length: Math.ceil(notches / PAST.step) }, (_, step) => nearer(-(step + 1) * PAST.step)).find((view) => this.sees(view));
+    return Array.from({ length: Math.ceil(notches / PAST.step) }, (_, step) => nearer(-(step + 1) * PAST.step)).find((view) => this.isInTheOpen(view));
+  }
+
+  /** Whether nothing has the viewer stand so high that they lose what they look at; that they went up themselves doesn't count, as they come down again on the way there. */
+  private isInTheOpen(view: CampView): boolean {
+    return this.sees({ ...view, raised: 0 });
   }
 
   /** Whether the viewer has what they look at in the picture, not lost under it as they stand high over something. */
@@ -300,14 +312,13 @@ export class RoadCamera {
 
   /** The viewer stands over what they look at by the view alone, so they rise with the ground. Whatever has them stand higher still changes how high they are, never how far down they look. */
   private poseFor(view: CampView): Pose {
-    const { x, z, up, away, turn, tilt, gaze } = view;
-    const above = aboveOf(view);
-    const level = away * Math.cos(above);
+    const { x, z, up, turn, tilt, gaze } = view;
+    const { level, high } = eyesOver(view);
     const aim = new Vector3(x, this.evenGround(view) + up, z);
     const at = { x: x - Math.sin(turn) * level, z: Math.min(z - Math.cos(turn) * level, GATE_FOOT - BEFORE_THE_GATE) };
     const least = Math.max(this.evenGround(at) + LEAST_HIGH, this.headroom(at), this.plan.heightAt(at) + OVER_HUMPS);
-    const eye = new Vector3(at.x, Math.max(aim.y + away * Math.sin(above), least), at.z);
-    return { eye, aim, turn: Math.atan2(aim.x - eye.x, aim.z - eye.z) + (gaze?.turn ?? 0), down: tilt + (gaze?.down ?? 0) };
+    const eye = new Vector3(at.x, Math.max(aim.y + high, least), at.z);
+    return { eye, aim, turn: Math.atan2(aim.x - eye.x, aim.z - eye.z) + (gaze?.turn ?? 0), down: tilt + (gaze?.down ?? 0), room: aim.y + high - least };
   }
 
   /** How high the ground is about a place, small rises, the stream's bed and what was levelled for a building evened out, in metres. */

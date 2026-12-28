@@ -453,12 +453,27 @@ async function heightOf(fighter: Locator): Promise<number> {
   return (await fighter.boundingBox())?.height ?? Number.NaN;
 }
 
-test("the player goes up to a fighter with the wheel, looks at them from the side with the right button and the keys, and comes back out to where they came in", async ({ page }) => {
+test("the player raises the camera and lowers it with the wheel and Ctrl held, goes up to a fighter with the wheel alone, looks at them from the side with the right button and the keys, and comes back out to where they came in", async ({ page }) => {
   await openCamp(page);
   const hint = page.locator("[data-way]");
-  await expect(hint).toHaveCount(3);
+  await expect(hint).toHaveCount(4);
   const leader = band(page).first();
   const [tall, tent] = [await heightOf(leader), await plateDown(page, "bonesetters-tent")];
+
+  // From higher, what stands up the road is seen further down in the picture, and from lower further up.
+  const jaw = await plateDown(page, "gaping-jaw");
+  await page.mouse.move(BARE.x, BARE.y);
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, PUSH);
+  await expect.poll(() => plateDown(page, "gaping-jaw"), WALKED).toBeGreaterThan(jaw + WALKED_ON);
+  await page.mouse.wheel(0, -PUSH * 3);
+  await expect.poll(() => plateDown(page, "gaping-jaw"), WALKED).toBeLessThan(jaw - WALKED_ON / 2);
+  await page.keyboard.up("Control");
+  // The wheel turned back leads to where they came in from there too.
+  await page.mouse.wheel(0, PUSH * 8);
+  await expect.poll(async () => Math.abs((await plateDown(page, "gaping-jaw")) - jaw), WALKED).toBeLessThan(1);
+  await atRest(leader);
+
   await leader.hover();
   // The mouse stays where it is, and the fighter comes to the middle of the picture.
   await page.mouse.wheel(0, -PUSH * 2);

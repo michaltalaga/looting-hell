@@ -39,12 +39,22 @@
     left: 8px;
   }
 }
-@media (min-width: 901px) {
+@media (min-width: 901px) and (not (pointer: coarse)) {
   .app:has(.steering-hint:not([hidden])) {
-    --corner-taken: 210px;
+    --corner-taken: 236px;
+  }
+}
+@media (min-width: 901px) and (pointer: coarse) {
+  .app:has(.steering-hint .by-touch) {
+    --corner-taken: 236px;
   }
 }
 @media (pointer: coarse) {
+  /* What fingers can't do isn't told to them. */
+  .steering-hint li:not(:has(.by-touch)),
+  .camp-hud > .steering-hint:not(:has(.by-touch)) {
+    display: none;
+  }
   .steering-hint .by-mouse {
     display: none;
   }

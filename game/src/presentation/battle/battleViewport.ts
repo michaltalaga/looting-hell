@@ -6,6 +6,7 @@ import type { PointerPlace } from "../dom/dragging";
 import { listenForDrags } from "../dom/dragging";
 import { coverSpots } from "../dom/coverings";
 import { el } from "../dom/elements";
+import { inSteps } from "../dom/wheelSteps";
 import type { EngineFactory } from "./babylon/battleStage";
 import { retireEngine } from "./babylon/retireEngine";
 import { BoardHand } from "./boardHand";
@@ -111,7 +112,7 @@ export class BattleViewport<Stage extends BoardStage> {
     (keysFrom ?? this.canvas).addEventListener("keydown", (event) => this.keyDown(event), { signal: listening.signal });
     this.stopListening = [
       () => listening.abort(),
-      listenForDrags(this.canvas, this.hand, { boxing: box, climbing: { begins: () => this.input?.climb !== undefined, climb: (way) => this.input?.climb?.(way) } }),
+      listenForDrags(this.canvas, this.hand, { boxing: box, rising: { begins: () => this.input?.climb !== undefined, rise: inSteps((way) => this.input?.climb?.(way)) } }),
       hearHeldKeys(this.keys, { view: View, from: keysFrom ?? this.canvas, holdable: () => this.input?.holdable ?? [] }),
     ];
   }

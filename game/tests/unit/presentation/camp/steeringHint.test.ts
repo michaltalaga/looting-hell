@@ -18,17 +18,24 @@ beforeEach(() => {
 describe("the hint how to look about the camp", () => {
   it("tells every way until the player has used it, and is then gone", () => {
     const hint = new SteeringHint(settings);
-    expect(told(hint)).toEqual(["moves", "nears", "looksRound"]);
+    expect(told(hint)).toEqual(["moves", "nears", "rises", "looksRound"]);
     steer(hint, "nears");
     hint.hear({ type: "buildingRaised" });
-    expect(told(hint)).toEqual(["moves", "looksRound"]);
+    expect(told(hint)).toEqual(["moves", "rises", "looksRound"]);
     steer(hint, "looksRound");
+    steer(hint, "rises");
     steer(hint, "moves");
     expect(told(hint)).toEqual([]);
   });
 
   it("doesn't tell again what the player knew when they were here last", () => {
     steer(new SteeringHint(settings), "moves");
-    expect(told(new SteeringHint(settings))).toEqual(["nears", "looksRound"]);
+    expect(told(new SteeringHint(settings))).toEqual(["nears", "rises", "looksRound"]);
+  });
+
+  it("tells fingers only what they can do", () => {
+    const { element } = new SteeringHint(settings);
+    const forFingers = [...element.querySelectorAll<HTMLElement>("[data-way]:has(.by-touch)")].map(({ dataset }) => dataset["way"]);
+    expect(forFingers).toEqual(["moves", "nears", "looksRound"]);
   });
 });

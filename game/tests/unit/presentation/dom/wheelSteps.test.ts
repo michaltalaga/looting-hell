@@ -1,10 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { WheelSteps } from "../../../../src/presentation/dom/wheelSteps";
+import { inSteps } from "../../../../src/presentation/dom/wheelSteps";
 
 /** The steps that these turns make, one after another. */
 function stepsOf(...turns: readonly number[]): readonly number[] {
-  const steps = new WheelSteps();
-  return turns.map((notches) => steps.take(notches));
+  let made = 0;
+  const turn = inSteps((way) => {
+    made = way;
+  });
+  return turns.map((notches) => {
+    made = 0;
+    turn(notches);
+    return made;
+  });
 }
 
 describe("the steps a wheel is turned in", () => {

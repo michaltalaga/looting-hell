@@ -1,5 +1,4 @@
 import { CLICK_SLOP, MAIN_BUTTON } from "./clicks";
-import { WheelSteps } from "./wheelSteps";
 
 /** A place in the window, in pixels. */
 export interface PointerPlace {
@@ -7,7 +6,7 @@ export interface PointerPlace {
   readonly y: number;
 }
 
-/** What the mouse or fingers over a 3D view of the game ask for, the camp's and a battle's alike, and as most strategy games have it: a drag, to move; a wheel or a pinch, to go nearer or further; a wheel with Ctrl held, to climb from floor to floor where a view has them; a drag with another button, or two fingers turned, to look round. A wheel turned sideways moves as a drag does. */
+/** What the mouse or fingers over a 3D view of the game ask for, the camp's and a battle's alike, and as most strategy games have it: a drag, to move; a wheel or a pinch, to go nearer or further; a wheel with Ctrl held, to rise or come down where a view has a use for that; a drag with another button, or two fingers turned, to look round. A wheel turned sideways moves as a drag does. */
 export interface Dragged {
   /** The pointer moved this many pixels from a place, the ground under it with it. */
   drag(right: number, down: number, from: PointerPlace): void;
@@ -29,18 +28,18 @@ export interface Boxing {
   giveUp(): void;
 }
 
-/** Floors that the wheel climbs between with Ctrl held, where the view has them. */
-export interface Climbing {
+/** What the wheel does with Ctrl held: it raises the view or lets it down, by floors or freely. */
+export interface Rising {
   /** Whether it does now; where not, the wheel goes nearer with Ctrl held too. */
   begins(): boolean;
-  /** Goes a floor up, or down for less than 0. */
-  climb(way: 1 | -1): void;
+  /** Goes this many notches of a wheel up, or down for less than 0. */
+  rise(notches: number): void;
 }
 
 /** What else than moving about a view has the mouse do. */
 export interface MoreUses {
   readonly boxing?: Boxing;
-  readonly climbing?: Climbing;
+  readonly rising?: Rising;
 }
 
 /** One notch of a mouse wheel, in the pixels it reports, and how far two fingers part for as much, in pixels. */
@@ -57,22 +56,20 @@ interface Down extends PointerPlace {
 }
 
 /** Listens to an element, buttons over it included, for drags, wheels and pinches; a drag that ends over a button doesn't press it. Returns what stops it. */
-export function listenForDrags(element: HTMLElement, dragged: Dragged, { boxing, climbing }: MoreUses = {}): () => void {
+export function listenForDrags(element: HTMLElement, dragged: Dragged, { boxing, rising }: MoreUses = {}): () => void {
   const pointers = new Map<number, Down>();
   let moved = 0;
   let swept = false;
-  const steps = new WheelSteps();
   /** How far apart two fingers are, which way one is from the other, and the middle between them. */
   const fingers = () => {
     const [a, b] = [...pointers.values()];
     if (!a || !b) return null;
     return { span: Math.hypot(a.x - b.x, a.y - b.y), way: Math.atan2(b.y - a.y, b.x - a.x), middle: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
   };
-  const turnWheel = (notches: number, to: PointerPlace, isToClimb: boolean) => {
-    if (!isToClimb || !climbing?.begins()) return dragged.nearer(notches, to);
-    // Turned toward the player it takes the view away from the ground, so it goes up between floors as well.
-    const way = steps.take(-notches);
-    if (way !== 0) climbing.climb(way);
+  const turnWheel = (notches: number, to: PointerPlace, isToRise: boolean) => {
+    // Turned toward the player it takes the view away from the ground, so with Ctrl held it goes up as well.
+    if (isToRise && rising?.begins()) rising.rise(-notches);
+    else dragged.nearer(notches, to);
   };
   const listeners = {
     pointerdown: (event: PointerEvent) => {
