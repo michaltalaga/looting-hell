@@ -612,7 +612,9 @@ describe("the camp screen", () => {
       expect(made.camp).toHaveLength(1);
       const [, second] = map.levels[0]?.districts ?? [];
       element.querySelector<HTMLElement>(`[data-district="${second?.districtId}"]`)?.click();
+      await settle();
       screen.renderMap(map, emit);
+      await settle();
       expect(spreadOut()).toHaveLength(1);
       expect(spreadOut()[0]?.classList).not.toContain("arriving");
       expect(element.querySelector(".hell-map-told")?.textContent).toContain(second?.about);
@@ -626,7 +628,7 @@ describe("the camp screen", () => {
       await settle();
       const elsewhere = document.createElement("button");
       document.body.append(elsewhere, element);
-      const hasKeys = () => spreadOut()[0]?.contains(document.activeElement);
+      const hasKeys = () => element.querySelector(".hell-map-place")?.contains(document.activeElement);
       screen.renderMap(map, emit);
       await settle();
       expect(hasKeys()).toBe(true);

@@ -5,7 +5,7 @@ import type { Emit } from "../elements";
 import { actionButton, el } from "../elements";
 import { ways } from "../ways";
 import type { HellMapView, MapShown, SpreadMap, Spreading } from "./hellMapView";
-import type { MapChange, MapHand, NewOnMap } from "./mapHand";
+import type { Coming, MapChange, MapHand, NewOnMap } from "./mapHand";
 import type { MapPicture } from "./mapPicture";
 import { mapSheet } from "./mapSheet";
 import type { Sight } from "./mapSights";
@@ -48,32 +48,40 @@ export class PaintedMap implements HellMapView {
     if (first) look(first.id);
     const deepest = model.levels.at(-1)?.levelId ?? null;
     const drawing = this.drawing();
-    const { sheet, spread } = mapSheet(this.picture, drawing, { sights, below, deepest, before });
+    const { sheet, spread, isPainted } = mapSheet(this.picture, drawing, { sights, below, deepest, before });
     const room = el("div", { className: "hell-map-room" }, sheet, told);
     room.addEventListener("click", ({ target }) => {
       if (target === room) emit(model.back.intent);
     });
-    // As in any dialog, keys are not the camera's of the camp behind it.
-    const element = el("div", { className: "hell-map", attrs: { role: "dialog", "data-testid": "map-screen", "aria-label": model.heading, tabindex: "-1" } }, room, foot);
-    if (before) this.putOpened(model, before, all, { drawing, screen: element, sheet, spread });
+    const element = el("div", { className: "hell-map" }, room, foot);
+    const coming = before && this.putOpened(model, before, all, { drawing, screen: element, sheet, spread });
     const next = model.below?.way?.open.enabled ? changeBetween(deepest, [model.below.levelId], this.picture) : null;
     if (next) this.hand?.prepare(this.picture, next);
-    return { element, shown: () => ({ lookedAt, deepest }) };
+    return {
+      element,
+      isWhole: Promise.all([isPainted, coming?.isHidden]).then(() => undefined),
+      begin() {
+        sheet.classList.remove("waits");
+        coming?.begin();
+      },
+      lookAt: (id) => id !== lookedAt && all.some((sight) => sight.id === id) && look(id as string),
+      shown: () => ({ lookedAt, deepest }),
+    };
   }
 
-  /** Has the levels put on the map that have been opened since it was seen last. */
-  private putOpened({ levels }: MapScreenModel, { deepest }: MapShown, sights: readonly Sight[], on: Pick<NewOnMap, "drawing" | "screen" | "sheet" | "spread">): void {
+  /** Has the levels put on the map that have been opened since it was seen last, if there are any. */
+  private putOpened({ levels }: MapScreenModel, { deepest }: MapShown, sights: readonly Sight[], on: Pick<NewOnMap, "drawing" | "screen" | "sheet" | "spread">): Coming | null {
     const known = levels.findIndex(({ levelId }) => levelId === deepest);
     const opened = known < 0 ? [] : levels.slice(known + 1);
     const change = changeBetween(deepest, opened.map(({ levelId }) => levelId), this.picture);
-    if (!change) return;
+    if (!change || !this.hand) return null;
     const buttons = (ids: readonly string[]) => sights.flatMap(({ id, button }) => (ids.includes(id) ? [button] : []));
-    this.hand?.put({
+    return this.hand.put({
       ...on,
       picture: this.picture,
       change,
       names: buttons(opened.map(({ levelId }) => levelId)),
-      strips: buttons(opened.flatMap(({ districts }) => districts.map(({ districtId }) => districtId))),
+      marks: buttons(opened.flatMap(({ districts }) => districts.map(({ districtId }) => districtId))),
     });
   }
 }
