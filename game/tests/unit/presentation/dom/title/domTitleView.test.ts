@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { TitleCue, TitleEntryModel, TitleInput, TitleViewModel } from "../../../../src/application/view/titleView";
-import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
-import { DomTitleView } from "../../../../src/presentation/title/domTitleView";
-import type { TitleStyle, TitleStyleHost } from "../../../../src/presentation/title/titleStyle";
+import type { TitleCue, TitleEntryModel, TitleInput, TitleViewModel } from "../../../../../src/application/view/titleView";
+import { SeededRandom } from "../../../../../src/infrastructure/random/seededRandom";
+import { DomTitleView } from "../../../../../src/presentation/dom/title/domTitleView";
+import type { TitleStyle, TitleStyleHost } from "../../../../../src/presentation/dom/title/titleStyle";
 import { ManualFrames, stubCanvases } from "./titleTestKit";
 
 const ENTRIES: readonly TitleEntryModel[] = [

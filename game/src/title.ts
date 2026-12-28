@@ -7,9 +7,10 @@ import { composeTitle, TITLE_STYLES } from "./composition/composeTitle";
 import { dressButtons } from "./composition/uiKits";
 import { SessionAccountStatus } from "./infrastructure/account/sessionAccountStatus";
 import { fetchFromSite, openPage, pageNavigator, pageRandom } from "./page";
+import { prefersStillness } from "./presentation/dom/prefersStillness";
+import { DomTitleView } from "./presentation/dom/title/domTitleView";
 import { PageSurface } from "./presentation/dom/ui/pageSurface";
 import { OptionsDialog } from "./presentation/options/optionsDialog";
-import { DomTitleView } from "./presentation/title/domTitleView";
 
 const root = openPage();
 // Its options lie over the page, not in the title screen.
@@ -19,7 +20,7 @@ const search = new URLSearchParams(window.location.search);
 const view = new DomTitleView(root, TITLE_STYLES, {
   random: pageRandom(),
   frames: { next: (callback) => window.requestAnimationFrame(callback) },
-  still: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  still: prefersStillness(window),
 });
 
 const settings = browserSettings(window);

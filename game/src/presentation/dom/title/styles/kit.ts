@@ -1,4 +1,4 @@
-import type { RandomSource } from "../../../domain/ports/randomSource";
+import type { RandomSource } from "../../../../domain/ports/randomSource";
 
 export const TAU = Math.PI * 2;
 

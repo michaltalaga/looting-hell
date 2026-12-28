@@ -1,5 +1,5 @@
-import type { WebAudioParts } from "../../../../src/presentation/sound/webAudioPlayer";
-import type { SoundDefinition } from "../../../../src/domain/model/sound";
+import type { SoundDefinition } from "../../../../../src/domain/model/sound";
+import type { WebAudioParts } from "../../../../../src/presentation/dom/sound/webAudioPlayer";
 
 // A browser's Web Audio that makes no sound: it keeps what was played, when, and how loud it comes out.
 

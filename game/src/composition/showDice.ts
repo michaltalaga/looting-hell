@@ -1,5 +1,5 @@
 import type { RandomSource } from "../domain/ports/randomSource";
-import { isAutomated } from "../presentation/automatedBrowser";
+import { isAutomated } from "../presentation/dom/automatedBrowser";
 
 /** Dice for what is only seen or heard, such as which take of a sound: it changes nothing in the game, whose own dice have to roll the same again. */
 export const SHOW_DICE: RandomSource = { next: () => Math.random() };

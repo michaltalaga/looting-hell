@@ -1,4 +1,4 @@
-import type { RandomSource } from "../../../domain/ports/randomSource";
+import type { RandomSource } from "../../../../domain/ports/randomSource";
 import type { FieldSize, ParticleRules } from "../particleField";
 import { between, oneOf, TAU } from "./kit";
 

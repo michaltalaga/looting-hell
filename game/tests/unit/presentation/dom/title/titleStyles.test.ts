@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { TitleCue, TitleEntryModel, TitleViewModel } from "../../../../src/application/view/titleView";
-import { TITLE_STYLES } from "../../../../src/composition/composeTitle";
-import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
-import { DomTitleView } from "../../../../src/presentation/title/domTitleView";
-import type { ParticleField, ParticleRules } from "../../../../src/presentation/title/particleField";
-import type { TitleStyle } from "../../../../src/presentation/title/titleStyle";
+import type { TitleCue, TitleEntryModel, TitleViewModel } from "../../../../../src/application/view/titleView";
+import { TITLE_STYLES } from "../../../../../src/composition/composeTitle";
+import { SeededRandom } from "../../../../../src/infrastructure/random/seededRandom";
+import { DomTitleView } from "../../../../../src/presentation/dom/title/domTitleView";
+import type { ParticleField, ParticleRules } from "../../../../../src/presentation/dom/title/particleField";
+import type { TitleStyle } from "../../../../../src/presentation/dom/title/titleStyle";
 import { ManualFrames, stubCanvases } from "./titleTestKit";
 
 const ENTRIES: readonly TitleEntryModel[] = [

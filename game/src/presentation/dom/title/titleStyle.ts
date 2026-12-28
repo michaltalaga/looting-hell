@@ -1,5 +1,5 @@
-import type { TitleCue } from "../../application/view/titleView";
-import type { RandomSource } from "../../domain/ports/randomSource";
+import type { TitleCue } from "../../../application/view/titleView";
+import type { RandomSource } from "../../../domain/ports/randomSource";
 import type { ParticleField, ParticleRules } from "./particleField";
 
 /** What the title screen lends a style to draw itself in. */

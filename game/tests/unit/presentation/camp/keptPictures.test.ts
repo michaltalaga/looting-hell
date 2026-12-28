@@ -7,7 +7,7 @@ import { LOOK, whoIsIn, WOMAN } from "./campFixtures";
 
 const taker = { fighter: vi.fn<PictureTaker["fighter"]>(() => Promise.resolve("fighter.png")), relic: vi.fn<PictureTaker["relic"]>(() => Promise.resolve("relic.png")), weapon: vi.fn<PictureTaker["weapon"]>(() => Promise.resolve("weapon.png")), turned: vi.fn<PictureTaker["turned"]>(() => Promise.resolve()), rest: vi.fn<PictureTaker["rest"]>() };
 /** A place on the page, laid out at a size and wanted for as long as it is said to be. */
-const place = (isWanted: () => boolean, width = 300, height = 200) => ({ isWanted, laidOut: () => Promise.resolve({ width, height }) });
+const place = (isWanted: () => boolean, width = 300, height = 200, sharpness = 1) => ({ isWanted, laidOut: () => Promise.resolve({ width, height }), sharpness: () => sharpness });
 const wanted = place(() => true);
 /** A store that holds what it is given, by name, as one left from an earlier visit does. */
 const storeOf = (held = new Map<string, string>()) => ({ held, read: vi.fn<PictureStore["read"]>((name) => Promise.resolve(held.get(name) ?? null)), keep: vi.fn<PictureStore["keep"]>((name, picture) => Promise.resolve(void held.set(name, picture))) });
@@ -163,9 +163,7 @@ describe("pictures kept between visits", () => {
     expect(timesTaken()).toBe(3);
     await take(LOOK, false, place(() => true, 150, 100));
     expect(timesTaken()).toBe(4);
-    vi.stubGlobal("devicePixelRatio", 2);
-    await take();
-    vi.unstubAllGlobals();
+    await take(LOOK, false, place(() => true, 300, 200, 2));
     expect(timesTaken()).toBe(5);
     await take();
     expect(timesTaken()).toBe(5);

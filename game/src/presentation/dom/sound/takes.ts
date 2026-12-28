@@ -1,6 +1,6 @@
-import type { SoundDefinition, SoundId } from "../../domain/model/sound";
-import type { RandomSource } from "../../domain/ports/randomSource";
-import { rollBetween } from "../../domain/ports/randomSource";
+import type { SoundDefinition, SoundId } from "../../../domain/model/sound";
+import type { RandomSource } from "../../../domain/ports/randomSource";
+import { rollBetween } from "../../../domain/ports/randomSource";
 
 /** Which of a sound's takes is heard next: any but the one heard last. */
 export class Takes {

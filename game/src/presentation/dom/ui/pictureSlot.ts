@@ -41,7 +41,7 @@ export class PictureSlot {
       this.element.classList.add("picture-fitted");
       return sizeOf(this.element, () => this.ask(picture));
     };
-    void picture.take({ isWanted: () => this.element.isConnected && this.isShown(picture), laidOut }).then((from) => {
+    void picture.take({ isWanted: () => this.element.isConnected && this.isShown(picture), laidOut, sharpness: () => window.devicePixelRatio }).then((from) => {
       // One taken for another size, or of what was here before, does until there is one for this.
       if (!this.isShown(picture) || (from === null && this.element.querySelector("img"))) return;
       this.element.classList.remove("picture-pending");

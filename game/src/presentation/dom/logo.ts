@@ -1,5 +1,5 @@
-import moltenLogo from "../title/art/molten-logo.webp";
 import { el } from "./elements";
+import moltenLogo from "./title/art/molten-logo.webp";
 import "./logo.css";
 
 /** The game's name in its molten lettering. It is a sign, not a link: clicking it does nothing. */

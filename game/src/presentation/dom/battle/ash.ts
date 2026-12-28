@@ -1,6 +1,6 @@
 import type { RandomSource } from "../../../domain/ports/randomSource";
-import type { FieldSize, ParticleRules } from "../../title/particleField";
-import { between, oneOf, TAU } from "../../title/styles/kit";
+import type { FieldSize, ParticleRules } from "../title/particleField";
+import { between, oneOf, TAU } from "../title/styles/kit";
 
 const GREYS = ["148,142,134", "112,107,101", "84,80,76", "176,168,156"];
 /** One flake for this many square pixels of screen, up to a ceiling. */

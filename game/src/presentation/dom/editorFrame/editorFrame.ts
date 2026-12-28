@@ -1,6 +1,6 @@
-import type { RosterRowModel } from "../../application/view/viewModel";
-import type { FighterTypeEditor } from "../camp/typeEditor";
-import { el } from "../dom/elements";
+import type { RosterRowModel } from "../../../application/view/viewModel";
+import type { FighterTypeEditor } from "../../camp/typeEditor";
+import { el } from "../elements";
 import "./editorFrame.css";
 import { newsIn } from "./editorNews";
 

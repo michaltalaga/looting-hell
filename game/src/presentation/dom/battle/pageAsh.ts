@@ -1,8 +1,8 @@
 import type { RandomSource } from "../../../domain/ports/randomSource";
 import type { Ash } from "../../battle/splash/battleSplash";
-import type { FrameClock } from "../../title/particleField";
-import { ParticleField } from "../../title/particleField";
 import { el } from "../elements";
+import type { FrameClock } from "../title/particleField";
+import { ParticleField } from "../title/particleField";
 import { OnPage } from "../ui/kinds/drawing";
 import type { Flake } from "./ash";
 import { fallingAsh, shakenOff } from "./ash";

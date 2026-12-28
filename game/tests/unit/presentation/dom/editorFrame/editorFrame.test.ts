@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { placeFromHash } from "../../../../admin/editor/places.ts";
-import { strategicViewModel } from "../../../../src/application/presenters/strategicViewModel";
-import type { CampScreenModel, RosterRowModel } from "../../../../src/application/view/viewModel";
-import { localEditing } from "../../../../src/localEditing";
-import { EditorFrame, fighterTypePage } from "../../../../src/presentation/editorFrame/editorFrame";
-import { newsIn, tellGame } from "../../../../src/presentation/editorFrame/editorNews";
-import { context, newCampaign } from "../../support/fixtures";
+import { placeFromHash } from "../../../../../admin/editor/places.ts";
+import { strategicViewModel } from "../../../../../src/application/presenters/strategicViewModel";
+import type { CampScreenModel, RosterRowModel } from "../../../../../src/application/view/viewModel";
+import { localEditing } from "../../../../../src/localEditing";
+import { EditorFrame, fighterTypePage } from "../../../../../src/presentation/dom/editorFrame/editorFrame";
+import { newsIn, tellGame } from "../../../../../src/presentation/dom/editorFrame/editorNews";
+import { context, newCampaign } from "../../../support/fixtures";
 
 const ctx = context();
 const { screen: camp } = strategicViewModel(newCampaign(ctx), ctx, { notice: null, busy: false }) as { screen: CampScreenModel };

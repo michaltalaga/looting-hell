@@ -1,6 +1,6 @@
 import type { Child, Drawn, Piece, PieceOf } from "../../ui/piece";
 import { box, drawing, paragraph } from "../../ui/pieces";
-import "../../title/styles/moltenMotion.css";
+import "../../dom/title/styles/moltenMotion.css";
 import "./battleSplash.css";
 
 /** How long a title takes to slam down, in milliseconds: the shake and the ash shaken off it come as it lands (`battleSplash.css`). */

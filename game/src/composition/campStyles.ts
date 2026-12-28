@@ -12,7 +12,7 @@ import { CAMP_PICTURES } from "./theme";
 import { FIGURE_SETS } from "./figureSets";
 
 /** The 3D engine and what the camp draws with it, loaded when first needed. */
-const campIn3D = () => import("../presentation/camp/babylon/webglRoadCamp");
+const campIn3D = () => import("./campIn3D");
 type Camp = Pick<Awaited<ReturnType<typeof campIn3D>>, "smoothArt" | "pixelArt" | "drawnArt">;
 
 /** What draws the camp in a look, and takes the pictures of who is in it. */

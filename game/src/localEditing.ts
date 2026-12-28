@@ -1,6 +1,6 @@
 import type { CampTarget } from "./presentation/camp/campScene";
 import type { CampScreenParts } from "./presentation/camp/campScreen";
-import { EditorFrame } from "./presentation/editorFrame/editorFrame";
+import { EditorFrame } from "./presentation/dom/editorFrame/editorFrame";
 
 /** What a page opened again keeps in its history: the fighter whose card it opens with. */
 interface Kept {

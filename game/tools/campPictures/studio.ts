@@ -1,16 +1,16 @@
 // The page bake.ts takes the pictures of fighters and relics on, with the game's own studio.
 
-import { artOf } from "../../src/composition/campStyles";
+import { drawnArt, pixelArt, smoothArt, webglCampPictures } from "../../src/composition/campIn3D";
 import { campLooks } from "../../src/composition/campLooks";
+import { artOf } from "../../src/composition/campStyles";
 import { everyCampPicture } from "../../src/composition/everyCampPicture";
 import { everyPortrait } from "../../src/composition/everyPortrait";
-import { GAME_LOOKS } from "../../src/composition/gameLooks";
 import type { DrawnLook } from "../../src/composition/gameLooks";
+import { GAME_LOOKS } from "../../src/composition/gameLooks";
 import { THEME, TRIAL_BANDS } from "../../src/composition/theme";
 import type { ReadModel } from "../../src/presentation/battle/babylon/modelLibrary";
 import { siteModelFiles } from "../../src/presentation/battle/siteModelFiles";
 import { PORTRAIT_RECIPE, STUDIO_RECIPE } from "../../src/presentation/camp/babylon/campStudio";
-import { drawnArt, pixelArt, smoothArt, webglCampPictures } from "../../src/presentation/camp/babylon/webglRoadCamp";
 import type { Ingredients } from "./madeFrom.ts";
 
 /** The pictures of one kind, which are kept in a folder of their own. */

@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import type { FrameClock } from "../../../../src/presentation/title/particleField";
+import type { FrameClock } from "../../../../../src/presentation/dom/title/particleField";
 
 /** A frame clock the test cranks by hand. */
 export class ManualFrames implements FrameClock {

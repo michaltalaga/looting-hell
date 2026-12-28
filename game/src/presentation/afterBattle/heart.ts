@@ -15,7 +15,7 @@ const CALMING: Rhythm = (gap) => (gap * CALMS.by > CALMS.most ? null : gap * CAL
 /** A heart that beats faster and faster while a fate is awaited, and calms down again if it isn't stopped. It keeps the player's own time, however fast all else goes. */
 export class Heart {
   private readonly beat: () => void;
-  private timer = 0;
+  private timer: ReturnType<typeof setTimeout> | undefined;
   private rhythm = RACING;
 
   constructor(beat: () => void) {
@@ -34,11 +34,11 @@ export class Heart {
   }
 
   stop(): void {
-    window.clearTimeout(this.timer);
+    clearTimeout(this.timer);
   }
 
   private beatAndWait(gap: number | null): void {
     this.beat();
-    if (gap !== null) this.timer = window.setTimeout(() => this.beatAndWait(this.rhythm(gap)), gap * MS);
+    if (gap !== null) this.timer = setTimeout(() => this.beatAndWait(this.rhythm(gap)), gap * MS);
   }
 }

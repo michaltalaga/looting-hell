@@ -4,13 +4,13 @@ import type { OptionsView, TitleView } from "../application/view/titleView";
 import type { AccountStatus } from "../domain/ports/accountStatus";
 import type { PageNavigator } from "../domain/ports/pageNavigator";
 import type { SettingStore } from "../domain/ports/settingStore";
-import { CARTOON } from "../presentation/title/styles/cartoon";
-import { EMBLEM } from "../presentation/title/styles/emblem";
-import { MANUSCRIPT } from "../presentation/title/styles/manuscript";
-import { MOLTEN_GOLD } from "../presentation/title/styles/molten";
-import { OIL_PAINTING } from "../presentation/title/styles/painting";
-import { WOODCUT } from "../presentation/title/styles/woodcut";
-import type { TitleStyle } from "../presentation/title/titleStyle";
+import { CARTOON } from "../presentation/dom/title/styles/cartoon";
+import { EMBLEM } from "../presentation/dom/title/styles/emblem";
+import { MANUSCRIPT } from "../presentation/dom/title/styles/manuscript";
+import { MOLTEN_GOLD } from "../presentation/dom/title/styles/molten";
+import { OIL_PAINTING } from "../presentation/dom/title/styles/painting";
+import { WOODCUT } from "../presentation/dom/title/styles/woodcut";
+import type { TitleStyle } from "../presentation/dom/title/titleStyle";
 
 /** Every title screen the game has, in the order its menu turns through them. The first is shown until one is picked. */
 export const TITLE_STYLES: readonly TitleStyle[] = [WOODCUT, MANUSCRIPT, MOLTEN_GOLD, OIL_PAINTING, CARTOON, EMBLEM];

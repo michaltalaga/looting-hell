@@ -7,3 +7,8 @@ const MOST_DOTS_A_PIXEL = 2;
 export function webglEngine(canvas: HTMLCanvasElement): Engine {
   return new Engine(canvas, true, { stencil: true, limitDeviceRatio: MOST_DOTS_A_PIXEL }, true);
 }
+
+/** The one that draws the camp and whatever stands before the gate of Hell, with every dot a screen has. */
+export function finestWebglEngine(canvas: HTMLCanvasElement): Engine {
+  return new Engine(canvas, true, { stencil: true }, true);
+}

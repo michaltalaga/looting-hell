@@ -1,6 +1,6 @@
-import type { SoundDefinition, SoundId } from "../../domain/model/sound";
-import type { RandomSource } from "../../domain/ports/randomSource";
-import { rollBetween } from "../../domain/ports/randomSource";
+import type { SoundDefinition, SoundId } from "../../../domain/model/sound";
+import type { RandomSource } from "../../../domain/ports/randomSource";
+import { rollBetween } from "../../../domain/ports/randomSource";
 import { fadeTo } from "./fades";
 import type { Takes } from "./takes";
 

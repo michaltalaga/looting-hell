@@ -7,7 +7,7 @@ import { composeSound, hearBattle } from "../../../src/composition/composeSound"
 import { composeTactics } from "../../../src/composition/composeTactics";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import type { TacticsScene, TacticsScreen } from "../../../src/presentation/battle/tactics/tacticsScreen";
-import { FakeAudio, settle } from "../presentation/sound/fakeAudio";
+import { FakeAudio, settle } from "../presentation/dom/sound/fakeAudio";
 import { context, mustered } from "../support/fixtures";
 import { meet } from "../support/playedBattle";
 import { RecordingPlayer } from "../support/recordingPlayer";

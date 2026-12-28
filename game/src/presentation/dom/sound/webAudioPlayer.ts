@@ -1,6 +1,6 @@
-import type { SoundPlayer, SoundTiming, Volumes } from "../../application/view/soundPlayer";
-import type { SoundDefinition, SoundId, SoundKind, Soundscape } from "../../domain/model/sound";
-import type { RandomSource } from "../../domain/ports/randomSource";
+import type { SoundPlayer, SoundTiming, Volumes } from "../../../application/view/soundPlayer";
+import type { SoundDefinition, SoundId, SoundKind, Soundscape } from "../../../domain/model/sound";
+import type { RandomSource } from "../../../domain/ports/randomSource";
 import { fadeTo } from "./fades";
 import type { MusicDeckParts } from "./musicDeck";
 import { MusicDeck } from "./musicDeck";

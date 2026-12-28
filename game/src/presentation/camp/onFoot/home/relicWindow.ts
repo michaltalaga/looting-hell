@@ -85,7 +85,8 @@ export function wayInto(window: RelicWindow, firstClear: FirstClear): WayIn | "n
 /** How whoever stands there sets a relic in by hand; null where they can't reach its window. */
 function settingByHand(place: Standing, window: RelicWindow): Setting | null {
   if (apart(place, window) > REACHES.from) return null;
-  const off = ({ floor }: { readonly floor: number }) => Math.abs(floor - window.over);
+  const { over } = window;
+  const off = ({ floor }: { readonly floor: number }) => Math.abs(floor - over);
   return BY_HAND.toSorted((one, other) => off(one) - off(other)).find((way) => off(way) <= REACHES.off) ?? null;
 }
 

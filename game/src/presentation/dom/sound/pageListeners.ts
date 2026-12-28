@@ -1,5 +1,5 @@
-import type { SoundPlayer } from "../../application/view/soundPlayer";
-import type { Unsubscribe } from "../../domain/ports/eventBus";
+import type { SoundPlayer } from "../../../application/view/soundPlayer";
+import type { Unsubscribe } from "../../../domain/ports/eventBus";
 
 /** What a click on answers with a click of its own. */
 const CLICKABLE = "button, a[href], summary, [role='menuitem'], input";

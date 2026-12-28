@@ -1,6 +1,6 @@
 import type { PictureStore } from "../../domain/ports/pictureStore";
 import type { FighterFigure } from "../battle/fighterFigure";
-import type { PictureRoom, PictureSize, Turntable } from "../ui/piece";
+import type { Canvas, PictureRoom, PictureSize, Turntable } from "../ui/piece";
 import type { CampPictures } from "./campScene";
 import { fighterPictureName, relicPictureName, weaponPictureName } from "./pictureNames";
 import type { CampLook, Likeness } from "./road/campLook";
@@ -10,8 +10,8 @@ export interface PictureTaker {
   fighter(look: CampLook, fighter: Likeness, wounded: boolean, room: PictureSize | null): Promise<string | null>;
   relic(look: CampLook, lootId: string, room: PictureSize | null): Promise<string | null>;
   weapon(look: CampLook, equipmentId: string, room: PictureSize | null): Promise<string | null>;
-  /** Draws a fighter on a canvas, turned this many degrees from how their picture shows them (`Turntable`). */
-  turned(look: CampLook, fighter: Likeness, wounded: boolean, turned: number, onto: HTMLCanvasElement, room: PictureSize | null): Promise<void>;
+  /** Draws a fighter there, turned this many degrees from how their picture shows them (`Turntable`). */
+  turned(look: CampLook, fighter: Likeness, wounded: boolean, turned: number, onto: Canvas, room: PictureSize | null): Promise<void>;
   /** Puts away what it takes them with, as no more are wanted for now. */
   rest(): void;
 }
@@ -67,7 +67,7 @@ export class KeptPictures implements CampPictures {
     const table: Turntable = {
       draw: async (turned, onto, size) => {
         const taker = await (this.taker ??= this.load());
-        await taker.turned(look, fighter, wounded, turned, onto as HTMLCanvasElement, this.fit === "one for all" ? null : size);
+        await taker.turned(look, fighter, wounded, turned, onto, this.fit === "one for all" ? null : size);
       },
       leave: () => {
         this.standing.delete(table);
@@ -91,8 +91,7 @@ export class KeptPictures implements CampPictures {
   private async fitted(subject: Subject, room: PictureRoom, take: (taker: PictureTaker, size: PictureSize | null) => Promise<string | null>): Promise<string | null> {
     if (this.fit === "one for all") return this.once(subject, room, (taker) => take(taker, null));
     const size = await room.laidOut();
-    // A sharper screen, such as a second one the window is moved to, has more points in a place of the same size.
-    const fit = `${size.width}x${size.height}@${window.devicePixelRatio}`;
+    const fit = `${size.width}x${size.height}@${room.sharpness()}`;
     return this.once({ name: `${subject.name} ${fit}`, takenOf: [subject.takenOf, fit] }, room, (taker) => take(taker, size));
   }
 

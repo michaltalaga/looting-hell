@@ -10,7 +10,7 @@ import { LooseThing } from "../../figures/looseThing";
 import { spotIn } from "../../space/matrix";
 import { Quaternion } from "../../space/quaternion";
 import { Vector3 } from "../../space/vector3";
-import type { PictureSize } from "../../ui/piece";
+import type { Canvas, PictureSize } from "../../ui/piece";
 import type { PictureTaker, PortraitTaker } from "../keptPictures";
 import { CampBand } from "../people/campBand";
 import { laidAcross } from "../people/laidAcross";
@@ -87,9 +87,9 @@ export class CampStudio implements PictureTaker, PortraitTaker {
     return figure && this.whole(figure, wounded, 0, room, PICTURE);
   }
 
-  async turned(look: CampLook, fighter: Likeness, wounded: boolean, turned: number, onto: HTMLCanvasElement, room: PictureSize | null): Promise<void> {
+  async turned(look: CampLook, fighter: Likeness, wounded: boolean, turned: number, onto: Canvas, room: PictureSize | null): Promise<void> {
     const figure = look.figureOf(fighter);
-    if (figure) await this.whole(figure, wounded, turned, room, (canvas) => canvas.copyTo(onto));
+    if (figure) await this.whole(figure, wounded, turned, room, (canvas) => canvas.copyTo(onto as HTMLCanvasElement));
   }
 
   /** Somebody head to toe, turned this many degrees further than in their picture, handed on as `given` has it. */

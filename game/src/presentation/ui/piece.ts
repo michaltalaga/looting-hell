@@ -214,6 +214,8 @@ export interface PictureRoom {
   isWanted(): boolean;
   /** How large that place is, once the screen has laid it out. */
   laidOut(): Promise<PictureSize>;
+  /** How many dots of the screen there are now to one of those pixels: a sharper one, such as a second one the window is moved to, has more in a place of the same size. */
+  sharpness(): number;
 }
 
 /** What a moving picture is drawn on, by whatever draws in 3D: which kind it is, only what shows the pieces and what draws on it know. */

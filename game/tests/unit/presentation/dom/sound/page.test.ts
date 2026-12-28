@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isAutomated } from "../../../../src/presentation/automatedBrowser";
-import { clicksHeard, onBackground, onTouch } from "../../../../src/presentation/sound/pageListeners";
-import { RecordingPlayer } from "../../support/recordingPlayer";
+import { isAutomated } from "../../../../../src/presentation/dom/automatedBrowser";
+import { clicksHeard, onBackground, onTouch } from "../../../../../src/presentation/dom/sound/pageListeners";
+import { RecordingPlayer } from "../../../support/recordingPlayer";
 
 const PERSONS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36";
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { SoundDefinition, SoundKind, Soundscape } from "../../../../src/domain/model/sound";
-import { WebAudioPlayer } from "../../../../src/presentation/sound/webAudioPlayer";
+import type { SoundDefinition, SoundKind, Soundscape } from "../../../../../src/domain/model/sound";
+import { WebAudioPlayer } from "../../../../../src/presentation/dom/sound/webAudioPlayer";
 import { FakeAudio, settle } from "./fakeAudio";
 
 const sound = (kind: SoundKind, volume: number, ...takes: readonly string[]): SoundDefinition => ({ name: kind, kind, volume, takes });

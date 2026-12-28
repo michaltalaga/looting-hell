@@ -1,5 +1,5 @@
-import type { SoundDefinition, SoundId, Soundscape } from "../../domain/model/sound";
-import type { RandomSource } from "../../domain/ports/randomSource";
+import type { SoundDefinition, SoundId, Soundscape } from "../../../domain/model/sound";
+import type { RandomSource } from "../../../domain/ports/randomSource";
 import { fadeTo } from "./fades";
 import type { SoundFiles } from "./soundFiles";
 

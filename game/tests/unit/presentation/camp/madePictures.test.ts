@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { MadePictures } from "../../../../src/presentation/camp/madePictures";
 import { LOOK, WOMAN } from "./campFixtures";
 
-const room = { isWanted: () => true, laidOut: () => Promise.resolve({ width: 100, height: 100 }) };
+const room = { isWanted: () => true, laidOut: () => Promise.resolve({ width: 100, height: 100 }), sharpness: () => 1 };
 const live = { fighter: vi.fn(() => Promise.resolve("live fighter")), turntable: vi.fn(() => Promise.resolve(null)), relic: vi.fn(() => Promise.resolve("live relic")), weapon: vi.fn(() => Promise.resolve("live weapon")) };
 const pictures = new MadePictures(new Map([["/figure", "whole.webp"], ["/figure-wounded", "wounded.webp"], ["/toe", "toe.webp"], ["/ladle", "ladle.webp"]]), live);
 

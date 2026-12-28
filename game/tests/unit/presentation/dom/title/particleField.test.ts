@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { FieldSize, ParticleRules } from "../../../../src/presentation/title/particleField";
-import { ParticleField } from "../../../../src/presentation/title/particleField";
+import type { FieldSize, ParticleRules } from "../../../../../src/presentation/dom/title/particleField";
+import { ParticleField } from "../../../../../src/presentation/dom/title/particleField";
 import { ManualFrames, stubCanvases } from "./titleTestKit";
 
 interface Dot {
