@@ -11,6 +11,7 @@ export type GameSound =
   | "click"
   | "refusal"
   | "parchment"
+  | "quill"
   | "coins"
   | "board-driven"
   | "timber-lands"

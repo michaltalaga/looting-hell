@@ -1211,5 +1211,19 @@
         "packed": "as FLAC, which loses nothing"
       }
     }
+  },
+  "pencil-sounds": {
+    "name": "Pencil Sounds",
+    "by": "NachtmahrTV, put together by AntumDeluge",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/pencil-sounds",
+    "downloaded": "2026-12-28",
+    "files": {
+      "writing/pencil-write.flac": {
+        "download": "https://opengameart.org/sites/default/files/pencil.zip",
+        "fileInDownload": "flac/pencil_write.flac",
+        "sha256": "aa835e94c7bafed9e096684a709f20de806083da5511e284d802bd16e244c025"
+      }
+    }
   }
 }
