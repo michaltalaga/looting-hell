@@ -187,6 +187,10 @@ describe("theme check", () => {
     ]);
   });
 
+  it("finds a pack for small loot that is nothing there is", () => {
+    expect(check({ ...LOOTING_HELL, pack: "handcart" })).toEqual(['unknown prop "handcart" to carry small loot in']);
+  });
+
   it("finds a warband with no fighter types, as nobody could be fielded for it", () => {
     const others = LOOTING_HELL.warbandTypes.filter((type) => type !== MAD_MEGS_MOB);
     expect(check({ ...LOOTING_HELL, warbandTypes: [{ ...MAD_MEGS_MOB, recruits: [], startingRoster: [] }, ...others] })).toEqual(["warband mad-megs-mob: has no fighter types"]);

@@ -44,7 +44,7 @@ export const LOOT: Collection = {
         label: "Found in battles",
         optional: true,
         fields: [
-          { kind: "choice", key: "bulk", label: "Size", options: optionsOf<Bulk>({ pocket: "Small: three go in the pockets", hands: "Large: takes both hands" }) },
+          { kind: "choice", key: "bulk", label: "Size", options: optionsOf<Bulk>({ pocket: "Small: three go in the backpack", hands: "Large: takes both hands" }) },
           { kind: "ref", key: "prop", label: "Looks like", collection: "props", opens: true },
           { kind: "text", key: "name", label: "In a sentence", hint: 'With its article, such as "the painting".' },
         ],

@@ -1,4 +1,5 @@
 import type { CampFigure, CampLook } from "../../camp/road/campLook";
+import { wearingPack } from "../../battle/fighterFigure";
 import { bringing } from "../../camp/road/campLook";
 import type { Fought, Haul } from "../afterBattleView";
 import { scarred } from "../scarred";
@@ -7,7 +8,7 @@ import type { Loads } from "../troupe/loads";
 /** The id under which whoever had the mission done is there, whom nobody of the band shares. */
 export const CLIENT = "the client";
 
-/** What everybody there is drawn as: with a new scar once its fate is known, and with what they brought in their arms. One figure each, as what lies against a body is worked out once for each figure. */
+/** What everybody there is drawn as: with a new scar once its fate is known, and with what they brought in their arms and in their pack. One figure each, as what lies against a body is worked out once for each figure. */
 export class FiguresSeen {
   private readonly look: CampLook;
   private readonly fought: ReadonlyMap<string, Fought>;
@@ -52,7 +53,9 @@ export class FiguresSeen {
     const { client } = this.haul;
     const likeness = fighter ? (this.known.has(id) ? scarred(fighter) : fighter) : id === CLIENT && client ? { villagerId: client.villagerId } : null;
     const figure = likeness && this.look.figureOf(likeness);
+    const pack = this.loads.of.get(id)?.inPack.length ? this.look.pack : null;
+    const packed = figure && pack ? wearingPack(figure, pack) : figure;
     const model = this.inArms(id);
-    return figure && model ? bringing(figure, model) : figure;
+    return packed && model ? bringing(packed, model) : packed;
   }
 }

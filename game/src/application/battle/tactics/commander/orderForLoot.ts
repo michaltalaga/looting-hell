@@ -11,7 +11,7 @@ import { takesUp } from "../../../../domain/battle/thingsLying";
 
 /**
  * Whom the band sends next for something worth taking, the dearest first: with an enemy about, only for what they have seen and goes in
- * a pocket, as nobody fights with both hands full; with the field to themselves for all there is, as they look into every house then.
+ * a pack, as nobody fights with both hands full; with the field to themselves for all there is, as they look into every house then.
  * Null while there is nothing more to fetch, or nobody free who has room for it.
  */
 export function orderForLoot(state: TacticalState, sideId: SideId, tactics: Pick<TacticalRules, "hasRoomFor">): TacticalCommand | null {

@@ -1,9 +1,12 @@
-"""What people in Hell keep in their houses and a band carries off: small things for a pocket, and large ones that take both arms, as wide as the hands of whoever carries them are apart (`pipeline/handling/loot.py`). All are a little larger than life, or nobody would see them on a battlefield."""
+"""What people in Hell keep in their houses and a band carries off: small things for a backpack, which is here too, and large ones that take both arms, as wide as the hands of whoever carries them are apart (`pipeline/handling/loot.py`). All are a little larger than life, or nobody would see them on a battlefield."""
 import numpy as np
 
+from forms import ball, slab
 from goods import ball_of_glass
 from part import Part, Prop, all_moved, lathe, pole, turned
 from remains import nail
+from sculpted import sculpted
+from things import CLAY
 from timber import beam, boards
 
 FRONT = (0, -1, 0)
@@ -47,6 +50,34 @@ def candlestick() -> Prop:
     parts += [pole([(x, y, 0.385), (x * 1.25, y * 1.25, 0.335), (x * 1.5, y * 1.5, 0.302)], [0.007, 0.010, 0.012], "wax", 5, seed=4 + index) for index, (x, y) in enumerate(((0.025, -0.010), (-0.014, -0.024), (-0.020, 0.018)))]
     parts.append(pole([(0, 0, 0.385), (0.004, 0, 0.418)], [0.005, 0.004], "charred", 4, seed=9))
     return Prop(parts, 256, mud=0.0, moss=0.0, shade_reach=0.08)
+
+
+def backpack() -> Prop:
+    """What small finds are carried in: a stuffed sack under a leather flap with two buckled straps, a rolled blanket tied on its top. Its front looks away from whoever wears it, and it is narrow enough for their arms to swing past it."""
+    bag = sculpted(
+        [
+            slab((0, 0.010, 0.185), (0.150, 0.080, 0.175), CLAY, "sacking", rounding=0.07),
+            ball((0.010, -0.040, 0.125), (0.150, 0.095, 0.115), CLAY, "sacking", melt=0.05),
+            *(ball((side * 0.148, 0.0, 0.110), (0.042, 0.062, 0.085), CLAY, "sacking", melt=0.015) for side in (-1, 1)),
+            slab((0, -0.004, 0.325), (0.160, 0.104, 0.055), CLAY, "hide", rounding=0.045, melt=0.006),
+            slab((0, -0.104, 0.262), (0.146, 0.018, 0.085), CLAY, "hide", turned((-7, 0, 0)), rounding=0.016, melt=0.012),
+        ],
+        0.011,
+        620,
+        seed=1,
+    )
+    straps = [part for side in (-1, 1) for part in buckled(side * 0.076, 3 + side)]
+    roll = pole([(-0.185, 0.0, 0.428), (-0.06, -0.004, 0.424), (0.07, 0.004, 0.426), (0.185, 0.0, 0.430)], [0.054, 0.060, 0.058, 0.054], "blanket", 9, seed=9, rough=0.05)
+    ties = [pole([(x, 0.062 * np.sin(angle), 0.427 + 0.062 * np.cos(angle)) for angle in np.linspace(0, 2 * np.pi, 9)], [0.010] * 9, "strap", 4, seed=12 + index) for index, x in enumerate((-0.105, 0.105))]
+    return Prop([bag, *straps, roll, *ties], 512, mud=0.0, moss=0.0, shade_reach=0.10)
+
+
+def buckled(x: float, seed: int) -> list[Part]:
+    """One of a flap's straps, from its top down its front, and the buckle it ends in."""
+    line = [(x, -0.060, 0.385), (x, -0.120, 0.352), (x, -0.142, 0.270), (x, -0.146, 0.150)]
+    down = [beam(start, end, 0.034, 0.012, "strap", seed + index, (0, -1, 0.3), cuts=0, bend=0, rough=0) for index, (start, end) in enumerate(zip(line, line[1:], strict=False))]
+    ring = [(x + across * 0.026, -0.158, 0.192 + up * 0.024) for across, up in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))]
+    return [*down, pole(ring, [0.007] * len(ring), "brass", 4, seed=seed + 20)]
 
 
 def coin_chest() -> Prop:

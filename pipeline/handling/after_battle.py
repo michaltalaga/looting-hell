@@ -1,5 +1,5 @@
 """What fighters do once a battle is over, before the gate of Hell: the fallen cling to life or go limp, and whoever is on
-their feet empties their pockets into the chest. The right hand does as in the library's move, so that it can go on holding
+their feet throws down what is in their pack, or in their pockets. The right hand does as in the library's move, so that it can go on holding
 what it holds."""
 from dataclasses import replace
 
@@ -21,6 +21,8 @@ AT_POCKET = replace(FREE, left_on=1, left_at=(0.21, -0.50, 0.03), chest=(10, 8, 
 """The left hand in the pocket at the hip, the eyes on it."""
 OVER_CHEST = replace(FREE, left_on=1, left_at=(0.03, -0.30, 0.50), chest=(-16, 20, 0), head=(0, 14, 0), hips=(0, -0.06, 0.05))
 """The left hand stretched out over the chest, the body leaning after it."""
+IN_PACK = replace(FREE, left_on=1, left_at=(0.15, 0.09, -0.16), left_along=(-0.5, 0.6, 0.6), chest=(14, -4, -5), head=(26, 4, 0), hips=(0, -0.02, 0.01))
+"""The left hand over the shoulder, in the top of a pack on the back."""
 ALOFT = replace(FREE, right_on=1, grip=(-0.16, 0.30, 0.16), along=(0.05, 1.0, 0.05), up=(0, 0, -1), left_on=1, left_at=(0.36, -0.30, 0.02), chest=(-6, -9, 0), head=(-6, -16, 0))
 """What is held raised to the sky, the back arched after it, the other hand a fist."""
 
@@ -89,6 +91,31 @@ MOVES = {
         ),
         "idle",
         seconds=2.7,
+        still=True,
+        one_hand=True,
+        follows=0.8,
+        loops=False,
+        keeps_head=0.6,
+    ),
+    "unpack": Move(
+        (
+            FREE,
+            replace(IN_PACK, at=0.20, left_at=(0.30, -0.02, 0.18), chest=(6, 0, -2), head=(12, 2, 0)),
+            replace(IN_PACK, at=0.48),
+            replace(IN_PACK, at=0.66, left_at=(0.13, 0.05, -0.17)),
+            replace(IN_PACK, at=0.82, left_at=(0.20, 0.16, -0.06), head=(10, 4, 0)),
+            replace(OVER_CHEST, at=1.22),
+            replace(OVER_CHEST, at=1.36, left_at=(0.03, -0.33, 0.50)),
+            replace(IN_PACK, at=1.62, left_at=(0.28, -0.02, 0.20), chest=(4, 4, -2), head=(10, 4, 0)),
+            replace(IN_PACK, at=1.92),
+            replace(IN_PACK, at=2.08, left_at=(0.12, 0.05, -0.17)),
+            replace(IN_PACK, at=2.24, left_at=(0.20, 0.16, -0.06), head=(10, 4, 0)),
+            replace(OVER_CHEST, at=2.64, left_at=(-0.02, -0.28, 0.52), chest=(-20, 23, 0)),
+            replace(OVER_CHEST, at=2.82, left_at=(-0.02, -0.32, 0.52), chest=(-20, 24, 0)),
+            replace(FREE, at=3.3),
+        ),
+        "idle",
+        seconds=3.3,
         still=True,
         one_hand=True,
         follows=0.8,

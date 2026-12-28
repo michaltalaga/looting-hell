@@ -11,7 +11,7 @@ import type { TacticalStep } from "./turns";
 /**
  * What follows of the end of a battle: what those of the side who still stand have on them comes home with them. With the
  * field to themselves that is all of it; else they have to run, and what somebody carries in both hands comes out only with
- * who has reached the way out, while what is in their pockets does with everybody. One rule for every way a battle ends.
+ * who has reached the way out, while what is in their pack does with everybody. One rule for every way a battle ends.
  */
 export function gettingHome(state: TacticalState, just: readonly TacticalFact[], context: Pick<TacticalKnowledge, "space">): TacticalStep | null {
   const { prize, plunder } = state.battle;

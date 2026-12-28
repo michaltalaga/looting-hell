@@ -62,7 +62,7 @@ const BANDS = (process.env["BANDS"] ?? "17").split(",").map(Number);
 
 type AfterBattle = readonly [warbandId: string, plan: string, name: string, loot: readonly LootLineModel[], waiting: ClientModel | null];
 
-/** A band of three to eight, some of them fallen, who have a thing in both arms or something in their pockets, or both, and mostly a client. */
+/** A band of three to eight, some of them fallen, who have a thing in both arms or something in their pack, or both, and mostly a client. */
 function byChance(number: number): AfterBattle {
   const random = new SeededRandom(number);
   const below = (most: number) => Math.floor(random.next() * most);

@@ -30,7 +30,7 @@ export function newsLine(news: BattleNews, snapshot: TacticalSnapshot): string {
       return `${nameOf(news.by)} has found ${thingsOf(news.findIds, snapshot)}.`;
     case "findTaken": {
       const find = findOf(snapshot.state.battle, news.findId);
-      return find?.bulk === "hands" ? `${nameOf(news.fighterId)} takes ${find.name} in both hands, and can't strike until they put it down.` : `${nameOf(news.fighterId)} pockets ${find?.name}.`;
+      return find?.bulk === "hands" ? `${nameOf(news.fighterId)} takes ${find.name} in both hands, and can't strike until they put it down.` : `${nameOf(news.fighterId)} puts ${find?.name} in their backpack.`;
     }
     case "findsDropped": {
       const fighter = findBattleFighter(snapshot.state.battle, news.fighterId);

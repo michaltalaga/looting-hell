@@ -56,7 +56,7 @@ export function deal(field: Field, clientId: string, { pays, brings }: Answer, n
     return { answers, pays: [], passes: null, over: client.thereafter(answers, refuses(at), stays(standing(at), 0)) };
   }
   const paid = client.thereafter(answers, ...Array.from({ length: PAYS }, () => emptiesPockets(at)), stays(standing(at), 0));
-  const throws = Array.from({ length: PAYS }, (_, round) => HAND_OPENS.map((opens) => ({ by: clientId, at: answers + round * LASTS.emptyPocket + opens }))).flat();
+  const throws = Array.from({ length: PAYS }, (_, round) => HAND_OPENS.emptyPocket.map((opens) => ({ by: clientId, at: answers + round * LASTS.emptyPocket + opens }))).flat();
   if (!brings) return { answers, pays: throws, passes: null, over: paid };
   client.thereafter(paid, stays(standing(at, ARMS_OUT), 0));
   const passes = { from: brings, at: paid + PASSES.heldOut };

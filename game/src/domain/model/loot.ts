@@ -1,7 +1,7 @@
 /** Currency loot goes into the treasury; item loot is sold at its price when the mission ends, unless the band keeps it. */
 export type LootKind = "currency" | "item";
 
-/** How much of whoever carries it a thing takes: it goes in a pocket, or takes both hands. */
+/** How much of whoever carries it a thing takes: it goes in the pack on their back ("pocket", as it was called when the first battles were saved), or takes both hands. */
 export type Bulk = "pocket" | "hands";
 
 /** How a loot lies about in a battle and is carried out of it. */

@@ -16,14 +16,11 @@ import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { atOnce } from "../support/atOnce";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
-const PRIZES = ["iron-strongbox", "gilded-reliquary"];
+/** What is seen on a back: how it is there, how low it may hang, as a share of how tall its bearer is, clear of the legs, which move, and how deep it may press into what they wear, and hang no farther off it, in metres. */
+const BORNE = [["iron-strongbox", "strapped", 0.6, 0.03], ["gilded-reliquary", "strapped", 0.6, 0.03], [LOOTING_HELL.pack!, "worn", 0.54, 0.06]] as const;
 /** Everybody whom a player may send. */
 const FIGHTERS = LOOTING_HELL.warbandTypes.flatMap(({ id, recruits }) => recruits.map((recruit) => [id, recruit.id] as const));
 const ARMS = /arm|hand|thumb|index|middle|ring|pinky/u;
-/** What is borne may press this deep into what its bearer wears, and hang no farther off it, in metres. */
-const CLOSE = 0.03;
-/** It keeps clear of the seat and legs, which move: nothing of it hangs lower than this share of its bearer. */
-const LOWEST = 0.6;
 
 let engine: NullEngine;
 let scene: Scene;
@@ -48,19 +45,19 @@ const inThrees = (numbers: readonly number[]) => Array.from({ length: numbers.le
 const least = (points: readonly Vector3[], axis: "x" | "y" | "z") => points.reduce((low, point) => Math.min(low, point[axis]), Infinity);
 const most = (points: readonly Vector3[], axis: "x" | "y" | "z") => points.reduce((high, point) => Math.max(high, point[axis]), -Infinity);
 
-describe.each(FIGHTERS)("what is strapped to the back of %s's %s", (band, recruitId) => {
-  it.each(PRIZES)("lies against it, clear of the legs, its straps before the chest and round the thing: %s", async (prize) => {
+describe.each(FIGHTERS)("what is on the back of %s's %s", (band, recruitId) => {
+  it.each(BORNE)("lies against it, clear of the legs, its straps before the chest and round the thing: %s, %s", async (borne, how, lowest, close) => {
     const figure = campLooks().lookFor(band).figureOf({ recruitId })!;
     const body = atOnce(bakeBody(figure.body, await models.get(figure.body), scene, new Set(["idle"]), { spare: 0 }));
-    const thing: HeldModel = heldModelOf(await models.get(`models/props/${prize}.glb`), () => {});
-    const { fit, straps } = burdenOn(standingIn(body, figure.show, "idle")!, thing, [], scene)!;
+    const thing: HeldModel = heldModelOf(await models.get(`models/props/${borne}.glb`), () => {});
+    const { fit, straps } = burdenOn(standingIn(body, figure.show, "idle")!, thing, how, [], scene)!;
     const placed = standing(body, thing.corners.map((corner) => Vector3.TransformCoordinates(corner, fit)));
     const flesh = inThrees(bodyPointsOf(body, figure.show, ARMS).as(body.rows.read(body.clips.get("idle")!.start)));
     const before = flesh.filter(({ x, y }) => x >= least(placed, "x") && x <= most(placed, "x") && y >= least(placed, "y") && y <= most(placed, "y"));
-    expect(Math.abs(least(before, "z") - most(placed, "z"))).toBeLessThan(CLOSE);
-    expect(least(placed, "y")).toBeGreaterThan(body.height * LOWEST);
+    expect(Math.abs(least(before, "z") - most(placed, "z"))).toBeLessThan(close);
+    expect(least(placed, "y")).toBeGreaterThan(body.height * lowest);
     const leather = standing(body, straps.meshes.flatMap(({ mesh }) => inThrees([...mesh.getVerticesData("position")!])).map((corner) => Vector3.TransformCoordinates(corner, fit)));
     expect(most(leather, "z")).toBeGreaterThan(0);
-    expect(least(leather, "z")).toBeLessThan(least(placed, "z") + CLOSE);
+    expect(least(leather, "z")).toBeLessThan(least(placed, "z") + (how === "worn" ? most(placed, "z") - least(placed, "z") : close));
   });
 });

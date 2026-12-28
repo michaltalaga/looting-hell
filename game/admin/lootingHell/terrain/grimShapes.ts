@@ -7,6 +7,7 @@ export const GRIM_SHAPES: readonly Option[] = [
   { id: "grim_armour_stand", label: "Suit of black armour, grim" },
   { id: "grim_bagpipe", label: "Giant bagpipe, grim" },
   { id: "grim_barnacled_rock", label: "Barnacled rock, grim" },
+  { id: "grim_backpack", label: "Backpack for small finds" },
   { id: "grim_barrel", label: "Barrel, grim" },
   { id: "grim_basalt_columns", label: "Basalt columns, grim" },
   { id: "grim_battering_ram", label: "Battering ram, grim" },

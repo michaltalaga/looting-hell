@@ -21,8 +21,8 @@ import type { Laid } from "./courses";
 import { LooseThings } from "./looseThings";
 import type { Course } from "./looseThings";
 
-/** The hand that takes things out of a pocket, by its bone. */
-const POCKET_HAND = "hand_l";
+/** The hand that takes things out of a pocket or a pack, by its bone. */
+const TAKING_HAND = "hand_l";
 /** What is sold turns into gold this long after it has begun to rise, in seconds. */
 export const TURNS_INTO_GOLD = SOLD.lasts * 0.6;
 /** The price of a thing is read over it from just before it is sold, for so long, in seconds, so high over it, in metres. */
@@ -139,7 +139,7 @@ export class LootSeen {
     const sales = onPile.flatMap(({ find, middle, top, soldAt }) => (soldAt === null ? [] : [{ find, middle, at: soldAt, over: new Vector3(middle.x, top + PRICE.over, middle.z) }]));
     const coin = this.paid.filter(({ payment }) => this.haul.pay[payment]?.isCoin);
     this.coins.pour([
-      ...coin.map(({ at, by, payment, share }): Pour => ({ at, funds: (this.haul.pay[payment]?.funds ?? 0) * share, from: () => this.band.jointOf(by, POCKET_HAND) })),
+      ...coin.map(({ at, by, payment, share }): Pour => ({ at, funds: (this.haul.pay[payment]?.funds ?? 0) * share, from: () => this.band.jointOf(by, TAKING_HAND) })),
       ...sales.map(({ find, middle, at }): Pour => ({ at: at + TURNS_INTO_GOLD, funds: find.funds, from: () => middle.add(new Vector3(0, SOLD.rises, 0)) })),
     ], chest);
     return { goes: [...onPile.flatMap(({ goes }): readonly Goes[] => (goes ? [goes] : [])), ...this.intoChest(), ...this.toClient()], prices: sales };
@@ -170,7 +170,7 @@ export class LootSeen {
   /** Where a thing is that somebody is about to throw down. */
   private leaves({ by, fromArms }: Thrown, otherwise: Vector3) {
     if (fromArms) return this.band.inArmsOf(by);
-    const hand = this.band.jointOf(by, POCKET_HAND);
+    const hand = this.band.jointOf(by, TAKING_HAND);
     return hand && looseIn(hand, Quaternion.RotationYawPitchRoll(otherwise.x, 0, 0));
   }
 
@@ -183,7 +183,7 @@ export class LootSeen {
     return relics.map(({ model, at, by }, index) => {
       const lies = { at: this.places.chest.add(restIn(index * 10, relicSpot(index))), turn: 0.5 + index };
       const held = () => {
-        const hand = this.band.jointOf(by, POCKET_HAND);
+        const hand = this.band.jointOf(by, TAKING_HAND);
         return hand && looseIn(hand, Quaternion.RotationYawPitchRoll(lies.turn, 0, 0));
       };
       return { model, course: intoChest(at, held, lies) };

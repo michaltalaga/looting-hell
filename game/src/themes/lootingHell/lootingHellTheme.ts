@@ -47,6 +47,7 @@ export const LOOTING_HELL: Theme = {
   equipment: equipment as readonly EquipmentDefinition[],
   abilities: abilities as readonly AbilityDefinition[],
   loot: loot as readonly LootDefinition[],
+  pack: "backpack",
   rivals: ["the Malebranche", "the hypocrites' procession", "a landsknecht company", "the mendicant friars"],
   battlefield: BATTLEFIELD,
   parts: PARTS,

@@ -35,7 +35,7 @@ export interface LootPart {
 export interface Find extends LootPart {
   /** Who carried it out; null where that isn't known. */
   readonly by: string | null;
-  /** Whether that took both arms; if not, it was in a pocket. */
+  /** Whether that took both arms; if not, it was in their pack. */
   readonly inArms: boolean;
   /** What it fetches: the view lays it over the thing and has it show, by the class `told`, as that is sold. */
   readonly price: HTMLElement;

@@ -58,7 +58,7 @@ A figure put together from the wardrobe, asked for by Michal on 23 December 2026
 
 ## Loot
 
-`content/loot.json`: what fetches gold. A thing that can be carried out of a battle has `carried`: its size (`bulk`, a pocket or both hands), the prop it is there, and what the game calls it in a sentence. The same prop's model is seen everywhere: lying in a house, in somebody's arms, on the pile after a battle, in the client's arms and on the icon. How it lies in two arms comes from its own shape (`presentation/battle/babylon/onBody/`), so a new thing needs no numbers for that: a prop and a line here.
+`content/loot.json`: what fetches gold. A thing that can be carried out of a battle has `carried`: its size (`bulk`: `pocket`, which is a place in the backpack, or both hands), the prop it is there, and what the game calls it in a sentence. The same prop's model is seen everywhere: lying in a house, in somebody's arms, on the pile after a battle, in the client's arms and on the icon. How it lies in two arms comes from its own shape (`presentation/battle/babylon/onBody/`), so a new thing needs no numbers for that: a prop and a line here. The backpack is a prop too, named by the theme (`pack`), and laid on every back by the shape of both.
 
 ## Terrain types
 

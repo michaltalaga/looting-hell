@@ -40,6 +40,8 @@ export interface TacticsScene {
   readonly space: GridSpace;
   readonly props: readonly PropDefinition[];
   readonly parts: readonly PartDefinition[];
+  /** The prop that small finds are carried in; none: it is seen on nobody. */
+  readonly pack?: string;
   /** Whoever follows the battle frame by frame as the player sees it, such as its footsteps. */
   readonly follow?: (shown: BattleState) => void;
 }

@@ -3,8 +3,6 @@ import type { Scene } from "@babylonjs/core";
 import { sharedMesh } from "../bakedBody";
 import type { HeldModel } from "../heldModel";
 
-/** Two straps cross, each over one shoulder and under the other arm: which way each rises, by the angle it is tilted at, in radians. */
-const TILTS = [Math.PI / 4, -Math.PI / 4];
 /** How wide and thick a strap is, in metres. */
 const WIDE = 0.055;
 const THICK = 0.014;
@@ -20,14 +18,20 @@ interface Flat {
   readonly before: number;
 }
 
+/** The way of one strap: a spot on the front that it goes through, and which way it rises there, by the angle it is tilted at, in radians: at 0 it goes straight across the chest. */
+export interface StrapWay {
+  readonly through: Vector3;
+  readonly tilt: number;
+}
+
 /** Where straps are made, `from` the axes they are measured in to those they are drawn in. */
 interface Made {
   readonly from: Matrix;
   readonly scene: Scene;
 }
 
-/** Two straps pulled tight round a body and the thing on its back, crossing here on its front: `flesh` is what they lie on, all in the axes in which the body looks along Z. */
-export function strapsRound(flesh: readonly Vector3[], thing: readonly Triangle[], crossing: Vector3, { from, scene }: Made): HeldModel {
+/** Straps pulled tight round a body and the thing on its back, each its own way: `flesh` is what they lie on, all in the axes in which the body looks along Z. */
+export function strapsRound(flesh: readonly Vector3[], thing: readonly Triangle[], ways: readonly StrapWay[], { from, scene }: Made): HeldModel {
   const data = new VertexData();
   const [positions, normals, indices]: [number[], number[], number[]] = [[], [], []];
   const face = (corners: readonly Vector3[], out: Vector3) => {
@@ -40,11 +44,11 @@ export function strapsRound(flesh: readonly Vector3[], thing: readonly Triangle[
     }
     indices.push(...(facesOut ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map((corner) => start + corner));
   };
-  for (const tilt of TILTS) {
+  for (const { through, tilt } of ways) {
     const along = new Vector3(Math.cos(tilt), Math.sin(tilt), 0);
     const aside = new Vector3(-Math.sin(tilt), Math.cos(tilt), 0);
-    const loop = tightRound([...fleshUnder(flesh, crossing, along, aside), ...cutOf(thing, crossing, along, aside)]);
-    const spot = ({ along: far, before }: Flat, side: number, off: Vector3) => Vector3.TransformCoordinates(crossing.add(along.scale(far)).add(aside.scale((side * WIDE) / 2)).add(new Vector3(0, 0, before)).add(off), from);
+    const loop = tightRound([...fleshUnder(flesh, through, along, aside), ...cutOf(thing, through, along, aside)]);
+    const spot = ({ along: far, before }: Flat, side: number, off: Vector3) => Vector3.TransformCoordinates(through.add(along.scale(far)).add(aside.scale((side * WIDE) / 2)).add(new Vector3(0, 0, before)).add(off), from);
     const way = (direction: Vector3) => Vector3.TransformNormal(direction, from).normalize();
     loop.forEach((here, index) => {
       const next = loop[(index + 1) % loop.length] as Flat;
@@ -72,23 +76,23 @@ export function strapsRound(flesh: readonly Vector3[], thing: readonly Triangle[
 }
 
 /** The flesh and clothes that a strap this wide lies over. */
-function fleshUnder(flesh: readonly Vector3[], crossing: Vector3, along: Vector3, aside: Vector3): readonly Flat[] {
+function fleshUnder(flesh: readonly Vector3[], through: Vector3, along: Vector3, aside: Vector3): readonly Flat[] {
   return flesh.flatMap((point) => {
-    const off = point.subtract(crossing);
+    const off = point.subtract(through);
     return Math.abs(Vector3.Dot(off, aside)) <= WIDE / 2 ? [{ along: Vector3.Dot(off, along), before: point.z }] : [];
   });
 }
 
 /** Where the strap's own plane cuts through the faces of a thing: its outline there. */
-function cutOf(thing: readonly Triangle[], crossing: Vector3, along: Vector3, aside: Vector3): readonly Flat[] {
+function cutOf(thing: readonly Triangle[], through: Vector3, along: Vector3, aside: Vector3): readonly Flat[] {
   return thing.flatMap((corners) => {
-    const off = corners.map((corner) => Vector3.Dot(corner.subtract(crossing), aside));
+    const off = corners.map((corner) => Vector3.Dot(corner.subtract(through), aside));
     return corners.flatMap((corner, index) => {
       const next = (index + 1) % corners.length;
       const [here, there] = [off[index] as number, off[next] as number];
       if (here > 0 === there > 0) return [];
       const spot = Vector3.Lerp(corner, corners[next] as Vector3, here / (here - there));
-      return [{ along: Vector3.Dot(spot.subtract(crossing), along), before: spot.z }];
+      return [{ along: Vector3.Dot(spot.subtract(through), along), before: spot.z }];
     });
   });
 }

@@ -33,6 +33,8 @@ export interface ComposedTactics {
   readonly space: GridSpace;
   readonly props: readonly PropDefinition[];
   readonly parts: readonly PartDefinition[];
+  /** The prop that small finds are carried in. */
+  readonly pack?: string;
   /** What is heard of it. */
   readonly heard: HeardBattle;
 }
@@ -55,5 +57,5 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
     goesBack: host.goesBack ?? false,
     finish: (ended, course) => host.finish(report(ended, course)),
   });
-  return { battle, space, props, parts: theme.parts ?? [], heard: { battle, terrain, props, equipment: theme.equipment } };
+  return { battle, space, props, parts: theme.parts ?? [], ...(theme.pack ? { pack: theme.pack } : {}), heard: { battle, terrain, props, equipment: theme.equipment } };
 }
