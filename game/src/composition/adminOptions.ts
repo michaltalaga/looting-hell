@@ -2,6 +2,8 @@ import type { DebugTool } from "../application/debug/debugTools";
 import { STANDARD_DEBUG_TOOLS } from "../application/debug/debugTools";
 import type { ImprovementTool } from "../application/debug/improvementTools";
 import { IMPROVEMENT_TOOLS } from "../application/debug/improvementTools";
+import type { MilestoneKind } from "../application/debug/milestones";
+import { MILESTONES } from "../application/debug/milestones";
 import type { BandStart } from "../domain/rules/bandStart";
 import { BAND_STARTS, READY_BAND } from "../rules/starts/bandStarts";
 
@@ -13,6 +15,8 @@ import { BAND_STARTS, READY_BAND } from "../rules/starts/bandStarts";
 export interface AdminOptions {
   /** What is offered on every screen between fights, such as adding gold. */
   readonly debugTools: readonly DebugTool[];
+  /** What of the band's past is changed by hand on those screens, such as the relics it has and the missions it has done. */
+  readonly milestones: readonly MilestoneKind[];
   /** Whether fighters are given statuses by hand, on their cards: a wound, wages owed, death. */
   readonly givesStatuses: boolean;
   /** What is done to a building on its card, such as removing it. */
@@ -29,6 +33,7 @@ export interface AdminOptions {
 
 const ADMINS: AdminOptions = {
   debugTools: STANDARD_DEBUG_TOOLS,
+  milestones: MILESTONES,
   givesStatuses: true,
   improvementTools: IMPROVEMENT_TOOLS,
   promptsVillagers: true,
@@ -39,6 +44,7 @@ const ADMINS: AdminOptions = {
 
 const PLAYERS: AdminOptions = {
   debugTools: [],
+  milestones: [],
   givesStatuses: false,
   improvementTools: [],
   promptsVillagers: false,

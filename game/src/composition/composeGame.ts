@@ -94,7 +94,7 @@ export function composeGame(host: HostServices): Game {
   const bus = new SimpleEventBus<SessionEvent>();
   const session = new CampaignSession(context, bus, STANDARD_COMMAND_HANDLERS, host.clock ?? SYSTEM_CLOCK, saved && saved.themeId === theme.id ? saved : startNewCampaign(), host.timer);
   const battles = host.battles ?? new SimulatedBattle(theme, host.random);
-  const { debugTools, givesStatuses, improvementTools, promptsVillagers, endsBattles, goesBack } = adminOptions(host.isAdmin ?? false);
+  const { debugTools, milestones, givesStatuses, improvementTools, promptsVillagers, endsBattles, goesBack } = adminOptions(host.isAdmin ?? false);
   const chronicle = goesBack && host.steps ? new Chronicle(stateAfter, host.steps) : null;
   const controller = new StrategicController({
     session,
@@ -108,6 +108,7 @@ export function composeGame(host: HostServices): Game {
     steps: () => host.store.steps(),
     navigator: host.navigator,
     debugTools,
+    milestones,
     campAids: { statuses: givesStatuses ? fighterStatuses(context.ruleset) : [], improvementTools, promptsVillagers },
     ...(chronicle ? { chronicle } : {}),
   });

@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Intent } from "../../../src/application/view/intent";
 import { STANDARD_DEBUG_TOOLS } from "../../../src/application/debug/debugTools";
+import { MILESTONES } from "../../../src/application/debug/milestones";
 import { missionsOffered } from "../../../src/application/queries";
 import { strategicViewModel } from "../../../src/application/view/strategicViewModel";
 import { statisticsModel } from "../../../src/application/statistics/statisticsModel";
@@ -555,7 +556,7 @@ describe("DOM strategic view: the gold", () => {
 });
 
 describe("DOM strategic view: debug mode", () => {
-  const withDebug = (state: CampaignState) => strategicViewModel(state, ctx, { notice: null, busy: false }, { debugTools: STANDARD_DEBUG_TOOLS });
+  const withDebug = (state: CampaignState) => strategicViewModel(state, ctx, { notice: null, busy: false }, { debugTools: STANDARD_DEBUG_TOOLS, milestones: MILESTONES });
   const debugMenu = () => root.querySelector<HTMLElement>("[data-testid=debug]");
   const tools = () => root.querySelector(".hud-tools");
   const tray = () => root.querySelector<HTMLElement>(".debug-tray");
@@ -585,6 +586,28 @@ describe("DOM strategic view: debug mode", () => {
       { type: "grantFunds", amount: 100 },
       { type: "grantFunds", amount: 1000 },
     ]);
+  });
+
+  it("changes what the band has behind it once that is saved, and keeps what is chosen through a redraw until then", async () => {
+    const lit = () => [...(tray()?.querySelectorAll('.debug-choice[aria-pressed="true"]') ?? [])].map(({ textContent }) => textContent);
+    await show(withDebug(camp));
+    toggle().click();
+    expect(button("Save").disabled).toBe(true);
+    button("Toe of St. Servatius").click();
+    button("Silence the cantor").click();
+    view.render(withDebug(run(camp, { type: "grantFunds", amount: 100 }, ctx)));
+    expect(lit()).toEqual(["Toe of St. Servatius", "Silence the cantor"]);
+    expect(intents).toEqual([]);
+    button("Save").click();
+    const saved = { type: "setMilestones", milestoneIds: ["relic toe-of-st-servatius", "mission burning-chapel"] } as const;
+    expect(intents).toEqual([saved]);
+
+    view.render(withDebug(run(camp, saved, ctx)));
+    button("Toe of St. Servatius").click();
+    expect(lit()).toEqual(["Silence the cantor"]);
+    button("Discard").click();
+    expect(lit()).toEqual(["Toe of St. Servatius", "Silence the cantor"]);
+    expect(button("Save").disabled).toBe(true);
   });
 
   it("keeps the tray open across redraws, on every screen, until the wrench or Escape closes it", async () => {

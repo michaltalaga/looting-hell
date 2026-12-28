@@ -172,6 +172,8 @@ export function describeRefusal(refusal: Refusal, state: CampaignState, context:
       return `${refusal.amount} isn't an amount that can be added.`;
     case "unknownStatus":
       return "There is no such status.";
+    case "unknownMilestone":
+      return "There is nothing like that for the band to have.";
     case "takesNoWage":
       return `${fighterName(state, refusal.fighterId)} takes no wage.`;
     case "fighterDead":

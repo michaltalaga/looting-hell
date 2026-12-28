@@ -5,17 +5,19 @@ import { actionButton, el } from "./elements";
 import { withGold } from "./goldText";
 import { goldIcon } from "./paintedIcons";
 import { HistoryTray } from "./historyTray";
+import { SavedChoices } from "./savedChoices";
 import { Tray } from "./tray";
 import "./hud.css";
 
 /**
  * What floats over every screen between fights. In the top right corner the band's gold, which opens the ledger, and the
- * options; in the top left one, or beside what a screen says there, what only an admin is given: debug mode's tools and
- * the way back to earlier moments.
+ * options; in the top left one, or beside what a screen says there, what only an admin is given: debug mode's tools,
+ * with the relics and the missions the band has behind it, and the way back to earlier moments.
  */
 export class Hud {
   private readonly funds = new Tray("coffer");
   private readonly debug = adminTray("debug");
+  private readonly milestones = new SavedChoices("milestone");
   private readonly history = new HistoryTray();
   private readonly options: readonly HTMLElement[];
 
@@ -37,8 +39,9 @@ export class Hud {
     return this.funds.render(ledger?.heading ?? currency, face, ledger ? [ledgerTable(ledger), el("p", { className: "muted small" }, ...withGold(ledger.note)), ...stashList(stash)] : []);
   }
 
-  private debugTray(model: DebugModel, emit: Emit): HTMLElement {
-    return this.debug.render(model.heading, [adminMark()], model.actions.map((action) => actionButton(action, emit, "other")));
+  private debugTray({ heading, actions, milestones }: DebugModel, emit: Emit): HTMLElement {
+    const save = (milestoneIds: readonly string[]) => emit({ type: "setMilestones", milestoneIds });
+    return this.debug.render(heading, [adminMark()], [el("div", { className: "debug-actions" }, ...actions.map((action) => actionButton(action, emit, "other"))), ...(milestones ? this.milestones.render({ of: "band", ...milestones, save }) : [])]);
   }
 }
 

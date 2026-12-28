@@ -10,6 +10,7 @@ import type { CampaignSession, SessionEvent } from "./campaignSession";
 import type { Chronicle } from "./chronicle/chronicle";
 import { historyModel } from "./chronicle/historyModel";
 import type { DebugTool } from "./debug/debugTools";
+import type { MilestoneKind } from "./debug/milestones";
 import { chosenMission, encounterOf } from "./queries";
 import type { StatisticsOf } from "./statistics/statisticsModel";
 import { statisticsModel } from "./statistics/statisticsModel";
@@ -39,6 +40,8 @@ export interface ControllerDependencies {
   readonly navigator: PageNavigator;
   /** Debug mode's tools, offered beside the game; none for a player not allowed to debug. */
   readonly debugTools?: readonly DebugTool[];
+  /** What the player may give the band and take from it by hand; nothing for one not allowed to. */
+  readonly milestones?: readonly MilestoneKind[];
   /** What the player may do in camp by hand; nothing for one not allowed to. */
   readonly campAids?: CampAids;
   /** The campaign's steps, where the player may go back to them. */
@@ -169,9 +172,9 @@ export class StrategicController {
   }
 
   private render(): void {
-    const { session, context, view, chronicle, debugTools = [], campAids = {} } = this.deps;
+    const { session, context, view, chronicle, debugTools = [], milestones = [], campAids = {} } = this.deps;
     const history = chronicle ? historyModel(chronicle.steps, session.state, context) : null;
     const statistics = this.statistics && statisticsModel(this.statistics.steps, this.statistics.of, session.state.warband.typeId, context);
-    view.render(strategicViewModel(session.state, context, { notice: this.notice, busy: this.busy, detailsOpen: this.detailsOpen }, { debugTools, history, ...campAids }, statistics));
+    view.render(strategicViewModel(session.state, context, { notice: this.notice, busy: this.busy, detailsOpen: this.detailsOpen }, { debugTools, milestones, history, ...campAids }, statistics));
   }
 }

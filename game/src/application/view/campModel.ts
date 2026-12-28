@@ -15,7 +15,7 @@ import { commandAction } from "./commandAction";
 import { fighterFacts } from "./fighterFacts";
 import { linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
-import type { ActionModel, BadgeModel, CampScreenModel, HireModel, ImprovementCardModel, ImprovementStatus, RosterRowModel, StatusModel, TearDownModel } from "./viewModel";
+import type { ActionModel, BadgeModel, CampScreenModel, ChoiceModel, HireModel, ImprovementCardModel, ImprovementStatus, RosterRowModel, TearDownModel } from "./viewModel";
 import { describeRefusal, missesMissions, missionName, money, plural, signedMoney } from "./words";
 import type { Wage } from "../../domain/model/warband";
 
@@ -104,14 +104,15 @@ function deathWords({ fellIn, experience }: DeadFighter, context: CampaignContex
   return `${fellIn ? `Fell in battle ${fellIn.battle}${mission},` : "Died"} with ${experience} XP`;
 }
 
-function statusModel(status: FighterStatus, fighter: Fighter, state: CampaignState, context: CampaignContext): StatusModel {
+function statusModel(status: FighterStatus, fighter: Fighter, state: CampaignState, context: CampaignContext): ChoiceModel {
   const refusal = status.refusal(fighter, state, context);
+  const isOn = status.isOn(fighter, state);
   return {
     id: status.id,
     label: status.name,
-    isOn: status.isOn(fighter, state),
+    isOn,
     slot: status.slot ?? null,
-    outcome: status.outcome(fighter, state, context),
+    outcome: isOn ? `${status.name}: taken away, as if it had never been.` : status.outcome(fighter, state, context),
     enabled: refusal === null,
     reason: refusal && describeRefusal(refusal, state, context),
   };

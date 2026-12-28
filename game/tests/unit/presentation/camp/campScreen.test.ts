@@ -399,7 +399,7 @@ describe("the camp screen", () => {
 
   it("has a villager do what they do at a click on their card for whoever may, and says when they can't", async () => {
     const button = (label: string) => [...element.querySelectorAll<HTMLButtonElement>(".camp-card button")].find(({ textContent }) => textContent === label);
-    const answer = () => element.querySelector(".admin-fold-words")?.textContent;
+    const answer = () => element.querySelector(".debug-words")?.textContent;
     open({ opensOn: { kind: "villager", id: "smith" } });
     screen.render({ ...model, promptsVillagers: true }, (intent) => intents.push(intent));
     await settle();
@@ -528,7 +528,7 @@ describe("the camp screen", () => {
     const { screen: tester } = strategicViewModel(campaign, ctx, { notice: null, busy: false }, { statuses: fighterStatuses(ctx.ruleset) }) as { screen: CampScreenModel };
     const status = (id: string) => element.querySelector<HTMLButtonElement>(`.camp-card [data-focus="status ${id}"]`);
     const lit = () => [...element.querySelectorAll('.camp-card .debug-choice[aria-pressed="true"]')].map((button) => button.getAttribute("data-focus")?.replace("status ", ""));
-    const named = (label: string) => [...element.querySelectorAll<HTMLButtonElement>(".status-save button")].find(({ textContent }) => textContent === label);
+    const named = (label: string) => [...element.querySelectorAll<HTMLButtonElement>(".choices-save button")].find(({ textContent }) => textContent === label);
     const emit = (intent: Intent) => intents.push(intent);
     open({ opensOn: LEADER });
     await settle();

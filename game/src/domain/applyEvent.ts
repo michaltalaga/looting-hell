@@ -8,7 +8,7 @@ import { READY } from "./model/fighter";
 import type { HomeState } from "./model/home";
 import { withLevel, without as withoutImprovement, withWork } from "./model/home";
 import type { Stats } from "./model/stats";
-import { died, fought, joinedBy, raised, stashed } from "./model/warband";
+import { died, fought, havingDone, joinedBy, notHavingDone, raised, stashed, unstashed } from "./model/warband";
 
 /** The campaign once something has happened in it. It asks no rules and rolls no dice: the event holds what came of them. */
 export function applyEvent(state: CampaignState, event: StateEvent): CampaignState {
@@ -21,6 +21,12 @@ export function applyEvent(state: CampaignState, event: StateEvent): CampaignSta
       return withFunds(state, -event.amount, event.reason, event.subjectId);
     case "lootKept":
       return { ...state, warband: stashed(state.warband, event) };
+    case "lootLost":
+      return { ...state, warband: unstashed(state.warband, event) };
+    case "missionDone":
+      return { ...state, warband: havingDone(state.warband, event.missionId) };
+    case "missionUndone":
+      return { ...state, warband: notHavingDone(state.warband, event.missionId) };
     case "fighterHired":
       return { ...state, warband: joinedBy(state.warband, event.fighter) };
     case "fighterHealed":
