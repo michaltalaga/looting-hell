@@ -17,7 +17,7 @@ export class ChangingHell implements HellMap {
   }
 
   levelsFor(warband: Warband): readonly LevelNow[] {
-    const firstShut = this.levels.findIndex(({ barrier }) => barrier && !(barrier.lootId && keeps(warband, barrier.lootId)));
+    const firstShut = this.levels.findIndex(({ barrier }) => barrier && !keeps(warband, barrier.lootId));
     return this.levels.map((level, depth) => {
       const isOpen = firstShut < 0 || depth < firstShut;
       return { level, isOpen, districts: isOpen ? level.districts.flatMap((district) => nowIn(district, warband)) : [] };

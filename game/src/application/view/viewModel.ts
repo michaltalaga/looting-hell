@@ -176,6 +176,8 @@ export interface MissionCardModel extends MissionNameModel {
   readonly intel: BadgeModel;
   /** Who has it done, and what they pay for; null where nobody asked for it. */
   readonly client: string | null;
+  /** Which level of hell what it pays opens, as a sentence; null where it opens none. */
+  readonly opens: string | null;
 }
 
 /** A mission on offer, to be taken. */

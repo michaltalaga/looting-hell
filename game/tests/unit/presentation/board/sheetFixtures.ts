@@ -17,7 +17,7 @@ export function parchments(pictures: MissionPictures = new Map(), tools: PaintTo
 }
 
 /** Where anything is on the map of `waysOn`: all in one spot. */
-const ONE_PLACE = new Proxy({}, { get: () => ({ outline: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], name: { x: 5, y: 5, wide: 50 } }) });
+const ONE_PLACE = new Proxy({}, { get: () => ({ outline: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], name: { x: 5, y: 5, wide: 50 }, key: { x: 5, y: 5 } }) });
 
 /** The ways on from the camp, both drawn as in ordinary 3D: the missions' board, and a map of hell that has a place for whatever it is asked for. */
 export function waysOn(missions = parchments()): WaysOnViews {

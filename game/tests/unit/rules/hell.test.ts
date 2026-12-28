@@ -11,9 +11,9 @@ const raids = (...ids: readonly string[]) => ids.map((id) => mission(id));
 const TOE = "toe";
 const HELL: readonly HellLevel[] = [
   { id: "edge", name: "The edge", about: "", districts: [{ id: "ferry", name: "Ferry", about: "", raids: raids("f0", "f1", "f2") }, { id: "market", name: "Market", about: "", raids: raids("m0", "m1", "m2", "m3") }] },
-  { id: "city", name: "The city", about: "", barrier: { words: "Walls.", relic: "A toe", why: "", lootId: TOE }, districts: [{ id: "tombs", name: "Tombs", about: "", raids: raids("t0", "t1") }] },
-  { id: "river", name: "The river", about: "", barrier: { words: "Blood.", relic: "An arm", why: "" }, districts: [] },
-  { id: "ice", name: "The ice", about: "", barrier: { words: "Cold.", relic: "A toe again", why: "", lootId: TOE }, districts: [{ id: "lake", name: "Lake", about: "", raids: raids("i0") }] },
+  { id: "city", name: "The city", about: "", barrier: { words: "Walls.", why: "", lootId: TOE }, districts: [{ id: "tombs", name: "Tombs", about: "", raids: raids("t0", "t1") }] },
+  { id: "river", name: "The river", about: "", barrier: { words: "Blood.", why: "", lootId: "arm" }, districts: [] },
+  { id: "ice", name: "The ice", about: "", barrier: { words: "Cold.", why: "", lootId: TOE }, districts: [{ id: "lake", name: "Lake", about: "", raids: raids("i0") }] },
 ];
 
 const band = (more: Partial<Warband> = {}): Warband => ({ ...newCampaign().warband, ...more });

@@ -17,6 +17,24 @@
     "kept": true
   },
   {
+    "id": "arm-of-st-christopher",
+    "name": "Arm of St. Christopher",
+    "kind": "item",
+    "kept": true
+  },
+  {
+    "id": "feather-of-gabriel",
+    "name": "Feather of Gabriel",
+    "kind": "item",
+    "kept": true
+  },
+  {
+    "id": "coals-of-st-lawrence",
+    "name": "Coals of St. Lawrence",
+    "kind": "item",
+    "kept": true
+  },
+  {
     "id": "gilded-lead-cloak",
     "name": "Gilded lead cloak",
     "kind": "item",

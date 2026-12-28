@@ -8,8 +8,17 @@ export interface SpreadMap {
   lookedAt(): string | null;
 }
 
+/** A place for the picture of a relic, by the loot's id, drawn as the rest of the game is now. */
+export type RelicSlot = (className: string, lootId: string) => HTMLElement;
+
+/** How a map is spread out. */
+export interface Spreading {
+  /** What the player looks at from the first; null for the whole map. */
+  readonly lookedAt: string | null;
+  readonly relicSlot: RelicSlot;
+}
+
 /** How a band pictures hell, and picks where to go in it. A band that knows hell another way, from a city's plan or a voyage, gets a provider of its own. */
 export interface HellMapView {
-  /** `lookedAt`: what the player looks at from the first, where that isn't the whole map. */
-  spread(model: MapScreenModel, emit: Emit, lookedAt: string | null): SpreadMap;
+  spread(model: MapScreenModel, emit: Emit, spreading: Spreading): SpreadMap;
 }

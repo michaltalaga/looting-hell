@@ -15,6 +15,7 @@ import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget
 import type { CampStyles } from "./campStyles";
 import { Hiring } from "./hiring";
 import { MapOver } from "./mapOver";
+import { pictureSlot } from "./picture";
 import { PromptFold } from "./promptFold";
 import type { Room } from "./road/missionBoard";
 import { NOTHING_SEEN } from "./road/seenBand";
@@ -126,7 +127,8 @@ export class CampScreen {
   /** The map of hell, spread out over the camp. */
   renderMap(map: MapScreenModel, emit: Emit): HTMLElement {
     this.reading.leave();
-    this.show(map.camp, emit, () => this.map.spread(map, emit));
+    const { look, pictures } = this.parts.styles.settingFor(map.camp.warbandType);
+    this.show(map.camp, emit, () => this.map.spread(map, emit, (className, lootId) => pictureSlot(className, (room) => pictures.relic(look, lootId, room), () => el("span", {}))));
     return this.element;
   }
 

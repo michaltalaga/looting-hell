@@ -52,9 +52,9 @@ export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEng
   ];
 }
 
-function lootProblems({ id, kind, price, carried }: LootDefinition, known: KnownIds): string[] {
+function lootProblems({ id, kind, price, kept, carried }: LootDefinition, known: KnownIds): string[] {
   return [
-    ...(kind === "item" && !(price && price > 0) ? [`loot ${id}: an item with no price to sell at`] : []),
+    ...(kind === "item" && !kept && !(price && price > 0) ? [`loot ${id}: an item with no price to sell at`] : []),
     ...(carried && !known.props.has(carried.prop) ? [`loot ${id}: unknown prop "${carried.prop}" to be carried as`] : []),
   ];
 }

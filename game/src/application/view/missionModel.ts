@@ -30,7 +30,14 @@ export function missionCard(mission: MissionDefinition, state: CampaignState, co
     guardGroups: scouted ? mission.guards.groups.map((group) => ({ name: foeOf(context, group.foe).name, count: group.count })) : null,
     intel: intelBadge(scouted),
     client: clientTerms(mission, context),
+    opens: opensWords(mission, context),
   };
+}
+
+/** What a relic that it pays is wanted for: the level of hell it opens. */
+function opensWords({ reward }: MissionDefinition, context: CampaignContext): string | null {
+  const level = context.theme.hell?.find(({ barrier }) => barrier && reward.some(({ lootId }) => lootId === barrier.lootId));
+  return level?.barrier ? `Opens the way to ${level.name}` : null;
 }
 
 /** "25–40 gold", or a thing's name, with how many when more than one. */

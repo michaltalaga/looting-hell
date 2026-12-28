@@ -135,10 +135,12 @@
 }
 .quest-tale,
 .quest-client,
+.quest-opens,
 .quest-guards {
   text-wrap: balance;
 }
-.quest-client {
+.quest-client,
+.quest-opens {
   text-align: center;
 }
 .quest-guards {

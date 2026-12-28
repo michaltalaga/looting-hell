@@ -80,7 +80,7 @@ export const fighter = (id: string, more: Partial<SceneFighter> & { readonly lea
   return { id, recruitId: "rioter", lastingInjuries: [], figure: { ...figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), leader }, recovering: false, owed: false, level: "Level 1", advances: 0, wounds: [], ...rest };
 };
 
-export const mission = (id: string): MissionCardModel => ({ missionId: id, name: `Raid the ${id}`, description: "", reward: ["10 gold"], guards: "imps, a handful", guardGroups: null, intel: { text: "Rough word", tone: "muted" }, client: null });
+export const mission = (id: string): MissionCardModel => ({ missionId: id, name: `Raid the ${id}`, description: "", reward: ["10 gold"], guards: "imps, a handful", guardGroups: null, intel: { text: "Rough word", tone: "muted" }, client: null, opens: null });
 
 /** The last battle of a band that has fought none. */
 export const YET_TO_FIGHT: CampSceneModel["lastBattle"] = { id: null, team: [] };

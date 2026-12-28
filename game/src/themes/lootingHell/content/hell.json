@@ -672,7 +672,6 @@
     "about": "Tax clerks, smiths and heretics, and wardens enough for all of them.",
     "barrier": {
       "words": "Iron walls all round. The devils shut the gate in Dante's face too.",
-      "relic": "The Toe of Saint Servatius",
       "why": "Saint Peter gave Servatius a key to heaven. Any gate opens for his foot.",
       "lootId": "toe-of-st-servatius"
     },
@@ -1082,8 +1081,8 @@
     "about": "Tyrants boil in it up to their eyebrows.",
     "barrier": {
       "words": "A river of boiling blood, too deep to wade.",
-      "relic": "The Arm of Saint Christopher",
-      "why": "He carried travellers over a river on his shoulders."
+      "why": "He carried travellers over a river on his shoulders.",
+      "lootId": "arm-of-st-christopher"
     },
     "districts": []
   },
@@ -1093,8 +1092,8 @@
     "about": "Liars, forgers and false priests, each kind in a ditch of its own.",
     "barrier": {
       "words": "A cliff nobody can climb. Dante rode down on Geryon, the beast of fraud.",
-      "relic": "The Feather of the Archangel Gabriel",
-      "why": "Surely a parrot's. The beast of fraud honours a good fake."
+      "why": "Surely a parrot's. The beast of fraud honours a good fake.",
+      "lootId": "feather-of-gabriel"
     },
     "districts": []
   },
@@ -1104,8 +1103,8 @@
     "about": "Traitors lie frozen in it, with the Devil in the middle.",
     "barrier": {
       "words": "A well guarded by giants, and a cold that kills.",
-      "relic": "The Coals of Saint Lawrence",
-      "why": "He was roasted on them, and they never went out."
+      "why": "He was roasted on them, and they never went out.",
+      "lootId": "coals-of-st-lawrence"
     },
     "districts": []
   }

@@ -18,6 +18,8 @@ const FIRST_IS_WON = 7;
 const map = (page: Page) => page.getByTestId("map-screen");
 const district = (page: Page, name: string) => map(page).locator("[data-district]").filter({ hasText: name });
 const level = (page: Page, name: string) => map(page).locator("[data-level]").filter({ hasText: name });
+/** The slip of parchment on a level that is shut: what opens it. */
+const slip = (page: Page, relic: string) => map(page).locator(".hell-map-key").filter({ hasText: relic });
 /** The sheet beside the map, that tells of what is looked at. */
 const told = (page: Page) => map(page).locator(".hell-map-told");
 const goThere = (page: Page) => map(page).getByRole("button", { name: "Go there" });
@@ -105,21 +107,32 @@ test("a raid pays what is carried out of it, and something else goes on in its d
 test("a deeper level is shut, and says what would open it, until its relic is won in a mission", async ({ page }) => {
   await startGame(page, undefined, FIRST_IS_WON);
   await hellMap(page);
-  await level(page, "Dis").click();
-  await expect(told(page)).toContainText("The Toe of Saint Servatius would open the way");
+  // Each level that is shut bears its relic, picture and all.
+  await expect(map(page).locator(".hell-map-key")).toHaveCount(4);
+  await expect(map(page).locator(".hell-map-key img")).toHaveCount(4);
+  await slip(page, "Arm of St. Christopher").click();
+  await expect(level(page, "River of Blood")).toHaveAttribute("aria-pressed", "true");
+  await expect(told(page)).toContainText("Nobody has word of where it is");
+  await slip(page, "Toe of St. Servatius").click();
+  await expect(told(page)).toContainText("Dis, the Walled City");
+  await expect(told(page)).toContainText("Needs the");
+  await expect(told(page).locator(".hell-map-relic img")).toBeVisible();
   await expect(told(page)).toContainText("Waylay the relic procession");
   await expect(goThere(page)).toHaveCount(0);
   await expect(page).toHaveScreenshot("map-shut.png", KIT_LAYOUT);
   await page.keyboard.press("Escape");
 
   await chooseMission(page, "Waylay the relic procession");
+  await expect(page.getByTestId("muster-mission")).toContainText("Opens the way to Dis, the Walled City");
   await fightAndComeHome(page);
   await hellMap(page);
   await expect(map(page).locator("[data-district]")).toHaveCount(9);
   const dis = map(page).locator('[data-covers="level dis"]');
   await expect(dis).toHaveCount(0);
+  await expect(slip(page, "Toe of St. Servatius")).toHaveCount(0);
   // The next level down is still shut.
   await expect(map(page).locator(".hell-map-shut")).toHaveCount(3);
+  await expect(slip(page, "Arm of St. Christopher")).toContainText("Needs the");
   await page.keyboard.press("Escape");
   await page.getByTestId("camp-screen").getByRole("button", { name: "Missions", exact: true }).click();
   await expect(page.locator('[data-mission="relic-procession"]')).toHaveCount(0);

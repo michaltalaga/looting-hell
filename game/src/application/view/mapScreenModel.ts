@@ -1,9 +1,19 @@
 import type { ActionModel, CampScreenModel, MissionOfferModel } from "./viewModel";
 
+/** The relic that opens the way to a level of hell. */
+export interface KeyModel {
+  readonly lootId: string;
+  readonly name: string;
+  /** Whether the band has it already, and only a level further up still bars the way. */
+  readonly isKept: boolean;
+}
+
 /** What bars the way to a level of hell, and what would open it. */
 export interface ShutModel {
   readonly barrier: string;
-  readonly key: string;
+  readonly key: KeyModel;
+  /** Why that opens it. */
+  readonly why: string;
   /** Where that is to be had. */
   readonly where: string;
 }

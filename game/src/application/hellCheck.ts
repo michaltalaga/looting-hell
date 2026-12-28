@@ -7,6 +7,6 @@ export function hellProblems({ hell = [], missions, loot }: Theme): string[] {
   return [
     ...ids.filter((id, index) => ids.indexOf(id) < index).map((id) => `mission ${id}: there is another one of that id`),
     ...hell.flatMap(({ districts }) => districts.filter(({ raids }) => raids.length === 0).map(({ id }) => `district ${id}: nothing goes on there`)),
-    ...hell.flatMap(({ id, barrier }) => (barrier?.lootId && !loot.some((one) => one.id === barrier.lootId && one.kept) ? [`level ${id}: is opened by "${barrier.lootId}", which is no loot that a band keeps`] : [])),
+    ...hell.flatMap(({ id, barrier }) => (barrier && !loot.some((one) => one.id === barrier.lootId && one.kept) ? [`level ${id}: is opened by "${barrier.lootId}", which is no loot that a band keeps`] : [])),
   ];
 }
