@@ -1,4 +1,5 @@
 import type { PrizeKind } from "../battle/prize";
+import type { Household } from "./battlefield";
 
 /** Guards of one kind on a mission: the theme's foe they are, by id, and how many stand there. */
 export interface GuardGroup {
@@ -28,7 +29,7 @@ export type MissionObjective = ({ readonly type: "bring" } & PrizeKind) | {
   readonly name: string;
 };
 
-/** A job a warband can go on: what it pays and who stands in the way. Content, as data. */
+/** Somewhere a warband can go to fight: a special mission, which pays on success, or a raid into hell, which brings what is carried out. Content, as data. */
 export interface MissionDefinition {
   readonly id: string;
   readonly name: string;
@@ -43,6 +44,8 @@ export interface MissionDefinition {
   /** Whoever has it done, by id: they wait for what it is about, and pay for it. */
   readonly client?: string;
   readonly reward: readonly RewardLine[];
+  /** What the guards have by them to be carried out, beside what lies in houses; none: nothing. */
+  readonly hoard?: Household;
   /** The warband types offered it, by id; none listed means every warband is. */
   readonly warbands?: readonly string[];
 }

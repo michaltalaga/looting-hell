@@ -2,8 +2,8 @@ import type { AftermathRecord } from "./aftermath";
 import type { HomeState } from "./home";
 import type { Warband } from "./warband";
 
-/** Where the warband is in the loop between fights: counting the last one, at home, reading the board of missions, or choosing who goes. */
-export type Phase = "aftermath" | "camp" | "board" | "muster";
+/** Where the warband is in the loop between fights: counting the last one, at home, reading the board of missions or the map of hell, or choosing who goes. */
+export type Phase = "aftermath" | "camp" | "board" | "map" | "muster";
 
 /** What the funds were gained by or spent on. */
 export type FundsReason = "upkeep" | "wages" | "hire" | "heal" | "raise" | "salvage" | "grant" | "loot" | "prize" | "underdog";

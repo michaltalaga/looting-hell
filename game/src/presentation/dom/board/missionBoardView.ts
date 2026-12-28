@@ -55,6 +55,8 @@ export interface MissionBoardView {
   notice(mission: MissionCardModel, bill: HTMLElement): HTMLElement;
   /** What came of a mission, written on the same sheet as its notice once those who went are back from it. */
   outcome(mission: MissionNameModel | null, told: HTMLElement): HTMLElement;
+  /** The same sheet with anything else written on it, under a name of its own, such as what is known of a place on the map of hell. */
+  page(name: string, ...told: readonly (HTMLElement | null)[]): HTMLElement;
   /** The same sheets as they are seen from across the camp; null where no picture can be drawn. */
   strip(missions: readonly MissionCardModel[]): Promise<SheetStrip | null>;
 }

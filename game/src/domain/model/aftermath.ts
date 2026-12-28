@@ -61,6 +61,11 @@ export interface AftermathRecord {
   readonly fundsGained: number;
 }
 
+/** Whether the mission was done: the battle won, and what it was about too, if anything. */
+export function isMissionDone({ outcome, objectiveMet = true }: Pick<AftermathRecord, "outcome" | "objectiveMet">): boolean {
+  return outcome === "won" && objectiveMet;
+}
+
 export function updateFighterAftermath(record: AftermathRecord, fighterId: string, change: (entry: FighterAftermath) => FighterAftermath): AftermathRecord {
   return {
     ...record,

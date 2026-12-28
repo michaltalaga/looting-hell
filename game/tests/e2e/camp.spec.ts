@@ -195,13 +195,13 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   await expect(page.getByTestId("ledger")).toContainText("Hire Grietje");
   await expect(page.getByTestId("ledger-total")).toHaveText("285 gold");
 
-  await chooseMission(page, "Rob the toll-gate");
+  await chooseMission(page, "Plunder the sunken farm");
   const muster = page.getByTestId("muster-screen");
-  await expect(page.getByTestId("muster-mission")).toContainText("Rob the toll-gate");
-  await expect(page.getByTestId("muster-mission")).toContainText("100–160 gold");
+  await expect(page.getByTestId("muster-mission")).toContainText("Plunder the sunken farm");
+  await expect(page.getByTestId("muster-mission")).toContainText("150–240 gold");
   await expect(muster.getByText("Wages · 7 going")).toBeVisible();
   await expect(page.getByTestId("mission-cost")).toHaveText("101 gold");
-  await expect(page.getByTestId("mission-kept")).toHaveText("−1 to 59 gold");
+  await expect(page.getByTestId("mission-kept")).toHaveText("49 to 139 gold");
   await muster.getByRole("button", { name: "Stats and abilities" }).click();
   await expect(page.getByTestId("battle-roster")).toBeVisible();
   await expect(page.getByTestId("battle-roster").locator("tbody [data-fighter]")).toHaveCount(7);
@@ -216,7 +216,7 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   await page.getByRole("button", { name: "Quick battle" }).click();
   const afterBattle = await learnAll(page);
   await expect(afterBattle.locator("[data-fighter]")).toHaveCount(6);
-  await expect(afterBattle).toContainText("Rob the toll-gate");
+  await expect(afterBattle).toContainText("Plunder the sunken farm");
   await afterBattle.getByRole("button", { name: "Details" }).click();
   await expect(page.getByTestId("battle-details")).toContainText("Upkeep for this mission, 92 gold (wages 72 gold, buildings 20 gold)");
   await page.keyboard.press("Escape");

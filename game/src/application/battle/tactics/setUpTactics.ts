@@ -65,7 +65,7 @@ export function setUpTactics({ board, space, plan, tactics, random, intruders, g
   const wayOut = plan.wayOut(board, space, entrance);
   const [wayIn] = entrance;
   const taken = [...entrance, ...planned.flatMap(({ posts, round }) => [...posts.map(({ at }) => at), ...round]), ...(lies ? [lies] : [])];
-  const finds = wayIn ? (plunder?.finds({ board, space, wayIn, taken }, random) ?? []) : [];
+  const finds = wayIn ? (plunder?.finds({ board, space, wayIn, watches: planned, taken, lying: [] }, random) ?? []) : [];
   return {
     battle: {
       board,

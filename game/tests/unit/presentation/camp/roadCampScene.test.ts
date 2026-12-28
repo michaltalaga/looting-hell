@@ -238,6 +238,21 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(lit()).toEqual(["fighter c"]);
   });
 
+  it("leads on to hell by its gate, whose face alone lights up, where there is a hell to go to", async () => {
+    scene.show(CAMP);
+    await draw();
+    expect(scene.element.querySelector('[data-focus="hell"]')).toBeNull();
+    scene.show({ ...CAMP, leadsToHell: true });
+    await draw();
+    at('[data-focus="hell"]').dispatchEvent(new Event("pointerenter"));
+    expect(lit()).toEqual(["hell"]);
+    const face = spotOf(at('[data-covers="hell"]'));
+    expect(face.right - face.x).toBeGreaterThan(0);
+    expect(face.foot - face.y).toBeGreaterThan(0);
+    at('[data-covers="hell"]').click();
+    expect(picks).toEqual([{ kind: "hell" }]);
+  });
+
   it("lights up everything that can be picked for as long as left Alt is held, with no ring, and then what the pointer is on alone", async () => {
     scene.show({ ...CAMP, dead: [fighter("x")] });
     await draw();

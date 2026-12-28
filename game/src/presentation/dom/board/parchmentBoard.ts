@@ -1,9 +1,9 @@
 import type { BoardScreenModel, MissionCardModel, MissionNameModel, MissionOfferModel } from "../../../application/view/viewModel";
 import type { Emit } from "../elements";
 import { actionButton, el } from "../elements";
-import { withGold } from "../goldText";
 import { ways } from "../ways";
 import type { LaidBoard, MissionBoardView, MissionPictures, Point, SheetStrip } from "./missionBoardView";
+import { client, guards, prize, tale } from "./missionLines";
 import { OpenSheet } from "./openSheet";
 import type { SheetDrawing } from "./sheetDrawing";
 import { SheetFlight } from "./sheetFlight";
@@ -30,7 +30,8 @@ export class ParchmentBoard implements MissionBoardView {
     const open = new OpenSheet();
     const drawing = this.drawing();
     const places = model.missions.map((mission, index) => this.place(mission, { index, slidesLeft: index >= model.missions.length / 2 }, drawing, open, emit));
-    const sheets = el("div", { className: "quest-sheets" }, ...places.map(({ element }) => element));
+    const none = places.length === 0 && el("p", { className: "quest-none" }, model.none);
+    const sheets = el("div", { className: "quest-sheets" }, ...places.map(({ element }) => element), none);
     sheets.style.setProperty("--sheets", String(places.length));
     const element = el(
       "main",
@@ -61,14 +62,18 @@ export class ParchmentBoard implements MissionBoardView {
   }
 
   notice(mission: MissionCardModel, bill: HTMLElement): HTMLElement {
-    return this.beside(mission, prize(mission), el("p", { className: "quest-tale" }, mission.description), client(mission), guards(mission), bill);
+    return this.beside(mission, prize(mission), tale(mission.description), client(mission), guards(mission), bill);
   }
 
   outcome(mission: MissionNameModel | null, told: HTMLElement): HTMLElement {
     return this.beside(mission ?? NO_MISSION, told);
   }
 
-  /** A sheet of its own, held up beside the band. */
+  page(name: string, ...told: readonly (HTMLElement | null)[]): HTMLElement {
+    return this.beside({ missionId: "", name }, ...told);
+  }
+
+  /** A sheet of its own, held up beside what it is about. */
   private beside(mission: MissionNameModel, ...told: readonly (HTMLElement | null)[]): HTMLElement {
     const drawing = this.drawing();
     const sheet = this.sheet(mission, "quest-notice", drawing, ...told);
@@ -97,7 +102,7 @@ export class ParchmentBoard implements MissionBoardView {
     return el(
       "section",
       { className: `quest-sheet quest-details ${drawing.className}`, attrs: { "aria-label": mission.name } },
-      el("p", { className: "quest-tale" }, mission.description),
+      tale(mission.description),
       client(mission),
       guards(mission),
       !action.enabled && action.reason && el("p", { className: "quest-refusal" }, action.reason),
@@ -117,20 +122,4 @@ export class ParchmentBoard implements MissionBoardView {
       ...told,
     );
   }
-}
-
-const prize = ({ reward }: MissionCardModel): HTMLElement => el("p", { className: "quest-prize" }, ...reward.map((each) => el("span", {}, ...withGold(each))));
-
-/** Who has a mission done, and what they pay for; nothing where nobody asked for it. */
-const client = ({ client: terms }: MissionCardModel): HTMLElement | null => (terms === null ? null : el("p", { className: "quest-client" }, terms));
-
-/** Who guards a mission, as much as is known. */
-function guards(mission: MissionCardModel): HTMLElement {
-  return el(
-    "p",
-    { className: "quest-guards" },
-    `Guarded by ${mission.guards}`,
-    mission.guardGroups && el("span", { className: "quest-guard-groups" }, mission.guardGroups.map((group) => `${group.count} × ${group.name}`).join(", ")),
-    el("span", { className: "quest-intel" }, mission.intel.text),
-  );
 }

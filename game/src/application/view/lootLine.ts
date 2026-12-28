@@ -34,5 +34,5 @@ function nameOf({ lootId, by }: LootLine, loot: LootDefinition | undefined, cont
   return bare.charAt(0).toUpperCase() + bare.slice(1);
 }
 
-/** Where a thing went: sold, or, in an older save, stashed. */
-const fateOf = ({ amount, funds }: LootLine): string => `${funds > 0 ? "Sold" : "To the stash"}${amount > 1 ? `, ×${amount}` : ""}`;
+/** Where a thing went: sold, or kept. */
+const fateOf = ({ amount, funds }: LootLine): string => `${funds > 0 ? "Sold" : "Kept"}${amount > 1 ? `, ×${amount}` : ""}`;

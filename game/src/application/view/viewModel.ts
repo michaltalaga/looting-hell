@@ -2,6 +2,7 @@ import type { BattleOutcome } from "../../domain/model/aftermath";
 import type { FigureModel } from "../figures";
 import type { StatisticsModel } from "../statistics/statisticsViewModel";
 import type { Intent } from "./intent";
+import type { MapScreenModel } from "./mapScreenModel";
 
 /** Plain, display-ready data. Views draw it and send intents back; they decide nothing. */
 export type Tone = "plain" | "muted" | "gold" | "ember" | "green";
@@ -166,7 +167,7 @@ export interface MissionNameModel {
 /** A mission: what it pays and who guards it, as much as is known. */
 export interface MissionCardModel extends MissionNameModel {
   readonly description: string;
-  /** What it pays on success, roughly: "25–40 gold", a relic's name. */
+  /** What it pays on success, roughly: "25–40 gold", a relic's name; or what there is to be carried out, "about 60 gold". */
   readonly reward: readonly string[];
   /** Who guards it: a rough word from the road, or a scout's count. */
   readonly guards: string;
@@ -207,6 +208,8 @@ export interface CampScreenModel {
   readonly missions: readonly MissionCardModel[];
   /** The way to the board of missions, which are always on offer. */
   readonly toMissions: ActionModel;
+  /** The way to the map of hell; null where the theme has none. */
+  readonly toMap: ActionModel | null;
 }
 
 /** The board of missions, read in the camp: every mission on offer, and the way back. */
@@ -216,6 +219,8 @@ export interface BoardScreenModel {
   readonly camp: CampScreenModel;
   readonly heading: string;
   readonly missions: readonly MissionOfferModel[];
+  /** What is said in their place where there are none. */
+  readonly none: string;
   readonly back: ActionModel;
 }
 
@@ -409,7 +414,7 @@ export interface AftermathScreenModel {
   readonly continue: ActionModel;
 }
 
-export type ScreenModel = CampScreenModel | BoardScreenModel | MusterScreenModel | AftermathScreenModel;
+export type ScreenModel = CampScreenModel | BoardScreenModel | MapScreenModel | MusterScreenModel | AftermathScreenModel;
 
 /** Tools for testing the game, such as adding gold, offered only to a player allowed to debug. */
 export interface DebugModel {

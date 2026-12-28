@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { building, chooseMission, coffer, hires, learnAll, missions, readMission } from "../campPage.ts";
+import { building, chooseMission, coffer, hellMap, hires, learnAll, missions, readMission } from "../campPage.ts";
 import { expect, test } from "../fixtures.ts";
 import { startGame } from "../newGame.ts";
 import { noteBlows } from "../notedBlows.ts";
@@ -70,7 +70,11 @@ test("no screen's look depends on the order its styles come in", async ({ page }
   await missions(page);
   await readMission(page);
   await expectAnyOrder(page, "the missions");
-  await chooseMission(page, "Break into the counting house");
+  await page.getByRole("button", { name: "Back to camp" }).click();
+  await (await hellMap(page)).locator("[data-district]").first().click();
+  await expectAnyOrder(page, "the map of hell");
+  await page.keyboard.press("Escape");
+  await chooseMission(page, "Plunder the sunken farm");
   await expectAnyOrder(page, "the team");
   await noteBlows(page);
   await page.getByRole("button", { name: "Quick battle" }).click();

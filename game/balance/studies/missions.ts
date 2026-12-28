@@ -21,7 +21,7 @@ const SURELY = 0.9;
 
 /** How the missions on offer compare, by what was learned of each and by those of campaigns, where the player picks them. `lossOf` is what a death takes from the band. */
 export function studyMissions(context: CampaignContext, warbandId: string, practice: Practice, gone: readonly MissionTale[], lossOf: (typeId: string) => number): readonly MissionStudy[] {
-  return context.missions.missionsFor(warbandId).map(({ id, name }) => {
+  return context.missions.everyMissionFor(warbandId).map(({ id, name }) => {
     const tales = gone.filter(({ missionId }) => missionId === id);
     const each = tales.map(({ gold, team, healing }) => sum(Object.values(gold)) - healing - sum(team.filter(({ died }) => died).map(({ typeId }) => lossOf(typeId))));
     return {

@@ -5,6 +5,7 @@ import type { Wage, WarbandType } from "../domain/model/warband";
 import { roleOf } from "../domain/model/warband";
 import type { RandomSource } from "../domain/ports/randomSource";
 import type { EffectEngine } from "../domain/rules/effects";
+import type { HellMap } from "../domain/rules/hellMap";
 import type { HomeRules } from "../domain/rules/homeRules";
 import type { MissionBoard } from "../domain/rules/missionBoard";
 import type { Ruleset } from "../domain/rules/ruleset";
@@ -16,6 +17,7 @@ export interface CampaignContext {
   /** The home rules of a warband type: which buildings it may raise, and how they work for it. */
   readonly homeRulesFor: (warbandTypeId: string) => HomeRules;
   readonly missions: MissionBoard;
+  readonly hell: HellMap;
   readonly effects: EffectEngine;
   readonly random: RandomSource;
 }

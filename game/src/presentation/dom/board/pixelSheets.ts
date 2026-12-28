@@ -10,6 +10,9 @@ import type { SheetHang } from "./sheetHang";
 import { hangOf } from "./sheetHang";
 import type { PictureKind } from "./sheetPainter";
 
+/** What is painted: a picture on a sheet, or a map on a parchment of its own. */
+type Painted = PictureKind | "map";
+
 const INK = rgbOf("#1c110b");
 /** The washes a print is coloured with: reds, ochres and greens, browns for wood and leather, and greys where lines lie too close to be told apart. */
 const WASHES = ["#5e1a10", "#8f2616", "#b8452a", "#8a5a1e", "#bf8a2c", "#dcb65c", "#4b4a2a", "#72743f", "#5a3d26", "#8a6a48", "#5c5147", "#8f8371", "#c2b18d"].map(rgbOf);
@@ -20,8 +23,8 @@ const PAINTS: Readonly<Record<PictureKind, Paints>> = {
   paper: { colours: PARCHMENT },
   print: { ink: INK, colours: WASHES, onPaper: true },
 };
-/** How many points of a picture are looked at along an art pixel's side: a print's, to find the ink in it. Of a parchment the mean is enough, which it has already once made that small. */
-const LOOKED_AT: Readonly<Record<PictureKind, number>> = { paper: 1, print: 4 };
+/** How many points of a picture are looked at along an art pixel's side: a print's, to find the ink in it. Of a parchment and of a map the mean is enough, which they have already once made that small. */
+const LOOKED_AT: Readonly<Record<Painted, number>> = { paper: 1, print: 4, map: 1 };
 /** So many painted pictures are kept: more than are ever seen at once. */
 const MOST_KEPT = 48;
 
@@ -60,22 +63,26 @@ export class PixelSheets implements SheetDrawing {
   layPaper(sheet: HTMLElement, url: string): void {
     sheet.style.setProperty("--pixel", `${this.pixelSize}px`);
     sheet.dataset["pixel"] = String(this.pixelSize);
-    const paper = this.canvas(url, "paper");
+    const paper = this.canvas(url, "paper", PAINTS.paper);
     paper.classList.add("quest-paper");
     sheet.prepend(paper);
   }
 
   print(url: string): HTMLElement {
-    return this.canvas(url, "print");
+    return this.canvas(url, "print", PAINTS.print);
+  }
+
+  map(url: string, colours: readonly string[]): HTMLElement {
+    return this.canvas(url, "map", { colours: colours.map(rgbOf) });
   }
 
   strip(missions: readonly MissionCardModel[], pictures: MissionPictures): Promise<SheetStrip | null> {
     const style = inFonts(FROM_AFAR, { name: "--pixel-quill-21", prize: "--pixel-quill-16" });
-    return paintedStrip(missions, pictures, this, { ...style, finish: (picture, kind, { wide, high }) => this.pixelArt(picture, kind, wide, high) }, this.tools);
+    return paintedStrip(missions, pictures, this, { ...style, finish: (picture, kind, { wide, high }) => this.pixelArt(picture, kind, PAINTS[kind], wide, high) }, this.tools);
   }
 
   /** A canvas that shows a picture as pixel art, in as many pixels as the page gives it room for. */
-  private canvas(url: string, kind: PictureKind): HTMLCanvasElement {
+  private canvas(url: string, kind: Painted, paints: Paints): HTMLCanvasElement {
     const canvas = this.tools.makeCanvas(1, 1);
     canvas.setAttribute("aria-hidden", "true");
     const draw = (image: HTMLImageElement) => {
@@ -83,9 +90,9 @@ export class PixelSheets implements SheetDrawing {
       if (room.wide < 1 || room.high < 1 || (room.wide === canvas.width && room.high === canvas.height)) return;
       Object.assign(canvas, { width: room.wide, height: room.high });
       const context = canvas.getContext("2d");
-      const scale = kind === "paper" ? null : Math.min(room.wide / image.naturalWidth, room.high / image.naturalHeight);
+      const scale = kind !== "print" ? null : Math.min(room.wide / image.naturalWidth, room.high / image.naturalHeight);
       const size = scale === null ? room : { wide: Math.max(1, Math.round(image.naturalWidth * scale)), high: Math.max(1, Math.round(image.naturalHeight * scale)) };
-      context?.drawImage(this.paintedOnce(url, image, kind, size.wide, size.high), Math.round((room.wide - size.wide) / 2), Math.round((room.high - size.high) / 2));
+      context?.drawImage(this.paintedOnce(url, image, kind, paints, size.wide, size.high), Math.round((room.wide - size.wide) / 2), Math.round((room.high - size.high) / 2));
     };
     this.tools.loadImage(url).then((image) => {
       // As high as the print is, where the sheet leaves that open: a canvas that isn't drawn yet would be square.
@@ -96,16 +103,16 @@ export class PixelSheets implements SheetDrawing {
   }
 
   /** The same as `pixelArt`, painted only the first time it is asked for. */
-  private paintedOnce(url: string, picture: CanvasImageSource, kind: PictureKind, wide: number, high: number): HTMLCanvasElement {
+  private paintedOnce(url: string, picture: CanvasImageSource, kind: Painted, paints: Paints, wide: number, high: number): HTMLCanvasElement {
     const key = [url, kind, wide, high].join(" ");
-    const art = this.painted.get(key) ?? this.pixelArt(picture, kind, wide, high);
+    const art = this.painted.get(key) ?? this.pixelArt(picture, kind, paints, wide, high);
     if (this.painted.size >= MOST_KEPT) this.painted.clear();
     this.painted.set(key, art);
     return art;
   }
 
   /** A picture as pixel art so many pixels wide and high. */
-  private pixelArt(picture: CanvasImageSource, kind: PictureKind, wide: number, high: number): HTMLCanvasElement {
+  private pixelArt(picture: CanvasImageSource, kind: Painted, paints: Paints, wide: number, high: number): HTMLCanvasElement {
     const { makeCanvas } = this.tools;
     const across = LOOKED_AT[kind];
     const large = makeCanvas(wide * across, high * across);
@@ -115,7 +122,7 @@ export class PixelSheets implements SheetDrawing {
     from.imageSmoothingQuality = "high";
     from.drawImage(picture, 0, 0, large.width, large.height);
     const seen = from.getImageData(0, 0, large.width, large.height);
-    const { pixels } = pixelled({ width: large.width, height: large.height, pixels: seen.data }, across, PAINTS[kind]);
+    const { pixels } = pixelled({ width: large.width, height: large.height, pixels: seen.data }, across, paints);
     const made = to.createImageData(wide, high);
     made.data.set(pixels);
     to.putImageData(made, 0, 0);

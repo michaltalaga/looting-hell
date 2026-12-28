@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { boardModel } from "../../../src/application/view/boardModel";
 import { campModel } from "../../../src/application/view/campModel";
+import { mapModel } from "../../../src/application/view/mapModel";
 import { musterModel } from "../../../src/application/view/musterModel";
 import type { ActionModel } from "../../../src/application/view/viewModel";
 import type { Command } from "../../../src/application/commands/command";
@@ -30,8 +31,8 @@ function expectToAgree(action: ActionModel, state: CampaignState): void {
 
 describe("a button that gives a command", () => {
   it.each(Object.entries(CAMPS))("is open in camp just when the command goes ahead: %s", (_, state) => {
-    const { hires, improvements, roster, toMissions } = campModel(state, ctx);
-    const actions = [toMissions, ...hires.map(({ fighter }) => fighter.action), ...roster.map(({ action }) => action), ...improvements.flatMap(({ action, tearDown }) => [action, tearDown?.action ?? null])];
+    const { hires, improvements, roster, toMissions, toMap } = campModel(state, ctx);
+    const actions = [toMissions, toMap, ...hires.map(({ fighter }) => fighter.action), ...roster.map(({ action }) => action), ...improvements.flatMap(({ action, tearDown }) => [action, tearDown?.action ?? null])];
     const buttons = actions.filter((action) => action !== null);
     expect(buttons.length).toBeGreaterThan(hires.length);
     for (const button of buttons) expectToAgree(button, state);
@@ -42,8 +43,16 @@ describe("a button that gives a command", () => {
     expect(campModel({ ...state, phase: "board" }, ctx)).toEqual(campModel(state, ctx));
   });
 
-  it("takes a mission only while somebody can go", () => {
-    for (const state of [camp, allWounded]) for (const { action } of boardModel(state, ctx).missions) expectToAgree(action, state);
+  it("offers in the camp seen behind the map of hell what the camp itself offers, and a way back to it", () => {
+    const map = mapModel({ ...CAMPS["rich"]!, phase: "map" }, ctx);
+    expect(map.camp).toEqual(campModel(CAMPS["rich"]!, ctx));
+    expectToAgree(map.back, { ...CAMPS["rich"]!, phase: "map" });
+  });
+
+  it("takes a mission, and goes anywhere in hell, only while somebody can go", () => {
+    const wentTo = (state: CampaignState) => mapModel(state, ctx).levels.flatMap(({ districts }) => districts.map(({ raid }) => raid));
+    expect(wentTo(camp).length).toBeGreaterThan(0);
+    for (const state of [camp, allWounded]) for (const { action } of [...boardModel(state, ctx).missions, ...wentTo(state)]) expectToAgree(action, state);
     const { intent } = boardModel(camp, ctx).missions[0]!.action;
     expect(refusalOf(attempt(allWounded, intent as Command, ctx)).code).toBe("nobodyFit");
   });

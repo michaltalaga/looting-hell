@@ -1,7 +1,9 @@
+import type { WaysOnViews } from "../../../../src/presentation/camp/campScreen";
 import type { MissionPictures } from "../../../../src/presentation/dom/board/missionBoardView";
 import { ParchmentBoard } from "../../../../src/presentation/dom/board/parchmentBoard";
 import type { PaintTools } from "../../../../src/presentation/dom/board/sheetDrawing";
 import { SmoothSheets } from "../../../../src/presentation/dom/board/sheetDrawing";
+import { PaintedMap } from "../../../../src/presentation/dom/map/paintedMap";
 
 /** Tools with which nothing can be painted, for tests that paint nothing. */
 const NONE: PaintTools = {
@@ -14,6 +16,14 @@ export function parchments(pictures: MissionPictures = new Map(), tools: PaintTo
   return new ParchmentBoard(pictures, () => new SmoothSheets(tools));
 }
 
+/** Where anything is on the map of `waysOn`: all in one spot. */
+const ONE_PLACE = new Proxy({}, { get: () => ({ outline: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], name: { x: 5, y: 5, wide: 50 } }) });
+
+/** The ways on from the camp, both drawn as in ordinary 3D: the missions' board, and a map of hell that has a place for whatever it is asked for. */
+export function waysOn(missions = parchments()): WaysOnViews {
+  return { missions, map: new PaintedMap({ url: "hell.webp", wide: 100, high: 50, colours: [], levels: ONE_PLACE, districts: ONE_PLACE }, () => new SmoothSheets(NONE), missions) };
+}
+
 /** How wide a letter is on the stand-in canvas, in pixels. */
 const LETTER = 10;
 
@@ -21,21 +31,25 @@ export interface RecordingContext {
   readonly context: CanvasRenderingContext2D;
   readonly drawn: readonly unknown[];
   readonly written: readonly { readonly words: string; readonly x: number; readonly y: number }[];
+  /** What was painted point by point. */
+  readonly painted: readonly ImageData[];
 }
 
 /** A canvas's context that writes down what is drawn and written with it; whatever is read back from it is `points` of one colour. */
 export function recordingContext(point: readonly [number, number, number, number] = [120, 40, 20, 255]): RecordingContext {
   const drawn: unknown[] = [];
   const written: { words: string; x: number; y: number }[] = [];
+  const painted: ImageData[] = [];
   const known: Readonly<Record<string, unknown>> = {
     drawImage: (image: unknown) => drawn.push(image),
     fillText: (words: string, x: number, y: number) => written.push({ words, x, y }),
     measureText: (words: string) => ({ width: words.length * LETTER }),
     getImageData: (_x: number, _y: number, wide: number, high: number) => ({ data: Uint8ClampedArray.from({ length: wide * high * 4 }, (_, index) => point[index % 4] ?? 0) }),
+    putImageData: (picture: ImageData) => painted.push(picture),
     createImageData: (wide: number, high: number) => ({ data: new Uint8ClampedArray(wide * high * 4) }),
   };
   const context = new Proxy({}, { get: (_, name) => known[String(name)] ?? (() => undefined), set: () => true }) as unknown as CanvasRenderingContext2D;
-  return { context, drawn, written };
+  return { context, drawn, written, painted };
 }
 
 /** Tools that write down which pictures were asked for and how large canvases were made. */

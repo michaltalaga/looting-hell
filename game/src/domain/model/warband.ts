@@ -60,8 +60,11 @@ export interface Warband {
   readonly fighters: readonly Fighter[];
   /** Those of the band who died, in that order, as they were then; a band saved before its dead were remembered has none. */
   readonly dead?: readonly DeadFighter[];
+  /** What it keeps for good, such as relics. */
   readonly stash: readonly StashedItem[];
   readonly battlesPlayed: number;
+  /** The missions it did all that was asked on, by id, raids into hell among them; a band saved before that was remembered has none. */
+  readonly missionsDone?: readonly string[];
   /** Next number used to make a unique fighter id. */
   readonly nextSerial: number;
 }
@@ -90,15 +93,29 @@ export function raised(warband: Warband, fighterId: string): Warband {
 }
 
 /** The band after one more battle, in which these of its dead fell. */
-export function fought(warband: Warband, missionId: string | null, fallen: readonly string[]): Warband {
+export function fought(warband: Warband, { missionId = null, fallen, isDone }: { readonly missionId?: string | null; readonly fallen: readonly string[]; readonly isDone: boolean }): Warband {
   const battle = warband.battlesPlayed + 1;
   const dead = warband.dead?.map((fighter) => (fallen.includes(fighter.id) ? { ...fighter, fellIn: { battle, missionId } } : fighter));
-  return { ...warband, battlesPlayed: battle, ...(dead ? { dead } : {}) };
+  const { missionsDone = [] } = warband;
+  const isNews = isDone && missionId !== null && !missionsDone.includes(missionId);
+  return { ...warband, battlesPlayed: battle, ...(dead ? { dead } : {}), ...(isNews ? { missionsDone: [...missionsDone, missionId] } : {}) };
 }
 
 /** The band with a new fighter in it; the next one gets the next number. */
 export function joinedBy(warband: Warband, fighter: Fighter): Warband {
   return { ...warband, fighters: [...warband.fighters, fighter], nextSerial: warband.nextSerial + 1 };
+}
+
+/** Whether the band keeps one of these. */
+export function keeps({ stash }: Pick<Warband, "stash">, lootId: string): boolean {
+  return stash.some((item) => item.lootId === lootId && item.amount > 0);
+}
+
+/** The band with so many more of something that it keeps. */
+export function stashed(warband: Warband, { lootId, amount }: StashedItem): Warband {
+  const had = warband.stash.find((item) => item.lootId === lootId);
+  if (!had) return { ...warband, stash: [...warband.stash, { lootId, amount }] };
+  return { ...warband, stash: warband.stash.map((item) => (item === had ? { lootId, amount: had.amount + amount } : item)) };
 }
 
 /** The type of fighter that leads a warband of this type; none for a band without leaders. */

@@ -44,6 +44,7 @@ export function campModel(campaign: CampaignState, context: CampaignContext, { s
     improvements: rules.improvements().map((improvement) => improvementCard(improvement, improvementTools, state, context)),
     missions: missionsOffered(context, state).map((mission) => missionCard(mission, state, context)),
     toMissions: commandAction("Missions", { type: "goTo", phase: "board" }, state, context),
+    toMap: context.theme.hell ? commandAction(skin.phaseNames.map, { type: "goTo", phase: "map" }, state, context) : null,
   };
 }
 

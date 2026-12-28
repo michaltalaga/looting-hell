@@ -22,7 +22,7 @@ const LOOT: readonly LootDefinition[] = [
 const HOUSEHOLD: Household = { count: { min: 3, max: 5 }, goods: [{ loot: "cup", weight: 3 }, { loot: "coin", weight: 1, amount: { min: 40, max: 90 } }] };
 const TRIES = Array.from({ length: 30 }, (_, seed) => seed + 1);
 
-const findsIn = (household: Household | undefined, seed: number, taken: readonly Point[] = []) => new PlunderedHouses([{ ...HOUSE, ...(household ? { household } : {}) }], LOOT).finds({ board, space, wayIn: IN, taken }, new SeededRandom(seed));
+const findsIn = (household: Household | undefined, seed: number, taken: readonly Point[] = []) => new PlunderedHouses([{ ...HOUSE, ...(household ? { household } : {}) }], LOOT).finds({ board, space, wayIn: IN, watches: [], taken, lying: [] }, new SeededRandom(seed));
 
 describe("what there is to be taken in houses", () => {
   it("lies on their floors, as much as whoever lives there has, each thing on a hex of its own and in nobody's way", () => {

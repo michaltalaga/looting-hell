@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { everybodyReady, skipOpening } from "../../e2e/battlePage.ts";
-import { chooseMission, setOut } from "../../e2e/campPage.ts";
+import { chooseRaid, setOut } from "../../e2e/campPage.ts";
 import type { PerfScenario } from "../scenario.ts";
 
 /** How long the board and every model may take to show, drawn on the CPU. */
@@ -18,7 +18,7 @@ const missionIn = (name: string, look: string): PerfScenario => ({
     await page.getByRole("button", { name: "Lead Mad Meg's mob" }).click();
     await page.getByTestId("camp-screen").waitFor();
     await page.goto(`${page.url()}&look=${look}&seed=${SEED}`);
-    await chooseMission(page);
+    await chooseRaid(page);
     // What the band before the gate took to load and draw is none of the battle's cost.
     await page.evaluate(() => window.frameProbe?.forgetLoading());
     await setOut(page).click();

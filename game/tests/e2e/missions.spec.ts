@@ -18,34 +18,64 @@ const left = (page: Page) => page.getByTestId("mission-kept");
 /** Whether the page itself stays where it is, so that nothing laid over it, such as the top menu, can be scrolled away. */
 const standsStill = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.documentElement.scrollHeight <= window.innerHeight);
 
+/** Has the game that is open saved as one whose band has done these missions, and opens it again. */
+async function hasDone(page: Page, missionsDone: readonly string[]): Promise<void> {
+  const isSaved = await page.evaluate(async (done) => {
+    const game = `/api/games/${new URLSearchParams(window.location.search).get("game")}`;
+    const { state } = (await (await fetch(game)).json()) as { state: { campaign: { warband: object } } };
+    const campaign = { ...state.campaign, phase: "camp", warband: { ...state.campaign.warband, missionsDone: done } };
+    return (await fetch(game, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ summary: {}, state: { ...state, campaign }, steps: [] }) })).ok;
+  }, missionsDone);
+  expect(isSaved).toBe(true);
+  await page.reload();
+  await expect(page.getByTestId("camp-screen")).toBeVisible();
+}
+
 test.beforeEach(async ({ page }) => {
   await startGame(page);
 });
 
 test("each mission is a parchment on the board with its name, picture and prize alone; a click tells the rest, such as its guards, whom a watchtower counts", async ({ page }) => {
-  const toll = (await missions(page)).locator('[data-mission="toll-gate"]');
-  await expect(page.locator("[data-mission]")).toHaveCount(5);
+  const farm = (await missions(page)).locator('[data-mission="sunken-farm"]');
+  // Few, and special: what the band goes looting for lies behind the gate of Hell.
+  await expect(page.locator("[data-mission]")).toHaveCount(3);
   const pictures = page.locator("[data-mission] .quest-picture");
   for (const picture of await pictures.all()) expect(await picture.evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth))).toBeGreaterThan(0);
-  await expect(pictures).toHaveCount(5);
-  await expect(toll).toContainText("100–160 gold");
-  await expect(toll.locator(".quest-prize .gold-icon")).toBeVisible();
-  await expect(toll).not.toContainText("Toll-imps");
+  await expect(pictures).toHaveCount(3);
+  await expect(farm).toContainText("150–240 gold");
+  await expect(farm.locator(".quest-prize .gold-icon")).toBeVisible();
+  await expect(farm).not.toContainText("the squatters");
   await expect(page).toHaveScreenshot("missions.png", KIT_LAYOUT);
-  const known = await readMission(page, "Rob the toll-gate");
-  await expect(known).toContainText("Imps take a toll of souls");
+  const known = await readMission(page, "Plunder the sunken farm");
+  await expect(known).toContainText("Imps live there now");
   // Nobody anonymous has it done (Michal, 2026-12-28).
-  await expect(known.locator(".quest-client")).toContainText("Lambrecht Vos");
-  await expect(known).toContainText("Toll-imps, a handful");
+  await expect(known.locator(".quest-client")).toContainText("Grete Huber");
+  await expect(known).toContainText("the squatters, a band");
   await expect(known).toContainText("Rough word");
   await expect(page).toHaveScreenshot("mission-known.png", KIT_LAYOUT);
 
   await page.getByRole("button", { name: "Back to camp" }).click();
   await (await building(page, "bell-of-alarms")).getByRole("button", { name: /Build/ }).click();
   await expect(funds(page)).toHaveText("300");
-  await readMission(page, "Rob the toll-gate");
+  await readMission(page, "Plunder the sunken farm");
   await expect(known).toContainText("Scouted");
-  await expect(known).toContainText("3 × Imp");
+  await expect(known).toContainText("4 × Imp");
+});
+
+test("what a client asked for is gone from the board once it is done, and a board with nothing left on it says so and leads back", async ({ page }) => {
+  const board = await missions(page);
+  await expect(board.locator(".quest-none")).toHaveCount(0);
+  await hasDone(page, ["sunken-farm", "burning-chapel"]);
+  await expect((await missions(page)).locator("[data-mission]")).toHaveCount(1);
+  await expect(board.locator('[data-mission="relic-procession"]')).toBeVisible();
+
+  await hasDone(page, ["sunken-farm", "burning-chapel", "relic-procession"]);
+  await expect((await missions(page)).locator("[data-mission]")).toHaveCount(0);
+  await expect(board.locator(".quest-none")).toBeInViewport(WHOLE);
+  await expect(page).toHaveScreenshot("missions-none.png", KIT_LAYOUT);
+  await board.getByRole("button", { name: "Back to camp" }).click();
+  await expect(page.getByTestId("camp-screen")).toBeVisible();
+  await expect(board).toHaveCount(0);
 });
 
 test("a parchment stays where it is nailed, lit up, under the mouse", async ({ page }) => {
@@ -66,19 +96,19 @@ test("a click anywhere on a parchment tells what is known, of one mission at a t
   await click("relic-procession");
   await expect(known).toContainText("saint's toe");
   // Slid out over the one beside it, it leaves the rest to be clicked.
-  await click("toll-gate");
+  await click("sunken-farm");
   await expect(known).toHaveCount(1);
-  await expect(known).toContainText("toll of souls");
+  await expect(known).toContainText("Imps live there now");
   await page.keyboard.press("Escape");
   await expect(known).toHaveCount(0);
-  await click("toll-gate");
+  await click("sunken-farm");
   await board.click({ position: { x: 5, y: 300 } });
   await expect(known).toHaveCount(0);
   await expect(board).toBeVisible();
 
-  await click("toll-gate");
+  await click("sunken-farm");
   await known.getByRole("button", { name: "Take it" }).click();
-  await expect(page.getByTestId("muster-mission")).toContainText("Rob the toll-gate");
+  await expect(page.getByTestId("muster-mission")).toContainText("Plunder the sunken farm");
   await page.getByRole("button", { name: "Back to camp" }).click();
   await missions(page);
   await takeMission(page, "Silence the cantor");
@@ -100,12 +130,12 @@ test("in pixel art the parchments are pixel art too, in the same pixels, and so 
   await expect(page).toHaveScreenshot("missions-in-pixels.png", KIT_LAYOUT);
   // High enough for the sheet beside the band to show its print.
   await page.setViewportSize({ width: 1280, height: 900 });
-  await takeMission(page, "Rob the toll-gate");
+  await takeMission(page, "Plunder the sunken farm");
   await expectInPixels(".quest-notice", 2);
 });
 
 test("the parchment beside the band stays as large as it is, whatever sums the bill on it comes to", async ({ page }) => {
-  await takeMission(page, "Rob the toll-gate");
+  await takeMission(page, "Plunder the sunken farm");
   const heights = () => page.locator(".muster-side, .quest-bill > *").evaluateAll((parts) => parts.map((part) => part.getBoundingClientRect().height));
   for (const look of ["3d", `pixel-${PIXEL}`, "drawn"]) {
     await chooseLook(page, look);
@@ -120,20 +150,20 @@ test("the parchment beside the band stays as large as it is, whatever sums the b
 });
 
 test("clicking who goes grows the bill, and nobody goes until picked", async ({ page }) => {
-  await takeMission(page, "Rob the toll-gate");
+  await takeMission(page, "Plunder the sunken farm");
   const quick = page.getByRole("button", { name: "Quick battle" });
   await expect(quick).toBeDisabled();
   await expect(quick).toHaveAttribute("title", "Choose at least one fighter.");
   await expect(setOut(page)).toBeDisabled();
   await expect(cost(page)).toHaveText("30 gold");
-  await expect(left(page)).toHaveText("70 to 130 gold");
+  await expect(left(page)).toHaveText("120 to 210 gold");
 
   const hag = lineUp(page).filter({ hasText: "Old Trui" });
   await expect(hag).toContainText("+12 gold");
   await hag.click();
   await expect(hag).toHaveAttribute("aria-pressed", "true");
   await expect(cost(page)).toHaveText("42 gold");
-  await expect(left(page)).toHaveText("58 to 118 gold");
+  await expect(left(page)).toHaveText("108 to 198 gold");
   await expect(quick).toBeEnabled();
   await lineUp(page).filter({ hasText: "Fat Mayken" }).click();
   await expect(cost(page)).toHaveText("54 gold");
@@ -145,7 +175,7 @@ test("clicking who goes grows the bill, and nobody goes until picked", async ({ 
 });
 
 test("the wounded stay behind, and the rest of the last team is picked again", async ({ page }) => {
-  await takeMission(page, "Break into the counting house");
+  await takeMission(page, "Plunder the sunken farm");
   for (const fighter of await lineUp(page).all()) await fighter.click();
   await page.getByRole("button", { name: "Quick battle" }).click();
   await learnAll(page);

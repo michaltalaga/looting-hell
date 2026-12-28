@@ -45,6 +45,7 @@ export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit,
     case "hire":
       return hiring.render(model, setting, emit);
     case "missions":
+    case "hell":
       return null;
   }
 }

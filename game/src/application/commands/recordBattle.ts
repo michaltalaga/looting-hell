@@ -32,7 +32,7 @@ export const recordBattle: CommandHandler<Extract<Command, { type: "recordBattle
 };
 
 /** The aftermath before any step has run: who fought, who took them out, and the result. */
-function firstAftermath(report: BattleReport, warband: Warband): AftermathRecord {
+export function firstAftermath(report: BattleReport, warband: Warband): AftermathRecord {
   const opponent = report.participants.find((participant) => participant.warbandId !== warband.id);
   return {
     reportId: report.id,

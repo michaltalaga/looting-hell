@@ -21,7 +21,7 @@ const speed = (page: Page, name: "Normal" | "Faster") => afterBattle(page).getBy
 
 test.beforeEach(async ({ page }) => {
   await startGame(page);
-  await chooseMission(page, "Rob the toll-gate");
+  await chooseMission(page, "Plunder the sunken farm");
   await page.getByRole("button", { name: "Quick battle" }).click();
 });
 
@@ -35,7 +35,7 @@ test("everybody who fought is shown after the battle, each fallen fighter's fate
   await expect(total(page)).toBeHidden();
   // Whoever wanted it done waits there too, and says nothing yet of paying.
   const client = screen.getByTestId("client");
-  await expect(client).toHaveAccessibleName(/Lambrecht Vos/);
+  await expect(client).toHaveAccessibleName(/Grete Huber/);
   const waiting = await client.innerText();
   await expect(page).toHaveScreenshot("after-battle.png", KIT_LAYOUT);
 

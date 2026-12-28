@@ -11,7 +11,7 @@ import { quickWorld, worldFoughtBy } from "./quickWorld.ts";
 
 const [band] = context().theme.warbandTypes;
 if (!band) throw new Error("There is no warband");
-const missions = context().missions.missionsFor(band.id).map(({ id }) => id);
+const missions = context().missions.everyMissionFor(band.id).map(({ id }) => id);
 
 /** A player who takes all fighters for alike and every mission for one that three win every other time. */
 const PRACTICE: Practice = { strength: {}, guards: Object.fromEntries(missions.map((id) => [id, 3])), steepness: 4, falls: { even: -1, steepness: 1 }, takes: Object.fromEntries(missions.map((id) => [id, { won: 250, lost: 0 }])), fallCost: 0.3 };
@@ -41,8 +41,8 @@ describe("a campaign played by the simulator", () => {
     expect(await play(quickWorld, { seed: 4 })).not.toEqual(tale);
   });
 
-  it("goes on for its time where every battle is won, the band growing and building with the gold", async () => {
-    const { missions: gone, isStuck } = await play(decided(true, false), { missions: 20 });
+  it("goes on for its time where every battle is won, the band growing and building with the gold it has", async () => {
+    const { missions: gone, isStuck } = await play(decided(true, false), { missions: 20, changes: [readChange(`${band.id}.startingFunds=3000`)] });
     expect([isStuck, gone.length]).toEqual([false, 20]);
     expect(gone.every(({ isWon, team }) => isWon && team.every(({ fell }) => !fell))).toBe(true);
     expect(gone.at(-1)?.home.fighters).toBeGreaterThan(gone[0]?.home.fighters ?? Infinity);

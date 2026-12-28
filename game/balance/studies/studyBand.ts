@@ -68,4 +68,4 @@ export async function studyBand(crew: Crew, worldWith: WorldWith, order: StudyOr
   };
 }
 
-const missionIdsOf = (context: CampaignContext, warbandId: string) => context.missions.missionsFor(warbandId).map(({ id }) => id);
+const missionIdsOf = (context: CampaignContext, warbandId: string) => context.missions.everyMissionFor(warbandId).map(({ id }) => id);

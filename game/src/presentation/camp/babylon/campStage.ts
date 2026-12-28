@@ -166,6 +166,8 @@ export class CampStage implements Curtained {
         return this.sites.outlineOf(target.id);
       case "missions":
         return this.furnishings.board === null ? [] : this.models.outlineOf(this.furnishings.board);
+      case "hell":
+        return this.furnishings.face;
       case "fighter":
       case "villager":
         return this.band.roomOf(target.id);

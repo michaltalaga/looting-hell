@@ -97,9 +97,35 @@ export const lineUp = (page: Page) => musterView(page).locator("button[data-figh
 /** What sends the team off, into the battle on the board. */
 export const setOut = (page: Page) => page.getByRole("button", { name: "Through the gate" });
 
+/** Opens the map of hell in the camp, unless it is open already: by the gate of Hell, or by the button a browser that draws no 3D has instead. */
+export async function hellMap(page: Page) {
+  const map = page.getByTestId("map-screen");
+  if (!(await map.isVisible())) await page.getByTestId("camp-screen").getByRole("button", { name: /^(The gate of Hell|Into Hell)$/ }).click();
+  await expect(map).toBeVisible();
+  return map;
+}
+
+/** Goes looting in a district of hell, to pick who goes. Before a band's first mission the ferry's landing has three imps to rob, and nothing is easier. */
+export async function takeRaid(page: Page, district = "Ferry Landing") {
+  const map = await hellMap(page);
+  await map.locator("[data-district]").filter({ hasText: district }).click();
+  await map.getByRole("button", { name: "Go there" }).click();
+  await expect(musterView(page)).toHaveAttribute("data-state", "ready", DRAWN);
+}
+
 /** Takes a mission off the board and sends everyone fit on it. */
 export async function chooseMission(page: Page, name?: string) {
   await takeMission(page, name);
+  await sendEverybody(page);
+}
+
+/** Goes looting in a district of hell with everyone fit. */
+export async function chooseRaid(page: Page, district?: string) {
+  await takeRaid(page, district);
+  await sendEverybody(page);
+}
+
+async function sendEverybody(page: Page) {
   // All at once: a click by the mouse waits for the button to hold still for some frames, seconds of them where the band is drawn in 3D.
   await lineUp(page).evaluateAll((fighters: HTMLElement[]) => fighters.filter((fighter) => fighter.getAttribute("aria-pressed") === "false").forEach((fighter) => fighter.click()));
   await expect(setOut(page)).toBeEnabled();
