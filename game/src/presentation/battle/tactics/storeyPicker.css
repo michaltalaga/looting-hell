@@ -1,4 +1,4 @@
-/* The storeys of the houses and their roofs, at the right, over the button in the corner and the frame rate, the shown one lit. Small, as the wheel turns to them. */
+/* The storeys of the houses and their roofs, at the right, over the button in the corner and the frame rate, the shown one lit. Small, as Ctrl and the wheel turn to them. */
 .storey-picker {
   position: absolute;
   right: calc(var(--ways-aside) + var(--details-room, 0px));

@@ -115,9 +115,9 @@ const LETTING_GO: Readonly<Record<string, () => void>> = {
   },
 };
 
-/** A push of the wheel, in the pixels it reports. */
-const [UP, DOWN] = [-100, 100];
-const wheel = (deltaY: number, ctrlKey = false) => canvas().dispatchEvent(new WheelEvent("wheel", { deltaY, ctrlKey, bubbles: true, cancelable: true }));
+/** A push of the wheel toward the player, and one away from them, in the pixels it reports: with Ctrl held a floor up, and down. */
+const [UP, DOWN] = [100, -100];
+const wheel = (deltaY: number, ctrlKey = true) => canvas().dispatchEvent(new WheelEvent("wheel", { deltaY, ctrlKey, bubbles: true, cancelable: true }));
 
 /** A spot on the canvas, in pixels. */
 interface CanvasSpot {
@@ -1094,24 +1094,20 @@ describe("the hex battle's screen", () => {
       expect(shownFloor()).toBe("Roofs");
     });
 
-    it("turns to another by the wheel, a floor at each push, and says how to go nearer where there is none further", async () => {
+    it("turns to another by the wheel with Ctrl held, a floor at each push, and the wheel alone only goes nearer", async () => {
       await untilReady();
       chipOf(putOn([0])[0]!).click();
       expect(shownFloor()).toBe("Ground");
-      const asBefore = text("hint");
       const zoomed = vi.spyOn(screen.stage, "zoom");
-      for (const [way, floor] of [[UP, "Upper floor"], [UP, "Roofs"], [DOWN, "Upper floor"], [DOWN, "Ground"], [DOWN, "Cellar"]] as const) {
+      for (const [way, floor] of [[UP, "Upper floor"], [UP, "Roofs"], [UP, "Roofs"], [DOWN, "Upper floor"], [DOWN, "Ground"], [DOWN, "Cellar"], [DOWN, "Cellar"]] as const) {
         wheel(way);
+        screen.frame(0.016);
         expect(shownFloor()).toBe(floor);
-        expect(text("hint")).toBe(asBefore);
       }
-      wheel(DOWN);
-      expect(shownFloor()).toBe("Cellar");
-      expect(text("hint")).toContain("Ctrl");
       expect(zoomed).not.toHaveBeenCalled();
-      wheel(DOWN, true);
+      wheel(UP, false);
+      screen.frame(0.016);
       expect(shownFloor()).toBe("Cellar");
-      expect(text("hint")).toBe(asBefore);
       expect(zoomed).toHaveBeenCalled();
     });
 
@@ -1152,17 +1148,6 @@ describe("the hex battle's screen", () => {
       expect(picked()).toContain(high.id);
       expect(picked()).not.toContain(low.id);
     });
-  });
-
-  it("tells how to go nearer where no house has floors for the wheel to turn to, until the player does something else", () => {
-    close();
-    open({ encounter: foughtOn("woods") });
-    screen.frame(0.016);
-    const asBefore = text("hint");
-    wheel(UP);
-    expect(text("hint")).toContain("Ctrl");
-    chipOf(own()[0]!).click();
-    expect(text("hint")).toBe(asBefore);
   });
 
   it("offers no floors to turn to where no house has any, and leaves Page Up to the page", () => {
