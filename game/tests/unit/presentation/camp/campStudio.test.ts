@@ -73,6 +73,14 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(PIXEL)], ["squ
     expect(sizes).toHaveLength(1);
   });
 
+  it("takes a picture of a weapon the same way, as wide and high as its place, and none of what has no model", async () => {
+    const studio = new CampStudio(makeCanvas, read, studioArt);
+    expect(await studio.weapon(LOOK, "ladle", null)).toBe(await studio.relic(LOOK, "toe", null));
+    expect(sizes[0]).toEqual(sizes[1]);
+    expect(await studio.weapon(LOOK, "bare hands", null)).toBeNull();
+    expect(sizes).toHaveLength(2);
+  });
+
   it("takes none where nothing can be drawn", async () => {
     const failing: StudioCanvasFactory = () => {
       throw new Error("no WebGL");

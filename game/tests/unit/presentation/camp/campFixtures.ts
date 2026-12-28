@@ -53,6 +53,7 @@ export const LOOK: CampLook = {
   anvilWork: { hot: ["/hot-blade.glb", "/hot-shoe.glb"], cold: ["/cold-blade.glb"] },
   markers: { cross: "/marker-cross.glb", stake: "/marker-stake.glb", board: "/marker-board.glb", stone: "/marker-stone.glb", tomb: "/marker-tomb.glb" },
   lootModel: (lootId) => (lootId === "gold" ? null : `/${lootId}.glb`),
+  weaponModel: (equipmentId) => (equipmentId === "bare hands" ? null : `/${equipmentId}.glb`),
   sceneryModel: (model) => `/${model}.glb`,
   buildingModel: (id, level) => (id === "shrine" ? null : `/${id}-${level}.glb`),
   lifeAt: (id) => LIVES[id] ?? {},
@@ -103,6 +104,7 @@ export const CAMP: CampSceneModel = quietCamp({
 export const PICTURES: CampPictures = {
   fighter: (_look, likeness, wounded) => Promise.resolve(whoIsIn(likeness) === "ghost" ? null : `${whoIsIn(likeness)}${wounded ? "-hurt" : ""}.png`),
   relic: (look, lootId) => Promise.resolve(look.lootModel(lootId) && `${lootId}.png`),
+  weapon: (look, equipmentId) => Promise.resolve(look.weaponModel(equipmentId) && `${equipmentId}.png`),
 };
 
 const notDrawnHere = () => Promise.reject(new Error("not drawn here"));
@@ -112,6 +114,7 @@ export const style = (id: string, pictures = PICTURES, camp: (styleId: string) =
 export const PIXEL_PICTURES: CampPictures = {
   fighter: (...asked) => PICTURES.fighter(...asked).then((picture) => picture && `pixels/${picture}`),
   relic: (...asked) => PICTURES.relic(...asked).then((picture) => picture && `pixels/${picture}`),
+  weapon: (...asked) => PICTURES.weapon(...asked).then((picture) => picture && `pixels/${picture}`),
 };
 /** A choice between 3D, had at first, and pixel art, which nobody remembers. */
 export const twoLooks = () => new ChoiceOption({ read: () => null, write: () => undefined }, "look", [{ id: "3d" }, { id: "pixel" }]);

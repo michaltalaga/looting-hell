@@ -338,7 +338,7 @@ describe("the camp screen", () => {
       recruit("hag")?.click();
       expect(intents).toEqual([]);
       const { facts } = model.hires.find(({ id }) => id === "hag")!.fighter;
-      for (const told of [...facts!.stats.map(({ label, text }) => `${text}${label}`), ...facts!.gear, ...facts!.abilities.map(({ rule }) => rule)]) expect(card()?.textContent).toContain(told);
+      for (const told of [...facts!.stats.map(({ label, text }) => `${text}${label}`), ...facts!.weapons.flatMap(({ name, stats }) => [name, ...stats.map(({ label, text }) => `${text}${label}`)]), ...facts!.gear, ...facts!.abilities.map(({ rule }) => rule)]) expect(card()?.textContent).toContain(told);
       expect(sceneNow().shown.at(-1)?.selected, "the place to hire at stays picked").toEqual(HIRE);
       named("Hire")?.click();
       expect(intents).toEqual([{ type: "hire", recruitId: "hag" }]);

@@ -61,6 +61,7 @@ describe("games screen in the DOM", () => {
             return Promise.resolve(null);
           },
           relic: () => Promise.resolve(null),
+          weapon: () => Promise.resolve(null),
         },
       }),
     });

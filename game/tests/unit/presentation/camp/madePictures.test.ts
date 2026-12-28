@@ -3,8 +3,8 @@ import { MadePictures } from "../../../../src/presentation/camp/madePictures";
 import { LOOK, WOMAN } from "./campFixtures";
 
 const room = { isWanted: () => true, laidOut: () => Promise.resolve({ width: 100, height: 100 }) };
-const live = { fighter: vi.fn(() => Promise.resolve("live fighter")), relic: vi.fn(() => Promise.resolve("live relic")) };
-const pictures = new MadePictures(new Map([["/figure", "whole.webp"], ["/figure-wounded", "wounded.webp"], ["/toe", "toe.webp"]]), live);
+const live = { fighter: vi.fn(() => Promise.resolve("live fighter")), relic: vi.fn(() => Promise.resolve("live relic")), weapon: vi.fn(() => Promise.resolve("live weapon")) };
+const pictures = new MadePictures(new Map([["/figure", "whole.webp"], ["/figure-wounded", "wounded.webp"], ["/toe", "toe.webp"], ["/ladle", "ladle.webp"]]), live);
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -33,9 +33,10 @@ describe("the camp's pictures made ahead", () => {
     expect(live.fighter).toHaveBeenCalledWith(LOOK, { recruitId: "ghost" }, false, room);
   });
 
-  it("shows a relic the same way: as it was made, or taken live", async () => {
-    expect(await pictures.relic(LOOK, "toe", room)).toBe("toe.webp");
+  it("shows a relic and a weapon the same way: as it was made, or taken live", async () => {
+    expect([await pictures.relic(LOOK, "toe", room), await pictures.weapon(LOOK, "ladle", room)]).toEqual(["toe.webp", "ladle.webp"]);
     expect(live.relic).not.toHaveBeenCalled();
-    expect(await pictures.relic(LOOK, "page", room)).toBe("live relic");
+    expect(live.weapon).not.toHaveBeenCalled();
+    expect([await pictures.relic(LOOK, "page", room), await pictures.weapon(LOOK, "pan", room)]).toEqual(["live relic", "live weapon"]);
   });
 });

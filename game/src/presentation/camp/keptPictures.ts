@@ -1,13 +1,14 @@
 import type { PictureStore } from "../../domain/ports/pictureStore";
 import type { FighterFigure } from "../battle/fighterFigure";
 import type { CampPictures, PictureRoom, PictureSize } from "./campScene";
-import { fighterPictureName, relicPictureName } from "./pictureNames";
+import { fighterPictureName, relicPictureName, weaponPictureName } from "./pictureNames";
 import type { CampLook, Likeness } from "./road/campLook";
 
 /** Takes a picture of a model whenever it is told to; `room` is the place it is made for, where it is made for one. */
 export interface PictureTaker {
   fighter(look: CampLook, fighter: Likeness, wounded: boolean, room: PictureSize | null): Promise<string | null>;
   relic(look: CampLook, lootId: string, room: PictureSize | null): Promise<string | null>;
+  weapon(look: CampLook, equipmentId: string, room: PictureSize | null): Promise<string | null>;
   /** Puts away what it takes them with, as no more are wanted for now. */
   rest(): void;
 }
@@ -59,6 +60,11 @@ export class KeptPictures implements CampPictures {
   relic(look: CampLook, lootId: string, room: PictureRoom): Promise<string | null> {
     const name = relicPictureName(look, lootId);
     return name === null ? Promise.resolve(null) : this.fitted({ name, takenOf: look.lootModel(lootId) }, room, (taker, size) => taker.relic(look, lootId, size));
+  }
+
+  weapon(look: CampLook, equipmentId: string, room: PictureRoom): Promise<string | null> {
+    const name = weaponPictureName(look, equipmentId);
+    return name === null ? Promise.resolve(null) : this.fitted({ name, takenOf: ["weapon", look.weaponModel(equipmentId)] }, room, (taker, size) => taker.weapon(look, equipmentId, size));
   }
 
   private async fitted(subject: Subject, room: PictureRoom, take: (taker: PictureTaker, size: PictureSize | null) => Promise<string | null>): Promise<string | null> {

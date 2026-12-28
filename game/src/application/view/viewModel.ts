@@ -79,8 +79,10 @@ export interface AbilityModel {
 
 /** What a fighter brings into a battle. */
 export interface FighterFactsModel {
-  readonly stats: readonly StatModel[];
+  readonly weapons: readonly WeaponModel[];
+  /** What else they carry or wear, by name. */
   readonly gear: readonly string[];
+  readonly stats: readonly StatModel[];
   readonly abilities: readonly AbilityModel[];
 }
 
@@ -220,6 +222,13 @@ export interface StatModel {
   readonly label: string;
   readonly text: string;
   readonly boosted: boolean;
+}
+
+/** A weapon somebody carries, and what it does. */
+export interface WeaponModel {
+  readonly equipmentId: string;
+  readonly name: string;
+  readonly stats: readonly StatModel[];
 }
 
 /** A fighter in the line-up a team is picked from. */

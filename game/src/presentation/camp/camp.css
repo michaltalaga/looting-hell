@@ -405,6 +405,9 @@
 .camp:has(.recruit:nth-child(11)) {
   --more-columns: 3;
 }
+.camp:has(.with-facts) {
+  --wider: var(--fighter-card-wider);
+}
 .camp-card-slot {
   /* Room over the card, as an admin's tools stand on its upper edge. */
   --over: 14px;
@@ -426,26 +429,6 @@
 .card-admin .admin-tool {
   min-height: 24px;
   font-size: 0.85rem;
-}
-.fighter-card-figure {
-  position: relative;
-  display: grid;
-  place-items: end center;
-  align-self: stretch;
-  /* In a low window the figure gives way to the words under it, so the card needs no scroll. */
-  height: clamp(80px, 100cqh - var(--told, 410px), 300px);
-  background: radial-gradient(ellipse 50% 55% at 50% 100%, rgb(150 52 20 / 0.45), transparent);
-}
-/* What somebody brings into a battle takes room, up to three abilities of it. */
-.fighter-card.with-facts {
-  --told: 480px;
-}
-/* So does what is told of somebody wounded, with the way to heal them. */
-.fighter-card.with-facts:has(> .tags):has(> .card-foot) {
-  --told: 548px;
-}
-.fighter-facts {
-  display: contents;
 }
 /* What can be done with a building, one under another across its card. */
 .building-card .card-foot {
@@ -489,10 +472,6 @@
 }
 .camp-card .card-top {
   padding-right: 28px;
-}
-/* One of the dead is shown standing, as they were in good health, without the colours of the living. */
-.fighter-card.is-dead .fighter-card-figure {
-  filter: grayscale(1) brightness(0.75);
 }
 :is(.fighter-card, .building-card) .card-top {
   flex-direction: column;
@@ -559,11 +538,5 @@
   }
   .plain-buildings {
     gap: 8px;
-  }
-  .fighter-card-figure {
-    height: 200px;
-  }
-  .with-facts .fighter-card-figure {
-    height: 150px;
   }
 }

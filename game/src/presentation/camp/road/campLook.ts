@@ -58,6 +58,8 @@ export interface CampLook {
   readonly markers: Readonly<Record<Marker, string>>;
   /** What a piece of loot looks like, or null for coin, and for what has no model. */
   lootModel(lootId: string): string | null;
+  /** What a weapon looks like in the hands of whoever holds it, or null for one nobody is made with. */
+  weaponModel(equipmentId: string): string | null;
   /** Where a piece of scenery's model is. */
   readonly sceneryModel: (model: string) => string;
   /** A building's model at a level, or null where none was made. */

@@ -61,6 +61,7 @@
 /* What is left for everybody: over the row of buttons, and what of them casts a shadow, and beside an open card. */
 .after-battle {
   --foot-room: calc(var(--ways-room) + 6px);
+  --wider: var(--fighter-card-wider);
 }
 .after-battle-room {
   position: absolute;
@@ -69,7 +70,7 @@
 }
 @container (min-width: 900px) {
   .after-battle:has(.camp-card-slot) :is(.after-battle-room, .in-pictures) {
-    right: 396px;
+    right: calc(396px + var(--wider));
   }
 }
 /* What came of the mission is written on its parchment. */

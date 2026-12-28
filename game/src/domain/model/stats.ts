@@ -9,6 +9,8 @@ export interface StatDefinition {
   readonly label: string;
   readonly min: number;
   readonly max: number;
+  /** What a player seldom decides by: a card leaves it out. */
+  readonly aside?: boolean;
 }
 
 /** How much of a change a stat has room for inside its limits. */

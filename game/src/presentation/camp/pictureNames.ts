@@ -12,3 +12,9 @@ export function relicPictureName(look: CampLook, lootId: string): string | null 
   const model = look.lootModel(lootId);
   return model && modelName(model);
 }
+
+/** The name of a weapon's picture, or null for one with no model. */
+export function weaponPictureName(look: CampLook, equipmentId: string): string | null {
+  const model = look.weaponModel(equipmentId);
+  return model && modelName(model);
+}

@@ -23,6 +23,7 @@ const ctx = context();
 const camp = newCampaign(ctx);
 const matriarch = fighterNamed(camp, "Mother Geertruy");
 const costOf = (recruitId: string) => MAD_MEGS_MOB.recruits.find((recruit) => recruit.id === recruitId)!.cost;
+const namesOf = (things: readonly { readonly name: string }[] | undefined) => things?.map(({ name }) => name);
 const hireOf = (model: CampScreenModel, id: string) => model.hires.find((hire) => hire.id === id)!;
 const card = (model: CampScreenModel, id: string) => {
   const found = model.improvements.find((c) => c.improvementId === id);
@@ -116,7 +117,8 @@ describe("camp screen", () => {
     expect(fighter).toMatchObject({ recruitId: "ringer", level: "Level 1", wounds: [], recovering: false, dead: false, badge: null, statuses: [], action: { intent: { type: "hire", recruitId: "ringer" }, enabled: true } });
     expect(fighter.wage).toMatch(/^Paid \d+ gold in camp, \d+ on a mission$/);
     expect(fighter.facts?.stats.map(({ text }) => text)).toEqual(ctx.ruleset.stats.map(({ id }) => String(ringer.stats[id])));
-    expect(fighter.facts?.gear).toEqual(["Handbell"]);
+    expect(namesOf(fighter.facts?.weapons)).toEqual(["Handbell"]);
+    expect(fighter.facts?.gear).toEqual([]);
     expect(fighter.facts?.abilities.map(({ name }) => name), "their own, and what their bell can do").toEqual(["Mob rush", "Ring the bell"]);
     const hired = run(camp, { type: "hire", recruitId: "ringer" }, ctx).warband.fighters.at(-1)!;
     expect(campModel({ ...camp, warband: { ...camp.warband, fighters: [hired] } }, ctx).roster[0], "paid what the card said").toMatchObject({ level: fighter.level, wage: fighter.wage });
@@ -126,7 +128,17 @@ describe("camp screen", () => {
     const equipped = withLevels(camp, { "cauldron-forge": 3 });
     const rows = campModel(equipped, ctx).roster;
     expect(rows.map(({ facts }) => facts?.stats.map(({ text }) => Number(text)))).toEqual(equipped.warband.fighters.map(({ stats }) => ctx.ruleset.stats.map(({ id }) => stats[id])));
-    expect(rows.find(({ name }) => name === "Old Trui")?.facts?.gear).toEqual(["Ladle"]);
+    expect(namesOf(rows.find(({ name }) => name === "Old Trui")?.facts?.weapons)).toEqual(["Ladle"]);
+  });
+
+  it("tells of each weapon what it does, but for what is seldom decided by, and of other gear only what it is", () => {
+    const { weapons, gear } = campModel(camp, ctx).roster[0]!.facts!;
+    expect(namesOf(weapons)).toEqual(["Frying pan", "Cleaver"]);
+    expect(gear).toEqual(["Breastplate"]);
+    const cleaver = LOOTING_HELL.equipment.find(({ id }) => id === "cleaver")!.weapon!;
+    const told = ctx.ruleset.weaponStats.filter(({ aside }) => !aside);
+    expect(told.length).toBeLessThan(ctx.ruleset.weaponStats.length);
+    expect(weapons[1]).toEqual({ equipmentId: "cleaver", name: "Cleaver", stats: told.map(({ id, label }) => ({ label, text: String(cleaver[id]), boosted: false })) });
   });
 
   it("says who went to the last battle, and which that was, once the band is home from it", () => {
@@ -331,7 +343,7 @@ describe("a fighter's card during a battle", () => {
   it("is their card in camp with the numbers and gear they fight with, what the home adds among them, and nothing to do", () => {
     const { facts: _, ...inCamp } = campModel(forged, ctx).roster.find(({ name }) => name === "Old Trui")!;
     expect(inBattle("Old Trui")).toMatchObject({ ...inCamp, action: null });
-    expect(inBattle("Old Trui")?.facts?.gear).toEqual(["Ladle", "Cleaver"]);
+    expect(namesOf(inBattle("Old Trui")?.facts?.weapons)).toEqual(["Ladle", "Cleaver"]);
     expect(inBattle("Fat Mayken")?.facts?.stats.filter(({ boosted }) => boosted)).toEqual([{ label: "Toughness", text: "5", boosted: true }]);
   });
 

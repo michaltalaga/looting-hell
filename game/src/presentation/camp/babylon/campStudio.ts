@@ -13,6 +13,7 @@ import { POSES } from "../road/poses";
 import { CampBand } from "./campBand";
 import { LooseThing } from "./looseThing";
 import type { Sitting, StudioArt, StudioDrawing } from "./studioArt";
+import { laidAcross } from "./laidAcross";
 import { until } from "./until";
 
 /** Which way of taking pictures this is. Raise it whenever the same models would come out looking different, so that those made ahead (`tools/campPictures/`) are made again. */
@@ -30,8 +31,18 @@ const FLOOR = 0.12;
 const SITTER = "sitter";
 /** The way a fighter is turned to the camera, in degrees. */
 const TURNED = -26;
-/** How a relic's picture is taken: how many points wide and high it usually is, how the relic is turned and how far down the camera looks, in radians, from how far, in metres, and how much of the picture is left free round it. */
-const RELIC_SHOT = { points: 192, turned: -0.5, down: 0.6, away: 6, margin: 1.06 } as const;
+/** How a picture of a thing alone is taken: how many points wide and high it usually is, how far down the camera looks, in radians, from how far, in metres, and how much of the picture is left free round it. */
+interface ThingShot {
+  readonly points: number;
+  readonly down: number;
+  readonly away: number;
+  readonly margin: number;
+}
+const RELIC_SHOT: ThingShot = { points: 192, down: 0.6, away: 6, margin: 1.06 };
+/** How a relic is turned to the camera, in radians. */
+const RELIC_TURNED = -0.5;
+/** A weapon is seen flat, as it would hang on a wall. */
+const WEAPON_SHOT: ThingShot = { points: 192, down: 0, away: 6, margin: 1.06 };
 
 /** How a portrait is taken: how many points wide and high it is, how far down the camera looks, in radians, from how far, in metres, how much of it a head takes up from top to bottom, hat and all, how much is left free over that, and how far to the side the camera looks past the head, as shares of it: the body, turned as it is, stands out on that side. */
 const PORTRAIT = { points: 128, down: 0.05, away: 6, head: 0.8, over: 0.05, aside: 0.07 } as const;
@@ -45,10 +56,10 @@ interface Stage {
   readonly drawing: StudioDrawing;
   readonly library: ModelLibrary;
   readonly band: CampBand;
-  readonly relics: Map<string, LooseThing>;
+  readonly things: Map<string, LooseThing>;
 }
 
-/** Takes pictures of the band's figures and of its relics against nothing at all, on a stage nobody sees, in the style of its art. The stage stays until the studio rests, as setting it up and making its shaders takes longer than a picture. */
+/** Takes pictures of the band's figures, its weapons and its relics against nothing at all, on a stage nobody sees, in the style of its art. The stage stays until the studio rests, as setting it up and making its shaders takes longer than a picture. */
 export class CampStudio implements PictureTaker, PortraitTaker {
   private readonly makeCanvas: StudioCanvasFactory;
   private readonly readModel: ReadModel;
@@ -91,28 +102,35 @@ export class CampStudio implements PictureTaker, PortraitTaker {
   }
 
   async relic(look: CampLook, lootId: string, room: PictureSize | null): Promise<string | null> {
-    const model = look.lootModel(lootId);
-    if (model === null) return null;
-    const { points, turned, down, away, margin } = RELIC_SHOT;
-    return this.take({ width: points, height: points }, room, async ({ drawing, library, relics }, size) => {
-      const relic = relics.get(model) ?? new LooseThing(await library.get(model), (mesh) => drawing.fighters.held(mesh));
-      relics.set(model, relic);
-      const lies = Quaternion.RotationYawPitchRoll(turned, 0, 0);
-      relic.begin();
-      relic.add(Vector3.Zero(), lies);
-      relic.finish();
-      const { middle, across, high } = extentSeen(relic.cornersOf(Vector3.Zero(), lies), down);
-      const metres = Math.max(high, (across * size.height) / size.width) * margin;
-      const eye = middle.add(new Vector3(0, away * Math.sin(down), -away * Math.cos(down)));
-      drawing.look({ eye, yaw: 0, pitch: down, ahead: away }, 2 * Math.atan(metres / 2 / away));
-      return { poses: [], meshes: relic.meshes };
-    });
+    return this.alone(look.lootModel(lootId), room, RELIC_SHOT, () => Quaternion.RotationYawPitchRoll(RELIC_TURNED, 0, 0));
+  }
+
+  async weapon(look: CampLook, equipmentId: string, room: PictureSize | null): Promise<string | null> {
+    return this.alone(look.weaponModel(equipmentId), room, WEAPON_SHOT, laidAcross);
   }
 
   rest(): void {
     const { stage } = this;
     this.stage = null;
     if (stage) retireEngine(stage.canvas.engine, () => stage.scene.dispose());
+  }
+
+  /** Takes a picture of one thing as large as fits, turned as `turnedTo` has it for its corners as they are in its model; null without a model. */
+  private async alone(model: string | null, room: PictureSize | null, { points, down, away, margin }: ThingShot, turnedTo: (corners: readonly Vector3[]) => Quaternion): Promise<string | null> {
+    if (model === null) return null;
+    return this.take({ width: points, height: points }, room, async ({ drawing, library, things }, size) => {
+      const thing = things.get(model) ?? new LooseThing(await library.get(model), (mesh) => drawing.fighters.held(mesh));
+      things.set(model, thing);
+      const lies = turnedTo(thing.cornersOf(Vector3.Zero(), Quaternion.Identity()));
+      thing.begin();
+      thing.add(Vector3.Zero(), lies);
+      thing.finish();
+      const { middle, across, high } = extentSeen(thing.cornersOf(Vector3.Zero(), lies), down);
+      const metres = Math.max(high, (across * size.height) / size.width) * margin;
+      const eye = middle.add(new Vector3(0, away * Math.sin(down), -away * Math.cos(down)));
+      drawing.look({ eye, yaw: 0, pitch: down, ahead: away }, 2 * Math.atan(metres / 2 / away));
+      return { poses: [], meshes: thing.meshes };
+    });
   }
 
   /** Takes one picture, once the one before is taken; `seat` puts on the stage what is in it and turns the camera to it. */
@@ -133,17 +151,17 @@ export class CampStudio implements PictureTaker, PortraitTaker {
     const canvas = this.makeCanvas(width, height);
     const scene = new Scene(canvas.engine);
     const [drawing, library] = [this.art.on(scene), new ModelLibrary(scene, this.readModel)];
-    return { canvas, scene, drawing, library, band: new CampBand(scene, library, drawing, null, true), relics: new Map() };
+    return { canvas, scene, drawing, library, band: new CampBand(scene, library, drawing, null, true), things: new Map() };
   }
 }
 
 /** Sends off whoever and whatever was in the last picture. */
-function clear({ band, relics }: Stage): void {
+function clear({ band, things }: Stage): void {
   band.show([]);
   band.update(0);
-  for (const relic of relics.values()) {
-    relic.begin();
-    relic.finish();
+  for (const thing of things.values()) {
+    thing.begin();
+    thing.finish();
   }
 }
 

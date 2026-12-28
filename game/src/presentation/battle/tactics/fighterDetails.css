@@ -1,7 +1,7 @@
 /* The camp's card of a fighter over the board: this lies over all of it but the foot, where the button in the corner stays, as what the card measures its room by, and lets everything beside the card through. */
 .tactics-details {
   --hud-room: 74px;
-  --wider: 0px;
+  --wider: var(--fighter-card-wider);
   position: absolute;
   inset: 0 0 var(--ways-room);
   container-type: size;
@@ -16,7 +16,7 @@
   --details-room: 0px;
 }
 .tactics[data-details] {
-  --details-room: 404px;
+  --details-room: calc(404px + var(--fighter-card-wider));
 }
 .tactics .battle-hint-slot {
   left: calc((100% - var(--details-room)) / 2);

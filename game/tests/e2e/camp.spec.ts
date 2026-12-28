@@ -92,6 +92,7 @@ test("whoever is to be hired is seen first: a click on them opens their card, an
   for (const told of ["Toughness", "Ladle", "Evil eye", "on a mission"]) await expect(hag).toContainText(told);
   await expect(hag).toHaveScreenshot("recruit-card.png", KIT_CARD_LAYOUT);
   await hag.getByRole("button", { name: "Back" }).click();
+  await page.mouse.move(0, 0);
   await expect(await hires(page)).toHaveScreenshot("hires.png", KIT_CARD_LAYOUT);
   await expect(funds(page)).toHaveText("500");
   await expect(band(page)).toHaveCount(6);

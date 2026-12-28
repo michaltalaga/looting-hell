@@ -161,7 +161,10 @@ test("the details of a fighter open over the board, as on their card in camp, an
   const details = page.getByRole("button", { name: "Details" });
   await details.click();
   // The leader comes first, as nobody is picked alone.
-  await expect(card("Mother Geertruy")).toContainText("Frying pan, Cleaver, Breastplate");
+  const weapons = card("Mother Geertruy").getByRole("list", { name: "Weapons" });
+  await expect(weapons.getByRole("listitem")).toHaveText([/^Frying pan.*Damage/, /^Cleaver.*Damage/]);
+  await expect(weapons.locator("img")).toHaveCount(2, DRAWN);
+  await expect(card("Mother Geertruy")).toContainText("Breastplate");
   await expect(card("Mother Geertruy")).toContainText("Wounds");
   await expect(card("Mother Geertruy")).toContainText("Battle cry");
   await expect(card("Mother Geertruy").locator(".fighter-card-figure img")).toBeVisible(DRAWN);
