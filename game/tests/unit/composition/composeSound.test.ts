@@ -77,12 +77,32 @@ describe("a page's sound", () => {
 });
 
 describe("a battle", () => {
+  const composed = () => {
+    const ctx = context();
+    return composeTactics({ roster: previewMuster(ctx, mustered(ctx)).roster, view: { show: () => undefined }, random: new SeededRandom(1), finish: () => undefined });
+  };
+
+  it("is silent while it is made ready out of sight, and heard as it opens unless it was left before", async () => {
+    const screen = { connect: () => undefined } as unknown as TacticsScreen;
+    for (const isLeft of [false, true]) {
+      const player = new RecordingPlayer();
+      let open = () => {};
+      const silence = hearBattle(screen, composed(), player, new Promise((resolve) => (open = resolve)));
+      expect(player.places).toEqual([]);
+      if (isLeft) silence();
+      open();
+      await settle();
+      expect(player.places.length > 0).toBe(!isLeft);
+      silence();
+      if (!isLeft) expect(player.places.at(-1)).toBeNull();
+    }
+  });
+
   it("is heard from the moment the band comes in, until it is left", () => {
     const player = new RecordingPlayer();
     let scene: TacticsScene | null = null;
     const screen = { connect: (shown: TacticsScene) => void (scene = shown) } as unknown as TacticsScreen;
-    const ctx = context();
-    const tactics = composeTactics({ roster: previewMuster(ctx, mustered(ctx)).roster, view: { show: () => undefined }, random: new SeededRandom(1), finish: () => undefined });
+    const tactics = composed();
     const silence = hearBattle(screen, tactics, player);
     tactics.battle.start();
     meet(tactics.battle);

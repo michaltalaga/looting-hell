@@ -30,14 +30,16 @@ export interface BattleScreenParts {
   readonly announce: SplashListener;
   /** The options in its bar. */
   readonly options: OfferedOptions;
+  /** When the battle opens; until then it is made ready out of sight. At once, unless said. */
+  readonly opens?: Promise<void> | undefined;
 }
 
 /** The screen a battle is fought on, shown in this element with its titles and its options, whoever fights and whatever for. */
-export function battleScreen(host: HTMLElement, { look, warbandTypeId, place, announce, options }: BattleScreenParts): { readonly screen: TacticsScreen; readonly dispose: () => void } {
+export function battleScreen(host: HTMLElement, { look, warbandTypeId, place, announce, options, opens }: BattleScreenParts): { readonly screen: TacticsScreen; readonly dispose: () => void } {
   dressBattle(host, warbandTypeId);
   const screen = new TacticsScreen(host, babylonCanvases(webglEngine), look);
   const splash = { ...browserSplash(window), announce };
-  screen.openWith({ place, ...splash });
+  screen.openWith({ place, ...splash }, opens);
   screen.endWith(splash);
   const tray = new OptionsTray(options);
   screen.offerOptions(tray.element);

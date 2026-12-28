@@ -160,11 +160,11 @@ export class StagePlay {
     this.powder.clear();
   }
 
-  /** Goes on making ready whoever is needed, once a frame, in a hurry until the stage is ready: the board comes first, as what is expected would hold up its models. */
+  /** Goes on making ready whoever is needed, once a frame, in a hurry while somebody waits to see the stage: the board comes first, as what is expected would hold up its models. */
   makeReady(stageIsReady: boolean): void {
     const { boardIsComing } = this;
     this.loaded = !boardIsComing && !this.parts.crowd.loading;
-    this.parts.crowd.makeReady(boardIsComing ? [] : this.expected, !(this.loaded && stageIsReady));
+    this.parts.crowd.makeReady(boardIsComing ? [] : this.expected, !this.lastFrame?.isUnseen && !(this.loaded && stageIsReady));
   }
 
   /** The stage has just drawn its picture. */

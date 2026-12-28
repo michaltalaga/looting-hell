@@ -166,9 +166,14 @@ describe("strategic controller", () => {
     expect(session.state.phase).toBe("aftermath");
   });
 
-  it("opens the battle on the hex board only once those who go have been seen setting out, and takes nothing else meanwhile", async () => {
+  it("has the battle on the hex board made ready while those who go are seen setting out, to open only then, and takes nothing else meanwhile", async () => {
     let state = () => newCampaign(context());
-    const board = vi.fn((roster: BattleReadyRoster) => reportingBattle(state).fight(roster));
+    let isOpen = false;
+    const board = vi.fn(async (roster: BattleReadyRoster, _encounter?: BattleEncounter, opens?: Promise<void>) => {
+      await opens;
+      isOpen = true;
+      return reportingBattle(state).fight(roster);
+    });
     const { session, controller, view } = controllerFor({ fight: vi.fn() }, { fight: board });
     state = () => session.state;
     let arrive = () => {};
@@ -177,11 +182,37 @@ describe("strategic controller", () => {
     const pending = controller.handle({ type: "fightOnBoard" });
     await controller.handle({ type: "fightOnBoard" });
     expect(setsOut).toHaveBeenCalledTimes(1);
-    expect(board).not.toHaveBeenCalled();
+    expect(board).toHaveBeenCalledTimes(1);
+    expect(isOpen).toBe(false);
     expect(view.last.busy).toBe(false);
     arrive();
     await pending;
+    expect(isOpen).toBe(true);
     expect(board).toHaveBeenCalledTimes(1);
+    expect(session.state.phase).toBe("aftermath");
+  });
+
+  it("tells that a battle can't be fought only once those who go have been seen setting out", async () => {
+    const { session, controller, view } = controllerFor({ fight: vi.fn() }, { fight: () => Promise.reject(new Error("no board")) });
+    let arrive = () => {};
+    vi.spyOn(view, "setOut").mockImplementation(() => new Promise((resolve) => (arrive = resolve)));
+    await setOut({ controller, session });
+    const pending = controller.handle({ type: "fightOnBoard" });
+    await Promise.resolve();
+    expect(view.last.notice).toBeNull();
+    arrive();
+    await pending;
+    expect(view.last.notice).not.toBeNull();
+    expect(view.last.busy).toBe(false);
+  });
+
+  it("opens the battle even where those who go can't be shown setting out", async () => {
+    let state = () => newCampaign(context());
+    const { session, controller, view } = controllerFor({ fight: vi.fn() }, { fight: (roster, _encounter, opens) => (opens as Promise<void>).then(() => reportingBattle(state).fight(roster)) });
+    state = () => session.state;
+    vi.spyOn(view, "setOut").mockRejectedValue(new Error("no picture"));
+    await setOut({ controller, session });
+    await controller.handle({ type: "fightOnBoard" });
     expect(session.state.phase).toBe("aftermath");
   });
 

@@ -15,6 +15,8 @@ export type Picked = { readonly fighterId: string } | { readonly doorId: string 
 /** What the stage draws each frame. */
 export interface StageFrame {
   readonly field: FieldPicture;
+  /** Whether nobody sees the picture yet, as something else is shown: it is then made ready a little at a time beside that. */
+  readonly isUnseen?: boolean;
   /** Whether to see into every house, not only into those with somebody inside: their tops are off. */
   readonly looksInside?: boolean;
   /** Which storey of the houses is shown, and so what is in view; the ground unless said otherwise. */

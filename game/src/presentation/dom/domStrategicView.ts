@@ -89,7 +89,10 @@ export class DomStrategicView implements StrategicView {
 
   async setOut(): Promise<void> {
     const screen = this.model?.screen;
+    // Nobody goes back to the camp from here, and the battle that is made ready meanwhile needs the room it takes.
+    this.camp.dispose();
     await this.muster.setOut();
+    // By now the battle has asked for what it needs itself.
     if (screen?.kind === "muster") this.styles.chosen.ahead(movesOnceOver(this.styles.settingFor(screen.warbandType).look, screen.choices.filter(({ checked }) => checked)));
   }
 

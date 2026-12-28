@@ -746,6 +746,62 @@ describe("the hex battle's screen", () => {
     expect(own().some(({ route }) => route.length > 0)).toBe(true);
   });
 
+  describe("made ready while something else is shown", () => {
+    const element = () => root.querySelector(".tactics") as HTMLElement;
+    const script = { place: "", random: new SeededRandom(1), frames: { next: () => {} }, still: false };
+    const isAllThere = () => screen.stage.isReady && !screen.stage.isExpecting;
+    const tab = () => document.body.dispatchEvent(new KeyboardEvent("keydown", { code: "Tab", key: "Tab", bubbles: true }));
+    let arrive = () => {};
+    const untilItIsAllThere = () =>
+      expect.poll(() => {
+        screen.frame(0.1);
+        return isAllThere();
+      }).toBe(true);
+
+    beforeEach(() => screen.openWith(script, new Promise((resolve) => (arrive = resolve))));
+
+    it("stays out of sight with nothing going on and no key heard, until it opens", async () => {
+      const clock = () => tactics.battle.state.battle.clock;
+      const [before, everybody] = [clock(), picked()];
+      await untilItIsAllThere();
+      tab();
+      screen.frame(0.1);
+      expect(element().hasAttribute("data-unseen")).toBe(true);
+      expect(element().getAttribute("data-state")).toBe("loading");
+      expect(element().hasAttribute("data-opening")).toBe(false);
+      expect([clock(), picked()]).toEqual([before, everybody]);
+    });
+
+    it("opens with its splash, everybody there at once, and hears keys from then on", async () => {
+      await untilItIsAllThere();
+      arrive();
+      await expect.poll(() => element().getAttribute("data-opening")).toBe("waiting");
+      expect(element().hasAttribute("data-unseen")).toBe(false);
+      screen.frame(0.016);
+      expect(element().getAttribute("data-state")).toBe("ready");
+      (root.querySelector('[data-testid="battle-opening"]') as HTMLElement).click();
+      for (let frame = 0; frame < 20; frame += 1) screen.frame(0.1);
+      const everybody = picked();
+      tab();
+      expect(picked()).not.toEqual(everybody);
+    });
+
+    it("doesn't draw a picture that nobody sees again and again", async () => {
+      await untilItIsAllThere();
+      const drawn = vi.spyOn(screen.stage, "render");
+      for (let frame = 0; frame < 5; frame += 1) screen.frame(0.1);
+      expect(drawn).not.toHaveBeenCalled();
+    });
+
+    it("never opens once it has been left", async () => {
+      const left = element();
+      screen.dispose();
+      arrive();
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(left.hasAttribute("data-opening")).toBe(false);
+    });
+  });
+
   it("waits under its opening, and then looks at whoever comes in sight at once", async () => {
     close();
     const start: Sight = { aim: { x: 18, z: 4 }, yaw: 0, pitch: 1, metresHigh: 10 };

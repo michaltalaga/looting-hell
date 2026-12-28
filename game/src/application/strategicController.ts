@@ -119,16 +119,19 @@ export class StrategicController {
     }
   }
 
-  /** Has the team picked fight its mission. `setOut`: what is seen of them before the battle opens. */
+  /** Has the team picked fight its mission. `setOut`: what is seen of them before the battle opens, which is made ready meanwhile. */
   private async fight(battles: BattleReportSource, setOut?: () => Promise<void>): Promise<void> {
     if (this.busy || !this.deps.session.dispatch({ type: "joinBattle", dice: this.deps.dice.position }).ok) return;
     const { roster } = this.deps.session.musterPreview();
     this.busy = true;
-    if (setOut) await setOut();
-    this.render();
+    const opens = setOut && this.seenOff(setOut);
+    if (!opens) this.render();
     try {
       const mission = chosenMission(this.deps.context, this.deps.session.state);
-      const report = await battles.fight(roster, mission ? encounterOf(this.deps.context, mission) : undefined);
+      const fought = battles.fight(roster, mission ? encounterOf(this.deps.context, mission) : undefined, opens);
+      // Whatever comes of the battle, even that it can't be fought, is shown only once they have set out.
+      await Promise.allSettled([opens, fought]);
+      const report = await fought;
       this.busy = false;
       this.deps.session.dispatch({ type: "recordBattle", report });
     } catch (error) {
@@ -137,6 +140,12 @@ export class StrategicController {
       this.notice = BATTLE_FAILED;
       this.render();
     }
+  }
+
+  /** Shows those who go setting out, and then the battle's own screen, even where the first couldn't be shown. */
+  private async seenOff(setOut: () => Promise<void>): Promise<void> {
+    await setOut().catch((error: unknown) => this.deps.onBattleFailure?.(error));
+    this.render();
   }
 
   private goBack(to: number): void {

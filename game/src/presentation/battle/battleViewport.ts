@@ -147,8 +147,8 @@ export class BattleViewport<Stage extends BoardStage> {
     return { width, height, over, clear: () => clearPart({ left: 0, top: 0, right: width, bottom: height }, over()) };
   }
 
-  /** Passes what the player does on the board to this input from now on. */
-  attach(input: BoardInput): void {
+  /** Passes what the player does on the board to this input from now on; to nobody with null. */
+  attach(input: BoardInput | null): void {
     this.input = input;
   }
 

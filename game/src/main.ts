@@ -60,7 +60,7 @@ function boardBattles(random: RepeatableRandom, { injuries, goesBack, fighterInB
     const fighter = fighterInBattle(fighterId);
     return fighter && fighterCard(fighter, styles.settingFor(warbandTypeId), { actions: [] });
   };
-  return { fight: (roster, encounter) => boardBattleCode().then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { random, options, sounds, announce: splashesOfNext(), injuries, goesBack, cardOf: cardOf(roster.warbandTypeId) })).finally(onReturn) };
+  return { fight: (roster, encounter, opens) => boardBattleCode().then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { opens, random, options, sounds, announce: splashesOfNext(), injuries, goesBack, cardOf: cardOf(roster.warbandTypeId) })).finally(onReturn) };
 }
 
 const styles = new CampStyles(campStyles({ read: (url) => siteFiles.read(url), moves: siteMoves }, campPictureStore(window, servedAt)), options.look);
@@ -114,7 +114,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
     random,
     timer: new PresenceTimer(document, SYSTEM_CLOCK),
     boardBattles: (lent) => boardBattles(random, lent, enterCamp),
-    onBattleFailure: (error) => console.error("The battle couldn't be fought", error),
+    onBattleFailure: (error) => console.error("Something went wrong with a battle", error),
     listeners: [(event) => heard.hear(event)],
     navigator,
     isAdmin,

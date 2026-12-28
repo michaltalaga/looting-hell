@@ -61,6 +61,9 @@ export class TacticsScreen implements TacticalView {
   private scene: TacticsScene | null = null;
   private figures: BattleFigures | null = null;
   private stopListening: Unsubscribe | null = null;
+  /** Whether something else is shown while the battle is made ready. */
+  private isUnseen = false;
+  private isLeft = false;
 
   constructor(root: HTMLElement, drawOn: EngineCanvasMaker, look: BoardLook) {
     const { emit, floors } = this;
@@ -110,9 +113,16 @@ export class TacticsScreen implements TacticalView {
     this.panels.lookSlot.replaceChildren(picker.element);
   }
 
-  /** Opens the battle with a splash and a flight over the board, and each fight in it with a sign; without this, they start at once. */
-  openWith(script: OpeningScript): void {
-    this.interludes.openWith(script);
+  /** Opens the battle with a splash and a flight over the board, and each fight in it with a sign; without this, they start at once. It does so as this resolves, if given: until then all of it is made ready out of sight, and nothing goes on. */
+  openWith(script: OpeningScript, opens?: Promise<void>): void {
+    this.showUnseen(opens !== undefined);
+    if (!opens) return this.interludes.openWith(script);
+    void opens.then(() => {
+      if (this.isLeft) return;
+      this.showUnseen(false);
+      this.interludes.openWith(script);
+      this.viewport.canvas.focus();
+    });
   }
 
   /** Ends the battle with a splash over its last fall; without this, its banner shows at once. */
@@ -146,6 +156,7 @@ export class TacticsScreen implements TacticalView {
   }
 
   dispose(): void {
+    this.isLeft = true;
     this.stopListening?.();
     this.interludes.dispose();
     this.viewport.dispose();
@@ -168,6 +179,7 @@ export class TacticsScreen implements TacticalView {
     const { viewport, scene, interludes } = this;
     viewport.tick(seconds);
     if (!scene) return;
+    if (this.isUnseen) return this.makeReady(scene);
     const { battle } = scene;
     // The battle waits until its opening is over, or guards would walk by unseen under it, and while its end is being picked, so that nobody falls meanwhile.
     if (!interludes.isOpening && !this.panels.isTrayOpen) battle.goOn(seconds);
@@ -189,10 +201,27 @@ export class TacticsScreen implements TacticalView {
     this.element.toggleAttribute("data-expecting", viewport.stage.isExpecting);
   }
 
+  private showUnseen(isUnseen: boolean): void {
+    this.isUnseen = isUnseen;
+    this.element.toggleAttribute("data-unseen", isUnseen);
+    // Keys are heard on the whole page, and mean what is seen there.
+    this.viewport.attach(isUnseen ? null : this.orders);
+  }
+
+  /** One frame of a battle nobody sees yet: it is drawn as it begins until all of it is there, everybody who may come into sight with it. */
+  private makeReady(scene: TacticsScene): void {
+    const { stage } = this.viewport;
+    if (stage.isReady && !stage.isExpecting) return;
+    this.drawBoard(scene, scene.battle.picture);
+    stage.drawCells(scene.space, scene.battle.pointAt(null).highlights);
+    stage.render();
+  }
+
   private drawBoard({ battle, props }: TacticsScene, picture: BattlePicture): void {
     const { look, viewport } = this;
     viewport.stage.draw({
       field: look.boardAs ? { ...picture, board: look.boardAs(picture.board) } : picture,
+      isUnseen: this.isUnseen,
       looksInside: viewport.isHeld(SHOWS_MORE) || this.interludes.isEnding,
       storeys: this.floors.inView,
       props,

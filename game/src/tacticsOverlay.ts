@@ -16,6 +16,8 @@ import { siteMoves } from "./siteMoves";
 
 /** What the camp lends a mission fought over it. */
 export interface MissionHost {
+  /** When the battle opens; until then it is made ready out of sight. */
+  readonly opens?: Promise<void> | undefined;
   readonly random: RepeatableRandom;
   readonly options: PlayerOptions;
   readonly sounds: SoundPlayer;
@@ -34,7 +36,7 @@ export interface MissionHost {
  * draws it grimdark, and changes with it. Resolves with the battle's report once the player leaves the field; one that can't
  * start leaves nothing lying over the camp.
  */
-export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleEncounter | undefined, { random, options, sounds, announce, injuries, goesBack, cardOf }: MissionHost): Promise<BattleReport> {
+export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleEncounter | undefined, { opens, random, options, sounds, announce, injuries, goesBack, cardOf }: MissionHost): Promise<BattleReport> {
   const looks = (await battleLooks(siteFiles, siteMoves)).grimdark;
   /** What to put away as the battle is left, in the order it was set up. */
   const setUp: (() => void)[] = [];
@@ -42,7 +44,7 @@ export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleE
   try {
     const host = document.body.appendChild(document.createElement("div"));
     setUp.push(() => host.remove());
-    const { screen, dispose } = battleScreen(host, { look: boardLookIn(looks, options.look.chosen), warbandTypeId: roster.warbandTypeId, place: encounter?.name ?? "", announce, options });
+    const { screen, dispose } = battleScreen(host, { look: boardLookIn(looks, options.look.chosen), warbandTypeId: roster.warbandTypeId, place: encounter?.name ?? "", announce, options, opens });
     setUp.push(dispose);
     setUp.push(options.look.listen((chosen) => screen.wear(boardLookIn(looks, chosen))));
     screen.offerDetails(cardOf);
@@ -57,7 +59,7 @@ export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleE
         goesBack,
         finish: resolve,
       });
-      setUp.push(hearBattle(screen, tactics, sounds));
+      setUp.push(hearBattle(screen, tactics, sounds, opens));
       setUp.push(tactics.battle.start());
     });
   } finally {

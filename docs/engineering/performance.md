@@ -24,7 +24,7 @@ A screen opens whole and at once. What would come in piece by piece is made read
 - **A 3D view opens on its first whole picture**, and draws nothing until then, as drawing holds up what is loading.
 - **How somebody moves is worked out once for as long as the page is open** (`KeptMoves`): every move has to be played through and written down for the graphics card, a tenth of a second or two for each figure, and the camp, the team before the gate, the battle and what follows it show the same people. Threads beside the page do it, what a picture waits for first, so no picture stands still for it.
 - **Fighters are made ready bit by bit.** Putting them into a scene is what is left then, and a little of it is done in every frame (`BitByBit`), more of it while nothing is shown before it is done. Everybody of a battle, the enemies not yet seen too, is begun with as it opens, so nobody waits for a fighter who comes on the board.
-- **What comes next is made ready while the player looks at something else.** The moves for the screen after a battle are asked for as the band goes down.
+- **What comes next is made ready while the player looks at something else.** The battle is set up out of sight while the band still walks into Hell, and the moves for the screen after it are asked for once that is done. The camp is put away as they set out, as the pictures of both at once are more than a small graphics card holds.
 - **The next page is fetched on the way to it**: the list of games fetches the camp's scripts, and the models of the camp played last.
 
 ## The automatic check

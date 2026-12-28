@@ -11,6 +11,7 @@ import type { HistoryModel, StrategicViewModel } from "../../../src/application/
 import { PLAIN_VIEWS } from "../../../src/composition/plainViews";
 import type { CampaignState } from "../../../src/domain/model/campaign";
 import { movesOnceOver } from "../../../src/presentation/afterBattle/movesOnceOver";
+import type { CampSceneMaker } from "../../../src/presentation/camp/campScene";
 import type { CampScreenParts } from "../../../src/presentation/camp/campScreen";
 import { CampStyles } from "../../../src/presentation/camp/campStyles";
 import { plainCampScene } from "../../../src/presentation/camp/plainCampScene";
@@ -637,14 +638,25 @@ describe("DOM strategic view: debug mode", () => {
 describe("DOM strategic view: setting out", () => {
   it("puts the camp away, and has the moves worked out ahead that those who go need after the battle, once they are out of sight", async () => {
     const ahead = vi.fn();
-    const styles = new CampStyles(["3d", "pixel"].map((id) => ({ ...style(id, PICTURES, plainly), ahead })), twoLooks());
+    const putAway = vi.fn();
+    const watched = async (): Promise<CampSceneMaker> => {
+      const make = await plainly();
+      return (...given) => {
+        const scene = make(...given);
+        vi.spyOn(scene, "dispose").mockImplementation(putAway);
+        return scene;
+      };
+    };
+    const styles = new CampStyles(["3d", "pixel"].map((id) => ({ ...style(id, PICTURES, watched), ahead })), twoLooks());
     root.replaceChildren();
     view = new DomStrategicView(root, { ...CAMP, styles }, QUESTS);
     await show(modelOf(camp));
     const state = mustered(ctx, camp);
     await show(modelOf(state));
     expect(ahead).not.toHaveBeenCalled();
+    expect(putAway).not.toHaveBeenCalled();
     await view.setOut();
+    expect(putAway).toHaveBeenCalledTimes(1);
     expect(ahead).toHaveBeenCalledTimes(1);
     const look = styles.settingFor(state.warband.typeId).look;
     const going = state.warband.fighters.filter(({ id }) => state.musterSelection.includes(id));
