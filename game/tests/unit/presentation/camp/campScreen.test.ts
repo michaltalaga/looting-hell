@@ -505,7 +505,7 @@ describe("the camp screen", () => {
     expect(intents).toEqual([{ type: "tearDown", improvementId: JAW.id }]);
     expect(element.querySelector(".admin-tool")).toBeNull();
     screen.show({ ...model, improvements: model.improvements.map((card) => (card === jaw ? warned : card)) }, (intent) => intents.push(intent));
-    expect(button()?.title).toBe(warned.tearDown.warning);
+    expect(button()?.dataset["tip"]).toBe(warned.tearDown.warning);
     sceneNow().pick({ kind: "building", id: "bell-of-alarms" });
     expect(card()).not.toBeNull();
     expect(button(), "nothing is built there").toBeUndefined();

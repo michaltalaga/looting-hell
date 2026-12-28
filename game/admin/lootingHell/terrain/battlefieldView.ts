@@ -41,7 +41,7 @@ export class BattlefieldView {
     this.viewport = new BattleViewport({ seenIn: pageView, drawOn }, look.stage, { tip: CONTROLS, keysOnlyThere: true });
     this.back = button("‹", () => turns.back(), { className: "small", attrs: { "aria-label": "Previous battlefield" } });
     const next = button("Next battlefield ›", () => turns.next(), { className: "small primary" });
-    this.hexes = button("Blocked hexes", () => this.showHexes(!this.hexesShown), { className: "small", attrs: { "aria-pressed": "false", title: "Shows where fighters can walk and where they can't" } });
+    this.hexes = button("Blocked hexes", () => this.showHexes(!this.hexesShown), { className: "small", attrs: { "aria-pressed": "false" }, tip: "Shows where fighters can walk and where they can't" });
     this.element = h("div", { className: "stage battlefield", attrs: { "data-state": "loading" } }, elementOf(this.viewport.piece), h("div", { className: "version-bar" }, h("div", { className: "version-switch battlefield-sizes", attrs: { role: "group", "aria-label": "Size" } }, sizes), versions), h("div", { className: "stage-bar" }, this.back, this.name, next, this.hexes, this.status));
     host.append(this.element);
     this.viewport.run((seconds) => this.frame(seconds));

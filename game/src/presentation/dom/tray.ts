@@ -44,16 +44,16 @@ export class Tray {
 
   /** Changes the button alone: what is in the tray stays as it is, such as a slider being dragged. */
   face(heading: string, face: readonly Node[]): void {
-    this.call(heading);
     this.toggle.replaceChildren(...face);
+    this.call(heading);
+  }
+
+  /** What it opens, told of by the button, whose face is on it by then, and by the tray. */
+  call(heading: string): void {
     const words = this.toggle.textContent?.trim() ?? "";
     // A face of icons alone goes by the heading; one that says it already needn't say it twice.
     if (words === "") this.toggle.setAttribute("aria-label", heading);
     setTip(this.toggle, words === heading ? null : heading);
-  }
-
-  call(heading: string): void {
-    this.toggle.title = heading;
     this.tray.setAttribute("aria-label", heading);
   }
 

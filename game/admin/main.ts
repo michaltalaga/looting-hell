@@ -9,6 +9,7 @@ import { webglStudioCanvas } from "../src/presentation/battle/babylon/studioCanv
 import { webglEngine } from "../src/presentation/battle/babylon/webglEngine.ts";
 import { isAutomated } from "../src/presentation/dom/automatedBrowser.ts";
 import { tellGame } from "../src/presentation/dom/editorFrame/editorNews.ts";
+import { Tooltip } from "../src/presentation/dom/tooltip/tooltip.ts";
 import { EffectRegistry } from "../src/rules/effects/effectRegistry.ts";
 import { STANDARD_EFFECT_HANDLERS } from "../src/rules/effects/handlers.ts";
 import { standardRuleset } from "../src/rules/standard/standardRuleset.ts";

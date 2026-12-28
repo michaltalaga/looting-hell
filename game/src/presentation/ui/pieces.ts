@@ -41,6 +41,7 @@ export const alert = partThatIs("alert");
 export const asked = partThatIs("asked");
 export const mark = partThatIs("mark");
 export const tooltip = partThatIs("tooltip");
+export const ground = partThatIs("ground");
 export const table = partThatIs("table");
 export const columns = partThatIs("columns");
 export const column = partThatIs("column");

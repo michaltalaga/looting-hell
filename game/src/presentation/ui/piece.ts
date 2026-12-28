@@ -63,7 +63,7 @@ export interface About {
  * `foot`, `menu` and `aside` are what they are called; `scrap` and, in a list, `scrap-item` are sheets of their own that a card is nailed
  * together of; `group` holds things to choose from; `headline`, `title` and `heading` stand over the rest, as `paragraph`, `strong`,
  * `small`, `status` (told as it changes), `log` (each new line of it told) and `alert` (told at once) are texts; `asked` has something asked of the player before all else; a `mark` is a sign that says by its label what it stands for;
- * a `tooltip` tells more of something for as long as it is pointed at; `facts` are numbers, a `term` and its `value` each; a `figure` has a `caption`; a `field` is something to set with its name; a
+ * a `tooltip` tells more of something for as long as it is pointed at; a `ground` is the bare sheet that something else lies on; `facts` are numbers, a `term` and its `value` each; a `figure` has a `caption`; a `field` is something to set with its name; a
  * `table` has `columns` at its head, a `row` with a `column` each, its `rows` and, under them, its `sum`, each `row` a `row-name` and a `cell`.
  */
 export type PartIs =
@@ -94,6 +94,7 @@ export type PartIs =
   | "asked"
   | "mark"
   | "tooltip"
+  | "ground"
   | "facts"
   | "term"
   | "value"

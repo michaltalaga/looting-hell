@@ -40,7 +40,7 @@ export function bandTogether(setting: CampSetting, band: readonly BandMember[]):
     const name = `${figure.name}, ${figure.role}`;
     return el(
       "span",
-      { className: "together-place", attrs: { role: "img", "aria-label": name, title: name } },
+      { className: "together-place", attrs: { role: "img", "aria-label": name }, tip: name },
       elementOf(pictureOf(fighter)),
     );
   });

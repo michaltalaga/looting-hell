@@ -38,6 +38,7 @@ const TAGS: Readonly<Record<PartIs, keyof HTMLElementTagNameMap>> = {
   asked: "div",
   mark: "span",
   tooltip: "span",
+  ground: "span",
   facts: "dl",
   term: "dt",
   value: "dd",
@@ -72,7 +73,7 @@ const CLICKABLE = "a, button, input, summary";
 /** The clicks that a part has done something with: the parts round it leave them alone. */
 const taken = new WeakSet<Event>();
 /** Those that wear a sheet of the warband's kit wherever they stand, which is drawn in the game's own pixels where that is pixel art. */
-const SHEETS: ReadonlySet<PartIs> = new Set(["scrap", "scrap-item"]);
+const SHEETS: ReadonlySet<PartIs> = new Set(["scrap", "scrap-item", "ground"]);
 
 export const drawPart: Drawer<"part"> = (piece, { holding }) => {
   const element = el(TAGS[piece.is]);

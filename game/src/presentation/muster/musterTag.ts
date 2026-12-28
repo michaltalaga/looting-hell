@@ -1,8 +1,9 @@
 import type { MusterChoiceModel } from "../../application/view/viewModel";
 import { statRow } from "../ui/parts/statRow";
 import { TagOver } from "../ui/parts/tagOver";
+import { tipSheet } from "../ui/parts/tipSheet";
 import type { PieceOf } from "../ui/piece";
-import { line, pressable, strong, tooltip } from "../ui/pieces";
+import { line, pressable, strong } from "../ui/pieces";
 
 /** How somebody's name and what is told of them stand beside others. */
 export interface Stands {
@@ -53,7 +54,7 @@ export class MusterTag {
 
 /** Everything about somebody pointed at that a player weighs in sending them. */
 function tip({ name, figure, level, wounds, stats, gear, checked, note, wage }: MusterChoiceModel): PieceOf<"part"> {
-  return tooltip(
+  return tipSheet(
     { name: "muster-tip" },
     strong({ name: "heading" }, name),
     line({ name: "small", key: "who" }, `${figure.role} · ${level} · `, line({ name: wounds.length > 0 ? "muster-wounds" : "" }, wounds.join(", ") || "unhurt")),

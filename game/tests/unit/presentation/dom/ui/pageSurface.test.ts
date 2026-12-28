@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OnPage } from "../../../../../src/presentation/dom/ui/kinds/drawing";
 import { PageSurface } from "../../../../../src/presentation/dom/ui/pageSurface";
+import { tipOf } from "../../../../../src/presentation/dom/tooltip/tip";
 import type { Piece } from "../../../../../src/presentation/ui/piece";
 import { box, button, drawing, entry, fold, item, line, link, list, live, over, paragraph, pressable, tray } from "../../../../../src/presentation/ui/pieces";
 import { sumsInWords } from "../asSeen";
@@ -27,7 +28,7 @@ describe("pieces on a page", () => {
     surface.show(box({ name: "card dead", tip: "Fell at the gate" }, paragraph({ name: "words" }, "Dead")));
     expect([find(".card"), find(".words")]).toEqual([card, said]);
     expect(card.className).toBe("card dead");
-    expect(card.title).toBe("Fell at the gate");
+    expect(tipOf(card)).toBe("Fell at the gate");
     expect(card.dataset["fighter"]).toBeUndefined();
     expect(said.textContent).toBe("Dead");
   });
