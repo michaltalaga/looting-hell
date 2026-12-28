@@ -81,7 +81,7 @@ export class TacticsScreen implements TacticalView {
       leave: (intent) => interludes.leave(() => emit(intent)),
     });
     const { slots, portraits, details } = this.panels;
-    this.orders = new BoardOrders({ viewport, battle: () => this.scene?.battle ?? null, interludes, floors, closeDetails: () => details.close(), emit });
+    this.orders = new BoardOrders({ viewport, battle: () => this.scene?.battle ?? null, interludes, floors, tell: (why) => this.panels.tell(why), closeDetails: () => details.close(), emit });
     const { canvas, light, box, tags, frameRate } = viewport;
     this.element.append(canvas, light, box, tags, this.blows.element, details.element, slots.bar, el("div", { className: "side-slot first" }, portraits.band.element), el("div", { className: "side-slot last" }, portraits.enemies.element), floors.element, slots.hint, slots.ways, interludes.walkingSign.element, slots.banner, frameRate);
     root.append(this.element);
@@ -263,5 +263,9 @@ export class TacticsScreen implements TacticalView {
     this.floors.goTo(fighter);
   }
 
-  private readonly emit = (intent: TacticalIntent): void => this.scene?.battle.handle(intent);
+  private readonly emit = (intent: TacticalIntent): void => {
+    this.panels.tell(null);
+    this.scene?.battle.handle(intent);
+    if (intent.type === "chooseFighter") this.floors.followAnew();
+  };
 }

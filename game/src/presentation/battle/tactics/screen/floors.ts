@@ -33,11 +33,21 @@ export class Floors {
     this.shown.goTo(fighter);
   }
 
-  /** Turns to the next storey up or down that a house has, or to the roofs, where there are any; false on a board without houses. */
+  /** Whoever is picked has been picked by hand just now, the same as before or not: their floor is shown again, whatever the player turned to since. */
+  followAnew(): void {
+    this.shown.followAnew();
+  }
+
+  /** Whether a board has any floors to turn to. */
+  areOn(board: Board): boolean {
+    return turnsOf(board).length > 0;
+  }
+
+  /** Turns to the next storey up or down that a house has, or to the roofs; false where there is none further that way. */
   turn(way: 1 | -1, board: Board): boolean {
     const turns = turnsOf(board);
     const next = turns[turns.indexOf(this.shown.turned) - way];
     if (next !== undefined) this.shown.turnTo(next);
-    return turns.length > 0;
+    return next !== undefined;
   }
 }

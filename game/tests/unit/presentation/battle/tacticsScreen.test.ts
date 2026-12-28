@@ -97,6 +97,10 @@ function click(x: number, y: number, shiftKey = false): void {
   for (const type of ["pointerdown", "pointerup"]) mouse(type, x, y, shiftKey);
 }
 
+/** A push of the wheel, in the pixels it reports. */
+const [UP, DOWN] = [-100, 100];
+const wheel = (deltaY: number, ctrlKey = false) => canvas().dispatchEvent(new WheelEvent("wheel", { deltaY, ctrlKey, bubbles: true, cancelable: true }));
+
 /** A spot on the canvas, in pixels. */
 interface CanvasSpot {
   readonly x: number;
@@ -1016,6 +1020,52 @@ describe("the hex battle's screen", () => {
       expect(shownFloor()).toBe("Roofs");
     });
 
+    it("turns to another by the wheel, a floor at each push, and says how to go nearer where there is none further", async () => {
+      await untilReady();
+      chipOf(putOn([0])[0]!).click();
+      expect(shownFloor()).toBe("Ground");
+      const asBefore = text("hint");
+      const zoomed = vi.spyOn(screen.stage, "zoom");
+      for (const [way, floor] of [[UP, "Upper floor"], [UP, "Roofs"], [DOWN, "Upper floor"], [DOWN, "Ground"], [DOWN, "Cellar"]] as const) {
+        wheel(way);
+        expect(shownFloor()).toBe(floor);
+        expect(text("hint")).toBe(asBefore);
+      }
+      wheel(DOWN);
+      expect(shownFloor()).toBe("Cellar");
+      expect(text("hint")).toContain("Ctrl");
+      expect(zoomed).not.toHaveBeenCalled();
+      wheel(DOWN, true);
+      expect(shownFloor()).toBe("Cellar");
+      expect(text("hint")).toBe(asBefore);
+      expect(zoomed).toHaveBeenCalled();
+    });
+
+    it("goes back to the floor of whoever is picked at another click on them", async () => {
+      await untilReady();
+      const [high] = putOn([1]) as [BattleFighter];
+      chipOf(high).click();
+      expect(shownFloor()).toBe("Upper floor");
+      wheel(DOWN);
+      expect(shownFloor()).toBe("Ground");
+      chipOf(high).click();
+      expect(shownFloor()).toBe("Upper floor");
+    });
+
+    it("goes to the floor of an enemy in sight who acts, whatever the player had turned to", async () => {
+      await untilReady();
+      const [high] = putOn([1]) as [BattleFighter];
+      const { session } = tactics.battle["deps"];
+      const enemy: BattleFighter = { ...high, id: "guard", sideId: "north" };
+      session["current"] = { ...session.state, phase: "fighting", sideToAct: "north", battle: { ...session.state.battle, fighters: [...own(), enemy] } };
+      for (const floor of ["Upper floor", "Ground"]) {
+        wheel(DOWN);
+        expect(shownFloor()).toBe(floor);
+      }
+      session["current"] = { ...session.state, activation: { fighterId: enemy.id, walked: 1, struck: false } };
+      expect(shownFloor()).toBe("Upper floor");
+    });
+
     it("goes to one on another floor at a double click, and picks in a box only those seen", async () => {
       await untilReady();
       const [high, low] = putOn([1, 0]) as [BattleFighter, BattleFighter];
@@ -1028,6 +1078,17 @@ describe("the hex battle's screen", () => {
       expect(picked()).toContain(high.id);
       expect(picked()).not.toContain(low.id);
     });
+  });
+
+  it("tells how to go nearer where no house has floors for the wheel to turn to, until the player does something else", () => {
+    close();
+    open({ encounter: foughtOn("woods") });
+    screen.frame(0.016);
+    const asBefore = text("hint");
+    wheel(UP);
+    expect(text("hint")).toContain("Ctrl");
+    chipOf(own()[0]!).click();
+    expect(text("hint")).toBe(asBefore);
   });
 
   it("offers no floors to turn to where no house has any, and leaves Page Up to the page", () => {

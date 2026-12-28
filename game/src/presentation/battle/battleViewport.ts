@@ -37,6 +37,10 @@ export interface BoardInput extends Partial<BoxInput> {
   click(x: number, y: number, add: boolean): void;
   /** A key the camera doesn't use was pressed on the board, or any with Ctrl; true when it was used, so the page doesn't act on it too. */
   key(press: KeyPress): boolean;
+  /** The wheel was turned a step up, or down, with no key held; without this, it goes nearer as it does with Ctrl held. */
+  climb?(way: 1 | -1): void;
+  /** The player goes nearer or further, by the wheel or with two fingers. */
+  nears?(): void;
   /** Keys that do something for as long as they are down, which the screen asks about (see `isHeld`). */
   readonly holdable: readonly string[];
 }
@@ -100,7 +104,7 @@ export class BattleViewport<Stage extends BoardStage> {
     const View = this.canvas.ownerDocument.defaultView ?? window;
     this.resizes = "ResizeObserver" in View ? new View.ResizeObserver(() => this.engine.resize()) : null;
     this.resizes?.observe(this.canvas);
-    this.hand = new BoardHand(this.canvas, () => this.shown);
+    this.hand = new BoardHand(this.canvas, () => this.shown, () => this.input?.nears?.());
     const box = new PickBox(this.canvas, () => this.input);
     this.box = box.element;
     this.mouse = restingMouse(this.canvas);
@@ -109,7 +113,7 @@ export class BattleViewport<Stage extends BoardStage> {
     (keysFrom ?? this.canvas).addEventListener("keydown", (event) => this.keyDown(event), { signal: listening.signal });
     this.stopListening = [
       () => listening.abort(),
-      listenForDrags(this.canvas, this.hand, box),
+      listenForDrags(this.canvas, this.hand, { boxing: box, climbing: { begins: () => this.input?.climb !== undefined, climb: (way) => this.input?.climb?.(way) } }),
       hearHeldKeys(this.keys, { view: View, from: keysFrom ?? this.canvas, holdable: () => this.input?.holdable ?? [] }),
     ];
   }

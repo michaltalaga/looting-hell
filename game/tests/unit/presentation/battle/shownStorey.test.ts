@@ -104,6 +104,16 @@ describe("what of the houses is shown", () => {
     expect(turnedAfter(1, outside(), [outside("two")])).toBe(ROOFS);
   });
 
+  it("goes back to whoever is picked once more, though nothing about them has changed", () => {
+    const shown = new ShownStorey();
+    const picked = [inTall(1)];
+    look(shown, picked);
+    shown.turnTo(-1);
+    expect(look(shown, picked).level).toBe(-1);
+    shown.followAnew();
+    expect(look(shown, picked)).toEqual({ level: 1, open: [1, null] });
+  });
+
   it("goes to somebody who isn't picked, whatever it was turned to", () => {
     const shown = new ShownStorey();
     const [picked, foe] = [outside(), inTall(0, "foe")];
