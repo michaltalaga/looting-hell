@@ -6,7 +6,7 @@ import { drawingsWhile } from "./drawings.ts";
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
-import { OWN_COMPUTER, startGame } from "./newGame.ts";
+import { isSave, OWN_COMPUTER, startGame } from "./newGame.ts";
 import { chooseLook } from "./optionsTray.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { brightnessOf, expectPicturesShown, inSquaresOf, shownAs } from "./pictures.ts";
@@ -344,7 +344,7 @@ test.describe("on the computer that serves the game", () => {
   });
 });
 
-test("a band comes home from a battle out of the gate of Hell, whoever died carried behind the others, while the player goes about the camp, and all are where they belong once it is opened again", async ({ page }) => {
+test("a band comes home from a battle out of the gate of Hell, also when the page is loaded anew before the player sees that, whoever died carried behind the others, while the player goes about the camp, and all are where they belong once it is opened again", async ({ page }) => {
   await page.setViewportSize(SMALL_WINDOW);
   await openCamp(page);
   // With the tests' seed the first quick battle kills the leader.
@@ -352,7 +352,11 @@ test("a band comes home from a battle out of the gate of Hell, whoever died carr
   const downTheScreen = async (somebody: Locator) => (await somebody.boundingBox())?.y ?? Number.NaN;
   await chooseMission(page, "Rob the toll-gate");
   await page.getByRole("button", { name: "Quick battle" }).click();
+  const saved = page.waitForResponse(isSave);
   await (await learnAll(page, DRAWN)).getByRole("button", { name: "Back to camp" }).click();
+  await saved;
+  // A phone drops a page it needs the room of, and loads it again.
+  await page.reload();
   await expect(scene(page)).toHaveAttribute("data-state", "ready", DRAWN);
   // Nobody is back in their place yet: the first one seen is far up the road.
   const others = band(page).filter({ visible: true });

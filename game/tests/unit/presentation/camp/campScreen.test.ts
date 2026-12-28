@@ -10,6 +10,8 @@ import { PICKED } from "../../../../src/presentation/dom/clicks";
 import { CampScreen } from "../../../../src/presentation/camp/campScreen";
 import type { CampScreenParts } from "../../../../src/presentation/camp/campScreen";
 import { COMING_IN } from "../../../../src/presentation/camp/road/campView";
+import { NOTHING_SEEN } from "../../../../src/presentation/camp/road/seenBand";
+import type { SeenBandMemory } from "../../../../src/presentation/camp/road/seenBand";
 import type { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
 import { context, newCampaign, run, withLevels } from "../../support/fixtures";
 import { campStyles, settle, twoLooks } from "./campFixtures";
@@ -174,15 +176,39 @@ describe("the camp screen", () => {
     await settle();
     sceneNow().whereabouts.view = { ...COMING_IN, z: 12 };
     sceneNow().whereabouts.buildings.set("gaping-jaw", { level: 1, model: "/jaw-1.glb", over: "/empty.glb", share: 1 });
-    const seen = sceneNow().whereabouts.seen = { fallen: { dead: new Set(["f1"]), hurt: new Set(["f2"]) }, battles: 3 };
+    const seen = sceneNow().whereabouts.seen.band = { fallen: { dead: new Set(["f1"]), hurt: new Set(["f2"]) }, battles: new Set(["b3"]) };
     screen.dispose();
     screen.render(model, () => undefined);
     await settle();
     expect(made.camp).toHaveLength(2);
-    expect([sceneNow().whereabouts.view, sceneNow().whereabouts.buildings.get("gaping-jaw")?.level, sceneNow().whereabouts.seen]).toEqual([null, 1, seen]);
+    expect([sceneNow().whereabouts.view, sceneNow().whereabouts.buildings.get("gaping-jaw")?.level, sceneNow().whereabouts.seen.band]).toEqual([null, 1, seen]);
     screen.render({ ...model, warbandType: "landsknechts" }, () => undefined);
     await settle();
-    expect([sceneNow().whereabouts.buildings.size, sceneNow().whereabouts.seen]).toEqual([0, null]);
+    expect([sceneNow().whereabouts.buildings.size, sceneNow().whereabouts.seen.band]).toEqual([0, null]);
+  });
+
+  it("knows what the player saw of the band before the page was loaded anew, and keeps what they see now for the next time", async () => {
+    const seen: SeenBandMemory = { band: { fallen: { dead: new Set(["f1"]), hurt: new Set() }, battles: new Set(["b1"]) } };
+    const before = seen.band;
+    open({ seen });
+    await settle();
+    expect(sceneNow().whereabouts.seen.band).toBe(before);
+    screen.dispose();
+    screen.render(model, () => undefined);
+    await settle();
+    expect(sceneNow().whereabouts.seen.band).toBe(before);
+    const now = sceneNow().whereabouts.seen.band = NOTHING_SEEN;
+    expect(seen.band).toBe(now);
+  });
+
+  it("knows of a player who comes from a battle and never saw the camp that they have seen nobody home yet, but nothing of one who comes from elsewhere", async () => {
+    open();
+    await settle();
+    expect(sceneNow().whereabouts.seen.band).toBeNull();
+    screen.dispose();
+    screen.render(model, () => undefined);
+    await settle();
+    expect(sceneNow().whereabouts.seen.band).toEqual(NOTHING_SEEN);
   });
 
   it("is drawn anew in another look, where the player was and with what was picked still picked", async () => {

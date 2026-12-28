@@ -14,11 +14,12 @@ import { graveOf } from "../../../../src/presentation/camp/road/cemetery";
 import { layRoad } from "../../../../src/presentation/camp/road/roadPlan";
 import type { Room } from "../../../../src/presentation/camp/road/missionBoard";
 import { aboveOf } from "../../../../src/presentation/camp/road/campView";
+import { NOTHING_SEEN } from "../../../../src/presentation/camp/road/seenBand";
 import { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
 import type { SheetSight } from "../../../../src/presentation/dom/board/missionBoardView";
 import { POSES } from "../../../../src/presentation/camp/road/poses";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
-import { building, CAMP, CAMP_CLIPS, fighter, LOOK, mission, PICTURES, settle, SHEETS, WOMAN, YET_TO_FIGHT } from "./campFixtures";
+import { building, CAMP, CAMP_CLIPS, fighter, LOOK, mission, PICTURES, settle, SHEETS, WOMAN } from "./campFixtures";
 import { NullStage } from "./nullStage";
 
 const SIZE = { width: 1200, height: 800 };
@@ -458,7 +459,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
   });
 
   describe("the band the player comes back with from a battle", () => {
-    const FELL = { ...CAMP, band: [...CAMP.band, fighter("d"), fighter("e")], dead: [fighter("x", { advances: 4 })], lastBattle: { number: 1, team: ["a", "b", "c", "d", "x"] } };
+    const FELL = { ...CAMP, band: [...CAMP.band, fighter("d"), fighter("e")], dead: [fighter("x", { advances: 4 })], lastBattle: { id: "b1", team: ["a", "b", "c", "d", "x"] } };
     const UNHURT = { ...FELL, band: FELL.band.filter(({ recovering }) => !recovering), dead: [] };
     /** Where each of the band belongs, once a camp nobody comes home to shows them. */
     const placesOf = (ids: readonly string[]) => ids.map((id) => whereabouts.band.fighters.find((fighter) => fighter.id === id)!).map(({ x, z }) => new Vector3(x, 0, z));
@@ -466,7 +467,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     const stones = () => copiesOf(({ name }) => name.startsWith("cemetery stone "));
 
     beforeEach(() => {
-      whereabouts.seen = { fallen: { dead: new Set(), hurt: new Set() }, battles: 0 };
+      whereabouts.seen.band = NOTHING_SEEN;
     });
 
     it("walks home from the gate of Hell, all who went, while whoever stayed is in their place", async () => {
@@ -482,9 +483,26 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       for (const place of placesOf(["a", "c", "d", "e"])) expect(isAt(place)).toBe(true);
     });
 
-    it("doesn't come home from a battle the player has taken back", async () => {
-      whereabouts.seen = { fallen: { dead: new Set(), hurt: new Set() }, battles: 1 };
-      scene.show({ ...UNHURT, lastBattle: YET_TO_FIGHT });
+    it("sets off only once the player sees the camp, however long that takes to load", async () => {
+      let come = () => undefined as void;
+      gate = new Promise((resolve) => {
+        come = resolve;
+      });
+      const away = () => places((mesh) => mesh.name.endsWith("body")).filter(({ z }) => z > 60).length;
+      scene.show(UNHURT);
+      await draw(FRAMES * 4);
+      expect([scene.element.dataset["state"], away()]).toEqual(["loading", 0]);
+      come();
+      await draw(3);
+      expect([scene.element.dataset["state"], away()]).toEqual(["ready", 0]);
+      expect(isAt(placesOf(["a"])[0]!)).toBe(false);
+      await draw(60);
+      expect(away()).toBe(3);
+    });
+
+    it("doesn't come home again from a battle the player has seen it home from", async () => {
+      whereabouts.seen.band = { ...NOTHING_SEEN, battles: new Set(["b1"]) };
+      scene.show(UNHURT);
       await draw();
       for (const place of placesOf(["a", "c", "d", "e"])) expect(isAt(place)).toBe(true);
     });
@@ -541,7 +559,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     });
 
     it("has a grave dug for each who fell, and nothing put up on any before they lie there", async () => {
-      scene.show({ ...FELL, band: [...UNHURT.band, fighter("f")], dead: ["x", "y", "z"].map((id) => fighter(id, { advances: 4 })) });
+      scene.show({ ...FELL, band: [...UNHURT.band, fighter("f")], dead: ["x", "y", "z"].map((id) => fighter(id, { advances: 4 })), lastBattle: { id: "b1", team: ["a", "x", "y", "z"] } });
       await draw(20);
       const across = (graves: readonly { readonly x: number }[]) => graves.map(({ x }) => x).toSorted((one, other) => one - other);
       expect(across(placed(/^grave \d+ pit$/))).toEqual(across([0, 1, 2].map(graveOf)).map((x) => expect.closeTo(x)));

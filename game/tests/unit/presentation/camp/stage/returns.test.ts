@@ -7,6 +7,7 @@ import { arrangeBand } from "../../../../../src/presentation/camp/road/arrangeBa
 import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
 import type { CampLook } from "../../../../../src/presentation/camp/road/campLook";
 import { layRoad } from "../../../../../src/presentation/camp/road/roadPlan";
+import { NOTHING_SEEN } from "../../../../../src/presentation/camp/road/seenBand";
 import { Whereabouts } from "../../../../../src/presentation/camp/road/whereabouts";
 import { fighter, LOOK, quietCamp, WOMAN, YARD } from "../campFixtures";
 
@@ -17,7 +18,7 @@ const RESIDENTS = [at("porter", 9)];
 
 /** The camp once these have come home from a battle, or lie dead there, that this team was in. */
 function camp(alive: readonly string[], dead: readonly string[], team: readonly string[]) {
-  const model = quietCamp({ buildings: [], band: alive.map((id) => fighter(id)), dead: dead.map((id) => fighter(id)), lastBattle: { number: 1, team } });
+  const model = quietCamp({ buildings: [], band: alive.map((id) => fighter(id)), dead: dead.map((id) => fighter(id)), lastBattle: { id: team.join(), team } });
   return { model, band: arrangeBand(model.band.map((one) => ({ ...one, leads: false })), YARD, []), isInCamp: false };
 }
 
@@ -31,7 +32,7 @@ let walked: string[];
 beforeEach(() => {
   [brought, walked] = [[], []];
   figures = new CampFigures(HELPED);
-  whereabouts = new Whereabouts({ buildings: new Map(), seen: { battles: 0, fallen: { dead: new Set(), hurt: new Set() } } });
+  whereabouts = new Whereabouts({ seen: { band: NOTHING_SEEN } });
   const goings = { isInPlace: () => true, comeIn: (ids: readonly string[]) => void walked.push(...ids) };
   const homecoming = { isBusy: () => false, isCarried: () => false, keepOnly: () => undefined, bring: (fell: readonly Brought[], hands: Hands) => void brought.push({ fell, hands }) };
   returns = new Returns({ plan: layRoad([]), look: HELPED, figures, goings: goings as never, homecoming: homecoming as never, whereabouts, still: () => false });
@@ -65,6 +66,18 @@ describe("coming home from a battle", () => {
     settle(settled);
     expect(walked).toEqual(["a", "b"]);
     expect(brought.at(-1)!.fell).toEqual([]);
+  });
+
+  it("is only for those who went: whoever was dead before lies in their grave already", () => {
+    settle(camp(["a", "b"], ["long dead", "fell"], ["a", "fell"]));
+    expect(walked).toEqual(["a"]);
+    expect(brought[0]!.fell.map(({ id }) => id)).toEqual(["fell"]);
+  });
+
+  it("is for nobody where it isn't known what the player saw last", () => {
+    whereabouts.seen.band = null;
+    settle(camp(["a", "b"], ["fell"], ["a", "b", "fell"]));
+    expect([walked, brought[0]!.fell]).toEqual([[], []]);
   });
 });
 

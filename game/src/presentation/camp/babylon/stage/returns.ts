@@ -1,5 +1,5 @@
 import type { CampSceneModel } from "../../campScene";
-import { backSince, fallenSince, isStillBrought, seenNow } from "../../onFoot/fallen";
+import { backSince, fallenBefore, fallenSince, isStillBrought, seenNow } from "../../onFoot/fallen";
 import type { Goings } from "../../onFoot/goings";
 import type { Brought, Hands } from "../../onFoot/home/trips";
 import { handsFor } from "../../onFoot/home/trips";
@@ -9,7 +9,8 @@ import { leastMissed } from "../../road/arrangeBand";
 import type { BandArrangement, Placement } from "../../road/arrangeBand";
 import type { CampLook } from "../../road/campLook";
 import type { RoadPlan } from "../../road/roadPlan";
-import type { SeenBand, Whereabouts } from "../../road/whereabouts";
+import type { SeenBand } from "../../road/seenBand";
+import type { Whereabouts } from "../../road/whereabouts";
 import type { CampFigures } from "./campFigures";
 
 /** Who comes home from a battle, by their ids, whoever of them `fell`, and who can carry them. */
@@ -43,7 +44,7 @@ export class Returns {
   private readonly needs: Needs;
   /** Those from elsewhere who have come to lend a hand, by their ids. */
   private others: readonly string[] = [];
-  /** How the band is now, to be remembered once the player sees it; null before anybody has come. */
+  /** How the band is now, to be remembered once the player sees it; null while there is nothing new to remember. */
   private bandNow: SeenBand | null = null;
 
   constructor(needs: Needs) {
@@ -65,11 +66,11 @@ export class Returns {
    * whoever fell is carried. Whoever is hurt or healed in the camp itself goes to their bed, or away from it, on their own feet.
    */
   bringHome(settled: Settled, villagers: readonly Placement[]): void {
-    const { plan, goings, homecoming } = this.needs;
+    const { plan, goings, homecoming, whereabouts } = this.needs;
     const { model, band, isInCamp } = settled;
     homecoming.keepOnly((brought) => isStillBrought(brought, model, band), (id) => this.canCarry(id, model));
     const { team, fell, ...hands } = this.comingHome(settled, villagers);
-    this.bandNow = seenNow(model);
+    this.bandNow = seenNow(model, whereabouts.seen.band);
     homecoming.bring(fell, { ...hands, areReady: !isInCamp });
     const walk = team.filter((id) => !fell.some((brought) => brought.id === id) && !homecoming.isBusy(id));
     goings.comeIn(band.fighters.filter(({ id }) => walk.includes(id)).map(({ id }) => id), (nth) => wayHome(plan, nth));
@@ -77,7 +78,9 @@ export class Returns {
 
   /** The player sees the camp: nobody who is here now comes home from anywhere again. */
   areSeen(): void {
-    this.needs.whereabouts.seen = this.bandNow;
+    if (!this.bandNow) return;
+    this.needs.whereabouts.seen.band = this.bandNow;
+    this.bandNow = null;
   }
 
   /**
@@ -85,14 +88,14 @@ export class Returns {
    * who went, and in the camp first the rest of the band, then villagers, who expect them at the gate of Hell.
    */
   private comingHome({ model, band, isInCamp }: Settled, villagers: readonly Placement[]): ComingHome {
-    const { homecoming, whereabouts: { seen: before }, still } = this.needs;
+    const { homecoming, whereabouts: { seen: { band: before } }, still } = this.needs;
     if (!before || still()) return NOBODY;
     const team = isInCamp ? [] : backSince(before, model);
     const fighters = leastMissed(band.fighters);
     const handsOf = (people: readonly Placement[]) => people.map(({ id }) => id).filter((id) => this.canCarry(id, model) && !homecoming.isBusy(id));
     return {
       team,
-      fell: fallenSince(before.fallen, model, band).filter((brought) => (!isInCamp || "grave" in brought) && !homecoming.isCarried(brought.id)),
+      fell: fallenSince(isInCamp ? before.fallen : fallenBefore(team, model), model, band).filter((brought) => (!isInCamp || "grave" in brought) && !homecoming.isCarried(brought.id)),
       inHell: handsOf(fighters.filter(({ id }) => team.includes(id))),
       inCamp: handsOf([...fighters.filter(({ id }) => !team.includes(id)), ...villagers]),
     };

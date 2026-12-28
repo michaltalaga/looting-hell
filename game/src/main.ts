@@ -1,4 +1,4 @@
-import { browserSettings } from "./composition/browserSettings";
+import { browserSettings, tabSettings } from "./composition/browserSettings";
 import { composeCursor } from "./composition/composeCursor";
 import type { LentToBattles } from "./composition/composeGame";
 import { composeGame } from "./composition/composeGame";
@@ -28,6 +28,7 @@ import { CAMPAIGN_KITS } from "./composition/uiKits";
 import { CampStyles } from "./presentation/camp/campStyles";
 import { fighterCard } from "./presentation/camp/fighterCard";
 import { plainCampScene } from "./presentation/camp/plainCampScene";
+import { KeptSeenBand } from "./presentation/camp/road/seenBand";
 import { SteeringHint } from "./presentation/camp/steeringHint";
 import { markLook } from "./presentation/dom/markLook";
 import { afterBattleSounds } from "./presentation/sound/afterBattleSounds";
@@ -100,7 +101,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
   const game = composeGame({
     view: new DomStrategicView(
       app,
-      { styles, standIn: plainCampScene, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), dice: showDice(window.navigator), promptsVillagers: ownComputer, ...editing },
+      { styles, standIn: plainCampScene, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), dice: showDice(window.navigator), seen: new KeptSeenBand(tabSettings(window), gameId), promptsVillagers: ownComputer, ...editing },
       new ParchmentBoard(MISSION_PICTURES, missionSheets(options.look)),
       CAMPAIGN_KITS,
       { options: [new OptionsTray(options, links).element], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },

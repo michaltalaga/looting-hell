@@ -7,6 +7,7 @@ import { CampStage } from "../../../src/presentation/camp/babylon/campStage";
 import type { PicturePart } from "../../../src/presentation/camp/babylon/roadCamera";
 import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
 import type { CampLook } from "../../../src/presentation/camp/road/campLook";
+import { NOTHING_SEEN } from "../../../src/presentation/camp/road/seenBand";
 import { Whereabouts } from "../../../src/presentation/camp/road/whereabouts";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { arrived } from "./arrived";
@@ -41,7 +42,7 @@ export function campStageOf(warbandId: string, { scene, library }: ReturnType<ty
   const look: CampLook = figureOf ? { ...usual, figureOf } : usual;
   const { improvements } = homeForWarband(LOOTING_HELL.home, warbandId);
   const plan = layRoad(improvements.map(({ id }) => ({ id, heals: Boolean(look.lifeAt(id).beds) })));
-  const whereabouts = new Whereabouts(seen && { buildings: new Map(), seen: { battles: 0, fallen: { dead: new Set(seen.dead), hurt: new Set(seen.hurt) } } }, chance);
+  const whereabouts = new Whereabouts(seen && { buildings: new Map(), seen: { band: { ...NOTHING_SEEN, fallen: { dead: new Set(seen.dead), hurt: new Set(seen.hurt) } } } }, chance);
   const stage = new CampStage(scene, plan, look, library, () => ({ ...UNDRAWN, stir }) as never, whereabouts, { changed: NOTHING, rested: NOTHING, hear: NOTHING, clear: () => clear, still });
   let [cast, litters]: Parameters<CampBand["show"]> = [[], []];
   const show = stage.band.show.bind(stage.band);
