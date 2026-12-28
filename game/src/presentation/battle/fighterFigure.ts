@@ -33,6 +33,8 @@ export interface HeldPart {
   readonly loaded?: boolean;
   /** It isn't held as it is made to be, but laid against the body and whatever that wears; none: it is held. */
   readonly fitted?: Fitted;
+  /** Its front looks back at whoever has their arms round it, so that it looks out of the place they set it into; none: ahead, as they do. */
+  readonly turned?: boolean;
 }
 
 /** How something is laid against a body: worn on its back as a pack is, strapped to that, slung across it while the hands are needed, or before the chest with both arms round it. */
@@ -88,10 +90,10 @@ const onBack = <Figure extends FighterFigure>(figure: Figure, model: string, fit
 export const hugging = (figure: FighterFigure, model: string): FighterFigure => (figure.armsFullMoves ? inBothArms(figure, model) : bearing(figure, model));
 
 /** The figure with both arms round this thing, whatever moves it has for that, and on its back what they held. */
-export function inBothArms(figure: FighterFigure, model: string): FighterFigure {
+export function inBothArms(figure: FighterFigure, model: string, turned = false): FighterFigure {
   const [inHand, elsewhere] = [figure.held.filter(({ bone }) => HANDS.test(bone)), figure.held.filter(({ bone }) => !HANDS.test(bone))];
   const slung = inHand.filter(({ loaded }) => !loaded).map((part): HeldPart => ({ ...part, bone: SOCKET_BACK, fitted: "slung" }));
-  return { ...figure, armsFull: true, held: [...elsewhere, ...slung, { model, bone: SOCKET_HAND, fit: null, fitted: "hugged" }] };
+  return { ...figure, armsFull: true, held: [...elsewhere, ...slung, { model, bone: SOCKET_HAND, fit: null, fitted: "hugged", ...(turned && { turned }) }] };
 }
 
 /** A look as models: null while its body has no model yet. Parts without a model are left out. */

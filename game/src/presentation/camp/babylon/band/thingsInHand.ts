@@ -2,14 +2,16 @@ import { Matrix, Vector3 } from "@babylonjs/core";
 import type { HeldModel } from "../../../battle/babylon/heldModel";
 import type { HeldModels } from "../../../battle/babylon/heldModels";
 import { socketAt } from "../../../battle/babylon/heldModels";
+import { boxOf } from "../../../battle/babylon/onBody/corners";
 import type { FittedThings } from "../../../battle/babylon/onBody/fittedThings";
 import type { HeldPart } from "../../../battle/fighterFigure";
 import type { Borne } from "../../onFoot/bearing";
+import type { SetIn } from "../../onFoot/home/relicWindow";
 import { inHands } from "../../road/campLook";
 import type { CampFigure } from "../../road/campLook";
 import type { Marker } from "../../road/cemetery";
 import type { Pose } from "../../road/poses";
-import { placeMatrix } from "../campModels";
+import { placeMatrix, scaleFor, SUNK } from "../campModels";
 import type { LaidDown, MoveOf } from "../laidDown";
 import type { CampPose, HeldThing, Placed } from "./campPose";
 import type { CastMember } from "./cast";
@@ -69,9 +71,14 @@ export class ThingsInHand {
     return !this.borne || this.by.models.ask(this.borne[marker].model) !== "waiting";
   }
 
-  /** What somebody holds, or has laid down before them, who holds their body so. */
-  held({ figure, pose, putDown }: CastMember, body: Placed): readonly ThingPlaced[] {
-    return inHands(figure, pose).flatMap((part) => this.placed(figure, part, body, (inHand) => (putDown ? this.by.laidDown.onItsWay(figure, part, inHand, putDown) : inHand)));
+  /** What somebody holds, or has laid down before them, or is setting into its place, who holds their body so. */
+  held({ figure, pose, putDown, setIn }: CastMember, body: Placed): readonly ThingPlaced[] {
+    return inHands(figure, pose).flatMap((part) =>
+      this.placed(figure, part, body, (inHand, model) => {
+        if (setIn && part.fitted === "hugged") return onItsWayIn(inHand, model, setIn);
+        return putDown ? this.by.laidDown.onItsWay(figure, part, inHand, putDown) : inHand;
+      })
+    );
   }
 
   /** What somebody left somewhere, or bears, who holds their body so. */
@@ -112,10 +119,20 @@ export class ThingsInHand {
   }
 
   /** A thing where it is, going by where it would be in the hand; none while its model isn't at hand. */
-  private placed(figure: CampFigure, part: HeldPart, { body, row, placement }: Placed, where: (inHand: Matrix) => Matrix): readonly ThingPlaced[] {
+  private placed(figure: CampFigure, part: HeldPart, { body, row, placement }: Placed, where: (inHand: Matrix, model: HeldModel) => Matrix): readonly ThingPlaced[] {
     return this.fits(figure, part).flatMap(({ model, bone, fit }) => {
       const socket = body.sockets.get(bone);
-      return socket ? [{ part, model, at: where(fit.multiply(socketAt(socket, row, placement))) }] : [];
+      return socket ? [{ part, model, at: where(fit.multiply(socketAt(socket, row, placement)), model) }] : [];
     });
   }
+}
+
+/** Where a thing is on its way from somebody's hands into its place, as large there as goes in: it comes up to that height, and to that size, before it goes in, so that it fits by then. */
+function onItsWayIn(inHand: Matrix, model: HeldModel, { fits, height, clears, risen, share, ...at }: SetIn): Matrix {
+  const { min, max } = boxOf(model.corners);
+  // It stands on a floor there, so it doesn't sink into it as things sink into the ground.
+  const place = MIRRORED.multiply(placeMatrix({ ...at, height: height + clears + SUNK, scale: scaleFor(fits, max.subtract(min)) }));
+  const [from, to] = [inHand, place].map((matrix) => matrix.getTranslation()) as [Vector3, Vector3];
+  const { x, z } = Vector3.Lerp(from, to, share);
+  return Matrix.DecomposeLerp(inHand, place, risen).setTranslationFromFloats(x, from.y + (to.y - from.y) * risen, z);
 }

@@ -6,7 +6,7 @@ import { floorOf } from "../floors/floors";
 import type { Stance } from "../performer";
 import { postureOf } from "../postures/postures";
 import type { Gait, Rooms } from "../rooms";
-import { roomThere, STANDS, STROLL, TURNS, walksWith } from "../rooms";
+import { passageFor, roomThere, STANDS, STROLL, TURNS, walksWith } from "../rooms";
 import type { Clock } from "./clock";
 import type { Bound, Goer } from "./goer";
 import { inPlace } from "./goer";
@@ -43,13 +43,13 @@ export class Physique {
   }
 
   /** How somebody goes where they are bound. */
-  gaitOf({ goes }: Pick<Bound, "goes">): Gait {
-    return goes ?? this.usual;
+  gaitOf({ goes, rounds }: Pick<Bound, "goes" | "rounds">): Gait {
+    return goes ?? (rounds === undefined ? this.usual : { ...this.usual, rounds });
   }
 
-  /** The room somebody takes who does this, however they move as they do. */
-  roomOf(id: string, pose: Pose): Room {
-    return this.bodies.rooms(id, [byItself(pose)]);
+  /** The room somebody takes who does this, however they move as they do, or `but` their hands and what is in them. */
+  roomOf(id: string, pose: Pose, but?: "hands"): Room {
+    return this.bodies.rooms(id, [byItself(pose)], but);
   }
 
   /** The same where they are, as others have to keep clear of it; none of their own where what they are on takes it, such as a bed. */
@@ -71,6 +71,11 @@ export class Physique {
   /** The same with empty hands. */
   roomEmptyHanded(id: string): Room {
     return this.bodies.rooms(id, TURNS);
+  }
+
+  /** How far apart two of these must stand for any of them to walk through between, in metres. */
+  passageFor(ids: readonly string[]): number {
+    return passageFor(this.bodies.rooms, ids);
   }
 
   /** The room somebody takes who turns on the spot, their feet coming so far out of where they stand, in metres. */

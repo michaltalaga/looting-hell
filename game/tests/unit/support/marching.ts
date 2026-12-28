@@ -2,6 +2,8 @@ import type { CastMember } from "../../../src/presentation/camp/babylon/band/cas
 import type { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 
 const FEET = ["ball_l", "ball_r"] as const;
+/** Whoever goes on their own feet does it so, with something in both arms or without. */
+const WALKS: ReadonlySet<string> = new Set(["walk", "carry-walk"]);
 /** Somebody walks while their steps show more than this in how they are held. */
 const STEPS_SHOW = 0.8;
 /** Two are in step while their feet swing alike all through a stretch of so many seconds: as alike as this, from -1, one's left with the other's right, to 1, both the same. */
@@ -19,7 +21,7 @@ interface Pair {
   readonly inStep: number;
 }
 
-const isWalking = ({ pose }: Pick<CastMember, "pose">): boolean => (pose.over ?? []).some(({ clip, share }) => clip === "walk" && share > STEPS_SHOW);
+const isWalking = ({ pose }: Pick<CastMember, "pose">): boolean => (pose.over ?? []).some(({ clip, share }) => WALKS.has(clip) && share > STEPS_SHOW);
 
 /** Finds out who marches beside whom, as they are drawn: the same foot forward at the same moment all along. */
 export class Marching {

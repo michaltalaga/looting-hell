@@ -72,7 +72,7 @@ function homecomingOf(warband: (typeof LOOTING_HELL.warbandTypes)[number]) {
     };
     const seen = { hurt: ids(everybody ? camp.band : camp.band.slice(1, Math.max(1, hurt + 1 - AT_ONCE))), dead: ids(camp.dead.slice(0, Math.max(0, dead - fell))) };
     const team = ids([...camp.band, ...camp.dead]).filter((id) => !seen.hurt.includes(id) && !seen.dead.includes(id));
-    const model = quietCamp({ ...camp, lastBattle: { id: "b1", team } });
+    const model = quietCamp({ ...camp, lastBattle: { id: "b1", team, relic: null } });
     const slides = new Slides();
     const { stage, plan, cast, litters, drawn } = campStageOf(warband.id, { scene, library }, { still: () => false, seen, figureOf: () => figure });
     stage.build(model.buildings);

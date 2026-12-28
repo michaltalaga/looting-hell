@@ -22,6 +22,9 @@ export function inHands({ held, tools }: Pick<CampFigure, "held" | "tools">, { c
 /** A figure that brings this thing in both arms, with what it holds slung on its back all the while; on its own back where it has none of the moves for that. */
 export const bringing = (figure: CampFigure, model: string): CampFigure => ({ ...figure, ...(figure.campClips ? inBothArms : bearing)(figure, model) });
 
+/** A figure that brings this thing to where it is to stand, its front to them all the way: there it looks at whoever comes up to it. */
+export const bringingHome = (figure: CampFigure, model: string): CampFigure => ({ ...figure, ...inBothArms(figure, model, true) });
+
 /** Somebody who lives in the camp and is not of the band. */
 export interface Villager {
   readonly id: string;
@@ -68,6 +71,8 @@ export interface CampLook {
   readonly markers: Readonly<Record<Marker, string>>;
   /** What a piece of loot looks like, coin as what it is carried out in; null for what has no model. */
   lootModel(lootId: string): string | null;
+  /** What a relic is carried home as and lies in its place as, such as on a cushion; null for what has no model. */
+  relicModel(lootId: string): string | null;
   /** What a weapon looks like in the hands of whoever holds it, or null for one nobody is made with. */
   weaponModel(equipmentId: string): string | null;
   /** Where a piece of scenery's model is. */

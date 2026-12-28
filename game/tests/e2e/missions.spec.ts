@@ -1,9 +1,10 @@
 import type { Locator, Page } from "@playwright/test";
-import { KIT_LAYOUT, building, funds, learnAll, lineUp, missions, readMission, setOut, takeMission } from "./campPage.ts";
+import { FOR_A_RELIC, KIT_LAYOUT, building, funds, learnAll, lineUp, missions, readMission, setOut, takeMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { startGame } from "./newGame.ts";
 import { chooseLook } from "./optionsTray.ts";
+import { hasDone } from "./savedGame.ts";
 
 // Picking a mission off the board, and who goes on it.
 test.use({ draws3d: false });
@@ -17,19 +18,6 @@ const cost = (page: Page) => page.getByTestId("mission-cost");
 const left = (page: Page) => page.getByTestId("mission-kept");
 /** Whether the page itself stays where it is, so that nothing laid over it, such as the top menu, can be scrolled away. */
 const standsStill = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.documentElement.scrollHeight <= window.innerHeight);
-
-/** Has the game that is open saved as one whose band has done these missions, and opens it again. */
-async function hasDone(page: Page, missionsDone: readonly string[]): Promise<void> {
-  const isSaved = await page.evaluate(async (done) => {
-    const game = `/api/games/${new URLSearchParams(window.location.search).get("game")}`;
-    const { state } = (await (await fetch(game)).json()) as { state: { campaign: { warband: object } } };
-    const campaign = { ...state.campaign, phase: "camp", warband: { ...state.campaign.warband, missionsDone: done } };
-    return (await fetch(game, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ summary: {}, state: { ...state, campaign }, steps: [] }) })).ok;
-  }, missionsDone);
-  expect(isSaved).toBe(true);
-  await page.reload();
-  await expect(page.getByTestId("camp-screen")).toBeVisible();
-}
 
 test.beforeEach(async ({ page }) => {
   await startGame(page);
@@ -76,6 +64,22 @@ test("what a client asked for is gone from the board once it is done, and a boar
   await board.getByRole("button", { name: "Back to camp" }).click();
   await expect(page.getByTestId("camp-screen")).toBeVisible();
   await expect(board).toHaveCount(0);
+});
+
+test("a mission for a relic can't be taken until there is a place for relics, and says so", async ({ page }) => {
+  const known = await readMission(page, FOR_A_RELIC);
+  const take = known.getByRole("button", { name: "Take it" });
+  await expect(take).toBeDisabled();
+  await expect(known).toContainText("Build the Reliquary first");
+  // Nothing is paid for it: whoever wants it comes to fetch it.
+  await expect(page.locator('[data-mission="relic-procession"] .gold-icon')).toHaveCount(0);
+  await expect(page).toHaveScreenshot("mission-for-a-relic.png", KIT_LAYOUT);
+
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Back to camp" }).click();
+  await (await building(page, "reliquary")).getByRole("button", { name: /Build/ }).click();
+  await takeMission(page, FOR_A_RELIC);
+  await expect(page.getByTestId("muster-mission")).toContainText(FOR_A_RELIC);
 });
 
 test("a parchment stays where it is nailed, lit up, under the mouse", async ({ page }) => {
@@ -126,7 +130,7 @@ test("in pixel art the parchments are pixel art too, in the same pixels, and so 
   await expect(page.locator("[data-mission] img")).toHaveCount(0);
   // The paper and the print of each.
   await expectInPixels("[data-mission]", 2 * (await page.locator("[data-mission]").count()));
-  await readMission(page, "Waylay the relic procession");
+  await readMission(page, FOR_A_RELIC);
   await expect(page).toHaveScreenshot("missions-in-pixels.png", KIT_LAYOUT);
   // High enough for the sheet beside the band to show its print.
   await page.setViewportSize({ width: 1280, height: 900 });

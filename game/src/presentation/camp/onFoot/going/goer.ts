@@ -19,9 +19,13 @@ export interface Kept {
 }
 
 /** What somebody is to do elsewhere, and where; or how they are to go there and stand there then, on the very spot, whatever else is near it. */
-export type Errand = Pick<Placement, "x" | "z" | "turn" | "doing" | "up"> & { readonly goes?: Gait };
+export interface Errand extends Pick<Placement, "x" | "z" | "turn" | "doing" | "up"> {
+  readonly goes?: Gait;
+  /** How many rounds of steps they take a second on their way there, who go as they usually do; as many as usual unless told otherwise. */
+  readonly rounds?: number;
+}
 /** Where somebody is to be, and how they are to go there. */
-export type Bound = Placement & Pick<Errand, "goes">;
+export type Bound = Placement & Pick<Errand, "goes" | "rounds">;
 
 /** Somebody in the camp: where they belong, and how they get there. */
 export interface Goer {

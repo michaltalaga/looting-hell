@@ -54,6 +54,7 @@ export const LOOK: CampLook = {
   anvilWork: { hot: ["/hot-blade.glb", "/hot-shoe.glb"], cold: ["/cold-blade.glb"] },
   markers: { cross: "/marker-cross.glb", stake: "/marker-stake.glb", board: "/marker-board.glb", stone: "/marker-stone.glb", tomb: "/marker-tomb.glb" },
   lootModel: (lootId) => (lootId === "gold" ? null : `/${lootId}.glb`),
+  relicModel: (lootId) => `/${lootId}-on-cushion.glb`,
   weaponModel: (equipmentId) => (equipmentId === "bare hands" ? null : `/${equipmentId}.glb`),
   sceneryModel: (model) => `/${model}.glb`,
   buildingModel: (id, level) => (id === "shrine" ? null : `/${id}-${level}.glb`),
@@ -85,7 +86,7 @@ export const fighter = (id: string, more: Partial<SceneFighter> & { readonly lea
 export const mission = (id: string): MissionCardModel => ({ missionId: id, name: `Raid the ${id}`, description: "", reward: ["10 gold"], guards: "imps, a handful", guardGroups: null, intel: { text: "Rough word", tone: "muted" }, client: null, opens: null });
 
 /** The last battle of a band that has fought none. */
-export const YET_TO_FIGHT: CampSceneModel["lastBattle"] = { id: null, team: [] };
+export const YET_TO_FIGHT: CampSceneModel["lastBattle"] = { id: null, team: [], relic: null };
 
 /** Buildings of a warband's camp raised to a level, or as far as each goes. */
 export const buildingsAt = (improvements: readonly { readonly id: string; readonly levels: readonly unknown[] }[], level: number): SceneBuilding[] => improvements.map(({ id, levels }) => building(id, Math.min(level, levels.length)));

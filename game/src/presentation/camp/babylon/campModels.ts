@@ -84,7 +84,7 @@ export class CampModels {
       const { rootNodes, animationGroups } = model.instantiateModelsToScene((part) => part, false, { doNotInstantiate: true });
       for (const group of animationGroups) group.dispose();
       for (const root of rootNodes) root.parent = placed.node;
-      const scale = thing.fits ? shareOf(thing.fits, placed.node) : thing.scale;
+      const scale = thing.fits ? scaleFor(thing.fits, sizeOf(placed.node)) : thing.scale;
       placeMatrix({ ...thing, scale }).decomposeToTransformNode(placed.node);
       const meshes = placed.node.getChildMeshes();
       for (const mesh of meshes) {
@@ -255,11 +255,13 @@ function facesOver(mesh: AbstractMesh, underfoot: (at: GroundPoint) => number, p
 
 const middleOf = (corners: readonly Vector3[], axis: "x" | "z"): number => corners.reduce((sum, corner) => sum + corner[axis], 0) / corners.length;
 
-/** How many times its size a model that hasn't been put anywhere yet may be, to go into this room. */
-function shareOf({ wide, tall, deep }: Fit, model: TransformNode): number {
+/** How many times its size a thing may be to go into this room. */
+export const scaleFor = ({ wide, tall, deep }: Fit, size: Vector3): number => Math.min(wide / size.x, tall / size.y, deep / size.z);
+
+/** The size of a model that hasn't been put anywhere yet. */
+function sizeOf(model: TransformNode): Vector3 {
   const { min, max } = model.getHierarchyBoundingVectors(true);
-  const size = max.subtract(min);
-  return Math.min(wide / size.x, tall / size.y, deep / size.z);
+  return max.subtract(min);
 }
 
 /** Where a thing stands, as Babylon has it. */

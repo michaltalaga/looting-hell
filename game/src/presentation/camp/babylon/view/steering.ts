@@ -105,7 +105,7 @@ export class Steering {
     const [stage, pointed] = [this.host.stage(), this.host.pointed()];
     const building = pointed?.target.kind === "building" ? pointed.target.id : null;
     if (pointed && building === null) return pointed.at.add(new Vector3(0, MIDDLE, 0));
-    const seen = stage?.firstSeen(stage.camera.rayThrough(pointOf(this.host.view, pointer))) ?? null;
+    const seen = stage?.outlines.firstSeen(stage.camera.rayThrough(pointOf(this.host.view, pointer))) ?? null;
     if (!pointed || building === null) return seen;
     const isOfIt = seen !== null && Math.hypot(seen.x - pointed.at.x, seen.z - pointed.at.z) < pointed.ring / 2;
     if (isOfIt) return seen;

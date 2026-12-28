@@ -27,7 +27,10 @@ const CEMETERY = CEMETERY_LIFE as CemeteryLife;
 /** What a piece of loot looks like: made for the camp, or as it lies about in a battle, for coin the chest it lies in there. */
 function lootModel(lootId: string): string | null {
   const made = LOOT_MODELS[lootId];
-  if (made) return campModel(made);
+  return made ? campModel(made) : carriedModel(lootId);
+}
+/** What a piece of loot looks like as it is carried out of a battle, or null for what never is. */
+function carriedModel(lootId: string): string | null {
   const carried = LOOTING_HELL.loot.find(({ id }) => id === lootId)?.carried;
   return carried ? modelAt(`props/${carried.prop}`) : null;
 }
@@ -79,6 +82,7 @@ function lookOf(warband: WarbandType, figures: TrialFigures, weapons: ReadonlyMa
       tomb: campModel("marker-leader"),
     },
     lootModel,
+    relicModel: (lootId) => carriedModel(lootId) ?? lootModel(lootId),
     weaponModel: (equipmentId) => weapons.get(HELD_AS.get(equipmentId) ?? "") ?? null,
     sceneryModel: modelAt,
     buildingModel: (id, level) => ((BUILDINGS[id]?.models ?? 0) >= level ? campModel(`${id}-${level}`) : null),

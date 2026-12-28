@@ -27,6 +27,8 @@ export interface CastMember {
   readonly loft?: Stance["loft"];
   /** Where what they bear stands upright, and how far it is on its way there from their hands, from 0 to 1. */
   readonly setUp?: Standing & { readonly height: number; readonly share: number };
+  /** Where what they bring in both arms is to stand, and how far it is on its way there. */
+  readonly setIn?: Stance["setIn"];
 }
 
 /** Somebody who is so now, as the band is shown, on ground so high. */

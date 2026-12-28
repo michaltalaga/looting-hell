@@ -150,7 +150,7 @@ export class CampButtons {
     const fighter = this.model?.dead.find((candidate) => candidate.id === id);
     if (!fighter) return;
     const { name, role } = fighter.figure;
-    const button = this.pickables.put(`grave ${id}`, { target: { kind: "fighter", id }, className: "camp-figure-button", label: `The grave of ${name}, ${role}`, at: ground, ring: RING.grave, attrs: { "data-grave": id, "data-focus": `fighter:${id}` }, outline: (stage) => stage.graveOutlineOf(id) });
+    const button = this.pickables.put(`grave ${id}`, { target: { kind: "fighter", id }, className: "camp-figure-button", label: `The grave of ${name}, ${role}`, at: ground, ring: RING.grave, attrs: { "data-grave": id, "data-focus": `fighter:${id}` }, outline: (stage) => stage.outlines.ofGrave(id) });
     button.replaceChildren(plate(name));
     this.overlay.lay(button, ground.add(new Vector3(0, 0, -GRAVE.before)), GRAVE.tall, GRAVE.wide);
   }

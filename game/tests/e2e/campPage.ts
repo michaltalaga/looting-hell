@@ -73,10 +73,14 @@ export async function missions(page: Page) {
   return board;
 }
 
-/** Has what is known of a mission slide out from under its parchment, the first on the board unless named. */
+/** The mission for a relic, which no band can take before it has a place for relics (`hasReliquary`). */
+export const FOR_A_RELIC = "Waylay the relic procession";
+
+/** Has what is known of a mission slide out from under its parchment: unless named, the first on the board that any band may take. */
 export async function readMission(page: Page, name?: string) {
   const board = await missions(page);
-  const mission = name ? board.locator("[data-mission]").filter({ hasText: name }) : board.locator("[data-mission]").first();
+  const sheets = board.locator("[data-mission]");
+  const mission = name ? sheets.filter({ hasText: name }) : sheets.filter({ hasNotText: FOR_A_RELIC }).first();
   const sheet = mission.getByRole("button");
   if ((await sheet.getAttribute("aria-expanded")) !== "true") await sheet.click();
   const known = board.locator(".quest-details:not([inert])");
@@ -84,7 +88,7 @@ export async function readMission(page: Page, name?: string) {
   return known;
 }
 
-/** Takes a mission, the first on the board unless named, to pick who goes. */
+/** Takes a mission, the first that any band may take unless named, to pick who goes. */
 export async function takeMission(page: Page, name?: string) {
   await (await readMission(page, name)).getByRole("button", { name: "Take it" }).click();
   await expect(musterView(page)).toHaveAttribute("data-state", "ready", DRAWN);

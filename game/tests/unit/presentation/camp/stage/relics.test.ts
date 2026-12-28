@@ -71,6 +71,37 @@ it("has room for more of them a level higher, and shows no more than that", asyn
   expect(shown()).toHaveLength(KEPT.length);
 });
 
+it("keeps the latest of a kind out of its window while somebody brings it, ready to stand there at once, and knows where that is", async () => {
+  const { stage: { relics, models }, keep, shown } = reliquary();
+  const [toe, feather] = KEPT as [string, string];
+  await keep(1, [toe, feather, toe]);
+  const isShown = () => shown().map((name) => models.isShown(name));
+  const last = shown()[2]!;
+  relics.keepOut(toe);
+  expect(isShown()).toEqual([true, true, false]);
+  const window = relics.windowOf(toe);
+  if (window === null || window === "not yet") throw new Error("It has no window");
+  const { min, max } = models.boundsOf(last)!;
+  expect([window.x, window.z]).toEqual([expect.closeTo((min.x + max.x) / 2, 1), expect.closeTo((min.z + max.z) / 2, 1)]);
+  expect(window.height).toBeCloseTo(min.y, 1);
+  expect(window.over).toBeGreaterThan(0.5);
+  expect(window.over).toBeLessThan(4);
+  relics.keepOut(null);
+  expect(isShown()).toEqual([true, true, true]);
+});
+
+it("has no window for a relic that isn't there, nor for one too many, and not yet one in a building that goes up", async () => {
+  const { stage: { relics }, keep } = reliquary();
+  await keep(1, KEPT);
+  expect(relics.windowOf(KEPT[4]!)).toBeNull();
+  expect(relics.windowOf("nothing")).toBeNull();
+  const { stage, keep: raise } = reliquary(false);
+  await raise(0, []);
+  await raise(1, KEPT.slice(0, 1));
+  expect(stage.sites.busy).toBe(true);
+  expect(stage.relics.windowOf(KEPT[0]!)).toBe("not yet");
+});
+
 it("shows none of them once it is torn down, nor in a building with no windows for them", async () => {
   const { keep, shown } = reliquary();
   await keep(1, KEPT);

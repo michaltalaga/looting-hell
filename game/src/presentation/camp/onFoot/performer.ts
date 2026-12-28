@@ -1,6 +1,7 @@
 import type { Ladder } from "../road/gathering";
 import type { Standing } from "../road/ground";
 import type { Pose } from "../road/poses";
+import type { SetIn } from "./home/relicWindow";
 
 /** Where somebody stood as they let go of what they held, and at which moment of which move, from 0 to 1: it stays as it was in their hands then. */
 export interface Left extends Standing {
@@ -19,6 +20,8 @@ export interface Stance extends Standing {
   readonly loft?: Ladder;
   /** Where what they bear stands upright, and how far it is on its way there from their hands, from 0 to 1. */
   readonly setUp?: Standing & { readonly share: number };
+  /** Where what they bring in both arms is to stand, and how far it is on its way there. */
+  readonly setIn?: SetIn;
 }
 
 /** A stretch of what somebody does: how many seconds it takes, and how they are at each of them. */

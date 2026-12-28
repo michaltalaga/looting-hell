@@ -61,6 +61,11 @@ export class Buildings {
     return this.sites.namesOf(building).flatMap((name) => standsIn(this.models.meshesOf(name) ?? [])).map((stand) => ({ ...stand, turn: plot.turn }));
   }
 
+  /** Whether a building has yet to stand there as it is to: it is being put up or torn down, or its model is still loading. */
+  isOnItsWay(building: string): boolean {
+    return this.sites.isBusy(building) || this.sites.namesOf(building).some((name) => this.models.meshesOf(name) === null);
+  }
+
   /** What they are put down under. */
   get names(): readonly string[] {
     return this.plan.plots.flatMap(({ id }) => this.sites.namesOf(id));

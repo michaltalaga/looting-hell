@@ -3,7 +3,7 @@ import { chips, chooseNext, ENEMY_TURN, FIGHT_LAYOUT_ONLY, followSign, headUnder
 import { expect, test } from "./fixtures.ts";
 import { expectOverLayout } from "./adminTools.ts";
 import { atRest } from "./atRest.ts";
-import { chooseMission, chooseRaid, hire, learnAll, lineUp, setOut, takeMission } from "./campPage.ts";
+import { FOR_A_RELIC, chooseMission, chooseRaid, hire, learnAll, lineUp, setOut, takeMission } from "./campPage.ts";
 import { NOBODY_LOOKS } from "./dice.ts";
 import { expectToFit } from "./fit.ts";
 import { WHOLE } from "./inSight.ts";
@@ -11,6 +11,7 @@ import { whileStandingStill } from "./heldFrames.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { markedBlows, noteMarkedBlows } from "./markedBlows.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
+import { hasReliquary } from "./savedGame.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { countPixels, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
 import { expectButtonsInCorners } from "./buttonPlaces.ts";
@@ -47,6 +48,7 @@ const FIRST_RAID = "Rob the toll-gate";
 /** Opens the battle of a mission off the board, or else that of the easiest raid. */
 async function openBoard(page: Page, { mission, seed, pausing = false }: { readonly mission?: string; readonly seed?: number; readonly pausing?: boolean } = {}): Promise<Locator> {
   await startGame(page, undefined, seed);
+  if (mission === FOR_A_RELIC) await hasReliquary(page);
   await (mission ? chooseMission(page, mission) : chooseRaid(page));
   if (pausing) await pauseAtEveryStop(page);
   await setOut(page).click();
@@ -284,11 +286,11 @@ test.describe("in a small window, which is drawn faster", () => {
   });
 
   test("a mission is won by carrying out what the band came for, past guards who are still standing", async ({ page }) => {
-    const battle = await openBoard(page, { mission: "Waylay the relic procession", seed: NOBODY_LOOKS, pausing: true });
-    await expect(page.getByTestId("goal")).toContainText("reliquary");
+    const battle = await openBoard(page, { mission: FOR_A_RELIC, seed: NOBODY_LOOKS, pausing: true });
+    await expect(page.getByTestId("goal")).toContainText("the toe");
     await moveVeryFast(page);
     const sign = page.getByTestId("goal-sign");
-    await expect(sign).toHaveText(/reliquary/i);
+    await expect(sign).toHaveText(/toe/i);
     await followSign(page, () => expect(sign).toHaveText(/way out/i, AT_ONCE));
     await expect(battle).toHaveAttribute("data-phase", "walking");
     await followSign(page, () => expect(battle).toHaveAttribute("data-phase", "over", AT_ONCE));

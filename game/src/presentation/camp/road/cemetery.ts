@@ -56,6 +56,9 @@ const HEAD = 0.84;
 /** Once every place is taken, the dead share: whoever comes next lies this far beside whoever lies there, in metres. */
 const SHARED = 0.34;
 
+/** Whoever looks in at the graves from outside stands so far from the fence, in so many rows, and so far from the back and from the gate, through which the dead are carried, in metres. */
+const LOOKS_IN = { out: 0.8, rows: 3, back: 1.2, gate: 2.6 } as const;
+
 const yardWide = YARD.wide * LENGTH;
 const yardDeep = YARD.deep * LENGTH;
 
@@ -87,6 +90,13 @@ export function layCemetery(dead: number): Cemetery {
     walls: wallsRound(yards),
     newest: { x: YARD.right - (yards - 0.5) * yardWide, z: YARD.front + yardDeep / 2 },
   };
+}
+
+/** Outside the fence, on the side of the camp: places in rows along it, the first row so far from it as one leans on it, all looking in at the graves, from the back toward the gate. `apart`: how far one is from the next, in metres. */
+export function alongTheFence(apart: number): readonly Standing[] {
+  const [back, front] = [YARD.front + yardDeep - LOOKS_IN.back, CEMETERY_GATE.z + LOOKS_IN.gate];
+  const along = Array.from({ length: Math.floor((back - front) / apart) + 1 }, (_, nth) => back - nth * apart);
+  return Array.from({ length: LOOKS_IN.rows }, (_, row) => YARD.right + LOOKS_IN.out + row * apart).flatMap((x) => along.map((z) => ({ x, z, turn: -90 })));
 }
 
 /** Whether the one who died as the `index`th has a grave of their own. */

@@ -133,14 +133,15 @@ export class DrawnBand {
     }
   }
 
-  /** `inHandsOf`: what each has in their hands; when left out, all they hold is looked at where it is drawn, also on its way to the ground and there. */
-  now({ poses }: Pick<CampBand, "poses">, inHandsOf?: (pose: CampPose) => readonly HeldPart[]): readonly Drawn[] {
+  /** `inHandsOf`: what each has in their hands; when left out, or "as drawn", all they hold is looked at where it is drawn, also on its way to the ground and there. */
+  now({ poses }: Pick<CampBand, "poses">, inHandsOf: (pose: CampPose) => readonly HeldPart[] | "as drawn" = () => "as drawn"): readonly Drawn[] {
     return poses.map((pose) => {
       const drawn = ({ part, at }: HeldThing) => [...solidOf(this.models.get(part.model)!.surface, at)];
+      const inTheirHands = inHandsOf(pose);
       const isWorn = ({ part }: HeldThing) => part.fitted === "worn";
       return {
         body: new Set([...solidOf(bodyPointsOf(pose.body, pose.figure.show).as(pose.body.rows.read(pose.row)), pose.placement), ...pose.held.filter(isWorn).flatMap(drawn)]),
-        held: inHandsOf ? this.inHands(inHandsOf(pose), pose) : new Set(pose.held.filter((thing) => !isWorn(thing)).flatMap(drawn)),
+        held: inTheirHands !== "as drawn" ? this.inHands(inTheirHands, pose) : new Set(pose.held.filter((thing) => !isWorn(thing)).flatMap(drawn)),
         at: pose.placement.getTranslation(),
       };
     });

@@ -118,10 +118,11 @@ describe("what each warband's camp is made of", () => {
   it("has a model for everything a band may carry home, for coin that of what it is carried in", () => {
     const [first] = LOOTING_HELL.warbandTypes;
     if (!first) throw new Error("No warbands");
-    for (const { id, kind, carried } of LOOTING_HELL.loot) {
-      const model = looks.lookFor(first.id).lootModel(id);
-      if (kind === "item" || carried) expect(model !== null && isServed(model), id).toBe(true);
-      if (carried) expect(model, id).toContain(carried.prop);
+    const look = looks.lookFor(first.id);
+    for (const { id, kind, carried, kept } of LOOTING_HELL.loot) {
+      const [model, asRelic] = [look.lootModel(id), look.relicModel(id)];
+      if (kind === "item" || carried) { for (const made of [model, asRelic]) expect(made !== null && isServed(made), id).toBe(true); }
+      if (carried) expect(kept ? asRelic : model, id).toContain(carried.prop);
     }
   });
 

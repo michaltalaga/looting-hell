@@ -6,7 +6,7 @@ it.each(LOOTING_HELL.warbandTypes)("nobody of $id goes through anybody or anythi
   const { campWith, goOnTo, overlaps, slides, marching } = watchedCamp(warband);
   await goOnTo("at first", campWith(HURT, 1), false);
   const [, ...went] = campWith(HURT, 1).band.filter(({ recovering }) => !recovering).map(({ id }) => id).toReversed();
-  await goOnTo("home from a battle", campWith(HURT, 1, { id: "b1", team: went }), false);
+  await goOnTo("home from a battle", campWith(HURT, 1, { id: "b1", team: went, relic: null }), false);
   expect(overlaps.all).toEqual([]);
   expect(slides.all).toEqual([]);
   expect(slides.metres).toBeGreaterThan(GO_FAR);

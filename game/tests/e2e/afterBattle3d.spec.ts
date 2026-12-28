@@ -1,14 +1,15 @@
 import type { Locator, Page } from "@playwright/test";
 import { atRest } from "./atRest.ts";
 import { skipOpening } from "./battlePage.ts";
-import { KIT_LAYOUT, chooseMission, setOut } from "./campPage.ts";
+import { FOR_A_RELIC, KIT_LAYOUT, chooseMission, setOut } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { GLOW, glowOfHell } from "./pictures.ts";
+import { hasReliquary } from "./savedGame.ts";
 
 // Everybody in 3D before the gate of Hell once a battle is over: fates learnt, the loot put into the chest. Drawn on the CPU, so it runs with the other heavy 3D specs.
-// With the tests' seed, the first quick battle fells three of the six who go: the leader dies, two are laid up. Its mission is one that brings a relic.
+// With the tests' seed, the first quick battle fells three of the six who go: the leader dies, two are laid up. Its mission is one for a relic, which whoever wants it comes to fetch.
 
 /** Somebody walks over to the fallen one first, and everybody to the chest. */
 const PLAYED_OUT = { timeout: 120_000 };
@@ -26,15 +27,6 @@ test.use({ viewport: WINDOW });
 const fallen = (page: Page, name: string) => page.getByTestId("after-battle").locator(".fate-tag").filter({ hasText: name });
 /** How tall somebody is on the screen, in pixels. */
 const tallness = async (page: Page, name: string) => (await fallen(page, name).boundingBox())?.height ?? Number.NaN;
-/** Has the page itself mark each relic seen as it lands: it is shown for less than half a second, which a slow machine's looks now and then miss. */
-const markRelicsSeen = (screen: Locator) =>
-  screen.evaluate((element) => {
-    const mark = () => {
-      for (const picture of element.querySelectorAll(".takings-relic.landed img")) picture.closest(".takings-relic")?.setAttribute("data-seen", "");
-    };
-    new MutationObserver(mark).observe(element, { subtree: true, childList: true, attributeFilter: ["class"] });
-  });
-
 /** Has the page itself note, picture by picture, how solid the words of a new level are at their faintest: they once faded in over the light behind them, too briefly to be seen from here. */
 const noteFaintestLevel = (screen: Locator) =>
   screen.evaluate((element) => {
@@ -51,9 +43,10 @@ const noteFaintestLevel = (screen: Locator) =>
     requestAnimationFrame(look);
   });
 
-test("after a battle the fallen lie before the gate, a click on one shows whether they get up, everybody brings the loot to the chest, and who rises a level is told of it plainly", async ({ page }) => {
+test("after a battle the fallen lie before the gate, a click on one shows whether they get up, the relic goes to who came for it, and who rises a level is told of it plainly", async ({ page }) => {
   await startGame(page);
-  await chooseMission(page, "Waylay the relic procession");
+  await hasReliquary(page);
+  await chooseMission(page, FOR_A_RELIC);
   await page.getByRole("button", { name: "Quick battle" }).click();
   const screen = page.getByTestId("after-battle");
   await expect(screen.locator('[data-view="gate"]')).toHaveAttribute("data-state", "ready", DRAWN);
@@ -72,16 +65,13 @@ test("after a battle the fallen lie before the gate, a click on one shows whethe
   await fallen(page, "Mother Geertruy").click();
   await expect(fallen(page, "Mother Geertruy")).toHaveAttribute("data-fate", "dead", PLAYED_OUT);
   await expect(screen).toHaveAttribute("data-phase", "choosing", DRAWN);
-  await markRelicsSeen(screen);
   await noteFaintestLevel(screen);
   await screen.locator(".fate-tag:not([data-fate])").click();
   await expect(screen).toHaveAttribute("data-phase", "looting", PLAYED_OUT);
-  await expect(page.getByTestId("aftermath-total")).toHaveText("0");
-  // The relic lands last, and is seen only until all of it is counted.
-  await expect(screen.locator('[data-relic="toe-of-st-servatius"][data-seen]')).toHaveCount(1, PLAYED_OUT);
-  await expect(page.getByTestId("takings")).toHaveText(/^[1-9]\d*$/);
+  // Nothing is paid for a relic, so there is nothing to count.
+  await expect(page.getByTestId("client")).toContainText("Takes the toe home", PLAYED_OUT);
+  await expect(page.getByTestId("takings")).toHaveCount(0);
   await expect(screen).toHaveAttribute("data-phase", "known", PLAYED_OUT);
-  await expect(screen.locator(".takings-relic.landed")).toHaveCount(0);
   await expect(screen).toHaveAttribute("data-faintest-level", "1");
   // Everybody is seen again as from the start, in the window of the start: the wounded one sits up, the dead one lies where they lay.
   await page.setViewportSize(WINDOW);

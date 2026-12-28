@@ -12,6 +12,8 @@ import { huggedBy } from "./hugged";
 import { slungOn } from "./slung";
 import { standingIn } from "./standing";
 
+const HALF_TURN = Matrix.Scaling(-1, 1, -1);
+
 /** Something laid against a body: what is drawn, and where that is in the axes of the bone it goes with. */
 export interface LaidOn {
   readonly part: HeldPart;
@@ -76,8 +78,9 @@ export class FittedThings {
   private inArms({ held, show }: FighterFigure, body: BakedBody): readonly LaidOn[] {
     const onBody = standingIn(body, show, ARMS_FULL.idle);
     return this.fitted(held, "hugged").flatMap(({ part, model }) => {
-      const fit = onBody && huggedBy(onBody, model.corners);
-      return fit ? [{ part, model, bone: SOCKET_HAND, fit }] : [];
+      const turn = part.turned ? HALF_TURN : Matrix.Identity();
+      const fit = onBody && huggedBy(onBody, cornersAt(model, turn));
+      return fit ? [{ part, model, bone: SOCKET_HAND, fit: turn.multiply(fit) }] : [];
     });
   }
 

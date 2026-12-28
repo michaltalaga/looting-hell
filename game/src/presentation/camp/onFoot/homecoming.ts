@@ -207,6 +207,11 @@ export class Homecoming {
     return this.comers.all.some(({ brought, doing }) => "grave" in brought && doing !== "over");
   }
 
+  /** Whether any of the dead isn't under the earth of their grave yet, whether or not that is marked. */
+  get isLayingToRest(): boolean {
+    return this.comers.all.some((comer) => "grave" in comer.brought && !this.comers.isHome(comer));
+  }
+
   /** Whether somebody is on their way home, or about to be, or isn't buried yet. */
   isCarried(id: string): boolean {
     return this.comers.all.some((comer) => comer.brought.id === id && !this.comers.isHome(comer));

@@ -2,6 +2,7 @@ import type { Room } from "../../battle/room/room";
 import type { Arrangement, Placement } from "../road/arrangeBand";
 import type { Ladder } from "../road/gathering";
 import type { GroundPoint, Standing } from "../road/ground";
+import type { Pose } from "../road/poses";
 import { Beds } from "./going/beds";
 import { Clock } from "./going/clock";
 import { Departures } from "./going/departures";
@@ -21,8 +22,8 @@ import { WaysThere } from "./going/waysThere";
 import { bedRoom } from "./inTheWay";
 import type { Stance } from "./performer";
 import { Performer } from "./performer";
-import { standsBy } from "./placesRound";
-import { STROLL } from "./rooms";
+import { firstFree, standsBy } from "./placesRound";
+import { FREE, STROLL } from "./rooms";
 import type { Takes, Track } from "./takingTurns";
 import { APART, Turns } from "./takingTurns";
 import type { Walker } from "./walking";
@@ -169,6 +170,17 @@ export class Goings {
   asideFrom(id: string, ways: readonly Room[]): Standing | null {
     const own = this.ownPlaceOf(id);
     return own ? standsBy({ x: own.x, z: own.z, turn: own.turn }, this.physique.roomStanding(id), [...this.surroundings.roundSomebody(id), ...ways], STEPS_OUT_OF_THE_WAY).place : null;
+  }
+
+  /** The first of these places where somebody who holds themselves so there is in nothing and nobody's way, `but` for their hands where those are to touch something; null where there is none. */
+  firstClear(id: string, places: readonly Standing[], pose: Pose, but?: "hands"): Standing | null {
+    const found = firstFree(places, this.physique.roomOf(id, pose, but), this.surroundings.roundSomebody(id), this.surroundings.fences);
+    return found && found.free >= FREE ? found.place : null;
+  }
+
+  /** How far apart two of these people must stand for any of them to walk through between, in metres. */
+  passageFor(ids: readonly string[]): number {
+    return this.physique.passageFor(ids);
   }
 
   /** Has somebody be as is said here from now on, or not to be seen at all, instead of going about on their own. */

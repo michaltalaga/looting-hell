@@ -64,7 +64,7 @@ export class Pickables {
   }
 
   /** The button of something that can be picked, made the first time; where it stands may change. */
-  put(name: string, { target, className, label, at, ring, attrs, outline = (stage) => stage.outlineOf(target) }: PickedAs): HTMLButtonElement {
+  put(name: string, { target, className, label, at, ring, attrs, outline = (stage) => stage.outlines.of(target) }: PickedAs): HTMLButtonElement {
     const before = this.all.get(name);
     const button = before?.button ?? this.pointable(el("button", { className, attrs: { type: "button", ...attrs }, onClick: () => this.host.pick(target) }), name);
     const covering = before?.covering ?? this.coveringOf(name, target);

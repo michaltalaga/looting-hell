@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CEMETERY_END, CEMETERY_GATE, graveOf, hasOwnGrave, headOf, layCemetery, markerOf } from "../../../../src/presentation/camp/road/cemetery";
+import { alongTheFence, CEMETERY_END, CEMETERY_GATE, graveOf, hasOwnGrave, headOf, layCemetery, markerOf } from "../../../../src/presentation/camp/road/cemetery";
 import { distanceTo } from "../../../../src/presentation/battle/room/lines";
 import type { GroundPoint } from "../../../../src/presentation/camp/road/ground";
 import { inStream, layRoad, pastFoot } from "../../../../src/presentation/camp/road/roadPlan";
@@ -51,6 +51,19 @@ describe("the cemetery", () => {
       expect(z - ROOM.foot).toBeGreaterThan(front - 0.15);
       expect(z + ROOM.head).toBeLessThan(back + 0.15);
       expect(Math.hypot(x - CEMETERY_GATE.x, z - CEMETERY_GATE.z)).toBeGreaterThan(2);
+    }
+  });
+
+  it("has places along its fence, outside it, for those who see somebody buried: all looking in, clear of its gate and of each other", () => {
+    const { right, front, back } = edgesOf(layCemetery(0));
+    const places = alongTheFence(1.2);
+    expect(places.length).toBeGreaterThan(9);
+    expect(places[0]!.x).toBe(Math.min(...places.map(({ x }) => x)));
+    for (const [index, { x, z, turn }] of places.entries()) {
+      expect(x).toBeGreaterThan(right + 0.5);
+      expect([z > front, z < back, turn]).toEqual([true, true, -90]);
+      expect(Math.hypot(x - CEMETERY_GATE.x, z - CEMETERY_GATE.z)).toBeGreaterThan(2);
+      for (const other of places.slice(index + 1)) expect(Math.hypot(x - other.x, z - other.z)).toBeGreaterThan(1.19);
     }
   });
 

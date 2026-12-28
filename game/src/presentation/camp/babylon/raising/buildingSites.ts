@@ -105,6 +105,11 @@ export class BuildingSites {
     return site !== undefined && !site.busy && site.works.share === 1;
   }
 
+  /** Whether a building is on its way up or down, or waits for its model to be. */
+  isBusy(id: string): boolean {
+    return this.sites.get(id)?.busy ?? false;
+  }
+
   /** The level whose work is done at a building now: while it is being built up, the one before. */
   levelOf(id: string): number {
     return this.sites.get(id)?.level ?? 0;

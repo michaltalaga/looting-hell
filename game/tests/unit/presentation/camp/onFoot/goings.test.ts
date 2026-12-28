@@ -7,7 +7,8 @@ import { Goings } from "../../../../../src/presentation/camp/onFoot/goings";
 import type { Paths } from "../../../../../src/presentation/camp/onFoot/goings";
 import { bedRoom } from "../../../../../src/presentation/camp/onFoot/inTheWay";
 import { beforeLadder, highUp, LADDER_MOVES } from "../../../../../src/presentation/camp/onFoot/ladders";
-import { roomThere } from "../../../../../src/presentation/camp/onFoot/rooms";
+import { roomThere, STROLL } from "../../../../../src/presentation/camp/onFoot/rooms";
+import type { Gait } from "../../../../../src/presentation/camp/onFoot/rooms";
 import { isLow, isLying } from "../../../../../src/presentation/camp/onFoot/upAndDown";
 import { apart, distanceTo } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import type { Obstacle } from "../../../../../src/presentation/camp/onFoot/wayRound";
@@ -80,6 +81,33 @@ describe("going to another place in the camp", () => {
     expect(jumps(watch(goings, ["a"]).of("a"))).toBeLessThan(JUMP);
     expect(goings.stanceOf("a")).toMatchObject({ x: expect.closeTo(2, 1), z: expect.closeTo(0, 1) });
     expect(goings.walkers).toHaveLength(0);
+  });
+
+  it("has somebody go at the pace they are told, and as usual after that", () => {
+    const asked: Gait[] = [];
+    const goings = camp({
+      walker: (_id, from, way, { gait, turn, past }) => {
+        asked.push(gait);
+        return [glideAlong({ x: from.x, z: from.z, heading: radians(from.turn) }, way, { rounds: gait.rounds, heading: radians(turn), past })];
+      },
+    });
+    goings.settle({ villagers: [], fighters: [at("a", "stand", 0, 0)], beds: [] }, null);
+    goings.send("a", { x: 0, z: 5, turn: 0, doing: "stand", rounds: 0.5 });
+    watch(goings, ["a"]);
+    goings.send("a", null);
+    watch(goings, ["a"]);
+    expect(asked[0]).toEqual({ ...STROLL, rounds: 0.5 });
+    expect(asked.at(-1)).toEqual(STROLL);
+  });
+
+  it("finds the first place where nobody and nothing is in the way, or none", () => {
+    const goings = camp({ rooms: (_id, _poses, but) => (but ? roundRoom(0.1, 1.8) : SLIM), things: () => [roundRoom(0.5, 1.8).map((slice) => ({ ...slice, from: { x: 0, z: 0 }, to: { x: 0, z: 0 } }))] });
+    goings.settle({ villagers: [], fighters: [at("a", "stand", 9, 0), at("b", "stand", 2, 0)], beds: [] }, null);
+    const places = [0, 0.75, 2, 3].map((x) => ({ x, z: 0, turn: 0 }));
+    expect(goings.firstClear("a", places, POSES.stand)).toEqual(places[3]);
+    // Whoever is to touch it with their hands comes nearer.
+    expect(goings.firstClear("a", places, POSES.stand, "hands")).toEqual(places[1]);
+    expect(goings.firstClear("a", places.slice(0, 3), POSES.stand)).toBeNull();
   });
 
   it("lets another go first who is about to leave a passage and stands in the way until then", () => {

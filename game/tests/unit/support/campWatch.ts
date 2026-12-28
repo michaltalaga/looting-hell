@@ -111,8 +111,9 @@ export class CampWatch {
     expect(this.slides.metres).toBeGreaterThan(goneFar);
   }
 
-  /** What somebody has in their hands: nothing they have put down or left somewhere, nor what they are just setting up. */
-  private inHandsOf({ figure, pose, left, setUp }: CastMember): readonly HeldPart[] {
+  /** What somebody has in their hands: nothing they have put down or left somewhere, nor what they are just setting up, or down where it is to stand. What is on its way there is looked at where it is drawn. */
+  private inHandsOf({ figure, pose, left, setUp, setIn }: CastMember): readonly HeldPart[] | "as drawn" {
+    if (setIn) return setIn.share < 1 ? "as drawn" : [];
     return [...(left ? [] : inHands(figure, pose)), ...(pose.bears && !setUp?.share ? [this.borne[pose.bears]] : [])];
   }
 

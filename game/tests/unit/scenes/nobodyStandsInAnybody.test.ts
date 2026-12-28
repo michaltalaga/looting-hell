@@ -49,9 +49,9 @@ const A_LINE = 21;
 const ASTRAY = 0.3;
 
 /** What the band brought, each thing by whoever of them has it, by their place in it; and whoever waits for one of them to bring what they asked for, or word of it. */
-const paid = (lootId: string, pieces: number): LootLineModel => ({ lootId, isCoin: pieces > 1, pieces, by: null, inBothArms: false, isPay: true, name: lootId, detail: "", funds: 60, amount: "+60" });
+const paid = (lootId: string, pieces: number): LootLineModel => ({ lootId, isCoin: pieces > 1, pieces, by: null, inBothArms: false, isPay: true, isTakenHome: false, name: lootId, detail: "", funds: 60, amount: "+60" });
 const found = (lootId: string, by: number, pieces = 1): LootLineModel => ({ ...paid(lootId, pieces), isCoin: lootId === "mammons-gold", by: String(by), inBothArms: lootId === "painting" || lootId === "mammons-gold", isPay: false });
-const client = (villagerId: string, pays: boolean, brings: number | null): ClientModel => ({ villagerId, name: villagerId, trade: villagerId, waits: "", verdict: "", pays, takes: brings === null ? null : { propId: "iron-strongbox", broughtBy: String(brings) } });
+const client = (villagerId: string, isServed: boolean, brings: number | null): ClientModel => ({ villagerId, name: villagerId, trade: villagerId, waits: "", verdict: "", isServed, takes: brings === null ? null : { propId: "iron-strongbox", broughtBy: String(brings) } });
 const NOTHING_LOST = [found("painting", 0), found("painting", 2), found("mammons-gold", 5, 40), found("silver-chalice", 7, 2), found("brass-candlestick", 8, 2), found("painting", 9)];
 const MANY_HANDS = [found("painting", 0), found("mammons-gold", 2, 90), found("painting", 3), found("painting", 4), found("silver-chalice", 5)];
 
