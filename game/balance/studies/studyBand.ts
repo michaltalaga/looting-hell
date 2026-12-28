@@ -2,9 +2,11 @@ import type { CampaignContext } from "../../src/application/campaignContext.ts";
 import { warbandTypeOf } from "../../src/application/campaignContext.ts";
 import type { Change } from "../changes/change.ts";
 import type { Crew } from "../crew/crew.ts";
-import type { CampaignJob } from "../play/job.ts";
 import type { WorldWith } from "../play/world.ts";
+import type { Subjects } from "../player/players.ts";
+import { playersTaughtBy } from "../player/players.ts";
 import { practiceFrom } from "../player/practice.ts";
+import { campaignsInAll, playCampaigns } from "./campaigning.ts";
 import type { CampaignStudy } from "./campaigns.ts";
 import { studyCampaigns } from "./campaigns.ts";
 import type { FighterStudy } from "./fighters.ts";
@@ -48,7 +50,7 @@ export type OnStudied = (done: number, all: number) => void;
 /** How far apart the seeds of a study's parts are, so that none is played with another's dice. */
 const SEEDS_APART = 100_000;
 
-/** Finds out how a warband does by the game as it is, or as it would be with some numbers changed: first what its fighters are worth, then what comes of campaigns by somebody who knows that. */
+/** Finds out how a warband does by the game as it is, or as it would be with some numbers changed: first what its fighters are worth, then what comes of campaigns by players who know that. */
 export async function studyBand(crew: Crew, worldWith: WorldWith, order: StudyOrder, onStudied: OnStudied = () => undefined): Promise<BandStudy> {
   const { warbandId, changes, fights, styleIds, campaigns, missions, seed } = order;
   const world = worldWith(changes);
@@ -58,22 +60,20 @@ export async function studyBand(crew: Crew, worldWith: WorldWith, order: StudyOr
   const costs = new Map(recruits.map(({ id, cost }) => [id, cost]));
   const priceOf = (typeId: string) => costs.get(typeId) ?? 0;
   const missionIds = missionIdsOf(context, warbandId);
+  const subjects: Subjects = { typeIds: recruits.map(({ id }) => id), missionIds, priceOf };
   const [usual] = styleIds;
   const shunned = usual === undefined ? [] : recruits.filter(({ id }) => order.without.includes(id));
   const ways = [...styleIds.map((styleId) => ({ styleId, without: null })), ...shunned.map(({ id }) => ({ styleId: usual as string, without: id }))];
-  const all = fights + ways.length * campaigns * missions;
+  const all = fights + ways.length * campaignsInAll(campaigns) * missions;
 
   const tries = await learn(crew, context, { warbandId, changes, fights, seed: seed * SEEDS_APART }, dice, (done) => onStudied(done, all));
-  const practice = practiceFrom(tries, recruits.map(({ id }) => id), missionIds, priceOf);
-  // Every way to play is played with the same dice, so that what differs comes of the way and not of luck.
-  const jobs = ways.flatMap((way) => Array.from({ length: campaigns }, (_, at): CampaignJob => ({ kind: "campaign", changes, warbandId, ...way, practice, missions, seed: (seed + 1) * SEEDS_APART + at })));
-  const tales = await crew.play(jobs, (done) => onStudied(fights + done * missions, all));
-  const talesOf = (way: number) => tales.slice(way * campaigns, (way + 1) * campaigns);
+  const tales = await playCampaigns(crew, playersTaughtBy(tries, campaigns, subjects, dice), subjects, { warbandId, changes, ways, missions, seed: (seed + 1) * SEEDS_APART }, dice, (done) => onStudied(fights + done * missions, all));
+  const talesOf = (way: number) => tales[way] ?? [];
   return {
     warbandId,
     name,
     fighters: studyFighters(tries, recruits, context.theme.wage, missionIds, dice),
-    missions: studyMissions(context, warbandId, practice, usual === undefined ? [] : talesOf(0).flatMap((tale) => tale.missions), priceOf),
+    missions: studyMissions(context, warbandId, practiceFrom(tries, subjects.typeIds, missionIds, priceOf), usual === undefined ? [] : talesOf(0).flatMap((tale) => tale.missions), priceOf),
     campaigns: styleIds.map((styleId, at) => studyCampaigns(styleId, talesOf(at), missions)),
     without: shunned.map((recruit, at) => studyWithout({ typeId: recruit.id, name: recruit.name }, talesOf(0), talesOf(styleIds.length + at), dice)),
   };

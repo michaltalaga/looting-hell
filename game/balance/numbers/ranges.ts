@@ -39,9 +39,14 @@ export function quantile(numbers: readonly number[], share: number): number {
   return below + (above - below) * (at - Math.floor(at));
 }
 
+/** As many of these as there are, each drawn by lot, so that some come up twice and others not at all: what somebody else who tried as often might have seen. */
+export function drawnAnew<T>(tries: readonly T[], random: RandomSource): readonly T[] {
+  return tries.map(() => tries[rollBetween(random, 0, tries.length - 1)] as T);
+}
+
 /** How sure each number is that is worked out of these: worked out again and again of as many of them drawn by lot, to see how far it strays. */
 export function strays<T>(tries: readonly T[], times: number, random: RandomSource, numbersOf: (drawn: readonly T[]) => readonly number[]): readonly Pick<Ranged, "low" | "high">[] {
-  const rounds = Array.from({ length: times }, () => numbersOf(tries.map(() => tries[rollBetween(random, 0, tries.length - 1)] as T)));
+  const rounds = Array.from({ length: times }, () => numbersOf(drawnAnew(tries, random)));
   return (rounds[0] ?? []).map((_, at) => {
     const numbers = rounds.map((round) => round[at] ?? 0);
     return { low: quantile(numbers, LOW), high: quantile(numbers, HIGH) };

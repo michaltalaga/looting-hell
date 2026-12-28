@@ -70,13 +70,18 @@ export function practiceFrom(tales: readonly MissionTale[], typeIds: readonly st
   const [even = 0, steepness = 0] = likeliest([0, 0], [1, 1], ([at = 0, by = 0]) => each.map(({ fell, ahead }) => ({ cameOff: fell, lean: at - by * ahead, slopes: [1, -ahead] })));
   const fallen = tales.flatMap(({ team }) => team.filter(({ fell }) => fell));
   const lost = sum(fallen.filter(({ died }) => died).map(({ typeId }) => priceOf(typeId))) + sum(tales.map(({ healing }) => healing));
-  const takeOf = (missionId: string, isWon: boolean) => mean(tales.filter((tale) => tale.missionId === missionId && tale.isWon === isWon).map(({ gold }) => sum(Object.values(gold).filter((amount) => amount > 0))));
   return {
     ...strengths,
     falls: { even, steepness },
-    takes: Object.fromEntries(missionIds.map((id) => [id, { won: takeOf(id, true), lost: takeOf(id, false) }])),
+    takes: takesIn(tales, missionIds),
     fallCost: lost / Math.max(1, sum(fallen.map(({ typeId }) => priceOf(typeId)))),
   };
+}
+
+/** What each mission brings by these, wages aside. */
+export function takesIn(tales: readonly MissionTale[], missionIds: readonly string[]): Practice["takes"] {
+  const takeOf = (missionId: string, isWon: boolean) => mean(tales.filter((tale) => tale.missionId === missionId && tale.isWon === isWon).map(({ gold }) => sum(Object.values(gold).filter((amount) => amount > 0))));
+  return Object.fromEntries(missionIds.map((id) => [id, { won: takeOf(id, true), lost: takeOf(id, false) }]));
 }
 
 /** What a player expects of a mission for a team so strong. */
