@@ -256,3 +256,19 @@ describe("the same battle again", () => {
     expect(first.fought).toHaveLength(1);
   });
 });
+
+describe("relics and missions done given in debug mode", () => {
+  it("are a step like any other: told by what was given and taken away, and gone back from", async () => {
+    const { controller, session, history, act } = opened();
+    const set = (...milestoneIds: string[]) => controller.handle({ type: "setMilestones", milestoneIds });
+    await set("relic toe-of-st-servatius", "mission sunken-farm");
+    const given = played(session.state);
+    await set("relic arm-of-st-christopher");
+    await controller.handle({ type: "grantFunds", amount: 100 });
+    const [taken, first] = history().earlier;
+    for (const name of ["Toe of St. Servatius", "Arm of St. Christopher", "Plunder the sunken farm"]) expect(taken?.label).toContain(name);
+    expect(first?.label).not.toContain("Arm of St. Christopher");
+    await act(first);
+    expect(played(session.state)).toEqual(given);
+  });
+});

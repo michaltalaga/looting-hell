@@ -2,6 +2,7 @@ import type { CampaignState } from "../../domain/model/campaign";
 import type { Fighter } from "../../domain/model/fighter";
 import type { ImprovementDefinition } from "../../domain/model/home";
 import { without } from "../../domain/model/home";
+import { relicsOf } from "../../domain/model/warband";
 import type { DeadFighter, RecruitType } from "../../domain/model/warband";
 import type { CampaignContext } from "../campaignContext";
 import type { FighterStatus } from "../debug/fighterStatuses";
@@ -14,7 +15,7 @@ import { commandAction } from "./commandAction";
 import { fighterFacts } from "./fighterFacts";
 import { linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
-import type { ActionModel, BadgeModel, CampScreenModel, HireModel, ImprovementCardModel, ImprovementStatus, RosterRowModel, StatusModel, TearDownModel } from "./viewModel";
+import type { ActionModel, BadgeModel, CampScreenModel, ChoiceModel, HireModel, ImprovementCardModel, ImprovementStatus, RosterRowModel, TearDownModel } from "./viewModel";
 import { describeRefusal, missesMissions, missionName, money, plural, signedMoney } from "./words";
 import type { Wage } from "../../domain/model/warband";
 
@@ -103,14 +104,15 @@ function deathWords({ fellIn, experience }: DeadFighter, context: CampaignContex
   return `${fellIn ? `Fell in battle ${fellIn.battle}${mission},` : "Died"} with ${experience} XP`;
 }
 
-function statusModel(status: FighterStatus, fighter: Fighter, state: CampaignState, context: CampaignContext): StatusModel {
+function statusModel(status: FighterStatus, fighter: Fighter, state: CampaignState, context: CampaignContext): ChoiceModel {
   const refusal = status.refusal(fighter, state, context);
+  const isOn = status.isOn(fighter, state);
   return {
     id: status.id,
     label: status.name,
-    isOn: status.isOn(fighter, state),
+    isOn,
     slot: status.slot ?? null,
-    outcome: status.outcome(fighter, state, context),
+    outcome: isOn ? `${status.name}: taken away, as if it had never been.` : status.outcome(fighter, state, context),
     enabled: refusal === null,
     reason: refusal && describeRefusal(refusal, state, context),
   };
@@ -172,6 +174,7 @@ function improvementCard(improvement: ImprovementDefinition, tools: readonly Imp
     maxLevel,
     raised: raisedSoFar(missionsLeft, current?.buildMissions ?? 0),
     levelLabel: status === "building" ? `Level ${level} of ${maxLevel} · ready after ${plural(missionsLeft, "mission", "missions")}` : levelLabel(status, level, maxLevel),
+    relics: improvement.keepsRelics && level > 0 ? relicsOf(state.warband) : [],
     summary: shown?.summary ?? "",
     next: nextLine(status, level, check.nextLevel?.summary ?? null, firstRefusal ? describeRefusal(firstRefusal, state, context) : null),
     upkeepLabel: `Upkeep ${money(current ? rules.improvementUpkeep(state.home, improvement.id) : (shown?.upkeep ?? 0), context)} a mission`,

@@ -37,6 +37,8 @@ export interface ImprovementDefinition {
   readonly capacityCost?: number;
   /** The warband types that may build it, by id; none listed means every warband may (a shared building). */
   readonly warbands?: readonly string[];
+  /** Whether the relics a band keeps lie in it. */
+  readonly keepsRelics?: boolean;
 }
 
 export interface ExclusiveGroup {

@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Intent } from "../../../src/application/view/intent";
 import { STANDARD_DEBUG_TOOLS } from "../../../src/application/debug/debugTools";
+import { MILESTONES } from "../../../src/application/debug/milestones";
 import { missionsOffered } from "../../../src/application/queries";
 import { strategicViewModel } from "../../../src/application/view/strategicViewModel";
 import { statisticsModel } from "../../../src/application/statistics/statisticsModel";
@@ -12,7 +13,7 @@ import type { CampScreenParts } from "../../../src/presentation/camp/campScreen"
 import { plainCampScene } from "../../../src/presentation/camp/plainCampScene";
 import { DomStrategicView } from "../../../src/presentation/dom/domStrategicView";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
-import { NOW, ScriptedRandom, context, d100, fighterNamed, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
+import { NOW, ScriptedRandom, context, d100, fighterNamed, mustered, needing, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
 import { campStyles, settle, twoLooks } from "./camp/campFixtures";
 import { parchments, waysOn } from "./board/sheetFixtures";
 import { sumsInWords } from "./dom/asSeen";
@@ -21,8 +22,8 @@ const ctx = context();
 const camp = newCampaign(ctx);
 const matriarch = fighterNamed(camp, "Mother Geertruy");
 
-function modelOf(state: CampaignState, status: { notice?: string; busy?: boolean; detailsOpen?: boolean } = {}): StrategicViewModel {
-  return strategicViewModel(state, ctx, { notice: null, busy: false, ...status });
+function modelOf(state: CampaignState, status: { notice?: string; busy?: boolean; detailsOpen?: boolean } = {}, inGame = ctx): StrategicViewModel {
+  return strategicViewModel(state, inGame, { notice: null, busy: false, ...status });
 }
 
 /** The camp laid out plainly, which needs no 3D. */
@@ -106,14 +107,15 @@ describe("DOM strategic view: camp", () => {
     await show(modelOf(withLevels(camp, { "gaping-jaw": 1, "cauldron-forge": 1, reliquary: 1 })));
     expect(testId("funds").textContent).toBe("500");
     expect(testId("camp-scene").querySelectorAll("[data-plot]")).toHaveLength(6);
-    expect(testId("camp-scene").querySelectorAll(".status-built")).toHaveLength(2);
+    expect(testId("camp-scene").querySelectorAll(".status-built")).toHaveLength(3);
     expect(root.querySelector(".app")?.getAttribute("aria-busy")).toBe("false");
     expect(root.querySelector(".camp-card")).toBeNull();
     expect(testId("camp-scene").querySelectorAll("[data-fighter]")).toHaveLength(6);
   });
 
   it("shows the card of what is clicked, and closes it", async () => {
-    await show(modelOf(withLevels(camp, { "gaping-jaw": 1, "cauldron-forge": 1, reliquary: 1 })));
+    const strict = context(needing("reliquary", { improvementId: "cauldron-forge", level: 2 }));
+    await show(modelOf(withLevels(camp, { "gaping-jaw": 1, "cauldron-forge": 1, reliquary: 1 }), {}, strict));
     open('[data-plot="gaping-jaw"]');
     expect(root.querySelector('[data-improvement="gaping-jaw"] .pip-on')).not.toBeNull();
     open('[data-plot="reliquary"]');
@@ -554,7 +556,7 @@ describe("DOM strategic view: the gold", () => {
 });
 
 describe("DOM strategic view: debug mode", () => {
-  const withDebug = (state: CampaignState) => strategicViewModel(state, ctx, { notice: null, busy: false }, { debugTools: STANDARD_DEBUG_TOOLS });
+  const withDebug = (state: CampaignState) => strategicViewModel(state, ctx, { notice: null, busy: false }, { debugTools: STANDARD_DEBUG_TOOLS, milestones: MILESTONES });
   const debugMenu = () => root.querySelector<HTMLElement>("[data-testid=debug]");
   const tools = () => root.querySelector(".hud-tools");
   const tray = () => root.querySelector<HTMLElement>(".debug-tray");
@@ -584,6 +586,28 @@ describe("DOM strategic view: debug mode", () => {
       { type: "grantFunds", amount: 100 },
       { type: "grantFunds", amount: 1000 },
     ]);
+  });
+
+  it("changes what the band has behind it once that is saved, and keeps what is chosen through a redraw until then", async () => {
+    const lit = () => [...(tray()?.querySelectorAll('.debug-choice[aria-pressed="true"]') ?? [])].map(({ textContent }) => textContent);
+    await show(withDebug(camp));
+    toggle().click();
+    expect(button("Save").disabled).toBe(true);
+    button("Toe of St. Servatius").click();
+    button("Silence the cantor").click();
+    view.render(withDebug(run(camp, { type: "grantFunds", amount: 100 }, ctx)));
+    expect(lit()).toEqual(["Toe of St. Servatius", "Silence the cantor"]);
+    expect(intents).toEqual([]);
+    button("Save").click();
+    const saved = { type: "setMilestones", milestoneIds: ["relic toe-of-st-servatius", "mission burning-chapel"] } as const;
+    expect(intents).toEqual([saved]);
+
+    view.render(withDebug(run(camp, saved, ctx)));
+    button("Toe of St. Servatius").click();
+    expect(lit()).toEqual(["Silence the cantor"]);
+    button("Discard").click();
+    expect(lit()).toEqual(["Toe of St. Servatius", "Silence the cantor"]);
+    expect(button("Save").disabled).toBe(true);
   });
 
   it("keeps the tray open across redraws, on every screen, until the wrench or Escape closes it", async () => {

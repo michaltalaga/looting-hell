@@ -23,9 +23,10 @@ export type Command =
   | { readonly type: "recordBattle"; readonly report: BattleReport }
   | { readonly type: "enterCamp" }
   | { readonly type: "grantFunds"; readonly amount: number }
-  /** Gives a fighter a status, or takes away one they have. */
   /** Every status the fighter is to have from now on, and no other. */
   | { readonly type: "setStatuses"; readonly fighterId: string; readonly statusIds: readonly string[] }
+  /** Every milestone the band is to have from now on, such as a relic or a mission done, and no other. */
+  | { readonly type: "setMilestones"; readonly milestoneIds: readonly string[] }
   | { readonly type: "keepMoment"; readonly name: string }
   /** Goes back to how the campaign stood after an earlier step: `campaign`, as its chronicle tells it. */
   | { readonly type: "goBack"; readonly to: number; readonly campaign: CampaignState }

@@ -2,6 +2,8 @@ import type { CampaignState } from "../../domain/model/campaign";
 import type { CampaignContext } from "../campaignContext";
 import type { ActionModel, DebugModel } from "../view/viewModel";
 import { money } from "../view/words";
+import type { MilestoneKind } from "./milestones";
+import { milestonesModel } from "./milestones";
 
 /**
  * One thing debug mode offers a tester, such as adding gold: an action drawn from the campaign as it is now.
@@ -21,8 +23,9 @@ export function addFunds(amount: number): DebugTool {
 /** What debug mode offers today. */
 export const STANDARD_DEBUG_TOOLS: readonly DebugTool[] = [addFunds(SMALL_GRANT), addFunds(LARGE_GRANT)];
 
-/** The debug panel's model, or null when the player has no debug tools. */
-export function debugModel(tools: readonly DebugTool[], state: CampaignState, context: CampaignContext): DebugModel | null {
-  if (tools.length === 0) return null;
-  return { heading: "Debug", actions: tools.map((tool) => tool(state, context)) };
+/** The debug panel's model, or null when the player has nothing in it. */
+export function debugModel(tools: readonly DebugTool[], kinds: readonly MilestoneKind[], state: CampaignState, context: CampaignContext): DebugModel | null {
+  const milestones = milestonesModel(kinds, state, context);
+  if (tools.length === 0 && !milestones) return null;
+  return { heading: "Debug", actions: tools.map((tool) => tool(state, context)), milestones };
 }

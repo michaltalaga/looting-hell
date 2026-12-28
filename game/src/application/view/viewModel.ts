@@ -42,15 +42,15 @@ export interface LinedUpFighterModel {
   readonly wounds: readonly string[];
 }
 
-/** A status a fighter may have, such as a wound, to choose for them; nothing comes of a choice until it is saved. */
-export interface StatusModel {
+/** Something to choose by hand, to test the game, such as a wound for a fighter or a relic for the band; nothing comes of a choice until it is saved. */
+export interface ChoiceModel {
   readonly id: string;
   readonly label: string;
-  /** Whether they have it now. */
+  /** Whether it is so now. */
   readonly isOn: boolean;
-  /** Of those that share one, a fighter has one at a time. Null for one that goes with any other. */
+  /** Of those that share one, only one can be so at a time. Null for one that goes with any other. */
   readonly slot: string | null;
-  /** What comes of it, once saved. */
+  /** What comes of having it otherwise than it is now, once saved. */
   readonly outcome: string;
   readonly enabled: boolean;
   /** Why it can't be chosen; null where it can. */
@@ -66,7 +66,7 @@ export interface RosterRowModel extends LinedUpFighterModel {
   readonly badge: BadgeModel | null;
   readonly action: ActionModel | null;
   /** Every status, to be given or taken away by hand; none for a player not allowed to. */
-  readonly statuses: readonly StatusModel[];
+  readonly statuses: readonly ChoiceModel[];
   /** Whether they are dead, and no more of the band. */
   readonly dead: boolean;
   /** What they bring into a battle; null for the dead. */
@@ -107,6 +107,8 @@ export interface ImprovementCardModel {
   /** How far it has come on its way up to its level, from 0 to 1: all of it unless it is being built. What was only just ordered is begun already. */
   readonly raised: number;
   readonly levelLabel: string;
+  /** The relics that lie in it, by loot id, in the order they came in. */
+  readonly relics: readonly string[];
   readonly summary: string;
   readonly next: string | null;
   readonly upkeepLabel: string;
@@ -391,6 +393,21 @@ export type ScreenModel = CampScreenModel | BoardScreenModel | MapScreenModel | 
 export interface DebugModel {
   readonly heading: string;
   readonly actions: readonly ActionModel[];
+  /** What the band has behind it, to be changed; null where there is nothing of the kind. */
+  readonly milestones: MilestonesModel | null;
+}
+
+/** What a band may have behind it, such as relics won and missions done, each kind under its heading: all chosen first, then saved together. */
+export interface MilestonesModel {
+  /** What is said until something is chosen. */
+  readonly howTo: string;
+  readonly groups: readonly ChoiceGroupModel[];
+}
+
+/** Things to choose that belong together. */
+export interface ChoiceGroupModel {
+  readonly heading: string;
+  readonly choices: readonly ChoiceModel[];
 }
 
 /** An earlier moment of the campaign, or of a battle, to go back to. */

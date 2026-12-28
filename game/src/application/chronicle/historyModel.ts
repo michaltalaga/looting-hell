@@ -4,7 +4,7 @@ import type { BattleOutcome } from "../../domain/model/aftermath";
 import type { CampaignState } from "../../domain/model/campaign";
 import type { CampaignContext } from "../campaignContext";
 import type { ActionModel, HistoryModel, PastMomentModel } from "../view/viewModel";
-import { campaignTime, improvementName, injuryName, missionName, money } from "../view/words";
+import { campaignTime, improvementName, injuryName, lootName, missionName, money } from "../view/words";
 
 const HEADING = "Go back";
 const OUTCOMES: Readonly<Record<BattleOutcome, string>> = { won: "Won", lost: "Lost", draw: "Drew" };
@@ -42,6 +42,9 @@ const TOLD: Told = {
   battleFought: null,
   fundsSpent: null,
   lootKept: null,
+  lootLost: null,
+  missionDone: null,
+  missionUndone: null,
   fighterMended: null,
   fighterWounded: null,
   fighterScarred: null,
@@ -70,6 +73,14 @@ const BEFELL: Partial<Told> = {
   fighterDied: () => "dead",
   fighterRaised: () => "back from the dead",
   wagesOwed: ({ amount }, names) => (amount > 0 ? `owed ${money(amount, names.context)}` : "owed nothing"),
+};
+
+/** What changed of what the band has behind it, told only where nothing else in the step is: otherwise it came with a battle. */
+const CAME_BY: Partial<Told> = {
+  lootKept: ({ lootId }, names) => `${lootName(names.context, lootId)} given`,
+  lootLost: ({ lootId }, names) => `${lootName(names.context, lootId)} taken away`,
+  missionDone: ({ missionId }, names) => `${missionName(names.context, missionId)} done`,
+  missionUndone: ({ missionId }, names) => `${missionName(names.context, missionId)} not done`,
 };
 
 /** The moments of the campaign the player can go back to: those they saved under a name, before each battle, and every step worth telling. */
@@ -139,7 +150,7 @@ function isKept(events: readonly DomainEvent[]): boolean {
   return events.some((event) => event.type === "momentKept");
 }
 
-/** What a step is called: by the first of its events worth telling, or else by all that befell somebody in it. */
+/** What a step is called: by the first of its events worth telling, or else by all that befell somebody in it, or that the band came by. */
 function labelOf(events: readonly DomainEvent[], names: Names): string | null {
   for (const event of events) {
     const label = tell(TOLD, event, names);
@@ -150,7 +161,8 @@ function labelOf(events: readonly DomainEvent[], names: Names): string | null {
     return words !== null && "fighterId" in event ? [{ who: event.fighterId, words }] : [];
   });
   const [first] = befell;
-  return first ? `${names.fighter(first.who)}: ${befell.filter(({ who }) => who === first.who).map(({ words }) => words).join(", ")}` : null;
+  if (first) return `${names.fighter(first.who)}: ${befell.filter(({ who }) => who === first.who).map(({ words }) => words).join(", ")}`;
+  return events.flatMap((event) => tell(CAME_BY, event, names) ?? []).join(", ") || null;
 }
 
 function tell<T extends DomainEventType>(told: Partial<Told>, event: Extract<DomainEvent, { type: T }>, names: Names): string | null {

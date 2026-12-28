@@ -9,6 +9,7 @@ import type { Room } from "../../battle/room/room";
 import type { GroundPoint, Standing } from "../road/ground";
 import type { CampDress } from "./campDrawing";
 import { furthestOut } from "./outline";
+import type { Fit } from "./stands";
 
 /** How far a thing sinks into the ground, in metres, so that no edge of it hangs over a slope: a model has no face at this height, as that would lie level with the ground and flicker through it. */
 export const SUNK = 0.04;
@@ -23,6 +24,8 @@ export interface Thing extends Standing {
   readonly model: string;
   readonly height: number;
   readonly scale?: number;
+  /** The room it is to fill where it stands, whatever its own size: it is as large as goes in there. */
+  readonly fits?: Fit;
   /** Where people come near it, as a line and how far from that, in metres, for a thing so large that they never see most of it from nearby; all round it when left out. */
   readonly passed?: Line & { readonly clear: number };
 }
@@ -78,10 +81,11 @@ export class CampModels {
   /** Puts a thing down under this name, in place of what stood there; the same thing again changes nothing. */
   place(name: string, thing: Thing): void {
     this.put(name, thing, thing.model, (placed, model) => {
-      placeMatrix(thing).decomposeToTransformNode(placed.node);
       const { rootNodes, animationGroups } = model.instantiateModelsToScene((part) => part, false, { doNotInstantiate: true });
       for (const group of animationGroups) group.dispose();
       for (const root of rootNodes) root.parent = placed.node;
+      const scale = thing.fits ? shareOf(thing.fits, placed.node) : thing.scale;
+      placeMatrix({ ...thing, scale }).decomposeToTransformNode(placed.node);
       const meshes = placed.node.getChildMeshes();
       for (const mesh of meshes) {
         mesh.isPickable = false;
@@ -250,6 +254,13 @@ function facesOver(mesh: AbstractMesh, underfoot: (at: GroundPoint) => number, p
 }
 
 const middleOf = (corners: readonly Vector3[], axis: "x" | "z"): number => corners.reduce((sum, corner) => sum + corner[axis], 0) / corners.length;
+
+/** How many times its size a model that hasn't been put anywhere yet may be, to go into this room. */
+function shareOf({ wide, tall, deep }: Fit, model: TransformNode): number {
+  const { min, max } = model.getHierarchyBoundingVectors(true);
+  const size = max.subtract(min);
+  return Math.min(wide / size.x, tall / size.y, deep / size.z);
+}
 
 /** Where a thing stands, as Babylon has it. */
 export function placeMatrix({ x, z, turn, height, scale = 1 }: Omit<Thing, "model">): Matrix {

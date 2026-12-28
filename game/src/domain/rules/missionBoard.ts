@@ -7,6 +7,8 @@ export interface MissionBoard {
   missionsFor(warband: Warband): readonly MissionDefinition[];
   /** Every mission that a band of this type may ever go on, raids into hell too. */
   everyMissionFor(warbandTypeId: string): readonly MissionDefinition[];
+  /** The missions a band of this type may do but once: no longer offered when done. */
+  missionsDoneOnceBy(warbandTypeId: string): readonly MissionDefinition[];
   /** Any mission there is by its id, raids into hell too. */
   mission(missionId: string): MissionDefinition | undefined;
 }

@@ -40,6 +40,7 @@ import { Furnishings } from "./stage/furnishings";
 import { HelpersThere } from "./stage/helpersThere";
 import { People } from "./stage/people";
 import type { PersonsPlace } from "./stage/people";
+import { Relics } from "./stage/relics";
 import { Returns } from "./stage/returns";
 import { ThingsInUse } from "./stage/thingsInUse";
 import { ThingRooms } from "./thingRooms";
@@ -66,7 +67,7 @@ const raisesDust = ({ way, direction }: Strike) => (direction === "up" ? DUSTY.h
 
 /**
  * A camp laid out one way, put together from what each knows one thing about it: what stands there whatever happens
- * (`Furnishings`), the `Buildings`, the `Cemetery`, who comes home from a battle (`Returns`), how everybody is at this
+ * (`Furnishings`), the `Buildings` and the `Relics` in them, the `Cemetery`, who comes home from a battle (`Returns`), how everybody is at this
  * moment (`People`), and the viewer. How all that looks is its drawing's.
  */
 export class CampStage implements Curtained {
@@ -86,6 +87,7 @@ export class CampStage implements Curtained {
   private readonly onlooker: Onlooker;
   private readonly furnishings: Furnishings;
   private readonly buildings: Buildings;
+  private readonly relics: Relics;
   private readonly cemetery: Cemetery;
   private readonly dug: OpenGraves;
   private readonly figures: CampFigures;
@@ -133,6 +135,7 @@ export class CampStage implements Curtained {
     this.dug = new OpenGraves(models, look.cemetery, { strike: (strike) => this.strike(strike), stir: () => this.drawing.stir(), filled: rested });
     this.furnishings = new Furnishings(models, plan, look);
     this.buildings = new Buildings(models, plan, look, this.sites);
+    this.relics = new Relics(models, look, this.buildings);
     this.cemetery = new Cemetery(models, plan, look, this.dug, homecoming);
     this.inUse = new ThingsInUse(models, plan, look, whereabouts.chance);
     const board = missionBoardOf(look.gathering);
@@ -188,6 +191,7 @@ export class CampStage implements Curtained {
    */
   settle(model: CampSceneModel, isLookedAt: boolean): Bound {
     const { look, whereabouts, goings, returns } = this;
+    this.relics.settle(model.buildings);
     const lively = this.buildings.lively(model.buildings);
     const band = whereabouts.band = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively, whereabouts.band);
     const residents = arrangeVillagers(look, { buildings: lively, cemetery: layCemetery(model.dead.length), bedsides: band.bedsides });
@@ -263,6 +267,7 @@ export class CampStage implements Curtained {
     this.moveEarth();
     // Once for everything that came since the last frame: while the camp loads, that is many things.
     if (this.stale) {
+      this.relics.put();
       this.drawing.stand(this.models.drawn, this.sheets?.meshes ?? []);
       this.tall = [...this.furnishings.tall, ...this.buildings.tall];
       this.camera.stand();

@@ -32,3 +32,11 @@
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
+/* What is said of them: room for two lines, so that whatever is under it stays in its place. */
+.debug-words {
+  min-height: 2.6em;
+  margin: 8px 0 6px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.3;
+}

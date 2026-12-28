@@ -13,6 +13,8 @@ import type { RoadPlan } from "../../road/roadPlan";
 import type { CampModels } from "../campModels";
 import type { BuildingSites } from "../raising/buildingSites";
 import { groundUnderfoot } from "../roadLand";
+import { standsIn } from "../stands";
+import type { Stand } from "../stands";
 import { WALKED_INTO } from "../thingRooms";
 
 /** A building's ladders are no further from its middle than this, in metres. */
@@ -50,6 +52,13 @@ export class Buildings {
       const level = this.sites.levelOf(id);
       return plot && level > 0 ? [{ plot, level, life: this.look.lifeAt(id), isWhole: this.sites.isWhole(id) }] : [];
     });
+  }
+
+  /** The places for things in a building, and which way it faces: none until all of it stands. */
+  standsIn(building: string): readonly (Stand & { readonly turn: number })[] {
+    const plot = this.plotOf(building);
+    if (!plot || !this.sites.isWhole(building)) return [];
+    return this.sites.namesOf(building).flatMap((name) => standsIn(this.models.meshesOf(name) ?? [])).map((stand) => ({ ...stand, turn: plot.turn }));
   }
 
   /** What they are put down under. */

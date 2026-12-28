@@ -23,5 +23,6 @@ export type Refusal =
   | { readonly code: "namelessMoment" }
   | { readonly code: "invalidAmount"; readonly amount: number }
   | { readonly code: "unknownStatus"; readonly statusId: string }
+  | { readonly code: "unknownMilestone"; readonly milestoneId: string }
   | { readonly code: "takesNoWage"; readonly fighterId: string }
   | { readonly code: "fighterDead"; readonly fighterId: string };

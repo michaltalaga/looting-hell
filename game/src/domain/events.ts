@@ -18,6 +18,12 @@ export type StateEvent =
   | { readonly type: "fundsSpent"; readonly amount: number; readonly reason: FundsReason; readonly subjectId: string | null }
   /** Something came home that the band keeps and doesn't sell. */
   | { readonly type: "lootKept"; readonly lootId: string; readonly amount: number }
+  /** The band has so many less of something that it kept. */
+  | { readonly type: "lootLost"; readonly lootId: string; readonly amount: number }
+  /** A mission counts as done, though no battle did it. */
+  | { readonly type: "missionDone"; readonly missionId: string }
+  /** A mission counts as if the band had never done it. */
+  | { readonly type: "missionUndone"; readonly missionId: string }
   | { readonly type: "fighterHired"; readonly fighter: Fighter }
   | { readonly type: "fighterHealed"; readonly fighterId: string }
   /** A recovering fighter sat out so many missions of their wound; ready again once none are left. */

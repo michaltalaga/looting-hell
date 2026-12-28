@@ -19,9 +19,11 @@ import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 import { billTotal } from "../../../src/domain/rules/ruleset";
 import { hireCost, upkeepBill } from "../../../src/application/queries";
-import { context, fighterNamed, inPhase, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
+import { context, fighterNamed, inPhase, mustered, needing, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
 
 const ctx = context();
+/** The same game, but that the Reliquary needs the forge. */
+const strict = context(needing("reliquary", { improvementId: "cauldron-forge", level: 2 }));
 const camp = newCampaign(ctx);
 const matriarch = fighterNamed(camp, "Mother Geertruy");
 const costOf = (recruitId: string) => MAD_MEGS_MOB.recruits.find((recruit) => recruit.id === recruitId)!.cost;
@@ -203,7 +205,7 @@ describe("camp screen", () => {
 
   it("shows each improvement's status, level and next step", () => {
     const home = withLevels(camp, { "gaping-jaw": 1, "bell-of-alarms": 2, "cauldron-forge": 1, reliquary: 1 });
-    const model = campModel(home, ctx);
+    const model = campModel(home, strict);
     expect(card(model, "gaping-jaw")).toMatchObject({
       status: "built",
       levelLabel: "Level 1 of 3",
@@ -219,7 +221,7 @@ describe("camp screen", () => {
       upkeepLabel: "Upkeep 0 gold a mission",
       action: { enabled: false, reason: "Needs Cauldron Forge, level 2." },
     });
-    expect(card(campModel(camp, ctx), "reliquary")).toMatchObject({
+    expect(card(campModel(camp, strict), "reliquary")).toMatchObject({
       status: "locked",
       levelLabel: "Not built",
       upkeepLabel: "Upkeep 24 gold a mission",
@@ -233,7 +235,7 @@ describe("camp screen", () => {
 
   it("offers to tear down what is built, says what it brings and warns of what else goes with it", () => {
     const home = withLevels(camp, { "gaping-jaw": 2, "cauldron-forge": 2, reliquary: 1 });
-    const model = campModel(home, ctx);
+    const model = campModel(home, strict);
     const { tearDown } = card(model, "gaping-jaw");
     expect(tearDown?.action).toMatchObject({ intent: { type: "tearDown", improvementId: "gaping-jaw" }, enabled: true });
     const salvage = run(home, tearDown!.action.intent as { type: "tearDown"; improvementId: string }, ctx).funds - home.funds;
@@ -244,7 +246,7 @@ describe("camp screen", () => {
     // The Reliquary needs the forge; the forge needs nothing.
     expect(card(model, "cauldron-forge").tearDown?.warning).toContain("Reliquary");
     expect(card(model, "reliquary").tearDown?.warning).toBeNull();
-    expect(card(campModel(withLevels(camp, { "cauldron-forge": 1, reliquary: 1 }), ctx), "cauldron-forge").tearDown?.warning, "it is of no use already").toBeNull();
+    expect(card(campModel(withLevels(camp, { "cauldron-forge": 1, reliquary: 1 }), strict), "cauldron-forge").tearDown?.warning, "it is of no use already").toBeNull();
 
     const crowd = Array.from({ length: MAD_MEGS_MOB.baseCapacity + 1 }, (_, index) => ({ ...matriarch, id: `twin-${index}` }));
     const crowded = campModel({ ...home, warband: { ...home.warband, fighters: crowd } }, ctx);
@@ -254,6 +256,16 @@ describe("camp screen", () => {
     const divine = context(DIVINE);
     const sworn = campModel(run(newCampaign(divine), { type: "raise", improvementId: "patron-of-war" }, divine), divine);
     expect(card(sworn, "patron-of-war").tearDown?.action.label, "nothing of it can be sold").not.toContain("favour");
+  });
+
+  it("says which relics lie in the building that keeps them, in the order they came in, once it is built", () => {
+    const stash = [{ lootId: "feather-of-gabriel", amount: 1 }, { lootId: "toe-of-st-servatius", amount: 2 }];
+    const pious = { ...camp, warband: { ...camp.warband, stash } };
+    const relicsIn = (state: typeof camp, id = "reliquary") => card(campModel(state, ctx), id).relics;
+    expect(relicsIn(withLevels(pious, { reliquary: 1 }))).toEqual(["feather-of-gabriel", "toe-of-st-servatius", "toe-of-st-servatius"]);
+    expect(relicsIn(withLevels(camp, { reliquary: 1 }))).toEqual([]);
+    expect(relicsIn(pious), "it isn't built").toEqual([]);
+    expect(relicsIn(withLevels(pious, { reliquary: 1, "gaping-jaw": 1 }), "gaping-jaw"), "it keeps none").toEqual([]);
   });
 
   it("offers to have a building gone only to whoever may, and only one that is built", () => {
@@ -772,7 +784,7 @@ describe("strategic view model", () => {
 
   it("names a debug grant in the theme's currency", () => {
     const divine = context(DIVINE);
-    expect(debugModel([addFunds(7)], newCampaign(divine), divine)?.actions[0]?.label).toBe("+7 favour");
+    expect(debugModel([addFunds(7)], [], newCampaign(divine), divine)?.actions[0]?.label).toBe("+7 favour");
   });
 
   it("uses the theme's own words", () => {

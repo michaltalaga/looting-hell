@@ -58,3 +58,21 @@ it("are drawn only where they are shown, though they stand there ready", async (
   expect(models.drawn).toHaveLength(all);
   scene.getEngine().dispose();
 });
+
+it("make a thing that is to fill a room as large as goes in there, however large it was made and whichever way it is turned", async () => {
+  const scene = new Scene(new NullEngine());
+  const models = new CampModels(scene, new ModelLibrary(scene, () => Promise.resolve(tinyJoined(["plank", "post"]))), { still: () => undefined }, () => undefined, () => 0);
+  const spot = { x: 3, z: -2, height: 1, model: "/relic.glb" };
+  models.place("narrow", { ...spot, turn: 180, fits: { wide: 0.5, tall: 9, deep: 9 } });
+  models.place("narrow, turned", { ...spot, turn: 90, fits: { wide: 0.5, tall: 9, deep: 9 } });
+  models.place("low", { ...spot, turn: 180, fits: { wide: 9, tall: 0.5, deep: 9 } });
+  await expect.poll(() => models.loading).toBe(false);
+  const sizeOf = (name: string) => {
+    const { min, max } = models.boundsOf(name)!;
+    return max.subtract(min);
+  };
+  expect(sizeOf("narrow").x).toBeCloseTo(0.5, 5);
+  expect(sizeOf("narrow, turned").z).toBeCloseTo(0.5, 5);
+  expect(sizeOf("low").y).toBeCloseTo(0.5, 5);
+  scene.getEngine().dispose();
+});

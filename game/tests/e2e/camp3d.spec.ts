@@ -55,6 +55,11 @@ const WENT_OFF = 0.3;
 const PATCH = { x: 120, y: 200, width: 600, height: 300 };
 const BARE_CAMP = { clip: PATCH, style: ".camp-overlay, .camp-hud, [data-testid='board-screen'] { visibility: hidden }", ...DRAWN };
 
+/** A relic, and its model, which the camp loads only to show it. */
+const RELIC = { id: "arm-of-st-christopher", model: "/arm-reliquary-" };
+/** A saved game whose band has that relic, as winning it takes missions. */
+const withRelic = (saved: string): unknown => JSON.parse(saved, (key, value: unknown) => (key === "stash" ? [{ lootId: RELIC.id, amount: 1 }] : value));
+
 test.describe.configure({ timeout: TEST_IN_3D_MS });
 test.use({ viewport: WINDOW });
 
@@ -527,6 +532,23 @@ test("the player walks up to the board where the band gathers, reads the mission
   await expect(page.getByTestId("camp-screen")).toBeVisible();
   expect(await board.count()).toBe(0);
   await atStart();
+});
+
+test("the relics a band carried out of hell stand in its Reliquary once that is built, and nowhere before", async ({ page }) => {
+  await page.route("**/api/games/*", async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const response = await route.fetch();
+    return route.fulfill({ response, json: withRelic(await response.text()) });
+  });
+  const seen: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes(RELIC.model)) seen.push(request.url());
+  });
+  await openCamp(page);
+  expect(seen).toEqual([]);
+  await plate(page, "reliquary").click();
+  await card(page, "reliquary").getByRole("button", { name: /Build/ }).click();
+  await expect.poll(() => seen, BUILT).toHaveLength(1);
 });
 
 test("the camp, its fighters' pictures and the band among the games are pixel art once that is chosen in the options", async ({ page }) => {

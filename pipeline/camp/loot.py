@@ -1,17 +1,17 @@
-"""What was carried out of Hell and out of everybody's kitchen: the fence's stall, the reliquary, and the heap the mob sleeps beside."""
+"""What was carried out of Hell and out of everybody's kitchen: the fence's stall, and the heap the mob sleeps beside."""
 import numpy as np
 
 import remains
 from forms import ball, slab
 from goods import chest
-from part import Part, Prop, Stain, lathe, panel, pole, turned
+from part import Part, Prop, lathe, panel, pole, turned
 from roofs import ridge_spikes, roof
 from sculpted import sculpted
 from tents import cloth_between
-from things import CLAY, blade, candles, cauldron, hung, keg, lantern, skulls
-from timber import beam, boards, shingled, wheel
+from things import CLAY, blade, cauldron, hung, keg, lantern, skulls
+from timber import beam, boards, wheel
 from treasure import candlestick, coins, goblet
-from walls import BACK, FRONT, LEFT, RIGHT, crooked, facing, gothic, lancet, planked
+from walls import BACK, FRONT, LEFT, RIGHT, crooked, facing, planked
 
 
 def saint(at: tuple[float, float, float], tall: float, turn: np.ndarray, seed: int) -> list[Part]:
@@ -73,62 +73,6 @@ def fence_2() -> Prop:
     parts += [beam((3.0, 0.4, 0), (3.02, 0.4, 3.9), 0.18, 0.18, "dark_wood", 390, cuts=2), beam((2.9, 0.45, 3.75), (3.05, -0.85, 3.85), 0.15, 0.15, "dark_wood", 391, (0, 0, 1), cuts=0)] + remains.cage((3.04, -0.75, 3.7), 1.5, 0.62, 392)
     parts += skulls([(-0.25, -1.35, 0.13), (-1.95, -1.6, 0.12)], 400) + [remains.rag(((-1.9, -1.12, 0.92), (-0.5, -1.12, 0.92)), 0.65, "red_cloth", 404, 7, 4, 0.03, ragged=0.3)]
     return Prop(parts, 1024, crooked((-0.015, 0.0), 0.16, (2.6, 4.2), 2.5, 0.06, 73), mud=0.45, moss=0.25, shade_reach=0.6)
-
-
-def relic(at: tuple[float, float, float], size: float, seed: int) -> list[Part]:
-    """A gilt house for a saint's bones, its windows burning, a hand standing on it."""
-    x, y, z = at
-    wide, deep, high = 0.62 * size, 0.34 * size, 0.40 * size
-    made = [beam((x - wide / 2 - 0.05, y, z + 0.04), (x + wide / 2 + 0.05, y, z + 0.04), 0.08, deep + 0.12, "gilt", seed, cuts=0), beam((x - wide / 2, y, z + 0.08 + high / 2), (x + wide / 2, y, z + 0.08 + high / 2), high, deep, "gilt", seed + 1, cuts=0, bend=0, rough=0.02)]
-    gable = [(-deep * 0.62, 0), (deep * 0.62, 0), (0, deep * 0.9)]
-    made.append(panel(gable, wide + 0.08, "gilt", (x, y, z + 0.08 + high), np.stack([(0, 1, 0), (0, 0, 1), (1, 0, 0)], -1).astype(np.float32), seed + 2))
-    made += [panel(gothic(0.15 * size, 0, 0.17 * size, 0.29 * size), 0.02, "ember", (x + dx * wide, y - deep / 2 - 0.01, z + 0.13), facing(FRONT), seed + 3 + index) for index, dx in enumerate((-0.31, 0.0, 0.31))]
-    made += [lathe([(0.03 * size, 0.0), (0.05 * size, 0.05 * size), (0.0, 0.18 * size)], "gilt", 6, (x + dx * (wide / 2 + 0.02), y, z + 0.08 + high + deep * 0.86), seed=seed + 8) for dx in (-1, 1)]
-    return made + remains.claw((x, y, z + 0.06 + high + deep * 0.75), 0.17 * size, (0, 0, 10), 1.3, seed + 10)
-
-
-def reliquary_1() -> Prop:
-    """A stolen altar under a roof on four posts, drowned in wax."""
-    parts = [beam((-1.55 + 0.25 * step, 0.15 + 0.12 * step, 0.12 + 0.24 * step), (1.55 - 0.25 * step, 0.15 + 0.12 * step, 0.12 + 0.24 * step), 0.26, 2.7 - 0.5 * step, "rock", 10 + step, cuts=1, rough=0.03, fineness=0.6) for step in range(3)]
-    parts += [beam((-0.62, 0.45, 1.15), (0.62, 0.45, 1.15), 0.88, 0.62, "masonry", 14, cuts=1, bend=0), beam((-0.78, 0.45, 1.64), (0.78, 0.45, 1.64), 0.12, 0.80, "rock", 15, cuts=1)] + relic((0, 0.45, 1.70), 1.45, 20)
-    parts += [beam((x * 1.05, 0.40 + y * 0.85, 0.7), (x * 1.0, 0.40 + y * 0.80, 3.4), 0.17, 0.17, "dark_wood", 40 + x + 3 * y, cuts=1) for x in (-1, 1) for y in (-1, 1)]
-    parts += roof(1.55, 1.35, 3.2, 4.7, 5, "shingle", 50, ((2, 5),), 7, 0.40) + ridge_spikes((-1.55, 0.4, 4.75), (1.55, 0.4, 4.75), 8, 0.36, 70)
-    parts += [remains.rag(((-0.70, 0.02, 1.62), (0.70, 0.02, 1.62)), 0.85, "red_cloth", 80, 7, 4, 0.02, ragged=0.25)]
-    rng = np.random.default_rng(5)
-    parts += candles([(x, rng.uniform(-0.78, -0.5), 0.50) for x in np.linspace(-0.95, 0.95, 6)] + [(x, rng.uniform(-1.05, -0.95), 0.25) for x in np.linspace(-1.25, 1.25, 6)], 84) + candles([(-0.62, 0.2, 1.7), (0.62, 0.2, 1.7), (0.5, 0.6, 1.7)], 100)
-    parts += skulls([(-1.2, -0.85, 0.36), (1.15, -0.60, 0.62), (0.9, -0.95, 0.36), (-1.0, -0.45, 0.85)], 104) + hung((0.0, -0.4, 3.35), lantern((0, 0, 0), 110, 1.1), 0.35, 118)
-    parts += saint((-1.35, 0.55, 0.45), 1.5, turned((4, 0, 24)), 120) + saint((1.35, 0.55, 0.45), 1.5, turned((4, 0, -24)), 124)
-    stains = (Stain("soot", (0, 0.4, 3.2), (1.1, 1.0, 0.5)), Stain("blood", (0, -0.7, 0.5), (0.7, 0.4, 0.3)))
-    return Prop(parts, 1024, crooked((0.0, -0.01), 0.12, (3.2, 4.8), 1.7, 0.04, 75), mud=0.3, moss=0.3, shade_reach=0.5, stains=stains)
-
-
-def reliquary_2() -> Prop:
-    """A chapel, or its better half: pointed windows full of fire, a spire of iron, the relic in its open door."""
-    wide, deep, eave, top = 1.95, 2.0, 3.6, 6.3
-    parts = [beam((-wide - 0.35, 0.6, 0.15), (wide + 0.35, 0.6, 0.15), 0.34, 2 * deep + 0.9, "rock", 10, cuts=1, rough=0.02, fineness=0.6), beam((-1.15, -1.95, 0.08), (1.15, -1.95, 0.08), 0.20, 0.8, "rock", 11, cuts=1)]
-    turn90 = np.stack([(0, 1, 0), (0, 0, 1), (1, 0, 0)], -1).astype(np.float32)
-    parts += [panel([(-deep, 0.3), (deep, 0.3), (deep, eave), (-deep, eave)], 0.34, "masonry", (side * wide, 0.6, 0), turn90, 14 + side) for side in (-1, 1)]
-    parts.append(panel([(-wide, 0.3), (wide, 0.3), (wide, eave), (0, top + 0.35), (-wide, eave)], 0.34, "masonry", (0, 0.6 + deep, 0), facing(BACK), 18))
-    # The front: a gable with a pointed door cut through it.
-    door = [(-0.78, 0.3), (-0.78, 1.9), (-0.45, 2.55), (0, 3.0)]
-    left = [(-wide, 0.3), *door, (0, top + 0.35), (-wide, eave)]
-    parts += [panel(left, 0.34, "masonry", (0, 0.6 - deep, 0), facing(FRONT), 20), panel([(-x, y) for x, y in left[::-1]], 0.34, "masonry", (0, 0.6 - deep, 0), facing(FRONT), 21)]
-    front = 0.6 - deep - 0.2
-    arch = [(-0.86, front, 0.3), (-0.86, front, 1.95), (-0.50, front, 2.65), (0, front, 3.12), (0.50, front, 2.65), (0.86, front, 1.95), (0.86, front, 0.3)]
-    parts.append(pole(arch, [0.13] * 7, "rock", 6, seed=24, rough=0.06))
-    for side in (-1, 1):
-        ends = (0.6 - deep - 0.25, 0.6 + deep + 0.25) if side > 0 else (0.6 + deep + 0.25, 0.6 - deep - 0.25)
-        parts += shingled(tuple((side * 0.02, y, top + 0.45) for y in ends), tuple((side * (wide + 0.38), y, eave - 0.2) for y in ends), 7, "slate", 30 + side, 0.06, 9, ((3, 6),) if side > 0 else ())
-    parts += ridge_spikes((0, 0.6 - deep - 0.3, top + 0.5), (0, 0.6 + deep + 0.3, top + 0.5), 11, 0.42, 60)
-    parts += [beam((side * (wide + 0.35), y, 0.2), (side * (wide + 0.12), y, eave - 0.5), 0.62, 0.42, "masonry_up", 70 + index * 3 + side, (side, 0, 0), cuts=1, rough=0.03, narrow=0.55) for side in (-1, 1) for index, y in enumerate((-1.2, 0.6, 2.4))]
-    parts += [part for side, seed in ((LEFT, 90), (RIGHT, 110)) for index, y in enumerate((-0.3, 1.5)) for part in lancet((side[0] * (wide + 0.18), y, 2.15), side, 0.62, 1.75, seed + index * 5, "blood_glass")]
-    parts += lancet((0, front + 0.01, 4.35), FRONT, 0.70, 1.25, 130, "blood_glass") + relic((0, 0.05, 1.42), 1.7, 140) + [beam((-0.72, 0.05, 0.85), (0.72, 0.05, 0.85), 1.08, 0.7, "masonry", 160, cuts=1, bend=0), beam((-1.6, 1.4, 1.8), (1.6, 1.4, 1.8), 2.6, 0.05, "ember", 161, cuts=0, bend=0, rough=0)]
-    parts += [part for side in (-1, 1) for part in saint((side * 1.42, front - 0.10, 0.75), 1.65, turned((3, 0, 0)), 165 + side * 3)]
-    rng = np.random.default_rng(6)
-    parts += candles([(x, rng.uniform(-2.2, -1.75), 0.18) for x in (-1.0, -0.82, -0.6, 0.55, 0.78, 1.02)] + [(x, rng.uniform(-1.42, -1.35), 0.32) for x in (-1.75, -1.5, 1.4, 1.7)], 180) + skulls([(-1.35, -1.85, 0.14), (1.4, -1.8, 0.14), (1.6, -1.55, 0.13), (-1.15, -2.25, 0.13), (0.95, -2.3, 0.13)], 210, 0.27)
-    parts += [pole([(0, 0.6 - deep - 0.2, top + 0.4), (0, 0.6 - deep - 0.2, top + 2.0)], [0.07, 0.02], "gilt", 6, seed=220), beam((-0.36, 0.6 - deep - 0.2, top + 1.4), (0.36, 0.6 - deep - 0.2, top + 1.4), 0.09, 0.07, "gilt", 221, cuts=0)]
-    stains = (Stain("soot", (0, front, 3.2), (0.8, 0.4, 0.7)), Stain("blood", (0, -1.8, 0.25), (0.6, 0.5, 0.25)), Stain("soot", (0, front, 5.0), (0.6, 0.4, 0.5)))
-    return Prop(parts, 1024, mud=0.45, moss=0.5, shade_reach=0.7, stains=stains)
 
 
 def plunder() -> Prop:
