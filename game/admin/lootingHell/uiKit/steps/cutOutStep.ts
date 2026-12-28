@@ -3,6 +3,7 @@ import { normalOf, withNormal } from "../kitStep.ts";
 import type { PieceStep } from "../kitStep.ts";
 import { cropped, mapped, pixelAt } from "../picture.ts";
 import type { Box, Picture, Rgba } from "../picture.ts";
+import { isLaidRound } from "../uiComponents.ts";
 
 /** Where less than this share of the picture's edge is one colour, there is no plain ground to cut the piece out of. */
 const PLAIN_GROUND = 0.9;
@@ -20,12 +21,12 @@ const RIM = 2;
 /**
  * Cuts the piece out of AI's drawing along its own outline, however torn: the ground is what is joined to
  * the picture's edge and looks like it, and of the rest the largest thing is the piece. A drawing with no
- * plain ground around the piece is kept whole.
+ * plain ground around the piece is kept whole. What is laid round things has a hole in its middle, where the ground is cut out too.
  */
 export const CUT_OUT_STEP: PieceStep = {
   id: "cut-out",
   async run(work, say) {
-    const piece = cutOut(normalOf(work));
+    const piece = cutOut(normalOf(work), isLaidRound(work.component));
     if (!piece) {
       say("Found no plain ground around the piece: keeping the whole drawing.");
       return work;
@@ -34,11 +35,11 @@ export const CUT_OUT_STEP: PieceStep = {
   },
 };
 
-/** The piece alone, cropped to it, everything round it clear; null where the drawing has no plain ground or nothing on it. */
-export function cutOut(picture: Picture): Picture | null {
+/** The piece alone, cropped to it, everything round it clear, and its middle where it `hasHole`; null where the drawing has no plain ground or nothing on it. */
+export function cutOut(picture: Picture, hasHole = false): Picture | null {
   const ground = groundOf(picture);
   if (ground.evenness < PLAIN_GROUND) return null;
-  const mask = largest(opposite(joinedToEdge(groundMask(picture, ground.colour))));
+  const mask = largest(opposite(joinedToEdge(groundMask(picture, ground.colour), hasHole)));
   for (let ring = 0; ring < RIM; ring += 1) shrink(mask);
   const box = boxOf(mask);
   if (!box) return null;
@@ -68,11 +69,13 @@ function opposite({ width, height, on }: Mask): Mask {
   return { width, height, on: on.map((value) => 1 - value) };
 }
 
-function joinedToEdge(mask: Mask): Mask {
+/** What of the mask is joined to the picture's edge, or to its middle too. */
+function joinedToEdge(mask: Mask, orMiddle: boolean): Mask {
   const { width, height } = mask;
   const edge = Array.from({ length: width * height }, (_, index) => index).filter((index) => index % width === 0 || index % width === width - 1 || index < width || index >= width * (height - 1));
   const on = new Uint8Array(width * height);
-  spread(mask, edge, on);
+  const middle = Math.floor(height / 2) * width + Math.floor(width / 2);
+  spread(mask, orMiddle ? [...edge, middle] : edge, on);
   return { width, height, on };
 }
 

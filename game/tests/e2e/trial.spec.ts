@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { chips, chooseNext, ENEMY_TURN, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening, strikeInReach } from "./battlePage.ts";
+import { boardCursor, chips, chooseNext, ENEMY_TURN, expectToAim, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening, strikeInReach } from "./battlePage.ts";
 import { expect, test } from "./fixtures.ts";
 import { type Box, atRest } from "./atRest.ts";
 import { expectDragToTakeNothing } from "./dragging.ts";
@@ -622,6 +622,11 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect(page.getByTestId("lit-fighter")).toHaveClass(/pointed/u, DRAWN);
       const enemy = await expectToLightUp(page, await whereItStops(page, tag));
 
+      // Over them the mouse is no arrow but what they would be attacked with.
+      const arrow = await boardCursor(page);
+      await page.mouse.move(enemy.x, enemy.y);
+      await expectToAim(page, "strike");
+      expect(await boardCursor(page)).not.toBe(arrow);
       await page.mouse.click(enemy.x, enemy.y);
       await expect(page.getByTestId("turn")).not.toHaveText("Paused", DRAWN);
       await expect(battle).toHaveAttribute("data-phase", "fighting", ENEMY_TURN);
@@ -717,7 +722,7 @@ test.describe("in a small window, which is drawn faster", () => {
       const dearest = signs.nth(prices.indexOf(Math.max(...prices)));
       const { x, y, width, height } = await atRest(dearest);
       // It stands under where the stalk of its sign ends, and the mouse is a hand over the thing itself as over its sign.
-      const cursor = () => page.getByTestId("battlefield").evaluate((board) => getComputedStyle(board).cursor);
+      const cursor = () => boardCursor(page);
       const stalk = await dearest.evaluate((sign) => Number.parseFloat((sign as HTMLElement).style.getPropertyValue("--stalk")));
       await page.mouse.move(HOUSE.beside.x, HOUSE.beside.y);
       await expect.poll(() => page.locator("[data-on-thing]").count()).toBe(0);

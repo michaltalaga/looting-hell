@@ -17,6 +17,13 @@
 .battle-canvas[data-on-thing] {
   cursor: var(--cursor-hand, pointer);
 }
+/* Over an enemy whom a click attacks, by hand or from afar. */
+.battle-canvas[data-would-strike] {
+  cursor: var(--cursor-strike, crosshair);
+}
+.battle-canvas[data-would-shoot] {
+  cursor: var(--cursor-shoot, crosshair);
+}
 /* Fighters are small in the picture and stand in dark places: the light on whoever is pointed at is stronger than the camp's. */
 .battle-screen > .coverings {
   --light: 1.4;

@@ -208,7 +208,8 @@ export class TacticsScreen implements TacticalView {
     const pointed = battle.pointAt(this.orders.considered);
     const { highlights, fighter } = pointed;
     viewport.canvas.toggleAttribute("data-on-thing", pointed.isThing);
-    viewport.canvas.toggleAttribute("data-walks-there", highlights.pointed?.does === "walk");
+    // What a click there does, which the mouse's cursor tells.
+    for (const does of ["walk", "strike", "shoot"] as const) viewport.canvas.toggleAttribute(`data-would-${does}`, highlights.pointed?.does === does);
     viewport.lightUp(fighter?.id ?? null, fighter ? SIDE_LIGHTS[fighter.side] : "");
     viewport.stage.drawCells(space, highlights);
     const tags = battleTags(picture, pointed, inView);
