@@ -1,7 +1,7 @@
 # Runs Claude Code once when CI announces that main failed its tests (main-failed), through project-template's
 # shared workflow, which also holds the security checks: Claude fixes main and announces the change, or opens an
 # issue saying why it can't. Needs the Actions secret CLAUDE_CODE_OAUTH_TOKEN.
-# It does the same for work that couldn't get into main (branch-failed), on its branch to-main/<topic>.
+# It does the same for work that couldn't get into main (branch-failed), on its branch to-main/<topic>, or on Dependabot's.
 # Once that passes, the run that passed ends a fix still under way and closes the issues about it, so this runs only when something failed.
 name: Fix CI
 # In the Actions list, a run says what it does, not the name of the event that started it.
