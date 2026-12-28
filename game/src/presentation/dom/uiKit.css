@@ -46,6 +46,7 @@
 /* Room for what fixes a piece in its corners and at its ends. */
 .kit-card .in-kit .card {
   padding: 24px 28px 22px;
+  --card-margin: 26px;
 }
 .kit-note .in-kit :is(.box, .notice) {
   padding: 13px 24px;

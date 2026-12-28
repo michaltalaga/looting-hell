@@ -1,0 +1,26 @@
+import { Vector3 } from "@babylonjs/core";
+import { describe, expect, it } from "vitest";
+import { laidAcross } from "../../../../src/presentation/camp/babylon/laidAcross";
+
+/** The corners of a box between two others. */
+const box = ([x1, y1, z1]: readonly number[], [x2, y2, z2]: readonly number[]) => [x1!, x2!].flatMap((x) => [y1!, y2!].flatMap((y) => [z1!, z2!].map((z) => new Vector3(x, y, z))));
+/** A cleaver held by the origin: a long handle and blade, and a broad edge on one side, thin across. The axes stand for its length, breadth and thickness. */
+const cleaver = (order: (length: number, breadth: number, thickness: number) => readonly number[]) => box(order(-0.05, -0.01, -0.005), order(0.3, 0.1, 0.005));
+const spanOf = (values: readonly number[]) => Math.max(...values) - Math.min(...values);
+
+describe("a weapon laid across its picture", () => {
+  it.each([
+    ["upright", cleaver((length, breadth, thickness) => [breadth, length, thickness])],
+    ["upside down, its edge the other way", cleaver((length, breadth, thickness) => [-breadth, -length, thickness])],
+    ["along the ground, its edge to the front", cleaver((length, breadth, thickness) => [length, thickness, breadth])],
+    ["pointing away", cleaver((length, breadth, thickness) => [thickness, breadth, -length])],
+  ])("is seen from its broad side, its far end at the upper right and its edge below, however it is modelled: %s", (_, corners) => {
+    const turned = laidAcross(corners);
+    const seen = corners.map((corner) => corner.applyRotationQuaternion(turned));
+    expect(spanOf(seen.map(({ z }) => z)), "thin to the viewer").toBeCloseTo(0.01);
+    const furthest = seen.reduce((far, corner) => (corner.length() > far.length() ? corner : far));
+    expect(furthest.x).toBeGreaterThan(0);
+    expect(furthest.y).toBeGreaterThan(0);
+    expect(furthest.y, "the edge is under the line of the handle").toBeLessThan(furthest.x);
+  });
+});

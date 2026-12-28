@@ -1,0 +1,45 @@
+.weapon-slots {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.weapon-slot {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 7px;
+}
+/* Set into the card, as a thing in its place in a chest, on a ground that dark iron shows on. */
+.weapon-picture {
+  grid-row: 1 / 3;
+  position: relative;
+  height: 52px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: radial-gradient(circle, rgb(222 203 164 / 0.55), rgb(150 128 92 / 0.45));
+  box-shadow: inset 0 1px 5px rgb(0 0 0 / 0.35);
+}
+.weapon-picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.weapon-name {
+  font-weight: 600;
+  font-size: 1.1rem;
+  line-height: 1.1;
+}
+/* Close under the name, so the two are as high as the picture. */
+.weapon-slot .stat-row > span > * {
+  line-height: 1.1;
+}
+/* Five numbers in what the picture leaves. */
+.weapon-slot .stat-row {
+  justify-content: space-between;
+  gap: 3px;
+  padding: 0;
+}

@@ -2,6 +2,7 @@ import { LoadAssetContainerAsync, NullEngine, Scene } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
+import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
 import { homeForWarband } from "../../../src/domain/model/home";
 import { piecesOf } from "../../../src/presentation/camp/babylon/raising/pieces";
 import { liesIn, movesOf } from "../../../src/presentation/camp/onFoot/carrying";
@@ -121,6 +122,20 @@ describe("what each warband's camp is made of", () => {
       const model = looks.lookFor(first.id).lootModel(id);
       expect(kind === "currency" ? model === null : model !== null && isServed(model), id).toBe(true);
     }
+  });
+
+  it("has a model for every weapon a fighter type carries, in each way of drawing its hands", () => {
+    for (const figures of Object.values(TRIAL_FIGURES)) {
+      for (const { id, recruits } of LOOTING_HELL.warbandTypes) {
+        const look = campLooks(figures).lookFor(id);
+        const weapons = recruits.flatMap(({ equipment }) => equipment).filter((carried) => LOOTING_HELL.equipment.find((item) => item.id === carried)?.weapon);
+        expect(weapons.length).toBeGreaterThan(0);
+        for (const weapon of weapons) expect(isServed(look.weaponModel(weapon) ?? ""), weapon).toBe(true);
+        expect([look.weaponModel("breastplate"), look.weaponModel("made up")]).toEqual([null, null]);
+      }
+    }
+    const [smooth, pixel] = [TRIAL_FIGURES.smooth, TRIAL_FIGURES.pixel].map((figures) => campLooks(figures).lookFor("mad-megs-mob").weaponModel("cleaver"));
+    expect(smooth).not.toBe(pixel);
   });
 
   it("gathers each warband where its type says, and one that doesn't say where bands usually do", () => {

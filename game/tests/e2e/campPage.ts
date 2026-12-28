@@ -34,6 +34,8 @@ export async function building(page: Page, id: string) {
 /** Opens the card of hires by clicking the place in the camp to hire at, unless it is open already. */
 export async function hires(page: Page) {
   const hireCard = page.getByRole("article", { name: "Hire" });
+  // Another card may lie over the way there. From somebody to hire, this leads straight back to all of them.
+  if (!(await hireCard.isVisible()) && (await page.locator(".camp-card-slot").isVisible())) await page.keyboard.press("Escape");
   if (!(await hireCard.isVisible())) await scene(page).locator(".camp-hire").click();
   await expect(hireCard).toBeVisible();
   return hireCard;
