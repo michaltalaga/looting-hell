@@ -416,6 +416,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     it("goes up before the player's eyes, says so, and is then heard to stand", async () => {
       scene.show(CAMP);
       await draw();
+      moments = [];
       scene.show(raised());
       await draw(4);
       expect(scene.element.dataset["state"]).toBe("building");
@@ -428,7 +429,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     it("comes down again when it is lost, and nothing is heard to stand", async () => {
       scene.show(raised());
       await draw();
-      expect(moments).toEqual([]);
+      expect(moments).toEqual([{ type: "opened" }]);
       scene.show(CAMP);
       await draw(RAISING);
       expect(scene.element.dataset["state"]).toBe("ready");
@@ -490,7 +491,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       scene.show(raised());
       await draw(4);
       expect(scene.element.dataset["state"]).toBe("ready");
-      expect(moments).toEqual([]);
+      expect(moments).toEqual([{ type: "opened" }]);
     });
   });
 
@@ -1031,6 +1032,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     it("tells each way the player looks about", async () => {
       scene.show(CAMP);
       await draw();
+      moments = [];
       sweep([600, 500], [600, 520]);
       sweep([600, 500], [600, 520], RIGHT);
       wheel(1);
@@ -1047,9 +1049,11 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     await draw();
     expect(scene.element.classList.contains("curtained")).toBe(true);
     expect(drawn().getFrameId()).toBe(0);
+    expect(moments).toEqual([]);
     bringGate();
     await draw(3);
     expect(scene.element.classList.contains("curtained")).toBe(false);
+    expect(moments).toEqual([{ type: "opened" }]);
     expect(drawn().getFrameId()).toBeGreaterThan(0);
     // The buttons already lie where the camera shows their buildings.
     const plate = at('[data-plot="smithy"]').style.cssText;

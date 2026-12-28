@@ -8,6 +8,7 @@ import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { isSave, OWN_COMPUTER, startGame } from "./newGame.ts";
 import { chooseLook } from "./optionsTray.ts";
+import { goAt } from "./pace.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { brightnessOf, expectPicturesShown, inSquaresOf, shownAs } from "./pictures.ts";
 import { signInAs } from "./signInPage.ts";
@@ -641,6 +642,60 @@ test("the camp, its fighters' pictures and the band among the games are pixel ar
   // Their pictures are prints on smooth parchment again, where pixel art draws its own.
   await expect(board.locator("[data-mission] canvas")).toHaveCount(0);
   expect(await campInSquares()).toBeLessThan(1);
+});
+
+/** Clicks something in the camp, and gives how many pictures the card it opens has, and how many of them are still to come, in the first frame that shows it. */
+const opensWith = (thing: Locator) =>
+  thing.evaluate((button: HTMLElement) => {
+    button.click();
+    const opened = document.querySelector(".camp-hud .camp-card");
+    if (!opened) throw new Error("No card opened");
+    return new Promise<{ readonly pictures: number; readonly toCome: number }>((resolve) =>
+      // Says that something is in sight as soon as the first frame with it is laid out.
+      new IntersectionObserver((_, sight) => {
+        sight.disconnect();
+        resolve({ pictures: opened.querySelectorAll("img").length, toCome: opened.querySelectorAll(".picture-pending").length });
+      }).observe(opened)
+    );
+  });
+
+test.describe("pictures on cards, in pixel art, which are taken live", () => {
+  test.use({ viewport: SMALL_WINDOW });
+
+  // On a machine with a graphics card, that is: hardly anything is drawn, and nobody looks at what is in the pictures.
+  test.beforeEach(async ({ page }) => {
+    await goAt("quick", page);
+    await page.addInitScript((look) => window.localStorage.setItem("looting-hell.look", look), `pixel-${PIXEL}`);
+  });
+
+  test("are all there in the first frame of a card, as the camp takes them while the player looks about", async ({ page }) => {
+    await openCamp(page);
+    await expect(page.getByTestId("camp-screen")).toHaveAttribute("data-cards", "ready", DRAWN);
+    const hires = await opensWith(scene(page).locator(".camp-hire"));
+    expect(hires).toEqual({ pictures: await page.locator("[data-recruit]").count(), toCome: 0 });
+    // With everybody's weapons beside them.
+    for (const thing of [page.locator("[data-recruit]").first(), band(page).first(), villagers(page).first()]) {
+      const { pictures, toCome } = await opensWith(thing);
+      expect(pictures).toBeGreaterThan(0);
+      expect(toCome).toBe(0);
+    }
+  });
+
+  test("come all at once on a card opened before they are ready", async ({ page }) => {
+    await openCamp(page);
+    // Noted by the page itself, as those that come one after another may do so faster than a test looks.
+    await page.evaluate(() => {
+      const seen = new Set<number>();
+      const note = () => seen.add(document.querySelectorAll(".hire-card img").length);
+      new MutationObserver(() => setTimeout(note)).observe(document.body, { childList: true, subtree: true });
+      Object.assign(window, { picturesSeen: seen });
+    });
+    await scene(page).locator(".camp-hire").dispatchEvent("click");
+    const hires = page.locator("[data-recruit]");
+    await expect(hires.locator("img")).toHaveCount(await hires.count(), DRAWN);
+    await expectPicturesShown(hires.locator("img"));
+    expect(await page.evaluate(() => [...(window as unknown as { picturesSeen: Set<number> }).picturesSeen])).toEqual([0, await hires.count()]);
+  });
 });
 
 test("the 3D camp fits a laptop's window", async ({ page }) => {

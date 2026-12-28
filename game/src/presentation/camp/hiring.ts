@@ -41,7 +41,8 @@ export class Hiring {
     return this.lookedAt ? this.oneOf(this.lookedAt, setting, emit) : this.all(model, setting);
   }
 
-  private all({ hires, bandLabel }: CampScreenModel, setting: CampSetting): HTMLElement {
+  /** Everybody there is to hire. */
+  all({ hires, bandLabel }: CampScreenModel, setting: CampSetting): HTMLElement {
     return el(
       "article",
       { className: "card camp-card hire-card", attrs: { "aria-label": "Hire" } },
@@ -61,7 +62,8 @@ export class Hiring {
     return picturedCard(setting, fighter, { className: enabled ? "recruit" : "recruit out-of-reach", attrs: { "data-recruit": id, "data-focus": focusKey(intent), ...(reason && !enabled ? { title: reason } : {}) }, onClick: look }, el("span", { className: "recruit-price" }, ...withGold(price)));
   }
 
-  private oneOf({ fighter }: HireModel, setting: CampSetting, emit: Emit): HTMLElement {
+  /** The card on which one of them is hired. */
+  oneOf({ fighter }: HireModel, setting: CampSetting, emit: Emit): HTMLElement {
     const back = button("other", { attrs: { "data-focus": BACK }, onClick: () => this.stepBack() }, "Back");
     const hire = actionButton(
       fighter.action,

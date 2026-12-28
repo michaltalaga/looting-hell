@@ -1,6 +1,6 @@
 import { el } from "../dom/elements";
 import { figureSvg } from "../games/figure";
-import type { CampSetting, PictureRoom, SceneFighter } from "./campScene";
+import type { CampSetting, SceneFighter } from "./campScene";
 import { groupPortraits } from "./groupPortrait";
 import type { GroupPortrait } from "./groupPortrait";
 import { pictureSlot } from "./picture";
@@ -22,25 +22,18 @@ export interface StandingBand {
   stand(portrait: GroupPortrait, metre: number): void;
 }
 
-/** A whole band standing together, head to toe, its leader in front, with nothing round it. It is shown once everybody's picture is there, not one fighter after another. It needs no camp: any screen may show a band so. How large it is is for `SideBySide` to say, which has several of them on a screen alike. */
+/** A whole band standing together, head to toe, its leader in front, with nothing round it. It needs no camp: any screen may show a band so. How large it is is for `SideBySide` to say, which has several of them on a screen alike. */
 export function bandTogether({ look, pictures }: CampSetting, band: readonly BandMember[]): StandingBand {
-  const asked: Promise<unknown>[] = [];
-  const pictureOf = (fighter: BandMember, room: PictureRoom) => {
-    const picture = pictures.fighter(look, fighter, fighter.recovering, room);
-    asked.push(picture);
-    return picture;
-  };
   const places = band.map((fighter) => {
     const { figure } = fighter;
     const name = `${figure.name}, ${figure.role}`;
     return el(
       "span",
       { className: "together-place", attrs: { role: "img", "aria-label": name, title: name } },
-      pictureSlot("together-figure", (room) => pictureOf(fighter, room), () => figureSvg(figure, STAND_IN_HEIGHT)),
+      pictureSlot("together-figure", (room) => pictures.fighter(look, fighter, fighter.recovering, room), () => figureSvg(figure, STAND_IN_HEIGHT)),
     );
   });
-  const element = el("div", { className: "band-together band-awaited" }, ...places);
-  void Promise.allSettled(asked).then(() => element.classList.remove("band-awaited"));
+  const element = el("div", { className: "band-together" }, ...places);
   return {
     element,
     portraits: groupPortraits(band.map(({ figure, recovering }, index) => ({ id: String(index), leads: figure.leader, low: recovering }))),

@@ -7,7 +7,7 @@ import type { Emit } from "../dom/elements";
 import { ARROW_ICON, actionButton, el, icon } from "../dom/elements";
 import type { HellMapView } from "../dom/map/hellMapView";
 import { BoardReading } from "./boardReading";
-import { campCard } from "./campCards";
+import { campCard, picturedCards } from "./campCards";
 import "./camp.css";
 import { cardSlot } from "./cardSlot";
 import type { CampListener } from "./campMoments";
@@ -16,6 +16,8 @@ import type { CampStyles, StandIns } from "./campStyles";
 import { Hiring } from "./hiring";
 import { MapOver } from "./mapOver";
 import { pictureSlot } from "./picture";
+import { CardsAhead } from "./pictures/cardsAhead";
+import { leisure } from "./pictures/leisure";
 import { PromptFold } from "./promptFold";
 import type { Room } from "./road/missionBoard";
 import { NOTHING_SEEN } from "./road/seenBand";
@@ -72,6 +74,8 @@ export class CampScreen {
   private selected: CampTarget | null = null;
   /** This warband's camp, once made. */
   private scene: CampScene | null = null;
+  /** Whether all of it is there to be looked at. */
+  private isOpen = false;
   /** Stands for the scene being made now, so that one no longer wanted by the time it has loaded is dropped. */
   private making: object | null = null;
   /** Whether the stand-in is shown, as this browser draws no 3D. */
@@ -86,6 +90,8 @@ export class CampScreen {
     this.draw();
     return this.hud;
   });
+  private readonly ahead: CardsAhead;
+
   constructor(parts: CampScreenParts, { missions, map }: WaysOnViews) {
     this.parts = parts;
     this.typeEditor = parts.typeEditor && this.restingUnder(parts.typeEditor);
@@ -95,6 +101,7 @@ export class CampScreen {
     this.stage = el("div", { className: "camp-stage" });
     this.hud = el("div", { className: "camp-hud" });
     this.element = el("section", { className: "screen camp", attrs: { "data-testid": "camp-screen" } }, this.stage, this.hud);
+    this.ahead = new CardsAhead(this.element, leisure);
     this.reading = new BoardReading(this.element, missions, () => this.scene?.board);
     this.map = new MapOver(this.element, map);
     this.element.addEventListener("keydown", (event) => {
@@ -112,6 +119,7 @@ export class CampScreen {
     this.map.close();
     this.ensureScene(model);
     this.draw();
+    this.haveCardsReady();
     return this.element;
   }
 
@@ -137,6 +145,7 @@ export class CampScreen {
     this.model = camp;
     this.emit = emit;
     this.selected = null;
+    this.ahead.stop();
     lay();
     this.ensureScene(camp);
     this.draw();
@@ -144,6 +153,7 @@ export class CampScreen {
 
   /** Puts the camp away while the player is on another screen, to be found as it was. */
   rest(): void {
+    this.ahead.stop();
     this.scene?.setShown(false);
   }
 
@@ -164,6 +174,8 @@ export class CampScreen {
   }
 
   private dropScene(): void {
+    this.ahead.stop();
+    this.isOpen = false;
     this.reading.loseBoard();
     this.scene?.dispose();
     this.scene = null;
@@ -198,6 +210,9 @@ export class CampScreen {
     const hear: CampListener = (moment) => {
       this.parts.hear?.(moment);
       hint?.hear(moment);
+      if (moment.type !== "opened") return;
+      this.isOpen = true;
+      if (!this.reading.isOpen && !this.map.isOpen) this.haveCardsReady();
     };
     const making = {};
     this.making = making;
@@ -223,6 +238,13 @@ export class CampScreen {
     if (!card) return { left: 0, top: 0, wide: view.width, high: view.height };
     const [beside, over] = [card.left - view.left, card.top - view.top];
     return beside * view.height > view.width * over ? { left: 0, top: over, wide: beside, high: view.height - over } : { left: 0, top: 0, wide: view.width, high: over };
+  }
+
+  /** Has the pictures ready of whatever card the player may open next, while they look about the camp. */
+  private haveCardsReady(): void {
+    if (!this.model || !this.isOpen) return;
+    const setting = this.parts.styles.settingFor(this.model.warbandType);
+    this.ahead.haveReady(setting, picturedCards(this.model, setting.look, { smallTalk: this.smallTalk, hiring: this.hiring }));
   }
 
   /** The board of missions and the gate of hell lead on, anything else shows its card, and a click beside them all closes the one open. */
