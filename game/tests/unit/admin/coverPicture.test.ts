@@ -42,7 +42,7 @@ let colours: FixedColours;
 
 const cover = () => root.querySelector<HTMLElement>("[data-cover='poster']");
 const lights = () => workspace.record("bands", "loud")?.["lights"];
-const swatches = () => [...root.querySelectorAll<HTMLElement>(".swatch")].map((swatch) => swatch.title);
+const swatches = () => [...root.querySelectorAll<HTMLElement>(".swatch")].map((swatch) => swatch.dataset["tip"]);
 
 async function open(withFiles = true): Promise<void> {
   ({ workspace } = await loadedWorkspace(withPosters()));

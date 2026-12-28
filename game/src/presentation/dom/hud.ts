@@ -34,7 +34,7 @@ export class Hud {
     const face = [
       goldIcon("large", currency),
       el("span", { className: "funds-amount", attrs: { "data-testid": "funds" } }, amount),
-      el("span", { className: `funds-per-turn tone-${perTurn.tone}`, attrs: { "data-testid": "per-turn", title: perTurn.label } }, `(${perTurn.amount})`),
+      el("span", { className: `funds-per-turn tone-${perTurn.tone}`, attrs: { "data-testid": "per-turn" }, tip: perTurn.label }, `(${perTurn.amount})`),
     ];
     return this.funds.render(ledger?.heading ?? currency, face, ledger ? [ledgerTable(ledger), el("p", { className: "muted small" }, ...withGold(ledger.note)), ...stashList(stash)] : []);
   }

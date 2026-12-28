@@ -4,13 +4,15 @@ import type { MissionBoardView } from "../board/missionBoardView";
 import { coveringFor } from "../coverings";
 import type { Emit } from "../elements";
 import { actionButton, el } from "../elements";
+import { tipSheet } from "../tooltip/tipSheet";
 import { dangerMarks } from "./dangerMarks";
 import type { RelicSlot } from "./hellMapView";
+import { placeMark } from "./placeMark";
 
 /** Something on a map to be looked at. */
 export interface Sight {
   readonly id: string;
-  /** What is clicked to look at it: its name on the map, or the roll that hides it. */
+  /** What is clicked to look at it: its name on the map, its mark there, or the roll that hides it. */
   readonly button: HTMLButtonElement;
   /** What lights it up on the picture, and is clicked just as well; null for what has its button alone. */
   readonly covering: HTMLElement | null;
@@ -61,13 +63,13 @@ function wayLines({ barrier, key, why, where }: WayDownModel, relicSlot: RelicSl
 const keyWords = (key: KeyModel): HTMLElement => el("span", { className: "hell-map-key-words" }, el("span", { className: "hell-map-key-state" }, needed(key)), key.name);
 const needed = ({ isKept }: KeyModel): string => (isKept ? "You have the" : "Needs the");
 
-/** A district, by its name and how dangerous it is there now. */
+/** A district, by a mark on the map as towns have; whoever points at it, or at the thing itself, sees its name there and how dangerous it is now. */
 export function districtSight({ districtId, name, about, raid, danger }: DistrictModel, sheets: Sheets, emit: Emit, look: (id: string) => void): Sight {
   const button = el(
     "button",
-    { className: "hell-map-district", attrs: { type: "button", "data-district": districtId, "data-focus": `district ${districtId}` }, onClick: () => look(districtId) },
-    el("span", { className: "hell-map-name" }, name),
-    dangerMarks(danger),
+    { className: "hell-map-place-mark", attrs: { type: "button", "data-district": districtId, "data-focus": `district ${districtId}`, "aria-label": `${name}. ${danger.label}` }, onClick: () => look(districtId) },
+    ...placeMark(),
+    tipSheet("hell-map-tip", name, dangerMarks(danger)),
   );
   const { action } = raid;
   return {

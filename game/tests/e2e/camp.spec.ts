@@ -269,7 +269,7 @@ test("unaffordable choices are disabled and say why", async ({ page }) => {
   await expect(funds(page)).toHaveText("140");
   const forge = (await building(page, "cauldron-forge")).getByRole("button", { name: /Build/ });
   await expect(forge).toBeDisabled();
-  await expect(forge).toHaveAttribute("title", "Too dear: it costs 160 gold and you have 140 gold.");
+  await expect(forge).toHaveAttribute("data-tip", "Too dear: it costs 160 gold and you have 140 gold.");
 });
 
 test("the band can't outgrow its camp, until a tavern makes room", async ({ page }) => {
@@ -278,7 +278,7 @@ test("the band can't outgrow its camp, until a tavern makes room", async ({ page
   await expect(band(page)).toHaveCount(10);
   await expect(await hires(page)).toContainText("10 of 10 places");
   await expect(await rioter()).toBeDisabled();
-  await expect(await rioter()).toHaveAttribute("title", "No free places: the warband holds 10.");
+  await expect(await rioter()).toHaveAttribute("data-tip", "No free places: the warband holds 10.");
   await (await building(page, "gaping-jaw")).getByRole("button", { name: /Build/ }).click();
   await expect(await hires(page)).toContainText("10 of 12 places");
   await expect(await rioter()).toBeEnabled();

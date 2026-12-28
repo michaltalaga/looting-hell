@@ -1,6 +1,7 @@
 import type { AbstractEngine } from "@babylonjs/core";
 import { retireEngine } from "../../src/presentation/battle/babylon/retireEngine.ts";
 import { listenForClicks } from "../../src/presentation/dom/clicks.ts";
+import { setTip } from "../../src/presentation/dom/tooltip/tip.ts";
 import type { Figure, ModelLoader, Move } from "./figure.ts";
 import { ModelStage } from "./modelStage.ts";
 import type { Version } from "./versions.ts";
@@ -46,7 +47,7 @@ export class StageView {
     this.canvas = document.createElement("canvas");
     this.canvas.className = "stage-canvas";
     this.canvas.setAttribute("data-testid", "stage-canvas");
-    this.canvas.title = CONTROLS;
+    setTip(this.canvas, CONTROLS);
     this.labels = document.createElement("div");
     this.labels.className = "stage-labels";
     this.moves = document.createElement("div");
@@ -109,7 +110,7 @@ export class StageView {
   /** Says under the figures what is being done to them while they show as they were; nothing when there are no words. */
   sayWork(words: string): void {
     this.work.textContent = words;
-    this.work.title = words;
+    setTip(this.work, words);
     this.work.hidden = words === "";
   }
 
@@ -183,8 +184,8 @@ export class StageView {
     button.className = "choice";
     button.textContent = move.short ?? move.label;
     if (move.short) {
-      button.title = move.label;
       button.setAttribute("aria-label", move.label);
+      setTip(button, move.label);
     }
     button.setAttribute("aria-pressed", String(pressed));
     button.addEventListener("click", () => {

@@ -11,14 +11,14 @@ describe("numbers worked out of many tries", () => {
       const x = random.next() * 4 - 2;
       return { x, cameOff: random.next() < chanceOf(even + slope * x) };
     });
-    const found = likeliest([0, 0, 7], [0.01, 0.01, 1], ([at = 0, by = 0]) => tries.map(({ x, cameOff }) => ({ cameOff, lean: at + by * x, slopes: [1, x, 0] })));
+    const found = likeliest([0, 0, 7], [0.01, 0.01, 1], ([at = 0, by = 0]) => tries.map(({ x, cameOff }) => ({ cameOff, lean: at + by * x, of: [0, 1], slopes: [1, x] })));
     expect(found[0]).toBeCloseTo(even, 0);
     expect(found[1]).toBeCloseTo(slope, 0);
     expect(found[2]).toBeCloseTo(7);
   });
 
   it("doesn't run off where everything came off", () => {
-    const [at = 0] = likeliest([0], [1], ([lean = 0]) => Array.from({ length: 50 }, () => ({ cameOff: true, lean, slopes: [1] })));
+    const [at = 0] = likeliest([0], [1], ([lean = 0]) => Array.from({ length: 50 }, () => ({ cameOff: true, lean, of: [0], slopes: [1] })));
     expect(at).toBeGreaterThan(1);
     expect(at).toBeLessThan(10);
   });

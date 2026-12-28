@@ -6,7 +6,7 @@ export type BoardIntent = Extract<TacticalIntent, { type: "pointAtCell" | "point
 
 /** What a player asks for on the turn-based battle's screen. */
 export type TacticalIntent =
-  // Walking about freely: pick this fighter alone, or add them to those picked, or take them out again. Fighting: make them the one acting.
+  // Walking about freely: pick this fighter alone, or add them to those picked, or take them out again. Fighting: make them the one acting, or, added once more, let them go.
   | { readonly type: "chooseFighter"; readonly fighterId: string; readonly add?: boolean }
   // The same with the one who comes after, or before, whoever was chosen last, passing over those who can do nothing more.
   | { readonly type: "nextFighter"; readonly back?: boolean }
@@ -26,8 +26,8 @@ export type TacticalIntent =
   // This one puts down what is in both their hands.
   | { readonly type: "putDown"; readonly fighterId: string }
   | { readonly type: "endActivation" }
-  // Fighting: takes back what was ordered ahead and hasn't begun yet.
-  | { readonly type: "callOff" }
+  // Nobody is picked any more, or in a fight chosen to act. What was ordered ahead and hasn't begun yet is taken back before that, one thing at a time.
+  | { readonly type: "letGo" }
   | { readonly type: "retreat" }
   // Nobody of the enemy is left: the player has seen enough of the field, and the battle is won.
   | { readonly type: "finish" }

@@ -482,12 +482,12 @@ describe("the camp screen", () => {
     const button = () => [...element.querySelectorAll<HTMLButtonElement>(".camp-card .card-foot button")].find(({ textContent }) => textContent.startsWith("Tear down"));
     open({ opensOn: JAW });
     await settle();
-    expect(button()?.hasAttribute("title")).toBe(false);
+    expect(button()?.hasAttribute("data-tip")).toBe(false);
     button()?.click();
     expect(intents).toEqual([{ type: "tearDown", improvementId: JAW.id }]);
     expect(element.querySelector(".admin-tool")).toBeNull();
     screen.render({ ...model, improvements: model.improvements.map((card) => (card === jaw ? warned : card)) }, (intent) => intents.push(intent));
-    expect(button()?.title).toBe(warned.tearDown.warning);
+    expect(button()?.dataset["tip"]).toBe(warned.tearDown.warning);
     sceneNow().pick({ kind: "building", id: "bell-of-alarms" });
     expect(card()).not.toBeNull();
     expect(button(), "nothing is built there").toBeUndefined();
@@ -612,7 +612,9 @@ describe("the camp screen", () => {
       expect(made.camp).toHaveLength(1);
       const [, second] = map.levels[0]?.districts ?? [];
       element.querySelector<HTMLElement>(`[data-district="${second?.districtId}"]`)?.click();
+      await settle();
       screen.renderMap(map, emit);
+      await settle();
       expect(spreadOut()).toHaveLength(1);
       expect(spreadOut()[0]?.classList).not.toContain("arriving");
       expect(element.querySelector(".hell-map-told")?.textContent).toContain(second?.about);
@@ -626,7 +628,7 @@ describe("the camp screen", () => {
       await settle();
       const elsewhere = document.createElement("button");
       document.body.append(elsewhere, element);
-      const hasKeys = () => spreadOut()[0]?.contains(document.activeElement);
+      const hasKeys = () => element.querySelector(".hell-map-place")?.contains(document.activeElement);
       screen.renderMap(map, emit);
       await settle();
       expect(hasKeys()).toBe(true);

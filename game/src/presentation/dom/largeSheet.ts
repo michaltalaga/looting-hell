@@ -15,11 +15,15 @@ export interface LargeSheetOptions {
 export function largeSheet({ label, testId, close }: LargeSheetOptions, ...contents: Child[]): HTMLElement {
   const over = el(
     "div",
-    { className: "large-sheet-over", attrs: { role: "dialog", "aria-modal": "true", "aria-label": label, "data-testid": testId } },
+    // A click on its bare paper leaves the keys with it, not with whatever lies under it.
+    { className: "large-sheet-over", attrs: { role: "dialog", "aria-modal": "true", "aria-label": label, "data-testid": testId, tabindex: "-1" } },
     el("div", { className: "card large-sheet" }, el("div", { className: "large-sheet-contents" }, ...contents), closeButton(close.onClose, close.label, close.focus)),
   );
   over.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") close.onClose();
+    if (event.key !== "Escape") return;
+    // One press closes one thing: nothing under the sheet hears it.
+    event.stopPropagation();
+    close.onClose();
   });
   over.addEventListener("pointerdown", (event) => {
     if (event.target === over) close.onClose();

@@ -138,15 +138,21 @@ const toWorld = (normal = "vec3(0.0)") => `
   blow(corner, facing, ${WIND}, finalWorld[3].xz, time);
   vec4 at = finalWorld * vec4(corner, 1.0);`;
 
-/** Every solid thing: its place, the way it faces and its texture coordinates go to the fragment. */
+/** Every solid thing: its place, the way it faces, its texture coordinates and how much of the light on it it shows go to the fragment. An instance with a colour of its own, always a grey, shows as much as that is bright. */
 export const SOLID_VERTEX = `${WORLD_VERTEX}
 attribute vec3 normal;
 attribute vec2 uv;
 varying vec3 vAt;
 varying vec3 vNormal;
 varying vec2 vUv;
+varying float vLit;
 void main() {
   ${toWorld("normal")}
+  #ifdef INSTANCESCOLOR
+  vLit = instanceColor.r;
+  #else
+  vLit = 1.0;
+  #endif
   vAt = at.xyz;
   vNormal = mat3(finalWorld) * facing;
   vUv = uv;

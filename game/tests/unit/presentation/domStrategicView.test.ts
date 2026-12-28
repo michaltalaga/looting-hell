@@ -142,10 +142,10 @@ describe("DOM strategic view: camp", () => {
     await show(modelOf(withLevels(withFunds(camp, 20), { "bell-of-alarms": 2 })));
     const tooDear = `Too dear: it costs ${MAD_MEGS_MOB.recruits.find((recruit) => recruit.id === "brute")!.cost} gold and you have 20 gold.`;
     open(".camp-hire");
-    expect(recruit("brute").title).toBe(tooDear);
+    expect(recruit("brute").dataset["tip"]).toBe(tooDear);
     recruit("brute").click();
     expect(hireButton().disabled, "looked at, but not hired").toBe(true);
-    expect(hireButton().title).toBe(tooDear);
+    expect(hireButton().dataset["tip"]).toBe(tooDear);
     open('[data-plot="bell-of-alarms"]');
     expect(root.querySelectorAll('[data-improvement="bell-of-alarms"] .button-make'), "it can't be raised any higher").toHaveLength(0);
   });
@@ -230,7 +230,7 @@ describe("DOM strategic view: board of missions", () => {
     view.render(modelOf(wounded));
     const takes = [...testId("board-screen").querySelectorAll<HTMLButtonElement>(".quest-details button")];
     expect(takes).toHaveLength(offered);
-    for (const take of takes) expect(take).toMatchObject({ disabled: true, title: "Nobody is fit to fight." });
+    for (const take of takes) expect([take.disabled, take.dataset["tip"]]).toEqual([true, "Nobody is fit to fight."]);
     // Why is written there too, for whoever points at nothing.
     expect(testId("board-screen").querySelectorAll(".quest-refusal")).toHaveLength(offered);
   });
@@ -266,9 +266,9 @@ describe("DOM strategic view: muster", () => {
     ]);
   });
 
-  it("keeps the mission's parchment beside the band, with its tale and the bill", async () => {
+  it("keeps the mission's parchment beside the band with the bill, but without the tale the player has just read", async () => {
     await show(modelOf(mustered(ctx, camp)));
-    expect(testId("muster-mission").textContent).toContain("Hypocrites walk in procession");
+    expect(testId("muster-mission").textContent).not.toContain("Hypocrites walk in procession");
     expect(testId("mission-cost").textContent).toBe("81 gold");
     expect(testId("mission-kept").textContent).toBe("189 to 279 gold");
   });
@@ -433,6 +433,20 @@ describe("DOM strategic view: aftermath", () => {
 });
 
 describe("DOM strategic view: behaviour", () => {
+  it("never takes off the page what stays on it, however often it is drawn, as that blinks", async () => {
+    await show(modelOf(camp));
+    view.render(modelOf({ ...camp, phase: "map" }));
+    const stay = [testId("camp-screen"), testId("map-screen")];
+    const watched = new MutationObserver(() => undefined);
+    watched.observe(root, { childList: true, subtree: true });
+    view.render(modelOf({ ...camp, phase: "map" }, { notice: "No." }));
+    view.render(modelOf({ ...camp, phase: "map" }));
+    const removed = watched.takeRecords().flatMap(({ removedNodes }) => [...removedNodes]);
+    watched.disconnect();
+    expect(removed, "the gold over it is drawn anew").not.toHaveLength(0);
+    expect(stay.filter((part) => removed.some((each) => each.contains(part)))).toEqual([]);
+  });
+
   it("shows a notice that can be dismissed", () => {
     view.render(modelOf(camp, { notice: "Your fighters are owed 9 gold in wages: pay them first." }));
     expect(root.querySelector('[role="alert"]')?.textContent).toContain("owed 9 gold");

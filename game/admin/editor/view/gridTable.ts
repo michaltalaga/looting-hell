@@ -113,7 +113,7 @@ export function filteredBy(shown: GridShown, state: CellState | null): GridShown
 /** A button that makes these cells one after another; none where there are none to make. */
 function bulkButton(label: string, cells: readonly CellShown[], act: GridActions, ariaLabel: string): HTMLButtonElement | null {
   if (cells.length === 0) return null;
-  return button(`${label} (${cells.length})`, () => act.makeMany(cells), { className: "small", attrs: { "aria-label": ariaLabel, title: "Makes the cells that are missing or out of date, one after another" } });
+  return button(`${label} (${cells.length})`, () => act.makeMany(cells), { className: "small", attrs: { "aria-label": ariaLabel }, tip: "Makes the cells that are missing or out of date, one after another" });
 }
 
 function gridTable(grid: FactoryGrid, shown: GridShown, act: GridActions): HTMLElement {
@@ -146,7 +146,7 @@ function cellBox(cell: CellShown, name: string, opened: CellShown | undefined, a
     { className: `grid-cell ${cell.state}${isOpened ? " opened" : ""}`, attrs: { "data-cell": `${cell.row}/${cell.column}`, "data-state": cell.state } },
     h("button", { className: "cell-picture", attrs: { type: "button", "aria-label": `Open ${name}` }, on: { click: () => act.open(cell.row, cell.column) } }, picture),
     h("span", { className: `cell-state ${cell.state}` }, STATE_WORDS[cell.state]),
-    h("span", { className: "cell-line", attrs: { title: cellLine(cell) } }, cellLine(cell)),
+    h("span", { className: "cell-line", tip: cellLine(cell) }, cellLine(cell)),
     makeButton(cell, name, act, () => act.open(cell.row, cell.column)),
   );
 }
@@ -169,7 +169,7 @@ export function makeButton(cell: CellShown, name: string, act: GridActions, notR
   if (cell.state === "cannot") return null;
   const made = cell.state === "ready";
   const make = made
-    ? button("Not right?", notRight, { className: "small", attrs: { "aria-label": `${name} is not right`, title: "Opens it to make more tries and pick one" } })
+    ? button("Not right?", notRight, { className: "small", attrs: { "aria-label": `${name} is not right` }, tip: "Opens it to make more tries and pick one" })
     : button("Generate", () => act.make(cell.row, cell.column), { className: "small", attrs: { "aria-label": `Generate ${name}` } });
   make.disabled = isBusy(cell);
   return make;
@@ -239,7 +239,7 @@ function versionStrip(versions: readonly VersionShown[], cell: CellShown, name: 
         "figure",
         { className: `version${version.inUse ? " in-use" : ""}`, attrs: { "data-version": version.id } },
         h("img", { attrs: { src: version.picture, alt: `Version ${version.id}`, loading: "lazy" } }),
-        h("figcaption", {}, version.note ? h("span", { className: "version-note", attrs: { title: version.note } }, version.note) : null, choose),
+        h("figcaption", {}, version.note ? h("span", { className: "version-note", tip: version.note }, version.note) : null, choose),
       );
     }),
   );

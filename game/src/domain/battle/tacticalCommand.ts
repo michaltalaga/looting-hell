@@ -13,6 +13,8 @@ export type TacticalCommand =
   /** This one puts down beside them what is in both their hands; in a fight, it has to be the one acting. */
   | { readonly type: "putDown"; readonly sideId: string; readonly fighterId: string }
   | { readonly type: "activate"; readonly sideId: string; readonly fighterId: string }
+  /** Whoever is acting isn't after all, as long as they have done nothing: anybody of the side may be activated instead, them too. */
+  | { readonly type: "deactivate"; readonly sideId: string }
   | { readonly type: "walk"; readonly sideId: string; readonly fighterId: string; readonly to: Point }
   | { readonly type: "strike"; readonly sideId: string; readonly fighterId: string; readonly targetId: string }
   | { readonly type: "endActivation"; readonly sideId: string }

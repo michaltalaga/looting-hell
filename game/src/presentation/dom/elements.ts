@@ -26,17 +26,14 @@ export function actionButton<I = Intent>(action: ActionModel<I>, emit: (intent: 
   return bareActionButton(action, emit, buttonClass(meaning, also));
 }
 
-/** A button for an action, looking as its class says; a disabled one explains why in its title. */
+/** A button for an action, looking as its class says; a disabled one explains why to whoever points at it. */
 export function bareActionButton<I = Intent>(action: ActionModel<I>, emit: (intent: I) => void, className = ""): HTMLButtonElement {
   const button = el(
     "button",
     {
       className,
-      attrs: {
-        type: "button",
-        "data-focus": focusKey(action.intent),
-        ...(action.reason && !action.enabled ? { title: action.reason } : {}),
-      },
+      attrs: { type: "button", "data-focus": focusKey(action.intent) },
+      ...(action.reason && !action.enabled ? { tip: action.reason } : {}),
       onClick: () => emit(action.intent),
     },
     ...withGold(action.label),

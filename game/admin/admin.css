@@ -76,6 +76,18 @@ input:disabled {
   border-style: dashed;
 }
 
+/* What is told of whatever the mouse is on */
+.editor-tip {
+  padding: 5px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--input);
+  color: var(--text);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.5);
+  font: 13px/1.35 var(--font);
+  pointer-events: none;
+}
+
 textarea {
   resize: none;
   width: 100%;

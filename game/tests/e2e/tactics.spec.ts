@@ -413,7 +413,7 @@ test.describe("in a small window, which is drawn faster", () => {
       await meetTheEnemy(page);
 
       // The archer acts first in every round and the others stand still, until the archer sees an enemy who isn't beside them.
-      const archer = page.locator('.tactics-chip[title*="Bow"]');
+      const archer = page.locator('.tactics-chip[data-tip*="Bow"]');
       const odds = page.getByTestId("hit-chance");
       const tags = page.getByTestId("fighter-tag");
       let shot = false;

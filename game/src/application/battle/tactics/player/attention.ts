@@ -20,12 +20,11 @@ export class Attention {
   /** The fighters to look at now: the one acting, or ordered next, or picked alone, or an enemy who has just come in sight and whoever saw them, or the two through whom a fight has just begun. */
   get selection(): ReadonlySet<BattleFighterId> {
     const { phase, activation } = this.session.state;
-    const { chosen: { picked, acting }, told: { news, justSighted } } = this;
+    const { chosen: { picked, acting }, told: { justMet, justSighted } } = this;
     if (phase === "walking") return justSighted ? new Set([justSighted.by, ...justSighted.whom]) : picked.size === 1 ? picked : new Set();
     const looked = acting?.id ?? activation?.fighterId;
     if (looked !== undefined) return new Set([looked]);
-    if (phase !== "fighting" || (news?.type !== "fightBegan" && news?.type !== "joinedFight")) return new Set();
-    return new Set([news.cause.whom, news.cause.by]);
+    return new Set(phase === "fighting" && justMet ? [justMet.whom, justMet.by] : []);
   }
 
   /** Those whose move it is: the enemy acting, or whoever of the player's gets their orders now, or while the band walks about freely those who go where the player points next. */

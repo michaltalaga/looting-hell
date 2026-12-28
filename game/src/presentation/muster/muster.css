@@ -143,7 +143,7 @@
   outline: 2px solid var(--gold);
   outline-offset: 4px;
 }
-/* Where many stand close together, only who they are is written; the rest is told of whoever is pointed at. Their neighbours stand nearer or further off, so there is room for it on one line. */
+/* Where many stand close together, only who they are is written; the rest is told of whoever is pointed at. Every other name is written lower, so there is room for each on one line. */
 .crowded .muster-fighter:not(.hurt) .muster-word {
   display: none;
 }
@@ -155,9 +155,12 @@
   max-width: none;
   white-space: nowrap;
 }
-/* Two on one bench sit closer than their names are long. */
+/* Two on one bench sit closer than their names are long, and so do all of a large band stand. */
 .named-lower .muster-name {
   padding-top: 2.15em;
+}
+.named-lower:not(.hurt) .muster-name {
+  padding-top: 1.15em;
 }
 
 /* What a player weighs in sending somebody, over the head of whoever is pointed at. */
@@ -166,18 +169,15 @@
   bottom: calc(100% + 6px);
   left: max(-14px, calc(50% + var(--beside-sheet)));
   display: none;
-  justify-items: start;
-  gap: 4px;
   width: 224px;
-  padding: 10px 14px 11px;
-  border: 1px solid #6b5230;
-  border-radius: 4px;
-  background: rgb(15 10 8 / 0.93);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.6);
-  color: var(--text);
   line-height: 1.2;
   text-align: left;
-  pointer-events: none;
+}
+.muster-tip .tip-words {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 10px 14px 11px;
 }
 .leftward .muster-tip {
   right: -14px;
@@ -259,12 +259,7 @@
   font-weight: 600;
 }
 
-/* The lower the window, the less the parchment tells of what the player has just read on the board, so that the band has room under it and is seen from near. */
-@media (max-height: 980px) and (min-width: 701px) {
-  .muster-side .quest-tale {
-    display: none;
-  }
-}
+/* In a low window the parchment leaves out its picture, so that the band has room under it and is seen from near. */
 @media (max-height: 800px) and (min-width: 701px) {
   .muster-side .quest-picture {
     display: none;
@@ -294,7 +289,7 @@
     bottom: auto;
     left: -14px;
   }
-  .muster-side :is(.quest-tale, .quest-guards),
+  .muster-side .quest-guards,
   .quest-bill .bill-part {
     display: none;
   }

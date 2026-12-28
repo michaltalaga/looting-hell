@@ -51,6 +51,8 @@ export function describeTacticalRefusal(refusal: TacticalRefusal): string {
       return "Another fighter is acting: end its activation first.";
     case "notActing":
       return "Choose a fighter to act first.";
+    case "alreadyBegun":
+      return "They have begun to act: end their activation to be done with them.";
     case "tooFar":
       return "That is out of reach.";
     case "alreadyStruck":

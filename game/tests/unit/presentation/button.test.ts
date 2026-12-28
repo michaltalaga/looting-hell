@@ -20,7 +20,7 @@ describe("a button", () => {
     const refused = actionButton({ ...action, enabled: false, reason: "Somebody is in it." }, emit, "destroy", "there");
     refused.click();
     expect(emit).toHaveBeenCalledTimes(1);
-    expect(refused.title).toBe("Somebody is in it.");
+    expect(refused.dataset["tip"]).toBe("Somebody is in it.");
     expect([...refused.classList]).toEqual(["button", "button-destroy", "there"]);
   });
 });

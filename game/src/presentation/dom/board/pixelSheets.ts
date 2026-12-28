@@ -5,7 +5,7 @@ import { layPicture } from "./layPicture";
 import type { MissionPictures, SheetStrip } from "./missionBoardView";
 import { pixelled } from "./pixels";
 import type { Paints } from "./pixels";
-import type { Film, FilmPlace, PaintTools, SheetDrawing, Unwritten } from "./sheetDrawing";
+import type { Film, FilmPlace, Painting, PaintTools, SheetDrawing, Unwritten } from "./sheetDrawing";
 import { inFonts, paintedStrip } from "./sheetDrawing";
 import type { SheetHang } from "./sheetHang";
 import { hangOf } from "./sheetHang";
@@ -45,7 +45,6 @@ const FROM_AFAR: Unwritten = {
 
 /** The sheets as pixel art, in the same pixels as the picture of the camp behind them: parchment and prints brought to a few colours, hung straight, since a pixel lies in rows. */
 export class PixelSheets implements SheetDrawing {
-  readonly className = "in-pixels";
   private readonly tools: PaintTools;
   private readonly pixelSize: number;
   /** What has been painted for the page, by picture, kind and size: the same sheets are laid out again and again, and whoever goes to read them waits for the painting. */
@@ -57,13 +56,17 @@ export class PixelSheets implements SheetDrawing {
     this.pixelSize = pixelSize;
   }
 
+  /** With how large its pixels are, as not every look that has such sheets is pixel art all over. */
+  mark(sheet: HTMLElement): void {
+    sheet.classList.add("in-pixels");
+    sheet.style.setProperty("--pixel", `${this.pixelSize}px`);
+  }
+
   hang(index: number): SheetHang {
     return { ...hangOf(index), tilt: 0 };
   }
 
   layPaper(sheet: HTMLElement, url: string): void {
-    sheet.style.setProperty("--pixel", `${this.pixelSize}px`);
-    sheet.dataset["pixel"] = String(this.pixelSize);
     const paper = this.canvas(url, "paper", PAINTS.paper);
     paper.classList.add("quest-paper");
     sheet.prepend(paper);
@@ -73,8 +76,9 @@ export class PixelSheets implements SheetDrawing {
     return this.canvas(url, "print", PAINTS.print);
   }
 
-  map(url: string, colours: readonly string[]): HTMLElement {
-    return this.canvas(url, "map", { colours: colours.map(rgbOf) });
+  map(url: string, colours: readonly string[]): Painting {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    return { element: this.canvas(url, "map", { colours: colours.map(rgbOf) }, resolve), isPainted: promise };
   }
 
   /** Each frame is brought to the same pixels as the map under it, so it covers all of that. */
@@ -112,8 +116,8 @@ export class PixelSheets implements SheetDrawing {
     return paintedStrip(missions, pictures, this, { ...style, finish: (picture, kind, { wide, high }) => this.pixelArt(picture, kind, PAINTS[kind], wide, high) }, this.tools);
   }
 
-  /** A canvas that shows a picture as pixel art, in as many pixels as the page gives it room for. */
-  private canvas(url: string, kind: Painted, paints: Paints): HTMLCanvasElement {
+  /** A canvas that shows a picture as pixel art, in as many pixels as the page gives it room for; `isThere` is called each time it was painted, or if it can't be. */
+  private canvas(url: string, kind: Painted, paints: Paints, isThere: () => void = () => undefined): HTMLCanvasElement {
     const canvas = this.tools.makeCanvas(1, 1);
     canvas.setAttribute("aria-hidden", "true");
     const draw = (image: HTMLImageElement) => {
@@ -124,12 +128,16 @@ export class PixelSheets implements SheetDrawing {
       const scale = kind !== "print" ? null : Math.min(room.wide / image.naturalWidth, room.high / image.naturalHeight);
       const size = scale === null ? room : { wide: Math.max(1, Math.round(image.naturalWidth * scale)), high: Math.max(1, Math.round(image.naturalHeight * scale)) };
       context?.drawImage(this.paintedOnce(url, image, kind, paints, size.wide, size.high), Math.round((room.wide - size.wide) / 2), Math.round((room.high - size.high) / 2));
+      isThere();
     };
     this.tools.loadImage(url).then((image) => {
       // As high as the print is, where the sheet leaves that open: a canvas that isn't drawn yet would be square.
       if (kind === "print") canvas.style.aspectRatio = String(image.naturalWidth / image.naturalHeight);
       new ResizeObserver(() => draw(image)).observe(canvas);
-    }).catch((error: unknown) => console.warn("A sheet couldn't be drawn in pixels", error));
+    }).catch((error: unknown) => {
+      console.warn("A sheet couldn't be drawn in pixels", error);
+      isThere();
+    });
     return canvas;
   }
 

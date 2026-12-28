@@ -63,7 +63,7 @@ function refCard(collectionId: string, key: string, target: EditTarget, id: stri
     h(
       "header",
       {},
-      h("a", { attrs: { href: placeToHash({ kind: "record", collection: collectionId, id }), title: `Opens ${label}` } }, label),
+      h("a", { attrs: { href: placeToHash({ kind: "record", collection: collectionId, id }) }, tip: `Opens ${label}` }, label),
       whereabouts && h("span", { className: "chip-note" }, whereabouts),
       button("×", onRemove, { className: "chip-remove", attrs: { "aria-label": `Remove ${label}` } }),
     ),

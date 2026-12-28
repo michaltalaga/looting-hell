@@ -67,8 +67,9 @@ export class Pointing {
     const { sideId } = this;
     const { picked, acting } = this.chosen;
     const fighterIds = [...picked];
-    if (pointing.type === "pointAtDoor") return { type: "useDoor", sideId, fighterIds, doorId: pointing.doorId };
     const isWalking = this.session.state.phase === "walking";
+    if (isWalking && picked.size === 0) return null;
+    if (pointing.type === "pointAtDoor") return { type: "useDoor", sideId, fighterIds, doorId: pointing.doorId };
     if (pointing.type === "pointAtFind") {
       if (isWalking) return { type: "takeUp", sideId, fighterIds, findId: pointing.findId };
       const at = this.placeOf(pointing.findId);
@@ -149,7 +150,7 @@ export class Pointing {
       case "walk":
         return cell(isAmong(walks, command.to), "walk");
       case "attack":
-        return this.chosen.picked.size > 0 ? cell(standsAt(command.targetId), this.attackOn(command.targetId, aims)) : null;
+        return cell(standsAt(command.targetId), this.attackOn(command.targetId, aims));
       case "strike":
         return cell(isAmong(targets, standsAt(command.targetId) as Point), this.attackOn(command.targetId, aims));
       default:

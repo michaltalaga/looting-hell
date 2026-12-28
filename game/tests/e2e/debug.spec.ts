@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { band, building, chooseMission, coffer, funds, hellMap, KIT_CARD_LAYOUT, KIT_LAYOUT, lineUp, missions, takeMission } from "./campPage.ts";
+import { band, building, chooseMission, coffer, funds, hellMap, KIT_CARD_LAYOUT, KIT_LAYOUT, lineUp, mapInFront, missions, takeMission } from "./campPage.ts";
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { isSave, OWN_COMPUTER, startGame } from "./newGame.ts";
@@ -158,7 +158,7 @@ test("an admin gives the band relics, with which it opens levels of hell, and mi
   await expect(districts).toHaveCount(5);
   const saved = page.waitForResponse(isSave);
   await save.click();
-  const wayDown = page.getByTestId("map-screen").locator("[data-below]");
+  const wayDown = mapInFront(page).locator("[data-below]");
   await expect(wayDown).toContainText("Toe of St. Servatius");
   await expect(save).toBeDisabled();
   await saved;
