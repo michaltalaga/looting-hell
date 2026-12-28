@@ -1,4 +1,5 @@
-import type { ActionModel, CampScreenModel, MissionOfferModel } from "./viewModel";
+import type { MissionOfferModel } from "./missionCardModel";
+import type { ActionModel, CampScreenModel } from "./viewModel";
 
 /** The relic that opens the way to a level of hell. */
 export interface KeyModel {

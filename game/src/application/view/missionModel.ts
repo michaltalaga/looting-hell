@@ -4,7 +4,8 @@ import { guardCount } from "../../domain/model/mission";
 import type { CampaignContext } from "../campaignContext";
 import { foeOf, hoardWorth, intelLevel } from "../queries";
 import { clientTerms } from "./clientModel";
-import type { BadgeModel, MissionCardModel } from "./viewModel";
+import type { MissionCardModel } from "./missionCardModel";
+import type { BadgeModel } from "./viewModel";
 import { lootName, money } from "./words";
 
 /** From this level of intel on, a mission's guards are counted, group by group. */

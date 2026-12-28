@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChoiceOption } from "../../../../src/application/options/choiceOption";
-import type { AftermathScreenModel, ClientModel, FallenModel, Fate, GrowthModel, LootLineModel, MissionNameModel, RosterRowModel, VeteranModel } from "../../../../src/application/view/viewModel";
+import type { MissionNameModel } from "../../../../src/application/view/missionCardModel";
+import type { AftermathScreenModel, ClientModel, FallenModel, Fate, GrowthModel, LootLineModel, RosterRowModel, VeteranModel } from "../../../../src/application/view/viewModel";
 import type { Intent } from "../../../../src/application/view/intent";
 import type { AfterBattleMoment } from "../../../../src/presentation/afterBattle/afterBattleMoments";
 import { AfterBattleScreen } from "../../../../src/presentation/afterBattle/afterBattleScreen";

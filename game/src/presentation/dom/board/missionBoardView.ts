@@ -1,4 +1,5 @@
-import type { BoardScreenModel, MissionCardModel, MissionNameModel } from "../../../application/view/viewModel";
+import type { MissionCardModel, MissionNameModel } from "../../../application/view/missionCardModel";
+import type { BoardScreenModel } from "../../../application/view/viewModel";
 import type { Emit } from "../elements";
 import type { SheetHang } from "./sheetHang";
 

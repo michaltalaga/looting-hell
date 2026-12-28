@@ -1,4 +1,4 @@
-import type { MissionCardModel } from "../../../application/view/viewModel";
+import type { MissionCardModel } from "../../../application/view/missionCardModel";
 import { el } from "../elements";
 import { withGold } from "../goldText";
 

@@ -1,4 +1,4 @@
-import type { MissionCardModel } from "../../../../application/view/viewModel";
+import type { MissionCardModel } from "../../../../application/view/missionCardModel";
 import type { SheetStrip } from "../../../dom/board/missionBoardView";
 import type { SheetMaker } from "../../campScene";
 

@@ -1,5 +1,6 @@
 import type { FigureModel } from "../../application/figures";
-import type { ImprovementStatus, LastBattle, MissionCardModel } from "../../application/view/viewModel";
+import type { MissionCardModel } from "../../application/view/missionCardModel";
+import type { ImprovementStatus, LastBattle } from "../../application/view/viewModel";
 import type { LaidBoard, Point, SheetStrip } from "../dom/board/missionBoardView";
 import type { CampListener } from "./campMoments";
 import type { CampLook, Likeness } from "./road/campLook";
