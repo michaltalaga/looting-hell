@@ -1,20 +1,20 @@
-/* A card with a picture to choose by, such as of a look. Its colours stand in the page's own, or here where a page has none, as the title screen. */
+/* A card with a picture to choose by, such as of a look. It is dark on any sheet, a warband's parchment too, whose own colours are for ink. */
 .look-card {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 6px;
-  border: 1px solid var(--line, #3a2d23);
+  border: 1px solid #3a2d23;
   border-radius: 4px;
-  background: var(--card, #221a15);
-  color: var(--body, #d8ccb2);
+  background: #17120e;
+  color: #d8ccb2;
   font: inherit;
   text-align: left;
   cursor: var(--cursor-lit, pointer);
 }
 .look-card:hover {
   border-color: var(--gold, #e6c06a);
-  color: var(--text, #e9dfc8);
+  color: #e9dfc8;
 }
 .look-card.chosen {
   border-color: var(--gold, #e6c06a);

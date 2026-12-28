@@ -12,6 +12,7 @@ import { moveVeryFast, openOptions } from "./optionsTray.ts";
 import { expectOwnFonts } from "./ownFonts.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { brightnessOf, countPixels, expectPicturesShown, framesDrawn } from "./pictures.ts";
+import { expectReadable } from "./readable.ts";
 
 /** The same battlefield every time. */
 const SEED = "seed=3";
@@ -796,6 +797,7 @@ test.describe("on a phone", () => {
     for (const [name, tray] of [[/^Place/, "Places"], [/^Look/, "Looks"]] as const) {
       await page.getByRole("button", { name }).tap();
       await expectOnScreen(page, page.getByRole("group", { name: tray }));
+      await expectReadable(page.getByRole("group", { name: tray }).locator(".look-card-name"));
       await page.getByRole("button", { name }).tap();
     }
   });

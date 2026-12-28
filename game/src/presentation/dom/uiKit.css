@@ -104,8 +104,8 @@
   --ink-line: var(--ink);
   --ink-faint: color-mix(in srgb, var(--ink) 55%, transparent);
 }
-/* The looks are dark cards, so the one chosen is lit in gold, not ink. */
-.kit-card .in-kit .card .look-panel-cards {
+/* What is chosen by its picture is a dark card, so the one chosen is lit in gold, not ink. */
+.kit-card .in-kit .card .look-card {
   --gold: #e6c06a;
 }
 /* The card's box cuts off what reaches past it, so it is wider than the card by a sheet's torn edge and shadow. */

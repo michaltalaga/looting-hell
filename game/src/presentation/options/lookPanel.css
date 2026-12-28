@@ -3,11 +3,6 @@
   text-align: left;
 }
 .look-panel-cards {
-  /* Dark on any card, a warband's parchment too, whose own colours are for ink. */
-  --card: #17120e;
-  --line: #3a2d23;
-  --body: #d8ccb2;
-  --text: #e9dfc8;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;

@@ -4,6 +4,7 @@ import { startGame } from "./newGame.ts";
 import { expectPicturesShown } from "./pictures.ts";
 import { KIT_LAYOUT } from "./campPage.ts";
 import { chooseLook, looks, openOptions, paces } from "./optionsTray.ts";
+import { expectReadable } from "./readable.ts";
 
 test.use({ draws3d: false });
 
@@ -45,6 +46,7 @@ test("the look of the game is chosen on the title screen or in the camp, and is 
   const options = await openOptions(page);
   await expect(chosen(looks(options))).toHaveText("Pixel 2");
   await expectPicturesShown(looks(options).locator("img"));
+  await expectReadable(looks(options).locator(".look-card-name"));
   await expect(options).toHaveScreenshot("options.png", KIT_LAYOUT);
   await page.keyboard.press("Escape");
   await chooseLook(page, "pixel-3");
