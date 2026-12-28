@@ -43,6 +43,12 @@ describe("the camp's sounds", () => {
     expect(player.played[1]!.after).toBeGreaterThan(player.played[0]!.after);
   });
 
+  it("let the map be heard as it unrolls", () => {
+    const { player, camp } = setUp();
+    camp.hear(changed([{ type: "wayOpened", levelId: "dis" }]));
+    expect(player.heard()).toEqual(["parchment"]);
+  });
+
   it("are quiet of the hammers once what was being built is gone", () => {
     const { player, camp } = setUp();
     camp.enter(campWith({ forge: 2 }));

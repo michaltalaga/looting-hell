@@ -1,7 +1,7 @@
-import type { DistrictModel, KeyModel, LevelModel, ShutModel } from "../../../application/view/mapScreenModel";
+import type { BelowModel, DistrictModel, KeyModel, LevelModel, WayDownModel } from "../../../application/view/mapScreenModel";
 import { client, guards, prize, tale } from "../board/missionLines";
 import type { MissionBoardView } from "../board/missionBoardView";
-import { coveringFor, pointTogether } from "../coverings";
+import { coveringFor } from "../coverings";
 import type { Emit } from "../elements";
 import { actionButton, el } from "../elements";
 import { dangerMarks } from "./dangerMarks";
@@ -10,13 +10,10 @@ import type { RelicSlot } from "./hellMapView";
 /** Something on a map to be looked at. */
 export interface Sight {
   readonly id: string;
-  /** Its name on the map: a click there looks at it. */
+  /** What is clicked to look at it: its name on the map, or the roll that hides it. */
   readonly button: HTMLButtonElement;
-  /** What covers it on the picture and is clicked just as well: a light on what is open, darkness over what is shut; null for what has its name alone. */
+  /** What lights it up on the picture, and is clicked just as well; null for what has its button alone. */
   readonly covering: HTMLElement | null;
-  readonly isShut: boolean;
-  /** The slip of parchment on what is shut that shows what opens it, clicked as well as its name; null on what is open. */
-  readonly key: HTMLElement | null;
   /** What is known of it, written on a sheet. */
   readonly told: () => HTMLElement;
   /** The way there, from what there is one to. */
@@ -26,33 +23,42 @@ export interface Sight {
 type Sheets = Pick<MissionBoardView, "page">;
 
 /** A level, by its name. */
-export function levelSight({ levelId, name, about, shut }: LevelModel, sheets: Sheets, relicSlot: RelicSlot, look: (id: string) => void): Sight {
-  const button = el(
-    "button",
-    { className: `hell-map-level${shut ? " shut" : ""}`, attrs: { type: "button", "data-level": levelId, "data-focus": `level ${levelId}`, ...(shut && { "aria-label": `${name}, shut. ${needed(shut.key)} ${shut.key.name}` }) }, onClick: () => look(levelId) },
-    name,
-  );
-  const open = { id: levelId, button, covering: null, isShut: false, key: null, told: () => sheets.page(name, tale(about)), way: () => null };
-  if (!shut) return open;
-  const over = (className: string, attrs: Readonly<Record<string, string>>, ...inside: readonly HTMLElement[]) => el("div", { className, attrs: { "aria-hidden": "true", ...attrs }, onClick: () => button.click() }, ...inside);
-  const covering = over("hell-map-shut", { "data-covers": `level ${levelId}` });
-  const key = over("hell-map-key", { "data-key": levelId }, relicSlot("hell-map-relic", shut.key.lootId), keyWords(shut.key));
-  pointTogether([button, covering, key]);
-  return { ...open, covering, isShut: true, key, told: () => sheets.page(name, tale(about), ...shutLines(shut, relicSlot)) };
+export function levelSight({ levelId, name, about }: LevelModel, sheets: Sheets, look: (id: string) => void): Sight {
+  const button = el("button", { className: "hell-map-level", attrs: { type: "button", "data-level": levelId, "data-focus": `level ${levelId}` }, onClick: () => look(levelId) }, name);
+  return { id: levelId, button, covering: null, told: () => sheets.page(name, tale(about)), way: () => null };
 }
 
-/** What is told of the way to a level that is shut: what bars it, the relic that would open it, why, and where that is. */
-function shutLines({ barrier, key, why, where }: ShutModel, relicSlot: RelicSlot): readonly HTMLElement[] {
+/** What lies below the deepest level that the band gets into: the roll of what is still hidden, with a slip on it that shows the relic it takes once the band has found the way. A click on that opens it, if the band has the relic. */
+export function belowSight({ levelId, way, unknown }: BelowModel, sheets: Sheets, relicSlot: RelicSlot, emit: Emit, look: (id: string) => void): Sight {
+  const open = () => {
+    look(levelId);
+    if (way?.open.enabled) emit(way.open.intent);
+  };
+  const slip = way && el("span", { className: `hell-map-key${way.open.enabled ? " fits" : ""}` }, relicSlot("hell-map-relic", way.key.lootId), keyWords(way.key));
+  const name = way ? `${way.heading}. ${needed(way.key)} ${way.key.name}` : unknown.heading;
+  // As the level is to be looked at once it is open, it has the same place for the keyboard.
+  const button = el("button", { className: "hell-map-roll", attrs: { type: "button", "data-below": levelId, "data-focus": `level ${levelId}`, "aria-label": name }, onClick: open }, slip);
+  return {
+    id: levelId,
+    button,
+    covering: null,
+    told: () => (way ? sheets.page(way.heading, ...wayLines(way, relicSlot)) : sheets.page(unknown.heading, tale(unknown.about))),
+    way: () => (way?.open.enabled ? actionButton(way.open, emit, "onward") : null),
+  };
+}
+
+/** What is told of the way further down: what bars it, the relic that opens it, why, and where that is. */
+function wayLines({ barrier, key, why, where }: WayDownModel, relicSlot: RelicSlot): readonly (HTMLElement | null)[] {
   return [
     el("p", { className: "hell-map-barrier" }, barrier),
     el("div", { className: "hell-map-needed" }, relicSlot("hell-map-relic", key.lootId), keyWords(key)),
     el("p", {}, why),
-    el("p", { className: "quest-intel" }, where),
+    where === null ? null : el("p", { className: "quest-intel" }, where),
   ];
 }
 
 /** Which relic it takes, and whether the band has it. */
-const keyWords = (key: KeyModel): HTMLElement => el("p", { className: "hell-map-key-words" }, el("span", { className: "hell-map-key-state" }, needed(key)), key.name);
+const keyWords = (key: KeyModel): HTMLElement => el("span", { className: "hell-map-key-words" }, el("span", { className: "hell-map-key-state" }, needed(key)), key.name);
 const needed = ({ isKept }: KeyModel): string => (isKept ? "You have the" : "Needs the");
 
 /** A district, by its name and how dangerous it is there now. */
@@ -68,8 +74,6 @@ export function districtSight({ districtId, name, about, raid, danger }: Distric
     id: districtId,
     button,
     covering: coveringFor(button, `district ${districtId}`),
-    isShut: false,
-    key: null,
     told: () =>
       sheets.page(
         name,

@@ -1,13 +1,15 @@
 import type { HellDistrict, HellLevel } from "../../domain/model/hell";
+import { raidsOf } from "../../domain/model/hell";
 import type { MissionDefinition } from "../../domain/model/mission";
 import type { Warband } from "../../domain/model/warband";
 import { keeps } from "../../domain/model/warband";
-import type { HellMap, LevelNow } from "../../domain/rules/hellMap";
+import type { HellMap, HellNow, LevelNow, WayDown } from "../../domain/rules/hellMap";
 
 /**
- * The default map of hell. A level is open to whoever keeps the relic that opens it, and nobody gets below one that is shut.
- * What goes on in a district changes with every mission the band goes on, wherever that is, and is never the same twice in a
- * row; each band meets the raids in an order of its own, but for the first, the easiest. It follows from the band alone, so nothing of it is saved.
+ * The default map of hell. A band finds the way down from a level by raiding there, and opens it for good with the relic it takes;
+ * whoever has that relic already finds where it fits. What goes on in a district changes with every mission the band goes on,
+ * wherever that is, and is never the same twice in a row; each band meets the raids in an order of its own, but for the first,
+ * the easiest. All but the ways opened follows from the band alone, so nothing else of it is saved.
  */
 export class ChangingHell implements HellMap {
   private readonly levels: readonly HellLevel[];
@@ -16,13 +18,23 @@ export class ChangingHell implements HellMap {
     this.levels = levels;
   }
 
-  levelsFor(warband: Warband): readonly LevelNow[] {
-    const firstShut = this.levels.findIndex(({ barrier }) => barrier && !keeps(warband, barrier.lootId));
-    return this.levels.map((level, depth) => {
-      const isOpen = firstShut < 0 || depth < firstShut;
-      return { level, isOpen, districts: isOpen ? level.districts.flatMap((district) => nowIn(district, warband)) : [] };
-    });
+  knownTo(warband: Warband): HellNow {
+    const { waysOpened = [] } = warband;
+    const firstShut = this.levels.findIndex(({ id, barrier }) => barrier && !waysOpened.includes(id));
+    const open = firstShut < 0 ? this.levels : this.levels.slice(0, firstShut);
+    return {
+      levels: open.map((level) => ({ level, districts: level.districts.flatMap((district) => nowIn(district, warband)) })),
+      below: wayTo(this.levels[firstShut], open.at(-1), warband),
+    };
   }
+}
+
+function wayTo(level: HellLevel | undefined, above: HellLevel | undefined, warband: Warband): WayDown | null {
+  if (!level?.barrier) return null;
+  const { missionsDone = [] } = warband;
+  const raided = raidsOf(above ? [above] : []).filter(({ id }) => missionsDone.includes(id)).length;
+  const canOpen = keeps(warband, level.barrier.lootId);
+  return { levelId: level.id, barrier: level.barrier, isFound: canOpen || raided >= level.barrier.foundAfter, canOpen };
 }
 
 function nowIn(district: HellDistrict, warband: Warband): LevelNow["districts"] {

@@ -4,7 +4,7 @@ import type { BattleOutcome } from "../../domain/model/aftermath";
 import type { CampaignState } from "../../domain/model/campaign";
 import type { CampaignContext } from "../campaignContext";
 import type { ActionModel, HistoryModel, PastMomentModel } from "../view/viewModel";
-import { campaignTime, improvementName, injuryName, lootName, missionName, money } from "../view/words";
+import { campaignTime, improvementName, injuryName, levelName, lootName, missionName, money } from "../view/words";
 
 const HEADING = "Go back";
 const OUTCOMES: Readonly<Record<BattleOutcome, string>> = { won: "Won", lost: "Lost", draw: "Drew" };
@@ -26,6 +26,7 @@ const TOLD: Told = {
   // A game older than its chronicle was opened in it after battles nobody noted.
   campaignOpened: ({ campaign }) => (campaign.warband.battlesPlayed === 0 ? "The beginning" : "The oldest moment kept"),
   fighterHired: ({ fighter }) => `Hired ${fighter.name}`,
+  wayOpened: ({ levelId }, names) => `Opened the way to ${levelName(names.context, levelId)}`,
   fighterHealed: null,
   improvementRaised: ({ improvementId, level }, names) => `${improvementName(names.context, improvementId)}, level ${level}`,
   improvementRemoved: ({ improvementId }, names) => `${improvementName(names.context, improvementId)} torn down`,
@@ -43,6 +44,7 @@ const TOLD: Told = {
   fundsSpent: null,
   lootKept: null,
   lootLost: null,
+  wayShut: null,
   missionDone: null,
   missionUndone: null,
   fighterMended: null,

@@ -24,6 +24,10 @@ export type StateEvent =
   | { readonly type: "missionDone"; readonly missionId: string }
   /** A mission counts as if the band had never done it. */
   | { readonly type: "missionUndone"; readonly missionId: string }
+  /** The way down to a level of hell was opened, for good. */
+  | { readonly type: "wayOpened"; readonly levelId: string }
+  /** A way down that was open is shut again, as no player ever has it. */
+  | { readonly type: "wayShut"; readonly levelId: string }
   | { readonly type: "fighterHired"; readonly fighter: Fighter }
   | { readonly type: "fighterHealed"; readonly fighterId: string }
   /** A recovering fighter sat out so many missions of their wound; ready again once none are left. */

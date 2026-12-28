@@ -155,20 +155,21 @@ describe("theme check", () => {
     ]);
   });
 
-  it("finds a hell that can't be gone into: raids nobody could tell apart, places with nothing to do, and what no band can open", () => {
+  it("finds a hell that can't be gone into: raids nobody could tell apart, places with nothing to do, and what no band can open or find", () => {
     const [outskirts, dis] = LOOTING_HELL.hell!;
     const [ferry, pawnshops] = outskirts!.districts;
     const [raid] = ferry!.raids;
     const loot = { count: { min: 1, max: 1 }, goods: [{ loot: "toe-of-st-servatius", weight: 1 }] };
     const hell: Theme["hell"] = [
       { ...outskirts!, districts: [{ ...ferry!, raids: [raid!, raid!, { ...raid!, id: "poor", hoard: loot }] }, { ...pawnshops!, raids: [] }] },
-      { ...dis!, barrier: { ...dis!.barrier!, lootId: "painting" }, districts: [] },
+      { ...dis!, barrier: { ...dis!.barrier!, lootId: "painting", foundAfter: 4 }, districts: [] },
     ];
     expect(check({ ...LOOTING_HELL, hell })).toEqual([
       'mission poor: "toe-of-st-servatius" in it is no loot that can be carried out',
       `mission ${raid!.id}: there is another one of that id`,
       `district ${pawnshops!.id}: nothing goes on there`,
       `level ${dis!.id}: is opened by "painting", which is no loot that a band keeps`,
+      `level ${dis!.id}: nobody ever finds the way there, as fewer than 4 raids go on above it`,
     ]);
   });
 

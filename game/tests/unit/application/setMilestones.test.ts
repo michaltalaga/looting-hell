@@ -15,29 +15,40 @@ interface Way {
   readonly name: string;
   readonly lootId: string;
   readonly id: string;
+  readonly levelId: string;
 }
 
 /** What opens the first three of hell's shut levels, from the top. */
 const [first, second, third] = [1, 2, 3].map((depth) => {
   const level = ctx.theme.hell?.[depth];
   if (!level?.barrier) throw new Error(`No shut level ${depth}`);
-  return { name: level.name, lootId: level.barrier.lootId, id: `relic ${level.barrier.lootId}` };
+  return { name: level.name, lootId: level.barrier.lootId, id: `relic ${level.barrier.lootId}`, levelId: level.id };
 }) as [Way, Way, Way];
 const mission = firstMission(ctx, camp);
 const done = `mission ${mission.id}`;
 
-const openLevels = ({ warband }: CampaignState) => ctx.hell.levelsFor(warband).filter(({ isOpen }) => isOpen).length;
+const openLevels = ({ warband }: CampaignState) => ctx.hell.knownTo(warband).levels.length;
+const canOpen = ({ warband }: CampaignState) => ctx.hell.knownTo(warband).below?.canOpen;
+const opening = (state: CampaignState, ...ways: readonly Way[]) => ways.reduce((now, { levelId }) => run(now, { type: "openWay", levelId }, ctx), state);
 const isOffered = (state: CampaignState) => missionsOffered(ctx, state).some(({ id }) => id === mission.id);
 
 describe("setting what a band has behind it", () => {
-  it("gives relics, which open hell's levels as those won do, and takes them away again", () => {
-    expect(openLevels(camp)).toBe(1);
-    const further = set(camp, first.id, second.id);
-    expect(further.warband.stash).toEqual([{ lootId: first.lootId, amount: 1 }, { lootId: second.lootId, amount: 1 }]);
-    expect(openLevels(further)).toBe(3);
-    const back = set(further, second.id);
+  it("gives relics, with which hell's levels are opened as with those won", () => {
+    const given = set(camp, first.id, second.id);
+    expect(given.warband.stash).toEqual([{ lootId: first.lootId, amount: 1 }, { lootId: second.lootId, amount: 1 }]);
+    expect(openLevels(given)).toBe(1);
+    expect(openLevels(opening(given, first, second))).toBe(3);
+  });
+
+  it("shuts the way that a relic opened as it takes the relic away, so that it can be opened anew", () => {
+    const open = opening(set(camp, first.id, second.id), first, second);
+    const back = set(open, second.id);
     expect(back.warband.stash).toEqual([{ lootId: second.lootId, amount: 1 }]);
     expect(openLevels(back)).toBe(1);
+    expect(canOpen(back)).toBe(false);
+    const again = set(back, first.id, second.id);
+    expect(openLevels(again)).toBe(1);
+    expect(canOpen(again)).toBe(true);
   });
 
   it("takes away a relic it has twice, and leaves alone those it keeps and whatever else it has", () => {
@@ -60,7 +71,7 @@ describe("setting what a band has behind it", () => {
   });
 
   it("does so on any screen, all in one step, and nothing where all is so already", () => {
-    for (const phase of ["camp", "board", "map", "muster", "aftermath"] as const) expect(openLevels(set(inPhase(camp, phase), first.id))).toBe(2);
+    for (const phase of ["camp", "board", "map", "muster", "aftermath"] as const) expect(canOpen(set(inPhase(camp, phase), first.id))).toBe(true);
     const events = (state: CampaignState, ...milestoneIds: readonly string[]) => {
       const outcome = attempt(state, { type: "setMilestones", milestoneIds }, ctx);
       return outcome.ok ? outcome.events.map(({ type }) => type) : expect.fail("refused");
@@ -90,8 +101,8 @@ describe("what of it there is to choose from", () => {
     expect(outcome(camp, first.id)).toContain(first.name);
     // Those above it are still shut.
     expect(outcome(camp, third.id)).toMatch(new RegExp(`${third.name}.*once`));
-    expect(outcome(set(camp, first.id, second.id), third.id)).not.toContain("once");
-    const all = set(camp, first.id, second.id, third.id);
+    expect(outcome(opening(set(camp, first.id, second.id), first, second), third.id)).not.toContain("once");
+    const all = opening(set(camp, first.id, second.id, third.id), first, second, third);
     for (const { name } of [first, second, third]) expect(outcome(all, first.id)).toContain(name);
     expect(outcome(all, third.id)).not.toContain(second.name);
   });

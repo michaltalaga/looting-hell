@@ -12,6 +12,7 @@ import { musterModel } from "../../../src/application/view/musterModel";
 import { strategicViewModel } from "../../../src/application/view/strategicViewModel";
 import type { CampScreenModel } from "../../../src/application/view/viewModel";
 import { describeRefusal, money, plural, signed } from "../../../src/application/view/words";
+import { raidsOf } from "../../../src/domain/model/hell";
 import type { Refusal } from "../../../src/domain/model/refusal";
 import type { AftermathRecord } from "../../../src/domain/model/aftermath";
 import { DIVINE } from "../../../src/themes/divine/divineTheme";
@@ -495,31 +496,47 @@ describe("muster screen", () => {
 
 describe("the map of hell", () => {
   const level = (state: typeof camp, id: string) => mapModel(state, ctx).levels.find(({ levelId }) => levelId === id)!;
-  const keeping = (lootId: string) => ({ ...camp, warband: { ...camp.warband, stash: [{ lootId, amount: 1 }] } });
+  const having = (more: Partial<typeof camp.warband>) => ({ ...camp, warband: { ...camp.warband, ...more } });
+  const found = having({ missionsDone: ["toll-gate", "cold-ovens"] });
+  const keeping = having({ stash: [{ lootId: "toe-of-st-servatius", amount: 1 }] });
+  const inDis = having({ waysOpened: ["dis"] });
 
   it("is looked at in the camp, from the gate down, and there is none in a theme without a hell", () => {
     const { screen } = strategicViewModel(run(camp, { type: "goTo", phase: "map" }, ctx), ctx, { notice: null, busy: false });
     expect(screen).toMatchObject({ kind: "map", camp: campModel(camp, ctx), back: { intent: { type: "goTo", phase: "camp" } } });
-    expect(mapModel(camp, ctx).levels.map(({ name }) => name)).toEqual(LOOTING_HELL.hell!.map(({ name }) => name));
     const divine = context(DIVINE);
     expect(campModel(newCampaign(divine), divine).toMap).toBeNull();
   });
 
-  it("tells of a level that is shut only what bars it, which relic opens it and which mission has that, whose sheet names the level", () => {
-    const dis = level(camp, "dis");
-    const { missions } = boardModel(camp, ctx);
-    const toe = missions.find(({ missionId }) => missionId === "relic-procession")!;
-    expect(dis.districts).toEqual([]);
-    expect(dis.shut?.key).toEqual({ lootId: "toe-of-st-servatius", name: LOOTING_HELL.loot.find(({ id }) => id === "toe-of-st-servatius")!.name, isKept: false });
-    expect(dis.shut?.where).toContain(toe.name);
-    expect(missions.filter(({ opens }) => opens !== null).map(({ missionId }) => missionId)).toEqual([toe.missionId]);
-    expect(toe.opens).toContain(dis.name);
-    expect(level(keeping("toe-of-st-servatius"), "dis")).toMatchObject({ shut: null });
-    expect(level(keeping("toe-of-st-servatius"), "dis").districts.length).toBeGreaterThan(0);
-    // One the band has the relic for already is still shut while one over it is.
-    expect(level(keeping("arm-of-st-christopher"), "river-of-blood").shut?.key.isKept).toBe(true);
-    // Nothing on the board opens the levels under it yet.
-    expect(mapModel(camp, ctx).levels.at(-1)?.shut?.where).not.toContain(toe.name);
+  it("tells nothing of the levels that aren't open, neither what they are called nor how many there are", () => {
+    for (const state of [camp, found, keeping]) {
+      const { levels, below } = mapModel(state, ctx);
+      expect(levels.map(({ levelId }) => levelId)).toEqual(["outskirts"]);
+      const told = JSON.stringify([below, boardModel(state, ctx).missions]);
+      for (const { name, about } of LOOTING_HELL.hell!.slice(1)) for (const secret of [name, about]) expect(told).not.toContain(secret);
+    }
+    expect(mapModel(inDis, ctx).levels.map(({ levelId }) => levelId)).toEqual(["outskirts", "dis"]);
+    expect(level(inDis, "dis").districts.length).toBeGreaterThan(0);
+  });
+
+  it("tells which relic the way further down takes only once that is found, and so does the sheet of the mission that has it", () => {
+    const opening = (state: typeof camp) => boardModel(state, ctx).missions.filter(({ opens }) => opens !== null);
+    expect(mapModel(camp, ctx).below).toMatchObject({ levelId: "dis", way: null });
+    expect(opening(camp)).toEqual([]);
+    const [toe] = opening(found);
+    expect(toe?.missionId).toBe("relic-procession");
+    const way = mapModel(found, ctx).below?.way;
+    expect(way).toMatchObject({ key: { lootId: "toe-of-st-servatius", name: LOOTING_HELL.loot.find(({ id }) => id === "toe-of-st-servatius")!.name, isKept: false }, open: { enabled: false } });
+    expect(way?.where).toContain(toe?.name);
+    // Nothing on the board opens the next one yet.
+    const next = mapModel(having({ waysOpened: ["dis"], missionsDone: raidsOf(LOOTING_HELL.hell!).map(({ id }) => id) }), ctx).below?.way;
+    expect(next?.key.lootId).toBe("arm-of-st-christopher");
+    expect(next?.where).not.toContain(toe?.name);
+  });
+
+  it("offers to open the way to whoever keeps the relic, and has none left at the bottom of hell", () => {
+    expect(mapModel(keeping, ctx).below?.way).toMatchObject({ key: { isKept: true }, where: null, open: { enabled: true, intent: { type: "openWay", levelId: "dis" } } });
+    expect(mapModel(having({ waysOpened: LOOTING_HELL.hell!.map(({ id }) => id) }), ctx).below).toBeNull();
   });
 
   it("shows what is to be had in a district, and how dangerous it is, which grows with its guards", () => {
@@ -677,6 +694,13 @@ describe("aftermath screen", () => {
     const { cards } = aftermathModel(after, ctx);
     expect(cards.map(({ fighterId }) => fighterId).toSorted()).toEqual(record.fighters.map(({ fighterId }) => fighterId).toSorted());
     expect(cards).toEqual(inCamp.map((row) => ({ ...row, action: null })));
+  });
+
+  it("tells of a way further down if the band found one, but not where it leads", () => {
+    const told = (foundWay?: true) => aftermathModel({ ...state, lastAftermath: { ...record, ...(foundWay && { foundWay }) } }, ctx).discovery;
+    expect(told()).toBeNull();
+    expect(told(true)).not.toBeNull();
+    expect(told(true)).not.toContain("Dis");
   });
 
   it("tells what happened to every fighter", () => {

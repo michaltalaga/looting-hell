@@ -8,6 +8,8 @@ export interface HellBarrier {
   readonly why: string;
   /** The loot the relic is, by id, which a band has to keep to go further. */
   readonly lootId: string;
+  /** So many different raids a band has done on the level above before it finds the way down here. */
+  readonly foundAfter: number;
 }
 
 /** A part of a level where devils do one kind of work. The place stays; what is going on there changes, and with it who is about and what there is to take: one of its raids at a time. */

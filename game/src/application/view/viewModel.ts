@@ -370,6 +370,8 @@ export interface AftermathScreenModel {
   readonly underdog: string | null;
   /** How many fell of those who went, such as "3 of 6 fell". */
   readonly fellLabel: string;
+  /** What they found out on it, such as a way further down into hell; null for nothing. */
+  readonly discovery: string | null;
   /** Who leads the band now that its leader is dead; null while the leader lives. */
   readonly succession: string | null;
   /** Those who fell, the worst off first. */

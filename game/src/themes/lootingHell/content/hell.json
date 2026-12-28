@@ -673,7 +673,8 @@
     "barrier": {
       "words": "Iron walls all round. The devils shut the gate in Dante's face too.",
       "why": "Saint Peter gave Servatius a key to heaven. Any gate opens for his foot.",
-      "lootId": "toe-of-st-servatius"
+      "lootId": "toe-of-st-servatius",
+      "foundAfter": 2
     },
     "districts": [
       {
@@ -1082,7 +1083,8 @@
     "barrier": {
       "words": "A river of boiling blood, too deep to wade.",
       "why": "He carried travellers over a river on his shoulders.",
-      "lootId": "arm-of-st-christopher"
+      "lootId": "arm-of-st-christopher",
+      "foundAfter": 3
     },
     "districts": []
   },
@@ -1093,7 +1095,8 @@
     "barrier": {
       "words": "A cliff nobody can climb. Dante rode down on Geryon, the beast of fraud.",
       "why": "Surely a parrot's. The beast of fraud honours a good fake.",
-      "lootId": "feather-of-gabriel"
+      "lootId": "feather-of-gabriel",
+      "foundAfter": 0
     },
     "districts": []
   },
@@ -1104,7 +1107,8 @@
     "barrier": {
       "words": "A well guarded by giants, and a cold that kills.",
       "why": "He was roasted on them, and they never went out.",
-      "lootId": "coals-of-st-lawrence"
+      "lootId": "coals-of-st-lawrence",
+      "foundAfter": 0
     },
     "districts": []
   }

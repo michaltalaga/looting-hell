@@ -11,32 +11,52 @@ const raids = (...ids: readonly string[]) => ids.map((id) => mission(id));
 const TOE = "toe";
 const HELL: readonly HellLevel[] = [
   { id: "edge", name: "The edge", about: "", districts: [{ id: "ferry", name: "Ferry", about: "", raids: raids("f0", "f1", "f2") }, { id: "market", name: "Market", about: "", raids: raids("m0", "m1", "m2", "m3") }] },
-  { id: "city", name: "The city", about: "", barrier: { words: "Walls.", why: "", lootId: TOE }, districts: [{ id: "tombs", name: "Tombs", about: "", raids: raids("t0", "t1") }] },
-  { id: "river", name: "The river", about: "", barrier: { words: "Blood.", why: "", lootId: "arm" }, districts: [] },
-  { id: "ice", name: "The ice", about: "", barrier: { words: "Cold.", why: "", lootId: TOE }, districts: [{ id: "lake", name: "Lake", about: "", raids: raids("i0") }] },
+  { id: "city", name: "The city", about: "", barrier: { words: "Walls.", why: "", lootId: TOE, foundAfter: 2 }, districts: [{ id: "tombs", name: "Tombs", about: "", raids: raids("t0", "t1") }] },
+  { id: "river", name: "The river", about: "", barrier: { words: "Blood.", why: "", lootId: "arm", foundAfter: 1 }, districts: [] },
+  { id: "ice", name: "The ice", about: "", barrier: { words: "Cold.", why: "", lootId: TOE, foundAfter: 0 }, districts: [{ id: "lake", name: "Lake", about: "", raids: raids("i0") }] },
 ];
 
 const band = (more: Partial<Warband> = {}): Warband => ({ ...newCampaign().warband, ...more });
-const withToe = band({ stash: [{ lootId: TOE, amount: 1 }] });
+const TOE_KEPT = [{ lootId: TOE, amount: 1 }];
+const inTheCity = band({ waysOpened: ["city"] });
 const hell = new ChangingHell(HELL);
-const raidIn = (districtId: string, warband: Warband) => hell.levelsFor(warband).flatMap(({ districts }) => districts).find(({ district }) => district.id === districtId)?.raid.id;
+const raidIn = (districtId: string, warband: Warband) => hell.knownTo(warband).levels.flatMap(({ districts }) => districts).find(({ district }) => district.id === districtId)?.raid.id;
 
 describe("the map of hell", () => {
-  it("has the first level open to anybody, and one that a relic opens to whoever keeps it", () => {
-    const open = (warband: Warband) => hell.levelsFor(warband).filter(({ isOpen }) => isOpen).map(({ level }) => level.id);
-    expect(open(band())).toEqual(["edge"]);
-    expect(open(band({ stash: [{ lootId: "coin", amount: 5 }] }))).toEqual(["edge"]);
-    expect(open(withToe)).toEqual(["edge", "city"]);
+  const levelsKnown = (warband: Warband) => hell.knownTo(warband).levels.map(({ level }) => level.id);
+  const wayFrom = (warband: Warband) => {
+    const { below } = hell.knownTo(warband);
+    return below && { levelId: below.levelId, isFound: below.isFound, canOpen: below.canOpen };
+  };
+
+  it("has the first level open to anybody, with what goes on there, and tells of no other", () => {
+    expect(levelsKnown(band())).toEqual(["edge"]);
+    expect(hell.knownTo(band()).levels[0]?.districts).toHaveLength(2);
   });
 
-  it("shows every level, but knows of no district on one that is shut, nor on any below it, whatever would open that", () => {
-    const levels = hell.levelsFor(withToe);
-    expect(levels.map(({ level }) => level.id)).toEqual(["edge", "city", "river", "ice"]);
-    expect(levels.map(({ districts }) => districts.length)).toEqual([2, 1, 0, 0]);
+  it("has the way down found by as many different raids of the level over it as it says, and by nothing else", () => {
+    const done = (...missionsDone: readonly string[]) => wayFrom(band({ missionsDone }));
+    for (const isntEnough of [done(), done("f0"), done("f0", "a mission", "t0")]) expect(isntEnough).toEqual({ levelId: "city", isFound: false, canOpen: false });
+    expect(done("f0", "m2")).toEqual({ levelId: "city", isFound: true, canOpen: false });
+  });
+
+  it("has whoever keeps the relic find where it fits, but opens nothing by itself", () => {
+    expect(wayFrom(band({ stash: TOE_KEPT }))).toEqual({ levelId: "city", isFound: true, canOpen: true });
+    expect(levelsKnown(band({ stash: TOE_KEPT }))).toEqual(["edge"]);
+    expect(wayFrom(band({ stash: [{ lootId: "arm", amount: 1 }] }))).toMatchObject({ isFound: false });
+  });
+
+  it("goes down level by level: a way that was opened leads no further than to the next that is barred", () => {
+    expect(levelsKnown(inTheCity)).toEqual(["edge", "city"]);
+    expect(wayFrom({ ...inTheCity, missionsDone: ["f0", "f1", "f2"] })).toMatchObject({ levelId: "river", isFound: false });
+    expect(levelsKnown(band({ waysOpened: ["ice"], stash: TOE_KEPT }))).toEqual(["edge"]);
+    const atTheBottom = band({ waysOpened: ["city", "river", "ice"] });
+    expect(levelsKnown(atTheBottom)).toEqual(["edge", "city", "river", "ice"]);
+    expect(wayFrom(atTheBottom)).toBeNull();
   });
 
   it("begins with the easiest raid of each district", () => {
-    expect(["ferry", "market", "tombs"].map((id) => raidIn(id, band({ ...withToe, battlesPlayed: 0 })))).toEqual(["f0", "m0", "t0"]);
+    expect(["ferry", "market", "tombs"].map((id) => raidIn(id, band({ ...inTheCity, battlesPlayed: 0 })))).toEqual(["f0", "m0", "t0"]);
   });
 
   it("has something else go on in a district after every mission, and each raid there before the first comes back", () => {

@@ -1,4 +1,5 @@
 import url from "./funnel.webp";
+import rollUrl from "./roll.webp";
 
 /**
  * Hell as Botticelli drew it for Dante (about 1485): a funnel cut open, its levels one below another. Its spots are
@@ -57,42 +58,32 @@ function oval(middle: Spot, wide: number, high: number): readonly Spot[] {
   });
 }
 
-/** The front edges of the levels, from the left: each is where one level ends and the wall down to the next begins. */
-const RIMS = {
-  outskirts: [spot(60, 262), spot(210, 293), spot(420, 316), spot(768, 322), spot(1110, 316), spot(1328, 290), spot(1480, 258)],
-  dis: [spot(282, 440), spot(513, 458), spot(770, 464), spot(1008, 459), spot(1262, 440)],
-  river: [spot(378, 568), spot(557, 602), spot(770, 616), spot(986, 603), spot(1172, 572)],
-  ditches: [spot(545, 792), spot(649, 820), spot(770, 830), spot(882, 824), spot(1000, 800)],
-  bottom: [spot(690, 1015), spot(900, 1015)],
-} as const;
-
-/** A level from the edge of the one over it down to its own. */
-const between = (above: readonly Spot[], below: readonly Spot[]): readonly Spot[] => [...above, ...below.toReversed()];
-
 const district = (middle: Spot, wide: number, high: number, named: Spot) => ({ outline: oval(middle, wide, high), name: { ...named, wide: STRIP } });
 
 /** The picture, and where each level and district of `content/hell.json` is on it. */
 export const FUNNEL = {
   url,
+  rollUrl,
   wide: 1536,
   high: 1024,
   colours: COLOURS,
+  /** Each is unrolled down to its own front edge, before the wall to the next begins; the less is left, the thinner the roll. */
   levels: {
-    outskirts: { outline: oval(spot(768, 210), 1470, 200), name: name(300, 42, 500) },
-    dis: { outline: between(RIMS.outskirts, RIMS.dis), name: name(1300, 460, 225), key: spot(770, 417) },
-    "river-of-blood": { outline: between(RIMS.dis, RIMS.river), name: name(1236, 580, 280), key: spot(770, 538) },
-    "ten-ditches": { outline: between(RIMS.river, RIMS.ditches), name: name(1125, 725, 390), key: spot(770, 722) },
-    "the-ice": { outline: between(RIMS.ditches, RIMS.bottom), name: name(985, 905, 500), key: spot(770, 968) },
+    outskirts: { name: name(300, 42, 500), foot: 326, roll: 150 },
+    dis: { name: name(1338, 405, 190), foot: 464, roll: 138 },
+    "river-of-blood": { name: name(1236, 556, 280), foot: 618, roll: 124 },
+    "ten-ditches": { name: name(1125, 725, 390), foot: 834, roll: 104 },
+    "the-ice": { name: name(985, 905, 500), foot: 1024 },
   },
   districts: {
-    "ferry-landing": district(spot(235, 200), 350, 170, spot(230, 262)),
-    pawnshops: district(spot(625, 170), 250, 184, spot(585, 276)),
-    "indulgence-market": district(spot(835, 185), 200, 150, spot(842, 276)),
-    kitchens: district(spot(1075, 175), 250, 220, spot(1096, 282)),
-    "mammons-diggings": district(spot(1325, 215), 240, 120, spot(1345, 268)),
-    "tax-house": district(spot(420, 390), 180, 110, spot(420, 432)),
-    "archive-of-sins": district(spot(650, 385), 180, 110, spot(650, 432)),
-    ironworks: district(spot(870, 385), 180, 110, spot(870, 432)),
-    "burning-tombs": district(spot(1095, 390), 180, 110, spot(1095, 432)),
+    "ferry-landing": district(spot(235, 200), 350, 170, spot(230, 314)),
+    pawnshops: district(spot(625, 170), 250, 184, spot(585, 320)),
+    "indulgence-market": district(spot(835, 185), 200, 150, spot(842, 320)),
+    kitchens: district(spot(1075, 175), 250, 220, spot(1096, 320)),
+    "mammons-diggings": district(spot(1325, 215), 240, 120, spot(1345, 316)),
+    "tax-house": district(spot(420, 390), 180, 110, spot(420, 458)),
+    "archive-of-sins": district(spot(650, 385), 180, 110, spot(650, 458)),
+    ironworks: district(spot(870, 385), 180, 110, spot(870, 458)),
+    "burning-tombs": district(spot(1095, 390), 180, 110, spot(1095, 458)),
   },
 };

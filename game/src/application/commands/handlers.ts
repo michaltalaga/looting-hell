@@ -10,6 +10,7 @@ import { heal } from "./heal";
 import { hire } from "./hire";
 import { joinBattle } from "./joinBattle";
 import { keepMoment } from "./keepMoment";
+import { openWay } from "./openWay";
 import { raise } from "./raise";
 import { recordBattle } from "./recordBattle";
 import { removeImprovement } from "./removeImprovement";
@@ -30,6 +31,7 @@ export const STANDARD_COMMAND_HANDLERS: CommandHandlers = {
   removeImprovement,
   goTo,
   chooseMission,
+  openWay,
   toggleMuster,
   joinBattle,
   recordBattle,

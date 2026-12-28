@@ -65,6 +65,8 @@ export interface Warband {
   readonly battlesPlayed: number;
   /** The missions it did all that was asked on, by id, raids into hell among them; a band saved before that was remembered has none. */
   readonly missionsDone?: readonly string[];
+  /** The levels of hell it has opened the way down to, by id; none before the first, or in a band saved before ways were opened. */
+  readonly waysOpened?: readonly string[];
   /** Next number used to make a unique fighter id. */
   readonly nextSerial: number;
 }

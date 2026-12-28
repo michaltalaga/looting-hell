@@ -1,5 +1,8 @@
 import type { BattleReport } from "../../domain/contracts/battleReport";
+import { applyEvents } from "../../domain/applyEvent";
+import type { StateEvent } from "../../domain/events";
 import type { AftermathRecord, BattleOutcome } from "../../domain/model/aftermath";
+import type { CampaignState } from "../../domain/model/campaign";
 import type { Warband } from "../../domain/model/warband";
 import { findFighter } from "../../domain/model/warband";
 import { runSteps } from "../../domain/rules/postBattle";
@@ -27,8 +30,11 @@ export const recordBattle: CommandHandler<Extract<Command, { type: "recordBattle
     events: [],
     aftermath: { ...firstAftermath(command.report, state.warband), missionId: mission?.id ?? null },
   });
+  const recorded = (aftermath: AftermathRecord): StateEvent => ({ type: "battleRecorded", aftermath });
+  const knowsWay = (campaign: CampaignState) => context.hell.knownTo(campaign.warband).below?.isFound === true;
+  const foundWay = !knowsWay(state) && knowsWay(applyEvents(state, [...result.events, recorded(result.aftermath)]));
   const { course } = command.report;
-  return accepted(state, ...result.events, { type: "battleRecorded", aftermath: result.aftermath }, ...(course ? [{ type: "battleFought", course } as const] : []), { type: "phaseChanged", phase: "aftermath" });
+  return accepted(state, ...result.events, recorded({ ...result.aftermath, ...(foundWay ? { foundWay } : {}) }), ...(course ? [{ type: "battleFought", course } as const] : []), { type: "phaseChanged", phase: "aftermath" });
 };
 
 /** The aftermath before any step has run: who fought, who took them out, and the result. */

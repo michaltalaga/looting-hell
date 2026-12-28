@@ -79,7 +79,7 @@ export function missionsOffered(context: CampaignContext, state: CampaignState):
 
 /** The raids it may go on now: one for each district of hell that it gets to. */
 export function raidsOffered(context: CampaignContext, state: CampaignState): readonly MissionDefinition[] {
-  return context.hell.levelsFor(state.warband).flatMap(({ districts }) => districts.map(({ raid }) => raid));
+  return context.hell.knownTo(state.warband).levels.flatMap(({ districts }) => districts.map(({ raid }) => raid));
 }
 
 /** The mission chosen for the next fight; a game saved before missions goes on the first one offered. */

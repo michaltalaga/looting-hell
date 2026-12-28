@@ -70,8 +70,17 @@ const sellsAsALastResort: Habit = {
   },
 };
 
+/** Opens the way further down into hell as soon as the band has the relic it takes. */
+const opensTheWayDown: Habit = {
+  gives: ["openWay"],
+  wishes({ context, state }) {
+    const { below } = context.hell.knownTo(state.warband);
+    return below?.canOpen ? [{ type: "openWay", levelId: below.levelId }] : [];
+  },
+};
+
 /** All that a player does at home, in the order they think of it. A new thing to do there is a habit more. */
-export const HABITS: readonly Habit[] = [strengthensTheBand, buildsWithWhatIsLeft, sellsAsALastResort];
+export const HABITS: readonly Habit[] = [opensTheWayDown, strengthensTheBand, buildsWithWhatIsLeft, sellsAsALastResort];
 
 /** Whether there is gold enough left then to pay everybody after the next missions, and so much more. Nobody holds back who has nobody to send. */
 function leavesEnough(before: Seat, then: Seat, more = 0): boolean {

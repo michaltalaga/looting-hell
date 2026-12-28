@@ -42,6 +42,7 @@ export function aftermathModel(state: CampaignState, context: CampaignContext, d
     })),
     underdog: underdogLine(record, context),
     fellLabel: fell.length > 0 ? `${fell.length} of ${record.fighters.length} fell` : "Nobody fell",
+    discovery: record.foundWay ? "They found a way further down" : null,
     succession: successionOf(record, state, context),
     fallen: fell.map((fighter) => fallen(fighter, state, context)).toSorted((a, b) => GRAVEST_FIRST.indexOf(a.fate) - GRAVEST_FIRST.indexOf(b.fate)),
     standing: stood.map((fighter) => veteran(fighter, state, context)),

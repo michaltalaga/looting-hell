@@ -37,6 +37,7 @@ const MODEL: AftermathScreenModel = {
   abilities: [],
   underdog: "The weaker band.",
   fellLabel: "3 of 5 fell",
+  discovery: null,
   succession: "Fighter e takes over",
   fallen: [{ ...fallen("c", "dead"), growth: null }, fallen("b", "wounded"), fallen("a", "recovered")],
   standing: [veteran("d"), veteran("e", learnt([{ label: "Level 2", gain: "+1 Toughness" }]))],

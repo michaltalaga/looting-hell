@@ -607,17 +607,38 @@ describe("the camp screen", () => {
       await settle();
       screen.renderMap(map, emit);
       expect(spreadOut()).toHaveLength(1);
-      expect(spreadOut()[0]?.classList).toContain("unrolling");
+      expect(spreadOut()[0]?.classList).toContain("arriving");
       expect(made.camp).toHaveLength(1);
       const [, second] = map.levels[0]?.districts ?? [];
       element.querySelector<HTMLElement>(`[data-district="${second?.districtId}"]`)?.click();
       screen.renderMap(map, emit);
       expect(spreadOut()).toHaveLength(1);
-      expect(spreadOut()[0]?.classList).not.toContain("unrolling");
+      expect(spreadOut()[0]?.classList).not.toContain("arriving");
       expect(element.querySelector(".hell-map-told")?.textContent).toContain(second?.about);
       screen.render(model, emit);
       expect(spreadOut()).toHaveLength(0);
       expect(element.classList).not.toContain("mapped");
+    });
+
+    it("keeps the keyboard as it is drawn again without what had it, and never takes it from anything else", async () => {
+      open();
+      await settle();
+      const elsewhere = document.createElement("button");
+      document.body.append(elsewhere, element);
+      const hasKeys = () => spreadOut()[0]?.contains(document.activeElement);
+      screen.renderMap(map, emit);
+      await settle();
+      expect(hasKeys()).toBe(true);
+      element.querySelector<HTMLElement>("[data-district]")?.focus();
+      screen.renderMap({ ...map, levels: map.levels.map((level) => ({ ...level, districts: [] })) }, emit);
+      await settle();
+      expect(hasKeys()).toBe(true);
+      elsewhere.focus();
+      screen.renderMap(map, emit);
+      await settle();
+      expect(document.activeElement).toBe(elsewhere);
+      elsewhere.remove();
+      element.remove();
     });
 
     it("is left on Escape, as with its button, and asks for nothing more once it is gone", async () => {

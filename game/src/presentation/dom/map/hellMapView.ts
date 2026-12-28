@@ -1,11 +1,18 @@
 import type { MapScreenModel } from "../../../application/view/mapScreenModel";
 import type { Emit } from "../elements";
 
+/** What a map of hell shows: whoever spreads it out again passes that on, so that it goes on from there. */
+export interface MapShown {
+  /** What the player looks at on it, by the id of the district or the level. */
+  readonly lookedAt: string | null;
+  /** The deepest level on it, by its id. */
+  readonly deepest: string | null;
+}
+
 /** The map of hell, spread out to be looked at. */
 export interface SpreadMap {
   readonly element: HTMLElement;
-  /** What the player looks at on it, by the id of the district or the level: whoever spreads it out again passes that on. */
-  lookedAt(): string | null;
+  shown(): MapShown;
 }
 
 /** A place for the picture of a relic, by the loot's id, drawn as the rest of the game is now. */
@@ -13,8 +20,8 @@ export type RelicSlot = (className: string, lootId: string) => HTMLElement;
 
 /** How a map is spread out. */
 export interface Spreading {
-  /** What the player looks at from the first; null for the whole map. */
-  readonly lookedAt: string | null;
+  /** What it showed until now; null for one that has just been taken out. */
+  readonly before: MapShown | null;
   readonly relicSlot: RelicSlot;
 }
 
