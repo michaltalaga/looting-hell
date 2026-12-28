@@ -5,22 +5,20 @@ import { expect, test } from "../fixtures.ts";
 import { chooseMission, scene, setOut } from "../campPage.ts";
 import { WHOLE } from "../inSight.ts";
 import { startGame } from "../newGame.ts";
-import { DRAWN } from "../patience.ts";
+import { DRAWN, TEST_IN_3D_MS } from "../patience.ts";
 import { LOOSE_EDGES } from "../screenshots.ts";
 import { LOCAL_GAME_URLS, startLocalGame } from "./localGame.ts";
 import type { LocalGame } from "./localGame.ts";
 
-/** How long one test may take: the server starts anew, and the editor's 3D view is drawn on the CPU. */
-const TIMEOUT_MS = 120_000;
 /** A laptop's window, and a low one. */
 const WINDOWS = [{ width: 1536, height: 730 }, { width: 1366, height: 633 }];
 
 let game: LocalGame;
 
 test.use({ baseURL: LOCAL_GAME_URLS.editor });
-test.describe.configure({ mode: "default", timeout: TIMEOUT_MS });
+test.describe.configure({ mode: "default", timeout: TEST_IN_3D_MS });
 test.beforeAll(async () => {
-  test.setTimeout(TIMEOUT_MS);
+  test.setTimeout(TEST_IN_3D_MS);
   game = await startLocalGame(LOCAL_GAME_URLS.editor);
 });
 test.afterAll(() => game.stop());
