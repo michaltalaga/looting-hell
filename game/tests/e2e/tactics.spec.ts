@@ -169,10 +169,12 @@ test("the details of a fighter open over the board, as on their card in camp, an
   await details.click();
   // The leader comes first, as nobody is picked alone.
   const weapons = card("Mother Geertruy").getByRole("list", { name: "Weapons" });
-  await expect(weapons.getByRole("listitem")).toHaveText([/^Frying pan.*Damage/, /^Cleaver.*Damage/]);
+  // A weapon is told by its picture alone, and named to whoever points at it.
+  await expect(weapons.getByRole("listitem")).toHaveText([/Damage/, /Damage/]);
+  for (const name of ["Frying pan", "Cleaver"]) await expect(weapons.getByRole("listitem", { name })).toBeVisible();
   await expect(weapons.locator("img")).toHaveCount(2, DRAWN);
-  await expect(card("Mother Geertruy")).toContainText("Breastplate");
-  await expect(card("Mother Geertruy")).toContainText("Wounds");
+  await expect(card("Mother Geertruy")).not.toContainText("Breastplate");
+  await expect(card("Mother Geertruy")).toContainText("HP");
   await expect(card("Mother Geertruy")).toContainText("Battle cry");
   await expect(card("Mother Geertruy").locator(".fighter-card-figure img")).toBeVisible(DRAWN);
   await expectToFit(page, "a fighter's details in a battle");
@@ -187,11 +189,11 @@ test("the details of a fighter open over the board, as on their card in camp, an
 
   // A right click looks at somebody without picking them; a click does both.
   await portrait("Old Trui").click({ button: "right" });
-  await expect(card("Old Trui")).toContainText("Ladle");
+  await expect(card("Old Trui").getByRole("listitem", { name: "Ladle" })).toBeVisible();
   await expect(card("Mother Geertruy")).toHaveCount(0);
   await expect(picked(page)).toHaveCount(band);
   await portrait("Fat Mayken").click();
-  await expect(card("Fat Mayken")).toContainText("Mallet");
+  await expect(card("Fat Mayken").getByRole("listitem", { name: "Mallet" })).toBeVisible();
   await expect(picked(page)).toHaveCount(1);
 
   // It has a picture in every look, and is still open once that has changed.

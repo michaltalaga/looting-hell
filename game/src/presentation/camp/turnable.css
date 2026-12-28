@@ -1,0 +1,6 @@
+/* Somebody who can be turned round by a drag across them. */
+.turnable {
+  cursor: var(--cursor-hand, pointer);
+  /* A finger that moves up or down scrolls the page as ever. */
+  touch-action: pan-y;
+}

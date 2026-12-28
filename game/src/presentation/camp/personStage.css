@@ -1,0 +1,34 @@
+/* Somebody stands at the top of their card, large, their name and their numbers over the empty side of the sheet at the left. */
+.person-stage {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr);
+  gap: 8px 6px;
+  height: var(--stage-high);
+}
+.person-stage .card-top {
+  grid-column: 1 / 3;
+  max-width: 62%;
+  padding: 0;
+  pointer-events: none;
+}
+/* With no numbers under it, what is told of them has room enough beside their face. */
+.person-stage .card-top:last-child {
+  max-width: 48%;
+}
+.person-detail {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.2;
+}
+.person-stage .fighter-card-figure {
+  position: absolute;
+  z-index: -1;
+  inset: 12px 6px 14px 96px;
+}
+.fighter-numbers .stat-row {
+  flex-direction: column;
+  gap: var(--between-numbers, 5px);
+  padding: 0;
+}

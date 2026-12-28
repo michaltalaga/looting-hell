@@ -4,11 +4,12 @@ import type { Emit } from "../dom/elements";
 import { actionButton, bareActionButton, el } from "../dom/elements";
 import { withGold } from "../dom/goldText";
 import { levelPips } from "../dom/levelPips";
+import { scrap } from "../dom/scrap";
 import type { FoldParts } from "./adminFold";
 import type { CampSetting, CampTarget, Prompter } from "./campScene";
 import { fighterCard } from "./fighterCard";
 import type { Hiring } from "./hiring";
-import { pictureSlot } from "./picture";
+import { personStage } from "./personStage";
 import type { PromptFold } from "./promptFold";
 import type { Villager } from "./road/campLook";
 import type { SmallTalk } from "./smallTalk";
@@ -84,15 +85,14 @@ function bandCard(row: RosterRowModel, emit: Emit, setting: CampSetting, statuse
   return fighterCard(row, setting, { admin, actions: row.action ? [actionButton(row.action, emit, "make")] : [] });
 }
 
-function villagerCard(villager: Villager, { look, pictures }: CampSetting, smallTalk: SmallTalk, prompt: FoldParts | null): HTMLElement {
+function villagerCard(villager: Villager, setting: CampSetting, smallTalk: SmallTalk, prompt: FoldParts | null): HTMLElement {
   const { id, name, trade, work } = villager;
   return el(
     "article",
-    { className: "card camp-card fighter-card", attrs: { "data-villager-card": id, "aria-label": name } },
+    { className: "card camp-card on-board fighter-card", attrs: { "data-villager-card": id, "aria-label": name } },
     prompt && adminRow(prompt.toggle),
     prompt?.panel ?? null,
-    pictureSlot("fighter-card-figure", (room) => pictures.fighter(look, { villagerId: id }, false, room), () => el("span", {})),
-    el("div", { className: "card-top" }, el("h3", { className: "heading" }, name), el("span", { className: "muted" }, `${trade} · ${work}`)),
-    ...smallTalk.render(villager),
+    personStage({ name, detail: [`${trade} · ${work}`], numbers: [], likeness: { villagerId: id }, wounded: false, standIn: () => el("span", {}) }, setting),
+    scrap("div", {}, ...smallTalk.render(villager)),
   );
 }

@@ -12,16 +12,22 @@
   --ink: var(--kit-card-ink);
   --accent: var(--kit-card-accent);
 }
-.kit-note .in-kit :is(.box, .notice) {
+.kit-note .in-kit :is(.box, .notice, .scrap) {
   --worn: var(--kit-note-normal);
   --paper: var(--kit-note-paper, transparent);
   --ink: var(--kit-note-ink);
   --accent: var(--kit-note-accent);
 }
 
+/* A card made of several sheets has none under them. */
+.kit-note .in-kit .card.on-board {
+  --worn: none;
+  --paper: transparent;
+}
+
 /* How any piece is worn. */
 .kit-card .in-kit .card,
-.kit-note .in-kit :is(.box, .notice) {
+.kit-note .in-kit :is(.box, .notice, .scrap) {
   border: 0 solid transparent;
   border-image: var(--worn);
   border-radius: 0;
@@ -48,7 +54,7 @@
   padding: 24px 28px 22px;
   --card-margin: 26px;
 }
-.kit-note .in-kit :is(.box, .notice) {
+.kit-note .in-kit :is(.box, .notice, .scrap) {
   padding: 13px 24px;
 }
 /* A sheet of its own, not a line in a screen: its words stand clear of its four nails. */

@@ -2,7 +2,7 @@ import type { Fighter } from "../../domain/model/fighter";
 import type { StatDefinition, Stats } from "../../domain/model/stats";
 import type { DraftFighter } from "../../domain/rules/effects";
 import type { CampaignContext } from "../campaignContext";
-import type { FighterFactsModel, StatModel } from "./viewModel";
+import type { FighterFactsModel, StatModel } from "./fighterFactsModel";
 import { abilitiesOf, equipmentName } from "./words";
 
 type Boosts = Partial<Pick<DraftFighter, "statChanges">>;
@@ -13,7 +13,6 @@ export function fighterFacts(fighter: Pick<Fighter, "stats" | "equipment" | "abi
   const lent = carried.flatMap(({ abilities = [] }) => abilities);
   return {
     weapons: carried.flatMap(({ id: equipmentId, name, weapon }) => (weapon ? [{ equipmentId, name, stats: numbers(context.ruleset.weaponStats, weapon) }] : [])),
-    gear: carried.filter(({ weapon }) => !weapon).map(({ name }) => name),
     stats: statsOf(fighter, context),
     abilities: abilitiesOf(context, [...fighter.abilities, ...lent]),
   };
@@ -26,5 +25,5 @@ export function statsOf({ stats, statChanges = [] }: Pick<Fighter, "stats"> & Bo
 
 /** These numbers as a card tells them, but for those left aside. */
 function numbers(told: readonly StatDefinition[], stats: Stats, changes: DraftFighter["statChanges"] = []): readonly StatModel[] {
-  return told.filter(({ aside }) => !aside).map(({ id, label }) => ({ label, text: String(stats[id] ?? 0), boosted: changes.some((change) => change.statId === id) }));
+  return told.filter(({ aside }) => !aside).map(({ id, label }) => ({ id, label, text: String(stats[id] ?? 0), boosted: changes.some((change) => change.statId === id) }));
 }

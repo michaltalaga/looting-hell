@@ -1,68 +1,75 @@
-/* How much wider than others a card is that tells what somebody fights with: a weapon's numbers stand beside its picture, and both beside the fighter. */
+/* How much wider than others a card is that tells what somebody fights with, so that most of their abilities take a line each. */
 :root {
   --fighter-card-wider: 48px;
 }
+.fighter-card {
+  /* In a high window the figure stands larger. */
+  --stage-high: clamp(260px, 100cqh - 480px - var(--to-do, 0px), 400px);
+  --between-numbers: clamp(4px, (100cqh - 762px) / 12, 14px);
+}
 .fighter-card-figure {
-  position: relative;
   display: grid;
   place-items: end center;
-  align-self: stretch;
-  /* In a low window the figure gives way to the words under it, so the card needs no scroll. */
-  height: clamp(80px, 100cqh - 410px, 300px);
-  background: radial-gradient(ellipse 50% 55% at 50% 100%, rgb(150 52 20 / 0.45), transparent);
+}
+.fighter-wounds {
+  margin: 2px 0 0;
+  color: var(--gold-tag-text);
+}
+.fighter-wounds::first-letter {
+  text-transform: uppercase;
+}
+/* What can be done stands beside the wage, or under it where both don't fit. */
+.fighter-foot {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.fighter-standing {
+  display: grid;
+  flex: 1 1 120px;
+  justify-items: start;
+  gap: 3px;
+}
+.fighter-standing > p {
+  margin: 0;
+}
+.fighter-actions {
+  display: flex;
+  flex: 0 1 auto;
+  justify-content: space-between;
+  gap: 14px;
+}
+.fighter-actions:has(> :nth-child(2)) {
+  flex: 1 1 100%;
+}
+/* Room for a wounded leader to be healed, whose card is the longest. */
+.fighter-card:has(.fighter-actions) {
+  --to-do: 44px;
 }
 /* One of the dead is shown standing, as they were in good health, without the colours of the living. */
 .fighter-card.is-dead .fighter-card-figure {
   filter: grayscale(1) brightness(0.75);
 }
-.fighter-card :is(.fighter-card-doll, .fighter-card-who) {
-  display: contents;
-}
-/* Somebody with their weapons stands beside them, as tall as all that is told there, and taller where the window has room. */
-.with-facts .fighter-card-doll {
-  display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
-  column-gap: 6px;
-}
-.with-facts .fighter-card-who {
-  display: flex;
-  flex-direction: column;
-  gap: var(--card-gap);
-}
-.with-facts .fighter-card-figure {
-  height: auto;
-  min-height: clamp(150px, 100cqh - 390px, 260px);
-  /* Its empty side lies over the card's own margin, so the fighter is larger. */
-  margin-left: calc(-1 * var(--card-margin, 12px));
-}
-/* What wounds they have may take several lines. */
-.fighter-card-rank {
-  line-height: 1.4;
-}
-.fighter-card-gear {
-  font-weight: 600;
-  line-height: 1.1;
-}
 /* In a low window everything stands a little closer, so that the longest card needs no scroll beside a battle. */
-@container (max-height: 640px) {
+@container (max-height: 790px) {
   .fighter-card.with-facts {
-    --card-gap: 5px;
+    --stage-high: clamp(218px, 100cqh - 385px - var(--to-do, 0px), 302px);
+    --between-numbers: clamp(1px, (100cqh - 610px - var(--to-do, 0px)) / 10, 8px);
   }
-}
-@container (max-width: 899px) {
-  .fighter-card-figure {
-    height: 200px;
+  .fighter-card.with-facts:has(.fighter-actions) {
+    --to-do: 79px;
   }
-  .with-facts .fighter-card-figure {
-    min-height: 150px;
+  .fighter-card.with-facts .card-top {
+    flex-flow: row wrap;
+    align-items: baseline;
+    column-gap: 8px;
   }
-}
-/* On a phone nothing has room beside the fighter. */
-@container (max-width: 480px) {
-  .with-facts .fighter-card-doll {
-    display: contents;
+  .fighter-card.with-facts .weapon-picture {
+    height: clamp(34px, 34px + (100cqh - 640px) / 8, 48px);
   }
-  .with-facts .fighter-card-figure {
-    margin-left: 0;
+  .fighter-card.with-facts .ability-list {
+    line-height: 1.2;
   }
 }

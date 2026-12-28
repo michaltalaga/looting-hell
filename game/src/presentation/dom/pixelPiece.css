@@ -1,0 +1,21 @@
+/* How many page pixels wide an art pixel is, in the looks that are pixel art. */
+:root[data-game-look="pixel-2"] {
+  --art-pixel: 2;
+}
+:root[data-game-look="pixel-3"] {
+  --art-pixel: 3;
+}
+/* A sheet of the UI kit in the game's own pixels, under what is written on it. */
+.pixel-sheet {
+  position: absolute;
+  z-index: -2;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 calc(var(--art-pixel) * 1px) 0 rgb(0 0 0 / 0.55));
+  pointer-events: none;
+}
+.piece-in-pixels.piece-in-pixels {
+  position: relative;
+  isolation: isolate;
+  border-image: none;
+  background: none;
+}

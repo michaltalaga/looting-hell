@@ -168,7 +168,7 @@ describe("DOM strategic view: camp", () => {
     open(`[data-fighter="${matriarch.id}"]`);
     await show(modelOf(updateFighter(camp, matriarch.id, { experience: 3 })));
     expect(testId("camp-scene")).toBe(scene);
-    expect(root.querySelector(`[data-fighter-card="${matriarch.id}"]`)?.textContent).toContain("3 XP");
+    expect(root.querySelector(`[data-fighter-card="${matriarch.id}"]`)?.textContent).toContain("3XP");
     const without = { ...camp, warband: { ...camp.warband, fighters: camp.warband.fighters.filter((fighter) => fighter.id !== matriarch.id) } };
     await show(modelOf(without));
     expect(root.querySelector(".camp-card")).toBeNull();

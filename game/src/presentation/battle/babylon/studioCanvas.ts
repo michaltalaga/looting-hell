@@ -5,6 +5,8 @@ import type { AbstractEngine } from "@babylonjs/core";
 export interface StudioCanvas {
   readonly engine: AbstractEngine;
   readonly picture: () => string;
+  /** Copies what is drawn there onto another canvas, which becomes as large. */
+  readonly copyTo: (canvas: HTMLCanvasElement) => void;
   /** Makes it this many points wide and high, for the next picture. */
   readonly resize: (width: number, height: number) => void;
 }
@@ -16,5 +18,9 @@ export type StudioCanvasFactory = (width: number, height: number) => StudioCanva
 export const webglStudioCanvas: StudioCanvasFactory = (width, height) => {
   const canvas = Object.assign(document.createElement("canvas"), { width, height });
   const engine = new Engine(canvas, true, { alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true, stencil: true });
-  return { engine, picture: () => canvas.toDataURL("image/png"), resize: (wide, high) => void engine.setSize(wide, high) };
+  const copyTo = (onto: HTMLCanvasElement) => {
+    Object.assign(onto, { width: canvas.width, height: canvas.height });
+    onto.getContext("2d")?.drawImage(canvas, 0, 0);
+  };
+  return { engine, picture: () => canvas.toDataURL("image/png"), copyTo, resize: (wide, high) => void engine.setSize(wide, high) };
 };

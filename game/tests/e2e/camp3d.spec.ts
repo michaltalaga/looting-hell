@@ -551,6 +551,29 @@ test("the relics a band carried out of hell stand in its Reliquary once that is 
   await expect.poll(() => seen, BUILT).toHaveLength(1);
 });
 
+test("whoever a card is about is turned round by a drag, and is seen from another side the further it goes", async ({ page }) => {
+  await openCamp(page);
+  await band(page).first().click();
+  const figure = page.locator(".fighter-card-figure");
+  await expectPicturesShown(figure.locator("img"));
+  const { x, y, width, height } = await atRest(figure);
+  const [across, down] = [x + width / 2, y + height / 2];
+  const turned = figure.locator("canvas");
+  const seen = () => turned.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  await page.mouse.move(across, down);
+  await expect(turned, "nothing changes until they are dragged").toHaveCount(0);
+  await page.mouse.down();
+  await page.mouse.move(across + TURN, down);
+  await expect(turned).toBeVisible(DRAWN);
+  const aside = await seen();
+  await page.mouse.move(across + TURN * 2, down);
+  await expect.poll(seen, DRAWN).not.toBe(aside);
+  await page.mouse.up();
+  const round = await seen();
+  await page.mouse.move(across, down);
+  expect(await seen(), "nobody turns once let go").toBe(round);
+});
+
 test("the camp, its fighters' pictures and the band among the games are pixel art once that is chosen in the options", async ({ page }) => {
   await openCamp(page);
   const picture = page.locator(".fighter-card-figure img");
@@ -564,6 +587,7 @@ test("the camp, its fighters' pictures and the band among the games are pixel ar
   // Whoever was picked still is, their picture taken anew.
   await expectPicturesShown(picture);
   await expect.poll(pictureInSquares, DRAWN).toBe(1);
+  await expect(page.locator(".fighter-card .person-stage"), "so is the sheet they stand on").toHaveClass(/piece-in-pixels/);
 
   // The band before Hell, among the player's games, is drawn alike.
   await page.goto("/games");

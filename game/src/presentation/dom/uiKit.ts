@@ -1,5 +1,5 @@
-/** How a piece fits any size: nine parts whose corners stay and whose edges and middle stretch, scaled as a whole, or at its own size. */
-export type PieceScaling = "nine-slice" | "whole" | "fixed";
+/** How a piece fits any size: nine parts whose corners stay and whose edges and middle stretch, scaled as a whole, or at its own size. A sign is no frame: it is a small picture that stands for something, shown by itself (`signIcon`). */
+export type PieceScaling = "nine-slice" | "whole" | "fixed" | "sign";
 
 /** One piece of a warband's UI kit, such as its window frame, as the editor made it of the warband's materials. */
 export interface KitPiece {
@@ -57,21 +57,28 @@ export function withButtonsOf(standIn: string, kits: UiKits): UiKits {
 export const CURSOR_PIECE = "cursor";
 export const CURSOR_HAND_PIECE = "cursor-hand";
 
+/** The class of a screen whose kit has signs: it shows them where another has words. */
+const WITH_SIGNS = "with-signs";
+
 /** Pieces are made at twice the size they are drawn, so they stay sharp on fine screens. */
 const PIXELS_PER_CSS_PIXEL = 2;
 
 /** The class that turns a piece on, and the variables its rules read: each of its looks as a whole `border-image`, its plain colour and its inks. */
 export function kitStyle(kit: UiKit): { readonly classes: readonly string[]; readonly variables: Readonly<Record<string, string>> } {
   const variables: Record<string, string> = {};
+  const signs = [...kit].filter(([, { scaling }]) => scaling === "sign");
+  for (const [id, piece] of signs) {
+    for (const [look, url] of piece.looks) variables[`--${id}-${look}`] = `url("${url}")`;
+  }
   /** What fits round something; a piece that keeps its own size, a cursor, isn't worn by the screens. */
-  const frames = [...kit].filter(([, { scaling }]) => scaling !== "fixed");
+  const frames = [...kit].filter(([, { scaling }]) => scaling !== "fixed" && scaling !== "sign");
   for (const [id, piece] of frames) {
     for (const [look, url] of piece.looks) variables[`--kit-${id}-${look}`] = borderImage(piece, url);
     if (piece.paper) variables[`--kit-${id}-paper`] = piece.paper;
     if (piece.ink) variables[`--kit-${id}-ink`] = piece.ink;
     if (piece.accent) variables[`--kit-${id}-accent`] = piece.accent;
   }
-  return { classes: frames.map(([id]) => `kit-${id}`), variables };
+  return { classes: [...frames.map(([id]) => `kit-${id}`), ...(signs.length > 0 ? [WITH_SIGNS] : [])], variables };
 }
 
 /** A look of a piece as the browser draws it round what wears it, over its edge by the piece's reach. A piece without corners is all middle, so it is scaled whole. */

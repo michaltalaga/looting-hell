@@ -1,6 +1,6 @@
 import type { PictureStore } from "../../domain/ports/pictureStore";
 import type { FighterFigure } from "../battle/fighterFigure";
-import type { CampPictures, PictureRoom, PictureSize } from "./campScene";
+import type { CampPictures, PictureRoom, PictureSize, Turntable } from "./campScene";
 import { fighterPictureName, relicPictureName, weaponPictureName } from "./pictureNames";
 import type { CampLook, Likeness } from "./road/campLook";
 
@@ -9,6 +9,8 @@ export interface PictureTaker {
   fighter(look: CampLook, fighter: Likeness, wounded: boolean, room: PictureSize | null): Promise<string | null>;
   relic(look: CampLook, lootId: string, room: PictureSize | null): Promise<string | null>;
   weapon(look: CampLook, equipmentId: string, room: PictureSize | null): Promise<string | null>;
+  /** Draws a fighter on a canvas, turned this many degrees from how their picture shows them (`Turntable`). */
+  turned(look: CampLook, fighter: Likeness, wounded: boolean, turned: number, onto: HTMLCanvasElement, room: PictureSize | null): Promise<void>;
   /** Puts away what it takes them with, as no more are wanted for now. */
   rest(): void;
 }
@@ -43,6 +45,8 @@ export class KeptPictures implements CampPictures {
   private readonly kept = new Map<string, Promise<string | null>>();
   /** Who asked for each picture whose turn hasn't come yet. */
   private readonly waiting = new Map<string, PictureRoom[]>();
+  /** Those standing there to be turned round. */
+  private readonly standing = new Set<Turntable>();
   private last: Promise<unknown> = Promise.resolve();
   private taker: Promise<PictureTaker> | null = null;
 
@@ -55,6 +59,22 @@ export class KeptPictures implements CampPictures {
   fighter(look: CampLook, fighter: Likeness, wounded: boolean, room: PictureRoom): Promise<string | null> {
     const name = fighterPictureName(look, fighter, wounded);
     return name === null ? Promise.resolve(null) : this.fitted({ name, takenOf: [look.figureOf(fighter), wounded] }, room, (taker, size) => taker.fighter(look, fighter, wounded, size));
+  }
+
+  async turntable(look: CampLook, fighter: Likeness, wounded: boolean): Promise<Turntable | null> {
+    if (look.figureOf(fighter) === null) return null;
+    const table: Turntable = {
+      draw: async (turned, onto, size) => {
+        const taker = await (this.taker ??= this.load());
+        await taker.turned(look, fighter, wounded, turned, onto, this.fit === "one for all" ? null : size);
+      },
+      leave: () => {
+        this.standing.delete(table);
+        this.restIfDone();
+      },
+    };
+    this.standing.add(table);
+    return table;
   }
 
   relic(look: CampLook, lootId: string, room: PictureRoom): Promise<string | null> {
@@ -116,9 +136,14 @@ export class KeptPictures implements CampPictures {
     return null;
   }
 
-  /** Nobody waits for this picture any more; once that is so of all, what takes them is put away. */
+  /** Nobody waits for this picture any more. */
   private had(name: string): void {
     this.waiting.delete(name);
-    if (this.waiting.size === 0) void this.taker?.then((taker) => taker.rest(), () => undefined);
+    this.restIfDone();
+  }
+
+  /** Puts away what takes the pictures once nobody waits for one or is being turned round. */
+  private restIfDone(): void {
+    if (this.waiting.size === 0 && this.standing.size === 0) void this.taker?.then((taker) => taker.rest(), () => undefined);
   }
 }

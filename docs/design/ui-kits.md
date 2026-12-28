@@ -10,6 +10,15 @@ Each warband's screens are made of its own materials: sheets to read, buttons an
 - **Steps, not one AI picture.** A piece is made by a list of steps, each leaving its picture so a bad result shows which step to fix. AI draws the thing alone on a plain ground, which it does far better than filling in a guide; the rest is code: cutting it out along its outline, fitting it to its size, dyeing it where its component names a colour, choosing the inks that can be read on it, its other looks (hover, pressed, disabled) and its shadow. Raising the recipe's number after changing a step marks every piece to be made again.
 - **In the game.** Kits are bundled with the game. A screen never names a file: it wears the kit of the player's warband by the classes it shares with other screens (`.card`, `.button`, `.box`…), and a piece the kit lacks keeps the game's own look; only the buttons are never without a piece, as below. What is written on a piece takes the piece's two inks, so words stay readable on pale sheets and dark ones. A battle's boxes wear it too; there a warband without a kit wears the one the battle's titles were drawn with, so title and box always match.
 
+## Signs
+
+A warband's numbers are told by signs of its own in place of words (Michal, 2026-12-28), so that a card is read at a glance; the word shows to whoever points at one.
+
+- **The thing itself, as this band would make it.** For Mad Meg's mob that is a loose thing, stuffed and sewn from rags, with no patch or plate behind it. Swords, helmets, flags and stars were turned down as they could be any fantasy game's, and so were things only this band would understand (a pan, a cowbell): a sign has to explain itself, so it is the one everybody knows, made their way.
+- **His picks:** the letters XP for experience, the only one of letters; an arrow up for a fighter's level; a boot for Move; an anvil for Toughness, as armour or a shield would say defence; a heart for HP (the rules' wounds, a word he found unclear); two dolls for Size; a bow for Range, a dagger for Attacks, a fist for Strength, drops of blood for Damage, a cracked skull for Critical. A building has a house for each level it can reach, those yet to come greyed out.
+- **As grim as the people beside them.** The first ones were too much like sweets for the figures in 3D, so they are filthy, faded and bloodstained now.
+- **Drawn twice.** In pixel art a sign is drawn anew, by hand, 13 pixels square, never a painting made smaller. The drawings and their prompts are in `pipeline/sources/signs/`. A warband without signs keeps the words.
+
 ## Buttons
 
 Buttons used to look as each screen had them: paper, red or black, whatever they did. Now a button's colour says what a click does, the same on every screen (Michal, 2026-12-26, his pick of three sets):

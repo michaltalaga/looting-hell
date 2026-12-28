@@ -6,7 +6,7 @@
   background: radial-gradient(closest-side, rgb(120 70 40 / 0.35), transparent);
 }
 /* A picture made as large as its place, as pixel art is, keeps its pixels whole and sharp. */
-span.picture-fitted img {
+span.picture-fitted :is(img, canvas) {
   height: 100%;
   object-fit: scale-down;
   image-rendering: pixelated;

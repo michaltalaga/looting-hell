@@ -15,8 +15,9 @@ import { commandAction } from "./commandAction";
 import { fighterFacts } from "./fighterFacts";
 import { linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
+import type { StatModel } from "./fighterFactsModel";
 import type { ActionModel, BadgeModel, CampScreenModel, ChoiceModel, HireModel, ImprovementCardModel, ImprovementStatus, RosterRowModel, TearDownModel } from "./viewModel";
-import { describeRefusal, missesMissions, missionName, money, plural, signedMoney } from "./words";
+import { describeRefusal, levelAfter, missesMissions, missionName, money, plural, signedMoney } from "./words";
 import type { Wage } from "../../domain/model/warband";
 
 /** What the player may do in camp by hand, to test the game. */
@@ -73,7 +74,8 @@ export function rosterRow(fighter: Fighter, statuses: readonly FighterStatus[], 
     ...lined,
     wage: wageWords(wagesOf(context, state.warband.typeId)(fighter), context),
     owed: (fighter.owed ?? 0) > 0,
-    detail: [lined.figure.role, ...lined.wounds].join(" · "),
+    detail: lined.figure.role,
+    progress: progressOf(fighter),
     badge: badgeFor(fighter, state, context),
     action: healAction(fighter, state, context),
     statuses: statuses.map((status) => statusModel(status, fighter, state, context)),
@@ -126,7 +128,12 @@ function badgeFor(fighter: Fighter, state: CampaignState, context: CampaignConte
   if (state.ledger.entries.some((entry) => entry.kind === "hire" && entry.subjectId === fighter.id)) {
     return { text: "Hired", tone: "green" };
   }
-  return { text: `${fighter.experience} XP`, tone: "muted" };
+  return null;
+}
+
+/** How far a fighter has come, in the numbers their card shows. */
+function progressOf({ advances, experience }: Fighter): readonly StatModel[] {
+  return [{ id: "level", label: "Level", text: String(levelAfter(advances)), boosted: false }, { id: "experience", label: "XP", text: String(experience), boosted: false }];
 }
 
 function healAction(fighter: Fighter, state: CampaignState, context: CampaignContext): ActionModel | null {

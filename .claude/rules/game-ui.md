@@ -14,6 +14,8 @@ Every screen fits a laptop's window (checked down to 1366 by 633) without scroll
 
 An amount of gold is shown as its icon and the number, never with the word "gold" (Michal, 2026-12-26). Texts go on saying "200 gold" (`money`), for screen readers and tooltips, and `withGold` (`presentation/dom/goldText.ts`) draws them; buttons and badges do so by themselves.
 
+A fighter's, a weapon's or a building's number stands beside its sign, never beside the word (Michal, 2026-12-28), which shows to whoever points at it: `statRow` and `levelPips` (`presentation/dom/`) draw them, from the signs in the warband's UI kit. `docs/design/ui-kits.md`, "Signs". A card of several parts is made of scraps nailed to a board (`scrap` within `on-board`), which are pixel art by themselves where the game is.
+
 Fonts: every word of the game is in one of two (Michal, 2026-12-26), by what it is:
 
 - **Printed: Grenze, `--print`.** Everything the game says: texts, headings, names, numbers, buttons, menus, the titles over a battle. Weight and size tell a heading from a text, never another font.

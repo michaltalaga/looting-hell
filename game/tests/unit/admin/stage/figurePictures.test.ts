@@ -18,7 +18,7 @@ beforeEach(() => {
     canvases += 1;
     const engine = new NullEngine();
     engines.push(engine);
-    return { engine, picture: () => `picture ${++taken}`, resize: () => undefined };
+    return { engine, picture: () => `picture ${++taken}`, copyTo: () => undefined, resize: () => undefined };
   };
   pictures = new FigurePictures(makeCanvas, load, FULL.look);
 });
