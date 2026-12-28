@@ -1,12 +1,15 @@
 import type { Picture } from "../../src/presentation/picture.ts";
 
-/** What a parchment was laid on to be drawn is at least this pale in every colour. */
-const TABLE = 232;
+/** What a parchment was laid on to be drawn, told from it by its red, green and blue. */
+export type Table = (...colour: readonly number[]) => boolean;
 
-/** Clears away what a map lies on, up to its torn edges: all that is as pale as that and joined to the picture's edge. A pale spot within the map stays. */
-export function cutOut({ width, height, pixels }: Picture): Picture {
+export const PALE_TABLE: Table = (...colour) => Math.min(...colour) >= 232;
+export const BLACK_TABLE: Table = (...colour) => Math.max(...colour) <= 52;
+
+/** Clears away what a map lies on, up to its torn edges: all of the table that is joined to the picture's edge. A spot of its colour within the map stays. */
+export function cutOut({ width, height, pixels }: Picture, table: Table): Picture {
   const made = pixels.slice();
-  const isTable = (at: number) => Math.min(pixels[at * 4] ?? 0, pixels[at * 4 + 1] ?? 0, pixels[at * 4 + 2] ?? 0) >= TABLE;
+  const isTable = (at: number) => table(pixels[at * 4] ?? 0, pixels[at * 4 + 1] ?? 0, pixels[at * 4 + 2] ?? 0);
   const seen = new Uint8Array(width * height);
   const next: number[] = [];
   const look = (x: number, y: number) => {
