@@ -45,22 +45,22 @@ export function hearHeldKeys(keys: HeldKeys, { view, from = view, holdable }: He
 
 /** Where pressed keys are heard, and which aren't. */
 export interface PressedAt {
-  /** What they are pressed at; those pressed while nothing on the page has the keys count too. */
-  readonly element: HTMLElement;
+  /** What they are pressed at, any of these; those pressed while nothing on the page has the keys count too. */
+  readonly at: readonly HTMLElement[];
   /** The part of the page they are heard from. */
   readonly from: GlobalEventHandlers;
   readonly holdable: () => readonly string[];
 }
 
 /**
- * Tells of each key pressed at an element that isn't one to hold, or that is pressed with Ctrl, and of Escape wherever it is pressed, as no
+ * Tells of each key pressed there that isn't one to hold, or that is pressed with Ctrl, and of Escape wherever it is pressed, as no
  * button has a use for it. Where `pressed` did something with it, the page doesn't act on it too. Returns what stops it.
  */
-export function hearPressedKeys({ element, from, holdable }: PressedAt, pressed: (press: KeyPress) => boolean): () => void {
+export function hearPressedKeys({ at, from, holdable }: PressedAt, pressed: (press: KeyPress) => boolean): () => void {
   const listening = new AbortController();
   from.addEventListener("keydown", (event) => {
     const { code, target, shiftKey: shift, altKey, ctrlKey, metaKey } = event;
-    if (code !== "Escape" && target !== element && target !== element.ownerDocument.body) return;
+    if (code !== "Escape" && !at.some((element) => target === element || target === element.ownerDocument.body)) return;
     const ctrl = ctrlKey || metaKey;
     // Ctrl with Alt is how Windows tells of AltGr, which types letters.
     if (ctrl ? altKey : movesCamera(code) || holdable().includes(code)) return;

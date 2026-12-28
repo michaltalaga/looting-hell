@@ -72,13 +72,15 @@ class PageView implements View {
   }
 
   hearKeys(keys: HeldKeys, heard: KeysHeard): Unsubscribe {
-    const { element } = this;
+    const { element, canvas } = this;
     const view = element.ownerDocument.defaultView ?? window;
     const from = heard.onlyThere ? element : view;
     const holdable = () => heard.holdable();
+    // A click on the picture may give the keys to the canvas itself, as Babylon has it take them.
+    const at = [element, canvas];
     // Whatever is done with a pressed key, it isn't held too.
     const stops = [
-      ...(heard.pressed ? [hearPressedKeys({ element, from, holdable }, (press) => heard.pressed?.(press) ?? false)] : []),
+      ...(heard.pressed ? [hearPressedKeys({ at, from, holdable }, (press) => heard.pressed?.(press) ?? false)] : []),
       hearHeldKeys(keys, { view, from, holdable }),
     ];
     return () => stops.forEach((stop) => stop());
