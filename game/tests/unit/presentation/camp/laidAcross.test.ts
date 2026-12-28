@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { laidAcross } from "../../../../src/presentation/camp/people/laidAcross";
+import { laidAcross, stoutened } from "../../../../src/presentation/camp/people/laidAcross";
 import { Matrix, spotIn } from "../../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../../src/presentation/space/vector3";
 
@@ -23,5 +23,26 @@ describe("a weapon laid across its picture", () => {
     expect(furthest.x).toBeGreaterThan(0);
     expect(furthest.y).toBeGreaterThan(0);
     expect(furthest.y, "the edge is under the line of the handle").toBeLessThan(furthest.x);
+  });
+});
+
+describe("a weapon drawn as a small icon", () => {
+  const sizeOf = (corners: readonly Vector3[]) => [corners.map(({ x }) => x), corners.map(({ y }) => y), corners.map(({ z }) => z)].map(spanOf);
+
+  it("is as long as it is and stouter where it is slim, but only so much that it is still known", () => {
+    const ladle = box([-0.02, -0.1, -0.02], [0.05, 0.25, 0.02]);
+    const halberd = box([-0.1, -1, -0.01], [0.1, 1, 0.01]);
+    for (const slim of [ladle, halberd]) {
+      const larger = stoutened(slim);
+      const [before, after] = [slim, slim.map(({ x, y, z }) => new Vector3(x * larger.x, y * larger.y, z * larger.z))].map(sizeOf) as [number[], number[]];
+      expect(after[1]).toBeCloseTo(before[1]!);
+      expect(after[0]).toBeGreaterThan(before[0]! * 1.5);
+      expect(after[0]).toBeLessThanOrEqual(before[0]! * 2);
+      expect(after[2]! / before[2]!).toBeCloseTo(after[0]! / before[0]!);
+    }
+  });
+
+  it("is left as it is where it is broad enough", () => {
+    expect(stoutened(box([-0.1, -0.1, -0.05], [0.1, 0.2, 0.05])).asArray()).toEqual([1, 1, 1]);
   });
 });

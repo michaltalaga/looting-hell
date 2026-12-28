@@ -10,6 +10,8 @@ const LOOK_SETTING = "looting-hell.look";
 const campIn = (name: string, look: string): PerfScenario => ({
   name,
   async open(page: Page) {
+    // The camp takes the pictures of its cards ahead whenever it is idle, so how much of that falls into the frames measured is up to the machine: here it never is.
+    await page.addInitScript(() => (window.requestIdleCallback = () => 0));
     await page.goto("/games?seed=1");
     await page.evaluate(([setting, chosen]) => window.localStorage.setItem(setting, chosen), [LOOK_SETTING, look] as const);
     await page.getByRole("button", { name: "New game" }).click();

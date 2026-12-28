@@ -8,17 +8,18 @@ import "./steeringHint.css";
 /** The setting that keeps which ways to look about the player has used already. */
 const KNOWN = "camp-ways-known";
 
-/** A way to look about the camp: what the mouse does for it, and what fingers do. */
+/** A way to look about the camp: what the mouse does for it, and what fingers do, if they can. */
 interface WayToLook {
   readonly how: Steered;
   readonly sign: IconId;
   readonly mouse: string;
-  readonly touch: string;
+  readonly touch?: string;
 }
 
 const WAYS: readonly WayToLook[] = [
   { how: "moves", sign: "mouse-left", mouse: "Drag to move", touch: "Drag to move" },
   { how: "nears", sign: "mouse-wheel", mouse: "Wheel to go closer", touch: "Pinch to go closer" },
+  { how: "rises", sign: "mouse-wheel", mouse: "Ctrl and wheel to go up or down" },
   { how: "looksRound", sign: "mouse-right", mouse: "Right button to look round", touch: "Turn two fingers to look round" },
 ];
 
@@ -43,6 +44,6 @@ export class SteeringHint {
 
   private untold(): PieceOf<"part"> {
     const ways = WAYS.filter(({ how }) => !this.known.has(how));
-    return list({ name: "steering-hint", unread: true }, ...ways.map(({ how, sign, mouse, touch }) => item({ key: how, marks: { way: how } }, line({ name: "by-mouse" }, icon(sign), mouse), line({ name: "by-touch" }, touch))));
+    return list({ name: "steering-hint", unread: true }, ...ways.map(({ how, sign, mouse, touch }) => item({ key: how, marks: { way: how } }, line({ name: "by-mouse" }, icon(sign), mouse), touch !== undefined && line({ name: "by-touch" }, touch))));
   }
 }

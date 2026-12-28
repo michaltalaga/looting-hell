@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { DistrictPlace, LevelPlace, NamePlace } from "../../../src/presentation/dom/map/mapPicture";
+import type { LevelPlace } from "../../../src/presentation/dom/map/mapPicture";
+import type { Spot } from "../../../src/presentation/space/spot";
 import { FUNNEL } from "../../../src/themes/lootingHell/hellMap/funnel";
 import { RIMS } from "../../../src/themes/lootingHell/hellMap/rims";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
@@ -35,21 +36,23 @@ describe("the painted map of hell", () => {
     }
   });
 
-  it("hides no name of a level or its districts under the roll below it, nor writes one over the levels above", () => {
+  it("hides no name of a level or mark of its districts under the roll below it, nor writes one over the levels above", () => {
     for (const { id, districts } of HELL) {
       const { begins, foot, name } = FUNNEL.levels[id as keyof typeof FUNNEL.levels];
-      for (const { y } of [name, ...districts.map((district) => FUNNEL.districts[district.id as keyof typeof FUNNEL.districts].name)]) {
+      for (const { y } of [name, ...districts.map((district) => FUNNEL.districts[district.id as keyof typeof FUNNEL.districts].mark)]) {
         expect(y > begins && y < foot, `${id}: ${y} between ${begins} and ${foot}`).toBe(true);
       }
     }
   });
 
-  it("has all of them within its picture, their names with room beside them", () => {
-    for (const { outline } of Object.values(FUNNEL.districts)) expect(outline.length).toBeGreaterThan(2);
-    for (const [id, { outline = [], name }] of Object.entries<{ outline?: DistrictPlace["outline"]; name: NamePlace }>({ ...FUNNEL.levels, ...FUNNEL.districts })) {
-      for (const { x, y } of [...outline, name]) {
-        expect(x >= 0 && x <= FUNNEL.wide && y >= 0 && y <= FUNNEL.high, `${id} at ${x}, ${y}`).toBe(true);
-      }
+  it("has all of them within its picture, and no two marks so near that one is taken for the other", () => {
+    const isWithin = ({ x, y }: Spot) => x >= 0 && x <= FUNNEL.wide && y >= 0 && y <= FUNNEL.high;
+    for (const [id, { name }] of Object.entries(FUNNEL.levels)) expect(isWithin(name), id).toBe(true);
+    const districts = Object.entries(FUNNEL.districts);
+    for (const [id, { outline, mark }] of districts) {
+      expect(outline.length).toBeGreaterThan(2);
+      expect([...outline, mark].every(isWithin), id).toBe(true);
+      for (const [other, { mark: { x, y } }] of districts) if (other !== id) expect(Math.hypot(x - mark.x, y - mark.y), `${id} and ${other}`).toBeGreaterThan(130);
     }
   });
 });

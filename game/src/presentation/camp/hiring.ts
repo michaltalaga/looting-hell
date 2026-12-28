@@ -39,7 +39,8 @@ export class Hiring {
     return this.lookedAt ? this.oneOf(this.lookedAt, setting, emit) : this.all(model, setting);
   }
 
-  private all({ hires, bandLabel }: CampScreenModel, setting: CampSetting): PieceOf<"part"> {
+  /** Everybody there is to hire. */
+  all({ hires, bandLabel }: CampScreenModel, setting: CampSetting): PieceOf<"part"> {
     return card(
       { name: "card camp-card hire-card", key: "hire", label: "Hire" },
       box({ name: "card-top" }, heading({ name: "heading" }, "Hire"), line({ name: "muted small" }, bandLabel)),
@@ -58,7 +59,8 @@ export class Hiring {
     return picturedCard(setting, fighter, { name: enabled ? "recruit" : "recruit out-of-reach", key: keyOf(intent), tip: enabled ? undefined : (reason ?? undefined), marks: { recruit: id }, press: look }, line({ name: "recruit-price" }, price));
   }
 
-  private oneOf({ fighter }: HireModel, setting: CampSetting, emit: Emit): PieceOf<"part"> {
+  /** The card on which one of them is hired. */
+  oneOf({ fighter }: HireModel, setting: CampSetting, emit: Emit): PieceOf<"part"> {
     const hire = (intent: Intent) => {
       this.leave();
       emit(intent);

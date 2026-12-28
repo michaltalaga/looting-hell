@@ -10,6 +10,13 @@
 .battle-view.on-thing {
   cursor: var(--cursor-hand, pointer);
 }
+/* Over an enemy whom a click attacks, by hand or from afar. */
+.battle-view.would-strike {
+  cursor: var(--cursor-strike, crosshair);
+}
+.battle-view.would-shoot {
+  cursor: var(--cursor-shoot, crosshair);
+}
 /* What is laid over a spot stands on it with the middle of its foot: a name hangs a little higher. */
 .fighter-tag {
   translate: 0 -20%;

@@ -36,8 +36,6 @@ export class BattlePanels {
   /** Where what lies over the board is, by what it is. */
   private readonly places = { bar: new Place(), band: new Place(), enemies: new Place(), hint: new Place(), ways: new Place() } as const;
   private model: TacticalViewModel | null = null;
-  /** Why something the player did on the board itself came to nothing, said in place of what clicking does. */
-  private told: string | null = null;
 
   constructor(host: PanelsHost) {
     this.host = host;
@@ -55,13 +53,6 @@ export class BattlePanels {
   /** What of the panels lies over the board while the player looks about on it, which the view keeps clear of. */
   get overBoard(): readonly Place[] {
     return [...Object.values(this.places), this.details.place];
-  }
-
-  /** Tells the player why what they did on the board came to nothing, until told that they did something else, by null. */
-  tell(why: string | null): void {
-    if (why === this.told) return;
-    this.told = why;
-    this.host.changed();
   }
 
   hear(model: TacticalViewModel): void {
@@ -106,7 +97,6 @@ export class BattlePanels {
 
   /** What has just happened, and what clicking does now, or why it did nothing. */
   private lines({ newsLine, notice, hint }: TacticalViewModel): PieceOf<"part"> {
-    const said = this.told ?? notice;
-    return box({ name: "tactics-lines" }, newsLine && log({ name: "tactics-news", marks: { testid: "news-line" } }, newsLine), status({ name: `battle-hint${said ? " notice" : ""}`, marks: { testid: "hint" } }, said ?? hint));
+    return box({ name: "tactics-lines" }, newsLine && log({ name: "tactics-news", marks: { testid: "news-line" } }, newsLine), status({ name: `battle-hint${notice ? " notice" : ""}`, marks: { testid: "hint" } }, notice ?? hint));
   }
 }

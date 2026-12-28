@@ -170,8 +170,8 @@ describe("the mouse over the board", () => {
       dispose: () => {},
     } as unknown as BoardStage;
     const viewport = new BattleViewport(SEEN, () => stage);
-    const click = vi.fn();
-    viewport.attach({ click, key: () => false, holdable: [] });
+    const [click, letGo] = [vi.fn(), vi.fn()];
+    viewport.attach({ click, letGo, key: () => false, holdable: [] });
     const { picture } = onPage(viewport);
     const send = (type: string, x: number, y: number, button: number) => picture.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, button, pointerId: 1, isPrimary: true, bubbles: true, cancelable: true }));
     const drag = (button: number) => {
@@ -182,7 +182,7 @@ describe("the mouse over the board", () => {
     const putUp = () => {
       up = true;
     };
-    return { viewport, picture, click, send, drag, putUp, look: () => sight };
+    return { viewport, picture, click, letGo, send, drag, putUp, look: () => sight };
   }
 
   it("moves the board with the left button and turns it with the others, as in the camp", () => {
@@ -200,16 +200,21 @@ describe("the mouse over the board", () => {
     }
   });
 
-  it("clicks with the left button alone, so that no order is given by one that turns the board", () => {
-    const { click, send } = boardUnderMouse();
-    for (const button of [MIDDLE, RIGHT]) {
+  it("clicks with the left button alone, so that no order is given by one that turns the board, and lets go with the right one where that turns nothing", () => {
+    const { click, letGo, send, drag } = boardUnderMouse();
+    const press = (button: number) => {
       send("pointerdown", 100, 100, button);
       send("pointerup", 100, 100, button);
-    }
+    };
+    press(MIDDLE);
+    drag(RIGHT);
+    expect(letGo).not.toHaveBeenCalled();
+    press(RIGHT);
+    expect(letGo).toHaveBeenCalledOnce();
     expect(click).not.toHaveBeenCalled();
-    send("pointerdown", 100, 100, LEFT);
-    send("pointerup", 100, 100, LEFT);
+    press(LEFT);
     expect(click).toHaveBeenCalledOnce();
+    expect(letGo).toHaveBeenCalledOnce();
   });
 
   it("points at a spot while it rests there, not as it drags, and a finger points at nothing", () => {
@@ -245,21 +250,20 @@ describe("the mouse over the board", () => {
     expect(look()).toEqual(nearer);
   });
 
-  it("has the wheel climb where the input does, and goes nearer with Ctrl held then, which it tells of", () => {
+  it("has the wheel climb a floor at each push with Ctrl held where the input has floors, and go nearer without", () => {
     const { viewport, picture, look } = boardUnderMouse();
-    const [climb, nears] = [vi.fn(), vi.fn()];
-    viewport.attach({ click: () => {}, key: () => false, holdable: [], climb, nears });
-    const wheel = (ctrlKey: boolean) => {
-      picture.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, ctrlKey, bubbles: true, cancelable: true }));
+    const climb = vi.fn();
+    viewport.attach({ click: () => {}, key: () => false, holdable: [], climb });
+    const wheel = (deltaY: number, ctrlKey = false) => {
+      picture.dispatchEvent(new WheelEvent("wheel", { deltaY, ctrlKey, bubbles: true, cancelable: true }));
       viewport.tick(FRAME_SECONDS);
     };
-    wheel(false);
-    expect(climb.mock.calls).toEqual([[1]]);
-    expect(nears).not.toHaveBeenCalled();
+    wheel(-100, true);
+    wheel(250, true);
+    expect(climb.mock.calls).toEqual([[-1], [1]]);
     expect(look()).toEqual(SIGHT);
-    wheel(true);
-    expect(climb).toHaveBeenCalledOnce();
-    expect(nears).toHaveBeenCalledOnce();
+    wheel(-100);
+    expect(climb).toHaveBeenCalledTimes(2);
     expect(look().metresHigh).toBeLessThan(SIGHT.metresHigh);
   });
 

@@ -7,6 +7,7 @@ import { withNormal } from "../kitStep.ts";
 import type { PieceStep, PieceWork } from "../kitStep.ts";
 import type { Box, Picture } from "../picture.ts";
 import type { PictureFiles } from "../pictureFiles.ts";
+import { isLaidRound } from "../uiComponents.ts";
 import type { UiComponent } from "../uiComponents.ts";
 
 /** The model that draws the pieces: it draws a thing alone on a plain ground as asked, and its pictures may be used commercially (MIT). */
@@ -18,6 +19,8 @@ type GroundColour = (typeof GROUNDS)[number];
 const TELLS_APART = 40;
 /** The part of the picture that surely is the piece: this share of each side, round its middle. */
 const SURE_SHARE = 0.25;
+/** What is laid round things is looked for on the way from the picture's side to its empty middle, in strips this wide, as a share of the picture. */
+const STRIP_SHARE = 1 / 32;
 
 /** The picture AI draws holds about this many pixels, its longer side at most `LONGEST`, each side a multiple of `SIDE_STEP`. */
 const PIXELS = 1_000_000;
@@ -53,8 +56,8 @@ function sentence(words: string): string {
 /** What AI is told to leave out: hands too, but where the piece is one. */
 const negativePrompt = ({ shape }: UiComponent): string => NEVER.filter((thing) => thing !== "hands" || shape !== "hand").join(", ");
 
-/** What a piece is drawn as: those told apart by their dye alone are one drawing, dyed afterwards. */
-const drawnAs = ({ id, madeOf, dye }: UiComponent): string => (dye === null ? id : madeOf);
+/** What a piece is drawn as: those told apart by their dye alone are one drawing, dyed afterwards; what points at things is told apart by its shape. */
+const drawnAs = ({ id, madeOf, dye }: UiComponent): string => (dye === null || madeOf === "pointer" ? id : madeOf);
 
 /** A seed of the warband's own for each piece and try: the same words, piece and try draw the same picture again. */
 export function drawSeed(work: PieceWork): number {
@@ -82,7 +85,7 @@ export function drawStep(ai: AiJobs, files: PictureFiles, jobKey: (input: unknow
         let best: { readonly picture: Picture; readonly apart: number } | null = null;
         for (const ground of GROUNDS) {
           const picture = await drawnOn(ground, work, folder, say);
-          const apart = standsOut(picture, groundOf(picture).colour, middleOf(picture));
+          const apart = standingOut(picture, work.component);
           if (!best || apart > best.apart) best = { picture, apart };
           if (apart >= TELLS_APART) break;
           say(`The piece can hardly be told from the ${ground} ground.`);
@@ -102,6 +105,16 @@ export function drawStep(ai: AiJobs, files: PictureFiles, jobKey: (input: unknow
     if (!file) throw new Error("AI drew no picture");
     return files.read(file);
   }
+}
+
+/** How far the piece stands out from its ground, where it surely is. */
+function standingOut(picture: Picture, component: UiComponent): number {
+  const { colour } = groundOf(picture);
+  const middle = middleOf(picture);
+  if (!isLaidRound(component)) return standsOut(picture, colour, middle);
+  const width = Math.max(1, Math.round(picture.width * STRIP_SHARE));
+  const strips = Array.from({ length: Math.floor(picture.width / 2 / width) }, (_, index) => ({ ...middle, x: index * width, width }));
+  return Math.max(...strips.map((strip) => standsOut(picture, colour, strip)));
 }
 
 function middleOf({ width, height }: Picture): Box {

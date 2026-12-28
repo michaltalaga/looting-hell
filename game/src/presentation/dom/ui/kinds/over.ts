@@ -9,14 +9,18 @@ export const drawOver: Drawer<"over"> = (piece, { holding }) => {
   const [marked, contents] = [new Marked(element), holding(element)];
   const close = () => shown.close();
   element.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") close();
+    if (event.key !== "Escape") return;
+    // One press closes one thing: nothing under it hears it.
+    event.stopPropagation();
+    close();
   });
   element.addEventListener("pointerdown", (event) => {
     if (event.target === element) close();
   });
   const show = (now: typeof piece) => {
     shown = now;
-    marked.say(now, { role: "dialog", "aria-modal": "true" });
+    // A click on its bare paper leaves the keys with it, not with whatever lies under it.
+    marked.say(now, { role: "dialog", "aria-modal": "true", tabindex: "-1" });
     contents.show(now.within);
   };
   show(piece);

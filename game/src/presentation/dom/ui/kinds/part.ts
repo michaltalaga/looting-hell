@@ -75,9 +75,9 @@ const taken = new WeakSet<Event>();
 /** Those that wear a sheet of the warband's kit wherever they stand, which is drawn in the game's own pixels where that is pixel art. */
 const SHEETS: ReadonlySet<PartIs> = new Set(["scrap", "scrap-item", "ground"]);
 
-export const drawPart: Drawer<"part"> = (piece, { holding }) => {
+export const drawPart: Drawer<"part"> = (piece, { holding, draw }) => {
   const element = el(TAGS[piece.is]);
-  const [marked, contents, placed, grounded, anyInput] = [new Marked(element), holding(element), new Placed(element), new Grounded(element), new AnyInput(element)];
+  const [marked, contents, placed, grounded, anyInput] = [new Marked(element), holding(element), new Placed(element, draw), new Grounded(element), new AnyInput(element)];
   let shown = piece;
   const show = (now: PieceOf<"part">) => {
     shown = now;

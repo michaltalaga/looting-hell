@@ -5,15 +5,17 @@ import { client, guards, prize, tale } from "../../board/missionLines";
 import { dangerMarks } from "../../map/dangerMarks";
 import type { RelicSlot } from "../../map/hellMapView";
 import type { Child, Piece, PieceOf } from "../../ui/piece";
+import { tipSheet } from "../../ui/parts/tipSheet";
 import { actionButton, box, heading, line, paragraph } from "../../ui/pieces";
 import { coveringFor } from "../coverings";
 import { el } from "../elements";
 import { elementOf } from "../ui/pageSurface";
+import { placeMark } from "./placeMark";
 
 /** Something on a map to be looked at. */
 export interface Sight {
   readonly id: string;
-  /** What is clicked to look at it: its name on the map, or the roll that hides it. */
+  /** What is clicked to look at it: its name on the map, its mark there, or the roll that hides it. */
   readonly button: HTMLButtonElement;
   /** What lights it up on the picture, and is clicked just as well; null for what has its button alone. */
   readonly covering: HTMLElement | null;
@@ -62,13 +64,13 @@ const wayLines = ({ barrier, key, why, where }: WayDownModel, relicSlot: RelicSl
 const keyWords = (key: KeyModel): PieceOf<"part"> => line({ name: "hell-map-key-words" }, line({ name: "hell-map-key-state" }, needed(key)), key.name);
 const needed = ({ isKept }: KeyModel): string => (isKept ? "You have the" : "Needs the");
 
-/** A district, by its name and how dangerous it is there now. */
+/** A district, by a mark on the map as towns have; whoever points at it, or at the thing itself, sees its name there and how dangerous it is now. */
 export function districtSight({ districtId, name, about, raid, danger }: DistrictModel, sheets: Sheets, emit: Emit, look: (id: string) => void): Sight {
   const button = el(
     "button",
-    { className: "hell-map-district", attrs: { type: "button", "data-district": districtId, "data-focus": `district ${districtId}` }, onClick: () => look(districtId) },
-    el("span", { className: "hell-map-name" }, name),
-    elementOf(dangerMarks(danger)),
+    { className: "hell-map-place-mark", attrs: { type: "button", "data-district": districtId, "data-focus": `district ${districtId}`, "aria-label": `${name}. ${danger.label}` }, onClick: () => look(districtId) },
+    ...placeMark(),
+    elementOf(tipSheet({ name: "hell-map-tip" }, name, dangerMarks(danger))),
   );
   const { action } = raid;
   return {

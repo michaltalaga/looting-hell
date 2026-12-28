@@ -96,12 +96,13 @@ export class TacticsScreen implements TacticalView {
       goTo: (fighterId) => this.goTo(fighterId),
       pointAt: (fighterId) => this.orders.pointAtPortrait(fighterId),
       portraitOf: (fighterId) => this.portraitOf(fighterId),
+      weaponIconOf: (weaponId) => this.look.weaponIconOf?.(weaponId) ?? null,
       isEndTold: () => interludes.isEnding,
       leave: (intent) => interludes.leave(() => emit(intent)),
       changed,
     });
     const { details } = this.panels;
-    this.orders = new BoardOrders({ viewport, battle: () => this.scene?.battle.picture ?? null, interludes, floors, tell: (why) => this.panels.tell(why), closeDetails: () => details.close(), emit });
+    this.orders = new BoardOrders({ viewport, battle: () => this.scene?.battle.picture ?? null, interludes, floors, closeDetails: () => details.close(), emit });
     viewport.attach(this.orders);
     this.showAll();
   }
@@ -255,7 +256,8 @@ export class TacticsScreen implements TacticalView {
     const pointed = battle.pointAt(this.orders.considered);
     const { highlights, fighter } = pointed;
     viewport.mark("on-thing", pointed.isThing);
-    viewport.mark("walks-there", highlights.pointed?.does === "walk");
+    // What a click there does, which the mouse's cursor tells.
+    for (const does of ["walk", "strike", "shoot"] as const) viewport.mark(`would-${does}`, highlights.pointed?.does === does);
     viewport.lightUp(fighter?.id ?? null, fighter ? SIDE_LIGHTS[fighter.side] : "");
     viewport.stage.drawCells(space, highlights);
     const tags = battleTags(picture, pointed, inView);
@@ -306,7 +308,6 @@ export class TacticsScreen implements TacticalView {
   }
 
   private readonly emit = (intent: TacticalIntent): void => {
-    this.panels.tell(null);
     this.scene?.battle.handle(intent);
     if (intent.type === "chooseFighter") this.floors.followAnew();
   };

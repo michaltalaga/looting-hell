@@ -15,6 +15,8 @@ export interface PortraitsHost {
   readonly goTo: (fighterId: string) => void;
   /** The address of a fighter's portrait as the battle is drawn now, or null where there is none. */
   readonly portraitOf: (fighterId: string) => string | null;
+  /** The address of a weapon's icon, or null for one with none. */
+  readonly weaponIconOf: (weaponId: string) => string | null;
   /** Everything about a fighter, to be opened from the list. */
   readonly details: Pick<FighterDetails, "button" | "openOn" | "turnTo">;
   /** Has the list shown again. */
@@ -32,9 +34,12 @@ export interface PortraitsModel {
 /** Whose portraits a list shows: the player's own band's, which are picked by a click, or the enemies' in sight, where a click goes to them. */
 export type PortraitsOf = "band" | "enemies";
 
+/** How many weapons a portrait shows: one in each of its bottom corners, that of the right hand at the left, as whoever looks at the fighter sees it. */
+const CORNERS = 2;
+
 /**
  * Fighters as small portraits. The player's own are all there, always in the same places: a click picks one, with Shift
- * beside those picked already, a double click goes to them on the board, and a right click opens their details. The line under them says who the one pointed
+ * beside those picked already, or lets one of these go, a double click goes to them on the board, and a right click opens their details. The line under them says who the one pointed
  * at is, or else the one picked, and what they are doing; with several picked, how to pick only some of them on the board.
  * Of the enemies only those in sight are there, and a click goes to them; the line over them says how many they are, or
  * who the one pointed at is.
@@ -59,16 +64,17 @@ export class FighterPortraits {
     return leavingKeys(section({ name: `side-panel ${this.of}`, label: label ?? "Your fighters" }, ...(isBand ? [portraits, box({ name: "portraits-told" }, caption, this.host.details.button), foot] : [caption, portraits])));
   }
 
-  /** One fighter's place in the list: their portrait, or how their name begins where they have none. */
+  /** One fighter's place in the list: their portrait, or how their name begins where they have none, with what they fight with in its bottom corners. */
   private portrait({ id, name, kind, weapons, wounds, woundsLeft, standing, status, chosen, intent }: TacticalFighterCard): PieceOf<"button"> {
     const from = this.host.portraitOf(id);
+    const icons = weapons.flatMap((weapon) => this.host.weaponIconOf(weapon.id) ?? []).slice(0, CORNERS);
     const isBand = this.of === "band";
     return pressable(
       {
         name: `tactics-chip standing-${standing}${chosen ? " chosen" : ""}`,
         key: `portrait of ${id}`,
         marks: { fighter: id },
-        tip: weapons.length > 0 ? `${kind}: ${weapons.join(", ")}` : kind,
+        tip: weapons.length > 0 ? `${kind}: ${weapons.map((weapon) => weapon.name).join(", ")}` : kind,
         isOn: isBand ? chosen : undefined,
         isSpent: isBand && intent === null,
         press: (held) => this.choose(id, intent, held),
@@ -76,7 +82,7 @@ export class FighterPortraits {
         pressOther: () => this.host.details.openOn(id),
         point: (isPointedAt) => this.pointAt(isPointedAt ? id : null),
       },
-      line({ name: "portrait", unread: true }, from ? image(from) : name.slice(0, 1)),
+      line({ name: "portrait", unread: true }, from ? image(from) : name.slice(0, 1), ...icons.map((icon) => line({ name: "weapon-icon" }, image(icon)))),
       line({ name: "chip-name unseen" }, name),
       woundMeter(woundsLeft, wounds, "chip-wounds"),
       line({ name: "chip-doing unseen" }, status),

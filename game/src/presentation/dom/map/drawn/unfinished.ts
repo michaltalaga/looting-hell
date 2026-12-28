@@ -1,31 +1,35 @@
 import type { Picture, Rgb } from "../../../picture";
 import type { Spot } from "../../../space/spot";
+import type { Hand } from "./hands";
+import { BRUSH, PEN } from "./hands";
 import { inkOf, meanRound } from "./ink";
-import type { TimedSpot } from "./penTimes";
-import { penAt, timed, whenInked } from "./penTimes";
-import { penWay } from "./penWay";
-import { whenWashed } from "./washes";
+import { whenPainted } from "./painted";
+import { wayOver } from "./wayOver";
+import type { TimedSpot } from "./wayTimes";
+import { spotAt, timed, whenReached } from "./wayTimes";
+import type { Work } from "./work";
 
 /** The ink before the colours are laid over it. */
 const INK: Rgb = [38, 24, 15];
-/** Seconds that a line takes to be there where the pen passes, and colours to soak in. */
-const SOAKS = { ink: 0.05, wash: 0.55 } as const;
-
+/** Seconds that a line takes to be there where the pen passes; that paint takes to lie where the brush does; and that it takes to dry, until which all it shows is one wet colour run into the next. */
+const TAKES = { ink: 0.05, paint: 0.14, drying: 1.1 } as const;
+/** So far do wet colours run into each other, in points. */
+const RUNS = 9;
 /** What differs less than this between two pictures, of 255, in the mean of what lies up to so many points round, is only how each was packed; from the second on it is something new. */
 const DIFFERS = { from: 6, new: 12, round: 3 } as const;
 
-/** A part of a painted picture as it is being drawn on one that was there before: over the finished one it lays the one before, and on that the lines drawn so far, wherever the colours haven't got yet. */
+/** A part of a painted picture as it is being made on one that was there before: first a pen draws all its lines, then a brush lays the colours on. What is seen of that lies over the finished picture, and has gone once the paint is dry. */
 export class Unfinished {
-  /** Seconds until it is all there, and until the pen has nothing left to draw. */
-  readonly takes: number;
-  readonly penTakes: number;
+  /** What the pen does, and what the brush does after it, each in seconds of its own. */
+  readonly pen: Work;
+  readonly brush: Work;
   private readonly before: Picture;
-  /** How much of each point is still to be drawn, from 0 to 1, and its lines. */
+  /** How much of each point is still to be made, from 0 to 1, its lines, and its colours while they are wet. */
   private readonly isNew: Float32Array;
   private readonly ink: Float32Array;
-  private readonly way: readonly TimedSpot[];
+  private readonly wet: readonly Float32Array[];
   private readonly inked: Float32Array;
-  private readonly washed: Float32Array;
+  private readonly painted: Float32Array;
   private readonly made: Picture;
 
   /** `before`: the same part as it was, bare parchment where this is to be drawn. */
@@ -34,44 +38,53 @@ export class Unfinished {
     this.before = before;
     this.isNew = whatIsNew(finished, before);
     this.ink = inkOf(finished).map((ink, at) => ink * (this.isNew[at] as number));
-    this.way = timed(penWay(this.ink, width, height));
-    this.penTakes = this.way.at(-1)?.at ?? 0;
-    this.inked = whenInked(this.way, width, height);
-    this.washed = whenWashed(this.inked, width, height);
-    this.takes = this.washed.reduce((last, at) => Math.max(last, at), 0) + SOAKS.wash;
+    this.wet = [0, 1, 2].map((colour) => meanRound(this.isNew.map((_, at) => finished.pixels[at * 4 + colour] as number), width, height, RUNS));
+    const work = (toDo: Float32Array, hand: Hand) => {
+      const way = timed(wayOver(toDo, width, height, hand), hand);
+      return { way, reached: whenReached(way, width, height, hand.tip) };
+    };
+    const [pen, brush] = [work(this.ink, PEN), work(this.isNew, BRUSH)];
+    [this.pen, this.brush] = [along(pen.way), along(brush.way)];
+    this.inked = pen.reached;
+    this.painted = whenPainted(brush.reached, width, height);
     this.made = { width, height, pixels: new Uint8ClampedArray(width * height * 4) };
   }
 
-  /** What lies over the finished picture after so many seconds. The same picture is filled anew each time. */
-  at(seconds: number): Picture {
-    const { before: { pixels: before }, isNew, ink, inked, washed, made } = this;
+  /** What lies over the finished picture once the pen has been at work for so many seconds and the brush for so many, less than none before it is. The same picture is filled anew each time. */
+  at(pen: number, brush: number): Picture {
+    const { before: { pixels: before }, isNew, ink, wet, inked, painted, made } = this;
     const { pixels } = made;
     for (let at = 0, point = 0; at < ink.length; at += 1, point += 4) {
-      const left = (isNew[at] as number) * (1 - share((seconds - (washed[at] as number)) / SOAKS.wash));
+      const since = brush - (painted[at] as number);
+      const left = (isNew[at] as number) * (1 - share((since - TAKES.paint) / TAKES.drying));
       pixels[point + 3] = (before[point + 3] as number) * left;
       if (left === 0) continue;
-      const drawn = (ink[at] as number) * share((seconds - (inked[at] as number)) / SOAKS.ink);
+      const laid = share(since / TAKES.paint);
+      const drawn = (ink[at] as number) * share((pen - (inked[at] as number)) / TAKES.ink);
       for (let colour = 0; colour < 3; colour += 1) {
         const was = before[point + colour] as number;
-        pixels[point + colour] = was + ((INK[colour] as number) - was) * drawn;
+        const under = was + (((wet[colour] as Float32Array)[at] as number) - was) * laid;
+        pixels[point + colour] = under + ((INK[colour] as number) - under) * drawn;
       }
     }
     return made;
   }
 
-  /** When the colours have got to a spot. */
-  washedAt({ x, y }: Spot): number {
+  /** How long the brush has been at work when a spot is painted and dry. */
+  dryAt({ x, y }: Spot): number {
     const { width, height } = this.made;
     const [column, row] = [Math.min(width - 1, Math.max(0, Math.round(x))), Math.min(height - 1, Math.max(0, Math.round(y)))];
-    return (this.washed[row * width + column] ?? 0) + SOAKS.wash;
+    return (this.painted[row * width + column] ?? 0) + TAKES.paint + TAKES.drying;
   }
 
-  /** Where the pen is then, on the picture; null once there is nothing left for it to draw. */
-  penAt(seconds: number): (Spot & { readonly lifted: boolean }) | null {
-    return penAt(this.way, seconds);
+  /** How long the brush has been at work when all is dry. */
+  get isDryAt(): number {
+    return this.brush.takes + TAKES.paint + TAKES.drying;
   }
 }
 
+/** The work of a tool that goes this way. */
+const along = (way: readonly TimedSpot[]): Work => ({ takes: way.at(-1)?.at ?? 0, spotAt: (seconds) => spotAt(way, seconds) });
 const share = (part: number): number => (part <= 0 ? 0 : part >= 1 ? 1 : part);
 
 /** How much of each point of a picture is new beside the one before, from 0 to 1. */

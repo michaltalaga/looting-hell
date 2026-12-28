@@ -18,6 +18,8 @@ export interface WholeModel {
   readonly body: string;
   readonly meshes: readonly string[];
   readonly held?: readonly Held[];
+  /** The models of what it bites with, for pictures of its weapons: no hand holds them. */
+  readonly ownWeapons?: readonly string[];
 }
 
 /** The models of these for one way of drawing them, by the kind of fighter each is. */
@@ -29,7 +31,7 @@ const creaturesMadeFor = (look: "smooth" | "pixel"): WholeModels => {
   const creature = (id: string, weapon?: string) => model(`${folder}/${id}`, [WHOLE_FIGURE], weapon ? [heldIn(SOCKETS.rightHand, `${FOLDER}/${folder}/held/${weapon}.glb`, 0)] : []);
   return {
     flayer: creature("flayer", "flaying-blade"),
-    hellhound: creature("hellhound"),
+    hellhound: biting(creature("hellhound"), "jaws"),
   };
 };
 /** The figures made for ordinary 3D from the start, drawn in every look; what each holds is part of its model. */
@@ -42,20 +44,25 @@ export const WHOLE_FOR_PIXELS: WholeModels = {
   ...IN_EVERY_LOOK,
   ...creaturesMadeFor("pixel"),
   "three-armed-man": model("three-armed-man", ["Human_Body", "Sword", "Dagger", "Shield"]),
-  worm: model("worm", ["Worm_Body", "Mound"]),
-  dog: model("dog", ["Dog_Body"]),
+  worm: biting(model("worm", ["Worm_Body", "Mound"]), "maw"),
+  dog: biting(model("dog", ["Dog_Body"]), "jaws"),
 };
 /** The same ones sculpted in code for ordinary 3D (`pipeline/trial/sculpt/`), with the game's own weapons in their hands. */
 export const WHOLE_FOR_3D: WholeModels = {
   ...IN_EVERY_LOOK,
   ...creaturesMadeFor("smooth"),
   "three-armed-man": model("sculpted/three-armed-man", ["Human_Body", "Shield"], [heldIn(SOCKETS.rightHand, SWORD, -14), heldIn("socket_hand_r2", KNIFE, 76)]),
-  worm: model("sculpted/worm", ["Worm_Body", "Mound"]),
-  dog: model("sculpted/dog", ["Dog_Body"]),
+  worm: biting(model("sculpted/worm", ["Worm_Body", "Mound"]), "maw"),
+  dog: biting(model("sculpted/dog", ["Dog_Body"]), "jaws"),
 };
 
 function model(file: string, meshes: readonly string[], held: readonly Held[] = []): WholeModel {
   return { body: `${FOLDER}/${file}.glb`, meshes, held };
+}
+
+/** Whoever fights with its mouth, which is sculpted once more by itself, for pixel art alone, as only its icon shows it. */
+function biting(creature: WholeModel, mouth: "jaws" | "maw"): WholeModel {
+  return { ...creature, ownWeapons: [`${FOLDER}/creatures/pixel/held/${mouth}.glb`] };
 }
 
 /** A weapon in a hand, its edge turned this many degrees round its own length. */

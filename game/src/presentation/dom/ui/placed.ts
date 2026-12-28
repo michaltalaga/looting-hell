@@ -1,14 +1,18 @@
 import type { Box } from "../../space/spot";
+import type { Piece } from "../../ui/piece";
 import type { Place, Seen } from "../../ui/place";
+import type { DrawnWith } from "./drawn";
 
 /** Tells a part's place of the element that the part is drawn as. */
 export class Placed implements Seen {
   private readonly element: Element;
+  private readonly draw: DrawnWith["draw"];
   private sizes: ResizeObserver | null = null;
   private place: Place | undefined;
 
-  constructor(element: Element) {
+  constructor(element: Element, draw: DrawnWith["draw"]) {
     this.element = element;
+    this.draw = draw;
   }
 
   show(place: Place | undefined): void {
@@ -34,5 +38,20 @@ export class Placed implements Seen {
 
   hasKeys(): boolean {
     return this.element.contains(this.element.ownerDocument.activeElement);
+  }
+
+  layUnseen(piece: Piece): () => void {
+    const { left, top, width, height } = this.element.getBoundingClientRect();
+    const drawn = this.draw(piece);
+    for (const node of drawn.nodes) {
+      if (!(node instanceof HTMLElement)) continue;
+      node.setAttribute("aria-hidden", "true");
+      Object.assign(node.style, { position: "fixed", left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`, visibility: "hidden", pointerEvents: "none" });
+    }
+    this.element.after(...(drawn.nodes as readonly ChildNode[]));
+    return () => {
+      drawn.leave();
+      for (const node of drawn.nodes) (node as ChildNode).remove();
+    };
   }
 }

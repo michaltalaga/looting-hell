@@ -213,10 +213,14 @@ export interface PictureSize {
 export interface PictureRoom {
   /** Whether whoever asked for the picture still has a place for it. */
   isWanted(): boolean;
-  /** How large that place is, once the screen has laid it out. */
-  laidOut(): Promise<PictureSize>;
+  /** How large that place is now; null while it isn't seen. */
+  sizeNow(): PictureSize | null;
+  /** The same, once the screen has laid it out and what is round it has settled; at once if there is a picture of that size already, which `isThere` says. */
+  laidOut(isThere?: (size: PictureSize) => boolean): Promise<PictureSize>;
   /** How many dots of the screen there are now to one of those pixels: a sharper one, such as a second one the window is moved to, has more in a place of the same size. */
   sharpness(): number;
+  /** Whether nobody looks at that place yet, so that others may go first. */
+  readonly isAhead?: boolean;
 }
 
 /** What a moving picture is drawn on, by whatever draws in 3D: which kind it is, only what shows the pieces and what draws on it know. */

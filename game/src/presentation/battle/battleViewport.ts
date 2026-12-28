@@ -9,6 +9,7 @@ import type { Child, Piece } from "../ui/piece";
 import { box, line, live, strong } from "../ui/pieces";
 import type { Place } from "../ui/place";
 import type { View, ViewMaker } from "../ui/view";
+import { inSteps } from "../ui/wheelSteps";
 import { BoardHand } from "./boardHand";
 import type { PlacedSign } from "./boardSigns";
 import { BoardSigns } from "./boardSigns";
@@ -33,12 +34,12 @@ const ZOOM_SPEED = 1.2;
 export interface BoardInput extends Partial<BoxInput> {
   /** A press that didn't drag, at these pixels of the picture, with Shift held or not. */
   click(x: number, y: number, add: boolean): void;
+  /** A press of the right button that didn't drag, anywhere on the board. */
+  letGo?(): void;
   /** A key the camera doesn't use was pressed on the board, or any with Ctrl; true when it was used, so that nothing else is done with it. */
   key(press: KeyPress): boolean;
-  /** The wheel was turned a step up, or down, with no key held; without this, it goes nearer as it does with Ctrl held. */
+  /** The wheel asks for a step up, or down, with Ctrl held; without this, it goes nearer as it does with no key held. */
   climb?(way: 1 | -1): void;
-  /** The player goes nearer or further, by the wheel or with two fingers. */
-  nears?(): void;
   /** Keys that do something for as long as they are down, which the screen asks about (see `isHeld`). */
   readonly holdable: readonly string[];
 }
@@ -95,10 +96,10 @@ export class BattleViewport<Stage extends BoardStage> {
   private input: BoardInput | null = null;
 
   constructor({ seenIn, drawOn }: BoardDrawnWith, makeStage: StageFactory<Stage>, { tip, keysOnlyThere = false }: ViewportAbout = {}) {
-    const view = this.view = seenIn({ name: "battle-view", marks: { testid: "battlefield" }, tip, takesKeys: true, press: ({ x, y }, { shift }) => this.input?.click(x, y, shift) });
+    const view = this.view = seenIn({ name: "battle-view", marks: { testid: "battlefield" }, tip, takesKeys: true, press: ({ x, y }, { shift }) => this.input?.click(x, y, shift), pressOther: () => this.input?.letGo?.() });
     this.drawing = drawOn(view.canvas);
     this.shown = makeStage(this.drawing);
-    this.hand = new BoardHand(view, () => this.shown, () => this.input?.nears?.());
+    this.hand = new BoardHand(view, () => this.shown);
     this.lit = new LitFighter(view.layer);
     const boxing = new PickBox(view, () => this.input);
     this.marks = new LaidTags(view.layer);
@@ -106,7 +107,7 @@ export class BattleViewport<Stage extends BoardStage> {
     this.signs = new BoardSigns(view.layer);
     this.stopListening = [
       view.listen(() => this.drawing.resize()),
-      view.steer(this.hand, { boxing, climbing: { begins: () => this.input?.climb !== undefined, climb: (way) => this.input?.climb?.(way) } }),
+      view.steer(this.hand, { boxing, rising: { begins: () => this.input?.climb !== undefined, rise: inSteps((way) => this.input?.climb?.(way)) } }),
       view.hearKeys(this.keys, { holdable: () => this.input?.holdable ?? [], pressed: (press) => this.input?.key(press) ?? false, onlyThere: keysOnlyThere }),
     ];
   }

@@ -147,9 +147,14 @@ describe("what opens on a page", () => {
     surface.show(under, over({ name: "sheet", label: "The sheet", first: "close", close }, button("other", { key: "close", press: nothing }, "Close")));
     expect(find(".under").hasAttribute("inert")).toBe(true);
     expect(document.activeElement?.textContent).toBe("Close");
+    const heard = vi.fn();
+    page.addEventListener("keydown", heard);
     escape(find(".sheet button"));
     find(".sheet").dispatchEvent(new Event("pointerdown", { bubbles: true }));
     expect(close).toHaveBeenCalledTimes(2);
+    expect(heard, "what lies under it hears nothing of the key that closed it").not.toHaveBeenCalled();
+    find(".sheet button").dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }));
+    expect(heard).toHaveBeenCalledOnce();
     surface.show(under);
     expect(find(".under").hasAttribute("inert")).toBe(false);
     expect(document.activeElement?.textContent).toBe("Open");

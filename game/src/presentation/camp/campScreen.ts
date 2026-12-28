@@ -10,15 +10,16 @@ import { actionButton, box, icon, live, paragraph, section } from "../ui/pieces"
 import { Place } from "../ui/place";
 import type { Keyboard } from "../ui/surface";
 import { BoardReading } from "./boardReading";
-import { campCard } from "./campCards";
+import { campCard, picturedCards } from "./campCards";
 import "./camp.css";
 import type { CampListener } from "./campMoments";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneFighter } from "./campScene";
 import type { CampStyles, StandIns } from "./campStyles";
 import { cardSlot } from "./cardSlot";
 import { Hiring } from "./hiring";
-import { MapOver } from "./mapOver";
 import { pictureOfRelic } from "./pictured";
+import { CardsAhead } from "./pictures/cardsAhead";
+import type { Leisure } from "./pictures/leisure";
 import { PromptFold } from "./promptFold";
 import type { Room } from "./road/missionBoard";
 import type { SeenBandMemory } from "./road/seenBand";
@@ -37,6 +38,8 @@ export interface CampScreenParts {
   readonly standIns: StandIns;
   /** Rolls what is only for show, such as what a smith is making. */
   readonly dice: RandomSource;
+  /** Tells when nobody would notice that the pictures of its cards are had ready. */
+  readonly leisure: Leisure;
   /** Keeps how the player saw the band last, also for when the page is loaded anew; without it, that is kept for as long as this page is open. */
   readonly seen?: SeenBandMemory;
   /** What the camp opens with a card of. */
@@ -69,7 +72,7 @@ export class CampScreen {
   private readonly typeEditor: FighterTypeEditor | undefined;
   private readonly missions: MissionBoardView;
   private readonly reading: BoardReading;
-  private readonly map: MapOver;
+  private readonly map: HellMapView;
   private readonly keyboard: Keyboard;
   private readonly place = new Place();
   private readonly cardPlace = new Place();
@@ -80,6 +83,8 @@ export class CampScreen {
   private card: PieceOf<"part"> | null = null;
   /** This warband's camp, once made. */
   private scene: CampScene | null = null;
+  /** Whether all of it is there to be looked at. */
+  private isOpen = false;
   /** Stands for the scene being made now, so that one no longer wanted by the time it has loaded is dropped. */
   private making: object | null = null;
   /** Whether the stand-in is shown, as this browser draws no 3D. */
@@ -94,6 +99,7 @@ export class CampScreen {
     this.draw();
     this.keyboard.focusOn(focus);
   });
+  private readonly ahead: CardsAhead;
 
   constructor(parts: CampScreenParts, { missions, map }: WaysOnViews, keyboard: Keyboard) {
     this.parts = parts;
@@ -102,8 +108,9 @@ export class CampScreen {
     this.missions = missions;
     this.whereabouts = new Whereabouts(parts.seen && { seen: parts.seen }, parts.dice.next());
     this.selected = parts.opensOn ?? null;
+    this.ahead = new CardsAhead(this.place, parts.leisure, this.changes.tell);
     this.reading = new BoardReading(missions, { screen: this.place, standing: () => this.scene?.board, changed: this.changes.tell, turnedAway: () => this.hearPicked() });
-    this.map = new MapOver(map);
+    this.map = map;
   }
 
   show(model: CampScreenModel, emit: Emit): void {
@@ -113,6 +120,7 @@ export class CampScreen {
     this.map.close();
     this.ensureScene(model);
     this.draw();
+    this.haveCardsReady();
   }
 
   /** The missions, read at the board that stands in the camp: from the camp the player walks up to it. */
@@ -135,6 +143,7 @@ export class CampScreen {
     this.model = camp;
     this.emit = emit;
     this.selected = null;
+    this.ahead.stop();
     lay();
     this.ensureScene(camp);
     this.draw();
@@ -142,6 +151,7 @@ export class CampScreen {
 
   /** Puts the camp away while the player is on another screen, to be found as it was. */
   rest(): void {
+    this.ahead.stop();
     this.scene?.setShown(false);
   }
 
@@ -162,6 +172,8 @@ export class CampScreen {
   }
 
   private dropScene(): void {
+    this.ahead.stop();
+    this.isOpen = false;
     this.reading.loseBoard();
     this.scene?.dispose();
     this.scene = null;
@@ -196,6 +208,9 @@ export class CampScreen {
     const hear: CampListener = (moment) => {
       this.parts.hear?.(moment);
       hint?.hear(moment);
+      if (moment.type !== "opened") return;
+      this.isOpen = true;
+      if (!this.reading.isOpen && !this.map.isOpen) this.haveCardsReady();
     };
     const making = {};
     this.making = making;
@@ -221,6 +236,13 @@ export class CampScreen {
     if (!view || !card) return { left: 0, top: 0, wide, high };
     const [beside, over] = [card.left - view.left, card.top - view.top];
     return beside * high > wide * over ? { left: 0, top: over, wide: beside, high: high - over } : { left: 0, top: 0, wide, high: over };
+  }
+
+  /** Has the pictures ready of whatever card the player may open next, while they look about the camp. */
+  private haveCardsReady(): void {
+    if (!this.model || !this.isOpen) return;
+    const setting = this.parts.styles.settingFor(this.model.warbandType);
+    this.ahead.haveReady(setting, picturedCards(this.model, setting.look, { smallTalk: this.smallTalk, hiring: this.hiring }));
   }
 
   /** The board of missions and the gate of hell lead on, anything else shows its card, and a click beside them all closes the one open. */
@@ -266,7 +288,7 @@ export class CampScreen {
   private now(): PieceOf<"part"> {
     const { reading, map, model } = this;
     const screen = section(
-      { name: `screen camp${reading.isOpen ? " reading" : ""}${map.isOpen ? " mapped" : ""}`, label: model?.homeName, marks: { testid: "camp-screen" } },
+      { name: `screen camp${reading.isOpen ? " reading" : ""}${map.isOpen ? " mapped" : ""}`, label: model?.homeName, marks: { testid: "camp-screen", ...(this.ahead.areReady && { cards: "ready" }) } },
       box({ name: "camp-stage" }, this.scene?.piece ?? paragraph({ name: "camp-loading muted" }, "Setting up camp…")),
       box({ name: "camp-hud" }, model && this.leading(model), this.card && cardSlot(this.card, () => this.select(null), this.cardPlace)),
       ...reading.pieces,

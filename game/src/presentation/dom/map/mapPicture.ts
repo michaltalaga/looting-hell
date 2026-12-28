@@ -7,8 +7,8 @@ export type NamePlace = Spot & { readonly wide: number };
 export interface DistrictPlace {
   /** Round it, from one spot to the next: it is what the player points at. */
   readonly outline: readonly Spot[];
-  /** The middle of the foot of its name. */
-  readonly name: NamePlace;
+  /** The middle of its mark. */
+  readonly mark: Spot;
 }
 
 /** Where a level is on a map's picture. */

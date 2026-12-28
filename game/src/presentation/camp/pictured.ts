@@ -9,14 +9,16 @@ interface Shown {
   readonly standIn?: Child;
 }
 
+/** Each is of the look, not of the pictures: those are others at each drawing (`CampStyles.settingFor`), though they show the same. */
+
 /** Somebody of the camp head to toe, down on a knee if they are wounded; with `turns`, the player may turn them round. */
-export const pictureOfPerson = ({ look, pictures }: CampSetting, who: Likeness, wounded: boolean, { turns = false, ...shown }: Shown & { readonly turns?: boolean }): PieceOf<"picture"> => picture({ ...shown, of: [pictures, wounded, ...likenessOf(who)], take: (room) => pictures.fighter(look, who, wounded, room), ...(turns ? { stand: () => pictures.turntable(look, who, wounded) } : {}) });
+export const pictureOfPerson = ({ look, pictures }: CampSetting, who: Likeness, wounded: boolean, { turns = false, ...shown }: Shown & { readonly turns?: boolean }): PieceOf<"picture"> => picture({ ...shown, of: [look, wounded, ...likenessOf(who)], take: (room) => pictures.fighter(look, who, wounded, room), ...(turns ? { stand: () => pictures.turntable(look, who, wounded) } : {}) });
 
 /** A weapon alone. */
-export const pictureOfWeapon = ({ look, pictures }: CampSetting, equipmentId: string, shown: Shown): PieceOf<"picture"> => picture({ ...shown, of: [pictures, equipmentId], take: (room) => pictures.weapon(look, equipmentId, room) });
+export const pictureOfWeapon = ({ look, pictures }: CampSetting, equipmentId: string, shown: Shown): PieceOf<"picture"> => picture({ ...shown, of: [look, equipmentId], take: (room) => pictures.weapon(look, equipmentId, room) });
 
 /** A relic alone. */
-export const pictureOfRelic = ({ look, pictures }: CampSetting, lootId: string, shown: Shown): PieceOf<"picture"> => picture({ ...shown, of: [pictures, lootId], take: (room) => pictures.relic(look, lootId, room) });
+export const pictureOfRelic = ({ look, pictures }: CampSetting, lootId: string, shown: Shown): PieceOf<"picture"> => picture({ ...shown, of: [look, lootId], take: (room) => pictures.relic(look, lootId, room) });
 
 /** What there is to see of somebody. */
 const likenessOf = (who: Likeness): readonly string[] => ("villagerId" in who ? [who.villagerId] : [who.recruitId, ...(who.lastingInjuries ?? [])]);

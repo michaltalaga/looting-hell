@@ -7,7 +7,7 @@ import { drawing } from "../../ui/pieces";
 import type { Dragged, MoreUses } from "../../ui/steering";
 import type { KeysHeard, View, ViewAbout, ViewMaker } from "../../ui/view";
 import { hearHeldKeys, hearPressedKeys } from "../cameraKeys";
-import { listenForClicks, restingMouse } from "../clicks";
+import { listenForClicks, restingMouse, RIGHT_BUTTON } from "../clicks";
 import { listenForDrags } from "../dragging";
 import { el } from "../el";
 import { OnPage } from "./kinds/drawing";
@@ -28,11 +28,12 @@ class PageView implements View {
   private readonly measured = new ResizeObserver(this.sizes.tell);
   private readonly mouse = restingMouse(this.canvas);
 
-  constructor({ press, takesKeys, ...about }: ViewAbout) {
+  constructor({ press, pressOther, takesKeys, ...about }: ViewAbout) {
     new Marked(this.element).say(about, { tabindex: takesKeys ? "0" : undefined });
     this.piece = drawing(new OnPage(this.element));
     this.measured.observe(this.element);
     if (press) listenForClicks(this.canvas, ({ offsetX: x, offsetY: y, shiftKey: shift }) => press({ x, y }, { shift }));
+    if (pressOther) listenForClicks(this.canvas, pressOther, RIGHT_BUTTON);
   }
 
   get size(): PictureSize {

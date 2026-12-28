@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pixelAt } from "../../../../admin/lootingHell/uiKit/picture.ts";
 import { sketchOf } from "../../../../admin/lootingHell/uiKit/sketch.ts";
-import { ARROW, HAND, SEAL, SHEET } from "./support.ts";
+import { ARROW, CROSSHAIR, HAND, SEAL, SHEET } from "./support.ts";
 
 describe("a component's plain sketch", () => {
   const isLine = (picture: ReturnType<typeof sketchOf>, x: number, y: number) => pixelAt(picture, x, y)[0] === 0;
@@ -38,5 +38,13 @@ describe("a component's plain sketch", () => {
     const across = (y: number) => Array.from({ length: 400 }, (_, x) => x).filter((x) => isLine(sketch, x, y) && !isLine(sketch, x - 1, y));
     expect(across(120)).toHaveLength(8);
     expect(across(300)).toHaveLength(2);
+  });
+
+  it("draws a crosshair as a ring with nothing in its middle, its bars standing out of it", () => {
+    const sketch = sketchOf(CROSSHAIR, 400, 400);
+    // Each bar's two ends.
+    expect(linesAcross(sketch)).toHaveLength(4);
+    expect(linesAcross(sketch)[0]).toBe(0);
+    for (const at of [160, 200, 240]) expect(isLine(sketch, at, at)).toBe(false);
   });
 });

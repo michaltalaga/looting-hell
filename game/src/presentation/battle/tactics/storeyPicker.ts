@@ -12,7 +12,7 @@ export const storeyPicker = (turns: readonly Turned[], shown: Turned, choose: (t
   leavingKeys(
     group(
       { name: "storey-picker", label: "Which floor is shown", marks: { testid: "storeys" } },
-      ...turns.map((turned) => button("other", { key: `storey ${turned}`, isOn: turned === shown, tip: "Takes off the houses what is over this. The wheel, or Page Up and Page Down, turns to the floor above and below", press: () => choose(turned) }, NAMES.get(turned) ?? `Floor ${turned}`)),
+      ...turns.map((turned) => button("other", { key: `storey ${turned}`, isOn: turned === shown, tip: "Takes off the houses what is over this. Ctrl and the wheel, or Page Up and Page Down, turn to the floor above and below", press: () => choose(turned) }, NAMES.get(turned) ?? `Floor ${turned}`)),
     ),
   );
 

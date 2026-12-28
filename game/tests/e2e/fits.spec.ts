@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { band, building, chooseMission, coffer, hellMap, hires, learnAll, missions, readMission, recruit } from "./campPage.ts";
+import { band, building, chooseMission, coffer, hellMap, hires, learnAll, mapInFront, missions, readMission, recruit } from "./campPage.ts";
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
@@ -114,9 +114,11 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
 
   test(`the map of hell of ${warband}, whatever is looked at on it, fits a laptop's window`, async ({ page }) => {
     await startGame(page, warband);
-    const map = await hellMap(page);
+    await hellMap(page);
+    const map = mapInFront(page);
     for (const look of ["3d", "pixel-3"]) {
       await chooseLook(page, look);
+      await expect(map.locator(".hell-map-sheet.in-pixels")).toHaveCount(look === "3d" ? 0 : 1);
       const sights = map.locator("[data-level], [data-district], [data-below]");
       for (let index = 0; index < (await sights.count()); index += 1) {
         await sights.nth(index).click();

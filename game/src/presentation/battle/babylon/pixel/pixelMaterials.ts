@@ -289,7 +289,7 @@ export class PixelMaterials {
 
   private solid({ name, kind, tones, declare, helpers = "", bothSides = false, colour }: Paint): ShaderMaterial {
     const fragmentSource = `
-      varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv;
+      varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv; varying float vLit;
       ${declare}
       ${OKLAB_GLSL}
       ${LIGHT_GLSL}
@@ -302,7 +302,8 @@ export class PixelMaterials {
       }
       void main() {
         vec4 own = ${colour};
-        vec3 lab = toLab(own.rgb);
+        // OKLab goes by the cube root of light.
+        vec3 lab = toLab(own.rgb) * pow(vLit, 1.0 / 3.0);
         if (own.a < ${SHINES_BELOW}) {
           gl_FragColor = vec4(fromLab(shining(lab, vAt)), ${alphaOf(KIND.glow)});
           return;

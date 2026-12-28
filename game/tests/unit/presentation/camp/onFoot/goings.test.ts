@@ -625,6 +625,22 @@ describe("going to another place in the camp", () => {
     expect(goings.isInPlace("a")).toBe(true);
   });
 
+  it("has them go round it at once, though somebody else who is to go hasn't their moves at hand yet", () => {
+    let things: readonly Room[] = [];
+    const goings = camp({ things: () => things, hasReady: (id, moves) => id !== "b" || !moves.includes("sit") });
+    const people = (a: number, b: Placement) => ({ villagers: [], fighters: [at("a", "stand", 0, a), b], beds: [] });
+    goings.settle(people(0, at("b", "stand", 4, 0)), null);
+    goings.settle(people(9, at("b", "stand", 4, 0)), COMES_IN);
+    const before = watch(goings, ["a"], 3).of("a").at(-1)!;
+    goings.settle(people(9, at("b", "sit", 4, 9)), COMES_IN);
+    const cart = roomThere(SLIM, { x: 0, z: 6, turn: 0 });
+    things = [cart];
+    goings.standsInTheWay(cart);
+    const { of } = watch(goings, ["a", "b"]);
+    expect(Math.min(...[before, ...of("a")].map((stance) => between(roomThere(SLIM, stance), cart)))).toBeGreaterThan(-0.01);
+    expect([goings.isInPlace("a"), jumps(of("b"))]).toEqual([true, 0]);
+  });
+
   it("has whoever is called elsewhere halfway go on as they were until they would meet nobody on their new way", () => {
     const goings = camp();
     const people = (a: { readonly x: number; readonly z: number }, b: number) => ({ villagers: [], fighters: [at("a", "stand", a.x, a.z), at("b", "stand", b, 0)], beds: [] });

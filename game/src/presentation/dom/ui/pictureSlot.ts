@@ -37,11 +37,11 @@ export class PictureSlot {
   }
 
   private ask(picture: Picture): void {
-    const laidOut = () => {
+    const laidOut = (isThere: IsThere = () => false) => {
       this.element.classList.add("picture-fitted");
-      return sizeOf(this.element, () => this.ask(picture));
+      return whenLaidOut(this.element, isThere, () => this.ask(picture));
     };
-    void picture.take({ isWanted: () => this.element.isConnected && this.isShown(picture), laidOut, sharpness: () => window.devicePixelRatio }).then((from) => {
+    void picture.take({ isWanted: () => this.element.isConnected && this.isShown(picture), sizeNow: () => sizeOf(this.element), laidOut, sharpness: () => window.devicePixelRatio }).then((from) => {
       // One taken for another size, or of what was here before, does until there is one for this.
       if (!this.isShown(picture) || (from === null && this.element.querySelector("img"))) return;
       this.element.classList.remove("picture-pending");
@@ -55,14 +55,20 @@ export class PictureSlot {
   }
 }
 
-/** How large a place on the page is once it is there and what is round it has settled; `outgrown` is called once it has another size. */
-function sizeOf(slot: HTMLElement, outgrown: () => void): Promise<PictureSize> {
+/** Whether there is a picture of a size already. */
+type IsThere = (size: PictureSize) => boolean;
+
+/** How large a place is now; null while it isn't seen. */
+const sizeOf = ({ clientWidth: width, clientHeight: height }: HTMLElement): PictureSize | null => (width === 0 ? null : { width, height });
+
+/** How large a place on the page is once it is there and what is round it has settled, or at once if there is a picture of that size, which is then seen as soon as the place is; `outgrown` is called once it has another size. */
+function whenLaidOut(slot: HTMLElement, isThere: IsThere, outgrown: () => void): Promise<PictureSize> {
   return new Promise((resolve) => {
     let size: PictureSize | null = null;
     let resting = 0;
     const measure = () => {
-      const now = { width: slot.clientWidth, height: slot.clientHeight };
-      if (now.width === 0) return;
+      const now = sizeOf(slot);
+      if (now === null) return;
       if (size === null) {
         size = now;
         resolve(now);
@@ -72,9 +78,12 @@ function sizeOf(slot: HTMLElement, outgrown: () => void): Promise<PictureSize> {
       }
     };
     const sizes = new ResizeObserver(() => {
-      // What is round it may still make room for it in the same frame.
-      if (size === null) requestAnimationFrame(measure);
-      else {
+      if (size === null) {
+        const first = sizeOf(slot);
+        if (first && isThere(first)) measure();
+        // What is round it may still make room for it in the same frame.
+        else requestAnimationFrame(measure);
+      } else {
         window.clearTimeout(resting);
         resting = window.setTimeout(measure, RESTED);
       }

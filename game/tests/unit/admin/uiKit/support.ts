@@ -10,6 +10,8 @@ export const BUTTON: UiComponent = { id: "button", description: "a long low rect
 export const SEAL: UiComponent = { id: "token", description: "a circle", madeOf: "seal", scaling: "whole", shape: "circle", width: 32, height: 32, cornerWidth: 0, cornerHeight: 0, reach: 1, dye: null, states: [] };
 export const ARROW: UiComponent = { id: "cursor", description: "an arrowhead", madeOf: "pointer", scaling: "fixed", shape: "arrow", width: 48, height: 48, cornerWidth: 0, cornerHeight: 0, reach: 0, dye: null, states: ["hover"] };
 export const HAND: UiComponent = { ...ARROW, id: "cursor-hand", description: "an open hand", shape: "hand" };
+export const SWORD: UiComponent = { ...ARROW, id: "cursor-strike", description: "a sword", shape: "sword", dye: "#f00000" };
+export const CROSSHAIR: UiComponent = { ...ARROW, id: "cursor-shoot", description: "a crosshair", shape: "crosshair", dye: "#f00000" };
 export const STYLE: PieceStyle = { material: "A sheet of torn parchment.", mood: "Grim and silent", seed: 7 };
 
 export function workOf(component: UiComponent, picture?: Picture, style: PieceStyle = STYLE, steer: Steer = NO_STEER): PieceWork {

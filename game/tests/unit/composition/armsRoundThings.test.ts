@@ -1,9 +1,11 @@
+import type { Vector3 as EngineVector } from "@babylonjs/core";
 import { NullEngine, Scene } from "@babylonjs/core";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { BabylonFigures } from "../../../src/presentation/battle/babylon/babylonFigures";
+import { engineVector } from "../../../src/presentation/battle/babylon/engineSpace";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { CrowdModels } from "../../../src/presentation/battle/crowd/crowdModels";
 import { PLAYED, RATES } from "../../../src/presentation/battle/crowd/fighterClips";
@@ -18,6 +20,7 @@ import { boxOf, inThrees } from "../../../src/presentation/space/box";
 import { Matrix, spotIn, wayIn } from "../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../src/presentation/space/vector3";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+import { pointsOn } from "../support/solids";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
 /** Whatever loot takes both hands. */
@@ -27,8 +30,10 @@ const FIGHTERS = LOOTING_HELL.warbandTypes.flatMap(({ recruits }) => recruits.fl
 const LOOKS = ["smooth", "pixel"] as const;
 /** The rows of a move are looked at this far apart. */
 const EVERY = 8;
-/** A hand's middle is no further than this from the side it holds, in metres. */
-const NEAR = 0.09;
+/** The hollow of a hand is no further than this from what it holds, in metres: hands made for pixel art are half as large again. */
+const NEAR = { smooth: 0.06, pixel: 0.1 } as const;
+/** And no further than this from its side. */
+const BY_ITS_SIDE = 0.09;
 /** Of a painting's thickness, how much a body may press into it as they are struck, in metres. */
 const PRESSED = 0.02;
 /** A weapon on the back is this near to it, and one more lies over it, in metres. */
@@ -51,6 +56,11 @@ afterAll(() => {
 
 const cornersOf = ({ model, placed }: InHand) => model.corners.map((corner) => spotIn(corner, placed));
 const fleshOf = (body: Body, { show }: FighterFigure, row: number) => inThrees(bodyPointsOf(body, show, ARMS).as(body.rows.read(row)));
+/** Points all over something as it is made: a box round it would do for a hand beside the empty air over a relic's cushion. */
+const pointsOf = ({ model }: InHand) => inThrees(model.pieces.flatMap((piece) => {
+  const [corners, faces] = [piece.corners.map(engineVector), piece.faces()];
+  return Array.from({ length: faces.length / 3 }, (_, face) => pointsOn(...([0, 1, 2].map((corner) => corners[faces[face * 3 + corner]!]!) as [EngineVector, EngineVector, EngineVector]))).flat();
+}));
 const socketOf = (body: Body, name: string, row: number) => Matrix.FromArray(body.sockets.get(name)!, row * 16).getTranslation();
 
 /** How far ahead a thing's front is at each height, as made: straight from its foot to its top, so that one leaning back is one too. */
@@ -91,21 +101,24 @@ class Worst {
 
 describe.each(LOOKS)("whoever carries something large, in the look %s", (look) => {
   it.each(FIGHTERS)("has both hands at its sides and it before them, and what they held on their back: %s", async (id) => {
-    const [offIts, through, inGround, hovers] = [new Worst(), new Worst(), new Worst(), new Worst()];
+    const [offIt, offIts, through, inGround, hovers] = [new Worst(), new Worst(), new Worst(), new Worst(), new Worst()];
     for (const prop of LARGE) {
       const figure = hugging(FIGURE_SETS[look](id)!, `models/props/${prop}.glb`);
       models.askFor(figure);
       await models.settled();
       const body = models.body(figure)!;
+      let points: readonly Vector3[] | null = null;
       for (const { clip, row } of rowsOf(body)) {
         const at = `${prop}, ${clip}, row ${row}`;
         const inHand = models.inHand(figure, body, row, Matrix.Identity());
         const thing = inHand.find(({ part }) => part.fitted === "hugged")!;
         // As it is made, seen from its own middle.
+        points ??= pointsOf(thing);
         const [own, front, toOwn] = [boxOf(thing.model.corners), frontOf(thing.model.corners), Matrix.Invert(thing.placed)];
         for (const [hand, side] of [["socket_hand_r", own.min.x], ["socket_hand_l", own.max.x]] as const) {
-          const { x, y, z } = spotIn(socketOf(body, hand, row), toOwn);
-          offIts.look(Math.max(Math.abs(x - side), own.min.y - y, y - own.max.y, own.min.z - z, z - own.max.z), at);
+          const hollow = spotIn(socketOf(body, hand, row), toOwn);
+          offIts.look(Math.abs(hollow.x - side), at);
+          offIt.look(Math.min(...points.map((point) => Vector3.Distance(point, hollow))), at);
         }
         const flesh = fleshOf(body, figure, row);
         for (const spot of flesh) {
@@ -118,7 +131,8 @@ describe.each(LOOKS)("whoever carries something large, in the look %s", (look) =
         }
       }
     }
-    expect(offIts.by, `a hand off its side: ${offIts.at}`).toBeLessThan(NEAR);
+    expect(offIt.by, `a hand off it: ${offIt.at}`).toBeLessThan(NEAR[look]);
+    expect(offIts.by, `a hand off its side: ${offIts.at}`).toBeLessThan(BY_ITS_SIDE);
     expect(through.by, `the body through its front: ${through.at}`).toBeLessThan(PRESSED);
     expect(inGround.by, `what is on the back in the ground: ${inGround.at}`).toBe(0);
     expect(hovers.by, `what is on the back off it: ${hovers.at}`).toBeLessThan(CLOSE);

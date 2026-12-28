@@ -14,16 +14,11 @@ export interface OrdersFrom {
   /** The battle on the board as it is now, once there is one. */
   readonly battle: () => BattlePicture | null;
   readonly interludes: Pick<Interludes, "isOpening" | "hasScreen">;
-  readonly floors: Pick<Floors, "inView" | "areOn" | "turn">;
-  /** Tells the player why something they did on the board came to nothing; null: there is nothing more to say of it. */
-  readonly tell: (why: string | null) => void;
+  readonly floors: Pick<Floors, "inView" | "turn">;
   /** Closes the card with a fighter's details; false if none is open. */
   readonly closeDetails: () => boolean;
   readonly emit: (intent: TacticalIntent) => void;
 }
-
-/** Told to whoever turns the wheel where there is no floor further that way: most likely they meant to go nearer, as the wheel does elsewhere. */
-const HOW_TO_ZOOM = "Hold Ctrl and turn the wheel to go closer or further away.";
 
 /** What the player asks for with the mouse and the keys on the board. */
 export class BoardOrders implements BoardInput {
@@ -75,16 +70,25 @@ export class BoardOrders implements BoardInput {
     this.pickedBefore = null;
   }
 
-  /** Escape closes a fighter's card, or else calls off what was ordered ahead. Tab chooses the next fighter, with Shift the one before, and Ctrl and A picks everybody; any other key with Ctrl is the browser's. Page Up and Page Down turn to the floor above and below. Space stops time and has it go on while nobody fights; in a fight, Space or Enter ends the activation of the fighter acting. */
+  /** Closes a fighter's card, or else has the player let go of whoever they have picked, once nothing ordered ahead waits any more: one thing at each press. */
+  letGo(): void {
+    const { interludes, closeDetails, emit } = this.from;
+    if (!interludes.hasScreen && !closeDetails()) emit({ type: "letGo" });
+  }
+
+  /** Escape lets go, as the right button does. Tab chooses the next fighter, with Shift the one before, and Ctrl and A picks everybody; any other key with Ctrl is the browser's. Page Up and Page Down turn to the floor above and below. Space stops time and has it go on while nobody fights; in a fight, Space or Enter ends the activation of the fighter acting. */
   key({ code, shift, ctrl }: KeyPress): boolean {
-    const { emit, interludes, closeDetails } = this.from;
+    const { emit, interludes } = this.from;
     if (ctrl && code !== "KeyA") return false;
     if (ctrl || code === "Tab") {
       if (!interludes.hasScreen) emit(ctrl ? { type: "pickEverybody" } : { type: "nextFighter", back: shift });
       return true;
     }
-    if (code === "Escape") return closeDetails() || this.callOff();
-    if (code === "PageUp" || code === "PageDown") return this.turnFloor(code === "PageUp" ? 1 : -1) !== "noFloors";
+    if (code === "Escape") {
+      this.letGo();
+      return true;
+    }
+    if (code === "PageUp" || code === "PageDown") return this.turnFloor(code === "PageUp" ? 1 : -1);
     if (code !== "Enter" && code !== "Space") return false;
     const battle = this.from.battle();
     if (battle?.phase === "walking") {
@@ -95,13 +99,9 @@ export class BoardOrders implements BoardInput {
     return true;
   }
 
-  /** The wheel turns to the floor above and below, on every battlefield, so that it never does two things. */
+  /** The wheel turns to the floor above and below with Ctrl held; where there is none, it does nothing then, so that it never means two things. */
   climb(way: 1 | -1): void {
-    if (!this.from.interludes.hasScreen) this.from.tell(this.turnFloor(way) === "turned" ? null : HOW_TO_ZOOM);
-  }
-
-  nears(): void {
-    this.from.tell(null);
+    this.turnFloor(way);
   }
 
   /** What the mouse rests on, so that the board shows where a click would send them, or whose portrait it is on; nothing while the battle opens or ends. */
@@ -126,18 +126,10 @@ export class BoardOrders implements BoardInput {
     return { type: "pointAtCell", at: picked.ground };
   }
 
-  /** Calls off what was ordered ahead; false if nothing was. */
-  private callOff(): boolean {
-    const isOrderedAhead = this.from.battle()?.isOrderedAhead ?? false;
-    if (isOrderedAhead) this.from.emit({ type: "callOff" });
-    return isOrderedAhead;
-  }
-
-  /** Turns to the floor above or below; tells whether it did, or there is none further that way, or none at all now. */
-  private turnFloor(way: 1 | -1): "turned" | "noFurther" | "noFloors" {
+  /** Turns to the floor above or below, where there is one; false where there are no floors to turn to now. */
+  private turnFloor(way: 1 | -1): boolean {
     const { interludes, floors } = this.from;
     const board = this.from.battle()?.board;
-    if (!board || interludes.hasScreen || !floors.areOn(board)) return "noFloors";
-    return floors.turn(way, board) ? "turned" : "noFurther";
+    return board !== undefined && !interludes.hasScreen && floors.turn(way, board);
   }
 }

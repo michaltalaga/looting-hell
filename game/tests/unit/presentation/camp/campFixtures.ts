@@ -8,6 +8,7 @@ import type { CampStyle } from "../../../../src/presentation/camp/campStyles";
 import { CampStyles } from "../../../../src/presentation/camp/campStyles";
 import type { CampFigure, CampLook, Likeness, Villager } from "../../../../src/presentation/camp/road/campLook";
 import type { BuildingLife, CemeteryLife, Gathering } from "../../../../src/presentation/camp/road/gathering";
+import type { PictureRoom } from "../../../../src/presentation/ui/piece";
 
 // A small made-up camp for the camp's tests: two groups to sit in, a healer, a smithy and a shrine.
 
@@ -115,9 +116,19 @@ export const PICTURES: CampPictures = {
   weapon: (look, equipmentId) => Promise.resolve(look.weaponModel(equipmentId) && `${equipmentId}.png`),
 };
 
+/** A place on the page for a picture, laid out at a size and wanted for as long as it is said to be. */
+export const placeFor = (isWanted: () => boolean = () => true, width = 300, height = 200, sharpness = 1): PictureRoom => ({ isWanted, sizeNow: () => ({ width, height }), laidOut: () => Promise.resolve({ width, height }), sharpness: () => sharpness });
+
 const notDrawnHere = () => Promise.reject(new Error("not drawn here"));
+/** The made-up camp's look for each of the game's, ordinary 3D's being `LOOK` itself. */
+const LOOKS = new Map([["3d", LOOK]]);
+const lookOf = (id: string): CampLook => {
+  const look = LOOKS.get(id) ?? { ...LOOK };
+  LOOKS.set(id, look);
+  return look;
+};
 /** A way to draw the made-up camp, its pictures as above and the camp itself not drawn unless told otherwise. */
-export const style = (id: string, pictures = PICTURES, camp: (styleId: string) => Promise<CampSceneMaker> = notDrawnHere): CampStyle => ({ id, looks: { lookFor: () => LOOK }, pictures, camp: () => camp(id), muster: notDrawnHere, afterBattle: notDrawnHere });
+export const style = (id: string, pictures = PICTURES, camp: (styleId: string) => Promise<CampSceneMaker> = notDrawnHere): CampStyle => ({ id, looks: { lookFor: () => lookOf(id) }, pictures, camp: () => camp(id), muster: notDrawnHere, afterBattle: notDrawnHere });
 /** The same pictures in pixel art. */
 export const PIXEL_PICTURES: CampPictures = {
   fighter: (...asked) => PICTURES.fighter(...asked).then((picture) => picture && `pixels/${picture}`),

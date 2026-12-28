@@ -66,3 +66,15 @@ export function passageFor(rooms: Rooms, ids: readonly string[]): number {
   const widest = (poses: readonly Pose[]) => Math.max(0, ...ids.flatMap((id) => [...sidesOf(rooms(id, poses)).values()]));
   return 2 * (widest(STANDS) + widest(WALKS) + 2 * FREE);
 }
+
+/** How far apart two must stand who are side by side, both turned to the viewer, for neither to touch the other as they come and go, in metres. */
+export function sideBySide(rooms: Rooms, left: string, right: string): number {
+  const [one, other] = [reachToThe(1, rooms, left), reachToThe(-1, rooms, right)];
+  return FREE + Math.max(0, ...[...one].map(([band, reach]) => reach + (other.get(band) ?? 0)));
+}
+
+/** How far somebody turned to the viewer reaches to one side as the viewer sees it, 1 for the right and -1 for the left, in each band of height, standing or walking. */
+function reachToThe(side: 1 | -1, rooms: Rooms, id: string): ReadonlyMap<number, number> {
+  const taken = [STANDS, WALKS].flatMap((poses) => roomThere(rooms(id, poses), { x: 0, z: 0, turn: 0 }));
+  return new Map([...Map.groupBy(taken, ({ band }) => band)].map(([band, slices]) => [band, Math.max(...slices.map(({ from, to, reach }) => Math.max(from.x * side, to.x * side) + reach))]));
+}

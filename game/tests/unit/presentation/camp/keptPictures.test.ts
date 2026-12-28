@@ -3,11 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PictureStore } from "../../../../src/domain/ports/pictureStore";
 import { KeptPictures } from "../../../../src/presentation/camp/keptPictures";
 import type { PictureTaker } from "../../../../src/presentation/camp/keptPictures";
-import { LOOK, whoIsIn, WOMAN } from "./campFixtures";
+import type { PictureRoom } from "../../../../src/presentation/ui/piece";
+import { LOOK, placeFor as place, settle, whoIsIn, WOMAN } from "./campFixtures";
 
 const taker = { fighter: vi.fn<PictureTaker["fighter"]>(() => Promise.resolve("fighter.png")), relic: vi.fn<PictureTaker["relic"]>(() => Promise.resolve("relic.png")), weapon: vi.fn<PictureTaker["weapon"]>(() => Promise.resolve("weapon.png")), turned: vi.fn<PictureTaker["turned"]>(() => Promise.resolve()), rest: vi.fn<PictureTaker["rest"]>() };
-/** A place on the page, laid out at a size and wanted for as long as it is said to be. */
-const place = (isWanted: () => boolean, width = 300, height = 200, sharpness = 1) => ({ isWanted, laidOut: () => Promise.resolve({ width, height }), sharpness: () => sharpness });
 const wanted = place(() => true);
 /** A store that holds what it is given, by name, as one left from an earlier visit does. */
 const storeOf = (held = new Map<string, string>()) => ({ held, read: vi.fn<PictureStore["read"]>((name) => Promise.resolve(held.get(name) ?? null)), keep: vi.fn<PictureStore["keep"]>((name, picture) => Promise.resolve(void held.set(name, picture))) });
@@ -56,6 +55,35 @@ describe("pictures of the camp", () => {
     await expect.poll(() => taken).toHaveLength(3);
     taken[2]?.("second.png");
     expect(await again).toBe("second.png");
+  });
+
+  it("takes those somebody looks for before those only had ready, which wait for a moment of leisure", async () => {
+    let rest: () => void = () => undefined;
+    const leisure = () => new Promise<void>((resolve) => (rest = resolve));
+    const pictures = new KeptPictures(() => Promise.resolve(taker), "made to fit", undefined, leisure);
+    const whoWasTaken = () => taker.fighter.mock.calls.map(([, likeness]) => whoIsIn(likeness));
+    const ahead = { ...wanted, isAhead: true };
+    for (const recruitId of ["rioter", "hag", "brute", "looter"]) void pictures.fighter(APART, { recruitId }, false, ahead);
+    await settle();
+    expect(whoWasTaken()).toEqual([]);
+    // One that somebody comes to look for meanwhile needn't wait any more.
+    expect(await pictures.fighter(APART, { recruitId: "brute" }, false, wanted)).toBe("fighter.png");
+    expect(await pictures.fighter(APART, { recruitId: "archer" }, false, wanted)).toBe("fighter.png");
+    expect(whoWasTaken()).toEqual(["brute", "archer"]);
+    await settle();
+    rest();
+    await settle();
+    expect(whoWasTaken()).toEqual(["brute", "archer", "rioter"]);
+    // Still more are to come, so what takes them stays.
+    expect(taker.rest).not.toHaveBeenCalled();
+  });
+
+  it("tells a place whether a picture of its size is there already", async () => {
+    const pictures = new KeptPictures(() => Promise.resolve(taker), "made to fit");
+    const isThere: boolean[] = [];
+    const asking = (width: number): PictureRoom => ({ ...wanted, laidOut: (says) => (isThere.push(says?.({ width, height: 200 }) ?? false), Promise.resolve({ width, height: 200 })) });
+    for (const width of [300, 300, 200]) await pictures.weapon(LOOK, "ladle", asking(width));
+    expect(isThere).toEqual([false, true, false]);
   });
 
   it("loads nothing for a picture nobody waits for, and takes none when they left while it loaded", async () => {

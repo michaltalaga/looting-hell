@@ -1,7 +1,6 @@
 import type { Spot } from "../space/spot";
 import type { Dragged, MoreUses } from "../ui/steering";
 import { CLICK_SLOP, MAIN_BUTTON } from "./clicks";
-import { WheelSteps } from "./wheelSteps";
 
 /** One notch of a mouse wheel, in the pixels it reports, and how far two fingers part for as much, in pixels. */
 const NOTCH = 100;
@@ -17,21 +16,20 @@ interface Down extends Spot {
 }
 
 /** Listens to an element, buttons over it included, for drags, wheels and pinches; a drag that ends over a button doesn't press it. Returns what stops it. */
-export function listenForDrags(element: HTMLElement, dragged: Dragged, { boxing, climbing }: MoreUses = {}): () => void {
+export function listenForDrags(element: HTMLElement, dragged: Dragged, { boxing, rising }: MoreUses = {}): () => void {
   const pointers = new Map<number, Down>();
   let moved = 0;
   let swept = false;
-  const steps = new WheelSteps();
   /** How far apart two fingers are, which way one is from the other, and the middle between them. */
   const fingers = () => {
     const [a, b] = [...pointers.values()];
     if (!a || !b) return null;
     return { span: Math.hypot(a.x - b.x, a.y - b.y), way: Math.atan2(b.y - a.y, b.x - a.x), middle: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
   };
-  const turnWheel = (notches: number, to: Spot, isToGoNearer: boolean) => {
-    if (isToGoNearer || !climbing?.begins()) return dragged.nearer(notches, to);
-    const way = steps.take(notches);
-    if (way !== 0) climbing.climb(way);
+  const turnWheel = (notches: number, to: Spot, isToRise: boolean) => {
+    // Turned toward the player it takes the view away from the ground, so with Ctrl held it goes up as well.
+    if (isToRise && rising?.begins()) rising.rise(-notches);
+    else dragged.nearer(notches, to);
   };
   const listeners = {
     pointerdown: (event: PointerEvent) => {

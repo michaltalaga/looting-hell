@@ -7,7 +7,7 @@ import type { LentToBattles } from "./composition/composeGame";
 import { composeGame } from "./composition/composeGame";
 import { composeOptions } from "./composition/composeOptions";
 import { battleSplashes, campSounds, composeSound } from "./composition/composeSound";
-import { mapQuill } from "./composition/mapQuill";
+import { mapMaker } from "./composition/mapMaker";
 import { missionSheets } from "./composition/missionSheets";
 import { campPictureStore } from "./composition/pictureStores";
 import { PLAIN_VIEWS } from "./composition/plainViews";
@@ -29,6 +29,8 @@ import { SteeringHint } from "./presentation/camp/steeringHint";
 import { pageTools } from "./presentation/dom/board/pageTools";
 import { ParchmentBoard } from "./presentation/dom/board/parchmentBoard";
 import { DomStrategicView } from "./presentation/dom/domStrategicView";
+import { leisure } from "./presentation/dom/leisure";
+import { MapOver } from "./presentation/dom/map/mapOver";
 import { PaintedMap } from "./presentation/dom/map/paintedMap";
 import { markLook } from "./presentation/dom/markLook";
 import { optionsTray } from "./presentation/options/optionsTray";
@@ -104,8 +106,8 @@ async function openCamp(app: HTMLElement): Promise<void> {
   const game = composeGame({
     view: new DomStrategicView(
       app,
-      { styles, standIns: PLAIN_VIEWS, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), dice: showDice(window.navigator), seen: new KeptSeenBand(tabSettings(window), gameId), ...editing },
-      { missions, map: new PaintedMap(RAID_MAP, drawing, missions, mapQuill(window, paints, sounds)) },
+      { styles, standIns: PLAIN_VIEWS, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), dice: showDice(window.navigator), leisure, seen: new KeptSeenBand(tabSettings(window), gameId), ...editing },
+      { missions, map: new MapOver(new PaintedMap(RAID_MAP, drawing, missions, mapMaker(window, paints, sounds))) },
       CAMPAIGN_KITS,
       { options: [optionsTray(options, links)], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },
     ),

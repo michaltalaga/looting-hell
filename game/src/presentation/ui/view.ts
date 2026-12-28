@@ -9,6 +9,8 @@ import type { Dragged, MoreUses } from "./steering";
 export interface ViewAbout extends About {
   /** What a click on the picture itself does, at this spot of it, beside all that lies over it. */
   readonly press?: (at: Spot, held: Held) => void;
+  /** What a press of the other button on it does that isn't a drag, as a drag with it looks round. */
+  readonly pressOther?: () => void;
   /** Whether the keyboard may be at the view itself, as a click on it has it. */
   readonly takesKeys?: boolean;
 }

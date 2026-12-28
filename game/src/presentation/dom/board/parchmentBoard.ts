@@ -77,7 +77,8 @@ export class ParchmentBoard implements MissionBoardView {
   }
 
   notice(mission: MissionCardModel, bill: Child): Piece {
-    return this.beside(mission, prize(mission), tale(mission.description), client(mission), opens(mission), guards(mission), bill);
+    // Without the tale: the player has just read it where they took the mission.
+    return this.beside(mission, prize(mission), client(mission), opens(mission), guards(mission), bill);
   }
 
   outcome(mission: MissionNameModel | null, told: Child): Piece {
@@ -110,7 +111,7 @@ export class ParchmentBoard implements MissionBoardView {
   private details(mission: MissionOfferModel, index: number, emit: Emit): Piece {
     const { action } = mission;
     const written = section(
-      { name: `quest-sheet quest-details ${this.drawing().className}`, label: mission.name },
+      { name: "quest-sheet quest-details", label: mission.name },
       tale(mission.description),
       client(mission),
       opens(mission),
@@ -124,7 +125,7 @@ export class ParchmentBoard implements MissionBoardView {
   /** A sheet with a mission's name and print on it, on the parchment of this place on the board. */
   private sheet({ missionId, name }: MissionNameModel, look: string, index: number, ...told: readonly Child[]): Piece {
     const picture = this.pictures.get(missionId);
-    const written = card({ name: `quest-sheet ${look} ${this.drawing().className}`, label: name, marks: { mission: missionId } }, title({}, name), picture && drawing(this.paints.print(picture), picture), ...told);
+    const written = card({ name: `quest-sheet ${look}`, label: name, marks: { mission: missionId } }, title({}, name), picture && drawing(this.paints.print(picture), picture), ...told);
     return { ...written, ground: this.paints.paper(index) };
   }
 
@@ -149,7 +150,10 @@ class SheetPaints {
   /** The parchment of the sheet at this place on the board. */
   paper(index: number): Ground {
     const { paper: url } = this.drawing.hang(index);
-    return kept(this.papers, url, () => new Ground((sheet) => this.drawing.layPaper(sheet, url)));
+    return kept(this.papers, url, () => new Ground((sheet) => {
+      const undo = [this.drawing.mark(sheet), this.drawing.layPaper(sheet, url)];
+      return () => undo.forEach((each) => each());
+    }));
   }
 
   print(url: string): OnPage {

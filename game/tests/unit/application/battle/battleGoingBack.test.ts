@@ -94,6 +94,15 @@ describe("the way back in a battle", () => {
     expect(labels(history().rounds[0]?.moments)).toEqual([expect.stringContaining(other?.name ?? "nobody")]);
   });
 
+  it("counts no turn for somebody chosen and let go again", () => {
+    const { battle, history } = fought(1);
+    const before = history().rounds;
+    battle.handle({ type: "chooseFighter", fighterId: nextOf(battle) });
+    expect(history().rounds).not.toEqual(before);
+    battle.handle({ type: "letGo" });
+    expect(history().rounds).toEqual(before);
+  });
+
   it("groups the turns by round, the latest round first", () => {
     const { battle, history } = fought(0);
     playOn(battle, () => battle.state.round < 3);

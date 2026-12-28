@@ -9,7 +9,7 @@ import type { CampDrawingMaker } from "../presentation/camp/babylon/campDrawing"
 import { CampStudio } from "../presentation/camp/babylon/campStudio";
 import type { CampSceneMaker } from "../presentation/camp/campScene";
 import { keepsTime, neverJumps } from "../presentation/camp/framePace";
-import type { PictureTaker, PortraitTaker } from "../presentation/camp/keptPictures";
+import type { PictureTaker, PortraitTaker, WeaponIconTaker } from "../presentation/camp/keptPictures";
 import type { CampDrawnWith } from "../presentation/camp/view/roadCampScene";
 import { roadCampScene } from "../presentation/camp/view/roadCampScene";
 import { isAutomated } from "../presentation/dom/automatedBrowser";
@@ -44,6 +44,6 @@ export function webglMuster(readModel: ReadModel, { camp }: CampArt): MusterView
 }
 
 /** Pictures of the camp's models taken with WebGL in this art, on a canvas of their own that nobody sees. */
-export function webglCampPictures(readModel: ReadModel, { studio }: CampArt): PictureTaker & PortraitTaker {
+export function webglCampPictures(readModel: ReadModel, { studio }: CampArt): PictureTaker & PortraitTaker & WeaponIconTaker {
   return new CampStudio(webglStudioCanvas, readModel, studio);
 }

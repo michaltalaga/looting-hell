@@ -113,6 +113,29 @@ describe("walking about before a fight", () => {
     expect(battle.bound).toHaveLength(1);
   });
 
+  it("lets go of everybody picked: a click sends nobody, whoever is on the way walks on, and the next fighter is still the one after the last", () => {
+    const { battle, view } = open();
+    lookRound(battle);
+    const [first, second] = mine(battle).map(({ id }) => id) as [string, string];
+    const picked = () => view.last.fighters.filter(({ chosen }) => chosen).map(({ id }) => id);
+    battle.handle({ type: "chooseFighter", fighterId: first });
+    battle.handle({ type: "pointAtCell", at: ahead(battle) });
+    const bound = battle.bound;
+    battle.handle({ type: "letGo" });
+    expect(picked()).toEqual([]);
+    expect([battle.selection.size, battle.active.size, battle.followed.size]).toEqual([0, 0, 0]);
+    const [foe] = theirs(battle) as [BattleFighter];
+    for (const intent of [{ type: "pointAtCell", at: { x: ahead(battle).x + 4, z: ahead(battle).z } }, { type: "pointAtFighter", fighterId: foe.id }] as const) {
+      battle.considers(intent);
+      expect(battle.highlights.pointed).toBeNull();
+      battle.handle(intent);
+      expect(view.last.notice).toBeNull();
+    }
+    expect(battle.bound).toEqual(bound);
+    battle.handle({ type: "nextFighter" });
+    expect(picked()).toEqual([second]);
+  });
+
   it("picks the next fighter after the last one chosen, or the one before, round and round, and passes over the fallen", () => {
     const { battle, view } = open();
     const ids = mine(battle).map(({ id }) => id);
@@ -369,6 +392,15 @@ describe("the two sides meeting", () => {
     expect(battle.state.activation).toBeNull();
     settle(battle);
     expect(battle.state.spent.length).toBeGreaterThan(0);
+  });
+
+  it("doesn't look at those two again once somebody is chosen and let go", () => {
+    const { battle } = open();
+    begin(battle);
+    battle.handle({ type: "nextFighter" });
+    expect(battle.selection.size).toBe(1);
+    battle.handle({ type: "letGo" });
+    expect(battle.selection.size).toBe(0);
   });
 
   it("can't be paused, and is over once nobody who knows of the band is left: everybody is picked and walks on", () => {
@@ -744,6 +776,7 @@ describe("the turn-based battle's words", () => {
       { code: "alreadyActed", fighterId: "a" },
       { code: "anotherActing", fighterId: "a" },
       { code: "notActing", fighterId: "a" },
+      { code: "alreadyBegun", fighterId: "a" },
       { code: "tooFar" },
       { code: "alreadyStruck" },
     ];
@@ -840,9 +873,9 @@ describe("the turn-based battle's words", () => {
   });
 
   it("lists each fighter's weapons, and says what the last strike did", () => {
-    const state = tacticalOf([fighterOf("a", "south"), fighterOf("x", "north", { activity: "down", woundsLeft: 0 })], { arms: { a: [weaponOf("Cleaver", 1, 3, 4, 2, 4)] } });
+    const state = tacticalOf([fighterOf("a", "south"), fighterOf("x", "north", { activity: "down", woundsLeft: 0 })], { arms: { a: [weaponOf("Cleaver", 1, 3, 4, 2, 4), weaponOf("Knife", 1, 3, 4, 2, 4)] } });
     const snapshot = { state, sideId: "south", seen: new Set<string>(), picked: new Set<string>(), paused: false, busy: false, walkLeft: "1 step", context, kinds: LOOTING_HELL.warbandTypes, notice: null, news: null };
-    expect(tacticalModel(snapshot).fighters[0]?.weapons).toEqual(["Cleaver"]);
+    expect(tacticalModel(snapshot).fighters[0]?.weapons.map(({ name }) => name)).toEqual(["Cleaver", "Knife"]);
     expect(tacticalModel(snapshot).newsLine).toBeNull();
     const strike = { type: "strikeRolled" as const, attackerId: "a", defenderId: "x", weaponName: "Cleaver", attacks: 3, hits: 2, criticals: 1, wounds: 6 };
     const line = tacticalModel({ ...snapshot, news: strike }).newsLine ?? "";

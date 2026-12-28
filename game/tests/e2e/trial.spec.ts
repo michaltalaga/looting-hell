@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { atRest, type Box } from "./atRest.ts";
-import { chips, chooseNext, ENEMY_TURN, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening, strikeInReach } from "./battlePage.ts";
+import { boardCursor, chips, chooseNext, ENEMY_TURN, expectToAim, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening, strikeInReach } from "./battlePage.ts";
 import { expectButtonsInCorners } from "./buttonPlaces.ts";
 import { DUEL_WON } from "./dice.ts";
 import { expectDragToTakeNothing } from "./dragging.ts";
@@ -30,7 +30,7 @@ const CONTROLS = [".battle-look-slot button", ".options-toggle", ".battle-bar > 
 const PERSPECTIVE = 40;
 /** How far the mouse drags the board, and its wheel turns to go nearer, in pixels. */
 const DRAG = 250;
-/** One push of the wheel toward the player, a floor down in a house, in the pixels it reports. */
+/** One push of the wheel toward the player, with Ctrl held a floor up in a house, in the pixels it reports. */
 const WHEEL_PUSH = 100;
 /** How much more of one of red, green and blue than of the others makes a pixel clearly that colour, from 0 to 255; and at least how many pixels of the small board turn green once the free hexes are lit. */
 const CLEARLY = 25;
@@ -71,6 +71,9 @@ const HOUSE = { seed: "seed=1", grip: { x: 500, y: 150 }, towards: { x: 642, y: 
 const FLOOR_DARKER = 0.75;
 const UNDER_THE_GROUND = 0.5;
 const LIT_FLOOR = 0.4;
+/** How far a weapon's icon may stick out over its corner of a portrait, in pixels, and how much of the portrait it covers at most, as a share of its width. */
+const OVER_THE_CORNER = 3;
+const FACE_LEFT_FREE = 0.55;
 /** The time between the frames of a battle's opening, and how many of them its titles take to land, or its splash to fade. */
 const FRAME_MS = 100;
 const TITLE_LANDED = 8;
@@ -153,12 +156,32 @@ async function expectOnScreen(page: Page, shown: Locator): Promise<void> {
   expect(box.y + box.height).toBeLessThanOrEqual(height);
 }
 
+/** The first weapon of each of the band's fighters is in the lower left corner of their portrait, the second in the lower right one, and between them there is room for the face; tells how many each has. */
+async function weaponsInCorners(page: Page): Promise<readonly number[]> {
+  const portraits = page.locator(".band .portrait");
+  await expectPicturesShown(portraits.locator(".weapon-icon img"));
+  const seen = await portraits.evaluateAll((all) =>
+    all.map((portrait) => {
+      const room = portrait.getBoundingClientRect();
+      const icons = [...portrait.querySelectorAll(".weapon-icon")].map((icon) => icon.getBoundingClientRect());
+      return icons.map(({ left, right, bottom, width }, index) => ({ off: Math.max(Math.abs(index === 0 ? left - room.left : right - room.right), Math.abs(bottom - room.bottom)), share: width / room.width }));
+    })
+  );
+  for (const { off, share } of seen.flat()) {
+    expect(off).toBeLessThanOrEqual(OVER_THE_CORNER);
+    expect(share).toBeLessThanOrEqual(FACE_LEFT_FREE);
+  }
+  return seen.map((icons) => icons.length);
+}
+
 test("the trial battle opens in ordinary 3D with its frame rate shown, is fought, and leads to another", async ({ page }) => {
   const battle = await openTrial(page);
   await expect(page.getByRole("button", { name: /^Look/ })).toContainText("3D");
   await expect(page.getByTestId("frame-rate")).toContainText("FPS");
   await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND);
   await expect.poll(() => clashes(page)).toEqual([]);
+  // One weapon or two, and nobody without: a hellhound's are its jaws.
+  expect(new Set(await weaponsInCorners(page))).toEqual(new Set([1, 2]));
   await expect(page).toHaveScreenshot("trial-desktop.png", LAYOUT_ONLY);
 
   await meetTheEnemy(page);
@@ -328,15 +351,24 @@ test("in open country the band is walked about before anybody is met: by ones, b
   // Everybody has a portrait: a click picks one, Tab the next and with Shift the one before, a double click brings one into the middle.
   const portraits = page.locator(".band .tactics-chip");
   await expectPicturesShown(portraits.locator("img"));
-  await expect(portraits.locator("img")).toHaveCount(OPENING_BAND);
+  await expect(portraits.locator(".portrait > img")).toHaveCount(OPENING_BAND);
   await tagOfMiddle(page);
   for (const [key, index] of [["Tab", 1], ["Shift+Tab", 0], ["Shift+Tab", OPENING_BAND - 1]] as const) {
     await page.keyboard.press(key);
     await expect(picked(page)).toHaveCount(1);
     await expect(portraits.nth(index)).toHaveAttribute("aria-pressed", "true");
   }
-  // The view goes to somebody asked for: they stand in the middle of what the portraits leave free of the board.
+  // Another click on the portrait keeps them picked. Escape lets them go, and so does the right button pressed on the board without a drag.
   const board = (await page.getByTestId("battlefield").boundingBox(DRAWN))!;
+  const lettingGo = [() => page.keyboard.press("Escape"), () => page.mouse.click(board.x + board.width / 2, board.y + board.height / 2, { button: "right" })];
+  for (const letGo of lettingGo) {
+    await portraits.last().click();
+    await expect(picked(page)).toHaveCount(1);
+    await letGo();
+    await expect(picked(page)).toHaveCount(0);
+    await expect(page.getByTestId("hint")).toContainText("pick them");
+  }
+  // The view goes to somebody asked for: they stand in the middle of what the portraits leave free of the board.
   const band = (await page.locator(".side-panel.band").boundingBox(DRAWN))!;
   await portraits.last().dblclick();
   const clear = { from: band.x + band.width, to: board.x + board.width };
@@ -430,7 +462,7 @@ test("changing the look keeps the camera where it is", async ({ page }) => {
   }
 });
 
-test("dragging the board moves it, the right button turns it and the wheel with Ctrl goes nearer, as the page says to whoever turns it without, and none of them lets the chosen fighter go", async ({ page }) => {
+test("dragging the board moves it, the right button turns it and the wheel goes nearer, as in the camp, and none of them lets the chosen fighter go", async ({ page }) => {
   await openTrial(page, "&mood=bright");
   const tag = await tagOfMiddle(page);
   const board = (await page.getByTestId("battlefield").boundingBox(DRAWN))!;
@@ -445,20 +477,11 @@ test("dragging the board moves it, the right button turns it and the wheel with 
   await drag("right");
   await expect.poll(async () => apart(await middleOf(tag), moved), DRAWN).toBeGreaterThan(PERSPECTIVE);
   const turned = await whereItStops(page, tag);
-  // While the CPU draws the board a wheel event can be lost, so the wheel turns again until it has been heard.
-  const hint = page.getByTestId("hint");
-  await expect.poll(async () => {
-    await page.mouse.wheel(0, -DRAG);
-    return hint.textContent();
-  }, DRAWN).toContain("Hold Ctrl");
-  expect(apart(await whereItStops(page, tag), turned)).toBeLessThanOrEqual(1);
-  await page.keyboard.down("Control");
+  // While the CPU draws the board a wheel event can be lost, so the wheel turns again until the view has zoomed.
   await expect.poll(async () => {
     await page.mouse.wheel(0, -DRAG);
     return apart(await middleOf(tag), turned);
   }, DRAWN).toBeGreaterThan(1);
-  await page.keyboard.up("Control");
-  await expect(hint).not.toContainText("Hold Ctrl");
   await expect(tag).toHaveCount(1);
   await expectDragToTakeNothing(page, "the battle");
 });
@@ -593,12 +616,17 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect(tag).toBeVisible();
       // Their portrait, at the right, tells of them, and shows on the board which of them it is.
       const portrait = page.locator(".enemies .tactics-chip").filter({ hasText: name }).first();
-      await expect(portrait.locator("img")).toBeVisible();
+      await expect(portrait.locator(".portrait > img")).toBeVisible();
       await portrait.hover();
       await expect(page.getByTestId("enemies")).toHaveText(new RegExp(`^${name}`, "u"));
       await expect(page.getByTestId("lit-fighter")).toHaveClass(/pointed/u, DRAWN);
       const enemy = await expectToLightUp(page, await whereItStops(page, tag));
 
+      // Over them the mouse is no arrow but what they would be attacked with.
+      const arrow = await boardCursor(page);
+      await page.mouse.move(enemy.x, enemy.y);
+      await expectToAim(page, "strike");
+      expect(await boardCursor(page)).not.toBe(arrow);
       await page.mouse.click(enemy.x, enemy.y);
       await expect(page.getByTestId("turn")).not.toHaveText("Paused", DRAWN);
       await expect(battle).toHaveAttribute("data-phase", "fighting", ENEMY_TURN);
@@ -649,14 +677,14 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect.poll(() => brightness(page, HOUSE.front), DRAWN).toBeLessThan(closed * FLOOR_DARKER);
     });
 
-    test("shows any of its floors, by the wheel, by button and by key, and is walked up and down in", async ({ page }) => {
+    test("shows any of its floors, by Ctrl and the wheel, by button and by key, and is walked up and down in", async ({ page }) => {
       await lookAtIt(page);
       const shown = page.getByTestId("storeys").locator('[aria-pressed="true"]');
       const arrow = tagIn(page).getByRole("img", { name: /^On a floor/ });
       // The page is told of the wheel, as an event of its own may be lost while the CPU draws the board.
-      const turnWheel = (deltaY: number) => page.getByTestId("battlefield").dispatchEvent("wheel", { deltaY, cancelable: true });
+      const turnWheel = (deltaY: number) => page.getByTestId("battlefield").dispatchEvent("wheel", { deltaY, ctrlKey: true, cancelable: true });
       await expect(shown).toHaveText("Roofs");
-      for (const [deltaY, floor] of [[WHEEL_PUSH, "Upper floor"], [WHEEL_PUSH, "Ground"], [-WHEEL_PUSH, "Upper floor"], [-WHEEL_PUSH, "Roofs"]] as const) {
+      for (const [deltaY, floor] of [[-WHEEL_PUSH, "Upper floor"], [-WHEEL_PUSH, "Ground"], [WHEEL_PUSH, "Upper floor"], [WHEEL_PUSH, "Roofs"]] as const) {
         await turnWheel(deltaY);
         await expect(shown).toHaveText(floor);
       }
@@ -694,7 +722,7 @@ test.describe("in a small window, which is drawn faster", () => {
       const dearest = signs.nth(prices.indexOf(Math.max(...prices)));
       const { x, y, width, height } = await atRest(dearest);
       // It stands under where the stalk of its sign ends, and the mouse is a hand over the thing itself as over its sign.
-      const cursor = () => page.getByTestId("battlefield").evaluate((board) => getComputedStyle(board).cursor);
+      const cursor = () => boardCursor(page);
       const stalk = await dearest.evaluate((sign) => Number.parseFloat((sign as HTMLElement).style.getPropertyValue("--stalk")));
       await page.mouse.move(HOUSE.beside.x, HOUSE.beside.y);
       await expect.poll(() => page.locator(".battle-view.on-thing").count()).toBe(0);
@@ -732,6 +760,7 @@ test.describe("on a phone", () => {
     await expect(page.getByTestId("frame-rate")).toContainText("FPS", DRAWN);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(PHONE.width);
     await expect.poll(() => clashes(page)).toEqual([]);
+    expect(Math.max(...await weaponsInCorners(page))).toBe(2);
     await expect(page).toHaveScreenshot("trial-phone.png", LAYOUT_ONLY);
 
     // The tray of places opens within the screen, and closes at a touch outside it.

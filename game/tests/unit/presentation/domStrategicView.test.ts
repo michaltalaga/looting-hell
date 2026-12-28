@@ -29,7 +29,7 @@ function modelOf(state: CampaignState, status: { notice?: string; busy?: boolean
 
 /** The camp laid out plainly, which needs no 3D. */
 const plainly = () => Promise.resolve(plainCampScene);
-const CAMP: CampScreenParts = { styles: campStyles({ camp: plainly }), standIns: PLAIN_VIEWS, dice: { next: () => 0 } };
+const CAMP: CampScreenParts = { styles: campStyles({ camp: plainly }), standIns: PLAIN_VIEWS, dice: { next: () => 0 }, leisure: () => Promise.resolve() };
 
 /** The board of missions, with a picture on the first mission's parchment alone. */
 const QUESTS = waysOn(parchments(new Map([["relic-procession", "relic-procession.webp"]])));
@@ -266,9 +266,9 @@ describe("DOM strategic view: muster", () => {
     ]);
   });
 
-  it("keeps the mission's parchment beside the band, with its tale and the bill", async () => {
+  it("keeps the mission's parchment beside the band with the bill, but without the tale the player has just read", async () => {
     await show(modelOf(mustered(ctx, camp)));
-    expect(testId("muster-mission").textContent).toContain("Hypocrites walk in procession");
+    expect(testId("muster-mission").textContent).not.toContain("Hypocrites walk in procession");
     expect(testId("mission-cost").textContent).toBe("81 gold");
     expect(testId("mission-kept").textContent).toBe("189 to 279 gold");
   });
@@ -433,6 +433,20 @@ describe("DOM strategic view: aftermath", () => {
 });
 
 describe("DOM strategic view: behaviour", () => {
+  it("never takes off the page what stays on it, however often it is drawn, as that blinks", async () => {
+    await show(modelOf(camp));
+    view.render(modelOf({ ...camp, phase: "map" }));
+    const stay = [testId("camp-screen"), testId("map-screen")];
+    const watched = new MutationObserver(() => undefined);
+    watched.observe(root, { childList: true, subtree: true });
+    view.render(modelOf({ ...camp, phase: "map" }, { notice: "No." }));
+    view.render(modelOf({ ...camp, phase: "map" }));
+    const removed = watched.takeRecords().flatMap(({ removedNodes }) => [...removedNodes]);
+    watched.disconnect();
+    expect(removed, "the gold over it is drawn anew").not.toHaveLength(0);
+    expect(stay.filter((part) => removed.some((each) => each.contains(part)))).toEqual([]);
+  });
+
   it("shows a notice that can be dismissed", () => {
     view.render(modelOf(camp, { notice: "Your fighters are owed 9 gold in wages: pay them first." }));
     expect(root.querySelector('[role="alert"]')?.textContent).toContain("owed 9 gold");

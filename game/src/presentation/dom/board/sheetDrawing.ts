@@ -16,6 +16,13 @@ export interface PaintTools {
   readonly loadImage: (url: string) => Promise<HTMLImageElement>;
 }
 
+/** A picture that is painted once it is loaded and laid out. */
+export interface Painting {
+  readonly element: HTMLElement;
+  /** Kept once it is seen where it lies on the page, or can't be: until then it is empty. */
+  readonly isPainted: Promise<void>;
+}
+
 /** A picture that changes from moment to moment, laid over a map. */
 export interface Film {
   readonly element: HTMLCanvasElement;
@@ -31,8 +38,8 @@ export interface FilmPlace {
 
 /** How the missions' sheets are drawn in one of the game's looks. It draws the ones to be read on the page and, as one picture, the same ones seen from across the camp, so that they look alike. */
 export interface SheetDrawing {
-  /** The class of a sheet drawn so, for its styles. */
-  readonly className: string;
+  /** Tells the styles of a sheet, and of all that is on it, that it is drawn so; gives what has them forget it. */
+  mark(sheet: HTMLElement): () => void;
   /** How the sheet at this place on the board hangs. */
   hang(index: number): SheetHang;
   /** Lays a parchment under what a sheet says; gives what takes it away again. */
@@ -40,7 +47,7 @@ export interface SheetDrawing {
   /** A picture printed on a sheet. */
   print(url: string): HTMLElement;
   /** A map painted on a parchment of its own, to fill the room it is given; `colours`: the few it is brought to as pixel art. */
-  map(url: string, colours: readonly string[]): HTMLElement;
+  map(url: string, colours: readonly string[]): Painting;
   /** A film over such a map; null in a browser that draws none. */
   film(place: FilmPlace, colours: readonly string[]): Film | null;
   strip(missions: readonly MissionCardModel[], pictures: MissionPictures): Promise<SheetStrip | null>;
@@ -48,11 +55,15 @@ export interface SheetDrawing {
 
 /** The sheets as they are in ordinary 3D: parchment and prints as they were painted, hung a little askew. */
 export class SmoothSheets implements SheetDrawing {
-  readonly className = "smooth";
   private readonly tools: PaintTools;
 
   constructor(tools: PaintTools) {
     this.tools = tools;
+  }
+
+  mark(sheet: HTMLElement): () => void {
+    sheet.classList.add("smooth");
+    return () => sheet.classList.remove("smooth");
   }
 
   hang(index: number): SheetHang {
@@ -64,12 +75,13 @@ export class SmoothSheets implements SheetDrawing {
     return () => sheet.style.removeProperty("--sheet");
   }
 
-  print(url: string): HTMLElement {
+  print(url: string): HTMLImageElement {
     return Object.assign(document.createElement("img"), { src: url, alt: "" });
   }
 
-  map(url: string): HTMLElement {
-    return this.print(url);
+  map(url: string): Painting {
+    const element = this.print(url);
+    return { element, isPainted: element.decode().catch(() => undefined) };
   }
 
   film({ from, to, high }: FilmPlace): Film | null {

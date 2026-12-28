@@ -68,7 +68,7 @@ test("hexes or free movement are chosen from the page, but where houses fit no h
 });
 
 for (const look of ["3d", "pixel-2"]) {
-  test(`whoever acts has all the ground they can get to outlined and the way to the mouse drawn, goes anywhere on it, and comes up to whom they strike by themselves (${look})`, async ({ page }) => {
+  test(`whoever acts has all the ground they can get to outlined and the way to the mouse drawn, is let go of by Escape, goes anywhere on it, and comes up to whom they strike by themselves (${look})`, async ({ page }) => {
     await page.goto(`/trial?seed=${DUEL_WON}&move=free&fighters=1&mood=bright&look=${look}`);
     await skipOpening(page);
     await moveVeryFast(page);
@@ -77,6 +77,11 @@ for (const look of ["3d", "pixel-2"]) {
     const unmarked = await pixelsOf(page, isBlue);
     await chooseNext(page);
     await expect.poll(() => pixelsOf(page, isBlue), DRAWN).toBeGreaterThan(unmarked + OUTLINED);
+    // Let go of before they have done anything, they may be chosen again.
+    await page.keyboard.press("Escape");
+    await expect(chips(page, "acting")).toHaveCount(0);
+    await expect.poll(() => pixelsOf(page, isBlue), DRAWN).toBeLessThan(unmarked + OUTLINED);
+    await chooseNext(page);
 
     // To either side of their feet, as the enemy may stand on one.
     const whole = await metresLeft(page);

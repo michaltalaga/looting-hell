@@ -122,7 +122,6 @@ describe("the missions' sheets as pixel art", () => {
     expect(sheets.hang(1)).toEqual({ ...hangOf(1), tilt: 0 });
     const sheet = document.createElement("article");
     sheets.layPaper(sheet, "parchment.webp");
-    expect(sheet.style.getPropertyValue("--pixel")).toBe(`${PIXEL}px`);
     expect(sheet.querySelector(".quest-paper")).not.toBeNull();
   });
 

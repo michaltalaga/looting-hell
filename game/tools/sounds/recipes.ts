@@ -73,6 +73,8 @@ const loosed = (string: Cut, rushing: Cut): Shot => fading(0.15, { filter: NO_HU
 const PENCIL = "writing/pencil-write.flac";
 /** A pencil's strokes without their dull part: a hard, thin quill on parchment. */
 const scratched = (from: number, to: number): Shot => ({ ...fading(0.06, { file: PENCIL, from, to, filter: "highpass=f=900,treble=g=4:f=4500" }), fadeIn: 0.01 });
+/** The same strokes, slow and without their hard part: wet hair over parchment. */
+const brushed = (from: number, to: number): Shot => ({ ...fading(0.2, { file: PENCIL, from, to, filter: `${slowed(0.5)},highpass=f=260,lowpass=f=1500` }), fadeIn: 0.12 });
 const HEART = "heart/heartbeat-slow.flac";
 /**
  * One of the two blows of a heart's beat as it is heard from inside the body, so deep (`rate`) and so long: it swells for a moment,
@@ -152,6 +154,7 @@ export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
   refusal: each("wood/wood_hammer_01.ogg", "wood/wood_hammer_02.ogg"),
   parchment: each("household/bookFlip2.ogg", "household/bookFlip3.ogg"),
   quill: [scratched(0, 0.29), scratched(0.21, 0.5), scratched(0.65, 0.9), scratched(0.9, 1.18)],
+  brush: [brushed(0, 0.29), brushed(0.21, 0.5), brushed(0.65, 0.9), brushed(0.9, 1.18)],
   coins: each("coins/item_coins_01.ogg", "coins/item_coins_02.ogg", "coins/item_coins_03.ogg"),
 
   hammering: stretches(PLANKS, [0.15, 2.2], [3.95, 6], [6.1, 7.75]),

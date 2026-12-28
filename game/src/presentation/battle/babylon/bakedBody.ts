@@ -114,18 +114,25 @@ export function* bakeBody(url: string, container: AssetContainer, scene: Scene, 
   };
   if (groups.length === 0) record(0);
   const before = lent && copy.animationGroups.find((group) => clipName(group.name) === lent.after);
-  if (before) {
+  const asBefore = () => {
+    if (!before) return;
     before.start(false);
     before.pause();
     before.goToFrame(before.from);
     before.stop();
+  };
+  if (before) {
+    asBefore();
     placeAnew(moving);
     grip.note();
   }
   for (const group of groups) {
     const rows = clips.get(clipName(group.name)) as ClipRows;
     const placed = new Set(group.targetedAnimations.map(({ target }) => target as TransformNode));
-    const holdAs = borrowed.includes(group) ? () => grip.keep(placed) : undefined;
+    const isBorrowed = borrowed.includes(group);
+    const holdAs = isBorrowed ? () => grip.keep(placed) : undefined;
+    // What a lent move says nothing of is as it was then, never as the move before this one left it.
+    if (isBorrowed) asBefore();
     group.start(false);
     group.pause();
     for (let row = rows.start; row <= rows.end; row += 1) {

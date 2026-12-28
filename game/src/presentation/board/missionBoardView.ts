@@ -65,7 +65,7 @@ export interface SheetStrip {
 export interface MissionBoardView {
   /** The missions, one of them to be picked. */
   board(model: BoardScreenModel, emit: Emit): LaidBoard;
-  /** One mission written up as it is on the board, with the bill under it, to keep beside the band while a team is picked. */
+  /** What is known of one mission, but for its tale, which was read where it was taken, with the bill under it, to keep beside the band while a team is picked. */
   notice(mission: MissionCardModel, bill: Child): Piece;
   /** What came of a mission, written on the same sheet as its notice once those who went are back from it. */
   outcome(mission: MissionNameModel | null, told: Child): Piece;

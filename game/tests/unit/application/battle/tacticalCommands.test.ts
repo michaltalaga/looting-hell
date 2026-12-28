@@ -71,6 +71,17 @@ describe("activating fighters in turn", () => {
     expect(run(walked, { type: "activate", sideId: "south", fighterId: "a" }).activation).toEqual(walked.activation);
   });
 
+  it("lets go of whoever is acting while they have done nothing, the turn still their side's, but not once they have walked", () => {
+    const letGo = { type: "deactivate", sideId: "south" } as const;
+    const state = twoAgainstOne();
+    expect(refusal(attempt(state, letGo))).toBe("notActing");
+    const chosen = run(state, { type: "activate", sideId: "south", fighterId: "a" });
+    expect(refusal(attempt(chosen, { ...letGo, sideId: "north" }))).toBe("notYourTurn");
+    expect(refusal(attempt({ ...chosen, activation: { fighterId: "a", did: [walkedBy(1)] } }, letGo))).toBe("alreadyBegun");
+    expect(eventTypes(attempt(chosen, letGo))).toEqual(["deactivated"]);
+    expect(run(chosen, letGo)).toEqual(state);
+  });
+
   it("hands the turn to the other side, back again when it has nobody left to act, and starts a new round once all have acted", () => {
     let state = run(twoAgainstOne(), { type: "activate", sideId: "south", fighterId: "a" });
     state = run(state, { type: "endActivation", sideId: "south" });

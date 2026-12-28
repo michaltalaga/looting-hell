@@ -3,7 +3,7 @@ import type { Room } from "../../../../../src/presentation/battle/room/room";
 import { between, roomAt, roundRoom } from "../../../../../src/presentation/battle/room/room";
 import { bestOf, clearSteps, HARDLY, stepsTried, touchesOn } from "../../../../../src/presentation/camp/onFoot/clearSteps";
 import { firstFree, placesRound, standsBy } from "../../../../../src/presentation/camp/onFoot/placesRound";
-import { inTheWayOf, passageFor, roomDuring, roomThere, STROLL } from "../../../../../src/presentation/camp/onFoot/rooms";
+import { FREE, inTheWayOf, passageFor, roomDuring, roomThere, sideBySide, STROLL } from "../../../../../src/presentation/camp/onFoot/rooms";
 import type { Walker } from "../../../../../src/presentation/camp/onFoot/walking";
 import { distanceTo } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import type { Standing } from "../../../../../src/presentation/camp/road/ground";
@@ -110,6 +110,14 @@ describe("walking clear of everybody", () => {
     expect(goes([0, 0.45], [0.2, 0.05], [3, 3])).toBeGreaterThan(HARDLY);
   });
 
+  it("sees what swings into somebody in a turn that is over in a moment", () => {
+    const laden: Room = [{ band: 1, from: { x: 0, z: 0 }, to: { x: 0, z: 1 }, reach: 0.2 }];
+    const turning = (radians: number) => Array.from({ length: 7 }, (_, index) => ({ x: 0, z: 0, heading: (radians * index) / 6, round: 0, share: 1 }));
+    const inTheTurn = roomAt(laden, { x: 0, z: 0, heading: 1 }).map((slice) => ({ ...slice, from: slice.to, reach: 0.1 }));
+    expect(touchesOn(turning(2), laden, [inTheTurn])).toBeGreaterThan(HARDLY);
+    expect(touchesOn(turning(-2), laden, [inTheTurn])).toBe(0);
+  });
+
   it("goes round a fence, however much room there is over it", () => {
     const fence = { from: { x: -1, z: 0 }, to: { x: 1, z: 0 }, clear: 0.6 };
     const steps = clearSteps(walker, goer(SLIM), from, to, [], { fences: [fence] });
@@ -157,6 +165,19 @@ describe("walking clear of everybody", () => {
     const passage = passageFor((id) => (id === "stout" ? STOUT : SLIM), ["slim", "stout"]);
     const taken = [post(-passage / 2, 0), post(passage / 2, 0)];
     expect(freeOn(STOUT, taken)).toBeGreaterThan(0);
+  });
+
+  it("stands two side by side no further apart than they need, whichever side they hold something on", () => {
+    // A pan held out to one side, lower than the other's elbows.
+    const cook: Room = [...SLIM, { band: 3, from: { x: 0.3, z: 0 }, to: { x: 0.8, z: 0 }, reach: 0.1 }];
+    const rooms = (id: string) => (id === "cook" ? cook : SLIM);
+    const apart = ([["cook", "slim"], ["slim", "cook"], ["cook", "cook"], ["slim", "slim"]] as const).map(([left, right]) => {
+      const metres = sideBySide(rooms, left, right);
+      expect(between(roomThere(rooms(left), { x: 0, z: 0, turn: 0 }), roomThere(rooms(right), { x: metres, z: 0, turn: 0 }))).toBeCloseTo(FREE, 2);
+      return metres;
+    });
+    expect(apart[0]).not.toBeCloseTo(apart[1]!, 1);
+    expect(apart[3]).toBeLessThan(Math.max(apart[0]!, apart[1]!));
   });
 });
 

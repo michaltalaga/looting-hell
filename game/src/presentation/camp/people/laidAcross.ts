@@ -3,6 +3,10 @@ import { Vector3 } from "../../space/vector3";
 
 /** How a weapon is tilted in its picture, in radians, its business end up: a long one then fills a square place best. */
 const TILT = Math.PI / 4;
+/** How broad a thing is to be in an icon, as a share of its length: what is slimmer is only a line there. */
+const LEAST_BROAD = 0.36;
+/** But no thing is broadened more than this many times, or nobody would know it. */
+const MOST_BROADENED = 2;
 
 /**
  * How to turn a thing to the camera so that it is seen from its broad side, from the grip at the lower left to its far
@@ -21,6 +25,14 @@ export function laidAcross(corners: readonly Vector3[]): Quaternion {
   const [x, y, z] = ways as [Vector3, Vector3, Vector3];
   const turned = Quaternion.RotationQuaternionFromAxis(x, y, z);
   return Quaternion.RotationAxis(Vector3.Forward(), TILT).multiply(turned);
+}
+
+/** How many times larger along each of its own axes a thing is drawn in an icon: as long as it is, and stouter where it is slim, as in a drawing made to be seen that small. */
+export function stoutened(corners: readonly Vector3[]): Vector3 {
+  const lengths = [0, 1, 2].map((axis) => lengthOf(reachAlong(corners, axis)));
+  const [long = 1, broad = 1] = lengths.toSorted((a, b) => b - a);
+  const larger = Math.min(MOST_BROADENED, Math.max(1, (long * LEAST_BROAD) / broad));
+  return Vector3.FromArray(lengths.map((length) => (length === long ? 1 : larger)));
 }
 
 type Reach = readonly [number, number];
