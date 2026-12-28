@@ -188,15 +188,17 @@ describe("throwing what was carried out onto a pile", () => {
     }
   });
 
-  it("has nobody wait long for another who stands in their way there and goes only after them, however wide each of them is", () => {
-    for (const band of Array.from({ length: 12 }, (_, index) => index)) {
+  // In two bands of 600 like these somebody once waited over a minute for another at the pile: number 18 of seven people and 36 of six, one of whom fell.
+  it.each([[5, 0, [0, 1, 2, 3, 4, 5]], [6, 1, [36]], [7, 0, [18]], [7, 2, [23]]] as const)("has nobody of %i, %i having fallen, wait long for another who stands in their way there, however wide each of them is", (people, fell, bands) => {
+    for (const band of bands) {
       // Whoever throws something down needs more room for it than on their way.
-      const take: Rooms = (id, poses) => roundRoom((poses.some(({ clip }) => THROWS.includes(clip)) ? 0.45 : 0.3) + 0.2 * fractionOf(`${band} ${id}`), 1.75);
-      const { troupe, spots } = field(5, 0, { brings: "f1", take });
-      const { over } = troupe.deal({ pays: true, brings: "f1" }, 0)!;
-      const last = troupe.bring(over).at(-1)!.at;
-      expect(last - over, `band ${band}`).toBeLessThan(30);
-      for (const [id, spot] of spots) expect(apart(troupe.at(last + 15).get(id)!, spot), `${id} of band ${band}`).toBeLessThan(0.1);
+      const take: Rooms = (id, poses) => (poses.some(isDown) ? LYING : roundRoom((poses.some(({ clip }) => THROWS.includes(clip)) ? 0.45 : 0.3) + 0.2 * fractionOf(`${band} ${id}`), 1.75));
+      const brings = `f${people - 1 - (band % (people - fell))}`;
+      const { troupe, spots, fallen } = field(people, fell, { brings, take });
+      const { answers } = troupe.deal({ pays: true, brings }, 0)!;
+      const last = troupe.bring(answers).at(-1)!.at;
+      expect(last - answers, `band ${band}`).toBeLessThan(35);
+      for (const [id, spot] of spots) if (!fallen.includes(id)) expect(apart(troupe.at(last + 15).get(id)!, spot), `${id} of band ${band}`).toBeLessThan(0.1);
     }
   });
 

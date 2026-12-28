@@ -1,6 +1,7 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import type { Color3, Color4, Mesh } from "@babylonjs/core";
 import { showing } from "./bakedRows";
+import { keepsOwnPlaces } from "./ownPlaces";
 
 const FLOATS_PER_MATRIX = 16;
 /** A mesh whose corners are moved by baked rows is as made in the first one, unless it is said which to show. */
@@ -22,6 +23,7 @@ export class InstanceBatch {
   constructor(mesh: Mesh, carries: { readonly colours: boolean; readonly settings: boolean }) {
     this.mesh = mesh;
     BATCHES.set(mesh, this);
+    keepsOwnPlaces(mesh);
     // Batched meshes are always drawn, so their bounds are never needed.
     mesh.doNotSyncBoundingInfo = true;
     mesh.alwaysSelectAsActiveMesh = true;
