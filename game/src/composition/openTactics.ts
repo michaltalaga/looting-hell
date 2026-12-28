@@ -51,9 +51,12 @@ const GOALS = [killingTheQuarry, carryingOutThePrize, bringingOutLoot, holdingTh
 const ID_RADIX = 36;
 const ID_RANGE = 1_000_000_000;
 
+/** All of a theme that a turn-based battle knows of, its warbands only to find a rival among where no mission says who that is. */
+export type FoughtOver = Pick<Theme, "id" | "warbandTypes" | "equipment" | "loot" | "battlefield">;
+
 /** What a turn-based battle is fought with, whoever watches it. */
 export interface TacticsTerms {
-  readonly theme: Theme;
+  readonly theme: FoughtOver;
   readonly roster: BattleReadyRoster;
   /** The mission fought: against its guards, on its kinds of battlefield, for what it pays. Without one, a rival band as big as the roster is met anywhere. */
   readonly encounter?: BattleEncounter;
