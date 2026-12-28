@@ -43,6 +43,8 @@ export function applyTacticalEvent(state: TacticalState, event: TacticalFact): T
       return { ...state, round: event.round, opener: event.sideId, sideToAct: event.sideId, spent: [], activation: null };
     case "activated":
       return activated(state, event);
+    case "deactivated":
+      return { ...state, activation: null };
     case "walked":
       return walked(state, event.fighterId, event.route, event.steps);
     case "stoppedShort":

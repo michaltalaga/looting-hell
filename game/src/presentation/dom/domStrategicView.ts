@@ -15,6 +15,7 @@ import type { MissionBoardView } from "./board/missionBoardView";
 import type { Emit } from "./elements";
 import { button, el, focusKey, focusOn } from "./elements";
 import { withGold } from "./goldText";
+import { holdOnly } from "./holdOnly";
 import { Hud } from "./hud";
 import { SheetsOver } from "./sheetsOver";
 import type { OpenSheet } from "./sheetsOver";
@@ -61,6 +62,7 @@ export class DomStrategicView implements StrategicView {
   /** The battle being told of. */
   private afterBattle: { readonly battleId: string; readonly screen: AfterBattleScreen } | null = null;
   private readonly sheetsOver = new SheetsOver();
+  private readonly app = el("div");
 
   constructor(root: HTMLElement, camp: CampScreenParts, waysOn: WaysOnViews, kits: UiKits = NO_KITS, { options = [], announce = () => undefined, pace = ALWAYS_USUAL }: StrategicViewExtras = {}) {
     this.root = root;
@@ -82,7 +84,8 @@ export class DomStrategicView implements StrategicView {
     void this.dresser.wear(model.uiKit);
     const focused = this.focusedKey();
     const sheets = this.sheets(model);
-    this.root.replaceChildren(this.layout(model, sheets));
+    this.lay(model, sheets);
+    holdOnly(this.root, [this.app]);
     this.restoreFocus(this.sheetsOver.focusFor(sheets, focused));
   }
 
@@ -106,18 +109,14 @@ export class DomStrategicView implements StrategicView {
     for (const listener of [...this.listeners]) listener(intent);
   };
 
-  private layout(model: StrategicViewModel, sheets: readonly OpenSheet[]): HTMLElement {
+  /** Puts together what the page shows, leaving on it what stays, such as the camp under its map. */
+  private lay(model: StrategicViewModel, sheets: readonly OpenSheet[]): void {
     const hud = this.hud.render(model, this.emit);
     const screen = this.screen(model.screen, model.busy);
     this.sheetsOver.cover([hud, screen], sheets);
-    return el(
-      "div",
-      { className: `app in-kit${model.busy ? " busy" : ""}${IN_CAMP.has(model.screen.kind) ? " app-camp" : ""}`, attrs: { "aria-busy": String(model.busy) } },
-      hud,
-      model.notice ? this.notice(model.notice) : null,
-      screen,
-      ...sheets.map(({ element }) => element),
-    );
+    this.app.className = `app in-kit${model.busy ? " busy" : ""}${IN_CAMP.has(model.screen.kind) ? " app-camp" : ""}`;
+    this.app.setAttribute("aria-busy", String(model.busy));
+    holdOnly(this.app, [hud, ...(model.notice ? [this.notice(model.notice)] : []), screen, ...sheets.map(({ element }) => element)]);
   }
 
   /** What lies open over the screen, the last on top. */
@@ -171,7 +170,7 @@ export class DomStrategicView implements StrategicView {
     );
   }
 
-  /** Redrawing replaces every element, so keyboard focus is carried over by key. */
+  /** Redrawing replaces most of what the page shows, so keyboard focus is carried over by key. */
   private focusedKey(): string | null {
     const active = this.root.ownerDocument.activeElement;
     return active && this.root.contains(active) ? active.getAttribute("data-focus") : null;

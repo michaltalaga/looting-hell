@@ -66,6 +66,8 @@ export type TacticalFact =
   | { readonly type: "roundStarted"; readonly round: number; readonly sideId: SideId }
   /** This fighter acts; or strikes a free blow, which is nobody's turn, at one who knew nothing of them. */
   | { readonly type: "activated"; readonly fighterId: BattleFighterId; readonly isFree?: boolean }
+  /** This fighter doesn't act after all: they had done nothing yet, and nobody acts in their place. */
+  | { readonly type: "deactivated"; readonly fighterId: BattleFighterId }
   /** A fighter set out through these cells, the last the one it stops on. */
   | { readonly type: "walked"; readonly fighterId: BattleFighterId; readonly steps: number; readonly route: readonly Point[] }
   /** Somebody came next to an enemy they hadn't seen, which ended their walk there and then; whoever else of their side was on the way stops too. */

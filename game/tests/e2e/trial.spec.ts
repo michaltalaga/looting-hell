@@ -358,8 +358,17 @@ test("in open country the band is walked about before anybody is met: by ones, b
     await expect(picked(page)).toHaveCount(1);
     await expect(portraits.nth(index)).toHaveAttribute("aria-pressed", "true");
   }
-  // The view goes to somebody asked for: they stand in the middle of what the portraits leave free of the board.
+  // Another click on the portrait keeps them picked. Escape lets them go, and so does the right button pressed on the board without a drag.
   const board = (await page.getByTestId("battlefield").boundingBox(DRAWN))!;
+  const lettingGo = [() => page.keyboard.press("Escape"), () => page.mouse.click(board.x + board.width / 2, board.y + board.height / 2, { button: "right" })];
+  for (const letGo of lettingGo) {
+    await portraits.last().click();
+    await expect(picked(page)).toHaveCount(1);
+    await letGo();
+    await expect(picked(page)).toHaveCount(0);
+    await expect(page.getByTestId("hint")).toContainText("pick them");
+  }
+  // The view goes to somebody asked for: they stand in the middle of what the portraits leave free of the board.
   const band = (await page.locator(".side-panel.band").boundingBox(DRAWN))!;
   await portraits.last().dblclick();
   const clear = { from: band.x + band.width, to: board.x + board.width };
