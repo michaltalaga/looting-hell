@@ -1,23 +1,8 @@
-import type { FighterLook } from "../domain/model/look";
-import type { Fighter } from "../domain/model/fighter";
-import type { RecruitType, WarbandType } from "../domain/model/warband";
-import { findRecruit, leads, roleOf } from "../domain/model/warband";
-
-/** A fighter drawn as a small painted figure, in the colours of their look. */
-export interface FigureModel {
-  readonly name: string;
-  /** What kind of fighter they are, such as the warband's leader or a hireling. */
-  readonly role: string;
-  readonly leader: boolean;
-  readonly skin: string;
-  readonly upper: string;
-  readonly lower: string;
-  /** Whether the lower colour is a skirt rather than trousers. */
-  readonly skirt: boolean;
-  readonly armour: string | null;
-  readonly feet: string;
-  readonly hat: boolean;
-}
+import type { Fighter } from "../../domain/model/fighter";
+import type { FighterLook } from "../../domain/model/look";
+import type { RecruitType, WarbandType } from "../../domain/model/warband";
+import { findRecruit, leads, roleOf } from "../../domain/model/warband";
+import type { FigureModel } from "../view/figureModel";
 
 /** Colours for a look's missing clothes, and for a fighter type that has no look yet. */
 const PLAIN = { skin: "#d9a882", cloth: "#6b5b48", feet: "#3a2a1e" } as const;

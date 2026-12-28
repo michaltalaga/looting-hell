@@ -1,5 +1,5 @@
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
-import { plural } from "../../view/words";
+import { plural } from "../../presenters/words";
 
 /** Metres are told to so many parts of one. */
 const TENTHS = 10;

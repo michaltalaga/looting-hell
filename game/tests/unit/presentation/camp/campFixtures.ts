@@ -1,7 +1,7 @@
-import { figureOf } from "../../../../src/application/figures";
-import type { Choice } from "../../../../src/application/options/choiceOption";
 import { ChoiceOption } from "../../../../src/application/options/choiceOption";
+import { figureOf } from "../../../../src/application/presenters/figures";
 import type { MissionCardModel } from "../../../../src/application/view/missionCardModel";
+import type { Choice } from "../../../../src/application/view/offeredOptions";
 import type { RelicModel } from "../../../../src/application/view/relicModel";
 import type { CampPictures, CampSceneMaker, CampSceneModel, SceneBuilding, SceneFighter, SheetMaker } from "../../../../src/presentation/camp/campScene";
 import type { CampStyle } from "../../../../src/presentation/camp/campStyles";

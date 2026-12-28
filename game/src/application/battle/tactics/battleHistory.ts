@@ -2,21 +2,7 @@ import type { BattleFighterId, SideId } from "../../../domain/battle/battleState
 import type { TacticalEvent } from "../../../domain/battle/tacticalEvents";
 import type { Step } from "../../../domain/steps";
 import { wayTo } from "../../../domain/steps";
-import type { PastMomentModel } from "../../view/viewModel";
-import type { TacticalIntent } from "./tacticalIntent";
-
-export type PastTurnModel = PastMomentModel<TacticalIntent>;
-
-/** The way back to earlier moments of the battle: before each of the player's orders and turns that led to how it stands. */
-export interface BattleHistoryModel {
-  readonly heading: string;
-  /** The way back from having just gone back; null after anything else. */
-  readonly undo: PastTurnModel | null;
-  /** The rounds the player has acted in, and the times they walked about freely between fights, the latest first, each with its turns or orders, the latest first. */
-  readonly rounds: readonly { readonly label: string; readonly moments: readonly PastTurnModel[] }[];
-  /** As the band came in; null until something has happened since. */
-  readonly beginning: PastTurnModel | null;
-}
+import type { BattleHistoryModel, PastTurnModel } from "../../view/battle/tacticalViewModel";
 
 /** One of the player's turns or orders: the step after which it was theirs to take, and who then acted or set out. */
 interface Turn {

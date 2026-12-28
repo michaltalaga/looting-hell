@@ -1,4 +1,4 @@
-import type { LiquidKind } from "../../../../domain/model/battlefield";
+import type { LiquidKind } from "../../../../domain/model/scenery";
 
 /** How a liquid looks in smooth 3D. Colours are as they are seen in white light. */
 export interface LiquidLook {

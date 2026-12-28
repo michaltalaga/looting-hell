@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { TitleFlowState, TitleInput } from "../../../../src/application/title/titleFlow";
+import type { TitleFlowState } from "../../../../src/application/title/titleFlow";
 import { ARRIVAL, stepTitle } from "../../../../src/application/title/titleFlow";
+import type { TitleInput } from "../../../../src/application/view/titleView";
 
 const ENTRIES = 3;
 const MENU: TitleFlowState = { ...ARRIVAL, stage: "menu" };

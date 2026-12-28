@@ -2,7 +2,7 @@ import { findBattleFighter, isStanding } from "../../../domain/battle/battleStat
 import { doorsOf } from "../../../domain/battle/doors";
 import { inBothHands, knownFinds, lyingFinds } from "../../../domain/battle/plunder";
 import { fightersOf } from "../../../domain/battle/tacticalState";
-import { capitalised } from "../../view/words";
+import { capitalised } from "../../presenters/words";
 import type { TacticalSnapshot } from "./tacticalSnapshot";
 import { enemiesInSight, hasTheField } from "./tacticalSnapshot";
 

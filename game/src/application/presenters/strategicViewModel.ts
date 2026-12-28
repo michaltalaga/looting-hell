@@ -3,6 +3,8 @@ import type { CampaignContext } from "../campaignContext";
 import type { DebugTool } from "../debug/debugTools";
 import { debugModel } from "../debug/debugTools";
 import type { MilestoneKind } from "../debug/milestones";
+import type { StatisticsModel } from "../view/statisticsViewModel";
+import type { HistoryModel, ScreenModel, StrategicViewModel } from "../view/viewModel";
 import { aftermathModel } from "./aftermathModel";
 import { boardModel } from "./boardModel";
 import type { CampAids } from "./campModel";
@@ -10,8 +12,6 @@ import { campModel } from "./campModel";
 import { fundsModel } from "./fundsModel";
 import { mapModel } from "./mapModel";
 import { musterModel } from "./musterModel";
-import type { StatisticsModel } from "../statistics/statisticsViewModel";
-import type { HistoryModel, ScreenModel, StrategicViewModel } from "./viewModel";
 
 export interface ViewStatus {
   readonly notice: string | null;

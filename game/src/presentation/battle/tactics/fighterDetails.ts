@@ -1,4 +1,4 @@
-import type { TacticalFighterCard } from "../../../application/battle/tactics/tacticalModel";
+import type { TacticalFighterCard } from "../../../application/view/battle/tacticalViewModel";
 import type { BattleFighterId } from "../../../domain/battle/battleState";
 import { cardSlot } from "../../camp/cardSlot";
 import { button, el } from "../../dom/elements";

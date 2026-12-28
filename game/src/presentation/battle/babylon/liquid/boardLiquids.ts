@@ -1,6 +1,7 @@
 import type { SceneryPiece } from "../../../../domain/battle/board";
 import type { Point } from "../../../../domain/battle/point";
-import type { LiquidForm, LiquidKind, PropDefinition } from "../../../../domain/model/battlefield";
+import type { PropDefinition } from "../../../../domain/model/battlefield";
+import type { LiquidForm, LiquidKind } from "../../../../domain/model/scenery";
 import type { CellLattice } from "../cellLattice";
 import { fillVessel } from "./fullVessels";
 import type { LiquidPiece } from "./groundBodies";

@@ -1,5 +1,5 @@
-import type { TacticalIntent } from "../../../application/battle/tactics/tacticalIntent";
-import type { TacticalAction, TacticalFighterCard } from "../../../application/battle/tactics/tacticalModel";
+import type { TacticalIntent } from "../../../application/view/battle/tacticalIntent";
+import type { TacticalAction, TacticalFighterCard } from "../../../application/view/battle/tacticalViewModel";
 import type { BattleFighterId } from "../../../domain/battle/battleState";
 import { actionButton, el } from "../../dom/elements";
 import { setTip } from "../../dom/tooltip/tip";

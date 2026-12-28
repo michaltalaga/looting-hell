@@ -1,4 +1,4 @@
-import type { SoundPlayer } from "../../application/sound/soundPlayer";
+import type { SoundPlayer } from "../../application/view/soundPlayer";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import { PICKED } from "../dom/clicks";
 

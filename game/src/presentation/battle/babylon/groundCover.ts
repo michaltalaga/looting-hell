@@ -1,12 +1,12 @@
 import type { Board } from "../../../domain/battle/board";
 import { distanceTo } from "../../../domain/battle/footprint";
-import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";
 import { contains } from "../../../domain/battle/point";
-import type { Soil } from "../../../domain/model/battlefield";
+import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
+import type { Soil } from "../../../domain/model/scenery";
+import { fraction } from "../fraction";
 import type { CellLattice, LatticeCell } from "./cellLattice";
 import { latticeOf } from "./cellLattice";
-import { fraction } from "../fraction";
 
 /** The board as a slab cut along its cells: which cells it has, and what each is covered with. Every look that draws a slab shares it. */
 

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { previewMuster } from "../../../src/application/queries";
 import { SoundOptions } from "../../../src/application/sound/soundOptions";
-import { SILENCE } from "../../../src/application/sound/soundPlayer";
+import { SILENCE } from "../../../src/application/view/soundPlayer";
 import { composeSound, hearBattle } from "../../../src/composition/composeSound";
 import { composeTactics } from "../../../src/composition/composeTactics";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";

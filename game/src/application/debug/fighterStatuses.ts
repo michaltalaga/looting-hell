@@ -9,7 +9,7 @@ import type { InjuryDefinition, InjuryOutcome, Ruleset } from "../../domain/rule
 import { steppingDown, succession } from "../../domain/rules/succession";
 import type { CampaignContext } from "../campaignContext";
 import { wagesOf, warbandTypeOf } from "../campaignContext";
-import { amountOrRange, missesMissions, money } from "../view/words";
+import { amountOrRange, missesMissions, money } from "../presenters/words";
 
 /**
  * Something that may be the matter with a fighter, such as a wound or wages owed, which whoever makes the game gives and takes

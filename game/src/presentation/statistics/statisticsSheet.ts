@@ -1,4 +1,4 @@
-import type { ChampionModel, DeedsRowModel, StatisticsChoiceModel, StatisticsModel, StatisticsPartModel, StatisticsSheetModel, SumRowModel, TallyModel } from "../../application/statistics/statisticsViewModel";
+import type { ChampionModel, DeedsRowModel, StatisticsChoiceModel, StatisticsModel, StatisticsPartModel, StatisticsSheetModel, SumRowModel, TallyModel } from "../../application/view/statisticsViewModel";
 import type { CampSetting } from "../camp/campScene";
 import { pictureSlot } from "../camp/picture";
 import type { Emit } from "../dom/elements";

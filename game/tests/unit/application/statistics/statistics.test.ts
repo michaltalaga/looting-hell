@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { campaignStatistics } from "../../../../src/application/statistics/campaignStatistics";
 import { statisticsModel } from "../../../../src/application/statistics/statisticsModel";
-import type { StatisticsModel, StatisticsSheetModel } from "../../../../src/application/statistics/statisticsViewModel";
+import type { StatisticsModel, StatisticsSheetModel } from "../../../../src/application/view/statisticsViewModel";
 import { composeGame } from "../../../../src/composition/composeGame";
 import { playedOutBattles } from "../../../../src/composition/playedOutBattles";
 import type { TacticalFact } from "../../../../src/domain/battle/tacticalEvents";

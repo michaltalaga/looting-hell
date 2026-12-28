@@ -1,4 +1,4 @@
-import type { SoundPlayer } from "../../application/sound/soundPlayer";
+import type { SoundPlayer } from "../../application/view/soundPlayer";
 import type { AfterBattleListener } from "../afterBattle/afterBattleMoments";
 
 /** Seconds from the blow of a death told to its bell. */

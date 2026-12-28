@@ -3,8 +3,8 @@ import { isStanding, lastSideStanding } from "../../../domain/battle/battleState
 import type { BattleNews } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import type { FighterKinds } from "../../../domain/model/fighterKind";
-import type { EndByHandModel } from "../../debug/endByHand";
-import type { BattleHistoryModel } from "./battleHistory";
+import type { EndByHandModel } from "../../view/battle/endByHandModel";
+import type { BattleHistoryModel } from "../../view/battle/tacticalViewModel";
 import type { TacticalContext } from "./tacticalCommands";
 
 /** What the panels are drawn from: the battle, the player's side and what it sees, and what the screen holds. */

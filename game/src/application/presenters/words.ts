@@ -4,7 +4,7 @@ import type { Refusal } from "../../domain/model/refusal";
 import { findDead, findFighter } from "../../domain/model/warband";
 import type { CampaignContext } from "../campaignContext";
 import { missionsMissed } from "../queries";
-import type { AbilityModel } from "./viewModel";
+import type { AbilityModel } from "../view/viewModel";
 
 const MINUS = "−";
 const SECONDS_A_MINUTE = 60;

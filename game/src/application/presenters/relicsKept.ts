@@ -1,7 +1,7 @@
 import { relicsOf } from "../../domain/model/warband";
 import type { Warband } from "../../domain/model/warband";
 import type { CampaignContext } from "../campaignContext";
-import type { RelicModel } from "./relicModel";
+import type { RelicModel } from "../view/relicModel";
 import { lootName } from "./words";
 
 /** What a relic is wanted for whose way the band has found: what lies behind that is not told. */

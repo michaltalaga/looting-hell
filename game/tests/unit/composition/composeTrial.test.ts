@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { TacticalState } from "../../../src/domain/battle/tacticalState";
-import type { TacticalViewModel } from "../../../src/application/battle/tactics/tacticalModel";
+import type { TacticalViewModel } from "../../../src/application/view/battle/tacticalViewModel";
 import { gridOf } from "../../../src/composition/battlefieldProviders";
-import { bandSizeFrom, MOST_A_SIDE, composeTrial, moodFrom, placeFrom, TRIAL_BAND_SIZES, TRIAL_MOODS, trialPlaces } from "../../../src/composition/composeTrial";
+import { bandSizeFrom, composeTrial, moodFrom, MOST_A_SIDE, placeFrom, TRIAL_BAND_SIZES, TRIAL_MOODS, trialPlaces } from "../../../src/composition/composeTrial";
+import type { TacticalState } from "../../../src/domain/battle/tacticalState";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";

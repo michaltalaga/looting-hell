@@ -4,8 +4,8 @@ import type { Point } from "../../../domain/battle/point";
 import { metresBetween } from "../../../domain/battle/point";
 import type { Goal, GoalSign } from "../../../domain/battle/ports/goal";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
-import { capitalised } from "../../view/words";
-import type { BoardIntent } from "./tacticalIntent";
+import { capitalised } from "../../presenters/words";
+import type { BoardIntent } from "../../view/battle/tacticalIntent";
 
 /** A word over a spot of the board where something is for the player's side: what or whom they have come for, the way out with it, or anything else worth taking. */
 export interface BoardSign {

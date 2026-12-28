@@ -3,7 +3,7 @@ import type { CampaignState } from "../../domain/model/campaign";
 import { findFighter } from "../../domain/model/warband";
 import type { AdvancementRule } from "../../domain/rules/advancement";
 import type { CampaignContext } from "../campaignContext";
-import type { FillModel, GrowthModel } from "./viewModel";
+import type { FillModel, GrowthModel } from "../view/viewModel";
 import { fighterLevel, signed, statLabel } from "./words";
 
 /** What a fighter learnt in a battle and how far it took them, or null for one who learnt nothing or is dead. */

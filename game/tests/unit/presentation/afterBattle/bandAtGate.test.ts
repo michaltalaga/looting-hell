@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { PointLight } from "@babylonjs/core";
 import type { Mesh, TargetCamera } from "@babylonjs/core";
+import { PointLight } from "@babylonjs/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { figureOf } from "../../../../src/application/figures";
+import { figureOf } from "../../../../src/application/presenters/figures";
 import type { AfterBattleView, ClientSeen, Find, Fought, Haul, LootTold, Payment } from "../../../../src/presentation/afterBattle/afterBattleView";
 import { bandAtGate } from "../../../../src/presentation/afterBattle/babylon/bandAtGate";
 import { injured } from "../../../../src/presentation/battle/injuredFigure";

@@ -1,12 +1,12 @@
 import type { TacticalBattle } from "../../../src/application/battle/tactics/tacticalBattle";
-import type { TacticalViewModel } from "../../../src/application/battle/tactics/tacticalModel";
 import { previewMuster } from "../../../src/application/queries";
+import type { TacticalViewModel } from "../../../src/application/view/battle/tacticalViewModel";
 import type { TacticsHost } from "../../../src/composition/composeTactics";
 import { composeTactics } from "../../../src/composition/composeTactics";
 import type { BattleFighter } from "../../../src/domain/battle/battleState";
 import { lastSideStanding } from "../../../src/domain/battle/battleState";
-import { stepsWalked } from "../../../src/domain/battle/tacticalState";
 import type { Point } from "../../../src/domain/battle/point";
+import { stepsWalked } from "../../../src/domain/battle/tacticalState";
 import type { BattleReadyRoster } from "../../../src/domain/contracts/battleReadyRoster";
 import type { BattleReport } from "../../../src/domain/contracts/battleReport";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";

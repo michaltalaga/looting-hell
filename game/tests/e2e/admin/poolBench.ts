@@ -1,5 +1,5 @@
 import { Color3, Color4, DirectionalLight, Engine, FreeCamera, Matrix, MeshBuilder, Scene, StandardMaterial, Vector3 } from "@babylonjs/core";
-import type { LiquidKind } from "../../../src/domain/model/battlefield";
+import type { LiquidKind } from "../../../src/domain/model/scenery";
 import type { CellLattice } from "../../../src/presentation/battle/babylon/cellLattice";
 import type { LiquidBody } from "../../../src/presentation/battle/babylon/liquid/liquidBody";
 import { WET_BANK } from "../../../src/presentation/battle/babylon/liquid/liquidBody";

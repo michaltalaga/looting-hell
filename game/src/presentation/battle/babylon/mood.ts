@@ -1,6 +1,6 @@
-import { Color3, Color4, Scene } from "@babylonjs/core";
 import type { DirectionalLight, HemisphericLight } from "@babylonjs/core";
-import type { Mood } from "../../../domain/model/battlefield";
+import { Color3, Color4, Scene } from "@babylonjs/core";
+import type { Mood } from "../../../domain/model/scenery";
 import { within } from "../../../domain/shares";
 
 /** Fog on a bright board, and how much thicker it gets on a black one. */

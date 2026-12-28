@@ -1,5 +1,5 @@
-import type { TacticalIntent } from "../../../application/battle/tactics/tacticalIntent";
-import type { EndByHandModel, EndChoice, PickedFate } from "../../../application/debug/endByHand";
+import type { EndByHandModel, EndChoice, PickedFate } from "../../../application/view/battle/endByHandModel";
+import type { TacticalIntent } from "../../../application/view/battle/tacticalIntent";
 import { adminMark, adminTray } from "../../dom/adminTools";
 import { debugChoices } from "../../dom/debugChoices";
 import { button, el } from "../../dom/elements";

@@ -1,7 +1,8 @@
 import type { SceneryPiece } from "../../../../domain/battle/board";
 import { seenFrom, spotOf } from "../../../../domain/battle/footprint";
 import type { Point } from "../../../../domain/battle/point";
-import type { PropDefinition, PropLiquid } from "../../../../domain/model/battlefield";
+import type { PropDefinition } from "../../../../domain/model/battlefield";
+import type { PropLiquid } from "../../../../domain/model/scenery";
 import { eased } from "../../../../domain/shares";
 import type { LiquidBody } from "./liquidBody";
 

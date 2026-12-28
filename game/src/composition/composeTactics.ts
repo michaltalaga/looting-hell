@@ -1,8 +1,8 @@
+import { TacticalBattle } from "../application/battle/tactics/tacticalBattle";
 import type { PickedInjury } from "../application/debug/endByHand";
 import { EndByHand } from "../application/debug/endByHand";
-import { TacticalBattle } from "../application/battle/tactics/tacticalBattle";
-import type { TacticalView } from "../application/battle/tactics/tacticalView";
 import type { HeardBattle } from "../application/sound/battleSounds";
+import type { TacticalView } from "../application/view/battle/tacticalView";
 import { FOES } from "../domain/battle/ports/enemy";
 import type { GridSpace } from "../domain/battle/ports/gridSpace";
 import type { BattleReport } from "../domain/contracts/battleReport";

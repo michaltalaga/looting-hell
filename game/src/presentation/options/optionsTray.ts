@@ -1,4 +1,4 @@
-import type { OfferedOptions } from "../../application/options/playerOptions";
+import type { OfferedOptions } from "../../application/view/offeredOptions";
 import { button, el } from "../dom/elements";
 import { optionsIcon } from "../dom/paintedIcons";
 import { Tray } from "../dom/tray";

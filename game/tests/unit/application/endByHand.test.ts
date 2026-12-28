@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { EndByHandModel } from "../../../src/application/debug/endByHand";
-import type { TacticalViewModel } from "../../../src/application/battle/tactics/tacticalModel";
 import { previewMuster } from "../../../src/application/queries";
+import type { EndByHandModel } from "../../../src/application/view/battle/endByHandModel";
+import type { TacticalViewModel } from "../../../src/application/view/battle/tacticalViewModel";
 import { composeTactics } from "../../../src/composition/composeTactics";
 import { isStanding } from "../../../src/domain/battle/battleState";
 import type { BattleReport } from "../../../src/domain/contracts/battleReport";

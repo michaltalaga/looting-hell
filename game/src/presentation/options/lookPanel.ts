@@ -1,5 +1,4 @@
-import type { ChoiceOption } from "../../application/options/choiceOption";
-import type { LookChoice } from "../../application/options/gameLook";
+import type { LookChoice, OneOf } from "../../application/view/offeredOptions";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import { el } from "../dom/elements";
 import { lookCard, markLookCard } from "../dom/lookCard";
@@ -13,7 +12,7 @@ export class LookPanel {
   private readonly cards: ReadonlyMap<string, HTMLElement>;
   private readonly stopListening: Unsubscribe;
 
-  constructor(option: ChoiceOption<LookChoice>) {
+  constructor(option: OneOf<LookChoice>) {
     this.cards = new Map(option.offered.map((look) => [look.id, lookCard(look, look === option.chosen, (id) => option.choose(id))]));
     this.element = el(
       "div",

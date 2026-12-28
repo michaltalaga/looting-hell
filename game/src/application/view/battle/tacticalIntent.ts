@@ -1,5 +1,5 @@
 import type { Point } from "../../../domain/battle/point";
-import type { EndByHandIntent } from "../../debug/endByHand";
+import type { EndByHandIntent } from "./endByHandModel";
 
 /** What the player points at on the board: a spot, a fighter, a door or something worth taking. */
 export type BoardIntent = Extract<TacticalIntent, { type: "pointAtCell" | "pointAtFighter" | "pointAtDoor" | "pointAtFind" }>;

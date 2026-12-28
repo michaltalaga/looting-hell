@@ -1,7 +1,7 @@
 import type { CampaignState } from "../../domain/model/campaign";
 import type { CampaignContext } from "../campaignContext";
+import { money } from "../presenters/words";
 import type { ActionModel, DebugModel } from "../view/viewModel";
-import { money } from "../view/words";
 import type { MilestoneKind } from "./milestones";
 import { milestonesModel } from "./milestones";
 

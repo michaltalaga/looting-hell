@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { placeFromHash } from "../../../../admin/editor/places.ts";
-import type { RosterRowModel } from "../../../../src/application/view/viewModel";
-import { strategicViewModel } from "../../../../src/application/view/strategicViewModel";
-import type { CampScreenModel } from "../../../../src/application/view/viewModel";
+import { strategicViewModel } from "../../../../src/application/presenters/strategicViewModel";
+import type { CampScreenModel, RosterRowModel } from "../../../../src/application/view/viewModel";
 import { localEditing } from "../../../../src/localEditing";
 import { EditorFrame, fighterTypePage } from "../../../../src/presentation/editorFrame/editorFrame";
 import { newsIn, tellGame } from "../../../../src/presentation/editorFrame/editorNews";

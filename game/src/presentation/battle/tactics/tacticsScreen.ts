@@ -1,7 +1,7 @@
 import type { TacticalBattle } from "../../../application/battle/tactics/tacticalBattle";
-import type { TacticalIntent } from "../../../application/battle/tactics/tacticalIntent";
-import type { TacticalViewModel } from "../../../application/battle/tactics/tacticalModel";
-import type { TacticalView } from "../../../application/battle/tactics/tacticalView";
+import type { TacticalIntent } from "../../../application/view/battle/tacticalIntent";
+import type { TacticalView } from "../../../application/view/battle/tacticalView";
+import type { TacticalViewModel } from "../../../application/view/battle/tacticalViewModel";
 import type { BattleFighter, BattleFighterId, BattleState } from "../../../domain/battle/battleState";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";

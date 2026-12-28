@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { figureOf } from "../../../src/application/figures";
+import { figureOf } from "../../../src/application/presenters/figures";
 import type { ClientModel, Fate, LootLineModel } from "../../../src/application/view/viewModel";
 import { campLooks } from "../../../src/composition/campLooks";
+import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import type { Fought } from "../../../src/presentation/afterBattle/afterBattleView";
 import { bandAtGate } from "../../../src/presentation/afterBattle/babylon/bandAtGate";
 import { CLIENT } from "../../../src/presentation/afterBattle/babylon/figuresSeen";
@@ -11,9 +12,8 @@ import { haulOf } from "../../../src/presentation/afterBattle/haulOf";
 import { pixelArt } from "../../../src/presentation/camp/babylon/campArt";
 import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import { CampModels } from "../../../src/presentation/camp/babylon/campModels";
-import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
 import { neverJumps } from "../../../src/presentation/camp/framePace";
-import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
+import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
 import { musterAtGate } from "../../../src/presentation/muster/babylon/musterAtGate";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { PICTURES } from "../presentation/camp/campFixtures";
@@ -21,8 +21,8 @@ import { NullStage } from "../presentation/camp/nullStage";
 import { choice, hurt } from "../presentation/muster/musterModels";
 import { Marching } from "../support/marching";
 import { Overlaps, present } from "../support/overlaps";
-import { sceneOfModels } from "../support/sceneOfModels";
 import { readModel } from "../support/publicFiles";
+import { sceneOfModels } from "../support/sceneOfModels";
 import { Slides } from "../support/slides";
 import { DrawnBand, solidOf, surfaceOf } from "../support/solids";
 

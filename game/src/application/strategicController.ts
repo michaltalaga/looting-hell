@@ -11,14 +11,14 @@ import type { Chronicle } from "./chronicle/chronicle";
 import { historyModel } from "./chronicle/historyModel";
 import type { DebugTool } from "./debug/debugTools";
 import type { MilestoneKind } from "./debug/milestones";
+import type { CampAids } from "./presenters/campModel";
+import { strategicViewModel } from "./presenters/strategicViewModel";
+import { describeRefusal } from "./presenters/words";
 import { chosenMission, encounterOf } from "./queries";
 import type { StatisticsOf } from "./statistics/statisticsModel";
 import { statisticsModel } from "./statistics/statisticsModel";
-import type { CampAids } from "./view/campModel";
 import type { Intent } from "./view/intent";
 import type { StrategicView } from "./view/strategicView";
-import { strategicViewModel } from "./view/strategicViewModel";
-import { describeRefusal } from "./view/words";
 
 /** What a player is told when a battle breaks down: what to do about it, not what broke. */
 const BATTLE_FAILED = "The battle couldn't begin. Reload the page and start it again: your game is saved.";

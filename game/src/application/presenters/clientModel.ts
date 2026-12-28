@@ -3,7 +3,7 @@ import { isMissionDone } from "../../domain/model/aftermath";
 import type { MissionDefinition } from "../../domain/model/mission";
 import { relicWonBy } from "../../domain/model/mission";
 import type { CampaignContext } from "../campaignContext";
-import type { ClientModel, RelicHome } from "./viewModel";
+import type { ClientModel, RelicHome } from "../view/viewModel";
 
 /** What a client says of what they asked for: before the mission, while they wait for the band to come back, and as they get it or don't. */
 interface ClientWords {

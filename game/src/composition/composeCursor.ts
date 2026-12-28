@@ -1,4 +1,4 @@
-import type { OfferedOptions } from "../application/options/playerOptions";
+import type { PlayerOptions } from "../application/options/playerOptions";
 import type { CursorDrawing } from "../presentation/dom/cursor/cursorPicture";
 import { GameCursor } from "../presentation/dom/cursor/gameCursor";
 import { PaintedCursor } from "../presentation/dom/cursor/paintedCursor";
@@ -28,11 +28,14 @@ export async function cursorOf(warband: string): Promise<WarbandCursor> {
   return cursor;
 }
 
+/** What the cursor goes by: its size, and the look of the page, where the player chooses one. */
+type CursorOptions = Pick<PlayerOptions, "cursorSize"> & Partial<Pick<PlayerOptions, "look">>;
+
 /**
  * Gives a page of the game its cursor, in the size and the look the player has chosen, changing with them. It begins with the one of pages that are
  * no warband's; the function given back changes it for a warband's own.
  */
-export function composeCursor(page: Document, { look, cursorSize }: Pick<OfferedOptions, "look" | "cursorSize">): (warband: string) => Promise<void> {
+export function composeCursor(page: Document, { look, cursorSize }: CursorOptions): (warband: string) => Promise<void> {
   const cursor = new GameCursor(page);
   let worn: WarbandCursor | null = null;
   const wear = () => {

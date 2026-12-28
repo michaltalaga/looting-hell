@@ -1,7 +1,7 @@
-import type { BandMemberModel, GamesIntent, GamesScreenModel, GamesView, GamesViewModel, SavedGameCardModel, StartsModel, WarbandChoiceModel } from "../../application/games/gamesView";
+import type { BandMemberModel, GamesIntent, GamesScreenModel, GamesView, GamesViewModel, SavedGameCardModel, StartsModel, WarbandChoiceModel } from "../../application/view/gamesView";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
-import { bandTogether, nobodyTogether } from "../camp/bandTogether";
 import type { StandingBand } from "../camp/bandTogether";
+import { bandTogether, nobodyTogether } from "../camp/bandTogether";
 import type { CampStyles } from "../camp/campStyles";
 import { SideBySide } from "../camp/sideBySide";
 import { abilityList } from "../dom/abilityList";

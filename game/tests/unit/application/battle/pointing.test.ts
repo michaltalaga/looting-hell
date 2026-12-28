@@ -3,7 +3,7 @@ import { OrdersAhead } from "../../../../src/application/battle/tactics/ordersAh
 import { Chosen } from "../../../../src/application/battle/tactics/player/chosen";
 import { Pointing } from "../../../../src/application/battle/tactics/player/pointing";
 import { Sight } from "../../../../src/application/battle/tactics/player/sight";
-import type { BoardIntent } from "../../../../src/application/battle/tactics/tacticalIntent";
+import type { BoardIntent } from "../../../../src/application/view/battle/tacticalIntent";
 import type { Find } from "../../../../src/domain/battle/plunder";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { Prize } from "../../../../src/domain/battle/prize";

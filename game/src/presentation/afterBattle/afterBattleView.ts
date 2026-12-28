@@ -1,4 +1,4 @@
-import type { FigureModel } from "../../application/figures";
+import type { FigureModel } from "../../application/view/figureModel";
 import type { Fate } from "../../application/view/viewModel";
 import type { CampSetting } from "../camp/campScene";
 

@@ -1,4 +1,4 @@
-import type { FigureModel } from "../../application/figures";
+import type { FigureModel } from "../../application/view/figureModel";
 import type { MissionCardModel } from "../../application/view/missionCardModel";
 import type { RelicModel } from "../../application/view/relicModel";
 import type { ImprovementStatus, LastBattle } from "../../application/view/viewModel";

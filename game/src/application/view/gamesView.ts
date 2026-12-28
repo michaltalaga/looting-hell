@@ -1,6 +1,6 @@
 import type { Unsubscribe } from "../../domain/ports/eventBus";
-import type { FigureModel } from "../figures";
-import type { AbilityModel } from "../view/viewModel";
+import type { FigureModel } from "./figureModel";
+import type { AbilityModel } from "./viewModel";
 
 /** What the player asks for on the games screen. */
 export type GamesIntent =
@@ -14,8 +14,6 @@ export type GamesIntent =
   | { readonly type: "back" }
   | { readonly type: "signIn" }
   | { readonly type: "retry" };
-
-export type { FigureModel } from "../figures";
 
 /** One of a band, as they stand with the others. */
 export interface BandMemberModel {

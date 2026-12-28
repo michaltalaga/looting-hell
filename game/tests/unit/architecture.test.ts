@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative, resolve, dirname } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { PUBLIC } from "./support/publicFiles";
@@ -22,11 +22,31 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
   composition: ["domain", "application", "infrastructure", "presentation", "rules", "themes", "composition"],
 };
 
+/** Where the application says what there is to see: plain models, what a player may ask for, and the interfaces of whatever shows it. All that the presentation knows of the game. */
+const SHOWN = "application/view/";
+/**
+ * What of the domain is no data of the game but a language that all of it speaks: sums, measures of space, how the content
+ * says things look and sound, and what the outside world does for the game. A file here knows only others here.
+ */
+const SHARED = ["shares", "battle/point", "battle/footprint", "battle/storeys", "model/look", "model/scenery", "model/sound", "model/cursorInPixels", "ports/eventBus", "ports/pictureStore", "ports/randomSource", "ports/settingStore"].map((file) => `domain/${file}`);
+/** What the battle's screen and stages still read of the battle itself, until they have a picture of it as every other screen has. Only ever gets shorter. */
+const STILL_READS_THE_BATTLE = ["domain/battle/", "domain/model/battlefield", "domain/model/missile", "application/battle/tactics/"];
+
 /** The only folders that may import a package: the 3D views, providers of the presentation interfaces. */
 const BABYLON_FOLDERS = [join("presentation", "battle", "babylon"), join("presentation", "camp", "babylon"), join("presentation", "gate", "babylon"), join("presentation", "afterBattle", "babylon"), join("presentation", "muster", "babylon")];
 const BABYLON_PACKAGES = /^@babylonjs\//;
 /** Entry points wire real objects together, so they may import anything. */
 const ENTRY_POINTS = ["page.ts", "siteFiles.ts", "main.ts", "title.ts", "games.ts", "tacticsOverlay.ts", "trial.ts", "localEditing.ts"];
+
+/** A file by its path from `src/`, without its ending, as the lists above name it. */
+function nameOf(path: string): string {
+  return relative(SRC, path).replaceAll("\\", "/").replace(/\.ts$/, "");
+}
+
+/** What of the game's own code a file imports, by name. */
+function ownImports(file: string): string[] {
+  return importsOf(file).filter((specifier) => specifier.startsWith(".") && !specifier.endsWith(".css")).map((specifier) => nameOf(resolve(dirname(file), specifier)));
+}
 
 function layerOf(path: string): string {
   return relative(SRC, path).split(/[\\/]/)[0] ?? "";
@@ -52,6 +72,19 @@ describe("architecture", () => {
       }
       expect(allowed, `${relative(SRC, file)} imports ${specifier}`).toContain(layerOf(target));
     }
+  });
+
+  it("shows only what it is given: the presentation knows the models and interfaces made for it, and nothing of the game's data and rules", () => {
+    const isKnown = (name: string) => name.startsWith("presentation/") || name.startsWith(SHOWN) || SHARED.includes(name);
+    const stillReads = (file: string, name: string) => file.startsWith("presentation/battle/") && STILL_READS_THE_BATTLE.some((of) => name.startsWith(of));
+    const beyond = files.filter((file) => layerOf(file) === "presentation").flatMap((file) => ownImports(file).filter((name) => !isKnown(name) && !stillReads(nameOf(file), name)).map((name) => `${nameOf(file)} reads ${name}`));
+    expect(beyond).toEqual([]);
+  });
+
+  it("says what there is to see in plain terms, which need nothing else of the game", () => {
+    const plain = files.filter((file) => nameOf(file).startsWith(SHOWN) || SHARED.includes(nameOf(file)));
+    const beyond = plain.flatMap((file) => ownImports(file).filter((name) => !SHARED.includes(name) && !(nameOf(file).startsWith(SHOWN) && name.startsWith(SHOWN))).map((name) => `${nameOf(file)} reads ${name}`));
+    expect(beyond).toEqual([]);
   });
 
   it("serves a picture under an address that changes with it, so new code never meets the old one: it is imported from beside the code, not put in public/", () => {

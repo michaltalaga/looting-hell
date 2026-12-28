@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { SoundLevels } from "../../../../src/application/sound/soundOptions";
-import { LOUDEST, SoundOptions, volumesOf } from "../../../../src/application/sound/soundOptions";
+import { SoundOptions, volumesOf } from "../../../../src/application/sound/soundOptions";
+import type { SoundLevels } from "../../../../src/application/view/soundSetting";
+import { LOUDEST } from "../../../../src/application/view/soundSetting";
 
 /** Settings kept in memory, or refused as a browser in private mode may. */
 function settingsOf(kept: Record<string, string> = {}, refuses = false) {

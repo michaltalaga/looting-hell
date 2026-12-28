@@ -1,17 +1,17 @@
 import type { AftermathRecord, BattleOutcome, FighterAftermath } from "../../domain/model/aftermath";
 import type { CampaignState } from "../../domain/model/campaign";
-import type { CampaignContext } from "../campaignContext";
-import { upkeepBill } from "../queries";
-import { warbandTypeOf } from "../campaignContext";
-import { figureInBand } from "../figures";
 import { leaderTypeOf } from "../../domain/model/warband";
 import type { InjuryOutcome } from "../../domain/rules/ruleset";
+import type { CampaignContext } from "../campaignContext";
+import { warbandTypeOf } from "../campaignContext";
+import { upkeepBill } from "../queries";
 import { SHOW_LAST_BATTLE } from "../statistics/statisticsModel";
+import type { AftermathScreenModel, FallenModel, Fate, VeteranModel } from "../view/viewModel";
 import { bandRows } from "./campModel";
 import { clientModel } from "./clientModel";
+import { figureInBand } from "./figures";
 import { growthModel } from "./growthModel";
 import { lootLine } from "./lootLine";
-import type { AftermathScreenModel, FallenModel, Fate, VeteranModel } from "./viewModel";
 import { abilityName, backHome, fighterName, injuryName, missesMissions, missionName, money, plural, signed, statLabel } from "./words";
 
 const TITLES: Readonly<Record<BattleOutcome, string>> = { won: "Victory", lost: "Driven off", draw: "Stalemate" };

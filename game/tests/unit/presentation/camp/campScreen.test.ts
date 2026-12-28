@@ -2,22 +2,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fighterStatuses } from "../../../../src/application/debug/fighterStatuses";
 import { IMPROVEMENT_TOOLS } from "../../../../src/application/debug/improvementTools";
+import { strategicViewModel } from "../../../../src/application/presenters/strategicViewModel";
 import type { Intent } from "../../../../src/application/view/intent";
-import { strategicViewModel } from "../../../../src/application/view/strategicViewModel";
 import type { MapScreenModel } from "../../../../src/application/view/mapScreenModel";
 import type { BoardScreenModel, CampScreenModel, ImprovementCardModel, TearDownModel } from "../../../../src/application/view/viewModel";
 import { PLAIN_VIEWS } from "../../../../src/composition/plainViews";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, Prompter, SheetsOver, StandingBoard } from "../../../../src/presentation/camp/campScene";
-import { PICKED } from "../../../../src/presentation/dom/clicks";
-import { CampScreen } from "../../../../src/presentation/camp/campScreen";
 import type { CampScreenParts } from "../../../../src/presentation/camp/campScreen";
+import { CampScreen } from "../../../../src/presentation/camp/campScreen";
 import { COMING_IN } from "../../../../src/presentation/camp/road/campView";
-import { NOTHING_SEEN } from "../../../../src/presentation/camp/road/seenBand";
 import type { SeenBandMemory } from "../../../../src/presentation/camp/road/seenBand";
+import { NOTHING_SEEN } from "../../../../src/presentation/camp/road/seenBand";
 import type { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
+import { PICKED } from "../../../../src/presentation/dom/clicks";
 import { context, newCampaign, run, withLevels } from "../../support/fixtures";
-import { campStyles, settle, twoLooks } from "./campFixtures";
 import { waysOn } from "../board/sheetFixtures";
+import { campStyles, settle, twoLooks } from "./campFixtures";
 
 const ctx = context();
 const campaign = withLevels(newCampaign(ctx), { "gaping-jaw": 1 });

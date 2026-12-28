@@ -1,7 +1,6 @@
-import type { BattleOutcome } from "../../domain/model/aftermath";
-import type { FigureModel } from "../figures";
-import type { Intent } from "../view/intent";
-import type { ActionModel } from "../view/viewModel";
+import type { FigureModel } from "./figureModel";
+import type { Intent } from "./intent";
+import type { ActionModel, BattleOutcome } from "./viewModel";
 
 /** One of the numbers a campaign or a battle comes to. */
 export interface TallyModel {

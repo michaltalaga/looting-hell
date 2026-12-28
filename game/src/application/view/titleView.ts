@@ -1,5 +1,24 @@
 import type { Unsubscribe } from "../../domain/ports/eventBus";
-import type { TitleCue, TitleInput, TitleStage } from "./titleFlow";
+
+/** Where the title screen is: playing its opening, or showing its menu, which the opening leads to by itself. */
+export type TitleStage = "intro" | "menu";
+
+/** What the player (or the opening's end) did, as the view reports it. */
+export type TitleInput =
+  | { readonly type: "introDone" }
+  | { readonly type: "press" }
+  | { readonly type: "move"; readonly by: number }
+  | { readonly type: "point"; readonly index: number }
+  | { readonly type: "turn"; readonly by: number }
+  | { readonly type: "choose"; readonly index?: number };
+
+/** What just happened, for the view to animate and the controller to act on. */
+export type TitleCue =
+  | { readonly type: "skipped" }
+  | { readonly type: "opened"; readonly index: number }
+  | { readonly type: "moved"; readonly index: number }
+  | { readonly type: "turned"; readonly index: number; readonly by: number }
+  | { readonly type: "chosen"; readonly index: number };
 
 /** What a menu entry does. */
 export type TitleEntryId = "campaign" | "options" | "account" | "style";

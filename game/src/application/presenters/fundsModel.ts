@@ -3,7 +3,7 @@ import { wagesOwed } from "../../domain/model/fighter";
 import { billTotal } from "../../domain/rules/ruleset";
 import type { CampaignContext } from "../campaignContext";
 import { upkeepBill } from "../queries";
-import type { FundsModel, LedgerModel, LedgerRowModel, Tone } from "./viewModel";
+import type { FundsModel, LedgerModel, LedgerRowModel, Tone } from "../view/viewModel";
 import { capitalised, fighterName, improvementName, lootName, money, signed, signedMoney } from "./words";
 
 export function fundsModel(state: CampaignState, context: CampaignContext): FundsModel {

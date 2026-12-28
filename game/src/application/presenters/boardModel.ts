@@ -2,11 +2,11 @@ import type { CampaignState } from "../../domain/model/campaign";
 import type { MissionDefinition } from "../../domain/model/mission";
 import type { CampaignContext } from "../campaignContext";
 import { missionsOffered } from "../queries";
+import type { MissionOfferModel } from "../view/missionCardModel";
+import type { BoardScreenModel } from "../view/viewModel";
 import { campModel } from "./campModel";
 import { commandAction } from "./commandAction";
 import { missionCard } from "./missionModel";
-import type { MissionOfferModel } from "./missionCardModel";
-import type { BoardScreenModel } from "./viewModel";
 import { backHome } from "./words";
 
 /** The board of missions, read in the camp: every one on offer to the warband, each to be taken down and a team picked for it. */

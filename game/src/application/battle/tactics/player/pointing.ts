@@ -5,10 +5,10 @@ import { findOf, knownFinds, lyingFinds } from "../../../../domain/battle/plunde
 import type { Point } from "../../../../domain/battle/point";
 import { lyingPrize } from "../../../../domain/battle/prize";
 import type { TacticalCommand } from "../../../../domain/battle/tacticalCommand";
+import type { BoardIntent } from "../../../view/battle/tacticalIntent";
 import type { Going } from "../fighterMoves";
 import type { OrdersAhead } from "../ordersAhead";
 import type { PointedCell } from "../tacticalHighlights";
-import type { BoardIntent } from "../tacticalIntent";
 import type { TacticalSession } from "../tacticalSession";
 import type { Chosen } from "./chosen";
 import type { Sight } from "./sight";

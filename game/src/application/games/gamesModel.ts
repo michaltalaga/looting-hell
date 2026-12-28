@@ -3,10 +3,10 @@ import { findRecruit } from "../../domain/model/warband";
 import type { SavedGame } from "../../domain/ports/gameLibrary";
 import type { BandStart } from "../../domain/rules/bandStart";
 import type { CampaignContext } from "../campaignContext";
-import { figureInBand, figureOf } from "../figures";
 import { fundsToStart } from "../newCampaign";
-import { abilitiesOf, campaignTime, money } from "../view/words";
-import type { BandMemberModel, GamesScreenModel, GamesViewModel, SavedGameCardModel, StartsModel, WarbandChoiceModel } from "./gamesView";
+import { figureInBand, figureOf } from "../presenters/figures";
+import { abilitiesOf, campaignTime, money } from "../presenters/words";
+import type { BandMemberModel, GamesScreenModel, GamesViewModel, SavedGameCardModel, StartsModel, WarbandChoiceModel } from "../view/gamesView";
 
 /** Where the games screen is: waiting for the list, showing it, choosing a new game's warband, or unable to reach the games. */
 export type GamesStage = "loading" | "list" | "choose" | "failed";

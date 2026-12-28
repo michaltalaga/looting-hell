@@ -2,7 +2,7 @@ import type { Fighter } from "../../domain/model/fighter";
 import type { StatDefinition, Stats } from "../../domain/model/stats";
 import type { DraftFighter } from "../../domain/rules/effects";
 import type { CampaignContext } from "../campaignContext";
-import type { FighterFactsModel, StatModel } from "./fighterFactsModel";
+import type { FighterFactsModel, StatModel } from "../view/fighterFactsModel";
 import { abilitiesOf, equipmentName } from "./words";
 
 type Boosts = Partial<Pick<DraftFighter, "statChanges">>;

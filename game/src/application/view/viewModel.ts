@@ -1,11 +1,10 @@
-import type { BattleOutcome } from "../../domain/model/aftermath";
-import type { FigureModel } from "../figures";
 import type { FighterFactsModel, StatModel } from "./fighterFactsModel";
-import type { StatisticsModel } from "../statistics/statisticsViewModel";
+import type { FigureModel } from "./figureModel";
 import type { Intent } from "./intent";
 import type { MapScreenModel } from "./mapScreenModel";
 import type { MissionCardModel, MissionNameModel, MissionOfferModel } from "./missionCardModel";
 import type { RelicModel } from "./relicModel";
+import type { StatisticsModel } from "./statisticsViewModel";
 
 /** Plain, display-ready data. Views draw it and send intents back; they decide nothing. */
 export type Tone = "plain" | "muted" | "gold" | "ember" | "green";
@@ -343,6 +342,9 @@ export interface FallenModel extends VeteranModel {
   /** The lasting injury it left them with, by id, which shows on their figure from then on; null for none. */
   readonly scar: string | null;
 }
+
+/** How a battle ended for the band. */
+export type BattleOutcome = "won" | "lost" | "draw";
 
 export interface AftermathScreenModel {
   readonly kind: "aftermath";

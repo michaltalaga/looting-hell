@@ -1,6 +1,6 @@
-import { PBRMaterial, VertexData } from "@babylonjs/core";
 import type { BaseTexture, Material, Mesh } from "@babylonjs/core";
-import type { LiquidKind, PropKind } from "../../../../domain/model/battlefield";
+import { PBRMaterial, VertexData } from "@babylonjs/core";
+import type { LiquidKind, PropKind } from "../../../../domain/model/scenery";
 import { planarMapped } from "../planarMapping";
 import type { SurfaceName } from "../shapeBuilder";
 import type { SceneryLook } from "../surfaceLook";

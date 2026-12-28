@@ -3,9 +3,9 @@ import type { MissionDefinition, MissionGuards, RewardLine } from "../../domain/
 import { guardCount } from "../../domain/model/mission";
 import type { CampaignContext } from "../campaignContext";
 import { foeOf, hoardWorth, intelLevel } from "../queries";
+import type { MissionCardModel } from "../view/missionCardModel";
+import type { BadgeModel } from "../view/viewModel";
 import { clientTerms } from "./clientModel";
-import type { MissionCardModel } from "./missionCardModel";
-import type { BadgeModel } from "./viewModel";
 import { OPENS_THE_WAY, opensNext } from "./relicsKept";
 import { lootName, money } from "./words";
 

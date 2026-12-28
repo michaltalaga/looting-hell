@@ -1,5 +1,5 @@
 import type { TacticalBattle } from "../../../../application/battle/tactics/tacticalBattle";
-import type { BoardIntent, TacticalIntent } from "../../../../application/battle/tactics/tacticalIntent";
+import type { BoardIntent, TacticalIntent } from "../../../../application/view/battle/tacticalIntent";
 import type { BattleFighterId } from "../../../../domain/battle/battleState";
 import { SHOWS_MORE } from "../../../dom/cameraKeys";
 import type { BattleViewport, BoardInput, KeyPress } from "../../battleViewport";

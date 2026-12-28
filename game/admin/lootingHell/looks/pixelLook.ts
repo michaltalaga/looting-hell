@@ -1,9 +1,9 @@
-import { CreateGround } from "@babylonjs/core";
 import type { AbstractMesh, ArcRotateCamera, Material, Mesh, Scene, Vector3 } from "@babylonjs/core";
-import type { LiquidKind, PropKind } from "../../../src/domain/model/battlefield.ts";
+import { CreateGround } from "@babylonjs/core";
+import type { LiquidKind, PropKind } from "../../../src/domain/model/scenery.ts";
 import { plainBeyond } from "../../../src/presentation/battle/babylon/pixel/pixelBeyond.ts";
-import { PixelCanvas } from "../../../src/presentation/battle/babylon/pixel/pixelCanvas.ts";
 import type { PixelView } from "../../../src/presentation/battle/babylon/pixel/pixelCanvas.ts";
+import { PixelCanvas } from "../../../src/presentation/battle/babylon/pixel/pixelCanvas.ts";
 import { faceOn } from "../../../src/presentation/battle/babylon/pixel/pixelFace.ts";
 import type { PixelLens } from "../../../src/presentation/battle/babylon/pixel/pixelLens.ts";
 import { sunFor } from "../../../src/presentation/battle/babylon/pixel/pixelLight.ts";

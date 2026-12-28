@@ -1,4 +1,4 @@
-import type { OfferedOptions } from "../application/options/playerOptions";
+import type { OfferedOptions } from "../application/view/offeredOptions";
 import { boardEngine } from "../presentation/battle/babylon/boardEngine";
 import type { BoardLook } from "../presentation/battle/boardLook";
 import type { ModelFiles } from "../presentation/battle/modelCatalogue";

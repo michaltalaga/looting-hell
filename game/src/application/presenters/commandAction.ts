@@ -1,9 +1,9 @@
 import type { CampaignState } from "../../domain/model/campaign";
 import type { CampaignContext } from "../campaignContext";
 import type { Command } from "../commands/command";
-import { STANDARD_COMMAND_HANDLERS, handle } from "../commands/handlers";
-import type { Intent } from "./intent";
-import type { ActionModel } from "./viewModel";
+import { handle, STANDARD_COMMAND_HANDLERS } from "../commands/handlers";
+import type { Intent } from "../view/intent";
+import type { ActionModel } from "../view/viewModel";
 import { describeRefusal } from "./words";
 
 /** Whether something can be done now, and why not when it can't. */

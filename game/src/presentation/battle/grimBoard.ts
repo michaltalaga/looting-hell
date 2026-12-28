@@ -1,5 +1,5 @@
 import type { Board } from "../../domain/battle/board";
-import type { Mood, Soil } from "../../domain/model/battlefield";
+import type { Mood, Soil } from "../../domain/model/scenery";
 
 /** What each ordinary ground turns into where the land is cursed; hell's own grounds are grim as they are. */
 const CURSED: Readonly<Partial<Record<Soil, Soil>>> = { grass: "blight", earth: "mire" };

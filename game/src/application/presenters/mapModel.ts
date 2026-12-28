@@ -3,10 +3,10 @@ import type { DistrictNow, LevelNow, WayDown } from "../../domain/rules/hellMap"
 import type { CampaignContext } from "../campaignContext";
 import { dangerOf, MOST_DANGER } from "../danger";
 import { missionsOffered } from "../queries";
+import type { BelowModel, DistrictModel, LevelModel, MapScreenModel, WayDownModel } from "../view/mapScreenModel";
 import { campModel } from "./campModel";
 import { commandAction } from "./commandAction";
 import { missionCard } from "./missionModel";
-import type { BelowModel, DistrictModel, LevelModel, MapScreenModel, WayDownModel } from "./mapScreenModel";
 import { backHome, lootName } from "./words";
 
 /** The map of hell as far as the band knows it, spread out in the camp: the levels it gets into with what goes on now in their districts, each to be gone to, and the way further down, but never what lies there. */

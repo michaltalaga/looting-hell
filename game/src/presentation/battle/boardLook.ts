@@ -1,4 +1,4 @@
-import type { LookChoice } from "../../application/options/gameLook";
+import type { LookChoice } from "../../application/view/offeredOptions";
 import type { BattleFighter } from "../../domain/battle/battleState";
 import type { Board } from "../../domain/battle/board";
 import type { FighterLook, PartFit } from "../../domain/model/look";

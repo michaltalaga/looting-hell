@@ -1,5 +1,5 @@
-import type { TacticalIntent } from "../../../../application/battle/tactics/tacticalIntent";
-import type { TacticalBanner, TacticalViewModel } from "../../../../application/battle/tactics/tacticalModel";
+import type { TacticalIntent } from "../../../../application/view/battle/tacticalIntent";
+import type { TacticalBanner, TacticalViewModel } from "../../../../application/view/battle/tacticalViewModel";
 import { adminTools, forAdmin } from "../../../dom/adminTools";
 import { actionButton, bareActionButton, el } from "../../../dom/elements";
 import { withGold } from "../../../dom/goldText";

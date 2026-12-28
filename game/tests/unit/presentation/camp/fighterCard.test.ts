@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { campModel } from "../../../../src/application/view/campModel";
+import { campModel } from "../../../../src/application/presenters/campModel";
 import type { RosterRowModel } from "../../../../src/application/view/viewModel";
 import { fighterCard } from "../../../../src/presentation/camp/fighterCard";
 import { context, newCampaign } from "../../support/fixtures";

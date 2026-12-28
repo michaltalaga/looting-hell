@@ -1,6 +1,7 @@
-import type { PropDefinition, PropKind, PropSize } from "../../../domain/model/battlefield";
-import type { Shape } from "./shapeBuilder";
+import type { PropDefinition } from "../../../domain/model/battlefield";
+import type { PropKind, PropSize } from "../../../domain/model/scenery";
 import { fraction } from "../fraction";
+import type { Shape } from "./shapeBuilder";
 import { ShapeBuilder } from "./shapeBuilder";
 
 /** Builds a stand-in of this size; the seed varies details such as a tree's branches. */

@@ -1,6 +1,6 @@
-import { Color3, PBRMaterial, Texture, VertexData } from "@babylonjs/core";
 import type { Material, Mesh, Scene } from "@babylonjs/core";
-import type { LiquidKind, PropKind } from "../../../domain/model/battlefield";
+import { Color3, PBRMaterial, Texture, VertexData } from "@babylonjs/core";
+import type { LiquidKind, PropKind } from "../../../domain/model/scenery";
 import { MAX_LIGHTS, takeLights } from "./lightCap";
 import { LiquidMaterials } from "./liquid/liquidMaterials";
 import { planarMapped } from "./planarMapping";

@@ -1,25 +1,24 @@
 import type { CampaignState } from "../../domain/model/campaign";
 import type { Fighter } from "../../domain/model/fighter";
+import { READY } from "../../domain/model/fighter";
 import type { ImprovementDefinition } from "../../domain/model/home";
 import { without } from "../../domain/model/home";
-import type { DeadFighter, RecruitType } from "../../domain/model/warband";
+import type { DeadFighter, RecruitType, Wage } from "../../domain/model/warband";
 import type { CampaignContext } from "../campaignContext";
+import { homeRulesOf, wagesOf, warbandTypeOf } from "../campaignContext";
 import type { FighterStatus } from "../debug/fighterStatuses";
 import type { ImprovementTool } from "../debug/improvementTools";
-import { homeRulesOf, wagesOf, warbandTypeOf } from "../campaignContext";
-import { fighterCapacity, healCost, hireCost, missionsOffered } from "../queries";
-import { READY } from "../../domain/model/fighter";
 import { newFighter } from "../fighterFactory";
+import { fighterCapacity, healCost, hireCost, missionsOffered } from "../queries";
+import type { StatModel } from "../view/fighterFactsModel";
+import type { ActionModel, BadgeModel, CampScreenModel, ChoiceModel, HireModel, ImprovementCardModel, ImprovementStatus, LastBattle, RosterRowModel, TearDownModel } from "../view/viewModel";
 import { relicHome } from "./clientModel";
 import { commandAction } from "./commandAction";
 import { fighterFacts } from "./fighterFacts";
 import { linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
 import { relicsKept } from "./relicsKept";
-import type { StatModel } from "./fighterFactsModel";
-import type { ActionModel, BadgeModel, CampScreenModel, ChoiceModel, HireModel, ImprovementCardModel, ImprovementStatus, LastBattle, RosterRowModel, TearDownModel } from "./viewModel";
 import { describeRefusal, levelAfter, missesMissions, missionName, money, plural, signedMoney } from "./words";
-import type { Wage } from "../../domain/model/warband";
 
 /** What the player may do in camp by hand, to test the game. */
 export interface CampAids {

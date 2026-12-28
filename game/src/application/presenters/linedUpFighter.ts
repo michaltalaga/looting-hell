@@ -1,10 +1,10 @@
+import type { CampaignState } from "../../domain/model/campaign";
 import type { Fighter } from "../../domain/model/fighter";
 import { isRecovering } from "../../domain/model/fighter";
-import type { CampaignState } from "../../domain/model/campaign";
 import type { CampaignContext } from "../campaignContext";
 import { warbandTypeOf } from "../campaignContext";
-import { figureInBand } from "../figures";
-import type { LinedUpFighterModel } from "./viewModel";
+import type { LinedUpFighterModel } from "../view/viewModel";
+import { figureInBand } from "./figures";
 import { fighterLevel, injuryName } from "./words";
 
 /** A fighter of the band as its line-ups show them, in camp and where a team is picked. */

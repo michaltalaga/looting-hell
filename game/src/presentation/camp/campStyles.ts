@@ -1,4 +1,4 @@
-import type { GameLook } from "../../application/options/gameLook";
+import type { GameLook } from "../../application/view/offeredOptions";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { AfterBattleViewMaker } from "../afterBattle/afterBattleView";
 import type { MusterViewMaker } from "../muster/musterView";

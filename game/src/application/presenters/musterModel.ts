@@ -3,17 +3,17 @@ import type { CampaignState } from "../../domain/model/campaign";
 import type { Fighter } from "../../domain/model/fighter";
 import type { MissionDefinition } from "../../domain/model/mission";
 import type { DraftFighter, MusterDraft } from "../../domain/rules/effects";
+import { billTotal } from "../../domain/rules/ruleset";
 import type { CampaignContext } from "../campaignContext";
 import { wagesOf } from "../campaignContext";
 import { chosenMission, hoardWorth, previewMuster, prizeWorth, upkeepBill } from "../queries";
-import type { Intent } from "./intent";
+import type { Intent } from "../view/intent";
+import type { AbilityCardModel, ActionModel, MissionCostModel, MusterChoiceModel, MusterScreenModel, RosterTableRowModel } from "../view/viewModel";
 import { leaveFor } from "./commandAction";
 import { statsOf } from "./fighterFacts";
 import { linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
-import type { AbilityCardModel, ActionModel, MissionCostModel, MusterChoiceModel, MusterScreenModel, RosterTableRowModel } from "./viewModel";
 import { abilityName, amountOrRange, backHome, equipmentName, fighterName, improvementName, missesMissions, money, plural, statLabel } from "./words";
-import { billTotal } from "../../domain/rules/ruleset";
 
 const NOTHING = "—";
 
