@@ -4,6 +4,7 @@ import type { BoardGenerator } from "../domain/battle/ports/boardMaking";
 import type { GridSpace } from "../domain/battle/ports/gridSpace";
 import type { Theme } from "../domain/model/theme";
 import type { BattlefieldContent, FieldSize, TerrainType } from "../domain/model/battlefield";
+import { HexGround } from "../rules/battle/hexGround";
 import { HexLattice, roomForHexes } from "../rules/battle/hexLattice";
 import { HexSeating } from "../rules/battle/hexSeating";
 import { HexSpace } from "../rules/battle/hexSpace";
@@ -32,8 +33,17 @@ const GROWTHS: Readonly<Record<PlacementName, Growth>> = { scatter: BY_AREA, clu
 /** The cells a board is fought on: the same ones its ways across are found in while it is made. */
 export const gridOf = (board: Pick<Board, "width" | "depth" | "obstacles"> & Partial<Pick<Board, "floors" | "stairs">>): GridSpace => new HexSpace(board);
 
+/** The same cells for whoever asks for those of one board again and again as it is made: what they have in common is worked out once. */
+function gridsOfOneSize(): typeof gridOf {
+  let ground: HexGround | null = null;
+  return (board) => {
+    if (!ground?.isAsLargeAs(board)) ground = new HexGround(board);
+    return new HexSpace(board, ground);
+  };
+}
+
 /** What every board is made with: what stands on it fits its cells, and there are always ways across. */
-const MAKERS: BoardMakers = { layouts: LAYOUTS, placements: PLACEMENTS, requirements: [waysAcross(gridOf)], seatingOf: (size) => new HexSeating(new HexLattice(size)) };
+const MAKERS: BoardMakers = { layouts: LAYOUTS, placements: PLACEMENTS, requirements: [waysAcross(gridsOfOneSize())], seatingOf: (size) => new HexSeating(new HexLattice(size)) };
 
 /** The ground of a board on which fighters go anywhere, on no cells that anybody sees; things on it stand anywhere, turned any way. */
 export const freeGridOf: typeof gridOf = (board) => new FreeSpace(board);

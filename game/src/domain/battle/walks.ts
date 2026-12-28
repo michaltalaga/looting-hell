@@ -1,13 +1,13 @@
 import type { BattleFighter, BattleState } from "./battleState";
 import { isStanding } from "./battleState";
+import { inTheWayFrom } from "./inTheWay";
 import type { Walk, WalkLimits } from "./ports/gridSpace";
 import type { TacticalKnowledge } from "./ports/tacticalRules";
 import type { Point } from "./point";
-import { metresBetween } from "./point";
 import { seenBy } from "./sight";
 import { weaponsReaching } from "./strikes";
 import type { TacticalState } from "./tacticalState";
-import { takesUp, thingOn } from "./thingsLying";
+import { placesOfThings, takesUp, thingOn } from "./thingsLying";
 
 /** Over whoever and whatever is there. */
 const ANYWHERE: WalkLimits = { occupied: () => false, stopsAt: () => false };
@@ -32,14 +32,15 @@ function limitsOf(battle: BattleState, fighter: BattleFighter, { space, tactics 
   const friends = battle.fighters.filter((other) => other.id !== fighter.id && other.sideId === fighter.sideId && isStanding(other));
   const enemies = battle.fighters.filter((other) => seen.has(other.id));
   const taken = [...friends.map(({ at, route }) => route.at(-1) ?? at), ...enemies.map(({ at }) => at)];
-  // Whoever stands too near to somebody already may still walk away from them.
-  const isInTheWay = (other: Point, cell: Point) => space.crowds(other, cell) && metresBetween(other, cell) < metresBetween(other, fighter.at);
+  const isInTheWay = inTheWayFrom(fighter.at, taken, space);
+  const isAtThing = space.lyingAt(placesOfThings(battle));
+  const goesRound = (cell: Point) => {
+    const thing = thingOn(battle, cell, space);
+    return thing !== null && !takesUp(battle, fighter, thing, tactics);
+  };
   return {
-    occupied: (cell: Point) => {
-      const thing = thingOn(battle, cell, space);
-      return taken.some((other) => isInTheWay(other, cell)) || (thing !== null && !takesUp(battle, fighter, thing, tactics));
-    },
-    stopsAt: (cell: Point) => enemies.some((enemy) => space.holdsUp(enemy.at, fighter.at, cell)) || thingOn(battle, cell, space) !== null,
+    occupied: (cell: Point) => isInTheWay(cell) || (isAtThing(cell) && goesRound(cell)),
+    stopsAt: (cell: Point) => isAtThing(cell) || enemies.some((enemy) => space.holdsUp(enemy.at, fighter.at, cell)),
   };
 }
 

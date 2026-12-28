@@ -1,11 +1,11 @@
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";
-import { metresBetween } from "../../../domain/battle/point";
+import { isSameSpot, metresBetween } from "../../../domain/battle/point";
 
 /** The cells at a spot for this many to stand on, the nearest to it as one walks, so none behind a wall, and none where two would crowd each other; none that is taken, nor any on stairs or right at their ends, where they would stand in everybody's way, but the one that was asked for. */
 export function cellsAt(space: GridSpace, to: Point, count: number, isTaken: (cell: Point) => boolean): readonly Point[] {
   const metres = (cell: Point) => metresBetween(cell, to);
-  const nearest = space.cells.reduce<Point | null>((best, cell) => (!best || metres(cell) < metres(best) ? cell : best), null);
+  const nearest = isOpenCell(space, to) ? space.cellAt(to) : space.cells.reduce<Point | null>((best, cell) => (!best || metres(cell) < metres(best) ? cell : best), null);
   if (!nearest) return [];
   // Looked for ever further out, as there is nearly always room close by, and a board has thousands of cells.
   for (let [steps, before] = [FIRST_LOOK, -1];; steps *= 2) {
@@ -15,6 +15,12 @@ export function cellsAt(space: GridSpace, to: Point, count: number, isTaken: (ce
     if (cells.length === count || round.length === before) return cells;
     before = round.length;
   }
+}
+
+/** Whether a spot is the very middle of a cell one can stand on, as nearly all are that somebody is sent to: none is nearer to it. */
+function isOpenCell(space: GridSpace, at: Point): boolean {
+  const cell = space.cellAt(at);
+  return cell !== null && isSameSpot(cell, at) && space.isOpen(at);
 }
 
 /** So many of these cells, the first ones on which nobody crowds anybody on one before. */

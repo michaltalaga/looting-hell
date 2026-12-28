@@ -87,6 +87,14 @@ export class FreeSpace extends SightedSpace implements GridSpace {
     return isNear(at, lying, IN_THINGS);
   }
 
+  crowding(spots: readonly Point[]): (cell: Point) => boolean {
+    return (cell) => spots.some((spot) => this.crowds(spot, cell));
+  }
+
+  lyingAt(spots: readonly Point[]): (cell: Point) => boolean {
+    return (cell) => spots.some((spot) => this.treadsOn(cell, spot));
+  }
+
   isAtStairs(at: Point): boolean {
     const { landings } = this.places;
     if (landings.length === 0) return false;

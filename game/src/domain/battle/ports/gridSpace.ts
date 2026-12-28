@@ -44,6 +44,10 @@ export interface GridSpace {
   crowds(one: Point, other: Point): boolean;
   /** Whether somebody here would stand in what lies at the other spot. */
   treadsOn(at: Point, lying: Point): boolean;
+  /** Tells of a cell whether anybody at these spots crowds whoever stands there: for whoever asks about many cells, as looking at every spot for each takes far longer. */
+  crowding(spots: readonly Point[]): (cell: Point) => boolean;
+  /** Tells of a cell whether somebody there would stand in anything that lies at these spots, for the same use. */
+  lyingAt(spots: readonly Point[]): (cell: Point) => boolean;
   /** Whether a spot is on stairs or right before or beyond them, where whoever stands is in everybody's way. */
   isAtStairs(at: Point): boolean;
   /** The corners of the cell holding this spot, round its edge, for drawing it. */
@@ -52,7 +56,7 @@ export interface GridSpace {
   neighbours(cell: Point): readonly Point[];
   /** Every cell a fighter here can walk to in at most this many steps, with the way there, the nearest first; the cell it stands on is not among them. */
   reachable(from: Point, steps: number, limits: WalkLimits): readonly Walk[];
-  /** The way from here to the nearest cell that will do, however far that is; null where none can be got to. */
+  /** The way from here to the nearest cell that will do, however far that is, the first of those `reachable` gives without end; null where none can be got to. */
   nearest(from: Point, limits: WalkLimits, will: (cell: Point) => boolean): Walk | null;
   /** Every open cell joined to these, going from each cell to the next over none but those let in; the ones it starts from are among them. */
   joinedTo(from: readonly Point[], letIn: (cell: Point) => boolean): readonly Point[];

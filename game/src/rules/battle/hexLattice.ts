@@ -16,7 +16,7 @@ const A_HAIR = 1e-6;
 const RIM = 0.3;
 /** How far beside the middle of a hex's side a doorway may lie and still count as in it, in metres. */
 const IN_THE_MIDDLE = 0.05;
-/** The six neighbours of a hex, as steps of its axial coordinates. */
+/** The neighbours of a hex over each of its sides, as steps of its axial coordinates: the one across from a side comes half of them later. */
 const DIRECTIONS = [
   [1, 0],
   [1, -1],
@@ -25,6 +25,7 @@ const DIRECTIONS = [
   [-1, 1],
   [0, 1],
 ] as const;
+export const SIDES = DIRECTIONS.length;
 /** The corners of a pointy-topped hex, in sixths of a turn from straight across, starting a twelfth of a turn back. */
 const CORNER_TURNS = [0, 1, 2, 3, 4, 5];
 const CORNER_START = -Math.PI / 6;
@@ -79,6 +80,7 @@ export class HexLattice {
     return r * this.columns + column;
   }
 
+  /** The hexes over the sides of one, in the order of its sides. */
   neighboursOf({ q, r }: Axial): readonly Axial[] {
     return DIRECTIONS.map(([dq, dr]) => ({ q: q + dq, r: r + dr }));
   }
@@ -123,13 +125,16 @@ export function roomForHexes({ across, along }: Pick<FieldSize, "across" | "alon
   return { width: SQRT3 * size * (across + 0.5) + 2 * RIM, depth: 2 * size + 1.5 * size * (along - 1) + 2 * RIM };
 }
 
-/** The hex nearest to fractional axial coordinates (rounding in cube coordinates). */
+/** The hex nearest to fractional axial coordinates (rounding in cube coordinates). Asked for many thousands of times a battle, so it makes nothing but its answer. */
 function rounded(q: number, r: number): Axial {
   const s = -q - r;
-  let [rq, rr] = [Math.round(q), Math.round(r)];
+  const rq = Math.round(q);
+  const rr = Math.round(r);
   const rs = Math.round(s);
-  const [dq, dr, ds] = [Math.abs(rq - q), Math.abs(rr - r), Math.abs(rs - s)];
-  if (dq > dr && dq > ds) rq = -rr - rs;
-  else if (dr > ds) rr = -rq - rs;
+  const dq = Math.abs(rq - q);
+  const dr = Math.abs(rr - r);
+  const ds = Math.abs(rs - s);
+  if (dq > dr && dq > ds) return { q: -rr - rs + 0, r: rr + 0 };
+  if (dr > ds) return { q: rq + 0, r: -rq - rs + 0 };
   return { q: rq + 0, r: rr + 0 };
 }

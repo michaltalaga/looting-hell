@@ -5,6 +5,8 @@ import type { Point } from "../../domain/battle/point";
 import { atHeight, heightOf } from "../../domain/battle/point";
 import type { Level, Stairs } from "../../domain/battle/storeys";
 import { A_HAIR, endsOf, floorHeight, heightOn, levelOf, STOREY } from "../../domain/battle/storeys";
+import type { HexGround } from "./hexGround";
+import { NO_HEX } from "./hexGround";
 import type { Axial, HexLattice } from "./hexLattice";
 import { HEX_ACROSS } from "./hexLattice";
 
@@ -37,24 +39,31 @@ export class HexPlaces {
   readonly count: number;
   /** The numbers that have one, in their order. */
   readonly all: readonly number[];
+  private readonly ground: HexGround;
   private readonly lattice: HexLattice;
   /** The storeys there are, the ground first. */
   private readonly levels: readonly Level[];
+  /** How many numbers the hexes of the storeys have; from there on they are those of steps. */
+  private readonly onFloors: number;
   private readonly steps: readonly Step[];
-  private readonly there: ReadonlySet<number>;
+  /** 1 for each number that has a place. */
+  private readonly there: Uint8Array;
   /** Where stairs join places. */
   private readonly joins: ReadonlyMap<number, readonly Join[]>;
-  /** The middle of each place, worked out once as it is first asked for: every way looks at hundreds. */
+  /** The middle of each place not on the ground, worked out once as it is first asked for: every way looks at hundreds. */
   private readonly centres: Point[] = [];
 
-  constructor(lattice: HexLattice, { floors = [], stairs = [] }: Storeys) {
+  constructor(ground: HexGround, { floors = [], stairs = [] }: Storeys) {
+    const { lattice } = ground;
+    this.ground = ground;
     this.lattice = lattice;
     this.levels = [...new Set([0, ...floors.map(({ at }) => levelOf(at))])];
-    const onFloors = this.levels.length * lattice.count;
-    this.steps = stairs.flatMap((flight) => this.hexesOn(flight).map((step) => ({ ...step, stairs: flight }))).map((step, index) => ({ ...step, number: onFloors + index }));
-    this.count = onFloors + this.steps.length;
+    this.onFloors = this.levels.length * lattice.count;
+    this.steps = stairs.flatMap((flight) => this.hexesOn(flight).map((step) => ({ ...step, stairs: flight }))).map((step, index) => ({ ...step, number: this.onFloors + index }));
+    this.count = this.onFloors + this.steps.length;
     this.all = [...this.placesOn(floors), ...this.steps.map(({ number }) => number)];
-    this.there = new Set(this.all);
+    this.there = new Uint8Array(this.count);
+    for (const number of this.all) this.there[number] = 1;
     this.joins = this.joined(stairs);
   }
 
@@ -63,11 +72,11 @@ export class HexPlaces {
     const hex = this.lattice.indexOf(this.lattice.axialAt(spot));
     if (hex === null) return null;
     const number = this.stepIn(hex, heightOf(spot))?.number ?? this.onLevel(hex, levelOf(spot));
-    return number !== null && this.there.has(number) ? number : null;
+    return number !== null && this.there[number] === 1 ? number : null;
   }
 
   centreOf(number: number): Point {
-    return this.centres[number] ??= this.stepBy(number)?.centre ?? atHeight(this.lattice.centreOf(this.hexOf(number)), floorHeight(this.levelBy(number)));
+    return this.ground.centres[number] ?? (this.centres[number] ??= this.stepBy(number)?.centre ?? atHeight(this.lattice.centreOf(this.hexOf(number)), floorHeight(this.levelBy(number))));
   }
 
   /** The corners of a place, on stairs as high as these are there. */
@@ -77,17 +86,18 @@ export class HexPlaces {
     return corners.map((corner) => atHeight(corner, step ? heightOn(step.stairs, corner) : floorHeight(this.levelBy(number))));
   }
 
-  /** The numbers of the hexes round a place on its own floor; there may be no place there. None for one on stairs, which has only its joins. */
-  around(number: number): readonly number[] {
-    if (this.stepBy(number)) return [];
-    const storey = number - (number % this.lattice.count);
-    return this.lattice.neighboursOf(this.hexOf(number)).flatMap((hex) => this.lattice.indexOf(hex) ?? []).map((hex) => storey + hex);
+  /** The number over this side of a place, on its own floor, where there may be no place; null past the edge of the board, and for one on stairs, which has only its joins. */
+  over(number: number, side: number): number | null {
+    if (this.stepBy(number)) return null;
+    const hex = number % this.lattice.count;
+    const next = this.ground.over(hex, side);
+    return next === NO_HEX ? null : number - hex + next;
   }
 
   /** The numbers of the places round a spot that is in none, on its own floor: it lies over the edge of the board, where the last hexes leave notches. */
   roundSpot(spot: Point): readonly number[] {
     const hexes = this.lattice.neighboursOf(this.lattice.axialAt(spot)).flatMap((hex) => this.lattice.indexOf(hex) ?? []);
-    return hexes.flatMap((hex) => this.onLevel(hex, levelOf(spot)) ?? []).filter((number) => this.there.has(number));
+    return hexes.flatMap((hex) => this.onLevel(hex, levelOf(spot)) ?? []).filter((number) => this.there[number] === 1);
   }
 
   /** Where stairs lead to from a place. */
@@ -95,17 +105,18 @@ export class HexPlaces {
     return this.joins.get(number) ?? NO_JOINS;
   }
 
-  /** The numbers of these hexes on the storey that something stands on. */
-  onStoreyOf({ at }: Footprint, hexes: readonly Axial[]): readonly number[] {
-    return hexes.flatMap((hex) => this.lattice.indexOf(hex) ?? []).flatMap((hex) => this.onLevel(hex, levelOf(at)) ?? []);
+  /** The number of the first hex of the storey that something stands on, which all others there follow; null where there is no such storey. */
+  storeyOf({ at }: Footprint): number | null {
+    return this.onLevel(0, levelOf(at));
   }
 
   /** The places on the floors: all of the ground, and of the other storeys what lies on a floor there; but none where stairs are. */
   private placesOn(floors: readonly Footprint[]): readonly number[] {
-    const hexes = Array.from({ length: this.lattice.count }, (_, hex) => hex);
+    const { hexes } = this.ground;
+    if (this.levels.length === 1 && this.steps.length === 0) return hexes;
     return this.levels.flatMap((level, storey) => {
       const here = floors.filter(({ at }) => levelOf(at) === level);
-      const isFloor = (hex: number) => level === 0 || here.some((floor) => covers(floor, this.lattice.centreOf(this.lattice.axialOf(hex))));
+      const isFloor = (hex: number) => level === 0 || here.some((floor) => covers(floor, this.ground.centres[hex] as Point));
       return hexes.filter((hex) => isFloor(hex) && !this.stepIn(hex, floorHeight(level))).map((hex) => storey * this.lattice.count + hex);
     });
   }
@@ -141,7 +152,7 @@ export class HexPlaces {
   }
 
   private stepBy(number: number): Step | undefined {
-    return this.steps[number - this.levels.length * this.lattice.count];
+    return number < this.onFloors ? undefined : this.steps[number - this.onFloors];
   }
 
   /** The step in this hex, seen from any height between the floors it leads from and to. */

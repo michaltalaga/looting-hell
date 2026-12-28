@@ -98,6 +98,17 @@ describe("ground on which fighters go anywhere", () => {
     expect(space.distance(one, { x: 10, z: 10.2 })).toBe(0);
   });
 
+  it("tells of many people and of many things at once what it tells of each", () => {
+    const space = open();
+    const spots = [{ x: 6, z: 6 }, { x: 6.7, z: 6.2 }, { x: 14, z: 9 }];
+    expect(space.cells.filter(space.crowding(spots))).toEqual(space.cells.filter((cell) => spots.some((spot) => space.crowds(spot, cell))));
+    const inThings = space.cells.filter(space.lyingAt(spots));
+    expect(inThings).toEqual(space.cells.filter((cell) => spots.some((spot) => space.treadsOn(cell, spot))));
+    // Whoever keeps clear of a thing needs less room for it than for somebody who stands there.
+    expect(inThings.length).toBeGreaterThan(0);
+    expect(inThings.length).toBeLessThan(space.cells.filter(space.crowding(spots)).length);
+  });
+
   it("holds up whoever comes up to an enemy, but nobody who stood by them as they set out", () => {
     const space = open();
     const enemy = { x: 10, z: 10 };

@@ -3,6 +3,7 @@ import type { Obstacle } from "../../../../src/domain/battle/board";
 import { footprintOver, liesBetween, passesWithin } from "../../../../src/domain/battle/footprint";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { Walk } from "../../../../src/domain/battle/ports/gridSpace";
+import { HexGround } from "../../../../src/rules/battle/hexGround";
 import { HEX_SIZE } from "../../../../src/rules/battle/hexLattice";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { boardOf, notchAtTheEdge, obstacleOn } from "../../support/battleFixtures";
@@ -144,6 +145,49 @@ describe("hexes on a board", () => {
       expect(walk.route.at(-1)).toEqual(walk.to);
     }
     expect(space.reachable({ x: -5, z: -5 }, 3, OPEN_WALK)).toEqual([]);
+  });
+
+  it("lets whoever stands in a closed hex out of it over any side, though something is in the way there", () => {
+    const middle = middleOf(open());
+    const space = new HexSpace(boardOf({ obstacles: [obstacle(middle.x - 0.4, middle.z - 0.4, middle.x + 0.4, middle.z + 0.4)] }));
+    expect(space.isOpen(middle)).toBe(false);
+    expect(space.reachable(middle, 1, OPEN_WALK)).toHaveLength(6);
+  });
+
+  it("finds the same walk to the nearest hex that will do as among all there are, and none where none will", () => {
+    const space = new HexSpace(boardOf({ obstacles: [obstacle(4, 9, 16, 11)] }));
+    const from = space.cellAt({ x: 10, z: 6 }) as Point;
+    const limits = { occupied: space.crowding([space.neighbours(from)[0] as Point]), stopsAt: (cell: Point) => cell.x < 4 };
+    for (const will of [(cell: Point) => cell.z > 12, (cell: Point) => cell.x > 15, () => true]) {
+      const { to, steps, route } = space.reachable(from, ANY_STEPS, limits).find((walk) => will(walk.to)) as Walk;
+      const nearest = space.nearest(from, limits, will);
+      expect({ to: nearest?.to, steps: nearest?.steps, route: nearest?.route }).toEqual({ to, steps, route });
+    }
+    expect(space.nearest(from, limits, () => false)).toBeNull();
+    expect(space.nearest({ x: -5, z: -5 }, limits, () => true)).toBeNull();
+  });
+
+  it("tells whether any of some spots lies in a hex, those on the board and those beside it", () => {
+    const space = open();
+    const middle = middleOf(space);
+    const beside = notchAtTheEdge(space);
+    const isHeld = space.crowding([{ x: middle.x + 0.2, z: middle.z - 0.2 }, beside]);
+    expect(space.cells.filter(isHeld)).toEqual([middle]);
+    expect(isHeld(beside)).toBe(true);
+    expect(isHeld({ x: -5, z: 10 })).toBe(false);
+    expect(space.cells.some(space.crowding([]))).toBe(false);
+  });
+
+  it("is the same grid whether its hexes were worked out for it or for another board of that size", () => {
+    const board = boardOf({ obstacles: [obstacle(4, 9, 16, 11)] });
+    const ground = new HexGround(board);
+    const other = new HexSpace(boardOf({ obstacles: [obstacle(8, 2, 9, 18)] }), ground);
+    const [shared, own] = [new HexSpace(board, ground), new HexSpace(board)];
+    expect(shared.cells).toEqual(own.cells);
+    expect(shared.cells.map((cell) => shared.neighbours(cell))).toEqual(own.cells.map((cell) => own.neighbours(cell)));
+    expect(other.cells).not.toEqual(own.cells);
+    expect(ground.isAsLargeAs(board)).toBe(true);
+    expect(ground.isAsLargeAs({ ...board, width: board.width + 1 })).toBe(false);
   });
 
   it("finds the open hexes joined to others, on one side of a wall only, and over none but those let in", () => {
