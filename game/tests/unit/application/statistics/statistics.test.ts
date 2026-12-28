@@ -3,6 +3,7 @@ import { campaignStatistics } from "../../../../src/application/statistics/campa
 import { statisticsModel } from "../../../../src/application/statistics/statisticsModel";
 import type { StatisticsModel, StatisticsSheetModel } from "../../../../src/application/statistics/statisticsViewModel";
 import { composeGame } from "../../../../src/composition/composeGame";
+import { playedOutBattles } from "../../../../src/composition/playedOutBattles";
 import type { TacticalFact } from "../../../../src/domain/battle/tacticalEvents";
 import type { CampaignStep } from "../../../../src/domain/chronicle";
 import type { AftermathRecord } from "../../../../src/domain/model/aftermath";
@@ -10,7 +11,7 @@ import type { CampaignStore } from "../../../../src/domain/ports/campaignStore";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { MemoryCampaignStore } from "../../../../src/infrastructure/storage/memoryCampaignStore";
 import { HeadlessStrategicView } from "../../../../src/presentation/headless/headlessStrategicView";
-import { playedOnBoard } from "../../support/boardBattles";
+import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
 import { context, newCampaign, NOW, RecordingNavigator } from "../../support/fixtures";
 
 const MINUTE = 60;
@@ -28,7 +29,7 @@ function game({ store = new MemoryCampaignStore(), timed = true }: { readonly st
     random,
     clock: { now: () => NOW },
     ...(timed ? { timer: { take: () => MINUTE } } : {}),
-    boardBattles: () => playedOnBoard(random),
+    boardBattles: () => playedOutBattles({ theme: LOOTING_HELL, random }),
     steps: [],
   });
   opened.start();

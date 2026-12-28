@@ -52,11 +52,18 @@ export function inSize(terrain: TerrainType, size: FieldSize | undefined): Terra
   return grownTerrain(terrain, room, ({ place }) => GROWTHS[place as PlacementName](terrain.size, room, rowsAlong));
 }
 
+/** What battles are fought on: the content battlefields are made from, what makes their boards, and the cells each board is fought on. */
+export interface BattleFields {
+  readonly battlefield: BattlefieldContent;
+  readonly generator: BoardGenerator;
+  readonly gridOf: (board: Board) => GridSpace;
+}
+
 /** The theme's battlefield content and what makes its boards, once checked. */
-export function battlefieldOf(theme: Theme): { readonly battlefield: BattlefieldContent; readonly generator: BoardGenerator } {
+export function battlefieldOf(theme: Theme): BattleFields {
   const battlefield = theme.battlefield;
   if (!battlefield || battlefield.terrains.length === 0) throw new Error(`Theme "${theme.id}" has no terrain types`);
   const boards = boardsOf(battlefield);
   if ("problems" in boards) throw new Error(`Theme "${theme.id}" has a broken battlefield:\n${boards.problems.join("\n")}`);
-  return { battlefield, generator: boards.generator };
+  return { battlefield, generator: boards.generator, gridOf };
 }

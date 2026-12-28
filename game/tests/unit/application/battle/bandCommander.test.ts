@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import { BandCommander } from "../../../../src/application/battle/tactics/commander/bandCommander";
+import type { Point } from "../../../../src/domain/battle/point";
+import type { Prize } from "../../../../src/domain/battle/prize";
+import type { TacticalCommand } from "../../../../src/domain/battle/tacticalCommand";
+import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
+import type { Weapon } from "../../../../src/domain/battle/weapon";
+import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
+import { HexSpace } from "../../../../src/rules/battle/hexSpace";
+import { battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
+
+const board = boardOf();
+const walled = boardOf({ obstacles: [obstacleOn({ x0: 0, z0: 11, x1: 20, z1: 13 })] });
+const space = new HexSpace(board);
+const cell = (x: number, z: number) => space.cellAt({ x, z }) as Point;
+const [HERE, BEYOND, OUT] = [cell(10, 10), cell(10, 17), cell(10, 1)];
+const beside = (at: Point, which = 0) => space.neighbours(at)[which] as Point;
+const PRIZE: Prize = { propId: "strongbox", name: "the strongbox", sideId: "south", at: BEYOND, carrierId: null, wayOut: [OUT] };
+const SWORD = weaponOf("sword", 1, 3, 4, 2, 4);
+const BOW = weaponOf("bow", 14, 3, 4, 2, 4);
+/** Fells anybody it hits, and hits as often as anything can. */
+const MAUL = weaponOf("maul", 1, 9, 9, 99, 99);
+const HARDY = { move: 4, toughness: 3, wounds: 10, size: 2 };
+
+interface Given {
+  readonly more?: Partial<TacticalState>;
+  readonly prize?: Partial<Prize>;
+  readonly on?: typeof board;
+  readonly wounds?: Readonly<Record<string, number>>;
+}
+
+/** What the commander of the south orders with these about, all with swords unless told otherwise: whoever is named with an `x` is the enemy's. */
+function orderOf(places: Readonly<Record<string, Point>>, arms: Readonly<Record<string, readonly Weapon[]>> = {}, { more = {}, prize, on = board, wounds = {} }: Given = {}): TacticalCommand | null {
+  const fighters = Object.entries(places).map(([id, at]) => fighterOf(id, id.startsWith("x") ? "north" : "south", { at, stats: HARDY, wounds: 10, woundsLeft: wounds[id] ?? 10, activity: wounds[id] === 0 ? "down" : "idle" }));
+  const armed = Object.fromEntries(fighters.map(({ id }) => [id, arms[id] ?? [SWORD]]));
+  const state = tacticalOf(fighters, { battle: battleOf(fighters, { board: on, ...(prize ? { prize: { ...PRIZE, ...prize } } : {}) }), arms: armed, ...more });
+  return new BandCommander().decide(state, "south", tacticalContext(new SeededRandom(1), on));
+}
+
+const acting = (fighterId: string, walked = 0, struck = false) => ({ activation: { fighterId, walked, struck } });
+const farness = (order: TacticalCommand | null, from: Point) => (order?.type === "walk" ? space.distance(order.to, from) : Number.NaN);
+
+describe("the band's commander, before anybody has noticed the band", () => {
+  const walking = { phase: "walking", round: 0, unaware: ["x"] } as const;
+
+  it("has all of them attack whoever comes in sight, together", () => {
+    expect(orderOf({ a: cell(9, 6), b: cell(11, 6), x: HERE }, {}, { more: walking })).toEqual({ type: "attack", sideId: "south", fighterIds: ["a", "b"], targetId: "x" });
+  });
+
+  it("goes for what they came for while nobody is in sight, and home with it once they have it", () => {
+    const places = { a: cell(9, 6), b: cell(11, 6), x: BEYOND };
+    expect(orderOf(places, {}, { more: walking, prize: {}, on: walled })).toMatchObject({ type: "send", fighterIds: ["a", "b"], to: BEYOND });
+    expect(orderOf(places, {}, { more: walking, prize: { carrierId: "a" }, on: walled })).toMatchObject({ type: "send", to: OUT });
+  });
+
+  it("goes for the enemy where there is nothing to fetch, and ends the battle once none of them is left", () => {
+    const places = { a: cell(9, 6), x: BEYOND };
+    expect(orderOf(places, {}, { more: walking, on: walled })).toMatchObject({ type: "send", to: BEYOND });
+    expect(orderOf(places, {}, { more: walking, on: walled, wounds: { x: 0 } })).toEqual({ type: "finish", sideId: "south" });
+  });
+});
+
+describe("the band's commander in a fight", () => {
+  it("has whoever can strike act before those who can't", () => {
+    expect(orderOf({ a: cell(10, 3), b: beside(HERE), x: HERE })).toEqual({ type: "activate", sideId: "south", fighterId: "b" });
+    expect(orderOf({ a: cell(10, 3), b: beside(HERE), x: HERE }, {}, { more: { spent: ["b"] } })).toMatchObject({ type: "activate", fighterId: "a" });
+  });
+
+  it("strikes whom it can do the most to", () => {
+    const places = { a: HERE, x: beside(HERE, 0), "x-hurt": beside(HERE, 3) };
+    expect(orderOf(places, {}, { more: acting("a", 1), wounds: { "x-hurt": 1 } })).toEqual({ type: "strike", sideId: "south", fighterId: "a", targetId: "x-hurt" });
+  });
+
+  it("walks up to an enemy to strike by hand, but has whoever shoots stay out of their reach", () => {
+    const places = { a: cell(10, 6), x: HERE };
+    expect(farness(orderOf(places, {}, { more: acting("a") }), HERE)).toBe(1);
+    const shooter = orderOf({ a: cell(10, 7), x: HERE }, { a: [BOW], x: [MAUL] }, { more: acting("a") });
+    expect(farness(shooter, HERE)).toBeGreaterThan(HARDY.move + 1);
+  });
+
+  it("goes on towards those it hears but doesn't see", () => {
+    const order = orderOf({ a: cell(10, 6), x: BEYOND }, {}, { more: acting("a"), on: boardOf({ obstacles: [obstacleOn({ x0: 6, z0: 11, x1: 14, z1: 13 })] }) });
+    expect(farness(order, BEYOND)).toBeLessThan(space.distance(cell(10, 6), BEYOND));
+  });
+
+  it("has whoever carries what they came for make for the way out", () => {
+    const order = orderOf({ a: cell(10, 8), x: cell(10, 14) }, {}, { more: acting("a"), prize: { carrierId: "a" } });
+    expect(farness(order, OUT)).toBeLessThan(space.distance(cell(10, 8), OUT));
+  });
+
+  it("has nothing left to say to whoever has struck, to the other side's turn, or with everybody spent", () => {
+    const places = { a: beside(HERE), x: HERE };
+    expect(orderOf(places, {}, { more: acting("a", 0, true) })).toBeNull();
+    expect(orderOf(places, {}, { more: { sideToAct: "north" } })).toBeNull();
+    expect(orderOf(places, {}, { more: { spent: ["a"] } })).toBeNull();
+  });
+});

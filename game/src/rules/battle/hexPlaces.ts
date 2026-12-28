@@ -44,6 +44,8 @@ export class HexPlaces {
   private readonly there: ReadonlySet<number>;
   /** Where stairs join places. */
   private readonly joins: ReadonlyMap<number, readonly Join[]>;
+  /** The middle of each place, worked out once as it is first asked for: every way looks at hundreds. */
+  private readonly centres: Point[] = [];
 
   constructor(lattice: HexLattice, { floors = [], stairs = [] }: Storeys) {
     this.lattice = lattice;
@@ -65,8 +67,7 @@ export class HexPlaces {
   }
 
   centreOf(number: number): Point {
-    const step = this.stepBy(number);
-    return step ? step.centre : atHeight(this.lattice.centreOf(this.hexOf(number)), floorHeight(this.levelBy(number)));
+    return this.centres[number] ??= this.stepBy(number)?.centre ?? atHeight(this.lattice.centreOf(this.hexOf(number)), floorHeight(this.levelBy(number)));
   }
 
   /** The corners of a place, on stairs as high as these are there. */
