@@ -46,9 +46,6 @@ export async function everybodyReady(page: Page, timeout = DRAWN.timeout): Promi
   await page.getByTestId("hex-battle").and(page.locator('[data-state="ready"]:not([data-expecting])')).waitFor({ timeout });
 }
 
-/** The tag over an enemy's head: some of the band go by the same names. */
-export const ENEMY_TAG = "[data-testid=fighter-tag][data-fighter^=rival]";
-
 /** The player's fighters who stand like this, such as those who still wait to act, as the panel shows them. */
 export const chips = (page: Page, standing: string): Locator => page.locator(`.band .tactics-chip.standing-${standing}`);
 
@@ -150,26 +147,38 @@ export async function followSign(page: Page, isDone: () => Promise<void>): Promi
   }).toPass(FOLLOWED);
 }
 
+const isPaused = async (page: Page) => (await page.getByTestId("turn").textContent(QUICKLY)) === "Paused";
+
+/** Stops time if the band, walking about, has an enemy in sight, and says where in the window that one's head is then; null if there is none. */
+async function enemyInSight(page: Page): Promise<{ readonly x: number; readonly y: number } | null> {
+  const portrait = page.locator(".enemies .tactics-chip").first();
+  if ((await portrait.count()) === 0) return null;
+  if (!(await isPaused(page))) await press(page.getByRole("button", { name: "Pause" }));
+  await framesDrawn(page);
+  if ((await portrait.count()) === 0 || !(await isWalking(page))) return null;
+  // The view goes to whoever's portrait is clicked, and only with the mouse on it is their tag over their head.
+  await portrait.click(DRAWN);
+  const id = await portrait.getAttribute("data-fighter", DRAWN);
+  return headUnder(await atRest(page.locator(`[data-testid="fighter-tag"][data-fighter="${id}"]`)));
+}
+
 /**
  * Walks the whole band up the field and round it, seen from so far that all of it is in the window, until the fight begins; then the view
- * comes as near again as it was. As an enemy comes in sight, which stops them, they attack: to go on until they are noticed is a matter
- * of luck, as guards may look the other way each time they come by.
+ * comes as near again as it was. Whenever an enemy is in sight as they stop, they attack: to go on until they are noticed is a matter of
+ * luck, as guards may look the other way each time they come by.
  */
 export async function meetTheEnemy(page: Page): Promise<void> {
   const { width, height } = page.viewportSize()!;
-  const enemy = page.locator(ENEMY_TAG).first();
   await seeTheWholeField(page);
   await bandHasStopped(page);
   for (const [across, down] of Array.from({ length: ROUNDS }, () => ROUND_THE_FIELD).flat()) {
     if (!(await isWalking(page))) break;
     // Picked anew each time: where one of the band stood on the last spot, the click there picked them alone.
     await press(page.getByRole("button", { name: "Pick all" }));
-    const isInSight = (await page.getByTestId("turn").textContent(QUICKLY)) === "Paused" && (await enemy.isVisible());
-    // Where the tag is now, not at rest: the one in sight may be drawn on the move, and a click that misses is tried again by the next round.
-    const tag = isInSight ? await enemy.boundingBox(QUICKLY) : null;
-    const spot = tag ? headUnder(tag) : { x: width * across, y: height * down };
+    const spot = (await enemyInSight(page)) ?? { x: width * across, y: height * down };
     await page.mouse.click(spot.x, spot.y);
     await framesDrawn(page);
+    if (await isPaused(page)) await press(page.getByRole("button", { name: "Go on" }));
     await bandHasStopped(page);
   }
   await expect(page.getByTestId("hex-battle")).toHaveAttribute("data-phase", "fighting");

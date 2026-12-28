@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { chips, chooseNext, ENEMY_TAG, ENEMY_TURN, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening, strikeInReach } from "./battlePage.ts";
+import { chips, chooseNext, ENEMY_TURN, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening, strikeInReach } from "./battlePage.ts";
 import { expect, test } from "./fixtures.ts";
 import { type Box, atRest } from "./atRest.ts";
 import { expectDragToTakeNothing } from "./dragging.ts";
@@ -53,6 +53,8 @@ const FIGURE_REACH = 160;
 const LIT_FIGHTER = 1.1;
 /** A battlefield with a guard who comes in sight a few steps up the field, and a click that sends the band there in the small window. */
 const GUARD = { seed: "seed=2", ahead: { x: 600, y: 150 } };
+/** The tag over an enemy's head: some of the band go by the same names. */
+const ENEMY_TAG = "[data-testid=fighter-tag][data-fighter^=rival]";
 /** How far beside the middle of what the panels leave clear somebody the view goes to may stand, as a share of its width: whoever is nearer to the viewer than what is in the picture's own middle stands a little further out. */
 const NEAR_MIDDLE = 0.05;
 /** A box drawn round the first of the band and whoever stands beside them, from the tag over their head, and how far ahead of it they are sent, in pixels. */
