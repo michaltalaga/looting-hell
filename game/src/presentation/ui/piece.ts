@@ -302,6 +302,7 @@ export interface Over extends About {
 export interface Tray extends About {
   /** Which tray it is. */
   readonly name: string;
+  /** What it is called; whoever points at its button is told of that too, where there is no `tip` that says more. */
   readonly heading: string;
   /** What is on the button. */
   readonly face: readonly Child[];

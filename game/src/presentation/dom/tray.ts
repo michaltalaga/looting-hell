@@ -48,12 +48,12 @@ export class Tray {
     this.call(heading);
   }
 
-  /** What it opens, told of by the button, whose face is on it by then, and by the tray. */
-  call(heading: string): void {
+  /** What it is called, told of by the button, whose face is on it by then, and by the tray. A `tip` says more to whoever points at the button. */
+  call(heading: string, tip = heading): void {
     const words = this.toggle.textContent?.trim() ?? "";
     // A face of icons alone goes by the heading; one that says it already needn't say it twice.
     if (words === "") this.toggle.setAttribute("aria-label", heading);
-    setTip(this.toggle, words === heading ? null : heading);
+    setTip(this.toggle, words === tip ? null : tip);
     this.tray.setAttribute("aria-label", heading);
   }
 

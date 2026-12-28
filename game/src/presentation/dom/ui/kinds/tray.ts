@@ -14,7 +14,7 @@ export const drawTray: Drawer<"tray"> = (piece, { holding }) => {
   const show = (now: typeof piece) => {
     shown = now;
     face.show(now.face);
-    tray.call(now.heading);
+    tray.call(now.heading, now.tip);
     contents.show(now.within);
     tray.offer(now.within.some(Boolean));
   };
