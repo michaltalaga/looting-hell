@@ -1,25 +1,26 @@
 .weapon-slots {
   display: grid;
-  gap: 8px;
+  gap: var(--scrap-gap, 0);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .weapon-slot {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-columns: 64px minmax(0, 1fr);
   align-items: center;
-  column-gap: 7px;
+  column-gap: 12px;
 }
-/* Set into the card, as a thing in its place in a chest, on a ground that dark iron shows on. */
+/* Nailed up by hand, but where they are drawn in pixels, which lie in rows. */
+.on-board .weapon-slot:nth-child(odd):not(.piece-in-pixels) {
+  rotate: -0.6deg;
+}
+.on-board .weapon-slot:nth-child(even):not(.piece-in-pixels) {
+  rotate: 0.5deg;
+}
 .weapon-picture {
-  grid-row: 1 / 3;
   position: relative;
   height: 52px;
-  border: 1px solid var(--line-strong);
-  border-radius: 3px;
-  background: radial-gradient(circle, rgb(222 203 164 / 0.55), rgb(150 128 92 / 0.45));
-  box-shadow: inset 0 1px 5px rgb(0 0 0 / 0.35);
 }
 .weapon-picture img {
   position: absolute;
@@ -28,18 +29,10 @@
   height: 100%;
   object-fit: contain;
 }
-.weapon-name {
-  font-weight: 600;
-  font-size: 1.1rem;
-  line-height: 1.1;
-}
-/* Close under the name, so the two are as high as the picture. */
-.weapon-slot .stat-row > span > * {
-  line-height: 1.1;
-}
-/* Five numbers in what the picture leaves. */
+/* Five numbers side by side in what the picture leaves, as high as its middle. */
 .weapon-slot .stat-row {
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
   gap: 3px;
   padding: 0;
 }

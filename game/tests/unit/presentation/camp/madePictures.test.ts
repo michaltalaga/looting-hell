@@ -3,7 +3,7 @@ import { MadePictures } from "../../../../src/presentation/camp/madePictures";
 import { LOOK, WOMAN } from "./campFixtures";
 
 const room = { isWanted: () => true, laidOut: () => Promise.resolve({ width: 100, height: 100 }) };
-const live = { fighter: vi.fn(() => Promise.resolve("live fighter")), relic: vi.fn(() => Promise.resolve("live relic")), weapon: vi.fn(() => Promise.resolve("live weapon")) };
+const live = { fighter: vi.fn(() => Promise.resolve("live fighter")), turntable: vi.fn(() => Promise.resolve(null)), relic: vi.fn(() => Promise.resolve("live relic")), weapon: vi.fn(() => Promise.resolve("live weapon")) };
 const pictures = new MadePictures(new Map([["/figure", "whole.webp"], ["/figure-wounded", "wounded.webp"], ["/toe", "toe.webp"], ["/ladle", "ladle.webp"]]), live);
 
 afterEach(() => {
@@ -22,6 +22,11 @@ describe("the camp's pictures made ahead", () => {
     const made = new MadePictures(new Map([["/figure", "whole.webp"], ["/figure-lost-eye", "one eye.webp"], ["/figure-lost-eye-wounded", "one eye, wounded.webp"]]), live);
     expect(await made.fighter(hurt, { recruitId: "rioter", lastingInjuries: ["lost-eye"] }, false, room)).toBe("one eye.webp");
     expect(await made.fighter(hurt, { recruitId: "rioter", lastingInjuries: ["lost-eye"] }, true, room)).toBe("one eye, wounded.webp");
+  });
+
+  it("has whoever is to be turned round drawn live, as nobody is made ahead from every side", async () => {
+    await pictures.turntable(LOOK, { recruitId: "rioter" }, true);
+    expect(live.turntable).toHaveBeenCalledWith(LOOK, { recruitId: "rioter" }, true);
   });
 
   it("has what wasn't made taken live", async () => {

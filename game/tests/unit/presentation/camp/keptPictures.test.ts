@@ -5,7 +5,7 @@ import { KeptPictures } from "../../../../src/presentation/camp/keptPictures";
 import type { PictureTaker } from "../../../../src/presentation/camp/keptPictures";
 import { LOOK, whoIsIn, WOMAN } from "./campFixtures";
 
-const taker = { fighter: vi.fn<PictureTaker["fighter"]>(() => Promise.resolve("fighter.png")), relic: vi.fn<PictureTaker["relic"]>(() => Promise.resolve("relic.png")), weapon: vi.fn<PictureTaker["weapon"]>(() => Promise.resolve("weapon.png")), rest: vi.fn<PictureTaker["rest"]>() };
+const taker = { fighter: vi.fn<PictureTaker["fighter"]>(() => Promise.resolve("fighter.png")), relic: vi.fn<PictureTaker["relic"]>(() => Promise.resolve("relic.png")), weapon: vi.fn<PictureTaker["weapon"]>(() => Promise.resolve("weapon.png")), turned: vi.fn<PictureTaker["turned"]>(() => Promise.resolve()), rest: vi.fn<PictureTaker["rest"]>() };
 /** A place on the page, laid out at a size and wanted for as long as it is said to be. */
 const place = (isWanted: () => boolean, width = 300, height = 200) => ({ isWanted, laidOut: () => Promise.resolve({ width, height }) });
 const wanted = place(() => true);
@@ -101,6 +101,23 @@ describe("pictures of the camp", () => {
     taker.fighter.mockRejectedValueOnce(new Error("no such model"));
     const pictures = new KeptPictures(() => Promise.resolve(taker));
     expect(await Promise.all([pictures.fighter(APART, { recruitId: "rioter" }, false, wanted), pictures.fighter(APART, { recruitId: "hag" }, false, wanted)])).toEqual([null, "fighter.png"]);
+  });
+
+  it("has a fighter stand there to be turned round, drawn as their picture is, and what draws them kept until they leave", async () => {
+    const onto = document.createElement("canvas");
+    const size = { width: 300, height: 200 };
+    for (const [fit, room] of [["one for all", null], ["made to fit", size]] as const) {
+      vi.clearAllMocks();
+      const pictures = new KeptPictures(() => Promise.resolve(taker), fit);
+      const table = await pictures.turntable(LOOK, { recruitId: "rioter" }, true);
+      await table?.draw(40, onto, size);
+      expect(taker.turned.mock.calls).toEqual([[LOOK, { recruitId: "rioter" }, true, 40, onto, room]]);
+      await pictures.fighter(LOOK, { recruitId: "rioter" }, false, wanted);
+      expect(taker.rest).not.toHaveBeenCalled();
+      table?.leave();
+      await expect.poll(() => taker.rest).toHaveBeenCalledOnce();
+    }
+    expect(await new KeptPictures(() => Promise.resolve(taker)).turntable(LOOK, { recruitId: "ghost" }, false)).toBeNull();
   });
 
   it("puts away what takes them once no more are wanted, and not between two", async () => {

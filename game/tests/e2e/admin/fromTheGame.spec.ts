@@ -60,11 +60,11 @@ test("the editor over the camp fits its window, and is closed with nothing chang
   await inEditor(page).getByRole("button", { name: "Close" }).click();
   await expect(editor(page)).toHaveCount(0);
   await chosen(page).getByRole("button", { name: "Edit Rioter" }).click();
-  await inEditor(page).getByLabel("Wounds").fill("30");
+  await inEditor(page).getByLabel("HP").fill("30");
   // What isn't saved is never lost to a key.
   await page.keyboard.press("Escape");
   await inEditor(page).getByRole("heading", { name: "Rioter" }).press("Escape");
-  await expect(inEditor(page).getByLabel("Wounds")).toHaveValue("30");
+  await expect(inEditor(page).getByLabel("HP")).toHaveValue("30");
   await inEditor(page).getByRole("button", { name: "Cancel" }).click();
   await expect(editor(page)).toHaveCount(0);
   expect((await rioter()).stats.wounds).not.toBe(30);

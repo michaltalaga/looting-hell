@@ -78,10 +78,20 @@ export interface PictureRoom {
   laidOut(): Promise<PictureSize>;
 }
 
+/** Somebody of the camp who stands there to be turned round and looked at from every side. */
+export interface Turntable {
+  /** Draws them for a place of this size, turned this many degrees from how their picture shows them, as if by the hand of somebody who pushes what is nearest to the right; resolves once they are drawn there. */
+  draw(turned: number, onto: HTMLCanvasElement, size: PictureSize): Promise<void>;
+  /** Nobody looks at them any more. */
+  leave(): void;
+}
+
 /** Pictures of the camp's people, of what they fight with and of what they bring home, each taken the first time it is asked for; null where one can't be, or isn't wanted any more by the time its turn comes. */
 export interface CampPictures {
   /** A fighter, or a villager, head to toe, with what they carry and the injuries they have for good; a wounded one is down on a knee. */
   fighter(look: CampLook, fighter: Likeness, wounded: boolean, room: PictureRoom): Promise<string | null>;
+  /** The same fighter to be turned round, looking just as in their picture; null for one with no figure. */
+  turntable(look: CampLook, fighter: Likeness, wounded: boolean): Promise<Turntable | null>;
   /** A relic from the band's loot, alone and as large as fits; null for loot with no model, such as coin. */
   relic(look: CampLook, lootId: string, room: PictureRoom): Promise<string | null>;
   /** A weapon, alone and as large as fits; null for one with no model. */

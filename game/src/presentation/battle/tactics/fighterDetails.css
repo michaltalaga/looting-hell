@@ -1,6 +1,6 @@
 /* The camp's card of a fighter over the board: this lies over all of it but the foot, where the button in the corner stays, as what the card measures its room by, and lets everything beside the card through. */
 .tactics-details {
-  --hud-room: 74px;
+  --hud-room: 68px;
   --wider: var(--fighter-card-wider);
   position: absolute;
   inset: 0 0 var(--ways-room);

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { InternalTexture, InternalTextureSource, NullEngine, OutlineRenderer } from "@babylonjs/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { CampBand } from "../../../../src/presentation/camp/babylon/campBand";
 import { CampStudio } from "../../../../src/presentation/camp/babylon/campStudio";
 import type { StudioCanvasFactory } from "../../../../src/presentation/battle/babylon/studioCanvas";
 import { POSES } from "../../../../src/presentation/camp/road/poses";
@@ -16,7 +17,7 @@ const makeCanvas: StudioCanvasFactory = (width, height) => {
   const engine = withCubeTextures(new NullEngine({ renderWidth: width, renderHeight: height, textureSize: 256, deterministicLockstep: false, lockstepMaxSteps: 1 }));
   engine.createDepthStencilTexture = () => new InternalTexture(engine, InternalTextureSource.DepthStencil);
   engines.push(engine);
-  return { engine, picture: () => `${engine.scenes[0]?.meshes.filter((mesh) => mesh.getTotalVertices() > 0 && mesh.isVisible).length ?? 0} meshes`, resize: (...size) => void sizes.push(size) };
+  return { engine, picture: () => `${engine.scenes[0]?.meshes.filter((mesh) => mesh.getTotalVertices() > 0 && mesh.isVisible).length ?? 0} meshes`, copyTo: () => undefined, resize: (...size) => void sizes.push(size) };
 };
 const read = (url: string) => {
   if (url === CAMP_CLIPS) return Promise.resolve(tinyClips(Object.values(POSES).map(({ clip }) => clip)));
@@ -57,6 +58,22 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(PIXEL)], ["squ
     const relic = studio.relic(LOOK, "toe", null);
     await expect(fighter).rejects.toThrow();
     expect(await relic).toMatch(/^[1-9]\d* meshes$/);
+  });
+
+  it("draws a fighter turned as far as asked onto a canvas, in their turn among the pictures, and nobody with no figure", async () => {
+    const copied: HTMLCanvasElement[] = [];
+    const show = vi.spyOn(CampBand.prototype, "show");
+    const studio = new CampStudio((...size) => ({ ...makeCanvas(...size), copyTo: (canvas) => void copied.push(canvas) }), read, studioArt);
+    const [first, second] = [document.createElement("canvas"), document.createElement("canvas")];
+    const picture = studio.fighter(LOOK, { recruitId: "rioter" }, false, null);
+    await Promise.all([studio.turned(LOOK, { recruitId: "rioter" }, false, 0, first, null), studio.turned(LOOK, { recruitId: "rioter" }, false, 90, second, null)]);
+    expect(await picture).toMatch(/^[1-9]\d* meshes$/);
+    expect(copied).toEqual([first, second]);
+    const [asPictured, unturned, turned] = show.mock.calls.flatMap(([people]) => people.map(({ turn }) => turn)) as [number, number, number];
+    expect(unturned).toBe(asPictured);
+    expect(Math.abs(turned - unturned)).toBe(90);
+    await studio.turned(LOOK, { recruitId: "ghost" }, false, 0, first, null);
+    expect(copied).toHaveLength(2);
   });
 
   it("takes none of a fighter with no figure", async () => {

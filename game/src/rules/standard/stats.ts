@@ -3,7 +3,7 @@ import type { StatDefinition } from "../../domain/model/stats";
 // A fighter's own numbers, on Warcry's scale but for Move, in hexes. Placeholders: the battle's rules settle them.
 export const MOVE: StatDefinition = { id: "move", label: "Move", min: 1, max: 12 };
 export const TOUGHNESS: StatDefinition = { id: "toughness", label: "Toughness", min: 1, max: 10 };
-export const WOUNDS: StatDefinition = { id: "wounds", label: "Wounds", min: 1, max: 40 };
+export const WOUNDS: StatDefinition = { id: "wounds", label: "HP", min: 1, max: 40 };
 export const SIZE: StatDefinition = { id: "size", label: "Size", min: 1, max: 5 };
 
 export const STANDARD_STATS: readonly StatDefinition[] = [MOVE, TOUGHNESS, WOUNDS, SIZE];

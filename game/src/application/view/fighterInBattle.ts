@@ -12,5 +12,5 @@ export function fighterInBattle(fighterId: string, state: CampaignState, context
   if (!fighter || !drafted) return null;
   const { stats, statChanges } = drafted;
   const facts = fighterFacts({ stats, statChanges, abilities: fighter.abilities, equipment: drafted.equipment.map(({ equipmentId }) => equipmentId) }, context);
-  return { ...rosterRow(fighter, [], state, context), facts, action: null };
+  return { ...rosterRow(fighter, [], state, context), facts, action: null, wage: "" };
 }

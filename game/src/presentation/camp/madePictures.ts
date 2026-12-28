@@ -1,4 +1,4 @@
-import type { CampPictures, PictureRoom } from "./campScene";
+import type { CampPictures, PictureRoom, Turntable } from "./campScene";
 import { fighterPictureName, relicPictureName, weaponPictureName } from "./pictureNames";
 import type { CampLook, Likeness } from "./road/campLook";
 
@@ -18,6 +18,11 @@ export class MadePictures implements CampPictures {
 
   async fighter(look: CampLook, fighter: Likeness, wounded: boolean, room: PictureRoom): Promise<string | null> {
     return this.madeAs(fighterPictureName(look, fighter, wounded)) ?? this.otherwise.fighter(look, fighter, wounded, room);
+  }
+
+  /** From another side nobody is made ahead. */
+  turntable(look: CampLook, fighter: Likeness, wounded: boolean): Promise<Turntable | null> {
+    return this.otherwise.turntable(look, fighter, wounded);
   }
 
   async relic(look: CampLook, lootId: string, room: PictureRoom): Promise<string | null> {

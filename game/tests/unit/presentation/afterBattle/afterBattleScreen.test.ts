@@ -23,7 +23,7 @@ const veteran = (id: string, growth: GrowthModel | null = learnt()): VeteranMode
 const line = (lootId: string, funds: number, pieces = 1): LootLineModel => ({ lootId, isCoin: lootId === "coin", pieces, by: null, inBothArms: false, isPay: false, name: lootId, detail: `${lootId} detail`, funds, amount: `+${funds}` });
 const fallen = (id: string, fate: Fate): FallenModel => ({ ...veteran(id), fate, verdict: `${fate} verdict`, consequence: `${fate} consequence`, scar: fate === "scarred" ? "lost-eye" : null });
 /** As the camp tells of them. */
-const row = (fighter: VeteranModel): RosterRowModel => ({ ...fighter, level: "", advances: 0, recovering: false, wounds: [], wage: "", owed: false, detail: "", badge: null, action: null, statuses: [], dead: fighter.fighterId === "c", facts: null });
+const row = (fighter: VeteranModel): RosterRowModel => ({ ...fighter, level: "", advances: 0, recovering: false, wounds: [], wage: "", owed: false, detail: "", progress: [], badge: null, action: null, statuses: [], dead: fighter.fighterId === "c", facts: null });
 const MODEL: AftermathScreenModel = {
   kind: "aftermath",
   battleId: "battle",

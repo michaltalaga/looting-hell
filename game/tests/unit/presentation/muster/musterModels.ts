@@ -21,7 +21,7 @@ export const choice = (id: string, more: Partial<MusterChoiceModel> & { readonly
     checked: false,
     enabled: true,
     note: null,
-    stats: [{ label: "Move", text: "4", boosted: false }, { label: "Toughness", text: "5", boosted: true }],
+    stats: [{ id: "move", label: "Move", text: "4", boosted: false }, { id: "toughness", label: "Toughness", text: "5", boosted: true }],
     gear: ["Ladle"],
     intent: { type: "toggleMuster", fighterId: id },
     ...rest,

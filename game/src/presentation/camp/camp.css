@@ -280,7 +280,7 @@
 }
 /* A fighter's picture shows them head to toe, whatever the shape of its place. */
 .line-up-figure img,
-.fighter-card-figure img {
+.fighter-card-figure :is(img, canvas) {
   position: absolute;
   inset: auto 0 0;
   width: 100%;

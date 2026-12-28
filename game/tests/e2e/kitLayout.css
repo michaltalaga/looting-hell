@@ -38,3 +38,6 @@ td,
   background-image: none !important;
   filter: none;
 }
+.with-signs .pips .pip.pip.pip {
+  background: #b8b4aa;
+}

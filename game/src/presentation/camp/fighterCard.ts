@@ -1,13 +1,14 @@
-import type { FighterFactsModel, RosterRowModel } from "../../application/view/viewModel";
+import type { RosterRowModel } from "../../application/view/viewModel";
 import { abilityList } from "../dom/abilityList";
 import type { Child } from "../dom/elements";
 import { badge, el } from "../dom/elements";
 import { withGold } from "../dom/goldText";
-import { statRow } from "../dom/statRow";
+import { scrap } from "../dom/scrap";
 import { figureSvg } from "../games/figure";
 import type { CampSetting } from "./campScene";
-import { pictureSlot } from "./picture";
+import { personStage } from "./personStage";
 import { weaponSlots } from "./weaponSlots";
+
 import "./fighterCard.css";
 
 /** How tall a painted figure stands in for a fighter's picture on their card, in pixels. */
@@ -20,37 +21,29 @@ export interface OnFighterCard {
   readonly actions: readonly HTMLButtonElement[];
 }
 
-/** Everything about one fighter, of the band or yet to be hired: what they fight with first, beside their figure. */
+/** Everything about one fighter, of the band or yet to be hired: their own numbers beside their figure, then what they fight with and what they can do. */
 export function fighterCard(row: RosterRowModel, setting: CampSetting, { admin = [], actions }: OnFighterCard): HTMLElement {
-  const { look, pictures } = setting;
   const { facts } = row;
   return el(
     "article",
-    { className: `card camp-card fighter-card${row.dead ? " is-dead" : ""}${facts ? " with-facts" : ""}`, attrs: { "data-fighter-card": row.fighterId, "aria-label": row.name } },
+    { className: `card camp-card on-board fighter-card${row.dead ? " is-dead" : ""}${facts ? " with-facts" : ""}`, attrs: { "data-fighter-card": row.fighterId, "aria-label": row.name } },
     ...admin,
-    el(
-      "div",
-      { className: "fighter-card-doll" },
-      pictureSlot("fighter-card-figure", (room) => pictures.fighter(look, row, row.recovering, room), () => figureSvg(row.figure, STAND_IN_HEIGHT)),
-      el(
-        "div",
-        { className: "fighter-card-who" },
-        el("div", { className: "card-top" }, el("h3", { className: "heading" }, row.name), rank(row)),
-        ...(facts ? broughtAlong(facts, setting) : []),
-      ),
-    ),
-    facts && facts.abilities.length > 0 && abilityList(facts.abilities),
-    el("p", { className: "small", attrs: { "data-testid": "wage" } }, ...withGold(row.wage)),
-    actions.length > 0 && el("div", { className: "card-foot" }, ...actions),
+    personStage({ name: row.name, detail: [row.detail, " ", row.dead && stampOf(row)], numbers: [...row.progress, ...(facts?.stats ?? [])], likeness: row, wounded: row.recovering, standIn: () => figureSvg(row.figure, STAND_IN_HEIGHT) }, setting),
+    facts && facts.weapons.length > 0 && weaponSlots(facts.weapons, setting),
+    toldOf(row, actions),
   );
 }
 
-/** How far somebody has come and what ails them. What is stamped on follows the last word, after a space, which is none where it starts a line. */
-function rank({ level, detail, badge: stamped }: RosterRowModel): HTMLElement {
-  return el("p", { className: "fighter-card-rank muted" }, [level, detail].filter(Boolean).join(" · "), " ", stamped && badge(stamped));
+/** What they can do, what ails them and what they cost, on a sheet of its own, with what can be done about them; none where there is nothing to tell. */
+function toldOf(row: RosterRowModel, actions: readonly HTMLButtonElement[]): HTMLElement | null {
+  const standing = [!row.dead && stampOf(row), row.wage && el("p", { className: "small", attrs: { "data-testid": "wage" } }, ...withGold(row.wage))].filter(Boolean);
+  const told = [
+    row.facts && row.facts.abilities.length > 0 && abilityList(row.facts.abilities),
+    row.wounds.length > 0 && el("p", { className: "small fighter-wounds" }, row.wounds.join(", ")),
+    standing.length + actions.length > 0 && el("div", { className: "fighter-foot" }, el("div", { className: "fighter-standing" }, ...standing), actions.length > 0 && el("div", { className: "fighter-actions" }, ...actions)),
+  ].filter(Boolean);
+  return told.length > 0 ? scrap("div", {}, ...told) : null;
 }
 
-/** What somebody fights with, the weapons before anything else. */
-function broughtAlong({ weapons, gear, stats }: FighterFactsModel, setting: CampSetting): readonly Child[] {
-  return [weapons.length > 0 && weaponSlots(weapons, setting), gear.length > 0 && el("p", { className: "fighter-card-gear" }, gear.join(", ")), statRow(stats)];
-}
+/** What is stamped on a fighter, such as how many missions they miss. */
+const stampOf = ({ badge: stamped }: RosterRowModel): Child => stamped && badge(stamped);

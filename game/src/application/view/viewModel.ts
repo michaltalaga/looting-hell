@@ -1,5 +1,6 @@
 import type { BattleOutcome } from "../../domain/model/aftermath";
 import type { FigureModel } from "../figures";
+import type { FighterFactsModel, StatModel } from "./fighterFactsModel";
 import type { StatisticsModel } from "../statistics/statisticsViewModel";
 import type { Intent } from "./intent";
 import type { MapScreenModel } from "./mapScreenModel";
@@ -58,11 +59,13 @@ export interface ChoiceModel {
 }
 
 export interface RosterRowModel extends LinedUpFighterModel {
-  /** What they are paid, in camp and on a mission. */
+  /** What they are paid, in camp and on a mission; empty where that is beside the point, as in a battle. */
   readonly wage: string;
   /** Whether they wait for wages the band couldn't pay. */
   readonly owed: boolean;
   readonly detail: string;
+  /** How far they have come: their level and their experience. */
+  readonly progress: readonly StatModel[];
   readonly badge: BadgeModel | null;
   readonly action: ActionModel | null;
   /** Every status, to be given or taken away by hand; none for a player not allowed to. */
@@ -77,15 +80,6 @@ export interface RosterRowModel extends LinedUpFighterModel {
 export interface AbilityModel {
   readonly name: string;
   readonly rule: string;
-}
-
-/** What a fighter brings into a battle. */
-export interface FighterFactsModel {
-  readonly weapons: readonly WeaponModel[];
-  /** What else they carry or wear, by name. */
-  readonly gear: readonly string[];
-  readonly stats: readonly StatModel[];
-  readonly abilities: readonly AbilityModel[];
 }
 
 export type ImprovementStatus = "unbuilt" | "built" | "complete" | "locked" | "dormant" | "building";
@@ -195,20 +189,6 @@ export interface BoardScreenModel {
   /** What is said in their place where there are none. */
   readonly none: string;
   readonly back: ActionModel;
-}
-
-/** One of a fighter's numbers, such as Move 5; `boosted` when something adds to it. */
-export interface StatModel {
-  readonly label: string;
-  readonly text: string;
-  readonly boosted: boolean;
-}
-
-/** A weapon somebody carries, and what it does. */
-export interface WeaponModel {
-  readonly equipmentId: string;
-  readonly name: string;
-  readonly stats: readonly StatModel[];
 }
 
 /** A fighter in the line-up a team is picked from. */

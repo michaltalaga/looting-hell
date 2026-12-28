@@ -48,9 +48,12 @@ export function duration(seconds: number): string {
   return hours === 0 ? `${minutes} min` : `${hours} h ${minutes % MINUTES_AN_HOUR} min`;
 }
 
+/** The level of a fighter who has advanced so many times: 1 for one who hasn't yet. */
+export const levelAfter = (advances: number): number => advances + 1;
+
 /** "Level 1" for a fighter who hasn't advanced yet, and one more for each time they have. */
 export function fighterLevel(advances: number): string {
-  return `Level ${advances + 1}`;
+  return `Level ${levelAfter(advances)}`;
 }
 
 /** How far a campaign has come, such as "After 4 battles". */

@@ -89,7 +89,8 @@ test("whoever is to be hired is seen first: a click on them opens their card, an
   await expectPicturesShown(lined.locator("img"));
   const hag = await recruit(page, "Hag");
   await expectPicturesShown(hag.locator("img"));
-  for (const told of ["Toughness", "Ladle", "Evil eye", "on a mission"]) await expect(hag).toContainText(told);
+  for (const told of ["Toughness", "Evil eye", "on a mission"]) await expect(hag).toContainText(told);
+  await expect(hag.getByRole("listitem", { name: "Ladle" })).toBeVisible();
   await expect(hag).toHaveScreenshot("recruit-card.png", KIT_CARD_LAYOUT);
   await hag.getByRole("button", { name: "Back" }).click();
   await page.mouse.move(0, 0);

@@ -107,7 +107,8 @@ describe("camp screen", () => {
       wounds: [],
       detail: "Matriarch",
       wage: "Takes no wage",
-      badge: { text: "0 XP", tone: "muted" },
+      badge: null,
+      progress: [{ id: "level", text: "1" }, { id: "experience", text: "0" }],
       action: null,
     });
     expect(model.roster[1]?.wage).toMatch(/^Paid \d+ gold in camp, \d+ on a mission$/);
@@ -122,7 +123,6 @@ describe("camp screen", () => {
     expect(fighter.wage).toMatch(/^Paid \d+ gold in camp, \d+ on a mission$/);
     expect(fighter.facts?.stats.map(({ text }) => text)).toEqual(ctx.ruleset.stats.map(({ id }) => String(ringer.stats[id])));
     expect(namesOf(fighter.facts?.weapons)).toEqual(["Handbell"]);
-    expect(fighter.facts?.gear).toEqual([]);
     expect(fighter.facts?.abilities.map(({ name }) => name), "their own, and what their bell can do").toEqual(["Mob rush", "Ring the bell"]);
     const hired = run(camp, { type: "hire", recruitId: "ringer" }, ctx).warband.fighters.at(-1)!;
     expect(campModel({ ...camp, warband: { ...camp.warband, fighters: [hired] } }, ctx).roster[0], "paid what the card said").toMatchObject({ level: fighter.level, wage: fighter.wage });
@@ -135,14 +135,13 @@ describe("camp screen", () => {
     expect(namesOf(rows.find(({ name }) => name === "Old Trui")?.facts?.weapons)).toEqual(["Ladle"]);
   });
 
-  it("tells of each weapon what it does, but for what is seldom decided by, and of other gear only what it is", () => {
-    const { weapons, gear } = campModel(camp, ctx).roster[0]!.facts!;
+  it("tells of each weapon what it does, but for what is seldom decided by, and nothing of what they wear", () => {
+    const { weapons } = campModel(camp, ctx).roster[0]!.facts!;
     expect(namesOf(weapons)).toEqual(["Frying pan", "Cleaver"]);
-    expect(gear).toEqual(["Breastplate"]);
     const cleaver = LOOTING_HELL.equipment.find(({ id }) => id === "cleaver")!.weapon!;
     const told = ctx.ruleset.weaponStats.filter(({ aside }) => !aside);
     expect(told.length).toBeLessThan(ctx.ruleset.weaponStats.length);
-    expect(weapons[1]).toEqual({ equipmentId: "cleaver", name: "Cleaver", stats: told.map(({ id, label }) => ({ label, text: String(cleaver[id]), boosted: false })) });
+    expect(weapons[1]).toEqual({ equipmentId: "cleaver", name: "Cleaver", stats: told.map(({ id, label }) => ({ id, label, text: String(cleaver[id]), boosted: false })) });
   });
 
   it("says who went to the last battle, and which that was, once the band is home from it", () => {
@@ -189,7 +188,7 @@ describe("camp screen", () => {
     });
     const row = campModel(hurt, ctx).roster[0];
     expect(row).toMatchObject({
-      detail: "Matriarch · cracked skull · lost an eye",
+      detail: "Matriarch",
       wounds: ["cracked skull", "lost an eye"],
       lastingInjuries: ["lost-eye"],
       badge: { text: "Misses 1 mission", tone: "ember" },
@@ -356,9 +355,9 @@ describe("a fighter's card during a battle", () => {
 
   it("is their card in camp with the numbers and gear they fight with, what the home adds among them, and nothing to do", () => {
     const { facts: _, ...inCamp } = campModel(forged, ctx).roster.find(({ name }) => name === "Old Trui")!;
-    expect(inBattle("Old Trui")).toMatchObject({ ...inCamp, action: null });
+    expect(inBattle("Old Trui")).toMatchObject({ ...inCamp, action: null, wage: "" });
     expect(namesOf(inBattle("Old Trui")?.facts?.weapons)).toEqual(["Ladle", "Cleaver"]);
-    expect(inBattle("Fat Mayken")?.facts?.stats.filter(({ boosted }) => boosted)).toEqual([{ label: "Toughness", text: "5", boosted: true }]);
+    expect(inBattle("Fat Mayken")?.facts?.stats.filter(({ boosted }) => boosted)).toEqual([{ id: "toughness", label: "Toughness", text: "5", boosted: true }]);
   });
 
   it("is only for those who were sent", () => {
@@ -375,7 +374,7 @@ describe("muster screen", () => {
     const state = mustered(ctx, withLevels(camp, { "cauldron-forge": 3, "bell-of-alarms": 2 }));
     const model = musterModel(state, ctx, false);
     expect(model.ask).toBeNull();
-    expect(model.statHeaders).toEqual(["Move", "Toughness", "Wounds", "Size"]);
+    expect(model.statHeaders).toEqual(["Move", "Toughness", "HP", "Size"]);
     expect(model.choices[0]).toMatchObject({
       name: "Mother Geertruy",
       figure: { role: "Matriarch" },
@@ -420,7 +419,7 @@ describe("muster screen", () => {
     const state = mustered(ctx, withLevels(camp, { "cauldron-forge": 3 }));
     const mayken = fighterNamed(state, "Fat Mayken").id;
     const statsIn = (now: typeof state) => musterModel(now, ctx, false).choices.find(({ fighterId }) => fighterId === mayken)?.stats;
-    expect(statsIn(state)?.map(({ label }) => label)).toEqual(["Move", "Toughness", "Wounds", "Size"]);
+    expect(statsIn(state)?.map(({ label }) => label)).toEqual(["Move", "Toughness", "HP", "Size"]);
     expect(statsIn(state)?.[1]).toMatchObject({ text: "5", boosted: true });
     expect(statsIn(run(state, { type: "toggleMuster", fighterId: mayken }, ctx))).toEqual(statsIn(state));
   });

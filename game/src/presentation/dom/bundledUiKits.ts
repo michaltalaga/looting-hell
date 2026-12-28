@@ -3,7 +3,7 @@ import type { KitPiece, PieceScaling, UiKit, UiKits } from "./uiKit";
 
 const NOTE_FILE = "piece.json";
 const PICTURE_EXTENSION = ".webp";
-const SCALINGS: readonly PieceScaling[] = ["nine-slice", "whole", "fixed"];
+const SCALINGS: readonly PieceScaling[] = ["nine-slice", "whole", "fixed", "sign"];
 
 /**
  * UI kits bundled with the game: the pieces' notes and pictures, by their paths, which end in

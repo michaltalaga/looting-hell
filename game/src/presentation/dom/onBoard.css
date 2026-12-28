@@ -1,0 +1,66 @@
+/* A card about one thing after another, each on a sheet of its own (`scrap`), nailed to a board like the one the missions hang on. */
+.on-board {
+  --scrap-gap: 0px;
+}
+.kit-note .in-kit .on-board {
+  --scrap-gap: 14px;
+  --planks: url("./board/board.webp");
+  --planks-wide: 900px;
+}
+:root[data-game-look^="pixel"] .on-board.on-board.on-board {
+  --planks: url("./board/board-pixel-2.webp");
+  --planks-wide: 800px;
+  --planks-drawn: pixelated;
+}
+:root[data-game-look="pixel-3"] .on-board.on-board.on-board {
+  --planks: url("./board/board-pixel-3.webp");
+  --planks-wide: 798px;
+}
+.kit-note .in-kit .card.on-board {
+  gap: var(--scrap-gap);
+  padding: 12px 14px 14px;
+  border: 3px solid #150d08;
+  border-radius: 3px;
+  background:
+    linear-gradient(rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.05) 30%, rgb(0 0 0 / 0.4)),
+    var(--planks) 30% 0 / var(--planks-wide);
+  image-rendering: var(--planks-drawn, auto);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.55);
+}
+.kit-note .in-kit .on-board .scrap {
+  padding: var(--scrap-room, 14px) 20px;
+}
+/* Words begin under the nail in the corner, not on it. */
+.kit-note .in-kit .on-board .scrap:not(.person-stage, .weapon-slot) {
+  padding-top: calc(var(--scrap-room, 14px) + var(--under-nail, 8px));
+}
+/* A small sheet has smaller nails and tears. */
+.kit-note .in-kit .on-board .weapon-slot {
+  padding: 7px 18px 7px 14px;
+  border-image-width: 34px;
+  border-image-outset: 11px;
+}
+/* An admin's tools lie on the planks. */
+.kit-note .in-kit .on-board .card-admin .admin-tool {
+  color: #e2cfa4;
+}
+/* Clear of the nail in the first sheet's corner. */
+.kit-card.kit-note .in-kit :is(.camp-card-slot, .picked-card):has(.on-board) .card-close {
+  right: calc(var(--round, 0px) + 40px);
+}
+/* In a low window everything stands a little closer, so that the longest card needs no scroll beside a battle. */
+@container (max-height: 790px) {
+  .kit-note .in-kit .card.on-board {
+    --scrap-gap: 7px;
+    --scrap-room: 10px;
+    --under-nail: 4px;
+    padding-block: 7px 8px;
+  }
+  .kit-note .in-kit .on-board .weapon-slot {
+    padding-block: 5px;
+  }
+  /* A board has no torn edge to leave room for, only its shadow. */
+  .kit-card.kit-note .in-kit .camp-card-slot:has(.on-board) {
+    padding-bottom: 11px;
+  }
+}

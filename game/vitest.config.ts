@@ -17,7 +17,7 @@ export default defineConfig({
     hookTimeout: TIMEOUT_MS,
     expect: { poll: { timeout: POLL_TIMEOUT_MS, interval: POLL_INTERVAL_MS } },
     include: ["tests/unit/**/*.test.ts"],
-    setupFiles: ["tests/unit/support/steadyClock.ts"],
+    setupFiles: ["tests/unit/support/steadyClock.ts", "tests/unit/support/pageSizes.ts"],
     environment: "node",
     coverage: {
       provider: "v8",
