@@ -6,6 +6,7 @@ import type { Prize } from "../../../domain/battle/prize";
 import type { TacticalKnowledge } from "../../../domain/battle/ports/tacticalRules";
 import type { TacticalFact } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
+import { prizeToWin } from "./goalSign";
 import type { TacticalStep } from "./turns";
 
 /** How near to the prize, in metres, whoever comes for it takes it up: from beside it, as they would else walk into it. */
@@ -13,13 +14,13 @@ const WITHIN_REACH = 0.7;
 
 /**
  * What becomes of the prize now, if anything: whoever comes for it takes it up, and whoever has it wins the battle for their side
- * once they are where they came in, whatever goes on elsewhere. Pure, as commands are: time does this, not a side.
+ * once they are where they came in, whatever goes on elsewhere; with nobody left to keep it from them, that ends nothing. Pure, as commands are: time does this, not a side.
  */
 export function atPrize(state: TacticalState, { space }: Pick<TacticalKnowledge, "space">): TacticalStep | null {
   const { prize } = state.battle;
   if (!prize || state.phase === "over") return null;
   if (prize.carrierId === null) return takingUp(state, { space });
-  const events = carriedOut(state, prize, space);
+  const events = prizeToWin(state, prize.sideId) ? carriedOut(state, prize, space) : [];
   return events.length > 0 ? { state: applyTacticalEvents(state, events), events } : null;
 }
 

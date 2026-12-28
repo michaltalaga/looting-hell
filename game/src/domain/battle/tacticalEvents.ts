@@ -54,7 +54,7 @@ export type TacticalFact =
   | { readonly type: "heard"; readonly by: BattleFighterId; readonly whom: BattleFighterId; readonly who: readonly BattleFighterId[]; readonly from: Point }
   /** Those who came to see what they had heard found nobody there. */
   | { readonly type: "foundNobody"; readonly who: readonly BattleFighterId[] }
-  /** Nobody who knows of the first side is left standing: it walks about freely again. */
+  /** Nobody who knows of the first side is left standing: it walks about freely again, even with nobody of the other left at all. */
   | { readonly type: "fightEnded" }
   /** A round begins, this side the first to act in it. */
   | { readonly type: "roundStarted"; readonly round: number; readonly sideId: SideId }

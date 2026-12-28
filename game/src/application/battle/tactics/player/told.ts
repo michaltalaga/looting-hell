@@ -1,7 +1,7 @@
 import type { BattleFighterId } from "../../../../domain/battle/battleState";
 import type { BattleNews, TacticalFact } from "../../../../domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../../domain/battle/tacticalRefusal";
-import { describeTacticalRefusal } from "../tacticalModel";
+import { describeTacticalRefusal } from "../whyNot";
 
 /** An enemy has come in sight for the first time: who, and whose. */
 export type Sighted = Extract<TacticalFact, { type: "sighted" }>;

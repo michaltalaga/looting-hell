@@ -728,35 +728,73 @@ describe("the hex battle's screen", () => {
     expect(Math.hypot(aim.x - ahead.x, aim.z - ahead.z)).toBeLessThan(Math.hypot(start.aim.x - ahead.x, start.aim.z - ahead.z));
   });
 
-  it("ends with the last fall, then its splash, then the banner, and is left through the dark", async () => {
+  /** Has one fighter of each side left, beside each other: this side's a wound from falling, the other's striking too often to miss. Tells where the weak one stands. */
+  const nearlyBeaten = (sideId: string): Point => {
+    const { battle, space } = tactics;
+    const session = battle["deps"].session;
+    const { fighters } = battle.state.battle;
+    const [first] = fighters.filter((fighter) => fighter.sideId === "south") as [BattleFighter];
+    const [last] = fighters.filter((fighter) => fighter.sideId === "north") as [BattleFighter];
+    const beside = space.neighbours(first.at).find((cell) => !fighters.some((one) => space.sameCell(one.at, cell))) as Point;
+    const left = (one: BattleFighter): BattleFighter => ({ ...one, at: one.id === last.id ? beside : one.at, woundsLeft: one.sideId === sideId ? 1 : one.wounds });
+    const nearlyOver = (one: BattleFighter): BattleFighter => (one.id === first.id || one.id === last.id ? left(one) : { ...one, woundsLeft: 0, activity: "down" });
+    const arms = { ...session.state.arms, [sideId === "south" ? last.id : first.id]: (session.state.arms[first.id] ?? []).map((weapon) => ({ ...weapon, stats: { ...weapon.stats, attacks: 50 } })) };
+    session["current"] = { ...session.state, arms, unaware: [], spent: [], battle: { ...session.state.battle, fighters: fighters.map(nearlyOver) } };
+    battle.handle({ type: "chooseFighter", fighterId: first.id });
+    battle.handle(sideId === "north" ? { type: "pointAtFighter", fighterId: last.id } : { type: "endActivation" });
+    return sideId === "north" ? beside : first.at;
+  };
+  const ending = () => root.querySelector(".tactics")?.getAttribute("data-ending");
+  /** Has the end told as a player sees it, and keeps what others may go along with. */
+  const hearEnding = (): readonly string[] => {
     const heard: string[] = [];
     screen.endWith({ random: new SeededRandom(1), frames: { next: () => {} }, still: false, announce: ({ type }) => heard.push(type) });
-    const ending = () => root.querySelector(".tactics")?.getAttribute("data-ending");
+    return heard;
+  };
+
+  it("is lost with the band's last fall, which is looked at, then its splash, then the banner, and is left through the dark", async () => {
+    const heard = hearEnding();
     begin(tactics.battle);
     await untilReady();
-    // One enemy is left, a wound from falling, beside a fighter of the player's who strikes too often to miss.
-    const { battle } = tactics;
-    const [first] = battle.state.battle.fighters.filter((fighter) => fighter.sideId === "south") as [BattleFighter];
-    const [last] = battle.state.battle.fighters.filter((fighter) => fighter.sideId === "north") as [BattleFighter];
-    const beside = tactics.space.neighbours(first.at).find((cell) => !battle.state.battle.fighters.some((one) => tactics.space.sameCell(one.at, cell))) as Point;
-    const session = battle["deps"].session;
-    const nearlyWon = (one: BattleFighter) => (one.sideId === "south" ? one : one.id === last.id ? { ...one, at: beside, woundsLeft: 1 } : { ...one, woundsLeft: 0, activity: "down" as const });
-    const arms = { ...session.state.arms, [first.id]: (session.state.arms[first.id] ?? []).map((weapon) => ({ ...weapon, stats: { ...weapon.stats, attacks: 50 } })) };
-    session["current"] = { ...session.state, arms, battle: { ...session.state.battle, fighters: session.state.battle.fighters.map(nearlyWon) } };
-    battle.handle({ type: "chooseFighter", fighterId: first.id });
-    battle.handle({ type: "pointAtFighter", fighterId: last.id });
-    for (let frame = 0; frame < 20 && ending() !== "fall"; frame += 1) screen.frame(0.1);
-    expect(battle.state.battle.winner).toBe("south");
+    const at = nearlyBeaten("south");
+    for (let frame = 0; frame < 100 && ending() !== "fall"; frame += 1) screen.frame(0.1);
+    expect(tactics.battle.state.battle.winner).toBe("north");
     expect(ending()).toBe("fall");
     for (let frame = 0; frame < 25; frame += 1) screen.frame(0.1);
-    expect(screen.stage.sight?.aim.x).toBeCloseTo(beside.x, 0);
-    expect(screen.stage.sight?.aim.z).toBeCloseTo(beside.z, 0);
+    expect(screen.stage.sight?.aim.x).toBeCloseTo(at.x, 0);
+    expect(screen.stage.sight?.aim.z).toBeCloseTo(at.z, 0);
     for (let frame = 0; frame < 60 && ending() !== "told"; frame += 1) screen.frame(0.1);
     expect(ending()).toBe("told");
     button("Count the losses").click();
     expect(reports).toHaveLength(0);
     await expect.poll(() => reports).toHaveLength(1);
-    expect(heard).toEqual(["lastFall", "victory", "leavingField"]);
+    expect(heard).toEqual(["lastFall", "defeat", "leavingField"]);
+  });
+
+  it("goes on once the last of the enemy has fallen, a sign saying so, until the player finishes the mission, which is then won at once", async () => {
+    const heard = hearEnding();
+    begin(tactics.battle);
+    await untilReady();
+    const { battle } = tactics;
+    const [finish, retreat] = [() => button("Finish the mission"), () => button("Retreat")];
+    expect([finish(), retreat()].map(Boolean)).toEqual([false, true]);
+    nearlyBeaten("north");
+    for (let frame = 0; frame < 100 && battle.state.phase === "fighting"; frame += 1) screen.frame(0.1);
+    screen.frame(0.1);
+    expect([battle.state.phase, ending()]).toEqual(["walking", null]);
+    expect(root.querySelector('[data-testid="walking-sign"]')?.classList.contains("up")).toBe(true);
+    expect(text("walking-sign")).toContain(text("round"));
+    expect([finish(), retreat()].map(Boolean)).toEqual([true, false]);
+    battle.handle({ type: "pointAtCell", at: { x: 5, z: 5 } });
+    for (let frame = 0; frame < 100; frame += 1) screen.frame(0.1);
+    expect(battle.state.phase).toBe("walking");
+    finish().click();
+    expect(battle.state.battle.winner).toBe("south");
+    expect(ending()).toBe("title");
+    for (let frame = 0; frame < 60 && ending() !== "told"; frame += 1) screen.frame(0.1);
+    button("Count the losses").click();
+    await expect.poll(() => reports).toHaveLength(1);
+    expect(heard).toEqual(["victory", "leavingField"]);
   });
 
   it("says over what the band came for what it is, shows the way out once somebody has it, and ends by whoever got away with it", async () => {

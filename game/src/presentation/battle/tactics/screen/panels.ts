@@ -70,7 +70,7 @@ export class Panels {
     this.showEndTray(model.endByHand);
     this.offerHistory(model.history);
     if (this.changed("bar", [model.title, model.goal, model.heading, model.turn, model.retreat])) bar.replaceChildren(this.bar(model));
-    if (this.changed("ways", [model.actions, model.phase])) corners.replaceChildren(this.waysOn(model));
+    if (this.changed("ways", [model.actions, model.finish, model.phase])) corners.replaceChildren(this.waysOn(model));
     this.portraits.band.show(model);
     this.portraits.enemies.show({ fighters: model.enemies, label: model.enemiesLabel });
     this.details.show(model.fighters);
@@ -122,8 +122,9 @@ export class Panels {
   }
 
   /** What can be done now, in the window's corner. */
-  private waysOn({ actions, phase }: TacticalViewModel): HTMLElement {
-    return ways({ left: [], right: actions.map((action) => actionButton(action, this.host.emit, phase === "fighting" ? "onward" : "other")) });
+  private waysOn({ actions, finish, phase }: TacticalViewModel): HTMLElement {
+    const { emit } = this.host;
+    return ways({ left: [], right: [...actions.map((action) => actionButton(action, emit, phase === "fighting" ? "onward" : "other")), finish && actionButton(finish, emit, "onward")] });
   }
 
   private banner({ title, detail, goBack, leave }: TacticalBanner): HTMLElement {

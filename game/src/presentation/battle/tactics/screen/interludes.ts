@@ -1,5 +1,6 @@
 import type { TacticalSessionEvent } from "../../../../domain/battle/tacticalEvents";
 import type { BattleFighter, BattleFighterId, BattleState } from "../../../../domain/battle/battleState";
+import { lastSideStanding } from "../../../../domain/battle/battleState";
 import type { Board } from "../../../../domain/battle/board";
 import type { BoardStage } from "../../boardStage";
 import type { EndingScript } from "../../ending/battleEnding";
@@ -27,7 +28,7 @@ export class Interludes {
   private fightSign: FightSign | null = null;
   private endingScript: EndingScript | null = null;
   private ending: BattleEnding | null = null;
-  /** The last fighter to fall, for the ending to show; nobody once a side has left the field. */
+  /** The last fighter to fall, for the ending to show; nobody once a side has left the field, or the band walks about on it again. */
   private lastFallen: BattleFighterId | null = null;
 
   constructor(screen: HTMLElement) {
@@ -67,13 +68,13 @@ export class Interludes {
     return this.opening !== null || this.ending !== null;
   }
 
-  hear(event: TacticalSessionEvent): void {
+  hear(event: TacticalSessionEvent, battle: BattleState): void {
     if (event.type === "fightBegan") this.fightSign?.show();
-    if (event.type === "fightEnded") this.walkingSign.show();
+    if (event.type === "fightEnded") this.walkingSign.tell(lastSideStanding(battle) !== null);
     if (event.type === "fightBegan" || event.type === "battleWon" || event.type === "wentBack") this.walkingSign.takeDown();
     if (event.type === "battleWon" || event.type === "wentBack") this.fightSign?.takeDown();
     if (event.type === "fighterDown") this.lastFallen = event.fighterId;
-    if (event.type === "retreated" || event.type === "wentBack") this.lastFallen = null;
+    if (event.type === "retreated" || event.type === "fightEnded" || event.type === "wentBack") this.lastFallen = null;
     if (event.type === "wentBack") this.takeBackEnding();
   }
 

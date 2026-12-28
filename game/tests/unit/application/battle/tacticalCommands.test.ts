@@ -208,17 +208,17 @@ describe("striking", () => {
     expect(fighter(missed.state, "x").woundsLeft).toBe(2 * BLOW);
   });
 
-  it("fells an enemy left with no wounds, counting it to the striker, and the last side standing wins", () => {
+  it("fells an enemy left with no wounds, counting it to the striker; nobody of them left, the fight ends, but not the battle", () => {
     const state = facingOff();
     const weak = { ...state, battle: battleOf(state.battle.fighters.map((one) => (one.id === "x" ? { ...one, woundsLeft: 1 } : one))) };
     const felled = struck(weak);
-    expect(typesOf(felled)).toEqual(["struck", "strikeRolled", "fighterDown", "battleWon"]);
-    const won = felled.state;
-    expect(fighter(won, "x").activity).toBe("down");
-    expect(won.battle.fallen).toEqual(["x"]);
-    expect(won.takedowns).toEqual({ a: 1 });
-    expect(won.phase).toBe("over");
-    expect(won.battle.winner).toBe("south");
+    expect(typesOf(felled)).toEqual(["struck", "strikeRolled", "fighterDown", "activationEnded", "fightEnded"]);
+    const taken = felled.state;
+    expect(fighter(taken, "x").activity).toBe("down");
+    expect(taken.battle.fallen).toEqual(["x"]);
+    expect(taken.takedowns).toEqual({ a: 1 });
+    expect(taken.phase).toBe("walking");
+    expect(taken.battle.winner).toBeNull();
   });
 
   it("strikes with the weapon that takes the most wounds on average, and says which and what its dice did", () => {
@@ -271,15 +271,52 @@ describe("retreating", () => {
     const hurt = attempt(swung({}), { type: "retreat", sideId: "north" });
     expect(eventTypes(hurt)).toEqual(["struck", "strikeRolled", "activationEnded", "retreated", "battleWon"]);
     expect(fighter((hurt as Extract<TacticalOutcome, { ok: true }>).state, "x").woundsLeft).toBe(BLOW);
-    const felled = attempt(swung({ woundsLeft: 1 }), { type: "retreat", sideId: "north" });
-    expect(eventTypes(felled)).toEqual(["struck", "strikeRolled", "fighterDown", "battleWon"]);
-    const { state } = felled as Extract<TacticalOutcome, { ok: true }>;
-    expect(state.retreated).toBeNull();
-    expect(state.battle.winner).toBe("south");
+    // With nobody left there is nobody to flee, nor to flee from.
+    for (const sideId of ["north", "south"]) {
+      const felled = attempt(swung({ woundsLeft: 1 }), { type: "retreat", sideId });
+      expect(eventTypes(felled)).toEqual(["struck", "strikeRolled", "fighterDown", "activationEnded", "fightEnded"]);
+      const { state } = felled as Extract<TacticalOutcome, { ok: true }>;
+      expect(state.retreated).toBeNull();
+      expect(refusal(attempt(state, { type: "retreat", sideId }))).toBe("wrongPhase");
+    }
   });
 
   it("refuses a side nobody knows", () => {
     expect(refusal(attempt(tacticalOf([]), { type: "retreat", sideId: "east" }))).toBe("unknownSide");
+  });
+});
+
+describe("a side with nobody left", () => {
+  const x = fighterAt("x", "north", 10, 8);
+  const a = fighterOf("a", "south", { at: ctx.space.neighbours(x.at)[0] as Point });
+  const down = (one: BattleFighter): BattleFighter => ({ ...one, activity: "down", woundsLeft: 0 });
+
+  it("loses the battle at once where it is the band that came", () => {
+    const beaten = (more: Partial<BattleFighter>) => {
+      const state = run(tacticalOf([{ ...a, woundsLeft: 1 }, { ...fighterAt("b", "south", 4, 4), ...more }, x], { sideToAct: "north" }), { type: "activate", sideId: "north", fighterId: "x" });
+      return after(USUAL_STRIKE.landsAfter, run(state, { type: "strike", sideId: "north", fighterId: "x", targetId: "a" }));
+    };
+    const last = beaten(down(a));
+    expect(typesOf(last)).toEqual(["struck", "strikeRolled", "fighterDown", "battleWon"]);
+    expect(last.state).toMatchObject({ phase: "over", battle: { winner: "north" } });
+    expect(beaten({}).state.phase).toBe("fighting");
+  });
+
+  it("leaves the field to the band, which goes about on it until it is done there, and has won", () => {
+    const taken = tacticalOf([a, down(x)], { phase: "walking" });
+    const gone = attempt(taken, { type: "send", sideId: "south", fighterIds: ["a"], to: cell(4, 4) });
+    expect(eventTypes(gone)).toEqual(["sent"]);
+    const finished = attempt(taken, { type: "finish", sideId: "south" });
+    expect(eventTypes(finished)).toEqual(["battleWon"]);
+    expect((finished as Extract<TacticalOutcome, { ok: true }>).state).toMatchObject({ phase: "over", retreated: null, battle: { winner: "south" } });
+  });
+
+  it("is what being done with a battle takes: not while an enemy stands, whether they know of the band or not, nor in a fight, nor twice", () => {
+    const finish = (state: TacticalState, sideId = "south") => refusal(attempt(state, { type: "finish", sideId }));
+    expect(finish(tacticalOf([a, x], { phase: "walking", unaware: ["x"] }))).toBe("enemyStanding");
+    expect(finish(tacticalOf([a, down(x)], { phase: "walking" }), "north")).toBe("enemyStanding");
+    expect(finish(tacticalOf([a, x]))).toBe("wrongPhase");
+    expect(finish(tacticalOf([a, down(x)], { phase: "over" }))).toBe("wrongPhase");
   });
 });
 

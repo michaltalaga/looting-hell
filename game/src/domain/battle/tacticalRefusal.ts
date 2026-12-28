@@ -7,6 +7,7 @@ export type TacticalRefusal =
   | { readonly code: "notAnEnemy"; readonly fighterId: string }
   | { readonly code: "wrongPhase" }
   | { readonly code: "notYourTurn" }
+  | { readonly code: "enemyStanding" }
   | { readonly code: "stillMoving" }
   | { readonly code: "nobodySent" }
   | { readonly code: "unknownDoor"; readonly doorId: string }

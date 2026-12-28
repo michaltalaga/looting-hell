@@ -1,6 +1,6 @@
 import { applyTacticalEvents } from "../../../domain/battle/applyTacticalEvent";
 import type { BattleFighter, SideId } from "../../../domain/battle/battleState";
-import { findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
+import { findBattleFighter, isStanding, lastSideStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
 import type { Door } from "../../../domain/battle/doors";
 import { findDoor, isAtDoor, isDoorOpen, isDoorwayFree, turning } from "../../../domain/battle/doors";
 import { goesAlongside } from "../../../domain/battle/goingAlongside";
@@ -64,6 +64,8 @@ export function handleTacticalCommand(state: TacticalState, command: TacticalCom
       return endActivation(state, command, context);
     case "retreat":
       return retreat(state, command, context);
+    case "finish":
+      return finish(state, command);
     case "endAs":
       return endAs(state, command);
   }
@@ -182,15 +184,22 @@ function endActivation(state: TacticalState, command: Extract<TacticalCommand, {
   return accepted(state, ...afterActivation(state, state.activation.fighterId));
 }
 
-/** The side leaves the field, and the other holds it. A blow already swung isn't escaped by leaving: it lands first, and may end the battle itself. */
+/** The side leaves the field, and the other holds it. A blow already swung isn't escaped by leaving: it lands first, and where it fells the last of a side, there is nobody left to flee, or to flee from. */
 function retreat(before: TacticalState, command: Extract<TacticalCommand, { type: "retreat" }>, context: TacticalContext): TacticalOutcome {
-  if (before.phase === "over") return refused({ code: "wrongPhase" });
+  if (before.phase === "over" || lastSideStanding(before.battle)) return refused({ code: "wrongPhase" });
   if (!before.battle.sides.some((side) => side.id === command.sideId)) return refused({ code: "unknownSide", sideId: command.sideId });
   const { state, events } = landBlow(before, context, Infinity);
-  if (state.phase === "over") return { ok: true, state, events };
+  if (lastSideStanding(state.battle)) return { ok: true, state, events };
   const winner = state.battle.sides.find((side) => side.id !== command.sideId)?.id;
   const left = accepted(state, { type: "retreated", sideId: command.sideId }, ...(winner ? [{ type: "battleWon", sideId: winner } as const] : []));
   return { ...left, events: [...events, ...left.events] };
+}
+
+/** The side that has the field to itself is done there, and has won. */
+function finish(state: TacticalState, { sideId }: Extract<TacticalCommand, { type: "finish" }>): TacticalOutcome {
+  if (state.phase !== "walking") return refused({ code: "wrongPhase" });
+  if (lastSideStanding(state.battle) !== sideId) return refused({ code: "enemyStanding" });
+  return accepted(state, { type: "battleWon", sideId });
 }
 
 /** Ends the battle the way it is wanted, whatever was going on, a blow on its way included: the losing side leaves the field if any of it still stands. */

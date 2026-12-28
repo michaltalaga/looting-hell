@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { chips, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening } from "./battlePage.ts";
+import { chips, chooseNext, ENEMY_TURN, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening, strikeInReach } from "./battlePage.ts";
 import { expect, test } from "./fixtures.ts";
 import { type Box, atRest } from "./atRest.ts";
 import { expectDragToTakeNothing } from "./dragging.ts";
@@ -8,16 +8,18 @@ import { expectToWear } from "./kitWorn.ts";
 import { listenTo, PERSONS_BROWSER, UNHEARD } from "./listener.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { brightnessOf, countPixels, expectPicturesShown, framesDrawn } from "./pictures.ts";
-import { openOptions } from "./optionsTray.ts";
+import { expectButtonsInCorners } from "./buttonPlaces.ts";
+import { DUEL_WON } from "./dice.ts";
+import { moveVeryFast, openOptions } from "./optionsTray.ts";
 import { expectOwnFonts } from "./ownFonts.ts";
 
-/** Drawn on the CPU, as in CI, the board, a turn and a screenshot each take many seconds (see `tactics.spec.ts`). */
-const ENEMY_TURN = { timeout: 120_000 };
 /** The same battlefield every time. */
 const SEED = "seed=3";
 /** How many fighters a side the page opens with, and the next size it offers. */
 const OPENING_BAND = 14;
 const BIGGER_BAND = 20;
+/** Turns the player takes at most until one of two has fallen. */
+const MOST_TURNS = 20;
 /** How many places it offers. */
 const PLACES = 7;
 const PHONE = { width: 412, height: 839 };
@@ -166,6 +168,43 @@ test("the trial battle opens in ordinary 3D with its frame rate shown, is fought
   await page.getByTestId("banner").getByRole("button", { name: "Fight again" }).click();
   await expect(battle).toHaveAttribute("data-phase", "walking", DRAWN);
   await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND);
+});
+
+test.describe("one against one, in a small window", () => {
+  test.use({ viewport: SMALL_WINDOW });
+
+  test("with nobody of the enemy left, the field is the player's to walk about on until they press the button that finishes the mission", async ({ page }) => {
+    const battle = await openTrial(page, "&fighters=1", `seed=${DUEL_WON}`);
+    await moveVeryFast(page);
+    const finish = page.getByRole("button", { name: "Finish the mission" });
+    await expect(finish).toHaveCount(0);
+    await meetTheEnemy(page);
+    // While a blow is on its way it is nobody's turn, and it may be the last one.
+    const next = page.getByTestId("turn").filter({ hasText: "Your turn" }).or(finish);
+    for (let turn = 0; turn < MOST_TURNS; turn += 1) {
+      await expect(next).toBeVisible(ENEMY_TURN);
+      if (await finish.isVisible()) break;
+      if (!(await strikeInReach(page, await chooseNext(page)))) await page.getByRole("button", { name: "End activation" }).click();
+    }
+    await expect(battle).toHaveAttribute("data-phase", "walking");
+    await expect(page.getByTestId("round")).toHaveText("The field is yours");
+    for (const name of ["Retreat", "Pause", "End activation"]) await expect(page.getByRole("button", { name })).toHaveCount(0);
+    await expectToWear(finish, "button-onward-normal");
+    await expectButtonsInCorners(page, "a field with nobody of the enemy left");
+    await expectOwnFonts(page, "a field with nobody of the enemy left");
+    await expect(page.getByTestId("walking-sign")).toBeHidden(DRAWN);
+    await expect(page).toHaveScreenshot("field-taken.png", FIGHT_LAYOUT_ONLY);
+
+    await page.mouse.click(SMALL_BOARD.x + SMALL_BOARD.width / 2, SMALL_BOARD.y + SMALL_BOARD.height / 4);
+    await expect(chips(page, "underWay")).toHaveCount(1, DRAWN);
+    await expect(chips(page, "waiting")).toHaveCount(1, ENEMY_TURN);
+    await expect(battle).toHaveAttribute("data-phase", "walking");
+
+    await finish.click();
+    await expect(page.getByTestId("battle-ending").getByText("Victory", { exact: true })).toBeVisible(DRAWN);
+    await expect(finish).toBeHidden();
+    await expect(page.getByTestId("banner").getByRole("button", { name: "Fight again" })).toBeVisible(DRAWN);
+  });
 });
 
 test.describe("frame by frame, on a clock of its own", () => {

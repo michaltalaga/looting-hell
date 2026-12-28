@@ -34,10 +34,11 @@ function skirmish(seed = 11) {
   return { session, heard, random };
 }
 
-/** Sends the whole band to the first of the others who still stands. */
+/** Sends the whole band to the first of the others who still stands, or is done once nobody does. */
 function nextOrder({ battle }: TacticalState): TacticalCommand {
   const own = battle.fighters.filter((fighter) => fighter.sideId === "south" && isStanding(fighter));
-  const goal = battle.fighters.find((fighter) => fighter.sideId === "north" && isStanding(fighter)) ?? expect.fail("Nobody is left to go for");
+  const goal = battle.fighters.find((fighter) => fighter.sideId === "north" && isStanding(fighter));
+  if (!goal) return { type: "finish", sideId: "south" };
   return { type: "send", sideId: "south", fighterIds: own.map(({ id }) => id), to: goal.at };
 }
 

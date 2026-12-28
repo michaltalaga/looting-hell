@@ -1,6 +1,6 @@
 import type { Point } from "./point";
 
-/** Every change of a battle that a side asks for: where its fighters go while it walks about freely, and its activations in a fight; it may also leave the field, and whoever makes the game may end the battle as they like. */
+/** Every change of a battle that a side asks for: where its fighters go while it walks about freely, and its activations in a fight; it may also leave the field, or be done with one that is theirs, and whoever makes the game may end the battle as they like. */
 export type TacticalCommand =
   /** All of these walk to a spot together, each to a place of their own there. */
   | { readonly type: "send"; readonly sideId: string; readonly fighterIds: readonly string[]; readonly to: Point }
@@ -13,5 +13,7 @@ export type TacticalCommand =
   | { readonly type: "strike"; readonly sideId: string; readonly fighterId: string; readonly targetId: string }
   | { readonly type: "endActivation"; readonly sideId: string }
   | { readonly type: "retreat"; readonly sideId: string }
+  /** This side has the field to itself, and has seen enough of it: the battle is won. */
+  | { readonly type: "finish"; readonly sideId: string }
   /** This side wins, and these fall, each with the injury it leaves them, or null where that is rolled after the battle. */
   | { readonly type: "endAs"; readonly winnerId: string; readonly fallen: Readonly<Record<string, string | null>> };

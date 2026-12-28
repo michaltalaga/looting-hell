@@ -63,6 +63,12 @@ export function isStanding(fighter: BattleFighter): boolean {
   return fighter.activity !== "down";
 }
 
+/** The one side with fighters still standing, once every other has none: the field is theirs. Null while two or more stand. */
+export function lastSideStanding({ sides, fighters }: Pick<BattleState, "sides" | "fighters">): SideId | null {
+  const [last, ...others] = sides.filter((side) => fighters.some((fighter) => fighter.sideId === side.id && isStanding(fighter)));
+  return last && others.length === 0 ? last.id : null;
+}
+
 /** Those who lie on the board, in the order they fell; those who lay there from the start come first. */
 export function lyingIn({ fighters, fallen = [] }: Pick<BattleState, "fighters" | "fallen">): readonly BattleFighter[] {
   return fighters.filter((fighter) => !isStanding(fighter)).toSorted((one, other) => fallen.indexOf(one.id) - fallen.indexOf(other.id));

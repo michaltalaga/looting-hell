@@ -215,7 +215,7 @@ export class TacticsScreen implements TacticalView {
 
   private hear(event: TacticalSessionEvent): void {
     this.stage.announce(event);
-    this.interludes.hear(event);
+    if (this.scene) this.interludes.hear(event, this.scene.battle.state.battle);
   }
 
   /** Works out what everybody is drawn as in this look, and has the stage make them all ready. */

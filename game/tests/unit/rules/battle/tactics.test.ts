@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { landBlow } from "../../../../src/application/battle/tactics/landBlow";
 import { handleTacticalCommand } from "../../../../src/application/battle/tactics/tacticalCommands";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
+import { lastSideStanding } from "../../../../src/domain/battle/battleState";
 import type { StrikeTiming } from "../../../../src/domain/battle/blow";
 import { followingThrough, swinging } from "../../../../src/domain/battle/blow";
 import type { Pace } from "../../../../src/domain/battle/pace";
@@ -308,10 +309,10 @@ describe("the computer in a turn-based battle", () => {
       if (!outcome.ok) throw new Error(`refused: ${outcome.refusal.code}`);
       state = landBlow({ ...outcome.state, battle: dice.playback.advance(outcome.state.battle, 60) }, dice).state;
     }
-    expect(state.phase).toBe("over");
-    expect(state.battle.winner).not.toBeNull();
+    const standing = lastSideStanding(state.battle);
+    expect(standing).not.toBeNull();
     const fallen = state.battle.fighters.filter((one) => one.activity === "down");
-    expect(fallen.filter((one) => one.sideId !== state.battle.winner)).toHaveLength(3);
+    expect(fallen.filter((one) => one.sideId !== standing)).toHaveLength(3);
     expect(Object.values(state.takedowns).reduce((sum, count) => sum + count, 0)).toBe(fallen.length);
   });
 });

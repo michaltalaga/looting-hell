@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import type { Box } from "./atRest.ts";
 import { atRest } from "./atRest.ts";
 import { expect } from "./fixtures.ts";
 import { DRAWN } from "./patience.ts";
@@ -9,6 +10,8 @@ import { layoutOnly } from "./screenshots.ts";
 
 /** How long a stretch of the way may take a band to walk, drawn at a couple of frames a second. */
 const WALKED = { timeout: 120_000 };
+/** The computer's whole turn, played out step by step at a couple of frames a second. */
+export const ENEMY_TURN = { timeout: 120_000 };
 /** How long it may take to where a sign shows, with every stop on the way. */
 const FOLLOWED = { timeout: 240_000 };
 /** How long to look for a button that may just have gone. */
@@ -60,6 +63,37 @@ const bandHasStopped = (page: Page) => expect.poll(async () => !(await isWalking
  */
 async function press(button: Locator): Promise<void> {
   await button.dispatchEvent("click", {}, QUICKLY).catch(() => {});
+}
+
+/** How far below its name tag a fighter's head is in a small window, in pixels: whoever stands before them may hide the rest. */
+const HEAD_BELOW_TAG = 20;
+
+/** Where in that window the head of whoever has this name tag is. */
+export const headUnder = ({ x, y, width, height }: Box): { readonly x: number; readonly y: number } => ({ x: x + width / 2, y: y + height + HEAD_BELOW_TAG });
+
+/** Has the next of the player's fighters act, once it is their turn, in a small window: gives their name. */
+export async function chooseNext(page: Page): Promise<string> {
+  await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
+  const next = chips(page, "ready").first();
+  const name = (await next.locator(".chip-name").textContent()) ?? "";
+  await next.click();
+  await expect(chips(page, "acting")).toHaveCount(1);
+  // The walk and the odds show a frame later.
+  await framesDrawn(page);
+  return name;
+}
+
+/** Has the one acting, of this name, strike an enemy in reach by a click on them, and waits until the blow has landed; says whether there was any. */
+export async function strikeInReach(page: Page, name: string): Promise<boolean> {
+  const odds = page.getByTestId("hit-chance");
+  if ((await odds.count()) === 0) return false;
+  await expect(odds.first()).toHaveText(/^\d+%$/);
+  const head = headUnder(await atRest(page.getByTestId("fighter-tag").filter({ has: odds }).first()));
+  await page.mouse.click(head.x, head.y);
+  // What the strike did is told once its blow has landed, and the fighter is then done for this round.
+  await expect(page.getByTestId("news-line")).toContainText(`${name} strikes`, ENEMY_TURN);
+  await expect(chips(page, "acting")).toHaveCount(0, ENEMY_TURN);
+  return true;
 }
 
 /** Waits until the view has got where it was going. */

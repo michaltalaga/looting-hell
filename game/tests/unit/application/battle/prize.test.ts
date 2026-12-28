@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { goalSign, wayOutFor } from "../../../../src/application/battle/tactics/goalSign";
 import { TacticalSession } from "../../../../src/application/battle/tactics/tacticalSession";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import { findBattleFighter } from "../../../../src/domain/battle/battleState";
@@ -100,6 +101,26 @@ describe("what the band has come for, while they walk about freely", () => {
     expect(session.state.battle.prize?.carriedOut).toBe(true);
     expect(told("prizeCarriedOut")).toEqual([{ type: "prizeCarriedOut", fighterId: "a" }]);
     expect(told("battleWon")).toHaveLength(1);
+  });
+});
+
+describe("what the band has come for, with nobody left to keep it from them", () => {
+  it("is still taken up by whoever comes to it, but carrying it out ends nothing, nor is anybody told to: the field is theirs until they finish", () => {
+    const { session, until, send, carrier, arrived, fighter, told } = battle({ a: cell(10, 6), x: FAR });
+    const { state } = session;
+    session["current"] = { ...state, battle: { ...state.battle, fighters: state.battle.fighters.map((one) => (one.id === "x" ? { ...one, activity: "down", woundsLeft: 0 } : one)) } };
+    expect(goalSign(state, "south")).not.toBeNull();
+    expect(goalSign(session.state, "south")).toBeNull();
+    send(HERE, "a");
+    expect(until(() => carrier() === "a")).toBe(true);
+    send(OUT, "a");
+    expect(until(arrived("a"))).toBe(true);
+    until(() => false);
+    expect(fighter("a").at).toEqual(OUT);
+    expect([goalSign(session.state, "south"), wayOutFor(session.state, "south")]).toEqual([null, []]);
+    expect([session.state.phase, told("prizeCarriedOut"), told("battleWon")]).toEqual(["walking", [], []]);
+    session.dispatch({ type: "finish", sideId: "south" });
+    expect(session.state.battle.winner).toBe("south");
   });
 });
 

@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { chips, FIGHT_LAYOUT_ONLY, followSign, LAYOUT_ONLY, meetTheEnemy, pauseAtEveryStop, picked, skipOpening } from "./battlePage.ts";
+import { chips, chooseNext, ENEMY_TURN, FIGHT_LAYOUT_ONLY, followSign, headUnder, LAYOUT_ONLY, meetTheEnemy, pauseAtEveryStop, picked, skipOpening, strikeInReach } from "./battlePage.ts";
 import { expect, test } from "./fixtures.ts";
 import { expectOverLayout } from "./adminTools.ts";
 import type { Box } from "./atRest.ts";
@@ -16,8 +16,6 @@ import { countPixels, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
 import { expectButtonsInCorners } from "./buttonPlaces.ts";
 import { chooseLook, moveVeryFast } from "./optionsTray.ts";
 
-/** The computer's whole turn, played out step by step at a couple of frames a second. */
-const ENEMY_TURN = { timeout: 120_000 };
 /** The page's pixels an art pixel, or a square of the picture, takes, by look. */
 const PIXEL_SIZES = { drawn: 2, "pixel-2": 2, "pixel-3": 3 } as const;
 /** Where to look for a free hex, in pixels to the side of the middle of a fighter's name tag and below it: three or four rows in front of them, then right beside them, as all of the band may stand round them, then one and two rows behind them, as water or a wall may run right before them. */
@@ -36,8 +34,6 @@ const MOST_TURNS = 40;
 const WOUNDED = /[1-9]\d* wounds?/;
 /** How the line under the band tells of enemies the player sees. */
 const IN_SIGHT = /^\d+ enem(y|ies) in sight$/;
-/** How far below its name tag a fighter's head is in that window, in pixels: whoever stands before them may hide the rest. */
-const HEAD_BELOW_TAG = 20;
 /** For a look at what is so already. */
 const AT_ONCE = { timeout: 1_000 };
 /** How far apart two fighters are who can't reach each other by hand in that window, in pixels: more than two hexes. */
@@ -48,9 +44,6 @@ interface Mine {
   readonly chip: Locator;
   readonly tag: Locator;
 }
-
-/** Where in that window the head of whoever has this name tag is. */
-const headUnder = ({ x, y, width, height }: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }) => ({ x: x + width / 2, y: y + height + HEAD_BELOW_TAG });
 
 test.describe.configure({ timeout: TEST_IN_3D_MS });
 
@@ -480,28 +473,10 @@ test.describe("in a small window, which is drawn faster", () => {
         if (wounded) blood = await bloodOnGround(page);
       };
       for (let turn = 0; turn < MOST_TURNS && !(strikes > 0 && blood > clean); turn += 1) {
-        await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
-        const next = chips(page, "ready").first();
-        const name = (await next.locator(".chip-name").textContent()) ?? "";
-        await next.click();
-        await expect(chips(page, "acting")).toHaveCount(1);
-        // The walk and the odds show a frame later.
-        await framesDrawn(page);
-        const odds = page.getByTestId("hit-chance");
-        if ((await odds.count()) === 0) {
-          await look();
-          await page.getByRole("button", { name: "End activation" }).click();
-          continue;
-        }
-        await expect(odds.first()).toHaveText(/^\d+%$/);
-        const tag = await atRest(page.getByTestId("fighter-tag").filter({ has: odds }).first());
-        const head = headUnder(tag);
-        await page.mouse.click(head.x, head.y);
-        // What the strike did is told once its blow has landed, and the fighter is then done for this round.
-        await expect(line).toContainText(`${name} strikes`, ENEMY_TURN);
-        await expect(chips(page, "acting")).toHaveCount(0, ENEMY_TURN);
-        strikes += 1;
+        const isStruck = await strikeInReach(page, await chooseNext(page));
         await look();
+        if (isStruck) strikes += 1;
+        else await page.getByRole("button", { name: "End activation" }).click();
       }
       expect(strikes).toBeGreaterThan(0);
       expect(blood).toBeGreaterThan(clean);

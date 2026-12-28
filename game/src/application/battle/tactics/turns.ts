@@ -1,5 +1,4 @@
-import type { BattleState, SideId } from "../../../domain/battle/battleState";
-import { isStanding } from "../../../domain/battle/battleState";
+import type { SideId } from "../../../domain/battle/battleState";
 import type { TacticalFact } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import { isInFight } from "../../../domain/battle/tacticalState";
@@ -8,12 +7,6 @@ import { isInFight } from "../../../domain/battle/tacticalState";
 export interface TacticalStep {
   readonly state: TacticalState;
   readonly events: readonly TacticalFact[];
-}
-
-/** The one side with fighters still standing, once every other has none; null while two or more stand. */
-export function lastSideStanding(battle: BattleState): SideId | null {
-  const standing = battle.sides.filter((side) => battle.fighters.some((fighter) => fighter.sideId === side.id && isStanding(fighter)));
-  return standing.length === 1 ? (standing[0]?.id ?? null) : null;
 }
 
 /**

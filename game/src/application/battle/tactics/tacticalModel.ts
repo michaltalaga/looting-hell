@@ -1,22 +1,19 @@
 import type { BattleFighter, BattleFighterId, BattleSide, SideId } from "../../../domain/battle/battleState";
-import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
+import { findBattleFighter, isStanding, lastSideStanding } from "../../../domain/battle/battleState";
 import { doorsOf } from "../../../domain/battle/doors";
 import { hasPrize } from "../../../domain/battle/prize";
 import type { BattleNews, StrikeRolled } from "../../../domain/battle/tacticalEvents";
-import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { TacticalPhase, TacticalState } from "../../../domain/battle/tacticalState";
 import { fightersOf } from "../../../domain/battle/tacticalState";
 import type { FighterKind, FighterKinds } from "../../../domain/model/fighterKind";
 import type { EndByHandModel } from "../../debug/endByHand";
 import type { ActionModel } from "../../view/viewModel";
 import type { BattleHistoryModel } from "./battleHistory";
+import { prizeToWin } from "./goalSign";
 import type { TacticalIntent } from "./tacticalIntent";
 
 /** Where a fighter is in the battle. */
 export type FighterStanding = "unaware" | "alarmed" | "waiting" | "underWay" | "ready" | "acting" | "ordered" | "spent" | "down" | "stood" | "fled";
-
-/** Why what the player ordered ahead is called off: something happened that they couldn't have reckoned with. */
-export type CalledOff = "sighted" | "joined" | "struck" | "fallen" | "hindered";
 
 /** One of the player's fighters, or of the enemies they see, as the panels show it. */
 export interface TacticalFighterCard {
@@ -62,9 +59,11 @@ export interface TacticalViewModel {
   /** The actions of the moment, such as ending an activation. */
   readonly actions: readonly TacticalAction[];
   readonly retreat: TacticalAction | null;
+  /** Ends the battle won, once nobody of the enemy is left; null until then. */
+  readonly finish: TacticalAction | null;
   /** How the battle is to end, for a player who may end it as they like; null for anyone else. */
   readonly endByHand: EndByHandModel | null;
-  /** What the player has come for and is to do about it now, in a line; null in a battle that is only won by beating the enemy, and once it is over. */
+  /** What the player has come for and is to do about it now, in a line; null in a battle that is only won by beating the enemy, and once they are beaten or it is over. */
   readonly goal: string | null;
   readonly hint: string;
   readonly notice: string | null;
@@ -128,7 +127,7 @@ const STATUS: Readonly<Record<FighterStanding, string>> = {
 };
 
 const HEADINGS: Readonly<Record<TacticalPhase, (state: TacticalState) => string>> = {
-  walking: () => "Unnoticed",
+  walking: ({ battle }) => (lastSideStanding(battle) ? "The field is yours" : "Unnoticed"),
   fighting: ({ round }) => `Round ${round}`,
   over: () => "The battle is over",
 };
@@ -138,6 +137,7 @@ export function tacticalModel(snapshot: TacticalSnapshot): TacticalViewModel {
   const { state, sideId } = snapshot;
   const yourTurn = state.phase === "fighting" && state.sideToAct === sideId && !snapshot.busy;
   const enemies = enemiesInSight(snapshot);
+  const isFieldTaken = hasTheField(snapshot);
   return {
     phase: state.phase,
     title: snapshot.title ?? "Hex battle",
@@ -149,7 +149,8 @@ export function tacticalModel(snapshot: TacticalSnapshot): TacticalViewModel {
     enemies: enemies.map((fighter) => card(fighter, snapshot)),
     enemiesLabel: enemies.length === 0 ? "No enemy in sight" : `${enemies.length} ${enemies.length === 1 ? "enemy" : "enemies"} in sight`,
     actions: actions(snapshot),
-    retreat: state.phase !== "over" ? { label: "Retreat", intent: { type: "retreat" }, enabled: true, reason: null } : null,
+    retreat: state.phase !== "over" && !isFieldTaken ? { label: "Retreat", intent: { type: "retreat" }, enabled: true, reason: null } : null,
+    finish: isFieldTaken ? { label: "Finish the mission", intent: { type: "finish" }, enabled: true, reason: null } : null,
     endByHand: snapshot.endByHand ?? null,
     goal: goal(snapshot),
     hint: hint(snapshot, yourTurn),
@@ -182,7 +183,7 @@ function newsLine(news: BattleNews, snapshot: TacticalSnapshot): string {
     case "joinedFight":
       return `${nameOf(news.cause.by)} has noticed the fight${news.aware.length > 1 ? ` and brings ${news.aware.length - 1} more` : ""}.`;
     case "prizeTaken":
-      return `${nameOf(news.fighterId)} takes up ${snapshot.state.battle.prize?.name}. Now out with it, the way you came in.`;
+      return `${nameOf(news.fighterId)} takes up ${snapshot.state.battle.prize?.name}.${prizeToWin(snapshot.state, snapshot.sideId) ? " Now out with it, the way you came in." : ""}`;
     case "prizeDropped":
       return `${nameOf(news.fighterId)} falls and drops ${snapshot.state.battle.prize?.name}.`;
   }
@@ -243,7 +244,12 @@ function standingOf(fighter: BattleFighter, { state, outlook = state, ordered, s
 
 const enemiesInSight = ({ state, sideId, seen }: TacticalSnapshot): readonly BattleFighter[] => state.battle.fighters.filter((fighter) => fighter.sideId !== sideId && isStanding(fighter) && seen.has(fighter.id));
 
-function turnLine({ state, busy, paused }: TacticalSnapshot, yourTurn: boolean): string {
+/** Whether nobody of the enemy is left, and the player looks about for as long as they like. */
+const hasTheField = ({ state, sideId }: Pick<TacticalSnapshot, "state" | "sideId">): boolean => state.phase === "walking" && lastSideStanding(state.battle) === sideId;
+
+function turnLine(snapshot: TacticalSnapshot, yourTurn: boolean): string {
+  const { state, busy, paused } = snapshot;
+  if (hasTheField(snapshot)) return "";
   if (state.phase === "walking") return paused ? "Paused" : "Nobody knows you are here";
   if (state.phase === "over") return "";
   if (yourTurn) return "Your turn";
@@ -255,7 +261,10 @@ function pickEverybody({ state, sideId, picked }: TacticalSnapshot): TacticalAct
   return { label: "Pick all", intent: { type: "pickEverybody" }, enabled: !isEverybody, reason: isEverybody ? "Everybody is picked." : null };
 }
 
-function actions({ state, outlook = state, paused }: TacticalSnapshot): TacticalAction[] {
+function actions(snapshot: TacticalSnapshot): TacticalAction[] {
+  const { state, outlook = state, paused } = snapshot;
+  // With nobody left to notice them there is nothing to stop time for.
+  if (hasTheField(snapshot)) return [];
   if (state.phase === "walking") return [{ label: paused ? "Go on" : "Pause", intent: { type: "pause", paused: !paused }, enabled: true, reason: null }];
   if (state.phase === "fighting") {
     const acting = outlook.activation !== null;
@@ -264,9 +273,9 @@ function actions({ state, outlook = state, paused }: TacticalSnapshot): Tactical
   return [];
 }
 
-function goal({ state: { battle, phase }, sideId }: TacticalSnapshot): string | null {
-  const { prize } = battle;
-  if (!prize || prize.sideId !== sideId || phase === "over") return null;
+function goal({ state, sideId }: TacticalSnapshot): string | null {
+  const prize = prizeToWin(state, sideId);
+  if (!prize) return null;
   return prize.carrierId ? `Carry ${prize.name} out where you came in` : `Take ${prize.name} and carry it out`;
 }
 
@@ -291,6 +300,7 @@ function waitingHint({ state, outlook = state, ordered, sideId }: TacticalSnapsh
 /** While nobody fights: once an enemy is in sight, how to attack them before they know comes before anything else. */
 function walkingHint(snapshot: TacticalSnapshot): string {
   const { state, sideId, picked } = snapshot;
+  if (hasTheField(snapshot)) return "Nobody of the enemy is left. Look about as long as you like, then finish the mission.";
   if (picked.size === 0) return "Click one of your fighters to pick them, or hold Shift and drag a box round several.";
   if (enemiesInSight(snapshot).length > 0) {
     const hasShooter = fightersOf(state, sideId).some((fighter) => isStanding(fighter) && state.arms[fighter.id]?.some(({ shoots }) => shoots));
@@ -311,59 +321,4 @@ function banner({ state, sideId, history, leaveLabel = "Count the losses" }: Tac
 /** How the battle was won: by getting away with what they came for, or by beating the enemy. */
 function wonBy({ battle: { prize } }: TacticalState): string {
   return prize?.carriedOut ? `You got away with ${prize.name}.` : "The enemy is broken. The field and its loot are yours.";
-}
-
-const CALLED_OFF: Readonly<Record<CalledOff, string>> = {
-  sighted: "Somebody new is in sight",
-  joined: "More of the enemy join the fight",
-  struck: "They were struck at",
-  fallen: "One of yours has fallen",
-  hindered: "It can't be done any more",
-};
-
-/** Tells the player that their orders are called off, and why. */
-export function describeCalledOff(why: CalledOff): string {
-  return `${CALLED_OFF[why]}: what you had ordered ahead is called off.`;
-}
-
-/** A sentence a player can read for any refusal in a turn-based battle. */
-export function describeTacticalRefusal(refusal: TacticalRefusal): string {
-  switch (refusal.code) {
-    case "wrongPhase":
-      return "That can't be done now.";
-    case "notYourTurn":
-      return "It isn't your turn.";
-    case "stillMoving":
-      return "Wait until they have finished moving.";
-    case "nobodySent":
-      return "Nobody can get there.";
-    case "notAtDoor":
-      return "Only somebody right beside a door can open or close it.";
-    case "doorwayTaken":
-      return "Somebody stands in the doorway.";
-    case "unknownDoor":
-      return "There is no such door.";
-    case "notInFight":
-      return "That fighter doesn't know of the fight.";
-    case "alreadyActed":
-      return "That fighter has already acted this round.";
-    case "anotherActing":
-      return "Another fighter is acting: end its activation first.";
-    case "notActing":
-      return "Choose a fighter to act first.";
-    case "tooFar":
-      return "That is out of reach.";
-    case "alreadyStruck":
-      return "That fighter has already struck.";
-    case "unknownSide":
-      return "There is no such side.";
-    case "unknownFighter":
-      return "That fighter isn't on the board.";
-    case "notYourFighter":
-      return "That fighter isn't yours to command.";
-    case "fighterDown":
-      return "That fighter is down.";
-    case "notAnEnemy":
-      return "That fighter is on the same side.";
-  }
 }

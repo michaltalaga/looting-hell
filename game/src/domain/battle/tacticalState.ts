@@ -39,7 +39,7 @@ export interface DoorErrand {
  * A battle on a grid. Its first side walks about in real time until one of those who watch notices it, or it attacks.
  * Then they fight in turns, by alternating activations: the sides take turns to activate one fighter each, which walks
  * and strikes, until everybody in the fight has acted; then a new round begins. Once nobody is left who knows of the
- * first side, it walks about freely again.
+ * first side, it walks about freely again; with nobody of the other side left at all, until it has seen enough.
  */
 export interface TacticalState {
   /** The board, the sides and their fighters, who walk and strike in it. */

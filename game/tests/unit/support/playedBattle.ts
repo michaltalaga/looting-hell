@@ -4,6 +4,7 @@ import { previewMuster } from "../../../src/application/queries";
 import type { TacticsHost } from "../../../src/composition/composeTactics";
 import { composeTactics } from "../../../src/composition/composeTactics";
 import type { BattleFighter } from "../../../src/domain/battle/battleState";
+import { lastSideStanding } from "../../../src/domain/battle/battleState";
 import type { Point } from "../../../src/domain/battle/point";
 import type { BattleReadyRoster } from "../../../src/domain/contracts/battleReadyRoster";
 import type { BattleReport } from "../../../src/domain/contracts/battleReport";
@@ -83,10 +84,11 @@ export function begin(battle: TacticalBattle): void {
   settle(battle);
 }
 
-/** Plays the player's part for them, walking at the enemy and striking whoever is in reach, until the battle is over, or as long as `goesOn` says so. */
+/** Plays the player's part for them, walking at the enemy and striking whoever is in reach, and finishing the battle once nobody is left, until it is over, or as long as `goesOn` says so. */
 export function playOn(battle: TacticalBattle, goesOn: () => boolean = () => true): void {
   for (let frame = 0; frame < MOST_FRAMES && battle.state.phase !== "over" && goesOn(); frame += 1) {
-    if (battle.state.phase === "walking") goForThem(battle);
+    if (lastSideStanding(battle.state.battle)) battle.handle({ type: "finish" });
+    else if (battle.state.phase === "walking") goForThem(battle);
     battle.frame(FRAME);
     if (!isPlayersMove(battle)) continue;
     const { state, highlights } = battle;

@@ -25,6 +25,8 @@ export type TacticalIntent =
   // Fighting: takes back what was ordered ahead and hasn't begun yet.
   | { readonly type: "callOff" }
   | { readonly type: "retreat" }
+  // Nobody of the enemy is left: the player has seen enough of the field, and the battle is won.
+  | { readonly type: "finish" }
   // Whoever makes the game picks how the battle ends, and ends it so.
   | EndByHandIntent
   | { readonly type: "endByHand" }

@@ -1,5 +1,5 @@
 import type { BattleFighter, BattleFighterId, BattleState, SideId } from "../../../domain/battle/battleState";
-import { findBattleFighter } from "../../../domain/battle/battleState";
+import { findBattleFighter, lastSideStanding } from "../../../domain/battle/battleState";
 import type { TacticalController } from "../../../domain/battle/ports/tacticalController";
 import type { Point } from "../../../domain/battle/point";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
@@ -23,8 +23,9 @@ import { Sight } from "./player/sight";
 import { Told } from "./player/told";
 import type { TacticalHighlights } from "./tacticalHighlights";
 import type { BoardIntent, TacticalIntent } from "./tacticalIntent";
-import type { CalledOff } from "./tacticalModel";
-import { describeCalledOff, kindOf } from "./tacticalModel";
+import { kindOf } from "./tacticalModel";
+import type { CalledOff } from "./whyNot";
+import { describeCalledOff } from "./whyNot";
 
 /** Seconds of battle that pass in one frame at most while only fighters out of the player's sight move, as nobody waits for what they can't see; and how often it is looked meanwhile whether one of them has come in sight, so that they are seen from there on. */
 const UNSEEN_AT_ONCE = 5;
@@ -40,7 +41,7 @@ export interface TacticalBattleDeps extends ScreenDeps {
 /**
  * A battle on a grid between the player's side and the computer's: the player sends their fighters about freely, those
  * picked all at once, until the two sides meet; then these take turns to activate a fighter each, until nobody is left
- * who knows of the player's. The player may order what comes next while somebody is still on the way. What the player
+ * who knows of the player's. Once nobody of the enemy is left, the battle goes on until the player finishes it. The player may order what comes next while somebody is still on the way. What the player
  * sees, whom they command, what they point at, what is lit up for them, whom they are to look at, what they were told
  * and what their screen says, whether time stands still and when the computer moves are pieces of their own; this one carries out what the player
  * asks for and has the pieces hear what comes of it.
@@ -221,7 +222,7 @@ export class TacticalBattle {
         if (this.state.phase === "fighting") this.told.say("In a fight they act one at a time.");
         return this.chosen.pickEverybody();
       case "pause":
-        return this.pause.set(intent.paused && this.state.phase === "walking");
+        return this.pause.set(intent.paused && this.state.phase === "walking" && !lastSideStanding(this.state.battle));
       case "pointAtCell":
       case "pointAtFighter":
       case "pointAtDoor":
@@ -232,6 +233,8 @@ export class TacticalBattle {
         return this.orders.callOff();
       case "retreat":
         return this.dispatch({ type: "retreat", sideId });
+      case "finish":
+        return this.dispatch({ type: "finish", sideId });
       case "pickOutcome":
       case "pickFate":
         return endByHand?.pick(intent);
