@@ -433,6 +433,20 @@ describe("DOM strategic view: aftermath", () => {
 });
 
 describe("DOM strategic view: behaviour", () => {
+  it("never takes off the page what stays on it, however often it is drawn, as that blinks", async () => {
+    await show(modelOf(camp));
+    view.render(modelOf({ ...camp, phase: "map" }));
+    const stay = [testId("camp-screen"), testId("map-screen")];
+    const watched = new MutationObserver(() => undefined);
+    watched.observe(root, { childList: true, subtree: true });
+    view.render(modelOf({ ...camp, phase: "map" }, { notice: "No." }));
+    view.render(modelOf({ ...camp, phase: "map" }));
+    const removed = watched.takeRecords().flatMap(({ removedNodes }) => [...removedNodes]);
+    watched.disconnect();
+    expect(removed, "the gold over it is drawn anew").not.toHaveLength(0);
+    expect(stay.filter((part) => removed.some((each) => each.contains(part)))).toEqual([]);
+  });
+
   it("shows a notice that can be dismissed", () => {
     view.render(modelOf(camp, { notice: "Your fighters are owed 9 gold in wages: pay them first." }));
     expect(root.querySelector('[role="alert"]')?.textContent).toContain("owed 9 gold");
