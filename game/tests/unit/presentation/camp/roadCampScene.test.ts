@@ -1008,6 +1008,25 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       }
     });
 
+    it("walks up to a building picked at its usual height, however high it was, and back as high as before", async () => {
+      const pick = async (selected: CampTarget | null) => {
+        scene.show({ ...CAMP, selected });
+        await draw(60);
+        return camera().position.clone();
+      };
+      scene.show(CAMP);
+      await draw();
+      at('[data-covers="building smithy"]').click();
+      const near = await pick({ kind: "building", id: "smithy" });
+      await pick(null);
+      rise(4);
+      await draw(5);
+      const high = camera().position.clone();
+      at('[data-covers="building smithy"]').click();
+      expect(Vector3.Distance(await pick({ kind: "building", id: "smithy" }), near)).toBeLessThan(0.1);
+      expect(Vector3.Distance(await pick(null), high)).toBeLessThan(0.1);
+    });
+
     it("lights up whoever is pointed at less from near, so that they can be seen", async () => {
       const light = () => Number(at('[data-covers="fighter b"]').style.getPropertyValue("--light"));
       scene.show(CAMP);
