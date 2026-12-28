@@ -111,7 +111,7 @@ const viewArrived = (page: Page) =>
     }), GLIDES);
 
 /** Turns the wheel over a spot of the window with Ctrl held, which goes away from the board where more than 0. The page is told of it, as a wheel's own event may be lost while the CPU draws the board. */
-async function turnWheel(page: Page, wheel: number, across: number, down: number): Promise<void> {
+export async function turnWheel(page: Page, wheel: number, across: number, down: number): Promise<void> {
   const { width, height } = page.viewportSize()!;
   await page.getByTestId("battlefield").dispatchEvent("wheel", { deltaY: wheel, ctrlKey: true, clientX: width * across, clientY: height * down, cancelable: true });
   await viewArrived(page);

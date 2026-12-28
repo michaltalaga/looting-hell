@@ -2,7 +2,6 @@ import type { Locator, Page } from "@playwright/test";
 import { chips, chooseNext, ENEMY_TURN, FIGHT_LAYOUT_ONLY, followSign, headUnder, LAYOUT_ONLY, meetTheEnemy, pauseAtEveryStop, picked, skipOpening, strikeInReach } from "./battlePage.ts";
 import { expect, test } from "./fixtures.ts";
 import { expectOverLayout } from "./adminTools.ts";
-import type { Box } from "./atRest.ts";
 import { atRest } from "./atRest.ts";
 import { chooseMission, chooseRaid, hire, learnAll, lineUp, setOut, takeMission } from "./campPage.ts";
 import { NOBODY_LOOKS } from "./dice.ts";
@@ -17,13 +16,11 @@ import { countPixels, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
 import { expectButtonsInCorners } from "./buttonPlaces.ts";
 import { chooseLook, moveVeryFast } from "./optionsTray.ts";
 import { signInAs } from "./signInPage.ts";
+import type { Mine, Spot } from "./whereToWalk.ts";
+import { whereBothWalk, whereToWalk } from "./whereToWalk.ts";
 
 /** The page's pixels an art pixel, or a square of the picture, takes, by look. */
 const PIXEL_SIZES = { drawn: 2, "pixel-2": 2, "pixel-3": 3 } as const;
-/** Where to look for a free hex, in pixels to the side of the middle of a fighter's name tag and below it: three or four rows in front of them, then right beside them, as all of the band may stand round them, then one and two rows behind them, as water or a wall may run right before them. */
-const HEXES_LOOKED_AT = [[0, -10], [-85, -10], [85, -10], [-60, 120], [60, 120], [-30, 160], [30, 160], [0, 185], [-85, 185], [85, 185], [-30, 235], [30, 235]] as const;
-/** How soon a click on the board shows in the fighter's steps left. */
-const STEP_ANSWERED = { timeout: 5_000 };
 
 /** A window with few pixels to draw, and the part of it where only the board shows. */
 const SMALL_WINDOW = { width: 960, height: 540 };
@@ -42,12 +39,6 @@ const AT_ONCE = { timeout: 1_000 };
 /** How far apart two fighters are who can't reach each other by hand in that window, in pixels: more than two hexes. */
 const OUT_OF_ARMS_REACH = 100;
 
-/** One of the player's fighters on the screen: their portrait, and the name over their head once they are chosen. */
-interface Mine {
-  readonly chip: Locator;
-  readonly tag: Locator;
-}
-
 test.describe.configure({ timeout: TEST_IN_3D_MS });
 
 /** What goes on at the ferry's landing in hell before a band's first mission. */
@@ -63,18 +54,11 @@ async function openBoard(page: Page, { mission, seed, pausing = false }: { reado
   return skipOpening(page);
 }
 
-/** Clicks hexes round the fighter whose name tag is there until one takes them: something may stand on any of them, as the board is another whenever a battlefield is added. Where another of the band stood there, they are picked instead, and the fighter has to be chosen again. */
-async function takeAStep(page: Page, chip: Locator, tag: Box, chooseAgain = () => chip.click()): Promise<void> {
-  const before = await chip.textContent();
-  for (const [aside, below] of HEXES_LOOKED_AT) {
-    await page.mouse.click(tag.x + tag.width / 2 + aside, tag.y + below);
-    const answered = await expect(chip).not.toHaveText(before ?? "", STEP_ANSWERED).then(() => true, () => false);
-    if (!answered) continue;
-    if (!((await chip.getAttribute("class")) ?? "").includes("standing-ready")) return;
-    await chooseAgain();
-    await expect(chip).toHaveText(before ?? "");
-  }
-  throw new Error("No hex round the fighter took them");
+/** Sends the fighter of this portrait, who is chosen, to a spot where a click does that. */
+async function sendTo(page: Page, chip: Locator, spot: Spot): Promise<void> {
+  const before = (await chip.textContent()) ?? "";
+  await page.mouse.click(spot.x, spot.y);
+  await expect(chip).not.toHaveText(before);
 }
 
 /** The name over a fighter's head, by the fighter's id. */
@@ -139,7 +123,7 @@ test("the muster leads into the mission: the band walks up freely until it is no
   await first.click();
   const acting = page.locator(`.tactics-chip[data-fighter="${name}"]`);
   await expect(acting).toHaveClass(/standing-acting/);
-  await takeAStep(page, acting, await atRest(nameTagOf(page, name)));
+  await sendTo(page, acting, await whereToWalk(page, nameTagOf(page, name)));
   // The walk plays out; then the fighter has either steps left, or none and their activation ended by itself.
   const walkedOn = async () => (await page.getByTestId("turn").textContent()) === "Your turn" || ((await acting.getAttribute("class")) ?? "").includes("standing-spent");
   await expect.poll(walkedOn, ENEMY_TURN).toBe(true);
@@ -364,33 +348,23 @@ test.describe("in a small window, which is drawn faster", () => {
       await openBoard(page);
       await meetTheEnemy(page);
       await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
-      // Where one is seen, once the view stays where it is as they are chosen.
-      const choose = async ({ chip, tag }: Mine) => {
-        await chip.click();
-        return atRest(tag);
-      };
       // Two who have nobody to strike from where they stand, so that a click beside them can only send them there.
       const free: Mine[] = [];
       for (const id of await chips(page, "ready").evaluateAll((all) => all.map((chip) => chip.getAttribute("data-fighter")))) {
         const mine = { chip: page.locator(`.tactics-chip[data-fighter="${id}"]`), tag: nameTagOf(page, id) };
-        await choose(mine);
+        await mine.chip.click();
+        await atRest(mine.tag);
         if ((await page.getByTestId("hit-chance").count()) === 0) free.push(mine);
         if (free.length === 2) break;
       }
       const [first, second] = free as [Mine, Mine];
-      let [firstAt, secondAt] = [await choose(first), await choose(second)];
-      await expect.poll(async () => {
-        const [before, now] = [firstAt, await choose(first)];
-        firstAt = now;
-        if (before.x === now.x && before.y === now.y) return true;
-        secondAt = await choose(second);
-        return false;
-      }, DRAWN).toBe(true);
+      // Found before the page stands still, as it says where a click sends somebody only as it draws.
+      const [forFirst, forSecond] = await whereBothWalk(page, first, second);
 
       const endActivation = page.getByRole("button", { name: "End activation" });
       const hint = page.getByTestId("hint");
       await whileStandingStill(page, async () => {
-        await takeAStep(page, first.chip, firstAt);
+        await sendTo(page, first.chip, forFirst);
         await expect(page.getByTestId("turn")).toHaveText("Watch them move");
         await endActivation.click();
         await expect(first.chip).toHaveClass(/standing-underWay/);
@@ -405,11 +379,7 @@ test.describe("in a small window, which is drawn faster", () => {
         await expect(second.chip).toHaveClass(/standing-ready/);
         await endActivation.click();
         await second.chip.click();
-        await takeAStep(page, second.chip, secondAt, async () => {
-          // A click on the one walking took their orders back, so their turn is to end once more.
-          if (((await first.chip.getAttribute("class")) ?? "").includes("standing-acting")) await endActivation.click();
-          await second.chip.click();
-        });
+        await sendTo(page, second.chip, forSecond);
         await expect(first.chip).toHaveClass(/standing-underWay/);
       });
 

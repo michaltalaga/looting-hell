@@ -203,6 +203,7 @@ describe("the hex battle's screen", () => {
       return drawn.mock.lastCall?.[1].pointed;
     };
     const rims = () => (screen.stage as GridBattleStage)["cells"]["rim"]!.mesh.thinInstanceCount;
+    const walksThere = () => canvas().hasAttribute("data-walks-there");
     const at = freeSpot();
     const spot = onScreen(at);
     expect(pointed()).toBeNull();
@@ -210,9 +211,11 @@ describe("the hex battle's screen", () => {
     mouse("pointermove", spot.x, spot.y);
     expect(pointed()).toEqual({ at, does: "walk" });
     expect(rims()).toBe(1);
+    expect(walksThere()).toBe(true);
     const chest = chestOf(own()[0] as BattleFighter);
     mouse("pointermove", chest.x, chest.y);
     expect(pointed()).toBeNull();
+    expect(walksThere()).toBe(false);
     mouse("pointermove", spot.x, spot.y);
     expect(pointed()).not.toBeNull();
     mouse("pointerleave", spot.x, spot.y);

@@ -216,6 +216,7 @@ export class TacticsScreen implements TacticalView {
     battle.considers(this.orders.considered);
     const { highlights, pointedFighter, isAtThing } = battle;
     viewport.canvas.toggleAttribute("data-on-thing", isAtThing);
+    viewport.canvas.toggleAttribute("data-walks-there", highlights.pointed?.does === "walk");
     viewport.lightUp(pointedFighter?.id ?? null, pointedFighter ? sideLight(battle.sideIndex(pointedFighter.sideId)) : "");
     viewport.stage.drawCells(space, highlights);
     const tags = battleTags(battle, inView);
