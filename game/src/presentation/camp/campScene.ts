@@ -1,5 +1,6 @@
 import type { FigureModel } from "../../application/figures";
 import type { MissionCardModel } from "../../application/view/missionCardModel";
+import type { RelicModel } from "../../application/view/relicModel";
 import type { ImprovementStatus, LastBattle } from "../../application/view/viewModel";
 import type { LaidBoard, Point, SheetStrip } from "../dom/board/missionBoardView";
 import type { CampListener } from "./campMoments";
@@ -29,8 +30,8 @@ export interface SceneBuilding {
   readonly raised: number;
   /** Its level in words, such as "Not built" or "Level 1 of 3". */
   readonly levelLabel: string;
-  /** The relics that lie in it, by loot id, in the order they came in. */
-  readonly relics: readonly string[];
+  /** The relics that lie in it, in the order they came in. */
+  readonly relics: readonly RelicModel[];
 }
 
 /** A fighter of the band, as a scene shows them. */

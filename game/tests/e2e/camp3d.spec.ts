@@ -38,6 +38,8 @@ const BARE = { x: 480, y: 420 };
 const CORNER = { x: 0, y: 0 };
 /** How far a building's plate must have moved on the screen for the player to have walked on, in pixels. */
 const WALKED_ON = 60;
+/** A building that the player has walked up to is at least so many times as large in the picture as from where they came in. */
+const COME_NEAR = 1.5;
 /** How far down the screen somebody carried out of the distant gate must have come to be on their way for sure, in pixels. */
 const CARRIED_ON = 4;
 /** Under the planks of the mission board, for whoever stands before it. */
@@ -122,10 +124,10 @@ async function brightnessAt(page: Page, things: readonly string[]): Promise<read
   return Promise.all(things.map(async (thing) => brightnessOf(page, picture, await placeOf(page, thing))));
 }
 
-/** Puts the mouse on a thing in the camp, and expects it alone to light up, brighter in the picture than it was. Gives the colour of its name meanwhile. */
-async function expectToLightUp(page: Page, thing: string): Promise<string> {
+/** Puts the mouse on a thing in the camp, and expects it alone to light up, brighter in the picture than it was. Gives the colour of its name meanwhile. `away`: where the mouse is on nothing before. */
+async function expectToLightUp(page: Page, thing: string, away: { readonly x: number; readonly y: number } = CORNER): Promise<string> {
   await atRest(covering(page, thing));
-  await page.mouse.move(CORNER.x, CORNER.y);
+  await page.mouse.move(away.x, away.y);
   const lit = scene(page).locator(".covering.pointed");
   await expect(lit).toHaveCount(0);
   const clip = await placeOf(page, thing);
@@ -170,6 +172,12 @@ test("the camp opens on its road, where every building and every fighter can be 
   await page.mouse.down();
   await page.mouse.up();
   await expect(card(page, "bonesetters-tent")).toBeVisible();
+  // The player walks up to it, and back once they have done with it.
+  const tall = async () => (await house(page, "bonesetters-tent").boundingBox())?.height ?? Number.NaN;
+  await expect.poll(tall, WALKED).toBeGreaterThan(tent.height * COME_NEAR);
+  await page.keyboard.press("Escape");
+  await expect(card(page, "bonesetters-tent")).toHaveCount(0);
+  await expect.poll(async () => Math.abs((await tall()) - tent.height), WALKED).toBeLessThan(1);
 
   await fighters.last().click();
   await expect(fighters.last()).toHaveAttribute("aria-pressed", "true");
@@ -534,7 +542,7 @@ test("the player walks up to the board where the band gathers, reads the mission
   await atStart();
 });
 
-test("the relics a band carried out of hell stand in its Reliquary once that is built, and nowhere before", async ({ page }) => {
+test("the relics a band carried out of hell stand in its Reliquary once that is built, and nowhere before; from near each tells what it is", async ({ page }) => {
   await page.route("**/api/games/*", async (route) => {
     if (route.request().method() !== "GET") return route.fallback();
     const response = await route.fetch();
@@ -549,6 +557,22 @@ test("the relics a band carried out of hell stand in its Reliquary once that is 
   await plate(page, "reliquary").click();
   await card(page, "reliquary").getByRole("button", { name: /Build/ }).click();
   await expect.poll(() => seen, BUILT).toHaveLength(1);
+
+  // Seen from far enough for all of it while it is built, and from near once it stands.
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", BUILT);
+  const relic = scene(page).locator(`[data-relic="${RELIC.id}"]`);
+  await expect(relic).toHaveCount(1, WALKED);
+  await expect(relic).toHaveText(/Arm of St\. Christopher/);
+  // From near the Reliquary's surroundings are in every corner, so the mouse comes from the card.
+  const beside = await atRest(card(page, "reliquary"));
+  await expectToLightUp(page, "relic reliquary 0", { x: beside.x + beside.width / 2, y: beside.y + beside.height / 2 });
+  // A click on it, where the mouse is now, is one on the Reliquary, which stays picked; Escape leads back to where the player came in, too far off to tell relics apart.
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(card(page, "reliquary")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(card(page, "reliquary")).toHaveCount(0);
+  await expect(relic).toHaveCount(0, WALKED);
 });
 
 test("whoever a card is about is turned round by a drag, and is seen from another side the further it goes", async ({ page }) => {
@@ -601,6 +625,8 @@ test("the camp, its fighters' pictures and the band among the games are pixel ar
   // What stands in the camp can be clicked as in 3D, and the missions are read before a board drawn like the rest.
   await plate(page, "gaping-jaw").click();
   await expect(card(page, "gaping-jaw")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await atRest(plate(page, "gaping-jaw"));
   await scene(page).getByRole("button", { name: "Mission board" }).click();
   const board = page.getByTestId("board-screen");
   await expect(board).toHaveAttribute("data-reading", "there", WALKED);

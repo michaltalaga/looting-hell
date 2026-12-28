@@ -4,10 +4,19 @@ import type { BuildingWorks } from "./buildingWorks";
 import type { CampView } from "./campView";
 import type { SeenBandMemory } from "./seenBand";
 
+/** Where the viewer was taken, from where, and which building they are to stay by as the player has picked it, if any. */
+export interface Taken {
+  readonly from: CampView;
+  readonly to: CampView;
+  readonly visits: string | null;
+}
+
 /** Where everybody in the camp is, which a camp drawn anew, as in another style, begins with. */
 export class Whereabouts {
   /** What the player went to look at last, and from where, or null while they stand where they came in. */
   view: CampView | null = null;
+  /** Where the viewer was taken last, to see something from near, and where they go back to from there unless they went elsewhere by hand; null while they are where they went themselves. */
+  taken: Taken | null = null;
   /** Where each of the band was seen last. */
   band: BandArrangement = NOBODY_YET;
   /** Which place of their round each of those is at who go from one to another, by their ids: 0 is where they begin. */

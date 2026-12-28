@@ -1,6 +1,6 @@
 import { Vector3 } from "@babylonjs/core";
 import { expect, it, onTestFinished } from "vitest";
-import { building, quietCamp } from "../campFixtures";
+import { building, quietCamp, relic } from "../campFixtures";
 import { campStageOf } from "../../../support/campStages";
 import { sceneOfModels } from "../../../support/sceneOfModels";
 
@@ -16,7 +16,7 @@ function reliquary(still = true) {
     drawn,
     shown,
     keep: async (level: number, relics: readonly string[], id = "reliquary") => {
-      const buildings = [building(id, level, { relics })];
+      const buildings = [building(id, level, { relics: relics.map(relic) })];
       stage.build(buildings);
       stage.settle(quietCamp({ buildings, band: [] }), false);
       await drawn();

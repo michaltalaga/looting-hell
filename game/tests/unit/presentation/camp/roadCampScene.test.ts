@@ -377,6 +377,27 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       expect(covering("smithy").style.display).toBe("none");
     });
 
+    it("is walked up to by whoever picks it, right between its card and the picture's edge, and neither lights up nor has a ring there", async () => {
+      scene.show(CAMP);
+      await draw();
+      const [before, far] = [camera().position.clone(), spotOf(covering("smithy"))];
+      room = { left: 0, top: 0, wide: SIZE.width / 2, high: SIZE.height };
+      covering("smithy").click();
+      scene.show({ ...CAMP, selected: { kind: "building", id: "smithy" } });
+      await draw(WALK * 3);
+      const near = spotOf(covering("smithy"));
+      expect(near.right - near.x).toBeGreaterThan(1.5 * (far.right - far.x));
+      expect(near.x).toBeGreaterThan(0);
+      expect(near.right).toBeLessThan(SIZE.width / 2);
+      expect(covering("smithy").classList).toContain("unlit");
+      expect(rings()).toBe(0);
+      expect(covering("healer").classList).not.toContain("unlit");
+      scene.show(CAMP);
+      await draw(WALK * 3);
+      expect(Vector3.Distance(camera().position, before)).toBeLessThan(0.1);
+      expect(covering("smithy").classList).not.toContain("unlit");
+    });
+
     it("is covered no more once it is gone", async () => {
       scene.show(CAMP);
       await draw();

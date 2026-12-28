@@ -2,6 +2,7 @@ import { figureOf } from "../../../../src/application/figures";
 import type { Choice } from "../../../../src/application/options/choiceOption";
 import { ChoiceOption } from "../../../../src/application/options/choiceOption";
 import type { MissionCardModel } from "../../../../src/application/view/missionCardModel";
+import type { RelicModel } from "../../../../src/application/view/relicModel";
 import type { CampPictures, CampSceneMaker, CampSceneModel, SceneBuilding, SceneFighter, SheetMaker } from "../../../../src/presentation/camp/campScene";
 import type { CampStyle } from "../../../../src/presentation/camp/campStyles";
 import { CampStyles } from "../../../../src/presentation/camp/campStyles";
@@ -64,6 +65,9 @@ export const LOOK: CampLook = {
   lendAHand: ["porter"],
   figureOf: (likeness) => (whoIsIn(likeness) === "ghost" ? null : WOMAN),
 };
+
+/** A relic a band keeps, as the camp is told of it. */
+export const relic = (lootId: string): RelicModel => ({ lootId, name: `The ${lootId}`, opens: `What ${lootId} opens` });
 
 export const building = (id: string, level: number, more: Partial<SceneBuilding> = {}): SceneBuilding => ({
   id,
