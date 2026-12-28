@@ -1,3 +1,4 @@
+import { adminAccess } from "./composition/adminAccess";
 import { browserSettings, tabSettings } from "./composition/browserSettings";
 import { composeCursor } from "./composition/composeCursor";
 import type { LentToBattles } from "./composition/composeGame";
@@ -9,10 +10,7 @@ import { battleSplashes, campSounds, composeSound } from "./composition/composeS
 import { showDice } from "./composition/showDice";
 import { ChoiceOption } from "./application/options/choiceOption";
 import type { BattleReportSource } from "./domain/ports/battleReportSource";
-import type { DebugAccess } from "./domain/ports/debugAccess";
 import type { RepeatableRandom } from "./domain/ports/randomSource";
-import { onOwnComputer } from "./infrastructure/ownComputer";
-import { AdminDebugAccess } from "./infrastructure/account/adminDebugAccess";
 import { PresenceTimer } from "./infrastructure/time/presenceTimer";
 import { SYSTEM_CLOCK } from "./infrastructure/time/systemClock";
 import { LibraryCampaignStore } from "./infrastructure/storage/libraryCampaignStore";
@@ -49,21 +47,18 @@ const wearCursorOf = composeCursor(document, options);
 const sounds = composeSound(window, options.sound);
 const splashesOfNext = battleSplashes(sounds);
 const library = playersGames(fetchFromSite, window);
-const ownComputer = onOwnComputer(window.location);
-/** Debug mode (adding gold and the like) is for admin accounts, and for whoever is making the game. */
-const debugAccess: DebugAccess = ownComputer ? { allowed: () => Promise.resolve(true) } : new AdminDebugAccess(fetchFromSite);
 const navigator = pageNavigator();
 
 /** The code of the battles fought turn by turn, loaded once and then kept. */
 const boardBattleCode = () => import("./tacticsOverlay");
 
 /** Missions fought turn by turn. `onReturn` is told when the player is back at camp. */
-function boardBattles(random: RepeatableRandom, { injuries, fighterInBattle }: LentToBattles, onReturn: () => void): BattleReportSource {
+function boardBattles(random: RepeatableRandom, { injuries, goesBack, fighterInBattle }: LentToBattles, onReturn: () => void): BattleReportSource {
   const cardOf = (warbandTypeId: string) => (fighterId: string) => {
     const fighter = fighterInBattle(fighterId);
     return fighter && fighterCard(fighter, styles.settingFor(warbandTypeId), { actions: [] });
   };
-  return { fight: (roster, encounter) => boardBattleCode().then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { random, options, sounds, announce: splashesOfNext(), injuries, goesBack: ownComputer, cardOf: cardOf(roster.warbandTypeId) })).finally(onReturn) };
+  return { fight: (roster, encounter) => boardBattleCode().then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { random, options, sounds, announce: splashesOfNext(), injuries, goesBack, cardOf: cardOf(roster.warbandTypeId) })).finally(onReturn) };
 }
 
 const styles = new CampStyles(campStyles((url) => siteFiles.read(url), campPictureStore(window, servedAt)), options.look);
@@ -75,10 +70,12 @@ void styles.chosen.camp().then(boardBattleCode).catch(() => {});
 /** Opens the saved game the address names, or sends the player to their list of games when there is none to open. */
 async function openCamp(app: HTMLElement): Promise<void> {
   const gameId = new URLSearchParams(window.location.search).get("game");
-  const [campaign, steps, debug] = await Promise.all([
+  const admin = adminAccess(window.location, fetchFromSite).isAdmin();
+  const [campaign, isAdmin, steps] = await Promise.all([
     gameId === null ? null : library.load(gameId).catch(() => null),
-    gameId !== null && ownComputer ? library.steps(gameId).catch(() => null) : null,
-    debugAccess.allowed(),
+    admin,
+    // Only an admin goes back to them, so nobody else waits for them.
+    admin.then((mayGoBack) => (mayGoBack && gameId !== null ? library.steps(gameId).catch(() => null) : null)),
   ]);
   if (gameId === null || campaign === null) {
     navigator.open("games");
@@ -86,7 +83,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
   }
   void wearCursorOf(campaign.warband.typeId);
   // Only the game run on the developer's own machine has the content editor beside it: a built game has no trace of this.
-  const editing = import.meta.env.DEV ? (await import("./localEditing")).localEditing(window) : {};
+  const editing = import.meta.env.DEV && isAdmin ? (await import("./localEditing")).localEditing(window) : {};
   const random = pageRandom();
   const heard = campSounds(sounds);
   const enterCamp = () => heard.enter(game.session.state);
@@ -105,7 +102,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
   const game = composeGame({
     view: new DomStrategicView(
       app,
-      { styles, standIn: plainCampScene, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), dice: showDice(window.navigator), seen: new KeptSeenBand(tabSettings(window), gameId), promptsVillagers: ownComputer, ...editing },
+      { styles, standIn: plainCampScene, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), dice: showDice(window.navigator), seen: new KeptSeenBand(tabSettings(window), gameId), ...editing },
       { missions, map: new PaintedMap(FUNNEL, drawing, missions) },
       CAMPAIGN_KITS,
       { options: [new OptionsTray(options, links).element], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },
@@ -117,9 +114,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
     onBattleFailure: (error) => console.error("The battle couldn't be fought", error),
     listeners: [(event) => heard.hear(event)],
     navigator,
-    debug,
-    // Not for an admin of the live site: only here can a death be undone, by going back.
-    decidesFates: ownComputer,
+    isAdmin,
     ...(steps ? { steps } : {}),
   });
   game.start();

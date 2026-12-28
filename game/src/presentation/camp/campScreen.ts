@@ -43,8 +43,6 @@ export interface CampScreenParts {
   readonly hint?: SteeringHint;
   /** Edits the types of the band's fighters, on a machine where that can be done. */
   readonly typeEditor?: FighterTypeEditor;
-  /** Whether villagers can be told on their cards what to do next, for whoever wants to see it. */
-  readonly promptsVillagers?: boolean;
 }
 
 /** How the ways on from the camp are pictured: the missions nailed up there, and hell behind its gate. */
@@ -244,7 +242,7 @@ export class CampScreen {
   private draw(): void {
     const model = this.model;
     if (!model) return;
-    const card = this.selected ? campCard(this.selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { smallTalk: this.smallTalk, hiring: this.hiring, statuses: this.statuses, editor: this.typeEditor, prompts: this.prompts, prompter: this.parts.promptsVillagers ? this.scene?.prompter : undefined }) : null;
+    const card = this.selected ? campCard(this.selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { smallTalk: this.smallTalk, hiring: this.hiring, statuses: this.statuses, editor: this.typeEditor, prompts: this.prompts, prompter: model.promptsVillagers ? this.scene?.prompter : undefined }) : null;
     if (this.selected && !card) this.selected = null;
     this.scene?.show(sceneModelOf(model, this.selected));
     this.element.setAttribute("aria-label", model.homeName);

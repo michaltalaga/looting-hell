@@ -400,7 +400,8 @@ describe("the camp screen", () => {
   it("has a villager do what they do at a click on their card for whoever may, and says when they can't", async () => {
     const button = (label: string) => [...element.querySelectorAll<HTMLButtonElement>(".camp-card button")].find(({ textContent }) => textContent === label);
     const answer = () => element.querySelector(".admin-fold-words")?.textContent;
-    open({ promptsVillagers: true, opensOn: { kind: "villager", id: "smith" } });
+    open({ opensOn: { kind: "villager", id: "smith" } });
+    screen.render({ ...model, promptsVillagers: true }, (intent) => intents.push(intent));
     await settle();
     expect(element.querySelector<HTMLElement>(".camp-card .admin-fold")?.hidden).toBe(true);
     button("Animations")?.click();

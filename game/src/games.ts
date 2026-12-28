@@ -1,3 +1,4 @@
+import { adminAccess } from "./composition/adminAccess";
 import { browserSettings } from "./composition/browserSettings";
 import { campModelsAhead } from "./composition/campModelsAhead";
 import { campStyles } from "./composition/campStyles";
@@ -9,7 +10,6 @@ import { composeSound } from "./composition/composeSound";
 import { playersGames } from "./composition/playersGames";
 import { dressButtons } from "./composition/uiKits";
 import { SessionAccountStatus } from "./infrastructure/account/sessionAccountStatus";
-import { onOwnComputer } from "./infrastructure/ownComputer";
 import { FetchedAhead } from "./infrastructure/site/fetchedAhead";
 import { fetchFromSite, openPage, pageNavigator, pageRandom } from "./page";
 import { CampStyles } from "./presentation/camp/campStyles";
@@ -37,7 +37,7 @@ composeGames({
   library: playersGames(fetchFromSite, window),
   navigator: pageNavigator(),
   account: new SessionAccountStatus(fetchFromSite),
+  admin: adminAccess(window.location, fetchFromSite),
   headStart: new FetchedAhead(campFiles, fetchQuietly),
-  choosesStart: onOwnComputer(window.location),
   random: pageRandom(),
 }).start();

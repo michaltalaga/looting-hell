@@ -9,15 +9,14 @@ import { DIVINE } from "../../../src/themes/divine/divineTheme";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { RecordingNavigator, context, newCampaign, withFunds } from "../support/fixtures";
 
-function host(overrides: { theme?: Theme; store?: MemoryCampaignStore; debug?: boolean; decidesFates?: boolean } = {}) {
+function host(overrides: { theme?: Theme; store?: MemoryCampaignStore; isAdmin?: boolean } = {}) {
   return {
     view: new HeadlessStrategicView(),
     store: overrides.store ?? new MemoryCampaignStore(),
     random: new SeededRandom(9),
     navigator: new RecordingNavigator(),
     ...(overrides.theme ? { theme: overrides.theme } : {}),
-    ...(overrides.debug === undefined ? {} : { debug: overrides.debug }),
-    ...(overrides.decidesFates === undefined ? {} : { decidesFates: overrides.decidesFates }),
+    ...(overrides.isAdmin === undefined ? {} : { isAdmin: overrides.isAdmin }),
   };
 }
 
@@ -92,12 +91,12 @@ describe("composition root", () => {
     expect(game.session.state.warband.battlesPlayed).toBe(1);
   });
 
-  it("offers debug mode only when the host allows it, and its gold is saved like any change", () => {
+  it("offers debug mode only to an admin, and its gold is saved like any change", () => {
     const player = host();
     composeGame(player).start();
     expect(player.view.last.debug).toBeNull();
 
-    const tester = host({ debug: true });
+    const tester = host({ isAdmin: true });
     const game = composeGame(tester);
     game.start();
     const addGold = tester.view.last.debug?.actions[0];
@@ -108,15 +107,15 @@ describe("composition root", () => {
     expect(tester.view.last.funds.amount).toBe(String(tester.store.load()?.funds));
   });
 
-  it("offers to give fighters statuses only when the host allows it, debug mode or not", () => {
+  it("offers to give fighters statuses only to an admin", () => {
     const statuses = ({ view }: ReturnType<typeof host>) => {
       const { screen } = view.last;
       return screen.kind === "camp" ? screen.roster.flatMap((row) => row.statuses.map((status) => ({ ...status, fighterId: row.fighterId }))) : [];
     };
-    const player = host({ debug: true });
+    const player = host();
     composeGame(player).start();
     expect(statuses(player)).toEqual([]);
-    const tester = host({ decidesFates: true });
+    const tester = host({ isAdmin: true });
     composeGame(tester).start();
     const [wound] = statuses(tester);
     if (!wound) throw new Error("No statuses offered");
@@ -124,15 +123,15 @@ describe("composition root", () => {
     expect(tester.store.load()?.warband.fighters[0]?.condition.kind).toBe("recovering");
   });
 
-  it("offers to have a building gone only when the host allows it, debug mode or not", () => {
+  it("offers to have a building gone only to an admin", () => {
     const tools = ({ view }: ReturnType<typeof host>) => {
       const { screen } = view.last;
       return screen.kind === "camp" ? screen.improvements.flatMap((card) => card.tools) : [];
     };
-    const player = host({ debug: true });
+    const player = host();
     composeGame(player).start();
     expect(tools(player)).toEqual([]);
-    const tester = host({ decidesFates: true });
+    const tester = host({ isAdmin: true });
     composeGame(tester).start();
     const [remove] = tools(tester);
     if (!remove) throw new Error("No building can be removed");
@@ -142,15 +141,23 @@ describe("composition root", () => {
     expect(tools(tester)).toEqual([]);
   });
 
-  it("lets the battles on the board be ended with any injury only where the host allows it", () => {
+  it("lets only an admin have villagers do what they are told", () => {
+    for (const isAdmin of [false, true]) {
+      const services = host({ isAdmin });
+      composeGame(services).start();
+      expect(services.view.last.screen).toMatchObject({ kind: "camp", promptsVillagers: isAdmin });
+    }
+  });
+
+  it("lets only an admin end the battles on the board as picked, and go back in them", () => {
     const given: unknown[] = [];
-    const boardBattles = ({ injuries }: LentToBattles) => {
-      given.push(injuries);
+    const boardBattles = ({ injuries, goesBack }: LentToBattles) => {
+      given.push([injuries, goesBack]);
       return { fight: () => Promise.reject(new Error("not fought")) };
     };
-    composeGame({ ...host({ debug: true }), boardBattles });
-    composeGame({ ...host({ decidesFates: true }), boardBattles });
-    expect(given).toEqual([null, context().ruleset.injuries]);
+    composeGame({ ...host(), boardBattles });
+    composeGame({ ...host({ isAdmin: true }), boardBattles });
+    expect(given).toEqual([[null, false], [context().ruleset.injuries, true]]);
   });
 
   it("lends the battles on the board the cards of those sent to them, as the campaign stands", () => {
