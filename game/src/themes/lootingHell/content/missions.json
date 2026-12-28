@@ -1,32 +1,37 @@
 [
   {
-    "id": "toll-gate",
-    "name": "Rob the toll-gate",
-    "description": "Imps take a toll of souls at the bridge over the Styx. Their strongbox is never full for long, and a fence asks no questions.",
+    "id": "relic-procession",
+    "name": "Waylay the relic procession",
+    "description": "Devils parade a stolen saint's toe in a gilded reliquary. Sister Odilia has two such toes already: it is the reliquary she wants. The toe is yours, and they say no gate stays shut before it.",
     "terrains": [
-      "marsh-of-styx",
-      "banks-of-acheron"
+      "brimstone-waste"
     ],
+    "size": "medium",
     "guards": {
-      "name": "Toll-imps",
+      "name": "the Malebranche",
       "groups": [
         {
-          "foe": "imp",
-          "count": 3
+          "foe": "malebranche",
+          "count": 5
         }
       ]
     },
     "objective": {
       "type": "bring",
-      "propId": "iron-strongbox",
-      "name": "the strongbox"
+      "propId": "gilded-reliquary",
+      "name": "the reliquary"
     },
-    "client": "fence",
+    "client": "relic-keeper",
     "reward": [
+      {
+        "lootId": "toe-of-st-servatius",
+        "min": 1,
+        "max": 1
+      },
       {
         "lootId": "mammons-gold",
         "min": 100,
-        "max": 160
+        "max": 150
       }
     ]
   },
@@ -34,6 +39,9 @@
     "id": "burning-chapel",
     "name": "Silence the cantor",
     "description": "Hypocrites walk in procession round a chapel that never burns down, to a cantor's howling. The priest hears it at every burial.",
+    "warbands": [
+      "mad-megs-mob"
+    ],
     "terrains": [
       "black-chapel"
     ],
@@ -71,85 +79,6 @@
     ]
   },
   {
-    "id": "counting-house",
-    "name": "Break into the counting house",
-    "description": "Mammon's clerks tally every coin that falls into Hell, and what the sutler owes them. Their vault is deep.",
-    "terrains": [
-      "mammons-vault"
-    ],
-    "size": "large",
-    "guards": {
-      "name": "Mammon's clerks and wardens",
-      "groups": [
-        {
-          "foe": "clerk-devil",
-          "count": 4
-        },
-        {
-          "foe": "horned-warden",
-          "count": 3
-        }
-      ]
-    },
-    "objective": {
-      "type": "bring",
-      "propId": "iron-strongbox",
-      "name": "Mammon's strongbox"
-    },
-    "client": "sutler",
-    "reward": [
-      {
-        "lootId": "mammons-gold",
-        "min": 300,
-        "max": 450
-      },
-      {
-        "lootId": "devils-ledger-page",
-        "min": 1,
-        "max": 2
-      }
-    ]
-  },
-  {
-    "id": "relic-procession",
-    "name": "Waylay the relic procession",
-    "description": "Devils parade a stolen saint's toe in a gilded reliquary. Sister Odilia has two such toes already: it is the reliquary she wants.",
-    "warbands": [
-      "mad-megs-mob"
-    ],
-    "terrains": [
-      "malebolge"
-    ],
-    "size": "medium",
-    "guards": {
-      "name": "the Malebranche",
-      "groups": [
-        {
-          "foe": "malebranche",
-          "count": 5
-        }
-      ]
-    },
-    "objective": {
-      "type": "bring",
-      "propId": "gilded-reliquary",
-      "name": "the reliquary"
-    },
-    "client": "relic-keeper",
-    "reward": [
-      {
-        "lootId": "toe-of-st-servatius",
-        "min": 1,
-        "max": 1
-      },
-      {
-        "lootId": "mammons-gold",
-        "min": 100,
-        "max": 150
-      }
-    ]
-  },
-  {
     "id": "devils-arrears",
     "name": "Collect the devil's arrears",
     "description": "A devil hired the company and never paid. Its drillmaster means to collect, with interest, from the devil's own guard.",
@@ -157,8 +86,7 @@
       "landsknechts"
     ],
     "terrains": [
-      "siege-of-dis",
-      "street-of-dis"
+      "siege-of-dis"
     ],
     "size": "medium",
     "guards": {

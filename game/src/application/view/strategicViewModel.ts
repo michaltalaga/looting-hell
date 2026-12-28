@@ -7,6 +7,7 @@ import { boardModel } from "./boardModel";
 import type { CampAids } from "./campModel";
 import { campModel } from "./campModel";
 import { fundsModel } from "./fundsModel";
+import { mapModel } from "./mapModel";
 import { musterModel } from "./musterModel";
 import type { StatisticsModel } from "../statistics/statisticsViewModel";
 import type { HistoryModel, ScreenModel, StrategicViewModel } from "./viewModel";
@@ -46,6 +47,8 @@ function screenModel(state: CampaignState, context: CampaignContext, { busy, det
       return campModel(state, context, campAids);
     case "board":
       return boardModel(state, context);
+    case "map":
+      return mapModel(state, context);
     case "muster":
       return musterModel(state, context, busy);
     case "aftermath":

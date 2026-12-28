@@ -1,3 +1,4 @@
+import { goodsOf } from "../../domain/battle/goods";
 import type { BattleEncounter } from "../../domain/contracts/battleEncounter";
 import type { BattleReadyRoster, RosterFighter } from "../../domain/contracts/battleReadyRoster";
 import type { BattleReport, FighterAction } from "../../domain/contracts/battleReport";
@@ -44,8 +45,8 @@ const ID_RANGE = 1_000_000_000;
 
 /**
  * Stands in for the battle engine until it produces real reports: rolls a plausible battle report
- * against a mission's guards, or else a rival with a rating near the warband's. On a mission nothing
- * is carried off: the mission pays for success.
+ * against a mission's guards, or else a rival with a rating near the warband's. From a mission won
+ * whoever stands brings home one of the things the guards had by them, if they had any.
  */
 export class SimulatedBattle implements BattleReportSource {
   private readonly theme: Theme;
@@ -63,8 +64,13 @@ export class SimulatedBattle implements BattleReportSource {
     const rivalName = opposition?.name ?? pickFrom(this.random, this.theme.rivals);
     const rivalRating = opposition?.rating ?? Math.max(0, roster.rating + rollBetween(this.random, -this.tuning.rivalRatingSpread, this.tuning.rivalRatingSpread));
     const actions = roster.fighters.flatMap((fighter) => this.actionsOf(roster.warbandId, fighter));
+    const id = `sim-${Math.floor(this.random.next() * ID_RANGE).toString(ID_RADIX)}`;
+    const winnerWarbandId = this.winner(roster, rivalRating);
+    const rounds = rollBetween(this.random, this.tuning.rounds.min, this.tuning.rounds.max);
+    const fighters = roster.fighters.map(({ id: fighterId }) => ({ warbandId: roster.warbandId, fighterId, takenOut: chance(this.random, this.tuning.takenOutChance) ? { by: rivalName } : null }));
+    const standing = fighters.filter(({ takenOut }) => takenOut === null).map(({ fighterId }) => fighterId);
     return {
-      id: `sim-${Math.floor(this.random.next() * ID_RANGE).toString(ID_RADIX)}`,
+      id,
       participants: [
         {
           warbandId: roster.warbandId,
@@ -75,15 +81,11 @@ export class SimulatedBattle implements BattleReportSource {
         { warbandId: RIVAL_ID, warbandName: rivalName, rating: rivalRating, fighterIds: opposition?.fighters.map((f) => f.id) ?? [] },
       ],
       locationTag: null,
-      winnerWarbandId: this.winner(roster, rivalRating),
-      rounds: rollBetween(this.random, this.tuning.rounds.min, this.tuning.rounds.max),
-      fighters: roster.fighters.map((fighter) => ({
-        warbandId: roster.warbandId,
-        fighterId: fighter.id,
-        takenOut: chance(this.random, this.tuning.takenOutChance) ? { by: rivalName } : null,
-      })),
+      winnerWarbandId,
+      rounds,
+      fighters,
       actions,
-      loot: [{ warbandId: roster.warbandId, items: opposition ? [] : this.lootFor(actions) }],
+      loot: [{ warbandId: roster.warbandId, items: encounter ? (winnerWarbandId === roster.warbandId ? this.hoardBroughtBy(standing, encounter) : []) : this.lootFor(actions) }],
       abilitiesUsed: roster.abilities
         .filter(() => chance(this.random, this.tuning.abilityUseChance))
         .map((ability) => ({
@@ -109,6 +111,14 @@ export class SimulatedBattle implements BattleReportSource {
       ...(takedowns > 0 ? [{ warbandId, fighterId: fighter.id, kind: "takedown", count: takedowns }] : []),
       ...(carried > 0 ? [{ warbandId, fighterId: fighter.id, kind: "lootCarried", count: carried }] : []),
     ];
+  }
+
+  private hoardBroughtBy(fighterIds: readonly string[], { hoard }: BattleEncounter): LootTaken[] {
+    const goods = hoard ? goodsOf(hoard, this.theme.loot, this.random) : [];
+    return fighterIds.flatMap((by, index) => {
+      const good = goods[index];
+      return good ? [{ lootId: good.loot.id, amount: good.amount, by }] : [];
+    });
   }
 
   private lootFor(actions: readonly FighterAction[]): LootTaken[] {

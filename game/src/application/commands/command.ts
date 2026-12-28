@@ -15,7 +15,7 @@ export type Command =
   | { readonly type: "tearDown"; readonly improvementId: string }
   /** Has an improvement gone as if it had never been, with nothing gained by it: for whoever makes the game. */
   | { readonly type: "removeImprovement"; readonly improvementId: string }
-  | { readonly type: "goTo"; readonly phase: "camp" | "board" }
+  | { readonly type: "goTo"; readonly phase: "camp" | "board" | "map" }
   | { readonly type: "chooseMission"; readonly missionId: string }
   | { readonly type: "toggleMuster"; readonly fighterId: string }
   /** The team sets out into battle, with the dice as they lie. */

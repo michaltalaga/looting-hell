@@ -24,6 +24,8 @@ export interface SheetDrawing {
   layPaper(sheet: HTMLElement, url: string): void;
   /** A picture printed on a sheet. */
   print(url: string): HTMLElement;
+  /** A map painted on a parchment of its own, to fill the room it is given; `colours`: the few it is brought to as pixel art. */
+  map(url: string, colours: readonly string[]): HTMLElement;
   strip(missions: readonly MissionCardModel[], pictures: MissionPictures): Promise<SheetStrip | null>;
 }
 
@@ -46,6 +48,10 @@ export class SmoothSheets implements SheetDrawing {
 
   print(url: string): HTMLElement {
     return Object.assign(document.createElement("img"), { src: url, alt: "" });
+  }
+
+  map(url: string): HTMLElement {
+    return this.print(url);
   }
 
   strip(missions: readonly MissionCardModel[], pictures: MissionPictures): Promise<SheetStrip | null> {

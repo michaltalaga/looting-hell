@@ -1,4 +1,4 @@
-/** Currency loot goes into the treasury; item loot is sold at its price when the mission ends. */
+/** Currency loot goes into the treasury; item loot is sold at its price when the mission ends, unless the band keeps it. */
 export type LootKind = "currency" | "item";
 
 /** How much of whoever carries it a thing takes: it goes in a pocket, or takes both hands. */
@@ -19,12 +19,15 @@ export interface LootDefinition {
   readonly kind: LootKind;
   /** What one of an item sells for; currency is worth itself. */
   readonly price?: number;
+  /** Whether the band keeps it for good and never sells it, as a relic that opens a way in hell. */
+  readonly kept?: boolean;
   /** None: it never lies about, but is only paid out. */
   readonly carried?: CarriedLoot;
 }
 
-/** What so many of a loot are worth in the funds, before home effects: currency itself, an item its price. */
+/** What so many of a loot are worth in the funds, before home effects: currency itself, an item its price, and nothing what is never sold. */
 export function lootWorth(loot: LootDefinition, amount: number): number {
+  if (loot.kept) return 0;
   return loot.kind === "currency" ? amount : (loot.price ?? 0) * amount;
 }
 
@@ -36,7 +39,7 @@ export interface LootTaken {
   readonly by?: string;
 }
 
-/** An item kept in the warband's stash. */
+/** Something the warband keeps, and so many of it. */
 export interface StashedItem {
   readonly lootId: string;
   readonly amount: number;

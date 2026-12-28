@@ -19,6 +19,8 @@ import type { Pickables } from "./pickables";
 const RING = { person: 1.15, hire: 1, board: 3.6, building: 6.2, grave: 2.1 } as const;
 /** How high over a building's top its plate hangs, in metres. */
 const PLATE_ABOVE = 0.35;
+/** How high over the road the gate's plate hangs, in metres: over its mouth. */
+const GATE_PLATE = 7;
 /** What a grave covers to the pointer: from this far before its middle, so tall, both in metres, and this share of it wide. */
 const GRAVE = { before: 1.1, tall: 1.9, wide: 0.6 } as const;
 /** What the names of the dead begin with among what can be picked, for as long as they are seen on the way to their graves. */
@@ -64,13 +66,14 @@ export class CampButtons {
   /** Has a button for all that is in the camp now, and for nothing else. */
   show(model: CampSceneModel, { plan, places }: CampStage, graves: readonly GravePlace[]): void {
     this.model = model;
-    const present = new Set(["missions", "hire", ...model.buildings.map(({ id }) => `building ${id}`), ...places.map(({ id }) => this.nameOf(id)), ...graves.map(({ id }) => `grave ${id}`)]);
+    const present = new Set(["missions", ...(model.leadsToHell ? ["hell"] : []), "hire", ...model.buildings.map(({ id }) => `building ${id}`), ...places.map(({ id }) => this.nameOf(id)), ...graves.map(({ id }) => `grave ${id}`)]);
     this.showBuildings(model.buildings, plan);
     for (const grave of graves) this.showGrave(grave);
     for (const place of places) this.showPerson(place);
     this.showSigns(plan);
     this.showHire(plan);
     this.showBoard(plan);
+    if (model.leadsToHell) this.showGate(plan);
     this.pickables.keepOnly((name) => present.has(name));
   }
 
@@ -174,5 +177,13 @@ export class CampButtons {
     const button = this.pickables.put("missions", { target: { kind: "missions" }, className: "camp-figure-button board", label: "Mission board", at, ring: RING.board, attrs: { "data-focus": "board" } });
     button.replaceChildren(plate("Missions"));
     this.overlay.lay(button, at, BOARD.high, BOARD.wide / BOARD.high);
+  }
+
+  /** The gate of hell opens the map of what lies behind it. */
+  private showGate(plan: RoadPlan): void {
+    const at = pointAt(plan.gate, plan.heightAt(plan.gate));
+    const button = this.pickables.put("hell", { target: { kind: "hell" }, className: "camp-plate", label: "The gate of Hell", at, ring: RING.board, attrs: { "data-focus": "hell" } });
+    button.replaceChildren(plate("Into Hell"));
+    this.overlay.lay(button, at.add(new Vector3(0, GATE_PLATE, 0)), 0);
   }
 }

@@ -41,6 +41,7 @@ const TOLD: Told = {
   },
   battleFought: null,
   fundsSpent: null,
+  lootKept: null,
   fighterMended: null,
   fighterWounded: null,
   fighterScarred: null,

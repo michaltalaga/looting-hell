@@ -35,7 +35,7 @@ function game({ store = new MemoryCampaignStore(), timed = true }: { readonly st
   opened.start();
   const { controller, session } = opened;
   const fight = async (how: "fight" | "fightOnBoard") => {
-    await controller.handle({ type: "chooseMission", missionId: "toll-gate" });
+    await controller.handle({ type: "chooseMission", missionId: "sunken-farm" });
     for (const { id, condition } of session.state.warband.fighters) if (condition.kind === "ready" && !session.state.musterSelection.includes(id)) await controller.handle({ type: "toggleMuster", fighterId: id });
     await controller.handle({ type: how });
   };
@@ -192,7 +192,8 @@ describe("the statistics on the screen", () => {
     expect(row(first?.fighterId)?.details.join()).toContain("+1 Move");
     expect(row(second?.fighterId)?.fell).toBeNull();
     const enemies = sheet?.parts.find(({ label }) => label === "Whom you fought")?.rows;
-    expect(enemies?.map(({ label }) => label)).toEqual([`Imp ×${falls?.enemies.length}`]);
+    expect(enemies?.map(({ label }) => label)).toEqual(["Imp ×4", "Fiend"]);
+    expect(falls?.enemies).toHaveLength(5);
     const brought = sheet?.parts.find(({ label }) => label === "What it brought")?.rows;
     expect(brought?.map(({ amount }) => amount)).toEqual(["+40 gold", "+80 gold", "+30 gold"]);
   });

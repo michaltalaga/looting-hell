@@ -30,6 +30,7 @@ import { SYSTEM_CLOCK } from "../infrastructure/time/systemClock";
 import { EffectRegistry } from "../rules/effects/effectRegistry";
 import { STANDARD_EFFECT_HANDLERS } from "../rules/effects/handlers";
 import { DataDrivenHomeRules } from "../rules/home/dataDrivenHomeRules";
+import { ChangingHell } from "../rules/missions/changingHell";
 import { DataDrivenMissionBoard } from "../rules/missions/dataDrivenMissionBoard";
 import { homeForWarband } from "../domain/model/home";
 import type { HomeRules } from "../domain/rules/homeRules";
@@ -146,5 +147,5 @@ export function campaignContext(theme: Theme, random: RandomSource): CampaignCon
     if (!rules) throw new Error(`Theme "${theme.id}" has no warband type "${warbandTypeId}"`);
     return rules;
   };
-  return { theme, ruleset, homeRulesFor, missions: new DataDrivenMissionBoard(theme.missions), effects, random };
+  return { theme, ruleset, homeRulesFor, missions: new DataDrivenMissionBoard(theme), hell: new ChangingHell(theme.hell ?? []), effects, random };
 }

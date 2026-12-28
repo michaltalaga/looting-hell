@@ -56,7 +56,7 @@ function opened(kept = new KeptGame(), seed = 3) {
   /** Into a battle of the list again, the last unless told. */
   const fightAgain = (battle = 0) => does(history().battles[battle]?.actions.find(({ intent }) => intent.type === "fightAgain"));
   const muster = async () => {
-    await controller.handle({ type: "chooseMission", missionId: "toll-gate" });
+    await controller.handle({ type: "chooseMission", missionId: "sunken-farm" });
     // Those who went the last time are picked already.
     const { warband, musterSelection } = session.state;
     const team = warband.fighters.filter(({ condition }) => condition.kind === "ready").slice(0, 2);
@@ -129,13 +129,13 @@ describe("going back", () => {
     await controller.handle({ type: "raise", improvementId: "gaping-jaw" });
     expect(labels(history().earlier)).toEqual(["Added 100 gold", "The beginning"]);
     await fight();
-    expect(history().keep.name).toBe("After Rob the toll-gate");
-    expect(labels(history().earlier)).toEqual(["Set out: Rob the toll-gate", "The Gaping Jaw, level 1", "Added 100 gold", "The beginning"]);
+    expect(history().keep.name).toBe("After Plunder the sunken farm");
+    expect(labels(history().earlier)).toEqual(["Set out: Plunder the sunken farm", "The Gaping Jaw, level 1", "Added 100 gold", "The beginning"]);
     await controller.handle({ type: "enterCamp" });
     expect(history().keep.name).toBe("After 1 battle");
     await act(history().earlier.at(-1));
     await controller.handle({ type: "keepMoment", name: "Again" });
-    expect(labels(history().earlier).slice(0, 3)).toEqual(["Went back to: The beginning", "Home, everyone paid", expect.stringMatching(/^(Won|Lost|Drew): Rob the toll-gate$/)]);
+    expect(labels(history().earlier).slice(0, 3)).toEqual(["Went back to: The beginning", "Home, everyone paid", expect.stringMatching(/^(Won|Lost|Drew): Plunder the sunken farm$/)]);
     expect(history().earlier.every(({ at }) => at === NOW)).toBe(true);
   });
 });

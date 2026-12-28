@@ -208,6 +208,21 @@ test("whatever the mouse is on in the camp lights up, a fighter, the board of mi
   expect(Math.max(...await lightened())).toBeLessThan(LIT_UP);
 });
 
+test("the gate of Hell lights up under the mouse, by its face alone, and a click on it spreads out the map of hell over the camp", async ({ page }) => {
+  await openCamp(page);
+  await expectToLightUp(page, "hell");
+  const face = await atRest(covering(page, "hell"));
+  await page.mouse.click(face.x + face.width / 2, face.y + face.height / 2);
+  const map = page.getByTestId("map-screen");
+  await expect(map).toBeVisible();
+  // The camp is still there behind it, without its own buttons.
+  await expect(scene(page).locator("canvas")).toBeVisible();
+  await expect(scene(page).locator("[data-plot]").first()).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(map).toHaveCount(0);
+  await expect(plate(page, "gaping-jaw")).toBeVisible();
+});
+
 test("a click on a villager has them talk, and on again", async ({ page }) => {
   await nobodyWalksOff(page);
   await openCamp(page);
@@ -350,7 +365,7 @@ test("a band comes home from a battle out of the gate of Hell, also when the pag
   // With the tests' seed the first quick battle kills the leader.
   const id = (await band(page).first().getAttribute("data-fighter")) ?? "";
   const downTheScreen = async (somebody: Locator) => (await somebody.boundingBox())?.y ?? Number.NaN;
-  await chooseMission(page, "Rob the toll-gate");
+  await chooseMission(page, "Plunder the sunken farm");
   await page.getByRole("button", { name: "Quick battle" }).click();
   const saved = page.waitForResponse(isSave);
   await (await learnAll(page, DRAWN)).getByRole("button", { name: "Back to camp" }).click();
@@ -476,7 +491,7 @@ test("the player walks up to the board where the band gathers, reads the mission
     await expect(board).toHaveAttribute("data-reading", "there", WALKED);
     await expect.poll(async () => (await sheetSeen()).at(-1)?.reading).toBe("there");
   });
-  await expect(board.locator("[data-mission]")).toHaveCount(5);
+  await expect(board.locator("[data-mission]")).toHaveCount(3);
   // Only the camp behind the sheets is drawn over and over on the way: each sheet, words and all, is drawn once and then moved.
   const [, ...sheets] = drawings;
   expect(sheets.filter((pieces) => pieces > DRAWN_ONCE)).toEqual([]);

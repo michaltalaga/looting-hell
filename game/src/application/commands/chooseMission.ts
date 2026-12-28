@@ -1,13 +1,13 @@
 import type { CampaignState } from "../../domain/model/campaign";
 import type { CampaignContext } from "../campaignContext";
 import type { Command, CommandHandler } from "./command";
-import { accepted, refused, requirePhase } from "./command";
+import { missionsOffered, raidsOffered } from "../queries";
+import { accepted, refused } from "./command";
 
-/** Takes a mission off the board, or straight from home, and goes to the muster to choose who goes on it, if anybody can. */
+/** Takes a mission off the board or a raid off the map of hell, from there or straight from home, and goes to the muster to choose who goes on it, if anybody can. */
 export const chooseMission: CommandHandler<Extract<Command, { type: "chooseMission" }>> = (state, command, context) => {
-  const wrongPhase = state.phase === "camp" ? null : requirePhase(state, "board");
-  if (wrongPhase) return refused(wrongPhase);
-  const offered = context.missions.missionsFor(state.warband.typeId).some((mission) => mission.id === command.missionId);
+  if (state.phase === "aftermath" || state.phase === "muster") return refused({ code: "wrongPhase", expected: "board", actual: state.phase });
+  const offered = [...missionsOffered(context, state), ...raidsOffered(context, state)].some((mission) => mission.id === command.missionId);
   if (!offered) return refused({ code: "unknownMission", missionId: command.missionId });
   if (!state.warband.fighters.some((fighter) => context.ruleset.muster.isEligible(fighter))) return refused({ code: "nobodyFit" });
   return accepted(

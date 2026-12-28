@@ -1,4 +1,4 @@
-import { missionsOffered, upkeepBill, wagesDue } from "../../src/application/queries.ts";
+import { missionsOffered, raidsOffered, upkeepBill, wagesDue } from "../../src/application/queries.ts";
 import { billTotal } from "../../src/domain/rules/ruleset.ts";
 import { expects } from "./practice.ts";
 import type { Seat } from "./seat.ts";
@@ -39,7 +39,7 @@ export function bestPlan({ context, state, practice, style }: Seat): Plan | null
     }));
   if (fit.length === 0) return null;
   const keep = billTotal(upkeepBill(context, state, []));
-  const plans = missionsOffered(context, state).map(({ id: missionId }) => {
+  const plans = [...missionsOffered(context, state), ...raidsOffered(context, state)].map(({ id: missionId }) => {
     let best: { readonly fighterIds: readonly string[]; readonly winning: number; readonly worth: number } = { fighterIds: [], winning: 0, worth: -Infinity };
     let team = { fighterIds: [] as readonly string[], strength: 0, pay: 0, loss: 0 };
     // One after another, always whoever does the most for the team; then the best of all the teams on the way is taken, as a few too many may be better than too few.

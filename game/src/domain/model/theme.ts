@@ -3,6 +3,7 @@ import type { BattlefieldContent } from "./battlefield";
 import type { ClientDefinition } from "./client";
 import type { EquipmentDefinition } from "./equipment";
 import type { FoeType } from "./foe";
+import type { HellLevel } from "./hell";
 import type { HomeDefinition } from "./home";
 import type { PartDefinition } from "./look";
 import type { LootDefinition } from "./loot";
@@ -16,7 +17,7 @@ export interface ThemeSkin {
   readonly homeTagline: string;
   readonly improvementNoun: string;
   readonly currencyName: string;
-  readonly phaseNames: Readonly<Record<"camp" | "board", string>>;
+  readonly phaseNames: Readonly<Record<"camp" | "board" | "map", string>>;
   readonly musterHeading: string;
   /** What the button says that takes the fighters picked into the mission's battle. */
   readonly setOutLabel: string;
@@ -38,9 +39,11 @@ export interface Theme {
   readonly wageRise: Wage;
   /** Every building of the theme: shared ones, and those only some warband types may build. */
   readonly home: HomeDefinition;
-  /** The jobs on offer between fights. */
+  /** The special missions on offer between fights. */
   readonly missions: readonly MissionDefinition[];
-  /** Whoever may have one of them done. */
+  /** The levels of hell where a band goes looting of its own accord, from the gate down; none: there is no such place. */
+  readonly hell?: readonly HellLevel[];
+  /** Whoever may have a mission done. */
   readonly clients?: readonly ClientDefinition[];
   /** Who guards them. */
   readonly foes: readonly FoeType[];

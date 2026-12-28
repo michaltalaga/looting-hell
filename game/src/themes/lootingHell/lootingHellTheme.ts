@@ -1,5 +1,6 @@
 import type { AbilityDefinition } from "../../domain/model/abilities";
 import type { EquipmentDefinition } from "../../domain/model/equipment";
+import type { HellLevel } from "../../domain/model/hell";
 import type { LootDefinition } from "../../domain/model/loot";
 import type { MissionDefinition } from "../../domain/model/mission";
 import type { Theme } from "../../domain/model/theme";
@@ -13,6 +14,7 @@ import { VILLAGERS } from "./villagers";
 import abilities from "./content/abilities.json";
 import equipment from "./content/equipment.json";
 import foes from "./content/foes.json";
+import hell from "./content/hell.json";
 import loot from "./content/loot.json";
 import missions from "./content/missions.json";
 
@@ -29,12 +31,13 @@ export const LOOTING_HELL: Theme = {
     homeTagline: "Buildings stay between raids. Upkeep and wages are paid once for each mission, never by the day.",
     improvementNoun: "building",
     currencyName: "gold",
-    phaseNames: { camp: "Camp", board: "Missions" },
+    phaseNames: { camp: "Camp", board: "Missions", map: "Into Hell" },
     musterHeading: "Who goes down?",
     setOutLabel: "Through the gate",
   },
   home: HELLMOUTH_CAMP,
   missions: missions as readonly MissionDefinition[],
+  hell: hell as readonly HellLevel[],
   clients: [...VILLAGERS.values()],
   foes,
   // The first is the warband a new campaign starts with.

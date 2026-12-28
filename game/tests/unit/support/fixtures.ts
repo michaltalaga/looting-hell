@@ -153,7 +153,7 @@ export function report(state: CampaignState, options: ReportOptions = {}): Battl
 
 /** The first mission a campaign's warband is offered. */
 export function firstMission(ctx: CampaignContext, state: CampaignState): MissionDefinition {
-  const [mission] = ctx.missions.missionsFor(state.warband.typeId);
+  const [mission] = ctx.missions.missionsFor(state.warband);
   if (!mission) throw new Error("No mission on offer");
   return mission;
 }

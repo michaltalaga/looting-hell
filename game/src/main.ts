@@ -18,9 +18,11 @@ import { SYSTEM_CLOCK } from "./infrastructure/time/systemClock";
 import { LibraryCampaignStore } from "./infrastructure/storage/libraryCampaignStore";
 import { fetchFromSite, openPage, pageNavigator, pageRandom } from "./page";
 import { ParchmentBoard } from "./presentation/dom/board/parchmentBoard";
+import { PaintedMap } from "./presentation/dom/map/paintedMap";
 import { TELLING_PACES } from "./presentation/afterBattle/tellingPaces";
 import { DomStrategicView } from "./presentation/dom/domStrategicView";
 import { servedAt, siteFiles } from "./siteFiles";
+import { FUNNEL } from "./themes/lootingHell/hellMap/funnel";
 import { MISSION_PICTURES } from "./themes/lootingHell/missionPictures";
 import { campStyles } from "./composition/campStyles";
 import { campPictureStore } from "./composition/pictureStores";
@@ -98,11 +100,13 @@ async function openCamp(app: HTMLElement): Promise<void> {
     onPlayedElsewhere: () => window.location.reload(),
   });
   window.addEventListener("pagehide", () => store.leave());
+  const drawing = missionSheets(options.look);
+  const missions = new ParchmentBoard(MISSION_PICTURES, drawing);
   const game = composeGame({
     view: new DomStrategicView(
       app,
       { styles, standIn: plainCampScene, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), dice: showDice(window.navigator), seen: new KeptSeenBand(tabSettings(window), gameId), promptsVillagers: ownComputer, ...editing },
-      new ParchmentBoard(MISSION_PICTURES, missionSheets(options.look)),
+      { missions, map: new PaintedMap(FUNNEL, drawing, missions) },
       CAMPAIGN_KITS,
       { options: [new OptionsTray(options, links).element], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },
     ),

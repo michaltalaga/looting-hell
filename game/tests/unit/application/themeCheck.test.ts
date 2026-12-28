@@ -24,6 +24,7 @@ describe("theme check", () => {
     const [rioter] = MAD_MEGS_MOB.recruits.filter((r) => r.id === "rioter");
     const broken: Theme = {
       ...LOOTING_HELL,
+      hell: [],
       warbandTypes: [
         {
           ...MAD_MEGS_MOB,
@@ -89,6 +90,7 @@ describe("theme check", () => {
     const shared = { cost: 1, upkeep: 0, summary: "", effects: [] };
     const broken: Theme = {
       ...LOOTING_HELL,
+      hell: [],
       warbandTypes: [{
         ...MAD_MEGS_MOB,
         startingBuildings: [{ id: "tower", level: 1 }, { id: "shrine", level: 3 }, { id: "nowhere", level: 1 }],
@@ -150,6 +152,23 @@ describe("theme check", () => {
       'mission nobody: nobody of the kind "pope", who is to be killed, is among the guards',
       "mission unasked: nobody has it done, so nobody would pay for it",
       'mission stranger: unknown client "stranger"',
+    ]);
+  });
+
+  it("finds a hell that can't be gone into: raids nobody could tell apart, places with nothing to do, and what no band can open", () => {
+    const [outskirts, dis] = LOOTING_HELL.hell!;
+    const [ferry, pawnshops] = outskirts!.districts;
+    const [raid] = ferry!.raids;
+    const loot = { count: { min: 1, max: 1 }, goods: [{ loot: "toe-of-st-servatius", weight: 1 }] };
+    const hell: Theme["hell"] = [
+      { ...outskirts!, districts: [{ ...ferry!, raids: [raid!, raid!, { ...raid!, id: "poor", hoard: loot }] }, { ...pawnshops!, raids: [] }] },
+      { ...dis!, barrier: { ...dis!.barrier!, lootId: "painting" }, districts: [] },
+    ];
+    expect(check({ ...LOOTING_HELL, hell })).toEqual([
+      'mission poor: "toe-of-st-servatius" in it is no loot that can be carried out',
+      `mission ${raid!.id}: there is another one of that id`,
+      `district ${pawnshops!.id}: nothing goes on there`,
+      `level ${dis!.id}: is opened by "painting", which is no loot that a band keeps`,
     ]);
   });
 

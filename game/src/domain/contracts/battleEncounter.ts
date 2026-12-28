@@ -1,4 +1,5 @@
 import type { PrizeKind } from "../battle/prize";
+import type { Household } from "../model/battlefield";
 import type { BattleOpposition } from "./battleReadyRoster";
 
 /** What a battle is about: a thing to be carried out of it, or one of those who stand there to be killed. */
@@ -14,4 +15,6 @@ export interface BattleEncounter {
   readonly size?: string;
   /** What the warband goes there for, which wins the battle; none: only beating the guards does. */
   readonly objective?: BattleObjective;
+  /** What those who stand there have by them to be carried off; none: nothing. */
+  readonly hoard?: Household;
 }

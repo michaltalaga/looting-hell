@@ -58,6 +58,18 @@ describe("the missions' sheets as pixel art", () => {
     expect(sizeNow(print)).toEqual([50, 30]);
   });
 
+  it("paints a map in the colours it is given alone, those nearest to its own", async () => {
+    const { context, painted } = recordingContext([120, 40, 20, 255]);
+    const [blood, smoke] = ["#6e2319", "#5a5f64"] as const;
+    room = { wide: 30, high: 15 };
+    new PixelSheets(recordingTools(context).paint, PIXEL).map("hell.webp", [smoke, blood]);
+    await settled();
+    for (const tell of resized) tell();
+    const points = painted.at(-1)?.data ?? [];
+    expect(points).toHaveLength(10 * 5 * 4);
+    for (let at = 0; at < points.length; at += 4) expect([...points.slice(at, at + 3)]).toEqual([0x6e, 0x23, 0x19]);
+  });
+
   it("is as high as its picture where the sheet leaves that open, with no bare parchment over and under it", async () => {
     const { paint } = recordingTools(recordingContext().context);
     const picture = Object.assign(new Image(), { width: 760, height: 380 });

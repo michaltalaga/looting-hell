@@ -5,7 +5,7 @@ import type { MissionDefinition } from "../../domain/model/mission";
 import type { DraftFighter, MusterDraft } from "../../domain/rules/effects";
 import type { CampaignContext } from "../campaignContext";
 import { wagesOf } from "../campaignContext";
-import { chosenMission, previewMuster, prizeWorth, upkeepBill } from "../queries";
+import { chosenMission, hoardWorth, previewMuster, prizeWorth, upkeepBill } from "../queries";
 import type { Intent } from "./intent";
 import { leaveFor } from "./commandAction";
 import { statsOf } from "./fighterFacts";
@@ -45,11 +45,12 @@ function fightAction(label: string, intent: Intent, state: CampaignState, contex
   return { label, intent, ...(leave.enabled && busy ? { enabled: false, reason: "The battle is under way." } : leave) };
 }
 
-/** What the mission will cost in upkeep and wages with those chosen, against what it pays on success, and what that leaves. */
+/** What the mission will cost in upkeep and wages with those chosen, against what it pays on success, or what there is to be carried out, and what that leaves. */
 function costsOf(mission: MissionDefinition | null, state: CampaignState, context: CampaignContext): MissionCostModel {
   const bill = upkeepBill(context, state, state.musterSelection);
   const due = billTotal(bill);
-  const prize = mission && prizeWorth(context, state, mission);
+  const hoard = mission?.hoard;
+  const prize = mission && (hoard ? { least: hoardWorth(context, state, hoard), most: hoardWorth(context, state, hoard) } : prizeWorth(context, state, mission));
   return {
     lines: [
       { label: `Wages · ${state.musterSelection.length} going`, amount: money(bill.wages, context) },
@@ -57,8 +58,8 @@ function costsOf(mission: MissionDefinition | null, state: CampaignState, contex
     ],
     totalLabel: "Due after, win or lose",
     total: money(due, context),
-    keptLabel: "Left if you win",
-    kept: prize ? `${amountOrRange(prize.least - due, prize.most - due)} ${context.theme.skin.currencyName}` : NOTHING,
+    keptLabel: hoard ? "Left if all comes home" : "Left if you win",
+    kept: prize ? `${hoard ? "about " : ""}${amountOrRange(prize.least - due, prize.most - due)} ${context.theme.skin.currencyName}` : NOTHING,
     keptTone: !prize || (prize.least < due && prize.most >= due) ? "plain" : prize.least >= due ? "green" : "ember",
   };
 }

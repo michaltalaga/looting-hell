@@ -8,7 +8,7 @@ import { detailsSheet } from "../afterBattle/detailsSheet";
 import { USUAL_PACE } from "../afterBattle/tellingPaces";
 import type { PaceChoice } from "../afterBattle/tellingPaces";
 import { CampScreen } from "../camp/campScreen";
-import type { CampScreenParts } from "../camp/campScreen";
+import type { CampScreenParts, WaysOnViews } from "../camp/campScreen";
 import type { CampStyles } from "../camp/campStyles";
 import { MusterScreen } from "../muster/musterScreen";
 import type { MissionBoardView } from "./board/missionBoardView";
@@ -26,6 +26,9 @@ import "./uiKit.css";
 
 /** No UI kits: every screen keeps the game's own look. */
 const NO_KITS: UiKits = { kitFor: () => Promise.resolve(new Map()) };
+
+/** The screens on which the player is in the camp. */
+const IN_CAMP: ReadonlySet<ScreenModel["kind"]> = new Set(["camp", "board", "map"]);
 
 /** What a game may add to its screens. */
 export interface StrategicViewExtras {
@@ -57,15 +60,15 @@ export class DomStrategicView implements StrategicView {
   private afterBattle: { readonly battleId: string; readonly screen: AfterBattleScreen } | null = null;
   private readonly sheetsOver = new SheetsOver();
 
-  constructor(root: HTMLElement, camp: CampScreenParts, quests: MissionBoardView, kits: UiKits = NO_KITS, { options = [], announce = () => undefined, pace = ALWAYS_USUAL }: StrategicViewExtras = {}) {
+  constructor(root: HTMLElement, camp: CampScreenParts, waysOn: WaysOnViews, kits: UiKits = NO_KITS, { options = [], announce = () => undefined, pace = ALWAYS_USUAL }: StrategicViewExtras = {}) {
     this.root = root;
     this.hud = new Hud(options);
     this.announce = announce;
     this.pace = pace;
-    this.quests = quests;
-    this.muster = new MusterScreen(quests, camp.styles);
+    this.quests = waysOn.missions;
+    this.muster = new MusterScreen(waysOn.missions, camp.styles);
     this.dresser = new UiKitDresser(root, kits);
-    this.camp = new CampScreen(camp, quests);
+    this.camp = new CampScreen(camp, waysOn);
     this.styles = camp.styles;
     this.styles.listen(() => this.redress());
   }
@@ -105,7 +108,7 @@ export class DomStrategicView implements StrategicView {
     this.sheetsOver.cover([hud, screen], sheets);
     return el(
       "div",
-      { className: `app in-kit${model.busy ? " busy" : ""}${model.screen.kind === "camp" || model.screen.kind === "board" ? " app-camp" : ""}`, attrs: { "aria-busy": String(model.busy) } },
+      { className: `app in-kit${model.busy ? " busy" : ""}${IN_CAMP.has(model.screen.kind) ? " app-camp" : ""}`, attrs: { "aria-busy": String(model.busy) } },
       hud,
       model.notice ? this.notice(model.notice) : null,
       screen,
@@ -135,6 +138,8 @@ export class DomStrategicView implements StrategicView {
         return this.camp.render(screen, this.emit);
       case "board":
         return this.camp.renderBoard(screen, this.emit);
+      case "map":
+        return this.camp.renderMap(screen, this.emit);
       case "muster":
         return this.muster.render(screen, this.emit, inBattle);
       case "aftermath":

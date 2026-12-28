@@ -4,7 +4,7 @@ import { expect, test } from "./fixtures.ts";
 import { expectOverLayout } from "./adminTools.ts";
 import type { Box } from "./atRest.ts";
 import { atRest } from "./atRest.ts";
-import { chooseMission, hire, learnAll, lineUp, setOut, takeMission } from "./campPage.ts";
+import { chooseMission, chooseRaid, hire, learnAll, lineUp, setOut, takeMission } from "./campPage.ts";
 import { NOBODY_LOOKS } from "./dice.ts";
 import { expectToFit } from "./fit.ts";
 import { WHOLE } from "./inSight.ts";
@@ -49,12 +49,16 @@ interface Mine {
 
 test.describe.configure({ timeout: TEST_IN_3D_MS });
 
-async function openBoard(page: Page, { mission = "Rob the toll-gate", seed, pausing = false }: { readonly mission?: string; readonly seed?: number; readonly pausing?: boolean } = {}): Promise<Locator> {
+/** What goes on at the ferry's landing in hell before a band's first mission. */
+const FIRST_RAID = "Rob the toll-gate";
+
+/** Opens the battle of a mission off the board, or else that of the easiest raid. */
+async function openBoard(page: Page, { mission, seed, pausing = false }: { readonly mission?: string; readonly seed?: number; readonly pausing?: boolean } = {}): Promise<Locator> {
   await startGame(page, undefined, seed);
-  await chooseMission(page, mission);
+  await (mission ? chooseMission(page, mission) : chooseRaid(page));
   if (pausing) await pauseAtEveryStop(page);
   await setOut(page).click();
-  await expect(page.getByTestId("battle-opening")).toContainText(mission, DRAWN);
+  await expect(page.getByTestId("battle-opening")).toContainText(mission ?? FIRST_RAID, DRAWN);
   return skipOpening(page);
 }
 
@@ -96,7 +100,7 @@ async function passTurn(page: Page): Promise<string> {
 test("the muster leads into the mission: the band walks up freely until it is noticed, takes turns with the enemy at the pace chosen, and retreats to the aftermath", async ({ page }) => {
   const battle = await openBoard(page);
   await expect(battle).toHaveAttribute("data-phase", "walking");
-  await expect(battle).toContainText("Rob the toll-gate");
+  await expect(battle).toContainText(FIRST_RAID);
   await expect(page.getByTestId("round")).toHaveText("Unnoticed");
   // Only whoever makes the game may end a battle as they like.
   await expect(page.getByTestId("end-battle")).toHaveCount(0);
@@ -148,7 +152,7 @@ test("the muster leads into the mission: the band walks up freely until it is no
   await expect(page.getByTestId("battle-ending").getByText("Defeat", { exact: true })).toBeVisible(DRAWN);
   await page.getByTestId("banner").getByRole("button", { name: "Count the losses" }).click(DRAWN);
   const afterBattle = await learnAll(page, DRAWN);
-  await expect(afterBattle).toContainText("Rob the toll-gate");
+  await expect(afterBattle).toContainText(FIRST_RAID);
   await expect(afterBattle.locator("[data-fighter]")).toHaveCount(band);
   await afterBattle.getByRole("button", { name: "Details" }).click();
   await expect(page.getByTestId("battle-details")).toContainText("Upkeep for this mission");
@@ -292,11 +296,11 @@ test.describe("in a small window, which is drawn faster", () => {
   });
 
   test("a mission is won by carrying out what the band came for, past guards who are still standing", async ({ page }) => {
-    const battle = await openBoard(page, { seed: NOBODY_LOOKS, pausing: true });
-    await expect(page.getByTestId("goal")).toContainText("strongbox");
+    const battle = await openBoard(page, { mission: "Waylay the relic procession", seed: NOBODY_LOOKS, pausing: true });
+    await expect(page.getByTestId("goal")).toContainText("reliquary");
     await moveVeryFast(page);
     const sign = page.getByTestId("goal-sign");
-    await expect(sign).toHaveText(/strongbox/i);
+    await expect(sign).toHaveText(/reliquary/i);
     await followSign(page, () => expect(sign).toHaveText(/way out/i, AT_ONCE));
     await expect(battle).toHaveAttribute("data-phase", "walking");
     await followSign(page, () => expect(battle).toHaveAttribute("data-phase", "over", AT_ONCE));
@@ -348,7 +352,7 @@ test.describe("in a small window, which is drawn faster", () => {
       await afterBattle.getByRole("button", { name: "Details" }).click();
       await page.getByRole("button", { name: "Statistics of this battle" }).click();
       const statistics = page.getByTestId("statistics");
-      await expect(statistics.getByRole("region", { name: "Rob the toll-gate" })).toContainText("Lost to");
+      await expect(statistics.getByRole("region", { name: FIRST_RAID })).toContainText("Lost to");
       await expect(statistics.locator(".tally", { hasText: "Played" })).toContainText(/[1-9]\d* (s|min)/);
       await expect(statistics.locator(".deeds > li").first()).toContainText("attacks hit");
     });

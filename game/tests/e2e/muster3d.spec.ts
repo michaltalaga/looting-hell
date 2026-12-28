@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { KIT_LAYOUT, chooseMission, lineUp, musterView, setOut, takeMission } from "./campPage.ts";
+import { KIT_LAYOUT, chooseRaid, lineUp, musterView, setOut, takeMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { startGame } from "./newGame.ts";
@@ -31,7 +31,7 @@ const whereTheyStand = async (page: Page) => {
 
 test("the band stands before the gate, and whoever is clicked steps forward, and back", async ({ page }) => {
   await startGame(page);
-  await takeMission(page, "Rob the toll-gate");
+  await takeMission(page, "Plunder the sunken farm");
   await expect(musterView(page)).toHaveAttribute("data-view", "gate");
   await expect(lineUp(page)).toHaveCount(6);
   await expect(setOut(page)).toBeDisabled();
@@ -73,7 +73,7 @@ test("the band stands before the gate, and whoever is clicked steps forward, and
 
 test("those picked walk off into Hell with nothing over the picture, until a key is pressed, then their battle opens", async ({ page }) => {
   await startGame(page);
-  await chooseMission(page, "Rob the toll-gate");
+  await chooseRaid(page);
   await expect(musterView(page)).toHaveAttribute("data-state", "ready", DRAWN);
   const seen = page.locator(".muster-stage");
   await setOut(page).click();

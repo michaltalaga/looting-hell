@@ -11,7 +11,7 @@ import { quickWorld, worldFoughtBy } from "./quickWorld.ts";
 
 const [band] = context().theme.warbandTypes;
 if (!band) throw new Error("There is no warband");
-const missions = context().missions.missionsFor(band.id).map(({ id }) => id);
+const missions = context().missions.everyMissionFor(band.id).map(({ id }) => id);
 
 /** A player who takes all fighters for alike and every mission for one that three win every other time. */
 const PRACTICE: Practice = { strength: {}, guards: Object.fromEntries(missions.map((id) => [id, 3])), steepness: 4, falls: { even: -1, steepness: 1 }, takes: Object.fromEntries(missions.map((id) => [id, { won: 250, lost: 0 }])), fallCost: 0.3 };

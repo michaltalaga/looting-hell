@@ -13,7 +13,8 @@
     "id": "toe-of-st-servatius",
     "name": "Toe of St. Servatius",
     "kind": "item",
-    "price": 250
+    "price": 250,
+    "kept": true
   },
   {
     "id": "gilded-lead-cloak",

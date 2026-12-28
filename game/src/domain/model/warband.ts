@@ -60,6 +60,7 @@ export interface Warband {
   readonly fighters: readonly Fighter[];
   /** Those of the band who died, in that order, as they were then; a band saved before its dead were remembered has none. */
   readonly dead?: readonly DeadFighter[];
+  /** What it keeps for good, such as relics. */
   readonly stash: readonly StashedItem[];
   readonly battlesPlayed: number;
   /** Next number used to make a unique fighter id. */
@@ -99,6 +100,18 @@ export function fought(warband: Warband, missionId: string | null, fallen: reado
 /** The band with a new fighter in it; the next one gets the next number. */
 export function joinedBy(warband: Warband, fighter: Fighter): Warband {
   return { ...warband, fighters: [...warband.fighters, fighter], nextSerial: warband.nextSerial + 1 };
+}
+
+/** Whether the band keeps one of these. */
+export function keeps({ stash }: Pick<Warband, "stash">, lootId: string): boolean {
+  return stash.some((item) => item.lootId === lootId && item.amount > 0);
+}
+
+/** The band with so many more of something that it keeps. */
+export function stashed(warband: Warband, { lootId, amount }: StashedItem): Warband {
+  const had = warband.stash.find((item) => item.lootId === lootId);
+  if (!had) return { ...warband, stash: [...warband.stash, { lootId, amount }] };
+  return { ...warband, stash: warband.stash.map((item) => (item === had ? { lootId, amount: had.amount + amount } : item)) };
 }
 
 /** The type of fighter that leads a warband of this type; none for a band without leaders. */

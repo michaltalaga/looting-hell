@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { band, building, chooseMission, coffer, hires, learnAll, missions, readMission, recruit } from "./campPage.ts";
+import { band, building, chooseMission, coffer, hellMap, hires, learnAll, missions, readMission, recruit } from "./campPage.ts";
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
@@ -112,9 +112,23 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
     }
   });
 
+  test(`the map of hell of ${warband}, whatever is looked at on it, fits a laptop's window`, async ({ page }) => {
+    await startGame(page, warband);
+    const map = await hellMap(page);
+    for (const look of ["3d", "pixel-3"]) {
+      await chooseLook(page, look);
+      const sights = map.locator("[data-level], [data-district]");
+      for (let index = 0; index < (await sights.count()); index += 1) {
+        await sights.nth(index).click();
+        await expect(map.locator(".hell-map-told .quest-sheet")).toBeInViewport(WHOLE);
+        await expectToFit(page, `the map of hell, ${await sights.nth(index).textContent()} looked at, in ${look}`);
+      }
+    }
+  });
+
   test(`${warband} picked for a mission, and what became of it, fit a laptop's window`, async ({ page }) => {
     await startGame(page, warband);
-    await chooseMission(page, "Break into the counting house");
+    await chooseMission(page, "Plunder the sunken farm");
     await expectToFit(page, "the team");
     await page.getByRole("button", { name: "Quick battle" }).click();
     await expect(page.getByTestId("after-battle").locator('[data-state="ready"]')).toBeAttached();
@@ -137,7 +151,7 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
     await expectToFit(page, "the campaign's statistics");
     await statistics.getByText("Gold in and out").click();
     await expectToFit(page, "the gold in and out");
-    await statistics.getByRole("button", { name: "Break into the counting house" }).click();
+    await statistics.getByRole("button", { name: "Plunder the sunken farm" }).click();
     await expect(statistics.getByTestId("champion")).toBeVisible();
     await expectToFit(page, "a battle's statistics beside the list of battles");
   });

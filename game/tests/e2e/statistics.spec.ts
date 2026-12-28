@@ -8,7 +8,7 @@ import { openOptions } from "./optionsTray.ts";
 
 test.use({ draws3d: false });
 
-const MISSION = "Break into the counting house";
+const MISSION = "Plunder the sunken farm";
 
 const statistics = (page: Page) => page.getByTestId("statistics");
 const tally = (page: Page, label: string) => statistics(page).locator(".tally").filter({ hasText: label }).locator(".tally-value");

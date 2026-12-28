@@ -11,6 +11,7 @@ import type { RandomSource } from "../../../domain/ports/randomSource";
 import { pickFrom } from "../../../domain/ports/randomSource";
 import { endsOf, floorUnder, isOnFloor, levelOf } from "../../../domain/battle/storeys";
 import { cellsAt } from "../freeWalk/sharedSpots";
+import { cellsRound, inAnyOrder } from "./layingOut";
 import { closesNoWay, reachableFrom } from "./openWays";
 
 /** The most who keep watch together. */
@@ -82,13 +83,10 @@ export const GUARDED_GROUND: OpeningPlan = {
     const [wayIn] = entrance;
     if (!wayIn) return null;
     const homes = watches.flatMap(({ round: [home] }) => home ?? []).toSorted((one, other) => space.distance(other, wayIn) - space.distance(one, wayIn));
-    const indoors = homes.map((home) => ({ home, floor: board.floors.find((floor) => isOnFloor(floor, home)) })).find(({ floor }) => floor);
-    const home = indoors?.home ?? homes[0];
+    const home = homes.find((one) => board.floors.some((floor) => isOnFloor(floor, one))) ?? homes[0];
     if (!home) return null;
     const taken = [...entrance, ...watches.flatMap(({ posts, round }) => [...posts.map(({ at }) => at), ...round])];
-    const near = cellsAt(space, home, ROUND_THE_PRIZE, (cell) => taken.some((other) => space.sameCell(other, cell)) || (indoors?.floor !== undefined && !isOnFloor(indoors.floor, cell)));
-    const inAnyOrder = near.map((cell) => ({ cell, turn: random.next() })).toSorted((one, other) => one.turn - other.turn);
-    return inAnyOrder.find(({ cell }) => closesNoWay(cell, wayIn, space))?.cell ?? null;
+    return inAnyOrder(cellsRound(home, ROUND_THE_PRIZE, board, space, taken), random).find((cell) => closesNoWay(cell, wayIn, space)) ?? null;
   },
 };
 

@@ -53,7 +53,7 @@ describe("the balance page", () => {
     expect(study.mock.calls.map(([{ warbandId, changes, campaigns, missions }]) => ({ warbandId, changes, campaigns, missions }))).toEqual([{ warbandId: COMPANY.id, changes: [], campaigns: 3, missions: 6 }]);
     expect(found("Bands that go broke")).toMatch(/\d%/);
     const { context, dice } = quickWorld([]);
-    for (const { name } of context(dice(1)).missions.missionsFor(COMPANY.id)) expect(found("Missions")).toContain(name);
+    for (const { name } of context(dice(1)).missions.everyMissionFor(COMPANY.id)) expect(found("Missions")).toContain(name);
     expect(found("Where the gold goes")).toContain("Wages");
     const words = [...root.querySelectorAll(".worth")].map(({ textContent }) => textContent);
     expect(words.length).toBeGreaterThan(0);
