@@ -14,7 +14,7 @@
   "cover": "heavy",
   "blocksMovement": true,
   "footing": {
-    "width": 3.16,
+    "width": 2.86,
     "depth": 2.4,
     "right": 0,
     "front": 0

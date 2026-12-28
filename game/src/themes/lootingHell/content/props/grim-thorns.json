@@ -1,0 +1,15 @@
+{
+  "id": "grim-thorns",
+  "name": "Thorn thicket, grim",
+  "kind": "tree",
+  "source": "shape",
+  "shape": "grim_thorns",
+  "size": {
+    "width": 1.7,
+    "depth": 1.65,
+    "height": 1.2
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

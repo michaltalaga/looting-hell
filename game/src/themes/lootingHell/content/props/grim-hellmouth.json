@@ -1,0 +1,16 @@
+{
+  "id": "grim-hellmouth",
+  "name": "Hellmouth, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_hellmouth",
+  "size": {
+    "width": 4.6,
+    "depth": 4.3,
+    "height": 4.55
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff7a20",
+  "hasFront": true
+}

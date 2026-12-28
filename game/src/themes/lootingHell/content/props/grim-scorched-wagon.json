@@ -1,0 +1,16 @@
+{
+  "id": "grim-scorched-wagon",
+  "name": "Scorched wagon, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_scorched_wagon",
+  "size": {
+    "width": 4.05,
+    "depth": 2.45,
+    "height": 2.1
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

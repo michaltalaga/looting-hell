@@ -1,0 +1,30 @@
+{
+  "id": "grim-open-tomb",
+  "name": "Burning tomb, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_open_tomb",
+  "size": {
+    "width": 2.45,
+    "depth": 1.95,
+    "height": 1.15
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "hasFront": true,
+  "fires": [
+    {
+      "right": -0.57,
+      "front": 0.32,
+      "height": 0.72,
+      "width": 0.6
+    },
+    {
+      "right": 0.38,
+      "front": 0.32,
+      "height": 0.72,
+      "width": 0.75
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "grim-lava-channel",
+  "name": "Lava gutter, grim",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "grim_lava_channel",
+  "size": {
+    "width": 4.0,
+    "depth": 2.1,
+    "height": 0.4
+  },
+  "cover": "none",
+  "blocksMovement": true,
+  "glow": "#ff7a20"
+}

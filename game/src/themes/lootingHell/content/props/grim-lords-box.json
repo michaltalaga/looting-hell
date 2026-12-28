@@ -1,0 +1,16 @@
+{
+  "id": "grim-lords-box",
+  "name": "Lord's box, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_lords_box",
+  "size": {
+    "width": 2.7,
+    "depth": 2.4,
+    "height": 4.55
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

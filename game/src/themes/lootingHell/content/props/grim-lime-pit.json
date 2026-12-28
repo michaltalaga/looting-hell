@@ -1,0 +1,16 @@
+{
+  "id": "grim-lime-pit",
+  "name": "Lime pit, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_lime_pit",
+  "size": {
+    "width": 3.65,
+    "depth": 2.8,
+    "height": 1.4
+  },
+  "cover": "none",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

@@ -1,0 +1,16 @@
+{
+  "id": "grim-skull-heap",
+  "name": "Heap of skulls, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_skull_heap",
+  "size": {
+    "width": 1.35,
+    "depth": 1.45,
+    "height": 1.2
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

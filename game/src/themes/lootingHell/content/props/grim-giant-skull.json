@@ -1,0 +1,16 @@
+{
+  "id": "grim-giant-skull",
+  "name": "Giant horned skull, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_giant_skull",
+  "size": {
+    "width": 2.5,
+    "depth": 2.1,
+    "height": 2.2
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

@@ -1,0 +1,16 @@
+{
+  "id": "grim-blood-fountain",
+  "name": "Fountain of blood, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_blood_fountain",
+  "size": {
+    "width": 3.3,
+    "depth": 3.3,
+    "height": 3.2
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

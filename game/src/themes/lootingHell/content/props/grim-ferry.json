@@ -1,0 +1,15 @@
+{
+  "id": "grim-ferry",
+  "name": "Charon's ferry, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_ferry",
+  "size": {
+    "width": 4.65,
+    "depth": 1.8,
+    "height": 2.0
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#8ff0d0"
+}

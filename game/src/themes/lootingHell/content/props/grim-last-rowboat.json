@@ -1,0 +1,16 @@
+{
+  "id": "grim-last-rowboat",
+  "name": "Last rowing boat, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_last_rowboat",
+  "size": {
+    "width": 3.3,
+    "depth": 3.8,
+    "height": 1.45
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

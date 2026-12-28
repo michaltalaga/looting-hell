@@ -1,0 +1,15 @@
+{
+  "id": "grim-tentacles",
+  "name": "Tentacles, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_tentacles",
+  "size": {
+    "width": 1.45,
+    "depth": 1.45,
+    "height": 2.15
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

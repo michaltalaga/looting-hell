@@ -1,0 +1,16 @@
+{
+  "id": "grim-coffin-stack",
+  "name": "Stack of coffins, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_coffin_stack",
+  "size": {
+    "width": 2.45,
+    "depth": 2.35,
+    "height": 1.7
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

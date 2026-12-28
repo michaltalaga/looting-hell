@@ -1,0 +1,16 @@
+{
+  "id": "grim-hive-mound",
+  "name": "Flies' mound, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_hive_mound",
+  "size": {
+    "width": 3.45,
+    "depth": 3.4,
+    "height": 4.85
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ffb24d",
+  "hasFront": true
+}

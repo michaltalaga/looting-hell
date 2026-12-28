@@ -1,0 +1,16 @@
+{
+  "id": "grim-execution-block",
+  "name": "Execution block, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_execution_block",
+  "size": {
+    "width": 1.2,
+    "depth": 1.45,
+    "height": 1.35
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

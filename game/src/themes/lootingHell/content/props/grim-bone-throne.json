@@ -1,0 +1,16 @@
+{
+  "id": "grim-bone-throne",
+  "name": "Throne of bones, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_bone_throne",
+  "size": {
+    "width": 2.1,
+    "depth": 2.0,
+    "height": 3.2
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

@@ -1,0 +1,15 @@
+{
+  "id": "grim-pier",
+  "name": "Crooked pier, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_pier",
+  "size": {
+    "width": 3.5,
+    "depth": 2.2,
+    "height": 1.55
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

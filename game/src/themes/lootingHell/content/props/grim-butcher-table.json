@@ -1,0 +1,16 @@
+{
+  "id": "grim-butcher-table",
+  "name": "Butcher's table, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_butcher_table",
+  "size": {
+    "width": 1.95,
+    "depth": 1.05,
+    "height": 1.2
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

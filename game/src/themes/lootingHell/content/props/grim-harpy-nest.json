@@ -1,0 +1,16 @@
+{
+  "id": "grim-harpy-nest",
+  "name": "Harpies' nest, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_harpy_nest",
+  "size": {
+    "width": 3.0,
+    "depth": 3.0,
+    "height": 1.85
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

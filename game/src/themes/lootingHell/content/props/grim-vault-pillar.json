@@ -1,0 +1,16 @@
+{
+  "id": "grim-vault-pillar",
+  "name": "Gilded pillar, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_vault_pillar",
+  "size": {
+    "width": 1.2,
+    "depth": 1.2,
+    "height": 3.5
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

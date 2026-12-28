@@ -1,0 +1,16 @@
+{
+  "id": "grim-burning-feet",
+  "name": "Burning feet, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_burning_feet",
+  "size": {
+    "width": 1.9,
+    "depth": 1.85,
+    "height": 1.9
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "hasFront": true
+}

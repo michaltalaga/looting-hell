@@ -1,0 +1,16 @@
+{
+  "id": "grim-tool-barrel",
+  "name": "Barrel of picks, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_tool_barrel",
+  "size": {
+    "width": 1.6,
+    "depth": 1.2,
+    "height": 2.2
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "hasFront": true
+}

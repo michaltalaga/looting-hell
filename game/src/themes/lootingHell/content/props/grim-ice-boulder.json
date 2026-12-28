@@ -1,0 +1,15 @@
+{
+  "id": "grim-ice-boulder",
+  "name": "Ice boulder, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_ice_boulder",
+  "size": {
+    "width": 1.8,
+    "depth": 1.55,
+    "height": 1.2
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

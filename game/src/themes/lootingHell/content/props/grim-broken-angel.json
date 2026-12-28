@@ -1,0 +1,16 @@
+{
+  "id": "grim-broken-angel",
+  "name": "Broken angel, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_broken_angel",
+  "size": {
+    "width": 2.0,
+    "depth": 1.7,
+    "height": 2.6
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

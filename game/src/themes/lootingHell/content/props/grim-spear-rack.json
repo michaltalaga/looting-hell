@@ -1,0 +1,16 @@
+{
+  "id": "grim-spear-rack",
+  "name": "Rack of spears, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_spear_rack",
+  "size": {
+    "width": 2.2,
+    "depth": 1.15,
+    "height": 2.9
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

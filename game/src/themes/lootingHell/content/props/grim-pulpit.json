@@ -1,0 +1,16 @@
+{
+  "id": "grim-pulpit",
+  "name": "Pulpit, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_pulpit",
+  "size": {
+    "width": 2.3,
+    "depth": 2.1,
+    "height": 4.1
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

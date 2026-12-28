@@ -1,0 +1,16 @@
+{
+  "id": "grim-giant-feet",
+  "name": "Feet of a colossus, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_giant_feet",
+  "size": {
+    "width": 3.75,
+    "depth": 3.2,
+    "height": 2.85
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

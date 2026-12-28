@@ -1,0 +1,16 @@
+{
+  "id": "grim-fallen-mast",
+  "name": "Fallen mast, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_fallen_mast",
+  "size": {
+    "width": 4.85,
+    "depth": 2.75,
+    "height": 1.2
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

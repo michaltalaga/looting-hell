@@ -1,0 +1,16 @@
+{
+  "id": "grim-blood-river",
+  "name": "River of boiling blood, grim",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "grim_blood_river",
+  "size": {
+    "width": 4.0,
+    "depth": 3.65,
+    "height": 0.45
+  },
+  "cover": "none",
+  "blocksMovement": true,
+  "glow": null,
+  "lineStart": "blood-spring"
+}

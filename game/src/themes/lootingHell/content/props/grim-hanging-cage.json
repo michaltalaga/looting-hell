@@ -1,0 +1,16 @@
+{
+  "id": "grim-hanging-cage",
+  "name": "Hanging cage, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_hanging_cage",
+  "size": {
+    "width": 2.4,
+    "depth": 1.3,
+    "height": 4.5
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

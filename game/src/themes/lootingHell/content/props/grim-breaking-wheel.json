@@ -1,0 +1,16 @@
+{
+  "id": "grim-breaking-wheel",
+  "name": "Breaking wheel, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_breaking_wheel",
+  "size": {
+    "width": 1.95,
+    "depth": 1.9,
+    "height": 3.15
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

@@ -1,0 +1,16 @@
+{
+  "id": "grim-candle-desk",
+  "name": "Clerk's desk, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_candle_desk",
+  "size": {
+    "width": 2.85,
+    "depth": 1.6,
+    "height": 1.7
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "hasFront": true
+}

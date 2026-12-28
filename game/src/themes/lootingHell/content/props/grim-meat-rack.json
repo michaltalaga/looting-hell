@@ -1,0 +1,16 @@
+{
+  "id": "grim-meat-rack",
+  "name": "Meat rack, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_meat_rack",
+  "size": {
+    "width": 2.5,
+    "depth": 0.95,
+    "height": 2.15
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

@@ -1,0 +1,15 @@
+{
+  "id": "grim-stake",
+  "name": "Impaling stake, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_stake",
+  "size": {
+    "width": 0.9,
+    "depth": 0.95,
+    "height": 2.75
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

@@ -1,0 +1,16 @@
+{
+  "id": "grim-head-lantern",
+  "name": "Man who carries his head, grim",
+  "kind": "light",
+  "source": "shape",
+  "shape": "grim_head_lantern",
+  "size": {
+    "width": 1.6,
+    "depth": 1.5,
+    "height": 2.15
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#8ff0d0",
+  "hasFront": true
+}

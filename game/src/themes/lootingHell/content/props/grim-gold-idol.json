@@ -1,0 +1,16 @@
+{
+  "id": "grim-gold-idol",
+  "name": "Idol of Mammon, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_gold_idol",
+  "size": {
+    "width": 2.0,
+    "depth": 1.75,
+    "height": 2.75
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

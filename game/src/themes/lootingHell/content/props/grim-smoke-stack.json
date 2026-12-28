@@ -1,0 +1,15 @@
+{
+  "id": "grim-smoke-stack",
+  "name": "Slag chimneys, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_smoke_stack",
+  "size": {
+    "width": 1.85,
+    "depth": 1.75,
+    "height": 2.35
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff7a20"
+}

@@ -1,0 +1,15 @@
+{
+  "id": "grim-coin-heap",
+  "name": "Drift of coins, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_coin_heap",
+  "size": {
+    "width": 2.25,
+    "depth": 1.55,
+    "height": 0.85
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

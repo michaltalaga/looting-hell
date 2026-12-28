@@ -1,0 +1,16 @@
+{
+  "id": "grim-root-arch",
+  "name": "Arch of roots, grim",
+  "kind": "tree",
+  "source": "shape",
+  "shape": "grim_root_arch",
+  "size": {
+    "width": 3.5,
+    "depth": 2.6,
+    "height": 3.25
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

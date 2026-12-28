@@ -1,0 +1,16 @@
+{
+  "id": "grim-dis-gate",
+  "name": "Gate of Dis, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_dis_gate",
+  "size": {
+    "width": 5.45,
+    "depth": 1.85,
+    "height": 5.5
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff5a2a",
+  "hasFront": true
+}

@@ -1,0 +1,16 @@
+{
+  "id": "grim-bog-fungus",
+  "name": "Glowing fungus, grim",
+  "kind": "tree",
+  "source": "shape",
+  "shape": "grim_bog_fungus",
+  "size": {
+    "width": 1.6,
+    "depth": 1.55,
+    "height": 1.85
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#8ff0d0",
+  "hasFront": true
+}

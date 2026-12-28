@@ -1,0 +1,16 @@
+{
+  "id": "grim-bone-dice",
+  "name": "Giant dice, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_bone_dice",
+  "size": {
+    "width": 2.6,
+    "depth": 1.7,
+    "height": 1.05
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

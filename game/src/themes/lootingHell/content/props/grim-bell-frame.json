@@ -1,0 +1,16 @@
+{
+  "id": "grim-bell-frame",
+  "name": "Great bell, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_bell_frame",
+  "size": {
+    "width": 2.6,
+    "depth": 1.75,
+    "height": 3.1
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

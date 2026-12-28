@@ -1,0 +1,16 @@
+{
+  "id": "grim-deck-gun",
+  "name": "Ship's gun, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_deck_gun",
+  "size": {
+    "width": 2.15,
+    "depth": 2.6,
+    "height": 1.55
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

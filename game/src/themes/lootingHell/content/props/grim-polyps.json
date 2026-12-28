@@ -1,0 +1,16 @@
+{
+  "id": "grim-polyps",
+  "name": "Polyps, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_polyps",
+  "size": {
+    "width": 1.6,
+    "depth": 1.3,
+    "height": 0.95
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

@@ -1,0 +1,15 @@
+{
+  "id": "grim-obsidian-shards",
+  "name": "Obsidian shards, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_obsidian_shards",
+  "size": {
+    "width": 2.15,
+    "depth": 1.94,
+    "height": 2.35
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

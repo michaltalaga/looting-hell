@@ -1,0 +1,16 @@
+{
+  "id": "grim-hook-rack",
+  "name": "Rack of demons' hooks, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_hook_rack",
+  "size": {
+    "width": 2.1,
+    "depth": 0.75,
+    "height": 2.75
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

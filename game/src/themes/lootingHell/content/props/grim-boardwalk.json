@@ -1,0 +1,15 @@
+{
+  "id": "grim-boardwalk",
+  "name": "Boardwalk, grim",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "grim_boardwalk",
+  "size": {
+    "width": 4.0,
+    "depth": 1.75,
+    "height": 0.65
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null
+}

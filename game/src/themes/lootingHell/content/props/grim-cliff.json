@@ -1,0 +1,15 @@
+{
+  "id": "grim-cliff",
+  "name": "Cliff, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_cliff",
+  "size": {
+    "width": 6.1,
+    "depth": 2.9,
+    "height": 5.15
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

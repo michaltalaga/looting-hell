@@ -1,0 +1,24 @@
+{
+  "id": "grim-dis-tower",
+  "name": "Tower of Dis, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_dis_tower",
+  "size": {
+    "width": 3.55,
+    "depth": 3.6,
+    "height": 6.9
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff5a2a",
+  "hasFront": true,
+  "fires": [
+    {
+      "right": 0.0,
+      "front": -0.0,
+      "height": 6.75,
+      "width": 1.1
+    }
+  ]
+}

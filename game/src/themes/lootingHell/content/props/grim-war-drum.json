@@ -1,0 +1,16 @@
+{
+  "id": "grim-war-drum",
+  "name": "Great drum, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_war_drum",
+  "size": {
+    "width": 2.0,
+    "depth": 1.25,
+    "height": 2.15
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

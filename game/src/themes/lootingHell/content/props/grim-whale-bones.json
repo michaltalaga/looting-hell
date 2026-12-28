@@ -1,0 +1,16 @@
+{
+  "id": "grim-whale-bones",
+  "name": "Bones of a sea beast, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_whale_bones",
+  "size": {
+    "width": 6.2,
+    "depth": 1.85,
+    "height": 2.0
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

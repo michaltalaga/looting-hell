@@ -15,7 +15,7 @@
     "width": 3.3,
     "depth": 1.3,
     "right": 0,
-    "front": -0.25
+    "front": 0
   },
   "glow": null,
   "hasFront": true

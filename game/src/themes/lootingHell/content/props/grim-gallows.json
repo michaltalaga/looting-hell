@@ -1,0 +1,16 @@
+{
+  "id": "grim-gallows",
+  "name": "Gallows, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_gallows",
+  "size": {
+    "width": 2.95,
+    "depth": 2.6,
+    "height": 4.0
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

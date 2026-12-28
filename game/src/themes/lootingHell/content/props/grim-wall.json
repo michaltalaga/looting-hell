@@ -1,0 +1,15 @@
+{
+  "id": "grim-wall",
+  "name": "Wall, grim",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "grim_wall",
+  "size": {
+    "width": 4.0,
+    "depth": 0.7,
+    "height": 1.95
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

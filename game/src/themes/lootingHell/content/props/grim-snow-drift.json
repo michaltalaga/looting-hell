@@ -1,0 +1,15 @@
+{
+  "id": "grim-snow-drift",
+  "name": "Snow drift, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_snow_drift",
+  "size": {
+    "width": 2.8,
+    "depth": 1.8,
+    "height": 0.7
+  },
+  "cover": "light",
+  "blocksMovement": false,
+  "glow": null
+}

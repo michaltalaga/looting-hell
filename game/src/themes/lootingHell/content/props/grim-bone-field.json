@@ -1,0 +1,15 @@
+{
+  "id": "grim-bone-field",
+  "name": "Half-buried bones, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_bone_field",
+  "size": {
+    "width": 1.5,
+    "depth": 0.95,
+    "height": 0.6
+  },
+  "cover": "light",
+  "blocksMovement": false,
+  "glow": null
+}

@@ -1,0 +1,16 @@
+{
+  "id": "grim-wailing-tree",
+  "name": "Wailing tree, grim",
+  "kind": "tree",
+  "source": "shape",
+  "shape": "grim_wailing_tree",
+  "size": {
+    "width": 3.31,
+    "depth": 2.4,
+    "height": 3.75
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

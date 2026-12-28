@@ -1,0 +1,16 @@
+{
+  "id": "grim-bone-organ",
+  "name": "Organ of bones, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_bone_organ",
+  "size": {
+    "width": 3.4,
+    "depth": 2.1,
+    "height": 3.65
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

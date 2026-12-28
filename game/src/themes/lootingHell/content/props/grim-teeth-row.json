@@ -1,0 +1,15 @@
+{
+  "id": "grim-teeth-row",
+  "name": "Row of teeth, grim",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "grim_teeth_row",
+  "size": {
+    "width": 3.95,
+    "depth": 1.0,
+    "height": 1.4
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

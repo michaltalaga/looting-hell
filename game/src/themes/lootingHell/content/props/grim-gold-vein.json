@@ -1,0 +1,16 @@
+{
+  "id": "grim-gold-vein",
+  "name": "Vein of gold, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_gold_vein",
+  "size": {
+    "width": 3.0,
+    "depth": 2.35,
+    "height": 1.65
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

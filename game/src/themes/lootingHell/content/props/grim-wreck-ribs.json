@@ -1,0 +1,16 @@
+{
+  "id": "grim-wreck-ribs",
+  "name": "Ribs of a ship, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_wreck_ribs",
+  "size": {
+    "width": 5.7,
+    "depth": 2.35,
+    "height": 2.05
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

@@ -1,0 +1,16 @@
+{
+  "id": "grim-lute",
+  "name": "Giant lute, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_lute",
+  "size": {
+    "width": 1.6,
+    "depth": 1.0,
+    "height": 3.55
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

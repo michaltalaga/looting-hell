@@ -1,0 +1,16 @@
+{
+  "id": "grim-marsh-tomb",
+  "name": "Ferryman's lamp tower, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_marsh_tomb",
+  "size": {
+    "width": 2.35,
+    "depth": 2.35,
+    "height": 3.6
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ffb24d",
+  "hasFront": true
+}

@@ -1,0 +1,16 @@
+{
+  "id": "grim-fish-head",
+  "name": "Gaping fish, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_fish_head",
+  "size": {
+    "width": 3.05,
+    "depth": 2.8,
+    "height": 2.0
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

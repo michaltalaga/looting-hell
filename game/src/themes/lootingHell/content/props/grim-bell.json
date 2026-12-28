@@ -1,0 +1,16 @@
+{
+  "id": "grim-bell",
+  "name": "Cracked bell, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_bell",
+  "size": {
+    "width": 2.5,
+    "depth": 1.65,
+    "height": 2.8
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

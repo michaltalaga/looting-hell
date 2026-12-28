@@ -1,0 +1,16 @@
+{
+  "id": "grim-trophy-post",
+  "name": "Trophy post, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_trophy_post",
+  "size": {
+    "width": 2.05,
+    "depth": 0.9,
+    "height": 3.3
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

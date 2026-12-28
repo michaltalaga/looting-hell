@@ -1,0 +1,15 @@
+{
+  "id": "grim-palisade",
+  "name": "Palisade, grim",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "grim_palisade",
+  "size": {
+    "width": 4.1,
+    "depth": 0.8,
+    "height": 2.4
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

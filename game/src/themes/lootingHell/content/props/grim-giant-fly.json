@@ -1,0 +1,16 @@
+{
+  "id": "grim-giant-fly",
+  "name": "Giant fly, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_giant_fly",
+  "size": {
+    "width": 2.85,
+    "depth": 2.55,
+    "height": 1.95
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

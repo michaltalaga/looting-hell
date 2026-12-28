@@ -1,0 +1,23 @@
+{
+  "id": "grim-brazier",
+  "name": "Brazier, grim",
+  "kind": "light",
+  "source": "shape",
+  "shape": "grim_brazier",
+  "size": {
+    "width": 0.65,
+    "depth": 0.7,
+    "height": 1.05
+  },
+  "cover": "none",
+  "blocksMovement": true,
+  "glow": "#ff5a1f",
+  "fires": [
+    {
+      "right": 0,
+      "front": 0,
+      "height": 0.98,
+      "width": 0.7
+    }
+  ]
+}

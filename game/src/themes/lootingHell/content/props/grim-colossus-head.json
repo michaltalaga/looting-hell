@@ -1,0 +1,16 @@
+{
+  "id": "grim-colossus-head",
+  "name": "Fallen colossus, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_colossus_head",
+  "size": {
+    "width": 3.2,
+    "depth": 2.55,
+    "height": 2.55
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

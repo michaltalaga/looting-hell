@@ -1,0 +1,15 @@
+{
+  "id": "grim-snowy-tree",
+  "name": "Snowy dead tree, grim",
+  "kind": "tree",
+  "source": "shape",
+  "shape": "grim_snowy_tree",
+  "size": {
+    "width": 2.35,
+    "depth": 2.35,
+    "height": 3.55
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

@@ -1,0 +1,16 @@
+{
+  "id": "grim-war-tent",
+  "name": "War tent, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_war_tent",
+  "size": {
+    "width": 4.8,
+    "depth": 4.1,
+    "height": 4.0
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

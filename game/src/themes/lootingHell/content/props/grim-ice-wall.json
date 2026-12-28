@@ -1,0 +1,15 @@
+{
+  "id": "grim-ice-wall",
+  "name": "Pressure ridge, grim",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "grim_ice_wall",
+  "size": {
+    "width": 4.4,
+    "depth": 1.05,
+    "height": 1.7
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

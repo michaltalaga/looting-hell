@@ -1,0 +1,16 @@
+{
+  "id": "grim-candelabrum",
+  "name": "Candelabrum, grim",
+  "kind": "light",
+  "source": "shape",
+  "shape": "grim_candelabrum",
+  "size": {
+    "width": 1.5,
+    "depth": 0.6,
+    "height": 2.45
+  },
+  "cover": "none",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "hasFront": true
+}

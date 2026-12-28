@@ -1,0 +1,16 @@
+{
+  "id": "grim-dragon-cannon",
+  "name": "Dragon bombard, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_dragon_cannon",
+  "size": {
+    "width": 2.15,
+    "depth": 3.6,
+    "height": 1.75
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

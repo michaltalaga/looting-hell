@@ -1,0 +1,16 @@
+{
+  "id": "grim-bookshelf",
+  "name": "Chained bookcase, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_bookshelf",
+  "size": {
+    "width": 2.6,
+    "depth": 0.9,
+    "height": 3.85
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

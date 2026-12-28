@@ -1,0 +1,15 @@
+{
+  "id": "grim-blood-font",
+  "name": "Font of blood, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_blood_font",
+  "size": {
+    "width": 1.35,
+    "depth": 1.35,
+    "height": 1.25
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

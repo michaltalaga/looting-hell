@@ -1,0 +1,16 @@
+{
+  "id": "grim-pitch-ditch",
+  "name": "Ditch of boiling pitch, grim",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "grim_pitch_ditch",
+  "size": {
+    "width": 4.0,
+    "depth": 3.5,
+    "height": 0.75
+  },
+  "cover": "none",
+  "blocksMovement": true,
+  "glow": null,
+  "lineStart": "pitch-spring"
+}

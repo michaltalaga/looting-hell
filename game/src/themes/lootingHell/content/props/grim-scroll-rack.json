@@ -1,0 +1,16 @@
+{
+  "id": "grim-scroll-rack",
+  "name": "Rack of confessions, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_scroll_rack",
+  "size": {
+    "width": 2.4,
+    "depth": 1.5,
+    "height": 2.3
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

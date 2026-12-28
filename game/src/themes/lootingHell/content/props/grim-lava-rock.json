@@ -1,0 +1,15 @@
+{
+  "id": "grim-lava-rock",
+  "name": "Split lava rock, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_lava_rock",
+  "size": {
+    "width": 1.8,
+    "depth": 1.2,
+    "height": 0.9
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff7a20"
+}

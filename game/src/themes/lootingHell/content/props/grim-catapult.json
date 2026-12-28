@@ -1,0 +1,15 @@
+{
+  "id": "grim-catapult",
+  "name": "Catapult, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_catapult",
+  "size": {
+    "width": 2.25,
+    "depth": 3.1,
+    "height": 3.35
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

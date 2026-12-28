@@ -1,0 +1,16 @@
+{
+  "id": "grim-harp",
+  "name": "Giant harp, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_harp",
+  "size": {
+    "width": 2.05,
+    "depth": 0.75,
+    "height": 3.2
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

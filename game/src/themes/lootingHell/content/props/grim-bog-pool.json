@@ -1,0 +1,16 @@
+{
+  "id": "grim-bog-pool",
+  "name": "Bog with drowned faces, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_bog_pool",
+  "size": {
+    "width": 3.4,
+    "depth": 3.3,
+    "height": 0.4
+  },
+  "cover": "none",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

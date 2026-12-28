@@ -1,0 +1,15 @@
+{
+  "id": "grim-weapon-heap",
+  "name": "Heap of weapons, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_weapon_heap",
+  "size": {
+    "width": 2.5,
+    "depth": 1.7,
+    "height": 2.65
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

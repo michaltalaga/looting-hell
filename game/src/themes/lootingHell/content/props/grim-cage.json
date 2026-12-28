@@ -1,0 +1,16 @@
+{
+  "id": "grim-cage",
+  "name": "Cage, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_cage",
+  "size": {
+    "width": 1.65,
+    "depth": 1.8,
+    "height": 3.05
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

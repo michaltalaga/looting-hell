@@ -1,0 +1,16 @@
+{
+  "id": "grim-beetle-shell",
+  "name": "Beetle's shell, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_beetle_shell",
+  "size": {
+    "width": 2.95,
+    "depth": 3.4,
+    "height": 1.6
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

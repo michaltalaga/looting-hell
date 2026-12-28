@@ -13,9 +13,9 @@
   "blocksMovement": true,
   "footing": {
     "width": 3.4,
-    "depth": 2.4,
-    "right": -0.25,
-    "front": 0
+    "depth": 2.5,
+    "right": -0.2,
+    "front": -0.05
   },
   "glow": null,
   "hasFront": true

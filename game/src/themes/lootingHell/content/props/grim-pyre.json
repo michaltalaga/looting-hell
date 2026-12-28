@@ -1,0 +1,35 @@
+{
+  "id": "grim-pyre",
+  "name": "Pyre, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_pyre",
+  "size": {
+    "width": 1.85,
+    "depth": 1.9,
+    "height": 2.5
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "fires": [
+    {
+      "right": 0.0,
+      "front": 0.35,
+      "height": 0.35,
+      "width": 0.8
+    },
+    {
+      "right": 0.45,
+      "front": -0.3,
+      "height": 0.3,
+      "width": 0.55
+    },
+    {
+      "right": -0.5,
+      "front": -0.25,
+      "height": 0.3,
+      "width": 0.55
+    }
+  ]
+}

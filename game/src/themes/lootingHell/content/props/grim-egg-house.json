@@ -1,0 +1,16 @@
+{
+  "id": "grim-egg-house",
+  "name": "Egg house, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_egg_house",
+  "size": {
+    "width": 2.25,
+    "depth": 2.95,
+    "height": 3.4
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "hasFront": true
+}

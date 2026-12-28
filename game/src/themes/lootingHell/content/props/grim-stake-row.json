@@ -1,0 +1,15 @@
+{
+  "id": "grim-stake-row",
+  "name": "Row of stakes, grim",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "grim_stake_row",
+  "size": {
+    "width": 2.9,
+    "depth": 1.45,
+    "height": 1.45
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

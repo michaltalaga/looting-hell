@@ -1,0 +1,16 @@
+{
+  "id": "grim-grindstone",
+  "name": "Grindstone, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_grindstone",
+  "size": {
+    "width": 1.85,
+    "depth": 1.1,
+    "height": 1.65
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

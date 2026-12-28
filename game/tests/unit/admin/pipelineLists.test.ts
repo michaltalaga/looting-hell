@@ -19,18 +19,22 @@ function shapesIn(script: string): string[] {
   return builders?.split(",").map((name) => name.trim()).filter(Boolean) ?? expect.fail("No list of shapes that this test can read");
 }
 
+/** The names of all that the scripts of a package can make, whose `__init__.py` lists them as its PARTS. */
+function shapesOfPackage(...folder: readonly string[]): string[] {
+  const [, parts = ""] = /^PARTS = \(([^)]*)\)/m.exec(read(...folder, "__init__.py")) ?? [];
+  return parts.split(",").map((name) => name.trim()).filter(Boolean).flatMap((name) => shapesIn(read(...folder, `${name}.py`)));
+}
+
 const offered = (shapes: readonly { readonly id: string }[]) => shapes.map(({ id }) => id).sort();
 
 /** What the editor offers to make, and what the scripts can make, are lists of their own: one that is only offered fails as Generate is pressed, one that is only made is never seen. */
 describe("the editor offers just what the pipeline can make", () => {
   it("props, plain and of hell", () => {
-    const [, parts = ""] = /^PARTS = \(([^)]*)\)/m.exec(read("blender", "hell", "__init__.py")) ?? [];
-    const hellish = parts.split(",").map((name) => name.trim()).filter(Boolean).flatMap((name) => shapesIn(read("blender", "hell", `${name}.py`)));
-    expect(offered(PROP_SHAPES.filter(({ id }) => !isGrim(id)))).toEqual([...shapesIn(read("blender", "props.py")), ...hellish].sort());
+    expect(offered(PROP_SHAPES.filter(({ id }) => !isGrim(id)))).toEqual([...shapesIn(read("blender", "props.py")), ...shapesOfPackage("blender", "hell")].sort());
   });
 
   it("grim props", () => {
-    expect(offered(PROP_SHAPES.filter(({ id }) => isGrim(id)))).toEqual(shapesIn(read("scenery", "shapes.py")).sort());
+    expect(offered(PROP_SHAPES.filter(({ id }) => isGrim(id)))).toEqual([...shapesIn(read("scenery", "shapes.py")), ...shapesOfPackage("scenery", "infernal")].sort());
   });
 
   it("things held and worn", () => {

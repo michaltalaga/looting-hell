@@ -1,0 +1,16 @@
+{
+  "id": "grim-giant-ears",
+  "name": "Ears with a knife, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_giant_ears",
+  "size": {
+    "width": 2.8,
+    "depth": 0.55,
+    "height": 2.15
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

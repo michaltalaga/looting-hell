@@ -1,0 +1,16 @@
+{
+  "id": "grim-tree-man",
+  "name": "Tree-man, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_tree_man",
+  "size": {
+    "width": 2.75,
+    "depth": 2.5,
+    "height": 4.8
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

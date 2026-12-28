@@ -14,7 +14,7 @@
   "footing": {
     "width": 2.6,
     "depth": 2.5,
-    "right": 0,
+    "right": -0.05,
     "front": 0
   },
   "glow": null,

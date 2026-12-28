@@ -1,0 +1,16 @@
+{
+  "id": "grim-quarantine-fence",
+  "name": "Barricade, grim",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "grim_quarantine_fence",
+  "size": {
+    "width": 3.3,
+    "depth": 0.65,
+    "height": 1.7
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

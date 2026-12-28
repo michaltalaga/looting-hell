@@ -1,0 +1,15 @@
+{
+  "id": "grim-lava-pool",
+  "name": "Lava pool, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_lava_pool",
+  "size": {
+    "width": 2.75,
+    "depth": 2.65,
+    "height": 0.45
+  },
+  "cover": "none",
+  "blocksMovement": true,
+  "glow": "#ff7a20"
+}

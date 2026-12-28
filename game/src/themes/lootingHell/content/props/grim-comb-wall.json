@@ -1,0 +1,16 @@
+{
+  "id": "grim-comb-wall",
+  "name": "Honeycomb wall, grim",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "grim_comb_wall",
+  "size": {
+    "width": 3.6,
+    "depth": 0.7,
+    "height": 2.2
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

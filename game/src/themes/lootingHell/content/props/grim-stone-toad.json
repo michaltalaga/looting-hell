@@ -1,0 +1,16 @@
+{
+  "id": "grim-stone-toad",
+  "name": "Stone toad, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_stone_toad",
+  "size": {
+    "width": 2.6,
+    "depth": 2.45,
+    "height": 1.5
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

@@ -1,0 +1,15 @@
+{
+  "id": "grim-ice-spikes",
+  "name": "Ice spikes, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_ice_spikes",
+  "size": {
+    "width": 2.0,
+    "depth": 1.7,
+    "height": 2.5
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

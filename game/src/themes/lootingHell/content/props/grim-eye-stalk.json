@@ -1,0 +1,16 @@
+{
+  "id": "grim-eye-stalk",
+  "name": "Staring eye, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_eye_stalk",
+  "size": {
+    "width": 1.8,
+    "depth": 1.8,
+    "height": 2.05
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

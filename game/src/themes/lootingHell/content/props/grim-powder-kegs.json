@@ -1,0 +1,15 @@
+{
+  "id": "grim-powder-kegs",
+  "name": "Powder kegs, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_powder_kegs",
+  "size": {
+    "width": 1.85,
+    "depth": 1.25,
+    "height": 1.6
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

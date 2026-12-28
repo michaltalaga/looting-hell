@@ -1,0 +1,16 @@
+{
+  "id": "grim-treasure",
+  "name": "Heap of gold, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_treasure",
+  "size": {
+    "width": 1.85,
+    "depth": 1.8,
+    "height": 1.25
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

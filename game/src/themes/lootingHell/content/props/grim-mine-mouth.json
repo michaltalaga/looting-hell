@@ -1,0 +1,16 @@
+{
+  "id": "grim-mine-mouth",
+  "name": "Mouth of the mine, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_mine_mouth",
+  "size": {
+    "width": 5.45,
+    "depth": 3.85,
+    "height": 3.05
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ffb24d",
+  "hasFront": true
+}

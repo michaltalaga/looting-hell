@@ -1,0 +1,15 @@
+{
+  "id": "grim-mushrooms",
+  "name": "Corpse mushrooms, grim",
+  "kind": "tree",
+  "source": "shape",
+  "shape": "grim_mushrooms",
+  "size": {
+    "width": 2.6,
+    "depth": 1.75,
+    "height": 2.3
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

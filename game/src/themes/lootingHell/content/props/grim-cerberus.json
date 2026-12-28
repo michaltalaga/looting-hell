@@ -1,0 +1,16 @@
+{
+  "id": "grim-cerberus",
+  "name": "Stone Cerberus, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_cerberus",
+  "size": {
+    "width": 3.15,
+    "depth": 3.45,
+    "height": 2.85
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

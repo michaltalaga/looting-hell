@@ -1,0 +1,16 @@
+{
+  "id": "grim-champion-statue",
+  "name": "Champion's statue, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_champion_statue",
+  "size": {
+    "width": 2.0,
+    "depth": 1.55,
+    "height": 4.75
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

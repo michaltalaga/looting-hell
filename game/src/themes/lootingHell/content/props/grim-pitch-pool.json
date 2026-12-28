@@ -1,0 +1,16 @@
+{
+  "id": "grim-pitch-pool",
+  "name": "Pool of boiling pitch, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_pitch_pool",
+  "size": {
+    "width": 3.6,
+    "depth": 3.45,
+    "height": 2.55
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

@@ -1,0 +1,16 @@
+{
+  "id": "grim-siege-tower",
+  "name": "Siege tower, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_siege_tower",
+  "size": {
+    "width": 3.1,
+    "depth": 3.7,
+    "height": 5.9
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

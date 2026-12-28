@@ -1,0 +1,16 @@
+{
+  "id": "grim-soul-scales",
+  "name": "Scales of souls, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_soul_scales",
+  "size": {
+    "width": 2.85,
+    "depth": 0.95,
+    "height": 2.6
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

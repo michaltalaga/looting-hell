@@ -12,6 +12,7 @@ import springs
 import tall_farmhouse
 import woods
 import yard
+from infernal import SHAPES as INFERNAL
 from part import Prop
 
 SHAPES: dict[str, Callable[[], Prop]] = {
@@ -59,4 +60,5 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "grim_tall_house": homes.tall_house,
     "grim_tombstone": graves.tombstone,
     "grim_well": yard.well,
+    **INFERNAL,
 }

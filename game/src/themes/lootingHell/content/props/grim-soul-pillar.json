@@ -1,0 +1,16 @@
+{
+  "id": "grim-soul-pillar",
+  "name": "Pillar of faces, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_soul_pillar",
+  "size": {
+    "width": 2.35,
+    "depth": 2.4,
+    "height": 3.6
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

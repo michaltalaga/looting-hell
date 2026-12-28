@@ -1,0 +1,15 @@
+{
+  "id": "grim-fire-rain",
+  "name": "Crater of fire, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_fire_rain",
+  "size": {
+    "width": 2.55,
+    "depth": 2.6,
+    "height": 1.05
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff7a20"
+}

@@ -847,12 +847,124 @@
       "height": 3.65
     }
   },
+  "grim-anvil": {
+    "shape": "grim_anvil",
+    "size": {
+      "width": 1.85,
+      "depth": 1.2,
+      "height": 1.1
+    }
+  },
+  "grim-arena-gate": {
+    "shape": "grim_arena_gate",
+    "size": {
+      "width": 4.15,
+      "depth": 1.7,
+      "height": 3.85
+    }
+  },
+  "grim-armour-stand": {
+    "shape": "grim_armour_stand",
+    "size": {
+      "width": 1.45,
+      "depth": 0.9,
+      "height": 2.5
+    }
+  },
+  "grim-bagpipe": {
+    "shape": "grim_bagpipe",
+    "size": {
+      "width": 1.95,
+      "depth": 1.75,
+      "height": 2.4
+    }
+  },
+  "grim-barnacled-rock": {
+    "shape": "grim_barnacled_rock",
+    "size": {
+      "width": 2.8,
+      "depth": 1.9,
+      "height": 2.55
+    }
+  },
   "grim-barrel": {
     "shape": "grim_barrel",
     "size": {
       "width": 0.62,
       "depth": 0.62,
       "height": 1.0
+    }
+  },
+  "grim-basalt-columns": {
+    "shape": "grim_basalt_columns",
+    "size": {
+      "width": 2.35,
+      "depth": 2.15,
+      "height": 2.25
+    }
+  },
+  "grim-battering-ram": {
+    "shape": "grim_battering_ram",
+    "size": {
+      "width": 2.4,
+      "depth": 3.85,
+      "height": 2.7
+    }
+  },
+  "grim-beaked-doctor": {
+    "shape": "grim_beaked_doctor",
+    "size": {
+      "width": 1.65,
+      "depth": 1.6,
+      "height": 3.1
+    }
+  },
+  "grim-beast-wagon": {
+    "shape": "grim_beast_wagon",
+    "size": {
+      "width": 4.25,
+      "depth": 2.7,
+      "height": 3.2
+    }
+  },
+  "grim-beetle-shell": {
+    "shape": "grim_beetle_shell",
+    "size": {
+      "width": 2.95,
+      "depth": 3.4,
+      "height": 1.6
+    }
+  },
+  "grim-bell": {
+    "shape": "grim_bell",
+    "size": {
+      "width": 2.5,
+      "depth": 1.65,
+      "height": 2.8
+    }
+  },
+  "grim-bell-frame": {
+    "shape": "grim_bell_frame",
+    "size": {
+      "width": 2.6,
+      "depth": 1.75,
+      "height": 3.1
+    }
+  },
+  "grim-black-altar": {
+    "shape": "grim_black_altar",
+    "size": {
+      "width": 3.0,
+      "depth": 1.75,
+      "height": 2.1
+    }
+  },
+  "grim-black-river": {
+    "shape": "grim_black_river",
+    "size": {
+      "width": 4.05,
+      "depth": 3.6,
+      "height": 0.65
     }
   },
   "grim-black-spring": {
@@ -863,12 +975,132 @@
       "height": 2.5
     }
   },
+  "grim-blood-barrel": {
+    "shape": "grim_blood_barrel",
+    "size": {
+      "width": 0.7,
+      "depth": 0.7,
+      "height": 1.0
+    }
+  },
+  "grim-blood-font": {
+    "shape": "grim_blood_font",
+    "size": {
+      "width": 1.35,
+      "depth": 1.35,
+      "height": 1.25
+    }
+  },
+  "grim-blood-fountain": {
+    "shape": "grim_blood_fountain",
+    "size": {
+      "width": 3.3,
+      "depth": 3.3,
+      "height": 3.2
+    }
+  },
+  "grim-blood-river": {
+    "shape": "grim_blood_river",
+    "size": {
+      "width": 4.0,
+      "depth": 3.65,
+      "height": 0.45
+    }
+  },
   "grim-blood-spring": {
     "shape": "grim_blood_spring",
     "size": {
       "width": 4.0,
       "depth": 4.5,
       "height": 2.5
+    }
+  },
+  "grim-boardwalk": {
+    "shape": "grim_boardwalk",
+    "size": {
+      "width": 4.0,
+      "depth": 1.75,
+      "height": 0.65
+    }
+  },
+  "grim-bog-fungus": {
+    "shape": "grim_bog_fungus",
+    "size": {
+      "width": 1.6,
+      "depth": 1.55,
+      "height": 1.85
+    }
+  },
+  "grim-bog-pool": {
+    "shape": "grim_bog_pool",
+    "size": {
+      "width": 3.4,
+      "depth": 3.3,
+      "height": 0.4
+    }
+  },
+  "grim-bone-cactus": {
+    "shape": "grim_bone_cactus",
+    "size": {
+      "width": 1.55,
+      "depth": 0.95,
+      "height": 2.4
+    }
+  },
+  "grim-bone-dice": {
+    "shape": "grim_bone_dice",
+    "size": {
+      "width": 2.6,
+      "depth": 1.7,
+      "height": 1.05
+    }
+  },
+  "grim-bone-field": {
+    "shape": "grim_bone_field",
+    "size": {
+      "width": 1.5,
+      "depth": 0.95,
+      "height": 0.6
+    }
+  },
+  "grim-bone-organ": {
+    "shape": "grim_bone_organ",
+    "size": {
+      "width": 3.4,
+      "depth": 2.1,
+      "height": 3.65
+    }
+  },
+  "grim-bone-throne": {
+    "shape": "grim_bone_throne",
+    "size": {
+      "width": 2.1,
+      "depth": 2.0,
+      "height": 3.2
+    }
+  },
+  "grim-book-heap": {
+    "shape": "grim_book_heap",
+    "size": {
+      "width": 2.55,
+      "depth": 2.15,
+      "height": 1.05
+    }
+  },
+  "grim-bookshelf": {
+    "shape": "grim_bookshelf",
+    "size": {
+      "width": 2.6,
+      "depth": 0.9,
+      "height": 3.85
+    }
+  },
+  "grim-brazier": {
+    "shape": "grim_brazier",
+    "size": {
+      "width": 0.65,
+      "depth": 0.7,
+      "height": 1.05
     }
   },
   "grim-bread-oven": {
@@ -879,12 +1111,36 @@
       "height": 2.6
     }
   },
+  "grim-breaking-wheel": {
+    "shape": "grim_breaking_wheel",
+    "size": {
+      "width": 1.95,
+      "depth": 1.9,
+      "height": 3.15
+    }
+  },
   "grim-broad-tree": {
     "shape": "grim_broad_tree",
     "size": {
       "width": 3.5,
       "depth": 3.5,
       "height": 5.6
+    }
+  },
+  "grim-broken-angel": {
+    "shape": "grim_broken_angel",
+    "size": {
+      "width": 2.0,
+      "depth": 1.7,
+      "height": 2.6
+    }
+  },
+  "grim-broken-bridge": {
+    "shape": "grim_broken_bridge",
+    "size": {
+      "width": 3.9,
+      "depth": 2.0,
+      "height": 2.6
     }
   },
   "grim-broken-cart": {
@@ -903,12 +1159,60 @@
       "height": 3
     }
   },
+  "grim-burning-feet": {
+    "shape": "grim_burning_feet",
+    "size": {
+      "width": 1.9,
+      "depth": 1.85,
+      "height": 1.9
+    }
+  },
   "grim-bush": {
     "shape": "grim_bush",
     "size": {
       "width": 1.55,
       "depth": 1.2,
       "height": 0.98
+    }
+  },
+  "grim-butcher-table": {
+    "shape": "grim_butcher_table",
+    "size": {
+      "width": 1.95,
+      "depth": 1.05,
+      "height": 1.2
+    }
+  },
+  "grim-cage": {
+    "shape": "grim_cage",
+    "size": {
+      "width": 1.65,
+      "depth": 1.8,
+      "height": 3.05
+    }
+  },
+  "grim-candelabrum": {
+    "shape": "grim_candelabrum",
+    "size": {
+      "width": 1.5,
+      "depth": 0.6,
+      "height": 2.45
+    }
+  },
+  "grim-candle-desk": {
+    "shape": "grim_candle_desk",
+    "size": {
+      "width": 2.85,
+      "depth": 1.6,
+      "height": 1.7
+    }
+  },
+  "grim-candles": {
+    "shape": "grim_candles",
+    "size": {
+      "width": 1.25,
+      "depth": 1.2,
+      "height": 1.0
     }
   },
   "grim-cart": {
@@ -919,6 +1223,38 @@
       "height": 1.7
     }
   },
+  "grim-catapult": {
+    "shape": "grim_catapult",
+    "size": {
+      "width": 2.25,
+      "depth": 3.1,
+      "height": 3.35
+    }
+  },
+  "grim-cauldron": {
+    "shape": "grim_cauldron",
+    "size": {
+      "width": 2.65,
+      "depth": 2.3,
+      "height": 1.9
+    }
+  },
+  "grim-cerberus": {
+    "shape": "grim_cerberus",
+    "size": {
+      "width": 3.15,
+      "depth": 3.45,
+      "height": 2.85
+    }
+  },
+  "grim-chain-rack": {
+    "shape": "grim_chain_rack",
+    "size": {
+      "width": 2.4,
+      "depth": 1.0,
+      "height": 2.35
+    }
+  },
   "grim-chair": {
     "shape": "grim_chair",
     "size": {
@@ -927,12 +1263,76 @@
       "height": 0.95
     }
   },
+  "grim-champion-statue": {
+    "shape": "grim_champion_statue",
+    "size": {
+      "width": 2.0,
+      "depth": 1.55,
+      "height": 4.75
+    }
+  },
+  "grim-chapel-window": {
+    "shape": "grim_chapel_window",
+    "size": {
+      "width": 3.9,
+      "depth": 1.4,
+      "height": 3.7
+    }
+  },
+  "grim-cliff": {
+    "shape": "grim_cliff",
+    "size": {
+      "width": 6.1,
+      "depth": 2.9,
+      "height": 5.15
+    }
+  },
   "grim-coffin": {
     "shape": "grim_coffin",
     "size": {
       "width": 2.15,
       "depth": 1.2,
       "height": 0.7
+    }
+  },
+  "grim-coffin-stack": {
+    "shape": "grim_coffin_stack",
+    "size": {
+      "width": 2.45,
+      "depth": 2.35,
+      "height": 1.7
+    }
+  },
+  "grim-coin-heap": {
+    "shape": "grim_coin_heap",
+    "size": {
+      "width": 2.25,
+      "depth": 1.55,
+      "height": 0.85
+    }
+  },
+  "grim-colossus-head": {
+    "shape": "grim_colossus_head",
+    "size": {
+      "width": 3.2,
+      "depth": 2.55,
+      "height": 2.55
+    }
+  },
+  "grim-comb-wall": {
+    "shape": "grim_comb_wall",
+    "size": {
+      "width": 3.6,
+      "depth": 0.7,
+      "height": 2.2
+    }
+  },
+  "grim-confessional": {
+    "shape": "grim_confessional",
+    "size": {
+      "width": 3.0,
+      "depth": 1.45,
+      "height": 3.05
     }
   },
   "grim-cottage": {
@@ -951,12 +1351,172 @@
       "height": 0.82
     }
   },
+  "grim-crucible": {
+    "shape": "grim_crucible",
+    "size": {
+      "width": 2.8,
+      "depth": 1.2,
+      "height": 3.05
+    }
+  },
+  "grim-dead-helm": {
+    "shape": "grim_dead_helm",
+    "size": {
+      "width": 2.2,
+      "depth": 1.75,
+      "height": 2.4
+    }
+  },
+  "grim-dead-reeds": {
+    "shape": "grim_dead_reeds",
+    "size": {
+      "width": 1.25,
+      "depth": 1.0,
+      "height": 1.8
+    }
+  },
   "grim-dead-tree": {
     "shape": "grim_dead_tree",
     "size": {
       "width": 3,
       "depth": 3,
       "height": 5
+    }
+  },
+  "grim-death-gong": {
+    "shape": "grim_death_gong",
+    "size": {
+      "width": 3.45,
+      "depth": 1.1,
+      "height": 3.3
+    }
+  },
+  "grim-deck-gun": {
+    "shape": "grim_deck_gun",
+    "size": {
+      "width": 2.15,
+      "depth": 2.6,
+      "height": 1.55
+    }
+  },
+  "grim-demon-oven": {
+    "shape": "grim_demon_oven",
+    "size": {
+      "width": 3.4,
+      "depth": 3.35,
+      "height": 2.95
+    }
+  },
+  "grim-demon-statue": {
+    "shape": "grim_demon_statue",
+    "size": {
+      "width": 2.1,
+      "depth": 2.05,
+      "height": 3.4
+    }
+  },
+  "grim-dis-gate": {
+    "shape": "grim_dis_gate",
+    "size": {
+      "width": 5.45,
+      "depth": 1.85,
+      "height": 5.5
+    }
+  },
+  "grim-dis-house": {
+    "shape": "grim_dis_house",
+    "size": {
+      "width": 4.65,
+      "depth": 4.2,
+      "height": 6.9
+    }
+  },
+  "grim-dis-tower": {
+    "shape": "grim_dis_tower",
+    "size": {
+      "width": 3.55,
+      "depth": 3.6,
+      "height": 6.9
+    }
+  },
+  "grim-dragon-cannon": {
+    "shape": "grim_dragon_cannon",
+    "size": {
+      "width": 2.15,
+      "depth": 3.6,
+      "height": 1.75
+    }
+  },
+  "grim-drowning-man": {
+    "shape": "grim_drowning_man",
+    "size": {
+      "width": 1.9,
+      "depth": 1.75,
+      "height": 1.3
+    }
+  },
+  "grim-dune": {
+    "shape": "grim_dune",
+    "size": {
+      "width": 3.7,
+      "depth": 1.9,
+      "height": 1.05
+    }
+  },
+  "grim-dung-ball": {
+    "shape": "grim_dung_ball",
+    "size": {
+      "width": 2.25,
+      "depth": 2.65,
+      "height": 2.2
+    }
+  },
+  "grim-egg-cluster": {
+    "shape": "grim_egg_cluster",
+    "size": {
+      "width": 2.05,
+      "depth": 1.9,
+      "height": 1.65
+    }
+  },
+  "grim-egg-house": {
+    "shape": "grim_egg_house",
+    "size": {
+      "width": 2.25,
+      "depth": 2.95,
+      "height": 3.4
+    }
+  },
+  "grim-execution-block": {
+    "shape": "grim_execution_block",
+    "size": {
+      "width": 1.2,
+      "depth": 1.45,
+      "height": 1.35
+    }
+  },
+  "grim-eye-stalk": {
+    "shape": "grim_eye_stalk",
+    "size": {
+      "width": 1.8,
+      "depth": 1.8,
+      "height": 2.05
+    }
+  },
+  "grim-fallen-mast": {
+    "shape": "grim_fallen_mast",
+    "size": {
+      "width": 4.85,
+      "depth": 2.75,
+      "height": 1.2
+    }
+  },
+  "grim-feet-field": {
+    "shape": "grim_feet_field",
+    "size": {
+      "width": 3.25,
+      "depth": 2.25,
+      "height": 1.9
     }
   },
   "grim-fence": {
@@ -967,12 +1527,212 @@
       "height": 1.2
     }
   },
+  "grim-ferry": {
+    "shape": "grim_ferry",
+    "size": {
+      "width": 4.65,
+      "depth": 1.8,
+      "height": 2.0
+    }
+  },
+  "grim-ferry-hut": {
+    "shape": "grim_ferry_hut",
+    "size": {
+      "width": 3.55,
+      "depth": 4.1,
+      "height": 4.35
+    }
+  },
+  "grim-fire-rain": {
+    "shape": "grim_fire_rain",
+    "size": {
+      "width": 2.55,
+      "depth": 2.6,
+      "height": 1.05
+    }
+  },
+  "grim-fish-head": {
+    "shape": "grim_fish_head",
+    "size": {
+      "width": 3.05,
+      "depth": 2.8,
+      "height": 2.0
+    }
+  },
+  "grim-forge-furnace": {
+    "shape": "grim_forge_furnace",
+    "size": {
+      "width": 3.75,
+      "depth": 2.5,
+      "height": 4.05
+    }
+  },
+  "grim-frozen-ship": {
+    "shape": "grim_frozen_ship",
+    "size": {
+      "width": 6.45,
+      "depth": 3.4,
+      "height": 4.2
+    }
+  },
+  "grim-frozen-sinner": {
+    "shape": "grim_frozen_sinner",
+    "size": {
+      "width": 2.2,
+      "depth": 2.2,
+      "height": 2.0
+    }
+  },
+  "grim-frying-pan": {
+    "shape": "grim_frying_pan",
+    "size": {
+      "width": 2.95,
+      "depth": 2.95,
+      "height": 1.15
+    }
+  },
+  "grim-gallows": {
+    "shape": "grim_gallows",
+    "size": {
+      "width": 2.95,
+      "depth": 2.6,
+      "height": 4.0
+    }
+  },
+  "grim-giant-ears": {
+    "shape": "grim_giant_ears",
+    "size": {
+      "width": 2.8,
+      "depth": 0.55,
+      "height": 2.15
+    }
+  },
+  "grim-giant-feet": {
+    "shape": "grim_giant_feet",
+    "size": {
+      "width": 3.75,
+      "depth": 3.2,
+      "height": 2.85
+    }
+  },
+  "grim-giant-fly": {
+    "shape": "grim_giant_fly",
+    "size": {
+      "width": 2.85,
+      "depth": 2.55,
+      "height": 1.95
+    }
+  },
+  "grim-giant-inkwell": {
+    "shape": "grim_giant_inkwell",
+    "size": {
+      "width": 2.05,
+      "depth": 2.3,
+      "height": 2.95
+    }
+  },
+  "grim-giant-skull": {
+    "shape": "grim_giant_skull",
+    "size": {
+      "width": 2.5,
+      "depth": 2.1,
+      "height": 2.2
+    }
+  },
+  "grim-gold-idol": {
+    "shape": "grim_gold_idol",
+    "size": {
+      "width": 2.0,
+      "depth": 1.75,
+      "height": 2.75
+    }
+  },
+  "grim-gold-vein": {
+    "shape": "grim_gold_vein",
+    "size": {
+      "width": 3.0,
+      "depth": 2.35,
+      "height": 1.65
+    }
+  },
+  "grim-great-anchor": {
+    "shape": "grim_great_anchor",
+    "size": {
+      "width": 3.25,
+      "depth": 1.75,
+      "height": 3.65
+    }
+  },
+  "grim-grindstone": {
+    "shape": "grim_grindstone",
+    "size": {
+      "width": 1.85,
+      "depth": 1.1,
+      "height": 1.65
+    }
+  },
+  "grim-hanging-cage": {
+    "shape": "grim_hanging_cage",
+    "size": {
+      "width": 2.4,
+      "depth": 1.3,
+      "height": 4.5
+    }
+  },
+  "grim-harp": {
+    "shape": "grim_harp",
+    "size": {
+      "width": 2.05,
+      "depth": 0.75,
+      "height": 3.2
+    }
+  },
+  "grim-harpy-nest": {
+    "shape": "grim_harpy_nest",
+    "size": {
+      "width": 3.0,
+      "depth": 3.0,
+      "height": 1.85
+    }
+  },
   "grim-haystack": {
     "shape": "grim_haystack",
     "size": {
       "width": 2.1,
       "depth": 2.1,
       "height": 2.4
+    }
+  },
+  "grim-head-lantern": {
+    "shape": "grim_head_lantern",
+    "size": {
+      "width": 1.6,
+      "depth": 1.5,
+      "height": 2.15
+    }
+  },
+  "grim-hellmouth": {
+    "shape": "grim_hellmouth",
+    "size": {
+      "width": 4.6,
+      "depth": 4.3,
+      "height": 4.55
+    }
+  },
+  "grim-hive-mound": {
+    "shape": "grim_hive_mound",
+    "size": {
+      "width": 3.45,
+      "depth": 3.4,
+      "height": 4.85
+    }
+  },
+  "grim-hook-rack": {
+    "shape": "grim_hook_rack",
+    "size": {
+      "width": 2.1,
+      "depth": 0.75,
+      "height": 2.75
     }
   },
   "grim-house": {
@@ -983,12 +1743,68 @@
       "height": 6
     }
   },
+  "grim-house-of-cards": {
+    "shape": "grim_house_of_cards",
+    "size": {
+      "width": 2.55,
+      "depth": 0.75,
+      "height": 3.0
+    }
+  },
+  "grim-ice-boulder": {
+    "shape": "grim_ice_boulder",
+    "size": {
+      "width": 1.8,
+      "depth": 1.55,
+      "height": 1.2
+    }
+  },
+  "grim-ice-spikes": {
+    "shape": "grim_ice_spikes",
+    "size": {
+      "width": 2.0,
+      "depth": 1.7,
+      "height": 2.5
+    }
+  },
+  "grim-ice-wall": {
+    "shape": "grim_ice_wall",
+    "size": {
+      "width": 4.4,
+      "depth": 1.05,
+      "height": 1.7
+    }
+  },
+  "grim-ingots": {
+    "shape": "grim_ingots",
+    "size": {
+      "width": 1.5,
+      "depth": 1.55,
+      "height": 1.0
+    }
+  },
   "grim-iron-fence": {
     "shape": "grim_iron_fence",
     "size": {
       "width": 3.4,
       "depth": 0.45,
       "height": 1.6
+    }
+  },
+  "grim-iron-maiden": {
+    "shape": "grim_iron_maiden",
+    "size": {
+      "width": 1.41,
+      "depth": 1.2,
+      "height": 2.6
+    }
+  },
+  "grim-knife-board": {
+    "shape": "grim_knife_board",
+    "size": {
+      "width": 2.4,
+      "depth": 1.15,
+      "height": 2.6
     }
   },
   "grim-lamp-post": {
@@ -999,12 +1815,108 @@
       "height": 3.2
     }
   },
+  "grim-larva": {
+    "shape": "grim_larva",
+    "size": {
+      "width": 2.65,
+      "depth": 2.0,
+      "height": 0.6
+    }
+  },
+  "grim-last-rowboat": {
+    "shape": "grim_last_rowboat",
+    "size": {
+      "width": 3.3,
+      "depth": 3.8,
+      "height": 1.45
+    }
+  },
   "grim-laundry-line": {
     "shape": "grim_laundry_line",
     "size": {
       "width": 3.65,
       "depth": 0.7,
       "height": 2.1
+    }
+  },
+  "grim-lava-channel": {
+    "shape": "grim_lava_channel",
+    "size": {
+      "width": 4.0,
+      "depth": 2.1,
+      "height": 0.4
+    }
+  },
+  "grim-lava-pool": {
+    "shape": "grim_lava_pool",
+    "size": {
+      "width": 2.75,
+      "depth": 2.65,
+      "height": 0.45
+    }
+  },
+  "grim-lava-rock": {
+    "shape": "grim_lava_rock",
+    "size": {
+      "width": 1.8,
+      "depth": 1.2,
+      "height": 0.9
+    }
+  },
+  "grim-lava-vent": {
+    "shape": "grim_lava_vent",
+    "size": {
+      "width": 2.2,
+      "depth": 2.05,
+      "height": 1.35
+    }
+  },
+  "grim-lead-cloak": {
+    "shape": "grim_lead_cloak",
+    "size": {
+      "width": 1.4,
+      "depth": 1.7,
+      "height": 1.95
+    }
+  },
+  "grim-lectern": {
+    "shape": "grim_lectern",
+    "size": {
+      "width": 1.65,
+      "depth": 1.0,
+      "height": 2.1
+    }
+  },
+  "grim-ledger-desk": {
+    "shape": "grim_ledger_desk",
+    "size": {
+      "width": 1.25,
+      "depth": 1.35,
+      "height": 1.7
+    }
+  },
+  "grim-lime-pit": {
+    "shape": "grim_lime_pit",
+    "size": {
+      "width": 3.65,
+      "depth": 2.8,
+      "height": 1.4
+    }
+  },
+  "grim-lords-box": {
+    "shape": "grim_lords_box",
+    "size": {
+      "width": 2.7,
+      "depth": 2.4,
+      "height": 4.55
+    }
+  },
+  "grim-lute": {
+    "shape": "grim_lute",
+    "size": {
+      "width": 1.6,
+      "depth": 1.0,
+      "height": 3.55
     }
   },
   "grim-market-stall": {
@@ -1015,12 +1927,60 @@
       "height": 2.45
     }
   },
+  "grim-marsh-tomb": {
+    "shape": "grim_marsh_tomb",
+    "size": {
+      "width": 2.35,
+      "depth": 2.35,
+      "height": 3.6
+    }
+  },
   "grim-mausoleum": {
     "shape": "grim_mausoleum",
     "size": {
       "width": 3.6,
       "depth": 3.6,
       "height": 4.2
+    }
+  },
+  "grim-maw": {
+    "shape": "grim_maw",
+    "size": {
+      "width": 1.65,
+      "depth": 1.4,
+      "height": 1.2
+    }
+  },
+  "grim-meat-rack": {
+    "shape": "grim_meat_rack",
+    "size": {
+      "width": 2.5,
+      "depth": 0.95,
+      "height": 2.15
+    }
+  },
+  "grim-mine-mouth": {
+    "shape": "grim_mine_mouth",
+    "size": {
+      "width": 5.45,
+      "depth": 3.85,
+      "height": 3.05
+    }
+  },
+  "grim-mousetrap": {
+    "shape": "grim_mousetrap",
+    "size": {
+      "width": 1.5,
+      "depth": 2.4,
+      "height": 0.75
+    }
+  },
+  "grim-mushrooms": {
+    "shape": "grim_mushrooms",
+    "size": {
+      "width": 2.6,
+      "depth": 1.75,
+      "height": 2.3
     }
   },
   "grim-notice-board": {
@@ -1031,12 +1991,108 @@
       "height": 2.4
     }
   },
+  "grim-obelisk": {
+    "shape": "grim_obelisk",
+    "size": {
+      "width": 1.85,
+      "depth": 1.85,
+      "height": 5.3
+    }
+  },
+  "grim-obsidian-shards": {
+    "shape": "grim_obsidian_shards",
+    "size": {
+      "width": 2.15,
+      "depth": 1.94,
+      "height": 2.35
+    }
+  },
+  "grim-oil-vat": {
+    "shape": "grim_oil_vat",
+    "size": {
+      "width": 1.5,
+      "depth": 1.45,
+      "height": 1.8
+    }
+  },
+  "grim-open-tomb": {
+    "shape": "grim_open_tomb",
+    "size": {
+      "width": 2.45,
+      "depth": 1.95,
+      "height": 1.15
+    }
+  },
+  "grim-ore-cart": {
+    "shape": "grim_ore_cart",
+    "size": {
+      "width": 2.4,
+      "depth": 1.2,
+      "height": 1.6
+    }
+  },
+  "grim-palisade": {
+    "shape": "grim_palisade",
+    "size": {
+      "width": 4.1,
+      "depth": 0.8,
+      "height": 2.4
+    }
+  },
+  "grim-pew": {
+    "shape": "grim_pew",
+    "size": {
+      "width": 2.8,
+      "depth": 1.05,
+      "height": 1.65
+    }
+  },
+  "grim-pier": {
+    "shape": "grim_pier",
+    "size": {
+      "width": 3.5,
+      "depth": 2.2,
+      "height": 1.55
+    }
+  },
+  "grim-pig-abbess": {
+    "shape": "grim_pig_abbess",
+    "size": {
+      "width": 1.7,
+      "depth": 1.7,
+      "height": 2.35
+    }
+  },
   "grim-pine": {
     "shape": "grim_pine",
     "size": {
       "width": 2.6,
       "depth": 2.6,
       "height": 6.6
+    }
+  },
+  "grim-pit-props": {
+    "shape": "grim_pit_props",
+    "size": {
+      "width": 2.75,
+      "depth": 1.85,
+      "height": 3.25
+    }
+  },
+  "grim-pitch-ditch": {
+    "shape": "grim_pitch_ditch",
+    "size": {
+      "width": 4.0,
+      "depth": 3.5,
+      "height": 0.75
+    }
+  },
+  "grim-pitch-pool": {
+    "shape": "grim_pitch_pool",
+    "size": {
+      "width": 3.6,
+      "depth": 3.45,
+      "height": 2.55
     }
   },
   "grim-pitch-spring": {
@@ -1047,12 +2103,116 @@
       "height": 2.5
     }
   },
+  "grim-plague-flag": {
+    "shape": "grim_plague_flag",
+    "size": {
+      "width": 1.8,
+      "depth": 0.8,
+      "height": 3.5
+    }
+  },
+  "grim-plague-house": {
+    "shape": "grim_plague_house",
+    "size": {
+      "width": 3.6,
+      "depth": 3.2,
+      "height": 5.15
+    }
+  },
+  "grim-polyps": {
+    "shape": "grim_polyps",
+    "size": {
+      "width": 1.6,
+      "depth": 1.3,
+      "height": 0.95
+    }
+  },
+  "grim-powder-kegs": {
+    "shape": "grim_powder_kegs",
+    "size": {
+      "width": 1.85,
+      "depth": 1.25,
+      "height": 1.6
+    }
+  },
+  "grim-pulpit": {
+    "shape": "grim_pulpit",
+    "size": {
+      "width": 2.3,
+      "depth": 2.1,
+      "height": 4.1
+    }
+  },
   "grim-puppet-booth": {
     "shape": "grim_puppet_booth",
     "size": {
       "width": 2.1,
       "depth": 1.4,
       "height": 3.5
+    }
+  },
+  "grim-pyre": {
+    "shape": "grim_pyre",
+    "size": {
+      "width": 1.85,
+      "depth": 1.9,
+      "height": 2.5
+    }
+  },
+  "grim-quarantine-fence": {
+    "shape": "grim_quarantine_fence",
+    "size": {
+      "width": 3.3,
+      "depth": 0.65,
+      "height": 1.7
+    }
+  },
+  "grim-quench-trough": {
+    "shape": "grim_quench_trough",
+    "size": {
+      "width": 2.0,
+      "depth": 1.0,
+      "height": 1.55
+    }
+  },
+  "grim-rack": {
+    "shape": "grim_rack",
+    "size": {
+      "width": 2.95,
+      "depth": 1.25,
+      "height": 1.2
+    }
+  },
+  "grim-rails": {
+    "shape": "grim_rails",
+    "size": {
+      "width": 4.0,
+      "depth": 1.55,
+      "height": 0.25
+    }
+  },
+  "grim-rat-heap": {
+    "shape": "grim_rat_heap",
+    "size": {
+      "width": 2.75,
+      "depth": 2.2,
+      "height": 1.0
+    }
+  },
+  "grim-ribcage": {
+    "shape": "grim_ribcage",
+    "size": {
+      "width": 4.0,
+      "depth": 4.4,
+      "height": 2.4
+    }
+  },
+  "grim-rings-of-hell": {
+    "shape": "grim_rings_of_hell",
+    "size": {
+      "width": 2.5,
+      "depth": 2.1,
+      "height": 2.1
     }
   },
   "grim-rock": {
@@ -1063,12 +2223,196 @@
       "height": 1
     }
   },
+  "grim-root-arch": {
+    "shape": "grim_root_arch",
+    "size": {
+      "width": 3.5,
+      "depth": 2.6,
+      "height": 3.25
+    }
+  },
   "grim-ruin": {
     "shape": "grim_ruin",
     "size": {
       "width": 5,
       "depth": 3.6,
       "height": 2.7
+    }
+  },
+  "grim-scorched-wagon": {
+    "shape": "grim_scorched_wagon",
+    "size": {
+      "width": 4.05,
+      "depth": 2.45,
+      "height": 2.1
+    }
+  },
+  "grim-scroll-rack": {
+    "shape": "grim_scroll_rack",
+    "size": {
+      "width": 2.4,
+      "depth": 1.5,
+      "height": 2.3
+    }
+  },
+  "grim-shrine": {
+    "shape": "grim_shrine",
+    "size": {
+      "width": 1.6,
+      "depth": 1.4,
+      "height": 2.7
+    }
+  },
+  "grim-siege-tower": {
+    "shape": "grim_siege_tower",
+    "size": {
+      "width": 3.1,
+      "depth": 3.7,
+      "height": 5.9
+    }
+  },
+  "grim-siren-prow": {
+    "shape": "grim_siren_prow",
+    "size": {
+      "width": 2.95,
+      "depth": 2.7,
+      "height": 3.65
+    }
+  },
+  "grim-skull-abacus": {
+    "shape": "grim_skull_abacus",
+    "size": {
+      "width": 3.45,
+      "depth": 0.9,
+      "height": 3.15
+    }
+  },
+  "grim-skull-heap": {
+    "shape": "grim_skull_heap",
+    "size": {
+      "width": 1.35,
+      "depth": 1.45,
+      "height": 1.2
+    }
+  },
+  "grim-skull-lamp": {
+    "shape": "grim_skull_lamp",
+    "size": {
+      "width": 0.65,
+      "depth": 0.6,
+      "height": 2.9
+    }
+  },
+  "grim-skull-stand": {
+    "shape": "grim_skull_stand",
+    "size": {
+      "width": 3.45,
+      "depth": 2.3,
+      "height": 3.3
+    }
+  },
+  "grim-smoke-pot": {
+    "shape": "grim_smoke_pot",
+    "size": {
+      "width": 2.3,
+      "depth": 1.5,
+      "height": 1.8
+    }
+  },
+  "grim-smoke-stack": {
+    "shape": "grim_smoke_stack",
+    "size": {
+      "width": 1.85,
+      "depth": 1.75,
+      "height": 2.35
+    }
+  },
+  "grim-snow-drift": {
+    "shape": "grim_snow_drift",
+    "size": {
+      "width": 2.8,
+      "depth": 1.8,
+      "height": 0.7
+    }
+  },
+  "grim-snowy-tree": {
+    "shape": "grim_snowy_tree",
+    "size": {
+      "width": 2.35,
+      "depth": 2.35,
+      "height": 3.55
+    }
+  },
+  "grim-soul-lantern": {
+    "shape": "grim_soul_lantern",
+    "size": {
+      "width": 1.25,
+      "depth": 0.7,
+      "height": 2.9
+    }
+  },
+  "grim-soul-pillar": {
+    "shape": "grim_soul_pillar",
+    "size": {
+      "width": 2.35,
+      "depth": 2.4,
+      "height": 3.6
+    }
+  },
+  "grim-soul-scales": {
+    "shape": "grim_soul_scales",
+    "size": {
+      "width": 2.85,
+      "depth": 0.95,
+      "height": 2.6
+    }
+  },
+  "grim-spear-rack": {
+    "shape": "grim_spear_rack",
+    "size": {
+      "width": 2.2,
+      "depth": 1.15,
+      "height": 2.9
+    }
+  },
+  "grim-spiked-wall": {
+    "shape": "grim_spiked_wall",
+    "size": {
+      "width": 4.0,
+      "depth": 0.9,
+      "height": 2.5
+    }
+  },
+  "grim-spit": {
+    "shape": "grim_spit",
+    "size": {
+      "width": 3.35,
+      "depth": 1.14,
+      "height": 1.6
+    }
+  },
+  "grim-stake": {
+    "shape": "grim_stake",
+    "size": {
+      "width": 0.9,
+      "depth": 0.95,
+      "height": 2.75
+    }
+  },
+  "grim-stake-row": {
+    "shape": "grim_stake_row",
+    "size": {
+      "width": 2.9,
+      "depth": 1.45,
+      "height": 1.45
+    }
+  },
+  "grim-stalagmite": {
+    "shape": "grim_stalagmite",
+    "size": {
+      "width": 0.75,
+      "depth": 0.8,
+      "height": 2.45
     }
   },
   "grim-stocks": {
@@ -1079,6 +2423,22 @@
       "height": 2
     }
   },
+  "grim-stone-hand": {
+    "shape": "grim_stone_hand",
+    "size": {
+      "width": 2.75,
+      "depth": 2.8,
+      "height": 2.8
+    }
+  },
+  "grim-stone-toad": {
+    "shape": "grim_stone_toad",
+    "size": {
+      "width": 2.6,
+      "depth": 2.45,
+      "height": 1.5
+    }
+  },
   "grim-straw-dummy": {
     "shape": "grim_straw_dummy",
     "size": {
@@ -1087,12 +2447,44 @@
       "height": 2.8
     }
   },
+  "grim-strongbox": {
+    "shape": "grim_overflowing_chest",
+    "size": {
+      "width": 1.35,
+      "depth": 1.25,
+      "height": 1.3
+    }
+  },
   "grim-stump": {
     "shape": "grim_stump",
     "size": {
       "width": 0.98,
       "depth": 0.98,
       "height": 0.75
+    }
+  },
+  "grim-sulphur-crystals": {
+    "shape": "grim_sulphur_crystals",
+    "size": {
+      "width": 1.6,
+      "depth": 1.6,
+      "height": 1.2
+    }
+  },
+  "grim-sunken-idol": {
+    "shape": "grim_sunken_idol",
+    "size": {
+      "width": 3.35,
+      "depth": 3.35,
+      "height": 2.2
+    }
+  },
+  "grim-swing-boat": {
+    "shape": "grim_swing_boat",
+    "size": {
+      "width": 3.7,
+      "depth": 2.1,
+      "height": 3.35
     }
   },
   "grim-table": {
@@ -1111,6 +2503,38 @@
       "height": 9
     }
   },
+  "grim-teeth-row": {
+    "shape": "grim_teeth_row",
+    "size": {
+      "width": 3.95,
+      "depth": 1.0,
+      "height": 1.4
+    }
+  },
+  "grim-tentacles": {
+    "shape": "grim_tentacles",
+    "size": {
+      "width": 1.45,
+      "depth": 1.45,
+      "height": 2.15
+    }
+  },
+  "grim-thorns": {
+    "shape": "grim_thorns",
+    "size": {
+      "width": 1.7,
+      "depth": 1.65,
+      "height": 1.2
+    }
+  },
+  "grim-toll-booth": {
+    "shape": "grim_toll_booth",
+    "size": {
+      "width": 3.8,
+      "depth": 1.85,
+      "height": 3.1
+    }
+  },
   "grim-tombstone": {
     "shape": "grim_tombstone",
     "size": {
@@ -1119,12 +2543,156 @@
       "height": 1.3
     }
   },
+  "grim-tool-barrel": {
+    "shape": "grim_tool_barrel",
+    "size": {
+      "width": 1.6,
+      "depth": 1.2,
+      "height": 2.2
+    }
+  },
+  "grim-treasure": {
+    "shape": "grim_treasure",
+    "size": {
+      "width": 1.85,
+      "depth": 1.8,
+      "height": 1.25
+    }
+  },
+  "grim-tree-man": {
+    "shape": "grim_tree_man",
+    "size": {
+      "width": 2.75,
+      "depth": 2.5,
+      "height": 4.8
+    }
+  },
+  "grim-trip-hammer": {
+    "shape": "grim_trip_hammer",
+    "size": {
+      "width": 3.7,
+      "depth": 1.25,
+      "height": 2.2
+    }
+  },
+  "grim-trophy-post": {
+    "shape": "grim_trophy_post",
+    "size": {
+      "width": 2.05,
+      "depth": 0.9,
+      "height": 3.3
+    }
+  },
+  "grim-urn": {
+    "shape": "grim_urn",
+    "size": {
+      "width": 0.9,
+      "depth": 0.9,
+      "height": 1.55
+    }
+  },
+  "grim-vault-pillar": {
+    "shape": "grim_vault_pillar",
+    "size": {
+      "width": 1.2,
+      "depth": 1.2,
+      "height": 3.5
+    }
+  },
+  "grim-vein-mound": {
+    "shape": "grim_vein_mound",
+    "size": {
+      "width": 1.75,
+      "depth": 1.65,
+      "height": 0.8
+    }
+  },
+  "grim-wailing-tree": {
+    "shape": "grim_wailing_tree",
+    "size": {
+      "width": 3.31,
+      "depth": 2.4,
+      "height": 3.75
+    }
+  },
+  "grim-wall": {
+    "shape": "grim_wall",
+    "size": {
+      "width": 4.0,
+      "depth": 0.7,
+      "height": 1.95
+    }
+  },
+  "grim-war-drum": {
+    "shape": "grim_war_drum",
+    "size": {
+      "width": 2.0,
+      "depth": 1.25,
+      "height": 2.15
+    }
+  },
+  "grim-war-tent": {
+    "shape": "grim_war_tent",
+    "size": {
+      "width": 4.8,
+      "depth": 4.1,
+      "height": 4.0
+    }
+  },
+  "grim-weapon-heap": {
+    "shape": "grim_weapon_heap",
+    "size": {
+      "width": 2.5,
+      "depth": 1.7,
+      "height": 2.65
+    }
+  },
+  "grim-web-frame": {
+    "shape": "grim_web_frame",
+    "size": {
+      "width": 3.35,
+      "depth": 0.7,
+      "height": 3.2
+    }
+  },
   "grim-well": {
     "shape": "grim_well",
     "size": {
       "width": 2.05,
       "depth": 1.6,
       "height": 2.65
+    }
+  },
+  "grim-whale-bones": {
+    "shape": "grim_whale_bones",
+    "size": {
+      "width": 6.2,
+      "depth": 1.85,
+      "height": 2.0
+    }
+  },
+  "grim-wheel-of-fate": {
+    "shape": "grim_wheel_of_fate",
+    "size": {
+      "width": 2.8,
+      "depth": 0.95,
+      "height": 4.1
+    }
+  },
+  "grim-windlass": {
+    "shape": "grim_windlass",
+    "size": {
+      "width": 2.5,
+      "depth": 2.1,
+      "height": 2.1
+    }
+  },
+  "grim-wreck-ribs": {
+    "shape": "grim_wreck_ribs",
+    "size": {
+      "width": 5.7,
+      "depth": 2.35,
+      "height": 2.05
     }
   },
   "grindstone": {

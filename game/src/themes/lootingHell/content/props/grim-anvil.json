@@ -1,0 +1,16 @@
+{
+  "id": "grim-anvil",
+  "name": "Anvil, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_anvil",
+  "size": {
+    "width": 1.85,
+    "depth": 1.2,
+    "height": 1.1
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff7a20",
+  "hasFront": true
+}

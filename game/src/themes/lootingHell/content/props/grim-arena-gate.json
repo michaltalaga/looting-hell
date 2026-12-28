@@ -1,0 +1,16 @@
+{
+  "id": "grim-arena-gate",
+  "name": "Arena gate, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_arena_gate",
+  "size": {
+    "width": 4.15,
+    "depth": 1.7,
+    "height": 3.85
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff8a3a",
+  "hasFront": true
+}

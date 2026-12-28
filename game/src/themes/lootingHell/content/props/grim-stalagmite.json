@@ -1,0 +1,15 @@
+{
+  "id": "grim-stalagmite",
+  "name": "Stalagmite, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_stalagmite",
+  "size": {
+    "width": 0.75,
+    "depth": 0.8,
+    "height": 2.45
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

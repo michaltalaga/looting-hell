@@ -1,0 +1,24 @@
+{
+  "id": "grim-demon-oven",
+  "name": "Demon oven, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_demon_oven",
+  "size": {
+    "width": 3.4,
+    "depth": 3.35,
+    "height": 2.95
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff6a1f",
+  "hasFront": true,
+  "fires": [
+    {
+      "right": 0,
+      "front": 1.15,
+      "height": 0.45,
+      "width": 0.8
+    }
+  ]
+}

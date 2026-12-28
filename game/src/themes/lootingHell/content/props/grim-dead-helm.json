@@ -1,0 +1,16 @@
+{
+  "id": "grim-dead-helm",
+  "name": "Dead man's helm, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_dead_helm",
+  "size": {
+    "width": 2.2,
+    "depth": 1.75,
+    "height": 2.4
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

@@ -1,0 +1,15 @@
+{
+  "id": "grim-spiked-wall",
+  "name": "Wall of Dis, grim",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "grim_spiked_wall",
+  "size": {
+    "width": 4.0,
+    "depth": 0.9,
+    "height": 2.5
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

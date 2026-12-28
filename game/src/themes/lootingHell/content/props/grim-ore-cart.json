@@ -1,0 +1,15 @@
+{
+  "id": "grim-ore-cart",
+  "name": "Ore cart, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_ore_cart",
+  "size": {
+    "width": 2.4,
+    "depth": 1.2,
+    "height": 1.6
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

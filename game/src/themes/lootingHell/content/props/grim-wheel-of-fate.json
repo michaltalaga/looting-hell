@@ -1,0 +1,16 @@
+{
+  "id": "grim-wheel-of-fate",
+  "name": "Wheel of fate, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_wheel_of_fate",
+  "size": {
+    "width": 2.8,
+    "depth": 0.95,
+    "height": 4.1
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

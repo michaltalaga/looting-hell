@@ -1,0 +1,16 @@
+{
+  "id": "grim-feet-field",
+  "name": "Row of burning feet, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_feet_field",
+  "size": {
+    "width": 3.25,
+    "depth": 2.25,
+    "height": 1.9
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "hasFront": true
+}

@@ -1,0 +1,16 @@
+{
+  "id": "grim-iron-maiden",
+  "name": "Iron maiden, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_iron_maiden",
+  "size": {
+    "width": 1.41,
+    "depth": 1.2,
+    "height": 2.6
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

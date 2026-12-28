@@ -13,8 +13,8 @@
   "blocksMovement": true,
   "footing": {
     "width": 2,
-    "depth": 2,
-    "right": 0.15,
+    "depth": 2.5,
+    "right": 0.1,
     "front": 0.15
   },
   "glow": "#8ff0d0",

@@ -1,0 +1,16 @@
+{
+  "id": "grim-chapel-window",
+  "name": "Chapel window, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_chapel_window",
+  "size": {
+    "width": 3.9,
+    "depth": 1.4,
+    "height": 3.7
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff5a2a",
+  "hasFront": true
+}

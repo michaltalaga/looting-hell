@@ -1,0 +1,16 @@
+{
+  "id": "grim-barnacled-rock",
+  "name": "Barnacled rock, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_barnacled_rock",
+  "size": {
+    "width": 2.8,
+    "depth": 1.9,
+    "height": 2.55
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

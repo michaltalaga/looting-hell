@@ -1,0 +1,16 @@
+{
+  "id": "grim-toll-booth",
+  "name": "Soul toll booth, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_toll_booth",
+  "size": {
+    "width": 3.8,
+    "depth": 1.85,
+    "height": 3.1
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

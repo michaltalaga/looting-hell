@@ -14,8 +14,8 @@
   "footing": {
     "width": 5.1,
     "depth": 3.4,
-    "right": -0.25,
-    "front": -0.3
+    "right": -0.1,
+    "front": -0.25
   },
   "glow": "#ffb24d",
   "hasFront": true

@@ -1,0 +1,16 @@
+{
+  "id": "grim-windlass",
+  "name": "Windlass, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_windlass",
+  "size": {
+    "width": 2.5,
+    "depth": 2.1,
+    "height": 2.1
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff7a20",
+  "hasFront": true
+}

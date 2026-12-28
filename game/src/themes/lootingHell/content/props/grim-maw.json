@@ -1,0 +1,16 @@
+{
+  "id": "grim-maw",
+  "name": "Maw in the ground, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_maw",
+  "size": {
+    "width": 1.65,
+    "depth": 1.4,
+    "height": 1.2
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

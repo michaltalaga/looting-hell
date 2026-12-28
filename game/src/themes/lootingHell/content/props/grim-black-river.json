@@ -1,0 +1,16 @@
+{
+  "id": "grim-black-river",
+  "name": "Black river, grim",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "grim_black_river",
+  "size": {
+    "width": 4.05,
+    "depth": 3.6,
+    "height": 0.65
+  },
+  "cover": "none",
+  "blocksMovement": true,
+  "glow": null,
+  "lineStart": "black-spring"
+}

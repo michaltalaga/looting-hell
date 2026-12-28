@@ -1,0 +1,16 @@
+{
+  "id": "grim-armour-stand",
+  "name": "Suit of black armour, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_armour_stand",
+  "size": {
+    "width": 1.45,
+    "depth": 0.9,
+    "height": 2.5
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff5a2a",
+  "hasFront": true
+}

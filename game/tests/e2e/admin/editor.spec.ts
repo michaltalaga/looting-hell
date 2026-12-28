@@ -583,7 +583,7 @@ test("a weapon the figures hold is shown in a figure's hand, in both versions, a
   await expect(stage(page)).toHaveAttribute("data-state", "shown");
 });
 
-test("a prop is one entry with its full-quality model, whose page a link opens; one without says so", async ({ page }) => {
+test("a prop is one entry with its full-quality model, whose page a link opens", async ({ page }) => {
   await page.goto("/");
   await openFromMenu(page, ["Assets", "Props", "Furniture"], "Barrel");
   await expect(stage(page)).toHaveAttribute("data-figures", "2", DRAWN);
@@ -598,9 +598,6 @@ test("a prop is one entry with its full-quality model, whose page a link opens; 
   await page.locator(".made-elsewhere").getByRole("link").click();
   await expect(page.locator("[data-record='props/grim-barrel']")).toBeVisible();
   await expect(modelState(page)).toHaveAttribute("data-state", "current");
-  await openFromMenu(page, ["Assets", "Props", "Buildings", "Not in full quality yet"], "Gallows");
-  await expect(stage(page)).toHaveAttribute("data-figures", "2", DRAWN);
-  await expect(page.locator(".version-tag")).toBeVisible();
 });
 
 test("a river's page shows its blood flowing, and as it is changed: gone once it is taken out, back once Discard is pressed", async ({ page }) => {
@@ -1017,7 +1014,7 @@ test.describe("dressed figures", () => {
   }
 });
 
-test("a new prop is given its shape and size, its model generated and shown beside a man, and saved", async ({ page }) => {
+test("a new prop is given its shape and size, its model generated and shown beside a man, said to have none in full quality, and saved", async ({ page }) => {
   await page.goto("/");
   await addRecord(page, ["Assets", "Props"], "prop", "Signpost");
   await expect(modelState(page)).toHaveAttribute("data-state", "cannot");
@@ -1035,6 +1032,8 @@ test("a new prop is given its shape and size, its model generated and shown besi
   const size = { width: 1.25, depth: 1, height: 4 };
   expect(await savedContent("props/signpost.json")).toMatchObject({ id: "signpost", shape: "lamp_post", size });
   expect((await madeFrom("props"))["signpost"]).toEqual({ shape: "lamp_post", size });
+  await openFromMenu(page, ["Assets", "Props", "Other", "Not in full quality yet"], "Signpost");
+  await expect(page.locator(".version-tag")).toBeVisible();
 });
 
 test("a warband's concept art comes first: uploaded, or drawn from its prompt and one picked, its colours taken from it, and saved", async ({ page }) => {

@@ -1,0 +1,24 @@
+{
+  "id": "grim-forge-furnace",
+  "name": "Furnace of the forge, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_forge_furnace",
+  "size": {
+    "width": 3.75,
+    "depth": 2.5,
+    "height": 4.05
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff7a20",
+  "hasFront": true,
+  "fires": [
+    {
+      "right": -0.5,
+      "front": -0.32,
+      "height": 4.0,
+      "width": 0.5
+    }
+  ]
+}

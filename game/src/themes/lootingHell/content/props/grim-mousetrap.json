@@ -1,0 +1,15 @@
+{
+  "id": "grim-mousetrap",
+  "name": "Man trap, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_mousetrap",
+  "size": {
+    "width": 1.5,
+    "depth": 2.4,
+    "height": 0.75
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

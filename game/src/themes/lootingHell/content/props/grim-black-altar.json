@@ -1,0 +1,16 @@
+{
+  "id": "grim-black-altar",
+  "name": "Black altar, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_black_altar",
+  "size": {
+    "width": 3.0,
+    "depth": 1.75,
+    "height": 2.1
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "hasFront": true
+}

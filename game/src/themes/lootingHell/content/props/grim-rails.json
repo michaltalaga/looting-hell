@@ -1,0 +1,15 @@
+{
+  "id": "grim-rails",
+  "name": "Mine rails, grim",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "grim_rails",
+  "size": {
+    "width": 4.0,
+    "depth": 1.55,
+    "height": 0.25
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null
+}

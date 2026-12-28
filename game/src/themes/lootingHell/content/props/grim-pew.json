@@ -1,0 +1,16 @@
+{
+  "id": "grim-pew",
+  "name": "Pew, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_pew",
+  "size": {
+    "width": 2.8,
+    "depth": 1.05,
+    "height": 1.65
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

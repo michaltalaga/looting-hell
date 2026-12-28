@@ -1,0 +1,16 @@
+{
+  "id": "grim-house-of-cards",
+  "name": "House of cards, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_house_of_cards",
+  "size": {
+    "width": 2.55,
+    "depth": 0.75,
+    "height": 3.0
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

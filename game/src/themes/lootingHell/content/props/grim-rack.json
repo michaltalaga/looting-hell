@@ -1,0 +1,16 @@
+{
+  "id": "grim-rack",
+  "name": "The rack, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_rack",
+  "size": {
+    "width": 2.95,
+    "depth": 1.25,
+    "height": 1.2
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

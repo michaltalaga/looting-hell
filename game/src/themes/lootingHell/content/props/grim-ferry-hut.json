@@ -1,0 +1,16 @@
+{
+  "id": "grim-ferry-hut",
+  "name": "Ferryman's hut, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_ferry_hut",
+  "size": {
+    "width": 3.55,
+    "depth": 4.1,
+    "height": 4.35
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#8ff0d0",
+  "hasFront": true
+}

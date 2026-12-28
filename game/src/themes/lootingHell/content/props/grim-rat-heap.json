@@ -1,0 +1,16 @@
+{
+  "id": "grim-rat-heap",
+  "name": "Heap of rats, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_rat_heap",
+  "size": {
+    "width": 2.75,
+    "depth": 2.2,
+    "height": 1.0
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

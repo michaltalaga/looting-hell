@@ -1,0 +1,16 @@
+{
+  "id": "grim-crucible",
+  "name": "Pouring crucible, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_crucible",
+  "size": {
+    "width": 2.8,
+    "depth": 1.2,
+    "height": 3.05
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff7a20",
+  "hasFront": true
+}

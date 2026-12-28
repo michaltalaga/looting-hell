@@ -1,0 +1,16 @@
+{
+  "id": "grim-giant-inkwell",
+  "name": "Giant inkwell, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_giant_inkwell",
+  "size": {
+    "width": 2.05,
+    "depth": 2.3,
+    "height": 2.95
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

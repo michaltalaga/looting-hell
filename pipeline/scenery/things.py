@@ -162,8 +162,8 @@ def bellows(at: tuple[float, float, float], turn: float, seed: int) -> list[Part
     return all_moved(made, at, turned((0, 0, turn)))
 
 
-def bell(at: tuple[float, float, float], size: float, seed: int) -> list[Part]:
+def bell(at: tuple[float, float, float], size: float, seed: int, paint: str = "bronze") -> list[Part]:
     """A great cracked bell hanging from this place, with its clapper."""
     shape = [(0.0, 0.0), (0.16, -0.02), (0.24, -0.10), (0.28, -0.34), (0.33, -0.56), (0.45, -0.74), (0.42, -0.76), (0.30, -0.60), (0.0, -0.30)]
-    made = [lathe(shape[::-1], "bronze", 14, seed=seed, rough=0.02), pole([(0, 0, -0.3), (0.03, 0, -0.78)], [0.02, 0.055], "iron", 5, seed=seed + 1), beam((-0.10, 0, 0.04), (0.10, 0, 0.04), 0.12, 0.10, "iron", seed + 2, cuts=0)]
+    made = [lathe(shape[::-1], paint, 14, seed=seed, rough=0.02), pole([(0, 0, -0.3), (0.03, 0, -0.78)], [0.02, 0.055], "iron", 5, seed=seed + 1), beam((-0.10, 0, 0.04), (0.10, 0, 0.04), 0.12, 0.10, "iron", seed + 2, cuts=0)]
     return all_moved([larger(part, size) for part in made], at)

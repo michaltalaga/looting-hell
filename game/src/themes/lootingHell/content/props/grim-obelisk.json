@@ -1,0 +1,16 @@
+{
+  "id": "grim-obelisk",
+  "name": "Burning obelisk, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_obelisk",
+  "size": {
+    "width": 1.85,
+    "depth": 1.85,
+    "height": 5.3
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff5a2a",
+  "hasFront": true
+}

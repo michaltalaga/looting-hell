@@ -1,0 +1,16 @@
+{
+  "id": "grim-bone-cactus",
+  "name": "Cactus in a skeleton, grim",
+  "kind": "tree",
+  "source": "shape",
+  "shape": "grim_bone_cactus",
+  "size": {
+    "width": 1.55,
+    "depth": 0.95,
+    "height": 2.4
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

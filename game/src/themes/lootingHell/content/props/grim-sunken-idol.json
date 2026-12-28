@@ -1,0 +1,16 @@
+{
+  "id": "grim-sunken-idol",
+  "name": "Sunken idol, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_sunken_idol",
+  "size": {
+    "width": 3.35,
+    "depth": 3.35,
+    "height": 2.2
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#8ff0d0",
+  "hasFront": true
+}

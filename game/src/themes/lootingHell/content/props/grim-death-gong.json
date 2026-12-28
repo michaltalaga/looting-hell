@@ -1,0 +1,16 @@
+{
+  "id": "grim-death-gong",
+  "name": "Gong, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_death_gong",
+  "size": {
+    "width": 3.45,
+    "depth": 1.1,
+    "height": 3.3
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

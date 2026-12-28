@@ -1,0 +1,16 @@
+{
+  "id": "grim-egg-cluster",
+  "name": "Clutch of eggs, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_egg_cluster",
+  "size": {
+    "width": 2.05,
+    "depth": 1.9,
+    "height": 1.65
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ffb24d",
+  "hasFront": true
+}

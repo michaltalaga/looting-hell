@@ -1,0 +1,15 @@
+{
+  "id": "grim-dead-reeds",
+  "name": "Dead reeds, grim",
+  "kind": "tree",
+  "source": "shape",
+  "shape": "grim_dead_reeds",
+  "size": {
+    "width": 1.25,
+    "depth": 1.0,
+    "height": 1.8
+  },
+  "cover": "light",
+  "blocksMovement": false,
+  "glow": null
+}

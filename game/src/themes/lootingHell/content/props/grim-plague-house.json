@@ -1,0 +1,16 @@
+{
+  "id": "grim-plague-house",
+  "name": "Plague house, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_plague_house",
+  "size": {
+    "width": 3.6,
+    "depth": 3.2,
+    "height": 5.15
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

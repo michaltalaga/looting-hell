@@ -1,0 +1,15 @@
+{
+  "id": "grim-ribcage",
+  "name": "Giant ribcage, grim",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "grim_ribcage",
+  "size": {
+    "width": 4.0,
+    "depth": 4.4,
+    "height": 2.4
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

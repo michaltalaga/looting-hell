@@ -1,0 +1,16 @@
+{
+  "id": "grim-quench-trough",
+  "name": "Quenching trough, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_quench_trough",
+  "size": {
+    "width": 2.0,
+    "depth": 1.0,
+    "height": 1.55
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff7a20",
+  "hasFront": true
+}

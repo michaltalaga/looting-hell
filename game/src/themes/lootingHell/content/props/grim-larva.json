@@ -1,0 +1,16 @@
+{
+  "id": "grim-larva",
+  "name": "Larva, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_larva",
+  "size": {
+    "width": 2.65,
+    "depth": 2.0,
+    "height": 0.6
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

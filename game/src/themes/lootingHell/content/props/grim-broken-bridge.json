@@ -1,0 +1,16 @@
+{
+  "id": "grim-broken-bridge",
+  "name": "Broken bridge, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_broken_bridge",
+  "size": {
+    "width": 3.9,
+    "depth": 2.0,
+    "height": 2.6
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

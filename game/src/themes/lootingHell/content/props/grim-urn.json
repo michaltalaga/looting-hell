@@ -1,0 +1,24 @@
+{
+  "id": "grim-urn",
+  "name": "Urn of a soul, grim",
+  "kind": "light",
+  "source": "shape",
+  "shape": "grim_urn",
+  "size": {
+    "width": 0.9,
+    "depth": 0.9,
+    "height": 1.55
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#8ff0d0",
+  "hasFront": true,
+  "fires": [
+    {
+      "right": 0.0,
+      "front": -0.0,
+      "height": 1.46,
+      "width": 0.34
+    }
+  ]
+}

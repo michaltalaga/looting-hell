@@ -1,0 +1,15 @@
+{
+  "id": "grim-smoke-pot",
+  "name": "Pot of burning herbs, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_smoke_pot",
+  "size": {
+    "width": 2.3,
+    "depth": 1.5,
+    "height": 1.8
+  },
+  "cover": "none",
+  "blocksMovement": true,
+  "glow": "#ff9a4a"
+}

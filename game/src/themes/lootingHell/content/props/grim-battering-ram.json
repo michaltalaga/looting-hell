@@ -1,0 +1,15 @@
+{
+  "id": "grim-battering-ram",
+  "name": "Battering ram, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_battering_ram",
+  "size": {
+    "width": 2.4,
+    "depth": 3.85,
+    "height": 2.7
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

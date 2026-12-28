@@ -147,7 +147,7 @@ describe("what blocks fighters", () => {
   it.each(modelled)("closes the hexes its model stands on, and those alone (else give the prop a `footing`): %s", async (id, prop) => {
     const stood = await stoodBy({ ...prop, id });
     const found = (prop.hasFront ? TO_THE_PLAYER : seating.turns).flatMap((turn) => wrongs(prop, stood, turn));
-    expect(PARTLY_EMPTY.has(id) ? found.filter((wrong) => wrong.startsWith("open")) : found).toEqual([]);
+    expect(PARTLY_EMPTY.has(prop.id) ? found.filter((wrong) => wrong.startsWith("open")) : found).toEqual([]);
   });
 });
 

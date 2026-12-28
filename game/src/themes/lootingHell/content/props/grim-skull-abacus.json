@@ -1,0 +1,16 @@
+{
+  "id": "grim-skull-abacus",
+  "name": "Scoreboard of skulls, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_skull_abacus",
+  "size": {
+    "width": 3.45,
+    "depth": 0.9,
+    "height": 3.15
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}
