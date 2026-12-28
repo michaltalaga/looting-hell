@@ -22,18 +22,19 @@ export function orderOnTheWay(state: TacticalState, sideId: SideId, { space, tac
   const fighterIds = own.map(({ id }) => id);
   const isUnderWay = own.some(({ route }) => route.length > 0);
   const enemies = state.battle.fighters.filter((fighter) => fighter.sideId !== sideId && isStanding(fighter));
-  const seen = seenBy(state.battle, sideId, space, tactics);
-  const [goal] = goalSigns(state, sideId, seen);
   const laden = enemies.length > 0 ? own.find((fighter) => inBothHands(state.battle, fighter)) : undefined;
   if (laden) return { type: "putDown", sideId, fighterId: laden.id };
   if (isUnderWay && Object.keys(state.hunts).length > 0) return null;
+  const seen = seenBy(state.battle, sideId, space, tactics);
   const [target] = nearestFirst(enemies.filter(({ id }) => seen.has(id)), own, space);
   if (target) return { type: "attack", sideId, fighterIds, targetId: target.id };
   const loot = orderForLoot(state, sideId, tactics);
   if (loot) return loot;
-  if (!goal && !isUnderWay && hasDoneItsJob(state.battle, sideId)) return { type: "finish", sideId };
+  if (isUnderWay) return null;
+  const [goal] = goalSigns(state, sideId, seen);
+  if (!goal && hasDoneItsJob(state.battle, sideId)) return { type: "finish", sideId };
   const to = goal?.at ?? nearestFirst(enemies, own, space)[0]?.at;
-  return to && !isUnderWay ? { type: "send", sideId, fighterIds, to } : null;
+  return to ? { type: "send", sideId, fighterIds, to } : null;
 }
 
 /** These with whoever is nearest to anybody of the band first. */
