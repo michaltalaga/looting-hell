@@ -10,6 +10,6 @@ export class LootStep implements PostBattleStep {
     const taken = context.report.loot
       .filter((carried) => carried.warbandId === context.campaign.warband.id)
       .flatMap((carried) => carried.items);
-    return taken.reduce((current: PostBattleContext, item: LootTaken) => sellLoot(current, item.lootId, item.amount, false), context);
+    return taken.reduce((current: PostBattleContext, item: LootTaken) => sellLoot(current, item, false), context);
   }
 }

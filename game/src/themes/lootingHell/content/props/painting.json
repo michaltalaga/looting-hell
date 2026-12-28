@@ -1,0 +1,16 @@
+{
+  "id": "painting",
+  "name": "Painting",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_painting",
+  "size": {
+    "width": 0.62,
+    "depth": 0.34,
+    "height": 0.8
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null,
+  "hasFront": true
+}

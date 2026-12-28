@@ -2,7 +2,7 @@
   {
     "id": "toll-gate",
     "name": "Rob the toll-gate",
-    "description": "Imps take a toll of souls at the bridge over the Styx. Their strongbox is never full for long.",
+    "description": "Imps take a toll of souls at the bridge over the Styx. Their strongbox is never full for long, and a fence asks no questions.",
     "terrains": [
       "marsh-of-styx",
       "banks-of-acheron"
@@ -16,10 +16,12 @@
         }
       ]
     },
-    "prize": {
+    "objective": {
+      "type": "bring",
       "propId": "iron-strongbox",
       "name": "the strongbox"
     },
+    "client": "fence",
     "reward": [
       {
         "lootId": "mammons-gold",
@@ -30,8 +32,8 @@
   },
   {
     "id": "burning-chapel",
-    "name": "Strip the burning chapel",
-    "description": "The hypocrites walk their endless procession round a chapel that never burns down. Its plate is gilded lead, but the offerings are real.",
+    "name": "Silence the cantor",
+    "description": "Hypocrites walk in procession round a chapel that never burns down, to a cantor's howling. The priest hears it at every burial.",
     "terrains": [
       "black-chapel"
     ],
@@ -49,10 +51,12 @@
         }
       ]
     },
-    "prize": {
-      "propId": "iron-strongbox",
-      "name": "the offertory box"
+    "objective": {
+      "type": "kill",
+      "foe": "cantor",
+      "name": "the cantor"
     },
+    "client": "priest",
     "reward": [
       {
         "lootId": "mammons-gold",
@@ -69,7 +73,7 @@
   {
     "id": "counting-house",
     "name": "Break into the counting house",
-    "description": "Mammon's clerks tally every coin that falls into Hell. Their wardens are many, and their vault is deep.",
+    "description": "Mammon's clerks tally every coin that falls into Hell, and what the sutler owes them. Their vault is deep.",
     "terrains": [
       "mammons-vault"
     ],
@@ -87,10 +91,12 @@
         }
       ]
     },
-    "prize": {
+    "objective": {
+      "type": "bring",
       "propId": "iron-strongbox",
       "name": "Mammon's strongbox"
     },
+    "client": "sutler",
     "reward": [
       {
         "lootId": "mammons-gold",
@@ -107,7 +113,7 @@
   {
     "id": "relic-procession",
     "name": "Waylay the relic procession",
-    "description": "Devils parade a saint's toe they stole from a church on earth. Mad Meg wants it back, or at least wants it.",
+    "description": "Devils parade a stolen saint's toe in a gilded reliquary. Sister Odilia has two such toes already: it is the reliquary she wants.",
     "warbands": [
       "mad-megs-mob"
     ],
@@ -124,10 +130,12 @@
         }
       ]
     },
-    "prize": {
+    "objective": {
+      "type": "bring",
       "propId": "gilded-reliquary",
       "name": "the reliquary"
     },
+    "client": "relic-keeper",
     "reward": [
       {
         "lootId": "toe-of-st-servatius",
@@ -144,7 +152,7 @@
   {
     "id": "devils-arrears",
     "name": "Collect the devil's arrears",
-    "description": "A devil hired the company and never paid. The captain means to collect, with interest, from his own guard.",
+    "description": "A devil hired the company and never paid. Its drillmaster means to collect, with interest, from the devil's own guard.",
     "warbands": [
       "landsknechts"
     ],
@@ -166,10 +174,12 @@
         }
       ]
     },
-    "prize": {
+    "objective": {
+      "type": "bring",
       "propId": "iron-strongbox",
       "name": "the pay chest"
     },
+    "client": "drillmaster",
     "reward": [
       {
         "lootId": "mammons-gold",
@@ -181,7 +191,7 @@
   {
     "id": "sunken-farm",
     "name": "Plunder the sunken farm",
-    "description": "A farmstead sank into Hell with its doors still shut. Imps have moved in, and what they steal they keep under its roof.",
+    "description": "Grete Huber's farmstead sank into Hell with its doors still shut. Imps live there now, and keep what they steal under its roof.",
     "terrains": [
       "sunken-farm"
     ],
@@ -199,10 +209,12 @@
         }
       ]
     },
-    "prize": {
+    "objective": {
+      "type": "bring",
       "propId": "iron-strongbox",
       "name": "the squatters' hoard"
     },
+    "client": "goosewife",
     "reward": [
       {
         "lootId": "mammons-gold",

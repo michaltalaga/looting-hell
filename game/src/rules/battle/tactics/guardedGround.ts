@@ -3,15 +3,15 @@ import { facingTo } from "../../../domain/battle/battleState";
 import { doorsOf } from "../../../domain/battle/doors";
 import type { Footprint } from "../../../domain/battle/footprint";
 import { areNearer, covers } from "../../../domain/battle/footprint";
-import type { GridSpace, Walk } from "../../../domain/battle/ports/gridSpace";
+import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { OpeningPlan, Post, Watch } from "../../../domain/battle/ports/openingPlan";
 import type { Point } from "../../../domain/battle/point";
 import { contains, metresBetween } from "../../../domain/battle/point";
-import type { Prize } from "../../../domain/battle/prize";
 import type { RandomSource } from "../../../domain/ports/randomSource";
 import { pickFrom } from "../../../domain/ports/randomSource";
 import { endsOf, floorUnder, isOnFloor, levelOf } from "../../../domain/battle/storeys";
 import { cellsAt } from "../freeWalk/sharedSpots";
+import { closesNoWay, reachableFrom } from "./openWays";
 
 /** The most who keep watch together. */
 const MOST_TOGETHER = 3;
@@ -72,26 +72,25 @@ export const GUARDED_GROUND: OpeningPlan = {
     });
   },
 
-  prize(board: Board, space: GridSpace, entrance: readonly Point[], watches: readonly Watch[], random: RandomSource): Pick<Prize, "at" | "wayOut"> | null {
+  wayOut(board: Board, space: GridSpace, entrance: readonly Point[]): readonly Point[] {
     const [wayIn, strip] = [entrance[0], board.deployment[0]];
-    if (!wayIn || !strip) return null;
+    if (!wayIn || !strip) return [];
+    return [wayIn, ...reachableFrom(wayIn, space).map(({ to }) => to)].filter((cell) => contains(strip, cell) && cell.z - strip.z0 <= OUT_AGAIN);
+  },
+
+  prize(board: Board, space: GridSpace, entrance: readonly Point[], watches: readonly Watch[], random: RandomSource): Point | null {
+    const [wayIn] = entrance;
+    if (!wayIn) return null;
     const homes = watches.flatMap(({ round: [home] }) => home ?? []).toSorted((one, other) => space.distance(other, wayIn) - space.distance(one, wayIn));
     const indoors = homes.map((home) => ({ home, floor: board.floors.find((floor) => isOnFloor(floor, home)) })).find(({ floor }) => floor);
     const home = indoors?.home ?? homes[0];
     if (!home) return null;
     const taken = [...entrance, ...watches.flatMap(({ posts, round }) => [...posts.map(({ at }) => at), ...round])];
     const near = cellsAt(space, home, ROUND_THE_PRIZE, (cell) => taken.some((other) => space.sameCell(other, cell)) || (indoors?.floor !== undefined && !isOnFloor(indoors.floor, cell)));
-    const within = [wayIn, ...reachableFrom(wayIn, space).map(({ to }) => to)];
     const inAnyOrder = near.map((cell) => ({ cell, turn: random.next() })).toSorted((one, other) => one.turn - other.turn);
-    const place = inAnyOrder.find(({ cell }) => cellsRound(cell, wayIn, space) === within.length - 1);
-    return place ? { at: place.cell, wayOut: within.filter((cell) => contains(strip, cell) && cell.z - strip.z0 <= OUT_AGAIN) } : null;
+    return inAnyOrder.find(({ cell }) => closesNoWay(cell, wayIn, space))?.cell ?? null;
   },
 };
-
-/** How many cells there are to walk on for somebody who goes round this one: fewer than all the others, and something there is in everybody's way. */
-function cellsRound(cell: Point, from: Point, space: GridSpace): number {
-  return space.reachable(from, Infinity, { occupied: (other) => space.sameCell(other, cell), stopsAt: () => false }).length + 1;
-}
 
 /** A round that begins at this spot, over others of these, each a short walk from all the rest; that spot alone where there is nowhere to go. */
 function roundFrom(first: Point, places: readonly Point[], space: GridSpace, random: RandomSource): readonly Point[] {
@@ -104,11 +103,6 @@ function roundFrom(first: Point, places: readonly Point[], space: GridSpace, ran
     stops.push(pickFrom(random, within));
   }
   return stops;
-}
-
-/** Every cell somebody can walk to from here, in at most this many steps. */
-function reachableFrom(from: Point, space: GridSpace, steps = Infinity): readonly Walk[] {
-  return space.reachable(from, steps, { occupied: () => false, stopsAt: () => false });
 }
 
 /** A floor of a house that somebody keeps watch on, and the cells there. */

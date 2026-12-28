@@ -1,6 +1,9 @@
 import type { PrizeKind } from "../battle/prize";
 import type { BattleOpposition } from "./battleReadyRoster";
 
+/** What a battle is about: a thing to be carried out of it, or one of those who stand there to be killed. */
+export type BattleObjective = ({ readonly type: "bring" } & PrizeKind) | { readonly type: "kill"; readonly fighterId: string; readonly name: string };
+
 /** The fight a mission leads to, as the battle receives it: what it is called, who stands against the warband, and where. */
 export interface BattleEncounter {
   readonly name: string;
@@ -9,6 +12,6 @@ export interface BattleEncounter {
   readonly terrains: readonly string[];
   /** How large the battlefield is, by a size's id; its kind's own size where it doesn't say. */
   readonly size?: string;
-  /** What the warband goes there for, which wins the battle once it is carried out; none: only beating the guards does. */
-  readonly prize?: PrizeKind;
+  /** What the warband goes there for, which wins the battle; none: only beating the guards does. */
+  readonly objective?: BattleObjective;
 }

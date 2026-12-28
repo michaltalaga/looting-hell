@@ -311,11 +311,11 @@ describe("a side with nobody left", () => {
     expect((finished as Extract<TacticalOutcome, { ok: true }>).state).toMatchObject({ phase: "over", retreated: null, battle: { winner: "south" } });
   });
 
-  it("is what being done with a battle takes: not while an enemy stands, whether they know of the band or not, nor in a fight, nor twice", () => {
+  it("is what being done with a battle takes: not while an enemy stands, whether they know of the band or not, a fight or no fight, nor twice", () => {
     const finish = (state: TacticalState, sideId = "south") => refusal(attempt(state, { type: "finish", sideId }));
     expect(finish(tacticalOf([a, x], { phase: "walking", unaware: ["x"] }))).toBe("enemyStanding");
     expect(finish(tacticalOf([a, down(x)], { phase: "walking" }), "north")).toBe("enemyStanding");
-    expect(finish(tacticalOf([a, x]))).toBe("wrongPhase");
+    expect(finish(tacticalOf([a, x]))).toBe("enemyStanding");
     expect(finish(tacticalOf([a, down(x)], { phase: "over" }))).toBe("wrongPhase");
   });
 });

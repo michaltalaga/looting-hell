@@ -2,11 +2,12 @@ import type { BattleFighter } from "../../../domain/battle/battleState";
 import type { Board } from "../../../domain/battle/board";
 import type { Footprint } from "../../../domain/battle/footprint";
 import { cornersOf, liesBetween, seenFrom, sharesOver } from "../../../domain/battle/footprint";
+import { isAtStairs } from "../../../domain/battle/passages";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";
-import { heightOf, metresBetween, metresFromWay, partWay } from "../../../domain/battle/point";
+import { heightOf, isSameSpot, metresBetween, metresFromWay, partWay } from "../../../domain/battle/point";
 import type { Stairs } from "../../../domain/battle/storeys";
-import { A_HAIR, floorUnder, heightOn, levelOf } from "../../../domain/battle/storeys";
+import { A_HAIR, flightAt, floorUnder, heightOn, levelOf } from "../../../domain/battle/storeys";
 import { HEX_ACROSS } from "../hexLattice";
 
 /** How near somebody walks past what stands on the board, from their middle to its edge, in metres. The middle of an open cell is never nearer (`HexLattice.under`). */
@@ -82,9 +83,14 @@ export class OpenGround {
     return this.narrowAhead(at, route) === null;
   }
 
+  /** Whether whoever stands on this cell is in the way of all who use some stairs. */
+  isAtStairs(cell: Point): boolean {
+    return isAtStairs(this.space, cell);
+  }
+
   /** The shortest way from a spot to the nearest cell that will do, round these people, as straight as it can be; null where none can be got to. */
   wayTo(from: Point, will: (cell: Point) => boolean, people: readonly Point[]): readonly Point[] | null {
-    return this.wayPast(from, will, people, { taken: people, beside: BESIDE_PEOPLE });
+    return this.wayPast(from, will, people, { taken: [...people, ...this.behindOnStairs(from, people)], beside: BESIDE_PEOPLE });
   }
 
   /** The same for one who squeezes through between them, where they leave no way round. */
@@ -120,12 +126,21 @@ export class OpenGround {
   /** The cell a way from this spot begins on: its own, or, for one who walks across a closed one's corner or past somebody on theirs, the nearest beside it that is clear to walk to. */
   private stepOnto(from: Point, people: readonly Point[]): Point | null {
     const own = this.space.cellAt(from);
-    if (own && this.space.isOpen(own) && !this.isTaken(own, people)) return own;
+    // Whoever stands in the middle of theirs is there already, however near to it another has come.
+    if (own && this.space.isOpen(own) && (isSameSpot(own, from) || !this.isTaken(own, people))) return own;
     const metres = (cell: Point) => metresBetween(cell, from);
     const beside = this.space.neighbours(from).filter((cell) => !this.isTaken(cell, people)).toSorted((one, other) => metres(one) - metres(other));
     const clear = beside.find((cell) => this.isClear(from, cell, people)) ?? beside.find((cell) => this.isClear(from, cell));
     // Among people, who can make room, a way that begins through a thing is none.
     return clear ?? (people.length > 0 ? null : beside[0] ?? null);
+  }
+
+  /** The next cell from somebody on stairs that is behind one of these, who is on the same: nobody gets past there. */
+  private behindOnStairs(from: Point, people: readonly Point[]): readonly Point[] {
+    const flight = flightAt(this.stairs, from);
+    if (!flight) return [];
+    const others = people.filter((one) => flightAt(this.stairs, one) === flight);
+    return this.space.neighbours(from).filter((cell) => others.some((one) => metresBetween(one, cell) < metresBetween(from, cell)));
   }
 
   private isTaken(cell: Point, people: readonly Point[]): boolean {

@@ -188,13 +188,14 @@ describe("DOM strategic view: board of missions", () => {
     expect(sheets[0]?.textContent).not.toContain("Toll-imps");
     const [known, other] = testId("board-screen").querySelectorAll<HTMLElement>(".quest-details");
     expect(known?.textContent).toContain("Imps take a toll of souls");
+    expect(known?.querySelector(".quest-client")?.textContent).toContain("Lambrecht Vos");
     expect(known?.textContent).toContain("Toll-imps: 3");
     expect(known?.textContent).toContain("3 × Imp");
     expect(sheets[0]?.querySelector(".quest-picture")?.getAttribute("src")).toBe("toll-gate.webp");
     expect(sheets[1]?.querySelector(".quest-picture")).toBeNull();
     // Nothing on the sheet says to click it, but its button is named for whoever has the page read to them.
     expect(sheets[1]?.querySelector("button")?.textContent).toBe("");
-    expect(sheets[1]?.querySelector("button")?.getAttribute("aria-label")).toBe("Strip the burning chapel");
+    expect(sheets[1]?.querySelector("button")?.getAttribute("aria-label")).toBe(ctx.missions.mission("burning-chapel")!.name);
     sheets[1]?.querySelector("button")?.click();
     expect(intents).toEqual([]);
     other?.querySelector("button")?.click();

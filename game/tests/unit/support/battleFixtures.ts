@@ -90,6 +90,7 @@ export const USUAL_STRIKE = USUAL_PLAYBACK.strike(BLADE, 1);
 /** The providers of a turn-based battle on an empty board of hexes, its dice given. */
 export function tacticalContext(random: RandomSource, board: Board = boardOf()): TacticalContext {
   const space = new HexSpace(board);
-  const walk = new BandOnFoot(board, space, () => USUAL_PACE);
-  return { space, walk, duty: new WalkingRounds(walk, () => USUAL_PACE), tactics: new StandardTacticalRules(), edges: [flanking, charging], playback: USUAL_PLAYBACK, random };
+  const tactics = new StandardTacticalRules();
+  const walk = new BandOnFoot(board, space, () => USUAL_PACE, tactics);
+  return { space, walk, duty: new WalkingRounds(walk, () => USUAL_PACE), tactics, edges: [flanking, charging], playback: USUAL_PLAYBACK, random };
 }

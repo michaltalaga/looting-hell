@@ -29,6 +29,8 @@ export interface StageFrame {
   /** Which storey of the houses is shown, and so what is in view; the ground unless said otherwise. */
   readonly storeys?: StoreysInView;
   readonly props: readonly PropDefinition[];
+  /** The props of all that may lie about to be taken up, one for each thing, those too that nobody has found yet; none unless told so. */
+  readonly things?: readonly string[];
   readonly sideIndex: (sideId: string) => number;
   readonly figureOf: (fighter: BattleFighter) => FighterFigure | null;
 }

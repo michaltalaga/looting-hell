@@ -1,5 +1,6 @@
 import type { BattleFighter, SideId } from "../../../../domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../../../domain/battle/battleState";
+import { inBothHands } from "../../../../domain/battle/plunder";
 import type { TacticalKnowledge } from "../../../../domain/battle/ports/tacticalRules";
 import { seenBy } from "../../../../domain/battle/sight";
 import { bestStrike, expectedWounds } from "../../../../domain/battle/strikes";
@@ -10,7 +11,7 @@ import { walkTowards } from "../../../../domain/battle/walks";
 import { bestMove } from "./bestMove";
 import { shareOfWounds } from "./shareOfWounds";
 
-/** What the band does next in a fight: picks who acts, walks them to the best place there is for them, and has them strike. */
+/** What the band does next in a fight: picks who acts, has them put down what they have come upon and fills both hands, walks them to the best place there is for them, and has them strike. */
 export function orderInTheFight(state: TacticalState, sideId: SideId, knowledge: TacticalKnowledge): TacticalCommand | null {
   const { activation, battle } = state;
   const seen = seenBy(battle, sideId, knowledge.space, knowledge.tactics);
@@ -22,6 +23,7 @@ export function orderInTheFight(state: TacticalState, sideId: SideId, knowledge:
   }
   if (activation.struck) return null;
   const fighterId = acting.id;
+  if (inBothHands(battle, acting)) return { type: "putDown", sideId, fighterId };
   const isYetToWalk = activation.walked === 0;
   if (enemies.length === 0) {
     const to = isYetToWalk ? towardsTheUnseen(state, acting, knowledge) : null;

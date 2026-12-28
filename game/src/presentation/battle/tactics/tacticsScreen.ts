@@ -5,6 +5,7 @@ import type { TacticalView } from "../../../application/battle/tactics/tacticalV
 import type { BattleFighter, BattleFighterId, BattleState } from "../../../domain/battle/battleState";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
+import { propsOfThings } from "../../../domain/battle/thingsLying";
 import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { PartDefinition } from "../../../domain/model/look";
 import type { Unsubscribe } from "../../../domain/ports/eventBus";
@@ -22,7 +23,7 @@ import { sideLight } from "../footLight";
 import type { OpeningScript } from "../opening/battleOpening";
 import { StylePicker } from "../stylePicker";
 import { BattleFigures } from "./battleFigures";
-import { battleTags, signOf } from "./battleTags";
+import { battleSigns, battleTags } from "./battleTags";
 import type { CardOf } from "./fighterDetails";
 import { BoardOrders } from "./screen/boardOrders";
 import { Floors } from "./screen/floors";
@@ -201,6 +202,7 @@ export class TacticsScreen implements TacticalView {
       looksInside: viewport.isHeld(SHOWS_MORE) || this.interludes.isEnding,
       storeys: this.floors.inView,
       props,
+      things: propsOfThings(battle.state.battle),
       sideIndex: (sideId) => battle.sideIndex(sideId),
       figureOf: (fighter) => this.figures?.of(fighter) ?? null,
     });
@@ -216,7 +218,7 @@ export class TacticsScreen implements TacticalView {
     const tags = battleTags(battle, inView);
     viewport.placeTags(tags.fighters, tags);
     viewport.placeMarks(fighters.filter((fighter) => battle.active.has(fighter.id) && !tags.fighters.includes(fighter)));
-    viewport.placeSign(signOf(battle.goalSign, inView), this.panels.overBoard);
+    viewport.placeSigns(battleSigns(battle, inView), this.panels.overBoard);
   }
 
   /** Draws what the last blows came to, beside whoever they were struck at. */

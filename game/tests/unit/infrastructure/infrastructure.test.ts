@@ -102,7 +102,7 @@ describe("simulated battle", () => {
       takenOutChance: 0,
     }).fight(roster);
     expect(report.winnerWarbandId).toBe("rival");
-    expect(report.loot[0]?.items.map((i) => i.lootId)).toEqual(["mammons-gold", "devils-ledger-page"]);
+    expect(report.loot[0]?.items.map((i) => i.lootId)).toEqual(["mammons-gold", ctx.theme.loot.at(-1)?.id]);
     expect(report.abilitiesUsed).toHaveLength(roster.abilities.length);
     expect(report.actions.some((a) => a.kind === "takedown")).toBe(true);
   });

@@ -130,7 +130,7 @@ describe("the board view", () => {
 
   it("draws the ground, each prop once for all its pieces, and lights only a few lamps", async () => {
     const { scene, view: boardView } = view();
-    expect(await boardView.show(board, PROPS)).toBe(true);
+    expect(await boardView.show({ board, props: PROPS })).toBe(true);
     expect(groundMeshes(scene)).not.toHaveLength(0);
     expect(drawnCount(scene, "house")).toBe(2);
     expect(scene.meshes.filter((mesh) => mesh.name.startsWith("lamp ")).every((mesh) => (mesh as Mesh).thinInstanceCount === 9)).toBe(true);
@@ -145,8 +145,8 @@ describe("the board view", () => {
 
   it("puts the next board in place of the last, and draws nothing for a board overtaken before it loaded", async () => {
     const { scene, view: boardView } = view();
-    const first = boardView.show(board, PROPS);
-    const second = boardView.show(boardOf(), PROPS);
+    const first = boardView.show({ board, props: PROPS });
+    const second = boardView.show({ board: boardOf(), props: PROPS });
     expect(await first).toBe(false);
     expect(await second).toBe(true);
     expect(drawnCount(scene, "house")).toBe(0);

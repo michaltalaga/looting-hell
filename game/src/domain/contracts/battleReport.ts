@@ -67,6 +67,10 @@ export interface BattleReport {
   readonly fighters: readonly FighterResult[];
   readonly actions: readonly FighterAction[];
   readonly loot: readonly LootCarried[];
+  /** Whether what the warband went there for is done; not said where it was only to win, or nobody saw the battle. */
+  readonly objectiveMet?: boolean;
+  /** Which fighter brought home what they went there for, where that was a thing. */
+  readonly broughtBy?: string;
   readonly abilitiesUsed: readonly AbilityUse[];
   readonly battlefieldDamage: readonly BattlefieldDamage[];
   /** None for a battle nobody saw, such as a quick one. */

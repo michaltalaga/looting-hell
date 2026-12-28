@@ -209,7 +209,7 @@ export class PixelStage implements GridStage {
     this.canvas.light.night = board.mood.darkness / 100;
     if (!samePlace) this.lookAt(board);
     this.sceneryPending = true;
-    void this.scenery.show({ board, props: frame.props, prize: frame.state.prize }, () => {
+    void this.scenery.show({ board, props: frame.props, things: frame.things }, () => {
       this.fires.show(board, frame.props);
       this.canvas.light.shine(this.fires.lamps);
     }).then((drawn) => {

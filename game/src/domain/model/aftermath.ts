@@ -27,6 +27,8 @@ export interface LootLine {
   readonly amount: number;
   /** Paid by the mission for success, rather than carried off the battlefield. */
   readonly reward?: boolean;
+  /** Which fighter carried it out of the battle; nobody told, as of what a mission pays. */
+  readonly by?: string;
   /** Funds gained from this line after home effects. Zero for items kept in the stash. */
   readonly funds: number;
 }
@@ -44,6 +46,10 @@ export interface AftermathRecord {
   readonly missionId?: string | null;
   readonly opponentName: string;
   readonly outcome: BattleOutcome;
+  /** Whether what the mission was about is done; not said where nobody saw the battle, or in an older save. */
+  readonly objectiveMet?: boolean;
+  /** Which fighter brought home what it was about, where that was a thing. */
+  readonly broughtBy?: string;
   readonly rounds: number;
   readonly locationTag: string | null;
   readonly fighters: readonly FighterAftermath[];

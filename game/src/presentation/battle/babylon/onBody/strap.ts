@@ -1,7 +1,7 @@
 import { Color3, Material, Matrix, Mesh, PBRMaterial, Vector3, VertexData } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
-import { sharedMesh } from "./bakedBody";
-import type { HeldModel } from "./heldModel";
+import { sharedMesh } from "../bakedBody";
+import type { HeldModel } from "../heldModel";
 
 /** Two straps cross, each over one shoulder and under the other arm: which way each rises, by the angle it is tilted at, in radians. */
 const TILTS = [Math.PI / 4, -Math.PI / 4];

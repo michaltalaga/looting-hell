@@ -631,16 +631,18 @@ describe("aftermath screen", () => {
     expect(model.standing.map((f) => [f.name, f.growth?.learnt, f.growth?.levels.map(({ gain }) => gain)])).toEqual([["D", "+3", ["+1 Move"]], ["E", "+2", []]]);
     expect(model.succession).toBeNull();
     expect(model.loot).toEqual([
-      { lootId: "mammons-gold", isCoin: true, pieces: 20, name: "Mammon's gold", detail: "Into the coffer", funds: 24, amount: "+24 gold" },
-      { lootId: "gilded-lead-cloak", isCoin: false, pieces: 1, name: "Gilded lead cloak", detail: "To the stash, ×1", funds: 0, amount: "—" },
+      { lootId: "mammons-gold", isCoin: true, pieces: 20, by: null, inBothArms: false, isPay: false, name: "Mammon's gold", detail: "Into the coffer", funds: 24, amount: "+24 gold" },
+      { lootId: "gilded-lead-cloak", isCoin: false, pieces: 1, by: null, inBothArms: false, isPay: false, name: "Gilded lead cloak", detail: "To the stash", funds: 0, amount: "—" },
     ]);
     const sold = { ...record, loot: [{ lootId: "gilded-lead-cloak", amount: 2, funds: 240 }] };
     expect(aftermathModel({ ...state, lastAftermath: sold }, ctx).loot).toMatchObject([{ detail: "Sold, ×2", pieces: 2, funds: 240, amount: "+240 gold" }]);
     expect(model.underdog).toContain("15 gold");
     expect(aftermathModel({ ...state, lastAftermath: { ...record, missionId: "toll-gate", loot: [{ ...record.loot[0]!, reward: true }] } }, ctx)).toMatchObject({
       mission: { missionId: "toll-gate", name: "Rob the toll-gate" },
-      loot: [{ detail: "Mission prize · Into the coffer" }],
+      loot: [{ detail: "Mission prize · Into the coffer", isPay: true }],
+      client: { villagerId: "fence", pays: true, takes: { propId: "iron-strongbox", broughtBy: null } },
     });
+    expect(model.client).toBeNull();
     expect(model.upkeepNote).toMatch(/^Upkeep for this mission, \d+ gold \(wages \d+ gold, buildings 8 gold\), is paid at camp\.$/);
     expect(model.mission).toBeNull();
     expect(model.continue).toMatchObject({ label: "Back to camp", intent: { type: "enterCamp" } });

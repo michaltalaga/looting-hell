@@ -1,6 +1,7 @@
 import type { Stats } from "../../model/stats";
 import type { RandomSource } from "../../ports/randomSource";
 import type { BattleFighter, BattleState } from "../battleState";
+import type { Find } from "../plunder";
 import type { Point } from "../point";
 import type { Weapon } from "../weapon";
 import type { GridSpace } from "./gridSpace";
@@ -34,10 +35,12 @@ export interface TacticalRules {
   wounds(stats: Stats): number;
   /** What a fighter with no weapon strikes with. */
   readonly unarmed: Weapon;
-  /** How many cells a fighter may walk in one activation, with the battle's prize on their back or without. */
-  steps(fighter: BattleFighter, battle: Pick<BattleState, "prize">): number;
-  /** Whether a fighter sees another: near enough, and nothing tall between them. */
-  sees(viewer: BattleFighter, target: BattleFighter, space: GridSpace): boolean;
+  /** How many cells a fighter may walk in one activation, with whatever heavy they go along with. */
+  steps(fighter: BattleFighter, battle: Pick<BattleState, "prize" | "plunder">): number;
+  /** Whether somebody who has these things on them can take this one as well. */
+  hasRoomFor(carried: readonly Pick<Find, "bulk">[], another: Pick<Find, "bulk">): boolean;
+  /** Whether a fighter sees somebody, or something that lies there: near enough, and nothing tall between them. */
+  sees(viewer: BattleFighter, target: Pick<BattleFighter, "at">, space: GridSpace): boolean;
   /** How one who keeps watch notices somebody who walks about on this cell; null where they don't. */
   notices(watcher: BattleFighter, cell: Point, space: GridSpace): Notice | null;
   /** How many cells away a weapon strikes. */

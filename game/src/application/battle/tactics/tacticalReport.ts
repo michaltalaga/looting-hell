@@ -1,9 +1,12 @@
 import type { BattleFighterId, SideId } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
+import { findsHome } from "../../../domain/battle/plunder";
+import { isQuarryDown } from "../../../domain/battle/quarry";
 import type { TacticalFact } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import type { BattleReadyRoster } from "../../../domain/contracts/battleReadyRoster";
 import type { BattleCourse, BattleReport, TakenOut } from "../../../domain/contracts/battleReport";
+import type { LootTaken } from "../../../domain/model/loot";
 
 /** The warband the roster fought, as the report names it. */
 export interface Opponent {
@@ -41,7 +44,8 @@ export function tacticalReport(state: TacticalState, facts: ReportFacts, course:
     const injuryId = state.injuries?.[id];
     return { by: opponent.name, ...(injuryId === undefined ? {} : { injuryId }) };
   };
-  const winner = state.battle.winner;
+  const found = findsHome(state.battle).map(({ lootId, amount, carrierId }): LootTaken => ({ lootId, amount, ...(carrierId === null ? {} : { by: carrierId }) }));
+  const { winner, prize, quarry } = state.battle;
   return {
     id: facts.id,
     participants: [
@@ -53,7 +57,9 @@ export function tacticalReport(state: TacticalState, facts: ReportFacts, course:
     rounds: state.round,
     fighters: roster.fighters.map((fighter) => ({ warbandId: roster.warbandId, fighterId: fighter.id, takenOut: takenOut(fighter.id) })),
     actions: takedowns.map((entry) => ({ warbandId: roster.warbandId, fighterId: entry.fighterId, kind: "takedown", count: entry.count })),
-    loot: [{ warbandId: roster.warbandId, items: facts.currencyId && coins > 0 ? [{ lootId: facts.currencyId, amount: coins }] : [] }],
+    loot: [{ warbandId: roster.warbandId, items: [...(facts.currencyId && coins > 0 ? [{ lootId: facts.currencyId, amount: coins }] : []), ...found] }],
+    ...(prize || quarry ? { objectiveMet: prize?.isHome === true || isQuarryDown(state.battle, facts.sideId) } : {}),
+    ...(prize?.isHome && prize.carrierId !== null ? { broughtBy: prize.carrierId } : {}),
     abilitiesUsed: [],
     battlefieldDamage: [],
     ...(course.length > 0 && course.length <= LONGEST_COURSE ? { course: { sideId: facts.sideId, events: course } satisfies BattleCourse } : {}),

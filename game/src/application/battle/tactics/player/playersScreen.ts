@@ -26,6 +26,8 @@ export interface ScreenDeps {
   readonly title?: string;
   /** What the button that leaves the field says; counting the losses, which comes next in a campaign, unless told otherwise. */
   readonly leaveLabel?: string;
+  /** What money is called; gold unless told otherwise. */
+  readonly currency?: string;
   /** Whether the player may go back to earlier moments of the battle; not unless told so. */
   readonly goesBack?: boolean;
 }
@@ -65,7 +67,7 @@ export class PlayersScreen {
   }
 
   draw(): void {
-    const { session, sideId, kinds, view, endByHand, goesBack, title, leaveLabel } = this.deps;
+    const { session, sideId, kinds, view, endByHand, goesBack, title, leaveLabel, currency } = this.deps;
     const { sight, chosen, orders, pause, told: { notice, news, heardBy } } = this.by;
     const { state, busy, context } = session;
     this.isOutOfDate = false;
@@ -94,6 +96,7 @@ export class PlayersScreen {
       history: goesBack ? battleHistory(session.steps, sideId) : null,
       ...(title ? { title } : {}),
       ...(leaveLabel ? { leaveLabel } : {}),
+      ...(currency ? { currency } : {}),
     }));
   }
 

@@ -1,6 +1,5 @@
 import type { BattleFighter, BattleFighterId, BattleState, SideId } from "./battleState";
 import type { Point } from "./point";
-import type { GridSpace } from "./ports/gridSpace";
 
 /** A thing one side has come for, by what it is called and the prop it is drawn as. */
 export interface PrizeKind {
@@ -20,6 +19,8 @@ export interface Prize extends PrizeKind {
   readonly wayOut: readonly Point[];
   /** Whether they have got away with it, which ends the battle. */
   readonly carriedOut?: boolean;
+  /** Whether it has come home from the battle, which is over: carried out, or with the field left to them. */
+  readonly isHome?: boolean;
 }
 
 type Prized = Pick<BattleState, "prize">;
@@ -29,18 +30,6 @@ export function lyingPrize({ prize }: Prized): Prize | null {
   return prize && prize.carrierId === null ? prize : null;
 }
 
-/** Where something lies that is walked round, but by whoever comes for it: the spot of the prize, if it lies anywhere. */
-export function prizesLying(battle: Prized): readonly Point[] {
-  const prize = lyingPrize(battle);
-  return prize ? [prize.at] : [];
-}
-
 export function hasPrize({ prize }: Prized, { id }: Pick<BattleFighter, "id">): boolean {
   return prize?.carrierId === id;
-}
-
-/** Whether the prize lies on this cell: whoever comes to it takes it up, if it is theirs to take, so nobody ever stands in it. */
-export function isPrizeOn(battle: Prized, cell: Point, space: Pick<GridSpace, "sameCell">): boolean {
-  const prize = lyingPrize(battle);
-  return prize !== null && space.sameCell(prize.at, cell);
 }

@@ -61,7 +61,7 @@ export class ParchmentBoard implements MissionBoardView {
   }
 
   notice(mission: MissionCardModel, bill: HTMLElement): HTMLElement {
-    return this.beside(mission, prize(mission), el("p", { className: "quest-tale" }, mission.description), guards(mission), bill);
+    return this.beside(mission, prize(mission), el("p", { className: "quest-tale" }, mission.description), client(mission), guards(mission), bill);
   }
 
   outcome(mission: MissionNameModel | null, told: HTMLElement): HTMLElement {
@@ -69,7 +69,7 @@ export class ParchmentBoard implements MissionBoardView {
   }
 
   /** A sheet of its own, held up beside the band. */
-  private beside(mission: MissionNameModel, ...told: readonly HTMLElement[]): HTMLElement {
+  private beside(mission: MissionNameModel, ...told: readonly (HTMLElement | null)[]): HTMLElement {
     const drawing = this.drawing();
     const sheet = this.sheet(mission, "quest-notice", drawing, ...told);
     drawing.layPaper(sheet, drawing.hang(0).paper);
@@ -98,13 +98,14 @@ export class ParchmentBoard implements MissionBoardView {
       "section",
       { className: `quest-sheet quest-details ${drawing.className}`, attrs: { "aria-label": mission.name } },
       el("p", { className: "quest-tale" }, mission.description),
+      client(mission),
       guards(mission),
       !action.enabled && action.reason && el("p", { className: "quest-refusal" }, action.reason),
       actionButton(action, emit, "onward"),
     );
   }
 
-  private sheet(mission: MissionNameModel, className: string, drawing: SheetDrawing, ...told: readonly HTMLElement[]): HTMLElement {
+  private sheet(mission: MissionNameModel, className: string, drawing: SheetDrawing, ...told: readonly (HTMLElement | null)[]): HTMLElement {
     const picture = this.pictures.get(mission.missionId);
     const print = picture && drawing.print(picture);
     if (print) print.classList.add("quest-picture");
@@ -119,6 +120,9 @@ export class ParchmentBoard implements MissionBoardView {
 }
 
 const prize = ({ reward }: MissionCardModel): HTMLElement => el("p", { className: "quest-prize" }, ...reward.map((each) => el("span", {}, ...withGold(each))));
+
+/** Who has a mission done, and what they pay for; nothing where nobody asked for it. */
+const client = ({ client: terms }: MissionCardModel): HTMLElement | null => (terms === null ? null : el("p", { className: "quest-client" }, terms));
 
 /** Who guards a mission, as much as is known. */
 function guards(mission: MissionCardModel): HTMLElement {

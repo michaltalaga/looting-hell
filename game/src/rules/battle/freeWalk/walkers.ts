@@ -46,7 +46,7 @@ export class Walkers {
     for (const { id } of [...this.now.values()].filter(isOnTheWay).toSorted(goesFirst)) this.now.set(id, this.movedOn(this.now.get(id) as BattleFighter, metres(id)));
   }
 
-  /** Whether somebody on their way stands for a reason that ends by itself: they let another by, or wait for a narrow place that these, who get on, are in or bound for as well. */
+  /** Whether somebody on their way stands for a reason that ends by itself: they let another by, or wait for a narrow place that one of these, who get on, is in or bound for as well. */
   waitsItsTurn(walker: BattleFighter, getOn: readonly BattleFighter[]): boolean {
     if (this.standsAside(walker)) return true;
     const place = this.ground.narrowAhead(walker.at, walker.route)?.place;
@@ -139,15 +139,20 @@ export class Walkers {
     return aside && walker;
   }
 
-  /** Somebody on their way to the nearest cell where they don't stand in the way of one of their own, and from there on to where they were bound, or back; null where there is no such cell. */
+  /**
+   * Somebody on their way to the nearest cell where they don't stand in the way of one of their own, and from there on to where they
+   * were bound, or back, but that nobody goes back to stand on stairs, where the next to come by would send them away again; null where there is no such cell.
+   */
   private outOfTheWay(one: BattleFighter, walker: Passed): BattleFighter | null {
-    if (one.sideId !== walker.sideId || [one, walker].every((each) => this.ground.isOpenFor(each)) || this.courtesyOf(one) || this.isLetByBy(walker, one)) return null;
+    if (one.sideId !== walker.sideId || this.brushing.has(one.id) || [one, walker].every((each) => this.ground.isOpenFor(each)) || this.courtesyOf(one) || this.isLetByBy(walker, one)) return null;
     const others = this.othersFor(one);
     const staying = others.filter((other) => other.id === walker.id || !isOnTheWay(other));
     const end = one.route.at(-1) ?? one.at;
-    const there = this.ground.wayTo(one.at, (cell) => !comesBy(walker, cell) && !others.some((other) => isSameSpot(other.route.at(-1) ?? other.at, cell)), staying.map(({ at }) => at));
+    const staysAside = !isOnTheWay(one) && this.ground.isAtStairs(end);
+    const willDo = (cell: Point) => !comesBy(walker, cell) && !others.some((other) => isSameSpot(other.route.at(-1) ?? other.at, cell)) && !(staysAside && this.ground.isAtStairs(cell));
+    const there = this.ground.wayTo(one.at, willDo, staying.map(({ at }) => at));
     const aside = there?.at(-1);
-    const back = aside && this.ground.wayThrough(aside, (cell) => isSameSpot(cell, end), []);
+    const back = aside && (staysAside ? [] : this.ground.wayThrough(aside, (cell) => isSameSpot(cell, end), []));
     if (!there || !aside || !back) return null;
     this.courtesies.set(one.id, { goesBy: walker.id, metAt: one.at, aside });
     return { ...one, route: [...there, ...back] };
@@ -189,10 +194,11 @@ export class Walkers {
   /**
    * Where there is no way past one of their own, that one goes on in the walker's place, and the walker takes theirs. Where either's way
    * leads through a narrow place they do so only if one's end is as good as the other's, and not where they would be in each other's way as before.
+   * Whoever minds nobody gets out of the way by themselves: given another way at every step, they would never set out on any.
    */
   private changedPlaces(walker: BattleFighter, { id }: Passed): BattleFighter {
     const other = this.now.get(id);
-    if (other?.sideId !== walker.sideId) return walker;
+    if (other?.sideId !== walker.sideId || this.brushing.has(id)) return walker;
     const [one, another] = [this.taking(walker, isOnTheWay(other) ? other.route : [other.at]), this.taking(other, walker.route)];
     if (![walker, other].every((each) => this.ground.isOpenFor(each))) {
       const [mine, theirs] = [walker.route.at(-1) as Point, other.route.at(-1) ?? other.at];

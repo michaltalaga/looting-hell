@@ -38,6 +38,8 @@ function firstAftermath(report: BattleReport, warband: Warband): AftermathRecord
     reportId: report.id,
     opponentName: opponent?.warbandName ?? UNKNOWN_OPPONENT,
     outcome: outcomeFor(report, warband.id),
+    ...(report.objectiveMet === undefined ? {} : { objectiveMet: report.objectiveMet }),
+    ...(report.broughtBy === undefined ? {} : { broughtBy: report.broughtBy }),
     rounds: report.rounds,
     locationTag: report.locationTag,
     fighters: report.fighters

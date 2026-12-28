@@ -51,6 +51,7 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
     ...(host.injuries ? { endByHand: new EndByHand(host.injuries) } : {}),
     ...(host.encounter ? { title: host.encounter.name } : {}),
     ...(host.leaveLabel ? { leaveLabel: host.leaveLabel } : {}),
+    currency: theme.skin.currencyName,
     goesBack: host.goesBack ?? false,
     finish: (ended, course) => host.finish(report(ended, course)),
   });

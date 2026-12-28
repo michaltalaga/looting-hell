@@ -1,4 +1,5 @@
 import type { BattleFighter } from "./battleState";
+import { inBothHands } from "./plunder";
 import type { StrikeOdds, TacticalKnowledge } from "./ports/tacticalRules";
 import type { TacticalState } from "./tacticalState";
 import type { Weapon } from "./weapon";
@@ -9,9 +10,10 @@ export function armsOf(state: TacticalState, fighter: BattleFighter, { tactics }
   return carried.length > 0 ? carried : [tactics.unarmed];
 }
 
-/** The weapons that reach a target from where the fighter stands: any at one next to it with no wall between them, and beyond that only those whose range it covers while the fighter sees it. */
+/** The weapons that reach a target from where the fighter stands, none while something is in both their hands: any at one next to it with no wall between them, and beyond that only those whose range it covers while the fighter sees it. */
 export function weaponsReaching(state: TacticalState, fighter: BattleFighter, target: BattleFighter, knowledge: Pick<TacticalKnowledge, "space" | "tactics">): readonly Weapon[] {
   const { space, tactics } = knowledge;
+  if (inBothHands(state.battle, fighter)) return [];
   if (!space.touches(fighter.at, target.at) && !tactics.sees(fighter, target, space)) return [];
   const distance = space.distance(fighter.at, target.at);
   return armsOf(state, fighter, knowledge).filter((weapon) => distance <= tactics.range(weapon));
