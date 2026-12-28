@@ -12,6 +12,12 @@ export interface MapShown {
 /** The map of hell, spread out to be looked at. */
 export interface SpreadMap {
   readonly element: HTMLElement;
+  /** Kept once all of it can be seen where it lies on the page: until then parts of it are empty. */
+  readonly isWhole: Promise<void>;
+  /** Has whatever moves on it begin, as it is before the player now. */
+  begin(): void;
+  /** Tells of this on it, a district or a level by its id, if there is one of that name. */
+  lookAt(id: string | null): void;
   shown(): MapShown;
 }
 

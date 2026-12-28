@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { GAME_LOOKS } from "../../../src/composition/gameLooks";
 import { missionSheets } from "../../../src/composition/missionSheets";
@@ -12,5 +13,13 @@ describe("the missions' sheets in each look of the game", () => {
       return drawing() instanceof PixelSheets;
     });
     expect(inPixels).toEqual(["pixel-2", "pixel-3", "drawn"]);
+  });
+
+  it("tell their styles how large a pixel is in every look that draws them in pixels, pixel art or not", () => {
+    for (const { id, ...drawn } of GAME_LOOKS) {
+      const sheet = document.createElement("article");
+      missionSheets({ chosen: { id }, onChange: () => undefined } as never, {} as never)().mark(sheet);
+      expect(sheet.style.getPropertyValue("--pixel"), id).toBe(drawn.manner === "3d" ? "" : `${drawn.squares}px`);
+    }
   });
 });

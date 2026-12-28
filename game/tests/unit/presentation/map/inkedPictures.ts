@@ -2,11 +2,11 @@ import type { Picture } from "../../../../src/presentation/picture";
 
 /** What a small painted picture may look like, each sign so many points wide and high: ` ` parchment, `#` painted dark. */
 export const PAINTED = [
-  "              ",
-  "  ##      ##  ",
-  "  ##      ##  ",
-  "  ##      ##  ",
-  "              ",
+  "                      ",
+  "  ######      ######  ",
+  "  ######      ######  ",
+  "  ######      ######  ",
+  "                      ",
 ] as const;
 const SIGN = 10;
 const PAPER = [214, 190, 150] as const;
@@ -16,10 +16,10 @@ export const WIDE = PAINTED[0].length * SIGN;
 export const HIGH = PAINTED.length * SIGN;
 
 /** The middle of the painted things, in points. */
-export const LEFT_THING = { x: 30, y: 25 } as const;
-export const RIGHT_THING = { x: 110, y: 25 } as const;
-export const EDGE_OF = ({ x, y }: { readonly x: number; readonly y: number }) => ({ x: x - SIGN + 1, y });
-export const NOTHING_THERE = { x: 70, y: 25 } as const;
+export const LEFT_THING = { x: 50, y: 25 } as const;
+export const RIGHT_THING = { x: 170, y: 25 } as const;
+export const EDGE_OF = ({ x, y }: { readonly x: number; readonly y: number }) => ({ x: x - 3 * SIGN + 1, y });
+export const NOTHING_THERE = { x: 110, y: 25 } as const;
 
 const isPaint = (x: number, y: number) => PAINTED[Math.floor(y / SIGN)]?.[Math.floor(x / SIGN)] === "#";
 
