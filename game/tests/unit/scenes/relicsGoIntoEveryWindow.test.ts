@@ -5,7 +5,7 @@ import { RelicOnItsWay } from "../../../src/presentation/camp/onFoot/home/relicO
 import { settingInAt, SETTINGS, wayInto } from "../../../src/presentation/camp/onFoot/home/relicWindow";
 import { bringingHome } from "../../../src/presentation/camp/road/campLook";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { buildingsAt, quietCamp } from "../presentation/camp/campFixtures";
+import { buildingsAt, quietCamp, relic } from "../presentation/camp/campFixtures";
 import { campStageOf } from "../support/campStages";
 import type { Present } from "../support/overlaps";
 import { Overlaps } from "../support/overlaps";
@@ -43,7 +43,7 @@ describe("setting any relic into any window", () => {
     for (const level of LEVELS) {
       for (let place = 0; place < MOST; place += 1) {
         for (const lootId of RELICS) {
-          const buildings = buildingsAt(improvements, level).map((one) => (one.id === "reliquary" ? { ...one, relics: [...Array.from({ length: place }, (_, index) => RELICS[index % RELICS.length]!), lootId] } : one));
+          const buildings = buildingsAt(improvements, level).map((one) => (one.id === "reliquary" ? { ...one, relics: [...Array.from({ length: place }, (_, index) => RELICS[index % RELICS.length]!), lootId].map(relic) } : one));
           stage.build(buildings);
           stage.settle(quietCamp({ buildings, band: [] }), false);
           await allDrawn();

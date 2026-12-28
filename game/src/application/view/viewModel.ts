@@ -5,6 +5,7 @@ import type { StatisticsModel } from "../statistics/statisticsViewModel";
 import type { Intent } from "./intent";
 import type { MapScreenModel } from "./mapScreenModel";
 import type { MissionCardModel, MissionNameModel, MissionOfferModel } from "./missionCardModel";
+import type { RelicModel } from "./relicModel";
 
 /** Plain, display-ready data. Views draw it and send intents back; they decide nothing. */
 export type Tone = "plain" | "muted" | "gold" | "ember" | "green";
@@ -101,8 +102,8 @@ export interface ImprovementCardModel {
   /** How far it has come on its way up to its level, from 0 to 1: all of it unless it is being built. What was only just ordered is begun already. */
   readonly raised: number;
   readonly levelLabel: string;
-  /** The relics that lie in it, by loot id, in the order they came in. */
-  readonly relics: readonly string[];
+  /** The relics that lie in it, in the order they came in. */
+  readonly relics: readonly RelicModel[];
   readonly summary: string;
   readonly next: string | null;
   readonly upkeepLabel: string;

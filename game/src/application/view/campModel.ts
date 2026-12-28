@@ -2,7 +2,6 @@ import type { CampaignState } from "../../domain/model/campaign";
 import type { Fighter } from "../../domain/model/fighter";
 import type { ImprovementDefinition } from "../../domain/model/home";
 import { without } from "../../domain/model/home";
-import { relicsOf } from "../../domain/model/warband";
 import type { DeadFighter, RecruitType } from "../../domain/model/warband";
 import type { CampaignContext } from "../campaignContext";
 import type { FighterStatus } from "../debug/fighterStatuses";
@@ -16,6 +15,7 @@ import { commandAction } from "./commandAction";
 import { fighterFacts } from "./fighterFacts";
 import { linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
+import { relicsKept } from "./relicsKept";
 import type { StatModel } from "./fighterFactsModel";
 import type { ActionModel, BadgeModel, CampScreenModel, ChoiceModel, HireModel, ImprovementCardModel, ImprovementStatus, LastBattle, RosterRowModel, TearDownModel } from "./viewModel";
 import { describeRefusal, levelAfter, missesMissions, missionName, money, plural, signedMoney } from "./words";
@@ -187,7 +187,7 @@ function improvementCard(improvement: ImprovementDefinition, tools: readonly Imp
     maxLevel,
     raised: raisedSoFar(missionsLeft, current?.buildMissions ?? 0),
     levelLabel: status === "building" ? `Level ${level} of ${maxLevel} · ready after ${plural(missionsLeft, "mission", "missions")}` : levelLabel(status, level, maxLevel),
-    relics: improvement.keepsRelics && level > 0 ? relicsOf(state.warband) : [],
+    relics: improvement.keepsRelics && level > 0 ? relicsKept(state.warband, context) : [],
     summary: shown?.summary ?? "",
     next: nextLine(status, level, check.nextLevel?.summary ?? null, firstRefusal ? describeRefusal(firstRefusal, state, context) : null),
     upkeepLabel: `Upkeep ${money(current ? rules.improvementUpkeep(state.home, improvement.id) : (shown?.upkeep ?? 0), context)} a mission`,

@@ -5,7 +5,7 @@ import { bringingHome } from "../../../src/presentation/camp/road/campLook";
 import { CEMETERY_GATE } from "../../../src/presentation/camp/road/cemetery";
 import { turnedBetween, turnToward } from "../../../src/presentation/camp/road/ground";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { building, fighter, quietCamp } from "../presentation/camp/campFixtures";
+import { building, fighter, quietCamp, relic } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
 import { campStageOf } from "../support/campStages";
 import { CampWatch } from "../support/campWatch";
@@ -43,7 +43,7 @@ const ids = (letter: string, count: number) => Array.from({ length: count }, (_,
 function campAfter({ level, before, hurt, fell }: Omit<(typeof HOMECOMINGS)[number], "what">, { recruits }: (typeof LOOTING_HELL.warbandTypes)[number], buildings: readonly string[]): CampSceneModel {
   const one = (id: string, index: number, about = {}) => fighter(id, { recruitId: recruits[index % recruits.length]!.id, ...about });
   return quietCamp({
-    buildings: buildings.map((id) => building(id, level, id === "reliquary" ? { relics: ids("", before + 1).map(() => TOE) } : {})),
+    buildings: buildings.map((id) => building(id, level, id === "reliquary" ? { relics: ids("", before + 1).map(() => relic(TOE)) } : {})),
     band: ids("f", BAND).map((id, index) => one(id, index, { leader: index === 0, recovering: index > 0 && index <= hurt })),
     dead: ids("d", fell).map((id, index) => one(id, index + 1)),
     lastBattle: { id: "b1", team: [...ids("f", BAND - 1), ...ids("d", fell)], relic: { lootId: TOE, bearerId: KEEPER } },

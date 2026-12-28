@@ -10,6 +10,8 @@ import { RING_COLOURS } from "../rings";
 /** Something the player can pick: its button, and the ring that shows it picked. The thing itself is covered too, in its own outline, to be pointed at and clicked anywhere, and to light up. */
 export interface Pickable extends Ringed {
   readonly target: CampTarget;
+  /** Whether it is only a part of its target, as a relic is of the building it lies in: it lights up by itself, and isn't shown as picked with the rest. */
+  readonly isPart: boolean;
   /** The points of it furthest out on every side: what it covers, from wherever it is seen. */
   readonly outline: (stage: CampStage) => readonly Vector3[];
   readonly button: HTMLButtonElement;
@@ -22,6 +24,7 @@ export interface PickedAs extends Pick<Ringed, "at" | "ring"> {
   readonly className: string;
   readonly label: string;
   readonly attrs: Readonly<Record<string, string>>;
+  readonly isPart?: boolean;
   /** Where that isn't what the stage says of the target. */
   readonly outline?: Pickable["outline"];
 }
@@ -31,6 +34,8 @@ export interface PickablesHost {
   readonly pick: (target: CampTarget) => void;
   /** What is picked now. */
   readonly selected: () => CampTarget | null;
+  /** Whether the viewer has come up to it: it is neither lit nor ringed then, as that would lie over what they came to see. */
+  readonly isVisited: (target: CampTarget) => boolean;
   /** Draws a ring round what is picked, and no other. */
   readonly ring: (picked: Ringed | null) => void;
   /** Called when something else is pointed at. */
@@ -64,14 +69,14 @@ export class Pickables {
   }
 
   /** The button of something that can be picked, made the first time; where it stands may change. */
-  put(name: string, { target, className, label, at, ring, attrs, outline = (stage) => stage.outlines.of(target) }: PickedAs): HTMLButtonElement {
+  put(name: string, { target, className, label, at, ring, attrs, isPart = false, outline = (stage) => stage.outlines.of(target) }: PickedAs): HTMLButtonElement {
     const before = this.all.get(name);
     const button = before?.button ?? this.pointable(el("button", { className, attrs: { type: "button", ...attrs }, onClick: () => this.host.pick(target) }), name);
     const covering = before?.covering ?? this.coveringOf(name, target);
     button.setAttribute("aria-label", label);
     const isVillager = target.kind === "villager";
     for (const { classList } of [button, covering]) classList.toggle("villager", isVillager);
-    this.all.set(name, { target, outline, button, covering, at, ring, ...(isVillager && { colour: RING_COLOURS.villager }) });
+    this.all.set(name, { target, isPart, outline, button, covering, at, ring, ...(isVillager && { colour: RING_COLOURS.villager }) });
     return button;
   }
 
@@ -92,12 +97,13 @@ export class Pickables {
     }
   }
 
-  /** Covers each thing where it is seen now, lit or not as the stage says. */
+  /** Covers each thing where it is seen now, lit or not as the stage says, and rings what is picked, as the viewer may have come up to it or gone. */
   cover(stage: CampStage): void {
-    for (const { target, covering, outline } of this.all.values()) {
+    for (const { target, isPart, covering, outline } of this.all.values()) {
       this.overlay.cover(covering, outline(stage));
-      covering.classList.toggle("unlit", !stage.lightsUp(target));
+      covering.classList.toggle("unlit", !stage.lightsUp(target) || (!isPart && this.host.isVisited(target)));
     }
+    this.ring();
   }
 
   /** Nothing is pointed at any more, wherever the pointer is. */
@@ -109,8 +115,8 @@ export class Pickables {
   /** Shows what is picked and what is pointed at. */
   mark(): void {
     const selected = this.host.selected();
-    for (const [name, { target, button, covering }] of this.all) {
-      const picked = isSameTarget(target, selected);
+    for (const [name, { target, isPart, button, covering }] of this.all) {
+      const picked = !isPart && isSameTarget(target, selected);
       for (const { classList } of [button, covering]) {
         classList.toggle("selected", picked);
         classList.toggle("pointed", name === this.pointedName);
@@ -124,7 +130,7 @@ export class Pickables {
   ring(): void {
     const selected = this.host.selected();
     // One of the dead who is still carried has it round their grave, which came first.
-    this.host.ring([...this.all.values()].find(({ target }) => isSameTarget(target, selected)) ?? null);
+    this.host.ring([...this.all.values()].find(({ target, isPart }) => !isPart && isSameTarget(target, selected) && !this.host.isVisited(target)) ?? null);
   }
 
   /** What covers a thing in the picture; a keyboard and a screen reader have its button. */
