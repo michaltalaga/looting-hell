@@ -15,9 +15,8 @@ const marked = (lit: Partial<BoardHighlights>) => GROUND_MARKS.filter(({ of, sha
 describe("what is marked on ground without cells", () => {
   it("is nothing while nothing is lit", () => expect(marked({})).toEqual([]));
 
-  it("is where the one acting can get to, but not while the player looks over all ground", () => {
+  it("is where the one acting can get to", () => {
     expect(marked({ walks: [HERE] })).toEqual(["walks"]);
-    expect(marked({ walks: [HERE], open: [THERE] })).toEqual(["open ground"]);
   });
 
   it("is the way to where the player points, in another colour as far as this turn doesn't reach", () => {

@@ -43,7 +43,7 @@ const LIT_CLOSED = 1_000;
 const WATCHED_RED = 1.45;
 const NOT_ORANGE = 1.2;
 const LIT_WATCHED = 700;
-/** The border of the hex the mouse points at is nearly white with a touch of blue: how bright its green is at least, from 0 to 255. How far round the mouse it is looked for in the small window, in pixels, and how many of them must be its at least. */
+/** The ring on the ground the mouse points at is nearly white with a touch of blue: how bright its green is at least, from 0 to 255. How far round the mouse it is looked for in the small window, in pixels, and how many of them must be its at least. */
 const BORDER_GREEN = 150;
 const ROUND_THE_MOUSE = 60;
 const BORDER_SHOWN = 40;
@@ -68,10 +68,9 @@ const SMALL_BOARD = { x: 290, y: 120, width: 670, height: 330 };
 const BELOW_STALK = 16;
 /** A battlefield with a farmhouse of several floors right before the band, where the board is taken hold of, and which spot the tag over the first of the band is dragged towards to bring the house into that window, wherever the view had her, and where it then is there: all of it, a part of its front clear of buttons, and of the tag over whoever is inside, with the floor of its ground floor behind, clicks that land on that floor and on the one above, and some of the ground beside the house. Another once what stands in open country changes. */
 const HOUSE = { seed: "seed=1", grip: { x: 500, y: 150 }, towards: { x: 642, y: 498 }, all: { x: 330, y: 40, width: 460, height: 410 }, front: { x: 545, y: 165, width: 90, height: 65 }, inside: { x: 575, y: 215 }, upstairs: { x: 600, y: 180 }, beside: { x: 290, y: 300, width: 60, height: 100 } };
-/** How much darker the floor of a house is than its front, as a share of its brightness, and where the ground is than itself while a cellar is shown; and how much of the front's part of the picture is lit green while the floor behind it is. */
+/** How much darker the floor of a house is than its front, as a share of its brightness, and where the ground is than itself while a cellar is shown. */
 const FLOOR_DARKER = 0.75;
 const UNDER_THE_GROUND = 0.5;
-const LIT_FLOOR = 0.4;
 /** How far a weapon's icon may stick out over its corner of a portrait, in pixels, and how much of the portrait it covers at most, as a share of its width. */
 const OVER_THE_CORNER = 3;
 const FACE_LEFT_FREE = 0.55;
@@ -561,8 +560,8 @@ async function expectToLightUp(page: Page, tag: Spot): Promise<Spot> {
 test.describe("in a small window, which is drawn faster", () => {
   test.use({ viewport: SMALL_WINDOW });
 
-  test("holding left Alt shows where one can walk and what is closed, for as long as it is held", async ({ page }) => {
-    await openTrial(page);
+  test("on hexes, holding left Alt shows where one can walk and what is closed, for as long as it is held", async ({ page }) => {
+    await openTrial(page, "&move=hexes");
     // The last click was on a button: the key works all the same.
     await page.getByRole("button", { name: "Pause" }).click();
     await expect(page.getByRole("button", { name: "Go on" })).toBeVisible();
@@ -578,7 +577,7 @@ test.describe("in a small window, which is drawn faster", () => {
   });
 
   for (const look of ["3d", "pixel-2"]) {
-    test(`the hex the mouse points at is marked, a fighter it is on lit up, and neither once the mouse is elsewhere (${look})`, async ({ page }) => {
+    test(`the ground the mouse points at is marked, a fighter it is on lit up, and neither once the mouse is elsewhere (${look})`, async ({ page }) => {
       await openTrial(page, `&look=${look}`);
       await page.getByRole("button", { name: "Pause" }).click();
       const spot = { x: SMALL_BOARD.x + SMALL_BOARD.width * 0.6, y: SMALL_BOARD.y + SMALL_BOARD.height * 0.25 };
@@ -600,7 +599,7 @@ test.describe("in a small window, which is drawn faster", () => {
   }
 
   for (const look of ["3d", "pixel-2"]) {
-    test(`the band and time stop as an enemy comes in sight, whom the view shows with the ground they watch, and who is lit up under the mouse and attacked by a click (${look})`, async ({ page }) => {
+    test(`the band and time stop as an enemy comes in sight, whom the view shows, the ground they watch while left Alt is held or the mouse is on them, and who is lit up under it and attacked by a click (${look})`, async ({ page }) => {
       const battle = await openTrial(page, `&look=${look}`, GUARD.seed);
       const unwatched = await groundLit(page);
       await page.mouse.click(GUARD.ahead.x, GUARD.ahead.y);
@@ -610,7 +609,11 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND);
       await expect(battle).toHaveAttribute("data-phase", "walking");
       await expect(page.getByTestId("hint")).toContainText("Click an enemy to attack");
-      await expect.poll(async () => (await groundLit(page)).watched, DRAWN).toBeGreaterThan(unwatched.watched + LIT_WATCHED);
+      const watched = async () => (await groundLit(page)).watched;
+      await page.keyboard.down("AltLeft");
+      await expect.poll(watched, DRAWN).toBeGreaterThan(unwatched.watched + LIT_WATCHED);
+      await page.keyboard.up("AltLeft");
+      await expect.poll(watched, DRAWN).toBeLessThan(unwatched.watched + LIT_WATCHED / 2);
       // How many of them come in sight at once is up to how fast the machine draws, as they walk about.
       const [name] = ((await news.textContent()) ?? "").split(/ and \d+ more| in sight/);
       const tag = page.locator(ENEMY_TAG).filter({ hasText: name }).first();
@@ -621,6 +624,7 @@ test.describe("in a small window, which is drawn faster", () => {
       await portrait.hover();
       await expect(page.getByTestId("enemies")).toHaveText(new RegExp(`^${name}`, "u"));
       await expect(page.getByTestId("lit-fighter")).toHaveClass(/pointed/u, DRAWN);
+      await expect.poll(watched, DRAWN).toBeGreaterThan(unwatched.watched + LIT_WATCHED);
       const enemy = await expectToLightUp(page, await whereItStops(page, tag));
 
       // Over them the mouse is no arrow but what they would be attacked with.
@@ -665,17 +669,15 @@ test.describe("in a small window, which is drawn faster", () => {
 
     test("is gone into by a click on it, and is open while somebody is inside or left Alt is held", async ({ page }) => {
       await lookAtIt(page);
-      const green = async () => (await countPixels(page, await pictureOf(page, HOUSE.front), (red, green, blue) => green > red + CLEARLY && green > blue + CLEARLY)) / (HOUSE.front.width * HOUSE.front.height);
-      const closed = await brightness(page, HOUSE.front);
-      expect(await green()).toBeLessThan(LIT_FLOOR / 4);
+      const front = () => brightness(page, HOUSE.front);
+      const closed = await front();
       await page.keyboard.down("AltLeft");
-      await expect.poll(green, DRAWN).toBeGreaterThan(LIT_FLOOR);
+      await expect.poll(front, DRAWN).toBeLessThan(closed * FLOOR_DARKER);
       await page.keyboard.up("AltLeft");
-      await expect.poll(green, DRAWN).toBeLessThan(LIT_FLOOR / 4);
-      expect(await brightness(page, HOUSE.front)).toBeGreaterThan(closed * FLOOR_DARKER);
+      await expect.poll(front, DRAWN).toBeGreaterThan(closed * FLOOR_DARKER);
 
       await sendTo(page, HOUSE.inside);
-      await expect.poll(() => brightness(page, HOUSE.front), DRAWN).toBeLessThan(closed * FLOOR_DARKER);
+      await expect.poll(front, DRAWN).toBeLessThan(closed * FLOOR_DARKER);
     });
 
     test("shows any of its floors, by Ctrl and the wheel, by button and by key, and is walked up and down in", async ({ page }) => {

@@ -46,12 +46,12 @@ export class Sight {
     return this.session.state.phase === "over" ? [] : this.lastSeen.places;
   }
 
-  /** The ground watched by those in sight who know nothing of the player's fighters yet. */
-  get watched(): WatchedGround {
+  /** The ground that those of the enemy keep watch over whom this asks for, of all in sight who know nothing of the player's fighters yet. */
+  watchedBy(isMeant: (watcher: BattleFighter) => boolean): WatchedGround {
     const { battle, unaware, phase } = this.session.state;
     if (phase === "over" || unaware.length === 0) return UNWATCHED;
     const { enemies } = this;
-    return this.watchKept.by(battle.fighters.filter(({ id }) => enemies.has(id) && unaware.includes(id)), battle, this.session.context);
+    return this.watchKept.by(battle.fighters.filter((fighter) => enemies.has(fighter.id) && unaware.includes(fighter.id) && isMeant(fighter)), battle, this.session.context);
   }
 
   /** Whether fighters are moving in a fight but none of them where the player can see: their walk needn't be watched. */

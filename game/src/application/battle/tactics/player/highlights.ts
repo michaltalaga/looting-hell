@@ -32,8 +32,8 @@ export class Highlights {
   private readonly orders: OrdersAhead;
   /** The ground as it was looked over last, and past whom: it stays the same one until one of them moves. */
   private lastGround: { readonly past: string; readonly ground: GroundCells } | null = null;
-  /** Whether all cells that can be walked on are shown, and those that are closed. */
-  isGroundShown = false;
+  /** Whether the player looks the ground over: all that the enemies in sight watch is shown, and the cells that can be walked on and those that are closed, where there are any to see. */
+  isLookedOver = false;
 
   constructor(session: TacticalSession, sideId: SideId, { sight, chosen, pointing, orders }: LitBy) {
     this.session = session;
@@ -49,8 +49,11 @@ export class Highlights {
     const isWalking = state.phase === "walking";
     const moves = { ...NOTHING_LIT, aims: [], ...(isWalking ? { aims: this.surprise } : this.moves) };
     const { targets } = this.orders;
-    const under = this.isGroundShown ? this.ground : { watched: this.sight.watched };
-    return { ...moves, targets: targets.length > 0 ? [...moves.targets, ...targets] : moves.targets, ...under, hasLines: this.isGroundShown || !isWalking, wayOut: wayOutFor(state, this.sideId, this.session.context.goals), pointed: this.pointing.cellAmong(moves) };
+    const { space } = this.session.context;
+    const watched = this.sight.watchedBy((watcher) => this.isLookedOver || this.pointing.isAtGroundOf(watcher));
+    // Only on cells one can see is there any telling them apart, those free to walk on from those closed.
+    const under = this.isLookedOver && !space.isSeamless ? { ...this.ground, watched } : { watched };
+    return { ...moves, targets: targets.length > 0 ? [...moves.targets, ...targets] : moves.targets, ...under, hasLines: this.isLookedOver || !isWalking, wayOut: wayOutFor(state, this.sideId, this.session.context.goals), pointed: this.pointing.cellAmong(moves) };
   }
 
   /** The strike on the enemy pointed at that one of those picked can make from where they stand, while nobody fights: a click there does just that. */

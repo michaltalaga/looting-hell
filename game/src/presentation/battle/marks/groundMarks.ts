@@ -35,7 +35,7 @@ export const GROUND_MARKS: readonly Mark[] = [
   { name: "watched ground", style: { colour: ENEMY_LIGHT, inside: 0.09, edge: 0.75 }, of: ({ watched }) => watchedAll(watched), shape: area },
   { name: "ground seen", style: { colour: ENEMY_LIGHT, inside: 0.12, edge: 0.12 }, of: ({ watched }) => watched.seen, shape: area },
   { name: "way out", style: { colour: WAY_OUT_LIGHT, inside: 0.2, edge: 0.8 }, of: ({ wayOut }) => wayOut, shape: area },
-  { name: "walks", style: { colour: "#4a86ff", inside: 0.12, edge: 0.9 }, of: ({ walks, open }) => (open.length > 0 ? [] : walks), shape: area },
+  { name: "walks", style: { colour: "#4a86ff", inside: 0.12, edge: 0.9 }, of: ({ walks }) => walks, shape: area },
   { name: "targets", style: { colour: "#f0482c", inside: 0.35, edge: 0.95 }, of: ({ targets, pointed }) => targets.filter((at) => !pointed || !isSameSpot(pointed.at, at)), shape: rings(ROUND_ENEMY) },
   { name: "pointed enemy", style: { colour: "#ff9a80", inside: 0.45, edge: 1 }, of: ({ pointed }) => (pointed && isAttacked(pointed) ? [pointed.at] : []), shape: rings(ROUND_ENEMY) },
   { name: "beyond", style: { colour: "#ff5a3c", inside: 0, edge: 0.95 }, of: ({ way }) => way?.beyond ?? [], shape: lineToRing },

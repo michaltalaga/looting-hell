@@ -39,7 +39,7 @@ export interface TacticalSnapshot {
   readonly heardBy?: BattleFighterId | null;
   /** The way back to earlier moments, where it is offered. */
   readonly history?: BattleHistoryModel | null;
-  /** What the battle is called; the hex battle unless told otherwise. */
+  /** What the battle is called; a name for any battle unless told otherwise. */
   readonly title?: string;
   /** What there is to pick of the battle's end, where the player may. */
   readonly endByHand?: EndByHandModel | null;

@@ -36,6 +36,7 @@ export const isAttacked = ({ does }: PointedCell): boolean => does !== "walk";
 /** What the board shows of its grid: its lines, while fighters go from cell to cell, and the cells it lights up. */
 export interface BoardHighlights extends GroundCells {
   readonly hasLines: boolean;
+  /** Where enemies in sight who know nothing of the player's fighters yet would notice one: those the player points at, or at whose ground, or all of them while the player looks the ground over. */
   readonly watched: WatchedCells;
   /** Where the one acting may walk. */
   readonly walks: readonly Point[];
