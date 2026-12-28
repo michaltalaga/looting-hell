@@ -26,7 +26,7 @@ import type { Curtained } from "./curtain";
 import { MissionSheets } from "./missionSheets";
 import { Onlooker } from "./onlooker";
 import { BuildingSites } from "./raising/buildingSites";
-import type { Strike } from "./raising/construction";
+import type { Strike } from "./raising/strike";
 import { OpenGraves } from "./raising/openGraves";
 import { RoadCamera } from "./roadCamera";
 import type { PicturePart } from "./roadCamera";

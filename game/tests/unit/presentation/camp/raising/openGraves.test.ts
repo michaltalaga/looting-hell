@@ -2,7 +2,7 @@ import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ModelLibrary } from "../../../../../src/presentation/battle/babylon/modelLibrary";
 import { CampModels } from "../../../../../src/presentation/camp/babylon/campModels";
-import type { Strike } from "../../../../../src/presentation/camp/babylon/raising/construction";
+import type { Strike } from "../../../../../src/presentation/camp/babylon/raising/strike";
 import { OpenGraves } from "../../../../../src/presentation/camp/babylon/raising/openGraves";
 import { FILLED, OPEN, UNTOUCHED } from "../../../../../src/presentation/camp/road/graveWork";
 import type { GraveWork } from "../../../../../src/presentation/camp/road/graveWork";
