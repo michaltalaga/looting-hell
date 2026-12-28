@@ -117,6 +117,7 @@ describe("what it is asked for", () => {
     expect(readOptions([])).toMatchObject({ warbandIds: [], changes: [], styleIds: ["usual"], asJson: false });
     expect(readOptions(["--styles", "bold, careful"])?.styleIds).toEqual(["bold", "careful"]);
     expect([readOptions([])?.without, readOptions(["--without", "archer, brute"])?.without]).toEqual([[], ["archer", "brute"]]);
-    for (const wrong of [["--campaigns", "many"], ["--missions", "0"], ["--styles", "asleep"], ["--set", "nonsense"], ["--whatever"]]) expect(() => readOptions(wrong)).toThrow();
+    expect([readOptions([])?.threads, readOptions(["--threads", "4"])?.threads]).toEqual([null, 4]);
+    for (const wrong of [["--campaigns", "many"], ["--threads", "0"], ["--missions", "0"], ["--styles", "asleep"], ["--set", "nonsense"], ["--whatever"]]) expect(() => readOptions(wrong)).toThrow();
   });
 });

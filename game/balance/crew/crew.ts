@@ -9,6 +9,11 @@ export interface Crew {
 /** One of a crew: plays a single job at a time. */
 export type Hand = <J extends Job>(job: J) => Promise<TaleOf<J>>;
 
+/** How many threads play on a computer that has so many cores: half of them, as whoever sits at it is doing something else meanwhile. */
+export function threadsFor(cores: number): number {
+  return Math.max(1, Math.floor(cores / 2));
+}
+
 /** A crew of these hands: each takes the next job as soon as it is done with the last, as some take far longer than others. */
 export function crewOf(hands: readonly Hand[]): Crew {
   return {
