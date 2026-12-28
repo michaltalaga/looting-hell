@@ -3,6 +3,7 @@ import { ADVANCE_THRESHOLDS, AutomaticChoice, StatBranches, ThresholdAdvancement
 import { InjuryHealing } from "./healing";
 import { ExperienceRating } from "./rating";
 import { INJURY_TABLE } from "./injuries";
+import { RisesWithLevels } from "./payScale";
 import { AdvancementStep } from "./postBattle/advancementStep";
 import { ExperienceStep, STANDARD_EXPERIENCE } from "./postBattle/experienceStep";
 import { InjuryStep } from "./postBattle/injuryStep";
@@ -41,6 +42,7 @@ export function standardRuleset(): Ruleset {
       new MissionRewardStep(),
     ],
     succession,
+    pay: new RisesWithLevels(),
     upkeep: new PerMissionUpkeep(),
     arrears: new LowerLevelsWhenUnpaid(),
     wages: new OweWhatIsUnpaid(),
