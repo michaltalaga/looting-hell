@@ -2,8 +2,8 @@ import type { MusterChoiceModel } from "../../application/view/viewModel";
 import { coveringFor } from "../dom/coverings";
 import { el } from "../dom/elements";
 import { withGold } from "../dom/goldText";
-import { statRow } from "../dom/statRow";
-import { tipSheet } from "../dom/tooltip/tipSheet";
+import { elementOf } from "../dom/ui/pageSurface";
+import { statRow } from "../ui/parts/statRow";
 
 /** What is read and clicked of somebody in the band, laid where they are seen: who they are, and what sending them costs or why they stay. */
 export class MusterTag {
@@ -56,7 +56,7 @@ function tip({ name, figure, level, wounds, stats, gear, checked, note, wage }: 
     "muster-tip",
     el("strong", { className: "heading" }, name),
     el("span", { className: "small" }, `${figure.role} · ${level} · `, el("span", { className: wounds.length > 0 ? "muster-wounds" : "" }, wounds.join(", ") || "unhurt")),
-    statRow(stats),
+    elementOf(statRow(stats)),
     gear.length > 0 && el("span", { className: "small muted" }, gear.join(", ")),
     el("span", { className: `muster-act small${note ? " muster-wounds" : ""}` }, ...withGold(note ?? (checked ? "Click: step back" : `Click: step forward, ${lowered(wage)}`))),
   );

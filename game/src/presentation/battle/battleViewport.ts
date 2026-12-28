@@ -6,7 +6,9 @@ import { coverSpots } from "../dom/coverings";
 import type { PointerPlace } from "../dom/dragging";
 import { listenForDrags } from "../dom/dragging";
 import { el } from "../dom/elements";
+import { PageSurface } from "../dom/ui/pageSurface";
 import type { EngineCanvas, EngineCanvasMaker } from "../engine/engineCanvas";
+import type { Child } from "../ui/piece";
 import { BoardHand } from "./boardHand";
 import type { BoardStage, Placed } from "./boardStage";
 import type { Picture } from "./clearPart";
@@ -47,7 +49,7 @@ export interface BoardInput extends Partial<BoxInput> {
 export interface FighterTags {
   /** What a tag shows, in words that change whenever it is to be made anew. */
   readonly shown: (fighter: FighterShown) => string;
-  readonly label: (fighter: FighterShown) => readonly (Node | string)[];
+  readonly label: (fighter: FighterShown) => readonly Child[];
   /** The colour the tag of one whose move it is stands out in; null for anybody else. */
   readonly active: (fighter: FighterShown) => string | null;
 }
@@ -55,7 +57,7 @@ export interface FighterTags {
 /** Words over a spot of the board; `shown` changes whenever they are to be made anew. */
 export interface PlacedSign extends Placed {
   readonly shown: string;
-  readonly label: () => readonly (Node | string)[];
+  readonly label: () => readonly Child[];
   /** What kind of sign it is, which its looks go by. */
   readonly kind: string;
   /** Whether it waits at the picture's edge, pointing there, while its spot is out of sight; else it shows only over it. */
@@ -264,24 +266,6 @@ export class BattleViewport<Stage extends BoardStage> {
   }
 }
 
-/** Up to this many wounds are drawn one dot each; more would wrap into rows, so they are drawn as a bar. */
-const MOST_WOUND_DOTS = 6;
-
-/**
- * A fighter's wounds: a few as dots, full for those left and hollow for those lost; many (Warcry's 8 to 30)
- * as the number left beside a bar filled as far as they go. Both are drawn shapes, so no font can change them.
- */
-export function woundMeter(left: number, total: number, className = "wound-dots"): HTMLElement {
-  const label = { role: "img", "aria-label": `${left} of ${total} wounds` };
-  if (total <= MOST_WOUND_DOTS) {
-    const dots = Array.from({ length: total }, (_, index) => el("span", { className: index < left ? "wound-dot" : "wound-dot lost" }));
-    return el("span", { className, attrs: label }, ...dots);
-  }
-  const fill = el("span", { className: "wound-fill" });
-  fill.style.width = `${(100 * Math.max(0, left)) / total}%`;
-  return el("span", { className, attrs: label }, el("span", { className: "wound-count" }, String(left)), el("span", { className: "wound-bar" }, fill));
-}
-
 /** The tag of this number in a place, made when it is first asked for. */
 function tagIn(place: HTMLElement, index: number, kind: string): HTMLElement {
   return (place.children[index] as HTMLElement | undefined) ?? place.appendChild(el("span", { className: kind, attrs: { "data-testid": kind } }));
@@ -295,8 +279,9 @@ function standAt(tag: HTMLElement, id: string, { x, y }: { readonly x: number; r
 }
 
 /** Puts words on a tag, made anew only when what they say changes. */
-function say(tag: HTMLElement, shown: string, label: () => readonly (Node | string)[]): void {
+function say(tag: HTMLElement, shown: string, label: () => readonly Child[]): void {
   if (tag.dataset["shown"] === shown) return;
   tag.dataset["shown"] = shown;
-  tag.replaceChildren(...label());
+  tag.replaceChildren();
+  new PageSurface(tag).show(...label());
 }

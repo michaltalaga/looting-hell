@@ -112,7 +112,7 @@
   display: none;
 }
 /* Beside the button, what they are doing goes under their name. */
-.portraits-told:has(.button:not([hidden])) .portraits-caption {
+.portraits-told:has(.button) .portraits-caption {
   flex-direction: column;
   gap: 0;
   height: 2.6em;

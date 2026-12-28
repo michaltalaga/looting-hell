@@ -1,21 +1,25 @@
-import type { OfferedOptions } from "../../application/view/offeredOptions";
-import { el } from "../dom/elements";
-import { SoundPanel } from "../sound/soundPanel";
+import type { LookChoice, NamedChoice, OfferedOptions, OneOf } from "../../application/view/offeredOptions";
+import { soundPanel } from "../sound/soundPanel";
+import { lookCard } from "../ui/parts/lookCard";
+import { optionSwitch } from "../ui/parts/optionSwitch";
+import type { PieceOf } from "../ui/piece";
+import { box, group, line, live } from "../ui/pieces";
+import "./lookPanel.css";
 import "./optionsPanel.css";
-import { ChoicePanel } from "./choicePanel";
-import { LookPanel } from "./lookPanel";
 
-/** All of the game's options, wherever they are opened. They show what was changed elsewhere too. */
-export class OptionsPanel {
-  readonly element: HTMLElement;
-  private readonly parts: readonly { readonly element: HTMLElement; dispose(): void }[];
+const LOOK = "Look of the game";
 
-  constructor({ look, pace, cursorSize, sound }: OfferedOptions) {
-    this.parts = [...(look ? [new LookPanel(look)] : []), new ChoicePanel("Movement speed in battle", pace), new ChoicePanel("Cursor size", cursorSize), new SoundPanel(sound)];
-    this.element = el("div", { className: "options-panel" }, ...this.parts.map(({ element }) => element));
-  }
+/** All of the game's options, wherever they are opened. Each shows what was changed elsewhere too. */
+export const optionsPanel = ({ look, pace, cursorSize, sound }: OfferedOptions): PieceOf<"part"> => box({ name: "options-panel" }, look && looks(look), oneOfAFew("Movement speed in battle", pace), oneOfAFew("Cursor size", cursorSize), soundPanel(sound));
 
-  dispose(): void {
-    for (const part of this.parts) part.dispose();
-  }
-}
+/** The choice of how the whole game is drawn: a card for each look, with a picture in it. */
+const looks = (option: OneOf<LookChoice>): PieceOf<"live"> =>
+  live(option.listen.bind(option), () =>
+    group(
+      { name: "look-panel", label: LOOK },
+      line({ unread: true }, LOOK),
+      box({ name: "look-panel-cards" }, ...option.offered.map((each) => lookCard(each, each.id === option.chosen.id, (id) => option.choose(id)))),
+    ), LOOK);
+
+/** An option that is one of a few with names, such as how fast fighters move in battle: its heading, and the few side by side. */
+const oneOfAFew = (heading: string, option: OneOf<NamedChoice>): PieceOf<"live"> => live(option.listen.bind(option), () => box({ name: "choice-panel" }, line({}, heading), optionSwitch(heading, option.offered, option.chosen.id, (id) => option.choose(id))), heading);

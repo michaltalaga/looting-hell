@@ -1,5 +1,5 @@
-import type { Child } from "./el";
-import { el } from "./el";
+import type { Child, PieceOf } from "../piece";
+import { box, foot } from "../pieces";
 import "./ways.css";
 
 /** What stands in each corner. */
@@ -15,6 +15,4 @@ export interface Ways {
  * stand"): the way back in the left corner of the window, the way on in the right one. They lie over the screen; one that has
  * something of its own down there leaves them `--ways-room`.
  */
-export function ways({ left, right }: Ways, className = ""): HTMLElement {
-  return el("footer", { className: `ways${className ? ` ${className}` : ""}` }, el("div", { className: "ways-left" }, ...left), el("div", { className: "ways-right" }, ...right));
-}
+export const ways = ({ left, right }: Ways, name = ""): PieceOf<"part"> => foot({ name: `ways ${name}` }, box({ name: "ways-left" }, ...left), box({ name: "ways-right" }, ...right));

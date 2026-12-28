@@ -1,9 +1,11 @@
 import type { BelowModel, DistrictModel, KeyModel, LevelModel, WayDownModel } from "../../../application/view/mapScreenModel";
-import { client, guards, prize, tale } from "../board/missionLines";
+import type { PieceOf } from "../../ui/piece";
+import { actionButton } from "../../ui/pieces";
 import type { MissionBoardView } from "../board/missionBoardView";
+import { client, guards, prize, tale } from "../board/missionLines";
 import { coveringFor } from "../coverings";
 import type { Emit } from "../elements";
-import { actionButton, el } from "../elements";
+import { el } from "../elements";
 import { dangerMarks } from "./dangerMarks";
 import type { RelicSlot } from "./hellMapView";
 
@@ -17,7 +19,7 @@ export interface Sight {
   /** What is known of it, written on a sheet. */
   readonly told: () => HTMLElement;
   /** The way there, from what there is one to. */
-  readonly way: () => HTMLElement | null;
+  readonly way: () => PieceOf<"button"> | null;
 }
 
 type Sheets = Pick<MissionBoardView, "page">;

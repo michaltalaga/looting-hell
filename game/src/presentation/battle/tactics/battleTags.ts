@@ -2,10 +2,10 @@ import type { BattlePicture, FighterShown } from "../../../application/view/batt
 import { isStanding } from "../../../application/view/battle/battlePicture";
 import type { PointedAt } from "../../../application/view/battle/battleToShow";
 import type { Point } from "../../../domain/battle/point";
-import { el } from "../../dom/elements";
-import { withGold } from "../../dom/goldText";
+import { woundMeter } from "../../ui/parts/woundMeter";
+import type { PieceOf } from "../../ui/piece";
+import { line } from "../../ui/pieces";
 import type { FighterTags, PlacedSign } from "../battleViewport";
-import { woundMeter } from "../battleViewport";
 import { SIDE_LIGHTS } from "../footLight";
 import type { StoreysInView } from "../storeysInView";
 import { storeyArrow } from "./storeyPicker";
@@ -27,7 +27,7 @@ export function battleTags({ fighters, lookedAt, active }: BattlePicture, { aims
       const aim = aimAt(fighter);
       const arrow = arrowTo(fighter.at, storeys);
       if (!isMeant(fighter)) return [...arrow, fighter.name];
-      return [...arrow, `${fighter.name} `, woundMeter(fighter.woundsLeft, fighter.wounds), ...(aim ? [el("span", { className: "tag-odds", attrs: { "data-testid": "hit-chance" }, tip: aim.details }, aim.chance)] : [])];
+      return [...arrow, `${fighter.name} `, woundMeter(fighter.woundsLeft, fighter.wounds), aim && line({ name: "tag-odds", marks: { testid: "hit-chance" }, tip: aim.details }, aim.chance)];
     },
     active: ({ id, side }) => (active.has(id) ? SIDE_LIGHTS[side] : null),
   };
@@ -41,12 +41,12 @@ export function battleTags({ fighters, lookedAt, active }: BattlePicture, { aims
 export function battleSigns({ signs }: BattlePicture, { findId }: PointedAt, storeys: StoreysInView): readonly PlacedSign[] {
   return signs.map(({ id, at, name, worth }) => {
     const words = worth === undefined ? name : `${findId === id ? `${name} ` : ""}${worth}`;
-    return { id, at, kind: worth === undefined ? "goal-sign" : "find-sign", pointsThere: worth === undefined, shown: `${words} ${storeys.floorsUp(at)}`, label: () => [...arrowTo(at, storeys), ...withGold(words)] };
+    return { id, at, kind: worth === undefined ? "goal-sign" : "find-sign", pointsThere: worth === undefined, shown: `${words} ${storeys.floorsUp(at)}`, label: () => [...arrowTo(at, storeys), words] };
   });
 }
 
 /** Which way another floor lies, as an arrow; nothing for what is on the floor in view. */
-function arrowTo(at: Point, storeys: StoreysInView): readonly Node[] {
+function arrowTo(at: Point, storeys: StoreysInView): readonly PieceOf<"part">[] {
   const floors = storeys.floorsUp(at);
   return floors === 0 ? [] : [storeyArrow(floors > 0)];
 }

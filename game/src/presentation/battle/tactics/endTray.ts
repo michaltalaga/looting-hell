@@ -1,67 +1,50 @@
 import type { EndByHandModel, EndChoice, PickedFate } from "../../../application/view/battle/endByHandModel";
 import type { TacticalIntent } from "../../../application/view/battle/tacticalIntent";
-import { adminMark, adminTray } from "../../dom/adminTools";
-import { debugChoices } from "../../dom/debugChoices";
-import { button, el } from "../../dom/elements";
+import { debugChoices } from "../../ui/parts/debugChoices";
+import type { PieceOf } from "../../ui/piece";
+import { box, button, icon, keyOf, line, paragraph, pressable, tray } from "../../ui/pieces";
 import "./endTray.css";
 
+/** What the tray asks of the screen it is on. */
+export interface EndTrayHost {
+  readonly emit: (intent: TacticalIntent) => void;
+  /** Has it shown again. */
+  readonly changed: () => void;
+  readonly opened: (isOpen: boolean) => void;
+}
+
 /**
- * Debug mode's way to a battle's end, behind a wrench in the bar: who wins, and a line for each of the player's fighters with
+ * Debug mode's way to a battle's end, behind a wrench: who wins, and a line for each of the player's fighters with
  * what becomes of them, one line at a time open to pick something else.
  */
 export class EndTray {
-  private readonly tray = adminTray("end-battle");
-  private readonly outcomes = el("div");
-  private readonly fatesLabel = el("p", { className: "end-battle-label" });
-  // Kept between redraws, so that a long band's list stays where it was scrolled to.
-  private readonly fates = el("div", { className: "end-battle-fates" });
-  private readonly end: HTMLButtonElement;
-  private readonly emit: (intent: TacticalIntent) => void;
-  private model: EndByHandModel | null = null;
+  private readonly host: EndTrayHost;
   /** The fighter whose line is open. */
   private picking: string | null = null;
 
-  constructor(emit: (intent: TacticalIntent) => void) {
-    this.emit = emit;
-    this.end = button("onward", { onClick: () => emit({ type: "endByHand" }) });
+  constructor(host: EndTrayHost) {
+    this.host = host;
   }
 
-  get element(): HTMLElement {
-    return this.tray.element;
+  piece({ heading, outcomes, fatesLabel, fates, end }: EndByHandModel): PieceOf<"tray"> {
+    return tray(
+      { name: "end-battle", heading, button: "admin", face: [icon("admin")], opened: this.host.opened },
+      this.choices(outcomes),
+      paragraph({ name: "end-battle-label" }, fatesLabel),
+      box({ name: "end-battle-fates" }, ...fates.flatMap((fate) => (fate.fighterId === this.picking ? [this.line(fate, true), this.choices(fate.choices)] : [this.line(fate, false)]))),
+      button("onward", { key: "end-battle", press: () => this.host.emit({ type: "endByHand" }) }, end),
+    );
   }
 
-  get isOpen(): boolean {
-    return this.tray.isOpen;
-  }
-
-  /** Shows what is picked now, drawn anew only when that changed. */
-  show(model: EndByHandModel): void {
-    if (JSON.stringify(model) === JSON.stringify(this.model)) return;
-    if (!this.model) this.tray.render(model.heading, [adminMark()], [this.outcomes, this.fatesLabel, this.fates, this.end]);
-    this.model = model;
-    this.outcomes.replaceChildren(this.choices(model.outcomes));
-    this.fatesLabel.textContent = model.fatesLabel;
-    this.end.textContent = model.end;
-    this.drawFates(model.fates);
-  }
-
-  close(): void {
-    this.tray.close();
-  }
-
-  private drawFates(fates: readonly PickedFate[]): void {
-    this.fates.replaceChildren(...fates.flatMap((fate) => (fate.fighterId === this.picking ? [this.line(fate, true), this.choices(fate.choices)] : [this.line(fate, false)])));
-  }
-
-  private line({ fighterId, name, fate, falls }: PickedFate, isOpen: boolean): HTMLElement {
-    const turn = () => {
+  private line({ fighterId, name, fate, falls }: PickedFate, isOpen: boolean): PieceOf<"button"> {
+    const press = () => {
       this.picking = isOpen ? null : fighterId;
-      this.drawFates(this.model?.fates ?? []);
+      this.host.changed();
     };
-    return el("button", { className: "end-battle-fighter", attrs: { type: "button", "data-fighter": fighterId, "aria-expanded": String(isOpen) }, onClick: turn }, el("span", {}, name), el("span", { className: `end-battle-fate${falls ? " falls" : ""}` }, fate));
+    return pressable({ name: "end-battle-fighter", key: `fate of ${fighterId}`, marks: { fighter: fighterId }, isOpen, press }, line({}, name), line({ name: `end-battle-fate${falls ? " falls" : ""}` }, fate));
   }
 
-  private choices(choices: readonly EndChoice[]): HTMLElement {
-    return debugChoices(choices.map(({ label, isOn, intent }) => ({ button: el("button", { attrs: { type: "button" }, onClick: () => this.emit(intent) }, label), isOn })));
+  private choices(choices: readonly EndChoice[]): PieceOf<"part"> {
+    return debugChoices(choices.map(({ label, isOn, intent }) => ({ key: keyOf(intent), label, isOn, press: () => this.host.emit(intent) })));
   }
 }

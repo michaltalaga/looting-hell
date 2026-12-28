@@ -1,13 +1,16 @@
 import type { AbilityCardModel, MissionCostModel, MusterChoiceModel, MusterScreenModel, RosterTableRowModel } from "../../application/view/viewModel";
+import { takeAnyKey } from "../battle/splash/anyKey";
 import type { CampStyles } from "../camp/campStyles";
 import type { MissionBoardView } from "../dom/board/missionBoardView";
-import type { Emit } from "../dom/elements";
-import { takeAnyKey } from "../battle/splash/anyKey";
 import { buttonClass } from "../dom/button";
-import { actionButton, el } from "../dom/elements";
+import type { Emit } from "../dom/elements";
+import { el } from "../dom/elements";
 import { withGold } from "../dom/goldText";
 import { Tray } from "../dom/tray";
-import { ways } from "../dom/ways";
+import { OnPage } from "../dom/ui/kinds/drawing";
+import { elementOf } from "../dom/ui/pageSurface";
+import { ways } from "../ui/parts/ways";
+import { actionButton, drawing } from "../ui/pieces";
 import type { MusterView, MusterViewMaker } from "./musterView";
 import "../camp/camp.css";
 import "./muster.css";
@@ -44,7 +47,7 @@ export class MusterScreen {
   private shown: Shown | null = null;
   /** The whole screen, as last drawn. */
   private screen: HTMLElement | null = null;
-  private readonly numbers = new Tray("muster-numbers", buttonClass("other"));
+  private readonly numbers = new Tray("muster-numbers", { toggleClass: buttonClass("other") });
 
   /** The band is drawn in the style the camp is drawn in, or by `standIn` where that can't be drawn. */
   constructor(quests: MissionBoardView, styles: CampStyles, standIn: MusterViewMaker) {
@@ -65,7 +68,7 @@ export class MusterScreen {
       room,
       side,
       model.ask && el("header", { className: "muster-question" }, el("h1", { className: "heading" }, model.heading), el("p", { className: "gold" }, model.ask)),
-      ways({ left: [actionButton(model.toCamp, emit, "other"), this.numbersOf(model)], right: [actionButton(model.fight, emit, "other"), actionButton(model.fightOnBoard, emit, "onward")] }),
+      elementOf(ways({ left: [actionButton(model.toCamp, emit, "other"), drawing(new OnPage(this.numbersOf(model)))], right: [actionButton(model.fight, emit, "other"), actionButton(model.fightOnBoard, emit, "onward")] })),
     );
     return this.screen;
   }

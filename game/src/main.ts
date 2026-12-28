@@ -1,40 +1,40 @@
+import { ChoiceOption } from "./application/options/choiceOption";
 import { adminAccess } from "./composition/adminAccess";
 import { browserSettings, tabSettings } from "./composition/browserSettings";
+import { campStyles } from "./composition/campStyles";
 import { composeCursor } from "./composition/composeCursor";
 import type { LentToBattles } from "./composition/composeGame";
 import { composeGame } from "./composition/composeGame";
 import { composeOptions } from "./composition/composeOptions";
+import { battleSplashes, campSounds, composeSound } from "./composition/composeSound";
 import { mapQuill } from "./composition/mapQuill";
 import { missionSheets } from "./composition/missionSheets";
+import { campPictureStore } from "./composition/pictureStores";
 import { PLAIN_VIEWS } from "./composition/plainViews";
 import { playersGames } from "./composition/playersGames";
-import { battleSplashes, campSounds, composeSound } from "./composition/composeSound";
 import { showDice } from "./composition/showDice";
-import { ChoiceOption } from "./application/options/choiceOption";
+import { MISSION_PICTURES, RAID_MAP } from "./composition/theme";
+import { CAMPAIGN_KITS } from "./composition/uiKits";
 import type { BattleReportSource } from "./domain/ports/battleReportSource";
 import type { RepeatableRandom } from "./domain/ports/randomSource";
+import { LibraryCampaignStore } from "./infrastructure/storage/libraryCampaignStore";
 import { PresenceTimer } from "./infrastructure/time/presenceTimer";
 import { SYSTEM_CLOCK } from "./infrastructure/time/systemClock";
-import { LibraryCampaignStore } from "./infrastructure/storage/libraryCampaignStore";
 import { fetchFromSite, openPage, pageNavigator, pageRandom } from "./page";
-import { pageTools } from "./presentation/dom/board/pageTools";
-import { ParchmentBoard } from "./presentation/dom/board/parchmentBoard";
-import { PaintedMap } from "./presentation/dom/map/paintedMap";
 import { TELLING_PACES } from "./presentation/afterBattle/tellingPaces";
-import { DomStrategicView } from "./presentation/dom/domStrategicView";
-import { servedAt, siteFiles } from "./siteFiles";
-import { campStyles } from "./composition/campStyles";
-import { campPictureStore } from "./composition/pictureStores";
-import { CAMPAIGN_KITS } from "./composition/uiKits";
-import { MISSION_PICTURES, RAID_MAP } from "./composition/theme";
 import { CampStyles } from "./presentation/camp/campStyles";
 import { fighterCard } from "./presentation/camp/fighterCard";
 import { KeptSeenBand } from "./presentation/camp/road/seenBand";
 import { SteeringHint } from "./presentation/camp/steeringHint";
+import { pageTools } from "./presentation/dom/board/pageTools";
+import { ParchmentBoard } from "./presentation/dom/board/parchmentBoard";
+import { DomStrategicView } from "./presentation/dom/domStrategicView";
+import { PaintedMap } from "./presentation/dom/map/paintedMap";
 import { markLook } from "./presentation/dom/markLook";
+import { optionsTray } from "./presentation/options/optionsTray";
 import { afterBattleSounds } from "./presentation/sound/afterBattleSounds";
 import { buildingSounds } from "./presentation/sound/buildingSounds";
-import { OptionsTray } from "./presentation/options/optionsTray";
+import { servedAt, siteFiles } from "./siteFiles";
 
 /** The setting that keeps how fast what follows a battle is told. */
 const PACE_AFTER_BATTLE = "after-battle-pace";
@@ -107,7 +107,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
       { styles, standIns: PLAIN_VIEWS, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), dice: showDice(window.navigator), seen: new KeptSeenBand(tabSettings(window), gameId), ...editing },
       { missions, map: new PaintedMap(RAID_MAP, drawing, missions, mapQuill(window, paints, sounds)) },
       CAMPAIGN_KITS,
-      { options: [new OptionsTray(options, links).element], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },
+      { options: [optionsTray(options, links)], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },
     ),
     store,
     random,

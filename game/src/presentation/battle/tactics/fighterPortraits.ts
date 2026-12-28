@@ -1,8 +1,8 @@
 import type { TacticalIntent } from "../../../application/view/battle/tacticalIntent";
 import type { TacticalAction, TacticalFighterCard } from "../../../application/view/battle/tacticalViewModel";
-import { actionButton, el } from "../../dom/elements";
-import { setTip } from "../../dom/tooltip/tip";
-import { woundMeter } from "../battleViewport";
+import { woundMeter } from "../../ui/parts/woundMeter";
+import type { Held, PieceOf } from "../../ui/piece";
+import { actionButton, box, image, leavingKeys, line, paragraph, pressable, section } from "../../ui/pieces";
 import type { FighterDetails } from "./fighterDetails";
 import "./fighterPortraits.css";
 
@@ -17,6 +17,8 @@ export interface PortraitsHost {
   readonly portraitOf: (fighterId: string) => string | null;
   /** Everything about a fighter, to be opened from the list. */
   readonly details: Pick<FighterDetails, "button" | "openOn" | "turnTo">;
+  /** Has the list shown again. */
+  readonly changed: () => void;
 }
 
 /** What it shows of the battle. */
@@ -30,14 +32,6 @@ export interface PortraitsModel {
 /** Whose portraits a list shows: the player's own band's, which are picked by a click, or the enemies' in sight, where a click goes to them. */
 export type PortraitsOf = "band" | "enemies";
 
-/** One fighter's place in the list, which stays while what it shows changes: a second click, or a pointer resting on it, is never lost. */
-interface Tile {
-  readonly element: HTMLButtonElement;
-  card: TacticalFighterCard;
-  portrait: string | null | undefined;
-  shown: string;
-}
-
 /**
  * Fighters as small portraits. The player's own are all there, always in the same places: a click picks one, with Shift
  * beside those picked already, a double click goes to them on the board, and a right click opens their details. The line under them says who the one pointed
@@ -46,71 +40,51 @@ interface Tile {
  * who the one pointed at is.
  */
 export class FighterPortraits {
-  readonly element: HTMLElement;
   private readonly host: PortraitsHost;
   private readonly of: PortraitsOf;
-  private readonly grid = el("div", { className: "portraits" });
-  private readonly caption: HTMLElement;
-  private readonly foot = el("div", { className: "tactics-foot" });
-  private tiles: ReadonlyMap<string, Tile> = new Map();
   private pointedAt: string | null = null;
-  /** Whether several can be picked at once now. */
-  private picksSeveral = false;
-  private label: string | null = null;
-  private footShown = "";
 
   constructor(host: PortraitsHost, of: PortraitsOf = "band") {
     this.host = host;
     this.of = of;
-    this.caption = el("p", { className: "portraits-caption", attrs: { "aria-hidden": "true", "data-testid": of === "band" ? "picked" : "enemies" } });
-    this.element = el("section", { className: `side-panel ${of}`, attrs: { "aria-label": "Your fighters" } }, ...(of === "band" ? [this.grid, el("div", { className: "portraits-told" }, this.caption, host.details.button), this.foot] : [this.caption, this.grid]));
-    // A click leaves the keys with the board, so that Tab goes on to the next fighter after it.
-    this.element.addEventListener("mousedown", (event) => event.preventDefault());
   }
 
-  show({ fighters, pickEverybody = null, label }: PortraitsModel): void {
-    if (fighters.map(({ id }) => id).join() !== [...this.tiles.keys()].join()) this.lay(fighters);
-    for (const card of fighters) this.update(this.tiles.get(card.id) as Tile, card);
-    this.picksSeveral = pickEverybody !== null;
-    this.label = label ?? null;
-    if (label && this.element.getAttribute("aria-label") !== label) this.element.setAttribute("aria-label", label);
-    this.tell();
-    const foot = JSON.stringify(pickEverybody);
-    if (foot === this.footShown) return;
-    this.footShown = foot;
-    this.foot.replaceChildren(...(pickEverybody ? [actionButton(pickEverybody, this.host.emit, "other")] : []));
+  /** A click on any of it leaves the keys with the board, so that Tab goes on to the next fighter after it. */
+  piece({ fighters, pickEverybody = null, label }: PortraitsModel): PieceOf<"part"> {
+    const isBand = this.of === "band";
+    const portraits = box({ name: "portraits" }, ...fighters.map((card) => this.portrait(card)));
+    const [who, what] = this.told({ fighters, pickEverybody, ...(label === undefined ? {} : { label }) });
+    const caption = paragraph({ name: "portraits-caption", unread: true, marks: { testid: isBand ? "picked" : "enemies" } }, line({ name: "portraits-who" }, who), line({ name: "portraits-what" }, what));
+    const foot = box({ name: "tactics-foot" }, pickEverybody && actionButton(pickEverybody, this.host.emit, "other"));
+    return leavingKeys(section({ name: `side-panel ${this.of}`, label: label ?? "Your fighters" }, ...(isBand ? [portraits, box({ name: "portraits-told" }, caption, this.host.details.button), foot] : [caption, portraits])));
   }
 
-  /** Has everybody's portrait looked up again, once the battle is drawn another way. */
-  redraw(): void {
-    for (const tile of this.tiles.values()) this.picture(tile);
+  /** One fighter's place in the list: their portrait, or how their name begins where they have none. */
+  private portrait({ id, name, kind, weapons, wounds, woundsLeft, standing, status, chosen, intent }: TacticalFighterCard): PieceOf<"button"> {
+    const from = this.host.portraitOf(id);
+    const isBand = this.of === "band";
+    return pressable(
+      {
+        name: `tactics-chip standing-${standing}${chosen ? " chosen" : ""}`,
+        key: `portrait of ${id}`,
+        marks: { fighter: id },
+        tip: weapons.length > 0 ? `${kind}: ${weapons.join(", ")}` : kind,
+        isOn: isBand ? chosen : undefined,
+        isSpent: isBand && intent === null,
+        press: (held) => this.choose(id, intent, held),
+        pressTwice: () => this.host.goTo(id),
+        pressOther: () => this.host.details.openOn(id),
+        point: (isPointedAt) => this.pointAt(isPointedAt ? id : null),
+      },
+      line({ name: "portrait", unread: true }, from ? image(from) : name.slice(0, 1)),
+      line({ name: "chip-name unseen" }, name),
+      woundMeter(woundsLeft, wounds, "chip-wounds"),
+      line({ name: "chip-doing unseen" }, status),
+    );
   }
 
-  /** Gives everybody a place, in their order; whoever had one keeps the same tile. */
-  private lay(fighters: readonly TacticalFighterCard[]): void {
-    this.tiles = new Map(fighters.map((card) => [card.id, this.tiles.get(card.id) ?? { element: this.tile(card.id), card, portrait: undefined, shown: "" }]));
-    this.grid.replaceChildren(...[...this.tiles.values()].map(({ element }) => element));
-    // Whoever is gone from under the pointer tells of no pointer leaving.
-    if (this.pointedAt !== null && !this.tiles.has(this.pointedAt)) this.pointAt(null);
-  }
-
-  private tile(id: string): HTMLButtonElement {
-    const element = el("button", { attrs: { type: "button", "data-fighter": id }, onClick: ({ shiftKey }) => this.choose(id, shiftKey) }, el("span", { className: "portrait", attrs: { "aria-hidden": "true" } }));
-    element.addEventListener("dblclick", () => this.host.goTo(id));
-    element.addEventListener("contextmenu", (event) => {
-      event.preventDefault();
-      this.host.details.openOn(id);
-    });
-    for (const [come, go] of [["pointerenter", "pointerleave"], ["focus", "blur"]] as const) {
-      element.addEventListener(come, () => this.pointAt(id));
-      element.addEventListener(go, () => this.pointAt(null));
-    }
-    return element;
-  }
-
-  private choose(id: string, add: boolean): void {
+  private choose(id: string, intent: TacticalIntent | null, { shift: add }: Held): void {
     if (this.of === "enemies") this.host.goTo(id);
-    const intent = this.tiles.get(id)?.card.intent;
     if (intent) this.host.emit(intent.type === "chooseFighter" ? { ...intent, add } : intent);
     // Also one who can't be chosen now, having acted or fallen.
     this.host.details.turnTo(id);
@@ -119,42 +93,14 @@ export class FighterPortraits {
   private pointAt(id: string | null): void {
     this.pointedAt = id;
     this.host.pointAt(id);
-    this.tell();
+    this.host.changed();
   }
 
-  private update(tile: Tile, card: TacticalFighterCard): void {
-    tile.card = card;
-    if (tile.portrait === undefined) this.picture(tile);
-    const shown = JSON.stringify(card);
-    if (tile.shown === shown) return;
-    tile.shown = shown;
-    const { element } = tile;
-    element.className = `tactics-chip standing-${card.standing}${card.chosen ? " chosen" : ""}`;
-    if (this.of === "band") element.setAttribute("aria-pressed", String(card.chosen));
-    element.setAttribute("aria-disabled", String(this.of === "band" && card.intent === null));
-    setTip(element, card.weapons.length > 0 ? `${card.kind}: ${card.weapons.join(", ")}` : card.kind);
-    element.replaceChildren(
-      element.firstChild as Node,
-      el("span", { className: "chip-name unseen" }, card.name),
-      woundMeter(card.woundsLeft, card.wounds, "chip-wounds"),
-      el("span", { className: "chip-doing unseen" }, card.status),
-    );
-  }
-
-  /** Puts a fighter's portrait in its place; one with none shows how their name begins. */
-  private picture(tile: Tile): void {
-    const portrait = this.host.portraitOf(tile.card.id);
-    if (portrait === tile.portrait) return;
-    tile.portrait = portrait;
-    tile.element.querySelector(".portrait")?.replaceChildren(portrait ? el("img", { attrs: { src: portrait, alt: "", draggable: "false" } }) : tile.card.name.slice(0, 1));
-  }
-
-  /** Says who is pointed at, or picked, and what they are doing. */
-  private tell(): void {
-    const cards = [...this.tiles.values()].map(({ card }) => card);
-    const chosen = cards.filter((card) => card.chosen);
-    const told = cards.find(({ id }) => id === this.pointedAt) ?? (this.label === null && chosen.length === 1 ? chosen[0] : undefined);
-    const [who, what] = told ? [told.name, told.status] : this.label !== null ? [this.label, ""] : [chosen.length > 1 ? `${chosen.length} picked` : "", this.picksSeveral ? "Shift and drag picks some" : ""];
-    if (this.caption.textContent !== `${who}${what}`) this.caption.replaceChildren(el("span", {}, who), el("span", {}, what));
+  /** Who is pointed at, or picked, and what they are doing. */
+  private told({ fighters, pickEverybody, label }: PortraitsModel): readonly [who: string, what: string] {
+    const chosen = fighters.filter((card) => card.chosen);
+    const told = fighters.find(({ id }) => id === this.pointedAt) ?? (label === undefined && chosen.length === 1 ? chosen[0] : undefined);
+    if (told) return [told.name, told.status];
+    return label === undefined ? [chosen.length > 1 ? `${chosen.length} picked` : "", pickEverybody ? "Shift and drag picks some" : ""] : [label, ""];
   }
 }

@@ -13,8 +13,8 @@
   opacity: 0;
   visibility: hidden;
 }
-.trial-choices .tray {
-  top: calc(100% + 8px);
+.trial-choices .tray-menu {
+  position: relative;
 }
 /* The enemies in sight stand under these choices. */
 .tactics:has(~ .trial-choices) {
@@ -83,18 +83,19 @@
     flex-direction: row-reverse;
   }
   /* The trays open from the screen's edge, wherever their button is. */
-  .trial-choices .place-picker {
+  .trial-choices .tray-menu {
     position: static;
   }
-  .trial-choices .tray {
+  .trial-choices .tray-menu > .tray {
     right: auto;
     left: 0;
-    grid-template-columns: repeat(2, min(40vw, 156px));
     max-width: calc(100vw - 16px);
-    overflow-x: auto;
+  }
+  .trial-choices .choices {
+    grid-template-columns: repeat(2, min(40vw, 156px));
   }
   /* The looks open where these choices are, which lie over them. */
-  .tactics:has(.style-picker .tray) ~ .trial-choices {
+  .tactics:has(.style-picker-tray:not([hidden])) ~ .trial-choices {
     visibility: hidden;
   }
 }
@@ -122,7 +123,7 @@
   }
 }
 @media (max-height: 500px) {
-  .trial-choices .tray {
+  .trial-choices .choices {
     grid-template-columns: none;
     grid-auto-columns: 118px;
     grid-auto-flow: column;

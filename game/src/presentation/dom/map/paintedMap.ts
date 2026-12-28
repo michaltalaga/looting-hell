@@ -1,10 +1,12 @@
 import type { MapScreenModel } from "../../../application/view/mapScreenModel";
+import { ways } from "../../ui/parts/ways";
+import { actionButton } from "../../ui/pieces";
 import type { MissionBoardView } from "../board/missionBoardView";
 import type { SheetDrawing } from "../board/sheetDrawing";
 import type { Emit } from "../elements";
-import { actionButton, el } from "../elements";
-import { ways } from "../ways";
-import type { HellMapView, MapShown, SpreadMap, Spreading } from "./hellMapView";
+import { el } from "../elements";
+import { PageSurface } from "../ui/pageSurface";
+import type { HellMapView, MapShown, Spreading, SpreadMap } from "./hellMapView";
 import type { MapChange, MapHand, NewOnMap } from "./mapHand";
 import type { MapPicture } from "./mapPicture";
 import { mapSheet } from "./mapSheet";
@@ -29,16 +31,15 @@ export class PaintedMap implements HellMapView {
 
   spread(model: MapScreenModel, emit: Emit, { before, relicSlot }: Spreading): SpreadMap {
     const told = el("div", { className: "hell-map-told", attrs: { "aria-live": "polite" } });
-    const foot = ways({ left: [actionButton(model.back, emit, "other")], right: [] });
-    const wayOn = foot.querySelector(".ways-right") as HTMLElement;
+    const foot = el("div");
+    const corners = new PageSurface(foot);
     let lookedAt: string | null = null;
     const look = (id: string) => {
       lookedAt = id;
       for (const sight of all) mark(sight, sight.id === id);
       const sight = all.find((each) => each.id === id);
-      const way = sight?.way();
       told.replaceChildren(...(sight ? [sight.told()] : []));
-      wayOn.replaceChildren(...(way ? [way] : []));
+      corners.show(ways({ left: [actionButton(model.back, emit, "other")], right: [sight?.way()] }));
     };
     const sights = model.levels.flatMap((level) => [levelSight(level, this.sheets, look), ...level.districts.map((district) => districtSight(district, this.sheets, emit, look))]);
     const below = model.below && belowSight(model.below, this.sheets, relicSlot, emit, look);

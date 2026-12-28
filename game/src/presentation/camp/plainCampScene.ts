@@ -1,9 +1,12 @@
 import { el } from "../dom/elements";
-import { levelPips } from "../dom/levelPips";
-import { keepAllInSight } from "./allInSight";
+import { PageSurface } from "../dom/ui/pageSurface";
+import { levelPips } from "../ui/parts/levelPips";
+import type { PieceOf } from "../ui/piece";
+import { line, pressable } from "../ui/pieces";
 import type { AllInSight } from "./allInSight";
-import { isSameTarget } from "./campScene";
+import { keepAllInSight } from "./allInSight";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneBuilding, SceneFighter } from "./campScene";
+import { isSameTarget } from "./campScene";
 import { lineUpCard } from "./lineUpCard";
 
 /** The narrowest a fighter's card may get so that the whole band is seen at once, in pixels. */
@@ -12,11 +15,10 @@ const LEAST_CARD_WIDTH = 104;
 /** Stands in for the camp in a browser that draws no 3D: its buildings and its band laid out plainly, with everything to pick that the camp has but the missions' board. */
 export const plainCampScene: CampSceneMaker = (setting, pick) => new PlainCampScene(setting, pick);
 
-/** Something to pick, kept while what it tells stays the same, so that what the player looks at doesn't flicker. */
-interface Pickable {
-  readonly key: string;
-  readonly target: CampTarget;
-  readonly button: HTMLElement;
+/** What a click on something to pick does, and whether it is what the player picked. */
+interface Picked {
+  readonly press: () => void;
+  readonly isOn: boolean;
 }
 
 class PlainCampScene implements CampScene {
@@ -26,7 +28,7 @@ class PlainCampScene implements CampScene {
   private readonly buildings = el("div", { className: "plain-buildings", attrs: { role: "group", "aria-label": "Buildings" } });
   private readonly band = el("div", { className: "line-up", attrs: { role: "group", "aria-label": "Band" } });
   private readonly sight: AllInSight;
-  private pickables = new Map<string, Pickable>();
+  private readonly buttons = { buildings: new PageSurface(this.buildings), band: new PageSurface(this.band) };
 
   constructor(setting: CampSetting, pick: (target: CampTarget) => void) {
     this.setting = setting;
@@ -37,20 +39,9 @@ class PlainCampScene implements CampScene {
   }
 
   show(model: CampSceneModel): void {
-    const buildings = model.buildings.map((building) => this.kept({ kind: "building", id: building.id }, building, (press) => buildingButton(building, press)));
-    const band = [
-      ...model.band.map((fighter) => this.kept({ kind: "fighter", id: fighter.id }, fighter, (press) => lineUpCard(this.setting, fighter, press))),
-      this.kept({ kind: "hire" }, null, hireButton),
-    ];
-    const pickables = [...buildings, ...band];
-    this.pickables = new Map(pickables.map((pickable) => [nameOf(pickable.target), pickable]));
-    layOut(this.buildings, buildings);
-    layOut(this.band, band);
-    for (const { target, button } of pickables) {
-      const chosen = isSameTarget(target, model.selected);
-      button.classList.toggle("selected", chosen);
-      button.setAttribute("aria-pressed", String(chosen));
-    }
+    const picked = (target: CampTarget): Picked => ({ press: () => this.pick(target), isOn: isSameTarget(target, model.selected) });
+    this.buttons.buildings.show(...model.buildings.map((building) => buildingButton(building, picked({ kind: "building", id: building.id }))));
+    this.buttons.band.show(...model.band.map((fighter) => this.fighterCard(fighter, picked({ kind: "fighter", id: fighter.id }))), hireButton(picked({ kind: "hire" })));
     this.sight.fit();
   }
 
@@ -63,37 +54,20 @@ class PlainCampScene implements CampScene {
     this.element.remove();
   }
 
-  /** The button there already, while it still tells the same. */
-  private kept(target: CampTarget, told: SceneBuilding | SceneFighter | null, make: (press: () => void) => HTMLElement): Pickable {
-    const key = JSON.stringify(told);
-    const found = this.pickables.get(nameOf(target));
-    return found?.key === key ? found : { key, target, button: make(() => this.pick(target)) };
+  private fighterCard(fighter: SceneFighter, picked: Picked): PieceOf<"button"> {
+    return lineUpCard(this.setting, fighter, picked, selected(picked));
   }
 }
 
-const nameOf = (target: CampTarget): string => ("id" in target ? `${target.kind} ${target.id}` : target.kind);
+const selected = ({ isOn }: Picked): string => (isOn ? "selected" : "");
 
-function layOut(group: HTMLElement, pickables: readonly Pickable[]): void {
-  const isSame = pickables.length === group.children.length && pickables.every(({ button }, index) => button === group.children[index]);
-  if (!isSame) group.replaceChildren(...pickables.map(({ button }) => button));
-}
-
-function buildingButton({ id, name, kindName, status, level, maxLevel, levelLabel }: SceneBuilding, press: () => void): HTMLElement {
-  return el(
-    "button",
-    { className: `card plain-building status-${status}`, attrs: { type: "button", "data-plot": id, "data-focus": `plot:${id}`, "aria-label": name }, onClick: press },
-    el("span", { className: "plain-name heading" }, name),
-    el("span", { className: "muted small" }, kindName),
+const buildingButton = ({ id, name, kindName, status, level, maxLevel, levelLabel }: SceneBuilding, picked: Picked): PieceOf<"button"> =>
+  pressable(
+    { name: `card plain-building status-${status} ${selected(picked)}`, key: `plot:${id}`, label: name, marks: { plot: id }, ...picked },
+    line({ name: "plain-name heading" }, name),
+    line({ name: "muted small" }, kindName),
     levelPips(level, maxLevel),
-    el("span", { className: "plain-state small" }, levelLabel),
+    line({ name: "plain-state small" }, levelLabel),
   );
-}
 
-function hireButton(press: () => void): HTMLElement {
-  return el(
-    "button",
-    { className: "camp-hire line-up-hire", attrs: { type: "button", "aria-label": "Hire a fighter", "data-focus": "hire" }, onClick: press },
-    el("span", { className: "hire-mark", attrs: { "aria-hidden": "true" } }, "+"),
-    el("span", { className: "heading" }, "Hire"),
-  );
-}
+const hireButton = (picked: Picked): PieceOf<"button"> => pressable({ name: `camp-hire line-up-hire ${selected(picked)}`, key: "hire", label: "Hire a fighter", ...picked }, line({ name: "hire-mark", unread: true }, "+"), line({ name: "heading" }, "Hire"));

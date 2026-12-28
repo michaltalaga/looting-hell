@@ -1,0 +1,15 @@
+/* A choice among many: a button that says what is chosen, and in its tray the choices side by side, such as cards with a picture each. */
+.choice-label {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.choice-now {
+  color: var(--gold);
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, 156px);
+  gap: 10px;
+}

@@ -1,8 +1,7 @@
 import type { OfferedOptions } from "../../application/view/offeredOptions";
-import { button, el } from "../dom/elements";
-import { optionsIcon } from "../dom/paintedIcons";
-import { Tray } from "../dom/tray";
-import { OptionsPanel } from "./optionsPanel";
+import type { PieceOf } from "../ui/piece";
+import { box, button, icon, tray } from "../ui/pieces";
+import { optionsPanel } from "./optionsPanel";
 import "./optionsTray.css";
 
 const HEADING = "Options";
@@ -14,30 +13,9 @@ export interface OptionsLink {
 }
 
 /** The game's options behind an iron wheel, for a page with a corner or a bar to put it in. */
-export class OptionsTray {
-  private readonly tray = new Tray("options");
-  private readonly panel: OptionsPanel;
-
-  constructor(options: OfferedOptions, links: readonly OptionsLink[] = []) {
-    this.panel = new OptionsPanel(options);
-    this.tray.render(HEADING, [optionsIcon()], [this.panel.element, ...(links.length > 0 ? [el("div", { className: "options-links" }, ...links.map((link) => this.link(link)))] : [])]);
-  }
-
-  get element(): HTMLElement {
-    return this.tray.element;
-  }
-
-  /** Closes the tray first, as what it opens is laid over it. */
-  private link({ label, open }: OptionsLink): HTMLElement {
-    const follow = () => {
-      this.tray.close();
-      open();
-    };
-    return button("other", { onClick: follow }, label);
-  }
-
-  dispose(): void {
-    this.tray.close();
-    this.panel.dispose();
-  }
-}
+export const optionsTray = (options: OfferedOptions, links: readonly OptionsLink[] = []): PieceOf<"tray"> =>
+  tray(
+    { name: "options", heading: HEADING, face: [icon("options")] },
+    optionsPanel(options),
+    links.length > 0 && box({ name: "options-links" }, ...links.map(({ label, open }) => button("other", { key: label, leaves: true, press: open }, label))),
+  );

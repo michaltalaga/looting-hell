@@ -1,6 +1,6 @@
 import type { Scene } from "@babylonjs/core";
 import type { Standpoint } from "../../battle/babylon/pixel/pixelCamera";
-import type { PictureSize } from "../campScene";
+import type { PictureSize } from "../../ui/piece";
 import type { BandDrawn, CampDress } from "./campDrawing";
 
 /** One picture being taken: a figure or a thing against nothing at all, dressed and drawn one way. */

@@ -1,11 +1,9 @@
+import type { Intent } from "../../application/view/intent";
 import type { CampScreenModel, ImprovementCardModel, RosterRowModel, TearDownModel } from "../../application/view/viewModel";
-import { adminTools, forAdmin } from "../dom/adminTools";
-import type { Emit } from "../dom/elements";
-import { actionButton, bareActionButton, el } from "../dom/elements";
-import { withGold } from "../dom/goldText";
-import { levelPips } from "../dom/levelPips";
-import { scrap } from "../dom/scrap";
-import { setTip } from "../dom/tooltip/tip";
+import { adminTools, forAdmin } from "../ui/parts/adminTools";
+import { levelPips } from "../ui/parts/levelPips";
+import type { PieceOf } from "../ui/piece";
+import { actionButton, box, card, heading, line, paragraph, pressable, scrap } from "../ui/pieces";
 import type { FoldParts } from "./adminFold";
 import type { CampSetting, CampTarget, Prompter } from "./campScene";
 import { fighterCard } from "./fighterCard";
@@ -17,7 +15,9 @@ import type { SmallTalk } from "./smallTalk";
 import type { StatusFold } from "./statusFold";
 import type { FighterTypeEditor } from "./typeEditor";
 
-/** What the cards are made with, and remember from one drawing to the next. */
+type Emit = (intent: Intent) => void;
+
+/** What the cards are made with, and remember from one time to the next. */
 export interface CardParts {
   readonly smallTalk: SmallTalk;
   readonly hiring: Hiring;
@@ -30,11 +30,11 @@ export interface CardParts {
 }
 
 /** The card of what the player picked in the camp, a fighter alive or dead and a villager among it, or null when it has none or is gone. */
-export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit, setting: CampSetting, { smallTalk, hiring, statuses, editor, prompts, prompter }: CardParts): HTMLElement | null {
+export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit, setting: CampSetting, { smallTalk, hiring, statuses, editor, prompts, prompter }: CardParts): PieceOf<"part"> | null {
   switch (target.kind) {
     case "building": {
-      const card = model.improvements.find((improvement) => improvement.improvementId === target.id);
-      return card ? buildingCard(card, emit) : null;
+      const building = model.improvements.find((improvement) => improvement.improvementId === target.id);
+      return building ? buildingCard(building, emit) : null;
     }
     case "fighter": {
       const row = [...model.roster, ...model.dead].find((fighter) => fighter.fighterId === target.id);
@@ -42,58 +42,51 @@ export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit,
     }
     case "villager": {
       const villager = setting.look.villager(target.id);
-      return villager && villagerCard(villager, setting, smallTalk, prompter ? prompts.render(villager.id, prompter) : null);
+      return villager && villagerCard(villager, setting, smallTalk, prompter ? prompts.parts(villager.id, prompter) : null);
     }
     case "hire":
-      return hiring.render(model, setting, emit);
+      return hiring.card(model, setting, emit);
     case "missions":
     case "hell":
       return null;
   }
 }
 
-function buildingCard(card: ImprovementCardModel, emit: Emit): HTMLElement {
-  return el(
-    "article",
-    { className: `card camp-card building-card status-${card.status}`, attrs: { "data-improvement": card.improvementId, "aria-label": card.name } },
-    adminRow(...card.tools.map((tool) => bareActionButton(tool, emit))),
-    el("div", { className: "card-top" }, el("h3", { className: "heading" }, card.name), el("span", { className: "muted" }, card.kindName)),
-    levelPips(card.level, card.maxLevel, { "aria-label": card.levelLabel }, el("span", { className: "muted small" }, card.levelLabel)),
-    el("p", { className: "summary" }, ...withGold(card.summary)),
-    card.next && el("p", { className: card.status === "locked" || card.status === "dormant" ? "next warn" : "next" }, ...withGold(card.next)),
-    el("p", { className: "muted small" }, ...withGold(card.upkeepLabel)),
-    (card.tearDown ?? card.action) && el("div", { className: "card-foot" }, card.action && actionButton(card.action, emit, "make"), card.tearDown && tearDownButton(card.tearDown, emit)),
+function buildingCard(building: ImprovementCardModel, emit: Emit): PieceOf<"part"> {
+  const { improvementId, name, kindName, status, level, maxLevel, levelLabel, summary, next, upkeepLabel, tools, tearDown, action } = building;
+  return card(
+    { name: `card camp-card building-card status-${status}`, key: `building ${improvementId}`, label: name, marks: { improvement: improvementId } },
+    adminRow(...tools.map((tool) => actionButton(tool, emit, null))),
+    box({ name: "card-top" }, heading({ name: "heading" }, name), line({ name: "muted" }, kindName)),
+    levelPips(level, maxLevel, { label: levelLabel }, line({ name: "muted small" }, levelLabel)),
+    paragraph({ name: "summary" }, summary),
+    next && paragraph({ name: status === "locked" || status === "dormant" ? "next warn" : "next" }, next),
+    paragraph({ name: "muted small" }, upkeepLabel),
+    (tearDown ?? action) && box({ name: "card-foot" }, action && actionButton(action, emit, "make"), tearDown && tearDownButton(tearDown, emit)),
   );
 }
 
 /** Pulls the building down at a click; pointed at, it says what else goes with it. */
-function tearDownButton({ action, warning }: TearDownModel, emit: Emit): HTMLButtonElement {
-  const button = actionButton(action, emit, "destroy");
-  if (warning) setTip(button, warning);
-  return button;
-}
+const tearDownButton = ({ action, warning }: TearDownModel, emit: Emit): PieceOf<"button"> => actionButton(action, emit, "destroy", warning ? { tip: warning } : {});
 
 /** What an admin may do to what a card is about; null with nothing to do. */
-function adminRow(...buttons: readonly HTMLButtonElement[]): HTMLElement | null {
-  return buttons.length === 0 ? null : adminTools("card-admin", ...buttons.map(forAdmin));
-}
+const adminRow = (...buttons: readonly PieceOf<"button">[]): PieceOf<"part"> | null => (buttons.length === 0 ? null : adminTools("card-admin", ...buttons.map(forAdmin)));
 
 /** The card of one of the band, alive or dead. `edit` opens their type in the content editor, where there is one beside the game. */
-function bandCard(row: RosterRowModel, emit: Emit, setting: CampSetting, statuses: StatusFold, edit?: () => void): HTMLElement {
-  const editType = edit && el("button", { attrs: { type: "button", "aria-label": `Edit ${row.figure.role}` }, onClick: edit }, "Edit");
-  const status = statuses.render(row, emit);
+function bandCard(row: RosterRowModel, emit: Emit, setting: CampSetting, statuses: StatusFold, edit?: () => void): PieceOf<"part"> {
+  const editType = edit && pressable({ key: "edit", label: `Edit ${row.figure.role}`, press: edit }, "Edit");
+  const status = statuses.parts(row, emit);
   const admin = [adminRow(...(status ? [status.toggle] : []), ...(editType ? [editType] : [])), status?.panel];
   return fighterCard(row, setting, { admin, actions: row.action ? [actionButton(row.action, emit, "make")] : [] });
 }
 
-function villagerCard(villager: Villager, setting: CampSetting, smallTalk: SmallTalk, prompt: FoldParts | null): HTMLElement {
+function villagerCard(villager: Villager, setting: CampSetting, smallTalk: SmallTalk, prompt: FoldParts | null): PieceOf<"part"> {
   const { id, name, trade, work } = villager;
-  return el(
-    "article",
-    { className: "card camp-card on-board fighter-card", attrs: { "data-villager-card": id, "aria-label": name } },
+  return card(
+    { name: "card camp-card on-board fighter-card", key: `villager ${id}`, label: name, marks: { "villager-card": id } },
     prompt && adminRow(prompt.toggle),
-    prompt?.panel ?? null,
-    personStage({ name, detail: [`${trade} · ${work}`], numbers: [], likeness: { villagerId: id }, wounded: false, standIn: () => el("span", {}) }, setting),
-    scrap("div", {}, ...smallTalk.render(villager)),
+    prompt?.panel,
+    personStage({ name, detail: [`${trade} · ${work}`], numbers: [], likeness: { villagerId: id }, wounded: false }, setting),
+    scrap({}, ...smallTalk.pieces(villager)),
   );
 }

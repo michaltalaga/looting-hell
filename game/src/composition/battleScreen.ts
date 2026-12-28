@@ -6,7 +6,7 @@ import type { ModelFiles } from "../presentation/battle/modelCatalogue";
 import { modelCatalogue } from "../presentation/battle/modelCatalogue";
 import { openingOnBand } from "../presentation/battle/tactics/openingView";
 import { TacticsScreen } from "../presentation/battle/tactics/tacticsScreen";
-import { OptionsTray } from "../presentation/options/optionsTray";
+import { optionsTray } from "../presentation/options/optionsTray";
 import type { SplashListener } from "../presentation/sound/splashSounds";
 import { browserSplash } from "./browserSplash";
 import type { BoardDrawing, Mood } from "./looksByMood";
@@ -38,13 +38,6 @@ export function battleScreen(host: HTMLElement, { look, warbandTypeId, place, an
   const splash = { ...browserSplash(window), announce };
   screen.openWith({ place, ...splash });
   screen.endWith(splash);
-  const tray = new OptionsTray(options);
-  screen.offerOptions(tray.element);
-  return {
-    screen,
-    dispose() {
-      tray.dispose();
-      screen.dispose();
-    },
-  };
+  screen.offerOptions(optionsTray(options));
+  return { screen, dispose: () => screen.dispose() };
 }

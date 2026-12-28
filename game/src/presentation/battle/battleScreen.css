@@ -190,39 +190,6 @@
   border-radius: 6px;
   background: rgba(23, 18, 14, 0.88);
 }
-.wound-dot {
-  display: inline-block;
-  width: 0.55em;
-  height: 0.55em;
-  margin-left: 0.2em;
-  border-radius: 50%;
-  background: currentColor;
-  vertical-align: 0.05em;
-}
-.wound-dot.lost {
-  box-sizing: border-box;
-  border: 1px solid currentColor;
-  background: none;
-}
-.wound-count {
-  margin-left: 0.3em;
-}
-.wound-bar {
-  display: inline-block;
-  box-sizing: border-box;
-  width: 4.5em;
-  height: 0.55em;
-  margin-left: 0.3em;
-  overflow: hidden;
-  border: 1px solid currentColor;
-  border-radius: 0.3em;
-  vertical-align: 0.05em;
-}
-.wound-fill {
-  display: block;
-  height: 100%;
-  background: currentColor;
-}
 .battle-hint-slot {
   position: absolute;
   left: 50%;
@@ -272,7 +239,7 @@
 .battle-options-slot:empty {
   display: none;
 }
-.battle-options-slot .tray-menu {
+:is(.battle-options-slot, .battle-look-slot) .tray-menu {
   position: relative;
 }
 /* Only the player's turns are in it, with no names or days, so it may be narrower than the camp's; in a small window it reaches over the band. */

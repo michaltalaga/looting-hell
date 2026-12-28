@@ -1,7 +1,7 @@
-import { debugChoices } from "../dom/debugChoices";
-import { el } from "../dom/elements";
-import { AdminFold } from "./adminFold";
+import { debugChoices } from "../ui/parts/debugChoices";
+import { status } from "../ui/pieces";
 import type { FoldParts } from "./adminFold";
+import { AdminFold } from "./adminFold";
 import type { Prompter } from "./campScene";
 import { DOING_NAMES } from "./road/doingNames";
 import type { Doing } from "./road/gathering";
@@ -12,19 +12,28 @@ const ANSWERS = { goes: "They do it now.", busy: "They are needed elsewhere. Ask
 
 /** What a villager does in the camp, on their card, for an admin to have it done at once rather than wait for its turn. */
 export class PromptFold {
-  private readonly fold = new AdminFold("Animations", "animations");
+  private readonly fold: AdminFold;
+  private readonly changed: () => void;
+  /** Who was asked last, and what came of it. */
+  private asked: { readonly villagerId: string; readonly answer: string } | null = null;
+
+  /** `changed` has the card shown again. */
+  constructor(changed: () => void) {
+    this.fold = new AdminFold("Animations", "animations", changed);
+    this.changed = changed;
+  }
 
   /** What there is to pick from; null for somebody who can't be asked for anything. */
-  render(villagerId: string, prompter: Prompter): FoldParts | null {
+  parts(villagerId: string, prompter: Prompter): FoldParts | null {
     const things = prompter.thingsToDo(villagerId);
     if (things.length === 0) return null;
-    const answer = el("p", { className: "debug-words", attrs: { role: "status" } }, HOW_TO);
-    const choice = (what: Doing | "everything", label: string) => {
-      const ask = () => {
-        answer.textContent = ANSWERS[prompter.ask(villagerId, what) ? "goes" : "busy"];
-      };
-      return { button: el("button", { attrs: { type: "button", "data-focus": `do ${what}` }, onClick: ask }, label) };
-    };
-    return this.fold.render(debugChoices([choice("everything", "Everything in turn"), ...things.map((doing) => choice(doing, DOING_NAMES[doing]))]), answer);
+    if (this.asked?.villagerId !== villagerId) this.asked = null;
+    const choice = (what: Doing | "everything", label: string) => ({ key: `do ${what}`, label, press: () => this.ask(villagerId, what, prompter) });
+    return this.fold.parts(debugChoices([choice("everything", "Everything in turn"), ...things.map((doing) => choice(doing, DOING_NAMES[doing]))]), status({ name: "debug-words" }, this.asked?.answer ?? HOW_TO));
+  }
+
+  private ask(villagerId: string, what: Doing | "everything", prompter: Prompter): void {
+    this.asked = { villagerId, answer: ANSWERS[prompter.ask(villagerId, what) ? "goes" : "busy"] };
+    this.changed();
   }
 }

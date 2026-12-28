@@ -1,31 +1,29 @@
+import type { Intent } from "../../application/view/intent";
 import type { AftermathScreenModel, FallenModel, VeteranModel } from "../../application/view/viewModel";
-import type { Child, Emit } from "../dom/elements";
-import { actionButton, el, focusKey } from "../dom/elements";
-import { withGold } from "../dom/goldText";
-import { largeSheet } from "../dom/largeSheet";
+import { largeSheet } from "../ui/parts/largeSheet";
+import type { Child, PieceOf } from "../ui/piece";
+import { actionButton, box, head, heading as headingOf, keyOf, line, paragraph, section, title } from "../ui/pieces";
 import "./detailsSheet.css";
 
 /** All there is to know of the battle, on a sheet laid over the screen: who got what, where each piece of loot went, what the battle was like, and the way to its statistics. */
-export function detailsSheet(model: AftermathScreenModel, emit: Emit): HTMLElement {
+export function detailsSheet(model: AftermathScreenModel, emit: (intent: Intent) => void): PieceOf<"over"> {
   const { close } = model.details;
   return largeSheet(
-    { label: "Battle report", testId: "battle-details", close: { label: close.label, focus: focusKey(close.intent), onClose: () => emit(close.intent) } },
-    el(
-      "div",
-      { className: "battle-details" },
-      el("header", {}, el("h2", { className: "heading big" }, model.mission?.name ?? model.title), el("p", { className: "muted" }, model.summary)),
-      el(
-        "div",
-        { className: "details-columns" },
-        column(part("The band", ...[...model.fallen, ...model.standing].map((fighter) => row(fighter.name, whatBefell(fighter))))),
+    { label: "Battle report", testId: "battle-details", close: { label: close.label, key: keyOf(close.intent), press: () => emit(close.intent) } },
+    box(
+      { name: "battle-details" },
+      head({}, title({ name: "heading big" }, model.mission?.name ?? model.title), paragraph({ name: "muted" }, model.summary)),
+      box(
+        { name: "details-columns" },
+        column(part("The band", ...[...model.fallen, ...model.standing].map((fighter) => told(fighter.name, whatBefell(fighter))))),
         column(
-          model.loot.length > 0 && part("Loot", ...model.loot.map(({ name, detail, amount }) => row(name, `${detail} · ${amount}`))),
-          model.underdog && part("Underdog bonus", el("p", {}, ...withGold(model.underdog))),
-          model.abilities.length > 0 && part("Abilities that took effect", ...model.abilities.map(({ name, when }) => row(name, when))),
-          model.battlefield !== null && row("Battlefield", model.battlefield),
+          model.loot.length > 0 && part("Loot", ...model.loot.map(({ name, detail, amount }) => told(name, `${detail} · ${amount}`))),
+          model.underdog && part("Underdog bonus", paragraph({}, model.underdog)),
+          model.abilities.length > 0 && part("Abilities that took effect", ...model.abilities.map(({ name, when }) => told(name, when))),
+          model.battlefield !== null && told("Battlefield", model.battlefield),
         ),
       ),
-      el("div", { className: "details-foot" }, el("p", { className: "muted" }, ...withGold(model.upkeepNote)), actionButton(model.statistics, emit, "other")),
+      box({ name: "details-foot" }, paragraph({ name: "muted" }, model.upkeepNote), actionButton(model.statistics, emit, "other")),
     ),
   );
 }
@@ -36,14 +34,6 @@ function whatBefell(fighter: VeteranModel | FallenModel): string {
   return [...fate, ...(growth ? [`${growth.learnt} ${growth.of}`] : []), ...(growth?.levels ?? []).map((level) => `${level.label}: ${level.gain}`)].join(" · ") || "Learnt nothing";
 }
 
-function column(...parts: readonly Child[]): HTMLElement {
-  return el("div", { className: "details-column" }, ...parts);
-}
-
-function part(heading: string, ...rows: readonly HTMLElement[]): HTMLElement {
-  return el("section", { className: "details-part" }, el("h3", { className: "heading" }, heading), ...rows);
-}
-
-function row(name: string, text: string): HTMLElement {
-  return el("div", { className: "details-row" }, el("span", { className: "name" }, name), el("span", { className: "muted" }, ...withGold(text)));
-}
+const column = (...parts: readonly Child[]): PieceOf<"part"> => box({ name: "details-column" }, ...parts);
+const part = (heading: string, ...rows: readonly Child[]): PieceOf<"part"> => section({ name: "details-part" }, headingOf({ name: "heading" }, heading), ...rows);
+const told = (name: string, text: string): PieceOf<"part"> => box({ name: "details-row" }, line({ name: "name" }, name), line({ name: "muted" }, text));

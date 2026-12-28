@@ -1,4 +1,5 @@
-import type { CampPictures, PictureRoom, Turntable } from "./campScene";
+import type { PictureRoom, Turntable } from "../ui/piece";
+import type { CampPictures } from "./campScene";
 import { fighterPictureName, relicPictureName, weaponPictureName } from "./pictureNames";
 import type { CampLook, Likeness } from "./road/campLook";
 

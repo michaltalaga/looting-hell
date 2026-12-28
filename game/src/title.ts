@@ -7,6 +7,7 @@ import { composeTitle, TITLE_STYLES } from "./composition/composeTitle";
 import { dressButtons } from "./composition/uiKits";
 import { SessionAccountStatus } from "./infrastructure/account/sessionAccountStatus";
 import { fetchFromSite, openPage, pageNavigator, pageRandom } from "./page";
+import { PageSurface } from "./presentation/dom/ui/pageSurface";
 import { OptionsDialog } from "./presentation/options/optionsDialog";
 import { DomTitleView } from "./presentation/title/domTitleView";
 
@@ -31,7 +32,7 @@ composeTitle({
   settings,
   navigator: pageNavigator(),
   account: new SessionAccountStatus(fetchFromSite),
-  options: new OptionsDialog(document.body, options),
+  options: new OptionsDialog(new PageSurface(document.body), options),
   release: RELEASE,
   requestedStyle: search.get("style"),
 }).start();

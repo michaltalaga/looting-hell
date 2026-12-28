@@ -138,6 +138,10 @@
   align-items: center;
   gap: 7px;
 }
+.troop-fact svg {
+  width: 20px;
+  height: 20px;
+}
 .troop-played {
   color: var(--muted);
 }

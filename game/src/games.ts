@@ -3,19 +3,19 @@ import { browserSettings } from "./composition/browserSettings";
 import { campModelsAhead } from "./composition/campModelsAhead";
 import { campStyles } from "./composition/campStyles";
 import { composeCursor } from "./composition/composeCursor";
-import { campPictureStore } from "./composition/pictureStores";
 import { composeGames } from "./composition/composeGames";
 import { composeOptions } from "./composition/composeOptions";
 import { composeSound } from "./composition/composeSound";
+import { campPictureStore } from "./composition/pictureStores";
 import { playersGames } from "./composition/playersGames";
-import { dressButtons } from "./composition/uiKits";
 import { THEME } from "./composition/theme";
+import { dressButtons } from "./composition/uiKits";
 import { SessionAccountStatus } from "./infrastructure/account/sessionAccountStatus";
 import { FetchedAhead } from "./infrastructure/site/fetchedAhead";
 import { fetchFromSite, openPage, pageNavigator, pageRandom } from "./page";
 import { CampStyles } from "./presentation/camp/campStyles";
 import { markLook } from "./presentation/dom/markLook";
-import { DomGamesView } from "./presentation/games/domGamesView";
+import { domGamesView } from "./presentation/games/domGamesView";
 import { servedAt, siteFiles } from "./siteFiles";
 
 const root = openPage();
@@ -33,7 +33,7 @@ const fetchQuietly = (address: string) => window.fetch(address, { priority: "low
 composeSound(window, options.sound);
 
 composeGames({
-  view: new DomGamesView(root, styles),
+  view: domGamesView(root, styles),
   library: playersGames(fetchFromSite, window),
   navigator: pageNavigator(),
   account: new SessionAccountStatus(fetchFromSite),

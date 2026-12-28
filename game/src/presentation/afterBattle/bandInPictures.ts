@@ -1,9 +1,11 @@
 import type { Fate } from "../../application/view/viewModel";
 import type { CampSetting } from "../camp/campScene";
-import { pictureSlot } from "../camp/picture";
-import { el } from "../dom/elements";
-import { figureSvg } from "../games/figure";
+import { pictureOfPerson } from "../camp/pictured";
 import type { Likeness } from "../camp/road/campLook";
+import { el } from "../dom/elements";
+import { elementOf } from "../dom/ui/pageSurface";
+import type { Child } from "../ui/piece";
+import { doll } from "../ui/pieces";
 import type { AfterBattleView, AfterBattleViewMaker, Befalling, Fought, Haul, LootTold } from "./afterBattleView";
 import { scarred } from "./scarred";
 
@@ -27,7 +29,7 @@ class BandInPictures implements AfterBattleView {
     const { finds, pay, client, sum } = haul;
     const sorted = [...fought.filter(({ fell }) => fell), ...fought.filter(({ fell }) => !fell)];
     this.places = new Map(sorted.map((each) => [each.id, { fought: each, element: el("div", { className: "fought-place" }, this.pictureOf(each, each, each.fell), each.tag) }]));
-    const waits = client && el("div", { className: "fought-place client-place" }, this.pictureFor({ villagerId: client.villagerId }, false, () => el("span", {})), client.tag);
+    const waits = client && el("div", { className: "fought-place client-place" }, this.pictureFor({ villagerId: client.villagerId }, false), client.tag);
     this.element = el("div", { className: "after-battle-view in-pictures", attrs: { "data-view": "pictures", "data-state": "ready" } }, finds.length + pay.length > 0 && sum, ...[...this.places.values()].map(({ element }) => element), waits);
     for (const { id, fate } of fought) if (fate) this.showFate(id, fate);
   }
@@ -80,11 +82,10 @@ class BandInPictures implements AfterBattleView {
   }
 
   private pictureOf({ figure }: Fought, likeness: Likeness, down: boolean): HTMLElement {
-    return this.pictureFor(likeness, down, () => figureSvg(figure, STAND_IN_HEIGHT));
+    return this.pictureFor(likeness, down, doll(figure, STAND_IN_HEIGHT));
   }
 
-  private pictureFor(likeness: Likeness, down: boolean, standIn: () => Element): HTMLElement {
-    const { look, pictures } = this.setting;
-    return pictureSlot("fate-figure", (room) => pictures.fighter(look, likeness, down, room), standIn);
+  private pictureFor(likeness: Likeness, down: boolean, standIn?: Child): HTMLElement {
+    return elementOf(pictureOfPerson(this.setting, likeness, down, { name: "fate-figure", standIn }));
   }
 }

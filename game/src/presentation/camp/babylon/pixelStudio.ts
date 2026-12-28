@@ -1,10 +1,10 @@
 import { NOTHING_BEYOND } from "../../battle/babylon/pixel/pixelBeyond";
-import { PixelCanvas } from "../../battle/babylon/pixel/pixelCanvas";
 import type { PixelView } from "../../battle/babylon/pixel/pixelCanvas";
+import { PixelCanvas } from "../../battle/babylon/pixel/pixelCanvas";
 import { faceInPose } from "../../battle/babylon/pixel/pixelFace";
 import { NEAREST, perspectiveFrom } from "../../battle/babylon/pixel/pixelLens";
 import { sunFor } from "../../battle/babylon/pixel/pixelLight";
-import type { PictureSize } from "../campScene";
+import type { PictureSize } from "../../ui/piece";
 import { pixelDress } from "./pixelDress";
 import type { StudioArt } from "./studioArt";
 import { sceneReady, until } from "./until";

@@ -1,8 +1,10 @@
 import type { MissionCardModel, MissionNameModel, MissionOfferModel } from "../../../application/view/missionCardModel";
 import type { BoardScreenModel } from "../../../application/view/viewModel";
+import { ways } from "../../ui/parts/ways";
+import { actionButton as wayButton } from "../../ui/pieces";
 import type { Emit } from "../elements";
 import { actionButton, el } from "../elements";
-import { ways } from "../ways";
+import { elementOf } from "../ui/pageSurface";
 import type { LaidBoard, MissionBoardView, MissionPictures, Point, SheetStrip } from "./missionBoardView";
 import { client, guards, opens, prize, tale } from "./missionLines";
 import { OpenSheet } from "./openSheet";
@@ -39,7 +41,7 @@ export class ParchmentBoard implements MissionBoardView {
       { className: "quest-board", attrs: { "data-testid": "board-screen", "aria-label": model.heading, tabindex: "-1" } },
       el("h1", { className: "heading quest-board-name" }, model.heading),
       sheets,
-      ways({ left: [actionButton(model.back, emit, "other")], right: [] }),
+      elementOf(ways({ left: [wayButton(model.back, emit, "other")], right: [] })),
     );
     let beside: (at: Point) => void = () => undefined;
     open.closeFrom(element, (at) => beside(at));

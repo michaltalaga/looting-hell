@@ -5,32 +5,33 @@ import { linkPicker } from "../../../../src/presentation/battle/tactics/linkPick
 import { moodPicker } from "../../../../src/presentation/battle/tactics/moodPicker";
 import { openingOnBand } from "../../../../src/presentation/battle/tactics/openingView";
 import { placePicker } from "../../../../src/presentation/battle/tactics/placePicker";
+import { elementOf } from "../../../../src/presentation/dom/ui/pageSurface";
 import { shownBoard } from "../../support/battleShown";
 
 describe("the trial battle's page", () => {
   it("links to the battle in each size and marks the one being fought", () => {
     const choices = ["6", "12"].map((size) => ({ id: size, name: size }));
-    const links = [...linkPicker({ what: "Fighters a side", choices, chosen: "12", addressOf: (size) => `?fighters=${size}` }).querySelectorAll("a")];
+    const links = [...elementOf(linkPicker({ what: "Fighters a side", choices, chosen: "12", addressOf: (size) => `?fighters=${size}` })).querySelectorAll("a")];
     expect(links.map((link) => link.getAttribute("href"))).toEqual(["?fighters=6", "?fighters=12"]);
     expect(links.map((link) => link.getAttribute("aria-current"))).toEqual([null, "page"]);
   });
 
   it("names the place fought in, and opens a tray of places that each lead to a battle there", () => {
     const places = [{ id: "farm", name: "Farm", picture: "farm.webp" }, { id: "woods", name: "Woods", picture: "woods.webp" }];
-    const picker = placePicker(places, "woods", (id) => `?place=${id}`);
+    const picker = elementOf(placePicker(places, "woods", (id) => `?place=${id}`));
+    const links = () => [...picker.querySelectorAll(".tray:not([hidden]) a")];
     const button = picker.querySelector("button")!;
     expect(button.textContent).toContain("Woods");
-    expect(picker.querySelectorAll("a")).toHaveLength(0);
+    expect(links()).toHaveLength(0);
     button.click();
-    const links = [...picker.querySelectorAll("a")];
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["?place=farm", "?place=woods"]);
-    expect(links.map((link) => link.getAttribute("aria-current"))).toEqual([null, "page"]);
-    expect(links.map((link) => link.querySelector("img")?.getAttribute("src"))).toEqual(["farm.webp", "woods.webp"]);
+    expect(links().map((link) => link.getAttribute("href"))).toEqual(["?place=farm", "?place=woods"]);
+    expect(links().map((link) => link.getAttribute("aria-current"))).toEqual([null, "page"]);
+    expect(links().map((link) => link.querySelector("img")?.getAttribute("src"))).toEqual(["farm.webp", "woods.webp"]);
   });
 
   it("marks the mood shown, and tells which other one is chosen", () => {
     const choose = vi.fn();
-    const buttons = [...moodPicker([{ id: "dark", name: "Dark" }, { id: "light", name: "Light" }], "dark", choose).querySelectorAll("button")];
+    const buttons = [...elementOf(moodPicker([{ id: "dark", name: "Dark" }, { id: "light", name: "Light" }], "dark", choose)).querySelectorAll("button")];
     expect(buttons.map((button) => button.getAttribute("aria-pressed"))).toEqual(["true", "false"]);
     for (const button of buttons) button.click();
     expect(choose.mock.calls).toEqual([["light"]]);

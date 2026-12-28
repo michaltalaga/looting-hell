@@ -1,21 +1,22 @@
+import { startingChoice } from "./application/options/choiceOption";
 import { adminAccess } from "./composition/adminAccess";
 import { adminOptions } from "./composition/adminOptions";
 import { battleLooks, battleScreen } from "./composition/battleScreen";
-import type { Mood } from "./composition/looksByMood";
 import { browserSettings } from "./composition/browserSettings";
 import { composeCursor } from "./composition/composeCursor";
 import { composeOptions } from "./composition/composeOptions";
 import { battleSplashes, composeSound, hearBattle } from "./composition/composeSound";
 import { bandSizeFrom, composeTrial, moodFrom, placeFrom, TRIAL_BAND_SIZES, TRIAL_CHOICES, TRIAL_MOODS, trialPlaces } from "./composition/composeTrial";
+import type { Mood } from "./composition/looksByMood";
 import { MOVEMENT_CHOICE, movementFrom, movementsAt, TILES_FOR } from "./composition/trialMovement";
 import { fetchFromSite, openPage, pageRandom } from "./page";
 import { FLAT } from "./presentation/battle/babylon/pixel/pixelLens";
-import { el } from "./presentation/dom/elements";
-import { startingChoice } from "./application/options/choiceOption";
 import { addressWith } from "./presentation/battle/tactics/addressWith";
 import { linkPicker } from "./presentation/battle/tactics/linkPicker";
 import { moodPicker } from "./presentation/battle/tactics/moodPicker";
 import { placePicker } from "./presentation/battle/tactics/placePicker";
+import { el } from "./presentation/dom/elements";
+import { PageSurface } from "./presentation/dom/ui/pageSurface";
 import { siteFiles } from "./siteFiles";
 import "./presentation/battle/tactics/trialBattle.css";
 
@@ -39,8 +40,9 @@ const { pace, cursorSize, sound } = composeOptions(settings);
 composeCursor(document, { cursorSize });
 const sounds = composeSound(window, sound);
 const { screen } = battleScreen(root, { look, place: place.name, announce: battleSplashes(sounds)(), options: { pace, cursorSize, sound } });
-const choices = root.appendChild(el("div", { className: "trial-choices" }));
-screen.pagePanels.push(choices);
+const besideBar = root.appendChild(el("div", { className: "trial-choices" }));
+const choices = new PageSurface(besideBar);
+screen.pagePanels.push(besideBar);
 showIn(mood);
 const trial = composeTrial({
   fightersASide,
@@ -60,7 +62,7 @@ function showIn(mood: Mood): void {
   const addressAsking = (choice: string) => (id: string) => addressWith(window.location.search, choice, id);
   const movements = movementsAt(place.id);
   screen.offerLooks(looks[mood], (id) => settings.write(TRIAL_LOOK_SETTING, id));
-  choices.replaceChildren(
+  choices.show(
     moodPicker(TRIAL_MOODS, mood, (chosen) => {
       settings.write(TRIAL_MOOD_SETTING, chosen);
       // The address may ask for a mood too: from now on for this one, or the next battle would go back.

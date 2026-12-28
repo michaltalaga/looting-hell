@@ -158,9 +158,11 @@
   bottom: var(--ways-room);
 }
 /* The looks open under their button, two by two: the bar's left side has no room to the left of it. */
-.tactics .choice-tray .tray {
+.tactics .tray-menu > .style-picker-tray {
   right: auto;
   left: 0;
+}
+.tactics .style-picker-tray .choices {
   grid-template-columns: repeat(2, 156px);
 }
 
@@ -272,16 +274,16 @@
     bottom: auto;
   }
   /* The looks and the options open from the screen's edge, wherever their button is. */
-  .tactics .battle-options-slot .tray-menu,
-  .tactics .style-picker {
+  .tactics :is(.battle-options-slot, .battle-look-slot) .tray-menu {
     position: static;
   }
-  .tactics .choice-tray .tray {
+  .tactics .tray-menu > .style-picker-tray {
     top: calc(100% + 4px);
     left: 8px;
-    grid-template-columns: repeat(2, min(40vw, 156px));
     max-width: calc(100vw - 16px);
-    overflow-x: auto;
+  }
+  .tactics .style-picker-tray .choices {
+    grid-template-columns: repeat(2, min(40vw, 156px));
   }
 }
 
@@ -294,7 +296,7 @@
     display: none;
   }
   /* Out of sight, and still what a screen reader calls the button. */
-  .tactics .battle-bar .tray-label {
+  .tactics .battle-bar .choice-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -323,7 +325,7 @@
     width: calc(100% - var(--corner-buttons));
     transform: none;
   }
-  .tactics .choice-tray .tray {
+  .tactics .style-picker-tray .choices {
     grid-template-columns: none;
     grid-auto-columns: 118px;
     grid-auto-flow: column;

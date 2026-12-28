@@ -1,34 +1,33 @@
-import type { Child } from "../dom/elements";
-import { el } from "../dom/elements";
-import { scrap } from "../dom/scrap";
+import type { Child, PieceOf } from "../ui/piece";
+import { pressable, scrap } from "../ui/pieces";
 import "./adminFold.css";
 
-/** What a fold on a card is opened by, which stands with the admin's other tools, and what is opened. */
+/** What a fold on a card is opened by, which stands with the admin's other tools, and what is opened, while it is. */
 export interface FoldParts {
-  readonly toggle: HTMLButtonElement;
-  readonly panel: HTMLElement;
+  readonly toggle: PieceOf<"button">;
+  readonly panel: PieceOf<"part"> | null;
 }
 
-/** What an admin finds on a card besides, folded away until asked for. A card is drawn anew after every change and for everybody, so this remembers whether it was left open. */
+/** What an admin finds on a card besides, folded away until asked for, on everybody's alike: once open it stays so. */
 export class AdminFold {
   private readonly name: string;
   private readonly testId: string;
-  private open = false;
+  /** Has the card shown again. */
+  private readonly changed: () => void;
+  private isOpen = false;
 
-  constructor(name: string, testId: string) {
+  constructor(name: string, testId: string, changed: () => void) {
     this.name = name;
     this.testId = testId;
+    this.changed = changed;
   }
 
-  render(...inside: readonly Child[]): FoldParts {
-    const panel = scrap("div", { className: "admin-fold", attrs: { "data-testid": this.testId } }, ...inside);
-    const turn = (open: boolean) => {
-      this.open = open;
-      panel.hidden = !open;
-      toggle.setAttribute("aria-expanded", String(open));
+  parts(...within: readonly Child[]): FoldParts {
+    const { isOpen, testId } = this;
+    const turn = () => {
+      this.isOpen = !isOpen;
+      this.changed();
     };
-    const toggle = el("button", { attrs: { type: "button", "data-focus": this.testId }, onClick: () => turn(!this.open) }, this.name);
-    turn(this.open);
-    return { toggle, panel };
+    return { toggle: pressable({ key: testId, isOpen, press: turn }, this.name), panel: isOpen ? scrap({ name: "admin-fold", marks: { testid: testId } }, ...within) : null };
   }
 }

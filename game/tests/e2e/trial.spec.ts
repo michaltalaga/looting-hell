@@ -1,17 +1,17 @@
 import type { Locator, Page } from "@playwright/test";
+import { atRest, type Box } from "./atRest.ts";
 import { chips, chooseNext, ENEMY_TURN, FIGHT_LAYOUT_ONLY, LAYOUT_ONLY, meetTheEnemy, picked, skipOpening, strikeInReach } from "./battlePage.ts";
-import { expect, test } from "./fixtures.ts";
-import { type Box, atRest } from "./atRest.ts";
+import { expectButtonsInCorners } from "./buttonPlaces.ts";
+import { DUEL_WON } from "./dice.ts";
 import { expectDragToTakeNothing } from "./dragging.ts";
+import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
 import { expectToWear } from "./kitWorn.ts";
 import { listenTo, PERSONS_BROWSER, UNHEARD } from "./listener.ts";
-import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
-import { brightnessOf, countPixels, expectPicturesShown, framesDrawn } from "./pictures.ts";
-import { expectButtonsInCorners } from "./buttonPlaces.ts";
-import { DUEL_WON } from "./dice.ts";
 import { moveVeryFast, openOptions } from "./optionsTray.ts";
 import { expectOwnFonts } from "./ownFonts.ts";
+import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
+import { brightnessOf, countPixels, expectPicturesShown, framesDrawn } from "./pictures.ts";
 
 /** The same battlefield every time. */
 const SEED = "seed=3";
@@ -25,7 +25,7 @@ const PLACES = 8;
 const PHONE = { width: 412, height: 839 };
 const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
 /** What a player must be able to see and tap at once, whatever the screen. */
-const CONTROLS = [".battle-look-slot button", ".options-toggle", ".battle-bar > .button:last-of-type", ".ways .button", "[aria-label='Fighters a side']", "[aria-label='How fighters move']", ".moods", ".place-picker button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first", ".side-panel.enemies"];
+const CONTROLS = [".battle-look-slot button", ".options-toggle", ".battle-bar > .button:last-of-type", ".ways .button", "[aria-label='Fighters a side']", "[aria-label='How fighters move']", ".moods", "[data-testid=place-picker] button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first", ".side-panel.enemies"];
 /** How far a fighter near the middle of the screen may move, in pixels, when 3D gives way to flat pixels: 3D draws near things larger, those don't. */
 const PERSPECTIVE = 40;
 /** How far the mouse drags the board, and its wheel turns to go nearer, in pixels. */

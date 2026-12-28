@@ -1,40 +1,22 @@
-import type { OptionsView } from "../../application/view/titleView";
-import { button, el } from "../dom/elements";
-import "./optionsDialog.css";
 import type { OfferedOptions } from "../../application/view/offeredOptions";
-import { OptionsPanel } from "./optionsPanel";
+import type { OptionsView } from "../../application/view/titleView";
+import { button, dialog, title } from "../ui/pieces";
+import type { Surface } from "../ui/surface";
+import "./optionsDialog.css";
+import { optionsPanel } from "./optionsPanel";
 
-/** The game's options over a page that has no bar to open them from, such as the title screen. While they are open, keys are theirs alone. */
+/** The game's options over a page that has no bar to open them from, such as the title screen. */
 export class OptionsDialog implements OptionsView {
-  private readonly host: HTMLElement;
+  private readonly page: Surface;
   private readonly options: OfferedOptions;
 
-  constructor(host: HTMLElement, options: OfferedOptions) {
-    this.host = host;
+  constructor(page: Surface, options: OfferedOptions) {
+    this.page = page;
     this.options = options;
   }
 
   open(): void {
-    const page = this.host.ownerDocument;
-    const panel = new OptionsPanel(this.options);
-    const dialog = el(
-      "dialog",
-      { className: "options-dialog", attrs: { "aria-label": "Options", "data-testid": "options" } },
-      el("h2", {}, "Options"),
-      panel.element,
-      button("other", { onClick: () => dialog.close() }, "Done"),
-    );
-    const keepKeys = (event: Event) => event.stopPropagation();
-    page.addEventListener("keydown", keepKeys, { capture: true });
-    dialog.addEventListener("click", (event) => {
-      if (event.target === dialog) dialog.close();
-    });
-    dialog.addEventListener("close", () => {
-      page.removeEventListener("keydown", keepKeys, { capture: true });
-      panel.dispose();
-      dialog.remove();
-    });
-    this.host.append(dialog);
-    dialog.showModal();
+    const close = () => this.page.show();
+    this.page.show(dialog({ name: "options-dialog", label: "Options", marks: { testid: "options" }, close }, title({}, "Options"), optionsPanel(this.options), button("other", { press: close }, "Done")));
   }
 }

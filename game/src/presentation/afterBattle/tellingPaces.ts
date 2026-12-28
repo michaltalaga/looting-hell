@@ -12,4 +12,4 @@ export const USUAL_PACE: TellingPace = { id: "usual", name: "Normal", times: 1 }
 export const TELLING_PACES: readonly TellingPace[] = [USUAL_PACE, { id: "faster", name: "Faster", times: 2.5 }];
 
 /** The paces to choose from, and the one the player chose last, kept for the next battle. */
-export type PaceChoice = Pick<OneOf<TellingPace>, "offered" | "chosen" | "choose">;
+export type PaceChoice = OneOf<TellingPace>;

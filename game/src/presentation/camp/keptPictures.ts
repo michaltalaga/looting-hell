@@ -1,6 +1,7 @@
 import type { PictureStore } from "../../domain/ports/pictureStore";
 import type { FighterFigure } from "../battle/fighterFigure";
-import type { CampPictures, PictureRoom, PictureSize, Turntable } from "./campScene";
+import type { PictureRoom, PictureSize, Turntable } from "../ui/piece";
+import type { CampPictures } from "./campScene";
 import { fighterPictureName, relicPictureName, weaponPictureName } from "./pictureNames";
 import type { CampLook, Likeness } from "./road/campLook";
 
@@ -66,7 +67,7 @@ export class KeptPictures implements CampPictures {
     const table: Turntable = {
       draw: async (turned, onto, size) => {
         const taker = await (this.taker ??= this.load());
-        await taker.turned(look, fighter, wounded, turned, onto, this.fit === "one for all" ? null : size);
+        await taker.turned(look, fighter, wounded, turned, onto as HTMLCanvasElement, this.fit === "one for all" ? null : size);
       },
       leave: () => {
         this.standing.delete(table);

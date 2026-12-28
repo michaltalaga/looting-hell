@@ -6,6 +6,9 @@ const LARGEST_METRE = 320;
 /** How often the bands are placed again because the words under them came out on another number of lines in their new columns. */
 const TRIES = 3;
 
+/** The grid they stand in the cells of. */
+const GRID = ".troops";
+
 /** Bands side by side in the columns of a grid, everybody in all of them drawn at one size, the largest there is room for. It keeps them so as the grid changes its size. */
 export class SideBySide {
   private readonly least: number;
@@ -18,8 +21,9 @@ export class SideBySide {
     this.least = least;
   }
 
-  /** Places these bands, each already in a cell of the grid, in the order they stand there. The grid is on the page. */
-  show(grid: HTMLElement | null, bands: readonly StandingBand[]): void {
+  /** Places these bands, each already in a cell of the grid on the page, in the order they stand there. */
+  show(bands: readonly StandingBand[]): void {
+    const grid = bands[0]?.element.closest<HTMLElement>(GRID) ?? null;
     this.sizes.disconnect();
     this.grid = grid;
     this.bands = bands;

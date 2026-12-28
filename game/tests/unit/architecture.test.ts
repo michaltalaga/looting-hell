@@ -33,6 +33,23 @@ const SHARED = ["shares", "battle/point", "battle/footprint", "battle/storeys", 
 /** The folders of the presentation that may import a package: what draws in 3D with Babylon, behind interfaces that know of no engine. */
 const DRAWN_WITH_BABYLON = /^presentation\/(.+\/)?babylon\//;
 const BABYLON_PACKAGES = /^@babylonjs\//;
+/** What screens are put together of, with no word of the page they are drawn on. */
+const PIECES = "presentation/ui/";
+/** What only a page has. */
+const OF_A_PAGE = /\b(HTML\w*Element|SVG\w*Element|document\.\w|window\.\w)/;
+/** Those that put pieces on the page themselves, as they aren't made of pieces throughout yet or lay them round something that draws itself there. None is to be added. */
+const PUT_ON_THE_PAGE = [
+  "afterBattle/afterBattleScreen",
+  "afterBattle/bandInPictures",
+  "battle/tactics/tacticsScreen",
+  "camp/bandTogether",
+  "camp/campScreen",
+  "camp/plainCampScene",
+  "camp/view/campButtons",
+  "muster/musterCards",
+  "muster/musterScreen",
+  "muster/musterTag",
+].map((file) => `presentation/${file}`);
 /** Entry points wire real objects together, so they may import anything. */
 const ENTRY_POINTS = ["page.ts", "siteFiles.ts", "main.ts", "title.ts", "games.ts", "tacticsOverlay.ts", "trial.ts", "localEditing.ts"];
 
@@ -82,6 +99,12 @@ describe("architecture", () => {
     const beside = files.filter((file) => layerOf(file) === "presentation" && !DRAWN_WITH_BABYLON.test(nameOf(file)));
     const knowing = beside.flatMap((file) => ownImports(file).filter((name) => DRAWN_WITH_BABYLON.test(name)).map((name) => `${nameOf(file)} knows ${name}`));
     expect(knowing).toEqual([]);
+  });
+
+  it("puts screens together of pieces that know no page, so that another engine could draw the same ones", () => {
+    const isOfPieces = (file: string) => nameOf(file).startsWith(PIECES) || (!nameOf(file).startsWith("presentation/dom/") && ownImports(file).some((name) => name.startsWith(PIECES) && name !== `${PIECES}piece`));
+    const onThePage = files.filter((file) => layerOf(file) === "presentation" && isOfPieces(file) && (ownImports(file).some((name) => name.startsWith("presentation/dom/")) || OF_A_PAGE.test(readFileSync(file, "utf8"))));
+    expect(onThePage.map(nameOf)).toEqual(PUT_ON_THE_PAGE);
   });
 
   it("says what there is to see in plain terms, which need nothing else of the game", () => {

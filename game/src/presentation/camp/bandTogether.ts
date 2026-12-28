@@ -1,9 +1,10 @@
 import { el } from "../dom/elements";
-import { figureSvg } from "../games/figure";
-import type { CampSetting, PictureRoom, SceneFighter } from "./campScene";
-import { groupPortraits } from "./groupPortrait";
+import { elementOf } from "../dom/ui/pageSurface";
+import { doll } from "../ui/pieces";
+import type { CampSetting, SceneFighter } from "./campScene";
 import type { GroupPortrait } from "./groupPortrait";
-import { pictureSlot } from "./picture";
+import { groupPortraits } from "./groupPortrait";
+import { pictureOfPerson } from "./pictured";
 import "./bandTogether.css";
 
 /** How tall a painted figure stands in for a picture that can't be taken, in pixels; its place makes it smaller. */
@@ -23,20 +24,24 @@ export interface StandingBand {
 }
 
 /** A whole band standing together, head to toe, its leader in front, with nothing round it. It is shown once everybody's picture is there, not one fighter after another. It needs no camp: any screen may show a band so. How large it is is for `SideBySide` to say, which has several of them on a screen alike. */
-export function bandTogether({ look, pictures }: CampSetting, band: readonly BandMember[]): StandingBand {
+export function bandTogether(setting: CampSetting, band: readonly BandMember[]): StandingBand {
   const asked: Promise<unknown>[] = [];
-  const pictureOf = (fighter: BandMember, room: PictureRoom) => {
-    const picture = pictures.fighter(look, fighter, fighter.recovering, room);
-    asked.push(picture);
-    return picture;
+  const pictureOf = (fighter: BandMember) => {
+    const picture = pictureOfPerson(setting, fighter, fighter.recovering, { name: "together-figure", standIn: doll(fighter.figure, STAND_IN_HEIGHT) });
+    const take: typeof picture.take = (room) => {
+      const taken = picture.take(room);
+      asked.push(taken);
+      return taken;
+    };
+    return { ...picture, take };
   };
   const places = band.map((fighter) => {
     const { figure } = fighter;
     const name = `${figure.name}, ${figure.role}`;
     return el(
       "span",
-      { className: "together-place", attrs: { role: "img", "aria-label": name }, tip: name },
-      pictureSlot("together-figure", (room) => pictureOf(fighter, room), () => figureSvg(figure, STAND_IN_HEIGHT)),
+      { className: "together-place", attrs: { role: "img", "aria-label": name, title: name } },
+      elementOf(pictureOf(fighter)),
     );
   });
   const element = el("div", { className: "band-together band-awaited" }, ...places);

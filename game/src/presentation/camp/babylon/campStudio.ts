@@ -10,7 +10,7 @@ import { LooseThing } from "../../figures/looseThing";
 import { spotIn } from "../../space/matrix";
 import { Quaternion } from "../../space/quaternion";
 import { Vector3 } from "../../space/vector3";
-import type { PictureSize } from "../campScene";
+import type { PictureSize } from "../../ui/piece";
 import type { PictureTaker, PortraitTaker } from "../keptPictures";
 import { CampBand } from "../people/campBand";
 import { laidAcross } from "../people/laidAcross";

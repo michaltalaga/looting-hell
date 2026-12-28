@@ -25,6 +25,7 @@ import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogu
 import { modelPath } from "../../../../src/presentation/battle/modelCatalogue";
 import { BattleStage } from "../../../../src/presentation/battle/stage/battleStage";
 import { TacticsScreen } from "../../../../src/presentation/battle/tactics/tacticsScreen";
+import { card } from "../../../../src/presentation/ui/pieces";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
 import { tinyFigure } from "../../admin/stage/tinyModels";
 import { walkedBy } from "../../support/battleFixtures";
@@ -87,6 +88,8 @@ beforeEach(() => {
 afterEach(close);
 
 const button = (name: string) => [...root.querySelectorAll("button")].find((candidate) => candidate.textContent === name) as HTMLButtonElement;
+/** The button that opens the tray of looks. */
+const pickLook = () => root.querySelector("[data-testid=style-picker] button") as HTMLButtonElement;
 const canvas = () => root.querySelector("canvas") as HTMLCanvasElement;
 const text = (testId: string) => root.querySelector(`[data-testid="${testId}"]`)?.textContent;
 
@@ -374,17 +377,15 @@ describe("the hex battle's screen", () => {
       made = [];
       screen.offerDetails((fighterId) => {
         made.push(fighterId);
-        const card = document.createElement("div");
-        card.dataset["card"] = fighterId;
-        return card;
+        return card({ marks: { card: fighterId } });
       });
     });
 
     it("are offered only where there are cards to show", () => {
-      expect(details().hidden).toBe(false);
+      expect(details()).toBeDefined();
       close();
       open();
-      expect(details().hidden).toBe(true);
+      expect(details()).toBeUndefined();
       const [first] = own() as [BattleFighter];
       chipOf(first).dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
       expect(shown()).toBeNull();
@@ -604,7 +605,7 @@ describe("the hex battle's screen", () => {
     };
     const expected = vi.spyOn(BattleStage.prototype, "expect");
     screen.offerLooks(LOOKS, () => {});
-    (root.querySelector(".tray-button") as HTMLButtonElement).click();
+    pickLook().click();
     (root.querySelector('[data-look="other"]') as HTMLButtonElement).click();
     const bodies = new Set(tactics.shown.battle.cast.fighters.map((fighter) => screen["figures"]?.of(fighter)?.body));
     expect(new Set(expected.mock.lastCall?.[0].map(({ body }) => body))).toEqual(bodies);
@@ -696,7 +697,7 @@ describe("the hex battle's screen", () => {
     await untilReady();
     const before = screen.stage;
     const placed = tactics.battle.state.battle.fighters.length;
-    (root.querySelector(".tray-button") as HTMLButtonElement).click();
+    pickLook().click();
     (root.querySelector('[data-look="other"]') as HTMLButtonElement).click();
     expect(remembered).toEqual(["other"]);
     expect(screen.stage).not.toBe(before);
@@ -706,7 +707,7 @@ describe("the hex battle's screen", () => {
     expect(root.querySelector(".tactics")?.getAttribute("data-state")).toBe("loading");
     await untilReady();
     expect(tactics.battle.state.battle.fighters).toHaveLength(placed);
-    expect(root.querySelector(".tray-name")?.textContent).toBe("other");
+    expect(pickLook().querySelector(".choice-now")?.textContent).toBe("other");
   });
 
   it("wears the look of the same name at once when others are offered, shown its board as it asks, the battle going on", async () => {

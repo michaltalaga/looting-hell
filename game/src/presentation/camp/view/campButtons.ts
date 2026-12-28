@@ -1,6 +1,7 @@
 import { el } from "../../dom/elements";
-import { levelPips } from "../../dom/levelPips";
+import { elementOf } from "../../dom/ui/pageSurface";
 import { Vector3 } from "../../space/vector3";
+import { levelPips } from "../../ui/parts/levelPips";
 import type { CampSceneModel, SceneBuilding } from "../campScene";
 import type { CampLook } from "../road/campLook";
 import { CEMETERY_GATE } from "../road/cemetery";
@@ -105,7 +106,7 @@ export class CampButtons {
       const at = pointAt(plot, plan.heightAt(plot));
       const button = this.pickables.put(`building ${id}`, { target: { kind: "building", id }, className: "camp-plate", label: name, at, ring: RING.building * plot.scale, attrs: { "data-plot": id, "data-focus": `plot:${id}` } });
       button.className = `camp-plate status-${status}`;
-      button.replaceChildren(plate(name, level > 0 && levelPips(level, maxLevel)));
+      button.replaceChildren(plate(name, level > 0 && elementOf(levelPips(level, maxLevel))));
       this.overlay.lay(button, at, 0);
     }
   }

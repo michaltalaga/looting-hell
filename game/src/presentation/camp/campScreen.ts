@@ -1,25 +1,29 @@
-import type { RandomSource } from "../../domain/ports/randomSource";
 import type { MapScreenModel } from "../../application/view/mapScreenModel";
 import type { ActionModel, BoardScreenModel, CampScreenModel, RosterRowModel } from "../../application/view/viewModel";
+import type { RandomSource } from "../../domain/ports/randomSource";
 import type { MissionBoardView } from "../dom/board/missionBoardView";
 import { PICKED } from "../dom/clicks";
 import type { Emit } from "../dom/elements";
-import { ARROW_ICON, actionButton, el, icon } from "../dom/elements";
+import { el } from "../dom/elements";
 import type { HellMapView } from "../dom/map/hellMapView";
+import { OnPage } from "../dom/ui/kinds/drawing";
+import { elementOf, PageSurface } from "../dom/ui/pageSurface";
+import type { PieceOf } from "../ui/piece";
+import { actionButton, box, drawing, icon } from "../ui/pieces";
 import { BoardReading } from "./boardReading";
 import { campCard } from "./campCards";
 import "./camp.css";
-import { cardSlot } from "./cardSlot";
 import type { CampListener } from "./campMoments";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneFighter } from "./campScene";
 import type { CampStyles, StandIns } from "./campStyles";
+import { cardSlot } from "./cardSlot";
 import { Hiring } from "./hiring";
 import { MapOver } from "./mapOver";
-import { pictureSlot } from "./picture";
+import { pictureOfRelic } from "./pictured";
 import { PromptFold } from "./promptFold";
 import type { Room } from "./road/missionBoard";
-import { NOTHING_SEEN } from "./road/seenBand";
 import type { SeenBandMemory } from "./road/seenBand";
+import { NOTHING_SEEN } from "./road/seenBand";
 import { Whereabouts } from "./road/whereabouts";
 import { SmallTalk } from "./smallTalk";
 import { StatusFold } from "./statusFold";
@@ -66,7 +70,8 @@ export class CampScreen {
   private readonly reading: BoardReading;
   private readonly map: MapOver;
   private readonly stage: HTMLElement;
-  private readonly hud: HTMLElement;
+  private readonly hud = el("div", { className: "camp-hud" });
+  private readonly overScene = new PageSurface(this.hud);
   private model: CampScreenModel | null = null;
   private emit: Emit = () => undefined;
   private selected: CampTarget | null = null;
@@ -79,12 +84,12 @@ export class CampScreen {
   private warband: string | null = null;
   /** Where in this warband's camp the player is, whatever it is drawn in. */
   private whereabouts: Whereabouts;
-  private readonly smallTalk = new SmallTalk();
-  private readonly statuses = new StatusFold();
-  private readonly prompts = new PromptFold();
-  private readonly hiring = new Hiring(() => {
+  private readonly smallTalk = new SmallTalk(() => this.draw());
+  private readonly statuses = new StatusFold(() => this.draw());
+  private readonly prompts = new PromptFold(() => this.draw());
+  private readonly hiring = new Hiring((focus) => {
     this.draw();
-    return this.hud;
+    this.overScene.focusOn(focus);
   });
   constructor(parts: CampScreenParts, { missions, map }: WaysOnViews) {
     this.parts = parts;
@@ -93,7 +98,6 @@ export class CampScreen {
     this.whereabouts = new Whereabouts(parts.seen && { seen: parts.seen }, parts.dice.next());
     this.selected = parts.opensOn ?? null;
     this.stage = el("div", { className: "camp-stage" });
-    this.hud = el("div", { className: "camp-hud" });
     this.element = el("section", { className: "screen camp", attrs: { "data-testid": "camp-screen" } }, this.stage, this.hud);
     this.reading = new BoardReading(this.element, missions, () => this.scene?.board);
     this.map = new MapOver(this.element, map);
@@ -127,8 +131,8 @@ export class CampScreen {
   /** The map of hell, spread out over the camp. */
   renderMap(map: MapScreenModel, emit: Emit): HTMLElement {
     this.reading.leave();
-    const { look, pictures } = this.parts.styles.settingFor(map.camp.warbandType);
-    this.show(map.camp, emit, () => this.map.spread(map, emit, (className, lootId) => pictureSlot(className, (room) => pictures.relic(look, lootId, room), () => el("span", {}))));
+    const setting = this.parts.styles.settingFor(map.camp.warbandType);
+    this.show(map.camp, emit, () => this.map.spread(map, emit, (name, lootId) => elementOf(pictureOfRelic(setting, lootId, { name }))));
     return this.element;
   }
 
@@ -248,21 +252,17 @@ export class CampScreen {
     if (this.selected && !card) this.selected = null;
     this.scene?.show(sceneModelOf(model, this.selected));
     this.element.setAttribute("aria-label", model.homeName);
-    const parts = [
-      this.isStoodIn ? this.waysOn(model) : this.parts.hint?.element,
-      card && cardSlot(card, () => this.select(null)),
-    ];
-    this.hud.replaceChildren(...parts.filter((part) => part != null));
+    const { hint } = this.parts;
+    this.overScene.show(this.isStoodIn ? this.waysOn(model) : hint && drawing(new OnPage(hint.element)), card && cardSlot(card, () => this.select(null)));
   }
 
   /** Leave for the board of missions and the map of hell, for a player who can't click what stands for them in the camp. */
-  private waysOn(model: CampScreenModel): HTMLElement {
+  private waysOn(model: CampScreenModel): PieceOf<"part"> {
     const leading = (action: ActionModel, name: string) => {
-      const button = actionButton(action, this.emit, "onward", name);
-      button.append(icon(ARROW_ICON, 18));
-      return button;
+      const button = actionButton(action, this.emit, "onward", { name });
+      return { ...button, within: [...button.within, icon("onward")] };
     };
-    return el("div", { className: "camp-ways-on" }, leading(model.toMissions, "camp-to-missions"), model.toMap && leading(model.toMap, "camp-to-hell"));
+    return box({ name: "camp-ways-on" }, leading(model.toMissions, "camp-to-missions"), model.toMap && leading(model.toMap, "camp-to-hell"));
   }
 }
 

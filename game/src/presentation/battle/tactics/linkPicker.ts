@@ -1,4 +1,5 @@
-import { el } from "../../dom/elements";
+import type { PieceOf } from "../../ui/piece";
+import { line, link, menu } from "../../ui/pieces";
 
 /** One of the battles that the links lead to: what it is known by in the address, and what its link says. */
 export interface LinkChoice {
@@ -16,11 +17,4 @@ export interface LinkPicking {
 }
 
 /** Links side by side to the same battle with something else about it, the one being fought marked. */
-export function linkPicker({ what, label, choices, chosen, addressOf }: LinkPicking): HTMLElement {
-  return el(
-    "nav",
-    { className: "link-picker", attrs: { "aria-label": what } },
-    ...(label ? [el("span", { className: "link-picker-label" }, label)] : []),
-    ...choices.map(({ id, name }) => el("a", { className: "link-choice", attrs: { href: addressOf(id), ...(id === chosen ? { "aria-current": "page" } : {}) } }, name)),
-  );
-}
+export const linkPicker = ({ what, label, choices, chosen, addressOf }: LinkPicking): PieceOf<"part"> => menu({ name: "link-picker", key: what, label: what }, label && line({ name: "link-picker-label" }, label), ...choices.map(({ id, name }) => link({ name: "link-choice", key: id, to: addressOf(id), isHere: id === chosen }, name)));

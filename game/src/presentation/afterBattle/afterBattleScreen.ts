@@ -3,10 +3,13 @@ import type { CampSetting } from "../camp/campScene";
 import type { CampStyles } from "../camp/campStyles";
 import type { MissionBoardView } from "../dom/board/missionBoardView";
 import type { Emit } from "../dom/elements";
-import { ARROW_ICON, actionButton, el, icon } from "../dom/elements";
-import { ways } from "../dom/ways";
+import { el } from "../dom/elements";
+import { ways } from "../ui/parts/ways";
+import type { Child } from "../ui/piece";
+import { actionButton, icon, keyOf, paragraph } from "../ui/pieces";
 import "../camp/camp.css";
 import "./afterBattle.css";
+import { elementOf, PageSurface } from "../dom/ui/pageSurface";
 import type { AfterBattleListener } from "./afterBattleMoments";
 import type { AfterBattleView, AfterBattleViewMaker } from "./afterBattleView";
 import { ClientTag } from "./clientTag";
@@ -17,8 +20,8 @@ import { OutcomeSheet } from "./outcomeSheet";
 import { PickedCard } from "./pickedCard";
 import { speedsOf } from "./speeds";
 import { Takings } from "./takings";
-import { USUAL_PACE } from "./tellingPaces";
 import type { PaceChoice } from "./tellingPaces";
+import { USUAL_PACE } from "./tellingPaces";
 import { Waits } from "./waits";
 import { WhoFought } from "./whoFought";
 
@@ -64,11 +67,13 @@ export class AfterBattleScreen {
   private readonly room = el("div", { className: "after-battle-room", attrs: { "aria-hidden": "true" } });
   /** What is told in the middle of its foot, and the buttons in its corners. */
   private readonly foot = el("div", { className: "after-battle-foot" });
+  private readonly atFoot = new PageSurface(this.foot);
   private readonly corners = el("div");
+  private readonly inCorners = new PageSurface(this.corners);
   private readonly fighters: WhoFought;
   private readonly takings: Takings;
+  private readonly sum: HTMLElement;
   private readonly client: ClientTag | null;
-  private readonly onward: HTMLButtonElement;
   private readonly card: PickedCard;
   private readonly waits = new Waits();
   private readonly heart = new Heart(() => {
@@ -90,12 +95,11 @@ export class AfterBattleScreen {
     this.emit = emit;
     this.fighters = new WhoFought(model, (fighterId) => this.click(fighterId));
     this.takings = new Takings(model);
+    this.sum = elementOf(this.takings.sum);
     this.client = model.client && new ClientTag(model.client);
-    this.onward = actionButton(model.continue, emit, "onward");
-    this.onward.append(icon(ARROW_ICON, 18));
     this.sheet = new OutcomeSheet(model, parts.quests);
     this.card = new PickedCard(model.cards, { setting: () => this.setting, mark: (picked) => this.fighters.mark(picked) });
-    this.corners.append(ways({ left: [speedsOf(parts.pace, { chosen: () => this.hurry(), skip: () => this.skip() })], right: [] }));
+    this.inCorners.show(ways({ left: [speedsOf(parts.pace, { chosen: () => this.hurry(), skip: () => this.skip() })], right: [] }));
     this.element = el(
       "section",
       { className: `screen after-battle${this.fighters.size < CROWD ? "" : " crowded"}`, attrs: { "data-testid": "after-battle", "aria-label": "After the battle" } },
@@ -146,7 +150,7 @@ export class AfterBattleScreen {
   }
 
   private shown(make: AfterBattleViewMaker): void {
-    const view = make(this.setting, this.fighters.shown, haulOf(this.model, this.takings.element, this.client), { room: this.room, sheet: this.sheet.element });
+    const view = make(this.setting, this.fighters.shown, haulOf(this.model, this.sum, this.client), { room: this.room, sheet: this.sheet.element });
     this.view = view;
     this.hurry();
     this.stage.replaceChildren(view.element);
@@ -324,19 +328,19 @@ export class AfterBattleScreen {
   private turnTo(phase: Phase): void {
     this.phase = phase;
     this.element.dataset["phase"] = phase;
-    this.foot.replaceChildren(...this.footFor(phase));
+    this.atFoot.show(this.footFor(phase));
     this.fighters.offer(phase === "known" ? "everybody" : phase === "choosing" || phase === "learnt" ? "unknown" : "nobody");
     if (phase === "known") this.giveWayOn();
   }
 
-  private footFor(phase: Phase): readonly HTMLElement[] {
+  private footFor(phase: Phase): Child {
     switch (phase) {
       case "opening":
-        return [];
+        return null;
       case "choosing":
       case "awaiting":
       case "learnt":
-        return [el("p", { className: "after-battle-hint heading" }, "Choose a fallen fighter to learn their fate")];
+        return paragraph({ name: "after-battle-hint heading" }, "Choose a fallen fighter to learn their fate");
       case "looting":
       case "learning":
       case "known":
@@ -348,7 +352,9 @@ export class AfterBattleScreen {
   private giveWayOn(): void {
     this.sheet.nameSuccessor();
     const atKeyboard = this.element.contains(document.activeElement) && document.activeElement !== document.body;
-    this.corners.replaceChildren(ways({ left: [actionButton(this.model.details.open, this.emit, "other")], right: [this.onward] }));
-    if (atKeyboard) this.onward.focus({ preventScroll: true });
+    const { details, continue: onward } = this.model;
+    const button = actionButton(onward, this.emit, "onward");
+    this.inCorners.show(ways({ left: [actionButton(details.open, this.emit, "other")], right: [{ ...button, within: [...button.within, icon("onward")] }] }));
+    if (atKeyboard) this.inCorners.focusOn(keyOf(onward.intent));
   }
 }

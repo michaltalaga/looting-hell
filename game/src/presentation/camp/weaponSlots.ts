@@ -1,23 +1,14 @@
 import type { WeaponModel } from "../../application/view/fighterFactsModel";
-import { el } from "../dom/elements";
-import { scrap } from "../dom/scrap";
-import { statRow } from "../dom/statRow";
+import { statRow } from "../ui/parts/statRow";
+import type { PieceOf } from "../ui/piece";
+import { list, scrapItem } from "../ui/pieces";
 import type { CampSetting } from "./campScene";
-import { pictureSlot } from "./picture";
+import { pictureOfWeapon } from "./pictured";
 import "./weaponSlots.css";
 
 /** The weapons somebody carries, one under another: its picture and what it does, its name only for whoever points at it. */
-export function weaponSlots(weapons: readonly WeaponModel[], { look, pictures }: CampSetting): HTMLElement {
-  return el(
-    "ul",
-    { className: "weapon-slots", attrs: { "aria-label": "Weapons" } },
-    ...weapons.map(({ equipmentId, name, stats }) =>
-      scrap(
-        "li",
-        { className: "weapon-slot", attrs: { "data-weapon": equipmentId, "aria-label": name }, tip: name },
-        pictureSlot("weapon-picture", (room) => pictures.weapon(look, equipmentId, room), () => el("span", {})),
-        statRow(stats),
-      )
-    ),
+export const weaponSlots = (weapons: readonly WeaponModel[], setting: CampSetting): PieceOf<"part"> =>
+  list(
+    { name: "weapon-slots", label: "Weapons" },
+    ...weapons.map(({ equipmentId, name, stats }) => scrapItem({ name: "weapon-slot", marks: { weapon: equipmentId }, tip: name, label: name }, pictureOfWeapon(setting, equipmentId, { name: "weapon-picture" }), statRow(stats))),
   );
-}

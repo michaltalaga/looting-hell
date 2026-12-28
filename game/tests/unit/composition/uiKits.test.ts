@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { CAMPAIGN_KITS, dressBattle, dressButtons } from "../../../src/composition/uiKits";
-import type { ButtonMeaning } from "../../../src/presentation/dom/button";
+import type { ButtonMeaning } from "../../../src/presentation/ui/piece";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 
 const MEANINGS: Readonly<Record<ButtonMeaning, true>> = { onward: true, make: true, destroy: true, other: true };

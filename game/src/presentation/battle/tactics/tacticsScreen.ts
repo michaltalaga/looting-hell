@@ -9,7 +9,11 @@ import type { PropLook } from "../../../domain/model/scenery";
 import type { Unsubscribe } from "../../../domain/ports/eventBus";
 import { SHOWS_MORE } from "../../dom/cameraKeys";
 import { el } from "../../dom/elements";
+import { OnPage } from "../../dom/ui/kinds/drawing";
+import { PageSurface } from "../../dom/ui/pageSurface";
 import type { EngineCanvasMaker } from "../../engine/engineCanvas";
+import type { Child } from "../../ui/piece";
+import { drawing } from "../../ui/pieces";
 import { BattleViewport } from "../battleViewport";
 import { BlowMarks } from "../blows/blowMarks";
 import type { BoardLook } from "../boardLook";
@@ -19,14 +23,14 @@ import { EyeOnChosen } from "../eyeOnChosen";
 import { spillageOf } from "../fighterFigure";
 import { SIDE_LIGHTS } from "../footLight";
 import type { OpeningScript } from "../opening/battleOpening";
-import { StylePicker } from "../stylePicker";
+import { stylePicker } from "../stylePicker";
 import { BattleFigures } from "./battleFigures";
+import { BattlePanels } from "./battlePanels";
 import { battleSigns, battleTags } from "./battleTags";
 import type { CardOf } from "./fighterDetails";
 import { BoardOrders } from "./screen/boardOrders";
 import { Floors } from "./screen/floors";
 import { Interludes } from "./screen/interludes";
-import { Panels } from "./screen/panels";
 import "../../dom/common.css";
 import "../../dom/uiKit.css";
 import "../battleScreen.css";
@@ -42,6 +46,9 @@ export interface TacticsScene {
   readonly follow?: () => void;
 }
 
+/** What of the panels lies over the board while the player looks about on it, which the view keeps clear of. */
+const OVER_BOARD = ".battle-bar, .side-panel, .battle-hint-slot, .battle-ways-slot .button, .tactics-details > *";
+
 /**
  * The turn-based battle's screen: the 3D board with its hexes filling the window, and over it the panels and what plays
  * between the battle's moments, such as its opening and its ending, which the panels wait for. What each of these
@@ -51,8 +58,16 @@ export interface TacticsScene {
 export class TacticsScreen implements TacticalView {
   private readonly element: HTMLElement;
   private readonly viewport: BattleViewport<GridStage>;
-  private readonly panels: Panels;
+  /** Where the panels are, over the board. */
+  private readonly page: PageSurface;
+  private readonly panels: BattlePanels;
+  /** What the page itself lays over the board, such as the choices of the trial battle: the view keeps clear of it as of the screen's own panels. */
+  readonly pagePanels: Element[] = [];
+  /** What picks how the battle is drawn, where the player may; and whatever has nothing to do with this battle, such as the options of the whole game. */
+  private picker: () => Child = () => null;
+  private options: readonly Child[] = [];
   private readonly interludes: Interludes;
+  private readonly walkingSign: OnPage;
   private readonly floors = new Floors();
   private readonly orders: BoardOrders;
   private readonly eye = new EyeOnChosen();
@@ -63,25 +78,29 @@ export class TacticsScreen implements TacticalView {
   private stopListening: Unsubscribe | null = null;
 
   constructor(root: HTMLElement, drawOn: EngineCanvasMaker, look: BoardLook) {
-    const { emit, floors } = this;
+    const { emit, floors, showPanels: changed } = this;
     this.look = look;
     this.blows.drawIn(look.squares);
     const viewport = this.viewport = new BattleViewport(drawOn, look.stage, root.ownerDocument);
     this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } });
     const interludes = this.interludes = new Interludes(this.element);
-    this.panels = new Panels({
+    this.walkingSign = new OnPage(interludes.walkingSign.element);
+    this.panels = new BattlePanels({
       emit,
       goTo: (fighterId) => this.goTo(fighterId),
       pointAt: (fighterId) => this.orders.pointAtPortrait(fighterId),
       portraitOf: (fighterId) => this.portraitOf(fighterId),
-      detailsOpened: (isOpen) => this.element.toggleAttribute("data-details", isOpen),
       isEndTold: () => interludes.isEnding,
       leave: (intent) => interludes.leave(() => emit(intent)),
+      changed,
     });
-    const { slots, portraits, details } = this.panels;
+    const { details } = this.panels;
     this.orders = new BoardOrders({ viewport, battle: () => this.scene?.battle.picture ?? null, interludes, floors, tell: (why) => this.panels.tell(why), closeDetails: () => details.close(), emit });
     const { canvas, light, box, tags, frameRate } = viewport;
-    this.element.append(canvas, light, box, tags, this.blows.element, details.element, slots.bar, el("div", { className: "side-slot first" }, portraits.band.element), el("div", { className: "side-slot last" }, portraits.enemies.element), floors.element, slots.hint, slots.ways, interludes.walkingSign.element, slots.banner, frameRate);
+    this.element.append(canvas, light, box, tags, this.blows.element);
+    this.page = new PageSurface(this.element);
+    this.showPanels();
+    this.element.append(frameRate);
     root.append(this.element);
     viewport.attach(this.orders);
   }
@@ -91,23 +110,19 @@ export class TacticsScreen implements TacticalView {
     return this.viewport.stage;
   }
 
-  /** What the page itself lays over the board, such as the choices of the trial battle: the view keeps clear of it. */
-  get pagePanels(): Element[] {
-    return this.panels.pagePanels;
-  }
-
   /** Lets the player choose how the battle is drawn, among these looks from now on: the one of the same name as the last is worn at once. `remember` keeps the choice. */
   offerLooks(looks: readonly BoardLook[], remember: (id: string) => void): void {
     const wear = (id: string) => {
       const look = looks.find((each) => each.id === id);
       if (look) this.wear(look);
     };
-    wear(this.look.id);
-    const picker = new StylePicker(looks, this.look.id, (id) => {
+    const choose = (id: string) => {
       wear(id);
       remember(id);
-    });
-    this.panels.lookSlot.replaceChildren(picker.element);
+    };
+    wear(this.look.id);
+    this.picker = () => stylePicker(looks, this.look.id, choose);
+    this.showPanels();
   }
 
   /** Opens the battle with a splash and a flight over the board, and each fight in it with a sign; without this, they start at once. */
@@ -121,8 +136,9 @@ export class TacticsScreen implements TacticalView {
   }
 
   /** Puts options that have nothing to do with this battle, such as those of the whole game, in its bar. */
-  offerOptions(...options: readonly HTMLElement[]): void {
-    this.panels.optionsSlot.replaceChildren(...options);
+  offerOptions(...options: readonly Child[]): void {
+    this.options = options;
+    this.showPanels();
   }
 
   /** Lets the player open the card of any of their fighters over the board. */
@@ -142,11 +158,12 @@ export class TacticsScreen implements TacticalView {
   show(model: TacticalViewModel): void {
     this.element.setAttribute("data-phase", model.phase);
     if (model.banner && this.scene) this.interludes.end(model.banner.won);
-    this.panels.show(model);
+    this.panels.hear(model);
   }
 
   dispose(): void {
     this.stopListening?.();
+    this.page.remove();
     this.interludes.dispose();
     this.viewport.dispose();
     this.element.remove();
@@ -160,7 +177,8 @@ export class TacticsScreen implements TacticalView {
     this.viewport.restage(look.stage);
     if (this.scene) this.dress(this.scene);
     this.element.setAttribute("data-state", "loading");
-    this.panels.redrawFighters();
+    this.panels.details.redraw();
+    this.showPanels();
   }
 
   /** One frame: the battle moves on, the board and its lit cells are drawn, and the tags follow their fighters. */
@@ -176,7 +194,7 @@ export class TacticsScreen implements TacticalView {
     interludes.frame(seconds, { stage: viewport.stage, board: picture.board, aspect: viewport.width / viewport.height });
     // While the battle ends, the camera has a way of its own; while it opens too, but then nobody new is looked at, as the battle waits.
     // While a box is drawn it stays too, or the box would slip off those it is drawn round.
-    if (!interludes.isEnding && !this.orders.isBoxing) this.eye.frame(seconds, viewport.stage, picture.fighters.filter(({ id }) => picture.lookedAt.has(id)), viewport.pictureUnder(this.panels.overBoard));
+    if (!interludes.isEnding && !this.orders.isBoxing) this.eye.frame(seconds, viewport.stage, picture.fighters.filter(({ id }) => picture.lookedAt.has(id)), viewport.pictureUnder(this.overBoard));
     scene.follow?.();
     // The houses open to whoever is picked, or, once the battle is over, to the last to fall.
     this.floors.openTo(interludes.isEnding ? interludes.fallenLast : picture.fighters.filter(({ id }) => picture.followed.has(id)), picture);
@@ -187,6 +205,16 @@ export class TacticsScreen implements TacticalView {
     const readiness = viewport.stage.isReady ? "ready" : "loading";
     if (this.element.getAttribute("data-state") !== readiness) this.element.setAttribute("data-state", readiness);
     this.element.toggleAttribute("data-expecting", viewport.stage.isExpecting);
+  }
+
+  /** Shows the panels as they are to be now. */
+  private readonly showPanels = (): void => {
+    this.page.show(...this.panels.pieces({ look: this.picker(), options: this.options, storeys: this.floors.picker, sign: drawing(this.walkingSign) }));
+    this.element.toggleAttribute("data-details", this.panels.details.isOpen);
+  };
+
+  private get overBoard(): readonly Element[] {
+    return [...this.element.querySelectorAll(OVER_BOARD), ...this.pagePanels];
   }
 
   private drawBoard({ battle, props }: TacticsScene, picture: BattlePicture): void {
@@ -213,7 +241,7 @@ export class TacticsScreen implements TacticalView {
     const tags = battleTags(picture, pointed, inView);
     viewport.placeTags(tags.fighters, tags);
     viewport.placeMarks(picture.fighters.filter((each) => picture.active.has(each.id) && !tags.fighters.includes(each)));
-    viewport.placeSigns(battleSigns(picture, pointed, inView), this.panels.overBoard);
+    viewport.placeSigns(battleSigns(picture, pointed, inView), this.overBoard);
   }
 
   /** Draws what the last blows came to, beside whoever they were struck at. */
@@ -224,7 +252,7 @@ export class TacticsScreen implements TacticalView {
       width,
       height,
       fighters,
-      clear: () => this.viewport.pictureUnder(this.panels.overBoard).clear(),
+      clear: () => this.viewport.pictureUnder(this.overBoard).clear(),
       spillsOf: (fighter) => spillageOf(this.figures?.of(fighter) ?? null),
     });
   }

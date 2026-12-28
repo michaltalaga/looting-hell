@@ -1,0 +1,35 @@
+/* A fighter's wounds, as dots or as a bar. */
+.wound-dot {
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-left: 0.2em;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0.05em;
+}
+.wound-dot.lost {
+  box-sizing: border-box;
+  border: 1px solid currentColor;
+  background: none;
+}
+.wound-count {
+  margin-left: 0.3em;
+}
+.wound-bar {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 4.5em;
+  height: 0.55em;
+  margin-left: 0.3em;
+  overflow: hidden;
+  border: 1px solid currentColor;
+  border-radius: 0.3em;
+  vertical-align: 0.05em;
+}
+.wound-fill {
+  display: block;
+  width: calc(100% * var(--left));
+  height: 100%;
+  background: currentColor;
+}

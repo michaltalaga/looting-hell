@@ -1,7 +1,7 @@
 import { Color3, Color4, HemisphericLight, TargetCamera, Vector3 } from "@babylonjs/core";
 import { gradePicture, GRIM_GRADE } from "../../battle/babylon/atmosphere/pictureGrading";
 import { softSpot } from "../../battle/babylon/atmosphere/softSpots";
-import type { PictureSize } from "../campScene";
+import type { PictureSize } from "../../ui/piece";
 import type { SmoothStyle } from "./smoothDress";
 import { smoothDress } from "./smoothDress";
 import type { StudioArt } from "./studioArt";

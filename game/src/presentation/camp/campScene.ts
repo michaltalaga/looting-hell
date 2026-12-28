@@ -3,6 +3,7 @@ import type { MissionCardModel } from "../../application/view/missionCardModel";
 import type { RelicModel } from "../../application/view/relicModel";
 import type { ImprovementStatus, LastBattle } from "../../application/view/viewModel";
 import type { LaidBoard, Point, SheetStrip } from "../dom/board/missionBoardView";
+import type { PictureRoom, Turntable } from "../ui/piece";
 import type { CampListener } from "./campMoments";
 import type { CampLook, Likeness } from "./road/campLook";
 import type { Doing } from "./road/gathering";
@@ -63,28 +64,6 @@ export interface CampSceneModel {
   /** What the gate behind the camp is called and where it leads; null where it just stands there. */
   readonly gate: { readonly name: string; readonly leadsTo: string } | null;
   readonly selected: CampTarget | null;
-}
-
-/** How wide and high a picture is, in points, or its place on the page, in page pixels. */
-export interface PictureSize {
-  readonly width: number;
-  readonly height: number;
-}
-
-/** Where a picture is to go. */
-export interface PictureRoom {
-  /** Whether whoever asked for the picture still has a place for it. */
-  isWanted(): boolean;
-  /** How large that place is, once the page has laid it out. */
-  laidOut(): Promise<PictureSize>;
-}
-
-/** Somebody of the camp who stands there to be turned round and looked at from every side. */
-export interface Turntable {
-  /** Draws them for a place of this size, turned this many degrees from how their picture shows them, as if by the hand of somebody who pushes what is nearest to the right; resolves once they are drawn there. */
-  draw(turned: number, onto: HTMLCanvasElement, size: PictureSize): Promise<void>;
-  /** Nobody looks at them any more. */
-  leave(): void;
 }
 
 /** Pictures of the camp's people, of what they fight with and of what they bring home, each taken the first time it is asked for; null where one can't be, or isn't wanted any more by the time its turn comes. */

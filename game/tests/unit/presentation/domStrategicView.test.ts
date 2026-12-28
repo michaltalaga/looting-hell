@@ -763,7 +763,7 @@ describe("DOM strategic view: the way back", () => {
 
   it("saves this moment under the name offered or one typed over it, and stays open to show it", () => {
     openTray(HISTORY);
-    const name = root.querySelector<HTMLInputElement>(".history-name")!;
+    const name = root.querySelector<HTMLInputElement>(".history-save-field")!;
     expect(name.value).toBe("After 1 battle");
     button("Save this moment").click();
     name.value = "Before the bridge";

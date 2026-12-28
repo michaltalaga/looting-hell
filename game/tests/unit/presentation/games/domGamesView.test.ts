@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FigureModel } from "../../../../src/application/view/figureModel";
-import type { BandMemberModel, GamesIntent, GamesViewModel, StartsModel } from "../../../../src/application/view/gamesView";
-import { DomGamesView } from "../../../../src/presentation/games/domGamesView";
+import type { BandMemberModel, GamesIntent, GamesView, GamesViewModel, StartsModel } from "../../../../src/application/view/gamesView";
+import { domGamesView } from "../../../../src/presentation/games/domGamesView";
 import { LOOK, whoIsIn } from "../camp/campFixtures";
 import { sumsInWords } from "../dom/asSeen";
 
@@ -38,7 +38,7 @@ const choosing = (starts: StartsModel | null = null): GamesViewModel => ({
 
 describe("games screen in the DOM", () => {
   let root: HTMLElement;
-  let view: DomGamesView;
+  let view: GamesView;
   let intents: GamesIntent[];
   /** The pictures asked for: of which warband's fighter, and whether hurt. */
   let pictured: [string, string, boolean][];
@@ -54,7 +54,7 @@ describe("games screen in the DOM", () => {
       },
     );
     pictured = [];
-    view = new DomGamesView(root, {
+    view = domGamesView(root, {
       settingFor: (warband) => ({
         look: LOOK,
         pictures: {

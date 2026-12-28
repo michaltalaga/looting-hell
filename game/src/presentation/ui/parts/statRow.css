@@ -7,7 +7,7 @@
   display: grid;
   justify-items: center;
 }
-.stat-row b {
+.stat-row strong {
   font-size: 1.15rem;
 }
 .stat-row small {
