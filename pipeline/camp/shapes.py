@@ -10,6 +10,7 @@ import gate
 import gathering
 import loot
 import plots
+import relics
 import sick
 import soldiers
 import spoils
@@ -57,10 +58,10 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     **anvil_work.HOT,
     **anvil_work.COLD,
     "war-chest": spoils.war_chest,
-    "toe-reliquary": spoils.toe_reliquary,
-    "arm-reliquary": spoils.arm_reliquary,
-    "feather-reliquary": spoils.feather_reliquary,
-    "coals-reliquary": spoils.coals_reliquary,
+    "toe-reliquary": relics.toe_reliquary,
+    "arm-reliquary": relics.arm_reliquary,
+    "feather-reliquary": relics.feather_reliquary,
+    "coals-reliquary": relics.coals_reliquary,
     "lead-cloak": spoils.lead_cloak,
     "ledger-page": spoils.ledger_page,
 }

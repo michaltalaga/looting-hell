@@ -1,0 +1,16 @@
+{
+  "id": "toe-on-cushion",
+  "name": "Toe of St. Servatius on its cushion",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_toe_on_cushion",
+  "size": {
+    "width": 0.62,
+    "depth": 0.36,
+    "height": 0.72
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null,
+  "hasFront": true
+}

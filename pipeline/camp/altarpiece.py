@@ -121,12 +121,12 @@ def reliquary_1() -> Prop:
     parts += [fleuron((x, front - 0.02, high + 0.10), size, "worn_gilt", 264 + index) for index, (x, size) in enumerate(((-0.72, 0.30), (-0.36, 0.24), (0.38, 0.30), (0.76, 0.17)))]
     # The step it stands on, one end of it broken off.
     parts += [beam((-1.62, 0.12, 0.20), (0.98, 0.12, 0.20), 0.98, 0.46, "rock", 270, (0, 0, 1), bend=0.008, rough=0.03, cuts=2, fineness=0.8), beam((1.04, 0.16, 0.13), (1.66, 0.02, 0.06), 0.86, 0.36, "rock", 271, (0, 0, 1), rough=0.10, ends=("broken", "sawn"), fineness=0.8)]
-    parts += [beam((1.52, -0.62, 0.05), (1.86, -0.50, 0.11), 0.26, 0.20, "rock", 272, (0, 0, 1), rough=0.12, cuts=0, ends=("broken", "broken")), beam((-1.28, -0.60, 0.05), (-1.02, -0.68, 0.07), 0.20, 0.15, "rock", 273, (0, 0, 1), rough=0.12, cuts=0, ends=("broken", "broken"))]
+    parts += [beam((1.94, -0.40, 0.05), (2.18, -0.20, 0.11), 0.26, 0.20, "rock", 272, (0, 0, 1), rough=0.12, cuts=0, ends=("broken", "broken")), beam((-1.86, -0.42, 0.05), (-1.60, -0.50, 0.07), 0.20, 0.15, "rock", 273, (0, 0, 1), rough=0.12, cuts=0, ends=("broken", "broken"))]
     # What keeps it up: a rafter, a peg and somebody's rope.
     parts += [beam((-2.18, 0.10, -0.05), (-1.18, 0.22, 2.62), 0.20, 0.17, "dark_wood", 276, cuts=2, bend=0.012), beam((1.86, 0.62, -0.05), (1.10, 0.52, 2.10), 0.15, 0.14, "wood", 277, cuts=1, bend=0.015, ends=("sharp", "sawn")), remains.lashing((-1.30, 0.205, 2.30), (1.0, 0.12, 2.67), 0.15, 0.20, 278)]
     parts += candles([(-0.96, 0.14, 2.06), (-0.93, 0.36, 2.06), (-0.14, 0.18, 2.06)], 280) + candles([(-1.40, -0.24, 0.43), (-1.27, -0.12, 0.43), (-1.45, -0.02, 0.43), (0.78, -0.25, 0.43), (0.90, -0.14, 0.43)], 284)
-    # Bones nobody has sorted yet.
-    parts += chest((1.28, -0.88, 0), -12, 296, 0.85, True, "dark_wood", "bone")
+    # Bones nobody has sorted yet, out of the way of whoever steps up to a window.
+    parts += chest((1.62, -0.72, 0), -12, 296, 0.85, True, "dark_wood", "bone")
     parts += skulls([(-1.06, -0.22, 0.54)], 290) + [remains.rag(((0.12, -0.30, 0.445), (0.66, -0.30, 0.445)), 0.40, "red_cloth", 292, 5, 3, 0.02, ragged=0.35).but(loose=None)]
     stains = (Stain("soot", (-0.55, 0.0, 3.5), (0.45, 0.25, 0.55)), Stain("blood", (0.4, -0.35, 0.35), (0.4, 0.3, 0.3)))
     return Prop(parts, 1024, crooked((-0.012, 0.018), 0.0, (0, 1), 1.6, 0.02, 81), mud=0.35, moss=0.15, shade_reach=0.4, stains=stains, places=stands_in(windows, front, deep))

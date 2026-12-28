@@ -11,8 +11,8 @@ const DEAREST = 1000;
 const MOST_THINGS = 20;
 const MOST_COINS = 2000;
 
-/** Whether a kind of loot may lie about in a battle, to be carried out of it. */
-const canBeCarried = (loot: JsonObject): boolean => isJsonObject(loot["carried"]);
+/** Whether a kind of loot may lie about in a battle, to be carried out of it: a relic is won by a mission of its own. */
+const canBeCarried = (loot: JsonObject): boolean => isJsonObject(loot["carried"]) && loot["kept"] !== true;
 
 /** A number from the least to the most, side by side. */
 const range = (key: string, label: string, most: number): Extract<Field, { kind: "group" }> => ({

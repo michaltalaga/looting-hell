@@ -9,6 +9,7 @@ import fire
 import goods
 import graves
 import homes
+import relics
 import springs
 import tall_farmhouse
 import wayhouses
@@ -20,6 +21,7 @@ from planned import Plan
 
 SHAPES: dict[str, Callable[[], Prop]] = {
     "grim_backpack": finds.backpack,
+    "grim_arm_on_cushion": relics.arm_on_cushion,
     "grim_barrel": goods.barrel,
     "grim_black_spring": springs.black_spring,
     "grim_blood_spring": springs.blood_spring,
@@ -33,6 +35,7 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "grim_chair": goods.chair,
     "grim_chalice": finds.chalice,
     "grim_coffin": graves.coffin,
+    "grim_coals_on_cushion": relics.coals_on_cushion,
     "grim_coin_chest": finds.coin_chest,
     "grim_cottage": homes.cottage,
     "grim_crate": goods.crate,
@@ -42,6 +45,7 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "grim_farmhouse": farmhouse.farmhouse,
     "grim_farmhouse_door": farmhouse.farmhouse_door,
     "grim_farmhouse_top": farmhouse.farmhouse_top,
+    "grim_feather_on_cushion": relics.feather_on_cushion,
     "grim_fence": yard.fence,
     "grim_haystack": yard.haystack,
     "grim_house": homes.house,
@@ -71,6 +75,7 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "grim_tall_farmhouse_upper": tall_farmhouse.tall_farmhouse_upper,
     "grim_tall_house": homes.tall_house,
     "grim_tombstone": graves.tombstone,
+    "grim_toe_on_cushion": relics.toe_on_cushion,
     "grim_well": yard.well,
     **INFERNAL,
 }

@@ -1,0 +1,16 @@
+{
+  "id": "arm-on-cushion",
+  "name": "Arm of St. Christopher on its cushion",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_arm_on_cushion",
+  "size": {
+    "width": 0.62,
+    "depth": 0.36,
+    "height": 0.71
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null,
+  "hasFront": true
+}

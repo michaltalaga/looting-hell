@@ -15,6 +15,14 @@
       "height": 3.85
     }
   },
+  "arm-on-cushion": {
+    "shape": "grim_arm_on_cushion",
+    "size": {
+      "width": 0.62,
+      "depth": 0.36,
+      "height": 0.71
+    }
+  },
   "armour-stand": {
     "shape": "armour_stand",
     "size": {
@@ -455,6 +463,14 @@
       "height": 5
     }
   },
+  "coals-on-cushion": {
+    "shape": "grim_coals_on_cushion",
+    "size": {
+      "width": 0.62,
+      "depth": 0.36,
+      "height": 0.2
+    }
+  },
   "coffin": {
     "shape": "coffin",
     "size": {
@@ -725,6 +741,14 @@
       "width": 8.12,
       "depth": 7.05,
       "height": 5.37
+    }
+  },
+  "feather-on-cushion": {
+    "shape": "grim_feather_on_cushion",
+    "size": {
+      "width": 0.62,
+      "depth": 0.36,
+      "height": 0.71
     }
   },
   "feet-field": {
@@ -3669,6 +3693,14 @@
       "width": 1.83,
       "depth": 1.81,
       "height": 1.3
+    }
+  },
+  "toe-on-cushion": {
+    "shape": "grim_toe_on_cushion",
+    "size": {
+      "width": 0.62,
+      "depth": 0.36,
+      "height": 0.72
     }
   },
   "toll-booth": {
