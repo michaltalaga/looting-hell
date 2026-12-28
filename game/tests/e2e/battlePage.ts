@@ -20,7 +20,7 @@ const QUICKLY = { timeout: 5_000 };
 const FAR_OUT = { wheel: 700, across: 0.6, down: 0.85 };
 /** Where the band then goes, one after another: up the middle of the field, then round it, clear of the panels. */
 const ROUND_THE_FIELD: readonly (readonly [across: number, down: number])[] = [[0.55, 0.5], [0.72, 0.45], [0.7, 0.25], [0.5, 0.22], [0.38, 0.25], [0.36, 0.6], [0.55, 0.65], [0.76, 0.7]];
-/** How often it goes round at most: guards may look the other way as it comes by. */
+/** How often it goes round at most: guards may be elsewhere on their round as it comes by. */
 const ROUNDS = 3;
 /** How long the view takes at most to get where it is going, in seconds, and in frames where few are drawn. */
 const GLIDES = { seconds: 1, frames: 4 };
@@ -45,6 +45,9 @@ export async function skipOpening(page: Page): Promise<Locator> {
 export async function everybodyReady(page: Page, timeout = DRAWN.timeout): Promise<void> {
   await page.getByTestId("hex-battle").and(page.locator('[data-state="ready"]:not([data-expecting])')).waitFor({ timeout });
 }
+
+/** The tag over an enemy's head: some of the band go by the same names. */
+export const ENEMY_TAG = "[data-testid=fighter-tag][data-fighter^=rival]";
 
 /** The player's fighters who stand like this, such as those who still wait to act, as the panel shows them. */
 export const chips = (page: Page, standing: string): Locator => page.locator(`.band .tactics-chip.standing-${standing}`);
@@ -147,16 +150,23 @@ export async function followSign(page: Page, isDone: () => Promise<void>): Promi
   }).toPass(FOLLOWED);
 }
 
-/** Walks the whole band up the field and round it, seen from so far that all of it is in the window, until a guard notices somebody and the fight begins; then the view comes as near again as it was. */
+/**
+ * Walks the whole band up the field and round it, seen from so far that all of it is in the window, until the fight begins; then the view
+ * comes as near again as it was. As an enemy comes in sight, which stops them, they attack: to go on until they are noticed is a matter
+ * of luck, as guards may look the other way each time they come by.
+ */
 export async function meetTheEnemy(page: Page): Promise<void> {
   const { width, height } = page.viewportSize()!;
+  const enemy = page.locator(ENEMY_TAG).first();
   await seeTheWholeField(page);
   await bandHasStopped(page);
   for (const [across, down] of Array.from({ length: ROUNDS }, () => ROUND_THE_FIELD).flat()) {
     if (!(await isWalking(page))) break;
     // Picked anew each time: where one of the band stood on the last spot, the click there picked them alone.
     await press(page.getByRole("button", { name: "Pick all" }));
-    await page.mouse.click(width * across, height * down);
+    const isInSight = (await page.getByTestId("turn").textContent(QUICKLY)) === "Paused" && (await enemy.isVisible());
+    const spot = isInSight ? headUnder(await atRest(enemy)) : { x: width * across, y: height * down };
+    await page.mouse.click(spot.x, spot.y);
     await framesDrawn(page);
     await bandHasStopped(page);
   }
