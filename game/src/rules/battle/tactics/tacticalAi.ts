@@ -6,7 +6,8 @@ import type { Point } from "../../../domain/battle/point";
 import { hasPrize } from "../../../domain/battle/prize";
 import { seenBy } from "../../../domain/battle/sight";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
-import type { TacticalState } from "../../../domain/battle/tacticalState";
+import type { Activation, TacticalState } from "../../../domain/battle/tacticalState";
+import { hasWalkedUp } from "../../../domain/battle/tacticalState";
 import { enemiesWithinReach, walkTowards } from "../../../domain/battle/walks";
 
 /**
@@ -19,14 +20,15 @@ export class TacticalAi implements TacticalController {
     if (state.phase !== "fighting" || state.sideToAct !== sideId) return null;
     const seen = seenBy(state.battle, sideId, knowledge.space, knowledge.tactics);
     const enemies = state.battle.fighters.filter((fighter) => seen.has(fighter.id));
-    const acting = state.activation ? findBattleFighter(state.battle, state.activation.fighterId) : undefined;
-    if (!state.activation || !acting) return this.activate(state, sideId, enemies, knowledge);
+    const { activation } = state;
+    const acting = activation ? findBattleFighter(state.battle, activation.fighterId) : undefined;
+    if (!activation || !acting) return this.activate(state, sideId, enemies, knowledge);
     const within = enemiesWithinReach(state, acting, knowledge).filter((enemy) => seen.has(enemy.id));
     const target = thiefIn(within, state) ?? within.toSorted((a, b) => a.woundsLeft - b.woundsLeft)[0];
-    if (target && !state.activation.struck) return { type: "strike", sideId, fighterId: acting.id, targetId: target.id };
-    if (state.activation.walked === 0) {
+    if (target && !knowledge.allowance.forbids("strike", activation)) return { type: "strike", sideId, fighterId: acting.id, targetId: target.id };
+    if (!hasWalkedUp(activation) && !knowledge.allowance.forbids("walk", activation)) {
       const heard = state.battle.fighters.filter((fighter) => fighter.sideId !== sideId && isStanding(fighter));
-      const to = this.closestWalk(state, acting, enemies.length > 0 ? enemies : heard, knowledge);
+      const to = this.closestWalk(state, activation, acting, enemies.length > 0 ? enemies : heard, knowledge);
       if (to) return { type: "walk", sideId, fighterId: acting.id, to };
     }
     return { type: "endActivation", sideId };
@@ -41,10 +43,10 @@ export class TacticalAi implements TacticalController {
   }
 
   /** Where the fighter walks to come nearest to the closest of these, or to whoever of them has the prize. */
-  private closestWalk(state: TacticalState, fighter: BattleFighter, enemies: readonly BattleFighter[], { space, tactics }: TacticalKnowledge): Point | null {
+  private closestWalk(state: TacticalState, activation: Activation, fighter: BattleFighter, enemies: readonly BattleFighter[], { space, tactics, allowance }: TacticalKnowledge): Point | null {
     const { battle } = state;
     const goal = thiefIn(enemies, state) ?? enemies.toSorted((one, other) => space.distance(fighter.at, one.at) - space.distance(fighter.at, other.at))[0];
-    return goal ? walkTowards(battle, fighter, goal.at, tactics.steps(fighter, battle), { space, tactics })?.to ?? null : null;
+    return goal ? walkTowards(battle, fighter, goal.at, allowance.stepsLeft(activation, tactics.steps(fighter, battle)), { space, tactics })?.to ?? null : null;
   }
 }
 

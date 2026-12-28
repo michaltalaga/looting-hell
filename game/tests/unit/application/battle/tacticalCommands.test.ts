@@ -9,7 +9,7 @@ import { findBattleFighter, replaceBattleFighter } from "../../../../src/domain/
 import type { Point } from "../../../../src/domain/battle/point";
 import type { TacticalCommand } from "../../../../src/domain/battle/tacticalCommand";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
-import { AVERAGE, USUAL_STRIKE, battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
+import { AVERAGE, USUAL_STRIKE, battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf, STRUCK, walkedBy } from "../../support/battleFixtures";
 import { ScriptedRandom } from "../../support/fixtures";
 
 /** Dice that always roll lowest: every strike hits and wounds. */
@@ -48,7 +48,7 @@ describe("activating fighters in turn", () => {
   it("makes one of the side's fighters the one acting", () => {
     const outcome = attempt(twoAgainstOne(), { type: "activate", sideId: "south", fighterId: "a" });
     expect(eventTypes(outcome)).toEqual(["activated"]);
-    expect((outcome as Extract<TacticalOutcome, { ok: true }>).state.activation).toEqual({ fighterId: "a", walked: 0, struck: false });
+    expect((outcome as Extract<TacticalOutcome, { ok: true }>).state.activation).toEqual({ fighterId: "a", did: [] });
   });
 
   it("refuses the other side's turn, an enemy, a fighter down, one that has acted, and one nobody knows", () => {
@@ -66,7 +66,7 @@ describe("activating fighters in turn", () => {
   it("switches to another fighter while the first has done nothing, but not once it has walked", () => {
     const chosen = run(twoAgainstOne(), { type: "activate", sideId: "south", fighterId: "a" });
     expect(run(chosen, { type: "activate", sideId: "south", fighterId: "b" }).activation?.fighterId).toBe("b");
-    const walked = { ...chosen, activation: { fighterId: "a", walked: 1, struck: false } };
+    const walked = { ...chosen, activation: { fighterId: "a", did: [walkedBy(1)] } };
     expect(refusal(attempt(walked, { type: "activate", sideId: "south", fighterId: "b" }))).toBe("anotherActing");
     expect(run(walked, { type: "activate", sideId: "south", fighterId: "a" }).activation).toEqual(walked.activation);
   });
@@ -89,7 +89,7 @@ describe("activating fighters in turn", () => {
   });
 
   it("leaves those who know nothing of the fight out of the turns, and ends it once nobody else is left on their side", () => {
-    const state = tacticalOf([fighterAt("a", "south", 6, 4), fighterAt("x", "north", 10, 16), fighterAt("y", "north", 14, 16)], { unaware: ["y"], spent: ["x"], activation: { fighterId: "a", walked: 0, struck: false } });
+    const state = tacticalOf([fighterAt("a", "south", 6, 4), fighterAt("x", "north", 10, 16), fighterAt("y", "north", 14, 16)], { unaware: ["y"], spent: ["x"], activation: { fighterId: "a", did: [] } });
     const round = attempt(state, { type: "endActivation", sideId: "south" });
     expect(round).toMatchObject({ ok: true, events: [{ type: "activationEnded", next: null }, { type: "roundStarted", sideId: "north" }] });
     const felled = { ...state, battle: battleOf(state.battle.fighters.map((one) => (one.id === "x" ? { ...one, activity: "down" as const, woundsLeft: 0 } : one))) };
@@ -118,14 +118,14 @@ describe("walking", () => {
     const a = fighter(walked, "a");
     expect(a.route.at(-1)).toEqual(to);
     expect(a.activity).toBe("walking");
-    expect(walked.activation?.walked).toBe(ctx.space.distance(cell(10, 4), to));
+    expect(walked.activation?.did).toEqual([walkedBy(ctx.space.distance(cell(10, 4), to))]);
   });
 
   it("refuses a hex beyond its Move, a fighter not acting, and walking after striking", () => {
     const state = acting([fighterAt("a", "south", 10, 2), fighterAt("b", "south", 4, 2), fighterAt("x", "north", 10, 18)]);
     expect(refusal(attempt(state, { type: "walk", sideId: "south", fighterId: "a", to: cell(10, 15) }))).toBe("tooFar");
     expect(refusal(attempt(state, { type: "walk", sideId: "south", fighterId: "b", to: cell(4, 4) }))).toBe("notActing");
-    const struck = { ...state, activation: { fighterId: "a", walked: 0, struck: true } };
+    const struck = { ...state, activation: { fighterId: "a", did: [STRUCK] } };
     expect(refusal(attempt(struck, { type: "walk", sideId: "south", fighterId: "a", to: cell(10, 4) }))).toBe("alreadyStruck");
   });
 
@@ -247,7 +247,7 @@ describe("striking", () => {
     expect(refusal(attempt(state, { type: "strike", sideId: "south", fighterId: "a", targetId: "ghost" }))).toBe("unknownFighter");
     const fallen = { ...state, battle: battleOf(state.battle.fighters.map((one) => (one.id === "x" ? { ...one, activity: "down" as const } : one))) };
     expect(refusal(attempt(fallen, { type: "strike", sideId: "south", fighterId: "a", targetId: "x" }))).toBe("fighterDown");
-    const struck = { ...state, activation: { fighterId: "a", walked: 0, struck: true } };
+    const struck = { ...state, activation: { fighterId: "a", did: [STRUCK] } };
     expect(refusal(attempt(struck, { type: "strike", sideId: "south", fighterId: "a", targetId: "x" }))).toBe("alreadyStruck");
     expect(refusal(attempt(state, { type: "strike", sideId: "south", fighterId: "b", targetId: "x" }))).toBe("notActing");
   });

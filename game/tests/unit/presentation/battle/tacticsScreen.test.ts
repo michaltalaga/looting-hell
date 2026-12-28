@@ -25,6 +25,7 @@ import { figureOf } from "../../../../src/presentation/battle/fighterFigure";
 import { GridBattleStage } from "../../../../src/presentation/battle/babylon/gridBattleStage";
 import { TacticsScreen } from "../../../../src/presentation/battle/tactics/tacticsScreen";
 import { tinyFigure } from "../../admin/stage/tinyModels";
+import { walkedBy } from "../../support/battleFixtures";
 import { context, mustered } from "../../support/fixtures";
 import { begin, meet, NOBODY_IN_SIGHT, playOn, unbeatableBand } from "../../support/playedBattle";
 
@@ -1065,7 +1066,7 @@ describe("the hex battle's screen", () => {
         wheel(DOWN);
         expect(shownFloor()).toBe(floor);
       }
-      session["current"] = { ...session.state, activation: { fighterId: enemy.id, walked: 1, struck: false } };
+      session["current"] = { ...session.state, activation: { fighterId: enemy.id, did: [walkedBy(1)] } };
       expect(shownFloor()).toBe("Upper floor");
     });
 

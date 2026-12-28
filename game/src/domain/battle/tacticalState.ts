@@ -7,11 +7,13 @@ import type { Weapon } from "./weapon";
 /** Where a battle is: the first side walking about freely, as nobody knows of it, a fight in turns, or over. */
 export type TacticalPhase = "walking" | "fighting" | "over";
 
-/** The fighter acting now and what it has done so far: cells walked, and whether it has struck. */
+/** Something that whoever acts has done in their turn. */
+export type Deed = { readonly type: "walk"; readonly steps: number } | { readonly type: "strike" | "useDoor" | "putDown" };
+
+/** The fighter acting now, and what it has done so far, in order. */
 export interface Activation {
   readonly fighterId: BattleFighterId;
-  readonly walked: number;
-  readonly struck: boolean;
+  readonly did: readonly Deed[];
   /** Whether it is the blow of one who attacks before anybody knew: it is nobody's turn, and the first round begins only after it. */
   readonly isFree?: boolean;
 }
@@ -78,6 +80,25 @@ export interface TacticalState {
   readonly arms: Readonly<Record<BattleFighterId, readonly Weapon[]>>;
   /** Fighters waiting to be set down by hand: only in saved games, in the course of a battle fought while that was still done. */
   readonly reserve?: readonly BattleFighter[];
+}
+
+/** How far whoever acts has walked in their turn. */
+export function stepsWalked({ did }: Pick<Activation, "did">): number {
+  return did.reduce((sum, deed) => sum + (deed.type === "walk" ? deed.steps : 0), 0);
+}
+
+/** The turn of whoever acts, once they have done this in it as well. */
+export function having(activation: Activation, deed: Deed): Activation {
+  return { ...activation, did: [...activation.did, deed] };
+}
+
+/** Whether whoever acts has walked since they last struck, or, if they haven't yet, at all. */
+export function hasWalkedUp({ did }: Pick<Activation, "did">): boolean {
+  return did.slice(did.findLastIndex(({ type }) => type === "strike") + 1).some(({ type }) => type === "walk");
+}
+
+export function hasStruck({ did }: Pick<Activation, "did">): boolean {
+  return did.some(({ type }) => type === "strike");
 }
 
 export function fightersOf({ battle }: Pick<TacticalState, "battle">, sideId: SideId): readonly BattleFighter[] {

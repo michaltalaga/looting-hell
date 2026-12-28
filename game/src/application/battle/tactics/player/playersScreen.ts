@@ -88,7 +88,7 @@ export class PlayersScreen {
       lostSight: sight.lostAt.length > 0,
       busy: busy && !goesAlongside,
       goesAlongside,
-      walkLeft: lengthTold(acting && outlook.activation ? Math.max(0, context.tactics.steps(acting, outlook.battle) - outlook.activation.walked) : 0, context.space),
+      walkLeft: lengthTold(acting && outlook.activation ? context.allowance.stepsLeft(outlook.activation, context.tactics.steps(acting, outlook.battle)) : 0, context.space),
       kinds,
       notice,
       news,

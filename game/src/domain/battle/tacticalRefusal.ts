@@ -24,4 +24,6 @@ export type TacticalRefusal =
   | { readonly code: "anotherActing"; readonly fighterId: string }
   | { readonly code: "notActing"; readonly fighterId: string }
   | { readonly code: "tooFar" }
-  | { readonly code: "alreadyStruck" };
+  | { readonly code: "alreadyStruck" }
+  /** Whoever acts has done all that a turn allows. */
+  | { readonly code: "nothingLeft" };

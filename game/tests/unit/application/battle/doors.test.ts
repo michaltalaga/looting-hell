@@ -5,10 +5,11 @@ import { battleAfter } from "../../../../src/domain/battle/applyTacticalEvent";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import { findBattleFighter } from "../../../../src/domain/battle/battleState";
 import type { TacticalSessionEvent } from "../../../../src/domain/battle/tacticalEvents";
-import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
+import type { Activation, TacticalState } from "../../../../src/domain/battle/tacticalState";
+import { stepsWalked } from "../../../../src/domain/battle/tacticalState";
 import { SimpleEventBus } from "../../../../src/infrastructure/events/simpleEventBus";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
-import { battleOf, fighterOf, tacticalContext, tacticalOf } from "../../support/battleFixtures";
+import { battleOf, fighterOf, tacticalContext, tacticalOf, STRUCK, walkedBy } from "../../support/battleFixtures";
 import { housed } from "../../support/houses";
 
 const FRAME = 0.05;
@@ -128,7 +129,7 @@ describe("doors while the band walks about freely", () => {
 });
 
 describe("doors in a fight", () => {
-  const acting = (fighterId: string) => ({ phase: "fighting", round: 1, activation: { fighterId, walked: 0, struck: false } }) as const;
+  const acting = (fighterId: string) => ({ phase: "fighting", round: 1, activation: { fighterId, did: [] } }) as const;
 
   it("open as the one acting comes through, which costs them nothing", () => {
     const { session, open, until, fighter } = battle({ a: at(4.5, 0) }, acting("a"));
@@ -137,7 +138,7 @@ describe("doors in a fight", () => {
     expect(until(() => fighter("a").route.length === 0)).toBe(true);
     expect(fighter("a").at).toEqual(about(at(1.5, 0)));
     expect(open()).toEqual([doors.east]);
-    expect(session.state.activation?.walked).toBe(3);
+    expect(session.state.activation?.did).toEqual([walkedBy(3)]);
   });
 
   it("are opened and closed at once by the one acting right beside them, and by nobody else", () => {
@@ -148,7 +149,8 @@ describe("doors in a fight", () => {
     expect(fighter("a").facing.x).toBeLessThan(0);
     session.dispatch(useDoor(doors.east));
     expect(open()).toEqual([]);
-    expect(session.state.activation).toEqual({ fighterId: "a", walked: 0, struck: false });
+    // Neither cost a step, nor keeps another from acting instead.
+    expect(stepsWalked(session.state.activation as Activation)).toBe(0);
     session.dispatch({ type: "activate", sideId: "south", fighterId: "b" });
     expect(refusal(useDoor(doors.east))).toBe("notAtDoor");
   });
@@ -160,11 +162,11 @@ describe("doors in a fight", () => {
     for (let passed = 0; passed < 5; passed += FRAME) session.advance(FRAME);
     expect(types()).toEqual(["walked", "doorOpened", "stoppedShort"]);
     expect(fighter("a").at).toEqual(about(AT_DOOR));
-    expect(session.state.activation).toEqual({ fighterId: "a", walked: 2, struck: false });
+    expect(session.state.activation).toEqual({ fighterId: "a", did: [walkedBy(2)] });
   });
 
   it("aren't touched by one who has struck, or while nobody acts", () => {
-    expect(battle({ a: AT_DOOR }, { ...acting("a"), activation: { fighterId: "a", walked: 0, struck: true } }).refusal(useDoor(doors.east))).toBe("alreadyStruck");
+    expect(battle({ a: AT_DOOR }, { ...acting("a"), activation: { fighterId: "a", did: [STRUCK] } }).refusal(useDoor(doors.east))).toBe("alreadyStruck");
     expect(battle({ a: AT_DOOR }, { ...acting("a"), activation: null }).refusal(useDoor(doors.east))).toBe("notActing");
   });
 });

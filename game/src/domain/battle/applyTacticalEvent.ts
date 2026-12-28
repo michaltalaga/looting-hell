@@ -8,7 +8,8 @@ import type { Find } from "./plunder";
 import type { Point } from "./point";
 import type { Prize } from "./prize";
 import type { Place, Stop, TacticalEvent, TacticalFact } from "./tacticalEvents";
-import type { Alarm, TacticalState } from "./tacticalState";
+import type { Alarm, Deed, TacticalState } from "./tacticalState";
+import { having } from "./tacticalState";
 
 /**
  * The battle once something has happened in it, all of it played out: whoever walked has arrived, and no blow is on its
@@ -48,7 +49,7 @@ export function applyTacticalEvent(state: TacticalState, event: TacticalFact): T
       return stoppedShort(state, event.stops);
     case "doorOpened":
     case "doorClosed":
-      return doorMoved(state, event);
+      return event.facing ? didSo(doorMoved(state, event), event.by, { type: "useDoor" }) : doorMoved(state, event);
     case "prizeTaken":
       return withPrize(state, { carrierId: event.fighterId });
     case "prizeDropped":
@@ -60,7 +61,7 @@ export function applyTacticalEvent(state: TacticalState, event: TacticalFact): T
     case "findTaken":
       return withFinds(state, (find) => (find.id === event.findId ? { ...find, carrierId: event.fighterId, isKnown: true } : find));
     case "findsDropped":
-      return withFinds(state, (find) => {
+      return withFinds(didSo(state, event.fighterId, { type: "putDown" }), (find) => {
         const lies = event.laid.find(({ findId }) => findId === find.id);
         return lies ? { ...find, carrierId: null, at: lies.at } : find;
       });
@@ -143,7 +144,7 @@ function aware(state: TacticalState, { cause, aware: ids }: Pick<Extract<Tactica
 
 /** The battle with this fighter acting. A free blow is nobody's turn, so it says itself whose side strikes it. */
 function activated(state: TacticalState, { fighterId, isFree }: Extract<TacticalFact, { type: "activated" }>): TacticalState {
-  const activation = { fighterId, walked: 0, struck: false };
+  const activation = { fighterId, did: [] };
   if (!isFree) return { ...state, activation };
   return { ...state, activation: { ...activation, isFree }, sideToAct: findBattleFighter(state.battle, fighterId)?.sideId ?? state.sideToAct };
 }
@@ -164,23 +165,36 @@ function deployed(state: TacticalState, fighterId: BattleFighterId, at: Point): 
 }
 
 function walked(state: TacticalState, fighterId: BattleFighterId, route: readonly Point[], steps: number): TacticalState {
-  const { activation } = state;
-  const there = withFighter(state, fighterId, (fighter) => arrived(fighter, route));
-  return activation ? { ...there, activation: { ...activation, walked: activation.walked + steps } } : there;
+  return didSo(withFighter(state, fighterId, (fighter) => arrived(fighter, route)), fighterId, { type: "walk", steps });
 }
 
-/** The battle with these where their walks ended, and the one acting with the steps left that they didn't take. */
+/** The battle with this done by the fighter acting; done by anybody else, it is no part of a turn. */
+function didSo(state: TacticalState, fighterId: BattleFighterId, deed: Deed): TacticalState {
+  const { activation } = state;
+  return activation?.fighterId === fighterId ? { ...state, activation: having(activation, deed) } : state;
+}
+
+/** The battle with these where their walks ended, and the one acting with the steps left that they didn't take: with none taken, it was no walk. */
 function stoppedShort(state: TacticalState, stops: readonly Stop[]): TacticalState {
   const { activation } = state;
   const spared = stops.find(({ fighterId }) => fighterId === activation?.fighterId)?.steps ?? 0;
-  return placed(activation ? { ...state, activation: { ...activation, walked: activation.walked - spared } } : state, stops);
+  return placed(activation ? { ...state, activation: { ...activation, did: withStepsSpared(activation.did, spared) } } : state, stops);
+}
+
+/** What somebody did, their last walk shorter by these steps. */
+function withStepsSpared(did: readonly Deed[], spared: number): readonly Deed[] {
+  const last = did.findLastIndex(({ type }) => type === "walk");
+  return did.flatMap((deed, at): readonly Deed[] => {
+    if (at !== last || deed.type !== "walk") return [deed];
+    return deed.steps > spared ? [{ ...deed, steps: deed.steps - spared }] : [];
+  });
 }
 
 function swung(state: TacticalState, attackerId: BattleFighterId, defenderId: BattleFighterId): TacticalState {
-  const { activation, battle } = state;
+  const { battle } = state;
   const [attacker, defender] = [findBattleFighter(battle, attackerId), findBattleFighter(battle, defenderId)];
   const turned = attacker && defender ? { ...state, battle: replaceBattleFighter(replaceBattleFighter(battle, turnedTo(attacker, defender)), turnedTo(defender, attacker)) } : state;
-  return activation ? { ...turned, activation: { ...activation, struck: true } } : turned;
+  return didSo(turned, attackerId, { type: "strike" });
 }
 
 /** One struck down has lost its last wound to the blow already; one who falls to nobody loses them all here. */

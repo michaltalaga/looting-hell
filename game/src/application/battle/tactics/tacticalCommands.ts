@@ -14,8 +14,8 @@ import { isSameSpot, metresBetween } from "../../../domain/battle/point";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalFact, Way } from "../../../domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
-import type { DoorErrand, TacticalState } from "../../../domain/battle/tacticalState";
-import { isInFight } from "../../../domain/battle/tacticalState";
+import type { Activation, Deed, DoorErrand, TacticalState } from "../../../domain/battle/tacticalState";
+import { isInFight, stepsWalked } from "../../../domain/battle/tacticalState";
 import { hasDoneItsJob } from "../../../domain/battle/quarry";
 import { bestStrike, weaponsReaching } from "../../../domain/battle/strikes";
 import { takesUp } from "../../../domain/battle/thingsLying";
@@ -112,9 +112,8 @@ function useDoor(state: TacticalState, { sideId, fighterIds, doorId }: Extract<T
 }
 
 function turnDoor(state: TacticalState, sideId: SideId, door: Door, context: TacticalContext): TacticalOutcome {
-  const acting = actingFighter(state, sideId, state.activation?.fighterId ?? "", context);
+  const acting = actingFighter(state, sideId, state.activation?.fighterId ?? "", "useDoor", context);
   if (!acting.ok) return refused(acting.refusal);
-  if (acting.struck) return refused({ code: "alreadyStruck" });
   if (!isAtDoor(door, acting.fighter.at, context.space)) return refused({ code: "notAtDoor" });
   if (isDoorOpen(state.battle, door) && !isDoorwayFree(door, state.battle)) return refused({ code: "doorwayTaken" });
   return accepted(state, turning(door, acting.fighter, state.battle));
@@ -137,7 +136,7 @@ function takeUp(state: TacticalState, { sideId, fighterIds, findId }: Extract<Ta
 
 /** What is in both hands of one of a side comes to lie beside them: while it walks about freely anybody's, in a fight that of the one acting, and it costs them nothing. */
 function putDown(state: TacticalState, { sideId, fighterId }: Extract<TacticalCommand, { type: "putDown" }>, context: TacticalContext): TacticalOutcome {
-  const acting = state.phase === "fighting" ? actingFighter(state, sideId, fighterId, context) : null;
+  const acting = state.phase === "fighting" ? actingFighter(state, sideId, fighterId, "putDown", context) : null;
   const problem = acting ? (acting.ok ? null : acting.refusal) : walkingProblem(state, sideId, [fighterId]);
   if (problem) return refused(problem);
   const fighter = findBattleFighter(state.battle, fighterId) as BattleFighter;
@@ -176,18 +175,18 @@ function activate(state: TacticalState, command: Extract<TacticalCommand, { type
   if (!context.turns.isYetToAct(state, fighter)) return refused({ code: "alreadyActed", fighterId: fighter.id });
   const current = state.activation;
   if (current?.fighterId === fighter.id) return accepted(state);
-  if (current && (current.walked > 0 || current.struck)) return refused({ code: "anotherActing", fighterId: current.fighterId });
+  if (current && context.allowance.hasBegun(current)) return refused({ code: "anotherActing", fighterId: current.fighterId });
   return accepted(state, { type: "activated", fighterId: fighter.id });
 }
 
 /** The fighter acting walks to a cell it can reach with the steps it has left: never through another fighter, and stopping on coming next to an enemy. Where others of its side may still be on their way, it sets out only once it won't walk into them. */
 function walk(state: TacticalState, command: Extract<TacticalCommand, { type: "walk" }>, context: TacticalContext): TacticalOutcome {
-  const acting = actingFighter(state, command.sideId, command.fighterId, context, context.turns.goesAlongside(state));
+  const acting = actingFighter(state, command.sideId, command.fighterId, "walk", context, context.turns.goesAlongside(state));
   if (!acting.ok) return refused(acting.refusal);
-  const { fighter, walked, struck } = acting;
-  if (struck) return refused({ code: "alreadyStruck" });
+  const { fighter, activation } = acting;
   if (fighter.route.length > 0) return refused({ code: "stillMoving" });
-  const found = walksOf(state.battle, fighter, context.tactics.steps(fighter, state.battle) - walked, context).find((each) => context.space.sameCell(each.to, command.to));
+  const stepsLeft = context.allowance.stepsLeft(activation, context.tactics.steps(fighter, state.battle));
+  const found = walksOf(state.battle, fighter, stepsLeft, context).find((each) => context.space.sameCell(each.to, command.to));
   if (!found) return refused({ code: "tooFar" });
   const { steps, route } = found;
   const others = state.battle.fighters.filter((other) => isStanding(other) && other.route.length > 0);
@@ -195,18 +194,17 @@ function walk(state: TacticalState, command: Extract<TacticalCommand, { type: "w
   return underWay({ ...fighter, route, activity: context.playback.gait() }, state, { type: "walked", fighterId: fighter.id, steps, route });
 }
 
-/** The fighter acting starts a strike at an enemy within its reach, who turns to face it. What it does is known only once its blow lands (`landBlow`), which ends its activation. */
+/** The fighter acting starts a strike at an enemy within its reach, who turns to face it. What it does is known only once its blow lands (`landBlow`). */
 function strike(state: TacticalState, command: Extract<TacticalCommand, { type: "strike" }>, context: TacticalContext): TacticalOutcome {
-  const acting = actingFighter(state, command.sideId, command.fighterId, context);
+  const acting = actingFighter(state, command.sideId, command.fighterId, "strike", context);
   if (!acting.ok) return refused(acting.refusal);
-  const { fighter, walked, struck } = acting;
-  if (struck) return refused({ code: "alreadyStruck" });
+  const { fighter, activation } = acting;
   const target = findBattleFighter(state.battle, command.targetId);
   if (!target) return refused({ code: "unknownFighter", fighterId: command.targetId });
   if (target.sideId === fighter.sideId) return refused({ code: "notAnEnemy", fighterId: target.id });
   if (!isStanding(target)) return refused({ code: "fighterDown", fighterId: target.id });
   if (inBothHands(state.battle, fighter)) return refused({ code: "handsFull", fighterId: fighter.id });
-  const odds = bestStrike(state, fighter, target, walked, context);
+  const odds = bestStrike(state, fighter, target, stepsWalked(activation), context);
   if (!odds) return refused({ code: "tooFar" });
   return underWay(striking(fighter, target, odds.weapon, state, context.playback), state, { type: "swung", attackerId: fighter.id, defenderId: target.id, weaponId: odds.weapon.id });
 }
@@ -269,13 +267,15 @@ function turnProblem(state: TacticalState, sideId: SideId, { playback }: Tactica
   return null;
 }
 
-type Acting = { readonly ok: true; readonly fighter: BattleFighter; readonly walked: number; readonly struck: boolean } | { readonly ok: false; readonly refusal: TacticalRefusal };
+type Acting = { readonly ok: true; readonly fighter: BattleFighter; readonly activation: Activation } | { readonly ok: false; readonly refusal: TacticalRefusal };
 
-/** The side's fighter acting now, if it is the one named. */
-function actingFighter(state: TacticalState, sideId: SideId, fighterId: string, context: TacticalContext, isMeanwhile = false): Acting {
+/** The side's fighter acting now, if it is the one named and may still do this in its turn. */
+function actingFighter(state: TacticalState, sideId: SideId, fighterId: string, deed: Deed["type"], context: TacticalContext, isMeanwhile = false): Acting {
   const blocked = turnProblem(state, sideId, context, isMeanwhile);
   if (blocked) return { ok: false, refusal: blocked };
+  const { activation } = state;
   const fighter = findBattleFighter(state.battle, fighterId);
-  if (!fighter || fighter.sideId !== sideId || state.activation?.fighterId !== fighter.id) return { ok: false, refusal: { code: "notActing", fighterId } };
-  return { ok: true, fighter, walked: state.activation.walked, struck: state.activation.struck };
+  if (!fighter || fighter.sideId !== sideId || activation?.fighterId !== fighter.id) return { ok: false, refusal: { code: "notActing", fighterId } };
+  const forbidden = context.allowance.forbids(deed, activation);
+  return forbidden ? { ok: false, refusal: forbidden } : { ok: true, fighter, activation };
 }

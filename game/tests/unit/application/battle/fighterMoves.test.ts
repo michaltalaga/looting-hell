@@ -17,7 +17,7 @@ const fighter = fighterOf("a", "south", { at: HERE });
 
 function movesOn(board: Board, others: readonly BattleFighter[] = [], isFree = true): { readonly moves: FighterMoves; readonly knowledge: TacticalKnowledge } {
   const knowledge = { ...tacticalContext(new SeededRandom(1), board), space: isFree ? new FreeSpace(board) : new HexSpace(board), edges: [] };
-  return { moves: new FighterMoves(tacticalOf([fighter, ...others]), fighter, 0, knowledge), knowledge };
+  return { moves: new FighterMoves(tacticalOf([fighter, ...others]), fighter, { fighterId: fighter.id, did: [] }, knowledge), knowledge };
 }
 
 describe("what a fighter can be told to do where nobody sees any cells", () => {

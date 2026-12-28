@@ -21,7 +21,7 @@ import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { GUARDED_GROUND } from "../../../../src/rules/battle/tactics/guardedGround";
 import { StandardTacticalRules } from "../../../../src/rules/battle/tactics/standardTacticalRules";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
-import { battleOf, boardOf, fighterOf, tacticalOf, weaponOf } from "../../support/battleFixtures";
+import { battleOf, boardOf, fighterOf, tacticalOf, weaponOf, walkedBy } from "../../support/battleFixtures";
 import { begin, FRAME, meet, NOBODY_IN_SIGHT, openedBattle, playOn, settle, unbeatableBand, wholeBand } from "../../support/playedBattle";
 
 /** A frame as slow as a screen drawn on the CPU makes, in seconds. */
@@ -535,7 +535,7 @@ describe("a turn-based battle from the muster", () => {
     battle.handle({ type: "endActivation" });
     battle.frame(SLOW_FRAME);
     const rivals = battle.state.battle.fighters.filter((one) => one.sideId === "north");
-    expect(battle.state.activation !== null && battle.state.activation.walked > 0 || rivals.some((one) => one.route.length > 0) || battle.state.spent.some((id) => id.startsWith("rival"))).toBe(true);
+    expect((battle.state.activation?.did.length ?? 0) > 0 || rivals.some((one) => one.route.length > 0) || battle.state.spent.some((id) => id.startsWith("rival"))).toBe(true);
   });
 
   it("shows the player's turn once the computer's strike has played out, even when one slow frame plays all of it out", () => {
@@ -760,7 +760,7 @@ describe("the turn-based battle's words", () => {
     expect(model.actions).toEqual([]);
     expect(model.fighters[0]?.standing).toBe("stood");
     expect(tacticalModel({ ...snapshot, state: { ...won, retreated: "south" } }).fighters[0]?.status).toBe("Left the field");
-    const fighting = tacticalOf([fighterOf("a", "south"), fighterOf("x", "north")], { activation: { fighterId: "a", walked: 3, struck: false } });
+    const fighting = tacticalOf([fighterOf("a", "south"), fighterOf("x", "north")], { activation: { fighterId: "a", did: [walkedBy(3)] } });
     const seeing = tacticalModel({ ...snapshot, state: fighting, seen: new Set(["x"]) });
     expect(seeing.enemiesLabel).toBe("1 enemy in sight");
     expect(seeing.fighters[0]?.status).toBe("1 step left");
@@ -793,7 +793,7 @@ describe("the turn-based battle's words", () => {
 
   it("has a card for each enemy in sight and standing, which picks nobody, and tells who of them knows of the band", () => {
     const fallen = fighterOf("fallen", "north", { activity: "down", woundsLeft: 0 });
-    const state = tacticalOf([fighterOf("a", "south"), fighterOf("knows", "north"), fighterOf("asleep", "north"), fighterOf("hidden", "north"), fallen], { unaware: ["asleep", "hidden"], sideToAct: "north", activation: { fighterId: "knows", walked: 0, struck: false } });
+    const state = tacticalOf([fighterOf("a", "south"), fighterOf("knows", "north"), fighterOf("asleep", "north"), fighterOf("hidden", "north"), fallen], { unaware: ["asleep", "hidden"], sideToAct: "north", activation: { fighterId: "knows", did: [] } });
     const { enemies, fighters } = tacticalModel({ state, sideId: "south", seen: new Set(["knows", "asleep", "fallen"]), picked: new Set<string>(), paused: false, busy: false, walkLeft: "4 steps", kinds: LOOTING_HELL.warbandTypes, notice: null, news: null });
     expect(enemies.map(({ id, standing, chosen, intent }) => [id, standing, chosen, intent])).toEqual([["knows", "acting", true, null], ["asleep", "unaware", false, null]]);
     const alarmed = tacticalModel({ state: { ...state, alarms: [{ who: ["asleep"], from: { x: 1, z: 1 } }] }, sideId: "south", seen: new Set(["asleep"]), picked: new Set<string>(), paused: false, busy: false, walkLeft: "4 steps", kinds: LOOTING_HELL.warbandTypes, notice: null, news: null });

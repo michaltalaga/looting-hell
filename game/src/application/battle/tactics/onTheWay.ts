@@ -1,16 +1,14 @@
 import { applyTacticalEvents } from "../../../domain/battle/applyTacticalEvent";
 import type { BattleFighter, BattleState } from "../../../domain/battle/battleState";
 import { facingTo, findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
-import { withHandsFree } from "../../../domain/battle/plunder";
 import type { Point } from "../../../domain/battle/point";
 import { isSameSpot, metresBetween } from "../../../domain/battle/point";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Stop, TacticalFact } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
-import { enemiesWithinReach } from "../../../domain/battle/walks";
 import type { TacticalContext } from "./tacticalCommands";
 import type { TacticalStep } from "./turns";
-import { afterActivation } from "./turns";
+import { afterActivation, isUsedUp } from "./turns";
 
 /**
  * Somebody about to come next to an enemy, though their way in the fight goes on past it, or finding one where they were to go,
@@ -46,19 +44,11 @@ function stopOf({ at, sideId, route: [next, ...on] }: BattleFighter, { fighters 
   return on.length > 0 && enemies.some((enemy) => space.holdsUp(enemy.at, at, next)) ? next : null;
 }
 
-/** The fighter acting has got where they walked with no steps left and nobody to strike: they have acted, without the player having to say so. Known only once they are there, as only there do they see whom they can reach. */
+/** The fighter acting has got where they walked and can do nothing more: they have acted, without the player having to say so. Known only once they are there, as only there do they see whom they can reach. */
 export function walkedOut(state: TacticalState, context: TacticalContext): TacticalStep | null {
   const { activation, battle } = state;
   const fighter = activation && findBattleFighter(battle, activation.fighterId);
   if (!fighter || fighter.route.length > 0 || fighter.blow || !isUsedUp(state, context)) return null;
   const events = afterActivation(state, fighter.id, context.turns);
   return { state: applyTacticalEvents(state, events), events };
-}
-
-/** Whether the fighter acting has walked and can do nothing more: no steps left, and nobody within reach from where they stand, nor would there be if they put down what is in both their hands. */
-export function isUsedUp(state: TacticalState, context: TacticalContext): boolean {
-  const { activation, battle } = state;
-  const fighter = activation && findBattleFighter(battle, activation.fighterId);
-  if (!fighter || activation.struck || activation.walked === 0 || context.tactics.steps(fighter, battle) - activation.walked >= context.space.leastWalk) return false;
-  return enemiesWithinReach({ ...state, battle: withHandsFree(battle) }, fighter, context).length === 0;
 }
