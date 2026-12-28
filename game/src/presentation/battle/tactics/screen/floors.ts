@@ -38,16 +38,11 @@ export class Floors {
     this.shown.followAnew();
   }
 
-  /** Whether a board has any floors to turn to. */
-  areOn(board: Board): boolean {
-    return turnsOf(board).length > 0;
-  }
-
-  /** Turns to the next storey up or down that a house has, or to the roofs; false where there is none further that way. */
+  /** Turns to the next storey up or down that a house has, or to the roofs, where there are any; false on a board without houses. */
   turn(way: 1 | -1, board: Board): boolean {
     const turns = turnsOf(board);
     const next = turns[turns.indexOf(this.shown.turned) - way];
     if (next !== undefined) this.shown.turnTo(next);
-    return next !== undefined;
+    return turns.length > 0;
   }
 }

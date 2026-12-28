@@ -66,7 +66,7 @@ describe("dragging over a 3D view", () => {
     expect(wheel.defaultPrevented).toBe(true);
   });
 
-  describe("where the wheel climbs from floor to floor", () => {
+  describe("where the wheel climbs from floor to floor with Ctrl held", () => {
     const climb = vi.fn<Climbing["climb"]>();
     let climbs = true;
     const wheel = (deltaY: number, more: WheelEventInit = {}) => {
@@ -81,19 +81,20 @@ describe("dragging over a 3D view", () => {
       stop = listenForDrags(element, { drag, nearer, look }, { climbing: { begins: () => climbs, climb } });
     });
 
-    it("goes up and down with each push of it, and nearer only with Ctrl held, or Command", () => {
-      for (const deltaY of [-100, 100, 66, 250]) wheel(deltaY);
-      expect(climb.mock.calls).toEqual([[1], [-1], [-1], [-1]]);
+    it("goes up a floor with each push toward the player and down with each away, also with Command held, and nearer with no key held", () => {
+      for (const deltaY of [100, -100, -66]) wheel(deltaY, { ctrlKey: true });
+      wheel(250, { metaKey: true });
+      expect(climb.mock.calls).toEqual([[1], [-1], [-1], [1]]);
       expect(nearer).not.toHaveBeenCalled();
-      wheel(-200, { ctrlKey: true });
-      wheel(100, { metaKey: true });
+      wheel(-200);
+      wheel(100);
       expect(nearer.mock.calls).toEqual([[2, { x: 30, y: 40 }], [-1, { x: 30, y: 40 }]]);
       expect(climb).toHaveBeenCalledTimes(4);
     });
 
-    it("goes nearer with the wheel alone while there is nothing to climb", () => {
+    it("goes nearer with Ctrl held too while there is nothing to climb", () => {
       climbs = false;
-      wheel(-100);
+      wheel(-100, { ctrlKey: true });
       expect(nearer).toHaveBeenCalledOnce();
       expect(climb).not.toHaveBeenCalled();
     });

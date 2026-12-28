@@ -7,7 +7,7 @@ export interface PointerPlace {
   readonly y: number;
 }
 
-/** What the mouse or fingers over a 3D view of the game ask for, the camp's and a battle's alike, and as most strategy games have it: a drag, to move; a wheel or a pinch, to go nearer or further, or a wheel with Ctrl held where the wheel alone climbs from floor to floor; a drag with another button, or two fingers turned, to look round. A wheel turned sideways moves as a drag does. */
+/** What the mouse or fingers over a 3D view of the game ask for, the camp's and a battle's alike, and as most strategy games have it: a drag, to move; a wheel or a pinch, to go nearer or further; a wheel with Ctrl held, to climb from floor to floor where a view has them; a drag with another button, or two fingers turned, to look round. A wheel turned sideways moves as a drag does. */
 export interface Dragged {
   /** The pointer moved this many pixels from a place, the ground under it with it. */
   drag(right: number, down: number, from: PointerPlace): void;
@@ -29,9 +29,9 @@ export interface Boxing {
   giveUp(): void;
 }
 
-/** Floors that the wheel climbs between, where the view has them. */
+/** Floors that the wheel climbs between with Ctrl held, where the view has them. */
 export interface Climbing {
-  /** Whether the wheel alone climbs now, so that it goes nearer only with Ctrl held. */
+  /** Whether it does now; where not, the wheel goes nearer with Ctrl held too. */
   begins(): boolean;
   /** Goes a floor up, or down for less than 0. */
   climb(way: 1 | -1): void;
@@ -68,9 +68,10 @@ export function listenForDrags(element: HTMLElement, dragged: Dragged, { boxing,
     if (!a || !b) return null;
     return { span: Math.hypot(a.x - b.x, a.y - b.y), way: Math.atan2(b.y - a.y, b.x - a.x), middle: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
   };
-  const turnWheel = (notches: number, to: PointerPlace, isToGoNearer: boolean) => {
-    if (isToGoNearer || !climbing?.begins()) return dragged.nearer(notches, to);
-    const way = steps.take(notches);
+  const turnWheel = (notches: number, to: PointerPlace, isToClimb: boolean) => {
+    if (!isToClimb || !climbing?.begins()) return dragged.nearer(notches, to);
+    // Turned toward the player it takes the view away from the ground, so it goes up between floors as well.
+    const way = steps.take(-notches);
     if (way !== 0) climbing.climb(way);
   };
   const listeners = {

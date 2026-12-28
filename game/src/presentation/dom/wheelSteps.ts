@@ -5,7 +5,7 @@ const A_PUSH = 0.5;
 export class WheelSteps {
   private partly = 0;
 
-  /** The step up or down that this turn makes, more than 0 being up; 0 for none yet. */
+  /** The step that this turn makes, the way it goes; 0 for none yet. */
   take(notches: number): 1 | 0 | -1 {
     this.partly = notches * this.partly < 0 ? notches : this.partly + notches;
     if (Math.abs(notches) < A_PUSH && Math.abs(this.partly) < 1) return 0;
