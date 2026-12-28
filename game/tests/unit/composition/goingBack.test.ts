@@ -35,7 +35,7 @@ class KeptGame implements CampaignStore {
   }
 }
 
-/** A game on the maker's own computer, opened from what was kept, with a battle on the board that notes who came and rolls the game's dice. */
+/** An admin's game, opened from what was kept, with a battle on the board that notes who came and rolls the game's dice. */
 function opened(kept = new KeptGame(), seed = 3) {
   const view = new HeadlessStrategicView();
   const random = new SeededRandom(seed);
@@ -47,7 +47,7 @@ function opened(kept = new KeptGame(), seed = 3) {
       return quick.fight(roster, encounter);
     },
   };
-  const game = composeGame({ view, store: kept, navigator: new RecordingNavigator(), random, clock: { now: () => NOW }, boardBattles: () => board, steps: kept.all });
+  const game = composeGame({ view, store: kept, navigator: new RecordingNavigator(), random, clock: { now: () => NOW }, boardBattles: () => board, isAdmin: true, steps: kept.all });
   game.start();
   const history = (): HistoryModel => view.last.history ?? expect.fail("No way back is offered");
   const { controller, session } = game;
@@ -73,15 +73,17 @@ const played = ({ steps: _number, ...campaign }: CampaignState) => campaign;
 const labels = (moments: readonly PastMomentModel[]) => moments.map(({ label }) => label);
 
 describe("going back", () => {
-  it("isn't offered without the game's steps", async () => {
-    const view = new HeadlessStrategicView();
-    const game = composeGame({ view, store: new KeptGame(), navigator: new RecordingNavigator(), random: new SeededRandom(1) });
-    game.start();
-    const before = game.session.state;
-    expect(view.last.history).toBeNull();
-    await game.controller.handle({ type: "goBack", to: 1 });
-    await game.controller.handle({ type: "fightAgain", step: 1 });
-    expect(game.session.state).toBe(before);
+  it("isn't offered without the game's steps, nor to a player who is no admin", async () => {
+    for (const host of [{ isAdmin: true }, { steps: [] }]) {
+      const view = new HeadlessStrategicView();
+      const game = composeGame({ view, store: new KeptGame(), navigator: new RecordingNavigator(), random: new SeededRandom(1), ...host });
+      game.start();
+      const before = game.session.state;
+      expect(view.last.history).toBeNull();
+      await game.controller.handle({ type: "goBack", to: 1 });
+      await game.controller.handle({ type: "fightAgain", step: 1 });
+      expect(game.session.state).toBe(before);
+    }
   });
 
   it("takes the player to a moment saved under a name as often as they like, even after the page was closed", async () => {

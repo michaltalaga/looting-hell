@@ -12,24 +12,6 @@ const MARKED = /-lost-eye/;
 
 const debug = (page: Page) => page.getByTestId("debug");
 
-test("a guest's camp offers no debug tools", async ({ page }) => {
-  await startGame(page);
-  await expect(funds(page)).toHaveText("500");
-  await expect(debug(page)).toHaveCount(0);
-  await band(page).last().click();
-  await expect(page.locator("[data-fighter-card]")).toBeVisible();
-  await expect(page.locator("[data-fighter-card] .admin-tool")).toHaveCount(0);
-});
-
-test("an admin on the site is offered debug tools, but no statuses, as there is no going back from a death there", async ({ page }) => {
-  await signInAs(page);
-  await startGame(page);
-  await expect(debug(page)).toBeVisible();
-  await band(page).last().click();
-  await expect(page.locator("[data-fighter-card]")).toBeVisible();
-  await expect(page.locator("[data-fighter-card] .admin-tool")).toHaveCount(0);
-});
-
 test.describe("on the computer that serves the game", () => {
   test.use(OWN_COMPUTER);
 

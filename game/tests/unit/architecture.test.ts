@@ -84,6 +84,11 @@ describe("architecture", () => {
     }
   });
 
+  it("decides who plays as an admin in one place, so that everything an admin is given comes together or not at all", () => {
+    const asking = sourceFiles(SRC).filter((file) => importsOf(file).some((specifier) => /\/(ownComputer|accountAdminAccess)$/.test(specifier)));
+    expect(asking.map((file) => relative(SRC, file))).toEqual([join("composition", "adminAccess.ts")]);
+  });
+
   it("creates concrete providers only in the composition root", () => {
     const providers = [
       "DataDrivenHomeRules",
@@ -103,6 +108,7 @@ describe("architecture", () => {
       "DomGamesView",
       "GamesController",
       "SoundOptions",
+      "AccountAdminAccess",
       "WebAudioPlayer",
     ];
     const outside = files.filter((file) => layerOf(file) !== "composition");

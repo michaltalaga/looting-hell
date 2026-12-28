@@ -6,6 +6,8 @@ Nothing of a website's frame either (Michal, 2026-12-24): no top bar, no row of 
 
 Whatever only an admin is given is marked the same everywhere, the wrench in a dashed frame, and never disturbs a player's layout: the screen looks the same with it or without (Michal, 2026-12-26). Mark it with `forAdmin` (or `adminTray`) and stand it in `adminTools` (`presentation/dom/adminTools.ts`), which lies over the screen, clear of its words and buttons. `expectOverLayout` (`tests/e2e/adminTools.ts`) checks that: a screen with something for an admin calls it.
 
+What an admin is given is one list, `composition/adminOptions.ts`, and who is an admin is decided once, in `composition/adminAccess.ts` (Michal, 2026-12-28: one place controls all of an admin's options, so they are the same on the live site and on his own computer). A new option is a line in that list; no other code asks who plays or where. `adminTools.spec.ts` goes through the screens as an admin of the site, on one's own computer and as a player.
+
 Dragging the mouse selects no words or pictures and picks none up, as it would on a web page (Michal, 2026-12-25); only a field the player types in keeps that. Every page of the game calls `noDragging`, a new one too.
 
 Every screen fits a laptop's window (checked down to 1366 by 633) without scrolling; only a really long list may scroll (Michal, 2026-12-24). A low window makes pictures smaller first, then the gaps, never hides what a player decides by. A new screen joins `tests/e2e/fits.spec.ts`.

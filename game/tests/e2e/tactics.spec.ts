@@ -16,6 +16,7 @@ import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { countPixels, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
 import { expectButtonsInCorners } from "./buttonPlaces.ts";
 import { chooseLook, moveVeryFast } from "./optionsTray.ts";
+import { signInAs } from "./signInPage.ts";
 
 /** The page's pixels an art pixel, or a square of the picture, takes, by look. */
 const PIXEL_SIZES = { drawn: 2, "pixel-2": 2, "pixel-3": 3 } as const;
@@ -240,41 +241,42 @@ async function bloodOnGround(page: Page): Promise<number> {
 test.describe("in a small window, which is drawn faster", () => {
   test.use({ viewport: SMALL_WINDOW });
 
+  test("an admin of the site ends a battle as picked, and what follows it shows the fates picked", async ({ page }) => {
+    await signInAs(page);
+    await openBoard(page);
+    const tray = await openEndTray(page);
+    const line = (name: string) => tray.locator("[data-fighter]").filter({ hasText: name });
+    const pick = async (name: string, fate: string) => {
+      await line(name).click();
+      await tray.getByRole("button", { name: fate, exact: true }).click();
+      await expect(line(name)).toContainText(fate);
+    };
+    await expect(line("Kaat the Sack")).toContainText("Stands");
+    await pick("Mother Geertruy", "Dead");
+    await pick("Kaat the Sack", "Lost an eye");
+    await pick("Fat Mayken", "Deep wounds");
+    await pick("Old Trui", "Full recovery");
+    await expect(tray).toBeInViewport(WHOLE);
+    await page.mouse.move(0, 0);
+    await expect(page).toHaveScreenshot("end-by-hand.png", LAYOUT_ONLY);
+    await tray.getByRole("button", { name: "End the battle" }).click();
+
+    await expect(page.getByTestId("battle-ending").getByText("Victory", { exact: true })).toBeVisible(DRAWN);
+    const banner = page.getByTestId("banner");
+    const leave = banner.getByRole("button", { name: "Count the losses" });
+    await expect(leave).toBeVisible(DRAWN);
+    await expectToWear(banner, "note-normal");
+    await expectToWear(leave, "button-onward-normal");
+    await leave.click();
+    const afterBattle = await learnAll(page, DRAWN);
+    const fates = { "Mother Geertruy": "dead", "Kaat the Sack": "scarred", "Fat Mayken": "wounded", "Old Trui": "recovered" };
+    for (const [name, fate] of Object.entries(fates)) await expect(afterBattle.locator(".fate-tag").filter({ hasText: name })).toHaveAttribute("data-fate", fate, DRAWN);
+    await expect(afterBattle.locator("[data-fate]")).toHaveCount(Object.keys(fates).length);
+    await expect(afterBattle).toContainText("Victory");
+  });
+
   test.describe("on the computer that serves the game", () => {
     test.use(OWN_COMPUTER);
-
-    test("a battle is ended as picked, and what follows it shows the fates picked", async ({ page }) => {
-      await openBoard(page);
-      const tray = await openEndTray(page);
-      const line = (name: string) => tray.locator("[data-fighter]").filter({ hasText: name });
-      const pick = async (name: string, fate: string) => {
-        await line(name).click();
-        await tray.getByRole("button", { name: fate, exact: true }).click();
-        await expect(line(name)).toContainText(fate);
-      };
-      await expect(line("Kaat the Sack")).toContainText("Stands");
-      await pick("Mother Geertruy", "Dead");
-      await pick("Kaat the Sack", "Lost an eye");
-      await pick("Fat Mayken", "Deep wounds");
-      await pick("Old Trui", "Full recovery");
-      await expect(tray).toBeInViewport(WHOLE);
-      await page.mouse.move(0, 0);
-      await expect(page).toHaveScreenshot("end-by-hand.png", LAYOUT_ONLY);
-      await tray.getByRole("button", { name: "End the battle" }).click();
-
-      await expect(page.getByTestId("battle-ending").getByText("Victory", { exact: true })).toBeVisible(DRAWN);
-      const banner = page.getByTestId("banner");
-      const leave = banner.getByRole("button", { name: "Count the losses" });
-      await expect(leave).toBeVisible(DRAWN);
-      await expectToWear(banner, "note-normal");
-      await expectToWear(leave, "button-onward-normal");
-      await leave.click();
-      const afterBattle = await learnAll(page, DRAWN);
-      const fates = { "Mother Geertruy": "dead", "Kaat the Sack": "scarred", "Fat Mayken": "wounded", "Old Trui": "recovered" };
-      for (const [name, fate] of Object.entries(fates)) await expect(afterBattle.locator(".fate-tag").filter({ hasText: name })).toHaveAttribute("data-fate", fate, DRAWN);
-      await expect(afterBattle.locator("[data-fate]")).toHaveCount(Object.keys(fates).length);
-      await expect(afterBattle).toContainText("Victory");
-    });
 
     test("the last battle is fought again with the same team, as often as wanted", async ({ page }) => {
       await startGame(page);
@@ -307,55 +309,56 @@ test.describe("in a small window, which is drawn faster", () => {
     await expect(page.getByTestId("battle-ending").getByText("Victory", { exact: true })).toBeVisible(DRAWN);
   });
 
+  test("an admin of the site takes back a turn, and then a retreat, and the statistics tell of the battle as it went in the end", async ({ page }) => {
+    await signInAs(page);
+    const battle = await openBoard(page);
+    const goBack = battle.getByTestId("history");
+    const earlier = goBack.getByRole("group", { name: "Go back" });
+    await meetTheEnemy(page);
+    await expect(battle.getByTestId("fight-sign")).toBeHidden(DRAWN);
+    await expectOverLayout(battle);
+    const first = await passTurn(page);
+    const second = await passTurn(page);
+    await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
+    // Whether they are still standing is up to the enemy.
+    const readyNamed = (name: string) => chips(page, "ready").filter({ hasText: name });
+    for (const name of [first, second]) await expect(readyNamed(name), `${name} has had their turn`).toHaveCount(0);
+
+    await goBack.getByRole("button", { name: "Go back", exact: true }).click();
+    await expect(earlier.getByRole("button", { name: /^Go back: Before .* acted$/ })).toHaveCount(2);
+    await expect(page).toHaveScreenshot("history-open.png", FIGHT_LAYOUT_ONLY);
+    await earlier.getByRole("button", { name: `Go back: Before ${second} acted` }).click();
+    await expect(earlier).toBeHidden();
+    await expect(readyNamed(second), "their turn is taken back").toHaveCount(1);
+    await expect(readyNamed(first), "the turn before is not").toHaveCount(0);
+
+    await page.getByRole("button", { name: "Retreat" }).click();
+    const back = battle.getByRole("button", { name: "Back to my last turn" });
+    await expect(back).toBeVisible(ENEMY_TURN);
+    await expectOverLayout(battle);
+    const middleOf = async (thing: Locator) => {
+      const { x, width } = (await thing.boundingBox())!;
+      return x + width / 2;
+    };
+    expect(await middleOf(page.getByRole("button", { name: "Count the losses" })), "in the middle of the box").toBeCloseTo(await middleOf(page.getByTestId("banner")), 0);
+    await back.click();
+    await expect(battle).toHaveAttribute("data-phase", "fighting");
+    await expect(back).toHaveCount(0);
+    await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
+
+    await page.getByRole("button", { name: "Retreat" }).click();
+    await page.getByRole("button", { name: "Count the losses" }).click(ENEMY_TURN);
+    const afterBattle = await learnAll(page, DRAWN);
+    await afterBattle.getByRole("button", { name: "Details" }).click();
+    await page.getByRole("button", { name: "Statistics of this battle" }).click();
+    const statistics = page.getByTestId("statistics");
+    await expect(statistics.getByRole("region", { name: FIRST_RAID })).toContainText("Lost to");
+    await expect(statistics.locator(".tally", { hasText: "Played" })).toContainText(/[1-9]\d* (s|min)/);
+    await expect(statistics.locator(".deeds > li").first()).toContainText("attacks hit");
+  });
+
   test.describe("on the computer that serves the game", () => {
     test.use(OWN_COMPUTER);
-
-    test("a turn, and then a retreat, are taken back, and the statistics tell of the battle as it went in the end", async ({ page }) => {
-      const battle = await openBoard(page);
-      const goBack = battle.getByTestId("history");
-      const earlier = goBack.getByRole("group", { name: "Go back" });
-      await meetTheEnemy(page);
-      await expect(battle.getByTestId("fight-sign")).toBeHidden(DRAWN);
-      await expectOverLayout(battle);
-      const first = await passTurn(page);
-      const second = await passTurn(page);
-      await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
-      // Whether they are still standing is up to the enemy.
-      const readyNamed = (name: string) => chips(page, "ready").filter({ hasText: name });
-      for (const name of [first, second]) await expect(readyNamed(name), `${name} has had their turn`).toHaveCount(0);
-
-      await goBack.getByRole("button", { name: "Go back", exact: true }).click();
-      await expect(earlier.getByRole("button", { name: /^Go back: Before .* acted$/ })).toHaveCount(2);
-      await expect(page).toHaveScreenshot("history-open.png", FIGHT_LAYOUT_ONLY);
-      await earlier.getByRole("button", { name: `Go back: Before ${second} acted` }).click();
-      await expect(earlier).toBeHidden();
-      await expect(readyNamed(second), "their turn is taken back").toHaveCount(1);
-      await expect(readyNamed(first), "the turn before is not").toHaveCount(0);
-
-      await page.getByRole("button", { name: "Retreat" }).click();
-      const back = battle.getByRole("button", { name: "Back to my last turn" });
-      await expect(back).toBeVisible(ENEMY_TURN);
-      await expectOverLayout(battle);
-      const middleOf = async (thing: Locator) => {
-        const { x, width } = (await thing.boundingBox())!;
-        return x + width / 2;
-      };
-      expect(await middleOf(page.getByRole("button", { name: "Count the losses" })), "in the middle of the box").toBeCloseTo(await middleOf(page.getByTestId("banner")), 0);
-      await back.click();
-      await expect(battle).toHaveAttribute("data-phase", "fighting");
-      await expect(back).toHaveCount(0);
-      await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
-
-      await page.getByRole("button", { name: "Retreat" }).click();
-      await page.getByRole("button", { name: "Count the losses" }).click(ENEMY_TURN);
-      const afterBattle = await learnAll(page, DRAWN);
-      await afterBattle.getByRole("button", { name: "Details" }).click();
-      await page.getByRole("button", { name: "Statistics of this battle" }).click();
-      const statistics = page.getByTestId("statistics");
-      await expect(statistics.getByRole("region", { name: FIRST_RAID })).toContainText("Lost to");
-      await expect(statistics.locator(".tally", { hasText: "Played" })).toContainText(/[1-9]\d* (s|min)/);
-      await expect(statistics.locator(".deeds > li").first()).toContainText("attacks hit");
-    });
 
     test("while one fighter walks, the next is chosen and sent already, which Escape takes back, and goes once it is their turn", async ({ page }) => {
       await openBoard(page);

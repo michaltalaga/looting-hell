@@ -10,6 +10,7 @@ import { isSave, OWN_COMPUTER, startGame } from "./newGame.ts";
 import { chooseLook } from "./optionsTray.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { brightnessOf, expectPicturesShown, inSquaresOf, shownAs } from "./pictures.ts";
+import { signInAs } from "./signInPage.ts";
 
 // The 3D camp draws its models on the CPU, so it runs with the other heavy 3D specs, one at a time.
 
@@ -262,6 +263,32 @@ async function watchFromTent(page: Page, who = "[data-fighter]"): Promise<() => 
   return () => watching.jsonValue();
 }
 
+test("for an admin of the site a villager goes and does at a click on their card what else they do in the camp, and the player goes along", async ({ page }) => {
+  await nobodyWalksOff(page);
+  await signInAs(page);
+  await openCamp(page);
+  const porter = villager(page, "porter");
+  const tools = await expectOverLayout(page.locator("body"));
+  await porter.click();
+  const talk = page.locator("[data-villager-card='porter']");
+  await expect(talk).toBeVisible();
+  expect(await expectOverLayout(page.locator("body")), "and what the porter can be asked for").toBe(tools + 1);
+  await talk.getByRole("button", { name: "Animations" }).click();
+  const prompts = page.getByTestId("animations");
+  await expectToFit(page, "the card of a villager with the animations open");
+  await expect(prompts).toHaveScreenshot("animations.png", { ...KIT_LAYOUT, ...DRAWN });
+  const seen = await watchFromTent(page, '[data-covers="villager porter"]');
+  const now = async () => (await seen()).at(-1) ?? Number.NaN;
+  await expect.poll(now).toBeGreaterThan(0);
+  const before = await now();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await prompts.getByRole("button", { name: "Knock on a keg" }).click();
+  await expect(prompts.getByRole("status")).toHaveText("They do it now.");
+  // Spoken to, they would stay where they are but for that.
+  await expect.poll(async () => Math.abs((await now()) - before), WALKED).toBeGreaterThan(WENT_OFF);
+  await expect(porter).toBeInViewport({ ...WHOLE, ...WALKED });
+});
+
 test.describe("on the computer that serves the game", () => {
   test.use(OWN_COMPUTER);
 
@@ -289,31 +316,6 @@ test.describe("on the computer that serves the game", () => {
     await expect(fighter).toBeInViewport({ ...WHOLE, ...WALKED });
     const back = (await seen()).slice(framesBefore);
     expect(Math.max(...back.map((away, index) => away - (back[index - 1] ?? inBed)))).toBeLessThan((before - inBed) * A_STEP);
-  });
-
-  test("a villager goes and does at a click on their card what else they do in the camp, and the player goes along", async ({ page }) => {
-    await nobodyWalksOff(page);
-    await openCamp(page);
-    const porter = villager(page, "porter");
-    const tools = await expectOverLayout(page.locator("body"));
-    await porter.click();
-    const talk = page.locator("[data-villager-card='porter']");
-    await expect(talk).toBeVisible();
-    expect(await expectOverLayout(page.locator("body")), "and what the porter can be asked for").toBe(tools + 1);
-    await talk.getByRole("button", { name: "Animations" }).click();
-    const prompts = page.getByTestId("animations");
-    await expectToFit(page, "the card of a villager with the animations open");
-    await expect(prompts).toHaveScreenshot("animations.png", { ...KIT_LAYOUT, ...DRAWN });
-    const seen = await watchFromTent(page, '[data-covers="villager porter"]');
-    const now = async () => (await seen()).at(-1) ?? Number.NaN;
-    await expect.poll(now).toBeGreaterThan(0);
-    const before = await now();
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await prompts.getByRole("button", { name: "Knock on a keg" }).click();
-    await expect(prompts.getByRole("status")).toHaveText("They do it now.");
-    // Spoken to, they would stay where they are but for that.
-    await expect.poll(async () => Math.abs((await now()) - before), WALKED).toBeGreaterThan(WENT_OFF);
-    await expect(porter).toBeInViewport({ ...WHOLE, ...WALKED });
   });
 
   test("a fighter given death by hand is buried in the cemetery, where the grave opens their card, and rises from it once brought back", async ({ page }) => {

@@ -73,7 +73,7 @@ The enemies in sight have portraits too, at the top right (Michal, 27 December 2
 
 What one of them has, their weapons above all, is a click away: a button under the portraits, or a right click on one, lays the camp's own card of that fighter over the board (Michal, 27 December 2026; what it tells first is in `docs/design/camps.md`). It holds what they fight with here, what the camp's buildings add too. The battle goes on beside it, and it follows whoever is picked or clicked. The campaign makes the card, so `/trial`, which has no campaign, offers none.
 
-Whoever makes the game may end a battle as they like (Michal, 25 December 2026), to see what comes after without fighting for it: a wrench beside the band picks who wins, and for each fighter whether they stand, which injury they fall to or that the dice tell. The battle waits meanwhile, and it can be ended before any fight too. Everything after is what a battle that came out so would bring; the report only names the injuries that are settled, and the rules roll the rest.
+An admin may end a battle as they like (Michal, 25 December 2026), to see what comes after without fighting for it: a wrench beside the band picks who wins, and for each fighter whether they stand, which injury they fall to or that the dice tell. The battle waits meanwhile, and it can be ended before any fight too. Everything after is what a battle that came out so would bring; the report only names the injuries that are settled, and the rules roll the rest.
 
 The camera is moved as in the camp, with the same buttons (`camps.md`, "The player looks about freely"), but turns all the way round, as nothing on a battlefield has a bare back. Only the left button gives orders, so none is given by a press meant to turn the view.
 
@@ -160,7 +160,7 @@ What a falling fighter holds leaves their hands on the way down and comes to res
 He wanted statistics of all that happens, and to rewind a battle, so a battle is told in events as the campaign is (`strategic-layer.md`, section 5), by the same chronicle: whatever changes the battle is an event that holds what came of every roll, and the events alone, played again from the start, make the same battle.
 
 - **Going back** is offered to before each of the player's turns and to before the battle began, by the hourglass the camp has, and to the last turn once the battle is over, so a lost one or a retreat can be taken back. The dice go back too: the same moves meet the same luck, other moves other luck. The blood on the ground is wiped away.
-- **On the computer that serves the game only**, as in the camp: to players it would be a way to undo every bad roll. Claude's call, open to Michal.
+- **For admins only**, as in the camp: to players it would be a way to undo every bad roll. Claude's call, open to Michal.
 - **What was gone back from doesn't count.** A finished battle hands its events, as it went in the end, to the campaign with its report. A battle left halfway is not kept.
 - Moves of the fighters on the screen, sounds and effects are not in the events: they follow from them.
 

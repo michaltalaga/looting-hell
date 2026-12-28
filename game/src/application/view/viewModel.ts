@@ -210,6 +210,8 @@ export interface CampScreenModel {
   readonly toMissions: ActionModel;
   /** The way to the map of hell; null where the theme has none. */
   readonly toMap: ActionModel | null;
+  /** Whether villagers can be told on their cards what to do next, for whoever wants to see it. */
+  readonly promptsVillagers: boolean;
 }
 
 /** The board of missions, read in the camp: every mission on offer, and the way back. */

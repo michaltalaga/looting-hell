@@ -30,6 +30,7 @@ function game({ store = new MemoryCampaignStore(), timed = true }: { readonly st
     clock: { now: () => NOW },
     ...(timed ? { timer: { take: () => MINUTE } } : {}),
     boardBattles: () => playedOutBattles({ theme: LOOTING_HELL, random }),
+    isAdmin: true,
     steps: [],
   });
   opened.start();
