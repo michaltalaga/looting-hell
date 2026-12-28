@@ -44,6 +44,22 @@ test("the editor leads to the balance page, which plays campaigns by the game's 
   await expect(page.getByRole("spinbutton", { name: "Brute, to hire" })).not.toHaveValue("300");
 });
 
+test("a computer with many threads loads what plays the campaigns once, not once for each", async ({ page }) => {
+  // With 31 threads that each loaded the game's 800 files, the browser gave up.
+  await page.addInitScript(() => Object.defineProperty(navigator, "hardwareConcurrency", { get: () => 32 }));
+  await page.goto(FEW);
+  const threads: string[] = [];
+  const asked: string[] = [];
+  page.on("worker", (worker) => threads.push(worker.url()));
+  page.context().on("request", (request) => {
+    if (request.url().startsWith("http")) asked.push(request.url());
+  });
+  await page.getByRole("button", { name: "Play campaigns" }).click();
+  await expect(status(page)).toHaveText("2 campaigns of 2 missions each", PLAYED);
+  expect(threads).toHaveLength(31);
+  expect(asked).toHaveLength(1);
+});
+
 test("campaigns under way can be stopped, and another warband played", async ({ page }) => {
   await page.goto("/balance.html");
   await page.getByRole("button", { name: "Play campaigns" }).click();

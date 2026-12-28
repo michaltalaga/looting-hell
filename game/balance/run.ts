@@ -2,20 +2,16 @@
 // Usage: npm run balance -- --help
 
 import { spawn } from "node:child_process";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { build } from "vite";
+import { oneFile } from "../tools/oneFile/oneFile.ts";
 
-const game = join(import.meta.dirname, "..");
-const outDir = join(game, "node_modules", ".balance");
+const folder = join(import.meta.dirname, "..", "node_modules", ".balance");
+const file = join(folder, "program.js");
 
-await build({
-  root: game,
-  configFile: false,
-  logLevel: "error",
-  publicDir: false,
-  build: { ssr: join(import.meta.dirname, "program.ts"), outDir, emptyOutDir: true, minify: false },
-});
-const program = spawn(process.execPath, [join(outDir, "program.js"), ...process.argv.slice(2)], { stdio: "inherit" });
+await mkdir(folder, { recursive: true });
+await writeFile(file, await oneFile(join(import.meta.dirname, "program.ts"), "node"));
+const program = spawn(process.execPath, [file, ...process.argv.slice(2)], { stdio: "inherit" });
 program.on("exit", (code) => {
   process.exitCode = code ?? 1;
 });
