@@ -32,6 +32,8 @@
         // The simulator of the economy runs only by hand.
         "game/balance/*",
         "game/infra/*",
+        // The Worker's settings as `npm start` takes them.
+        "game/cloudflare.config.ts",
         "game/playwright.config.ts",
         "game/vitest.config.ts",
         "game/.husky/*",
