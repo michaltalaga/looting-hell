@@ -35,8 +35,8 @@ const DRAWN_WITH_BABYLON = /^presentation\/(.+\/)?babylon\//;
 const BABYLON_PACKAGES = /^@babylonjs\//;
 /** What draws on a page, behind interfaces that know of none: the one place where a page is known, beside the engine that draws on a canvas of it. */
 const DRAWN_ON_A_PAGE = /^presentation\/dom\//;
-/** What only a browser has. */
-const OF_A_BROWSER = /\b(HTML\w*Element|SVG\w*Element|Audio(Context|Node|Param|Buffer)|document\.\w|window\.\w|[nN]avigator|(local|session)Storage|requestAnimationFrame)/;
+/** What only a browser has: its window and not a house's, which has none of this. */
+const OF_A_BROWSER = /\b(HTML\w*Element|SVG\w*Element|Audio(Context|Node|Param|Buffer)|document\.\w|window\.(add|remove|dispatch|inner|outer|scroll|screen|visual|match|get|set|clear|open|close|location|history|document|performance|device)|[nN]avigator|(local|session)Storage|requestAnimationFrame)/;
 /** Entry points wire real objects together, so they may import anything. */
 const ENTRY_POINTS = ["page.ts", "siteFiles.ts", "main.ts", "title.ts", "games.ts", "tacticsOverlay.ts", "trial.ts", "localEditing.ts"];
 
