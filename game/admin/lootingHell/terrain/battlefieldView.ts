@@ -4,6 +4,7 @@ import { BattleViewport } from "../../../src/presentation/battle/battleViewport.
 import type { EngineFactory } from "../../../src/presentation/battle/babylon/battleStage.ts";
 import type { BoardLook } from "../../../src/presentation/battle/boardLook.ts";
 import type { GridStage } from "../../../src/presentation/battle/boardStage.ts";
+import { setTip } from "../../../src/presentation/dom/tooltip/tip.ts";
 import { button, h } from "../../editor/view/dom.ts";
 
 /** How the camera is moved, as in the battle itself. */
@@ -37,10 +38,10 @@ export class BattlefieldView {
   constructor(host: HTMLElement, makeEngine: EngineFactory, look: BoardLook, turns: BattlefieldTurns, { sizes, versions }: BattlefieldSwitches) {
     this.look = look;
     this.viewport = new BattleViewport(makeEngine, look.stage);
-    this.viewport.canvas.title = CONTROLS;
+    setTip(this.viewport.canvas, CONTROLS);
     this.back = button("‹", () => turns.back(), { className: "small", attrs: { "aria-label": "Previous battlefield" } });
     const next = button("Next battlefield ›", () => turns.next(), { className: "small primary" });
-    this.hexes = button("Blocked hexes", () => this.showHexes(!this.hexesShown), { className: "small", attrs: { "aria-pressed": "false", title: "Shows where fighters can walk and where they can't" } });
+    this.hexes = button("Blocked hexes", () => this.showHexes(!this.hexesShown), { className: "small", attrs: { "aria-pressed": "false" }, tip: "Shows where fighters can walk and where they can't" });
     this.element = h("div", { className: "stage battlefield", attrs: { "data-state": "loading" } }, this.viewport.canvas, h("div", { className: "version-bar" }, h("div", { className: "version-switch battlefield-sizes", attrs: { role: "group", "aria-label": "Size" } }, sizes), versions), h("div", { className: "stage-bar" }, this.back, this.name, next, this.hexes, this.status));
     host.append(this.element);
     this.viewport.run((seconds) => this.frame(seconds));

@@ -31,7 +31,7 @@ export function battleTags(battle: TacticalBattle, storeys: StoreysInView): Batt
       const aim = aimAt(fighter);
       const arrow = arrowTo(fighter.at, storeys);
       if (!isMeant(fighter)) return [...arrow, fighter.name];
-      return [...arrow, `${fighter.name} `, woundMeter(fighter.woundsLeft, fighter.wounds), ...(aim ? [el("span", { className: "tag-odds", attrs: { "data-testid": "hit-chance", title: oddsTitle(aim) } }, oddsLabel(aim))] : [])];
+      return [...arrow, `${fighter.name} `, woundMeter(fighter.woundsLeft, fighter.wounds), ...(aim ? [el("span", { className: "tag-odds", attrs: { "data-testid": "hit-chance" }, tip: oddsInWords(aim) }, oddsLabel(aim))] : [])];
     },
     active: ({ id, sideId }) => (battle.active.has(id) ? sideLight(battle.sideIndex(sideId)) : null),
   };
@@ -61,7 +61,7 @@ function oddsLabel(aim: Aim | undefined): string {
 }
 
 /** The strike on offer in full, for a pointer resting on the tag. */
-function oddsTitle(aim: Aim): string {
+function oddsInWords(aim: Aim): string {
   const { odds, heardFrom } = aim;
   return `${odds.weapon.name}: ${odds.attacks} attacks, each hits ${oddsLabel(aim)}, ${odds.damage} wounds a hit, ${odds.criticalDamage} a critical, heard ${heardFrom} away`;
 }

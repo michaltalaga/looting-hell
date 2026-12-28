@@ -29,19 +29,20 @@ export function lineUpCard(setting: CampSetting, fighter: LinedUp, press: () => 
   );
 }
 
-/** What a card is made with: its classes and attributes, and what a click on it does. */
+/** What a card is made with: its classes and attributes, what it says to whoever points at it, and what a click on it does. */
 interface CardOptions {
   readonly className: string;
   readonly attrs: Readonly<Record<string, string>>;
+  readonly tip?: string;
   readonly onClick: () => void;
 }
 
 /** Somebody head to toe, to be clicked, with their name underneath and then whatever else is told of them. */
-export function picturedCard({ look, pictures }: CampSetting, person: Pictured, { className, attrs, onClick }: CardOptions, ...told: readonly Child[]): HTMLButtonElement {
+export function picturedCard({ look, pictures }: CampSetting, person: Pictured, { attrs, ...options }: CardOptions, ...told: readonly Child[]): HTMLButtonElement {
   const { figure, recovering } = person;
   return el(
     "button",
-    { className, attrs: { type: "button", ...attrs }, onClick },
+    { ...options, attrs: { type: "button", ...attrs } },
     pictureSlot("line-up-figure", (room) => pictures.fighter(look, person, recovering, room), () => figureSvg(figure, STAND_IN_HEIGHT)),
     el("span", { className: "line-up-name heading" }, figure.name),
     ...told,

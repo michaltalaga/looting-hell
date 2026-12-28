@@ -2,6 +2,7 @@ import type { TacticalIntent } from "../../../application/battle/tactics/tactica
 import type { TacticalAction, TacticalFighterCard } from "../../../application/battle/tactics/tacticalModel";
 import type { BattleFighterId } from "../../../domain/battle/battleState";
 import { actionButton, el } from "../../dom/elements";
+import { setTip } from "../../dom/tooltip/tip";
 import { woundMeter } from "../battleViewport";
 import type { FighterDetails } from "./fighterDetails";
 import "./fighterPortraits.css";
@@ -132,7 +133,7 @@ export class FighterPortraits {
     element.className = `tactics-chip standing-${card.standing}${card.chosen ? " chosen" : ""}`;
     if (this.of === "band") element.setAttribute("aria-pressed", String(card.chosen));
     element.setAttribute("aria-disabled", String(this.of === "band" && card.intent === null));
-    element.title = card.weapons.length > 0 ? `${card.kind}: ${card.weapons.join(", ")}` : card.kind;
+    setTip(element, card.weapons.length > 0 ? `${card.kind}: ${card.weapons.join(", ")}` : card.kind);
     element.replaceChildren(
       element.firstChild as Node,
       el("span", { className: "chip-name unseen" }, card.name),

@@ -12,7 +12,7 @@ Dragging the mouse selects no words or pictures and picks none up, as it would o
 
 Every screen fits a laptop's window (checked down to 1366 by 633) without scrolling; only a really long list may scroll (Michal, 2026-12-24). A low window makes pictures smaller first, then the gaps, never hides what a player decides by. A new screen joins `tests/e2e/fits.spec.ts`.
 
-An amount of gold is shown as its icon and the number, never with the word "gold" (Michal, 2026-12-26). Texts go on saying "200 gold" (`money`), for screen readers and tooltips, and `withGold` (`presentation/dom/goldText.ts`) draws them; buttons and badges do so by themselves.
+An amount of gold is shown as its icon and the number, never with the word "gold" (Michal, 2026-12-26). Texts go on saying "200 gold" (`money`), for screen readers and hover texts, and `withGold` (`presentation/dom/goldText.ts`) draws them; buttons and badges do so by themselves.
 
 A fighter's, a weapon's or a building's number stands beside its sign, never beside the word (Michal, 2026-12-28), which shows to whoever points at it: `statRow` and `levelPips` (`presentation/dom/`) draw them, from the signs in the warband's UI kit. `docs/design/ui-kits.md`, "Signs". A card of several parts is made of scraps nailed to a board (`scrap` within `on-board`), which are pixel art by themselves where the game is.
 
@@ -24,6 +24,8 @@ Fonts: every word of the game is in one of two (Michal, 2026-12-26), by what it 
 Only `presentation/dom/fonts/fonts.css` names a font; a style asks for a variable or inherits, and a new font is Michal's to pick. A picture holds no words, as they would be in a font of its own: words are real text laid over it, as on the parchments over a battle. Only the game's logo on the title screens is drawn. A sign the fonts lack (an arrow, a star, a tick) is drawn as a shape. `gameFonts.test.ts` checks the styles, and `expectOwnFonts` (`tests/e2e/ownFonts.ts`) what a browser really drew: `expectToFit` calls it, and a screen that isn't checked there calls it itself. The editor, the account page and the privacy page aren't the game and have plain fonts.
 
 The mouse has the game's own cursor (Michal, 2026-12-27): a style asks for `var(--cursor, default)`, `var(--cursor-lit, pointer)` over what a click does something to, or `var(--cursor-hand, pointer)` over a thing of the game's world that one lays hands on (loot, a door), never for one of the system's, and every page of the game calls `composeCursor`. `gameCursors.test.ts` checks this; `docs/design/ui-kits.md`, "The mouse cursor".
+
+What shows when the mouse rests on something is the game's own sheet, never the browser's (Michal, 2026-12-28), so nothing has a `title`: give an element its words with `tip` (`el`) or `setTip` (`presentation/dom/tooltip/`), and the page's one `Tooltip` shows them. A button that can't be pressed says why the same way. `noBrowserTooltips.test.ts` and `expectToFit` check it. `docs/design/ui-kits.md`, "Hover texts".
 
 A button's colour says what a click does (Michal, 2026-12-26): yellow leads on, blue makes or mends, red destroys, dark is back, cancel and the rest. So every button is made by `button(meaning, …)` or `actionButton` (`presentation/dom/`), never styled on its own, and a screen has one yellow one. `docs/design/ui-kits.md`, "Buttons".
 

@@ -7,6 +7,7 @@ import { boardEngine } from "../src/presentation/battle/babylon/boardEngine.ts";
 import { webglStudioCanvas } from "../src/presentation/battle/babylon/studioCanvas.ts";
 import { startingChoice } from "../src/application/options/choiceOption.ts";
 import { isAutomated } from "../src/presentation/automatedBrowser.ts";
+import { Tooltip } from "../src/presentation/dom/tooltip/tooltip.ts";
 import { tellGame } from "../src/presentation/editorFrame/editorNews.ts";
 import { EffectRegistry } from "../src/rules/effects/effectRegistry.ts";
 import { STANDARD_EFFECT_HANDLERS } from "../src/rules/effects/handlers.ts";
@@ -27,6 +28,7 @@ import { HttpJobs, POLL_MS } from "./editor/infrastructure/httpJobs.ts";
 import { HttpMadeFiles } from "./editor/infrastructure/httpMadeFiles.ts";
 import { HttpSourceFiles } from "./editor/infrastructure/httpSourceFiles.ts";
 import { EditorApp, placeFromHash } from "./editor/view/editorApp.ts";
+import { editorTips } from "./editor/view/editorTips.ts";
 import { hashPlaces } from "./editor/view/hashPlaces.ts";
 import { Workspace } from "./editor/workspace.ts";
 import { lootingHellContent } from "./lootingHell/content.ts";
@@ -46,6 +48,7 @@ import { messageOf } from "./editor/messageOf.ts";
 /** The editor's composition root: the game's ruleset and checks, its panels, and the content and made files behind the local server. */
 const root = document.getElementById("app");
 if (!root) throw new Error("The page has no #app element");
+new Tooltip(document, editorTips);
 
 const ruleset = standardRuleset();
 const http = (url: string, init?: RequestInit) => fetch(url, init);

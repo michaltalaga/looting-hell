@@ -120,7 +120,7 @@ describe("the stage on the page", () => {
     await opened().show([{ model: "/figure.glb", label: "Hag" }], FULL);
     q<HTMLButtonElement>(".stage-reset").click();
     expect(q(".stage").getAttribute("data-state")).toBe("shown");
-    expect(q<HTMLCanvasElement>("canvas").title).not.toBe("");
+    expect(q<HTMLCanvasElement>("canvas").dataset["tip"]).toBeTruthy();
   });
 
   it("tells what part of a figure is pointed at and clicked, but not what is dragged over", async () => {
