@@ -18,6 +18,10 @@ export interface ThemeSkin {
   readonly improvementNoun: string;
   readonly currencyName: string;
   readonly phaseNames: Readonly<Record<"camp" | "board" | "map", string>>;
+  /** What the way out of the camp is called that leads to the map. */
+  readonly gateName: string;
+  /** What is said where the player's games would be, before there is one. */
+  readonly noGames: string;
   /** What is said where the missions would be, when there are none for the band. */
   readonly noMissions: string;
   readonly musterHeading: string;

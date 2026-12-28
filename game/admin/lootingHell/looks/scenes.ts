@@ -1,7 +1,6 @@
-import { TRIAL_FIGURES } from "../../../src/composition/trialFigures.ts";
+import { TRIAL_FIGURES, WHOLE_FIGURES } from "../../../src/composition/trialFigures.ts";
 import { grimScenery } from "../../../src/presentation/battle/grimScenery.ts";
 import { injured } from "../../../src/presentation/battle/injuredFigure.ts";
-import { trialFiguresFor3D, trialFiguresForPixels } from "../../../src/presentation/battle/trialFigure.ts";
 import type { TrialFigures } from "../../../src/presentation/battle/trialFigure.ts";
 import { LOOT_MODELS } from "../../../src/themes/lootingHell/camp.ts";
 import { asArray, idOf, isJsonObject, objectAt, textOf } from "../../editor/json.ts";
@@ -45,7 +44,7 @@ const forScale = (view: PanelView): JsonObject | undefined => figuresNow(view).f
 /** A figure as its choices stand now: dressed from the wardrobe, or the creature it is. */
 function figureNow(view: PanelView, figure: JsonObject): Figure {
   const { id, whole } = bodyOf(figure);
-  const creature = whole ? trialFiguresFor3D(id) : null;
+  const creature = whole ? WHOLE_FIGURES.smooth(id) : null;
   if (creature) return { ...figureInGame(creature), part: BODY_PART };
   return dressedFigure(figure, (collection, own) => view.madeFileUrl(collection, own), partFits(view.content()), partHandlings(view.content()));
 }
@@ -102,7 +101,7 @@ export const modelScene: Describe = (record, view) => {
 
 /** A creature, in the model the game draws in ordinary 3D and the one it draws in pixel art, where that is another. */
 function creatureScene(id: string): Scene {
-  const [smooth, pixel] = [trialFiguresFor3D(id), trialFiguresForPixels(id)];
+  const [smooth, pixel] = [WHOLE_FIGURES.smooth(id), WHOLE_FIGURES.pixel(id)];
   if (!smooth) return nothing("The game has no figure of it.");
   return { figures: [figureInGame(smooth)], ...(pixel && pixel.body !== smooth.body ? { alsoAs: { pixel: () => ({ figures: [figureInGame(pixel)], notes: [] }) } } : {}), notes: [] };
 }

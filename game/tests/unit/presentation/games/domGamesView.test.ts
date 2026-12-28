@@ -14,6 +14,7 @@ const SAVED_AT = Date.UTC(2026, 11, 16, 12);
 const listOf = (confirming: boolean, guestNote: string | null = null, band = BAND): GamesViewModel => ({
   screen: {
     kind: "list",
+    noGames: "No games yet.",
     guestNote,
     games: [
       { gameId: "g1", warbandTypeId: "mob", warbandName: "Mad Meg's mob", band, fundsLabel: "340 gold", timeLabel: "After 4 battles", savedAt: SAVED_AT, confirmingDelete: confirming },

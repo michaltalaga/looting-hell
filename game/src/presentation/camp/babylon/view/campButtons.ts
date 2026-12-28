@@ -66,14 +66,14 @@ export class CampButtons {
   /** Has a button for all that is in the camp now, and for nothing else. */
   show(model: CampSceneModel, { plan, places }: CampStage, graves: readonly GravePlace[]): void {
     this.model = model;
-    const present = new Set(["missions", ...(model.leadsToHell ? ["hell"] : []), "hire", ...model.buildings.map(({ id }) => `building ${id}`), ...places.map(({ id }) => this.nameOf(id)), ...graves.map(({ id }) => `grave ${id}`)]);
+    const present = new Set(["missions", ...(model.gate ? ["hell"] : []), "hire", ...model.buildings.map(({ id }) => `building ${id}`), ...places.map(({ id }) => this.nameOf(id)), ...graves.map(({ id }) => `grave ${id}`)]);
     this.showBuildings(model.buildings, plan);
     for (const grave of graves) this.showGrave(grave);
     for (const place of places) this.showPerson(place);
     this.showSigns(plan);
     this.showHire(plan);
     this.showBoard(plan);
-    if (model.leadsToHell) this.showGate(plan);
+    if (model.gate) this.showGate(plan, model.gate);
     this.pickables.keepOnly((name) => present.has(name));
   }
 
@@ -179,11 +179,11 @@ export class CampButtons {
     this.overlay.lay(button, at, BOARD.high, BOARD.wide / BOARD.high);
   }
 
-  /** The gate of hell opens the map of what lies behind it. */
-  private showGate(plan: RoadPlan): void {
+  /** The gate opens the map of what lies behind it. */
+  private showGate(plan: RoadPlan, { name, leadsTo }: NonNullable<CampSceneModel["gate"]>): void {
     const at = pointAt(plan.gate, plan.heightAt(plan.gate));
-    const button = this.pickables.put("hell", { target: { kind: "hell" }, className: "camp-plate", label: "The gate of Hell", at, ring: RING.board, attrs: { "data-focus": "hell" } });
-    button.replaceChildren(plate("Into Hell"));
+    const button = this.pickables.put("hell", { target: { kind: "hell" }, className: "camp-plate", label: name, at, ring: RING.board, attrs: { "data-focus": "hell" } });
+    button.replaceChildren(plate(leadsTo));
     this.overlay.lay(button, at.add(new Vector3(0, GATE_PLATE, 0)), 0);
   }
 }

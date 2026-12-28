@@ -1,5 +1,5 @@
+import { WHOLE_FIGURES } from "../../../../src/composition/trialFigures.ts";
 import { WHOLE } from "../../../../src/presentation/battle/dressedFigure.ts";
-import { trialFiguresForPixels } from "../../../../src/presentation/battle/trialFigure.ts";
 import { idOf } from "../../../editor/json.ts";
 import type { JsonObject } from "../../../editor/json.ts";
 import type { Figure } from "../../../stage/figure.ts";
@@ -27,7 +27,7 @@ export const SCULPTED_MODELS: OtherModels = {
 /** The same as the game's pixel looks draw it: the creature it is, or the model sculpted for them of what it has on. One that never had a model stands in for it as it is in full quality. */
 export function figureInPixels(record: JsonObject, shown: Figure, pixels: PixelFigures): OtherScene {
   const { id, whole } = bodyOf(record);
-  const creature = whole ? trialFiguresForPixels(id) : null;
+  const creature = whole ? WHOLE_FIGURES.pixel(id) : null;
   if (creature) return { figures: [{ ...figureInGame(creature), part: BODY_PART, label: shown.label }], notes: [] };
   const { model, making, failed } = pixels.modelOf(idOf(record), outfitOf(record, shown));
   return {

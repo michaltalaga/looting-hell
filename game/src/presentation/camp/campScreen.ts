@@ -289,7 +289,7 @@ function sceneModelOf(model: CampScreenModel, selected: CampTarget | null): Camp
     dead: model.dead.map(sceneFighterOf),
     lastBattle: model.lastBattle,
     missions: model.missions,
-    leadsToHell: model.toMap !== null,
+    gate: model.toMap && { name: model.gateName, leadsTo: model.toMap.label },
     selected,
   };
 }

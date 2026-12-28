@@ -4,7 +4,7 @@ hold in their hands.
 Usage: python make.py [--to <folder>] [id ...]
 
 With no ids, every creature is made again. A creature is a stance (`stances.py`) and a module of its name in `smooth/` and
-in `pixel/` that says its shapes; a new one is a line in each and a figure of the trial battle (`trialFigure.ts`).
+in `pixel/` that says its shapes; a new one is a line in each and in the game's list of whole models (`themes/trialBattle/wholeModels.ts`).
 """
 import argparse
 import importlib

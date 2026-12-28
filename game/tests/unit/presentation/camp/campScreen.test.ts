@@ -587,11 +587,11 @@ describe("the camp screen", () => {
     it("leaves for it when the gate of Hell is picked, where there is a hell to go to", async () => {
       open();
       await settle();
-      expect(sceneNow().shown.at(-1)?.leadsToHell).toBe(true);
+      expect(sceneNow().shown.at(-1)?.gate).toEqual({ name: model.gateName, leadsTo: model.toMap?.label });
       sceneNow().pick({ kind: "hell" });
       expect(intents).toEqual([{ type: "goTo", phase: "map" }]);
       screen.render({ ...model, toMap: null }, emit);
-      expect(sceneNow().shown.at(-1)?.leadsToHell).toBe(false);
+      expect(sceneNow().shown.at(-1)?.gate).toBeNull();
       sceneNow().pick({ kind: "hell" });
       expect(intents).toHaveLength(1);
     });

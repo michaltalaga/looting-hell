@@ -51,7 +51,7 @@ function screenModel(state: GamesState, context: CampaignContext, starts: readon
       return { kind: "choose", warbands: context.theme.warbandTypes.map((type) => warbandChoice(type, start, context)), starts: startsModel(start, starts) };
     }
     case "list":
-      return { kind: "list", games: state.games.map((game) => savedGameCard(game, state, context)), guestNote: state.signedIn === false ? GUEST_NOTE : null };
+      return { kind: "list", games: state.games.map((game) => savedGameCard(game, state, context)), noGames: context.theme.skin.noGames, guestNote: state.signedIn === false ? GUEST_NOTE : null };
   }
 }
 
