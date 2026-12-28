@@ -31,11 +31,13 @@ interface Given {
   readonly finds?: readonly Find[];
   readonly on?: typeof board;
   readonly wounds?: Readonly<Record<string, number>>;
+  /** Where somebody is on their way to. */
+  readonly ways?: Readonly<Record<string, Point>>;
 }
 
 /** What the commander of the south orders with these about, all with swords unless told otherwise: whoever is named with an `x` is the enemy's. */
-function orderOf(places: Readonly<Record<string, Point>>, arms: Readonly<Record<string, readonly Weapon[]>> = {}, { more = {}, prize, finds = [], on = board, wounds = {} }: Given = {}): TacticalCommand | null {
-  const fighters = Object.entries(places).map(([id, at]) => fighterOf(id, id.startsWith("x") ? "north" : "south", { at, stats: HARDY, wounds: 10, woundsLeft: wounds[id] ?? 10, activity: wounds[id] === 0 ? "down" : "idle" }));
+function orderOf(places: Readonly<Record<string, Point>>, arms: Readonly<Record<string, readonly Weapon[]>> = {}, { more = {}, prize, finds = [], on = board, wounds = {}, ways = {} }: Given = {}): TacticalCommand | null {
+  const fighters = Object.entries(places).map(([id, at]) => fighterOf(id, id.startsWith("x") ? "north" : "south", { at, stats: HARDY, wounds: 10, woundsLeft: wounds[id] ?? 10, activity: wounds[id] === 0 ? "down" : "idle", route: ways[id] ? [ways[id]] : [] }));
   const armed = Object.fromEntries(fighters.map(({ id }) => [id, arms[id] ?? [SWORD]]));
   const state = tacticalOf(fighters, { battle: battleOf(fighters, { board: on, ...(prize ? { prize: { ...PRIZE, ...prize } } : {}), plunder: { sideId: "south", wayOut: [OUT], finds } }), arms: armed, ...more });
   return new BandCommander().decide(state, "south", tacticalContext(new SeededRandom(1), on));
@@ -72,6 +74,14 @@ describe("the band's commander, with things about worth taking", () => {
   it("sends for what they have seen that goes in a pocket while there is an enemy about, the dearest first", () => {
     const finds = [cup("cheap", cell(4, 6), { worth: 20 }), cup("dear", cell(16, 6)), cup("unseen", cell(5, 5), { worth: 500, isKnown: false }), cup("large", cell(5, 4), { worth: 300, bulk: "hands" })];
     expect(orderOf(places, {}, { more: walking, on: walled, finds })).toEqual(takes("dear", "a", "b"));
+  });
+
+  it("leaves whoever is after an enemy to it, also while that one is out of sight", () => {
+    const finds = [cup("cup", cell(4, 6))];
+    const after = { ...walking, hunts: { a: "x" } };
+    expect(orderOf(places, {}, { more: after, on: walled, finds, ways: { a: cell(9, 9) } })).toBeNull();
+    // Once they have come to where they last saw them, they look for things again.
+    expect(orderOf(places, {}, { more: after, on: walled, finds })).toEqual(takes("cup", "a", "b"));
   });
 
   it("has nobody go about, or fight, with both hands full as long as there is an enemy", () => {

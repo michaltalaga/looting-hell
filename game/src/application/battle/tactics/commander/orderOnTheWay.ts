@@ -13,7 +13,8 @@ import { orderForLoot } from "./orderForLoot";
 
 /**
  * What the band does next while it walks about freely: all together attack whoever is in sight, or else some of them take up what lies
- * about, or all go where the first sign over the board says; nothing while they are on their way there. As long as there is an enemy
+ * about, or all go where the first sign over the board says; nothing while they are on their way there, nor while they are after an enemy,
+ * even one out of sight for a moment: told otherwise then, they turned back and forth on a stair for good. As long as there is an enemy
  * nobody goes about with both hands full. Once their job is done and they have all they can carry, they are done.
  */
 export function orderOnTheWay(state: TacticalState, sideId: SideId, { space, tactics }: TacticalKnowledge): TacticalCommand | null {
@@ -25,9 +26,10 @@ export function orderOnTheWay(state: TacticalState, sideId: SideId, { space, tac
   const [goal] = goalSigns(state, sideId, seen);
   const laden = enemies.length > 0 ? own.find((fighter) => inBothHands(state.battle, fighter)) : undefined;
   if (laden) return { type: "putDown", sideId, fighterId: laden.id };
+  if (isUnderWay && Object.keys(state.hunts).length > 0) return null;
   const [target] = nearestFirst(enemies.filter(({ id }) => seen.has(id)), own, space);
-  if (target && !(isUnderWay && Object.keys(state.hunts).length > 0)) return { type: "attack", sideId, fighterIds, targetId: target.id };
-  const loot = target ? null : orderForLoot(state, sideId, tactics);
+  if (target) return { type: "attack", sideId, fighterIds, targetId: target.id };
+  const loot = orderForLoot(state, sideId, tactics);
   if (loot) return loot;
   if (!goal && !isUnderWay && hasDoneItsJob(state.battle, sideId)) return { type: "finish", sideId };
   const to = goal?.at ?? nearestFirst(enemies, own, space)[0]?.at;
