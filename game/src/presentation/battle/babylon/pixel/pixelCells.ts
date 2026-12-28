@@ -5,18 +5,19 @@ import type { WatchedGround } from "../../../../domain/battle/noticing";
 import type { Footprint } from "../../../../domain/battle/footprint";
 import { seenFrom } from "../../../../domain/battle/footprint";
 import type { Point } from "../../../../domain/battle/point";
+import { LIT_CELLS } from "../../marks/litCells";
 import type { LatticeCell, PatchCell } from "../cellLattice";
 import { keyOf, patchOf } from "../cellLattice";
 import { lyingOn } from "../leaning";
 
-/** How a cell is lit: not at all, where to walk, whom to strike, who acts, looking the ground over, what is free to walk on and what is closed, where to carry out what they came for, and last what the player points at, to go there or to strike. */
-export const LIT = { none: 0, walk: 1, target: 2, acting: 3, open: 4, closed: 5, wayOut: 6, pointedWalk: 7, pointedStrike: 8 } as const;
+/** The number that says how a cell is lit has the place of its light among `LIT_CELLS` in its lowest bits, counted from 1: none is 0. */
+const NOT_LIT = 0;
 
 /** How guards watch a cell: they would hear somebody there, or see them. */
 export const WATCHED = { heard: 1, seen: 2 } as const;
-/** The number that says how a cell is lit has that in its lowest bits; from these on, whether it is watched, and a bit for each of its sides that the watched ground ends at. */
-export const WATCHED_FROM = 4;
-export const RIM_FROM = 6;
+/** From these bits on it says whether the cell is watched, and has a bit for each of its sides that the watched ground ends at. */
+export const WATCHED_FROM = Math.ceil(Math.log2(LIT_CELLS.length + 1));
+export const RIM_FROM = WATCHED_FROM + 2;
 const LIT_BITS = (1 << WATCHED_FROM) - 1;
 
 /** Where a cell's own numbers say how it is lit, and how many numbers it has. */
@@ -64,7 +65,7 @@ export class PixelCells {
     this.places = new Map(cells.map((cell, place) => [keyOf(cell.at), place]));
     cells.forEach((cell, place) => {
       matrices.set(lyingOn(cell.at, riseAt(cell.at), lift).asArray(), place * 16);
-      this.data.set([coverAt(cell), LIT.none, cell.past, cell.open], place * NUMBERS);
+      this.data.set([coverAt(cell), NOT_LIT, cell.past, cell.open], place * NUMBERS);
     });
     this.mesh.thinInstanceSetBuffer("matrix", matrices, 16, true);
     this.mesh.thinInstanceSetBuffer("cell", this.data, NUMBERS, false);
@@ -76,7 +77,7 @@ export class PixelCells {
   light(highlights: TacticalHighlights): void {
     const before = this.lit;
     this.lit = [];
-    for (const place of before) this.data[place * NUMBERS + STATE] = LIT.none;
+    for (const place of before) this.data[place * NUMBERS + STATE] = NOT_LIT;
     const show = (cell: Point, showing: (before: number) => number) => {
       const place = this.places.get(keyOf(cell));
       if (place === undefined) return;
@@ -84,19 +85,11 @@ export class PixelCells {
       this.data[number] = showing(this.data[number] as number);
       this.lit.push(place);
     };
-    const light = (cells: readonly Point[], state: number) => {
-      for (const cell of cells) show(cell, (so) => (so & ~LIT_BITS) | state);
-    };
     const { seen } = highlights.watched;
     this.patchOver(highlights.watched).forEach(({ at, rim }, index) => show(at, () => ((index < seen.length ? WATCHED.seen : WATCHED.heard) << WATCHED_FROM) | (rim << RIM_FROM)));
-    // The ground first, so everything else shows over it.
-    light(highlights.open, LIT.open);
-    light(highlights.closed, LIT.closed);
-    light(highlights.walks, LIT.walk);
-    light(highlights.wayOut, LIT.wayOut);
-    light(highlights.targets, LIT.target);
-    if (highlights.acting) light([highlights.acting], LIT.acting);
-    if (highlights.pointed) light([highlights.pointed.at], highlights.pointed.does === "walk" ? LIT.pointedWalk : LIT.pointedStrike);
+    LIT_CELLS.forEach(({ of }, index) => {
+      for (const cell of of(highlights)) show(cell, (so) => (so & ~LIT_BITS) | (index + 1));
+    });
     if (before.length > 0 || this.lit.length > 0) this.mesh.thinInstanceBufferUpdated("cell");
   }
 
