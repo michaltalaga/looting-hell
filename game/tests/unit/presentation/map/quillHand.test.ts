@@ -11,8 +11,9 @@ import { bare, finished, HIGH, WIDE } from "./inkedPictures";
 const FRAME = 50;
 /** More frames than any level takes to be drawn. */
 const ENOUGH = 1000;
-const PICTURE: MapPicture = { url: "hell.webp", bareUrl: "bare.webp", rollUrl: "roll.webp", wide: WIDE, high: HIGH * 2, colours: [], levels: {}, districts: {} };
-const PICTURES: Readonly<Record<string, Picture>> = { [PICTURE.url]: finished, [PICTURE.bareUrl]: bare };
+const PICTURE: MapPicture = { rollUrl: "roll.webp", wide: WIDE, high: HIGH * 2, colours: [], levels: {}, districts: {} };
+const CHANGE = { was: "outskirts.webp", is: "dis.webp", from: HIGH, to: HIGH * 2 } as const;
+const PICTURES: Readonly<Record<string, Picture>> = { [CHANGE.is]: finished, [CHANGE.was]: bare };
 
 let now: number;
 let frames: ((now: number) => void)[];
@@ -48,7 +49,7 @@ const tools = (more: Partial<HandTools> = {}): HandTools => ({
   ...more,
 });
 
-const put = (own = tools()) => new QuillHand(own).put({ picture: PICTURE, band: { from: HIGH, to: HIGH * 2 }, drawing: new SmoothSheets(own), screen, sheet, spread: sheet.firstElementChild as HTMLElement, names: [name], strips: [strip] });
+const put = (own = tools()) => new QuillHand(own).put({ picture: PICTURE, change: CHANGE, drawing: new SmoothSheets(own), screen, sheet, spread: sheet.firstElementChild as HTMLElement, names: [name], strips: [strip] });
 /** Until the pictures are there and the pen is ready. */
 const begun = () => vi.waitFor(() => expect(frames).toHaveLength(1));
 /** Goes on by a frame; whether anything is still to come. */
@@ -178,12 +179,12 @@ describe("a quill that draws what is new on the map", () => {
     vi.useFakeTimers();
     const own = tools();
     const hand = new QuillHand(own);
-    hand.prepare(PICTURE, { from: HIGH, to: HIGH * 2 });
+    hand.prepare(PICTURE, CHANGE);
     expect(loaded).toEqual([]);
     vi.runAllTimers();
     vi.useRealTimers();
-    expect(loaded).toEqual([PICTURE.url, PICTURE.bareUrl]);
-    hand.put({ picture: PICTURE, band: { from: HIGH, to: HIGH * 2 }, drawing: new SmoothSheets(own), screen, sheet, spread: sheet.firstElementChild as HTMLElement, names: [name], strips: [strip] });
+    expect(loaded).toEqual([CHANGE.is, CHANGE.was]);
+    hand.put({ picture: PICTURE, change: CHANGE, drawing: new SmoothSheets(own), screen, sheet, spread: sheet.firstElementChild as HTMLElement, names: [name], strips: [strip] });
     await begun();
     expect(loaded).toHaveLength(2);
   });

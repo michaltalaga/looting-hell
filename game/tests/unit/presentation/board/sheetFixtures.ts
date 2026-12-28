@@ -17,12 +17,12 @@ export function parchments(pictures: MissionPictures = new Map(), tools: PaintTo
   return new ParchmentBoard(pictures, () => new SmoothSheets(tools));
 }
 
-/** Where anything is on the map of `waysOn`: all in one spot, whichever level it is. */
-const ONE_PLACE = new Proxy({}, { get: () => ({ outline: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], name: { x: 5, y: 5, wide: 50 }, foot: 20, roll: 8 }) });
+/** Where anything is on the map of `waysOn`: all in one spot, whichever level it is, but each level with a picture of its own. */
+const ONE_PLACE = new Proxy({}, { get: (_, id) => ({ url: `${String(id)}.webp`, begins: 10, outline: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], name: { x: 5, y: 5, wide: 50 }, foot: 20, roll: 8 }) });
 
 /** The ways on from the camp, both drawn as in ordinary 3D: the missions' board, and a map of hell that has a place for whatever it is asked for, drawn on by `hand`. */
 export function waysOn(missions = parchments(), hand: MapHand | null = null): WaysOnViews {
-  return { missions, map: new PaintedMap({ url: "hell.webp", bareUrl: "bare.webp", rollUrl: "roll.webp", wide: 100, high: 50, colours: [], levels: ONE_PLACE, districts: ONE_PLACE }, () => new SmoothSheets(NONE), missions, hand) };
+  return { missions, map: new PaintedMap({ rollUrl: "roll.webp", wide: 100, high: 50, colours: [], levels: ONE_PLACE, districts: ONE_PLACE }, () => new SmoothSheets(NONE), missions, hand) };
 }
 
 /** How wide a letter is on the stand-in canvas, in pixels. */

@@ -43,7 +43,6 @@ describe("a pen on its way", () => {
 
 describe("a picture that isn't finished", () => {
   const unfinished = new Unfinished(finished, bare);
-  const [paper] = [pointOf(bare, LEFT_THING)];
   const lies = (seconds: number, spot: { readonly x: number; readonly y: number }) => pointOf(unfinished.at(seconds), spot);
   /** The first moment at which something holds, looked for from the beginning on. */
   const when = (holds: (seconds: number) => boolean) => {
@@ -52,7 +51,7 @@ describe("a picture that isn't finished", () => {
   };
 
   it("begins as bare parchment over all that is to be drawn", () => {
-    for (const thing of [LEFT_THING, EDGE_OF(LEFT_THING), RIGHT_THING, EDGE_OF(RIGHT_THING)]) expect(lies(-1, thing)).toEqual(paper);
+    for (const thing of [LEFT_THING, EDGE_OF(LEFT_THING), RIGHT_THING, EDGE_OF(RIGHT_THING)]) expect(lies(-1, thing)).toEqual(pointOf(bare, thing));
   });
 
   it("covers nothing where nothing is to be drawn", () => {

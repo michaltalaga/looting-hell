@@ -29,11 +29,8 @@ function made(colourAt: (x: number, y: number) => readonly [number, number, numb
   return { width: WIDE, height: HIGH, pixels };
 }
 
-/** The painted picture, and the same parchment with nothing on it: see-through but where something is painted, and a little round it. */
+/** The painted picture, and the same parchment with nothing on it, as far from the first as two pictures are that were packed apart. */
 export const finished = made((x, y) => [...(isPaint(x, y) ? PAINT : PAPER), 255]);
-export const bare = made((x, y) => {
-  const isNear = [-6, 0, 6].some((down) => [-6, 0, 6].some((across) => isPaint(x + across, y + down)));
-  return [...PAPER, isNear ? 255 : 0];
-});
+export const bare = made((x, y) => [PAPER[0] + ((x + y) % 5), PAPER[1], PAPER[2], 255]);
 
 export const pointOf = ({ width, pixels }: Picture, { x, y }: { readonly x: number; readonly y: number }): readonly number[] => [...pixels.subarray((y * width + x) * 4, (y * width + x) * 4 + 4)];

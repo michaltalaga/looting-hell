@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DistrictPlace, LevelPlace, NamePlace } from "../../../src/presentation/dom/map/mapPicture";
 import { FUNNEL } from "../../../src/themes/lootingHell/hellMap/funnel";
+import { RIMS } from "../../../src/themes/lootingHell/hellMap/rims";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 
 const ids = (things: readonly { readonly id: string }[]) => things.map(({ id }) => id).toSorted();
@@ -20,14 +21,27 @@ describe("the painted map of hell", () => {
     expect(levels.map(({ roll }) => roll !== undefined)).toEqual(HELL.map((_, depth) => depth < HELL.length - 1));
   });
 
-  it("hides no name of a level or its districts under the roll below it, nor shows one of the next", () => {
-    HELL.reduce((above, { id, districts }) => {
-      const { foot, name } = FUNNEL.levels[id as keyof typeof FUNNEL.levels];
+  it("is unrolled well past the front edge of every level, for the quill to draw clear of the roll", () => {
+    expect(Object.keys(RIMS)).toEqual(HELL.slice(0, -1).map(({ id }) => id));
+    for (const [id, rim] of Object.entries(RIMS)) {
+      for (const { x, y } of rim) expect(FUNNEL.levels[id as keyof typeof RIMS].foot - y, `${id} at ${x}`).toBeGreaterThan(80);
+    }
+  });
+
+  it("is drawn on from no lower than any spot of the edge of the level above", () => {
+    for (const [depth, rim] of Object.values(RIMS).entries()) {
+      const below = FUNNEL.levels[HELL[depth + 1]?.id as keyof typeof FUNNEL.levels];
+      expect(below.begins).toBeLessThanOrEqual(Math.min(...rim.map(({ y }) => y)));
+    }
+  });
+
+  it("hides no name of a level or its districts under the roll below it, nor writes one over the levels above", () => {
+    for (const { id, districts } of HELL) {
+      const { begins, foot, name } = FUNNEL.levels[id as keyof typeof FUNNEL.levels];
       for (const { y } of [name, ...districts.map((district) => FUNNEL.districts[district.id as keyof typeof FUNNEL.districts].name)]) {
-        expect(y > above && y < foot, `${id}: ${y} between ${above} and ${foot}`).toBe(true);
+        expect(y > begins && y < foot, `${id}: ${y} between ${begins} and ${foot}`).toBe(true);
       }
-      return foot;
-    }, 0);
+    }
   });
 
   it("has all of them within its picture, their names with room beside them", () => {

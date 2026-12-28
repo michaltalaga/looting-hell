@@ -5,9 +5,9 @@ import type { Emit } from "../elements";
 import { actionButton, el } from "../elements";
 import { ways } from "../ways";
 import type { HellMapView, MapShown, SpreadMap, Spreading } from "./hellMapView";
-import type { MapBand, MapHand, NewOnMap } from "./mapHand";
+import type { MapChange, MapHand, NewOnMap } from "./mapHand";
 import type { MapPicture } from "./mapPicture";
-import { mapSheet, unrolledTo } from "./mapSheet";
+import { mapSheet } from "./mapSheet";
 import type { Sight } from "./mapSights";
 import { belowSight, districtSight, levelSight } from "./mapSights";
 import "./paintedMap.css";
@@ -56,7 +56,8 @@ export class PaintedMap implements HellMapView {
     // As in any dialog, keys are not the camera's of the camp behind it.
     const element = el("div", { className: "hell-map", attrs: { role: "dialog", "data-testid": "map-screen", "aria-label": model.heading, tabindex: "-1" } }, room, foot);
     if (before) this.putOpened(model, before, all, { drawing, screen: element, sheet, spread });
-    if (model.below?.way?.open.enabled) this.hand?.prepare(this.picture, bandBetween(deepest, model.below.levelId, this.picture));
+    const next = model.below?.way?.open.enabled ? changeBetween(deepest, [model.below.levelId], this.picture) : null;
+    if (next) this.hand?.prepare(this.picture, next);
     return { element, shown: () => ({ lookedAt, deepest }) };
   }
 
@@ -64,22 +65,23 @@ export class PaintedMap implements HellMapView {
   private putOpened({ levels }: MapScreenModel, { deepest }: MapShown, sights: readonly Sight[], on: Pick<NewOnMap, "drawing" | "screen" | "sheet" | "spread">): void {
     const known = levels.findIndex(({ levelId }) => levelId === deepest);
     const opened = known < 0 ? [] : levels.slice(known + 1);
-    const last = opened.at(-1);
-    if (!last) return;
+    const change = changeBetween(deepest, opened.map(({ levelId }) => levelId), this.picture);
+    if (!change) return;
     const buttons = (ids: readonly string[]) => sights.flatMap(({ id, button }) => (ids.includes(id) ? [button] : []));
     this.hand?.put({
       ...on,
       picture: this.picture,
-      band: bandBetween(deepest, last.levelId, this.picture),
+      change,
       names: buttons(opened.map(({ levelId }) => levelId)),
       strips: buttons(opened.flatMap(({ districts }) => districts.map(({ districtId }) => districtId))),
     });
   }
 }
 
-/** What is unrolled as a map that showed one level at the most gets to another. */
-function bandBetween(shown: string | null, next: string, picture: MapPicture): MapBand {
-  return { from: unrolledTo(shown, picture).foot, to: unrolledTo(next, picture).foot };
+/** What becomes of a map that showed no deeper level than one as these are opened below that; null where that is nothing. */
+function changeBetween(shown: string | null, opened: readonly string[], { levels }: MapPicture): MapChange | null {
+  const [was, first, last] = [shown, opened[0], opened.at(-1)].map((id) => (id ? levels[id] : null));
+  return was && first && last ? { was: was.url, is: last.url, from: first.begins, to: last.foot } : null;
 }
 
 function mark({ button, covering }: Sight, isLookedAt: boolean): void {

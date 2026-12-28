@@ -13,21 +13,22 @@ export interface DistrictPlace {
 
 /** Where a level is on a map's picture. */
 export interface LevelPlace {
+  /** The map as far as a band knows it that gets no deeper than this: all that it knows is drawn, and under that the parchment is bare. */
+  readonly url: string;
+  /** How far down that picture is the same as the one of the level above, right across it: from there on this level is drawn. */
+  readonly begins: number;
   /** Where the first letter of its name stands. */
   readonly name: NamePlace;
-  /** How far down the picture is unrolled for a band that gets no deeper than this. */
+  /** How far down the picture is unrolled then. */
   readonly foot: number;
   /** How thick a roll the rest of it makes then, in the same points; none for the last level. */
   readonly roll?: number;
 }
 
-/** A painted map of hell, and where its levels and their districts are on it, by their ids. */
+/** A painted map of hell, and where its levels and their districts are on it, by their ids. Every picture of it is as wide and high. */
 export interface MapPicture {
-  readonly url: string;
   readonly wide: number;
   readonly high: number;
-  /** The same parchment with nothing drawn on it yet, see-through where nothing ever is. */
-  readonly bareUrl: string;
   /** A picture of the parchment rolled up, as wide as it is with its ends. */
   readonly rollUrl: string;
   /** The few colours it is brought to where the game is drawn as pixel art, such as `#1c110b`. */

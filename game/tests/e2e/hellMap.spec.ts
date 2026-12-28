@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { atRest } from "./atRest.ts";
 import { KIT_LAYOUT, chooseMission, chooseRaid, funds, hellMap, learnAll, setOut } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { WHOLE } from "./inSight.ts";
@@ -79,7 +80,8 @@ test("the thing itself on the map lights up under the mouse and is clicked as we
   await hellMap(page);
   const kitchens = map(page).locator('[data-covers="district kitchens"]');
   await page.mouse.move(0, 0);
-  const { x, y, width, height } = (await kitchens.boundingBox())!;
+  // It rises as the map unrolls.
+  const { x, y, width, height } = await atRest(kitchens);
   // Its middle, clear of the name that hangs over its foot.
   await page.mouse.move(x + width / 2, y + height * 0.4);
   await expect(kitchens).toHaveClass(/pointed/);

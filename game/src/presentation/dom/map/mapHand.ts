@@ -1,8 +1,12 @@
 import type { SheetDrawing } from "../board/sheetDrawing";
 import type { MapPicture } from "./mapPicture";
 
-/** A part of a map right across it, from one line down to another, in its picture's own points. */
-export interface MapBand {
+/** What becomes of a map as the way to a further level is opened. */
+export interface MapChange {
+  /** Its picture until then, and from then on. */
+  readonly was: string;
+  readonly is: string;
+  /** They differ only from one line right across them down to another, in their own points. */
   readonly from: number;
   readonly to: number;
 }
@@ -10,7 +14,7 @@ export interface MapBand {
 /** What has just come onto a map that lies there: the levels opened since. */
 export interface NewOnMap {
   readonly picture: MapPicture;
-  readonly band: MapBand;
+  readonly change: MapChange;
   readonly drawing: SheetDrawing;
   /** The whole screen of the map. */
   readonly screen: HTMLElement;
@@ -26,6 +30,6 @@ export interface NewOnMap {
 /** Whoever puts on a map what the band has found out, before the player's eyes. Without one it is simply there. */
 export interface MapHand {
   /** Has what is likely to come next ready, so that nobody waits for it. */
-  prepare(picture: MapPicture, band: MapBand): void;
+  prepare(picture: MapPicture, change: MapChange): void;
   put(what: NewOnMap): void;
 }

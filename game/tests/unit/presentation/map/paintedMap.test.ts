@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Intent } from "../../../../src/application/view/intent";
 import { mapModel } from "../../../../src/application/view/mapModel";
 import type { MapShown, SpreadMap } from "../../../../src/presentation/dom/map/hellMapView";
-import type { MapBand, NewOnMap } from "../../../../src/presentation/dom/map/mapHand";
+import type { MapChange, NewOnMap } from "../../../../src/presentation/dom/map/mapHand";
 import { waysOn } from "../board/sheetFixtures";
 import { context, newCampaign, run } from "../../support/fixtures";
 
@@ -22,9 +22,9 @@ let spread: SpreadMap;
 /** Tells the map that the page has laid it out. */
 let laidOut: (() => void)[];
 /** What the hand that draws on the map was told to get ready, and to put on it. */
-let prepared: MapBand[];
+let prepared: MapChange[];
 let put: NewOnMap[];
-const hand = { prepare: (_: unknown, band: MapBand) => void prepared.push(band), put: (what: NewOnMap) => void put.push(what) };
+const hand = { prepare: (_: unknown, change: MapChange) => void prepared.push(change), put: (what: NewOnMap) => void put.push(what) };
 
 const show = (shown = model, before: MapShown | null = null) => {
   spread = waysOn(undefined, hand).map.spread(shown, (intent) => intents.push(intent), {
@@ -165,7 +165,15 @@ describe("the map of hell", () => {
     show(wayFits);
     expect(prepared).toHaveLength(1);
     show(inDis, spread.shown());
-    expect(put[0]?.band).toEqual(prepared[0]);
+    expect(put[0]?.change).toEqual(prepared[0]);
+  });
+
+  it("shows no more of its picture than the band knows, and is drawn on from that", () => {
+    const picture = () => spread.element.querySelector<HTMLImageElement>(".hell-map-spread .hell-map-picture")?.getAttribute("src");
+    expect(picture()).toBe("outskirts.webp");
+    show(inDis, spread.shown());
+    expect(picture()).toBe("dis.webp");
+    expect(put[0]?.change).toMatchObject({ was: "outskirts.webp", is: "dis.webp" });
   });
 
   it("has no roll left at the bottom of hell", () => {

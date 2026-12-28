@@ -44,8 +44,8 @@ export class LevelDrawing {
   /** Draws it from the beginning; `unfinished`: null where that can't be shown, so that it is simply there. */
   begin(unfinished: Unfinished | null): void {
     if (this.isOver) return;
-    const { picture, band, drawing, sheet, spread } = this.what;
-    this.film = unfinished && drawing.film({ ...band, high: picture.high }, picture.colours);
+    const { picture, change: { from, to }, drawing, sheet, spread } = this.what;
+    this.film = unfinished && drawing.film({ from, to, high: picture.high }, picture.colours);
     if (!unfinished || !this.film) {
       this.finish();
       return;
@@ -89,18 +89,18 @@ export class LevelDrawing {
 
   /** Shows it as it is now, so many seconds after it was shown last; whether that was the last of it. */
   private show(unfinished: Unfinished, passed: number): boolean {
-    const { seconds, what: { picture, band, strips } } = this;
+    const { seconds, what: { picture, change: { from }, strips } } = this;
     this.film?.show(unfinished.at(seconds));
     for (const strip of strips) {
       const { x, y } = this.spotOf(strip);
-      const isThere = seconds >= Math.min(unfinished.takes, unfinished.washedAt({ x, y: y - band.from }) + LAID);
+      const isThere = seconds >= Math.min(unfinished.takes, unfinished.washedAt({ x, y: y - from }) + LAID);
       if (isThere) strip.classList.remove("undrawn");
     }
     const penIsDone = unfinished.penTakes;
     const pen = unfinished.penAt(Math.max(0, seconds));
     if (pen && seconds < penIsDone) {
       const coming = Math.min(1, Math.max(0, 1 + seconds / BEGINS.coming));
-      this.goTo({ x: pen.x + OFF.x * (1 - coming), y: pen.y + band.from + OFF.y * (1 - coming), lifted: pen.lifted || coming < 1 }, passed, coming);
+      this.goTo({ x: pen.x + OFF.x * (1 - coming), y: pen.y + from + OFF.y * (1 - coming), lifted: pen.lifted || coming < 1 }, passed, coming);
       return false;
     }
     return this.write(seconds - penIsDone, passed, picture.wide) && seconds >= unfinished.takes;
