@@ -7,7 +7,7 @@ import type { TacticalSnapshot } from "./tacticalSnapshot";
 import { enemiesInSight, hasTheField } from "./tacticalSnapshot";
 
 /** What the player has come for and is to do about it now, in a line; null where there is nothing to do about anything. */
-export function goal({ state, sideId, goals }: TacticalSnapshot): string | null {
+export function goal({ state, sideId, context: { goals } }: TacticalSnapshot): string | null {
   const task = goals.map((one) => one.task?.(state, sideId)).find((line) => typeof line === "string");
   return task === undefined ? null : capitalised(task);
 }

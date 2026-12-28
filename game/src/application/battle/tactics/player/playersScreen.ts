@@ -81,7 +81,7 @@ export class PlayersScreen {
       outlook,
       ordered: orders.ordered,
       sideId,
-      goals: context.goals,
+      context,
       seen: sight.enemies,
       picked: chosen.picked,
       paused: pause.isOn,

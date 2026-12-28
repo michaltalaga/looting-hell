@@ -8,6 +8,7 @@ import type { Goal } from "./goal";
 import type { GridSpace } from "./gridSpace";
 import type { TurnAllowance } from "./turnAllowance";
 import type { TurnOrder } from "./turnOrder";
+import type { WalkStop } from "./walkStop";
 
 /** What one strike with a weapon may do: how many attacks it rolls, each one's chance to hit and to be critical, and the wounds of a hit and of a critical one. */
 export interface StrikeOdds {
@@ -48,12 +49,16 @@ export interface TacticalRules {
   readonly noticesWithin: number;
   /** How one who keeps watch notices somebody who walks about on this cell; null where they don't. */
   notices(watcher: BattleFighter, cell: Point, space: GridSpace): Notice | null;
-  /** How many cells away a weapon strikes. */
+  /** How many cells away a weapon strikes at the most. */
   range(weapon: Weapon): number;
+  /** Which of these weapons, all of them the attacker's, strike the defender from where the two are. */
+  reaching(weapons: readonly Weapon[], where: Omit<StrikeSituation, "walked">): readonly Weapon[];
   /** From how many cells away a strike with this weapon is heard, walls or no walls. */
   loudness(weapon: Weapon): number;
   /** What striking this defender with this weapon may do, with the attacker's edge (from flanking, charging and the like; may be less than 0). */
   odds(weapon: Weapon, defender: BattleFighter, edge: number): StrikeOdds;
+  /** Which of the strikes that a fighter's weapons allow they make; null where there are none. */
+  pick(strikes: readonly StrikeOdds[]): StrikeOdds | null;
   /** Rolls each of a strike's attacks with the battle's dice. */
   strike(odds: StrikeOdds, random: RandomSource): StrikeRoll;
 }
@@ -70,11 +75,12 @@ export interface StrikeSituation {
 /** One thing that gives a strike an edge, such as flanking: asked in turn, their edges added up. Hooks, so new ones plug in. */
 export type StrikeEdge = (situation: StrikeSituation) => number;
 
-/** What a turn-based battle's rules work with: its grid, its numbers, its edges, whose turn it is, what a turn allows and what a side may win by. */
+/** What a turn-based battle's rules work with: its grid, its numbers, its edges, what ends a walk, whose turn it is, what a turn allows and what a side may win by. */
 export interface TacticalKnowledge {
   readonly space: GridSpace;
   readonly tactics: TacticalRules;
   readonly edges: readonly StrikeEdge[];
+  readonly stops: readonly WalkStop[];
   readonly turns: TurnOrder;
   readonly allowance: TurnAllowance;
   /** What a side may be out for, the first thing first. */

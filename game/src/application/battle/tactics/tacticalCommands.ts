@@ -26,7 +26,7 @@ import { loadingUp } from "./loadingUp";
 import { settingOut } from "./settingOut";
 import { striking } from "./striking";
 import { afterActivation } from "./turns";
-import { mayFinish } from "./winning";
+import { mayFinish, mayRetreat } from "./winning";
 
 /** The providers one turn-based battle runs on. */
 export interface TacticalContext extends TacticalKnowledge {
@@ -93,9 +93,10 @@ function attack(state: TacticalState, { sideId, fighterIds, targetId }: Extract<
   if (!target) return refused({ code: "unknownFighter", fighterId: targetId });
   if (target.sideId === sideId) return refused({ code: "notAnEnemy", fighterId: targetId });
   if (!isStanding(target)) return refused({ code: "fighterDown", fighterId: targetId });
-  if (fighterIds.every((id) => inBothHands(state.battle, { id }))) return refused({ code: "handsFull", fighterId: fighterIds[0] as string });
   const reaches = (fighter: BattleFighter, at: Point) => weaponsReaching(state, { ...fighter, at }, target, context).length > 0;
-  return setOut(state, context.walk.waysWhere(state.battle, fighterIds, reaches), targetId);
+  const ways = context.walk.waysWhere(state.battle, fighterIds, reaches);
+  const areLaden = ways.length === 0 && fighterIds.every((id) => inBothHands(state.battle, { id }));
+  return areLaden ? refused({ code: "handsFull", fighterId: fighterIds[0] as string }) : setOut(state, ways, targetId);
 }
 
 /** Opens or closes a door: at once in a fight, by the one acting beside it; else whoever of these is nearest goes there and does it. */
@@ -203,9 +204,8 @@ function strike(state: TacticalState, command: Extract<TacticalCommand, { type: 
   if (!target) return refused({ code: "unknownFighter", fighterId: command.targetId });
   if (target.sideId === fighter.sideId) return refused({ code: "notAnEnemy", fighterId: target.id });
   if (!isStanding(target)) return refused({ code: "fighterDown", fighterId: target.id });
-  if (inBothHands(state.battle, fighter)) return refused({ code: "handsFull", fighterId: fighter.id });
   const odds = bestStrike(state, fighter, target, stepsWalked(activation), context);
-  if (!odds) return refused({ code: "tooFar" });
+  if (!odds) return refused(inBothHands(state.battle, fighter) ? { code: "handsFull", fighterId: fighter.id } : { code: "tooFar" });
   return underWay(striking(fighter, target, odds.weapon, state, context.playback), state, { type: "swung", attackerId: fighter.id, defenderId: target.id, weaponId: odds.weapon.id });
 }
 
@@ -219,7 +219,7 @@ function endActivation(state: TacticalState, command: Extract<TacticalCommand, {
 
 /** The side leaves the field, and the other holds it. A blow already swung isn't escaped by leaving: it lands first, and where it fells the last of a side, there is nobody left to flee, or to flee from. */
 function retreat(before: TacticalState, command: Extract<TacticalCommand, { type: "retreat" }>, context: TacticalContext): TacticalOutcome {
-  if (before.phase === "over" || lastSideStanding(before.battle)) return refused({ code: "wrongPhase" });
+  if (!mayRetreat(before)) return refused({ code: "wrongPhase" });
   if (!before.battle.sides.some((side) => side.id === command.sideId)) return refused({ code: "unknownSide", sideId: command.sideId });
   const { state, events } = landBlow(before, context, Infinity);
   if (lastSideStanding(state.battle)) return { ok: true, state, events };

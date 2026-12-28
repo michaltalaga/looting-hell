@@ -1,5 +1,6 @@
 import { applyTacticalEvents } from "../../../domain/battle/applyTacticalEvent";
 import type { SideId } from "../../../domain/battle/battleState";
+import { lastSideStanding } from "../../../domain/battle/battleState";
 import type { Goal } from "../../../domain/battle/ports/goal";
 import type { TacticalKnowledge } from "../../../domain/battle/ports/tacticalRules";
 import type { TacticalFact } from "../../../domain/battle/tacticalEvents";
@@ -21,6 +22,11 @@ export function wonNow(state: TacticalState, { goals, space }: Goals): readonly 
 export function winning(state: TacticalState, context: Goals): TacticalStep | null {
   const events = state.phase === "over" ? [] : wonNow(state, context);
   return events.length > 0 ? { state: applyTacticalEvents(state, events), events } : null;
+}
+
+/** Whether a side can still leave the field to another. */
+export function mayRetreat({ phase, battle }: Pick<TacticalState, "phase" | "battle">): boolean {
+  return phase !== "over" && lastSideStanding(battle) === null;
 }
 
 /** Whether a side has won whenever it says so. */

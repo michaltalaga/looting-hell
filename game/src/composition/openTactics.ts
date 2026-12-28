@@ -37,6 +37,7 @@ import { stepByStep } from "../rules/battle/tactics/stepByStepPlayback";
 import { StandardTacticalRules } from "../rules/battle/tactics/standardTacticalRules";
 import { charging, flanking } from "../rules/battle/tactics/strikeEdges";
 import { TacticalAi } from "../rules/battle/tactics/tacticalAi";
+import { atWhatTheyTakeUp, besideAnEnemy } from "../rules/battle/tactics/walkStops";
 import { WalkThenStrike } from "../rules/battle/tactics/walkThenStrike";
 import type { BattleFields } from "./battlefieldProviders";
 import { battlefieldOf, inSize } from "./battlefieldProviders";
@@ -102,7 +103,7 @@ export function openTactics({ theme, roster, encounter, random, pace = () => USU
   });
   const bus = new SimpleEventBus<TacticalSessionEvent>();
   const walk = new BandOnFoot(board, space, pace, tactics);
-  const context = { space, tactics, edges: [flanking, charging], turns: new AlternatingTurns(), allowance: new WalkThenStrike(), goals: GOALS, playback: stepByStep(pace), walk, duty: new WalkingRounds(walk, pace), random };
+  const context = { space, tactics, edges: [flanking, charging], stops: [besideAnEnemy, atWhatTheyTakeUp], turns: new AlternatingTurns(), allowance: new WalkThenStrike(), goals: GOALS, playback: stepByStep(pace), walk, duty: new WalkingRounds(walk, pace), random };
   const reportId = `board-${Math.floor(random.next() * ID_RANGE).toString(ID_RADIX)}`;
   const currency = theme.loot.find((loot) => loot.kind === "currency");
   return {

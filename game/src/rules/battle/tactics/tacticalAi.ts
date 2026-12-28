@@ -43,10 +43,11 @@ export class TacticalAi implements TacticalController {
   }
 
   /** Where the fighter walks to come nearest to the closest of these, or to whoever of them has the prize. */
-  private closestWalk(state: TacticalState, activation: Activation, fighter: BattleFighter, enemies: readonly BattleFighter[], { space, tactics, allowance }: TacticalKnowledge): Point | null {
+  private closestWalk(state: TacticalState, activation: Activation, fighter: BattleFighter, enemies: readonly BattleFighter[], knowledge: TacticalKnowledge): Point | null {
+    const { space, tactics, allowance } = knowledge;
     const { battle } = state;
     const goal = thiefIn(enemies, state) ?? enemies.toSorted((one, other) => space.distance(fighter.at, one.at) - space.distance(fighter.at, other.at))[0];
-    return goal ? walkTowards(battle, fighter, goal.at, allowance.stepsLeft(activation, tactics.steps(fighter, battle)), { space, tactics })?.to ?? null : null;
+    return goal ? walkTowards(battle, fighter, goal.at, allowance.stepsLeft(activation, tactics.steps(fighter, battle)), knowledge)?.to ?? null : null;
   }
 }
 

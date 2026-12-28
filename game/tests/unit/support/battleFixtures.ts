@@ -21,6 +21,7 @@ import { StandardTacticalRules } from "../../../src/rules/battle/tactics/standar
 import { charging, flanking } from "../../../src/rules/battle/tactics/strikeEdges";
 import { USUAL_PACE } from "../../../src/rules/battle/tactics/paces";
 import { stepByStep } from "../../../src/rules/battle/tactics/stepByStepPlayback";
+import { atWhatTheyTakeUp, besideAnEnemy } from "../../../src/rules/battle/tactics/walkStops";
 import { WalkThenStrike } from "../../../src/rules/battle/tactics/walkThenStrike";
 
 /** A prop of the given footprint; other fields as a crate's. */
@@ -105,5 +106,5 @@ export function tacticalContext(random: RandomSource, board: Board = boardOf()):
   const space = new HexSpace(board);
   const tactics = new StandardTacticalRules();
   const walk = new BandOnFoot(board, space, () => USUAL_PACE, tactics);
-  return { space, walk, duty: new WalkingRounds(walk, () => USUAL_PACE), tactics, edges: [flanking, charging], turns: new AlternatingTurns(), allowance: new WalkThenStrike(), goals: GOALS, playback: USUAL_PLAYBACK, random };
+  return { space, walk, duty: new WalkingRounds(walk, () => USUAL_PACE), tactics, edges: [flanking, charging], stops: [besideAnEnemy, atWhatTheyTakeUp], turns: new AlternatingTurns(), allowance: new WalkThenStrike(), goals: GOALS, playback: USUAL_PLAYBACK, random };
 }

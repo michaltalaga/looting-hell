@@ -3,9 +3,9 @@ import type { BattleFighter, BattleState } from "../../../domain/battle/battleSt
 import { facingTo, findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
 import { isSameSpot, metresBetween } from "../../../domain/battle/point";
-import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Stop, TacticalFact } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
+import { endsWalk } from "../../../domain/battle/walks";
 import type { TacticalContext } from "./tacticalCommands";
 import type { TacticalStep } from "./turns";
 import { afterActivation, isUsedUp } from "./turns";
@@ -15,10 +15,11 @@ import { afterActivation, isUsedUp } from "./turns";
  * behind a door they opened: they hadn't seen them as they set out. Their walk ends there, and whoever else of their side is on the way stops at the nearest cell, so that the side can think again.
  * Pure, as commands are: time does this, not a side.
  */
-export function stoppingShort(state: TacticalState, { space, walk, playback }: TacticalContext): TacticalStep | null {
+export function stoppingShort(state: TacticalState, context: TacticalContext): TacticalStep | null {
+  const { space, walk, playback } = context;
   const walking = state.battle.fighters.filter((fighter) => isStanding(fighter) && fighter.route.length > 0);
-  const first = walking.find((fighter) => stopOf(fighter, state.battle, space));
-  const beside = first && stopOf(first, state.battle, space);
+  const first = walking.find((fighter) => stopOf(fighter, state.battle, context));
+  const beside = first && stopOf(first, state.battle, context);
   if (!first || !beside) return null;
   const others = walking.filter(({ id, sideId }) => id !== first.id && sideId === first.sideId);
   const cells = walk.cellsFor(replaceBattleFighter(state.battle, { ...first, at: beside }), others.map(({ id }) => id));
@@ -35,13 +36,14 @@ export function stoppingShort(state: TacticalState, { space, walk, playback }: T
   return { state: { ...stopped, battle }, events };
 }
 
-/** The cell where an enemy ends somebody's walk before its time, if one does: the next on their way where it is beside one, or the one they are in where one stands on the next, as soon as nothing is between the two. */
-function stopOf({ at, sideId, route: [next, ...on] }: BattleFighter, { fighters }: BattleState, space: GridSpace): Point | null {
+/** The cell where somebody's walk ends before its time, if it does: the next on their way where one of the battle's stops ends it, such as an enemy beside it, or the one they are in where one stands on the next, as soon as nothing is between the two. */
+function stopOf(walker: BattleFighter, battle: BattleState, { space, tactics, stops }: TacticalContext): Point | null {
+  const { at, sideId, route: [next, ...on] } = walker;
   if (!next) return null;
-  const enemies = fighters.filter((other) => other.sideId !== sideId && isStanding(other));
+  const enemies = battle.fighters.filter((other) => other.sideId !== sideId && isStanding(other));
   const inTheWay = enemies.find((enemy) => space.crowds(enemy.at, next) && metresBetween(enemy.at, next) < metresBetween(enemy.at, at));
   if (inTheWay) return space.touches(at, inTheWay.at) ? space.cellAt(at) : null;
-  return on.length > 0 && enemies.some((enemy) => space.holdsUp(enemy.at, at, next)) ? next : null;
+  return on.length > 0 && endsWalk({ battle, walker, enemies, space, tactics }, stops)(next) ? next : null;
 }
 
 /** The fighter acting has got where they walked and can do nothing more: they have acted, without the player having to say so. Known only once they are there, as only there do they see whom they can reach. */

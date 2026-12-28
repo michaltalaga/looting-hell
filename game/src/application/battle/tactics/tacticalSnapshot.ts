@@ -1,11 +1,11 @@
 import type { BattleFighter, BattleFighterId, SideId } from "../../../domain/battle/battleState";
 import { isStanding, lastSideStanding } from "../../../domain/battle/battleState";
-import type { Goal } from "../../../domain/battle/ports/goal";
 import type { BattleNews } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import type { FighterKinds } from "../../../domain/model/fighterKind";
 import type { EndByHandModel } from "../../debug/endByHand";
 import type { BattleHistoryModel } from "./battleHistory";
+import type { TacticalContext } from "./tacticalCommands";
 
 /** What the panels are drawn from: the battle, the player's side and what it sees, and what the screen holds. */
 export interface TacticalSnapshot {
@@ -15,8 +15,8 @@ export interface TacticalSnapshot {
   /** Those of the player's fighters with orders that wait for their moment. */
   readonly ordered?: ReadonlySet<BattleFighterId>;
   readonly sideId: SideId;
-  /** What the side may win the battle by, the first thing first. */
-  readonly goals: readonly Goal[];
+  /** What the battle runs on: its rules say what may be done now, and what there is to do. */
+  readonly context: TacticalContext;
   readonly seen: ReadonlySet<BattleFighterId>;
   /** Those of the player's fighters who go where they point next, while they walk about freely. */
   readonly picked: ReadonlySet<BattleFighterId>;

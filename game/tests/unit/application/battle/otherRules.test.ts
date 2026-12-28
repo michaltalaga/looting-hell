@@ -1,17 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { OrdersAhead } from "../../../../src/application/battle/tactics/ordersAhead";
+import type { TacticalContext } from "../../../../src/application/battle/tactics/tacticalCommands";
 import { tacticalModel } from "../../../../src/application/battle/tactics/tacticalModel";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import type { Goal } from "../../../../src/domain/battle/ports/goal";
-import type { TacticalKnowledge } from "../../../../src/domain/battle/ports/tacticalRules";
+import type { StrikeSituation, TacticalKnowledge } from "../../../../src/domain/battle/ports/tacticalRules";
 import type { TurnAllowance } from "../../../../src/domain/battle/ports/turnAllowance";
 import type { TurnOrder } from "../../../../src/domain/battle/ports/turnOrder";
+import type { WalkStop } from "../../../../src/domain/battle/ports/walkStop";
 import type { TacticalSessionEvent } from "../../../../src/domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
 import { isInFight } from "../../../../src/domain/battle/tacticalState";
+import type { Weapon } from "../../../../src/domain/battle/weapon";
+import { StandardTacticalRules } from "../../../../src/rules/battle/tactics/standardTacticalRules";
 import { TacticalAi } from "../../../../src/rules/battle/tactics/tacticalAi";
+import { atWhatTheyTakeUp } from "../../../../src/rules/battle/tactics/walkStops";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
-import { boardOf, GOALS } from "../../support/battleFixtures";
+import { boardOf, GOALS, obstacleOn, weaponOf } from "../../support/battleFixtures";
 import { battleOnFoot } from "../../support/battleOnFoot";
 
 const FIELD = boardOf({ width: 24, depth: 36 });
@@ -57,6 +62,27 @@ const FIRST_BLOOD: Goal = {
   task: () => "draw the first blood",
   victory: () => "The first blood was yours.",
 };
+
+/** Whoever comes into a bog, everything north of here, sinks in and gets no further that turn. */
+const BOG = 12;
+const INTO_THE_BOG: WalkStop = ({ walker }) => (cell) => cell.z > BOG && walker.at.z <= BOG;
+
+/** Nobody shoots at whoever stands next to them, and whoever throws over a wall needs to see nobody. */
+class OtherReach extends StandardTacticalRules {
+  override reaching(weapons: readonly Weapon[], { attacker, defender, space }: Omit<StrikeSituation, "walked">): readonly Weapon[] {
+    const distance = space.distance(attacker.at, defender.at);
+    return weapons.filter((weapon) => (this.range(weapon) > 1 ? distance > 1 && distance <= this.range(weapon) : distance <= 1));
+  }
+}
+
+/** Where the fighter `a` may walk to by the game's own rules, as their turn begins. */
+function battleOnFootWalks(places: Parameters<typeof battleOnFoot>[0]) {
+  const { session } = battleOnFoot(places, { board: FIELD }, { phase: "fighting", activation: { fighterId: "a", did: [] } });
+  return new OrdersAhead({ session, sideId: "south", seen: () => new Set(["x1"]) }).moves?.walks ?? [];
+}
+
+/** What the south's player is shown of a battle. */
+const shownTo = (state: TacticalState, context: TacticalContext) => tacticalModel({ state, context, sideId: "south", seen: new Set(), picked: new Set(), paused: false, busy: false, walkLeft: "4 steps", kinds: LOOTING_HELL.warbandTypes, notice: null, news: null });
 
 /** What was done in each turn of a fight, in order. */
 function turnsOf(heard: readonly TacticalSessionEvent[]): readonly string[] {
@@ -117,10 +143,55 @@ describe("a battle by other rules than the game's", () => {
   });
 
   it("tells the player what there is to do for another goal, and how it was won", () => {
-    const { session } = battleOnFoot({ a: { x: 10, z: 10 }, x1: { x: 10, z: 34 } }, { board: FIELD }, { phase: "fighting" }, { goals: [FIRST_BLOOD, ...GOALS] });
-    const { state, context: { goals } } = session;
-    const model = (of: TacticalState) => tacticalModel({ state: of, sideId: "south", seen: new Set(), picked: new Set(), paused: false, busy: false, walkLeft: "4 steps", goals, kinds: LOOTING_HELL.warbandTypes, notice: null, news: null });
+    const { session: { state, context } } = battleOnFoot({ a: { x: 10, z: 10 }, x1: { x: 10, z: 34 } }, { board: FIELD }, { phase: "fighting" }, { goals: [FIRST_BLOOD, ...GOALS] });
+    const model = (of: TacticalState) => shownTo(of, context);
     expect(JSON.stringify(model(state))).toContain("Draw the first blood");
     expect(JSON.stringify(model({ ...state, phase: "over", battle: { ...state.battle, winner: "south" } }))).toContain("The first blood was yours.");
+  });
+
+  it("ends a walk where other rules say, for the walker alone to see, and not beside an enemy where none says so", () => {
+    const places = { a: { x: 10, z: 10 }, x1: { x: 12, z: 11.5 } };
+    const furthest = (stops: readonly WalkStop[]) => {
+      const { session } = battleOnFoot(places, { board: FIELD }, { phase: "fighting", activation: { fighterId: "a", did: [] } }, { stops });
+      const { walks } = new OrdersAhead({ session, sideId: "south", seen: () => new Set(["x1"]) }).moves ?? { walks: [] };
+      return { north: Math.max(...walks.map(({ z }) => z)), all: walks.length };
+    };
+    const free = furthest([atWhatTheyTakeUp]);
+    const bogged = furthest([atWhatTheyTakeUp, INTO_THE_BOG]);
+    expect(free.north).toBeGreaterThan(BOG + 2);
+    expect(bogged.north).toBeGreaterThan(BOG);
+    expect(bogged.north).toBeLessThan(BOG + 2);
+    // By the game's own rules whoever comes beside the enemy gets no further.
+    expect(free.all).toBeGreaterThan(new Set(battleOnFootWalks(places)).size);
+  });
+
+  it("strikes with whichever weapon other rules say reaches: over a wall, but not at arm's length", () => {
+    const wall = obstacleOn({ x0: 0, z0: 14, x1: 24, z1: 14.6 });
+    const reached = (z: number, rules: Partial<TacticalKnowledge>) => {
+      const board = { ...FIELD, obstacles: z > 14 ? [wall] : [] };
+      const { session } = battleOnFoot({ a: { x: 10, z: 10 }, x1: { x: 10, z } }, { board }, { phase: "fighting", arms: { a: [weaponOf("bow", 12, 1, 3, 1, 2)] } }, rules);
+      session.dispatch({ type: "activate", sideId: "south", fighterId: "a" });
+      return session.dispatch({ type: "strike", sideId: "south", fighterId: "a", targetId: "x1" }).ok;
+    };
+    const tactics = new OtherReach();
+    expect([reached(18, {}), reached(11, {})]).toEqual([false, true]);
+    expect([reached(18, { tactics }), reached(11, { tactics })]).toEqual([true, false]);
+  });
+
+  it("lights the player's buttons and cards by the same rules as their orders go by", () => {
+    const painting = { id: "p", lootId: "painting", name: "a painting", amount: 1, worth: 60, bulk: "hands", propId: "painting", at: { x: 10, z: 10 }, carrierId: "a" } as const;
+    const plunder = { sideId: "south", wayOut: [], finds: [painting] };
+    const HOLDS_ON: TurnAllowance = { ...TWO_ACTIONS, forbids: (deed) => (deed === "putDown" ? { code: "nothingLeft" } : null) };
+    const shown = (rules: Partial<TacticalKnowledge>) => {
+      const { session } = battleOnFoot({ a: { x: 10, z: 10 }, b: { x: 14, z: 10 }, x1: { x: 10, z: 34 } }, { board: FIELD, plunder }, { phase: "fighting", spent: ["b"], activation: { fighterId: "a", did: [] } }, rules);
+      const { actions, fighters } = shownTo(session.state, session.context);
+      const putDown = session.dispatch({ type: "putDown", sideId: "south", fighterId: "a" });
+      const button = actions.find(({ intent }) => intent.type === "putDown");
+      expect(button?.enabled).toBe(putDown.ok);
+      return { putsDown: button?.enabled, mayActAgain: fighters.find(({ id }) => id === "b")?.intent !== null };
+    };
+    expect(shown({})).toEqual({ putsDown: true, mayActAgain: false });
+    // Nobody lets go of what they have, and everybody acts as often as they like.
+    expect(shown({ allowance: HOLDS_ON, turns: { ...WHOLE_SIDES, isYetToAct: isInFight } })).toEqual({ putsDown: false, mayActAgain: true });
   });
 });

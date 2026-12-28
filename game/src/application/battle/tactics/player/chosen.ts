@@ -33,8 +33,9 @@ export class Chosen {
 
   /** Those of whom nothing more is asked now: they have acted this round, and got where they were going, or the player sends others about. */
   get atRest(): ReadonlySet<BattleFighterId> {
-    const { battle, phase, spent } = this.session.state;
-    if (phase !== "walking") return new Set(spent.filter((id) => !findBattleFighter(battle, id)?.route.length));
+    const { state, context: { turns } } = this.session;
+    const isDone = (fighter: BattleFighter | undefined) => !fighter || (fighter.route.length === 0 && !turns.isYetToAct(state, fighter));
+    if (state.phase !== "walking") return new Set(state.spent.filter((id) => isDone(findBattleFighter(state.battle, id))));
     return new Set(this.band.flatMap(({ id }) => (this.ids.has(id) ? [] : [id])));
   }
 

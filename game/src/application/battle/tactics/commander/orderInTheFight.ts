@@ -52,9 +52,10 @@ function whoActs(state: TacticalState, sideId: SideId, enemies: readonly BattleF
 }
 
 /** With nobody in sight, towards the nearest of the enemy all the same, as they are heard. */
-function towardsTheUnseen(state: TacticalState, activation: Activation, acting: BattleFighter, { space, tactics, allowance }: TacticalKnowledge) {
+function towardsTheUnseen(state: TacticalState, activation: Activation, acting: BattleFighter, knowledge: TacticalKnowledge) {
+  const { space, tactics, allowance } = knowledge;
   const { battle } = state;
   const heard = battle.fighters.filter((fighter) => fighter.sideId !== acting.sideId && isStanding(fighter) && isInFight(state, fighter));
   const [nearest] = heard.toSorted((one, other) => space.distance(acting.at, one.at) - space.distance(acting.at, other.at));
-  return nearest ? walkTowards(battle, acting, nearest.at, allowance.stepsLeft(activation, tactics.steps(acting, battle)), { space, tactics })?.to : null;
+  return nearest ? walkTowards(battle, acting, nearest.at, allowance.stepsLeft(activation, tactics.steps(acting, battle)), knowledge)?.to : null;
 }
