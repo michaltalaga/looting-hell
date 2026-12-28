@@ -6,7 +6,7 @@ import type { Lying, Rest } from "../heaped";
 import { FALLS, hop } from "./chestRoom";
 import type { Course } from "./looseThings";
 
-/** A thing out of a pocket is seen in the hand for so long before it is let go of, in seconds. */
+/** A thing out of a pocket or a pack is seen in the hand for so long before it is let go of, in seconds. */
 const IN_HAND = 0.42;
 /** A thing thrown onto the pile flies for so long, in seconds, and this high over the straight way there, in metres. */
 export const LANDS = 0.42;

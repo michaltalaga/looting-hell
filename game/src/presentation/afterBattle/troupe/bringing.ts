@@ -9,7 +9,7 @@ import { APART, Turns } from "../../camp/onFoot/takingTurns";
 import { isSamePlace } from "../../camp/onFoot/samePlace";
 import { endOf, walks } from "../../camp/onFoot/walking";
 import type { Standing } from "../../camp/road/ground";
-import { ARMS_OPEN, emptiesPockets, HAND_OPENS, LASTS, throwsDown } from "./acts";
+import { ARMS_OPEN, HAND_OPENS, LASTS, throwsDown, unpacks } from "./acts";
 import type { Field } from "./field";
 import { PACE } from "./field";
 import type { Load } from "./loads";
@@ -28,8 +28,8 @@ const ROUND_PILE = [180, 160, 200, 140, 220, 120, 240, 100, 260, 80, 280] as con
 /** Whoever turns on the spot sways so far out of it, in metres. */
 const SWAYS = 0.1;
 const SOMEWHERE: Standing = { x: 0, z: 0, turn: 0 };
-/** What somebody shows as they empty their pockets, and as they throw something down. */
-const THROWS = { pockets: posesIn(emptiesPockets(SOMEWHERE)), arms: posesIn(throwsDown(SOMEWHERE)) } as const;
+/** What somebody shows as they empty their pack, and as they throw something down. */
+const THROWS = { inPack: posesIn(unpacks(SOMEWHERE)), arms: posesIn(throwsDown(SOMEWHERE)) } as const;
 
 /** Somebody's way, no sooner than `from`: what they do on it from its beginning to its end, how it is reckoned with by others, and what they throw down, so long after they set off, in seconds. */
 interface Goes {
@@ -60,8 +60,8 @@ export class Bringing {
 
   /** The room somebody takes who turns to the pile, throws down what they have, and turns away. */
   roomAtPile(id: string): Room {
-    const { inArms, pockets } = this.loads.get(id) as Load;
-    const poses = [...(inArms === null ? [] : THROWS.arms), ...(pockets.length === 0 ? [] : THROWS.pockets)];
+    const { inArms, inPack } = this.loads.get(id) as Load;
+    const poses = [...(inArms === null ? [] : THROWS.arms), ...(inPack.length === 0 ? [] : THROWS.inPack)];
     return [...this.field.rooms(id, poses), ...turning(this.field.rooms(id, TURNS), SWAYS)];
   }
 
@@ -142,16 +142,16 @@ export class Bringing {
   }
 }
 
-/** All that somebody throws down who stands there: what is in their arms, then what is in their pockets, two things at a time; and how long after they begin each is let go of, in seconds. */
-function throwsAll({ inArms, pockets }: Load, at: Standing): { readonly acts: readonly Act[]; readonly throws: ThrownAfter } {
+/** All that somebody throws down who stands there: what is in their arms, then what is in their pack, two things at a time; and how long after they begin each is let go of, in seconds. */
+function throwsAll({ inArms, inPack }: Load, at: Standing): { readonly acts: readonly Act[]; readonly throws: ThrownAfter } {
   const first = inArms === null ? [] : [throwsDown(at)];
   const since = first.reduce((sum, { lasts }) => sum + lasts, 0);
-  const rounds = Math.ceil(pockets.length / HAND_OPENS.length);
+  const rounds = Math.ceil(inPack.length / HAND_OPENS.unpack.length);
   return {
-    acts: [...first, ...Array.from({ length: rounds }, () => emptiesPockets(at))],
+    acts: [...first, ...Array.from({ length: rounds }, () => unpacks(at))],
     throws: [
       ...(inArms === null ? [] : [{ find: inArms, fromArms: true, after: ARMS_OPEN }]),
-      ...pockets.map((find, index) => ({ find, fromArms: false, after: since + Math.floor(index / HAND_OPENS.length) * LASTS.emptyPocket + (HAND_OPENS[index % HAND_OPENS.length] as number) })),
+      ...inPack.map((find, index) => ({ find, fromArms: false, after: since + Math.floor(index / HAND_OPENS.unpack.length) * LASTS.unpack + (HAND_OPENS.unpack[index % HAND_OPENS.unpack.length] as number) })),
     ],
   };
 }

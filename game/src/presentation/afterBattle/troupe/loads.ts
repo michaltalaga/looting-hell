@@ -6,10 +6,10 @@ export interface Found {
   readonly inArms: boolean;
 }
 
-/** What one of the band has on them as they are lined up: something in both arms, and what is in their pockets, each by its place among all that was found. */
+/** What one of the band has on them as they are lined up: something in both arms, and what is in their pack, each by its place among all that was found. */
 export interface Load {
   readonly inArms: number | null;
-  readonly pockets: readonly number[];
+  readonly inPack: readonly number[];
 }
 
 /** Who has what on them, who has what the mission was done for in their arms, and what lies on the pile from the beginning, as nobody has arms for it. */
@@ -37,8 +37,8 @@ export function loadsOf(finds: readonly Found[], band: readonly Carrier[], prize
   const full = new Map<string, number>();
   const free = (wanted: string | null) => [wanted, ...armed].find((id) => id !== null && armed.includes(id) && !full.has(id) && id !== brings) ?? null;
   const brings = prize && (armed.find((id) => id === prize.broughtBy) ?? armed[0] ?? null);
-  const pockets = Map.groupBy([...finds.entries()].filter(([, { inArms }]) => !inArms), ([, { by }]): string | null => onFeet.find(({ id }) => id === by)?.id ?? onFeet[0]?.id ?? null);
-  const lying: number[] = (pockets.get(null) ?? []).map(([find]) => find);
+  const packs = Map.groupBy([...finds.entries()].filter(([, { inArms }]) => !inArms), ([, { by }]): string | null => onFeet.find(({ id }) => id === by)?.id ?? onFeet[0]?.id ?? null);
+  const lying: number[] = (packs.get(null) ?? []).map(([find]) => find);
   // Whoever had a thing in their arms keeps it, before anything is given to anybody else.
   const large = [...finds.entries()].filter(([, { inArms }]) => inArms);
   const isTheirs = ([, { by }]: readonly [number, Found]) => by !== null && by !== brings && armed.includes(by);
@@ -48,8 +48,8 @@ export function loadsOf(finds: readonly Found[], band: readonly Carrier[], prize
     else lying.push(find);
   }
   const of = new Map(onFeet.flatMap(({ id }): readonly (readonly [string, Load])[] => {
-    const load = { inArms: full.get(id) ?? null, pockets: (pockets.get(id) ?? []).map(([find]) => find) };
-    return load.inArms === null && load.pockets.length === 0 ? [] : [[id, load]];
+    const load = { inArms: full.get(id) ?? null, inPack: (packs.get(id) ?? []).map(([find]) => find) };
+    return load.inArms === null && load.inPack.length === 0 ? [] : [[id, load]];
   }));
   return { of, brings, lying };
 }

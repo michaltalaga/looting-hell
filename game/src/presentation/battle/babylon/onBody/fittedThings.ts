@@ -23,7 +23,7 @@ export interface LaidOn {
 /** A figure's body with this clip among its moves; null where it has no such move, or not yet. */
 export type BodyDoing = (clip: string) => BakedBody | null;
 
-/** What figures have on them that no hand holds as it is made for: strapped to the back, slung across it, or in both arms. Each is laid against the body and its clothes, by the size of both. */
+/** What figures have on them that no hand holds as it is made for: on the back, slung across it, or in both arms. Each is laid against the body and its clothes, by the size of both. */
 export class FittedThings {
   private readonly held: HeldModels;
   private readonly scene: Scene;
@@ -44,7 +44,7 @@ export class FittedThings {
     ];
   }
 
-  /** From the back outwards: what always hangs there, such as a quiver, then what is strapped on, then weapons over it. */
+  /** From the back outwards: what always hangs there, such as a quiver, then a pack, then what is strapped on, then weapons over it. */
   private onBack({ held, show }: FighterFigure, body: BakedBody): readonly LaidOn[] {
     const onBody = standingIn(body, show, CLIPS.idle);
     const bone = onBody?.bone(SOCKET_BACK);
@@ -53,15 +53,17 @@ export class FittedThings {
     const hung = held.filter((part) => part.bone === SOCKET_BACK && !part.fitted && !part.loaded).flatMap((part) => this.cornersOf(part, (model) => this.held.fit(part, model)));
     const beside = () => [...hung, ...laid.flatMap(({ model, fit }) => cornersAt(model, fit))].map((corner) => Vector3.TransformCoordinates(corner, bone));
     const lay = (part: HeldPart, model: HeldModel, fit: Matrix) => laid.push({ part, model, bone: SOCKET_BACK, fit });
-    for (const { part, model } of this.fitted(held, "strapped")) {
-      const burden = burdenOn(onBody, model, beside(), this.scene);
-      if (!burden) continue;
-      for (const { mesh } of burden.straps.meshes) {
-        asCopied(mesh);
-        this.dress(mesh);
+    for (const how of ["worn", "strapped"] as const) {
+      for (const { part, model } of this.fitted(held, how)) {
+        const burden = burdenOn(onBody, model, how, beside(), this.scene);
+        if (!burden) continue;
+        for (const { mesh } of burden.straps.meshes) {
+          asCopied(mesh);
+          this.dress(mesh);
+        }
+        lay(part, model, burden.fit);
+        lay(part, burden.straps, burden.fit);
       }
-      lay(part, model, burden.fit);
-      lay(part, burden.straps, burden.fit);
     }
     for (const [index, { part, model }] of this.fitted(held, "slung").entries()) {
       const asLarge = fitMatrix({ ...part, fit: null }, model.length);

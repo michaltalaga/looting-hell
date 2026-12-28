@@ -57,6 +57,7 @@ function lookOf(warband: WarbandType, figures: TrialFigures, weapons: ReadonlyMa
     gathering,
     roadside: ROADSIDE,
     models: { gate: campModel("gate-of-hell"), bridge: campModel("bridge"), bed: campModel("sickbed"), stretcher: campModel("stretcher"), rope: campModel("rope"), emptyPlot: campModel("empty-plot"), buildingSite: campModel("building-site"), chest: campModel("war-chest") },
+    pack: LOOTING_HELL.pack ? modelAt(`props/${LOOTING_HELL.pack}`) : null,
     cemetery: {
       gate: campModel("cemetery-gate"),
       fence: campModel("cemetery-fence"),

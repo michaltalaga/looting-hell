@@ -35,8 +35,8 @@ export interface HeldPart {
   readonly fitted?: Fitted;
 }
 
-/** How something is laid against a body: strapped to its back, slung across that while the hands are needed, or before the chest with both arms round it. */
-export type Fitted = "strapped" | "slung" | "hugged";
+/** How something is laid against a body: worn on its back as a pack is, strapped to that, slung across it while the hands are needed, or before the chest with both arms round it. */
+export type Fitted = "worn" | "strapped" | "slung" | "hugged";
 
 /** How a part is drawn bigger than made: this many times, but no longer than `longest` metres for it, or a long weapon would reach past the fighter it strikes. */
 export interface PartGrowth {
@@ -77,9 +77,12 @@ export interface FighterFigure {
 export const spillageOf = (figure: FighterFigure | null): Spillage => figure?.spills ?? BLOOD;
 
 /** The figure with this thing strapped to its back. */
-export function bearing(figure: FighterFigure, model: string): FighterFigure {
-  return { ...figure, held: [...figure.held, { model, bone: SOCKET_BACK, fit: null, fitted: "strapped" }] };
-}
+export const bearing = <Figure extends FighterFigure>(figure: Figure, model: string): Figure => onBack(figure, model, "strapped");
+
+/** The figure with this pack on its back, under whatever else is there. */
+export const wearingPack = <Figure extends FighterFigure>(figure: Figure, model: string): Figure => onBack(figure, model, "worn");
+
+const onBack = <Figure extends FighterFigure>(figure: Figure, model: string, fitted: Fitted): Figure => ({ ...figure, held: [...figure.held, { model, bone: SOCKET_BACK, fit: null, fitted }] });
 
 /** The figure with both arms round this thing, and on its back what they held; one that can't do so has the thing strapped on. */
 export const hugging = (figure: FighterFigure, model: string): FighterFigure => (figure.armsFullMoves ? inBothArms(figure, model) : bearing(figure, model));

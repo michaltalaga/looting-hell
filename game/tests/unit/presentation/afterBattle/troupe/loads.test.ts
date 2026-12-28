@@ -8,9 +8,9 @@ const small = (by: string | null): Found => ({ by, inArms: false });
 const band = (...ids: readonly string[]) => ids.map((id) => ({ id, fell: false, hasMoves: true }));
 
 describe("what everybody has on them as they are lined up", () => {
-  it("is what each carried out: a large thing in their arms, small ones in their pockets", () => {
+  it("is what each carried out: a large thing in their arms, small ones in their pack", () => {
     const { of, brings, lying } = loadsOf([large("a"), small("b"), small("a"), small("b")], band("a", "b", "c"), null);
-    expect([...of]).toEqual([["a", { inArms: 0, pockets: [2] }], ["b", { inArms: null, pockets: [1, 3] }]]);
+    expect([...of]).toEqual([["a", { inArms: 0, inPack: [2] }], ["b", { inArms: null, inPack: [1, 3] }]]);
     expect([brings, lying]).toEqual([null, []]);
   });
 
@@ -18,16 +18,16 @@ describe("what everybody has on them as they are lined up", () => {
     const finds = [large("a"), large("b")];
     const helped = loadsOf(finds, band("a", "b", "c"), { broughtBy: "a" });
     expect(helped.brings).toBe("a");
-    expect(helped.of.get("c")).toEqual({ inArms: 0, pockets: [] });
-    expect(helped.of.get("b")).toEqual({ inArms: 1, pockets: [] });
+    expect(helped.of.get("c")).toEqual({ inArms: 0, inPack: [] });
+    expect(helped.of.get("b")).toEqual({ inArms: 1, inPack: [] });
     const alone = loadsOf(finds, band("a", "b"), { broughtBy: "a" });
-    expect([alone.of.get("b"), alone.lying]).toEqual([{ inArms: 1, pockets: [] }, [0]]);
+    expect([alone.of.get("b"), alone.lying]).toEqual([{ inArms: 1, inPack: [] }, [0]]);
   });
 
   it("is on nobody who fell, nor in arms that have none of the moves for it", () => {
     const { of, lying } = loadsOf([large("fallen"), small("fallen"), large("dog")], [{ id: "fallen", fell: true, hasMoves: true }, { id: "dog", fell: false, hasMoves: false }], null);
     expect(of.get("fallen")).toBeUndefined();
-    expect(of.get("dog")).toEqual({ inArms: null, pockets: [1] });
+    expect(of.get("dog")).toEqual({ inArms: null, inPack: [1] });
     expect(lying.toSorted((a, b) => a - b)).toEqual([0, 2]);
   });
 

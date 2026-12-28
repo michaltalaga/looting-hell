@@ -34,7 +34,7 @@ const LEEWAY = 0.02;
 /** Whoever throws something down stands no further from the pile than this, and whoever deals with somebody no further from them, in metres. */
 const IN_REACH = 0.35;
 /** The moves of whoever throws something down. */
-const THROWS: readonly string[] = ["empty-pocket", "carry-throw"];
+const THROWS: readonly string[] = ["unpack", "carry-throw"];
 const turnOf = (turn: number) => ((180 - turn) * Math.PI) / 180;
 
 /** Walks as fast as anybody, on no feet. */
@@ -50,10 +50,10 @@ interface Field {
   readonly loads: ReadonlyMap<string, Load>;
 }
 
-/** What these have on them: every other one something in both arms, the rest one to three things in their pockets. */
+/** What these have on them: every other one something in both arms, the rest one to three things in their pack. */
 function loadsOf(ids: readonly string[]): ReadonlyMap<string, Load> {
   let find = 0;
-  return new Map(ids.map((id, index): [string, Load] => [id, index % 2 === 1 ? { inArms: find++, pockets: [] } : { inArms: null, pockets: Array.from({ length: 1 + (index % 3) }, () => find++) }]));
+  return new Map(ids.map((id, index): [string, Load] => [id, index % 2 === 1 ? { inArms: find++, inPack: [] } : { inArms: null, inPack: Array.from({ length: 1 + (index % 3) }, () => find++) }]));
 }
 
 /** So many of a band lined up, the first of them fallen, and whoever had the mission done waiting there. Those on their feet have something on them each, but for the one who `brings` what the client is to have. */
@@ -169,7 +169,7 @@ describe("throwing what was carried out onto a pile", () => {
         now += troupe.tell(id, FATES[index % FATES.length]!, now).wordless + 3;
       }
       const thrown = troupe.bring(now);
-      const all = [...loads].flatMap(([by, { inArms, pockets }]) => [...(inArms === null ? [] : [{ by, find: inArms, fromArms: true }]), ...pockets.map((find) => ({ by, find, fromArms: false }))]);
+      const all = [...loads].flatMap(([by, { inArms, inPack }]) => [...(inArms === null ? [] : [{ by, find: inArms, fromArms: true }]), ...inPack.map((find) => ({ by, find, fromArms: false }))]);
       expect(thrown.map(({ by, find, fromArms }) => ({ by, find, fromArms })).toSorted((a, b) => a.find - b.find)).toEqual(all);
       expect(thrown.map(({ at }) => at)).toEqual(thrown.map(({ at }) => at).toSorted((a, b) => a - b));
       for (const { by, at } of thrown) expect(between(roomOf(troupe.at(at).get(by)!), roomThere(PILE, pile))).toBeLessThan(IN_REACH);

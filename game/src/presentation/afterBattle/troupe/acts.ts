@@ -11,9 +11,9 @@ import { POSES } from "../../camp/road/poses";
 /** The arm that goes on holding what it holds while the other one does something. */
 const RIGHT_ARM: Limb = { from: "clavicle_r", on: "spine_03" };
 /** How long a move takes that is played once, in seconds. */
-export const LASTS = { emptyPocket: 2.7, exult: 1.8, goLimp: 1.6, tend: 5.17, throwDown: 1.5, talk: 2.93, refuse: 2.5 } as const;
-/** When, in the move that empties a pocket, the hand opens, and when, in the one that throws down what both arms hold, these let go of it, in seconds. */
-export const HAND_OPENS = [1.02, 2.14] as const;
+export const LASTS = { emptyPocket: 2.7, unpack: 3.3, exult: 1.8, goLimp: 1.6, tend: 5.17, throwDown: 1.5, talk: 2.93, refuse: 2.5 } as const;
+/** When, in a move that throws down what is in a pocket or in a pack, the hand opens, once for each thing, and when, in the one that throws down what both arms hold, these let go of it, in seconds. */
+export const HAND_OPENS = { emptyPocket: [1.02, 2.14], unpack: [1.29, 2.73] } as const;
 export const ARMS_OPEN = 0.66;
 /** The clip that throws down what both arms hold. */
 const THROW_DOWN = "carry-throw";
@@ -21,7 +21,7 @@ const THROW_DOWN = "carry-throw";
 const TENDING: Pose = { ...POSES.stand, clip: "tend" };
 /** The moves somebody may play here besides standing: once on their feet, and as long as they are down. */
 export const MOVES = {
-  onFeet: ["walk", TENDING.clip, "empty-pocket", "exult", POSES.talk.clip, ON_THE_GROUND.clip],
+  onFeet: ["walk", TENDING.clip, "unpack", "exult", POSES.talk.clip, ON_THE_GROUND.clip],
   fallen: ["cling", "go-limp", "get-up"],
   laden: [LADEN.stands.clip, LADEN.walk, THROW_DOWN],
   client: ["empty-pocket", POSES.refuse.clip, LADEN.stands.clip],
@@ -74,6 +74,8 @@ function standingDoes(clip: string, lasts: number, keeps?: Limb): (at: Standing)
 
 /** Throws what is in their pocket down before them, twice. */
 export const emptiesPockets = standingDoes("empty-pocket", LASTS.emptyPocket, RIGHT_ARM);
+/** Reaches over the shoulder into the pack on their back, and throws down what they take out of it, twice. */
+export const unpacks = standingDoes("unpack", LASTS.unpack, RIGHT_ARM);
 /** Throws down what they hold in both arms. */
 export const throwsDown = (at: Standing): Act => ({
   lasts: LASTS.throwDown,

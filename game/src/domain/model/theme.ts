@@ -53,6 +53,8 @@ export interface Theme {
   readonly equipment: readonly EquipmentDefinition[];
   readonly abilities: readonly AbilityDefinition[];
   readonly loot: readonly LootDefinition[];
+  /** The prop that whoever has carried off something small has it in, seen on their back; none: it is seen nowhere. */
+  readonly pack?: string;
   /** Names for opponents in battles fought without a real opponent. */
   readonly rivals: readonly string[];
   /** The props and terrain types its battlefields are made from. */

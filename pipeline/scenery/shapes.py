@@ -17,6 +17,7 @@ from infernal import SHAPES as INFERNAL
 from part import Prop
 
 SHAPES: dict[str, Callable[[], Prop]] = {
+    "grim_backpack": finds.backpack,
     "grim_barrel": goods.barrel,
     "grim_black_spring": springs.black_spring,
     "grim_blood_spring": springs.blood_spring,

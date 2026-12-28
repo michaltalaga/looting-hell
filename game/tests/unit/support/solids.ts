@@ -5,7 +5,7 @@ import type { HeldModel } from "../../../src/presentation/battle/babylon/heldMod
 import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
 import type { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { HeldPart } from "../../../src/presentation/battle/fighterFigure";
-import type { CampPose } from "../../../src/presentation/camp/babylon/band/campPose";
+import type { CampPose, HeldThing } from "../../../src/presentation/camp/babylon/band/campPose";
 import type { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 
 /** Two things are in each other where their surfaces are in the same small cube, this wide, in metres. */
@@ -107,7 +107,7 @@ export function pointsOn(a: Vector3, b: Vector3, c: Vector3): readonly number[] 
   return points;
 }
 
-/** Someone as they are drawn at a moment: their body, and what they hold in their hands. */
+/** Someone as they are drawn at a moment: their body, with the pack on their back, and what they hold in their hands. */
 export interface Drawn {
   readonly body: Solid;
   readonly held: Solid;
@@ -135,11 +135,15 @@ export class DrawnBand {
 
   /** `inHandsOf`: what each has in their hands; when left out, all they hold is looked at where it is drawn, also on its way to the ground and there. */
   now({ poses }: Pick<CampBand, "poses">, inHandsOf?: (pose: CampPose) => readonly HeldPart[]): readonly Drawn[] {
-    return poses.map((pose) => ({
-      body: solidOf(bodyPointsOf(pose.body, pose.figure.show).as(pose.body.rows.read(pose.row)), pose.placement),
-      held: inHandsOf ? this.inHands(inHandsOf(pose), pose) : new Set(pose.held.flatMap(({ part, at }) => [...solidOf(this.models.get(part.model)!.surface, at)])),
-      at: pose.placement.getTranslation(),
-    }));
+    return poses.map((pose) => {
+      const drawn = ({ part, at }: HeldThing) => [...solidOf(this.models.get(part.model)!.surface, at)];
+      const isWorn = ({ part }: HeldThing) => part.fitted === "worn";
+      return {
+        body: new Set([...solidOf(bodyPointsOf(pose.body, pose.figure.show).as(pose.body.rows.read(pose.row)), pose.placement), ...pose.held.filter(isWorn).flatMap(drawn)]),
+        held: inHandsOf ? this.inHands(inHandsOf(pose), pose) : new Set(pose.held.filter((thing) => !isWorn(thing)).flatMap(drawn)),
+        at: pose.placement.getTranslation(),
+      };
+    });
   }
 
   /** These things in the hands of somebody whose body is held so. */

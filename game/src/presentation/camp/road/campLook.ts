@@ -12,8 +12,12 @@ export interface CampFigure extends FighterFigure {
   readonly tools?: Readonly<Record<string, readonly HeldPart[]>>;
 }
 
-/** What a figure has in its hands in a pose, or on its back while they are needed; what it brings is there only as long as its arms are round it. */
-export const inHands = ({ held, tools }: Pick<CampFigure, "held" | "tools">, { clip, holds, loaded = false }: Pose): readonly HeldPart[] => holds ? (tools?.[clip] ?? held).filter(({ fitted }) => loaded || !fitted || fitted === "slung") : [];
+/** What a figure has in its hands in a pose, or on its back while they are needed, and the pack that stays there whatever the hands do; what it brings is there only as long as its arms are round it. */
+export function inHands({ held, tools }: Pick<CampFigure, "held" | "tools">, { clip, holds, loaded = false }: Pose): readonly HeldPart[] {
+  const isWorn = ({ fitted }: HeldPart) => fitted === "worn";
+  const inUse = holds ? (tools?.[clip] ?? held).filter(({ fitted }) => loaded || !fitted || fitted === "slung") : [];
+  return [...held.filter(isWorn), ...inUse.filter((part) => !isWorn(part))];
+}
 
 /** A figure that brings this thing in both arms, with what it holds slung on its back all the while; on its own back where it has none of the moves for that. */
 export const bringing = (figure: CampFigure, model: string): CampFigure => ({ ...figure, ...(figure.campClips ? inBothArms : bearing)(figure, model) });
@@ -54,6 +58,8 @@ export interface CampLook {
   readonly roadside: readonly Scenery[];
   /** The models every camp has: the gate at the road's end, the bridge, a bed, a stretcher and a rope it is let down into a grave by, a plot nobody built on, one being built on, and the chest a band's loot goes into. */
   readonly models: Readonly<Record<"gate" | "bridge" | "bed" | "stretcher" | "rope" | "emptyPlot" | "buildingSite" | "chest", string>>;
+  /** What whoever has carried off small things has them in, on their back; null: it is seen on nobody. */
+  readonly pack: string | null;
   /** The cemetery's models: its gate, one length of its fence, the hole of a grave, the earth thrown out of it and the same back in it, lump by lump, and what lies on a grave for each marker. */
   readonly cemetery: Readonly<Record<"gate" | "fence" | "pit" | "heap" | "earth" | Marker, string>>;
   /** What may lie on an anvil while somebody beats it, each a model made about the spot where the blows fall. */

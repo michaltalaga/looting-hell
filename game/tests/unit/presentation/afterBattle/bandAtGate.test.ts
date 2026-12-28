@@ -20,8 +20,8 @@ const LONG = 25;
 /** Frames enough for somebody to walk over, kneel down, get up again and walk back, in as great a hurry as this. */
 const VERY_LONG = 20;
 const HURRIED = 10;
-const CLIPS = ["idle", "walk", "tend", "cling", "go-limp", "get-up", "empty-pocket", "exult", "talk", "refuse", "carry", "carry-walk", "carry-throw"];
-/** Somebody has a painting in both arms, somebody else two cups in their pockets. */
+const CLIPS = ["idle", "walk", "tend", "cling", "go-limp", "get-up", "empty-pocket", "unpack", "exult", "talk", "refuse", "carry", "carry-walk", "carry-throw"];
+/** Somebody has a painting in both arms, somebody else two cups in their pack. */
 const finds = (large: string | null, small: string | null): readonly Find[] => [
   { lootId: "painting", spoil: 0, share: 1, funds: 120, by: large, inArms: true, isCoin: false, price: document.createElement("p") },
   { lootId: "cup", spoil: 1, share: 0.5, funds: 40, by: small, inArms: false, isCoin: false, price: document.createElement("p") },
