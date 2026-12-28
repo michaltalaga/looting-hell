@@ -7,18 +7,19 @@ import { composeCursor } from "./composition/composeCursor";
 import { composeOptions } from "./composition/composeOptions";
 import { battleSplashes, composeSound, hearBattle } from "./composition/composeSound";
 import { bandSizeFrom, composeTrial, moodFrom, placeFrom, TRIAL_BAND_SIZES, TRIAL_CHOICES, TRIAL_MOODS, trialPlaces } from "./composition/composeTrial";
+import { MOVEMENT_CHOICE, movementFrom, movementsAt, TILES_FOR } from "./composition/trialMovement";
 import { fetchFromSite, openPage, pageRandom } from "./page";
 import { FLAT } from "./presentation/battle/babylon/pixel/pixelLens";
 import { el } from "./presentation/dom/elements";
 import { startingChoice } from "./application/options/choiceOption";
 import { addressWith } from "./presentation/battle/tactics/addressWith";
-import { bandSizePicker } from "./presentation/battle/tactics/bandSizePicker";
+import { linkPicker } from "./presentation/battle/tactics/linkPicker";
 import { moodPicker } from "./presentation/battle/tactics/moodPicker";
 import { placePicker } from "./presentation/battle/tactics/placePicker";
 import { siteFiles } from "./siteFiles";
 import "./presentation/battle/tactics/trialBattle.css";
 
-/** The trial battle's page: the figures on trial fight on the hex board, apart from any campaign, and each battle left leads to a new one. */
+/** The trial battle's page: the figures on trial fight on hexes or without them, apart from any campaign, and each battle left leads to a new one. */
 
 /** The trial's own settings, so that trying a look here leaves the hex battle's as it was. */
 const TRIAL_LOOK_SETTING = "trial-battle-look";
@@ -27,11 +28,12 @@ const TRIAL_MOOD_SETTING = "trial-battle-mood";
 const root = openPage();
 const { search } = window.location;
 const settings = browserSettings(window);
-const [looks, isAdmin] = await Promise.all([battleLooks(siteFiles, FLAT), adminAccess(window.location, fetchFromSite).isAdmin()]);
+const place = placeFrom(search);
+const movement = movementFrom(search, place.id);
+const [looks, isAdmin] = await Promise.all([battleLooks(siteFiles, { lens: FLAT, tilesOf: TILES_FOR[movement] }), adminAccess(window.location, fetchFromSite).isAdmin()]);
 const mood = moodFrom(search, settings.read(TRIAL_MOOD_SETTING));
 const look = startingChoice(looks[mood], new URLSearchParams(search).get("look"), settings.read(TRIAL_LOOK_SETTING));
 const fightersASide = bandSizeFrom(search);
-const place = placeFrom(search);
 /** Its looks are chosen on the page itself, as there are more here to compare than the game has. */
 const { pace, cursorSize, sound } = composeOptions(settings);
 composeCursor(document, { cursorSize });
@@ -43,6 +45,7 @@ showIn(mood);
 const trial = composeTrial({
   fightersASide,
   place,
+  movement,
   view: screen,
   random: pageRandom(),
   pace: () => pace.chosen,
@@ -54,6 +57,8 @@ trial.battle.start();
 
 /** Shows the battle in this mood, and the choices with it: the other places' pictures are in the same one. */
 function showIn(mood: TrialMood): void {
+  const addressAsking = (choice: string) => (id: string) => addressWith(window.location.search, choice, id);
+  const movements = movementsAt(place.id);
   screen.offerLooks(looks[mood], (id) => settings.write(TRIAL_LOOK_SETTING, id));
   choices.replaceChildren(
     moodPicker(TRIAL_MOODS, mood, (chosen) => {
@@ -62,7 +67,8 @@ function showIn(mood: TrialMood): void {
       window.history.replaceState(null, "", addressWith(window.location.search, TRIAL_CHOICES.mood, chosen));
       showIn(chosen);
     }),
-    placePicker(trialPlaces(mood), place.id, (id) => addressWith(window.location.search, TRIAL_CHOICES.place, id)),
-    bandSizePicker(TRIAL_BAND_SIZES, fightersASide, (size) => addressWith(window.location.search, TRIAL_CHOICES.size, String(size))),
+    placePicker(trialPlaces(mood), place.id, addressAsking(TRIAL_CHOICES.place)),
+    linkPicker({ what: "Fighters a side", label: "A side", choices: TRIAL_BAND_SIZES.map((size) => ({ id: String(size), name: String(size) })), chosen: String(fightersASide), addressOf: addressAsking(TRIAL_CHOICES.size) }),
+    ...(movements.length > 1 ? [linkPicker({ what: "How fighters move", choices: movements, chosen: movement, addressOf: addressAsking(MOVEMENT_CHOICE) })] : []),
   );
 }

@@ -10,7 +10,7 @@ import { contains, metresBetween } from "../../../domain/battle/point";
 import type { RandomSource } from "../../../domain/ports/randomSource";
 import { pickFrom } from "../../../domain/ports/randomSource";
 import { endsOf, floorUnder, isOnFloor, levelOf } from "../../../domain/battle/storeys";
-import { cellsAt } from "../freeWalk/sharedSpots";
+import { cellsAt, spacedOut } from "../freeWalk/sharedSpots";
 import { cellsRound, inAnyOrder } from "./layingOut";
 import { closesNoWay, reachableFrom } from "./openWays";
 

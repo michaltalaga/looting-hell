@@ -23,7 +23,7 @@
 .trial-choices .look-card {
   text-decoration: none;
 }
-.band-sizes,
+.link-picker,
 .moods {
   display: flex;
   align-items: center;
@@ -38,10 +38,10 @@
 .moods {
   padding-left: 5px;
 }
-.band-sizes-label {
+.link-picker-label {
   margin-right: 4px;
 }
-.band-size {
+.link-choice {
   min-width: 30px;
   padding: 3px 6px;
   border-radius: 14px;
@@ -59,7 +59,7 @@
   cursor: var(--cursor-lit, pointer);
 }
 .mood[aria-pressed="true"],
-.band-size[aria-current] {
+.link-choice[aria-current] {
   background: var(--gold-tag);
   color: var(--gold-tag-text);
 }
