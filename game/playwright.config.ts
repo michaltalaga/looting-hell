@@ -49,6 +49,7 @@ const EXPECT = { timeout: EXPECT_TIMEOUT_MS, toHaveScreenshot: { maxDiffPixels: 
 const CHROMIUM = {
   ...devices["Desktop Chrome"],
   viewport: { width: 1280, height: 800 },
+  framesPerSecond: FRAMES_PER_SECOND,
   // A Chromium of the machine's own, where Playwright's isn't installed (a Claude cloud session), and
   // WebGL drawn on the CPU, as CI and a cloud session have no graphics card, for the 3D views. Letters
   // unhinted, so words are as wide on every machine: CI's hint, and round each letter to whole pixels. And silent, even
@@ -69,8 +70,8 @@ export default defineConfig<PageOptions>({
     trace: "off",
   },
   projects: [
-    { name: "chromium", testDir: "tests/e2e", testIgnore: HEAVY_3D_SPECS, use: { ...CHROMIUM, framesPerSecond: FRAMES_PER_SECOND } },
-    { name: "chromium-3d", testDir: "tests/e2e", testMatch: HEAVY_3D_SPECS, expect: { ...EXPECT, timeout: HEAVY_3D_EXPECT_TIMEOUT_MS }, use: { ...CHROMIUM, framesPerSecond: FRAMES_PER_SECOND }, dependencies: ["chromium"], workers: 1, retries: HEAVY_3D_RETRIES, snapshotPathTemplate: SAME_BROWSER_SNAPSHOTS },
+    { name: "chromium", testDir: "tests/e2e", testIgnore: HEAVY_3D_SPECS, use: CHROMIUM },
+    { name: "chromium-3d", testDir: "tests/e2e", testMatch: HEAVY_3D_SPECS, expect: { ...EXPECT, timeout: HEAVY_3D_EXPECT_TIMEOUT_MS }, use: CHROMIUM, dependencies: ["chromium"], workers: 1, retries: HEAVY_3D_RETRIES, snapshotPathTemplate: SAME_BROWSER_SNAPSHOTS },
     // The performance check (docs/engineering/performance.md): after every other test and one page at a
     // time, so nothing else runs on the machine while it times frames.
     { name: "perf", testDir: "tests/perf", use: CHROMIUM, dependencies: ["chromium", "chromium-3d"], workers: 1, timeout: PERF_TEST_TIMEOUT_MS },

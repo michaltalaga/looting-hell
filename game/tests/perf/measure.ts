@@ -41,8 +41,9 @@ export async function measure(page: Page, scenario: PerfScenario): Promise<Measu
   await devTools.send("Performance.enable");
   await page.addInitScript(installFrameProbe);
   await scenario.open(page);
-  // The frames drawn while the page loaded are no warming up of what it shows now.
+  // The frames drawn while the page loaded are no warming up of what it shows now. On the way there it drew no more than the machine keeps up with.
   await page.evaluate(() => {
+    window.liftFrameCap?.();
     window.frameProbe?.steadyClock();
     window.frameProbe?.restart();
   });

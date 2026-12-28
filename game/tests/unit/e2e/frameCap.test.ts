@@ -70,6 +70,18 @@ describe("capFrames", () => {
     expect(drawn()).toBe(2);
   });
 
+  it("hands out every frame the browser offers once it is lifted, however far behind the view is", () => {
+    capFrames(10);
+    (new HTMLCanvasElement()).getContext("webgl2");
+    const drawn = drawForever();
+    view.drawn = false;
+    for (const now of [0, 16]) browserFrame(now);
+    expect(drawn()).toBe(1);
+    window.liftFrameCap?.();
+    for (const now of [33, 50, 66]) browserFrame(now);
+    expect(drawn()).toBe(4);
+  });
+
   it("doesn't wait for a view that was lost", () => {
     capFrames(10);
     (new HTMLCanvasElement()).getContext("webgl2");
