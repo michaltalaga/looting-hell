@@ -46,6 +46,8 @@ export interface GridSpace {
   neighbours(cell: Point): readonly Point[];
   /** Every cell a fighter here can walk to in at most this many steps, with the way there, the nearest first; the cell it stands on is not among them. */
   reachable(from: Point, steps: number, limits: WalkLimits): readonly Walk[];
+  /** The way from here to the nearest cell that will do, however far that is; null where none can be got to. */
+  nearest(from: Point, limits: WalkLimits, will: (cell: Point) => boolean): Walk | null;
   /** Every open cell joined to these, going from each cell to the next over none but those let in; the ones it starts from are among them. */
   joinedTo(from: readonly Point[], letIn: (cell: Point) => boolean): readonly Point[];
   /** How many steps it takes from here over all of these spots. */

@@ -1,6 +1,6 @@
 import type { BattleFighter, BattleState } from "./battleState";
 import { isStanding } from "./battleState";
-import type { Walk } from "./ports/gridSpace";
+import type { Walk, WalkLimits } from "./ports/gridSpace";
 import type { TacticalKnowledge } from "./ports/tacticalRules";
 import type { Point } from "./point";
 import { metresBetween } from "./point";
@@ -8,6 +8,9 @@ import { seenBy } from "./sight";
 import { weaponsReaching } from "./strikes";
 import type { TacticalState } from "./tacticalState";
 import { takesUp, thingOn } from "./thingsLying";
+
+/** Over whoever and whatever is there. */
+const ANYWHERE: WalkLimits = { occupied: () => false, stopsAt: () => false };
 
 /**
  * Where a fighter can walk with these steps, as far as their side knows: where others stand there is no room, or of those on
@@ -41,9 +44,14 @@ export function enemiesWithinReach(state: TacticalState, fighter: BattleFighter,
  * them nearer than they are: steps round houses and all, so nobody waits behind a wall.
  */
 export function walkTowards(battle: BattleState, fighter: BattleFighter, goal: Point, steps: number, { space, tactics }: Pick<TacticalKnowledge, "space" | "tactics">): Walk | null {
-  const ways = new Map(space.reachable(goal, Infinity, { occupied: () => false, stopsAt: () => false }).map(({ to, steps: far }) => [to, far]));
-  const stepsFrom = (at: Point) => (space.sameCell(goal, at) ? 0 : ways.get(space.cellAt(at) ?? at) ?? Infinity);
-  const walks = walksOf(battle, fighter, steps, { space, tactics }).map((walk) => ({ walk, left: stepsFrom(walk.to) }));
-  const best = walks.toSorted((one, other) => one.left - other.left)[0];
-  return best && best.left < stepsFrom(fighter.at) ? best.walk : null;
+  if (space.sameCell(goal, fighter.at)) return null;
+  const walks = walksOf(battle, fighter, steps, { space, tactics });
+  const right = walks.find(({ to }) => space.sameCell(goal, to));
+  if (right) return right;
+  // Looked for from there, so that the search ends at the first of them it comes to.
+  const ends = new Set([...walks.map(({ to }) => to), space.cellAt(fighter.at) ?? fighter.at]);
+  const first = space.nearest(goal, ANYWHERE, (cell) => ends.has(cell));
+  if (!first) return null;
+  const asNear = new Set(space.reachable(goal, first.steps, ANYWHERE).map(({ to }) => to));
+  return asNear.has(space.cellAt(fighter.at) ?? fighter.at) ? null : walks.find(({ to }) => asNear.has(to)) ?? null;
 }

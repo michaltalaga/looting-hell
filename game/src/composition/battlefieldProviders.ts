@@ -7,6 +7,8 @@ import type { BattlefieldContent, FieldSize, TerrainType } from "../domain/model
 import { HexLattice, roomForHexes } from "../rules/battle/hexLattice";
 import { HexSeating } from "../rules/battle/hexSeating";
 import { HexSpace } from "../rules/battle/hexSpace";
+import { FreeSeating } from "../rules/battle/free/freeSeating";
+import { FreeSpace } from "../rules/battle/free/freeSpace";
 import type { Growth } from "../rules/battlefield/grownTerrain";
 import { BY_AREA, BY_RIM, BY_ROW, BY_WIDTH, grownTerrain } from "../rules/battlefield/grownTerrain";
 import type { BoardMakers } from "../rules/battlefield/layoutBoardGenerator";
@@ -32,6 +34,12 @@ export const gridOf = (board: Pick<Board, "width" | "depth" | "obstacles"> & Par
 
 /** What every board is made with: what stands on it fits its cells, and there are always ways across. */
 const MAKERS: BoardMakers = { layouts: LAYOUTS, placements: PLACEMENTS, requirements: [waysAcross(gridOf)], seatingOf: (size) => new HexSeating(new HexLattice(size)) };
+
+/** The ground of a board on which fighters go anywhere, on no cells that anybody sees; things on it stand anywhere, turned any way. */
+export const freeGridOf: typeof gridOf = (board) => new FreeSpace(board);
+/** How wide the cells are in which such a board is asked for its ways across, in metres: a quarter of the cells, as it is asked for every thing put down, and what they find open is open to fighters. */
+const ROUGHLY = 0.6;
+const FREE_MAKERS: BoardMakers = { ...MAKERS, requirements: [waysAcross((board) => new FreeSpace(board, ROUGHLY))], seatingOf: () => new FreeSeating() };
 
 /** What is wrong with this content, by what the game can make boards of. */
 export function problemsOfBattlefield(battlefield: BattlefieldContent): readonly string[] {
@@ -66,4 +74,9 @@ export function battlefieldOf(theme: Theme): BattleFields {
   const boards = boardsOf(battlefield);
   if ("problems" in boards) throw new Error(`Theme "${theme.id}" has a broken battlefield:\n${boards.problems.join("\n")}`);
   return { battlefield, generator: boards.generator, gridOf };
+}
+
+/** The same on ground where fighters go anywhere. */
+export function freeBattlefieldOf(theme: Theme): BattleFields {
+  return { ...battlefieldOf(theme), generator: new LayoutBoardGenerator(FREE_MAKERS), gridOf: freeGridOf };
 }

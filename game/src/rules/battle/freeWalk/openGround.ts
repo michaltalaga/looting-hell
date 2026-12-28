@@ -115,7 +115,7 @@ export class OpenGround {
     if (!start) return null;
     const free = (cell: Point) => will(cell) && !this.isTaken(cell, people);
     if (free(start)) return this.straightened(from, [start], people, beside);
-    const walk = this.space.reachable(start, Infinity, { occupied: (cell) => this.isInTheWay(cell, taken, from), stopsAt: () => false }).find(({ to }) => free(to));
+    const walk = this.space.nearest(start, { occupied: (cell) => this.isInTheWay(cell, taken, from), stopsAt: () => false }, free);
     if (!walk) return null;
     const route = [start, ...walk.route];
     // Whoever stands on the way itself is to be moved on, not walked round.

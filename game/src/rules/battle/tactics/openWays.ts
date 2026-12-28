@@ -8,7 +8,8 @@ export function reachableFrom(from: Point, space: GridSpace, steps = Infinity, c
 
 /** Whether something can lie on this cell in nobody's way: from here everywhere else is still to be walked to, with these cells closed as well. */
 export function closesNoWay(cell: Point, from: Point, space: GridSpace, closed: readonly Point[] = []): boolean {
-  const before = reachableFrom(from, space, Infinity, closed);
-  const beside = before.filter(({ to }) => !space.treadsOn(to, cell)).length;
-  return before.some(({ to }) => space.sameCell(to, cell)) && reachableFrom(from, space, Infinity, [...closed, cell]).length === beside;
+  const isFree = (at: Point) => !closed.some((lying) => space.treadsOn(at, lying));
+  const before = space.joinedTo([from], isFree);
+  const beside = before.filter((at) => !space.treadsOn(at, cell)).length;
+  return beside < before.length && !space.treadsOn(from, cell) && space.joinedTo([from], (at) => isFree(at) && !space.treadsOn(at, cell)).length === beside;
 }
