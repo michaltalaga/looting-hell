@@ -3,10 +3,9 @@ from collections.abc import Callable
 
 import numpy as np
 
-import grim
 from noise import blotches, cloudy, pebbles
 from paint import Coat, mix, rgb, rise
-from surfaces import EMBER, EMBER_LOW, STONE, STONE_DARK, STONE_PALE, SURFACES, WOOD_DEEP, Place, as_grim, courses, linen, soil, stones
+from surfaces import EMBER, EMBER_LOW, STONE, STONE_DARK, STONE_PALE, SURFACES, WOOD_DEEP, Place, courses, soil, stones
 
 DEAD, DEAD_DARK, DEAD_ASH, DEAD_DEEP = rgb("#37322e"), rgb("#1b1817"), rgb("#5d5750"), rgb("#070605")
 BELOW, BELOW_HOT = rgb("#b81a0a"), rgb("#ff3214")
@@ -14,8 +13,6 @@ TAKEN, TAKEN_DARK, TAKEN_PALE = rgb("#6b625b"), rgb("#403935"), rgb("#8a7f75")
 BEATEN, SCALE = rgb("#77716a"), rgb("#2b2522")
 HOT_AS_FAR = 0.26
 """How far from where it is beaten iron out of the fire still glows, in metres."""
-STRIP = 0.62
-"""How wide the strips are that a tent is sewn from, in metres."""
 BLOCK_WIDE, BLOCK_HIGH = 0.85, 0.46
 """The size of the blocks a great wall is built of, in metres."""
 
@@ -102,11 +99,6 @@ def taken_skin(spots: Place) -> Coat:
     return Coat(colour, 0.55 + 0.1 * grown, 0, 0.3 * grown * np.asarray(mud.relief))
 
 
-def silver(spots: Place) -> Coat:
-    dull = rise(cloudy(spots.at, 0.08, 643, 4), 0.42, 0.74)
-    return Coat(mix(rgb("#8f8a80"), rgb("#2b2724"), 0.8 * dull), 0.35 + 0.3 * dull, 0.35 * (1 - dull), 0.002 * blotches(spots.at, 0.02, 644))
-
-
 def bright_iron(spots: Place) -> Coat:
     """Iron beaten clean: pale where the hammer has been, scale left between."""
     scale = rise(cloudy(spots.at, 0.030, 645, 4), 0.50, 0.66)
@@ -121,37 +113,6 @@ def hot_iron(spots: Place) -> Coat:
     cold = bright_iron(spots)
     colour = mix(mix(cold.colour * 0.6, EMBER_LOW, rise(heat, 0.0, 0.35)), EMBER, 0.62 * rise(heat, 0.45, 1.0))
     return Coat(mix(colour, SCALE, 0.7 * scale), 0.7, 0, -0.001 * scale, 0.75 * rise(heat, 0.05, 0.45) * (1 - 0.8 * scale))
-
-
-def canvas(tint: str, seed: int) -> Callable[[Place], Coat]:
-    """Sailcloth sewn from strips, rained on for a year: long pale runs, grey bloom, seams."""
-    dye = rgb(tint)
-
-    def paint(spots: Place) -> Coat:
-        own = spots.own
-        run = cloudy(np.stack([own[:, 0] * 0.18, own[:, 1], np.full(len(own), 3.0 * seed)], -1), 0.16, 661 + seed)
-        bloom = cloudy(spots.there, 0.9, 662 + seed, 4)
-        off = np.abs(own[:, 1] / STRIP - np.round(own[:, 1] / STRIP)) * STRIP
-        seam = rise(off, spots.fine(0.012), 0)
-        weave = 0.94 + 0.12 * blotches(spots.at, 0.05, 663 + seed)
-        colour = dye * ((0.72 + 0.5 * run) * weave)[:, None]
-        return Coat(mix(mix(colour, dye * 0.42, 0.7 * rise(bloom, 0.52, 0.78)), WOOD_DEEP, 0.55 * seam), 0.95, 0, 0.006 * run - 0.005 * seam)
-
-    return paint
-
-
-def striped(one: str, other: str, wide: float, seed: int) -> Callable[[Place], Coat]:
-    """Canvas of two colours, whose stripes run down it (its own x)."""
-    first, second = canvas(one, seed), canvas(other, seed + 1)
-
-    def paint(spots: Place) -> Coat:
-        strip = np.floor(spots.own[:, 1] / wide)
-        seam = rise(np.abs(spots.own[:, 1] / wide - np.round(spots.own[:, 1] / wide)) * wide, spots.fine(0.014), 0)
-        coat, off = first(spots), second(spots)
-        odd = (strip % 2).astype(np.float32)
-        return Coat(mix(mix(coat.colour, off.colour, odd), WOOD_DEEP, 0.5 * seam), 0.95, 0, coat.relief - 0.004 * seam)
-
-    return paint
 
 
 def painted_saint(spots: Place) -> Coat:
@@ -179,15 +140,8 @@ SURFACES.update(
         "far_glow": far_glow,
         "taken_skin": taken_skin,
         "cobbles": cobbles,
-        "silver": silver,
         "bright_iron": bright_iron,
         "hot_iron": hot_iron,
         "painted_saint": painted_saint,
-        "sailcloth": canvas("#8d8068", 11),
-        "bandage": linen("#c4b797", 12),
-        "blanket": linen("#5b4a3c", 13),
-        "red_stripes": striped("#9a2c1c", "#b0a184", 0.42, 14),
-        "gold_stripes": striped("#a8762a", "#3a2f2c", 0.42, 16),
-        "strap": as_grim(grim.strap),
     }
 )

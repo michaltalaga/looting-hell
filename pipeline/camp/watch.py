@@ -4,10 +4,10 @@ from collections.abc import Callable
 import numpy as np
 
 import remains
-from part import Part, Prop, Stain, all_moved, larger, lathe, pole, turned
+from part import Part, Prop, Stain, all_moved, pole, turned
 from roofs import ridge_spikes
 from tents import pennant
-from things import hung, lantern, skulls
+from things import bell, hung, lantern, skulls
 from timber import beam, boards, shingled
 from walls import BACK, FRONT, LEFT, RIGHT, barred_window, crooked, old_door
 
@@ -26,13 +26,6 @@ OPEN = 0.40
 """How far to either side of a ladder its rail is left open, in metres."""
 HUNG_IN = 0.25
 """How far behind the middle of its loft a bell hangs, in metres: whoever comes up the ladder has to get by before it, and turn there."""
-
-
-def bell(at: tuple[float, float, float], size: float, seed: int) -> list[Part]:
-    """A great cracked bell hanging from this place, with its clapper."""
-    shape = [(0.0, 0.0), (0.16, -0.02), (0.24, -0.10), (0.28, -0.34), (0.33, -0.56), (0.45, -0.74), (0.42, -0.76), (0.30, -0.60), (0.0, -0.30)]
-    made = [lathe(shape[::-1], "bronze", 14, seed=seed, rough=0.02), pole([(0, 0, -0.3), (0.03, 0, -0.78)], [0.02, 0.055], "iron", 5, seed=seed + 1), beam((-0.10, 0, 0.04), (0.10, 0, 0.04), 0.12, 0.10, "iron", seed + 2, cuts=0)]
-    return all_moved([larger(part, size) for part in made], at)
 
 
 def legs(half: float, high: float, top_half: float, seed: int, foot: float = 0.0) -> list[Part]:

@@ -1,4 +1,4 @@
-"""What stands about in and round the camp's buildings: racks, kegs, chests, lanterns, an anvil, beds."""
+"""What stands about in and round the buildings of Hell and of the camp before it: racks, kegs, chests, lanterns, an anvil, a hearth, beds."""
 import numpy as np
 
 import remains
@@ -142,3 +142,28 @@ def blade(at: tuple[float, float, float], way: tuple[float, float, float], seed:
     back = np.cross(edge, (0.3, 0.2, 1.0))
     back /= np.linalg.norm(back)
     return cleaver(at, np.stack([edge, back, np.cross(edge, back)], -1).astype(np.float32), seed)
+
+
+def hearth(x: float, y: float, wide: float, seed: int) -> list[Part]:
+    """A block of stone with a bed of coals in its top, and tools stuck in it."""
+    made = [beam((x - wide / 2, y, 0.42), (x + wide / 2, y, 0.42), 0.90, 1.05, "masonry", seed, cuts=1, bend=0, rough=0.02)]
+    made += [beam((x + dx - 0.02, y - 0.5, 0.92), (x + dx + 0.02, y + 0.5, 0.92), 0.16, 0.16, "rock", seed + 1 + index, (0, 0, 1), cuts=0, rough=0.08) for index, dx in enumerate((-wide / 2 + 0.06, wide / 2 - 0.06))]
+    made.append(beam((x - wide / 2 + 0.1, y, 0.90), (x + wide / 2 - 0.1, y, 0.90), 0.86, 0.10, "coals", seed + 4, (0, 0, 1), 0, 0.05, 1))
+    made += [pole([(x + dx, y - 0.05, 0.92), (x + dx * 1.3, y - 0.75, 1.12)], [0.020, 0.018], "iron", 4, seed=seed + 5 + index) for index, dx in enumerate((-0.28, 0.05, 0.34))]
+    return made
+
+
+def bellows(at: tuple[float, float, float], turn: float, seed: int) -> list[Part]:
+    leaf = [(-0.05, -0.55), (0.05, -0.55), (0.32, -0.05), (0.30, 0.40), (0.0, 0.52), (-0.30, 0.40), (-0.32, -0.05)]
+    flat = np.eye(3, dtype=np.float32)
+    made = [panel(leaf, 0.05, "wood", (0, 0, 0), flat, seed), panel(leaf, 0.05, "wood", (0, 0.04, 0.34), turned((12, 0, 0)), seed + 1)]
+    made += [panel([(x * (0.93 if index % 2 else 0.80), y * (0.93 if index % 2 else 0.80)) for x, y in leaf], 0.055, "strap", (0, 0.01 * index, 0.05 + 0.055 * index), turned((2.2 * index, 0, 0)), seed + 2 + index) for index in range(5)]
+    made += [pole([(0, -0.52, 0.08), (0, -0.95, 0.06)], [0.055, 0.03], "iron", 6, seed=seed + 8)]
+    return all_moved(made, at, turned((0, 0, turn)))
+
+
+def bell(at: tuple[float, float, float], size: float, seed: int) -> list[Part]:
+    """A great cracked bell hanging from this place, with its clapper."""
+    shape = [(0.0, 0.0), (0.16, -0.02), (0.24, -0.10), (0.28, -0.34), (0.33, -0.56), (0.45, -0.74), (0.42, -0.76), (0.30, -0.60), (0.0, -0.30)]
+    made = [lathe(shape[::-1], "bronze", 14, seed=seed, rough=0.02), pole([(0, 0, -0.3), (0.03, 0, -0.78)], [0.02, 0.055], "iron", 5, seed=seed + 1), beam((-0.10, 0, 0.04), (0.10, 0, 0.04), 0.12, 0.10, "iron", seed + 2, cuts=0)]
+    return all_moved([larger(part, size) for part in made], at)

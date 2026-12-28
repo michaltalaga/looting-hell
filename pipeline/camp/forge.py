@@ -1,10 +1,9 @@
 """The Cauldron Forge: iron melted in kitchen pots, and beaten into cleavers."""
-import numpy as np
 
 import remains
-from part import Part, Prop, Stain, all_moved, lathe, panel, pole, turned
+from part import Part, Prop, Stain, all_moved, lathe, panel, pole
 from tavern import chimney_stack
-from things import anvil, blade, cauldron, hung, lantern, skulls
+from things import anvil, bellows, blade, cauldron, hearth, hung, lantern, skulls
 from timber import beam, boards, shingled
 from walls import FRONT, crooked, facing
 
@@ -15,24 +14,6 @@ def shed(wide: float, front: float, back: float, low: float, high: float, seed: 
     made += [beam((-wide - 0.3, y, z), (wide + 0.3, y, z), 0.18, 0.16, "dark_wood", seed + 8 + index, cuts=2) for index, (y, z) in enumerate(((front, low), (back, high)))]
     made += [beam((side * wide, front + 0.05, low - 0.75), (side * (wide - 0.65), front, low - 0.08), 0.11, 0.10, "dark_wood", seed + 11 + side, cuts=0) for side in (-1, 1)]
     return made + shingled(((-wide - 0.45, back + 0.35, high + 0.22), (wide + 0.45, back + 0.35, high + 0.18)), ((-wide - 0.45, front - 0.45, low + 0.02), (wide + 0.45, front - 0.45, low)), 7, "shingle", seed + 15, 0.06, 10, holes)
-
-
-def hearth(x: float, y: float, wide: float, seed: int) -> list[Part]:
-    """A block of stone with a bed of coals in its top, and tools stuck in it."""
-    made = [beam((x - wide / 2, y, 0.42), (x + wide / 2, y, 0.42), 0.90, 1.05, "masonry", seed, cuts=1, bend=0, rough=0.02)]
-    made += [beam((x + dx - 0.02, y - 0.5, 0.92), (x + dx + 0.02, y + 0.5, 0.92), 0.16, 0.16, "rock", seed + 1 + index, (0, 0, 1), cuts=0, rough=0.08) for index, dx in enumerate((-wide / 2 + 0.06, wide / 2 - 0.06))]
-    made.append(beam((x - wide / 2 + 0.1, y, 0.90), (x + wide / 2 - 0.1, y, 0.90), 0.86, 0.10, "coals", seed + 4, (0, 0, 1), 0, 0.05, 1))
-    made += [pole([(x + dx, y - 0.05, 0.92), (x + dx * 1.3, y - 0.75, 1.12)], [0.020, 0.018], "iron", 4, seed=seed + 5 + index) for index, dx in enumerate((-0.28, 0.05, 0.34))]
-    return made
-
-
-def bellows(at: tuple[float, float, float], turn: float, seed: int) -> list[Part]:
-    leaf = [(-0.05, -0.55), (0.05, -0.55), (0.32, -0.05), (0.30, 0.40), (0.0, 0.52), (-0.30, 0.40), (-0.32, -0.05)]
-    flat = np.eye(3, dtype=np.float32)
-    made = [panel(leaf, 0.05, "wood", (0, 0, 0), flat, seed), panel(leaf, 0.05, "wood", (0, 0.04, 0.34), turned((12, 0, 0)), seed + 1)]
-    made += [panel([(x * (0.93 if index % 2 else 0.80), y * (0.93 if index % 2 else 0.80)) for x, y in leaf], 0.055, "strap", (0, 0.01 * index, 0.05 + 0.055 * index), turned((2.2 * index, 0, 0)), seed + 2 + index) for index in range(5)]
-    made += [pole([(0, -0.52, 0.08), (0, -0.95, 0.06)], [0.055, 0.03], "iron", 6, seed=seed + 8)]
-    return all_moved(made, at, turned((0, 0, turn)))
 
 
 def cleavers_for_sale(x: float, y: float, high: float, count: int, seed: int) -> list[Part]:

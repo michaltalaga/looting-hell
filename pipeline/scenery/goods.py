@@ -44,7 +44,7 @@ def barrel() -> Prop:
     return Prop(parts, 512, mud=0.22, moss=0.25, shade_reach=0.2, stains=(Stain("blood", (-0.10, -0.24, 0.80), (0.10, 0.12, 0.30)), Stain("blood", (0.08, -0.26, 0.28), (0.12, 0.12, 0.34))))
 
 
-def chest(at: tuple[float, float, float], turn: float, seed: int, wide: float = 0.80, open_lid: bool = False, paint: str = "wood") -> list[Part]:
+def chest(at: tuple[float, float, float], turn: float, seed: int, wide: float = 0.80, open_lid: bool = False, paint: str = "wood", gold: str = "gilt") -> list[Part]:
     """An iron-bound strongbox; open, it shows gold."""
     deep, high = wide * 0.55, wide * 0.42
     made = [beam((-wide / 2, 0, high / 2 + 0.03), (wide / 2, 0, high / 2 + 0.03), high, deep, paint, seed, cuts=0, bend=0, rough=0.02)]
@@ -54,7 +54,7 @@ def chest(at: tuple[float, float, float], turn: float, seed: int, wide: float = 
     top = panel(arch, wide, paint, (0, 0, 0), np.stack([(0, 1, 0), (0, 0, 1), (1, 0, 0)], -1).astype(np.float32), seed + 6)
     if open_lid:
         made.append(moved(top, (0, deep * 0.52, high + deep * 0.42), turned((-105, 0, 0))))
-        made.append(sculpted([slab((0, 0, 0), (wide * 0.44, deep * 0.42, 0.03), CLAY, "gilt", rounding=0.02), *[ball((x * wide, y * deep, 0.03), (0.10, 0.07, 0.05), CLAY, "gilt", melt=0.03) for x, y in ((-0.2, 0.1), (0.1, -0.1), (0.28, 0.15))]], 0.03, 160, (0, 0, high + 0.03), seed=seed + 7))
+        made.append(sculpted([slab((0, 0, 0), (wide * 0.44, deep * 0.42, 0.03), CLAY, gold, rounding=0.02), *[ball((x * wide, y * deep, 0.03), (0.10, 0.07, 0.05), CLAY, gold, melt=0.03) for x, y in ((-0.2, 0.1), (0.1, -0.1), (0.28, 0.15))]], 0.03, 160, (0, 0, high + 0.03), seed=seed + 7))
     else:
         made.append(moved(top, (0, 0, high + 0.05)))
         over = [np.array((0, y * 1.03, high + 0.055 + z * 1.06)) for y, z in arch]
