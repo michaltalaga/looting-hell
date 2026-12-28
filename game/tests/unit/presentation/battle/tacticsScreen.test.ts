@@ -24,6 +24,7 @@ import { SightKeeper } from "../../../../src/presentation/battle/boardSight";
 import { figureOf } from "../../../../src/presentation/battle/fighterFigure";
 import { GridBattleStage } from "../../../../src/presentation/battle/babylon/gridBattleStage";
 import { TacticsScreen } from "../../../../src/presentation/battle/tactics/tacticsScreen";
+import { hearStrayEscape } from "../../../../src/presentation/dom/strayEscape";
 import { tinyFigure } from "../../admin/stage/tinyModels";
 import { walkedBy } from "../../support/battleFixtures";
 import { context, mustered } from "../../support/fixtures";
@@ -87,8 +88,8 @@ const canvas = () => root.querySelector("canvas") as HTMLCanvasElement;
 const text = (testId: string) => root.querySelector(`[data-testid="${testId}"]`)?.textContent;
 
 /** What the mouse does over a spot of the canvas. */
-function mouse(type: string, x: number, y: number, shiftKey = false): void {
-  const event = new PointerEvent(type, { bubbles: true, button: 0, isPrimary: true, shiftKey });
+function mouse(type: string, x: number, y: number, shiftKey = false, button = 0): void {
+  const event = new PointerEvent(type, { bubbles: true, button, isPrimary: true, shiftKey });
   Object.defineProperty(event, "offsetX", { value: x });
   Object.defineProperty(event, "offsetY", { value: y });
   canvas().dispatchEvent(event);
@@ -97,6 +98,19 @@ function mouse(type: string, x: number, y: number, shiftKey = false): void {
 function click(x: number, y: number, shiftKey = false): void {
   for (const type of ["pointerdown", "pointerup"]) mouse(type, x, y, shiftKey);
 }
+
+/** The ways to let go of whoever is picked. */
+const LETTING_GO: Readonly<Record<string, () => void>> = {
+  Escape: () => canvas().dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", bubbles: true })),
+  "Escape after a click on something that takes no keys, which other screens hear once more": () => {
+    hearStrayEscape(root);
+    canvas().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 1 }));
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", key: "Escape", bubbles: true }));
+  },
+  "a right click": () => {
+    for (const type of ["pointerdown", "pointerup"]) mouse(type, 100, 100, false, 2);
+  },
+};
 
 /** A push of the wheel, in the pixels it reports. */
 const [UP, DOWN] = [-100, 100];
@@ -406,7 +420,7 @@ describe("the hex battle's screen", () => {
       expect(details().getAttribute("aria-pressed")).toBe("false");
     });
 
-    it("close at Escape before that calls off what was ordered ahead", () => {
+    it.each(Object.entries(LETTING_GO))("close at %s before that calls off what was ordered ahead", (_, letGo) => {
       const { battle } = tactics;
       begin(battle);
       const [first, second] = own().filter(({ id }) => !battle.state.spent.includes(id)) as [BattleFighter, BattleFighter];
@@ -418,10 +432,10 @@ describe("the hex battle's screen", () => {
       details().click();
       expect(shown()).toBe(second.id);
       expect(battle.isOrderedAhead).toBe(true);
-      press("Escape");
+      letGo();
       expect(shown()).toBeNull();
       expect(battle.isOrderedAhead).toBe(true);
-      press("Escape");
+      letGo();
       expect(battle.isOrderedAhead).toBe(false);
     });
 
@@ -490,6 +504,43 @@ describe("the hex battle's screen", () => {
     const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
     chipOf(second).dispatchEvent(down);
     expect(down.defaultPrevented).toBe(true);
+  });
+
+  it.each(Object.entries(LETTING_GO))("lets go of whoever is picked by %s, walking about and in a fight, the view staying where it is", async (_, letGo) => {
+    await untilReady();
+    letGo();
+    expect(picked()).toEqual([]);
+    expect(text("hint")).toContain("pick them");
+    expect(button("Pick all").disabled).toBe(false);
+    begin(tactics.battle);
+    screen.frame(1);
+    const ready = root.querySelector(".band .tactics-chip.standing-ready") as HTMLButtonElement;
+    ready.click();
+    expect(picked()).toEqual([ready.dataset["fighter"]]);
+    screen.frame(1);
+    letGo();
+    expect(picked()).toEqual([]);
+    expect(text("turn")).toBe("Your turn");
+    expect(button("End activation").disabled).toBe(true);
+    const moved = vi.spyOn(screen.stage, "lookFrom");
+    for (let frame = 0; frame < 5; frame += 1) screen.frame(0.1);
+    expect(moved).not.toHaveBeenCalled();
+  });
+
+  it("keeps somebody picked at another click on their portrait, as a double click goes to them, and lets them go at one with Shift, in a fight too", () => {
+    begin(tactics.battle);
+    const chip = root.querySelector(".band .tactics-chip.standing-ready") as HTMLButtonElement;
+    chip.click();
+    chip.click();
+    expect(picked()).toEqual([chip.dataset["fighter"]]);
+    chip.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }));
+    expect(picked()).toEqual([]);
+  });
+
+  it("lets nobody go while the battle opens", () => {
+    screen.openWith({ place: "", random: new SeededRandom(1), frames: { next: () => {} }, still: false });
+    for (const letGo of Object.values(LETTING_GO)) letGo();
+    expect(picked()).toHaveLength(own().length);
   });
 
   it("picks everybody in a box drawn with Shift held, and one on the board by a click, others beside them with Shift", async () => {

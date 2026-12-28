@@ -86,6 +86,9 @@ function lookBack(steps: readonly Step<TacticalEvent>[], sideId: SideId): readon
           if (turns.at(-1)?.step === given) turns.pop();
           turns.push({ step: given, doing: `${nameOf(event.fighterId)} acted` });
           break;
+        case "deactivated":
+          if (turns.at(-1)?.step === given) turns.pop();
+          break;
         default:
       }
     }

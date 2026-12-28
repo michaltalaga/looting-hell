@@ -1,5 +1,5 @@
 import type { BattleFighterId } from "../../../../domain/battle/battleState";
-import type { BattleNews, TacticalFact } from "../../../../domain/battle/tacticalEvents";
+import type { BattleNews, FightCause, TacticalFact } from "../../../../domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../../domain/battle/tacticalRefusal";
 import { describeTacticalRefusal } from "../whyNot";
 
@@ -12,6 +12,7 @@ export class Told {
   private last: BattleNews | null = null;
   private by: BattleFighterId | null = null;
   private seen: Sighted | null = null;
+  private met: FightCause | null = null;
 
   /** Why something they asked for isn't done; null: nothing stands in its way. */
   get notice(): string | null {
@@ -32,10 +33,16 @@ export class Told {
     return this.seen;
   }
 
+  /** Through whom a fight has just begun, or more of the enemy have joined it, until the player does something. */
+  get justMet(): FightCause | null {
+    return this.met;
+  }
+
   /** The player does something: what was said of what they did before is over. */
   startAnew(): void {
     this.said = null;
     this.seen = null;
+    this.met = null;
   }
 
   /** Something has happened; null: nothing has yet, as the battle is back at an earlier moment. */
@@ -43,6 +50,7 @@ export class Told {
     this.last = news;
     this.by = null;
     if (news?.type === "sighted") this.seen = news;
+    if (news?.type === "fightBegan" || news?.type === "joinedFight") this.met = news.cause;
   }
 
   /** The blow just told of has been heard. */
