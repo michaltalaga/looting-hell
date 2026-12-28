@@ -90,7 +90,7 @@ export class SaveBar {
   /** The button beside Save: out of a page shown over something else, back to what was last saved, or back from there. */
   private wayBack(isEdited: boolean): HTMLElement | null {
     if (this.host.frame) return button(isEdited ? "Cancel" : "Close", () => this.leave());
-    if (isEdited) return button("Discard", () => this.host.discard(), { attrs: { title: "Goes back to what was last saved, on every page" } });
+    if (isEdited) return button("Discard", () => this.host.discard(), { tip: "Goes back to what was last saved, on every page" });
     return this.workspace.canBringBack ? button("Undo discard", () => this.host.bringBack()) : null;
   }
 }

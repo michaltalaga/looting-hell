@@ -1,4 +1,5 @@
 import { el } from "./elements";
+import { setTip } from "./tooltip/tip";
 import "./tray.css";
 
 /**
@@ -33,9 +34,12 @@ export class Tray {
 
   /** Changes the button alone: what is in the tray stays as it is, such as a slider being dragged. */
   face(heading: string, face: readonly Node[]): void {
-    this.toggle.title = heading;
     this.tray.setAttribute("aria-label", heading);
     this.toggle.replaceChildren(...face);
+    const words = this.toggle.textContent?.trim() ?? "";
+    // A face of icons alone goes by the heading; one that says it already needn't say it twice.
+    if (words === "") this.toggle.setAttribute("aria-label", heading);
+    setTip(this.toggle, words === heading ? null : heading);
   }
 
   private fill(contents: readonly Node[]): void {

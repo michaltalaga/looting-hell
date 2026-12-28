@@ -5,6 +5,7 @@ import { actionButton, bareActionButton, el } from "../dom/elements";
 import { withGold } from "../dom/goldText";
 import { levelPips } from "../dom/levelPips";
 import { scrap } from "../dom/scrap";
+import { setTip } from "../dom/tooltip/tip";
 import type { FoldParts } from "./adminFold";
 import type { CampSetting, CampTarget, Prompter } from "./campScene";
 import { fighterCard } from "./fighterCard";
@@ -68,7 +69,7 @@ function buildingCard(card: ImprovementCardModel, emit: Emit): HTMLElement {
 /** Pulls the building down at a click; pointed at, it says what else goes with it. */
 function tearDownButton({ action, warning }: TearDownModel, emit: Emit): HTMLButtonElement {
   const button = actionButton(action, emit, "destroy");
-  if (warning) button.title = warning;
+  if (warning) setTip(button, warning);
   return button;
 }
 

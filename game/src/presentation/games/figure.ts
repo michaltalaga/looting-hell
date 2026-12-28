@@ -16,9 +16,6 @@ export function figureSvg(figure: FigureModel, height: number): SVGSVGElement {
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", `${figure.name}, ${figure.role}`);
   svg.setAttribute("class", figure.leader ? "figure figure-leader" : "figure");
-  const title = document.createElementNS(SVG_NS, "title");
-  title.textContent = `${figure.name}, ${figure.role}`;
-  svg.append(title);
   for (const [tag, attributes] of shapes(figure)) {
     const shape = document.createElementNS(SVG_NS, tag);
     for (const [name, value] of Object.entries({ stroke: OUTLINE, "stroke-width": "1.2", "stroke-linejoin": "round", ...attributes })) shape.setAttribute(name, value);

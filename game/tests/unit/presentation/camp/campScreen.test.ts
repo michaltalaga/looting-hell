@@ -482,12 +482,12 @@ describe("the camp screen", () => {
     const button = () => [...element.querySelectorAll<HTMLButtonElement>(".camp-card .card-foot button")].find(({ textContent }) => textContent.startsWith("Tear down"));
     open({ opensOn: JAW });
     await settle();
-    expect(button()?.hasAttribute("title")).toBe(false);
+    expect(button()?.hasAttribute("data-tip")).toBe(false);
     button()?.click();
     expect(intents).toEqual([{ type: "tearDown", improvementId: JAW.id }]);
     expect(element.querySelector(".admin-tool")).toBeNull();
     screen.render({ ...model, improvements: model.improvements.map((card) => (card === jaw ? warned : card)) }, (intent) => intents.push(intent));
-    expect(button()?.title).toBe(warned.tearDown.warning);
+    expect(button()?.dataset["tip"]).toBe(warned.tearDown.warning);
     sceneNow().pick({ kind: "building", id: "bell-of-alarms" });
     expect(card()).not.toBeNull();
     expect(button(), "nothing is built there").toBeUndefined();

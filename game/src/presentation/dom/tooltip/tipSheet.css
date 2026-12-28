@@ -1,0 +1,35 @@
+/* Dark, so that its pale words are read over a card's parchment and over the picture alike, in any window and before any warband. */
+.tip-sheet {
+  display: grid;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #eadfc6;
+  font: 400 1rem/1.25 var(--print);
+  pointer-events: none;
+}
+.tip-ground,
+.tip-words {
+  grid-area: 1 / 1;
+}
+.tip-words {
+  z-index: 1;
+  padding: 5px 13px 7px;
+}
+.tip-ground {
+  border: 1px solid #6b5230;
+  border-radius: 4px;
+  background: rgb(15 10 8 / 0.94);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.6);
+}
+/* The warband's own sheet, its nails and tears as small as it is, held over a fire until it is nearly black. */
+:where(.kit-note .in-kit) .tip-ground {
+  border: 0 solid transparent;
+  border-image: var(--kit-note-normal);
+  border-image-width: 26px;
+  border-image-outset: 8px;
+  border-radius: 0;
+  background: linear-gradient(var(--kit-note-paper), var(--kit-note-paper)) center / calc(100% - 6px) calc(100% - 6px) no-repeat;
+  box-shadow: none;
+  filter: brightness(0.21) sepia(0.55) hue-rotate(-14deg) saturate(1.5) drop-shadow(0 0 1px #8a6a3c) drop-shadow(0 4px 9px rgb(0 0 0 / 0.55));
+}

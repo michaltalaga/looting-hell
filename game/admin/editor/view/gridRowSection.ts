@@ -38,7 +38,7 @@ function remakeRow(label: string, row: string, shown: GridShown, notes: NonNulla
 
 /** A row on its grid's page: its title, which opens its record, how many stand how, Generate, and its tiles. */
 export function rowStrip(row: GridItem, shown: GridShown, act: GridActions, openRecord: () => void): HTMLElement {
-  const title = button(row.label, openRecord, { className: "link grid-row-title", attrs: { title: "Opens its page" } });
+  const title = button(row.label, openRecord, { className: "link grid-row-title", tip: "Opens its page" });
   return h(
     "section",
     { className: "grid-row", attrs: { "data-grid-row": row.id, "aria-label": row.label } },
@@ -56,7 +56,7 @@ export function itemThumb(cell: CellShown): HTMLElement[] {
 
 /** What clicking a cell's picture does, and the words that say so. */
 export interface CellOpening {
-  readonly title: string;
+  readonly tip: string;
   readonly run: () => void;
   /** Whether the page shows it now, as in 3D. */
   readonly isViewed: boolean;
@@ -66,10 +66,10 @@ export interface CellOpening {
 export function itemCell(cell: CellShown, label: string, name: string, act: GridActions, open: CellOpening | null, notRight: () => void): HTMLElement[] {
   const picture = cell.picture ? h("img", { attrs: { src: cell.picture, alt: "" } }) : h("span", { className: "cell-empty" }, "—");
   return [
-    open && h("button", { className: `cell-picture${open.isViewed ? " viewed" : ""}`, attrs: { type: "button", "aria-label": `Open ${label} of ${name}`, title: open.title, "aria-pressed": String(open.isViewed) }, on: { click: open.run } }, picture),
+    open && h("button", { className: `cell-picture${open.isViewed ? " viewed" : ""}`, attrs: { type: "button", "aria-label": `Open ${label} of ${name}`, "aria-pressed": String(open.isViewed) }, tip: open.tip, on: { click: open.run } }, picture),
     h("span", { className: "item-cell-label" }, label),
     h("span", { className: `cell-state ${cell.state}`, attrs: { "data-item-cell": `${cell.row}/${cell.column}`, "data-state": cell.state } }, STATE_WORDS[cell.state]),
-    h("span", { className: "cell-line", attrs: { title: cellLine(cell) } }, cellLine(cell)),
+    h("span", { className: "cell-line", tip: cellLine(cell) }, cellLine(cell)),
     makeButton(cell, `${label} of ${name}`, act, notRight),
   ].filter((element) => element !== null);
 }
@@ -95,7 +95,7 @@ function rowCells(shown: GridShown, act: GridActions, rowName = ""): HTMLElement
 function generateMissing(label: string, shown: GridShown, act: GridActions): HTMLButtonElement | null {
   const toMake = cellsToMake(shown.cells);
   if (toMake.length === 0) return null;
-  return button(`Generate (${toMake.length})`, () => act.makeMany(toMake), { className: "small primary", attrs: { "aria-label": `Generate what ${label} is missing`, title: "Makes the missing and out of date pieces, one after another" } });
+  return button(`Generate (${toMake.length})`, () => act.makeMany(toMake), { className: "small primary", attrs: { "aria-label": `Generate what ${label} is missing` }, tip: "Makes the missing and out of date pieces, one after another" });
 }
 
 /** A piece: its picture where it was made, its name and state, and a button that makes it, or makes it again. */
@@ -105,10 +105,10 @@ function tile(cell: CellShown, name: string, rowName: string, opened: CellShown 
   return h(
     "div",
     { className: `grid-tile ${cell.state}${isOpened ? " opened" : ""}`, attrs: { "data-cell": `${cell.row}/${cell.column}`, "data-state": cell.state } },
-    h("button", { className: "cell-picture", attrs: { type: "button", "aria-label": `Open ${rowName}${name}`, title: "Shows the pictures of each step" }, on: { click: () => act.open(cell.row, cell.column) } }, picture),
+    h("button", { className: "cell-picture", attrs: { type: "button", "aria-label": `Open ${rowName}${name}` }, tip: "Shows the pictures of each step", on: { click: () => act.open(cell.row, cell.column) } }, picture),
     h("span", { className: "tile-name" }, name),
     h("span", { className: `cell-state ${cell.state}` }, STATE_WORDS[cell.state]),
-    h("span", { className: "cell-line", attrs: { title: tileLine(cell) } }, tileLine(cell)),
+    h("span", { className: "cell-line", tip: tileLine(cell) }, tileLine(cell)),
     makeButton(cell, `${rowName}${name}`, act, () => act.open(cell.row, cell.column)),
   );
 }

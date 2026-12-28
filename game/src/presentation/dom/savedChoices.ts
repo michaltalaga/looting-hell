@@ -83,7 +83,7 @@ export class SavedChoices {
   }
 
   private choiceButton({ id, label, enabled, reason }: ChoiceModel, onClick: () => void): HTMLButtonElement {
-    const button = el("button", { attrs: { type: "button", "data-focus": `${this.name} ${id}`, ...(reason ? { title: reason } : {}) }, onClick }, label);
+    const button = el("button", { attrs: { type: "button", "data-focus": `${this.name} ${id}` }, ...(reason ? { tip: reason } : {}), onClick }, label);
     button.disabled = !enabled;
     return button;
   }

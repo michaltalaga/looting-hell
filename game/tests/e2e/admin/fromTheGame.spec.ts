@@ -29,7 +29,7 @@ const rioter = async () => ((await saved("src/themes/lootingHell/content/warband
 const chosen = (page: Page) => page.getByRole("complementary", { name: "Chosen" });
 /** The editor over the camp. */
 const editor = (page: Page) => page.getByRole("dialog", { name: /^Edit / });
-const inEditor = (page: Page) => page.frameLocator('iframe[title^="Edit "]');
+const inEditor = (page: Page) => page.frameLocator('iframe[aria-label^="Edit "]');
 
 /** Starts a game, picks its first Rioter in the camp and opens the editor on their type. */
 async function editRioter(page: Page): Promise<string> {
