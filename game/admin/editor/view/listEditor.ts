@@ -3,7 +3,7 @@ import { asArray, idOf, isJsonObject, textOf } from "../json.ts";
 import type { JsonObject } from "../json.ts";
 import type { Path } from "../paths.ts";
 import { headingField, titleOf } from "../schema.ts";
-import type { ListField, RecordSchema } from "../schema.ts";
+import type { ListField } from "../schema.ts";
 import { adder } from "./adder.ts";
 import { copyButton } from "./copyButton.ts";
 import { button, h } from "./dom.ts";
@@ -13,16 +13,14 @@ import { foldable } from "./foldable.ts";
 import { previewButton } from "./previewButton.ts";
 import { sectionKey, sectionsOf } from "./folds.ts";
 import { renameButton } from "./rename.ts";
+import type { InnerFields } from "./kinds/fieldKind.ts";
 import { itemRows } from "./rowList.ts";
 import { startPicker } from "./startPicker.ts";
-import { offeredChoices, recordChoices, select } from "./valueInputs.ts";
+import { offeredChoices, recordChoices, select } from "./references.ts";
 
 /** Says which item an element of a list is. */
 const ITEM = "data-item";
 const PREVIEW_BUTTON = ".item-preview";
-
-/** Draws the fields of an item at the path. */
-export type ItemFields = (schema: RecordSchema, target: EditTarget, path: Path) => readonly HTMLElement[];
 
 /** An item of a list as its editors need it: where it is, what it is called, what takes it out, and what copies it, where it may be copied. */
 export interface ListedItem {
@@ -40,7 +38,7 @@ interface Copying {
 }
 
 /** A list of objects under its title and how many there are: open cards, lines that open into cards, or rows of a table, as the field asks. */
-export function listEditor(field: ListField, target: EditTarget, path: Path, fieldsOf: ItemFields): HTMLElement {
+export function listEditor(field: ListField, target: EditTarget, path: Path, inner: InnerFields): HTMLElement {
   const { label, copy } = field;
   // Items are edited in place without drawing again, so adding and removing read the list as it is now.
   const current = () => asArray(valueAt(target, path)).filter(isJsonObject);
@@ -74,7 +72,7 @@ export function listEditor(field: ListField, target: EditTarget, path: Path, fie
   }));
   const add = (item: JsonObject) => insert(item, current().length);
   const summary = [h("span", { className: "list-title" }, label), h("span", { className: "list-count" }, String(items.length))];
-  return foldable(sectionKey(target, path, "list"), sectionsOf(target), field.folded !== true, "list", summary, itemAdder(field, target, path, current, add), drawnItems(field, target, path, items, fieldsOf));
+  return foldable(sectionKey(target, path, "list"), sectionsOf(target), field.folded !== true, "list", summary, itemAdder(field, target, path, current, add), drawnItems(field, target, path, items, inner));
 }
 
 /** An item just added is what the user works on next: its line opens, and the page's preview turns to it. */
@@ -86,12 +84,12 @@ function showAdded(field: ListField, target: EditTarget, path: Path, item: JsonO
 /** The key of an item's card among the folding sections. */
 const cardKey = (target: EditTarget, path: Path, itemId: string): string => sectionKey(target, path, `item/${target.recordId}/${itemId}`);
 
-function drawnItems(field: ListField, target: EditTarget, path: Path, items: readonly ListedItem[], fieldsOf: ItemFields): HTMLElement | null {
+function drawnItems(field: ListField, target: EditTarget, path: Path, items: readonly ListedItem[], inner: InnerFields): HTMLElement | null {
   if (items.length === 0) return null;
-  if (field.layout === "rows") return itemRows(field, target, items);
-  if (field.layout !== "folded") return h("div", { className: "items" }, ...items.map((item) => openItem(field, target, path, item, fieldsOf)));
+  if (field.layout === "rows") return itemRows(field, target, items, inner);
+  if (field.layout !== "folded") return h("div", { className: "items" }, ...items.map((item) => openItem(field, target, path, item, inner)));
   const { preview } = target;
-  const lines = items.map((item) => foldedItem(field, target, path, item, fieldsOf, () => turnTo(item.item)));
+  const lines = items.map((item) => foldedItem(field, target, path, item, inner, () => turnTo(item.item)));
   const markShown = () => {
     const shown = preview?.shown(path);
     for (const line of lines) line.querySelector(PREVIEW_BUTTON)?.setAttribute("aria-pressed", String(line.getAttribute(ITEM) === shown));
@@ -128,7 +126,7 @@ function itemAdder(field: ListField, target: EditTarget, path: Path, existing: (
   return h("div", { className: "adder" }, picker);
 }
 
-function openItem(field: ListField, target: EditTarget, path: Path, listed: ListedItem, fieldsOf: ItemFields): HTMLElement {
+function openItem(field: ListField, target: EditTarget, path: Path, listed: ListedItem, inner: InnerFields): HTMLElement {
   const { item, path: itemPath } = listed;
   const title = h("h4", {}, listed.title);
   return h(
@@ -136,12 +134,12 @@ function openItem(field: ListField, target: EditTarget, path: Path, listed: List
     { className: "item", attrs: { [ITEM]: idOf(item) || String(itemPath.at(-1)) } },
     h("header", {}, title, itemButtons(field, target, listed, (name) => (title.textContent = name))),
     ...(target.itemPanels?.(path, item, true) ?? []),
-    h("div", { className: "item-fields" }, ...fieldsOf(field.item, target, itemPath)),
+    h("div", { className: "item-fields" }, ...inner.ofItem(field.item, target, itemPath)),
   );
 }
 
 /** An item as one line: what was made for it, its name and a few words on it, which opens into its card. `turnTo` shows it in the page's preview. */
-function foldedItem(field: ListField, target: EditTarget, path: Path, listed: ListedItem, fieldsOf: ItemFields, turnTo: () => void): HTMLElement {
+function foldedItem(field: ListField, target: EditTarget, path: Path, listed: ListedItem, inner: InnerFields, turnTo: () => void): HTMLElement {
   const { item, path: itemPath } = listed;
   const id = idOf(item) || String(itemPath.at(-1));
   const title = h("h4", {}, listed.title);
@@ -153,7 +151,7 @@ function foldedItem(field: ListField, target: EditTarget, path: Path, listed: Li
     "item folded",
     [...(target.itemThumbs?.(path, item) ?? []), title, brief, ...(field.previewed && target.preview ? [previewButton(listed.title, turnTo)] : [])],
     h("header", {}, ...(target.itemPanels?.(path, item, false) ?? []), itemButtons(field, target, listed, (name) => (title.textContent = name))),
-    h("div", { className: "item-fields" }, ...fieldsOf(field.item, target, itemPath)),
+    h("div", { className: "item-fields" }, ...inner.ofItem(field.item, target, itemPath)),
   );
   card.setAttribute(ITEM, id);
   card.querySelector("summary")?.addEventListener("click", () => {

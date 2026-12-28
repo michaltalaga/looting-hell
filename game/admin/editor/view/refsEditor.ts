@@ -7,7 +7,7 @@ import type { GroupField, NumberField, RefsField, RefsPart } from "../schema.ts"
 import { button, h } from "./dom.ts";
 import { setValue, valueAt } from "./editTarget.ts";
 import type { EditTarget } from "./editTarget.ts";
-import { offeredChoices, recordChoices, select } from "./valueInputs.ts";
+import { offeredChoices, recordChoices, select } from "./references.ts";
 
 /** The id a reference holds: the entry itself, or its object's key. */
 export function referencedId(field: RefsField, entry: Json): string {

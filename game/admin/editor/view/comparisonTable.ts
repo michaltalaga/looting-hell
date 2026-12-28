@@ -1,14 +1,14 @@
 import { comparisonColumns, comparisonRows } from "../comparison.ts";
 import type { ComparisonColumn, ComparisonRow, ComparisonSort } from "../comparison.ts";
-import { asArray, idOf, isJsonObject, textOf } from "../json.ts";
+import { idOf, isJsonObject, textOf } from "../json.ts";
 import type { Json } from "../json.ts";
 import { getAt } from "../paths.ts";
-import type { Comparison, RefsField } from "../schema.ts";
+import type { Comparison } from "../schema.ts";
 import type { Workspace } from "../workspace.ts";
 import { button, h } from "./dom.ts";
 import type { EditTarget } from "./editTarget.ts";
-import { referencedId } from "./refsEditor.ts";
-import { recordChoices, valueInput } from "./valueInputs.ts";
+import { inputOf } from "./fieldEditors.ts";
+import { kindOf } from "./kinds/fieldKinds.ts";
 
 /** Every item of the comparison's list in one table, each value editable in place, sorted by a column on a click of its heading. */
 export function comparisonTable(workspace: Workspace, comparison: Comparison, sort: ComparisonSort | null, onSort: (sort: ComparisonSort) => void, redraw: () => void): HTMLElement {
@@ -16,7 +16,7 @@ export function comparisonTable(workspace: Workspace, comparison: Comparison, so
   const collectionLabel = workspace.collection(comparison.collection)?.itemLabel ?? comparison.collection;
   const heading = (column: ComparisonColumn) => {
     const active = sort?.column === column.key;
-    const next = { column: column.key, descending: active ? !sort.descending : column.field.kind === "number" };
+    const next = { column: column.key, descending: active ? !sort.descending : kindOf(column.field).greatestFirst === true };
     const arrow = active ? (sort.descending ? " ▼" : " ▲") : "";
     return h("th", { attrs: active ? { "aria-sort": sort.descending ? "descending" : "ascending" } : {} }, button(`${column.field.label}${arrow}`, () => onSort(next), { className: "sort" }));
   };
@@ -35,23 +35,14 @@ function tableRow(workspace: Workspace, comparison: Comparison, row: ComparisonR
   return h("tr", { attrs: { "data-row": `${row.recordId}/${itemId}` } }, h("td", { className: "owner" }, row.recordTitle), ...columns.map((column) => h("td", { attrs: { "data-column": column.key } }, cell(column, target, row))));
 }
 
-function cell(column: ComparisonColumn, target: EditTarget, row: ComparisonRow): HTMLElement {
-  const path = [...row.path, ...column.path];
-  const field = column.field;
-  if (field.kind === "refs") return h("span", { className: "muted" }, refLabels(field, target, getAt(row.item, column.path)));
-  if (field.kind === "group" || field.kind === "list" || field.kind === "texts" || field.kind === "colors" || field.kind === "file") return h("span", { className: "muted" }, summary(getAt(row.item, column.path)));
-  const input = valueInput(field, target, path);
+function cell({ field, path }: ComparisonColumn, target: EditTarget, row: ComparisonRow): HTMLElement {
+  const input = inputOf(field)?.(target, [...row.path, ...path]);
+  if (!input) {
+    const value = getAt(row.item, path);
+    return h("span", { className: "muted" }, kindOf(field).inWords?.(field, value, target) ?? summary(value));
+  }
   input.setAttribute("aria-label", `${field.label} of ${row.itemTitle}`);
   return input;
-}
-
-/** References by the names of what they refer to. */
-function refLabels(field: RefsField, target: EditTarget, value: Json | undefined): string {
-  const choices = recordChoices(target, field.collection);
-  return asArray(value)
-    .map((entry) => referencedId(field, entry))
-    .map((id) => choices.find((choice) => choice.id === id)?.label ?? id)
-    .join(", ");
 }
 
 /** A value no input edits in a table, as words. */
