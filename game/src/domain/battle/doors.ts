@@ -8,7 +8,7 @@ import type { GridSpace } from "./ports/gridSpace";
 import { levelOf } from "./storeys";
 import type { TacticalFact } from "./tacticalEvents";
 
-/** How far beyond a door the cell on either side of it is looked for, in metres. */
+/** How far beyond a door somebody on either side of it is looked for, in metres. */
 const JUST_BEYOND = 0.3;
 /** How near to a closed door, in metres, whoever comes through it opens it. */
 const OPENS_WITHIN = 1;
@@ -33,9 +33,9 @@ export function isDoorOpen({ openDoors = [] }: Pick<BattleState, "openDoors">, {
   return openDoors.includes(id);
 }
 
-/** Whether a spot is in one of the two cells a door joins, from where it is opened and closed. */
+/** Whether a spot is right before or behind a door, from where it is opened and closed. */
 export function isAtDoor({ ground }: Door, at: Point, space: GridSpace): boolean {
-  return [JUST_BEYOND, -JUST_BEYOND].some((beyond) => space.sameCell(at, spotOf(ground, 0, beyond)));
+  return [JUST_BEYOND, -JUST_BEYOND].some((beyond) => space.crowds(at, spotOf(ground, 0, beyond)));
 }
 
 /** Whether nobody is in the doorway, so that the door can be closed. */

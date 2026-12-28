@@ -30,8 +30,8 @@ export function hint(snapshot: TacticalSnapshot, yourTurn: boolean): string {
   if (snapshot.goesAlongside && (!outlook.activation || ordered?.size)) return "The enemy has nobody left to act this round: send your fighters one after the other, without waiting for them to arrive.";
   if (!outlook.activation) return "Choose one of your fighters who hasn't acted to act. Tab goes to the next one.";
   const acting = findBattleFighter(outlook.battle, outlook.activation.fighterId);
-  if (acting && inBothHands(outlook.battle, acting)) return `Click a blue hex to walk there. ${acting.name} can't strike with both hands full.`;
-  return "Click a blue hex to walk there, or a red-marked enemy to strike; its tag shows the chance each attack hits.";
+  if (acting && inBothHands(outlook.battle, acting)) return `Click the blue ground to walk there. ${acting.name} can't strike with both hands full.`;
+  return "Click the blue ground to walk there, or a red-marked enemy to strike; its tag shows the chance each attack hits.";
 }
 
 /** In a fight, while the player can only order ahead. */

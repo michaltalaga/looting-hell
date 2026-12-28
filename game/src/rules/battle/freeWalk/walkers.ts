@@ -149,7 +149,7 @@ export class Walkers {
     const staying = others.filter((other) => other.id === walker.id || !isOnTheWay(other));
     const end = one.route.at(-1) ?? one.at;
     const staysAside = !isOnTheWay(one) && this.ground.isAtStairs(end);
-    const willDo = (cell: Point) => !comesBy(walker, cell) && !others.some((other) => isSameSpot(other.route.at(-1) ?? other.at, cell)) && !(staysAside && this.ground.isAtStairs(cell));
+    const willDo = (cell: Point) => !comesBy(walker, cell) && !this.ground.isTaken(cell, others.map((other) => other.route.at(-1) ?? other.at)) && !(staysAside && this.ground.isAtStairs(cell));
     const there = this.ground.wayTo(one.at, willDo, staying.map(({ at }) => at));
     const aside = there?.at(-1);
     const back = aside && (staysAside ? [] : this.ground.wayThrough(aside, (cell) => isSameSpot(cell, end), []));

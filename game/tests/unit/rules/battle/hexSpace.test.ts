@@ -48,6 +48,13 @@ describe("hexes on a board", () => {
     expect(space.sameCell(middle, space.neighbours(middle)[0] as Point)).toBe(false);
   });
 
+  it("tells the open hexes round a spot, whatever stands between", () => {
+    const space = new HexSpace(boardOf({ obstacles: [obstacle(11, 6, 12, 14)] }));
+    const near = new Set(space.within(middleOf(space), 3));
+    for (const cell of space.cells) expect(near.has(cell)).toBe(space.distance(middleOf(space), cell) <= 3);
+    expect([...near].some(({ x }) => x > 12)).toBe(true);
+  });
+
   it("finds the hex a spot lies in, and nothing off the board", () => {
     const space = open();
     const middle = middleOf(space);

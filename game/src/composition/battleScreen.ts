@@ -1,6 +1,5 @@
 import type { OfferedOptions } from "../application/options/playerOptions";
 import { boardEngine } from "../presentation/battle/babylon/boardEngine";
-import type { PixelLens } from "../presentation/battle/babylon/pixel/pixelLens";
 import type { BoardLook } from "../presentation/battle/boardLook";
 import type { ModelFiles } from "../presentation/battle/modelCatalogue";
 import { modelCatalogue } from "../presentation/battle/modelCatalogue";
@@ -9,13 +8,14 @@ import { TacticsScreen } from "../presentation/battle/tactics/tacticsScreen";
 import { OptionsTray } from "../presentation/options/optionsTray";
 import type { SplashListener } from "../presentation/sound/splashSounds";
 import { browserSplash } from "./browserSplash";
+import type { BoardDrawing } from "./boardLooks";
 import type { TrialMood } from "./composeTrial";
 import { trialLooks } from "./composeTrial";
 import { dressBattle } from "./uiKits";
 
 /** The ways a battle in the browser's window can be drawn, in each mood, of the models read from here. `lens`: how the pixel looks see depth, where not as the game's battles do. */
-export async function battleLooks(files: ModelFiles, lens?: PixelLens): Promise<Readonly<Record<TrialMood, readonly BoardLook[]>>> {
-  return trialLooks({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files) }, openingOnBand(window.innerWidth, window.innerHeight), lens);
+export async function battleLooks(files: ModelFiles, how?: BoardDrawing): Promise<Readonly<Record<TrialMood, readonly BoardLook[]>>> {
+  return trialLooks({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files) }, openingOnBand(window.innerWidth, window.innerHeight), how);
 }
 
 /** What one battle's screen differs in from another's. */

@@ -40,14 +40,16 @@ export class PlunderedHouses implements PlunderPlan {
   /** What lies in one house, beside all that lies on the ground already. */
   private thingsIn({ household, floors }: Home, ground: PlunderGround, random: RandomSource): readonly Find[] {
     const { board, space, taken } = ground;
-    const free = space.cells.filter((cell) => floors.some((floor) => isOnFloor(floor, cell)) && !taken.some((other) => space.sameCell(other, cell)) && !isInPassage(board, space, cell));
-    const places = inAnyOrder(free, random).toSorted((one, other) => Number(isByWall(other, floors, space)) - Number(isByWall(one, floors, space)));
+    const free = space.cells.filter((cell) => floors.some((floor) => isOnFloor(floor, cell)) && !taken.some((other) => space.crowds(other, cell)) && !isInPassage(board, space, cell));
+    const byWall = cellsByWall(free, floors, space);
+    const places = inAnyOrder(free, random).toSorted((one, other) => Number(byWall.has(other)) - Number(byWall.has(one)));
     return laidOut(goodsOf(household, this.loot, random), places, ground);
   }
 }
 
-/** Whether a cell of a floor is at its edge, with a wall to one side at least. */
-function isByWall(cell: Point, floors: readonly Footprint[], space: GridSpace): boolean {
-  const all = space.outline(cell).length;
-  return space.neighbours(cell).filter((next) => floors.some((floor) => isOnFloor(floor, next)) && space.touches(cell, next)).length < all;
+/** Those of a house's cells at the edge of a floor, with a wall to one side at least: they have fewer cells round them than one in the middle. */
+function cellsByWall(cells: readonly Point[], floors: readonly Footprint[], space: GridSpace): ReadonlySet<Point> {
+  const roundIt = new Map(cells.map((cell) => [cell, space.neighbours(cell).filter((next) => floors.some((floor) => isOnFloor(floor, next)) && space.touches(cell, next)).length]));
+  const most = Math.max(0, ...roundIt.values());
+  return new Set(cells.filter((cell) => (roundIt.get(cell) ?? 0) < most));
 }

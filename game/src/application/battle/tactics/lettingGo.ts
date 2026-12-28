@@ -31,7 +31,7 @@ export function dropping(state: TacticalState, _just: readonly TacticalFact[], c
 export function lettingGoOf({ battle }: TacticalState, fighter: BattleFighter, finds: readonly Find[], ofThePrize: boolean, { space }: Space): readonly TacticalFact[] {
   const taken = [...battle.fighters.filter((other) => other !== fighter).map(({ at }) => at), ...placesOfThings(battle)];
   // Past people too: whoever stands in a crowd reaches out between them.
-  const round = space.reachable(fighter.at, ROUND_THEM, { occupied: () => false, stopsAt: () => false }).filter(({ to }) => !taken.some((at) => space.sameCell(at, to)));
+  const round = space.reachable(fighter.at, ROUND_THEM, { occupied: () => false, stopsAt: () => false }).filter(({ to }) => !taken.some((at) => space.treadsOn(to, at)));
   const free = round.map(({ to, steps }) => ({ to, far: steps + (isInPassage(battle.board, space, to) ? ROUND_THEM : 0) }));
   // In a corner with no room at all, they lie where the fighter is.
   const near = free.toSorted((one, other) => one.far - other.far).map(({ to }) => to);

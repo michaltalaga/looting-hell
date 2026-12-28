@@ -39,15 +39,22 @@ export interface WatchedGround {
   readonly heard: readonly Point[];
 }
 
-/** The ground these keep watch over together; a cell that one sees and another only hears is seen. */
-export function watchedGround(watchers: readonly BattleFighter[], { space, tactics }: Pick<TacticalKnowledge, "space" | "tactics">): WatchedGround {
+/** The ground that this one keeps watch over. */
+export function groundWatchedBy(watcher: BattleFighter, { space, tactics }: Pick<TacticalKnowledge, "space" | "tactics">): WatchedGround {
   const seen: Point[] = [];
   const heard: Point[] = [];
-  if (watchers.length === 0) return { seen, heard };
-  for (const cell of space.cells) {
-    const notices = watchers.map((watcher) => tactics.notices(watcher, cell, space));
-    if (notices.includes("seen")) seen.push(cell);
-    else if (notices.includes("heard")) heard.push(cell);
+  for (const cell of space.within(watcher.at, tactics.noticesWithin)) {
+    const notice = tactics.notices(watcher, cell, space);
+    if (notice) (notice === "seen" ? seen : heard).push(cell);
   }
   return { seen, heard };
+}
+
+/** The ground that several keep watch over together; a cell that one sees and another only hears is seen. */
+export function watchedTogether(grounds: readonly WatchedGround[]): WatchedGround {
+  const [only] = grounds;
+  if (only && grounds.length === 1) return only;
+  // A cell is the very same point whoever watches it.
+  const seen = new Set(grounds.flatMap((ground) => ground.seen));
+  return { seen: [...seen], heard: [...new Set(grounds.flatMap((ground) => ground.heard))].filter((cell) => !seen.has(cell)) };
 }

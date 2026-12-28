@@ -3,9 +3,15 @@ import { distanceTo, seenFrom } from "../../../domain/battle/footprint";
 import type { Point } from "../../../domain/battle/point";
 import type { Cover } from "./groundCover";
 import type { LatticeCell } from "./cellLattice";
+import type { StandingHouse } from "../standingHouses";
 
 /** What the floors of houses are covered with, laid along the house's own sides. */
 export const FLOOR_COVER: Cover = "planks";
+
+/** The floors that the ground is drawn with: those of the houses here whose models have none of their own. */
+export function floorsDrawnFor(houses: readonly StandingHouse[]): readonly Footprint[] {
+  return houses.map(({ floor }) => floor).filter(({ outline }) => !outline);
+}
 
 /** The floor that a cell with these corners may lie on, wholly or in part. */
 export function floorUnder(floors: readonly Footprint[], { at }: LatticeCell, corners: readonly Point[]): Footprint | null {

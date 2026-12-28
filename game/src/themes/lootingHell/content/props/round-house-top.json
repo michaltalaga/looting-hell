@@ -1,0 +1,15 @@
+{
+  "id": "round-house-top",
+  "name": "Round house, its roof",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_round_house_top",
+  "size": {
+    "width": 8.18,
+    "depth": 8.32,
+    "height": 5.97
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null
+}

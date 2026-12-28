@@ -3,8 +3,9 @@ import { findBattleFighter } from "../../../../domain/battle/battleState";
 import { bestStrike } from "../../../../domain/battle/strikes";
 import { fightersOf } from "../../../../domain/battle/tacticalState";
 import { wayOutFor } from "../goalSign";
-import type { Aim, OrdersAhead } from "../ordersAhead";
-import { aimsAt } from "../ordersAhead";
+import type { Aim } from "../fighterMoves";
+import { aimsAt } from "../fighterMoves";
+import type { OrdersAhead } from "../ordersAhead";
 import type { GroundCells, TacticalHighlights } from "../tacticalHighlights";
 import { NOTHING_LIT } from "../tacticalHighlights";
 import type { TacticalSession } from "../tacticalSession";
@@ -28,6 +29,8 @@ export class Highlights {
   private readonly chosen: Chosen;
   private readonly pointing: Pointing;
   private readonly orders: OrdersAhead;
+  /** The ground as it was looked over last, and past whom: it stays the same one until one of them moves. */
+  private lastGround: { readonly past: string; readonly ground: GroundCells } | null = null;
   /** Whether all cells that can be walked on are shown, and those that are closed. */
   isGroundShown = false;
 
@@ -44,8 +47,9 @@ export class Highlights {
     const { state } = this.session;
     const isWalking = state.phase === "walking";
     const moves = { ...NOTHING_LIT, ...(isWalking ? { aims: this.surprise } : this.moves) };
+    const { targets } = this.orders;
     const under = this.isGroundShown ? this.ground : { watched: this.sight.watched };
-    return { ...moves, targets: [...moves.targets, ...this.orders.targets], ...under, hasLines: this.isGroundShown || !isWalking, wayOut: wayOutFor(state, this.sideId), pointed: this.pointing.cellAmong(moves) };
+    return { ...moves, targets: targets.length > 0 ? [...moves.targets, ...targets] : moves.targets, ...under, hasLines: this.isGroundShown || !isWalking, wayOut: wayOutFor(state, this.sideId), pointed: this.pointing.cellAmong(moves) };
   }
 
   /** The strike on the enemy pointed at that one of those picked can make from where they stand, while nobody fights: a click there does just that. */
@@ -56,18 +60,23 @@ export class Highlights {
     const target = findBattleFighter(state.battle, command.targetId);
     const able = target ? fightersOf(state, this.sideId).filter(({ id, route }) => this.chosen.picked.has(id) && route.length === 0) : [];
     const [odds] = able.flatMap((fighter) => bestStrike(state, fighter, target as BattleFighter, 0, context) ?? []);
-    return aimsAt(command.targetId, odds, context.tactics);
+    return aimsAt(command.targetId, odds, context);
   }
 
   /** What the one acting can do now, or can be told to do next. */
   private get moves(): Partial<TacticalHighlights> {
     if (this.session.state.phase !== "fighting") return {};
-    return this.orders.moves ?? { acting: this.orders.actingNow?.at ?? null };
+    const { moves } = this.orders;
+    if (!moves) return { acting: this.orders.actingNow?.at ?? null };
+    const { acting, walks, targets, aims } = moves;
+    return { acting, walks, targets, aims, way: this.pointing.way };
   }
 
   private get ground(): GroundCells {
     const { space } = this.session.context;
     const { standing } = this.sight;
-    return { open: space.cells.filter((cell) => !standing.some((fighter) => space.sameCell(fighter.at, cell))), closed: space.closed };
+    const past = JSON.stringify(standing.map(({ at }) => at));
+    if (this.lastGround?.past !== past) this.lastGround = { past, ground: { open: space.cells.filter((cell) => !standing.some((fighter) => space.crowds(fighter.at, cell))), closed: space.closed } };
+    return this.lastGround.ground;
   }
 }

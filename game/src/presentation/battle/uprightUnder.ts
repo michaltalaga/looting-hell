@@ -23,8 +23,8 @@ export function uprightUnder(spot: Spot, { at, line, reach }: Upright, seenAt: S
   return beside <= Math.max(reach * foot.perMetre, LEAST_REACH) ? { beside, foot } : null;
 }
 
-/** How far a spot is from the line between two others. */
-function distanceTo(spot: Spot, from: Spot, to: Spot): number {
+/** How far a spot is from the line between two others, which ends at them. */
+export function distanceTo(spot: Spot, from: Spot, to: Spot): number {
   const [x, y] = [to.x - from.x, to.y - from.y];
   const along = Math.min(1, Math.max(0, ((spot.x - from.x) * x + (spot.y - from.y) * y) / (x * x + y * y || 1)));
   return Math.hypot(spot.x - from.x - x * along, spot.y - from.y - y * along);

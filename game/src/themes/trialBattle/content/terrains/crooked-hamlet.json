@@ -1,0 +1,131 @@
+{
+  "id": "crooked-hamlet",
+  "name": "Crooked hamlet",
+  "layout": "open",
+  "size": {
+    "width": 48,
+    "depth": 52
+  },
+  "soil": "grass",
+  "ground": "#66653a",
+  "mood": {
+    "sky": "#1a0c0d",
+    "fog": "#5a2a22",
+    "darkness": 0
+  },
+  "sound": "country",
+  "props": [
+    {
+      "prop": "crooked-inn",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "round-house",
+      "count": {
+        "min": 2,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "farmhouse",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "tall-farmhouse",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "well",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "haystack",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "fence",
+      "count": {
+        "min": 5,
+        "max": 8
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "cart",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "broken-cart",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "broad-tree",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "dead-tree",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "rock",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "stump",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "bush",
+      "count": {
+        "min": 6,
+        "max": 9
+      },
+      "place": "scatter"
+    }
+  ]
+}

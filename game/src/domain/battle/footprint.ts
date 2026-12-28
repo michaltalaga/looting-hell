@@ -8,6 +8,8 @@ export interface Footprint {
   readonly depth: number;
   /** Which way it is turned, in degrees clockwise seen from above: 0 faces +Z. */
   readonly turn: number;
+  /** The corners of the ground it takes of that rectangle, in order round it, along its own +X and +Z from its middle, where it isn't all of it: the floor of a round house, or of one with wings. */
+  readonly outline?: readonly Point[];
 }
 
 /** Where a spot of a turned thing lies on the board: given to the thing's own +X and +Z from its middle. */
@@ -39,7 +41,16 @@ export function roomWithin(footprint: Footprint, spot: Point): number {
 }
 
 export function covers(footprint: Footprint, spot: Point): boolean {
-  return distanceTo(footprint, spot) === 0;
+  return distanceTo(footprint, spot) === 0 && (!footprint.outline || isInside(footprint.outline, seenFrom(footprint, spot)));
+}
+
+/** Whether a spot lies within these corners: a line from it to one side then goes over an odd number of their sides. */
+function isInside(corners: readonly Point[], { x, z }: Point): boolean {
+  const crossed = corners.filter((corner, index) => {
+    const next = corners[(index + 1) % corners.length] as Point;
+    return corner.z > z !== next.z > z && x < corner.x + ((next.x - corner.x) * (z - corner.z)) / (next.z - corner.z);
+  });
+  return crossed.length % 2 === 1;
 }
 
 /** Whether the straight line from one spot to another goes over the ground covered. */

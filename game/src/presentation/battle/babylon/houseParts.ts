@@ -3,7 +3,7 @@ import { isStanding } from "../../../domain/battle/battleState";
 import type { DoorId } from "../../../domain/battle/board";
 import type { Door } from "../../../domain/battle/doors";
 import { isDoorOpen } from "../../../domain/battle/doors";
-import { distanceTo, seenFrom } from "../../../domain/battle/footprint";
+import { covers, distanceTo, seenFrom, spotOf } from "../../../domain/battle/footprint";
 import { atHeight } from "../../../domain/battle/point";
 import type { Level } from "../../../domain/battle/storeys";
 import { floorHeight } from "../../../domain/battle/storeys";
@@ -24,10 +24,15 @@ const AT_HAND = 1.6;
 /** Its hinges come off the middle of the wall as it swings, or it would end in it: as far as the wall is thick, and half as much as the leaf is. */
 const LEAF_THICKNESS = 0.06;
 
+/** How far before and behind a door, in metres, there is floor if it leads from room to room. */
+const NEXT_ROOM = 0.6;
+
 /** A door's leaf: how far open it is, from 0 to 1, and which way it swings: 1 into the house, -1 out of it. */
 interface Leaf {
   readonly door: Door;
   readonly top: Top;
+  /** Whether it hangs between two rooms, where nobody sees it from outside. */
+  readonly isInside: boolean;
   readonly propId: string;
   readonly width: number;
   readonly height: number;
@@ -61,7 +66,7 @@ export class HouseParts implements MovingParts {
     this.leaves = this.tops.flatMap((top) => {
       const { house: { door: propId }, doors } = top.house;
       const size = sizeOf(propId);
-      return doors.map((door): Leaf => ({ door, top, propId, width: size?.width ?? door.ground.width, height: size?.height ?? 0, open: 0, way: 1 }));
+      return doors.map((door): Leaf => ({ door, top, propId, isInside: isBetweenRooms(door, top.house), width: size?.width ?? door.ground.width, height: size?.height ?? 0, open: 0, way: 1 }));
     });
   }
 
@@ -131,9 +136,14 @@ function placeOfStorey(storey: HouseStorey, { piece }: StandingHouse): Matrix {
   return pieceMatrix(isCellar(storey) ? { ...piece, at: atHeight(piece.at, floorHeight(storey.level)) } : piece);
 }
 
-/** From which of its sides a leaf is seen: what of the house is over it hides one that is open inside it, and the inside of a shut one. */
-function sidesSeen({ top: { openTo }, open, way }: Leaf): HungLeaf["seenFrom"] {
+function isBetweenRooms({ ground }: Door, { floor }: StandingHouse): boolean {
+  return [NEXT_ROOM, -NEXT_ROOM].every((ahead) => covers(floor, spotOf(ground, 0, ahead)));
+}
+
+/** From which of its sides a leaf is seen: what of the house is over it hides one that hangs or is open inside it, and the inside of a shut one. */
+function sidesSeen({ top: { openTo }, isInside, open, way }: Leaf): HungLeaf["seenFrom"] {
   if (openTo !== null && openTo <= 0) return "both";
+  if (isInside) return "nowhere";
   if (open === 0) return "outside";
   return way === 1 ? "nowhere" : "both";
 }

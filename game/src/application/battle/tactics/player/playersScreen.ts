@@ -3,6 +3,7 @@ import { goesAlongside } from "../../../../domain/battle/goingAlongside";
 import type { FighterKinds } from "../../../../domain/model/fighterKind";
 import type { EndByHand } from "../../../debug/endByHand";
 import { battleHistory } from "../battleHistory";
+import { lengthTold } from "../lengths";
 import type { OrdersAhead } from "../ordersAhead";
 import { tacticalModel } from "../tacticalModel";
 import type { TacticalSession } from "../tacticalSession";
@@ -87,7 +88,7 @@ export class PlayersScreen {
       lostSight: sight.lostAt.length > 0,
       busy: busy && !goesAlongside(state),
       goesAlongside: goesAlongside(state),
-      stepsLeft: acting && outlook.activation ? Math.max(0, context.tactics.steps(acting, outlook.battle) - outlook.activation.walked) : 0,
+      walkLeft: lengthTold(acting && outlook.activation ? Math.max(0, context.tactics.steps(acting, outlook.battle) - outlook.activation.walked) : 0, context.space),
       kinds,
       notice,
       news,

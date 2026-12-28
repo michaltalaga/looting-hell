@@ -9,7 +9,7 @@ export const HEX_ACROSS = 1.2;
 /** Metres from a hex's centre to each of its corners. */
 export const HEX_SIZE = HEX_ACROSS / SQRT3;
 /** How near what stands on the board may come to a hex's centre before the whole hex counts as taken, in metres: about as far as a fighter standing there reaches. */
-const FIGHTER_ROOM = 0.35;
+export const FIGHTER_ROOM = 0.35;
 /** How much nearer than that it has to come, in metres: sizes are round numbers, so many a thing ends right there, and rounding would close such a hex in one place and leave it open in another. */
 const A_HAIR = 1e-6;
 /** How much ground is left beyond the outermost hexes on each side of a board made for a number of them, in metres. */

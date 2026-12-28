@@ -6,7 +6,7 @@ import { alphaOf, KIND, INKED_VERTEX } from "./pixelShaders";
 
 /** How far from its middle the ring lies as it is made, in metres, and how far above the ground, so it is never covered. */
 const RING_RADIUS = 0.42;
-const LIFT = 0.02;
+const LIFT = 0.028;
 /** Half the ring's line, in art pixels. */
 const HALF_LINE = 0.62;
 

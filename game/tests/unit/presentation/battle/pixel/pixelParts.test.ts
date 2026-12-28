@@ -11,6 +11,7 @@ import { FLAT, PERSPECTIVE, perspectiveFrom } from "../../../../../src/presentat
 import { PixelLight, sunFor } from "../../../../../src/presentation/battle/babylon/pixel/pixelLight";
 import { PixelTile, SHINING, TILE_SIZE } from "../../../../../src/presentation/battle/babylon/pixel/pixelTile";
 import { CLIFF_TILES, COVER_TILES, SURFACE_TILES } from "../../../../../src/presentation/battle/babylon/pixel/pixelTiles";
+import { HEX_SIZE } from "../../../../../src/rules/battle/hexLattice";
 import { HexSpace } from "../../../../../src/rules/battle/hexSpace";
 import { boardOf, obstacleOn } from "../../../support/battleFixtures";
 
@@ -27,6 +28,15 @@ describe("the ground's cells", () => {
     expect(new Set(lattice.cells.map((cell) => cell.past))).toEqual(new Set([0, 1, 2]));
     expect(new Set(lattice.cells.map((cell) => keyOf(cell.at))).size).toBe(lattice.cells.length);
     expect(lattice.corners).toHaveLength(HEX_SIDES);
+  });
+
+  it("are each there once, however small they are and wherever their middles lie", () => {
+    for (const across of [1, 0.6, 0.4, 0.3]) {
+      for (const width of [10, 10.2, 11.7, 12.5]) {
+        const fine = new HexSpace(boardOf({ width, depth: 10 }), HEX_SIZE * across);
+        expect(latticeOf(fine, 0, () => false).cells, `${across} of a hex on ${width} m`).toHaveLength(fine.cells.length);
+      }
+    }
   });
 
   it("know which of their sides the grid ends at", () => {

@@ -13,7 +13,7 @@ import type { TacticsTerms } from "./openTactics";
 import { FOES, openTactics } from "./openTactics";
 
 /** What only the host can give a turn-based battle: what it is fought with (the roster sent in, the dice), where the panels go, and what to do with the report. */
-export interface TacticsHost extends Omit<TacticsTerms, "theme" | "fields"> {
+export interface TacticsHost extends Omit<TacticsTerms, "theme"> {
   readonly view: TacticalView;
   /** Called once the player leaves the field, with the battle's report. */
   readonly finish: (report: BattleReport) => void;

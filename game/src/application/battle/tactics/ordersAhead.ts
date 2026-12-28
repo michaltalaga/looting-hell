@@ -3,13 +3,12 @@ import { findBattleFighter, isStanding } from "../../../domain/battle/battleStat
 import { notStriking } from "../../../domain/battle/blow";
 import type { Point } from "../../../domain/battle/point";
 import { isSameSpot } from "../../../domain/battle/point";
-import type { StrikeOdds, TacticalRules } from "../../../domain/battle/ports/tacticalRules";
-import { bestStrike } from "../../../domain/battle/strikes";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import { fightersOf, isInFight } from "../../../domain/battle/tacticalState";
-import { enemiesWithinReach, walksOf } from "../../../domain/battle/walks";
+import { enemiesWithinReach } from "../../../domain/battle/walks";
+import { FighterMoves } from "./fighterMoves";
 import { isUsedUp } from "./onTheWay";
 import type { TacticalOutcome } from "./tacticalCommands";
 import { handleTacticalCommand } from "./tacticalCommands";
@@ -18,27 +17,6 @@ import { takingUp } from "./takingUp";
 
 /** What a side may be told to do in its turn. */
 export type FightCommand = Extract<TacticalCommand, { type: "activate" | "walk" | "strike" | "useDoor" | "putDown" | "endActivation" }>;
-
-/** An enemy the fighter acting may strike, and what striking it would do. */
-export interface Aim {
-  readonly fighterId: BattleFighterId;
-  readonly odds: StrikeOdds;
-  /** From how many cells away it would be heard. */
-  readonly loudness: number;
-}
-
-/** The strike with these odds as an aim at this enemy; none where nothing reaches them. */
-export function aimsAt(fighterId: BattleFighterId, odds: StrikeOdds | null | undefined, tactics: TacticalRules): readonly Aim[] {
-  return odds ? [{ fighterId, odds, loudness: tactics.loudness(odds.weapon) }] : [];
-}
-
-/** What a fighter can be told to do from where they stand, or are to stand by then: the cells to walk to, and the enemies to strike. */
-export interface Moves {
-  readonly acting: Point;
-  readonly walks: readonly Point[];
-  readonly targets: readonly Point[];
-  readonly aims: readonly Aim[];
-}
 
 /** An order not carried out yet, and whose it is. */
 interface Order {
@@ -70,6 +48,9 @@ export class OrdersAhead {
   /** The outlook last worked out, and from what: it is asked for several times a frame. */
   private last: { readonly state: TacticalState; readonly waiting: readonly Order[]; readonly outlook: TacticalState } | null = null;
 
+  /** What the one acting could be told to do last, and what that was worked out from: finding their ways takes a while, and somebody moves in nearly every frame. */
+  private lastMoves: { readonly outlook: TacticalState; readonly from: string; readonly moves: FighterMoves } | null = null;
+
   constructor(deps: OrdersAheadDeps) {
     this.deps = deps;
   }
@@ -94,16 +75,16 @@ export class OrdersAhead {
     return (activation && findBattleFighter(battle, activation.fighterId)) ?? null;
   }
 
-  /** What they can be told to do. */
-  get moves(): Moves | null {
+  /** What they can be told to do: the very same until anything changes that has to do with it. */
+  get moves(): FighterMoves | null {
     const { acting, outlook } = this;
     if (!acting || !outlook.activation) return null;
-    const { walked } = outlook.activation;
-    const context = this.contextOf(outlook);
-    const inReach = enemiesWithinReach(outlook, acting, context);
-    const aims = inReach.flatMap((enemy) => aimsAt(enemy.id, bestStrike(outlook, acting, enemy, walked, context), context.tactics));
-    const walks = walksOf(outlook.battle, acting, context.tactics.steps(acting, outlook.battle) - walked, context).map(({ to }) => to);
-    return { acting: acting.at, walks, targets: inReach.map(({ at }) => at), aims };
+    if (this.lastMoves?.outlook === outlook) return this.lastMoves.moves;
+    const { board: _board, clock: _clock, ...standing } = outlook.battle;
+    const from = JSON.stringify([outlook.activation, standing]);
+    const moves = this.lastMoves?.from === from ? this.lastMoves.moves : new FighterMoves(outlook, acting, outlook.activation.walked, this.contextOf(outlook));
+    this.lastMoves = { outlook, from, moves };
+    return moves;
   }
 
   /** Where those of the side are to stand by then who aren't there yet. */
@@ -142,9 +123,12 @@ export class OrdersAhead {
     return problem ? this.refused(problem) : this.give(fighterId, { type: "activate", sideId: this.deps.sideId, fighterId }, kept);
   }
 
-  /** Orders this of whoever is to act by then; refused at once where it couldn't be done. */
+  /** Orders this of whoever is to act by then; refused at once where it couldn't be done. Whoever has to come up to an enemy before they can strike them does that first. */
   order(command: Exclude<FightCommand, { type: "activate" }>): TacticalRefusal | null {
-    return this.give(this.outlook.activation?.fighterId ?? "", command, this.waiting);
+    const fighterId = this.outlook.activation?.fighterId ?? "";
+    const first = command.type === "strike" ? this.moves?.comeTo(command.targetId) : null;
+    const problem = first ? this.give(fighterId, { type: "walk", sideId: command.sideId, fighterId, to: first.to }, this.waiting) : null;
+    return problem ?? this.give(fighterId, command, this.waiting);
   }
 
   /** Takes back all orders not carried out yet. */

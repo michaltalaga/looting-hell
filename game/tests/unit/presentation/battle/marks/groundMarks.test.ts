@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import type { TacticalHighlights } from "../../../../../src/application/battle/tactics/tacticalHighlights";
+import { NOTHING_LIT } from "../../../../../src/application/battle/tactics/tacticalHighlights";
+import { areSame, GROUND_MARKS } from "../../../../../src/presentation/battle/marks/groundMarks";
+import { GROUND_IN_VIEW } from "../../../../../src/presentation/battle/storeysInView";
+
+const HERE = { x: 5, z: 5 };
+const THERE = { x: 8, z: 5 };
+const BEYOND = { x: 12, z: 5 };
+const going = (beyond: readonly { x: number; z: number }[] = []) => ({ to: THERE, route: [THERE], beyond });
+
+/** The names of what is marked. */
+const marked = (lit: Partial<TacticalHighlights>) => GROUND_MARKS.filter(({ of, shape }) => shape(of({ ...NOTHING_LIT, ...lit }), GROUND_IN_VIEW).indices.length > 0).map(({ name }) => name);
+
+describe("what is marked on ground without cells", () => {
+  it("is nothing while nothing is lit", () => expect(marked({})).toEqual([]));
+
+  it("is where the one acting can get to, but not while the player looks over all ground", () => {
+    expect(marked({ walks: [HERE] })).toEqual(["walks"]);
+    expect(marked({ walks: [HERE], open: [THERE] })).toEqual(["open ground"]);
+  });
+
+  it("is the way to where the player points, in another colour as far as this turn doesn't reach", () => {
+    expect(marked({ acting: HERE, way: going(), pointed: { at: THERE, does: "walk" } })).toEqual(["way"]);
+    expect(marked({ acting: HERE, way: going([THERE, BEYOND]) })).toEqual(["beyond", "way"]);
+  });
+
+  it("is only the spot pointed at while there is no way to be shown, as for several at once", () => {
+    expect(marked({ pointed: { at: THERE, does: "walk" } })).toEqual(["pointed ground"]);
+  });
+
+  it("is a ring round everybody who can be struck, a brighter one round whom the player points at", () => {
+    expect(marked({ targets: [THERE, BEYOND] })).toEqual(["targets"]);
+    expect(marked({ targets: [THERE, BEYOND], pointed: { at: THERE, does: "strike" } })).toEqual(["targets", "pointed enemy"]);
+    expect(marked({ targets: [THERE], pointed: { at: THERE, does: "strike" } })).toEqual(["pointed enemy"]);
+  });
+
+  it("is all that guards watch inside one line, with what they see tinted more", () => {
+    expect(marked({ watched: { seen: [HERE], heard: [THERE] } })).toEqual(["watched ground", "ground seen"]);
+    expect(marked({ watched: { seen: [], heard: [THERE] } })).toEqual(["watched ground"]);
+  });
+
+  it("is made anew only for other ground: what is watched stays the same list", () => {
+    const watched = { seen: [HERE], heard: [THERE] };
+    const { of } = GROUND_MARKS.find(({ name }) => name === "watched ground")!;
+    expect(of({ ...NOTHING_LIT, watched })).toBe(of({ ...NOTHING_LIT, watched, walks: [HERE] }));
+    expect([areSame([HERE], [{ ...HERE }]), areSame([HERE], [THERE]), areSame([HERE], [HERE, THERE])]).toEqual([true, false, false]);
+  });
+});

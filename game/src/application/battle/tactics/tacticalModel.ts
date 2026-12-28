@@ -109,7 +109,7 @@ export function tacticalModel(snapshot: TacticalSnapshot): TacticalViewModel {
   const isDone = state.phase !== "over" && hasDoneItsJob(state.battle, sideId);
   return {
     phase: state.phase,
-    title: snapshot.title ?? "Hex battle",
+    title: snapshot.title ?? "Battle",
     heading: HEADINGS[state.phase](state),
     turn: turnLine(snapshot, yourTurn),
     yourTurn,
@@ -157,8 +157,8 @@ function card(fighter: BattleFighter, snapshot: TacticalSnapshot): TacticalFight
   };
 }
 
-function statusOf(fighter: BattleFighter, standing: FighterStanding, { state: { battle }, sideId, stepsLeft }: TacticalSnapshot): string {
-  if (standing === "acting" && fighter.sideId === sideId) return `${stepsLeft} ${stepsLeft === 1 ? "step" : "steps"} left`;
+function statusOf(fighter: BattleFighter, standing: FighterStanding, { state: { battle }, sideId, walkLeft }: TacticalSnapshot): string {
+  if (standing === "acting" && fighter.sideId === sideId) return `${walkLeft} left`;
   const held = inBothHands(battle, fighter);
   if (held) return `Carries ${held.name}`;
   return battle.prize && hasPrize(battle, fighter) ? `Has ${battle.prize.name}` : STATUS[standing];
