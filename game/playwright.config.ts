@@ -29,6 +29,8 @@ const WRANGLER_VARS = Object.entries(TEST_SETTINGS).map(([name, value]) => `--va
 const HEAVY_3D_SPECS = ["**/tactics.spec.ts", "**/trial.spec.ts", "**/freeMovement.spec.ts", "**/camp3d.spec.ts", "**/afterBattle3d.spec.ts", "**/muster3d.spec.ts", "**/admin/battlefield.spec.ts", "**/admin/fromTheGame.spec.ts"];
 /** How long those specs wait for what a frame draws, such as a tag over a fighter's head: one frame drawn on the CPU can take longer than what the others wait. */
 const HEAVY_3D_EXPECT_TIMEOUT_MS = 30_000;
+/** How long a click there waits for what it is to click: one that can never come then says so, in place of using up all of the test's five minutes and saying nothing. */
+const HEAVY_3D_ACTION_TIMEOUT_MS = 120_000;
 /**
  * How often one of those specs' tests is tried again on CI once it failed: how long a frame drawn on the CPU takes varies
  * twofold between CI's machines, and a page too slow once is seldom so twice. A test that needed it is a warning on the run.
@@ -71,7 +73,7 @@ export default defineConfig<PageOptions>({
   },
   projects: [
     { name: "chromium", testDir: "tests/e2e", testIgnore: HEAVY_3D_SPECS, use: CHROMIUM },
-    { name: "chromium-3d", testDir: "tests/e2e", testMatch: HEAVY_3D_SPECS, expect: { ...EXPECT, timeout: HEAVY_3D_EXPECT_TIMEOUT_MS }, use: CHROMIUM, dependencies: ["chromium"], workers: 1, retries: HEAVY_3D_RETRIES, snapshotPathTemplate: SAME_BROWSER_SNAPSHOTS },
+    { name: "chromium-3d", testDir: "tests/e2e", testMatch: HEAVY_3D_SPECS, expect: { ...EXPECT, timeout: HEAVY_3D_EXPECT_TIMEOUT_MS }, use: { ...CHROMIUM, actionTimeout: HEAVY_3D_ACTION_TIMEOUT_MS }, dependencies: ["chromium"], workers: 1, retries: HEAVY_3D_RETRIES, snapshotPathTemplate: SAME_BROWSER_SNAPSHOTS },
     // The performance check (docs/engineering/performance.md): after every other test and one page at a
     // time, so nothing else runs on the machine while it times frames.
     { name: "perf", testDir: "tests/perf", use: CHROMIUM, dependencies: ["chromium", "chromium-3d"], workers: 1, timeout: PERF_TEST_TIMEOUT_MS },

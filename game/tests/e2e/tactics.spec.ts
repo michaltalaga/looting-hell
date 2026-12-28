@@ -355,7 +355,7 @@ test.describe("in a small window, which is drawn faster", () => {
       for (const id of await chips(page, "ready").evaluateAll((all) => all.map((chip) => chip.getAttribute("data-fighter")))) {
         const mine = { chip: page.locator(`.tactics-chip[data-fighter="${id}"]`), tag: nameTagOf(page, id) };
         await mine.chip.click();
-        await atRest(mine.tag);
+        await framesDrawn(page);
         if ((await page.getByTestId("hit-chance").count()) === 0) free.push(mine);
         if (free.length === 2) break;
       }
@@ -368,7 +368,9 @@ test.describe("in a small window, which is drawn faster", () => {
       await whileStandingStill(page, async () => {
         await sendTo(page, first.chip, forFirst);
         await expect(page.getByTestId("turn")).toHaveText("Watch them move");
-        await endActivation.click();
+        // Even the nearest spot takes all their steps where a wall or others stand between, and that ends their turn by itself.
+        const isUsedUp = await endActivation.isDisabled();
+        if (!isUsedUp) await endActivation.click();
         await expect(first.chip).toHaveClass(/standing-underWay/);
         await second.chip.click();
         await expect(second.chip).toHaveClass(/standing-acting/);
@@ -377,9 +379,9 @@ test.describe("in a small window, which is drawn faster", () => {
         await expect(page).toHaveScreenshot("ordered-ahead.png", FIGHT_LAYOUT_ONLY);
         // All of it is taken back, that the first one's turn ends there too.
         await page.keyboard.press("Escape");
-        await expect(first.chip).toHaveClass(/standing-acting/);
+        await expect(first.chip).toHaveClass(isUsedUp ? /standing-underWay/ : /standing-acting/);
         await expect(second.chip).toHaveClass(/standing-ready/);
-        await endActivation.click();
+        if (!isUsedUp) await endActivation.click();
         await second.chip.click();
         await sendTo(page, second.chip, forSecond);
         await expect(first.chip).toHaveClass(/standing-underWay/);
