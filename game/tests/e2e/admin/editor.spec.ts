@@ -606,7 +606,7 @@ test("a river's page shows its blood flowing, and as it is changed: gone once it
   const inFull = await triangles(page);
   await expectMoving(page, RIVER);
 
-  await page.getByText("How it is made").click();
+  await page.getByText("Advanced", { exact: true }).click();
   await page.getByText("Water, blood and pitch").click();
   await page.getByRole("button", { name: "Remove blood" }).click();
   await expect.poll(() => triangles(page), DRAWN).toBeLessThan(inFull);
@@ -616,7 +616,7 @@ test("a river's page shows its blood flowing, and as it is changed: gone once it
 
 test("a river's page says what it begins with, which has a page of its own with its blood running out, and may be changed", async ({ page }) => {
   await page.goto("/#record/props/blood-river");
-  await page.getByText("How it is made").click();
+  await page.getByText("Advanced", { exact: true }).click();
   const beginning = page.getByLabel("In a line, begins with");
   await expect(beginning.locator("option:checked")).toHaveText("Spring of boiling blood");
   await beginning.selectOption({ label: "Nothing else" });

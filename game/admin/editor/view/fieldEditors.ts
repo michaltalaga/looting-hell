@@ -74,10 +74,10 @@ export function layOutFields(schema: RecordSchema, target: EditTarget, path: Pat
   const shown = schema.fields.filter((field) => !field.beside && !isCover(field) && field !== headingField(schema) && isAsked(field));
   const editors = (fields: readonly Field[]) => shownEditors(fields, target, path, schema.fields);
   const folds = (field: Field) => (field.kind === "list" || field.kind === "texts") && field.folded === true;
-  const advanced = editors(shown.filter((field) => field.advanced && !folds(field)));
+  const advanced = editors(shown.filter((field) => field.advanced));
   return {
     plain: editors(shown.filter((field) => !field.advanced && !folds(field))),
-    folded: [...(advanced.length > 0 ? [advancedSection(advanced, target, path)] : []), ...editors(shown.filter(folds))],
+    folded: [...(advanced.length > 0 ? [advancedSection(advanced, target, path)] : []), ...editors(shown.filter((field) => !field.advanced && folds(field)))],
   };
 }
 

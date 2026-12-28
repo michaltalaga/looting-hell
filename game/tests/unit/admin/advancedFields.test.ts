@@ -65,9 +65,9 @@ describe("advanced fields", () => {
 });
 
 describe("list fields", () => {
-  const membersOf = (folded: boolean) => {
+  const membersOf = (folded: boolean, advanced = false) => {
     const content = BANDS_CONTENT();
-    const collections = content.collections.map((collection): Collection => collection.id === "bands" ? { ...collection, schema: { ...collection.schema, fields: collection.schema.fields.map((field) => (field.key === "members" && field.kind === "list" ? { ...field, folded } : field)) } } : collection);
+    const collections = content.collections.map((collection): Collection => collection.id === "bands" ? { ...collection, schema: { ...collection.schema, fields: collection.schema.fields.map((field) => (field.key === "members" && field.kind === "list" ? { ...field, folded, advanced } : field)) } } : collection);
     return { ...content, collections };
   };
   const listOf = async (folded: boolean) => {
@@ -89,6 +89,14 @@ describe("list fields", () => {
     const shown = fieldsEditor(bands.collection("bands")!.schema, target, []);
     expect(shown.at(-1)?.textContent).toContain("Members");
     expect(shown.findIndex((editor) => editor.textContent?.includes("Songs"))).toBeLessThan(shown.length - 1);
+  });
+
+  it("stand under Advanced when they are advanced, folded there too", async () => {
+    const { workspace: bands } = await loadedWorkspace(membersOf(true, true));
+    const target: EditTarget = { workspace: bands, collectionId: "bands", recordId: "loud", redraw: () => undefined, sections };
+    const shown = fieldsEditor(bands.collection("bands")!.schema, target, []);
+    expect(shown.filter((editor) => editor.textContent?.includes("Members"))).toEqual([advancedOf(shown)]);
+    expect(advancedOf(shown)?.querySelector<HTMLDetailsElement>("details.list")?.open).toBe(false);
   });
 });
 

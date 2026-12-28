@@ -48,7 +48,7 @@ const FOOTING: Field = {
   kind: "group",
   key: "footing",
   label: "Stands on less than its size (m)",
-  beside: "made",
+  advanced: true,
   optional: true,
   fields: [
     { kind: "number", key: "width", label: "Width", ...METRES },
@@ -68,7 +68,7 @@ const FIRES: Field = {
   key: "fires",
   label: "Fires",
   itemLabel: "fire",
-  beside: "made",
+  advanced: true,
   folded: true,
   layout: "rows",
   item: {
@@ -99,7 +99,7 @@ const LIQUIDS: Field = {
   key: "liquids",
   label: "Water, blood and pitch",
   itemLabel: "liquid",
-  beside: "made",
+  advanced: true,
   folded: true,
   layout: "rows",
   item: {
@@ -140,7 +140,8 @@ const HOUSE: Field = {
  * A thing that stands on a battlefield: a house, a barrel, a dead tree. Its size is what the rules
  * use (the footprint fighters walk round, the height that blocks sight), and its model is scaled to it:
  * a placeholder shape, an imported model, or one made by AI from a picture. Its full-quality model is a
- * prop of its own in the files, its grim twin; the editor shows both as this one.
+ * prop of its own in the files, its grim twin; the editor shows both as this one. What its model is made from is kept
+ * with that; what the game adds to it or reads of it, whichever model stands there, is under Advanced.
  */
 export const PROPS: Collection = {
   id: "props",
@@ -168,13 +169,13 @@ export const PROPS: Collection = {
       { kind: "choice", key: "cover", label: "Cover", options: COVER },
       { kind: "boolean", key: "blocksMovement", label: "Blocks movement" },
       FOOTING,
-      { kind: "color", key: "glow", label: "Glow", optional: true, beside: "made" },
+      { kind: "color", key: "glow", label: "Glow", optional: true, advanced: true },
       FIRES,
       LIQUIDS,
       HOUSE,
-      { kind: "ref", key: "lineStart", label: "In a line, begins with", collection: "props", none: "Nothing else", beside: "made" },
-      { kind: "boolean", key: "hasFront", label: "Has a front (faces the player)", beside: "made" },
-      { kind: "boolean", key: "grimInPixels", label: "In pixel art, its full-quality model where all is grim", beside: "made" },
+      { kind: "ref", key: "lineStart", label: "In a line, begins with", collection: "props", none: "Nothing else", advanced: true },
+      { kind: "boolean", key: "hasFront", label: "Has a front (faces the player)", advanced: true },
+      { kind: "boolean", key: "grimInPixels", label: "In pixel art, its full-quality model where all is grim", advanced: true },
     ],
     blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, kind: "other", ...BLANK_SOURCE, size: { width: 1, depth: 1, height: 1 }, cover: "none", blocksMovement: true, glow: null }),
   },
