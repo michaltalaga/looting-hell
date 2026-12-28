@@ -1,8 +1,8 @@
 import { existsSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
-import { DRESSED_LOOKS } from "../../../src/themes/trialBattle/dressedLooks.ts";
-import type { DressedLook } from "../../../src/themes/trialBattle/dressedLooks.ts";
+import { DRESSED_LOOKS } from "../../../src/themes/lootingHell/figures/dressedLooks.ts";
+import type { DressedLook } from "../../../src/themes/lootingHell/figures/dressedLooks.ts";
 import { readRecords } from "../../editor/server/contentFiles.ts";
 import { readJsonObject, writeJson } from "../../editor/server/jsonFile.ts";
 import { MADE_FROM_FILE } from "../../editor/server/madeFilesApi.ts";
@@ -14,7 +14,7 @@ import type { BattleFigure } from "./battleFigures.ts";
 /** The content a figure is put together from. */
 const COLLECTIONS: readonly string[] = ["parts", "equipment", "warbands", "villagers", "figures"];
 /** Where the game reads which models each look draws a figure from. */
-const LIST = "src/themes/trialBattle/content/dressedFigures.json";
+const LIST = "src/themes/lootingHell/figures/dressedFigures.json";
 /** Pictures of the camp's fighters taken ahead (`npm run bake:pictures`), each named for the model it shows and what is wrong with them (`src/presentation/camp/pictureNames.ts`). */
 const PICTURES = "src/themes/lootingHell/campPictures/3d";
 const WOUNDED = "-wounded";

@@ -1,9 +1,9 @@
 import { Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
-import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
+import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { STANDING, STANDING_RATES } from "../../../src/presentation/battle/babylon/standing";
-import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
+import { DRESSED_MODELS } from "../../../src/themes/lootingHell/figures/dressedModels";
 import { skinOf } from "../support/bakedSkin";
 import type { SkinPoint } from "../support/bakedSkin";
 import { atOnce } from "../support/atOnce";
@@ -46,7 +46,7 @@ function sectorOf({ x, z }: Vector3, middle: { readonly x: number; readonly z: n
   return Math.floor((Math.atan2(x - middle.x, z - middle.z) / (2 * Math.PI) + 0.5) * SECTORS) % SECTORS;
 }
 
-const { smooth, pixel } = TRIAL_FIGURES;
+const { smooth, pixel } = FIGURE_SETS;
 describe.each(Object.entries({ smooth, pixel }))("arms, as the %s figures move them", (_look, figures) => {
   // The brute is as stout as they come, and wears a wide apron over it.
   it.each(Object.keys(DRESSED_MODELS.smooth))("%s keeps both out of the body and its clothes", async (kind) => {

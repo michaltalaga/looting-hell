@@ -1,5 +1,5 @@
-import type { InjuryMark, PartFit } from "../../domain/model/look";
-import DRESSED from "./content/dressedFigures.json";
+import type { InjuryMark, PartFit } from "../../../domain/model/look";
+import DRESSED from "./dressedFigures.json";
 import { DRESSED_LOOKS } from "./dressedLooks";
 import type { DressedLook } from "./dressedLooks";
 

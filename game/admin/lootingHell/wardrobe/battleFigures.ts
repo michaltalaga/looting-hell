@@ -1,5 +1,5 @@
-import { DRESSED_LOOKS } from "../../../src/themes/trialBattle/dressedLooks.ts";
-import type { DressedLook } from "../../../src/themes/trialBattle/dressedLooks.ts";
+import { DRESSED_LOOKS } from "../../../src/themes/lootingHell/figures/dressedLooks.ts";
+import type { DressedLook } from "../../../src/themes/lootingHell/figures/dressedLooks.ts";
 import { idOf } from "../../editor/json.ts";
 import type { Json, JsonObject } from "../../editor/json.ts";
 import type { ContentSnapshot } from "../../editor/schema.ts";
@@ -51,7 +51,7 @@ export function battleFigures(content: ContentSnapshot, hasModel: HasModel): rea
   });
 }
 
-/** Which models each look draws each figure from, as the game reads it (`src/themes/trialBattle/content/dressedFigures.json`): only those there are. */
+/** Which models each look draws each figure from, as the game reads it (`src/themes/lootingHell/figures/dressedFigures.json`): only those there are. */
 export function drawnFrom(figures: readonly BattleFigure[], hasModel: HasModel): JsonObject {
   const looksOf = ({ id, outfit, attached }: BattleFigure) => DRESSED_LOOKS.filter((look) => hasModel(battleModel(look, id))).map((look) => [look, { body: onSite(battleModel(look, id)), ...(outfit.fleshless ? { fleshless: true } : {}), held: attached.map((thing) => heldIn(look, thing, hasModel)) }]);
   return Object.fromEntries(figures.map((figure) => [figure.id, Object.fromEntries(looksOf(figure))]));

@@ -25,7 +25,7 @@ const WARDROBE = join(GAME, MODELS_FOLDER, "wardrobe");
 /** The source folders whose files the content's records name, such as each warband's concept art, so pages that show them find them. */
 const NAMED_SOURCES = ["warbands"];
 /** Where the game lists the models of dressed figures, which a save brings up to date. */
-const FIGURE_LIST_FOLDER = "src/themes/trialBattle/content";
+const FIGURE_LIST_FOLDER = "src/themes/lootingHell/figures";
 
 /** A few pictures of the concept art, with a catalogue of their own, which the test editor's gallery shows. */
 export const ADMIN_CONCEPT_ART = join(GAME, "tests", "e2e", "admin", "concept-art");

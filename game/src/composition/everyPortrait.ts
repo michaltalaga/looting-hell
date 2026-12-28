@@ -8,7 +8,7 @@ import type { PortraitTaker } from "../presentation/camp/keptPictures";
 import type { DrawnLook } from "./gameLooks";
 import { GAME_LOOKS } from "./gameLooks";
 import { STAND_IN_FIGURE } from "./theme";
-import { TRIAL_FIGURES } from "./trialFigures";
+import { FIGURE_SETS } from "./figureSets";
 
 /** A portrait a battle's list of fighters may show: what it is made from, the look it is drawn in, and how to have it taken. */
 export interface Portrait {
@@ -27,7 +27,7 @@ export function everyPortrait({ warbandTypes, foes }: Pick<Theme, "warbandTypes"
   const ids = new Set([...figuresOf([...warbandTypes, ...others].flatMap(({ recruits }) => recruits)), STAND_IN_FIGURE]);
   const foesAlone = new Set(figuresOf(foes).filter((id) => !ids.has(id)));
   const portraits = GAME_LOOKS.flatMap((look) => {
-    const figureOf = TRIAL_FIGURES[look.figures];
+    const figureOf = FIGURE_SETS[look.figures];
     const faces = [...[...ids].flatMap((id) => facesOf(figureOf(id))), ...[...foesAlone].flatMap((id) => figureOf(id) ?? [])];
     return faces.map((figure) => portraitOf(figure, look));
   });

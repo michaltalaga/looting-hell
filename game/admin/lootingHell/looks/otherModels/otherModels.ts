@@ -1,4 +1,4 @@
-import type { FigureSet } from "../../../../src/composition/trialFigures.ts";
+import type { FigureSet } from "../../../../src/composition/figureSets.ts";
 import type { JsonObject } from "../../../editor/json.ts";
 import type { Figure } from "../../../stage/figure.ts";
 import type { PixelFigures } from "../pixelFigures.ts";

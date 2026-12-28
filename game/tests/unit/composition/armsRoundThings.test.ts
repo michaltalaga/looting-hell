@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Matrix, NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
+import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { bodyPointsOf } from "../../../src/presentation/battle/babylon/bodyPoints";
 import { CrowdModels } from "../../../src/presentation/battle/babylon/crowdModels";
@@ -89,7 +89,7 @@ describe.each(LOOKS)("whoever carries something large, in the look %s", (look) =
   it.each(FIGHTERS)("has both hands at its sides and it before them, and what they held on their back: %s", async (id) => {
     const [offIts, through, inGround, hovers] = [new Worst(), new Worst(), new Worst(), new Worst()];
     for (const prop of LARGE) {
-      const figure = hugging(TRIAL_FIGURES[look](id)!, `models/props/${prop}.glb`);
+      const figure = hugging(FIGURE_SETS[look](id)!, `models/props/${prop}.glb`);
       models.askFor(figure);
       await models.settled();
       const body = models.body(figure)!;

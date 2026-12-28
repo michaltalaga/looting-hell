@@ -9,7 +9,7 @@ import type { DrawnLook } from "./gameLooks";
 import { GAME_LOOKS } from "./gameLooks";
 import { renamed } from "./pictureStores";
 import { CAMP_PICTURES } from "./theme";
-import { TRIAL_FIGURES } from "./trialFigures";
+import { FIGURE_SETS } from "./figureSets";
 
 /** The 3D engine and what the camp draws with it, loaded when first needed. */
 const campIn3D = () => import("../presentation/camp/babylon/webglRoadCamp");
@@ -29,7 +29,7 @@ export function campStyles(read: ReadModel, store: PictureStore | null = null): 
     const kept = store ? renamed(store, (name) => `${JSON.stringify(look)} ${name}`) : undefined;
     return {
       id: look.id,
-      looks: campLooks(TRIAL_FIGURES[look.figures]),
+      looks: campLooks(FIGURE_SETS[look.figures]),
       pictures: look.manner === "3d" ? new MadePictures(CAMP_PICTURES, new KeptPictures(takePictures, "one for all", kept)) : new KeptPictures(takePictures, "made to fit", kept),
       camp: () => campIn3D().then((camp) => camp.webglRoadCamp(read, artIn(camp))),
       muster: () => campIn3D().then((camp) => camp.webglMuster(read, artIn(camp))),

@@ -3,7 +3,7 @@ import { campLooks } from "../../../src/composition/campLooks";
 import { everyCampPicture } from "../../../src/composition/everyCampPicture";
 import { everyPortrait } from "../../../src/composition/everyPortrait";
 import { GAME_LOOKS } from "../../../src/composition/gameLooks";
-import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
+import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { injured } from "../../../src/presentation/battle/injuredFigure";
 import { portraitName } from "../../../src/presentation/battle/portraitName";
 import { PORTRAIT_RECIPE, STUDIO_RECIPE } from "../../../src/presentation/camp/babylon/campStudio";
@@ -41,7 +41,7 @@ describe("the camp's pictures made ahead", () => {
     const kinds = [...LOOTING_HELL.warbandTypes, ...TRIAL_BANDS].flatMap(({ recruits }) => recruits);
     for (const { figures } of GAME_LOOKS) {
       for (const { figure } of kinds) {
-        const drawn = figure ? TRIAL_FIGURES[figures](figure) : null;
+        const drawn = figure ? FIGURE_SETS[figures](figure) : null;
         if (!drawn) continue;
         const [whole, hurt] = [portraitName(drawn), portraitName(injured(drawn, ["lost-eye", "smashed-leg"]))];
         expect(PORTRAITS.has(whole), whole).toBe(true);

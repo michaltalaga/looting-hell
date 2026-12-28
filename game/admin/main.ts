@@ -1,6 +1,7 @@
 import { problemsOfBattlefield } from "../src/composition/battlefieldProviders.ts";
 import { composeBattlefield } from "../src/composition/composeBattlefield.ts";
-import { FIRST_TRIAL_LOOK, trialLooks } from "../src/composition/composeTrial.ts";
+import { GAME_LOOKS } from "../src/composition/gameLooks.ts";
+import { looksByMood } from "../src/composition/looksByMood.ts";
 import { SeededRandom } from "../src/infrastructure/random/seededRandom.ts";
 import { boardEngine } from "../src/presentation/battle/babylon/boardEngine.ts";
 import { webglStudioCanvas } from "../src/presentation/battle/babylon/studioCanvas.ts";
@@ -57,8 +58,8 @@ const battlefields = battlefieldPanel({
   sizes: LOOTING_HELL.battlefield?.sizes ?? [],
   make: (terrain, props, number, size) => composeBattlefield(terrain, props, new SeededRandom(number), size),
   looks: (modelUrl, opening) => {
-    const looks = trialLooks({ read: loadModel, modelUrl }, opening).grimdark;
-    return (version) => startingChoice(looks, version === PLACE_VERSIONS[0] ? FIRST_TRIAL_LOOK : version.id, null);
+    const looks = looksByMood({ read: loadModel, modelUrl }, opening).grimdark;
+    return (version) => startingChoice(looks, version === PLACE_VERSIONS[0] ? GAME_LOOKS[0].id : version.id, null);
   },
   versions: PLACE_VERSIONS,
 });

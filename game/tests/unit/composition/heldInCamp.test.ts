@@ -1,6 +1,6 @@
 import { Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
+import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { PUT_AWAY } from "../../../src/presentation/battle/babylon/shots/bowstring";
@@ -19,7 +19,7 @@ const { scene, library } = sceneOfModels(afterAll);
 let body: BakedBody;
 
 beforeAll(async () => {
-  const [own, lent] = await Promise.all([library.get(TRIAL_FIGURES.smooth("mob-archer")!.body), library.get(CLIPS)]);
+  const [own, lent] = await Promise.all([library.get(FIGURE_SETS.smooth("mob-archer")!.body), library.get(CLIPS)]);
   const steps = bakeBody("archer", own, scene, new Set(["idle", ...TALKING, ...HANDS_FULL]), { lent: { groups: lent.animationGroups, after: "idle" } });
   for (let step = steps.next();; step = steps.next()) {
     if (!step.done) continue;

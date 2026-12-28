@@ -1,8 +1,8 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import type { Mesh } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
-import type { FigureSet } from "../../../src/composition/trialFigures";
-import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
+import type { FigureSet } from "../../../src/composition/figureSets";
+import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import type { BattleFighter } from "../../../src/domain/battle/battleState";
 import type { Blow } from "../../../src/domain/battle/blow";
 import { doneStriking, followingThrough, letGoAt, swinging } from "../../../src/domain/battle/blow";
@@ -31,7 +31,7 @@ const SHOOTERS = LOOTING_HELL.warbandTypes.flatMap((band) => band.recruits).flat
 const SEEN = SHOOTERS.filter(({ missile }) => missile !== "ball");
 /** What is shot at: somebody with nothing to shoot. */
 const TARGET = "rioter";
-const LOOKS = Object.keys(TRIAL_FIGURES) as FigureSet[];
+const LOOKS = Object.keys(FIGURE_SETS) as FigureSet[];
 
 function figureIdOf({ figure }: { readonly figure?: unknown }): string {
   return typeof figure === "string" ? figure : (figure as { readonly id: string }).id;
@@ -59,7 +59,7 @@ async function shotOf(look: FigureSet, figure: FighterFigure, weapon: Weapon, wo
   const board = boardOf({});
   const target = fighterOf("t", "north", { at: { x: SPOT.x, z: SPOT.z + far }, facing: { x: 0, z: -1 } });
   const idle = fighterOf("a", "south", { at: SPOT, facing: { x: 0, z: 1 } });
-  const show = (fighter: BattleFighter, time: number) => crowd.draw([fighter, target], ({ id }) => (id === "a" ? figure : TRIAL_FIGURES[look](TARGET)), time, { board });
+  const show = (fighter: BattleFighter, time: number) => crowd.draw([fighter, target], ({ id }) => (id === "a" ? figure : FIGURE_SETS[look](TARGET)), time, { board });
   crowd.draw([], () => null, 0);
   await loadMissile(figure);
   for (let round = 0; round < 3; round += 1) {
@@ -107,7 +107,7 @@ const bendsNow = (): readonly number[] => scene.meshes.filter((mesh) => mesh.nam
 
 describe.each(LOOKS)("a shot in the look %s", (look) => {
   it.each(SHOOTERS)("leaves $id's weapon once, as the battle says, from its end", async ({ figure, weapon, missile }) => {
-    const { blow, moments } = await shotOf(look, TRIAL_FIGURES[look](figure)!, weapon, 2);
+    const { blow, moments } = await shotOf(look, FIGURE_SETS[look](figure)!, weapon, 2);
     const left = moments.filter(({ loosed }) => loosed.length > 0);
     expect(left).toHaveLength(1);
     expect(left[0]!.at).toBeGreaterThanOrEqual(letGoAt(blow));
@@ -121,13 +121,13 @@ describe.each(LOOKS)("a shot in the look %s", (look) => {
 
   it.each(SHOOTERS)("is made from where $id stands, however near the target is", async ({ figure, weapon }) => {
     for (const hexes of [1, Math.sqrt(3), 2, 3]) {
-      const { moments } = await shotOf(look, TRIAL_FIGURES[look](figure)!, weapon, 0, hexes * NEXT);
+      const { moments } = await shotOf(look, FIGURE_SETS[look](figure)!, weapon, 0, hexes * NEXT);
       expect(Math.max(...moments.map(({ stepped }) => stepped)), `${hexes} hexes off`).toBeLessThan(0.01);
     }
   });
 
   it.each(SEEN)("takes $id's arrow or bolt from the weapon to the target, and into it where it wounds", async ({ figure, weapon }) => {
-    const { blow, moments } = await shotOf(look, TRIAL_FIGURES[look](figure)!, weapon, 2);
+    const { blow, moments } = await shotOf(look, FIGURE_SETS[look](figure)!, weapon, 2);
     const ready = moments.findLast(({ at }) => at < letGoAt(blow))!;
     expect(ready.missiles).toHaveLength(1);
     expect(Math.abs(ready.missiles[0]!.z - SPOT.z)).toBeLessThan(1);
@@ -144,7 +144,7 @@ describe.each(LOOKS)("a shot in the look %s", (look) => {
   });
 
   it.each(SEEN)("leaves $id's weapon as its bent limbs spring back, a crossbow's until it is spanned again", async ({ figure, weapon, missile }) => {
-    const { blow, moments } = await shotOf(look, TRIAL_FIGURES[look](figure)!, weapon, 2);
+    const { blow, moments } = await shotOf(look, FIGURE_SETS[look](figure)!, weapon, 2);
     const bendsAt = (seconds: number) => moments.find(({ at }) => at >= seconds)!.bends;
     // A bow is drawn for each shot; a crossbow is carried spanned.
     const spanned = missile === "bolt";
@@ -154,14 +154,14 @@ describe.each(LOOKS)("a shot in the look %s", (look) => {
   });
 
   it.each(SEEN)("leaves $id's arrow or bolt lying by a target it doesn't wound", async ({ figure, weapon }) => {
-    const { moments } = await shotOf(look, TRIAL_FIGURES[look](figure)!, weapon, 0);
+    const { moments } = await shotOf(look, FIGURE_SETS[look](figure)!, weapon, 0);
     const lying = moments.at(-1)!.missiles.filter(({ y }) => y < 0.1);
     expect(lying).toHaveLength(1);
     expect(Math.abs(lying[0]!.z - SPOT.z - FAR)).toBeLessThan(3);
   });
 
   it.each(SHOOTERS)("is followed by $id loading again, where the weapon takes it, and then standing", async ({ figure, weapon, missile }) => {
-    const { blow, moments } = await shotOf(look, TRIAL_FIGURES[look](figure)!, weapon, 2);
+    const { blow, moments } = await shotOf(look, FIGURE_SETS[look](figure)!, weapon, 2);
     const clips = [...new Set(moments.filter(({ at }) => at > blow.endsAt).map(({ clip }) => clip))];
     expect(clips.includes("reload")).toBe(missile !== "arrow");
     expect(clips.at(-1)).toMatch(/^idle/);

@@ -7,13 +7,13 @@ import type { BattleFigure } from "../../../admin/lootingHell/wardrobe/battleFig
 import { FigureFiles } from "../../../admin/lootingHell/wardrobe/figureFiles.ts";
 import { figureMaker } from "../../../admin/lootingHell/wardrobe/figureMaker.ts";
 import { outfitJson } from "../../../admin/lootingHell/wardrobe/outfit.ts";
-import { DRESSED_LOOKS } from "../../../src/themes/trialBattle/dressedLooks.ts";
+import { DRESSED_LOOKS } from "../../../src/themes/lootingHell/figures/dressedLooks.ts";
 import { GAME } from "../support/publicFiles.ts";
 import { scratchFolder } from "../support/scratchFolder.ts";
 
 const WARBAND = "src/themes/lootingHell/content/warbands/mad-megs-mob.json";
 const EQUIPMENT = "src/themes/lootingHell/content/equipment.json";
-const LIST = "src/themes/trialBattle/content/dressedFigures.json";
+const LIST = "src/themes/lootingHell/figures/dressedFigures.json";
 const PICTURES = "src/themes/lootingHell/campPictures/3d/trial/dressed/smooth";
 const PORTRAITS = "src/themes/lootingHell/portraits/trial/dressed";
 const MODELS = "public/models/trial/dressed";

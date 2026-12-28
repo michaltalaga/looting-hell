@@ -1,4 +1,4 @@
-import { WHOLE_FIGURES } from "../../../../src/composition/trialFigures.ts";
+import { WHOLE_FIGURES } from "../../../../src/composition/figureSets.ts";
 import { WHOLE } from "../../../../src/presentation/battle/dressedFigure.ts";
 import { idOf } from "../../../editor/json.ts";
 import type { JsonObject } from "../../../editor/json.ts";

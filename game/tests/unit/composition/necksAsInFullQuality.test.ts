@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { FigureFiles } from "../../../admin/lootingHell/wardrobe/figureFiles";
-import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
+import { DRESSED_MODELS } from "../../../src/themes/lootingHell/figures/dressedModels";
 import { cornersOn } from "../support/boneCorners";
 import { GAME } from "../support/publicFiles";
 import { sceneOfModels } from "../support/sceneOfModels";

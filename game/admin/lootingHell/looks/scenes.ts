@@ -1,7 +1,7 @@
-import { TRIAL_FIGURES, WHOLE_FIGURES } from "../../../src/composition/trialFigures.ts";
+import { FIGURE_SETS, WHOLE_FIGURES } from "../../../src/composition/figureSets.ts";
 import { grimScenery } from "../../../src/presentation/battle/grimScenery.ts";
 import { injured } from "../../../src/presentation/battle/injuredFigure.ts";
-import type { TrialFigures } from "../../../src/presentation/battle/trialFigure.ts";
+import type { FigureSource } from "../../../src/presentation/battle/figureSource.ts";
 import { LOOT_MODELS } from "../../../src/themes/lootingHell/camp.ts";
 import { asArray, idOf, isJsonObject, objectAt, textOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
@@ -110,11 +110,11 @@ function creatureScene(id: string): Scene {
 export const injuryScene: Describe = (record, view) => {
   const injury = idOf(record);
   const shown = whoShows(injury, view);
-  const hurt = (figures: TrialFigures) => shown.flatMap(({ figure, name }): Figure[] => {
+  const hurt = (figures: FigureSource) => shown.flatMap(({ figure, name }): Figure[] => {
     const drawn = figures(idOf(figure));
     return drawn ? [{ ...figureInGame(injured(drawn, [injury])), label: name }] : [];
   });
-  return { figures: hurt(TRIAL_FIGURES.smooth), alsoAs: { pixel: () => ({ figures: hurt(TRIAL_FIGURES.pixel), notes: [] }) }, notes: [] };
+  return { figures: hurt(FIGURE_SETS.smooth), alsoAs: { pixel: () => ({ figures: hurt(FIGURE_SETS.pixel), notes: [] }) }, notes: [] };
 };
 
 /** The first figures that, one after another, each show a piece the injury leaves, such as a patch for a pig's head, or a body it comes on that none before did. */

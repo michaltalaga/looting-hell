@@ -2,9 +2,9 @@ import type { RecruitType, WarbandType } from "../domain/model/warband";
 import { injured } from "../presentation/battle/injuredFigure";
 import type { CampFigure, CampLook, CampLooks } from "../presentation/camp/road/campLook";
 import type { BuildingLife, CemeteryLife, Gathering } from "../presentation/camp/road/gathering";
-import type { TrialFigures } from "../presentation/battle/trialFigure";
+import type { FigureSource } from "../presentation/battle/figureSource";
 import { ANVIL_WORK, bonesOf, CAMP_BUILDINGS, CAMP_TOOLS, CEMETERY_LIFE, FIGURE_BUILDS, GATHERINGS, HELD_AS, LOOT_MODELS, ROADSIDE, STAND_IN_FIGURE, THEME, VILLAGERS } from "./theme";
-import { TRIAL_FIGURES } from "./trialFigures";
+import { FIGURE_SETS } from "./figureSets";
 
 /** Where the site serves models from, beside the page. */
 const MODELS = "models";
@@ -30,7 +30,7 @@ function lootModel(lootId: string): string | null {
 const USUAL_PLACE = "street";
 
 /** What each warband's camp is made of: the theme's gathering places and buildings, and the `figures` its fighters are drawn as. */
-export function campLooks(figures: TrialFigures = TRIAL_FIGURES.smooth, warbands: readonly WarbandType[] = THEME.warbandTypes): CampLooks {
+export function campLooks(figures: FigureSource = FIGURE_SETS.smooth, warbands: readonly WarbandType[] = THEME.warbandTypes): CampLooks {
   const weapons = weaponsIn(figures);
   const looks = new Map(warbands.map((warband) => [warband.id, lookOf(warband, figures, weapons)]));
   return {
@@ -42,7 +42,7 @@ export function campLooks(figures: TrialFigures = TRIAL_FIGURES.smooth, warbands
   };
 }
 
-function lookOf(warband: WarbandType, figures: TrialFigures, weapons: ReadonlyMap<string, string>): CampLook {
+function lookOf(warband: WarbandType, figures: FigureSource, weapons: ReadonlyMap<string, string>): CampLook {
   const { gathersAt = USUAL_PLACE } = warband;
   const gathering = PLACES[gathersAt];
   if (!gathering) throw new Error(`${warband.id} gathers at ${gathersAt}, which is no gathering place`);
@@ -90,16 +90,16 @@ function lookOf(warband: WarbandType, figures: TrialFigures, weapons: ReadonlyMa
 }
 
 /** The model that these figures hold of each part, by the part's id, which its file is named for. */
-function weaponsIn(figures: TrialFigures): ReadonlyMap<string, string> {
+function weaponsIn(figures: FigureSource): ReadonlyMap<string, string> {
   const held = [...FIGURE_BUILDS.keys()].flatMap((id) => figures(id)?.held ?? []);
   return new Map(held.map(({ model }) => [model.replace(/^.*\//, "").replace(/\.glb$/, ""), model]));
 }
 
-function figureOf({ figure }: RecruitType, figures: TrialFigures): CampFigure | null {
+function figureOf({ figure }: RecruitType, figures: FigureSource): CampFigure | null {
   return (figure ? dressed(figure, figures) : null) ?? dressed(STAND_IN_FIGURE, figures);
 }
 
-function dressed(figureId: string, figures: TrialFigures): CampFigure | null {
+function dressed(figureId: string, figures: FigureSource): CampFigure | null {
   const figure = figures(figureId);
   if (!figure) return null;
   const bones = bonesOf(figureId);
@@ -108,7 +108,7 @@ function dressed(figureId: string, figures: TrialFigures): CampFigure | null {
 }
 
 /** What everybody takes up for the moves that need a tool, whatever they hold otherwise. */
-function toolsOf(figures: TrialFigures): NonNullable<CampFigure["tools"]> {
+function toolsOf(figures: FigureSource): NonNullable<CampFigure["tools"]> {
   return Object.fromEntries(
     Object.entries(CAMP_TOOLS).flatMap(([clip, whose]) => {
       const held = figures(whose)?.held;

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { TacticalViewModel } from "../../../src/application/battle/tactics/tacticalModel";
 import { encounterOf, previewMuster } from "../../../src/application/queries";
 import { composeTactics } from "../../../src/composition/composeTactics";
-import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
+import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { covers } from "../../../src/domain/battle/footprint";
 import type { Pace } from "../../../src/domain/battle/pace";
 import type { BattleEncounter } from "../../../src/domain/contracts/battleEncounter";
@@ -128,7 +128,7 @@ describe("who fights on missions", () => {
   const kinds = [...LOOTING_HELL.warbandTypes.flatMap((type) => type.recruits), ...LOOTING_HELL.foes];
 
   it.each(kinds.map(({ id, figure }): [string, string | null | undefined] => [id, figure]))("%s has a figure of its own, in ordinary 3D and in pixel art", (_id, figure) => {
-    for (const figures of [TRIAL_FIGURES.smooth, TRIAL_FIGURES.pixel]) {
+    for (const figures of [FIGURE_SETS.smooth, FIGURE_SETS.pixel]) {
       const drawn = figures(figure ?? "");
       expect(drawn).not.toBeNull();
       for (const model of [drawn!.body, ...drawn!.held.map((held) => held.model)]) expect(isServed(model), model).toBe(true);

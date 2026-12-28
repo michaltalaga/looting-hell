@@ -1,4 +1,4 @@
-import type { PartFit } from "../../domain/model/look";
+import type { PartFit } from "../../../domain/model/look";
 
 /** Where these models are served from. */
 const FOLDER = "models/trial";

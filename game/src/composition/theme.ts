@@ -15,8 +15,8 @@ export { VILLAGERS } from "../themes/lootingHell/villagers";
 export { bonesOf, FIGURE_BUILDS } from "../themes/lootingHell/figures";
 export { HELD_AS } from "../themes/lootingHell/parts";
 export { PORTRAITS } from "../themes/lootingHell/portraits";
-export { DRESSED_MODELS, INJURY_MARKS, STAND_IN_FIGURE } from "../themes/trialBattle/dressedModels";
-export { WHOLE_FOR_3D, WHOLE_FOR_PIXELS } from "../themes/trialBattle/wholeModels";
+export { DRESSED_MODELS, INJURY_MARKS, STAND_IN_FIGURE } from "../themes/lootingHell/figures/dressedModels";
+export { WHOLE_FOR_3D, WHOLE_FOR_PIXELS } from "../themes/lootingHell/figures/wholeModels";
 
 /** Its missions' pictures, and the map one picks a raid on. */
 export { FUNNEL as RAID_MAP } from "../themes/lootingHell/hellMap/funnel";
