@@ -60,6 +60,14 @@ describe("what is told of playing without a type of fighter", () => {
     expect(without(leaving(90, 30, 80, 10))).toMatchObject({ missed: "can't tell yet" });
   });
 
+  it("is that they are a must where bands go broke only without them, however little gold that takes", () => {
+    const many = Array.from({ length: 5 }, () => usual).flat();
+    const [holds, falls] = [many, many.map(({ missions }) => tale(missions, true))];
+    const missed = (one: readonly CampaignTale[], other: readonly CampaignTale[]) => studyWithout({ typeId: "looter", name: "Looter" }, one, other, dice(1)).missed;
+    expect(missed(holds, falls)).toBe("a must");
+    expect(missed(falls, falls)).toBe("not missed");
+  });
+
   it("counts wages still owed as spent, and gold put into buildings as neither spent nor earned", () => {
     const ending = (home: Partial<HomeTale>) => usual.map((one) => tale([...one.missions.slice(0, -1), ...one.missions.slice(-1).map((last) => ({ ...last, home: { ...last.home, ...home } }))]));
     expect(without(ending({ owed: 40 })).lost.value).toBeCloseTo(0.2);

@@ -7,7 +7,7 @@ import { wentBroke } from "./campaigns.ts";
 
 /** How often the campaigns are drawn anew by lot, to see how sure the gold missed is. */
 const DRAWS = 200;
-/** Up to what share of all that a mission brings in a band can go short of and hardly notice, and from what share on it can't do without. */
+/** Up to what share of all that a mission brings in a band can go short of and hardly notice, and from what share on it can't do without, even if it doesn't go broke. */
 const HARDLY_ANY = 0.05;
 const A_MUST = 0.2;
 /** Gold put into buildings, or got back out of them, is neither earned nor lost. */
@@ -37,14 +37,15 @@ export function studyWithout({ typeId, name }: { readonly typeId: string; readon
   const lostIn = (of: readonly number[]) => mean(of) / Math.max(1, income);
   const [range] = strays(pairs, DRAWS, random, (drawn) => [lostIn(drawn)]);
   const lost: Ranged = { value: lostIn(pairs), low: range?.low ?? -Infinity, high: range?.high ?? Infinity };
+  const [brokeWith, broke] = [usual, without].map((tales) => shareOf(tales.filter(wentBroke).length, tales.length)) as [Ranged, Ranged];
   return {
     typeId,
     name,
     goes: mean(gone.map(({ team }) => (team.some((fighter) => fighter.typeId === typeId) ? 1 : 0))),
-    broke: shareOf(without.filter(wentBroke).length, without.length),
+    broke,
     won: mean(without.flatMap(({ missions }) => missions.map(({ isWon }) => (isWon ? 1 : 0)))),
     lost,
-    missed: missedBy(lost),
+    missed: broke.low > brokeWith.high ? "a must" : missedBy(lost),
   };
 }
 

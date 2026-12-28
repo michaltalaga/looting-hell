@@ -22,11 +22,13 @@ What does tie it to the game is what a player may do. Each thing done at home is
 
 Between two missions they buy whatever promises more gold than it costs, by what the next mission is worth with it and without it: healing, hiring. What is left goes into buildings, the cheapest first, but for the pay of the next mission. They take the mission and the team that promise the most once everybody is paid and the fallen are made up for. The careful and the bold player weigh risk and savings otherwise: what comes of a campaign lies somewhere between them.
 
+Every campaign has a player of its own, who learned from other fights than the next one, and some play a few campaigns first, from which all learn what missions really bring. With one player for all of them, what that one had wrong, all campaigns had wrong: whoever goes by a few fights alone picks the very mission they think too much of. By which fights had taught them, 6% to 69% of the same campaigns went broke, each time with a range that said otherwise, and a fighter far too good for the price seemed to do the band harm (found 2026-12-28 by planting one).
+
 They don't know what a building is good for, nor do they plan more than a mission ahead, so a person may do better. How often they win beside how often they expected to is in every report: far apart, the player misjudges the game, and the rest of the report means little.
 
 ## Playing without somebody
 
-What a fighter does for a team says little of whether the band could do as well with others for the same gold. So the same campaigns are played again, with the same dice, by a band that never has that type and starts with the gold those would have cost ("restricted play": Jaffe and others, "Evaluating Competitive Game Balance with Restricted Play", 2012). Whoever is a must leaves the player no choice. Whoever isn't missed and hardly ever goes is of no use at their price or with their stats; one who often goes and still isn't missed does only what others do as well. What share of its gold a band has to go short of for that is Claude's call.
+What a fighter does for a team says little of whether the band could do as well with others for the same gold. So the same campaigns are played again, with the same dice, by a band that never has that type and starts with the gold those would have cost ("restricted play": Jaffe and others, "Evaluating Competitive Game Balance with Restricted Play", 2012). Whoever is a must, as bands go broke only without them or go short of a good part of their gold, leaves the player no choice. Whoever isn't missed and hardly ever goes is of no use at their price or with their stats; one who often goes and still isn't missed does only what others do as well. What share of its gold a band has to go short of for that is Claude's call.
 
 ## In what order things are settled
 
