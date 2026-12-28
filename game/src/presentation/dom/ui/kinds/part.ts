@@ -93,10 +93,11 @@ export const drawPart: Drawer<"part"> = (piece, { holding }) => {
   element.onkeydown = ({ key }) => {
     if (key === "Escape") shown.escape?.();
   };
-  if (SHEETS.has(piece.is)) sheetInPixels(element);
+  const leaveSheet = SHEETS.has(piece.is) ? sheetInPixels(element) : undefined;
   const leavePointer = piece.point && hearPointing(element, (isPointedAt, by) => shown.point?.(isPointedAt, by));
   const leave = () => {
     leavePointer?.();
+    leaveSheet?.();
     anyInput.leave();
     placed.leave();
     grounded.leave();

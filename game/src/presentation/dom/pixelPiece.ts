@@ -1,7 +1,9 @@
+import type { Unsubscribe } from "../../domain/ports/eventBus";
 import { rgbOf } from "../picture";
 import { pageTools } from "./board/pageTools";
 import { pixelled } from "./board/pixels";
 import type { PaintTools } from "./board/sheetDrawing";
+import { listenForMark } from "./markLook";
 import "./pixelPiece.css";
 
 /** What a torn sheet is brought to as pixel art: parchment from where the light falls on it to its burnt edge, and the rust and iron of its nails. */
@@ -24,26 +26,42 @@ interface Worn {
 
 const TOOLS = pageTools();
 
+/** What the class of something drawn so is, by which its style leaves the sheet out. */
+const DRAWN = "piece-in-pixels";
+
 /**
  * Where the game is drawn in pixel art, draws the sheet that something wears in the same pixels as everybody on it,
- * whatever its size; in ordinary 3D it stays as its style has it. What it wears is read from that style.
+ * whatever its size; in ordinary 3D it stays as its style has it. What it wears is read from that style, anew whenever the
+ * game's look changes. Returns what stops it.
  */
-export function sheetInPixels(element: HTMLElement, { makeCanvas, loadImage }: PaintTools = TOOLS): HTMLElement {
+export function sheetInPixels(element: HTMLElement, { makeCanvas, loadImage }: PaintTools = TOOLS): Unsubscribe {
   const canvas = makeCanvas(1, 1);
   canvas.className = "pixel-sheet";
   canvas.setAttribute("aria-hidden", "true");
   let worn: Worn | null | undefined;
   const draw = async () => {
     if (!element.isConnected) return;
-    worn ??= wornBy(element);
-    if (!worn) return;
-    const picture = await loadImage(worn.url);
-    if (!paint(canvas, picture, worn, { width: element.offsetWidth, height: element.offsetHeight })) return;
+    const wears = worn ??= wornBy(element);
+    if (!wears) return;
+    const picture = await loadImage(wears.url);
+    if (worn !== wears || !paint(canvas, picture, wears, { width: element.offsetWidth, height: element.offsetHeight })) return;
     if (canvas.parentNode !== element) element.prepend(canvas);
-    element.classList.add("piece-in-pixels");
+    element.classList.add(DRAWN);
   };
-  new ResizeObserver(() => void draw().catch((error: unknown) => console.warn("A sheet couldn't be drawn in pixels", error))).observe(element);
-  return element;
+  const drawAgain = () => void draw().catch((error: unknown) => console.warn("A sheet couldn't be drawn in pixels", error));
+  const sizes = new ResizeObserver(drawAgain);
+  sizes.observe(element);
+  const leaveLook = listenForMark(element.ownerDocument.documentElement, () => {
+    // Its style says what it wears only while nothing is drawn in place of that.
+    worn = undefined;
+    canvas.remove();
+    element.classList.remove(DRAWN);
+    drawAgain();
+  });
+  return () => {
+    sizes.disconnect();
+    leaveLook();
+  };
 }
 
 /** Null for something that wears no piece, or not in pixel art. */
