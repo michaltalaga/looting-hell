@@ -28,9 +28,7 @@ const SHOWN = "application/view/";
  * What of the domain is no data of the game but a language that all of it speaks: sums, measures of space, how the content
  * says things look and sound, and what the outside world does for the game. A file here knows only others here.
  */
-const SHARED = ["shares", "battle/point", "battle/footprint", "battle/storeys", "model/look", "model/scenery", "model/sound", "model/cursorInPixels", "ports/eventBus", "ports/pictureStore", "ports/randomSource", "ports/settingStore"].map((file) => `domain/${file}`);
-/** What the battle's screen and stages still read of the battle itself, until they have a picture of it as every other screen has. Only ever gets shorter. */
-const STILL_READS_THE_BATTLE = ["domain/battle/", "domain/model/battlefield", "domain/model/missile", "application/battle/tactics/"];
+const SHARED = ["shares", "battle/point", "battle/footprint", "battle/storeys", "model/look", "model/missile", "model/scenery", "model/sound", "model/cursorInPixels", "ports/eventBus", "ports/pictureStore", "ports/randomSource", "ports/settingStore"].map((file) => `domain/${file}`);
 
 /** The only folders that may import a package: the 3D views, providers of the presentation interfaces. */
 const BABYLON_FOLDERS = [join("presentation", "battle", "babylon"), join("presentation", "camp", "babylon"), join("presentation", "gate", "babylon"), join("presentation", "afterBattle", "babylon"), join("presentation", "muster", "babylon")];
@@ -76,8 +74,7 @@ describe("architecture", () => {
 
   it("shows only what it is given: the presentation knows the models and interfaces made for it, and nothing of the game's data and rules", () => {
     const isKnown = (name: string) => name.startsWith("presentation/") || name.startsWith(SHOWN) || SHARED.includes(name);
-    const stillReads = (file: string, name: string) => file.startsWith("presentation/battle/") && STILL_READS_THE_BATTLE.some((of) => name.startsWith(of));
-    const beyond = files.filter((file) => layerOf(file) === "presentation").flatMap((file) => ownImports(file).filter((name) => !isKnown(name) && !stillReads(nameOf(file), name)).map((name) => `${nameOf(file)} reads ${name}`));
+    const beyond = files.filter((file) => layerOf(file) === "presentation").flatMap((file) => ownImports(file).filter((name) => !isKnown(name)).map((name) => `${nameOf(file)} reads ${name}`));
     expect(beyond).toEqual([]);
   });
 

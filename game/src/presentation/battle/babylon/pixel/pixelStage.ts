@@ -1,13 +1,12 @@
-import { Scene, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine, AbstractMesh } from "@babylonjs/core";
-import type { TacticalHighlights } from "../../../../application/battle/tactics/tacticalHighlights";
-import { NOTHING_LIT } from "../../../../application/battle/tactics/tacticalHighlights";
-import type { Board } from "../../../../domain/battle/board";
-import type { BattleFighter, BattleFighterId } from "../../../../domain/battle/battleState";
-import type { GridSpace } from "../../../../domain/battle/ports/gridSpace";
+import { Scene, Vector3 } from "@babylonjs/core";
+import type { FighterShown } from "../../../../application/view/battle/battlePicture";
+import type { BattleMoment } from "../../../../application/view/battle/battleToShow";
+import type { BoardHighlights } from "../../../../application/view/battle/boardHighlights";
+import { NOTHING_LIT } from "../../../../application/view/battle/boardHighlights";
+import type { BoardCells, BoardPicture } from "../../../../application/view/battle/boardPicture";
 import type { Point } from "../../../../domain/battle/point";
 import { floorHeight } from "../../../../domain/battle/storeys";
-import type { TacticalSessionEvent } from "../../../../domain/battle/tacticalEvents";
 import type { Spot } from "../../../dom/coverings";
 import type { Sight, SightKeeper } from "../../boardSight";
 import { isSamePlace, LEAST_HIGH, mostHigh } from "../../boardSight";
@@ -62,9 +61,9 @@ export class PixelStage implements GridStage {
   private readonly play: StagePlay;
   private readonly blood: PixelBlood;
   private readonly powderView: PixelPowder;
-  private board: Board | null = null;
+  private board: BoardPicture | null = null;
   private lastFrame: StageFrame | null = null;
-  private space: GridSpace | null = null;
+  private space: BoardCells | null = null;
   private sceneryPending = false;
   /** The meshes in the picture have changed though there may be as many. */
   private changed = false;
@@ -105,29 +104,29 @@ export class PixelStage implements GridStage {
   }
 
   draw(frame: StageFrame): void {
-    const { state } = frame;
+    const { field } = frame;
     this.lastFrame = frame;
     const seconds = this.play.step;
-    if (state.board !== this.board) this.showBoard(state.board, frame);
+    if (field.board !== this.board) this.showBoard(field.board, frame);
     this.canvas.light.time += seconds;
     this.play.follow(frame, seconds, this.sceneryPending);
     const { storeys } = this;
     this.canvas.isUnderground = storeys.isUnderground;
-    this.canvas.place(state.board);
+    this.canvas.place(field.board);
     this.canvas.light.lightNear(this.camera.target, storeys.shows);
     this.fires.draw(this.camera, storeys.shows);
     this.blood.draw(this.play.blood, this.camera);
     this.powderView.draw(this.play.smoke, this.camera);
-    const poses = state.fighters.filter(({ at }) => this.play.shows(at)).flatMap((fighter) => this.crowd.poseOf(fighter.id, frame.figureOf(fighter)) ?? []);
+    const poses = field.fighters.filter(({ at }) => this.play.shows(at)).flatMap((fighter) => this.crowd.poseOf(fighter.id, frame.figureOf(fighter)) ?? []);
     this.canvas.eyes.draw(poses.flatMap((pose) => faceInPose(pose) ?? []), this.camera);
     this.play.makeReady(this.isReady);
   }
 
-  announce(event: TacticalSessionEvent): void {
+  announce(event: BattleMoment): void {
     this.play.announce(event);
   }
 
-  drawCells(space: GridSpace, highlights: TacticalHighlights): void {
+  drawCells(space: BoardCells, highlights: BoardHighlights): void {
     if (space !== this.space && this.board) {
       this.space = space;
       this.ground.show(this.board, space, this.lastFrame?.props ?? []);
@@ -144,7 +143,7 @@ export class PixelStage implements GridStage {
     this.play.drawn();
   }
 
-  pick(x: number, y: number, _width: number, height: number, fighters: readonly BattleFighter[]): Picked {
+  pick(x: number, y: number, _width: number, height: number, fighters: readonly FighterShown[]): Picked {
     return pickOnBoard({ x, y }, this.storeys.amongFighters(fighters), {
       seenAt: (at, high) => this.onPage(over(at, high), height),
       house: () => this.scenery.houseAt({ x, y }, (corner) => this.onPage(corner, height)),
@@ -169,7 +168,7 @@ export class PixelStage implements GridStage {
     });
   }
 
-  spotsOver(fighterId: BattleFighterId, _width: number, height: number): readonly Spot[] {
+  spotsOver(fighterId: string, _width: number, height: number): readonly Spot[] {
     return this.play.spotsOver(fighterId, (spot) => this.onPage(spot, height));
   }
 
@@ -212,7 +211,7 @@ export class PixelStage implements GridStage {
     this.scene.dispose();
   }
 
-  private showBoard(board: Board, frame: StageFrame): void {
+  private showBoard(board: BoardPicture, frame: StageFrame): void {
     const samePlace = isSamePlace(this.board, board);
     this.board = board;
     this.space = null;
@@ -230,7 +229,7 @@ export class PixelStage implements GridStage {
   }
 
   /** Looks at a board as it was last seen, or else at where the band comes in. */
-  private lookAt(board: Board): void {
+  private lookAt(board: BoardPicture): void {
     const seen = this.sights.of(board);
     this.camera.startView();
     if (seen) {
@@ -238,11 +237,11 @@ export class PixelStage implements GridStage {
       return;
     }
     this.zoomTo(OPENING_DENSITY, board);
-    const [first] = board.deployment;
+    const first = board.comeInAt;
     this.camera.aimAt(first ? { x: (first.x0 + first.x1) / 2, z: (first.z0 + first.z1) / 2 + AHEAD_OF_BAND } : { x: board.width / 2, z: board.depth / 2 });
   }
 
-  private zoomTo(perMetre: number, board: Board): void {
+  private zoomTo(perMetre: number, board: BoardPicture): void {
     const { pageHeight } = this.canvas;
     this.canvas.perMetre = Math.min(pageHeight / LEAST_HIGH, Math.max(pageHeight / mostHigh(board), perMetre));
   }

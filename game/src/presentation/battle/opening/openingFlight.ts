@@ -1,4 +1,4 @@
-import type { Board } from "../../../domain/battle/board";
+import type { BoardPicture } from "../../../application/view/battle/boardPicture";
 import type { Sight } from "../boardSight";
 import { mostHigh } from "../boardSight";
 import { sweep } from "../splash/sweep";
@@ -22,7 +22,7 @@ export type OpeningFlight = (seconds: number) => Sight;
  * The camera's way over a board as the battle opens: the whole field from its side, the player's edge on the left and the
  * enemy's half on the right, drifting slowly; then in one sweep round and down to `landing`, the view the battle starts with.
  */
-export function flightOver(board: Board, landing: Sight, aspect: number): OpeningFlight {
+export function flightOver(board: BoardPicture, landing: Sight, aspect: number): OpeningFlight {
   // From the side, the board's depth runs across the picture.
   const { nearDepth, metresHigh } = wholeBoard({ across: board.depth, along: board.width }, aspect, PITCH);
   const side: Sight = { aim: { x: board.width - nearDepth, z: board.depth / 2 }, yaw: -QUARTER_TURN, pitch: PITCH, metresHigh: Math.min(metresHigh, mostHigh(board) / (1 + NEARING)) };
@@ -35,7 +35,7 @@ export function flightOver(board: Board, landing: Sight, aspect: number): Openin
 }
 
 /** The same without moving, for a player who asked for less motion: the whole field, then a cut to the landing. */
-export function cutOver(board: Board, landing: Sight, aspect: number): OpeningFlight {
+export function cutOver(board: BoardPicture, landing: Sight, aspect: number): OpeningFlight {
   const whole = flightOver(board, landing, aspect)(FIELD_SECONDS);
   return (seconds) => (seconds < FIELD_SECONDS ? whole : landing);
 }

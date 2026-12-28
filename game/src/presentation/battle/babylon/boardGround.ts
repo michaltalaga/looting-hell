@@ -1,16 +1,15 @@
 import type { Scene } from "@babylonjs/core";
-import type { Board } from "../../../domain/battle/board";
-import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
-import type { PropDefinition } from "../../../domain/model/battlefield";
+import type { BoardCells, BoardPicture } from "../../../application/view/battle/boardPicture";
+import type { PropLook } from "../../../domain/model/scenery";
 import type { SurfaceLook } from "./surfaceLook";
 
-/** The cells that a board's ground is cut along, each covered with one kind of it. */
-export type TilesOf = (board: Board) => GridSpace;
+/** The cells that the ground of a board as large as this is cut along, each covered with one kind of it. */
+export type TilesOf = (size: Pick<BoardPicture, "width" | "depth">) => BoardCells;
 
 /** The ground under a board's scenery, with the water, or worse, that lies on it and in its scenery. */
 export interface BoardGround {
   /** Draws this board's ground in place of the one before. */
-  show(board: Board, props: readonly PropDefinition[]): void;
+  show(board: BoardPicture, props: readonly PropLook[]): void;
   /** Whether it is seen at all: it isn't from the cellars under it. */
   setShown(isShown: boolean): void;
   dispose(): void;

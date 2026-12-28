@@ -1,10 +1,10 @@
-import type { TacticalHighlights } from "../../../application/battle/tactics/tacticalHighlights";
+import type { BoardHighlights } from "../../../application/view/battle/boardHighlights";
 import type { Point } from "../../../domain/battle/point";
 
 /** One kind of light on a grid's cells: what it is called, and which cells of what the battle lights up have it. */
 interface LitCells {
   readonly kind: string;
-  readonly of: (highlights: TacticalHighlights) => readonly Point[];
+  readonly of: (highlights: BoardHighlights) => readonly Point[];
 }
 
 const pointedTo = (does: "walk" | "strike"): LitCells["of"] => ({ pointed }) => (pointed?.does === does ? [pointed.at] : []);

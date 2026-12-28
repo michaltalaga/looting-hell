@@ -6,7 +6,7 @@ import { HIGHEST_PITCH, LOWEST_PITCH, SightKeeper } from "../../../../src/presen
 import type { BoardStage, StageFrame } from "../../../../src/presentation/battle/boardStage";
 import { grimBoard } from "../../../../src/presentation/battle/grimBoard";
 import { openingOnBand } from "../../../../src/presentation/battle/tactics/openingView";
-import { battleOf, boardOf } from "../../support/battleFixtures";
+import { fieldOf, shownBoard } from "../../support/battleShown";
 import type { Look } from "../../support/boardLooks";
 import { HEIGHT, PIXEL, stageLooks, WIDTH } from "../../support/boardLooks";
 
@@ -16,8 +16,8 @@ const NEAR = 30;
 const CORNERS = [[60, 60], [WIDTH - 60, 60], [60, HEIGHT - 60], [WIDTH - 60, HEIGHT - 60]] as const;
 /** How many art pixels a view may be off by: its camera stands on a whole one, and its picture is a part of one larger. */
 const ART_PIXELS_OFF = 2;
-const STATE = battleOf([], { board: boardOf() });
-const FRAME: StageFrame = { state: STATE, active: new Set(), atRest: new Set(), bound: [], props: [], sideIndex: () => 0, figureOf: () => null };
+const STATE = fieldOf([], { board: shownBoard() });
+const FRAME: StageFrame = { field: STATE, props: [], figureOf: () => null };
 
 const { smooth, pixels, pixelsInPerspective } = stageLooks({ beforeEach, afterEach });
 /** Every change between two looks that see differently. */
@@ -89,11 +89,11 @@ describe("changing how a board is drawn", () => {
 
   it("keeps the view of a board shown on other ground and in another light, and opens another battle's anew", () => {
     const sights = new SightKeeper();
-    const board = boardOf();
+    const board = shownBoard();
     const sight = openingOnBand(WIDTH, HEIGHT)(board);
     sights.keep(board, sight);
     expect(sights.of(grimBoard(board))).toBe(sight);
-    expect(sights.of(boardOf())).toBeNull();
+    expect(sights.of(shownBoard())).toBeNull();
   });
 
   it("opens every look on the same view, where one is given, and moves it alike", () => {

@@ -1,6 +1,5 @@
-import type { TacticalBattle } from "../../../../application/battle/tactics/tacticalBattle";
-import type { BattleFighter } from "../../../../domain/battle/battleState";
-import type { Board } from "../../../../domain/battle/board";
+import type { BattlePicture, FighterShown } from "../../../../application/view/battle/battlePicture";
+import type { BoardPicture } from "../../../../application/view/battle/boardPicture";
 import { ShownStorey, turnsOf } from "../../shownStorey";
 import type { StoreysInView } from "../../storeysInView";
 import { GROUND_IN_VIEW } from "../../storeysInView";
@@ -22,14 +21,14 @@ export class Floors {
   }
 
   /** Opens the houses to these fighters, unless the player has turned them otherwise since. */
-  openTo(fighters: readonly BattleFighter[], { board, fighters: inSight }: TacticalBattle["shown"]): void {
+  openTo(fighters: readonly Pick<FighterShown, "id" | "at">[], { board, fighters: inSight }: Pick<BattlePicture, "board" | "fighters">): void {
     this.shown.follow(fighters);
     this.view = this.shown.inView(board, inSight);
     this.picker.show(turnsOf(board), this.shown.turned);
   }
 
   /** Shows somebody the player goes to. */
-  goTo(fighter: BattleFighter): void {
+  goTo(fighter: FighterShown): void {
     this.shown.goTo(fighter);
   }
 
@@ -39,12 +38,12 @@ export class Floors {
   }
 
   /** Whether a board has any floors to turn to. */
-  areOn(board: Board): boolean {
+  areOn(board: BoardPicture): boolean {
     return turnsOf(board).length > 0;
   }
 
   /** Turns to the next storey up or down that a house has, or to the roofs; false where there is none further that way. */
-  turn(way: 1 | -1, board: Board): boolean {
+  turn(way: 1 | -1, board: BoardPicture): boolean {
     const turns = turnsOf(board);
     const next = turns[turns.indexOf(this.shown.turned) - way];
     if (next !== undefined) this.shown.turnTo(next);

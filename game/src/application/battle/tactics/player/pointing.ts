@@ -5,10 +5,9 @@ import { findOf, knownFinds, lyingFinds } from "../../../../domain/battle/plunde
 import type { Point } from "../../../../domain/battle/point";
 import { lyingPrize } from "../../../../domain/battle/prize";
 import type { TacticalCommand } from "../../../../domain/battle/tacticalCommand";
+import type { PointedCell, WayShown } from "../../../view/battle/boardHighlights";
 import type { BoardIntent } from "../../../view/battle/tacticalIntent";
-import type { Going } from "../fighterMoves";
 import type { OrdersAhead } from "../ordersAhead";
-import type { PointedCell } from "../tacticalHighlights";
 import type { TacticalSession } from "../tacticalSession";
 import type { Chosen } from "./chosen";
 import type { Sight } from "./sight";
@@ -85,7 +84,7 @@ export class Pointing {
   }
 
   /** The way the one acting would go for a click where the player points: to there, or to where they can strike whoever stands there. */
-  get way(): Going | null {
+  get way(): WayShown | null {
     const { considered } = this;
     const { moves } = this.orders;
     if (!considered || !moves) return null;

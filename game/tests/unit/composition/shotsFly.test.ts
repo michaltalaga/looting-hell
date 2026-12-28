@@ -1,5 +1,5 @@
-import { Matrix, Vector3 } from "@babylonjs/core";
 import type { Mesh } from "@babylonjs/core";
+import { Matrix, Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
 import type { FigureSet } from "../../../src/composition/figureSets";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
@@ -11,7 +11,8 @@ import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCr
 import type { Loosed } from "../../../src/presentation/battle/babylon/shots/loosed";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { boardOf, fighterOf, USUAL_PLAYBACK } from "../support/battleFixtures";
+import { fighterOf, USUAL_PLAYBACK } from "../support/battleFixtures";
+import { asShown, shownBoard, shownFighter } from "../support/battleShown";
 import { sceneOfModels } from "../support/sceneOfModels";
 
 const FRAME = 1 / 60;
@@ -56,10 +57,10 @@ interface Moment {
 
 /** Plays a shot at a target this far off to its end, and on until whoever shot stands idle again. */
 async function shotOf(look: FigureSet, figure: FighterFigure, weapon: Weapon, wounds: number, far = FAR): Promise<{ readonly blow: Blow; readonly moments: readonly Moment[] }> {
-  const board = boardOf({});
+  const board = shownBoard({});
   const target = fighterOf("t", "north", { at: { x: SPOT.x, z: SPOT.z + far }, facing: { x: 0, z: -1 } });
   const idle = fighterOf("a", "south", { at: SPOT, facing: { x: 0, z: 1 } });
-  const show = (fighter: BattleFighter, time: number) => crowd.draw([fighter, target], ({ id }) => (id === "a" ? figure : FIGURE_SETS[look](TARGET)), time, { board });
+  const show = (fighter: BattleFighter, time: number) => crowd.draw([fighter, target].map(asShown), ({ id }) => (id === "a" ? figure : FIGURE_SETS[look](TARGET)), time, { board });
   crowd.draw([], () => null, 0);
   await loadMissile(figure);
   for (let round = 0; round < 3; round += 1) {
@@ -71,7 +72,7 @@ async function shotOf(look: FigureSet, figure: FighterFigure, weapon: Weapon, wo
   const blow = fighter.blow as Blow;
   for (let time = 0; time < blow.endsAt + AFTERWARDS; time += FRAME) {
     if (fighter.blow && !fighter.blow.landed && time >= blow.landsAt) {
-      crowd.announce({ type: "struck", attackerId: "a", defenderId: "t", weaponId: weapon.id, result: wounds > 0 ? "wounded" : "missed", wounds });
+      crowd.announce({ type: "blowLanded", attackerId: "a", defenderId: "t", wounds, isCritical: false });
       fighter = followingThrough(fighter, time);
     }
     fighter = fighter.blow ? doneStriking(fighter, time) : fighter;
@@ -88,7 +89,7 @@ async function loadMissile({ held, ...figure }: FighterFigure): Promise<void> {
   const loaded = held.find((part) => part.loaded);
   if (!loaded || MISSILES.has(loaded.model)) return;
   const before = new Set(scene.meshes);
-  crowd.draw([fighterOf("a", "south")], () => ({ ...figure, held: [loaded] }), 0);
+  crowd.draw([shownFighter("a", "south")], () => ({ ...figure, held: [loaded] }), 0);
   await crowd.settled();
   MISSILES.set(loaded.model, scene.meshes.find((mesh) => mesh.name.startsWith("held") && !before.has(mesh) && mesh.getTotalVertices() > 0) as Mesh);
 }

@@ -88,7 +88,7 @@ describe("a battle", () => {
     meet(tactics.battle);
     expect(player.heard()).toEqual(expect.arrayContaining(["order", "war-cry"]));
     expect(player.places.at(-1)).not.toBeNull();
-    scene!.follow?.(tactics.battle.shown);
+    scene!.follow?.();
     silence();
     expect(player.pieces.at(-1)?.pieces).toEqual([]);
     expect(player.places.at(-1)).toBeNull();

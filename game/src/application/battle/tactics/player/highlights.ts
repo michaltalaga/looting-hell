@@ -2,12 +2,13 @@ import type { BattleFighter, SideId } from "../../../../domain/battle/battleStat
 import { findBattleFighter } from "../../../../domain/battle/battleState";
 import { bestStrike } from "../../../../domain/battle/strikes";
 import { fightersOf } from "../../../../domain/battle/tacticalState";
-import { wayOutFor } from "../goalSign";
+import type { GroundCells } from "../../../view/battle/boardHighlights";
+import { NOTHING_LIT } from "../../../view/battle/boardHighlights";
 import type { Aim } from "../fighterMoves";
 import { aimsAt } from "../fighterMoves";
+import { wayOutFor } from "../goalSign";
 import type { OrdersAhead } from "../ordersAhead";
-import type { GroundCells, TacticalHighlights } from "../tacticalHighlights";
-import { NOTHING_LIT } from "../tacticalHighlights";
+import type { TacticalHighlights } from "../tacticalHighlights";
 import type { TacticalSession } from "../tacticalSession";
 import type { Chosen } from "./chosen";
 import type { Pointing } from "./pointing";
@@ -46,7 +47,7 @@ export class Highlights {
   get now(): TacticalHighlights {
     const { state } = this.session;
     const isWalking = state.phase === "walking";
-    const moves = { ...NOTHING_LIT, ...(isWalking ? { aims: this.surprise } : this.moves) };
+    const moves = { ...NOTHING_LIT, aims: [], ...(isWalking ? { aims: this.surprise } : this.moves) };
     const { targets } = this.orders;
     const under = this.isGroundShown ? this.ground : { watched: this.sight.watched };
     return { ...moves, targets: targets.length > 0 ? [...moves.targets, ...targets] : moves.targets, ...under, hasLines: this.isGroundShown || !isWalking, wayOut: wayOutFor(state, this.sideId, this.session.context.goals), pointed: this.pointing.cellAmong(moves) };

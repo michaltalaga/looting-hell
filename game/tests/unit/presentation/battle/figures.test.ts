@@ -4,7 +4,6 @@ import { figureOf } from "../../../../src/presentation/battle/fighterFigure";
 import type { ModelCollection, ModelFiles } from "../../../../src/presentation/battle/modelCatalogue";
 import { modelCatalogue, modelPath } from "../../../../src/presentation/battle/modelCatalogue";
 import { pixelFigureOf } from "../../../../src/presentation/battle/pixelFigure";
-import { fighterOf } from "../../support/battleFixtures";
 
 const LOOK: FighterLook = { body: "man", skin: "#c08060", head: null, hat: "hood", rightHand: "club", leftHand: "lantern", back: null, clothes: { shirt: "#aa0000", trousers: null } };
 
@@ -67,7 +66,7 @@ describe("a fighter's figure", () => {
 });
 
 describe("a pixel fighter's figure", () => {
-  const order = (look: FighterLook | null) => ({ fighter: fighterOf("a", "south", { recruitId: "rioter" }), warbandTypeId: "mob", figure: null, look, fitOf });
+  const order = (look: FighterLook | null) => ({ warbandTypeId: "mob", recruitId: "rioter", figure: null, look, lastingInjuries: [], fitOf });
 
   it("is its kind's own model, holding its look's things bigger than made", async () => {
     const figure = pixelFigureOf(order(LOOK), await modelCatalogue(files({ bodies: ["man"], parts: ["hood", "club"], "pixel-fighters": ["mob.rioter"] })))!;

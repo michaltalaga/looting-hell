@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { distanceFor, FIELD_OF_VIEW } from "../../../../src/presentation/battle/boardSight";
 import type { Sight } from "../../../../src/presentation/battle/boardSight";
+import { distanceFor, FIELD_OF_VIEW } from "../../../../src/presentation/battle/boardSight";
 import { openingOnWhole } from "../../../../src/presentation/battle/tactics/openingView";
-import { boardOf } from "../../support/battleFixtures";
+import { shownBoard } from "../../support/battleShown";
 
 /** A picture's width over its height: a wide panel, a square one and an upright one. */
 const ASPECTS = [16 / 9, 3 / 2, 1, 0.6];
-const BOARDS = [boardOf(), boardOf({ width: 48, depth: 30 }), boardOf({ width: 24, depth: 40 })];
+const BOARDS = [shownBoard(), shownBoard({ width: 48, depth: 30 }), shownBoard({ width: 24, depth: 40 })];
 /** The least share of the picture, across or up, that a board shown whole takes. */
 const LEAST_FILLED = 0.8;
 

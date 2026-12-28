@@ -1,7 +1,7 @@
-import { Color3, Matrix, Mesh, VertexData } from "@babylonjs/core";
 import type { Scene, Vector3 } from "@babylonjs/core";
-import type { Board } from "../../../../domain/battle/board";
-import type { PropDefinition } from "../../../../domain/model/battlefield";
+import { Color3, Matrix, Mesh, VertexData } from "@babylonjs/core";
+import type { BoardPicture } from "../../../../application/view/battle/boardPicture";
+import type { PropLook } from "../../../../domain/model/scenery";
 import type { BoardFire, GlowingPiece } from "../glowingPieces";
 import { glowingPieces } from "../glowingPieces";
 import { InstanceBatch } from "../instanceBatch";
@@ -81,7 +81,7 @@ export class PixelFires implements PixelBoardFires {
   }
 
   /** Lights this board's glowing props. */
-  show(board: Board, props: readonly PropDefinition[]): void {
+  show(board: BoardPicture, props: readonly PropLook[]): void {
     this.light(glowingPieces(board, props).map((piece) => ({ ...piece, reach: reachOf(piece) })));
   }
 

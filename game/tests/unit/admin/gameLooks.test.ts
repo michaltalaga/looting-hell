@@ -1,19 +1,19 @@
 // @vitest-environment jsdom
-import { CreateBox, InternalTexture, InternalTextureSource, NullEngine, PBRMaterial, Vector3, VertexBuffer } from "@babylonjs/core";
 import type { Mesh } from "@babylonjs/core";
+import { CreateBox, InternalTexture, InternalTextureSource, NullEngine, PBRMaterial, Vector3, VertexBuffer } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GAME_VERSIONS, PLACE_VERSIONS } from "../../../admin/lootingHell/looks/gameLooks.ts";
 import { liquidsOf } from "../../../admin/lootingHell/looks/liquids.ts";
 import type { Figure } from "../../../admin/stage/figure.ts";
 import { ModelStage } from "../../../admin/stage/modelStage.ts";
 import type { Version } from "../../../admin/stage/versions.ts";
+import { hexesOver } from "../../../src/composition/battlefieldProviders";
 import { boardLooks } from "../../../src/composition/boardLooks.ts";
 import { GAME_LOOKS } from "../../../src/composition/gameLooks.ts";
 import { stillAir } from "../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere.ts";
 import { LIE } from "../../../src/presentation/battle/babylon/liquid/liquidSheet.ts";
 import { PixelStage } from "../../../src/presentation/battle/babylon/pixel/pixelStage.ts";
 import { slabGround } from "../../../src/presentation/battle/babylon/slabGround.ts";
-import { HexSpace } from "../../../src/rules/battle/hexSpace.ts";
 import { PIXEL_SETTING } from "../support/boardLooks";
 import { withCubeTextures } from "../support/cubeTextures.ts";
 import { tinyFigure, tinyPart } from "./stage/tinyModels.ts";
@@ -50,7 +50,7 @@ describe("the versions the editor shows things in", () => {
   });
 
   it("are for a place full quality first, then each of the battle's pixel looks under its own id and name", () => {
-    const looks = boardLooks({ read: () => Promise.reject(new Error("not read")), modelUrl: () => null }, { setting: { ground: slabGround((board) => new HexSpace(board)), atmosphere: stillAir }, pixelSetting: PIXEL_SETTING });
+    const looks = boardLooks({ read: () => Promise.reject(new Error("not read")), modelUrl: () => null }, { setting: { ground: slabGround(hexesOver), atmosphere: stillAir }, pixelSetting: PIXEL_SETTING });
     const inPixels = looks.filter((look) => {
       const drawnBy = look.stage(engine);
       drawnBy.dispose();

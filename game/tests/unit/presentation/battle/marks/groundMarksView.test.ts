@@ -1,7 +1,7 @@
 import type { Mesh, StandardMaterial } from "@babylonjs/core";
 import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NOTHING_LIT } from "../../../../../src/application/battle/tactics/tacticalHighlights";
+import { NOTHING_LIT } from "../../../../../src/application/view/battle/boardHighlights";
 import { glowingMarks } from "../../../../../src/presentation/battle/babylon/glowingMarks";
 import type { MarkPaint } from "../../../../../src/presentation/battle/babylon/groundMarksView";
 import { GroundMarksView } from "../../../../../src/presentation/battle/babylon/groundMarksView";

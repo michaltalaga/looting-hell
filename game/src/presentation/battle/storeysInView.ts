@@ -1,6 +1,6 @@
+import type { FighterShown } from "../../application/view/battle/battlePicture";
 import type { Footprint } from "../../domain/battle/footprint";
 import { covers } from "../../domain/battle/footprint";
-import type { BattleFighter } from "../../domain/battle/battleState";
 import type { Point } from "../../domain/battle/point";
 import { atHeight, heightOf } from "../../domain/battle/point";
 import type { HouseStoreys, Level } from "../../domain/battle/storeys";
@@ -101,7 +101,7 @@ export class StoreysInView {
   }
 
   /** Those fighters who are in view. */
-  amongFighters(fighters: readonly BattleFighter[]): readonly BattleFighter[] {
+  amongFighters(fighters: readonly FighterShown[]): readonly FighterShown[] {
     return this.raised.length === 0 ? fighters : fighters.filter(({ at }) => this.shows(at));
   }
 

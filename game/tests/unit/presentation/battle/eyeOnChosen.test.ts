@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { BattleFighter } from "../../../../src/domain/battle/battleState";
+import type { FighterShown } from "../../../../src/application/view/battle/battlePicture";
 import type { Sight } from "../../../../src/presentation/battle/boardSight";
 import type { BoardStage } from "../../../../src/presentation/battle/boardStage";
 import { EyeOnChosen } from "../../../../src/presentation/battle/eyeOnChosen";
 import type { CanvasBox } from "../../../../src/presentation/battle/pickBox";
-import { fighterOf } from "../../support/battleFixtures";
+import { shownFighter } from "../../support/battleShown";
 import { MAP_HEIGHT as HEIGHT, MapStage, MAP_WIDTH as WIDTH } from "../../support/mapStage";
 
 const STEP = 0.1;
 const OPENING: Sight = { aim: { x: 10, z: 10 }, yaw: 0, pitch: 1, metresHigh: 12 };
 
-const near = fighterOf("near", "south", { at: { x: 11, z: 9 } });
-const far = fighterOf("far", "south", { at: { x: 30, z: 26 } });
-const foe = fighterOf("foe", "north", { at: { x: 32, z: 30 } });
+const near = shownFighter("near", "south", { at: { x: 11, z: 9 } });
+const far = shownFighter("far", "south", { at: { x: 30, z: 26 } });
+const foe = shownFighter("foe", "north", { at: { x: 32, z: 30 } });
 
 let stage: MapStage;
 let eye: EyeOnChosen;
@@ -20,13 +20,13 @@ let eye: EyeOnChosen;
 /** Nothing lies over the picture, unless a test says so. */
 const WHOLE: CanvasBox = { left: 0, top: 0, right: WIDTH, bottom: HEIGHT };
 
-const look = (chosen: readonly BattleFighter[], seconds = STEP, clear = WHOLE) => {
+const look = (chosen: readonly FighterShown[], seconds = STEP, clear = WHOLE) => {
   const picture = { width: WIDTH, height: HEIGHT, over: () => [], clear: () => clear };
   for (let passed = 0; passed < seconds; passed += STEP) eye.frame(STEP, stage as unknown as BoardStage, chosen, picture);
 };
 
 /** Looks at the middle of somebody, which lies over the ground a little behind their feet, from as near as before. */
-const expectToLookAt = ({ at }: BattleFighter) => {
+const expectToLookAt = ({ at }: FighterShown) => {
   const { aim, ...rest } = stage.sight as Sight;
   expect(aim.x).toBeCloseTo(at.x);
   expect(aim.z).toBeGreaterThanOrEqual(at.z);
@@ -79,8 +79,8 @@ describe("the eye on whoever is chosen", () => {
     // Straight down, so that a pixel of the picture is as long both ways.
     stage.sight = { ...OPENING, pitch: Math.PI / 2 };
     const clear: CanvasBox = { left: 300, top: 60, right: 760, bottom: 500 };
-    const spotsOf = (fighters: readonly BattleFighter[]) => stage.screenSpots(fighters);
-    const hidden = fighterOf("hidden", "south", { at: { x: 5, z: 10 } });
+    const spotsOf = (fighters: readonly FighterShown[]) => stage.screenSpots(fighters);
+    const hidden = shownFighter("hidden", "south", { at: { x: 5, z: 10 } });
     look([hidden], 3);
     expect(stage.sight.aim).toEqual(OPENING.aim);
     look([], STEP);

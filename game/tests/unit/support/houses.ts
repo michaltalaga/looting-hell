@@ -1,3 +1,4 @@
+import { boardShown } from "../../../src/application/battle/tactics/picture/boardShown";
 import type { Board } from "../../../src/domain/battle/board";
 import { floorsOf, obstaclesOf, stairsOf } from "../../../src/domain/battle/board";
 import { doorsOf } from "../../../src/domain/battle/doors";
@@ -77,7 +78,7 @@ export const HOUSE_PROPS: readonly PropDefinition[] = [HOUSE, propOf("house-top"
 /** The taller one with what is drawn of it apart, its other storeys too. */
 export const TALL_HOUSE_PROPS: readonly PropDefinition[] = [TALL_HOUSE, ...HOUSE_PROPS.slice(1), propOf("house-upper", { ...HOUSE.size, height: 6 }, NO_BAR), propOf("house-cellar", { ...HOUSE.size, height: 1 }, NO_BAR)];
 
-/** A board with that house in its middle, or another of its size, its rows of hexes along the board's; and where things are in it. */
+/** A board with that house in its middle, or another of its size, its rows of hexes along the board's, also as it is drawn; and where things are in it. */
 export function housed(more: Partial<Board> = {}, prop = HOUSE) {
   const size = { width: 30, depth: 24, ...more };
   const lattice = new HexLattice(size);
@@ -89,5 +90,5 @@ export function housed(more: Partial<Board> = {}, prop = HOUSE) {
   /** The middle of a hex, counted from the house's middle: so many and a half across, so many rows along, on one of its storeys. */
   const at = (across: number, rows: number, level = 0): Point => atHeight({ x: middle.x + across * ACROSS, z: middle.z + rows * ALONG }, floorHeight(level));
   const [west, east] = doorsOf(board).toSorted((one, other) => one.ground.at.x - other.ground.at.x).map(({ id }) => id) as [string, string];
-  return { board, middle, at, doors: { west, east } };
+  return { board, shown: boardShown(board, [prop]), middle, at, doors: { west, east } };
 }

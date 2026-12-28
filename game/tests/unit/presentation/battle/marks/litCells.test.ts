@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { TacticalHighlights } from "../../../../../src/application/battle/tactics/tacticalHighlights";
-import { NOTHING_LIT } from "../../../../../src/application/battle/tactics/tacticalHighlights";
+import type { BoardHighlights } from "../../../../../src/application/view/battle/boardHighlights";
+import { NOTHING_LIT } from "../../../../../src/application/view/battle/boardHighlights";
 import { LIT_CELLS } from "../../../../../src/presentation/battle/marks/litCells";
 
 const HERE = { x: 4, z: 6 };
 /** The kinds that light a cell, the one seen last. */
-const kindsHere = (lit: Partial<TacticalHighlights>) => LIT_CELLS.filter(({ of }) => of({ ...NOTHING_LIT, ...lit }).includes(HERE)).map(({ kind }) => kind);
+const kindsHere = (lit: Partial<BoardHighlights>) => LIT_CELLS.filter(({ of }) => of({ ...NOTHING_LIT, ...lit }).includes(HERE)).map(({ kind }) => kind);
 
 describe("the kinds of lit cells", () => {
   it("light nothing while the battle lights nothing", () => {

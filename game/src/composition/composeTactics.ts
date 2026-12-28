@@ -1,14 +1,13 @@
+import { BattlePresenter } from "../application/battle/tactics/picture/battlePresenter";
 import { TacticalBattle } from "../application/battle/tactics/tacticalBattle";
 import type { PickedInjury } from "../application/debug/endByHand";
 import { EndByHand } from "../application/debug/endByHand";
 import type { HeardBattle } from "../application/sound/battleSounds";
 import type { TacticalView } from "../application/view/battle/tacticalView";
 import { FOES } from "../domain/battle/ports/enemy";
-import type { GridSpace } from "../domain/battle/ports/gridSpace";
 import type { BattleReport } from "../domain/contracts/battleReport";
-import type { PropDefinition } from "../domain/model/battlefield";
-import type { PartDefinition } from "../domain/model/look";
 import type { Theme } from "../domain/model/theme";
+import type { TacticsScene } from "../presentation/battle/tactics/tacticsScreen";
 import type { TacticsTerms } from "./openTactics";
 import { openTactics } from "./openTactics";
 import { THEME } from "./theme";
@@ -28,14 +27,12 @@ export interface TacticsHost extends Omit<TacticsTerms, "theme"> {
   readonly theme?: Theme;
 }
 
-/** A battle ready to be shown: the battle, its grid, and the scenery and parts its 3D view draws. */
+/** A battle ready to be shown. */
 export interface ComposedTactics {
+  /** The battle itself, for whoever starts it or asks after it. */
   readonly battle: TacticalBattle;
-  readonly space: GridSpace;
-  readonly props: readonly PropDefinition[];
-  readonly parts: readonly PartDefinition[];
-  /** The prop that small finds are carried in. */
-  readonly pack?: string;
+  /** What a screen shows of it. */
+  readonly shown: TacticsScene;
   /** What is heard of it. */
   readonly heard: HeardBattle;
 }
@@ -58,5 +55,6 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
     goesBack: host.goesBack ?? false,
     finish: (ended, course) => host.finish(report(ended, course)),
   });
-  return { battle, space, props, parts: theme.parts ?? [], ...(theme.pack ? { pack: theme.pack } : {}), heard: { battle, terrain, props, equipment: theme.equipment } };
+  const shown = { battle: new BattlePresenter(battle, { props, ...(theme.pack ? { pack: theme.pack } : {}) }), space, props, parts: theme.parts ?? [] };
+  return { battle, shown, heard: { battle, terrain, props, equipment: theme.equipment } };
 }

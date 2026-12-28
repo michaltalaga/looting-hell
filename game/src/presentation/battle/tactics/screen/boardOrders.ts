@@ -1,6 +1,5 @@
-import type { TacticalBattle } from "../../../../application/battle/tactics/tacticalBattle";
+import type { BattlePicture } from "../../../../application/view/battle/battlePicture";
 import type { BoardIntent, TacticalIntent } from "../../../../application/view/battle/tacticalIntent";
-import type { BattleFighterId } from "../../../../domain/battle/battleState";
 import { SHOWS_MORE } from "../../../dom/cameraKeys";
 import type { BattleViewport, BoardInput, KeyPress } from "../../battleViewport";
 import type { GridStage } from "../../boardStage";
@@ -11,8 +10,8 @@ import type { Interludes } from "./interludes";
 /** What the mouse and the keys on the board are turned into orders with. */
 export interface OrdersFrom {
   readonly viewport: BattleViewport<GridStage>;
-  /** The battle on the board, once there is one. */
-  readonly battle: () => TacticalBattle | null;
+  /** The battle on the board as it is now, once there is one. */
+  readonly battle: () => BattlePicture | null;
   readonly interludes: Pick<Interludes, "isOpening" | "hasScreen">;
   readonly floors: Pick<Floors, "inView" | "areOn" | "turn">;
   /** Tells the player why something they did on the board came to nothing; null: there is nothing more to say of it. */
@@ -30,9 +29,9 @@ export class BoardOrders implements BoardInput {
   readonly holdable = [SHOWS_MORE];
   private readonly from: OrdersFrom;
   /** Whose portrait the mouse is on. */
-  private portrait: BattleFighterId | null = null;
+  private portrait: string | null = null;
   /** Whom the player had picked as the box being drawn was begun; null while none is. */
-  private pickedBefore: readonly BattleFighterId[] | null = null;
+  private pickedBefore: readonly string[] | null = null;
 
   constructor(from: OrdersFrom) {
     this.from = from;
@@ -44,7 +43,7 @@ export class BoardOrders implements BoardInput {
   }
 
   /** The mouse is on somebody's portrait, or on nobody's any more. */
-  pointAtPortrait(fighterId: BattleFighterId | null): void {
+  pointAtPortrait(fighterId: string | null): void {
     this.portrait = fighterId;
   }
 
@@ -55,7 +54,7 @@ export class BoardOrders implements BoardInput {
 
   /** Boxes are drawn only while the band walks about freely. */
   canBox(): boolean {
-    return !this.from.interludes.isOpening && this.from.battle()?.state.phase === "walking";
+    return !this.from.interludes.isOpening && this.from.battle()?.phase === "walking";
   }
 
   /** The box being drawn on the board picks whoever of the player's has their middle in it; as long as it is round nobody, those picked before stay so. */
@@ -63,8 +62,8 @@ export class BoardOrders implements BoardInput {
     const { viewport: { stage, width, height }, floors, emit } = this.from;
     const battle = this.from.battle();
     if (!battle) return;
-    const before = this.pickedBefore ??= [...battle.pickedNow];
-    const own = floors.inView.amongFighters(battle.shown.fighters).filter(({ sideId }) => sideId === battle.sideId);
+    const before = this.pickedBefore ??= [...battle.picked];
+    const own = floors.inView.amongFighters(battle.fighters).filter(({ side }) => side === "own");
     const within = stage.screenSpots(own, width, height, "chest").filter(({ x, y }) => x >= left && x <= right && y >= top && y <= bottom);
     const boxed = within.map(({ fighterId }) => fighterId);
     emit({ type: "pickFighters", fighterIds: boxed.length > 0 ? boxed : before });
@@ -87,7 +86,7 @@ export class BoardOrders implements BoardInput {
     if (code === "PageUp" || code === "PageDown") return this.turnFloor(code === "PageUp" ? 1 : -1) !== "noFloors";
     if (code !== "Enter" && code !== "Space") return false;
     const battle = this.from.battle();
-    if (battle?.state.phase === "walking") {
+    if (battle?.phase === "walking") {
       if (code === "Space") emit({ type: "pause", paused: !battle.isPaused });
       return true;
     }
@@ -119,7 +118,7 @@ export class BoardOrders implements BoardInput {
     const sign = viewport.signAt(x, y);
     const signed = sign === null ? undefined : battle?.signs.find(({ id }) => id === sign);
     if (signed) return signed.on;
-    const picked = battle && viewport.stage.pick(x, y, viewport.width, viewport.height, battle.shown.fighters);
+    const picked = battle && viewport.stage.pick(x, y, viewport.width, viewport.height, battle.fighters);
     if (!picked) return null;
     if ("fighterId" in picked) return { type: "pointAtFighter", fighterId: picked.fighterId, add };
     if ("doorId" in picked) return { type: "pointAtDoor", doorId: picked.doorId };
@@ -136,7 +135,7 @@ export class BoardOrders implements BoardInput {
   /** Turns to the floor above or below; tells whether it did, or there is none further that way, or none at all now. */
   private turnFloor(way: 1 | -1): "turned" | "noFurther" | "noFloors" {
     const { interludes, floors } = this.from;
-    const board = this.from.battle()?.shown.board;
+    const board = this.from.battle()?.board;
     if (!board || interludes.hasScreen || !floors.areOn(board)) return "noFloors";
     return floors.turn(way, board) ? "turned" : "noFurther";
   }

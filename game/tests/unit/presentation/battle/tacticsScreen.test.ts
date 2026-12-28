@@ -2,28 +2,28 @@
 import { NullEngine } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { encounterOf, previewMuster } from "../../../../src/application/queries";
+import { gridOf, hexesOver } from "../../../../src/composition/battlefieldProviders";
 import type { ComposedTactics, TacticsHost } from "../../../../src/composition/composeTactics";
 import { composeTactics } from "../../../../src/composition/composeTactics";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import type { Point } from "../../../../src/domain/battle/point";
-import type { BattleReport } from "../../../../src/domain/contracts/battleReport";
 import type { Level } from "../../../../src/domain/battle/storeys";
 import { isOnFloor, levelOf } from "../../../../src/domain/battle/storeys";
+import type { BattleReport } from "../../../../src/domain/contracts/battleReport";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { stillAir } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
 import { Spatter } from "../../../../src/presentation/battle/babylon/blood/spatter";
-import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
-import { HexSpace } from "../../../../src/rules/battle/hexSpace";
-import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
-import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogue";
-import { modelPath } from "../../../../src/presentation/battle/modelCatalogue";
+import { GridBattleStage } from "../../../../src/presentation/battle/babylon/gridBattleStage";
+import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
 import type { BoardLook } from "../../../../src/presentation/battle/boardLook";
 import type { Sight } from "../../../../src/presentation/battle/boardSight";
 import { SightKeeper } from "../../../../src/presentation/battle/boardSight";
 import { figureOf } from "../../../../src/presentation/battle/fighterFigure";
-import { GridBattleStage } from "../../../../src/presentation/battle/babylon/gridBattleStage";
+import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogue";
+import { modelPath } from "../../../../src/presentation/battle/modelCatalogue";
 import { TacticsScreen } from "../../../../src/presentation/battle/tactics/tacticsScreen";
+import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
 import { tinyFigure } from "../../admin/stage/tinyModels";
 import { walkedBy } from "../../support/battleFixtures";
 import { context, mustered } from "../../support/fixtures";
@@ -36,7 +36,7 @@ const lookNamed = (id: string, sights?: SightKeeper): BoardLook => ({
   id,
   name: id,
   picture: null,
-  stage: (engine) => new GridBattleStage(engine, read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), ground: slabGround((board) => new HexSpace(board)), atmosphere: stillAir, sights }),
+  stage: (engine) => new GridBattleStage(engine, read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), ground: slabGround(hexesOver), atmosphere: stillAir, sights }),
   figureOf: ({ look, fitOf }) => (look ? figureOf(look, modelUrl, fitOf) : null),
   portraitOf: ({ body }) => (id === "bare" ? null : `${id}/${body}.webp`),
 });
@@ -62,7 +62,7 @@ function open(more: Partial<TacticsHost> = {}, look = LOOKS[0] as BoardLook): vo
   const ctx = context();
   reports = [];
   tactics = composeTactics({ roster: previewMuster(ctx, mustered(ctx)).roster, view: screen, random: new SeededRandom(NOBODY_IN_SIGHT), finish: (report) => reports.push(report), ...more });
-  screen.connect(tactics);
+  screen.connect(tactics.shown);
   tactics.battle.start();
   const canvas = root.querySelector("canvas") as HTMLCanvasElement;
   Object.defineProperty(canvas, "clientWidth", { value: WIDTH });
@@ -120,6 +120,8 @@ function drawBox(from: CanvasSpot, to: CanvasSpot): void {
   shifted("pointerup", to);
 }
 
+/** The hexes the battle is fought on. */
+const grid = () => gridOf(tactics.battle.state.battle.board);
 const own = () => tactics.battle.state.battle.fighters.filter(({ sideId }) => sideId === tactics.battle.sideId);
 /** The ids of those whose lines say that they are picked. */
 const picked = () => [...root.querySelectorAll('.tactics-chip[aria-pressed="true"]')].map((chip) => chip.getAttribute("data-fighter"));
@@ -132,7 +134,7 @@ const chestOf = (fighter: BattleFighter) => screen.stage.screenSpots([fighter], 
 function freeSpot(): Point {
   const [first] = own() as [BattleFighter];
   const away = ({ x, z }: Point) => Math.hypot(x - first.at.x, z - first.at.z);
-  const ahead = tactics.space.cells.filter((cell) => cell.z > first.at.z + 2 && tactics.space.isOpen(cell));
+  const ahead = grid().cells.filter((cell) => cell.z > first.at.z + 2 && grid().isOpen(cell));
   return ahead.toSorted((a, b) => away(a) - away(b))[0] as Point;
 }
 
@@ -142,7 +144,7 @@ function onScreen(at: Point): { x: number; y: number } {
   if (!head) throw new Error("The spot isn't on the screen");
   for (let y = Math.max(0, Math.round(head.y)); y < HEIGHT; y += 1) {
     const ground = screen.stage.groundPoint(head.x, y, WIDTH, HEIGHT);
-    if (ground && tactics.space.sameCell(ground, at)) return { x: head.x, y };
+    if (ground && grid().sameCell(ground, at)) return { x: head.x, y };
   }
   throw new Error("The spot isn't on the screen");
 }
@@ -193,7 +195,7 @@ describe("the hex battle's screen", () => {
     expect(rest.every(({ id }) => chipOf({ id }).querySelector(".chip-doing")?.textContent === "Waits")).toBe(true);
     const drawn = vi.spyOn(screen.stage, "draw");
     screen.frame(0.016);
-    expect(drawn.mock.lastCall?.[0].bound).toHaveLength(2);
+    expect(drawn.mock.lastCall?.[0].field.bound).toHaveLength(2);
   });
 
   it("lights the hex the mouse rests on, where a click sends those picked, until the mouse is gone, and none while the battle opens", async () => {
@@ -273,7 +275,7 @@ describe("the hex battle's screen", () => {
 
   it("shows each of the band by a portrait as the battle is drawn, or by how their name begins, in the same place whatever becomes of them", () => {
     const portraits = () => [...root.querySelectorAll(".band .tactics-chip .portrait")].map((portrait) => portrait.querySelector("img")?.getAttribute("src") ?? portrait.textContent);
-    const drawnAs = (look: string) => own().map((fighter) => `${look}/${screen["figures"]?.of(fighter)?.body}.webp`);
+    const drawnAs = (look: string) => tactics.shown.battle.picture.fighters.filter(({ side }) => side === "own").map((fighter) => `${look}/${screen["figures"]?.of(fighter)?.body}.webp`);
     const places = own().map(chipOf);
     expect(portraits()).toEqual(drawnAs("plain"));
     screen.wear(LOOKS[1] as BoardLook);
@@ -600,7 +602,7 @@ describe("the hex battle's screen", () => {
     screen.offerLooks(LOOKS, () => {});
     (root.querySelector(".tray-button") as HTMLButtonElement).click();
     (root.querySelector('[data-look="other"]') as HTMLButtonElement).click();
-    const bodies = new Set(tactics.battle.state.battle.fighters.map((fighter) => screen["figures"]?.of(fighter)?.body));
+    const bodies = new Set(tactics.shown.battle.cast.fighters.map((fighter) => screen["figures"]?.of(fighter)?.body));
     expect(new Set(expected.mock.lastCall?.[0].map(({ body }) => body))).toEqual(bodies);
     expected.mockRestore();
     screen.frame(0.016);
@@ -642,7 +644,7 @@ describe("the hex battle's screen", () => {
     document.body.dispatchEvent(new KeyboardEvent("keydown", { code: "AltLeft", altKey: true, bubbles: true }));
     const { open, closed, acting } = litNow();
     expect(acting).not.toBeNull();
-    expect(closed).toEqual(tactics.space.closed);
+    expect(closed).toEqual(grid().closed);
     expect(lit()).toBe(open.length + closed.length + 1);
     document.body.dispatchEvent(new KeyboardEvent("keyup", { code: "AltLeft", bubbles: true }));
     expect(litNow().open).toEqual([]);
@@ -654,7 +656,7 @@ describe("the hex battle's screen", () => {
     const battle = tactics.battle;
     const first = battle.state.battle.fighters.find((fighter) => fighter.sideId === "south") as BattleFighter;
     const enemy = battle.state.battle.fighters.find((fighter) => fighter.sideId === "north") as BattleFighter;
-    const next = tactics.space.neighbours(first.at).find((cell) => !battle.state.battle.fighters.some((one) => tactics.space.sameCell(one.at, cell))) as Point;
+    const next = grid().neighbours(first.at).find((cell) => !battle.state.battle.fighters.some((one) => grid().sameCell(one.at, cell))) as Point;
     const session = battle["deps"].session;
     session["current"] = { ...session.state, battle: { ...session.state.battle, fighters: session.state.battle.fighters.map((one) => (one.id === enemy.id ? { ...one, at: next } : one)) } };
     (root.querySelector(`.tactics-chip[data-fighter="${first.id}"]`) as HTMLButtonElement).click();
@@ -673,10 +675,10 @@ describe("the hex battle's screen", () => {
     expect(mark()?.getAttribute("data-fighter")).toBe(enemy.id);
     // It lies over fighters' names, or the striker's could hide it.
     expect(root.querySelector(".battle-tags")!.compareDocumentPosition(mark()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const wounds = told.mock.calls.flatMap(([event]) => (event.type === "struck" ? [event.wounds] : []))[0] as number;
+    const wounds = told.mock.calls.flatMap(([event]) => (event.type === "blowLanded" ? [event.wounds] : []))[0] as number;
     expect(mark()?.getAttribute("aria-label")).toMatch(wounds > 0 ? new RegExp(`^${wounds} wounds?$`, "u") : /miss/iu);
     // The board hears of it too, to show it; once the screen is closed, it no longer does.
-    expect(told).toHaveBeenCalledWith(expect.objectContaining({ type: "struck", attackerId: first.id, defenderId: enemy.id }));
+    expect(told).toHaveBeenCalledWith(expect.objectContaining({ type: "blowLanded", attackerId: first.id, defenderId: enemy.id }));
     told.mockClear();
     screen.dispose();
     battle.handle({ type: "retreat" });
@@ -706,7 +708,7 @@ describe("the hex battle's screen", () => {
   it("wears the look of the same name at once when others are offered, shown its board as it asks, the battle going on", async () => {
     await untilReady();
     const { stage: before } = screen;
-    const { board } = tactics.battle.shown;
+    const { board } = tactics.shown.battle.picture;
     const night = { ...board, mood: { ...board.mood, darkness: 100 } };
     screen.offerLooks(LOOKS, () => {});
     expect(screen.stage).toBe(before);
@@ -714,8 +716,8 @@ describe("the hex battle's screen", () => {
     expect(screen.stage).not.toBe(before);
     const drawn = vi.spyOn(screen.stage, "draw");
     screen.frame(0.016);
-    expect(drawn.mock.calls.at(-1)?.[0].state.board).toBe(night);
-    expect(tactics.battle.shown.board).toBe(board);
+    expect(drawn.mock.calls.at(-1)?.[0].field.board).toBe(night);
+    expect(tactics.shown.battle.picture.board).toBe(board);
   });
 
   it("opens with a splash that the panels wait for, and then is the battle it would have been", async () => {
@@ -747,7 +749,7 @@ describe("the hex battle's screen", () => {
     screen.openWith({ place: "", random: new SeededRandom(1), frames: { next: () => {} }, still: false });
     // Somebody of the enemy stands before the band, to be seen from the first moment on, and out of the view the battle opens with.
     const { session } = tactics.battle["deps"];
-    const { space } = tactics;
+    const space = grid();
     const steps = (cell: Point) => Math.min(...own().map(({ at }) => space.distance(cell, at)));
     const ahead = space.cells.filter((cell) => steps(cell) === 10).reduce((best, cell) => (cell.x > best.x ? cell : best));
     const [enemy] = session.state.battle.fighters.filter(({ sideId }) => sideId !== tactics.battle.sideId) as [BattleFighter];
@@ -767,7 +769,8 @@ describe("the hex battle's screen", () => {
 
   /** Has one fighter of each side left, beside each other: this side's a wound from falling, the other's striking too often to miss. Tells where the weak one stands. */
   const nearlyBeaten = (sideId: string): Point => {
-    const { battle, space } = tactics;
+    const { battle } = tactics;
+    const space = grid();
     const session = battle["deps"].session;
     const { fighters } = battle.state.battle;
     const [first] = fighters.filter((fighter) => fighter.sideId === "south") as [BattleFighter];
@@ -836,7 +839,8 @@ describe("the hex battle's screen", () => {
 
   it("says over what the band came for what it is, shows the way out once somebody has it, and ends by whoever got away with it", async () => {
     screen.endWith({ random: new SeededRandom(1), frames: { next: () => {} }, still: false });
-    const { battle, space } = tactics;
+    const { battle } = tactics;
+    const space = grid();
     const session = battle["deps"].session;
     const [first] = own() as [BattleFighter];
     const isFree = (cell: Point) => space.isOpen(cell) && !battle.state.battle.fighters.some(({ at }) => space.sameCell(at, cell));
@@ -976,7 +980,7 @@ describe("the hex battle's screen", () => {
       const awayFrom = (from: Point) => (cell: Point) => Math.hypot(cell.x - from.x, cell.z - from.z);
       const middleOf = (level: Level) => {
         const floor = floors.find(({ at }) => at.x === tall.at.x && at.z === tall.at.z && levelOf(at) === level)!;
-        return tactics.space.cells.filter((cell) => isOnFloor(floor, cell)).toSorted((one, other) => awayFrom(floor.at)(one) - awayFrom(floor.at)(other))[0]!;
+        return grid().cells.filter((cell) => isOnFloor(floor, cell)).toSorted((one, other) => awayFrom(floor.at)(one) - awayFrom(floor.at)(other))[0]!;
       };
       const places = levels.map(middleOf);
       session["current"] = { ...session.state, battle: { ...battle, fighters: own().map((fighter, index) => ({ ...fighter, at: places[index] ?? fighter.at })) } };

@@ -1,4 +1,4 @@
-import type { BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
+import type { FighterShown } from "../../../application/view/battle/battlePicture";
 import { covers, spotOf } from "../../../domain/battle/footprint";
 import type { Point } from "../../../domain/battle/point";
 import { flightAt, levelOf, riseAt } from "../../../domain/battle/storeys";
@@ -67,10 +67,10 @@ interface Lying {
  * it down and of what stands or lies on the board, so two who die on one spot are both seen. The same battle lays them the same way each time it is drawn anew.
  */
 export class FallenBodies {
-  private readonly lying = new Map<BattleFighterId, Lying>();
+  private readonly lying = new Map<string, Lying>();
 
   /** Picks a fall for each who has gone down since; `down` holds them in the order they fell. One whose body is still on its way (null) holds up those after it, and one with none (undefined) is passed over. */
-  follow(down: readonly BattleFighter[], bodyOf: (fighter: BattleFighter) => BakedBody | null | undefined, ground: FallingGround): void {
+  follow(down: readonly FighterShown[], bodyOf: (fighter: FighterShown) => BakedBody | null | undefined, ground: FallingGround): void {
     const ids = new Set(down.map(({ id }) => id));
     for (const id of this.lying.keys()) if (!ids.has(id)) this.lying.delete(id);
     for (const fighter of down) {
@@ -81,12 +81,12 @@ export class FallenBodies {
     }
   }
 
-  fallOf(id: BattleFighterId): Fall | undefined {
+  fallOf(id: string): Fall | undefined {
     return this.lying.get(id)?.fall;
   }
 }
 
-function bestFall(fighter: BattleFighter, body: BakedBody, others: readonly Lying[], { obstacles, stairs, things = [] }: FallingGround): Lying {
+function bestFall(fighter: FighterShown, body: BakedBody, others: readonly Lying[], { obstacles, stairs, things = [] }: FallingGround): Lying {
   const { id, at, facing } = fighter;
   const isAsHigh = (other: Point) => levelOf(other) === levelOf(at);
   const near = others.filter((other) => isAsHigh(other.at) && apart(other.at, at) < IN_THE_WAY);
@@ -110,7 +110,7 @@ function bestFall(fighter: BattleFighter, body: BakedBody, others: readonly Lyin
 }
 
 /** Every way a fighter may fall with this body, thrown aside each of these ways, where the ground rises so. */
-function waysToFall({ id, at, facing }: BattleFighter, body: BakedBody, throws: readonly Point[], rise: Point): readonly Lying[] {
+function waysToFall({ id, at, facing }: FighterShown, body: BakedBody, throws: readonly Point[], rise: Point): readonly Lying[] {
   const own = (fractionOf(id, TURN_SECTION) * 2 - 1) * OWN_TURN;
   const known = FALLS.filter((clip) => body.clips.has(clip));
   return (known.length > 0 ? known : FALLS.slice(0, 1)).flatMap((clip) => {
@@ -125,7 +125,7 @@ function waysToFall({ id, at, facing }: BattleFighter, body: BakedBody, throws: 
 }
 
 /** What counts against lying like this, wherever there is room for it. */
-function dislikeOf({ fall: { clip, turn, thrown }, turned }: Lying, id: BattleFighterId, beside: readonly Lying[]): number {
+function dislikeOf({ fall: { clip, turn, thrown }, turned }: Lying, id: string, beside: readonly Lying[]): number {
   const same = beside.filter(({ fall }) => fall.clip === clip);
   const alike = same.some((other) => Math.cos(other.turned - turned) > Math.cos(SAME_WAY_ROUND));
   const likeness = (same.length > 0 ? COSTS.sameClip : 0) + (alike ? COSTS.alike : 0);

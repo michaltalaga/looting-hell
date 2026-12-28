@@ -3,11 +3,11 @@ import { HIGHEST_PITCH, LOWEST_PITCH, mostHigh } from "../../../../../src/presen
 import { cutOver, flightOver, LANDED } from "../../../../../src/presentation/battle/opening/openingFlight";
 import { FIELD_SECONDS } from "../../../../../src/presentation/battle/opening/openingTimeline";
 import { openingOnBand } from "../../../../../src/presentation/battle/tactics/openingView";
-import { boardOf } from "../../../support/battleFixtures";
+import { shownBoard } from "../../../support/battleShown";
 import { inPicture, shows } from "../../../support/inPicture";
 
 const ASPECT = 1280 / 800;
-const board = { ...boardOf(), width: 36, depth: 36 };
+const board = shownBoard({ width: 36, depth: 36 });
 const landing = openingOnBand(1280, 800)(board);
 const STEP = 1 / 60;
 

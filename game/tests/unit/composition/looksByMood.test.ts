@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
+import { GAME_LOOKS } from "../../../src/composition/gameLooks";
+import { looksByMood } from "../../../src/composition/looksByMood";
 import type { FigureSource } from "../../../src/presentation/battle/figureSource";
 import { openingOnBand } from "../../../src/presentation/battle/tactics/openingView";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
-import { boardOf, fighterOf } from "../support/battleFixtures";
+import { shownBoard } from "../support/battleShown";
 import { isServed, readModel } from "../support/publicFiles";
-import { looksByMood } from "../../../src/composition/looksByMood";
-import { GAME_LOOKS } from "../../../src/composition/gameLooks";
 
 /** The look the game opens in. */
 const OPENS_IN = GAME_LOOKS[0].id;
@@ -19,11 +19,11 @@ describe("the looks of a battle, in each mood", () => {
     const others: Readonly<Record<string, FigureSource>> = { [OPENS_IN]: FIGURE_SETS.smooth, drawn: FIGURE_SETS.drawn };
     for (const look of looks) {
       expect(look.picture, look.id).toContain(`/${look.id}.webp`);
-      for (const recruitId of KINDS) expect(look.figureOf({ fighter: fighterOf("a", "south", { recruitId }), warbandTypeId: "trial-band", figure: recruitId, look: null, fitOf: () => null })).toBe((others[look.id] ?? FIGURE_SETS.pixel)(recruitId));
+      for (const recruitId of KINDS) expect(look.figureOf({ warbandTypeId: "trial-band", recruitId, figure: recruitId, look: null, lastingInjuries: [], fitOf: () => null })).toBe((others[look.id] ?? FIGURE_SETS.pixel)(recruitId));
     }
     // The same looks in both moods, but for the ground and the light.
     expect(grimdark.map(({ id }) => id)).toEqual(looks.map(({ id }) => id));
-    const board = boardOf({ soil: "grass" });
+    const board = shownBoard({ soil: "grass" });
     for (const look of looks) expect(look.boardAs?.(board) ?? board, look.id).toBe(board);
     for (const look of grimdark) expect(look.boardAs?.(board).soil, look.id).not.toBe(board.soil);
     for (const figures of Object.values(FIGURE_SETS)) {
@@ -43,7 +43,7 @@ describe("the looks of a battle, in each mood", () => {
   it("has somebody stand in, in every look, for a fighter whose type was deleted since they were hired", () => {
     const { bright, grimdark } = looksByMood({ read: readModel, modelUrl: () => null }, openingOnBand(1280, 800));
     for (const look of [...bright, ...grimdark]) {
-      const figure = look.figureOf({ fighter: fighterOf("a", "south", { recruitId: "deleted-since" }), warbandTypeId: "mad-megs-mob", figure: null, look: null, fitOf: () => null });
+      const figure = look.figureOf({ warbandTypeId: "mad-megs-mob", recruitId: "deleted-since", figure: null, look: null, lastingInjuries: [], fitOf: () => null });
       expect(isServed(figure?.body ?? "nobody"), look.id).toBe(true);
     }
   });

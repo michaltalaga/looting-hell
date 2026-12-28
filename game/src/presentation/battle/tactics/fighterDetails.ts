@@ -1,11 +1,10 @@
 import type { TacticalFighterCard } from "../../../application/view/battle/tacticalViewModel";
-import type { BattleFighterId } from "../../../domain/battle/battleState";
 import { cardSlot } from "../../camp/cardSlot";
 import { button, el } from "../../dom/elements";
 import "./fighterDetails.css";
 
 /** Makes the card that tells all there is of one of the player's fighters, as the camp does; null for one it knows nothing of. */
-export type CardOf = (fighterId: BattleFighterId) => HTMLElement | null;
+export type CardOf = (fighterId: string) => HTMLElement | null;
 
 /**
  * The card of one of the player's fighters, laid over the board at its right. Its button opens and closes it, and while it
@@ -18,12 +17,12 @@ export class FighterDetails {
   /** Told whether the card is open, once that changes. */
   private readonly changed: (isOpen: boolean) => void;
   private cardOf: CardOf | null = null;
-  private fighterIds: readonly BattleFighterId[] = [];
+  private fighterIds: readonly string[] = [];
   /** Who was picked alone when last told, or who is acting. */
-  private chosen: BattleFighterId | null = null;
+  private chosen: string | null = null;
   /** Whose card is open, and who is shown when it is next opened with nobody chosen. */
-  private open: BattleFighterId | null = null;
-  private last: BattleFighterId | null = null;
+  private open: string | null = null;
+  private last: string | null = null;
 
   constructor(changed: (isOpen: boolean) => void) {
     this.changed = changed;
@@ -49,12 +48,12 @@ export class FighterDetails {
   }
 
   /** Shows this fighter in place of whoever is shown; nobody while the card is closed. */
-  turnTo(fighterId: BattleFighterId): void {
+  turnTo(fighterId: string): void {
     if (this.open !== null && this.open !== fighterId) this.openOn(fighterId);
   }
 
   /** Opens the card of this fighter. */
-  openOn(fighterId: BattleFighterId): void {
+  openOn(fighterId: string): void {
     const card = this.cardOf?.(fighterId);
     if (!card) return;
     this.last = fighterId;
@@ -80,7 +79,7 @@ export class FighterDetails {
     if (!this.close() && shown !== undefined) this.openOn(shown);
   }
 
-  private setOpen(fighterId: BattleFighterId | null): void {
+  private setOpen(fighterId: string | null): void {
     this.open = fighterId;
     this.button.setAttribute("aria-pressed", String(fighterId !== null));
     this.changed(fighterId !== null);

@@ -1,5 +1,5 @@
-import type { BattleFighter, BattleFighterId } from "../../domain/battle/battleState";
-import { isStanding } from "../../domain/battle/battleState";
+import type { FighterShown } from "../../application/view/battle/battlePicture";
+import { isStanding } from "../../application/view/battle/battlePicture";
 import type { Point } from "../../domain/battle/point";
 import { metresBetween } from "../../domain/battle/point";
 import type { Spot } from "../dom/coverings";
@@ -15,7 +15,7 @@ const ON_THEM = 0.2;
 const OWN_GROUND = 0.6;
 
 /** Whoever of these is seen at a spot of the picture, anywhere from their soles to the top of their head, or stands on the ground there; null for nobody. */
-export function fighterUnder(spot: Spot, ground: Point | null, fighters: readonly BattleFighter[], seenAt: SeenAt): BattleFighterId | null {
+export function fighterUnder(spot: Spot, ground: Point | null, fighters: readonly FighterShown[], seenAt: SeenAt): string | null {
   const standing = fighters.filter(isStanding);
   const pointedAt = standing.flatMap(({ id, at }) => {
     const seen = uprightUnder(spot, { at, line: TALL - ON_THEM, reach: REACH }, seenAt);
@@ -23,7 +23,7 @@ export function fighterUnder(spot: Spot, ground: Point | null, fighters: readonl
   });
   const [seen] = pointedAt.toSorted((one, other) => one.beside - other.beside || other.feet.y - one.feet.y);
   if (seen || !ground) return seen?.id ?? null;
-  const metres = ({ at }: BattleFighter) => metresBetween(at, ground);
+  const metres = ({ at }: FighterShown) => metresBetween(at, ground);
   const [nearest] = standing.toSorted((one, other) => metres(one) - metres(other));
   return nearest && metres(nearest) <= OWN_GROUND ? nearest.id : null;
 }

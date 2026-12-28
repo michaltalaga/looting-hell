@@ -1,8 +1,7 @@
-import type { SceneryPiece } from "../../../../domain/battle/board";
+import type { PieceShown } from "../../../../application/view/battle/boardPicture";
 import { seenFrom, spotOf } from "../../../../domain/battle/footprint";
 import type { Point } from "../../../../domain/battle/point";
-import type { PropDefinition } from "../../../../domain/model/battlefield";
-import type { PropLiquid } from "../../../../domain/model/scenery";
+import type { PropLiquid, PropLook } from "../../../../domain/model/scenery";
 import { eased } from "../../../../domain/shares";
 import type { LiquidBody } from "./liquidBody";
 
@@ -27,15 +26,15 @@ const IN_LINE = 0.5;
 
 /** A piece of scenery with a liquid in it. */
 export interface LiquidPiece {
-  readonly piece: SceneryPiece;
-  readonly prop: PropDefinition;
+  readonly piece: PieceShown;
+  readonly prop: PropLook;
   readonly liquid: PropLiquid;
 }
 
 /** The two ways a stream's line may run on the board. */
 type Axis = "x" | "z";
 const other = (axis: Axis): Axis => (axis === "x" ? "z" : "x");
-const axisOf = ({ turn }: SceneryPiece): Axis => (turn % 180 === 0 ? "x" : "z");
+const axisOf = ({ turn }: PieceShown): Axis => (turn % 180 === 0 ? "x" : "z");
 
 /** The streams these pieces make up, springs among them: those in one line are one stream, from its spring, or else from one side of the board, to the other side. */
 export function streamsOf(pieces: readonly LiquidPiece[]): LiquidBody[] {
@@ -93,7 +92,7 @@ function streamThrough(line: readonly LiquidPiece[]): LiquidBody {
 }
 
 /** Which way a spring's stream runs out of it: to the right, as seen from its front, up the board's axis or down it. */
-function runsOut({ turn }: SceneryPiece): 1 | -1 {
+function runsOut({ turn }: PieceShown): 1 | -1 {
   return turn === 90 || turn === 180 ? 1 : -1;
 }
 

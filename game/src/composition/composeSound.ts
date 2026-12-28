@@ -48,6 +48,6 @@ export const battleSplashes = (player: SoundPlayer) => splashSounds(player, SOUN
 /** Shows a battle on its screen, heard from here on. Returns what silences it, once it is over. */
 export function hearBattle(screen: TacticsScreen, tactics: ComposedTactics, player: SoundPlayer): () => void {
   const sounds = new BattleSounds(player, SOUNDS, tactics.heard);
-  screen.connect({ ...tactics, follow: (shown) => sounds.follow(shown) });
+  screen.connect({ ...tactics.shown, follow: () => sounds.follow(tactics.heard.battle.shown) });
   return sounds.start();
 }

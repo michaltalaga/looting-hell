@@ -9,6 +9,7 @@ import { HexSpace } from "../../../src/rules/battle/hexSpace";
 import { DRESSED_MODELS } from "../../../src/themes/lootingHell/figures/dressedModels";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
 import { boardOf, fighterOf, USUAL_STRIKE } from "../support/battleFixtures";
+import { asShown } from "../support/battleShown";
 import { DRESSED_FIGHTERS } from "../support/dressedFighters";
 import { sceneOfModels } from "../support/sceneOfModels";
 
@@ -49,7 +50,7 @@ describe.each([["ordinary 3D", FIGURE_SETS.smooth], ["pixel art", FIGURE_SETS.pi
   async function bodyOf(kind: string) {
     const fighter = fighterOf(kind, "south", { recruitId: kind, at: SPOT });
     const made = async () => {
-      crowd.draw([fighter], ({ recruitId }) => figureOf(recruitId), 0);
+      crowd.draw([asShown(fighter)], ({ guise }) => figureOf(guise.recruitId), 0);
       await crowd.settled();
     };
     await made();
@@ -96,7 +97,7 @@ describe.each([["ordinary 3D", FIGURE_SETS.smooth], ["pixel art", FIGURE_SETS.pi
     const striking = swinging(fighter, { ...fighter, id: "target", at: { x: SPOT.x, z: SPOT.z + distance } }, time, USUAL_STRIKE);
     const landsAt = time + landsAfter;
     for (const ends = time + endsAfter; time < ends; time += FRAME) {
-      crowd.draw([striking], () => figure, time);
+      crowd.draw([asShown(striking)], () => figure, time);
       const pose = crowd.poseOf(kind, figure)!;
       const place = Matrix.FromArray(strikes, pose.row * 16);
       const seen = points.map((point) => Vector3.TransformCoordinates(point, place)).filter(({ y }) => y > 0);

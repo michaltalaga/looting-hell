@@ -1,5 +1,4 @@
-import type { PropDefinition } from "../../../domain/model/battlefield";
-import type { PropKind, PropSize } from "../../../domain/model/scenery";
+import type { PropKind, PropLook, PropSize } from "../../../domain/model/scenery";
 import { fraction } from "../fraction";
 import type { Shape } from "./shapeBuilder";
 import { ShapeBuilder } from "./shapeBuilder";
@@ -124,7 +123,7 @@ const BY_KIND: Readonly<Record<PropKind, ShapeMaker>> = { building: house, furni
 const looseName = (name: string) => name.toLowerCase().replace(/[^a-z]/g, "");
 
 /** A stand-in for a prop that has no model yet, built at the prop's size from its shape or kind. */
-export function placeholderShape(prop: PropDefinition, seed: number): Shape {
+export function placeholderShape(prop: PropLook, seed: number): Shape {
   const maker = SHAPES.get(looseName(prop.shape)) ?? BY_KIND[prop.kind] ?? crate;
   return maker(prop.size, seed);
 }

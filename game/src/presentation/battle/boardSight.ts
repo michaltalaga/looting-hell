@@ -1,4 +1,4 @@
-import type { Board } from "../../domain/battle/board";
+import type { BoardPicture } from "../../application/view/battle/boardPicture";
 import type { Point } from "../../domain/battle/point";
 
 /** How a board is looked at, whatever draws it: another look given the same sight shows the same spot, as large and from the same side. */
@@ -20,7 +20,7 @@ export const LEAST_HIGH = 4.25;
 /** How many metres high the picture may be, in lengths of the board's longer side. */
 const MOST_HIGH_SHARE = 1.35;
 
-export function mostHigh(board: Board): number {
+export function mostHigh(board: BoardPicture): number {
   return Math.max(board.width, board.depth) * MOST_HIGH_SHARE;
 }
 
@@ -68,16 +68,16 @@ export function holding(spot: Point, before: Sight, now: Sight): Sight {
 }
 
 /** Whether one board stands where the other did: another roll of the same terrain, or the same board with a prop set down or taken away. A look showing it goes on from where its camera is. */
-export function isSamePlace(before: Board | null, after: Board): boolean {
+export function isSamePlace(before: BoardPicture | null, after: BoardPicture): boolean {
   return before?.terrainId === after.terrainId && before.width === after.width && before.depth === after.depth;
 }
 
 /** How a board not yet looked at is first shown. */
-export type OpeningSight = (board: Board) => Sight;
+export type OpeningSight = (board: BoardPicture) => Sight;
 
 /** Remembers how a board was last looked at, so that another look shows the same view of it. A board shown on other ground or in another light is the same one while it holds the same pieces. */
 export class SightKeeper {
-  private readonly kept = new WeakMap<Board["pieces"], Sight>();
+  private readonly kept = new WeakMap<BoardPicture["pieces"], Sight>();
   private readonly opening: OpeningSight | null;
 
   /** Without an opening, each look shows a new board in its own way. */
@@ -85,11 +85,11 @@ export class SightKeeper {
     this.opening = opening;
   }
 
-  keep(board: Board, sight: Sight): void {
+  keep(board: BoardPicture, sight: Sight): void {
     this.kept.set(board.pieces, sight);
   }
 
-  of(board: Board): Sight | null {
+  of(board: BoardPicture): Sight | null {
     return this.kept.get(board.pieces) ?? this.opening?.(board) ?? null;
   }
 }

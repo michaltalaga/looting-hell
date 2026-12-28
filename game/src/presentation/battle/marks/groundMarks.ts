@@ -1,4 +1,4 @@
-import type { TacticalHighlights } from "../../../application/battle/tactics/tacticalHighlights";
+import type { BoardHighlights } from "../../../application/view/battle/boardHighlights";
 import type { Point } from "../../../domain/battle/point";
 import { isSameSpot } from "../../../domain/battle/point";
 import { ENEMY_LIGHT, WAY_OUT_LIGHT } from "../footLight";
@@ -21,7 +21,7 @@ const ROUND_STOP = 0.42;
 interface Mark {
   readonly name: string;
   readonly style: MarkStyle;
-  readonly of: (highlights: TacticalHighlights) => readonly Point[];
+  readonly of: (highlights: BoardHighlights) => readonly Point[];
   readonly shape: (spots: readonly Point[], storeys: StoreysInView) => MarkShape;
 }
 
@@ -44,7 +44,7 @@ export const GROUND_MARKS: readonly Mark[] = [
 
 /** All that is watched, one list for each watched ground: a mark is made anew only for another list. */
 const watchedLists = new WeakMap<object, readonly Point[]>();
-function watchedAll(watched: TacticalHighlights["watched"]): readonly Point[] {
+function watchedAll(watched: BoardHighlights["watched"]): readonly Point[] {
   const known = watchedLists.get(watched) ?? [...watched.seen, ...watched.heard];
   watchedLists.set(watched, known);
   return known;

@@ -1,6 +1,6 @@
-import { Mesh, VertexBuffer, VertexData } from "@babylonjs/core";
 import type { Material, Scene } from "@babylonjs/core";
-import type { TacticalHighlights } from "../../../application/battle/tactics/tacticalHighlights";
+import { Mesh, VertexBuffer, VertexData } from "@babylonjs/core";
+import type { BoardHighlights } from "../../../application/view/battle/boardHighlights";
 import type { Point } from "../../../domain/battle/point";
 import type { MarkStyle } from "../marks/groundMarks";
 import { areSame, GROUND_MARKS } from "../marks/groundMarks";
@@ -36,7 +36,7 @@ export class GroundMarksView {
     return this.marks.map(({ mesh }) => mesh);
   }
 
-  draw(highlights: TacticalHighlights, storeys: StoreysInView): void {
+  draw(highlights: BoardHighlights, storeys: StoreysInView): void {
     const isOtherView = storeys !== this.storeys;
     this.storeys = storeys;
     this.marks.forEach((drawn, index) => {

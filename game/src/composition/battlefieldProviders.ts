@@ -33,6 +33,9 @@ const GROWTHS: Readonly<Record<PlacementName, Growth>> = { scatter: BY_AREA, clu
 /** The cells a board is fought on: the same ones its ways across are found in while it is made. */
 export const gridOf = (board: Pick<Board, "width" | "depth" | "obstacles"> & Partial<Pick<Board, "floors" | "stairs">>): GridSpace => new HexSpace(board);
 
+/** The cells of ground this large with nothing on it, for whatever draws it. */
+export const hexesOver = ({ width, depth }: Pick<Board, "width" | "depth">): GridSpace => new HexSpace({ width, depth, obstacles: [] });
+
 /** The same cells for whoever asks for those of one board again and again as it is made: what they have in common is worked out once. */
 function gridsOfOneSize(): typeof gridOf {
   let ground: HexGround | null = null;

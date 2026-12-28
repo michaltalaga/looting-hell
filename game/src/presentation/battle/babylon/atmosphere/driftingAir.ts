@@ -1,9 +1,9 @@
-import { Color4, ParticleSystem, Vector3 } from "@babylonjs/core";
 import type { Scene, Texture } from "@babylonjs/core";
-import type { Board } from "../../../../domain/battle/board";
+import { Color4, ParticleSystem, Vector3 } from "@babylonjs/core";
+import type { BoardPicture } from "../../../../application/view/battle/boardPicture";
 import { WIND } from "./fires";
-import { applyLook } from "./particleLook";
 import type { ParticleLook } from "./particleLook";
+import { applyLook } from "./particleLook";
 
 /** Ash falls from this high, in metres, over the board and this far round it. */
 const ASH_HEIGHT = 12;
@@ -57,7 +57,7 @@ export class DriftingAir {
   }
 
   /** Fills the air over this board, in place of the last board's. */
-  fill(board: Board): void {
+  fill(board: BoardPicture): void {
     this.clear();
     const middle = new Vector3(board.width / 2, 0, board.depth / 2);
     const ashArea = (board.width + ASH_MARGIN * 2) * (board.depth + ASH_MARGIN * 2);

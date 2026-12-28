@@ -1,0 +1,108 @@
+import type { BattleFighter, BattleFighterId, BattleState } from "../../../../domain/battle/battleState";
+import type { Blow } from "../../../../domain/battle/blow";
+import { letGoAt } from "../../../../domain/battle/blow";
+import type { Find } from "../../../../domain/battle/plunder";
+import { carriedBy, inBothHands } from "../../../../domain/battle/plunder";
+import { hasPrize } from "../../../../domain/battle/prize";
+import type { FighterKind } from "../../../../domain/model/fighterKind";
+import type { BlowShown, FighterShown, GuiseShown, LoadShown } from "../../../view/battle/battlePicture";
+
+/** What it takes to know how the people of a battle look. */
+export interface PeopleOfBattle {
+  /** The side the player commands. */
+  readonly sideId: string;
+  /** What kind of fighter one on the board is; null for a kind nobody knows. */
+  readonly kindOf: (fighter: BattleFighter) => FighterKind | null;
+  /** The prop that small finds are carried in; null: it is seen on nobody. */
+  readonly pack: string | null;
+}
+
+/** What there is of a battle that somebody may have on them. */
+type Things = Pick<BattleState, "prize" | "plunder">;
+
+/** A fighter with what there was to carry as it was last shown. */
+interface Known extends Things {
+  readonly fighter: BattleFighter;
+  readonly shown: FighterShown;
+}
+
+const NOTHING: LoadShown = { pack: null, onBack: null, inArms: null };
+
+/** What goes into a pack, as it leaves the hands free. */
+const isSmall = ({ bulk }: Pick<Find, "bulk">): boolean => bulk !== "hands";
+
+/** The fighters of a battle as they are drawn: each the very same one until something about it changes. */
+export class FightersShown {
+  private readonly people: PeopleOfBattle;
+  private readonly known = new Map<BattleFighterId, Known>();
+
+  constructor(people: PeopleOfBattle) {
+    this.people = people;
+  }
+
+  /** This fighter of the battle as it stands now. */
+  of(fighter: BattleFighter, battle: BattleState): FighterShown {
+    const { prize, plunder } = battle;
+    const last = this.known.get(fighter.id);
+    if (last?.fighter === fighter && last.prize === prize && last.plunder === plunder) return last.shown;
+    const shown = this.shown(fighter, battle);
+    this.known.set(fighter.id, { fighter, shown, ...(prize && { prize }), ...(plunder && { plunder }) });
+    return shown;
+  }
+
+  /** Everybody of a battle, and one of the band with each thing they may be seen to carry. */
+  cast(battle: BattleState): readonly FighterShown[] {
+    const { fighters, prize, plunder } = battle;
+    const bearer = prize && fighters.find(({ sideId }) => sideId === prize.sideId);
+    const finder = plunder && fighters.find(({ sideId }) => sideId === plunder.sideId);
+    const as = (fighter: BattleFighter, load: Partial<LoadShown>): FighterShown => ({ ...this.of(fighter, battle), load: { ...NOTHING, ...load } });
+    return [
+      ...fighters.map((fighter) => this.of(fighter, battle)),
+      ...(bearer ? [as(bearer, { onBack: prize.propId })] : []),
+      ...(finder && plunder.finds.some(isSmall) ? [as(finder, { pack: this.people.pack })] : []),
+      ...(finder ? largeThings(battle).map((inArms) => as(finder, { inArms })) : []),
+    ];
+  }
+
+  private shown(fighter: BattleFighter, battle: BattleState): FighterShown {
+    const { id, name, sideId, at, facing, wounds, woundsLeft, activity, blow } = fighter;
+    return {
+      id,
+      name,
+      side: sideId === this.people.sideId ? "own" : "enemy",
+      at,
+      facing,
+      wounds,
+      woundsLeft,
+      activity,
+      blow: blow && blowShown(blow),
+      guise: this.guiseOf(fighter, battle),
+      load: this.loadOf(fighter, battle),
+      mayFillArms: sideId === battle.plunder?.sideId && largeThings(battle).length > 0,
+    };
+  }
+
+  private guiseOf(fighter: BattleFighter, { sides }: BattleState): GuiseShown {
+    const kind = this.people.kindOf(fighter);
+    const warbandTypeId = sides.find(({ id }) => id === fighter.sideId)?.warbandTypeId ?? "";
+    return { warbandTypeId, recruitId: fighter.recruitId, figure: kind?.figure ?? null, look: kind?.look ?? null, lastingInjuries: fighter.lastingInjuries ?? [] };
+  }
+
+  private loadOf(fighter: BattleFighter, battle: Things): LoadShown {
+    return {
+      pack: carriedBy(battle, fighter).some(isSmall) ? this.people.pack : null,
+      onBack: battle.prize && hasPrize({ prize: battle.prize }, fighter) ? battle.prize.propId : null,
+      inArms: inBothHands(battle, fighter)?.propId ?? null,
+    };
+  }
+}
+
+function blowShown(blow: Blow): BlowShown {
+  const { targetId, swungAt, landsAt, endsAt, shot } = blow;
+  return { targetId, swungAt, letsGoAt: letGoAt(blow), landsAt, endsAt, missile: shot?.missile ?? null };
+}
+
+/** What there is in a battle to be carried in both arms, by its props. */
+function largeThings({ plunder }: Things): readonly string[] {
+  return [...new Set((plunder?.finds ?? []).filter((find) => !isSmall(find)).map(({ propId }) => propId))];
+}

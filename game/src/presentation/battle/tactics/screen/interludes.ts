@@ -1,7 +1,6 @@
-import type { TacticalSessionEvent } from "../../../../domain/battle/tacticalEvents";
-import type { BattleFighter, BattleFighterId, BattleState } from "../../../../domain/battle/battleState";
-import { lastSideStanding } from "../../../../domain/battle/battleState";
-import type { Board } from "../../../../domain/battle/board";
+import type { BattleMoment } from "../../../../application/view/battle/battleToShow";
+import type { BoardPicture } from "../../../../application/view/battle/boardPicture";
+import type { Point } from "../../../../domain/battle/point";
 import type { BoardStage } from "../../boardStage";
 import type { EndingScript } from "../../ending/battleEnding";
 import { BattleEnding } from "../../ending/battleEnding";
@@ -13,8 +12,14 @@ import { WalkingSign } from "../walkingSign";
 /** What a frame of the battle is drawn on: the board, and how much wider than high the picture is. */
 interface Picture {
   readonly stage: BoardStage;
-  readonly board: Board;
+  readonly board: BoardPicture;
   readonly aspect: number;
+}
+
+/** Somebody who fell, and where. */
+interface Fallen {
+  readonly id: string;
+  readonly at: Point;
 }
 
 /**
@@ -29,7 +34,9 @@ export class Interludes {
   private endingScript: EndingScript | null = null;
   private ending: BattleEnding | null = null;
   /** The last fighter to fall, for the ending to show; nobody once a side has left the field, or the band walks about on it again. */
-  private lastFallen: BattleFighterId | null = null;
+  private lastFallen: Fallen | null = null;
+  /** Where somebody has got away with what they came for, which decides the battle; null while nobody has. */
+  private gotAwayAt: Point | null = null;
 
   constructor(screen: HTMLElement) {
     this.screen = screen;
@@ -59,8 +66,8 @@ export class Interludes {
   }
 
   /** Whom the ending shows as the last to fall; nobody before it. */
-  fallenLast({ fighters }: BattleState): readonly BattleFighter[] {
-    return this.ending ? fighters.filter(({ id }) => id === this.lastFallen) : [];
+  get fallenLast(): readonly Fallen[] {
+    return this.ending && this.lastFallen ? [this.lastFallen] : [];
   }
 
   /** Whether the opening or the ending has the screen, so that nothing on the board is pointed at or picked. */
@@ -68,22 +75,23 @@ export class Interludes {
     return this.opening !== null || this.ending !== null;
   }
 
-  hear(event: TacticalSessionEvent, battle: BattleState): void {
+  hear(event: BattleMoment): void {
     if (event.type === "fightBegan") this.fightSign?.show();
-    if (event.type === "fightEnded") this.walkingSign.tell(lastSideStanding(battle) !== null);
+    if (event.type === "fightEnded") this.walkingSign.tell(event.isFieldClear);
     if (event.type === "fightBegan" || event.type === "battleWon" || event.type === "wentBack") this.walkingSign.takeDown();
     if (event.type === "battleWon" || event.type === "wentBack") this.fightSign?.takeDown();
-    if (event.type === "fighterDown") this.lastFallen = event.fighterId;
+    if (event.type === "fighterDown") this.lastFallen = { id: event.fighterId, at: event.at };
+    if (event.type === "gotAway") this.gotAwayAt = event.at;
     if (event.type === "retreated" || event.type === "fightEnded" || event.type === "wentBack") this.lastFallen = null;
-    if (event.type === "wentBack") this.takeBackEnding();
+    if (event.type !== "wentBack") return;
+    this.gotAwayAt = null;
+    this.takeBackEnding();
   }
 
   /** The battle is over: its ending starts, once, and shows whoever decided it, by falling last or by getting away with the prize. */
-  end(won: boolean, { fighters, prize }: BattleState): void {
+  end(won: boolean): void {
     if (this.ending || !this.endingScript) return;
-    const decider = prize?.carriedOut ? prize.carrierId : this.lastFallen;
-    const decidedAt = fighters.find(({ id }) => id === decider)?.at ?? null;
-    this.ending = new BattleEnding(this.screen, this.endingScript, { won, decidedAt });
+    this.ending = new BattleEnding(this.screen, this.endingScript, { won, decidedAt: this.gotAwayAt ?? this.lastFallen?.at ?? null });
     this.screen.setAttribute("data-ending", this.ending.stage);
   }
 

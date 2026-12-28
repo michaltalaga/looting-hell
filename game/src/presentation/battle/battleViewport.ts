@@ -1,19 +1,19 @@
-import type { BattleFighter, BattleFighterId } from "../../domain/battle/battleState";
-import { hearHeldKeys, HeldKeys, movesCamera } from "../dom/cameraKeys";
+import type { FighterShown } from "../../application/view/battle/battlePicture";
 import type { CameraMove } from "../dom/cameraKeys";
+import { hearHeldKeys, HeldKeys, movesCamera } from "../dom/cameraKeys";
 import { listenForClicks, restingMouse } from "../dom/clicks";
+import { coverSpots } from "../dom/coverings";
 import type { PointerPlace } from "../dom/dragging";
 import { listenForDrags } from "../dom/dragging";
-import { coverSpots } from "../dom/coverings";
 import { el } from "../dom/elements";
 import type { EngineFactory } from "./babylon/battleStage";
 import { retireEngine } from "./babylon/retireEngine";
 import { BoardHand } from "./boardHand";
+import type { BoardStage, Placed } from "./boardStage";
 import type { Picture } from "./clearPart";
 import { clearPart } from "./clearPart";
-import type { BoardStage, Placed } from "./boardStage";
-import { FrameRateMeter } from "./frameRate";
 import type { FrameRateReading } from "./frameRate";
+import { FrameRateMeter } from "./frameRate";
 import type { BoxInput } from "./pickBox";
 import { PickBox } from "./pickBox";
 import { signPlace } from "./signPlace";
@@ -48,10 +48,10 @@ export interface BoardInput extends Partial<BoxInput> {
 /** What tags over fighters say, and who stands out among them. */
 export interface FighterTags {
   /** What a tag shows, in words that change whenever it is to be made anew. */
-  readonly shown: (fighter: BattleFighter) => string;
-  readonly label: (fighter: BattleFighter) => readonly (Node | string)[];
+  readonly shown: (fighter: FighterShown) => string;
+  readonly label: (fighter: FighterShown) => readonly (Node | string)[];
   /** The colour the tag of one whose move it is stands out in; null for anybody else. */
-  readonly active: (fighter: BattleFighter) => string | null;
+  readonly active: (fighter: FighterShown) => string | null;
 }
 
 /** Words over a spot of the board; `shown` changes whenever they are to be made anew. */
@@ -180,7 +180,7 @@ export class BattleViewport<Stage extends BoardStage> {
   }
 
   /** Puts a tag over the head of each of these fighters. */
-  placeTags(fighters: readonly BattleFighter[], { shown, label, active }: FighterTags): void {
+  placeTags(fighters: readonly FighterShown[], { shown, label, active }: FighterTags): void {
     this.placeOver(this.names, fighters, "fighter-tag", (tag, fighter) => {
       say(tag, shown(fighter), () => label(fighter));
       const colour = active(fighter);
@@ -190,7 +190,7 @@ export class BattleViewport<Stage extends BoardStage> {
   }
 
   /** Points at each of these fighters from over their head, with no word of who they are. */
-  placeMarks(fighters: readonly BattleFighter[]): void {
+  placeMarks(fighters: readonly FighterShown[]): void {
     this.placeOver(this.marks, fighters, "fighter-mark");
   }
 
@@ -220,11 +220,11 @@ export class BattleViewport<Stage extends BoardStage> {
     return ([...this.signs.children] as HTMLElement[]).findLast((sign) => isOver(sign.getBoundingClientRect()))?.dataset["fighter"] ?? null;
   }
 
-  private placeOver(place: HTMLElement, fighters: readonly BattleFighter[], kind: string, dress?: (tag: HTMLElement, fighter: BattleFighter) => void): void {
+  private placeOver(place: HTMLElement, fighters: readonly FighterShown[], kind: string, dress?: (tag: HTMLElement, fighter: FighterShown) => void): void {
     const spots = this.stage.screenSpots(fighters, this.width, this.height);
     while (place.children.length > spots.length) place.lastElementChild?.remove();
     spots.forEach((spot, index) => {
-      const fighter = fighters[index] as BattleFighter;
+      const fighter = fighters[index] as FighterShown;
       const tag = tagIn(place, index, kind);
       dress?.(tag, fighter);
       standAt(tag, fighter.id, spot);
@@ -232,7 +232,7 @@ export class BattleViewport<Stage extends BoardStage> {
   }
 
   /** Lights up this fighter in this colour, as they are drawn now, and nobody else; nobody for null. */
-  lightUp(fighterId: BattleFighterId | null, colour = ""): void {
+  lightUp(fighterId: string | null, colour = ""): void {
     const isLit = coverSpots(this.lit, fighterId === null ? [] : this.stage.spotsOver(fighterId, this.width, this.height));
     this.lit.classList.toggle("pointed", isLit);
     this.lit.style.setProperty("--glow", colour);

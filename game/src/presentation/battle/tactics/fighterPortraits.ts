@@ -1,6 +1,5 @@
 import type { TacticalIntent } from "../../../application/view/battle/tacticalIntent";
 import type { TacticalAction, TacticalFighterCard } from "../../../application/view/battle/tacticalViewModel";
-import type { BattleFighterId } from "../../../domain/battle/battleState";
 import { actionButton, el } from "../../dom/elements";
 import { setTip } from "../../dom/tooltip/tip";
 import { woundMeter } from "../battleViewport";
@@ -11,11 +10,11 @@ import "./fighterPortraits.css";
 export interface PortraitsHost {
   readonly emit: (intent: TacticalIntent) => void;
   /** Somebody's portrait is pointed at, or nobody's any more: they are shown on the board. */
-  readonly pointAt: (fighterId: BattleFighterId | null) => void;
+  readonly pointAt: (fighterId: string | null) => void;
   /** Brings a fighter into the middle of the view. */
-  readonly goTo: (fighterId: BattleFighterId) => void;
+  readonly goTo: (fighterId: string) => void;
   /** The address of a fighter's portrait as the battle is drawn now, or null where there is none. */
-  readonly portraitOf: (fighterId: BattleFighterId) => string | null;
+  readonly portraitOf: (fighterId: string) => string | null;
   /** Everything about a fighter, to be opened from the list. */
   readonly details: Pick<FighterDetails, "button" | "openOn" | "turnTo">;
 }
@@ -53,8 +52,8 @@ export class FighterPortraits {
   private readonly grid = el("div", { className: "portraits" });
   private readonly caption: HTMLElement;
   private readonly foot = el("div", { className: "tactics-foot" });
-  private tiles: ReadonlyMap<BattleFighterId, Tile> = new Map();
-  private pointedAt: BattleFighterId | null = null;
+  private tiles: ReadonlyMap<string, Tile> = new Map();
+  private pointedAt: string | null = null;
   /** Whether several can be picked at once now. */
   private picksSeveral = false;
   private label: string | null = null;
@@ -95,7 +94,7 @@ export class FighterPortraits {
     if (this.pointedAt !== null && !this.tiles.has(this.pointedAt)) this.pointAt(null);
   }
 
-  private tile(id: BattleFighterId): HTMLButtonElement {
+  private tile(id: string): HTMLButtonElement {
     const element = el("button", { attrs: { type: "button", "data-fighter": id }, onClick: ({ shiftKey }) => this.choose(id, shiftKey) }, el("span", { className: "portrait", attrs: { "aria-hidden": "true" } }));
     element.addEventListener("dblclick", () => this.host.goTo(id));
     element.addEventListener("contextmenu", (event) => {
@@ -109,7 +108,7 @@ export class FighterPortraits {
     return element;
   }
 
-  private choose(id: BattleFighterId, add: boolean): void {
+  private choose(id: string, add: boolean): void {
     if (this.of === "enemies") this.host.goTo(id);
     const intent = this.tiles.get(id)?.card.intent;
     if (intent) this.host.emit(intent.type === "chooseFighter" ? { ...intent, add } : intent);
@@ -117,7 +116,7 @@ export class FighterPortraits {
     this.host.details.turnTo(id);
   }
 
-  private pointAt(id: BattleFighterId | null): void {
+  private pointAt(id: string | null): void {
     this.pointedAt = id;
     this.host.pointAt(id);
     this.tell();

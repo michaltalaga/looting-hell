@@ -1,10 +1,8 @@
-import { Vector3 } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
-import type { BattleFighterId } from "../../../domain/battle/battleState";
+import { Vector3 } from "@babylonjs/core";
+import type { BattleMoment } from "../../../application/view/battle/battleToShow";
 import type { Point } from "../../../domain/battle/point";
 import { heightOf } from "../../../domain/battle/point";
-import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
-import { thingsLying } from "../../../domain/battle/thingsLying";
 import type { BodyPart, StageFrame } from "../boardStage";
 import type { FighterFigure } from "../fighterFigure";
 import type { FootLight } from "../footLight";
@@ -103,22 +101,23 @@ export class StagePlay {
 
   /** What lies in view to be taken up. */
   get things(): readonly SeenThing[] {
-    const { state, props } = this.lastFrame ?? { state: {}, props: [] };
-    return thingsLying(state).filter(({ at }) => this.shows(at)).flatMap(({ propId, at }) => props.filter(({ id }) => id === propId).map(({ size }) => ({ at, size })));
+    if (!this.lastFrame) return [];
+    const { field, props } = this.lastFrame;
+    return field.things.filter(({ at }) => this.shows(at)).flatMap(({ propId, at }) => props.filter(({ id }) => id === propId).map(({ size }) => ({ at, size })));
   }
 
   /** Shows the battle as it is now, this many seconds after the last frame; `boardIsComing` while the models of its board load. */
   follow(frame: StageFrame, seconds: number, boardIsComing: boolean): void {
-    const { state, figureOf } = frame;
+    const { field, figureOf } = frame;
     const { crowd, moving, footPools } = this.parts;
     this.lastFrame = frame;
     this.boardIsComing = boardIsComing;
     this.hasBoard ||= !boardIsComing;
     const { shows } = this;
     moving.follow(boardSeen(frame), seconds);
-    crowd.draw(state.fighters, figureOf, state.clock, { ...state, shows });
+    crowd.draw(field.fighters, figureOf, field.clock, { ...field, shows });
     footPools.draw(this.footLights.follow(frame, seconds).filter(({ at }) => shows(at)));
-    this.spatter.step(seconds, state.board);
+    this.spatter.step(seconds, field.board);
     this.powder.step(seconds);
     this.powder.fire(crowd.loosed);
   }
@@ -131,19 +130,19 @@ export class StagePlay {
 
   /** The smoke of shots and the streaks behind arrows in view, as they hang in the air now. */
   get smoke(): readonly Puff[] {
-    const wakes = this.lastFrame ? this.parts.crowd.wakes(this.lastFrame.state.clock) : [];
+    const wakes = this.lastFrame ? this.parts.crowd.wakes(this.lastFrame.field.clock) : [];
     return [...this.powder.puffs, ...wakes].filter(({ at }) => this.storeys.shows(at));
   }
 
   /** Where spots all over a fighter as it is drawn now are in the picture, found there by `onPage`: none for what is behind the viewer. */
-  spotsOver(fighterId: BattleFighterId, onPage: (spot: Vector3) => SeenSpot | null): readonly SeenSpot[] {
+  spotsOver(fighterId: string, onPage: (spot: Vector3) => SeenSpot | null): readonly SeenSpot[] {
     const frame = this.lastFrame;
-    const fighter = frame?.state.fighters.find(({ id }) => id === fighterId);
+    const fighter = frame?.field.fighters.find(({ id }) => id === fighterId);
     return frame && fighter ? this.parts.crowd.pointsOver(fighterId, frame.figureOf(fighter)).flatMap((point) => onPage(point) ?? []) : [];
   }
 
   /** Something happened in the battle just now: a blow that wounds spills blood, and whoever it wounds reels. */
-  announce(event: TacticalSessionEvent): void {
+  announce(event: BattleMoment): void {
     const { crowd } = this.parts;
     crowd.announce(event);
     const spill = this.lastFrame && spillOf(event, this.lastFrame, (figure) => crowd.heightOf(figure));

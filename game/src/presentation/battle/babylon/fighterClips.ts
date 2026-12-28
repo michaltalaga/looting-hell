@@ -1,4 +1,4 @@
-import type { Activity, BattleFighter } from "../../../domain/battle/battleState";
+import type { Activity, FighterShown } from "../../../application/view/battle/battlePicture";
 import type { BakedBody } from "./bakedBody";
 import type { Fall } from "./falls";
 import { FALLS } from "./falls";
@@ -22,7 +22,7 @@ export const STEPPED = new Set<string>([CLIPS.walking, CLIPS.running, ARMS_FULL.
 export const RATES = new Map([...STANDING_RATES, ...[...STEPPED].map((clip) => [clip, STEPS_RATE] as const)]);
 
 /** The clip a body plays for what its fighter does, its arms full or not: one that never learned to run walks faster. */
-export function clipFor({ activity }: BattleFighter, fall: Fall | undefined, body: BakedBody, armsFull = false): string {
+export function clipFor({ activity }: FighterShown, fall: Fall | undefined, body: BakedBody, armsFull = false): string {
   if (activity === "down") return fall?.clip ?? "";
   if (armsFull && activity !== "striking") return ARMS_FULL[activity];
   const clip = CLIPS[activity];

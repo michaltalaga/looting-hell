@@ -1,0 +1,97 @@
+import type { BattleFighter } from "../../../../domain/battle/battleState";
+import { lyingIn } from "../../../../domain/battle/battleState";
+import { propsOfThings, thingsLying } from "../../../../domain/battle/thingsLying";
+import type { PropDefinition } from "../../../../domain/model/battlefield";
+import type { Unsubscribe } from "../../../../domain/ports/eventBus";
+import type { BattlePicture, FighterShown } from "../../../view/battle/battlePicture";
+import type { AimShown, BattleCast, BattleMoment, BattleToShow, PointedAt } from "../../../view/battle/battleToShow";
+import type { BoardIntent, TacticalIntent } from "../../../view/battle/tacticalIntent";
+import type { Aim } from "../fighterMoves";
+import type { TacticalBattle } from "../tacticalBattle";
+import { momentOf } from "./battleMoments";
+import { boardShown } from "./boardShown";
+import { FightersShown } from "./fightersShown";
+
+const PERCENT = 100;
+
+/** What of its theme a battle is drawn with. */
+export interface DrawnWith {
+  readonly props: readonly PropDefinition[];
+  /** The prop that small finds are carried in; none: it is seen on nobody. */
+  readonly pack?: string;
+}
+
+/** Says of a battle what there is to see of it, in plain terms that know nothing of its rules. */
+export class BattlePresenter implements BattleToShow {
+  private readonly battle: TacticalBattle;
+  private readonly props: readonly PropDefinition[];
+  private readonly fighters: FightersShown;
+
+  constructor(battle: TacticalBattle, { props, pack }: DrawnWith) {
+    this.battle = battle;
+    this.props = props;
+    this.fighters = new FightersShown({ sideId: battle.sideId, kindOf: (fighter) => battle.kindOf(fighter), pack: pack ?? null });
+  }
+
+  get picture(): BattlePicture {
+    const { battle } = this;
+    const { shown, selection, active, atRest, bound, followed, isPaused, isOrderedAhead, signs } = battle;
+    return {
+      phase: battle.state.phase,
+      isPaused,
+      clock: shown.clock,
+      board: boardShown(shown.board, this.props),
+      openDoors: shown.openDoors ?? [],
+      fighters: shown.fighters.map(this.asShown),
+      fallen: lyingIn(shown).map(this.asShown),
+      things: thingsLying(shown),
+      signs,
+      picked: battle.pickedNow,
+      lookedAt: selection,
+      followed,
+      active,
+      atRest,
+      bound,
+      lastSeen: battle.lastSeenAt,
+      isOrderedAhead,
+    };
+  }
+
+  get cast(): BattleCast {
+    const { battle } = this.battle.state;
+    return { fighters: this.fighters.cast(battle), things: propsOfThings(battle) };
+  }
+
+  goOn(seconds: number): void {
+    this.battle.frame(seconds);
+  }
+
+  pointAt(considered: BoardIntent | null): PointedAt {
+    const { battle } = this;
+    battle.considers(considered);
+    const { highlights, pointedFighter, pointedFind, isAtThing } = battle;
+    return { highlights, aims: highlights.aims.map(aimShown), fighter: pointedFighter && this.asShown(pointedFighter), findId: pointedFind, isThing: isAtThing };
+  }
+
+  lookOverGround(looking: boolean): void {
+    this.battle.lookOverGround(looking);
+  }
+
+  handle(intent: TacticalIntent): void {
+    this.battle.handle(intent);
+  }
+
+  listen(listener: (moment: BattleMoment) => void): Unsubscribe {
+    return this.battle.listen((event) => {
+      const moment = momentOf(event, this.battle.state.battle);
+      if (moment) listener(moment);
+    });
+  }
+
+  private readonly asShown = (fighter: BattleFighter): FighterShown => this.fighters.of(fighter, this.battle.state.battle);
+}
+
+function aimShown({ fighterId, odds, heardFrom }: Aim): AimShown {
+  const chance = `${Math.round(odds.hitChance * PERCENT)}%`;
+  return { fighterId, chance, details: `${odds.weapon.name}: ${odds.attacks} attacks, each hits ${chance}, ${odds.damage} wounds a hit, ${odds.criticalDamage} a critical, heard ${heardFrom} away` };
+}

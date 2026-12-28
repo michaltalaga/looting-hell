@@ -1,16 +1,14 @@
-import type { BattleFighter, BattleFighterId } from "../../domain/battle/battleState";
-import { isStanding } from "../../domain/battle/battleState";
+import type { FighterShown, SideShown } from "../../application/view/battle/battlePicture";
+import { isStanding } from "../../application/view/battle/battlePicture";
 import type { Point } from "../../domain/battle/point";
 import type { StageFrame } from "./boardStage";
 import { GROUND_IN_VIEW } from "./storeysInView";
 
-/** The light of each side's fighters, in the order of sides: the player's a soft yellow, the enemy's red. */
-const SIDE_LIGHTS: readonly string[] = ["#ffdc80", "#ff4a34"];
-/** The colour of the light that fighters of this side stand in, and light up in. */
-export const sideLight = (sideIndex: number): string => SIDE_LIGHTS[sideIndex % SIDE_LIGHTS.length] as string;
+/** The colour of the light that each side's fighters stand in, and light up in: the player's a soft yellow, the enemy's red. */
+export const SIDE_LIGHTS: Readonly<Record<SideShown, string>> = { own: "#ffdc80", enemy: "#ff4a34" };
 /** What marks the player's own on the ground, such as where they are bound, and what marks the enemy, such as the ground they watch. */
-const OWN_LIGHT = sideLight(0);
-export const ENEMY_LIGHT = sideLight(1);
+const OWN_LIGHT = SIDE_LIGHTS.own;
+export const ENEMY_LIGHT = SIDE_LIGHTS.enemy;
 /** What marks where to carry out what the band came for: gold, as whatever leads on is. */
 export const WAY_OUT_LIGHT = "#ffc23c";
 /** How strong the light is of one who may still act, and of one of whom nothing more is asked now, next to one whose move it is. */
@@ -46,23 +44,23 @@ export function reachOf({ strength, room }: FootLight, { full, out }: { readonly
  * and another stays where an enemy was last seen.
  */
 export class FootLights {
-  private readonly strengths = new Map<BattleFighterId, number>();
+  private readonly strengths = new Map<string, number>();
 
   /** The lights in view as they are this many seconds after the last frame. Somebody not seen until now has theirs at once. */
-  follow({ state: { fighters }, active, atRest, bound, lastSeen = [], sideIndex, storeys = GROUND_IN_VIEW }: Pick<StageFrame, "state" | "active" | "atRest" | "bound" | "lastSeen" | "sideIndex" | "storeys">, seconds: number): readonly FootLight[] {
+  follow({ field: { fighters, active, atRest, bound, lastSeen }, storeys = GROUND_IN_VIEW }: Pick<StageFrame, "field" | "storeys">, seconds: number): readonly FootLight[] {
     const lying = (at: Point) => ({ at, rise: storeys.riseAt(at), room: storeys.sidesAt(at) });
     const present = new Set(fighters.map(({ id }) => id));
     for (const id of this.strengths.keys()) if (!present.has(id)) this.strengths.delete(id);
     const waiting = [...bound.map((at) => ({ ...lying(at), colour: OWN_LIGHT, strength: BOUND })), ...lastSeen.map((at) => ({ ...lying(at), colour: ENEMY_LIGHT, strength: LAST_SEEN }))];
     const own = fighters.flatMap((fighter) => {
       const strength = this.strengthen(fighter, active.has(fighter.id) ? 1 : atRest.has(fighter.id) ? AT_REST : MAY_ACT, seconds);
-      return strength > 0 ? [{ ...lying(fighter.at), colour: sideLight(sideIndex(fighter.sideId)), strength }] : [];
+      return strength > 0 ? [{ ...lying(fighter.at), colour: SIDE_LIGHTS[fighter.side], strength }] : [];
     });
     return [...waiting, ...own].filter(({ at }) => storeys.shows(at));
   }
 
   /** How strong the light of somebody is by now, on its way to what it is to be while they stand. */
-  private strengthen(fighter: BattleFighter, standing: number, seconds: number): number {
+  private strengthen(fighter: FighterShown, standing: number, seconds: number): number {
     const wanted = isStanding(fighter) ? standing : 0;
     const now = this.strengths.get(fighter.id) ?? wanted;
     const step = seconds / FADES_FOR;

@@ -1,24 +1,22 @@
 // @vitest-environment jsdom
 import { Matrix, Vector3 } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { BattleState } from "../../../../src/domain/battle/battleState";
 import { floorsOf } from "../../../../src/domain/battle/board";
-import { covers, spotOf as spotOn } from "../../../../src/domain/battle/footprint";
 import { doorsOf } from "../../../../src/domain/battle/doors";
+import { covers, spotOf as spotOn } from "../../../../src/domain/battle/footprint";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { Level } from "../../../../src/domain/battle/storeys";
 import { levelOf, STOREY } from "../../../../src/domain/battle/storeys";
-import { HouseParts } from "../../../../src/presentation/battle/babylon/houseParts";
 import type { PropDefinition } from "../../../../src/domain/model/battlefield";
+import { HouseParts } from "../../../../src/presentation/battle/babylon/houseParts";
 import type { OnPage } from "../../../../src/presentation/battle/babylon/housePicks";
 import { SightKeeper } from "../../../../src/presentation/battle/boardSight";
-import { housesOn } from "../../../../src/presentation/battle/standingHouses";
 import { GROUND_IN_VIEW, StoreysInView } from "../../../../src/presentation/battle/storeysInView";
-import { battleOf, fighterOf } from "../../support/battleFixtures";
+import { fieldOf, shownBoard, shownFighter } from "../../support/battleShown";
 import { HEIGHT, stageLooks, WIDTH } from "../../support/boardLooks";
 import { HOUSE, HOUSE_PROPS, housed, TALL_HOUSE, TALL_HOUSE_PROPS } from "../../support/houses";
 
-const { board, middle, at, doors } = housed();
+const { shown: board, middle, at, doors } = housed();
 const INSIDE = at(0.5, 0);
 /** Outside the east door, right before it, and just inside of it. */
 const [BEFORE, BEHIND] = [at(3.5, 0), at(2.5, 0)];
@@ -28,7 +26,7 @@ const A_WHILE = 1;
 const A_MOMENT = 0.05;
 
 const seen = (spots: readonly Point[], openDoors: readonly string[] = [], more: { readonly looksInside?: boolean; readonly storeys?: StoreysInView } = {}) => ({
-  state: { fighters: spots.map((spot, index) => fighterOf(`f${index}`, "south", { at: spot, activity: "idle" })), openDoors } as Pick<BattleState, "fighters" | "openDoors">,
+  field: { fighters: spots.map((spot, index) => shownFighter(`f${index}`, "south", { at: spot, activity: "idle" })), openDoors, things: [] },
   looksInside: more.looksInside ?? false,
   storeys: more.storeys ?? GROUND_IN_VIEW,
 });
@@ -36,7 +34,7 @@ const seen = (spots: readonly Point[], openDoors: readonly string[] = [], more: 
 /** The house open to its floor, as it is while somebody is seen in it. */
 const OPEN = new StoreysInView(board);
 
-const partsOf = () => new HouseParts(housesOn(board, HOUSE_PROPS), HOUSE_PROPS);
+const partsOf = () => new HouseParts(board.houses, HOUSE_PROPS);
 const topIsOff = (parts: HouseParts) => parts.placesOf("house-top")[0]!.equals(Matrix.Scaling(0, 0, 0));
 /** The leaf of the east door, and where its edge away from the hinges is. */
 const eastLeaf = (parts: HouseParts) => parts.placesOf("house-door").toSorted((one, other) => other.getTranslation().x - one.getTranslation().x)[0]!;
@@ -96,7 +94,7 @@ describe("the parts of a house", () => {
 describe("the parts of a house with storeys", () => {
   const tall = housed({}, TALL_HOUSE);
   const openTo = (level: Level) => seen([], [], { storeys: new StoreysInView(tall.board, level) });
-  const tallParts = () => new HouseParts(housesOn(tall.board, TALL_HOUSE_PROPS), TALL_HOUSE_PROPS);
+  const tallParts = () => new HouseParts(tall.shown.houses, TALL_HOUSE_PROPS);
   const isThere = (parts: HouseParts, propId: string) => !parts.placesOf(propId)[0]!.equals(Matrix.Scaling(0, 0, 0));
   /** What there is of it besides the walls of its ground floor. */
   const thereOf = (parts: HouseParts) => ["house-top", "house-upper", "house-cellar"].filter((propId) => isThere(parts, propId));
@@ -165,7 +163,7 @@ describe("the door at a spot of the picture", () => {
     const rooms = housed({}, parted);
     const between = doorsOf(rooms.board).find(({ ground }) => ground.at.x === rooms.middle.x)!.id;
     const props = [parted, ...HOUSE_PROPS.slice(1)];
-    const parts = new HouseParts(housesOn(rooms.board, props), props);
+    const parts = new HouseParts(rooms.shown.houses, props);
     for (const openDoors of [[], [between]]) {
       parts.follow(seen([], openDoors), A_WHILE);
       expect(doorIn(parts, spotOf(0))).toBeNull();
@@ -178,7 +176,7 @@ describe("the door at a spot of the picture", () => {
 describe("the roof at a spot of the picture", () => {
   /** Seen from the south, from above. */
   const fromTheSouth: OnPage = ({ x, y, z }) => ({ x: x * 100, y: -z * 50 - y * 80 });
-  const { floor } = housesOn(board, HOUSE_PROPS)[0]!;
+  const { floor } = board.houses[0]!;
   const under = (parts: HouseParts, x: number, up: number, z: number) => {
     const picked = parts.pick(fromTheSouth(new Vector3(x, up, z))!, fromTheSouth);
     return picked && "ground" in picked ? picked.ground : null;
@@ -213,7 +211,7 @@ describe("the roof of a house that is no rectangle", () => {
   const cornered = { ...HOUSE, house: { ...HOUSE.house!, outline: corners } };
   const standing = { at: { x: 20, z: 20 }, turn: 50 };
   const under = (right: number, front: number) => {
-    const parts = new HouseParts(housesOn({ pieces: [{ propId: cornered.id, ...standing }], obstacles: [] }, [cornered]), [cornered]);
+    const parts = new HouseParts(shownBoard({ pieces: [{ propId: cornered.id, ...standing }] }, [cornered]).houses, [cornered]);
     const at = spotOn(standing, -right, front);
     const picked = parts.pick(fromAbove(new Vector3(at.x, 3, at.z))!, fromAbove);
     return picked && "ground" in picked ? picked.ground : null;
@@ -241,15 +239,15 @@ describe("a house on a battle's board", () => {
     const stage = look(new SightKeeper());
     for (const level of [1, 0, -1]) {
       const spot = tall.at(1.5, 0, level);
-      const battle = battleOf([fighterOf("in", "south", { at: tall.at(-1.5, 0, level) })], { board: tall.board });
+      const battle = fieldOf([shownFighter("in", "south", { at: tall.at(-1.5, 0, level) })], { board: tall.shown });
       // Its model is looked for first.
       for (let frame = 0; frame < 3; frame += 1) {
-        stage.draw({ state: battle, active: new Set(), atRest: new Set(), bound: [], storeys: new StoreysInView(tall.board, level), props: TALL_HOUSE_PROPS, sideIndex: () => 0, figureOf: () => null });
+        stage.draw({ field: battle, storeys: new StoreysInView(tall.board, level), props: TALL_HOUSE_PROPS, figureOf: () => null });
         stage.lookFrom({ aim: spot, yaw: 0, pitch: 0.9, metresHigh: 12 });
         stage.render();
         await new Promise((resolve) => setTimeout(resolve, 0));
       }
-      const [seenAt] = stage.screenSpots([fighterOf("there", "south", { at: spot })], WIDTH, HEIGHT, "chest");
+      const [seenAt] = stage.screenSpots([shownFighter("there", "south", { at: spot })], WIDTH, HEIGHT, "chest");
       const pick = stage.pick(seenAt!.x, seenAt!.y, WIDTH, HEIGHT, battle.fighters);
       expect(pick && "ground" in pick && levelOf(pick.ground)).toBe(level);
       const point = stage.groundPoint(seenAt!.x, seenAt!.y, WIDTH, HEIGHT)!;
@@ -263,10 +261,10 @@ describe("a house on a battle's board", () => {
   it.each(looks)("has its doors picked by a click in every look, those that are seen: %s", async (_, look) => {
     const stage = look(new SightKeeper());
     const picked = async (storeys: StoreysInView) => {
-      const battle = battleOf([], { board });
+      const battle = fieldOf([], { board });
       // Their models are looked for first.
       for (let frame = 0; frame < 3; frame += 1) {
-        stage.draw({ state: battle, storeys, active: new Set(), atRest: new Set(), bound: [], props: HOUSE_PROPS, sideIndex: () => 0, figureOf: () => null });
+        stage.draw({ field: battle, storeys, props: HOUSE_PROPS, figureOf: () => null });
         stage.lookFrom({ aim: middle, yaw: Math.PI / 2, pitch: 0.6, metresHigh: 12 });
         stage.render();
         await new Promise((resolve) => setTimeout(resolve, 0));

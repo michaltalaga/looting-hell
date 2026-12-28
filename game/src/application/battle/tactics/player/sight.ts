@@ -4,8 +4,8 @@ import type { WatchedGround } from "../../../../domain/battle/noticing";
 import { knownFinds } from "../../../../domain/battle/plunder";
 import type { Point } from "../../../../domain/battle/point";
 import { seenBy, seenIn } from "../../../../domain/battle/sight";
+import { UNWATCHED } from "../../../view/battle/boardHighlights";
 import { LastSeen } from "../lastSeen";
-import { UNWATCHED } from "../tacticalHighlights";
 import type { TacticalSession } from "../tacticalSession";
 import { WatchKept } from "./watchKept";
 

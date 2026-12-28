@@ -1,27 +1,25 @@
-import { Color4, Mesh, VertexData } from "@babylonjs/core";
 import type { Scene, ShaderMaterial } from "@babylonjs/core";
-import type { TacticalHighlights } from "../../../../application/battle/tactics/tacticalHighlights";
-import type { Board } from "../../../../domain/battle/board";
+import { Color4, Mesh, VertexData } from "@babylonjs/core";
+import type { BoardHighlights } from "../../../../application/view/battle/boardHighlights";
+import type { BoardCells, BoardPicture } from "../../../../application/view/battle/boardPicture";
 import type { Point } from "../../../../domain/battle/point";
 import { heightOf } from "../../../../domain/battle/point";
-import type { GridSpace } from "../../../../domain/battle/ports/gridSpace";
 import { levelOf } from "../../../../domain/battle/storeys";
-import type { PropDefinition } from "../../../../domain/model/battlefield";
-import type { CellLattice, LatticeCell } from "../cellLattice";
+import type { PropLook } from "../../../../domain/model/scenery";
+import { ENEMY_LIGHT, WAY_OUT_LIGHT } from "../../footLight";
+import type { LitKind } from "../../marks/litCells";
+import { LIT_CELLS } from "../../marks/litCells";
+import type { StoreysInView } from "../../storeysInView";
 import type { TilesOf } from "../boardGround";
+import type { CellLattice, LatticeCell } from "../cellLattice";
 import { coverOf, COVERS, PAST_DARK, SLAB_DEPTH, slabLattice, underOf } from "../groundCover";
 import { FLOOR_COVER, floorsDrawnFor, floorUnder } from "../houseFloors";
 import { boardLiquids, streamsOver } from "../liquid/boardLiquids";
 import { LiquidView } from "../liquid/liquidView";
-import { ENEMY_LIGHT, WAY_OUT_LIGHT } from "../../footLight";
-import type { LitKind } from "../../marks/litCells";
-import { LIT_CELLS } from "../../marks/litCells";
-import { housesOn } from "../../standingHouses";
-import type { StoreysInView } from "../../storeysInView";
 import { PixelCells, RIM_FROM, WATCHED, WATCHED_FROM } from "./pixelCells";
 import type { PixelMaterials } from "./pixelMaterials";
-import type { PixelBoardGround, PixelSetting } from "./pixelSetting";
 import { TEXELS_PER_METRE } from "./pixelMaterials";
+import type { PixelBoardGround, PixelSetting } from "./pixelSetting";
 import { alphaOf, KIND, LIGHT_GLSL, OKLAB_GLSL, SHINES_BELOW, SOLID_VERTEX, tonesGlsl } from "./pixelShaders";
 import { TEXELS_GLSL } from "./pixelTexels";
 import { CLIFF_TILES } from "./pixelTiles";
@@ -233,14 +231,14 @@ export class PixelGround implements PixelBoardGround {
     return [...this.onGround, ...(this.raised ? [this.raised.mesh] : [])];
   }
 
-  show(board: Board, space: GridSpace, props: readonly PropDefinition[]): void {
+  show(board: BoardPicture, space: BoardCells, props: readonly PropLook[]): void {
     this.dispose();
     const lattice = slabLattice(space.isSeamless ? this.tilesOf(board) : space, streamsOver(board.pieces, props));
     const liquids = boardLiquids(board.pieces, props, lattice);
     const wetted = new Map([...liquids.values()].flatMap((sheet) => [...sheet.wetted]));
     this.side = this.cliff(lattice, board);
     this.liquids.show(liquids);
-    const floors = floorsDrawnFor(housesOn(board, props));
+    const floors = floorsDrawnFor(board.houses);
     const holes = board.stairs.filter(({ at }) => levelOf(at) < 0);
     const shows = { coverAt: (cell: LatticeCell) => COVERS.indexOf(coverOf(cell, board)), floorAt: (cell: LatticeCell) => floorUnder(floors, cell, lattice.corners), holeAt: (cell: LatticeCell) => floorUnder(holes, cell, lattice.corners) };
     this.corners = lattice.corners;
@@ -248,7 +246,7 @@ export class PixelGround implements PixelBoardGround {
     if (wetted.size > 0) this.cells.push(new PixelCells("wet cells", this.scene, this.wet, [...wetted.keys()], lattice.corners, { coverAt: (cell) => ((wetted.get(cell) as number) < WADED ? 1 : 0) }, OVER_LIQUID));
   }
 
-  follow(space: GridSpace, storeys: StoreysInView): boolean {
+  follow(space: BoardCells, storeys: StoreysInView): boolean {
     if (storeys === this.storeys) return false;
     this.storeys = storeys;
     for (const mesh of this.onGround) mesh.setEnabled(!storeys.isUnderground);
@@ -258,7 +256,7 @@ export class PixelGround implements PixelBoardGround {
     return true;
   }
 
-  light(highlights: TacticalHighlights): void {
+  light(highlights: BoardHighlights): void {
     for (const material of this.shining) material.setFloat("lines", highlights.hasLines ? 1 : 0);
     for (const cells of [...this.cells, ...(this.raised ? [this.raised] : [])]) cells.light(highlights);
   }
@@ -283,7 +281,7 @@ export class PixelGround implements PixelBoardGround {
   }
 
   /** The slab's sides, along every edge with no cell beyond it; each keeps the cover of its cell in its second texture coordinate. */
-  private cliff({ rim }: CellLattice, board: Board): Mesh {
+  private cliff({ rim }: CellLattice, board: BoardPicture): Mesh {
     const shape = { positions: [] as number[], normals: [] as number[], uvs: [] as number[], indices: [] as number[] };
     let along = 0;
     for (const { from, to, cell } of rim) {

@@ -1,5 +1,4 @@
 import type { Matrix } from "@babylonjs/core";
-import { thingsLying } from "../../../domain/battle/thingsLying";
 import type { BoardSeen, MovingParts } from "./movingParts";
 import { GONE } from "./movingParts";
 import { pieceMatrix } from "./piecePlace";
@@ -28,8 +27,8 @@ export class LyingThings implements MovingParts {
     return this.things.filter((thing) => thing === propId).map((_, index) => lying[index] ?? GONE);
   }
 
-  follow({ state, storeys }: BoardSeen): boolean {
-    const seen = thingsLying(state).filter(({ at }) => storeys.shows(at));
+  follow({ field, storeys }: BoardSeen): boolean {
+    const seen = field.things.filter(({ at }) => storeys.shows(at));
     const lie = JSON.stringify(seen);
     if (lie === this.lay) return false;
     this.lay = lie;

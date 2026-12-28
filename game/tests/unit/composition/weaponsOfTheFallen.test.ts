@@ -1,20 +1,19 @@
+import type { Mesh } from "@babylonjs/core";
+import { Matrix, NullEngine, Scene } from "@babylonjs/core";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Matrix, NullEngine, Scene } from "@babylonjs/core";
-import type { Mesh } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { FighterShown, ThingShown } from "../../../src/application/view/battle/battlePicture";
 import type { FigureSet } from "../../../src/composition/figureSets";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
-import type { BattleFighter } from "../../../src/domain/battle/battleState";
 import { distanceTo, roomWithin } from "../../../src/domain/battle/footprint";
 import type { Point } from "../../../src/domain/battle/point";
-import type { Prize } from "../../../src/domain/battle/prize";
 import { slopeOver, STOREY } from "../../../src/domain/battle/storeys";
 import { bodyPointsOf } from "../../../src/presentation/battle/babylon/bodyPoints";
 import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
-import { fighterOf } from "../support/battleFixtures";
+import { shownFighter } from "../support/battleShown";
 import { DRESSED_FIGHTERS } from "../support/dressedFighters";
 import { housed, TALL_HOUSE } from "../support/houses";
 import type { Solid } from "../support/solids";
@@ -51,8 +50,8 @@ afterAll(() => {
   engine.dispose();
 });
 
-const standing = (id: string): BattleFighter => fighterOf(id, "south", { at: SPOT, facing: { x: 0, z: 1.2 } });
-const down = (id: string): BattleFighter => ({ ...standing(id), activity: "down" });
+const standing = (id: string): FighterShown => shownFighter(id, "south", { at: SPOT, facing: { x: 0, z: 1.2 } });
+const down = (id: string): FighterShown => ({ ...standing(id), activity: "down" });
 
 /** Points all over each thing that the crowd draws in or beside anybody's hands. */
 function thingsDrawn(): readonly (readonly number[])[] {
@@ -72,8 +71,8 @@ function bodyOf(id: string, figure: FighterFigure): Solid {
 }
 
 /** All the crowd draws in or beside anybody's hands when these are there. */
-function thingsWith(fighters: readonly BattleFighter[], figure: FighterFigure, time: number): readonly string[] {
-  crowd.draw(fighters, () => figure, time, { fallen: fighters.filter(({ activity }) => activity === "down").map(({ id }) => id) });
+function thingsWith(fighters: readonly FighterShown[], figure: FighterFigure, time: number): readonly string[] {
+  crowd.draw(fighters, () => figure, time, { fallen: fighters.filter(({ activity }) => activity === "down") });
   return thingsDrawn().map((thing) => thing.map((at) => at.toFixed(3)).join());
 }
 
@@ -92,13 +91,13 @@ describe.each(Object.keys(FIGURE_SETS) as FigureSet[])("what somebody held who f
     const figure = FIGURE_SETS[look](kind)!;
     await ready(figure);
     // The second falls on the same spot, and so another way: over what the first held, if need be, but nothing it held falls on anybody.
-    const lie: BattleFighter[] = [];
+    const lie: FighterShown[] = [];
     const left = new Set<string>();
     for (const id of ["f1", "f2"]) {
       const falls = (lie.length + 1) * 2 * FALLEN;
-      crowd.draw([...lie, standing(id)], () => figure, falls, { fallen: lie.map((other) => other.id) });
+      crowd.draw([...lie, standing(id)], () => figure, falls, { fallen: lie });
       lie.push(down(id));
-      for (const time of [falls, falls + FALLEN]) crowd.draw(lie, () => figure, time, { fallen: lie.map((other) => other.id) });
+      for (const time of [falls, falls + FALLEN]) crowd.draw(lie, () => figure, time, { fallen: lie });
       const things = thingsDrawn().filter((thing) => !left.has(thing.join()));
       expect(things.length).toBeGreaterThan(0);
       const bodies = lie.map((other) => bodyOf(other.id, figure));
@@ -115,12 +114,13 @@ describe.each(Object.keys(FIGURE_SETS) as FigureSet[])("what somebody held who f
 
 describe("somebody who has fallen in a battle", () => {
   const figure = FIGURE_SETS.smooth("mob-archer")!;
-  const { board, at } = housed({}, TALL_HOUSE);
+  const { shown: board, at } = housed({}, TALL_HOUSE);
 
   /** Points all over what they held, where it came to lie. */
   function thingsLeftAt(spot: Point): readonly (readonly number[])[] {
     crowd.draw([], () => null, 0);
-    for (const time of [1, 1 + FALLEN]) crowd.draw([{ ...down("f1"), at: spot }], () => figure, time, { fallen: ["f1"], board, shows: () => true });
+    const fallen = [{ ...down("f1"), at: spot }];
+    for (const time of [1, 1 + FALLEN]) crowd.draw(fallen, () => figure, time, { fallen, board, shows: () => true });
     return thingsDrawn();
   }
 
@@ -152,9 +152,9 @@ describe("somebody who has fallen in a battle", () => {
   it.each([0, 60, 120, 180, 240, 300])("leaves what they held beside what the band has come for, which lies in the next hex, never in it: %i degrees round", async (turn) => {
     await ready(figure);
     const way = (turn * Math.PI) / 180;
-    const prize: Prize = { propId: "iron-strongbox", name: "the strongbox", sideId: "south", at: { x: SPOT.x + NEXT_HEX * Math.sin(way), z: SPOT.z + NEXT_HEX * Math.cos(way) }, carrierId: null, wayOut: [] };
+    const prize: ThingShown = { propId: "iron-strongbox", at: { x: SPOT.x + NEXT_HEX * Math.sin(way), z: SPOT.z + NEXT_HEX * Math.cos(way) } };
     crowd.draw([], () => null, 0);
-    for (const time of [1, 1 + FALLEN]) crowd.draw([down("f1")], () => figure, time, { fallen: ["f1"], prize });
+    for (const time of [1, 1 + FALLEN]) crowd.draw([down("f1")], () => figure, time, { fallen: [down("f1")], things: [prize] });
     const box = { at: prize.at, ...STRONGBOX, turn: 0 };
     const things = thingsDrawn();
     expect(things.length).toBeGreaterThan(0);
@@ -185,7 +185,7 @@ describe("somebody who has fallen in a battle", () => {
     await ready(figure);
     thingsWith([standing("f1")], figure, 0);
     const places = Array.from({ length: 1 + FALLEN * 60 }, (_, frame) => {
-      crowd.draw([down("f1")], () => figure, 1 + frame / 60, { fallen: ["f1"] });
+      crowd.draw([down("f1")], () => figure, 1 + frame / 60, { fallen: [down("f1")] });
       return thingsDrawn().map((thing) => thing.slice(0, 3));
     });
     for (const [frame, things] of places.entries()) {

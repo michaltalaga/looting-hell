@@ -1,11 +1,11 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
-import type { BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
+import type { FighterShown } from "../../../application/view/battle/battlePicture";
 import type { Point } from "../../../domain/battle/point";
 import type { Level } from "../../../domain/battle/storeys";
 import { eased, shareOf } from "../../../domain/shares";
 import type { FighterFigure, HeldPart } from "../fighterFigure";
-import { between, roomAt, roomOf, roundRoom } from "../room/room";
 import type { Room } from "../room/room";
+import { between, roomAt, roomOf, roundRoom } from "../room/room";
 import type { BakedBody, ClipRows } from "./bakedBody";
 import { bodyPointsOf } from "./bodyPoints";
 import type { CrowdModels } from "./crowdModels";
@@ -30,7 +30,7 @@ const FEET = roundRoom(0.3, 0.2);
 
 /** A fighter with what it does: the battle says what, and once it goes down, how it falls is picked for it, and what it held lies beside it, clear of what stands on the board. */
 export interface Doing {
-  readonly fighter: BattleFighter;
+  readonly fighter: FighterShown;
   readonly fall: Fall | undefined;
   readonly board: FightingGround;
 }
@@ -54,14 +54,14 @@ interface Left {
 /** What those who have fallen held: it leaves their hands as they go down, and lies flat on the ground beside them, clear of everybody who lies there. */
 export class FallenThings {
   private readonly models: CrowdModels;
-  private readonly left = new Map<BattleFighterId, Left>();
+  private readonly left = new Map<string, Left>();
 
   constructor(models: CrowdModels) {
     this.models = models;
   }
 
   /** Forgets whoever doesn't lie there any more as they fell. */
-  follow(fallOf: (id: BattleFighterId) => Fall | undefined): void {
+  follow(fallOf: (id: string) => Fall | undefined): void {
     for (const [id, { fall }] of this.left) if (fallOf(id) !== fall) this.left.delete(id);
   }
 
@@ -77,7 +77,7 @@ export class FallenThings {
   }
 
   /** Finds out where what a fighter held lies in the end, once for each fall. */
-  private lay({ id, at, facing }: BattleFighter, fall: Fall, { figure, body, rows }: Seen, board: FightingGround): Left {
+  private lay({ id, at, facing }: FighterShown, fall: Fall, { figure, body, rows }: Seen, board: FightingGround): Left {
     const ground = new LyingGround(board, at, fall);
     const place = placementOf(Math.atan2(facing.x, facing.z) + fall.turn, { x: at.x + fall.thrown.x, z: at.z + fall.thrown.z });
     const struckFrom = roomAt(FEET, { x: at.x + facing.x, z: at.z + facing.z, heading: 0 });

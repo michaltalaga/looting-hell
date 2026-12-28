@@ -1,6 +1,6 @@
-import type { Board } from "../../../domain/battle/board";
-import type { Point } from "../../../domain/battle/point";
+import type { BoardPicture } from "../../../application/view/battle/boardPicture";
 import { covers } from "../../../domain/battle/footprint";
+import type { Point } from "../../../domain/battle/point";
 import type { Sight } from "../boardSight";
 import { mostHigh } from "../boardSight";
 import { wholeBoard } from "../tactics/openingView";
@@ -25,13 +25,13 @@ export const CLOSING_SECONDS = FALL_SECONDS;
 export const DRAWING_BACK_SECONDS = 3.6;
 
 /** Close on the last fighter to fall, from as near the side the player was watching as shows them best past what stands on the board. */
-export function closeOn(fallen: Point, from: Sight, board: Board): Sight {
+export function closeOn(fallen: Point, from: Sight, board: BoardPicture): Sight {
   const sights = CLOSE_TURNS.map((turn) => ({ aim: fallen, yaw: from.yaw + turn, pitch: from.pitch, metresHigh: Math.min(from.metresHigh, CLOSE_HIGH) }));
   return sights.reduce((best, sight) => (hiddenIn(sight, board) < hiddenIn(best, board) ? sight : best));
 }
 
 /** How many of the points that show who lies at the sight's aim are behind something. */
-function hiddenIn({ aim, yaw, pitch }: Sight, { obstacles }: Board): number {
+function hiddenIn({ aim, yaw, pitch }: Sight, { obstacles }: BoardPicture): number {
   const [right, ahead] = [{ x: Math.cos(yaw), z: -Math.sin(yaw) }, { x: Math.sin(yaw), z: Math.cos(yaw) }];
   const climb = Math.tan(pitch);
   const tallest = Math.max(0, ...obstacles.map(({ height }) => height));
@@ -46,7 +46,7 @@ function hiddenIn({ aim, yaw, pitch }: Sight, { obstacles }: Board): number {
 }
 
 /** The whole field from the player's own edge, by the shorter way round. */
-export function wholeField(board: Board, from: Sight, aspect: number): Sight {
+export function wholeField(board: BoardPicture, from: Sight, aspect: number): Sight {
   const { nearDepth, metresHigh } = wholeBoard({ across: board.width, along: board.depth }, aspect, PITCH);
   return { aim: { x: board.width / 2, z: nearDepth }, yaw: Math.round(from.yaw / FULL_TURN) * FULL_TURN, pitch: PITCH, metresHigh: Math.min(metresHigh, mostHigh(board)) };
 }

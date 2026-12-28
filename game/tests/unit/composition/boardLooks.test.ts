@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { NullEngine } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
+import { hexesOver } from "../../../src/composition/battlefieldProviders";
 import type { LookSources, Setting3D } from "../../../src/composition/boardLooks";
 import { boardLookIn, boardLooks } from "../../../src/composition/boardLooks";
 import { stillAir } from "../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
@@ -10,15 +11,13 @@ import type { PixelStage } from "../../../src/presentation/battle/babylon/pixel/
 import { slabGround } from "../../../src/presentation/battle/babylon/slabGround";
 import { modelPath } from "../../../src/presentation/battle/modelCatalogue";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { HexSpace } from "../../../src/rules/battle/hexSpace";
 import { PIXEL_SETTING } from "../support/boardLooks";
-import { fighterOf } from "../support/battleFixtures";
 import { isServed } from "../support/publicFiles";
 
 /** Only models that have been made can be found, as in the game. */
 const modelUrl: LookSources["modelUrl"] = (collection, id) => (isServed(modelPath(collection, id)) ? modelPath(collection, id) : null);
 const SOURCES: LookSources = { read: () => Promise.reject(new Error("no such file")), modelUrl };
-const setting: Setting3D = { ground: slabGround((board) => new HexSpace(board)), atmosphere: stillAir };
+const setting: Setting3D = { ground: slabGround(hexesOver), atmosphere: stillAir };
 const CHOICES = { setting, pixelSetting: PIXEL_SETTING };
 const looks = boardLooks(SOURCES, { ...CHOICES });
 
@@ -67,12 +66,12 @@ describe("the hex battle's looks", () => {
     const [pixel, smooth] = [boardLookIn(looks, { id: "pixel-2" }), boardLookIn(looks, { id: "3d" })];
     for (const type of LOOTING_HELL.warbandTypes) {
       for (const recruit of type.recruits) {
-        const order = { fighter: fighterOf("a", "south", { recruitId: recruit.id }), warbandTypeId: type.id, figure: null, look: recruit.look ?? null, fitOf: () => null };
+        const order = { warbandTypeId: type.id, recruitId: recruit.id, figure: null, look: recruit.look ?? null, lastingInjuries: [], fitOf: () => null };
         const own = modelUrl("pixel-fighters", `${type.id}.${recruit.id}`);
         expect(pixel.figureOf(order)!.body, `${type.id} ${recruit.id}`).toBe(own ?? smooth.figureOf(order)!.body);
         expect(smooth.figureOf(order)!.body).toContain("bodies");
       }
     }
-    expect(smooth.figureOf({ fighter: fighterOf("a", "south"), warbandTypeId: "mob", figure: null, look: null, fitOf: () => null })).toBeNull();
+    expect(smooth.figureOf({ warbandTypeId: "mob", recruitId: "rioter", figure: null, look: null, lastingInjuries: [], fitOf: () => null })).toBeNull();
   });
 });
