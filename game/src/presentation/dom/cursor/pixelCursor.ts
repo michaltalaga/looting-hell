@@ -1,10 +1,13 @@
-import type { CursorInPixels, PixelRows } from "../../../domain/model/cursorInPixels";
+import type { CursorInPixels, CursorShape, PixelRows, ShapeInPixels } from "../../../domain/model/cursorInPixels";
 import { pixelInk } from "../ink";
 import type { CursorDrawing, CursorLooks, CursorPicture } from "./cursorPicture";
+import { looksOf } from "./cursorPicture";
 
-/** The line round it: dark, so that it stands out on pale things, and in the gold that everything lights up in over what can be clicked. */
+/** The line round it: dark, so that it stands out on pale things; lit up over what can be clicked, in the gold that everything lights up in there, or pale over whom one attacks, as they light up in red themselves. */
 const DARK = "#100a08";
 const GOLD = "#ffce60";
+const PALE = "#ffe9c4";
+const LIT: Readonly<Record<CursorShape, string>> = { arrow: GOLD, hand: GOLD, strike: PALE, shoot: PALE };
 /** The line's own pixels, on each side of a drawing. */
 const EDGE = 1;
 /** Any finer, and nobody could tell what it shows. */
@@ -19,12 +22,11 @@ export class PixelCursor implements CursorDrawing {
   }
 
   at(pixels: number): CursorLooks {
-    const { arrow, hand } = this.cursor;
-    const [arrowThere, handThere] = [finestAt(pixels, arrow), finestAt(pixels, hand)];
-    return { plain: this.pictureOf(arrowThere, DARK), lit: this.pictureOf(arrowThere, GOLD), hand: this.pictureOf(handThere, GOLD) };
+    return looksOf((shape, isLit) => this.pictureOf(this.cursor.shapes[shape], pixels, isLit ? LIT[shape] : DARK));
   }
 
-  private pictureOf({ rows, scale }: Scaled, edge: string): CursorPicture {
+  private pictureOf({ drawings, isLaidRound }: ShapeInPixels, pixels: number, edge: string): CursorPicture {
+    const { rows, scale } = finestAt(pixels, drawings);
     const [across, down] = [widthOf(rows) + 2 * EDGE, rows.length + 2 * EDGE];
     const paths = [
       pathOf(edge, pixelInk(edgeRound(rows, across, down))),
@@ -32,8 +34,9 @@ export class PixelCursor implements CursorDrawing {
     ];
     const [width, height] = [across * scale, down * scale];
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${across} ${down}" shape-rendering="crispEdges">${paths.join("")}</svg>`;
-    const first = (rows[0] ?? "").search(/[^.]/);
-    return { image: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, width, height, tip: { x: (EDGE + Math.max(0, first)) * scale, y: EDGE * scale } };
+    const first = Math.max(0, (rows[0] ?? "").search(/[^.]/));
+    const tip = isLaidRound ? { x: Math.floor(width / 2), y: Math.floor(height / 2) } : { x: (EDGE + first) * scale, y: EDGE * scale };
+    return { image: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, width, height, tip };
   }
 }
 

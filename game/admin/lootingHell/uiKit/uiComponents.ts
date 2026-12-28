@@ -13,7 +13,7 @@ import type { Material } from "./uiLook.ts";
  */
 export type Scaling = "nine-slice" | "whole" | "fixed";
 /** A piece's outline, in its plain sketch. */
-export type Shape = "rectangle" | "circle" | "arrow" | "hand";
+export type Shape = "rectangle" | "circle" | "arrow" | "hand" | "sword" | "crosshair";
 /** The looks a piece has besides its own, each made from it, such as a button under the pointer. */
 export type PieceState = "hover" | "pressed" | "disabled";
 
@@ -28,6 +28,8 @@ export const SHAPES: readonly (Option & { readonly id: Shape })[] = [
   { id: "circle", label: "Circle" },
   { id: "arrow", label: "Arrow" },
   { id: "hand", label: "Hand" },
+  { id: "sword", label: "Sword" },
+  { id: "crosshair", label: "Crosshair" },
 ];
 
 export const PIECE_STATES: readonly (Option & { readonly id: PieceState })[] = [
@@ -35,6 +37,9 @@ export const PIECE_STATES: readonly (Option & { readonly id: PieceState })[] = [
   { id: "pressed", label: "Pressed" },
   { id: "disabled", label: "Can't be used" },
 ];
+
+/** Whether it is laid round what it points at: it points with its middle, through which that is seen. */
+export const isLaidRound = ({ shape }: Pick<UiComponent, "shape">): boolean => shape === "crosshair";
 
 /** One generic piece of the game's interface, such as a window, that every warband has made of its own materials. */
 export interface UiComponent {
@@ -53,7 +58,7 @@ export interface UiComponent {
   readonly cornerHeight: number;
   /** How far it reaches past the edge of what wears it, in pixels, so a torn edge never leaves a gap. */
   readonly reach: number;
-  /** The colour it is dyed, as `#rrggbb`, where its colour says something the same for every warband, as a button's does; null to keep its material's own. */
+  /** The colour it is dyed, as `#rrggbb`, where its colour says something the same for every warband, as a button's does; null to keep its material's own. What points at things isn't dyed but lights up in it, in gold without one. */
   readonly dye: string | null;
   readonly states: readonly PieceState[];
 }

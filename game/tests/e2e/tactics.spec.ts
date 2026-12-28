@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { chips, chooseNext, ENEMY_TURN, FIGHT_LAYOUT_ONLY, followSign, headUnder, LAYOUT_ONLY, meetTheEnemy, pauseAtEveryStop, picked, skipOpening, strikeInReach } from "./battlePage.ts";
+import { chips, chooseNext, ENEMY_TURN, expectToAim, FIGHT_LAYOUT_ONLY, followSign, headUnder, LAYOUT_ONLY, meetTheEnemy, pauseAtEveryStop, picked, skipOpening, strikeInReach } from "./battlePage.ts";
 import { expect, test } from "./fixtures.ts";
 import { expectOverLayout } from "./adminTools.ts";
 import { atRest } from "./atRest.ts";
@@ -402,7 +402,7 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect(second.chip).toHaveClass(/standing-spent/, ENEMY_TURN);
     });
 
-    test("an archer hired in the camp shoots an enemy from afar", async ({ page }) => {
+    test("an archer hired in the camp aims at an enemy with a crosshair and shoots from afar", async ({ page }) => {
       await startGame(page);
       await hire(page, "Archer");
       await page.keyboard.press("Escape");
@@ -436,6 +436,8 @@ test.describe("in a small window, which is drawn faster", () => {
         // Their portrait takes the view to them, clear of the panels.
         await page.locator(`.tactics-chip[data-fighter="${aimedAt.id}"]`).click();
         const head = headUnder(await atRest(nameTagOf(page, aimedAt.id)));
+        await page.mouse.move(head.x, head.y);
+        await expectToAim(page, "shoot");
         await page.mouse.click(head.x, head.y);
         await expect(page.getByTestId("news-line")).toContainText("Bow", ENEMY_TURN);
         await expect(chips(page, "acting")).toHaveCount(0, ENEMY_TURN);

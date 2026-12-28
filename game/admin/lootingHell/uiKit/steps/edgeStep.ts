@@ -1,7 +1,8 @@
 import { NORMAL, normalOf } from "../kitStep.ts";
 import type { PieceStep, Place } from "../kitStep.ts";
-import { drawn, pixelAt } from "../picture.ts";
+import { colourOf, drawn, pixelAt } from "../picture.ts";
 import type { Picture, Rgba } from "../picture.ts";
+import { isLaidRound } from "../uiComponents.ts";
 
 /** How wide the edge is, in pixels, and how far beyond it the lit one glows. */
 const EDGE = 4;
@@ -14,19 +15,21 @@ const FADES = 2.2;
 /** A pixel at least this solid, of 255, is the piece's. */
 const SOLID = 120;
 
-/** Nearly black, which sets a pale piece off from a pale ground, and gold, as everything lights up in that is pointed at. */
+/** Nearly black, which sets a pale piece off from a pale ground, and gold, as everything lights up in that is pointed at, unless its component names another colour. */
 const DARK: Rgba = [12, 8, 6, 255];
 const GOLD: Rgba = [255, 206, 96, 255];
 const EMBER: Rgba = [255, 170, 50, 255];
 
-/** Gives the piece a dark edge, and for its look over what can be clicked a gold one that glows, in a picture no larger than that: the less room round a cursor, the nearer the window's edge a browser still shows it. */
+/** Gives the piece a dark edge, and for its look over what can be clicked one that glows, in a picture no larger than that: the less room round a cursor, the nearer the window's edge a browser still shows it. */
 export const EDGE_STEP: PieceStep = {
   id: "edge",
   async run(work) {
     const piece = withRoom(normalOf(work));
     const away = distances(piece);
-    const looks = work.component.states.includes("hover") ? [["hover", edged(piece, away, GOLD, EMBER)] as const] : [];
-    return { ...work, pictures: new Map([[NORMAL, edged(piece, away, DARK, null)], ...looks]), tip: tipOf(piece) };
+    const { component } = work;
+    const [lit, glow] = component.dye ? [colourOf(component.dye), colourOf(component.dye)] : [GOLD, EMBER];
+    const looks = component.states.includes("hover") ? [["hover", edged(piece, away, lit, glow)] as const] : [];
+    return { ...work, pictures: new Map([[NORMAL, edged(piece, away, DARK, null)], ...looks]), tip: isLaidRound(component) ? middleOf(piece) : tipOf(piece) };
   },
 };
 
@@ -71,7 +74,9 @@ function over(top: Rgba, under: Rgba): Rgba {
   return [channel(0), channel(1), channel(2), solid * 255];
 }
 
-/** Where an arrow or a hand points: its solid pixel nearest the upper left corner. */
+const middleOf = ({ width, height }: Picture): Place => ({ x: Math.floor(width / 2), y: Math.floor(height / 2) });
+
+/** Where an arrow, a hand or a sword points: its solid pixel nearest the upper left corner. */
 function tipOf(piece: Picture): Place {
   let tip: Place = { x: 0, y: 0 };
   let nearest = Infinity;

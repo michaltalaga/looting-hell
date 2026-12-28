@@ -4,10 +4,11 @@ import type { Find } from "../../../../domain/battle/plunder";
 import { findOf, knownFinds, lyingFinds } from "../../../../domain/battle/plunder";
 import type { Point } from "../../../../domain/battle/point";
 import { lyingPrize } from "../../../../domain/battle/prize";
+import { armsOf } from "../../../../domain/battle/strikes";
 import type { TacticalCommand } from "../../../../domain/battle/tacticalCommand";
-import type { Going } from "../fighterMoves";
+import type { Aim, Going } from "../fighterMoves";
 import type { OrdersAhead } from "../ordersAhead";
-import type { PointedCell } from "../tacticalHighlights";
+import type { Attack, PointedCell, TacticalHighlights } from "../tacticalHighlights";
 import type { BoardIntent } from "../tacticalIntent";
 import type { TacticalSession } from "../tacticalSession";
 import type { Chosen } from "./chosen";
@@ -133,8 +134,8 @@ export class Pointing {
     return this.orders.outlook.battle.fighters.find((fighter) => isStanding(fighter) && space.treadsOn(pointing.at, fighter.at)) ?? null;
   }
 
-  /** The cell that a click would have to do with now, where the player points; none where it would be refused, or only choose one of their own. `walks` and `targets` are where the one acting may walk and strike. */
-  cellAmong({ walks, targets }: { readonly walks: readonly Point[]; readonly targets: readonly Point[] }): PointedCell | null {
+  /** The cell that a click would have to do with now, where the player points; none where it would be refused, or only choose one of their own. `walks` and `targets` are where the one acting may walk and strike, `aims` the strikes on offer. */
+  cellAmong({ walks, targets, aims }: Pick<TacticalHighlights, "walks" | "targets" | "aims">): PointedCell | null {
     const { state, context: { space, walk } } = this.session;
     const { command } = this;
     const isAmong = (cells: readonly Point[], at: Point) => cells.find((cell) => space.sameCell(cell, at)) ?? null;
@@ -148,11 +149,23 @@ export class Pointing {
       case "walk":
         return cell(isAmong(walks, command.to), "walk");
       case "attack":
-        return this.chosen.picked.size > 0 ? cell(standsAt(command.targetId), "strike") : null;
+        return this.chosen.picked.size > 0 ? cell(standsAt(command.targetId), this.attackOn(command.targetId, aims)) : null;
       case "strike":
-        return cell(isAmong(targets, standsAt(command.targetId) as Point), "strike");
+        return cell(isAmong(targets, standsAt(command.targetId) as Point), this.attackOn(command.targetId, aims));
       default:
         return null;
     }
+  }
+
+  /** How this enemy would be attacked: by the strike on offer, or, where none of those picked reaches them yet, with the weapon of theirs that will first, the one with the longest range. */
+  private attackOn(enemyId: string, aims: readonly Aim[]): Attack {
+    const { state, context } = this.session;
+    const { tactics } = context;
+    const offered = aims.find(({ fighterId }) => fighterId === enemyId)?.odds.weapon;
+    const [longest] = [...this.chosen.picked].flatMap((id) => {
+      const fighter = findBattleFighter(state.battle, id);
+      return fighter ? armsOf(state, fighter, context) : [];
+    }).toSorted((one, other) => tactics.range(other) - tactics.range(one));
+    return (offered ?? longest)?.shoots ? "shoot" : "strike";
   }
 }

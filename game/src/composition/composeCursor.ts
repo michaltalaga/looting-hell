@@ -1,9 +1,10 @@
 import type { OfferedOptions } from "../application/options/playerOptions";
+import type { CursorShape } from "../domain/model/cursorInPixels";
 import type { CursorDrawing } from "../presentation/dom/cursor/cursorPicture";
 import { GameCursor } from "../presentation/dom/cursor/gameCursor";
 import { PaintedCursor } from "../presentation/dom/cursor/paintedCursor";
 import { PixelCursor } from "../presentation/dom/cursor/pixelCursor";
-import { CURSOR_HAND_PIECE, CURSOR_PIECE } from "../presentation/dom/uiKit";
+import { CURSOR_PIECES } from "../presentation/dom/uiKit";
 import { GAME_LOOKS } from "./gameLooks";
 import { PIXEL_CURSORS, STAND_IN_KIT } from "./theme";
 import { BUNDLED_KITS } from "./uiKits";
@@ -17,8 +18,9 @@ interface WarbandCursor {
 /** The warband's own cursor, or null where it has none yet. */
 async function ownCursor(warband: string): Promise<WarbandCursor | null> {
   const kit = await BUNDLED_KITS.kitFor(warband);
-  const [arrow, hand, pixels] = [kit.get(CURSOR_PIECE), kit.get(CURSOR_HAND_PIECE), PIXEL_CURSORS.get(warband)];
-  return arrow && hand && pixels ? { painted: new PaintedCursor(arrow, hand), inPixels: new PixelCursor(pixels) } : null;
+  const pieceFor = (shape: CursorShape) => kit.get(CURSOR_PIECES[shape]);
+  const [arrow, hand, strike, shoot, pixels] = [pieceFor("arrow"), pieceFor("hand"), pieceFor("strike"), pieceFor("shoot"), PIXEL_CURSORS.get(warband)];
+  return arrow && hand && strike && shoot && pixels ? { painted: new PaintedCursor({ arrow, hand, strike, shoot }), inPixels: new PixelCursor(pixels) } : null;
 }
 
 /** The mouse's cursor of a warband, or, where it has none or the page is no warband's, that of the one whose buttons such a page wears. */

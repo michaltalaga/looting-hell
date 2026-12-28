@@ -2225,7 +2225,7 @@ table.grid th .grid-head {
 .grid-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
-  gap: 10px;
+  gap: 6px;
 }
 
 /* A piece lies flat, its picture beside its name, so that a whole kit fits the page. */
@@ -2234,10 +2234,10 @@ table.grid th .grid-head {
   grid-template:
     "picture name name" 1fr
     "picture state make" auto
-    "line line line" auto / 60px 1fr auto;
+    "line line line" auto / 50px 1fr auto;
   align-items: center;
   gap: 2px 6px;
-  padding: 6px;
+  padding: 5px 6px;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -2262,8 +2262,9 @@ table.grid th .grid-head {
 
 .tile-name {
   grid-area: name;
+  font-size: 13px;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .grid-tile > .cell-state {

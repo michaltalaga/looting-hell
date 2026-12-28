@@ -2,6 +2,7 @@
 import { NullEngine } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { encounterOf, previewMuster } from "../../../../src/application/queries";
+import { NOTHING_LIT } from "../../../../src/application/battle/tactics/tacticalHighlights";
 import type { ComposedTactics, TacticsHost } from "../../../../src/composition/composeTactics";
 import { composeTactics } from "../../../../src/composition/composeTactics";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
@@ -204,7 +205,7 @@ describe("the hex battle's screen", () => {
       return drawn.mock.lastCall?.[1].pointed;
     };
     const rims = () => (screen.stage as GridBattleStage)["cells"]["rim"]!.mesh.thinInstanceCount;
-    const walksThere = () => canvas().hasAttribute("data-walks-there");
+    const walksThere = () => canvas().hasAttribute("data-would-walk");
     const at = freeSpot();
     const spot = onScreen(at);
     expect(pointed()).toBeNull();
@@ -242,6 +243,20 @@ describe("the hex battle's screen", () => {
     expect(isHand()).toBe(true);
     mouse("pointerleave", 100, 100);
     expect(isHand()).toBe(false);
+  });
+
+  it("has the cursor say how a click attacks the enemy it is on, and nothing of it over anybody else", async () => {
+    await untilReady();
+    const { battle } = tactics;
+    const enemy = battle.state.battle.fighters.find(({ sideId }) => sideId === "north") as BattleFighter;
+    const cursorOver = (fighter: BattleFighter, does: "strike" | "shoot" | null) => {
+      vi.spyOn(battle, "highlights", "get").mockReturnValue({ ...NOTHING_LIT, pointed: does && { at: fighter.at, does } });
+      screen.frame(0.016);
+      return ["data-would-walk", "data-would-strike", "data-would-shoot"].filter((name) => canvas().hasAttribute(name));
+    };
+    expect(cursorOver(enemy, "strike")).toEqual(["data-would-strike"]);
+    expect(cursorOver(enemy, "shoot")).toEqual(["data-would-shoot"]);
+    expect(cursorOver(own()[0] as BattleFighter, null)).toEqual([]);
   });
 
   it("lights up whoever the mouse is on, in the colour of their side, with their name over them, and nobody once it is gone", async () => {

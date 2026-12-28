@@ -32,7 +32,7 @@ describe("what is marked on ground without cells", () => {
   it("is a ring round everybody who can be struck, a brighter one round whom the player points at", () => {
     expect(marked({ targets: [THERE, BEYOND] })).toEqual(["targets"]);
     expect(marked({ targets: [THERE, BEYOND], pointed: { at: THERE, does: "strike" } })).toEqual(["targets", "pointed enemy"]);
-    expect(marked({ targets: [THERE], pointed: { at: THERE, does: "strike" } })).toEqual(["pointed enemy"]);
+    for (const does of ["strike", "shoot"] as const) expect(marked({ targets: [THERE], pointed: { at: THERE, does } })).toEqual(["pointed enemy"]);
   });
 
   it("is all that guards watch inside one line, with what they see tinted more", () => {

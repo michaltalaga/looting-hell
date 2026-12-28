@@ -64,7 +64,7 @@ async function walksNear(page: Page, head: Spot, taken?: Spot): Promise<Spot> {
     for (const spot of tried.filter(({ x, y }) => document.elementFromPoint(x, y) === canvas)) {
       canvas.dispatchEvent(new PointerEvent("pointermove", { clientX: spot.x, clientY: spot.y, pointerType: "mouse", bubbles: true }));
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      if (canvas.hasAttribute("data-walks-there")) return spot;
+      if (canvas.hasAttribute("data-would-walk")) return spot;
     }
     return null;
   }, spots);
