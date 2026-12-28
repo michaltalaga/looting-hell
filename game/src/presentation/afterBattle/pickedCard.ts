@@ -34,6 +34,16 @@ export class PickedCard {
     this.turnTo(null);
   }
 
+  /** A click beside everybody puts it away, as Escape does anywhere on the screen. */
+  closesOn(stage: HTMLElement, screen: HTMLElement): void {
+    stage.addEventListener("click", ({ target }) => {
+      if (!(target instanceof Element && target.closest(".covering, [data-fighter]"))) this.close();
+    });
+    screen.addEventListener("keydown", ({ key }) => {
+      if (key === "Escape") this.close();
+    });
+  }
+
   /** Draws the open card anew, as what fighters are drawn in has changed. */
   redraw(): void {
     const row = this.rows.find(({ fighterId }) => fighterId === this.picked);

@@ -3,6 +3,7 @@ import type { BakedBody } from "../../../battle/babylon/bakedBody";
 import { bakeBody } from "../../../battle/babylon/bakedBody";
 import type { Steps } from "../../../battle/babylon/bitByBit";
 import { ASIDE, BitByBit, IN_A_HURRY } from "../../../battle/babylon/bitByBit";
+import { ARMS_FULL } from "../../../battle/babylon/fighterClips";
 import type { ModelLibrary } from "../../../battle/babylon/modelLibrary";
 import { Readied } from "../../../battle/babylon/readied";
 import { STANDING, STANDING_RATES } from "../../../battle/babylon/standing";
@@ -17,7 +18,7 @@ import type { Move } from "../laidOver";
 /** The pose a figure's hands are closed in round what they hold: the camp's clips leave fingers as this one has them. */
 const HANDS_CLOSED = "idle";
 /** Rows a second for the clips that need more than others. */
-const RATES = new Map([...STANDING_RATES, ...["walk", ...BEARERS_WALKS, ...MARKERS_WALKS].map((clip) => [clip, STEPS_RATE] as const)]);
+const RATES = new Map([...STANDING_RATES, ...["walk", ARMS_FULL.walking, ...BEARERS_WALKS, ...MARKERS_WALKS].map((clip) => [clip, STEPS_RATE] as const)]);
 /** So many of one figure may be seen at once with each move flowing into the next; any more show the move that shows the most. */
 const FLOWING = 32;
 

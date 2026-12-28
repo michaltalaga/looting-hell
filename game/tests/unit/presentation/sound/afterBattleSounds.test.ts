@@ -44,6 +44,18 @@ describe("the sounds of the screen after a battle", () => {
     expect(player.heard()).toEqual(["coins", "relic-lands", "level-reached"]);
   });
 
+  it("are what is thrown onto the pile, heavier for a large thing", () => {
+    const { player, announce } = setUp();
+    announce({ type: "opened" });
+    announce({ type: "findThrownDown", isLarge: true });
+    const large = player.heard();
+    announce({ type: "findThrownDown", isLarge: false });
+    const small = player.heard();
+    expect([large.length, small.length]).toEqual([1, 1]);
+    expect(large).not.toEqual(small);
+    expect([...player.prepared]).toEqual(expect.arrayContaining([...large, ...small]));
+  });
+
   it("stop when the player leaves in the middle of a wait", () => {
     const { player, announce } = setUp();
     announce({ type: "heartBeats" });

@@ -3,7 +3,7 @@ import { PointLight } from "@babylonjs/core";
 import type { Mesh, TargetCamera } from "@babylonjs/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { figureOf } from "../../../../src/application/figures";
-import type { AfterBattleView, Fought, Spoil } from "../../../../src/presentation/afterBattle/afterBattleView";
+import type { AfterBattleView, ClientSeen, Find, Fought, Haul, LootTold, Payment } from "../../../../src/presentation/afterBattle/afterBattleView";
 import { bandAtGate } from "../../../../src/presentation/afterBattle/babylon/bandAtGate";
 import { injured } from "../../../../src/presentation/battle/injuredFigure";
 import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
@@ -20,8 +20,15 @@ const LONG = 25;
 /** Frames enough for somebody to walk over, kneel down, get up again and walk back, in as great a hurry as this. */
 const VERY_LONG = 20;
 const HURRIED = 10;
-const CLIPS = ["idle", "walk", "tend", "cling", "go-limp", "get-up", "empty-pocket", "exult"];
-const LOOT: readonly Spoil[] = [{ lootId: "gold", pieces: 60 }, { lootId: "toe", pieces: 2 }];
+const CLIPS = ["idle", "walk", "tend", "cling", "go-limp", "get-up", "empty-pocket", "exult", "talk", "refuse", "carry", "carry-walk", "carry-throw"];
+/** Somebody has a painting in both arms, somebody else two cups in their pockets. */
+const finds = (large: string | null, small: string | null): readonly Find[] => [
+  { lootId: "painting", spoil: 0, share: 1, funds: 120, by: large, inArms: true, isCoin: false, price: document.createElement("p") },
+  { lootId: "cup", spoil: 1, share: 0.5, funds: 40, by: small, inArms: false, isCoin: false, price: document.createElement("p") },
+  { lootId: "cup", spoil: 1, share: 0.5, funds: 40, by: small, inArms: false, isCoin: false, price: document.createElement("p") },
+];
+const PAY: readonly Payment[] = [{ lootId: "gold", spoil: 2, share: 1, funds: 60, pieces: 60, isCoin: true }, { lootId: "toe", spoil: 3, share: 1, funds: 30, pieces: 2, isCoin: false }];
+const client = (pays: boolean, broughtBy: string | null): ClientSeen => ({ villagerId: "priest", tag: document.createElement("div"), pays, takes: broughtBy === null ? null : { propId: "reliquary", broughtBy } });
 
 const person = (id: string, fell: boolean, recruitId = "rioter"): Fought => ({ id, recruitId, lastingInjuries: [], scar: null, fell, fate: null, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), tag: document.createElement("button"), covering: document.createElement("div") });
 
@@ -35,8 +42,8 @@ let art = smoothArt;
 let stage: NullStage;
 let view: AfterBattleView;
 let fought: readonly Fought[];
-let loot: readonly Spoil[];
-/** What the loot comes to, hung over the chest. */
+let haul: Omit<Haul, "sum">;
+/** What all of it comes to, hung over the chest. */
 let sum: HTMLElement;
 /** Where it is written what came of the mission. */
 let sheet: HTMLElement;
@@ -47,7 +54,7 @@ const read = (url: string) => {
   return Promise.resolve(url === CAMP_CLIPS ? tinyClips(CLIPS) : url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
 const show = (still = false) => {
-  view = bandAtGate({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still, pace: neverJumps })({ look: { ...LOOK, figureOf: onceBlinded }, pictures: PICTURES }, fought, { loot, sum }, { room: document.createElement("div"), sheet });
+  view = bandAtGate({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still, pace: neverJumps })({ look: { ...LOOK, figureOf: onceBlinded }, pictures: PICTURES }, fought, { ...haul, sum }, { room: document.createElement("div"), sheet });
   document.body.append(view.element);
 };
 const draw = (frames: number) => stage.draw(frames, FRAME_TIME);
@@ -76,7 +83,7 @@ beforeEach(() => {
   stage = new NullStage(1200, 800);
   sheet = document.createElement("div");
   fought = [person("a", true), person("b", true), person("c", false)];
-  loot = [];
+  haul = { finds: [], pay: [], client: null };
   sum = document.createElement("div");
 });
 afterEach(async () => {
@@ -140,31 +147,76 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the ban
     expect(camera().subtract(close).length()).toBeLessThan(0.01);
   });
 
-  it("has everybody bring the loot to the chest, tells of each part as it lands, and is done once all of it has", async () => {
-    loot = LOOT;
+  /** Has the loot brought in a hurry, and says what is told of it, in its order. */
+  const bring = async () => {
+    const heard: string[] = [];
+    const landed = [0, 0, 0, 0];
+    const told: LootTold = {
+      answered: () => heard.push("answered"),
+      thrownDown: ({ lootId }) => heard.push(`${lootId} thrown down`),
+      landed: (spoil, share) => {
+        landed[spoil]! += share;
+        heard.push(`${["painting", "cup", "gold", "toe"][spoil]} landed`);
+      },
+    };
+    const done = vi.fn();
+    view.hurry(HURRIED);
+    void view.bringLoot(told).then(done);
+    await draw(1);
+    expect(heard).toEqual([]);
+    await draw(VERY_LONG * 2);
+    expect(done).toHaveBeenCalledOnce();
+    return { heard, landed };
+  };
+
+  it("has everybody throw what they carried out onto a pile, and sells it off it thing by thing, the last on top first", async () => {
+    haul = { ...haul, finds: finds("a", "b") };
     fought = [person("a", false), person("b", false), person("c", false)];
     show();
     await drawOpen();
-    const landed = [0, 0];
-    const done = vi.fn();
-    view.hurry(HURRIED);
-    void view.bringLoot((spoil, share) => (landed[spoil]! += share)).then(done);
-    await draw(2);
-    expect(landed).toEqual([0, 0]);
-    await draw(VERY_LONG);
-    for (const share of landed) expect(share).toBeCloseTo(1);
-    expect(done).toHaveBeenCalledOnce();
+    expect(drawnOf("coin")).toBe(0);
+    const { heard, landed } = await bring();
+    expect(landed.slice(0, 2)).toEqual([1, 1]);
+    const thrown = heard.filter((each) => each.endsWith("thrown down"));
+    expect(thrown.toSorted()).toEqual(["cup thrown down", "cup thrown down", "painting thrown down"]);
+    expect(heard.slice(0, 3)).toEqual(thrown);
+    expect(heard.slice(3)).toEqual(thrown.toReversed().map((each) => each.replace("thrown down", "landed")));
     expect(drawnOf("coin")).toBeGreaterThan(20);
   });
 
-  it("hangs what the loot comes to over the chest, and nothing where there is none", async () => {
+  it("has whoever had the mission done answer first, pay, and take what they asked for, which stays with them", async () => {
+    haul = { finds: finds("a", "b"), pay: PAY, client: client(true, "c") };
+    fought = [person("a", false), person("b", false), person("c", false)];
+    show();
+    await drawOpen();
+    expect(bodies()).toBe(4);
+    expect(haul.client!.tag.isConnected).toBe(true);
+    const { heard, landed } = await bring();
+    expect(heard[0]).toBe("answered");
+    for (const share of landed) expect(share).toBeCloseTo(1);
+    // All they pay is in the chest before anything of the band's is sold.
+    const [lastPaid, firstSold] = [heard.findLastIndex((each) => /^(gold|toe) landed/.test(each)), heard.findIndex((each) => /^(painting|cup) landed/.test(each))];
+    expect(lastPaid).toBeLessThan(firstSold);
+  });
+
+  it("has them answer and pay nothing where it wasn't done", async () => {
+    haul = { finds: [], pay: [], client: client(false, null) };
+    show();
+    await drawOpen();
+    const { heard, landed } = await bring();
+    expect(heard).toEqual(["answered"]);
+    expect(landed).toEqual([0, 0, 0, 0]);
+    expect(sum.isConnected).toBe(false);
+  });
+
+  it("hangs what all of it comes to over the chest, and nothing where there is none", async () => {
     show();
     await drawOpen();
     expect(sum.isConnected).toBe(false);
     view.dispose();
     await stage.leave();
     stage = new NullStage(1200, 800);
-    loot = LOOT;
+    haul = { finds: finds("c", "c"), pay: PAY, client: client(true, "c") };
     show();
     await drawOpen();
     view.finish(new Map());
@@ -287,7 +339,7 @@ describe("the fallen before the gate", () => {
   });
 
   it("are all as they will be in the end once a player skips the rest, with the loot in the chest and nothing awaited any more", async () => {
-    loot = LOOT;
+    haul = { finds: finds("c", "c"), pay: PAY, client: client(true, "c") };
     show();
     await drawOpen();
     const done = vi.fn();

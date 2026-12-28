@@ -1,12 +1,13 @@
-import type { AftermathScreenModel } from "../../application/view/viewModel";
+import type { AftermathScreenModel, LootLineModel } from "../../application/view/viewModel";
 import type { CampSetting } from "../camp/campScene";
 import { pictureSlot } from "../camp/picture";
 import { el } from "../dom/elements";
 import { goldIcon } from "../dom/paintedIcons";
 
 /**
- * What the battle brought, in one sum that counts up as the loot lands in the chest. Coin needs no word beside the sign of
- * gold; a relic is seen over the sum from when it lands until the next one does, or all of it is counted.
+ * What the battle brought, in one sum that counts up as gold lands in the chest. Coin needs no word beside the sign of
+ * gold, and what was carried out is seen as it is sold; a relic that the mission paid is seen over the sum from when it
+ * lands until the next one does, or all of it is counted.
  */
 export class Takings {
   readonly element: HTMLElement;
@@ -30,7 +31,7 @@ export class Takings {
 
   /** Has the relics' pictures taken in the look everything is drawn in now, so that each is there by the time it lands. */
   dress({ look, pictures }: CampSetting): void {
-    const relics = this.model.loot.filter(({ isCoin }) => !isCoin);
+    const relics = this.model.loot.filter(isRelicPaid);
     this.relics.replaceChildren(...relics.map(({ lootId, name }) => {
       const picture = pictureSlot("takings-relic", (room) => pictures.relic(look, lootId, room), () => el("span", {}, name));
       picture.dataset["relic"] = lootId;
@@ -42,7 +43,7 @@ export class Takings {
   land(spoil: number, share: number): void {
     this.landed[spoil] = Math.min(1, (this.landed[spoil] ?? 0) + share);
     const line = this.model.loot[spoil];
-    if (line && !line.isCoin) this.show(line.lootId);
+    if (line && isRelicPaid(line)) this.show(line.lootId);
     this.count(this.model.loot.reduce((sum, { funds }, index) => sum + funds * (this.landed[index] ?? 0), 0));
   }
 
@@ -68,3 +69,6 @@ export class Takings {
     this.amount.textContent = String(Math.round(funds));
   }
 }
+
+/** Whether it goes into the chest as itself: what was carried out is sold off the pile. */
+const isRelicPaid = ({ isCoin, isPay }: LootLineModel): boolean => isPay && !isCoin;
