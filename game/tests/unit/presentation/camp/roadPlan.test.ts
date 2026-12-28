@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { besideOf, turnToward, wayOf } from "../../../../src/presentation/camp/road/ground";
+import { besideOf, turnedBetween, turnToward, wayOf } from "../../../../src/presentation/camp/road/ground";
 import { CEMETERY_GATE, layCemetery } from "../../../../src/presentation/camp/road/cemetery";
 import type { GroundPoint } from "../../../../src/presentation/camp/road/ground";
 import { fromStream, inStream, layRoad, offRoad, pastFoot, STREAM } from "../../../../src/presentation/camp/road/roadPlan";
@@ -85,6 +85,10 @@ describe("ways and places on the ground", () => {
     expect(wayOf(90).x).toBeCloseTo(1);
     expect(turnToward({ x: 0, z: 0 }, { x: 0, z: -3 })).toBeCloseTo(0);
     expect(turnToward({ x: 0, z: 0 }, { x: 2, z: 0 })).toBeCloseTo(90);
+  });
+
+  it.each([[0, 90, 90], [350, 10, 20], [10, 350, -20], [-170, 170, -20], [90, 90, 0], [45, 765, 0]])("turns the short way round: from %i to %i it is %i degrees", (from, to, turned) => {
+    expect(turnedBetween(from, to)).toBeCloseTo(turned);
   });
 
   it("finds a place before a thing's front, further off the larger the thing is drawn", () => {

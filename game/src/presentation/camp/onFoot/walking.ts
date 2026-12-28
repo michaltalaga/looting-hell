@@ -1,7 +1,7 @@
 import type { Footing } from "../../battle/babylon/footwork";
 import { FOOTINGS_A_SECOND } from "../../battle/babylon/footwork";
 import type { GroundPoint, Standing } from "../road/ground";
-import { besideOf } from "../road/ground";
+import { besideOf, turnedBetween } from "../road/ground";
 import type { Pose } from "../road/poses";
 import { POSES } from "../road/poses";
 import type { Act, Stance } from "./performer";
@@ -70,6 +70,5 @@ export function endOf(footings: readonly Footing[], bound: Standing): Standing {
 
 /** Part of the way from one place to another, turning the short way round. */
 export function between(from: Standing, to: Standing, share: number): Standing {
-  const turned = ((((to.turn - from.turn) % 360) + 540) % 360) - 180;
-  return { x: from.x + (to.x - from.x) * share, z: from.z + (to.z - from.z) * share, turn: from.turn + turned * share };
+  return { x: from.x + (to.x - from.x) * share, z: from.z + (to.z - from.z) * share, turn: from.turn + turnedBetween(from.turn, to.turn) * share };
 }

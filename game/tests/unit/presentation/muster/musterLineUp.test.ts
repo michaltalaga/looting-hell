@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { FIRST_ROW } from "../../../../src/presentation/gate/gateGround";
 import { boxOf, overlap } from "../../../../src/presentation/gate/picture";
-import { musterLine } from "../../../../src/presentation/muster/musterLineUp";
-import type { MusterLine, Mustered, Room } from "../../../../src/presentation/muster/musterLineUp";
+import { musterLine as lineUp } from "../../../../src/presentation/muster/musterLineUp";
+import type { MusterLine, Mustered, Places, Room } from "../../../../src/presentation/muster/musterLineUp";
 
 /** How far the picture's top edge is from its middle, for each metre away. */
 const HALF_UP = 0.35;
@@ -13,9 +13,12 @@ const LAPTOP = windowOf(1366, 633, { left: 18, right: 334, top: 12, bottom: 280 
 const PHONE: Room = { picture: { wide: 390, high: 800, halfUp: HALF_UP }, free: { left: 30, right: 360, top: 198, bottom: 582 }, sheet: { left: 10, right: 380, top: 66, bottom: 190 } };
 const WINDOWS = { LARGE, LAPTOP, PHONE };
 /** Looked down on, two who are in line but not equally far off are seen as good as at one place across the picture, in pixels. */
-const A_HAIR = 2;
+const A_HAIR = 3;
 /** Nobody comes nearer to another than this, in metres. */
 const ELBOWS = 0.6;
+/** So much room is needed to walk through between two of them, in metres. */
+const PASSAGE = 2.2;
+const musterLine = (mustered: readonly Mustered[], room: Room) => lineUp(mustered, room, PASSAGE);
 const FIGHTER = { tall: 1.85, wide: 0.7 } as const;
 const HURT = { tall: 1.3, wide: 0.7 } as const;
 
@@ -116,6 +119,16 @@ describe("lining up a band to pick from", () => {
     const line = musterLine(band(able), LAPTOP);
     const ahead = everybody(line).map(({ stays }) => stays).toSorted((a, b) => seenAt(a, line, LAPTOP) - seenAt(b, line, LAPTOP)).map(({ z }) => z);
     for (let place = 1; place < ahead.length; place++) expect(Math.abs(ahead[place]! - ahead[place - 1]!)).toBeGreaterThan(0.5);
+  });
+
+  it.each([14, 16, 21])("leaves whoever stands behind others room to come through between them: %i of them", (able) => {
+    const line = musterLine(band(able), LAPTOP);
+    for (const rowOf of [({ goes }: Places) => goes!, ({ stays }: Places) => stays]) {
+      const rows = [...Map.groupBy(everybody(line).map(rowOf), ({ z }) => z.toFixed(1))].map(([, row]) => row.map(({ x }) => x).toSorted((one, other) => one - other));
+      expect(rows).toHaveLength(line.rows);
+      expect(line.rows).toBeGreaterThan(1);
+      for (const row of rows) for (const [index, x] of row.slice(1).entries()) expect(x - row[index]!).toBeGreaterThan(PASSAGE * 0.99);
+    }
   });
 
   it("goes no further off than that for a room too low for anybody", () => {

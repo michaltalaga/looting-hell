@@ -108,8 +108,9 @@ export class Homecoming {
     const goesOn = ({ brought, bearers, doing }: Homecomer) => doing === "over" || (isStillBrought(brought) && (doing === "buried" || BEARERS.every((bearer) => canCarry(bearers[bearer]))));
     const { all } = this.comers;
     if (all.every(goesOn)) return;
-    this.comers.keepOnly(goesOn);
+    // Called off first: they go on from where they carried somebody, which nobody knows any more once these are off the list.
     for (const comer of all) if (!goesOn(comer)) this.callOff(comer);
+    this.comers.keepOnly(goesOn);
     const { priest, carer } = this.paths.helpers();
     for (const helper of [priest, carer]) this.dismiss(helper);
     this.carer.thinkAgain();
@@ -298,8 +299,9 @@ export class Homecoming {
     if (priest !== null) this.paths.goings.send(priest, { ...besideOf(graveOf(grave), BLESSING.at), doing: "bless" });
   }
 
+  /** Whoever helped goes back to where they belong, unless they carry somebody themselves: then they go where that takes them. */
   private dismiss(id: string | null): void {
-    if (id !== null) this.paths.goings.send(id, null);
+    if (id !== null && !this.isBusy(id)) this.paths.goings.send(id, null);
   }
 
   private lend(id: string): void {

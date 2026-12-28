@@ -10,8 +10,10 @@ const FEET = ["ball_l", "ball_r"] as const;
 const STRETCH = 1.5;
 /** Whoever walks leaves the foot they stand on where it is. Looked at a few times in each step, it seems to go along for less than this share of the way: that of somebody who slides goes along for all of it. */
 const HELD = 0.5;
-/** Somebody who is put elsewhere from one look to the next, instead of going there, gets further than this, in metres. */
-const PUT_THERE = 0.6;
+/** Whoever gets further than this from one look to the next, in metres, didn't step there: the outer end of a stretcher that swings round a bend goes so far, and that is let pass. */
+const SWINGS = 0.6;
+/** Nobody at all gets further than this on their own: whoever does was put there. */
+const PUT_THERE = 1;
 
 /** Getting out of a bed or into it, up from the ground, or up a ladder: nobody takes a step meanwhile. */
 const RISING: ReadonlySet<string> = new Set([...BED_MOVES, ...LADDER_MOVES]);
@@ -25,7 +27,7 @@ interface Seen {
   readonly slid: number;
 }
 
-/** Keeps a list of who was carried over the ground without a step of their own, as they are drawn, so that a test can say all of it at once. */
+/** Keeps a list of who was carried over the ground without a step of their own, or put elsewhere at once, as they are drawn, so that a test can say all of it at once. */
 export class Slides {
   private readonly seen = new Map<string, Seen>();
   private readonly found = new Map<string, string>();
@@ -40,12 +42,13 @@ export class Slides {
       const before = this.seen.get(id);
       const at = new Vector3(x, 0, z);
       const further = before && feet.length === FEET.length && before.feet.length === FEET.length ? along(before.at, at) : 0;
-      const isGoingOn = before !== undefined && further < PUT_THERE;
+      const isGoingOn = before !== undefined && further < SWINGS;
+      if (further > PUT_THERE) this.find(id, `${id} was put ${further.toFixed(1)} m further, ${when}`);
       const far = isGoingOn ? before.far + further : 0;
       const slid = isGoingOn && further > 0 ? before.slid + Math.min(further, ...feet.map((foot, index) => along(before.feet[index]!, foot))) : (before?.slid ?? 0);
       const isJudged = far >= STRETCH;
       if (isJudged) this.walked += far;
-      if (isJudged && slid / far > HELD && !this.found.has(id)) this.found.set(id, `${id} slid ${slid.toFixed(1)} of ${far.toFixed(1)} m, ${when}`);
+      if (isJudged && slid / far > HELD) this.find(id, `${id} slid ${slid.toFixed(1)} of ${far.toFixed(1)} m, ${when}`);
       this.seen.set(id, { at, feet, far: isJudged ? 0 : far, slid: isJudged || !isGoingOn ? 0 : slid });
     }
   }
@@ -57,6 +60,11 @@ export class Slides {
 
   get all(): readonly string[] {
     return [...this.found.values()];
+  }
+
+  /** Only the first of each is told, as one fault mostly leads to the next. */
+  private find(id: string, what: string): void {
+    if (!this.found.has(id)) this.found.set(id, what);
   }
 }
 

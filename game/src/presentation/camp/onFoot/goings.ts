@@ -24,7 +24,7 @@ import { Performer } from "./performer";
 import { standsBy } from "./placesRound";
 import { STROLL } from "./rooms";
 import type { Takes, Track } from "./takingTurns";
-import { Turns } from "./takingTurns";
+import { APART, Turns } from "./takingTurns";
 import type { Walker } from "./walking";
 import type { Obstacle } from "./wayRound";
 import { apart } from "./wayRound";
@@ -36,6 +36,8 @@ export interface Paths extends Bodies, Ground {
   onLoft?(ladder: Ladder): readonly Room[];
   /** How many rounds of steps whoever goes somewhere takes a second; a stroll unless told otherwise. */
   readonly rounds?: number;
+  /** How long after one the next sets off at the soonest, in seconds, as people don't all go at once; as in the camp unless told otherwise. */
+  readonly apart?: number;
 }
 
 /** Whoever makes way for others is this many steps of `standsBy` from their place at most: about 6 m. */
@@ -66,7 +68,7 @@ export class Goings {
     const surroundings = this.surroundings = new Surroundings(paths, everybody, physique, beds, clock);
     this.movements = new Movements(everybody, physique, turns, clock);
     const ways = new WaysThere(paths.walker, physique, surroundings, clock);
-    const departures = new Departures({ walker: paths.walker, onLoft: (ladder) => paths.onLoft?.(ladder) ?? [], errands, physique, surroundings, ways, turns, clock });
+    const departures = new Departures({ walker: paths.walker, onLoft: (ladder) => paths.onLoft?.(ladder) ?? [], errands, physique, surroundings, ways, turns, clock, apart: paths.apart ?? APART });
     this.dispatch = new Dispatch(everybody, errands, new Line(everybody, surroundings, clock), departures, clock);
   }
 
@@ -226,7 +228,7 @@ export class Goings {
   pass(seconds: number): void {
     this.clock.pass(seconds);
     this.beds.putOut((bed) => this.movements.isInTheWayOf(bed));
-    const waiting = this.everybody.all.filter(({ waits, lent }) => waits && !lent);
+    const { waiting } = this.everybody;
     const areReady = waiting.map((goer) => this.physique.areMovesReady(goer)).every(Boolean);
     if (!this.physique.isMeasuring(this.everybody.byId) && areReady) this.dispatch.goOn(waiting);
   }

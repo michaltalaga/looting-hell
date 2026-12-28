@@ -27,6 +27,30 @@ function lineOf(...goers: readonly Goer[]) {
   return { clock, everybody, line };
 }
 
+describe("those still to be sent somewhere", () => {
+  it("are told in the order in which they were asked to go, however they were known before, until they set off or are gone", () => {
+    const { everybody } = lineOf(atRest(at("a", 0)), atRest(at("b", 5)), atRest(at("c", 10)));
+    const waiting = () => everybody.waiting.map(({ bound: { id } }) => id);
+    expect(waiting()).toEqual([]);
+    everybody.put(bound("c", 10, 12));
+    everybody.put(bound("a", 0, 2));
+    everybody.put(bound("b", 5, 7));
+    expect(waiting()).toEqual(["c", "a", "b"]);
+    // Asked again, for another place, they keep their turn.
+    everybody.put(bound("a", 0, 3));
+    expect(waiting()).toEqual(["c", "a", "b"]);
+    everybody.put(atRest(at("a", 3)));
+    expect(waiting()).toEqual(["c", "b"]);
+    everybody.become([bound("b", 5, 7), atRest(at("a", 3))]);
+    expect(waiting()).toEqual(["b"]);
+  });
+
+  it("leave out whoever is lent out meanwhile", () => {
+    const { everybody } = lineOf({ ...bound("a", 0, 2), lent: () => inPlace(at("a", 1)) }, bound("b", 5, 7));
+    expect(everybody.waiting.map(({ bound: { id } }) => id)).toEqual(["b"]);
+  });
+});
+
 describe("who goes next", () => {
   it("is whoever has a free place to go to, before those who wait for another's", () => {
     const { line } = lineOf(bound("behind", 0, 5), bound("ahead", 5, 10));

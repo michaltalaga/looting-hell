@@ -22,13 +22,15 @@ let stage: NullStage;
 let view: MusterView;
 let pressed: MusterChoiceModel[];
 let asked: string[];
+/** The mission's sheet over the picture, as large as it is now. */
+let sheet: DOMRect;
 
 const read = (url: string) => {
   asked.push(url);
   return Promise.resolve(url === CAMP_CLIPS ? tinyClips(["idle", "sit"]) : url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
 const show = async (choices: readonly MusterChoiceModel[], still = false) => {
-  view = musterAtGate({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still, pace: neverJumps })({ look: LOOK, pictures: PICTURES }, { room: document.createElement("div"), sheet: document.createElement("div"), press: (each) => pressed.push(each) });
+  view = musterAtGate({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still, pace: neverJumps })({ look: LOOK, pictures: PICTURES }, { room: document.createElement("div"), sheet: Object.assign(document.createElement("div"), { getBoundingClientRect: () => sheet }), press: (each) => pressed.push(each) });
   document.body.append(view.element);
   view.show(choices);
   await draw(LONG);
@@ -60,6 +62,7 @@ beforeEach(() => {
   stage = new NullStage(1200, 800);
   pressed = [];
   asked = [];
+  sheet = new DOMRect(18, 12, 316, 270);
 });
 afterEach(async () => {
   view.dispose();
@@ -102,6 +105,19 @@ describe("the band before the gate as a team is picked", () => {
     expect(there[0]!.z).toBeLessThan(onTheWay[0]!.z - 0.3);
     expect(there[0]!.lit).toBeCloseTo(1);
     expect(there[1]!.z).toBeCloseTo(before[1]!.z, 1);
+  });
+
+  it("goes on having them walk as the bill makes the mission's sheet longer, and leaves everybody else where they are", async () => {
+    await show([choice("a"), choice("b"), choice("c")]);
+    view.show([choice("a"), choice("b", { checked: true }), choice("c")]);
+    await draw(6);
+    const onTheWay = drawn();
+    sheet = new DOMRect(18, 12, 316, 420);
+    stage.resized();
+    await draw(1);
+    for (const [index, { z }] of drawn().entries()) expect(Math.abs(z - onTheWay[index]!.z)).toBeLessThan(0.5);
+    await draw(LONG);
+    expect(drawn()[0]!.z).toBeLessThan(onTheWay[0]!.z - 0.3);
   });
 
   it("has whoever is called back walk home into the dark, where the others stand", async () => {

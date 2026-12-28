@@ -5,6 +5,8 @@ import { isFarEnough, lookedAfter, middleOf, placesInTheMouth } from "../../../.
 import type { SetsOut } from "../../../../src/presentation/muster/settingOut";
 
 const GATE = { x: 0, z: 75 };
+/** So much room is needed to walk through between two of them, in metres. */
+const PASSAGE = 2.2;
 /** The gate is up the road, and the viewer down it. */
 const TOWARD_THE_GATE = 180;
 const BEFORE: Framing = { away: 14, raised: 0.2, over: 0.1 };
@@ -16,7 +18,7 @@ const band = (many: number): readonly SetsOut[] => Array.from({ length: many }, 
 
 describe("those who set out for a mission", () => {
   it("are all bound for places of their own in the gate's mouth, their backs to the viewer", () => {
-    const places = [...placesInTheMouth(GATE, band(10)).values()];
+    const places = [...placesInTheMouth(GATE, band(10), PASSAGE).values()];
     expect(places).toHaveLength(10);
     for (const { x, z, turn } of places) {
       expect(turn).toBe(TOWARD_THE_GATE);
@@ -25,11 +27,22 @@ describe("those who set out for a mission", () => {
     for (const [index, one] of places.entries()) for (const other of places.slice(index + 1)) expect(Math.hypot(one.x - other.x, one.z - other.z)).toBeGreaterThan(1);
   });
 
+  it("find room to come through between any two of one row there", () => {
+    const rows = Map.groupBy(placesInTheMouth(GATE, band(10), PASSAGE).values(), ({ z }) => z);
+    for (const row of rows.values()) {
+      const across = row.map(({ x }) => x).toSorted((one, other) => one - other);
+      for (const [index, x] of across.slice(1).entries()) expect(x - across[index]!).toBeGreaterThanOrEqual(PASSAGE);
+    }
+  });
+
   it("go in as they stand: whoever is nearer the gate first, and nobody across anybody beside them", () => {
     const going = band(10);
-    const places = placesInTheMouth(GATE, going);
+    const places = placesInTheMouth(GATE, going, PASSAGE);
     const [front, back] = [going.slice(5), going.slice(0, 5)].map((row) => row.map(({ id }) => places.get(id)!));
     expect(Math.min(...front!.map(({ z }) => z))).toBeGreaterThanOrEqual(Math.max(...back!.map(({ z }) => z)));
+    // They are told of in the order in which they are to go: the deepest place first.
+    const deep = [...places.values()].map(({ z }) => z);
+    expect(deep).toEqual(deep.toSorted((one, other) => other - one));
     const rows = Map.groupBy(going, ({ id }) => places.get(id)!.z);
     for (const row of rows.values()) {
       const byWhereTheyStood = row.toSorted((one, other) => one.from.x - other.from.x).map(({ id }) => places.get(id)!.x);

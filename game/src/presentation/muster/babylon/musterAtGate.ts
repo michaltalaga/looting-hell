@@ -9,6 +9,8 @@ import type { CampSetting } from "../../camp/campScene";
 import { inPlace } from "../../camp/onFoot/going/goer";
 import { Goings } from "../../camp/onFoot/goings";
 import type { Stance } from "../../camp/onFoot/performer";
+import { passageFor } from "../../camp/onFoot/rooms";
+import type { Rooms } from "../../camp/onFoot/rooms";
 import { isLow } from "../../camp/onFoot/upAndDown";
 import type { Arrangement, Placement } from "../../camp/road/arrangeBand";
 import type { CampFigure, CampLook } from "../../camp/road/campLook";
@@ -35,6 +37,8 @@ const TAKES = { standing: { tall: 1.85, wide: 0.38 }, sitting: { tall: 1.3, wide
 const BENCH = "camp/bench";
 /** How many rounds of steps whoever steps forward or back takes a second: briskly, as the player waits to see it. */
 const BRISK = 1.6;
+/** Whoever is picked right after another sets off this soon after them, in seconds, so that each is seen to come at once however quickly the player clicks. */
+const RIGHT_AFTER = 0.1;
 /** Under the feet of whoever stands nearest there is this much room for their name, in pixels. */
 const NAME_ROOM = 46;
 /** What is told of somebody under the mission's sheet stands so far beside it, in pixels, so that the bill stays in sight. */
@@ -62,9 +66,12 @@ class MusterAtGate implements MusterView, GatePlay {
   private readonly look: CampLook;
   private readonly place: MusterPlace;
   private readonly goings: Goings;
+  private readonly rooms: Rooms;
+  /** How far apart two of a row stand for others to come through between them, in metres; 0 until that is measured. */
+  private passage = 0;
   private band = new Map<string, Member>();
   private room = UNSEEN;
-  private line: MusterLine = musterLine([], this.room);
+  private line: MusterLine = musterLine([], this.room, 0);
   /** What the line-up was last laid out for. */
   private laidFor = "";
   /** Those who left the band since the picture was last drawn. */
@@ -80,6 +87,7 @@ class MusterAtGate implements MusterView, GatePlay {
     this.place = place;
     this.stage = new GateStage(drawing, { look, lamp: LAMP, daylight: DAYLIGHT, className: "muster-view", waiting: "Calling the band together…" });
     const figureOf = (id: string): CampFigure | null => this.figureOf(id);
+    const rooms = this.rooms = roomsOf(this.stage.band, figureOf);
     const benches = new ThingRooms(this.stage.models, () => this.line.benches.map((_, index) => benchName(index)));
     this.goings = new Goings({
       walker: walkerOf(this.stage.band, figureOf),
@@ -87,9 +95,10 @@ class MusterAtGate implements MusterView, GatePlay {
         const figure = figureOf(id);
         return !figure || this.stage.band.hasReady(figure, moves);
       },
-      rooms: roomsOf(this.stage.band, figureOf),
+      rooms,
       things: () => benches.all,
       rounds: BRISK,
+      apart: RIGHT_AFTER,
     });
     this.stage.viewer.look(() => this.stage.footOf({ x: 0, z: FIRST_ROW }), () => this.line);
   }
@@ -107,19 +116,19 @@ class MusterAtGate implements MusterView, GatePlay {
       return;
     }
     this.hasBegun = true;
-    this.stage.begin(this);
-    this.sheetChanges.observe(this.place.sheet);
     // Everybody can take a step the moment they are clicked.
     for (const choice of choices) {
       const figure = this.look.figureOf(choice);
       if (figure && choice.note === null) this.stage.band.makeReady(figure, walking(0));
     }
+    this.stage.begin(this);
+    this.sheetChanges.observe(this.place.sheet);
   }
 
   setOut(): Promise<void> {
     const going = [...this.band.values()].flatMap(({ choice: { checked, fighterId } }) => (checked ? [{ id: fighterId, from: this.stanceOf(fighterId) }] : []));
     if (going.length === 0 || !this.isMoving) return Promise.resolve();
-    for (const [id, place] of placesInTheMouth(this.stage.gate, going)) this.goings.send(id, { ...place, doing: "stand" });
+    for (const [id, place] of placesInTheMouth(this.stage.gate, going, this.passage)) this.goings.send(id, { ...place, doing: "stand" });
     const ids = going.map(({ id }) => id);
     const before = this.line;
     let looked = 0;
@@ -140,6 +149,11 @@ class MusterAtGate implements MusterView, GatePlay {
   }
 
   cast(seconds: number): readonly CastMember[] {
+    // How much room everybody takes is only known once their models are there.
+    if (this.passage === 0 && !this.stage.isOpen && !this.stage.band.loading) {
+      this.passage = passageFor(this.rooms, [...this.band.values()].flatMap(({ choice: { fighterId, note } }) => (note === null ? [fighterId] : [])));
+      this.layOut();
+    }
     this.goings.pass(seconds);
     if (this.setsOut && isFarEnough(this.setsOut.from, this.middleOf(this.setsOut.going))) this.setsOut.seen();
     return [...this.band].flatMap(([id, { choice }]): readonly CastMember[] => {
@@ -159,8 +173,11 @@ class MusterAtGate implements MusterView, GatePlay {
     }
   }
 
+  /** The mission's sheet may grow and shrink with every click, as the bill on it does. So once the band is seen, only a window of another size has it laid out anew, or everybody on their way would be put in their place at once. */
   resized(): void {
-    this.room = this.measured();
+    const room = this.measured();
+    if (this.stage.isOpen && isSamePicture(room, this.room)) return;
+    this.room = room;
     this.layOut();
   }
 
@@ -235,10 +252,10 @@ class MusterAtGate implements MusterView, GatePlay {
   /** Gives everybody their places anew where the band or the room for it has changed, and puts them there; says whether it has. */
   private layOut(): boolean {
     const mustered = [...this.band.values()].map(({ choice: { fighterId, figure, note } }) => ({ id: fighterId, leads: figure.leader, hurt: note !== null }));
-    const key = JSON.stringify([mustered, this.room]);
+    const key = JSON.stringify([mustered, this.room, this.passage]);
     if (key === this.laidFor) return false;
     this.laidFor = key;
-    this.line = musterLine(mustered, this.room);
+    this.line = musterLine(mustered, this.room, this.passage);
     this.element.classList.toggle("crowded", this.line.rows > 1);
     for (const [id, { tag }] of this.band) {
       const { stays, named } = this.placesOf(id);
@@ -254,5 +271,7 @@ class MusterAtGate implements MusterView, GatePlay {
     return true;
   }
 }
+
+const isSamePicture = (one: Room, other: Room): boolean => JSON.stringify(one.picture) === JSON.stringify(other.picture);
 
 const benchName = (index: number): string => `bench ${index}`;

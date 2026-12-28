@@ -8,6 +8,7 @@ import { bandAtGate } from "../../../src/presentation/afterBattle/babylon/bandAt
 import { pixelArt } from "../../../src/presentation/camp/babylon/campArt";
 import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import { CampModels } from "../../../src/presentation/camp/babylon/campModels";
+import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
 import { neverJumps } from "../../../src/presentation/camp/framePace";
 import { musterAtGate } from "../../../src/presentation/muster/babylon/musterAtGate";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
@@ -38,6 +39,10 @@ afterEach(async () => {
 const PICKS_EVERY = 4;
 const LOOKS_EVERY = 2;
 const LIT = 0.95;
+/** The mission's sheet grows by a line and shrinks again as the bill on it changes, in pixels. */
+const A_LINE = 21;
+/** Whoever is picked goes straight ahead: no further than this from the line to their place, nor back from where they stood, in metres. */
+const ASTRAY = 0.3;
 
 /** All of them together go at least so far in each scene, in metres. */
 const GO_FAR = 20;
@@ -109,7 +114,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
     expect(marching.all).toEqual([]);
   });
 
-  it.each([["mad-megs-mob", 14, 3], ["landsknechts", 9, 0]])("as a team is picked: %s, %i with %i hurt", async (warbandId, many, hurtOnes) => {
+  it.each([["mad-megs-mob", 14, 3], ["landsknechts", 9, 0], ["landsknechts", 16, 0]])("as a team is picked: %s, %i with %i hurt", async (warbandId, many, hurtOnes) => {
     stage = new NullStage(1366, 633);
     const [shown, placed] = [vi.spyOn(CampBand.prototype, "show"), vi.spyOn(CampModels.prototype, "place")];
     const { recruits } = LOOTING_HELL.warbandTypes.find(({ id }) => id === warbandId)!;
@@ -120,8 +125,8 @@ describe("nobody goes through anybody else or through things, slides over the gr
       const about = { recruitId: recruit.id, checked: picked.has(index), figure: { ...figureOf(`F ${index}`, { name: "Anybody", hireable: true }), leader: index === 0 } };
       return index < fit ? choice(`${index} ${recruit.id}`, about) : hurt(`${index} ${recruit.id}`, about);
     });
-    const partAt = (where: DOMRect) => Object.assign(document.createElement("div"), { getBoundingClientRect: () => where });
-    const [room, sheet] = [partAt(new DOMRect(24, 84, 1318, 469)), partAt(new DOMRect(18, 12, 316, 270))];
+    const partAt = (where: () => DOMRect) => Object.assign(document.createElement("div"), { getBoundingClientRect: where });
+    const [room, sheet] = [partAt(() => new DOMRect(24, 84, 1318, 469)), partAt(() => new DOMRect(18, 12, 316, 270 + (picked.size % 2) * A_LINE))];
     const view = musterAtGate({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp, still: () => false, pace: neverJumps })({ look: campLooks().lookFor(warbandId), pictures: PICTURES }, { room, sheet, press: () => undefined });
     document.body.replaceChildren(view.element);
     view.element.getBoundingClientRect = () => new DOMRect(0, 0, 1366, 633);
@@ -135,11 +140,17 @@ describe("nobody goes through anybody else or through things, slides over the gr
     const benches = things!.names.filter((name) => name.startsWith("bench")).map((name) => ({ name, body: solidOf(surfaceOf(things!.meshesOf(name)!)) }));
 
     const [overlaps, slides, marching] = [new Overlaps(), new Slides(), new Marching(LOOKS_A_SECOND)];
+    const ways = new Map<string, GroundPoint[]>(cast().map(({ id }) => [id, []]));
+    const showBand = () => {
+      view.show(band());
+      stage.resized();
+    };
     const watch = async (doing: string, frames: number) => {
       for (let frame = 1; frame <= frames; frame += 1) {
         await stage.draw(1, FRAME);
         slides.look(`${doing}, frame ${frame}`, people!, cast());
         marching.look(people!, cast());
+        for (const { id, x, z } of cast()) ways.get(id)!.push({ x, z });
         if (frame % LOOKS_EVERY > 0) continue;
         const drawn = inHand.now(people!).map((one, index) => present(cast()[index]!.id, one));
         // Whoever is hurt sits on a bench.
@@ -154,19 +165,20 @@ describe("nobody goes through anybody else or through things, slides over the gr
     };
     for (const who of Array.from({ length: fit }, (_, index) => (index * 7 + 3) % fit)) {
       picked.add(who);
-      view.show(band());
+      showBand();
       await watch(`${who} is picked`, PICKS_EVERY);
     }
     await watchUntil("all go", fit);
+    const strays = [...ways].filter(([, way]) => way.some((at) => offLine(at, way[0]!, way.at(-1)!) > ASTRAY)).map(([id]) => id);
     for (const who of [...picked]) {
       picked.delete(who);
-      view.show(band());
+      showBand();
       await watch(`${who} stays after all`, PICKS_EVERY);
     }
     await watchUntil("all go back", 0);
     // Not all of them, so that whoever goes has to find a way between those who stay.
     for (let who = 0; who < fit; who += 1) if (who % 4 !== 3) picked.add(who);
-    view.show(band());
+    showBand();
     await watchUntil("a team steps forward", picked.size);
     let isSeen = false;
     void view.setOut().then(() => {
@@ -178,7 +190,15 @@ describe("nobody goes through anybody else or through things, slides over the gr
     expect(overlaps.all).toEqual([]);
     expect(slides.all).toEqual([]);
     expect(slides.metres).toBeGreaterThan(GO_FAR);
+    expect(strays).toEqual([]);
     expect(marching.all).toEqual([]);
     expect(marching.walkedTogether).not.toEqual([]);
   });
 });
+
+/** How far a place is from the line between two others, or from the nearer of them where it lies beyond it, in metres. */
+function offLine(at: GroundPoint, from: GroundPoint, to: GroundPoint): number {
+  const [x, z] = [to.x - from.x, to.z - from.z];
+  const along = Math.min(1, Math.max(0, ((at.x - from.x) * x + (at.z - from.z) * z) / (x * x + z * z || 1)));
+  return Math.hypot(at.x - from.x - along * x, at.z - from.z - along * z);
+}
