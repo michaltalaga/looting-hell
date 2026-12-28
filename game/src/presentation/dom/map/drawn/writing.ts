@@ -1,4 +1,9 @@
 import type { Spot } from "../../coverings";
+import type { WaySpot } from "./wayOver";
+import type { Work } from "./work";
+
+/** Seconds the pen takes to get to some words, and to write them. */
+const TAKES = { getting: 0.35, writing: 1.1 } as const;
 
 /** One line of what is written, from its box's corner. */
 interface Line {
@@ -11,16 +16,33 @@ interface Line {
 /** How high in a line the pen goes up and down as it writes, as shares of it, and how many times across it does. */
 const HAND = { middle: 0.58, sway: 0.2, across: 9 } as const;
 
-/** Words on the page as they are being written: they come out letter by letter, line after line. */
-export class Writing {
+/** Words on the page being written: they come out letter by letter, line after line, as the pen gets there. */
+export class Writing implements Work {
+  readonly takes = TAKES.getting + TAKES.writing;
   private readonly words: HTMLElement;
+  private readonly onPicture: (spot: Spot) => Spot;
 
-  constructor(words: HTMLElement) {
+  /** `onPicture`: where a spot of the page is on the picture that the pen draws. */
+  constructor(words: HTMLElement, onPicture: (spot: Spot) => Spot) {
     this.words = words;
+    this.onPicture = onPicture;
   }
 
-  /** Shows this share of it, and says where the pen is then, on the page; null where nothing is laid out. */
-  at(share: number): Spot | null {
+  spotAt(seconds: number): WaySpot | null {
+    this.words.classList.remove("undrawn");
+    const writing = seconds - TAKES.getting;
+    const spot = this.show(Math.min(0.999, writing / TAKES.writing));
+    return spot && { ...this.onPicture(spot), lifted: writing < 0 };
+  }
+
+  /** Has all of it there. */
+  finish(): void {
+    this.words.classList.remove("undrawn");
+    this.show(1);
+  }
+
+  /** Shows this share of it, and says where the pen is then, on the page; null where nothing is laid out, or nothing is left to write. */
+  private show(share: number): Spot | null {
     const { words } = this;
     if (share >= 1) {
       words.style.clipPath = "";

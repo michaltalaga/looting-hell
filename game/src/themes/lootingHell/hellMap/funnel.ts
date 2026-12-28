@@ -23,8 +23,6 @@ const name = (x: number, y: number, wide: number) => ({ x, y, wide });
 /** A level is drawn from the edge of the one above, at its highest, and the map unrolled past its own, at its lowest. */
 const begins = (above: readonly Spot[]) => Math.min(...above.map(({ y }) => y));
 const past = (rim: readonly Spot[]) => Math.max(...rim.map(({ y }) => y)) + CLEAR;
-/** The most a district's strip of paper takes across, so that it leaves room for those beside it. */
-const STRIP = 258;
 
 /** The commonest colours of the picture, and those that little of it has but that are missed: blood, fire, bricks, water and smoke. */
 const COLOURS = [
@@ -66,7 +64,7 @@ function oval(middle: Spot, wide: number, high: number): readonly Spot[] {
   });
 }
 
-const district = (middle: Spot, wide: number, high: number, named: Spot) => ({ outline: oval(middle, wide, high), name: { ...named, wide: STRIP } });
+const district = (middle: Spot, wide: number, high: number, mark: Spot) => ({ outline: oval(middle, wide, high), mark });
 
 /** The picture, and where each level and district of `content/hell.json` is on it. */
 export const FUNNEL = {
@@ -83,14 +81,14 @@ export const FUNNEL = {
     "the-ice": { url: funnel, name: name(985, 905, 500), begins: begins(RIMS["ten-ditches"]), foot: HIGH },
   },
   districts: {
-    "ferry-landing": district(spot(235, 200), 350, 170, spot(230, 314)),
-    pawnshops: district(spot(625, 170), 250, 184, spot(585, 320)),
-    "indulgence-market": district(spot(835, 185), 200, 150, spot(842, 320)),
-    kitchens: district(spot(1075, 175), 250, 220, spot(1096, 320)),
-    "mammons-diggings": district(spot(1325, 215), 240, 120, spot(1345, 316)),
-    "tax-house": district(spot(420, 390), 180, 110, spot(420, 458)),
-    "archive-of-sins": district(spot(650, 385), 180, 110, spot(650, 458)),
-    ironworks: district(spot(870, 385), 180, 110, spot(870, 458)),
-    "burning-tombs": district(spot(1095, 390), 180, 110, spot(1095, 458)),
+    "ferry-landing": district(spot(235, 200), 350, 170, spot(222, 207)),
+    pawnshops: district(spot(625, 170), 250, 184, spot(612, 268)),
+    "indulgence-market": district(spot(835, 185), 200, 150, spot(806, 274)),
+    kitchens: district(spot(1075, 175), 250, 220, spot(1040, 286)),
+    "mammons-diggings": district(spot(1325, 215), 240, 120, spot(1312, 262)),
+    "tax-house": district(spot(420, 390), 180, 110, spot(420, 424)),
+    "archive-of-sins": district(spot(650, 385), 180, 110, spot(650, 424)),
+    ironworks: district(spot(870, 385), 180, 110, spot(870, 424)),
+    "burning-tombs": district(spot(1095, 390), 180, 110, spot(1095, 424)),
   },
 };

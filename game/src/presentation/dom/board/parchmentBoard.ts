@@ -100,9 +100,9 @@ export class ParchmentBoard implements MissionBoardView {
   /** What is known of a mission, and the button that takes it on to who goes. */
   private details(mission: MissionOfferModel, drawing: SheetDrawing, emit: Emit): HTMLElement {
     const { action } = mission;
-    return el(
+    const details = el(
       "section",
-      { className: `quest-sheet quest-details ${drawing.className}`, attrs: { "aria-label": mission.name } },
+      { className: "quest-sheet quest-details", attrs: { "aria-label": mission.name } },
       tale(mission.description),
       client(mission),
       opens(mission),
@@ -110,18 +110,22 @@ export class ParchmentBoard implements MissionBoardView {
       !action.enabled && action.reason && el("p", { className: "quest-refusal" }, action.reason),
       actionButton(action, emit, "onward"),
     );
+    drawing.mark(details);
+    return details;
   }
 
   private sheet(mission: MissionNameModel, className: string, drawing: SheetDrawing, ...told: readonly (HTMLElement | null)[]): HTMLElement {
     const picture = this.pictures.get(mission.missionId);
     const print = picture && drawing.print(picture);
     if (print) print.classList.add("quest-picture");
-    return el(
+    const sheet = el(
       "article",
-      { className: `quest-sheet ${className} ${drawing.className}`, attrs: { "data-mission": mission.missionId, "aria-label": mission.name } },
+      { className: `quest-sheet ${className}`, attrs: { "data-mission": mission.missionId, "aria-label": mission.name } },
       el("h2", {}, mission.name),
       print,
       ...told,
     );
+    drawing.mark(sheet);
+    return sheet;
   }
 }
