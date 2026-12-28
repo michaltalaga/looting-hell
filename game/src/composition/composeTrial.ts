@@ -1,3 +1,4 @@
+import type { MovementId } from "../application/options/movementChoice";
 import type { TacticalView } from "../application/view/battle/tacticalView";
 import type { Pace } from "../domain/battle/pace";
 import type { BattleReadyRoster } from "../domain/contracts/battleReadyRoster";
@@ -9,11 +10,10 @@ import type { MoodChoice } from "../presentation/battle/tactics/moodPicker";
 import type { PlaceChoice } from "../presentation/battle/tactics/placePicker";
 import type { ComposedTactics } from "./composeTactics";
 import { composeTactics } from "./composeTactics";
+import { FIELDS_FOR } from "./battleGrounds";
 import { lookPicture } from "./lookPictures";
 import type { Mood } from "./looksByMood";
 import { THEME, TRIAL_BANDS, TRIAL_TERRAINS, TRIAL_WEAPONS } from "./theme";
-import type { TrialMovement } from "./trialMovement";
-import { FIELDS_FOR } from "./trialMovement";
 
 /** How many fighters a side may bring: its dressed figures and hell's creatures once, or every figure there is, as many as two whole bands would. */
 export const TRIAL_BAND_SIZES = [14, 20] as const;
@@ -44,8 +44,8 @@ const themeAt = (place: TerrainType): Theme => ({
 export interface TrialHost {
   readonly fightersASide: number;
   readonly place: TerrainType;
-  /** On hexes, unless told otherwise. */
-  readonly movement?: TrialMovement;
+  /** Anywhere, unless told otherwise. */
+  readonly movement?: MovementId;
   readonly view: TacticalView;
   readonly random: RepeatableRandom;
   /** How fast fighters go their ways now. */
@@ -56,7 +56,7 @@ export interface TrialHost {
 }
 
 /** A battle between two bands picked for it, by the game's own rules; nothing of it reaches a campaign. */
-export function composeTrial({ fightersASide, place, movement = "hexes", ...host }: TrialHost): ComposedTactics {
+export function composeTrial({ fightersASide, place, movement = "free", ...host }: TrialHost): ComposedTactics {
   const theme = themeAt(place);
   return composeTactics({ roster: rosterOf(TRIAL_BANDS[0] as WarbandType, fightersASide), ...host, theme, fields: FIELDS_FOR[movement](theme), leaveLabel: "Fight again" });
 }

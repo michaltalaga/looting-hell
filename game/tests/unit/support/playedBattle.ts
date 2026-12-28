@@ -1,7 +1,6 @@
 import type { TacticalBattle } from "../../../src/application/battle/tactics/tacticalBattle";
 import { previewMuster } from "../../../src/application/queries";
 import type { TacticalViewModel } from "../../../src/application/view/battle/tacticalViewModel";
-import { gridOf } from "../../../src/composition/battlefieldProviders";
 import type { TacticsHost } from "../../../src/composition/composeTactics";
 import { composeTactics } from "../../../src/composition/composeTactics";
 import type { BattleFighter } from "../../../src/domain/battle/battleState";
@@ -58,7 +57,7 @@ export function openedBattle(host: Partial<TacticsHost> = {}, seed = 5) {
   const random = new SeededRandom(seed);
   const tactics = composeTactics({ view, random, finish: (report) => reports.push(report), ...host, roster });
   const stop = tactics.battle.start();
-  return { ...tactics, space: gridOf(tactics.battle.state.battle.board), view, reports, roster, random, stop };
+  return { ...tactics, space: tactics.battle["deps"].session.context.space, view, reports, roster, random, stop };
 }
 
 /** Lets frames pass until nobody moves and the computer is done, or the fight is over, or the time runs out. */

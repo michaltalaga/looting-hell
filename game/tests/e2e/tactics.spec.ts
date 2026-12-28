@@ -37,7 +37,7 @@ const STRUCK_AT = /^([1-9]\d* wounds?|Miss)$/;
 const IN_SIGHT = /^\d+ enem(y|ies) in sight$/;
 /** For a look at what is so already. */
 const AT_ONCE = { timeout: 1_000 };
-/** How far apart two fighters are who can't reach each other by hand in that window, in pixels: more than two hexes. */
+/** How far apart two fighters are who can't reach each other by hand in that window, in pixels: more than two steps. */
 const OUT_OF_ARMS_REACH = 100;
 
 test.describe.configure({ timeout: TEST_IN_3D_MS });

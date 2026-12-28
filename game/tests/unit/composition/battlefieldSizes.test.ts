@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Board } from "../../../src/domain/battle/board";
+import type { Point } from "../../../src/domain/battle/point";
 import type { FieldSize, TerrainType } from "../../../src/domain/model/battlefield";
-import { boardsOf, gridOf, inSize } from "../../../src/composition/battlefieldProviders";
+import { battlefieldOf, hexBattlefieldOf, inSize } from "../../../src/composition/battlefieldProviders";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
+import { roomForHexes } from "../../../src/rules/battle/hexLattice";
 import { BATTLEFIELD } from "../../../src/themes/lootingHell/battlefield";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { terrainOf } from "../support/battleFixtures";
@@ -13,13 +15,12 @@ const SEEDS = [1, 2];
 const ANY_STEPS = 500;
 /** The kinds missions are fought on: enough of them for one with fewer pieces than usual not to matter. */
 const MISSIONS_FIELDS = BATTLEFIELD.terrains.filter(({ id }) => LOOTING_HELL.missions.some(({ terrains }) => terrains?.includes(id)));
+const NOBODY_ABOUT = { occupied: () => false, stopsAt: () => false };
 const WIDE: FieldSize = { id: "wide", name: "Wide", across: 40, along: 12 };
 
-const boardIn = (terrain: TerrainType, size: FieldSize | undefined, seed: number): Board => {
-  const boards = boardsOf(BATTLEFIELD);
-  if ("problems" in boards) throw new Error(boards.problems.join("\n"));
-  return boards.generator.generate(inSize(terrain, size), BATTLEFIELD.props, new SeededRandom(seed));
-};
+const FREE = battlefieldOf(LOOTING_HELL);
+const HEXES = hexBattlefieldOf(LOOTING_HELL);
+const boardIn = (terrain: TerrainType, size: FieldSize | undefined, seed: number, { generator } = FREE): Board => generator.generate(inSize(terrain, size), BATTLEFIELD.props, new SeededRandom(seed));
 /** How much of the ground pieces take up, as a share. */
 const filled = (boards: readonly Board[]) => {
   const areas = boards.flatMap(({ obstacles }) => obstacles.map(({ footprint }) => footprint.width * footprint.depth));
@@ -29,12 +30,25 @@ const filled = (boards: readonly Board[]) => {
 const mostIn = (size: FieldSize | undefined, ...rules: readonly (readonly [place: string, most: number])[]) => inSize(terrainOf({ props: rules.map(([place, max]) => ({ prop: "crate", count: { min: 0, max }, place })) }), size).props.map(({ count }) => count.max);
 
 describe("a battlefield made in a size", () => {
-  it.each(SIZES.flatMap((size) => BATTLEFIELD.terrains.map((terrain) => [size.name, terrain.name, size, terrain] as const)))("%s, %s holds that many hexes, and can be walked all over", (_size, _terrain, size, terrain) => {
+  const everyField = SIZES.flatMap((size) => BATTLEFIELD.terrains.map((terrain) => [size.name, terrain.name, size, terrain] as const));
+
+  it.each(everyField)("%s, %s is that large, and nobody is shut in anywhere on it", (_size, _terrain, size, terrain) => {
     for (const seed of SEEDS) {
-      const space = gridOf(boardIn(terrain, size, seed));
+      const board = boardIn(terrain, size, seed);
+      const { width, depth } = roomForHexes(size);
+      expect([board.width, board.depth]).toEqual([width, depth]);
+      const space = FREE.gridOf(board);
+      const [corner] = space.cells as [Point];
+      expect(space.reachable(corner, ANY_STEPS, NOBODY_ABOUT)).toHaveLength(space.cells.length - 1);
+    }
+  });
+
+  it.each(everyField)("%s, %s holds that many hexes where it is one of hexes, and can be walked all over", (_size, _terrain, size, terrain) => {
+    for (const seed of SEEDS) {
+      const space = HEXES.gridOf(boardIn(terrain, size, seed, HEXES));
       // Those of an upper floor and of a cellar lie right over and under them.
       expect(new Set([...space.cells, ...space.closed].map(({ x, z }) => `${x} ${z}`)).size).toBe(size.across * size.along);
-      expect(space.reachable(space.cells[0]!, ANY_STEPS, { occupied: () => false, stopsAt: () => false })).toHaveLength(space.cells.length - 1);
+      expect(space.reachable(space.cells[0] as Point, ANY_STEPS, NOBODY_ABOUT)).toHaveLength(space.cells.length - 1);
     }
   });
 

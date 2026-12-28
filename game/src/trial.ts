@@ -1,6 +1,7 @@
 import { startingChoice } from "./application/options/choiceOption";
 import { adminAccess } from "./composition/adminAccess";
 import { adminOptions } from "./composition/adminOptions";
+import { TILES_FOR } from "./composition/battleGrounds";
 import { battleLooks, battleScreen } from "./composition/battleScreen";
 import { browserSettings } from "./composition/browserSettings";
 import { composeCursor } from "./composition/composeCursor";
@@ -8,7 +9,8 @@ import { composeOptions } from "./composition/composeOptions";
 import { battleSplashes, composeSound, hearBattle } from "./composition/composeSound";
 import { bandSizeFrom, composeTrial, moodFrom, placeFrom, TRIAL_BAND_SIZES, TRIAL_CHOICES, TRIAL_MOODS, trialPlaces } from "./composition/composeTrial";
 import type { Mood } from "./composition/looksByMood";
-import { MOVEMENT_CHOICE, movementFrom, movementsAt, TILES_FOR } from "./composition/trialMovement";
+import { MOVEMENT_CHOICE } from "./composition/movements";
+import { movementFrom, movementsAt } from "./composition/trialMovement";
 import { fetchFromSite, openPage, pageRandom } from "./page";
 import { FLAT } from "./presentation/battle/babylon/pixel/pixelLens";
 import { addressWith } from "./presentation/battle/tactics/addressWith";
@@ -21,7 +23,7 @@ import { siteFiles } from "./siteFiles";
 import { siteMoves } from "./siteMoves";
 import "./presentation/battle/tactics/trialBattle.css";
 
-/** The trial battle's page: fighters picked for it fight on hexes or without them, apart from any campaign, and each battle left leads to a new one. */
+/** The trial battle's page: fighters picked for it fight, freely or on hexes, apart from any campaign, and each battle left leads to a new one. */
 
 /** The trial's own settings, so that trying a look here leaves the hex battle's as it was. */
 const TRIAL_LOOK_SETTING = "trial-battle-look";

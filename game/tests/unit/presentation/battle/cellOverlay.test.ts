@@ -2,7 +2,7 @@ import type { Mesh } from "@babylonjs/core";
 import { NullEngine, Scene } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NOTHING_LIT } from "../../../../src/application/view/battle/boardHighlights";
-import { gridOf } from "../../../../src/composition/battlefieldProviders";
+import { hexGridOf } from "../../../../src/composition/battlefieldProviders";
 import type { Point } from "../../../../src/domain/battle/point";
 import { heightOf } from "../../../../src/domain/battle/point";
 import { CellOverlay } from "../../../../src/presentation/battle/babylon/cellOverlay";
@@ -11,7 +11,7 @@ import { boardOf } from "../../support/battleFixtures";
 import { housed, TALL_HOUSE } from "../../support/houses";
 
 const HEX_SIDES = 6;
-const space = gridOf(boardOf());
+const space = hexGridOf(boardOf());
 const middle = space.cellAt({ x: 10, z: 10 }) as Point;
 const round = space.neighbours(middle);
 
@@ -59,13 +59,13 @@ describe("the ground that guards watch, in 3D", () => {
   it("lies there on another board as on the first", () => {
     const watched = { seen: [middle], heard: [] };
     overlay.draw(space, { ...NOTHING_LIT, watched }, GROUND_IN_VIEW);
-    overlay.draw(gridOf(boardOf()), { ...NOTHING_LIT, watched }, GROUND_IN_VIEW);
+    overlay.draw(hexGridOf(boardOf()), { ...NOTHING_LIT, watched }, GROUND_IN_VIEW);
     expect(drawn("watched ground")).toBe(1);
   });
 
   it("is shown on the floor of a house that is in view, at its height, and on no other", () => {
     const { board, at } = housed({}, TALL_HOUSE);
-    const inside = gridOf(board);
+    const inside = hexGridOf(board);
     const [low, high] = [at(0.5, 0), at(0.5, 0, 1)];
     const watched = { seen: [low, high], heard: [] };
     for (const [level, cell] of [[0, low], [1, high]] as const) {

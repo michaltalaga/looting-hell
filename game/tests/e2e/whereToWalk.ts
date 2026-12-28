@@ -17,14 +17,14 @@ export interface Mine {
   readonly tag: Locator;
 }
 
-/** How far apart the spots are that are tried, in pixels: less than a hex takes in a small window. */
+/** How far apart the spots are that are tried, in pixels: less than a step takes in a small window. */
 const APART = { across: 40, down: 24 };
 /** How many rows of them there are to each side of whoever is to walk. */
 const ROWS = 12;
-/** How many times larger a hex is across than from its front to its back, as the board is seen from above and from the side. */
+/** How many times larger a circle on the ground is across than from its front to its back, as the board is seen from above and from the side. */
 const FORESHORTENED = 1.6;
-/** Two spots so far apart are never on one hex, in pixels of a small window. */
-const ANOTHER_HEX = 100;
+/** Two who go to spots so far apart never crowd each other, in pixels of a small window. */
+const WELL_APART = 100;
 /** How many spots are tried at most, the nearest first: where none of so many will do, none will. */
 const MOST_TRIED = 80;
 /** How much further out the view goes where two don't fit into it, in the pixels a wheel reports, and how often at most. */
@@ -57,7 +57,7 @@ const headOf = async (tag: Locator): Promise<Spot> => headUnder(await atRest(tag
  * put to it waits for a frame or more, and with others round the fighter dozens of spots may be tried.
  */
 async function walksNear(page: Page, head: Spot, taken?: Spot): Promise<Spot> {
-  const spots = spotsRound(head, page.viewportSize()!).filter((spot) => !taken || between(spot, taken) > ANOTHER_HEX).slice(0, MOST_TRIED);
+  const spots = spotsRound(head, page.viewportSize()!).filter((spot) => !taken || between(spot, taken) > WELL_APART).slice(0, MOST_TRIED);
   // Off the portraits first: whoever's portrait it is on is the one pointed at, wherever else the page is told it is.
   await page.mouse.move(head.x, head.y);
   const walkedTo = await page.getByTestId("battlefield").evaluate(async (board, tried) => {
@@ -69,7 +69,7 @@ async function walksNear(page: Page, head: Spot, taken?: Spot): Promise<Spot> {
     }
     return null;
   }, spots);
-  if (!walkedTo) throw new Error("The board shows no hex that the fighter chosen could walk to");
+  if (!walkedTo) throw new Error("The board shows no spot that the fighter chosen could walk to");
   return walkedTo;
 }
 

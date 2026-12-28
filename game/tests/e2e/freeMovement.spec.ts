@@ -7,7 +7,7 @@ import { moveVeryFast } from "./optionsTray.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { countPixels, framesDrawn } from "./pictures.ts";
 
-// Fighters who go anywhere, on ground that shows no cells, as the trial battle offers it.
+// Fighters who go anywhere, on ground that shows no cells.
 
 /** A window with few pixels to draw, and the part of it where only the board shows. */
 const SMALL_WINDOW = { width: 960, height: 540 };
@@ -51,14 +51,15 @@ async function pixelsOf(page: Page, wanted: (red: number, green: number, blue: n
   return countPixels(page, await page.screenshot({ clip: SMALL_BOARD, style: ".view-overlay { visibility: hidden }", ...DRAWN }), wanted);
 }
 
-test("hexes or free movement are chosen from the page, but where houses fit no hexes", async ({ page }) => {
+test("fighters move freely, or on hexes where that is chosen from the page, but where houses fit none", async ({ page }) => {
+  const chosen = (name: string) => expect(movements(page).getByRole("link", { name })).toHaveAttribute("aria-current", "page");
   await page.goto("/trial?seed=1&place=open-country&fighters=1");
   await skipOpening(page);
-  await expect(movements(page).getByRole("link", { name: "Hexes" })).toHaveAttribute("aria-current", "page");
-  await movements(page).getByRole("link", { name: "Free movement" }).click();
-  await expect(page).toHaveURL(/move=free/);
+  await chosen("Free");
+  await movements(page).getByRole("link", { name: "Hexes" }).click();
+  await expect(page).toHaveURL(/move=hexes/);
   await skipOpening(page);
-  await expect(movements(page).getByRole("link", { name: "Free movement" })).toHaveAttribute("aria-current", "page");
+  await chosen("Hexes");
   await page.getByRole("button", { name: /^Place/ }).click();
   await page.getByRole("group", { name: "Places" }).getByRole("link", { name: "Crooked hamlet" }).click();
   await expect(page).toHaveURL(/place=crooked-hamlet/);
@@ -69,7 +70,7 @@ test("hexes or free movement are chosen from the page, but where houses fit no h
 
 for (const look of ["3d", "pixel-2"]) {
   test(`whoever acts has all the ground they can get to outlined and the way to the mouse drawn, is let go of by Escape, goes anywhere on it, and comes up to whom they strike by themselves (${look})`, async ({ page }) => {
-    await page.goto(`/trial?seed=${DUEL_WON}&move=free&fighters=1&mood=bright&look=${look}`);
+    await page.goto(`/trial?seed=${DUEL_WON}&fighters=1&mood=bright&look=${look}`);
     await skipOpening(page);
     await moveVeryFast(page);
     await meetTheEnemy(page);

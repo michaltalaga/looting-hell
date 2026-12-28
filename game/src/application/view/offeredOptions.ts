@@ -32,6 +32,8 @@ export interface OfferedOptions {
   readonly look?: OneOf<LookChoice>;
   /** How fast fighters move in battle. */
   readonly pace: OneOf<NamedChoice>;
+  /** How fighters get about in battles, from the next one on. None in the middle of a battle, as it goes on as it began. */
+  readonly movement?: OneOf<NamedChoice>;
   /** How large the mouse's cursor is. */
   readonly cursorSize: OneOf<NamedChoice>;
   readonly sound: SoundSetting;
