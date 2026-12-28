@@ -28,7 +28,7 @@ const read = (url: string) => {
   return Promise.resolve(url === CAMP_CLIPS ? tinyClips(["idle", "sit"]) : url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
 const show = async (choices: readonly MusterChoiceModel[], still = false) => {
-  view = musterAtGate({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still, pace: neverJumps })({ look: LOOK, pictures: PICTURES }, { room: document.createElement("div"), press: (each) => pressed.push(each) });
+  view = musterAtGate({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still, pace: neverJumps })({ look: LOOK, pictures: PICTURES }, { room: document.createElement("div"), sheet: document.createElement("div"), press: (each) => pressed.push(each) });
   document.body.append(view.element);
   view.show(choices);
   await draw(LONG);
@@ -135,6 +135,23 @@ describe("the band before the gate as a team is picked", () => {
     expect(Math.max(...drawn().map(({ lit }) => lit))).toBeCloseTo(before);
   });
 
+  it("lights up whoever may go while they are pointed at, on them or on their button, and draws no ring; a click on them is one on the button", async () => {
+    await show([choice("a"), hurt("b")]);
+    const covering = (id: string) => view.element.querySelector<HTMLElement>(`[data-covers="fighter ${id}"]`)!;
+    expect([covering("a"), covering("b")].map(({ classList }) => classList.contains("unlit"))).toEqual([false, true]);
+    for (const over of [button("a")!, covering("a")]) {
+      over.dispatchEvent(new Event("pointerenter"));
+      expect([covering("a"), button("a")!].every(({ classList }) => classList.contains("pointed"))).toBe(true);
+      await draw(1);
+      expect(stage.scene.meshes.filter((mesh) => mesh.name.includes("ring") && mesh.isEnabled())).toEqual([]);
+      over.dispatchEvent(new Event("pointerleave"));
+      expect(covering("a").classList.contains("pointed")).toBe(false);
+    }
+    covering("a").click();
+    covering("b").click();
+    expect(pressed.map(({ fighterId }) => fighterId)).toEqual(["a"]);
+  });
+
   it("sits the hurt on benches, and brings none for a band that is whole", async () => {
     await show([choice("a"), choice("b")]);
     expect(asked).not.toContain(BENCH);
@@ -189,6 +206,7 @@ describe("the band before the gate as a team is picked", () => {
     await draw(1);
     expect(view.element.classList.contains("crowded")).toBe(false);
     expect(view.element.querySelectorAll("[data-fighter]")).toHaveLength(3);
+    expect(view.element.querySelectorAll("[data-covers]")).toHaveLength(3);
     expect(drawn()).toHaveLength(3);
   });
 });

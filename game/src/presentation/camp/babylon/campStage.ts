@@ -242,7 +242,7 @@ export class CampStage implements Curtained {
 
   /** Draws a ring round what is picked, and no other. */
   ring(picked: Ringed | null): void {
-    this.drawing.ring(picked, null);
+    this.drawing.ring(picked);
   }
 
   /** Moves everything on by so many seconds; says whether the viewer moved. `seen`: whether the player sees it, as building waits for that. */

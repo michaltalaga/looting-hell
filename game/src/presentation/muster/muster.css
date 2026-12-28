@@ -4,8 +4,8 @@
   height: 100dvh;
 }
 .screen.muster {
-  /* What is left for the band: from the top, the right, the bottom and the left. */
-  --room: 84px 24px var(--ways-room) 344px;
+  /* What is left for the band: from the top, the right, the bottom and the left. The band has the middle of the screen, so both sides are alike. */
+  --room: 84px 24px var(--ways-room);
   position: relative;
   flex: 1 1 0;
   min-height: 0;
@@ -24,25 +24,28 @@
   inset: var(--room);
   visibility: hidden;
 }
-.muster-title {
-  position: absolute;
-  z-index: 1;
-}
-.muster-title {
-  top: 18px;
-  left: 28px;
-  text-shadow: 0 2px 10px #000, 0 0 30px #000;
-}
-.muster-title h1 {
-  font-size: 2.3rem;
+/* The mission's sheet has the corner, and what else would stand there comes beside it. */
+.muster-side {
+  top: 12px;
 }
 @media (min-width: 701px) {
-  .app:has(.muster-title) {
-    --corner-taken: 285px;
+  .app:has(> .muster) {
+    --corner-taken: 324px;
   }
 }
-.muster-side {
-  top: 94px;
+/* What there is to do, over the middle of the picture, until somebody is picked. */
+.muster-question {
+  position: absolute;
+  z-index: 1;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  text-shadow: 0 2px 10px #000, 0 0 30px #000;
+  pointer-events: none;
+}
+.muster-question h1 {
+  font-size: 2.1rem;
 }
 /* The bill is written on the parchment itself. */
 .quest-bill {
@@ -123,8 +126,12 @@
 .muster-wounds {
   color: #ff8a6a;
 }
-.muster-fighter:not(:disabled):hover .muster-name {
+.muster-fighter:not(:disabled).pointed .muster-name {
   color: #fff3d6;
+}
+/* Whoever may go lights up under the mouse; who can't is only told of. */
+.muster .covering.unlit::before {
+  pointer-events: none;
 }
 .muster-fighter:focus-visible {
   outline: 2px solid var(--gold);
@@ -151,7 +158,7 @@
 .muster-tip {
   position: absolute;
   bottom: calc(100% + 6px);
-  left: -14px;
+  left: max(-14px, calc(50% + var(--beside-sheet)));
   display: none;
   justify-items: start;
   gap: 4px;
@@ -185,7 +192,7 @@
   display: grid;
 }
 @media (hover: hover) {
-  .muster-fighter:hover .muster-tip {
+  .muster-fighter:is(:hover, .pointed) .muster-tip {
     display: grid;
   }
 }
@@ -215,7 +222,7 @@
 
 /* Where 3D can't be drawn: the band as a line-up of cards in the room there is. Who goes stands out in gold with a seal by them; who stays is dimmed a little, and the wounded a lot. */
 .muster-view.in-cards {
-  inset: var(--room);
+  inset: 84px 24px var(--ways-room) 344px;
   padding: 6px;
   overflow-y: auto;
 }
@@ -246,39 +253,40 @@
   font-weight: 600;
 }
 
-/* In a low window the parchment tells less, so that all of it stays in sight. */
-@media (max-height: 860px) and (min-width: 701px) {
+/* The lower the window, the less the parchment tells of what the player has just read on the board, so that the band has room under it and is seen from near. */
+@media (max-height: 980px) and (min-width: 701px) {
   .muster-side .quest-tale {
     display: none;
   }
 }
-@media (max-height: 740px) and (min-width: 701px) {
-  .muster-title {
-    top: 12px;
-  }
-  .muster-side {
-    top: 80px;
+@media (max-height: 800px) and (min-width: 701px) {
+  .muster-side .quest-picture {
+    display: none;
   }
 }
-
 /* On a phone the parchment lies across the top, telling only what is weighed while picking, and the ways on under the band. */
 @media (max-width: 700px) {
   .screen.muster {
-    --room: 232px 30px 172px 30px;
+    --room: 240px 30px 172px;
   }
-  .muster-title {
-    top: 66px;
-    left: 16px;
-    right: 16px;
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-  }
-  .muster-title h1 {
-    font-size: 1.7rem;
+  .muster-view.in-cards {
+    inset: var(--room);
   }
   .muster-side {
-    top: 100px;
+    top: 66px;
+  }
+  .muster-question {
+    top: 240px;
+    width: 100%;
+  }
+  .muster-question h1 {
+    font-size: 1.7rem;
+  }
+  /* Over their heads is the parchment, so what is told of somebody stands under them. */
+  .muster-tip {
+    top: calc(100% + 40px);
+    bottom: auto;
+    left: -14px;
   }
   .muster-side :is(.quest-tale, .quest-guards),
   .quest-bill .bill-part {

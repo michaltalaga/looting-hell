@@ -12,6 +12,8 @@ import { GLOW, glowOfHell } from "./pictures.ts";
 const WINDOW = { width: 960, height: 640 };
 /** Whoever has stepped forward is at least this many times as tall as before. */
 const NEARER = 1.2;
+/** Seen in the middle of the window is whoever is no further from it than this, in pixels: figures aren't alike at both ends of a line. */
+const IN_THE_MIDDLE = 6;
 
 test.describe.configure({ timeout: TEST_IN_3D_MS });
 test.use({ viewport: WINDOW });
@@ -19,6 +21,13 @@ test.use({ viewport: WINDOW });
 const fighter = (page: Page, name: string) => lineUp(page).filter({ hasText: name });
 /** How tall somebody is on the screen, in pixels. */
 const tallness = async (page: Page, name: string) => (await fighter(page, name).boundingBox())?.height ?? Number.NaN;
+/** How far the middle of the band is from that of the window, in pixels, and how much of the mission's sheet anybody stands behind. */
+const whereTheyStand = async (page: Page) => {
+  const boxes = await lineUp(page).evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().toJSON() as DOMRect));
+  const sheet = (await page.getByTestId("muster-mission").boundingBox())!;
+  const middle = (Math.min(...boxes.map(({ left }) => left)) + Math.max(...boxes.map(({ right }) => right))) / 2;
+  return { offMiddle: Math.abs(middle - WINDOW.width / 2), behindSheet: boxes.filter(({ left, top }) => left < sheet.x + sheet.width && top < sheet.y + sheet.height).length };
+};
 
 test("the band stands before the gate, and whoever is clicked steps forward, and back", async ({ page }) => {
   await startGame(page);
@@ -28,17 +37,27 @@ test("the band stands before the gate, and whoever is clicked steps forward, and
   await expect(setOut(page)).toBeDisabled();
   const far = await tallness(page, "Old Trui");
   const others = await tallness(page, "Neel Ladle");
+  const { offMiddle, behindSheet } = await whereTheyStand(page);
+  expect(offMiddle).toBeLessThan(IN_THE_MIDDLE);
+  expect(behindSheet).toBe(0);
+  await expect(page.getByRole("heading", { name: "Who goes down?" })).toBeInViewport(WHOLE);
 
   // What sending somebody means is read by pointing at them, all of it in sight.
   await fighter(page, "Old Trui").hover();
   const tip = fighter(page, "Old Trui").getByRole("tooltip");
   await expect(tip).toContainText("Toughness");
   await expect(tip).toBeInViewport(WHOLE);
+  const lit = page.locator(".covering.pointed");
+  await expect(lit).toHaveCount(1);
+  // They light up themselves, where they are seen.
+  const [light, person] = [await lit.boundingBox(), await fighter(page, "Old Trui").boundingBox()];
+  expect(Math.abs(light!.x + light!.width / 2 - (person!.x + person!.width / 2))).toBeLessThan(person!.width);
 
   await fighter(page, "Old Trui").click();
   await expect(fighter(page, "Old Trui")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("mission-cost")).toHaveText("42 gold");
   await expect(setOut(page)).toBeEnabled();
+  await expect(page.getByRole("heading", { name: "Who goes down?" })).toBeHidden();
   await fighter(page, "Mother Geertruy").click();
   await page.mouse.move(0, 0);
   for (const name of ["Old Trui", "Mother Geertruy"]) await expect.poll(() => tallness(page, name), DRAWN).toBeGreaterThan(far * NEARER);

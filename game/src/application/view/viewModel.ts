@@ -268,7 +268,8 @@ export interface MusterScreenModel {
   /** The mission they go on, or null in a game saved before missions with none on offer. */
   readonly mission: MissionCardModel | null;
   readonly costs: MissionCostModel;
-  readonly countLabel: string;
+  /** What the player is to do first, while nobody is picked yet; null once somebody is. */
+  readonly ask: string | null;
   readonly choices: readonly MusterChoiceModel[];
   readonly applied: readonly string[];
   readonly statHeaders: readonly string[];

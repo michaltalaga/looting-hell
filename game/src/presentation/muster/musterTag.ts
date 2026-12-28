@@ -1,4 +1,5 @@
 import type { MusterChoiceModel } from "../../application/view/viewModel";
+import { coveringFor } from "../dom/coverings";
 import { el } from "../dom/elements";
 import { withGold } from "../dom/goldText";
 import { statRow } from "../dom/statRow";
@@ -6,6 +7,8 @@ import { statRow } from "../dom/statRow";
 /** What is read and clicked of somebody in the band, laid where they are seen: who they are, and what sending them costs or why they stay. */
 export class MusterTag {
   readonly button: HTMLButtonElement;
+  /** Covers all of them in the picture, who light up while they are pointed at and may go. */
+  readonly covering: HTMLElement;
   private readonly press: (choice: MusterChoiceModel) => void;
   private choice: MusterChoiceModel;
 
@@ -14,6 +17,7 @@ export class MusterTag {
     this.press = press;
     const { fighterId } = choice;
     this.button = el("button", { className: "muster-fighter", attrs: { type: "button", "data-fighter": fighterId, "data-focus": `fighter:${fighterId}` }, onClick: () => this.press(this.choice) });
+    this.covering = coveringFor(this.button, `fighter ${fighterId}`);
     this.write();
   }
 
@@ -24,12 +28,18 @@ export class MusterTag {
     this.write();
   }
 
+  /** Whether the player points at them, or has come to them by the keyboard. */
+  get isPointed(): boolean {
+    return this.button.matches(".pointed, :focus-visible");
+  }
+
   private write(): void {
-    const { button } = this;
+    const { button, covering } = this;
     const { figure, name, checked, enabled, note, wage } = this.choice;
     button.setAttribute("aria-label", `${figure.name}, ${figure.role}`);
     button.setAttribute("aria-pressed", String(checked));
     button.disabled = !enabled;
+    covering.classList.toggle("unlit", !enabled);
     button.classList.toggle("going", checked);
     button.classList.toggle("hurt", note !== null);
     button.replaceChildren(

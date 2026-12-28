@@ -120,9 +120,9 @@ describe("nobody goes through anybody else or through things, slides over the gr
       const about = { recruitId: recruit.id, checked: picked.has(index), figure: { ...figureOf(`F ${index}`, { name: "Anybody", hireable: true }), leader: index === 0 } };
       return index < fit ? choice(`${index} ${recruit.id}`, about) : hurt(`${index} ${recruit.id}`, about);
     });
-    const room = document.createElement("div");
-    room.getBoundingClientRect = () => new DOMRect(344, 84, 998, 475);
-    const view = musterAtGate({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp, still: () => false, pace: neverJumps })({ look: campLooks().lookFor(warbandId), pictures: PICTURES }, { room, press: () => undefined });
+    const partAt = (where: DOMRect) => Object.assign(document.createElement("div"), { getBoundingClientRect: () => where });
+    const [room, sheet] = [partAt(new DOMRect(24, 84, 1318, 469)), partAt(new DOMRect(18, 12, 316, 270))];
+    const view = musterAtGate({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp, still: () => false, pace: neverJumps })({ look: campLooks().lookFor(warbandId), pictures: PICTURES }, { room, sheet, press: () => undefined });
     document.body.replaceChildren(view.element);
     view.element.getBoundingClientRect = () => new DOMRect(0, 0, 1366, 633);
     view.show(band());

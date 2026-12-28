@@ -96,6 +96,8 @@ test("in pixel art the parchments are pixel art too, in the same pixels, and so 
   await expectInPixels("[data-mission]", 2 * (await page.locator("[data-mission]").count()));
   await readMission(page, "Waylay the relic procession");
   await expect(page).toHaveScreenshot("missions-in-pixels.png", KIT_LAYOUT);
+  // High enough for the sheet beside the band to show its print.
+  await page.setViewportSize({ width: 1280, height: 900 });
   await takeMission(page, "Rob the toll-gate");
   await expectInPixels(".quest-notice", 2);
 });

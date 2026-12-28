@@ -27,7 +27,7 @@ export function musterModel(state: CampaignState, context: CampaignContext, busy
     heading: context.theme.skin.musterHeading,
     mission: mission && missionCard(mission, state, context),
     costs: costsOf(mission, state, context),
-    countLabel: state.musterSelection.length === 0 ? "Click those you send" : `${state.musterSelection.length} going`,
+    ask: state.musterSelection.length === 0 ? "Click those you send" : null,
     choices: state.warband.fighters.map((fighter) => choice(fighter, [draft, all], state, context)),
     applied: appliedFromHome(draft, state, context),
     statHeaders: context.ruleset.stats.map((stat) => stat.label),

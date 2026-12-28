@@ -89,9 +89,8 @@ class PixelCamp implements CampDrawing {
     this.ground.open(openings);
   }
 
-  ring(picked: Ringed | null, pointed: Ringed | null): void {
-    const round = (ringed: Ringed | null, colour: string) => (ringed ? [{ at: ringed.at.add(new Vector3(0, RING_LIFT, 0)), radius: ringed.ring / 2, colour }] : []);
-    this.marks.ring([...round(pointed, RING_COLOURS.pointed), ...round(picked, picked?.colour ?? RING_COLOURS.picked)]);
+  ring(picked: Ringed | null): void {
+    this.marks.ring(picked ? [{ at: picked.at.add(new Vector3(0, RING_LIFT, 0)), radius: picked.ring / 2, colour: picked.colour ?? RING_COLOURS.picked }] : []);
   }
 
   spotlight(light: Spotlight | null, share = 1): void {

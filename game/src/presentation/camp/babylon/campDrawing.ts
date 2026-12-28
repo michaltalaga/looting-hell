@@ -77,8 +77,8 @@ export interface CampDrawing extends CampDress {
   stand(still: readonly AbstractMesh[], paper: readonly AbstractMesh[]): void;
   /** Has the ground beside the road be open here, such as over a grave, and nowhere else. */
   openGround(openings: readonly Opening[]): void;
-  /** Draws a ring round what is picked and round what is pointed at, and no others. */
-  ring(picked: Ringed | null, pointed: Ringed | null): void;
+  /** Draws a ring round what is picked, and no others: what is only pointed at lights up. */
+  ring(picked: Ringed | null): void;
   /** Holds a light over somebody, or is on the way there from how the place is always lit, from 0 to 1; null has it lit as always. */
   spotlight(light: Spotlight | null, share?: number): void;
   /** Lets light fall on people, and on nobody else. */

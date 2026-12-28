@@ -7,7 +7,7 @@ import type { SetsOut } from "../../../../src/presentation/muster/settingOut";
 const GATE = { x: 0, z: 75 };
 /** The gate is up the road, and the viewer down it. */
 const TOWARD_THE_GATE = 180;
-const BEFORE: Framing = { away: 14, raised: 0.2, over: 0.1, aside: -0.08 };
+const BEFORE: Framing = { away: 14, raised: 0.2, over: 0.1 };
 /** Long after the viewer has settled into following, in seconds. */
 const SETTLED = 60;
 
@@ -44,7 +44,6 @@ describe("those who set out for a mission", () => {
     expect(at.z).toBeCloseTo(from + 20);
     expect(framing.away).toBeLessThan(BEFORE.away);
     expect(framing.raised).toBeGreaterThan(BEFORE.raised);
-    expect(framing.aside).toBe(0);
   });
 
   it("have been seen for long enough once they are well on their way, not as they start", () => {

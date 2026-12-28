@@ -17,6 +17,7 @@ import { walking } from "../../camp/road/poses";
 import { GateStage } from "../../gate/babylon/gateStage";
 import type { GatePlay } from "../../gate/babylon/gateStage";
 import { FIRST_ROW } from "../../gate/gateGround";
+import { boxOf } from "../../gate/picture";
 import { musterLine } from "../musterLineUp";
 import type { MusterLine, Places, Room } from "../musterLineUp";
 import { MusterTag } from "../musterTag";
@@ -36,7 +37,10 @@ const BENCH = "camp/bench";
 const BRISK = 1.6;
 /** Under the feet of whoever stands nearest there is this much room for their name, in pixels. */
 const NAME_ROOM = 46;
-const EVERYWHERE = { left: 0, right: 1, top: 0, bottom: 1 } as const;
+/** What is told of somebody under the mission's sheet stands so far beside it, in pixels, so that the bill stays in sight. */
+const BESIDE_SHEET = 12;
+/** A view that isn't on the page yet, so nobody sees it. */
+const UNSEEN: Room = { picture: { wide: 1, high: 1, halfUp: 1 }, free: { left: 0, right: 1, top: 0, bottom: 1 }, sheet: null };
 
 /** The band in 3D before the gate of Hell, in the style the camp is drawn in: whoever goes steps forward into the light, the others stand back. */
 export function musterAtGate(drawing: CampDrawnWith): MusterViewMaker {
@@ -59,11 +63,14 @@ class MusterAtGate implements MusterView, GatePlay {
   private readonly place: MusterPlace;
   private readonly goings: Goings;
   private band = new Map<string, Member>();
-  private room: Room = { ...EVERYWHERE, perMetre: { across: 1, up: 1 } };
+  private room = UNSEEN;
   private line: MusterLine = musterLine([], this.room);
   /** What the line-up was last laid out for. */
   private laidFor = "";
-  private pointed: string | null = null;
+  /** Those who left the band since the picture was last drawn. */
+  private readonly gone: MusterTag[] = [];
+  /** The sheet's height goes by what is written on it, and by fonts that may still be loading. */
+  private readonly sheetChanges = new ResizeObserver(() => this.resized());
   private hasBegun = false;
   /** Those on their way into Hell, how far up the road their middle was as they set out, and what is told once they have been looked after; null until then. */
   private setsOut: { readonly going: readonly string[]; readonly from: number; readonly seen: () => void } | null = null;
@@ -84,7 +91,7 @@ class MusterAtGate implements MusterView, GatePlay {
       things: () => benches.all,
       rounds: BRISK,
     });
-    this.stage.viewer.look(() => this.stage.footOf({ x: 0, z: FIRST_ROW }), () => ({ ...this.line, over: this.over }));
+    this.stage.viewer.look(() => this.stage.footOf({ x: 0, z: FIRST_ROW }), () => this.line);
   }
 
   get element(): HTMLElement {
@@ -94,13 +101,14 @@ class MusterAtGate implements MusterView, GatePlay {
   show(choices: readonly MusterChoiceModel[]): void {
     const before = this.band;
     this.band = new Map(choices.map((choice) => [choice.fighterId, this.member(choice, before.get(choice.fighterId))]));
-    for (const [id, { tag }] of before) if (!this.band.has(id)) tag.button.remove();
+    for (const [id, { tag }] of before) if (!this.band.has(id)) this.gone.push(tag);
     if (this.hasBegun) {
       if (!this.layOut()) this.goings.settle(this.arrangement, this.isMoving ? COMES_IN : null);
       return;
     }
     this.hasBegun = true;
     this.stage.begin(this);
+    this.sheetChanges.observe(this.place.sheet);
     // Everybody can take a step the moment they are clicked.
     for (const choice of choices) {
       const figure = this.look.figureOf(choice);
@@ -113,7 +121,7 @@ class MusterAtGate implements MusterView, GatePlay {
     if (going.length === 0 || !this.isMoving) return Promise.resolve();
     for (const [id, place] of placesInTheMouth(this.stage.gate, going)) this.goings.send(id, { ...place, doing: "stand" });
     const ids = going.map(({ id }) => id);
-    const before = { ...this.line, over: this.over };
+    const before = this.line;
     let looked = 0;
     const seen = () => lookedAfter(before, this.middleOf(ids), looked);
     this.stage.viewer.look(() => this.stage.footOf(seen().at), (seconds) => {
@@ -127,6 +135,7 @@ class MusterAtGate implements MusterView, GatePlay {
 
   dispose(): void {
     this.setsOut?.seen();
+    this.sheetChanges.disconnect();
     this.stage.dispose();
   }
 
@@ -141,13 +150,13 @@ class MusterAtGate implements MusterView, GatePlay {
   }
 
   layTags(overlay: Overlay): void {
+    for (const { button, covering } of this.gone.splice(0)) for (const left of [button, covering]) overlay.take(left);
     for (const [id, { tag }] of this.band) {
       const stance = this.stanceOf(id);
       const { tall, wide } = isLow(stance.pose) ? TAKES.sitting : TAKES.standing;
       overlay.lay(tag.button, this.stage.footOf(stance), tall, wide);
+      overlay.cover(tag.covering, this.stage.band.roomOf(id));
     }
-    const isPointed = this.pointed !== null && this.band.get(this.pointed)?.tag.button.disabled === false;
-    this.stage.point(isPointed ? this.stanceOf(this.pointed as string) : null);
   }
 
   resized(): void {
@@ -156,11 +165,6 @@ class MusterAtGate implements MusterView, GatePlay {
   }
 
   onOpen(): void {}
-
-  /** How far under the middle of the picture the first row's feet are, in radians: as low as leaves room for the names under them. */
-  private get over(): number {
-    return Math.atan((this.room.bottom * 2 - 1) * this.stage.viewer.halfUp);
-  }
 
   /** Whether whoever is picked is seen to walk. */
   private get isMoving(): boolean {
@@ -200,22 +204,23 @@ class MusterAtGate implements MusterView, GatePlay {
     const { stays, goes } = this.placesOf(id);
     const way = goes ? Math.hypot(at.x - goes.x, at.z - goes.z) / Math.hypot(stays.x - goes.x, stays.z - goes.z) : 1;
     const lit = LIT.dark + (1 - LIT.dark) * (1 - Math.min(1, way));
-    return goes && this.pointed === id ? Math.max(LIT.pointed, lit) : lit;
+    return goes && this.band.get(id)?.tag.isPointed ? Math.max(LIT.pointed, lit) : lit;
   }
 
-  /** The part of the picture that is left for the band. */
+  /** How far to the right of somebody the mission's sheet has ended, in pixels; they are seen as far to a side wherever they stand on their line. */
+  private toBesideSheet(at: GroundPoint): number {
+    const { picture, sheet } = this.room;
+    if (!sheet) return -picture.wide;
+    const { left, right } = boxOf({ at, tall: 0, wide: 0 }, { x: 0, z: FIRST_ROW }, this.line, picture);
+    return sheet.right + BESIDE_SHEET - (left + right) / 2;
+  }
+
+  /** The part of the picture that is left for the band, over the names under their feet. */
   private measured(): Room {
-    const { halfUp } = this.stage.viewer;
-    const perMetre = { across: halfUp * this.stage.aspect, up: halfUp };
-    const [whole, room] = [this.element.getBoundingClientRect(), this.place.room.getBoundingClientRect()];
-    if (whole.width === 0 || whole.height === 0 || room.width === 0) return { ...EVERYWHERE, perMetre };
-    return {
-      left: (room.left - whole.left) / whole.width,
-      right: (room.right - whole.left) / whole.width,
-      top: (room.top - whole.top) / whole.height,
-      bottom: (room.bottom - NAME_ROOM - whole.top) / whole.height,
-      perMetre,
-    };
+    const { picture } = this.stage;
+    if (!picture) return UNSEEN;
+    const free = this.stage.boxOf(this.place.room) ?? { left: 0, right: picture.wide, top: 0, bottom: picture.high };
+    return { picture, free: { ...free, bottom: free.bottom - NAME_ROOM }, sheet: this.stage.boxOf(this.place.sheet) };
   }
 
   private member(choice: MusterChoiceModel, before: Member | undefined): Member {
@@ -224,14 +229,7 @@ class MusterAtGate implements MusterView, GatePlay {
       before.tag.tell(choice);
       return before;
     }
-    const { fighterId } = choice;
-    const tag = new MusterTag(choice, this.place.press);
-    const point = (isPointed: boolean) => {
-      if (isPointed) this.pointed = fighterId;
-      else if (this.pointed === fighterId) this.pointed = null;
-    };
-    for (const [event, isPointed] of [["pointerenter", true], ["focus", true], ["pointerleave", false], ["blur", false]] as const) tag.button.addEventListener(event, () => point(isPointed));
-    return { choice, tag };
+    return { choice, tag: new MusterTag(choice, this.place.press) };
   }
 
   /** Gives everybody their places anew where the band or the room for it has changed, and puts them there; says whether it has. */
@@ -247,6 +245,7 @@ class MusterAtGate implements MusterView, GatePlay {
       tag.button.classList.toggle("named-lower", named === "lower");
       // What is told of somebody stands on the side where there is more room for it.
       tag.button.classList.toggle("leftward", stays.x > 0);
+      tag.button.style.setProperty("--beside-sheet", `${this.toBesideSheet(stays).toFixed(1)}px`);
     }
     const benches = new Map(this.line.benches.map((bench, index) => [benchName(index), bench]));
     this.stage.models.keepOnly((name) => !name.startsWith("bench ") || benches.has(name));

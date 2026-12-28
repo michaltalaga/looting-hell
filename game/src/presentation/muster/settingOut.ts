@@ -37,6 +37,6 @@ export function lookedAfter(before: Framing, middle: number, seconds: number): {
   const toward = (from: number, to: number) => from + (to - from) * share;
   return {
     at: { x: 0, z: toward(FIRST_ROW, Math.max(FIRST_ROW, middle)) },
-    framing: { away: toward(before.away, FOLLOWS.away), raised: toward(before.raised, FOLLOWS.raised), over: toward(before.over, FOLLOWS.over), aside: toward(before.aside ?? 0, 0) },
+    framing: { away: toward(before.away, FOLLOWS.away), raised: toward(before.raised, FOLLOWS.raised), over: toward(before.over, FOLLOWS.over) },
   };
 }

@@ -348,7 +348,7 @@ describe("muster screen", () => {
   it("shows choices, the sealed roster and its abilities", () => {
     const state = mustered(ctx, withLevels(camp, { "cauldron-forge": 3, "bell-of-alarms": 2 }));
     const model = musterModel(state, ctx, false);
-    expect(model.countLabel).toBe("6 going");
+    expect(model.ask).toBeNull();
     expect(model.statHeaders).toEqual(["Move", "Toughness", "Wounds", "Size"]);
     expect(model.choices[0]).toMatchObject({
       name: "Mother Geertruy",

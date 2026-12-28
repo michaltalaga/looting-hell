@@ -16,12 +16,11 @@ import type { CampLook } from "../../camp/road/campLook";
 import type { GroundPoint } from "../../camp/road/ground";
 import { el } from "../../dom/elements";
 import { FIRST_ROW, gateGround } from "../gateGround";
+import type { Box, Picture } from "../picture";
 import { FieldCamera } from "./fieldCamera";
 
 /** What stands along the camp's road from here on up stands before the gate too, in metres: only the rocks at its foot, as nothing should draw the eye from it. */
 const SCENERY_FROM = FIRST_ROW + 20;
-/** How wide a ring round somebody is, in metres. */
-const RING = 1.05;
 const MS = 1000;
 
 /** What one view before the gate wants of the place. */
@@ -107,15 +106,22 @@ export class GateStage {
     this.band = new CampBand(this.scene, this.library, this.drawing);
   }
 
-  /** Puts a ring round somebody pointed at there, or none. */
-  point(at: GroundPoint | null): void {
-    this.drawing.ring(null, at && { at: this.footOf(at), ring: RING });
-  }
-
   /** The view's width for each point of its height; 1 while it has no size. */
   get aspect(): number {
     const { clientWidth, clientHeight } = this.element;
     return clientWidth > 0 && clientHeight > 0 ? clientWidth / clientHeight : 1;
+  }
+
+  /** The view's size, in pixels, and how much of the place it shows; null while it isn't on the page. */
+  get picture(): Picture | null {
+    const { clientWidth: wide, clientHeight: high } = this.element;
+    return wide > 0 && high > 0 ? { wide, high, halfUp: this.viewer.halfUp } : null;
+  }
+
+  /** Where a part of the screen lies over the picture; null while it isn't there. */
+  boxOf(part: HTMLElement): Box | null {
+    const [whole, box] = [this.element.getBoundingClientRect(), part.getBoundingClientRect()];
+    return box.width > 0 ? { left: box.left - whole.left, right: box.right - whole.left, top: box.top - whole.top, bottom: box.bottom - whole.top } : null;
   }
 
   /** Where the gate stands. */

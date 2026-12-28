@@ -1,27 +1,34 @@
-import type { Standing } from "../camp/road/ground";
+import type { GroundPoint, Standing } from "../camp/road/ground";
 import { turnToward } from "../camp/road/ground";
 import { fromMiddleOut } from "../camp/road/rows";
+import type { Framing } from "../gate/babylon/fieldCamera";
 import { FIRST_ROW } from "../gate/gateGround";
+import { boxOf, overlap } from "../gate/picture";
+import type { Box, Picture } from "../gate/picture";
 
 /** How far apart two stand side by side in one row, and how far one row is behind another, in metres: so far that whoever steps forward or back finds a way between them, whatever they carry. */
-const APART = 1.15;
+const APART = 1.2;
 const BEHIND = 1.5;
 /** How far those who stay stand behind the last row of those who go, in metres. */
 const STEP = 2.5;
 /** The bench a hurt fighter sits on: how many sit on one, how far each is from its middle, how much of the line it takes, how far the first one is from whoever stands beside it, and how far behind the first row of those who stay it stands, in metres. */
 const BENCH = { seats: 2, off: 0.45, wide: 1.9, clear: 0.5, behind: 0.7 } as const;
 /** Everybody goes in one row while the viewer needn't stand further off than this for it, in metres; else in more, one looking out between two of another, but never in more than so many. */
-const FAR_OFF = 10.3;
+const FAR_OFF = 10.5;
 const MOST_ROWS = 3;
 /** The viewer comes no nearer than this, in metres. */
 const NEAREST = 6.4;
 /** How high up the viewer stands, in radians from the first row's feet: higher the more rows there are to look over. */
 const RAISED = { oneRow: 0.2, eachMore: 0.055 } as const;
-/** How tall the tallest fighter stands with what they hold, in metres. */
-const TALLEST = 2.05;
+/** The room the tallest takes in the picture with what they hold, and whoever sits, in metres. */
+const TAKES = { standing: { tall: 2.05, wide: 0.9 }, sitting: { tall: 1.4, wide: 0.9 } } as const;
+/** So much is left free round the sheet, in pixels. */
+const ROUND_SHEET = 8;
 /** The viewer steps back by this share of the way at a time until everybody fits in the room there is, but not for ever: a room too low for anybody has no such place. */
 const BACK_OFF = 1.04;
 const TOO_FAR = 60;
+/** The viewer looks at the middle of the first row, so the band has the middle of the picture. */
+const LOOKED_AT: GroundPoint = { x: 0, z: FIRST_ROW };
 
 /** Somebody of the band as a team is picked: the leader takes the middle, and the hurt sit. */
 export interface Mustered {
@@ -38,27 +45,19 @@ export interface Places {
   readonly named: "at their feet" | "lower";
 }
 
-/**
- * The part of the picture the band may take, from its left and top edge: from 0 to 1. `perMetre`: how far to a side, and up or
- * down, the picture's edge is from its middle for each metre away.
- */
+/** The picture the band is seen in: the part of it they may take, and the sheet that lies over it, if there is one, behind which nobody stands. */
 export interface Room {
-  readonly left: number;
-  readonly right: number;
-  readonly top: number;
-  readonly bottom: number;
-  readonly perMetre: { readonly across: number; readonly up: number };
+  readonly picture: Picture;
+  readonly free: Box;
+  readonly sheet: Box | null;
 }
 
-export interface MusterLine {
+/** The band in its places, and how the viewer sees it. */
+export interface MusterLine extends Framing {
   readonly places: ReadonlyMap<string, Places>;
   readonly benches: readonly Standing[];
   /** How many rows those who go stand in, and those who stay. */
   readonly rows: number;
-  /** Where the viewer looks from: how far from the first row, in metres, and how high up and how far to the side they look, in radians. */
-  readonly away: number;
-  readonly raised: number;
-  readonly aside: number;
 }
 
 /**
@@ -66,47 +65,92 @@ export interface MusterLine {
  * it. So nobody changes places when somebody else is picked, and nobody who goes hides somebody who stays.
  */
 export function musterLine(band: readonly Mustered[], room: Room): MusterLine {
-  const able = band.filter(({ hurt }) => !hurt).toSorted((a, b) => Number(b.leads) - Number(a.leads));
-  const seated = inPairs(band.filter(({ hurt }) => hurt));
-  // How far to the right of the picture's middle the room's own is, and how wide it is, for each metre away.
-  const middle = (edge(room.left) + edge(room.right)) / 2 * room.perMetre.across;
-  const wide = (room.right - room.left) * 2 * room.perMetre.across;
-  const clear = able.length > 0 && seated.length > 0 ? BENCH.clear : 0;
-  const benchesIn = (rows: number) => staggered(seated.length, BENCH.wide, rows);
-  const widthIn = (rows: number) => staggered(able.length, APART, rows) + clear + benchesIn(rows);
-  const awayIn = (rows: number) => widthIn(rows) / wide;
-  const rows = [...Array(MOST_ROWS).keys()].map((more) => more + 1).find((count) => awayIn(count) <= FAR_OFF) ?? MOST_ROWS;
-  const raised = RAISED.oneRow + (rows - 1) * RAISED.eachMore;
-  const firstStays = (rows - 1) * BEHIND + STEP;
-  const furthest = firstStays + BENCH.behind + (rows - 1) * BEHIND;
-  /** From the feet of the first row to the heads of the last, as a share of the picture's height, seen from so far away. */
-  const highFrom = (away: number) => (Math.tan(raised) - (away * Math.tan(raised) - TALLEST) / (away + furthest)) / (2 * room.perMetre.up);
-  let away = Math.max(NEAREST, awayIn(rows));
-  while (away < TOO_FAR && highFrom(away) > room.bottom - room.top) away *= BACK_OFF;
-  const aside = -Math.atan(middle);
-
-  const eye = { x: 0, z: FIRST_ROW - away };
-  /** Somebody this far across the first row, seen there but standing so far behind it: as the viewer sees it, not as the road runs. */
-  const onLine = (across: number, behind: number): Standing => {
-    const [right, ahead] = [(across / away + middle) * (away + behind), away + behind];
-    const at = { x: right * Math.cos(aside) + ahead * Math.sin(aside), z: eye.z + ahead * Math.cos(aside) - right * Math.sin(aside) };
-    return { ...at, turn: turnToward(at, eye) };
-  };
-
-  const benchesFrom = widthIn(rows) / 2 - benchesIn(rows);
-  const ableMiddle = (benchesFrom - clear - widthIn(rows) / 2) / 2;
-  const across = fromMiddleOut(able.length, APART / rows);
-  const standing = across.map((off, index): [string, Places] => {
-    const behind = rowOf(off - (across[0] as number), rows) * BEHIND;
-    return [(able[index] as Mustered).id, { stays: onLine(ableMiddle + off, firstStays + behind), goes: onLine(ableMiddle + off, behind), named: "at their feet" }];
-  });
-  const benches = seated.map((_, index) => onLine(benchesFrom + BENCH.wide * (0.5 + index / rows), firstStays + BENCH.behind + (index % rows) * BEHIND));
-  const sitting = seated.flatMap((pair, index) => pair.map(({ id }, seat): [string, Places] => [id, { stays: seatOn(benches[index] as Standing, seat, pair.length), goes: null, named: seat === 0 ? "at their feet" : "lower" }]));
-  return { places: new Map([...standing, ...sitting]), benches, rows, away: away / Math.cos(raised), raised, aside };
+  const lines = Array.from({ length: MOST_ROWS }, (_, more) => lineIn(more + 1, band, room));
+  return lines.find(({ away }) => away <= FAR_OFF) ?? (lines.at(-1) as MusterLine);
 }
 
-/** How far from the picture's middle a place across it is, from -1 at its left edge to 1. */
-const edge = (across: number) => across * 2 - 1;
+/** The band in so many rows, seen from as near as shows all of them. */
+function lineIn(rows: number, band: readonly Mustered[], room: Room): MusterLine {
+  const { picture: { wide, high, halfUp }, free } = room;
+  /** How much of the world a pixel shows, in metres for each metre away. */
+  const perPixel = (2 * halfUp) / high;
+  // A narrow window has no room to spare beside a bench at one end only.
+  const line = across(band, rows, wide > high);
+  const raised = RAISED.oneRow + (rows - 1) * RAISED.eachMore;
+  const over = Math.atan((free.bottom - high / 2) * perPixel);
+  const seenFrom = (before: number): MusterLine => ({ ...placed(line, before), rows, away: before / Math.cos(raised), raised, over });
+
+  let before = Math.max(NEAREST, line.halfWide / (Math.min(wide / 2 - free.left, free.right - wide / 2) * perPixel));
+  while (before < TOO_FAR && !areAllInSight(seenFrom(before), room)) before *= BACK_OFF;
+  return seenFrom(before);
+}
+
+/** A place in the line: how far to the right of its middle it is seen, and how far it is behind the first row, in metres. */
+interface Spot {
+  readonly off: number;
+  readonly behind: number;
+}
+
+/** The band along the line. */
+interface Across {
+  readonly able: readonly { readonly id: string; readonly stays: Spot; readonly goes: Spot }[];
+  readonly benches: readonly { readonly at: Spot; readonly sitters: readonly Mustered[] }[];
+  /** How far to each side they reach, in metres. */
+  readonly halfWide: number;
+}
+
+/** `ableInMiddle`: whether those who may go keep the middle, or all of the line has it, benches too. */
+function across(band: readonly Mustered[], rows: number, ableInMiddle: boolean): Across {
+  const firstStays = (rows - 1) * BEHIND + STEP;
+  const able = band.filter(({ hurt }) => !hurt).toSorted((a, b) => Number(b.leads) - Number(a.leads));
+  const offs = fromMiddleOut(able.length, APART / rows);
+  const ableWide = staggered(able.length, APART, rows);
+  const seated = inPairs(band.filter(({ hurt }) => hurt));
+  const spots = benchesBeside(ableWide, seated.length, rows);
+  const right = Math.max(ableWide / 2, ...spots.map(({ off }) => off + BENCH.wide / 2));
+  const left = Math.min(-ableWide / 2, ...spots.map(({ off }) => off - BENCH.wide / 2));
+  const middle = ableInMiddle && able.length > 0 ? 0 : (left + right) / 2;
+  return {
+    able: able.map(({ id }, index) => {
+      const off = offs[index] as number;
+      const behind = rowOf(off - (offs[0] as number), rows) * BEHIND;
+      return { id, stays: { off: off - middle, behind: firstStays + behind }, goes: { off: off - middle, behind } };
+    }),
+    benches: spots.map(({ off, row }, index) => ({ at: { off: off - middle, behind: firstStays + BENCH.behind + row * BEHIND }, sitters: seated[index] as readonly Mustered[] })),
+    halfWide: Math.max(right - middle, middle - left),
+  };
+}
+
+/** Where all of them stand and sit for a viewer so far before the first row, along the ground. */
+function placed({ able, benches }: Across, before: number): Pick<MusterLine, "places" | "benches"> {
+  const eye = { x: 0, z: FIRST_ROW - before };
+  const standing = ({ off, behind }: Spot): Standing => {
+    const at = { x: off * (1 + behind / before), z: FIRST_ROW + behind };
+    return { ...at, turn: turnToward(at, eye) };
+  };
+  const stood = benches.map(({ at }) => standing(at));
+  const seats = benches.flatMap(({ sitters }, index) => sitters.map(({ id }, seat): [string, Places] => [id, { stays: seatOn(stood[index] as Standing, seat, sitters.length), goes: null, named: seat === 0 ? "at their feet" : "lower" }]));
+  return { places: new Map([...able.map(({ id, stays, goes }): [string, Places] => [id, { stays: standing(stays), goes: standing(goes), named: "at their feet" }]), ...seats]), benches: stood };
+}
+
+/** Whether everybody is seen whole, whether they go or stay: under what lies along the picture's top edge, and not behind the sheet. */
+function areAllInSight(line: MusterLine, { picture, free, sheet }: Room): boolean {
+  const kept = sheet && { left: sheet.left - ROUND_SHEET, right: sheet.right + ROUND_SHEET, top: sheet.top - ROUND_SHEET, bottom: sheet.bottom + ROUND_SHEET };
+  return [...line.places.values()].every(({ stays, goes }) =>
+    (goes ? [stays, goes] : [stays]).every((at) => {
+      const box = boxOf({ at, ...(goes ? TAKES.standing : TAKES.sitting) }, LOOKED_AT, line, picture);
+      return box.top >= free.top && !(kept && overlap(box, kept));
+    })
+  );
+}
+
+/** How far to the right of the middle of those who may go each bench stands, and in which row: by turns at their right and their left end. */
+function benchesBeside(ableWide: number, count: number, rows: number): readonly { readonly off: number; readonly row: number }[] {
+  return Array.from({ length: count }, (_, index) => {
+    const further = Math.floor(index / 2);
+    return { off: (index % 2 === 0 ? 1 : -1) * (ableWide / 2 + BENCH.clear + BENCH.wide / 2 + (further * BENCH.wide) / rows), row: further % rows };
+  });
+}
 
 /** How wide so many are, each so wide, where neighbours stand in different rows and so partly behind one another. */
 const staggered = (count: number, wide: number, rows: number) => (count === 0 ? 0 : wide * (1 + (count - 1) / rows));

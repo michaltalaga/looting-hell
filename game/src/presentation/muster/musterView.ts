@@ -3,8 +3,10 @@ import type { CampSetting } from "../camp/campScene";
 
 /** What a view of the band is given while a team is picked from it. */
 export interface MusterPlace {
-  /** An empty part of the screen that nothing else is laid over: whoever is to be clicked stands in it. */
+  /** The part of the screen that is left for the band: whoever is to be clicked stands in it. */
   readonly room: HTMLElement;
+  /** The mission's sheet, which lies over a part of that: nobody stands behind it. */
+  readonly sheet: HTMLElement;
   /** Tells that the player clicked somebody. */
   readonly press: (choice: MusterChoiceModel) => void;
 }

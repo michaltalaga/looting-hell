@@ -12,7 +12,7 @@ import type { OpenableGround, Opening } from "./groundOpenings";
 import { LightShafts, softShaft } from "./lightShaft";
 import { Clods } from "./raising/dust";
 import { SoftDust } from "./raising/softDust";
-import { Rings } from "./rings";
+import { PickedRing } from "./rings";
 import { roadGround } from "./roadGround";
 import type { SmoothStyle } from "./smoothDress";
 import { smoothDress } from "./smoothDress";
@@ -60,7 +60,7 @@ class SmoothCamp implements CampDrawing {
   private readonly scene: Scene;
   private readonly smoke: HellSmoke;
   private readonly shadows: ShadowGenerator;
-  private readonly rings: Rings;
+  private readonly picked: PickedRing;
   private readonly lights: Lights;
   private readonly ground: readonly OpenableGround[];
   private readonly lampAt: Vector3;
@@ -92,7 +92,7 @@ class SmoothCamp implements CampDrawing {
     const spot = softSpot(scene);
     fillAir(scene, spot, throat.add(EMBERS_FROM));
     ({ fighters: this.fighters, footSpot: this.footSpot, still: this.still, paper: this.paper } = smoothDress(scene, viewer, spot, style));
-    this.rings = new Rings(scene);
+    this.picked = new PickedRing(scene);
     this.falling = new LightShafts(scene, viewer, softShaft(scene));
     this.rising = new VapourSheet(scene, viewer, softVapour(scene));
     this.rising.mesh.alphaIndex = this.falling.mesh.alphaIndex;
@@ -118,8 +118,8 @@ class SmoothCamp implements CampDrawing {
     for (const layer of this.ground) layer.open(openings);
   }
 
-  ring(picked: Ringed | null, pointed: Ringed | null): void {
-    this.rings.show(picked, pointed);
+  ring(picked: Ringed | null): void {
+    this.picked.show(picked);
   }
 
   spotlight(light: Spotlight | null, share = 1): void {

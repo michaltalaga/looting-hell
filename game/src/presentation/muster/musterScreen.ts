@@ -23,6 +23,8 @@ interface Shown {
   readonly stage: HTMLElement;
   /** The part of the screen that is left for the band. */
   readonly room: HTMLElement;
+  /** What the mission's sheet with the bill on it is held up in. */
+  readonly side: HTMLElement;
   view: MusterView | null;
   /** Those picked have set out: nothing is left to be read or clicked, only the picture. */
   hasSetOut: boolean;
@@ -52,15 +54,16 @@ export class MusterScreen {
 
   /** `inBattle`: those picked are on their way into a battle, which needs the room the band takes: it goes dark, and is gone. */
   render(model: MusterScreenModel, emit: Emit, inBattle = false): HTMLElement {
-    const { stage, room, hasSetOut } = this.show(model, emit, inBattle);
+    const { stage, room, side, hasSetOut } = this.show(model, emit, inBattle);
     const bill = billOf(model.costs);
+    side.replaceChildren(model.mission ? this.quests.notice(model.mission, bill) : el("div", { className: "box" }, bill));
     this.screen = el(
       "main",
       { className: `screen muster${hasSetOut ? " setting-out" : ""}`, attrs: { "data-testid": "muster-screen", "aria-label": model.heading } },
       stage,
       room,
-      el("header", { className: "muster-title" }, el("h1", { className: "heading" }, model.heading), el("p", { className: "gold" }, model.countLabel)),
-      el("aside", { className: "quest-beside muster-side", attrs: { "aria-label": "The mission", "data-testid": "muster-mission" } }, model.mission ? this.quests.notice(model.mission, bill) : el("div", { className: "box" }, bill)),
+      side,
+      model.ask && el("header", { className: "muster-question" }, el("h1", { className: "heading" }, model.heading), el("p", { className: "gold" }, model.ask)),
       ways({ left: [actionButton(model.toCamp, emit, "other"), this.numbersOf(model)], right: [actionButton(model.fight, emit, "other"), actionButton(model.fightOnBoard, emit, "onward")] }),
     );
     return this.screen;
@@ -106,11 +109,11 @@ export class MusterScreen {
 
   /** The band in the style the camp is drawn in, or as cards where that can't be drawn. */
   private opened(key: string, warbandType: string): Shown {
-    const shown: Shown = { key, stage: el("div", { className: "muster-stage", attrs: { role: "group", "aria-label": "Band" } }), room: el("div", { className: "muster-room", attrs: { "aria-hidden": "true" } }), view: null, hasSetOut: false, leaving: null, choices: [], press: () => undefined };
+    const shown: Shown = { key, stage: el("div", { className: "muster-stage", attrs: { role: "group", "aria-label": "Band" } }), room: el("div", { className: "muster-room", attrs: { "aria-hidden": "true" } }), side: el("aside", { className: "quest-beside muster-side", attrs: { "aria-label": "The mission", "data-testid": "muster-mission" } }), view: null, hasSetOut: false, leaving: null, choices: [], press: () => undefined };
     const setting = this.styles.settingFor(warbandType);
     const showWith = (make: MusterViewMaker) => {
       if (this.shown !== shown || shown.leaving !== null) return;
-      const view = make(setting, { room: shown.room, press: (choice) => shown.press(choice) });
+      const view = make(setting, { room: shown.room, sheet: shown.side, press: (choice) => shown.press(choice) });
       shown.view = view;
       shown.stage.replaceChildren(view.element);
       view.show(shown.choices);

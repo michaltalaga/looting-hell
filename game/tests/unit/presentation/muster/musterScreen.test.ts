@@ -87,11 +87,21 @@ describe("the screen a team is picked on", () => {
     expect(told).toEqual(["made", "b"]);
   });
 
-  it("gives the view the room left for the band, and passes on whom the player clicks", async () => {
+  it("gives the view the room left for the band and the mission's sheet over it, and passes on whom the player clicks", async () => {
     await show(muster(BAND));
-    expect(place.room.isConnected).toBe(true);
+    const { room, sheet } = place;
+    await show(muster(WITH_B));
+    expect([room, sheet].every((part) => part.isConnected)).toBe(true);
+    expect(sheet.querySelectorAll('[data-testid="mission-cost"]')).toHaveLength(1);
     place.press(BAND[1]!);
     expect(intents).toEqual([{ type: "toggleMuster", fighterId: "b" }]);
+  });
+
+  it("asks who goes only until somebody is picked", async () => {
+    await show(muster(BAND, { ask: "Click somebody" }));
+    expect(document.querySelector(".muster-question")?.textContent).toContain("Click somebody");
+    await show(muster(WITH_B));
+    expect(document.querySelector(".muster-question")).toBeNull();
   });
 
   it("writes the bill on the mission's parchment", async () => {

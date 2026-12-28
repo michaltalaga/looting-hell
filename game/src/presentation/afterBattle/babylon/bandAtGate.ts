@@ -17,7 +17,6 @@ import { GateStage } from "../../gate/babylon/gateStage";
 import type { GatePlay } from "../../gate/babylon/gateStage";
 import type { Framing } from "../../gate/babylon/fieldCamera";
 import { FIRST_ROW } from "../../gate/gateGround";
-import type { Box } from "../../gate/picture";
 import type { AfterBattleView, AfterBattleViewMaker, Befalling, Fought, Haul, Landed, PlaceAfterBattle, Spoil } from "../afterBattleView";
 import { lineUp } from "../lineUp";
 import type { LineUp } from "../lineUp";
@@ -238,18 +237,11 @@ class BandAtGate implements AfterBattleView, GatePlay {
 
   /** How all of them are seen in the picture as it is now, with what lies over it. */
   private framed(): Framing {
-    const { clientWidth: wide, clientHeight: high } = this.element;
+    const { picture } = this.stage;
     // Not on the page yet, so nobody sees it.
-    if (wide === 0 || high === 0) return NOWHERE;
-    const picture = { wide, high, halfUp: this.stage.viewer.halfUp };
-    const [room, sheet] = [this.boxOf(this.place.room), this.boxOf(this.place.sheet)];
-    return wholeBand(this.seen, { picture, right: room?.right ?? wide, bottom: room?.bottom ?? high, sheet });
-  }
-
-  /** Where a part of the screen lies over the picture; null while it isn't there. */
-  private boxOf(part: HTMLElement): Box | null {
-    const [whole, box] = [this.element.getBoundingClientRect(), part.getBoundingClientRect()];
-    return box.width > 0 ? { left: box.left - whole.left, right: box.right - whole.left, top: box.top - whole.top, bottom: box.bottom - whole.top } : null;
+    if (!picture) return NOWHERE;
+    const [room, sheet] = [this.stage.boxOf(this.place.room), this.stage.boxOf(this.place.sheet)];
+    return wholeBand(this.seen, { picture, right: room?.right ?? picture.wide, bottom: room?.bottom ?? picture.high, sheet });
   }
 
   /** Everybody in their places, and the chest. */

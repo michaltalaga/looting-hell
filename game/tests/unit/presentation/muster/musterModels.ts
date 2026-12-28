@@ -37,7 +37,7 @@ export const muster = (choices: readonly MusterChoiceModel[], more: Partial<Must
   heading: "Who goes down?",
   mission: mission("mill"),
   costs: { lines: [{ label: "Wages", amount: "9 gold" }], totalLabel: "Due after", total: "9 gold", keptLabel: "Left if you win", kept: "1 gold", keptTone: "green" },
-  countLabel: "1 going",
+  ask: null,
   choices,
   applied: [],
   statHeaders: ["Move"],
