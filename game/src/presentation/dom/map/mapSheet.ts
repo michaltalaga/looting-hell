@@ -17,7 +17,7 @@ export interface OnTheSheet {
 }
 
 /** A map on one long parchment, unrolled as far down as the band gets, with the rest still rolled up: so nothing tells what is there, not even how much. */
-export function mapSheet(picture: MapPicture, drawing: SheetDrawing, { sights, below, deepest, before }: OnTheSheet): HTMLElement {
+export function mapSheet(picture: MapPicture, drawing: SheetDrawing, { sights, below, deepest, before }: OnTheSheet): { readonly sheet: HTMLElement; readonly spread: HTMLElement } {
   const lit = sights.flatMap(({ id, covering }) => (covering ? [{ covering, outline: picture.districts[id]?.outline ?? [] }] : []));
   const spread = el("div", { className: "hell-map-spread" }, painted(drawing, picture, picture.url), el("div", { className: "coverings" }, ...lit.map(({ covering }) => covering)), ...sights.map((sight) => named(sight, picture)));
   below?.button.prepend(painted(drawing, picture, picture.rollUrl));
@@ -32,11 +32,11 @@ export function mapSheet(picture: MapPicture, drawing: SheetDrawing, { sights, b
     const scale = sheet.clientWidth / picture.wide;
     for (const { covering, outline } of lit) coverSpots(covering, outline.map(({ x, y }) => ({ x: x * scale, y: y * scale })));
   }).observe(sheet);
-  return sheet;
+  return { sheet, spread };
 }
 
 /** How far down it is unrolled for a band that gets no deeper than this level, how thick its roll is then, and how high that makes it. */
-function unrolledTo(deepest: string | null, { levels, high }: MapPicture): { readonly foot: number; readonly roll: number; readonly tall: number } {
+export function unrolledTo(deepest: string | null, { levels, high }: MapPicture): { readonly foot: number; readonly roll: number; readonly tall: number } {
   const { foot = high, roll = 0 } = (deepest === null ? undefined : levels[deepest]) ?? {};
   return { foot, roll, tall: foot + roll };
 }

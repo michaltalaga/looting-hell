@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Intent } from "../../../../src/application/view/intent";
 import { mapModel } from "../../../../src/application/view/mapModel";
 import type { MapShown, SpreadMap } from "../../../../src/presentation/dom/map/hellMapView";
+import type { MapBand, NewOnMap } from "../../../../src/presentation/dom/map/mapHand";
 import { waysOn } from "../board/sheetFixtures";
 import { context, newCampaign, run } from "../../support/fixtures";
 
@@ -20,9 +21,13 @@ let intents: Intent[];
 let spread: SpreadMap;
 /** Tells the map that the page has laid it out. */
 let laidOut: (() => void)[];
+/** What the hand that draws on the map was told to get ready, and to put on it. */
+let prepared: MapBand[];
+let put: NewOnMap[];
+const hand = { prepare: (_: unknown, band: MapBand) => void prepared.push(band), put: (what: NewOnMap) => void put.push(what) };
 
 const show = (shown = model, before: MapShown | null = null) => {
-  spread = waysOn().map.spread(shown, (intent) => intents.push(intent), {
+  spread = waysOn(undefined, hand).map.spread(shown, (intent) => intents.push(intent), {
     before,
     relicSlot: (className, lootId) => Object.assign(document.createElement("span"), { className, title: lootId }),
   });
@@ -40,6 +45,8 @@ const pressed = () => [...spread.element.querySelectorAll<HTMLElement>('[aria-pr
 beforeEach(() => {
   intents = [];
   laidOut = [];
+  prepared = [];
+  put = [];
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -138,6 +145,27 @@ describe("the map of hell", () => {
     expect(unrolls()).toBe(false);
     show(inDis, before);
     expect(unrolls()).toBe(true);
+  });
+
+  it("has a level drawn on it as it is opened, its name and its districts, and nothing that was there before", () => {
+    const before = spread.shown();
+    show(inDis);
+    show(inDis, spread.shown());
+    expect(put, "neither as the map is taken out nor as it is only drawn again").toEqual([]);
+    show(inDis, before);
+    expect(put).toHaveLength(1);
+    expect(put[0]?.names).toEqual([level("dis")]);
+    expect(put[0]?.strips).toEqual(inDis.levels[1]?.districts.map(({ districtId }) => district(districtId)));
+    expect(spread.element.contains(put[0]?.sheet ?? null)).toBe(true);
+  });
+
+  it("has the next level got ready to be drawn only once its way can be opened", () => {
+    show(wayFound);
+    expect(prepared).toEqual([]);
+    show(wayFits);
+    expect(prepared).toHaveLength(1);
+    show(inDis, spread.shown());
+    expect(put[0]?.band).toEqual(prepared[0]);
   });
 
   it("has no roll left at the bottom of hell", () => {

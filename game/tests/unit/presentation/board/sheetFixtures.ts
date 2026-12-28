@@ -3,6 +3,7 @@ import type { MissionPictures } from "../../../../src/presentation/dom/board/mis
 import { ParchmentBoard } from "../../../../src/presentation/dom/board/parchmentBoard";
 import type { PaintTools } from "../../../../src/presentation/dom/board/sheetDrawing";
 import { SmoothSheets } from "../../../../src/presentation/dom/board/sheetDrawing";
+import type { MapHand } from "../../../../src/presentation/dom/map/mapHand";
 import { PaintedMap } from "../../../../src/presentation/dom/map/paintedMap";
 
 /** Tools with which nothing can be painted, for tests that paint nothing. */
@@ -19,9 +20,9 @@ export function parchments(pictures: MissionPictures = new Map(), tools: PaintTo
 /** Where anything is on the map of `waysOn`: all in one spot, whichever level it is. */
 const ONE_PLACE = new Proxy({}, { get: () => ({ outline: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], name: { x: 5, y: 5, wide: 50 }, foot: 20, roll: 8 }) });
 
-/** The ways on from the camp, both drawn as in ordinary 3D: the missions' board, and a map of hell that has a place for whatever it is asked for. */
-export function waysOn(missions = parchments()): WaysOnViews {
-  return { missions, map: new PaintedMap({ url: "hell.webp", rollUrl: "roll.webp", wide: 100, high: 50, colours: [], levels: ONE_PLACE, districts: ONE_PLACE }, () => new SmoothSheets(NONE), missions) };
+/** The ways on from the camp, both drawn as in ordinary 3D: the missions' board, and a map of hell that has a place for whatever it is asked for, drawn on by `hand`. */
+export function waysOn(missions = parchments(), hand: MapHand | null = null): WaysOnViews {
+  return { missions, map: new PaintedMap({ url: "hell.webp", bareUrl: "bare.webp", rollUrl: "roll.webp", wide: 100, high: 50, colours: [], levels: ONE_PLACE, districts: ONE_PLACE }, () => new SmoothSheets(NONE), missions, hand) };
 }
 
 /** How wide a letter is on the stand-in canvas, in pixels. */
@@ -44,9 +45,9 @@ export function recordingContext(point: readonly [number, number, number, number
     drawImage: (image: unknown) => drawn.push(image),
     fillText: (words: string, x: number, y: number) => written.push({ words, x, y }),
     measureText: (words: string) => ({ width: words.length * LETTER }),
-    getImageData: (_x: number, _y: number, wide: number, high: number) => ({ data: Uint8ClampedArray.from({ length: wide * high * 4 }, (_, index) => point[index % 4] ?? 0) }),
+    getImageData: (_x: number, _y: number, wide: number, high: number) => ({ width: wide, height: high, data: Uint8ClampedArray.from({ length: wide * high * 4 }, (_, index) => point[index % 4] ?? 0) }),
     putImageData: (picture: ImageData) => painted.push(picture),
-    createImageData: (wide: number, high: number) => ({ data: new Uint8ClampedArray(wide * high * 4) }),
+    createImageData: (wide: number, high: number) => ({ width: wide, height: high, data: new Uint8ClampedArray(wide * high * 4) }),
   };
   const context = new Proxy({}, { get: (_, name) => known[String(name)] ?? (() => undefined), set: () => true }) as unknown as CanvasRenderingContext2D;
   return { context, drawn, written, painted };

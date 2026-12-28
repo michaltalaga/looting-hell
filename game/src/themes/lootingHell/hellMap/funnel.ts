@@ -1,3 +1,4 @@
+import bareUrl from "./bare.webp";
 import url from "./funnel.webp";
 import rollUrl from "./roll.webp";
 
@@ -63,6 +64,7 @@ const district = (middle: Spot, wide: number, high: number, named: Spot) => ({ o
 /** The picture, and where each level and district of `content/hell.json` is on it. */
 export const FUNNEL = {
   url,
+  bareUrl,
   rollUrl,
   wide: 1536,
   high: 1024,

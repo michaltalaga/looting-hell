@@ -26,6 +26,8 @@ export interface MapPicture {
   readonly url: string;
   readonly wide: number;
   readonly high: number;
+  /** The same parchment with nothing drawn on it yet, see-through where nothing ever is. */
+  readonly bareUrl: string;
   /** A picture of the parchment rolled up, as wide as it is with its ends. */
   readonly rollUrl: string;
   /** The few colours it is brought to where the game is drawn as pixel art, such as `#1c110b`. */

@@ -5,6 +5,8 @@ export type Table = (...colour: readonly number[]) => boolean;
 
 export const PALE_TABLE: Table = (...colour) => Math.min(...colour) >= 232;
 export const BLACK_TABLE: Table = (...colour) => Math.max(...colour) <= 52;
+/** Black all through, under something that has ink on it, which is a little less so. */
+export const INK_TABLE: Table = (...colour) => Math.max(...colour) <= 7;
 
 /** Clears away what a map lies on, up to its torn edges: all of the table that is joined to the picture's edge. A spot of its colour within the map stays. */
 export function cutOut({ width, height, pixels }: Picture, table: Table): Picture {

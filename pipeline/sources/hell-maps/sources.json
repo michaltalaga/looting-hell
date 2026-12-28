@@ -41,6 +41,38 @@
         1536,
         384
       ]
+    },
+    "bare": {
+      "about": "The funnel's parchment with nothing drawn on it, seen until the quill has drawn a level",
+      "by": "image.edit of the finished funnel",
+      "job": "85fd47ce-0f55-4628-9e8a-aa5077a2a0d9",
+      "prompt": "Remove the whole drawing. Only the same empty sheet of old parchment is left: bare calfskin with its stains, fine cracks, creases and torn edges, evenly pale ochre and bone everywhere, with nothing drawn, painted or written on it. Keep the torn edges, the stains at the corners and the sheet's size and place exactly as they are.",
+      "negativePrompt": "drawing, lines, funnel, pit, houses, people, smoke, trees, river, brown rock, text, letters, shadow",
+      "seed": 2,
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    "quill": {
+      "about": "The quill that draws on the map",
+      "model": "ming-image-0.2-design@1",
+      "licence": "MIT",
+      "job": "97a188ba-92bc-46ec-ae04-8129a4db2e9c",
+      "prompt": "One single old goose quill pen alone, standing aslant: its sharpened nib points down at the lower left corner of the picture, its long feather rises to the upper right corner. A real writing quill of about the year 1490: a long grey-white goose feather, worn and frayed, its barbs stripped off the lower part of the bare horny shaft, the cut nib black and wet with iron gall ink, a few ink stains and grime on the feather. Drawn by hand as Bosch and Bruegel painted: wiry brown-black pen lines, thin washes of tempera in bone, ash grey and umber. Grimdark, solemn. The whole feather is in the picture with room round it. Alone on a plain pure black background, nothing else in the picture: no hand, no inkwell, no paper, no shadow.",
+      "negativePrompt": "hand, fingers, inkwell, bottle, paper, two feathers, metal nib, fountain pen, text, letters, frame, white background, photo, 3d render, cartoon",
+      "seed": 3,
+      "size": [
+        1024,
+        1024
+      ],
+      "mended": {
+        "by": "image.edit of flux-3-image-klein, which gave it a cut point in place of a metal nib",
+        "job": "266a19f3-ff2e-4d18-a612-d1e5a6539819",
+        "prompt": "Replace the metal nib at the lower left with the feather's own shaft: the same bare, pale, horny goose quill shaft runs on in one straight piece to the lower left and is cut slantwise to a narrow split point, stained black with wet ink at its very tip. No metal, no collar, no ring. Keep the feather, its place, its size and the plain black background exactly as they are.",
+        "negativePrompt": "metal nib, steel, fountain pen, collar, ring, hand, paper, text",
+        "seed": 2
+      }
     }
   }
 }

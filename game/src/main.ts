@@ -4,6 +4,7 @@ import { composeCursor } from "./composition/composeCursor";
 import type { LentToBattles } from "./composition/composeGame";
 import { composeGame } from "./composition/composeGame";
 import { composeOptions } from "./composition/composeOptions";
+import { mapQuill } from "./composition/mapQuill";
 import { missionSheets } from "./composition/missionSheets";
 import { playersGames } from "./composition/playersGames";
 import { battleSplashes, campSounds, composeSound } from "./composition/composeSound";
@@ -15,6 +16,7 @@ import { PresenceTimer } from "./infrastructure/time/presenceTimer";
 import { SYSTEM_CLOCK } from "./infrastructure/time/systemClock";
 import { LibraryCampaignStore } from "./infrastructure/storage/libraryCampaignStore";
 import { fetchFromSite, openPage, pageNavigator, pageRandom } from "./page";
+import { pageTools } from "./presentation/dom/board/pageTools";
 import { ParchmentBoard } from "./presentation/dom/board/parchmentBoard";
 import { PaintedMap } from "./presentation/dom/map/paintedMap";
 import { TELLING_PACES } from "./presentation/afterBattle/tellingPaces";
@@ -97,13 +99,14 @@ async function openCamp(app: HTMLElement): Promise<void> {
     onPlayedElsewhere: () => window.location.reload(),
   });
   window.addEventListener("pagehide", () => store.leave());
-  const drawing = missionSheets(options.look);
+  const paints = pageTools();
+  const drawing = missionSheets(options.look, paints);
   const missions = new ParchmentBoard(MISSION_PICTURES, drawing);
   const game = composeGame({
     view: new DomStrategicView(
       app,
       { styles, standIn: plainCampScene, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), dice: showDice(window.navigator), seen: new KeptSeenBand(tabSettings(window), gameId), ...editing },
-      { missions, map: new PaintedMap(FUNNEL, drawing, missions) },
+      { missions, map: new PaintedMap(FUNNEL, drawing, missions, mapQuill(window, paints, sounds)) },
       CAMPAIGN_KITS,
       { options: [new OptionsTray(options, links).element], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },
     ),

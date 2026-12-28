@@ -70,6 +70,17 @@ describe("the missions' sheets as pixel art", () => {
     for (let at = 0; at < points.length; at += 4) expect([...points.slice(at, at + 3)]).toEqual([0x6e, 0x23, 0x19]);
   });
 
+  it("shows a film over a map in the map's own pixels, and only where the film lies", () => {
+    const { context, painted } = recordingContext([120, 40, 20, 255]);
+    const { paint } = recordingTools(context);
+    room = { wide: 60, high: 60 };
+    const film = new PixelSheets(paint, PIXEL).film({ from: 50, to: 75, high: 100 }, ["#6e2319"]);
+    film?.show({ width: 200, height: 50, pixels: new Uint8ClampedArray(200 * 50 * 4) });
+    expect(sizeNow(film!.element)).toEqual([20, 20]);
+    expect([painted.at(-1)?.width, painted.at(-1)?.height]).toEqual([20, 5]);
+    expect([...(painted.at(-1)?.data.slice(0, 3) ?? [])]).toEqual([0x6e, 0x23, 0x19]);
+  });
+
   it("is as high as its picture where the sheet leaves that open, with no bare parchment over and under it", async () => {
     const { paint } = recordingTools(recordingContext().context);
     const picture = Object.assign(new Image(), { width: 760, height: 380 });

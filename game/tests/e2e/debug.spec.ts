@@ -167,7 +167,10 @@ test("an admin gives the band relics, with which it opens levels of hell, and mi
   await expect(wayDown).toContainText("Toe of St. Servatius");
   await expect(districts).toHaveCount(5);
   await page.getByRole("button", { name: "Open the way" }).click();
-  await expect(districts).toHaveCount(9);
+  await expect(page.getByTestId("map-screen").locator(".hell-map-quill")).toBeVisible();
+  // The player needn't wait until the level is drawn: a click has it there, and does nothing else, where it would leave the map otherwise.
+  await page.mouse.click(4, 400);
+  await expect(page.getByTestId("map-screen").locator("[data-district]:visible")).toHaveCount(9);
   await page.keyboard.press("Escape");
   await missions(page);
   await expect(page.locator("[data-mission]")).toHaveCount(2);

@@ -1,10 +1,11 @@
 import type { MissionCardModel } from "../../../application/view/missionCardModel";
 import { rgbOf } from "../../picture";
 import { goldPicture } from "../paintedIcons";
+import { layPicture } from "./layPicture";
 import type { MissionPictures, SheetStrip } from "./missionBoardView";
 import { pixelled } from "./pixels";
 import type { Paints } from "./pixels";
-import type { PaintTools, SheetDrawing, Unwritten } from "./sheetDrawing";
+import type { Film, FilmPlace, PaintTools, SheetDrawing, Unwritten } from "./sheetDrawing";
 import { inFonts, paintedStrip } from "./sheetDrawing";
 import type { SheetHang } from "./sheetHang";
 import { hangOf } from "./sheetHang";
@@ -76,6 +77,36 @@ export class PixelSheets implements SheetDrawing {
     return this.canvas(url, "map", { colours: colours.map(rgbOf) });
   }
 
+  /** Each frame is brought to the same pixels as the map under it, so it covers all of that. */
+  film({ from, to, high }: FilmPlace, colours: readonly string[]): Film | null {
+    const { makeCanvas } = this.tools;
+    const [element, whole, small] = [makeCanvas(1, 1), makeCanvas(1, 1), makeCanvas(1, 1)];
+    const [context, wholly, smaller] = [element.getContext("2d"), whole.getContext("2d"), small.getContext("2d", { willReadFrequently: true })];
+    if (!context || !wholly || !smaller) return null;
+    const paints: Paints = { ink: INK, colours: colours.map(rgbOf) };
+    return {
+      element,
+      show: (frame) => {
+        const room = this.roomOf(element);
+        if (room.wide < 1 || room.high < 1) return;
+        if (element.width !== room.wide || element.height !== room.high) Object.assign(element, { width: room.wide, height: room.high });
+        const [top, foot] = [Math.floor((from / high) * room.high), Math.ceil((to / high) * room.high)];
+        Object.assign(whole, { width: frame.width, height: frame.height });
+        layPicture(wholly, frame);
+        Object.assign(small, { width: room.wide, height: foot - top });
+        smaller.imageSmoothingQuality = "high";
+        smaller.drawImage(whole, 0, (from / high) * room.high - top, room.wide, ((to - from) / high) * room.high);
+        const seen = smaller.getImageData(0, 0, small.width, small.height);
+        layPicture(context, pixelled({ width: seen.width, height: seen.height, pixels: seen.data }, 1, paints), top);
+      },
+    };
+  }
+
+  /** How many of its own pixels the page gives a canvas room for. */
+  private roomOf(canvas: HTMLCanvasElement): { readonly wide: number; readonly high: number } {
+    return { wide: Math.round(canvas.clientWidth / this.pixelSize), high: Math.round(canvas.clientHeight / this.pixelSize) };
+  }
+
   strip(missions: readonly MissionCardModel[], pictures: MissionPictures): Promise<SheetStrip | null> {
     const style = inFonts(FROM_AFAR, { name: "--pixel-quill-21", prize: "--pixel-quill-16" });
     return paintedStrip(missions, pictures, this, { ...style, finish: (picture, kind, { wide, high }) => this.pixelArt(picture, kind, PAINTS[kind], wide, high) }, this.tools);
@@ -86,7 +117,7 @@ export class PixelSheets implements SheetDrawing {
     const canvas = this.tools.makeCanvas(1, 1);
     canvas.setAttribute("aria-hidden", "true");
     const draw = (image: HTMLImageElement) => {
-      const room = { wide: Math.round(canvas.clientWidth / this.pixelSize), high: Math.round(canvas.clientHeight / this.pixelSize) };
+      const room = this.roomOf(canvas);
       if (room.wide < 1 || room.high < 1 || (room.wide === canvas.width && room.high === canvas.height)) return;
       Object.assign(canvas, { width: room.wide, height: room.high });
       const context = canvas.getContext("2d");
@@ -123,9 +154,7 @@ export class PixelSheets implements SheetDrawing {
     from.drawImage(picture, 0, 0, large.width, large.height);
     const seen = from.getImageData(0, 0, large.width, large.height);
     const { pixels } = pixelled({ width: large.width, height: large.height, pixels: seen.data }, across, paints);
-    const made = to.createImageData(wide, high);
-    made.data.set(pixels);
-    to.putImageData(made, 0, 0);
+    layPicture(to, { width: wide, height: high, pixels });
     return art;
   }
 }

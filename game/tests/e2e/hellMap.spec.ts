@@ -15,6 +15,9 @@ const PIXEL = 3;
 /** Dice by which the first quick battle of Mad Meg's mob is won, whichever mission it is. */
 const FIRST_IS_WON = 7;
 
+/** The quill draws a level in about ten seconds; a slow machine draws fewer of its frames. */
+const DRAWN_WITHIN = 60_000;
+
 const map = (page: Page) => page.getByTestId("map-screen");
 const district = (page: Page, name: string) => map(page).locator("[data-district]").filter({ hasText: name });
 const level = (page: Page, name: string) => map(page).locator("[data-level]").filter({ hasText: name });
@@ -22,6 +25,8 @@ const level = (page: Page, name: string) => map(page).locator("[data-level]").fi
 const roll = (page: Page) => map(page).locator(".hell-map-roll");
 /** The slip of parchment on it: what opens the way further down. */
 const slip = (page: Page) => roll(page).locator(".hell-map-key");
+/** The map as long as the quill is drawing on it. */
+const beingDrawn = (page: Page) => map(page).locator(".hell-map-sheet.being-drawn");
 /** The sheet beside the map, that tells of what is looked at. */
 const told = (page: Page) => map(page).locator(".hell-map-told");
 const goThere = (page: Page) => map(page).getByRole("button", { name: "Go there" });
@@ -133,9 +138,16 @@ test("what lies deeper is told by nothing until a raid finds the way, its relic 
   const high = async () => (await map(page).locator(".hell-map-unrolled").boundingBox())!.height;
   const before = await high();
   await slip(page).click();
-  await expect(level(page, "Dis, the Walled City")).toHaveAttribute("aria-pressed", "true");
-  await expect(map(page).locator("[data-district]")).toHaveCount(9);
+  await expect(beingDrawn(page)).toBeVisible();
   await expect.poll(high).toBeGreaterThan(before * 1.3);
+  // A quill draws the level first, and nothing gives it away before.
+  await expect(map(page).locator(".hell-map-quill")).toBeVisible();
+  await expect(district(page, "Tax House")).toBeVisible({ timeout: DRAWN_WITHIN });
+  await expect(beingDrawn(page)).toHaveCount(0, { timeout: DRAWN_WITHIN });
+  await expect(map(page).locator(".hell-map-quill, .hell-map-film")).toHaveCount(0);
+  await expect(level(page, "Dis, the Walled City")).toBeVisible();
+  await expect(level(page, "Dis, the Walled City")).toHaveAttribute("aria-pressed", "true");
+  await expect(map(page).locator("[data-district]:visible")).toHaveCount(9);
   await expect(slip(page)).toHaveCount(0);
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("map-second-level.png", KIT_LAYOUT);

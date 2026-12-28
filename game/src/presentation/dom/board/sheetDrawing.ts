@@ -1,6 +1,8 @@
 import type { MissionCardModel } from "../../../application/view/missionCardModel";
+import type { Picture } from "../../picture";
 import { fontReady, pageFont } from "../fonts/pageFont";
 import { goldPicture } from "../paintedIcons";
+import { layPicture } from "./layPicture";
 import type { MissionPictures, SheetStrip } from "./missionBoardView";
 import type { SheetHang } from "./sheetHang";
 import { hangOf } from "./sheetHang";
@@ -12,6 +14,19 @@ export interface PaintTools {
   /** Makes a canvas so many points wide and high; its context is null in a browser that draws none. */
   readonly makeCanvas: (wide: number, high: number) => HTMLCanvasElement;
   readonly loadImage: (url: string) => Promise<HTMLImageElement>;
+}
+
+/** A picture that changes from moment to moment, laid over a map. */
+export interface Film {
+  readonly element: HTMLCanvasElement;
+  show(frame: Picture): void;
+}
+
+/** Where on a map a film lies: right across it, so far down, of so many points in all. */
+export interface FilmPlace {
+  readonly from: number;
+  readonly to: number;
+  readonly high: number;
 }
 
 /** How the missions' sheets are drawn in one of the game's looks. It draws the ones to be read on the page and, as one picture, the same ones seen from across the camp, so that they look alike. */
@@ -26,6 +41,8 @@ export interface SheetDrawing {
   print(url: string): HTMLElement;
   /** A map painted on a parchment of its own, to fill the room it is given; `colours`: the few it is brought to as pixel art. */
   map(url: string, colours: readonly string[]): HTMLElement;
+  /** A film over such a map; null in a browser that draws none. */
+  film(place: FilmPlace, colours: readonly string[]): Film | null;
   strip(missions: readonly MissionCardModel[], pictures: MissionPictures): Promise<SheetStrip | null>;
 }
 
@@ -52,6 +69,21 @@ export class SmoothSheets implements SheetDrawing {
 
   map(url: string): HTMLElement {
     return this.print(url);
+  }
+
+  film({ from, to, high }: FilmPlace): Film | null {
+    const element = this.tools.makeCanvas(1, 1);
+    const context = element.getContext("2d");
+    if (!context) return null;
+    Object.assign(element.style, { inset: `${(100 * from) / high}% 0 auto`, height: `${(100 * (to - from)) / high}%` });
+    return {
+      element,
+      show(frame) {
+        const { width, height } = frame;
+        if (element.width !== width || element.height !== height) Object.assign(element, { width, height });
+        layPicture(context, frame);
+      },
+    };
   }
 
   strip(missions: readonly MissionCardModel[], pictures: MissionPictures): Promise<SheetStrip | null> {

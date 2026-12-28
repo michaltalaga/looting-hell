@@ -39,6 +39,13 @@
 .hell-map-told {
   flex: none;
   width: var(--note);
+  transition: opacity 500ms ease-out;
+}
+/* What is known of a level isn't told before it is on the map. */
+.hell-map-room:has(.being-drawn) .hell-map-told {
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
 }
 /* Each sheet is as high as the map at the least, so that what is told never moves the one or the other. */
 .hell-map .quest-sheet.quest-notice {
@@ -81,6 +88,29 @@
   inset: 0;
   width: 100%;
   height: 100%;
+}
+/* What is being drawn on it lies over it: bare parchment and ink where the colours aren't yet. */
+.hell-map-film {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.hell-map-sheet .undrawn {
+  visibility: hidden;
+}
+.hell-map-sheet.being-drawn .covering {
+  pointer-events: none;
+}
+/* The quill stands on its tip, which is at the lower left corner of its picture. */
+.hell-map-quill {
+  position: absolute;
+  z-index: 3;
+  inset: 0 auto auto 0;
+  width: calc(236 * var(--point));
+  aspect-ratio: 520 / 627;
+  transform: translate(calc(var(--x) * var(--point)), calc(var(--y) * var(--point) - 100%)) rotate(var(--leans));
+  transform-origin: 0 100%;
+  pointer-events: none;
 }
 /* What is still rolled up, a little wider than the rest as its ends don't lie even. */
 .hell-map-roll {
@@ -259,6 +289,15 @@
 .hell-map-sheet.in-pixels .hell-map-picture {
   image-rendering: pixelated;
 }
+.hell-map-sheet.in-pixels .hell-map-film {
+  inset: 0;
+  image-rendering: pixelated;
+}
+.hell-map-sheet.in-pixels .hell-map-quill {
+  image-rendering: pixelated;
+  width: round(236 * var(--point), 6px);
+  transform: translate(round(var(--x) * var(--point), 6px), calc(round(var(--y) * var(--point), 6px) - 100%));
+}
 .in-pixels .hell-map-roll {
   --over: round(24 * var(--point), 6px);
   height: round(var(--roll) * var(--point), 6px);
@@ -341,15 +380,19 @@
   .hell-map-sheet.unrolls {
     animation: map-unrolls 1900ms cubic-bezier(0.45, 0, 0.3, 1);
   }
+  .hell-map-sheet.waits {
+    animation-play-state: paused;
+  }
+  /* The strips are laid on once their place is drawn. */
+  .being-drawn .hell-map-district:not(.undrawn) {
+    animation: map-strip-laid 260ms ease-out;
+  }
   .hell-map.arriving .hell-map-sheet.unrolls {
     animation-duration: 800ms;
   }
   /* A picture in pixels is made anew for every size, so it has its last from the first. */
   .hell-map-sheet.in-pixels.unrolls {
     animation-name: map-unrolls-in-pixels;
-  }
-  .hell-map:has(.unrolls) .hell-map-told {
-    animation: map-dusk 400ms ease-out 380ms backwards;
   }
   .hell-map-key.fits {
     animation: map-key-glows 1100ms ease-in-out infinite alternate;
@@ -364,6 +407,12 @@
 @keyframes map-unrolls-in-pixels {
   from {
     --foot: var(--foot-before);
+  }
+}
+@keyframes map-strip-laid {
+  from {
+    opacity: 0;
+    scale: 1.25;
   }
 }
 @keyframes map-key-glows {
