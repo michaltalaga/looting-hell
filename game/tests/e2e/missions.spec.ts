@@ -98,7 +98,7 @@ test("a click anywhere on a parchment tells what is known, of one mission at a t
   const click = (mission: string) => board.locator(`[data-mission="${mission}"]`).click({ position: { x: 60, y: 60 } });
   await expect(known).toHaveCount(0);
   await click("relic-procession");
-  await expect(known).toContainText("saint's toe");
+  await expect(known).toContainText("comes for the toe");
   // Slid out over the one beside it, it leaves the rest to be clicked.
   await click("sunken-farm");
   await expect(known).toHaveCount(1);
