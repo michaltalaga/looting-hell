@@ -74,7 +74,7 @@ export class BalancePage {
     this.running = running;
     const changes = this.triedOf(warband).changes();
     const { order } = this.setup.howLong.find(({ id }) => id === this.length.value) as HowLong;
-    const orderWith = (tried: StudyOrder["changes"]): StudyOrder => ({ ...order, warbandId: warband.id, changes: tried, styleIds: [USUAL.id], seed: SEED });
+    const orderWith = (tried: StudyOrder["changes"]): StudyOrder => ({ ...order, warbandId: warband.id, changes: tried, styleIds: [USUAL.id], without: [], seed: SEED });
     this.tell("Playing…", 0);
     this.draw();
     try {

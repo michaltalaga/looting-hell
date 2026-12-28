@@ -104,7 +104,7 @@ describe("the balance page", () => {
     expect(buttonOf("Play campaigns")).toBeUndefined();
     press("Stop");
     expect(stop).toHaveBeenCalledOnce();
-    end(await studyBand(quickCrew, quickWorld, { ...FEW[0]!.order, warbandId: MOB.id, changes: [], styleIds: ["usual"], seed: 1 }));
+    end(await studyBand(quickCrew, quickWorld, { ...FEW[0]!.order, warbandId: MOB.id, changes: [], styleIds: ["usual"], without: [], seed: 1 }));
     tell(4, 4);
     await playing;
     expect([status(), root.textContent?.includes("Nothing played yet")]).toEqual(["Stopped", true]);

@@ -16,7 +16,7 @@ const missions = context().missions.everyMissionFor(band.id).map(({ id }) => id)
 /** A player who takes all fighters for alike and every mission for one that three win every other time. */
 const PRACTICE: Practice = { strength: {}, guards: Object.fromEntries(missions.map((id) => [id, 3])), steepness: 4, falls: { even: -1, steepness: 1 }, takes: Object.fromEntries(missions.map((id) => [id, { won: 250, lost: 0 }])), fallCost: 0.3 };
 
-const play = (worldWith: WorldWith, job: Partial<CampaignJob> = {}): Promise<CampaignTale> => playCampaign(worldWith(job.changes ?? []), { kind: "campaign", changes: [], warbandId: band.id, styleId: "usual", practice: PRACTICE, missions: 12, seed: 3, ...job });
+const play = (worldWith: WorldWith, job: Partial<CampaignJob> = {}): Promise<CampaignTale> => playCampaign(worldWith(job.changes ?? []), { kind: "campaign", changes: [], warbandId: band.id, styleId: "usual", without: null, practice: PRACTICE, missions: 12, seed: 3, ...job });
 const sum = (gold: Readonly<Record<string, number>>) => Object.values(gold).reduce((total, amount) => total + amount, 0);
 
 /** An engine that decides every battle the same way: the quick one's report with the winner, and who fell, put otherwise. */
@@ -60,6 +60,19 @@ describe("a campaign played by the simulator", () => {
   it("is played by the content's numbers as they were changed", async () => {
     const free = await play(quickWorld, { changes: [readChange(`${band.id}.startingFunds=9000`)] });
     expect(free.missions[0]?.home.funds).toBe(9000);
+  });
+
+  it("is played without a type of fighter from beginning to end, with the gold those of the first band would have cost", async () => {
+    const changes = [readChange(`${band.id}.startingFunds=3000`)];
+    const [starter] = band.startingRoster.flatMap(({ recruitId }) => band.recruits.filter(({ id, hireable }) => hireable && id === recruitId));
+    if (!starter) throw new Error("The band starts with nobody who can be hired");
+    const isThem = ({ recruitId }: { readonly recruitId: string }) => recruitId === starter.id;
+    const wants = { ...PRACTICE, strength: { [starter.id]: 5 } };
+    const typesOf = ({ missions: gone }: CampaignTale) => gone.flatMap(({ home, team }) => [...home.hired, ...team.map(({ typeId }) => typeId)]);
+    const [usual, without] = [await play(quickWorld, { changes, practice: wants }), await play(quickWorld, { changes, practice: wants, without: starter.id })];
+    expect(typesOf(usual)).toContain(starter.id);
+    expect(typesOf(without)).not.toContain(starter.id);
+    expect(without.missions[0]?.home.funds).toBe(3000 + band.startingRoster.filter(isThem).length * starter.cost);
   });
 
   it("is played more daringly by some than by others", async () => {

@@ -2,6 +2,7 @@ import type { CampaignStudy } from "../studies/campaigns.ts";
 import type { FighterStudy } from "../studies/fighters.ts";
 import type { MissionStudy } from "../studies/missions.ts";
 import type { BandStudy } from "../studies/studyBand.ts";
+import type { WithoutStudy } from "../studies/without.ts";
 import { TARGETS } from "../targets.ts";
 import { table } from "./table.ts";
 import { JUDGEMENTS, percent, ranged, signed, tenths, whole } from "./words.ts";
@@ -17,6 +18,7 @@ export function textOf(study: BandStudy): string {
     ...(first ? [headline(first)] : []),
     `## Fighters: who is worth their price\n${fighters(study.fighters)}`,
     ...(first ? [`## Missions, as the ${first.styleId} player picks them\n${missions(study.missions)}`, `## Gold a mission, with what is spent at home\n${gold(first)}`, `## How bands stand as they come home\n${homecomings(first)}`] : []),
+    ...(study.without.length > 0 ? [`## Without them: who is missed\n${without(study.without)}`] : []),
     ...(study.campaigns.length > 1 ? [`## Other ways to play\n${styles(study.campaigns)}`] : []),
   ].join("\n\n");
 }
@@ -54,6 +56,10 @@ function homecomings(study: CampaignStudy): string {
   const told = study.homecomings.filter(({ mission }, at, all) => mission % TELLS_EVERY === 0 || at === all.length - 1);
   const rows = told.map(({ mission, going, funds, fighters: band, hurt }) => [whole(mission), percent(going), whole(funds.poor), whole(funds.middle), whole(funds.rich), tenths(band), tenths(hurt)]);
   return table([["missions gone on", "still going", "gold of the poorest tenth", "of the middle one", "of the richest tenth", "fighters", "hurt"], ...rows]);
+}
+
+function without(studies: readonly WithoutStudy[]): string {
+  return table([["", "goes on", "goes broke without", "won", "a mission leaves less, of all it brings in", ""], ...studies.map(({ name, goes, broke, won, lost, missed }) => [name, percent(goes), ranged(broke, percent), percent(won), ranged(lost, percent), missed])]);
 }
 
 function styles(studies: readonly CampaignStudy[]): string {
