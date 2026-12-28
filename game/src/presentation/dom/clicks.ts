@@ -4,12 +4,14 @@ import type { PointerPlace } from "./dragging";
 export const CLICK_SLOP = 6;
 /** The one button of a mouse that picks things: the others only look round. A finger counts as it. */
 export const MAIN_BUTTON = 0;
+/** The button that looks round as it drags, and lets go of what was picked where it doesn't. */
+export const RIGHT_BUTTON = 2;
 
-/** Calls back for each press on the element that didn't drag, as a drag moves the camera there; neither a second finger, wherever it lands, nor another button of the mouse ever clicks. */
-export function listenForClicks(element: HTMLElement, onClick: (event: PointerEvent) => void): void {
+/** Calls back for each press of this button on the element that didn't drag, as a drag moves the camera there; neither a second finger, wherever it lands, nor another button of the mouse ever clicks. */
+export function listenForClicks(element: HTMLElement, onClick: (event: PointerEvent) => void, button = MAIN_BUTTON): void {
   let press: { readonly x: number; readonly y: number } | null = null;
   element.addEventListener("pointerdown", (event) => {
-    press = event.isPrimary && event.button === MAIN_BUTTON ? { x: event.offsetX, y: event.offsetY } : null;
+    press = event.isPrimary && event.button === button ? { x: event.offsetX, y: event.offsetY } : null;
   });
   element.addEventListener("pointerup", (event) => {
     const began = press;

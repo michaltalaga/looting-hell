@@ -27,7 +27,7 @@ export function hint(snapshot: TacticalSnapshot, yourTurn: boolean): string {
 
 /** In a fight, while the player can only order ahead. */
 function waitingHint({ state, outlook = state, ordered, sideId }: TacticalSnapshot): string {
-  if (ordered?.size) return "Your orders are carried out once it is their turn. Escape calls them off.";
+  if (ordered?.size) return "Your orders are carried out once it is their turn. Escape or a right click calls them off.";
   if (outlook.activation) return "Order already what they do next: it waits until they have arrived.";
   const acts = state.sideToAct === sideId ? "They are on their way." : "The enemy acts. Fighters out of sight stay hidden.";
   return `${acts} You can already choose who goes next, and order what they do.`;

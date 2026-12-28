@@ -237,8 +237,8 @@ export class TacticalBattle {
         return this.state.phase === "fighting" ? this.order({ ...intent, sideId }) : this.dispatch({ ...intent, sideId });
       case "endActivation":
         return this.order({ type: "endActivation", sideId });
-      case "callOff":
-        return this.orders.callOff();
+      case "letGo":
+        return this.letGo();
       case "retreat":
         return this.dispatch({ type: "retreat", sideId });
       case "finish":
@@ -319,10 +319,17 @@ export class TacticalBattle {
     this.screen.isToChange();
   }
 
-  /** Picks a fighter to send about, or, in a fight, makes them the one acting, or next to act. */
+  /** Picks a fighter to send about, or, in a fight, makes them the one acting, or next to act; `add` lets one go who is that already. */
   private choose(fighterId: BattleFighterId, add = false): void {
     if (this.state.phase === "walking") this.chosen.pickOne(fighterId, add);
+    else if (add && this.chosen.acting?.id === fighterId) this.letGo();
     else if (this.told.allows(this.orders.choose(fighterId))) this.chosen.noteActing(fighterId);
+  }
+
+  /** Nobody is picked any more to send about: those on their way walk on. In a fight, whoever was chosen to act isn't any more. */
+  private letGo(): void {
+    if (this.state.phase === "walking") this.chosen.pickNobody();
+    else this.told.allows(this.orders.letGo());
   }
 
   /** A click on the board chooses one of the player's own who stands there, or sends those chosen. */
