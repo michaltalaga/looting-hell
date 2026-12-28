@@ -25,6 +25,7 @@
     "check:code": "npm run ci:code && npm run ci:scenes",
     "ci:code": "npm run lint && npm run typecheck && npm run test:coverage && npm run test:infra && npm run test:worker",
     "ci:scenes": "npm run test:scenes",
+    "ci:pipeline": "node tools/pipelineChecks/run.ts",
     "ci:browser": "playwright test --project chromium",
     "ci:3d-1": "playwright test --project chromium-3d --no-deps --shard 1/4",
     "ci:3d-2": "playwright test --project chromium-3d --no-deps --shard 2/4",
