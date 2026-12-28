@@ -587,6 +587,22 @@ describe("the battle stage", () => {
     stage.dispose();
   });
 
+  it("picks what lies there to be taken up anywhere it is seen, over the ground behind it too, until somebody has it", async () => {
+    const stage = await readyStage();
+    const BOX = propOf("box", { width: 0.6, depth: 0.6, height: 1.2 });
+    const at = { x: 10, z: 9 };
+    const pickedWith = (carrierId: string | null) => {
+      const state = battleOf(STATE.fighters, { prize: { propId: "box", name: "the box", sideId: "south", at, carrierId, wayOut: [] } });
+      stage.draw({ ...frame(state), props: [BOX] });
+      const [middle] = stage.screenSpots([{ id: "box", at }], WIDTH, HEIGHT, "chest");
+      return stage.pick(middle!.x, middle!.y, WIDTH, HEIGHT, STATE.fighters);
+    };
+    expect(pickedWith(null)).toEqual({ ground: at });
+    const behind = pickedWith("a");
+    expect(behind && "ground" in behind && behind.ground.z).toBeGreaterThan(at.z + 0.3);
+    stage.dispose();
+  });
+
   it("knows where all of a fighter is seen, for the light on them, and nothing of one who isn't there", async () => {
     const stage = await readyStage();
     const [head] = stage.screenSpots([STATE.fighters[0]!], WIDTH, HEIGHT);

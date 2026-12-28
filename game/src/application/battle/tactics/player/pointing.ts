@@ -3,6 +3,7 @@ import { findBattleFighter, isStanding } from "../../../../domain/battle/battleS
 import type { Find } from "../../../../domain/battle/plunder";
 import { findOf, knownFinds, lyingFinds } from "../../../../domain/battle/plunder";
 import type { Point } from "../../../../domain/battle/point";
+import { lyingPrize } from "../../../../domain/battle/prize";
 import type { TacticalCommand } from "../../../../domain/battle/tacticalCommand";
 import type { OrdersAhead } from "../ordersAhead";
 import type { PointedCell } from "../tacticalHighlights";
@@ -46,6 +47,14 @@ export class Pointing {
     return considered?.type === "pointAtCell" ? (this.knownOn(considered.at)?.id ?? null) : null;
   }
 
+  /** Whether the player points at a thing their fighters can do something with: a door, or what lies there for them to take. */
+  get isAtThing(): boolean {
+    const { considered } = this;
+    if (considered?.type !== "pointAtCell") return considered?.type === "pointAtDoor" || considered?.type === "pointAtFind";
+    if (this.whoStandsAt(considered)) return false;
+    return this.knownOn(considered.at) !== undefined || this.isPrizeOn(considered.at);
+  }
+
   /** What a click where the player points would ask. */
   get command(): TacticalCommand | null {
     return this.considered && this.asks(this.considered);
@@ -85,6 +94,13 @@ export class Pointing {
   private knownOn(cell: Point): Find | undefined {
     const { state: { battle }, context: { space } } = this.session;
     return knownFinds(lyingFinds(battle)).find(({ at }) => space.sameCell(at, cell));
+  }
+
+  /** Whether what the player's side has come for lies on a cell. */
+  private isPrizeOn(cell: Point): boolean {
+    const { state: { battle }, context: { space } } = this.session;
+    const prize = lyingPrize(battle);
+    return prize !== null && prize.sideId === this.sideId && space.sameCell(prize.at, cell);
   }
 
   /** Whoever in sight stands where the player points: the fighter themselves, or, while everybody goes from cell to cell, whoever has the cell, or is to have it by the time of what is ordered next. */

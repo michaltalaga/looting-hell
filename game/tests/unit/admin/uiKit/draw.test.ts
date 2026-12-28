@@ -5,7 +5,7 @@ import { blankPicture, drawn } from "../../../../admin/lootingHell/uiKit/picture
 import type { Picture, Rgba } from "../../../../admin/lootingHell/uiKit/picture.ts";
 import type { PictureFiles } from "../../../../admin/lootingHell/uiKit/pictureFiles.ts";
 import { DRAW_MODEL, drawPrompt, drawSeed, drawStep, drawnSize } from "../../../../admin/lootingHell/uiKit/steps/drawStep.ts";
-import { ARROW, BUTTON, SEAL, SHEET, STYLE, workOf } from "./support.ts";
+import { ARROW, BUTTON, HAND, SEAL, SHEET, STYLE, workOf } from "./support.ts";
 
 const BLACK: Rgba = [0, 0, 0, 255];
 const WHITE: Rgba = [255, 255, 255, 255];
@@ -73,9 +73,21 @@ describe("drawing a piece", () => {
     expect(drawPrompt(workOf(BUTTON, undefined, STYLE, { note: "  ", variation: 0 }), "black")).toBe(prompt);
   });
 
-  it("asks for room to write on wherever that is written on, and not on an arrow", () => {
+  it("asks for room to write on wherever that is written on, and not on what points at things", () => {
     const asksForRoom = (component = SHEET) => drawPrompt(workOf(component), "black").includes("free to write on");
-    expect([SHEET, BUTTON, SEAL, ARROW].map(asksForRoom)).toEqual([true, true, true, false]);
+    expect([SHEET, BUTTON, SEAL, ARROW, HAND].map(asksForRoom)).toEqual([true, true, true, false, false]);
+  });
+
+  it("asks for no hands in the picture, unless the piece is one", async () => {
+    const leftOut = async (component = SHEET) => {
+      const ai = new FakeAi([pieceOn(BLACK, WHITE)]);
+      await run(ai, component);
+      const { negativePrompt } = ai.asked[0]!.todos[0]!.input as { negativePrompt: string };
+      return negativePrompt.split(", ");
+    };
+    const [sheets, hands] = [await leftOut(), await leftOut(HAND)];
+    expect(sheets).toContain("hands");
+    expect(hands).toEqual(sheets.filter((thing) => thing !== "hands"));
   });
 
   it("draws the same piece of the same warband from the same seed, and other pieces and tries from others", () => {

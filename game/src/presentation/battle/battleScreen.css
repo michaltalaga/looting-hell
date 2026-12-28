@@ -13,6 +13,10 @@
   outline: none;
   touch-action: none;
 }
+/* Over a thing that the player's fighters can use or take. */
+.battle-canvas[data-on-thing] {
+  cursor: var(--cursor-hand, pointer);
+}
 /* Fighters are small in the picture and stand in dark places: the light on whoever is pointed at is stronger than the camp's. */
 .battle-screen > .coverings {
   --light: 1.4;

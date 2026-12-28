@@ -1,0 +1,16 @@
+{
+  "id": "cursor-hand",
+  "name": "Mouse cursor over things",
+  "description": "one flat open hand, a simple child's cut-out of a hand: four thick fingers spread wide apart and a thumb, cut off straight at the wrist, the whole hand upright",
+  "madeOf": "pointer",
+  "scaling": "fixed",
+  "shape": "hand",
+  "width": 128,
+  "height": 128,
+  "reach": 0,
+  "states": {
+    "hover": true,
+    "pressed": false,
+    "disabled": false
+  }
+}

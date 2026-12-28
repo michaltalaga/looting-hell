@@ -8,5 +8,15 @@
     "seed": 3070,
     "prompt": "One broad arrowhead shape with a short tail, exactly the shape of a computer mouse pointer, sawn out of one rough old wooden board, grey-brown, with deep grain, splintered edges and one rusted nail. Hand-painted grimdark illustration of about 1500, matte, worn and dirty, muted colours, dim cold light, strong contrast between the light side and the shaded side. One simple bold shape of few large parts with a clear outline, known at once even when it is as small as a fingernail; no fine detail. Seen flat from the front, its sharp point at the upper left. Centred, large, whole, alone on a perfectly plain flat pure black background, wide black margins on every side. No ground, no shadow, no frame, no letters, nothing else.",
     "then": "its grey wood tinted brown, then made Mad Meg's mouse cursor by the steps of the editor's UI kit, as game/src/themes/lootingHell/uiKits/mad-megs-mob/cursor/"
+  },
+  "old-plank-hand.webp": {
+    "made": "2026-12-28",
+    "by": "tAIverns",
+    "model": "ming-image-0.2-design",
+    "job": "a315cca4-7c36-486c-99e8-2682e3aa5f39",
+    "licence": "MIT",
+    "seed": 5011,
+    "prompt": "One flat open hand sawn out of one rough old wooden board, grey-brown, with deep grain, splintered edges and one rusted nail in its palm, a simple child's cut-out of a hand: four thick fingers spread wide apart and a thumb, cut off straight at the wrist, the whole hand leaning to the left. Hand-painted grimdark illustration of about 1500, matte, worn and dirty, muted colours, dim cold light, strong contrast between the light side and the shaded side. One simple bold shape of few large parts with a clear outline, known at once even when it is as small as a fingernail; no fine detail. Seen flat from the front. Centred, large, whole, alone on a perfectly plain flat pure black background, wide black margins on every side. No ground, no shadow, no frame, no letters, nothing else.",
+    "then": "its grey wood tinted brown, then made the hand that Mad Meg's cursor is over things by the steps of the editor's UI kit, as game/src/themes/lootingHell/uiKits/mad-megs-mob/cursor-hand/"
   }
 }

@@ -152,6 +152,7 @@ export class BattleStage implements BoardStage {
     return pickOnBoard({ x, y }, this.storeys.amongFighters(fighters), {
       seenAt: (at, high) => this.onPage(over(at, high), width, height),
       house: () => this.boardView.houseAt({ x, y }, (spot) => this.onPage(spot, width, height)),
+      things: this.play.things,
       ground: () => this.storeys.met(this.lookThrough(x, y, width, height)),
       board: this.shownBoard,
     });

@@ -12,7 +12,7 @@ import { INK_STEP, ON_DARK, ON_PALE } from "../../../../admin/lootingHell/uiKit/
 import { SHADOW_ROOM, SHADOW_STEP } from "../../../../admin/lootingHell/uiKit/steps/shadowStep.ts";
 import { STATES_STEP } from "../../../../admin/lootingHell/uiKit/steps/statesStep.ts";
 import { uiKitSteps } from "../../../../admin/lootingHell/uiKit/uiKitSteps.ts";
-import { ARROW, BUTTON, SEAL, SHEET, workOf } from "./support.ts";
+import { ARROW, BUTTON, HAND, SEAL, SHEET, workOf } from "./support.ts";
 
 const say = () => undefined;
 const lightness = (colour: Rgba) => colour[0] + colour[1] + colour[2];
@@ -176,6 +176,7 @@ describe("a cursor's steps", () => {
     const stepsFor = uiKitSteps({ run: refused }, { read: refused, write: refused }, String);
     const ids = (component = SHEET) => stepsFor(component).map(({ id }) => id);
     expect(ids(ARROW)).toEqual(["draw", "cut-out", "fit", "brighten", "edge"]);
+    expect(ids(HAND)).toEqual(ids(ARROW));
     expect(ids(BUTTON)).toEqual(ids(SHEET));
     expect(ids(SHEET)).toEqual(expect.arrayContaining(["ink", "states", "shadow"]));
   });

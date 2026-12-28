@@ -54,5 +54,5 @@ const PLAIN: Readonly<Record<Material, string>> = {
   sheet: "A blank sheet with worn edges and a small fixing in each corner",
   button: "A short blank plaque with a small fixing at its left end and one at its right end",
   seal: "A round seal with a pressed rim and a plain flat empty face",
-  pointer: "One arrowhead with a short tail, cut out of a single thick piece",
+  pointer: "One plain shape cut out of a single thick piece",
 };

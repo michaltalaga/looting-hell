@@ -61,6 +61,8 @@ const AHEAD = 180;
 /** A window with few pixels to draw, and the part of it where only the board shows. */
 const SMALL_WINDOW = { width: 960, height: 540 };
 const SMALL_BOARD = { x: 290, y: 120, width: 670, height: 330 };
+/** How far under the end of its sign's stalk the middle of a large find is, in pixels. */
+const BELOW_STALK = 16;
 /** A battlefield with a farmhouse of several floors right before the band, where the board is taken hold of, and which spot the tag over the first of the band is dragged towards to bring the house into that window, wherever the view had her, and where it then is there: all of it, a part of its front clear of buttons, and of the tag over whoever is inside, with the floor of its ground floor behind, clicks that land on that floor and on the one above, and some of the ground beside the house. Another once what stands in open country changes. */
 const HOUSE = { seed: "seed=1", grip: { x: 500, y: 150 }, towards: { x: 642, y: 498 }, all: { x: 330, y: 40, width: 460, height: 410 }, front: { x: 545, y: 165, width: 90, height: 65 }, inside: { x: 575, y: 215 }, upstairs: { x: 600, y: 180 }, beside: { x: 290, y: 300, width: 60, height: 100 } };
 /** How much darker the floor of a house is than its front, as a share of its brightness, and where the ground is than itself while a cellar is shown; and how much of the front's part of the picture is lit green while the floor behind it is. */
@@ -660,7 +662,7 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect(shown).toHaveText("Upper floor");
     });
 
-    test("shows what lies in it once somebody of the band sees it, and a click on its price has it taken along", async ({ page }) => {
+    test("shows what lies in it once somebody of the band sees it, with a cursor of its own over it, and a click on its price has it taken along", async ({ page }) => {
       await lookAtIt(page);
       const signs = page.getByTestId("find-sign");
       const carried = page.getByTestId("carried");
@@ -674,8 +676,20 @@ test.describe("in a small window, which is drawn faster", () => {
       const prices = await signs.evaluateAll((all) => all.map((sign) => Number.parseInt(sign.textContent ?? "", 10)));
       const dearest = signs.nth(prices.indexOf(Math.max(...prices)));
       const { x, y, width, height } = await atRest(dearest);
+      // It stands under where the stalk of its sign ends, and the mouse is a hand over the thing itself as over its sign.
+      const cursor = () => page.getByTestId("battlefield").evaluate((board) => getComputedStyle(board).cursor);
+      const stalk = await dearest.evaluate((sign) => Number.parseFloat((sign as HTMLElement).style.getPropertyValue("--stalk")));
+      await page.mouse.move(HOUSE.beside.x, HOUSE.beside.y);
+      await expect.poll(() => page.locator("[data-on-thing]").count()).toBe(0);
+      const overGround = await cursor();
+      await page.mouse.move(x + width / 2, y + height + stalk + BELOW_STALK);
+      await expect.poll(cursor).not.toBe(overGround);
+      const overThing = await cursor();
+      await page.mouse.move(HOUSE.beside.x, HOUSE.beside.y);
+      await expect.poll(cursor).toBe(overGround);
       await page.mouse.move(x + width / 2, y + height / 2);
       await expect(signs.filter({ hasNotText: priceAlone })).toHaveCount(1);
+      await expect.poll(cursor).toBe(overThing);
       await page.mouse.click(x + width / 2, y + height / 2);
       await expect(carried).toHaveText(/\d/, ENEMY_TURN);
       // The button to put it down stands clear of the words beside it.

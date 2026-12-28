@@ -26,7 +26,7 @@ const SIDE_STEP = 64;
 /** The ground left round the piece, as a share of its longer side: enough that AI cuts nothing off. */
 const MARGIN_SHARE = 0.3;
 
-const NEGATIVE = "writing, letters, numbers, text, handwriting, signature, watermark, hands, people, perspective, tilted, cropped, table, wall, shadow";
+const NEVER = ["writing", "letters", "numbers", "text", "handwriting", "signature", "watermark", "hands", "people", "perspective", "tilted", "cropped", "table", "wall", "shadow"];
 
 /** Steps between the seeds of one piece's tries, so each try draws anew. */
 const SEED_PER_VARIATION = 7919;
@@ -35,7 +35,7 @@ const SEED_RANGE = 2147483647;
 /** What AI is told to draw: the piece in the warband's words and with the note on what to change, alone on the ground so that it can be cut out, and empty where it is to be written on. */
 export function drawPrompt(work: PieceWork, ground: GroundColour): string {
   const { component, style, steer } = work;
-  const isWrittenOn = component.shape !== "arrow";
+  const isWrittenOn = component.madeOf !== "pointer";
   return [
     sentence(style.material),
     ...(isWrittenOn ? ["Its middle is completely clean, with no stains and no spots."] : []),
@@ -49,6 +49,9 @@ export function drawPrompt(work: PieceWork, ground: GroundColour): string {
 function sentence(words: string): string {
   return `${words.trim().replace(/[.\s]+$/, "")}.`;
 }
+
+/** What AI is told to leave out: hands too, but where the piece is one. */
+const negativePrompt = ({ shape }: UiComponent): string => NEVER.filter((thing) => thing !== "hands" || shape !== "hand").join(", ");
 
 /** What a piece is drawn as: those told apart by their dye alone are one drawing, dyed afterwards. */
 const drawnAs = ({ id, madeOf, dye }: UiComponent): string => (dye === null ? id : madeOf);
@@ -92,7 +95,7 @@ export function drawStep(ai: AiJobs, files: PictureFiles, jobKey: (input: unknow
   };
 
   async function drawnOn(ground: GroundColour, work: PieceWork, folder: string, say: (line: string) => void): Promise<Picture> {
-    const input = { prompt: drawPrompt(work, ground), negativePrompt: NEGATIVE, ...drawnSize(work.component), seed: drawSeed(work) };
+    const input = { prompt: drawPrompt(work, ground), negativePrompt: negativePrompt(work.component), ...drawnSize(work.component), seed: drawSeed(work) };
     const [result] = await ai.run({ kind: "image.generate", model: DRAW_MODEL, todos: [{ input }], tags: ["ui", drawnAs(work.component)], key: jobKey({ model: DRAW_MODEL, input }) }, folder, say);
     if (!result || "failed" in result) throw new Error(`The drawing failed: ${result && "failed" in result ? result.failed : "no result"}`);
     const [file] = result.files;

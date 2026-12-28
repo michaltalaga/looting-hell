@@ -3,7 +3,7 @@ import type { CursorDrawing } from "../presentation/dom/cursor/cursorPicture";
 import { GameCursor } from "../presentation/dom/cursor/gameCursor";
 import { PaintedCursor } from "../presentation/dom/cursor/paintedCursor";
 import { PixelCursor } from "../presentation/dom/cursor/pixelCursor";
-import { CURSOR_PIECE } from "../presentation/dom/uiKit";
+import { CURSOR_HAND_PIECE, CURSOR_PIECE } from "../presentation/dom/uiKit";
 import { PIXEL_CURSORS } from "../themes/lootingHell/pixelCursors";
 import { STAND_IN_KIT } from "../themes/lootingHell/uiKits";
 import { GAME_LOOKS } from "./gameLooks";
@@ -17,8 +17,9 @@ interface WarbandCursor {
 
 /** The warband's own cursor, or null where it has none yet. */
 async function ownCursor(warband: string): Promise<WarbandCursor | null> {
-  const [piece, pixels] = [(await BUNDLED_KITS.kitFor(warband)).get(CURSOR_PIECE), PIXEL_CURSORS.get(warband)];
-  return piece && pixels ? { painted: new PaintedCursor(piece), inPixels: new PixelCursor(pixels) } : null;
+  const kit = await BUNDLED_KITS.kitFor(warband);
+  const [arrow, hand, pixels] = [kit.get(CURSOR_PIECE), kit.get(CURSOR_HAND_PIECE), PIXEL_CURSORS.get(warband)];
+  return arrow && hand && pixels ? { painted: new PaintedCursor(arrow, hand), inPixels: new PixelCursor(pixels) } : null;
 }
 
 /** The mouse's cursor of a warband, or, where it has none or the page is no warband's, that of the one whose buttons such a page wears. */

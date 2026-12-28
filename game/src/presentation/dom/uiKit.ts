@@ -53,8 +53,9 @@ export function withButtonsOf(standIn: string, kits: UiKits): UiKits {
   return { kitFor: async (warband) => new Map([...(await onlyButtons(kits).kitFor(standIn)), ...(await kits.kitFor(warband))]) };
 }
 
-/** The piece that is the mouse's cursor (`cursor/`). */
+/** The pieces that are the mouse's cursor (`cursor/`): the arrow, and the hand it turns into over things that can be used or taken. */
 export const CURSOR_PIECE = "cursor";
+export const CURSOR_HAND_PIECE = "cursor-hand";
 
 /** Pieces are made at twice the size they are drawn, so they stay sharp on fine screens. */
 const PIXELS_PER_CSS_PIXEL = 2;

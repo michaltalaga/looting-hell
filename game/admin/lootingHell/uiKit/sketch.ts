@@ -1,6 +1,6 @@
 import { drawn } from "./picture.ts";
 import type { Picture, Rgba } from "./picture.ts";
-import type { UiComponent } from "./uiComponents.ts";
+import type { Shape, UiComponent } from "./uiComponents.ts";
 
 const GROUND: Rgba = [255, 255, 255, 255];
 const LINE: Rgba = [0, 0, 0, 255];
@@ -8,10 +8,13 @@ const LINE: Rgba = [0, 0, 0, 255];
 const LINE_SHARE = 0.012;
 /** The rim of a piece that isn't cut into nine parts, as a share of its shorter side. */
 const RIM_SHARE = 0.12;
-/** An arrow's corners, from its tip in the upper left clockwise, each as a share of its width and its height. */
-const ARROW = [[0, 0], [0.7, 0.66], [0.43, 0.68], [0.62, 0.95], [0.46, 1], [0.27, 0.73], [0, 0.94]] as const;
+/** The corners of the shapes that point at things, clockwise from where they do, each as a share of the shape's width and its height. */
+const OUTLINES: Readonly<Partial<Record<Shape, readonly (readonly [number, number])[]>>> = {
+  arrow: [[0, 0], [0.7, 0.66], [0.43, 0.68], [0.62, 0.95], [0.46, 1], [0.27, 0.73], [0, 0.94]],
+  hand: [[0.16, 0.1], [0.27, 0.07], [0.36, 0.4], [0.4, 0.4], [0.41, 0.01], [0.53, 0], [0.54, 0.4], [0.58, 0.41], [0.67, 0.07], [0.78, 0.1], [0.72, 0.46], [0.76, 0.48], [0.9, 0.24], [1, 0.29], [0.84, 0.66], [0.73, 0.82], [0.72, 1], [0.36, 1], [0.34, 0.8], [0.18, 0.66], [0, 0.46], [0.07, 0.38], [0.26, 0.53]],
+};
 
-/** A plain sketch of a component at the size given: its outline and, inside it, the edge of its plain middle, which its corners or its rim leave free. An arrow has no such middle. */
+/** A plain sketch of a component at the size given: its outline and, inside it, the edge of its plain middle, which its corners or its rim leave free. What points at things has no such middle. */
 export function sketchOf(component: UiComponent, width: number, height: number): Picture {
   const line = Math.max(1, Math.min(width, height) * LINE_SHARE);
   const [insetX, insetY] = insetsOf(component);
@@ -23,14 +26,15 @@ export function sketchOf(component: UiComponent, width: number, height: number):
 
 /** How far in from its sides a component's plain middle begins, in its own pixels. */
 function insetsOf(component: UiComponent): readonly [number, number] {
-  if (component.shape === "arrow") return [0, 0];
+  if (OUTLINES[component.shape]) return [0, 0];
   const rim = Math.min(component.width, component.height) * RIM_SHARE;
   return component.scaling === "nine-slice" ? [component.cornerWidth, component.cornerHeight] : [rim, rim];
 }
 
 /** How far a point is inside the component's shape drawn in from the picture's sides by the insets, in pixels; below 0 outside. */
 function insideOf({ shape }: UiComponent, width: number, height: number, insetX: number, insetY: number): (x: number, y: number) => number {
-  if (shape === "arrow") return insideCorners(ARROW.map(([across, down]) => [across * width, down * height]));
+  const corners = OUTLINES[shape];
+  if (corners) return insideCorners(corners.map(([across, down]) => [across * width, down * height]));
   const [halfWidth, halfHeight] = [width / 2 - insetX, height / 2 - insetY];
   return (x, y) => {
     const [dx, dy] = [Math.abs(x - width / 2), Math.abs(y - height / 2)];

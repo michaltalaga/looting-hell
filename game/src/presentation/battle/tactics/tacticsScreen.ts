@@ -208,11 +208,12 @@ export class TacticsScreen implements TacticalView {
     });
   }
 
-  /** Draws what comes of where the player points: whoever stands there lit up, the cells a click has to do with, and what is said over fighters and over where they are to go. */
+  /** Draws what comes of where the player points: the mouse's cursor, whoever stands there lit up, the cells a click has to do with, and what is said over fighters and over where they are to go. */
   private drawPointed({ battle, space }: TacticsScene, { fighters }: BattleState): void {
     const { viewport, floors: { inView } } = this;
     battle.considers(this.orders.considered);
-    const { highlights, pointedFighter } = battle;
+    const { highlights, pointedFighter, isAtThing } = battle;
+    viewport.canvas.toggleAttribute("data-on-thing", isAtThing);
     viewport.lightUp(pointedFighter?.id ?? null, pointedFighter ? sideLight(battle.sideIndex(pointedFighter.sideId)) : "");
     viewport.stage.drawCells(space, highlights);
     const tags = battleTags(battle, inView);

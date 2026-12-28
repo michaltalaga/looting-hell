@@ -147,6 +147,11 @@ export class TacticalBattle {
     return this.pointing.find;
   }
 
+  /** Whether the player points at a thing their fighters can do something with, such as a door. */
+  get isAtThing(): boolean {
+    return this.pointing.isAtThing;
+  }
+
   /** Shows which cells can be walked on and which are closed, until told to stop. */
   lookOverGround(looking: boolean): void {
     this.lit.isGroundShown = looking;

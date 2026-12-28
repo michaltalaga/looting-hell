@@ -218,6 +218,24 @@ describe("the hex battle's screen", () => {
     expect(pointed()).toBeNull();
   });
 
+  it("has the mouse's cursor turn into a hand while it is on a thing to use or take, and on nothing else", async () => {
+    await untilReady();
+    const isHand = () => {
+      screen.frame(0.016);
+      return canvas().hasAttribute("data-on-thing");
+    };
+    screen.stage.pick = () => ({ doorId: "door" });
+    expect(isHand()).toBe(false);
+    mouse("pointermove", 100, 100);
+    expect(isHand()).toBe(true);
+    screen.stage.pick = () => ({ ground: freeSpot() });
+    expect(isHand()).toBe(false);
+    screen.stage.pick = () => ({ doorId: "door" });
+    expect(isHand()).toBe(true);
+    mouse("pointerleave", 100, 100);
+    expect(isHand()).toBe(false);
+  });
+
   it("lights up whoever the mouse is on, in the colour of their side, with their name over them, and nobody once it is gone", async () => {
     begin(tactics.battle);
     await untilReady();

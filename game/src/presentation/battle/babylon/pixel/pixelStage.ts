@@ -140,6 +140,7 @@ export class PixelStage implements GridStage {
     return pickOnBoard({ x, y }, this.storeys.amongFighters(fighters), {
       seenAt: (at, high) => this.onPage(over(at, high), height),
       house: () => this.scenery.houseAt({ x, y }, (corner) => this.onPage(corner, height)),
+      things: this.play.things,
       ground: () => this.storeys.met(this.canvas.lookThrough(x, y, height)),
       board: this.board,
     });
