@@ -1,7 +1,7 @@
 import type { BattleFighterId, SideId } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
 import { findsHome } from "../../../domain/battle/plunder";
-import { isQuarryDown } from "../../../domain/battle/quarry";
+import type { Goal } from "../../../domain/battle/ports/goal";
 import type { TacticalFact } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import type { BattleReadyRoster } from "../../../domain/contracts/battleReadyRoster";
@@ -18,9 +18,10 @@ export interface Opponent {
 /** The longest course kept, about a megabyte: a battle of a hundred fighters comes to some 6,000 events. One gone on for longer still would be too large to save. */
 const LONGEST_COURSE = 10_000;
 
-/** What the report needs besides the battle: who fought on which side, the loot paid out per enemy felled (placeholder), and the report's id. */
+/** What the report needs besides the battle: what there was to win it by, who fought on which side, the loot paid out per enemy felled (placeholder), and the report's id. */
 export interface ReportFacts {
   readonly id: string;
+  readonly goals: readonly Goal[];
   readonly roster: BattleReadyRoster;
   readonly sideId: SideId;
   readonly opponent: Opponent;
@@ -32,7 +33,7 @@ export interface ReportFacts {
 
 /** The battle report a turn-based battle comes to, for the roster's side: who won, who fell, who felled whom, the loot carried off, and all that led to it. */
 export function tacticalReport(state: TacticalState, facts: ReportFacts, course: readonly TacticalFact[] = []): BattleReport {
-  const { roster, opponent } = facts;
+  const { goals, roster, opponent } = facts;
   const takedowns = roster.fighters.map((fighter) => ({ fighterId: fighter.id, count: state.takedowns[fighter.id] ?? 0 })).filter((entry) => entry.count > 0);
   const coins = takedowns.reduce((sum, entry) => sum + entry.count, 0) * facts.currencyPerTakedown;
   const fell = (id: BattleFighterId) => {
@@ -45,7 +46,8 @@ export function tacticalReport(state: TacticalState, facts: ReportFacts, course:
     return { by: opponent.name, ...(injuryId === undefined ? {} : { injuryId }) };
   };
   const found = findsHome(state.battle).map(({ lootId, amount, carrierId }): LootTaken => ({ lootId, amount, ...(carrierId === null ? {} : { by: carrierId }) }));
-  const { winner, prize, quarry } = state.battle;
+  const { winner, prize } = state.battle;
+  const objectives = goals.flatMap(({ isObjectiveMet }) => isObjectiveMet?.(state, facts.sideId) ?? []);
   return {
     id: facts.id,
     participants: [
@@ -58,7 +60,7 @@ export function tacticalReport(state: TacticalState, facts: ReportFacts, course:
     fighters: roster.fighters.map((fighter) => ({ warbandId: roster.warbandId, fighterId: fighter.id, takenOut: takenOut(fighter.id) })),
     actions: takedowns.map((entry) => ({ warbandId: roster.warbandId, fighterId: entry.fighterId, kind: "takedown", count: entry.count })),
     loot: [{ warbandId: roster.warbandId, items: [...(facts.currencyId && coins > 0 ? [{ lootId: facts.currencyId, amount: coins }] : []), ...found] }],
-    ...(prize || quarry ? { objectiveMet: prize?.isHome === true || isQuarryDown(state.battle, facts.sideId) } : {}),
+    ...(objectives.length > 0 ? { objectiveMet: objectives.includes(true) } : {}),
     ...(prize?.isHome && prize.carrierId !== null ? { broughtBy: prize.carrierId } : {}),
     abilitiesUsed: [],
     battlefieldDamage: [],

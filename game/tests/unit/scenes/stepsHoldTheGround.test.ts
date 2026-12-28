@@ -1,6 +1,6 @@
 import { Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
-import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
+import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
 import type { FighterPose } from "../../../src/presentation/battle/babylon/fighterCrowd";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
@@ -82,7 +82,7 @@ function roundsASecond(poses: readonly FighterPose[]): number {
   return rows / (end - start) / (poses.length * FRAME);
 }
 
-describe.each(Object.entries(TRIAL_FIGURES))("the %s figures", (_look, figures) => {
+describe.each(Object.entries(FIGURE_SETS))("the %s figures", (_look, figures) => {
   const bodies = new Map(KINDS.map((kind) => [figures(kind)?.body, kind]));
 
   describe.each(PACES)("at the $id pace", (pace) => {

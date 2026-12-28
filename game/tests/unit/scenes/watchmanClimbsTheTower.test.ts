@@ -1,6 +1,6 @@
 import { Vector3 } from "@babylonjs/core";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
-import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
+import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import type { CastMember } from "../../../src/presentation/camp/babylon/band/cast";
 import { Construction } from "../../../src/presentation/camp/babylon/raising/construction";
 import { highUp } from "../../../src/presentation/camp/onFoot/ladders";
@@ -32,10 +32,10 @@ const CHEST = new Vector3(0, 0.9, 0);
 const REACH = 1.6;
 
 /** A camp with nothing but his tower, at this level, and how to have it otherwise from now on. */
-async function campWithTower(level: number, figures: keyof typeof TRIAL_FIGURES) {
+async function campWithTower(level: number, figures: keyof typeof FIGURE_SETS) {
   const setUp = sceneOfModels(onTestFinished);
   const { library } = setUp;
-  const { stage, plan, look, whereabouts, cast, drawn } = campStageOf("mad-megs-mob", setUp, { still: () => false, figures: TRIAL_FIGURES[figures] });
+  const { stage, plan, look, whereabouts, cast, drawn } = campStageOf("mad-megs-mob", setUp, { still: () => false, figures: FIGURE_SETS[figures] });
   const settle = async (now: number, isLookedAt: boolean) => {
     const camp = quietCamp({ buildings: [building(TOWER, now)], band: [fighter("f0", { leader: true })] });
     stage.build(camp.buildings);

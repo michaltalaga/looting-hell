@@ -1,7 +1,7 @@
 import { adminAccess } from "./composition/adminAccess";
 import { adminOptions } from "./composition/adminOptions";
 import { battleLooks, battleScreen } from "./composition/battleScreen";
-import type { TrialMood } from "./composition/composeTrial";
+import type { Mood } from "./composition/looksByMood";
 import { browserSettings } from "./composition/browserSettings";
 import { composeCursor } from "./composition/composeCursor";
 import { composeOptions } from "./composition/composeOptions";
@@ -19,7 +19,7 @@ import { placePicker } from "./presentation/battle/tactics/placePicker";
 import { siteFiles } from "./siteFiles";
 import "./presentation/battle/tactics/trialBattle.css";
 
-/** The trial battle's page: the figures on trial fight on hexes or without them, apart from any campaign, and each battle left leads to a new one. */
+/** The trial battle's page: fighters picked for it fight on hexes or without them, apart from any campaign, and each battle left leads to a new one. */
 
 /** The trial's own settings, so that trying a look here leaves the hex battle's as it was. */
 const TRIAL_LOOK_SETTING = "trial-battle-look";
@@ -56,7 +56,7 @@ hearBattle(screen, trial, sounds);
 trial.battle.start();
 
 /** Shows the battle in this mood, and the choices with it: the other places' pictures are in the same one. */
-function showIn(mood: TrialMood): void {
+function showIn(mood: Mood): void {
   const addressAsking = (choice: string) => (id: string) => addressWith(window.location.search, choice, id);
   const movements = movementsAt(place.id);
   screen.offerLooks(looks[mood], (id) => settings.write(TRIAL_LOOK_SETTING, id));

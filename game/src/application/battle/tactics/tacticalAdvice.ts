@@ -1,24 +1,15 @@
 import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
 import { doorsOf } from "../../../domain/battle/doors";
 import { inBothHands, knownFinds, lyingFinds } from "../../../domain/battle/plunder";
-import { lyingPrize } from "../../../domain/battle/prize";
-import { isQuarryDown, quarryOf } from "../../../domain/battle/quarry";
 import { fightersOf } from "../../../domain/battle/tacticalState";
 import { capitalised } from "../../view/words";
-import { prizeToGetAwayWith } from "./goalSign";
 import type { TacticalSnapshot } from "./tacticalSnapshot";
 import { enemiesInSight, hasTheField } from "./tacticalSnapshot";
 
 /** What the player has come for and is to do about it now, in a line; null where there is nothing to do about anything. */
-export function goal({ state, sideId }: TacticalSnapshot): string | null {
-  if (isQuarryDown(state.battle, sideId)) return `${capitalised(state.battle.quarry?.name ?? "")} is dead: leave whenever you like`;
-  const hunted = quarryOf(state.battle, sideId);
-  if (hunted) return `Kill ${hunted.quarry.name}`;
-  const left = lyingPrize(state.battle);
-  if (hasTheField({ state, sideId }) && left?.sideId === sideId) return `Take ${left.name} before you finish`;
-  const prize = prizeToGetAwayWith(state, sideId);
-  if (!prize) return null;
-  return prize.carrierId ? `Carry ${prize.name} out where you came in` : `Take ${prize.name} and carry it out`;
+export function goal({ state, sideId, context: { goals } }: TacticalSnapshot): string | null {
+  const task = goals.map((one) => one.task?.(state, sideId)).find((line) => typeof line === "string");
+  return task === undefined ? null : capitalised(task);
 }
 
 /** What the player can do now, and how. */

@@ -2,6 +2,10 @@ import type { CampSceneModel } from "../campScene";
 import type { Arrangement } from "../road/arrangeBand";
 import { hasOwnGrave, inTurn, markerOf } from "../road/cemetery";
 import type { Fallen, SeenBand } from "../road/seenBand";
+import type { ToGrave } from "./home/burials";
+import { isToGrave } from "./home/burials";
+import type { ToBed } from "./home/sickbeds";
+import { isToBed } from "./home/sickbeds";
 import type { Brought } from "./home/trips";
 
 type Band = Pick<CampSceneModel, "band" | "dead">;
@@ -27,18 +31,36 @@ export function fallenBefore(team: readonly string[], model: Band): Fallen {
   return { dead: others(dead), hurt: others(hurt) };
 }
 
-/** Whoever fell since, and where each belongs now: the wounded, who can still be helped, before the dead, of whom only those are brought who have a grave of their own, in the order in which they are buried. */
-export function fallenSince(before: Fallen, { band, dead }: Band, { fighters }: Pick<Arrangement, "fighters">): readonly Brought[] {
-  const hurt = band.filter(({ id, recovering }) => recovering && !before.hurt.has(id));
-  return [
-    ...hurt.flatMap(({ id }) => fighters.filter((fighter) => fighter.id === id).map(({ x, z, turn }) => ({ id, bed: { x, z, turn } }))),
-    ...dead.flatMap(({ id, figure, advances }, grave) => (!before.dead.has(id) && hasOwnGrave(grave) ? [{ id, grave, marker: markerOf({ id, led: figure.leader, advances }) }] : [])).toSorted((one, other) => inTurn(one.grave, other.grave)),
-  ];
+/** The places people belong in now. */
+type Places = Pick<Arrangement, "fighters">;
+
+/** One reason to bring somebody home, to one kind of place: who has come to belong there since, and whether somebody brought there still does. */
+interface Belonging {
+  since(before: Fallen, band: Band, places: Places): readonly Brought[];
+  isStill(brought: Brought, band: Pick<Band, "dead">, places: Places): boolean;
+  /** Whether they go there on their own feet if it befell them in the camp itself. */
+  readonly walksInCamp: boolean;
 }
 
+/** The wounded, each to their bed. */
+const HURT: Belonging = {
+  walksInCamp: true,
+  since: (before, { band }, { fighters }) => band.filter(({ id, recovering }) => recovering && !before.hurt.has(id)).flatMap(({ id }) => fighters.filter((fighter) => fighter.id === id).map(({ x, z, turn }): ToBed => ({ id, bed: { x, z, turn } }))),
+  isStill: (brought, _band, { fighters }) => isToBed(brought) && fighters.some(({ id, x, z }) => id === brought.id && x === brought.bed.x && z === brought.bed.z),
+};
+
+/** The dead, of whom only those are brought who have a grave of their own, in the order in which they are buried. */
+const DEAD: Belonging = {
+  walksInCamp: false,
+  since: (before, { dead }) => dead.flatMap(({ id, figure, advances }, grave): readonly ToGrave[] => (!before.dead.has(id) && hasOwnGrave(grave) ? [{ id, grave, marker: markerOf({ id, led: figure.leader, advances }) }] : [])).toSorted((one, other) => inTurn(one.grave, other.grave)),
+  isStill: (brought, { dead }) => isToGrave(brought) && dead[brought.grave]?.id === brought.id,
+};
+
+/** Every reason, those who can still be helped first. A new kind of place is one more here, and in `broughtHome.ts`. */
+const BELONGINGS: readonly Belonging[] = [HURT, DEAD];
+
+/** Whoever has to be carried since, and where each belongs now, whether they fell in battle or `inCamp`. */
+export const fallenSince = (before: Fallen, band: Band, places: Places, inCamp = false): readonly Brought[] => BELONGINGS.flatMap((belonging) => (inCamp && belonging.walksInCamp ? [] : belonging.since(before, band, places)));
+
 /** Whether somebody still belongs where they are brought. */
-export function isStillBrought(brought: Brought, { dead }: Pick<Band, "dead">, { fighters }: Pick<Arrangement, "fighters">): boolean {
-  if ("grave" in brought) return dead[brought.grave]?.id === brought.id;
-  const { x, z } = brought.bed;
-  return fighters.some((fighter) => fighter.id === brought.id && fighter.x === x && fighter.z === z);
-}
+export const isStillBrought = (brought: Brought, band: Pick<Band, "dead">, places: Places): boolean => BELONGINGS.some((belonging) => belonging.isStill(brought, band, places));

@@ -2,7 +2,7 @@ import type { LookChoice } from "../application/options/gameLook";
 import { lookPicture } from "./lookPictures";
 import type { PixelSize } from "./pixelSizes";
 import { DRAWN_ID, DRAWN_SQUARES, PIXEL_SIZES, pixelStyleId } from "./pixelSizes";
-import type { FigureSet } from "./trialFigures";
+import type { FigureSet } from "./figureSets";
 
 /** How a look draws everything: in ordinary 3D, or in squares this many page pixels wide, as pixel art or as an AI drew it. */
 type Manner = { readonly manner: "3d" } | { readonly manner: "pixel art" | "drawn"; readonly squares: PixelSize };

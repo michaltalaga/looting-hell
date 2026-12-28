@@ -1,11 +1,13 @@
 import { Color3, Color4, Matrix, Mesh, MeshBuilder, StandardMaterial, Vector3, VertexData } from "@babylonjs/core";
 import type { LinesMesh, Scene } from "@babylonjs/core";
-import type { PointedCell, TacticalHighlights } from "../../../application/battle/tactics/tacticalHighlights";
+import type { TacticalHighlights } from "../../../application/battle/tactics/tacticalHighlights";
 import type { WatchedGround } from "../../../domain/battle/noticing";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";
 import { heightOf } from "../../../domain/battle/point";
 import { ENEMY_LIGHT, WAY_OUT_LIGHT } from "../footLight";
+import type { LitKind } from "../marks/litCells";
+import { LIT_CELLS } from "../marks/litCells";
 import type { StoreysInView } from "../storeysInView";
 import { keyOf, patchOf, waysOver } from "./cellLattice";
 import { InstanceBatch } from "./instanceBatch";
@@ -19,22 +21,35 @@ const FILL_SHARE = 0.9;
 /** The lines of the grid, drawn over the ground: dark ones, as the pixel looks draw them. */
 const LINES = { colour: "#1a120a", alpha: 0.34 };
 const FILL_ALPHA = 0.3;
-/** The cell pointed at has a bright rim, of this width as a share of the cell, over whatever lies there; its fill is this much darker, so that the ground shows. */
+/** The rim round a cell, of this width as a share of it, over whatever lies there. */
 const RIM = { share: 0.1, alpha: 0.95, lift: 0.045 };
-const POINTED_FILL = 0.5;
 /** The ground that guards watch is tinted whole in the enemy's colour, with no seams, more where they see than where they only hear, inside a line of this width as a share of the cell. */
 const WATCHED_COLOUR = Color3.FromHexString(ENEMY_LIGHT);
 const WATCHED = { seen: 0.2, heard: 0.09, line: 0.75, lineShare: 0.09, lift: 0.028 };
-/** What each kind of lit cell is filled with: where to walk, whom to strike, who acts, where to carry out what they came for, and, looking the ground over, what is free to walk on and what is closed. */
-const WALK_COLOUR = Color3.FromHexString("#5c8de8");
-const TARGET_COLOUR = Color3.FromHexString("#e8452c");
-const ACTING_COLOUR = Color3.FromHexString("#fff2c0");
-/** Dimmed, as it is lit all the way there and not for a moment only. */
-const WAY_OUT_COLOUR = Color3.FromHexString(WAY_OUT_LIGHT).scale(0.5);
-const OPEN_COLOUR = Color3.FromHexString("#6cb446");
-const CLOSED_COLOUR = Color3.FromHexString("#d8203a");
-/** What the cell pointed at is lit in, by what a click there does. */
-const POINTED_COLOURS: Readonly<Record<PointedCell["does"], Color3>> = { walk: Color3.FromHexString("#dbe8ff"), strike: Color3.FromHexString("#ff9a80") };
+/** How a kind of lit cell is drawn: the colour it is filled with, how much of that is left where it is dimmed so that the ground shows, and whether it has a bright rim. */
+interface CellLight {
+  readonly colour: string;
+  readonly dimmed?: number;
+  readonly hasRim?: true;
+}
+
+const LIGHTS: Readonly<Record<LitKind, CellLight>> = {
+  open: { colour: "#6cb446" },
+  closed: { colour: "#d8203a" },
+  walk: { colour: "#5c8de8" },
+  // It is lit all the way there and not for a moment only.
+  wayOut: { colour: WAY_OUT_LIGHT, dimmed: 0.5 },
+  acting: { colour: "#fff2c0" },
+  target: { colour: "#e8452c" },
+  pointedWalk: { colour: "#dbe8ff", dimmed: 0.5, hasRim: true },
+  pointedStrike: { colour: "#ff9a80", dimmed: 0.5, hasRim: true },
+};
+/** The kinds with their lights as drawn: a cell is filled once, by the one that lies over all others there. */
+const FROM_ABOVE = LIT_CELLS.map(({ kind, of }) => {
+  const { colour, dimmed = 1, hasRim = false } = LIGHTS[kind];
+  const bright = Color3.FromHexString(colour);
+  return { of, fill: bright.scale(dimmed), rim: hasRim ? bright : null };
+}).toReversed();
 
 /** The cells of a grid drawn on the board, of the storey in view: every open cell's outline, faintly, where its lines are to show, and the cells the battle lights up, filled, over the ground that guards watch. */
 export class CellOverlay {
@@ -67,28 +82,17 @@ export class CellOverlay {
     const [fills, rim] = [this.fills, this.rim] as [InstanceBatch, InstanceBatch];
     fills.begin();
     rim.begin();
-    // A cell is filled once, by the first that lights it: the ground shows only where nothing else does.
     const filled = new Set<string>();
-    const fill = (cells: readonly Point[], colour: Color3) => {
-      for (const cell of storeys.among(cells)) {
+    for (const { of, ...light } of FROM_ABOVE) {
+      for (const cell of storeys.among(of(highlights))) {
         const key = keyOf(cell);
         if (filled.has(key)) continue;
         filled.add(key);
-        fills.add(lyingOn(cell, storeys.riseAt(cell), FILL_LIFT), colour);
+        const rise = storeys.riseAt(cell);
+        fills.add(lyingOn(cell, rise, FILL_LIFT), light.fill);
+        if (light.rim) rim.add(lyingOn(cell, rise, RIM.lift), light.rim);
       }
-    };
-    const { pointed } = highlights;
-    if (pointed && storeys.shows(pointed.at)) {
-      const colour = POINTED_COLOURS[pointed.does];
-      fill([pointed.at], colour.scale(POINTED_FILL));
-      rim.add(lyingOn(pointed.at, storeys.riseAt(pointed.at), RIM.lift), colour);
     }
-    fill(highlights.targets, TARGET_COLOUR);
-    fill(highlights.acting ? [highlights.acting] : [], ACTING_COLOUR);
-    fill(highlights.wayOut, WAY_OUT_COLOUR);
-    fill(highlights.walks, WALK_COLOUR);
-    fill(highlights.closed, CLOSED_COLOUR);
-    fill(highlights.open, OPEN_COLOUR);
     fills.finish();
     rim.finish();
     this.drawWatched(highlights.watched, storeys);

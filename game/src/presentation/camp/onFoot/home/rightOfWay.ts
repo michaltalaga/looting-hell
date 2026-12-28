@@ -2,12 +2,12 @@ import type { Room } from "../../../battle/room/room";
 import type { Carrying } from "../carrying";
 import { APART } from "../carrying";
 import type { Goings } from "../goings";
-import type { Gravedigging } from "../gravedigging";
 import type { Start } from "../routes";
 import { BEHIND, BY_STRETCHER } from "../routes";
 import type { Takes, Track } from "../takingTurns";
 import { LOOKS, takesAlong, willMeet } from "../takingTurns";
 import type { Comers, Homecomer } from "./comers";
+import { isHome, isWithBearers } from "./comers";
 import type { StretcherWays } from "./stretcherWays";
 import { BEARERS } from "./trips";
 
@@ -23,16 +23,14 @@ export class RightOfWay {
   private readonly comers: Comers;
   private readonly ways: StretcherWays;
   private readonly goings: Goings;
-  private readonly digging: Gravedigging;
   /** How long ago those who carry last looked out for others, in seconds, and whether they do now: every frame would be a waste. */
   private sinceLook = 0;
   private isLookingOut = false;
 
-  constructor(comers: Comers, ways: StretcherWays, goings: Goings, digging: Gravedigging) {
+  constructor(comers: Comers, ways: StretcherWays, goings: Goings) {
     this.comers = comers;
     this.ways = ways;
     this.goings = goings;
-    this.digging = digging;
   }
 
   /** Lets so many seconds pass. */
@@ -89,16 +87,15 @@ export class RightOfWay {
     return isFree();
   }
 
-  /** Whether it is somebody's turn: whoever is brought to a bed before them lies in it, or the grave before theirs is filled in and theirs is dug, with nobody at its foot, and their bearers are on their way back. */
+  /** Whether it is somebody's turn: their place is ready, and whoever is brought to the same kind before them lies in theirs, with their bearers on their way back. */
   private isLetIn(comer: Homecomer, index: number): boolean {
-    const isReady = !("grave" in comer.brought) || this.digging.isReady(comer.brought.grave);
-    return isReady && this.comers.boundLike(comer, index).every((other) => this.comers.isHome(other) && !BEARERS.some((bearer) => this.goings.isToBeSent(other.bearers[bearer])));
+    return comer.place.isReady && this.comers.boundLike(comer, index).every((other) => isHome(other) && !BEARERS.some((bearer) => this.goings.isToBeSent(other.bearers[bearer])));
   }
 
   /** Whether nobody on the move, nor any stretcher that set off before this one, comes too near to one that goes these ways from now on. */
   private isFree(tracks: readonly Track[], index: number, late = 0): boolean {
     const looks = Math.max(...tracks.map(({ length }) => length));
-    const stretchers = this.comers.before(index).flatMap(({ carrying, doing }) => (carrying && (doing === "carried" || doing === "blessed") ? carrying.ahead(looks) : []));
+    const stretchers = this.comers.before(index).flatMap((comer) => (comer.carrying && isWithBearers(comer) ? comer.carrying.ahead(looks) : []));
     const take = (track: Track): Takes => takesAlong(track, BY_STRETCHER);
     const ours = tracks.map(take);
     return ![...this.goings.takesAhead(looks), ...stretchers.map(take)].some((other) => ours.some((track) => willMeet(track, other, late)));

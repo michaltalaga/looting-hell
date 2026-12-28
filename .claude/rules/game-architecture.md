@@ -2,6 +2,8 @@
 
 How `CLAUDE.md`'s provider model applies to the game. Theme, content and game rules are never hardcoded in core code.
 
+**Theme.** Only `src/composition/theme.ts` names the game's theme: its content, looks, sounds, pictures and UI kits. Whatever wires the game asks that file for each by what it is, so another theme is chosen there and nowhere else.
+
 **Warbands.** Warbands, fighters, equipment, skills and progression are abstract models. A specific warband type is a provider of those models, not a special case in shared code.
 
 **Rules.** Every game rule sits behind an interface. That covers movement, line of sight, combat, injuries, experience, campaign events, and rewards including the underdog bonus.

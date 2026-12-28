@@ -6,12 +6,11 @@ import { everyCampPicture } from "../../src/composition/everyCampPicture";
 import { everyPortrait } from "../../src/composition/everyPortrait";
 import { GAME_LOOKS } from "../../src/composition/gameLooks";
 import type { DrawnLook } from "../../src/composition/gameLooks";
+import { THEME, TRIAL_BANDS } from "../../src/composition/theme";
 import type { ReadModel } from "../../src/presentation/battle/babylon/modelLibrary";
 import { siteModelFiles } from "../../src/presentation/battle/siteModelFiles";
 import { PORTRAIT_RECIPE, STUDIO_RECIPE } from "../../src/presentation/camp/babylon/campStudio";
 import { drawnArt, pixelArt, smoothArt, webglCampPictures } from "../../src/presentation/camp/babylon/webglRoadCamp";
-import { LOOTING_HELL } from "../../src/themes/lootingHell/lootingHellTheme";
-import { TRIAL_BANDS } from "../../src/themes/trialBattle/trialBands";
 import type { Ingredients } from "./madeFrom.ts";
 
 /** The pictures of one kind, which are kept in a folder of their own. */
@@ -29,8 +28,8 @@ declare global {
 }
 
 const read: ReadModel = (url) => siteModelFiles((address) => fetch(address)).read(url);
-const camp = everyCampPicture(LOOTING_HELL, campLooks());
-const portraits = everyPortrait(LOOTING_HELL, TRIAL_BANDS);
+const camp = everyCampPicture(THEME, campLooks());
+const portraits = everyPortrait(THEME, TRIAL_BANDS);
 
 /** The studio of the look a picture was last taken in, which stays set up for the next one in it. */
 let open: { readonly look: DrawnLook; readonly studio: ReturnType<typeof webglCampPictures> } | null = null;

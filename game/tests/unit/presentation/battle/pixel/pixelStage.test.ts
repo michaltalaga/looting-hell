@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
-import { InternalTexture, InternalTextureSource, NullEngine } from "@babylonjs/core";
+import { InternalTexture, InternalTextureSource, NullEngine, Vector3 } from "@babylonjs/core";
 import type { Mesh, Scene } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TacticalHighlights } from "../../../../../src/application/battle/tactics/tacticalHighlights";
@@ -10,7 +10,9 @@ import type { Board } from "../../../../../src/domain/battle/board";
 import type { WatchedGround } from "../../../../../src/domain/battle/noticing";
 import type { Point } from "../../../../../src/domain/battle/point";
 import type { PixelView } from "../../../../../src/presentation/battle/babylon/pixel/pixelCanvas";
+import { PixelGround } from "../../../../../src/presentation/battle/babylon/pixel/pixelGround";
 import { FLAT, PERSPECTIVE } from "../../../../../src/presentation/battle/babylon/pixel/pixelLens";
+import type { PixelSetting } from "../../../../../src/presentation/battle/babylon/pixel/pixelSetting";
 import { PixelStage } from "../../../../../src/presentation/battle/babylon/pixel/pixelStage";
 import { SightKeeper } from "../../../../../src/presentation/battle/boardSight";
 import type { StageFrame } from "../../../../../src/presentation/battle/boardStage";
@@ -19,6 +21,7 @@ import { modelPath } from "../../../../../src/presentation/battle/modelCatalogue
 import { StoreysInView } from "../../../../../src/presentation/battle/storeysInView";
 import { HexSpace } from "../../../../../src/rules/battle/hexSpace";
 import { tinyFigure, tinyPart } from "../../../admin/stage/tinyModels";
+import { PIXEL_SETTING } from "../../../support/boardLooks";
 import { battleOf, boardOf, fighterOf, propOf } from "../../../support/battleFixtures";
 import { housed, TALL_HOUSE, TALL_HOUSE_PROPS } from "../../../support/houses";
 import { fileAt } from "../../../support/publicFiles";
@@ -47,6 +50,7 @@ const read = (url: string) => (FILES[url] ? Promise.resolve(FILES[url]) : Promis
 let engine: NullEngine;
 let sights: SightKeeper;
 let stage: PixelStage;
+let ground: PixelGround;
 
 beforeEach(() => {
   engine = new NullEngine({ renderWidth: WIDTH, renderHeight: HEIGHT, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 1 });
@@ -58,6 +62,12 @@ beforeEach(() => {
   sights = new SightKeeper();
 });
 
+/** Opens a stage that draws like this, its boards on the game's own ground, whose cells a test may look at. */
+function open(view: PixelView, readModel = read, setting: Partial<PixelSetting> = {}): PixelStage {
+  const onSlab: PixelSetting["ground"] = (scene, materials) => (ground = new PixelGround(scene, materials, (board) => new HexSpace(board)));
+  return new PixelStage(engine, readModel, modelUrl, { ...PIXEL_SETTING, ground: onSlab, ...setting, ...view, sights });
+}
+
 afterEach(() => {
   stage.dispose();
   engine.dispose();
@@ -66,7 +76,7 @@ afterEach(() => {
 const scene = () => stage["scene"] as Scene;
 const drawn = (name: string) => (scene().getMeshByName(name) as Mesh | null)?.thinInstanceCount ?? 0;
 /** How many of the ground's cells are lit in the mesh of this name. */
-const lightsIn = (name: string) => [...((stage["ground"]["cells"].find(({ mesh }) => mesh.name === name)?.["data"]) ?? [])].filter((value, index) => index % 4 === 1 && value > 0);
+const lightsIn = (name: string) => [...((ground["cells"].find(({ mesh }) => mesh.name === name)?.["data"]) ?? [])].filter((value, index) => index % 4 === 1 && value > 0);
 const litIn = (name: string) => lightsIn(name).length;
 const camera = () => stage["camera"];
 
@@ -110,7 +120,7 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
   const view: PixelView = { pixelSize: PIXEL_SIZE, lens };
 
   beforeEach(() => {
-    stage = new PixelStage(engine, read, modelUrl, view, sights);
+    stage = open(view);
   });
 
   it("draws the board's cells, its scenery, a flame on each open fire, and a light at the feet of each fighter still standing", async () => {
@@ -175,7 +185,7 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
       boardArrives = resolve;
     });
     stage.dispose();
-    stage = new PixelStage(engine, (url) => (url === modelPath("props", "house") ? arrived.then(() => read(url)) : read(url)), modelUrl, view, sights);
+    stage = open(view, (url) => (url === modelPath("props", "house") ? arrived.then(() => read(url)) : read(url)));
     const frame = frameOf([fighterOf("toward", "south", { facing: { x: 0, z: -1 } })]);
     for (let tries = 0; tries < 1000 && (tries === 0 || stage["crowd"].loading); tries += 1) {
       stage.draw(frame);
@@ -248,7 +258,7 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     const space = new HexSpace(board);
     const [high, low] = [at(0.5, 0, 1), at(0.5, 0)];
     const frameAt = (level: number): StageFrame => ({ ...frameOf([fighterOf("a", "south", { at: high }), fighterOf("b", "north", { at: low })], board), props: TALL_HOUSE_PROPS, storeys: new StoreysInView(board, level) });
-    const raised = () => [...stage["ground"]["raised"]?.["data"] ?? []].filter((value, index) => index % 4 === 1 && value > 0).length;
+    const raised = () => [...ground["raised"]?.["data"] ?? []].filter((value, index) => index % 4 === 1 && value > 0).length;
     const lit = () => {
       stage.drawCells(space, { ...DARK, walks: [at(1.5, 0, 1)], targets: [at(1.5, 0)] });
       return [litIn("cells"), raised()];
@@ -329,7 +339,7 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     stage.zoom(1);
     const { sight } = stage;
     stage.dispose();
-    stage = new PixelStage(engine, read, modelUrl, view, sights);
+    stage = open(view);
     await show(frameOf([far], BOARD, ["far"]));
     expect(stage.sight).toEqual(sight);
   });
@@ -376,7 +386,7 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     stage.draw(frameOf([]));
     const [yaw, aim, density] = [camera().yaw, camera().target, stage["canvas"].perMetre];
     stage.dispose();
-    stage = new PixelStage(engine, read, modelUrl, { ...view, pixelSize: 4 }, sights);
+    stage = open({ ...view, pixelSize: 4 });
     await show(frameOf([]));
     expect(camera().yaw).toBe(yaw);
     expect(camera().target.x).toBeCloseTo(aim.x, 5);
@@ -390,7 +400,7 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
 
 describe("the pixel stage's camera among the fighters", () => {
   it("picks nobody who stands behind it, as it may with perspective", async () => {
-    stage = new PixelStage(engine, read, modelUrl, { pixelSize: PIXEL_SIZE, lens: PERSPECTIVE }, sights);
+    stage = open({ pixelSize: PIXEL_SIZE, lens: PERSPECTIVE });
     await show(frameOf([]));
     stage.zoom(100);
     camera().pitch = 0;
@@ -403,5 +413,21 @@ describe("the pixel stage's camera among the fighters", () => {
     const heights = [100, 200, 300, 400, 500];
     expect(heights.some((at) => "fighterId" in (picked(at, ahead) ?? {}))).toBe(true);
     expect(heights.some((at) => "fighterId" in (picked(at, behind) ?? {}))).toBe(false);
+  });
+});
+
+describe("what a pixel stage sets its boards in", () => {
+  it("is all given to it: the ground, the sun, and the fires with what they light", async () => {
+    const bare = { drawn: [], show: vi.fn(), follow: () => false, light: vi.fn(), dispose: vi.fn() };
+    const lamp = { at: new Vector3(10, 1, 10), reach: 5, colour: "#40ff40" };
+    const fires = { drawn: [], lamps: [lamp], show: vi.fn(), draw: vi.fn(), dispose: vi.fn() };
+    stage = open({ pixelSize: PIXEL_SIZE, lens: PERSPECTIVE }, read, { sunFor: () => new Vector3(0, 1, 0), ground: () => bare, fires: () => fires });
+    await show(frameOf([]), { ...DARK, walks: [{ x: 10, z: 10 }] });
+    expect(bare.show).toHaveBeenCalledWith(BOARD, expect.any(HexSpace), PROPS);
+    expect(bare.light).toHaveBeenCalledWith(expect.objectContaining({ walks: [{ x: 10, z: 10 }] }));
+    expect(fires.show).toHaveBeenCalledWith(BOARD, PROPS);
+    expect(stage["canvas"].light["lamps"]).toEqual([lamp]);
+    expect(stage["canvas"].light.sun).toEqual(new Vector3(0, 1, 0));
+    expect(scene().getMeshByName("flames")).toBeNull();
   });
 });

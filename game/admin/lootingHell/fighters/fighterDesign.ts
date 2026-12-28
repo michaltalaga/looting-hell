@@ -1,3 +1,4 @@
+import type { FactoryGrid } from "../../editor/grids.ts";
 import { idOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
 import type { Collection, ContentSnapshot, Field } from "../../editor/schema.ts";
@@ -24,8 +25,8 @@ export interface FighterDesign {
   readonly blank: JsonObject;
   /** Content of its own it is made from, beside the fighter types, such as the bodies its fighters are drawn over. */
   readonly collections?: readonly Collection[];
-  /** Whether a note on what isn't right steers how its fighters are made, as it would where AI draws them; without it, a try only varies the fighter. */
-  readonly notes?: boolean;
+  /** Where a note on what isn't right steers how its fighters are made, as it would where AI draws them: an example of one. Without it, a try only varies the fighter. */
+  readonly notes?: FactoryGrid["notes"];
   /** What the fighter is made from, or why it can't be made yet, as a few words saying what to do first. */
   fighterFrom(fighter: FighterOfWarband, content: ContentSnapshot): { readonly from: JsonObject } | { readonly cannot: string };
 }

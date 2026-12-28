@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ModelLibrary } from "../../../../../src/presentation/battle/babylon/modelLibrary";
 import { CampModels } from "../../../../../src/presentation/camp/babylon/campModels";
 import { BuildingSites } from "../../../../../src/presentation/camp/babylon/raising/buildingSites";
-import type { Strike } from "../../../../../src/presentation/camp/babylon/raising/construction";
+import type { Strike } from "../../../../../src/presentation/camp/babylon/raising/strike";
 import type { BuildingWorks } from "../../../../../src/presentation/camp/road/buildingWorks";
 import { tinyBuilding } from "../../../admin/stage/tinyModels";
 import { settle } from "../campFixtures";

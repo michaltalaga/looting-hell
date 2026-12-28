@@ -1,6 +1,6 @@
 import type { AbstractMesh } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
-import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
+import { DRESSED_MODELS } from "../../../src/themes/lootingHell/figures/dressedModels";
 import { cornersOn } from "../support/boneCorners";
 import { sceneOfModels } from "../support/sceneOfModels";
 

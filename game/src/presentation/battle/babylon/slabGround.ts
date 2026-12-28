@@ -3,10 +3,9 @@ import type { Material, Scene, StandardMaterial } from "@babylonjs/core";
 import type { Board } from "../../../domain/battle/board";
 import { seenFrom } from "../../../domain/battle/footprint";
 import type { Point } from "../../../domain/battle/point";
-import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import { levelOf } from "../../../domain/battle/storeys";
 import type { PropDefinition } from "../../../domain/model/battlefield";
-import type { BoardGround, BoardGroundFactory } from "./boardGround";
+import type { BoardGround, BoardGroundFactory, TilesOf } from "./boardGround";
 import type { CellLattice, LatticeCell } from "./cellLattice";
 import { cliffOf } from "./cliffShape";
 import { lit } from "./flatSurfaces";
@@ -66,15 +65,15 @@ interface Triangles {
 export class SlabGround implements BoardGround {
   private readonly scene: Scene;
   private readonly look: SurfaceLook;
-  private readonly gridOf: (board: Board) => GridSpace;
+  private readonly tilesOf: TilesOf;
   private readonly plain: StandardMaterial;
   private readonly liquids: LiquidView;
   private readonly meshes: Mesh[] = [];
 
-  constructor(scene: Scene, look: SurfaceLook, gridOf: (board: Board) => GridSpace) {
+  constructor(scene: Scene, look: SurfaceLook, tilesOf: TilesOf) {
     this.scene = scene;
     this.look = look;
-    this.gridOf = gridOf;
+    this.tilesOf = tilesOf;
     // White, for the ground's own colours, where the look has no material for a kind of ground.
     this.plain = lit("plain ground", scene);
     this.liquids = new LiquidView(scene, (kind) => look.liquid(kind));
@@ -82,7 +81,7 @@ export class SlabGround implements BoardGround {
 
   show(board: Board, props: readonly PropDefinition[]): void {
     this.clear();
-    const lattice = slabLattice(this.gridOf(board), streamsOver(board.pieces, props));
+    const lattice = slabLattice(this.tilesOf(board), streamsOver(board.pieces, props));
     this.top(lattice, board, housesOn(board, props));
     this.mesh("cliff", cliffOf(lattice.rim, underOf(board)), "ground");
     this.liquids.show(boardLiquids(board.pieces, props, lattice));
@@ -136,9 +135,9 @@ export class SlabGround implements BoardGround {
   }
 }
 
-/** A slab cut along the cells of the grid `gridOf` lays on a board. */
-export function slabGround(gridOf: (board: Board) => GridSpace): BoardGroundFactory {
-  return (scene, look) => new SlabGround(scene, look, gridOf);
+/** A slab cut along these cells of a board. */
+export function slabGround(tilesOf: TilesOf): BoardGroundFactory {
+  return (scene, look) => new SlabGround(scene, look, tilesOf);
 }
 
 /** Adds a patch of ground, a fan of triangles from its first corner, wound to face up; `mapped` says which spot of its texture shows where, in metres. */

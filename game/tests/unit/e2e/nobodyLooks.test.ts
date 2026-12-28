@@ -12,6 +12,7 @@ import { HeadlessStrategicView } from "../../../src/presentation/headless/headle
 import { PACES } from "../../../src/rules/battle/tactics/paces";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { NOBODY_LOOKS, SEED } from "../../e2e/dice.ts";
+import { GOALS } from "../support/battleFixtures";
 import { RecordingNavigator } from "../support/fixtures";
 
 /** How long the guards go on whenever the band has stopped, before time stands still, in seconds. */
@@ -57,7 +58,7 @@ async function followSign(seed: number, wait: number, frame: number): Promise<st
     if (stoodFor > wait) {
       stoodFor = 0;
       order({ type: "pickEverybody" });
-      order({ type: "pointAtCell", at: goalSigns(battle.state, "south", new Set())[0]!.at });
+      order({ type: "pointAtCell", at: goalSigns(battle.state, "south", new Set(), GOALS)[0]!.at });
     }
     battle.frame(frame);
   }

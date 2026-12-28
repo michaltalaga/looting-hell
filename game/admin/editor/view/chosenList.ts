@@ -7,7 +7,8 @@ import { choicesNow, chosenId, isInButtons } from "./choices.ts";
 import { button, h } from "./dom.ts";
 import { recordOf, valueAt } from "./editTarget.ts";
 import type { EditTarget } from "./editTarget.ts";
-import { apart, placeAt, shownEditors } from "./fieldEditors.ts";
+import { shownEditors } from "./fieldEditors.ts";
+import { apart, placeAt } from "./fieldPlace.ts";
 
 /** One thing there may be, such as a hat: the field that chooses it, and those that go with it, such as its colour. */
 interface Thing {

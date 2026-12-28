@@ -5,10 +5,10 @@ import type { Board } from "../../../../src/domain/battle/board";
 import { metresBetween } from "../../../../src/domain/battle/point";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { TacticalKnowledge } from "../../../../src/domain/battle/ports/tacticalRules";
+import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { FreeSpace, STEP } from "../../../../src/rules/battle/free/freeSpace";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
-import { StandardTacticalRules } from "../../../../src/rules/battle/tactics/standardTacticalRules";
-import { boardOf, fighterOf, obstacleOn, tacticalOf } from "../../support/battleFixtures";
+import { boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf } from "../../support/battleFixtures";
 
 const HERE: Point = { x: 5, z: 10 };
 /** As far as an average fighter's Move takes them, in metres. */
@@ -16,8 +16,8 @@ const FAR = 4 * STEP;
 const fighter = fighterOf("a", "south", { at: HERE });
 
 function movesOn(board: Board, others: readonly BattleFighter[] = [], isFree = true): { readonly moves: FighterMoves; readonly knowledge: TacticalKnowledge } {
-  const knowledge = { space: isFree ? new FreeSpace(board) : new HexSpace(board), tactics: new StandardTacticalRules(), edges: [] };
-  return { moves: new FighterMoves(tacticalOf([fighter, ...others]), fighter, 0, knowledge), knowledge };
+  const knowledge = { ...tacticalContext(new SeededRandom(1), board), space: isFree ? new FreeSpace(board) : new HexSpace(board), edges: [] };
+  return { moves: new FighterMoves(tacticalOf([fighter, ...others]), fighter, { fighterId: fighter.id, did: [] }, knowledge), knowledge };
 }
 
 describe("what a fighter can be told to do where nobody sees any cells", () => {

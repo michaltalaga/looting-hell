@@ -1,7 +1,7 @@
 import { Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
-import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
+import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { POSES } from "../../../src/presentation/camp/road/poses";
@@ -43,7 +43,7 @@ function before([a, b]: readonly [Vector3, Vector3], [c, d]: readonly [Vector3, 
 const movedBy = ({ shares }: SkinPoint, bones: RegExp) => [...shares].reduce((sum, [bone, share]) => (bones.test(bone) ? sum + share : sum), 0);
 const nearest = (points: readonly Vector3[], others: readonly Vector3[]) => Math.min(...points.map((point) => Math.min(...others.map((other) => Vector3.DistanceSquared(point, other))))) ** 0.5;
 
-const { smooth, pixel } = TRIAL_FIGURES;
+const { smooth, pixel } = FIGURE_SETS;
 describe.each(Object.entries({ smooth, pixel }))("whoever folds their arms, as the %s figures", (_look, figures) => {
   const looks = campLooks(figures);
   const people = [

@@ -1,5 +1,4 @@
 import type { AfterSave } from "../afterSave.ts";
-import { blankValue } from "../blank.ts";
 import type { ComparisonSort } from "../comparison.ts";
 import type { Drafts } from "../drafts.ts";
 import { takeColours } from "../followingColours.ts";
@@ -22,6 +21,7 @@ import type { Workspace } from "../workspace.ts";
 import { comparisonTable } from "./comparisonTable.ts";
 import { h } from "./dom.ts";
 import { drawInPlace } from "./drawInPlace.ts";
+import { blankValue } from "./fieldEditors.ts";
 import { GridBoard } from "./gridBoard.ts";
 import { JobsBox } from "./jobsBox.ts";
 import { MadeRecords } from "./madeRecords.ts";

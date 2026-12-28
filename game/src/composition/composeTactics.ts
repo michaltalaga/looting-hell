@@ -3,14 +3,15 @@ import { EndByHand } from "../application/debug/endByHand";
 import { TacticalBattle } from "../application/battle/tactics/tacticalBattle";
 import type { TacticalView } from "../application/battle/tactics/tacticalView";
 import type { HeardBattle } from "../application/sound/battleSounds";
+import { FOES } from "../domain/battle/ports/enemy";
 import type { GridSpace } from "../domain/battle/ports/gridSpace";
 import type { BattleReport } from "../domain/contracts/battleReport";
 import type { PropDefinition } from "../domain/model/battlefield";
 import type { PartDefinition } from "../domain/model/look";
 import type { Theme } from "../domain/model/theme";
-import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
 import type { TacticsTerms } from "./openTactics";
-import { FOES, openTactics } from "./openTactics";
+import { openTactics } from "./openTactics";
+import { THEME } from "./theme";
 
 /** What only the host can give a turn-based battle: what it is fought with (the roster sent in, the dice), where the panels go, and what to do with the report. */
 export interface TacticsHost extends Omit<TacticsTerms, "theme"> {
@@ -41,7 +42,7 @@ export interface ComposedTactics {
 
 /** The turn-based battle's composition root for a player with a screen: the battle as `openTactics` sets it up, and what shows it and takes the player's orders. */
 export function composeTactics(host: TacticsHost): ComposedTactics {
-  const theme = host.theme ?? LOOTING_HELL;
+  const theme = host.theme ?? THEME;
   const { session, bus, sideId, rivalPlayer, space, terrain, props, report } = openTactics({ ...host, theme });
   const battle = new TacticalBattle({
     session,

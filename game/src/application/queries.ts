@@ -12,7 +12,7 @@ import type { EffectHooks, MusterDraft } from "../domain/rules/effects";
 import { rosterFromDraft } from "../domain/rules/roster";
 import type { UpkeepBill, UpkeepContext, WageDue } from "../domain/rules/ruleset";
 import type { CampaignContext } from "./campaignContext";
-import { homeRulesOf, wagesOf, warbandTypeOf } from "./campaignContext";
+import { homeRulesOf, payTermsOf, wagesOf, warbandTypeOf } from "./campaignContext";
 
 /** Every active home effect of the campaign's warband folded into one set of hooks. */
 export function hooksFor(context: CampaignContext, state: CampaignState): EffectHooks {
@@ -56,20 +56,15 @@ function upkeepContext(context: CampaignContext, state: CampaignState, sent: rea
     missions,
     fighters: state.warband.fighters,
     sent,
-    wageOf: paidAsSent(wagesOf(context, state.warband.typeId), state),
+    wageOf: wageDueTo(context, state),
   };
 }
 
-/** In the aftermath, a fighter is paid at the wage they were sent at: a level gained on the mission, or the band taken over after it, changes their pay from the next one. */
-function paidAsSent(wageOf: (fighter: Fighter) => Wage, state: CampaignState): (fighter: Fighter) => Wage {
-  const record = state.phase === "aftermath" ? state.lastAftermath : null;
-  if (!record) return wageOf;
-  const gained = new Map(record.fighters.map((entry) => [entry.fighterId, entry.advances.length]));
-  return (fighter) => {
-    const { leadsAs, ...rest } = fighter;
-    const led = leadsAs !== undefined && fighter.id !== record.newLeaderId;
-    return wageOf({ ...rest, ...(led ? { leadsAs } : {}), advances: Math.max(0, fighter.advances - (gained.get(fighter.id) ?? 0)) });
-  };
+/** What each fighter is due for the last mission: until the band is back in camp, whatever the ruleset makes of what it brought them. */
+function wageDueTo(context: CampaignContext, { warband, phase, lastAftermath }: CampaignState): (fighter: Fighter) => Wage {
+  if (phase !== "aftermath" || !lastAftermath) return wagesOf(context, warband.typeId);
+  const terms = payTermsOf(context, warband.typeId);
+  return (fighter) => context.ruleset.pay.wageForMission(fighter, lastAftermath, terms);
 }
 
 /** The special missions on offer to the campaign's warband. */

@@ -1,8 +1,10 @@
 import type { BattleFighter, BattleState } from "../../../domain/battle/battleState";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
-import type { Notice, StrikeOdds, StrikeRoll, TacticalRules } from "../../../domain/battle/ports/tacticalRules";
+import type { Notice, StrikeOdds, StrikeRoll, StrikeSituation, TacticalRules } from "../../../domain/battle/ports/tacticalRules";
 import type { Find } from "../../../domain/battle/plunder";
+import { inBothHands } from "../../../domain/battle/plunder";
 import type { Point } from "../../../domain/battle/point";
+import { expectedWounds } from "../../../domain/battle/strikes";
 import { burdensOf } from "../../../domain/battle/thingsLying";
 import type { Weapon } from "../../../domain/battle/weapon";
 import type { Bulk } from "../../../domain/model/loot";
@@ -74,6 +76,15 @@ export class StandardTacticalRules implements TacticalRules {
     return Math.max(1, stat(weapon.stats, RANGE.id));
   }
 
+  /** None while something is in both their hands; any at one next to them with no wall between the two, and beyond that only those whose range covers it, while they see whom they strike. */
+  reaching(weapons: readonly Weapon[], { battle, attacker, defender, space }: Omit<StrikeSituation, "walked">): readonly Weapon[] {
+    const distance = space.distance(attacker.at, defender.at);
+    const longEnough = weapons.filter((weapon) => distance <= this.range(weapon));
+    // What takes the longest to tell comes last: what stands between the two.
+    if (longEnough.length === 0 || inBothHands(battle, attacker)) return [];
+    return space.touches(attacker.at, defender.at) || this.sees(attacker, defender, space) ? longEnough : [];
+  }
+
   loudness(weapon: Weapon): number {
     return weapon.stats[NOISE.id] ?? USUAL_NOISE;
   }
@@ -89,6 +100,11 @@ export class StandardTacticalRules implements TacticalRules {
       damage: stat(weapon.stats, DAMAGE.id),
       criticalDamage: stat(weapon.stats, CRITICAL.id),
     };
+  }
+
+  /** The one that takes the most wounds on average; of equals, the first. */
+  pick(strikes: readonly StrikeOdds[]): StrikeOdds | null {
+    return strikes.reduce<StrikeOdds | null>((best, odds) => (!best || expectedWounds(odds) > expectedWounds(best) ? odds : best), null);
   }
 
   strike(odds: StrikeOdds, random: RandomSource): StrikeRoll {

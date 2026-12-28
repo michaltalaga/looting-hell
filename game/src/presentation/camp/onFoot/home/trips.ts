@@ -1,12 +1,10 @@
-import type { Marker } from "../../road/cemetery";
-import type { Standing } from "../../road/ground";
 import type { Bearers } from "../carrying";
 import { LIE_IN_SIGHT } from "../routes";
 
-/** Somebody who fell in battle and is brought home: to their grave, by its number, which is then marked, or to where their bed would be. */
-export type Brought =
-  | { readonly id: string; readonly grave: number; readonly marker: Marker }
-  | { readonly id: string; readonly bed: Standing };
+/** Somebody who fell in battle and is brought home. Where to is said by the kind of place they are bound for (`restingPlace.ts`), whose own word for them holds more. */
+export interface Brought {
+  readonly id: string;
+}
 
 /** Those who can carry, by their ids: some come out of the gate of Hell with whoever they carry, others fetch them from there. */
 export interface Hands {
@@ -30,8 +28,8 @@ export interface Trip {
   readonly isExpected: boolean;
 }
 
-/** Who is brought home by whom, in the order they go down the road: first those whose bearers stand ready at the gate of Hell. Those bound for beds stay in the order given, and so do those bound for graves, as nobody can be carried past whoever lies before them. */
-export function tripsOf(brought: readonly Brought[], hands: Hands): readonly Trip[] {
+/** Who is brought home by whom, in the order they go down the road: first those whose bearers stand ready at the gate of Hell. Those bound for the same kind of place stay in the order given, as nobody can be carried past whoever lies before them. */
+export function tripsOf(brought: readonly Brought[], hands: Hands, areBoundAlike: (one: Brought, other: Brought) => boolean): readonly Trip[] {
   const pairs = pairsOf(hands).slice(0, Math.min(brought.length, AT_ONCE));
   const carried = brought.slice(brought.length - pairs.length);
   const trips = carried.map((each, index): Trip => {
@@ -52,6 +50,3 @@ function pairsOf({ inHell, inCamp }: Hands): readonly Bearers<string>[] {
   const leftOver = (ids: readonly string[]) => ids.slice(ids.length - (ids.length % 2));
   return [...inTwos(inHell), ...inTwos(inCamp), ...inTwos([...leftOver(inHell), ...leftOver(inCamp)])];
 }
-
-/** Whether both are bound for a bed, or both for a grave. */
-export const areBoundAlike = (one: Brought, other: Brought): boolean => "grave" in one === "grave" in other;

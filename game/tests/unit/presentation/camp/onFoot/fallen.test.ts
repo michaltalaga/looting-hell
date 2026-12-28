@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { backSince, fallenBefore, fallenOf, fallenSince, isStillBrought, seenNow } from "../../../../../src/presentation/camp/onFoot/fallen";
+import type { ToGrave } from "../../../../../src/presentation/camp/onFoot/home/burials";
+import { isToGrave } from "../../../../../src/presentation/camp/onFoot/home/burials";
 import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
 import { graveOf, hasOwnGrave, markerOf } from "../../../../../src/presentation/camp/road/cemetery";
 import { NOTHING_SEEN } from "../../../../../src/presentation/camp/road/seenBand";
@@ -44,10 +46,15 @@ describe("who has fallen since the player saw the camp last", () => {
     ]);
   });
 
+  it("are only the dead where it befell them in the camp, as the wounded walk to their beds there", () => {
+    const before = { dead: new Set(["x"]), hurt: new Set(["b"]) };
+    expect(fallenSince(before, { band: BAND, dead: [fighter("x"), fighter("y")] }, PLACES, true).map(({ id }) => id)).toEqual(["y"]);
+  });
+
   it("are buried from the right end of a row on, and a row further back before the next", () => {
     const dead = Array.from({ length: 8 }, (_, index) => fighter(`d${index}`));
     const brought = fallenSince({ dead: new Set(["d0"]), hurt: new Set() }, { band: [], dead }, { fighters: [] });
-    const places = brought.map((each) => ("grave" in each ? graveOf(each.grave) : null)!);
+    const places = brought.filter(isToGrave).map(({ grave }) => graveOf(grave));
     expect(places).toHaveLength(7);
     for (const [index, next] of places.slice(1).entries()) {
       const isInNextRow = next.z < places[index]!.z - 1;
@@ -72,7 +79,8 @@ describe("who has fallen since the player saw the camp last", () => {
     const toBed = { id: "c", bed: { x: 2, z: 1, turn: 90 } };
     expect(isStillBrought(toBed, { dead: [] }, PLACES)).toBe(true);
     expect(isStillBrought(toBed, { dead: [] }, { fighters: [lying("c", 5)] })).toBe(false);
-    expect(isStillBrought({ id: "y", grave: 0, marker: "cross" }, { dead: [fighter("y")] }, PLACES)).toBe(true);
-    expect(isStillBrought({ id: "y", grave: 1, marker: "cross" }, { dead: [fighter("y")] }, PLACES)).toBe(false);
+    const toGrave = (grave: number): ToGrave => ({ id: "y", grave, marker: "cross" });
+    expect(isStillBrought(toGrave(0), { dead: [fighter("y")] }, PLACES)).toBe(true);
+    expect(isStillBrought(toGrave(1), { dead: [fighter("y")] }, PLACES)).toBe(false);
   });
 });

@@ -1,8 +1,7 @@
-import type { InjuryMark, PartFit } from "../../domain/model/look";
-import DRESSED from "./content/dressedFigures.json";
-
-/** The models there are of a dressed figure: for ordinary 3D, sculpted for pixel art, and, of some, the one for ordinary 3D drawn over by an AI. */
-export type DressedLook = "smooth" | "sculpted" | "drawn";
+import type { InjuryMark, PartFit } from "../../../domain/model/look";
+import DRESSED from "./dressedFigures.json";
+import { DRESSED_LOOKS } from "./dressedLooks";
+import type { DressedLook } from "./dressedLooks";
 
 interface Models {
   readonly body: string;
@@ -12,7 +11,7 @@ interface Models {
 }
 
 /** The content's dressed figures as each look draws them, by their ids; `pipeline/dressed/` makes the models and writes the list. */
-export const DRESSED_MODELS: Readonly<Record<DressedLook, Readonly<Record<string, Models>>>> = { smooth: modelsFor("smooth"), sculpted: modelsFor("sculpted"), drawn: modelsFor("drawn") };
+export const DRESSED_MODELS: Readonly<Record<DressedLook, Readonly<Record<string, Models>>>> = Object.fromEntries(DRESSED_LOOKS.map((look) => [look, modelsFor(look)])) as Record<DressedLook, Readonly<Record<string, Models>>>;
 
 /**
  * How each lasting injury of the rules shows on a dressed figure, by the meshes that its model for ordinary 3D and the

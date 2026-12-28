@@ -24,7 +24,7 @@ export function fighterGrid(design: FighterDesign): FactoryGrid {
     rowsOnRecords: { collection: "warbands", label: "Looks" },
     cellsOnItems: { list: "recruits", label: "Look" },
     cellModels: true,
-    notes: design.notes === true,
+    notes: design.notes,
     rows: (content) => (content.get("warbands") ?? []).map((warband) => ({ id: idOf(warband), label: textOf(warband["name"], idOf(warband)) })),
     columns: fighterTypes,
     cellFrom(content, rowId, columnId) {

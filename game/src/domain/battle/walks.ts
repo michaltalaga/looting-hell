@@ -3,31 +3,41 @@ import { isStanding } from "./battleState";
 import { inTheWayFrom } from "./inTheWay";
 import type { Walk, WalkLimits } from "./ports/gridSpace";
 import type { TacticalKnowledge } from "./ports/tacticalRules";
+import type { WalkSituation, WalkStop } from "./ports/walkStop";
 import type { Point } from "./point";
 import { seenBy } from "./sight";
 import { weaponsReaching } from "./strikes";
 import type { TacticalState } from "./tacticalState";
 import { placesOfThings, takesUp, thingOn } from "./thingsLying";
 
+/** What a walk goes by. */
+type Going = Pick<TacticalKnowledge, "space" | "tactics" | "stops">;
+
 /** Over whoever and whatever is there. */
 const ANYWHERE: WalkLimits = { occupied: () => false, stopsAt: () => false };
 
 /**
  * Where a fighter can walk with these steps, as far as their side knows: where others stand there is no room, or of those on
- * their way where they are bound for, and coming next to an enemy ends a walk (its zone of control). An enemy whom nobody of
- * the side sees changes nothing, so no way that is missing gives them away; whoever comes next to one stops there after all.
- * Coming to something that they take up ends a walk too; anybody else goes round it.
+ * their way where they are bound for, they go round what they don't take up, and a walk ends where the battle's `stops` say. An
+ * enemy whom nobody of the side sees changes nothing, so no way that is missing gives them away; once on their way, it stops them
+ * after all.
  */
-export function walksOf(battle: BattleState, fighter: BattleFighter, steps: number, knowledge: Pick<TacticalKnowledge, "space" | "tactics">): readonly Walk[] {
+export function walksOf(battle: BattleState, fighter: BattleFighter, steps: number, knowledge: Going): readonly Walk[] {
   return knowledge.space.reachable(fighter.at, steps, limitsOf(battle, fighter, knowledge));
 }
 
 /** The way a fighter would go to a cell, however many turns that takes, by the same rules; null where none leads there. */
-export function wayTo(battle: BattleState, fighter: BattleFighter, cell: Point, knowledge: Pick<TacticalKnowledge, "space" | "tactics">): Walk | null {
+export function wayTo(battle: BattleState, fighter: BattleFighter, cell: Point, knowledge: Going): Walk | null {
   return knowledge.space.nearest(fighter.at, limitsOf(battle, fighter, knowledge), (each) => knowledge.space.sameCell(each, cell));
 }
 
-function limitsOf(battle: BattleState, fighter: BattleFighter, { space, tactics }: Pick<TacticalKnowledge, "space" | "tactics">): WalkLimits {
+/** Tells of a cell whether a walk ends there, asking every stop. */
+export function endsWalk(situation: WalkSituation, stops: readonly WalkStop[]): (cell: Point) => boolean {
+  const ends = stops.map((stop) => stop(situation));
+  return (cell) => ends.some((endsAt) => endsAt(cell));
+}
+
+function limitsOf(battle: BattleState, fighter: BattleFighter, { space, tactics, stops }: Going): WalkLimits {
   const seen = seenBy(battle, fighter.sideId, space, tactics);
   const friends = battle.fighters.filter((other) => other.id !== fighter.id && other.sideId === fighter.sideId && isStanding(other));
   const enemies = battle.fighters.filter((other) => seen.has(other.id));
@@ -40,7 +50,7 @@ function limitsOf(battle: BattleState, fighter: BattleFighter, { space, tactics 
   };
   return {
     occupied: (cell: Point) => isInTheWay(cell) || (isAtThing(cell) && goesRound(cell)),
-    stopsAt: (cell: Point) => isAtThing(cell) || enemies.some((enemy) => space.holdsUp(enemy.at, fighter.at, cell)),
+    stopsAt: endsWalk({ battle, walker: fighter, enemies, space, tactics }, stops),
   };
 }
 
@@ -53,9 +63,10 @@ export function enemiesWithinReach(state: TacticalState, fighter: BattleFighter,
  * The walk that brings a fighter to where it is the fewest steps on to somebody or something there, or null where none brings
  * them nearer than they are: steps round houses and all, so nobody waits behind a wall.
  */
-export function walkTowards(battle: BattleState, fighter: BattleFighter, goal: Point, steps: number, { space, tactics }: Pick<TacticalKnowledge, "space" | "tactics">): Walk | null {
+export function walkTowards(battle: BattleState, fighter: BattleFighter, goal: Point, steps: number, knowledge: Going): Walk | null {
+  const { space } = knowledge;
   if (space.sameCell(goal, fighter.at)) return null;
-  const walks = walksOf(battle, fighter, steps, { space, tactics });
+  const walks = walksOf(battle, fighter, steps, knowledge);
   const right = walks.find(({ to }) => space.sameCell(goal, to));
   if (right) return right;
   // Looked for from there, so that the search ends at the first of them it comes to.

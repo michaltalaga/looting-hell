@@ -49,7 +49,7 @@ export class Highlights {
     const moves = { ...NOTHING_LIT, ...(isWalking ? { aims: this.surprise } : this.moves) };
     const { targets } = this.orders;
     const under = this.isGroundShown ? this.ground : { watched: this.sight.watched };
-    return { ...moves, targets: targets.length > 0 ? [...moves.targets, ...targets] : moves.targets, ...under, hasLines: this.isGroundShown || !isWalking, wayOut: wayOutFor(state, this.sideId), pointed: this.pointing.cellAmong(moves) };
+    return { ...moves, targets: targets.length > 0 ? [...moves.targets, ...targets] : moves.targets, ...under, hasLines: this.isGroundShown || !isWalking, wayOut: wayOutFor(state, this.sideId, this.session.context.goals), pointed: this.pointing.cellAmong(moves) };
   }
 
   /** The strike on the enemy pointed at that one of those picked can make from where they stand, while nobody fights: a click there does just that. */

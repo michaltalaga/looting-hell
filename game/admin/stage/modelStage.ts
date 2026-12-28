@@ -81,7 +81,7 @@ export class ModelStage {
     this.played.take(this.shown);
     before.forEach(dispose);
     for (const shown of this.shown) unveil(shown, true);
-    this.look.show({ meshes: this.shown.flatMap(({ entries }) => meshesOf(entries)), surfaces: this.shown.flatMap(({ surfaces }) => surfaces), bodies: this.shown.flatMap(({ entries, lostEyes }) => entries.flatMap(({ skeletons }) => skeletons.map((skeleton) => ({ skeleton, lostEyes })))) });
+    this.look.show({ meshes: this.shown.flatMap(({ entries }) => meshesOf(entries)), surfaces: this.shown.flatMap(({ surfaces }) => surfaces), bodies: this.shown.flatMap(({ entries, figure }) => entries.flatMap(({ skeletons }) => skeletons.map((skeleton) => ({ skeleton, figure })))) });
     this.played.play(this.played.asked);
     this.view.lookAt(this.shown, figures);
     return problems;

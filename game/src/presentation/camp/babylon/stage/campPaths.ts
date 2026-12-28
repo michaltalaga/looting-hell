@@ -1,6 +1,6 @@
 import type { Room } from "../../../battle/room/room";
 import type { Goings, Paths } from "../../onFoot/goings";
-import type { Helpers, HomecomingPaths } from "../../onFoot/homecoming";
+import type { Helpers, HomecomingPaths } from "../../onFoot/home/broughtHome";
 import { BY_STRETCHER } from "../../onFoot/routes";
 import type { Obstacle } from "../../onFoot/wayRound";
 import type { CampLook } from "../../road/campLook";

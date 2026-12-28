@@ -1,9 +1,9 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
+import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { STANDING, STANDING_RATES } from "../../../src/presentation/battle/babylon/standing";
-import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
+import { DRESSED_MODELS } from "../../../src/themes/lootingHell/figures/dressedModels";
 import { atOnce } from "../support/atOnce";
 import { sceneOfModels } from "../support/sceneOfModels";
 
@@ -19,7 +19,7 @@ function moved({ joints }: BakedBody, one: number, other: number): number {
   return Math.max(...joints.map((joint) => Math.hypot(...[0, 1, 2].map((axis) => joint[one * 3 + axis]! - joint[other * 3 + axis]!))));
 }
 
-describe.each(Object.entries(TRIAL_FIGURES))("standing about, as the %s figures do", (_look, figures) => {
+describe.each(Object.entries(FIGURE_SETS))("standing about, as the %s figures do", (_look, figures) => {
   it.each([...Object.keys(DRESSED_MODELS.smooth), "flayer"])("%s goes from breathing to each other thing and back without a jump", async (kind) => {
     const { body: model } = figures(kind)!;
     const body = atOnce(bakeBody(model, await library.get(model), scene, new Set(STANDING), { rates: STANDING_RATES }));

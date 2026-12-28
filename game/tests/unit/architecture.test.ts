@@ -75,6 +75,11 @@ describe("architecture", () => {
     }
   });
 
+  it("names the theme in one place, so that another one is chosen there for all that is shown and heard", () => {
+    const naming = sourceFiles(SRC).filter((file) => layerOf(file) !== "themes" && importsOf(file).some((specifier) => /(^|\/)themes\//.test(specifier)));
+    expect(naming.map((file) => relative(SRC, file))).toEqual([join("composition", "theme.ts")]);
+  });
+
   it("keeps the browser out of the domain, rules, themes and application", () => {
     const pure = files.filter((file) => ["domain", "rules", "themes", "application"].includes(layerOf(file)));
     for (const file of pure) {

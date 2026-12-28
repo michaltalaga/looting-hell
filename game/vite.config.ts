@@ -14,6 +14,8 @@ export default defineConfig({
     rolldownOptions: {
       // Four pages: the title screen the game opens on, the player's games, the camp, and the trial battle.
       input: { title: "index.html", games: "games.html", camp: "camp.html", trial: "trial.html" },
+      // A theme is content alone, asked for in one place (`composition/theme.ts`): a page leaves out what it uses nothing of.
+      treeshake: { moduleSideEffects: (id) => !/[\\/]src[\\/]themes[\\/]/.test(id) },
       output: {
         codeSplitting: {
           groups: [

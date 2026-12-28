@@ -20,6 +20,13 @@ export interface CampStyle {
   afterBattle(): Promise<AfterBattleViewMaker>;
 }
 
+/** What each screen that shows the band shows in place of a style's own view where that can't be drawn. */
+export interface StandIns {
+  readonly camp: CampSceneMaker;
+  readonly muster: MusterViewMaker;
+  readonly afterBattle: AfterBattleViewMaker;
+}
+
 /** The camp in the look the player has chosen for the game: shared by every screen that shows the band, so all of them are drawn alike. */
 export class CampStyles {
   private readonly styles: readonly CampStyle[];

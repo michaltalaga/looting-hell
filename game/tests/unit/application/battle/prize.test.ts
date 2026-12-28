@@ -8,7 +8,7 @@ import type { Prize } from "../../../../src/domain/battle/prize";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { TacticalAi } from "../../../../src/rules/battle/tactics/tacticalAi";
-import { boardOf, weaponOf } from "../../support/battleFixtures";
+import { boardOf, GOALS, weaponOf } from "../../support/battleFixtures";
 import { battleOnFoot, LOOK } from "../../support/battleOnFoot";
 
 /** Nobody's middle comes nearer than this to where the prize lies, in metres, but whoever takes it up. */
@@ -82,7 +82,7 @@ describe("what the band has come for, while they walk about freely", () => {
   });
 
   it("is pointed to before the way out, which is shown as well once somebody carries anything there, and after it is taken only that", () => {
-    const signs = (prize: Partial<Prize>, finds: readonly Find[]) => goalSigns(battle({ a: cell(10, 6), x: FAR }, {}, prize, { sideId: "south", wayOut: [OUT], finds }).session.state, "south", NOBODY).map(({ at }) => at);
+    const signs = (prize: Partial<Prize>, finds: readonly Find[]) => goalSigns(battle({ a: cell(10, 6), x: FAR }, {}, prize, { sideId: "south", wayOut: [OUT], finds }).session.state, "south", NOBODY, GOALS).map(({ at }) => at);
     expect(signs({}, [])).toEqual([HERE]);
     expect(signs({}, [painting("a")])).toEqual([HERE, OUT]);
     expect(signs({ carrierId: "a", wayOut: [OUT] }, [])).toEqual([OUT]);
@@ -103,14 +103,14 @@ describe("what the band has come for, with nobody left to keep it from them", ()
   it("is still taken up by whoever comes to it, and pointed to until then, but carrying it out ends nothing, nor is anybody told to: the field is theirs until they finish", () => {
     const { session, until, send, carrier, arrived, fighter, told, fell } = battle({ a: cell(10, 6), x: FAR });
     fell("x");
-    expect(goalSigns(session.state, "south", NOBODY)).toMatchObject([{ at: HERE }]);
+    expect(goalSigns(session.state, "south", NOBODY, GOALS)).toMatchObject([{ at: HERE }]);
     send(HERE, "a");
     expect(until(() => carrier() === "a")).toBe(true);
     send(OUT, "a");
     expect(until(arrived("a"))).toBe(true);
     until(() => false);
     expect(fighter("a").at).toEqual(OUT);
-    expect([goalSigns(session.state, "south", NOBODY), wayOutFor(session.state, "south")]).toEqual([[], []]);
+    expect([goalSigns(session.state, "south", NOBODY, GOALS), wayOutFor(session.state, "south", GOALS)]).toEqual([[], []]);
     expect([session.state.phase, told("prizeCarriedOut"), told("battleWon")]).toEqual(["walking", [], []]);
     session.dispatch({ type: "finish", sideId: "south" });
     expect(session.state.battle.winner).toBe("south");

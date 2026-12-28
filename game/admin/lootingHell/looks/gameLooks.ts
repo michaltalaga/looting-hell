@@ -1,6 +1,6 @@
 import { GAME_LOOKS } from "../../../src/composition/gameLooks.ts";
 import type { DrawnLook } from "../../../src/composition/gameLooks.ts";
-import type { FigureSet } from "../../../src/composition/trialFigures.ts";
+import type { FigureSet } from "../../../src/composition/figureSets.ts";
 import type { LiquidKind, PropKind } from "../../../src/domain/model/battlefield.ts";
 import { FlatSurfaces } from "../../../src/presentation/battle/babylon/flatSurfaces.ts";
 import { inSquares } from "../../../src/presentation/battle/babylon/atmosphere/inSquares.ts";

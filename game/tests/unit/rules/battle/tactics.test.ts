@@ -17,7 +17,7 @@ import { PACES } from "../../../../src/rules/battle/tactics/paces";
 import { stepByStep } from "../../../../src/rules/battle/tactics/stepByStepPlayback";
 import { charging, flanking } from "../../../../src/rules/battle/tactics/strikeEdges";
 import { TacticalAi } from "../../../../src/rules/battle/tactics/tacticalAi";
-import { BLADE, USUAL_PLAYBACK, USUAL_STRIKE, battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
+import { BLADE, USUAL_PLAYBACK, USUAL_STRIKE, battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf, walkedBy } from "../../support/battleFixtures";
 import { ScriptedRandom } from "../../support/fixtures";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 
@@ -255,24 +255,24 @@ describe("the computer in a turn-based battle", () => {
     const x = at("x", "north", 10, 10);
     const strong = fighterOf("a", "south", { at: beside(x.at, -1), wounds: 3, woundsLeft: 3 });
     const weak = fighterOf("b", "south", { at: space.neighbours(x.at).find((spot) => !space.sameCell(spot, strong.at)) as Point, wounds: 3, woundsLeft: 1 });
-    const state = tacticalOf([strong, weak, x], { sideToAct: "north", activation: { fighterId: "x", walked: 0, struck: false } });
+    const state = tacticalOf([strong, weak, x], { sideToAct: "north", activation: { fighterId: "x", did: [] } });
     expect(ai.decide(state, "north", ctx)).toEqual({ type: "strike", sideId: "north", fighterId: "x", targetId: "b" });
   });
 
   it("walks toward the nearest enemy it sees, and ends its activation once it has walked", () => {
-    const state = tacticalOf([at("a", "south", 10, 4), at("x", "north", 10, 11)], { sideToAct: "north", activation: { fighterId: "x", walked: 0, struck: false } });
+    const state = tacticalOf([at("a", "south", 10, 4), at("x", "north", 10, 11)], { sideToAct: "north", activation: { fighterId: "x", did: [] } });
     const command = ai.decide(state, "north", ctx) as Extract<TacticalCommand, { type: "walk" }>;
     expect(command.type).toBe("walk");
     expect(space.distance(command.to, cell(10, 4))).toBeLessThan(space.distance(cell(10, 11), cell(10, 4)));
-    expect(ai.decide({ ...state, activation: { fighterId: "x", walked: 2, struck: false } }, "north", ctx)).toEqual({ type: "endActivation", sideId: "north" });
+    expect(ai.decide({ ...state, activation: { fighterId: "x", did: [walkedBy(2)] } }, "north", ctx)).toEqual({ type: "endActivation", sideId: "north" });
   });
 
   it("seeing nobody, goes by ear, towards the nearest there is", () => {
-    const state = tacticalOf([at("a", "south", 2, 2), at("x", "north", 18, 18)], { sideToAct: "north", activation: { fighterId: "x", walked: 0, struck: false } });
+    const state = tacticalOf([at("a", "south", 2, 2), at("x", "north", 18, 18)], { sideToAct: "north", activation: { fighterId: "x", did: [] } });
     const command = ai.decide(state, "north", ctx) as Extract<TacticalCommand, { type: "walk" }>;
     expect(command.type).toBe("walk");
     expect(space.distance(command.to, cell(2, 2))).toBeLessThan(space.distance(cell(18, 18), cell(2, 2)));
-    const alone = tacticalOf([at("a", "south", 2, 2, { activity: "down" }), at("x", "north", 10, 10)], { sideToAct: "north", activation: { fighterId: "x", walked: 0, struck: false } });
+    const alone = tacticalOf([at("a", "south", 2, 2, { activity: "down" }), at("x", "north", 10, 10)], { sideToAct: "north", activation: { fighterId: "x", did: [] } });
     expect(ai.decide(alone, "north", ctx)).toEqual({ type: "endActivation", sideId: "north" });
   });
 
@@ -284,7 +284,7 @@ describe("the computer in a turn-based battle", () => {
     const stepsLeft = () => walled.space.reachable(goal, Infinity, { occupied: () => false, stopsAt: () => false }).find(({ to }) => walled.space.sameCell(to, state.battle.fighters[1]?.at as Point))?.steps ?? Infinity;
     for (let turn = 0; turn < 8 && stepsLeft() > 1; turn += 1) {
       const before = stepsLeft();
-      state = { ...state, activation: { fighterId: "x", walked: 0, struck: false } };
+      state = { ...state, activation: { fighterId: "x", did: [] } };
       const command = ai.decide(state, "north", walled) as Extract<TacticalCommand, { type: "walk" }>;
       state = { ...state, battle: battleOf(state.battle.fighters.map((one) => (one.id === "x" ? { ...one, at: command.to } : one)), { board }) };
       expect(stepsLeft()).toBeLessThan(before);

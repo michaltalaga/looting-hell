@@ -1,6 +1,6 @@
 import { Vector3 } from "@babylonjs/core";
 import { describe, expect, it, onTestFinished } from "vitest";
-import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
+import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
 import type { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { CampPose } from "../../../src/presentation/camp/babylon/band/campPose";
@@ -74,7 +74,7 @@ const LOOKS = (["smooth", "pixel"] as const).flatMap((figures) => LOOTING_HELL.w
 describe("whoever works at a thing in the camp", () => {
   it.each(LOOKS)("has their hands on it, or their tool in it: $id, $figures figures, its buildings at every level", async ({ figures, id: warbandId }) => {
     const setUp = sceneOfModels(onTestFinished);
-    const { stage, improvements, whereabouts, cast, drawn } = campStageOf(warbandId, setUp, { figures: TRIAL_FIGURES[figures] });
+    const { stage, improvements, whereabouts, cast, drawn } = campStageOf(warbandId, setUp, { figures: FIGURE_SETS[figures] });
     const { band: crowd, models } = stage;
     const seen = new Set<string>();
     const isNew = (place: string): boolean => seen.size < seen.add(place).size;

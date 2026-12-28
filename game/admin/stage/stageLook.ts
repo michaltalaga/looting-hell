@@ -1,4 +1,5 @@
 import type { AbstractMesh, ArcRotateCamera, Material, Mesh, Scene, Skeleton, Vector3 } from "@babylonjs/core";
+import type { Figure } from "./figure.ts";
 
 /** What is behind the figures, and the ground they stand on, one with it: a warm grey, light enough for dark clothes to stand out from. */
 export const BACKDROP = "#6b645d";
@@ -15,10 +16,10 @@ export interface StageDress {
   surface(name: string): Material | null;
 }
 
-/** The bones of a figure on a stage, and which of its eyes are gone, for a look that draws eyes itself. */
+/** The bones of a figure on a stage, and the figure as it was made, for a look that draws some of it itself. */
 export interface StandingBody {
   readonly skeleton: Skeleton;
-  readonly lostEyes: readonly number[];
+  readonly figure: Figure;
 }
 
 /** What stands on a stage: every mesh drawn, those of them that lie flat and cast no shadow, and the bodies of the figures among it. */

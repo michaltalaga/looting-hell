@@ -1,20 +1,19 @@
 import type { Room } from "../../../battle/room/room";
-import { graveOf } from "../../road/cemetery";
 import type { RoadPlan } from "../../road/roadPlan";
 import type { Carried, Gone, Route } from "../carrying";
 import { APART, waitingOn } from "../carrying";
 import type { Start } from "../routes";
-import { BEHIND, BY_STRETCHER, fetchedFrom, LIE_IN_SIGHT, startOf, wayToBed, wayToGrave } from "../routes";
+import { BEHIND, BY_STRETCHER, fetchedFrom, LIE_IN_SIGHT, startOf } from "../routes";
 import type { Obstacle } from "../wayRound";
 import type { Comers, Homecomer } from "./comers";
-import type { Brought } from "./trips";
+import { isHome } from "./comers";
 
 /** How often along its way it is looked at how much room a stretcher takes, in metres. */
 const SWEPT = 0.4;
 
-export const carriedOf = (brought: Brought): Carried => ({ id: brought.id, isDead: "grave" in brought });
+export const carriedOf = ({ brought, place }: Pick<Homecomer, "brought" | "place">): Carried => ({ id: brought.id, isDead: place.isForTheDead });
 
-/** Which way each stretcher goes, from the gate of Hell or from where somebody lies there to their bed or their grave. */
+/** Which way each stretcher goes, from the gate of Hell or from where somebody lies there to where they belong. */
 export class StretcherWays {
   private readonly plan: RoadPlan;
   private readonly comers: Comers;
@@ -39,23 +38,20 @@ export class StretcherWays {
 
   /** Whoever lies at the gate of Hell until they are fetched, and the stretcher under them; null for anybody else, and for one there is no room for in sight until their bearers come. */
   waitingOf(comer: Homecomer): ReturnType<typeof waitingOn> | null {
-    const { brought, bearers, lies, isSentFor, doing } = comer;
+    const { bearers, lies, isSentFor, doing } = comer;
     if (doing !== "waits" || lies === null || (lies >= LIE_IN_SIGHT && !isSentFor)) return null;
-    return waitingOn(carriedOf(brought), bearers, this.startFor(comer));
+    return waitingOn(carriedOf(comer), bearers, this.startFor(comer));
   }
 
   /** Which way somebody is brought, round what is there now, from the gate of Hell or from where they have come to. */
   routeOf(comer: Homecomer, index: number, gone?: Gone): Route {
-    const { brought } = comer;
-    const from = { start: this.startFor(comer), gone };
-    const around = this.inTheWayOf(brought.id);
-    const inLine = this.comers.boundLike(comer, index).filter((other) => !this.comers.isHome(other)).length;
-    return "grave" in brought ? wayToGrave(this.plan, graveOf(brought.grave), around, Math.max(0, inLine - 1), from) : wayToBed(this.plan, brought.bed, around, inLine > 0 ? inLine - 1 : null, from);
+    const before = this.comers.boundLike(comer, index).filter((other) => !isHome(other)).length;
+    return comer.place.wayThere(this.inTheWayOf(comer.brought.id), before, { start: this.startFor(comer), gone });
   }
 
-  /** All the room that those take who are brought to a bed, on their whole way there. */
-  get toBeds(): readonly Room[] {
-    return this.comers.boundForBeds.flatMap((comer) => sweptOn(this.routeOf(comer, 0)));
+  /** All the room that those with this stretcher take on their whole way there, with nobody to wait for. */
+  sweptTo(comer: Homecomer): readonly Room[] {
+    return sweptOn(this.routeOf(comer, 0));
   }
 }
 

@@ -1,7 +1,7 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
-import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
+import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import type { HeldModel } from "../../../src/presentation/battle/babylon/heldModel";
@@ -9,7 +9,7 @@ import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon
 import type { FighterFigure, HeldPart } from "../../../src/presentation/battle/fighterFigure";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
+import { DRESSED_MODELS } from "../../../src/themes/lootingHell/figures/dressedModels";
 import { atOnce } from "../support/atOnce";
 import type { SkinFace } from "../support/bakedSkin";
 import { cornersShown, facesOf } from "../support/bakedSkin";
@@ -23,7 +23,7 @@ const LOOKS = [{ look: "smooth", open: 200 }, { look: "pixel", open: 120 }] as c
 const ENDS_IN_HAND = { smooth: /spade/, pixel: /^$/ };
 const HOLDERS = LOOKS.flatMap(({ look, open }) =>
   Object.keys(DRESSED_MODELS.smooth).flatMap((id) => {
-    const weapon = TRIAL_FIGURES[look](id)?.held.find(({ loaded, model }) => !loaded && FOR_BOTH_HANDS.test(model));
+    const weapon = FIGURE_SETS[look](id)?.held.find(({ loaded, model }) => !loaded && FOR_BOTH_HANDS.test(model));
     return weapon && !ENDS_IN_HAND[look].test(weapon.model) ? [{ look, open, id, weapon }] : [];
   })
 );
@@ -87,7 +87,7 @@ function openIn(body: BakedBody, hand: readonly SkinFace[], part: HeldPart, held
 
 describe("whoever holds something in both hands", () => {
   it.each(HOLDERS)("has each of them closed round it as they walk: $id ($look)", async ({ look, open, id, weapon }) => {
-    const figure = TRIAL_FIGURES[look](id)!;
+    const figure = FIGURE_SETS[look](id)!;
     const [body, held] = [await bodyOf(figure, "walk"), heldModelOf(await library.get(weapon.model), () => {})];
     const { start, end } = body.clips.get("walk")!;
     // A bow is in the left hand alone until it is drawn.
@@ -101,7 +101,7 @@ describe("whoever holds something in both hands", () => {
   });
 
   it.each(HOLDERS.filter(({ weapon }) => isBow(weapon)))("keeps a bow in the left hand however quickly the right one goes for an arrow and draws it: $id ($look)", async ({ look, open, id, weapon }) => {
-    const figure = TRIAL_FIGURES[look](id)!;
+    const figure = FIGURE_SETS[look](id)!;
     const [body, held] = [await bodyOf(figure, "attack"), heldModelOf(await library.get(weapon.model), () => {})];
     const [hand, { start, end }] = [handOf(body, figure.show, "l"), body.clips.get("attack")!];
     for (let row = start; row <= end; row += 1) expect(openIn(body, hand, weapon, held, row), `row ${row - start}`).toBeLessThan(open);
@@ -110,7 +110,7 @@ describe("whoever holds something in both hands", () => {
 
 describe("whoever digs in the camp, by a move made for hands of a usual size", () => {
   it.each(LOOKS)("has the middle of both hands on the spade, but for a moment: $look", async ({ look }) => {
-    const figure = campLooks(TRIAL_FIGURES[look]).lookFor(LOOTING_HELL.warbandTypes[0]!.id).figureOf({ villagerId: "undertaker" })!;
+    const figure = campLooks(FIGURE_SETS[look]).lookFor(LOOTING_HELL.warbandTypes[0]!.id).figureOf({ villagerId: "undertaker" })!;
     const spade = figure.held.find(({ model }) => model.endsWith("/spade.glb"))!;
     const [body, held] = [await bodyOf(figure, "dig", figure.campClips), heldModelOf(await library.get(spade.model), () => {})];
     const { start, end } = body.clips.get("dig")!;

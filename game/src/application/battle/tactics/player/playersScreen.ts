@@ -1,5 +1,4 @@
 import type { SideId } from "../../../../domain/battle/battleState";
-import { goesAlongside } from "../../../../domain/battle/goingAlongside";
 import type { FighterKinds } from "../../../../domain/model/fighterKind";
 import type { EndByHand } from "../../../debug/endByHand";
 import { battleHistory } from "../battleHistory";
@@ -76,19 +75,21 @@ export class PlayersScreen {
     this.drawnAbout = this.about;
     const outlook = state.phase === "fighting" ? orders.outlook : state;
     const { acting } = chosen;
+    const goesAlongside = context.turns.goesAlongside(state);
     view.show(tacticalModel({
       state,
       outlook,
       ordered: orders.ordered,
       sideId,
+      context,
       seen: sight.enemies,
       picked: chosen.picked,
       paused: pause.isOn,
       awaitsOrder: pause.awaitsOrder,
       lostSight: sight.lostAt.length > 0,
-      busy: busy && !goesAlongside(state),
-      goesAlongside: goesAlongside(state),
-      walkLeft: lengthTold(acting && outlook.activation ? Math.max(0, context.tactics.steps(acting, outlook.battle) - outlook.activation.walked) : 0, context.space),
+      busy: busy && !goesAlongside,
+      goesAlongside,
+      walkLeft: lengthTold(acting && outlook.activation ? context.allowance.stepsLeft(outlook.activation, context.tactics.steps(acting, outlook.battle)) : 0, context.space),
       kinds,
       notice,
       news,

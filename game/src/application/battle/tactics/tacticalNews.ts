@@ -1,9 +1,9 @@
 import type { BattleFighterId } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
 import { findOf } from "../../../domain/battle/plunder";
+import { prizeToGetAwayWith } from "../../../domain/battle/prize";
 import type { BattleNews, StrikeRolled } from "../../../domain/battle/tacticalEvents";
 import { listed } from "../../view/words";
-import { prizeToGetAwayWith } from "./goalSign";
 import type { TacticalSnapshot } from "./tacticalSnapshot";
 import { enemiesInSight } from "./tacticalSnapshot";
 

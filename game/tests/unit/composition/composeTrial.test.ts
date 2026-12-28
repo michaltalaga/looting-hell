@@ -1,44 +1,18 @@
-import { Matrix, Vector3 } from "@babylonjs/core";
-import { afterAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { TacticalState } from "../../../src/domain/battle/tacticalState";
 import type { TacticalViewModel } from "../../../src/application/battle/tactics/tacticalModel";
 import { gridOf } from "../../../src/composition/battlefieldProviders";
-import { bandSizeFrom, MOST_A_SIDE, composeTrial, FIRST_TRIAL_LOOK, moodFrom, placeFrom, TRIAL_BAND_SIZES, TRIAL_MOODS, trialLooks, trialPlaces } from "../../../src/composition/composeTrial";
-import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
-import { swinging } from "../../../src/domain/battle/blow";
+import { bandSizeFrom, MOST_A_SIDE, composeTrial, moodFrom, placeFrom, TRIAL_BAND_SIZES, TRIAL_MOODS, trialPlaces } from "../../../src/composition/composeTrial";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
-import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
-import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
-import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
-import type { TrialFigures } from "../../../src/presentation/battle/trialFigure";
-import { openingOnBand } from "../../../src/presentation/battle/tactics/openingView";
-import { HexSpace } from "../../../src/rules/battle/hexSpace";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
-import { boardOf, fighterOf, USUAL_STRIKE } from "../support/battleFixtures";
 import { DRESSED_FIGHTERS } from "../support/dressedFighters";
-import { sceneOfModels } from "../support/sceneOfModels";
-import { isServed, readModel } from "../support/publicFiles";
 
 const BIGGEST = MOST_A_SIDE;
 const PLACES = trialPlaces("bright");
 const KINDS = [...new Set(TRIAL_BANDS.flatMap((band) => band.recruits.map((recruit) => recruit.id)))];
-/** Everyone the figures on trial draw: the trial's own fighters, and those that only missions field. */
-const EVERYONE = [...new Set([...KINDS, ...DRESSED_FIGHTERS])];
 const CREATURES = ["flayer", "hellhound"];
-const PLAYED = ["idle", "walk", "attack", "hit", "death"];
-/** The bone a figure strikes with: at the tip of what it strikes with, or where it holds the weapon the game gives it. */
-const STRIKES = "socket_hand_r";
-/** How broad a held thing may be across its length, in metres: the broadest is a crossbow, made larger for pixel art. */
-const WIDEST_HELD = 0.9;
-/** How near its target's middle a blow must come to be seen to land, and how far past it would come out behind, in metres. */
-const LANDS = 0.4;
-const HALF_A_BODY = 0.2;
-/** How near to as far as it gets what strikes must be as the blow lands, in metres. */
-const ARRIVED = 0.1;
 const FRAME = 1 / 30;
-const SPOT = { x: 10, z: 10 };
 
 function trial(fightersASide: number, seed = 3, place = "") {
   const shown: TacticalViewModel[] = [];
@@ -101,10 +75,6 @@ describe("the trial battle", () => {
     expect([...DRESSED_FIGHTERS, ...CREATURES]).toEqual(expect.arrayContaining(fielded));
   });
 
-  it("has every dressed figure sculpted for pixel art as well", () => {
-    expect(Object.keys(DRESSED_MODELS.sculpted)).toEqual(Object.keys(DRESSED_MODELS.smooth));
-  });
-
   it("offers another fight, not a camp, once it is over", () => {
     const { battle, last, finished } = trial(TRIAL_BAND_SIZES[0]);
     battle.handle({ type: "retreat" });
@@ -118,122 +88,4 @@ describe("the trial battle", () => {
     for (const size of [1, 7, 20, 50]) expect(bandSizeFrom(`?fighters=${size}`)).toBe(size);
     for (const search of ["", "?fighters=0", "?fighters=7.5", "?fighters=many", "?fighters=2000"]) expect(bandSizeFrom(search)).toBe(TRIAL_BAND_SIZES[0]);
   });
-
-  it("draws the hex battle's looks with the figures made for each, opening in ordinary 3D", () => {
-    const { bright: looks, grimdark } = trialLooks({ read: readModel, modelUrl: () => null }, openingOnBand(1280, 800));
-    expect(looks.map((look) => look.id)).toEqual([FIRST_TRIAL_LOOK, "pixel-2", "pixel-3", "drawn"]);
-    const others: Readonly<Record<string, TrialFigures>> = { [FIRST_TRIAL_LOOK]: TRIAL_FIGURES.smooth, drawn: TRIAL_FIGURES.drawn };
-    for (const look of looks) {
-      expect(look.picture, look.id).toContain(`/${look.id}.webp`);
-      for (const recruitId of KINDS) expect(look.figureOf({ fighter: fighterOf("a", "south", { recruitId }), warbandTypeId: "trial-band", figure: recruitId, look: null, fitOf: () => null })).toBe((others[look.id] ?? TRIAL_FIGURES.pixel)(recruitId));
-    }
-    // The same looks in both moods, but for the ground and the light.
-    expect(grimdark.map(({ id }) => id)).toEqual(looks.map(({ id }) => id));
-    const board = boardOf({ soil: "grass" });
-    for (const look of looks) expect(look.boardAs?.(board) ?? board, look.id).toBe(board);
-    for (const look of grimdark) expect(look.boardAs?.(board).soil, look.id).not.toBe(board.soil);
-    for (const figures of Object.values(TRIAL_FIGURES)) {
-      for (const recruitId of KINDS) expect(figures(recruitId)).not.toBeNull();
-      expect(figures("nobody")).toBeNull();
-    }
-  });
-
-  it("draws Hell's scenery in full quality in ordinary 3D and as made for pixel art in pixels, where only what belongs above ground turns grim", () => {
-    const { bright, grimdark } = trialLooks({ read: readModel, modelUrl: (collection, id) => `${collection}/${id}` }, openingOnBand(1280, 800));
-    const drawnBy = (looks: typeof bright, id: string) => ["pew", "barrel"].map((prop) => looks.find((look) => look.id === id)?.propModel?.(prop));
-    for (const looks of [bright, grimdark]) expect(drawnBy(looks, FIRST_TRIAL_LOOK)).toEqual(["props/grim-pew", "props/grim-barrel"]);
-    expect(drawnBy(grimdark, "pixel-2")).toEqual(["props/pew", "props/grim-barrel"]);
-    expect(drawnBy(bright, "pixel-2")).toEqual(["props/pew", "props/barrel"]);
-  });
-
-  it("has somebody stand in, in every look, for a fighter whose type was deleted since they were hired", () => {
-    const { bright, grimdark } = trialLooks({ read: readModel, modelUrl: () => null }, openingOnBand(1280, 800));
-    for (const look of [...bright, ...grimdark]) {
-      const figure = look.figureOf({ fighter: fighterOf("a", "south", { recruitId: "deleted-since" }), warbandTypeId: "mad-megs-mob", figure: null, look: null, fitOf: () => null });
-      expect(isServed(figure?.body ?? "nobody"), look.id).toBe(true);
-    }
-  });
-
-  it("draws skeletons that splinter where the others bleed", () => {
-    for (const figures of Object.values(TRIAL_FIGURES)) {
-      for (const recruitId of KINDS) expect(figures(recruitId)?.spills?.wet ?? true, recruitId).toBe(!recruitId.includes("skeleton"));
-    }
-  });
 });
-
-describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURES.pixel], ["the look with drawings", TRIAL_FIGURES.drawn]] as const)("the figures on trial made for %s", (_look, figureOf) => {
-  const { scene, library } = sceneOfModels(afterAll);
-  const crowd = new FighterCrowd(scene, library);
-  afterAll(() => crowd.dispose());
-
-  /** A figure's body, made ready when its own test asks for it: all of them at once take longer than a slow machine may. */
-  async function bodyOf(kind: string) {
-    const fighter = fighterOf(kind, "south", { recruitId: kind, at: SPOT });
-    const made = async () => {
-      crowd.draw([fighter], ({ recruitId }) => figureOf(recruitId), 0);
-      await crowd.settled();
-    };
-    await made();
-    // What it holds is asked for once its body is there.
-    await made();
-    return crowd.bakedBodies().find((body) => body.url === figureOf(kind)?.body);
-  }
-
-  /** The corners of what a figure strikes with, in its striking bone's own axes. */
-  async function strikingPoints({ held }: FighterFigure): Promise<readonly Vector3[]> {
-    const weapon = held.find(({ bone }) => bone === STRIKES);
-    if (!weapon) return [Vector3.Zero()];
-    const { corners, length } = heldModelOf(await library.get(weapon.model), () => {});
-    return corners.map((corner) => Vector3.TransformCoordinates(corner, fitMatrix(weapon, length)));
-  }
-
-  it.each(EVERYONE)("%s has every mesh it shows, and every move the battle plays", async (kind) => {
-    const body = (await bodyOf(kind))!;
-    const { show, marks = {} } = figureOf(kind)!;
-    // Beside what it shows, only what it would with an injury for good.
-    expect(new Set(body.parts.map((part) => part.name))).toEqual(new Set([...show, ...Object.values(marks).flatMap(({ adds }) => adds)]));
-    for (const clip of PLAYED) expect(body.clips.has(clip), clip).toBe(true);
-    for (const { bone } of figureOf(kind)!.held) expect(body.sockets.has(bone), bone).toBe(true);
-  });
-
-  it.each(EVERYONE)("%s holds things a hand can hold, and nothing left over from their making", async (kind) => {
-    for (const { model } of figureOf(kind)!.held) {
-      const { corners } = heldModelOf(await library.get(model), () => {});
-      const sizes = (["x", "y", "z"] as const).map((axis) => Math.max(...corners.map((corner) => corner[axis])) - Math.min(...corners.map((corner) => corner[axis])));
-      const [, breadth] = sizes.sort((a, b) => b - a);
-      expect(breadth, model).toBeLessThan(WIDEST_HELD);
-    }
-  });
-
-  it.each(EVERYONE)("%s reaches the enemy beside it as the battle lands its blow, never coming out behind", async (kind) => {
-    const figure = figureOf(kind) as FighterFigure;
-    const fighter = fighterOf(kind, "south", { recruitId: kind, at: SPOT });
-    const strikes = (await bodyOf(kind))!.sockets.get(STRIKES)!;
-    const points = await strikingPoints(figure);
-    const distance = nextDistance();
-    let time = 10;
-    const reached: { readonly landed: boolean; readonly z: number }[] = [];
-    const { landsAfter, endsAfter } = USUAL_STRIKE;
-    const striking = swinging(fighter, { ...fighter, id: "target", at: { x: SPOT.x, z: SPOT.z + distance } }, time, USUAL_STRIKE);
-    const landsAt = time + landsAfter;
-    for (const ends = time + endsAfter; time < ends; time += FRAME) {
-      crowd.draw([striking], () => figure, time);
-      const pose = crowd.poseOf(kind, figure)!;
-      const place = Matrix.FromArray(strikes, pose.row * 16);
-      const seen = points.map((point) => Vector3.TransformCoordinates(point, place)).filter(({ y }) => y > 0);
-      reached.push({ landed: time >= landsAt, z: pose.position.z - SPOT.z + Math.max(...seen.map(({ z }) => z)) });
-    }
-    const furthest = Math.max(...reached.map(({ z }) => z));
-    expect(reached.find(({ landed }) => landed)!.z).toBeGreaterThan(furthest - ARRIVED);
-    expect(furthest).toBeGreaterThan(distance - LANDS);
-    expect(furthest).toBeLessThan(distance + HALF_A_BODY);
-  });
-});
-
-/** How far apart two fighters on neighbouring hexes stand, in metres. */
-function nextDistance(): number {
-  const space = new HexSpace(boardOf());
-  const cell = space.cells.find((each) => space.neighbours(each).length === 6)!;
-  const [next] = space.neighbours(cell);
-  return Math.hypot(next!.x - cell.x, next!.z - cell.z);
-}

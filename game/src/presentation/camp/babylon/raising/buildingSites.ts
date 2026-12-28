@@ -3,7 +3,7 @@ import type { BuildingWorks } from "../../road/buildingWorks";
 import type { CampModels, Thing } from "../campModels";
 import { WALKED_INTO } from "../thingRooms";
 import { Construction } from "./construction";
-import type { Strike } from "./construction";
+import type { Strike } from "./strike";
 import { isDrawn } from "./piecedMesh";
 
 /** Told of what goes on at the camp's building sites. */

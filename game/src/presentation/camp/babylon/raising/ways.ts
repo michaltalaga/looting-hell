@@ -27,6 +27,8 @@ interface Motion {
   readonly down: Moving;
   readonly seconds: { readonly up: number; readonly down: number };
   readonly strikes: { readonly up: number; readonly down: number };
+  /** It strikes the ground on its way up too, as it comes out of it or lies on it: others strike what they are put on. Whatever falls strikes the ground. */
+  readonly fromTheGround?: true;
 }
 
 /** A piece comes into sight over this share of its way up, and goes out of it over as much at the end of its way down. */
@@ -122,12 +124,12 @@ const collapsing: Moving = (done, room) => {
 
 const MOTIONS: Readonly<Record<Way, Motion>> = {
   heap: { up: growingUp, down: undoing(growingUp), seconds: { up: 6.5, down: 6.5 }, strikes: { up: 0.05, down: 0.05 } },
-  rise: { up: outOfTheGround, down: undoing(outOfTheGround), seconds: { up: 1.3, down: 1 }, strikes: { up: 0.1, down: 0.1 } },
+  rise: { up: outOfTheGround, down: undoing(outOfTheGround), seconds: { up: 1.3, down: 1 }, strikes: { up: 0.1, down: 0.1 }, fromTheGround: true },
   line: { up: growingUp, down: undoing(growingUp), seconds: { up: 2.2, down: 1 }, strikes: { up: 1, down: 1 } },
   stand: { up: stoodUp, down: toppling, seconds: { up: 0.8, down: 1 }, strikes: { up: 0.85, down: FALL.ends } },
   lower: { up: letDownFrom(OVER.beam), down: tumbling, seconds: { up: 0.45, down: 1 }, strikes: { up: 1, down: FALL.ends } },
   knock: { up: knockedOn, down: tumbling, seconds: { up: 0.6, down: 0.9 }, strikes: { up: DRIVEN[1].to, down: FALL.ends } },
-  hoist: { up: hauledUp, down: collapsing, seconds: { up: 1.6, down: 1 }, strikes: { up: 0.2, down: FALL.ends } },
+  hoist: { up: hauledUp, down: collapsing, seconds: { up: 1.6, down: 1 }, strikes: { up: 0.2, down: FALL.ends }, fromTheGround: true },
   unroll: { up: unrolled, down: tumbling, seconds: { up: 0.7, down: 1 }, strikes: { up: 0.5, down: FALL.ends } },
   set: { up: letDownFrom(OVER.thing), down: tumbling, seconds: { up: 0.4, down: 0.8 }, strikes: { up: 1, down: FALL.ends } },
   kindle: { up: flaringUp, down: undoing(flaringUp), seconds: { up: 0.6, down: 0.4 }, strikes: { up: 0.3, down: 0.3 } },
@@ -147,6 +149,11 @@ export function secondsOf(way: Way, direction: Direction): number {
 export function strikesAt(way: Way, direction: Direction): number {
   const { strikes } = MOTIONS[way];
   return direction === "up" ? strikes.up : 1 - strikes.down;
+}
+
+/** Whether it strikes the ground then, rather than the building where it is put. */
+export function strikesGround(way: Way, direction: Direction): boolean {
+  return direction === "down" || MOTIONS[way].fromTheGround === true;
 }
 
 /** Between where a piece stood at the level below and where it stands now. */

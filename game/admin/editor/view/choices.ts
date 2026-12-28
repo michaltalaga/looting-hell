@@ -5,7 +5,7 @@ import type { Choice, ChoiceField, Field, Place, RefField } from "../schema.ts";
 import { button, h } from "./dom.ts";
 import { followValue, setValue, valueAt } from "./editTarget.ts";
 import type { EditTarget } from "./editTarget.ts";
-import { refChoices } from "./valueInputs.ts";
+import { refChoices } from "./references.ts";
 
 /** A field that offers one of several things. */
 type ChoosingField = ChoiceField | RefField;

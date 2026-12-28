@@ -1,7 +1,7 @@
 import { BundledUiKits } from "../presentation/dom/bundledUiKits";
 import { onlyButtons, orKitOf, UiKitDresser, withButtonsOf } from "../presentation/dom/uiKit";
 import type { UiKits } from "../presentation/dom/uiKit";
-import { STAND_IN_KIT, UI_KIT_NOTES, UI_KIT_PICTURES } from "../themes/lootingHell/uiKits";
+import { STAND_IN_KIT, UI_KIT_NOTES, UI_KIT_PICTURES } from "./theme";
 
 /** Every kit as it was made, with nothing standing in for what one lacks. */
 export const BUNDLED_KITS: UiKits = new BundledUiKits(UI_KIT_NOTES, UI_KIT_PICTURES);

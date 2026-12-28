@@ -1,8 +1,10 @@
-import type { Mesh, Vector3 } from "@babylonjs/core";
+import type { Mesh } from "@babylonjs/core";
 import type { Direction, Way } from "../../campMoments";
 import { PiecedMesh } from "./piecedMesh";
 import type { Piece, Stood } from "./pieces";
-import { glided, poseOf, secondsOf, strikesAt } from "./ways";
+import { strikeBetween } from "./strike";
+import type { Strike } from "./strike";
+import { glided, poseOf, secondsOf } from "./ways";
 
 /** How long a building takes to go up whole, in seconds: so much for each piece that comes or goes, within these, but never less than this many times as long as its slowest piece. */
 const TAKES = { each: 0.034, least: 4.5, most: 9, slowest: 1.9 } as const;
@@ -10,14 +12,6 @@ const TAKES = { each: 0.034, least: 4.5, most: 9, slowest: 1.9 } as const;
 const TEARING = 1.7;
 /** What of the building before isn't in the new one is cleared away first: over up to this share of the time, by how much there is of it; the new one begins once so much of that is done. */
 const CLEARING = { most: 0.6, before: 0.4 } as const;
-
-/** A piece that struck the ground or the building: what it was, where, and how wide it is, in metres. */
-export interface Strike {
-  readonly way: Way;
-  readonly direction: Direction;
-  readonly at: Vector3;
-  readonly wide: number;
-}
 
 /** What moves on its own in a building going up or coming down. */
 interface Mover {
@@ -86,8 +80,8 @@ export class Construction {
       const before = mover.there;
       mover.there = toward(before, wanted, seconds / secondsOf(way, goes));
       this.lay(mover, goes);
-      const strikes = strikesAt(way, goes);
-      if (!mover.stood && before !== strikes && Math.min(before, mover.there) <= strikes && Math.max(before, mover.there) >= strikes) this.strike(this.strikeOf(mover, way, goes));
+      const strike = mover.stood ? null : strikeBetween(mover.mesh, mover.index, before, mover.there);
+      if (strike) this.strike(strike);
     }
     this.show();
   }
@@ -117,13 +111,6 @@ export class Construction {
     else if (stood) mesh.pose(index, glided(there, stood, room));
     else if (there === 0) mesh.hide(index);
     else mesh.pose(index, poseOf(way, direction, there, room));
-  }
-
-  private strikeOf({ mesh, index }: Mover, way: Way, direction: Direction): Strike {
-    const { low, high } = (mesh.pieces[index] as PiecedMesh["pieces"][number]).room;
-    // What comes out of the ground or falls to it strikes it; what is put up strikes where it goes.
-    const y = way === "rise" || way === "hoist" || direction === "down" ? 0 : low[1];
-    return { way, direction, at: mesh.inWorld([(low[0] + high[0]) / 2, y, (low[2] + high[2]) / 2]), wide: Math.max(high[0] - low[0], high[2] - low[2]) };
   }
 
   private show(): void {

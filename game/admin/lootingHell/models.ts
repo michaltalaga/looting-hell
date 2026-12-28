@@ -1,4 +1,4 @@
-import { DRESSED_MODELS } from "../../src/themes/trialBattle/dressedModels.ts";
+import { DRESSED_MODELS } from "../../src/themes/lootingHell/figures/dressedModels.ts";
 import { TRIAL_BANDS } from "../../src/themes/trialBattle/trialBands.ts";
 import { idOf } from "../editor/json.ts";
 import { givenModels } from "./givenModels.ts";

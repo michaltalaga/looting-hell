@@ -59,8 +59,8 @@ export interface CampSceneModel {
   readonly lastBattle: LastBattle;
   /** A sheet for each hangs on the board, where it is seen standing. */
   readonly missions: readonly MissionCardModel[];
-  /** Whether the gate of hell can be gone through to somewhere, or just stands there. */
-  readonly leadsToHell: boolean;
+  /** What the gate behind the camp is called and where it leads; null where it just stands there. */
+  readonly gate: { readonly name: string; readonly leadsTo: string } | null;
   readonly selected: CampTarget | null;
 }
 

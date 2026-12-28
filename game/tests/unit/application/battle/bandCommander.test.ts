@@ -4,11 +4,11 @@ import type { Point } from "../../../../src/domain/battle/point";
 import type { Prize } from "../../../../src/domain/battle/prize";
 import type { Find } from "../../../../src/domain/battle/plunder";
 import type { TacticalCommand } from "../../../../src/domain/battle/tacticalCommand";
-import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
+import type { Deed, TacticalState } from "../../../../src/domain/battle/tacticalState";
 import type { Weapon } from "../../../../src/domain/battle/weapon";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
-import { battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
+import { battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf, STRUCK, walkedBy } from "../../support/battleFixtures";
 
 const board = boardOf();
 const walled = boardOf({ obstacles: [obstacleOn({ x0: 0, z0: 11, x1: 20, z1: 13 })] });
@@ -43,7 +43,7 @@ function orderOf(places: Readonly<Record<string, Point>>, arms: Readonly<Record<
   return new BandCommander().decide(state, "south", tacticalContext(new SeededRandom(1), on));
 }
 
-const acting = (fighterId: string, walked = 0, struck = false) => ({ activation: { fighterId, walked, struck } });
+const acting = (fighterId: string, ...did: readonly Deed[]) => ({ activation: { fighterId, did } });
 const farness = (order: TacticalCommand | null, from: Point) => (order?.type === "walk" ? space.distance(order.to, from) : Number.NaN);
 
 describe("the band's commander, before anybody has noticed the band", () => {
@@ -111,7 +111,7 @@ describe("the band's commander in a fight", () => {
 
   it("strikes whom it can do the most to", () => {
     const places = { a: HERE, x: beside(HERE, 0), "x-hurt": beside(HERE, 3) };
-    expect(orderOf(places, {}, { more: acting("a", 1), wounds: { "x-hurt": 1 } })).toEqual({ type: "strike", sideId: "south", fighterId: "a", targetId: "x-hurt" });
+    expect(orderOf(places, {}, { more: acting("a", walkedBy(1)), wounds: { "x-hurt": 1 } })).toEqual({ type: "strike", sideId: "south", fighterId: "a", targetId: "x-hurt" });
   });
 
   it("walks up to an enemy to strike by hand, but has whoever shoots stay out of their reach", () => {
@@ -133,7 +133,7 @@ describe("the band's commander in a fight", () => {
 
   it("has nothing left to say to whoever has struck, to the other side's turn, or with everybody spent", () => {
     const places = { a: beside(HERE), x: HERE };
-    expect(orderOf(places, {}, { more: acting("a", 0, true) })).toBeNull();
+    expect(orderOf(places, {}, { more: acting("a", STRUCK) })).toBeNull();
     expect(orderOf(places, {}, { more: { sideToAct: "north" } })).toBeNull();
     expect(orderOf(places, {}, { more: { spent: ["a"] } })).toBeNull();
   });

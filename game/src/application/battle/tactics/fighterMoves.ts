@@ -5,7 +5,8 @@ import { metresBetween } from "../../../domain/battle/point";
 import type { Walk } from "../../../domain/battle/ports/gridSpace";
 import type { StrikeOdds, TacticalKnowledge } from "../../../domain/battle/ports/tacticalRules";
 import { armsOf, bestStrike, weaponsReaching } from "../../../domain/battle/strikes";
-import type { TacticalState } from "../../../domain/battle/tacticalState";
+import type { Activation, TacticalState } from "../../../domain/battle/tacticalState";
+import { having, stepsWalked } from "../../../domain/battle/tacticalState";
 import { enemiesWithinReach, walksOf, wayTo } from "../../../domain/battle/walks";
 import { lengthTold } from "./lengths";
 
@@ -52,23 +53,26 @@ export class FighterMoves {
   /** The way last asked for: it is for as long as the mouse rests. */
   private last: { readonly to: Point; readonly going: Going | null } | null = null;
 
-  constructor(state: TacticalState, fighter: BattleFighter, walked: number, knowledge: TacticalKnowledge) {
+  /** `activation` is their turn by then: what they have done in it says what they may still do. */
+  constructor(state: TacticalState, fighter: BattleFighter, activation: Activation, knowledge: TacticalKnowledge) {
+    const { allowance, tactics, space } = knowledge;
     this.state = state;
     this.fighter = fighter;
     this.knowledge = knowledge;
     this.acting = fighter.at;
-    const walks = walksOf(state.battle, fighter, knowledge.tactics.steps(fighter, state.battle) - walked, knowledge);
+    const walks = allowance.forbids("walk", activation) ? [] : walksOf(state.battle, fighter, allowance.stepsLeft(activation, tactics.steps(fighter, state.battle)), knowledge);
     this.walks = walks.map(({ to }) => to);
     this.ways = new Map(walks.map((walk) => [walk.to, walk]));
-    const inReach = enemiesWithinReach(state, fighter, knowledge);
-    this.comingUpTo = knowledge.space.isSeamless ? this.comeUpTo(walks, state.battle.fighters.filter((other) => other.sideId !== fighter.sideId && isStanding(other) && !inReach.includes(other))) : new Map();
+    const inReach = allowance.forbids("strike", activation) ? [] : enemiesWithinReach(state, fighter, knowledge);
+    const mayStrikeAfter = walks.filter(({ steps }) => !allowance.forbids("strike", having(activation, { type: "walk", steps })));
+    this.comingUpTo = space.isSeamless ? this.comeUpTo(mayStrikeAfter, state.battle.fighters.filter((other) => other.sideId !== fighter.sideId && isStanding(other) && !inReach.includes(other))) : new Map();
     const comeUpTo = state.battle.fighters.filter(({ id }) => this.comingUpTo.has(id));
     this.targets = [...inReach, ...comeUpTo].map(({ at }) => at);
     this.aims = [
-      ...inReach.flatMap((enemy) => this.aimFrom(fighter.at, enemy, walked)),
+      ...inReach.flatMap((enemy) => this.aimFrom(fighter.at, enemy, stepsWalked(activation))),
       ...comeUpTo.flatMap((enemy) => {
         const { to, steps } = this.comingUpTo.get(enemy.id) as Walk;
-        return this.aimFrom(to, enemy, walked + steps);
+        return this.aimFrom(to, enemy, stepsWalked(activation) + steps);
       }),
     ];
   }
