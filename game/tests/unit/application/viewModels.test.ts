@@ -19,9 +19,11 @@ import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 import { billTotal } from "../../../src/domain/rules/ruleset";
 import { hireCost, upkeepBill } from "../../../src/application/queries";
-import { context, fighterNamed, inPhase, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
+import { context, fighterNamed, inPhase, mustered, needing, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
 
 const ctx = context();
+/** The same game, but that the Reliquary needs the forge. */
+const strict = context(needing("reliquary", { improvementId: "cauldron-forge", level: 2 }));
 const camp = newCampaign(ctx);
 const matriarch = fighterNamed(camp, "Mother Geertruy");
 const costOf = (recruitId: string) => MAD_MEGS_MOB.recruits.find((recruit) => recruit.id === recruitId)!.cost;
@@ -203,7 +205,7 @@ describe("camp screen", () => {
 
   it("shows each improvement's status, level and next step", () => {
     const home = withLevels(camp, { "gaping-jaw": 1, "bell-of-alarms": 2, "cauldron-forge": 1, reliquary: 1 });
-    const model = campModel(home, ctx);
+    const model = campModel(home, strict);
     expect(card(model, "gaping-jaw")).toMatchObject({
       status: "built",
       levelLabel: "Level 1 of 3",
@@ -219,7 +221,7 @@ describe("camp screen", () => {
       upkeepLabel: "Upkeep 0 gold a mission",
       action: { enabled: false, reason: "Needs Cauldron Forge, level 2." },
     });
-    expect(card(campModel(camp, ctx), "reliquary")).toMatchObject({
+    expect(card(campModel(camp, strict), "reliquary")).toMatchObject({
       status: "locked",
       levelLabel: "Not built",
       upkeepLabel: "Upkeep 24 gold a mission",
@@ -233,7 +235,7 @@ describe("camp screen", () => {
 
   it("offers to tear down what is built, says what it brings and warns of what else goes with it", () => {
     const home = withLevels(camp, { "gaping-jaw": 2, "cauldron-forge": 2, reliquary: 1 });
-    const model = campModel(home, ctx);
+    const model = campModel(home, strict);
     const { tearDown } = card(model, "gaping-jaw");
     expect(tearDown?.action).toMatchObject({ intent: { type: "tearDown", improvementId: "gaping-jaw" }, enabled: true });
     const salvage = run(home, tearDown!.action.intent as { type: "tearDown"; improvementId: string }, ctx).funds - home.funds;
@@ -244,7 +246,7 @@ describe("camp screen", () => {
     // The Reliquary needs the forge; the forge needs nothing.
     expect(card(model, "cauldron-forge").tearDown?.warning).toContain("Reliquary");
     expect(card(model, "reliquary").tearDown?.warning).toBeNull();
-    expect(card(campModel(withLevels(camp, { "cauldron-forge": 1, reliquary: 1 }), ctx), "cauldron-forge").tearDown?.warning, "it is of no use already").toBeNull();
+    expect(card(campModel(withLevels(camp, { "cauldron-forge": 1, reliquary: 1 }), strict), "cauldron-forge").tearDown?.warning, "it is of no use already").toBeNull();
 
     const crowd = Array.from({ length: MAD_MEGS_MOB.baseCapacity + 1 }, (_, index) => ({ ...matriarch, id: `twin-${index}` }));
     const crowded = campModel({ ...home, warband: { ...home.warband, fighters: crowd } }, ctx);

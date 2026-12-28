@@ -10,6 +10,7 @@ import { campaignContext } from "../../../src/composition/composeGame";
 import type { BattleReport, FighterAction } from "../../../src/domain/contracts/battleReport";
 import type { CampaignState } from "../../../src/domain/model/campaign";
 import type { Fighter } from "../../../src/domain/model/fighter";
+import type { Prerequisite } from "../../../src/domain/model/home";
 import type { LootTaken } from "../../../src/domain/model/loot";
 import type { MissionDefinition } from "../../../src/domain/model/mission";
 import type { Theme } from "../../../src/domain/model/theme";
@@ -60,6 +61,12 @@ export function d100(roll: number): number {
 
 export function context(theme: Theme = LOOTING_HELL, random: RandomSource = new SeededRandom(DEFAULT_SEED)): CampaignContext {
   return campaignContext(theme, random);
+}
+
+/** The theme with one building of its home of use only once another has reached a level. */
+export function needing(improvementId: string, prerequisite: Prerequisite, theme: Theme = LOOTING_HELL): Theme {
+  const improvements = theme.home.improvements.map((improvement) => (improvement.id === improvementId ? { ...improvement, prerequisites: [prerequisite] } : improvement));
+  return { ...theme, home: { ...theme.home, improvements } };
 }
 
 export function newCampaign(ctx: CampaignContext = context()): CampaignState {

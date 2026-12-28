@@ -12,7 +12,7 @@ import type { CampScreenParts } from "../../../src/presentation/camp/campScreen"
 import { plainCampScene } from "../../../src/presentation/camp/plainCampScene";
 import { DomStrategicView } from "../../../src/presentation/dom/domStrategicView";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
-import { NOW, ScriptedRandom, context, d100, fighterNamed, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
+import { NOW, ScriptedRandom, context, d100, fighterNamed, mustered, needing, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
 import { campStyles, settle, twoLooks } from "./camp/campFixtures";
 import { parchments, waysOn } from "./board/sheetFixtures";
 import { sumsInWords } from "./dom/asSeen";
@@ -21,8 +21,8 @@ const ctx = context();
 const camp = newCampaign(ctx);
 const matriarch = fighterNamed(camp, "Mother Geertruy");
 
-function modelOf(state: CampaignState, status: { notice?: string; busy?: boolean; detailsOpen?: boolean } = {}): StrategicViewModel {
-  return strategicViewModel(state, ctx, { notice: null, busy: false, ...status });
+function modelOf(state: CampaignState, status: { notice?: string; busy?: boolean; detailsOpen?: boolean } = {}, inGame = ctx): StrategicViewModel {
+  return strategicViewModel(state, inGame, { notice: null, busy: false, ...status });
 }
 
 /** The camp laid out plainly, which needs no 3D. */
@@ -106,14 +106,15 @@ describe("DOM strategic view: camp", () => {
     await show(modelOf(withLevels(camp, { "gaping-jaw": 1, "cauldron-forge": 1, reliquary: 1 })));
     expect(testId("funds").textContent).toBe("500");
     expect(testId("camp-scene").querySelectorAll("[data-plot]")).toHaveLength(6);
-    expect(testId("camp-scene").querySelectorAll(".status-built")).toHaveLength(2);
+    expect(testId("camp-scene").querySelectorAll(".status-built")).toHaveLength(3);
     expect(root.querySelector(".app")?.getAttribute("aria-busy")).toBe("false");
     expect(root.querySelector(".camp-card")).toBeNull();
     expect(testId("camp-scene").querySelectorAll("[data-fighter]")).toHaveLength(6);
   });
 
   it("shows the card of what is clicked, and closes it", async () => {
-    await show(modelOf(withLevels(camp, { "gaping-jaw": 1, "cauldron-forge": 1, reliquary: 1 })));
+    const strict = context(needing("reliquary", { improvementId: "cauldron-forge", level: 2 }));
+    await show(modelOf(withLevels(camp, { "gaping-jaw": 1, "cauldron-forge": 1, reliquary: 1 }), {}, strict));
     open('[data-plot="gaping-jaw"]');
     expect(root.querySelector('[data-improvement="gaping-jaw"] .pip-on')).not.toBeNull();
     open('[data-plot="reliquary"]');

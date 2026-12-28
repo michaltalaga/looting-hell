@@ -256,12 +256,13 @@ test("the campaign survives a reload", async ({ page }) => {
   await expect(await building(page, "bell-of-alarms")).toContainText("Level 1 of 2");
 });
 
-test("locked and unaffordable choices are disabled and say why", async ({ page }) => {
-  const relic = (await building(page, "reliquary")).getByRole("button", { name: /Build/ });
-  await expect(relic).toBeDisabled();
-  await expect(relic).toHaveAttribute("title", "Needs Cauldron Forge, level 2.");
-  await expect(card(page, "reliquary")).toContainText("Needs Cauldron Forge, level 2.");
+test("the Reliquary needs nothing but its price", async ({ page }) => {
+  await (await building(page, "reliquary")).getByRole("button", { name: /Build/ }).click();
+  await expect(funds(page)).toHaveText("20");
+  await expect(await building(page, "reliquary")).toContainText("Level 1 of 2");
+});
 
+test("unaffordable choices are disabled and say why", async ({ page }) => {
   await (await building(page, "bell-of-alarms")).getByRole("button", { name: /Build/ }).click();
   await (await building(page, "gaping-jaw")).getByRole("button", { name: /Build/ }).click();
   await expect(funds(page)).toHaveText("140");

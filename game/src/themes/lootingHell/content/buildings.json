@@ -275,12 +275,6 @@
     "warbands": [
       "mad-megs-mob"
     ],
-    "prerequisites": [
-      {
-        "improvementId": "cauldron-forge",
-        "level": 2
-      }
-    ],
     "levels": [
       {
         "cost": 480,
