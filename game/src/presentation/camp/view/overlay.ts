@@ -1,13 +1,13 @@
 import { shareOf } from "../../../domain/shares";
-import { coverSpots } from "../../dom/coverings";
-import { el } from "../../dom/elements";
 import type { Eye } from "../../space/eye";
 import { lookOf, seenBy } from "../../space/eye";
 import { Vector3 } from "../../space/vector3";
+import type { Covering, LaidAt, LaidPiece, Layer } from "../../ui/layer";
+import type { Piece } from "../../ui/piece";
 
-/** A button laid over the 3D picture where the thing it stands for is seen. */
+/** A piece laid over the 3D picture where the thing it stands for is seen. */
 interface Laid {
-  readonly button: HTMLElement;
+  readonly piece: LaidPiece;
   /** The foot of what it covers, or the spot it hangs over. */
   readonly foot: Vector3;
   /** How tall what it covers is, in metres; 0 for a plate that hangs over its spot in its own size. */
@@ -21,9 +21,9 @@ interface Laid {
 /** The edge of the picture from which a sign points the way to something off that side. */
 export type SignSide = "left" | "right";
 
-/** An element that covers all of a thing in the picture, whatever its shape. */
-interface Covering {
-  readonly element: HTMLElement;
+/** A piece that covers all of a thing in the picture, whatever its shape. */
+interface Covered {
+  readonly piece: Covering;
   /** The points of the thing furthest out. */
   readonly points: readonly Vector3[];
   readonly middle: Vector3;
@@ -42,91 +42,82 @@ const LIT = { far: 12, near: 5, least: 0.25 } as const;
 /** Of two things of a kind the nearer one is on top: from this, their distance from the viewer is taken, in metres. A sign at the picture's edge lies over every button. */
 const ON_TOP = { signs: 1500, buttons: 1000, coverings: 500 } as const;
 
-/** Keeps buttons over what they stand for, and what covers a whole thing over it, as the viewer moves, the nearer ones on top. */
+/** Keeps pieces over what they stand for, and what covers a whole thing over it, as the viewer moves, the nearer ones on top. */
 export class Overlay {
-  readonly element: HTMLElement;
-  /** All that covers a thing, under every button and drawn as one: where two things are lit, one before the other, the light is no stronger. */
-  private readonly group = el("div", { className: "coverings" });
-  private readonly laid = new Map<HTMLElement, Laid>();
-  private readonly coverings = new Map<HTMLElement, Covering>();
+  private readonly layer: Layer;
+  private readonly laid = new Map<Piece, Laid>();
+  private readonly covered = new Map<Piece, Covered>();
 
-  constructor(element: HTMLElement) {
-    this.element = element;
-    element.append(this.group);
+  constructor(layer: Layer) {
+    this.layer = layer;
   }
 
   /** Lights up everything that lights up when it is pointed at, or leaves off. */
   lightAll(isLit: boolean): void {
-    this.element.classList.toggle("all-lit", isLit);
+    this.layer.lightAll(isLit);
   }
 
-  lay(button: HTMLElement, foot: Vector3, tall: number, wide: number = WIDE): void {
-    if (!this.laid.has(button)) this.element.append(button);
-    this.laid.set(button, { button, foot, tall, wide, sign: null });
+  setShown(isShown: boolean): void {
+    this.layer.setShown(isShown);
   }
 
-  /** Hangs a sign at an edge of the picture, which points the way to a place while that is off that side; the page's style says how far from the edge. */
-  point(button: HTMLElement, foot: Vector3, sign: SignSide): void {
-    this.lay(button, foot, 0);
-    button.dataset["edge"] = sign;
-    this.laid.set(button, { button, foot, tall: 0, wide: WIDE, sign });
+  lay(piece: Piece, foot: Vector3, tall: number, wide: number = WIDE): void {
+    this.laid.set(piece, { piece: this.laid.get(piece)?.piece ?? this.layer.lay(piece), foot, tall, wide, sign: null });
   }
 
-  /** Has an element cover all of a thing in the picture, under every button (`coverSpots`). */
-  cover(element: HTMLElement, points: readonly Vector3[]): void {
-    if (!this.coverings.has(element)) this.group.append(element);
-    if (this.coverings.get(element)?.points === points) return;
-    const middle = Vector3.Middle(points);
-    this.coverings.set(element, { element, points, middle });
+  /** Hangs a sign at an edge of the picture, which points the way to a place while that is off that side. */
+  point(piece: Piece, foot: Vector3, sign: SignSide): void {
+    this.laid.set(piece, { piece: this.laid.get(piece)?.piece ?? this.layer.lay(piece), foot, tall: 0, wide: WIDE, sign });
   }
 
-  take(element: HTMLElement): void {
-    this.laid.delete(element);
-    this.coverings.delete(element);
-    element.remove();
+  /** Has a piece cover all of a thing in the picture, under everything that is laid. */
+  cover(piece: Piece, points: readonly Vector3[]): void {
+    const before = this.covered.get(piece);
+    if (before?.points === points) return;
+    this.covered.set(piece, { piece: before?.piece ?? this.layer.cover(piece), points, middle: Vector3.Middle(points) });
   }
 
-  /** Lays every button where its thing is now seen, in the size it is seen in. */
+  take(piece: Piece): void {
+    this.laid.get(piece)?.piece.take();
+    this.covered.get(piece)?.piece.take();
+    this.laid.delete(piece);
+    this.covered.delete(piece);
+  }
+
+  /** Takes away all of it, as the picture goes. */
+  clear(): void {
+    for (const piece of [...this.laid.keys(), ...this.covered.keys()]) this.take(piece);
+  }
+
+  /** Lays every piece where its thing is now seen, in the size it is seen in. */
   arrange(eye: Eye, width: number, height: number): void {
     const seen = seenBy(lookOf(eye), width, height);
-    for (const { button, foot, tall, wide, sign } of this.laid.values()) {
+    for (const { piece, foot, tall, wide, sign } of this.laid.values()) {
       const at = seen(foot);
-      if (sign) {
-        this.hang(button, sign, at, width, height);
-        continue;
-      }
-      button.style.display = at ? "" : "none";
-      if (!at) continue;
-      if (tall > 0) {
-        const high = at.y - (seen(foot.add(new Vector3(0, tall, 0)))?.y ?? at.y);
-        button.style.height = `${Math.max(SMALLEST.height, high).toFixed(1)}px`;
-        button.style.width = `${Math.max(SMALLEST.width, high * wide).toFixed(1)}px`;
-      }
-      button.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%)`;
-      button.style.zIndex = layerOf(ON_TOP.buttons, foot, eye);
+      piece.put(sign ? hung(sign, at, width, height) : at && { spot: at, order: orderOf(ON_TOP.buttons, foot, eye), ...(tall > 0 && { size: sizeOf(at.y - (seen(foot.add(new Vector3(0, tall, 0)))?.y ?? at.y), wide) }) });
     }
-    for (const { element, points, middle } of this.coverings.values()) {
+    for (const { piece, points, middle } of this.covered.values()) {
       const at = seen(middle);
       const isFarOff = at !== null && (at.x < -FAR_OFF * width || at.x > (1 + FAR_OFF) * width);
-      if (!coverSpots(element, isFarOff ? [] : points.flatMap((point) => seen(point) ?? []))) continue;
-      element.style.setProperty("--light", lightAt(Vector3.Distance(middle, eye.at)).toFixed(2));
-      element.style.zIndex = layerOf(ON_TOP.coverings, middle, eye);
+      piece.over(isFarOff ? [] : points.flatMap((point) => seen(point) ?? []), lightAt(Vector3.Distance(middle, eye.at)), orderOf(ON_TOP.coverings, middle, eye));
     }
   }
-
-  private hang(sign: HTMLElement, side: SignSide, at: Vector3 | null, width: number, height: number): void {
-    const beyond = at !== null && (side === "left" ? at.x < 0 : at.x > width);
-    sign.style.display = beyond ? "" : "none";
-    sign.style.zIndex = String(ON_TOP.signs);
-    sign.style.transform = `translateY(${(SIGNS_DOWN * height).toFixed(1)}px)`;
-  }
 }
+
+/** Where a sign hangs at its edge; nowhere while what it points to isn't off that side. */
+function hung(edge: SignSide, at: Vector3 | null, width: number, height: number): LaidAt | null {
+  const isBeyond = at !== null && (edge === "left" ? at.x < 0 : at.x > width);
+  return isBeyond ? { spot: { x: 0, y: SIGNS_DOWN * height }, edge, order: ON_TOP.signs } : null;
+}
+
+const sizeOf = (high: number, wide: number) => ({ width: Math.max(SMALLEST.width, high * wide), height: Math.max(SMALLEST.height, high) });
 
 /** How strong the light on a thing so far off is, as a share of the strongest. */
 function lightAt(away: number): number {
   return LIT.least + (1 - LIT.least) * shareOf(away, LIT.near, LIT.far);
 }
 
-function layerOf(onTop: number, at: Vector3, eye: Eye): string {
-  return String(Math.round(onTop - Vector3.Distance(at, eye.at)));
+/** Of two things of a kind the nearer one is on top. */
+function orderOf(onTop: number, at: Vector3, eye: Eye): number {
+  return Math.round(onTop - Vector3.Distance(at, eye.at));
 }

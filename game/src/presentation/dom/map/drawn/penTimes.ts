@@ -1,4 +1,4 @@
-import type { Spot } from "../../coverings";
+import type { Spot } from "../../../space/spot";
 import type { PenSpot } from "./penWay";
 
 /** How fast the pen goes, in the picture's points a second: drawing, and lifted above the paper. */

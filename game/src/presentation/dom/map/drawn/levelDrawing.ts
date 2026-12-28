@@ -1,5 +1,5 @@
 import type { Film } from "../../board/sheetDrawing";
-import type { Spot } from "../../coverings";
+import type { Spot } from "../../../space/spot";
 import type { NewOnMap } from "../mapHand";
 import { Quill } from "./quill";
 import type { HandTools } from "./quillHand";

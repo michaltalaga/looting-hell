@@ -1,4 +1,5 @@
 import type { Fate } from "../../../application/view/viewModel";
+import type { Unsubscribe } from "../../../domain/ports/eventBus";
 import { roundRoom } from "../../battle/room/room";
 import type { CampSetting } from "../../camp/campScene";
 import type { Stance } from "../../camp/onFoot/performer";
@@ -17,6 +18,7 @@ import { FIRST_ROW } from "../../gate/gateGround";
 import type { GatePlay } from "../../gate/gateStage";
 import { GateStage } from "../../gate/gateStage";
 import { Vector3 } from "../../space/vector3";
+import type { Piece } from "../../ui/piece";
 import type { AfterBattleView, AfterBattleViewMaker, Befalling, Find, Fought, Haul, LootTold, PlaceAfterBattle } from "../afterBattleView";
 import { HEAP_REACH } from "../heaped";
 import type { LineUp } from "../lineUp";
@@ -83,7 +85,8 @@ class BandAtGate implements AfterBattleView, GatePlay {
   private line: LineUp;
   /** How the viewer sees all of them. */
   private whole: Framing;
-  private readonly placeChanges = new ResizeObserver(() => this.frame());
+  /** Stop hearing that what lies over the picture has another size. */
+  private readonly leavePlaces: readonly Unsubscribe[];
   private troupe: Troupe;
   private stances: ReadonlyMap<string, Stance> = new Map();
 
@@ -112,11 +115,11 @@ class BandAtGate implements AfterBattleView, GatePlay {
     this.whole = this.framed();
     this.lookAtAll();
     this.stage.begin(this);
-    for (const part of [place.sheet, place.room]) this.placeChanges.observe(part);
+    this.leavePlaces = [place.sheet, place.room].map((part) => part.listen(() => this.frame()));
   }
 
-  get element(): HTMLElement {
-    return this.stage.element;
+  get piece(): Piece {
+    return this.stage.piece;
   }
 
   /** What is thrown, sold and given away. */
@@ -191,7 +194,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
   }
 
   dispose(): void {
-    this.placeChanges.disconnect();
+    for (const leave of this.leavePlaces) leave();
     this.stage.dispose();
   }
 
@@ -221,9 +224,9 @@ class BandAtGate implements AfterBattleView, GatePlay {
   }
 
   layTags(overlay: Overlay): void {
-    for (const { id, tag, covering } of this.fought) {
-      this.layTag(overlay, id, tag);
-      if (this.stances.has(id)) overlay.cover(covering, this.stage.band.roomOf(id));
+    for (const { id, over } of this.fought) {
+      this.layTag(overlay, id, over.tag);
+      if (this.stances.has(id)) overlay.cover(over.covering, this.stage.band.roomOf(id));
     }
     if (this.haul.client) this.layTag(overlay, CLIENT, this.haul.client.tag);
     if (this.before.chest) overlay.lay(this.haul.sum, this.stage.footOf(this.line.chest).add(new Vector3(0, SUM_HIGH, 0)), 0);
@@ -276,7 +279,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
     this.light.over(() => middle, "loot");
   }
 
-  private layTag(overlay: Overlay, id: string, tag: HTMLElement): void {
+  private layTag(overlay: Overlay, id: string, tag: Piece): void {
     const stance = this.stances.get(id);
     if (!stance) return;
     const { tall, wide } = isDown(stance.pose) ? TAKES.lying : TAKES.standing;

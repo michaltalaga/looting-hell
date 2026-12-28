@@ -404,9 +404,9 @@ describe("the camp screen", () => {
     open({ opensOn: { kind: "villager", id: "smith" } });
     screen.render({ ...model, promptsVillagers: true }, (intent) => intents.push(intent));
     await settle();
-    expect(element.querySelector<HTMLElement>(".camp-card .admin-fold")?.hidden).toBe(true);
+    expect(element.querySelector(".camp-card .admin-fold")).toBeNull();
     button("Animations")?.click();
-    expect(element.querySelector<HTMLElement>(".camp-card .admin-fold")?.hidden).toBe(false);
+    expect(element.querySelector(".camp-card .admin-fold")).not.toBeNull();
     const before = answer();
     button("Stir")?.click();
     const goes = answer();
@@ -505,7 +505,7 @@ describe("the camp screen", () => {
   it("folds debug mode's statuses away on a fighter's card, and once opened keeps them so through changes and other cards", async () => {
     const { screen: tester } = strategicViewModel(campaign, ctx, { notice: null, busy: false }, { statuses: fighterStatuses(ctx.ruleset) }) as { screen: CampScreenModel };
     const toggle = () => element.querySelector<HTMLButtonElement>(".camp-card .admin-tool");
-    const isOpen = () => element.querySelector<HTMLElement>(".camp-card .admin-fold")?.hidden === false;
+    const isOpen = () => element.querySelector(".camp-card .admin-fold") !== null;
     const emit = (intent: Intent) => intents.push(intent);
     open({ opensOn: LEADER });
     await settle();
@@ -534,6 +534,7 @@ describe("the camp screen", () => {
     open({ opensOn: LEADER });
     await settle();
     screen.render(tester, emit);
+    element.querySelector<HTMLButtonElement>(".camp-card .admin-tool")?.click();
     expect(named("Save")?.disabled).toBe(true);
     status("cracked-skull")?.click();
     status("lost-eye")?.click();

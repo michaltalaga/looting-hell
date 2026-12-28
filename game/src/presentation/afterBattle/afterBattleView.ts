@@ -1,6 +1,10 @@
 import type { FigureModel } from "../../application/view/figureModel";
 import type { Fate } from "../../application/view/viewModel";
 import type { CampSetting } from "../camp/campScene";
+import type { TagOver } from "../ui/parts/tagOver";
+import type { Piece } from "../ui/piece";
+import type { Place } from "../ui/place";
+import type { PriceTag } from "./priceTag";
 
 /** Somebody who fought, as they are shown after the battle. */
 export interface Fought {
@@ -15,10 +19,8 @@ export interface Fought {
   readonly fell: boolean;
   /** What became of one who fell, once the player knows it: a view made after that shows it from the start. */
   readonly fate: Fate | null;
-  /** What the player reads and clicks of them: the view lays it where they are seen. */
-  readonly tag: HTMLElement;
-  /** What covers them in the picture, wherever they are seen, to be pointed at and clicked. */
-  readonly covering: HTMLElement;
+  /** What the player reads and clicks of them, and what covers them in the picture: the view lays both where they are seen. */
+  readonly over: TagOver;
 }
 
 /** Part of one kind of loot: of which kind, by its place among them, how much of all of that kind it is, from 0 to 1, and what it is worth. */
@@ -37,8 +39,8 @@ export interface Find extends LootPart {
   readonly by: string | null;
   /** Whether that took both arms; if not, it was in their pack. */
   readonly inArms: boolean;
-  /** What it fetches: the view lays it over the thing and has it show, by the class `told`, as that is sold. */
-  readonly price: HTMLElement;
+  /** What it fetches: the view lays it over the thing and has it read as that is sold. */
+  readonly price: PriceTag;
 }
 
 /** One kind of loot that whoever had the mission done pays with. */
@@ -51,7 +53,7 @@ export interface Payment extends LootPart {
 export interface ClientSeen {
   readonly villagerId: string;
   /** What the player reads of them: the view lays it where they are seen. */
-  readonly tag: HTMLElement;
+  readonly tag: Piece;
   /** Whether what they asked for is done, as they hear: then they pay with whatever there is to pay with. */
   readonly isServed: boolean;
   /** What they asked for, and who has it, if it was brought. */
@@ -63,15 +65,15 @@ export interface Haul {
   readonly finds: readonly Find[];
   readonly pay: readonly Payment[];
   readonly client: ClientSeen | null;
-  readonly sum: HTMLElement;
+  readonly sum: Piece;
 }
 
 /** What else the screen lays over the view's picture: the view keeps everybody clear of it. */
 export interface PlaceAfterBattle {
   /** An empty part of the screen that ends where what the player clicks at its foot begins, and where a card stands open at its side. */
-  readonly room: HTMLElement;
+  readonly room: Place;
   /** Where it is written what came of the mission, in a corner of the picture. */
-  readonly sheet: HTMLElement;
+  readonly sheet: Place;
 }
 
 /** Told as the loot changes hands. */
@@ -98,7 +100,7 @@ export interface Befalling {
  * them. It acts out what it is told, each thing to its end or until the next one is asked for.
  */
 export interface AfterBattleView {
-  readonly element: HTMLElement;
+  readonly piece: Piece;
   /** Resolves once everybody can be seen. */
   readonly opened: Promise<void>;
   /** Turns to a fallen fighter, who hangs between life and death until their fate is shown; resolves once somebody is with them. */

@@ -1,5 +1,6 @@
 import type { FigureModel } from "../../application/view/figureModel";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
+import type { Place } from "./place";
 
 /**
  * A piece of what there is on a screen: a card, a text, a button and what a click on it does. A screen is a function from its
@@ -45,6 +46,8 @@ export interface About {
   readonly unread?: boolean | undefined;
   /** Whether something is under way there, during which nothing in it can be asked for. */
   readonly isBusy?: boolean | undefined;
+  /** Whether whoever has the screen read to them is told what is in it as it changes. */
+  readonly isTold?: boolean | undefined;
   /** What a program that goes through the screens finds it by, such as `{ recruit: "archer" }`. */
   readonly marks?: Readonly<Record<string, string>> | undefined;
   /** Numbers that its look goes by, such as how long a bar is. */
@@ -56,8 +59,8 @@ export interface About {
  * `foot`, `menu` and `aside` are what they are called; `scrap` and, in a list, `scrap-item` are sheets of their own that a card is nailed
  * together of; `group` holds things to choose from; `headline`, `title` and `heading` stand over the rest, as `paragraph`, `strong`,
  * `small`, `status` (told as it changes), `log` (each new line of it told) and `alert` (told at once) are texts; `asked` has something asked of the player before all else; a `mark` is a sign that says by its label what it stands for;
- * `facts` are numbers, a `term` and its `value` each; a `figure` has a `caption`; a `field` is something to set with its name; a
- * `table` has `rows` and, under them, its `sum`, each `row` a `row-name` and a `cell`.
+ * a `tooltip` tells more of something for as long as it is pointed at; `facts` are numbers, a `term` and its `value` each; a `figure` has a `caption`; a `field` is something to set with its name; a
+ * `table` has `columns` at its head, a `row` with a `column` each, its `rows` and, under them, its `sum`, each `row` a `row-name` and a `cell`.
  */
 export type PartIs =
   | "box"
@@ -86,6 +89,7 @@ export type PartIs =
   | "alert"
   | "asked"
   | "mark"
+  | "tooltip"
   | "facts"
   | "term"
   | "value"
@@ -93,6 +97,8 @@ export type PartIs =
   | "caption"
   | "field"
   | "table"
+  | "columns"
+  | "column"
   | "rows"
   | "sum"
   | "row"
@@ -105,8 +111,18 @@ export interface Part extends About {
   readonly within: readonly Child[];
   /** Whether a click on anything in it leaves the keyboard with whatever has it, such as the board of a battle. */
   readonly leavesKeys?: boolean | undefined;
-  /** What a click on it does, where that isn't on something in it to click; for the mouse alone, as something in it does the same. */
+  /** What a click on it does, where that isn't on something in it that a click does something with; for the mouse alone, as something in it does the same. */
   readonly press?: (() => void) | undefined;
+  /** What Escape does while the keyboard is at something in it. */
+  readonly escape?: (() => void) | undefined;
+  /** Told as the mouse comes over it and as it leaves. */
+  readonly point?: Pointed | undefined;
+  /** What any click on it and any key does, in place of all else, for as long as it says so. */
+  readonly anything?: (() => void) | undefined;
+  /** Has whoever holds this know where it stands. */
+  readonly place?: Place | undefined;
+  /** What all of it is written on, such as a parchment, where that has a drawer of its own. */
+  readonly ground?: Drawn | undefined;
 }
 
 /**
@@ -121,6 +137,11 @@ export interface Held {
   readonly shift: boolean;
 }
 
+/** What something is pointed at by: the mouse, or the keyboard once it is there. */
+export type PointedBy = "mouse" | "keys";
+/** Told as something begins to be pointed at and as it no longer is, also because it is gone. */
+export type Pointed = (isPointedAt: boolean, by: PointedBy) => void;
+
 /** Something to click. */
 export interface Button extends About {
   /** What a click does; none for what looks as its name says, such as a card to pick or an admin's tool. */
@@ -130,8 +151,7 @@ export interface Button extends About {
   /** What two clicks in a row do besides, and one with the other button. */
   readonly pressTwice?: (() => void) | undefined;
   readonly pressOther?: (() => void) | undefined;
-  /** Told as it begins to be pointed at, by the mouse or the keyboard, and as it no longer is, also because it is gone. */
-  readonly point?: ((isPointedAt: boolean) => void) | undefined;
+  readonly point?: Pointed | undefined;
   /** Whether it can be clicked now. */
   readonly enabled?: boolean | undefined;
   /** Whether it looks as if it couldn't be clicked, though it is still to be pointed at, as it tells something. */
@@ -175,8 +195,8 @@ export interface Icon extends About {
   readonly shows: IconId;
 }
 
-/** The signs there are: of gold, beside a sum or large, of the options, of what is an admin's, of the way on, of the way back in time, and those a warband has for something, such as one of a fighter's numbers, by its id. */
-export type IconId = "gold" | "gold-large" | "options" | "admin" | "onward" | "earlier" | `sign-${string}`;
+/** The signs there are: of gold, beside a sum or large, of the options, of what is an admin's, of the way on, of the way back in time, of danger and of how much more of it there might be, and those a warband has for something, such as one of a fighter's numbers, by its id. */
+export type IconId = "gold" | "gold-large" | "options" | "admin" | "onward" | "earlier" | "danger" | "no-danger" | `sign-${string}`;
 
 /** How wide and high a picture is, in points, or its place on the screen, in the screen's own pixels. */
 export interface PictureSize {

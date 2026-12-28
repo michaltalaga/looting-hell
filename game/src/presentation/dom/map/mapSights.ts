@@ -1,13 +1,14 @@
 import type { BelowModel, DistrictModel, KeyModel, LevelModel, WayDownModel } from "../../../application/view/mapScreenModel";
-import type { PieceOf } from "../../ui/piece";
-import { actionButton } from "../../ui/pieces";
-import type { MissionBoardView } from "../board/missionBoardView";
-import { client, guards, prize, tale } from "../board/missionLines";
+import type { MissionBoardView } from "../../board/missionBoardView";
+import { client, guards, prize, tale } from "../../board/missionLines";
+import { dangerMarks } from "../../map/dangerMarks";
+import type { RelicSlot } from "../../map/hellMapView";
+import type { Child, Piece, PieceOf } from "../../ui/piece";
+import { actionButton, box, heading, line, paragraph } from "../../ui/pieces";
 import { coveringFor } from "../coverings";
 import type { Emit } from "../elements";
 import { el } from "../elements";
-import { dangerMarks } from "./dangerMarks";
-import type { RelicSlot } from "./hellMapView";
+import { elementOf } from "../ui/pageSurface";
 
 /** Something on a map to be looked at. */
 export interface Sight {
@@ -17,7 +18,7 @@ export interface Sight {
   /** What lights it up on the picture, and is clicked just as well; null for what has its button alone. */
   readonly covering: HTMLElement | null;
   /** What is known of it, written on a sheet. */
-  readonly told: () => HTMLElement;
+  readonly told: () => Piece;
   /** The way there, from what there is one to. */
   readonly way: () => PieceOf<"button"> | null;
 }
@@ -36,7 +37,7 @@ export function belowSight({ levelId, way, unknown }: BelowModel, sheets: Sheets
     look(levelId);
     if (way?.open.enabled) emit(way.open.intent);
   };
-  const slip = way && el("span", { className: `hell-map-key${way.open.enabled ? " fits" : ""}` }, relicSlot("hell-map-relic", way.key.lootId), keyWords(way.key));
+  const slip = way && el("span", { className: `hell-map-key${way.open.enabled ? " fits" : ""}` }, elementOf(relicSlot("hell-map-relic", way.key.lootId)), elementOf(keyWords(way.key)));
   const name = way ? `${way.heading}. ${needed(way.key)} ${way.key.name}` : unknown.heading;
   // As the level is to be looked at once it is open, it has the same place for the keyboard.
   const button = el("button", { className: "hell-map-roll", attrs: { type: "button", "data-below": levelId, "data-focus": `level ${levelId}`, "aria-label": name }, onClick: open }, slip);
@@ -50,17 +51,15 @@ export function belowSight({ levelId, way, unknown }: BelowModel, sheets: Sheets
 }
 
 /** What is told of the way further down: what bars it, the relic that opens it, why, and where that is. */
-function wayLines({ barrier, key, why, where }: WayDownModel, relicSlot: RelicSlot): readonly (HTMLElement | null)[] {
-  return [
-    el("p", { className: "hell-map-barrier" }, barrier),
-    el("div", { className: "hell-map-needed" }, relicSlot("hell-map-relic", key.lootId), keyWords(key)),
-    el("p", {}, why),
-    where === null ? null : el("p", { className: "quest-intel" }, where),
-  ];
-}
+const wayLines = ({ barrier, key, why, where }: WayDownModel, relicSlot: RelicSlot): readonly Child[] => [
+  paragraph({ name: "hell-map-barrier" }, barrier),
+  box({ name: "hell-map-needed" }, relicSlot("hell-map-relic", key.lootId), keyWords(key)),
+  paragraph({}, why),
+  where && paragraph({ name: "quest-intel" }, where),
+];
 
 /** Which relic it takes, and whether the band has it. */
-const keyWords = (key: KeyModel): HTMLElement => el("span", { className: "hell-map-key-words" }, el("span", { className: "hell-map-key-state" }, needed(key)), key.name);
+const keyWords = (key: KeyModel): PieceOf<"part"> => line({ name: "hell-map-key-words" }, line({ name: "hell-map-key-state" }, needed(key)), key.name);
 const needed = ({ isKept }: KeyModel): string => (isKept ? "You have the" : "Needs the");
 
 /** A district, by its name and how dangerous it is there now. */
@@ -69,7 +68,7 @@ export function districtSight({ districtId, name, about, raid, danger }: Distric
     "button",
     { className: "hell-map-district", attrs: { type: "button", "data-district": districtId, "data-focus": `district ${districtId}` }, onClick: () => look(districtId) },
     el("span", { className: "hell-map-name" }, name),
-    dangerMarks(danger),
+    elementOf(dangerMarks(danger)),
   );
   const { action } = raid;
   return {
@@ -80,13 +79,13 @@ export function districtSight({ districtId, name, about, raid, danger }: Distric
       sheets.page(
         name,
         tale(about),
-        el("h3", { className: "hell-map-raid" }, raid.name),
-        el("p", {}, raid.description),
+        heading({ name: "hell-map-raid" }, raid.name),
+        paragraph({}, raid.description),
         client(raid),
         guards(raid),
-        el("p", { className: "hell-map-danger" }, "Danger", dangerMarks(danger, true)),
+        paragraph({ name: "hell-map-danger" }, "Danger", dangerMarks(danger, true)),
         prize(raid),
-        !action.enabled && action.reason ? el("p", { className: "quest-refusal" }, action.reason) : null,
+        !action.enabled && action.reason && paragraph({ name: "quest-refusal" }, action.reason),
       ),
     way: () => actionButton(action, emit, "onward"),
   };

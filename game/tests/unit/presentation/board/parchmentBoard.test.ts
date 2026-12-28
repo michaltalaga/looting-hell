@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { goldPicture } from "../../../../src/presentation/dom/paintedIcons";
 import { hangOf } from "../../../../src/presentation/dom/board/sheetHang";
 import { wrapped } from "../../../../src/presentation/dom/board/sheetPainter";
+import { elementOf } from "../../../../src/presentation/dom/ui/pageSurface";
+import { box } from "../../../../src/presentation/ui/pieces";
 import { mission } from "../camp/campFixtures";
 import { parchments, recordingContext, recordingTools } from "./sheetFixtures";
 
@@ -63,12 +65,12 @@ describe("the missions' sheets as a board in a scene shows them", () => {
 });
 
 describe("the mission's sheet beside a band that is back from it", () => {
-  const told = () => Object.assign(document.createElement("div"), { textContent: "Victory" });
+  const told = () => box({}, "Victory");
 
   it("is its notice's, with its print and what came of it, and no more of what was promised", () => {
     const board = parchments(new Map([["vault", "vault.webp"]]), recordingTools(null).paint);
     const vault = { ...mission("vault"), description: "Full of teeth." };
-    const [notice, outcome] = [board.notice(vault, document.createElement("div")), board.outcome(vault, told())];
+    const [notice, outcome] = [board.notice(vault, box({})), board.outcome(vault, told())].map(elementOf) as [HTMLElement, HTMLElement];
     expect(outcome.className).toBe(notice.className);
     expect(outcome.querySelector(".quest-picture")).not.toBeNull();
     for (const said of [vault.name, "Victory"]) expect(outcome.textContent).toContain(said);
@@ -76,6 +78,6 @@ describe("the mission's sheet beside a band that is back from it", () => {
   });
 
   it("is there for a fight that was for no mission, too", () => {
-    expect(parchments(new Map(), recordingTools(null).paint).outcome(null, told()).textContent).toContain("Victory");
+    expect(elementOf(parchments(new Map(), recordingTools(null).paint).outcome(null, told())).textContent).toContain("Victory");
   });
 });

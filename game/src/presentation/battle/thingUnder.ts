@@ -1,6 +1,6 @@
 import type { Point } from "../../domain/battle/point";
 import type { PropSize } from "../../domain/model/scenery";
-import type { Spot } from "../dom/coverings";
+import type { Spot } from "../space/spot";
 import type { SeenAt } from "./uprightUnder";
 import { uprightUnder } from "./uprightUnder";
 

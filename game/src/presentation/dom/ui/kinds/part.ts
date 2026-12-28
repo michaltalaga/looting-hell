@@ -1,9 +1,13 @@
-import type { PartIs } from "../../../ui/piece";
+import type { PartIs, PieceOf } from "../../../ui/piece";
 import { el } from "../../el";
 import { sheetInPixels } from "../../pixelPiece";
 import "../../onBoard.css";
 import type { Drawer } from "../drawn";
 import { Marked } from "../marked";
+import { Placed } from "../placed";
+import { hearPointing } from "../pointing";
+import { AnyInput } from "./anyInput";
+import { Grounded } from "./ground";
 
 /** What each part of a screen is on a page, by which a browser reads it to somebody. */
 const TAGS: Readonly<Record<PartIs, keyof HTMLElementTagNameMap>> = {
@@ -33,6 +37,7 @@ const TAGS: Readonly<Record<PartIs, keyof HTMLElementTagNameMap>> = {
   alert: "div",
   asked: "div",
   mark: "span",
+  tooltip: "span",
   facts: "dl",
   term: "dt",
   value: "dd",
@@ -40,6 +45,8 @@ const TAGS: Readonly<Record<PartIs, keyof HTMLElementTagNameMap>> = {
   caption: "figcaption",
   field: "label",
   table: "table",
+  columns: "thead",
+  column: "th",
   rows: "tbody",
   sum: "tfoot",
   row: "tr",
@@ -54,29 +61,51 @@ const ALSO: Partial<Record<PartIs, Readonly<Record<string, string>>>> = {
   alert: { role: "alert" },
   asked: { role: "dialog" },
   mark: { role: "img" },
+  tooltip: { role: "tooltip" },
   scrap: { classes: "scrap" },
   "scrap-item": { classes: "scrap" },
+  column: { scope: "col" },
   "row-name": { scope: "row" },
 };
 /** What a click on is its own. */
 const CLICKABLE = "a, button, input, summary";
+/** The clicks that a part has done something with: the parts round it leave them alone. */
+const taken = new WeakSet<Event>();
 /** Those that wear a sheet of the warband's kit wherever they stand, which is drawn in the game's own pixels where that is pixel art. */
 const SHEETS: ReadonlySet<PartIs> = new Set(["scrap", "scrap-item"]);
 
 export const drawPart: Drawer<"part"> = (piece, { holding }) => {
   const element = el(TAGS[piece.is]);
-  const [marked, contents] = [new Marked(element), holding(element)];
+  const [marked, contents, placed, grounded, anyInput] = [new Marked(element), holding(element), new Placed(element), new Grounded(element), new AnyInput(element)];
   let shown = piece;
-  const show = (now: typeof piece) => {
+  const show = (now: PieceOf<"part">) => {
     shown = now;
     marked.say(now, ALSO[now.is]);
     contents.show(now.within);
+    grounded.show(now.ground);
+    placed.show(now.place);
+    anyInput.show(now.anything);
   };
   show(piece);
   if (piece.leavesKeys) element.addEventListener("mousedown", (event) => event.preventDefault());
-  element.addEventListener("click", ({ target }) => {
-    if (target instanceof Element && !target.closest(CLICKABLE)) shown.press?.();
-  });
+  element.onclick = (event) => press(event, shown.press);
+  element.onkeydown = ({ key }) => {
+    if (key === "Escape") shown.escape?.();
+  };
   if (SHEETS.has(piece.is)) sheetInPixels(element);
-  return { nodes: [element], show, leave: () => contents.leave() };
+  const leavePointer = piece.point && hearPointing(element, (isPointedAt, by) => shown.point?.(isPointedAt, by));
+  const leave = () => {
+    leavePointer?.();
+    anyInput.leave();
+    placed.leave();
+    grounded.leave();
+    contents.leave();
+  };
+  return { nodes: [element], show, leave };
 };
+
+function press(click: MouseEvent, pressed: (() => void) | undefined): void {
+  if (!pressed || taken.has(click) || (click.target instanceof Element && click.target.closest(CLICKABLE))) return;
+  taken.add(click);
+  pressed();
+}

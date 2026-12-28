@@ -1,4 +1,4 @@
-import type { SheetStrip } from "../../dom/board/missionBoardView";
+import type { SheetStrip } from "../../board/missionBoardView";
 import type { Hanging, Sheet, ThingEngine } from "../../engine/thingEngine";
 import { inThrees } from "../../space/box";
 import { Matrix, spotsIn } from "../../space/matrix";

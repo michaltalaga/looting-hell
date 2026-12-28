@@ -1,5 +1,5 @@
 import type { MissionCardModel } from "../../../application/view/missionCardModel";
-import type { SheetStrip } from "../../dom/board/missionBoardView";
+import type { SheetStrip } from "../../board/missionBoardView";
 import type { SheetMaker } from "../campScene";
 
 /** Has the missions' sheets drawn that hang on the board, whenever they are others than before. */

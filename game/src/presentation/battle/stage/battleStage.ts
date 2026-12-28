@@ -4,7 +4,7 @@ import type { BoardHighlights } from "../../../application/view/battle/boardHigh
 import type { BoardCells, BoardPicture } from "../../../application/view/battle/boardPicture";
 import type { Point } from "../../../domain/battle/point";
 import { floorHeight } from "../../../domain/battle/storeys";
-import type { Spot } from "../../dom/coverings";
+import type { Spot } from "../../space/spot";
 import type { Spot as InScene } from "../../space/vector3";
 import type { BoardEngine } from "../boardEngine";
 import type { Sight, SightKeeper } from "../boardSight";

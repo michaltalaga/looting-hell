@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { ClientModel, LootLineModel } from "../../../../src/application/view/viewModel";
 import { ClientTag } from "../../../../src/presentation/afterBattle/clientTag";
 import { haulOf } from "../../../../src/presentation/afterBattle/haulOf";
+import { elementOf } from "../../../../src/presentation/dom/ui/pageSurface";
+import { box } from "../../../../src/presentation/ui/pieces";
 
 const line = (lootId: string, funds: number, more: Partial<LootLineModel> = {}): LootLineModel => ({ lootId, isCoin: false, pieces: 1, by: null, inBothArms: false, isPay: false, isTakenHome: false, name: lootId, detail: "", funds, amount: `+${funds}`, ...more });
 const CLIENT: ClientModel = { villagerId: "fence", name: "Lambrecht", trade: "Fence", waits: "Waits", verdict: "Pays", isServed: true, takes: null };
-const sum = document.createElement("p");
-const haul = (loot: readonly LootLineModel[], client: ClientModel | null = null) => haulOf({ loot, client, total: { label: "", funds: 0, currency: "gold" } }, sum, client && new ClientTag(client));
+const haul = (loot: readonly LootLineModel[], client: ClientModel | null = null) => haulOf({ loot, client, total: { label: "", funds: 0, currency: "gold" } }, box({}), client && new ClientTag(client));
 
 describe("what a battle brought, as it is shown", () => {
   it("is every thing by itself, each with its own price and its share of all of its kind", () => {
@@ -17,7 +18,7 @@ describe("what a battle brought, as it is shown", () => {
       ["chalice", 1, 0.5, 80, "b", false],
       ["chalice", 1, 0.5, 80, "b", false],
     ]);
-    expect(finds.map(({ price }) => price.textContent)).toEqual(["120 gold", "80 gold", "80 gold"]);
+    expect(finds.map(({ price }) => elementOf(price.piece).textContent)).toEqual(["120 gold", "80 gold", "80 gold"]);
   });
 
   it("is one thing for a chest of coins that was carried out, however many are in it, and is seen as that chest, not as loose coin", () => {

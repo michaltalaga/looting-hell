@@ -18,6 +18,8 @@ import type { PersonsPlace } from "../../../src/presentation/camp/stage/people";
 import { placeOf } from "../../../src/presentation/camp/stage/people";
 import { Overlay } from "../../../src/presentation/camp/view/overlay";
 import { RoadCamera } from "../../../src/presentation/camp/view/roadCamera";
+import { PageLayer } from "../../../src/presentation/dom/ui/pageLayer";
+import { box } from "../../../src/presentation/ui/pieces";
 import type { Vector3 } from "../../../src/presentation/space/vector3";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 
@@ -44,17 +46,18 @@ interface Box {
 function buttonsOf(places: readonly PersonsPlace[], hire: Vector3, plan: RoadPlan, { width, height }: { readonly width: number; readonly height: number }): readonly Box[] {
   const viewer = new RoadCamera(plan, new Whereabouts());
   viewer.update(1, width / height);
-  const overlay = new Overlay(document.createElement("div"));
-  const buttons = places.map(({ id, ground, tall, wide }) => {
-    const button = document.createElement("button");
-    overlay.lay(button, ground, tall, wide);
-    return { id, button };
+  const layer = new PageLayer();
+  const overlay = new Overlay(layer);
+  const ids = places.map(({ id, ground, tall, wide }) => {
+    overlay.lay(box({ name: "button" }), ground, tall, wide);
+    return id;
   });
-  const toHire = document.createElement("button");
-  [toHire.style.width, toHire.style.height] = [`${HIRE.wide}px`, `${HIRE.high}px`];
-  overlay.lay(toHire, hire, 0);
+  overlay.lay(box({ name: "button" }), hire, 0);
   overlay.arrange(viewer.eye, width, height);
-  const boxes = [...buttons, { id: "hire", button: toHire }].map(({ id, button: { style } }) => {
+  const laid = [...layer.element.querySelectorAll<HTMLElement>(".button")];
+  Object.assign(laid.at(-1)!.style, { width: `${HIRE.wide}px`, height: `${HIRE.high}px` });
+  const boxes = [...ids, "hire"].map((id, index) => {
+    const { style } = laid[index]!;
     const [middle = NaN, bottom = NaN] = [...style.transform.matchAll(/(-?[\d.]+)px/g)].map(([, pixels]) => Number(pixels));
     const [wide, high] = [parseFloat(style.width), parseFloat(style.height)];
     return { id, left: middle - wide / 2, right: middle + wide / 2, top: bottom - high, bottom, order: Number(style.zIndex) };

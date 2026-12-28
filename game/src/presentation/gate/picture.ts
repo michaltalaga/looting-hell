@@ -1,4 +1,5 @@
 import type { GroundPoint } from "../camp/road/ground";
+import type { Box } from "../space/spot";
 import type { Framing } from "./fieldCamera";
 
 /** Nothing is taken for nearer than this, in metres, however near it stands. */
@@ -9,14 +10,6 @@ export interface Picture {
   readonly wide: number;
   readonly high: number;
   readonly halfUp: number;
-}
-
-/** A part of a picture, in pixels from its top left corner. */
-export interface Box {
-  readonly left: number;
-  readonly right: number;
-  readonly top: number;
-  readonly bottom: number;
 }
 
 /** Something that stands or lies there upright to the viewer: where its middle is, how tall and how wide, in metres. */

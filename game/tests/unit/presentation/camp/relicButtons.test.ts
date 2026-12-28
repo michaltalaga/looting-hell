@@ -4,6 +4,7 @@ import { Overlay } from "../../../../src/presentation/camp/view/overlay";
 import { Pickables } from "../../../../src/presentation/camp/view/pickables";
 import { RelicButtons } from "../../../../src/presentation/camp/view/relicButtons";
 import type { CampTarget } from "../../../../src/presentation/camp/campScene";
+import { PageLayer } from "../../../../src/presentation/dom/ui/pageLayer";
 import { campStageOf } from "../../support/campStages";
 import { sceneOfModels } from "../../support/sceneOfModels";
 import { building, quietCamp, relic } from "./campFixtures";
@@ -21,7 +22,7 @@ async function reliquary(level: number, relics: readonly string[]) {
   stage.settle(quietCamp({ buildings, band: [] }), false);
   await drawn();
   const picks: CampTarget[] = [];
-  const layer = document.createElement("div");
+  const layer = new PageLayer();
   const overlay = new Overlay(layer);
   const pickables = new Pickables(overlay, { pick: (target) => picks.push(target), selected: () => ({ kind: "building", id: "reliquary" }), isVisited: (target) => stage.isVisited(target), ring: () => undefined, pointedElsewhere: () => undefined });
   const buttons = new RelicButtons(overlay, pickables);
@@ -41,8 +42,8 @@ async function reliquary(level: number, relics: readonly string[]) {
       for (let step = 0; step < WALK; step += 1) stage.update(0.1, SIZE.width / SIZE.height, true);
       lay();
     },
-    buttons: () => [...layer.querySelectorAll<HTMLElement>("button[data-relic]")],
-    coverings: () => [...layer.querySelectorAll<HTMLElement>(".covering")],
+    buttons: () => [...layer.element.querySelectorAll<HTMLElement>("button[data-relic]")],
+    coverings: () => [...layer.element.querySelectorAll<HTMLElement>(".covering")],
   };
 }
 

@@ -1,4 +1,4 @@
-import type { Spot } from "../../coverings";
+import type { Spot } from "../../../space/spot";
 
 /** The pen's way is found over squares of the picture so many points wide: it goes through each that has lines in it. */
 const SQUARE = 11;

@@ -1,7 +1,8 @@
 import type { GroundPoint } from "../camp/road/ground";
 import type { Framing } from "../gate/fieldCamera";
 import { FIRST_ROW } from "../gate/gateGround";
-import type { Box, Picture, Upright } from "../gate/picture";
+import type { Picture, Upright } from "../gate/picture";
+import type { Box } from "../space/spot";
 import { boxOf, outOfBalance, overlap } from "../gate/picture";
 
 /** How the viewer sees everybody: from how high up, in radians, from how near at the nearest, in metres, and how far the middle of the picture is over the first row at most, in radians, in a wide picture and in a tall one. */

@@ -15,12 +15,16 @@ import { neverJumps } from "../../../src/presentation/camp/framePace";
 import { CampBand } from "../../../src/presentation/camp/people/campBand";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
 import { musterAtGate } from "../../../src/presentation/muster/musterAtGate";
+import { elementOf } from "../../../src/presentation/dom/ui/pageSurface";
+import { TagOver } from "../../../src/presentation/ui/parts/tagOver";
+import { box, pressable } from "../../../src/presentation/ui/pieces";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { PICTURES } from "../presentation/camp/campFixtures";
 import { NullStage } from "../presentation/camp/nullStage";
 import { choice, hurt } from "../presentation/muster/musterModels";
 import { Marching } from "../support/marching";
 import { Overlaps, present } from "../support/overlaps";
+import { nowhere, placeAt } from "../support/placeAt";
 import { readModel } from "../support/publicFiles";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { Slides } from "../support/slides";
@@ -99,8 +103,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
       fell: letter !== ".",
       fate: null,
       figure: { ...figureOf(`F ${index}`, { name: "Anybody", hireable: true }), leader: index === 0 },
-      tag: document.createElement("button"),
-      covering: document.createElement("div"),
+      over: new TagOver(`${index}`, () => ({ tag: pressable({ press: () => undefined }) })),
     }));
     const named = (index: string | null) => fought[Number(index)]?.id ?? null;
     const brought = {
@@ -108,10 +111,11 @@ describe("nobody goes through anybody else or through things, slides over the gr
       client: waiting && { ...waiting, takes: waiting.takes && { ...waiting.takes, broughtBy: named(waiting.takes.broughtBy) } },
       total: { label: "", funds: 0, currency: "gold" },
     };
-    const haul = haulOf(brought, document.createElement("div"), brought.client && new ClientTag(brought.client));
-    const view = bandAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp }), still: () => false, pace: neverJumps })({ look, pictures: PICTURES }, fought, haul, { room: document.createElement("div"), sheet: document.createElement("div") });
-    document.body.replaceChildren(view.element);
-    while (view.element.dataset["state"] !== "ready") await stage.draw(1, FRAME);
+    const haul = haulOf(brought, box({}), brought.client && new ClientTag(brought.client));
+    const view = bandAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp }), still: () => false, pace: neverJumps })({ look, pictures: PICTURES }, fought, haul, { room: nowhere(), sheet: nowhere() });
+    const page = elementOf(view.piece);
+    document.body.replaceChildren(page);
+    while (page.dataset["state"] !== "ready") await stage.draw(1, FRAME);
     view.hurry(TIMES);
     const [band] = shown.mock.contexts as readonly CampBand[];
     const things = thingsIn(stage.scene.meshes);
@@ -177,13 +181,13 @@ describe("nobody goes through anybody else or through things, slides over the gr
       const about = { recruitId: recruit.id, checked: picked.has(index), figure: { ...figureOf(`F ${index}`, { name: "Anybody", hireable: true }), leader: index === 0 } };
       return index < fit ? choice(`${index} ${recruit.id}`, about) : hurt(`${index} ${recruit.id}`, about);
     });
-    const partAt = (where: () => DOMRect) => Object.assign(document.createElement("div"), { getBoundingClientRect: where });
-    const [room, sheet] = [partAt(() => new DOMRect(24, 84, 1318, 469)), partAt(() => new DOMRect(18, 12, 316, 270 + (picked.size % 2) * A_LINE))];
+    const [room, sheet] = [placeAt(() => new DOMRect(24, 84, 1318, 469)), placeAt(() => new DOMRect(18, 12, 316, 270 + (picked.size % 2) * A_LINE))];
     const view = musterAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp }), still: () => false, pace: neverJumps })({ look: campLooks().lookFor(warbandId), pictures: PICTURES }, { room, sheet, press: () => undefined });
-    document.body.replaceChildren(view.element);
-    view.element.getBoundingClientRect = () => new DOMRect(0, 0, 1366, 633);
+    const page = elementOf(view.piece);
+    document.body.replaceChildren(page);
+    page.getBoundingClientRect = () => new DOMRect(0, 0, 1366, 633);
     view.show(band());
-    while (view.element.dataset["state"] !== "ready") await stage.draw(1, FRAME);
+    while (page.dataset["state"] !== "ready") await stage.draw(1, FRAME);
     const [people] = shown.mock.contexts as readonly CampBand[];
     const things = thingsIn(stage.scene.meshes);
     const cast = () => shown.mock.lastCall![0];

@@ -1,5 +1,5 @@
 import type { Picture, Rgb } from "../../../picture";
-import type { Spot } from "../../coverings";
+import type { Spot } from "../../../space/spot";
 import { inkOf, meanRound } from "./ink";
 import type { TimedSpot } from "./penTimes";
 import { penAt, timed, whenInked } from "./penTimes";

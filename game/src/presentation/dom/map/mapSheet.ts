@@ -1,7 +1,7 @@
 import type { SheetDrawing } from "../board/sheetDrawing";
 import { coverSpots } from "../coverings";
 import { el } from "../elements";
-import type { MapShown } from "./hellMapView";
+import type { MapShown } from "../../map/hellMapView";
 import type { MapPicture, NamePlace } from "./mapPicture";
 import type { Sight } from "./mapSights";
 

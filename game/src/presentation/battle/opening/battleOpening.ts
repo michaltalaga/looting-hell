@@ -1,6 +1,6 @@
 import type { BoardPicture } from "../../../application/view/battle/boardPicture";
 import type { BoardStage } from "../boardStage";
-import { takeAnyKey } from "../splash/anyKey";
+import { takeAnyKey } from "../../dom/anyKey";
 import type { SplashEnvironment } from "../splash/battleSplash";
 import type { OpeningFlight } from "./openingFlight";
 import { cutOver, flightOver, LANDED } from "./openingFlight";

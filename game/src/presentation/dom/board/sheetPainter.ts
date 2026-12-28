@@ -1,6 +1,6 @@
 import type { MissionCardModel } from "../../../application/view/missionCardModel";
 import { goldAmount } from "../goldText";
-import { SHEET_RATIO } from "./missionBoardView";
+import { SHEET_RATIO } from "../../board/missionBoardView";
 import type { PaintTools } from "./sheetDrawing";
 
 type MakeCanvas = PaintTools["makeCanvas"];

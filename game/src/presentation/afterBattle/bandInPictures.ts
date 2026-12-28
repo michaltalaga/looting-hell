@@ -2,11 +2,10 @@ import type { Fate } from "../../application/view/viewModel";
 import type { CampSetting } from "../camp/campScene";
 import { pictureOfPerson } from "../camp/pictured";
 import type { Likeness } from "../camp/road/campLook";
-import { el } from "../dom/elements";
-import { elementOf } from "../dom/ui/pageSurface";
-import type { Child } from "../ui/piece";
-import { doll } from "../ui/pieces";
-import type { AfterBattleView, AfterBattleViewMaker, Befalling, Fought, Haul, LootTold } from "./afterBattleView";
+import { Changes } from "../ui/changes";
+import type { Child, PieceOf } from "../ui/piece";
+import { box, doll, live } from "../ui/pieces";
+import type { AfterBattleView, AfterBattleViewMaker, Befalling, ClientSeen, Fought, Haul, LootTold } from "./afterBattleView";
 import { scarred } from "./scarred";
 
 /** How tall a painted figure stands in for a picture that can't be taken, in pixels. */
@@ -17,26 +16,26 @@ const DOWN: ReadonlySet<Fate> = new Set(["dead", "wounded"]);
 export const bandInPictures: AfterBattleViewMaker = (setting, fought, haul) => new BandInPictures(setting, fought, haul);
 
 class BandInPictures implements AfterBattleView {
-  readonly element: HTMLElement;
   readonly opened = Promise.resolve();
+  readonly piece: PieceOf<"live">;
+  private readonly changes = new Changes();
   private readonly setting: CampSetting;
   private readonly haul: Haul;
-  private readonly places: ReadonlyMap<string, { readonly fought: Fought; readonly element: HTMLElement }>;
+  private readonly fought: readonly Fought[];
+  /** What the player knows became of the fallen. */
+  private fates: ReadonlyMap<string, Fate>;
+  private lookedAt: string | null = null;
 
   constructor(setting: CampSetting, fought: readonly Fought[], haul: Haul) {
     this.setting = setting;
     this.haul = haul;
-    const { finds, pay, client, sum } = haul;
-    const sorted = [...fought.filter(({ fell }) => fell), ...fought.filter(({ fell }) => !fell)];
-    this.places = new Map(sorted.map((each) => [each.id, { fought: each, element: el("div", { className: "fought-place" }, this.pictureOf(each, each, each.fell), each.tag) }]));
-    const waits = client && el("div", { className: "fought-place client-place" }, this.pictureFor({ villagerId: client.villagerId }, false), client.tag);
-    this.element = el("div", { className: "after-battle-view in-pictures", attrs: { "data-view": "pictures", "data-state": "ready" } }, finds.length + pay.length > 0 && sum, ...[...this.places.values()].map(({ element }) => element), waits);
-    for (const { id, fate } of fought) if (fate) this.showFate(id, fate);
+    this.fought = [...fought.filter(({ fell }) => fell), ...fought.filter(({ fell }) => !fell)];
+    this.fates = new Map(fought.flatMap(({ id, fate }) => (fate ? [[id, fate]] : [])));
+    this.piece = live(this.changes.listen, () => this.everybody());
   }
 
   awaitFate(fighterId: string): Promise<void> {
-    this.lookAtAll();
-    this.places.get(fighterId)?.element.classList.add("looked-at");
+    this.lookAt(fighterId);
     return Promise.resolve();
   }
 
@@ -45,14 +44,12 @@ class BandInPictures implements AfterBattleView {
   }
 
   showFate(fighterId: string, fate: Fate): Befalling {
-    const place = this.places.get(fighterId);
-    place?.element.classList.add(`fate-${fate}`);
-    if (place && !DOWN.has(fate)) place.element.firstElementChild?.replaceWith(this.pictureOf(place.fought, scarred(place.fought), false));
+    this.know(new Map([[fighterId, fate]]));
     return { worded: Promise.resolve(), over: Promise.resolve() };
   }
 
   lookAtAll(): void {
-    for (const { element } of this.places.values()) element.classList.remove("looked-at");
+    this.lookAt(null);
   }
 
   bringLoot(told: LootTold): Promise<void> {
@@ -73,19 +70,38 @@ class BandInPictures implements AfterBattleView {
   }
 
   finish(fates: ReadonlyMap<string, Fate>): void {
-    for (const [id, fate] of fates) this.showFate(id, fate);
+    this.know(fates);
     this.lookAtAll();
   }
 
   dispose(): void {
-    this.element.remove();
+    // Pictures are gone as soon as they aren't shown.
   }
 
-  private pictureOf({ figure }: Fought, likeness: Likeness, down: boolean): HTMLElement {
-    return this.pictureFor(likeness, down, doll(figure, STAND_IN_HEIGHT));
+  private know(fates: ReadonlyMap<string, Fate>): void {
+    this.fates = new Map([...this.fates, ...fates]);
+    this.changes.tell();
   }
 
-  private pictureFor(likeness: Likeness, down: boolean, standIn?: Child): HTMLElement {
-    return elementOf(pictureOfPerson(this.setting, likeness, down, { name: "fate-figure", standIn }));
+  private lookAt(fighterId: string | null): void {
+    this.lookedAt = fighterId;
+    this.changes.tell();
   }
+
+  private everybody(): PieceOf<"part"> {
+    const { finds, pay, client, sum } = this.haul;
+    return box({ name: "after-battle-view in-pictures", marks: { view: "pictures", state: "ready" } }, finds.length + pay.length > 0 && sum, ...this.fought.map((each) => this.placeOf(each)), client && this.clientsPlace(client));
+  }
+
+  /** Whoever fell lies there until it is known that they got up. */
+  private placeOf(fighter: Fought): PieceOf<"part"> {
+    const { id, fell, figure, over } = fighter;
+    const fate = this.fates.get(id);
+    const isUp = fate !== undefined && !DOWN.has(fate);
+    return box({ name: `fought-place ${id === this.lookedAt ? "looked-at" : ""} ${fate ? `fate-${fate}` : ""}`, key: id }, this.pictureFor(isUp ? scarred(fighter) : fighter, fell && !isUp, doll(figure, STAND_IN_HEIGHT)), over.tag);
+  }
+
+  private readonly clientsPlace = ({ villagerId, tag }: ClientSeen): PieceOf<"part"> => box({ name: "fought-place client-place" }, this.pictureFor({ villagerId }, false), tag);
+
+  private readonly pictureFor = (likeness: Likeness, down: boolean, standIn?: Child): PieceOf<"picture"> => pictureOfPerson(this.setting, likeness, down, { name: "fate-figure", standIn });
 }

@@ -1,4 +1,4 @@
-import type { Spot } from "../../coverings";
+import type { Spot } from "../../../space/spot";
 
 /** One line of what is written, from its box's corner. */
 interface Line {

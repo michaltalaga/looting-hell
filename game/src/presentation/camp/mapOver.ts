@@ -1,6 +1,6 @@
 import type { MapScreenModel } from "../../application/view/mapScreenModel";
 import type { Emit } from "../dom/elements";
-import type { HellMapView, RelicSlot, SpreadMap } from "../dom/map/hellMapView";
+import type { HellMapView, RelicSlot, SpreadMap } from "../map/hellMapView";
 
 /** The map of hell as it is looked at in the camp: spread out over its screen. */
 export class MapOver {

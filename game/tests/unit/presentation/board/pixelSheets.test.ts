@@ -4,6 +4,7 @@ import { ParchmentBoard } from "../../../../src/presentation/dom/board/parchment
 import { PixelSheets } from "../../../../src/presentation/dom/board/pixelSheets";
 import { SmoothSheets } from "../../../../src/presentation/dom/board/sheetDrawing";
 import { hangOf } from "../../../../src/presentation/dom/board/sheetHang";
+import { elementOf } from "../../../../src/presentation/dom/ui/pageSurface";
 import { mission } from "../camp/campFixtures";
 import { recordingContext, recordingTools } from "./sheetFixtures";
 
@@ -143,7 +144,7 @@ describe("the missions' sheets as pixel art", () => {
     let chosen = 0;
     const board = new ParchmentBoard(new Map(), () => drawings[chosen] ?? new SmoothSheets(paint));
     const model = { heading: "Missions", missions: [], none: "Nothing now", back: { label: "Back to camp", enabled: true, intent: { type: "goTo", phase: "camp" } } };
-    const classOf = () => board.notice(mission("mill"), document.createElement("div")).classList.contains("in-pixels");
+    const classOf = () => elementOf(board.notice(mission("mill"), null)).classList.contains("in-pixels");
     expect(board.board(model as never, () => undefined).sheets.textContent).toBe("Nothing now");
     expect(classOf()).toBe(false);
     chosen = 1;

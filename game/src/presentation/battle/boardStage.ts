@@ -4,7 +4,7 @@ import type { BoardHighlights } from "../../application/view/battle/boardHighlig
 import type { BoardCells } from "../../application/view/battle/boardPicture";
 import type { Point } from "../../domain/battle/point";
 import type { PropLook } from "../../domain/model/scenery";
-import type { Spot } from "../dom/coverings";
+import type { Spot } from "../space/spot";
 import type { Sight } from "./boardSight";
 import type { FighterFigure } from "./fighterFigure";
 import type { StoreysInView } from "./storeysInView";

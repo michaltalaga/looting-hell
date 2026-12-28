@@ -1,7 +1,8 @@
-import type { MissionCardModel, MissionNameModel } from "../../../application/view/missionCardModel";
-import type { BoardScreenModel } from "../../../application/view/viewModel";
-import type { Emit } from "../elements";
-import type { SheetHang } from "./sheetHang";
+import type { MissionCardModel, MissionNameModel } from "../../application/view/missionCardModel";
+import type { BoardScreenModel } from "../../application/view/viewModel";
+import type { Emit } from "../dom/elements";
+import type { Child, Piece } from "../ui/piece";
+import type { SheetHang } from "../dom/board/sheetHang";
 
 /** A sheet is this many times as high as it is wide, on the page (`parchmentBoard.css`) as on a board that stands in a scene, so that the one can take over from the other. */
 export const SHEET_RATIO = 1.35;
@@ -53,11 +54,11 @@ export interface MissionBoardView {
   /** The missions, one of them to be picked. */
   board(model: BoardScreenModel, emit: Emit): LaidBoard;
   /** One mission written up as it is on the board, with the bill under it, to keep beside the band while a team is picked. */
-  notice(mission: MissionCardModel, bill: HTMLElement): HTMLElement;
+  notice(mission: MissionCardModel, bill: Child): Piece;
   /** What came of a mission, written on the same sheet as its notice once those who went are back from it. */
-  outcome(mission: MissionNameModel | null, told: HTMLElement): HTMLElement;
+  outcome(mission: MissionNameModel | null, told: Child): Piece;
   /** The same sheet with anything else written on it, under a name of its own, such as what is known of a place on the map of hell. */
-  page(name: string, ...told: readonly (HTMLElement | null)[]): HTMLElement;
+  page(name: string, ...told: readonly Child[]): Piece;
   /** The same sheets as they are seen from across the camp; null where no picture can be drawn. */
   strip(missions: readonly MissionCardModel[]): Promise<SheetStrip | null>;
 }

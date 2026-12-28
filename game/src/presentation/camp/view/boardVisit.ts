@@ -1,4 +1,4 @@
-import type { Corners, Point } from "../../dom/board/missionBoardView";
+import type { Corners, Point } from "../../board/missionBoardView";
 import { isWithin } from "../../dom/board/perspective";
 import { lookOf, seenBy } from "../../space/eye";
 import type { Matrix } from "../../space/matrix";

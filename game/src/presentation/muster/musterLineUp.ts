@@ -3,7 +3,8 @@ import { turnToward } from "../camp/road/ground";
 import { fromMiddleOut } from "../camp/road/rows";
 import type { Framing } from "../gate/fieldCamera";
 import { FIRST_ROW } from "../gate/gateGround";
-import type { Box, Picture } from "../gate/picture";
+import type { Picture } from "../gate/picture";
+import type { Box } from "../space/spot";
 import { boxOf, overlap } from "../gate/picture";
 
 /** How far apart two stand side by side where all are in one row and so nobody has to come through between them, and how far one row is behind another, in metres. */

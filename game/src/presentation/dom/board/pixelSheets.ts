@@ -2,7 +2,7 @@ import type { MissionCardModel } from "../../../application/view/missionCardMode
 import { rgbOf } from "../../picture";
 import { goldPicture } from "../paintedIcons";
 import { layPicture } from "./layPicture";
-import type { MissionPictures, SheetStrip } from "./missionBoardView";
+import type { MissionPictures, SheetStrip } from "../../board/missionBoardView";
 import { pixelled } from "./pixels";
 import type { Paints } from "./pixels";
 import type { Film, FilmPlace, PaintTools, SheetDrawing, Unwritten } from "./sheetDrawing";
@@ -61,12 +61,17 @@ export class PixelSheets implements SheetDrawing {
     return { ...hangOf(index), tilt: 0 };
   }
 
-  layPaper(sheet: HTMLElement, url: string): void {
+  layPaper(sheet: HTMLElement, url: string): () => void {
     sheet.style.setProperty("--pixel", `${this.pixelSize}px`);
     sheet.dataset["pixel"] = String(this.pixelSize);
     const paper = this.canvas(url, "paper", PAINTS.paper);
     paper.classList.add("quest-paper");
     sheet.prepend(paper);
+    return () => {
+      sheet.style.removeProperty("--pixel");
+      delete sheet.dataset["pixel"];
+      paper.remove();
+    };
   }
 
   print(url: string): HTMLElement {

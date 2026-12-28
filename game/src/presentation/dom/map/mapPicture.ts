@@ -1,4 +1,4 @@
-import type { Spot } from "../coverings";
+import type { Spot } from "../../space/spot";
 
 /** Where a name is on a map's picture, in the picture's own points. It takes up to so much room across, and more lines if it is longer. */
 export type NamePlace = Spot & { readonly wide: number };

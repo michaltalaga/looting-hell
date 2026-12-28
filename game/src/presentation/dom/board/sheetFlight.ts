@@ -1,5 +1,5 @@
 import { eased, shareOf } from "../../../domain/shares";
-import type { Corners, Point, SheetSight } from "./missionBoardView";
+import type { Corners, Point, SheetSight } from "../../board/missionBoardView";
 import { cssMatrix, pointSeenAt, seenAt, sightOfSquare } from "./perspective";
 
 /**

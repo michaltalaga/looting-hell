@@ -1,5 +1,8 @@
-import { el } from "../../dom/elements";
 import type { Vector3 } from "../../space/vector3";
+import { TagOver } from "../../ui/parts/tagOver";
+import type { TagNow } from "../../ui/parts/tagOver";
+import type { Child, PieceOf } from "../../ui/piece";
+import { pressable } from "../../ui/pieces";
 import type { Ringed } from "../campEngine";
 import { RING_COLOURS } from "../campEngine";
 import type { CampTarget } from "../campScene";
@@ -7,26 +10,28 @@ import { isSameTarget } from "../campScene";
 import type { CampStage } from "../stage/campStage";
 import type { Overlay } from "./overlay";
 
-/** Something the player can pick: its button, and the ring that shows it picked. The thing itself is covered too, in its own outline, to be pointed at and clicked anywhere, and to light up. */
-export interface Pickable extends Ringed {
-  readonly target: CampTarget;
-  /** Whether it is only a part of its target, as a relic is of the building it lies in: it lights up by itself, and isn't shown as picked with the rest. */
-  readonly isPart: boolean;
-  /** The points of it furthest out on every side: what it covers, from wherever it is seen. */
-  readonly outline: (stage: CampStage) => readonly Vector3[];
-  readonly button: HTMLButtonElement;
-  readonly covering: HTMLElement;
-}
-
 /** What something is to be picked as, and how its button looks and is read out. */
 export interface PickedAs extends Pick<Ringed, "at" | "ring"> {
   readonly target: CampTarget;
-  readonly className: string;
+  /** What its button looks like, as names. */
+  readonly look: string;
+  /** What gives its button the keyboard's focus back. */
+  readonly key: string;
   readonly label: string;
-  readonly attrs: Readonly<Record<string, string>>;
+  readonly marks?: Readonly<Record<string, string>>;
+  /** What is on its button. */
+  readonly face: readonly Child[];
+  /** Whether it is only a part of its target, as a relic is of the building it lies in: it lights up by itself, and isn't shown as picked with the rest. */
   readonly isPart?: boolean;
-  /** Where that isn't what the stage says of the target. */
-  readonly outline?: Pickable["outline"];
+  /** The points of it furthest out on every side: what it covers, from wherever it is seen. What the stage says of the target when left out. */
+  readonly outline?: (stage: CampStage) => readonly Vector3[];
+}
+
+/** Something the player can pick: its button, and the ring that shows it picked. The thing itself is covered too, in its own outline, to be pointed at and clicked anywhere, and to light up. */
+export interface Pickable extends PickedAs, Ringed {
+  readonly over: TagOver;
+  readonly isPicked: boolean;
+  readonly lightsUp: boolean;
 }
 
 /** What the things that can be picked need of the view around them. */
@@ -64,20 +69,17 @@ export class Pickables {
     return this.all.has(name);
   }
 
-  buttonOf(name: string): HTMLButtonElement | null {
-    return this.all.get(name)?.button ?? null;
+  buttonOf(name: string): PieceOf<"live"> | null {
+    return this.all.get(name)?.over.tag ?? null;
   }
 
-  /** The button of something that can be picked, made the first time; where it stands may change. */
-  put(name: string, { target, className, label, at, ring, attrs, isPart = false, outline = (stage) => stage.outlines.of(target) }: PickedAs): HTMLButtonElement {
+  /** The button of something that can be picked, the same one each time; where it stands and what is on it may change. */
+  put(name: string, as: PickedAs): PieceOf<"live"> {
     const before = this.all.get(name);
-    const button = before?.button ?? this.pointable(el("button", { className, attrs: { type: "button", ...attrs }, onClick: () => this.host.pick(target) }), name);
-    const covering = before?.covering ?? this.coveringOf(name, target);
-    button.setAttribute("aria-label", label);
-    const isVillager = target.kind === "villager";
-    for (const { classList } of [button, covering]) classList.toggle("villager", isVillager);
-    this.all.set(name, { target, isPart, outline, button, covering, at, ring, ...(isVillager && { colour: RING_COLOURS.villager }) });
-    return button;
+    const over = before?.over ?? new TagOver(name, () => this.shownOf(name), (isPointedAt) => this.pointAt(isPointedAt ? name : null));
+    this.all.set(name, { isPicked: false, lightsUp: true, ...before, ...as, over, ...(as.target.kind === "villager" && { colour: RING_COLOURS.villager }) });
+    over.changed();
+    return over.tag;
   }
 
   /** Something has gone to another place. */
@@ -88,10 +90,10 @@ export class Pickables {
 
   /** Takes away what can no longer be picked. */
   keepOnly(isThere: (name: string) => boolean): void {
-    for (const [name, { button, covering }] of this.all) {
+    for (const [name, { over }] of this.all) {
       if (isThere(name)) continue;
-      this.overlay.take(button);
-      this.overlay.take(covering);
+      this.overlay.take(over.tag);
+      this.overlay.take(over.covering);
       this.all.delete(name);
       if (this.pointedName === name) this.pointedName = null;
     }
@@ -99,9 +101,9 @@ export class Pickables {
 
   /** Covers each thing where it is seen now, lit or not as the stage says, and rings what is picked, as the viewer may have come up to it or gone. */
   cover(stage: CampStage): void {
-    for (const { target, isPart, covering, outline } of this.all.values()) {
-      this.overlay.cover(covering, outline(stage));
-      covering.classList.toggle("unlit", !stage.lightsUp(target) || (!isPart && this.host.isVisited(target)));
+    for (const [name, { target, isPart, over, outline }] of this.all) {
+      this.overlay.cover(over.covering, outline?.(stage) ?? stage.outlines.of(target));
+      this.change(name, { lightsUp: stage.lightsUp(target) && (isPart === true || !this.host.isVisited(target)) });
     }
     this.ring();
   }
@@ -109,20 +111,13 @@ export class Pickables {
   /** Nothing is pointed at any more, wherever the pointer is. */
   pointAtNothing(): void {
     this.pointedName = null;
-    this.mark();
+    for (const { over } of this.all.values()) over.letGo();
   }
 
-  /** Shows what is picked and what is pointed at. */
+  /** Shows what is picked. */
   mark(): void {
     const selected = this.host.selected();
-    for (const [name, { target, isPart, button, covering }] of this.all) {
-      const picked = !isPart && isSameTarget(target, selected);
-      for (const { classList } of [button, covering]) {
-        classList.toggle("selected", picked);
-        classList.toggle("pointed", name === this.pointedName);
-      }
-      button.setAttribute("aria-pressed", String(picked));
-    }
+    for (const [name, { target, isPart }] of this.all) this.change(name, { isPicked: !isPart && isSameTarget(target, selected) });
     this.ring();
   }
 
@@ -133,20 +128,27 @@ export class Pickables {
     this.host.ring([...this.all.values()].find(({ target, isPart }) => !isPart && isSameTarget(target, selected) && !this.host.isVisited(target)) ?? null);
   }
 
-  /** What covers a thing in the picture; a keyboard and a screen reader have its button. */
-  private coveringOf(name: string, target: CampTarget): HTMLElement {
-    return this.pointable(el("div", { className: "covering", attrs: { "aria-hidden": "true", "data-covers": name }, onClick: () => this.host.pick(target) }), name);
+  /** Something is picked, or lights up, or no longer: only what isn't as it was is drawn anew, as this is asked at every frame. */
+  private change(name: string, now: Partial<Pick<Pickable, "isPicked" | "lightsUp">>): void {
+    const before = this.all.get(name);
+    if (!before) return;
+    const after = { ...before, ...now };
+    if (after.isPicked === before.isPicked && after.lightsUp === before.lightsUp) return;
+    this.all.set(name, after);
+    after.over.changed();
   }
 
-  /** Shows what an element stands for, by its name, as pointed at while the pointer is over it. */
-  private pointable<E extends HTMLElement>(element: E, name: string): E {
-    const point = (to: string | null) => () => {
-      this.pointedName = to;
-      this.mark();
-      this.host.pointedElsewhere();
+  private shownOf(name: string): TagNow {
+    const { target, look, key, label, marks, face, isPicked, lightsUp } = this.all.get(name) as Pickable;
+    const also = `${target.kind === "villager" ? " villager" : ""}${isPicked ? " selected" : ""}`;
+    return {
+      tag: pressable({ name: look + also, key, label, marks, isOn: isPicked, press: () => this.host.pick(target) }, ...face),
+      thing: also + (lightsUp ? "" : " unlit"),
     };
-    element.addEventListener("pointerenter", point(name));
-    element.addEventListener("pointerleave", point(null));
-    return element;
+  }
+
+  private pointAt(name: string | null): void {
+    this.pointedName = name;
+    this.host.pointedElsewhere();
   }
 }

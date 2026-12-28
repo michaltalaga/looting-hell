@@ -1,4 +1,5 @@
 import type { MusterChoiceModel } from "../../application/view/viewModel";
+import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { CampSetting } from "../camp/campScene";
 import { inPlace } from "../camp/onFoot/going/goer";
 import { Goings } from "../camp/onFoot/goings";
@@ -20,6 +21,7 @@ import { FIRST_ROW } from "../gate/gateGround";
 import type { GatePlay } from "../gate/gateStage";
 import { GateStage } from "../gate/gateStage";
 import { boxOf } from "../gate/picture";
+import type { Piece } from "../ui/piece";
 import type { MusterLine, Places, Room } from "./musterLineUp";
 import { musterLine } from "./musterLineUp";
 import { MusterTag } from "./musterTag";
@@ -76,8 +78,8 @@ class MusterAtGate implements MusterView, GatePlay {
   private laidFor = "";
   /** Those who left the band since the picture was last drawn. */
   private readonly gone: MusterTag[] = [];
-  /** The sheet's height goes by what is written on it, and by fonts that may still be loading. */
-  private readonly sheetChanges = new ResizeObserver(() => this.resized());
+  /** The sheet's height goes by what is written on it, and by fonts that may still be loading: what stops hearing of that. */
+  private readonly leaveSheet: Unsubscribe;
   private hasBegun = false;
   /** Those on their way into Hell, how far up the road their middle was as they set out, and what is told once they have been looked after; null until then. */
   private setsOut: { readonly going: readonly string[]; readonly from: number; readonly seen: () => void } | null = null;
@@ -101,10 +103,11 @@ class MusterAtGate implements MusterView, GatePlay {
       apart: RIGHT_AFTER,
     });
     this.stage.viewer.look(() => this.stage.footOf({ x: 0, z: FIRST_ROW }), () => this.line);
+    this.leaveSheet = place.sheet.listen(() => this.resized());
   }
 
-  get element(): HTMLElement {
-    return this.stage.element;
+  get piece(): Piece {
+    return this.stage.piece;
   }
 
   show(choices: readonly MusterChoiceModel[]): void {
@@ -122,7 +125,6 @@ class MusterAtGate implements MusterView, GatePlay {
       if (figure && choice.note === null) this.stage.band.makeReady(figure, walking(0));
     }
     this.stage.begin(this);
-    this.sheetChanges.observe(this.place.sheet);
   }
 
   setOut(): Promise<void> {
@@ -144,7 +146,7 @@ class MusterAtGate implements MusterView, GatePlay {
 
   dispose(): void {
     this.setsOut?.seen();
-    this.sheetChanges.disconnect();
+    this.leaveSheet();
     this.stage.dispose();
   }
 
@@ -164,12 +166,12 @@ class MusterAtGate implements MusterView, GatePlay {
   }
 
   layTags(overlay: Overlay): void {
-    for (const { button, covering } of this.gone.splice(0)) for (const left of [button, covering]) overlay.take(left);
+    for (const { over } of this.gone.splice(0)) for (const left of [over.tag, over.covering]) overlay.take(left);
     for (const [id, { tag }] of this.band) {
       const stance = this.stanceOf(id);
       const { tall, wide } = isLow(stance.pose) ? TAKES.sitting : TAKES.standing;
-      overlay.lay(tag.button, this.stage.footOf(stance), tall, wide);
-      overlay.cover(tag.covering, this.stage.band.roomOf(id));
+      overlay.lay(tag.over.tag, this.stage.footOf(stance), tall, wide);
+      overlay.cover(tag.over.covering, this.stage.band.roomOf(id));
     }
   }
 
@@ -221,7 +223,7 @@ class MusterAtGate implements MusterView, GatePlay {
     const { stays, goes } = this.placesOf(id);
     const way = goes ? Math.hypot(at.x - goes.x, at.z - goes.z) / Math.hypot(stays.x - goes.x, stays.z - goes.z) : 1;
     const lit = LIT.dark + (1 - LIT.dark) * (1 - Math.min(1, way));
-    return goes && this.band.get(id)?.tag.isPointed ? Math.max(LIT.pointed, lit) : lit;
+    return goes && this.band.get(id)?.tag.over.isPointed ? Math.max(LIT.pointed, lit) : lit;
   }
 
   /** How far to the right of somebody the mission's sheet has ended, in pixels; they are seen as far to a side wherever they stand on their line. */
@@ -256,13 +258,11 @@ class MusterAtGate implements MusterView, GatePlay {
     if (key === this.laidFor) return false;
     this.laidFor = key;
     this.line = musterLine(mustered, this.room, this.passage);
-    this.element.classList.toggle("crowded", this.line.rows > 1);
+    this.stage.mark("crowded", this.line.rows > 1);
     for (const [id, { tag }] of this.band) {
       const { stays, named } = this.placesOf(id);
-      tag.button.classList.toggle("named-lower", named === "lower");
       // What is told of somebody stands on the side where there is more room for it.
-      tag.button.classList.toggle("leftward", stays.x > 0);
-      tag.button.style.setProperty("--beside-sheet", `${this.toBesideSheet(stays).toFixed(1)}px`);
+      tag.stand({ leftward: stays.x > 0, lower: named === "lower", besideSheet: Math.round(this.toBesideSheet(stays)) });
     }
     const benches = new Map(this.line.benches.map((bench, index) => [benchName(index), bench]));
     this.stage.models.keepOnly((name) => !name.startsWith("bench ") || benches.has(name));

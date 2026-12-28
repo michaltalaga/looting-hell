@@ -18,7 +18,7 @@ import { layRoad } from "../../../../src/presentation/camp/road/roadPlan";
 import { NOTHING_SEEN } from "../../../../src/presentation/camp/road/seenBand";
 import { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
 import { roadCampScene } from "../../../../src/presentation/camp/view/roadCampScene";
-import type { SheetSight } from "../../../../src/presentation/dom/board/missionBoardView";
+import type { SheetSight } from "../../../../src/presentation/board/missionBoardView";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { building, CAMP, CAMP_CLIPS, fighter, LOOK, mission, PICTURES, settle, SHEETS, WOMAN } from "./campFixtures";
 import { NullStage } from "./nullStage";
@@ -127,8 +127,8 @@ const spotOf = ({ style }: HTMLElement) => {
   const [x = Number.NaN, y = Number.NaN] = [...style.transform.matchAll(/(-?[\d.]+)px/g)].map(([, pixels]) => Number(pixels));
   return { x, y, right: x + Number.parseFloat(style.width), foot: y + Number.parseFloat(style.height) };
 };
-/** How high in the page each button over the picture lies. */
-const layersOfButtons = () => [...scene.element.querySelectorAll<HTMLElement>("button")].map(({ style }) => Number(style.zIndex));
+/** How high in the page each button over the picture lies that is seen now. */
+const layersOfButtons = () => [...scene.element.querySelectorAll<HTMLElement>("button")].filter(({ style }) => style.display !== "none").map(({ style }) => Number(style.zIndex));
 const key = (type: "keydown" | "keyup", code: string) => document.body.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
 /** Where a fighter's button stands in the window. */
 const buttonOf = (id: string) => at(`[data-fighter="${id}"]`).style.transform;

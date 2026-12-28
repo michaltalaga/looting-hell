@@ -1,13 +1,13 @@
 import type { MapScreenModel } from "../../application/view/mapScreenModel";
 import type { ActionModel, BoardScreenModel, CampScreenModel, RosterRowModel } from "../../application/view/viewModel";
 import type { RandomSource } from "../../domain/ports/randomSource";
-import type { MissionBoardView } from "../dom/board/missionBoardView";
+import type { MissionBoardView } from "../board/missionBoardView";
 import { PICKED } from "../dom/clicks";
 import type { Emit } from "../dom/elements";
 import { el } from "../dom/elements";
-import type { HellMapView } from "../dom/map/hellMapView";
+import type { HellMapView } from "../map/hellMapView";
 import { OnPage } from "../dom/ui/kinds/drawing";
-import { elementOf, PageSurface } from "../dom/ui/pageSurface";
+import { PageSurface } from "../dom/ui/pageSurface";
 import type { PieceOf } from "../ui/piece";
 import { actionButton, box, drawing, icon } from "../ui/pieces";
 import { BoardReading } from "./boardReading";
@@ -132,7 +132,7 @@ export class CampScreen {
   renderMap(map: MapScreenModel, emit: Emit): HTMLElement {
     this.reading.leave();
     const setting = this.parts.styles.settingFor(map.camp.warbandType);
-    this.show(map.camp, emit, () => this.map.spread(map, emit, (name, lootId) => elementOf(pictureOfRelic(setting, lootId, { name }))));
+    this.show(map.camp, emit, () => this.map.spread(map, emit, (name, lootId) => pictureOfRelic(setting, lootId, { name })));
     return this.element;
   }
 

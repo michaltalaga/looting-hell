@@ -2,10 +2,15 @@
 import { describe, expect, it } from "vitest";
 import type { MusterChoiceModel } from "../../../../src/application/view/viewModel";
 import { MusterTag } from "../../../../src/presentation/muster/musterTag";
+import { elementOf } from "../../../../src/presentation/dom/ui/pageSurface";
 import { choice, hurt } from "./musterModels";
 
 const pressed: MusterChoiceModel[] = [];
-const tagOf = (model: MusterChoiceModel) => new MusterTag(model, (each) => pressed.push(each));
+/** Somebody's tag, and the button it is on a page. */
+const tagOf = (model: MusterChoiceModel) => {
+  const tag = new MusterTag(model, (each) => pressed.push(each));
+  return { tag, button: elementOf(tag.over.tag) as HTMLButtonElement };
+};
 
 describe("the tag of somebody to pick", () => {
   it("tells who they are, what sending them costs and what they can do", () => {
@@ -19,13 +24,13 @@ describe("the tag of somebody to pick", () => {
 
   it("shows their wage once they go, and hands over the choice as it is now when clicked", () => {
     pressed.length = 0;
-    const tag = tagOf(choice("a"));
+    const { tag, button } = tagOf(choice("a"));
     const going = choice("a", { checked: true });
     tag.tell(going);
-    expect(tag.button.classList.contains("going")).toBe(true);
-    expect(tag.button.getAttribute("aria-pressed")).toBe("true");
-    expect(tag.button.querySelector(".muster-word")?.textContent).toBe("+9 gold");
-    tag.button.click();
+    expect(button.classList.contains("going")).toBe(true);
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    expect(button.querySelector(".muster-word")?.textContent).toBe("+9 gold");
+    button.click();
     expect(pressed).toEqual([going]);
   });
 
@@ -37,9 +42,9 @@ describe("the tag of somebody to pick", () => {
   });
 
   it("is left as it is while nothing about them changes, so that a tooltip being read stays", () => {
-    const tag = tagOf(choice("a"));
-    const tip = tag.button.querySelector('[role="tooltip"]');
+    const { tag, button } = tagOf(choice("a"));
+    const tip = button.querySelector('[role="tooltip"]');
     tag.tell(choice("a"));
-    expect(tag.button.querySelector('[role="tooltip"]')).toBe(tip);
+    expect(button.querySelector('[role="tooltip"]')).toBe(tip);
   });
 });

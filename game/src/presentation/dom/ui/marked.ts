@@ -14,9 +14,9 @@ export class Marked {
   }
 
   /** `classes` and `attributes`: those of its kind, besides what is said of any piece. */
-  say({ name, label, tip, unread, isBusy, marks, amounts }: About, { classes = "", ...attributes }: Attributes & { readonly classes?: string } = {}): void {
+  say({ name, label, tip, unread, isBusy, isTold, marks, amounts }: About, { classes = "", ...attributes }: Attributes & { readonly classes?: string } = {}): void {
     this.name(`${classes} ${name ?? ""}`.split(" ").filter(Boolean));
-    this.describe({ ...attributes, "aria-label": label, title: tip, "aria-hidden": unread ? "true" : undefined, "aria-busy": isBusy === undefined ? undefined : String(isBusy), ...Object.fromEntries(Object.entries(marks ?? {}).map(([mark, value]) => [`data-${mark}`, value])) });
+    this.describe({ ...attributes, "aria-label": label, title: tip, "aria-hidden": unread ? "true" : undefined, "aria-busy": isBusy === undefined ? undefined : String(isBusy), "aria-live": isTold ? "polite" : undefined, ...Object.fromEntries(Object.entries(marks ?? {}).map(([mark, value]) => [`data-${mark}`, value])) });
     this.measure(amounts ?? {});
   }
 

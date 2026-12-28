@@ -1,5 +1,6 @@
-import type { MapScreenModel } from "../../../application/view/mapScreenModel";
-import type { Emit } from "../elements";
+import type { MapScreenModel } from "../../application/view/mapScreenModel";
+import type { Emit } from "../dom/elements";
+import type { Piece } from "../ui/piece";
 
 /** What a map of hell shows: whoever spreads it out again passes that on, so that it goes on from there. */
 export interface MapShown {
@@ -15,8 +16,8 @@ export interface SpreadMap {
   shown(): MapShown;
 }
 
-/** A place for the picture of a relic, by the loot's id, drawn as the rest of the game is now. */
-export type RelicSlot = (className: string, lootId: string) => HTMLElement;
+/** The picture of a relic, by the loot's id, drawn as the rest of the game is now; `name` is what it is on the map. */
+export type RelicSlot = (name: string, lootId: string) => Piece;
 
 /** How a map is spread out. */
 export interface Spreading {

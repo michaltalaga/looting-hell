@@ -1,5 +1,5 @@
 import type { SheetDrawing } from "../../board/sheetDrawing";
-import type { Spot } from "../../coverings";
+import type { Spot } from "../../../space/spot";
 import url from "./quill.webp";
 
 /** Its few colours as pixel art. */

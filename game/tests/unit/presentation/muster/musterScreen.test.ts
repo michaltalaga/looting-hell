@@ -6,6 +6,8 @@ import { CampStyles } from "../../../../src/presentation/camp/campStyles";
 import { musterCards } from "../../../../src/presentation/muster/musterCards";
 import { MusterScreen } from "../../../../src/presentation/muster/musterScreen";
 import type { MusterPlace, MusterViewMaker } from "../../../../src/presentation/muster/musterView";
+import { PageSurface } from "../../../../src/presentation/dom/ui/pageSurface";
+import { paragraph } from "../../../../src/presentation/ui/pieces";
 import { style, twoLooks } from "../camp/campFixtures";
 import { choice, hurt, muster } from "./musterModels";
 import { parchments } from "../board/sheetFixtures";
@@ -18,6 +20,7 @@ let intents: Intent[];
 let place: MusterPlace;
 let look: ReturnType<typeof twoLooks>;
 let screen: MusterScreen;
+let page: PageSurface;
 /** Has those who set out been seen for long enough. */
 let arrive: () => void;
 
@@ -26,7 +29,7 @@ const written: MusterViewMaker = (_setting, given) => {
   place = given;
   told.push("made");
   return {
-    element: document.createElement("p"),
+    piece: paragraph({}),
     show: (choices) => told.push(choices.filter(({ checked }) => checked).map(({ fighterId }) => fighterId).join() || "nobody"),
     setOut: () => new Promise((resolve) => {
       told.push("sets out");
@@ -41,7 +44,7 @@ const using = (load: () => Promise<MusterViewMaker>) => {
 };
 /** Draws the screen, and lets the view load. */
 const show = async (model: MusterScreenModel, inBattle = false) => {
-  document.body.replaceChildren(screen.render(model, (intent) => intents.push(intent), inBattle));
+  page.show(screen.show(model, (intent) => intents.push(intent), inBattle));
   await vi.advanceTimersByTimeAsync(0);
 };
 /** Has those picked set out, and tells whether that is over. */
@@ -60,6 +63,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   told = [];
   intents = [];
+  document.body.replaceChildren();
+  page = new PageSurface(document.body);
   using(() => Promise.resolve(written));
 });
 afterEach(() => {
@@ -92,8 +97,11 @@ describe("the screen a team is picked on", () => {
     await show(muster(BAND));
     const { room, sheet } = place;
     await show(muster(WITH_B));
-    expect([room, sheet].every((part) => part.isConnected)).toBe(true);
-    expect(sheet.querySelectorAll('[data-testid="mission-cost"]')).toHaveLength(1);
+    const where = { left: 18, top: 12, right: 334, bottom: 282 };
+    vi.spyOn(document.querySelector('[data-testid="muster-mission"]')!, "getBoundingClientRect").mockReturnValue(new DOMRect(where.left, where.top, 316, 270));
+    vi.spyOn(document.querySelector(".muster-room")!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1366, 500));
+    expect(sheet.box).toEqual(where);
+    expect(room.box).toMatchObject({ right: 1366 });
     place.press(BAND[1]!);
     expect(intents).toEqual([{ type: "toggleMuster", fighterId: "b" }]);
   });
@@ -184,7 +192,7 @@ describe("the screen a team is picked on", () => {
     await show(muster(BAND));
     screen.dispose();
     expect(told.at(-1)).toBe("gone");
-    document.body.replaceChildren(screen.render(muster(BAND), () => undefined));
+    page.show(screen.show(muster(BAND), () => undefined));
     screen.dispose();
     await vi.advanceTimersByTimeAsync(0);
     expect(told.filter((each) => each === "made")).toHaveLength(1);

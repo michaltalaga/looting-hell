@@ -1,5 +1,5 @@
 import type { BoardScreenModel } from "../../application/view/viewModel";
-import type { LaidBoard, MissionBoardView, Point } from "../dom/board/missionBoardView";
+import type { LaidBoard, MissionBoardView, Point } from "../board/missionBoardView";
 import { PICKED } from "../dom/clicks";
 import type { Emit } from "../dom/elements";
 import type { SheetsOver, StandingBoard } from "./campScene";

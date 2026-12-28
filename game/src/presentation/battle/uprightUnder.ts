@@ -1,5 +1,5 @@
 import type { Point } from "../../domain/battle/point";
-import type { Spot } from "../dom/coverings";
+import type { Spot } from "../space/spot";
 import type { SeenSpot } from "./pickOnBoard";
 
 /** Where a spot this many metres over a place on the board is seen in the picture; null behind the viewer. */

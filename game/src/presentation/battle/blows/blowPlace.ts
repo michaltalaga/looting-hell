@@ -1,4 +1,4 @@
-import type { Spot } from "../../dom/coverings";
+import type { Spot } from "../../space/spot";
 import type { CanvasBox } from "../pickBox";
 
 /** How far this box, laid round a spot, has to be moved to be in sight, within the clear part of the picture. It stays where it is for a spot that is out of sight itself. */

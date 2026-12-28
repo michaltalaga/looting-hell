@@ -5,7 +5,8 @@ import type { BandSeen, PlaceForBand } from "../../../../src/presentation/afterB
 import type { Standing } from "../../../../src/presentation/camp/road/ground";
 import { FIRST_ROW } from "../../../../src/presentation/gate/gateGround";
 import { boxOf, overlap } from "../../../../src/presentation/gate/picture";
-import type { Box, Upright } from "../../../../src/presentation/gate/picture";
+import type { Upright } from "../../../../src/presentation/gate/picture";
+import type { Box } from "../../../../src/presentation/space/spot";
 
 const LYING = { tall: 0.75, wide: 1.95 };
 const STANDING = { tall: 1.85, wide: 1.15 };

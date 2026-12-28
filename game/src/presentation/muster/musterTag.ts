@@ -1,64 +1,65 @@
 import type { MusterChoiceModel } from "../../application/view/viewModel";
-import { coveringFor } from "../dom/coverings";
-import { el } from "../dom/elements";
-import { withGold } from "../dom/goldText";
-import { elementOf } from "../dom/ui/pageSurface";
 import { statRow } from "../ui/parts/statRow";
+import { TagOver } from "../ui/parts/tagOver";
+import type { PieceOf } from "../ui/piece";
+import { line, pressable, strong, tooltip } from "../ui/pieces";
 
-/** What is read and clicked of somebody in the band, laid where they are seen: who they are, and what sending them costs or why they stay. */
+/** How somebody's name and what is told of them stand beside others. */
+export interface Stands {
+  /** Whether what is told of them stands to their left, where there is more room for it. */
+  readonly leftward: boolean;
+  /** Whether their name stands under that of whoever sits beside them. */
+  readonly lower: boolean;
+  /** How far to the right of them the mission's sheet has ended, in pixels. */
+  readonly besideSheet: number;
+}
+
+/** What is read and clicked of somebody in the band, laid where they are seen: who they are, and what sending them costs or why they stay. All of them lights up in the picture while they are pointed at and may go. */
 export class MusterTag {
-  readonly button: HTMLButtonElement;
-  /** Covers all of them in the picture, who light up while they are pointed at and may go. */
-  readonly covering: HTMLElement;
+  readonly over: TagOver;
   private readonly press: (choice: MusterChoiceModel) => void;
   private choice: MusterChoiceModel;
+  private stands: Stands = { leftward: false, lower: false, besideSheet: 0 };
 
   constructor(choice: MusterChoiceModel, press: (choice: MusterChoiceModel) => void) {
     this.choice = choice;
     this.press = press;
-    const { fighterId } = choice;
-    this.button = el("button", { className: "muster-fighter", attrs: { type: "button", "data-fighter": fighterId, "data-focus": `fighter:${fighterId}` }, onClick: () => this.press(this.choice) });
-    this.covering = coveringFor(this.button, `fighter ${fighterId}`);
-    this.write();
+    this.over = new TagOver(`fighter ${choice.fighterId}`, () => ({ tag: this.button, thing: this.choice.enabled ? "" : "unlit" }));
   }
 
   /** Tells what has changed of them. */
   tell(choice: MusterChoiceModel): void {
     if (JSON.stringify(choice) === JSON.stringify(this.choice)) return;
     this.choice = choice;
-    this.write();
+    this.over.changed();
   }
 
-  /** Whether the player points at them, or has come to them by the keyboard. */
-  get isPointed(): boolean {
-    return this.button.matches(".pointed, :focus-visible");
+  stand(stands: Stands): void {
+    this.stands = stands;
+    this.over.changed();
   }
 
-  private write(): void {
-    const { button, covering } = this;
-    const { figure, name, checked, enabled, note, wage } = this.choice;
-    button.setAttribute("aria-label", `${figure.name}, ${figure.role}`);
-    button.setAttribute("aria-pressed", String(checked));
-    button.disabled = !enabled;
-    covering.classList.toggle("unlit", !enabled);
-    button.classList.toggle("going", checked);
-    button.classList.toggle("hurt", note !== null);
-    button.replaceChildren(
-      el("span", { className: "muster-name" }, el("span", { className: "heading" }, name), el("span", { className: "muster-word small" }, ...withGold(note ?? (checked ? wage : "Stays")))),
-      tip(this.choice),
+  private get button(): PieceOf<"button"> {
+    const { choice, stands } = this;
+    const { fighterId, figure, name, checked, enabled, note, wage } = choice;
+    const names = ["muster-fighter", checked && "going", note !== null && "hurt", stands.lower && "named-lower", stands.leftward && "leftward"];
+    return pressable(
+      { name: names.filter(Boolean).join(" "), key: `fighter:${fighterId}`, label: `${figure.name}, ${figure.role}`, marks: { fighter: fighterId }, amounts: { "beside-sheet": stands.besideSheet }, isOn: checked, enabled, press: () => this.press(choice) },
+      line({ name: "muster-name" }, line({ name: "heading" }, name), line({ name: "muster-word small" }, note ?? (checked ? wage : "Stays"))),
+      tip(choice),
     );
   }
 }
 
 /** Everything about somebody pointed at that a player weighs in sending them. */
-function tip({ name, figure, level, wounds, stats, gear, checked, note, wage }: MusterChoiceModel): HTMLElement {
-  return tipSheet(
-    "muster-tip",
-    el("strong", { className: "heading" }, name),
-    el("span", { className: "small" }, `${figure.role} · ${level} · `, el("span", { className: wounds.length > 0 ? "muster-wounds" : "" }, wounds.join(", ") || "unhurt")),
-    elementOf(statRow(stats)),
-    gear.length > 0 && el("span", { className: "small muted" }, gear.join(", ")),
-    el("span", { className: `muster-act small${note ? " muster-wounds" : ""}` }, ...withGold(note ?? (checked ? "Click: step back" : `Click: step forward, ${lowered(wage)}`))),
+function tip({ name, figure, level, wounds, stats, gear, checked, note, wage }: MusterChoiceModel): PieceOf<"part"> {
+  return tooltip(
+    { name: "muster-tip" },
+    strong({ name: "heading" }, name),
+    line({ name: "small", key: "who" }, `${figure.role} · ${level} · `, line({ name: wounds.length > 0 ? "muster-wounds" : "" }, wounds.join(", ") || "unhurt")),
+    statRow(stats),
+    gear.length > 0 && line({ name: "small muted", key: "gear" }, gear.join(", ")),
+    line({ name: `muster-act small${note ? " muster-wounds" : ""}` }, note ?? (checked ? "Click: step back" : `Click: step forward, ${lowered(wage)}`)),
   );
 }
 

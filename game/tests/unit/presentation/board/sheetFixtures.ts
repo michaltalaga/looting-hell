@@ -1,5 +1,5 @@
 import type { WaysOnViews } from "../../../../src/presentation/camp/campScreen";
-import type { MissionPictures } from "../../../../src/presentation/dom/board/missionBoardView";
+import type { MissionPictures } from "../../../../src/presentation/board/missionBoardView";
 import { ParchmentBoard } from "../../../../src/presentation/dom/board/parchmentBoard";
 import type { PaintTools } from "../../../../src/presentation/dom/board/sheetDrawing";
 import { SmoothSheets } from "../../../../src/presentation/dom/board/sheetDrawing";

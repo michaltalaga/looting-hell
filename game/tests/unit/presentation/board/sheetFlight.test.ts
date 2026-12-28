@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Corners, Point, SheetSight } from "../../../../src/presentation/dom/board/missionBoardView";
+import type { Corners, Point, SheetSight } from "../../../../src/presentation/board/missionBoardView";
 import { SheetFlight } from "../../../../src/presentation/dom/board/sheetFlight";
 
 const SIZE = { wide: 200, high: 300 };

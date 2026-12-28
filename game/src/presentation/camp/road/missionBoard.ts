@@ -1,4 +1,4 @@
-import { SHEET_RATIO } from "../../dom/board/missionBoardView";
+import { SHEET_RATIO } from "../../board/missionBoardView";
 import type { Standing } from "./ground";
 import { besideOf } from "./ground";
 

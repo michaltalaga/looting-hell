@@ -12,10 +12,16 @@ import { Curtain } from "../camp/view/curtain";
 import { Overlay } from "../camp/view/overlay";
 import type { CampDrawnWith } from "../camp/view/roadCampScene";
 import { el } from "../dom/elements";
+import { OnPage } from "../dom/ui/kinds/drawing";
+import { PageLayer } from "../dom/ui/pageLayer";
+import type { Box } from "../space/spot";
 import type { Vector3 } from "../space/vector3";
+import type { Piece } from "../ui/piece";
+import { drawing } from "../ui/pieces";
+import type { Place } from "../ui/place";
 import { FieldCamera } from "./fieldCamera";
 import { FIRST_ROW, gateGround } from "./gateGround";
-import type { Box, Picture } from "./picture";
+import type { Picture } from "./picture";
 
 /** What stands along the camp's road from here on up stands before the gate too, in metres: only the rocks at its foot, as nothing should draw the eye from it. */
 const SCENERY_FROM = FIRST_ROW + 20;
@@ -56,7 +62,9 @@ export interface GatePlay {
  * its light, the viewer and the curtain over it until all of it can be seen. Who stands there is the play's.
  */
 export class GateStage {
-  readonly element: HTMLElement;
+  private readonly element: HTMLElement;
+  /** The view as a part of a screen. */
+  readonly piece: Piece;
   readonly viewer: FieldCamera;
   readonly band: CampBand;
   readonly models: CampModels;
@@ -76,8 +84,9 @@ export class GateStage {
     this.still = still();
     this.pace = pace;
     const canvas = el("canvas", { className: "camp-canvas", attrs: { "aria-hidden": "true" } });
-    const layer = el("div", { className: "camp-overlay" });
-    this.element = el("div", { className, attrs: { "data-view": "gate", "data-state": "loading" } }, canvas, layer);
+    const layer = new PageLayer();
+    this.element = el("div", { className, attrs: { "data-view": "gate", "data-state": "loading" } }, canvas, layer.element);
+    this.piece = drawing(new OnPage(this.element));
     this.overlay = new Overlay(layer);
     this.canvas = drawOn(canvas);
     this.curtain = new Curtain(this.element, waiting);
@@ -103,9 +112,14 @@ export class GateStage {
   }
 
   /** Where a part of the screen lies over the picture; null while it isn't there. */
-  boxOf(part: HTMLElement): Box | null {
-    const [whole, box] = [this.element.getBoundingClientRect(), part.getBoundingClientRect()];
-    return box.width > 0 ? { left: box.left - whole.left, right: box.right - whole.left, top: box.top - whole.top, bottom: box.bottom - whole.top } : null;
+  boxOf({ box }: Place): Box | null {
+    const { left, top } = this.element.getBoundingClientRect();
+    return box && { left: box.left - left, right: box.right - left, top: box.top - top, bottom: box.bottom - top };
+  }
+
+  /** Has its look go by something that holds there or doesn't. */
+  mark(name: string, holds: boolean): void {
+    this.element.classList.toggle(name, holds);
   }
 
   /** Where the gate stands. */
@@ -138,6 +152,7 @@ export class GateStage {
 
   dispose(): void {
     this.resize.disconnect();
+    this.overlay.clear();
     this.element.remove();
     this.canvas.dispose();
   }

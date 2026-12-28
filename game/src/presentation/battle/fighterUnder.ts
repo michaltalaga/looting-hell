@@ -2,7 +2,7 @@ import type { FighterShown } from "../../application/view/battle/battlePicture";
 import { isStanding } from "../../application/view/battle/battlePicture";
 import type { Point } from "../../domain/battle/point";
 import { metresBetween } from "../../domain/battle/point";
-import type { Spot } from "../dom/coverings";
+import type { Spot } from "../space/spot";
 import type { SeenAt } from "./uprightUnder";
 import { uprightUnder } from "./uprightUnder";
 

@@ -1,122 +1,125 @@
-import type { FallenModel, GrowthModel, VeteranModel } from "../../application/view/viewModel";
-import { coveringFor } from "../dom/coverings";
-import { el } from "../dom/elements";
+import type { FallenModel, VeteranModel } from "../../application/view/viewModel";
+import { plate } from "../ui/parts/plate";
+import { TagOver } from "../ui/parts/tagOver";
+import type { PieceOf } from "../ui/piece";
+import { line, pressable, strong } from "../ui/pieces";
+import type { GrowthTold } from "./growthPlate";
+import { growthPlate } from "./growthPlate";
 
 const UNKNOWN = "?";
 
-/** What is laid over a fighter after the battle: their name, what became of them once that is told, and what they learnt. A click on it, or on the fighter, does what is on offer just then. */
-export abstract class FighterTag {
-  readonly element: HTMLButtonElement;
-  /** Covers the fighter in the picture, who lights up while they can be clicked. */
-  readonly covering: HTMLElement;
-  protected readonly growth: GrowthPlate;
+/** What a tag says of its fighter now. */
+type Said = Pick<PieceOf<"button">, "name" | "label" | "marks" | "within">;
 
-  protected constructor(className: string, { fighterId, growth }: VeteranModel, onClick: () => void) {
-    this.element = el("button", { className, attrs: { type: "button", "data-fighter": fighterId }, onClick });
-    this.covering = coveringFor(this.element, `fighter ${fighterId}`);
-    this.growth = new GrowthPlate(growth);
-    this.offer(false);
+/** What is laid over a fighter after the battle: their name, what became of them once that is told, and what they learnt. A click on it, or on the fighter, who lights up while there is something to click for, does what is on offer just then. */
+export abstract class FighterTag {
+  readonly over: TagOver;
+  /** What the keyboard's focus is given to it by. */
+  readonly key: string;
+  private readonly fighter: VeteranModel;
+  private isOffered = false;
+  private isPicked = false;
+  private growth: GrowthTold = "not yet";
+
+  protected constructor(fighter: VeteranModel, onClick: () => void) {
+    const { fighterId } = this.fighter = fighter;
+    this.key = `fighter:${fighterId}`;
+    this.over = new TagOver(`fighter ${fighterId}`, () => {
+      const { isPicked, isOffered } = this;
+      const { name, label, marks, within } = this.said();
+      const picked = isPicked ? "selected" : "";
+      return {
+        tag: pressable({ name: `${name} ${picked}`, key: this.key, label, marks: { fighter: fighterId, ...marks }, isSpent: !isOffered, isOn: isPicked, press: onClick }, ...within),
+        thing: `${picked} ${isOffered ? "" : "unlit"}`,
+      };
+    });
   }
 
   /** Whether a click does anything now. */
   offer(isOffered: boolean): void {
-    this.element.setAttribute("aria-disabled", String(!isOffered));
-    this.covering.classList.toggle("unlit", !isOffered);
+    this.isOffered = isOffered;
+    this.over.changed();
   }
 
   /** Whether the player picked them. */
   mark(isPicked: boolean): void {
-    for (const { classList } of [this.element, this.covering]) classList.toggle("selected", isPicked);
-    this.element.setAttribute("aria-pressed", String(isPicked));
+    this.isPicked = isPicked;
+    this.over.changed();
   }
 
   /** What they learnt is seen, and the way to their next level fills. */
   learn(): void {
-    this.growth.learn();
+    this.growth = "learnt";
+    this.over.changed();
   }
 
   /** Every level they reached is told. */
   rise(): void {
-    this.growth.rise();
+    if (this.fighter.growth?.levels.length) this.growth = "risen";
+    this.over.changed();
+  }
+
+  protected abstract said(): Said;
+
+  protected get learnt(): PieceOf<"part"> | null {
+    return this.fighter.growth && growthPlate(this.fighter.growth, this.growth);
   }
 }
 
 /** Over somebody who stood to the end. */
 export class NameTag extends FighterTag {
+  private readonly name: string;
+
   constructor(fighter: VeteranModel, onClick: () => void) {
-    super("name-tag", fighter, onClick);
-    this.element.setAttribute("aria-label", fighter.name);
-    this.element.append(el("span", { className: "plate" }, el("span", { className: "plate-name" }, fighter.name), this.growth.element));
+    super(fighter, onClick);
+    this.name = fighter.name;
+  }
+
+  protected said(): Said {
+    return { name: "name-tag", label: this.name, within: [plate(line({ name: "plate-name" }, this.name), this.learnt)] };
   }
 }
 
 /** Over somebody who fell: what is clicked to learn their fate, and shows it then. */
 export class FateTag extends FighterTag {
-  private readonly fighter: FallenModel;
+  private readonly fallen: FallenModel;
+  private isAwaited = false;
+  private isLookedAt = false;
+  private isTold = false;
 
-  constructor(fighter: FallenModel, onClick: () => void) {
-    super("fate-tag", fighter, onClick);
-    const { name, figure } = fighter;
-    this.fighter = fighter;
-    this.element.setAttribute("aria-label", `Learn the fate of ${name}, ${figure.role}`);
-    this.element.append(el("span", { className: "plate" }, el("span", { className: "fate-unknown", attrs: { "aria-hidden": "true" } }, UNKNOWN), name));
+  constructor(fallen: FallenModel, onClick: () => void) {
+    super(fallen, onClick);
+    this.fallen = fallen;
   }
 
   awaitFate(): void {
-    this.element.classList.add("awaited", "looked-at");
+    this.isAwaited = true;
+    this.isLookedAt = true;
+    this.over.changed();
   }
 
   lookAway(): void {
-    this.element.classList.remove("looked-at");
+    this.isLookedAt = false;
+    this.over.changed();
   }
 
   tell(): void {
-    const { fate, name, verdict, consequence } = this.fighter;
-    const { element } = this;
-    element.classList.remove("awaited");
-    element.classList.add(`fate-${fate}`);
-    element.dataset["fate"] = fate;
-    element.setAttribute("aria-label", `${name}: ${verdict}. ${consequence}`);
-    element.replaceChildren(
-      el("span", { className: "plate" }, el("span", { className: "plate-name" }, name), el("strong", { className: "fate-stamp" }, verdict), el("span", { className: "fate-consequence small" }, consequence), this.growth.element),
-    );
-  }
-}
-
-/** What somebody learnt and the levels it raised them, or nothing for one who learnt nothing. */
-class GrowthPlate {
-  readonly element: HTMLElement | null;
-  private readonly growth: GrowthModel | null;
-  private readonly fill = el("span", { className: "growth-fill" });
-  private readonly levels = el("span", { className: "growth-levels" });
-
-  constructor(growth: GrowthModel | null) {
-    this.growth = growth;
-    this.element = growth && el("span", { className: "growth" }, this.levels, el("span", { className: "growth-learnt" }, growth.learnt, el("span", { className: "growth-of" }, ` ${growth.of}`)), el("span", { className: "growth-bar", attrs: { "aria-hidden": "true" } }, this.fill));
-    this.fillTo(0);
+    this.isAwaited = false;
+    this.isTold = true;
+    this.over.changed();
   }
 
-  learn(): void {
-    this.element?.classList.add("learnt");
-    this.fillTo(0);
-  }
-
-  rise(): void {
-    if (!this.growth || this.growth.levels.length === 0) return;
-    this.levels.replaceChildren(...this.growth.levels.flatMap(({ label, gain }) => [el("strong", {}, label), el("span", { className: "growth-gain" }, gain)]));
-    this.element?.classList.add("risen");
-    this.fillTo(this.growth.fills.length - 1);
-  }
-
-  /** Fills the way to one of the levels, from as far as it was. */
-  private fillTo(level: number): void {
-    const fill = this.growth?.fills[level];
-    if (!fill) return;
-    this.fill.style.setProperty("--from", String(fill.from));
-    this.fill.style.setProperty("--to", String(fill.to));
-    // Begun anew once the browser has laid it out without one, the filling plays from its start.
-    this.fill.style.animationName = "none";
-    this.fill.getBoundingClientRect();
-    this.fill.style.animationName = "";
+  protected said(): Said {
+    const { name, figure, fate, verdict, consequence } = this.fallen;
+    const looked = this.isLookedAt ? "looked-at" : "";
+    if (!this.isTold) {
+      return { name: `fate-tag ${this.isAwaited ? "awaited" : ""} ${looked}`, label: `Learn the fate of ${name}, ${figure.role}`, within: [plate(line({ name: "fate-unknown", unread: true }, UNKNOWN), name)] };
+    }
+    return {
+      name: `fate-tag fate-${fate} ${looked}`,
+      label: `${name}: ${verdict}. ${consequence}`,
+      marks: { fate },
+      within: [plate(line({ name: "plate-name" }, name), strong({ name: "fate-stamp" }, verdict), line({ name: "fate-consequence small" }, consequence), this.learnt)],
+    };
   }
 }

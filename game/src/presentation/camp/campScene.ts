@@ -2,7 +2,7 @@ import type { FigureModel } from "../../application/view/figureModel";
 import type { MissionCardModel } from "../../application/view/missionCardModel";
 import type { RelicModel } from "../../application/view/relicModel";
 import type { ImprovementStatus, LastBattle } from "../../application/view/viewModel";
-import type { LaidBoard, Point, SheetStrip } from "../dom/board/missionBoardView";
+import type { LaidBoard, Point, SheetStrip } from "../board/missionBoardView";
 import type { PictureRoom, Turntable } from "../ui/piece";
 import type { CampListener } from "./campMoments";
 import type { CampLook, Likeness } from "./road/campLook";

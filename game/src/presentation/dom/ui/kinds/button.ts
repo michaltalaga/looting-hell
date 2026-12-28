@@ -3,6 +3,7 @@ import { buttonClass } from "../../button";
 import { el } from "../../el";
 import type { Drawer } from "../drawn";
 import { Marked } from "../marked";
+import { hearPointing } from "../pointing";
 import { LEAVES } from "./tray";
 
 export const drawButton: Drawer<"button"> = (piece, { holding }) => {
@@ -12,7 +13,8 @@ export const drawButton: Drawer<"button"> = (piece, { holding }) => {
     shown.press({ shift });
   };
   const element = el("button", { attrs: { type: "button" }, onClick: press });
-  const leavePointer = hearMore(element, () => shown);
+  hearMore(element, () => shown);
+  const leavePointer = hearPointing(element, (isPointedAt, by) => shown.point?.(isPointedAt, by));
   const [marked, contents] = [new Marked(element), holding(element)];
   const show = (now: typeof piece) => {
     shown = now;
@@ -30,13 +32,8 @@ export const drawButton: Drawer<"button"> = (piece, { holding }) => {
 
 const told = (holds: boolean | undefined): string | undefined => (holds === undefined ? undefined : String(holds));
 
-/** Hears two clicks in a row, the other button and what is pointed at. Gives what is to be called as the button goes, as a browser tells of no pointer leaving what is gone. */
-function hearMore(element: HTMLButtonElement, shown: () => PieceOf<"button">): () => void {
-  let isPointedAt = false;
-  const point = (now: boolean) => {
-    isPointedAt = now;
-    shown().point?.(now);
-  };
+/** Hears two clicks in a row and the other button. */
+function hearMore(element: HTMLButtonElement, shown: () => PieceOf<"button">): void {
   element.addEventListener("dblclick", () => shown().pressTwice?.());
   element.addEventListener("contextmenu", (event) => {
     const { pressOther } = shown();
@@ -44,11 +41,4 @@ function hearMore(element: HTMLButtonElement, shown: () => PieceOf<"button">): (
     event.preventDefault();
     pressOther();
   });
-  for (const [come, go] of [["pointerenter", "pointerleave"], ["focus", "blur"]] as const) {
-    element.addEventListener(come, () => point(true));
-    element.addEventListener(go, () => point(false));
-  }
-  return () => {
-    if (isPointedAt) point(false);
-  };
 }

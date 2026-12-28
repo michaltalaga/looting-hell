@@ -41,6 +41,9 @@ const PAGE: DrawnWith = {
   draw: (piece) => (DRAWERS[piece.kind] as Drawer<typeof piece.kind>)(piece as never, PAGE) as Drawn<Piece>,
 };
 
+/** A piece drawn by itself, for whoever puts it on the page. */
+export const drawnOnPage = (piece: Piece): Drawn<Piece> => PAGE.draw(piece);
+
 /** A piece as an element of its own, for a screen that isn't made of pieces yet. It goes on showing what changes by itself for as long as the page is there. */
 export function elementOf(piece: Piece): HTMLElement {
   return PAGE.draw(piece).nodes[0] as HTMLElement;
@@ -72,6 +75,11 @@ export class PageSurface implements Surface {
     } finally {
       this.isShowing = false;
     }
+  }
+
+  get focused(): string | null {
+    const active = this.host.ownerDocument.activeElement;
+    return active && this.host.contains(active) ? active.getAttribute("data-focus") : null;
   }
 
   focusOn(key: string): void {

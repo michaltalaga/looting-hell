@@ -8,6 +8,9 @@ import { drawnArt, pixelArt, smoothArt } from "../../../../src/presentation/camp
 import { neverJumps } from "../../../../src/presentation/camp/framePace";
 import { musterAtGate } from "../../../../src/presentation/muster/musterAtGate";
 import type { MusterView } from "../../../../src/presentation/muster/musterView";
+import { elementOf } from "../../../../src/presentation/dom/ui/pageSurface";
+import type { Box } from "../../../../src/presentation/space/spot";
+import { nowhere, placeAt } from "../../support/placeAt";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { CAMP_CLIPS, LOOK, PICTURES } from "../camp/campFixtures";
 import { NullStage } from "../camp/nullStage";
@@ -24,15 +27,18 @@ let view: MusterView;
 let pressed: MusterChoiceModel[];
 let asked: string[];
 /** The mission's sheet over the picture, as large as it is now. */
-let sheet: DOMRect;
+let sheet: Box;
+/** The view on the page. */
+let page: HTMLElement;
 
 const read = (url: string) => {
   asked.push(url);
   return Promise.resolve(url === CAMP_CLIPS ? tinyClips(["idle", "sit"]) : url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
 const show = async (choices: readonly MusterChoiceModel[], still = false) => {
-  view = musterAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp }), still: () => still, pace: neverJumps })({ look: LOOK, pictures: PICTURES }, { room: document.createElement("div"), sheet: Object.assign(document.createElement("div"), { getBoundingClientRect: () => sheet }), press: (each) => pressed.push(each) });
-  document.body.append(view.element);
+  view = musterAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp }), still: () => still, pace: neverJumps })({ look: LOOK, pictures: PICTURES }, { room: nowhere(), sheet: placeAt(() => sheet), press: (each) => pressed.push(each) });
+  page = elementOf(view.piece);
+  document.body.append(page);
   view.show(choices);
   await draw(LONG);
 };
@@ -45,7 +51,7 @@ const seenOnceSetOut = () => {
   });
   return () => isSeen;
 };
-const button = (id: string) => view.element.querySelector<HTMLButtonElement>(`[data-fighter="${id}"]`);
+const button = (id: string) => page.querySelector<HTMLButtonElement>(`[data-fighter="${id}"]`);
 
 /** Everybody drawn, by how far from the gate they stand, nearest the viewer first: where, how much light they show, and whether they walk. */
 function drawn() {
@@ -77,7 +83,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)], ["squares
 
   it("stands those who go in front in the light, the rest behind in the dark, each with a button", async () => {
     await show([choice("a", { leader: true, checked: true }), choice("b"), choice("c")]);
-    expect(view.element.dataset["state"]).toBe("ready");
+    expect(page.dataset["state"]).toBe("ready");
     const [goes, ...stay] = drawn();
     expect(stay).toHaveLength(2);
     expect(stay[0]!.z - goes!.z).toBeGreaterThan(2);
@@ -154,7 +160,7 @@ describe("the band before the gate as a team is picked", () => {
 
   it("lights up whoever may go while they are pointed at, on them or on their button, and draws no ring; a click on them is one on the button", async () => {
     await show([choice("a"), hurt("b")]);
-    const covering = (id: string) => view.element.querySelector<HTMLElement>(`[data-covers="fighter ${id}"]`)!;
+    const covering = (id: string) => page.querySelector<HTMLElement>(`[data-covers="fighter ${id}"]`)!;
     expect([covering("a"), covering("b")].map(({ classList }) => classList.contains("unlit"))).toEqual([false, true]);
     for (const over of [button("a")!, covering("a")]) {
       over.dispatchEvent(new Event("pointerenter"));
@@ -218,12 +224,12 @@ describe("the band before the gate as a team is picked", () => {
   it("drops whoever left the band, and names nobody's price where many stand close", async () => {
     const many = Array.from({ length: 16 }, (_, index) => choice(`f${index}`));
     await show(many);
-    expect(view.element.classList.contains("crowded")).toBe(true);
+    expect(page.classList.contains("crowded")).toBe(true);
     view.show(many.slice(0, 3));
     await draw(1);
-    expect(view.element.classList.contains("crowded")).toBe(false);
-    expect(view.element.querySelectorAll("[data-fighter]")).toHaveLength(3);
-    expect(view.element.querySelectorAll("[data-covers]")).toHaveLength(3);
+    expect(page.classList.contains("crowded")).toBe(false);
+    expect(page.querySelectorAll("[data-fighter]")).toHaveLength(3);
+    expect(page.querySelectorAll("[data-covers]")).toHaveLength(3);
     expect(drawn()).toHaveLength(3);
   });
 });

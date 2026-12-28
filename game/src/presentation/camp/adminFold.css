@@ -5,18 +5,15 @@
   z-index: 1;
   padding: 14px 10px 0 0;
 }
-.admin-fold[hidden] {
-  display: none;
-}
 /* Opened, it takes its room from what a fighter brings into a battle and from the picture, all of it in a low window, so the card still needs no scroll: the camp behind shows them as they are now. */
-.fighter-card:has(.admin-fold:not([hidden])) {
+.fighter-card:has(.admin-fold) {
   --stage-high: clamp(76px, 100cqh - 500px, 260px);
 }
-.fighter-card:has(.admin-fold:not([hidden])) :is(.weapon-slots, .fighter-numbers, .ability-list) {
+.fighter-card:has(.admin-fold) :is(.weapon-slots, .fighter-numbers, .ability-list) {
   display: none;
 }
 @container (min-width: 900px) and (max-height: 700px) {
-  .fighter-card:has(.admin-fold:not([hidden])) .fighter-card-figure {
+  .fighter-card:has(.admin-fold) .fighter-card-figure {
     display: none;
   }
 }

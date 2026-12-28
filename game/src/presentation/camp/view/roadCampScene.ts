@@ -1,4 +1,5 @@
 import { el } from "../../dom/elements";
+import { PageLayer } from "../../dom/ui/pageLayer";
 import type { CampCanvas, CampCanvasMaker } from "../campEngine";
 import type { CampListener } from "../campMoments";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, Prompter, SceneBuilding, SheetMaker } from "../campScene";
@@ -88,8 +89,8 @@ class RoadCampScene implements CampScene {
     this.pace = pace;
     // Whatever can be picked lies over the picture, so a click on the picture itself is one beside all of it.
     const canvas = el("canvas", { className: "camp-canvas", attrs: { "aria-hidden": "true" }, onClick: () => pick(null) });
-    const layer = el("div", { className: "camp-overlay" });
-    this.element = el("div", { className: "camp-scene road", attrs: { "data-testid": "camp-scene", "data-scene": "camp", "data-state": "loading" } }, canvas, layer);
+    const layer = new PageLayer();
+    this.element = el("div", { className: "camp-scene road", attrs: { "data-testid": "camp-scene", "data-scene": "camp", "data-state": "loading" } }, canvas, layer.element);
     this.canvas = drawOn(canvas);
     this.curtain = new Curtain(this.element, "Setting up camp…");
     const moved = () => {
@@ -136,11 +137,11 @@ class RoadCampScene implements CampScene {
       missions: () => this.model?.missions.length ?? 0,
       isSeen: () => !this.curtain.isClosed,
       setsOff: () => {
-        this.overlay.element.hidden = true;
+        this.overlay.setShown(false);
         this.pickables.pointAtNothing();
       },
       turnsBack: () => {
-        this.overlay.element.hidden = false;
+        this.overlay.setShown(true);
         moved();
       },
     });
@@ -180,6 +181,7 @@ class RoadCampScene implements CampScene {
   dispose(): void {
     this.resize.disconnect();
     this.steering.dispose();
+    this.overlay.clear();
     this.element.remove();
     this.canvas.dispose();
   }

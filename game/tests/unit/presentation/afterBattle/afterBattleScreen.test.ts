@@ -12,6 +12,9 @@ import { bandInPictures } from "../../../../src/presentation/afterBattle/bandInP
 import type { TellingPace } from "../../../../src/presentation/afterBattle/tellingPaces";
 import { TELLING_PACES } from "../../../../src/presentation/afterBattle/tellingPaces";
 import { CampStyles } from "../../../../src/presentation/camp/campStyles";
+import { PageSurface } from "../../../../src/presentation/dom/ui/pageSurface";
+import type { Child } from "../../../../src/presentation/ui/piece";
+import { box } from "../../../../src/presentation/ui/pieces";
 import { style, twoLooks } from "../camp/campFixtures";
 
 /** Longer than the title stands, and than a fate is waited for or looked at, in milliseconds; and shorter than a fate is waited for, at the pace of one who hurries too. */
@@ -71,20 +74,20 @@ let asked: Intent[];
 let look: ReturnType<typeof twoLooks>;
 let pace: ChoiceOption<TellingPace>;
 let screen: AfterBattleScreen;
+let page: HTMLElement;
 
 /** A view that writes down what it is told, and lays out the tags; what it acts out takes it no time. */
 const written: AfterBattleViewMaker = (_setting, fought, haul) => {
   shown = fought;
   hauled = haul;
   const parts = [...haul.pay, ...haul.finds];
-  const element = document.createElement("div");
-  element.append(...(parts.length > 0 ? [haul.sum] : []), ...(haul.client ? [haul.client.tag] : []), ...fought.map(({ tag }) => tag));
+  const piece = box({}, parts.length > 0 && haul.sum, haul.client?.tag, ...fought.flatMap(({ over }) => [over.tag, over.covering]));
   const tell = (what: string) => {
     told.push(what);
     return Promise.resolve();
   };
   return {
-    element,
+    piece,
     opened: Promise.resolve(),
     awaitFate: (id) => tell(`await ${id}`),
     beat: () => undefined,
@@ -107,16 +110,13 @@ const written: AfterBattleViewMaker = (_setting, fought, haul) => {
 };
 /** Sheets with nothing on them but what they are given. */
 const quests = {
-  outcome: (mission: MissionNameModel | null, outcome: HTMLElement) => {
-    const sheet = document.createElement("article");
-    sheet.append(mission?.name ?? "no mission", outcome);
-    return sheet;
-  },
+  outcome: (mission: MissionNameModel | null, outcome: Child) => box({ name: "sheet" }, mission?.name ?? "no mission", outcome),
 };
 const open = async (model = MODEL, afterBattle = () => Promise.resolve(written)) => {
   const styles = new CampStyles([{ ...style("3d"), afterBattle }, { ...style("pixel"), afterBattle }], look);
-  screen = new AfterBattleScreen(model, { styles, standIn: bandInPictures, quests, announce: (moment) => moments.push(moment), pace }, (intent) => asked.push(intent));
-  document.body.append(screen.element);
+  const surface = new PageSurface(page);
+  screen = new AfterBattleScreen(model, { styles, standIn: bandInPictures, quests, announce: (moment) => moments.push(moment), pace, keyboard: surface }, (intent) => asked.push(intent));
+  surface.show(screen.piece);
   await vi.advanceTimersByTimeAsync(A_WHILE);
   told = told.filter((what) => what !== "as always");
 };
@@ -128,15 +128,17 @@ const askAll = async (ids: readonly string[]) => {
   }
   await vi.advanceTimersByTimeAsync(A_WHILE);
 };
-const tag = (id: string) => screen.element.querySelector<HTMLButtonElement>(`button[data-fighter="${id}"]`) as HTMLButtonElement;
-const button = (words: string) => [...screen.element.querySelectorAll<HTMLButtonElement>("button")].find(({ textContent }) => textContent?.includes(words));
-const phase = () => screen.element.dataset["phase"];
+const tag = (id: string) => page.querySelector<HTMLButtonElement>(`button[data-fighter="${id}"]`) as HTMLButtonElement;
+const button = (words: string) => [...page.querySelectorAll<HTMLButtonElement>("button")].find(({ textContent }) => textContent?.includes(words));
+const phase = () => page.querySelector<HTMLElement>("[data-phase]")?.dataset["phase"];
+/** What covers somebody in the picture, to be pointed at. */
+const covering = (id: string) => page.querySelector<HTMLElement>(`[data-covers="fighter ${id}"]`) as HTMLElement;
 /** The relic seen over the sum, by its picture. */
-const relicSeen = () => screen.element.querySelector(".takings-relic.landed img")?.getAttribute("src") ?? null;
-const total = () => screen.element.querySelector('[data-testid="aftermath-total"]')?.textContent;
+const relicSeen = () => page.querySelector(".takings-relic.landed img")?.getAttribute("src") ?? null;
+const total = () => page.querySelector('[data-testid="aftermath-total"]')?.textContent;
 /** The mission's sheet. */
-const sheet = () => screen.element.querySelector("article") as HTMLElement;
-const revealed = () => [...screen.element.querySelectorAll<HTMLElement>("[data-fate]")].map(({ dataset }) => `${dataset["fighter"]} ${dataset["fate"]}`);
+const sheet = () => page.querySelector(".sheet") as HTMLElement;
+const revealed = () => [...page.querySelectorAll<HTMLElement>("[data-fate]")].map(({ dataset }) => `${dataset["fighter"]} ${dataset["fate"]}`);
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -144,11 +146,13 @@ beforeEach(() => {
   moments = [];
   asked = [];
   look = twoLooks();
+  page = document.createElement("main");
+  document.body.append(page);
   pace = new ChoiceOption({ read: () => null, write: () => undefined }, "pace", TELLING_PACES);
 });
 afterEach(() => {
   screen.dispose();
-  screen.element.remove();
+  page.remove();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -158,7 +162,7 @@ describe("the screen after a battle", () => {
     await open();
     expect(shown.map(({ id, fell }) => `${id}${fell ? " fell" : ""}`)).toEqual(["a fell", "b fell", "c fell", "d", "e"]);
     expect(revealed()).toEqual([]);
-    for (const secret of ["verdict", "consequence", "takes over", "dead", "Level 2", "170"]) expect(screen.element.outerHTML).not.toContain(secret);
+    for (const secret of ["verdict", "consequence", "takes over", "dead", "Level 2", "170"]) expect(page.innerHTML).not.toContain(secret);
     expect(button("Back")).toBeUndefined();
     expect(told).toEqual([]);
     expect(moments).toEqual([{ type: "opened" }]);
@@ -187,10 +191,10 @@ describe("the screen after a battle", () => {
   });
 
   it("lights up whoever can be clicked, and nobody else: a fallen one whose fate can be asked for, and everybody once all is known", async () => {
-    const lit = () => shown.filter(({ covering }) => !covering.classList.contains("unlit")).map(({ id }) => id);
+    const lit = () => shown.map(({ id }) => id).filter((id) => !covering(id).classList.contains("unlit"));
     await open();
     expect(lit()).toEqual(["a", "b", "c"]);
-    shown.find(({ id }) => id === "a")?.covering.click();
+    covering("a").click();
     await vi.advanceTimersByTimeAsync(STILL_WAITING);
     expect(told).toEqual(["await a"]);
     expect(lit()).toEqual([]);
@@ -202,12 +206,12 @@ describe("the screen after a battle", () => {
   });
 
   it("opens the card of whoever is clicked once all is known, one at a time, and puts it away at a second click on them, one beside everybody or Escape", async () => {
-    const card = () => screen.element.querySelector("[data-fighter-card]")?.getAttribute("data-fighter-card") ?? null;
-    const picked = () => shown.filter(({ tag, covering }) => [tag, covering].every(({ classList }) => classList.contains("selected"))).map(({ id }) => id);
+    const card = () => page.querySelector("[data-fighter-card]")?.getAttribute("data-fighter-card") ?? null;
+    const picked = () => shown.map(({ id }) => id).filter((id) => [tag(id), covering(id)].every(({ classList }) => classList.contains("selected")));
     await open();
     await askAll(["a", "b", "c"]);
     expect(card()).toBeNull();
-    shown.find(({ id }) => id === "d")?.covering.click();
+    covering("d").click();
     expect([card(), picked()]).toEqual(["d", ["d"]]);
     tag("c").click();
     expect([card(), picked()]).toEqual(["c", ["c"]]);
@@ -219,7 +223,7 @@ describe("the screen after a battle", () => {
     tag("c").click();
     expect([card(), picked()]).toEqual([null, []]);
     tag("a").click();
-    screen.element.querySelector<HTMLElement>(".after-battle-stage")?.click();
+    page.querySelector<HTMLElement>(".after-battle-stage")?.click();
     expect(card()).toBeNull();
     tag("a").click();
     tag("a").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -297,8 +301,8 @@ describe("the screen after a battle", () => {
     expect(moments.map(({ type }) => type).slice(-7)).toEqual(["findThrownDown", "findThrownDown", "lootLands", "lootLands", "lootLands", "lootLands", "levelReached"]);
     expect(moments.filter((moment) => moment.type === "lootLands").map(({ isCoin }) => isCoin)).toEqual([true, true, false, false]);
     expect(phase()).toBe("known");
-    expect(screen.element.textContent).toContain("Fighter e takes over");
-    expect(screen.element.querySelector('[data-fighter="e"]')?.textContent).toContain("Level 2");
+    expect(page.textContent).toContain("Fighter e takes over");
+    expect(page.querySelector('[data-fighter="e"]')?.textContent).toContain("Level 2");
     expect(total()).toBe("170");
     button("Back")?.click();
     expect(asked).toEqual([MODEL.continue.intent]);
@@ -324,7 +328,7 @@ describe("the screen after a battle", () => {
     expect(total()).toBe("120");
     // A relic they were paid with is seen, not named; nor is coin, which the sum's own sign says.
     expect(relicSeen()).toBe("toe.png");
-    expect(screen.element.querySelector('[data-testid="takings"]')?.textContent).toBe("120");
+    expect(page.querySelector('[data-testid="takings"]')?.textContent).toBe("120");
     landedAll();
     await vi.advanceTimersByTimeAsync(A_WHILE);
     expect(total()).toBe("170");
@@ -334,7 +338,7 @@ describe("the screen after a battle", () => {
     expect(total()).toBe("170");
   });
 
-  const client = () => screen.element.querySelector<HTMLElement>('[data-testid="client"]');
+  const client = () => page.querySelector<HTMLElement>('[data-testid="client"]');
 
   it("has whoever wanted the mission done wait there from the beginning, and say whether they pay only once they have heard of it", async () => {
     let hears: () => void = () => undefined;
@@ -378,7 +382,7 @@ describe("the screen after a battle", () => {
     expect(phase()).toBe("known");
     expect(revealed().toSorted()).toEqual(["a recovered", "b wounded", "c dead"]);
     expect(total()).toBe("170");
-    expect(screen.element.querySelector('[data-fighter="e"]')?.textContent).toContain("Level 2");
+    expect(page.querySelector('[data-fighter="e"]')?.textContent).toContain("Level 2");
     expect(told.at(-1)).toBe("finish a recovered, b wounded, c dead");
     // What was under way tells nothing more, and the heart is still.
     const before = [moments.length, told.length];
@@ -411,7 +415,6 @@ describe("the screen after a battle", () => {
     expect(await wordsAfter("b")).toBeGreaterThan(fast);
     button("Faster")?.click();
     screen.dispose();
-    screen.element.remove();
     told = [];
     await open();
     expect(told).toContain("faster");
@@ -434,7 +437,7 @@ describe("the screen after a battle", () => {
     await open({ ...MODEL, fallen: [], loot: [], underdog: null, total: { ...MODEL.total, funds: 0 }, succession: null });
     await vi.advanceTimersByTimeAsync(A_WHILE);
     expect(phase()).toBe("known");
-    expect(screen.element.querySelector('[data-testid="takings"]')?.textContent).toContain("Nothing was carried off");
+    expect(page.querySelector('[data-testid="takings"]')?.textContent).toContain("Nothing was carried off");
     button("Back")?.click();
     expect(asked).toEqual([MODEL.continue.intent]);
   });
@@ -443,13 +446,13 @@ describe("the screen after a battle", () => {
     await open({ ...MODEL, fallen: [], loot: [{ ...line("toe", 0), isPay: true, isTakenHome: true }], underdog: null, total: { ...MODEL.total, funds: 0 }, succession: null });
     await vi.advanceTimersByTimeAsync(A_WHILE);
     expect(phase()).toBe("known");
-    expect(screen.element.querySelector('[data-testid="takings"]')).toBeNull();
+    expect(page.querySelector('[data-testid="takings"]')).toBeNull();
   });
 
   it("counts a bonus that came with no loot, as there is no chest to count it over", async () => {
     await open({ ...MODEL, fallen: [], loot: [], total: { ...MODEL.total, funds: 20 } });
     await vi.advanceTimersByTimeAsync(A_WHILE);
-    expect(screen.element.querySelector(".after-battle-foot [data-testid='aftermath-total']")?.textContent).toBe("20");
+    expect(page.querySelector(".after-battle-foot [data-testid='aftermath-total']")?.textContent).toBe("20");
   });
 
   it("offers all else there is to know once every fate is known, and not before", async () => {
@@ -473,7 +476,7 @@ describe("the screen after a battle", () => {
     expect(["a", "b", "c"].map(picture)).toEqual(["rioter-hurt.png", "rioter-hurt.png", "rioter-hurt.png"]);
     tag("a").click();
     await vi.advanceTimersByTimeAsync(STILL_WAITING);
-    expect(screen.element.querySelector(".looked-at img")).not.toBeNull();
+    expect(page.querySelector(".looked-at img")).not.toBeNull();
     await vi.advanceTimersByTimeAsync(A_WHILE);
     expect(revealed()).toEqual(["a recovered"]);
     // Back on their feet.
@@ -529,7 +532,7 @@ describe("the screen after a battle", () => {
     screen.redress();
     for (const load of asked) load(written);
     await vi.advanceTimersByTimeAsync(A_WHILE);
-    expect(screen.element.querySelectorAll(".after-battle-stage > div")).toHaveLength(1);
+    expect(page.querySelectorAll(".after-battle-stage > div")).toHaveLength(1);
     expect(told).toEqual(["as always"]);
     screen.dispose();
     expect(told).toEqual(["as always", "gone"]);

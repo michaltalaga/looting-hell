@@ -1,4 +1,4 @@
-import type { Corners, Point } from "./missionBoardView";
+import type { Corners, Point } from "../../board/missionBoardView";
 
 /** A way of seeing something flat in perspective: a 3 by 3 matrix, row after row, that turns a point of the flat thing into one of the view. */
 export type Sight = readonly [number, number, number, number, number, number, number, number, number];

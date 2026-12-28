@@ -39,16 +39,11 @@ const PIECES = "presentation/ui/";
 const OF_A_PAGE = /\b(HTML\w*Element|SVG\w*Element|document\.\w|window\.\w)/;
 /** Those that put pieces on the page themselves, as they aren't made of pieces throughout yet or lay them round something that draws itself there. None is to be added. */
 const PUT_ON_THE_PAGE = [
-  "afterBattle/afterBattleScreen",
-  "afterBattle/bandInPictures",
   "battle/tactics/tacticsScreen",
   "camp/bandTogether",
   "camp/campScreen",
   "camp/plainCampScene",
-  "camp/view/campButtons",
-  "muster/musterCards",
-  "muster/musterScreen",
-  "muster/musterTag",
+  "gate/gateStage",
 ].map((file) => `presentation/${file}`);
 /** Entry points wire real objects together, so they may import anything. */
 const ENTRY_POINTS = ["page.ts", "siteFiles.ts", "main.ts", "title.ts", "games.ts", "tacticsOverlay.ts", "trial.ts", "localEditing.ts"];

@@ -1,6 +1,7 @@
 import type { AftermathScreenModel, LootLineModel } from "../../application/view/viewModel";
 import type { CampSetting } from "../camp/campScene";
 import { pictureOfRelic } from "../camp/pictured";
+import { Changes } from "../ui/changes";
 import type { Child, PieceOf } from "../ui/piece";
 import { box, group, icon, line, live, paragraph } from "../ui/pieces";
 
@@ -16,7 +17,7 @@ export class Takings {
   /** The sum, which counts up by itself wherever it is shown. */
   readonly sum: PieceOf<"live">;
   private readonly brought: Brought;
-  private changed: () => void = () => undefined;
+  private readonly changes = new Changes();
   /** How much of each kind has landed, from 0 to 1. */
   private readonly landed: number[];
   /** What everything is drawn in now; null until it is known. */
@@ -27,16 +28,13 @@ export class Takings {
   constructor(brought: Brought) {
     this.brought = brought;
     this.landed = brought.loot.map(() => 0);
-    this.sum = live((changed) => {
-      this.changed = changed;
-      return () => (this.changed = () => undefined);
-    }, () => this.counted());
+    this.sum = live(this.changes.listen, () => this.counted());
   }
 
   /** Has the relics' pictures taken in the look everything is drawn in now, so that each is there by the time it lands. */
   dress(setting: CampSetting): void {
     this.setting = setting;
-    this.changed();
+    this.changes.tell();
   }
 
   /** So much of one kind of loot has landed. */
@@ -46,14 +44,14 @@ export class Takings {
     const landing = loot[spoil];
     if (landing && isRelicPaid(landing)) this.relicSeen = landing.lootId;
     this.funds = loot.reduce((sum, { funds }, index) => sum + funds * (this.landed[index] ?? 0), 0);
-    this.changed();
+    this.changes.tell();
   }
 
   /** All of it is counted, the bonuses too. */
   countAll(): void {
     this.relicSeen = null;
     this.funds = this.brought.total.funds;
-    this.changed();
+    this.changes.tell();
   }
 
   /** What is told of it at the foot of the screen where there is no chest to count it over. */

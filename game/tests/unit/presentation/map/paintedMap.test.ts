@@ -2,8 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mapModel } from "../../../../src/application/presenters/mapModel";
 import type { Intent } from "../../../../src/application/view/intent";
-import type { MapShown, SpreadMap } from "../../../../src/presentation/dom/map/hellMapView";
+import type { MapShown, SpreadMap } from "../../../../src/presentation/map/hellMapView";
 import type { MapChange, NewOnMap } from "../../../../src/presentation/dom/map/mapHand";
+import { line } from "../../../../src/presentation/ui/pieces";
 import { context, newCampaign, run } from "../../support/fixtures";
 import { waysOn } from "../board/sheetFixtures";
 
@@ -29,7 +30,7 @@ const hand = { prepare: (_: unknown, change: MapChange) => void prepared.push(ch
 const show = (shown = model, before: MapShown | null = null) => {
   spread = waysOn(undefined, hand).map.spread(shown, (intent) => intents.push(intent), {
     before,
-    relicSlot: (className, lootId) => Object.assign(document.createElement("span"), { className, title: lootId }),
+    relicSlot: (name, lootId) => line({ name, marks: { loot: lootId } }),
   });
   document.body.replaceChildren(spread.element);
 };
@@ -114,11 +115,11 @@ describe("the map of hell", () => {
     const way = wayFound.below!.way!;
     expect(pressed(), "looks at the first level all the same").toEqual([open.levelId]);
     expect(slip().textContent).toContain(way.key.name);
-    expect(slip().querySelector(`[title="${way.key.lootId}"]`)).not.toBeNull();
+    expect(slip().querySelector(`[data-loot="${way.key.lootId}"]`)).not.toBeNull();
     expect(roll().getAttribute("aria-label")).toContain(way.key.name);
     roll().click();
     for (const words of [way.heading, way.barrier, way.key.name, way.why, way.where]) expect(told()).toContain(words);
-    expect(at(`.hell-map-told [title="${way.key.lootId}"]`)).not.toBeNull();
+    expect(at(`.hell-map-told [data-loot="${way.key.lootId}"]`)).not.toBeNull();
     expect(wayOn()).toBeNull();
     expect(intents).toEqual([]);
   });

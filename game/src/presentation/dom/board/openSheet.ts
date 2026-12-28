@@ -1,4 +1,4 @@
-import type { Point } from "./missionBoardView";
+import type { Point } from "../../board/missionBoardView";
 
 /** A mission's place on the board: what opens it, and what then slides out from under its sheet. */
 export interface SheetPlace {

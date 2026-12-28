@@ -1,5 +1,5 @@
-import { el } from "../../dom/elements";
 import { Vector3 } from "../../space/vector3";
+import { plate, trade } from "../../ui/parts/plate";
 import type { CampStage } from "../stage/campStage";
 import type { SeenRelic } from "../stage/relics";
 import type { Overlay } from "./overlay";
@@ -41,15 +41,15 @@ export class RelicButtons {
     const button = this.pickables.put(name, {
       target: { kind: "building", id: building },
       isPart: true,
-      className: "camp-figure-button",
+      look: "camp-figure-button",
       label: `${relic.name}. ${relic.opens}.`,
       at: foot,
       ring: 0,
-      attrs: { "data-relic": relic.lootId, "data-focus": name },
+      key: name,
+      marks: { relic: relic.lootId },
+      face: [plate(relic.name, trade(relic.opens))],
       outline: (stage) => stage.models.outlineOf(name),
     });
-    button.dataset["relic"] = relic.lootId;
-    button.replaceChildren(el("span", { className: "plate" }, relic.name, el("span", { className: "plate-trade" }, relic.opens)));
     this.overlay.lay(button, foot, max.y - min.y, (max.x - min.x) / (max.y - min.y));
   }
 }

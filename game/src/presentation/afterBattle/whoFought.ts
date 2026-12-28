@@ -84,8 +84,8 @@ export class WhoFought {
 
   /** Somebody as they came through the battle on their feet. */
   private onFeet({ fighterId, recruitId, lastingInjuries, figure }: VeteranModel): Fought {
-    const { element: tag, covering } = this.tags.get(fighterId) as FighterTag;
-    return { id: fighterId, recruitId, lastingInjuries, scar: null, figure, fell: false, fate: null, tag, covering };
+    const { over } = this.tags.get(fighterId) as FighterTag;
+    return { id: fighterId, recruitId, lastingInjuries, scar: null, figure, fell: false, fate: null, over };
   }
 }
 

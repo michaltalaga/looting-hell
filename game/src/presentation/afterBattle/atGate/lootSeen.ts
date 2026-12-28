@@ -115,8 +115,8 @@ export class LootSeen {
   /** Lays the price of whatever is being sold over it. */
   layTags(overlay: Overlay, now: number): void {
     for (const { find, at, over } of this.going?.prices ?? []) {
-      overlay.lay(find.price, over, 0);
-      find.price.classList.toggle("told", now >= at - PRICE.before && now < at + PRICE.told);
+      overlay.lay(find.price.piece, over, 0);
+      find.price.tell(now >= at - PRICE.before && now < at + PRICE.told);
     }
   }
 

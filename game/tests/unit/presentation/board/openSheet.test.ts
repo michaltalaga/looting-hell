@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
-import type { Point } from "../../../../src/presentation/dom/board/missionBoardView";
+import type { Point } from "../../../../src/presentation/board/missionBoardView";
 import { OpenSheet } from "../../../../src/presentation/dom/board/openSheet";
 import type { SheetPlace } from "../../../../src/presentation/dom/board/openSheet";
 

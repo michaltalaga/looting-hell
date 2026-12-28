@@ -1,7 +1,8 @@
-import { el } from "../../dom/elements";
-import { elementOf } from "../../dom/ui/pageSurface";
 import { Vector3 } from "../../space/vector3";
 import { levelPips } from "../../ui/parts/levelPips";
+import { plate, trade } from "../../ui/parts/plate";
+import type { PieceOf } from "../../ui/piece";
+import { line, pressable } from "../../ui/pieces";
 import type { CampSceneModel, SceneBuilding } from "../campScene";
 import type { CampLook } from "../road/campLook";
 import { CEMETERY_GATE } from "../road/cemetery";
@@ -44,18 +45,14 @@ export interface SignsLead {
 }
 
 /** A plate that takes the player to another part of the camp. */
-function signpost(text: string, label: string, onClick: () => void): HTMLButtonElement {
-  return el("button", { className: "camp-plate camp-way", attrs: { type: "button", "aria-label": label }, onClick }, el("span", { className: "plate" }, text));
-}
-
-const plate = (...words: Parameters<typeof el>[2][]) => el("span", { className: "plate" }, ...words);
+const signpost = (text: string, label: string, press: () => void): PieceOf<"button"> => pressable({ name: "camp-plate camp-way", label, press }, plate(text));
 
 /** The buttons laid over the camp, one for whatever can be picked there: buildings, people, graves, where one hires and the missions' board, and the signs to what is out of sight. */
 export class CampButtons {
   private readonly look: CampLook;
   private readonly overlay: Overlay;
   private readonly pickables: Pickables;
-  private readonly signs: { readonly cemetery: HTMLButtonElement; readonly camp: HTMLButtonElement };
+  private readonly signs: { readonly cemetery: PieceOf<"button">; readonly camp: PieceOf<"button"> };
   private model: CampSceneModel | null = null;
 
   constructor(look: CampLook, overlay: Overlay, pickables: Pickables, { toCemetery, toCamp }: SignsLead) {
@@ -104,9 +101,7 @@ export class CampButtons {
       const plot = plan.plots.find((candidate) => candidate.id === id);
       if (!plot) continue;
       const at = pointAt(plot, plan.heightAt(plot));
-      const button = this.pickables.put(`building ${id}`, { target: { kind: "building", id }, className: "camp-plate", label: name, at, ring: RING.building * plot.scale, attrs: { "data-plot": id, "data-focus": `plot:${id}` } });
-      button.className = `camp-plate status-${status}`;
-      button.replaceChildren(plate(name, level > 0 && elementOf(levelPips(level, maxLevel))));
+      const button = this.pickables.put(`building ${id}`, { target: { kind: "building", id }, look: `camp-plate status-${status}`, key: `plot:${id}`, label: name, at, ring: RING.building * plot.scale, marks: { plot: id }, face: [plate(name, level > 0 && levelPips(level, maxLevel))] });
       this.overlay.lay(button, at, 0);
     }
   }
@@ -117,8 +112,7 @@ export class CampButtons {
     if (!person) return;
     const { kind, id, name, role, isDead } = person;
     const as = isDead ? "body" : kind;
-    const button = this.pickables.put(this.nameOf(id), { target: { kind, id }, className: "camp-figure-button", label: isDead ? `The body of ${name}, ${role}` : `${name}, ${role}`, at: place.ground, ring: RING.person, attrs: { [`data-${as}`]: id, "data-focus": `${as}:${id}` } });
-    button.replaceChildren(plate(name, kind === "villager" && el("span", { className: "plate-trade" }, role)));
+    this.pickables.put(this.nameOf(id), { target: { kind, id }, look: "camp-figure-button", key: `${as}:${id}`, label: isDead ? `The body of ${name}, ${role}` : `${name}, ${role}`, at: place.ground, ring: RING.person, marks: { [as]: id }, face: [plate(name, kind === "villager" && trade(role))] });
     this.layPerson(place);
   }
 
@@ -152,8 +146,7 @@ export class CampButtons {
     const fighter = this.model?.dead.find((candidate) => candidate.id === id);
     if (!fighter) return;
     const { name, role } = fighter.figure;
-    const button = this.pickables.put(`grave ${id}`, { target: { kind: "fighter", id }, className: "camp-figure-button", label: `The grave of ${name}, ${role}`, at: ground, ring: RING.grave, attrs: { "data-grave": id, "data-focus": `fighter:${id}` }, outline: (stage) => stage.outlines.ofGrave(id) });
-    button.replaceChildren(plate(name));
+    const button = this.pickables.put(`grave ${id}`, { target: { kind: "fighter", id }, look: "camp-figure-button", key: `fighter:${id}`, label: `The grave of ${name}, ${role}`, at: ground, ring: RING.grave, marks: { grave: id }, face: [plate(name)], outline: (stage) => stage.outlines.ofGrave(id) });
     this.overlay.lay(button, ground.add(new Vector3(0, 0, -GRAVE.before)), GRAVE.tall, GRAVE.wide);
   }
 
@@ -166,8 +159,7 @@ export class CampButtons {
   private showHire(plan: RoadPlan): void {
     const { hire } = this.look.gathering;
     const at = pointAt(hire, groundUnderfoot(plan, hire));
-    const button = this.pickables.put("hire", { target: { kind: "hire" }, className: "camp-hire", label: "Hire a fighter", at, ring: RING.hire, attrs: { "data-focus": "hire" } });
-    button.replaceChildren(plate("Hire"), el("span", { className: "hire-mark", attrs: { "aria-hidden": "true" } }, "+"));
+    const button = this.pickables.put("hire", { target: { kind: "hire" }, look: "camp-hire", key: "hire", label: "Hire a fighter", at, ring: RING.hire, face: [plate("Hire"), line({ name: "hire-mark", unread: true }, "+")] });
     this.overlay.lay(button, at, 0);
   }
 
@@ -176,16 +168,14 @@ export class CampButtons {
     const board = missionBoardOf(this.look.gathering);
     if (!board) return;
     const at = pointAt(board, groundUnderfoot(plan, board));
-    const button = this.pickables.put("missions", { target: { kind: "missions" }, className: "camp-figure-button board", label: "Mission board", at, ring: RING.board, attrs: { "data-focus": "board" } });
-    button.replaceChildren(plate("Missions"));
+    const button = this.pickables.put("missions", { target: { kind: "missions" }, look: "camp-figure-button board", key: "board", label: "Mission board", at, ring: RING.board, face: [plate("Missions")] });
     this.overlay.lay(button, at, BOARD.high, BOARD.wide / BOARD.high);
   }
 
   /** The gate opens the map of what lies behind it. */
   private showGate(plan: RoadPlan, { name, leadsTo }: NonNullable<CampSceneModel["gate"]>): void {
     const at = pointAt(plan.gate, plan.heightAt(plan.gate));
-    const button = this.pickables.put("hell", { target: { kind: "hell" }, className: "camp-plate", label: name, at, ring: RING.board, attrs: { "data-focus": "hell" } });
-    button.replaceChildren(plate(leadsTo));
+    const button = this.pickables.put("hell", { target: { kind: "hell" }, look: "camp-plate", key: "hell", label: name, at, ring: RING.board, face: [plate(leadsTo)] });
     this.overlay.lay(button, at.add(new Vector3(0, GATE_PLATE, 0)), 0);
   }
 }

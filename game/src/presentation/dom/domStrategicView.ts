@@ -13,11 +13,10 @@ import type { CampStyles, StandIns } from "../camp/campStyles";
 import { MusterScreen } from "../muster/musterScreen";
 import { statisticsSheet } from "../statistics/statisticsSheet";
 import { Hud } from "../ui/parts/hud";
-import type { Child, PieceOf } from "../ui/piece";
+import type { Child, Piece, PieceOf } from "../ui/piece";
 import { alert, box, button, drawing, line } from "../ui/pieces";
-import type { MissionBoardView } from "./board/missionBoardView";
+import type { MissionBoardView } from "../board/missionBoardView";
 import "./common.css";
-import { focusOn } from "./elements";
 import { hearStrayEscape } from "./strayEscape";
 import { OnPage } from "./ui/kinds/drawing";
 import { PageSurface } from "./ui/pageSurface";
@@ -47,7 +46,6 @@ const ALWAYS_USUAL: PaceChoice = { offered: [USUAL_PACE], chosen: USUAL_PACE, ch
 export class DomStrategicView implements StrategicView {
   private readonly listeners = new Set<(intent: Intent) => void>();
 
-  private readonly root: HTMLElement;
   private readonly page: PageSurface;
   private readonly dresser: UiKitDresser;
   private readonly camp: CampScreen;
@@ -59,12 +57,11 @@ export class DomStrategicView implements StrategicView {
   private readonly announce: AfterBattleListener;
   private readonly pace: PaceChoice;
   /** What was shown last, and the screen it was shown on. */
-  private shown: { readonly model: StrategicViewModel; readonly screen: HTMLElement } | null = null;
+  private shown: { readonly model: StrategicViewModel; readonly screen: Piece } | null = null;
   /** The battle being told of. */
   private afterBattle: { readonly battleId: string; readonly screen: AfterBattleScreen } | null = null;
 
   constructor(root: HTMLElement, camp: CampScreenParts, waysOn: WaysOnViews, kits: UiKits = NO_KITS, { options = [], announce = () => undefined, pace = ALWAYS_USUAL }: StrategicViewExtras = {}) {
-    this.root = root;
     this.page = new PageSurface(root);
     this.hud = new Hud(options, () => this.showAgain());
     this.announce = announce;
@@ -81,11 +78,11 @@ export class DomStrategicView implements StrategicView {
 
   render(model: StrategicViewModel): void {
     void this.dresser.wear(model.uiKit);
-    const focused = this.focusedKey();
+    const { focused } = this.page;
     this.shown = { model, screen: this.screen(model.screen, model.busy) };
     this.showAgain();
     // Another screen has other buttons, but one that asks for the same keeps the keyboard's focus.
-    if (focused !== null && this.focusedKey() === null) focusOn(this.root, focused);
+    if (focused !== null && this.page.focused === null) this.page.focusOn(focused);
   }
 
   setOut(): Promise<void> {
@@ -113,13 +110,13 @@ export class DomStrategicView implements StrategicView {
     for (const listener of [...this.listeners]) listener(intent);
   };
 
-  private app(model: StrategicViewModel, element: HTMLElement): PieceOf<"part"> {
+  private app(model: StrategicViewModel, shown: Piece): PieceOf<"part"> {
     const { screen, busy, notice, statistics } = model;
     return box(
       { name: `app in-kit${busy ? " busy" : ""}${IN_CAMP.has(screen.kind) ? " app-camp" : ""}`, isBusy: busy },
       this.hud.piece(model, this.emit),
       notice && alert({ name: "notice toast" }, line({}, notice), button("other", { key: "dismiss", press: () => this.emit({ type: "dismissNotice" }) }, "Dismiss")),
-      drawing(new OnPage(element), "screen"),
+      shown,
       // What lies open over the screen, the last on top.
       screen.kind === "aftermath" && screen.details.isOpen && detailsSheet(screen, this.emit),
       statistics && statisticsSheet(statistics, this.emit, this.styles.settingFor(statistics.warbandType)),
@@ -130,39 +127,36 @@ export class DomStrategicView implements StrategicView {
    * The missions are read in the camp, so it is kept, resting, while a team is picked for one of them. A battle and
    * what comes of it need the room it takes: it is made again after.
    */
-  private screen(screen: ScreenModel, inBattle: boolean): HTMLElement {
+  private screen(screen: ScreenModel, inBattle: boolean): Piece {
     if (screen.kind === "aftermath" || inBattle) this.camp.dispose();
     else if (screen.kind === "muster") this.camp.rest();
     if (screen.kind !== "muster") this.muster.dispose();
     if (screen.kind !== "aftermath" || screen.battleId !== this.afterBattle?.battleId) this.endAfterBattle();
     switch (screen.kind) {
       case "camp":
-        return this.camp.render(screen, this.emit);
+        return inCamp(this.camp.render(screen, this.emit));
       case "board":
-        return this.camp.renderBoard(screen, this.emit);
+        return inCamp(this.camp.renderBoard(screen, this.emit));
       case "map":
-        return this.camp.renderMap(screen, this.emit);
+        return inCamp(this.camp.renderMap(screen, this.emit));
       case "muster":
-        return this.muster.render(screen, this.emit, inBattle);
+        return this.muster.show(screen, this.emit, inBattle);
       case "aftermath":
         return this.aftermath(screen);
     }
   }
 
   /** What a battle led to is told once, from its beginning to its end, however often the screen is drawn meanwhile. */
-  private aftermath(screen: AftermathScreenModel): HTMLElement {
-    this.afterBattle ??= { battleId: screen.battleId, screen: new AfterBattleScreen(screen, { styles: this.styles, standIn: this.standIns.afterBattle, quests: this.quests, announce: this.announce, pace: this.pace }, this.emit) };
-    return this.afterBattle.screen.element;
+  private aftermath(screen: AftermathScreenModel): Piece {
+    this.afterBattle ??= { battleId: screen.battleId, screen: new AfterBattleScreen(screen, { styles: this.styles, standIn: this.standIns.afterBattle, quests: this.quests, announce: this.announce, pace: this.pace, keyboard: this.page }, this.emit) };
+    return this.afterBattle.screen.piece;
   }
 
   private endAfterBattle(): void {
     this.afterBattle?.screen.dispose();
     this.afterBattle = null;
   }
-
-  /** The key of what has the keyboard's focus. */
-  private focusedKey(): string | null {
-    const active = this.root.ownerDocument.activeElement;
-    return active && this.root.contains(active) ? active.getAttribute("data-focus") : null;
-  }
 }
+
+/** The camp's screen, which is an element of its own that stays there while the player looks at the missions or the map. */
+const inCamp = (element: HTMLElement): Piece => drawing(new OnPage(element), "camp");

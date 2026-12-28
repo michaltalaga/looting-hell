@@ -8,10 +8,16 @@ import { bandAtGate } from "../../../../src/presentation/afterBattle/atGate/band
 import { injured } from "../../../../src/presentation/battle/injuredFigure";
 import { babylonCamps } from "../../../../src/presentation/camp/babylon/babylonCamp";
 import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
+import { PriceTag } from "../../../../src/presentation/afterBattle/priceTag";
 import { neverJumps } from "../../../../src/presentation/camp/framePace";
 import { lookOf, seenBy } from "../../../../src/presentation/space/eye";
+import { elementOf } from "../../../../src/presentation/dom/ui/pageSurface";
+import { TagOver } from "../../../../src/presentation/ui/parts/tagOver";
+import { box, pressable } from "../../../../src/presentation/ui/pieces";
+import type { Place } from "../../../../src/presentation/ui/place";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { eyeOf } from "../../support/eyeOf";
+import { nowhere, placeAt } from "../../support/placeAt";
 import { CAMP_CLIPS, LOOK, PICTURES } from "../camp/campFixtures";
 import { NullStage } from "../camp/nullStage";
 
@@ -25,14 +31,14 @@ const HURRIED = 10;
 const CLIPS = ["idle", "walk", "tend", "cling", "go-limp", "get-up", "empty-pocket", "unpack", "exult", "talk", "refuse", "carry", "carry-walk", "carry-throw"];
 /** Somebody has a painting in both arms, somebody else two cups in their pack. */
 const finds = (large: string | null, small: string | null): readonly Find[] => [
-  { lootId: "painting", spoil: 0, share: 1, funds: 120, by: large, inArms: true, isCoin: false, price: document.createElement("p") },
-  { lootId: "cup", spoil: 1, share: 0.5, funds: 40, by: small, inArms: false, isCoin: false, price: document.createElement("p") },
-  { lootId: "cup", spoil: 1, share: 0.5, funds: 40, by: small, inArms: false, isCoin: false, price: document.createElement("p") },
+  { lootId: "painting", spoil: 0, share: 1, funds: 120, by: large, inArms: true, isCoin: false, price: new PriceTag("40 gold") },
+  { lootId: "cup", spoil: 1, share: 0.5, funds: 40, by: small, inArms: false, isCoin: false, price: new PriceTag("40 gold") },
+  { lootId: "cup", spoil: 1, share: 0.5, funds: 40, by: small, inArms: false, isCoin: false, price: new PriceTag("40 gold") },
 ];
 const PAY: readonly Payment[] = [{ lootId: "gold", spoil: 2, share: 1, funds: 60, pieces: 60, isCoin: true }, { lootId: "toe", spoil: 3, share: 1, funds: 30, pieces: 2, isCoin: false }];
-const client = (isServed: boolean, broughtBy: string | null): ClientSeen => ({ villagerId: "priest", tag: document.createElement("div"), isServed, takes: broughtBy === null ? null : { propId: "reliquary", broughtBy } });
+const client = (isServed: boolean, broughtBy: string | null): ClientSeen => ({ villagerId: "priest", tag: box({ marks: { testid: "client" } }), isServed, takes: broughtBy === null ? null : { propId: "reliquary", broughtBy } });
 
-const person = (id: string, fell: boolean, recruitId = "rioter"): Fought => ({ id, recruitId, lastingInjuries: [], scar: null, fell, fate: null, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), tag: document.createElement("button"), covering: document.createElement("div") });
+const person = (id: string, fell: boolean, recruitId = "rioter"): Fought => ({ id, recruitId, lastingInjuries: [], scar: null, fell, fate: null, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), over: new TagOver(id, () => ({ tag: pressable({ marks: { fighter: id }, press: () => undefined }) })) });
 
 /** The made-up figure, its model's head being the patch that shows once an eye is lost. */
 const onceBlinded: typeof LOOK.figureOf = (fighter) => {
@@ -45,10 +51,10 @@ let stage: NullStage;
 let view: AfterBattleView;
 let fought: readonly Fought[];
 let haul: Omit<Haul, "sum">;
-/** What all of it comes to, hung over the chest. */
-let sum: HTMLElement;
+/** The view on the page. */
+let page: HTMLElement;
 /** Where it is written what came of the mission. */
-let sheet: HTMLElement;
+let sheet: Place;
 let arrive: () => void;
 
 const read = (url: string) => {
@@ -56,9 +62,15 @@ const read = (url: string) => {
   return Promise.resolve(url === CAMP_CLIPS ? tinyClips(CLIPS) : url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
 const show = (still = false) => {
-  view = bandAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp }), still: () => still, pace: neverJumps })({ look: { ...LOOK, figureOf: onceBlinded }, pictures: PICTURES }, fought, { ...haul, sum }, { room: document.createElement("div"), sheet });
-  document.body.append(view.element);
+  view = bandAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp }), still: () => still, pace: neverJumps })({ look: { ...LOOK, figureOf: onceBlinded }, pictures: PICTURES }, fought, { ...haul, sum: box({ marks: { testid: "sum" } }) }, { room: nowhere(), sheet });
+  page = elementOf(view.piece);
+  document.body.append(page);
 };
+const seen = (what: string) => page.querySelector<HTMLElement>(`[${what}]`);
+/** What the player reads and clicks of somebody. */
+const tagOf = (id: string) => seen(`data-fighter="${id}"`)!;
+/** What all of it comes to, hung over the chest. */
+const sum = () => seen('data-testid="sum"');
 const draw = (frames: number) => stage.draw(frames, FRAME_TIME);
 const drawOpen = async () => {
   await draw(1);
@@ -74,22 +86,22 @@ const bodies = () => stage.scene.meshes.filter((mesh) => mesh.name.endsWith("bod
 const drawnOf = (name: string) => stage.scene.meshes.filter((mesh) => mesh.name.includes(name) && mesh.isVisible && mesh.isEnabled()).reduce((sum, mesh) => sum + (mesh as Mesh).thinInstanceCount, 0);
 /** Where the coins are seen, in pixels. */
 const coinsSeen = () => {
-  const seen = seenBy(lookOf(eyeOf(stage.scene.activeCamera as TargetCamera)), 1200, 800);
+  const at = seenBy(lookOf(eyeOf(stage.scene.activeCamera as TargetCamera)), 1200, 800);
   const coins = stage.scene.getMeshByName("coin") as Mesh;
-  return coins.thinInstanceGetWorldMatrices().slice(0, coins.thinInstanceCount).flatMap((matrix) => seen(matrix.multiply(coins.computeWorldMatrix(true)).getTranslation()) ?? []);
+  return coins.thinInstanceGetWorldMatrices().slice(0, coins.thinInstanceCount).flatMap((matrix) => at(matrix.multiply(coins.computeWorldMatrix(true)).getTranslation()) ?? []);
 };
 /** How tall somebody is to the pointer, in pixels. */
-const tall = (id: string) => Number.parseFloat(fought.find((each) => each.id === id)?.tag.style.height ?? "");
+const tall = (id: string) => Number.parseFloat(tagOf(id).style.height);
 
 beforeEach(() => {
   stage = new NullStage(1200, 800);
-  sheet = document.createElement("div");
+  sheet = nowhere();
   fought = [person("a", true), person("b", true), person("c", false)];
   haul = { finds: [], pay: [], client: null };
-  sum = document.createElement("div");
 });
 afterEach(async () => {
   view.dispose();
+  page.remove();
   await stage.leave();
 });
 
@@ -107,10 +119,10 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the ban
     arrive();
     await draw(LONG);
     expect(isOpen).toBe(true);
-    expect(view.element.dataset["state"]).toBe("ready");
+    expect(page.dataset["state"]).toBe("ready");
     expect(bodies()).toBe(3);
-    for (const { tag, covering } of fought) {
-      for (const { isConnected, style } of [tag, covering]) expect(isConnected && style.display !== "none" && style.transform !== "").toBe(true);
+    for (const { id } of fought) {
+      for (const shown of [tagOf(id), seen(`data-covers="${id}"`)]) expect(shown && shown.style.display !== "none" && shown.style.transform !== "").toBe(true);
     }
   });
 
@@ -129,10 +141,10 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the ban
   });
 
   it("has nobody behind the sheet on which it is written what came of the mission", async () => {
-    vi.spyOn(sheet, "getBoundingClientRect").mockReturnValue(new DOMRect(18, 66, 500, 500));
+    sheet = placeAt(() => ({ left: 18, top: 66, right: 518, bottom: 566 }));
     show(true);
     await drawOpen();
-    for (const { tag } of fought) {
+    for (const tag of fought.map(({ id }) => tagOf(id))) {
       const [middle, foot] = [...tag.style.transform.matchAll(/([\d.-]+)px/g)].map(([, pixels]) => Number(pixels)) as [number, number];
       const [wide, high] = [tag.style.width, tag.style.height].map((size) => Number.parseFloat(size)) as [number, number];
       expect(middle - wide / 2 > 518 || foot - high > 566).toBe(true);
@@ -192,7 +204,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the ban
     show();
     await drawOpen();
     expect(bodies()).toBe(4);
-    expect(haul.client!.tag.isConnected).toBe(true);
+    expect(seen('data-testid="client"')).not.toBeNull();
     const { heard, landed } = await bring();
     expect(heard[0]).toBe("answered");
     for (const share of landed) expect(share).toBeCloseTo(1);
@@ -208,13 +220,13 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the ban
     const { heard, landed } = await bring();
     expect(heard).toEqual(["answered"]);
     expect(landed).toEqual([0, 0, 0, 0]);
-    expect(sum.isConnected).toBe(false);
+    expect(sum()).toBeNull();
   });
 
   it("hangs what all of it comes to over the chest, and nothing where there is none", async () => {
     show();
     await drawOpen();
-    expect(sum.isConnected).toBe(false);
+    expect(sum()).toBeNull();
     view.dispose();
     await stage.leave();
     stage = new NullStage(1200, 800);
@@ -224,7 +236,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the ban
     view.finish(new Map());
     await draw(LONG);
     const coins = coinsSeen();
-    const [x, y] = [...sum.style.transform.matchAll(/([\d.]+)px/g)].map(([, pixels]) => Number(pixels));
+    const [x, y] = [...sum()!.style.transform.matchAll(/([\d.]+)px/g)].map(([, pixels]) => Number(pixels));
     expect(coins.length).toBeGreaterThan(20);
     expect(x).toBeGreaterThan(Math.min(...coins.map((coin) => coin.x)));
     expect(x).toBeLessThan(Math.max(...coins.map((coin) => coin.x)));

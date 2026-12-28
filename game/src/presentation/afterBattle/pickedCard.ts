@@ -2,28 +2,25 @@ import type { RosterRowModel } from "../../application/view/viewModel";
 import type { CampSetting } from "../camp/campScene";
 import { cardSlot } from "../camp/cardSlot";
 import { fighterCard } from "../camp/fighterCard";
-import { el } from "../dom/elements";
-import { PageSurface } from "../dom/ui/pageSurface";
-
-/** What the card needs of the screen it lies over. */
-export interface PickedCardHost {
-  /** What fighters are drawn in now. */
-  readonly setting: () => CampSetting;
-  /** Shows who is picked, or that nobody is. */
-  readonly mark: (fighterId: string | null) => void;
-}
+import type { PieceOf } from "../ui/piece";
+import { box } from "../ui/pieces";
 
 /** The card of whoever the player picked among those who fought, as in camp: all that is told of them. */
 export class PickedCard {
-  readonly element = el("div", { className: "camp-hud" });
-  private readonly place = new PageSurface(this.element);
   private readonly rows: readonly RosterRowModel[];
-  private readonly host: PickedCardHost;
+  private readonly picks: (fighterId: string | null) => void;
   private picked: string | null = null;
 
-  constructor(rows: readonly RosterRowModel[], host: PickedCardHost) {
+  /** `picks`: told who is picked as somebody else is, or that nobody is any more. */
+  constructor(rows: readonly RosterRowModel[], picks: (fighterId: string | null) => void) {
     this.rows = rows;
-    this.host = host;
+    this.picks = picks;
+  }
+
+  /** The card as it is while fighters are drawn so; nothing on its place while nobody is picked. */
+  pieceIn(setting: CampSetting): PieceOf<"part"> {
+    const row = this.rows.find(({ fighterId }) => fighterId === this.picked);
+    return box({ name: "camp-hud" }, row && cardSlot(fighterCard(row, setting, { actions: [] }), this.close));
   }
 
   /** Opens somebody's card; picked again, they are let go of. */
@@ -31,31 +28,11 @@ export class PickedCard {
     this.turnTo(fighterId === this.picked ? null : fighterId);
   }
 
-  /** Puts the card away. */
-  close(): void {
-    this.turnTo(null);
-  }
-
-  /** A click beside everybody puts it away, as Escape does anywhere on the screen. */
-  closesOn(stage: HTMLElement, screen: HTMLElement): void {
-    stage.addEventListener("click", ({ target }) => {
-      if (!(target instanceof Element && target.closest(".covering, [data-fighter]"))) this.close();
-    });
-    screen.addEventListener("keydown", ({ key }) => {
-      if (key === "Escape") this.close();
-    });
-  }
-
-  /** Draws the open card anew, as what fighters are drawn in has changed. */
-  redraw(): void {
-    const row = this.rows.find(({ fighterId }) => fighterId === this.picked);
-    this.place.show(row && cardSlot(fighterCard(row, this.host.setting(), { actions: [] }), () => this.close()));
-  }
+  readonly close = (): void => this.turnTo(null);
 
   private turnTo(fighterId: string | null): void {
     if (fighterId === this.picked) return;
     this.picked = fighterId;
-    this.host.mark(fighterId);
-    this.redraw();
+    this.picks(fighterId);
   }
 }

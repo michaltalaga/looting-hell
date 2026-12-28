@@ -1,4 +1,4 @@
-import type { Spot } from "../../src/presentation/dom/coverings.ts";
+import type { Spot } from "../../src/presentation/space/spot.ts";
 import type { Picture } from "../../src/presentation/picture.ts";
 
 /** A line of ink closes the drawing off, so many points high, right under the shadow that lies below its edge. */

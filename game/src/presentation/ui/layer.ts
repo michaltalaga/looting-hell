@@ -1,0 +1,38 @@
+import type { Spot } from "../space/spot";
+import type { Piece } from "./piece";
+
+/** Where a piece laid over a picture is now. */
+export interface LaidAt {
+  /** The spot that the middle of its foot stands on; at an edge only how far down it counts. */
+  readonly spot: Spot;
+  /** How large it is, where that goes by what it is laid over; as large as what is on it otherwise. */
+  readonly size?: { readonly width: number; readonly height: number };
+  /** The edge of the picture that it hangs at. */
+  readonly edge?: "left" | "right";
+  /** Of two that lie on one another, the one with the larger number is on top. */
+  readonly order: number;
+}
+
+/** A piece laid over a picture. */
+export interface LaidPiece {
+  /** Has it be there from now on; null while what it belongs to can't be seen. */
+  put(at: LaidAt | null): void;
+  take(): void;
+}
+
+/** A piece that covers a thing in a picture, in the thing's own outline, and lights it up. */
+export interface Covering {
+  /** Has it cover what lies between these spots, the thing's outermost; none while the thing can't be seen. `light`: how strong its light is, from 0 to 1. */
+  over(spots: readonly Spot[], light: number, order: number): void;
+  take(): void;
+}
+
+/** What lies over a moving picture, such as a scene in 3D: whoever moves the picture says where each piece is now. Whatever draws the interface is a provider of it. */
+export interface Layer {
+  lay(piece: Piece): LaidPiece;
+  /** All that covers something lies under every piece that is laid. */
+  cover(piece: Piece): Covering;
+  /** Lights up everything that lights up when it is pointed at, or leaves off. */
+  lightAll(isLit: boolean): void;
+  setShown(isShown: boolean): void;
+}

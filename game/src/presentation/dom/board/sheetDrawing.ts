@@ -3,7 +3,7 @@ import type { Picture } from "../../picture";
 import { fontReady, pageFont } from "../fonts/pageFont";
 import { goldPicture } from "../paintedIcons";
 import { layPicture } from "./layPicture";
-import type { MissionPictures, SheetStrip } from "./missionBoardView";
+import type { MissionPictures, SheetStrip } from "../../board/missionBoardView";
 import type { SheetHang } from "./sheetHang";
 import { hangOf } from "./sheetHang";
 import type { SheetStyle } from "./sheetPainter";
@@ -35,8 +35,8 @@ export interface SheetDrawing {
   readonly className: string;
   /** How the sheet at this place on the board hangs. */
   hang(index: number): SheetHang;
-  /** Lays a parchment under what a sheet says. */
-  layPaper(sheet: HTMLElement, url: string): void;
+  /** Lays a parchment under what a sheet says; gives what takes it away again. */
+  layPaper(sheet: HTMLElement, url: string): () => void;
   /** A picture printed on a sheet. */
   print(url: string): HTMLElement;
   /** A map painted on a parchment of its own, to fill the room it is given; `colours`: the few it is brought to as pixel art. */
@@ -59,8 +59,9 @@ export class SmoothSheets implements SheetDrawing {
     return hangOf(index);
   }
 
-  layPaper(sheet: HTMLElement, url: string): void {
+  layPaper(sheet: HTMLElement, url: string): () => void {
     sheet.style.setProperty("--sheet", `url("${url}")`);
+    return () => sheet.style.removeProperty("--sheet");
   }
 
   print(url: string): HTMLElement {

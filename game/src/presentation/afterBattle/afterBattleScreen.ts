@@ -1,22 +1,21 @@
+import type { Intent } from "../../application/view/intent";
 import type { AftermathScreenModel, FallenModel } from "../../application/view/viewModel";
+import type { MissionBoardView } from "../board/missionBoardView";
 import type { CampSetting } from "../camp/campScene";
 import type { CampStyles } from "../camp/campStyles";
-import type { MissionBoardView } from "../dom/board/missionBoardView";
-import type { Emit } from "../dom/elements";
-import { el } from "../dom/elements";
-import { ways } from "../ui/parts/ways";
-import type { Child } from "../ui/piece";
-import { actionButton, icon, keyOf, paragraph } from "../ui/pieces";
-import "../camp/camp.css";
-import "./afterBattle.css";
-import { elementOf, PageSurface } from "../dom/ui/pageSurface";
+import { Changes } from "../ui/changes";
+import type { PieceOf } from "../ui/piece";
+import { keyOf, live } from "../ui/pieces";
+import { Place } from "../ui/place";
+import type { Keyboard } from "../ui/surface";
+import type { Phase } from "./afterBattleLaidOut";
+import { laidOut } from "./afterBattleLaidOut";
 import type { AfterBattleListener } from "./afterBattleMoments";
 import type { AfterBattleView, AfterBattleViewMaker } from "./afterBattleView";
 import { ClientTag } from "./clientTag";
 import type { FateTag } from "./fighterTag";
 import { haulOf } from "./haulOf";
 import { Heart } from "./heart";
-import { OutcomeSheet } from "./outcomeSheet";
 import { PickedCard } from "./pickedCard";
 import { speedsOf } from "./speeds";
 import { Takings } from "./takings";
@@ -32,23 +31,15 @@ const SUSPENSE = 1.8;
 const LOOKED_AT = 2.2;
 /** How long what everybody learnt is looked at, in seconds. */
 const LEARNING = 2;
-/** From this many on, they stand so close that what is said over each must be short. */
-const CROWD = 10;
 
-/**
- * How far the telling is: everybody still on their way out of the dark, whose fate to learn being up to the player,
- * waiting for one, looking at one just learnt, the loot being paid for, what everybody learnt being seen, or
- * all of it known.
- */
-type Phase = "opening" | "choosing" | "awaiting" | "learnt" | "looting" | "learning" | "known";
-
-/** The styles everybody can be drawn in and what shows them where that can't be done, how a mission is written up, what is told of what happens, and how fast the player wants it told. */
+/** The styles everybody can be drawn in and what shows them where that can't be done, how a mission is written up, what is told of what happens, how fast the player wants it told, and where the keyboard is. */
 export interface AfterBattleParts {
   readonly styles: CampStyles;
   readonly standIn: AfterBattleViewMaker;
   readonly quests: Pick<MissionBoardView, "outcome">;
   readonly announce: AfterBattleListener;
   readonly pace: PaceChoice;
+  readonly keyboard: Keyboard;
 }
 
 /**
@@ -57,22 +48,18 @@ export interface AfterBattleParts {
  * level. The rules have long decided all of it; only the telling is here.
  */
 export class AfterBattleScreen {
-  readonly element: HTMLElement;
+  /** All of the screen, which goes on changing by itself. */
+  readonly piece: PieceOf<"live">;
+  private readonly changes = new Changes();
   private readonly parts: AfterBattleParts;
   private readonly model: AftermathScreenModel;
-  private readonly emit: Emit;
-  private readonly stage = el("div", { className: "after-battle-stage" });
-  private readonly sheet: OutcomeSheet;
-  /** The part of the screen that is left for everybody. */
-  private readonly room = el("div", { className: "after-battle-room", attrs: { "aria-hidden": "true" } });
-  /** What is told in the middle of its foot, and the buttons in its corners. */
-  private readonly foot = el("div", { className: "after-battle-foot" });
-  private readonly atFoot = new PageSurface(this.foot);
-  private readonly corners = el("div");
-  private readonly inCorners = new PageSurface(this.corners);
+  private readonly emit: (intent: Intent) => void;
+  private readonly whole = new Place();
+  /** The part of the screen that is left for everybody, and the mission's sheet. */
+  private readonly room = new Place();
+  private readonly sheet = new Place();
   private readonly fighters: WhoFought;
   private readonly takings: Takings;
-  private readonly sum: HTMLElement;
   private readonly client: ClientTag | null;
   private readonly card: PickedCard;
   private readonly waits = new Waits();
@@ -87,31 +74,21 @@ export class AfterBattleScreen {
   /** How many fates have been asked for: looking away from one gives way to asking for the next. */
   private asked = 0;
   private hasOpened = false;
+  private isSkipped = false;
   private isGone = false;
 
-  constructor(model: AftermathScreenModel, parts: AfterBattleParts, emit: Emit) {
+  constructor(model: AftermathScreenModel, parts: AfterBattleParts, emit: (intent: Intent) => void) {
     this.model = model;
     this.parts = parts;
     this.emit = emit;
     this.fighters = new WhoFought(model, (fighterId) => this.click(fighterId));
     this.takings = new Takings(model);
-    this.sum = elementOf(this.takings.sum);
     this.client = model.client && new ClientTag(model.client);
-    this.sheet = new OutcomeSheet(model, parts.quests);
-    this.card = new PickedCard(model.cards, { setting: () => this.setting, mark: (picked) => this.fighters.mark(picked) });
-    this.inCorners.show(ways({ left: [speedsOf(parts.pace, { chosen: () => this.hurry(), skip: () => this.skip() })], right: [] }));
-    this.element = el(
-      "section",
-      { className: `screen after-battle${this.fighters.size < CROWD ? "" : " crowded"}`, attrs: { "data-testid": "after-battle", "aria-label": "After the battle" } },
-      this.stage,
-      this.room,
-      el("div", { className: "after-battle-splash", attrs: { "aria-hidden": "true" } }, el("span", { className: "eyebrow" }, model.mission?.name ?? "The fight is over"), el("h1", { className: "heading" }, "After the battle")),
-      this.sheet.element,
-      this.foot,
-      this.card.element,
-      this.corners,
-    );
-    this.card.closesOn(this.stage, this.element);
+    this.card = new PickedCard(model.cards, (picked) => {
+      this.fighters.mark(picked);
+      this.changes.tell();
+    });
+    this.piece = live(this.changes.listen, () => this.all());
     this.hurry();
     this.turnTo("opening");
     this.show();
@@ -132,13 +109,12 @@ export class AfterBattleScreen {
     this.heart.stop();
     this.view?.dispose();
     this.view = null;
-    this.card.redraw();
+    this.changes.tell();
     this.show();
   }
 
   /** Everybody in the style the camp is drawn in, or as their stand-in shows them. */
   private show(): void {
-    this.sheet.show();
     const style = this.parts.styles.chosen;
     const shown = (make: AfterBattleViewMaker) => {
       if (!this.isGone && !this.view && this.parts.styles.chosen === style) this.shown(make);
@@ -150,10 +126,9 @@ export class AfterBattleScreen {
   }
 
   private shown(make: AfterBattleViewMaker): void {
-    const view = make(this.setting, this.fighters.shown, haulOf(this.model, this.sum, this.client), { room: this.room, sheet: this.sheet.element });
+    const view = make(this.setting, this.fighters.shown, haulOf(this.model, this.takings.sum, this.client), { room: this.room, sheet: this.sheet });
     this.view = view;
     this.hurry();
-    this.stage.replaceChildren(view.element);
     void this.begin(view);
   }
 
@@ -165,9 +140,9 @@ export class AfterBattleScreen {
   }
 
   private async open(view: AfterBattleView): Promise<void> {
-    this.element.classList.add("rising");
     if (!this.hasOpened) this.parts.announce({ type: "opened" });
     this.hasOpened = true;
+    this.changes.tell();
     await this.unlessOver(this.waits.after(RISING));
     if (this.model.fallen.length > 0) this.turnTo("choosing");
     else await this.tellWhatTheyGot(view);
@@ -231,7 +206,8 @@ export class AfterBattleScreen {
       return;
     }
     this.turnTo("choosing");
-    if (tag.element === document.activeElement) this.fighters.tagOf(next.fighterId)?.element.focus({ preventScroll: true });
+    const { keyboard } = this.parts;
+    if (keyboard.focused === tag.key) keyboard.focusOn(this.fighters.tagOf(next.fighterId)?.key ?? tag.key);
   }
 
   /** Whoever had the mission done pays, what was carried out is sold, what everybody learnt is seen, and whoever rises a level does. */
@@ -279,7 +255,7 @@ export class AfterBattleScreen {
     this.takings.countAll();
     this.fighters.tellWhatTheyLearnt();
     this.fighters.lookAway();
-    this.element.classList.add("skipped");
+    this.isSkipped = true;
     this.end();
     view.finish(this.fighters.fates);
   }
@@ -303,7 +279,7 @@ export class AfterBattleScreen {
     const { times } = this.parts.pace.chosen;
     this.waits.times = times;
     this.view?.hurry(times);
-    this.element.classList.toggle("hurried", times > USUAL_PACE.times);
+    this.changes.tell();
   }
 
   /** What everybody is drawn in now. */
@@ -325,36 +301,32 @@ export class AfterBattleScreen {
     });
   }
 
+  /** Once all is known, a player at the keyboard is taken to the way on. */
   private turnTo(phase: Phase): void {
+    const isAtKeyboard = phase === "known" && this.whole.hasKeys;
     this.phase = phase;
-    this.element.dataset["phase"] = phase;
-    this.atFoot.show(this.footFor(phase));
     this.fighters.offer(phase === "known" ? "everybody" : phase === "choosing" || phase === "learnt" ? "unknown" : "nobody");
-    if (phase === "known") this.giveWayOn();
+    this.changes.tell();
+    if (isAtKeyboard) this.parts.keyboard.focusOn(keyOf(this.model.continue.intent));
   }
 
-  private footFor(phase: Phase): Child {
-    switch (phase) {
-      case "opening":
-        return null;
-      case "choosing":
-      case "awaiting":
-      case "learnt":
-        return paragraph({ name: "after-battle-hint heading" }, "Choose a fallen fighter to learn their fate");
-      case "looting":
-      case "learning":
-      case "known":
-        return this.takings.unchested;
-    }
-  }
-
-  /** The way on, in the corner that was empty until now, so that nobody leaves who meant to press Skip once more: a player at the keyboard is taken to it. */
-  private giveWayOn(): void {
-    this.sheet.nameSuccessor();
-    const atKeyboard = this.element.contains(document.activeElement) && document.activeElement !== document.body;
-    const { details, continue: onward } = this.model;
-    const button = actionButton(onward, this.emit, "onward");
-    this.inCorners.show(ways({ left: [actionButton(details.open, this.emit, "other")], right: [{ ...button, within: [...button.within, icon("onward")] }] }));
-    if (atKeyboard) this.inCorners.focusOn(keyOf(onward.intent));
+  private all(): PieceOf<"part"> {
+    const { model, parts: { quests, pace }, phase, hasOpened, isSkipped, whole, room, sheet } = this;
+    return laidOut({
+      model,
+      quests,
+      emit: this.emit,
+      phase,
+      hasOpened,
+      isSkipped,
+      isHurried: pace.chosen.times > USUAL_PACE.times,
+      fighters: this.fighters.size,
+      view: this.view?.piece ?? null,
+      unchested: this.takings.unchested,
+      card: this.card.pieceIn(this.setting),
+      speeds: speedsOf(pace, { chosen: () => this.hurry(), skip: () => this.skip() }),
+      close: this.card.close,
+      places: { whole, room, sheet },
+    });
   }
 }

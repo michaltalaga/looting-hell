@@ -1,11 +1,6 @@
 import "./coverings.css";
+import type { Spot } from "../space/spot";
 import { el } from "./elements";
-
-/** A spot in the picture, in pixels. */
-export interface Spot {
-  readonly x: number;
-  readonly y: number;
-}
 
 /**
  * Lays an element over all of a thing in the picture, whatever its shape, by spots all over it: as large as the thing is seen, and the
