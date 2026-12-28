@@ -150,6 +150,7 @@ describe("the statistics on the screen", () => {
     expect(sheet().note).toContain("1 battle");
     expect(part(sheet(), "Gold in and out")).not.toHaveLength(0);
     expect(sheet().folds).toBe(true);
+    expect(sheet().fighters.flatMap(({ details }) => details).join()).toMatch(/walked \d+ m\b/u);
 
     await controller.handle(latest?.intent ?? expect.fail("Nothing to choose"));
     expect(sheet(), "the same details, whichever way it is opened").toEqual(battle);

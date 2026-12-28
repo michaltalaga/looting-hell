@@ -11,7 +11,7 @@ const TALL = 1.8;
 const REACH = 0.45;
 /** So near to the line up their middle it is on them, whoever else is near: then whoever stands in front is meant. The line ends as far under the top of their head, or somebody right behind them would be taken for them. */
 const ON_THEM = 0.2;
-/** How far from their feet the ground still counts as theirs, in metres: half a hex. */
+/** How far from their feet the ground still counts as theirs, in metres: half a step. */
 const OWN_GROUND = 0.6;
 
 /** Whoever of these is seen at a spot of the picture, anywhere from their soles to the top of their head, or stands on the ground there; null for nobody. */

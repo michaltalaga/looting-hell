@@ -52,9 +52,9 @@ test("a battlefield's page shows one, then the next, and back, in full quality o
   await shown(page);
 
   const unlit = await picture(page);
-  const hexes = page.getByRole("button", { name: "Blocked hexes" });
-  await hexes.click();
-  await expect(hexes).toHaveAttribute("aria-pressed", "true");
+  const ground = page.getByRole("button", { name: "Walkable ground" });
+  await ground.click();
+  await expect(ground).toHaveAttribute("aria-pressed", "true");
   await expect.poll(async () => (await picture(page)).equals(unlit), DRAWN).toBe(false);
 });
 

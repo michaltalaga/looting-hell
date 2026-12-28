@@ -17,7 +17,7 @@ export interface Deeds {
   readonly felled: number;
   /** Wounds taken. */
   readonly suffered: number;
-  /** Hexes walked. */
+  /** Steps walked. */
   readonly walked: number;
 }
 

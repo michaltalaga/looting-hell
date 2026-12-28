@@ -135,7 +135,7 @@
   {
     "id": "megs-charge",
     "name": "Meg's charge",
-    "rule": "Every friend near Meg moves one hex towards the enemy, for free.",
+    "rule": "Every friend near Meg moves one step towards the enemy, for free.",
     "cost": {
       "kind": "cooldown",
       "turns": 3

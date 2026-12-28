@@ -19,11 +19,11 @@ export type Intent =
   | { readonly type: "setMilestones"; readonly milestoneIds: readonly string[] }
   | { readonly type: "keepMoment"; readonly name: string }
   | { readonly type: "fight" }
-  // Fight the battle turn by turn on the hex board, setting the fighters down by hand.
+  // Fight the battle turn by turn on the board, setting the fighters down by hand.
   | { readonly type: "fightOnBoard" }
   // Back to how the campaign stood after one of its steps.
   | { readonly type: "goBack"; readonly to: number }
-  // The battle joined at a step once more, on the hex board: the same team, battlefield, enemies and dice.
+  // The battle joined at a step once more, on the board: the same team, battlefield, enemies and dice.
   | { readonly type: "fightAgain"; readonly step: number }
   // The statistics of a battle, by the step it was recorded in, of the last one, or of the whole campaign.
   | { readonly type: "showStatistics"; readonly of: number | "last" | "campaign" }
