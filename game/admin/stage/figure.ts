@@ -3,7 +3,8 @@ import type { Mesh } from "@babylonjs/core";
 /**
  * What the stage shows: a model, which of its meshes show and in what colours, and other models held
  * at its bones, such as a body dressed, armed and given a hat. A model with no skeleton (a sword alone)
- * is a figure too.
+ * is a figure too. Whoever makes figures may give them more than this for the looks that they make too:
+ * a look is handed each figure as it was made.
  */
 export interface Figure {
   /** Where the model's file is (a GLB). */
@@ -14,8 +15,6 @@ export interface Figure {
   readonly hide?: readonly string[];
   /** Colours by mesh name, as `#rrggbb`, laid over the meshes' own. */
   readonly tints?: Readonly<Record<string, string>>;
-  /** The eyes it lost, as its model counts the two, for a look that draws eyes itself. */
-  readonly lostEyes?: readonly number[];
   /** Whether colours come out as a colour picker shows them. Otherwise they come out lighter, as the game draws the first fighters' looks. */
   readonly exactColours?: boolean;
   /** Models made on the same skeleton that move with the figure, such as its head, its hair and each of its clothes. */

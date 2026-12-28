@@ -42,11 +42,10 @@ export interface FactoryGrid {
   /** Whether each made cell is a 3D model besides its preview picture, shown on its record's page to be turned and looked at from every side. */
   readonly cellModels?: boolean;
   /**
-   * Whether a note steers how a cell is made, as it does where AI draws it ("too ornate, more rusty
-   * metal"): then a piece's tries, and a whole row made again, can be given one. Without it, a try only
-   * varies the cell.
+   * Where a note steers how a cell is made, as it does where AI draws it: an example of one. A piece's
+   * tries, and a whole row made again, can then be given a note. Without it, a try only varies the cell.
    */
-  readonly notes?: boolean;
+  readonly notes?: { readonly suchAs: string };
   /** Out of date, as a collection put away is: in no menu and on no record's page, though its address still opens it. */
   readonly putAway?: true;
   rows(content: ContentSnapshot): readonly GridItem[];

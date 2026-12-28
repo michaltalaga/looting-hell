@@ -10,6 +10,7 @@ import { sunFor } from "../../../src/presentation/battle/babylon/pixel/pixelLigh
 import { HIGHEST_PITCH, LOWEST_PITCH } from "../../../src/presentation/battle/boardSight.ts";
 import type { StageLook, StageLookFactory, Standing, StandingBody } from "../../stage/stageLook.ts";
 import { BACKDROP } from "../../stage/stageLook.ts";
+import type { GameFigure } from "../gameFigures.ts";
 
 /** How wide the ground is, in metres: far past the picture's edges even when it is looked at as low as it can be. */
 const GROUND_SIZE = 1000;
@@ -35,7 +36,7 @@ class PixelLook implements StageLook {
     this.ground = CreateGround("ground", { width: GROUND_SIZE, height: GROUND_SIZE }, scene);
     this.ground.material = this.canvas.materials.plainGround(BACKDROP);
     // Eyes go where the heads are once this frame's moves were made.
-    scene.onAfterAnimationsObservable.add(() => this.canvas.eyes.draw(this.bodies.flatMap((body) => faceOn(body.skeleton, body) ?? []), this.canvas.camera));
+    scene.onAfterAnimationsObservable.add(() => this.canvas.eyes.draw(this.bodies.flatMap(({ skeleton, figure }) => faceOn(skeleton, figure as GameFigure) ?? []), this.canvas.camera));
   }
 
   body(mesh: Mesh): void {

@@ -73,7 +73,7 @@ export class FigureBuilder {
     entries.push(...attached);
     const made = { entries, clips: await this.shelf.clipsOf(figure.model, bones, problems) };
     const clips = animationsOf(made);
-    return { attached, inFocus, parts, fit, load, surfaces, ...made, moves: movesOf(figure, clips), worked: figure.worked ?? [], worker, materials, label: figure.label, forScale: figure.forScale === true, lostEyes: figure.lostEyes ?? [], top: Vector3.Zero() };
+    return { figure, attached, inFocus, parts, fit, load, surfaces, ...made, moves: movesOf(figure, clips), worked: figure.worked ?? [], worker, materials, label: figure.label, forScale: figure.forScale === true, top: Vector3.Zero() };
   }
 
   /** What a figure holds, each thing at its bone. */
