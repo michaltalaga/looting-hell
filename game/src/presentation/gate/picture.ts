@@ -1,5 +1,5 @@
-import type { Framing } from "./babylon/fieldCamera";
 import type { GroundPoint } from "../camp/road/ground";
+import type { Framing } from "./fieldCamera";
 
 /** Nothing is taken for nearer than this, in metres, however near it stands. */
 const CLOSEST = 0.5;

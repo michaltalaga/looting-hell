@@ -1,9 +1,9 @@
 import { beforeEach, expect, it } from "vitest";
-import { Onlooker } from "../../../../src/presentation/camp/babylon/onlooker";
-import type { Standing } from "../../../../src/presentation/camp/babylon/onlooker";
-import { RoadCamera } from "../../../../src/presentation/camp/babylon/roadCamera";
 import { layRoad } from "../../../../src/presentation/camp/road/roadPlan";
 import { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
+import { Onlooker } from "../../../../src/presentation/camp/view/onlooker";
+import type { Standing } from "../../../../src/presentation/camp/view/onlooker";
+import { RoadCamera } from "../../../../src/presentation/camp/view/roadCamera";
 import { Vector3 } from "../../../../src/presentation/space/vector3";
 
 const ASPECT = 1.6;

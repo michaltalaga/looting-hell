@@ -6,6 +6,7 @@ import { retireEngine } from "../../battle/babylon/retireEngine";
 import type { StudioCanvas, StudioCanvasFactory } from "../../battle/babylon/studioCanvas";
 import type { FighterFigure } from "../../battle/fighterFigure";
 import { bodyPointsOf } from "../../figures/bodyPoints";
+import { LooseThing } from "../../figures/looseThing";
 import { spotIn } from "../../space/matrix";
 import { Quaternion } from "../../space/quaternion";
 import { Vector3 } from "../../space/vector3";
@@ -17,7 +18,6 @@ import type { CampFigure, CampLook, Likeness } from "../road/campLook";
 import type { Pose } from "../road/poses";
 import { POSES } from "../road/poses";
 import type { BandDrawn } from "./campDrawing";
-import { LooseThing } from "./looseThing";
 import type { StudioArt, StudioDrawing } from "./studioArt";
 import { until } from "./until";
 
@@ -136,18 +136,18 @@ export class CampStudio implements PictureTaker, PortraitTaker {
   /** Takes a picture of one thing as large as fits, turned as `turnedTo` has it for its corners as they are in its model; null without a model. */
   private async alone(model: string | null, room: PictureSize | null, { points, down, away, margin }: ThingShot, turnedTo: (corners: readonly Vector3[]) => Quaternion): Promise<string | null> {
     if (model === null) return null;
-    return this.take({ width: points, height: points }, room, async ({ drawing, library, things }, size) => {
-      const thing = things.get(model) ?? new LooseThing(await library.get(model), (mesh) => drawing.fighters.held(mesh));
+    return this.take({ width: points, height: points }, room, async ({ drawing, figures, things }, size) => {
+      const thing = things.get(model) ?? new LooseThing(await figures.heldOf(model));
       things.set(model, thing);
       const lies = turnedTo(thing.cornersOf(Vector3.Zero(), Quaternion.Identity()));
-      thing.begin();
+      figures.begin();
       thing.add(Vector3.Zero(), lies);
-      thing.finish();
+      figures.finish();
       const { middle, across, high } = extentSeen(thing.cornersOf(Vector3.Zero(), lies), down);
       const metres = Math.max(high, (across * size.height) / size.width) * margin;
       const eye = middle.add(new Vector3(0, away * Math.sin(down), -away * Math.cos(down)));
       drawing.look({ eye, yaw: 0, pitch: down, ahead: away }, 2 * Math.atan(metres / 2 / away));
-      return { poses: [], meshes: thing.meshes };
+      return { poses: [], meshes: figures.meshes };
     }, PICTURE);
   }
 
@@ -178,13 +178,9 @@ export class CampStudio implements PictureTaker, PortraitTaker {
 const drawnOf = ({ band, figures }: Stage): BandDrawn => ({ poses: band.poses, meshes: figures.meshes });
 
 /** Sends off whoever and whatever was in the last picture. */
-function clear({ band, things }: Stage): void {
+function clear({ band }: Stage): void {
   band.show([]);
   band.update(0);
-  for (const thing of things.values()) {
-    thing.begin();
-    thing.finish();
-  }
 }
 
 /** Somebody alone before the camera, held at the start of a pose, or the picture would show whatever they do by the way. Fails where a model of theirs can't be had: a picture is kept, so one without their sword would stay. */

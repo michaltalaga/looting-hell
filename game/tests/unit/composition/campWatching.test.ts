@@ -2,7 +2,7 @@ import type { AbstractMesh } from "@babylonjs/core";
 import { Ray, Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
 import { engineVector } from "../../../src/presentation/battle/babylon/engineSpace";
-import type { PicturePart } from "../../../src/presentation/camp/babylon/roadCamera";
+import type { PicturePart } from "../../../src/presentation/camp/view/roadCamera";
 import { lookOf } from "../../../src/presentation/space/eye";
 import { spotIn } from "../../../src/presentation/space/matrix";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
@@ -23,12 +23,6 @@ const [WALK, WHILE] = [40, 160];
 const HIDDEN = { spots: 60, most: 0.1 } as const;
 
 const models = sceneOfModels(afterAll);
-
-/** Whether a mesh is part of what was put in the camp under a name that begins like this. */
-function isOf(mesh: AbstractMesh, name: string): boolean {
-  for (let node = mesh.parent; node; node = node.parent) if (node.name.startsWith(name)) return true;
-  return false;
-}
 
 /** The share of a building that is behind something else for somebody whose eye is here. */
 function hiddenFrom(eye: Vector3, building: readonly AbstractMesh[], others: readonly AbstractMesh[]): number {
@@ -51,7 +45,7 @@ describe("watching a building go up or come down", () => {
   it.each(camps)("shows all of it on $name in $id's camp, with nothing before it, at every level, from before the first piece moves", async ({ id, window: { aspect, free } }) => {
     /** Whether the viewer was there each time something moved. */
     let wasThere: boolean[] = [];
-    const { stage, improvements } = campStageOf(id, models, { still: () => false, clear: free, stir: () => wasThere.push(stage.camera.isThere) });
+    const { stage, improvements, shown } = campStageOf(id, models, { still: () => false, clear: free, stir: () => wasThere.push(stage.camera.isThere) });
     const levels = new Map(improvements.map((improvement) => [improvement.id, 0]));
     const turnTo = async (buildingId: string, level: number) => {
       levels.set(buildingId, level);
@@ -84,8 +78,8 @@ describe("watching a building go up or come down", () => {
         expect(stage.sites.busy).toBe(false);
         // A phone's narrow picture has the viewer stand so far back that the Landsknechts' tap house comes between; the game isn't made for phones.
         if (level === 0 || aspect < 1) continue;
-        const own = stage.models.drawn.filter((mesh) => mesh.getTotalVertices() > 0 && isOf(mesh, `building ${buildingId}: `));
-        const share = hiddenFrom(eye, own, stage.models.drawn.filter((mesh) => mesh.getTotalVertices() > 0 && !own.includes(mesh)));
+        const { own = [], others = [] } = Object.groupBy(shown(), ([name]) => (name.startsWith(`building ${buildingId}: `) ? "own" : "others"));
+        const share = hiddenFrom(eye, own.flatMap(([, meshes]) => meshes), others.flatMap(([, meshes]) => meshes));
         if (share > HIDDEN.most) hidden.push(`${buildingId}, level ${level}: ${Math.round(share * 100)}%`);
       }
     expect({ cutOff, hidden }).toEqual({ cutOff: [], hidden: [] });

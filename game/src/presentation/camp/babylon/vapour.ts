@@ -3,7 +3,7 @@ import { Color3, Constants, CreatePlane, Matrix, Mesh, ShaderMaterial, Vector2, 
 import { NOISE_GLSL } from "../../battle/babylon/pixel/pixelShaders";
 import type { Eye } from "../../space/eye";
 import { Vector3 } from "../../space/vector3";
-import type { Vapour } from "./campDrawing";
+import type { Vapour } from "../campEngine";
 
 /** The cold light a soul is made of. */
 export const VAPOUR_COLOUR = "#b4d2d6";

@@ -1,6 +1,6 @@
 import { Vector3 } from "@babylonjs/core";
-import type { CampModels } from "../../../src/presentation/camp/babylon/campModels";
 import type { CastMember } from "../../../src/presentation/camp/people/cast";
+import type { ThingsThere } from "./thingsThere";
 
 /** Earth heaped up beside a grave higher than this is in one's way, and somebody's middle is no nearer to it than this, in metres. A clod or a bone lying about is stepped over. */
 const EARTH = { high: 0.2, off: 0.15 } as const;
@@ -15,9 +15,9 @@ export class Treads {
   /** How far each hole reaches, by what it is drawn of. */
   private readonly holes = new WeakMap<object, { readonly wide: number; readonly long: number }>();
 
-  look(when: string, models: CampModels, walkers: readonly CastMember[]): void {
-    for (const grave of models.names.flatMap((name) => /^grave \d+(?= heap$)/.exec(name) ?? [])) {
-      const [heap, pit] = ["heap", "pit"].map((part) => models.meshesOf(`${grave} ${part}`)?.find((mesh) => mesh.getTotalVertices() > 0));
+  look(when: string, things: ThingsThere, walkers: readonly CastMember[]): void {
+    for (const grave of [...things.keys()].flatMap((name) => /^grave \d+(?= heap$)/.exec(name) ?? [])) {
+      const [heap, pit] = ["heap", "pit"].map((part) => things.get(`${grave} ${part}`)?.[0]);
       if (!heap || !pit) continue;
       const ofPit = pit.getVerticesData("position")!;
       const hole = this.holes.get(pit) ?? { wide: reachOf(ofPit, 0), long: reachOf(ofPit, 2) };

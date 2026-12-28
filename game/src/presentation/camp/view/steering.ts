@@ -1,0 +1,115 @@
+import { hearHeldKeys, HeldKeys, SHOWS_MORE } from "../../dom/cameraKeys";
+import type { PointerPlace } from "../../dom/dragging";
+import { listenForDrags } from "../../dom/dragging";
+import { Vector3 } from "../../space/vector3";
+import type { CampListener, Steered } from "../campMoments";
+import type { CampStage } from "../stage/campStage";
+import type { Pickable } from "./pickables";
+import { pointOf } from "./pictureParts";
+
+/** Whoever goes up to a fighter, a grave or the place to hire at looks at them so high, in metres. */
+const MIDDLE = 1;
+/** How fast held keys move the viewer: over the ground, in a second, this share of how far off what they look at is; to the sides, in radians a second; and nearer, in notches of a wheel a second. */
+const BY_KEYS = { move: 0.8, turn: 1.2, nearer: 5 } as const;
+
+/** What steering needs of the camp around it. */
+export interface SteeringHost {
+  /** What shows the picture, over which the mouse steers. */
+  readonly view: HTMLElement;
+  readonly stage: () => CampStage | null;
+  /** What is pointed at, of what can be picked. */
+  readonly pointed: () => Pickable | null;
+  /** Whether the viewer is held where they are, as before the missions they read. */
+  readonly isHeld: () => boolean;
+  /** Called when the player moves the viewer by hand. */
+  readonly steered: () => void;
+  readonly hear: CampListener;
+}
+
+/** The player moves the viewer about the camp by hand: drags the ground along, goes up to what they point at with the wheel, looks round with another button, or does all that by keys. */
+export class Steering {
+  private readonly host: SteeringHost;
+  private readonly keys = new HeldKeys();
+  private readonly stopListening: readonly (() => void)[];
+  /** What the viewer goes up to with the wheel, for as long as the pointer stays where it was: on the way it is seen elsewhere. */
+  private goal: { readonly pointer: PointerPlace; readonly spot: Vector3 | null } | null = null;
+
+  constructor(host: SteeringHost) {
+    this.host = host;
+    const { view } = host;
+    this.stopListening = [
+      listenForDrags(view, {
+        drag: (right, down, from) => this.steer("moves", ({ camera }) => camera.drag(right, down, pointOf(view, from), view.clientHeight)),
+        nearer: (notches, to) => {
+          const goal = notches > 0 ? this.goalAt(to) : null;
+          this.steer("nears", ({ camera }) => camera.nearer(notches, goal?.spot ?? null));
+          this.goal = goal;
+        },
+        look: (turn, tilt) => this.steer("looksRound", ({ camera }) => camera.look(turn, tilt)),
+      }),
+      hearHeldKeys(this.keys, { view: view.ownerDocument.defaultView ?? window, holdable: () => [SHOWS_MORE] }),
+    ];
+  }
+
+  /** Whether the player asks, by a key held, to see everything that can be picked. */
+  get asksForMore(): boolean {
+    return this.keys.isHeld(SHOWS_MORE);
+  }
+
+  /** What was typed on another screen was not meant for the camp. */
+  letGoOfKeys(): void {
+    this.keys.letGoOfAll();
+  }
+
+  /** The viewer goes up to nothing any more. */
+  forgetGoal(): void {
+    this.goal = null;
+  }
+
+  dispose(): void {
+    for (const stop of this.stopListening) stop();
+  }
+
+  /** Moves the viewer by the keys held for so many seconds. */
+  goByKeys(seconds: number): void {
+    const move = this.keys.takeMove();
+    if (!move) return;
+    const { right, forward, turn, zoom } = move;
+    if (right !== 0 || forward !== 0) {
+      this.steer("moves", ({ camera }) => {
+        const metres = BY_KEYS.move * camera.bound.away * seconds;
+        camera.move(right * metres, forward * metres);
+      });
+    }
+    if (turn !== 0) this.steer("looksRound", ({ camera }) => camera.look(-turn * BY_KEYS.turn * seconds, 0));
+    if (zoom !== 0) this.steer("nears", ({ camera }) => camera.nearer(zoom * BY_KEYS.nearer * seconds, null));
+  }
+
+  private steer(how: Steered, move: (stage: CampStage) => void): void {
+    const stage = this.host.stage();
+    if (!stage || this.host.isHeld()) return;
+    this.forgetGoal();
+    this.host.steered();
+    move(stage);
+    this.host.hear({ type: "steered", how });
+  }
+
+  /** What is pointed at, for as long as the pointer stays there: what comes under it on the way is something else. */
+  private goalAt(pointer: PointerPlace): NonNullable<Steering["goal"]> {
+    if (this.goal && this.goal.pointer.x === pointer.x && this.goal.pointer.y === pointer.y) return this.goal;
+    return { pointer, spot: this.spotAt(pointer) };
+  }
+
+  /** What is seen at a place in the window: whoever stands there, or the nearest of all that does, but not the ground seen through a building. */
+  private spotAt(pointer: PointerPlace): Vector3 | null {
+    const [stage, pointed] = [this.host.stage(), this.host.pointed()];
+    const building = pointed?.target.kind === "building" ? pointed.target.id : null;
+    if (pointed && building === null) return pointed.at.add(new Vector3(0, MIDDLE, 0));
+    const seen = stage?.outlines.firstSeen(stage.camera.rayThrough(pointOf(this.host.view, pointer))) ?? null;
+    if (!pointed || building === null) return seen;
+    const isOfIt = seen !== null && Math.hypot(seen.x - pointed.at.x, seen.z - pointed.at.z) < pointed.ring / 2;
+    if (isOfIt) return seen;
+    const top = stage?.sites.topOf(building) ?? pointed.at.y;
+    return new Vector3(pointed.at.x, (pointed.at.y + top) / 2, pointed.at.z);
+  }
+}

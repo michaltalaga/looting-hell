@@ -1,30 +1,13 @@
-import { Mesh, NullEngine, Scene, VertexBuffer } from "@babylonjs/core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { WAYS } from "../../../../../src/presentation/camp/campMoments";
-import { piecesOf } from "../../../../../src/presentation/camp/babylon/raising/pieces";
-import { poseOf, secondsOf, strikesAt } from "../../../../../src/presentation/camp/babylon/raising/ways";
-import type { PieceRoom } from "../../../../../src/presentation/camp/babylon/raising/ways";
+import { piecesOf } from "../../../../../src/presentation/camp/raising/pieces";
+import type { PieceRoom } from "../../../../../src/presentation/camp/raising/ways";
+import { poseOf, secondsOf, strikesAt } from "../../../../../src/presentation/camp/raising/ways";
 
 const ROOM: PieceRoom = { low: [1, 0.5, 1], high: [2, 3, 1.2], out: [1, 0] };
 
 describe("the pieces a building's model is put up from", () => {
-  let engine: NullEngine;
-  let scene: Scene;
-  beforeEach(() => {
-    engine = new NullEngine();
-    scene = new Scene(engine);
-  });
-  afterEach(() => {
-    scene.dispose();
-    engine.dispose();
-  });
-
-  const noted = (raising: unknown) => {
-    const mesh = new Mesh("building", scene);
-    mesh.setVerticesData(VertexBuffer.PositionKind, new Float32Array(6 * 3));
-    mesh.metadata = { gltf: { extras: { raising } } };
-    return piecesOf(mesh);
-  };
+  const noted = (raising: unknown) => piecesOf({ notes: { raising }, corners: new Float32Array(6 * 3) });
 
   it("are those its model notes, one after another", () => {
     expect(noted([["stand", 2, 0.5], ["knock", 4, 0, [7, 1, 2, 3, 0.8]]])).toEqual([

@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { CampFigures } from "../../../../../src/presentation/camp/babylon/stage/campFigures";
-import { HelpersThere } from "../../../../../src/presentation/camp/babylon/stage/helpersThere";
-import { Returns } from "../../../../../src/presentation/camp/babylon/stage/returns";
 import type { RelicHome } from "../../../../../src/application/view/viewModel";
-import type { Company } from "../../../../../src/presentation/camp/onFoot/home/walkHome";
 import type { Brought, Hands } from "../../../../../src/presentation/camp/onFoot/home/trips";
-import { arrangeBand } from "../../../../../src/presentation/camp/road/arrangeBand";
+import type { Company } from "../../../../../src/presentation/camp/onFoot/home/walkHome";
 import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
+import { arrangeBand } from "../../../../../src/presentation/camp/road/arrangeBand";
 import type { CampFigure, CampLook } from "../../../../../src/presentation/camp/road/campLook";
 import { NOTHING_SEEN } from "../../../../../src/presentation/camp/road/seenBand";
 import { Whereabouts } from "../../../../../src/presentation/camp/road/whereabouts";
+import { CampFigures } from "../../../../../src/presentation/camp/stage/campFigures";
+import { HelpersThere } from "../../../../../src/presentation/camp/stage/helpersThere";
+import { Returns } from "../../../../../src/presentation/camp/stage/returns";
 import { fighter, LOOK, quietCamp, WOMAN, YARD } from "../campFixtures";
 
 const at = (id: string, x: number): Placement => ({ id, doing: "stand", x, z: 0, turn: 0 });

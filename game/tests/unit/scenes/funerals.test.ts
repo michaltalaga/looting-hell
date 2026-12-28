@@ -23,7 +23,7 @@ const ids = (letter: string, count: number) => Array.from({ length: count }, (_,
 describe.each(LOOTING_HELL.warbandTypes)("as the dead of $id are buried, their graves marked and the hurt brought to their beds, nobody goes through anybody or slides over the ground", ({ id: warbandId, recruits }) => {
   it.each(LOSSES)("$fell dead and $hurt hurt $where, until everybody is back where they belong", { timeout: 400_000 }, async ({ where, dead, fell, hurt }) => {
     const models = sceneOfModels(onTestFinished);
-    const { stage, plan, look, improvements, whereabouts, cast, litters, drawn } = campStageOf(warbandId, models, { still: () => false, seen: { dead: ids("d", dead - fell) } });
+    const { stage, plan, look, improvements, whereabouts, cast, litters, things, drawn } = campStageOf(warbandId, models, { still: () => false, seen: { dead: ids("d", dead - fell) } });
     const one = (id: string, index: number, about = {}) => fighter(id, { recruitId: recruits[index % recruits.length]!.id, ...about });
     // One of the band stayed in camp.
     const lastBattle = where === "in the camp" ? YET_TO_FIGHT : { id: "b1", team: [...ids("f", BAND - 1), ...ids("d", dead).slice(dead - fell)], relic: null };
@@ -42,7 +42,7 @@ describe.each(LOOTING_HELL.warbandTypes)("as the dead of $id are buried, their g
     };
     if (where === "in the camp") await settleAs(campWith(dead - fell, () => false), false);
     await settleAs(campWith(dead, (index) => index > 0 && index <= hurt), where === "in the camp");
-    const watch = new CampWatch(stage, plan, look, new DrawnBand(models.library));
+    const watch = new CampWatch({ stage, things }, plan, look, new DrawnBand(models.library));
     // Those still on their way out of the gate too: what they hold has to be known before they are seen.
     const everybody = ids("f", BAND).map((id, index) => one(id, index));
     await watch.takeIn([...cast().map(({ figure }) => figure), ...[...everybody, ...all].flatMap((each) => look.figureOf(each) ?? [])], (name) => name.startsWith("grave"));

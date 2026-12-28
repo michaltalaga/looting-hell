@@ -1,23 +1,25 @@
+import type { Mesh } from "@babylonjs/core";
 import { LoadAssetContainerAsync, NullEngine, Scene } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import { homeForWarband } from "../../../src/domain/model/home";
-import { piecesOf } from "../../../src/presentation/camp/babylon/raising/pieces";
+import { partOf } from "../../../src/presentation/battle/babylon/babylonThings";
 import { liesIn, movesOf } from "../../../src/presentation/camp/onFoot/carrying";
-import { arrangeBand } from "../../../src/presentation/camp/road/arrangeBand";
+import { piecesOf } from "../../../src/presentation/camp/raising/pieces";
 import type { CampFighter } from "../../../src/presentation/camp/road/arrangeBand";
+import { arrangeBand } from "../../../src/presentation/camp/road/arrangeBand";
 import { villagersOf } from "../../../src/presentation/camp/road/arrangeVillagers";
 import { DOINGS, missionBoardOf } from "../../../src/presentation/camp/road/gathering";
-import { besideOf } from "../../../src/presentation/camp/road/ground";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
+import { besideOf } from "../../../src/presentation/camp/road/ground";
 import { PLANKS } from "../../../src/presentation/camp/road/missionBoard";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
 import { CAMP_BUILDINGS, GATHERINGS } from "../../../src/themes/lootingHell/camp";
-import { VILLAGERS } from "../../../src/themes/lootingHell/villagers";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+import { VILLAGERS } from "../../../src/themes/lootingHell/villagers";
 import { clipsOf } from "../admin/gameFiles";
 import { isServed, readModel } from "../support/publicFiles";
 
@@ -96,7 +98,7 @@ describe("what each warband's camp is made of", () => {
     const read = async (model: string | null) => {
       const { meshes } = await LoadAssetContainerAsync(await readModel(model ?? "none"), scene, { pluginExtension: ".glb" });
       const [mesh] = meshes.filter((each) => each.getTotalVertices() > 0);
-      return mesh ? piecesOf(mesh) : [];
+      return mesh ? piecesOf(partOf(mesh as Mesh)) : [];
     };
     for (const { id, levels } of buildings) {
       let below = await read(look.models.emptyPlot);

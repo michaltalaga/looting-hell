@@ -1,14 +1,14 @@
 import { NullEngine, Scene } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ModelLibrary } from "../../../../../src/presentation/battle/babylon/modelLibrary";
-import { CampModels } from "../../../../../src/presentation/camp/babylon/campModels";
-import { OpenGraves } from "../../../../../src/presentation/camp/babylon/raising/openGraves";
-import type { Strike } from "../../../../../src/presentation/camp/babylon/raising/strike";
+import { OpenGraves } from "../../../../../src/presentation/camp/raising/openGraves";
+import type { Strike } from "../../../../../src/presentation/camp/raising/strike";
 import type { GraveWork } from "../../../../../src/presentation/camp/road/graveWork";
 import { FILLED, OPEN, UNTOUCHED } from "../../../../../src/presentation/camp/road/graveWork";
+import { CampModels } from "../../../../../src/presentation/camp/stage/campModels";
 import { spotIn } from "../../../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../../../src/presentation/space/vector3";
 import { tinyBuilding } from "../../../admin/stage/tinyModels";
+import { bareThings } from "../../../support/thingsThere";
 import { settle } from "../campFixtures";
 
 const LUMPS = 12;
@@ -35,7 +35,7 @@ beforeEach(() => {
   engine = new NullEngine();
   scene = new Scene(engine);
   [strikes, filled] = [[], 0];
-  models = new CampModels(scene, new ModelLibrary(scene, (url) => Promise.resolve(FILES[url]!)), { still: () => undefined }, () => undefined, () => 0);
+  models = new CampModels(bareThings(scene, (url) => Promise.resolve(FILES[url]!)), () => undefined, () => 0);
   graves = new OpenGraves(models, { pit: "/pit.glb", heap: "/heap.glb", earth: "/earth.glb" }, { strike: (strike) => strikes.push(strike), stir: () => undefined, filled: () => (filled += 1) });
 });
 afterEach(() => {

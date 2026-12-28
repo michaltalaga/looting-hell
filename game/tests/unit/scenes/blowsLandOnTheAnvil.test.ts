@@ -1,8 +1,7 @@
-import type { AbstractMesh, Node, TransformNode } from "@babylonjs/core";
+import type { Node, TransformNode } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
 import { engineRay } from "../../../src/presentation/battle/babylon/engineSpace";
 import { heldModelOf } from "../../../src/presentation/battle/babylon/heldMeshes";
-import type { CampStage } from "../../../src/presentation/camp/babylon/campStage";
 import type { CampPose } from "../../../src/presentation/camp/people/campPose";
 import { fitMatrix } from "../../../src/presentation/figures/heldModel";
 import { spotIn } from "../../../src/presentation/space/matrix";
@@ -11,6 +10,7 @@ import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { bandOf, buildingsAt, quietCamp } from "../presentation/camp/campFixtures";
 import { campStageOf } from "../support/campStages";
 import { sceneOfModels } from "../support/sceneOfModels";
+import type { ThingsThere } from "../support/thingsThere";
 
 /** More than a gathering has seats for, so that somebody is at every anvil there is. */
 const BAND = 30;
@@ -42,15 +42,15 @@ async function lowestHeld({ held, body, row, placement }: CampPose): Promise<Vec
 }
 
 /** How high the first thing under a spot is, but for the pieces on the anvils. */
-function metUnder(stage: CampStage, x: number, y: number, z: number): number {
+function metUnder(things: ThingsThere, x: number, y: number, z: number): number {
   const ray = engineRay({ origin: new Vector3(x, y + 0.2, z), direction: new Vector3(0, -1, 0), reach: 2 });
-  const meshes = stage.models.names.filter((name) => !name.startsWith("work ")).flatMap((name): readonly AbstractMesh[] => stage.models.meshesOf(name) ?? []);
+  const meshes = [...things].flatMap(([name, those]) => (name.startsWith("work ") ? [] : those));
   return Math.max(...meshes.flatMap((mesh) => ray.intersectsMesh(mesh).pickedPoint?.y ?? []));
 }
 
 /** Where a thing stands. */
-function lies(stage: CampStage, name: string): Vector3 {
-  let node: Node = stage.models.meshesOf(name)![0]!;
+function lies(things: ThingsThere, name: string): Vector3 {
+  let node: Node = things.get(name)![0]!;
   while (node.parent) node = node.parent;
   return Vector3.of((node as TransformNode).absolutePosition);
 }
@@ -59,7 +59,7 @@ describe("whoever beats iron in the camp", () => {
   it("hits the piece that lies on an anvil, with a hammer, whoever they are and at every level of the forge", async () => {
     const beaten: string[] = [];
     for (const { id: warbandId, recruits } of LOOTING_HELL.warbandTypes) {
-      const { stage, look, improvements, cast, drawn } = campStageOf(warbandId, { scene, library });
+      const { stage, look, improvements, cast, shown, drawn } = campStageOf(warbandId, { scene, library });
       const band = bandOf(recruits, BAND);
       const hammer = look.figureOf({ villagerId: "smith" })!.held;
       for (const level of LEVELS) {
@@ -78,13 +78,14 @@ describe("whoever beats iron in the camp", () => {
             if (spot.y < (blows.get(pose.id)?.y ?? Infinity)) blows.set(pose.id, spot);
           }
         }
+        const things = shown();
         for (const [id, blow] of blows) {
-          const at = lies(stage, `work ${id}`);
+          const at = lies(things, `work ${id}`);
           const where = `${warbandId}'s ${id} at level ${level}`;
           expect(Math.hypot(blow.x - at.x, blow.z - at.z), `${where}: beside the piece`).toBeLessThan(BESIDE);
           expect(blow.y - at.y, `${where}: over the anvil`).toBeGreaterThan(OVER.least);
           expect(blow.y - at.y, `${where}: over the anvil`).toBeLessThan(OVER.most);
-          for (const [x, z] of [[0, 0], [FACE, 0], [-FACE, 0], [0, FACE], [0, -FACE]] as const) expect(Math.abs(metUnder(stage, at.x + x, at.y, at.z + z) - at.y), `${where}: the anvil's face, ${x} and ${z} beside the blow`).toBeLessThan(NEAR);
+          for (const [x, z] of [[0, 0], [FACE, 0], [-FACE, 0], [0, FACE], [0, -FACE]] as const) expect(Math.abs(metUnder(things, at.x + x, at.y, at.z + z) - at.y), `${where}: the anvil's face, ${x} and ${z} beside the blow`).toBeLessThan(NEAR);
           beaten.push(`${id} at level ${level}`);
         }
       }

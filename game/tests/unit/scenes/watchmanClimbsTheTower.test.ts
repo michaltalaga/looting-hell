@@ -1,8 +1,8 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
-import { Construction } from "../../../src/presentation/camp/babylon/raising/construction";
 import { highUp } from "../../../src/presentation/camp/onFoot/ladders";
 import type { CastMember } from "../../../src/presentation/camp/people/cast";
+import { Construction } from "../../../src/presentation/camp/raising/construction";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
 import { POSES } from "../../../src/presentation/camp/road/poses";
 import { Vector3 } from "../../../src/presentation/space/vector3";
@@ -35,7 +35,7 @@ const REACH = 1.6;
 async function campWithTower(level: number, figures: keyof typeof FIGURE_SETS) {
   const setUp = sceneOfModels(onTestFinished);
   const { library } = setUp;
-  const { stage, plan, look, whereabouts, cast, drawn } = campStageOf("mad-megs-mob", setUp, { still: () => false, figures: FIGURE_SETS[figures] });
+  const { stage, plan, look, whereabouts, cast, things, drawn } = campStageOf("mad-megs-mob", setUp, { still: () => false, figures: FIGURE_SETS[figures] });
   const settle = async (now: number, isLookedAt: boolean) => {
     const camp = quietCamp({ buildings: [building(TOWER, now)], band: [fighter("f0", { leader: true })] });
     stage.build(camp.buildings);
@@ -44,7 +44,7 @@ async function campWithTower(level: number, figures: keyof typeof FIGURE_SETS) {
     return bound;
   };
   await settle(level, false);
-  const watch = new CampWatch(stage, plan, look, new DrawnBand(library));
+  const watch = new CampWatch({ stage, things }, plan, look, new DrawnBand(library));
   await watch.takeIn(cast().map(({ figure }) => figure));
 
   /** Has the camp go on until he is where he is bound, and says how he was at every look. */
@@ -65,15 +65,15 @@ async function campWithTower(level: number, figures: keyof typeof FIGURE_SETS) {
     whereabouts.rounds.set(WATCHMAN, stop);
     return goesOn((await settle(level, true)).get(WATCHMAN)!, look);
   };
-  return { stage, watch, cast, settle, goesOn, goesTo };
+  return { stage, watch, cast, things, settle, goesOn, goesTo };
 }
 
 const CASES = [1, 2].flatMap((level) => (["smooth", "pixel"] as const).map((figures) => ({ level, figures })));
 
 describe("the Watchman and his tower", () => {
   it.each(CASES)("he climbs it to look out, holding on to its ladder, and comes down again, through nothing: level $level, $figures figures", { timeout: 200_000 }, async ({ level, figures }) => {
-    const { stage, watch, cast, goesTo } = await campWithTower(level, figures);
-    const tower = stage.models.names.filter((name) => name.includes(TOWER)).flatMap((name) => stage.models.meshesOf(name) ?? []);
+    const { stage, watch, cast, things, goesTo } = await campWithTower(level, figures);
+    const tower = [...things()].flatMap(([name, meshes]) => (name.includes(TOWER) ? meshes : []));
     /** How far his hands or feet are from the nearest thing of the tower. */
     const awayFrom = (near: NearFaces, bones: readonly string[]) => bones.map((bone) => near.awayFrom(stage.band.jointOf(WATCHMAN, bone)!));
     const isOnIt = (near: NearFaces) => awayFrom(near, HANDS).every((away) => away < HOLDS) && awayFrom(near, FEET).some((away) => away < STANDS_ON);

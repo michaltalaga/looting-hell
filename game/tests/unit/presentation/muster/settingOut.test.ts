@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { Framing } from "../../../../src/presentation/gate/babylon/fieldCamera";
+import type { Framing } from "../../../../src/presentation/gate/fieldCamera";
 import { FIRST_ROW } from "../../../../src/presentation/gate/gateGround";
-import { isFarEnough, lookedAfter, middleOf, placesInTheMouth } from "../../../../src/presentation/muster/settingOut";
 import type { SetsOut } from "../../../../src/presentation/muster/settingOut";
+import { isFarEnough, lookedAfter, middleOf, placesInTheMouth } from "../../../../src/presentation/muster/settingOut";
 
 const GATE = { x: 0, z: 75 };
 /** So much room is needed to walk through between two of them, in metres. */

@@ -1,9 +1,8 @@
 import type { Mesh, Scene } from "@babylonjs/core";
 import { Color3, CreateTorus, StandardMaterial } from "@babylonjs/core";
-import type { Ringed } from "./campDrawing";
+import type { Ringed } from "../campEngine";
+import { RING_COLOURS } from "../campEngine";
 
-/** The colour of the ring round what is picked, and round a villager who is, as they aren't the player's. */
-export const RING_COLOURS = { picked: "#ffc65a", villager: "#93d3a6" } as const;
 /** How high over the ground a ring lies, in metres: over the road's cobbles too. */
 export const RING_LIFT = 0.07;
 /** How thick a ring is, as a share of its width. */

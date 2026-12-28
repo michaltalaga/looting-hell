@@ -38,12 +38,12 @@ function broughtTo(bed: Standing, over: number): Solid {
 describe("room for two bearers at every bed", () => {
   it.each(LOOTING_HELL.warbandTypes)("$id, however many are hurt, with its buildings at every level", async ({ id: warbandId, recruits }) => {
     const models = sceneOfModels(onTestFinished);
-    const { stage, improvements, whereabouts, cast, drawn } = campStageOf(warbandId, models);
+    const { stage, improvements, whereabouts, cast, things, drawn } = campStageOf(warbandId, models);
     const inHand = new DrawnBand(models.library);
     const band = bandOf(recruits, BAND, HURT);
     const solids = new Map<string, Solid>();
     const solidNamed = (name: string) => {
-      const body = solids.get(name) ?? solidOf(surfaceOf(stage.models.meshesOf(name) ?? []));
+      const body = solids.get(name) ?? solidOf(surfaceOf(things().get(name) ?? []));
       solids.set(name, body);
       return body;
     };

@@ -1,10 +1,10 @@
 import type { GroundPoint, Standing } from "../camp/road/ground";
 import { turnToward } from "../camp/road/ground";
 import { fromMiddleOut } from "../camp/road/rows";
-import type { Framing } from "../gate/babylon/fieldCamera";
+import type { Framing } from "../gate/fieldCamera";
 import { FIRST_ROW } from "../gate/gateGround";
-import { boxOf, overlap } from "../gate/picture";
 import type { Box, Picture } from "../gate/picture";
+import { boxOf, overlap } from "../gate/picture";
 
 /** How far apart two stand side by side where all are in one row and so nobody has to come through between them, and how far one row is behind another, in metres. */
 const APART = 1.2;

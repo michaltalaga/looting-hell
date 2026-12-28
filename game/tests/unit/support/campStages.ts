@@ -2,20 +2,23 @@ import { expect } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { homeForWarband } from "../../../src/domain/model/home";
 import type { FigureSource } from "../../../src/presentation/battle/figureSource";
-import { CampStage } from "../../../src/presentation/camp/babylon/campStage";
-import type { PicturePart } from "../../../src/presentation/camp/babylon/roadCamera";
+import { BabylonCamp } from "../../../src/presentation/camp/babylon/babylonCamp";
+import type { CampDrawing } from "../../../src/presentation/camp/babylon/campDrawing";
 import type { CampBand } from "../../../src/presentation/camp/people/campBand";
 import type { CampLook } from "../../../src/presentation/camp/road/campLook";
 import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
 import { NOTHING_SEEN } from "../../../src/presentation/camp/road/seenBand";
 import { Whereabouts } from "../../../src/presentation/camp/road/whereabouts";
+import { CampStage } from "../../../src/presentation/camp/stage/campStage";
+import type { PicturePart } from "../../../src/presentation/camp/view/roadCamera";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { arrived } from "./arrived";
 import type { sceneOfModels } from "./sceneOfModels";
+import { thingsIn } from "./thingsThere";
 
 const NOTHING = (): void => undefined;
 /** Draws nothing: neither light nor paint. */
-const UNDRAWN = { spotlight: NOTHING, ring: NOTHING, stand: NOTHING, openGround: NOTHING, still: NOTHING, paper: NOTHING, update: NOTHING, strike: NOTHING, stir: NOTHING, fighters: { body: NOTHING, held: NOTHING, moves: NOTHING }, footSpot: null };
+const UNDRAWN: CampDrawing = { fighters: { body: NOTHING, held: NOTHING }, footSpot: null, still: NOTHING, paper: NOTHING, isReady: () => true, openGround: NOTHING, ring: NOTHING, spotlight: NOTHING, shafts: NOTHING, vapour: NOTHING, strike: NOTHING, stir: NOTHING, update: NOTHING, stand: NOTHING, draw: NOTHING };
 const ALL_OF_IT: PicturePart = { right: 0, up: 0, wide: 1, high: 1 };
 const ASPECT = 1;
 
@@ -43,7 +46,8 @@ export function campStageOf(warbandId: string, { scene, library }: ReturnType<ty
   const { improvements } = homeForWarband(LOOTING_HELL.home, warbandId);
   const plan = layRoad(improvements.map(({ id }) => ({ id, heals: Boolean(look.lifeAt(id).beds) })));
   const whereabouts = new Whereabouts(seen && { buildings: new Map(), seen: { band: { ...NOTHING_SEEN, fallen: { dead: new Set(seen.dead), hurt: new Set(seen.hurt) } } } }, chance);
-  const stage = new CampStage(scene, plan, look, library, () => ({ ...UNDRAWN, stir }) as never, whereabouts, { changed: NOTHING, rested: NOTHING, hear: NOTHING, clear: () => clear, still });
+  const camp = new BabylonCamp(scene, library, { ...UNDRAWN, stir });
+  const stage = new CampStage(() => camp, plan, look, whereabouts, { changed: NOTHING, rested: NOTHING, hear: NOTHING, clear: () => clear, still });
   let [cast, litters]: Parameters<CampBand["show"]> = [[], []];
   const show = stage.band.show.bind(stage.band);
   stage.band.show = (...shown) => {
@@ -56,6 +60,9 @@ export function campStageOf(warbandId: string, { scene, library }: ReturnType<ty
     look,
     improvements,
     whereabouts,
+    /** What stands in the scene, that which isn't shown just now among it, and what of this camp is shown. */
+    things: () => thingsIn(scene.meshes),
+    shown: () => thingsIn(camp.things.drawn),
     /** Who is in the camp now, and who is carried on a stretcher there. */
     cast: () => cast,
     litters: () => litters ?? [],

@@ -34,15 +34,17 @@ const isTending = (one: string, other: string) => [one, other].some((who) => who
 describe("nobody in their place in the camp stands in anybody else, nor in a thing", () => {
   it.each(LOOTING_HELL.warbandTypes)("$id, with its buildings at every level and its cemetery filling up", async ({ id: warbandId, recruits }) => {
     const models = sceneOfModels(onTestFinished);
-    const { stage, improvements, whereabouts, cast, drawn: everybodyDrawn } = campStageOf(warbandId, models);
+    const { stage, improvements, whereabouts, cast, things: thingsNow, drawn: everybodyDrawn } = campStageOf(warbandId, models);
     const inHand = new DrawnBand(models.library);
     const solids = new Map<string, Solid>();
-    const thingsThere = (): readonly Present[] =>
-      stage.models.names.map((name) => {
-        const body = solids.get(name) ?? solidOf(surfaceOf(stage.models.meshesOf(name) ?? []));
+    const thingsThere = (): readonly Present[] => {
+      const now = thingsNow();
+      return stage.models.names.map((name) => {
+        const body = solids.get(name) ?? solidOf(surfaceOf(now.get(name) ?? []));
         if (!GROWS_IN_NUMBER.test(name)) solids.set(name, body);
         return { name, body };
       });
+    };
     const band = bandOf(recruits, BAND, HURT);
     const overlaps = new Overlaps();
     for (const { level, dead } of CAMPS) {

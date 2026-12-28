@@ -5,16 +5,16 @@ import type { ClientModel, Fate, LootLineModel } from "../../../src/application/
 import { campLooks } from "../../../src/composition/campLooks";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import type { Fought } from "../../../src/presentation/afterBattle/afterBattleView";
-import { bandAtGate } from "../../../src/presentation/afterBattle/babylon/bandAtGate";
-import { CLIENT } from "../../../src/presentation/afterBattle/babylon/figuresSeen";
+import { bandAtGate } from "../../../src/presentation/afterBattle/atGate/bandAtGate";
+import { CLIENT } from "../../../src/presentation/afterBattle/atGate/figuresSeen";
 import { ClientTag } from "../../../src/presentation/afterBattle/clientTag";
 import { haulOf } from "../../../src/presentation/afterBattle/haulOf";
+import { babylonCamps } from "../../../src/presentation/camp/babylon/babylonCamp";
 import { pixelArt } from "../../../src/presentation/camp/babylon/campArt";
-import { CampModels } from "../../../src/presentation/camp/babylon/campModels";
 import { neverJumps } from "../../../src/presentation/camp/framePace";
 import { CampBand } from "../../../src/presentation/camp/people/campBand";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
-import { musterAtGate } from "../../../src/presentation/muster/babylon/musterAtGate";
+import { musterAtGate } from "../../../src/presentation/muster/musterAtGate";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { PICTURES } from "../presentation/camp/campFixtures";
 import { NullStage } from "../presentation/camp/nullStage";
@@ -25,6 +25,7 @@ import { readModel } from "../support/publicFiles";
 import { sceneOfModels } from "../support/sceneOfModels";
 import { Slides } from "../support/slides";
 import { DrawnBand, solidOf, surfaceOf } from "../support/solids";
+import { thingsIn } from "../support/thingsThere";
 
 /** A frame, in milliseconds, and how many times as fast the field's own time goes. */
 const FRAME = 100;
@@ -87,7 +88,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
     ...BANDS.map(byChance),
   ])("after a battle: %s, %s, with %s", async (warbandId, plan, _, loot, waiting) => {
     stage = new NullStage(1366, 633);
-    const [shown, placed] = [vi.spyOn(CampBand.prototype, "show"), vi.spyOn(CampModels.prototype, "place")];
+    const shown = vi.spyOn(CampBand.prototype, "show");
     const look = campLooks().lookFor(warbandId);
     const { recruits } = LOOTING_HELL.warbandTypes.find(({ id }) => id === warbandId)!;
     const fought = plan.split("").map((letter, index): Fought => ({
@@ -108,15 +109,15 @@ describe("nobody goes through anybody else or through things, slides over the gr
       total: { label: "", funds: 0, currency: "gold" },
     };
     const haul = haulOf(brought, document.createElement("div"), brought.client && new ClientTag(brought.client));
-    const view = bandAtGate({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp, still: () => false, pace: neverJumps })({ look, pictures: PICTURES }, fought, haul, { room: document.createElement("div"), sheet: document.createElement("div") });
+    const view = bandAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp }), still: () => false, pace: neverJumps })({ look, pictures: PICTURES }, fought, haul, { room: document.createElement("div"), sheet: document.createElement("div") });
     document.body.replaceChildren(view.element);
     while (view.element.dataset["state"] !== "ready") await stage.draw(1, FRAME);
     view.hurry(TIMES);
     const [band] = shown.mock.contexts as readonly CampBand[];
-    const [things] = placed.mock.contexts as readonly CampModels[];
+    const things = thingsIn(stage.scene.meshes);
     const inHand = new DrawnBand(sceneOfModels(onTestFinished).library);
     await inHand.load(shown.mock.lastCall![0].flatMap(({ figure }) => figure.held));
-    const chest = { name: "the chest", body: solidOf(surfaceOf(things!.meshesOf("chest")!)) };
+    const chest = { name: "the chest", body: solidOf(surfaceOf(things.get("chest")!)) };
     const fates = new Map(fought.map(({ id }, index) => [id, FATES[plan[index]!]]));
 
     const [overlaps, slides, marching] = [new Overlaps(), new Slides(), new Marching(LOOKS_A_SECOND)];
@@ -167,7 +168,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
 
   it.each([["mad-megs-mob", 14, 3], ["landsknechts", 9, 0], ["landsknechts", 16, 0]])("as a team is picked: %s, %i with %i hurt", async (warbandId, many, hurtOnes) => {
     stage = new NullStage(1366, 633);
-    const [shown, placed] = [vi.spyOn(CampBand.prototype, "show"), vi.spyOn(CampModels.prototype, "place")];
+    const shown = vi.spyOn(CampBand.prototype, "show");
     const { recruits } = LOOTING_HELL.warbandTypes.find(({ id }) => id === warbandId)!;
     const fit = many - hurtOnes;
     const picked = new Set<number>();
@@ -178,17 +179,17 @@ describe("nobody goes through anybody else or through things, slides over the gr
     });
     const partAt = (where: () => DOMRect) => Object.assign(document.createElement("div"), { getBoundingClientRect: where });
     const [room, sheet] = [partAt(() => new DOMRect(24, 84, 1318, 469)), partAt(() => new DOMRect(18, 12, 316, 270 + (picked.size % 2) * A_LINE))];
-    const view = musterAtGate({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp, still: () => false, pace: neverJumps })({ look: campLooks().lookFor(warbandId), pictures: PICTURES }, { room, sheet, press: () => undefined });
+    const view = musterAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp }), still: () => false, pace: neverJumps })({ look: campLooks().lookFor(warbandId), pictures: PICTURES }, { room, sheet, press: () => undefined });
     document.body.replaceChildren(view.element);
     view.element.getBoundingClientRect = () => new DOMRect(0, 0, 1366, 633);
     view.show(band());
     while (view.element.dataset["state"] !== "ready") await stage.draw(1, FRAME);
     const [people] = shown.mock.contexts as readonly CampBand[];
-    const [things] = placed.mock.contexts as readonly CampModels[];
+    const things = thingsIn(stage.scene.meshes);
     const cast = () => shown.mock.lastCall![0];
     const inHand = new DrawnBand(sceneOfModels(onTestFinished).library);
     await inHand.load(cast().flatMap(({ figure }) => figure.held));
-    const benches = things!.names.filter((name) => name.startsWith("bench")).map((name) => ({ name, body: solidOf(surfaceOf(things!.meshesOf(name)!)) }));
+    const benches = [...things].flatMap(([name, meshes]) => (name.startsWith("bench") ? [{ name, body: solidOf(surfaceOf(meshes)) }] : []));
 
     const [overlaps, slides, marching] = [new Overlaps(), new Slides(), new Marching(LOOKS_A_SECOND)];
     const ways = new Map<string, GroundPoint[]>(cast().map(({ id }) => [id, []]));

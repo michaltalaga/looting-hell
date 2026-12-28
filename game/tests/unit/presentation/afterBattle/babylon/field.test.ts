@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { DepartingSouls } from "../../../../../src/presentation/afterBattle/babylon/departingSouls";
-import { FieldClock } from "../../../../../src/presentation/afterBattle/babylon/fieldClock";
-import { FieldLight, LIGHTS } from "../../../../../src/presentation/afterBattle/babylon/fieldLight";
-import { LevelShafts } from "../../../../../src/presentation/afterBattle/babylon/levelShafts";
-import type { Shaft, Spotlight, Vapour } from "../../../../../src/presentation/camp/babylon/campDrawing";
+import { DepartingSouls } from "../../../../../src/presentation/afterBattle/atGate/departingSouls";
+import { FieldClock } from "../../../../../src/presentation/afterBattle/atGate/fieldClock";
+import { FieldLight, LIGHTS } from "../../../../../src/presentation/afterBattle/atGate/fieldLight";
+import { LevelShafts } from "../../../../../src/presentation/afterBattle/atGate/levelShafts";
+import type { Shaft, Spotlight, Vapour } from "../../../../../src/presentation/camp/campEngine";
 import { Vector3 } from "../../../../../src/presentation/space/vector3";
 
 const FRAME = 0.05;

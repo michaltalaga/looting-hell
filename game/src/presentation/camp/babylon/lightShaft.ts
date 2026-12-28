@@ -3,7 +3,7 @@ import { Color3, Constants, CreateGroundVertexData, CreatePlaneVertexData, Matri
 import { InstanceBatch } from "../../battle/babylon/instanceBatch";
 import { INKED_VERTEX, NOISE_GLSL } from "../../battle/babylon/pixel/pixelShaders";
 import type { Eye } from "../../space/eye";
-import type { Shaft } from "./campDrawing";
+import type { Shaft } from "../campEngine";
 
 /** The sheets it is drawn on: how wide and how high they are, and how far behind whoever stands in it the one stands, and before them the other, in metres. */
 const SHEETS = { width: 2.4, high: 7, away: 0.4 } as const;

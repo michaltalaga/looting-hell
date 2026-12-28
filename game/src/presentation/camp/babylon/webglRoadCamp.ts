@@ -1,19 +1,20 @@
 import { Engine } from "@babylonjs/core";
 import type { AfterBattleViewMaker } from "../../afterBattle/afterBattleView";
-import { bandAtGate } from "../../afterBattle/babylon/bandAtGate";
+import { bandAtGate } from "../../afterBattle/atGate/bandAtGate";
+import { isAutomated } from "../../automatedBrowser";
 import type { ReadModel } from "../../battle/babylon/modelLibrary";
 import { webglStudioCanvas } from "../../battle/babylon/studioCanvas";
-import { musterAtGate } from "../../muster/babylon/musterAtGate";
+import { musterAtGate } from "../../muster/musterAtGate";
 import type { MusterViewMaker } from "../../muster/musterView";
-import { isAutomated } from "../../automatedBrowser";
 import type { CampSceneMaker } from "../campScene";
 import { keepsTime, neverJumps } from "../framePace";
 import type { PictureTaker, PortraitTaker } from "../keptPictures";
+import type { CampDrawnWith } from "../view/roadCampScene";
+import { roadCampScene } from "../view/roadCampScene";
+import { babylonCamps } from "./babylonCamp";
 import type { CampArt } from "./campArt";
 import type { CampDrawingMaker } from "./campDrawing";
 import { CampStudio } from "./campStudio";
-import { roadCampScene } from "./roadCampScene";
-import type { CampDrawnWith } from "./roadCampScene";
 
 export { drawnArt, pixelArt, smoothArt } from "./campArt";
 
@@ -21,9 +22,7 @@ const webglEngine = (canvas: HTMLCanvasElement) => new Engine(canvas, true, { st
 
 /** What the camp, and a view before the gate of Hell, is drawn with. */
 const drawnWith = (readModel: ReadModel, drawn: CampDrawingMaker): CampDrawnWith => ({
-  makeEngine: webglEngine,
-  readModel,
-  drawn,
+  drawOn: babylonCamps({ makeEngine: webglEngine, readModel, drawn }),
   still: () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   pace: (apart) => (isAutomated(window.navigator) ? keepsTime : neverJumps)(apart),
 });

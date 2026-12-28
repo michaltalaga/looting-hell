@@ -9,16 +9,17 @@ import { perspectiveFrom } from "../../battle/babylon/pixel/pixelLens";
 import { PixelMarks } from "../../battle/babylon/pixel/pixelMarks";
 import type { Eye } from "../../space/eye";
 import { Vector3 } from "../../space/vector3";
-import type { BandDrawn, CampDrawing, CampDrawingMaker, CampDress, CampPlace, Ringed, Shaft, Spotlight, Vapour } from "./campDrawing";
+import type { CampPlace, Opening, Ringed, Shaft, Spotlight, Vapour } from "../campEngine";
+import { RING_COLOURS } from "../campEngine";
+import type { BandDrawn, CampDrawing, CampDrawingMaker, CampDress } from "./campDrawing";
 import { SUNLIGHT } from "./campDrawing";
-import type { Opening } from "./groundOpenings";
+import { Clods } from "./dust";
 import { LightShafts } from "./lightShaft";
 import { pixelDress } from "./pixelDress";
 import { landOf, PixelRoadGround } from "./pixelRoadGround";
 import { pixelShaft } from "./pixelShaft";
 import { pixelVapour } from "./pixelVapour";
-import { Clods } from "./raising/dust";
-import { RING_COLOURS, RING_LIFT } from "./rings";
+import { RING_LIFT } from "./rings";
 import { VapourSheet } from "./vapour";
 
 /** How dark the dusk is: 0 for day, 1 for a pitch-black night. */

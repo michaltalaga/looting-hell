@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FieldCamera } from "../../../../src/presentation/gate/babylon/fieldCamera";
+import { FieldCamera } from "../../../../src/presentation/gate/fieldCamera";
 import type { Box } from "../../../../src/presentation/gate/picture";
 import { boxOf, outOfBalance, overlap } from "../../../../src/presentation/gate/picture";
 import { lookOf, seenBy } from "../../../../src/presentation/space/eye";

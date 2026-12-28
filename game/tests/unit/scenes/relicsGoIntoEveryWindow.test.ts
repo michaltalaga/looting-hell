@@ -1,9 +1,10 @@
+import type { AbstractMesh } from "@babylonjs/core";
 import { describe, expect, it, onTestFinished } from "vitest";
-import { groundUnderfoot } from "../../../src/presentation/camp/babylon/roadLand";
 import { RelicOnItsWay } from "../../../src/presentation/camp/onFoot/home/relicOnItsWay";
 import { settingInAt, SETTINGS, wayInto } from "../../../src/presentation/camp/onFoot/home/relicWindow";
 import { castAs } from "../../../src/presentation/camp/people/cast";
 import { bringingHome } from "../../../src/presentation/camp/road/campLook";
+import { groundUnderfoot } from "../../../src/presentation/camp/road/roadLand";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { buildingsAt, quietCamp, relic } from "../presentation/camp/campFixtures";
 import { campStageOf } from "../support/campStages";
@@ -28,14 +29,14 @@ describe("setting any relic into any window", () => {
   it("takes it through nothing on the way in", { timeout: LIMIT_MS }, async () => {
     const warband = LOOTING_HELL.warbandTypes[0]!;
     const setUp = sceneOfModels(onTestFinished);
-    const { stage, look, plan, improvements, drawn: allDrawn } = campStageOf(warband.id, setUp);
+    const { stage, look, plan, improvements, things: thingsThere, drawn: allDrawn } = campStageOf(warband.id, setUp);
     const { band: crowd, models, relics } = stage;
     const drawn = new DrawnBand(setUp.library);
+    /** What each thing is, by the first mesh it is drawn of, as most of them stay. */
     const solids = new Map<unknown, Solid>();
-    const thingNamed = (name: string): Present => {
-      const meshes = models.meshesOf(name) ?? [];
-      const body = solids.get(meshes) ?? solidOf(surfaceOf(meshes));
-      solids.set(meshes, body);
+    const thingOf = (name: string, meshes: readonly AbstractMesh[]): Present => {
+      const body = solids.get(meshes[0]) ?? solidOf(surfaceOf(meshes));
+      solids.set(meshes[0], body);
       return { name, body };
     };
     const overlaps = new Overlaps();
@@ -62,7 +63,7 @@ describe("setting any relic into any window", () => {
           const wayIn = lookForWay();
           if (wayIn === null || wayIn === "not yet") throw new Error(`There is no way into window ${place + 1} of level ${level}`);
           const { stands, setting } = wayIn;
-          const things = models.names.filter((name) => /reliquary/.test(name) && name !== `relic reliquary ${place}`).map(thingNamed);
+          const things = [...thingsThere()].flatMap(([name, meshes]) => (models.isShown(name) && /reliquary/.test(name) && name !== `relic reliquary ${place}` ? [thingOf(name, meshes)] : []));
           for (let now = 0;; now += LOOK) {
             const doing = settingInAt(setting, window, now);
             // It is only set down on the floor of its window from then on.

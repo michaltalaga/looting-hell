@@ -1,9 +1,9 @@
 import { SOCKET_BACK } from "../../battle/fighterFigure";
 import type { Surface } from "../../engine/figureEngine";
+import { boxOf } from "../../space/box";
 import { Matrix, spotIn } from "../../space/matrix";
 import type { Vector3 } from "../../space/vector3";
 import type { HeldModel } from "../heldModel";
-import { boxOf } from "./corners";
 import { HARNESSES } from "./harness";
 import type { StandingBody } from "./standing";
 import { ARMS } from "./standing";

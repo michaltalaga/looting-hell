@@ -92,10 +92,10 @@ class Troubled {
 it.each(CAMPS)("nobody goes through anybody or anything, or slides over the ground, however much happens while they are still on their way: camp %i", { timeout: 1_000_000 }, async (number) => {
   const { id: warbandId, recruits } = LOOTING_HELL.warbandTypes[number % LOOTING_HELL.warbandTypes.length]!;
   const models = sceneOfModels(onTestFinished);
-  const { stage, plan, look, improvements, cast, litters, drawn } = campStageOf(warbandId, models, { still: () => false, seen: {}, chance: fractionOf(`camp ${number}`) });
+  const { stage, plan, look, improvements, cast, litters, things, drawn } = campStageOf(warbandId, models, { still: () => false, seen: {}, chance: fractionOf(`camp ${number}`) });
   const random = drawnBy(number);
   const camp = new Troubled(recruits, improvements, random);
-  const watch = new CampWatch(stage, plan, look, new DrawnBand(models.library));
+  const watch = new CampWatch({ stage, things }, plan, look, new DrawnBand(models.library));
   // A building going up flies about in pieces.
   const takeIn = () => watch.takeIn(camp.everybody.flatMap((each) => look.figureOf(each) ?? []).concat(cast().map(({ figure }) => figure)), (name) => ["building", "grave"].some((left) => name.startsWith(left)));
   const settleAs = (isLookedAt: boolean) => {

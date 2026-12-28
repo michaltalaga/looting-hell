@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Cemetery } from "../../../../../src/presentation/camp/babylon/stage/cemetery";
 import { theFence } from "../../../../../src/presentation/camp/onFoot/inTheWay";
 import type { Marker } from "../../../../../src/presentation/camp/road/cemetery";
 import { layCemetery, MARKERS } from "../../../../../src/presentation/camp/road/cemetery";
@@ -7,6 +6,7 @@ import type { GraveWork } from "../../../../../src/presentation/camp/road/graveW
 import { FILLED, OPEN } from "../../../../../src/presentation/camp/road/graveWork";
 import { layRoad } from "../../../../../src/presentation/camp/road/roadPlan";
 import type { Things } from "../../../../../src/presentation/camp/road/thing";
+import { Cemetery } from "../../../../../src/presentation/camp/stage/cemetery";
 import { fighter, LOOK } from "../campFixtures";
 
 const DEAD = ["x", "y", "z"].map((id) => fighter(id));

@@ -23,13 +23,13 @@ const ASPECT = 1;
 describe("room to walk up to every place that somebody goes round to", () => {
   it.each(LOOTING_HELL.warbandTypes)("$id, with its buildings at every level", async ({ id: warbandId, recruits }) => {
     const setUp = sceneOfModels(onTestFinished);
-    const { stage, improvements, whereabouts, cast: castNow, drawn: everybodyDrawn } = campStageOf(warbandId, setUp);
+    const { stage, improvements, whereabouts, cast: castNow, things: thingsNow, drawn: everybodyDrawn } = campStageOf(warbandId, setUp);
     const { band: crowd, models } = stage;
     const drawn = new DrawnBand(setUp.library);
     const band = bandOf(recruits, BAND, HURT);
     const solids = new Map<string, Solid>();
     const thingNamed = (name: string): Present => {
-      const body = solids.get(name) ?? solidOf(surfaceOf(models.meshesOf(name) ?? []));
+      const body = solids.get(name) ?? solidOf(surfaceOf(thingsNow().get(name) ?? []));
       solids.set(name, body);
       return { name, body };
     };

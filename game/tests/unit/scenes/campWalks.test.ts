@@ -27,7 +27,7 @@ describe("walking about the camp", () => {
   it.each(LOOTING_HELL.warbandTypes)("takes nobody of $id through anything that stands there, nor into the stream", async (warband) => {
     // The buildings are up at once, and then everybody walks. How they look has no part in where they go.
     let isStill = true;
-    const { stage, plan, look, improvements, whereabouts } = campStageOf(warband.id, { scene, library }, { still: () => isStill, figureOf: () => null });
+    const { stage, plan, look, improvements, whereabouts, shown } = campStageOf(warband.id, { scene, library }, { still: () => isStill, figureOf: () => null });
     // Whoever goes round several places has others to walk to: `nobodyWalksIntoAnything.test.ts` watches them.
     const walkers = () => stage.walkers.filter(({ id }) => !whereabouts.rounds.has(id));
     const healers = improvements.flatMap(({ id }) => (look.lifeAt(id).beds ? [id] : []));
@@ -46,7 +46,7 @@ describe("walking about the camp", () => {
       const from = new Map(stage.places.map(({ id, ground }) => [id, ground]));
       isStill = false;
       const bound = stage.settle(model, true);
-      const near = solidsOf(stage, plan);
+      const near = solidsOf(shown(), plan);
       for (let now = 0; now < LONG; now += LOOK) {
         stage.update(LOOK, 1, true);
         for (const { id, ground } of walkers()) {

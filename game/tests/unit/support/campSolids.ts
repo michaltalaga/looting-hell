@@ -1,11 +1,10 @@
-import type { Mesh } from "@babylonjs/core";
-import { Matrix, Vector3 } from "@babylonjs/core";
+import { Matrix, Mesh, Vector3 } from "@babylonjs/core";
 import { engineMatrix } from "../../../src/presentation/battle/babylon/engineSpace";
-import type { CampStage } from "../../../src/presentation/camp/babylon/campStage";
-import { groundUnderfoot } from "../../../src/presentation/camp/babylon/roadLand";
 import type { CampPose } from "../../../src/presentation/camp/people/campPose";
+import { groundUnderfoot } from "../../../src/presentation/camp/road/roadLand";
 import type { RoadPlan } from "../../../src/presentation/camp/road/roadPlan";
 import { bodyPointsOf } from "../../../src/presentation/figures/bodyPoints";
+import type { ThingsThere } from "./thingsThere";
 
 /** How high something has to be for somebody to walk into it, in metres: legs step over lower things, and heads go under higher ones. */
 const IN_THE_WAY = { from: 0.45, to: 1.6 } as const;
@@ -18,12 +17,12 @@ export interface Solid {
 }
 
 /** The points of what stands in the camp, or of some of it by the names of its meshes, that somebody could walk into, near a place: all within a metre of it, and a few further off. */
-export function solidsOf(stage: CampStage, plan: RoadPlan, isAsked: (name: string) => boolean = () => true): (x: number, z: number) => readonly Solid[] {
+export function solidsOf(things: ThingsThere, plan: RoadPlan, isAsked: (name: string) => boolean = () => true): (x: number, z: number) => readonly Solid[] {
   const squares = new Map<string, Solid[]>();
   const key = (x: number, z: number) => `${Math.floor(x)} ${Math.floor(z)}`;
-  for (const mesh of (stage.models.drawn as readonly Mesh[]).filter(({ name }) => isAsked(name))) {
+  for (const mesh of [...things.values()].flat().filter(({ name }) => isAsked(name))) {
     const corners = mesh.getVerticesData("position") ?? [];
-    const copies = mesh.thinInstanceCount > 0 ? mesh.thinInstanceGetWorldMatrices() : [Matrix.Identity()];
+    const copies = mesh instanceof Mesh && mesh.thinInstanceCount > 0 ? mesh.thinInstanceGetWorldMatrices() : [Matrix.Identity()];
     for (const copy of copies) {
       const world = copy.multiply(mesh.computeWorldMatrix(true));
       for (let corner = 0; corner < corners.length; corner += 3) {

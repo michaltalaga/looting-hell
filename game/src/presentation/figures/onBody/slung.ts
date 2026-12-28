@@ -1,7 +1,7 @@
 import { SOCKET_BACK } from "../../battle/fighterFigure";
+import { boxOf } from "../../space/box";
 import { Matrix, wayIn } from "../../space/matrix";
 import { Vector3 } from "../../space/vector3";
-import { boxOf } from "./corners";
 import type { StandingBody } from "./standing";
 import { ARMS } from "./standing";
 

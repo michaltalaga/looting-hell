@@ -1,13 +1,13 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { homeForWarband } from "../../../src/domain/model/home";
-import { CampStage } from "../../../src/presentation/camp/babylon/campStage";
-import type { PersonsPlace } from "../../../src/presentation/camp/babylon/stage/people";
 import type { Litter } from "../../../src/presentation/camp/onFoot/carrying";
 import { CEMETERY_GATE } from "../../../src/presentation/camp/road/cemetery";
-import { wayOf } from "../../../src/presentation/camp/road/ground";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
+import { wayOf } from "../../../src/presentation/camp/road/ground";
 import { deckAt, inStream } from "../../../src/presentation/camp/road/roadPlan";
+import { CampStage } from "../../../src/presentation/camp/stage/campStage";
+import type { PersonsPlace } from "../../../src/presentation/camp/stage/people";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { building, fighter, quietCamp } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
@@ -74,13 +74,13 @@ function homecomingOf(warband: (typeof LOOTING_HELL.warbandTypes)[number]) {
     const team = ids([...camp.band, ...camp.dead]).filter((id) => !seen.hurt.includes(id) && !seen.dead.includes(id));
     const model = quietCamp({ ...camp, lastBattle: { id: "b1", team, relic: null } });
     const slides = new Slides();
-    const { stage, plan, cast, litters, drawn } = campStageOf(warband.id, { scene, library }, { still: () => false, seen, figureOf: () => figure });
+    const { stage, plan, cast, litters, shown, drawn } = campStageOf(warband.id, { scene, library }, { still: () => false, seen, figureOf: () => figure });
     stage.build(model.buildings);
     stage.settle(model, false);
     stage.bury();
     const brought = [...model.dead, ...model.band].filter(({ id }) => stage.isCarried(id));
     await drawn(false);
-    const near = solidsOf(stage, plan, (name) => !isGrave(name));
+    const near = solidsOf(shown(), plan, (name) => !isGrave(name));
     // Earth is thrown back into the open ones before anybody else is carried in.
     const inCemetery = new Set<string | null>();
     let nearGraves = near;
@@ -98,7 +98,7 @@ function homecomingOf(warband: (typeof LOOTING_HELL.warbandTypes)[number]) {
         for (const bearer of [litter.front, litter.rear]) carriers.add(bearer);
         if (litter.at.x < CEMETERY_GATE.x && !inCemetery.has(litter.carries)) {
           inCemetery.add(litter.carries);
-          nearGraves = solidsOf(stage, plan, isGrave);
+          nearGraves = solidsOf(shown(), plan, isGrave);
         }
         const isOfIt = ({ id }: PersonsPlace) => id === litter.front || id === litter.rear;
         const others = stage.band.poses.flatMap((pose) => {

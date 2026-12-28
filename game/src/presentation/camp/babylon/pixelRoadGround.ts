@@ -1,17 +1,18 @@
-import { Mesh } from "@babylonjs/core";
 import type { Material, Scene, VertexData } from "@babylonjs/core";
+import { Mesh } from "@babylonjs/core";
 import { LiquidView } from "../../battle/babylon/liquid/liquidView";
 import type { PixelLand } from "../../battle/babylon/pixel/pixelLand";
 import type { PixelMaterials } from "../../battle/babylon/pixel/pixelMaterials";
 import { TEXELS_PER_METRE } from "../../battle/babylon/pixel/pixelMaterials";
-import { alphaOf, KIND, LIGHT_GLSL, NOISE_GLSL, OKLAB_GLSL, SHINES_BELOW, SOLID_VERTEX, tonesGlsl } from "../../battle/babylon/pixel/pixelShaders";
 import type { Tones } from "../../battle/babylon/pixel/pixelShaders";
+import { alphaOf, KIND, LIGHT_GLSL, NOISE_GLSL, OKLAB_GLSL, SHINES_BELOW, SOLID_VERTEX, tonesGlsl } from "../../battle/babylon/pixel/pixelShaders";
 import { coverIndex, TEXELS_GLSL } from "../../battle/babylon/pixel/pixelTexels";
+import type { Opening } from "../campEngine";
+import { asideAt, burntAt, cobbledAt, grassAt, OVER, wetAt } from "../road/roadLand";
 import type { RoadPlan } from "../road/roadPlan";
 import { campStream, WATER_LEVEL } from "./campStream";
 import { OpenableGround } from "./groundOpenings";
-import type { Opening } from "./groundOpenings";
-import { asideAt, burntAt, cobbledAt, grassAt, OVER, roadway, wetAt, wholeGround } from "./roadLand";
+import { roadway, wholeGround } from "./groundSheets";
 
 /** The light on slopes: the hill and the valley's sides fall away from it a step at a time; level ground keeps its own colours. */
 const SLOPE_TONES: Tones = [

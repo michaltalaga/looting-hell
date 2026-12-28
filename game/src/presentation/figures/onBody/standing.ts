@@ -1,8 +1,8 @@
+import { inThrees } from "../../space/box";
 import { Matrix } from "../../space/matrix";
 import type { Vector3 } from "../../space/vector3";
 import type { Body } from "../body";
 import { bodyPointsOf } from "../bodyPoints";
-import { inThrees } from "./corners";
 
 /** What swings about, and so doesn't say how far out the body is. */
 export const ARMS = /^(upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)_/;

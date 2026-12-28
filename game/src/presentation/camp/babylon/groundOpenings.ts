@@ -1,9 +1,7 @@
 import type { Mesh } from "@babylonjs/core";
 import { VertexData } from "@babylonjs/core";
+import type { Opening } from "../campEngine";
 import type { GroundPoint } from "../road/ground";
-
-/** A piece of the ground that is cut out, such as over a grave: its corners in order round it, bulging nowhere inward. */
-export type Opening = readonly GroundPoint[];
 
 /** A layer of the ground that can be opened, and closed again. */
 export class OpenableGround {

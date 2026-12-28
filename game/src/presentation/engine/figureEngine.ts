@@ -27,10 +27,12 @@ export interface Surface {
   readonly faces: readonly number[];
 }
 
-/** What such a thing is made of: its colour as light, and how rough it is, from 0 to 1. */
+/** What such a thing is made of: its colour as light, and how rough it is, from 0 to 1; how much of a metal it is, and the light of its own, none unless said. */
 export interface Stuff {
   readonly colour: Colour;
   readonly rough: number;
+  readonly metal?: number;
+  readonly glow?: Colour;
 }
 
 /** The spot of shadow under each figure, this wide in metres. */

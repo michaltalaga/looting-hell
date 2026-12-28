@@ -1,10 +1,12 @@
-import { NullEngine, Scene } from "@babylonjs/core";
 import type { AbstractMesh, Mesh } from "@babylonjs/core";
+import { NullEngine, Scene } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { loosened, partOf } from "../../../../src/presentation/battle/babylon/babylonThings";
 import { openModel } from "../../../../src/presentation/battle/babylon/modelFile";
 import { WIND, WIND_WIDE } from "../../../../src/presentation/battle/babylon/wind/looseCloth";
-import { PiecedMesh } from "../../../../src/presentation/camp/babylon/raising/piecedMesh";
-import type { Pose } from "../../../../src/presentation/camp/babylon/raising/ways";
+import { PiecedPart } from "../../../../src/presentation/camp/raising/piecedPart";
+import type { Pose } from "../../../../src/presentation/camp/raising/ways";
+import { Matrix } from "../../../../src/presentation/space/matrix";
 import { tinyBuilding, tinyFlagged } from "../../admin/stage/tinyModels";
 
 /** Three triangles: a post, a flag that streams along x, and a rag that swings along z. */
@@ -61,7 +63,7 @@ describe("the flags of a building going up", () => {
   it("wave only once they are there, no further than they are unrolled, and as made in the end", async () => {
     const mesh = await open(FLAGGED);
     const made = reaches(mesh);
-    const pieces = new PiecedMesh(mesh);
+    const pieces = new PiecedPart({ ...partOf(mesh), at: Matrix.of(mesh.computeWorldMatrix(true)), loosen: () => loosened(mesh) });
     pieces.hide(1);
     pieces.show();
     expect(reaches(mesh)).toEqual([0, 0, 0, 0, 0, 0, 0, 0, -0.3]);

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Curtain } from "../../../../src/presentation/camp/babylon/curtain";
+import { Curtain } from "../../../../src/presentation/camp/view/curtain";
 
 let view: HTMLElement;
 let curtain: Curtain;

@@ -1,7 +1,7 @@
 import { NullEngine, Scene, VertexData } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
 import { cutOut } from "../../../../src/presentation/camp/babylon/groundOpenings";
-import type { Opening } from "../../../../src/presentation/camp/babylon/groundOpenings";
+import type { Opening } from "../../../../src/presentation/camp/campEngine";
 import type { GroundPoint } from "../../../../src/presentation/camp/road/ground";
 
 const engine = new NullEngine();

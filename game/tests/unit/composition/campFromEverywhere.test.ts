@@ -1,4 +1,3 @@
-import type { AbstractMesh } from "@babylonjs/core";
 import { Ray, Vector3 } from "@babylonjs/core";
 import { afterAll, describe, expect, it } from "vitest";
 import { engineVector } from "../../../src/presentation/battle/babylon/engineSpace";
@@ -19,19 +18,13 @@ const [FRAMES, A_WHILE] = [6, 1];
 
 const models = sceneOfModels(afterAll);
 
-/** Whether a mesh is part of a building. */
-function isOfBuilding(mesh: AbstractMesh): boolean {
-  for (let node = mesh.parent; node; node = node.parent) if (node.name.startsWith("building ")) return true;
-  return false;
-}
-
 describe("looking about the camp", () => {
   it.each(LOOTING_HELL.warbandTypes.map(({ id }) => id))("never puts the viewer inside a building or the ground, wherever they go in %s's camp", async (id) => {
-    const { stage, plan, improvements } = campStageOf(id, models);
+    const { stage, plan, improvements, shown } = campStageOf(id, models);
     stage.build(buildingsAt(improvements, Infinity));
     await expect.poll(() => stage.loading).toBe(false);
     stage.update(0, ASPECT, true);
-    const walls = stage.models.drawn.filter((mesh) => mesh.getTotalVertices() > 0 && isOfBuilding(mesh));
+    const walls = [...shown()].flatMap(([name, meshes]) => (name.startsWith("building ") ? meshes : []));
     expect(walls.length).toBeGreaterThanOrEqual(improvements.length);
     const ways = [Vector3.Up(), Vector3.Left(), Vector3.Right(), Vector3.Forward(), Vector3.Backward()];
     const inside = VIEWS.filter((view) => {

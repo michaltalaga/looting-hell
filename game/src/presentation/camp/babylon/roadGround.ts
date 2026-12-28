@@ -1,13 +1,14 @@
-import { Color3, Mesh } from "@babylonjs/core";
 import type { Material, Scene, VertexData } from "@babylonjs/core";
+import { Color3, Mesh } from "@babylonjs/core";
 import { FlatSurfaces } from "../../battle/babylon/flatSurfaces";
 import { LiquidView } from "../../battle/babylon/liquid/liquidView";
 import { TexturedSurfaces } from "../../battle/babylon/texturedSurfaces";
 import type { GroundPoint } from "../road/ground";
+import { burntAt, cobbledAt, grassAt, OVER, wetAt } from "../road/roadLand";
 import type { RoadPlan } from "../road/roadPlan";
 import { campStream } from "./campStream";
 import { OpenableGround } from "./groundOpenings";
-import { burntAt, cobbledAt, grassAt, OVER, roadway, wetAt, wholeGround } from "./roadLand";
+import { roadway, wholeGround } from "./groundSheets";
 
 /** The colours of the ground by what lies there, as they tint its texture. */
 const COLOURS = { mud: "#6d543d", wet: "#3d2a22", scorched: "#40302d", withered: "#8b7a5e" } as const;

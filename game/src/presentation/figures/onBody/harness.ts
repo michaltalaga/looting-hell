@@ -1,5 +1,5 @@
+import type { Box } from "../../space/box";
 import { Vector3 } from "../../space/vector3";
-import type { Box } from "./corners";
 import type { StrapWay, Triangle } from "./strap";
 
 /** How something is held to a back: how high its underside is on whoever has it, as a share of how tall they are, how deep it presses into what they wear, in metres, and how its straps go. */

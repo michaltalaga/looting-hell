@@ -75,8 +75,8 @@ const LOOKS = (["smooth", "pixel"] as const).flatMap((figures) => LOOTING_HELL.w
 describe("whoever works at a thing in the camp", () => {
   it.each(LOOKS)("has their hands on it, or their tool in it: $id, $figures figures, its buildings at every level", async ({ figures, id: warbandId }) => {
     const setUp = sceneOfModels(onTestFinished);
-    const { stage, improvements, whereabouts, cast, drawn } = campStageOf(warbandId, setUp, { figures: FIGURE_SETS[figures] });
-    const { band: crowd, models } = stage;
+    const { stage, improvements, whereabouts, cast, shown, drawn } = campStageOf(warbandId, setUp, { figures: FIGURE_SETS[figures] });
+    const { band: crowd } = stage;
     const seen = new Set<string>();
     const isNew = (place: string): boolean => seen.size < seen.add(place).size;
     const besideTheirWork: string[] = [];
@@ -88,7 +88,7 @@ describe("whoever works at a thing in the camp", () => {
         await drawn();
       };
       await settled();
-      const things = models.names.flatMap((name) => models.meshesOf(name) ?? []);
+      const things = [...shown().values()].flat();
       await atEachStop(whereabouts, settled, async (_, isLookedAt) => {
         const busy = cast().filter(({ id, x, z, pose: { clip } }) => isLookedAt(id) && isAtWork(clip) && clip !== "hammer" && isNew(`${id} ${x} ${z}`));
         crowd.show(busy.map((one) => ({ ...one, flows: false })));

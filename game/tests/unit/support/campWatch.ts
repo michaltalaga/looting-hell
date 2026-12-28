@@ -1,8 +1,6 @@
 import type { AbstractMesh } from "@babylonjs/core";
 import { expect } from "vitest";
 import type { HeldPart } from "../../../src/presentation/battle/fighterFigure";
-import type { CampStage } from "../../../src/presentation/camp/babylon/campStage";
-import { groundUnderfoot } from "../../../src/presentation/camp/babylon/roadLand";
 import type { Borne } from "../../../src/presentation/camp/onFoot/bearing";
 import { borneAs } from "../../../src/presentation/camp/onFoot/bearing";
 import type { Litter } from "../../../src/presentation/camp/onFoot/carrying";
@@ -12,8 +10,10 @@ import type { CampFigure, CampLook } from "../../../src/presentation/camp/road/c
 import { inHands } from "../../../src/presentation/camp/road/campLook";
 import { CEMETERY_GATE, MARKERS } from "../../../src/presentation/camp/road/cemetery";
 import { POSES } from "../../../src/presentation/camp/road/poses";
+import { groundUnderfoot } from "../../../src/presentation/camp/road/roadLand";
 import type { RoadPlan } from "../../../src/presentation/camp/road/roadPlan";
 import { turnOf } from "../../../src/presentation/camp/road/thing";
+import type { CampStage } from "../../../src/presentation/camp/stage/campStage";
 import { Matrix } from "../../../src/presentation/space/matrix";
 import { butForHandsAndFeet, onLadder } from "./aloft";
 import { handsIn, TOOL_AT_WORK, Workplaces } from "./atWork";
@@ -22,6 +22,7 @@ import { Overlaps, present } from "./overlaps";
 import { Slides } from "./slides";
 import type { DrawnBand, Solid } from "./solids";
 import { solidOf, surfaceOf } from "./solids";
+import type { ThingsThere } from "./thingsThere";
 import { Treads } from "./treads";
 
 /** Nobody further off than this touches somebody who moves, in metres. */
@@ -40,23 +41,31 @@ const clipOf = ({ pose }: CastMember) => (pose.clip === POSES.tend.clip ? pose.c
 const isOnTheirFeet = ({ pose }: CastMember) => !isLow(pose) && !isLying(pose) && !RISING.has(clipOf({ pose } as CastMember));
 const isTending = (one: string, other: string) => [one, other].some((who) => who.endsWith(`(${POSES.tend.clip})`)) && [one, other].some((who) => !who.endsWith("(walk)"));
 
+/** A camp, and what stands there now. */
+export interface Watched {
+  readonly stage: CampStage;
+  readonly things: () => ThingsThere;
+}
+
 /** Watches everybody who goes about a camp, or does something there for a while, as they are drawn: whether they are in anybody or anything, or tread into an open grave, and whether they walk on their feet. */
 export class CampWatch {
   readonly overlaps = new Overlaps();
   readonly slides = new Slides();
   readonly treads = new Treads();
   private readonly stage: CampStage;
+  private readonly thingsThere: () => ThingsThere;
   private readonly plan: RoadPlan;
   private readonly inHand: DrawnBand;
   private readonly borne: Borne;
   private readonly workplaces = new Workplaces();
   private things: readonly Present[] = [];
   /** What each thing is, by what it is drawn of: working that out takes a while, and most of them stay. */
-  private readonly solids = new WeakMap<readonly AbstractMesh[], Solid>();
+  private readonly solids = new WeakMap<AbstractMesh, Solid>();
 
-  constructor(stage: CampStage, plan: RoadPlan, { markers }: Pick<CampLook, "markers">, inHand: DrawnBand) {
+  constructor({ stage, things }: Watched, plan: RoadPlan, { markers }: Pick<CampLook, "markers">, inHand: DrawnBand) {
     this.borne = borneAs(markers);
     this.stage = stage;
+    this.thingsThere = things;
     this.plan = plan;
     this.inHand = inHand;
   }
@@ -64,7 +73,8 @@ export class CampWatch {
   /** Takes in how everybody looks who will be seen, and what stands there now, but for what `isLeftOut` by its name. */
   async takeIn(figures: readonly CampFigure[], isLeftOut: (name: string) => boolean = () => false): Promise<void> {
     await this.inHand.load([...figures.flatMap(({ held, tools = {} }) => [...held, ...Object.values(tools).flat()]), ...Object.values(this.borne)]);
-    this.things = this.stage.models.names.filter((name) => !isLeftOut(name)).map((name) => ({ name, body: this.solidThing(name) }));
+    const things = this.thingsThere();
+    this.things = this.stage.models.names.filter((name) => !isLeftOut(name)).map((name) => ({ name, body: this.solidThing(name, things.get(name) ?? []) }));
   }
 
   /** Looks at these now, and at whoever is near them; those who carry somebody touch them. */
@@ -73,7 +83,7 @@ export class CampWatch {
     const movers = new Set([...of].filter((id) => !litters.some(({ carries }) => carries === id)));
     this.slides.look(when, this.stage.band, cast);
     for (const one of cast) this.workplaces.see(one, clipOf(one));
-    this.treads.look(when, this.stage.models, cast.filter(({ id }) => movers.has(id)));
+    this.treads.look(when, this.thingsThere(), cast.filter(({ id }) => movers.has(id)));
     const near = this.stage.band.poses.flatMap((pose) => {
       const one = cast.find(({ id }) => id === pose.id);
       return one && cast.some((mover) => movers.has(mover.id) && Math.hypot(mover.x - one.x, mover.z - one.z) < NEAR) ? [{ one, pose }] : [];
@@ -126,10 +136,10 @@ export class CampWatch {
     return [{ name: `what ${id} left`, body: this.inHand.inHands(figure.held, { body, row, placement: Matrix.RotationY(turnOf(left.turn)).multiply(Matrix.Translation(left.x, left.height, left.z)) }) }];
   }
 
-  private solidThing(name: string): Solid {
-    const meshes = this.stage.models.meshesOf(name) ?? [];
-    const solid = this.solids.get(meshes) ?? this.solidOfAll(name, meshes);
-    this.solids.set(meshes, solid);
+  private solidThing(name: string, meshes: readonly AbstractMesh[]): Solid {
+    const [first] = meshes;
+    const solid = (first && this.solids.get(first)) ?? this.solidOfAll(name, meshes);
+    if (first) this.solids.set(first, solid);
     return solid;
   }
 

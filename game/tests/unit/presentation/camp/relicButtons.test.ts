@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { expect, it, onTestFinished } from "vitest";
-import { Overlay } from "../../../../src/presentation/camp/babylon/overlay";
-import { Pickables } from "../../../../src/presentation/camp/babylon/view/pickables";
-import { RelicButtons } from "../../../../src/presentation/camp/babylon/view/relicButtons";
+import { Overlay } from "../../../../src/presentation/camp/view/overlay";
+import { Pickables } from "../../../../src/presentation/camp/view/pickables";
+import { RelicButtons } from "../../../../src/presentation/camp/view/relicButtons";
 import type { CampTarget } from "../../../../src/presentation/camp/campScene";
 import { campStageOf } from "../../support/campStages";
 import { sceneOfModels } from "../../support/sceneOfModels";

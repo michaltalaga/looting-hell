@@ -3,7 +3,7 @@ import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
 import { bringingHome } from "../../../src/presentation/camp/road/campLook";
 import { CEMETERY_GATE } from "../../../src/presentation/camp/road/cemetery";
 import { turnedBetween, turnToward } from "../../../src/presentation/camp/road/ground";
-import type { Vector3 } from "../../../src/presentation/space/vector3";
+import { Vector3 } from "../../../src/presentation/space/vector3";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { building, fighter, quietCamp, relic } from "../presentation/camp/campFixtures";
 import { arrived } from "../support/arrived";
@@ -54,13 +54,14 @@ describe("a relic brought home from a battle", () => {
   it.each(HOMECOMINGS)("is set in its window, with $what, and nobody goes through anybody or anything, slides, or marches in step", { timeout: LIMIT_MS }, async (after) => {
     const warband = LOOTING_HELL.warbandTypes[0]!;
     const models = sceneOfModels(onTestFinished);
-    const { stage, plan, look, improvements, whereabouts, cast, litters, drawn } = campStageOf(warband.id, models, { still: () => false, seen: {} });
+    const camp = campStageOf(warband.id, models, { still: () => false, seen: {} });
+    const { stage, plan, look, improvements, whereabouts, things, cast, litters, drawn } = camp;
     const model = campAfter(after, warband, improvements.map(({ id }) => id));
     stage.build(model.buildings);
     stage.settle(model, false);
     stage.bury();
     await drawn(false);
-    const watch = new CampWatch(stage, plan, look, new DrawnBand(models.library));
+    const watch = new CampWatch(camp, plan, look, new DrawnBand(models.library));
     const marching = new Marching(1 / LOOK);
     const everybody = [...model.band, ...model.dead].flatMap((each) => look.figureOf(each) ?? []);
     await watch.takeIn([...cast().map(({ figure }) => figure), ...everybody, bringingHome(look.figureOf({ villagerId: KEEPER })!, look.relicModel(TOE)!)], (name) => name.startsWith("grave"));
@@ -89,7 +90,7 @@ describe("a relic brought home from a battle", () => {
     }
     expect(isOver()).toBe(true);
 
-    const there = stage.models.meshesOf(window)!.find((mesh) => mesh.getTotalVertices() > 0)!.getAbsolutePosition();
+    const there = Vector3.of(things().get(window)![0]!.getAbsolutePosition());
     const { from, people } = handedOver!;
     expect(from!.subtract(there).length()).toBeLessThan(SET_DOWN);
     const walkers = model.lastBattle!.team!.filter((id) => !carriers.has(id) && model.band.some((one) => one.id === id && !one.recovering));

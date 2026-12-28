@@ -8,7 +8,7 @@ const KEPT = ["toe-of-st-servatius", "feather-of-gabriel", "arm-of-st-christophe
 
 /** Mad Meg's camp with its Reliquary, and what of the relics in it is to be seen. `still`: whether what is built stands there at once. */
 function reliquary(still = true) {
-  const { stage, drawn } = campStageOf("mad-megs-mob", sceneOfModels(onTestFinished), { still: () => still });
+  const { stage, things, drawn } = campStageOf("mad-megs-mob", sceneOfModels(onTestFinished), { still: () => still });
   const { models, sites } = stage;
   const shown = () => models.names.filter((name) => name.startsWith("relic "));
   return {
@@ -22,7 +22,7 @@ function reliquary(still = true) {
       await drawn();
     },
     /** Where each relic stands, and which model it is, by what it is drawn of. */
-    relics: () => shown().map((name) => ({ bounds: models.boundsOf(name)!, corners: models.meshesOf(name)!.reduce((sum, mesh) => sum + mesh.getTotalVertices(), 0) })),
+    relics: () => shown().map((name) => ({ bounds: models.boundsOf(name)!, corners: things().get(name)!.reduce((sum, mesh) => sum + mesh.getTotalVertices(), 0) })),
     house: () => {
       const corners = sites.cornersOf("reliquary");
       return { min: corners.reduce((one, other) => Vector3.Minimize(one, other)), max: corners.reduce((one, other) => Vector3.Maximize(one, other)) };

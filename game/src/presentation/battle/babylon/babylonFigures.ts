@@ -15,6 +15,8 @@ import type { ModelLibrary } from "./modelLibrary";
 export interface FighterDress {
   body(mesh: Mesh): void;
   held(mesh: Mesh): void;
+  /** What is made while the game runs; as what is held, unless said. */
+  made?(mesh: Mesh): void;
 }
 
 const AS_THE_MODEL: FighterDress = { body: () => {}, held: () => {} };
@@ -53,7 +55,7 @@ export class BabylonFigures implements FigureEngine {
     return heldModelOf(await this.library.get(model), (mesh) => this.dress.held(mesh), this.batches);
   }
 
-  made(name: string, { corners, normals, faces }: Surface, { colour, rough }: Stuff): HeldPiece {
+  made(name: string, { corners, normals, faces }: Surface, { colour, rough, metal = 0, glow = [0, 0, 0] }: Stuff): HeldPiece {
     const data = new VertexData();
     data.positions = [...corners];
     data.normals = [...normals];
@@ -64,12 +66,14 @@ export class BabylonFigures implements FigureEngine {
     mesh.scaling.z = -1;
     const material = new PBRMaterial(name, this.scene);
     material.albedoColor = new Color3(...colour);
-    material.metallic = 0;
+    material.emissiveColor = new Color3(...glow);
+    material.metallic = metal;
     material.roughness = rough;
     material.sideOrientation = Material.ClockWiseSideOrientation;
     mesh.material = material;
     const piece = new HeldMesh(mesh, { local: Matrix.Identity(), corners: [] }, this.batches);
-    this.dress.held(mesh);
+    if (this.dress.made) this.dress.made(mesh);
+    else this.dress.held(mesh);
     return piece;
   }
 

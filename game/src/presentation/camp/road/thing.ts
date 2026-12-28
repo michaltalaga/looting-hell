@@ -31,6 +31,9 @@ export interface Things {
   readonly at: readonly Omit<Thing, "model">[];
 }
 
+/** How many times its size a thing may be to go into this room. */
+export const scaleFor = ({ wide, tall, deep }: Fit, size: Vector3): number => Math.min(wide / size.x, tall / size.y, deep / size.z);
+
 /** Where a thing stands, turned and as large as it is there. */
 export function placeMatrix({ x, z, turn, height, scale = 1 }: Omit<Thing, "model">): Matrix {
   return Matrix.Compose(new Vector3(scale, scale, scale), Quaternion.RotationAxis(Vector3.Up(), turnOf(turn)), new Vector3(x, height - SUNK, z));

@@ -1,11 +1,11 @@
 import { Frustum, NullEngine, Scene, TargetCamera, Vector3 } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ModelLibrary } from "../../../../../src/presentation/battle/babylon/modelLibrary";
-import { CampModels } from "../../../../../src/presentation/camp/babylon/campModels";
-import { BuildingSites } from "../../../../../src/presentation/camp/babylon/raising/buildingSites";
-import type { Strike } from "../../../../../src/presentation/camp/babylon/raising/strike";
+import { BuildingSites } from "../../../../../src/presentation/camp/raising/buildingSites";
+import type { Strike } from "../../../../../src/presentation/camp/raising/strike";
 import type { BuildingWorks } from "../../../../../src/presentation/camp/road/buildingWorks";
+import { CampModels } from "../../../../../src/presentation/camp/stage/campModels";
 import { tinyBuilding } from "../../../admin/stage/tinyModels";
+import { bareThings, thingsIn } from "../../../support/thingsThere";
 import { settle } from "../campFixtures";
 
 /** Each piece is a triangle, a metre high, so what is up can be read off the corners in sight. */
@@ -49,7 +49,7 @@ beforeEach(() => {
   engine = new NullEngine();
   scene = new Scene(engine);
   [seen, told, strikes, atOnce, waitedFor] = [new Map(), [], [], false, null];
-  models = new CampModels(scene, new ModelLibrary(scene, (url) => (FILES[url] ? Promise.resolve(FILES[url]) : Promise.reject(new Error("no such model")))), { still: () => undefined }, () => undefined, () => 0);
+  models = new CampModels(bareThings(scene, (url) => (FILES[url] ? Promise.resolve(FILES[url]) : Promise.reject(new Error("no such model")))), () => undefined, () => 0);
   sites = makeSites();
 });
 
@@ -232,7 +232,7 @@ describe("the camp's building sites", () => {
     pass(WHILE);
     const viewer = new TargetCamera("near", new Vector3(PLOT.x, 1, PLOT.z - 5), scene);
     const inSight = Frustum.GetPlanes(viewer.getViewMatrix(true).multiply(viewer.getProjectionMatrix(true)));
-    const meshes = models.meshesOf("building forge: /forge-1.glb")?.filter((mesh) => mesh.getTotalVertices() > 0) ?? [];
+    const meshes = thingsIn(scene.meshes).get("building forge: /forge-1.glb") ?? [];
     expect(meshes.map((mesh) => mesh.alwaysSelectAsActiveMesh || mesh.isInFrustum(inSight))).toEqual([true]);
   });
 

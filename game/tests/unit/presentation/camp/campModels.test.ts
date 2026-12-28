@@ -1,14 +1,14 @@
 import { NullEngine, Scene } from "@babylonjs/core";
 import { expect, it } from "vitest";
-import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
-import { between, roomAt, roundRoom } from "../../../../src/presentation/battle/room/room";
 import type { Room } from "../../../../src/presentation/battle/room/room";
-import { CampModels } from "../../../../src/presentation/camp/babylon/campModels";
+import { between, roomAt, roundRoom } from "../../../../src/presentation/battle/room/room";
+import { CampModels } from "../../../../src/presentation/camp/stage/campModels";
 import { tinyJoined } from "../../admin/stage/tinyModels";
+import { bareThings } from "../../support/thingsThere";
 
 it("measure the room of many things of one model wherever one of them stands, as if each were there alone", async () => {
   const scene = new Scene(new NullEngine());
-  const models = new CampModels(scene, new ModelLibrary(scene, () => Promise.resolve(tinyJoined(["plank", "post"]))), { still: () => undefined }, () => undefined, () => 0);
+  const models = new CampModels(bareThings(scene, () => Promise.resolve(tinyJoined(["plank", "post"]))), () => undefined, () => 0);
   const places = [{ x: -20, z: 4, turn: 0, height: 0 }, { x: -26, z: -3, turn: 90, height: 0 }];
   models.placeAll("fence", { model: "/fence.glb", at: places });
   for (const [index, at] of places.entries()) models.place(`length ${index}`, { ...at, model: "/fence.glb" });
@@ -27,7 +27,7 @@ it("measure the room of many things of one model wherever one of them stands, as
 
 it("measure the room of a thing over a floor of its own, such as a loft's, apart from that over the ground", async () => {
   const scene = new Scene(new NullEngine());
-  const models = new CampModels(scene, new ModelLibrary(scene, () => Promise.resolve(tinyJoined(["post"]))), { still: () => undefined }, () => undefined, () => 0);
+  const models = new CampModels(bareThings(scene, () => Promise.resolve(tinyJoined(["post"]))), () => undefined, () => 0);
   models.place("tower", { x: 0, z: 0, turn: 0, height: 0, model: "/tower.glb" });
   await expect.poll(() => models.loading).toBe(false);
   const top = models.topOf("tower")!;
@@ -43,25 +43,26 @@ it("measure the room of a thing over a floor of its own, such as a loft's, apart
 it("are drawn only where they are shown, though they stand there ready", async () => {
   const scene = new Scene(new NullEngine());
   let changes = 0;
-  const models = new CampModels(scene, new ModelLibrary(scene, () => Promise.resolve(tinyJoined(["plank"]))), { still: () => undefined }, () => (changes += 1), () => 0);
+  const things = bareThings(scene, () => Promise.resolve(tinyJoined(["plank"])));
+  const models = new CampModels(things, () => (changes += 1), () => 0);
   for (const name of ["cross", "stone"]) models.place(name, { model: "/marker.glb", x: 0, z: 0, turn: 0, height: 0 });
   await expect.poll(() => models.loading).toBe(false);
-  const all = models.drawn.length;
+  const all = things.drawn.length;
   const before = changes;
   models.show("cross", false);
   models.show("cross", false);
   expect([models.isShown("cross"), models.isShown("stone"), models.isShown("nothing")]).toEqual([false, true, false]);
-  expect(models.drawn).toHaveLength(all / 2);
+  expect(things.drawn).toHaveLength(all / 2);
   expect(changes).toBe(before + 1);
   models.show("cross", true);
   expect(models.isShown("cross")).toBe(true);
-  expect(models.drawn).toHaveLength(all);
+  expect(things.drawn).toHaveLength(all);
   scene.getEngine().dispose();
 });
 
 it("make a thing that is to fill a room as large as goes in there, however large it was made and whichever way it is turned", async () => {
   const scene = new Scene(new NullEngine());
-  const models = new CampModels(scene, new ModelLibrary(scene, () => Promise.resolve(tinyJoined(["plank", "post"]))), { still: () => undefined }, () => undefined, () => 0);
+  const models = new CampModels(bareThings(scene, () => Promise.resolve(tinyJoined(["plank", "post"]))), () => undefined, () => 0);
   const spot = { x: 3, z: -2, height: 1, model: "/relic.glb" };
   models.place("narrow", { ...spot, turn: 180, fits: { wide: 0.5, tall: 9, deep: 9 } });
   models.place("narrow, turned", { ...spot, turn: 90, fits: { wide: 0.5, tall: 9, deep: 9 } });

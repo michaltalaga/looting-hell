@@ -4,8 +4,9 @@ import { PointLight } from "@babylonjs/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { figureOf } from "../../../../src/application/presenters/figures";
 import type { AfterBattleView, ClientSeen, Find, Fought, Haul, LootTold, Payment } from "../../../../src/presentation/afterBattle/afterBattleView";
-import { bandAtGate } from "../../../../src/presentation/afterBattle/babylon/bandAtGate";
+import { bandAtGate } from "../../../../src/presentation/afterBattle/atGate/bandAtGate";
 import { injured } from "../../../../src/presentation/battle/injuredFigure";
+import { babylonCamps } from "../../../../src/presentation/camp/babylon/babylonCamp";
 import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
 import { neverJumps } from "../../../../src/presentation/camp/framePace";
 import { lookOf, seenBy } from "../../../../src/presentation/space/eye";
@@ -55,7 +56,7 @@ const read = (url: string) => {
   return Promise.resolve(url === CAMP_CLIPS ? tinyClips(CLIPS) : url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
 const show = (still = false) => {
-  view = bandAtGate({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still, pace: neverJumps })({ look: { ...LOOK, figureOf: onceBlinded }, pictures: PICTURES }, fought, { ...haul, sum }, { room: document.createElement("div"), sheet });
+  view = bandAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp }), still: () => still, pace: neverJumps })({ look: { ...LOOK, figureOf: onceBlinded }, pictures: PICTURES }, fought, { ...haul, sum }, { room: document.createElement("div"), sheet });
   document.body.append(view.element);
 };
 const draw = (frames: number) => stage.draw(frames, FRAME_TIME);
@@ -75,7 +76,7 @@ const drawnOf = (name: string) => stage.scene.meshes.filter((mesh) => mesh.name.
 const coinsSeen = () => {
   const seen = seenBy(lookOf(eyeOf(stage.scene.activeCamera as TargetCamera)), 1200, 800);
   const coins = stage.scene.getMeshByName("coin") as Mesh;
-  return coins.thinInstanceGetWorldMatrices().slice(0, coins.thinInstanceCount).flatMap((matrix) => seen(matrix.getTranslation()) ?? []);
+  return coins.thinInstanceGetWorldMatrices().slice(0, coins.thinInstanceCount).flatMap((matrix) => seen(matrix.multiply(coins.computeWorldMatrix(true)).getTranslation()) ?? []);
 };
 /** How tall somebody is to the pointer, in pixels. */
 const tall = (id: string) => Number.parseFloat(fought.find((each) => each.id === id)?.tag.style.height ?? "");

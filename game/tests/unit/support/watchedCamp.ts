@@ -24,8 +24,8 @@ export const GO_FAR = 50;
 /** A warband's camp, where everybody is watched as they go about it: whoever goes through anybody or anything on the way, slides, or marches in step with somebody, is found. It is there for the test that asks for it. */
 export function watchedCamp({ id: warbandId, recruits }: WarbandType) {
   const models = sceneOfModels(onTestFinished);
-  const { stage, plan, look, improvements, whereabouts, cast, drawn } = campStageOf(warbandId, models, { still: () => false });
-  const watch = new CampWatch(stage, plan, look, new DrawnBand(models.library));
+  const { stage, plan, look, improvements, whereabouts, cast, things, drawn } = campStageOf(warbandId, models, { still: () => false });
+  const watch = new CampWatch({ stage, things }, plan, look, new DrawnBand(models.library));
   const marching = new Marching(1 / LOOK);
   const campWith = (hurt: number, level: number, lastBattle: CampSceneModel["lastBattle"] = YET_TO_FIGHT): CampSceneModel => quietCamp({
     buildings: improvements.map(({ id }) => building(id, level)),

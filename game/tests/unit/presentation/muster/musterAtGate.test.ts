@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { VertexBuffer } from "@babylonjs/core";
 import type { Mesh } from "@babylonjs/core";
+import { VertexBuffer } from "@babylonjs/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { MusterChoiceModel } from "../../../../src/application/view/viewModel";
+import { babylonCamps } from "../../../../src/presentation/camp/babylon/babylonCamp";
 import { drawnArt, pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
 import { neverJumps } from "../../../../src/presentation/camp/framePace";
-import { musterAtGate } from "../../../../src/presentation/muster/babylon/musterAtGate";
+import { musterAtGate } from "../../../../src/presentation/muster/musterAtGate";
 import type { MusterView } from "../../../../src/presentation/muster/musterView";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { CAMP_CLIPS, LOOK, PICTURES } from "../camp/campFixtures";
@@ -30,7 +31,7 @@ const read = (url: string) => {
   return Promise.resolve(url === CAMP_CLIPS ? tinyClips(["idle", "sit"]) : url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
 const show = async (choices: readonly MusterChoiceModel[], still = false) => {
-  view = musterAtGate({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still, pace: neverJumps })({ look: LOOK, pictures: PICTURES }, { room: document.createElement("div"), sheet: Object.assign(document.createElement("div"), { getBoundingClientRect: () => sheet }), press: (each) => pressed.push(each) });
+  view = musterAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp }), still: () => still, pace: neverJumps })({ look: LOOK, pictures: PICTURES }, { room: document.createElement("div"), sheet: Object.assign(document.createElement("div"), { getBoundingClientRect: () => sheet }), press: (each) => pressed.push(each) });
   document.body.append(view.element);
   view.show(choices);
   await draw(LONG);

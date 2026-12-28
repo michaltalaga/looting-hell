@@ -7,18 +7,19 @@ import { BloodView } from "../../battle/babylon/blood/bloodView";
 import { engineVector } from "../../battle/babylon/engineSpace";
 import type { FighterLight } from "../../battle/babylon/fighterLight";
 import type { Spot } from "../../space/vector3";
+import type { CampPlace, Opening, Ringed, Shaft, Spotlight, Vapour } from "../campEngine";
 import { fillAir } from "./campAir";
-import type { CampDrawing, CampDrawingMaker, CampDress, CampPlace, Ringed, Shaft, Spotlight, Vapour } from "./campDrawing";
+import type { CampDrawing, CampDrawingMaker, CampDress } from "./campDrawing";
 import { SUNLIGHT } from "./campDrawing";
+import { Clods } from "./dust";
 import { EyeCamera } from "./eyeCamera";
-import type { OpenableGround, Opening } from "./groundOpenings";
+import type { OpenableGround } from "./groundOpenings";
 import { LightShafts, softShaft } from "./lightShaft";
-import { Clods } from "./raising/dust";
-import { SoftDust } from "./raising/softDust";
 import { PickedRing } from "./rings";
 import { roadGround } from "./roadGround";
 import type { SmoothStyle } from "./smoothDress";
 import { smoothDress } from "./smoothDress";
+import { SoftDust } from "./softDust";
 import { softVapour, VapourSheet } from "./vapour";
 
 /** The light: a cold sky, the sun, the fire in the gate and the lamps where the band is. */

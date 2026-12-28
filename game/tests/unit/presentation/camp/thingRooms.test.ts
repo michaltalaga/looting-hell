@@ -1,10 +1,10 @@
 import { NullEngine, Scene } from "@babylonjs/core";
 import { expect, it } from "vitest";
-import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
 import { roundRoom } from "../../../../src/presentation/battle/room/room";
-import { CampModels } from "../../../../src/presentation/camp/babylon/campModels";
-import { ThingRooms } from "../../../../src/presentation/camp/babylon/thingRooms";
+import { CampModels } from "../../../../src/presentation/camp/stage/campModels";
+import { ThingRooms } from "../../../../src/presentation/camp/stage/thingRooms";
 import { tinyBuilding } from "../../admin/stage/tinyModels";
+import { bareThings } from "../../support/thingsThere";
 
 it("measures what stands in the camp one thing at a time, and what is put there later when it comes", () => {
   const measured = new Set<string>();
@@ -26,7 +26,7 @@ it("measures what stands in the camp one thing at a time, and what is put there 
 
 it("measures something far larger than people only where they come near it, and nothing over their heads", async () => {
   const scene = new Scene(new NullEngine());
-  const models = new CampModels(scene, new ModelLibrary(scene, () => Promise.resolve(tinyBuilding([{ way: "set", turn: 0 }]))), { still: () => undefined }, () => undefined, () => 0);
+  const models = new CampModels(bareThings(scene, () => Promise.resolve(tinyBuilding([{ way: "set", turn: 0 }]))), () => undefined, () => 0);
   const gate = { x: 0, z: 0, turn: 0, model: "/gate.glb", height: 0 };
   const road = (x: number) => ({ from: { x, z: -5 }, to: { x, z: 5 }, clear: 3 });
   models.place("everywhere", gate);

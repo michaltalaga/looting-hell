@@ -1,23 +1,24 @@
 // @vitest-environment jsdom
-import { Matrix, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh, Mesh, StandardMaterial, TargetCamera } from "@babylonjs/core";
+import { Matrix, Vector3 } from "@babylonjs/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { babylonCamps } from "../../../../src/presentation/camp/babylon/babylonCamp";
 import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
-import { keepsTime, neverJumps } from "../../../../src/presentation/camp/framePace";
-import type { FramePace } from "../../../../src/presentation/camp/framePace";
-import { roadCampScene } from "../../../../src/presentation/camp/babylon/roadCampScene";
 import type { CampMoment } from "../../../../src/presentation/camp/campMoments";
 import type { CampScene, CampSceneModel, CampTarget, SheetMaker, SheetsOver } from "../../../../src/presentation/camp/campScene";
+import type { FramePace } from "../../../../src/presentation/camp/framePace";
+import { keepsTime, neverJumps } from "../../../../src/presentation/camp/framePace";
 import { liesIn, movesOf } from "../../../../src/presentation/camp/onFoot/carrying";
 import { BED_MOVES } from "../../../../src/presentation/camp/onFoot/upAndDown";
-import { graveOf } from "../../../../src/presentation/camp/road/cemetery";
-import { layRoad } from "../../../../src/presentation/camp/road/roadPlan";
-import type { Room } from "../../../../src/presentation/camp/road/missionBoard";
 import { aboveOf } from "../../../../src/presentation/camp/road/campView";
+import { graveOf } from "../../../../src/presentation/camp/road/cemetery";
+import type { Room } from "../../../../src/presentation/camp/road/missionBoard";
+import { POSES } from "../../../../src/presentation/camp/road/poses";
+import { layRoad } from "../../../../src/presentation/camp/road/roadPlan";
 import { NOTHING_SEEN } from "../../../../src/presentation/camp/road/seenBand";
 import { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
+import { roadCampScene } from "../../../../src/presentation/camp/view/roadCampScene";
 import type { SheetSight } from "../../../../src/presentation/dom/board/missionBoardView";
-import { POSES } from "../../../../src/presentation/camp/road/poses";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { building, CAMP, CAMP_CLIPS, fighter, LOOK, mission, PICTURES, settle, SHEETS, WOMAN } from "./campFixtures";
 import { NullStage } from "./nullStage";
@@ -69,7 +70,7 @@ const GOES = 400;
 const FUNERAL = { frames: 700, each: 200 } as const;
 /** Faster than anybody walks, in metres a second. */
 const FASTEST = 2.5;
-const makeScene = () => roadCampScene({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still, pace: (apart) => pace(apart) })({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), sheets, whereabouts, (moment) => moments.push(moment), () => room);
+const makeScene = () => roadCampScene({ drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp }), still: () => still, pace: (apart) => pace(apart) })({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), sheets, whereabouts, (moment) => moments.push(moment), () => room);
 
 const draw = (frames = FRAMES) => stage.draw(frames, FRAME_TIME);
 const drawn = () => stage.scene;

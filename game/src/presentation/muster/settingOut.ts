@@ -1,6 +1,6 @@
 import { eased } from "../../domain/shares";
 import type { GroundPoint, Standing } from "../camp/road/ground";
-import type { Framing } from "../gate/babylon/fieldCamera";
+import type { Framing } from "../gate/fieldCamera";
 import { FIRST_ROW } from "../gate/gateGround";
 
 /** Those who set out are bound for the gate's mouth, this far behind its middle, in rows of so many, so far behind each other, in metres. */

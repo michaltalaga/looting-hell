@@ -1,5 +1,8 @@
 import type { Mesh } from "@babylonjs/core";
-import { Construction } from "../../../src/presentation/camp/babylon/raising/construction.ts";
+import { loosened, partOf } from "../../../src/presentation/battle/babylon/babylonThings.ts";
+import { Construction } from "../../../src/presentation/camp/raising/construction.ts";
+import type { WholePart } from "../../../src/presentation/camp/raising/piecedPart.ts";
+import { Matrix } from "../../../src/presentation/space/matrix.ts";
 import type { WorkedMove, Working } from "../../stage/figure.ts";
 
 /** How much of a building that takes several missions is up at one of its stops on the way, from 0 to 1. */
@@ -17,7 +20,7 @@ export const BUILDING_MOVES: readonly WorkedMove[] = [
 function building(mesh: Mesh, before: Mesh | null, from: number, to: number): Working {
   if (!before) return { update: () => false, end: () => undefined };
   before.setEnabled(true);
-  const construction = new Construction(before, mesh, true, from, () => undefined);
+  const construction = new Construction(standing(before), standing(mesh), true, from, () => undefined);
   construction.goal = to;
   return {
     update(seconds) {
@@ -30,3 +33,6 @@ function building(mesh: Mesh, before: Mesh | null, from: number, to: number): Wo
     },
   };
 }
+
+/** A mesh that stands before the viewer as the camp has what stands there. */
+const standing = (mesh: Mesh): WholePart => ({ ...partOf(mesh), at: Matrix.of(mesh.computeWorldMatrix(true)), loosen: () => loosened(mesh) });
