@@ -1,11 +1,11 @@
 import type { Page } from "@playwright/test";
-import { atRest } from "./atRest.ts";
-import { chips, chooseNext, ENEMY_TURN, headUnder, meetTheEnemy, skipOpening, strikeInReach } from "./battlePage.ts";
+import { chips, chooseNext, ENEMY_TURN, meetTheEnemy, skipOpening, strikeInReach } from "./battlePage.ts";
 import { DUEL_WON } from "./dice.ts";
 import { expect, test } from "./fixtures.ts";
 import { moveVeryFast } from "./optionsTray.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { countPixels, framesDrawn } from "./pictures.ts";
+import { whereToWalk } from "./whereToWalk.ts";
 
 // Fighters who go anywhere, on ground that shows no cells.
 
@@ -19,12 +19,10 @@ const OUTLINED = 150;
 /** How nearly white the line to the mouse is, and how many pixels more it has at least. */
 const NEARLY_WHITE = 215;
 const WAY_SHOWN = 25;
-/** How far from whoever acts the player sends them, in pixels: to one side and the other, as somebody may stand on one. */
+/** How far from whoever acts the player sends them at least, in pixels. */
 const A_FEW_STEPS = 110;
 /** The tag over the player's own fighter. */
 const OWN_TAG = "[data-testid=fighter-tag]:not([data-fighter^=rival])";
-/** How far below their head somebody's feet are, in pixels. */
-const FEET_BELOW_HEAD = 45;
 /** Turns the player takes at most until the enemy is within reach. */
 const MOST_TURNS = 8;
 /** A battlefield with a round house right before the band, how the ground is dragged to have it in the middle of that window, and where its roof is then. */
@@ -84,17 +82,12 @@ for (const look of ["3d", "pixel-2"]) {
     await expect.poll(() => pixelsOf(page, isBlue), DRAWN).toBeLessThan(unmarked + OUTLINED);
     await chooseNext(page);
 
-    // To either side of their feet, as the enemy may stand on one.
     const whole = await metresLeft(page);
-    const head = headUnder(await atRest(page.locator(OWN_TAG)));
     const without = await pixelsOf(page, isNearlyWhite);
-    const spots = [1, -1].map((side) => ({ x: head.x + side * A_FEW_STEPS, y: head.y + FEET_BELOW_HEAD }));
-    await expect.poll(async () => {
-      const spot = spots.reverse()[0]!;
-      await page.mouse.move(spot.x, spot.y);
-      return pixelsOf(page, isNearlyWhite);
-    }, DRAWN).toBeGreaterThan(without + WAY_SHOWN);
-    await page.mouse.click(spots[0]!.x, spots[0]!.y);
+    const spot = await whereToWalk(page, page.locator(OWN_TAG), A_FEW_STEPS);
+    await page.mouse.move(spot.x, spot.y);
+    await expect.poll(() => pixelsOf(page, isNearlyWhite), DRAWN).toBeGreaterThan(without + WAY_SHOWN);
+    await page.mouse.click(spot.x, spot.y);
     await expect.poll(() => metresLeft(page), ENEMY_TURN).toBeLessThan(whole);
     expect(await metresLeft(page)).toBeGreaterThan(0);
     await page.getByRole("button", { name: "End activation" }).click();

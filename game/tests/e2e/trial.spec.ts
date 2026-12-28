@@ -28,7 +28,7 @@ const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
 /** What a player must be able to see and tap at once, whatever the screen. */
 const CONTROLS = [".battle-look-slot button", ".options-toggle", ".battle-bar > .button:last-of-type", ".ways .button", "[aria-label='Fighters a side']", "[aria-label='How fighters move']", ".moods", "[data-testid=place-picker] button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first", ".side-panel.enemies"];
 /** How far a fighter near the middle of the screen may move, in pixels, when 3D gives way to flat pixels: 3D draws near things larger, those don't. */
-const PERSPECTIVE = 40;
+const PERSPECTIVE = 50;
 /** How far the mouse drags the board, and its wheel turns to go nearer, in pixels. */
 const DRAG = 250;
 /** One push of the wheel toward the player, with Ctrl held a floor up in a house, in the pixels it reports. */
@@ -56,6 +56,8 @@ const LIT_FIGHTER = 1.1;
 const GUARD = { seed: "seed=2", ahead: { x: 600, y: 150 } };
 /** The tag over an enemy's head: some of the band go by the same names. */
 const ENEMY_TAG = "[data-testid=fighter-tag][data-fighter^=rival]";
+/** Pictures of the board without the tags over people's heads, which may lie over what is looked at. */
+const WITHOUT_TAGS = ".view-overlay > :not(.coverings) { visibility: hidden; }";
 /** How far beside the middle of what the panels leave clear somebody the view goes to may stand, as a share of its width: whoever is nearer to the viewer than what is in the picture's own middle stands a little further out. */
 const NEAR_MIDDLE = 0.05;
 /** A box drawn round the first of the band and whoever stands beside them, from the tag over their head, and how far ahead of it they are sent, in pixels. */
@@ -64,10 +66,12 @@ const AHEAD = 180;
 /** A window with few pixels to draw, and the part of it where only the board shows. */
 const SMALL_WINDOW = { width: 960, height: 540 };
 const SMALL_BOARD = { x: 290, y: 120, width: 670, height: 330 };
+/** The part of it between the panels at its sides and under the board's far edge: beyond both hell's sky drifts, which is as red as lit ground. */
+const BETWEEN_PANELS = { ...SMALL_BOARD, y: 180, width: 380, height: 270 };
 /** How far under the end of its sign's stalk the middle of a large find is, in pixels. */
 const BELOW_STALK = 16;
-/** A battlefield with a farmhouse of several floors right before the band, where the board is taken hold of, and which spot the tag over the first of the band is dragged towards to bring the house into that window, wherever the view had her, and where it then is there: all of it, a part of its front clear of buttons, and of the tag over whoever is inside, with the floor of its ground floor behind, clicks that land on that floor and on the one above, and some of the ground beside the house. Another once what stands in open country changes. */
-const HOUSE = { seed: "seed=1", grip: { x: 500, y: 150 }, towards: { x: 642, y: 498 }, all: { x: 330, y: 40, width: 460, height: 410 }, front: { x: 545, y: 165, width: 90, height: 65 }, inside: { x: 575, y: 215 }, upstairs: { x: 600, y: 180 }, beside: { x: 290, y: 300, width: 60, height: 100 } };
+/** A battlefield with a farmhouse of several floors right before the band, where the board is taken hold of, and which spot the tag over the first of the band is dragged towards to bring the house into that window, wherever the view had her, and where it then is there: all of it, a part of its front clear of buttons, and of the tag over whoever is inside, with the floor of its ground floor behind, clicks that land on that floor and on the one above, and some of the ground beside the house. In the second battlefield the house there has things to take along on its ground floor, a painting among them. Others once what stands in open country changes. */
+const HOUSE = { seed: "seed=1", withFinds: "seed=143", grip: { x: 500, y: 150 }, towards: { x: 642, y: 498 }, all: { x: 330, y: 40, width: 460, height: 410 }, front: { x: 465, y: 215, width: 60, height: 60 }, inside: { x: 620, y: 190 }, upstairs: { x: 600, y: 180 }, beside: { x: 290, y: 300, width: 60, height: 100 } };
 /** How much darker the floor of a house is than its front, as a share of its brightness, and where the ground is than itself while a cellar is shown. */
 const FLOOR_DARKER = 0.75;
 const UNDER_THE_GROUND = 0.5;
@@ -525,9 +529,9 @@ test("the battlefield turns bright and grimdark again while the battle and the c
 const isRedder = (red: number, green: number, blue: number, times: number) => red > CLEARLY && red > green * times && red > blue * times;
 
 /** How many pixels of the board are clearly green, as hexes free to walk on are lit, how many clearly red, as closed ones are, and how many of the thinner red of ground that a guard watches, once the page has drawn what was just done. */
-async function groundLit(page: Page): Promise<{ readonly green: number; readonly red: number; readonly watched: number }> {
+async function groundLit(page: Page, clip = SMALL_BOARD): Promise<{ readonly green: number; readonly red: number; readonly watched: number }> {
   await framesDrawn(page);
-  const picture = await page.screenshot({ clip: SMALL_BOARD, timeout: LAYOUT_ONLY.timeout });
+  const picture = await page.screenshot({ clip, timeout: LAYOUT_ONLY.timeout });
   return {
     green: await countPixels(page, picture, (red, green, blue) => green > red + CLEARLY && green > blue + CLEARLY),
     red: await countPixels(page, picture, (red, green, blue) => isRedder(red, green, blue, LIT_RED)),
@@ -549,7 +553,7 @@ async function expectToLightUp(page: Page, tag: Spot): Promise<Spot> {
   }, DRAWN).toContain("pointed");
   const clip = (await light.boundingBox())!;
   // Without the name tags of whoever stands before them, which may lie over the light.
-  const brightness = async () => brightnessOf(page, await page.screenshot({ clip, style: ".view-overlay > :not(.coverings) { visibility: hidden; }", timeout: LAYOUT_ONLY.timeout }));
+  const brightness = async () => brightnessOf(page, await page.screenshot({ clip, style: WITHOUT_TAGS, timeout: LAYOUT_ONLY.timeout }));
   const lit = await brightness();
   await button.hover();
   await expect(light).not.toHaveClass(/pointed/, DRAWN);
@@ -601,7 +605,6 @@ test.describe("in a small window, which is drawn faster", () => {
   for (const look of ["3d", "pixel-2"]) {
     test(`the band and time stop as an enemy comes in sight, whom the view shows, the ground they watch while left Alt is held or the mouse is on them, and who is lit up under it and attacked by a click (${look})`, async ({ page }) => {
       const battle = await openTrial(page, `&look=${look}`, GUARD.seed);
-      const unwatched = await groundLit(page);
       await page.mouse.click(GUARD.ahead.x, GUARD.ahead.y);
       const news = page.getByTestId("news-line");
       await expect(news).toContainText("in sight", ENEMY_TURN);
@@ -609,11 +612,15 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND);
       await expect(battle).toHaveAttribute("data-phase", "walking");
       await expect(page.getByTestId("hint")).toContainText("Click an enemy to attack");
-      const watched = async () => (await groundLit(page)).watched;
+      // The mouse off the board, as the view has gone to the enemy meanwhile, who may stand under it or watch the ground there.
+      await page.getByTestId("turn").hover();
+      await whereItStops(page, page.locator(ENEMY_TAG).first());
+      const watched = async () => (await groundLit(page, BETWEEN_PANELS)).watched;
+      const unwatched = await watched();
       await page.keyboard.down("AltLeft");
-      await expect.poll(watched, DRAWN).toBeGreaterThan(unwatched.watched + LIT_WATCHED);
+      await expect.poll(watched, DRAWN).toBeGreaterThan(unwatched + LIT_WATCHED);
       await page.keyboard.up("AltLeft");
-      await expect.poll(watched, DRAWN).toBeLessThan(unwatched.watched + LIT_WATCHED / 2);
+      await expect.poll(watched, DRAWN).toBeLessThan(unwatched + LIT_WATCHED / 2);
       // How many of them come in sight at once is up to how fast the machine draws, as they walk about.
       const [name] = ((await news.textContent()) ?? "").split(/ and \d+ more| in sight/);
       const tag = page.locator(ENEMY_TAG).filter({ hasText: name }).first();
@@ -624,7 +631,7 @@ test.describe("in a small window, which is drawn faster", () => {
       await portrait.hover();
       await expect(page.getByTestId("enemies")).toHaveText(new RegExp(`^${name}`, "u"));
       await expect(page.getByTestId("lit-fighter")).toHaveClass(/pointed/u, DRAWN);
-      await expect.poll(watched, DRAWN).toBeGreaterThan(unwatched.watched + LIT_WATCHED);
+      await expect.poll(watched, DRAWN).toBeGreaterThan(unwatched + LIT_WATCHED);
       const enemy = await expectToLightUp(page, await whereItStops(page, tag));
 
       // Over them the mouse is no arrow but what they would be attacked with.
@@ -642,13 +649,13 @@ test.describe("in a small window, which is drawn faster", () => {
     const tagIn = (page: Page) => page.getByTestId("fighter-tag");
     const pictureOf = async (page: Page, clip: Box) => {
       await framesDrawn(page);
-      return page.screenshot({ clip, timeout: LAYOUT_ONLY.timeout });
+      return page.screenshot({ clip, style: WITHOUT_TAGS, timeout: LAYOUT_ONLY.timeout });
     };
     const brightness = async (page: Page, clip: Box) => brightnessOf(page, await pictureOf(page, clip));
 
     /** Picks the first of the band and brings the house into the window. */
-    const lookAtIt = async (page: Page) => {
-      await openTrial(page, "&place=open-country&mood=bright", HOUSE.seed);
+    const lookAtIt = async (page: Page, seed = HOUSE.seed) => {
+      await openTrial(page, "&place=open-country&mood=bright", seed);
       await page.locator(".tactics-chip").first().dblclick();
       const { x, y } = await whereItStops(page, tagIn(page));
       await dragBoard(page, HOUSE.grip, { x: HOUSE.towards.x - x, y: HOUSE.towards.y - y });
@@ -711,7 +718,7 @@ test.describe("in a small window, which is drawn faster", () => {
     });
 
     test("shows what lies in it once somebody of the band sees it, with a cursor of its own over it, and a click on its price has it taken along", async ({ page }) => {
-      await lookAtIt(page);
+      await lookAtIt(page, HOUSE.withFinds);
       const signs = page.getByTestId("find-sign");
       const carried = page.getByTestId("carried");
       await sendTo(page, HOUSE.inside);

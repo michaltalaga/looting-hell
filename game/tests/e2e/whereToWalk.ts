@@ -43,21 +43,22 @@ function spotsRound(from: Spot, { width, height }: { readonly width: number; rea
     .toSorted((one, other) => onGround(one) - onGround(other));
 }
 
-/** The nearest spot to the fighter chosen, whose name tag this is, where a click sends them, as the board says while the mouse is there. */
-export async function whereToWalk(page: Page, tag: Locator): Promise<Spot> {
-  return walksNear(page, await headOf(tag));
+/** The nearest spot to the fighter chosen, whose name tag this is, where a click sends them, as the board says while the mouse is there; `away` is how far off it is at least, in pixels. */
+export async function whereToWalk(page: Page, tag: Locator, away = 0): Promise<Spot> {
+  const head = await headOf(tag);
+  return walksNear(page, head, (spot) => between(spot, head) >= away);
 }
 
 /** Where the head of whoever this tag is over is in the window, once that stays where it is. */
 const headOf = async (tag: Locator): Promise<Spot> => headUnder(await atRest(tag));
 
 /**
- * The same for a fighter chosen whose head is here, in a view that has come to rest already; `taken` is where somebody else is to go.
+ * The same for a fighter chosen whose head is here, in a view that has come to rest already; `suits` says which spots will do.
  * The page itself is told of the mouse on one spot after another: while it draws on the CPU, each move of the real mouse and each question
  * put to it waits for a frame or more, and with others round the fighter dozens of spots may be tried.
  */
-async function walksNear(page: Page, head: Spot, taken?: Spot): Promise<Spot> {
-  const spots = spotsRound(head, page.viewportSize()!).filter((spot) => !taken || between(spot, taken) > WELL_APART).slice(0, MOST_TRIED);
+async function walksNear(page: Page, head: Spot, suits: (spot: Spot) => boolean = () => true): Promise<Spot> {
+  const spots = spotsRound(head, page.viewportSize()!).filter(suits).slice(0, MOST_TRIED);
   // Off the portraits first: whoever's portrait it is on is the one pointed at, wherever else the page is told it is.
   await page.mouse.move(head.x, head.y);
   const walkedTo = await page.getByTestId("battlefield").evaluate(async (board, tried) => {
@@ -92,7 +93,7 @@ export async function whereBothWalk(page: Page, first: Mine, second: Mine): Prom
     if ((await placeUnder(first.tag)) === place) {
       const forSecond = await walksNear(page, secondAt);
       await first.chip.click();
-      return [await walksNear(page, firstAt, forSecond), forSecond];
+      return [await walksNear(page, firstAt, (spot) => between(spot, forSecond) > WELL_APART), forSecond];
     }
     await turnWheel(page, FURTHER_OUT, 0.5, 0.5);
   }
