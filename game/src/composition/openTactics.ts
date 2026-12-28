@@ -1,26 +1,25 @@
-import type { FighterToField } from "../application/battle/tactics/setUpTactics";
 import { setUpTactics } from "../application/battle/tactics/setUpTactics";
 import { tacticalReport } from "../application/battle/tactics/tacticalReport";
 import { TacticalSession } from "../application/battle/tactics/tacticalSession";
 import type { SideId } from "../domain/battle/battleState";
 import type { Pace } from "../domain/battle/pace";
+import type { Enemy, EnemySituation } from "../domain/battle/ports/enemy";
 import type { GridSpace } from "../domain/battle/ports/gridSpace";
 import type { TacticalController } from "../domain/battle/ports/tacticalController";
 import type { TacticalFact, TacticalSessionEvent } from "../domain/battle/tacticalEvents";
 import type { TacticalState } from "../domain/battle/tacticalState";
-import type { Weapon } from "../domain/battle/weapon";
 import type { BattleEncounter } from "../domain/contracts/battleEncounter";
-import type { BattleReadyRoster, RosterFighter } from "../domain/contracts/battleReadyRoster";
+import type { BattleReadyRoster } from "../domain/contracts/battleReadyRoster";
 import type { BattleReport } from "../domain/contracts/battleReport";
 import type { PropDefinition, TerrainType } from "../domain/model/battlefield";
-import type { EquipmentDefinition } from "../domain/model/equipment";
-import { SHOOTS_NOTHING } from "../domain/model/missile";
 import type { Theme } from "../domain/model/theme";
-import type { RecruitType, WarbandType } from "../domain/model/warband";
 import type { EventBus } from "../domain/ports/eventBus";
-import type { RandomSource, RepeatableRandom } from "../domain/ports/randomSource";
+import type { RepeatableRandom } from "../domain/ports/randomSource";
 import { pickFrom } from "../domain/ports/randomSource";
 import { SimpleEventBus } from "../infrastructure/events/simpleEventBus";
+import { armed } from "../rules/battle/enemies/arming";
+import { missionGuards } from "../rules/battle/enemies/missionGuards";
+import { RIVAL_WARBAND_ID, rivalBand } from "../rules/battle/enemies/rivalBand";
 import { BandOnFoot } from "../rules/battle/freeWalk/bandOnFoot";
 import { WalkingRounds } from "../rules/battle/freeWalk/walkingRounds";
 import { bringingOutLoot } from "../rules/battle/goals/bringingOutLoot";
@@ -45,11 +44,8 @@ import { battlefieldOf, inSize } from "./battlefieldProviders";
 /** The player's side, which comes in over the south edge, and the computer's. */
 const PLAYER_SIDE = "south";
 const RIVAL_SIDE = "north";
-const RIVAL_WARBAND_ID = "rival";
-/** What a side of the theme's foes goes by where a warband has its type. */
-export const FOES = "foes";
-/** Loot paid out for each enemy a fighter fells where no mission pays for the battle. */
-const CURRENCY_PER_TAKEDOWN = 10;
+/** Who may stand against the player's, asked in turn. */
+const ENEMIES = [missionGuards, rivalBand];
 /** What a side may win by, the first thing first. */
 const GOALS = [killingTheQuarry, carryingOutThePrize, bringingOutLoot, holdingTheField];
 const ID_RADIX = 36;
@@ -89,7 +85,7 @@ export function openTactics({ theme, roster, encounter, random, pace = () => USU
   const board = generator.generate(terrain, battlefield.props, random);
   const space = gridOf(board);
   const tactics = new StandardTacticalRules();
-  const enemy = encounter ? guardsOf(encounter, theme.equipment) : rivalOf(roster, theme, random);
+  const enemy = enemyIn({ roster, encounter, theme, random });
   const state = setUpTactics({
     board,
     space,
@@ -124,18 +120,9 @@ export function openTactics({ theme, roster, encounter, random, pace = () => USU
         opponent: { warbandId: RIVAL_WARBAND_ID, name: enemy.name, rating: enemy.rating },
         opponentSideId: RIVAL_SIDE,
         currencyId: currency?.id ?? null,
-        // A mission pays its own prize for success, in the aftermath.
-        currencyPerTakedown: encounter ? 0 : CURRENCY_PER_TAKEDOWN,
+        currencyPerTakedown: enemy.paidForEach,
       }, course),
   };
-}
-
-/** Who stands against the roster: their name, the kinds of fighter they are, by the id of the warband type or the foes, and how they weigh. */
-interface Enemy {
-  readonly name: string;
-  readonly kindsId: string;
-  readonly rating: number;
-  readonly fighters: readonly FighterToField[];
 }
 
 /** The mission's own battlefields; any, where it names none that the theme has. */
@@ -144,33 +131,11 @@ function terrainsFor(encounter: BattleEncounter | undefined, terrains: readonly 
   return own.length > 0 ? own : terrains;
 }
 
-function guardsOf({ opposition }: BattleEncounter, equipment: readonly EquipmentDefinition[]): Enemy {
-  return { name: opposition.name, kindsId: FOES, rating: opposition.rating, fighters: armed(opposition.fighters, equipment) };
-}
-
-function rivalOf(roster: BattleReadyRoster, theme: Theme, random: RandomSource): Enemy {
-  const type = theme.warbandTypes.find((candidate) => candidate.id !== roster.warbandTypeId) ?? pickFrom(random, theme.warbandTypes);
-  return { name: type.name, kindsId: type.id, rating: roster.rating, fighters: rivalBand(type, roster.fighters.length, theme.equipment) };
-}
-
-/** A roster's fighters with the weapons among their gear. */
-function armed(fighters: readonly RosterFighter[], equipment: readonly EquipmentDefinition[]): FighterToField[] {
-  return fighters.map((fighter) => ({ ...fighter, weapons: weaponsOf(fighter.equipment, equipment) }));
-}
-
-/** A rival band as big as the roster: the warband type's kinds of fighter in turn, named from its pool, with their kind's gear. */
-function rivalBand(type: WarbandType, count: number, equipment: readonly EquipmentDefinition[]): FighterToField[] {
-  return Array.from({ length: count }, (_, index) => {
-    const recruit = type.recruits[index % type.recruits.length] as RecruitType;
-    const name = type.namePool[index % Math.max(1, type.namePool.length)] ?? recruit.name;
-    return { id: `${RIVAL_WARBAND_ID}-${index + 1}`, name, recruitId: recruit.id, stats: recruit.stats, weapons: weaponsOf(recruit.equipment, equipment) };
-  });
-}
-
-/** The weapons among the gear a fighter carries. */
-function weaponsOf(itemIds: readonly string[], equipment: readonly EquipmentDefinition[]): Weapon[] {
-  return itemIds.flatMap((itemId) => {
-    const item = equipment.find((candidate) => candidate.id === itemId);
-    return item?.weapon ? [{ id: item.id, name: item.name, stats: item.weapon, ...(item.shoots && item.shoots !== SHOOTS_NOTHING ? { shoots: item.shoots } : {}) }] : [];
-  });
+/** Who stands against the roster: whoever the first of the kinds of enemy has there. */
+function enemyIn(situation: EnemySituation): Enemy {
+  for (const kind of ENEMIES) {
+    const enemy = kind(situation);
+    if (enemy) return enemy;
+  }
+  throw new Error("Nobody stands against the roster");
 }
