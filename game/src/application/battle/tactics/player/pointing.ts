@@ -93,7 +93,7 @@ export class Pointing {
   /** What the player knows to lie on a cell to be taken up. */
   private knownOn(cell: Point): Find | undefined {
     const { state: { battle }, context: { space } } = this.session;
-    return knownFinds(lyingFinds(battle)).find(({ at }) => space.sameCell(at, cell));
+    return knownFinds(lyingFinds(battle)).find(({ at }) => space.treadsOn(cell, at));
   }
 
   /** Whether what the player's side has come for lies on a cell. */
@@ -108,7 +108,7 @@ export class Pointing {
     if (pointing.type === "pointAtFighter") return this.sight.standing.find(({ id }) => id === pointing.fighterId) ?? null;
     if (pointing.type !== "pointAtCell" || this.session.state.phase !== "fighting") return null;
     const { space } = this.session.context;
-    return this.orders.outlook.battle.fighters.find((fighter) => isStanding(fighter) && space.sameCell(fighter.at, pointing.at)) ?? null;
+    return this.orders.outlook.battle.fighters.find((fighter) => isStanding(fighter) && space.treadsOn(pointing.at, fighter.at)) ?? null;
   }
 
   /** The cell that a click would have to do with now, where the player points; none where it would be refused, or only choose one of their own. `walks` and `targets` are where the one acting may walk and strike. */

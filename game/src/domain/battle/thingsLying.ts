@@ -8,10 +8,10 @@ import type { Prize } from "./prize";
 import { hasPrize, lyingPrize } from "./prize";
 
 type Things = Pick<BattleState, "prize" | "plunder">;
-type Cells = Pick<GridSpace, "sameCell">;
+type Cells = Pick<GridSpace, "treadsOn" | "sameCell">;
 type Room = Pick<TacticalRules, "hasRoomFor">;
 
-/** Something that lies on a cell of its own: what a side has come for, or anything else worth taking. */
+/** Something that lies in a place of its own: what a side has come for, or anything else worth taking. */
 export type LyingThing = { readonly prize: Prize } | { readonly find: Find };
 
 /** Everything that lies there now: the prop each is drawn as, and its cell. */
@@ -33,8 +33,8 @@ export function propsOfThings({ prize, plunder }: Things): readonly string[] {
 /** What lies on this cell; null where nothing does. */
 export function thingOn(battle: Things, cell: Point, space: Cells): LyingThing | null {
   const prize = lyingPrize(battle);
-  if (prize && space.sameCell(prize.at, cell)) return { prize };
-  const find = lyingFinds(battle).find(({ at }) => space.sameCell(at, cell));
+  if (prize && space.treadsOn(cell, prize.at)) return { prize };
+  const find = lyingFinds(battle).find(({ at }) => space.treadsOn(cell, at));
   return find ? { find } : null;
 }
 

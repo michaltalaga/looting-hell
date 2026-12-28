@@ -3,7 +3,7 @@ import type { BattleFighter, BattleState } from "../../../domain/battle/battleSt
 import { facingTo, findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
 import { withHandsFree } from "../../../domain/battle/plunder";
 import type { Point } from "../../../domain/battle/point";
-import { isSameSpot } from "../../../domain/battle/point";
+import { isSameSpot, metresBetween } from "../../../domain/battle/point";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Stop, TacticalFact } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
@@ -27,8 +27,9 @@ export function stoppingShort(state: TacticalState, { space, walk, playback }: T
   const cellOf = (fighter: BattleFighter) => (fighter.id === first.id ? beside : (cells.get(fighter.id) ?? fighter.at));
   const stops = [first, ...others].map((fighter): Stop => {
     const at = cellOf(fighter);
-    const goesOn = space.sameCell(at, fighter.route[0] as Point);
-    return { fighterId: fighter.id, at, facing: isSameSpot(fighter.at, at) ? fighter.facing : facingTo(fighter.at, at), steps: fighter.route.length - (goesOn ? 1 : 0) };
+    const next = fighter.route[0] as Point;
+    const goesOn = space.sameCell(at, next) ? space.stepsAlong(fighter.at, [next]) : 0;
+    return { fighterId: fighter.id, at, facing: isSameSpot(fighter.at, at) ? fighter.facing : facingTo(fighter.at, at), steps: space.stepsAlong(fighter.at, fighter.route) - goesOn };
   });
   const events: readonly TacticalFact[] = [{ type: "stoppedShort", by: first.id, stops }];
   const stopped = applyTacticalEvents(state, events);
@@ -40,9 +41,9 @@ export function stoppingShort(state: TacticalState, { space, walk, playback }: T
 function stopOf({ at, sideId, route: [next, ...on] }: BattleFighter, { fighters }: BattleState, space: GridSpace): Point | null {
   if (!next) return null;
   const enemies = fighters.filter((other) => other.sideId !== sideId && isStanding(other));
-  const inTheWay = enemies.find((enemy) => space.sameCell(enemy.at, next));
+  const inTheWay = enemies.find((enemy) => space.crowds(enemy.at, next) && metresBetween(enemy.at, next) < metresBetween(enemy.at, at));
   if (inTheWay) return space.touches(at, inTheWay.at) ? space.cellAt(at) : null;
-  return on.length > 0 && enemies.some((enemy) => space.touches(enemy.at, next)) ? next : null;
+  return on.length > 0 && enemies.some((enemy) => space.holdsUp(enemy.at, at, next)) ? next : null;
 }
 
 /** The fighter acting has got where they walked with no steps left and nobody to strike: they have acted, without the player having to say so. Known only once they are there, as only there do they see whom they can reach. */
@@ -58,6 +59,6 @@ export function walkedOut(state: TacticalState, context: TacticalContext): Tacti
 export function isUsedUp(state: TacticalState, context: TacticalContext): boolean {
   const { activation, battle } = state;
   const fighter = activation && findBattleFighter(battle, activation.fighterId);
-  if (!fighter || activation.struck || activation.walked === 0 || activation.walked < context.tactics.steps(fighter, battle)) return false;
+  if (!fighter || activation.struck || activation.walked === 0 || context.tactics.steps(fighter, battle) - activation.walked >= context.space.leastWalk) return false;
   return enemiesWithinReach({ ...state, battle: withHandsFree(battle) }, fighter, context).length === 0;
 }

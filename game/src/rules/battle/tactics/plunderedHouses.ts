@@ -40,7 +40,7 @@ export class PlunderedHouses implements PlunderPlan {
   /** What lies in one house, beside all that lies on the ground already. */
   private thingsIn({ household, floors }: Home, ground: PlunderGround, random: RandomSource): readonly Find[] {
     const { board, space, taken } = ground;
-    const free = space.cells.filter((cell) => floors.some((floor) => isOnFloor(floor, cell)) && !taken.some((other) => space.sameCell(other, cell)) && !isInPassage(board, space, cell));
+    const free = space.cells.filter((cell) => floors.some((floor) => isOnFloor(floor, cell)) && !taken.some((other) => space.crowds(other, cell)) && !isInPassage(board, space, cell));
     const places = inAnyOrder(free, random).toSorted((one, other) => Number(isByWall(other, floors, space)) - Number(isByWall(one, floors, space)));
     return laidOut(goodsOf(household, this.loot, random), places, ground);
   }

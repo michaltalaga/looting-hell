@@ -3,14 +3,15 @@ import { isStanding } from "./battleState";
 import type { Walk } from "./ports/gridSpace";
 import type { TacticalKnowledge } from "./ports/tacticalRules";
 import type { Point } from "./point";
+import { metresBetween } from "./point";
 import { seenBy } from "./sight";
 import { weaponsReaching } from "./strikes";
 import type { TacticalState } from "./tacticalState";
 import { takesUp, thingOn } from "./thingsLying";
 
 /**
- * Where a fighter can walk with these steps, as far as their side knows: the cells of others who stand are taken, or of those on
- * their way the ones they are bound for, and coming next to an enemy ends a walk (its zone of control). An enemy whom nobody of
+ * Where a fighter can walk with these steps, as far as their side knows: where others stand there is no room, or of those on
+ * their way where they are bound for, and coming next to an enemy ends a walk (its zone of control). An enemy whom nobody of
  * the side sees changes nothing, so no way that is missing gives them away; whoever comes next to one stops there after all.
  * Coming to something that they take up ends a walk too; anybody else goes round it.
  */
@@ -19,12 +20,14 @@ export function walksOf(battle: BattleState, fighter: BattleFighter, steps: numb
   const friends = battle.fighters.filter((other) => other.id !== fighter.id && other.sideId === fighter.sideId && isStanding(other));
   const enemies = battle.fighters.filter((other) => seen.has(other.id));
   const taken = [...friends.map(({ at, route }) => route.at(-1) ?? at), ...enemies.map(({ at }) => at)];
+  // Whoever stands too near to somebody already may still walk away from them.
+  const isInTheWay = (other: Point, cell: Point) => space.crowds(other, cell) && metresBetween(other, cell) < metresBetween(other, fighter.at);
   return space.reachable(fighter.at, steps, {
     occupied: (cell: Point) => {
       const thing = thingOn(battle, cell, space);
-      return taken.some((at) => space.sameCell(at, cell)) || (thing !== null && !takesUp(battle, fighter, thing, tactics));
+      return taken.some((other) => isInTheWay(other, cell)) || (thing !== null && !takesUp(battle, fighter, thing, tactics));
     },
-    stopsAt: (cell: Point) => enemies.some((enemy) => space.touches(enemy.at, cell)) || thingOn(battle, cell, space) !== null,
+    stopsAt: (cell: Point) => enemies.some((enemy) => space.holdsUp(enemy.at, fighter.at, cell)) || thingOn(battle, cell, space) !== null,
   });
 }
 
@@ -38,8 +41,8 @@ export function enemiesWithinReach(state: TacticalState, fighter: BattleFighter,
  * them nearer than they are: steps round houses and all, so nobody waits behind a wall.
  */
 export function walkTowards(battle: BattleState, fighter: BattleFighter, goal: Point, steps: number, { space, tactics }: Pick<TacticalKnowledge, "space" | "tactics">): Walk | null {
-  const ways = space.reachable(goal, Infinity, { occupied: () => false, stopsAt: () => false });
-  const stepsFrom = (cell: Point) => (space.sameCell(goal, cell) ? 0 : ways.find(({ to }) => space.sameCell(to, cell))?.steps ?? Infinity);
+  const ways = new Map(space.reachable(goal, Infinity, { occupied: () => false, stopsAt: () => false }).map(({ to, steps: far }) => [to, far]));
+  const stepsFrom = (at: Point) => (space.sameCell(goal, at) ? 0 : ways.get(space.cellAt(at) ?? at) ?? Infinity);
   const walks = walksOf(battle, fighter, steps, { space, tactics }).map((walk) => ({ walk, left: stepsFrom(walk.to) }));
   const best = walks.toSorted((one, other) => one.left - other.left)[0];
   return best && best.left < stepsFrom(fighter.at) ? best.walk : null;

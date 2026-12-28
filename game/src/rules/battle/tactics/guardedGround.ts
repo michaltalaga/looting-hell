@@ -47,7 +47,7 @@ export const GUARDED_GROUND: OpeningPlan = {
     const middle = { x: (strip.x0 + strip.x1) / 2, z: (strip.z0 + strip.z1) / 2 };
     const inside = space.cells.filter((cell) => contains(strip, cell)).toSorted((one, other) => one.z - other.z || Math.abs(one.x - middle.x) - Math.abs(other.x - middle.x));
     const beyond = space.cells.filter((cell) => !contains(strip, cell)).toSorted((one, other) => metresBetween(one, middle) - metresBetween(other, middle));
-    return [...inside, ...beyond].slice(0, fighters);
+    return spacedOut(space, [...inside, ...beyond], fighters);
   },
 
   watches(board: Board, space: GridSpace, entrance: readonly Point[], guards: number, random: RandomSource): readonly Watch[] {
@@ -65,7 +65,7 @@ export const GUARDED_GROUND: OpeningPlan = {
     return groupsOf(guards).map((size, index) => {
       const house = index === 0 ? home : null;
       const middle = house ? pickFrom(random, house.cells) : apartFrom(taken, places, random);
-      const cells = cellsAt(space, middle, size, (cell) => (house !== null && !isOnFloor(house.floor, cell)) || taken.some((other) => space.sameCell(other, cell)));
+      const cells = cellsAt(space, middle, size, (cell) => (house !== null && !isOnFloor(house.floor, cell)) || taken.some((other) => space.crowds(other, cell)));
       taken.push(...cells);
       const watched = house ? wayOnto(board, house.floor, wayIn) : wayIn;
       const posts = cells.map((at): Post => ({ at, facing: turned(facingTo(at, watched), (random.next() * 2 - 1) * LOOKS_ASIDE) }));

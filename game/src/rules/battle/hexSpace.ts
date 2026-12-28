@@ -4,6 +4,7 @@ import { passesWithin } from "../../domain/battle/footprint";
 import type { GridSpace, Walk, WalkLimits } from "../../domain/battle/ports/gridSpace";
 import type { Point } from "../../domain/battle/point";
 import { heightOf } from "../../domain/battle/point";
+import { floorUnder } from "../../domain/battle/storeys";
 import { HEX_ACROSS, HexLattice } from "./hexLattice";
 import type { Join, Storeys } from "./hexPlaces";
 import { HexPlaces } from "./hexPlaces";
@@ -19,6 +20,7 @@ const PAST_THINGS = 0.2;
 export class HexSpace implements GridSpace {
   readonly cells: readonly Point[];
   readonly closed: readonly Point[];
+  readonly leastWalk = 1;
   private readonly lattice: HexLattice;
   private readonly places: HexPlaces;
   /** 1 for each place a fighter may stand on. */
@@ -71,6 +73,19 @@ export class HexSpace implements GridSpace {
     return a.q === b.q && a.r === b.r && (heightOf(first) === heightOf(second) || this.places.at(first) === this.places.at(second));
   }
 
+  /** A hex has room for one. */
+  crowds(one: Point, other: Point): boolean {
+    return this.sameCell(one, other);
+  }
+
+  treadsOn(at: Point, lying: Point): boolean {
+    return this.sameCell(at, lying);
+  }
+
+  isAtStairs(at: Point): boolean {
+    return [at, ...this.neighbours(at)].some((one) => floorUnder(one) === null);
+  }
+
   outline(cell: Point): readonly Point[] {
     const index = this.places.at(cell);
     return index === null ? this.lattice.cornersOf(this.lattice.axialAt(cell)) : this.places.cornersOf(index);
@@ -82,12 +97,21 @@ export class HexSpace implements GridSpace {
     return next.map((place) => this.places.centreOf(place));
   }
 
+  stepsAlong(_from: Point, way: readonly Point[]): number {
+    return way.length;
+  }
+
   canSee(from: Point, to: Point): boolean {
     return this.sightlines.canSee(from, to);
   }
 
   touches(one: Point, other: Point): boolean {
     return this.distance(one, other) <= 1 && !this.sightlines.isWalledOff(one, other);
+  }
+
+  /** Whoever comes next to an enemy stops there, one they were next to before as well. */
+  holdsUp(enemy: Point, _from: Point, cell: Point): boolean {
+    return this.touches(enemy, cell);
   }
 
   withOpen(doors: readonly DoorId[]): GridSpace {

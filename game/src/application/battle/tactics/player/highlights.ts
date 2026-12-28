@@ -68,6 +68,6 @@ export class Highlights {
   private get ground(): GroundCells {
     const { space } = this.session.context;
     const { standing } = this.sight;
-    return { open: space.cells.filter((cell) => !standing.some((fighter) => space.sameCell(fighter.at, cell))), closed: space.closed };
+    return { open: space.cells.filter((cell) => !standing.some((fighter) => space.crowds(fighter.at, cell))), closed: space.closed };
   }
 }
