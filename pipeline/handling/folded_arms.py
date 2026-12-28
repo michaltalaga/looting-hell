@@ -6,10 +6,11 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 from body import Body, Pose
+from fingers import close_fingers
 from limbs import bent, folded, hinge, lengths, turn_arm
 from motion import ARM, Moment, Move, arm_of, bodily
 from standing import ON_ONE_LEG, SECONDS, SUNK
-from turns import across, frame, share_of, unit
+from turns import across, frame, unit
 
 Way = tuple[float, float, float]
 """To the figure's left, up and ahead, as its chest faces."""
@@ -34,7 +35,6 @@ UNDER = Folded(wrist=(0.05, -0.125, 0.235), elbow=(-0.6, -0.8, 0.0), fingers=(0.
 """The right arm, next to the chest."""
 OVER = Folded(wrist=(-0.06, -0.135, 0.345), elbow=(0.7, -0.7, 0.0), fingers=(-0.80, 0.20, -0.56), palm=(-0.58, -0.10, -0.80), curled=0.30)
 """The left arm, over the other."""
-FINGERS = tuple(f"{finger}_0{joint}" for finger in ("thumb", "index", "middle", "ring", "pinky") for joint in (1, 2, 3))
 
 FREE = Moment(0, grip=(0, 0, 0), along=(0, 0, 1), up=(0, 1, 0))
 STANDS = Move(
@@ -53,7 +53,6 @@ def arms_folded(body: Body) -> tuple[np.ndarray, Pose]:
     times, _, pose, _ = bodily(body, STANDS, SECONDS)
     chest = body.at("spine_03")
     facing = pose.places()[0][:, chest] @ Pose(body, body.turns[None], body.moves[None]).places()[0][0, chest].T
-    fists = body.posed("idle", np.zeros(1)).turns[0]
     spots = pose.places()[1]
     shoulders = {side: spots[:, body.at(f"upperarm_{side}")] for side in ("r", "l")}
     middle, size = (shoulders["r"] + shoulders["l"]) / 2, arm_of(body) / ARM
@@ -63,9 +62,7 @@ def arms_folded(body: Body) -> tuple[np.ndarray, Pose]:
         elbow, reached = folded(start, wrist, across(turned(arm.elbow), unit(wrist - start)), *lengths(body, f"lowerarm_{side}", f"hand_{side}"))
         upper, lower = bent(start, elbow, reached, hinge(body, f"lowerarm_{side}", f"hand_{side}"))
         turn_arm(pose, side, upper, lower, frame(turned(arm.fingers), turned(arm.palm)) @ hand_at_rest(body, side).T)
-        for finger in FINGERS:
-            place = body.at(f"{finger}_{side}")
-            pose.turns[:, place] = body.turns[place] @ share_of((body.turns[place].T @ fists[place])[None], arm.curled)
+        close_fingers(pose, side, arm.curled)
     return times, pose
 
 

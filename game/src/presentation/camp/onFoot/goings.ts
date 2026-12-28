@@ -237,13 +237,19 @@ export class Goings {
     return this.beds.out;
   }
 
-  /** Lets so many seconds pass. Those who are to go somewhere wait until all of them have their moves at hand, and it is known how much room they take, so that they can keep out of each other's way. */
+  /**
+   * Lets so many seconds pass. Those who are to go somewhere wait until all of them have their moves at hand, and it is known
+   * how much room they take, so that they can keep out of each other's way. Only whoever walks into what has come to stand
+   * in their way is sent round it all the same: they would be through it by then.
+   */
   pass(seconds: number): void {
     this.clock.pass(seconds);
     this.beds.putOut((bed) => this.movements.isInTheWayOf(bed));
     const { waiting } = this.everybody;
-    const areReady = waiting.map((goer) => this.physique.areMovesReady(goer)).every(Boolean);
-    if (!this.physique.isMeasuring(this.everybody.byId) && areReady) this.dispatch.goOn(waiting);
+    const ready = waiting.filter((goer) => this.physique.areMovesReady(goer));
+    const isAllKnown = !this.physique.isMeasuring(this.everybody.byId) && ready.length === waiting.length;
+    const sent = isAllKnown ? waiting : ready.filter(({ isCutOff }) => isCutOff);
+    if (isAllKnown || sent.length > 0) this.dispatch.goOn(sent);
   }
 
   private known(id: string): { readonly goer: Goer | undefined; readonly own: Placement | null } {
