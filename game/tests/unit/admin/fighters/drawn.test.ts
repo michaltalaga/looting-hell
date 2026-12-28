@@ -37,7 +37,7 @@ describe("a drawn fighter type", () => {
     ]);
     expect(DESIGN.blank).toEqual({ [FAMILY]: HUMAN_FAMILY, [APPEARANCE]: "" });
     expect(DESIGN.collections).toEqual([FAMILIES_COLLECTION]);
-    expect(DESIGN.notes).toBe(true);
+    expect(DESIGN.notes).toBeDefined();
   });
 
   it("can't be made without its family, its appearance, or, for a human, the body it is drawn over", () => {

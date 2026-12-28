@@ -101,7 +101,7 @@ export class Returns {
     return {
       team,
       relic,
-      fell: fallenSince(isInCamp ? before.fallen : fallenBefore(team, model), model, band).filter((brought) => (!isInCamp || "grave" in brought) && !homecoming.isCarried(brought.id)),
+      fell: fallenSince(isInCamp ? before.fallen : fallenBefore(team, model), model, band, isInCamp).filter((brought) => !homecoming.isCarried(brought.id)),
       inHell: handsOf(fighters.filter(({ id }) => team.includes(id))),
       inCamp: handsOf([...fighters.filter(({ id }) => !team.includes(id)), ...villagers]),
     };

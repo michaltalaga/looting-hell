@@ -1,6 +1,6 @@
 import { Vector3 } from "@babylonjs/core";
 import type { AbstractMesh, AnimationGroup, InstantiatedEntries, Material, Mesh, TransformNode } from "@babylonjs/core";
-import type { FigureMove, WorkedMove } from "./figure.ts";
+import type { Figure, FigureMove, WorkedMove } from "./figure.ts";
 import { boundsOf, meshesOf } from "./modelParts.ts";
 import type { Worker } from "./workedMoves.ts";
 
@@ -13,6 +13,8 @@ const LABEL_RISE = 0.12;
 
 /** A figure on the stage: what was made of its models, its clips where it shares them, the moves it can make, and where its label goes. */
 export interface Shown {
+  /** The figure as it was made. */
+  readonly figure: Figure;
   readonly entries: InstantiatedEntries[];
   readonly clips: AnimationGroup[];
   readonly moves: readonly FigureMove[];
@@ -24,8 +26,6 @@ export interface Shown {
   readonly surfaces: readonly Mesh[];
   readonly label: string | undefined;
   readonly forScale: boolean;
-  /** Which of its eyes are gone. */
-  readonly lostEyes: readonly number[];
   readonly top: Vector3;
   /** What hangs from its bones, such as a sword in its hand. */
   readonly attached: readonly InstantiatedEntries[];

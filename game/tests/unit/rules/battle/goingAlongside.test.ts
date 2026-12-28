@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
-import { goesAlongside } from "../../../../src/domain/battle/goingAlongside";
 import { passesClear } from "../../../../src/domain/battle/passing";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
 import { walksOf } from "../../../../src/domain/battle/walks";
-import { battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf } from "../../support/battleFixtures";
+import { AlternatingTurns } from "../../../../src/rules/battle/tactics/alternatingTurns";
+import { battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, walkedBy } from "../../support/battleFixtures";
 import { ScriptedRandom } from "../../support/fixtures";
 
 const at = (x: number, z: number): Point => ({ x, z });
@@ -13,8 +13,8 @@ const at = (x: number, z: number): Point => ({ x, z });
 describe("whether the next of a side needn't wait for those still walking", () => {
   const band = ["a", "b", "c"].map((id) => fighterOf(id, "south"));
   const foes = ["x", "y"].map((id) => fighterOf(id, "north"));
-  const fight = (more: Partial<TacticalState>, fighters: readonly BattleFighter[] = [...band, ...foes]) => goesAlongside(tacticalOf([...fighters], more));
-  const acting = { activation: { fighterId: "c", walked: 2, struck: false } };
+  const fight = (more: Partial<TacticalState>, fighters: readonly BattleFighter[] = [...band, ...foes]) => new AlternatingTurns().goesAlongside(tacticalOf([...fighters], more));
+  const acting = { activation: { fighterId: "c", did: [walkedBy(2)] } };
 
   it("is so once the enemy has let two of its turns in a row go unanswered", () => {
     expect(fight({ spent: ["x", "a", "y", "b"], ...acting })).toBe(true);

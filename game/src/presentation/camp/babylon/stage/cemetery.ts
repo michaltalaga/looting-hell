@@ -1,6 +1,6 @@
 import type { Vector3 } from "@babylonjs/core";
 import type { SceneFighter } from "../../campScene";
-import type { Homecoming } from "../../onFoot/homecoming";
+import type { Burials } from "../../onFoot/home/burials";
 import { graveAt, heapAt, theFence } from "../../onFoot/inTheWay";
 import type { Obstacle } from "../../onFoot/wayRound";
 import type { CampLook } from "../../road/campLook";
@@ -54,7 +54,7 @@ export class Cemetery {
   private readonly look: Pick<CampLook, "cemetery" | "markers">;
   private readonly dug: Pick<OpenGraves, "show" | "has" | "keepOnly" | "mounds" | "outlineOf">;
   /** How far the funerals are. */
-  private readonly funerals: Pick<Homecoming, "graves" | "isUnmarked" | "markerOut">;
+  private readonly funerals: Pick<Burials, "graves" | "isUnmarked" | "markerOut">;
   private dead: readonly SceneFighter[] = [];
   /** Where each of them lies, and what marks it. */
   private buried: readonly Buried[] = [];

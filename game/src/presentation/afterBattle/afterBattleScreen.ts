@@ -9,7 +9,6 @@ import "../camp/camp.css";
 import "./afterBattle.css";
 import type { AfterBattleListener } from "./afterBattleMoments";
 import type { AfterBattleView, AfterBattleViewMaker } from "./afterBattleView";
-import { bandInPictures } from "./bandInPictures";
 import { ClientTag } from "./clientTag";
 import type { FateTag } from "./fighterTag";
 import { haulOf } from "./haulOf";
@@ -40,9 +39,10 @@ const CROWD = 10;
  */
 type Phase = "opening" | "choosing" | "awaiting" | "learnt" | "looting" | "learning" | "known";
 
-/** The styles everybody can be drawn in, how a mission is written up, what is told of what happens, and how fast the player wants it told. */
+/** The styles everybody can be drawn in and what shows them where that can't be done, how a mission is written up, what is told of what happens, and how fast the player wants it told. */
 export interface AfterBattleParts {
   readonly styles: CampStyles;
+  readonly standIn: AfterBattleViewMaker;
   readonly quests: Pick<MissionBoardView, "outcome">;
   readonly announce: AfterBattleListener;
   readonly pace: PaceChoice;
@@ -132,7 +132,7 @@ export class AfterBattleScreen {
     this.show();
   }
 
-  /** Everybody in the style the camp is drawn in, or as pictures where that can't be drawn. */
+  /** Everybody in the style the camp is drawn in, or as their stand-in shows them. */
   private show(): void {
     this.sheet.show();
     const style = this.parts.styles.chosen;
@@ -141,7 +141,7 @@ export class AfterBattleScreen {
     };
     style.afterBattle().then(shown).catch((error: unknown) => {
       console.warn("The band couldn't be shown in 3D after the battle", error);
-      shown(bandInPictures);
+      shown(this.parts.standIn);
     });
   }
 

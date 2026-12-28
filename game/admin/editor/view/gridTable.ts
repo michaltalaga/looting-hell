@@ -39,8 +39,8 @@ export interface GridShown {
   readonly opened: OpenedShown | null;
   /** Why what the cells were made from couldn't be read, if it couldn't. */
   readonly problem: string | null;
-  /** Whether a note steers how its cells are made, so tries and a row made again take one. */
-  readonly notes: boolean;
+  /** Where a note steers how its cells are made, so that tries and a row made again take one. */
+  readonly notes: FactoryGrid["notes"];
 }
 
 /** What the grid page's buttons do. */
@@ -206,22 +206,22 @@ export function cellDetails(shown: GridShown, opened: OpenedShown, act: GridActi
 }
 
 /** What isn't right, where a note steers the cell, and the button that makes more tries of it. */
-function notRightBox(cell: CellShown, name: string, notes: boolean, act: GridActions): HTMLElement {
+function notRightBox(cell: CellShown, name: string, notes: GridShown["notes"], act: GridActions): HTMLElement {
   const more = button(`Make ${TRIES} more`, () => act.tryMore(cell.row, cell.column), { className: "small primary", attrs: { "aria-label": `Make ${TRIES} more of ${name}` } });
   more.disabled = isBusy(cell);
   return h(
     "div",
     { className: "not-right" },
     h("span", { className: "not-right-title" }, "Not right?"),
-    notes ? noteInput(act.noteOf(cell.row, cell.column), (text) => act.setNote(text, cell.row, cell.column), `What isn't right about ${name}`) : null,
+    notes ? noteInput(act.noteOf(cell.row, cell.column), (text) => act.setNote(text, cell.row, cell.column), `What isn't right about ${name}`, notes.suchAs) : null,
     more,
     h("span", { className: "muted" }, notes ? "Each try is drawn anew, with your note. Pick the one you like below." : "Each try comes out differently. Pick the one you like below."),
   );
 }
 
 /** A box for a note on what to change, kept as it is typed. */
-export function noteInput(value: string, set: (text: string) => void, label: string): HTMLInputElement {
-  const input = h("input", { className: "note", attrs: { type: "text", "aria-label": label, placeholder: "What to change, such as: too ornate, more rusty metal" } });
+export function noteInput(value: string, set: (text: string) => void, label: string, suchAs: string): HTMLInputElement {
+  const input = h("input", { className: "note", attrs: { type: "text", "aria-label": label, placeholder: `What to change, such as: ${suchAs}` } });
   input.value = value;
   input.addEventListener("input", () => set(input.value));
   return input;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { boardLookIn } from "../../../src/composition/boardLooks";
 import { composeOptions } from "../../../src/composition/composeOptions";
-import { trialLooks } from "../../../src/composition/composeTrial";
+import { looksByMood } from "../../../src/composition/looksByMood";
 import { GAME_LOOKS } from "../../../src/composition/gameLooks";
 import { modelPath } from "../../../src/presentation/battle/modelCatalogue";
 
@@ -25,7 +25,7 @@ describe("the game's looks", () => {
   });
 
   it("each draw a battle too", () => {
-    const { grimdark } = trialLooks({ read: () => Promise.reject(new Error("no such file")), modelUrl: modelPath }, { yaw: 0, metresHigh: 10 } as never);
+    const { grimdark } = looksByMood({ read: () => Promise.reject(new Error("no such file")), modelUrl: modelPath }, { yaw: 0, metresHigh: 10 } as never);
     expect(GAME_LOOKS.map((look) => boardLookIn(grimdark, look).id)).toEqual(GAME_LOOKS.map(({ id }) => id));
     expect(() => boardLookIn(grimdark, { id: "woodcut" })).toThrow(Error);
   });

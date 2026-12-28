@@ -15,6 +15,8 @@ export interface World {
   readonly context: (random: RepeatableRandom) => CampaignContext;
   /** What fights the battles, with these dice. */
   readonly battles: (random: RepeatableRandom) => BattleReportSource;
+  /** All of the content that can make a difference to a battle, beside who fights whom over what: while it is the same, so is what comes of them. */
+  readonly foughtWith: unknown;
   /** A campaign to be played by commands, as the game plays it. */
   readonly open: (context: CampaignContext, state: CampaignState) => CampaignSession;
   /** What a band has as its campaign begins. */

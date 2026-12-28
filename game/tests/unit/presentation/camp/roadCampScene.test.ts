@@ -242,7 +242,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     scene.show(CAMP);
     await draw();
     expect(scene.element.querySelector('[data-focus="hell"]')).toBeNull();
-    scene.show({ ...CAMP, leadsToHell: true });
+    scene.show({ ...CAMP, gate: { name: "The gate", leadsTo: "Out" } });
     await draw();
     at('[data-focus="hell"]').dispatchEvent(new Event("pointerenter"));
     expect(lit()).toEqual(["hell"]);

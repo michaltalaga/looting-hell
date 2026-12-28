@@ -20,15 +20,14 @@ interface FirstBlow {
 
 /**
  * The fight that begins now, if the two sides have just met while one walked about freely: somebody got to the enemy they went for
- * and strikes a free blow, after which the enemy opens the first round; or one who keeps watch noticed them, and their side opens it.
+ * and strikes a free blow, after which the first round begins; or one who keeps watch noticed them, and it begins at once.
  * Everybody who walks about, guards on their rounds too, goes to a cell of their own first. Pure, as commands are: time does this, not a side.
  */
 export function meeting(state: TacticalState, context: TacticalContext): TacticalStep | null {
   const blow = firstBlow(state, context);
   if (blow) return struckFirst(state, blow, context);
   const cause = noticed(state, context);
-  const watcher = cause && findBattleFighter(state.battle, cause.by);
-  return cause && watcher ? met(state, cause, [{ type: "roundStarted", round: state.round + 1, sideId: watcher.sideId }], context) : null;
+  return cause ? met(state, cause, [{ type: "roundStarted", round: state.round + 1, sideId: context.turns.opener(state, cause) }], context) : null;
 }
 
 /** Those who have just noticed the fight and join in, if anybody has. */

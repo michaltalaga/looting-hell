@@ -76,6 +76,27 @@ describe("the ground that guards watch, in 3D", () => {
   });
 });
 
+describe("the cells a battle lights, in 3D", () => {
+  const colours = (name: string) => Array.from({ length: drawn(name) }, (_, place) => [...(meshNamed(name)["_userThinInstanceBuffersStorage"].data["instanceColor"] as Float32Array)].slice(place * 4, place * 4 + 3));
+
+  it("are filled once each, a cell of several kinds in the colour of the one on top", () => {
+    const next = round[0] as Point;
+    overlay.draw(space, { ...NOTHING_LIT, open: [middle, next], walks: [middle] }, GROUND_IN_VIEW);
+    const [walk, open] = colours("lit cell");
+    expect(drawn("lit cell")).toBe(2);
+    expect(walk).not.toEqual(open);
+    overlay.draw(space, { ...NOTHING_LIT, walks: [middle, next] }, GROUND_IN_VIEW);
+    expect(colours("lit cell")).toEqual([walk, walk]);
+  });
+
+  it("have a bright rim only where the player points", () => {
+    overlay.draw(space, { ...NOTHING_LIT, walks: [middle, ...round] }, GROUND_IN_VIEW);
+    expect(drawn("pointed cell")).toBe(0);
+    overlay.draw(space, { ...NOTHING_LIT, walks: [middle, ...round], pointed: { at: middle, does: "walk" } }, GROUND_IN_VIEW);
+    expect([drawn("lit cell"), drawn("pointed cell")]).toEqual([1 + HEX_SIDES, 1]);
+  });
+});
+
 /** The middle of what a mesh really draws: the corners its triangles name. */
 function middleOf(mesh: Mesh): readonly [number, number, number] {
   const positions = mesh.getVerticesData("position") as ArrayLike<number>;

@@ -4,7 +4,7 @@ import type { ItemStarts, Option } from "../schema.ts";
 import { h } from "./dom.ts";
 import { recordOf } from "./editTarget.ts";
 import type { EditTarget } from "./editTarget.ts";
-import { select } from "./valueInputs.ts";
+import { select } from "./references.ts";
 
 /** What adds an item to a list by picking what it starts as: by its picture, behind a button, where there are pictures, or else from a list. */
 export function startPicker(itemLabel: string, starts: ItemStarts, existing: () => readonly JsonObject[], target: EditTarget, path: Path, add: (item: JsonObject) => void): HTMLElement {

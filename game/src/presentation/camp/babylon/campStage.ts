@@ -4,8 +4,9 @@ import type { CampListener } from "../campMoments";
 import type { CampSceneModel, CampTarget, SceneBuilding } from "../campScene";
 import { borneAs } from "../onFoot/bearing";
 import { Goings } from "../onFoot/goings";
+import type { BroughtHome } from "../onFoot/home/broughtHome";
+import { broughtHome } from "../onFoot/home/broughtHome";
 import { WalkHome } from "../onFoot/home/walkHome";
-import { Homecoming } from "../onFoot/homecoming";
 import { theStream } from "../onFoot/inTheWay";
 import { Rounds } from "../onFoot/rounds";
 import { arrangeBand } from "../road/arrangeBand";
@@ -26,7 +27,7 @@ import type { Curtained } from "./curtain";
 import { MissionSheets } from "./missionSheets";
 import { Onlooker } from "./onlooker";
 import { BuildingSites } from "./raising/buildingSites";
-import type { Strike } from "./raising/construction";
+import type { Strike } from "./raising/strike";
 import { OpenGraves } from "./raising/openGraves";
 import { RoadCamera } from "./roadCamera";
 import type { PicturePart } from "./roadCamera";
@@ -96,7 +97,8 @@ export class CampStage implements Curtained {
   private readonly figures: CampFigures;
   private readonly helpers: HelpersThere;
   private readonly goings: Goings;
-  private readonly homecoming: Homecoming;
+  private readonly homecoming: BroughtHome["homecoming"];
+  private readonly sickbeds: BroughtHome["sickbeds"];
   private readonly walkHome: WalkHome;
   private readonly rounds: Rounds;
   private readonly returns: Returns;
@@ -132,16 +134,18 @@ export class CampStage implements Curtained {
     this.helpers = new HelpersThere(look, this.figures);
     this.paths = this.pathsHere();
     this.goings = new Goings(this.paths.onFoot(() => this.homecoming.rooms));
-    const homecoming = this.homecoming = new Homecoming(this.paths.withStretchers(this.goings, this.helpers, () => this.walkHome.isGathering));
-    this.rounds = new Rounds(this.goings, whereabouts.rounds, whereabouts.chance, (id) => homecoming.isBurying && this.helpers.isNeededAtFunerals(id));
-    this.walkHome = new WalkHome(this.paths.homeOnFoot(this.goings, homecoming, (lootId) => this.relics.windowOf(lootId)));
+    const { homecoming, burials, sickbeds } = broughtHome(this.paths.withStretchers(this.goings, this.helpers, () => this.walkHome.isGathering));
+    this.homecoming = homecoming;
+    this.sickbeds = sickbeds;
+    this.rounds = new Rounds(this.goings, whereabouts.rounds, whereabouts.chance, (id) => burials.isBurying && this.helpers.isNeededAtFunerals(id));
+    this.walkHome = new WalkHome(this.paths.homeOnFoot(this.goings, homecoming, burials, (lootId) => this.relics.windowOf(lootId)));
     this.returns = new Returns({ look, walkHome: this.walkHome, figures: this.figures, goings: this.goings, homecoming, whereabouts, still });
-    this.people = new People(plan, this.figures, this.goings, homecoming);
+    this.people = new People(plan, this.figures, this.goings, homecoming, burials);
     this.dug = new OpenGraves(models, look.cemetery, { strike: (strike) => this.strike(strike), stir: () => this.drawing.stir(), filled: rested });
     this.furnishings = new Furnishings(models, plan, look);
     this.buildings = new Buildings(models, plan, look, this.sites);
     this.relics = new Relics(models, plan, look, this.buildings);
-    this.cemetery = new Cemetery(models, plan, look, this.dug, homecoming);
+    this.cemetery = new Cemetery(models, plan, look, this.dug, burials);
     this.inUse = new ThingsInUse(models, plan, look, whereabouts.chance);
     const board = missionBoardOf(look.gathering);
     this.sheets = board ? new MissionSheets(scene, this.drawing, board, groundUnderfoot(plan, board), restood) : null;
@@ -301,7 +305,7 @@ export class CampStage implements Curtained {
     const { cast } = this.people;
     const { stretcher, rope } = this.look.models;
     this.band.show(cast, this.homecoming.litters.map((litter) => ({ ...litter, model: stretcher, rope, height: groundUnderfoot(this.plan, litter.at) })));
-    this.inUse.put(this.goings.bedsOut.filter((bed) => !this.homecoming.isBed(bed)), cast);
+    this.inUse.put(this.goings.bedsOut.filter((bed) => !this.sickbeds.isBed(bed)), cast);
   }
 
   /** Something has come down where it is to stay: what is built, or the earth of a grave. */

@@ -31,7 +31,7 @@ export const UI_KIT_GRID_OF: FactoryGrid = {
   columnLabel: "UI component",
   rowsOnRecords: { collection: WARBANDS, label: "UI kit" },
   // AI draws the pieces, so a note on what isn't right steers a piece's tries, or the whole kit made again.
-  notes: true,
+  notes: { suchAs: "too ornate, more rusty metal" },
   rows: (content) => itemsOf(content, WARBANDS),
   columns: (content) => itemsOf(content, UI_COMPONENTS_ID),
   cellFrom(content, rowId, columnId) {

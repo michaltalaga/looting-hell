@@ -2,9 +2,16 @@
  * The most frames a second a page draws in the browser tests, each only once the last one is done. Drawn on the CPU, a
  * 3D view drawing flat out queued more drawing than the machine could do: the next wait on it (a shader made, a texture
  * loaded, a screenshot, a view closed) froze its page for 5 s to 2.5 minutes in CI, and the test beside it had hardly any
- * CPU left. So every page has the cap, but for the performance check's, which times the frames.
+ * CPU left. So every page has the cap. The performance check lifts it for the frames it measures, not on the way to them.
  */
 export const FRAMES_PER_SECOND = 10;
+
+declare global {
+  interface Window {
+    /** Lifts the cap on the page's frames from now on: it gets as many as the browser offers, however far behind its drawing is. */
+    liftFrameCap?: () => void;
+  }
+}
 
 /**
  * Lets the page draw at most this many frames a second, and none while the one before is still being drawn:
@@ -21,6 +28,7 @@ export function capFrames(framesPerSecond: number): void {
   let nextId = 1;
   let pumping = false;
   let lastHanded = Number.NEGATIVE_INFINITY;
+  let isLifted = false;
 
   /** The page's 3D views, held weakly so that one the page is done with can go. */
   const views = new Set<WeakRef<WebGL2RenderingContext>>();
@@ -62,7 +70,7 @@ export function capFrames(framesPerSecond: number): void {
   };
 
   const pump = (now: number) => {
-    if (now - lastHanded >= gap && lastFrameDrawn()) {
+    if (isLifted || (now - lastHanded >= gap && lastFrameDrawn())) {
       lastHanded = now;
       const due = waiting;
       waiting = new Map();
@@ -74,7 +82,7 @@ export function capFrames(framesPerSecond: number): void {
           reportError(error);
         }
       }
-      markFrame();
+      if (!isLifted) markFrame();
     }
     if (waiting.size > 0) nativeFrame(pump);
     else pumping = false;
@@ -91,5 +99,8 @@ export function capFrames(framesPerSecond: number): void {
   };
   window.cancelAnimationFrame = (id) => {
     waiting.delete(id);
+  };
+  window.liftFrameCap = () => {
+    isLifted = true;
   };
 }

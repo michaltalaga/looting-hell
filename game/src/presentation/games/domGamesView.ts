@@ -90,7 +90,7 @@ export class DomGamesView implements GamesView {
         return [
           el("h1", { className: "heading games-heading" }, "Your games"),
           ...(screen.guestNote ? [el("div", { className: "guest-note" }, el("p", {}, screen.guestNote), this.button("other", "Sign in", { type: "signIn" }))] : []),
-          screen.games.length > 0 ? inLine(screen.games.map((game) => this.savedGame(game))) : el("p", { className: "games-waiting" }, "No warband of yours stands before Hell yet."),
+          screen.games.length > 0 ? inLine(screen.games.map((game) => this.savedGame(game))) : el("p", { className: "games-waiting" }, screen.noGames),
           ways({ left: [this.button("other", "Main menu", { type: "back" })], right: [this.button("make", "New game", { type: "newGame" })] }),
         ];
       case "choose":

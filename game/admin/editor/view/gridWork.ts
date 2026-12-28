@@ -95,7 +95,7 @@ export class GridWork {
       cells,
       opened: opened && openedCell ? { cell: openedCell, steps: opened.steps.map((url) => `${url}?v=${version}`), versions: opened.versions.map((shown) => this.versionShown(grid, opened, shown)) } : null,
       problem: this.readProblems.get(grid.id) ?? null,
-      notes: grid.notes === true,
+      notes: grid.notes,
     };
   }
 

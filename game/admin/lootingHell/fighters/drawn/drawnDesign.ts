@@ -44,7 +44,7 @@ export function drawnDesign(): FighterDesign {
       { kind: "text", key: APPEARANCE, label: "Appearance", long: true, advanced: true, hint: "What the fighter looks like, for drawing it: build, face, hair, clothes. Leave out what it holds: weapons are given to it apart." },
     ],
     blank: { [FAMILY]: HUMAN_FAMILY, [APPEARANCE]: "" },
-    notes: true,
+    notes: { suchAs: "a longer dress, no beard" },
     collections: [FAMILIES_COLLECTION],
     fighterFrom({ warband, fighter, art }, content) {
       const record = recordOf(content, FAMILIES, textOf(fighter[FAMILY]));

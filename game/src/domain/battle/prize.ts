@@ -1,5 +1,7 @@
 import type { BattleFighter, BattleFighterId, BattleState, SideId } from "./battleState";
 import type { Point } from "./point";
+import type { TacticalState } from "./tacticalState";
+import { hasRivals } from "./tacticalState";
 
 /** A thing one side has come for, by what it is called and the prop it is drawn as. */
 export interface PrizeKind {
@@ -28,6 +30,12 @@ type Prized = Pick<BattleState, "prize">;
 /** The prize where it lies, to be taken up; null where there is none, or somebody has it. */
 export function lyingPrize({ prize }: Prized): Prize | null {
   return prize && prize.carrierId === null ? prize : null;
+}
+
+/** The prize that a side is still to get away with, which wins it the battle: none once that is over, or with nobody left to keep it from them, as all of the field is theirs then. */
+export function prizeToGetAwayWith(state: Pick<TacticalState, "phase" | "battle">, sideId: SideId): Prize | null {
+  const { prize } = state.battle;
+  return prize?.sideId === sideId && hasRivals(state, sideId) ? prize : null;
 }
 
 export function hasPrize({ prize }: Prized, { id }: Pick<BattleFighter, "id">): boolean {

@@ -513,7 +513,7 @@ describe("the 3D view of a record's made models", () => {
 });
 
 /** The tour kits, drawn by a tool a note steers. */
-const NOTED: FactoryGrid = { ...KITS, notes: true };
+const NOTED: FactoryGrid = { ...KITS, notes: { suchAs: "less marble" } };
 const details = () => root.querySelector<HTMLElement>('[data-testid="cell-details"]');
 const fill = (label: string, text: string) => {
   const input = root.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`);
@@ -529,6 +529,7 @@ describe("a made cell that isn't right", () => {
     buttonNamed("Drum is not right").click();
     await settle();
     expect(details()?.textContent).toContain("Not right?");
+    expect(details()?.querySelector<HTMLInputElement>("input.note")?.placeholder).toContain("less marble");
     fill("What isn't right about The Loud · Drum", "more brass");
     buttonNamed("Make 4 more of The Loud · Drum").click();
     expect(cells.asked.at(-1)).toEqual(steered({ band: "The Loud", instrument: "drum" }, { note: "more brass", variation: 0 }));

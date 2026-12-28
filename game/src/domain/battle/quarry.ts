@@ -1,5 +1,5 @@
 import type { BattleFighter, BattleFighterId, BattleState, SideId } from "./battleState";
-import { isStanding, lastSideStanding } from "./battleState";
+import { isStanding } from "./battleState";
 
 /** The one of the enemy whom a side has come to kill. */
 export interface Quarry {
@@ -21,9 +21,4 @@ export function quarryOf(battle: Hunted, sideId: SideId): { readonly quarry: Qua
 /** Whether a side came to kill somebody who has fallen. */
 export function isQuarryDown(battle: Hunted, sideId: SideId): boolean {
   return battle.quarry?.sideId === sideId && quarryOf(battle, sideId) === null;
-}
-
-/** Whether a side has won whenever it says so: nobody of the enemy is left, or the one it came to kill has fallen and it may leave the others behind. */
-export function hasDoneItsJob(battle: Hunted & Pick<BattleState, "sides">, sideId: SideId): boolean {
-  return lastSideStanding(battle) === sideId || isQuarryDown(battle, sideId);
 }

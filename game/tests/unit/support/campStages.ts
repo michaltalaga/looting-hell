@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { homeForWarband } from "../../../src/domain/model/home";
-import type { TrialFigures } from "../../../src/presentation/battle/trialFigure";
+import type { FigureSource } from "../../../src/presentation/battle/figureSource";
 import type { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import { CampStage } from "../../../src/presentation/camp/babylon/campStage";
 import type { PicturePart } from "../../../src/presentation/camp/babylon/roadCamera";
@@ -27,7 +27,7 @@ interface Setting {
   readonly seen?: { readonly dead?: Iterable<string>; readonly hurt?: Iterable<string> };
   readonly chance?: number;
   /** Whom its people are drawn as: in full quality unless told otherwise. */
-  readonly figures?: TrialFigures;
+  readonly figures?: FigureSource;
   /** What everybody looks like, where that has no part in what is looked at. */
   readonly figureOf?: CampLook["figureOf"];
   /** The part of the picture that nothing is laid over. */

@@ -1,25 +1,13 @@
 import type { Board } from "../../../domain/battle/board";
 import type { BattleFighter, BattleSide } from "../../../domain/battle/battleState";
+import type { FighterToField } from "../../../domain/battle/fighterToField";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { OpeningPlan, Post } from "../../../domain/battle/ports/openingPlan";
 import type { PlunderPlan } from "../../../domain/battle/ports/plunderPlan";
 import type { TacticalRules } from "../../../domain/battle/ports/tacticalRules";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
-import type { Weapon } from "../../../domain/battle/weapon";
 import type { BattleObjective } from "../../../domain/contracts/battleEncounter";
-import type { Stats } from "../../../domain/model/stats";
 import type { RandomSource } from "../../../domain/ports/randomSource";
-
-/** A fighter going into battle: who it is, what kind of fighter, its numbers and its weapons. */
-export interface FighterToField {
-  readonly id: string;
-  readonly name: string;
-  readonly recruitId: string;
-  /** The injuries it carries for good, by id; none: it is whole. */
-  readonly lastingInjuries?: readonly string[];
-  readonly stats: Stats;
-  readonly weapons: readonly Weapon[];
-}
 
 /** One side of a turn-based battle, and its fighters. */
 export interface SideToField {

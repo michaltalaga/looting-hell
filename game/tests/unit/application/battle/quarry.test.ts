@@ -3,7 +3,7 @@ import { goalSigns } from "../../../../src/application/battle/tactics/goalSign";
 import type { Point } from "../../../../src/domain/battle/point";
 import { isQuarryDown } from "../../../../src/domain/battle/quarry";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
-import { boardOf } from "../../support/battleFixtures";
+import { boardOf, GOALS } from "../../support/battleFixtures";
 import { battleOnFoot } from "../../support/battleOnFoot";
 
 const board = boardOf();
@@ -15,10 +15,10 @@ const battle = () => battleOnFoot({ a: cell(10, 4), "x-cantor": cell(10, 17), "x
 describe("somebody whom the band has come to kill", () => {
   it("is pointed to only while one of the band sees them", () => {
     const { session, fighter } = battle();
-    expect(goalSigns(session.state, "south", new Set())).toEqual([]);
-    expect(goalSigns(session.state, "south", new Set(["x-guard"]))).toEqual([]);
-    expect(goalSigns(session.state, "south", new Set(["x-cantor"]))).toMatchObject([{ id: "x-cantor", name: "The cantor", at: fighter("x-cantor").at }]);
-    expect(goalSigns(session.state, "north", new Set(["x-cantor"]))).toEqual([]);
+    expect(goalSigns(session.state, "south", new Set(), GOALS)).toEqual([]);
+    expect(goalSigns(session.state, "south", new Set(["x-guard"]), GOALS)).toEqual([]);
+    expect(goalSigns(session.state, "south", new Set(["x-cantor"]), GOALS)).toMatchObject([{ id: "x-cantor", name: "The cantor", at: fighter("x-cantor").at }]);
+    expect(goalSigns(session.state, "north", new Set(["x-cantor"]), GOALS)).toEqual([]);
   });
 
   it("lets the band finish whenever it likes once they have fallen, whoever else still stands, and not before", () => {
@@ -31,7 +31,7 @@ describe("somebody whom the band has come to kill", () => {
     // Nothing ends by itself: there may be more to take.
     other.until(() => false);
     expect(other.session.state.phase).not.toBe("over");
-    expect(goalSigns(other.session.state, "south", new Set(["x-cantor", "x-guard"]))).toEqual([]);
+    expect(goalSigns(other.session.state, "south", new Set(["x-cantor", "x-guard"]), GOALS)).toEqual([]);
     expect(isQuarryDown(other.session.state.battle, "south")).toBe(true);
     expect(other.session.dispatch({ type: "finish", sideId: "south" }).ok).toBe(true);
     expect(other.session.state.battle.winner).toBe("south");

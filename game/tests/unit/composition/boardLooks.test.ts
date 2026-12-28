@@ -11,6 +11,7 @@ import { slabGround } from "../../../src/presentation/battle/babylon/slabGround"
 import { modelPath } from "../../../src/presentation/battle/modelCatalogue";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
+import { PIXEL_SETTING } from "../support/boardLooks";
 import { fighterOf } from "../support/battleFixtures";
 import { isServed } from "../support/publicFiles";
 
@@ -18,7 +19,8 @@ import { isServed } from "../support/publicFiles";
 const modelUrl: LookSources["modelUrl"] = (collection, id) => (isServed(modelPath(collection, id)) ? modelPath(collection, id) : null);
 const SOURCES: LookSources = { read: () => Promise.reject(new Error("no such file")), modelUrl };
 const setting: Setting3D = { ground: slabGround((board) => new HexSpace(board)), atmosphere: stillAir };
-const looks = boardLooks(SOURCES, { setting });
+const CHOICES = { setting, pixelSetting: PIXEL_SETTING };
+const looks = boardLooks(SOURCES, { ...CHOICES });
 
 /** An engine with a canvas on the page, as a stage needs. */
 function engineOnPage(): NullEngine {
@@ -35,13 +37,13 @@ describe("the hex battle's looks", () => {
   });
 
   it("say how wide the squares of their picture are, the smooth one none, so that what lies over the board is drawn in the same", () => {
-    expect(boardLooks(SOURCES, { setting, drawnSetting: setting }).map(({ id, squares }) => [id, squares])).toEqual([["3d", undefined], ["pixel-2", 2], ["pixel-3", 3], ["drawn", 2]]);
+    expect(boardLooks(SOURCES, { ...CHOICES, drawnSetting: setting }).map(({ id, squares }) => [id, squares])).toEqual([["3d", undefined], ["pixel-2", 2], ["pixel-3", 3], ["drawn", 2]]);
   });
 
   it("see depth with perspective, as the camp does, unless a page asks for parallel rays", () => {
     const holdsStill = (lens?: PixelLens) => {
       const engine = engineOnPage();
-      const stage = boardLookIn(boardLooks(SOURCES, { setting, lens }), { id: "pixel-3" }).stage(engine) as PixelStage;
+      const stage = boardLookIn(boardLooks(SOURCES, { ...CHOICES, lens }), { id: "pixel-3" }).stage(engine) as PixelStage;
       const seen = stage["camera"]["lens"].holdsStill;
       stage.dispose();
       engine.dispose();

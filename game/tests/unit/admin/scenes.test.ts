@@ -5,6 +5,7 @@ import * as scenes from "../../../admin/lootingHell/looks/scenes.ts";
 import type { Describe } from "../../../admin/lootingHell/looks/scenes.ts";
 import { newFigure } from "../../../admin/lootingHell/wardrobe/figures.ts";
 import { CAMP_MODELS } from "../../../admin/lootingHell/campModels.ts";
+import type { GameFigure } from "../../../admin/lootingHell/gameFigures.ts";
 import { MODELS } from "../../../admin/lootingHell/models.ts";
 import type { Figure } from "../../../admin/stage/figure.ts";
 import { FakeView } from "./fakePanelView.ts";
@@ -215,7 +216,7 @@ describe("a lasting injury's page", () => {
     expect(figures.map(({ label }) => label)).toEqual(["halberdier", "pig-butcher"]);
     expect(shown(figures)).toEqual([["fighter", "lost-eye"], ["fighter", "lost-eye"]]);
     expect(shown(pixelArt)).toEqual(shown(figures));
-    expect(pixelArt!.every(({ lostEyes }) => lostEyes?.length === 1)).toBe(true);
+    expect(pixelArt!.every(({ lostEyes }: GameFigure) => lostEyes?.length === 1)).toBe(true);
     expect(hurt("mangled-hand").figures).toHaveLength(1);
   });
 

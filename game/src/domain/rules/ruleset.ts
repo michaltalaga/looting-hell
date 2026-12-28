@@ -2,6 +2,7 @@ import type { Fighter } from "../model/fighter";
 import type { HomeState } from "../model/home";
 import type { StatDefinition } from "../model/stats";
 import type { AdvancementRule } from "./advancement";
+import type { PayScale } from "./payScale";
 import type { FighterPricing } from "./pricing";
 import type { EquipmentDefinition } from "../model/equipment";
 import type { Wage, Warband, WarbandType } from "../model/warband";
@@ -117,6 +118,8 @@ export interface Ruleset {
   readonly advancement: AdvancementRule;
   readonly postBattle: readonly PostBattleStep[];
   readonly succession: SuccessionRule;
+  /** What each fighter is paid. */
+  readonly pay: PayScale;
   readonly upkeep: UpkeepPolicy;
   readonly arrears: ArrearsRule;
   readonly wages: WageRule;

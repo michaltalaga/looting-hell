@@ -248,7 +248,24 @@ export interface ItemStarts {
   readonly pictured?: boolean;
 }
 
-export type Field = TextField | NumberField | BooleanField | ChoiceField | ColorField | RefField | RefsField | SiblingRefField | TextsField | ColorsField | FileField | GroupField | ListField;
+/** Every kind of field there is, by its name. How the editor draws each, it says in `view/kinds/`. */
+export interface FieldKinds {
+  readonly text: TextField;
+  readonly number: NumberField;
+  readonly boolean: BooleanField;
+  readonly choice: ChoiceField;
+  readonly color: ColorField;
+  readonly ref: RefField;
+  readonly refs: RefsField;
+  readonly siblingRef: SiblingRefField;
+  readonly texts: TextsField;
+  readonly colors: ColorsField;
+  readonly file: FileField;
+  readonly group: GroupField;
+  readonly list: ListField;
+}
+
+export type Field = FieldKinds[keyof FieldKinds];
 
 /** The object that holds some fields, and what their conditions may look at besides it: those fields, and the whole record, or the part of it that stands apart. */
 export interface Place {

@@ -1,7 +1,9 @@
 import type { Room } from "../../../battle/room/room";
 import type { Goings, Paths } from "../../onFoot/goings";
+import type { Helpers, HomecomingPaths } from "../../onFoot/home/broughtHome";
+import type { Burials } from "../../onFoot/home/burials";
 import type { WalkHomePaths } from "../../onFoot/home/walkHome";
-import type { Helpers, Homecoming, HomecomingPaths } from "../../onFoot/homecoming";
+import type { Homecoming } from "../../onFoot/homecoming";
 import { BY_STRETCHER } from "../../onFoot/routes";
 import type { Obstacle } from "../../onFoot/wayRound";
 import type { CampLook } from "../../road/campLook";
@@ -83,7 +85,7 @@ export class CampPaths {
   }
 
   /** For those who come home on their own feet, and a relic they bring. */
-  homeOnFoot(goings: Goings, homecoming: Homecoming, windowOf: WalkHomePaths["windowOf"]): WalkHomePaths {
+  homeOnFoot(goings: Goings, homecoming: Homecoming, burials: Burials, windowOf: WalkHomePaths["windowOf"]): WalkHomePaths {
     return {
       plan: this.camp.plan,
       goings,
@@ -91,7 +93,7 @@ export class CampPaths {
       hasReady: (id, moves) => this.hasReady(id, moves, true),
       windowOf,
       isBusy: (id) => homecoming.isBusy(id),
-      isLayingToRest: () => homecoming.isLayingToRest,
+      isLayingToRest: () => burials.isLayingToRest,
     };
   }
 

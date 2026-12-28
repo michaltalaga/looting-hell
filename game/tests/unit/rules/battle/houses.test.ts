@@ -113,7 +113,7 @@ describe("a fight round a house", () => {
     let at_ = at(1, -3);
     for (let round = 0; round < 6; round += 1) {
       const hunter = theirs("theirs", at_);
-      const state = { ...fight(hunted, hunter), sideToAct: "north", activation: { fighterId: "theirs", walked: 0, struck: false } };
+      const state = { ...fight(hunted, hunter), sideToAct: "north", activation: { fighterId: "theirs", did: [] } };
       const command = new TacticalAi().decide(state, "north", { ...context, space: bothOpen });
       if (command?.type !== "walk") break;
       at_ = command.to;

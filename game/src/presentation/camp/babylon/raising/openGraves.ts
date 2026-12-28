@@ -5,11 +5,12 @@ import { FILLED, heapOf, holeOf, looseOf, lumpAt, SETTING_TAKES, settingOf, moun
 import { besideOf } from "../../road/ground";
 import type { CampModels, Thing } from "../campModels";
 import type { Opening } from "../groundOpenings";
-import type { Strike } from "./construction";
 import { isDrawn, PiecedMesh } from "./piecedMesh";
 import type { Triple } from "./pieces";
+import { strikeBetween } from "./strike";
+import type { Strike } from "./strike";
 import type { PieceRoom, Pose } from "./ways";
-import { poseOf, secondsOf, strikesAt } from "./ways";
+import { poseOf, secondsOf } from "./ways";
 
 /** The models a grave is dug and filled in with: the hole itself, all under the ground, what lies thrown out of it, and the lumps that fill it. */
 export interface GraveModels {
@@ -235,9 +236,8 @@ const LAID: Readonly<Record<Part, Laying>> = {
       const lasts = secondsOf(way, "up") / SETTING_TAKES;
       const [there, was] = [work, before].map((each) => within((settingOf(each) - (marks.get(index) ?? 0) * (1 - lasts)) / lasts)) as [number, number];
       put(mesh, index, there, there === 1 ? null : poseOf(way, "up", there, room));
-      const strikes = strikesAt(way, "up");
-      const { low, high } = room;
-      if (was < strikes && there >= strikes) strike({ way, direction: "up", at: mesh.inWorld([(low[0] + high[0]) / 2, way === "rise" ? 0 : low[1], (low[2] + high[2]) / 2]), wide: Math.max(high[0] - low[0], high[2] - low[2]) });
+      const struck = strikeBetween(mesh, index, was, there);
+      if (struck) strike(struck);
     });
   },
 };

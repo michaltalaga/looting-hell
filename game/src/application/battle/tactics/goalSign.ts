@@ -1,13 +1,9 @@
-import type { BattleFighterId, BattleState, SideId } from "../../../domain/battle/battleState";
-import { isStanding, lastSideStanding } from "../../../domain/battle/battleState";
-import { inBothHands, knownFinds, lyingFinds } from "../../../domain/battle/plunder";
+import type { BattleFighterId, SideId } from "../../../domain/battle/battleState";
+import { knownFinds, lyingFinds } from "../../../domain/battle/plunder";
 import type { Point } from "../../../domain/battle/point";
 import { metresBetween } from "../../../domain/battle/point";
-import type { Prize } from "../../../domain/battle/prize";
-import { lyingPrize } from "../../../domain/battle/prize";
-import { quarryOf } from "../../../domain/battle/quarry";
+import type { Goal, GoalSign } from "../../../domain/battle/ports/goal";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
-import { fightersOf } from "../../../domain/battle/tacticalState";
 import { capitalised } from "../../view/words";
 import type { BoardIntent } from "./tacticalIntent";
 
@@ -22,30 +18,16 @@ export interface BoardSign {
   readonly worth?: string;
 }
 
-/** The prize that a side is still to get away with, which wins it the battle: none once that is over, or with nobody left to keep it from them, as all of the field is theirs then. */
-export function prizeToGetAwayWith(state: TacticalState, sideId: SideId): Prize | null {
-  const { prize } = state.battle;
-  return prize?.sideId === sideId && hasToGetAway(state, sideId) ? prize : null;
+/** What is said over where a side is to go next, the first thing first: over what or whom it is out for, and over the middle of the way out, once anything has to be got out. None where there is nothing for them to do about any of it. */
+export function goalSigns(state: TacticalState, sideId: SideId, seen: ReadonlySet<BattleFighterId>, goals: readonly Goal[]): readonly BoardSign[] {
+  if (state.phase === "over") return [];
+  const signs = goals.flatMap((goal) => goal.signs?.(state, sideId, seen) ?? []);
+  const middle = middleOf(wayOutFor(state, sideId, goals));
+  return [...signs.map(signOf), ...(middle ? [{ id: "way-out", at: middle, name: "Way out", on: { type: "pointAtCell", at: middle } } as const] : [])];
 }
 
-/** What is said over where a side is to go next, the first thing first: over whom it has come to kill, as long as it sees them, or where its prize lies; and over the middle of the way out, once somebody has the prize or their hands full. None where there is nothing for them to do about any of it. */
-export function goalSigns(state: TacticalState, sideId: SideId, seen: ReadonlySet<BattleFighterId>): readonly BoardSign[] {
-  return state.phase === "over" ? [] : [quarrySign(state.battle, sideId, seen), prizeSign(state.battle, sideId), wayOutSign(state, sideId)].filter((sign) => sign !== null);
-}
-
-function quarrySign(battle: BattleState, sideId: SideId, seen: ReadonlySet<BattleFighterId>): BoardSign | null {
-  const hunted = quarryOf(battle, sideId);
-  return hunted && seen.has(hunted.fighter.id) ? { id: hunted.fighter.id, at: hunted.fighter.at, name: capitalised(hunted.quarry.name), on: { type: "pointAtFighter", fighterId: hunted.fighter.id } } : null;
-}
-
-function prizeSign(battle: BattleState, sideId: SideId): BoardSign | null {
-  const lying = lyingPrize(battle);
-  return lying?.sideId === sideId ? { id: lying.propId, at: lying.at, name: capitalised(lying.name), on: { type: "pointAtCell", at: lying.at } } : null;
-}
-
-function wayOutSign(state: TacticalState, sideId: SideId): BoardSign | null {
-  const at = middleOf(wayOutFor(state, sideId));
-  return at ? { id: "way-out", at, name: "Way out", on: { type: "pointAtCell", at } } : null;
+function signOf({ id, at, name, fighterId }: GoalSign): BoardSign {
+  return { id, at, name: capitalised(name), on: fighterId === undefined ? { type: "pointAtCell", at } : { type: "pointAtFighter", fighterId } };
 }
 
 /** What is said over everything else that lies there for a side to take, as far as they know of it. */
@@ -54,18 +36,9 @@ export function findSigns({ phase, battle }: TacticalState, sideId: SideId, curr
   return knownFinds(lyingFinds(battle)).map(({ id, at, name, worth }) => ({ id, at, name: capitalised(name), worth: `${worth} ${currency}`, on: { type: "pointAtFind", findId: id } }));
 }
 
-/** The cells over which a side gets away with what they came for, or with what somebody carries in both hands; none while nobody has any such thing, or nobody is left who would keep them from it. */
-export function wayOutFor(state: TacticalState, sideId: SideId): readonly Point[] {
-  const { battle } = state;
-  if (!hasToGetAway(state, sideId)) return [];
-  const prize = prizeToGetAwayWith(state, sideId);
-  if (prize && prize.carrierId !== null) return prize.wayOut;
-  return fightersOf(state, sideId).some((fighter) => isStanding(fighter) && inBothHands(battle, fighter)) ? (battle.plunder?.wayOut ?? []) : [];
-}
-
-/** Whether a side can't simply walk off with what it has: somebody is left who would keep them from it. */
-function hasToGetAway({ phase, battle }: TacticalState, sideId: SideId): boolean {
-  return phase !== "over" && lastSideStanding(battle) !== sideId;
+/** The cells over which a side gets out with what it is out for; none while it has nothing to get out, or nobody is left who would keep them from it. */
+export function wayOutFor(state: TacticalState, sideId: SideId, goals: readonly Goal[]): readonly Point[] {
+  return goals.map(({ wayOut }) => wayOut?.(state, sideId) ?? []).find((cells) => cells.length > 0) ?? [];
 }
 
 /** Whichever of these cells is nearest to the middle of them all. */

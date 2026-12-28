@@ -3,8 +3,8 @@ import { join } from "node:path";
 import { Matrix, NullEngine, Scene } from "@babylonjs/core";
 import type { Mesh } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { FigureSet } from "../../../src/composition/trialFigures";
-import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
+import type { FigureSet } from "../../../src/composition/figureSets";
+import { FIGURE_SETS } from "../../../src/composition/figureSets";
 import type { BattleFighter } from "../../../src/domain/battle/battleState";
 import { distanceTo, roomWithin } from "../../../src/domain/battle/footprint";
 import type { Point } from "../../../src/domain/battle/point";
@@ -85,11 +85,11 @@ async function ready(figure: FighterFigure): Promise<void> {
   }
 }
 
-describe.each(Object.keys(TRIAL_FIGURES) as FigureSet[])("what somebody held who falls in a battle, in the look %s", (look) => {
-  const armed = DRESSED_FIGHTERS.filter((kind) => (TRIAL_FIGURES[look](kind)?.held.length ?? 0) > 0);
+describe.each(Object.keys(FIGURE_SETS) as FigureSet[])("what somebody held who falls in a battle, in the look %s", (look) => {
+  const armed = DRESSED_FIGHTERS.filter((kind) => (FIGURE_SETS[look](kind)?.held.length ?? 0) > 0);
 
   it.each(armed)("lies flat on the ground beside them, whichever way they fell: %s", async (kind) => {
-    const figure = TRIAL_FIGURES[look](kind)!;
+    const figure = FIGURE_SETS[look](kind)!;
     await ready(figure);
     // The second falls on the same spot, and so another way: over what the first held, if need be, but nothing it held falls on anybody.
     const lie: BattleFighter[] = [];
@@ -114,7 +114,7 @@ describe.each(Object.keys(TRIAL_FIGURES) as FigureSet[])("what somebody held who
 });
 
 describe("somebody who has fallen in a battle", () => {
-  const figure = TRIAL_FIGURES.smooth("mob-archer")!;
+  const figure = FIGURE_SETS.smooth("mob-archer")!;
   const { board, at } = housed({}, TALL_HOUSE);
 
   /** Points all over what they held, where it came to lie. */

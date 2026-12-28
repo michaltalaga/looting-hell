@@ -70,7 +70,7 @@ export interface StartsModel {
 
 export type GamesScreenModel =
   | { readonly kind: "loading" }
-  | { readonly kind: "list"; readonly games: readonly SavedGameCardModel[]; readonly guestNote: string | null }
+  | { readonly kind: "list"; readonly games: readonly SavedGameCardModel[]; /** Said where there are none. */ readonly noGames: string; readonly guestNote: string | null }
   | { readonly kind: "choose"; readonly warbands: readonly WarbandChoiceModel[]; /** Null where there is nothing to choose. */ readonly starts: StartsModel | null }
   | { readonly kind: "failed"; readonly message: string };
 

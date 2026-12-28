@@ -9,7 +9,7 @@ import { USUAL_PACE } from "../afterBattle/tellingPaces";
 import type { PaceChoice } from "../afterBattle/tellingPaces";
 import { CampScreen } from "../camp/campScreen";
 import type { CampScreenParts, WaysOnViews } from "../camp/campScreen";
-import type { CampStyles } from "../camp/campStyles";
+import type { CampStyles, StandIns } from "../camp/campStyles";
 import { MusterScreen } from "../muster/musterScreen";
 import type { MissionBoardView } from "./board/missionBoardView";
 import type { Emit } from "./elements";
@@ -50,6 +50,7 @@ export class DomStrategicView implements StrategicView {
   private readonly dresser: UiKitDresser;
   private readonly camp: CampScreen;
   private readonly styles: CampStyles;
+  private readonly standIns: StandIns;
   private readonly quests: MissionBoardView;
   private readonly muster: MusterScreen;
   private readonly hud: Hud;
@@ -66,10 +67,11 @@ export class DomStrategicView implements StrategicView {
     this.announce = announce;
     this.pace = pace;
     this.quests = waysOn.missions;
-    this.muster = new MusterScreen(waysOn.missions, camp.styles);
+    this.muster = new MusterScreen(waysOn.missions, camp.styles, camp.standIns.muster);
     this.dresser = new UiKitDresser(root, kits);
     this.camp = new CampScreen(camp, waysOn);
     this.styles = camp.styles;
+    this.standIns = camp.standIns;
     this.styles.listen(() => this.redress());
   }
 
@@ -149,7 +151,7 @@ export class DomStrategicView implements StrategicView {
 
   /** What a battle led to is told once, from its beginning to its end, however often the screen is drawn meanwhile. */
   private aftermath(screen: AftermathScreenModel): HTMLElement {
-    this.afterBattle ??= { battleId: screen.battleId, screen: new AfterBattleScreen(screen, { styles: this.styles, quests: this.quests, announce: this.announce, pace: this.pace }, this.emit) };
+    this.afterBattle ??= { battleId: screen.battleId, screen: new AfterBattleScreen(screen, { styles: this.styles, standIn: this.standIns.afterBattle, quests: this.quests, announce: this.announce, pace: this.pace }, this.emit) };
     return this.afterBattle.screen.element;
   }
 

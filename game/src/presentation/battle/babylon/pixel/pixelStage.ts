@@ -26,26 +26,26 @@ import { ModelLibrary } from "../modelLibrary";
 import { SceneryView } from "../sceneryView";
 import { over, partAt, StagePlay } from "../stagePlay";
 import { flatMarks } from "./flatMarks";
-import { HELL_BEYOND } from "./pixelBeyond";
 import { PixelBlood } from "./pixelBlood";
 import type { PixelCamera } from "./pixelCamera";
 import { START_YAW } from "./pixelCamera";
 import type { PixelView } from "./pixelCanvas";
 import { PixelCanvas } from "./pixelCanvas";
 import { faceInPose } from "./pixelFace";
-import { PixelFires } from "./pixelFires";
-import { PixelGround } from "./pixelGround";
 import { NEAREST } from "./pixelLens";
-import { sunFor } from "./pixelLight";
 import { PixelPowder } from "./pixelPowder";
+import type { PixelBoardFires, PixelBoardGround, PixelSetting } from "./pixelSetting";
 import { ringedPools } from "./ringedPools";
 
 /** On a board not seen before: page pixels to a metre at the start, and how far ahead of the middle of the ground the band comes in on the camera aims, in metres. */
 const OPENING_DENSITY = 26;
 const AHEAD_OF_BAND = 3.25;
 
-/** The cells that ground is cut along which shows none of its own. */
-export type TilesOf = (board: Board) => GridSpace;
+/** How a pixel stage shows its boards: what they are set in, how large its art pixels are, and how it sees depth. */
+export interface PixelStageLooks extends PixelSetting, PixelView {
+  /** Shows a board as these last saw it, if they did: stages that share them show the same view one after another. */
+  readonly sights: SightKeeper;
+}
 
 /** The battle drawn as pixel art. */
 export class PixelStage implements GridStage {
@@ -53,13 +53,12 @@ export class PixelStage implements GridStage {
   private readonly sights: SightKeeper;
   private readonly canvas: PixelCanvas;
   private readonly camera: PixelCamera;
-  private readonly ground: PixelGround;
+  private readonly ground: PixelBoardGround;
   private readonly marks: GroundMarksView;
-  private readonly tilesOf: TilesOf | undefined;
   private readonly scenery: SceneryView;
   private readonly crowd: FighterCrowd;
   private readonly footPools: FootPools;
-  private readonly fires: PixelFires;
+  private readonly fires: PixelBoardFires;
   private readonly play: StagePlay;
   private readonly blood: PixelBlood;
   private readonly powderView: PixelPowder;
@@ -70,22 +69,20 @@ export class PixelStage implements GridStage {
   /** The meshes in the picture have changed though there may be as many. */
   private changed = false;
 
-  /** Shows a board as `sights` last saw it, if it did: stages that share them show the same view one after another. */
-  constructor(engine: AbstractEngine, read: ReadModel, modelUrl: ModelUrl, view: PixelView, sights: SightKeeper, tilesOf?: TilesOf) {
-    this.sights = sights;
-    this.tilesOf = tilesOf;
+  constructor(engine: AbstractEngine, read: ReadModel, modelUrl: ModelUrl, looks: PixelStageLooks) {
+    this.sights = looks.sights;
     this.scene = new Scene(engine);
-    this.canvas = new PixelCanvas(this.scene, view, HELL_BEYOND, sunFor(START_YAW));
+    this.canvas = new PixelCanvas(this.scene, looks, looks.beyond, looks.sunFor(START_YAW));
     const { camera, materials } = this.canvas;
     this.camera = camera;
-    this.ground = new PixelGround(this.scene, materials);
+    this.ground = looks.ground(this.scene, materials);
     this.marks = new GroundMarksView(this.scene, flatMarks(materials));
     const library = new ModelLibrary(this.scene, read);
     this.scenery = new SceneryView(this.scene, this.canvas.scenery, library, modelUrl);
     this.crowd = new FighterCrowd(this.scene, library, () => false, this.canvas.fighters);
     this.footPools = new FootPools(this.scene, ringedPools(materials));
     this.play = new StagePlay({ scene: this.scene, crowd: this.crowd, moving: this.scenery, footPools: this.footPools });
-    this.fires = new PixelFires(this.scene, materials);
+    this.fires = looks.fires(this.scene, materials);
     this.blood = new PixelBlood(this.scene, materials);
     this.powderView = new PixelPowder(this.scene, materials);
   }
@@ -133,7 +130,7 @@ export class PixelStage implements GridStage {
   drawCells(space: GridSpace, highlights: TacticalHighlights): void {
     if (space !== this.space && this.board) {
       this.space = space;
-      this.ground.show(this.board, space.isSeamless && this.tilesOf ? this.tilesOf(this.board) : space, this.lastFrame?.props ?? []);
+      this.ground.show(this.board, space, this.lastFrame?.props ?? []);
       this.changed = true;
     }
     this.changed = this.ground.follow(space, this.storeys) || this.changed;

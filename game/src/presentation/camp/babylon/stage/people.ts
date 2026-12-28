@@ -1,5 +1,6 @@
 import type { Vector3 } from "@babylonjs/core";
 import type { Goings } from "../../onFoot/goings";
+import type { Burials } from "../../onFoot/home/burials";
 import type { Homecoming } from "../../onFoot/homecoming";
 import type { Stance } from "../../onFoot/performer";
 import { isLow } from "../../onFoot/upAndDown";
@@ -39,14 +40,16 @@ export class People {
   private readonly figures: CampFigures;
   private readonly goings: Goings;
   private readonly homecoming: Homecoming;
+  private readonly burials: Pick<Burials, "digs" | "leftBy">;
   /** Who moved when last looked at. */
   private walking: readonly string[] = [];
 
-  constructor(plan: RoadPlan, figures: CampFigures, goings: Goings, homecoming: Homecoming) {
+  constructor(plan: RoadPlan, figures: CampFigures, goings: Goings, homecoming: Homecoming, burials: Pick<Burials, "digs" | "leftBy">) {
     this.plan = plan;
     this.figures = figures;
     this.goings = goings;
     this.homecoming = homecoming;
+    this.burials = burials;
   }
 
   /** Where everybody is now, and how much of the picture they take there. */
@@ -75,13 +78,13 @@ export class People {
   }
 
   private isOnTheMove(id: string): boolean {
-    return this.goings.isOnTheMove(id) || this.homecoming.stanceOf(id) !== null || this.homecoming.digs(id) !== null || this.homecoming.leftBy(id) !== null;
+    return this.goings.isOnTheMove(id) || this.homecoming.stanceOf(id) !== null || this.burials.digs(id) !== null || this.burials.leftBy(id) !== null;
   }
 
   /** How somebody is now; the dead are only seen while they are carried. */
   private stanceOf(id: string): Stance | null {
     const stance = this.goings.stanceOf(id) ?? this.homecoming.stanceOf(id);
-    const [digs, left] = [this.homecoming.digs(id), this.homecoming.leftBy(id)];
+    const [digs, left] = [this.burials.digs(id), this.burials.leftBy(id)];
     return stance && { ...stance, ...(digs && { pose: { ...stance.pose, ...digs } }), ...(left && { left }) };
   }
 

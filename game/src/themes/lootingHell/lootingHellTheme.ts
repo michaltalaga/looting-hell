@@ -32,6 +32,8 @@ export const LOOTING_HELL: Theme = {
     improvementNoun: "building",
     currencyName: "gold",
     phaseNames: { camp: "Camp", board: "Missions", map: "Into Hell" },
+    gateName: "The gate of Hell",
+    noGames: "No warband of yours stands before Hell yet.",
     noMissions: "Nobody asks for anything now. There is still all of Hell to loot, behind the gate.",
     musterHeading: "Who goes down?",
     setOutLabel: "Through the gate",

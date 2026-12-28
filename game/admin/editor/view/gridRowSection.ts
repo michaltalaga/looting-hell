@@ -17,11 +17,11 @@ export function countChips(cells: readonly CellShown[]): HTMLElement[] {
  * piece's steps and versions.
  */
 export function rowBody(label: string, row: string, shown: GridShown, act: GridActions): HTMLElement[] {
-  return [generateMissing(label, shown, act), ...(shown.notes ? [remakeRow(label, row, shown, act)] : []), ...rowCells(shown, act)].filter((element) => element !== null);
+  return [generateMissing(label, shown, act), ...(shown.notes ? [remakeRow(label, row, shown, shown.notes, act)] : []), ...rowCells(shown, act)].filter((element) => element !== null);
 }
 
 /** A folded note for the whole row, and the button that makes every cell of it again with it. */
-function remakeRow(label: string, row: string, shown: GridShown, act: GridActions): HTMLElement {
+function remakeRow(label: string, row: string, shown: GridShown, notes: NonNullable<GridShown["notes"]>, act: GridActions): HTMLElement {
   const makeable = shown.cells.filter((cell) => cell.state !== "cannot");
   const remake = button(`Make all ${makeable.length} again`, () => act.remakeRow(row), { className: "small", attrs: { "aria-label": `Make all of ${label} again with the note` } });
   remake.disabled = makeable.length === 0 || makeable.some(isBusy);
@@ -29,7 +29,7 @@ function remakeRow(label: string, row: string, shown: GridShown, act: GridAction
     "details",
     { className: "row-not-right" },
     h("summary", {}, `Is all of ${label} not right?`),
-    h("div", { className: "not-right" }, noteInput(act.noteOf(row), (text) => act.setNote(text, row), `What isn't right about all of ${label}`), remake, h("span", { className: "muted" }, "Every piece is drawn again with your note; the ones before are kept.")),
+    h("div", { className: "not-right" }, noteInput(act.noteOf(row), (text) => act.setNote(text, row), `What isn't right about all of ${label}`, notes.suchAs), remake, h("span", { className: "muted" }, "Every piece is drawn again with your note; the ones before are kept.")),
   );
   // Drawn again as its cells are made, it stays open while a note is typed in it.
   fold.open = act.noteOf(row) !== "";

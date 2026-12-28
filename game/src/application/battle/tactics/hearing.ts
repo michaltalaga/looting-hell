@@ -31,7 +31,7 @@ export function hearing(state: TacticalState, just: readonly TacticalFact[], { s
 }
 
 /** As a round of a fight begins, those who have heard it come nearer, each as far as they get in a turn: they aren't in it until they notice somebody. */
-export function comingToLook(state: TacticalState, just: readonly TacticalFact[], context: Pick<TacticalContext, "space" | "tactics" | "playback">): TacticalStep | null {
+export function comingToLook(state: TacticalState, just: readonly TacticalFact[], context: Pick<TacticalContext, "space" | "tactics" | "stops" | "playback">): TacticalStep | null {
   if (state.phase !== "fighting" || !just.some(({ type }) => type === "roundStarted")) return null;
   const events: TacticalFact[] = [];
   let arrived = state;

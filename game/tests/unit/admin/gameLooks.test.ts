@@ -14,6 +14,7 @@ import { LIE } from "../../../src/presentation/battle/babylon/liquid/liquidSheet
 import { PixelStage } from "../../../src/presentation/battle/babylon/pixel/pixelStage.ts";
 import { slabGround } from "../../../src/presentation/battle/babylon/slabGround.ts";
 import { HexSpace } from "../../../src/rules/battle/hexSpace.ts";
+import { PIXEL_SETTING } from "../support/boardLooks";
 import { withCubeTextures } from "../support/cubeTextures.ts";
 import { tinyFigure, tinyPart } from "./stage/tinyModels.ts";
 
@@ -49,7 +50,7 @@ describe("the versions the editor shows things in", () => {
   });
 
   it("are for a place full quality first, then each of the battle's pixel looks under its own id and name", () => {
-    const looks = boardLooks({ read: () => Promise.reject(new Error("not read")), modelUrl: () => null }, { setting: { ground: slabGround((board) => new HexSpace(board)), atmosphere: stillAir } });
+    const looks = boardLooks({ read: () => Promise.reject(new Error("not read")), modelUrl: () => null }, { setting: { ground: slabGround((board) => new HexSpace(board)), atmosphere: stillAir }, pixelSetting: PIXEL_SETTING });
     const inPixels = looks.filter((look) => {
       const drawnBy = look.stage(engine);
       drawnBy.dispose();

@@ -55,6 +55,8 @@ export function describeTacticalRefusal(refusal: TacticalRefusal): string {
       return "That is out of reach.";
     case "alreadyStruck":
       return "That fighter has already struck.";
+    case "nothingLeft":
+      return "That fighter can do nothing more this turn.";
     case "unknownSide":
       return "There is no such side.";
     case "unknownFighter":

@@ -1,6 +1,6 @@
 import type { InjuryMark } from "../../domain/model/look";
 import type { FighterFigure, HeldPart, Spillage } from "./fighterFigure";
-import type { TrialFigures } from "./trialFigure";
+import type { FigureSource } from "./figureSource";
 
 /** The one mesh that the pipeline joins a dressed figure's pieces into. */
 export const WHOLE = "fighter";
@@ -23,7 +23,7 @@ export interface DressedLooks {
 }
 
 /** What the figures put together from the wardrobe's pieces are drawn as, by their ids. */
-export function dressedFigures(models: Readonly<Record<string, DressedModels>>, { marks, armsFullMoves = () => null }: DressedLooks = {}): TrialFigures {
+export function dressedFigures(models: Readonly<Record<string, DressedModels>>, { marks, armsFullMoves = () => null }: DressedLooks = {}): FigureSource {
   const drawn = (id: string, { body, fleshless, held }: DressedModels): FighterFigure => ({
     body,
     show: [WHOLE],

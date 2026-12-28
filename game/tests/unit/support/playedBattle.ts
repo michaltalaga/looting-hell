@@ -5,6 +5,7 @@ import type { TacticsHost } from "../../../src/composition/composeTactics";
 import { composeTactics } from "../../../src/composition/composeTactics";
 import type { BattleFighter } from "../../../src/domain/battle/battleState";
 import { lastSideStanding } from "../../../src/domain/battle/battleState";
+import { stepsWalked } from "../../../src/domain/battle/tacticalState";
 import type { Point } from "../../../src/domain/battle/point";
 import type { BattleReadyRoster } from "../../../src/domain/contracts/battleReadyRoster";
 import type { BattleReport } from "../../../src/domain/contracts/battleReport";
@@ -94,7 +95,7 @@ export function playOn(battle: TacticalBattle, goesOn: () => boolean = () => tru
     const { state, highlights } = battle;
     if (!state.activation) battle.handle({ type: "chooseFighter", fighterId: nextOf(battle) });
     else if (highlights.aims[0]) battle.handle({ type: "pointAtFighter", fighterId: highlights.aims[0].fighterId });
-    else if (state.activation.walked === 0 && highlights.walks.length > 0) battle.handle({ type: "pointAtCell", at: nearestToEnemies(battle) });
+    else if (stepsWalked(state.activation) === 0 && highlights.walks.length > 0) battle.handle({ type: "pointAtCell", at: nearestToEnemies(battle) });
     else battle.handle({ type: "endActivation" });
   }
 }
