@@ -83,7 +83,14 @@
 }
 .debug-tray {
   gap: 16px;
-  min-width: 180px;
+  width: min(360px, calc(100vw - 16px));
+}
+.debug-actions {
+  display: flex;
+  gap: 18px;
+}
+.debug-actions .button {
+  flex: 1;
 }
 
 @media (max-width: 900px) {

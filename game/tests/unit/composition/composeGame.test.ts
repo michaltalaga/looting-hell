@@ -107,6 +107,19 @@ describe("composition root", () => {
     expect(tester.view.last.funds.amount).toBe(String(tester.store.load()?.funds));
   });
 
+  it("offers to give the band relics and missions done only to an admin", () => {
+    const player = host();
+    composeGame(player).start();
+    expect(player.view.last.debug).toBeNull();
+    const tester = host({ isAdmin: true });
+    composeGame(tester).start();
+    const milestoneIds = tester.view.last.debug?.milestones?.groups.map(({ choices }) => choices[0]?.id ?? "") ?? [];
+    expect(milestoneIds.length).toBeGreaterThan(1);
+    tester.view.perform({ type: "setMilestones", milestoneIds });
+    expect(tester.store.load()?.warband).toMatchObject({ stash: [{ amount: 1 }], missionsDone: [expect.any(String)] });
+    expect(tester.view.last.debug?.milestones?.groups.flatMap(({ choices }) => choices.filter(({ isOn }) => isOn).map(({ id }) => id))).toEqual(milestoneIds);
+  });
+
   it("offers to give fighters statuses only to an admin", () => {
     const statuses = ({ view }: ReturnType<typeof host>) => {
       const { screen } = view.last;

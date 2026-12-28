@@ -2,6 +2,7 @@ import type { HellLevel } from "../../domain/model/hell";
 import { raidsOf } from "../../domain/model/hell";
 import type { MissionDefinition } from "../../domain/model/mission";
 import type { Warband } from "../../domain/model/warband";
+import { hasDone } from "../../domain/model/warband";
 import type { MissionBoard } from "../../domain/rules/missionBoard";
 
 /** What the board is made of: the theme's missions, and the hell that raids go to. */
@@ -28,11 +29,16 @@ export class DataDrivenMissionBoard implements MissionBoard {
     return [...this.missions, ...this.raids].filter((mission) => isFor(mission, warbandTypeId));
   }
 
+  missionsDoneOnceBy(warbandTypeId: string): readonly MissionDefinition[] {
+    return this.missions.filter((mission) => isFor(mission, warbandTypeId) && isDoneOnce(mission));
+  }
+
   mission(missionId: string): MissionDefinition | undefined {
     return [...this.missions, ...this.raids].find((mission) => mission.id === missionId);
   }
 }
 
 /** What somebody asked for is done once. */
-const isOver = ({ id, client }: MissionDefinition, { missionsDone = [] }: Warband): boolean => client !== undefined && missionsDone.includes(id);
+const isDoneOnce = ({ client }: MissionDefinition): boolean => client !== undefined;
+const isOver = (mission: MissionDefinition, warband: Warband): boolean => isDoneOnce(mission) && hasDone(warband, mission.id);
 const isFor = ({ warbands }: MissionDefinition, warbandTypeId: string): boolean => !warbands || warbands.includes(warbandTypeId);

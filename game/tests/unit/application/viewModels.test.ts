@@ -772,7 +772,7 @@ describe("strategic view model", () => {
 
   it("names a debug grant in the theme's currency", () => {
     const divine = context(DIVINE);
-    expect(debugModel([addFunds(7)], newCampaign(divine), divine)?.actions[0]?.label).toBe("+7 favour");
+    expect(debugModel([addFunds(7)], [], newCampaign(divine), divine)?.actions[0]?.label).toBe("+7 favour");
   });
 
   it("uses the theme's own words", () => {

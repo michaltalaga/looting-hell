@@ -8,14 +8,6 @@
 .admin-fold[hidden] {
   display: none;
 }
-/* What is said of it: room for two lines, so that whatever is under it stays in its place. */
-.admin-fold-words {
-  min-height: 2.6em;
-  margin: 8px 0 6px;
-  color: var(--muted);
-  font-size: 0.9rem;
-  line-height: 1.3;
-}
 /* Opened, it takes its room from what a fighter brings into a battle and from the picture, all of it in a low window, so the card still needs no scroll: the camp behind shows them as they are now. */
 .fighter-card:has(.admin-fold:not([hidden])) :is(.weapon-slots, .fighter-card-gear, .stat-row, .ability-list) {
   display: none;

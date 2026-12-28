@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
-import { band, building, chooseMission, coffer, funds, KIT_CARD_LAYOUT, KIT_LAYOUT, lineUp, takeMission } from "./campPage.ts";
+import { band, building, chooseMission, coffer, funds, hellMap, KIT_CARD_LAYOUT, KIT_LAYOUT, lineUp, missions, takeMission } from "./campPage.ts";
+import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { isSave, OWN_COMPUTER, startGame } from "./newGame.ts";
 import { signInAs } from "./signInPage.ts";
@@ -133,4 +134,48 @@ test("an admin adds gold in debug mode on any screen, and finds it saved", async
   await debug(page).getByRole("button", { name: "Debug" }).click();
   await debug(page).getByRole("button", { name: "+100 gold" }).click();
   await expect(funds(page)).toHaveText("1700");
+});
+
+test("an admin gives the band relics, which open levels of hell at once, and missions done, and takes them away again", async ({ page }) => {
+  await signInAs(page);
+  await startGame(page);
+  const districts = (await hellMap(page)).locator("[data-district]");
+  await expect(districts).toHaveCount(5);
+  await debug(page).getByRole("button", { name: "Debug" }).click();
+  const tray = debug(page).getByRole("group", { name: "Debug" });
+  const relics = tray.getByRole("group", { name: "Relics" });
+  const done = tray.getByRole("group", { name: "Missions done" });
+  const save = tray.getByRole("button", { name: "Save" });
+  const lit = tray.getByRole("button", { pressed: true });
+  await expect(save).toBeDisabled();
+  await done.getByRole("button", { name: "Silence the cantor" }).click();
+  await expect(tray).toContainText("Gone from the missions board");
+  await relics.getByRole("button", { name: "Toe of St. Servatius" }).click();
+  await expect(tray).toContainText("Opens the way to Dis, the Walled City");
+  await expectToFit(page, "the relics and the missions chosen by an admin");
+  await page.mouse.move(0, 0);
+  await expect(tray).toHaveScreenshot("milestones-chosen.png", KIT_CARD_LAYOUT);
+  await expect(districts).toHaveCount(5);
+  const saved = page.waitForResponse(isSave);
+  await save.click();
+  await expect(districts).toHaveCount(9);
+  await expect(save).toBeDisabled();
+  await saved;
+
+  await page.reload();
+  await expect(districts).toHaveCount(9);
+  await page.keyboard.press("Escape");
+  await missions(page);
+  await expect(page.locator("[data-mission]")).toHaveCount(2);
+  await debug(page).getByRole("button", { name: "Debug" }).click();
+  await expect(lit).toHaveText(["Toe of St. Servatius", "Silence the cantor"]);
+  for (const name of ["Toe of St. Servatius", "Silence the cantor"]) await tray.getByRole("button", { name }).click();
+  await save.click();
+  await expect(lit).toHaveCount(0);
+  await expect(page.locator("[data-mission]")).toHaveCount(3);
+  await page.keyboard.press("Escape");
+  await expect(tray).toBeHidden();
+  await page.getByRole("button", { name: "Back to camp" }).click();
+  await hellMap(page);
+  await expect(districts).toHaveCount(5);
 });

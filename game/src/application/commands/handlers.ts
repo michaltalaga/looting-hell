@@ -13,6 +13,7 @@ import { keepMoment } from "./keepMoment";
 import { raise } from "./raise";
 import { recordBattle } from "./recordBattle";
 import { removeImprovement } from "./removeImprovement";
+import { setMilestones } from "./setMilestones";
 import { setStatuses } from "./setStatuses";
 import { tearDown } from "./tearDown";
 import { toggleMuster } from "./toggleMuster";
@@ -35,6 +36,7 @@ export const STANDARD_COMMAND_HANDLERS: CommandHandlers = {
   enterCamp,
   grantFunds,
   setStatuses,
+  setMilestones,
   keepMoment,
   goBack,
   updateFighters,

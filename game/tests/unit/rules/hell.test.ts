@@ -71,6 +71,10 @@ describe("the board of missions", () => {
     expect(ids(board.missionsFor(band({ missionsDone: ["job", "for-nobody", "f0"] })))).toEqual(["for-nobody"]);
   });
 
+  it("knows which missions a band does but once, done or not: those that somebody asked for", () => {
+    expect(ids(board.missionsDoneOnceBy(band().typeId))).toEqual(["job"]);
+  });
+
   it("knows a raid as it knows a mission, whoever may be on it", () => {
     expect(board.mission("t1")?.id).toBe("t1");
     expect(board.mission("for-others")?.id).toBe("for-others");

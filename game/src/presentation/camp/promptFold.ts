@@ -18,7 +18,7 @@ export class PromptFold {
   render(villagerId: string, prompter: Prompter): FoldParts | null {
     const things = prompter.thingsToDo(villagerId);
     if (things.length === 0) return null;
-    const answer = el("p", { className: "admin-fold-words", attrs: { role: "status" } }, HOW_TO);
+    const answer = el("p", { className: "debug-words", attrs: { role: "status" } }, HOW_TO);
     const choice = (what: Doing | "everything", label: string) => {
       const ask = () => {
         answer.textContent = ANSWERS[prompter.ask(villagerId, what) ? "goes" : "busy"];

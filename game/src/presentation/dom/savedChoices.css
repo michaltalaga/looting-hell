@@ -3,11 +3,14 @@
   border-color: var(--gold);
   box-shadow: 0 0 0 1px var(--gold);
 }
-.status-save {
+.choice-group > .heading {
+  margin: 0 0 8px;
+}
+.choices-save {
   display: flex;
   gap: 18px;
 }
-.status-save .button {
+.choices-save .button {
   flex: 1;
   min-width: 0;
   min-height: 36px;
