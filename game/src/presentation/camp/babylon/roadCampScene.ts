@@ -151,16 +151,20 @@ class RoadCampScene implements CampScene {
       stage,
       missions: () => this.model?.missions.length ?? 0,
       isSeen: () => !this.curtain.isClosed,
-      setsOff: () => {
-        this.overlay.element.hidden = true;
-        this.pickables.pointAtNothing();
-      },
-      turnsBack: () => {
-        this.overlay.element.hidden = false;
-        moved();
-      },
+      setsOff: () => this.leaveOff(),
+      steersOver: (element) => this.steering.steerOver(element),
     });
-    this.steering = new Steering({ view: this.element, stage, pointed: () => this.pickables.pointed, isHeld: () => this.board.isReading, steered: () => this.following.leaveOff(), hear });
+    this.steering = new Steering({
+      view: this.element,
+      stage,
+      pointed: () => this.pickables.pointed,
+      isUpClose: () => this.board.isReading,
+      steered: () => {
+        this.following.leaveOff();
+        this.board.steeredAway();
+      },
+      hear,
+    });
     this.resize.observe(this.element);
     this.setShown(true);
   }

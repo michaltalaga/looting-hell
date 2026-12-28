@@ -43,6 +43,8 @@ const WALKED_ON = 60;
 const COME_NEAR = 1.5;
 /** How far down the screen somebody carried out of the distant gate must have come to be on their way for sure, in pixels. */
 const CARRIED_ON = 4;
+/** So far within a sheet's left edge the mouse is on it for sure, in pixels. */
+const SHEET_EDGE = 20;
 /** Under the planks of the mission board, for whoever stands before it. */
 const BESIDE_THE_BOARD = { x: 5, y: WINDOW.height - 10 };
 /** A sheet on the way to be read is at least so many times smaller than there when it takes over from the one nailed up, even if the next frame comes as late as the camp makes up for. */
@@ -532,9 +534,9 @@ test("the player walks up to the board where the band gathers, reads the mission
   expect(nearer[0]?.wide).toBeLessThan((nearer.at(-1)?.wide ?? Number.NaN) / STILL_SMALLER);
   expect(nearer.map(({ wide }) => wide)).toEqual(nearer.map(({ wide }) => wide).sort((a, b) => a - b));
   expect(nearer.filter(({ opacity }) => opacity !== 1)).toEqual([]);
-  // The camp is still there behind the sheets, without its own buttons.
+  // The camp is still there behind the sheets, and nothing in it asks to be read.
   await expect(scene(page).locator("canvas")).toBeVisible();
-  await expect(scene(page).locator("[data-plot]").first()).toBeHidden();
+  await expect(scene(page).locator("[data-plot]").first()).toHaveCSS("opacity", "0");
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("missions-3d.png", { ...KIT_LAYOUT, ...DRAWN });
 
@@ -556,6 +558,17 @@ test("the player walks up to the board where the band gathers, reads the mission
   await expect(page.getByTestId("camp-screen")).toBeVisible();
   expect(await board.count()).toBe(0);
   await atStart();
+
+  // As from any building, the wheel leads away from the board, over a sheet too, and the player goes on from near it; turned the other way it changes nothing there.
+  await scene(page).getByRole("button", { name: "Mission board" }).click();
+  await expect(board).toHaveAttribute("data-reading", "there", WALKED);
+  await page.mouse.move(one!.left + SHEET_EDGE, one!.middle);
+  await page.mouse.wheel(0, -PUSH);
+  await expect(board).toHaveAttribute("data-reading", "there");
+  await page.mouse.wheel(0, PUSH);
+  await expect(board).toBeHidden(WALKED);
+  await atRest(plate(page, "bell-of-alarms"));
+  expect(Math.abs((await plateDown(page, "bell-of-alarms")) - start)).toBeGreaterThan(WALKED_ON);
 });
 
 test("the relics a band carried out of hell stand in its Reliquary once that is built, and nowhere before; from near each tells what it is", async ({ page }) => {

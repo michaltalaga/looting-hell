@@ -145,6 +145,29 @@ describe("dragging over a 3D view", () => {
     expect(tilt).toBe(0);
   });
 
+  it("leaves the wheel and the finger to what scrolls by itself, and to nothing that shows all it has", () => {
+    const [list, line] = [document.createElement("div"), document.createElement("p")];
+    list.append(line);
+    element.append(list);
+    list.style.overflowY = "auto";
+    let holds = 500;
+    Object.defineProperties(list, { scrollHeight: { get: () => holds }, clientHeight: { value: 200 } });
+    const over = (on: HTMLElement) => {
+      const wheel = new WheelEvent("wheel", { deltaY: 100, bubbles: true, cancelable: true });
+      on.dispatchEvent(wheel);
+      pointer("pointerdown", 100, 0, 1, on);
+      pointer("pointermove", 130, 0, 1, window);
+      pointer("pointerup", 130, 0, 1, window);
+      const heard = [wheel.defaultPrevented, nearer.mock.calls.length, drag.mock.calls.length];
+      vi.clearAllMocks();
+      return heard;
+    };
+    expect(over(line)).toEqual([false, 0, 0]);
+    expect(over(button)).toEqual([true, 1, 1]);
+    holds = 200;
+    expect(over(line)).toEqual([true, 1, 1]);
+  });
+
   it("ignores a pointer that moves without being pressed, and everything once stopped", () => {
     pointer("pointermove", 300);
     stop();

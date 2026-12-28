@@ -42,6 +42,7 @@ import { HelpersThere } from "./stage/helpersThere";
 import { Outlines } from "./stage/outlines";
 import { People } from "./stage/people";
 import type { PersonsPlace } from "./stage/people";
+import { PlacesToVisit, planksOf, visitedAs } from "./stage/placesToVisit";
 import { Relics } from "./stage/relics";
 import { Returns } from "./stage/returns";
 import { ThingsInUse } from "./stage/thingsInUse";
@@ -88,7 +89,7 @@ export class CampStage implements Curtained {
   private readonly whereabouts: Whereabouts;
   private readonly hear: CampListener;
   private readonly still: () => boolean;
-  /** Takes the viewer up to a building and back. */
+  /** Takes the viewer up to a building or the missions' board, and back. */
   readonly onlooker: Onlooker;
   private readonly furnishings: Furnishings;
   private readonly buildings: Buildings;
@@ -129,7 +130,8 @@ export class CampStage implements Curtained {
     };
     const models = this.models = new CampModels(scene, library, this.drawing, restood, (at) => groundBy(plan, at));
     this.sites = this.sitesFor(rested);
-    this.onlooker = new Onlooker(this.camera, this.sites, whereabouts, clear);
+    const board = missionBoardOf(look.gathering);
+    this.onlooker = new Onlooker(this.camera, new PlacesToVisit(this.sites, board ? planksOf(board, groundUnderfoot(plan, board)) : []), whereabouts, clear);
     this.band = new CampBand(scene, library, this.drawing, borneAs(look.markers));
     this.figures = new CampFigures(look);
     this.helpers = new HelpersThere(look, this.figures);
@@ -148,7 +150,6 @@ export class CampStage implements Curtained {
     this.relics = new Relics(models, plan, look, this.buildings);
     this.cemetery = new Cemetery(models, plan, look, this.dug, burials);
     this.inUse = new ThingsInUse(models, plan, look, whereabouts.chance);
-    const board = missionBoardOf(look.gathering);
     this.sheets = board ? new MissionSheets(scene, this.drawing, board, groundUnderfoot(plan, board), restood) : null;
     this.outlines = new Outlines({ scene, camera: this.camera, models, sites: this.sites, band: this.band, furnishings: this.furnishings, cemetery: this.cemetery });
     this.furnishings.putDown(look);
@@ -175,7 +176,8 @@ export class CampStage implements Curtained {
 
   /** Whether the viewer has come up to a thing that the player picked. */
   isVisited(target: CampTarget): boolean {
-    return target.kind === "building" && target.id === this.onlooker.visited;
+    const { visited } = this.onlooker;
+    return visited !== null && visitedAs(target) === visited;
   }
 
   /**

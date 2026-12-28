@@ -2,7 +2,7 @@ import type { FigureModel } from "../../application/view/figureModel";
 import type { MissionCardModel } from "../../application/view/missionCardModel";
 import type { RelicModel } from "../../application/view/relicModel";
 import type { ImprovementStatus, LastBattle } from "../../application/view/viewModel";
-import type { LaidBoard, Point, SheetStrip } from "../dom/board/missionBoardView";
+import type { LaidBoard, SheetStrip } from "../dom/board/missionBoardView";
 import type { CampListener } from "./campMoments";
 import type { CampLook, Likeness } from "./road/campLook";
 import type { Doing } from "./road/gathering";
@@ -114,8 +114,12 @@ export type SheetMaker = (missions: readonly MissionCardModel[]) => Promise<Shee
 
 /** The missions laid over a scene, to be read once the viewer is before the board standing in it. */
 export interface SheetsOver extends Pick<LaidBoard, "follow"> {
+  /** What they are laid in: the player steers the viewer over them as over the scene. */
+  readonly element: HTMLElement;
   /** The part of the view they are read in. */
   room(): Room;
+  /** Told that the player has steered the viewer away from the board. */
+  leave(): void;
 }
 
 /** The mission board standing in a scene, which the viewer can be brought up to. */
@@ -123,13 +127,12 @@ export interface StandingBoard {
   /**
    * Brings the viewer up to the board until it is right behind the sheets laid over the scene, and keeps it there
    * however those change. They walk there, with those sheets following its own, or stand there at once. Resolves once
-   * they are there, with the camp drawn round them when they didn't walk.
+   * they are there, with the camp drawn round them when they didn't walk. The camp round the board can be picked from
+   * and steered in meanwhile, as at a building.
    */
   comeUp(sheets: SheetsOver, atOnce: boolean): Promise<void>;
-  /** Lets the viewer walk back to where they were, the sheets following again, or has them there at once; resolves once those are of no more use. */
+  /** Lets the viewer walk back to where they were, or go on from the board to where the player has steered them, the sheets following again, or has them there at once; resolves once those are of no more use. */
   goBack(atOnce: boolean): Promise<void>;
-  /** Whether its planks are what is seen at a point of the window. */
-  isAt(at: Point): boolean;
 }
 
 /** Has the villagers of a scene do what they do there when it is asked for, rather than when its turn comes, for whoever wants to look at it. */

@@ -48,6 +48,9 @@ export interface CampScreenParts {
   readonly typeEditor?: FighterTypeEditor;
 }
 
+/** What is picked for as long as the missions are read. */
+const THE_BOARD: CampTarget = { kind: "missions" };
+
 /** How the ways on from the camp are pictured: the missions nailed up there, and hell behind its gate. */
 export interface WaysOnViews {
   readonly missions: MissionBoardView;
@@ -123,11 +126,11 @@ export class CampScreen {
     return this.element;
   }
 
-  /** The missions, read at the board that stands in the camp: from the camp the player walks up to it. */
+  /** The missions, read at the board that stands in the camp: from the camp the player walks up to it, as to a building they pick. */
   renderBoard(board: BoardScreenModel, emit: Emit): HTMLElement {
     const isNew = !this.reading.isOpen;
     const walks = isNew && this.model !== null && this.element.isConnected;
-    this.show(board.camp, emit, () => this.reading.lay(board, emit));
+    this.show(board.camp, emit, () => this.reading.lay(board, emit), THE_BOARD);
     if (isNew) this.reading.comeUp(walks);
     return this.element;
   }
@@ -141,10 +144,10 @@ export class CampScreen {
   }
 
   /** The camp with something laid over it, and no card open. */
-  private show(camp: CampScreenModel, emit: Emit, lay: () => void): void {
+  private show(camp: CampScreenModel, emit: Emit, lay: () => void, picked: CampTarget | null = null): void {
     this.model = camp;
     this.emit = emit;
-    this.selected = null;
+    this.selected = picked;
     this.ahead.stop();
     lay();
     this.ensureScene(camp);
@@ -247,13 +250,14 @@ export class CampScreen {
     this.ahead.haveReady(setting, picturedCards(this.model, setting.look, { smallTalk: this.smallTalk, hiring: this.hiring }));
   }
 
-  /** The board of missions and the gate of hell lead on, anything else shows its card, and a click beside them all closes the one open. */
+  /** The board of missions and the gate of hell lead on, anything else shows its card, and a click beside them all closes the one open, or leaves the missions. */
   private pick(target: CampTarget | null): void {
-    if (!target && !this.selected) return;
+    if (this.reading.isOpen ? !this.reading.isLeftFor(target) : !target && !this.selected) return;
     this.element.dispatchEvent(new Event(PICKED, { bubbles: true }));
     const leads = target && this.model && wayOn(target, this.model);
-    if (leads) this.emit(leads.intent);
-    else this.select(target);
+    if (leads) return this.emit(leads.intent);
+    this.reading.goBack();
+    this.select(target);
   }
 
   private select(target: CampTarget | null): void {
@@ -267,7 +271,7 @@ export class CampScreen {
     const model = this.model;
     if (!model) return;
     const card = this.selected ? campCard(this.selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { smallTalk: this.smallTalk, hiring: this.hiring, statuses: this.statuses, editor: this.typeEditor, prompts: this.prompts, prompter: model.promptsVillagers ? this.scene?.prompter : undefined }) : null;
-    if (this.selected && !card) this.selected = null;
+    if (!card && !this.reading.isOpen) this.selected = null;
     this.scene?.show(sceneModelOf(model, this.selected));
     this.element.setAttribute("aria-label", model.homeName);
     const parts = [

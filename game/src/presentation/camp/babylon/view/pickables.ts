@@ -106,12 +106,6 @@ export class Pickables {
     this.ring();
   }
 
-  /** Nothing is pointed at any more, wherever the pointer is. */
-  pointAtNothing(): void {
-    this.pointedName = null;
-    this.mark();
-  }
-
   /** Shows what is picked and what is pointed at. */
   mark(): void {
     const selected = this.host.selected();

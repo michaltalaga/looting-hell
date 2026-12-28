@@ -176,9 +176,10 @@ export class RoadCamera {
     this.stand();
   }
 
-  /** Lets the viewer walk back to where they were on the road, or has them there at once. */
+  /** Lets the viewer walk back to where they are bound on the road, or has them there at once. Whoever stands at the spot goes straight there, not by where on the road they had left for it. */
   letBack(atOnce: boolean): void {
     this.led = false;
+    if (atOnce || this.onWay === 1) this.at = this.bound;
     if (!atOnce) return;
     this.onWay = 0;
     this.stand();
@@ -245,6 +246,11 @@ export class RoadCamera {
     this.at = between(this.at, this.bound, Math.min(1 - lag ** Math.min(seconds, 1), fastest));
     this.stand();
     return true;
+  }
+
+  /** Whether it is known how wide the viewer's picture is, and so what is seen in it. */
+  get hasPicture(): boolean {
+    return this.aspect > 0;
   }
 
   /** Whether the viewer is where they are bound, or as good as there. */
