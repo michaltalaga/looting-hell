@@ -27,7 +27,7 @@ export class StoreyPicker {
   }
 
   private storey(turned: Turned, isShown: boolean): HTMLElement {
-    return button("other", { attrs: { "aria-pressed": String(isShown), title: "Takes off the houses what is over this. Page Up and Page Down turn to the floor above and below" }, onClick: () => this.choose(turned) }, NAMES.get(turned) ?? `Floor ${turned}`);
+    return button("other", { attrs: { "aria-pressed": String(isShown), title: "Takes off the houses what is over this. The wheel, or Page Up and Page Down, turns to the floor above and below" }, onClick: () => this.choose(turned) }, NAMES.get(turned) ?? `Floor ${turned}`);
   }
 }
 

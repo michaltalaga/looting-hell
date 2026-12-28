@@ -43,6 +43,11 @@ export class ShownStorey {
     this.lead(picked);
   }
 
+  /** Goes to those picked once more, although they are the same as before and on the same storeys. */
+  followAnew(): void {
+    this.followed = "";
+  }
+
   /** Shows somebody the player goes to, picked or not. */
   goTo(fighter: BattleFighter): void {
     this.chosen = null;

@@ -1,4 +1,5 @@
 import { CLICK_SLOP, MAIN_BUTTON } from "./clicks";
+import { WheelSteps } from "./wheelSteps";
 
 /** A place in the window, in pixels. */
 export interface PointerPlace {
@@ -6,7 +7,7 @@ export interface PointerPlace {
   readonly y: number;
 }
 
-/** What the mouse or fingers over a 3D view of the game ask for, the camp's and a battle's alike, and as most strategy games have it: a drag, to move; a wheel or a pinch, to go nearer or further; a drag with another button, or two fingers turned, to look round. A wheel turned sideways moves as a drag does. */
+/** What the mouse or fingers over a 3D view of the game ask for, the camp's and a battle's alike, and as most strategy games have it: a drag, to move; a wheel or a pinch, to go nearer or further, or a wheel with Ctrl held where the wheel alone climbs from floor to floor; a drag with another button, or two fingers turned, to look round. A wheel turned sideways moves as a drag does. */
 export interface Dragged {
   /** The pointer moved this many pixels from a place, the ground under it with it. */
   drag(right: number, down: number, from: PointerPlace): void;
@@ -28,6 +29,20 @@ export interface Boxing {
   giveUp(): void;
 }
 
+/** Floors that the wheel climbs between, where the view has them. */
+export interface Climbing {
+  /** Whether the wheel alone climbs now, so that it goes nearer only with Ctrl held. */
+  begins(): boolean;
+  /** Goes a floor up, or down for less than 0. */
+  climb(way: 1 | -1): void;
+}
+
+/** What else than moving about a view has the mouse do. */
+export interface MoreUses {
+  readonly boxing?: Boxing;
+  readonly climbing?: Climbing;
+}
+
 /** One notch of a mouse wheel, in the pixels it reports, and how far two fingers part for as much, in pixels. */
 const NOTCH = 100;
 const PINCH_NOTCH = 40;
@@ -42,15 +57,21 @@ interface Down extends PointerPlace {
 }
 
 /** Listens to an element, buttons over it included, for drags, wheels and pinches; a drag that ends over a button doesn't press it. Returns what stops it. */
-export function listenForDrags(element: HTMLElement, dragged: Dragged, boxing?: Boxing): () => void {
+export function listenForDrags(element: HTMLElement, dragged: Dragged, { boxing, climbing }: MoreUses = {}): () => void {
   const pointers = new Map<number, Down>();
   let moved = 0;
   let swept = false;
+  const steps = new WheelSteps();
   /** How far apart two fingers are, which way one is from the other, and the middle between them. */
   const fingers = () => {
     const [a, b] = [...pointers.values()];
     if (!a || !b) return null;
     return { span: Math.hypot(a.x - b.x, a.y - b.y), way: Math.atan2(b.y - a.y, b.x - a.x), middle: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+  };
+  const turnWheel = (notches: number, to: PointerPlace, isToGoNearer: boolean) => {
+    if (isToGoNearer || !climbing?.begins()) return dragged.nearer(notches, to);
+    const way = steps.take(notches);
+    if (way !== 0) climbing.climb(way);
   };
   const listeners = {
     pointerdown: (event: PointerEvent) => {
@@ -92,7 +113,7 @@ export function listenForDrags(element: HTMLElement, dragged: Dragged, boxing?: 
     wheel: (event: WheelEvent) => {
       event.preventDefault();
       const at = { x: event.clientX, y: event.clientY };
-      if (event.deltaY !== 0) dragged.nearer(-event.deltaY / NOTCH, at);
+      if (event.deltaY !== 0) turnWheel(-event.deltaY / NOTCH, at, event.ctrlKey || event.metaKey);
       if (event.deltaX !== 0) dragged.drag(-event.deltaX, 0, at);
     },
     // The middle button looks round, so it doesn't start the browser's own scrolling.

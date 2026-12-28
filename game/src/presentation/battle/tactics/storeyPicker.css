@@ -1,18 +1,20 @@
-/* The storeys of the houses and their roofs, at the right, over the button in the corner and the frame rate, the shown one lit. */
+/* The storeys of the houses and their roofs, at the right, over the button in the corner and the frame rate, the shown one lit. Small, as the wheel turns to them. */
 .storey-picker {
   position: absolute;
   right: calc(var(--ways-aside) + var(--details-room, 0px));
   bottom: calc(var(--ways-room) + 38px);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 .storey-picker:empty {
   display: none;
 }
 .storey-picker .button {
-  min-width: 124px;
-  padding: 0 20px;
+  min-width: 92px;
+  min-height: 28px;
+  padding: 0 14px;
+  font-size: 0.85rem;
 }
 .storey-picker .button:not([aria-pressed="true"]) {
   opacity: 0.72;
@@ -30,11 +32,12 @@
     right: auto;
     bottom: auto;
     left: 8px;
+    gap: 4px;
   }
   .storey-picker .button {
     min-width: 0;
     min-height: 32px;
-    font-size: 0.85rem;
+    padding: 0 20px;
   }
 }
 /* On its side it leaves them little height over what to do. */

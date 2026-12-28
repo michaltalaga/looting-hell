@@ -28,8 +28,10 @@ const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
 const CONTROLS = [".battle-look-slot button", ".options-toggle", ".battle-bar > .button:last-of-type", ".ways .button", ".band-sizes", ".moods", ".place-picker button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first"];
 /** How far a fighter near the middle of the screen may move, in pixels, when 3D gives way to flat pixels: 3D draws near things larger, those don't. */
 const PERSPECTIVE = 40;
-/** How far the mouse drags the board, and one push of its wheel, in pixels. */
+/** How far the mouse drags the board, and its wheel turns to go nearer, in pixels. */
 const DRAG = 250;
+/** One push of the wheel toward the player, a floor down in a house, in the pixels it reports. */
+const WHEEL_PUSH = 100;
 /** How much more of one of red, green and blue than of the others makes a pixel clearly that colour, from 0 to 255; and at least how many pixels of the small board turn green once the free hexes are lit. */
 const CLEARLY = 25;
 const LIT_GROUND = 20_000;
@@ -426,7 +428,7 @@ test("changing the look keeps the camera where it is", async ({ page }) => {
   }
 });
 
-test("dragging the board moves it, the right button turns it and the wheel goes nearer, as in the camp, and none of them lets the chosen fighter go", async ({ page }) => {
+test("dragging the board moves it, the right button turns it and the wheel with Ctrl goes nearer, as the page says to whoever turns it without, and none of them lets the chosen fighter go", async ({ page }) => {
   await openTrial(page, "&mood=bright");
   const tag = await tagOfMiddle(page);
   const board = (await page.getByTestId("battlefield").boundingBox(DRAWN))!;
@@ -441,11 +443,20 @@ test("dragging the board moves it, the right button turns it and the wheel goes 
   await drag("right");
   await expect.poll(async () => apart(await middleOf(tag), moved), DRAWN).toBeGreaterThan(PERSPECTIVE);
   const turned = await whereItStops(page, tag);
-  // While the CPU draws the board a wheel event can be lost, so the wheel turns again until the view has zoomed.
+  // While the CPU draws the board a wheel event can be lost, so the wheel turns again until it has been heard.
+  const hint = page.getByTestId("hint");
+  await expect.poll(async () => {
+    await page.mouse.wheel(0, -DRAG);
+    return hint.textContent();
+  }, DRAWN).toContain("Hold Ctrl");
+  expect(apart(await whereItStops(page, tag), turned)).toBeLessThanOrEqual(1);
+  await page.keyboard.down("Control");
   await expect.poll(async () => {
     await page.mouse.wheel(0, -DRAG);
     return apart(await middleOf(tag), turned);
-  }, DRAWN).toBeGreaterThan(0);
+  }, DRAWN).toBeGreaterThan(1);
+  await page.keyboard.up("Control");
+  await expect(hint).not.toContainText("Hold Ctrl");
   await expect(tag).toHaveCount(1);
   await expectDragToTakeNothing(page, "the battle");
 });
@@ -636,11 +647,17 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect.poll(() => brightness(page, HOUSE.front), DRAWN).toBeLessThan(closed * FLOOR_DARKER);
     });
 
-    test("shows any of its floors, by button and by key, and is walked up and down in", async ({ page }) => {
+    test("shows any of its floors, by the wheel, by button and by key, and is walked up and down in", async ({ page }) => {
       await lookAtIt(page);
       const shown = page.getByTestId("storeys").locator('[aria-pressed="true"]');
       const arrow = tagIn(page).getByRole("img", { name: /^On a floor/ });
+      // The page is told of the wheel, as an event of its own may be lost while the CPU draws the board.
+      const turnWheel = (deltaY: number) => page.getByTestId("battlefield").dispatchEvent("wheel", { deltaY, cancelable: true });
       await expect(shown).toHaveText("Roofs");
+      for (const [deltaY, floor] of [[WHEEL_PUSH, "Upper floor"], [WHEEL_PUSH, "Ground"], [-WHEEL_PUSH, "Upper floor"], [-WHEEL_PUSH, "Roofs"]] as const) {
+        await turnWheel(deltaY);
+        await expect(shown).toHaveText(floor);
+      }
       await page.getByRole("button", { name: "Upper floor" }).click();
       await expect(shown).toHaveText("Upper floor");
       await sendTo(page, HOUSE.upstairs);

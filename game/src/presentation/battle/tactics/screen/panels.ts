@@ -40,6 +40,9 @@ export class Panels {
   private readonly endTray: EndTray;
   private readonly history = new BattleHistoryTray();
   private readonly drawn = new Map<string, string>();
+  private model: TacticalViewModel | null = null;
+  /** Why something the player did on the board itself came to nothing, said in place of what clicking does. */
+  private told: string | null = null;
 
   constructor(host: PanelsHost) {
     this.host = host;
@@ -66,8 +69,15 @@ export class Panels {
     this.details.redraw();
   }
 
+  /** Tells the player why what they did on the board came to nothing, until told that they did something else, by null. */
+  tell(why: string | null): void {
+    this.told = why;
+    if (this.model) this.showLines(this.model);
+  }
+
   show(model: TacticalViewModel): void {
-    const { bar, ways: corners, hint, banner } = this.slots;
+    this.model = model;
+    const { bar, ways: corners, banner } = this.slots;
     this.showEndTray(model.endByHand);
     this.offerHistory(model.history);
     if (this.changed("bar", [model.title, model.goal, model.carried, model.heading, model.turn, model.retreat])) bar.replaceChildren(this.bar(model));
@@ -75,8 +85,13 @@ export class Panels {
     this.portraits.band.show(model);
     this.portraits.enemies.show({ fighters: model.enemies, label: model.enemiesLabel });
     this.details.show(model.fighters);
-    if (this.changed("hint", [model.hint, model.notice, model.newsLine])) hint.replaceChildren(lines(model));
+    this.showLines(model);
     if (this.changed("banner", [model.banner])) banner.replaceChildren(model.banner ? this.banner(model.banner) : el("span"));
+  }
+
+  private showLines({ hint, newsLine, ...model }: TacticalViewModel): void {
+    const notice = this.told ?? model.notice;
+    if (this.changed("hint", [hint, notice, newsLine])) this.slots.hint.replaceChildren(lines({ hint, notice, newsLine }));
   }
 
   /** The tool that ends the battle by hand, where the player has it. */
@@ -142,7 +157,7 @@ export class Panels {
 }
 
 /** What has just happened, and what clicking does now, or why it did nothing. */
-function lines({ newsLine, notice, hint }: TacticalViewModel): HTMLElement {
+function lines({ newsLine, notice, hint }: Pick<TacticalViewModel, "newsLine" | "notice" | "hint">): HTMLElement {
   return el(
     "div",
     { className: "tactics-lines" },
