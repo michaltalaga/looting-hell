@@ -101,7 +101,7 @@ A forge, a blessing and a weapons bay can all produce the same effect.
 ### 3.6 Build and test approach
 
 - **Testable before the battle engine exists.** Feed the between-fights layer fake battle reports.
-- **Economy simulation.** Run warbands through hundreds of simulated battles, with some playing daily and some weekly. Check that gold doesn't pile up, that upkeep isn't crushing, that an unlucky warband can recover, and that the underdog bonus closes gaps.
+- **Economy simulation.** Run warbands through hundreds of simulated battles, with some playing daily and some weekly. Check that gold doesn't pile up, that upkeep isn't crushing, that an unlucky warband can recover, and that the underdog bonus closes gaps. Built since: [balance.md](balance.md).
 - **One real theme first:** looting Hell (setting-looting-hell.md).
 - **One tiny test theme**, the divine theme with about five blessings and an exclusive patron. Its only job is to prove that the shared code holds no fantasy assumptions.
 

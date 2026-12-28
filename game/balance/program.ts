@@ -1,0 +1,34 @@
+// The simulator's program: asked for a study, it prints it; started as a thread, it plays what it is sent. `run.ts` starts it.
+
+import { isMainThread } from "node:worker_threads";
+import { crewOnThreads, playWhatIsSent } from "./crew/threads.ts";
+import { lootingHellWorld } from "./lootingHellWorld.ts";
+import { readOptions, USAGE } from "./options.ts";
+import { jobPlayer } from "./play/playJob.ts";
+import { answer } from "./report/answer.ts";
+
+/** How often it says how far it has come, in milliseconds. */
+const SAYS_EVERY = 10_000;
+
+if (isMainThread) await main();
+else playWhatIsSent(jobPlayer(lootingHellWorld));
+
+async function main(): Promise<void> {
+  const options = readOptions(process.argv.slice(2));
+  if (!options) {
+    console.log(USAGE);
+    return;
+  }
+  const crew = crewOnThreads(new URL(import.meta.url));
+  let said = Date.now();
+  try {
+    const text = await answer(crew, lootingHellWorld, options, (what, done, all) => {
+      if (Date.now() - said < SAYS_EVERY) return;
+      said = Date.now();
+      console.error(`${what}: ${done} of ${all}`);
+    });
+    console.log(text);
+  } finally {
+    await crew.dismiss();
+  }
+}

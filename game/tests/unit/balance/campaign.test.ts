@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import { readChange } from "../../../balance/changes/change.ts";
+import type { CampaignJob, CampaignTale } from "../../../balance/play/job.ts";
+import { playCampaign } from "../../../balance/play/playCampaign.ts";
+import type { WorldWith } from "../../../balance/play/world.ts";
+import type { Practice } from "../../../balance/player/practice.ts";
+import type { BattleReportSource } from "../../../src/domain/ports/battleReportSource";
+import { SimulatedBattle } from "../../../src/infrastructure/battle/simulatedBattle";
+import { context } from "../support/fixtures";
+import { quickWorld, worldFoughtBy } from "./quickWorld.ts";
+
+const [band] = context().theme.warbandTypes;
+if (!band) throw new Error("There is no warband");
+const missions = context().missions.missionsFor(band.id).map(({ id }) => id);
+
+/** A player who takes all fighters for alike and every mission for one that three win every other time. */
+const PRACTICE: Practice = { strength: {}, guards: Object.fromEntries(missions.map((id) => [id, 3])), steepness: 4, falls: { even: -1, steepness: 1 }, takes: Object.fromEntries(missions.map((id) => [id, { won: 250, lost: 0 }])), fallCost: 0.3 };
+
+const play = (worldWith: WorldWith, job: Partial<CampaignJob> = {}): Promise<CampaignTale> => playCampaign(worldWith(job.changes ?? []), { kind: "campaign", changes: [], warbandId: band.id, styleId: "usual", practice: PRACTICE, missions: 12, seed: 3, ...job });
+const sum = (gold: Readonly<Record<string, number>>) => Object.values(gold).reduce((total, amount) => total + amount, 0);
+
+/** An engine that decides every battle the same way: the quick one's report with the winner, and who fell, put otherwise. */
+const decided = (isWon: boolean, falls: boolean) => worldFoughtBy((theme, random): BattleReportSource => ({
+  async fight(roster, encounter) {
+    const report = await new SimulatedBattle(theme, random).fight(roster, encounter);
+    const own = new Set(roster.fighters.map(({ id }) => id));
+    const winner = report.participants.find(({ fighterIds }) => fighterIds.some((id) => own.has(id)) === isWon);
+    return { ...report, winnerWarbandId: winner?.warbandId ?? null, loot: isWon ? report.loot : [], fighters: report.fighters.map((fighter) => ({ ...fighter, takenOut: falls && own.has(fighter.fighterId) ? { by: "the enemy" } : null })) };
+  },
+}));
+
+describe("a campaign played by the simulator", () => {
+  it("is played by the game's own rules, so its gold adds up from one homecoming to the next, and comes out the same with the same dice", async () => {
+    const tale = await play(quickWorld);
+    expect(tale.missions.length).toBeGreaterThan(3);
+    for (const [at, { home, gold }] of tale.missions.entries()) {
+      const next = tale.missions[at + 1];
+      if (next) expect(next.home.funds).toBe(home.funds + sum(home.gold) + sum(gold));
+    }
+    expect(await play(quickWorld)).toEqual(tale);
+    expect(await play(quickWorld, { seed: 4 })).not.toEqual(tale);
+  });
+
+  it("goes on for its time where every battle is won, the band growing and building with the gold", async () => {
+    const { missions: gone, isBroke } = await play(decided(true, false), { missions: 20 });
+    expect([isBroke, gone.length]).toEqual([false, 20]);
+    expect(gone.every(({ isWon, team }) => isWon && team.every(({ fell }) => !fell))).toBe(true);
+    expect(gone.at(-1)?.home.fighters).toBeGreaterThan(gone[0]?.home.fighters ?? Infinity);
+    expect(gone.flatMap(({ home }) => home.raised).length).toBeGreaterThan(0);
+  });
+
+  it("ends broke where every battle is lost with everybody who went, once nobody can go and nothing is left to pay for it", async () => {
+    const { missions: gone, isBroke } = await play(decided(false, true), { missions: 200 });
+    expect(isBroke).toBe(true);
+    expect(gone.length).toBeLessThan(200);
+    expect(gone.every(({ isWon }) => !isWon)).toBe(true);
+    expect(gone.some(({ home }) => (home.gold["heal"] ?? 0) < 0 || home.hired.length > 0)).toBe(true);
+  });
+
+  it("is played by the content's numbers as they were changed", async () => {
+    const free = await play(quickWorld, { changes: [readChange(`${band.id}.startingFunds=9000`)] });
+    expect(free.missions[0]?.home.funds).toBe(9000);
+  });
+
+  it("is played more daringly by some than by others", async () => {
+    const spentAtFirst = async (styleId: string) => sum((await play(quickWorld, { styleId, missions: 1 })).missions[0]?.home.gold ?? {});
+    expect(await spentAtFirst("bold")).toBeLessThan(await spentAtFirst("careful"));
+    await expect(play(quickWorld, { styleId: "asleep" })).rejects.toThrow(/asleep/);
+  });
+});

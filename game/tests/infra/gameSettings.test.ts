@@ -28,6 +28,7 @@ describe("the game's build watch paths", () => {
     "game/tests/unit/architecture.test.ts",
     "game/admin/main.ts",
     "game/admin/vite.config.ts",
+    "game/balance/run.ts",
     ".claude/rules/game.md",
   ]) {
     test(`skip the deploy when only ${path} changes`, () => {

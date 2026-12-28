@@ -8,7 +8,7 @@ import type { BattleFields } from "./battlefieldProviders";
 import { battlefieldOf } from "./battlefieldProviders";
 
 /** How many boards there are of each kind of battlefield in each size: enough that no single one decides how a mission goes. */
-const BOARDS_OF_A_KIND = 8;
+const BOARDS_OF_A_KIND = 4;
 
 /**
  * A theme's battlefields for whoever fights hundreds of battles on them: a number of boards of each kind, made as they are first

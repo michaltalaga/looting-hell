@@ -21,6 +21,6 @@
     ]
   },
   "overrides": [
-    { "files": ["src/**", "admin/**", "worker/**", "infra/**", "tools/**"], "rules": { "max-lines": ["error", { "max": 300, "skipBlankLines": true, "skipComments": true }] } }
+    { "files": ["src/**", "admin/**", "balance/**", "worker/**", "infra/**", "tools/**"], "rules": { "max-lines": ["error", { "max": 300, "skipBlankLines": true, "skipComments": true }] } }
   ]
 }

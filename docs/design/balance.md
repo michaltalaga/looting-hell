@@ -1,0 +1,29 @@
+# Balance: the simulator of the economy
+
+How to run it and judge what it says: `.claude/rules/balance.md`. The code is `game/balance/`.
+
+## What it is for
+
+Michal asked (2026-12-28) for the economy to be checked by itself: how often battles are won, who dies and how many, whether missions pay, and whether fighters with such numbers at such a price are worth it. Not one exact answer but a range: with these prices a band is so rich that it has nothing to do with its gold, or it is a beggar after the third mission.
+
+- **What the economy is to be like** (agreed with him): somebody who plays sensibly goes broke in about one campaign of five, and there is always something the band can't afford yet. `targets.ts` holds it.
+- **For an agent first.** He looks at it now and then; Claude is to run it, judge it and suggest what to change. So it is a command that prints text or JSON.
+- **It outlives the rules.** How battles are fought isn't settled, and he wants neither a new battle engine nor new rules to mean a new simulator. This decides how it is built.
+
+## How it stays apart from the rules
+
+It plays the game as the game is, and holds no rule and no number of it. A campaign goes by the game's own commands and queries. A battle is whatever `BattleReportSource` the game fights with, picked in `lootingHellWorld.ts`: the turn-based battle today, led by a commander who asks the battle's rules for every chance (`BandCommander`). `tests/unit/balance/` plays the same campaigns with another engine.
+
+What a player has to know, such as how strong an archer is or how many it takes for a mission, is therefore **learned**: bands thrown together at random fight every mission, and from who won with whom comes how much each type does for a team (a logistic fit: the chance to win goes by the team's strength against what the mission takes). With changed rules, the same fights teach something else. That strength is also the measure of what a fighter is worth, as no formula over their numbers would notice what a bow is good for on the map.
+
+What does tie it to the game is what a player may do. Each thing done at home is a `Habit`, and the simulator warns when the game has a command that no habit gives.
+
+## The sensible player
+
+Between two missions they buy whatever promises more gold than it costs, by what the next mission is worth with it and without it: healing, hiring. What is left goes into buildings, the cheapest first, but for the pay of the next mission. They take the mission and the team that promise the most once everybody is paid and the fallen are made up for. The careful and the bold player weigh risk and savings otherwise: what comes of a campaign lies somewhere between them.
+
+They don't know what a building is good for, nor do they plan more than a mission ahead, so a person may do better. How often they win beside how often they expected to is in every report: far apart, the player misjudges the game, and the rest of the report means little.
+
+## The Balance page
+
+For Michal, who looks now and then: a page beside the editor plays the campaigns on his own computer and shows the few numbers that count first (who goes broke, whether there is something left to want, how many missions are won), then the gold mission by mission, and each fighter's price beside what they do for the band. A price can be typed in there and tried: what comes of it is set beside the game as it is. It is not saved, as a price tried is a question, not a decision.

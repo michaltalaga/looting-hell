@@ -1,0 +1,67 @@
+import { parseArgs } from "node:util";
+import type { Change } from "./changes/change.ts";
+import { readChange } from "./changes/change.ts";
+import { STYLES, styleOf, USUAL } from "./player/styles.ts";
+
+/** What the simulator was asked for on the command line. */
+export interface Options {
+  /** The warbands to look at; none named: all. */
+  readonly warbandIds: readonly string[];
+  readonly changes: readonly Change[];
+  readonly fights: number;
+  readonly campaigns: number;
+  readonly missions: number;
+  readonly styleIds: readonly string[];
+  readonly seed: number;
+  /** Whether all that was found out is to be printed as JSON, not as text. */
+  readonly asJson: boolean;
+}
+
+export const USAGE = `Plays campaigns by the game's own rules and says how its economy does.
+
+  npm run balance                                  every warband, as the game is
+  npm run balance -- --band landsknechts           one of them
+  npm run balance -- --set archer.cost=90          what if an archer cost 90; the game as it is beside it
+  npm run balance -- --set "*.reward.*.max=x1.2"   everything that has such a number, 1.2 times what it is
+
+  --band <id>        a warband, may be given several times
+  --set <change>     a number of the content tried otherwise, may be given several times; writes nothing
+  --campaigns <n>    campaigns in each style (default 60); more make the ranges narrower
+  --missions <n>     missions in each campaign (default 30)
+  --fights <n>       missions fought first to learn what each fighter is worth (default 700); 0 campaigns and more fights for fighters alone
+  --styles <ids>     ways to play, of ${STYLES.map(({ id }) => id).join(", ")}, or all (default usual); the first one counts
+  --seed <n>         other dice (default 1)
+  --json             everything found out, as JSON`;
+
+const NAMES = {
+  band: { type: "string", multiple: true, default: [] as string[] },
+  set: { type: "string", multiple: true, default: [] as string[] },
+  campaigns: { type: "string", default: "60" },
+  missions: { type: "string", default: "30" },
+  fights: { type: "string", default: "700" },
+  styles: { type: "string", default: USUAL.id },
+  seed: { type: "string", default: "1" },
+  json: { type: "boolean", default: false },
+  help: { type: "boolean", default: false },
+} as const;
+
+/** What was asked for, or null when it was only how to ask. */
+export function readOptions(words: readonly string[]): Options | null {
+  const { values } = parseArgs({ args: [...words], options: NAMES, strict: true });
+  if (values.help) return null;
+  const number = (name: "campaigns" | "missions" | "fights" | "seed", least: number) => {
+    const read = Number(values[name]);
+    if (!Number.isInteger(read) || read < least) throw new Error(`--${name} takes a whole number of at least ${least}, not "${values[name]}"`);
+    return read;
+  };
+  return {
+    warbandIds: values.band,
+    changes: values.set.map(readChange),
+    campaigns: number("campaigns", 0),
+    missions: number("missions", 1),
+    fights: number("fights", 1),
+    styleIds: values.styles === "all" ? [USUAL, ...STYLES.filter((style) => style !== USUAL)].map(({ id }) => id) : values.styles.split(",").map((id) => styleOf(id.trim()).id),
+    seed: number("seed", 1),
+    asJson: values.json,
+  };
+}

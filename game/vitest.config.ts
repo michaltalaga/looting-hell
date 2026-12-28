@@ -21,9 +21,9 @@ export default defineConfig({
     environment: "node",
     coverage: {
       provider: "v8",
-      include: ["src/**/*.ts", "admin/**/*.ts", "tools/**/*.ts"],
-      // The entry points only wire real objects together; the end-to-end tests cover them.
-      exclude: ["src/main.ts", "src/title.ts", "src/games.ts", "src/tacticsOverlay.ts", "src/trial.ts", "admin/main.ts", "admin/galleryMain.ts", "admin/vite.config.ts", "admin/game.vite.config.ts", "admin/editorServer.ts", "tools/textures/bake.ts", "tools/campPictures/bake.ts", "tools/campPictures/studio.ts", "tools/missionPictures/bake.ts", "tools/figures/outfits.ts", "tools/sounds/make.ts"],
+      include: ["src/**/*.ts", "admin/**/*.ts", "balance/**/*.ts", "tools/**/*.ts"],
+      // The entry points only wire real objects together; the end-to-end tests, and for the simulator tests/infra, cover them.
+      exclude: ["src/main.ts", "src/title.ts", "src/games.ts", "src/tacticsOverlay.ts", "src/trial.ts", "admin/main.ts", "admin/galleryMain.ts", "admin/balanceMain.ts", "admin/balanceWorker.ts", "admin/vite.config.ts", "admin/game.vite.config.ts", "admin/editorServer.ts", "balance/run.ts", "balance/program.ts", "balance/crew/threads.ts", "tools/textures/bake.ts", "tools/campPictures/bake.ts", "tools/campPictures/studio.ts", "tools/missionPictures/bake.ts", "tools/figures/outfits.ts", "tools/sounds/make.ts"],
       thresholds: { lines: 95, functions: 95, branches: 90, statements: 95 },
     },
   },
