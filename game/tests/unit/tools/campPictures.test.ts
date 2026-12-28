@@ -4,7 +4,7 @@ import { everyCampPicture } from "../../../src/composition/everyCampPicture";
 import { everyPortrait } from "../../../src/composition/everyPortrait";
 import { GAME_LOOKS } from "../../../src/composition/gameLooks";
 import { FIGURE_SETS } from "../../../src/composition/figureSets";
-import { HELD_AS, TRIAL_WEAPONS } from "../../../src/composition/theme";
+import { TRIAL_WEAPONS } from "../../../src/composition/theme";
 import { everyWeaponIcon, weaponIconName } from "../../../src/composition/weaponIcons";
 import { injured } from "../../../src/presentation/battle/injuredFigure";
 import { portraitName } from "../../../src/presentation/battle/portraitName";
@@ -62,12 +62,14 @@ describe("the camp's pictures made ahead", () => {
     expect(outOfDate.map(({ name }) => name)).toEqual([]);
   });
 
-  it("has an icon in every look of the game for each weapon that a hand holds, and none for teeth", () => {
-    const held = LOOTING_HELL.equipment.filter(({ id, weapon }) => weapon && HELD_AS.has(id));
-    expect(held).not.toEqual([]);
+  it("has an icon in every look of the game for each weapon that anybody fights with, held or their own teeth", () => {
+    const fighters = [...LOOTING_HELL.warbandTypes, ...TRIAL_BANDS].flatMap(({ recruits }) => recruits);
+    const weapons = new Set([...LOOTING_HELL.equipment, ...TRIAL_WEAPONS].filter(({ weapon }) => weapon).map(({ id }) => id));
+    const used = new Set([...fighters, ...LOOTING_HELL.foes].flatMap(({ equipment }) => equipment).filter((id) => weapons.has(id)));
+    expect([...used]).toEqual(expect.arrayContaining(["cleaver", "jaws", "maw"]));
     for (const { figures } of GAME_LOOKS) {
-      for (const { id } of held) expect(WEAPON_ICONS.has(weaponIconName(figures, id) ?? ""), `${figures} ${id}`).toBe(true);
-      expect(weaponIconName(figures, "jaws")).toBeNull();
+      for (const id of used) expect(WEAPON_ICONS.has(weaponIconName(figures, id) ?? ""), `${figures} ${id}`).toBe(true);
+      expect(weaponIconName(figures, "bare-fists")).toBeNull();
     }
   });
 

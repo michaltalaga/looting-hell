@@ -41,7 +41,7 @@ const lookNamed = (id: string, sights?: SightKeeper): BoardLook => ({
   portraitOf: ({ body }) => (id === "bare" ? null : `${id}/${body}.webp`),
   weaponIconOf: (weaponId) => (id === "bare" || weaponId === NO_ICON ? null : `${id}/${weaponId}.webp`),
 });
-/** A weapon that no look has an icon for, such as teeth. */
+/** A weapon that no look has an icon for. */
 const NO_ICON = "ladle";
 /** Rolls that draw a battle whose first fight nobody else hears to its end. */
 const OTHERS_STAY_AWAY = 5;

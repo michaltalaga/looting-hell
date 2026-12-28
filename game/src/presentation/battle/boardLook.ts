@@ -28,6 +28,6 @@ export interface BoardLook extends LookChoice {
   readonly propModel?: (propId: string) => string | null;
   /** The address of a figure's portrait, its head and shoulders as this look draws them; null for one with none, and none at all where the look has no portraits. */
   readonly portraitOf?: (figure: FighterFigure) => string | null;
-  /** The address of a weapon's icon, by the weapon's id, as small as it stands on a portrait; null for one with none, such as teeth, and none at all where the look has no icons. */
+  /** The address of a weapon's icon, by the weapon's id, as small as it stands on a portrait; null for one with none, and none at all where the look has no icons. */
   readonly weaponIconOf?: (weaponId: string) => string | null;
 }

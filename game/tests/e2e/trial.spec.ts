@@ -180,8 +180,8 @@ test("the trial battle opens in ordinary 3D with its frame rate shown, is fought
   await expect(page.getByTestId("frame-rate")).toContainText("FPS");
   await expect(chips(page, "waiting")).toHaveCount(OPENING_BAND);
   await expect.poll(() => clashes(page)).toEqual([]);
-  // One weapon, two, or none, as a hellhound has only its teeth.
-  expect(new Set(await weaponsInCorners(page))).toEqual(new Set([0, 1, 2]));
+  // One weapon or two, and nobody without: a hellhound's are its jaws.
+  expect(new Set(await weaponsInCorners(page))).toEqual(new Set([1, 2]));
   await expect(page).toHaveScreenshot("trial-desktop.png", LAYOUT_ONLY);
 
   await meetTheEnemy(page);

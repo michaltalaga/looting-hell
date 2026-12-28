@@ -20,7 +20,7 @@ export interface WeaponIcon {
 /** A weapon's icon shows its model made for pixel art in every look: a few large shapes in flat colours, which can still be told apart where the fine one is a thin dark line. */
 const modelOf = weaponModels(FIGURE_SETS.pixel);
 
-/** The name of a weapon's icon in the looks that draw these figures; null for a weapon with no model, such as teeth. */
+/** The name of a weapon's icon in the looks that draw these figures; null for a weapon with no model. */
 export function weaponIconName(figures: FigureSet, weaponId: string): string | null {
   const model = modelOf(weaponId);
   return model && `${figures}/${partOf(model)}`;
