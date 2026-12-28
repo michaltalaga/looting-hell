@@ -1,4 +1,5 @@
 import { Vector3 } from "@babylonjs/core";
+import { buildingOf } from "../../campScene";
 import type { CampTarget } from "../../campScene";
 import type { Standing as Stood } from "../../road/ground";
 import { plankCorners } from "../../road/missionBoard";
@@ -9,8 +10,7 @@ export const MISSION_BOARD = "mission board";
 
 /** What something that is picked goes by among what the viewer comes up to; null for what they don't. */
 export function visitedAs(target: CampTarget): string | null {
-  if (target.kind === "missions") return MISSION_BOARD;
-  return target.kind === "building" ? target.id : null;
+  return target.kind === "missions" ? MISSION_BOARD : buildingOf(target);
 }
 
 /** The corners of the planks of a board that stands on ground so high. */

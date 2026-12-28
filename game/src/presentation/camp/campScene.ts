@@ -9,9 +9,10 @@ import type { Doing } from "./road/gathering";
 import type { Room } from "./road/missionBoard";
 import type { Whereabouts } from "./road/whereabouts";
 
-/** What the player can pick in the camp, a fighter alive or dead and a villager among it: the missions and the gate of hell are ways out of it, and everything else shows its card beside the scene. */
+/** What the player can pick in the camp, a fighter alive or dead and a villager among it: the missions and the gate of hell are ways out of it, and everything else shows its card beside the scene. A relic goes by its loot's id, and is picked where it lies, in a building. */
 export type CampTarget =
   | { readonly kind: "building"; readonly id: string }
+  | { readonly kind: "relic"; readonly id: string; readonly building: string }
   | { readonly kind: "fighter"; readonly id: string }
   | { readonly kind: "villager"; readonly id: string }
   | { readonly kind: "hire" }
@@ -162,6 +163,15 @@ export interface CampScene {
 
 /** Makes a camp scene, which reports what the player picks, or null once they click where there is nothing to pick. One the player walks about in starts at their `whereabouts` and keeps them; one that shows things happen tells of them, and shows them in the `room` that nothing is laid over. */
 export type CampSceneMaker = (setting: CampSetting, pick: (target: CampTarget | null) => void, sheets: SheetMaker, whereabouts: Whereabouts, hear: CampListener, room: () => Room) => CampScene;
+
+/** The building something that is picked is, or lies in; null for whatever is in none. */
+export function buildingOf(target: CampTarget): string | null {
+  if (target.kind === "relic") return target.building;
+  return target.kind === "building" ? target.id : null;
+}
+
+/** What the player is back at once they put away what they picked: the building a relic lies in, or nothing. */
+export const behind = (target: CampTarget): CampTarget | null => (target.kind === "relic" ? { kind: "building", id: target.building } : null);
 
 /** The same target, whatever object holds it. */
 export function isSameTarget(a: CampTarget | null, b: CampTarget | null): boolean {

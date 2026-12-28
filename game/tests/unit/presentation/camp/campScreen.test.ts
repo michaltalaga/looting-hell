@@ -7,14 +7,17 @@ import type { Intent } from "../../../../src/application/view/intent";
 import type { MapScreenModel } from "../../../../src/application/view/mapScreenModel";
 import type { BoardScreenModel, CampScreenModel, ImprovementCardModel, TearDownModel } from "../../../../src/application/view/viewModel";
 import { PLAIN_VIEWS } from "../../../../src/composition/plainViews";
+import { picturedCards } from "../../../../src/presentation/camp/campCards";
 import type { CampListener } from "../../../../src/presentation/camp/campMoments";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, Prompter, SheetsOver, StandingBoard } from "../../../../src/presentation/camp/campScene";
 import type { CampScreenParts } from "../../../../src/presentation/camp/campScreen";
 import { CampScreen } from "../../../../src/presentation/camp/campScreen";
+import { Hiring } from "../../../../src/presentation/camp/hiring";
 import { COMING_IN } from "../../../../src/presentation/camp/road/campView";
 import type { SeenBandMemory } from "../../../../src/presentation/camp/road/seenBand";
 import { NOTHING_SEEN } from "../../../../src/presentation/camp/road/seenBand";
 import type { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
+import { SmallTalk } from "../../../../src/presentation/camp/smallTalk";
 import { PICKED } from "../../../../src/presentation/dom/clicks";
 import { context, newCampaign, run, withLevels } from "../../support/fixtures";
 import { waysOn } from "../board/sheetFixtures";
@@ -316,6 +319,56 @@ describe("the camp screen", () => {
     element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     expect(card()).toBeNull();
     expect(sceneNow().shown.at(-1)?.selected).toBeNull();
+  });
+
+  describe("a relic", () => {
+    const TOE: CampTarget = { kind: "relic", id: "toe-of-st-servatius", building: "reliquary" };
+    const pious = { ...campaign, warband: { ...campaign.warband, stash: [{ lootId: TOE.id, amount: 1 }] } };
+    const keeping = (state: typeof campaign) => strategicViewModel(withLevels(state, { reliquary: 1 }), ctx, { notice: null, busy: false }).screen as CampScreenModel;
+    const kept = keeping(pious).improvements.find(({ improvementId }) => improvementId === TOE.building)!.relics[0]!;
+    const sheet = () => element.querySelector<HTMLElement>(`[data-relic-sheet="${TOE.id}"]`);
+    const improvement = () => card()?.getAttribute("data-improvement");
+    const escape = () => element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+
+    beforeEach(async () => {
+      open();
+      screen.render(keeping(pious), (intent) => intents.push(intent));
+      await settle();
+      sceneNow().pick({ kind: "building", id: TOE.building });
+      sceneNow().pick(TOE);
+    });
+
+    it("tells its story at a click, with its likeness and what it opens, in place of its building's card", () => {
+      for (const told of [kept.name, kept.story, kept.opens]) expect(sheet()?.textContent).toContain(told);
+      expect(sheet()?.querySelector(".quest-relic")).not.toBeNull();
+      expect(card()).toBeNull();
+      expect(sceneNow().shown.at(-1)?.selected).toEqual(TOE);
+      expect(intents).toEqual([]);
+    });
+
+    it("leads back to its building's card, on Escape as by the cross, and only from there away", () => {
+      for (const back of [escape, () => element.querySelector<HTMLButtonElement>(".card-close")?.click()]) {
+        sceneNow().pick(TOE);
+        back();
+        expect(sheet()).toBeNull();
+        expect(improvement()).toBe(TOE.building);
+      }
+      escape();
+      expect(card()).toBeNull();
+      expect(sceneNow().shown.at(-1)?.selected).toBeNull();
+    });
+
+    it("is among the cards whose pictures are had ready ahead", () => {
+      const parts = { sheets: { page: () => document.createElement("article") }, smallTalk: new SmallTalk(), hiring: new Hiring(() => element) };
+      const sheetsAmong = (state: typeof campaign) => picturedCards(keeping(state), LOOK, parts).map((make) => make({ look: LOOK, pictures: PICTURES }).dataset["relicSheet"]).filter(Boolean);
+      expect(sheetsAmong(pious)).toEqual([TOE.id]);
+      expect(sheetsAmong(campaign)).toEqual([]);
+    });
+
+    it("has nothing told of it any more once the band no longer has it", () => {
+      screen.render(keeping(campaign), () => undefined);
+      expect(sheet()).toBeNull();
+    });
   });
 
   describe("where fighters are hired", () => {

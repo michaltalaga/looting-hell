@@ -81,6 +81,22 @@ describe("Looting Hell's content in the editor", () => {
     }
   });
 
+  it("asks for a story only of what a band keeps, and the game takes a relic added there, with its story or none yet", async () => {
+    const workspace = await workspaceOnRealFiles();
+    const loot = content.collections.find(({ id }) => id === "loot")!;
+    const story = loot.schema.fields.find(({ key }) => key === "story")!;
+    const added = idOf(workspace.add("loot", "Hat of St. Denis"));
+    const asked = () => isShown(story, { holder: workspace.record("loot", added), fields: loot.schema.fields });
+    expect(asked()).toBe(false);
+    workspace.edit("loot", added, ["kept"], true);
+    expect(asked()).toBe(true);
+    expect(workspace.problems()).toEqual([]);
+    workspace.edit("loot", added, ["story"], "He carried his head, and had no use for it.");
+    expect(workspace.problems()).toEqual([]);
+    workspace.edit("loot", added, ["kept"], false);
+    expect(asked()).toBe(false);
+  });
+
   it("takes its stats from the ruleset, so another ruleset gets other fields and columns", async () => {
     const stats: StatDefinition[] = [{ id: "nerve", label: "Nerve", min: 0, max: 3 }];
     const other = lootingHellContent({ stats, weaponStats: [], pricing: ruleset.pricing, injuries: [] }, { problems: () => [] }, fighters, []);

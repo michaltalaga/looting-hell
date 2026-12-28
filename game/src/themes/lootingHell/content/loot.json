@@ -15,6 +15,7 @@
     "kind": "item",
     "price": 250,
     "kept": true,
+    "story": "Saint Peter himself gave Servatius a silver key to heaven. Maastricht still has the key, but not the whole saint: a pilgrim bent down to kiss his foot, and got up with her mouth full. No gate has stayed shut before that toe since.",
     "carried": {
       "bulk": "hands",
       "prop": "toe-on-cushion",
@@ -26,6 +27,7 @@
     "name": "Arm of St. Christopher",
     "kind": "item",
     "kept": true,
+    "story": "He was a giant, and carried travellers over a river, until one night a child weighed so much that he nearly drowned: it had the whole world in its hand. Rab has his skull and Vercelli a tooth as large as a fist, and nobody asks of what. This is the arm that held the staff.",
     "carried": {
       "bulk": "hands",
       "prop": "arm-on-cushion",
@@ -37,6 +39,7 @@
     "name": "Feather of Gabriel",
     "kind": "item",
     "kept": true,
+    "story": "The angel lost it in Mary's chamber in Nazareth, going out by the window. Friar Cipolla showed it to half of Tuscany, for a small fee. No parrot has ever come to ask for it back.",
     "carried": {
       "bulk": "hands",
       "prop": "feather-on-cushion",
@@ -48,6 +51,7 @@
     "name": "Coals of St. Lawrence",
     "kind": "item",
     "kept": true,
+    "story": "On the gridiron Saint Lawrence told them to turn him over, as he was done on that side. When somebody stole Friar Cipolla's feather of Gabriel and left coals in its box, he knew at once, before the whole town, whose they were. They have not gone out since.",
     "carried": {
       "bulk": "hands",
       "prop": "coals-on-cushion",

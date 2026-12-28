@@ -3,6 +3,7 @@ import { hearHeldKeys, HeldKeys, SHOWS_MORE } from "../../../dom/cameraKeys";
 import { listenForDrags } from "../../../dom/dragging";
 import type { Dragged, PointerPlace } from "../../../dom/dragging";
 import type { CampListener, Steered } from "../../campMoments";
+import { buildingOf } from "../../campScene";
 import { eyesOver } from "../../road/campView";
 import type { CampStage } from "../campStage";
 import type { Pickable } from "./pickables";
@@ -117,10 +118,10 @@ export class Steering {
   /** What is seen at a place in the window: whoever stands there, or the nearest of all that does, but not the ground seen through a building. */
   private spotAt(pointer: PointerPlace): Vector3 | null {
     const [stage, pointed] = [this.host.stage(), this.host.pointed()];
-    const building = pointed?.target.kind === "building" ? pointed.target.id : null;
+    const building = pointed && buildingOf(pointed.target);
     if (pointed && building === null) return pointed.at.add(new Vector3(0, MIDDLE, 0));
     const seen = stage?.outlines.firstSeen(stage.camera.rayThrough(pointOf(this.host.view, pointer))) ?? null;
-    if (!pointed || building === null) return seen;
+    if (!pointed || building === null || pointed.isPart) return seen;
     const isOfIt = seen !== null && Math.hypot(seen.x - pointed.at.x, seen.z - pointed.at.z) < pointed.ring / 2;
     if (isOfIt) return seen;
     const top = stage?.sites.topOf(building) ?? pointed.at.y;

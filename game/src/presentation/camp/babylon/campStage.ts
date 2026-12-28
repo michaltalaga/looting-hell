@@ -1,6 +1,7 @@
 import type { Scene } from "@babylonjs/core";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { CampListener } from "../campMoments";
+import { buildingOf } from "../campScene";
 import type { CampSceneModel, CampTarget, SceneBuilding } from "../campScene";
 import { borneAs } from "../onFoot/bearing";
 import { Goings } from "../onFoot/goings";
@@ -171,7 +172,8 @@ export class CampStage implements Curtained {
 
   /** Whether a thing lights up once it is picked or pointed at. Not a building while it is put up, as the light would lie on the air where the rest of it is to be, nor while the viewer takes in what has been. */
   lightsUp(target: CampTarget): boolean {
-    return target.kind !== "building" || (this.sites.isWhole(target.id) && !this.onlooker.isWatching);
+    const building = buildingOf(target);
+    return building === null || (this.sites.isWhole(building) && !this.onlooker.isWatching);
   }
 
   /** Whether the viewer has come up to a thing that the player picked. */

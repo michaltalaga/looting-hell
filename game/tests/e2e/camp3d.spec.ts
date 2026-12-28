@@ -595,9 +595,19 @@ test("the relics a band carried out of hell stand in its Reliquary once that is 
   // From near the Reliquary's surroundings are in every corner, so the mouse comes from the card.
   const beside = await atRest(card(page, "reliquary"));
   await expectToLightUp(page, "relic reliquary 0", { x: beside.x + beside.width / 2, y: beside.y + beside.height / 2 });
-  // A click on it, where the mouse is now, is one on the Reliquary, which stays picked; Escape leads back to where the player came in, too far off to tell relics apart.
+  // A click on it, where the mouse is now, has its story told in place of the Reliquary's card. Escape leads back to that card, and from there to where the player came in, too far off to tell relics apart.
   await page.mouse.down();
   await page.mouse.up();
+  const story = page.locator(`[data-relic-sheet="${RELIC.id}"]`);
+  await expect(story.getByRole("heading")).toHaveText(/Arm of St\. Christopher/);
+  await expect(story.locator(".quest-tale")).not.toBeEmpty();
+  await expectPicturesShown(story.locator("img"));
+  await expectToFit(page, "a relic's story");
+  await page.setViewportSize(WINDOW);
+  await expect(card(page, "reliquary")).toHaveCount(0);
+  await expect(relic).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(story).toHaveCount(0);
   await expect(card(page, "reliquary")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(card(page, "reliquary")).toHaveCount(0);

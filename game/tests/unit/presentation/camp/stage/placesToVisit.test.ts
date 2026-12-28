@@ -28,8 +28,9 @@ describe("what the viewer comes up to in a camp", () => {
     expect([places.isBusy("smithy"), places.isBusy(MISSION_BOARD)]).toEqual([true, false]);
   });
 
-  it("goes by what the player picks: a building or the board, and nobody of the band", () => {
+  it("goes by what the player picks: a building, a relic in one or the board, and nobody of the band", () => {
     expect(visitedAs({ kind: "building", id: "smithy" })).toBe("smithy");
+    expect(visitedAs({ kind: "relic", id: "toe", building: "smithy" })).toBe("smithy");
     expect(visitedAs({ kind: "missions" })).toBe(MISSION_BOARD);
     expect(visitedAs({ kind: "fighter", id: "a" })).toBeNull();
   });

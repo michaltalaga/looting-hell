@@ -11,14 +11,15 @@ import { campCard, picturedCards } from "./campCards";
 import "./camp.css";
 import { cardSlot } from "./cardSlot";
 import type { CampListener } from "./campMoments";
+import { behind } from "./campScene";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneFighter } from "./campScene";
 import type { CampStyles, StandIns } from "./campStyles";
 import { Hiring } from "./hiring";
 import { MapOver } from "./mapOver";
-import { pictureSlot } from "./picture";
 import { CardsAhead } from "./pictures/cardsAhead";
 import { leisure } from "./pictures/leisure";
 import { PromptFold } from "./promptFold";
+import { relicSlots } from "./relicSheet";
 import type { Room } from "./road/missionBoard";
 import { NOTHING_SEEN } from "./road/seenBand";
 import type { SeenBandMemory } from "./road/seenBand";
@@ -111,7 +112,7 @@ export class CampScreen {
       if (event.key !== "Escape") return;
       if (this.reading.isOpen) this.reading.goBack();
       else if (this.map.isOpen) this.map.goBack();
-      else if (this.selected && !this.hiring.stepBack()) this.select(null);
+      else if (this.selected && !this.hiring.stepBack()) this.stepBack();
     });
   }
 
@@ -138,8 +139,8 @@ export class CampScreen {
   /** The map of hell, spread out over the camp. */
   renderMap(map: MapScreenModel, emit: Emit): HTMLElement {
     this.reading.leave();
-    const { look, pictures } = this.parts.styles.settingFor(map.camp.warbandType);
-    this.show(map.camp, emit, () => this.map.spread(map, emit, (className, lootId) => pictureSlot(className, (room) => pictures.relic(look, lootId, room), () => el("span", {}))));
+    const setting = this.parts.styles.settingFor(map.camp.warbandType);
+    this.show(map.camp, emit, () => this.map.spread(map, emit, relicSlots(setting)));
     return this.element;
   }
 
@@ -247,7 +248,7 @@ export class CampScreen {
   private haveCardsReady(): void {
     if (!this.model || !this.isOpen) return;
     const setting = this.parts.styles.settingFor(this.model.warbandType);
-    this.ahead.haveReady(setting, picturedCards(this.model, setting.look, { smallTalk: this.smallTalk, hiring: this.hiring }));
+    this.ahead.haveReady(setting, picturedCards(this.model, setting.look, { sheets: this.missions, smallTalk: this.smallTalk, hiring: this.hiring }));
   }
 
   /** The board of missions and the gate of hell lead on, anything else shows its card, and a click beside them all closes the one open, or leaves the missions. */
@@ -260,6 +261,11 @@ export class CampScreen {
     this.select(target);
   }
 
+  /** Puts away what is picked: from a relic the player is back at the building it lies in. */
+  private stepBack(): void {
+    this.select(this.selected && behind(this.selected));
+  }
+
   private select(target: CampTarget | null): void {
     if (target?.kind === "villager") this.smallTalk.comeUpTo(target.id);
     this.hiring.leave();
@@ -270,13 +276,13 @@ export class CampScreen {
   private draw(): void {
     const model = this.model;
     if (!model) return;
-    const card = this.selected ? campCard(this.selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { smallTalk: this.smallTalk, hiring: this.hiring, statuses: this.statuses, editor: this.typeEditor, prompts: this.prompts, prompter: model.promptsVillagers ? this.scene?.prompter : undefined }) : null;
+    const card = this.selected ? campCard(this.selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { sheets: this.missions, smallTalk: this.smallTalk, hiring: this.hiring, statuses: this.statuses, editor: this.typeEditor, prompts: this.prompts, prompter: model.promptsVillagers ? this.scene?.prompter : undefined }) : null;
     if (!card && !this.reading.isOpen) this.selected = null;
     this.scene?.show(sceneModelOf(model, this.selected));
     this.element.setAttribute("aria-label", model.homeName);
     const parts = [
       this.isStoodIn ? this.waysOn(model) : this.parts.hint?.element,
-      card && cardSlot(card, () => this.select(null)),
+      card && cardSlot(card, () => this.stepBack()),
     ];
     this.hud.replaceChildren(...parts.filter((part) => part != null));
   }

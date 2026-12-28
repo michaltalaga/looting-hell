@@ -3,7 +3,7 @@ import { idOf, isJsonObject, textOf } from "./json.ts";
 import type { Json, JsonObject } from "./json.ts";
 import type { MenuEntry } from "./menu.ts";
 
-/** What decides whether a field or a choice is there: another field that holds one of these values, or anything at all where none are named. */
+/** What decides whether a field or a choice is there: another field that holds one of these values, or anything at all where none are named, a box that is ticked among it. */
 export interface Condition {
   /** The record's group which that field is in, such as the body a figure's clothes go on; beside the one it decides about when not given. */
   readonly in?: string;
@@ -307,7 +307,7 @@ function isMet(condition: Condition, place: Place): boolean {
 }
 
 function isOneOf(ids: readonly string[] | undefined, value: Json | undefined): boolean {
-  return ids ? typeof value === "string" && ids.includes(value) : value !== undefined && value !== null;
+  return ids ? typeof value === "string" && ids.includes(value) : value !== undefined && value !== null && value !== false;
 }
 
 /** The fields that conditions of these fields look at, by the group they are in ("" for beside them) and their key. */
