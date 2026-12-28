@@ -1,49 +1,65 @@
+import type { Emit } from "../../application/view/intent";
 import type { BoardScreenModel } from "../../application/view/viewModel";
-import type { LaidBoard, MissionBoardView, Point } from "../board/missionBoardView";
-import { PICKED } from "../dom/clicks";
-import type { Emit } from "../dom/elements";
+import type { LaidBoard, MissionBoardView, Reading } from "../board/missionBoardView";
+import type { Box, Spot } from "../space/spot";
+import type { Piece } from "../ui/piece";
+import type { Place } from "../ui/place";
 import type { SheetsOver, StandingBoard } from "./campScene";
 import type { Room } from "./road/missionBoard";
 
-/**
- * Where the missions are read. On `planks`, painted ones that fill the screen, while there is no camp with a board
- * standing in it; in one that has it, the player is `coming` up to that board, and once `there` the camp is seen round
- * the sheets, which follow them for a while as they are `leaving`.
- */
-type Reading = "planks" | "coming" | "there" | "leaving";
+/** What the missions need of the camp they are read in. */
+export interface ReadingHost {
+  /** The screen they are laid over. */
+  readonly screen: Place;
+  /** The board in the scene there is now. */
+  readonly standing: () => StandingBoard | null | undefined;
+  /** Something came to lie over the screen, or went. */
+  readonly changed: () => void;
+  /** The player clicked beside the board they stand before, to go back into the camp. */
+  readonly turnedAway: () => void;
+}
+
+/** The missions laid out once, known by a key. */
+interface Laid extends LaidBoard {
+  readonly key: string;
+}
+
+const NO_ROOM: Box = { left: 0, right: 0, top: 0, bottom: 0 };
 
 /** The missions as they are read in the camp: laid over its screen, before the board that stands in the scene there, if it has one. */
 export class BoardReading {
-  private readonly screen: HTMLElement;
   private readonly missions: MissionBoardView;
-  private readonly standing: () => StandingBoard | null | undefined;
+  private readonly host: ReadingHost;
   /** The missions laid out to be read, and where; null while the player is about the camp. */
-  private laid: LaidBoard | null = null;
+  private laid: Laid | null = null;
   /** The missions just read, on their way back to the board that stands in the camp. */
-  private left: LaidBoard | null = null;
+  private left: Laid | null = null;
   private back: () => void = () => undefined;
   private reading: Reading = "planks";
+  /** How many times they have been laid out, by which one time is told from another. */
+  private times = 0;
 
-  /** `standing`: the board in the scene there is now. */
-  constructor(screen: HTMLElement, missions: MissionBoardView, standing: () => StandingBoard | null | undefined) {
-    this.screen = screen;
+  constructor(missions: MissionBoardView, host: ReadingHost) {
     this.missions = missions;
-    this.standing = standing;
+    this.host = host;
   }
 
   get isOpen(): boolean {
     return this.laid !== null;
   }
 
+  /** Whatever of the missions lies over the camp's screen now, on top last. */
+  get pieces(): readonly Piece[] {
+    return [this.left, this.laid].flatMap((each) => (each ? [{ ...each.piece, key: each.key }] : []));
+  }
+
   /** Lays the missions out, in place of those that are laid out already. */
   lay(board: BoardScreenModel, emit: Emit): void {
     if (!this.laid) this.reading = "planks";
-    this.laid?.element.remove();
-    this.putAwayLeft();
-    this.laid = this.missions.board(board, emit);
+    this.left = null;
+    this.laid = { ...this.missions.board(board, emit), key: `missions ${this.times += 1}` };
     this.back = () => emit(board.back.intent);
     this.laid.onBeside((at) => this.leaveBeside(at));
-    this.screen.append(this.laid.element);
     this.show();
   }
 
@@ -54,7 +70,7 @@ export class BoardReading {
 
   /** Brings the viewer up to the board standing in the camp, if it has one, right behind the sheets. */
   comeUp(walks: boolean): void {
-    const board = this.laid && this.standing();
+    const board = this.laid && this.host.standing();
     if (!board) return;
     if (walks) this.reading = "coming";
     this.show();
@@ -63,67 +79,60 @@ export class BoardReading {
       if (!this.laid) return;
       this.reading = "there";
       this.show();
-      if (walks) this.laid.element.focus({ preventScroll: true });
+      if (walks) this.laid.takeKeys();
     }).catch((error: unknown) => console.warn("The mission board couldn't be come up to", error));
   }
 
   /** The sheets go back to the board they hang on in the camp, if it has one; at once, unless the player was just reading them. */
   leave(): void {
     if (!this.laid) return;
-    const walks = this.screen.isConnected;
+    const walks = this.host.screen.isThere;
     const { laid } = this;
-    const board = this.standing();
+    const board = this.host.standing();
     this.laid = null;
     if (board && walks && this.reading !== "planks") {
       this.left = laid;
       laid.keepPlaces();
-      laid.element.inert = true;
-      laid.element.dataset["reading"] = "leaving" satisfies Reading;
-    } else {
-      laid.element.remove();
+      laid.read("leaving");
     }
     this.reading = "planks";
     board?.goBack(!walks).then(() => {
-      if (this.left === laid) this.putAwayLeft();
+      if (this.left !== laid) return;
+      this.left = null;
+      this.host.changed();
     }).catch((error: unknown) => console.warn("The mission board couldn't be left", error));
     this.show();
   }
 
   /** The scene is gone: missions being read stay before the player, on planks until there is a board behind them again, and sheets on their way back have none left to go back to. */
   loseBoard(): void {
-    this.putAwayLeft();
+    this.left = null;
     this.reading = "planks";
     this.show();
   }
 
   /** Takes the missions away at once. */
   end(): void {
-    this.laid?.element.remove();
     this.laid = null;
     this.loseBoard();
   }
 
   /** Whoever clicks beside the board they stand before goes back into the camp. */
-  private leaveBeside(at: Point): void {
-    if (this.reading !== "there" || this.standing()?.isAt(at) !== false) return;
-    this.screen.dispatchEvent(new Event(PICKED, { bubbles: true }));
+  private leaveBeside(at: Spot): void {
+    if (this.reading !== "there" || this.host.standing()?.isAt(at) !== false) return;
+    this.host.turnedAway();
     this.back();
   }
 
-  private putAwayLeft(): void {
-    this.left?.element.remove();
-    this.left = null;
-  }
-
   private show(): void {
-    this.screen.classList.toggle("reading", this.laid !== null);
-    if (this.laid) this.laid.element.dataset["reading"] = this.reading;
+    this.laid?.read(this.reading);
+    this.host.changed();
   }
 
   /** The part of the view the sheets take, as much of them as is in sight. */
   private roomForSheets(): Room {
-    const view = this.screen.getBoundingClientRect();
-    const sheets = this.laid?.sheets.getBoundingClientRect() ?? view;
+    const view = this.host.screen.box ?? NO_ROOM;
+    const sheets = this.laid?.sheets.box ?? view;
     const [left, top] = [Math.max(sheets.left, view.left), Math.max(sheets.top, view.top)];
     return { left: left - view.left, top: top - view.top, wide: Math.min(sheets.right, view.right) - left, high: Math.min(sheets.bottom, view.bottom) - top };
   }

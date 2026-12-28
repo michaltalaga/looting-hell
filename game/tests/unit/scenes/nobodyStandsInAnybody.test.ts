@@ -19,6 +19,7 @@ import { elementOf } from "../../../src/presentation/dom/ui/pageSurface";
 import { TagOver } from "../../../src/presentation/ui/parts/tagOver";
 import { box, pressable } from "../../../src/presentation/ui/pieces";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+import { pageView } from "../../../src/presentation/dom/ui/pageView";
 import { PICTURES } from "../presentation/camp/campFixtures";
 import { NullStage } from "../presentation/camp/nullStage";
 import { choice, hurt } from "../presentation/muster/musterModels";
@@ -112,7 +113,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
       total: { label: "", funds: 0, currency: "gold" },
     };
     const haul = haulOf(brought, box({}), brought.client && new ClientTag(brought.client));
-    const view = bandAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp }), still: () => false, pace: neverJumps })({ look, pictures: PICTURES }, fought, haul, { room: nowhere(), sheet: nowhere() });
+    const view = bandAtGate({ seenIn: pageView, drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp }), still: () => false, pace: neverJumps })({ look, pictures: PICTURES }, fought, haul, { room: nowhere(), sheet: nowhere() });
     const page = elementOf(view.piece);
     document.body.replaceChildren(page);
     while (page.dataset["state"] !== "ready") await stage.draw(1, FRAME);
@@ -182,7 +183,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
       return index < fit ? choice(`${index} ${recruit.id}`, about) : hurt(`${index} ${recruit.id}`, about);
     });
     const [room, sheet] = [placeAt(() => new DOMRect(24, 84, 1318, 469)), placeAt(() => new DOMRect(18, 12, 316, 270 + (picked.size % 2) * A_LINE))];
-    const view = musterAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp }), still: () => false, pace: neverJumps })({ look: campLooks().lookFor(warbandId), pictures: PICTURES }, { room, sheet, press: () => undefined });
+    const view = musterAtGate({ seenIn: pageView, drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp }), still: () => false, pace: neverJumps })({ look: campLooks().lookFor(warbandId), pictures: PICTURES }, { room, sheet, press: () => undefined });
     const page = elementOf(view.piece);
     document.body.replaceChildren(page);
     page.getBoundingClientRect = () => new DOMRect(0, 0, 1366, 633);

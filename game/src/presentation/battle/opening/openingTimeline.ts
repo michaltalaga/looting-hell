@@ -1,4 +1,4 @@
-import { PATIENCE } from "../../dom/patience";
+import { PATIENCE } from "../../patience";
 
 /** How long the camera drifts over the whole field, in seconds, under the name of the place. */
 export const FIELD_SECONDS = 4;

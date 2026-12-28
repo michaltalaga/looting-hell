@@ -33,7 +33,7 @@ export class BabylonCanvas implements EngineCanvas {
   }
 }
 
-export const babylonCanvases = (makeEngine: EngineFactory): EngineCanvasMaker => (canvas) => new BabylonCanvas(makeEngine(canvas));
+export const babylonCanvases = (makeEngine: EngineFactory): EngineCanvasMaker => (canvas) => new BabylonCanvas(makeEngine(canvas as HTMLCanvasElement));
 
 /** The engine of a canvas that Babylon draws on, for a look that is drawn with Babylon: it can be drawn on no other. */
 export function engineOf(canvas: EngineCanvas): AbstractEngine {

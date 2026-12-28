@@ -1,5 +1,5 @@
-import { el } from "../../dom/elements";
-import { PATIENCE } from "../../dom/patience";
+import { PATIENCE } from "../../patience";
+import type { View } from "../../ui/view";
 
 /** What a curtain hides until all of it can be drawn. */
 export interface Curtained {
@@ -15,17 +15,14 @@ export interface Curtained {
  * whole instead of filling in piece by piece. Nothing is drawn behind it, as that would only hold up what is loading.
  */
 export class Curtain {
-  private readonly view: HTMLElement;
-  private readonly notice: HTMLElement;
+  private readonly view: Pick<View, "hideBehind">;
   private waited = 0;
   private closed = true;
 
-  /** Hides what is in `view` by its class `curtained`, with `words` over it meanwhile. */
-  constructor(view: HTMLElement, words: string) {
+  /** Hides the view's picture, with `words` over it meanwhile. */
+  constructor(view: Pick<View, "hideBehind">, words: string) {
     this.view = view;
-    this.notice = el("p", { className: "camp-loading muted camp-curtain" }, words);
-    view.classList.add("curtained");
-    view.append(this.notice);
+    view.hideBehind(words);
   }
 
   get isClosed(): boolean {
@@ -49,7 +46,6 @@ export class Curtain {
 
   private open(): void {
     this.closed = false;
-    this.view.classList.remove("curtained");
-    this.notice.remove();
+    this.view.hideBehind(null);
   }
 }

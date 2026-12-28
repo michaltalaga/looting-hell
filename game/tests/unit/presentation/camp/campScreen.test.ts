@@ -7,6 +7,7 @@ import type { Intent } from "../../../../src/application/view/intent";
 import type { MapScreenModel } from "../../../../src/application/view/mapScreenModel";
 import type { BoardScreenModel, CampScreenModel, ImprovementCardModel, TearDownModel } from "../../../../src/application/view/viewModel";
 import { PLAIN_VIEWS } from "../../../../src/composition/plainViews";
+import type { CampMoment } from "../../../../src/presentation/camp/campMoments";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, Prompter, SheetsOver, StandingBoard } from "../../../../src/presentation/camp/campScene";
 import type { CampScreenParts } from "../../../../src/presentation/camp/campScreen";
 import { CampScreen } from "../../../../src/presentation/camp/campScreen";
@@ -14,7 +15,9 @@ import { COMING_IN } from "../../../../src/presentation/camp/road/campView";
 import type { SeenBandMemory } from "../../../../src/presentation/camp/road/seenBand";
 import { NOTHING_SEEN } from "../../../../src/presentation/camp/road/seenBand";
 import type { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
-import { PICKED } from "../../../../src/presentation/dom/clicks";
+import { OnPage } from "../../../../src/presentation/dom/ui/kinds/drawing";
+import { PageSurface } from "../../../../src/presentation/dom/ui/pageSurface";
+import { drawing } from "../../../../src/presentation/ui/pieces";
 import { context, newCampaign, run, withLevels } from "../../support/fixtures";
 import { waysOn } from "../board/sheetFixtures";
 import { campStyles, settle, twoLooks } from "./campFixtures";
@@ -33,6 +36,7 @@ const PLANKS_END = 500;
 /** A camp that only records what it is told. */
 class RecordingScene implements CampScene {
   readonly element = document.createElement("div");
+  readonly piece = drawing(new OnPage(this.element));
   readonly setting: CampSetting;
   readonly whereabouts: Whereabouts;
   readonly shown: CampSceneModel[] = [];
@@ -92,6 +96,10 @@ let look: ReturnType<typeof twoLooks>;
 let intents: Intent[];
 /** What the dice for show roll next; then nothing but 0. */
 let dice: number[];
+let moments: CampMoment[];
+/** How often something was picked in the camp. */
+const picked = () => moments.filter(({ type }) => type === "picked").length;
+let page: PageSurface;
 let screen: CampScreen;
 let element: HTMLElement;
 
@@ -108,11 +116,22 @@ const without3d = () => {
   return drawnBy(() => Promise.reject(new Error("no WebGL")));
 };
 
+/** Makes a camp's screen, on no page yet. */
+function make(overrides: Partial<CampScreenParts> = {}): void {
+  const root = document.createElement("div");
+  document.body.replaceChildren(root);
+  page = new PageSurface(root);
+  screen = new CampScreen({ styles: drawnBy(), standIns: { ...PLAIN_VIEWS, camp: recording("standIn") }, dice: { next: () => dice.shift() ?? 0 }, hear: (moment) => moments.push(moment), ...overrides }, waysOn(), page);
+}
+/** Puts the screen on the page. */
+function put(): void {
+  page.show(screen.piece);
+  element = document.querySelector<HTMLElement>("[data-testid=camp-screen]") as HTMLElement;
+}
 function open(overrides: Partial<CampScreenParts> = {}): void {
-  screen = new CampScreen({ styles: drawnBy(), standIns: { ...PLAIN_VIEWS, camp: recording("standIn") }, dice: { next: () => dice.shift() ?? 0 }, ...overrides }, waysOn());
-  document.body.append(screen.element);
-  element = screen.element;
-  screen.render(model, (intent) => intents.push(intent));
+  make(overrides);
+  screen.show(model, (intent) => intents.push(intent));
+  put();
 }
 
 const sceneNow = (kind: keyof typeof made = "camp") => {
@@ -121,7 +140,7 @@ const sceneNow = (kind: keyof typeof made = "camp") => {
   return found;
 };
 /** Changes the game's look, and has the screen drawn again as the view does then. */
-const drawIn = (styleId: string, again = () => screen.render(model, (intent) => intents.push(intent))) => {
+const drawIn = (styleId: string, again = () => screen.show(model, (intent) => intents.push(intent))) => {
   look.choose(styleId);
   screen.redress();
   again();
@@ -133,11 +152,12 @@ beforeEach(() => {
   look = twoLooks();
   intents = [];
   dice = [];
+  moments = [];
 });
 
 afterEach(() => {
   screen.dispose();
-  screen.element.remove();
+  page.remove();
   vi.restoreAllMocks();
 });
 
@@ -164,10 +184,10 @@ describe("the camp screen", () => {
     open();
     await settle();
     const first = sceneNow();
-    screen.render(model, () => undefined);
+    screen.show(model, () => undefined);
     expect(made.camp).toHaveLength(1);
     first.whereabouts.view = { ...COMING_IN, z: 12 };
-    screen.render({ ...model, warbandType: "landsknechts" }, () => undefined);
+    screen.show({ ...model, warbandType: "landsknechts" }, () => undefined);
     await settle();
     expect(first.disposed).toBe(true);
     expect(made.camp).toHaveLength(2);
@@ -181,11 +201,11 @@ describe("the camp screen", () => {
     sceneNow().whereabouts.buildings.set("gaping-jaw", { level: 1, model: "/jaw-1.glb", over: "/empty.glb", share: 1 });
     const seen = sceneNow().whereabouts.seen.band = { fallen: { dead: new Set(["f1"]), hurt: new Set(["f2"]) }, battles: new Set(["b3"]) };
     screen.dispose();
-    screen.render(model, () => undefined);
+    screen.show(model, () => undefined);
     await settle();
     expect(made.camp).toHaveLength(2);
     expect([sceneNow().whereabouts.view, sceneNow().whereabouts.buildings.get("gaping-jaw")?.level, sceneNow().whereabouts.seen.band]).toEqual([null, 1, seen]);
-    screen.render({ ...model, warbandType: "landsknechts" }, () => undefined);
+    screen.show({ ...model, warbandType: "landsknechts" }, () => undefined);
     await settle();
     expect([sceneNow().whereabouts.buildings.size, sceneNow().whereabouts.seen.band]).toEqual([0, null]);
   });
@@ -197,7 +217,7 @@ describe("the camp screen", () => {
     await settle();
     expect(sceneNow().whereabouts.seen.band).toBe(before);
     screen.dispose();
-    screen.render(model, () => undefined);
+    screen.show(model, () => undefined);
     await settle();
     expect(sceneNow().whereabouts.seen.band).toBe(before);
     const now = sceneNow().whereabouts.seen.band = NOTHING_SEEN;
@@ -209,7 +229,7 @@ describe("the camp screen", () => {
     await settle();
     expect(sceneNow().whereabouts.seen.band).toBeNull();
     screen.dispose();
-    screen.render(model, () => undefined);
+    screen.show(model, () => undefined);
     await settle();
     expect(sceneNow().whereabouts.seen.band).toEqual(NOTHING_SEEN);
   });
@@ -242,9 +262,9 @@ describe("the camp screen", () => {
     await settle();
     expect(chances()[0]).toBe(chances()[1]);
     screen.dispose();
-    screen.render(model, () => undefined);
+    screen.show(model, () => undefined);
     await settle();
-    screen.render({ ...model, warbandType: "landsknechts" }, () => undefined);
+    screen.show({ ...model, warbandType: "landsknechts" }, () => undefined);
     await settle();
     expect(chances()).toHaveLength(4);
     expect(new Set(chances()).size).toBe(3);
@@ -345,7 +365,7 @@ describe("the camp screen", () => {
       expect(sceneNow().shown.at(-1)?.selected, "the place to hire at stays picked").toEqual(HIRE);
       named("Hire")?.click();
       expect(intents).toEqual([{ type: "hire", recruitId: "hag" }]);
-      screen.render(model, (intent) => intents.push(intent));
+      screen.show(model, (intent) => intents.push(intent));
       expect(recruit("hag")).not.toBeNull();
     });
 
@@ -363,11 +383,11 @@ describe("the camp screen", () => {
     it("keeps to the one looked at while the camp changes, until they are no longer to be had or the player goes elsewhere", () => {
       const shown = () => card()?.getAttribute("aria-label");
       recruit("brute")?.click();
-      screen.render({ ...model }, () => undefined);
+      screen.show({ ...model }, () => undefined);
       expect(shown()).toBe("Brute");
-      screen.render({ ...model, hires: model.hires.filter(({ id }) => id !== "brute") }, () => undefined);
+      screen.show({ ...model, hires: model.hires.filter(({ id }) => id !== "brute") }, () => undefined);
       expect(shown()).toBe("Hire");
-      screen.render(model, () => undefined);
+      screen.show(model, () => undefined);
       expect(shown()).toBe("Hire");
       recruit("brute")?.click();
       sceneNow().pick(JAW);
@@ -385,7 +405,7 @@ describe("the camp screen", () => {
     expect(card()?.getAttribute("data-villager-card")).toBe("smith");
     expect(card()?.textContent).toContain("Work of a smith");
     const first = said();
-    screen.render(model, (intent) => intents.push(intent));
+    screen.show(model, (intent) => intents.push(intent));
     expect(said()).toBe(first);
     goOn();
     expect(said()).not.toBe(first);
@@ -402,7 +422,7 @@ describe("the camp screen", () => {
     const button = (label: string) => [...element.querySelectorAll<HTMLButtonElement>(".camp-card button")].find(({ textContent }) => textContent === label);
     const answer = () => element.querySelector(".debug-words")?.textContent;
     open({ opensOn: { kind: "villager", id: "smith" } });
-    screen.render({ ...model, promptsVillagers: true }, (intent) => intents.push(intent));
+    screen.show({ ...model, promptsVillagers: true }, (intent) => intents.push(intent));
     await settle();
     expect(element.querySelector(".camp-card .admin-fold")).toBeNull();
     button("Animations")?.click();
@@ -432,16 +452,14 @@ describe("the camp screen", () => {
   it("closes the card on a click beside everything in the camp, with a click's sound only where there is one to close", async () => {
     open();
     await settle();
-    const heard = vi.fn<() => void>();
-    element.addEventListener(PICKED, heard);
     sceneNow().pick(null);
-    expect(heard).not.toHaveBeenCalled();
+    expect(picked()).toBe(0);
     sceneNow().pick(LEADER);
     expect(card()).not.toBeNull();
     sceneNow().pick(null);
     expect(card()).toBeNull();
     expect(sceneNow().shown.at(-1)?.selected).toBeNull();
-    expect(heard).toHaveBeenCalledTimes(2);
+    expect(picked()).toBe(2);
     expect(intents).toEqual([]);
   });
 
@@ -486,8 +504,8 @@ describe("the camp screen", () => {
     button()?.click();
     expect(intents).toEqual([{ type: "tearDown", improvementId: JAW.id }]);
     expect(element.querySelector(".admin-tool")).toBeNull();
-    screen.render({ ...model, improvements: model.improvements.map((card) => (card === jaw ? warned : card)) }, (intent) => intents.push(intent));
-    expect(button()?.dataset["tip"]).toBe(warned.tearDown.warning);
+    screen.show({ ...model, improvements: model.improvements.map((card) => (card === jaw ? warned : card)) }, (intent) => intents.push(intent));
+    expect(button()?.title).toBe(warned.tearDown.warning);
     sceneNow().pick({ kind: "building", id: "bell-of-alarms" });
     expect(card()).not.toBeNull();
     expect(button(), "nothing is built there").toBeUndefined();
@@ -497,7 +515,7 @@ describe("the camp screen", () => {
     const { screen: tester } = strategicViewModel(campaign, ctx, { notice: null, busy: false }, { improvementTools: IMPROVEMENT_TOOLS }) as { screen: CampScreenModel };
     open({ opensOn: JAW });
     await settle();
-    screen.render(tester, (intent) => intents.push(intent));
+    screen.show(tester, (intent) => intents.push(intent));
     element.querySelector<HTMLButtonElement>(".camp-card .admin-tool")?.click();
     expect(intents).toEqual([{ type: "removeImprovement", improvementId: JAW.id }]);
   });
@@ -510,18 +528,18 @@ describe("the camp screen", () => {
     open({ opensOn: LEADER });
     await settle();
     expect(toggle()).toBeNull();
-    screen.render(tester, emit);
+    screen.show(tester, emit);
     expect(isOpen()).toBe(false);
     toggle()?.click();
     expect(isOpen()).toBe(true);
-    screen.render(tester, emit);
+    screen.show(tester, emit);
     expect(isOpen()).toBe(true);
     expect(toggle()?.getAttribute("aria-expanded")).toBe("true");
     sceneNow().pick(JAW);
     sceneNow().pick(LEADER);
     expect(isOpen()).toBe(true);
     toggle()?.click();
-    screen.render(tester, emit);
+    screen.show(tester, emit);
     expect(isOpen()).toBe(false);
   });
 
@@ -533,7 +551,7 @@ describe("the camp screen", () => {
     const emit = (intent: Intent) => intents.push(intent);
     open({ opensOn: LEADER });
     await settle();
-    screen.render(tester, emit);
+    screen.show(tester, emit);
     element.querySelector<HTMLButtonElement>(".camp-card .admin-tool")?.click();
     expect(named("Save")?.disabled).toBe(true);
     status("cracked-skull")?.click();
@@ -542,13 +560,13 @@ describe("the camp screen", () => {
     status("deep-wounds")?.click();
     expect(lit()).toEqual(["deep-wounds", "lost-eye"]);
     // Drawn anew, as after a notice, the choice still stands.
-    screen.render(tester, emit);
+    screen.show(tester, emit);
     expect(lit()).toEqual(["deep-wounds", "lost-eye"]);
     expect(intents).toEqual([]);
     named("Save")?.click();
     expect(intents).toEqual([{ type: "setStatuses", fighterId: LEADER.id, statusIds: ["deep-wounds", "lost-eye"] }]);
 
-    screen.render(tester, emit);
+    screen.show(tester, emit);
     status("dead")?.click();
     status("dead")?.click();
     expect(named("Save")?.disabled).toBe(true);
@@ -580,6 +598,7 @@ describe("the camp screen", () => {
         "ResizeObserver",
         class {
           observe(): void {}
+          disconnect(): void {}
         },
       )
     );
@@ -591,7 +610,7 @@ describe("the camp screen", () => {
       expect(sceneNow().shown.at(-1)?.gate).toEqual({ name: model.gateName, leadsTo: model.toMap?.label });
       sceneNow().pick({ kind: "hell" });
       expect(intents).toEqual([{ type: "goTo", phase: "map" }]);
-      screen.render({ ...model, toMap: null }, emit);
+      screen.show({ ...model, toMap: null }, emit);
       expect(sceneNow().shown.at(-1)?.gate).toBeNull();
       sceneNow().pick({ kind: "hell" });
       expect(intents).toHaveLength(1);
@@ -607,17 +626,17 @@ describe("the camp screen", () => {
     it("lies over the camp, still looked at in the same place when drawn again, until the player is back in camp", async () => {
       open();
       await settle();
-      screen.renderMap(map, emit);
+      screen.showMap(map, emit);
       expect(spreadOut()).toHaveLength(1);
       expect(spreadOut()[0]?.classList).toContain("arriving");
       expect(made.camp).toHaveLength(1);
       const [, second] = map.levels[0]?.districts ?? [];
       element.querySelector<HTMLElement>(`[data-district="${second?.districtId}"]`)?.click();
-      screen.renderMap(map, emit);
+      screen.showMap(map, emit);
       expect(spreadOut()).toHaveLength(1);
       expect(spreadOut()[0]?.classList).not.toContain("arriving");
       expect(element.querySelector(".hell-map-told")?.textContent).toContain(second?.about);
-      screen.render(model, emit);
+      screen.show(model, emit);
       expect(spreadOut()).toHaveLength(0);
       expect(element.classList).not.toContain("mapped");
     });
@@ -626,30 +645,29 @@ describe("the camp screen", () => {
       open();
       await settle();
       const elsewhere = document.createElement("button");
-      document.body.append(elsewhere, element);
+      document.body.append(elsewhere);
       const hasKeys = () => spreadOut()[0]?.contains(document.activeElement);
-      screen.renderMap(map, emit);
+      screen.showMap(map, emit);
       await settle();
       expect(hasKeys()).toBe(true);
       element.querySelector<HTMLElement>("[data-district]")?.focus();
-      screen.renderMap({ ...map, levels: map.levels.map((level) => ({ ...level, districts: [] })) }, emit);
+      screen.showMap({ ...map, levels: map.levels.map((level) => ({ ...level, districts: [] })) }, emit);
       await settle();
       expect(hasKeys()).toBe(true);
       elsewhere.focus();
-      screen.renderMap(map, emit);
+      screen.showMap(map, emit);
       await settle();
       expect(document.activeElement).toBe(elsewhere);
       elsewhere.remove();
-      element.remove();
     });
 
     it("is left on Escape, as with its button, and asks for nothing more once it is gone", async () => {
       open();
       await settle();
-      screen.renderMap(map, emit);
+      screen.showMap(map, emit);
       element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
       expect(intents).toEqual([{ type: "goTo", phase: "camp" }]);
-      screen.render(model, emit);
+      screen.show(model, emit);
       element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
       expect(intents).toHaveLength(1);
     });
@@ -662,7 +680,7 @@ describe("the camp screen", () => {
     it("walks up to the board from the camp, and shows the sheets once there", async () => {
       open({ styles: withBoard() });
       await settle();
-      screen.renderBoard(board, emit);
+      screen.showBoard(board, emit);
       expect(reading()).toBe("coming");
       const [visit] = sceneNow().visits;
       expect(visit?.atOnce).toBe(false);
@@ -671,7 +689,7 @@ describe("the camp screen", () => {
       expect(reading()).toBe("there");
       expect(element.querySelectorAll("[data-mission]")).toHaveLength(board.missions.length);
       // Drawn again, as after a notice, the player is still there.
-      screen.renderBoard(board, emit);
+      screen.showBoard(board, emit);
       expect(reading()).toBe("there");
       expect(sceneNow().visits).toHaveLength(1);
       expect(element.querySelectorAll(".quest-board")).toHaveLength(1);
@@ -680,11 +698,11 @@ describe("the camp screen", () => {
     it("goes back to the camp on Escape, as with the button", async () => {
       open({ styles: withBoard() });
       await settle();
-      screen.renderBoard(board, emit);
+      screen.showBoard(board, emit);
       element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
       expect(intents).toEqual([{ type: "goTo", phase: "camp" }]);
       const [visit] = sceneNow().visits;
-      screen.render(model, emit);
+      screen.show(model, emit);
       expect(visit?.back).not.toBeNull();
       expect(visit?.leftAtOnce).toBe(false);
       // Whoever turned back on the way there is no longer coming.
@@ -697,9 +715,7 @@ describe("the camp screen", () => {
     it("goes back to the camp at a click beside the board, but not on its planks, nor before the player is there", async () => {
       open({ styles: withBoard() });
       await settle();
-      screen.renderBoard(board, emit);
-      const picked = vi.fn();
-      element.addEventListener(PICKED, picked);
+      screen.showBoard(board, emit);
       const click = (clientX: number) => element.querySelector(".quest-board")?.dispatchEvent(new MouseEvent("click", { clientX, bubbles: true }));
       click(PLANKS_END + 1);
       sceneNow().visits[0]?.come();
@@ -708,18 +724,18 @@ describe("the camp screen", () => {
       expect(intents).toEqual([]);
       click(PLANKS_END + 1);
       expect(intents).toEqual([{ type: "goTo", phase: "camp" }]);
-      expect(picked).toHaveBeenCalledOnce();
+      expect(picked()).toBe(1);
     });
 
     it("has the sheets follow those on the board, there and back, and puts them away once back", async () => {
       open({ styles: withBoard() });
       await settle();
-      screen.renderBoard(board, emit);
+      screen.showBoard(board, emit);
       const [visit] = sceneNow().visits;
       expect([visit?.sheets.follow([], 0), visit?.sheets.follow([], 1)]).toEqual([false, true]);
       visit?.come();
       await settle();
-      screen.render(model, emit);
+      screen.show(model, emit);
       expect(element.querySelector<HTMLElement>(".quest-board")?.inert).toBe(true);
       expect([visit?.sheets.follow([], 0.9), visit?.sheets.follow([], 0)]).toEqual([true, false]);
       visit?.back?.();
@@ -730,10 +746,10 @@ describe("the camp screen", () => {
     it("takes the sheets on their way back away with the camp, when it is drawn anew in another look", async () => {
       open({ styles: withBoard() });
       await settle();
-      screen.renderBoard(board, emit);
+      screen.showBoard(board, emit);
       sceneNow().visits[0]?.come();
       await settle();
-      screen.render(model, emit);
+      screen.show(model, emit);
       expect(reading()).toBe("leaving");
       drawIn("pixel");
       await settle();
@@ -743,10 +759,10 @@ describe("the camp screen", () => {
     it("keeps the missions before whoever reads them as the look changes, on planks until the new camp has its board", async () => {
       open({ styles: withBoard() });
       await settle();
-      screen.renderBoard(board, emit);
+      screen.showBoard(board, emit);
       sceneNow().visits[0]?.come();
       await settle();
-      drawIn("pixel", () => screen.renderBoard(board, emit));
+      drawIn("pixel", () => screen.showBoard(board, emit));
       expect(reading()).toBe("planks");
       await settle();
       expect(made.camp).toHaveLength(2);
@@ -761,12 +777,12 @@ describe("the camp screen", () => {
     it("shows one set of sheets to whoever turns round on the way back", async () => {
       open({ styles: withBoard() });
       await settle();
-      screen.renderBoard(board, emit);
+      screen.showBoard(board, emit);
       const [first] = sceneNow().visits;
       first?.come();
       await settle();
-      screen.render(model, emit);
-      screen.renderBoard(board, emit);
+      screen.show(model, emit);
+      screen.showBoard(board, emit);
       first?.back?.();
       await settle();
       expect(element.querySelectorAll(".quest-board")).toHaveLength(1);
@@ -774,8 +790,9 @@ describe("the camp screen", () => {
     });
 
     it("stands before the board at once when the game is opened there or comes back from the line-up", async () => {
-      screen = new CampScreen({ styles: withBoard(), standIns: { ...PLAIN_VIEWS, camp: recording("standIn") }, dice: { next: () => 0 } }, waysOn());
-      element = screen.renderBoard(board, emit);
+      make({ styles: withBoard() });
+      screen.showBoard(board, emit);
+      put();
       // Painted planks stand in until the camp can be seen.
       expect(reading()).toBe("planks");
       await settle();
@@ -787,7 +804,7 @@ describe("the camp screen", () => {
       expect(reading()).toBe("there");
       screen.rest();
       expect(sceneNow().awake.at(-1)).toBe(false);
-      screen.renderBoard(board, emit);
+      screen.showBoard(board, emit);
       expect(sceneNow().awake.at(-1)).toBe(true);
       expect(made.camp).toHaveLength(1);
       expect(reading()).toBe("there");
@@ -796,13 +813,14 @@ describe("the camp screen", () => {
     it("is in the camp at once, with no missions in the way, when the player comes straight back from the line-up", async () => {
       open({ styles: withBoard() });
       await settle();
-      screen.renderBoard(board, emit);
+      screen.showBoard(board, emit);
       const [visit] = sceneNow().visits;
       visit?.come();
       await settle();
       screen.rest();
-      element.remove();
-      document.body.append(screen.render(model, emit));
+      page.show();
+      screen.show(model, emit);
+      put();
       expect(visit?.leftAtOnce).toBe(true);
       expect(element.querySelector(".quest-board")).toBeNull();
       expect(element.classList.contains("reading")).toBe(false);
@@ -812,7 +830,7 @@ describe("the camp screen", () => {
     it("lays the sheets on painted planks where no board stands", async () => {
       open({ styles: without3d() });
       await settle();
-      screen.renderBoard(board, emit);
+      screen.showBoard(board, emit);
       await settle();
       expect(reading()).toBe("planks");
     });

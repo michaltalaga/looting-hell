@@ -27,6 +27,10 @@ function noDanger(): Element {
   return skull;
 }
 
+const MOUSE_SIZE = 20;
+/** A mouse, and on it the part that is used. */
+const mouse = (part: string) => icon(["M6 10a6 6 0 0 1 12 0v4a6 6 0 0 1-12 0z", part], MOUSE_SIZE);
+
 const ICONS: Readonly<Record<string, (label?: string) => Element>> = {
   gold: (label) => goldIcon("small", label),
   "gold-large": (label) => goldIcon("large", label),
@@ -36,6 +40,9 @@ const ICONS: Readonly<Record<string, (label?: string) => Element>> = {
   earlier: () => icon(HOURGLASS_ICON, OTHERS_SIZE),
   danger: hornedSkull,
   "no-danger": noDanger,
+  "mouse-left": () => mouse("M6 10a6 6 0 0 1 4.5-5.8V11H6z"),
+  "mouse-wheel": () => mouse("M12 6.5v4"),
+  "mouse-right": () => mouse("M18 10a6 6 0 0 0-4.5-5.8V11H18z"),
 };
 const iconFor = (shows: IconId, label?: string): Element => ICONS[shows]?.(label) ?? signIcon(shows.replace(/^sign-/, ""), label);
 

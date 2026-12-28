@@ -1,5 +1,6 @@
 import type { Point } from "../../domain/battle/point";
-import type { Dragged, PointerPlace } from "../dom/dragging";
+import type { Spot } from "../space/spot";
+import type { Dragged } from "../ui/steering";
 import { draggedBy, holding, turnedBy } from "./boardSight";
 import type { BoardStage } from "./boardStage";
 
@@ -25,7 +26,7 @@ export class BoardHand implements Dragged {
     this.nears = nears;
   }
 
-  drag(right: number, down: number, from: PointerPlace): void {
+  drag(right: number, down: number, from: Spot): void {
     const stage = this.stage();
     if (!stage.sight) return;
     const { x, y, width, height } = this.onCanvas(from);
@@ -38,7 +39,7 @@ export class BoardHand implements Dragged {
     if (stage.sight) stage.lookFrom(turnedBy(stage.sight, turn, tilt));
   }
 
-  nearer(notches: number, to: PointerPlace): void {
+  nearer(notches: number, to: Spot): void {
     const { x, y, width, height } = this.onCanvas(to);
     this.left += notches * STEPS_PER_NOTCH;
     this.spot = this.stage().groundPoint(x, y, width, height);
@@ -56,7 +57,7 @@ export class BoardHand implements Dragged {
     if (stage.sight && this.spot) stage.lookFrom(holding(this.spot, before, stage.sight));
   }
 
-  private onCanvas({ x, y }: PointerPlace): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } {
+  private onCanvas({ x, y }: Spot): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } {
     const { left, top } = this.canvas.getBoundingClientRect();
     return { x: x - left, y: y - top, width: this.canvas.clientWidth, height: this.canvas.clientHeight };
   }

@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
-import type { Point } from "../../../../src/presentation/board/missionBoardView";
+import type { Spot } from "../../../../src/presentation/space/spot";
 import { OpenSheet } from "../../../../src/presentation/dom/board/openSheet";
 import type { SheetPlace } from "../../../../src/presentation/dom/board/openSheet";
 
 let board: HTMLElement;
 let sheets: OpenSheet;
 let places: readonly SheetPlace[];
-let beside: Mock<(at: Point) => void>;
+let beside: Mock<(at: Spot) => void>;
 
 function placeOn(parent: HTMLElement): SheetPlace {
   const place = document.createElement("div");

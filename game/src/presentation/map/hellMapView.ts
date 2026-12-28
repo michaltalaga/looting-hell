@@ -1,5 +1,5 @@
+import type { Emit } from "../../application/view/intent";
 import type { MapScreenModel } from "../../application/view/mapScreenModel";
-import type { Emit } from "../dom/elements";
 import type { Piece } from "../ui/piece";
 
 /** What a map of hell shows: whoever spreads it out again passes that on, so that it goes on from there. */
@@ -12,8 +12,12 @@ export interface MapShown {
 
 /** The map of hell, spread out to be looked at. */
 export interface SpreadMap {
-  readonly element: HTMLElement;
+  readonly piece: Piece;
   shown(): MapShown;
+  /** Whether the keyboard is at something on it. */
+  readonly hasKeys: boolean;
+  /** Gives it the keyboard. */
+  takeKeys(): void;
 }
 
 /** The picture of a relic, by the loot's id, drawn as the rest of the game is now; `name` is what it is on the map. */

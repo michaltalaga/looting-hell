@@ -1,4 +1,7 @@
-import type { Corners, Point } from "../../board/missionBoardView";
+import type { Spot } from "./spot";
+
+/** Where the corners of something flat with four of them are seen, clockwise from its own top left one. */
+export type Corners = readonly [Spot, Spot, Spot, Spot];
 
 /** A way of seeing something flat in perspective: a 3 by 3 matrix, row after row, that turns a point of the flat thing into one of the view. */
 export type Sight = readonly [number, number, number, number, number, number, number, number, number];
@@ -14,24 +17,18 @@ export function sightOfSquare([p0, p1, p2, p3]: Corners): Sight {
 }
 
 /** Where a point of the flat thing is seen. */
-export function seenAt([a, b, c, d, e, f, g, h, i]: Sight, { x, y }: Point): Point {
+export function seenAt([a, b, c, d, e, f, g, h, i]: Sight, { x, y }: Spot): Spot {
   const away = g * x + h * y + i;
   return { x: (a * x + b * y + c) / away, y: (d * x + e * y + f) / away };
 }
 
 /** The point of the flat thing that is seen here. */
-export function pointSeenAt([a, b, c, d, e, f, g, h, i]: Sight, at: Point): Point {
+export function pointSeenAt([a, b, c, d, e, f, g, h, i]: Sight, at: Spot): Spot {
   return seenAt([e * i - f * h, c * h - b * i, b * f - c * e, f * g - d * i, a * i - c * g, c * d - a * f, d * h - e * g, b * g - a * h, a * e - b * d], at);
 }
 
 /** Whether a point of the view is within a square whose corners are seen here. */
-export function isWithin(corners: Corners, at: Point): boolean {
+export function isWithin(corners: Corners, at: Spot): boolean {
   const { x, y } = pointSeenAt(sightOfSquare(corners), at);
   return x >= 0 && x <= 1 && y >= 0 && y <= 1;
-}
-
-/** The matrix, as CSS writes it, that shows an element so large with its corners here, counted from its own top left corner. */
-export function cssMatrix(wide: number, high: number, corners: Corners): string {
-  const [a, b, c, d, e, f, g, h, i] = sightOfSquare(corners);
-  return `matrix3d(${[a / wide, d / wide, 0, g / wide, b / high, e / high, 0, h / high, 0, 0, 1, 0, c, f, 0, i].join()})`;
 }

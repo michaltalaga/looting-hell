@@ -1,3 +1,4 @@
+import type { Emit } from "../../../application/view/intent";
 import type { BelowModel, DistrictModel, KeyModel, LevelModel, WayDownModel } from "../../../application/view/mapScreenModel";
 import type { MissionBoardView } from "../../board/missionBoardView";
 import { client, guards, prize, tale } from "../../board/missionLines";
@@ -6,7 +7,6 @@ import type { RelicSlot } from "../../map/hellMapView";
 import type { Child, Piece, PieceOf } from "../../ui/piece";
 import { actionButton, box, heading, line, paragraph } from "../../ui/pieces";
 import { coveringFor } from "../coverings";
-import type { Emit } from "../elements";
 import { el } from "../elements";
 import { elementOf } from "../ui/pageSurface";
 

@@ -1,15 +1,14 @@
+import type { Emit } from "../../application/view/intent";
 import type { MapScreenModel } from "../../application/view/mapScreenModel";
 import type { ActionModel, BoardScreenModel, CampScreenModel, RosterRowModel } from "../../application/view/viewModel";
 import type { RandomSource } from "../../domain/ports/randomSource";
 import type { MissionBoardView } from "../board/missionBoardView";
-import { PICKED } from "../dom/clicks";
-import type { Emit } from "../dom/elements";
-import { el } from "../dom/elements";
 import type { HellMapView } from "../map/hellMapView";
-import { OnPage } from "../dom/ui/kinds/drawing";
-import { PageSurface } from "../dom/ui/pageSurface";
-import type { PieceOf } from "../ui/piece";
-import { actionButton, box, drawing, icon } from "../ui/pieces";
+import { Changes } from "../ui/changes";
+import type { Child, Piece, PieceOf } from "../ui/piece";
+import { actionButton, box, icon, live, paragraph, section } from "../ui/pieces";
+import { Place } from "../ui/place";
+import type { Keyboard } from "../ui/surface";
 import { BoardReading } from "./boardReading";
 import { campCard } from "./campCards";
 import "./camp.css";
@@ -63,18 +62,22 @@ export interface WaysOnViews {
  * is made again when the warband changes, or the game's look.
  */
 export class CampScreen {
-  readonly element: HTMLElement;
+  private readonly changes = new Changes();
+  /** The whole screen, which goes on showing what changes by itself. */
+  readonly piece: Piece = live(this.changes.listen, () => this.now(), "camp");
   private readonly parts: CampScreenParts;
   private readonly typeEditor: FighterTypeEditor | undefined;
   private readonly missions: MissionBoardView;
   private readonly reading: BoardReading;
   private readonly map: MapOver;
-  private readonly stage: HTMLElement;
-  private readonly hud = el("div", { className: "camp-hud" });
-  private readonly overScene = new PageSurface(this.hud);
+  private readonly keyboard: Keyboard;
+  private readonly place = new Place();
+  private readonly cardPlace = new Place();
   private model: CampScreenModel | null = null;
   private emit: Emit = () => undefined;
   private selected: CampTarget | null = null;
+  /** The card of what is picked. */
+  private card: PieceOf<"part"> | null = null;
   /** This warband's camp, once made. */
   private scene: CampScene | null = null;
   /** Stands for the scene being made now, so that one no longer wanted by the time it has loaded is dropped. */
@@ -89,55 +92,46 @@ export class CampScreen {
   private readonly prompts = new PromptFold(() => this.draw());
   private readonly hiring = new Hiring((focus) => {
     this.draw();
-    this.overScene.focusOn(focus);
+    this.keyboard.focusOn(focus);
   });
-  constructor(parts: CampScreenParts, { missions, map }: WaysOnViews) {
+
+  constructor(parts: CampScreenParts, { missions, map }: WaysOnViews, keyboard: Keyboard) {
     this.parts = parts;
+    this.keyboard = keyboard;
     this.typeEditor = parts.typeEditor && this.restingUnder(parts.typeEditor);
     this.missions = missions;
     this.whereabouts = new Whereabouts(parts.seen && { seen: parts.seen }, parts.dice.next());
     this.selected = parts.opensOn ?? null;
-    this.stage = el("div", { className: "camp-stage" });
-    this.element = el("section", { className: "screen camp", attrs: { "data-testid": "camp-screen" } }, this.stage, this.hud);
-    this.reading = new BoardReading(this.element, missions, () => this.scene?.board);
-    this.map = new MapOver(this.element, map);
-    this.element.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape") return;
-      if (this.reading.isOpen) this.reading.goBack();
-      else if (this.map.isOpen) this.map.goBack();
-      else if (this.selected && !this.hiring.stepBack()) this.select(null);
-    });
+    this.reading = new BoardReading(missions, { screen: this.place, standing: () => this.scene?.board, changed: this.changes.tell, turnedAway: () => this.hearPicked() });
+    this.map = new MapOver(map);
   }
 
-  render(model: CampScreenModel, emit: Emit): HTMLElement {
+  show(model: CampScreenModel, emit: Emit): void {
     this.model = model;
     this.emit = emit;
     this.reading.leave();
     this.map.close();
     this.ensureScene(model);
     this.draw();
-    return this.element;
   }
 
   /** The missions, read at the board that stands in the camp: from the camp the player walks up to it. */
-  renderBoard(board: BoardScreenModel, emit: Emit): HTMLElement {
+  showBoard(board: BoardScreenModel, emit: Emit): void {
     const isNew = !this.reading.isOpen;
-    const walks = isNew && this.model !== null && this.element.isConnected;
-    this.show(board.camp, emit, () => this.reading.lay(board, emit));
+    const walks = isNew && this.model !== null && this.place.isThere;
+    this.under(board.camp, emit, () => this.reading.lay(board, emit));
     if (isNew) this.reading.comeUp(walks);
-    return this.element;
   }
 
   /** The map of hell, spread out over the camp. */
-  renderMap(map: MapScreenModel, emit: Emit): HTMLElement {
+  showMap(map: MapScreenModel, emit: Emit): void {
     this.reading.leave();
     const setting = this.parts.styles.settingFor(map.camp.warbandType);
-    this.show(map.camp, emit, () => this.map.spread(map, emit, (name, lootId) => pictureOfRelic(setting, lootId, { name })));
-    return this.element;
+    this.under(map.camp, emit, () => this.map.spread(map, emit, (name, lootId) => pictureOfRelic(setting, lootId, { name })));
   }
 
   /** The camp with something laid over it, and no card open. */
-  private show(camp: CampScreenModel, emit: Emit, lay: () => void): void {
+  private under(camp: CampScreenModel, emit: Emit, lay: () => void): void {
     this.model = camp;
     this.emit = emit;
     this.selected = null;
@@ -193,8 +187,8 @@ export class CampScreen {
     this.warband = model.warbandType;
     if (!this.scene && !this.making) this.make(this.parts.styles.settingFor(model.warbandType));
     this.scene?.setShown(true);
-    const shown = this.scene?.element ?? el("p", { className: "camp-loading muted" }, "Setting up camp…");
-    if (shown !== this.stage.firstElementChild) this.stage.replaceChildren(shown);
+    // It is on the screen before it is told what to show, as it may measure its place there.
+    this.changes.tell();
   }
 
   private make(setting: CampSetting): void {
@@ -222,17 +216,17 @@ export class CampScreen {
 
   /** The part of the view the open card leaves free: beside it, no higher than it, as the gold and the menu lie along the top, or over it where it is as wide as the view. */
   private roomBesideCard(): Room {
-    const view = this.element.getBoundingClientRect();
-    const card = this.hud.querySelector(".camp-card-slot")?.getBoundingClientRect();
-    if (!card) return { left: 0, top: 0, wide: view.width, high: view.height };
+    const [view, card] = [this.place.box, this.cardPlace.box];
+    const [wide, high] = view ? [view.right - view.left, view.bottom - view.top] : [0, 0];
+    if (!view || !card) return { left: 0, top: 0, wide, high };
     const [beside, over] = [card.left - view.left, card.top - view.top];
-    return beside * view.height > view.width * over ? { left: 0, top: over, wide: beside, high: view.height - over } : { left: 0, top: 0, wide: view.width, high: over };
+    return beside * high > wide * over ? { left: 0, top: over, wide: beside, high: high - over } : { left: 0, top: 0, wide, high: over };
   }
 
   /** The board of missions and the gate of hell lead on, anything else shows its card, and a click beside them all closes the one open. */
   private pick(target: CampTarget | null): void {
     if (!target && !this.selected) return;
-    this.element.dispatchEvent(new Event(PICKED, { bubbles: true }));
+    this.hearPicked();
     const leads = target && this.model && wayOn(target, this.model);
     if (leads) this.emit(leads.intent);
     else this.select(target);
@@ -245,15 +239,45 @@ export class CampScreen {
     this.draw();
   }
 
+  private hearPicked(): void {
+    this.parts.hear?.({ type: "picked" });
+  }
+
+  private stepBack(): void {
+    if (this.reading.isOpen) this.reading.goBack();
+    else if (this.map.isOpen) this.map.goBack();
+    else if (this.selected && !this.hiring.stepBack()) this.select(null);
+  }
+
   private draw(): void {
-    const model = this.model;
+    const { model } = this;
     if (!model) return;
-    const card = this.selected ? campCard(this.selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { smallTalk: this.smallTalk, hiring: this.hiring, statuses: this.statuses, editor: this.typeEditor, prompts: this.prompts, prompter: model.promptsVillagers ? this.scene?.prompter : undefined }) : null;
-    if (this.selected && !card) this.selected = null;
+    this.card = this.selected && this.cardOf(this.selected, model);
+    if (!this.card) this.selected = null;
     this.scene?.show(sceneModelOf(model, this.selected));
-    this.element.setAttribute("aria-label", model.homeName);
-    const { hint } = this.parts;
-    this.overScene.show(this.isStoodIn ? this.waysOn(model) : hint && drawing(new OnPage(hint.element)), card && cardSlot(card, () => this.select(null)));
+    this.changes.tell();
+  }
+
+  private cardOf(selected: CampTarget, model: CampScreenModel): PieceOf<"part"> | null {
+    const { smallTalk, hiring, statuses, prompts, typeEditor: editor } = this;
+    return campCard(selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { smallTalk, hiring, statuses, editor, prompts, prompter: model.promptsVillagers ? this.scene?.prompter : undefined });
+  }
+
+  private now(): PieceOf<"part"> {
+    const { reading, map, model } = this;
+    const screen = section(
+      { name: `screen camp${reading.isOpen ? " reading" : ""}${map.isOpen ? " mapped" : ""}`, label: model?.homeName, marks: { testid: "camp-screen" } },
+      box({ name: "camp-stage" }, this.scene?.piece ?? paragraph({ name: "camp-loading muted" }, "Setting up camp…")),
+      box({ name: "camp-hud" }, model && this.leading(model), this.card && cardSlot(this.card, () => this.select(null), this.cardPlace)),
+      ...reading.pieces,
+      map.piece,
+    );
+    return { ...screen, place: this.place, escape: () => this.stepBack() };
+  }
+
+  /** What stands over the camp beside the card: how to look about it, or, where that can't be done, buttons for the ways on. */
+  private leading(model: CampScreenModel): Child {
+    return this.isStoodIn ? this.waysOn(model) : this.parts.hint?.piece;
   }
 
   /** Leave for the board of missions and the map of hell, for a player who can't click what stands for them in the camp. */

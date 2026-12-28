@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Corners, Point, SheetSight } from "../../../../src/presentation/board/missionBoardView";
+import type { SheetSight } from "../../../../src/presentation/board/missionBoardView";
+import type { Corners } from "../../../../src/presentation/space/perspective";
+import type { Spot } from "../../../../src/presentation/space/spot";
 import { SheetFlight } from "../../../../src/presentation/dom/board/sheetFlight";
 
 const SIZE = { wide: 200, high: 300 };
@@ -19,7 +21,7 @@ const NAILED: SheetSight = { now: NOW, close: [{ x: 740, y: 310 }, { x: 740, y: 
 
 let view: HTMLElement;
 let sheet: HTMLElement;
-let middle: Point;
+let middle: Spot;
 let flight: SheetFlight;
 
 beforeEach(() => {
@@ -34,7 +36,7 @@ beforeEach(() => {
 });
 
 /** Where the sheet's corners are shown in the view, as the browser would work it out. */
-function shownAt(): readonly Point[] {
+function shownAt(): readonly Spot[] {
   const m = /^matrix3d\((.+)\)$/.exec(sheet.style.transform)?.[1]?.split(",").map(Number);
   if (!m) throw new Error("The sheet lies where the page has it");
   const at = (index: number) => m[index] ?? Number.NaN;

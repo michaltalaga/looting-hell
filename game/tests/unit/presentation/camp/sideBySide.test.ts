@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { bandTogether } from "../../../../src/presentation/camp/bandTogether";
-import type { StandingBand } from "../../../../src/presentation/camp/bandTogether";
-import { SideBySide } from "../../../../src/presentation/camp/sideBySide";
+import { bandTogether } from "../../../../src/presentation/dom/games/bandTogether";
+import type { StandingBand } from "../../../../src/presentation/dom/games/bandTogether";
+import { SideBySide } from "../../../../src/presentation/dom/games/sideBySide";
 import { fighter, LOOK } from "./campFixtures";
 
 const LEAST = 200;

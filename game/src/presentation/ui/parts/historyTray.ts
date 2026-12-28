@@ -1,4 +1,4 @@
-import type { Intent } from "../../../application/view/intent";
+import type { Emit } from "../../../application/view/intent";
 import type { HistoryModel } from "../../../application/view/viewModel";
 import type { PieceOf } from "../piece";
 import { entry, icon, tray } from "../pieces";
@@ -12,7 +12,7 @@ const LONGEST_NAME = 60;
  * The way back to earlier moments of the campaign: this moment saved under a name, those saved before, how things
  * stood before each battle, and every step so far, folded away. Going anywhere closes it.
  */
-export const historyTray = ({ heading, keep, kept, battles, earlierLabel, earlier }: HistoryModel, emit: (intent: Intent) => void): PieceOf<"tray"> =>
+export const historyTray = ({ heading, keep, kept, battles, earlierLabel, earlier }: HistoryModel, emit: Emit): PieceOf<"tray"> =>
   tray(
     { name: "history", heading, button: "admin", face: [icon("admin"), icon("earlier")] },
     entry({ name: "history-save", key: "history-name", label: "Name of this moment", value: keep.name, longest: LONGEST_NAME, enters: keep.label, enter: (name) => emit({ type: "keepMoment", name }) }),

@@ -3,12 +3,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { SettingStore } from "../../../../src/domain/ports/settingStore";
 import type { Steered } from "../../../../src/presentation/camp/campMoments";
 import { SteeringHint } from "../../../../src/presentation/camp/steeringHint";
+import { elementOf } from "../../../../src/presentation/dom/ui/pageSurface";
 
 let kept: Map<string, string>;
 let settings: SettingStore;
 
 const steer = (hint: SteeringHint, how: Steered) => hint.hear({ type: "steered", how });
-const told = (hint: SteeringHint) => (hint.element.hidden ? [] : [...hint.element.querySelectorAll<HTMLElement>("[data-way]")].map(({ dataset }) => dataset["way"]));
+const told = (hint: SteeringHint) => [...elementOf(hint.piece).querySelectorAll<HTMLElement>("[data-way]")].map(({ dataset }) => dataset["way"]);
 
 beforeEach(() => {
   kept = new Map();

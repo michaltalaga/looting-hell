@@ -15,6 +15,7 @@ import { elementOf } from "../../../../src/presentation/dom/ui/pageSurface";
 import { TagOver } from "../../../../src/presentation/ui/parts/tagOver";
 import { box, pressable } from "../../../../src/presentation/ui/pieces";
 import type { Place } from "../../../../src/presentation/ui/place";
+import { pageView } from "../../../../src/presentation/dom/ui/pageView";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { eyeOf } from "../../support/eyeOf";
 import { nowhere, placeAt } from "../../support/placeAt";
@@ -62,7 +63,7 @@ const read = (url: string) => {
   return Promise.resolve(url === CAMP_CLIPS ? tinyClips(CLIPS) : url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
 const show = (still = false) => {
-  view = bandAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp }), still: () => still, pace: neverJumps })({ look: { ...LOOK, figureOf: onceBlinded }, pictures: PICTURES }, fought, { ...haul, sum: box({ marks: { testid: "sum" } }) }, { room: nowhere(), sheet });
+  view = bandAtGate({ seenIn: pageView, drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp }), still: () => still, pace: neverJumps })({ look: { ...LOOK, figureOf: onceBlinded }, pictures: PICTURES }, fought, { ...haul, sum: box({ marks: { testid: "sum" } }) }, { room: nowhere(), sheet });
   page = elementOf(view.piece);
   document.body.append(page);
 };

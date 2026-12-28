@@ -1,15 +1,12 @@
+import type { Hangs } from "../../board/missionBoardView";
 import parchment1 from "./parchment-1.webp";
 import parchment2 from "./parchment-2.webp";
 import parchment3 from "./parchment-3.webp";
 
-/** How one sheet hangs: nailed up by hand, so never quite straight nor in line with the next. */
-export interface SheetHang {
+/** How one sheet hangs, and what it is written on. */
+export interface SheetHang extends Hangs {
   /** The picture of its parchment. */
   readonly paper: string;
-  /** How far it leans, in degrees, clockwise. */
-  readonly tilt: number;
-  /** How far it hangs below the others, as a share of its width. */
-  readonly drop: number;
 }
 
 const HANGS: readonly [SheetHang, ...SheetHang[]] = [

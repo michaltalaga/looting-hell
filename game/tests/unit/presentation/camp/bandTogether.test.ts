@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import { bandTogether, nobodyTogether } from "../../../../src/presentation/camp/bandTogether";
-import type { StandingBand } from "../../../../src/presentation/camp/bandTogether";
+import { bandTogether, nobodyTogether } from "../../../../src/presentation/dom/games/bandTogether";
+import type { StandingBand } from "../../../../src/presentation/dom/games/bandTogether";
 import { largestIn } from "../../../../src/presentation/camp/groupPortrait";
 import { fighter, LOOK, PICTURES, settle } from "./campFixtures";
 

@@ -1,6 +1,8 @@
 import { eased, shareOf } from "../../../domain/shares";
-import type { Corners, Point, SheetSight } from "../../board/missionBoardView";
-import { cssMatrix, pointSeenAt, seenAt, sightOfSquare } from "./perspective";
+import type { SheetSight } from "../../board/missionBoardView";
+import type { Corners } from "../../space/perspective";
+import { pointSeenAt, seenAt, sightOfSquare } from "../../space/perspective";
+import type { Spot } from "../../space/spot";
 
 /**
  * When, as a share of the way to the board, these sheets take over from the ones nailed to it: fading in right over
@@ -15,7 +17,7 @@ const APPEARING = 0.84;
 interface Place {
   readonly wide: number;
   readonly high: number;
-  readonly origin: Point;
+  readonly origin: Spot;
   readonly corners: Corners;
 }
 
@@ -91,9 +93,9 @@ export class SheetFlight {
 }
 
 /** The place of a sheet so large, turned and shifted about its middle by a transform of the page's, whose middle is seen here. */
-function placeOf(middle: Point, wide: number, high: number, transform: string): Place {
+function placeOf(middle: Spot, wide: number, high: number, transform: string): Place {
   const [a = 1, b = 0, c = 0, d = 1, right = 0, down = 0] = /^matrix\((.+)\)$/.exec(transform)?.[1]?.split(",").map(Number) ?? [];
-  const corner = (x: number, y: number): Point => ({ x: middle.x + a * x * wide + c * y * high, y: middle.y + b * x * wide + d * y * high });
+  const corner = (x: number, y: number): Spot => ({ x: middle.x + a * x * wide + c * y * high, y: middle.y + b * x * wide + d * y * high });
   return {
     wide,
     high,
@@ -108,11 +110,17 @@ function onBoard(at: Corners, { now, close }: SheetSight & { readonly now: Corne
   return cornersOf(at, (corner) => seenAt(here, pointSeenAt(there, corner)));
 }
 
-function cornersOf(corners: Corners, change: (corner: Point, index: number) => Point): Corners {
+function cornersOf(corners: Corners, change: (corner: Spot, index: number) => Spot): Corners {
   const [a, b, c, d] = corners;
   return [change(a, 0), change(b, 1), change(c, 2), change(d, 3)];
 }
 
 function between(from: Corners, to: Corners, away: number): Corners {
   return cornersOf(from, ({ x, y }, index) => ({ x: x + ((to[index]?.x ?? x) - x) * away, y: y + ((to[index]?.y ?? y) - y) * away }));
+}
+
+/** The matrix, as CSS writes it, that shows an element so large with its corners here, counted from its own top left corner. */
+function cssMatrix(wide: number, high: number, corners: Corners): string {
+  const [a, b, c, d, e, f, g, h, i] = sightOfSquare(corners);
+  return `matrix3d(${[a / wide, d / wide, 0, g / wide, b / high, e / high, 0, h / high, 0, 0, 1, 0, c, f, 0, i].join()})`;
 }

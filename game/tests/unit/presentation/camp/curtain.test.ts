@@ -1,8 +1,8 @@
-// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Curtain } from "../../../../src/presentation/camp/view/curtain";
 
-let view: HTMLElement;
+/** What the view is hidden behind. */
+let words: string | null;
 let curtain: Curtain;
 let loading: boolean;
 let ready: boolean;
@@ -13,8 +13,8 @@ const frame = (seconds = 0.1) => curtain.draw({ loading, isReady, draw }, second
 
 beforeEach(() => {
   vi.clearAllMocks();
-  view = document.createElement("div");
-  curtain = new Curtain(view, "Coming");
+  words = null;
+  curtain = new Curtain({ hideBehind: (said) => void (words = said) }, "Coming");
   loading = true;
   ready = false;
 });
@@ -28,6 +28,7 @@ describe("the curtain before a 3D view", () => {
     expect(isReady).toHaveBeenCalled();
     expect(draw).not.toHaveBeenCalled();
     expect(curtain.isClosed).toBe(true);
+    expect(words).toBe("Coming");
   });
 
   it("opens on the first picture, unless drawing it asked for more shaders", () => {
@@ -42,7 +43,7 @@ describe("the curtain before a 3D view", () => {
     ready = true;
     frame();
     expect(curtain.isClosed).toBe(false);
-    expect(view.classList.contains("curtained")).toBe(false);
+    expect(words).toBeNull();
   });
 
   it("opens on what there is once the player has waited long enough", () => {

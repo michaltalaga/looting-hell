@@ -1,4 +1,4 @@
-import type { Intent } from "../../application/view/intent";
+import type { Emit } from "../../application/view/intent";
 import type { RosterRowModel } from "../../application/view/viewModel";
 import { SavedChoices } from "../ui/parts/savedChoices";
 import type { FoldParts } from "./adminFold";
@@ -19,7 +19,7 @@ export class StatusFold {
   }
 
   /** The statuses to choose from, those the fighter has lit; null where none are offered. */
-  parts({ fighterId, statuses, dead }: Pick<RosterRowModel, "fighterId" | "statuses" | "dead">, emit: (intent: Intent) => void): FoldParts | null {
+  parts({ fighterId, statuses, dead }: Pick<RosterRowModel, "fighterId" | "statuses" | "dead">, emit: Emit): FoldParts | null {
     if (statuses.length === 0) return null;
     const save = (statusIds: readonly string[]) => emit({ type: "setStatuses", fighterId, statusIds });
     return this.fold.parts(...this.choices.pieces({ of: fighterId, groups: [{ choices: statuses }], howTo: HOW_TO[dead ? "dead" : "alive"], save }));

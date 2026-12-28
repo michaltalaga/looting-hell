@@ -1,4 +1,4 @@
-import type { Intent } from "../../application/view/intent";
+import type { Emit, Intent } from "../../application/view/intent";
 import type { CampScreenModel, HireModel } from "../../application/view/viewModel";
 import type { PieceOf } from "../ui/piece";
 import { actionButton, box, button, card, heading, keyOf, line } from "../ui/pieces";
@@ -34,7 +34,7 @@ export class Hiring {
   }
 
   /** The card of whom the player looks at, or everybody, once more too when that one is no longer to be had. */
-  card(model: CampScreenModel, setting: CampSetting, emit: (intent: Intent) => void): PieceOf<"part"> {
+  card(model: CampScreenModel, setting: CampSetting, emit: Emit): PieceOf<"part"> {
     this.lookedAt = model.hires.find(({ id }) => id === this.lookedAt?.id) ?? null;
     return this.lookedAt ? this.oneOf(this.lookedAt, setting, emit) : this.all(model, setting);
   }
@@ -58,7 +58,7 @@ export class Hiring {
     return picturedCard(setting, fighter, { name: enabled ? "recruit" : "recruit out-of-reach", key: keyOf(intent), tip: enabled ? undefined : (reason ?? undefined), marks: { recruit: id }, press: look }, line({ name: "recruit-price" }, price));
   }
 
-  private oneOf({ fighter }: HireModel, setting: CampSetting, emit: (intent: Intent) => void): PieceOf<"part"> {
+  private oneOf({ fighter }: HireModel, setting: CampSetting, emit: Emit): PieceOf<"part"> {
     const hire = (intent: Intent) => {
       this.leave();
       emit(intent);

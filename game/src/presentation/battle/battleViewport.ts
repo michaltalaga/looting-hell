@@ -1,13 +1,14 @@
 import type { FighterShown } from "../../application/view/battle/battlePicture";
-import type { CameraMove } from "../dom/cameraKeys";
-import { hearHeldKeys, HeldKeys, movesCamera } from "../dom/cameraKeys";
+import { hearHeldKeys } from "../dom/cameraKeys";
 import { listenForClicks, restingMouse } from "../dom/clicks";
 import { coverSpots } from "../dom/coverings";
-import type { PointerPlace } from "../dom/dragging";
 import { listenForDrags } from "../dom/dragging";
 import { el } from "../dom/elements";
 import { PageSurface } from "../dom/ui/pageSurface";
 import type { EngineCanvas, EngineCanvasMaker } from "../engine/engineCanvas";
+import type { Spot } from "../space/spot";
+import type { CameraMove } from "../ui/heldKeys";
+import { HeldKeys, movesCamera } from "../ui/heldKeys";
 import type { Child } from "../ui/piece";
 import { BoardHand } from "./boardHand";
 import type { BoardStage, Placed } from "./boardStage";
@@ -86,7 +87,7 @@ export class BattleViewport<Stage extends BoardStage> {
   private readonly meter = new FrameRateMeter();
   private readonly keys = new HeldKeys();
   private readonly hand: BoardHand;
-  private readonly mouse: () => PointerPlace | null;
+  private readonly mouse: () => Spot | null;
   private readonly names = el("div");
   private readonly signs = el("div");
   private readonly marks = el("div", { attrs: { "aria-hidden": "true" } });
@@ -155,7 +156,7 @@ export class BattleViewport<Stage extends BoardStage> {
   }
 
   /** What the player points at without pressing anything, in the canvas's pixels; null while they point at nothing on it. */
-  get pointedAt(): PointerPlace | null {
+  get pointedAt(): Spot | null {
     return this.mouse();
   }
 

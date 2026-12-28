@@ -1,4 +1,4 @@
-import type { Intent } from "../../../application/view/intent";
+import type { Emit } from "../../../application/view/intent";
 import type { DebugModel, FundsModel, LedgerModel, StrategicViewModel } from "../../../application/view/viewModel";
 import type { Child, PieceOf } from "../piece";
 import { actionButton, box, cell, heading, icon, line, paragraph, row, rowName, rows, sum, table, tray } from "../pieces";
@@ -6,8 +6,6 @@ import { adminTools } from "./adminTools";
 import { historyTray } from "./historyTray";
 import "./hud.css";
 import { SavedChoices } from "./savedChoices";
-
-type Emit = (intent: Intent) => void;
 
 /**
  * What floats over every screen between fights. In the top right corner the band's gold, which opens the ledger, and the

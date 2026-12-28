@@ -4,6 +4,7 @@ import { bandAtGate } from "../../afterBattle/atGate/bandAtGate";
 import { isAutomated } from "../../automatedBrowser";
 import type { ReadModel } from "../../battle/babylon/modelLibrary";
 import { webglStudioCanvas } from "../../battle/babylon/studioCanvas";
+import { pageView } from "../../dom/ui/pageView";
 import { musterAtGate } from "../../muster/musterAtGate";
 import type { MusterViewMaker } from "../../muster/musterView";
 import type { CampSceneMaker } from "../campScene";
@@ -22,6 +23,7 @@ const webglEngine = (canvas: HTMLCanvasElement) => new Engine(canvas, true, { st
 
 /** What the camp, and a view before the gate of Hell, is drawn with. */
 const drawnWith = (readModel: ReadModel, drawn: CampDrawingMaker): CampDrawnWith => ({
+  seenIn: pageView,
   drawOn: babylonCamps({ makeEngine: webglEngine, readModel, drawn }),
   still: () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   pace: (apart) => (isAutomated(window.navigator) ? keepsTime : neverJumps)(apart),

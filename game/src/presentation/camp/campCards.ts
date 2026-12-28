@@ -1,4 +1,4 @@
-import type { Intent } from "../../application/view/intent";
+import type { Emit } from "../../application/view/intent";
 import type { CampScreenModel, ImprovementCardModel, RosterRowModel, TearDownModel } from "../../application/view/viewModel";
 import { adminTools, forAdmin } from "../ui/parts/adminTools";
 import { levelPips } from "../ui/parts/levelPips";
@@ -14,8 +14,6 @@ import type { Villager } from "./road/campLook";
 import type { SmallTalk } from "./smallTalk";
 import type { StatusFold } from "./statusFold";
 import type { FighterTypeEditor } from "./typeEditor";
-
-type Emit = (intent: Intent) => void;
 
 /** What the cards are made with, and remember from one time to the next. */
 export interface CardParts {

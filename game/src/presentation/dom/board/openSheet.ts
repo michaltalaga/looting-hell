@@ -1,4 +1,4 @@
-import type { Point } from "../../board/missionBoardView";
+import type { Spot } from "../../space/spot";
 
 /** A mission's place on the board: what opens it, and what then slides out from under its sheet. */
 export interface SheetPlace {
@@ -19,7 +19,7 @@ export class OpenSheet {
   }
 
   /** Has a click beside the open one, anywhere in `board`, close it, and Escape close it before that does anything else. With none open, `beside` is told where in the window it was, unless a button there takes it. */
-  closeFrom(board: HTMLElement, beside: (at: Point) => void): void {
+  closeFrom(board: HTMLElement, beside: (at: Spot) => void): void {
     board.addEventListener("click", ({ target, clientX, clientY }) => {
       if (!(target instanceof Element) || this.places.some(({ place }) => place !== target && place.contains(target))) return;
       if (this.opened) this.close();

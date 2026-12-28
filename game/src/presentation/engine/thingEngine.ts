@@ -1,6 +1,7 @@
 import type { Sight } from "../space/eye";
 import type { Matrix } from "../space/matrix";
 import type { Vector3 } from "../space/vector3";
+import type { Canvas } from "../ui/piece";
 
 /** A part of a model as its file has it. */
 export interface ModelPart {
@@ -65,7 +66,7 @@ export type Hanging = Pick<Standing, "show" | "remove">;
 export interface ThingEngine {
   modelOf(url: string): Promise<ThingModel>;
   /** Hangs up a sheet with a picture on it, cut out along the picture's edge. */
-  hang(name: string, sheet: Sheet, picture: HTMLCanvasElement): Hanging;
+  hang(name: string, sheet: Sheet, picture: Canvas): Hanging;
   /** Where whoever looks this way sees the first of what stands there alone and is shown; null where nothing is. */
   firstMet(way: Sight): Vector3 | null;
 }

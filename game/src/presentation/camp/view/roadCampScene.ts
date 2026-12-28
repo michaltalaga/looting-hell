@@ -1,5 +1,5 @@
-import { el } from "../../dom/elements";
-import { PageLayer } from "../../dom/ui/pageLayer";
+import type { Piece } from "../../ui/piece";
+import type { View, ViewMaker } from "../../ui/view";
 import type { CampCanvas, CampCanvasMaker } from "../campEngine";
 import type { CampListener } from "../campMoments";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, Prompter, SceneBuilding, SheetMaker } from "../campScene";
@@ -24,6 +24,8 @@ import { Steering } from "./steering";
 
 /** What the camp, and every view before the gate, is drawn with. */
 export interface CampDrawnWith {
+  /** Makes the view that it is seen in. */
+  readonly seenIn: ViewMaker;
   readonly drawOn: CampCanvasMaker;
   /** Whether the player would rather see nothing move that needn't. */
   readonly still: () => boolean;
@@ -45,7 +47,7 @@ export function roadCampScene(drawnWith: CampDrawnWith): CampSceneMaker {
 
 /** Puts the view together: the stage that the camp stands on, frame by frame, and round it what each has a job of its own, the buttons over it, the player's steering and the walk to the missions' board. */
 class RoadCampScene implements CampScene {
-  readonly element: HTMLElement;
+  readonly piece: Piece;
   /** Has the viewer walk up to the missions. */
   readonly board: BoardVisit;
   readonly prompter: Prompter = {
@@ -59,10 +61,10 @@ class RoadCampScene implements CampScene {
     },
   };
   private readonly look: CampLook;
+  private readonly view: View;
   private readonly canvas: CampCanvas;
   private readonly overlay: Overlay;
   private readonly curtain: Curtain;
-  private readonly resize = new ResizeObserver(() => this.fit());
   private readonly pickables: Pickables;
   private readonly buttons: CampButtons;
   private readonly relicButtons: RelicButtons;
@@ -83,16 +85,15 @@ class RoadCampScene implements CampScene {
   private stale = true;
   private last = performance.now();
 
-  constructor({ drawOn, still, pace }: CampDrawnWith, { look }: CampSetting, pick: (target: CampTarget | null) => void, sheets: SheetMaker, whereabouts: Whereabouts, hear: CampListener, room: () => Room) {
+  constructor({ seenIn, drawOn, still, pace }: CampDrawnWith, { look }: CampSetting, pick: (target: CampTarget | null) => void, sheets: SheetMaker, whereabouts: Whereabouts, hear: CampListener, room: () => Room) {
     this.look = look;
     this.still = still;
     this.pace = pace;
     // Whatever can be picked lies over the picture, so a click on the picture itself is one beside all of it.
-    const canvas = el("canvas", { className: "camp-canvas", attrs: { "aria-hidden": "true" }, onClick: () => pick(null) });
-    const layer = new PageLayer();
-    this.element = el("div", { className: "camp-scene road", attrs: { "data-testid": "camp-scene", "data-scene": "camp", "data-state": "loading" } }, canvas, layer.element);
-    this.canvas = drawOn(canvas);
-    this.curtain = new Curtain(this.element, "Setting up camp…");
+    const view = this.view = seenIn({ name: "camp-scene road", marks: { testid: "camp-scene", scene: "camp", state: "loading" }, press: () => pick(null) });
+    this.piece = view.piece;
+    this.canvas = drawOn(view.canvas);
+    this.curtain = new Curtain(view, "Setting up camp…");
     const moved = () => {
       this.stale = true;
     };
@@ -102,11 +103,11 @@ class RoadCampScene implements CampScene {
         if (this.model) this.show(this.model);
       },
       hear,
-      clear: () => partOf(this.element, room()),
+      clear: () => partOf(view, room()),
       still,
     });
     const stage = () => this.stage;
-    this.overlay = new Overlay(layer);
+    this.overlay = new Overlay(view.layer);
     this.pickables = new Pickables(this.overlay, {
       pick: (target) => {
         pick(target);
@@ -131,7 +132,7 @@ class RoadCampScene implements CampScene {
     });
     this.missions = new NailedMissions(sheets, (strip) => this.stage?.sheets?.nail(strip), () => !this.canvas.isGone);
     this.board = new BoardVisit({
-      view: this.element,
+      view,
       gathering: look.gathering,
       stage,
       missions: () => this.model?.missions.length ?? 0,
@@ -145,8 +146,8 @@ class RoadCampScene implements CampScene {
         moved();
       },
     });
-    this.steering = new Steering({ view: this.element, stage, pointed: () => this.pickables.pointed, isHeld: () => this.board.isReading, steered: () => this.following.leaveOff(), hear });
-    this.resize.observe(this.element);
+    this.steering = new Steering({ view, stage, pointed: () => this.pickables.pointed, isHeld: () => this.board.isReading, steered: () => this.following.leaveOff(), hear });
+    view.listen(() => this.fit());
     this.setShown(true);
   }
 
@@ -179,10 +180,9 @@ class RoadCampScene implements CampScene {
   }
 
   dispose(): void {
-    this.resize.disconnect();
     this.steering.dispose();
     this.overlay.clear();
-    this.element.remove();
+    this.view.remove();
     this.canvas.dispose();
   }
 
@@ -237,12 +237,13 @@ class RoadCampScene implements CampScene {
     this.buttons.hangPlates(stage);
     this.relicButtons.show(stage);
     this.pickables.cover(stage);
-    this.overlay.arrange(stage.camera.eye, this.element.clientWidth, this.element.clientHeight);
+    const { width, height } = this.view.size;
+    this.overlay.arrange(stage.camera.eye, width, height);
   }
 
   private fit(): void {
     // Put away, it has no size, and keeps the one it had.
-    if (this.element.clientWidth === 0) return;
+    if (this.view.size.width === 0) return;
     this.canvas.resize();
     this.stale = true;
   }
@@ -265,7 +266,6 @@ class RoadCampScene implements CampScene {
 
   /** `building`: all of the camp is there, and the player watches something of it go up or come down. */
   private sayState(): void {
-    const state = this.curtain.isClosed || this.loading ? "loading" : this.stage?.sites.busy ? "building" : "ready";
-    if (this.element.dataset["state"] !== state) this.element.dataset["state"] = state;
+    this.view.sayState(this.curtain.isClosed || this.loading ? "loading" : this.stage?.sites.busy ? "building" : "ready");
   }
 }

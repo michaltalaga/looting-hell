@@ -23,7 +23,7 @@ export interface CampDrawnBy {
 const GIVES_BACK = 0.4;
 
 /** Draws camps with Babylon, in the style of this drawing. */
-export const babylonCamps = (by: CampDrawnBy): CampCanvasMaker => (canvas) => new BabylonCampCanvas(by.makeEngine(canvas), by);
+export const babylonCamps = (by: CampDrawnBy): CampCanvasMaker => (canvas) => new BabylonCampCanvas(by.makeEngine(canvas as HTMLCanvasElement), by);
 
 class BabylonCampCanvas extends BabylonCanvas implements CampCanvas {
   private readonly scene: Scene;

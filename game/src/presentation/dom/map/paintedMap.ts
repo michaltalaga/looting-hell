@@ -1,10 +1,11 @@
+import type { Emit } from "../../../application/view/intent";
 import type { MapScreenModel } from "../../../application/view/mapScreenModel";
 import { ways } from "../../ui/parts/ways";
-import { actionButton } from "../../ui/pieces";
+import { actionButton, drawing as drawn } from "../../ui/pieces";
 import type { MissionBoardView } from "../../board/missionBoardView";
 import type { SheetDrawing } from "../board/sheetDrawing";
-import type { Emit } from "../elements";
 import { el } from "../elements";
+import { OnPage } from "../ui/kinds/drawing";
 import { PageSurface } from "../ui/pageSurface";
 import type { HellMapView, MapShown, Spreading, SpreadMap } from "../../map/hellMapView";
 import type { MapChange, MapHand, NewOnMap } from "./mapHand";
@@ -55,11 +56,18 @@ export class PaintedMap implements HellMapView {
       if (target === room) emit(model.back.intent);
     });
     // As in any dialog, keys are not the camera's of the camp behind it.
-    const element = el("div", { className: "hell-map", attrs: { role: "dialog", "data-testid": "map-screen", "aria-label": model.heading, tabindex: "-1" } }, room, foot);
+    const element = el("div", { className: `hell-map${before ? "" : " arriving"}`, attrs: { role: "dialog", "data-testid": "map-screen", "aria-label": model.heading, tabindex: "-1" } }, room, foot);
     if (before) this.putOpened(model, before, all, { drawing, screen: element, sheet: map, spread });
     const next = model.below?.way?.open.enabled ? changeBetween(deepest, [model.below.levelId], this.picture) : null;
     if (next) this.hand?.prepare(this.picture, next);
-    return { element, shown: () => ({ lookedAt, deepest }) };
+    return {
+      piece: drawn(new OnPage(element), "map"),
+      shown: () => ({ lookedAt, deepest }),
+      get hasKeys() {
+        return element.contains(element.ownerDocument.activeElement);
+      },
+      takeKeys: () => element.focus({ preventScroll: true }),
+    };
   }
 
   /** Has the levels put on the map that have been opened since it was seen last. */

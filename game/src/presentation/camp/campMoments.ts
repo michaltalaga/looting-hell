@@ -10,6 +10,8 @@ export type Steered = "moves" | "nears" | "looksRound";
 
 /** What happens in the camp before the player's eyes, for whoever wants to go along with it, such as with a sound. */
 export type CampMoment =
+  /** The player picks something that is seen there, or turns away from what they picked, by a click on the picture. */
+  | { readonly type: "picked" }
   /** A building is about to change. */
   | { readonly type: "workBegins" }
   /** A piece of a building going up or being torn down strikes the ground or the building. */

@@ -16,7 +16,7 @@
   white-space: nowrap;
   pointer-events: none;
 }
-.camp-hud > .steering-hint[hidden],
+.camp-hud > .steering-hint:empty,
 .camp:not(:has(.camp-scene:is([data-state="ready"], [data-state="building"]))) .steering-hint {
   display: none;
 }
@@ -40,7 +40,7 @@
   }
 }
 @media (min-width: 901px) {
-  .app:has(.steering-hint:not([hidden])) {
+  .app:has(.steering-hint:not(:empty)) {
     --corner-taken: 210px;
   }
 }

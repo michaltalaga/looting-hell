@@ -1,6 +1,6 @@
 import type { BattlePicture } from "../../../../application/view/battle/battlePicture";
 import type { BoardIntent, TacticalIntent } from "../../../../application/view/battle/tacticalIntent";
-import { SHOWS_MORE } from "../../../dom/cameraKeys";
+import { SHOWS_MORE } from "../../../ui/heldKeys";
 import type { BattleViewport, BoardInput, KeyPress } from "../../battleViewport";
 import type { GridStage } from "../../boardStage";
 import type { CanvasBox } from "../../pickBox";

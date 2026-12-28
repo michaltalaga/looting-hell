@@ -10,6 +10,7 @@ import { musterAtGate } from "../../../../src/presentation/muster/musterAtGate";
 import type { MusterView } from "../../../../src/presentation/muster/musterView";
 import { elementOf } from "../../../../src/presentation/dom/ui/pageSurface";
 import type { Box } from "../../../../src/presentation/space/spot";
+import { pageView } from "../../../../src/presentation/dom/ui/pageView";
 import { nowhere, placeAt } from "../../support/placeAt";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { CAMP_CLIPS, LOOK, PICTURES } from "../camp/campFixtures";
@@ -36,7 +37,7 @@ const read = (url: string) => {
   return Promise.resolve(url === CAMP_CLIPS ? tinyClips(["idle", "sit"]) : url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
 const show = async (choices: readonly MusterChoiceModel[], still = false) => {
-  view = musterAtGate({ drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp }), still: () => still, pace: neverJumps })({ look: LOOK, pictures: PICTURES }, { room: nowhere(), sheet: placeAt(() => sheet), press: (each) => pressed.push(each) });
+  view = musterAtGate({ seenIn: pageView, drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp }), still: () => still, pace: neverJumps })({ look: LOOK, pictures: PICTURES }, { room: nowhere(), sheet: placeAt(() => sheet), press: (each) => pressed.push(each) });
   page = elementOf(view.piece);
   document.body.append(page);
   view.show(choices);

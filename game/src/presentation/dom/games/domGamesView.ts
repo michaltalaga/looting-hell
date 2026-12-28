@@ -1,14 +1,14 @@
-import type { GamesView } from "../../application/view/gamesView";
-import type { StandingBand } from "../camp/bandTogether";
-import { bandTogether, nobodyTogether } from "../camp/bandTogether";
-import type { CampStyles } from "../camp/campStyles";
-import { SideBySide } from "../camp/sideBySide";
-import { logo } from "../dom/logo";
-import { OnPage } from "../dom/ui/kinds/drawing";
-import { PageSurface } from "../dom/ui/pageSurface";
-import type { BandsDrawn, Troop } from "./gamesScreen";
-import { GamesScreen } from "./gamesScreen";
-import "../dom/common.css";
+import type { GamesView } from "../../../application/view/gamesView";
+import type { StandingBand } from "./bandTogether";
+import { bandTogether, nobodyTogether } from "./bandTogether";
+import type { CampStyles } from "../../camp/campStyles";
+import { SideBySide } from "./sideBySide";
+import { logo } from "../logo";
+import { OnPage } from "../ui/kinds/drawing";
+import { PageSurface } from "../ui/pageSurface";
+import type { BandsDrawn, Troop } from "../../games/gamesScreen";
+import { GamesScreen } from "../../games/gamesScreen";
+import "../common.css";
 
 /** The least a troop is wide, in pixels: what is told of it and its buttons. */
 const LEAST_TROOP = 236;

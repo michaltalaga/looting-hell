@@ -195,8 +195,8 @@ export interface Icon extends About {
   readonly shows: IconId;
 }
 
-/** The signs there are: of gold, beside a sum or large, of the options, of what is an admin's, of the way on, of the way back in time, of danger and of how much more of it there might be, and those a warband has for something, such as one of a fighter's numbers, by its id. */
-export type IconId = "gold" | "gold-large" | "options" | "admin" | "onward" | "earlier" | "danger" | "no-danger" | `sign-${string}`;
+/** The signs there are: of gold, beside a sum or large, of the options, of what is an admin's, of the way on, of the way back in time, of danger and of how much more of it there might be, of a mouse and what is used on it, and those a warband has for something, such as one of a fighter's numbers, by its id. */
+export type IconId = "gold" | "gold-large" | "options" | "admin" | "onward" | "earlier" | "danger" | "no-danger" | "mouse-left" | "mouse-wheel" | "mouse-right" | `sign-${string}`;
 
 /** How wide and high a picture is, in points, or its place on the screen, in the screen's own pixels. */
 export interface PictureSize {

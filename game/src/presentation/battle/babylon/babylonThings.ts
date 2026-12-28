@@ -1,6 +1,7 @@
 import type { AbstractMesh, AssetContainer, Mesh, Scene } from "@babylonjs/core";
 import { DynamicTexture, Mesh as EngineMesh, PBRMaterial, TransformNode, VertexBuffer, VertexData } from "@babylonjs/core";
 import type { CornerKind, Hanging, LoosePart, ModelPart, Sheet, Standing, ThingEngine, ThingModel } from "../../engine/thingEngine";
+import type { Canvas } from "../../ui/piece";
 import type { Sight } from "../../space/eye";
 import { Matrix } from "../../space/matrix";
 import { Vector3 } from "../../space/vector3";
@@ -80,14 +81,14 @@ export class BabylonThings implements ThingEngine {
     return found;
   }
 
-  hang(name: string, { corners, pictured, faces }: Sheet, picture: HTMLCanvasElement): Hanging {
+  hang(name: string, { corners, pictured, faces }: Sheet, picture: Canvas): Hanging {
     const mesh = new EngineMesh(name, this.scene);
     const data = new VertexData();
     Object.assign(data, { positions: [...corners], uvs: [...pictured], indices: [...faces], normals: [] });
     VertexData.ComputeNormals(data.positions, data.indices, data.normals);
     data.applyToMesh(mesh);
     mesh.isPickable = false;
-    const paper = mesh.material = this.paperWith(name, picture);
+    const paper = mesh.material = this.paperWith(name, picture as HTMLCanvasElement);
     this.dress.paper(mesh);
     this.sheets.add(mesh);
     this.changed = true;

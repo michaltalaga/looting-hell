@@ -2,8 +2,9 @@ import type { FigureModel } from "../../application/view/figureModel";
 import type { MissionCardModel } from "../../application/view/missionCardModel";
 import type { RelicModel } from "../../application/view/relicModel";
 import type { ImprovementStatus, LastBattle } from "../../application/view/viewModel";
-import type { LaidBoard, Point, SheetStrip } from "../board/missionBoardView";
-import type { PictureRoom, Turntable } from "../ui/piece";
+import type { LaidBoard, SheetStrip } from "../board/missionBoardView";
+import type { Spot } from "../space/spot";
+import type { Piece, PictureRoom, Turntable } from "../ui/piece";
 import type { CampListener } from "./campMoments";
 import type { CampLook, Likeness } from "./road/campLook";
 import type { Doing } from "./road/gathering";
@@ -104,7 +105,7 @@ export interface StandingBoard {
   /** Lets the viewer walk back to where they were, the sheets following again, or has them there at once; resolves once those are of no more use. */
   goBack(atOnce: boolean): Promise<void>;
   /** Whether its planks are what is seen at a point of the window. */
-  isAt(at: Point): boolean;
+  isAt(at: Spot): boolean;
 }
 
 /** Has the villagers of a scene do what they do there when it is asked for, rather than when its turn comes, for whoever wants to look at it. */
@@ -121,7 +122,7 @@ export interface Prompter {
  * camp's screen shows its card.
  */
 export interface CampScene {
-  readonly element: HTMLElement;
+  readonly piece: Piece;
   show(model: CampSceneModel): void;
   /** Whether the player looks at it now: while they are on another screen, it rests. */
   setShown(shown: boolean): void;

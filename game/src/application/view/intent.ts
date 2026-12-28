@@ -33,3 +33,6 @@ export type Intent =
   | { readonly type: "closeDetails" }
   | { readonly type: "toMainMenu" }
   | { readonly type: "dismissNotice" };
+
+/** Told what the player asks for. */
+export type Emit = (intent: Intent) => void;

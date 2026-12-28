@@ -1,4 +1,4 @@
-import type { Intent } from "../../application/view/intent";
+import type { Emit } from "../../application/view/intent";
 import type { AftermathScreenModel, FallenModel, VeteranModel } from "../../application/view/viewModel";
 import { largeSheet } from "../ui/parts/largeSheet";
 import type { Child, PieceOf } from "../ui/piece";
@@ -6,7 +6,7 @@ import { actionButton, box, head, heading as headingOf, keyOf, line, paragraph, 
 import "./detailsSheet.css";
 
 /** All there is to know of the battle, on a sheet laid over the screen: who got what, where each piece of loot went, what the battle was like, and the way to its statistics. */
-export function detailsSheet(model: AftermathScreenModel, emit: (intent: Intent) => void): PieceOf<"over"> {
+export function detailsSheet(model: AftermathScreenModel, emit: Emit): PieceOf<"over"> {
   const { close } = model.details;
   return largeSheet(
     { label: "Battle report", testId: "battle-details", close: { label: close.label, key: keyOf(close.intent), press: () => emit(close.intent) } },

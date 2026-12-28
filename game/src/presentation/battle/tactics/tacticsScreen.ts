@@ -7,7 +7,7 @@ import type { TacticalViewModel } from "../../../application/view/battle/tactica
 import type { PartDefinition } from "../../../domain/model/look";
 import type { PropLook } from "../../../domain/model/scenery";
 import type { Unsubscribe } from "../../../domain/ports/eventBus";
-import { SHOWS_MORE } from "../../dom/cameraKeys";
+import { SHOWS_MORE } from "../../ui/heldKeys";
 import { el } from "../../dom/elements";
 import { OnPage } from "../../dom/ui/kinds/drawing";
 import { PageSurface } from "../../dom/ui/pageSurface";

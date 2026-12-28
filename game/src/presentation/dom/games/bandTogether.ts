@@ -1,10 +1,10 @@
-import { el } from "../dom/elements";
-import { elementOf } from "../dom/ui/pageSurface";
-import { doll } from "../ui/pieces";
-import type { CampSetting, SceneFighter } from "./campScene";
-import type { GroupPortrait } from "./groupPortrait";
-import { groupPortraits } from "./groupPortrait";
-import { pictureOfPerson } from "./pictured";
+import { el } from "../elements";
+import { elementOf } from "../ui/pageSurface";
+import { doll } from "../../ui/pieces";
+import type { CampSetting, SceneFighter } from "../../camp/campScene";
+import type { GroupPortrait } from "../../camp/groupPortrait";
+import { groupPortraits } from "../../camp/groupPortrait";
+import { pictureOfPerson } from "../../camp/pictured";
 import "./bandTogether.css";
 
 /** How tall a painted figure stands in for a picture that can't be taken, in pixels; its place makes it smaller. */

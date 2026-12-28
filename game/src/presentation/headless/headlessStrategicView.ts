@@ -1,4 +1,4 @@
-import type { Intent } from "../../application/view/intent";
+import type { Emit, Intent } from "../../application/view/intent";
 import type { StrategicView } from "../../application/view/strategicView";
 import type { StrategicViewModel } from "../../application/view/viewModel";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
@@ -8,7 +8,7 @@ import type { Unsubscribe } from "../../domain/ports/eventBus";
  * as the player. For tests, scripts and the server.
  */
 export class HeadlessStrategicView implements StrategicView {
-  private readonly listeners = new Set<(intent: Intent) => void>();
+  private readonly listeners = new Set<Emit>();
   private models: StrategicViewModel[] = [];
 
   get last(): StrategicViewModel {
@@ -29,7 +29,7 @@ export class HeadlessStrategicView implements StrategicView {
     return Promise.resolve();
   }
 
-  onIntent(listener: (intent: Intent) => void): Unsubscribe {
+  onIntent(listener: Emit): Unsubscribe {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }

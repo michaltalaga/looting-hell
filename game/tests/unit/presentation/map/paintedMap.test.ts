@@ -5,6 +5,7 @@ import type { Intent } from "../../../../src/application/view/intent";
 import type { MapShown, SpreadMap } from "../../../../src/presentation/map/hellMapView";
 import type { MapChange, NewOnMap } from "../../../../src/presentation/dom/map/mapHand";
 import { line } from "../../../../src/presentation/ui/pieces";
+import { elementOf } from "../../../../src/presentation/dom/ui/pageSurface";
 import { context, newCampaign, run } from "../../support/fixtures";
 import { waysOn } from "../board/sheetFixtures";
 
@@ -32,16 +33,18 @@ const show = (shown = model, before: MapShown | null = null) => {
     before,
     relicSlot: (name, lootId) => line({ name, marks: { loot: lootId } }),
   });
-  document.body.replaceChildren(spread.element);
+  document.body.replaceChildren(page());
 };
-const at = (selector: string) => spread.element.querySelector<HTMLElement>(selector) as HTMLElement;
+/** The map as it is on the page. */
+const page = () => elementOf(spread.piece);
+const at = (selector: string) => page().querySelector<HTMLElement>(selector) as HTMLElement;
 const district = (id: string) => at(`[data-district="${id}"]`);
 const level = (id: string) => at(`[data-level="${id}"]`);
 const roll = () => at(".hell-map-roll");
 const slip = () => at(".hell-map-key");
 const told = () => at(".hell-map-told").textContent;
 const wayOn = () => at(".ways-right").querySelector("button");
-const pressed = () => [...spread.element.querySelectorAll<HTMLElement>('[aria-pressed="true"]')].map(({ dataset }) => dataset["district"] ?? dataset["level"] ?? dataset["below"]);
+const pressed = () => [...page().querySelectorAll<HTMLElement>('[aria-pressed="true"]')].map(({ dataset }) => dataset["district"] ?? dataset["level"] ?? dataset["below"]);
 
 beforeEach(() => {
   intents = [];
@@ -70,7 +73,7 @@ describe("the map of hell", () => {
     expect(inDis.levels.map(({ levelId }) => level(levelId).textContent)).toEqual(inDis.levels.map(({ name }) => name));
     show();
     expect(model.levels.map(({ levelId }) => level(levelId).textContent)).toEqual(model.levels.map(({ name }) => name));
-    expect([...spread.element.querySelectorAll<HTMLElement>("[data-district]")].map(({ dataset }) => dataset["district"])).toEqual(open.districts.map(({ districtId }) => districtId));
+    expect([...page().querySelectorAll<HTMLElement>("[data-district]")].map(({ dataset }) => dataset["district"])).toEqual(open.districts.map(({ districtId }) => districtId));
     for (const { districtId, name, danger } of open.districts) {
       expect(district(districtId).textContent).toContain(name);
       expect(district(districtId).querySelectorAll(".danger-marks svg")).toHaveLength(danger.marks);
@@ -97,7 +100,7 @@ describe("the map of hell", () => {
     at(`[data-covers="district ${pawnshops.districtId}"]`).click();
     expect(pressed()).toEqual([pawnshops.districtId]);
     expect(told()).not.toContain(ferry.about);
-    expect(spread.element.querySelectorAll(".ways-right button")).toHaveLength(1);
+    expect(page().querySelectorAll(".ways-right button")).toHaveLength(1);
   });
 
   it("is still rolled up below the deepest level the band gets into, and says of that no more than that nobody knows the way", () => {
@@ -107,7 +110,7 @@ describe("the map of hell", () => {
     expect(pressed()).toEqual([model.below?.levelId]);
     expect(wayOn()).toBeNull();
     expect(intents).toEqual([]);
-    for (const { name } of ctx.theme.hell!.slice(1)) expect(spread.element.outerHTML).not.toContain(name);
+    for (const { name } of ctx.theme.hell!.slice(1)) expect(page().outerHTML).not.toContain(name);
   });
 
   it("bears on that roll the relic the way takes once it is found, and tells of it, but leads nowhere", () => {
@@ -157,7 +160,7 @@ describe("the map of hell", () => {
     expect(put).toHaveLength(1);
     expect(put[0]?.names).toEqual([level("dis")]);
     expect(put[0]?.strips).toEqual(inDis.levels[1]?.districts.map(({ districtId }) => district(districtId)));
-    expect(spread.element.contains(put[0]?.sheet ?? null)).toBe(true);
+    expect(page().contains(put[0]?.sheet ?? null)).toBe(true);
   });
 
   it("has the next level got ready to be drawn only once its way can be opened", () => {
@@ -170,7 +173,7 @@ describe("the map of hell", () => {
   });
 
   it("shows no more of its picture than the band knows, and is drawn on from that", () => {
-    const picture = () => spread.element.querySelector<HTMLImageElement>(".hell-map-spread .hell-map-picture")?.getAttribute("src");
+    const picture = () => page().querySelector<HTMLImageElement>(".hell-map-spread .hell-map-picture")?.getAttribute("src");
     expect(picture()).toBe("outskirts.webp");
     show(inDis, spread.shown());
     expect(picture()).toBe("dis.webp");

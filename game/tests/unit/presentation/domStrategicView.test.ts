@@ -11,7 +11,7 @@ import type { HistoryModel, StrategicViewModel } from "../../../src/application/
 import { PLAIN_VIEWS } from "../../../src/composition/plainViews";
 import type { CampaignState } from "../../../src/domain/model/campaign";
 import type { CampScreenParts } from "../../../src/presentation/camp/campScreen";
-import { plainCampScene } from "../../../src/presentation/camp/plainCampScene";
+import { plainCampScene } from "../../../src/presentation/dom/camp/plainCampScene";
 import { DomStrategicView } from "../../../src/presentation/dom/domStrategicView";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 import { context, d100, fighterNamed, mustered, needing, newCampaign, NOW, report, run, ScriptedRandom, updateFighter, withFunds, withLevels } from "../support/fixtures";

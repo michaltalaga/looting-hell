@@ -1,4 +1,4 @@
-import { atOneSize } from "./atOneSize";
+import { atOneSize } from "../../camp/atOneSize";
 import type { StandingBand } from "./bandTogether";
 
 /** The most pixels a metre of a front row takes: larger, the pictures of ordinary 3D would blur. */

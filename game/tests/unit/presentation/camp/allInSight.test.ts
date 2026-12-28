@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { keepAllInSight } from "../../../../src/presentation/camp/allInSight";
+import { keepAllInSight } from "../../../../src/presentation/dom/camp/allInSight";
 
 const GAP = 10;
 /** How many columns the grid's own style gives it. */

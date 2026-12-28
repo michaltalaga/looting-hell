@@ -1,13 +1,12 @@
 import type { SoundPlayer } from "../../application/view/soundPlayer";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
-import { PICKED } from "../dom/clicks";
 
 /** What a click on answers with a click of its own. */
 const CLICKABLE = "button, a[href], summary, [role='menuitem'], input";
 /** What the player does that a browser takes as leave to be heard. */
 const TOUCHES = ["pointerdown", "pointerup", "keydown", "click"] as const;
 
-/** Every button, link and slider of the page clicks when used, and so does whatever is picked in a 3D view. */
+/** Every button, link and slider of the page clicks when used. */
 export function clicksHeard(page: Document, player: Pick<SoundPlayer, "play">): void {
   page.addEventListener("click", (event) => {
     if (event.target instanceof Element && event.target.closest(CLICKABLE)) player.play("click");
@@ -16,7 +15,6 @@ export function clicksHeard(page: Document, player: Pick<SoundPlayer, "play">): 
   page.addEventListener("change", (event) => {
     if (event.target instanceof HTMLInputElement && event.target.type === "range") player.play("click");
   });
-  page.addEventListener(PICKED, () => player.play("click"));
 }
 
 /** Tells of each time the player touches the page, which is when the browser first lets it be heard. */

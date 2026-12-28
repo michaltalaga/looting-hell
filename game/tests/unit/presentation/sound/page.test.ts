@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PICKED } from "../../../../src/presentation/dom/clicks";
 import { isAutomated } from "../../../../src/presentation/automatedBrowser";
 import { clicksHeard, onBackground, onTouch } from "../../../../src/presentation/sound/pageListeners";
 import { RecordingPlayer } from "../../support/recordingPlayer";
@@ -19,7 +18,7 @@ describe("a browser", () => {
 });
 
 describe("a page's own sounds", () => {
-  it("are a click for each button, slider and thing in the camp the player uses, and none for the rest", () => {
+  it("are a click for each button and slider the player uses, and none for the rest", () => {
     const player = new RecordingPlayer();
     clicksHeard(document, player);
     document.body.innerHTML = `<button><span>Go</span></button><p>Words</p><input type="range"><input type="checkbox">`;
@@ -28,8 +27,6 @@ describe("a page's own sounds", () => {
     document.querySelector("span")!.click();
     expect(player.heard()).toEqual(["click"]);
     document.querySelector("[type=range]")!.dispatchEvent(new Event("change", { bubbles: true }));
-    expect(player.heard()).toEqual(["click"]);
-    document.querySelector("p")!.dispatchEvent(new Event(PICKED, { bubbles: true }));
     expect(player.heard()).toEqual(["click"]);
   });
 

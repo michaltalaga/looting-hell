@@ -1,13 +1,14 @@
-import { el } from "../dom/elements";
-import { PageSurface } from "../dom/ui/pageSurface";
-import { levelPips } from "../ui/parts/levelPips";
-import type { PieceOf } from "../ui/piece";
-import { line, pressable } from "../ui/pieces";
+import { el } from "../elements";
+import { OnPage } from "../ui/kinds/drawing";
+import { PageSurface } from "../ui/pageSurface";
+import { levelPips } from "../../ui/parts/levelPips";
+import type { Piece, PieceOf } from "../../ui/piece";
+import { drawing, line, pressable } from "../../ui/pieces";
 import type { AllInSight } from "./allInSight";
 import { keepAllInSight } from "./allInSight";
-import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneBuilding, SceneFighter } from "./campScene";
-import { isSameTarget } from "./campScene";
-import { lineUpCard } from "./lineUpCard";
+import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneBuilding, SceneFighter } from "../../camp/campScene";
+import { isSameTarget } from "../../camp/campScene";
+import { lineUpCard } from "../../camp/lineUpCard";
 
 /** The narrowest a fighter's card may get so that the whole band is seen at once, in pixels. */
 const LEAST_CARD_WIDTH = 104;
@@ -22,7 +23,8 @@ interface Picked {
 }
 
 class PlainCampScene implements CampScene {
-  readonly element: HTMLElement;
+  readonly piece: Piece;
+  private readonly element: HTMLElement;
   private readonly setting: CampSetting;
   private readonly pick: (target: CampTarget) => void;
   private readonly buildings = el("div", { className: "plain-buildings", attrs: { role: "group", "aria-label": "Buildings" } });
@@ -35,6 +37,7 @@ class PlainCampScene implements CampScene {
     this.pick = pick;
     const room = el("div", { className: "plain-room" }, this.buildings, this.band);
     this.element = el("div", { className: "camp-scene plain", attrs: { "data-testid": "camp-scene", "data-scene": "plain" } }, room);
+    this.piece = drawing(new OnPage(this.element));
     this.sight = keepAllInSight(room, this.band, LEAST_CARD_WIDTH);
   }
 

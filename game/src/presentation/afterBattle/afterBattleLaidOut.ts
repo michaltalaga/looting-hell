@@ -1,4 +1,4 @@
-import type { Intent } from "../../application/view/intent";
+import type { Emit } from "../../application/view/intent";
 import type { AftermathScreenModel } from "../../application/view/viewModel";
 import type { MissionBoardView } from "../board/missionBoardView";
 import { ways } from "../ui/parts/ways";
@@ -24,7 +24,7 @@ export interface AfterBattleNow {
   readonly model: AftermathScreenModel;
   /** How a mission is written up. */
   readonly quests: Pick<MissionBoardView, "outcome">;
-  readonly emit: (intent: Intent) => void;
+  readonly emit: Emit;
   readonly phase: Phase;
   /** Whether everybody has come out of the dark, or begun to. */
   readonly hasOpened: boolean;

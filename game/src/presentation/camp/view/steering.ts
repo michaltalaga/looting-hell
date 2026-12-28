@@ -1,7 +1,8 @@
-import { hearHeldKeys, HeldKeys, SHOWS_MORE } from "../../dom/cameraKeys";
-import type { PointerPlace } from "../../dom/dragging";
-import { listenForDrags } from "../../dom/dragging";
+import type { Unsubscribe } from "../../../domain/ports/eventBus";
+import type { Spot } from "../../space/spot";
 import { Vector3 } from "../../space/vector3";
+import { HeldKeys, SHOWS_MORE } from "../../ui/heldKeys";
+import type { View } from "../../ui/view";
 import type { CampListener, Steered } from "../campMoments";
 import type { CampStage } from "../stage/campStage";
 import type { Pickable } from "./pickables";
@@ -14,8 +15,8 @@ const BY_KEYS = { move: 0.8, turn: 1.2, nearer: 5 } as const;
 
 /** What steering needs of the camp around it. */
 export interface SteeringHost {
-  /** What shows the picture, over which the mouse steers. */
-  readonly view: HTMLElement;
+  /** What the camp is seen in, over which the mouse steers. */
+  readonly view: View;
   readonly stage: () => CampStage | null;
   /** What is pointed at, of what can be picked. */
   readonly pointed: () => Pickable | null;
@@ -30,16 +31,16 @@ export interface SteeringHost {
 export class Steering {
   private readonly host: SteeringHost;
   private readonly keys = new HeldKeys();
-  private readonly stopListening: readonly (() => void)[];
+  private readonly stopListening: readonly Unsubscribe[];
   /** What the viewer goes up to with the wheel, for as long as the pointer stays where it was: on the way it is seen elsewhere. */
-  private goal: { readonly pointer: PointerPlace; readonly spot: Vector3 | null } | null = null;
+  private goal: { readonly pointer: Spot; readonly spot: Vector3 | null } | null = null;
 
   constructor(host: SteeringHost) {
     this.host = host;
     const { view } = host;
     this.stopListening = [
-      listenForDrags(view, {
-        drag: (right, down, from) => this.steer("moves", ({ camera }) => camera.drag(right, down, pointOf(view, from), view.clientHeight)),
+      view.steer({
+        drag: (right, down, from) => this.steer("moves", ({ camera }) => camera.drag(right, down, pointOf(view, from), view.size.height)),
         nearer: (notches, to) => {
           const goal = notches > 0 ? this.goalAt(to) : null;
           this.steer("nears", ({ camera }) => camera.nearer(notches, goal?.spot ?? null));
@@ -47,7 +48,7 @@ export class Steering {
         },
         look: (turn, tilt) => this.steer("looksRound", ({ camera }) => camera.look(turn, tilt)),
       }),
-      hearHeldKeys(this.keys, { view: view.ownerDocument.defaultView ?? window, holdable: () => [SHOWS_MORE] }),
+      view.hearKeys(this.keys, () => [SHOWS_MORE]),
     ];
   }
 
@@ -95,13 +96,13 @@ export class Steering {
   }
 
   /** What is pointed at, for as long as the pointer stays there: what comes under it on the way is something else. */
-  private goalAt(pointer: PointerPlace): NonNullable<Steering["goal"]> {
+  private goalAt(pointer: Spot): NonNullable<Steering["goal"]> {
     if (this.goal && this.goal.pointer.x === pointer.x && this.goal.pointer.y === pointer.y) return this.goal;
     return { pointer, spot: this.spotAt(pointer) };
   }
 
   /** What is seen at a place in the window: whoever stands there, or the nearest of all that does, but not the ground seen through a building. */
-  private spotAt(pointer: PointerPlace): Vector3 | null {
+  private spotAt(pointer: Spot): Vector3 | null {
     const [stage, pointed] = [this.host.stage(), this.host.pointed()];
     const building = pointed?.target.kind === "building" ? pointed.target.id : null;
     if (pointed && building === null) return pointed.at.add(new Vector3(0, MIDDLE, 0));

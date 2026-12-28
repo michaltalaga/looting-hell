@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OpeningMoment } from "../../../../../src/presentation/battle/opening/openingTimeline";
-import { PATIENCE } from "../../../../../src/presentation/dom/patience";
+import { PATIENCE } from "../../../../../src/presentation/patience";
 import { FIELD_SECONDS, LANDING_SECONDS, OpeningTimeline } from "../../../../../src/presentation/battle/opening/openingTimeline";
 
 const STEP = 0.1;

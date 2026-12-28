@@ -19,6 +19,8 @@ import { NOTHING_SEEN } from "../../../../src/presentation/camp/road/seenBand";
 import { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
 import { roadCampScene } from "../../../../src/presentation/camp/view/roadCampScene";
 import type { SheetSight } from "../../../../src/presentation/board/missionBoardView";
+import { pageView } from "../../../../src/presentation/dom/ui/pageView";
+import { elementOf } from "../../../../src/presentation/dom/ui/pageSurface";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { building, CAMP, CAMP_CLIPS, fighter, LOOK, mission, PICTURES, settle, SHEETS, WOMAN } from "./campFixtures";
 import { NullStage } from "./nullStage";
@@ -70,13 +72,15 @@ const GOES = 400;
 const FUNERAL = { frames: 700, each: 200 } as const;
 /** Faster than anybody walks, in metres a second. */
 const FASTEST = 2.5;
-const makeScene = () => roadCampScene({ drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp }), still: () => still, pace: (apart) => pace(apart) })({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), sheets, whereabouts, (moment) => moments.push(moment), () => room);
+const makeScene = () => roadCampScene({ seenIn: pageView, drawOn: babylonCamps({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp }), still: () => still, pace: (apart) => pace(apart) })({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), sheets, whereabouts, (moment) => moments.push(moment), () => room);
 
 const draw = (frames = FRAMES) => stage.draw(frames, FRAME_TIME);
 const drawn = () => stage.scene;
 const camera = () => drawn().activeCamera as TargetCamera;
+/** The camp as it is on the page. */
+const page = () => elementOf(scene.piece);
 const at = (selector: string) => {
-  const found = scene.element.querySelector<HTMLElement>(selector);
+  const found = page().querySelector<HTMLElement>(selector);
   if (!found) throw new Error(`No ${selector}`);
   return found;
 };
@@ -121,14 +125,14 @@ const roadHeightNear = ({ x, z }: Vector3): number => {
 /** How many beds are put out. */
 const beds = () => drawn().transformNodes.filter((node) => node.name.startsWith("bed ") && !node.isDisposed()).length;
 /** What is lit up now, by what covers it. */
-const lit = () => [...scene.element.querySelectorAll<HTMLElement>(".covering:is(.pointed, .selected, .all-lit *)")].map((covering) => covering.dataset["covers"]);
+const lit = () => [...page().querySelectorAll<HTMLElement>(".covering:is(.pointed, .selected, .all-lit *)")].map((covering) => covering.dataset["covers"]);
 /** Where something laid over the picture is, in pixels: what covers a thing spans, and the spot a name hangs over. */
 const spotOf = ({ style }: HTMLElement) => {
   const [x = Number.NaN, y = Number.NaN] = [...style.transform.matchAll(/(-?[\d.]+)px/g)].map(([, pixels]) => Number(pixels));
   return { x, y, right: x + Number.parseFloat(style.width), foot: y + Number.parseFloat(style.height) };
 };
 /** How high in the page each button over the picture lies that is seen now. */
-const layersOfButtons = () => [...scene.element.querySelectorAll<HTMLElement>("button")].filter(({ style }) => style.display !== "none").map(({ style }) => Number(style.zIndex));
+const layersOfButtons = () => [...page().querySelectorAll<HTMLElement>("button")].filter(({ style }) => style.display !== "none").map(({ style }) => Number(style.zIndex));
 const key = (type: "keydown" | "keyup", code: string) => document.body.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
 /** Where a fighter's button stands in the window. */
 const buttonOf = (id: string) => at(`[data-fighter="${id}"]`).style.transform;
@@ -147,7 +151,7 @@ beforeEach(() => {
   moments = [];
   room = { left: 0, top: 0, wide: SIZE.width, high: SIZE.height };
   scene = makeScene();
-  document.body.append(scene.element);
+  document.body.append(page());
 });
 
 afterEach(async () => {
@@ -162,9 +166,9 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
 
   it("puts down the gate, the bridge, each building at its level and what stands where the band gathers", async () => {
     scene.show(CAMP);
-    expect(scene.element.dataset["state"]).toBe("loading");
+    expect(page().dataset["state"]).toBe("loading");
     await draw();
-    expect(scene.element.dataset["state"]).toBe("ready");
+    expect(page().dataset["state"]).toBe("ready");
     for (const model of ["/gate.glb", "/bridge.glb", "/smithy-1.glb", "/healer-1.glb", "/empty.glb", "/props/board.glb", "/camp/table.glb", "/props/rock.glb", "/bed.glb"]) expect(reads).toContain(model);
     // Raising a building changes only that building.
     reads = [];
@@ -242,7 +246,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
   it("leads on to hell by its gate, whose face alone lights up, where there is a hell to go to", async () => {
     scene.show(CAMP);
     await draw();
-    expect(scene.element.querySelector('[data-focus="hell"]')).toBeNull();
+    expect(page().querySelector('[data-focus="hell"]')).toBeNull();
     scene.show({ ...CAMP, gate: { name: "The gate", leadsTo: "Out" } });
     await draw();
     at('[data-focus="hell"]').dispatchEvent(new Event("pointerenter"));
@@ -261,7 +265,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     key("keydown", "AltLeft");
     await draw(1);
     expect(lit()).toEqual(expect.arrayContaining(["building smithy", "building healer", "fighter a", "fighter b", "villager porter", "grave x", "missions", "hire"]));
-    expect(lit()).toHaveLength(scene.element.querySelectorAll(".covering").length);
+    expect(lit()).toHaveLength(page().querySelectorAll(".covering").length);
     expect(rings()).toBe(0);
     key("keyup", "AltLeft");
     await draw(1);
@@ -285,8 +289,8 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     const name = (button: string) => at(`${button} .plate`);
     expect(name('[data-villager="smith"]').querySelector(".plate-trade")?.textContent).toBe("smith");
     expect(name('[data-fighter="c"]').querySelector(".plate-trade")).toBeNull();
-    const coloured = [...scene.element.querySelectorAll(".villager")];
-    const villagers = [...scene.element.querySelectorAll('[data-villager], [data-covers^="villager "]')];
+    const coloured = [...page().querySelectorAll(".villager")];
+    const villagers = [...page().querySelectorAll('[data-villager], [data-covers^="villager "]')];
     expect(villagers.length).toBeGreaterThan(0);
     expect(new Set(coloured)).toEqual(new Set(villagers));
     scene.show({ ...CAMP, selected: { kind: "villager", id: "smith" } });
@@ -404,8 +408,8 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       await draw();
       expect(covering("smithy")).toBeTruthy();
       scene.show({ ...CAMP, buildings: CAMP.buildings.filter(({ id }) => id !== "smithy") });
-      expect(scene.element.querySelector('[data-covers="building smithy"]')).toBeNull();
-      expect(scene.element.querySelector('[data-covers="building healer"]')).not.toBeNull();
+      expect(page().querySelector('[data-covers="building smithy"]')).toBeNull();
+      expect(page().querySelector('[data-covers="building healer"]')).not.toBeNull();
     });
   });
 
@@ -419,9 +423,9 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       await draw();
       scene.show(raised());
       await draw(4);
-      expect(scene.element.dataset["state"]).toBe("building");
+      expect(page().dataset["state"]).toBe("building");
       await draw(RAISING);
-      expect(scene.element.dataset["state"]).toBe("ready");
+      expect(page().dataset["state"]).toBe("ready");
       expect([moments[0], moments.at(-1)]).toEqual([{ type: "workBegins" }, { type: "buildingRaised" }]);
       expect(moments).toContainEqual({ type: "pieceStrikes", way: "rise", direction: "up" });
     });
@@ -432,7 +436,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       expect(moments).toEqual([]);
       scene.show(CAMP);
       await draw(RAISING);
-      expect(scene.element.dataset["state"]).toBe("ready");
+      expect(page().dataset["state"]).toBe("ready");
       expect(moments).toContainEqual({ type: "pieceStrikes", way: "rise", direction: "down" });
       expect(moments).not.toContainEqual({ type: "buildingRaised" });
     });
@@ -490,7 +494,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       await draw();
       scene.show(raised());
       await draw(4);
-      expect(scene.element.dataset["state"]).toBe("ready");
+      expect(page().dataset["state"]).toBe("ready");
       expect(moments).toEqual([]);
     });
   });
@@ -510,7 +514,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     it("walks home from the gate of Hell, all who went, while whoever stayed is in their place", async () => {
       scene.show(UNHURT);
       await draw();
-      expect(scene.element.dataset["state"]).toBe("ready");
+      expect(page().dataset["state"]).toBe("ready");
       const [leader, stayed] = placesOf(["a", "e"]) as [Vector3, Vector3];
       expect([isAt(leader), isAt(stayed)]).toEqual([false, true]);
       await draw(60);
@@ -528,10 +532,10 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       const away = () => places((mesh) => mesh.name.endsWith("body")).filter(({ z }) => z > 60).length;
       scene.show(UNHURT);
       await draw(FRAMES * 4);
-      expect([scene.element.dataset["state"], away()]).toEqual(["loading", 0]);
+      expect([page().dataset["state"], away()]).toEqual(["loading", 0]);
       come();
       await draw(3);
-      expect([scene.element.dataset["state"], away()]).toEqual(["ready", 0]);
+      expect([page().dataset["state"], away()]).toEqual(["ready", 0]);
       expect(isAt(placesOf(["a"])[0]!)).toBe(false);
       await draw(60);
       expect(away()).toBe(3);
@@ -549,7 +553,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       const all = { ...FELL, lastBattle: { ...FELL.lastBattle, team: [...FELL.lastBattle.team, "e"] } };
       scene.show(all);
       await draw();
-      expect(scene.element.dataset["state"]).toBe("ready");
+      expect(page().dataset["state"]).toBe("ready");
       await draw(200);
       const [hurt, dead] = [buttonOf("b"), at('[data-body="x"]').style.transform];
       await draw(5);
@@ -564,7 +568,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       expect(Vector3.Distance(camera().position, before)).toBeLessThan(0.01);
       await expect.poll(async () => {
         await stage.draw(FUNERAL.frames / 7, FUNERAL.each);
-        return scene.element.querySelector("[data-body]");
+        return page().querySelector("[data-body]");
       }, { interval: 1 }).toBeNull();
       const lies = buttonOf("b");
       await draw(20);
@@ -577,11 +581,11 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       await draw(200);
       const placeOfGrave = at('[data-grave="x"]').style.transform;
       let carried = 0;
-      const isCarried = () => scene.element.querySelector("[data-body]") !== null;
+      const isCarried = () => page().querySelector("[data-body]") !== null;
       for (let look = 0; look < 50 && isCarried(); look += 1) {
         await stage.draw(FUNERAL.frames / 14, FUNERAL.each);
         const lit = ["grave x", "body x"].filter((name) => {
-          const covering = scene.element.querySelector<HTMLElement>(`[data-covers="${name}"]`);
+          const covering = page().querySelector<HTMLElement>(`[data-covers="${name}"]`);
           covering?.dispatchEvent(new Event("pointerenter"));
           const isLit = covering !== null && covering.style.display === "" && covering.classList.contains("pointed");
           covering?.dispatchEvent(new Event("pointerleave"));
@@ -636,7 +640,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       await stage.leave();
       stage = new NullStage(SIZE.width, SIZE.height);
       scene = makeScene();
-      document.body.append(scene.element);
+      document.body.append(page());
       scene.show(FELL);
       await draw();
       for (const place of placesOf(["a", "c", "d", "e"])) expect(isAt(place)).toBe(true);
@@ -658,14 +662,14 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       scene.show(CAMP);
       await draw(2);
       expect(holes()).toHaveLength(0);
-      expect(scene.element.querySelector("[data-grave]")).toBeNull();
+      expect(page().querySelector("[data-grave]")).toBeNull();
       for (const model of ["/stone.glb", LOOK.cemetery.pit]) expect(reads).not.toContain(model);
     });
 
     it("has a grave for each of the dead, marked by who they were, and says who lies in the one clicked", async () => {
       scene.show({ ...CAMP, dead: DEAD });
       await draw(2);
-      expect(scene.element.querySelectorAll("[data-grave]")).toHaveLength(3);
+      expect(page().querySelectorAll("[data-grave]")).toHaveLength(3);
       for (const marker of ["stone", "tomb", "board"]) expect(markers(marker)).toHaveLength(1);
       expect(at('[data-grave="y"]').getAttribute("aria-label")).toContain("Fighter y");
       at('[data-grave="y"]').click();
@@ -688,7 +692,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       scene.show({ ...CAMP, dead: DEAD.slice(0, 2) });
       await draw(2);
       expect(markers("board")).toHaveLength(0);
-      expect(scene.element.querySelector('[data-grave="z"]')).toBeNull();
+      expect(page().querySelector('[data-grave="z"]')).toBeNull();
     });
 
     it("is where the viewer is taken when the fighter they picked dies, and left again when that one is brought back", async () => {
@@ -753,8 +757,8 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     scene.show(CAMP);
     await draw(1);
     scene.show({ ...CAMP, band: CAMP.band.slice(0, 2) } satisfies CampSceneModel);
-    expect(scene.element.querySelector('[data-fighter="c"]')).toBeNull();
-    expect(scene.element.querySelector(".camp-hire")).not.toBeNull();
+    expect(page().querySelector('[data-fighter="c"]')).toBeNull();
+    expect(page().querySelector(".camp-hire")).not.toBeNull();
   });
 
   it("puts out a bed for each of the wounded, and takes it in once whoever lay in it is up and gone", async () => {
@@ -836,7 +840,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     scene.show({ ...CAMP, selected, buildings: [building("smithy", 0)] });
     await draw();
     const before = ringAt();
-    expect(scene.element.querySelector('[data-villager="smith"]')).toBeNull();
+    expect(page().querySelector('[data-villager="smith"]')).toBeNull();
     scene.show({ ...CAMP, selected, buildings: [building("smithy", 0)], dead: [fighter("x")] });
     await draw(2);
     expect(Vector3.Distance(ringAt(), before)).toBeLessThan(0.5);
@@ -852,7 +856,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(at('[data-villager="smith"]')).toBeTruthy();
     scene.show({ ...CAMP, buildings: [building("smithy", 0)] });
     await draw();
-    expect(scene.element.querySelector('[data-villager="smith"]')).toBeNull();
+    expect(page().querySelector('[data-villager="smith"]')).toBeNull();
   });
 
   it("has a villager do what they are asked to, with the player along, but not whoever digs the graves, as those stay", async () => {
@@ -1046,11 +1050,11 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     });
     scene.show(CAMP);
     await draw();
-    expect(scene.element.classList.contains("curtained")).toBe(true);
+    expect(page().classList.contains("curtained")).toBe(true);
     expect(drawn().getFrameId()).toBe(0);
     bringGate();
     await draw(3);
-    expect(scene.element.classList.contains("curtained")).toBe(false);
+    expect(page().classList.contains("curtained")).toBe(false);
     expect(drawn().getFrameId()).toBeGreaterThan(0);
     // The buttons already lie where the camera shows their buildings.
     const plate = at('[data-plot="smithy"]').style.cssText;
@@ -1060,7 +1064,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     // What is raised later comes into a camp that stays in sight.
     scene.show({ ...CAMP, buildings: [building("smithy", 2)] });
     stage.engine._renderLoop();
-    expect(scene.element.classList.contains("curtained")).toBe(false);
+    expect(page().classList.contains("curtained")).toBe(false);
   });
 
   it("shows what there is to a player who has waited long enough", async () => {
@@ -1069,8 +1073,8 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     let now = performance.now();
     vi.spyOn(performance, "now").mockImplementation(() => (now += 1000));
     await draw(13);
-    expect(scene.element.classList.contains("curtained")).toBe(false);
-    expect(scene.element.dataset["state"]).toBe("loading");
+    expect(page().classList.contains("curtained")).toBe(false);
+    expect(page().dataset["state"]).toBe("loading");
   });
 
   it("starts where on the road the player went last, once drawn anew", async () => {
@@ -1099,7 +1103,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     scene.show(CAMP);
     await draw();
     expect(warned).toHaveBeenCalled();
-    expect(scene.element.dataset["state"]).toBe("ready");
+    expect(page().dataset["state"]).toBe("ready");
     expect(bodies()).toBeGreaterThanOrEqual(CAMP.band.length);
   });
 
@@ -1146,7 +1150,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       await draw();
       expect(warned).toHaveBeenCalledOnce();
       expect(nailed()).toHaveLength(0);
-      expect(scene.element.dataset["state"]).toBe("ready");
+      expect(page().dataset["state"]).toBe("ready");
     });
 
     /** Sheets laid over the scene that hide its own from halfway on, and write down where they were told those are. */
@@ -1237,7 +1241,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       expect(board().isAt(middle)).toBe(true);
       expect(board().isAt({ x: ROOM.left, y: middle.y })).toBe(true);
       expect(board().isAt({ x: middle.x, y: 1 })).toBe(false);
-      expect(board().isAt({ x: middle.x, y: scene.element.clientHeight - 1 })).toBe(false);
+      expect(board().isAt({ x: middle.x, y: page().clientHeight - 1 })).toBe(false);
     });
 
     it("is stood before at once, but only once the camp round it is there", async () => {

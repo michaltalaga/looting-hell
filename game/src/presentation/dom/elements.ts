@@ -9,8 +9,6 @@ import { svgDrawing } from "./svgDrawing";
 export { button } from "./button";
 export { type Child, type ElementOptions, el } from "./el";
 
-export type Emit = (intent: Intent) => void;
-
 /** A stable key for an intent, so focus can be put back after a redraw. */
 export function focusKey(intent: unknown): string {
   return JSON.stringify(intent);

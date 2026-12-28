@@ -15,7 +15,7 @@ import { FetchedAhead } from "./infrastructure/site/fetchedAhead";
 import { fetchFromSite, openPage, pageNavigator, pageRandom } from "./page";
 import { CampStyles } from "./presentation/camp/campStyles";
 import { markLook } from "./presentation/dom/markLook";
-import { domGamesView } from "./presentation/games/domGamesView";
+import { domGamesView } from "./presentation/dom/games/domGamesView";
 import { servedAt, siteFiles } from "./siteFiles";
 
 const root = openPage();

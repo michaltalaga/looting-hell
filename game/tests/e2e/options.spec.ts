@@ -106,7 +106,7 @@ test("a volume is counted up to the stroke that is clicked, dragged to or reache
   await inCamp.press("ArrowRight");
   await inCamp.press("ArrowRight");
   await expect(inCamp).toHaveValue("10");
-  await expect(options.locator(".sound-music output")).toHaveText("10");
+  await expect(options.locator(".sound-music .sound-value")).toHaveText("10");
 });
 
 test("the checkbox in the options is crossed out by a click on it or on its words, and stays so", async ({ page }) => {

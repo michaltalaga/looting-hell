@@ -22,12 +22,17 @@ const strike = (way: Way, direction: Direction = "up") => {
   return player.heard();
 };
 
-describe("the sounds of a building going up", () => {
-  it("are those of what each piece is made of: stone, timber, boards and cloth", () => {
+describe("the sounds of the camp", () => {
+  it("are, as a building goes up, those of what each piece is made of: stone, timber, boards and cloth", () => {
     const heard = [strike("rise"), strike("stand"), strike("knock"), strike("hoist")].flat();
     expect(new Set(heard).size).toBe(4);
     expect(strike("lower")).toEqual(strike("stand"));
     expect(strike("kindle")).toEqual([]);
+  });
+
+  it("are a button's click as something is picked in the camp", () => {
+    announce({ type: "picked" });
+    expect(player.heard()).toEqual(["click"]);
   });
 
   it("are fetched as the work begins, every one of them", () => {

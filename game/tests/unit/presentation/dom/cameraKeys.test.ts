@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { hearHeldKeys, HeldKeys } from "../../../../src/presentation/dom/cameraKeys";
+import { hearHeldKeys } from "../../../../src/presentation/dom/cameraKeys";
+import { HeldKeys } from "../../../../src/presentation/ui/heldKeys";
 
 /** A key that does something for as long as it is held. */
 const HOLD = "AltLeft";

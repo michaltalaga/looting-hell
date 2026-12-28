@@ -1,4 +1,4 @@
-import type { Intent } from "../../application/view/intent";
+import type { Emit } from "../../application/view/intent";
 import type { AftermathScreenModel, FallenModel } from "../../application/view/viewModel";
 import type { MissionBoardView } from "../board/missionBoardView";
 import type { CampSetting } from "../camp/campScene";
@@ -53,7 +53,7 @@ export class AfterBattleScreen {
   private readonly changes = new Changes();
   private readonly parts: AfterBattleParts;
   private readonly model: AftermathScreenModel;
-  private readonly emit: (intent: Intent) => void;
+  private readonly emit: Emit;
   private readonly whole = new Place();
   /** The part of the screen that is left for everybody, and the mission's sheet. */
   private readonly room = new Place();
@@ -77,7 +77,7 @@ export class AfterBattleScreen {
   private isSkipped = false;
   private isGone = false;
 
-  constructor(model: AftermathScreenModel, parts: AfterBattleParts, emit: (intent: Intent) => void) {
+  constructor(model: AftermathScreenModel, parts: AfterBattleParts, emit: Emit) {
     this.model = model;
     this.parts = parts;
     this.emit = emit;

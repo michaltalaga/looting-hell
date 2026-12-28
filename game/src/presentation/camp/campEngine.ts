@@ -3,6 +3,7 @@ import type { FigureEngine } from "../engine/figureEngine";
 import type { ThingEngine } from "../engine/thingEngine";
 import type { Eye } from "../space/eye";
 import type { Vector3 } from "../space/vector3";
+import type { Canvas } from "../ui/piece";
 import type { CampPose } from "./people/campPose";
 import type { GroundPoint } from "./road/ground";
 import type { RoadPlan } from "./road/roadPlan";
@@ -112,4 +113,4 @@ export interface CampCanvas extends EngineCanvas {
 }
 
 /** Makes the engine that draws camps on a canvas. */
-export type CampCanvasMaker = (canvas: HTMLCanvasElement) => CampCanvas;
+export type CampCanvasMaker = (canvas: Canvas) => CampCanvas;

@@ -15,6 +15,11 @@ export class Place {
   private seen: Seen | null = null;
   private readonly sizes = new Changes();
 
+  /** Whether the part is on its screen now. */
+  get isThere(): boolean {
+    return this.seen !== null;
+  }
+
   /** Where in the window it is now; null while it isn't there. */
   get box(): Box | null {
     return this.seen?.box() ?? null;

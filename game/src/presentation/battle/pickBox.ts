@@ -1,4 +1,5 @@
-import type { Boxing, PointerPlace } from "../dom/dragging";
+import type { Spot } from "../space/spot";
+import type { Boxing } from "../ui/steering";
 import { el } from "../dom/elements";
 import "./pickBox.css";
 
@@ -35,7 +36,7 @@ export class PickBox implements Boxing {
     return this.input()?.canBox?.() ?? false;
   }
 
-  draw(from: PointerPlace, to: PointerPlace): void {
+  draw(from: Spot, to: Spot): void {
     const box = this.between(from, to);
     const { left, top, right, bottom } = box;
     this.element.hidden = false;
@@ -43,7 +44,7 @@ export class PickBox implements Boxing {
     this.input()?.boxed?.(box);
   }
 
-  end(from: PointerPlace, to: PointerPlace): void {
+  end(from: Spot, to: Spot): void {
     this.draw(from, to);
     this.done(true);
   }
@@ -57,7 +58,7 @@ export class PickBox implements Boxing {
     this.input()?.boxDone?.(kept);
   }
 
-  private between(one: PointerPlace, other: PointerPlace): CanvasBox {
+  private between(one: Spot, other: Spot): CanvasBox {
     const { left, top } = this.canvas.getBoundingClientRect();
     return { left: Math.min(one.x, other.x) - left, top: Math.min(one.y, other.y) - top, right: Math.max(one.x, other.x) - left, bottom: Math.max(one.y, other.y) - top };
   }

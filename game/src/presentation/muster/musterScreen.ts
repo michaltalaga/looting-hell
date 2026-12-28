@@ -1,4 +1,4 @@
-import type { Intent } from "../../application/view/intent";
+import type { Emit } from "../../application/view/intent";
 import type { MusterChoiceModel, MusterScreenModel } from "../../application/view/viewModel";
 import type { MissionBoardView } from "../board/missionBoardView";
 import type { CampStyles } from "../camp/campStyles";
@@ -25,7 +25,7 @@ interface Shown {
   readonly sheet: Place;
   readonly changes: Changes;
   model: MusterScreenModel;
-  emit: (intent: Intent) => void;
+  emit: Emit;
   view: MusterView | null;
   /** Those picked have set out: nothing is left to be read or clicked, only the picture. */
   hasSetOut: boolean;
@@ -53,7 +53,7 @@ export class MusterScreen {
   }
 
   /** All of the screen, which goes on changing by itself. `inBattle`: those picked are on their way into a battle, which needs the room the band takes: it goes dark, and is gone. */
-  show(model: MusterScreenModel, emit: (intent: Intent) => void, inBattle = false): PieceOf<"live"> {
+  show(model: MusterScreenModel, emit: Emit, inBattle = false): PieceOf<"live"> {
     const key = `${model.warbandType} ${this.styles.chosen.id}`;
     if (this.shown && (this.shown.key !== key || (this.shown.leaving !== null && !inBattle))) this.dispose();
     const shown = this.shown ??= this.opened(key, model, emit);
@@ -90,7 +90,7 @@ export class MusterScreen {
   }
 
   /** The band in the style the camp is drawn in, or as its stand-in shows it. */
-  private opened(key: string, model: MusterScreenModel, emit: (intent: Intent) => void): Shown {
+  private opened(key: string, model: MusterScreenModel, emit: Emit): Shown {
     const shown: Shown = { key, room: new Place(), sheet: new Place(), changes: new Changes(), model, emit, view: null, hasSetOut: false, enough: null, leaving: null };
     const setting = this.styles.settingFor(model.warbandType);
     const showWith = (make: MusterViewMaker) => {

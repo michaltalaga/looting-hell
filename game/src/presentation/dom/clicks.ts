@@ -1,4 +1,4 @@
-import type { PointerPlace } from "./dragging";
+import type { Spot } from "../space/spot";
 
 /** How far a press may move and still count as a click rather than a drag, in pixels. */
 export const CLICK_SLOP = 6;
@@ -19,8 +19,8 @@ export function listenForClicks(element: HTMLElement, onClick: (event: PointerEv
 }
 
 /** Where the mouse rests on an element, in its pixels, told whenever asked: nowhere once it has left, while it drags, nor for a finger, which points at nothing until it clicks. */
-export function restingMouse(element: HTMLElement): () => PointerPlace | null {
-  let at: PointerPlace | null = null;
+export function restingMouse(element: HTMLElement): () => Spot | null {
+  let at: Spot | null = null;
   const follow = ({ pointerType, buttons, offsetX, offsetY }: PointerEvent) => {
     at = pointerType === "touch" || buttons !== 0 ? null : { x: offsetX, y: offsetY };
   };
@@ -32,6 +32,3 @@ export function restingMouse(element: HTMLElement): () => PointerPlace | null {
   }
   return () => at;
 }
-
-/** Told by an element when something drawn in it, such as a building in the 3D camp, was picked. */
-export const PICKED = "picked";

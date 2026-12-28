@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FigureModel } from "../../../../src/application/view/figureModel";
 import type { BandMemberModel, GamesIntent, GamesView, GamesViewModel, StartsModel } from "../../../../src/application/view/gamesView";
-import { domGamesView } from "../../../../src/presentation/games/domGamesView";
+import { domGamesView } from "../../../../src/presentation/dom/games/domGamesView";
 import { LOOK, whoIsIn } from "../camp/campFixtures";
 import { sumsInWords } from "../dom/asSeen";
 

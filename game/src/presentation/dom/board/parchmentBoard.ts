@@ -1,14 +1,16 @@
+import type { Emit } from "../../../application/view/intent";
 import type { MissionCardModel, MissionNameModel, MissionOfferModel } from "../../../application/view/missionCardModel";
 import type { BoardScreenModel } from "../../../application/view/viewModel";
 import { ways } from "../../ui/parts/ways";
 import type { Child, Piece } from "../../ui/piece";
-import { actionButton, card, drawing, paragraph, section, title } from "../../ui/pieces";
-import type { Emit } from "../elements";
+import { actionButton, box, card, drawing, headline, main, paragraph, section, title } from "../../ui/pieces";
+import { Place } from "../../ui/place";
+import type { Spot } from "../../space/spot";
 import { el } from "../elements";
 import { OnPage } from "../ui/kinds/drawing";
 import { Ground } from "../ui/kinds/ground";
 import { elementOf } from "../ui/pageSurface";
-import type { LaidBoard, MissionBoardView, MissionPictures, Point, SheetStrip } from "../../board/missionBoardView";
+import type { LaidBoard, MissionBoardView, MissionPictures, SheetStrip } from "../../board/missionBoardView";
 import { client, guards, opens, prize, tale } from "../../board/missionLines";
 import { OpenSheet } from "./openSheet";
 import type { SheetDrawing } from "./sheetDrawing";
@@ -38,22 +40,27 @@ export class ParchmentBoard implements MissionBoardView {
   board(model: BoardScreenModel, emit: Emit): LaidBoard {
     const open = new OpenSheet();
     const places = model.missions.map((mission, index) => this.place(mission, { index, slidesLeft: index >= model.missions.length / 2 }, open, emit));
-    const none = places.length === 0 && el("p", { className: "quest-none" }, model.none);
-    const sheets = el("div", { className: "quest-sheets" }, ...places.map(({ element }) => element), none);
-    sheets.style.setProperty("--sheets", String(places.length));
-    const element = el(
-      "main",
-      { className: "quest-board", attrs: { "data-testid": "board-screen", "aria-label": model.heading, tabindex: "-1" } },
-      el("h1", { className: "heading quest-board-name" }, model.heading),
-      sheets,
-      elementOf(ways({ left: [actionButton(model.back, emit, "other")], right: [] })),
+    const sheets = new Place();
+    const element = elementOf(
+      main(
+        { name: "quest-board", label: model.heading, marks: { testid: "board-screen" } },
+        headline({ name: "heading quest-board-name" }, model.heading),
+        { ...box({ name: "quest-sheets", amounts: { sheets: places.length } }, ...places.map((place) => drawing(new OnPage(place.element))), places.length === 0 && paragraph({ name: "quest-none" }, model.none)), place: sheets },
+        ways({ left: [actionButton(model.back, emit, "other")], right: [] }),
+      ),
     );
-    let beside: (at: Point) => void = () => undefined;
+    element.tabIndex = -1;
+    let beside: (at: Spot) => void = () => undefined;
     open.closeFrom(element, (at) => beside(at));
     const flight = new SheetFlight(element, places.map(({ sheet }) => sheet));
     return {
-      element,
+      piece: drawing(new OnPage(element)),
       sheets,
+      read: (where) => {
+        element.dataset["reading"] = where;
+        element.inert = where === "leaving";
+      },
+      takeKeys: () => element.focus({ preventScroll: true }),
       follow: (nailed, way) => flight.follow(nailed, way),
       onBeside: (told) => {
         beside = told;

@@ -1,16 +1,15 @@
+import type { Emit } from "../../application/view/intent";
 import type { MapScreenModel } from "../../application/view/mapScreenModel";
-import type { Emit } from "../dom/elements";
 import type { HellMapView, RelicSlot, SpreadMap } from "../map/hellMapView";
+import type { Piece } from "../ui/piece";
 
 /** The map of hell as it is looked at in the camp: spread out over its screen. */
 export class MapOver {
-  private readonly screen: HTMLElement;
   private readonly view: HellMapView;
   private spreadOut: SpreadMap | null = null;
   private back: () => void = () => undefined;
 
-  constructor(screen: HTMLElement, view: HellMapView) {
-    this.screen = screen;
+  constructor(view: HellMapView) {
     this.view = view;
   }
 
@@ -18,27 +17,24 @@ export class MapOver {
     return this.spreadOut !== null;
   }
 
+  /** The map, for the camp's screen to lay over all else; null while it is put away. */
+  get piece(): Piece | null {
+    return this.spreadOut?.piece ?? null;
+  }
+
   /** Spreads it out, or shows the one that is as it is now, with whatever the player was looking at there: where a level more is open since, it unrolls that far. */
   spread(model: MapScreenModel, emit: Emit, relicSlot: RelicSlot): void {
     const before = this.spreadOut;
+    const takesKeys = before?.hasKeys ?? true;
     this.back = () => emit(model.back.intent);
     this.spreadOut = this.view.spread(model, emit, { before: before?.shown() ?? null, relicSlot });
-    if (before) {
-      const hadKeys = before.element.contains(before.element.ownerDocument.activeElement);
-      before.element.replaceWith(this.spreadOut.element);
-      if (hadKeys) this.takeKeys(this.spreadOut.element);
-    } else {
-      this.spreadOut.element.classList.add("arriving");
-      this.screen.append(this.spreadOut.element);
-      this.takeKeys(this.spreadOut.element);
-    }
-    this.screen.classList.add("mapped");
+    if (takesKeys) this.takeKeys(this.spreadOut);
   }
 
-  /** Has the keyboard at the map once the page shows it, unless what had it on the map is there still: the way that was just opened has no button any more. */
-  private takeKeys(map: HTMLElement): void {
+  /** Has the keyboard at the map once the screen shows it, unless what had it on the map is there still: the way that was just opened has no button any more. */
+  private takeKeys(map: SpreadMap): void {
     void Promise.resolve().then(() => {
-      if (!map.contains(map.ownerDocument.activeElement)) map.focus({ preventScroll: true });
+      if (!map.hasKeys) map.takeKeys();
     });
   }
 
@@ -48,8 +44,6 @@ export class MapOver {
   }
 
   close(): void {
-    this.spreadOut?.element.remove();
     this.spreadOut = null;
-    this.screen.classList.remove("mapped");
   }
 }

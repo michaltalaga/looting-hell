@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { Boxing, Climbing, Dragged } from "../../../../src/presentation/dom/dragging";
+import type { Boxing, Climbing, Dragged } from "../../../../src/presentation/ui/steering";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listenForDrags } from "../../../../src/presentation/dom/dragging";
 

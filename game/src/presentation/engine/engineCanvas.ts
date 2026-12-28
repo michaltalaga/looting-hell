@@ -1,8 +1,10 @@
-/** A 3D engine that draws on one canvas of the page, whichever engine that is. */
+import type { Canvas } from "../ui/piece";
+
+/** A 3D engine that draws on one canvas, whichever engine that is. */
 export interface EngineCanvas {
   /** Asks for a picture again and again from now on, as often as the screen shows one, saying how many seconds after the one before; null no more. */
   onFrame(draw: ((seconds: number) => void) | null): void;
-  /** The canvas has another size on the page. */
+  /** The canvas has another size on the screen. */
   resize(): void;
   /** Whether it has been put away for good. */
   readonly isGone: boolean;
@@ -11,4 +13,4 @@ export interface EngineCanvas {
 }
 
 /** Makes the engine that draws on a canvas. */
-export type EngineCanvasMaker = (canvas: HTMLCanvasElement) => EngineCanvas;
+export type EngineCanvasMaker = (canvas: Canvas) => EngineCanvas;

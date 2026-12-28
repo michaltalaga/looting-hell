@@ -1,4 +1,4 @@
-import type { Intent } from "../../application/view/intent";
+import type { Emit, Intent } from "../../application/view/intent";
 import type { StrategicView } from "../../application/view/strategicView";
 import type { AftermathScreenModel, ScreenModel, StrategicViewModel } from "../../application/view/viewModel";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
@@ -14,11 +14,10 @@ import { MusterScreen } from "../muster/musterScreen";
 import { statisticsSheet } from "../statistics/statisticsSheet";
 import { Hud } from "../ui/parts/hud";
 import type { Child, Piece, PieceOf } from "../ui/piece";
-import { alert, box, button, drawing, line } from "../ui/pieces";
+import { alert, box, button, line } from "../ui/pieces";
 import type { MissionBoardView } from "../board/missionBoardView";
 import "./common.css";
 import { hearStrayEscape } from "./strayEscape";
-import { OnPage } from "./ui/kinds/drawing";
 import { PageSurface } from "./ui/pageSurface";
 import type { UiKits } from "./uiKit";
 import { UiKitDresser } from "./uiKit";
@@ -44,7 +43,7 @@ const ALWAYS_USUAL: PaceChoice = { offered: [USUAL_PACE], chosen: USUAL_PACE, ch
 
 /** Draws the game between fights into a DOM element, in the warband's UI kit, and reports clicks as intents. */
 export class DomStrategicView implements StrategicView {
-  private readonly listeners = new Set<(intent: Intent) => void>();
+  private readonly listeners = new Set<Emit>();
 
   private readonly page: PageSurface;
   private readonly dresser: UiKitDresser;
@@ -69,7 +68,7 @@ export class DomStrategicView implements StrategicView {
     this.quests = waysOn.missions;
     this.muster = new MusterScreen(waysOn.missions, camp.styles, camp.standIns.muster);
     this.dresser = new UiKitDresser(root, kits);
-    this.camp = new CampScreen(camp, waysOn);
+    this.camp = new CampScreen(camp, waysOn, this.page);
     this.styles = camp.styles;
     this.standIns = camp.standIns;
     this.styles.listen(() => this.redress());
@@ -89,7 +88,7 @@ export class DomStrategicView implements StrategicView {
     return this.muster.setOut();
   }
 
-  onIntent(listener: (intent: Intent) => void): Unsubscribe {
+  onIntent(listener: Emit): Unsubscribe {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
@@ -134,11 +133,14 @@ export class DomStrategicView implements StrategicView {
     if (screen.kind !== "aftermath" || screen.battleId !== this.afterBattle?.battleId) this.endAfterBattle();
     switch (screen.kind) {
       case "camp":
-        return inCamp(this.camp.render(screen, this.emit));
+        this.camp.show(screen, this.emit);
+        return this.camp.piece;
       case "board":
-        return inCamp(this.camp.renderBoard(screen, this.emit));
+        this.camp.showBoard(screen, this.emit);
+        return this.camp.piece;
       case "map":
-        return inCamp(this.camp.renderMap(screen, this.emit));
+        this.camp.showMap(screen, this.emit);
+        return this.camp.piece;
       case "muster":
         return this.muster.show(screen, this.emit, inBattle);
       case "aftermath":
@@ -157,6 +159,3 @@ export class DomStrategicView implements StrategicView {
     this.afterBattle = null;
   }
 }
-
-/** The camp's screen, which is an element of its own that stays there while the player looks at the missions or the map. */
-const inCamp = (element: HTMLElement): Piece => drawing(new OnPage(element), "camp");

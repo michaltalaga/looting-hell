@@ -1,4 +1,4 @@
-import type { Intent } from "../../application/view/intent";
+import type { Emit } from "../../application/view/intent";
 import type { ChampionModel, DeedsRowModel, StatisticsChoiceModel, StatisticsModel, StatisticsPartModel, StatisticsSheetModel, SumRowModel, TallyModel } from "../../application/view/statisticsViewModel";
 import type { CampSetting } from "../camp/campScene";
 import { pictureOfPerson } from "../camp/pictured";
@@ -13,7 +13,7 @@ const STAND_IN_HEIGHT = 150;
 const FOLDS = "statistics";
 
 /** The statistics laid over the screen: what the chosen battle, or the campaign, comes to, beside the battles to choose from, if there are any. */
-export const statisticsSheet = ({ heading, choices, sheet, close }: StatisticsModel, emit: (intent: Intent) => void, setting: CampSetting): PieceOf<"over"> =>
+export const statisticsSheet = ({ heading, choices, sheet, close }: StatisticsModel, emit: Emit, setting: CampSetting): PieceOf<"over"> =>
   largeSheet(
     { label: heading, testId: "statistics", close: { label: close.label, key: keyOf(close.intent), press: () => emit(close.intent) } },
     box(
@@ -23,7 +23,7 @@ export const statisticsSheet = ({ heading, choices, sheet, close }: StatisticsMo
     ),
   );
 
-const choiceLine = ({ label, detail, outcome, isShown, intent }: StatisticsChoiceModel, emit: (intent: Intent) => void): PieceOf<"button"> => pressable({ name: "statistics-choice", key: keyOf(intent), isOn: isShown, press: () => emit(intent) }, line({}, label), line({ name: `small ${outcome ? `outcome-${outcome}` : "muted"}` }, detail));
+const choiceLine = ({ label, detail, outcome, isShown, intent }: StatisticsChoiceModel, emit: Emit): PieceOf<"button"> => pressable({ name: "statistics-choice", key: keyOf(intent), isOn: isShown, press: () => emit(intent) }, line({}, label), line({ name: `small ${outcome ? `outcome-${outcome}` : "muted"}` }, detail));
 
 function sheetOf({ title, subtitle, tallies, champion, fightersLabel, fighters, parts, folds, note }: StatisticsSheetModel, setting: CampSetting): PieceOf<"part"> {
   const whoFought: LaidPart | null = fighters.length > 0 ? { label: fightersLabel, contents: box({ name: "statistics-fighters" }, champion && championCard(champion, setting), ranking({ name: "deeds" }, ...fighters.map(deedsLine))) } : null;

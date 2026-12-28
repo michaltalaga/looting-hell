@@ -87,7 +87,7 @@ class MusterAtGate implements MusterView, GatePlay {
   constructor(drawing: CampDrawnWith, look: CampLook, place: MusterPlace) {
     this.look = look;
     this.place = place;
-    this.stage = new GateStage(drawing, { look, lamp: LAMP, daylight: DAYLIGHT, className: "muster-view", waiting: "Calling the band together…" });
+    this.stage = new GateStage(drawing, { look, lamp: LAMP, daylight: DAYLIGHT, name: "muster-view", waiting: "Calling the band together…" });
     const figureOf = (id: string): CampFigure | null => this.figureOf(id);
     const rooms = this.rooms = roomsOf(this.stage.band, figureOf);
     const benches = new ThingRooms(this.stage.models, () => this.line.benches.map((_, index) => benchName(index)));

@@ -11,14 +11,11 @@ import { CampModels } from "../camp/stage/campModels";
 import { Curtain } from "../camp/view/curtain";
 import { Overlay } from "../camp/view/overlay";
 import type { CampDrawnWith } from "../camp/view/roadCampScene";
-import { el } from "../dom/elements";
-import { OnPage } from "../dom/ui/kinds/drawing";
-import { PageLayer } from "../dom/ui/pageLayer";
 import type { Box } from "../space/spot";
 import type { Vector3 } from "../space/vector3";
 import type { Piece } from "../ui/piece";
-import { drawing } from "../ui/pieces";
 import type { Place } from "../ui/place";
+import type { View } from "../ui/view";
 import { FieldCamera } from "./fieldCamera";
 import { FIRST_ROW, gateGround } from "./gateGround";
 import type { Picture } from "./picture";
@@ -34,8 +31,8 @@ export interface GateSetting {
   readonly lamp: GroundPoint & { readonly high: number };
   /** How much of the camp's daylight there is, from 0 to 1. */
   readonly daylight?: number;
-  /** The class of the view's element, and what is read over it until it can be seen. */
-  readonly className: string;
+  /** What the view is on its screen, and what is read over it until it can be seen. */
+  readonly name: string;
   readonly waiting: string;
 }
 
@@ -62,7 +59,7 @@ export interface GatePlay {
  * its light, the viewer and the curtain over it until all of it can be seen. Who stands there is the play's.
  */
 export class GateStage {
-  private readonly element: HTMLElement;
+  private readonly view: View;
   /** The view as a part of a screen. */
   readonly piece: Piece;
   readonly viewer: FieldCamera;
@@ -76,20 +73,18 @@ export class GateStage {
   private readonly pace: FramePace;
   private readonly overlay: Overlay;
   private readonly curtain: Curtain;
-  private readonly resize = new ResizeObserver(() => this.fit());
   private play: GatePlay | null = null;
+  private isReady = false;
   private last = performance.now();
 
-  constructor({ drawOn, still, pace }: CampDrawnWith, { look, lamp, daylight = 1, className, waiting }: GateSetting) {
+  constructor({ seenIn, drawOn, still, pace }: CampDrawnWith, { look, lamp, daylight = 1, name, waiting }: GateSetting) {
     this.still = still();
     this.pace = pace;
-    const canvas = el("canvas", { className: "camp-canvas", attrs: { "aria-hidden": "true" } });
-    const layer = new PageLayer();
-    this.element = el("div", { className, attrs: { "data-view": "gate", "data-state": "loading" } }, canvas, layer.element);
-    this.piece = drawing(new OnPage(this.element));
-    this.overlay = new Overlay(layer);
-    this.canvas = drawOn(canvas);
-    this.curtain = new Curtain(this.element, waiting);
+    const view = this.view = seenIn({ name, marks: { view: "gate", state: "loading" } });
+    this.piece = view.piece;
+    this.overlay = new Overlay(view.layer);
+    this.canvas = drawOn(view.canvas);
+    this.curtain = new Curtain(view, waiting);
     this.viewer = new FieldCamera();
     const { gate } = this.ground;
     this.engine = this.canvas.camp(campPlaceOf(this.ground, lamp, () => this.viewer.eye, daylight));
@@ -101,25 +96,25 @@ export class GateStage {
 
   /** The view's width for each point of its height; 1 while it has no size. */
   get aspect(): number {
-    const { clientWidth, clientHeight } = this.element;
-    return clientWidth > 0 && clientHeight > 0 ? clientWidth / clientHeight : 1;
+    const { width, height } = this.view.size;
+    return width > 0 && height > 0 ? width / height : 1;
   }
 
-  /** The view's size, in pixels, and how much of the place it shows; null while it isn't on the page. */
+  /** The view's size, in pixels, and how much of the place it shows; null while it is on no screen. */
   get picture(): Picture | null {
-    const { clientWidth: wide, clientHeight: high } = this.element;
+    const { width: wide, height: high } = this.view.size;
     return wide > 0 && high > 0 ? { wide, high, halfUp: this.viewer.halfUp } : null;
   }
 
   /** Where a part of the screen lies over the picture; null while it isn't there. */
   boxOf({ box }: Place): Box | null {
-    const { left, top } = this.element.getBoundingClientRect();
+    const { left, top } = this.view.box;
     return box && { left: box.left - left, right: box.right - left, top: box.top - top, bottom: box.bottom - top };
   }
 
   /** Has its look go by something that holds there or doesn't. */
   mark(name: string, holds: boolean): void {
-    this.element.classList.toggle(name, holds);
+    this.view.mark(name, holds);
   }
 
   /** Where the gate stands. */
@@ -137,7 +132,7 @@ export class GateStage {
     this.play = play;
     play.resized();
     this.band.show(play.cast(0));
-    this.resize.observe(this.element);
+    this.view.listen(() => this.fit());
     this.canvas.onFrame(() => this.draw(play));
   }
 
@@ -151,9 +146,8 @@ export class GateStage {
   }
 
   dispose(): void {
-    this.resize.disconnect();
     this.overlay.clear();
-    this.element.remove();
+    this.view.remove();
     this.canvas.dispose();
   }
 
@@ -165,9 +159,11 @@ export class GateStage {
     this.curtain.draw({ loading: this.models.loading || this.band.loading || play.things?.loading === true, isReady: () => this.engine.isReady(), draw: () => this.engine.draw(this.band.poses) }, passed);
     if (this.curtain.isClosed) return;
     play.layTags(this.overlay);
-    this.overlay.arrange(this.viewer.eye, this.element.clientWidth, this.element.clientHeight);
-    if (this.element.dataset["state"] === "ready") return;
-    this.element.dataset["state"] = "ready";
+    const { width, height } = this.view.size;
+    this.overlay.arrange(this.viewer.eye, width, height);
+    if (this.isReady) return;
+    this.isReady = true;
+    this.view.sayState("ready");
     play.onOpen();
   }
 
@@ -180,7 +176,7 @@ export class GateStage {
   }
 
   private fit(): void {
-    if (this.element.clientWidth === 0) return;
+    if (this.view.size.width === 0) return;
     this.canvas.resize();
     this.play?.resized();
   }

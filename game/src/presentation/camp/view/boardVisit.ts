@@ -1,8 +1,10 @@
-import type { Corners, Point } from "../../board/missionBoardView";
-import { isWithin } from "../../dom/board/perspective";
 import { lookOf, seenBy } from "../../space/eye";
 import type { Matrix } from "../../space/matrix";
+import type { Corners } from "../../space/perspective";
+import { isWithin } from "../../space/perspective";
+import type { Spot } from "../../space/spot";
 import { Vector3 } from "../../space/vector3";
+import type { View } from "../../ui/view";
 import type { SheetsOver, StandingBoard } from "../campScene";
 import type { Gathering } from "../road/gathering";
 import { missionBoardOf } from "../road/gathering";
@@ -21,8 +23,8 @@ interface Visit {
 
 /** What a visit to the board needs of the camp around it. */
 export interface VisitHost {
-  /** What shows the picture. */
-  readonly view: HTMLElement;
+  /** What the camp is seen in. */
+  readonly view: Pick<View, "size" | "box">;
   readonly gathering: Gathering;
   readonly stage: () => CampStage | null;
   /** How many missions hang on the board. */
@@ -67,12 +69,12 @@ export class BoardVisit implements StandingBoard {
   }
 
   /** Whether the planks of the board are seen at a point of the window. */
-  isAt(at: Point): boolean {
+  isAt(at: Spot): boolean {
     const [board, stage] = [missionBoardOf(this.host.gathering), this.host.stage()];
     if (!board || !stage) return false;
     const ground = groundUnderfoot(stage.plan, board);
     const corners = this.cornersSeen(lookOf(stage.camera.eye))(plankCorners(board).map(({ x, y, z }) => new Vector3(x, ground + y, z)));
-    const { left, top } = this.host.view.getBoundingClientRect();
+    const { left, top } = this.host.view.box;
     return corners !== null && isWithin(corners, { x: at.x - left, y: at.y - top });
   }
 
@@ -87,7 +89,7 @@ export class BoardVisit implements StandingBoard {
     const { view, gathering, missions, isSeen } = this.host;
     const standing = missionBoardOf(gathering);
     if (!visit || visit.back || !standing) return;
-    const size = { wide: view.clientWidth, high: view.clientHeight };
+    const size = { wide: view.size.width, high: view.size.height };
     if (size.wide === 0) return;
     stage.camera.lead(readingSpot(standing, groundUnderfoot(stage.plan, standing), missions(), visit.sheets.room(), size, stage.camera.eye.opening), visit.atOnce);
     if (stage.camera.atSpot && isSeen()) visit.come();
@@ -109,7 +111,8 @@ export class BoardVisit implements StandingBoard {
 
   /** Finds where in the view the corners of something are seen, or null while any of them isn't before the viewer. */
   private cornersSeen(look: Matrix): (corners: readonly Vector3[]) => Corners | null {
-    const seen = seenBy(look, this.host.view.clientWidth, this.host.view.clientHeight);
+    const { width, height } = this.host.view.size;
+    const seen = seenBy(look, width, height);
     return (corners) => {
       const points = corners.map(seen);
       return points.includes(null) ? null : (points as unknown as Corners);
