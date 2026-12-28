@@ -18,6 +18,7 @@ import { withGold } from "./goldText";
 import { Hud } from "./hud";
 import { SheetsOver } from "./sheetsOver";
 import type { OpenSheet } from "./sheetsOver";
+import { hearStrayEscape } from "./strayEscape";
 import { statisticsSheet } from "../statistics/statisticsSheet";
 import { UiKitDresser } from "./uiKit";
 import type { UiKits } from "./uiKit";
@@ -73,6 +74,7 @@ export class DomStrategicView implements StrategicView {
     this.styles = camp.styles;
     this.standIns = camp.standIns;
     this.styles.listen(() => this.redress());
+    hearStrayEscape(root);
   }
 
   render(model: StrategicViewModel): void {
