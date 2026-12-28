@@ -41,6 +41,8 @@ export interface HomecomingPaths {
   hasReady(id: string, moves: readonly string[]): boolean;
   /** What this one of the band has to go round. */
   inTheWayOf(id: string): readonly Obstacle[];
+  /** Whether anybody has still to come home on their own feet, whom nobody sees yet: the stretchers let them all by first. */
+  isAnybodyToCome(): boolean;
   /** Whoever helps with those brought home here. */
   helpers(): Helpers;
   readonly markers: MarkerPaths;
@@ -68,7 +70,7 @@ export class Homecoming {
     this.digging = new Gravedigging(paths.goings, () => paths.helpers().gravedigger, paths.markers);
     this.comers = new Comers(this.digging);
     this.ways = new StretcherWays(paths.plan, this.comers, (id) => paths.inTheWayOf(id));
-    this.rightOfWay = new RightOfWay(this.comers, this.ways, paths.goings, this.digging);
+    this.rightOfWay = new RightOfWay(this.comers, this.ways, paths.goings, this.digging, () => paths.isAnybodyToCome());
     this.carer = new CarerAside(this.comers, this.ways, paths.goings, () => paths.helpers().carer);
   }
 

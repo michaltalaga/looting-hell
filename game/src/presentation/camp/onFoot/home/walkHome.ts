@@ -76,6 +76,11 @@ export class WalkHome {
     return this.brings;
   }
 
+  /** Whether any of them have yet to come home, whom nobody sees meanwhile. */
+  get isGathering(): boolean {
+    return this.gathering !== null;
+  }
+
   /** The relic that has yet to come to stand in its window; null: all of them stand in theirs. */
   get relicOut(): string | null {
     return this.brings && (this.gathering || this.relic.isOut) ? this.brings.lootId : null;

@@ -44,12 +44,14 @@ let home: Homecoming;
 let helpers: Helpers;
 let isReady: boolean;
 let canWalk: boolean;
+/** Whether some who walk home are still finding out where to go, unseen. */
+let areGathering: boolean;
 let inTheWay: readonly Obstacle[];
 /** How often it was asked what is in the way, to work out one. */
 let asked: number;
 
 beforeEach(() => {
-  [isReady, canWalk, inTheWay, asked] = [true, true, [], 0];
+  [isReady, canWalk, areGathering, inTheWay, asked] = [true, true, false, [], 0];
   helpers = { priest: null, gravedigger: null, carer: null };
   goings = new Goings({
     walker: (_id, from, way, { gait: { rounds }, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: ((180 - from.turn) * Math.PI) / 180 }, way, { rounds, heading: ((180 - turn) * Math.PI) / 180, past })],
@@ -61,6 +63,7 @@ beforeEach(() => {
     plan: PLAN,
     goings,
     hasReady: () => isReady,
+    isAnybodyToCome: () => areGathering || goings.isAnybodyToCome,
     stepsOf: () => (canWalk ? { stride: 1.4, settles: 0.2 } : null),
     inTheWayOf: () => {
       asked += 1;
@@ -209,6 +212,15 @@ describe("bringing the wounded home", () => {
     const looks = until(isOver);
     const between = looks.flatMap((look) => ["a", "b", "hurt"].flatMap((one) => ["c", "d"].map((two) => apart(look.get(one)!, look.get(two)!))));
     expect(Math.min(...between)).toBeGreaterThan(0.4);
+  });
+
+  it("waits for those who walk home also while they still find out where to go", () => {
+    areGathering = true;
+    home.bring([toBed], { inHell: HANDS, inCamp: [], areReady: true });
+    for (let now = 0; now < 5; now += LOOK) home.pass(LOOK);
+    expect(home.litters).toEqual([]);
+    areGathering = false;
+    until(() => home.litters.length > 0, 5);
   });
 });
 

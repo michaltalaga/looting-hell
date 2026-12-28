@@ -132,7 +132,7 @@ export class CampStage implements Curtained {
     this.helpers = new HelpersThere(look, this.figures);
     this.paths = this.pathsHere();
     this.goings = new Goings(this.paths.onFoot(() => this.homecoming.rooms));
-    const homecoming = this.homecoming = new Homecoming(this.paths.withStretchers(this.goings, this.helpers));
+    const homecoming = this.homecoming = new Homecoming(this.paths.withStretchers(this.goings, this.helpers, () => this.walkHome.isGathering));
     this.rounds = new Rounds(this.goings, whereabouts.rounds, whereabouts.chance, (id) => homecoming.isBurying && this.helpers.isNeededAtFunerals(id));
     this.walkHome = new WalkHome(this.paths.homeOnFoot(this.goings, homecoming, (lootId) => this.relics.windowOf(lootId)));
     this.returns = new Returns({ look, walkHome: this.walkHome, figures: this.figures, goings: this.goings, homecoming, whereabouts, still });

@@ -56,7 +56,7 @@ export class CampPaths {
   }
 
   /** For whoever is brought home, and those who see to them there. */
-  withStretchers(goings: Goings, helpers: Helpers): HomecomingPaths {
+  withStretchers(goings: Goings, helpers: Helpers, isAnybodyGathering: () => boolean): HomecomingPaths {
     const { plan, look, band, figures, things } = this.camp;
     return {
       plan,
@@ -67,6 +67,7 @@ export class CampPaths {
         const figure = figures.of(id);
         return figure ? bearersSteps(band, figure, bearer) : null;
       },
+      isAnybodyToCome: () => isAnybodyGathering() || goings.isAnybodyToCome,
       // Those before them with a stretcher will have gone on by then.
       inTheWayOf: (id) => goings.inTheWayOf(id, BY_STRETCHER, things.all),
       markers: {

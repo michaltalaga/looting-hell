@@ -24,15 +24,18 @@ export class RightOfWay {
   private readonly ways: StretcherWays;
   private readonly goings: Goings;
   private readonly digging: Gravedigging;
+  /** Whether anybody has still to come home on their own feet. */
+  private readonly isAnybodyToCome: () => boolean;
   /** How long ago those who carry last looked out for others, in seconds, and whether they do now: every frame would be a waste. */
   private sinceLook = 0;
   private isLookingOut = false;
 
-  constructor(comers: Comers, ways: StretcherWays, goings: Goings, digging: Gravedigging) {
+  constructor(comers: Comers, ways: StretcherWays, goings: Goings, digging: Gravedigging, isAnybodyToCome: () => boolean) {
     this.comers = comers;
     this.ways = ways;
     this.goings = goings;
     this.digging = digging;
+    this.isAnybodyToCome = isAnybodyToCome;
   }
 
   /** Lets so many seconds pass. */
@@ -71,8 +74,7 @@ export class RightOfWay {
 
   /** Whether it is somebody's turn to go down the road: everybody who walks home is out of the gate of Hell and past where they start, and those who go before them are far enough ahead of there. */
   private isNext(index: number, { front }: Start): boolean {
-    const { goings } = this;
-    if (goings.isAnybodyToCome || goings.walkers.some(({ z }) => z > front.z)) return false;
+    if (this.isAnybodyToCome() || this.goings.walkers.some(({ z }) => z > front.z)) return false;
     return this.comers.before(index).every(({ bearers, carrying, doing }) => {
       if (!carrying || doing !== "carried") return doing !== "waits";
       const last = carrying.stanceOf(bearers.rear);
