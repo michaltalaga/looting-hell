@@ -1,17 +1,18 @@
+import { SOCKETS } from "../../../src/domain/model/look.ts";
 import { uniqueId } from "../../editor/ids.ts";
-import { idOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
+import { idOf } from "../../editor/json.ts";
 import type { Collection, Field, Option } from "../../editor/schema.ts";
+import { BLANK_SOURCE, PICTURE_DRAFTS, sourceFields, sourceOf } from "../sources/modelSource.ts";
 import { isInWardrobe } from "../wardrobe/figure.ts";
 import { HANDLINGS } from "../wardrobe/handling.ts";
-import { BLANK_SOURCE, PICTURE_DRAFTS, sourceFields, sourceOf } from "../sources/modelSource.ts";
 
 /** Where a part goes on a fighter. Each is a bone of the pipeline's skeleton that a part is held at. */
 export const PART_PLACES: readonly (Option & { readonly bones: readonly string[] })[] = [
-  { id: "hand", label: "Held in a hand", bones: ["socket_hand_r", "socket_hand_l"] },
-  { id: "hat", label: "Worn on the head", bones: ["socket_head"] },
-  { id: "head", label: "A head in place of the body's own", bones: ["socket_head"] },
-  { id: "back", label: "Carried on the back", bones: ["socket_back"] },
+  { id: "hand", label: "Held in a hand", bones: [SOCKETS.rightHand, SOCKETS.leftHand] },
+  { id: "hat", label: "Worn on the head", bones: [SOCKETS.head] },
+  { id: "head", label: "A head in place of the body's own", bones: [SOCKETS.head] },
+  { id: "back", label: "Carried on the back", bones: [SOCKETS.back] },
 ];
 
 /**

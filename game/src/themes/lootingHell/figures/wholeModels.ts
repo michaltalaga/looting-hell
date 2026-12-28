@@ -1,10 +1,10 @@
 import type { PartFit } from "../../../domain/model/look";
+import { SOCKETS, WHOLE_FIGURE } from "../../../domain/model/look";
 
 /** Where these models are served from. */
 const FOLDER = "models/trial";
 const SWORD = "models/parts/sword.glb";
 const KNIFE = "models/parts/knife.glb";
-const RIGHT_HAND = "socket_hand_r";
 
 /** A weapon in a hand, by the bone it hangs from. */
 interface Held {
@@ -26,7 +26,7 @@ export type WholeModels = Readonly<Record<string, WholeModel>>;
 /** Hell's creatures (`pipeline/creatures/`), each sculpted once for ordinary 3D and once more for pixel art, as what they hold is. */
 const creaturesMadeFor = (look: "smooth" | "pixel"): WholeModels => {
   const folder = `creatures/${look}`;
-  const creature = (id: string, weapon?: string) => model(`${folder}/${id}`, ["fighter"], weapon ? [heldIn(RIGHT_HAND, `${FOLDER}/${folder}/held/${weapon}.glb`, 0)] : []);
+  const creature = (id: string, weapon?: string) => model(`${folder}/${id}`, [WHOLE_FIGURE], weapon ? [heldIn(SOCKETS.rightHand, `${FOLDER}/${folder}/held/${weapon}.glb`, 0)] : []);
   return {
     flayer: creature("flayer", "flaying-blade"),
     hellhound: creature("hellhound"),
@@ -49,7 +49,7 @@ export const WHOLE_FOR_PIXELS: WholeModels = {
 export const WHOLE_FOR_3D: WholeModels = {
   ...IN_EVERY_LOOK,
   ...creaturesMadeFor("smooth"),
-  "three-armed-man": model("sculpted/three-armed-man", ["Human_Body", "Shield"], [heldIn(RIGHT_HAND, SWORD, -14), heldIn("socket_hand_r2", KNIFE, 76)]),
+  "three-armed-man": model("sculpted/three-armed-man", ["Human_Body", "Shield"], [heldIn(SOCKETS.rightHand, SWORD, -14), heldIn("socket_hand_r2", KNIFE, 76)]),
   worm: model("sculpted/worm", ["Worm_Body", "Mound"]),
   dog: model("sculpted/dog", ["Dog_Body"]),
 };

@@ -1,3 +1,4 @@
+import { SOCKETS } from "../../../domain/model/look";
 import type { HeldBody } from "../../figures/bodyRows";
 import { mixInto } from "../../figures/bodyRows";
 import type { ArmSwing } from "../onFoot/ownWalk";
@@ -5,7 +6,7 @@ import type { Limb } from "../road/poses";
 import type { Move } from "./laidOver";
 
 const ARMS: Readonly<Record<keyof ArmSwing, Limb>> = { left: { from: "clavicle_l", on: "spine_03" }, right: { from: "clavicle_r", on: "spine_03" } };
-const HANDS = ["socket_hand_l", "socket_hand_r"] as const;
+const HANDS = [SOCKETS.leftHand, SOCKETS.rightHand] as const;
 /** Hands that stay as far from each other as this, in metres, all through a walk hold one thing between them. */
 const TOGETHER = 0.08;
 /** Where a matrix has its place among its numbers, and how many it has. */

@@ -1,6 +1,7 @@
+import { SOCKETS } from "../../../src/domain/model/look.ts";
 import type { Condition } from "../../editor/schema.ts";
-import { none, one } from "./slots.ts";
 import type { InjuryMark, Section, Slot } from "./slots.ts";
+import { none, one } from "./slots.ts";
 
 /** Bodies of flesh and bare bones that wear the same clothes, each piece cut to each. */
 export const LIVING_PEOPLE = ["woman", "man"] as const;
@@ -19,8 +20,8 @@ const [CROWN, LENGTHS] = HAIR_MESHES;
 
 /** People's hands, the one that fights first, and the bone each holds things at. */
 export const HANDS = [
-  { key: "right", label: "Right hand", bone: "socket_hand_r" },
-  { key: "left", label: "Left hand", bone: "socket_hand_l" },
+  { key: "right", label: "Right hand", bone: SOCKETS.rightHand },
+  { key: "left", label: "Left hand", bone: SOCKETS.leftHand },
 ] as const;
 
 const HUMAN_HEADS = ["head-young", "head-old"];

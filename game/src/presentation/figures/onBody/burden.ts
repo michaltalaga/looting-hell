@@ -1,4 +1,4 @@
-import { SOCKET_BACK } from "../../battle/fighterFigure";
+import { SOCKETS } from "../../../domain/model/look";
 import type { Surface } from "../../engine/figureEngine";
 import { boxOf } from "../../space/box";
 import { Matrix, spotIn } from "../../space/matrix";
@@ -26,7 +26,7 @@ export interface Burden {
  * for a body with nothing to hang it at. `beside`: the corners of what else hangs there, on the body.
  */
 export function burdenOn(body: StandingBody, thing: HeldModel, how: keyof typeof HARNESSES, beside: readonly Vector3[]): Burden | null {
-  const bone = body.bone(SOCKET_BACK);
+  const bone = body.bone(SOCKETS.back);
   if (!bone) return null;
   const harness = HARNESSES[how];
   const size = boxOf(thing.corners);

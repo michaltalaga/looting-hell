@@ -1,7 +1,8 @@
 import type { InjuryMark, PartFit } from "../../../domain/model/look";
+import { WHOLE_FIGURE } from "../../../domain/model/look";
 import DRESSED from "./dressedFigures.json";
-import { DRESSED_LOOKS } from "./dressedLooks";
 import type { DressedLook } from "./dressedLooks";
+import { DRESSED_LOOKS } from "./dressedLooks";
 
 interface Models {
   readonly body: string;
@@ -20,7 +21,7 @@ export const DRESSED_MODELS: Readonly<Record<DressedLook, Readonly<Record<string
  */
 export const INJURY_MARKS: Readonly<Record<string, InjuryMark>> = {
   "lost-eye": { adds: ["lost-eye"], lostEye: 1 },
-  "smashed-leg": { adds: ["smashed-leg", "fighter-smashed-leg"], drops: ["fighter"] },
+  "smashed-leg": { adds: ["smashed-leg", `${WHOLE_FIGURE}-smashed-leg`], drops: [WHOLE_FIGURE] },
   "mangled-hand": { adds: ["mangled-hand"] },
 };
 

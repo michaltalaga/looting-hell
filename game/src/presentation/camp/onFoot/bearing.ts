@@ -1,4 +1,5 @@
 import type { PartFit } from "../../../domain/model/look";
+import { SOCKETS } from "../../../domain/model/look";
 import type { HeldPart } from "../../battle/fighterFigure";
 import type { Marker } from "../road/cemetery";
 import type { Pose } from "../road/poses";
@@ -36,8 +37,6 @@ const inBothArms = (move: string, high: number): Way => ({ stands: move, walk: `
 const STONE_IN_ARMS = inBothArms("hug", 0.66);
 const BOARD_IN_ARMS = inBothArms("hug-board", 0.94);
 
-/** The bone that whoever bears something holds it by. */
-const BEARING_HAND = "socket_hand_r";
 /** How far behind something whoever sets it up stands, in metres, facing the way it does. */
 export const BEHIND_IT = 0.56;
 
@@ -61,7 +60,7 @@ export type Borne = Readonly<Record<Marker, HeldPart>>;
 
 /** The same, of these models. */
 export function borneAs(models: Readonly<Record<Marker, string>>): Borne {
-  const held = (marker: Marker): HeldPart => ({ model: models[marker], bone: BEARING_HAND, fit: BEARINGS[marker].fit });
+  const held = (marker: Marker): HeldPart => ({ model: models[marker], bone: SOCKETS.rightHand, fit: BEARINGS[marker].fit });
   return { cross: held("cross"), stake: held("stake"), board: held("board"), stone: held("stone"), tomb: held("tomb") };
 }
 

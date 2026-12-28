@@ -1,5 +1,5 @@
+import { SOCKETS } from "../../../domain/model/look";
 import type { FighterFigure, HeldPart } from "../../battle/fighterFigure";
-import { SOCKET_BACK, SOCKET_HAND } from "../../battle/fighterFigure";
 import type { FigureEngine } from "../../engine/figureEngine";
 import { Matrix, spotIn } from "../../space/matrix";
 import type { Vector3 } from "../../space/vector3";
@@ -49,12 +49,12 @@ export class FittedThings {
   /** From the back outwards: what always hangs there, such as a quiver, then a pack, then what is strapped on, then weapons over it. */
   private onBack({ held, show }: FighterFigure, body: Body): readonly LaidOn[] {
     const onBody = standingIn(body, show, CLIPS.idle);
-    const bone = onBody?.bone(SOCKET_BACK);
+    const bone = onBody?.bone(SOCKETS.back);
     if (!onBody || !bone) return [];
     const laid: LaidOn[] = [];
-    const hung = held.filter((part) => part.bone === SOCKET_BACK && !part.fitted && !part.loaded).flatMap((part) => this.cornersOf(part, (model) => this.held.fit(part, model)));
+    const hung = held.filter((part) => part.bone === SOCKETS.back && !part.fitted && !part.loaded).flatMap((part) => this.cornersOf(part, (model) => this.held.fit(part, model)));
     const beside = () => [...hung, ...laid.flatMap(({ model, fit }) => cornersAt(model, fit))].map((corner) => spotIn(corner, bone));
-    const lay = (part: HeldPart, model: HeldModel, fit: Matrix) => laid.push({ part, model, bone: SOCKET_BACK, fit });
+    const lay = (part: HeldPart, model: HeldModel, fit: Matrix) => laid.push({ part, model, bone: SOCKETS.back, fit });
     for (const how of ["worn", "strapped"] as const) {
       for (const { part, model } of this.fitted(held, how)) {
         const burden = burdenOn(onBody, model, how, beside());
@@ -76,7 +76,7 @@ export class FittedThings {
     return this.fitted(held, "hugged").flatMap(({ part, model }) => {
       const turn = part.turned ? HALF_TURN : Matrix.Identity();
       const fit = onBody && huggedBy(onBody, cornersAt(model, turn));
-      return fit ? [{ part, model, bone: SOCKET_HAND, fit: turn.multiply(fit) }] : [];
+      return fit ? [{ part, model, bone: SOCKETS.rightHand, fit: turn.multiply(fit) }] : [];
     });
   }
 

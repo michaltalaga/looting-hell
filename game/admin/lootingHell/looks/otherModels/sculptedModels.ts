@@ -1,14 +1,14 @@
 import { WHOLE_FIGURES } from "../../../../src/composition/figureSets.ts";
-import { WHOLE } from "../../../../src/presentation/battle/dressedFigure.ts";
-import { idOf } from "../../../editor/json.ts";
+import { WHOLE_FIGURE } from "../../../../src/domain/model/look.ts";
 import type { JsonObject } from "../../../editor/json.ts";
+import { idOf } from "../../../editor/json.ts";
 import type { Figure } from "../../../stage/figure.ts";
 import { figureInGame } from "../../gameFigures.ts";
 import { bodyOf } from "../../wardrobe/bodies.ts";
 import { BODY_PART, pieceOf } from "../../wardrobe/figure.ts";
 import { outfitOf } from "../../wardrobe/outfit.ts";
-import { HELD_IN_PIXELS } from "../pixelFigures.ts";
 import type { PixelFigures } from "../pixelFigures.ts";
+import { HELD_IN_PIXELS } from "../pixelFigures.ts";
 import type { OtherScene } from "../scene.ts";
 import type { OtherModels } from "./otherModels.ts";
 
@@ -43,7 +43,7 @@ function sculptedAs({ model: body, part, worn = [], attached = [], moves = [], l
   return {
     model,
     // The model the game has of it holds more: what its lasting injuries would leave.
-    show: [WHOLE],
+    show: [WHOLE_FIGURE],
     body,
     pieces,
     attached: attached.map((held) => ({ ...held, model: held.model.replace(HELD, HELD_IN_PIXELS) })),

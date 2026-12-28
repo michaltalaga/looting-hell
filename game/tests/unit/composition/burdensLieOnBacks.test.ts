@@ -3,11 +3,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
+import { SOCKETS } from "../../../src/domain/model/look";
 import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { heldModelOf } from "../../../src/presentation/battle/babylon/heldMeshes";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
-import { SOCKET_BACK } from "../../../src/presentation/battle/fighterFigure";
 import { bodyPointsOf } from "../../../src/presentation/figures/bodyPoints";
 import type { HeldModel } from "../../../src/presentation/figures/heldModel";
 import { burdenOn } from "../../../src/presentation/figures/onBody/burden";
@@ -40,7 +40,7 @@ afterAll(() => {
 
 /** Points of what hangs at the back, as they are on a body that stands. */
 function standing(body: BakedBody, points: readonly Vector3[]): readonly Vector3[] {
-  const bone = Matrix.FromArray(body.sockets.get(SOCKET_BACK)!, body.clips.get("idle")!.start * 16);
+  const bone = Matrix.FromArray(body.sockets.get(SOCKETS.back)!, body.clips.get("idle")!.start * 16);
   return points.map((point) => spotIn(point, bone));
 }
 const inThrees = (numbers: readonly number[]) => Array.from({ length: numbers.length / 3 }, (_, index) => Vector3.FromArray(numbers, index * 3));

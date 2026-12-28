@@ -21,6 +21,12 @@ export interface Axes {
   readonly z: number;
 }
 
+/** The bones of a figure that things hang at, whoever's models it is made of: whatever takes both hands hangs from the right one. */
+export const SOCKETS = { head: "socket_head", rightHand: "socket_hand_r", leftHand: "socket_hand_l", back: "socket_back" } as const;
+
+/** The one mesh that a figure made ready for the game is joined into, with all it wears. */
+export const WHOLE_FIGURE = "fighter";
+
 /** How a part sits at its socket: turned (degrees about the socket's own axes), then moved (metres along them). */
 export interface PartFit {
   readonly turn: Axes;

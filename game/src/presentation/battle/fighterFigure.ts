@@ -1,21 +1,18 @@
 import type { FighterLook, InjuryMark, PartFit } from "../../domain/model/look";
+import { SOCKETS } from "../../domain/model/look.ts";
 import type { ModelUrl } from "./modelCatalogue";
 
 /** A head part's place in a look for a fighter with no head at all. */
 export const HEADLESS = "headless";
-/** The bone that hangs at the middle of the back. */
-export const SOCKET_BACK = "socket_back";
-/** The bone of the hand that whatever takes both hands hangs from. */
-export const SOCKET_HAND = "socket_hand_r";
 /** The bones that hands hold things by. */
 const HANDS = /^socket_hand/;
-/** The bone each slot of a look hangs its part at, as the pipeline's bodies name them. */
+/** The bone each slot of a look hangs its part at. */
 const SLOT_BONES = [
-  ["head", "socket_head"],
-  ["hat", "socket_head"],
-  ["rightHand", "socket_hand_r"],
-  ["leftHand", "socket_hand_l"],
-  ["back", SOCKET_BACK],
+  ["head", SOCKETS.head],
+  ["hat", SOCKETS.head],
+  ["rightHand", SOCKETS.rightHand],
+  ["leftHand", SOCKETS.leftHand],
+  ["back", SOCKETS.back],
 ] as const;
 /** The body's meshes coloured with its skin. */
 const SKIN_MESHES = ["body", "head", "stump"];
@@ -84,7 +81,7 @@ export const bearing = <Figure extends FighterFigure>(figure: Figure, model: str
 /** The figure with this pack on its back, under whatever else is there. */
 export const wearingPack = <Figure extends FighterFigure>(figure: Figure, model: string): Figure => onBack(figure, model, "worn");
 
-const onBack = <Figure extends FighterFigure>(figure: Figure, model: string, fitted: Fitted): Figure => ({ ...figure, held: [...figure.held, { model, bone: SOCKET_BACK, fit: null, fitted }] });
+const onBack = <Figure extends FighterFigure>(figure: Figure, model: string, fitted: Fitted): Figure => ({ ...figure, held: [...figure.held, { model, bone: SOCKETS.back, fit: null, fitted }] });
 
 /** The figure with both arms round this thing, and on its back what they held; one that can't do so has the thing strapped on. */
 export const hugging = (figure: FighterFigure, model: string): FighterFigure => (figure.armsFullMoves ? inBothArms(figure, model) : bearing(figure, model));
@@ -92,8 +89,8 @@ export const hugging = (figure: FighterFigure, model: string): FighterFigure => 
 /** The figure with both arms round this thing, whatever moves it has for that, and on its back what they held. */
 export function inBothArms(figure: FighterFigure, model: string, turned = false): FighterFigure {
   const [inHand, elsewhere] = [figure.held.filter(({ bone }) => HANDS.test(bone)), figure.held.filter(({ bone }) => !HANDS.test(bone))];
-  const slung = inHand.filter(({ loaded }) => !loaded).map((part): HeldPart => ({ ...part, bone: SOCKET_BACK, fitted: "slung" }));
-  return { ...figure, armsFull: true, held: [...elsewhere, ...slung, { model, bone: SOCKET_HAND, fit: null, fitted: "hugged", ...(turned && { turned }) }] };
+  const slung = inHand.filter(({ loaded }) => !loaded).map((part): HeldPart => ({ ...part, bone: SOCKETS.back, fitted: "slung" }));
+  return { ...figure, armsFull: true, held: [...elsewhere, ...slung, { model, bone: SOCKETS.rightHand, fit: null, fitted: "hugged", ...(turned && { turned }) }] };
 }
 
 /** A look as models: null while its body has no model yet. Parts without a model are left out. */

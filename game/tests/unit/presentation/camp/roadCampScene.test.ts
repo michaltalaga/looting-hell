@@ -326,7 +326,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
   it("reports a click beside everything that can be picked, but not the end of a drag there", async () => {
     scene.show(CAMP);
     await draw(1);
-    const pointer = (type: string, x: number) => at("canvas").dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 700 }), { pointerId: 1 }));
+    const pointer = (type: string, x: number) => at("canvas").dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 700 }), { pointerId: 1, isPrimary: true }));
     pointer("pointerdown", 600);
     pointer("pointermove", 400);
     pointer("pointerup", 400);

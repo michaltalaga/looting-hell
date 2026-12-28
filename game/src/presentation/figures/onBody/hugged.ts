@@ -1,11 +1,10 @@
-import { SOCKET_HAND } from "../../battle/fighterFigure";
+import { SOCKETS } from "../../../domain/model/look";
 import { boxOf } from "../../space/box";
 import { Matrix } from "../../space/matrix";
 import { Vector3 } from "../../space/vector3";
 import type { StandingBody } from "./standing";
 import { ARMS } from "./standing";
 
-const OTHER_HAND = "socket_hand_l";
 /** How high over its foot the hands are: this share of how tall it is, and no higher than this, in metres. */
 const HOLDS_AT = { share: 0.5, most: 0.6 } as const;
 /** What lies further out to its sides than this share says where its edges are: a strut in its middle doesn't. */
@@ -21,7 +20,7 @@ const MIRRORED = Matrix.Scaling(-1, 1, 1);
  * belly and clothes have it. Such things are made as wide as those hands are apart. Null for a body without two hands.
  */
 export function huggedBy(body: StandingBody, corners: readonly Vector3[]): Matrix | null {
-  const [bone, other] = [body.bone(SOCKET_HAND), body.bone(OTHER_HAND)];
+  const [bone, other] = [body.bone(SOCKETS.rightHand), body.bone(SOCKETS.leftHand)];
   if (!bone || !other) return null;
   const hands = Vector3.Center(bone.getTranslation(), other.getTranslation());
   const { min, max } = boxOf(corners);

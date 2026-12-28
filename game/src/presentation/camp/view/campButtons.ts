@@ -1,8 +1,9 @@
 import { Vector3 } from "../../space/vector3";
 import { levelPips } from "../../ui/parts/levelPips";
 import { plate, trade } from "../../ui/parts/plate";
+import { hireMark, TO_HIRE } from "../../ui/parts/toHire";
 import type { PieceOf } from "../../ui/piece";
-import { line, pressable } from "../../ui/pieces";
+import { pressable } from "../../ui/pieces";
 import type { CampSceneModel, SceneBuilding } from "../campScene";
 import type { CampLook } from "../road/campLook";
 import { CEMETERY_GATE } from "../road/cemetery";
@@ -159,7 +160,7 @@ export class CampButtons {
   private showHire(plan: RoadPlan): void {
     const { hire } = this.look.gathering;
     const at = pointAt(hire, groundUnderfoot(plan, hire));
-    const button = this.pickables.put("hire", { target: { kind: "hire" }, look: "camp-hire", key: "hire", label: "Hire a fighter", at, ring: RING.hire, face: [plate("Hire"), line({ name: "hire-mark", unread: true }, "+")] });
+    const button = this.pickables.put("hire", { target: { kind: "hire" }, look: "camp-hire", key: "hire", label: TO_HIRE.label, at, ring: RING.hire, face: [plate(TO_HIRE.says), hireMark()] });
     this.overlay.lay(button, at, 0);
   }
 

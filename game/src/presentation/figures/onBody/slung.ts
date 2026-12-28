@@ -1,4 +1,4 @@
-import { SOCKET_BACK } from "../../battle/fighterFigure";
+import { SOCKETS } from "../../../domain/model/look";
 import { boxOf } from "../../space/box";
 import { Matrix, wayIn } from "../../space/matrix";
 import { Vector3 } from "../../space/vector3";
@@ -20,7 +20,7 @@ const BESIDE = 0.03;
  * body with no back. `corners`: the weapon's own, as large as it is drawn; `beside`: those of what else is on the back.
  */
 export function slungOn(body: StandingBody, corners: readonly Vector3[], beside: readonly Vector3[], index: number): Matrix | null {
-  const bone = body.bone(SOCKET_BACK);
+  const bone = body.bone(SOCKETS.back);
   if (!bone) return null;
   const { min, max } = boxOf(corners);
   const size = max.subtract(min);

@@ -1,14 +1,15 @@
+import { SOCKETS } from "../../../src/domain/model/look.ts";
 import type { ModelUrl } from "../../../src/presentation/battle/modelCatalogue.ts";
-import { objectAt, textOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
+import { objectAt, textOf } from "../../editor/json.ts";
 import { isShown, standsAt } from "../../editor/schema.ts";
 import type { Attachment, Figure, Worn } from "../../stage/figure.ts";
 import { placedBy } from "../gameFigures.ts";
 import type { FitOf } from "../looks/look.ts";
-import { BODIES, bodyOf, heldInUse } from "./bodies.ts";
 import type { Body } from "./bodies.ts";
-import type { Handling, HandlingOf } from "./handling.ts";
+import { BODIES, bodyOf, heldInUse } from "./bodies.ts";
 import { STOUTEST, slotField } from "./fields.ts";
+import type { Handling, HandlingOf } from "./handling.ts";
 import type { Section, Slot, SlotChoice } from "./slots.ts";
 
 /** Where the wardrobe's models are read, as the game reads its own: `<build>/<piece>.glb`, and what is carried under `held/`. */
@@ -77,7 +78,7 @@ function heldBy({ grips }: Body, held: JsonObject, modelUrl: ModelUrl, fitOf: Fi
 }
 
 /** What a weapon shoots, at the bone that the moves bring it by: the hand that loads it is empty otherwise. */
-const loadedBy = (handling: Handling | undefined): Attachment[] => (handling?.loads ? [{ model: wardrobeModel("held", handling.loads), bone: "socket_hand_l", loaded: true }] : []);
+const loadedBy = (handling: Handling | undefined): Attachment[] => (handling?.loads ? [{ model: wardrobeModel("held", handling.loads), bone: SOCKETS.leftHand, loaded: true }] : []);
 
 /** The same colour for each of these meshes; none where there is no colour. */
 const everyOf = (meshes: readonly string[], colour: string | undefined): Record<string, string> => (colour === undefined ? {} : Object.fromEntries(meshes.map((mesh) => [mesh, colour])));

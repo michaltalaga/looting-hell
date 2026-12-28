@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { importsOf, sourceFiles } from "../support/sourceFiles.ts";
+import { importsOf, neededBy, sourceFiles } from "../support/sourceFiles.ts";
 
 const ADMIN = resolve(dirname(fileURLToPath(import.meta.url)), "../../../admin");
 const EDITOR = join(ADMIN, "editor");
@@ -87,6 +87,17 @@ describe("the content editor's architecture", () => {
         if (specifier.startsWith(".")) expect(isInside(resolve(dirname(file), specifier), server), `${relative(ADMIN, file)} imports ${specifier}`).toBe(false);
       }
     }
+  });
+
+  it("starts as Node runs it, with no build: whatever its server reaches, the game's own code too, names other files by their .ts name", () => {
+    const reached = new Set([join(ADMIN, "vite.config.ts")]);
+    for (const file of reached) {
+      for (const specifier of neededBy(file).filter((s) => s.startsWith("."))) {
+        expect(specifier, relative(ADMIN, file)).toMatch(/\.(ts|json)$/);
+        if (specifier.endsWith(".ts")) reached.add(resolve(dirname(file), specifier));
+      }
+    }
+    expect(reached.size).toBeGreaterThan(1);
   });
 
   it("keeps the browser out of the editor's model: only its view and the page touch the DOM", () => {

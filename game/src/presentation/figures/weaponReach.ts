@@ -1,10 +1,11 @@
+import { SOCKETS } from "../../domain/model/look";
 import { Matrix, spotIn } from "../space/matrix";
 import { Vector3 } from "../space/vector3";
 import type { Body } from "./body";
 import { PUT_AWAY } from "./bow/bowstring";
 
 /** The bones a fighter strikes with. */
-const HANDS = ["socket_hand_r", "socket_hand_l"];
+const HANDS: readonly string[] = [SOCKETS.rightHand, SOCKETS.leftHand];
 const FLOATS_PER_MATRIX = 16;
 /** Where in a matrix its height is. */
 const HEIGHT = 13;

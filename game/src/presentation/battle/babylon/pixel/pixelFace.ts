@@ -1,11 +1,10 @@
 import type { Skeleton, TransformNode } from "@babylonjs/core";
+import { SOCKETS } from "../../../../domain/model/look";
 import { Matrix } from "../../../space/matrix";
 import type { FighterPose } from "../../crowd/fighterCrowd";
 import type { FighterFigure } from "../../fighterFigure";
 import { notesOn } from "../notes";
 
-/** The bone a pixel fighter's face is measured from. */
-const FACE_SOCKET = "socket_head";
 const FLOATS_PER_MATRIX = 16;
 
 type Triple = readonly [number, number, number];
@@ -45,13 +44,13 @@ export function faceOn(skeleton: Skeleton, { lostEyes = [] }: EyesOf = {}): Plac
 
 /** The face of a fighter drawn from a baked body; null for one whose model says nothing of it: a plain body keeps the eyes it was made with. */
 export function faceInPose({ figure: { lostEyes = [] }, body, row, placement }: Pick<FighterPose, "figure" | "body" | "row" | "placement">): PlacedFace | null {
-  const face = faceIn(body.notes.get(FACE_SOCKET));
-  const places = body.sockets.get(FACE_SOCKET);
+  const face = faceIn(body.notes.get(SOCKETS.head));
+  const places = body.sockets.get(SOCKETS.head);
   return face && places ? { face, head: Matrix.FromArray(places, row * FLOATS_PER_MATRIX).multiply(placement), lost: lostEyes } : null;
 }
 
 function socketOf(skeleton: Skeleton): TransformNode | null {
-  return skeleton.bones.find((bone) => bone.name === FACE_SOCKET)?.getTransformNode() ?? null;
+  return skeleton.bones.find((bone) => bone.name === SOCKETS.head)?.getTransformNode() ?? null;
 }
 
 /** The face a model tells of beside the bone of the head. */

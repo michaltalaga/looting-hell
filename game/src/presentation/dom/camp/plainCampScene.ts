@@ -2,6 +2,7 @@ import { el } from "../elements";
 import { OnPage } from "../ui/kinds/drawing";
 import { PageSurface } from "../ui/pageSurface";
 import { levelPips } from "../../ui/parts/levelPips";
+import { hireMark, TO_HIRE } from "../../ui/parts/toHire";
 import type { Piece, PieceOf } from "../../ui/piece";
 import { drawing, line, pressable } from "../../ui/pieces";
 import type { AllInSight } from "./allInSight";
@@ -73,4 +74,4 @@ const buildingButton = ({ id, name, kindName, status, level, maxLevel, levelLabe
     line({ name: "plain-state small" }, levelLabel),
   );
 
-const hireButton = (picked: Picked): PieceOf<"button"> => pressable({ name: `camp-hire line-up-hire ${selected(picked)}`, key: "hire", label: "Hire a fighter", ...picked }, line({ name: "hire-mark", unread: true }, "+"), line({ name: "heading" }, "Hire"));
+const hireButton = (picked: Picked): PieceOf<"button"> => pressable({ name: `camp-hire line-up-hire ${selected(picked)}`, key: "hire", label: TO_HIRE.label, ...picked }, hireMark(), line({ name: "heading" }, TO_HIRE.says));

@@ -1,9 +1,8 @@
 import type { InjuryMark } from "../../domain/model/look";
+import { WHOLE_FIGURE } from "../../domain/model/look";
 import type { FighterFigure, HeldPart, Spillage } from "./fighterFigure";
 import type { FigureSource } from "./figureSource";
 
-/** The one mesh that the pipeline joins a dressed figure's pieces into. */
-export const WHOLE = "fighter";
 /** What comes off those who are all bones: no blood, but splinters. */
 const SPLINTERS: Spillage = { colour: "#c9bb97", wet: false };
 
@@ -26,7 +25,7 @@ export interface DressedLooks {
 export function dressedFigures(models: Readonly<Record<string, DressedModels>>, { marks, armsFullMoves = () => null }: DressedLooks = {}): FigureSource {
   const drawn = (id: string, { body, fleshless, held }: DressedModels): FighterFigure => ({
     body,
-    show: [WHOLE],
+    show: [WHOLE_FIGURE],
     tints: {},
     held,
     ...(fleshless ? { spills: SPLINTERS } : {}),

@@ -1,3 +1,4 @@
+import { SOCKETS } from "../../../domain/model/look";
 import { Matrix, spotIn } from "../../space/matrix";
 import { Quaternion } from "../../space/quaternion";
 import { Vector3 } from "../../space/vector3";
@@ -18,7 +19,7 @@ export interface LitterShown extends Litter {
 type JointOf = (id: string, bone: string) => Vector3 | null;
 
 /** The bones that hold the ends of its poles. */
-const HANDS = ["socket_hand_r", "socket_hand_l"] as const;
+const HANDS = [SOCKETS.rightHand, SOCKETS.leftHand] as const;
 /** How high its poles are over its own feet, in metres: `pipeline/handling/bearers.py` and `pipeline/camp/sick.py` make the moves and the model for that. */
 const POLES_HIGH = 0.3;
 
