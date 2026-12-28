@@ -1,9 +1,7 @@
 import type { DressedLooks } from "../presentation/battle/dressedFigure";
 import { dressedFigures } from "../presentation/battle/dressedFigure";
 import { firstOf, wholeFigures } from "../presentation/battle/trialFigure";
-import { bonesOf } from "../themes/lootingHell/figures";
-import { DRESSED_MODELS, INJURY_MARKS } from "../themes/trialBattle/dressedModels";
-import { WHOLE_FOR_3D, WHOLE_FOR_PIXELS } from "../themes/trialBattle/wholeModels";
+import { bonesOf, DRESSED_MODELS, INJURY_MARKS, WHOLE_FOR_3D, WHOLE_FOR_PIXELS } from "./theme";
 
 /** What every look's models of dressed figures can do. */
 const LOOKS: DressedLooks = {

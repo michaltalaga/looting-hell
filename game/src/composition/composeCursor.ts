@@ -4,9 +4,8 @@ import { GameCursor } from "../presentation/dom/cursor/gameCursor";
 import { PaintedCursor } from "../presentation/dom/cursor/paintedCursor";
 import { PixelCursor } from "../presentation/dom/cursor/pixelCursor";
 import { CURSOR_HAND_PIECE, CURSOR_PIECE } from "../presentation/dom/uiKit";
-import { PIXEL_CURSORS } from "../themes/lootingHell/pixelCursors";
-import { STAND_IN_KIT } from "../themes/lootingHell/uiKits";
 import { GAME_LOOKS } from "./gameLooks";
+import { PIXEL_CURSORS, STAND_IN_KIT } from "./theme";
 import { BUNDLED_KITS } from "./uiKits";
 
 /** A warband's cursor, painted and in pixel art. */

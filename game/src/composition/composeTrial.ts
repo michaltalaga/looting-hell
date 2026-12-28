@@ -21,11 +21,6 @@ import { grimBoard } from "../presentation/battle/grimBoard";
 import { grimScenery } from "../presentation/battle/grimScenery";
 import { injured } from "../presentation/battle/injuredFigure";
 import type { TrialFigures } from "../presentation/battle/trialFigure";
-import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
-import { PORTRAITS } from "../themes/lootingHell/portraits";
-import { STAND_IN_FIGURE } from "../themes/trialBattle/dressedModels";
-import { TRIAL_BANDS, TRIAL_WEAPONS } from "../themes/trialBattle/trialBands";
-import { TRIAL_TERRAINS } from "../themes/trialBattle/trialTerrains";
 import { gridOf } from "./battlefieldProviders";
 import type { BoardDrawing, LookSources, Setting3D } from "./boardLooks";
 import { boardLooks } from "./boardLooks";
@@ -34,6 +29,7 @@ import { composeTactics } from "./composeTactics";
 import { GAME_LOOKS } from "./gameLooks";
 import { lookPicture } from "./lookPictures";
 import { DRAWN_SQUARES } from "./pixelSizes";
+import { PORTRAITS, STAND_IN_FIGURE, THEME, TRIAL_BANDS, TRIAL_TERRAINS, TRIAL_WEAPONS } from "./theme";
 import { TRIAL_FIGURES } from "./trialFigures";
 import type { TrialMovement } from "./trialMovement";
 import { FIELDS_FOR } from "./trialMovement";
@@ -58,12 +54,12 @@ export function trialPlaces(mood: TrialMood): readonly PlaceChoice[] {
 
 /** The trial battle's theme: the game's own scenery and weapons, with the figures on trial for its bands, in one of its places. */
 const themeAt = (place: TerrainType): Theme => ({
-  ...LOOTING_HELL,
+  ...THEME,
   id: "trial-battle",
   name: "Trial battle",
   warbandTypes: TRIAL_BANDS,
-  equipment: [...LOOTING_HELL.equipment, ...TRIAL_WEAPONS],
-  battlefield: { props: LOOTING_HELL.battlefield?.props ?? [], terrains: [place] },
+  equipment: [...THEME.equipment, ...TRIAL_WEAPONS],
+  battlefield: { props: THEME.battlefield?.props ?? [], terrains: [place] },
 });
 
 /** What only the host can give the trial battle: its size and place, how fighters move there, where the panels go, the dice, and what follows it. */
@@ -96,7 +92,7 @@ const drawnInHell = (light: HellLight, tilesOf?: TilesOf): Setting3D => adriftIn
 const FIGURES_IN: ReadonlyMap<string, TrialFigures> = new Map(GAME_LOOKS.map(({ id, figures }) => [id, TRIAL_FIGURES[figures]]));
 
 /** The props whose grim model pixel art draws too, where the land is cursed. Hell's own are grim as they are, and were made for pixel art, in which a model full of detail turns to mud. */
-const GRIM_IN_PIXELS: ReadonlySet<string> = new Set(LOOTING_HELL.battlefield?.props.filter(({ grimInPixels }) => grimInPixels).map(({ id }) => id));
+const GRIM_IN_PIXELS: ReadonlySet<string> = new Set(THEME.battlefield?.props.filter(({ grimInPixels }) => grimInPixels).map(({ id }) => id));
 
 /** The trial's looks in each mood, the same ones in both, all opening on the same view and keeping it from one to another. In the grim one, the pixel looks show the ordinary scenery made grim too. */
 export function trialLooks(sources: LookSources, opening: OpeningSight, how: BoardDrawing = {}): Readonly<Record<TrialMood, readonly BoardLook[]>> {

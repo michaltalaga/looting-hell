@@ -5,9 +5,9 @@ import type { FighterFigure } from "../presentation/battle/fighterFigure";
 import { injured } from "../presentation/battle/injuredFigure";
 import { portraitName } from "../presentation/battle/portraitName";
 import type { PortraitTaker } from "../presentation/camp/keptPictures";
-import { STAND_IN_FIGURE } from "../themes/trialBattle/dressedModels";
 import type { DrawnLook } from "./gameLooks";
 import { GAME_LOOKS } from "./gameLooks";
+import { STAND_IN_FIGURE } from "./theme";
 import { TRIAL_FIGURES } from "./trialFigures";
 
 /** A portrait a battle's list of fighters may show: what it is made from, the look it is drawn in, and how to have it taken. */

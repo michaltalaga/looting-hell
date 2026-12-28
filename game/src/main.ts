@@ -23,11 +23,10 @@ import { PaintedMap } from "./presentation/dom/map/paintedMap";
 import { TELLING_PACES } from "./presentation/afterBattle/tellingPaces";
 import { DomStrategicView } from "./presentation/dom/domStrategicView";
 import { servedAt, siteFiles } from "./siteFiles";
-import { FUNNEL } from "./themes/lootingHell/hellMap/funnel";
-import { MISSION_PICTURES } from "./themes/lootingHell/missionPictures";
 import { campStyles } from "./composition/campStyles";
 import { campPictureStore } from "./composition/pictureStores";
 import { CAMPAIGN_KITS } from "./composition/uiKits";
+import { MISSION_PICTURES, RAID_MAP } from "./composition/theme";
 import { CampStyles } from "./presentation/camp/campStyles";
 import { fighterCard } from "./presentation/camp/fighterCard";
 import { KeptSeenBand } from "./presentation/camp/road/seenBand";
@@ -106,7 +105,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
     view: new DomStrategicView(
       app,
       { styles, standIns: PLAIN_VIEWS, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), dice: showDice(window.navigator), seen: new KeptSeenBand(tabSettings(window), gameId), ...editing },
-      { missions, map: new PaintedMap(FUNNEL, drawing, missions, mapQuill(window, paints, sounds)) },
+      { missions, map: new PaintedMap(RAID_MAP, drawing, missions, mapQuill(window, paints, sounds)) },
       CAMPAIGN_KITS,
       { options: [new OptionsTray(options, links).element], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },
     ),

@@ -35,8 +35,8 @@ import type { HomeRules } from "../domain/rules/homeRules";
 import type { InjuryDefinition } from "../domain/rules/ruleset";
 import { standardRuleset } from "../rules/standard/standardRuleset";
 import { READY_BAND } from "../rules/starts/bandStarts";
-import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
 import { adminOptions } from "./adminOptions";
+import { THEME } from "./theme";
 
 /** What only the host can give: where to draw, where to save, where randomness comes from, and how to leave for the list of games. */
 export interface HostServices {
@@ -85,7 +85,7 @@ export interface Game {
  * together. Swapping a theme, ruleset, store, view or battle source happens here only.
  */
 export function composeGame(host: HostServices): Game {
-  const theme = host.theme ?? LOOTING_HELL;
+  const theme = host.theme ?? THEME;
   const context = campaignContext(theme, host.random);
   const [warbandType] = theme.warbandTypes;
   if (!warbandType) throw new Error(`Theme "${theme.id}" has no warband types`);

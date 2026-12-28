@@ -9,9 +9,9 @@ import type { TacticsScreen } from "../presentation/battle/tactics/tacticsScreen
 import { clicksHeard, onBackground, onTouch } from "../presentation/sound/pageListeners";
 import { splashSounds } from "../presentation/sound/splashSounds";
 import { WebAudioPlayer } from "../presentation/sound/webAudioPlayer";
-import { LOOTING_HELL_SOUNDS } from "../themes/lootingHell/sounds";
 import type { ComposedTactics } from "./composeTactics";
 import { SHOW_DICE } from "./showDice";
+import { SOUNDS } from "./theme";
 
 /**
  * The sound's composition root: a page's player, which clicks as the page is used and follows the options. A browser that
@@ -21,7 +21,7 @@ export function composeSound(window: Window & typeof globalThis, options: SoundO
   if (isAutomated(window.navigator) || !("AudioContext" in window)) return SILENCE;
   const player = new WebAudioPlayer({
     context: new window.AudioContext(),
-    sounds: LOOTING_HELL_SOUNDS.sounds,
+    sounds: SOUNDS.sounds,
     fetchSound: (address) => window.fetch(address, { priority: "low" }).then((response) => response.arrayBuffer()),
     makeElement: (address) => new window.Audio(address),
     random: SHOW_DICE,
@@ -40,14 +40,14 @@ export function composeSound(window: Window & typeof globalThis, options: SoundO
   return player;
 }
 
-export const campSounds = (player: SoundPlayer): CampSounds => new CampSounds(player, LOOTING_HELL_SOUNDS);
+export const campSounds = (player: SoundPlayer): CampSounds => new CampSounds(player, SOUNDS);
 
 /** Gives each battle, as it is asked for, what its splashes are heard by, as it opens and as it ends. */
-export const battleSplashes = (player: SoundPlayer) => splashSounds(player, LOOTING_HELL_SOUNDS, SHOW_DICE);
+export const battleSplashes = (player: SoundPlayer) => splashSounds(player, SOUNDS, SHOW_DICE);
 
 /** Shows a battle on its screen, heard from here on. Returns what silences it, once it is over. */
 export function hearBattle(screen: TacticsScreen, tactics: ComposedTactics, player: SoundPlayer): () => void {
-  const sounds = new BattleSounds(player, LOOTING_HELL_SOUNDS, tactics.heard);
+  const sounds = new BattleSounds(player, SOUNDS, tactics.heard);
   screen.connect({ ...tactics, follow: (shown) => sounds.follow(shown) });
   return sounds.start();
 }

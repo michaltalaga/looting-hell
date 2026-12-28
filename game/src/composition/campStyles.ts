@@ -4,11 +4,11 @@ import type { CampArt } from "../presentation/camp/babylon/campArt";
 import type { CampStyle } from "../presentation/camp/campStyles";
 import { KeptPictures } from "../presentation/camp/keptPictures";
 import { MadePictures } from "../presentation/camp/madePictures";
-import { CAMP_PICTURES } from "../themes/lootingHell/campPictures";
 import { campLooks } from "./campLooks";
 import type { DrawnLook } from "./gameLooks";
 import { GAME_LOOKS } from "./gameLooks";
 import { renamed } from "./pictureStores";
+import { CAMP_PICTURES } from "./theme";
 import { TRIAL_FIGURES } from "./trialFigures";
 
 /** The 3D engine and what the camp draws with it, loaded when first needed. */
