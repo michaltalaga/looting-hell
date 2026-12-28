@@ -17,6 +17,8 @@ export type Command =
   | { readonly type: "removeImprovement"; readonly improvementId: string }
   | { readonly type: "goTo"; readonly phase: "camp" | "board" | "map" }
   | { readonly type: "chooseMission"; readonly missionId: string }
+  /** Opens the way down to a level of hell with the relic it takes. */
+  | { readonly type: "openWay"; readonly levelId: string }
   | { readonly type: "toggleMuster"; readonly fighterId: string }
   /** The team sets out into battle, with the dice as they lie. */
   | { readonly type: "joinBattle"; readonly dice: number }

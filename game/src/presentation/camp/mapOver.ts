@@ -18,20 +18,28 @@ export class MapOver {
     return this.spreadOut !== null;
   }
 
-  /** Spreads it out, or shows the one that is as it is now, with whatever the player was looking at there. */
+  /** Spreads it out, or shows the one that is as it is now, with whatever the player was looking at there: where a level more is open since, it unrolls that far. */
   spread(model: MapScreenModel, emit: Emit, relicSlot: RelicSlot): void {
     const before = this.spreadOut;
     this.back = () => emit(model.back.intent);
-    this.spreadOut = this.view.spread(model, emit, { lookedAt: before?.lookedAt() ?? null, relicSlot });
+    this.spreadOut = this.view.spread(model, emit, { before: before?.shown() ?? null, relicSlot });
     if (before) {
+      const hadKeys = before.element.contains(before.element.ownerDocument.activeElement);
       before.element.replaceWith(this.spreadOut.element);
+      if (hadKeys) this.takeKeys(this.spreadOut.element);
     } else {
-      this.spreadOut.element.classList.add("unrolling");
+      this.spreadOut.element.classList.add("arriving");
       this.screen.append(this.spreadOut.element);
-      // Once the page shows it, so that the keyboard is at it.
-      void Promise.resolve(this.spreadOut.element).then((element) => element.focus({ preventScroll: true }));
+      this.takeKeys(this.spreadOut.element);
     }
     this.screen.classList.add("mapped");
+  }
+
+  /** Has the keyboard at the map once the page shows it, unless what had it on the map is there still: the way that was just opened has no button any more. */
+  private takeKeys(map: HTMLElement): void {
+    void Promise.resolve().then(() => {
+      if (!map.contains(map.ownerDocument.activeElement)) map.focus({ preventScroll: true });
+    });
   }
 
   /** Leaves it for the camp, as its own button does. */

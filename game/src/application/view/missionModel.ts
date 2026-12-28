@@ -31,14 +31,14 @@ export function missionCard(mission: MissionDefinition, state: CampaignState, co
     guardGroups: scouted ? mission.guards.groups.map((group) => ({ name: foeOf(context, group.foe).name, count: group.count })) : null,
     intel: intelBadge(scouted),
     client: clientTerms(mission, context),
-    opens: opensWords(mission, context),
+    opens: opensWords(mission, state, context),
   };
 }
 
-/** What a relic that it pays is wanted for: the level of hell it opens. */
-function opensWords({ reward }: MissionDefinition, context: CampaignContext): string | null {
-  const level = context.theme.hell?.find(({ barrier }) => barrier && reward.some(({ lootId }) => lootId === barrier.lootId));
-  return level?.barrier ? `Opens the way to ${level.name}` : null;
+/** What a relic that it pays is wanted for, once the band has found the way it opens. What lies behind that is not told. */
+function opensWords({ reward }: MissionDefinition, { warband }: CampaignState, context: CampaignContext): string | null {
+  const { below } = context.hell.knownTo(warband);
+  return below?.isFound && reward.some(({ lootId }) => lootId === below.barrier.lootId) ? "Opens the way further down" : null;
 }
 
 /** "25–40 gold", or a thing's name, with how many when more than one. */

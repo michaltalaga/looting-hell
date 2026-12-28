@@ -55,6 +55,8 @@ export interface AftermathRecord {
   readonly fighters: readonly FighterAftermath[];
   readonly loot: readonly LootLine[];
   readonly underdog: UnderdogBonus | null;
+  /** Whether they found the way to a deeper level of hell on it. */
+  readonly foundWay?: boolean;
   /** Who took over the band, its leader dead; none while its leader lives. */
   readonly newLeaderId?: string;
   readonly abilitiesUsed: readonly { readonly abilityId: string; readonly round: number }[];

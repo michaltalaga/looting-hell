@@ -136,7 +136,7 @@ test("an admin adds gold in debug mode on any screen, and finds it saved", async
   await expect(funds(page)).toHaveText("1700");
 });
 
-test("an admin gives the band relics, which open levels of hell at once, and missions done, and takes them away again", async ({ page }) => {
+test("an admin gives the band relics, with which it opens levels of hell, and missions done, and takes them away again", async ({ page }) => {
   await signInAs(page);
   await startGame(page);
   const districts = (await hellMap(page)).locator("[data-district]");
@@ -158,11 +158,15 @@ test("an admin gives the band relics, which open levels of hell at once, and mis
   await expect(districts).toHaveCount(5);
   const saved = page.waitForResponse(isSave);
   await save.click();
-  await expect(districts).toHaveCount(9);
+  const wayDown = page.getByTestId("map-screen").locator("[data-below]");
+  await expect(wayDown).toContainText("Toe of St. Servatius");
   await expect(save).toBeDisabled();
   await saved;
 
   await page.reload();
+  await expect(wayDown).toContainText("Toe of St. Servatius");
+  await expect(districts).toHaveCount(5);
+  await page.getByRole("button", { name: "Open the way" }).click();
   await expect(districts).toHaveCount(9);
   await page.keyboard.press("Escape");
   await missions(page);

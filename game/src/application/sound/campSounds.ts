@@ -9,6 +9,7 @@ const HEARD: Readonly<Partial<Record<DomainEvent["type"], GameSound>>> = {
   fundsGained: "coins",
   fundsSpent: "coins",
   missionChosen: "parchment",
+  wayOpened: "parchment",
 };
 /** Seconds between two sounds of one step, such as choosing a mission and being paid for it. */
 const APART = 0.45;

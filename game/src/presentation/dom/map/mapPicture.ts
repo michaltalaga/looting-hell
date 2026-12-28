@@ -1,17 +1,24 @@
 import type { Spot } from "../coverings";
 
-/** Where something is on a map's picture, in the picture's own points. */
-export interface MapPlace {
+/** Where a name is on a map's picture, in the picture's own points. It takes up to so much room across, and more lines if it is longer. */
+export type NamePlace = Spot & { readonly wide: number };
+
+/** Where a district is on a map's picture. */
+export interface DistrictPlace {
   /** Round it, from one spot to the next: it is what the player points at. */
   readonly outline: readonly Spot[];
-  /** Where its name is: the middle of its first line for a district, for a level where its first letter stands. It takes up to so much room across, and more lines if it is longer. */
-  readonly name: Spot & { readonly wide: number };
+  /** The middle of the foot of its name. */
+  readonly name: NamePlace;
 }
 
 /** Where a level is on a map's picture. */
-export interface LevelPlace extends MapPlace {
-  /** The middle of the slip of parchment that lies there while it is shut and says what opens it; none for a level that never is. */
-  readonly key?: Spot;
+export interface LevelPlace {
+  /** Where the first letter of its name stands. */
+  readonly name: NamePlace;
+  /** How far down the picture is unrolled for a band that gets no deeper than this. */
+  readonly foot: number;
+  /** How thick a roll the rest of it makes then, in the same points; none for the last level. */
+  readonly roll?: number;
 }
 
 /** A painted map of hell, and where its levels and their districts are on it, by their ids. */
@@ -19,8 +26,10 @@ export interface MapPicture {
   readonly url: string;
   readonly wide: number;
   readonly high: number;
+  /** A picture of the parchment rolled up, as wide as it is with its ends. */
+  readonly rollUrl: string;
   /** The few colours it is brought to where the game is drawn as pixel art, such as `#1c110b`. */
   readonly colours: readonly string[];
   readonly levels: Readonly<Record<string, LevelPlace>>;
-  readonly districts: Readonly<Record<string, MapPlace>>;
+  readonly districts: Readonly<Record<string, DistrictPlace>>;
 }

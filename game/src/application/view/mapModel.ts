@@ -1,40 +1,48 @@
 import type { CampaignState } from "../../domain/model/campaign";
-import type { HellBarrier } from "../../domain/model/hell";
-import { keeps } from "../../domain/model/warband";
-import type { DistrictNow, LevelNow } from "../../domain/rules/hellMap";
+import type { DistrictNow, LevelNow, WayDown } from "../../domain/rules/hellMap";
 import type { CampaignContext } from "../campaignContext";
 import { dangerOf, MOST_DANGER } from "../danger";
 import { missionsOffered } from "../queries";
 import { campModel } from "./campModel";
 import { commandAction } from "./commandAction";
 import { missionCard } from "./missionModel";
-import type { DistrictModel, LevelModel, MapScreenModel, ShutModel } from "./mapScreenModel";
+import type { BelowModel, DistrictModel, LevelModel, MapScreenModel, WayDownModel } from "./mapScreenModel";
 import { backHome, lootName } from "./words";
 
-/** The map of hell, spread out in the camp: every level, what bars the way to those that are shut, and what goes on now in the districts of the others, each to be gone to. */
+/** The map of hell as far as the band knows it, spread out in the camp: the levels it gets into with what goes on now in their districts, each to be gone to, and the way further down, but never what lies there. */
 export function mapModel(state: CampaignState, context: CampaignContext): MapScreenModel {
+  const { levels, below } = context.hell.knownTo(state.warband);
   return {
     kind: "map",
     camp: campModel(state, context),
     heading: context.theme.skin.phaseNames.map,
-    levels: context.hell.levelsFor(state.warband).map((now) => levelModel(now, state, context)),
+    levels: levels.map((now) => levelModel(now, state, context)),
+    below: below && belowModel(below, state, context),
     back: commandAction(backHome(context), { type: "goTo", phase: "camp" }, state, context),
   };
 }
 
-function levelModel({ level, isOpen, districts }: LevelNow, state: CampaignState, context: CampaignContext): LevelModel {
+function levelModel({ level, districts }: LevelNow, state: CampaignState, context: CampaignContext): LevelModel {
+  return { levelId: level.id, name: level.name, about: level.about, districts: districts.map((district) => districtModel(district, state, context)) };
+}
+
+function belowModel(way: WayDown, state: CampaignState, context: CampaignContext): BelowModel {
   return {
-    levelId: level.id,
-    name: level.name,
-    about: level.about,
-    shut: isOpen || !level.barrier ? null : shutModel(level.barrier, state, context),
-    districts: districts.map((district) => districtModel(district, state, context)),
+    levelId: way.levelId,
+    way: way.isFound ? wayDownModel(way, state, context) : null,
+    unknown: { heading: "Further down", about: "Nobody in the band knows the way yet. Whoever goes looting here often enough may find it." },
   };
 }
 
-function shutModel({ words, why, lootId }: HellBarrier, state: CampaignState, context: CampaignContext): ShutModel {
-  const isKept = keeps(state.warband, lootId);
-  return { barrier: words, key: { lootId, name: lootName(context, lootId), isKept }, why, where: isKept ? "You have it already, but a level further up is still shut." : whereToBeHad(lootId, state, context) };
+function wayDownModel({ levelId, barrier: { words, why, lootId }, canOpen }: WayDown, state: CampaignState, context: CampaignContext): WayDownModel {
+  return {
+    heading: "A way further down",
+    barrier: words,
+    key: { lootId, name: lootName(context, lootId), isKept: canOpen },
+    why,
+    where: canOpen ? null : whereToBeHad(lootId, state, context),
+    open: commandAction("Open the way", { type: "openWay", levelId }, state, context),
+  };
 }
 
 function whereToBeHad(lootId: string, state: CampaignState, context: CampaignContext): string {

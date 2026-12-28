@@ -32,7 +32,7 @@ export interface MilestoneKind {
 
 const RELICS: MilestoneKind = {
   heading: "Relics",
-  of: (_state, { theme }) => theme.loot.filter(({ kept }) => kept).map(relic),
+  of: (_state, { theme }) => theme.loot.filter(({ kept }) => kept).map((loot) => relic(loot, theme.hell?.find(({ barrier }) => barrier?.lootId === loot.id))),
 };
 
 /** Only those done once: whether a raid was ever won makes no difference to anything. */
@@ -55,44 +55,35 @@ function choiceModel(milestone: Milestone, state: CampaignState, context: Campai
   return { id: milestone.id, label: milestone.name, isOn: milestone.isOn(state), slot: null, outcome: milestone.outcome(state, context), enabled: true, reason: null };
 }
 
-function relic({ id: lootId, name }: LootDefinition): Milestone {
-  const give = (): readonly StateEvent[] => [{ type: "lootKept", lootId, amount: 1 }];
+/** A relic, and the level of hell that it opens, if any. Given, it still has to be used on the map; taken away, the way it opened is shut, so that it can be opened anew. */
+function relic({ id: lootId, name }: LootDefinition, level: HellLevel | undefined): Milestone {
   // One may be had twice.
-  const takeAway = ({ warband }: CampaignState): readonly StateEvent[] => warband.stash.filter((item) => item.lootId === lootId).map(({ amount }) => ({ type: "lootLost", lootId, amount }));
+  const lost = ({ warband }: CampaignState): readonly StateEvent[] => warband.stash.filter((item) => item.lootId === lootId).map(({ amount }) => ({ type: "lootLost", lootId, amount }));
+  const shut = ({ warband }: CampaignState): readonly StateEvent[] => (level && warband.waysOpened?.includes(level.id) ? [{ type: "wayShut", levelId: level.id }] : []);
+  const takeAway = (state: CampaignState) => [...lost(state), ...shut(state)];
   return {
     id: `relic ${lootId}`,
     name,
     isOn: ({ warband }) => keeps(warband, lootId),
-    outcome: (state, context) => {
-      if (keeps(state.warband, lootId)) return shutBy(applyEvents(state, takeAway(state)), state, context);
-      return openedBy(lootId, state, applyEvents(state, give()), context);
-    },
-    give,
+    outcome: (state, context) => (keeps(state.warband, lootId) ? shutBy(applyEvents(state, takeAway(state)), state, context) : openedBy(level, state, context)),
+    give: () => [{ type: "lootKept", lootId, amount: 1 }],
     takeAway,
   };
 }
 
-/** What a relic opens: at once, or only when nothing further up is shut any more. */
-function openedBy(lootId: string, before: CampaignState, after: CampaignState, context: CampaignContext): string {
-  const opened = levelsLost(after, before, context);
-  if (opened.length > 0) return `Opens the way to ${named(opened)}.`;
-  const barred = context.hell.levelsFor(before.warband).map(({ level }) => level).filter(({ barrier }) => barrier?.lootId === lootId);
-  return barred.length > 0 ? `Opens the way to ${named(barred)}, once all above it is open.` : "The band keeps it.";
+/** What a relic opens with a click on the map: now, or only when nothing further up is shut any more. */
+function openedBy(level: HellLevel | undefined, { warband }: CampaignState, { hell }: CampaignContext): string {
+  const { levels, below } = hell.knownTo(warband);
+  if (!level || levels.some((open) => open.level.id === level.id)) return "The band keeps it.";
+  return below?.levelId === level.id ? `Opens the way to ${level.name}, on the map.` : `Opens the way to ${level.name}, once all above it is open.`;
 }
 
 function shutBy(after: CampaignState, before: CampaignState, context: CampaignContext): string {
-  const shut = levelsLost(before, after, context);
-  return shut.length > 0 ? `Shuts the way to ${named(shut)} again.` : "The band has it no more.";
+  const openIn = ({ warband }: CampaignState) => context.hell.knownTo(warband).levels.map(({ level }) => level.name);
+  const stillOpen = openIn(after);
+  const shut = openIn(before).filter((name) => !stillOpen.includes(name));
+  return shut.length > 0 ? `Shuts the way to ${listed(shut)} again.` : "The band has it no more.";
 }
-
-/** The levels of hell open in one state and not in another. */
-function levelsLost(state: CampaignState, other: CampaignState, { hell }: CampaignContext): readonly HellLevel[] {
-  const openIn = ({ warband }: CampaignState) => hell.levelsFor(warband).filter(({ isOpen }) => isOpen).map(({ level }) => level);
-  const stillOpen = new Set(openIn(other).map(({ id }) => id));
-  return openIn(state).filter(({ id }) => !stillOpen.has(id));
-}
-
-const named = (levels: readonly HellLevel[]): string => listed(levels.map(({ name }) => name));
 
 function missionDone({ id: missionId, name }: MissionDefinition): Milestone {
   const isOn = ({ warband }: CampaignState) => hasDone(warband, missionId);

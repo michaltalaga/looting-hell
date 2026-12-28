@@ -118,6 +118,11 @@ export function equipmentName(context: CampaignContext, equipmentId: string): st
   return context.theme.equipment.find((item) => item.id === equipmentId)?.name ?? equipmentId;
 }
 
+/** What a level of hell is called, for a band that has got into it: nobody else is to know. */
+export function levelName(context: CampaignContext, levelId: string): string {
+  return context.theme.hell?.find(({ id }) => id === levelId)?.name ?? levelId;
+}
+
 export function lootName(context: CampaignContext, lootId: string): string {
   return context.theme.loot.find((loot) => loot.id === lootId)?.name ?? lootId;
 }
@@ -159,6 +164,10 @@ export function describeRefusal(refusal: Refusal, state: CampaignState, context:
       return `Still being built: ready after ${plural(refusal.missionsLeft, "mission", "missions")}.`;
     case "unknownMission":
       return "That mission isn't on offer.";
+    case "unknownWay":
+      return "Nobody knows of a way there.";
+    case "wayBarred":
+      return `Needs the ${lootName(context, refusal.lootId)}.`;
     case "nobodyFit":
       return "Nobody is fit to fight.";
     case "wrongPhase":

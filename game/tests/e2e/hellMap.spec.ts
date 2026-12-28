@@ -18,16 +18,19 @@ const FIRST_IS_WON = 7;
 const map = (page: Page) => page.getByTestId("map-screen");
 const district = (page: Page, name: string) => map(page).locator("[data-district]").filter({ hasText: name });
 const level = (page: Page, name: string) => map(page).locator("[data-level]").filter({ hasText: name });
-/** The slip of parchment on a level that is shut: what opens it. */
-const slip = (page: Page, relic: string) => map(page).locator(".hell-map-key").filter({ hasText: relic });
+/** What of the map is still rolled up. */
+const roll = (page: Page) => map(page).locator(".hell-map-roll");
+/** The slip of parchment on it: what opens the way further down. */
+const slip = (page: Page) => roll(page).locator(".hell-map-key");
 /** The sheet beside the map, that tells of what is looked at. */
 const told = (page: Page) => map(page).locator(".hell-map-told");
 const goThere = (page: Page) => map(page).getByRole("button", { name: "Go there" });
 /** Fights at once with everybody, and comes home. */
-const fightAndComeHome = async (page: Page) => {
+const fightAndComeHome = async (page: Page, tells = "Victory") => {
   await page.getByRole("button", { name: "Quick battle" }).click();
   const afterBattle = await learnAll(page);
   await expect(afterBattle).toContainText("Victory");
+  await expect(afterBattle).toContainText(tells);
   await page.getByRole("button", { name: "Back to camp" }).click();
   await expect(page.getByTestId("camp-screen")).toBeVisible();
 };
@@ -35,9 +38,9 @@ const fightAndComeHome = async (page: Page) => {
 test("a band picks a district of hell on the map, learns what goes on there and how dangerous it is, and goes", async ({ page }) => {
   await startGame(page);
   await hellMap(page);
-  await expect(map(page).locator("[data-level]")).toHaveCount(5);
+  await expect(map(page).locator("[data-level]")).toHaveCount(1);
   await expect(map(page).locator("[data-district]")).toHaveCount(5);
-  const picture = map(page).locator("img.hell-map-picture");
+  const picture = map(page).locator(".hell-map-spread img.hell-map-picture");
   expect(await picture.evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth))).toBeGreaterThan(0);
   await expect(told(page)).toContainText("Right behind the gate");
   await expect(goThere(page)).toHaveCount(0);
@@ -104,35 +107,47 @@ test("a raid pays what is carried out of it, and something else goes on in its d
   await expect(told(page).locator(".hell-map-raid")).not.toHaveText("Rob the toll-gate");
 });
 
-test("a deeper level is shut, and says what would open it, until its relic is won in a mission", async ({ page }) => {
+test("what lies deeper is told by nothing until a raid finds the way, its relic is won and the way is opened, which unrolls the map", async ({ page }) => {
   await startGame(page, undefined, FIRST_IS_WON);
   await hellMap(page);
-  // Each level that is shut bears its relic, picture and all.
-  await expect(map(page).locator(".hell-map-key")).toHaveCount(4);
-  await expect(map(page).locator(".hell-map-key img")).toHaveCount(4);
-  await slip(page, "Arm of St. Christopher").click();
-  await expect(level(page, "River of Blood")).toHaveAttribute("aria-pressed", "true");
-  await expect(told(page)).toContainText("Nobody has word of where it is");
-  await slip(page, "Toe of St. Servatius").click();
-  await expect(told(page)).toContainText("Dis, the Walled City");
-  await expect(told(page)).toContainText("Needs the");
-  await expect(told(page).locator(".hell-map-relic img")).toBeVisible();
-  await expect(told(page)).toContainText("Waylay the relic procession");
-  await expect(goThere(page)).toHaveCount(0);
-  await expect(page).toHaveScreenshot("map-shut.png", KIT_LAYOUT);
+  await roll(page).click();
+  await expect(told(page)).toContainText("Nobody in the band knows the way yet");
+  await expect(slip(page)).toHaveCount(0);
+  await expect(map(page)).not.toContainText("Dis");
   await page.keyboard.press("Escape");
 
+  // Whoever wins the relic finds where it fits, however little they have raided.
   await chooseMission(page, "Waylay the relic procession");
-  await expect(page.getByTestId("muster-mission")).toContainText("Opens the way to Dis, the Walled City");
-  await fightAndComeHome(page);
+  await expect(page.getByTestId("muster-mission")).not.toContainText("Opens the way");
+  await fightAndComeHome(page, "They found a way further down");
   await hellMap(page);
+  await expect(slip(page)).toContainText("Toe of St. Servatius");
+  await expect(slip(page).locator("img")).toBeVisible();
+  await expect(told(page)).toContainText("You have the");
+  await expect(told(page).locator(".hell-map-relic img")).toBeVisible();
+  await expect(map(page).getByRole("button", { name: "Open the way" })).toBeVisible();
+  await expect(map(page).locator("[data-district]")).toHaveCount(5);
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("map-way-found.png", KIT_LAYOUT);
+
+  const high = async () => (await map(page).locator(".hell-map-unrolled").boundingBox())!.height;
+  const before = await high();
+  await slip(page).click();
+  await expect(level(page, "Dis, the Walled City")).toHaveAttribute("aria-pressed", "true");
   await expect(map(page).locator("[data-district]")).toHaveCount(9);
-  const dis = map(page).locator('[data-covers="level dis"]');
-  await expect(dis).toHaveCount(0);
-  await expect(slip(page, "Toe of St. Servatius")).toHaveCount(0);
-  // The next level down is still shut.
-  await expect(map(page).locator(".hell-map-shut")).toHaveCount(3);
-  await expect(slip(page, "Arm of St. Christopher")).toContainText("Needs the");
+  await expect.poll(high).toBeGreaterThan(before * 1.3);
+  await expect(slip(page)).toHaveCount(0);
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("map-second-level.png", KIT_LAYOUT);
+  // The keyboard is still at the map, though the button that had it is gone.
+  await page.keyboard.press("Escape");
+  await expect(map(page)).toHaveCount(0);
+  // It is open for good.
+  await page.reload();
+  await hellMap(page);
+  await expect(map(page).locator("[data-level]")).toHaveCount(2);
+  await district(page, "Tax House").click();
+  await expect(goThere(page)).toBeEnabled();
   await page.keyboard.press("Escape");
   await page.getByTestId("camp-screen").getByRole("button", { name: "Missions", exact: true }).click();
   await expect(page.locator('[data-mission="relic-procession"]')).toHaveCount(0);
@@ -142,7 +157,7 @@ test("in pixel art the map is pixel art too, in the same pixels", async ({ page 
   await startGame(page);
   await chooseLook(page, `pixel-${PIXEL}`);
   await hellMap(page);
-  const size = () => map(page).locator("canvas.hell-map-picture").evaluate((canvas: HTMLCanvasElement) => canvas.clientWidth / canvas.width);
+  const size = () => map(page).locator(".hell-map-spread canvas.hell-map-picture").evaluate((canvas: HTMLCanvasElement) => canvas.clientWidth / canvas.width);
   await expect.poll(size).toBeCloseTo(PIXEL, 1);
   await district(page, "Kitchens").click();
   await expect(page).toHaveScreenshot("map-in-pixels.png", KIT_LAYOUT);
@@ -152,7 +167,7 @@ test("on a phone the map, what is told of a district and the way there are all t
   await page.setViewportSize(PHONE);
   await startGame(page);
   await hellMap(page);
-  await expect(map(page).locator(".hell-map-picture")).toBeInViewport(WHOLE);
+  for (const part of [".hell-map-unrolled", ".hell-map-roll"]) await expect(map(page).locator(part)).toBeInViewport(WHOLE);
   await district(page, "Ferry Landing").click();
   await expect(goThere(page)).toBeInViewport(WHOLE);
   await expect(funds(page)).toBeInViewport(WHOLE);

@@ -57,6 +57,12 @@ describe("a button that gives a command", () => {
     expect(refusalOf(attempt(allWounded, intent as Command, ctx)).code).toBe("nobodyFit");
   });
 
+  it("opens a way further down into hell only for whoever has what it takes", () => {
+    const having = (more: Partial<CampaignState["warband"]>): CampaignState => ({ ...camp, warband: { ...camp.warband, ...more } });
+    const [barred, open] = [having({ missionsDone: ["toll-gate", "cold-ovens"] }), having({ stash: [{ lootId: "toe-of-st-servatius", amount: 1 }] })];
+    for (const state of [barred, open]) expectToAgree(mapModel(state, ctx).below!.way!.open, state);
+  });
+
   it("lets a team be picked and sent out as its commands would", () => {
     const state = wounded(mustered(ctx, camp), second);
     for (const { intent, enabled } of musterModel(state, ctx, false).choices) expect(attempt(state, intent as Command, ctx).ok).toBe(enabled);

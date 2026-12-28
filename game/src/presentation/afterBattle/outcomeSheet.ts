@@ -2,7 +2,7 @@ import type { AftermathScreenModel } from "../../application/view/viewModel";
 import type { MissionBoardView } from "../dom/board/missionBoardView";
 import { el } from "../dom/elements";
 
-type Outcome = Pick<AftermathScreenModel, "mission" | "outcome" | "title" | "summary" | "fellLabel" | "succession">;
+type Outcome = Pick<AftermathScreenModel, "mission" | "outcome" | "title" | "summary" | "fellLabel" | "discovery" | "succession">;
 
 /** The mission's sheet, as it hung beside the band while a team was picked, on which it is now written what came of it. */
 export class OutcomeSheet {
@@ -14,7 +14,14 @@ export class OutcomeSheet {
   constructor(model: Outcome, quests: Pick<MissionBoardView, "outcome">) {
     this.model = model;
     this.quests = quests;
-    this.told = el("div", { className: "quest-outcome" }, el("h1", { className: `outcome-${model.outcome}` }, model.title), el("p", { className: "quest-tale" }, model.summary), el("p", {}, model.fellLabel));
+    this.told = el(
+      "div",
+      { className: "quest-outcome" },
+      el("h1", { className: `outcome-${model.outcome}` }, model.title),
+      el("p", { className: "quest-tale" }, model.summary),
+      el("p", {}, model.fellLabel),
+      model.discovery && el("p", { className: "quest-discovery", attrs: { "data-testid": "discovery" } }, model.discovery),
+    );
   }
 
   /** Writes it up in the look the game has now. */

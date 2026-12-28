@@ -10,7 +10,7 @@ export const tale = (words: string): HTMLElement => el("p", { className: "quest-
 /** Who has a mission done, and what they pay for; nothing where nobody asked for it. */
 export const client = ({ client: terms }: MissionCardModel): HTMLElement | null => (terms === null ? null : el("p", { className: "quest-client" }, terms));
 
-/** Which level of hell a mission opens; nothing of one that opens none. */
+/** That a mission opens the way further down into hell; nothing of one that doesn't. */
 export const opens = ({ opens: words }: MissionCardModel): HTMLElement | null => (words === null ? null : el("p", { className: "quest-opens" }, words));
 
 /** Who guards a mission, as much as is known. */

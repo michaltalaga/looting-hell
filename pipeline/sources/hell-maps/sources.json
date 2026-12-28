@@ -29,6 +29,18 @@
           "seed": 2
         }
       }
+    },
+    "roll": {
+      "about": "The end of the map that is still rolled up",
+      "prompt": "One long roll of old calfskin parchment lying straight across the whole picture from the left edge to the right edge, seen exactly from the front, level and horizontal: the rolled-up lower end of a large old map. A plain cylinder of parchment, evenly thick, with a few fine cracks, brown water stains and a darker torn outer edge running along it; its two ends are ragged and worn, and the thin wound layers of skin show there. Drawn by hand about the year 1490: wiry brown-black pen lines, fine hatching along the underside for shadow, uneven thin washes of tempera in ochre, tan and bone. It is lit from above, its underside dark. Alone on a plain pure black background. No rods, no handles, no knobs, no ribbon, no seal, no writing.",
+      "negativePrompt": "wooden rod, handle, knob, ribbon, seal, text, letters, writing, two rolls, open scroll, table, hands, photo, 3d render, cartoon, vertical, tilted",
+      "seed": 2,
+      "cfg": 2.5,
+      "steps": 16,
+      "size": [
+        1536,
+        384
+      ]
     }
   }
 }

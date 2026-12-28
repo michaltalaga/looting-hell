@@ -117,11 +117,11 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
     const map = await hellMap(page);
     for (const look of ["3d", "pixel-3"]) {
       await chooseLook(page, look);
-      const sights = map.locator("[data-level], [data-district]");
+      const sights = map.locator("[data-level], [data-district], [data-below]");
       for (let index = 0; index < (await sights.count()); index += 1) {
         await sights.nth(index).click();
         await expect(map.locator(".hell-map-told .quest-sheet")).toBeInViewport(WHOLE);
-        await expectToFit(page, `the map of hell, ${await sights.nth(index).textContent()} looked at, in ${look}`);
+        await expectToFit(page, `the map of hell, ${(await sights.nth(index).textContent()) || "what lies further down"} looked at, in ${look}`);
       }
     }
   });

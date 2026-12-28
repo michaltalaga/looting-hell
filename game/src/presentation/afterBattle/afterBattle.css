@@ -96,6 +96,7 @@
 .quest-outcome > .outcome-lost {
   color: var(--ink-red);
 }
+.quest-discovery,
 .quest-succession {
   margin-top: 4px;
   padding-top: 8px;

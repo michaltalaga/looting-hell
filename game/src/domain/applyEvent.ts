@@ -27,6 +27,10 @@ export function applyEvent(state: CampaignState, event: StateEvent): CampaignSta
       return { ...state, warband: havingDone(state.warband, event.missionId) };
     case "missionUndone":
       return { ...state, warband: notHavingDone(state.warband, event.missionId) };
+    case "wayOpened":
+      return { ...state, warband: { ...state.warband, waysOpened: [...(state.warband.waysOpened ?? []), event.levelId] } };
+    case "wayShut":
+      return { ...state, warband: { ...state.warband, waysOpened: without(state.warband.waysOpened ?? [], event.levelId) } };
     case "fighterHired":
       return { ...state, warband: joinedBy(state.warband, event.fighter) };
     case "fighterHealed":

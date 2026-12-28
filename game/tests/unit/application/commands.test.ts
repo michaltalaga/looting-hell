@@ -17,6 +17,8 @@ import { ScriptedRandom, attempt, context, d100, fighterNamed, firstMission, inP
 
 const ctx = context();
 const camp = newCampaign(ctx);
+const TOE = "toe-of-st-servatius";
+const withToe: typeof camp = { ...camp, warband: { ...camp.warband, stash: [{ lootId: TOE, amount: 1 }] } };
 const matriarch = fighterNamed(camp, "Mother Geertruy");
 const recovering = { kind: "recovering" as const, injuryId: "cracked-skull", battlesToMiss: 1 };
 const rioterCost = MAD_MEGS_MOB.recruits.find((recruit) => recruit.id === "rioter")!.cost;
@@ -245,15 +247,38 @@ describe("chooseMission", () => {
     expect(run(company, { type: "chooseMission", missionId: "devils-arrears" }, ctx).phase).toBe("muster");
   });
 
-  it("goes nowhere in hell behind a gate that is shut, until the band keeps what opens it", () => {
+  it("goes nowhere in hell behind a gate that is shut, not even with what opens it, until the band has opened it", () => {
     const toDis: Command = { type: "chooseMission", missionId: "counting-house" };
-    expect(refusalOf(attempt(camp, toDis, ctx))).toEqual({ code: "unknownMission", missionId: "counting-house" });
-    expect(run({ ...camp, warband: { ...camp.warband, stash: [{ lootId: "toe-of-st-servatius", amount: 1 }] } }, toDis, ctx).missionId).toBe("counting-house");
+    for (const shut of [camp, withToe]) expect(refusalOf(attempt(shut, toDis, ctx))).toEqual({ code: "unknownMission", missionId: "counting-house" });
+    expect(run(run(withToe, { type: "openWay", levelId: "dis" }, ctx), toDis, ctx).missionId).toBe("counting-house");
   });
 
   it("refuses an unknown mission and the wrong phase", () => {
     expect(refusalOf(attempt(camp, { type: "chooseMission", missionId: "nowhere" }, ctx)).code).toBe("unknownMission");
     expect(refusalOf(attempt(mustered(ctx, camp), { type: "chooseMission", missionId: "toll-gate" }, ctx)).code).toBe("wrongPhase");
+  });
+});
+
+describe("openWay", () => {
+  const toDis: Command = { type: "openWay", levelId: "dis" };
+
+  it.each(["camp", "map"] as const)("opens the way down for good with the relic, which the band keeps, from the %s", (phase) => {
+    const outcome = attempt(inPhase(withToe, phase), toDis, ctx);
+    if (!outcome.ok) throw new Error("refused");
+    expect(outcome.events).toEqual([{ type: "wayOpened", levelId: "dis" }]);
+    expect(outcome.state).toEqual({ ...inPhase(withToe, phase), warband: { ...withToe.warband, waysOpened: ["dis"] } });
+    expect(refusalOf(attempt(outcome.state, toDis, ctx)).code).toBe("unknownWay");
+  });
+
+  it("refuses a way that nobody has found, one that is found but barred, and one further down", () => {
+    expect(refusalOf(attempt(camp, toDis, ctx))).toEqual({ code: "unknownWay", levelId: "dis" });
+    const found = { ...camp, warband: { ...camp.warband, missionsDone: ["toll-gate", "cold-ovens"] } };
+    expect(refusalOf(attempt(found, toDis, ctx))).toEqual({ code: "wayBarred", lootId: TOE });
+    expect(refusalOf(attempt(withToe, { type: "openWay", levelId: "river-of-blood" }, ctx)).code).toBe("unknownWay");
+  });
+
+  it("refuses while a team is picked", () => {
+    expect(refusalOf(attempt(inPhase(withToe, "muster"), toDis, ctx)).code).toBe("wrongPhase");
   });
 });
 
@@ -370,6 +395,15 @@ describe("recordBattle", () => {
     expect(refusalOf(attempt(home, { type: "chooseMission", missionId: id }, ctx))).toMatchObject({ code: "unknownMission" });
     // Losing another battle later doesn't bring it back.
     expect(offeredAfter({ winnerWarbandId: null }, mustered(ctx, home)).offered).not.toContain(id);
+  });
+
+  it("tells of a way further down on the raid by which the band finds it, not before nor again after", () => {
+    const raided = (...missionsDone: readonly string[]) => {
+      const team = mustered(ctx, { ...camp, warband: { ...camp.warband, missionsDone } });
+      const out = { ...team, missionId: "cold-ovens" };
+      return run(out, { type: "recordBattle", report: report(out) }, ctx).lastAftermath?.foundWay;
+    };
+    expect([raided(), raided("toll-gate"), raided("toll-gate", "late-boat")]).toEqual([undefined, true, undefined]);
   });
 
   it("keeps the course of a battle fought turn by turn, which changes nothing", () => {
