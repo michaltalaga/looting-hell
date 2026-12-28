@@ -1,0 +1,64 @@
+[
+  {
+    "id": "mammons-gold",
+    "name": "Mammon's gold",
+    "kind": "currency",
+    "carried": {
+      "bulk": "hands",
+      "prop": "coin-chest",
+      "name": "the chest of coins"
+    }
+  },
+  {
+    "id": "toe-of-st-servatius",
+    "name": "Toe of St. Servatius",
+    "kind": "item",
+    "price": 250,
+    "kept": true
+  },
+  {
+    "id": "gilded-lead-cloak",
+    "name": "Gilded lead cloak",
+    "kind": "item",
+    "price": 120
+  },
+  {
+    "id": "devils-ledger-page",
+    "name": "Page from a devil's ledger",
+    "kind": "item",
+    "price": 80
+  },
+  {
+    "id": "painting",
+    "name": "Painting",
+    "kind": "item",
+    "price": 120,
+    "carried": {
+      "bulk": "hands",
+      "prop": "painting",
+      "name": "the painting"
+    }
+  },
+  {
+    "id": "silver-chalice",
+    "name": "Silver chalice",
+    "kind": "item",
+    "price": 45,
+    "carried": {
+      "bulk": "pocket",
+      "prop": "silver-chalice",
+      "name": "the silver chalice"
+    }
+  },
+  {
+    "id": "brass-candlestick",
+    "name": "Brass candlestick",
+    "kind": "item",
+    "price": 20,
+    "carried": {
+      "bulk": "pocket",
+      "prop": "brass-candlestick",
+      "name": "the candlestick"
+    }
+  }
+]

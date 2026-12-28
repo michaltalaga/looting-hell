@@ -152,6 +152,7 @@ export class BattleStage implements BoardStage {
     return pickOnBoard({ x, y }, this.storeys.amongFighters(fighters), {
       seenAt: (at, high) => this.onPage(over(at, high), width, height),
       house: () => this.boardView.houseAt({ x, y }, (spot) => this.onPage(spot, width, height)),
+      things: this.play.things,
       ground: () => this.storeys.met(this.lookThrough(x, y, width, height)),
       board: this.shownBoard,
     });
@@ -235,7 +236,7 @@ export class BattleStage implements BoardStage {
     this.scene.dispose();
   }
 
-  private showBoard(board: Board, { props, state }: StageFrame): void {
+  private showBoard(board: Board, { props, things }: StageFrame): void {
     // A board in the same place keeps the light and the camera as they are.
     const samePlace = isSamePlace(this.shownBoard, board);
     this.shownBoard = board;
@@ -246,7 +247,7 @@ export class BattleStage implements BoardStage {
       if (seen) this.lookFrom(seen);
     }
     this.boardPending = true;
-    this.boardShown = this.boardView.show(board, props, state.prize).then((drawn) => {
+    this.boardShown = this.boardView.show({ board, props, things }).then((drawn) => {
       if (!drawn) return;
       this.atmosphere.show(board, this.boardView.glows);
       this.boardPending = false;

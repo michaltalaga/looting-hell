@@ -4,6 +4,7 @@ import type { BattleFighterId } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
 import { heightOf } from "../../../domain/battle/point";
 import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
+import { thingsLying } from "../../../domain/battle/thingsLying";
 import type { BodyPart, StageFrame } from "../boardStage";
 import type { FighterFigure } from "../fighterFigure";
 import type { FootLight } from "../footLight";
@@ -12,6 +13,7 @@ import type { SeenSpot } from "../pickOnBoard";
 import { PART_HEIGHTS } from "../pickOnBoard";
 import type { StoreysInView } from "../storeysInView";
 import { GROUND_IN_VIEW } from "../storeysInView";
+import type { SeenThing } from "../thingUnder";
 import type { Spattered } from "./blood/spatter";
 import { Spatter } from "./blood/spatter";
 import { spillOf } from "./blood/spill";
@@ -97,6 +99,12 @@ export class StagePlay {
    */
   get shows(): (at: Point) => boolean {
     return this.hasBoard ? this.storeys.shows : NOWHERE;
+  }
+
+  /** What lies in view to be taken up. */
+  get things(): readonly SeenThing[] {
+    const { state, props } = this.lastFrame ?? { state: {}, props: [] };
+    return thingsLying(state).filter(({ at }) => this.shows(at)).flatMap(({ propId, at }) => props.filter(({ id }) => id === propId).map(({ size }) => ({ at, size })));
   }
 
   /** Shows the battle as it is now, this many seconds after the last frame; `boardIsComing` while the models of its board load. */

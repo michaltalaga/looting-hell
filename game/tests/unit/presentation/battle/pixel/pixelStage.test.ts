@@ -285,6 +285,20 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     expect(scene().getMeshByName("wet cells")).toBeNull();
   });
 
+  it("finds what lies there to be taken up anywhere it is seen, over the ground behind it too, until somebody has it", async () => {
+    const box = propOf("box", { width: 0.6, depth: 0.6, height: 1.2 });
+    const at = { x: 10, z: 8.6 };
+    const frame = frameOf([fighterOf("a", "south", { at: { x: 6, z: 6 } })]);
+    const pickedWith = async (carrierId: string | null) => {
+      await show({ ...frame, props: [...PROPS, box], state: { ...frame.state, prize: { propId: "box", name: "the box", sideId: "south", at, carrierId, wayOut: [] } } });
+      const [middle] = stage.screenSpots([{ id: "box", at }], WIDTH, HEIGHT, "chest");
+      return stage.pick(middle!.x, middle!.y, WIDTH, HEIGHT, frame.state.fighters);
+    };
+    expect(await pickedWith(null)).toEqual({ ground: at });
+    const behind = await pickedWith("a");
+    expect(behind && "ground" in behind && behind.ground.z).toBeGreaterThan(at.z + 0.3);
+  });
+
   it("finds the fighter a click lands on, or else the ground there, or nothing off the board", async () => {
     const fighter = fighterOf("a", "south", { at: { x: 10, z: 6 } });
     await show(frameOf([fighter]));

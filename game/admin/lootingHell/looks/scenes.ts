@@ -5,6 +5,7 @@ import { grimScenery } from "../../../src/presentation/battle/grimScenery.ts";
 import { injured } from "../../../src/presentation/battle/injuredFigure.ts";
 import { trialFiguresFor3D, trialFiguresForPixels } from "../../../src/presentation/battle/trialFigure.ts";
 import type { TrialFigures } from "../../../src/presentation/battle/trialFigure.ts";
+import { LOOT_MODELS } from "../../../src/themes/lootingHell/camp.ts";
 import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels.ts";
 import { asArray, idOf, isJsonObject, objectAt, textOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
@@ -278,6 +279,15 @@ export const propScene: Describe = (record, view, pixels) => {
     return record["grimInPixels"] === true ? [{ ...drawn[0], label: GRIM_IN_PIXELS }, { ...own, label: PLAIN_IN_PIXELS }] : [own];
   };
   return { figures: [...drawn, ...scaleFigure(view)], alsoAs: { pixel: () => sideBySide([{ figures: inPixels(), notes: [] }, scaleFigureInPixels(view, pixels)]) }, simple: best === plain && !isGrimOnItsOwn(record), notes: [] };
+};
+
+/** A piece of loot as the prop it lies about as in a battle, or else as it is brought home. */
+export const lootScene: Describe = (record, view, pixels) => {
+  const prop = textOf(objectAt(record, "carried")["prop"]);
+  const shown = view.content().get("props")?.find((candidate) => idOf(candidate) === prop);
+  if (shown) return propScene(shown, view, pixels);
+  const model = LOOT_MODELS[idOf(record)];
+  return model ? campScene({ models: [{ model }] }, view, pixels) : nothing("Choose what it looks like.");
 };
 
 /** What is on a building's plot before anything is built there (`pipeline/camp/shapes.py`). */

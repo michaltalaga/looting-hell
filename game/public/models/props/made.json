@@ -247,6 +247,14 @@
       "height": 3.8
     }
   },
+  "brass-candlestick": {
+    "shape": "grim_candlestick",
+    "size": {
+      "width": 0.22,
+      "depth": 0.22,
+      "height": 0.42
+    }
+  },
   "brazier": {
     "shape": "brazier",
     "size": {
@@ -453,6 +461,14 @@
       "width": 2.5,
       "depth": 2.25,
       "height": 1.75
+    }
+  },
+  "coin-chest": {
+    "shape": "grim_coin_chest",
+    "size": {
+      "width": 0.62,
+      "depth": 0.38,
+      "height": 0.33
     }
   },
   "coin-heap": {
@@ -818,9 +834,9 @@
   "gilded-reliquary": {
     "shape": "grim_reliquary",
     "size": {
-      "width": 0.53,
-      "depth": 0.31,
-      "height": 0.55
+      "width": 0.62,
+      "depth": 0.36,
+      "height": 0.64
     }
   },
   "gold-idol": {
@@ -3071,6 +3087,14 @@
       "height": 1.65
     }
   },
+  "painting": {
+    "shape": "grim_painting",
+    "size": {
+      "width": 0.62,
+      "depth": 0.34,
+      "height": 0.8
+    }
+  },
   "palisade": {
     "shape": "palisade",
     "size": {
@@ -3309,6 +3333,14 @@
       "width": 2.9,
       "depth": 3.55,
       "height": 5.6
+    }
+  },
+  "silver-chalice": {
+    "shape": "grim_chalice",
+    "size": {
+      "width": 0.22,
+      "depth": 0.22,
+      "height": 0.33
     }
   },
   "siren-prow": {

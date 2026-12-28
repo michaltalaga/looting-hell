@@ -96,6 +96,19 @@ export interface PropHouse {
   readonly door: string;
 }
 
+/** A loot that may lie in a house: how likely, beside the others there, and how much of it, where that is more than one, such as the coins in a chest. */
+export interface HouseholdGood {
+  readonly loot: string;
+  readonly weight: number;
+  readonly amount?: CountRange;
+}
+
+/** What those who live in a house have in it: so many things, each one of these. */
+export interface Household {
+  readonly count: CountRange;
+  readonly goods: readonly HouseholdGood[];
+}
+
 /** A piece of scenery. Its model's origin is the bottom centre of its footprint, +Z its front. */
 export interface PropDefinition {
   readonly id: string;
@@ -110,6 +123,8 @@ export interface PropDefinition {
   readonly footing?: PropFooting;
   /** What it is made of where it is a house fighters go into: they walk on its floors, and only its walls and stairs stand in their way. */
   readonly house?: PropHouse;
+  /** What there is to be carried out of it, where it is such a house; none: nothing. */
+  readonly household?: Household;
   /** The colour of the light it casts, or null when it casts none. */
   readonly glow: string | null;
   /** The fires that burn on it, in the colour of its glow. One that glows without any, such as a pool of lava, only shines. */

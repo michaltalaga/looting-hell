@@ -1,0 +1,16 @@
+{
+  "id": "coin-chest",
+  "name": "Little chest of coins",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_coin_chest",
+  "size": {
+    "width": 0.62,
+    "depth": 0.38,
+    "height": 0.33
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null,
+  "hasFront": true
+}

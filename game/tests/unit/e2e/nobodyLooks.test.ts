@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { goalSign } from "../../../src/application/battle/tactics/goalSign";
+import { goalSigns } from "../../../src/application/battle/tactics/goalSign";
 import type { TacticalBattle } from "../../../src/application/battle/tactics/tacticalBattle";
 import type { TacticalIntent } from "../../../src/application/battle/tactics/tacticalIntent";
 import { composeGame } from "../../../src/composition/composeGame";
@@ -57,7 +57,7 @@ async function followSign(seed: number, wait: number, frame: number): Promise<st
     if (stoodFor > wait) {
       stoodFor = 0;
       order({ type: "pickEverybody" });
-      order({ type: "pointAtCell", at: goalSign(battle.state, "south")!.at });
+      order({ type: "pointAtCell", at: goalSigns(battle.state, "south", new Set())[0]!.at });
     }
     battle.frame(frame);
   }

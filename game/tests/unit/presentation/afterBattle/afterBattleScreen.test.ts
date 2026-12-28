@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChoiceOption } from "../../../../src/application/options/choiceOption";
-import type { AftermathScreenModel, FallenModel, Fate, GrowthModel, LootLineModel, MissionNameModel, RosterRowModel, VeteranModel } from "../../../../src/application/view/viewModel";
+import type { AftermathScreenModel, ClientModel, FallenModel, Fate, GrowthModel, LootLineModel, MissionNameModel, RosterRowModel, VeteranModel } from "../../../../src/application/view/viewModel";
 import type { Intent } from "../../../../src/application/view/intent";
 import type { AfterBattleMoment } from "../../../../src/presentation/afterBattle/afterBattleMoments";
 import { AfterBattleScreen } from "../../../../src/presentation/afterBattle/afterBattleScreen";
-import type { AfterBattleViewMaker, Fought } from "../../../../src/presentation/afterBattle/afterBattleView";
+import type { AfterBattleViewMaker, Fought, Haul, LootTold } from "../../../../src/presentation/afterBattle/afterBattleView";
 import { TELLING_PACES } from "../../../../src/presentation/afterBattle/tellingPaces";
 import type { TellingPace } from "../../../../src/presentation/afterBattle/tellingPaces";
 import { CampStyles } from "../../../../src/presentation/camp/campStyles";
@@ -19,7 +19,7 @@ const A_MOMENT = 300;
 
 const learnt = (levels: GrowthModel["levels"] = []): GrowthModel => ({ learnt: "+2", of: "experience", fills: [{ from: 0, to: 0.5 }, ...levels.map(() => ({ from: 0, to: 0.2 }))], levels });
 const veteran = (id: string, growth: GrowthModel | null = learnt()): VeteranModel => ({ fighterId: id, recruitId: "rioter", lastingInjuries: [], name: `Fighter ${id}`, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), growth });
-const line = (lootId: string, funds: number, pieces = 1): LootLineModel => ({ lootId, isCoin: lootId === "coin", pieces, name: lootId, detail: `${lootId} detail`, funds, amount: `+${funds}` });
+const line = (lootId: string, funds: number, pieces = 1): LootLineModel => ({ lootId, isCoin: lootId === "coin", pieces, by: null, inBothArms: false, isPay: false, name: lootId, detail: `${lootId} detail`, funds, amount: `+${funds}` });
 const fallen = (id: string, fate: Fate): FallenModel => ({ ...veteran(id), fate, verdict: `${fate} verdict`, consequence: `${fate} consequence`, scar: fate === "scarred" ? "lost-eye" : null });
 /** As the camp tells of them. */
 const row = (fighter: VeteranModel): RosterRowModel => ({ ...fighter, level: "", advances: 0, recovering: false, wounds: [], wage: "", owed: false, detail: "", badge: null, action: null, statuses: [], dead: fighter.fighterId === "c", facts: null });
@@ -40,6 +40,7 @@ const MODEL: AftermathScreenModel = {
   fallen: [{ ...fallen("c", "dead"), growth: null }, fallen("b", "wounded"), fallen("a", "recovered")],
   standing: [veteran("d"), veteran("e", learnt([{ label: "Level 2", gain: "+1 Toughness" }]))],
   loot: [line("coin", 60, 60), line("toe", 90)],
+  client: null,
   total: { label: "Gained", funds: 170, currency: "gold" },
   upkeepNote: "",
   details: { open: { label: "Details", intent: { type: "showDetails" }, enabled: true, reason: null }, close: { label: "Close", intent: { type: "closeDetails" }, enabled: true, reason: null }, isOpen: false },
@@ -47,8 +48,19 @@ const MODEL: AftermathScreenModel = {
   continue: { label: "Back", intent: { type: "enterCamp" }, enabled: true, reason: null },
 };
 
+/** Whoever had a mission done that is paid with coin and a relic; and what the band carried out besides, which it sells. */
+const CLIENT: ClientModel = { villagerId: "fence", name: "Lambrecht", trade: "Fence", waits: "Waits for the strongbox", verdict: "Takes the strongbox and pays", pays: true, takes: { propId: "strongbox", broughtBy: "d" } };
+const SPECIAL: AftermathScreenModel = {
+  ...MODEL,
+  fallen: [],
+  client: CLIENT,
+  loot: [{ ...line("coin", 60, 60), isPay: true }, { ...line("toe", 90), isPay: true }, { ...line("painting", 120), by: "e", inBothArms: true }],
+  total: { ...MODEL.total, funds: 270 },
+};
+
 let told: string[];
 let shown: readonly Fought[];
+let hauled: Haul;
 let moments: AfterBattleMoment[];
 /** What the player asked for on it. */
 let asked: Intent[];
@@ -58,10 +70,12 @@ let pace: ChoiceOption<TellingPace>;
 let screen: AfterBattleScreen;
 
 /** A view that writes down what it is told, and lays out the tags; what it acts out takes it no time. */
-const written: AfterBattleViewMaker = (_setting, fought, { loot, sum }) => {
+const written: AfterBattleViewMaker = (_setting, fought, haul) => {
   shown = fought;
+  hauled = haul;
+  const parts = [...haul.pay, ...haul.finds];
   const element = document.createElement("div");
-  element.append(...(loot.length > 0 ? [sum] : []), ...fought.map(({ tag }) => tag));
+  element.append(...(parts.length > 0 ? [haul.sum] : []), ...(haul.client ? [haul.client.tag] : []), ...fought.map(({ tag }) => tag));
   const tell = (what: string) => {
     told.push(what);
     return Promise.resolve();
@@ -73,8 +87,10 @@ const written: AfterBattleViewMaker = (_setting, fought, { loot, sum }) => {
     beat: () => undefined,
     showFate: (id, fate) => ({ worded: tell(`${id} ${fate}`), over: Promise.resolve() }),
     lookAtAll: () => void tell("all"),
-    bringLoot: (landed) => {
-      for (const spoil of loot.keys()) for (const share of [0.5, 0.5]) landed(spoil, share);
+    bringLoot: (loot) => {
+      if (haul.client) loot.answered();
+      for (const find of haul.finds) loot.thrownDown(find);
+      for (const { spoil, share } of parts) for (const half of [share / 2, share / 2]) loot.landed(spoil, half);
       return tell("loot");
     },
     raiseUp: (ids, rises) => {
@@ -275,7 +291,7 @@ describe("the screen after a battle", () => {
     await open();
     await askAll(["a", "b", "c"]);
     expect(told.slice(-3)).toEqual(["all", "loot", "rise e"]);
-    expect(moments.map(({ type }) => type).slice(-5)).toEqual(["lootLands", "lootLands", "lootLands", "lootLands", "levelReached"]);
+    expect(moments.map(({ type }) => type).slice(-7)).toEqual(["findThrownDown", "findThrownDown", "lootLands", "lootLands", "lootLands", "lootLands", "levelReached"]);
     expect(moments.filter((moment) => moment.type === "lootLands").map(({ isCoin }) => isCoin)).toEqual([true, true, false, false]);
     expect(phase()).toBe("known");
     expect(screen.element.textContent).toContain("Fighter e takes over");
@@ -286,16 +302,16 @@ describe("the screen after a battle", () => {
   });
 
   it("counts the loot as it lands, with what else the battle brought only once all of it has", async () => {
-    let land: (spoil: number, share: number) => void = () => undefined;
+    let land: LootTold["landed"] = () => undefined;
     let landedAll: () => void = () => undefined;
     const slow: AfterBattleViewMaker = (...given) => ({
       ...written(...given),
-      bringLoot: (landed) => {
-        land = landed;
+      bringLoot: (loot) => {
+        land = (spoil, share) => loot.landed(spoil, share);
         return new Promise((resolve) => (landedAll = resolve));
       },
     });
-    await open({ ...MODEL, fallen: [] }, () => Promise.resolve(slow));
+    await open({ ...SPECIAL, total: MODEL.total }, () => Promise.resolve(slow));
     expect(phase()).toBe("looting");
     expect(total()).toBe("0");
     land(0, 0.5);
@@ -303,7 +319,7 @@ describe("the screen after a battle", () => {
     expect(relicSeen()).toBeNull();
     land(1, 1);
     expect(total()).toBe("120");
-    // A relic is seen, not named; nor is coin, which the sum's own sign says.
+    // A relic they were paid with is seen, not named; nor is coin, which the sum's own sign says.
     expect(relicSeen()).toBe("toe.png");
     expect(screen.element.querySelector('[data-testid="takings"]')?.textContent).toBe("120");
     landedAll();
@@ -313,6 +329,42 @@ describe("the screen after a battle", () => {
     // Told late of something that landed, it counts nothing twice.
     land(0, 0.5);
     expect(total()).toBe("170");
+  });
+
+  const client = () => screen.element.querySelector<HTMLElement>('[data-testid="client"]');
+
+  it("has whoever wanted the mission done wait there from the beginning, and say whether they pay only once they have heard of it", async () => {
+    let hears: () => void = () => undefined;
+    const slow: AfterBattleViewMaker = (...given) => ({
+      ...written(...given),
+      bringLoot: (loot) => {
+        hears = () => loot.answered();
+        return new Promise(() => undefined);
+      },
+    });
+    await open(SPECIAL, () => Promise.resolve(slow));
+    expect(client()?.textContent).toContain("Lambrecht");
+    expect(client()?.textContent).toContain(CLIENT.waits);
+    expect(client()?.textContent).not.toContain(CLIENT.verdict);
+    hears();
+    expect(client()?.textContent).toContain(CLIENT.verdict);
+    expect(client()?.classList.contains("pays")).toBe(true);
+  });
+
+  it("tells a player who won't wait what whoever wanted the mission done says, such as that they don't pay", async () => {
+    await open({ ...SPECIAL, fallen: MODEL.fallen, client: { ...CLIENT, pays: false, verdict: "Without the strongbox, no pay", takes: null } });
+    button("Skip")?.click();
+    expect(client()?.textContent).toContain("no pay");
+    expect(client()?.classList.contains("refuses")).toBe(true);
+  });
+
+  it("gives the view what the client pays with apart from what the band has to sell, and is heard where that lands on the pile", async () => {
+    await open(SPECIAL);
+    expect(hauled.pay.map(({ lootId }) => lootId)).toEqual(["coin", "toe"]);
+    expect(hauled.finds.map(({ lootId, by, inArms }) => ({ lootId, by, inArms }))).toEqual([{ lootId: "painting", by: "e", inArms: true }]);
+    await vi.advanceTimersByTimeAsync(A_WHILE);
+    expect(moments.filter(({ type }) => type === "findThrownDown")).toEqual([{ type: "findThrownDown", isLarge: true }]);
+    expect(total()).toBe("270");
   });
 
   it("tells all of it at once to a player who won't wait, whatever it was at", async () => {

@@ -26,6 +26,12 @@ export interface Stop extends Place {
   readonly steps: number;
 }
 
+/** A thing that lies on this cell now. */
+export interface Laid {
+  readonly findId: string;
+  readonly at: Point;
+}
+
 /** Why a fight begins: one who kept watch noticed somebody, or somebody attacked one who knew nothing of them. */
 export type FightCause = { readonly type: "noticed" | "attacked"; readonly by: BattleFighterId; readonly whom: BattleFighterId };
 
@@ -70,8 +76,16 @@ export type TacticalFact =
   | { readonly type: "prizeTaken"; readonly fighterId: BattleFighterId }
   /** Whoever had the prize has fallen, and it lies on this cell now. */
   | { readonly type: "prizeDropped"; readonly fighterId: BattleFighterId; readonly at: Point }
+  /** Somebody has seen these things lie there, which their side knew nothing of. */
+  | { readonly type: "findsSeen"; readonly by: BattleFighterId; readonly findIds: readonly string[] }
+  /** Somebody has taken up one of the things that lay about. */
+  | { readonly type: "findTaken"; readonly findId: string; readonly fighterId: BattleFighterId }
+  /** Somebody has put these down, or let go of them as they fell: each lies on a cell of its own now. */
+  | { readonly type: "findsDropped"; readonly fighterId: BattleFighterId; readonly laid: readonly Laid[] }
   /** Whoever has the prize got out with it. */
   | { readonly type: "prizeCarriedOut"; readonly fighterId: BattleFighterId }
+  /** The battle is over, and this is what those who came for it bring home: these things, and what they had come for or not. */
+  | { readonly type: "broughtHome"; readonly findIds: readonly string[]; readonly withPrize: boolean }
   // A strike began. What it came to is announced as `struck` once its blow lands.
   | { readonly type: "swung"; readonly attackerId: BattleFighterId; readonly defenderId: BattleFighterId; readonly weaponId: string }
   | { readonly type: "struck"; readonly attackerId: BattleFighterId; readonly defenderId: BattleFighterId; readonly weaponId: string; readonly result: StrikeResult; readonly wounds: number }
@@ -101,7 +115,7 @@ export type TacticalEvent = TacticalFact | WentBack;
 export type StrikeRolled = Extract<TacticalFact, { type: "strikeRolled" }>;
 
 /** What the player is told of as it happens. */
-export type BattleNews = Extract<TacticalFact, { type: "strikeRolled" | "sighted" | "fightBegan" | "joinedFight" | "prizeTaken" | "prizeDropped" }>;
+export type BattleNews = Extract<TacticalFact, { type: "strikeRolled" | "sighted" | "fightBegan" | "joinedFight" | "prizeTaken" | "prizeDropped" | "findsSeen" | "findTaken" | "findsDropped" }>;
 
 /** Everything a turn-based battle announces: its facts, and the commands it turned down. */
 export type TacticalSessionEvent = TacticalEvent | { readonly type: "tacticalRefused"; readonly refusal: TacticalRefusal };

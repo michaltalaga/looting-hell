@@ -63,6 +63,12 @@ export function counted(times: Iterable<readonly [string, number]>): string {
   return [...times].map(([name, count]) => `${name} ×${count}`).join(", ");
 }
 
+/** Several in a sentence: "the bell", "the bell and the book", "the bell, the book and the candle". */
+export function listed(names: readonly string[]): string {
+  const [last, ...before] = names.toReversed();
+  return before.length === 0 ? (last ?? "") : `${before.toReversed().join(", ")} and ${last}`;
+}
+
 export function capitalised(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

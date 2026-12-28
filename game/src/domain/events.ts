@@ -16,6 +16,8 @@ export type StateEvent =
   | { readonly type: "campaignOpened"; readonly campaign: CampaignState }
   | { readonly type: "fundsGained"; readonly amount: number; readonly reason: FundsReason; readonly subjectId: string | null }
   | { readonly type: "fundsSpent"; readonly amount: number; readonly reason: FundsReason; readonly subjectId: string | null }
+  /** Something came home that the band keeps and doesn't sell. */
+  | { readonly type: "lootKept"; readonly lootId: string; readonly amount: number }
   | { readonly type: "fighterHired"; readonly fighter: Fighter }
   | { readonly type: "fighterHealed"; readonly fighterId: string }
   /** A recovering fighter sat out so many missions of their wound; ready again once none are left. */

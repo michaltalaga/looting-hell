@@ -71,7 +71,7 @@ function over(top: Rgba, under: Rgba): Rgba {
   return [channel(0), channel(1), channel(2), solid * 255];
 }
 
-/** Where an arrow points: its solid pixel nearest the upper left corner. */
+/** Where an arrow or a hand points: its solid pixel nearest the upper left corner. */
 function tipOf(piece: Picture): Place {
   let tip: Place = { x: 0, y: 0 };
   let nearest = Infinity;

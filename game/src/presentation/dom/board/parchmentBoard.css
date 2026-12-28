@@ -28,7 +28,7 @@
 .quest-board[data-reading="leaving"] {
   pointer-events: none;
 }
-.quest-board:is([data-reading="coming"], [data-reading="leaving"]) :is(.ways, .quest-offer) {
+.quest-board:is([data-reading="coming"], [data-reading="leaving"]) :is(.ways, .quest-offer, .quest-none) {
   opacity: 0;
 }
 .quest-board:is([data-reading="coming"], [data-reading="leaving"]) .quest-offer {
@@ -49,6 +49,19 @@
   justify-content: center;
   align-items: flex-start;
   gap: 30px 26px;
+}
+
+/* On the bare planks themselves. */
+.quest-none {
+  max-width: 24em;
+  margin: 0;
+  padding: 0 1em;
+  color: #e2cfa4;
+  font-size: clamp(1.2rem, 3.4dvh, 1.9rem);
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 2px 0 #000, 0 0 10px #000, 0 0 22px #000;
+  transition: opacity 250ms ease-out;
 }
 
 .quest-sheet {
@@ -121,8 +134,12 @@
   text-wrap: balance;
 }
 .quest-tale,
+.quest-client,
 .quest-guards {
   text-wrap: balance;
+}
+.quest-client {
+  text-align: center;
 }
 .quest-guards {
   display: flex;

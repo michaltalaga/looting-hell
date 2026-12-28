@@ -4,16 +4,20 @@ import type { EquipmentDefinition } from "../domain/model/equipment";
 import { MISSILES, SHOOTS_NOTHING } from "../domain/model/missile";
 import type { FoeType } from "../domain/model/foe";
 import type { ImprovementDefinition } from "../domain/model/home";
+import type { Household } from "../domain/model/battlefield";
+import { raidsOf } from "../domain/model/hell";
+import type { LootDefinition } from "../domain/model/loot";
 import type { MissionDefinition } from "../domain/model/mission";
 import type { Stats } from "../domain/model/stats";
 import type { Theme } from "../domain/model/theme";
 import type { WarbandType } from "../domain/model/warband";
 import type { EffectEngine } from "../domain/rules/effects";
 import type { Ruleset } from "../domain/rules/ruleset";
+import { hellProblems } from "./hellCheck";
 
 /**
  * Lists every broken reference in a theme: unknown stats, gear, abilities, recruits, improvements, effects,
- * loot, foes, battlefields or warband types, warbands without fighter types, weapons without their numbers, and costs the game doesn't know. The composition root
+ * loot, foes, battlefields or warband types, levels of hell that nothing opens, warbands without fighter types, weapons without their numbers, and costs the game doesn't know. The composition root
  * refuses to start with any.
  */
 export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEngine): string[] {
@@ -27,6 +31,7 @@ export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEng
     warbands: new Set(theme.warbandTypes.map((type) => type.id)),
     loot: new Set(theme.loot.map((loot) => loot.id)),
     foes: new Set(theme.foes.map((foe) => foe.id)),
+    clients: new Set(theme.clients?.map(({ id }) => id)),
     terrains: new Set((theme.battlefield?.terrains ?? []).map((terrain) => terrain.id)),
     sizes: new Set((theme.battlefield?.sizes ?? []).map((size) => size.id)),
     props: new Set((theme.battlefield?.props ?? []).map((prop) => prop.id)),
@@ -40,8 +45,28 @@ export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEng
     ...theme.home.improvements.flatMap((improvement) => improvementProblems(improvement, known, effects)),
     ...theme.home.improvements.flatMap((improvement) => prerequisiteReachProblems(improvement, theme)),
     ...theme.foes.flatMap((foe) => foeProblems(foe, known)),
-    ...theme.missions.flatMap((mission) => missionProblems(mission, known)),
-    ...theme.loot.filter((loot) => loot.kind === "item" && !(loot.price && loot.price > 0)).map((loot) => `loot ${loot.id}: an item with no price to sell at`),
+    ...[...theme.missions, ...raidsOf(theme.hell ?? [])].flatMap((mission) => [...missionProblems(mission, known), ...hoardProblems(`mission ${mission.id}`, mission.hoard, theme.loot)]),
+    ...hellProblems(theme),
+    ...theme.loot.flatMap((loot) => lootProblems(loot, known)),
+    ...(theme.battlefield?.props ?? []).flatMap((prop) => hoardProblems(`prop ${prop.id}`, prop.household, theme.loot)),
+  ];
+}
+
+function lootProblems({ id, kind, price, carried }: LootDefinition, known: KnownIds): string[] {
+  return [
+    ...(kind === "item" && !(price && price > 0) ? [`loot ${id}: an item with no price to sell at`] : []),
+    ...(carried && !known.props.has(carried.prop) ? [`loot ${id}: unknown prop "${carried.prop}" to be carried as`] : []),
+  ];
+}
+
+/** What lies in a house, or by a mission's guards, must be a loot that can be carried out. */
+function hoardProblems(where: string, hoard: Household | undefined, loot: readonly LootDefinition[]): string[] {
+  if (!hoard) return [];
+  const { count, goods } = hoard;
+  return [
+    ...(goods.length === 0 && count.max > 0 ? [`${where}: has things in it, but none to choose from`] : []),
+    ...(count.min > count.max ? [`${where}: has from ${count.min} things in it up to less, ${count.max}`] : []),
+    ...goods.filter((good) => !loot.some((one) => one.id === good.loot && one.carried)).map((good) => `${where}: "${good.loot}" in it is no loot that can be carried out`),
   ];
 }
 
@@ -63,6 +88,7 @@ interface KnownIds {
   readonly warbands: ReadonlySet<string>;
   readonly loot: ReadonlySet<string>;
   readonly foes: ReadonlySet<string>;
+  readonly clients: ReadonlySet<string>;
   readonly terrains: ReadonlySet<string>;
   readonly sizes: ReadonlySet<string>;
   readonly props: ReadonlySet<string>;
@@ -101,13 +127,27 @@ function missionProblems(mission: MissionDefinition, known: KnownIds): string[] 
     ...mission.guards.groups.filter((group) => !known.foes.has(group.foe)).map((group) => `${where}: unknown foe "${group.foe}"`),
     ...(mission.terrains ?? []).filter((id) => !known.terrains.has(id)).map((id) => `${where}: unknown battlefield "${id}"`),
     ...(mission.size === undefined || known.sizes.has(mission.size) ? [] : [`${where}: unknown battlefield size "${mission.size}"`]),
-    ...(mission.prize === undefined || known.props.has(mission.prize.propId) ? [] : [`${where}: unknown prop "${mission.prize.propId}" to carry out`]),
-    ...(mission.reward.length === 0 ? [`${where}: pays nothing`] : []),
+    ...objectiveProblems(mission, known, where),
+    ...clientProblems(mission, known, where),
+    ...(mission.reward.length === 0 && !mission.hoard ? [`${where}: pays nothing`] : []),
     ...mission.reward.flatMap((line) => [
       ...(known.loot.has(line.lootId) ? [] : [`${where}: unknown loot "${line.lootId}"`]),
       ...(line.min > line.max ? [`${where}: pays "${line.lootId}" from ${line.min} up to less, ${line.max}`] : []),
     ]),
   ];
+}
+
+function objectiveProblems({ objective, guards }: MissionDefinition, known: KnownIds, where: string): string[] {
+  if (objective && !["bring", "kill"].includes(objective.type)) return [`${where}: "${objective.type}" is nothing a mission can be about`];
+  if (objective?.type === "bring" && !known.props.has(objective.propId)) return [`${where}: unknown prop "${objective.propId}" to carry out`];
+  if (objective?.type === "kill" && !guards.groups.some(({ foe }) => foe === objective.foe)) return [`${where}: nobody of the kind "${objective.foe}", who is to be killed, is among the guards`];
+  return [];
+}
+
+/** What a mission is about, somebody has to want, and pay for. */
+function clientProblems({ objective, client }: MissionDefinition, known: KnownIds, where: string): string[] {
+  if (client !== undefined && !known.clients.has(client)) return [`${where}: unknown client "${client}"`];
+  return objective && client === undefined ? [`${where}: nobody has it done, so nobody would pay for it`] : [];
 }
 
 function warbandListProblems(warbands: readonly string[] | undefined, known: KnownIds, where: string): string[] {

@@ -40,6 +40,7 @@ One component lays them out (`presentation/dom/ways.ts`), and every screen that 
 The cursor is a piece of the kit as well: an ordinary arrow made of what the warband is made of, so nobody has to learn how to point with it. Mad Meg's is an old plank with a nail in it (Michal, 2026-12-27, "for now", his pick out of eleven arrows). A warband without one, and the pages that are no warband's, wear hers.
 
 - **Its edge says what can be clicked**: dark usually, glowing gold over whatever a click does something to, as things light up in gold in the camp. A field to type in keeps the browser's own sign.
+- **Over things in a mission it is a hand** (Michal, 2026-12-28: what one can do something with there should have another cursor), sawn out of the same plank and always with the gold edge: over what can be taken up, what the band came for, and doors, by their signs as well. Fighters and the way out keep the arrow, as neither is a thing one lays hands on.
 - **Its size is the player's choice**, in the options, as screens and eyes differ.
 - **In pixel art it is drawn anew by hand**, never the painted one made smaller, and every size on offer gives each art pixel a whole number of the screen's.
 - **At the window's edges the game draws it itself**, on the page: a browser shows a page's cursor only while all of its picture is inside the window, and would change it for the system's arrow there.

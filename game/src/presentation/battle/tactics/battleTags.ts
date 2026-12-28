@@ -1,10 +1,10 @@
-import type { GoalSign } from "../../../application/battle/tactics/goalSign";
 import type { Aim } from "../../../application/battle/tactics/ordersAhead";
 import type { TacticalBattle } from "../../../application/battle/tactics/tacticalBattle";
 import type { BattleFighter } from "../../../domain/battle/battleState";
 import { isStanding } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
 import { el } from "../../dom/elements";
+import { withGold } from "../../dom/goldText";
 import type { FighterTags, PlacedSign } from "../battleViewport";
 import { woundMeter } from "../battleViewport";
 import { sideLight } from "../footLight";
@@ -37,9 +37,16 @@ export function battleTags(battle: TacticalBattle, storeys: StoreysInView): Batt
   };
 }
 
-/** The sign over where the player's fighters are to go next, with an arrow where that is on another floor. */
-export function signOf(goal: GoalSign | null, storeys: StoreysInView): PlacedSign | null {
-  return goal && { ...goal, shown: `${goal.name} ${storeys.floorsUp(goal.at)}`, label: () => [...arrowTo(goal.at, storeys), goal.name] };
+/**
+ * What is said over spots of the board, with an arrow where that is on another floor: over where the player's fighters are
+ * to go next its name, which points there from afar; over anything else to be taken only what it is worth, and its name once
+ * the player points at it, as a room may be full of such things.
+ */
+export function battleSigns({ signs, pointedFind }: TacticalBattle, storeys: StoreysInView): readonly PlacedSign[] {
+  return signs.map(({ id, at, name, worth }) => {
+    const words = worth === undefined ? name : `${pointedFind === id ? `${name} ` : ""}${worth}`;
+    return { id, at, kind: worth === undefined ? "goal-sign" : "find-sign", pointsThere: worth === undefined, shown: `${words} ${storeys.floorsUp(at)}`, label: () => [...arrowTo(at, storeys), ...withGold(words)] };
+  });
 }
 
 /** Which way another floor lies, as an arrow; nothing for what is on the floor in view. */

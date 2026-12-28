@@ -12,7 +12,7 @@ import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom
 import { MemoryCampaignStore } from "../../../../src/infrastructure/storage/memoryCampaignStore";
 import { HeadlessStrategicView } from "../../../../src/presentation/headless/headlessStrategicView";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
-import { context, newCampaign, NOW, RecordingNavigator } from "../../support/fixtures";
+import { context, firstMission, newCampaign, NOW, RecordingNavigator } from "../../support/fixtures";
 
 const MINUTE = 60;
 const ctx = context();
@@ -30,12 +30,13 @@ function game({ store = new MemoryCampaignStore(), timed = true }: { readonly st
     clock: { now: () => NOW },
     ...(timed ? { timer: { take: () => MINUTE } } : {}),
     boardBattles: () => playedOutBattles({ theme: LOOTING_HELL, random }),
+    isAdmin: true,
     steps: [],
   });
   opened.start();
   const { controller, session } = opened;
   const fight = async (how: "fight" | "fightOnBoard") => {
-    await controller.handle({ type: "chooseMission", missionId: "toll-gate" });
+    await controller.handle({ type: "chooseMission", missionId: firstMission(context(), session.state, "sunken-farm").id });
     for (const { id, condition } of session.state.warband.fighters) if (condition.kind === "ready" && !session.state.musterSelection.includes(id)) await controller.handle({ type: "toggleMuster", fighterId: id });
     await controller.handle({ type: how });
   };
@@ -192,7 +193,8 @@ describe("the statistics on the screen", () => {
     expect(row(first?.fighterId)?.details.join()).toContain("+1 Move");
     expect(row(second?.fighterId)?.fell).toBeNull();
     const enemies = sheet?.parts.find(({ label }) => label === "Whom you fought")?.rows;
-    expect(enemies?.map(({ label }) => label)).toEqual([`Imp ×${falls?.enemies.length}`]);
+    expect(enemies?.map(({ label }) => label)).toEqual(["Imp ×4", "Fiend"]);
+    expect(falls?.enemies).toHaveLength(5);
     const brought = sheet?.parts.find(({ label }) => label === "What it brought")?.rows;
     expect(brought?.map(({ amount }) => amount)).toEqual(["+40 gold", "+80 gold", "+30 gold"]);
   });

@@ -227,6 +227,24 @@ describe("the mouse over the board", () => {
     expect(look()).toEqual(nearer);
   });
 
+  it("has the wheel climb where the input does, and goes nearer with Ctrl held then, which it tells of", () => {
+    const { viewport, look } = boardUnderMouse();
+    const [climb, nears] = [vi.fn(), vi.fn()];
+    viewport.attach({ click: () => {}, key: () => false, holdable: [], climb, nears });
+    const wheel = (ctrlKey: boolean) => {
+      viewport.canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, ctrlKey, cancelable: true }));
+      viewport.tick(FRAME_SECONDS);
+    };
+    wheel(false);
+    expect(climb.mock.calls).toEqual([[1]]);
+    expect(nears).not.toHaveBeenCalled();
+    expect(look()).toEqual(SIGHT);
+    wheel(true);
+    expect(climb).toHaveBeenCalledOnce();
+    expect(nears).toHaveBeenCalledOnce();
+    expect(look().metresHigh).toBeLessThan(SIGHT.metresHigh);
+  });
+
   it("goes as far with the wheel where it was turned before a stage's first frame, as after a change of look", () => {
     const [upAlready, putUpLater] = [boardUnderMouse(), boardUnderMouse(false)];
     for (const { viewport } of [upAlready, putUpLater]) viewport.canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, cancelable: true }));

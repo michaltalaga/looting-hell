@@ -35,7 +35,7 @@ type Known = Pick<Practice, "strength" | "guards">;
  */
 export async function learn(crew: Crew, context: CampaignContext, lesson: Lesson, random: RandomSource, onPlayed: (done: number) => void = () => undefined): Promise<readonly MissionTale[]> {
   const typeIds = warbandTypeOf(context, lesson.warbandId).recruits.map(({ id }) => id);
-  const missionIds = context.missions.missionsFor(lesson.warbandId).map(({ id }) => id);
+  const missionIds = context.missions.everyMissionFor(lesson.warbandId).map(({ id }) => id);
   if (missionIds.length === 0) throw new Error(`No mission is offered to the warband "${lesson.warbandId}"`);
   const tales: MissionTale[] = [];
   for (let round = 1; round <= ROUNDS; round += 1) {

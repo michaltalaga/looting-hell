@@ -14,7 +14,7 @@ import { DomStrategicView } from "../../../src/presentation/dom/domStrategicView
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 import { NOW, ScriptedRandom, context, d100, fighterNamed, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
 import { campStyles, settle, twoLooks } from "./camp/campFixtures";
-import { parchments } from "./board/sheetFixtures";
+import { parchments, waysOn } from "./board/sheetFixtures";
 import { sumsInWords } from "./dom/asSeen";
 
 const ctx = context();
@@ -30,7 +30,7 @@ const plainly = () => Promise.resolve(plainCampScene);
 const CAMP: CampScreenParts = { styles: campStyles({ camp: plainly }), standIn: plainCampScene, dice: { next: () => 0 } };
 
 /** The board of missions, with a picture on the first mission's parchment alone. */
-const QUESTS = parchments(new Map([["toll-gate", "toll-gate.webp"]]));
+const QUESTS = waysOn(parchments(new Map([["relic-procession", "relic-procession.webp"]])));
 
 /** Longer than the title after a battle stands, and than all of what follows takes where nothing is acted out, in milliseconds. */
 const A_WHILE = 2500;
@@ -185,16 +185,17 @@ describe("DOM strategic view: board of missions", () => {
     // A sum is told by the sign of gold, a thing by its name alone.
     const prizes = [...(sheets[1]?.querySelectorAll(".quest-prize > span") ?? [])];
     expect(prizes.map((prize) => [prize.querySelector(".gold-icon") !== null, prize.textContent])).toEqual([[true, "150–240 gold"], [false, "Gilded lead cloak"]]);
-    expect(sheets[0]?.textContent).not.toContain("Toll-imps");
+    expect(sheets[0]?.textContent).not.toContain("Malebranche");
     const [known, other] = testId("board-screen").querySelectorAll<HTMLElement>(".quest-details");
-    expect(known?.textContent).toContain("Imps take a toll of souls");
-    expect(known?.textContent).toContain("Toll-imps: 3");
-    expect(known?.textContent).toContain("3 × Imp");
-    expect(sheets[0]?.querySelector(".quest-picture")?.getAttribute("src")).toBe("toll-gate.webp");
+    expect(known?.textContent).toContain("Devils parade a stolen saint's toe");
+    expect(known?.querySelector(".quest-client")?.textContent).toContain("Sister Odilia");
+    expect(known?.textContent).toContain("the Malebranche: 5");
+    expect(known?.textContent).toContain("5 × Malebranche");
+    expect(sheets[0]?.querySelector(".quest-picture")?.getAttribute("src")).toBe("relic-procession.webp");
     expect(sheets[1]?.querySelector(".quest-picture")).toBeNull();
     // Nothing on the sheet says to click it, but its button is named for whoever has the page read to them.
     expect(sheets[1]?.querySelector("button")?.textContent).toBe("");
-    expect(sheets[1]?.querySelector("button")?.getAttribute("aria-label")).toBe("Strip the burning chapel");
+    expect(sheets[1]?.querySelector("button")?.getAttribute("aria-label")).toBe(ctx.missions.mission("burning-chapel")!.name);
     sheets[1]?.querySelector("button")?.click();
     expect(intents).toEqual([]);
     other?.querySelector("button")?.click();
@@ -264,9 +265,9 @@ describe("DOM strategic view: muster", () => {
 
   it("keeps the mission's parchment beside the band, with its tale and the bill", async () => {
     await show(modelOf(mustered(ctx, camp)));
-    expect(testId("muster-mission").textContent).toContain("Imps take a toll of souls");
+    expect(testId("muster-mission").textContent).toContain("Devils parade a stolen saint's toe");
     expect(testId("mission-cost").textContent).toBe("81 gold");
-    expect(testId("mission-kept").textContent).toBe("19 to 79 gold");
+    expect(testId("mission-kept").textContent).toBe("19 to 69 gold");
   });
 
   it("opens the numbers from a button, keeps them open between redraws, and closes them at a click elsewhere", async () => {
@@ -380,14 +381,14 @@ describe("DOM strategic view: aftermath", () => {
     await showAfterBattle(fought);
     await vi.advanceTimersByTimeAsync(TO_ITS_END);
     expect(testId("after-battle").textContent).toContain("Victory");
-    expect(testId("after-battle").textContent).toContain("Rob the toll-gate");
+    expect(testId("after-battle").textContent).toContain("Waylay the relic procession");
     // One sum, the bonus in it; what it is made of is in the details.
     expect(testId("takings").textContent).toBe(String(fought.lastAftermath?.fundsGained ?? 0));
     expect(fought.lastAftermath?.fundsGained).toBeGreaterThan(50);
     button("Back to camp").click();
     expect(intents).toEqual([{ type: "enterCamp" }]);
     view.render(modelOf(fought, { detailsOpen: true }));
-    for (const told of ["Rob the toll-gate", matriarch.name, "Underdog bonus", "Mission prize", "Riot"]) expect(testId("battle-details").textContent).toContain(told);
+    for (const told of ["Waylay the relic procession", matriarch.name, "Underdog bonus", "Mission prize", "Riot"]) expect(testId("battle-details").textContent).toContain(told);
   });
 
   it("lays the details over the screen, and the battle's statistics over them, each out of reach under the next and giving the focus back as it closes", async () => {

@@ -150,8 +150,10 @@
   color: var(--muted);
 }
 
+/* As high whichever sign it begins with: some come from another font, a taller one */
 .verdict-word {
   font-weight: 600;
+  line-height: 1.4;
 }
 
 .verdict-word .sign {

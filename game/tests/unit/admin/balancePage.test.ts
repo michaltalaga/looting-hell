@@ -53,7 +53,7 @@ describe("the balance page", () => {
     expect(study.mock.calls.map(([{ warbandId, changes, campaigns, missions }]) => ({ warbandId, changes, campaigns, missions }))).toEqual([{ warbandId: COMPANY.id, changes: [], campaigns: 3, missions: 6 }]);
     expect(found("Bands that go broke")).toMatch(/\d%/);
     const { context, dice } = quickWorld([]);
-    for (const { name } of context(dice(1)).missions.missionsFor(COMPANY.id)) expect(found("Missions")).toContain(name);
+    for (const { name } of context(dice(1)).missions.everyMissionFor(COMPANY.id)) expect(found("Missions")).toContain(name);
     expect(found("Where the gold goes")).toContain("Wages");
     const words = [...root.querySelectorAll(".worth")].map(({ textContent }) => textContent);
     expect(words.length).toBeGreaterThan(0);
@@ -104,7 +104,7 @@ describe("the balance page", () => {
     expect(buttonOf("Play campaigns")).toBeUndefined();
     press("Stop");
     expect(stop).toHaveBeenCalledOnce();
-    end(await studyBand(quickCrew, quickWorld, { ...FEW[0]!.order, warbandId: MOB.id, changes: [], styleIds: ["usual"], seed: 1 }));
+    end(await studyBand(quickCrew, quickWorld, { ...FEW[0]!.order, warbandId: MOB.id, changes: [], styleIds: ["usual"], without: [], seed: 1 }));
     tell(4, 4);
     await playing;
     expect([status(), root.textContent?.includes("Nothing played yet")]).toEqual(["Stopped", true]);

@@ -13,7 +13,7 @@ import type { Material } from "./uiLook.ts";
  */
 export type Scaling = "nine-slice" | "whole" | "fixed";
 /** A piece's outline, in its plain sketch. */
-export type Shape = "rectangle" | "circle" | "arrow";
+export type Shape = "rectangle" | "circle" | "arrow" | "hand";
 /** The looks a piece has besides its own, each made from it, such as a button under the pointer. */
 export type PieceState = "hover" | "pressed" | "disabled";
 
@@ -27,6 +27,7 @@ export const SHAPES: readonly (Option & { readonly id: Shape })[] = [
   { id: "rectangle", label: "Rectangle" },
   { id: "circle", label: "Circle" },
   { id: "arrow", label: "Arrow" },
+  { id: "hand", label: "Hand" },
 ];
 
 export const PIECE_STATES: readonly (Option & { readonly id: PieceState })[] = [

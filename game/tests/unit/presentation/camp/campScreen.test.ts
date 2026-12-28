@@ -4,6 +4,7 @@ import { fighterStatuses } from "../../../../src/application/debug/fighterStatus
 import { IMPROVEMENT_TOOLS } from "../../../../src/application/debug/improvementTools";
 import type { Intent } from "../../../../src/application/view/intent";
 import { strategicViewModel } from "../../../../src/application/view/strategicViewModel";
+import type { MapScreenModel } from "../../../../src/application/view/mapScreenModel";
 import type { BoardScreenModel, CampScreenModel, ImprovementCardModel, TearDownModel } from "../../../../src/application/view/viewModel";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, Prompter, SheetsOver, StandingBoard } from "../../../../src/presentation/camp/campScene";
 import { PICKED } from "../../../../src/presentation/dom/clicks";
@@ -15,12 +16,13 @@ import type { SeenBandMemory } from "../../../../src/presentation/camp/road/seen
 import type { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
 import { context, newCampaign, run, withLevels } from "../../support/fixtures";
 import { campStyles, settle, twoLooks } from "./campFixtures";
-import { parchments } from "../board/sheetFixtures";
+import { waysOn } from "../board/sheetFixtures";
 
 const ctx = context();
 const campaign = withLevels(newCampaign(ctx), { "gaping-jaw": 1 });
 const { screen: model } = strategicViewModel(campaign, ctx, { notice: null, busy: false }) as { screen: CampScreenModel };
 const { screen: board } = strategicViewModel(run(newCampaign(ctx), { type: "goTo", phase: "board" }, ctx), ctx, { notice: null, busy: false }) as { screen: BoardScreenModel };
+const { screen: map } = strategicViewModel(run(newCampaign(ctx), { type: "goTo", phase: "map" }, ctx), ctx, { notice: null, busy: false }) as { screen: MapScreenModel };
 const JAW: CampTarget = { kind: "building", id: "gaping-jaw" };
 const LEADER = { kind: "fighter", id: model.roster.find(({ recruitId }) => recruitId === "leader")?.fighterId ?? "" } as const satisfies CampTarget;
 
@@ -106,7 +108,7 @@ const without3d = () => {
 };
 
 function open(overrides: Partial<CampScreenParts> = {}): void {
-  screen = new CampScreen({ styles: drawnBy(), standIn: recording("standIn"), dice: { next: () => dice.shift() ?? 0 }, ...overrides }, parchments());
+  screen = new CampScreen({ styles: drawnBy(), standIn: recording("standIn"), dice: { next: () => dice.shift() ?? 0 }, ...overrides }, waysOn());
   document.body.append(screen.element);
   element = screen.element;
   screen.render(model, (intent) => intents.push(intent));
@@ -398,7 +400,8 @@ describe("the camp screen", () => {
   it("has a villager do what they do at a click on their card for whoever may, and says when they can't", async () => {
     const button = (label: string) => [...element.querySelectorAll<HTMLButtonElement>(".camp-card button")].find(({ textContent }) => textContent === label);
     const answer = () => element.querySelector(".admin-fold-words")?.textContent;
-    open({ promptsVillagers: true, opensOn: { kind: "villager", id: "smith" } });
+    open({ opensOn: { kind: "villager", id: "smith" } });
+    screen.render({ ...model, promptsVillagers: true }, (intent) => intents.push(intent));
     await settle();
     expect(element.querySelector<HTMLElement>(".camp-card .admin-fold")?.hidden).toBe(true);
     button("Animations")?.click();
@@ -566,6 +569,69 @@ describe("the camp screen", () => {
     expect(card()).toBeNull();
   });
 
+  describe("with the map of hell", () => {
+    const emit = (intent: Intent) => intents.push(intent);
+    const spreadOut = () => element.querySelectorAll<HTMLElement>(".hell-map");
+    /** Nothing here is ever laid out, and so never changes its size. */
+    beforeEach(() =>
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          observe(): void {}
+        },
+      )
+    );
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("leaves for it when the gate of Hell is picked, where there is a hell to go to", async () => {
+      open();
+      await settle();
+      expect(sceneNow().shown.at(-1)?.leadsToHell).toBe(true);
+      sceneNow().pick({ kind: "hell" });
+      expect(intents).toEqual([{ type: "goTo", phase: "map" }]);
+      screen.render({ ...model, toMap: null }, emit);
+      expect(sceneNow().shown.at(-1)?.leadsToHell).toBe(false);
+      sceneNow().pick({ kind: "hell" });
+      expect(intents).toHaveLength(1);
+    });
+
+    it("has a button for it where the camp, and so its gate, can't be drawn", async () => {
+      open({ styles: without3d() });
+      await settle();
+      element.querySelector<HTMLElement>(".camp-to-hell")?.click();
+      expect(intents).toEqual([{ type: "goTo", phase: "map" }]);
+    });
+
+    it("lies over the camp, still looked at in the same place when drawn again, until the player is back in camp", async () => {
+      open();
+      await settle();
+      screen.renderMap(map, emit);
+      expect(spreadOut()).toHaveLength(1);
+      expect(spreadOut()[0]?.classList).toContain("unrolling");
+      expect(made.camp).toHaveLength(1);
+      const [, second] = map.levels[0]?.districts ?? [];
+      element.querySelector<HTMLElement>(`[data-district="${second?.districtId}"]`)?.click();
+      screen.renderMap(map, emit);
+      expect(spreadOut()).toHaveLength(1);
+      expect(spreadOut()[0]?.classList).not.toContain("unrolling");
+      expect(element.querySelector(".hell-map-told")?.textContent).toContain(second?.about);
+      screen.render(model, emit);
+      expect(spreadOut()).toHaveLength(0);
+      expect(element.classList).not.toContain("mapped");
+    });
+
+    it("is left on Escape, as with its button, and asks for nothing more once it is gone", async () => {
+      open();
+      await settle();
+      screen.renderMap(map, emit);
+      element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      expect(intents).toEqual([{ type: "goTo", phase: "camp" }]);
+      screen.render(model, emit);
+      element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      expect(intents).toHaveLength(1);
+    });
+  });
+
   describe("while the missions are read", () => {
     const emit = (intent: Intent) => intents.push(intent);
     const reading = () => element.querySelector<HTMLElement>(".quest-board")?.dataset["reading"];
@@ -685,7 +751,7 @@ describe("the camp screen", () => {
     });
 
     it("stands before the board at once when the game is opened there or comes back from the line-up", async () => {
-      screen = new CampScreen({ styles: withBoard(), standIn: recording("standIn"), dice: { next: () => 0 } }, parchments());
+      screen = new CampScreen({ styles: withBoard(), standIn: recording("standIn"), dice: { next: () => 0 } }, waysOn());
       element = screen.renderBoard(board, emit);
       // Painted planks stand in until the camp can be seen.
       expect(reading()).toBe("planks");

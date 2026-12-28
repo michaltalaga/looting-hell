@@ -1,0 +1,251 @@
+/* A map of hell spread out over the camp: the painted parchment, what lies on it, and beside it a sheet of what is known of whatever is looked at. */
+
+.hell-map {
+  /* Between what floats over the screen and the buttons at its foot, all of the map is in sight. */
+  --high: calc(100dvh - var(--hud-room) - var(--ways-room));
+  --note: clamp(316px, 23vw, 440px);
+  --gap: clamp(14px, 2vw, 40px);
+  --wide: min(var(--high) * 1.5, 100vw - var(--note) - 3 * var(--gap), 1536px);
+  --ink: #22140c;
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden auto;
+  background: rgb(8 5 4 / 0.74);
+  outline: none;
+}
+.hell-map > .ways {
+  position: fixed;
+}
+.hell-map-room {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap);
+  min-height: 100%;
+  padding: var(--hud-room) var(--gap) var(--ways-room);
+}
+.hell-map-told {
+  flex: none;
+  width: var(--note);
+}
+/* Each sheet is as high as the map at the least, so that what is told never moves the one or the other. */
+.hell-map .quest-sheet.quest-notice {
+  min-height: min(var(--high), 620px);
+  gap: 9px;
+  font-size: clamp(1.1rem, 1.25vw, 1.45rem);
+  text-align: center;
+}
+.hell-map .quest-notice p {
+  text-wrap: balance;
+}
+
+.hell-map-sheet {
+  position: relative;
+  flex: none;
+  width: var(--wide);
+  aspect-ratio: var(--ratio);
+  filter: drop-shadow(0 14px 18px rgb(0 0 0 / 0.7));
+  isolation: isolate;
+  color: var(--ink);
+  font-family: var(--quill);
+  /* Its letters grow with it. */
+  container: map / inline-size;
+}
+.hell-map-picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hell-map-sheet .covering {
+  --glow: rgb(255 214 150);
+  cursor: var(--cursor-lit, pointer);
+}
+.hell-map-sheet .covering::before {
+  pointer-events: auto;
+}
+
+/* What is shut can only be made out. */
+.hell-map-shut {
+  position: absolute;
+  inset: 0;
+  background: rgb(52 44 38 / 0.3);
+  backdrop-filter: blur(1.6px) grayscale(0.88) brightness(0.82);
+  cursor: var(--cursor-lit, pointer);
+}
+.hell-map-shut:is(.pointed, :hover, .selected) {
+  background: rgb(120 100 78 / 0.36);
+}
+
+.hell-map-level,
+.hell-map-district {
+  position: absolute;
+  z-index: 1;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: var(--cursor-lit, pointer);
+}
+/* The levels are named by the hand that drew the map, right on its parchment. */
+.hell-map-level {
+  padding: 2px 4px;
+  font-size: clamp(0.95rem, 2.5cqw, 1.9rem);
+  line-height: 1.05;
+  text-align: left;
+  text-wrap: balance;
+  transform: translateY(-50%);
+}
+.hell-map-level.shut {
+  color: rgb(34 20 12 / 0.62);
+}
+.hell-map-level:is(:hover, :focus-visible, .selected) {
+  color: #8a1c0e;
+  outline: none;
+}
+/* The districts are named on strips of paper laid on it, as their ground is too dark to write on. */
+.hell-map-district {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+  padding: 0.15em 0.45em 0.2em;
+  background: linear-gradient(100deg, #cdb98a, #dfcfa8 30%, #d6c497 75%, #c4ae7e);
+  box-shadow: 0 2px 5px rgb(0 0 0 / 0.6), inset 0 0 0.4em rgb(110 76 36 / 0.5);
+  font-size: clamp(0.82rem, 1.65cqw, 1.35rem);
+  line-height: 1;
+  text-align: center;
+  text-wrap: balance;
+  transform: translate(-50%, 0);
+}
+.hell-map-district:is(:hover, .pointed, :focus-visible, .selected) {
+  filter: brightness(1.13);
+  outline: none;
+}
+.hell-map-district.selected {
+  box-shadow: 0 0 0 2px #8a1c0e, 0 2px 8px rgb(0 0 0 / 0.6), inset 0 0 0.4em rgb(110 76 36 / 0.5);
+}
+
+/* How dangerous it is: so many horned skulls. */
+.danger-marks {
+  display: inline-flex;
+  gap: 0.12em;
+  color: #8a1c0e;
+}
+.danger-marks svg {
+  width: 0.95em;
+  height: 0.95em;
+}
+.danger-marks .danger-none {
+  opacity: 0.22;
+}
+.hell-map-danger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+}
+
+.hell-map-raid {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid rgb(71 48 31 / 0.45);
+  font-size: 1.2em;
+  font-weight: 400;
+  line-height: 1.05;
+}
+.hell-map-barrier {
+  color: #8a1c0e;
+}
+
+/* In pixel art its letters are cut into pixels, each cut at one or two times its size; and the map is a whole number of art pixels wide and high. */
+.hell-map:has(.in-pixels) {
+  --wide: round(down, min(var(--high) * 1.5, 100vw - var(--note) - 3 * var(--gap), 1536px), 36px);
+}
+.hell-map-sheet.in-pixels .hell-map-picture {
+  image-rendering: pixelated;
+}
+.in-pixels .hell-map-shut {
+  backdrop-filter: grayscale(0.9) brightness(0.75);
+}
+.in-pixels .hell-map-level {
+  font: 18px/18px var(--pixel-quill-18);
+}
+.in-pixels .hell-map-district {
+  padding: 2px 5px 3px;
+  font: 16px/15px var(--pixel-quill-16);
+}
+.in-pixels .danger-marks svg {
+  shape-rendering: crispEdges;
+}
+.in-pixels .hell-map-raid {
+  font: 24px/25px var(--pixel-quill-24);
+}
+@container map (min-width: 1000px) {
+  .in-pixels .hell-map-level {
+    font: 28px/28px var(--pixel-quill-28);
+  }
+  .in-pixels .hell-map-district {
+    font: 21px/20px var(--pixel-quill-21);
+  }
+}
+
+@media (min-width: 1600px) {
+  .hell-map .quest-sheet.in-pixels {
+    font: 24px/26px var(--pixel-quill-24);
+  }
+  .in-pixels .hell-map-raid {
+    font: 28px/29px var(--pixel-quill-28);
+  }
+}
+
+/* On a phone the map lies across the screen and the sheet under it. */
+@media (max-width: 700px) {
+  .hell-map {
+    --wide: calc(100vw - 12px);
+    --note: calc(100vw - 16px);
+  }
+  .hell-map-room {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 8px;
+    padding-inline: 6px;
+  }
+  .hell-map .quest-sheet.quest-notice {
+    min-height: 0;
+  }
+  .hell-map-level {
+    padding: 0;
+    font-size: 0.64rem;
+  }
+  .hell-map-district {
+    font-size: 0.62rem;
+  }
+}
+
+/* The map is unrolled as the player comes to it. */
+@media (prefers-reduced-motion: no-preference) {
+  .hell-map.unrolling {
+    animation: map-dusk 300ms ease-out;
+  }
+  .hell-map.unrolling .hell-map-sheet {
+    animation: map-unrolls 620ms cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  .hell-map.unrolling .hell-map-told {
+    animation: map-dusk 300ms ease-out 380ms backwards;
+  }
+}
+@keyframes map-unrolls {
+  from {
+    clip-path: inset(0 49% 0 49%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes map-dusk {
+  from {
+    opacity: 0;
+  }
+}

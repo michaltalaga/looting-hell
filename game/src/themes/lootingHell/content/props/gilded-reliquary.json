@@ -5,9 +5,9 @@
   "source": "shape",
   "shape": "grim_reliquary",
   "size": {
-    "width": 0.53,
-    "depth": 0.31,
-    "height": 0.55
+    "width": 0.62,
+    "depth": 0.36,
+    "height": 0.64
   },
   "cover": "none",
   "blocksMovement": false,

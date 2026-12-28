@@ -9,6 +9,7 @@ import { USUAL_PACE } from "../../../../src/rules/battle/tactics/paces";
 import { flanking } from "../../../../src/rules/battle/tactics/strikeEdges";
 import { TacticalAi } from "../../../../src/rules/battle/tactics/tacticalAi";
 import { BandOnFoot } from "../../../../src/rules/battle/freeWalk/bandOnFoot";
+import { StandardTacticalRules } from "../../../../src/rules/battle/tactics/standardTacticalRules";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { bestStrike } from "../../../../src/domain/battle/strikes";
 import { enemiesWithinReach, walksOf } from "../../../../src/domain/battle/walks";
@@ -124,7 +125,7 @@ describe("a fight round a house", () => {
 
 describe("walking freely round a house", () => {
   it("takes the band in through a door, nobody through a wall", () => {
-    const band = new BandOnFoot(board, space, () => USUAL_PACE);
+    const band = new BandOnFoot(board, space, () => USUAL_PACE, new StandardTacticalRules());
     const ids = ["a", "b", "c"];
     let battle = battleOf(ids.map((id, index) => fighterOf(id, "south", { at: at(index - 1, -4) })), { board });
     const ways = band.waysTo(battle, ids, at(0, 0));

@@ -1,7 +1,6 @@
 import { Color3, PointLight } from "@babylonjs/core";
 import type { AbstractMesh, Scene, Vector3 } from "@babylonjs/core";
 import type { Board } from "../../../domain/battle/board";
-import type { PrizeKind } from "../../../domain/battle/prize";
 import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { ModelUrl } from "../modelCatalogue";
 import type { BoardGround } from "./boardGround";
@@ -10,6 +9,7 @@ import type { ModelLibrary } from "./modelLibrary";
 import type { BoardSeen } from "./movingParts";
 import { glowingPieces } from "./glowingPieces";
 import { MAX_LIGHTS } from "./lightCap";
+import type { SceneryOf } from "./sceneryView";
 import { SceneryView } from "./sceneryView";
 import type { SurfaceLook } from "./surfaceLook";
 import type { Glow } from "./atmosphere/boardAtmosphere";
@@ -45,9 +45,10 @@ export class BoardView {
     return this.scenery.drawn;
   }
 
-  /** Draws this board in place of the one before, with what one side has come for on it, once the models of its props have loaded. Says whether it was drawn. */
-  async show(board: Board, props: readonly PropDefinition[], prize?: PrizeKind): Promise<boolean> {
-    const drawn = await this.scenery.show({ board, props, prize }, () => {
+  /** Draws this board in place of the one before, with what lies about on it, once the models of its props have loaded. Says whether it was drawn. */
+  async show(shown: SceneryOf): Promise<boolean> {
+    const { board, props } = shown;
+    const drawn = await this.scenery.show(shown, () => {
       this.clear();
       this.ground.show(board, props);
     });

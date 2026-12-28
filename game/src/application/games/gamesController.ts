@@ -18,8 +18,10 @@ export interface GamesDependencies {
   readonly headStart: CampHeadStart;
   /** The rules a new game is made with. */
   readonly context: CampaignContext;
-  /** The ways a new band may start, the usual one first; the player chooses where there is more than one. */
-  readonly starts: readonly BandStart[];
+  /** How every new band starts, unless the player may choose otherwise and does. */
+  readonly usualStart: BandStart;
+  /** Resolves to the ways this player may have a new band start, the usual one first; they choose where there is more than one. */
+  readonly starts: () => Promise<readonly BandStart[]>;
 }
 
 export const NOT_CREATED = "The new game couldn't be saved. Try again.";
@@ -29,15 +31,21 @@ export const NOT_DELETED = "The game couldn't be deleted. Try again.";
 export class GamesController {
   private readonly deps: GamesDependencies;
   private state: GamesState = GAMES_ARRIVAL;
+  private starts: readonly BandStart[];
 
   constructor(deps: GamesDependencies) {
     this.deps = deps;
+    this.starts = [deps.usualStart];
   }
 
   start(): Unsubscribe {
     const stop = this.deps.view.onIntent((intent) => void this.handle(intent));
     this.render();
     void this.deps.account.signedIn().then((signedIn) => this.update({ signedIn }));
+    void this.deps.starts().then((starts) => {
+      this.starts = starts;
+      this.render();
+    });
     void this.load();
     return stop;
   }
@@ -89,7 +97,7 @@ export class GamesController {
   private async create(warbandTypeId: string): Promise<void> {
     this.update({ busy: true });
     try {
-      const gameId = await this.deps.library.create(createCampaign(this.deps.context, warbandTypeId, chosenStart(this.state, this.deps.starts)));
+      const gameId = await this.deps.library.create(createCampaign(this.deps.context, warbandTypeId, chosenStart(this.state, this.starts)));
       this.deps.navigator.open("camp", { game: gameId });
     } catch {
       this.update({ busy: false, notice: NOT_CREATED });
@@ -112,6 +120,6 @@ export class GamesController {
   }
 
   private render(): void {
-    this.deps.view.render(gamesViewModel(this.state, this.deps.context, this.deps.starts));
+    this.deps.view.render(gamesViewModel(this.state, this.deps.context, this.starts));
   }
 }

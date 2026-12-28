@@ -6,6 +6,7 @@ import { distanceTo } from "../../../../src/domain/battle/footprint";
 import type { Point } from "../../../../src/domain/battle/point";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { BandOnFoot } from "../../../../src/rules/battle/freeWalk/bandOnFoot";
+import { StandardTacticalRules } from "../../../../src/rules/battle/tactics/standardTacticalRules";
 import { USUAL_PACE } from "../../../../src/rules/battle/tactics/paces";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
 import { battleOf, boardOf, fighterOf, notchAtTheEdge, obstacleOn } from "../../support/battleFixtures";
@@ -25,7 +26,7 @@ const apart = (one: Point, other: Point) => Math.hypot(one.x - other.x, one.z - 
 /** A band walking about a board, and a look at how near they come to each other and to things. */
 function onFoot(board: Board, fighters: (cells: readonly Point[]) => readonly BattleFighter[]) {
   const space = gridOf(board);
-  const walk = new BandOnFoot(board, space, () => USUAL_PACE);
+  const walk = new BandOnFoot(board, space, () => USUAL_PACE, new StandardTacticalRules());
   let battle = battleOf(fighters(space.cells), { board });
   const near = { people: Infinity, things: Infinity };
   const look = () => {

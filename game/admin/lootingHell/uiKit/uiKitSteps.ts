@@ -24,5 +24,5 @@ export function uiKitSteps(ai: AiJobs, files: PictureFiles, jobKey: (input: unkn
   const cutOut = [drawStep(ai, files, jobKey), CUT_OUT_STEP];
   const sheet = [...cutOut, FIT_STEP, DYE_STEP, INK_STEP, STATES_STEP, SHADOW_STEP];
   const pointer = [...cutOut, FIT_WHOLE_STEP, BRIGHTEN_STEP, EDGE_STEP];
-  return ({ shape }) => (shape === "arrow" ? pointer : sheet);
+  return ({ madeOf }) => (madeOf === "pointer" ? pointer : sheet);
 }

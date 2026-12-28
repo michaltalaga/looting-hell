@@ -6,6 +6,7 @@ import { HeldModels } from "../../battle/babylon/heldModels";
 import { InstanceBatch } from "../../battle/babylon/instanceBatch";
 import { InstanceBatches } from "../../battle/babylon/instanceBatches";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
+import { FittedThings } from "../../battle/babylon/onBody/fittedThings";
 import type { Room } from "../../battle/room/room";
 import type { Borne } from "../onFoot/bearing";
 import type { CampFigure } from "../road/campLook";
@@ -57,7 +58,8 @@ export class CampBand implements BandDrawn {
     this.bodies = new BodiesHeld(this.moves);
     this.models = new HeldModels(library, (mesh) => fighters.held(mesh));
     this.laidDown = new LaidDown(this.models, (figure, clip) => this.moves.moveOf(figure, clip));
-    this.things = new ThingsInHand(this.models, this.laidDown, borne);
+    const fitted = new FittedThings(this.models, scene, (mesh) => fighters.held(mesh));
+    this.things = new ThingsInHand({ models: this.models, fitted, laidDown: this.laidDown, moveOf: (figure, clip) => this.moves.moveOf(figure, clip) }, borne);
     this.shadow = footSpot && new InstanceBatch(footSpot, { colours: false, settings: false });
   }
 
@@ -121,6 +123,12 @@ export class CampBand implements BandDrawn {
   /** The end of the longest thing somebody holds that is further from their hand, such as a spade's blade; null while they aren't drawn, and for whoever holds nothing. */
   endOfHeld(id: string): Vector3 | null {
     return this.ofDrawn(id, (pose) => this.things.endOf(pose));
+  }
+
+  /** Where that is which somebody has both arms round, or would be if they still had; null while they aren't drawn, and for whoever brings nothing. */
+  inArmsOf(id: string): Matrix | null {
+    const member = this.cast.find((each) => each.id === id);
+    return member ? this.ofDrawn(id, (pose) => this.things.inArms(member.figure, pose)) : null;
   }
 
   /** The line through the middle of somebody's body, the way it is longest as it is held now, from end to end; null while they aren't drawn. */

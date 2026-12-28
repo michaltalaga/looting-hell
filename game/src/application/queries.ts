@@ -4,8 +4,9 @@ import type { CampaignState } from "../domain/model/campaign";
 import type { Fighter } from "../domain/model/fighter";
 import { READY } from "../domain/model/fighter";
 import type { FoeType } from "../domain/model/foe";
+import type { Household } from "../domain/model/battlefield";
 import { lootWorth } from "../domain/model/loot";
-import type { GuardGroup, MissionDefinition, RewardLine } from "../domain/model/mission";
+import type { MissionDefinition, RewardLine } from "../domain/model/mission";
 import type { RecruitType, Wage } from "../domain/model/warband";
 import type { EffectHooks, MusterDraft } from "../domain/rules/effects";
 import { rosterFromDraft } from "../domain/rules/roster";
@@ -71,9 +72,14 @@ function paidAsSent(wageOf: (fighter: Fighter) => Wage, state: CampaignState): (
   };
 }
 
-/** The missions on offer to the campaign's warband. */
+/** The special missions on offer to the campaign's warband. */
 export function missionsOffered(context: CampaignContext, state: CampaignState): readonly MissionDefinition[] {
-  return context.missions.missionsFor(state.warband.typeId);
+  return context.missions.missionsFor(state.warband);
+}
+
+/** The raids it may go on now: one for each district of hell that it gets to. */
+export function raidsOffered(context: CampaignContext, state: CampaignState): readonly MissionDefinition[] {
+  return context.hell.levelsFor(state.warband).flatMap(({ districts }) => districts.map(({ raid }) => raid));
 }
 
 /** The mission chosen for the next fight; a game saved before missions goes on the first one offered. */
@@ -91,6 +97,21 @@ export function prizeWorth(context: CampaignContext, state: CampaignState, missi
       return loot ? total + hooks.lootValue(lootWorth(loot, amountOf(line)), loot) : total;
     }, 0);
   return { least: worth((line) => line.min), most: worth((line) => line.max) };
+}
+
+/** The nearest gold that what a hoard comes to is told in, as nobody has counted it. */
+const ROUGHLY = 10;
+
+/** What a hoard comes to in the funds, after home effects, if all of it is carried out: roughly, as what there is of it is thrown for. */
+export function hoardWorth(context: CampaignContext, state: CampaignState, { count, goods }: Household): number {
+  const hooks = hooksFor(context, state);
+  const worthOf = ({ loot: lootId, amount }: Household["goods"][number]) => {
+    const loot = context.theme.loot.find(({ id }) => id === lootId);
+    return loot ? hooks.lootValue(lootWorth(loot, amount ? (amount.min + amount.max) / 2 : 1), loot) : 0;
+  };
+  const weight = goods.reduce((total, good) => total + good.weight, 0);
+  const usual = goods.reduce((total, good) => total + (good.weight / weight) * worthOf(good), 0);
+  return Math.round((usual * (count.min + count.max)) / 2 / ROUGHLY) * ROUGHLY;
 }
 
 /** How much is known of missions' guards: 0 is a rough word from the road; a scout's report is more. */
@@ -113,19 +134,19 @@ export function previewMuster(context: CampaignContext, state: CampaignState): M
   return { draft, roster };
 }
 
-/** The foe that a group of guards is made of. */
-export function foeOf(context: CampaignContext, group: GuardGroup): FoeType {
-  const foe = context.theme.foes.find((candidate) => candidate.id === group.foe);
-  if (!foe) throw new Error(`Theme "${context.theme.id}" has no foe "${group.foe}"`);
+/** One of the theme's foes by its id. */
+export function foeOf(context: CampaignContext, foeId: string): FoeType {
+  const foe = context.theme.foes.find((candidate) => candidate.id === foeId);
+  if (!foe) throw new Error(`Theme "${context.theme.id}" has no foe "${foeId}"`);
   return foe;
 }
 
 /** The fight a mission leads to, as the battle receives it: its guards, rated by the same rule as the warband, on its own kinds of battlefield. */
 export function encounterOf(context: CampaignContext, mission: MissionDefinition): BattleEncounter {
   const guards: Fighter[] = mission.guards.groups.flatMap((group, groupIndex) => {
-    const { id: recruitId, name, stats, equipment } = foeOf(context, group);
+    const { id: recruitId, name, stats, equipment } = foeOf(context, group.foe);
     return Array.from({ length: group.count }, (_, index) => ({
-      id: `guard-${groupIndex + 1}-${index + 1}`,
+      id: guardId(groupIndex, index),
       name,
       recruitId,
       stats,
@@ -138,5 +159,14 @@ export function encounterOf(context: CampaignContext, mission: MissionDefinition
     }));
   });
   const fighters: RosterFighter[] = guards.map(({ id, name, recruitId, stats, equipment }) => ({ id, name, recruitId, stats, equipment }));
-  return { name: mission.name, opposition: { name: mission.guards.name, rating: context.ruleset.rating.rate(guards), fighters }, terrains: mission.terrains ?? [], ...(mission.size ? { size: mission.size } : {}), ...(mission.prize ? { prize: mission.prize } : {}) };
+  return { name: mission.name, opposition: { name: mission.guards.name, rating: context.ruleset.rating.rate(guards), fighters }, terrains: mission.terrains ?? [], ...(mission.size ? { size: mission.size } : {}), ...(mission.hoard ? { hoard: mission.hoard } : {}), ...objectiveIn(mission) };
 }
+
+/** What a mission is about, with whom to kill picked out among its guards. */
+function objectiveIn({ objective, guards }: MissionDefinition): Pick<BattleEncounter, "objective"> {
+  if (objective?.type !== "kill") return objective ? { objective } : {};
+  const group = guards.groups.findIndex(({ foe }) => foe === objective.foe);
+  return group < 0 ? {} : { objective: { type: "kill", fighterId: guardId(group, 0), name: objective.name } };
+}
+
+const guardId = (group: number, index: number): string => `guard-${group + 1}-${index + 1}`;

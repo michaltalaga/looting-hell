@@ -1,0 +1,14 @@
+# The map of Hell
+
+Behind the gate of Hell lies a map, on which the player picks where to go looting (Michal, 28 December 2026). The board of missions keeps only a few special ones, each with somebody who wants something done, and each done only once: the farm of 150 to 240 gold, plundered again and again, paid so much better than any raid that nobody would have gone on one. What a band lives on is what it carries out of Hell.
+
+- **The map is a historical one.** Botticelli's funnel, drawn about 1485 for Dante, was what it all began from; of nine drawn maps (a city, a sea monster, a sea chart and so on) Michal picked the funnel "for now". So a map is a provider (`HellMapView`), and a painted one is a picture with the places of its levels and districts (`MapPicture`): another picture is a new file of places. A theme without a Hell has no map.
+- **A level is seen, not numbered.** Its districts are places where devils have work to do, since Hell has an economy: they ferry, pawn, sell indulgences, cook and dig. The districts stay; what goes on in each is a raid of its own that changes after every mission, on a battlefield made by chance. There are no fixed spots to clear (Michal).
+- **Relics open the way down.** Each level below the first is shut by something, a wall, a river, a cliff, and one relic opens it, won in a special mission and kept for good, never sold. A level is open only if all above it are. Those that are shut are grey and blurred, and say what bars them and where its relic is to be had. Whether a band may go down without the relic, at a higher risk, is open: Michal hasn't decided, so for now it may not.
+- **A raid has no client and promises nothing**: what the band carries out is all it earns. The map says roughly what that comes to and, in horned skulls, how dangerous the guards are, by what they would cost to hire.
+- **Until devils have homes on the battlefields**, what there is to take in a raid lies by its guards. That is a stand-in: things belong in houses with whoever lives there ([hex-battle.md](hex-battle.md)).
+- **The Pawnshops, a heap of jugs and barrels after Bruegel, are a stand-in too.** Devils who live in what people threw away belong to our world, and Michal wants Hell as it was really pictured (28 December 2026). What their homes look like is being worked out apart; once it is settled, that part of the picture is drawn again and its places stay.
+
+Claude's calls, open to Michal: which districts there are and what goes on in them, the five levels and what shuts each, the names, the sheet beside the map that tells of whatever is clicked, that a click on the map only looks and "Go there" goes, and that the gate lights up by its face alone. Levels three to five can be looked at, but nothing opens them yet.
+
+How the picture was made is in `pipeline/sources/hell-maps/sources.json`. No people like a crowd of slaves and no heaps of clothes may be in it: both recall other hells than this one.

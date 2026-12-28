@@ -105,8 +105,8 @@ function brought(aftermath: AftermathRecord, context: CampaignContext): Statisti
     label: "What it brought",
     rows: [
       ...loot.map((line) => {
-        const { isCoin, name, detail, amount } = lootLine(line, context);
-        return isCoin ? { label: line.reward ? "The mission's prize" : "Taken in battle", detail: "", amount } : { label: name, detail, amount };
+        const { isCoin, by, name, detail, amount } = lootLine(line, aftermath, context);
+        return isCoin && by === null ? { label: line.reward ? "The mission's prize" : "Taken in battle", detail: "", amount } : { label: name, detail, amount };
       }),
       ...(underdog ? [{ label: "Against the odds", detail: `Weaker by ${underdog.ratingGap} rating`, amount: signedMoney(underdog.funds, context) }] : []),
     ],

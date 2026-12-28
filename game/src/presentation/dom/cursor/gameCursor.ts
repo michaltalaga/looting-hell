@@ -2,14 +2,21 @@ import { el } from "../elements";
 import type { CursorLooks, CursorPicture } from "./cursorPicture";
 import "./gameCursor.css";
 
-/** What the styles ask for (`gameCursor.css`): the cursor, and the one over whatever a click does something to. */
-const PLAIN = "--cursor";
-const LIT = "--cursor-lit";
+type Look = keyof CursorLooks;
+
+/** What the styles ask for each of the cursor's looks by (`gameCursor.css`), and the system's own for a browser that can't show it. */
+const ASKED: Readonly<Record<Look, { readonly variable: string; readonly otherwise: string }>> = {
+  plain: { variable: "--cursor", otherwise: "default" },
+  lit: { variable: "--cursor-lit", otherwise: "pointer" },
+  hand: { variable: "--cursor-hand", otherwise: "pointer" },
+};
+const LOOKS = Object.keys(ASKED) as readonly Look[];
 
 /** This near the window's edge, in page pixels, a picture may count as sticking out of it. */
 const SLACK = 2;
-/** The lit cursor where it isn't to be seen: a clear picture, which tells it from the plain one. */
-const CLEAR = 'url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")';
+/** A look where it isn't to be seen: a clear picture, whose address ends with a sign of which look it stands for. */
+const clear = (look: Look) => `url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7${signOf(look)}"), none`;
+const signOf = (look: Look) => `#${look}`;
 
 /**
  * The game's own cursor, over the whole page. A browser shows a page's cursor only where all of its picture is inside
@@ -19,7 +26,9 @@ export class GameCursor {
   private readonly page: Document;
   private readonly drawn = el("div", { className: "drawn-cursor", attrs: { popover: "manual", "aria-hidden": "true" } });
   private worn: CursorLooks | null = null;
-  private isAtEdge = false;
+  /** Where the mouse is near the window's edge, and what it is over; null further in. */
+  private atEdge: { readonly x: number; readonly y: number; readonly over: Element } | null = null;
+  private nextDrawing = 0;
 
   constructor(page: Document) {
     this.page = page;
@@ -30,28 +39,41 @@ export class GameCursor {
 
   wear(looks: CursorLooks): void {
     this.worn = looks;
-    this.leaveEdge();
-    this.set(cursorOf(looks.plain, "default"), cursorOf(looks.lit, "pointer"));
+    this.leaveToBrowser(looks);
   }
 
   private follow({ clientX: x, clientY: y, pointerType, target }: PointerEvent): void {
-    if (!this.worn || pointerType !== "mouse" || !(target instanceof Element) || !this.sticksOut(this.worn.plain, x, y)) return this.leaveEdge();
-    if (!this.isAtEdge) {
-      this.isAtEdge = true;
-      this.set("none", `${CLEAR}, none`);
-      this.page.body.append(this.drawn);
-      // Over whatever else lies over the page, a dialog too.
-      this.drawn.showPopover();
-    }
-    const { cursor } = getComputedStyle(target);
-    const shown = cursor === "none" ? this.worn.plain : cursor.includes("url(") ? this.worn.lit : null;
+    const { worn } = this;
+    if (!worn || pointerType !== "mouse" || !(target instanceof Element) || !LOOKS.some((look) => this.sticksOut(worn[look], x, y))) return this.leaveEdge();
+    const wasAtEdge = this.atEdge !== null;
+    this.atEdge = { x, y, over: target };
+    if (wasAtEdge) return this.draw();
+    for (const look of LOOKS) this.set(look, clear(look));
+    this.page.body.append(this.drawn);
+    // Over whatever else lies over the page, a dialog too.
+    this.drawn.showPopover();
+    this.drawOn();
+  }
+
+  /** Draws it frame by frame for as long as it is at the edge: what the mouse is over may turn into something else while it rests, as a board that moves under it does. */
+  private drawOn(): void {
+    this.draw();
+    this.nextDrawing = requestAnimationFrame(() => this.drawOn());
+  }
+
+  private draw(): void {
+    if (!this.worn || !this.atEdge) return;
+    const { x, y, over } = this.atEdge;
+    const { cursor } = getComputedStyle(over);
     // Over a field to type in the browser has a sign of its own.
-    this.drawn.style.visibility = shown ? "visible" : "hidden";
-    if (!shown) return;
-    this.drawn.style.backgroundImage = shown.image;
-    this.drawn.style.width = `${shown.width}px`;
-    this.drawn.style.height = `${shown.height}px`;
-    this.drawn.style.translate = `${x - shown.tip.x}px ${y - shown.tip.y}px`;
+    const look = LOOKS.find((each) => cursor.includes(signOf(each)));
+    this.drawn.style.visibility = look ? "visible" : "hidden";
+    if (!look) return;
+    const { image, width, height, tip } = this.worn[look];
+    this.drawn.style.backgroundImage = image;
+    this.drawn.style.width = `${width}px`;
+    this.drawn.style.height = `${height}px`;
+    this.drawn.style.translate = `${x - tip.x}px ${y - tip.y}px`;
   }
 
   private sticksOut({ width, height, tip }: CursorPicture, x: number, y: number): boolean {
@@ -61,17 +83,17 @@ export class GameCursor {
   }
 
   private leaveEdge(): void {
-    if (!this.isAtEdge || !this.worn) return;
-    this.isAtEdge = false;
-    this.drawn.remove();
-    this.set(cursorOf(this.worn.plain, "default"), cursorOf(this.worn.lit, "pointer"));
+    if (this.atEdge && this.worn) this.leaveToBrowser(this.worn);
   }
 
-  private set(plain: string, lit: string): void {
-    this.page.documentElement.style.setProperty(PLAIN, plain);
-    this.page.documentElement.style.setProperty(LIT, lit);
+  private leaveToBrowser(looks: CursorLooks): void {
+    this.atEdge = null;
+    cancelAnimationFrame(this.nextDrawing);
+    this.drawn.remove();
+    for (const look of LOOKS) this.set(look, `${looks[look].image} ${looks[look].tip.x} ${looks[look].tip.y}, ${ASKED[look].otherwise}`);
+  }
+
+  private set(look: Look, cursor: string): void {
+    this.page.documentElement.style.setProperty(ASKED[look].variable, cursor);
   }
 }
-
-/** A cursor as a style takes it, with the system's own for a browser that can't show it. */
-const cursorOf = ({ image, tip }: CursorPicture, otherwise: string): string => `${image} ${tip.x} ${tip.y}, ${otherwise}`;

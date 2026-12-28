@@ -4,9 +4,7 @@ import type { SessionEvent } from "../application/campaignSession";
 import { Chronicle } from "../application/chronicle/chronicle";
 import { startAutosave } from "../application/autosave";
 import { STANDARD_COMMAND_HANDLERS } from "../application/commands/handlers";
-import { STANDARD_DEBUG_TOOLS } from "../application/debug/debugTools";
 import { fighterStatuses } from "../application/debug/fighterStatuses";
-import { IMPROVEMENT_TOOLS } from "../application/debug/improvementTools";
 import { createCampaign } from "../application/newCampaign";
 import { StrategicController } from "../application/strategicController";
 import { themeProblems } from "../application/themeCheck";
@@ -30,6 +28,7 @@ import { SYSTEM_CLOCK } from "../infrastructure/time/systemClock";
 import { EffectRegistry } from "../rules/effects/effectRegistry";
 import { STANDARD_EFFECT_HANDLERS } from "../rules/effects/handlers";
 import { DataDrivenHomeRules } from "../rules/home/dataDrivenHomeRules";
+import { ChangingHell } from "../rules/missions/changingHell";
 import { DataDrivenMissionBoard } from "../rules/missions/dataDrivenMissionBoard";
 import { homeForWarband } from "../domain/model/home";
 import type { HomeRules } from "../domain/rules/homeRules";
@@ -37,6 +36,7 @@ import type { InjuryDefinition } from "../domain/rules/ruleset";
 import { standardRuleset } from "../rules/standard/standardRuleset";
 import { READY_BAND } from "../rules/starts/bandStarts";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
+import { adminOptions } from "./adminOptions";
 
 /** What only the host can give: where to draw, where to save, where randomness comes from, and how to leave for the list of games. */
 export interface HostServices {
@@ -56,11 +56,9 @@ export interface HostServices {
   readonly boardBattles?: (lent: LentToBattles) => BattleReportSource;
   /** Told what broke a battle down; the player is only told what to do. */
   readonly onBattleFailure?: (error: unknown) => void;
-  /** Whether the player may use debug mode's tools, such as adding gold. Defaults to no. */
-  readonly debug?: boolean;
-  /** Whether the player may decide by hand what befalls fighters and buildings: give a fighter any status, a wound or death, end a battle as they like, and have a building gone. Defaults to no. */
-  readonly decidesFates?: boolean;
-  /** Every step of the saved game so far, for a player who may go back to them. Without it, going back isn't offered. */
+  /** Whether an admin plays, who is given all of `adminOptions.ts`. Defaults to no. */
+  readonly isAdmin?: boolean;
+  /** Every step of the saved game so far, for whoever may go back to them. Without it, going back isn't offered. */
   readonly steps?: readonly CampaignStep[];
   /** Whoever else hears all that happens in the campaign, such as its sounds. */
   readonly listeners?: readonly ((event: SessionEvent) => void)[];
@@ -68,8 +66,10 @@ export interface HostServices {
 
 /** What the campaign lends the battles fought turn by turn, beside the roster. */
 export interface LentToBattles {
-  /** The injuries to pick from for whoever falls, where the player decides fates; null where the dice alone do. */
+  /** The injuries to pick from for whoever falls, where the player may end a battle as picked; null where the dice alone decide. */
   readonly injuries: readonly InjuryDefinition[] | null;
+  /** Whether the player may go back to earlier moments of a battle. */
+  readonly goesBack: boolean;
   /** One of the team on its mission, as their card tells of them; null for anybody else. */
   readonly fighterInBattle: (fighterId: string) => RosterRowModel | null;
 }
@@ -94,20 +94,21 @@ export function composeGame(host: HostServices): Game {
   const bus = new SimpleEventBus<SessionEvent>();
   const session = new CampaignSession(context, bus, STANDARD_COMMAND_HANDLERS, host.clock ?? SYSTEM_CLOCK, saved && saved.themeId === theme.id ? saved : startNewCampaign(), host.timer);
   const battles = host.battles ?? new SimulatedBattle(theme, host.random);
-  const chronicle = host.steps && new Chronicle(stateAfter, host.steps);
+  const { debugTools, givesStatuses, improvementTools, promptsVillagers, endsBattles, goesBack } = adminOptions(host.isAdmin ?? false);
+  const chronicle = goesBack && host.steps ? new Chronicle(stateAfter, host.steps) : null;
   const controller = new StrategicController({
     session,
     context,
     bus,
     view: host.view,
     battles,
-    boardBattles: host.boardBattles?.({ injuries: host.decidesFates ? context.ruleset.injuries : null, fighterInBattle: (fighterId) => fighterInBattle(fighterId, session.state, context) }) ?? battles,
+    boardBattles: host.boardBattles?.({ injuries: endsBattles ? context.ruleset.injuries : null, goesBack, fighterInBattle: (fighterId) => fighterInBattle(fighterId, session.state, context) }) ?? battles,
     ...(host.onBattleFailure ? { onBattleFailure: host.onBattleFailure } : {}),
     dice: host.random,
     steps: () => host.store.steps(),
     navigator: host.navigator,
-    debugTools: host.debug ? STANDARD_DEBUG_TOOLS : [],
-    ...(host.decidesFates ? { campAids: { statuses: fighterStatuses(context.ruleset), improvementTools: IMPROVEMENT_TOOLS } } : {}),
+    debugTools,
+    campAids: { statuses: givesStatuses ? fighterStatuses(context.ruleset) : [], improvementTools, promptsVillagers },
     ...(chronicle ? { chronicle } : {}),
   });
   return {
@@ -146,5 +147,5 @@ export function campaignContext(theme: Theme, random: RandomSource): CampaignCon
     if (!rules) throw new Error(`Theme "${theme.id}" has no warband type "${warbandTypeId}"`);
     return rules;
   };
-  return { theme, ruleset, homeRulesFor, missions: new DataDrivenMissionBoard(theme.missions), effects, random };
+  return { theme, ruleset, homeRulesFor, missions: new DataDrivenMissionBoard(theme), hell: new ChangingHell(theme.hell ?? []), effects, random };
 }

@@ -23,8 +23,11 @@ import { pickFrom } from "../domain/ports/randomSource";
 import { SimpleEventBus } from "../infrastructure/events/simpleEventBus";
 import { BandOnFoot } from "../rules/battle/freeWalk/bandOnFoot";
 import { WalkingRounds } from "../rules/battle/freeWalk/walkingRounds";
+import { allPlunder } from "../rules/battle/tactics/allPlunder";
 import { GUARDED_GROUND } from "../rules/battle/tactics/guardedGround";
+import { GuardedHoard } from "../rules/battle/tactics/guardedHoard";
 import { USUAL_PACE } from "../rules/battle/tactics/paces";
+import { PlunderedHouses } from "../rules/battle/tactics/plunderedHouses";
 import { stepByStep } from "../rules/battle/tactics/stepByStepPlayback";
 import { StandardTacticalRules } from "../rules/battle/tactics/standardTacticalRules";
 import { charging, flanking } from "../rules/battle/tactics/strikeEdges";
@@ -86,10 +89,11 @@ export function openTactics({ theme, roster, encounter, random, pace = () => USU
     random,
     intruders: { side: { id: PLAYER_SIDE, name: roster.warbandName, warbandTypeId: roster.warbandTypeId }, fighters: armed(roster.fighters, theme.equipment) },
     guards: { side: { id: RIVAL_SIDE, name: enemy.name, warbandTypeId: enemy.kindsId }, fighters: enemy.fighters },
-    ...(encounter?.prize ? { prize: encounter.prize } : {}),
+    plunder: allPlunder(new PlunderedHouses(battlefield.props, theme.loot), ...(encounter?.hoard ? [new GuardedHoard(encounter.hoard, theme.loot)] : [])),
+    ...(encounter?.objective ? { objective: encounter.objective } : {}),
   });
   const bus = new SimpleEventBus<TacticalSessionEvent>();
-  const walk = new BandOnFoot(board, space, pace);
+  const walk = new BandOnFoot(board, space, pace, tactics);
   const context = { space, tactics, edges: [flanking, charging], playback: stepByStep(pace), walk, duty: new WalkingRounds(walk, pace), random };
   const reportId = `board-${Math.floor(random.next() * ID_RANGE).toString(ID_RADIX)}`;
   const currency = theme.loot.find((loot) => loot.kind === "currency");

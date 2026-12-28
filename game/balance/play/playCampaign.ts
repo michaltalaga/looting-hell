@@ -8,15 +8,16 @@ import type { CampaignJob, CampaignMission, CampaignTale } from "./job.ts";
 import type { Campaign } from "./onAMission.ts";
 import { goOnMission } from "./onAMission.ts";
 import { BATTLE_DICE } from "./playMission.ts";
+import { startWithout } from "./startWithout.ts";
 import type { World } from "./world.ts";
 
 /** A campaign from its beginning, played by the game's own commands and by its rules alone, until its time is up or nobody can go anywhere any more. */
-export async function playCampaign(world: World, { warbandId, styleId, practice, missions, seed }: CampaignJob): Promise<CampaignTale> {
+export async function playCampaign(world: World, { warbandId, styleId, without, practice, missions, seed }: CampaignJob): Promise<CampaignTale> {
   const context = world.context(world.dice(seed));
-  const session = world.open(context, createCampaign(context, warbandId, world.start));
+  const session = world.open(context, createCampaign(context, warbandId, without === null ? world.start : startWithout(world.start, without)));
   const campaign: Campaign = { context, session, battles: world.battles(world.dice(seed * BATTLE_DICE)) };
   const style = styleOf(styleId);
-  const seat = (): Seat => ({ context, state: session.state, practice, style, foresee: (command) => handle(STANDARD_COMMAND_HANDLERS, session.state, command, context) });
+  const seat = (): Seat => ({ context, state: session.state, practice, style, without, foresee: (command) => handle(STANDARD_COMMAND_HANDLERS, session.state, command, context) });
   const told: CampaignMission[] = [];
   while (told.length < missions) {
     const home = spendAtHome(seat, campaign);

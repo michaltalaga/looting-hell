@@ -2,8 +2,10 @@ import type { Board } from "../../domain/battle/board";
 import type { BattleFighter } from "../../domain/battle/battleState";
 import type { Point } from "../../domain/battle/point";
 import type { BodyPart, Picked } from "./boardStage";
-import type { SeenAt } from "./fighterUnder";
 import { fighterUnder } from "./fighterUnder";
+import type { SeenThing } from "./thingUnder";
+import { thingUnder } from "./thingUnder";
+import type { SeenAt } from "./uprightUnder";
 
 /** How high on a fighter their parts are found on the screen, in metres. */
 export const PART_HEIGHTS: Readonly<Record<BodyPart, number>> = { chest: 0.9, head: 2.05 };
@@ -20,19 +22,21 @@ export interface UnderClick {
   readonly seenAt: SeenAt;
   /** The door, or the floor under the roof, that is seen there, if any. */
   readonly house: () => Picked;
+  /** What lies in view to be taken up. */
+  readonly things: readonly SeenThing[];
   /** The ground there, beyond the board's edges too, if any. */
   readonly ground: () => Point | null;
   readonly board: Board | null;
 }
 
-/** What a click on the picture of a board means: the fighter seen there or standing there, or else the door or roof there, or the spot on the board, or nothing. */
-export function pickOnBoard(click: { readonly x: number; readonly y: number }, fighters: readonly BattleFighter[], { seenAt, house, ground, board }: UnderClick): Picked {
+/** What a click on the picture of a board means: the fighter seen there or standing there, or else the door or roof there, or where the thing lies that is seen there, or the spot on the board, or nothing. */
+export function pickOnBoard(click: { readonly x: number; readonly y: number }, fighters: readonly BattleFighter[], { seenAt, house, things, ground, board }: UnderClick): Picked {
   const at = ground();
   const fighterId = fighterUnder(click, at, fighters, seenAt);
   if (fighterId !== null) return { fighterId };
   const onHouse = house();
   if (onHouse) return onHouse;
-  const spot = onBoard(at, board);
+  const spot = thingUnder(click, things, seenAt) ?? onBoard(at, board);
   return spot && { ground: spot };
 }
 

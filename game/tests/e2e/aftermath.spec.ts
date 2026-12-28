@@ -21,7 +21,7 @@ const speed = (page: Page, name: "Normal" | "Faster") => afterBattle(page).getBy
 
 test.beforeEach(async ({ page }) => {
   await startGame(page);
-  await chooseMission(page, "Rob the toll-gate");
+  await chooseMission(page, "Plunder the sunken farm");
   await page.getByRole("button", { name: "Quick battle" }).click();
 });
 
@@ -33,6 +33,10 @@ test("everybody who fought is shown after the battle, each fallen fighter's fate
   await expect(screen.locator("[data-fate]")).toHaveCount(0);
   await expect(screen).not.toContainText("Dead");
   await expect(total(page)).toBeHidden();
+  // Whoever wanted it done waits there too, and says nothing yet of paying.
+  const client = screen.getByTestId("client");
+  await expect(client).toHaveAccessibleName(/Grete Huber/);
+  const waiting = await client.innerText();
   await expect(page).toHaveScreenshot("after-battle.png", KIT_LAYOUT);
 
   await fallen(page, "Neel Ladle").click();
@@ -49,6 +53,7 @@ test("everybody who fought is shown after the battle, each fallen fighter's fate
   await screen.locator(".fate-tag:not([data-fate])").click();
   await expect(screen).toHaveAttribute("data-phase", "known", TO_ITS_END);
 
+  await expect(client).not.toHaveText(waiting);
   await expect(page.getByTestId("succession")).toContainText("Old Trui takes over as Matriarch");
   await expect(total(page)).toHaveText(/^[1-9]\d*$/);
   // The one number beside the sign of gold, and no word of what it is.

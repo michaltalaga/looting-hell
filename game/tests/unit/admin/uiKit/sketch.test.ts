@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pixelAt } from "../../../../admin/lootingHell/uiKit/picture.ts";
 import { sketchOf } from "../../../../admin/lootingHell/uiKit/sketch.ts";
-import { ARROW, SEAL, SHEET } from "./support.ts";
+import { ARROW, HAND, SEAL, SHEET } from "./support.ts";
 
 describe("a component's plain sketch", () => {
   const isLine = (picture: ReturnType<typeof sketchOf>, x: number, y: number) => pixelAt(picture, x, y)[0] === 0;
@@ -31,5 +31,12 @@ describe("a component's plain sketch", () => {
     expect(isLine(sketch, 199, 3)).toBe(false);
     expect(linesAcross(sketch)).toEqual([0, expect.any(Number)]);
     expect(isLine(sketch, 40, 100)).toBe(false);
+  });
+
+  it("draws a hand's four fingers apart, and nothing in its palm", () => {
+    const sketch = sketchOf(HAND, 400, 400);
+    const across = (y: number) => Array.from({ length: 400 }, (_, x) => x).filter((x) => isLine(sketch, x, y) && !isLine(sketch, x - 1, y));
+    expect(across(120)).toHaveLength(8);
+    expect(across(300)).toHaveLength(2);
   });
 });

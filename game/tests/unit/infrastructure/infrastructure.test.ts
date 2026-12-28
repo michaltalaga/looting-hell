@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { previewMuster } from "../../../src/application/queries";
+import { encounterOf, previewMuster } from "../../../src/application/queries";
 import { reportProblem } from "../../../src/application/reportCheck";
 import { SimulatedBattle, STANDARD_SIMULATION } from "../../../src/infrastructure/battle/simulatedBattle";
 import { onOwnComputer } from "../../../src/infrastructure/ownComputer";
@@ -102,9 +102,23 @@ describe("simulated battle", () => {
       takenOutChance: 0,
     }).fight(roster);
     expect(report.winnerWarbandId).toBe("rival");
-    expect(report.loot[0]?.items.map((i) => i.lootId)).toEqual(["mammons-gold", "devils-ledger-page"]);
+    expect(report.loot[0]?.items.map((i) => i.lootId)).toEqual(["mammons-gold", ctx.theme.loot.at(-1)?.id]);
     expect(report.abilitiesUsed).toHaveLength(roster.abilities.length);
     expect(report.actions.some((a) => a.kind === "takedown")).toBe(true);
+  });
+
+  it("has whoever still stands after a raid won bring home one thing each of what lay there, as far as that goes, and nobody anything from one lost", async () => {
+    const toll = ctx.missions.mission("toll-gate")!;
+    const hoard = { count: { min: 3, max: 3 }, goods: [{ loot: "silver-chalice", weight: 1 }] };
+    const encounter = { ...encounterOf(ctx, toll), hoard };
+    const brought = async (dice: number, tuning: Partial<typeof STANDARD_SIMULATION>) => {
+      const { loot, fighters } = await new SimulatedBattle(ctx.theme, new ScriptedRandom([dice]), { ...STANDARD_SIMULATION, ...tuning }).fight(roster, encounter);
+      return { items: loot[0]?.items ?? [], standing: fighters.filter(({ takenOut }) => !takenOut).map(({ fighterId }) => fighterId) };
+    };
+    const won = await brought(0, { drawChance: 0, takenOutChance: 0 });
+    expect(won.items).toEqual(won.standing.slice(0, 3).map((by) => ({ lootId: "silver-chalice", amount: 1, by })));
+    expect((await brought(0, { drawChance: 0, takenOutChance: 1 })).items).toEqual([]);
+    expect((await brought(0.99, { drawChance: 0, takenOutChance: 0 })).items).toEqual([]);
   });
 
   it("works for a theme without items and never rates a rival below zero", async () => {

@@ -8,6 +8,7 @@ import { leaderTypeOf } from "../../domain/model/warband";
 import type { InjuryOutcome } from "../../domain/rules/ruleset";
 import { SHOW_LAST_BATTLE } from "../statistics/statisticsModel";
 import { bandRows } from "./campModel";
+import { clientModel } from "./clientModel";
 import { growthModel } from "./growthModel";
 import { lootLine } from "./lootLine";
 import type { AftermathScreenModel, FallenModel, Fate, VeteranModel } from "./viewModel";
@@ -44,7 +45,8 @@ export function aftermathModel(state: CampaignState, context: CampaignContext, d
     succession: successionOf(record, state, context),
     fallen: fell.map((fighter) => fallen(fighter, state, context)).toSorted((a, b) => GRAVEST_FIRST.indexOf(a.fate) - GRAVEST_FIRST.indexOf(b.fate)),
     standing: stood.map((fighter) => veteran(fighter, state, context)),
-    loot: record.loot.map((line) => lootLine(line, context)),
+    loot: record.loot.map((line) => lootLine(line, record, context)),
+    client: clientModel(record, context),
     total: { label: "Gained on this mission", funds: record.fundsGained, currency: context.theme.skin.currencyName },
     upkeepNote: `Upkeep for this mission, ${money(bill.buildings + bill.wages, context)} (wages ${money(bill.wages, context)}, buildings ${money(bill.buildings, context)}), is paid at ${context.theme.skin.homeShortName.toLowerCase()}.`,
     details: {

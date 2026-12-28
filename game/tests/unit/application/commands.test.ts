@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { applyEvent } from "../../../src/domain/applyEvent";
 import { accepted } from "../../../src/application/commands/command";
+import type { Command } from "../../../src/application/commands/command";
 import { nameForHire, newFighter } from "../../../src/application/fighterFactory";
 import { createCampaign } from "../../../src/application/newCampaign";
-import { chosenMission, encounterOf, healCost, hireCost, intelLevel, previewMuster, upkeepBill, wagesDue } from "../../../src/application/queries";
+import { chosenMission, encounterOf, healCost, hireCost, intelLevel, missionsOffered, previewMuster, upkeepBill, wagesDue } from "../../../src/application/queries";
+import type { BattleReport } from "../../../src/domain/contracts/battleReport";
 import { reportProblem } from "../../../src/application/reportCheck";
 import { warbandTypeOf } from "../../../src/application/campaignContext";
 import { joinedBy } from "../../../src/domain/model/warband";
@@ -219,28 +221,33 @@ describe.each(["tearDown", "removeImprovement"] as const)("%s", (type) => {
 });
 
 describe("chooseMission", () => {
-  it("takes a mission off the board and starts the muster with nobody picked", () => {
-    const board = run(camp, { type: "goTo", phase: "board" }, ctx);
-    const outcome = attempt(board, { type: "chooseMission", missionId: "counting-house" }, ctx);
+  it.each([["the board", "board", "sunken-farm"], ["the map of hell", "map", "toll-gate"]] as const)("takes what is offered on %s and starts the muster with nobody picked", (_, phase, missionId) => {
+    const outcome = attempt(run(camp, { type: "goTo", phase }, ctx), { type: "chooseMission", missionId }, ctx);
     if (!outcome.ok) throw new Error("refused");
     expect(outcome.state.phase).toBe("muster");
-    expect(outcome.state.missionId).toBe("counting-house");
+    expect(outcome.state.missionId).toBe(missionId);
     expect(outcome.state.musterSelection).toEqual([]);
-    expect(outcome.events).toEqual([{ type: "missionChosen", missionId: "counting-house" }, { type: "musterChanged", selection: [] }, { type: "phaseChanged", phase: "muster" }]);
+    expect(outcome.events).toEqual([{ type: "missionChosen", missionId }, { type: "musterChanged", selection: [] }, { type: "phaseChanged", phase: "muster" }]);
   });
 
   it("keeps the team of the last mission, less those who can no longer go", () => {
     const sent = mustered(ctx, camp);
     const hurt = updateFighter(run(sent, { type: "goTo", phase: "board" }, ctx), matriarch.id, { condition: recovering });
-    const next = run(hurt, { type: "chooseMission", missionId: "counting-house" }, ctx);
+    const next = run(hurt, { type: "chooseMission", missionId: "sunken-farm" }, ctx);
     expect(next.musterSelection).toEqual(sent.musterSelection.filter((id) => id !== matriarch.id));
   });
 
   it("offers each warband its own missions beside the shared ones", () => {
-    expect(run(camp, { type: "chooseMission", missionId: "relic-procession" }, ctx).missionId).toBe("relic-procession");
+    expect(run(camp, { type: "chooseMission", missionId: "burning-chapel" }, ctx).missionId).toBe("burning-chapel");
     const company = createCampaign(ctx, LANDSKNECHTS.id, READY_BAND);
-    expect(refusalOf(attempt(company, { type: "chooseMission", missionId: "relic-procession" }, ctx))).toEqual({ code: "unknownMission", missionId: "relic-procession" });
+    expect(refusalOf(attempt(company, { type: "chooseMission", missionId: "burning-chapel" }, ctx))).toEqual({ code: "unknownMission", missionId: "burning-chapel" });
     expect(run(company, { type: "chooseMission", missionId: "devils-arrears" }, ctx).phase).toBe("muster");
+  });
+
+  it("goes nowhere in hell behind a gate that is shut, until the band keeps what opens it", () => {
+    const toDis: Command = { type: "chooseMission", missionId: "counting-house" };
+    expect(refusalOf(attempt(camp, toDis, ctx))).toEqual({ code: "unknownMission", missionId: "counting-house" });
+    expect(run({ ...camp, warband: { ...camp.warband, stash: [{ lootId: "toe-of-st-servatius", amount: 1 }] } }, toDis, ctx).missionId).toBe("counting-house");
   });
 
   it("refuses an unknown mission and the wrong phase", () => {
@@ -325,12 +332,14 @@ describe("recordBattle", () => {
     const outcome = attempt(mustering, { type: "recordBattle", report: battle }, ctx);
     if (!outcome.ok) throw new Error("refused");
     const { state } = outcome;
-    const reward = state.lastAftermath?.loot.find((line) => line.reward);
+    const mission = firstMission(ctx, camp);
+    const paid = mission.reward.find(({ lootId }) => lootId === "mammons-gold")!;
+    const reward = state.lastAftermath?.loot.find((line) => line.reward && line.lootId === paid.lootId);
     expect(state.phase).toBe("aftermath");
-    expect(reward?.funds).toBeGreaterThanOrEqual(100);
-    expect(reward?.funds).toBeLessThanOrEqual(160);
+    expect(reward?.funds).toBeGreaterThanOrEqual(paid.min);
+    expect(reward?.funds).toBeLessThanOrEqual(paid.max);
     expect(state.funds).toBe(500 + 20 + (reward?.funds ?? 0));
-    expect(state.lastAftermath?.missionId).toBe("toll-gate");
+    expect(state.lastAftermath?.missionId).toBe(mission.id);
     expect(state.battlesSinceUpkeep).toBe(1);
     expect(state.warband.battlesPlayed).toBe(1);
     expect(state.lastAftermath).toMatchObject({
@@ -343,6 +352,23 @@ describe("recordBattle", () => {
     expect(outcome.events.map((e) => e.type).slice(-2)).toEqual(["battleRecorded", "phaseChanged"]);
     expect(outcome.events).toContainEqual({ type: "fundsGained", amount: 20, reason: "loot", subjectId: "mammons-gold" });
     expect(outcome.events).toContainEqual({ type: "fundsGained", amount: reward?.funds, reason: "prize", subjectId: "mammons-gold" });
+  });
+
+  it("takes what a client asked for off the board once it is done, for good, but not while it isn't", () => {
+    const { id } = firstMission(ctx, camp);
+    const offeredAfter = (result: Partial<BattleReport>, state = mustering) => {
+      const after = run(state, { type: "recordBattle", report: { ...report(state), ...result } }, ctx);
+      return { after, offered: missionsOffered(ctx, after).map((mission) => mission.id) };
+    };
+    expect(offeredAfter({ winnerWarbandId: null }).offered).toContain(id);
+    expect(offeredAfter({ objectiveMet: false }).offered).toContain(id);
+    const { after, offered } = offeredAfter({ objectiveMet: true });
+    expect(offered).not.toContain(id);
+    expect(offered).toHaveLength(missionsOffered(ctx, camp).length - 1);
+    const home = inPhase(after, "camp");
+    expect(refusalOf(attempt(home, { type: "chooseMission", missionId: id }, ctx))).toMatchObject({ code: "unknownMission" });
+    // Losing another battle later doesn't bring it back.
+    expect(offeredAfter({ winnerWarbandId: null }, mustered(ctx, home)).offered).not.toContain(id);
   });
 
   it("keeps the course of a battle fought turn by turn, which changes nothing", () => {
@@ -372,7 +398,7 @@ describe("recordBattle", () => {
   it("has the band remember the battle its dead fell in, whatever battles come after", () => {
     const deadly = { ...ctx, random: new ScriptedRandom([d100(1)]) };
     const after = run(mustering, { type: "recordBattle", report: report(mustering, { takenOut: [matriarch.id] }) }, deadly);
-    const fellIn = { battle: 1, missionId: "toll-gate" };
+    const fellIn = { battle: 1, missionId: firstMission(ctx, camp).id };
     expect(after.warband.dead).toEqual([expect.objectContaining({ id: matriarch.id, name: matriarch.name, fellIn })]);
     const again = inPhase(after, "muster");
     const later = run(again, { type: "recordBattle", report: report(again) }, ctx);
@@ -611,7 +637,7 @@ describe("queries", () => {
   });
 
   it("sends a mission's guards into battle, rated as the warband is", () => {
-    const mission = firstMission(ctx, camp);
+    const mission = ctx.missions.mission("toll-gate")!;
     const { name, opposition, terrains } = encounterOf(ctx, mission);
     expect(name).toBe(mission.name);
     expect(terrains).toEqual(mission.terrains);

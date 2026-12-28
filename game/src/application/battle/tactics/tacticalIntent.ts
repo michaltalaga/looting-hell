@@ -1,8 +1,8 @@
 import type { Point } from "../../../domain/battle/point";
 import type { EndByHandIntent } from "../../debug/endByHand";
 
-/** What the player points at on the board: a spot, a fighter or a door. */
-export type BoardIntent = Extract<TacticalIntent, { type: "pointAtCell" | "pointAtFighter" | "pointAtDoor" }>;
+/** What the player points at on the board: a spot, a fighter, a door or something worth taking. */
+export type BoardIntent = Extract<TacticalIntent, { type: "pointAtCell" | "pointAtFighter" | "pointAtDoor" | "pointAtFind" }>;
 
 /** What a player asks for on the turn-based battle's screen. */
 export type TacticalIntent =
@@ -21,6 +21,10 @@ export type TacticalIntent =
   | { readonly type: "pointAtFighter"; readonly fighterId: string; readonly add?: boolean }
   // A click on a door: one of those picked goes to open or close it, or the one acting does.
   | { readonly type: "pointAtDoor"; readonly doorId: string }
+  // A click on something worth taking, or on its name over it: one of those picked goes to take it up, or the one acting does.
+  | { readonly type: "pointAtFind"; readonly findId: string }
+  // This one puts down what is in both their hands.
+  | { readonly type: "putDown"; readonly fighterId: string }
   | { readonly type: "endActivation" }
   // Fighting: takes back what was ordered ahead and hasn't begun yet.
   | { readonly type: "callOff" }

@@ -4,7 +4,7 @@ import type { CampFigure, CampLook, CampLooks } from "../presentation/camp/road/
 import type { BuildingLife, CemeteryLife, Gathering } from "../presentation/camp/road/gathering";
 import type { TrialFigures } from "../presentation/battle/trialFigure";
 import { ANVIL_WORK, CAMP_BUILDINGS, CAMP_TOOLS, CEMETERY_LIFE, GATHERINGS, LOOT_MODELS, ROADSIDE } from "../themes/lootingHell/camp";
-import { FIGURE_BUILDS } from "../themes/lootingHell/figures";
+import { bonesOf, FIGURE_BUILDS } from "../themes/lootingHell/figures";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
 import { HELD_AS } from "../themes/lootingHell/parts";
 import { VILLAGERS } from "../themes/lootingHell/villagers";
@@ -24,10 +24,15 @@ interface CampBuilding extends BuildingLife {
 const BUILDINGS = CAMP_BUILDINGS as Readonly<Record<string, CampBuilding>>;
 const PLACES = GATHERINGS as Readonly<Record<string, Gathering>>;
 const CEMETERY = CEMETERY_LIFE as CemeteryLife;
+/** What a piece of loot looks like: made for the camp, or as it lies about in a battle, for coin the chest it lies in there. */
+function lootModel(lootId: string): string | null {
+  const made = LOOT_MODELS[lootId];
+  if (made) return campModel(made);
+  const carried = LOOTING_HELL.loot.find(({ id }) => id === lootId)?.carried;
+  return carried ? modelAt(`props/${carried.prop}`) : null;
+}
 /** Where a band gathers whose type doesn't say. */
 const USUAL_PLACE = "street";
-/** What is done in camp, for the wardrobe's bodies that have moves for it. A skeleton stands on a man's bones, so his are its own. */
-const CAMP_CLIPS: Readonly<Record<string, string>> = { woman: "clips-woman", man: "clips-man", skeleton: "clips-man" };
 
 /** What each warband's camp is made of: the theme's gathering places and buildings, and the `figures` its fighters are drawn as. */
 export function campLooks(figures: TrialFigures = TRIAL_FIGURES.smooth, warbands: readonly WarbandType[] = LOOTING_HELL.warbandTypes): CampLooks {
@@ -72,7 +77,7 @@ function lookOf(warband: WarbandType, figures: TrialFigures, weapons: ReadonlyMa
       stone: campModel("marker-stone"),
       tomb: campModel("marker-leader"),
     },
-    lootModel: (lootId) => (LOOT_MODELS[lootId] ? campModel(LOOT_MODELS[lootId]) : null),
+    lootModel,
     weaponModel: (equipmentId) => weapons.get(HELD_AS.get(equipmentId) ?? "") ?? null,
     sceneryModel: modelAt,
     buildingModel: (id, level) => ((BUILDINGS[id]?.models ?? 0) >= level ? campModel(`${id}-${level}`) : null),
@@ -101,9 +106,9 @@ function figureOf({ figure }: RecruitType, figures: TrialFigures): CampFigure | 
 function dressed(figureId: string, figures: TrialFigures): CampFigure | null {
   const figure = figures(figureId);
   if (!figure) return null;
-  const clips = CAMP_CLIPS[FIGURE_BUILDS.get(figureId) ?? ""];
+  const bones = bonesOf(figureId);
   // Nobody shoots in the camp, whose clips know of nothing to shoot.
-  return { ...figure, held: figure.held.filter(({ loaded }) => !loaded), campClips: clips ? campModel(clips) : null, tools: toolsOf(figures) };
+  return { ...figure, held: figure.held.filter(({ loaded }) => !loaded), campClips: bones && campModel(`clips-${bones}`), tools: toolsOf(figures) };
 }
 
 /** What everybody takes up for the moves that need a tool, whatever they hold otherwise. */

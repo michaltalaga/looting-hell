@@ -1,24 +1,37 @@
 import type { BattleFighter, SideId } from "../../../../domain/battle/battleState";
-import { isStanding, lastSideStanding } from "../../../../domain/battle/battleState";
+import { isStanding } from "../../../../domain/battle/battleState";
+import { inBothHands } from "../../../../domain/battle/plunder";
 import type { Point } from "../../../../domain/battle/point";
 import type { TacticalKnowledge } from "../../../../domain/battle/ports/tacticalRules";
+import { hasDoneItsJob } from "../../../../domain/battle/quarry";
 import { seenBy } from "../../../../domain/battle/sight";
 import type { TacticalCommand } from "../../../../domain/battle/tacticalCommand";
 import type { TacticalState } from "../../../../domain/battle/tacticalState";
 import { fightersOf } from "../../../../domain/battle/tacticalState";
-import { goalSign } from "../goalSign";
+import { goalSigns } from "../goalSign";
+import { orderForLoot } from "./orderForLoot";
 
-/** What the band does next while it walks about freely: all together attack whoever is in sight, or else go where the sign over the board says; nothing while they are on their way there. */
+/**
+ * What the band does next while it walks about freely: all together attack whoever is in sight, or else some of them take up what lies
+ * about, or all go where the first sign over the board says; nothing while they are on their way there, nor while they are after an enemy,
+ * even one out of sight for a moment: told otherwise then, they turned back and forth on a stair for good. As long as there is an enemy
+ * nobody goes about with both hands full. Once their job is done and they have all they can carry, they are done.
+ */
 export function orderOnTheWay(state: TacticalState, sideId: SideId, { space, tactics }: TacticalKnowledge): TacticalCommand | null {
   const own = fightersOf(state, sideId).filter(isStanding);
   const fighterIds = own.map(({ id }) => id);
   const isUnderWay = own.some(({ route }) => route.length > 0);
-  const goal = goalSign(state, sideId);
-  if (!goal && lastSideStanding(state.battle) === sideId) return { type: "finish", sideId };
   const enemies = state.battle.fighters.filter((fighter) => fighter.sideId !== sideId && isStanding(fighter));
   const seen = seenBy(state.battle, sideId, space, tactics);
+  const [goal] = goalSigns(state, sideId, seen);
+  const laden = enemies.length > 0 ? own.find((fighter) => inBothHands(state.battle, fighter)) : undefined;
+  if (laden) return { type: "putDown", sideId, fighterId: laden.id };
+  if (isUnderWay && Object.keys(state.hunts).length > 0) return null;
   const [target] = nearestFirst(enemies.filter(({ id }) => seen.has(id)), own, space);
-  if (target && !(isUnderWay && Object.keys(state.hunts).length > 0)) return { type: "attack", sideId, fighterIds, targetId: target.id };
+  if (target) return { type: "attack", sideId, fighterIds, targetId: target.id };
+  const loot = orderForLoot(state, sideId, tactics);
+  if (loot) return loot;
+  if (!goal && !isUnderWay && hasDoneItsJob(state.battle, sideId)) return { type: "finish", sideId };
   const to = goal?.at ?? nearestFirst(enemies, own, space)[0]?.at;
   return to && !isUnderWay ? { type: "send", sideId, fighterIds, to } : null;
 }

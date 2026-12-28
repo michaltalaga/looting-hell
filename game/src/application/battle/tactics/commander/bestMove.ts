@@ -6,7 +6,7 @@ import type { TacticalKnowledge } from "../../../../domain/battle/ports/tactical
 import { bestStrike, expectedWounds } from "../../../../domain/battle/strikes";
 import type { TacticalState } from "../../../../domain/battle/tacticalState";
 import { walksOf } from "../../../../domain/battle/walks";
-import { goalSign } from "../goalSign";
+import { goalSigns } from "../goalSign";
 import { dangerFrom } from "./danger";
 import { shareOfWounds } from "./shareOfWounds";
 
@@ -32,7 +32,7 @@ export function bestMove(state: TacticalState, acting: BattleFighter, enemies: r
   const { space, tactics } = knowledge;
   const danger = dangerFrom(state, acting, enemies, knowledge);
   const caution = CAUTION * Math.max(0, 1 - round / PATIENCE);
-  const wayTo = hasPrize(battle, acting) ? goalSign(state, acting.sideId)?.at : undefined;
+  const wayTo = hasPrize(battle, acting) ? goalSigns(state, acting.sideId, new Set())[0]?.at : undefined;
   const gapAt = (at: Point) => Math.min(...enemies.map((enemy) => space.distance(at, enemy.at)));
   const cost = (at: Point) => caution * danger(at) + (wayTo ? NEARER_HOME * space.distance(at, wayTo) : NEARER * gapAt(at));
   const walks = mayWalk ? walksOf(battle, acting, tactics.steps(acting, battle), knowledge) : [];

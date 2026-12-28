@@ -11,6 +11,9 @@ import { endsOf, flightAt, floorUnder, heightBelow, heightOn, isOnFloor, levelOf
 import { enemiesWithinReach, walksOf } from "../../../../src/domain/battle/walks";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { BandOnFoot } from "../../../../src/rules/battle/freeWalk/bandOnFoot";
+import { OpenGround } from "../../../../src/rules/battle/freeWalk/openGround";
+import { Walkers } from "../../../../src/rules/battle/freeWalk/walkers";
+import { StandardTacticalRules } from "../../../../src/rules/battle/tactics/standardTacticalRules";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { GUARDED_GROUND } from "../../../../src/rules/battle/tactics/guardedGround";
 import { USUAL_PACE } from "../../../../src/rules/battle/tactics/paces";
@@ -125,7 +128,7 @@ describe("a fight in a house with storeys", () => {
 });
 
 describe("a band walking about a house with storeys", () => {
-  const walk = new BandOnFoot(board, space, () => USUAL_PACE);
+  const walk = new BandOnFoot(board, space, () => USUAL_PACE, new StandardTacticalRules());
   const everybody = (count: number, from: (index: number) => Point) => Array.from({ length: count }, (_, index) => fighterOf(`f${index}`, "south", { at: from(index) }));
 
   /** Sends these where they are to go, and looks at every moment of it. */
@@ -162,7 +165,7 @@ describe("a band walking about a house with storeys", () => {
     expect(nearest).toBeGreaterThan(0.55);
   });
 
-  it.each([1, 2, 3, 7, 17, 25, 31, 36])("gets everybody to the floor they are sent to, whoever goes the other way (%i)", (seed) => {
+  it.each([1, 2, 3, 7, 17, 25, 31, 36, 153, 249])("gets everybody to the floor they are sent to, whoever goes the other way (%i)", (seed) => {
     const random = new SeededRandom(seed);
     const inside = space.cells.filter((cell) => board.floors.some((floor) => isOnFloor(floor, cell)) && ![cell, ...space.neighbours(cell)].some((one) => floorUnder(one) === null));
     let band = everybody(8, (index) => inside[(index * 11 + seed) % inside.length] as Point);
@@ -171,6 +174,27 @@ describe("a band walking about a house with storeys", () => {
       const { fighters } = sent(band, ...orders);
       for (const { ids, to } of orders) for (const id of ids) expect(fighters.find((one) => one.id === id)).toMatchObject({ route: [], at: to.y === undefined ? {} : { y: to.y } });
       band = [...fighters];
+    }
+  });
+
+  it("leaves whoever brushes out of a crowd on their own way, though another who comes up the stairs can't get past them", () => {
+    const spot = (x: number, z: number): Point => ({ x: HEAD.x + x, z: HEAD.z + z, y: STOREY });
+    const bound = (id: string, from: Point, ...route: readonly Point[]) => fighterOf(id, "south", { at: from, route });
+    const crowd = [bound("in-a-hurry", HEAD, HEAD, spot(0, -4.16)), bound("comes-up", spot(0.6, 0), HEAD, spot(1.2, -4.16)), bound("beside", spot(0.03, -0.52), spot(-1.2, 0))];
+    const walkers = new Walkers(crowd, new OpenGround(board, space), new Map(), new Map([["in-a-hurry", HEAD]]));
+    for (let step = 0; step < 10; step += 1) walkers.goOn(() => 0.1);
+    const { at: now, route } = walkers.get("in-a-hurry")!;
+    expect(route.at(-1)).toEqual(spot(0, -4.16));
+    expect(metresBetween(now, HEAD)).toBeGreaterThan(0.5);
+  });
+
+  it("sends whoever idles on the stairs off them for others to come by, away from those, and they don't come back to stand there", () => {
+    for (const [idle, from, to] of [[LOW, HEAD, at(2.5, 0)], [HIGH, FOOT, INSIDE], [HIGH, HEAD, at(2.5, 0)]] as const) {
+      const { fighters } = sent([fighterOf("idle", "south", { at: idle }), ...everybody(1, () => from)], { ids: ["f0"], to });
+      expect(fighters.map(({ route }) => route)).toEqual([[], []]);
+      expect(space.sameCell(fighters[1]!.at, to)).toBe(true);
+      expect([fighters[0]!.at, ...space.neighbours(fighters[0]!.at)].map(floorUnder)).not.toContain(null);
+      expect(levelOf(fighters[0]!.at)).toBe(levelOf(to));
     }
   });
 

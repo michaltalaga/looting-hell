@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ADVANCE_THRESHOLDS, AutomaticChoice, StatBranches, ThresholdAdvancement } from "../../../src/rules/standard/advancement";
 import { AdvancementStep } from "../../../src/rules/standard/postBattle/advancementStep";
 import { MissionRewardStep } from "../../../src/rules/standard/postBattle/missionRewardStep";
+import type { MissionDefinition } from "../../../src/domain/model/mission";
 import type { StatAdvance } from "../../../src/domain/model/aftermath";
 import type { AdvanceChooser, AdvancementPath } from "../../../src/domain/rules/advancement";
 import { ExperienceStep, STANDARD_EXPERIENCE } from "../../../src/rules/standard/postBattle/experienceStep";
@@ -262,7 +263,7 @@ describe("level-up branches", () => {
 
 describe("mission reward step", () => {
   const step = new MissionRewardStep();
-  const mission = firstMission(ctx, base);
+  const mission: MissionDefinition = { ...firstMission(ctx, base), reward: [{ lootId: "mammons-gold", min: 100, max: 160 }] };
   const reward = (state = base, winner: "us" | "them" = "us", random = new ScriptedRandom([0.99])) => step.apply(stepContext(ctx, state, report(state, { winner }), random, mission));
 
   it("pays a won mission's reward, rolled within its range, through home effects", () => {
@@ -283,6 +284,24 @@ describe("mission reward step", () => {
       { lootId: "gilded-lead-cloak", amount: 1, funds: 120, reward: true },
     ]);
     expect(result.campaign.funds).toBe(base.funds + 150 + 120);
+  });
+
+  it("has the band keep a relic it is paid, sold to nobody, for as many as there are of it", () => {
+    const pays = { ...mission, reward: [{ lootId: "toe-of-st-servatius", min: 1, max: 1 }] };
+    const after = step.apply(stepContext(ctx, base, report(base), new ScriptedRandom([0]), pays));
+    expect(after.aftermath).toMatchObject({ loot: [{ lootId: "toe-of-st-servatius", amount: 1, funds: 0, reward: true }], fundsGained: 0 });
+    expect(after.events).toContainEqual({ type: "lootKept", lootId: "toe-of-st-servatius", amount: 1 });
+    expect(after.campaign.funds).toBe(base.funds);
+    expect(after.campaign.warband.stash).toEqual([{ lootId: "toe-of-st-servatius", amount: 1 }]);
+    const again = step.apply(stepContext(ctx, after.campaign, report(base), new ScriptedRandom([0]), pays));
+    expect(again.campaign.warband.stash).toEqual([{ lootId: "toe-of-st-servatius", amount: 2 }]);
+  });
+
+  it("pays only once what the mission was about is done too", () => {
+    const after = (objectiveMet: boolean) => step.apply(stepContext(ctx, base, { ...report(base), objectiveMet }, new ScriptedRandom([0]), mission));
+    expect(after(false).campaign.funds).toBe(base.funds);
+    expect(after(false).aftermath.loot).toEqual([]);
+    expect(after(true).campaign.funds).toBe(base.funds + 100);
   });
 
   it("pays nothing for a mission lost, drawn, or a battle with no mission", () => {
@@ -308,17 +327,24 @@ describe("loot step", () => {
     const battle = report(state, {
       loot: [
         { lootId: "gilded-lead-cloak", amount: 2 },
-        { lootId: "toe-of-st-servatius", amount: 1 },
+        { lootId: "painting", amount: 1 },
       ],
     });
     const result = step.apply(stepContext(ctx, state, battle));
     expect(result.campaign.warband.stash).toEqual(state.warband.stash);
-    // A fifth more at the fence's stall: 2 × 120 and 250.
+    // A fifth more at the fence's stall: 2 × 120 and 120.
     expect(result.aftermath.loot).toEqual([
       { lootId: "gilded-lead-cloak", amount: 2, funds: 288 },
-      { lootId: "toe-of-st-servatius", amount: 1, funds: 300 },
+      { lootId: "painting", amount: 1, funds: 144 },
     ]);
-    expect(result.campaign.funds).toBe(state.funds + 288 + 300);
+    expect(result.campaign.funds).toBe(state.funds + 288 + 144);
+  });
+
+  it("sells each thing carried out on a line of its own, with who carried it", () => {
+    const items = [{ lootId: "painting", amount: 1, by: matriarch.id }, { lootId: "silver-chalice", amount: 1, by: trui.id }, { lootId: "painting", amount: 1, by: trui.id }];
+    const { aftermath, campaign } = step.apply(stepContext(ctx, base, report(base, { loot: items })));
+    expect(aftermath.loot).toEqual([{ ...items[0], funds: 120 }, { ...items[1], funds: 45 }, { ...items[2], funds: 120 }]);
+    expect(campaign.funds).toBe(base.funds + 285);
   });
 
   it("ignores other warbands' loot and refuses unknown loot", () => {

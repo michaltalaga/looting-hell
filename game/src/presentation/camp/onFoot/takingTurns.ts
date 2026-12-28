@@ -68,9 +68,7 @@ export class Turns {
     const { rises = 0 } = trip;
     const way = trackOf(trip);
     this.going = this.going.filter((other) => other.id !== trip.id && other.from + other.track.length / LOOKS > from);
-    let waits = 0;
-    let turn = this.clearTurn(from, waits, trip, way);
-    while (!turn && waits < LONGEST) turn = this.clearTurn(from, waits += WAITS, trip, way);
+    const { waits, turn } = this.firstClear(from, trip, way);
     const taken = turn ? this.outOfStep(turn, from, waits, trip, way) : { rises: from + waits, setsOff: from + waits + rises };
     const until = upUntil(trip, taken);
     // Counted back from when they set off, so that their steps are where they will be, to the moment.
@@ -78,11 +76,19 @@ export class Turns {
     return taken;
   }
 
+  /** How long they wait until their way is clear, and their turn then; null if it never is, however long they wait. */
+  private firstClear(from: number, trip: Trip, way: Takes): { readonly waits: number; readonly turn: Turn | null } {
+    let waits = 0;
+    let turn = this.clearTurn(from, waits, trip, way);
+    while (!turn && waits < LONGEST) turn = this.clearTurn(from, waits += WAITS, trip, way);
+    return { waits, turn };
+  }
+
   /** Their turn if they set off after waiting for so long: on their feet, or else as they are. Null where they would come too near to somebody. */
   private clearTurn(from: number, waits: number, trip: Trip, way: Takes): Turn | null {
     const setsOff = from + waits + (trip.rises ?? 0);
-    if (!this.isClear(way, setsOff) || !this.isClearOnceThere(trip, way, setsOff)) return null;
-    return [{ rises: from, setsOff }, { rises: from + waits, setsOff }].find((each) => this.isClear(upUntil(trip, each), each.rises)) ?? null;
+    if (!this.isClear(way, setsOff, trip.id) || !this.isClearOnceThere(trip, way, setsOff)) return null;
+    return [{ rises: from, setsOff }, { rises: from + waits, setsOff }].find((each) => this.isClear(upUntil(trip, each), each.rises, trip.id)) ?? null;
   }
 
   /** The turn, or one a moment later, that has them least in step with those already on their way. */

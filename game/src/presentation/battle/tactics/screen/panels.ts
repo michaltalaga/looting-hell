@@ -2,6 +2,7 @@ import type { TacticalIntent } from "../../../../application/battle/tactics/tact
 import type { TacticalBanner, TacticalViewModel } from "../../../../application/battle/tactics/tacticalModel";
 import { adminTools, forAdmin } from "../../../dom/adminTools";
 import { actionButton, bareActionButton, el } from "../../../dom/elements";
+import { withGold } from "../../../dom/goldText";
 import { ways } from "../../../dom/ways";
 import { BattleHistoryTray } from "../battleHistoryTray";
 import { EndTray } from "../endTray";
@@ -39,6 +40,9 @@ export class Panels {
   private readonly endTray: EndTray;
   private readonly history = new BattleHistoryTray();
   private readonly drawn = new Map<string, string>();
+  private model: TacticalViewModel | null = null;
+  /** Why something the player did on the board itself came to nothing, said in place of what clicking does. */
+  private told: string | null = null;
 
   constructor(host: PanelsHost) {
     this.host = host;
@@ -65,17 +69,29 @@ export class Panels {
     this.details.redraw();
   }
 
+  /** Tells the player why what they did on the board came to nothing, until told that they did something else, by null. */
+  tell(why: string | null): void {
+    this.told = why;
+    if (this.model) this.showLines(this.model);
+  }
+
   show(model: TacticalViewModel): void {
-    const { bar, ways: corners, hint, banner } = this.slots;
+    this.model = model;
+    const { bar, ways: corners, banner } = this.slots;
     this.showEndTray(model.endByHand);
     this.offerHistory(model.history);
-    if (this.changed("bar", [model.title, model.goal, model.heading, model.turn, model.retreat])) bar.replaceChildren(this.bar(model));
+    if (this.changed("bar", [model.title, model.goal, model.carried, model.heading, model.turn, model.retreat])) bar.replaceChildren(this.bar(model));
     if (this.changed("ways", [model.actions, model.finish, model.phase])) corners.replaceChildren(this.waysOn(model));
     this.portraits.band.show(model);
     this.portraits.enemies.show({ fighters: model.enemies, label: model.enemiesLabel });
     this.details.show(model.fighters);
-    if (this.changed("hint", [model.hint, model.notice, model.newsLine])) hint.replaceChildren(lines(model));
+    this.showLines(model);
     if (this.changed("banner", [model.banner])) banner.replaceChildren(model.banner ? this.banner(model.banner) : el("span"));
+  }
+
+  private showLines({ hint, newsLine, ...model }: TacticalViewModel): void {
+    const notice = this.told ?? model.notice;
+    if (this.changed("hint", [hint, notice, newsLine])) this.slots.hint.replaceChildren(lines({ hint, notice, newsLine }));
   }
 
   /** The tool that ends the battle by hand, where the player has it. */
@@ -112,6 +128,7 @@ export class Panels {
       { className: "battle-bar" },
       el("div", { className: "battle-title" }, model.title, model.goal ? el("p", { className: "battle-goal", attrs: { "data-testid": "goal" } }, model.goal) : null),
       el("span", { className: "tactics-heading", attrs: { "data-testid": "round" } }, model.heading),
+      model.carried ? el("span", { className: "battle-carried", attrs: { "data-testid": "carried" } }, ...withGold(model.carried)) : null,
       model.turn ? el("span", { className: `tactics-turn${model.yourTurn ? " yours" : ""}`, attrs: { "data-testid": "turn" } }, model.turn) : null,
       this.lookSlot,
       el("span", { className: "grow" }),
@@ -122,9 +139,9 @@ export class Panels {
   }
 
   /** What can be done now, in the window's corner. */
-  private waysOn({ actions, finish, phase }: TacticalViewModel): HTMLElement {
+  private waysOn({ actions, finish }: TacticalViewModel): HTMLElement {
     const { emit } = this.host;
-    return ways({ left: [], right: [...actions.map((action) => actionButton(action, emit, phase === "fighting" ? "onward" : "other")), finish && actionButton(finish, emit, "onward")] });
+    return ways({ left: [], right: [...actions.map((action) => actionButton(action, emit, action.intent.type === "endActivation" ? "onward" : "other")), finish && actionButton(finish, emit, "onward")] });
   }
 
   private banner({ title, detail, goBack, leave }: TacticalBanner): HTMLElement {
@@ -132,7 +149,7 @@ export class Panels {
       "div",
       { className: "box tactics-banner", attrs: { "data-testid": "banner", role: "dialog", "aria-label": title } },
       this.host.isEndTold() ? null : el("h2", { className: "heading big" }, title),
-      el("p", { className: "tactics-banner-detail" }, detail),
+      el("p", { className: "tactics-banner-detail" }, ...withGold(detail)),
       goBack && adminTools("banner-admin", forAdmin(bareActionButton(goBack, this.host.emit))),
       actionButton(leave, this.host.leave, "onward"),
     );
@@ -140,7 +157,7 @@ export class Panels {
 }
 
 /** What has just happened, and what clicking does now, or why it did nothing. */
-function lines({ newsLine, notice, hint }: TacticalViewModel): HTMLElement {
+function lines({ newsLine, notice, hint }: Pick<TacticalViewModel, "newsLine" | "notice" | "hint">): HTMLElement {
   return el(
     "div",
     { className: "tactics-lines" },

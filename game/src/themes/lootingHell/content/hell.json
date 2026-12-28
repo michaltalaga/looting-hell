@@ -1,0 +1,1112 @@
+[
+  {
+    "id": "outskirts",
+    "name": "The Outskirts",
+    "about": "Right behind the gate. Few guards, and half of them asleep.",
+    "districts": [
+      {
+        "id": "ferry-landing",
+        "name": "Ferry Landing",
+        "about": "Everybody who crosses pays the ferryman a coin. Somebody has to count them.",
+        "raids": [
+          {
+            "id": "toll-gate",
+            "name": "Rob the toll-gate",
+            "description": "Imps take a toll of souls at the bridge. Their strongbox is never full for long.",
+            "terrains": [
+              "banks-of-acheron",
+              "marsh-of-styx"
+            ],
+            "guards": {
+              "name": "Toll-imps",
+              "groups": [
+                {
+                  "foe": "imp",
+                  "count": 3
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 2,
+                "max": 3
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 1,
+                  "amount": {
+                    "min": 25,
+                    "max": 45
+                  }
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 1
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 5
+                }
+              ]
+            }
+          },
+          {
+            "id": "late-boat",
+            "name": "Meet the late boat",
+            "description": "A boat unloads after dark, and nobody has gone through its passengers' pockets yet.",
+            "terrains": [
+              "banks-of-acheron",
+              "marsh-of-styx"
+            ],
+            "guards": {
+              "name": "the landing's imps",
+              "groups": [
+                {
+                  "foe": "imp",
+                  "count": 5
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 2,
+                "max": 4
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 1,
+                  "amount": {
+                    "min": 30,
+                    "max": 50
+                  }
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 3
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 3
+                }
+              ]
+            }
+          },
+          {
+            "id": "night-tolls",
+            "name": "Take the night's tolls",
+            "description": "The night shift has its takings piled up on the pier, and a fiend to sit on them.",
+            "terrains": [
+              "banks-of-acheron",
+              "marsh-of-styx"
+            ],
+            "guards": {
+              "name": "the night shift",
+              "groups": [
+                {
+                  "foe": "imp",
+                  "count": 3
+                },
+                {
+                  "foe": "fiend",
+                  "count": 1
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 3,
+                "max": 4
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 1,
+                  "amount": {
+                    "min": 35,
+                    "max": 60
+                  }
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 2
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 4
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "pawnshops",
+        "name": "The Pawnshops",
+        "about": "The dead pawn what they were buried with, for one more day before their sentence.",
+        "raids": [
+          {
+            "id": "shuttered-pawnshop",
+            "name": "Break in behind the shutters",
+            "description": "The brokers have closed for the night and are counting pledges by one candle.",
+            "terrains": [
+              "garden-of-torments"
+            ],
+            "guards": {
+              "name": "two brokers",
+              "groups": [
+                {
+                  "foe": "clerk-devil",
+                  "count": 2
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 2,
+                "max": 3
+              },
+              "goods": [
+                {
+                  "loot": "silver-chalice",
+                  "weight": 1
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 6
+                }
+              ]
+            }
+          },
+          {
+            "id": "bishops-pledge",
+            "name": "Carry off a bishop's pledge",
+            "description": "A bishop has pawned the plate of his whole cathedral, one chalice at a time.",
+            "terrains": [
+              "garden-of-torments"
+            ],
+            "guards": {
+              "name": "the brokers and their runners",
+              "groups": [
+                {
+                  "foe": "clerk-devil",
+                  "count": 2
+                },
+                {
+                  "foe": "imp",
+                  "count": 2
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 2,
+                "max": 3
+              },
+              "goods": [
+                {
+                  "loot": "silver-chalice",
+                  "weight": 5
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 3
+                }
+              ]
+            }
+          },
+          {
+            "id": "auction-of-pledges",
+            "name": "Spoil the auction of pledges",
+            "description": "What nobody came back for goes under the hammer today. Every broker of the quarter is there.",
+            "terrains": [
+              "garden-of-torments"
+            ],
+            "guards": {
+              "name": "the brokers of the quarter",
+              "groups": [
+                {
+                  "foe": "clerk-devil",
+                  "count": 4
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 2,
+                "max": 3
+              },
+              "goods": [
+                {
+                  "loot": "painting",
+                  "weight": 1
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 2
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 5
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "indulgence-market",
+        "name": "The Indulgence Market",
+        "about": "Devils sell pardons to people who are damned already. Business is good.",
+        "raids": [
+          {
+            "id": "packed-stalls",
+            "name": "Rob the last stall",
+            "description": "Most of the pedlars have packed up. Two are still arguing over the takings.",
+            "terrains": [
+              "devils-fair"
+            ],
+            "guards": {
+              "name": "two pardoners",
+              "groups": [
+                {
+                  "foe": "hypocrite",
+                  "count": 2
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 2,
+                "max": 4
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 1,
+                  "amount": {
+                    "min": 30,
+                    "max": 50
+                  }
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 3
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 2
+                }
+              ]
+            }
+          },
+          {
+            "id": "new-pardon",
+            "name": "Break up a sale of pardons",
+            "description": "A pardon for sins not yet thought of is on sale today, sung out by a cantor.",
+            "terrains": [
+              "devils-fair"
+            ],
+            "guards": {
+              "name": "the pardoners",
+              "groups": [
+                {
+                  "foe": "hypocrite",
+                  "count": 3
+                },
+                {
+                  "foe": "cantor",
+                  "count": 1
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 3,
+                "max": 4
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 1,
+                  "amount": {
+                    "min": 45,
+                    "max": 65
+                  }
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 4
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "market-day",
+            "name": "Plunder market day",
+            "description": "Every pardoner of the Outskirts has a stall up, with a warden to keep the peace.",
+            "terrains": [
+              "devils-fair"
+            ],
+            "size": "medium",
+            "guards": {
+              "name": "the whole market",
+              "groups": [
+                {
+                  "foe": "hypocrite",
+                  "count": 3
+                },
+                {
+                  "foe": "cantor",
+                  "count": 1
+                },
+                {
+                  "foe": "horned-warden",
+                  "count": 1
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 4,
+                "max": 5
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 1,
+                  "amount": {
+                    "min": 60,
+                    "max": 90
+                  }
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 4
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "kitchens",
+        "name": "The Kitchens",
+        "about": "Gluttons cook here for ever and never eat. The cooks are paid in table silver.",
+        "raids": [
+          {
+            "id": "cold-ovens",
+            "name": "Raid the cold ovens",
+            "description": "The fires are out, and two cooks sleep on what they were paid.",
+            "terrains": [
+              "hells-kitchen"
+            ],
+            "guards": {
+              "name": "two cooks",
+              "groups": [
+                {
+                  "foe": "fiend",
+                  "count": 2
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 3,
+                "max": 4
+              },
+              "goods": [
+                {
+                  "loot": "silver-chalice",
+                  "weight": 3
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 2
+                }
+              ]
+            }
+          },
+          {
+            "id": "cooks-pay-night",
+            "name": "Rob the cooks on pay night",
+            "description": "The cooks have their wages in front of them, and are too full of drink to put them away.",
+            "terrains": [
+              "hells-kitchen"
+            ],
+            "guards": {
+              "name": "the cooks",
+              "groups": [
+                {
+                  "foe": "fiend",
+                  "count": 3
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 4,
+                "max": 5
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 1,
+                  "amount": {
+                    "min": 35,
+                    "max": 60
+                  }
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 4
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 2
+                }
+              ]
+            }
+          },
+          {
+            "id": "princes-feast",
+            "name": "Clear a prince's table",
+            "description": "A prince of Hell dines here tonight. His plate has come ahead of him, with a warden to watch it.",
+            "terrains": [
+              "hells-kitchen"
+            ],
+            "size": "medium",
+            "guards": {
+              "name": "the prince's kitchen",
+              "groups": [
+                {
+                  "foe": "fiend",
+                  "count": 3
+                },
+                {
+                  "foe": "horned-warden",
+                  "count": 1
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 4,
+                "max": 5
+              },
+              "goods": [
+                {
+                  "loot": "painting",
+                  "weight": 1
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 4
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 4
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "mammons-diggings",
+        "name": "Mammon's Diggings",
+        "about": "Misers roll their stones up from the shaft for ever. Mammon keeps the gold, they keep the stones.",
+        "raids": [
+          {
+            "id": "fallen-shaft",
+            "name": "Dig into the fallen shaft",
+            "description": "A shaft has caved in, and what was in the carts lies about for whoever comes first.",
+            "terrains": [
+              "mines-of-mammon"
+            ],
+            "guards": {
+              "name": "two wardens",
+              "groups": [
+                {
+                  "foe": "horned-warden",
+                  "count": 2
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 2,
+                "max": 3
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 3,
+                  "amount": {
+                    "min": 45,
+                    "max": 75
+                  }
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "overseers-count",
+            "name": "Interrupt the overseer's count",
+            "description": "The overseer counts the week's gold today, twice, with clerks to check the wardens and wardens to check the clerks.",
+            "terrains": [
+              "mines-of-mammon"
+            ],
+            "size": "medium",
+            "guards": {
+              "name": "the overseer's men",
+              "groups": [
+                {
+                  "foe": "horned-warden",
+                  "count": 3
+                },
+                {
+                  "foe": "clerk-devil",
+                  "count": 2
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 3,
+                "max": 4
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 3,
+                  "amount": {
+                    "min": 50,
+                    "max": 80
+                  }
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 1
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "full-cart",
+            "name": "Stop the full cart",
+            "description": "A cart comes up heaped to the brim, and four wardens walk beside it.",
+            "terrains": [
+              "mines-of-mammon"
+            ],
+            "size": "medium",
+            "guards": {
+              "name": "the cart's escort",
+              "groups": [
+                {
+                  "foe": "horned-warden",
+                  "count": 4
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 3,
+                "max": 4
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 3,
+                  "amount": {
+                    "min": 55,
+                    "max": 85
+                  }
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dis",
+    "name": "Dis, the Walled City",
+    "about": "Tax clerks, smiths and heretics, and wardens enough for all of them.",
+    "barrier": {
+      "words": "Iron walls all round. The devils shut the gate in Dante's face too.",
+      "relic": "The Toe of Saint Servatius",
+      "why": "Saint Peter gave Servatius a key to heaven. Any gate opens for his foot.",
+      "lootId": "toe-of-st-servatius"
+    },
+    "districts": [
+      {
+        "id": "tax-house",
+        "name": "The Tax House",
+        "about": "Every coin that falls into Hell is taxed here, and then taxed again.",
+        "raids": [
+          {
+            "id": "counting-house",
+            "name": "Break into the counting house",
+            "description": "Mammon's clerks tally every coin that falls into Hell. Their vault is deep.",
+            "terrains": [
+              "mammons-vault"
+            ],
+            "size": "large",
+            "guards": {
+              "name": "Mammon's clerks and wardens",
+              "groups": [
+                {
+                  "foe": "clerk-devil",
+                  "count": 4
+                },
+                {
+                  "foe": "horned-warden",
+                  "count": 3
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 4,
+                "max": 5
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 3,
+                  "amount": {
+                    "min": 60,
+                    "max": 100
+                  }
+                },
+                {
+                  "loot": "painting",
+                  "weight": 1
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 2
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 2
+                }
+              ]
+            }
+          },
+          {
+            "id": "collectors-return",
+            "name": "Waylay the tax collectors",
+            "description": "The collectors are on their way back through the streets, and their sacks are full.",
+            "terrains": [
+              "street-of-dis"
+            ],
+            "size": "medium",
+            "guards": {
+              "name": "the collectors and their escort",
+              "groups": [
+                {
+                  "foe": "clerk-devil",
+                  "count": 3
+                },
+                {
+                  "foe": "fiend",
+                  "count": 3
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 4,
+                "max": 5
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 3,
+                  "amount": {
+                    "min": 70,
+                    "max": 110
+                  }
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 2
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 2
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "archive-of-sins",
+        "name": "The Archive of Sins",
+        "about": "Every sin ever done is written down here, with a picture where words fail.",
+        "raids": [
+          {
+            "id": "copyists-room",
+            "name": "Rob the copyists",
+            "description": "The copyists work by silver candlelight, and look up from the page only to dip the quill.",
+            "terrains": [
+              "library-of-sins"
+            ],
+            "guards": {
+              "name": "the copyists",
+              "groups": [
+                {
+                  "foe": "clerk-devil",
+                  "count": 6
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 3,
+                "max": 5
+              },
+              "goods": [
+                {
+                  "loot": "painting",
+                  "weight": 1
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 2
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 4
+                }
+              ]
+            }
+          },
+          {
+            "id": "sealed-shelves",
+            "name": "Open the sealed shelves",
+            "description": "What popes and princes paid to have hidden hangs behind a locked grille.",
+            "terrains": [
+              "library-of-sins"
+            ],
+            "size": "medium",
+            "guards": {
+              "name": "the keepers of the seal",
+              "groups": [
+                {
+                  "foe": "clerk-devil",
+                  "count": 3
+                },
+                {
+                  "foe": "horned-warden",
+                  "count": 3
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 4,
+                "max": 5
+              },
+              "goods": [
+                {
+                  "loot": "painting",
+                  "weight": 2
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 2
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 3
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "ironworks",
+        "name": "The Ironworks",
+        "about": "The chains and cauldrons of all Hell are forged here. The smiths never let a fire go out.",
+        "raids": [
+          {
+            "id": "smiths-strongroom",
+            "name": "Empty the smiths' strongroom",
+            "description": "The smiths are paid in whatever is due to be melted down. It lies in a heap by the furnace.",
+            "terrains": [
+              "hells-forge"
+            ],
+            "guards": {
+              "name": "the smiths",
+              "groups": [
+                {
+                  "foe": "fiend",
+                  "count": 5
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 4,
+                "max": 6
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 3,
+                  "amount": {
+                    "min": 60,
+                    "max": 100
+                  }
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 4
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "shipment-of-chains",
+            "name": "Seize a shipment of chains",
+            "description": "A shipment leaves for the lower levels today, and the money for it has just come.",
+            "terrains": [
+              "hells-forge"
+            ],
+            "size": "medium",
+            "guards": {
+              "name": "the smiths and the escort",
+              "groups": [
+                {
+                  "foe": "fiend",
+                  "count": 3
+                },
+                {
+                  "foe": "horned-warden",
+                  "count": 3
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 4,
+                "max": 5
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 3,
+                  "amount": {
+                    "min": 80,
+                    "max": 120
+                  }
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 2
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "burning-tombs",
+        "name": "The Burning Tombs",
+        "about": "Heretics lie here in open graves on fire, each with all he owned. Their mourners are paid by the hour.",
+        "raids": [
+          {
+            "id": "rich-heretics",
+            "name": "Rob the rich heretics",
+            "description": "Popes, bankers and an emperor lie in this row. The mourners have stopped to rest.",
+            "terrains": [
+              "burning-tombs"
+            ],
+            "guards": {
+              "name": "the hired mourners",
+              "groups": [
+                {
+                  "foe": "hypocrite",
+                  "count": 5
+                },
+                {
+                  "foe": "cantor",
+                  "count": 1
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 4,
+                "max": 5
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 2,
+                  "amount": {
+                    "min": 50,
+                    "max": 90
+                  }
+                },
+                {
+                  "loot": "painting",
+                  "weight": 1
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 2
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "new-tomb",
+            "name": "Come to a new heretic's funeral",
+            "description": "The tomb isn't closed yet, and the Malebranche have come up to pay their respects.",
+            "terrains": [
+              "burning-tombs"
+            ],
+            "size": "medium",
+            "guards": {
+              "name": "the funeral guests",
+              "groups": [
+                {
+                  "foe": "malebranche",
+                  "count": 4
+                },
+                {
+                  "foe": "hypocrite",
+                  "count": 2
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 4,
+                "max": 5
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 2,
+                  "amount": {
+                    "min": 70,
+                    "max": 100
+                  }
+                },
+                {
+                  "loot": "painting",
+                  "weight": 1
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 2
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 2
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "river-of-blood",
+    "name": "The River of Blood",
+    "about": "Tyrants boil in it up to their eyebrows.",
+    "barrier": {
+      "words": "A river of boiling blood, too deep to wade.",
+      "relic": "The Arm of Saint Christopher",
+      "why": "He carried travellers over a river on his shoulders."
+    },
+    "districts": []
+  },
+  {
+    "id": "ten-ditches",
+    "name": "The Ten Ditches",
+    "about": "Liars, forgers and false priests, each kind in a ditch of its own.",
+    "barrier": {
+      "words": "A cliff nobody can climb. Dante rode down on Geryon, the beast of fraud.",
+      "relic": "The Feather of the Archangel Gabriel",
+      "why": "Surely a parrot's. The beast of fraud honours a good fake."
+    },
+    "districts": []
+  },
+  {
+    "id": "the-ice",
+    "name": "The Ice",
+    "about": "Traitors lie frozen in it, with the Devil in the middle.",
+    "barrier": {
+      "words": "A well guarded by giants, and a cold that kills.",
+      "relic": "The Coals of Saint Lawrence",
+      "why": "He was roasted on them, and they never went out."
+    },
+    "districts": []
+  }
+]

@@ -28,8 +28,10 @@ const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
 const CONTROLS = [".battle-look-slot button", ".options-toggle", ".battle-bar > .button:last-of-type", ".ways .button", ".band-sizes", ".moods", ".place-picker button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first"];
 /** How far a fighter near the middle of the screen may move, in pixels, when 3D gives way to flat pixels: 3D draws near things larger, those don't. */
 const PERSPECTIVE = 40;
-/** How far the mouse drags the board, and one push of its wheel, in pixels. */
+/** How far the mouse drags the board, and its wheel turns to go nearer, in pixels. */
 const DRAG = 250;
+/** One push of the wheel toward the player, a floor down in a house, in the pixels it reports. */
+const WHEEL_PUSH = 100;
 /** How much more of one of red, green and blue than of the others makes a pixel clearly that colour, from 0 to 255; and at least how many pixels of the small board turn green once the free hexes are lit. */
 const CLEARLY = 25;
 const LIT_GROUND = 20_000;
@@ -61,8 +63,10 @@ const AHEAD = 180;
 /** A window with few pixels to draw, and the part of it where only the board shows. */
 const SMALL_WINDOW = { width: 960, height: 540 };
 const SMALL_BOARD = { x: 290, y: 120, width: 670, height: 330 };
+/** How far under the end of its sign's stalk the middle of a large find is, in pixels. */
+const BELOW_STALK = 16;
 /** A battlefield with a farmhouse of several floors right before the band, where the board is taken hold of, and which spot the tag over the first of the band is dragged towards to bring the house into that window, wherever the view had her, and where it then is there: all of it, a part of its front clear of buttons, and of the tag over whoever is inside, with the floor of its ground floor behind, clicks that land on that floor and on the one above, and some of the ground beside the house. Another once what stands in open country changes. */
-const HOUSE = { seed: "seed=1", grip: { x: 500, y: 150 }, towards: { x: 642, y: 498 }, all: { x: 330, y: 40, width: 460, height: 410 }, front: { x: 545, y: 165, width: 90, height: 65 }, inside: { x: 575, y: 215 }, upstairs: { x: 600, y: 180 }, beside: { x: 290, y: 430, width: 90, height: 50 } };
+const HOUSE = { seed: "seed=1", grip: { x: 500, y: 150 }, towards: { x: 642, y: 498 }, all: { x: 330, y: 40, width: 460, height: 410 }, front: { x: 545, y: 165, width: 90, height: 65 }, inside: { x: 575, y: 215 }, upstairs: { x: 600, y: 180 }, beside: { x: 290, y: 300, width: 60, height: 100 } };
 /** How much darker the floor of a house is than its front, as a share of its brightness, and where the ground is than itself while a cellar is shown; and how much of the front's part of the picture is lit green while the floor behind it is. */
 const FLOOR_DARKER = 0.75;
 const UNDER_THE_GROUND = 0.5;
@@ -426,7 +430,7 @@ test("changing the look keeps the camera where it is", async ({ page }) => {
   }
 });
 
-test("dragging the board moves it, the right button turns it and the wheel goes nearer, as in the camp, and none of them lets the chosen fighter go", async ({ page }) => {
+test("dragging the board moves it, the right button turns it and the wheel with Ctrl goes nearer, as the page says to whoever turns it without, and none of them lets the chosen fighter go", async ({ page }) => {
   await openTrial(page, "&mood=bright");
   const tag = await tagOfMiddle(page);
   const board = (await page.getByTestId("battlefield").boundingBox(DRAWN))!;
@@ -441,11 +445,20 @@ test("dragging the board moves it, the right button turns it and the wheel goes 
   await drag("right");
   await expect.poll(async () => apart(await middleOf(tag), moved), DRAWN).toBeGreaterThan(PERSPECTIVE);
   const turned = await whereItStops(page, tag);
-  // While the CPU draws the board a wheel event can be lost, so the wheel turns again until the view has zoomed.
+  // While the CPU draws the board a wheel event can be lost, so the wheel turns again until it has been heard.
+  const hint = page.getByTestId("hint");
+  await expect.poll(async () => {
+    await page.mouse.wheel(0, -DRAG);
+    return hint.textContent();
+  }, DRAWN).toContain("Hold Ctrl");
+  expect(apart(await whereItStops(page, tag), turned)).toBeLessThanOrEqual(1);
+  await page.keyboard.down("Control");
   await expect.poll(async () => {
     await page.mouse.wheel(0, -DRAG);
     return apart(await middleOf(tag), turned);
-  }, DRAWN).toBeGreaterThan(0);
+  }, DRAWN).toBeGreaterThan(1);
+  await page.keyboard.up("Control");
+  await expect(hint).not.toContainText("Hold Ctrl");
   await expect(tag).toHaveCount(1);
   await expectDragToTakeNothing(page, "the battle");
 });
@@ -636,11 +649,17 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect.poll(() => brightness(page, HOUSE.front), DRAWN).toBeLessThan(closed * FLOOR_DARKER);
     });
 
-    test("shows any of its floors, by button and by key, and is walked up and down in", async ({ page }) => {
+    test("shows any of its floors, by the wheel, by button and by key, and is walked up and down in", async ({ page }) => {
       await lookAtIt(page);
       const shown = page.getByTestId("storeys").locator('[aria-pressed="true"]');
       const arrow = tagIn(page).getByRole("img", { name: /^On a floor/ });
+      // The page is told of the wheel, as an event of its own may be lost while the CPU draws the board.
+      const turnWheel = (deltaY: number) => page.getByTestId("battlefield").dispatchEvent("wheel", { deltaY, cancelable: true });
       await expect(shown).toHaveText("Roofs");
+      for (const [deltaY, floor] of [[WHEEL_PUSH, "Upper floor"], [WHEEL_PUSH, "Ground"], [-WHEEL_PUSH, "Upper floor"], [-WHEEL_PUSH, "Roofs"]] as const) {
+        await turnWheel(deltaY);
+        await expect(shown).toHaveText(floor);
+      }
       await page.getByRole("button", { name: "Upper floor" }).click();
       await expect(shown).toHaveText("Upper floor");
       await sendTo(page, HOUSE.upstairs);
@@ -658,6 +677,42 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect(shown).toHaveText("Roofs");
       await chips(page, "waiting").first().click();
       await expect(shown).toHaveText("Upper floor");
+    });
+
+    test("shows what lies in it once somebody of the band sees it, with a cursor of its own over it, and a click on its price has it taken along", async ({ page }) => {
+      await lookAtIt(page);
+      const signs = page.getByTestId("find-sign");
+      const carried = page.getByTestId("carried");
+      await sendTo(page, HOUSE.inside);
+      await expect(signs.first()).toBeVisible();
+      await expect(carried).toHaveCount(0);
+      // What it is, is said only while it is pointed at.
+      const priceAlone = /^\d+ gold$/;
+      await expect(signs.first()).toHaveText(priceAlone);
+      // The dearest is a large one, which takes both hands.
+      const prices = await signs.evaluateAll((all) => all.map((sign) => Number.parseInt(sign.textContent ?? "", 10)));
+      const dearest = signs.nth(prices.indexOf(Math.max(...prices)));
+      const { x, y, width, height } = await atRest(dearest);
+      // It stands under where the stalk of its sign ends, and the mouse is a hand over the thing itself as over its sign.
+      const cursor = () => page.getByTestId("battlefield").evaluate((board) => getComputedStyle(board).cursor);
+      const stalk = await dearest.evaluate((sign) => Number.parseFloat((sign as HTMLElement).style.getPropertyValue("--stalk")));
+      await page.mouse.move(HOUSE.beside.x, HOUSE.beside.y);
+      await expect.poll(() => page.locator("[data-on-thing]").count()).toBe(0);
+      const overGround = await cursor();
+      await page.mouse.move(x + width / 2, y + height + stalk + BELOW_STALK);
+      await expect.poll(cursor).not.toBe(overGround);
+      const overThing = await cursor();
+      await page.mouse.move(HOUSE.beside.x, HOUSE.beside.y);
+      await expect.poll(cursor).toBe(overGround);
+      await page.mouse.move(x + width / 2, y + height / 2);
+      await expect(signs.filter({ hasNotText: priceAlone })).toHaveCount(1);
+      await expect.poll(cursor).toBe(overThing);
+      await page.mouse.click(x + width / 2, y + height / 2);
+      await expect(carried).toHaveText(/\d/, ENEMY_TURN);
+      // The button to put it down stands clear of the words beside it.
+      await expect(page.getByRole("button", { name: /^Put down/ })).toBeVisible();
+      await expect.poll(() => clashes(page)).toEqual([]);
+      await expect(signs).toHaveCount(prices.length - 1);
     });
   });
 });

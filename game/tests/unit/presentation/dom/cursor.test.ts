@@ -7,25 +7,32 @@ import { PixelCursor } from "../../../../src/presentation/dom/cursor/pixelCursor
 import type { KitPiece } from "../../../../src/presentation/dom/uiKit";
 
 const PLANK: KitPiece = { scaling: "fixed", width: 96, height: 128, cornerWidth: 0, cornerHeight: 0, reach: 0, paper: null, ink: null, accent: null, tip: { x: 6, y: 8 }, looks: new Map([["normal", "/plank.webp"], ["hover", "/lit.webp"]]) };
+const HAND: KitPiece = { ...PLANK, width: 128, height: 128, tip: { x: 40, y: 8 }, looks: new Map([["normal", "/hand.webp"], ["hover", "/lit-hand.webp"]]) };
 
 describe("a painted cursor", () => {
   it("is as long as asked for, whatever its picture's size, and points where that does", () => {
-    const { plain, lit } = new PaintedCursor(PLANK).at(64);
+    const { plain, lit } = new PaintedCursor(PLANK, HAND).at(64);
     expect(plain).toEqual({ image: 'image-set(url("/plank.webp") 2x)', width: 48, height: 64, tip: { x: 3, y: 4 } });
     expect(lit).toEqual({ ...plain, image: 'image-set(url("/lit.webp") 2x)' });
-    expect(new PaintedCursor(PLANK).at(32).plain).toMatchObject({ width: 24, height: 32, tip: { x: 2, y: 2 } });
+    expect(new PaintedCursor(PLANK, HAND).at(32).plain).toMatchObject({ width: 24, height: 32, tip: { x: 2, y: 2 } });
   });
 
-  it("looks the same over what can be clicked where it has no other look", () => {
-    const { plain, lit } = new PaintedCursor({ ...PLANK, looks: new Map([["normal", "/plank.webp"]]) }).at(32);
+  it("turns into a hand lit up over things, as long as itself, with a tip of its own", () => {
+    expect(new PaintedCursor(PLANK, HAND).at(64).hand).toEqual({ image: 'image-set(url("/lit-hand.webp") 2x)', width: 64, height: 64, tip: { x: 20, y: 4 } });
+  });
+
+  it("looks as it always does over what can be clicked and over things where it has no other look", () => {
+    const plainly = (piece: KitPiece): KitPiece => ({ ...piece, looks: new Map([...piece.looks].slice(0, 1)) });
+    const { plain, lit, hand } = new PaintedCursor(plainly(PLANK), plainly(HAND)).at(32);
     expect(lit).toEqual(plain);
+    expect(hand.image).toContain("/hand.webp");
   });
 });
 
 describe("a cursor in pixel art", () => {
   const FINE = ["a", "ab", "aba", "ab", ".b", ".b"];
   const COARSE = ["a", "ab"];
-  const cursor = new PixelCursor({ colours: { a: "#aa0000", b: "#0000bb" }, drawings: [COARSE, FINE] });
+  const cursor = new PixelCursor({ colours: { a: "#aa0000", b: "#0000bb" }, arrow: [COARSE, FINE], hand: [[".b", "aab", ".a", ".a", ".a", ".a"], ["ab", "ab"]] });
   const svgOf = ({ image }: CursorPicture) => new DOMParser().parseFromString(decodeURIComponent(image.slice('url("data:image/svg+xml,'.length, -'")'.length)), "image/svg+xml").documentElement;
   const inkOf = (picture: CursorPicture) => [...svgOf(picture).children].map((path) => [path.getAttribute("fill"), path.getAttribute("d")]);
 
@@ -35,6 +42,15 @@ describe("a cursor in pixel art", () => {
     expect(cursor.at(24).plain).toMatchObject({ width: 15, height: 24, tip: { x: 3, y: 3 } });
     expect(cursor.at(12).plain).toMatchObject({ width: 12, height: 12, tip: { x: 3, y: 3 } });
     expect(() => cursor.at(15)).toThrow(Error);
+  });
+
+  it("turns into a hand of the same material, lit up, that points with the end of its first finger", () => {
+    const { hand, lit } = cursor.at(16);
+    expect(hand).toMatchObject({ width: 10, height: 16, tip: { x: 4, y: 2 } });
+    const [litEdge, ...inside] = inkOf(hand);
+    expect(litEdge?.[0]).toBe(inkOf(lit)[0]?.[0]);
+    expect(inside.map(([colour]) => colour)).toEqual(["#aa0000", "#0000bb"]);
+    expect(cursor.at(12).hand).toMatchObject({ width: 12, height: 12 });
   });
 
   it("is drawn in its colours inside a line of one pixel, which alone is lit over what can be clicked", () => {
@@ -54,7 +70,7 @@ describe("the cursor over the page", () => {
   const WIDE = 800;
   const HIGH = 600;
   const look = (image: string): CursorPicture => ({ image: `url("/${image}.png")`, width: 20, height: 30, tip: { x: 2, y: 3 } });
-  const LOOKS = { plain: look("plain"), lit: look("lit") };
+  const LOOKS = { plain: look("plain"), lit: look("lit"), hand: { ...look("hand"), width: 40, tip: { x: 12, y: 3 } } };
   const root = document.documentElement;
   const asked = (name: string) => root.style.getPropertyValue(name);
   const drawn = () => document.querySelector<HTMLElement>(".drawn-cursor");
@@ -78,17 +94,17 @@ describe("the cursor over the page", () => {
     delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
   });
 
-  it("is the browser's to show, in both its looks, with the system's where it can't", () => {
+  it("is the browser's to show, in all its looks, with the system's where it can't", () => {
     move(400, 300);
     expect(asked("--cursor")).toBe('url("/plain.png") 2 3, default');
     expect(asked("--cursor-lit")).toBe('url("/lit.png") 2 3, pointer');
+    expect(asked("--cursor-hand")).toBe('url("/hand.png") 12 3, pointer');
     expect(drawn()).toBeNull();
   });
 
   it.each([["right", WIDE - 10, 300], ["lower", 400, HIGH - 10], ["left", 1, 300], ["upper", 400, 1]])("is drawn on the page near the window's %s edge, where the browser wouldn't show it, and is the browser's again further in", (_edge, x, y) => {
     move(x, y);
-    expect(asked("--cursor")).toBe("none");
-    expect(asked("--cursor-lit")).toMatch(/none$/);
+    for (const name of ["--cursor", "--cursor-lit", "--cursor-hand"]) expect(asked(name)).toMatch(/none$/);
     expect(drawn()?.style).toMatchObject({ visibility: "visible", translate: `${x - 2}px ${y - 3}px`, backgroundImage: 'url("/plain.png")' });
     over = "--cursor-lit";
     move(x, y);
@@ -96,6 +112,17 @@ describe("the cursor over the page", () => {
     move(400, 300);
     expect(drawn()).toBeNull();
     expect(asked("--cursor")).toBe('url("/plain.png") 2 3, default');
+  });
+
+  it("changes there too as what is under a resting mouse turns into something else", async () => {
+    move(WIDE - 10, 300);
+    over = "--cursor-hand";
+    await expect.poll(() => drawn()?.style).toMatchObject({ backgroundImage: 'url("/hand.png")', width: "40px", translate: `${WIDE - 10 - 12}px 297px` });
+  });
+
+  it("is drawn on the page from where any of its looks would stick out of the window", () => {
+    move(WIDE - 25, 300);
+    expect(drawn()?.style.backgroundImage).toBe('url("/plain.png")');
   });
 
   it("leaves a field to type in there the browser's own sign", () => {
@@ -119,8 +146,9 @@ describe("the cursor over the page", () => {
     const cursor = new GameCursor(document);
     cursor.wear(LOOKS);
     move(WIDE - 10, 300);
-    cursor.wear({ plain: look("larger"), lit: look("larger-lit") });
+    cursor.wear({ plain: look("larger"), lit: look("larger-lit"), hand: look("larger-hand") });
     expect(asked("--cursor")).toContain("/larger.png");
     expect(asked("--cursor-lit")).toContain("/larger-lit.png");
+    expect(asked("--cursor-hand")).toContain("/larger-hand.png");
   });
 });

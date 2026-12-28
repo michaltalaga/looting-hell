@@ -21,16 +21,48 @@ export interface Fought {
   readonly covering: HTMLElement;
 }
 
-/** One kind of loot the band brings home. */
-export interface Spoil {
+/** Part of one kind of loot: of which kind, by its place among them, how much of all of that kind it is, from 0 to 1, and what it is worth. */
+export interface LootPart {
   readonly lootId: string;
+  readonly spoil: number;
+  readonly share: number;
+  readonly funds: number;
+  /** Whether it is coin in nothing, which is seen only as it is poured; carried out in a chest, it is that chest. */
+  readonly isCoin: boolean;
+}
+
+/** One thing the band carried out, which it throws onto a pile and sells. */
+export interface Find extends LootPart {
+  /** Who carried it out; null where that isn't known. */
+  readonly by: string | null;
+  /** Whether that took both arms; if not, it was in a pocket. */
+  readonly inArms: boolean;
+  /** What it fetches: the view lays it over the thing and has it show, by the class `told`, as that is sold. */
+  readonly price: HTMLElement;
+}
+
+/** One kind of loot that whoever had the mission done pays with. */
+export interface Payment extends LootPart {
   /** How many pieces of it there are to see; coin is seen as handfuls instead. */
   readonly pieces: number;
 }
 
-/** What the band brings home, and what the player reads of what it came to, which the view lays over the chest it goes into. */
+/** Whoever had the mission done, who waits there for the band. */
+export interface ClientSeen {
+  readonly villagerId: string;
+  /** What the player reads of them: the view lays it where they are seen. */
+  readonly tag: HTMLElement;
+  /** Whether they pay, once they have heard how it went. */
+  readonly pays: boolean;
+  /** What they asked for, and who has it, if it was brought. */
+  readonly takes: { readonly propId: string; readonly broughtBy: string | null } | null;
+}
+
+/** What the band brings home, who waits for it there, and what the player reads of what it came to, which the view lays over the chest its gold goes into. */
 export interface Haul {
-  readonly loot: readonly Spoil[];
+  readonly finds: readonly Find[];
+  readonly pay: readonly Payment[];
+  readonly client: ClientSeen | null;
   readonly sum: HTMLElement;
 }
 
@@ -42,8 +74,15 @@ export interface PlaceAfterBattle {
   readonly sheet: HTMLElement;
 }
 
-/** Told as part of a kind of loot falls into the chest: which kind, by its place among them, and how much of all of it, from 0 to 1. */
-export type Landed = (spoil: number, share: number) => void;
+/** Told as the loot changes hands. */
+export interface LootTold {
+  /** The client says whether they pay. */
+  answered(): void;
+  /** One of the finds lands on the pile. */
+  thrownDown(find: Find): void;
+  /** So much of one kind of loot is in the chest, as what it was sold for or as the client's pay: which kind, by its place among them, and how much of all of it, from 0 to 1. */
+  landed(spoil: number, share: number): void;
+}
 
 /** What befalls a fallen fighter, as it is seen. */
 export interface Befalling {
@@ -70,8 +109,8 @@ export interface AfterBattleView {
   showFate(fighterId: string, fate: Fate): Befalling;
   /** Looks at everybody again. */
   lookAtAll(): void;
-  /** Everybody who can brings what they carry; resolves once all of it lies in the chest. */
-  bringLoot(landed: Landed): Promise<void>;
+  /** Whoever had the mission done gets what they asked for and pays, or doesn't; then everybody throws what they carried out onto a pile, and it is sold. Resolves once all of its gold is in the chest. */
+  bringLoot(told: LootTold): Promise<void>;
   /** These rise a level, one after another; says when each one does, and resolves once all have. */
   raiseUp(fighterIds: readonly string[], rises: (fighterId: string) => void): Promise<void>;
   /** From now on all of it goes this many times as fast as it always does. */
@@ -81,5 +120,5 @@ export interface AfterBattleView {
   dispose(): void;
 }
 
-/** `haul`: with no loot where they bring nothing, and then no chest either. */
+/** `haul`: with no finds and no pay where they bring nothing, and then no chest either. */
 export type AfterBattleViewMaker = (setting: CampSetting, fought: readonly Fought[], haul: Haul, place: PlaceAfterBattle) => AfterBattleView;

@@ -14,11 +14,16 @@ export interface OrdersFrom {
   /** The battle on the board, once there is one. */
   readonly battle: () => TacticalBattle | null;
   readonly interludes: Pick<Interludes, "isOpening" | "hasScreen">;
-  readonly floors: Pick<Floors, "inView" | "turn">;
+  readonly floors: Pick<Floors, "inView" | "areOn" | "turn">;
+  /** Tells the player why something they did on the board came to nothing; null: there is nothing more to say of it. */
+  readonly tell: (why: string | null) => void;
   /** Closes the card with a fighter's details; false if none is open. */
   readonly closeDetails: () => boolean;
   readonly emit: (intent: TacticalIntent) => void;
 }
+
+/** Told to whoever turns the wheel where there is no floor further that way: most likely they meant to go nearer, as the wheel does elsewhere. */
+const HOW_TO_ZOOM = "Hold Ctrl and turn the wheel to go closer or further away.";
 
 /** What the player asks for with the mouse and the keys on the board. */
 export class BoardOrders implements BoardInput {
@@ -79,7 +84,7 @@ export class BoardOrders implements BoardInput {
       return true;
     }
     if (code === "Escape") return closeDetails() || this.callOff();
-    if (code === "PageUp" || code === "PageDown") return this.turnFloor(code === "PageUp" ? 1 : -1);
+    if (code === "PageUp" || code === "PageDown") return this.turnFloor(code === "PageUp" ? 1 : -1) !== "noFloors";
     if (code !== "Enter" && code !== "Space") return false;
     const battle = this.from.battle();
     if (battle?.state.phase === "walking") {
@@ -90,6 +95,15 @@ export class BoardOrders implements BoardInput {
     return true;
   }
 
+  /** The wheel turns to the floor above and below, on every battlefield, so that it never does two things. */
+  climb(way: 1 | -1): void {
+    if (!this.from.interludes.hasScreen) this.from.tell(this.turnFloor(way) === "turned" ? null : HOW_TO_ZOOM);
+  }
+
+  nears(): void {
+    this.from.tell(null);
+  }
+
   /** What the mouse rests on, so that the board shows where a click would send them, or whose portrait it is on; nothing while the battle opens or ends. */
   get considered(): BoardIntent | null {
     if (this.from.interludes.hasScreen) return null;
@@ -98,12 +112,13 @@ export class BoardOrders implements BoardInput {
     return mouse && this.pointingAt(mouse.x, mouse.y);
   }
 
-  /** Whoever points at a fighter of the board picks it, with Shift beside those picked already; at a door that, at the sign what it is over, and anywhere else on the board the spot there. */
+  /** Whoever points at a fighter of the board picks it, with Shift beside those picked already; at a door that, at a sign what it is over, and anywhere else on the board the spot there. */
   private pointingAt(x: number, y: number, add = false): BoardIntent | null {
     const { viewport } = this.from;
     const battle = this.from.battle();
-    const goal = battle?.goalSign;
-    if (goal && viewport.isOnSign(x, y)) return { type: "pointAtCell", at: goal.at };
+    const sign = viewport.signAt(x, y);
+    const signed = sign === null ? undefined : battle?.signs.find(({ id }) => id === sign);
+    if (signed) return signed.on;
     const picked = battle && viewport.stage.pick(x, y, viewport.width, viewport.height, battle.shown.fighters);
     if (!picked) return null;
     if ("fighterId" in picked) return { type: "pointAtFighter", fighterId: picked.fighterId, add };
@@ -118,9 +133,11 @@ export class BoardOrders implements BoardInput {
     return isOrderedAhead;
   }
 
-  private turnFloor(way: 1 | -1): boolean {
+  /** Turns to the floor above or below; tells whether it did, or there is none further that way, or none at all now. */
+  private turnFloor(way: 1 | -1): "turned" | "noFurther" | "noFloors" {
     const { interludes, floors } = this.from;
     const board = this.from.battle()?.shown.board;
-    return board !== undefined && !interludes.hasScreen && floors.turn(way, board);
+    if (!board || interludes.hasScreen || !floors.areOn(board)) return "noFloors";
+    return floors.turn(way, board) ? "turned" : "noFurther";
   }
 }

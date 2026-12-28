@@ -1,0 +1,16 @@
+{
+  "id": "silver-chalice",
+  "name": "Silver chalice",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_chalice",
+  "size": {
+    "width": 0.22,
+    "depth": 0.22,
+    "height": 0.33
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null,
+  "hasFront": true
+}

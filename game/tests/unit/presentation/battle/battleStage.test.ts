@@ -130,7 +130,7 @@ describe("the board view", () => {
 
   it("draws the ground, each prop once for all its pieces, and lights only a few lamps", async () => {
     const { scene, view: boardView } = view();
-    expect(await boardView.show(board, PROPS)).toBe(true);
+    expect(await boardView.show({ board, props: PROPS })).toBe(true);
     expect(groundMeshes(scene)).not.toHaveLength(0);
     expect(drawnCount(scene, "house")).toBe(2);
     expect(scene.meshes.filter((mesh) => mesh.name.startsWith("lamp ")).every((mesh) => (mesh as Mesh).thinInstanceCount === 9)).toBe(true);
@@ -145,8 +145,8 @@ describe("the board view", () => {
 
   it("puts the next board in place of the last, and draws nothing for a board overtaken before it loaded", async () => {
     const { scene, view: boardView } = view();
-    const first = boardView.show(board, PROPS);
-    const second = boardView.show(boardOf(), PROPS);
+    const first = boardView.show({ board, props: PROPS });
+    const second = boardView.show({ board: boardOf(), props: PROPS });
     expect(await first).toBe(false);
     expect(await second).toBe(true);
     expect(drawnCount(scene, "house")).toBe(0);
@@ -584,6 +584,22 @@ describe("the battle stage", () => {
     const ground = stage.pick(WIDTH / 2, HEIGHT / 2 + 100, WIDTH, HEIGHT, STATE.fighters);
     expect(ground && "ground" in ground && ground.ground.x).toBeCloseTo(10, 0);
     expect(stage.pick(WIDTH / 2, 0, WIDTH, HEIGHT, STATE.fighters)).toBeNull();
+    stage.dispose();
+  });
+
+  it("picks what lies there to be taken up anywhere it is seen, over the ground behind it too, until somebody has it", async () => {
+    const stage = await readyStage();
+    const BOX = propOf("box", { width: 0.6, depth: 0.6, height: 1.2 });
+    const at = { x: 10, z: 9 };
+    const pickedWith = (carrierId: string | null) => {
+      const state = battleOf(STATE.fighters, { prize: { propId: "box", name: "the box", sideId: "south", at, carrierId, wayOut: [] } });
+      stage.draw({ ...frame(state), props: [BOX] });
+      const [middle] = stage.screenSpots([{ id: "box", at }], WIDTH, HEIGHT, "chest");
+      return stage.pick(middle!.x, middle!.y, WIDTH, HEIGHT, STATE.fighters);
+    };
+    expect(pickedWith(null)).toEqual({ ground: at });
+    const behind = pickedWith("a");
+    expect(behind && "ground" in behind && behind.ground.z).toBeGreaterThan(at.z + 0.3);
     stage.dispose();
   });
 

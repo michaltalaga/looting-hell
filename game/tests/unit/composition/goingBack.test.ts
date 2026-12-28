@@ -10,7 +10,7 @@ import { SimulatedBattle } from "../../../src/infrastructure/battle/simulatedBat
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { HeadlessStrategicView } from "../../../src/presentation/headless/headlessStrategicView";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { NOW, RecordingNavigator } from "../support/fixtures";
+import { context, firstMission, NOW, RecordingNavigator } from "../support/fixtures";
 
 /** Keeps a game with its steps, as they come back from the site: through JSON. */
 class KeptGame implements CampaignStore {
@@ -35,7 +35,7 @@ class KeptGame implements CampaignStore {
   }
 }
 
-/** A game on the maker's own computer, opened from what was kept, with a battle on the board that notes who came and rolls the game's dice. */
+/** An admin's game, opened from what was kept, with a battle on the board that notes who came and rolls the game's dice. */
 function opened(kept = new KeptGame(), seed = 3) {
   const view = new HeadlessStrategicView();
   const random = new SeededRandom(seed);
@@ -47,7 +47,7 @@ function opened(kept = new KeptGame(), seed = 3) {
       return quick.fight(roster, encounter);
     },
   };
-  const game = composeGame({ view, store: kept, navigator: new RecordingNavigator(), random, clock: { now: () => NOW }, boardBattles: () => board, steps: kept.all });
+  const game = composeGame({ view, store: kept, navigator: new RecordingNavigator(), random, clock: { now: () => NOW }, boardBattles: () => board, isAdmin: true, steps: kept.all });
   game.start();
   const history = (): HistoryModel => view.last.history ?? expect.fail("No way back is offered");
   const { controller, session } = game;
@@ -56,7 +56,7 @@ function opened(kept = new KeptGame(), seed = 3) {
   /** Into a battle of the list again, the last unless told. */
   const fightAgain = (battle = 0) => does(history().battles[battle]?.actions.find(({ intent }) => intent.type === "fightAgain"));
   const muster = async () => {
-    await controller.handle({ type: "chooseMission", missionId: "toll-gate" });
+    await controller.handle({ type: "chooseMission", missionId: firstMission(context(), session.state, "sunken-farm").id });
     // Those who went the last time are picked already.
     const { warband, musterSelection } = session.state;
     const team = warband.fighters.filter(({ condition }) => condition.kind === "ready").slice(0, 2);
@@ -73,15 +73,17 @@ const played = ({ steps: _number, ...campaign }: CampaignState) => campaign;
 const labels = (moments: readonly PastMomentModel[]) => moments.map(({ label }) => label);
 
 describe("going back", () => {
-  it("isn't offered without the game's steps", async () => {
-    const view = new HeadlessStrategicView();
-    const game = composeGame({ view, store: new KeptGame(), navigator: new RecordingNavigator(), random: new SeededRandom(1) });
-    game.start();
-    const before = game.session.state;
-    expect(view.last.history).toBeNull();
-    await game.controller.handle({ type: "goBack", to: 1 });
-    await game.controller.handle({ type: "fightAgain", step: 1 });
-    expect(game.session.state).toBe(before);
+  it("isn't offered without the game's steps, nor to a player who is no admin", async () => {
+    for (const host of [{ isAdmin: true }, { steps: [] }]) {
+      const view = new HeadlessStrategicView();
+      const game = composeGame({ view, store: new KeptGame(), navigator: new RecordingNavigator(), random: new SeededRandom(1), ...host });
+      game.start();
+      const before = game.session.state;
+      expect(view.last.history).toBeNull();
+      await game.controller.handle({ type: "goBack", to: 1 });
+      await game.controller.handle({ type: "fightAgain", step: 1 });
+      expect(game.session.state).toBe(before);
+    }
   });
 
   it("takes the player to a moment saved under a name as often as they like, even after the page was closed", async () => {
@@ -129,13 +131,13 @@ describe("going back", () => {
     await controller.handle({ type: "raise", improvementId: "gaping-jaw" });
     expect(labels(history().earlier)).toEqual(["Added 100 gold", "The beginning"]);
     await fight();
-    expect(history().keep.name).toBe("After Rob the toll-gate");
-    expect(labels(history().earlier)).toEqual(["Set out: Rob the toll-gate", "The Gaping Jaw, level 1", "Added 100 gold", "The beginning"]);
+    expect(history().keep.name).toBe("After Plunder the sunken farm");
+    expect(labels(history().earlier)).toEqual(["Set out: Plunder the sunken farm", "The Gaping Jaw, level 1", "Added 100 gold", "The beginning"]);
     await controller.handle({ type: "enterCamp" });
     expect(history().keep.name).toBe("After 1 battle");
     await act(history().earlier.at(-1));
     await controller.handle({ type: "keepMoment", name: "Again" });
-    expect(labels(history().earlier).slice(0, 3)).toEqual(["Went back to: The beginning", "Home, everyone paid", expect.stringMatching(/^(Won|Lost|Drew): Rob the toll-gate$/)]);
+    expect(labels(history().earlier).slice(0, 3)).toEqual(["Went back to: The beginning", "Home, everyone paid", expect.stringMatching(/^(Won|Lost|Drew): Plunder the sunken farm$/)]);
     expect(history().earlier.every(({ at }) => at === NOW)).toBe(true);
   });
 });

@@ -22,19 +22,20 @@ const host = (theme?: typeof DIVINE) => ({
   library: new MemoryGameLibrary(),
   navigator: new RecordingNavigator(),
   account: { signedIn: () => Promise.resolve(false) },
+  admin: { isAdmin: () => Promise.resolve(false) },
   random: new SeededRandom(3),
   ...(theme ? { theme } : {}),
 });
 
 describe("games screen's composition root", () => {
-  it("offers a choice of how the band starts only to a player who may choose", async () => {
-    for (const [choosesStart, offered] of [[true, true], [false, false]] as const) {
-      const services = { ...host(), choosesStart };
+  it("offers a choice of how the band starts only to an admin", async () => {
+    for (const admin of [true, false]) {
+      const services = { ...host(), admin: { isAdmin: () => Promise.resolve(admin) } };
       const games = composeGames(services);
       games.start();
       await games.handle({ type: "newGame" });
-      const screen = services.view.last?.screen;
-      expect(screen?.kind === "choose" && screen.starts !== null).toBe(offered);
+      const offered = () => services.view.last?.screen.kind === "choose" && services.view.last.screen.starts !== null;
+      await expect.poll(offered).toBe(admin);
     }
   });
 

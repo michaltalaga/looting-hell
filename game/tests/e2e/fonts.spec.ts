@@ -20,7 +20,7 @@ test("a mission's parchment is written by hand, and the rest of its screen is no
   await startGame(page);
   const board = await missions(page);
   const fontOf = (name: string) => board.getByText(name).first().evaluate((element) => getComputedStyle(element).fontFamily);
-  const byHand = await fontOf("Rob the toll-gate");
+  const byHand = await fontOf("Plunder the sunken farm");
   expect(await fontOf("Guarded by")).toBe(byHand);
   expect(await page.getByRole("button", { name: "Back to camp" }).evaluate((element) => getComputedStyle(element).fontFamily)).not.toBe(byHand);
 });

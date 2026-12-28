@@ -2,12 +2,13 @@ import type { StateEvent } from "./events";
 import { lacking } from "./model/abilities";
 import type { CampaignState, FundsReason } from "./model/campaign";
 import { addLedgerEntry, openLedger } from "./model/campaign";
+import { isMissionDone } from "./model/aftermath";
 import type { Fighter } from "./model/fighter";
 import { READY } from "./model/fighter";
 import type { HomeState } from "./model/home";
 import { withLevel, without as withoutImprovement, withWork } from "./model/home";
 import type { Stats } from "./model/stats";
-import { died, fought, joinedBy, raised } from "./model/warband";
+import { died, fought, joinedBy, raised, stashed } from "./model/warband";
 
 /** The campaign once something has happened in it. It asks no rules and rolls no dice: the event holds what came of them. */
 export function applyEvent(state: CampaignState, event: StateEvent): CampaignState {
@@ -18,6 +19,8 @@ export function applyEvent(state: CampaignState, event: StateEvent): CampaignSta
       return withFunds(state, event.amount, event.reason, event.subjectId);
     case "fundsSpent":
       return withFunds(state, -event.amount, event.reason, event.subjectId);
+    case "lootKept":
+      return { ...state, warband: stashed(state.warband, event) };
     case "fighterHired":
       return { ...state, warband: joinedBy(state.warband, event.fighter) };
     case "fighterHealed":
@@ -63,7 +66,11 @@ export function applyEvent(state: CampaignState, event: StateEvent): CampaignSta
     case "battleRecorded":
       return {
         ...state,
-        warband: fought(state.warband, event.aftermath.missionId ?? null, event.aftermath.fighters.filter((fighter) => fighter.died).map(({ fighterId }) => fighterId)),
+        warband: fought(state.warband, {
+          missionId: event.aftermath.missionId ?? null,
+          fallen: event.aftermath.fighters.filter((fighter) => fighter.died).map(({ fighterId }) => fighterId),
+          isDone: isMissionDone(event.aftermath),
+        }),
         lastAftermath: event.aftermath,
         battlesSinceUpkeep: state.battlesSinceUpkeep + 1,
       };

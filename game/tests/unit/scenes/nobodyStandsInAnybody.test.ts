@@ -1,15 +1,19 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { figureOf } from "../../../src/application/figures";
-import type { Fate } from "../../../src/application/view/viewModel";
+import type { ClientModel, Fate, LootLineModel } from "../../../src/application/view/viewModel";
 import { campLooks } from "../../../src/composition/campLooks";
 import type { Fought } from "../../../src/presentation/afterBattle/afterBattleView";
 import { bandAtGate } from "../../../src/presentation/afterBattle/babylon/bandAtGate";
+import { CLIENT } from "../../../src/presentation/afterBattle/babylon/figuresSeen";
+import { ClientTag } from "../../../src/presentation/afterBattle/clientTag";
+import { haulOf } from "../../../src/presentation/afterBattle/haulOf";
 import { pixelArt } from "../../../src/presentation/camp/babylon/campArt";
 import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import { CampModels } from "../../../src/presentation/camp/babylon/campModels";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
 import { neverJumps } from "../../../src/presentation/camp/framePace";
+import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { musterAtGate } from "../../../src/presentation/muster/babylon/musterAtGate";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { PICTURES } from "../presentation/camp/campFixtures";
@@ -44,12 +48,44 @@ const A_LINE = 21;
 /** Whoever is picked goes straight ahead: no further than this from the line to their place, nor back from where they stood, in metres. */
 const ASTRAY = 0.3;
 
-/** All of them together go at least so far in each scene, in metres. */
-const GO_FAR = 20;
+/** What the band brought, each thing by whoever of them has it, by their place in it; and whoever waits for one of them to bring what they asked for, or word of it. */
+const paid = (lootId: string, pieces: number): LootLineModel => ({ lootId, isCoin: pieces > 1, pieces, by: null, inBothArms: false, isPay: true, name: lootId, detail: "", funds: 60, amount: "+60" });
+const found = (lootId: string, by: number, pieces = 1): LootLineModel => ({ ...paid(lootId, pieces), isCoin: lootId === "mammons-gold", by: String(by), inBothArms: lootId === "painting" || lootId === "mammons-gold", isPay: false });
+const client = (villagerId: string, pays: boolean, brings: number | null): ClientModel => ({ villagerId, name: villagerId, trade: villagerId, waits: "", verdict: "", pays, takes: brings === null ? null : { propId: "iron-strongbox", broughtBy: String(brings) } });
+const NOTHING_LOST = [found("painting", 0), found("painting", 2), found("mammons-gold", 5, 40), found("silver-chalice", 7, 2), found("brass-candlestick", 8, 2), found("painting", 9)];
+const MANY_HANDS = [found("painting", 0), found("mammons-gold", 2, 90), found("painting", 3), found("painting", 4), found("silver-chalice", 5)];
+
+/** Whoever looks on never waits longer than this, in seconds of the field's own time, until the next thing is thrown down, paid or sold. */
+const LONGEST_PAUSE = 16;
+/** More bands are made up from these numbers alone: a few more are worth a try after a change to how they bring what they found (`BANDS=1,2,3`, half a minute each). In the first of these the leader once walked right through the brute at the pile. */
+const BANDS = (process.env["BANDS"] ?? "17").split(",").map(Number);
+
+type AfterBattle = readonly [warbandId: string, plan: string, name: string, loot: readonly LootLineModel[], waiting: ClientModel | null];
+
+/** A band of three to eight, some of them fallen, who have a thing in both arms or something in their pockets, or both, and mostly a client. */
+function byChance(number: number): AfterBattle {
+  const random = new SeededRandom(number);
+  const below = (most: number) => Math.floor(random.next() * most);
+  const plan = Array.from({ length: 3 + below(6) }, (_, index) => (index > 0 && below(4) === 0 ? "DRWS".charAt(below(4)) : ".")).join("");
+  const up = plan.split("").flatMap((letter, index) => (letter === "." ? [index] : []));
+  const bringer = below(4) === 0 ? null : up[below(up.length)] ?? null;
+  const large = up.filter((index) => index !== bringer && below(2) === 0).map((index) => found(below(5) === 0 ? "mammons-gold" : "painting", index));
+  const small = up.filter(() => below(2) === 0).map((index) => found("silver-chalice", index, 1 + below(3)));
+  return [below(3) === 0 ? "landsknechts" : "mad-megs-mob", plan, `what chance gave band ${number}`, [paid("mammons-gold", 60), ...large, ...small], bringer === null ? null : client("fence", true, bringer)];
+}
+
+/** All of them together go at least so far in each scene, in metres: for each who fought, and as a team is picked. */
+const GO_FAR = { fought: 1.5, picked: 20 } as const;
 
 describe("nobody goes through anybody else or through things, slides over the ground, or marches in step with anybody, as they are drawn", () => {
   // A letter for each of the band: "." for one on their feet, or else what becomes of one who fell.
-  it.each([["mad-megs-mob", ".D.RW.S..."], ["landsknechts", ".D.R..."]])("after a battle: %s, %s", async (warbandId, plan) => {
+  it.each<AfterBattle>([
+    ["mad-megs-mob", ".D.RW.S...", "a strongbox for the fence, and much besides", [paid("mammons-gold", 60), paid("toe-of-st-servatius", 1), ...NOTHING_LOST], client("fence", true, 7)],
+    ["landsknechts", ".D.R..", "what they found alone", MANY_HANDS, null],
+    ["landsknechts", "..W.", "word for the priest, who pays", [paid("mammons-gold", 60)], client("priest", true, null)],
+    ["mad-megs-mob", "D...", "nothing for the sutler, who doesn't pay", [found("silver-chalice", 2)], client("sutler", false, null)],
+    ...BANDS.map(byChance),
+  ])("after a battle: %s, %s, with %s", async (warbandId, plan, _, loot, waiting) => {
     stage = new NullStage(1366, 633);
     const [shown, placed] = [vi.spyOn(CampBand.prototype, "show"), vi.spyOn(CampModels.prototype, "place")];
     const look = campLooks().lookFor(warbandId);
@@ -65,14 +101,21 @@ describe("nobody goes through anybody else or through things, slides over the gr
       tag: document.createElement("button"),
       covering: document.createElement("div"),
     }));
-    const view = bandAtGate({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp, still: () => false, pace: neverJumps })({ look, pictures: PICTURES }, fought, { loot: [{ lootId: "gold", pieces: 60 }], sum: document.createElement("div") }, { room: document.createElement("div"), sheet: document.createElement("div") });
+    const named = (index: string | null) => fought[Number(index)]?.id ?? null;
+    const brought = {
+      loot: loot.map((line) => ({ ...line, by: line.by && named(line.by) })),
+      client: waiting && { ...waiting, takes: waiting.takes && { ...waiting.takes, broughtBy: named(waiting.takes.broughtBy) } },
+      total: { label: "", funds: 0, currency: "gold" },
+    };
+    const haul = haulOf(brought, document.createElement("div"), brought.client && new ClientTag(brought.client));
+    const view = bandAtGate({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp, still: () => false, pace: neverJumps })({ look, pictures: PICTURES }, fought, haul, { room: document.createElement("div"), sheet: document.createElement("div") });
     document.body.replaceChildren(view.element);
     while (view.element.dataset["state"] !== "ready") await stage.draw(1, FRAME);
     view.hurry(TIMES);
     const [band] = shown.mock.contexts as readonly CampBand[];
     const [things] = placed.mock.contexts as readonly CampModels[];
     const inHand = new DrawnBand(sceneOfModels(onTestFinished).library);
-    await inHand.load(fought.flatMap((one) => look.figureOf(one)!.held));
+    await inHand.load(shown.mock.lastCall![0].flatMap(({ figure }) => figure.held));
     const chest = { name: "the chest", body: solidOf(surfaceOf(things!.meshesOf("chest")!)) };
     const fates = new Map(fought.map(({ id }, index) => [id, FATES[plan[index]!]]));
 
@@ -87,7 +130,9 @@ describe("nobody goes through anybody else or through things, slides over the gr
         // What lies on the ground lies clear of whoever laid it there, too: only a hand on its way to it or from it may be in it.
         const laid = everybody.flatMap(({ one, id, putDown }) => (putDown ? [{ name: `what ${id} laid down`, body: one.held, isOnItsWay: putDown.share < 1 }] : []));
         const isItsOwn = (one: string, other: string) => laid.some(({ name, isOnItsWay }) => isOnItsWay && name === other && name === `what ${one} laid down`);
-        overlaps.look(`${doing}, frame ${frames}`, [...people, ...laid], [chest], isItsOwn);
+        // Whoever brings something puts it in the client's hands.
+        const isHandedOver = (one: string, other: string) => [one, other].includes(CLIENT) && [one, other].includes(brought.client?.takes?.broughtBy ?? CLIENT);
+        overlaps.look(`${doing}, frame ${frames}`, [...people, ...laid], [chest], (one, other) => isItsOwn(one, other) || isHandedOver(one, other));
         slides.look(`${doing}, frame ${frames}`, band!, shown.mock.lastCall![0]);
         marching.look(band!, shown.mock.lastCall![0]);
       }
@@ -104,14 +149,20 @@ describe("nobody goes through anybody else or through things, slides over the gr
       await until(`somebody goes to ${id}`, view.awaitFate(id));
       await until(`${id} is found`, view.showFate(id, fates.get(id)!).over);
     }
-    await until("the loot comes in", view.bringLoot(() => undefined));
+    const happened = [frames];
+    const happens = () => {
+      happened.push(frames);
+    };
+    await until("the loot comes in", view.bringLoot({ answered: happens, thrownDown: happens, landed: happens }));
+    const pauses = [...happened, frames].slice(1).map((frame, index) => ((frame - happened[index]!) * TIMES) / LOOKS_A_SECOND);
     const last = frames + GOING_BACK;
     await watch("everybody goes back", () => frames >= last);
     view.dispose();
     expect(overlaps.all).toEqual([]);
     expect(slides.all).toEqual([]);
-    expect(slides.metres).toBeGreaterThan(GO_FAR);
+    expect(slides.metres).toBeGreaterThan(GO_FAR.fought * plan.length);
     expect(marching.all).toEqual([]);
+    expect(Math.max(...pauses)).toBeLessThan(LONGEST_PAUSE);
   });
 
   it.each([["mad-megs-mob", 14, 3], ["landsknechts", 9, 0], ["landsknechts", 16, 0]])("as a team is picked: %s, %i with %i hurt", async (warbandId, many, hurtOnes) => {
@@ -189,7 +240,7 @@ describe("nobody goes through anybody else or through things, slides over the gr
     view.dispose();
     expect(overlaps.all).toEqual([]);
     expect(slides.all).toEqual([]);
-    expect(slides.metres).toBeGreaterThan(GO_FAR);
+    expect(slides.metres).toBeGreaterThan(GO_FAR.picked);
     expect(strays).toEqual([]);
     expect(marching.all).toEqual([]);
     expect(marching.walkedTogether).not.toEqual([]);

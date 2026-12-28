@@ -1,4 +1,4 @@
-import type { CursorInPixels } from "../../../domain/model/cursorInPixels";
+import type { CursorInPixels, PixelRows } from "../../../domain/model/cursorInPixels";
 import { pixelInk } from "../ink";
 import type { CursorDrawing, CursorLooks, CursorPicture } from "./cursorPicture";
 
@@ -19,25 +19,40 @@ export class PixelCursor implements CursorDrawing {
   }
 
   at(pixels: number): CursorLooks {
-    const sizes = this.cursor.drawings
-      .map((rows) => ({ rows, scale: pixels / (Math.max(rows.length, ...rows.map((row) => row.length)) + 2 * EDGE) }))
-      .filter(({ scale }) => scale >= FINEST && Number.isInteger(scale))
-      .sort((a, b) => a.scale - b.scale);
-    const [finest] = sizes;
-    if (!finest) throw new Error(`There is no drawing of the cursor whose pixels are whole at ${pixels} pixels`);
-    return { plain: this.pictureOf(finest.rows, finest.scale, DARK), lit: this.pictureOf(finest.rows, finest.scale, GOLD) };
+    const { arrow, hand } = this.cursor;
+    const [arrowThere, handThere] = [finestAt(pixels, arrow), finestAt(pixels, hand)];
+    return { plain: this.pictureOf(arrowThere, DARK), lit: this.pictureOf(arrowThere, GOLD), hand: this.pictureOf(handThere, GOLD) };
   }
 
-  private pictureOf(rows: readonly string[], scale: number, edge: string): CursorPicture {
-    const [across, down] = [Math.max(...rows.map((row) => row.length)) + 2 * EDGE, rows.length + 2 * EDGE];
+  private pictureOf({ rows, scale }: Scaled, edge: string): CursorPicture {
+    const [across, down] = [widthOf(rows) + 2 * EDGE, rows.length + 2 * EDGE];
     const paths = [
       pathOf(edge, pixelInk(edgeRound(rows, across, down))),
       ...Object.entries(this.cursor.colours).map(([letter, colour]) => pathOf(colour, pixelInk(rows.map((row) => maskOf(row, letter)), EDGE, EDGE))),
     ];
     const [width, height] = [across * scale, down * scale];
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${across} ${down}" shape-rendering="crispEdges">${paths.join("")}</svg>`;
-    return { image: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, width, height, tip: { x: EDGE * scale, y: EDGE * scale } };
+    const first = (rows[0] ?? "").search(/[^.]/);
+    return { image: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, width, height, tip: { x: (EDGE + Math.max(0, first)) * scale, y: EDGE * scale } };
   }
+}
+
+/** A drawing, and how many pixels of the page each of its own takes up. */
+interface Scaled {
+  readonly rows: PixelRows;
+  readonly scale: number;
+}
+
+const widthOf = (rows: PixelRows): number => Math.max(...rows.map((row) => row.length));
+
+/** The finest of these drawings whose pixels come out whole at this size. */
+function finestAt(pixels: number, drawings: readonly PixelRows[]): Scaled {
+  const [finest] = drawings
+    .map((rows) => ({ rows, scale: pixels / (Math.max(rows.length, widthOf(rows)) + 2 * EDGE) }))
+    .filter(({ scale }) => scale >= FINEST && Number.isInteger(scale))
+    .toSorted((a, b) => a.scale - b.scale);
+  if (!finest) throw new Error(`There is no drawing of the cursor whose pixels are whole at ${pixels} pixels`);
+  return finest;
 }
 
 const pathOf = (colour: string, d: string): string => `<path fill="${colour}" d="${d}"/>`;
@@ -46,7 +61,7 @@ const pathOf = (colour: string, d: string): string => `<path fill="${colour}" d=
 const maskOf = (row: string, letter: string): string => row.replaceAll(/./g, (each) => (each === letter ? "#" : "."));
 
 /** The pixels right beside the drawing's own, in rows that begin one pixel before it. */
-function edgeRound(rows: readonly string[], across: number, down: number): readonly string[] {
+function edgeRound(rows: PixelRows, across: number, down: number): readonly string[] {
   const isDrawn = (x: number, y: number) => (rows[y - EDGE]?.[x - EDGE] ?? ".") !== ".";
   const isBeside = (x: number, y: number) => !isDrawn(x, y) && (isDrawn(x - 1, y) || isDrawn(x + 1, y) || isDrawn(x, y - 1) || isDrawn(x, y + 1));
   return Array.from({ length: down }, (_, y) => Array.from({ length: across }, (_unused, x) => (isBeside(x, y) ? "#" : ".")).join(""));

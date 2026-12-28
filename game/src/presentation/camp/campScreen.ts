@@ -1,16 +1,20 @@
 import type { RandomSource } from "../../domain/ports/randomSource";
-import type { BoardScreenModel, CampScreenModel, RosterRowModel } from "../../application/view/viewModel";
-import type { LaidBoard, MissionBoardView, Point } from "../dom/board/missionBoardView";
+import type { MapScreenModel } from "../../application/view/mapScreenModel";
+import type { ActionModel, BoardScreenModel, CampScreenModel, RosterRowModel } from "../../application/view/viewModel";
+import type { MissionBoardView } from "../dom/board/missionBoardView";
 import { PICKED } from "../dom/clicks";
 import type { Emit } from "../dom/elements";
 import { ARROW_ICON, actionButton, el, icon } from "../dom/elements";
+import type { HellMapView } from "../dom/map/hellMapView";
+import { BoardReading } from "./boardReading";
 import { campCard } from "./campCards";
 import "./camp.css";
 import { cardSlot } from "./cardSlot";
 import type { CampListener } from "./campMoments";
-import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneFighter, SheetsOver } from "./campScene";
+import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneFighter } from "./campScene";
 import type { CampStyles } from "./campStyles";
 import { Hiring } from "./hiring";
+import { MapOver } from "./mapOver";
 import { PromptFold } from "./promptFold";
 import type { Room } from "./road/missionBoard";
 import { NOTHING_SEEN } from "./road/seenBand";
@@ -39,16 +43,13 @@ export interface CampScreenParts {
   readonly hint?: SteeringHint;
   /** Edits the types of the band's fighters, on a machine where that can be done. */
   readonly typeEditor?: FighterTypeEditor;
-  /** Whether villagers can be told on their cards what to do next, for whoever wants to see it. */
-  readonly promptsVillagers?: boolean;
 }
 
-/**
- * Where the missions are read. On `planks`, painted ones that fill the screen, while there is no camp with a board
- * standing in it; in one that has it, the player is `coming` up to that board, and once `there` the camp is seen round
- * the sheets, which follow them for a while as they are `leaving`.
- */
-type Reading = "planks" | "coming" | "there" | "leaving";
+/** How the ways on from the camp are pictured: the missions nailed up there, and hell behind its gate. */
+export interface WaysOnViews {
+  readonly missions: MissionBoardView;
+  readonly map: HellMapView;
+}
 
 /**
  * The camp between fights, the game's main screen: a scene the player clicks in, with what they pick shown on
@@ -61,6 +62,8 @@ export class CampScreen {
   private readonly parts: CampScreenParts;
   private readonly typeEditor: FighterTypeEditor | undefined;
   private readonly missions: MissionBoardView;
+  private readonly reading: BoardReading;
+  private readonly map: MapOver;
   private readonly stage: HTMLElement;
   private readonly hud: HTMLElement;
   private model: CampScreenModel | null = null;
@@ -82,15 +85,7 @@ export class CampScreen {
     this.draw();
     return this.hud;
   });
-  /** The missions laid out to be read, and where; null while the player is about the camp. */
-  private laid: LaidBoard | null = null;
-  /** The missions just read, on their way back to the board that stands in the camp. */
-  private left: LaidBoard | null = null;
-  /** Leaves the missions for the camp, while they are read. */
-  private goBack: (() => void) | null = null;
-  private reading: Reading = "planks";
-
-  constructor(parts: CampScreenParts, missions: MissionBoardView) {
+  constructor(parts: CampScreenParts, { missions, map }: WaysOnViews) {
     this.parts = parts;
     this.typeEditor = parts.typeEditor && this.restingUnder(parts.typeEditor);
     this.missions = missions;
@@ -99,9 +94,12 @@ export class CampScreen {
     this.stage = el("div", { className: "camp-stage" });
     this.hud = el("div", { className: "camp-hud" });
     this.element = el("section", { className: "screen camp", attrs: { "data-testid": "camp-screen" } }, this.stage, this.hud);
+    this.reading = new BoardReading(this.element, missions, () => this.scene?.board);
+    this.map = new MapOver(this.element, map);
     this.element.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
-      if (this.goBack) this.goBack();
+      if (this.reading.isOpen) this.reading.goBack();
+      else if (this.map.isOpen) this.map.goBack();
       else if (this.selected && !this.hiring.stepBack()) this.select(null);
     });
   }
@@ -109,7 +107,8 @@ export class CampScreen {
   render(model: CampScreenModel, emit: Emit): HTMLElement {
     this.model = model;
     this.emit = emit;
-    if (this.laid) this.leaveBoard();
+    this.reading.leave();
+    this.map.close();
     this.ensureScene(model);
     this.draw();
     return this.element;
@@ -117,23 +116,28 @@ export class CampScreen {
 
   /** The missions, read at the board that stands in the camp: from the camp the player walks up to it. */
   renderBoard(board: BoardScreenModel, emit: Emit): HTMLElement {
-    const walks = this.laid === null && this.model !== null && this.element.isConnected;
-    const isNew = this.laid === null;
-    this.model = board.camp;
+    const isNew = !this.reading.isOpen;
+    const walks = isNew && this.model !== null && this.element.isConnected;
+    this.show(board.camp, emit, () => this.reading.lay(board, emit));
+    if (isNew) this.reading.comeUp(walks);
+    return this.element;
+  }
+
+  /** The map of hell, spread out over the camp. */
+  renderMap(map: MapScreenModel, emit: Emit): HTMLElement {
+    this.reading.leave();
+    this.show(map.camp, emit, () => this.map.spread(map, emit));
+    return this.element;
+  }
+
+  /** The camp with something laid over it, and no card open. */
+  private show(camp: CampScreenModel, emit: Emit, lay: () => void): void {
+    this.model = camp;
     this.emit = emit;
     this.selected = null;
-    this.laid?.element.remove();
-    this.putAwayLeft();
-    this.laid = this.missions.board(board, emit);
-    this.goBack = () => emit(board.back.intent);
-    this.laid.onBeside((at) => this.leaveBeside(at));
-    if (isNew) this.reading = "planks";
-    this.element.append(this.laid.element);
-    this.ensureScene(board.camp);
+    lay();
+    this.ensureScene(camp);
     this.draw();
-    if (isNew) this.comeUp(walks);
-    this.showReading();
-    return this.element;
   }
 
   /** Puts the camp away while the player is on another screen, to be found as it was. */
@@ -141,19 +145,15 @@ export class CampScreen {
     this.scene?.setShown(false);
   }
 
-  /** Drops the camp as it is drawn, as the game's look has changed: it is made anew when next shown. Missions being read stay before the player, on planks until there is a board behind them again. */
+  /** Drops the camp as it is drawn, as the game's look has changed: it is made anew when next shown. What lies over it stays before the player. */
   redress(): void {
     this.dropScene();
-    this.reading = "planks";
-    this.showReading();
   }
 
   dispose(): void {
-    this.laid?.element.remove();
-    this.laid = null;
-    this.goBack = null;
+    this.reading.end();
+    this.map.close();
     this.model = null;
-    this.showReading();
     this.dropScene();
     // Back from a battle, the player comes in anew, and sees what has been built and who fell meanwhile.
     this.whereabouts = new Whereabouts(this.whereabouts, this.parts.dice.next());
@@ -162,8 +162,7 @@ export class CampScreen {
   }
 
   private dropScene(): void {
-    // Sheets on their way back have no board left to go back to.
-    this.putAwayLeft();
+    this.reading.loseBoard();
     this.scene?.dispose();
     this.scene = null;
     this.making = null;
@@ -206,74 +205,13 @@ export class CampScreen {
       this.isStoodIn = makeScene === standIn;
       this.making = null;
       this.ensureScene(this.model);
-      if (this.laid) this.comeUp(false);
+      this.reading.comeUp(false);
       this.draw();
     };
     styles.chosen.camp().then(raise).catch((error: unknown) => {
       console.warn("The camp couldn't be shown in 3D", error);
       raise(standIn);
     });
-  }
-
-  /** Brings the viewer up to the board standing in the camp, if it has one, right behind the sheets. */
-  private comeUp(walks: boolean): void {
-    const board = this.scene?.board;
-    if (!board) return;
-    if (walks) this.reading = "coming";
-    const sheets: SheetsOver = { room: () => this.roomForSheets(), follow: (nailed, way) => (this.laid ?? this.left)?.follow(nailed, way) ?? false };
-    board.comeUp(sheets, !walks).then(() => {
-      if (!this.laid) return;
-      this.reading = "there";
-      this.showReading();
-      if (walks) this.laid.element.focus({ preventScroll: true });
-    }).catch((error: unknown) => console.warn("The mission board couldn't be come up to", error));
-  }
-
-  /** The sheets go back to the board they hang on in the camp, if it has one; at once, unless the player was just reading them. */
-  private leaveBoard(): void {
-    const walks = this.element.isConnected;
-    const laid = this.laid;
-    const board = this.scene?.board;
-    this.laid = null;
-    this.goBack = null;
-    if (laid && board && walks && this.reading !== "planks") {
-      this.left = laid;
-      laid.keepPlaces();
-      laid.element.inert = true;
-      laid.element.dataset["reading"] = "leaving" satisfies Reading;
-    } else {
-      laid?.element.remove();
-    }
-    this.reading = "planks";
-    board?.goBack(!walks).then(() => {
-      if (this.left === laid) this.putAwayLeft();
-    }).catch((error: unknown) => console.warn("The mission board couldn't be left", error));
-    this.showReading();
-  }
-
-  /** Whoever clicks beside the board they stand before goes back into the camp. */
-  private leaveBeside(at: Point): void {
-    if (this.reading !== "there" || this.scene?.board?.isAt(at) !== false) return;
-    this.element.dispatchEvent(new Event(PICKED, { bubbles: true }));
-    this.goBack?.();
-  }
-
-  private putAwayLeft(): void {
-    this.left?.element.remove();
-    this.left = null;
-  }
-
-  private showReading(): void {
-    this.element.classList.toggle("reading", this.laid !== null);
-    if (this.laid) this.laid.element.dataset["reading"] = this.reading;
-  }
-
-  /** The part of the view the sheets take, as much of them as is in sight. */
-  private roomForSheets(): Room {
-    const view = this.element.getBoundingClientRect();
-    const sheets = this.laid?.sheets.getBoundingClientRect() ?? view;
-    const [left, top] = [Math.max(sheets.left, view.left), Math.max(sheets.top, view.top)];
-    return { left: left - view.left, top: top - view.top, wide: Math.min(sheets.right, view.right) - left, high: Math.min(sheets.bottom, view.bottom) - top };
   }
 
   /** The part of the view the open card leaves free: beside it, no higher than it, as the gold and the menu lie along the top, or over it where it is as wide as the view. */
@@ -285,15 +223,13 @@ export class CampScreen {
     return beside * view.height > view.width * over ? { left: 0, top: over, wide: beside, high: view.height - over } : { left: 0, top: 0, wide: view.width, high: over };
   }
 
-  /** The board of missions leaves the camp, anything else shows its card, and a click beside them all closes the one open. */
+  /** The board of missions and the gate of hell lead on, anything else shows its card, and a click beside them all closes the one open. */
   private pick(target: CampTarget | null): void {
     if (!target && !this.selected) return;
     this.element.dispatchEvent(new Event(PICKED, { bubbles: true }));
-    if (target?.kind === "missions") {
-      if (this.model) this.emit(this.model.toMissions.intent);
-    } else {
-      this.select(target);
-    }
+    const leads = target && this.model && wayOn(target, this.model);
+    if (leads) this.emit(leads.intent);
+    else this.select(target);
   }
 
   private select(target: CampTarget | null): void {
@@ -306,23 +242,31 @@ export class CampScreen {
   private draw(): void {
     const model = this.model;
     if (!model) return;
-    const card = this.selected ? campCard(this.selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { smallTalk: this.smallTalk, hiring: this.hiring, statuses: this.statuses, editor: this.typeEditor, prompts: this.prompts, prompter: this.parts.promptsVillagers ? this.scene?.prompter : undefined }) : null;
+    const card = this.selected ? campCard(this.selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { smallTalk: this.smallTalk, hiring: this.hiring, statuses: this.statuses, editor: this.typeEditor, prompts: this.prompts, prompter: model.promptsVillagers ? this.scene?.prompter : undefined }) : null;
     if (this.selected && !card) this.selected = null;
     this.scene?.show(sceneModelOf(model, this.selected));
     this.element.setAttribute("aria-label", model.homeName);
     const parts = [
-      this.isStoodIn ? this.toMissions(model) : this.parts.hint?.element,
+      this.isStoodIn ? this.waysOn(model) : this.parts.hint?.element,
       card && cardSlot(card, () => this.select(null)),
     ];
     this.hud.replaceChildren(...parts.filter((part) => part != null));
   }
 
-  /** Leaves for the board of missions, for a player who can't click the one standing in the camp. */
-  private toMissions(model: CampScreenModel): HTMLButtonElement {
-    const button = actionButton(model.toMissions, this.emit, "onward", "camp-to-missions");
-    button.append(icon(ARROW_ICON, 18));
-    return button;
+  /** Leave for the board of missions and the map of hell, for a player who can't click what stands for them in the camp. */
+  private waysOn(model: CampScreenModel): HTMLElement {
+    const leading = (action: ActionModel, name: string) => {
+      const button = actionButton(action, this.emit, "onward", name);
+      button.append(icon(ARROW_ICON, 18));
+      return button;
+    };
+    return el("div", { className: "camp-ways-on" }, leading(model.toMissions, "camp-to-missions"), model.toMap && leading(model.toMap, "camp-to-hell"));
   }
+}
+
+/** Where picking this in the camp leads on to; null for what only has a card. */
+function wayOn({ kind }: CampTarget, { toMissions, toMap }: CampScreenModel): ActionModel | null {
+  return kind === "missions" ? toMissions : kind === "hell" ? toMap : null;
 }
 
 /** What the scene shows of the camp's model. */
@@ -342,6 +286,7 @@ function sceneModelOf(model: CampScreenModel, selected: CampTarget | null): Camp
     dead: model.dead.map(sceneFighterOf),
     lastBattle: model.lastBattle,
     missions: model.missions,
+    leadsToHell: model.toMap !== null,
     selected,
   };
 }

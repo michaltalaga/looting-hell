@@ -76,6 +76,8 @@ export function studyCampaigns(styleId: string, tales: readonly CampaignTale[], 
   };
 }
 
+export const wentBroke = (tale: CampaignTale): boolean => missionsUntilBroke(tale) !== null;
+
 /** After how many missions a band was broke: it kept owing its people their wages, or there was nobody to send any more. Null when it never was. */
 function missionsUntilBroke({ missions, isStuck }: CampaignTale): number | null {
   const owing = missions.findIndex((_, at) => at + 1 >= TIMES_OWING && missions.slice(at + 1 - TIMES_OWING, at + 1).every(({ home }) => home.owed > 0));

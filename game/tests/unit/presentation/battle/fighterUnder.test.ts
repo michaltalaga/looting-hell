@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Point } from "../../../../src/domain/battle/point";
-import type { SeenAt } from "../../../../src/presentation/battle/fighterUnder";
 import { fighterUnder } from "../../../../src/presentation/battle/fighterUnder";
+import type { SeenAt } from "../../../../src/presentation/battle/uprightUnder";
 import { fighterOf } from "../../support/battleFixtures";
 
 /** Pixels to a metre. */

@@ -7,10 +7,11 @@ export interface FightingGround extends Pick<Board, "obstacles" | "floors" | "st
   readonly things?: readonly Point[];
 }
 
-/** What drawing fighters takes of the battle and its view beside themselves: who fell before whom, what one side has come for, the board they are on, and which spots of it are in view. */
+/** What drawing fighters takes of the battle and its view beside themselves: who fell before whom, what lies about to be taken up, the board they are on, and which spots of it are in view. */
 export interface CrowdPlace {
   readonly fallen?: BattleState["fallen"];
   readonly prize?: BattleState["prize"];
+  readonly plunder?: BattleState["plunder"];
   readonly board?: FightingGround;
   readonly shows?: (at: Point) => boolean;
 }

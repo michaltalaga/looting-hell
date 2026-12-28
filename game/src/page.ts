@@ -2,6 +2,7 @@ import { LocationNavigator, PAGE_ADDRESSES } from "./infrastructure/navigation/l
 import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";
 import { noDragging } from "./presentation/dom/noDragging";
+import { noPageZoom } from "./presentation/dom/noPageZoom";
 
 /** What every page of the game starts with. Each page's own file puts it together with the rest. */
 
@@ -10,11 +11,12 @@ const SEED_RANGE = 4_294_967_296;
 /** Fetches from the site as it is asked to, such as a player's games. */
 export const fetchFromSite = (address: string, init: RequestInit): Promise<Response> => window.fetch(address, init);
 
-/** The element that the game is shown in, on a page that nothing can be dragged off, as it could off a web page. */
+/** The element that the game is shown in, on a page that nothing can be dragged off and no wheel makes larger, as it could a web page. */
 export function openPage(): HTMLElement {
   const root = document.getElementById("app");
   if (!root) throw new Error("The page has no #app element");
   noDragging(document);
+  noPageZoom(document);
   return root;
 }
 

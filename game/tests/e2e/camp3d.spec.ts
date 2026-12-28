@@ -10,6 +10,7 @@ import { isSave, OWN_COMPUTER, startGame } from "./newGame.ts";
 import { chooseLook } from "./optionsTray.ts";
 import { DRAWN, TEST_IN_3D_MS } from "./patience.ts";
 import { brightnessOf, expectPicturesShown, inSquaresOf, shownAs } from "./pictures.ts";
+import { signInAs } from "./signInPage.ts";
 
 // The 3D camp draws its models on the CPU, so it runs with the other heavy 3D specs, one at a time.
 
@@ -208,6 +209,21 @@ test("whatever the mouse is on in the camp lights up, a fighter, the board of mi
   expect(Math.max(...await lightened())).toBeLessThan(LIT_UP);
 });
 
+test("the gate of Hell lights up under the mouse, by its face alone, and a click on it spreads out the map of hell over the camp", async ({ page }) => {
+  await openCamp(page);
+  await expectToLightUp(page, "hell");
+  const face = await atRest(covering(page, "hell"));
+  await page.mouse.click(face.x + face.width / 2, face.y + face.height / 2);
+  const map = page.getByTestId("map-screen");
+  await expect(map).toBeVisible();
+  // The camp is still there behind it, without its own buttons.
+  await expect(scene(page).locator("canvas")).toBeVisible();
+  await expect(scene(page).locator("[data-plot]").first()).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(map).toHaveCount(0);
+  await expect(plate(page, "gaping-jaw")).toBeVisible();
+});
+
 test("a click on a villager has them talk, and on again", async ({ page }) => {
   await nobodyWalksOff(page);
   await openCamp(page);
@@ -247,6 +263,32 @@ async function watchFromTent(page: Page, who = "[data-fighter]"): Promise<() => 
   return () => watching.jsonValue();
 }
 
+test("for an admin of the site a villager goes and does at a click on their card what else they do in the camp, and the player goes along", async ({ page }) => {
+  await nobodyWalksOff(page);
+  await signInAs(page);
+  await openCamp(page);
+  const porter = villager(page, "porter");
+  const tools = await expectOverLayout(page.locator("body"));
+  await porter.click();
+  const talk = page.locator("[data-villager-card='porter']");
+  await expect(talk).toBeVisible();
+  expect(await expectOverLayout(page.locator("body")), "and what the porter can be asked for").toBe(tools + 1);
+  await talk.getByRole("button", { name: "Animations" }).click();
+  const prompts = page.getByTestId("animations");
+  await expectToFit(page, "the card of a villager with the animations open");
+  await expect(prompts).toHaveScreenshot("animations.png", { ...KIT_LAYOUT, ...DRAWN });
+  const seen = await watchFromTent(page, '[data-covers="villager porter"]');
+  const now = async () => (await seen()).at(-1) ?? Number.NaN;
+  await expect.poll(now).toBeGreaterThan(0);
+  const before = await now();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await prompts.getByRole("button", { name: "Knock on a keg" }).click();
+  await expect(prompts.getByRole("status")).toHaveText("They do it now.");
+  // Spoken to, they would stay where they are but for that.
+  await expect.poll(async () => Math.abs((await now()) - before), WALKED).toBeGreaterThan(WENT_OFF);
+  await expect(porter).toBeInViewport({ ...WHOLE, ...WALKED });
+});
+
 test.describe("on the computer that serves the game", () => {
   test.use(OWN_COMPUTER);
 
@@ -274,31 +316,6 @@ test.describe("on the computer that serves the game", () => {
     await expect(fighter).toBeInViewport({ ...WHOLE, ...WALKED });
     const back = (await seen()).slice(framesBefore);
     expect(Math.max(...back.map((away, index) => away - (back[index - 1] ?? inBed)))).toBeLessThan((before - inBed) * A_STEP);
-  });
-
-  test("a villager goes and does at a click on their card what else they do in the camp, and the player goes along", async ({ page }) => {
-    await nobodyWalksOff(page);
-    await openCamp(page);
-    const porter = villager(page, "porter");
-    const tools = await expectOverLayout(page.locator("body"));
-    await porter.click();
-    const talk = page.locator("[data-villager-card='porter']");
-    await expect(talk).toBeVisible();
-    expect(await expectOverLayout(page.locator("body")), "and what the porter can be asked for").toBe(tools + 1);
-    await talk.getByRole("button", { name: "Animations" }).click();
-    const prompts = page.getByTestId("animations");
-    await expectToFit(page, "the card of a villager with the animations open");
-    await expect(prompts).toHaveScreenshot("animations.png", { ...KIT_LAYOUT, ...DRAWN });
-    const seen = await watchFromTent(page, '[data-covers="villager porter"]');
-    const now = async () => (await seen()).at(-1) ?? Number.NaN;
-    await expect.poll(now).toBeGreaterThan(0);
-    const before = await now();
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await prompts.getByRole("button", { name: "Knock on a keg" }).click();
-    await expect(prompts.getByRole("status")).toHaveText("They do it now.");
-    // Spoken to, they would stay where they are but for that.
-    await expect.poll(async () => Math.abs((await now()) - before), WALKED).toBeGreaterThan(WENT_OFF);
-    await expect(porter).toBeInViewport({ ...WHOLE, ...WALKED });
   });
 
   test("a fighter given death by hand is buried in the cemetery, where the grave opens their card, and rises from it once brought back", async ({ page }) => {
@@ -350,7 +367,7 @@ test("a band comes home from a battle out of the gate of Hell, also when the pag
   // With the tests' seed the first quick battle kills the leader.
   const id = (await band(page).first().getAttribute("data-fighter")) ?? "";
   const downTheScreen = async (somebody: Locator) => (await somebody.boundingBox())?.y ?? Number.NaN;
-  await chooseMission(page, "Rob the toll-gate");
+  await chooseMission(page, "Plunder the sunken farm");
   await page.getByRole("button", { name: "Quick battle" }).click();
   const saved = page.waitForResponse(isSave);
   await (await learnAll(page, DRAWN)).getByRole("button", { name: "Back to camp" }).click();
@@ -476,7 +493,7 @@ test("the player walks up to the board where the band gathers, reads the mission
     await expect(board).toHaveAttribute("data-reading", "there", WALKED);
     await expect.poll(async () => (await sheetSeen()).at(-1)?.reading).toBe("there");
   });
-  await expect(board.locator("[data-mission]")).toHaveCount(5);
+  await expect(board.locator("[data-mission]")).toHaveCount(3);
   // Only the camp behind the sheets is drawn over and over on the way: each sheet, words and all, is drawn once and then moved.
   const [, ...sheets] = drawings;
   expect(sheets.filter((pieces) => pieces > DRAWN_ONCE)).toEqual([]);

@@ -68,13 +68,13 @@ CROSS_SET = (
 )
 
 
-def edges(at: float, foot: Way, high: float, tilt: float = 0.0, lean: float = 0.0, **body: object) -> Moment:
-    """A stone held by both its edges so high over its foot, which is here, tipped to the left and toward the chest, in degrees."""
+def edges(at: float, foot: Way, high: float, tilt: float = 0.0, lean: float = 0.0, wide: float = AT_ITS_EDGES, **body: object) -> Moment:
+    """A stone, or whatever else is so wide from its middle to its edges, held by both of these so high over its foot, which is here, tipped to the left and toward the chest, in degrees."""
     aside, back = np.radians((tilt, lean))
     up = np.array((np.sin(aside), np.cos(aside) * np.cos(back), -np.cos(aside) * np.sin(back)))
     front = np.array((0, np.sin(back), np.cos(back)))
     left = np.cross(up, front)
-    right_hand, left_hand = (tuple((np.array(foot) + up * high + side * AT_ITS_EDGES * left).tolist()) for side in (-1, 1))
+    right_hand, left_hand = (tuple((np.array(foot) + up * high + side * wide * left).tolist()) for side in (-1, 1))
     along = tuple(up.tolist())
     return Moment(at, grip=right_hand, along=along, up=tuple((-front).tolist()), left_at=left_hand, left_along=along, **body)
 

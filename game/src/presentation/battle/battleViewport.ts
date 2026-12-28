@@ -37,6 +37,10 @@ export interface BoardInput extends Partial<BoxInput> {
   click(x: number, y: number, add: boolean): void;
   /** A key the camera doesn't use was pressed on the board, or any with Ctrl; true when it was used, so the page doesn't act on it too. */
   key(press: KeyPress): boolean;
+  /** The wheel was turned a step up, or down, with no key held; without this, it goes nearer as it does with Ctrl held. */
+  climb?(way: 1 | -1): void;
+  /** The player goes nearer or further, by the wheel or with two fingers. */
+  nears?(): void;
   /** Keys that do something for as long as they are down, which the screen asks about (see `isHeld`). */
   readonly holdable: readonly string[];
 }
@@ -54,6 +58,10 @@ export interface FighterTags {
 export interface PlacedSign extends Placed {
   readonly shown: string;
   readonly label: () => readonly (Node | string)[];
+  /** What kind of sign it is, which its looks go by. */
+  readonly kind: string;
+  /** Whether it waits at the picture's edge, pointing there, while its spot is out of sight; else it shows only over it. */
+  readonly pointsThere: boolean;
 }
 
 /** Makes the stage that draws the board, on the viewport's engine. */
@@ -96,7 +104,7 @@ export class BattleViewport<Stage extends BoardStage> {
     const View = this.canvas.ownerDocument.defaultView ?? window;
     this.resizes = "ResizeObserver" in View ? new View.ResizeObserver(() => this.engine.resize()) : null;
     this.resizes?.observe(this.canvas);
-    this.hand = new BoardHand(this.canvas, () => this.shown);
+    this.hand = new BoardHand(this.canvas, () => this.shown, () => this.input?.nears?.());
     const box = new PickBox(this.canvas, () => this.input);
     this.box = box.element;
     this.mouse = restingMouse(this.canvas);
@@ -105,7 +113,7 @@ export class BattleViewport<Stage extends BoardStage> {
     (keysFrom ?? this.canvas).addEventListener("keydown", (event) => this.keyDown(event), { signal: listening.signal });
     this.stopListening = [
       () => listening.abort(),
-      listenForDrags(this.canvas, this.hand, box),
+      listenForDrags(this.canvas, this.hand, { boxing: box, climbing: { begins: () => this.input?.climb !== undefined, climb: (way) => this.input?.climb?.(way) } }),
       hearHeldKeys(this.keys, { view: View, from: keysFrom ?? this.canvas, holdable: () => this.input?.holdable ?? [] }),
     ];
   }
@@ -186,24 +194,30 @@ export class BattleViewport<Stage extends BoardStage> {
     this.placeOver(this.marks, fighters, "fighter-mark");
   }
 
-  /** Says this over a spot of the board, or nothing; at the edge of what these panels leave clear, pointing there, while the spot is out of sight. */
-  placeSign(sign: PlacedSign | null, panels: readonly Element[]): void {
-    if (!sign) return this.signs.replaceChildren();
-    const place = signPlace(sign, this.stage, this.pictureUnder(panels));
-    const tag = tagIn(this.signs, 0, "goal-sign");
-    say(tag, sign.shown, sign.label);
-    standAt(tag, sign.id, place);
-    tag.classList.toggle("beyond", "points" in place);
-    if ("points" in place) tag.style.setProperty("--points", `${place.points}rad`);
-    else tag.style.setProperty("--stalk", `${place.stalk}px`);
+  /** Says each of these over its spot of the board; those that point there do so from the edge of what these panels leave clear while the spot is out of sight. */
+  placeSigns(signs: readonly PlacedSign[], panels: readonly Element[]): void {
+    const picture = this.pictureUnder(panels);
+    const placed = signs.map((sign) => ({ sign, place: signPlace(sign, this.stage, picture) })).filter(({ sign, place }) => sign.pointsThere || "stalk" in place);
+    while (this.signs.children.length > placed.length) this.signs.lastElementChild?.remove();
+    placed.forEach(({ sign, place }, index) => {
+      const tag = tagIn(this.signs, index, "board-sign");
+      if (tag.dataset["testid"] !== sign.kind) {
+        tag.className = `board-sign ${sign.kind}`;
+        tag.dataset["testid"] = sign.kind;
+      }
+      say(tag, sign.shown, sign.label);
+      standAt(tag, sign.id, place);
+      tag.classList.toggle("beyond", "points" in place);
+      if ("points" in place) tag.style.setProperty("--points", `${place.points}rad`);
+      else tag.style.setProperty("--stalk", `${place.stalk}px`);
+    });
   }
 
-  /** Whether this spot of the canvas is on the sign: it stands clear of whoever crowds round what it is over, so a click on it is one on that. */
-  isOnSign(x: number, y: number): boolean {
-    const sign = this.signs.firstElementChild?.getBoundingClientRect();
-    if (!sign) return false;
+  /** Whose sign is at this spot of the canvas, by its id; null for none. It stands clear of whoever crowds round what it is over, so a click on it is one on that. */
+  signAt(x: number, y: number): string | null {
     const { left, top } = this.canvas.getBoundingClientRect();
-    return x + left >= sign.left && x + left <= sign.right && y + top >= sign.top && y + top <= sign.bottom;
+    const isOver = (box: DOMRect) => x + left >= box.left && x + left <= box.right && y + top >= box.top && y + top <= box.bottom;
+    return ([...this.signs.children] as HTMLElement[]).findLast((sign) => isOver(sign.getBoundingClientRect()))?.dataset["fighter"] ?? null;
   }
 
   private placeOver(place: HTMLElement, fighters: readonly BattleFighter[], kind: string, dress?: (tag: HTMLElement, fighter: BattleFighter) => void): void {

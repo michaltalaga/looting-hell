@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { Boxing, Dragged } from "../../../../src/presentation/dom/dragging";
+import type { Boxing, Climbing, Dragged } from "../../../../src/presentation/dom/dragging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listenForDrags } from "../../../../src/presentation/dom/dragging";
 
@@ -66,6 +66,39 @@ describe("dragging over a 3D view", () => {
     expect(wheel.defaultPrevented).toBe(true);
   });
 
+  describe("where the wheel climbs from floor to floor", () => {
+    const climb = vi.fn<Climbing["climb"]>();
+    let climbs = true;
+    const wheel = (deltaY: number, more: WheelEventInit = {}) => {
+      const event = new WheelEvent("wheel", { deltaY, clientX: 30, clientY: 40, bubbles: true, cancelable: true, ...more });
+      element.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+    };
+
+    beforeEach(() => {
+      stop();
+      climbs = true;
+      stop = listenForDrags(element, { drag, nearer, look }, { climbing: { begins: () => climbs, climb } });
+    });
+
+    it("goes up and down with each push of it, and nearer only with Ctrl held, or Command", () => {
+      for (const deltaY of [-100, 100, 66, 250]) wheel(deltaY);
+      expect(climb.mock.calls).toEqual([[1], [-1], [-1], [-1]]);
+      expect(nearer).not.toHaveBeenCalled();
+      wheel(-200, { ctrlKey: true });
+      wheel(100, { metaKey: true });
+      expect(nearer.mock.calls).toEqual([[2, { x: 30, y: 40 }], [-1, { x: 30, y: 40 }]]);
+      expect(climb).toHaveBeenCalledTimes(4);
+    });
+
+    it("goes nearer with the wheel alone while there is nothing to climb", () => {
+      climbs = false;
+      wheel(-100);
+      expect(nearer).toHaveBeenCalledOnce();
+      expect(climb).not.toHaveBeenCalled();
+    });
+  });
+
   it("goes nearer as two fingers part, without dragging", () => {
     pointer("pointerdown", 100, 0, 1);
     pointer("pointerdown", 140, 0, 2);
@@ -128,7 +161,7 @@ describe("dragging over a 3D view", () => {
     beforeEach(() => {
       stop();
       canBox = true;
-      stop = listenForDrags(element, { drag, nearer, look }, { begins: () => canBox, draw, end, giveUp });
+      stop = listenForDrags(element, { drag, nearer, look }, { boxing: { begins: () => canBox, draw, end, giveUp } });
     });
 
     const press = (x: number, y: number, more: MouseEventInit = {}) => button.dispatchEvent(Object.assign(new MouseEvent("pointerdown", { bubbles: true, clientX: x, clientY: y, shiftKey: true, ...more }), { pointerId: 1 }));

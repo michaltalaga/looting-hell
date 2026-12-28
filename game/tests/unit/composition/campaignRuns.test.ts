@@ -9,10 +9,12 @@ import type { RandomSource } from "../../../src/domain/ports/randomSource";
 import { SimulatedBattle } from "../../../src/infrastructure/battle/simulatedBattle";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { DIVINE } from "../../../src/themes/divine/divineTheme";
-import { attempt, context, newCampaign, refusalOf, run, sendEveryone, sessionFor } from "../support/fixtures";
+import { attempt, context, firstMission, newCampaign, refusalOf, run, sendEveryone, sessionFor } from "../support/fixtures";
 
 const BATTLES_PER_CAMPAIGN = 200;
 const SEEDS = [1, 2, 3, 4, 5];
+/** More gold than a campaign that long can cost. */
+const PLENTY = 1_000_000;
 /** How many go in a new team: a band sent whole comes home wounded whole. */
 const TEAM = 7;
 
@@ -26,8 +28,7 @@ function spend(session: CampaignSession, ctx: CampaignContext): void {
 
 /** Takes the first mission on offer with what is left of the last team, or a new one once none of it is fit; whether anybody is. */
 function toMuster(session: CampaignSession, ctx: CampaignContext): boolean {
-  const [first] = missionsOffered(ctx, session.state);
-  session.dispatch({ type: "chooseMission", missionId: first?.id ?? "" });
+  session.dispatch({ type: "chooseMission", missionId: firstMission(ctx, session.state).id });
   if (session.state.musterSelection.length > 0) return true;
   const team = session.state.warband.fighters.filter((fighter) => ctx.ruleset.muster.isEligible(fighter)).slice(0, TEAM);
   for (const { id } of team) session.dispatch({ type: "toggleMuster", fighterId: id });
@@ -59,13 +60,19 @@ async function playCampaign(ctx: CampaignContext, battleRandom: RandomSource, ba
 }
 
 describe("long campaigns", () => {
-  it.each(SEEDS)("never go into debt and keep a warband alive (seed %i)", async (seed) => {
+  it.each(SEEDS)("never go into debt, however they end (seed %i)", async (seed) => {
     const ctx = context(undefined, new SeededRandom(seed));
-    const { state, lowestFunds, wipedOut } = await playCampaign(ctx, new SeededRandom(seed * 7919), BATTLES_PER_CAMPAIGN);
+    const { state, lowestFunds } = await playCampaign(ctx, new SeededRandom(seed * 7919), BATTLES_PER_CAMPAIGN);
     expect(lowestFunds).toBeGreaterThanOrEqual(0);
+    expect(state.warband.battlesPlayed).toBeGreaterThan(0);
+  });
+
+  it.each(SEEDS)("go on for as long as the band can pay for its wounds, once all that was asked for is done too (seed %i)", async (seed) => {
+    const ctx = context(undefined, new SeededRandom(seed));
+    const { state, wipedOut } = await playCampaign(ctx, new SeededRandom(seed * 7919), BATTLES_PER_CAMPAIGN, { ...newCampaign(ctx), funds: PLENTY });
     expect(wipedOut).toBe(false);
-    expect(state.warband.fighters.length).toBeGreaterThan(0);
     expect(state.warband.battlesPlayed).toBe(BATTLES_PER_CAMPAIGN);
+    expect(missionsOffered(ctx, state)).toEqual([]);
   });
 
   it("lets a warband that keeps losing get back on its feet", async () => {

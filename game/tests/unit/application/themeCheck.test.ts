@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { themeProblems } from "../../../src/application/themeCheck";
 import { MISSILES, SHOOTS_NOTHING } from "../../../src/domain/model/missile";
+import type { MissionDefinition } from "../../../src/domain/model/mission";
 import type { Theme } from "../../../src/domain/model/theme";
 import { EffectRegistry } from "../../../src/rules/effects/effectRegistry";
 import { STANDARD_EFFECT_HANDLERS } from "../../../src/rules/effects/handlers";
@@ -23,6 +24,7 @@ describe("theme check", () => {
     const [rioter] = MAD_MEGS_MOB.recruits.filter((r) => r.id === "rioter");
     const broken: Theme = {
       ...LOOTING_HELL,
+      hell: [],
       warbandTypes: [
         {
           ...MAD_MEGS_MOB,
@@ -88,6 +90,7 @@ describe("theme check", () => {
     const shared = { cost: 1, upkeep: 0, summary: "", effects: [] };
     const broken: Theme = {
       ...LOOTING_HELL,
+      hell: [],
       warbandTypes: [{
         ...MAD_MEGS_MOB,
         startingBuildings: [{ id: "tower", level: 1 }, { id: "shrine", level: 3 }, { id: "nowhere", level: 1 }],
@@ -131,6 +134,56 @@ describe("theme check", () => {
       'mission odd: unknown battlefield size "endless"',
       'mission odd: unknown loot "moonbeam"',
       'mission odd: pays "mammons-gold" from 5 up to less, 2',
+    ]);
+  });
+
+  it("finds missions about nothing there is, or that nobody asked for", () => {
+    const [toll] = LOOTING_HELL.missions;
+    const { client: _nobody, ...unasked } = toll!;
+    const about = (id: string, objective: MissionDefinition["objective"]) => ({ ...toll!, id, ...(objective ? { objective } : {}) });
+    const missions: Theme["missions"] = [
+      about("nowhere", { type: "bring", propId: "grail", name: "the grail" }),
+      about("nobody", { type: "kill", foe: "pope", name: "the pope" }),
+      { ...unasked, id: "unasked" },
+      { ...toll!, id: "stranger", client: "stranger" },
+    ];
+    expect(check({ ...LOOTING_HELL, missions })).toEqual([
+      'mission nowhere: unknown prop "grail" to carry out',
+      'mission nobody: nobody of the kind "pope", who is to be killed, is among the guards',
+      "mission unasked: nobody has it done, so nobody would pay for it",
+      'mission stranger: unknown client "stranger"',
+    ]);
+  });
+
+  it("finds a hell that can't be gone into: raids nobody could tell apart, places with nothing to do, and what no band can open", () => {
+    const [outskirts, dis] = LOOTING_HELL.hell!;
+    const [ferry, pawnshops] = outskirts!.districts;
+    const [raid] = ferry!.raids;
+    const loot = { count: { min: 1, max: 1 }, goods: [{ loot: "toe-of-st-servatius", weight: 1 }] };
+    const hell: Theme["hell"] = [
+      { ...outskirts!, districts: [{ ...ferry!, raids: [raid!, raid!, { ...raid!, id: "poor", hoard: loot }] }, { ...pawnshops!, raids: [] }] },
+      { ...dis!, barrier: { ...dis!.barrier!, lootId: "painting" }, districts: [] },
+    ];
+    expect(check({ ...LOOTING_HELL, hell })).toEqual([
+      'mission poor: "toe-of-st-servatius" in it is no loot that can be carried out',
+      `mission ${raid!.id}: there is another one of that id`,
+      `district ${pawnshops!.id}: nothing goes on there`,
+      `level ${dis!.id}: is opened by "painting", which is no loot that a band keeps`,
+    ]);
+  });
+
+  it("finds what lies in houses but can't be carried out of them, and loot carried as nothing there is", () => {
+    const [house] = LOOTING_HELL.battlefield!.props.filter(({ household }) => household);
+    const props = [
+      { ...house!, id: "bare", household: { count: { min: 1, max: 2 }, goods: [] } },
+      { ...house!, id: "odd", household: { count: { min: 3, max: 1 }, goods: [{ loot: "toe-of-st-servatius", weight: 1 }] } },
+    ];
+    const loot = [...LOOTING_HELL.loot, { id: "crown", name: "Crown", kind: "item", price: 5, carried: { bulk: "pocket", prop: "crown", name: "the crown" } } as const];
+    expect(check({ ...LOOTING_HELL, loot, battlefield: { ...LOOTING_HELL.battlefield!, props: [...LOOTING_HELL.battlefield!.props, ...props] } })).toEqual([
+      'loot crown: unknown prop "crown" to be carried as',
+      "prop bare: has things in it, but none to choose from",
+      "prop odd: has from 3 things in it up to less, 1",
+      'prop odd: "toe-of-st-servatius" in it is no loot that can be carried out',
     ]);
   });
 

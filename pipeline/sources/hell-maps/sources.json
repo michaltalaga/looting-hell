@@ -1,0 +1,34 @@
+{
+  "made": "2026-12-28",
+  "by": "tAIverns",
+  "model": "flux-3-image-klein@1",
+  "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+  "then": "npm run bake:map, in game/: cut out of the table it was drawn on",
+  "maps": {
+    "funnel": {
+      "prompt": "An old map of Hell, seen as a cut through the earth: one immense funnel-shaped pit of brown rock, very wide at the top and narrowing to a point at the bottom, with exactly five broad curved terraces one below another. The top terrace is by far the widest and tallest; on it stand from left to right, with empty rock between them: a wooden jetty with a crooked toll tower by a dark river, a small flat rowing boat full of people; a crooked lane of tall narrow half-timbered pawnshops with hanging signs; a crowded market of ragged tents and stalls; a huge open kitchen of brick ovens and cauldrons hung over wood fires in thick smoke; a bare field with a mine shaft where people roll boulders. The second terrace is one long dark city wall with glowing iron towers. The third is a river of dark blood beside a wood of bare thorn trees. The fourth is many narrow ditches crossed by small stone bridges. The fifth, at the bottom point, is a small pale frozen lake with one huge black horned shape stuck in the ice to its chest. Drawn by hand about the year 1490 as Botticelli drew Dante and Bosch painted hell: wiry brown-black pen lines, visible hatching, uneven thin washes of tempera on one old sheet of calfskin, flat old-fashioned perspective: ochre, bone, soot black, rust, dried-blood red and a little dull verdigris; cracked and worn, with bare parchment round the drawing. Every building and tool is of the 1400s: crooked half-timbered houses with hanging signs, brick ovens and open hearths, iron cauldrons hung on chains, small wooden boats with one oar. Tiny bowed people, small against everything. Solemn, silent, hopeless, grimdark; nothing comic, nothing of a fairy tale. Great detail, crisp drawing, clear bold shapes that read from afar. No writing, no letters, no labels.",
+      "negativePrompt": "street lamps, gas lamps, lampposts, glass shop windows, metal pipes, factory chimneys, steamboat, tarmac, Victorian, smooth airbrush, glossy, text, letters, writing, numbers, labels, signature, watermark, photo, 3d render, modern, comic, cartoon, cute, bright sky, blue sky, green grass, blurry, frame of a picture on a wall, hands holding",
+      "seed": 21,
+      "cfg": 2.5,
+      "steps": 16,
+      "size": [
+        1536,
+        1024
+      ],
+      "mended": {
+        "by": "image.edit of the same model, only the mended piece laid back into the drawing",
+        "job": "7ff6ded1-3500-4e11-b8c0-48f7caf043af",
+        "houses": {
+          "prompt": "Replace the tall half-timbered houses with one great heap of enormous cracked clay jugs and burst wooden barrels, lying on their sides and piled three high, filling the same place and just as tall as the houses were. Devils live and trade in them: each mouth is a dark round doorway with a dim lantern glow inside, shelves of pawned cups, rings and crowns, and a plank for a counter. Bosch and Bruegel painted such dwellings. Keep everything else exactly as it is: the same wiry brown-black pen lines and thin washes on old parchment, the same ground, the same colours, the same place in the picture.",
+          "negativePrompt": "house, roof, gable, half-timbered, window panes, chimney, cottage, text, letters, writing, signboard, photo, 3d render, cartoon, cute, modern, blurry",
+          "seed": 1
+        },
+        "boat": {
+          "prompt": "Replace the people in the boat with six gaunt old souls as pale as chalk, wrapped in long grey burial shrouds, bald or in white linen coifs, sitting upright and well apart from each other, and a tall hooded ferryman standing at the back with a long oar, as Bosch and Bruegel painted them. Keep everything else exactly as it is: the same wiry brown-black pen lines and thin washes on old parchment, the same ground, the same colours, the same place in the picture.",
+          "negativePrompt": "crowd, brown skin, loincloth, chains, slaves, hats, text, photo, cartoon",
+          "seed": 2
+        }
+      }
+    }
+  }
+}

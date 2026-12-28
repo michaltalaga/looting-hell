@@ -18,9 +18,6 @@
 .tactics[data-details] {
   --details-room: calc(404px + var(--fighter-card-wider));
 }
-.tactics .battle-hint-slot {
-  left: calc((100% - var(--details-room)) / 2);
-}
 .tactics .frame-rate {
   right: calc(10px + var(--details-room));
 }

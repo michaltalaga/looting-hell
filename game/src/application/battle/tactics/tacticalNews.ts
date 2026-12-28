@@ -1,0 +1,63 @@
+import type { BattleFighterId } from "../../../domain/battle/battleState";
+import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
+import { findOf } from "../../../domain/battle/plunder";
+import type { BattleNews, StrikeRolled } from "../../../domain/battle/tacticalEvents";
+import { listed } from "../../view/words";
+import { prizeToGetAwayWith } from "./goalSign";
+import type { TacticalSnapshot } from "./tacticalSnapshot";
+import { enemiesInSight } from "./tacticalSnapshot";
+
+/** The last thing worth telling, in a line. */
+export function newsLine(news: BattleNews, snapshot: TacticalSnapshot): string {
+  const nameOf = (fighterId: BattleFighterId) => findBattleFighter(snapshot.state.battle, fighterId)?.name ?? fighterId;
+  switch (news.type) {
+    case "strikeRolled":
+      return `${strikeLine(news, snapshot)}${heardLine(snapshot)}`;
+    case "fightBegan":
+      return news.cause.type === "noticed" ? `${nameOf(news.cause.by)} has noticed ${nameOf(news.cause.whom)}.` : `${nameOf(news.cause.by)} falls upon ${nameOf(news.cause.whom)}.`;
+    case "sighted": {
+      // More of them may have come in sight by the time everybody stands.
+      const others = Math.max(news.whom.length, snapshot.awaitsOrder ? enemiesInSight(snapshot).length : 0) - 1;
+      return `${nameOf(news.whom[0] as BattleFighterId)}${others > 0 ? ` and ${others} more` : ""} in sight.${snapshot.awaitsOrder ? " Time stands still until you give an order." : ""}`;
+    }
+    case "joinedFight":
+      return `${nameOf(news.cause.by)} has noticed the fight${news.aware.length > 1 ? ` and brings ${news.aware.length - 1} more` : ""}.`;
+    case "prizeTaken":
+      return `${nameOf(news.fighterId)} takes up ${snapshot.state.battle.prize?.name}.${prizeToGetAwayWith(snapshot.state, snapshot.sideId) ? " Now out with it, the way you came in." : ""}`;
+    case "prizeDropped":
+      return `${nameOf(news.fighterId)} falls and drops ${snapshot.state.battle.prize?.name}.`;
+    case "findsSeen":
+      return `${nameOf(news.by)} has found ${thingsOf(news.findIds, snapshot)}.`;
+    case "findTaken": {
+      const find = findOf(snapshot.state.battle, news.findId);
+      return find?.bulk === "hands" ? `${nameOf(news.fighterId)} takes ${find.name} in both hands, and can't strike until they put it down.` : `${nameOf(news.fighterId)} pockets ${find?.name}.`;
+    }
+    case "findsDropped": {
+      const fighter = findBattleFighter(snapshot.state.battle, news.fighterId);
+      const things = thingsOf(news.laid.map(({ findId }) => findId), snapshot);
+      return fighter && !isStanding(fighter) ? `${fighter.name} falls and drops ${things}.` : `${nameOf(news.fighterId)} puts down ${things}.`;
+    }
+  }
+}
+
+/** These things by name, such as "the painting and the silver chalice". */
+function thingsOf(findIds: readonly string[], { state }: TacticalSnapshot): string {
+  return listed(findIds.flatMap((id) => findOf(state.battle, id)?.name ?? []));
+}
+
+/** That others heard it: who, only where the player sees them. */
+function heardLine({ state, seen, heardBy }: TacticalSnapshot): string {
+  if (!heardBy) return "";
+  return ` ${seen.has(heardBy) ? findBattleFighter(state.battle, heardBy)?.name ?? heardBy : "Somebody out of sight"} heard it and comes to look.`;
+}
+
+/** What a strike's dice did, such as "Old Trui strikes Hans (Cleaver): 2 of 3 hit, 1 critical. Hans falls." The wounds it dealt are shown beside whoever has them. */
+function strikeLine(strike: StrikeRolled, { state }: TacticalSnapshot): string {
+  const nameOf = (fighterId: BattleFighterId) => state.battle.fighters.find((fighter) => fighter.id === fighterId)?.name ?? fighterId;
+  const defender = state.battle.fighters.find((fighter) => fighter.id === strike.defenderId);
+  const opening = `${nameOf(strike.attackerId)} strikes ${nameOf(strike.defenderId)} (${strike.weaponName})`;
+  if (strike.hits === 0) return `${opening}: ${strike.attacks === 1 ? "it misses" : `all ${strike.attacks} miss`}.`;
+  const criticals = strike.criticals > 0 ? `, ${strike.criticals} critical` : "";
+  const falls = defender && !isStanding(defender) ? ` ${defender.name} falls.` : "";
+  return `${opening}: ${strike.hits} of ${strike.attacks} hit${criticals}.${falls}`;
+}

@@ -1,7 +1,6 @@
 import type { RandomSource } from "../../ports/randomSource";
 import type { Board } from "../board";
 import type { Point } from "../point";
-import type { Prize } from "../prize";
 import type { GridSpace } from "./gridSpace";
 
 /** Where one of those who keep watch stands, and which way they look. */
@@ -22,6 +21,8 @@ export interface OpeningPlan {
   entrance(board: Board, space: GridSpace, fighters: number): readonly Point[];
   /** Where this many fighters keep watch, in groups, on a board that others come into on these cells. */
   watches(board: Board, space: GridSpace, entrance: readonly Point[], guards: number, random: RandomSource): readonly Watch[];
-  /** Where what the others have come for lies, by those who watch over it, and the cells it is carried out over; null where there is no place for it. */
-  prize(board: Board, space: GridSpace, entrance: readonly Point[], watches: readonly Watch[], random: RandomSource): Pick<Prize, "at" | "wayOut"> | null;
+  /** The cells that things are carried out over by those who came in on these. */
+  wayOut(board: Board, space: GridSpace, entrance: readonly Point[]): readonly Point[];
+  /** Where what the others have come for lies, by those who watch over it; null where there is no place for it. */
+  prize(board: Board, space: GridSpace, entrance: readonly Point[], watches: readonly Watch[], random: RandomSource): Point | null;
 }

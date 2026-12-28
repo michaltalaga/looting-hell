@@ -1,5 +1,6 @@
 import { createCampaign } from "../../src/application/newCampaign.ts";
 import type { BandStart } from "../../src/domain/rules/bandStart.ts";
+import { allOfHell } from "./allOfHell.ts";
 import type { MissionJob, MissionTale } from "./job.ts";
 import { goOnMission } from "./onAMission.ts";
 import type { World } from "./world.ts";
@@ -20,7 +21,8 @@ const bandOf = (team: readonly string[]): BandStart => ({
 });
 
 export async function playMission(world: World, { warbandId, missionId, team, seed }: MissionJob): Promise<MissionTale> {
-  const context = world.context(world.dice(seed));
+  const usual = world.context(world.dice(seed));
+  const context = { ...usual, hell: allOfHell(usual.theme.hell) };
   const state = createCampaign(context, warbandId, bandOf(team));
   const session = world.open(context, state);
   return goOnMission({ context, session, battles: world.battles(world.dice(seed * BATTLE_DICE)) }, missionId, state.warband.fighters.map(({ id }) => id));

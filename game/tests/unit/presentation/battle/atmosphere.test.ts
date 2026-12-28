@@ -240,13 +240,13 @@ describe("the board's glows", () => {
     });
     const surfaces = new FlatSurfaces(scene);
     const view = new BoardView(scene, slabGround((shown) => new HexSpace(shown))(scene, surfaces), surfaces, new ModelLibrary(scene, () => Promise.reject(new Error("no models"))), () => null);
-    await view.show(board, [lantern, brazier]);
+    await view.show({ board, props: [lantern, brazier] });
     expect(view.glows).toHaveLength(9);
     expect(view.glows[0]?.propId).toBe("brazier");
     expect(view.glows[0]?.light).not.toBeNull();
     expect(view.glows[0]?.at.y).toBeLessThan(1);
     expect(view.glows.filter((glow) => glow.light === null).length).toBeGreaterThan(0);
-    await view.show(boardOf(), [lantern, brazier]);
+    await view.show({ board: boardOf(), props: [lantern, brazier] });
     expect(view.glows).toHaveLength(0);
   });
 });

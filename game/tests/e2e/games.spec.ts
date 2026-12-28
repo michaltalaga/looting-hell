@@ -90,7 +90,7 @@ test.describe("in a browser without 3D", () => {
 
     await fighters.first().click();
     await expect(page.getByTestId("camp-screen")).toBeVisible();
-    await chooseMission(page, "Break into the counting house");
+    await chooseMission(page, "Plunder the sunken farm");
     await page.getByRole("button", { name: "Quick battle" }).click();
     await expect(page.getByTestId("after-battle")).toBeVisible();
     const gold = await funds(page).innerText();
@@ -102,12 +102,25 @@ test.describe("in a browser without 3D", () => {
   test("a change made while the one before is still being saved is kept, however soon the player leaves", async ({ page }) => {
     await startGame(page);
     await answerLate(page, STILL_SAVING_MS);
-    await chooseMission(page, "Break into the counting house");
+    await chooseMission(page, "Plunder the sunken farm");
     await page.getByRole("button", { name: "Quick battle" }).click();
     // The battle's outcome is recorded once it is shown; its save is still on its way (answered late) as the player leaves.
     await expect(page.getByTestId("after-battle")).toBeVisible();
     await page.goto("/games");
     await expect(troop(page, "Mad Meg's mob")).toContainText("After 1 battle");
+  });
+
+  test("a change whose save hasn't arrived as the page is loaded anew is there all the same", async ({ page }) => {
+    await startGame(page);
+    // Nothing this page saves gets away, as where the site is slow and the next page asks for the game sooner.
+    await page.evaluate(() => {
+      const ask = window.fetch;
+      window.fetch = (address, init) => init?.method === "PUT" ? new Promise(() => {}) : ask(address, init);
+    });
+    await chooseMission(page, "Plunder the sunken farm");
+    await expect(page.getByTestId("muster-screen")).toBeVisible();
+    await page.reload();
+    await expect(page.getByTestId("muster-mission")).toContainText("Plunder the sunken farm");
   });
 });
 

@@ -4,6 +4,7 @@ import type { CampaignMission, CampaignTale, HomeTale } from "../../../balance/p
 import { answer } from "../../../balance/report/answer.ts";
 import { notUsed } from "../../../balance/report/notUsed.ts";
 import { studyCampaigns } from "../../../balance/studies/campaigns.ts";
+import { studyWithout } from "../../../balance/studies/without.ts";
 import { judged } from "../../../balance/targets.ts";
 import { quickCrew, quickWorld } from "./quickWorld.ts";
 
@@ -45,6 +46,27 @@ describe("what is told of campaigns", () => {
   });
 });
 
+describe("what is told of playing without a type of fighter", () => {
+  const { dice } = quickWorld([]);
+  /** Campaigns whose missions leave the band so much each, of the hundred gold they bring in. */
+  const leaving = (...each: readonly number[]) => each.map((left) => tale([mission(), mission()].map((one) => ({ ...one, gold: { prize: 100, wages: left - 100 }, home: { ...one.home, gold: {} } }))));
+  const usual = leaving(60, 70, 50, 60);
+  const without = (tales: readonly CampaignTale[]) => studyWithout({ typeId: "looter", name: "Looter" }, usual, tales, dice(1));
+
+  it("is how much less a mission leaves the band, and so whether they are missed, a must, or of no use", () => {
+    expect(without(leaving(50, 60, 38, 48))).toMatchObject({ goes: 1, lost: { value: 0.11 }, missed: "missed" });
+    expect(without(leaving(10, 20, 10, 20))).toMatchObject({ lost: { value: 0.45 }, missed: "a must" });
+    expect(without(leaving(65, 70, 49, 61))).toMatchObject({ missed: "not missed" });
+    expect(without(leaving(90, 30, 80, 10))).toMatchObject({ missed: "can't tell yet" });
+  });
+
+  it("counts wages still owed as spent, and gold put into buildings as neither spent nor earned", () => {
+    const ending = (home: Partial<HomeTale>) => usual.map((one) => tale([...one.missions.slice(0, -1), ...one.missions.slice(-1).map((last) => ({ ...last, home: { ...last.home, ...home } }))]));
+    expect(without(ending({ owed: 40 })).lost.value).toBeCloseTo(0.2);
+    expect(without(ending({ gold: { raise: -300 } })).lost.value).toBe(0);
+  });
+});
+
 describe("what the simulator answers", () => {
   it("tells of every warband unless one is named, and of each fighter and mission of it", async () => {
     const text = await ask("--styles", "all");
@@ -65,6 +87,16 @@ describe("what the simulator answers", () => {
     expect([fundsAtFirst("after"), fundsAtFirst("before") < 5000]).toEqual([5000, true]);
   });
 
+  it("plays without each type of fighter asked for, or without everybody who can be hired in turn", async () => {
+    const studied = async (ids: string) => JSON.parse(await ask("--band", "landsknechts", "--without", ids, "--json")).found[0].after.without.map(({ typeId }: { typeId: string }) => typeId);
+    const { recruits } = quickWorld([]).context(quickWorld([]).dice(1)).theme.warbandTypes.find(({ id }) => id === "landsknechts") ?? { recruits: [] };
+    const hired = recruits.filter(({ hireable }) => hireable).map(({ id }) => id);
+    expect(await studied("all")).toEqual(hired);
+    expect(await studied(hired[1] ?? "")).toEqual([hired[1]]);
+    expect(await ask("--band", "landsknechts", "--without", hired[0] ?? "")).toMatch(/Without them/);
+    await expect(ask("--without", "nobody")).rejects.toThrow(/nobody/);
+  });
+
   it("warns of anything the game lets a player do that the simulator's player never does", () => {
     expect(notUsed()).toEqual([]);
     expect(notUsed(["hire"]).join()).toContain("heal");
@@ -76,6 +108,7 @@ describe("what it is asked for", () => {
     expect(readOptions(["--help"])).toBeNull();
     expect(readOptions([])).toMatchObject({ warbandIds: [], changes: [], styleIds: ["usual"], asJson: false });
     expect(readOptions(["--styles", "bold, careful"])?.styleIds).toEqual(["bold", "careful"]);
+    expect([readOptions([])?.without, readOptions(["--without", "archer, brute"])?.without]).toEqual([[], ["archer", "brute"]]);
     for (const wrong of [["--campaigns", "many"], ["--missions", "0"], ["--styles", "asleep"], ["--set", "nonsense"], ["--whatever"]]) expect(() => readOptions(wrong)).toThrow();
   });
 });

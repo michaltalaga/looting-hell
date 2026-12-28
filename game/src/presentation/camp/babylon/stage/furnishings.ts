@@ -1,3 +1,4 @@
+import { Vector3 } from "@babylonjs/core";
 import { thingOf } from "../../onFoot/inTheWay";
 import type { CampLook } from "../../road/campLook";
 import { CEMETERY_GATE } from "../../road/cemetery";
@@ -11,6 +12,11 @@ import { groundUnderfoot } from "../roadLand";
 
 /** Nobody comes nearer to the gate of Hell than on the road through it, this far to either side, in metres. */
 const GATE_PASSED = 3.5;
+/** The face that the hill of the gate has on its front, by which one goes into Hell: how wide and high it is, how high its middle, and how far before the hill's own, in metres. */
+const FACE = { wide: 21, high: 18, up: 8.6, before: 4 } as const;
+/** So many corners the line round it has. */
+const FACE_CORNERS = 20;
+const NOTHING: readonly Vector3[] = [];
 /** What every camp has, by the names it is put down under. */
 const FIXTURES = ["gate", "bridge", "cemetery gate"] as const;
 
@@ -18,6 +24,7 @@ const FIXTURES = ["gate", "bridge", "cemetery gate"] as const;
 export class Furnishings {
   private readonly models: CampModels;
   private readonly plan: RoadPlan;
+  private readonly faceOutline: readonly Vector3[];
   /** By the names it is put down under. */
   private readonly scenery: readonly (readonly [name: string, thing: Scenery])[];
   /** The name the board of missions is put down under; null where there is none. */
@@ -26,9 +33,15 @@ export class Furnishings {
   constructor(models: CampModels, plan: RoadPlan, { gathering, roadside }: Pick<CampLook, "gathering" | "roadside">) {
     this.models = models;
     this.plan = plan;
+    this.faceOutline = faceOf(plan);
     this.scenery = [...gathering.scenery, ...roadside].map((thing, index) => [`scenery ${index}`, thing]);
     const board = missionBoardOf(gathering);
     this.board = this.scenery.find(([, thing]) => thing === board)?.[0] ?? null;
+  }
+
+  /** What the face on the gate of Hell covers; nothing until it is drawn. */
+  get face(): readonly Vector3[] {
+    return this.models.outlineOf("gate").length > 0 ? this.faceOutline : NOTHING;
   }
 
   /** Puts all of it down. */
@@ -48,4 +61,14 @@ export class Furnishings {
   get tall(): readonly TallThing[] {
     return this.scenery.map(([name, thing]) => ({ room: thingOf(this.models.cornersOf(name), thing), top: this.models.topOf(name) ?? 0 }));
   }
+}
+
+/** The line round the face on the gate: only this lights up, as the hill itself shuts the whole valley. */
+function faceOf(plan: RoadPlan): readonly Vector3[] {
+  const { gate } = plan;
+  const middle = new Vector3(gate.x, plan.heightAt(gate) + FACE.up, gate.z - FACE.before);
+  return Array.from({ length: FACE_CORNERS }, (_, corner) => {
+    const turn = (corner / FACE_CORNERS) * 2 * Math.PI;
+    return middle.add(new Vector3((Math.cos(turn) * FACE.wide) / 2, (Math.sin(turn) * FACE.high) / 2, 0));
+  });
 }

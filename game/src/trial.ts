@@ -1,3 +1,5 @@
+import { adminAccess } from "./composition/adminAccess";
+import { adminOptions } from "./composition/adminOptions";
 import { battleLooks, battleScreen } from "./composition/battleScreen";
 import type { TrialMood } from "./composition/composeTrial";
 import { browserSettings } from "./composition/browserSettings";
@@ -5,8 +7,7 @@ import { composeCursor } from "./composition/composeCursor";
 import { composeOptions } from "./composition/composeOptions";
 import { battleSplashes, composeSound, hearBattle } from "./composition/composeSound";
 import { bandSizeFrom, composeTrial, moodFrom, placeFrom, TRIAL_BAND_SIZES, TRIAL_CHOICES, TRIAL_MOODS, trialPlaces } from "./composition/composeTrial";
-import { onOwnComputer } from "./infrastructure/ownComputer";
-import { openPage, pageRandom } from "./page";
+import { fetchFromSite, openPage, pageRandom } from "./page";
 import { FLAT } from "./presentation/battle/babylon/pixel/pixelLens";
 import { el } from "./presentation/dom/elements";
 import { startingChoice } from "./application/options/choiceOption";
@@ -26,7 +27,7 @@ const TRIAL_MOOD_SETTING = "trial-battle-mood";
 const root = openPage();
 const { search } = window.location;
 const settings = browserSettings(window);
-const looks = await battleLooks(siteFiles, FLAT);
+const [looks, isAdmin] = await Promise.all([battleLooks(siteFiles, FLAT), adminAccess(window.location, fetchFromSite).isAdmin()]);
 const mood = moodFrom(search, settings.read(TRIAL_MOOD_SETTING));
 const look = startingChoice(looks[mood], new URLSearchParams(search).get("look"), settings.read(TRIAL_LOOK_SETTING));
 const fightersASide = bandSizeFrom(search);
@@ -45,7 +46,7 @@ const trial = composeTrial({
   view: screen,
   random: pageRandom(),
   pace: () => pace.chosen,
-  goesBack: onOwnComputer(window.location),
+  goesBack: adminOptions(isAdmin).goesBack,
   finish: () => window.location.reload(),
 });
 hearBattle(screen, trial, sounds);

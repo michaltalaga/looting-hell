@@ -51,7 +51,7 @@ test.describe("in a person's browser", () => {
   test("after a battle a heart beats while a fate is awaited", async ({ page }) => {
     const listener = await listenTo(page, { asPerson: true });
     await startGame(page);
-    await chooseMission(page, "Rob the toll-gate");
+    await chooseMission(page, "Plunder the sunken farm");
     await page.getByRole("button", { name: "Quick battle" }).click();
     await expect(page.getByTestId("after-battle")).toHaveAttribute("data-phase", "choosing");
     await expect.poll(() => [...listener.files]).toEqual(expect.arrayContaining(["heartbeat", "slam", "bell", "soul-leaves"]));

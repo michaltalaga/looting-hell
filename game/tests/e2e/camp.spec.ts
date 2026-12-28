@@ -195,13 +195,13 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   await expect(page.getByTestId("ledger")).toContainText("Hire Grietje");
   await expect(page.getByTestId("ledger-total")).toHaveText("285 gold");
 
-  await chooseMission(page, "Rob the toll-gate");
+  await chooseMission(page, "Plunder the sunken farm");
   const muster = page.getByTestId("muster-screen");
-  await expect(page.getByTestId("muster-mission")).toContainText("Rob the toll-gate");
-  await expect(page.getByTestId("muster-mission")).toContainText("100–160 gold");
+  await expect(page.getByTestId("muster-mission")).toContainText("Plunder the sunken farm");
+  await expect(page.getByTestId("muster-mission")).toContainText("150–240 gold");
   await expect(muster.getByText("Wages · 7 going")).toBeVisible();
   await expect(page.getByTestId("mission-cost")).toHaveText("101 gold");
-  await expect(page.getByTestId("mission-kept")).toHaveText("−1 to 59 gold");
+  await expect(page.getByTestId("mission-kept")).toHaveText("49 to 139 gold");
   await muster.getByRole("button", { name: "Stats and abilities" }).click();
   await expect(page.getByTestId("battle-roster")).toBeVisible();
   await expect(page.getByTestId("battle-roster").locator("tbody [data-fighter]")).toHaveCount(7);
@@ -216,7 +216,7 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   await page.getByRole("button", { name: "Quick battle" }).click();
   const afterBattle = await learnAll(page);
   await expect(afterBattle.locator("[data-fighter]")).toHaveCount(6);
-  await expect(afterBattle).toContainText("Rob the toll-gate");
+  await expect(afterBattle).toContainText("Plunder the sunken farm");
   await afterBattle.getByRole("button", { name: "Details" }).click();
   await expect(page.getByTestId("battle-details")).toContainText("Upkeep for this mission, 92 gold (wages 72 gold, buildings 20 gold)");
   await page.keyboard.press("Escape");
@@ -246,11 +246,11 @@ test("the same seed fights the same battle", async ({ page, openElsewhere }) => 
 test("the campaign survives a reload", async ({ page }) => {
   await (await building(page, "bell-of-alarms")).getByRole("button", { name: /Build/ }).click();
   const saved = page.waitForResponse(isSave);
-  await chooseMission(page, "Strip the burning chapel");
+  await chooseMission(page, "Silence the cantor");
   await saved;
   await page.reload();
   await expect(page.getByTestId("muster-screen")).toBeVisible();
-  await expect(page.getByTestId("muster-mission")).toContainText("Strip the burning chapel");
+  await expect(page.getByTestId("muster-mission")).toContainText("Silence the cantor");
   await expect(funds(page)).toHaveText("300");
   await page.getByRole("button", { name: "Back to camp" }).click();
   await expect(await building(page, "bell-of-alarms")).toContainText("Level 1 of 2");

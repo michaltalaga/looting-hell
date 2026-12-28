@@ -3,9 +3,11 @@ import { addFunds, debugModel, STANDARD_DEBUG_TOOLS } from "../../../src/applica
 import { IMPROVEMENT_TOOLS } from "../../../src/application/debug/improvementTools";
 import { aftermathModel } from "../../../src/application/view/aftermathModel";
 import { campModel } from "../../../src/application/view/campModel";
+import { dangerOf, MOST_DANGER } from "../../../src/application/danger";
 import { fighterInBattle } from "../../../src/application/view/fighterInBattle";
 import { boardModel } from "../../../src/application/view/boardModel";
 import { fundsModel } from "../../../src/application/view/fundsModel";
+import { mapModel } from "../../../src/application/view/mapModel";
 import { musterModel } from "../../../src/application/view/musterModel";
 import { strategicViewModel } from "../../../src/application/view/strategicViewModel";
 import type { CampScreenModel } from "../../../src/application/view/viewModel";
@@ -479,6 +481,50 @@ describe("muster screen", () => {
   });
 });
 
+describe("the map of hell", () => {
+  const level = (state: typeof camp, id: string) => mapModel(state, ctx).levels.find(({ levelId }) => levelId === id)!;
+  const keeping = (lootId: string) => ({ ...camp, warband: { ...camp.warband, stash: [{ lootId, amount: 1 }] } });
+
+  it("is looked at in the camp, from the gate down, and there is none in a theme without a hell", () => {
+    const { screen } = strategicViewModel(run(camp, { type: "goTo", phase: "map" }, ctx), ctx, { notice: null, busy: false });
+    expect(screen).toMatchObject({ kind: "map", camp: campModel(camp, ctx), back: { intent: { type: "goTo", phase: "camp" } } });
+    expect(mapModel(camp, ctx).levels.map(({ name }) => name)).toEqual(LOOTING_HELL.hell!.map(({ name }) => name));
+    const divine = context(DIVINE);
+    expect(campModel(newCampaign(divine), divine).toMap).toBeNull();
+  });
+
+  it("tells of a level that is shut only what bars it, what opens it and which mission has that", () => {
+    const dis = level(camp, "dis");
+    const toe = boardModel(camp, ctx).missions.find(({ missionId }) => missionId === "relic-procession")!;
+    expect(dis.districts).toEqual([]);
+    expect(dis.shut?.where).toContain(toe.name);
+    expect(level(keeping("toe-of-st-servatius"), "dis")).toMatchObject({ shut: null });
+    expect(level(keeping("toe-of-st-servatius"), "dis").districts.length).toBeGreaterThan(0);
+    // Nothing on the board opens the levels under it yet.
+    expect(mapModel(camp, ctx).levels.at(-1)?.shut?.where).not.toContain(toe.name);
+  });
+
+  it("shows what is to be had in a district, and how dangerous it is, which grows with its guards", () => {
+    for (const { raid, danger, name } of level(camp, "outskirts").districts) {
+      expect(raid.reward, name).toEqual([expect.stringMatching(/^about \d+ gold$/)]);
+      expect(danger.marks, name).toBeGreaterThanOrEqual(1);
+      expect(danger.marks, name).toBeLessThanOrEqual(danger.of);
+    }
+    const guardedBy = (count: number) => dangerOf({ name: "Imps", groups: [{ foe: "imp", count }] }, ctx);
+    const grown = [1, 4, 8, 40].map(guardedBy);
+    expect(grown).toEqual(grown.toSorted((a, b) => a - b));
+    expect([grown.at(0), grown.at(-1)]).toEqual([1, MOST_DANGER]);
+  });
+
+  it("sets what a raid may bring against what it costs, while a band is picked for it", () => {
+    const { raid } = level(camp, "outskirts").districts[0]!;
+    const { costs } = musterModel(run(camp, { type: "chooseMission", missionId: raid.missionId }, ctx), ctx, false);
+    const due = Number.parseInt(costs.total, 10);
+    const [worth] = raid.reward.map((words) => Number(/\d+/.exec(words)?.[0]));
+    expect(costs.kept).toBe(`about ${worth! - due} gold`);
+  });
+});
+
 describe("mission board", () => {
   const offered = (state: typeof camp) => boardModel(state, ctx).missions;
 
@@ -490,24 +536,29 @@ describe("mission board", () => {
 
   it("offers the band's missions with rough word of their guards", () => {
     const missions = offered(camp);
-    expect(missions.map((m) => m.missionId)).toEqual(["toll-gate", "burning-chapel", "counting-house", "relic-procession", "sunken-farm"]);
+    expect(missions.map((m) => m.missionId)).toEqual(["relic-procession", "burning-chapel", "sunken-farm"]);
     expect(missions[0]).toMatchObject({
-      reward: ["100–160 gold"],
-      guards: "Toll-imps, a handful",
+      reward: ["Toe of St. Servatius", "100–150 gold"],
+      guards: "the Malebranche, a band",
       guardGroups: null,
       intel: { text: "Rough word", tone: "muted" },
-      action: { intent: { type: "chooseMission", missionId: "toll-gate" }, enabled: true },
+      action: { intent: { type: "chooseMission", missionId: "relic-procession" }, enabled: true },
     });
-    expect(missions[1]?.reward).toEqual(["150–240 gold", "Gilded lead cloak"]);
-    expect(missions[2]?.reward).toContain("Page from a devil's ledger ×1–2");
-    expect(missions.map((m) => m.guards.split(", ").at(-1))).toEqual(["a handful", "a band", "a large band", "a band", "a band"]);
+    expect(missions.at(-1)?.reward).toEqual(["150–240 gold"]);
+  });
+
+  it("has something to say in their place once the band has done them all", () => {
+    const missionsDone = offered(camp).map(({ missionId }) => missionId);
+    const model = boardModel({ ...camp, warband: { ...camp.warband, missionsDone } }, ctx);
+    expect(model.missions).toEqual([]);
+    expect(model.none).not.toBe("");
   });
 
   it("counts the guards once a watchtower scouts them", () => {
-    const [toll] = offered(withLevels(camp, { "bell-of-alarms": 1 }));
-    expect(toll).toMatchObject({
-      guards: "Toll-imps: 3",
-      guardGroups: [{ name: "Imp", count: 3 }],
+    const [procession] = offered(withLevels(camp, { "bell-of-alarms": 1 }));
+    expect(procession).toMatchObject({
+      guards: "the Malebranche: 5",
+      guardGroups: [{ name: "Malebranche", count: 5 }],
       intel: { text: "Scouted", tone: "green" },
     });
   });
@@ -631,16 +682,18 @@ describe("aftermath screen", () => {
     expect(model.standing.map((f) => [f.name, f.growth?.learnt, f.growth?.levels.map(({ gain }) => gain)])).toEqual([["D", "+3", ["+1 Move"]], ["E", "+2", []]]);
     expect(model.succession).toBeNull();
     expect(model.loot).toEqual([
-      { lootId: "mammons-gold", isCoin: true, pieces: 20, name: "Mammon's gold", detail: "Into the coffer", funds: 24, amount: "+24 gold" },
-      { lootId: "gilded-lead-cloak", isCoin: false, pieces: 1, name: "Gilded lead cloak", detail: "To the stash, ×1", funds: 0, amount: "—" },
+      { lootId: "mammons-gold", isCoin: true, pieces: 20, by: null, inBothArms: false, isPay: false, name: "Mammon's gold", detail: "Into the coffer", funds: 24, amount: "+24 gold" },
+      { lootId: "gilded-lead-cloak", isCoin: false, pieces: 1, by: null, inBothArms: false, isPay: false, name: "Gilded lead cloak", detail: "Kept", funds: 0, amount: "—" },
     ]);
     const sold = { ...record, loot: [{ lootId: "gilded-lead-cloak", amount: 2, funds: 240 }] };
     expect(aftermathModel({ ...state, lastAftermath: sold }, ctx).loot).toMatchObject([{ detail: "Sold, ×2", pieces: 2, funds: 240, amount: "+240 gold" }]);
     expect(model.underdog).toContain("15 gold");
-    expect(aftermathModel({ ...state, lastAftermath: { ...record, missionId: "toll-gate", loot: [{ ...record.loot[0]!, reward: true }] } }, ctx)).toMatchObject({
-      mission: { missionId: "toll-gate", name: "Rob the toll-gate" },
-      loot: [{ detail: "Mission prize · Into the coffer" }],
+    expect(aftermathModel({ ...state, lastAftermath: { ...record, missionId: "sunken-farm", loot: [{ ...record.loot[0]!, reward: true }] } }, ctx)).toMatchObject({
+      mission: { missionId: "sunken-farm", name: "Plunder the sunken farm" },
+      loot: [{ detail: "Mission prize · Into the coffer", isPay: true }],
+      client: { villagerId: "goosewife", pays: true, takes: { propId: "iron-strongbox", broughtBy: null } },
     });
+    expect(model.client).toBeNull();
     expect(model.upkeepNote).toMatch(/^Upkeep for this mission, \d+ gold \(wages \d+ gold, buildings 8 gold\), is paid at camp\.$/);
     expect(model.mission).toBeNull();
     expect(model.continue).toMatchObject({ label: "Back to camp", intent: { type: "enterCamp" } });

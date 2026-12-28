@@ -5,6 +5,7 @@ import type { TacticalView } from "../../../application/battle/tactics/tacticalV
 import type { BattleFighter, BattleFighterId, BattleState } from "../../../domain/battle/battleState";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
+import { propsOfThings } from "../../../domain/battle/thingsLying";
 import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { PartDefinition } from "../../../domain/model/look";
 import type { Unsubscribe } from "../../../domain/ports/eventBus";
@@ -22,7 +23,7 @@ import { sideLight } from "../footLight";
 import type { OpeningScript } from "../opening/battleOpening";
 import { StylePicker } from "../stylePicker";
 import { BattleFigures } from "./battleFigures";
-import { battleTags, signOf } from "./battleTags";
+import { battleSigns, battleTags } from "./battleTags";
 import type { CardOf } from "./fighterDetails";
 import { BoardOrders } from "./screen/boardOrders";
 import { Floors } from "./screen/floors";
@@ -80,7 +81,7 @@ export class TacticsScreen implements TacticalView {
       leave: (intent) => interludes.leave(() => emit(intent)),
     });
     const { slots, portraits, details } = this.panels;
-    this.orders = new BoardOrders({ viewport, battle: () => this.scene?.battle ?? null, interludes, floors, closeDetails: () => details.close(), emit });
+    this.orders = new BoardOrders({ viewport, battle: () => this.scene?.battle ?? null, interludes, floors, tell: (why) => this.panels.tell(why), closeDetails: () => details.close(), emit });
     const { canvas, light, box, tags, frameRate } = viewport;
     this.element.append(canvas, light, box, tags, this.blows.element, details.element, slots.bar, el("div", { className: "side-slot first" }, portraits.band.element), el("div", { className: "side-slot last" }, portraits.enemies.element), floors.element, slots.hint, slots.ways, interludes.walkingSign.element, slots.banner, frameRate);
     root.append(this.element);
@@ -201,22 +202,24 @@ export class TacticsScreen implements TacticalView {
       looksInside: viewport.isHeld(SHOWS_MORE) || this.interludes.isEnding,
       storeys: this.floors.inView,
       props,
+      things: propsOfThings(battle.state.battle),
       sideIndex: (sideId) => battle.sideIndex(sideId),
       figureOf: (fighter) => this.figures?.of(fighter) ?? null,
     });
   }
 
-  /** Draws what comes of where the player points: whoever stands there lit up, the cells a click has to do with, and what is said over fighters and over where they are to go. */
+  /** Draws what comes of where the player points: the mouse's cursor, whoever stands there lit up, the cells a click has to do with, and what is said over fighters and over where they are to go. */
   private drawPointed({ battle, space }: TacticsScene, { fighters }: BattleState): void {
     const { viewport, floors: { inView } } = this;
     battle.considers(this.orders.considered);
-    const { highlights, pointedFighter } = battle;
+    const { highlights, pointedFighter, isAtThing } = battle;
+    viewport.canvas.toggleAttribute("data-on-thing", isAtThing);
     viewport.lightUp(pointedFighter?.id ?? null, pointedFighter ? sideLight(battle.sideIndex(pointedFighter.sideId)) : "");
     viewport.stage.drawCells(space, highlights);
     const tags = battleTags(battle, inView);
     viewport.placeTags(tags.fighters, tags);
     viewport.placeMarks(fighters.filter((fighter) => battle.active.has(fighter.id) && !tags.fighters.includes(fighter)));
-    viewport.placeSign(signOf(battle.goalSign, inView), this.panels.overBoard);
+    viewport.placeSigns(battleSigns(battle, inView), this.panels.overBoard);
   }
 
   /** Draws what the last blows came to, beside whoever they were struck at. */
@@ -260,5 +263,9 @@ export class TacticsScreen implements TacticalView {
     this.floors.goTo(fighter);
   }
 
-  private readonly emit = (intent: TacticalIntent): void => this.scene?.battle.handle(intent);
+  private readonly emit = (intent: TacticalIntent): void => {
+    this.panels.tell(null);
+    this.scene?.battle.handle(intent);
+    if (intent.type === "chooseFighter") this.floors.followAnew();
+  };
 }

@@ -2,10 +2,11 @@ import type { Board } from "../../../domain/battle/board";
 import type { BattleFighter, BattleSide } from "../../../domain/battle/battleState";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { OpeningPlan, Post } from "../../../domain/battle/ports/openingPlan";
+import type { PlunderPlan } from "../../../domain/battle/ports/plunderPlan";
 import type { TacticalRules } from "../../../domain/battle/ports/tacticalRules";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
-import type { PrizeKind } from "../../../domain/battle/prize";
 import type { Weapon } from "../../../domain/battle/weapon";
+import type { BattleObjective } from "../../../domain/contracts/battleEncounter";
 import type { Stats } from "../../../domain/model/stats";
 import type { RandomSource } from "../../../domain/ports/randomSource";
 
@@ -37,14 +38,16 @@ export interface TacticalSetup {
   /** Those who keep watch, and know nothing of them. */
   readonly guards: SideToField;
   /** What the intruders have come for; none: only to beat the others. */
-  readonly prize?: PrizeKind;
+  readonly objective?: BattleObjective;
+  /** What else there is for them to take; none: nothing. */
+  readonly plunder?: PlunderPlan;
 }
 
 /** Into the board, away from the edge the intruders come in over. */
 const INWARDS = { x: 0, z: 1 };
 
 /** A battle as it opens: the intruders at the edge they come in over, the others keeping watch in their groups. Whoever finds no room stays out. */
-export function setUpTactics({ board, space, plan, tactics, random, intruders, guards, prize }: TacticalSetup): TacticalState {
+export function setUpTactics({ board, space, plan, tactics, random, intruders, guards, objective, plunder }: TacticalSetup): TacticalState {
   const entrance = plan.entrance(board, space, intruders.fighters.length);
   const posted = guards.fighters.values();
   const planned = plan.watches(board, space, entrance, guards.fighters.length, random);
@@ -57,7 +60,12 @@ export function setUpTactics({ board, space, plan, tactics, random, intruders, g
   }));
   const watching = watches.flatMap(({ group }) => group);
   const first = intruders.side.id;
+  const prize = objective?.type === "bring" ? { propId: objective.propId, name: objective.name } : null;
   const lies = prize ? plan.prize(board, space, entrance, planned, random) : null;
+  const wayOut = plan.wayOut(board, space, entrance);
+  const [wayIn] = entrance;
+  const taken = [...entrance, ...planned.flatMap(({ posts, round }) => [...posts.map(({ at }) => at), ...round]), ...(lies ? [lies] : [])];
+  const finds = wayIn ? (plunder?.finds({ board, space, wayIn, watches: planned, taken, lying: [] }, random) ?? []) : [];
   return {
     battle: {
       board,
@@ -69,7 +77,9 @@ export function setUpTactics({ board, space, plan, tactics, random, intruders, g
         }),
         ...watching,
       ],
-      ...(prize && lies ? { prize: { ...prize, ...lies, sideId: first, carrierId: null } } : {}),
+      ...(prize && lies ? { prize: { ...prize, at: lies, wayOut, sideId: first, carrierId: null } } : {}),
+      ...(objective?.type === "kill" && watching.some(({ id }) => id === objective.fighterId) ? { quarry: { sideId: first, fighterId: objective.fighterId, name: objective.name } } : {}),
+      ...(finds.length > 0 ? { plunder: { sideId: first, wayOut, finds } } : {}),
       clock: 0,
       winner: null,
     },

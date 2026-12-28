@@ -7,13 +7,14 @@ import type { Doing } from "./road/gathering";
 import type { Room } from "./road/missionBoard";
 import type { Whereabouts } from "./road/whereabouts";
 
-/** What the player can pick in the camp, a fighter alive or dead and a villager among it: the missions are a way out of it, and everything else shows its card beside the scene. */
+/** What the player can pick in the camp, a fighter alive or dead and a villager among it: the missions and the gate of hell are ways out of it, and everything else shows its card beside the scene. */
 export type CampTarget =
   | { readonly kind: "building"; readonly id: string }
   | { readonly kind: "fighter"; readonly id: string }
   | { readonly kind: "villager"; readonly id: string }
   | { readonly kind: "hire" }
-  | { readonly kind: "missions" };
+  | { readonly kind: "missions" }
+  | { readonly kind: "hell" };
 
 /** A building as the scene shows it: built or not, and how far. */
 export interface SceneBuilding {
@@ -55,6 +56,8 @@ export interface CampSceneModel {
   readonly lastBattle: LastBattle;
   /** A sheet for each hangs on the board, where it is seen standing. */
   readonly missions: readonly MissionCardModel[];
+  /** Whether the gate of hell can be gone through to somewhere, or just stands there. */
+  readonly leadsToHell: boolean;
   readonly selected: CampTarget | null;
 }
 

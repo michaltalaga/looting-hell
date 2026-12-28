@@ -2,6 +2,7 @@ import type { BattleFighter, BattleFighterId, BattleState, SideId } from "../../
 import { isStanding } from "../../../../domain/battle/battleState";
 import type { WatchedGround } from "../../../../domain/battle/noticing";
 import { watchedGround } from "../../../../domain/battle/noticing";
+import { knownFinds } from "../../../../domain/battle/plunder";
 import type { Point } from "../../../../domain/battle/point";
 import { seenBy, seenIn } from "../../../../domain/battle/sight";
 import { LastSeen } from "../lastSeen";
@@ -27,11 +28,13 @@ export class Sight {
     return seenBy(state.battle, this.sideId, context.space, context.tactics, justFallen);
   }
 
-  /** The battle as the player may see it: enemies out of sight left out. */
+  /** The battle as the player may see it: enemies out of sight left out, and what nobody has found yet. */
   get battle(): BattleState {
     const { battle } = this.session.state;
     const { enemies } = this;
-    return { ...battle, fighters: battle.fighters.filter((fighter) => fighter.sideId === this.sideId || !isStanding(fighter) || enemies.has(fighter.id)) };
+    const { plunder } = battle;
+    const fighters = battle.fighters.filter((fighter) => fighter.sideId === this.sideId || !isStanding(fighter) || enemies.has(fighter.id));
+    return { ...battle, fighters, ...(plunder ? { plunder: { ...plunder, finds: knownFinds(plunder.finds) } } : {}) };
   }
 
   /** All in sight who are on their feet, the player's own too. */

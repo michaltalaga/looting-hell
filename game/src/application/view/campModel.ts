@@ -24,10 +24,12 @@ export interface CampAids {
   readonly statuses?: readonly FighterStatus[];
   /** What they may do to an improvement, if anything. */
   readonly improvementTools?: readonly ImprovementTool[];
+  /** Whether they may tell villagers what to do next. */
+  readonly promptsVillagers?: boolean;
 }
 
 /** The camp as it stands, also while the band is somewhere else, such as before the missions' board: what can be done there is what could be done on being there. */
-export function campModel(campaign: CampaignState, context: CampaignContext, { statuses = [], improvementTools = [] }: CampAids = {}): CampScreenModel {
+export function campModel(campaign: CampaignState, context: CampaignContext, { statuses = [], improvementTools = [], promptsVillagers = false }: CampAids = {}): CampScreenModel {
   const state: CampaignState = { ...campaign, phase: "camp" };
   const skin = context.theme.skin;
   const rules = homeRulesOf(context, state);
@@ -44,6 +46,8 @@ export function campModel(campaign: CampaignState, context: CampaignContext, { s
     improvements: rules.improvements().map((improvement) => improvementCard(improvement, improvementTools, state, context)),
     missions: missionsOffered(context, state).map((mission) => missionCard(mission, state, context)),
     toMissions: commandAction("Missions", { type: "goTo", phase: "board" }, state, context),
+    toMap: context.theme.hell ? commandAction(skin.phaseNames.map, { type: "goTo", phase: "map" }, state, context) : null,
+    promptsVillagers,
   };
 }
 
