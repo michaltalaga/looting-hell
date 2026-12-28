@@ -5,7 +5,8 @@ import { missionsOffered } from "../queries";
 import { campModel } from "./campModel";
 import { commandAction } from "./commandAction";
 import { missionCard } from "./missionModel";
-import type { BoardScreenModel, MissionOfferModel } from "./viewModel";
+import type { MissionOfferModel } from "./missionCardModel";
+import type { BoardScreenModel } from "./viewModel";
 import { backHome } from "./words";
 
 /** The board of missions, read in the camp: every one on offer to the warband, each to be taken down and a team picked for it. */

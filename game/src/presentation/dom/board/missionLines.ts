@@ -1,4 +1,4 @@
-import type { MissionCardModel } from "../../../application/view/viewModel";
+import type { MissionCardModel } from "../../../application/view/missionCardModel";
 import { el } from "../elements";
 import { withGold } from "../goldText";
 
@@ -9,6 +9,9 @@ export const tale = (words: string): HTMLElement => el("p", { className: "quest-
 
 /** Who has a mission done, and what they pay for; nothing where nobody asked for it. */
 export const client = ({ client: terms }: MissionCardModel): HTMLElement | null => (terms === null ? null : el("p", { className: "quest-client" }, terms));
+
+/** Which level of hell a mission opens; nothing of one that opens none. */
+export const opens = ({ opens: words }: MissionCardModel): HTMLElement | null => (words === null ? null : el("p", { className: "quest-opens" }, words));
 
 /** Who guards a mission, as much as is known. */
 export function guards(mission: MissionCardModel): HTMLElement {

@@ -1,6 +1,6 @@
 import type { MapScreenModel } from "../../application/view/mapScreenModel";
 import type { Emit } from "../dom/elements";
-import type { HellMapView, SpreadMap } from "../dom/map/hellMapView";
+import type { HellMapView, RelicSlot, SpreadMap } from "../dom/map/hellMapView";
 
 /** The map of hell as it is looked at in the camp: spread out over its screen. */
 export class MapOver {
@@ -19,10 +19,10 @@ export class MapOver {
   }
 
   /** Spreads it out, or shows the one that is as it is now, with whatever the player was looking at there. */
-  spread(model: MapScreenModel, emit: Emit): void {
+  spread(model: MapScreenModel, emit: Emit, relicSlot: RelicSlot): void {
     const before = this.spreadOut;
     this.back = () => emit(model.back.intent);
-    this.spreadOut = this.view.spread(model, emit, before?.lookedAt() ?? null);
+    this.spreadOut = this.view.spread(model, emit, { lookedAt: before?.lookedAt() ?? null, relicSlot });
     if (before) {
       before.element.replaceWith(this.spreadOut.element);
     } else {

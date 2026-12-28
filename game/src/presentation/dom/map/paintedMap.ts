@@ -6,13 +6,13 @@ import { coverSpots } from "../coverings";
 import type { Emit } from "../elements";
 import { actionButton, el } from "../elements";
 import { ways } from "../ways";
-import type { HellMapView, SpreadMap } from "./hellMapView";
-import type { MapPicture, MapPlace } from "./mapPicture";
+import type { HellMapView, SpreadMap, Spreading } from "./hellMapView";
+import type { LevelPlace, MapPicture } from "./mapPicture";
 import type { Sight } from "./mapSights";
 import { districtSight, levelSight } from "./mapSights";
 import "./paintedMap.css";
 
-/** A painted map of hell: its districts light up and are gone to, what is shut lies in the dark, and beside it, on a sheet like those of the missions, stands what is known of whatever the player looks at. */
+/** A painted map of hell: its districts light up and are gone to, what is shut lies in the dark under a slip that shows the relic it takes, and beside it, on a sheet like those of the missions, stands what is known of whatever the player looks at. */
 export class PaintedMap implements HellMapView {
   private readonly picture: MapPicture;
   private readonly drawing: () => SheetDrawing;
@@ -25,7 +25,7 @@ export class PaintedMap implements HellMapView {
     this.sheets = sheets;
   }
 
-  spread(model: MapScreenModel, emit: Emit, lookedAt: string | null): SpreadMap {
+  spread(model: MapScreenModel, emit: Emit, { lookedAt, relicSlot }: Spreading): SpreadMap {
     const told = el("div", { className: "hell-map-told", attrs: { "aria-live": "polite" } });
     const foot = ways({ left: [actionButton(model.back, emit, "other")], right: [] });
     const wayOn = foot.querySelector(".ways-right") as HTMLElement;
@@ -38,7 +38,7 @@ export class PaintedMap implements HellMapView {
       told.replaceChildren(...(sight ? [sight.told()] : []));
       wayOn.replaceChildren(...(way ? [way] : []));
     };
-    const sights = model.levels.flatMap((level) => [levelSight(level, this.sheets, look), ...level.districts.map((district) => districtSight(district, this.sheets, emit, look))]);
+    const sights = model.levels.flatMap((level) => [levelSight(level, this.sheets, relicSlot, look), ...level.districts.map((district) => districtSight(district, this.sheets, emit, look))]);
     const first = sights.find(({ id }) => id === lookedAt) ?? sights[0];
     if (first) look(first.id);
     const room = el("div", { className: "hell-map-room" }, this.sheet(sights), told);
@@ -58,7 +58,7 @@ export class PaintedMap implements HellMapView {
     const lit = sights.flatMap((sight) => (sight.covering && !sight.isShut ? [{ covering: sight.covering, place: this.placeOf(sight) }] : []));
     const sheet = el("div", { className: `hell-map-sheet ${drawing.className}` }, picture);
     for (const sight of sights) if (sight.covering && sight.isShut) sheet.append(this.darkened(sight.covering, this.placeOf(sight)));
-    sheet.append(el("div", { className: "coverings" }, ...lit.map(({ covering }) => covering)), ...sights.map((sight) => this.named(sight)));
+    sheet.append(el("div", { className: "coverings" }, ...lit.map(({ covering }) => covering)), ...sights.map((sight) => this.named(sight)), ...sights.flatMap((sight) => this.keyOn(sight)));
     sheet.style.setProperty("--ratio", String(this.picture.wide / this.picture.high));
     new ResizeObserver(() => {
       const scale = sheet.clientWidth / this.picture.wide;
@@ -67,12 +67,12 @@ export class PaintedMap implements HellMapView {
     return sheet;
   }
 
-  private placeOf({ id, button }: Sight): MapPlace | undefined {
+  private placeOf({ id, button }: Sight): LevelPlace | undefined {
     return (button.dataset["level"] === undefined ? this.picture.districts : this.picture.levels)[id];
   }
 
   /** Lays what covers a level that is shut over all of it. */
-  private darkened(covering: HTMLElement, place: MapPlace | undefined): HTMLElement {
+  private darkened(covering: HTMLElement, place: LevelPlace | undefined): HTMLElement {
     covering.style.clipPath = `polygon(${(place?.outline ?? []).map((spot) => this.shareOf(spot).join(" ")).join(", ")})`;
     return covering;
   }
@@ -87,6 +87,15 @@ export class PaintedMap implements HellMapView {
     return sight.button;
   }
 
+  /** Lays the slip that shows what opens a level where the picture has a place for it. */
+  private keyOn(sight: Sight): readonly HTMLElement[] {
+    const at = this.placeOf(sight)?.key;
+    if (!sight.key || !at) return [];
+    const [left, top] = this.shareOf(at);
+    Object.assign(sight.key.style, { left, top });
+    return [sight.key];
+  }
+
   /** How far across the picture a spot is, and how far down. */
   private shareOf({ x, y }: Spot): readonly [string, string] {
     const share = (part: number, whole: number) => `${((100 * part) / whole).toFixed(2)}%`;
@@ -94,8 +103,7 @@ export class PaintedMap implements HellMapView {
   }
 }
 
-function mark({ button, covering }: Sight, isLookedAt: boolean): void {
-  button.classList.toggle("selected", isLookedAt);
-  covering?.classList.toggle("selected", isLookedAt);
+function mark({ button, covering, key }: Sight, isLookedAt: boolean): void {
+  for (const each of [button, covering, key]) each?.classList.toggle("selected", isLookedAt);
   button.setAttribute("aria-pressed", String(isLookedAt));
 }

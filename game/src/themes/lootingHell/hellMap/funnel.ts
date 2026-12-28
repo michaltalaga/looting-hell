@@ -79,10 +79,10 @@ export const FUNNEL = {
   colours: COLOURS,
   levels: {
     outskirts: { outline: oval(spot(768, 210), 1470, 200), name: name(300, 42, 500) },
-    dis: { outline: between(RIMS.outskirts, RIMS.dis), name: name(1300, 460, 225) },
-    "river-of-blood": { outline: between(RIMS.dis, RIMS.river), name: name(1236, 580, 280) },
-    "ten-ditches": { outline: between(RIMS.river, RIMS.ditches), name: name(1125, 725, 390) },
-    "the-ice": { outline: between(RIMS.ditches, RIMS.bottom), name: name(985, 905, 500) },
+    dis: { outline: between(RIMS.outskirts, RIMS.dis), name: name(1300, 460, 225), key: spot(770, 417) },
+    "river-of-blood": { outline: between(RIMS.dis, RIMS.river), name: name(1236, 580, 280), key: spot(770, 538) },
+    "ten-ditches": { outline: between(RIMS.river, RIMS.ditches), name: name(1125, 725, 390), key: spot(770, 722) },
+    "the-ice": { outline: between(RIMS.ditches, RIMS.bottom), name: name(985, 905, 500), key: spot(770, 968) },
   },
   districts: {
     "ferry-landing": district(spot(235, 200), 350, 170, spot(230, 262)),

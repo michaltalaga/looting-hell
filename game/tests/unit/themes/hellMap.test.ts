@@ -11,6 +11,10 @@ describe("the painted map of hell", () => {
     expect(Object.keys(FUNNEL.districts).toSorted()).toEqual(ids(HELL.flatMap(({ districts }) => districts)));
   });
 
+  it("has a place on every level that can be shut for what opens it", () => {
+    for (const { id, barrier } of HELL) expect(id in FUNNEL.levels && "key" in FUNNEL.levels[id as keyof typeof FUNNEL.levels], id).toBe(barrier !== undefined);
+  });
+
   it("has all of them within its picture, their names with room beside them", () => {
     for (const [id, { outline, name }] of Object.entries({ ...FUNNEL.levels, ...FUNNEL.districts })) {
       expect(outline.length, id).toBeGreaterThan(2);

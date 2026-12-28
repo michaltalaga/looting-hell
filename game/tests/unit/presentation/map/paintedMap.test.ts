@@ -17,12 +17,16 @@ let spread: SpreadMap;
 let laidOut: (() => void)[];
 
 const show = (shown = model, lookedAt: string | null = null) => {
-  spread = waysOn().map.spread(shown, (intent) => intents.push(intent), lookedAt);
+  spread = waysOn().map.spread(shown, (intent) => intents.push(intent), {
+    lookedAt,
+    relicSlot: (className, lootId) => Object.assign(document.createElement("span"), { className, title: lootId }),
+  });
   document.body.replaceChildren(spread.element);
 };
 const at = (selector: string) => spread.element.querySelector<HTMLElement>(selector) as HTMLElement;
 const district = (id: string) => at(`[data-district="${id}"]`);
 const level = (id: string) => at(`[data-level="${id}"]`);
+const key = (id: string) => at(`[data-key="${id}"]`);
 const told = () => at(".hell-map-told").textContent;
 const wayOn = () => at(".ways-right").querySelector("button");
 const pressed = () => [...spread.element.querySelectorAll<HTMLElement>('[aria-pressed="true"]')].map(({ dataset }) => dataset["district"] ?? dataset["level"]);
@@ -81,15 +85,30 @@ describe("the map of hell", () => {
 
   it("says of a level that is shut what bars the way and what would open it, and leads nowhere", () => {
     district(ferry.districtId).click();
-    for (const look of [level(shut.levelId), at(`[data-covers="level ${shut.levelId}"]`)]) {
+    for (const look of [level(shut.levelId), at(`[data-covers="level ${shut.levelId}"]`), key(shut.levelId)]) {
       look.click();
-      for (const words of [shut.shut?.barrier, shut.shut?.key, shut.shut?.where]) expect(told()).toContain(words);
+      for (const words of [shut.shut?.barrier, shut.shut?.key.name, shut.shut?.why, shut.shut?.where]) expect(told()).toContain(words);
+      expect(at(`.hell-map-told [title="${shut.shut?.key.lootId}"]`)).not.toBeNull();
       expect(wayOn()).toBeNull();
       expect(pressed()).toEqual([shut.levelId]);
       level(open.levelId).click();
     }
     expect(level(shut.levelId).classList).toContain("shut");
     expect(level(open.levelId).classList).not.toContain("shut");
+  });
+
+  it("shows on every level that is shut, and on no other, the relic it needs, or that the band has it", () => {
+    const slips = () => [...spread.element.querySelectorAll<HTMLElement>("[data-key]")];
+    const barred = model.levels.filter((each) => each.shut);
+    expect(slips().map(({ dataset }) => dataset["key"])).toEqual(barred.map(({ levelId }) => levelId));
+    for (const { levelId, shut: bar } of barred) {
+      expect(key(levelId).textContent).toContain(bar?.key.name);
+      expect(key(levelId).querySelector(`[title="${bar?.key.lootId}"]`)).not.toBeNull();
+      expect(level(levelId).getAttribute("aria-label")).toContain(bar?.key.name);
+    }
+    const needed = key(shut.levelId).textContent;
+    show({ ...model, levels: [open, { ...shut, shut: { ...shut.shut!, key: { ...shut.shut!.key, isKept: true } } }] });
+    expect(key(shut.levelId).textContent).not.toBe(needed);
   });
 
   it("goes back to the camp by its button and by a click beside the map, but not by one on it", () => {

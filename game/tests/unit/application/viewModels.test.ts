@@ -493,13 +493,19 @@ describe("the map of hell", () => {
     expect(campModel(newCampaign(divine), divine).toMap).toBeNull();
   });
 
-  it("tells of a level that is shut only what bars it, what opens it and which mission has that", () => {
+  it("tells of a level that is shut only what bars it, which relic opens it and which mission has that, whose sheet names the level", () => {
     const dis = level(camp, "dis");
-    const toe = boardModel(camp, ctx).missions.find(({ missionId }) => missionId === "relic-procession")!;
+    const { missions } = boardModel(camp, ctx);
+    const toe = missions.find(({ missionId }) => missionId === "relic-procession")!;
     expect(dis.districts).toEqual([]);
+    expect(dis.shut?.key).toEqual({ lootId: "toe-of-st-servatius", name: LOOTING_HELL.loot.find(({ id }) => id === "toe-of-st-servatius")!.name, isKept: false });
     expect(dis.shut?.where).toContain(toe.name);
+    expect(missions.filter(({ opens }) => opens !== null).map(({ missionId }) => missionId)).toEqual([toe.missionId]);
+    expect(toe.opens).toContain(dis.name);
     expect(level(keeping("toe-of-st-servatius"), "dis")).toMatchObject({ shut: null });
     expect(level(keeping("toe-of-st-servatius"), "dis").districts.length).toBeGreaterThan(0);
+    // One the band has the relic for already is still shut while one over it is.
+    expect(level(keeping("arm-of-st-christopher"), "river-of-blood").shut?.key.isKept).toBe(true);
     // Nothing on the board opens the levels under it yet.
     expect(mapModel(camp, ctx).levels.at(-1)?.shut?.where).not.toContain(toe.name);
   });

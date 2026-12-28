@@ -1,4 +1,4 @@
-import type { MissionCardModel } from "../../../application/view/viewModel";
+import type { MissionCardModel } from "../../../application/view/missionCardModel";
 import { goldAmount } from "../goldText";
 import { SHEET_RATIO } from "./missionBoardView";
 import type { PaintTools } from "./sheetDrawing";

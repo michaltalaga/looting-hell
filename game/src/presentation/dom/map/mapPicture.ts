@@ -8,6 +8,12 @@ export interface MapPlace {
   readonly name: Spot & { readonly wide: number };
 }
 
+/** Where a level is on a map's picture. */
+export interface LevelPlace extends MapPlace {
+  /** The middle of the slip of parchment that lies there while it is shut and says what opens it; none for a level that never is. */
+  readonly key?: Spot;
+}
+
 /** A painted map of hell, and where its levels and their districts are on it, by their ids. */
 export interface MapPicture {
   readonly url: string;
@@ -15,6 +21,6 @@ export interface MapPicture {
   readonly high: number;
   /** The few colours it is brought to where the game is drawn as pixel art, such as `#1c110b`. */
   readonly colours: readonly string[];
-  readonly levels: Readonly<Record<string, MapPlace>>;
+  readonly levels: Readonly<Record<string, LevelPlace>>;
   readonly districts: Readonly<Record<string, MapPlace>>;
 }

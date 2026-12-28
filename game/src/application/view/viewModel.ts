@@ -3,6 +3,7 @@ import type { FigureModel } from "../figures";
 import type { StatisticsModel } from "../statistics/statisticsViewModel";
 import type { Intent } from "./intent";
 import type { MapScreenModel } from "./mapScreenModel";
+import type { MissionCardModel, MissionNameModel, MissionOfferModel } from "./missionCardModel";
 
 /** Plain, display-ready data. Views draw it and send intents back; they decide nothing. */
 export type Tone = "plain" | "muted" | "gold" | "ember" | "green";
@@ -150,38 +151,6 @@ export interface HireModel {
   readonly price: string;
   /** As on the cards of the band, with hiring them as what can be done. Whoever has no name of their own yet goes by their type's. */
   readonly fighter: RosterRowModel & { readonly action: ActionModel };
-}
-
-/** One group of a mission's guards, as a scout counted them. */
-export interface GuardGroupModel {
-  readonly name: string;
-  readonly count: number;
-}
-
-/** Which mission it is, and what it is called. */
-export interface MissionNameModel {
-  readonly missionId: string;
-  readonly name: string;
-}
-
-/** A mission: what it pays and who guards it, as much as is known. */
-export interface MissionCardModel extends MissionNameModel {
-  readonly description: string;
-  /** What it pays on success, roughly: "25–40 gold", a relic's name; or what there is to be carried out, "about 60 gold". */
-  readonly reward: readonly string[];
-  /** Who guards it: a rough word from the road, or a scout's count. */
-  readonly guards: string;
-  /** Each group of guards, once scouted; null while only a rough word is known. */
-  readonly guardGroups: readonly GuardGroupModel[] | null;
-  readonly intel: BadgeModel;
-  /** Who has it done, and what they pay for; null where nobody asked for it. */
-  readonly client: string | null;
-}
-
-/** A mission on offer, to be taken. */
-export interface MissionOfferModel extends MissionCardModel {
-  /** Takes it on, to pick who goes. */
-  readonly action: ActionModel;
 }
 
 /** The band's last battle, and who went, by their ids; null, and nobody, for a band that has yet to fight. */

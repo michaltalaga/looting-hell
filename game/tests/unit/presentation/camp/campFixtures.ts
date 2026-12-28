@@ -1,7 +1,7 @@
 import { figureOf } from "../../../../src/application/figures";
 import type { Choice } from "../../../../src/application/options/choiceOption";
 import { ChoiceOption } from "../../../../src/application/options/choiceOption";
-import type { MissionCardModel } from "../../../../src/application/view/viewModel";
+import type { MissionCardModel } from "../../../../src/application/view/missionCardModel";
 import type { CampPictures, CampSceneMaker, CampSceneModel, SceneBuilding, SceneFighter, SheetMaker } from "../../../../src/presentation/camp/campScene";
 import type { CampStyle } from "../../../../src/presentation/camp/campStyles";
 import { CampStyles } from "../../../../src/presentation/camp/campStyles";
@@ -80,7 +80,7 @@ export const fighter = (id: string, more: Partial<SceneFighter> & { readonly lea
   return { id, recruitId: "rioter", lastingInjuries: [], figure: { ...figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), leader }, recovering: false, owed: false, level: "Level 1", advances: 0, wounds: [], ...rest };
 };
 
-export const mission = (id: string): MissionCardModel => ({ missionId: id, name: `Raid the ${id}`, description: "", reward: ["10 gold"], guards: "imps, a handful", guardGroups: null, intel: { text: "Rough word", tone: "muted" }, client: null });
+export const mission = (id: string): MissionCardModel => ({ missionId: id, name: `Raid the ${id}`, description: "", reward: ["10 gold"], guards: "imps, a handful", guardGroups: null, intel: { text: "Rough word", tone: "muted" }, client: null, opens: null });
 
 /** The last battle of a band that has fought none. */
 export const YET_TO_FIGHT: CampSceneModel["lastBattle"] = { id: null, team: [] };

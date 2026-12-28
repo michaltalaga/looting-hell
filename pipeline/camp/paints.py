@@ -115,6 +115,22 @@ def hot_iron(spots: Place) -> Coat:
     return Coat(mix(colour, SCALE, 0.7 * scale), 0.7, 0, -0.001 * scale, 0.75 * rise(heat, 0.05, 0.45) * (1 - 0.8 * scale))
 
 
+def hot_coal(spots: Place) -> Coat:
+    """A small coal that never goes out: red through and through, black with ash at its corners."""
+    hot, ash = cloudy(spots.at, 0.030, 656), rise(cloudy(spots.at, 0.022, 657, 4), 0.56, 0.70)
+    colour = mix(rgb("#8f1505"), rgb("#e2480c"), rise(hot, 0.35, 0.68))
+    return Coat(mix(colour, rgb("#2a1a15"), 0.8 * ash), 0.8, 0, 0, 0.32 * (1 - ash))
+
+
+def parrot_feather(spots: Place) -> Coat:
+    """A feather far too green for an angel: red down at the quill, blue at its tip, its barbs slanting up from the shaft."""
+    up = spots.own[:, 1] / spots.half[:, 1] + 0.14 * (cloudy(spots.at, 0.03, 655) - 0.5)
+    barbs = 0.5 + 0.5 * np.sin((spots.own[:, 1] - 0.8 * np.abs(spots.own[:, 0])) * 2 * np.pi / 0.011)
+    colour = mix(mix(rgb("#a3241a"), rgb("#4f8f2f"), rise(up, 0.17, 0.30)), rgb("#23614a"), rise(up, 0.50, 0.80))
+    colour = mix(colour, rgb("#234f86"), rise(up, 0.84, 0.96))
+    return Coat(colour * (0.66 + 0.40 * barbs)[:, None], 0.6, 0, 0.0008 * barbs)
+
+
 def painted_saint(spots: Place) -> Coat:
     """An altar panel: a dark figure with a gold ring round its head, on red, blistered by heat."""
     x, y = spots.own[:, 0] / spots.half[:, 0], spots.own[:, 1] / spots.half[:, 1]
@@ -138,6 +154,8 @@ SURFACES.update(
         "hollow_mud": hollow_mud,
         "gullet": gullet,
         "far_glow": far_glow,
+        "hot_coal": hot_coal,
+        "parrot_feather": parrot_feather,
         "taken_skin": taken_skin,
         "cobbles": cobbles,
         "bright_iron": bright_iron,

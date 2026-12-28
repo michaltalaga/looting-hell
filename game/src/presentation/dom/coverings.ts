@@ -27,15 +27,19 @@ export function coverSpots(element: HTMLElement, spots: readonly Spot[]): boolea
 /** What covers that which a button stands for, named for what that is: the two light up together while either is pointed at, and a click on it is a click on the button. */
 export function coveringFor(button: HTMLButtonElement, name: string): HTMLElement {
   const covering = el("div", { className: "covering", attrs: { "aria-hidden": "true", "data-covers": name }, onClick: () => button.click() });
-  const both = [button, covering];
-  for (const each of both) {
+  pointTogether([button, covering]);
+  return covering;
+}
+
+/** Has all of these be `pointed` while any of them is pointed at, as they stand for one thing. */
+export function pointTogether(all: readonly HTMLElement[]): void {
+  for (const each of all) {
     for (const [event, isPointed] of [["pointerenter", true], ["pointerleave", false]] as const) {
       each.addEventListener(event, () => {
-        for (const { classList } of both) classList.toggle("pointed", isPointed);
+        for (const { classList } of all) classList.toggle("pointed", isPointed);
       });
     }
   }
-  return covering;
 }
 
 /** The line drawn tight round these spots, from one of them to the next, with no dents (Andrew's monotone chain). */

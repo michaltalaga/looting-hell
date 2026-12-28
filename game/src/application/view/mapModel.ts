@@ -1,5 +1,6 @@
 import type { CampaignState } from "../../domain/model/campaign";
 import type { HellBarrier } from "../../domain/model/hell";
+import { keeps } from "../../domain/model/warband";
 import type { DistrictNow, LevelNow } from "../../domain/rules/hellMap";
 import type { CampaignContext } from "../campaignContext";
 import { dangerOf, MOST_DANGER } from "../danger";
@@ -8,7 +9,7 @@ import { campModel } from "./campModel";
 import { commandAction } from "./commandAction";
 import { missionCard } from "./missionModel";
 import type { DistrictModel, LevelModel, MapScreenModel, ShutModel } from "./mapScreenModel";
-import { backHome } from "./words";
+import { backHome, lootName } from "./words";
 
 /** The map of hell, spread out in the camp: every level, what bars the way to those that are shut, and what goes on now in the districts of the others, each to be gone to. */
 export function mapModel(state: CampaignState, context: CampaignContext): MapScreenModel {
@@ -31,13 +32,14 @@ function levelModel({ level, isOpen, districts }: LevelNow, state: CampaignState
   };
 }
 
-function shutModel({ words, relic, why, lootId }: HellBarrier, state: CampaignState, context: CampaignContext): ShutModel {
+function shutModel({ words, why, lootId }: HellBarrier, state: CampaignState, context: CampaignContext): ShutModel {
+  const isKept = keeps(state.warband, lootId);
+  return { barrier: words, key: { lootId, name: lootName(context, lootId), isKept }, why, where: isKept ? "You have it already, but a level further up is still shut." : whereToBeHad(lootId, state, context) };
+}
+
+function whereToBeHad(lootId: string, state: CampaignState, context: CampaignContext): string {
   const mission = missionsOffered(context, state).find(({ reward }) => reward.some((line) => line.lootId === lootId));
-  return {
-    barrier: words,
-    key: `${relic} would open the way. ${why}`,
-    where: mission ? `To be had on the board of missions: ${mission.name}.` : "Nobody has word of where it is.",
-  };
+  return mission ? `To be had on the board of missions: ${mission.name}.` : "Nobody has word of where it is.";
 }
 
 function districtModel({ district, raid }: DistrictNow, state: CampaignState, context: CampaignContext): DistrictModel {

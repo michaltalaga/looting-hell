@@ -57,6 +57,9 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     **anvil_work.COLD,
     "war-chest": spoils.war_chest,
     "toe-reliquary": spoils.toe_reliquary,
+    "arm-reliquary": spoils.arm_reliquary,
+    "feather-reliquary": spoils.feather_reliquary,
+    "coals-reliquary": spoils.coals_reliquary,
     "lead-cloak": spoils.lead_cloak,
     "ledger-page": spoils.ledger_page,
 }

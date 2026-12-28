@@ -1,4 +1,4 @@
-import type { MissionCardModel } from "../../../application/view/viewModel";
+import type { MissionCardModel } from "../../../application/view/missionCardModel";
 import { rgbOf } from "../../picture";
 import { goldPicture } from "../paintedIcons";
 import type { MissionPictures, SheetStrip } from "./missionBoardView";

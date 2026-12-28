@@ -1,9 +1,10 @@
-import type { BoardScreenModel, MissionCardModel, MissionNameModel, MissionOfferModel } from "../../../application/view/viewModel";
+import type { MissionCardModel, MissionNameModel, MissionOfferModel } from "../../../application/view/missionCardModel";
+import type { BoardScreenModel } from "../../../application/view/viewModel";
 import type { Emit } from "../elements";
 import { actionButton, el } from "../elements";
 import { ways } from "../ways";
 import type { LaidBoard, MissionBoardView, MissionPictures, Point, SheetStrip } from "./missionBoardView";
-import { client, guards, prize, tale } from "./missionLines";
+import { client, guards, opens, prize, tale } from "./missionLines";
 import { OpenSheet } from "./openSheet";
 import type { SheetDrawing } from "./sheetDrawing";
 import { SheetFlight } from "./sheetFlight";
@@ -62,7 +63,7 @@ export class ParchmentBoard implements MissionBoardView {
   }
 
   notice(mission: MissionCardModel, bill: HTMLElement): HTMLElement {
-    return this.beside(mission, prize(mission), tale(mission.description), client(mission), guards(mission), bill);
+    return this.beside(mission, prize(mission), tale(mission.description), client(mission), opens(mission), guards(mission), bill);
   }
 
   outcome(mission: MissionNameModel | null, told: HTMLElement): HTMLElement {
@@ -104,6 +105,7 @@ export class ParchmentBoard implements MissionBoardView {
       { className: `quest-sheet quest-details ${drawing.className}`, attrs: { "aria-label": mission.name } },
       tale(mission.description),
       client(mission),
+      opens(mission),
       guards(mission),
       !action.enabled && action.reason && el("p", { className: "quest-refusal" }, action.reason),
       actionButton(action, emit, "onward"),

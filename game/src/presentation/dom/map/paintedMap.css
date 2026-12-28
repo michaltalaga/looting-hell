@@ -127,6 +127,61 @@
   box-shadow: 0 0 0 2px #8a1c0e, 0 2px 8px rgb(0 0 0 / 0.6), inset 0 0 0.4em rgb(110 76 36 / 0.5);
 }
 
+/* What opens a level that is shut lies on it: a slip of parchment with the relic on it. */
+.hell-map-key {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  width: max-content;
+  padding: 0.05em 0.7em 0.05em 0.2em;
+  background: linear-gradient(100deg, #c9b485, #dfcfa8 30%, #d6c497 75%, #bda675);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.75), inset 0 0 0.6em rgb(110 76 36 / 0.55);
+  font-size: clamp(0.82rem, 1.65cqw, 1.35rem);
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  cursor: var(--cursor-lit, pointer);
+}
+.hell-map-key:is(:hover, .pointed, .selected) {
+  filter: brightness(1.13);
+}
+.hell-map-key.selected {
+  box-shadow: 0 0 0 2px #8a1c0e, 0 3px 8px rgb(0 0 0 / 0.75), inset 0 0 0.6em rgb(110 76 36 / 0.55);
+}
+.hell-map-relic {
+  flex: none;
+  width: 2.9em;
+  height: 2.9em;
+}
+.hell-map-relic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.hell-map-key-words {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1em;
+  text-align: left;
+}
+.hell-map-key-state {
+  color: rgb(34 20 12 / 0.72);
+  font-size: 0.82em;
+}
+.hell-map-needed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  font-size: 1.1em;
+}
+.hell-map-needed .hell-map-relic {
+  width: 4.6em;
+  height: 4.6em;
+}
+
 /* How dangerous it is: so many horned skulls. */
 .danger-marks {
   display: inline-flex;
@@ -176,6 +231,15 @@
   padding: 2px 5px 3px;
   font: 16px/15px var(--pixel-quill-16);
 }
+.in-pixels .hell-map-key {
+  font: 16px/17px var(--pixel-quill-16);
+}
+.in-pixels .hell-map-key-state {
+  font: 16px/17px var(--pixel-quill-16);
+}
+.in-pixels .hell-map-needed {
+  font: inherit;
+}
 .in-pixels .danger-marks svg {
   shape-rendering: crispEdges;
 }
@@ -188,6 +252,34 @@
   }
   .in-pixels .hell-map-district {
     font: 21px/20px var(--pixel-quill-21);
+  }
+  .in-pixels .hell-map-key {
+    font: 21px/20px var(--pixel-quill-21);
+  }
+}
+
+/* On a small map the slips are lower, to leave the districts their names; on a tiny one only the relic lies there, and the sheet beside tells its name. */
+@container map (max-width: 760px) {
+  .in-pixels .hell-map-key,
+  .in-pixels .hell-map-key-state {
+    line-height: 15px;
+  }
+  .in-pixels .hell-map-key .hell-map-relic {
+    width: 34px;
+    height: 34px;
+  }
+}
+@container map (max-width: 480px) {
+  .hell-map-key {
+    padding: 1px;
+    transform: translate(-50%, -20%);
+  }
+  .hell-map-key .hell-map-relic {
+    width: 2.2em;
+    height: 2.2em;
+  }
+  .hell-map-key-words {
+    display: none;
   }
 }
 
@@ -219,7 +311,8 @@
     padding: 0;
     font-size: 0.64rem;
   }
-  .hell-map-district {
+  .hell-map-district,
+  .hell-map-key {
     font-size: 0.62rem;
   }
 }
