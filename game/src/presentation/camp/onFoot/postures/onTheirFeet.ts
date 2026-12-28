@@ -10,8 +10,8 @@ import type { Around, Posture } from "./posture";
 
 /** Whoever turns on the spot comes so far out of where they stand, in metres. */
 const SHUFFLES = 0.05;
-/** Whoever has to turn no further than this for where they are bound, in degrees, does so as they walk, and needs no room to turn on the spot. */
-const AHEAD = 30;
+/** Whoever has to turn no further than this for where they are bound, in degrees, does so as they walk, and needs no room to turn on the spot, as long as their first step, in metres, takes them into nothing. */
+const AHEAD = { within: 30, step: 0.5 } as const;
 
 /** A place so far behind another, in metres. */
 interface Behind {
@@ -28,7 +28,13 @@ function stepsBehind(at: Standing, { room, taken, fences }: Around): { readonly 
   return { atOnce: here.free >= 0 || near.free <= here.free, behind: [...new Set([...likely, ...steps])] };
 }
 
-const isAhead = (from: Standing, bound: GroundPoint): boolean => Math.abs(turnedBetween(from.turn, turnToward(from, bound))) <= AHEAD;
+/** Whether somebody only has to walk on ahead: what they work at, right before them, is no way to go. */
+function goesAhead(from: Standing, bound: GroundPoint, { room, taken, fences }: Around): boolean {
+  const turn = turnToward(from, bound);
+  if (Math.abs(turnedBetween(from.turn, turn)) > AHEAD.within) return false;
+  const next = besideOf({ x: from.x, z: from.z, turn }, { x: 0, out: AHEAD.step, turn: 0 });
+  return (firstFree([next], room, taken, fences)?.free ?? 0) >= 0;
+}
 
 /** Whoever had their hands full and takes up what they hold as they go lets them come down first. */
 const emptiesHands = (from: Stance, { gait }: Around) => (from.pose.holds || !gait.stands.holds ? [] : [stays(standing(from, { ...POSES.stand, holds: false }), HANDS_COME_DOWN)]);
@@ -42,7 +48,7 @@ export const ON_THEIR_FEET: Posture = {
   getsUp(from, bound, around) {
     const { atOnce, behind } = stepsBehind(from, around);
     const acts = emptiesHands(from, around);
-    return [...(atOnce || isAhead(from, bound) ? [{ by: from, acts }] : []), ...behind.map(({ far }) => ({ by: from, acts, stepsBack: far }))];
+    return [...(atOnce || goesAhead(from, bound, around) ? [{ by: from, acts }] : []), ...behind.map(({ far }) => ({ by: from, acts, stepsBack: far }))];
   },
   standsUpThere: () => [],
   goesDown: (place, _from, around) => [{ by: place, acts: () => [] }, ...stepsBehind(place, around).behind.map(({ by }) => ({ by, acts: () => [], stepsUpTo: place }))],

@@ -55,6 +55,11 @@ describe("a way to be somewhere", () => {
     expect(toward(-4).stepsBack).toBeGreaterThan(0);
   });
 
+  it("has whoever works at something step back first, though they are bound for what lies behind it", () => {
+    const before = roomThere(roundRoom(0.2, 2), besideOf(HERE, { x: 0, out: 0.45, turn: 0 }));
+    expect(ON_THEIR_FEET.getsUp(doing("stand"), besideOf(HERE, { x: 0, out: 4, turn: 0 }), around(before))[0]!.stepsBack).toBeGreaterThan(0);
+  });
+
   it("lets hands that were full come down before they take up what is carried on the way", () => {
     const lastingOf = (stance: Stance) => ON_THEIR_FEET.getsUp(stance, FAR_OFF, around())[0]!.acts.reduce((sum, { lasts }) => sum + lasts, 0);
     expect(lastingOf(standing(HERE, { ...POSES.stand, holds: false }))).toBeGreaterThan(0);

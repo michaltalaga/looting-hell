@@ -409,13 +409,23 @@ describe("a funeral", () => {
     for (const id of ["a", "b"]) expect(jumps(whole([...looks, ...onward], id))).toBeLessThan(JUMP);
   });
 
-  it("is called off for one who is brought back to life, and everybody is where they belong", () => {
+  it("is called off for one who is brought back to life, and those who carried them walk back from where they are", () => {
     home.bring([toGrave(0), toGrave(1)], { inHell: HANDS, inCamp: [], areReady: true });
-    until(() => home.litters.length === 2);
+    const looks = until(() => home.litters.length === 2);
     home.keepOnly((brought) => brought.id !== "dead0", () => true);
     expect([...home.graves.keys()]).toEqual([1]);
-    expect([isIn("a", THE_BAND[0]!), home.isBusy("a"), home.isBusy("c")]).toEqual([true, false, true]);
-    until(isOver);
+    expect([home.isBusy("a"), home.isBusy("c")]).toEqual([false, true]);
+    const onward = [...until(isOver), ...until(() => isIn("a", THE_BAND[0]!) && isIn("b", THE_BAND[1]!))];
+    for (const id of ["a", "b"]) expect(jumps(whole([...looks, ...onward], id))).toBeLessThan(JUMP);
+  });
+
+  it("goes on by the two who carry when another is no longer brought, also where one of them looks after the wounded by now", () => {
+    home.bring([toGrave(0), toGrave(1)], { inHell: [], inCamp: HANDS, areReady: false });
+    until(() => apart(stanceOf("c")!, THE_BAND[2]!) > 1);
+    helpers = { priest: null, gravedigger: null, carer: "c" };
+    home.keepOnly((brought) => brought.id !== "dead0", () => true);
+    const looks = [...until(() => home.litters.some(({ held }) => held > 0)), ...until(isOver)];
+    expect(jumps(whole(looks, "c"))).toBeLessThan(JUMP);
   });
 
   it("is called off when a bearer can't go on", () => {
