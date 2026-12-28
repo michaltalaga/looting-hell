@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { HellLevel } from "../../../src/domain/model/hell";
+import type { HomeDefinition } from "../../../src/domain/model/home";
+import { EMPTY_HOME } from "../../../src/domain/model/home";
+import type { LootDefinition } from "../../../src/domain/model/loot";
 import type { MissionDefinition } from "../../../src/domain/model/mission";
 import type { Warband } from "../../../src/domain/model/warband";
 import { ChangingHell } from "../../../src/rules/missions/changingHell";
@@ -80,7 +83,10 @@ describe("the board of missions", () => {
   const forClient = mission("job", { client: "priest" });
   const forNobody = mission("for-nobody");
   const forOthers = mission("for-others", { warbands: ["somebody-else"] });
-  const board = new DataDrivenMissionBoard({ missions: [forClient, forNobody, forOthers], hell: HELL });
+  const LOOT: readonly LootDefinition[] = [{ id: "coin", name: "Coin", kind: "currency" }, { id: "toe", name: "Toe", kind: "item", kept: true }];
+  const level = { cost: 1, upkeep: 0, effects: [], summary: "" };
+  const HOME: HomeDefinition = { improvements: [{ id: "tavern", name: "Tavern", kindName: "", levels: [level] }, { id: "shrine", name: "Shrine", kindName: "", levels: [level, level], keepsRelics: true, warbands: [band().typeId] }] };
+  const board = new DataDrivenMissionBoard({ missions: [forClient, forNobody, forOthers], hell: HELL, loot: LOOT, home: HOME });
   const ids = (missions: readonly MissionDefinition[]) => missions.map(({ id }) => id);
 
   it("offers a band the special missions meant for it, and none of what goes on in hell", () => {
@@ -93,6 +99,19 @@ describe("the board of missions", () => {
 
   it("knows which missions a band does but once, done or not: those that somebody asked for", () => {
     expect(ids(board.missionsDoneOnceBy(band().typeId))).toEqual(["job"]);
+  });
+
+  it("keeps a band from a mission for a relic until it has built where it keeps them, and from no other", () => {
+    const forRelic = mission("for-relic", { reward: [{ lootId: "toe", min: 1, max: 1 }] });
+    const forCoin = mission("for-coin", { reward: [{ lootId: "coin", min: 1, max: 9 }] });
+    const homes = [EMPTY_HOME, { levels: { tavern: 1 } }, { levels: {}, building: { shrine: 2 } }];
+    for (const home of homes) {
+      expect(board.barTo(forRelic, band(), home)).toEqual({ code: "noPlaceForRelic", improvementId: "shrine" });
+      expect(board.barTo(forCoin, band(), home)).toBeNull();
+    }
+    expect(board.barTo(forRelic, band(), { levels: { shrine: 1 } })).toBeNull();
+    // A band that could never build any such place isn't kept waiting for one.
+    expect(board.barTo(forRelic, band({ typeId: "somebody-else" }), EMPTY_HOME)).toBeNull();
   });
 
   it("knows a raid as it knows a mission, whoever may be on it", () => {

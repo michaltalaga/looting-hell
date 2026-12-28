@@ -8,6 +8,7 @@ import type { Household } from "../domain/model/battlefield";
 import { raidsOf } from "../domain/model/hell";
 import type { LootDefinition } from "../domain/model/loot";
 import type { MissionDefinition } from "../domain/model/mission";
+import { relicWonBy } from "../domain/model/mission";
 import type { Stats } from "../domain/model/stats";
 import type { Theme } from "../domain/model/theme";
 import type { WarbandType } from "../domain/model/warband";
@@ -45,7 +46,7 @@ export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEng
     ...theme.home.improvements.flatMap((improvement) => improvementProblems(improvement, known, effects)),
     ...theme.home.improvements.flatMap((improvement) => prerequisiteReachProblems(improvement, theme)),
     ...theme.foes.flatMap((foe) => foeProblems(foe, known)),
-    ...[...theme.missions, ...raidsOf(theme.hell ?? [])].flatMap((mission) => [...missionProblems(mission, known), ...hoardProblems(`mission ${mission.id}`, mission.hoard, theme.loot)]),
+    ...[...theme.missions, ...raidsOf(theme.hell ?? [])].flatMap((mission) => [...missionProblems(mission, known), ...relicProblems(mission, theme.loot), ...hoardProblems(`mission ${mission.id}`, mission.hoard, theme.loot)]),
     ...hellProblems(theme),
     ...theme.loot.flatMap((loot) => lootProblems(loot, known)),
     ...(theme.pack && !known.props.has(theme.pack) ? [`unknown prop "${theme.pack}" to carry small loot in`] : []),
@@ -60,14 +61,25 @@ function lootProblems({ id, kind, price, kept, carried }: LootDefinition, known:
   ];
 }
 
-/** What lies in a house, or by a mission's guards, must be a loot that can be carried out. */
+/** What lies in a house, or by a mission's guards, must be a loot that can be carried out, and no relic, as those are won only by missions of their own. */
 function hoardProblems(where: string, hoard: Household | undefined, loot: readonly LootDefinition[]): string[] {
   if (!hoard) return [];
   const { count, goods } = hoard;
   return [
     ...(goods.length === 0 && count.max > 0 ? [`${where}: has things in it, but none to choose from`] : []),
     ...(count.min > count.max ? [`${where}: has from ${count.min} things in it up to less, ${count.max}`] : []),
-    ...goods.filter((good) => !loot.some((one) => one.id === good.loot && one.carried)).map((good) => `${where}: "${good.loot}" in it is no loot that can be carried out`),
+    ...goods.filter((good) => !loot.some((one) => one.id === good.loot && one.carried && !one.kept)).map((good) => `${where}: "${good.loot}" in it is no loot that can be carried out`),
+  ];
+}
+
+/** A mission for a relic is about that relic and pays nothing else: the thing that is carried out of it is what the band then has. */
+function relicProblems(mission: MissionDefinition, loot: readonly LootDefinition[]): string[] {
+  const { id, objective, reward } = mission;
+  const relic = relicWonBy(mission, loot);
+  if (!relic) return [];
+  return [
+    ...(objective?.type === "bring" && objective.propId === relic.carried?.prop ? [] : [`mission ${id}: is for "${relic.id}", which isn't what is to be brought out of it`]),
+    ...(reward.length > 1 ? [`mission ${id}: is for "${relic.id}", and pays something else besides`] : []),
   ];
 }
 

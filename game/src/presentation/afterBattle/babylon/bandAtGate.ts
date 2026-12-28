@@ -149,11 +149,11 @@ class BandAtGate implements AfterBattleView, GatePlay {
     this.stage.viewer.look(() => this.stage.footOf({ x: 0, z: FIRST_ROW }), () => this.whole);
   }
 
-  /** Whoever had the mission done hears how it went, and pays or doesn't; as soon as they have answered, the finds are thrown onto the pile, and then sold off it. */
+  /** Whoever had the mission done hears how it went, and pays and takes what is theirs or doesn't; as soon as they have answered, the finds are thrown onto the pile, and then sold off it. */
   async bringLoot(told: LootTold): Promise<void> {
     const { now } = this.clock;
     const { client } = this.haul;
-    const deal = client && this.troupe.deal({ pays: client.pays, brings: this.loads.brings }, now);
+    const deal = client && this.troupe.deal({ isServed: client.isServed, pays: this.haul.pay.length > 0, brings: this.loads.brings }, now);
     const thrown = this.troupe.bring(deal?.answers ?? now);
     this.lookAtLoot();
     await Promise.all([deal && this.settleUp(deal, told), this.sellFinds(thrown, deal?.over ?? now, told)]);

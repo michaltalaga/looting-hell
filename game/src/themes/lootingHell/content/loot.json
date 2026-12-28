@@ -14,25 +14,45 @@
     "name": "Toe of St. Servatius",
     "kind": "item",
     "price": 250,
-    "kept": true
+    "kept": true,
+    "carried": {
+      "bulk": "hands",
+      "prop": "toe-on-cushion",
+      "name": "the toe"
+    }
   },
   {
     "id": "arm-of-st-christopher",
     "name": "Arm of St. Christopher",
     "kind": "item",
-    "kept": true
+    "kept": true,
+    "carried": {
+      "bulk": "hands",
+      "prop": "arm-on-cushion",
+      "name": "the arm"
+    }
   },
   {
     "id": "feather-of-gabriel",
     "name": "Feather of Gabriel",
     "kind": "item",
-    "kept": true
+    "kept": true,
+    "carried": {
+      "bulk": "hands",
+      "prop": "feather-on-cushion",
+      "name": "the feather"
+    }
   },
   {
     "id": "coals-of-st-lawrence",
     "name": "Coals of St. Lawrence",
     "kind": "item",
-    "kept": true
+    "kept": true,
+    "carried": {
+      "bulk": "hands",
+      "prop": "coals-on-cushion",
+      "name": "the coals"
+    }
   },
   {
     "id": "gilded-lead-cloak",

@@ -159,9 +159,9 @@ export function report(state: CampaignState, options: ReportOptions = {}): Battl
   };
 }
 
-/** The first mission a campaign's warband may go on, or this one while it is offered: a special one, or a raid into hell once those are done. */
+/** The first mission a campaign's warband may go on, or this one while it is offered: a special one that nothing bars it from, or a raid into hell once those are done. */
 export function firstMission(ctx: CampaignContext, state: CampaignState, wanted?: string): MissionDefinition {
-  const offered = [...missionsOffered(ctx, state), ...raidsOffered(ctx, state)];
+  const offered = [...missionsOffered(ctx, state), ...raidsOffered(ctx, state)].filter((mission) => ctx.missions.barTo(mission, state.warband, state.home) === null);
   const mission = offered.find(({ id }) => id === wanted) ?? offered[0];
   if (!mission) throw new Error("No mission on offer");
   return mission;

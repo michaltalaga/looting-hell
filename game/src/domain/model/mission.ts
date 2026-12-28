@@ -1,5 +1,6 @@
 import type { PrizeKind } from "../battle/prize";
 import type { Household } from "./battlefield";
+import type { LootDefinition } from "./loot";
 
 /** Guards of one kind on a mission: the theme's foe they are, by id, and how many stand there. */
 export interface GuardGroup {
@@ -48,6 +49,11 @@ export interface MissionDefinition {
   readonly hoard?: Household;
   /** The warband types offered it, by id; none listed means every warband is. */
   readonly warbands?: readonly string[];
+}
+
+/** What a mission is done for that the band keeps for good, such as a relic, and is never paid for; none of one that pays in what is spent or sold. */
+export function relicWonBy({ reward }: Pick<MissionDefinition, "reward">, loot: readonly LootDefinition[]): LootDefinition | undefined {
+  return loot.find(({ id, kept }) => kept && reward.some(({ lootId }) => lootId === id));
 }
 
 export function guardCount(guards: MissionGuards): number {

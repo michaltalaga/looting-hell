@@ -195,7 +195,7 @@ describe("throwing what was carried out onto a pile", () => {
       const take: Rooms = (id, poses) => (poses.some(isDown) ? LYING : roundRoom((poses.some(({ clip }) => THROWS.includes(clip)) ? 0.45 : 0.3) + 0.2 * fractionOf(`${band} ${id}`), 1.75));
       const brings = `f${people - 1 - (band % (people - fell))}`;
       const { troupe, spots, fallen } = field(people, fell, { brings, take });
-      const { answers } = troupe.deal({ pays: true, brings }, 0)!;
+      const { answers } = troupe.deal({ isServed: true, pays: true, brings }, 0)!;
       const last = troupe.bring(answers).at(-1)!.at;
       expect(last - answers, `band ${band}`).toBeLessThan(35);
       for (const [id, spot] of spots) if (!fallen.includes(id)) expect(apart(troupe.at(last + 15).get(id)!, spot), `${id} of band ${band}`).toBeLessThan(0.1);
@@ -226,7 +226,7 @@ describe("dealing with whoever had the mission done", () => {
   it("brings them what they asked for in both arms, and they pay into the chest and take it", () => {
     const scene = field(6, 2, { brings: "f3" });
     const { troupe, client } = scene;
-    const { answers, pays, passes, over } = troupe.deal({ pays: true, brings: "f3" }, 0)!;
+    const { answers, pays, passes, over } = troupe.deal({ isServed: true, pays: true, brings: "f3" }, 0)!;
     const isLoaded = (now: number) => troupe.at(now).get("f3")!.pose.loaded ?? false;
     expect(between(roomOf(troupe.at(answers).get("f3")!), roomThere(UP, client))).toBeLessThan(IN_REACH);
     expect(isLoaded(answers)).toBe(true);
@@ -248,10 +248,21 @@ describe("dealing with whoever had the mission done", () => {
     expect(troupe.at(over + 30).get("client")).toMatchObject({ x: client.x, z: client.z });
   });
 
+  it("brings them what they came for only to take home, and they take it and pay nothing", () => {
+    const { troupe, client } = field(6, 2, { brings: "f3" });
+    const { answers, pays, passes, over } = troupe.deal({ isServed: true, pays: false, brings: "f3" }, 0)!;
+    expect(pays).toEqual([]);
+    expect(passes!.at).toBeGreaterThan(answers);
+    const lifted = (id: string, now: number) => troupe.at(now).get(id)!.pose;
+    expect(lifted("f3", passes!.at + 0.1).loaded ?? false).toBe(false);
+    for (let now = answers; now < over; now += 0.1) expect(["empty-pocket", "refuse"]).not.toContain(lifted("client", now).clip);
+    expect(troupe.at(over + 5).get("client")).toMatchObject({ x: client.x, z: client.z });
+  });
+
   it("has somebody with their arms free tell them where there is nothing to give, and they pay or refuse", () => {
     for (const pays of [true, false]) {
       const { troupe, loads, client } = field(6, 2);
-      const deal = troupe.deal({ pays, brings: null }, 0)!;
+      const deal = troupe.deal({ isServed: pays, pays, brings: null }, 0)!;
       expect(deal.passes).toBeNull();
       expect(deal.pays.length > 0).toBe(pays);
       const [teller, ...more] = [...troupe.at(deal.answers - 0.1)].filter(([id, stance]) => id !== "client" && apart(stance, client) < 1.6);
@@ -262,10 +273,10 @@ describe("dealing with whoever had the mission done", () => {
   });
 
   it("has them answer though nobody can walk up to them, and does nothing where nobody had it done", () => {
-    const { answers, over } = field(2, 2).troupe.deal({ pays: false, brings: null }, 3)!;
+    const { answers, over } = field(2, 2).troupe.deal({ isServed: false, pays: false, brings: null }, 3)!;
     expect(answers).toBeGreaterThanOrEqual(3);
     expect(over).toBeGreaterThan(answers);
-    expect(field(3, 0, { isAwaited: false }).troupe.deal({ pays: true, brings: null }, 0)).toBeNull();
+    expect(field(3, 0, { isAwaited: false }).troupe.deal({ isServed: true, pays: true, brings: null }, 0)).toBeNull();
   });
 });
 
@@ -389,7 +400,7 @@ describe("having all of it over at once", () => {
   it("leaves nobody of the band with full arms, and whoever had the mission done with what they asked for, if they have it", () => {
     for (const has of [true, false]) {
       const { troupe } = field(6, 0, { brings: "f3" });
-      troupe.deal({ pays: true, brings: "f3" }, 0);
+      troupe.deal({ isServed: true, pays: true, brings: "f3" }, 0);
       troupe.settle(new Map(), 1, has);
       const stances = troupe.at(1.1);
       expect([...stances].filter(([id, { pose }]) => id !== "client" && pose.loaded === true)).toEqual([]);

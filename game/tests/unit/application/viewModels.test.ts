@@ -146,7 +146,7 @@ describe("camp screen", () => {
   });
 
   it("says who went to the last battle, and which that was, once the band is home from it", () => {
-    expect(campModel(camp, ctx).lastBattle).toEqual({ id: null, team: [] });
+    expect(campModel(camp, ctx).lastBattle).toEqual({ id: null, team: [], relic: null });
     const sent = mustered(ctx, camp);
     const home = run(run(sent, { type: "recordBattle", report: report(sent) }, ctx), { type: "enterCamp" }, ctx);
     const { id, team } = campModel(home, ctx).lastBattle;
@@ -346,7 +346,7 @@ describe("camp screen", () => {
       (state, f) => updateFighter(state, f.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }),
       camp,
     );
-    expect(boardModel(sick, ctx).missions[0]?.action).toMatchObject({ enabled: false, reason: "Nobody is fit to fight." });
+    expect(boardModel(withLevels(sick, { reliquary: 1 }), ctx).missions[0]?.action).toMatchObject({ enabled: false, reason: "Nobody is fit to fight." });
   });
 });
 
@@ -571,14 +571,21 @@ describe("mission board", () => {
   it("offers the band's missions with rough word of their guards", () => {
     const missions = offered(camp);
     expect(missions.map((m) => m.missionId)).toEqual(["relic-procession", "burning-chapel", "sunken-farm"]);
-    expect(missions[0]).toMatchObject({
-      reward: ["Toe of St. Servatius", "100–150 gold"],
-      guards: "the Malebranche, a band",
+    expect(missions[1]).toMatchObject({
+      reward: ["150–240 gold", "Gilded lead cloak"],
+      guards: "the hypocrites' procession, a band",
       guardGroups: null,
       intel: { text: "Rough word", tone: "muted" },
-      action: { intent: { type: "chooseMission", missionId: "relic-procession" }, enabled: true },
+      action: { intent: { type: "chooseMission", missionId: "burning-chapel" }, enabled: true },
     });
     expect(missions.at(-1)?.reward).toEqual(["150–240 gold"]);
+  });
+
+  it("pays for a relic with that alone, and lets nobody go for it before there is a place to keep it, which its sheet says", () => {
+    const [toe] = offered(camp);
+    const [Reliquary] = [LOOTING_HELL.home.improvements.find(({ keepsRelics }) => keepsRelics)!.name];
+    expect(toe).toMatchObject({ missionId: "relic-procession", reward: ["Toe of St. Servatius"], action: { enabled: false, reason: expect.stringContaining(Reliquary) as string } });
+    expect(offered(withLevels(camp, { reliquary: 1 }))[0]?.action.enabled).toBe(true);
   });
 
   it("has something to say in their place once the band has done them all", () => {
@@ -723,8 +730,8 @@ describe("aftermath screen", () => {
     expect(model.standing.map((f) => [f.name, f.growth?.learnt, f.growth?.levels.map(({ gain }) => gain)])).toEqual([["D", "+3", ["+1 Move"]], ["E", "+2", []]]);
     expect(model.succession).toBeNull();
     expect(model.loot).toEqual([
-      { lootId: "mammons-gold", isCoin: true, pieces: 20, by: null, inBothArms: false, isPay: false, name: "Mammon's gold", detail: "Into the coffer", funds: 24, amount: "+24 gold" },
-      { lootId: "gilded-lead-cloak", isCoin: false, pieces: 1, by: null, inBothArms: false, isPay: false, name: "Gilded lead cloak", detail: "Kept", funds: 0, amount: "—" },
+      { lootId: "mammons-gold", isCoin: true, pieces: 20, by: null, inBothArms: false, isPay: false, isTakenHome: false, name: "Mammon's gold", detail: "Into the coffer", funds: 24, amount: "+24 gold" },
+      { lootId: "gilded-lead-cloak", isCoin: false, pieces: 1, by: null, inBothArms: false, isPay: false, isTakenHome: false, name: "Gilded lead cloak", detail: "Kept", funds: 0, amount: "—" },
     ]);
     const sold = { ...record, loot: [{ lootId: "gilded-lead-cloak", amount: 2, funds: 240 }] };
     expect(aftermathModel({ ...state, lastAftermath: sold }, ctx).loot).toMatchObject([{ detail: "Sold, ×2", pieces: 2, funds: 240, amount: "+240 gold" }]);
@@ -732,7 +739,7 @@ describe("aftermath screen", () => {
     expect(aftermathModel({ ...state, lastAftermath: { ...record, missionId: "sunken-farm", loot: [{ ...record.loot[0]!, reward: true }] } }, ctx)).toMatchObject({
       mission: { missionId: "sunken-farm", name: "Plunder the sunken farm" },
       loot: [{ detail: "Mission prize · Into the coffer", isPay: true }],
-      client: { villagerId: "goosewife", pays: true, takes: { propId: "iron-strongbox", broughtBy: null } },
+      client: { villagerId: "goosewife", isServed: true, takes: { propId: "iron-strongbox", broughtBy: null } },
     });
     expect(model.client).toBeNull();
     expect(model.upkeepNote).toMatch(/^Upkeep for this mission, \d+ gold \(wages \d+ gold, buildings 8 gold\), is paid at camp\.$/);

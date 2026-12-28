@@ -23,7 +23,10 @@ const LONG_ENOUGH = 400;
 /** `SEEDS=300 npx vitest run nobodyLooks` names every one up to there that would do, for when a change to the game has this one noticed. */
 const TRIED = Number(process.env["SEEDS"] ?? 0);
 
-/** The first mission with everybody sent, as the browser test opens it by these dice. */
+/** Enough gold for the place that a relic has to have, which is built before anybody goes for one. */
+const PLENTY = 1000;
+
+/** The mission for the relic with everybody sent, as the browser test opens it by these dice. */
 async function openMission(seed: number): Promise<TacticalBattle> {
   const store = new MemoryCampaignStore();
   composeGame({ view: new HeadlessStrategicView(), store, navigator: new RecordingNavigator(), random: new SeededRandom(SEED) }).start();
@@ -38,7 +41,9 @@ async function openMission(seed: number): Promise<TacticalBattle> {
     },
   };
   const { controller, session } = composeGame({ view: new HeadlessStrategicView(), store, navigator: new RecordingNavigator(), random, boardBattles: () => board });
-  await controller.handle({ type: "chooseMission", missionId: LOOTING_HELL.missions[0]!.id });
+  await controller.handle({ type: "grantFunds", amount: PLENTY });
+  await controller.handle({ type: "raise", improvementId: "reliquary" });
+  await controller.handle({ type: "chooseMission", missionId: "relic-procession" });
   for (const { id } of session.state.warband.fighters) await controller.handle({ type: "toggleMuster", fighterId: id });
   await controller.handle({ type: "fightOnBoard" });
   return opened ?? expect.fail("No battle was opened");

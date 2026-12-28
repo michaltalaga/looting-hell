@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { themeProblems } from "../../../src/application/themeCheck";
 import { MISSILES, SHOOTS_NOTHING } from "../../../src/domain/model/missile";
 import type { MissionDefinition } from "../../../src/domain/model/mission";
+import { relicWonBy } from "../../../src/domain/model/mission";
 import type { Theme } from "../../../src/domain/model/theme";
 import { EffectRegistry } from "../../../src/rules/effects/effectRegistry";
 import { STANDARD_EFFECT_HANDLERS } from "../../../src/rules/effects/handlers";
@@ -138,7 +139,7 @@ describe("theme check", () => {
   });
 
   it("finds missions about nothing there is, or that nobody asked for", () => {
-    const [toll] = LOOTING_HELL.missions;
+    const toll = LOOTING_HELL.missions.find(({ objective }) => objective?.type === "kill");
     const { client: _nobody, ...unasked } = toll!;
     const about = (id: string, objective: MissionDefinition["objective"]) => ({ ...toll!, id, ...(objective ? { objective } : {}) });
     const missions: Theme["missions"] = [
@@ -152,6 +153,20 @@ describe("theme check", () => {
       'mission nobody: nobody of the kind "pope", who is to be killed, is among the guards',
       "mission unasked: nobody has it done, so nobody would pay for it",
       'mission stranger: unknown client "stranger"',
+    ]);
+  });
+
+  it("finds missions for a relic that are about something else, or pay for it too", () => {
+    const forRelic = LOOTING_HELL.missions.find((mission) => relicWonBy(mission, LOOTING_HELL.loot))!;
+    const missions: Theme["missions"] = [
+      forRelic,
+      { ...forRelic, id: "another", objective: { type: "bring", propId: "iron-strongbox", name: "the strongbox" } },
+      { ...forRelic, id: "paid", reward: [...forRelic.reward, { lootId: "mammons-gold", min: 1, max: 2 }] },
+    ];
+    const [relic] = forRelic.reward;
+    expect(check({ ...LOOTING_HELL, missions })).toEqual([
+      `mission another: is for "${relic!.lootId}", which isn't what is to be brought out of it`,
+      `mission paid: is for "${relic!.lootId}", and pays something else besides`,
     ]);
   });
 

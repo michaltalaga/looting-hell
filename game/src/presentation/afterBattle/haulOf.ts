@@ -6,13 +6,13 @@ import type { ClientTag } from "./clientTag";
 
 /** What a battle brought as the view shows it: every thing that was carried out by itself, with its price, and what the mission was paid with, by kind. */
 export function haulOf({ loot, client, total: { currency } }: Pick<AftermathScreenModel, "loot" | "client" | "total">, sum: HTMLElement, tag: ClientTag | null): Haul {
-  const kinds = loot.map((line, spoil) => ({ line, spoil }));
+  const kinds = loot.map((line, spoil) => ({ line, spoil })).filter(({ line }) => !line.isTakenHome);
   // Without whoever pays, what they would have paid with is found lying there, with nobody to say who brought it.
   const isPaid = ({ isPay }: LootLineModel) => isPay && client !== null;
   return {
     finds: kinds.filter(({ line }) => !isPaid(line)).flatMap(({ line, spoil }) => findsOf(line, spoil, currency)),
     pay: kinds.filter(({ line }) => isPaid(line)).map(({ line, spoil }): Payment => ({ ...partOf(line, spoil, 1), pieces: line.pieces })),
-    client: client && tag && { villagerId: client.villagerId, tag: tag.element, pays: client.pays, takes: client.takes },
+    client: client && tag && { villagerId: client.villagerId, tag: tag.element, isServed: client.isServed, takes: client.takes },
     sum,
   };
 }

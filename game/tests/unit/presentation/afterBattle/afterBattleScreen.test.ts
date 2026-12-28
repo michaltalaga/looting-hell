@@ -20,7 +20,7 @@ const A_MOMENT = 300;
 
 const learnt = (levels: GrowthModel["levels"] = []): GrowthModel => ({ learnt: "+2", of: "experience", fills: [{ from: 0, to: 0.5 }, ...levels.map(() => ({ from: 0, to: 0.2 }))], levels });
 const veteran = (id: string, growth: GrowthModel | null = learnt()): VeteranModel => ({ fighterId: id, recruitId: "rioter", lastingInjuries: [], name: `Fighter ${id}`, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), growth });
-const line = (lootId: string, funds: number, pieces = 1): LootLineModel => ({ lootId, isCoin: lootId === "coin", pieces, by: null, inBothArms: false, isPay: false, name: lootId, detail: `${lootId} detail`, funds, amount: `+${funds}` });
+const line = (lootId: string, funds: number, pieces = 1): LootLineModel => ({ lootId, isCoin: lootId === "coin", pieces, by: null, inBothArms: false, isPay: false, isTakenHome: false, name: lootId, detail: `${lootId} detail`, funds, amount: `+${funds}` });
 const fallen = (id: string, fate: Fate): FallenModel => ({ ...veteran(id), fate, verdict: `${fate} verdict`, consequence: `${fate} consequence`, scar: fate === "scarred" ? "lost-eye" : null });
 /** As the camp tells of them. */
 const row = (fighter: VeteranModel): RosterRowModel => ({ ...fighter, level: "", advances: 0, recovering: false, wounds: [], wage: "", owed: false, detail: "", progress: [], badge: null, action: null, statuses: [], dead: fighter.fighterId === "c", facts: null });
@@ -51,7 +51,7 @@ const MODEL: AftermathScreenModel = {
 };
 
 /** Whoever had a mission done that is paid with coin and a relic; and what the band carried out besides, which it sells. */
-const CLIENT: ClientModel = { villagerId: "fence", name: "Lambrecht", trade: "Fence", waits: "Waits for the strongbox", verdict: "Takes the strongbox and pays", pays: true, takes: { propId: "strongbox", broughtBy: "d" } };
+const CLIENT: ClientModel = { villagerId: "fence", name: "Lambrecht", trade: "Fence", waits: "Waits for the strongbox", verdict: "Takes the strongbox and pays", isServed: true, takes: { propId: "strongbox", broughtBy: "d" } };
 const SPECIAL: AftermathScreenModel = {
   ...MODEL,
   fallen: [],
@@ -350,11 +350,11 @@ describe("the screen after a battle", () => {
     expect(client()?.textContent).not.toContain(CLIENT.verdict);
     hears();
     expect(client()?.textContent).toContain(CLIENT.verdict);
-    expect(client()?.classList.contains("pays")).toBe(true);
+    expect(client()?.classList.contains("served")).toBe(true);
   });
 
   it("tells a player who won't wait what whoever wanted the mission done says, such as that they don't pay", async () => {
-    await open({ ...SPECIAL, fallen: MODEL.fallen, client: { ...CLIENT, pays: false, verdict: "Without the strongbox, no pay", takes: null } });
+    await open({ ...SPECIAL, fallen: MODEL.fallen, client: { ...CLIENT, isServed: false, verdict: "Without the strongbox, no pay", takes: null } });
     button("Skip")?.click();
     expect(client()?.textContent).toContain("no pay");
     expect(client()?.classList.contains("refuses")).toBe(true);
@@ -436,6 +436,13 @@ describe("the screen after a battle", () => {
     expect(screen.element.querySelector('[data-testid="takings"]')?.textContent).toContain("Nothing was carried off");
     button("Back")?.click();
     expect(asked).toEqual([MODEL.continue.intent]);
+  });
+
+  it("neither counts anything nor calls it nothing where all that was won is a relic that somebody takes home", async () => {
+    await open({ ...MODEL, fallen: [], loot: [{ ...line("toe", 0), isPay: true, isTakenHome: true }], underdog: null, total: { ...MODEL.total, funds: 0 }, succession: null });
+    await vi.advanceTimersByTimeAsync(A_WHILE);
+    expect(phase()).toBe("known");
+    expect(screen.element.querySelector('[data-testid="takings"]')).toBeNull();
   });
 
   it("counts a bonus that came with no loot, as there is no chest to count it over", async () => {

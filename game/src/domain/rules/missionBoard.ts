@@ -1,10 +1,14 @@
+import type { HomeState } from "../model/home";
 import type { MissionDefinition } from "../model/mission";
+import type { Refusal } from "../model/refusal";
 import type { Warband } from "../model/warband";
 
 /** The special missions: jobs somebody wants done and pays for, on offer between fights. */
 export interface MissionBoard {
   /** The missions a band is offered now, in the order shown. */
   missionsFor(warband: Warband): readonly MissionDefinition[];
+  /** What a band has to see to before it may go on a mission that it is offered; null where nothing keeps it from going. */
+  barTo(mission: MissionDefinition, warband: Warband, home: HomeState): Refusal | null;
   /** Every mission that a band of this type may ever go on, raids into hell too. */
   everyMissionFor(warbandTypeId: string): readonly MissionDefinition[];
   /** The missions a band of this type may do but once: no longer offered when done. */

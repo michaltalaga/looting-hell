@@ -56,8 +56,9 @@ export class Takings {
   /** What is told of it at the foot of the screen where there is no chest to count it over. */
   get unchested(): readonly HTMLElement[] {
     const { loot, total } = this.model;
-    if (loot.length > 0) return [];
-    return [total.funds > 0 ? this.element : el("p", { className: "after-battle-hint heading", attrs: { "data-testid": "takings" } }, "Nothing was carried off")];
+    if (loot.some(({ isTakenHome }) => !isTakenHome)) return [];
+    if (total.funds > 0) return [this.element];
+    return loot.length > 0 ? [] : [el("p", { className: "after-battle-hint heading", attrs: { "data-testid": "takings" } }, "Nothing was carried off")];
   }
 
   /** Shows one relic over the sum, or none. */
@@ -70,5 +71,5 @@ export class Takings {
   }
 }
 
-/** Whether it goes into the chest as itself: what was carried out is sold off the pile. */
-const isRelicPaid = ({ isCoin, isPay }: LootLineModel): boolean => isPay && !isCoin;
+/** Whether it goes into the chest as itself: what was carried out is sold off the pile, and what the client takes home never gets there. */
+const isRelicPaid = ({ isCoin, isPay, isTakenHome }: LootLineModel): boolean => isPay && !isCoin && !isTakenHome;

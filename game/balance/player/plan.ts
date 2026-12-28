@@ -39,7 +39,8 @@ export function bestPlan({ context, state, practice, style }: Seat): Plan | null
     }));
   if (fit.length === 0) return null;
   const keep = billTotal(upkeepBill(context, state, []));
-  const plans = [...missionsOffered(context, state), ...raidsOffered(context, state)].map(({ id: missionId }) => {
+  const open = [...missionsOffered(context, state), ...raidsOffered(context, state)].filter((mission) => context.missions.barTo(mission, state.warband, state.home) === null);
+  const plans = open.map(({ id: missionId }) => {
     let best: { readonly fighterIds: readonly string[]; readonly winning: number; readonly worth: number } = { fighterIds: [], winning: 0, worth: -Infinity };
     let team = { fighterIds: [] as readonly string[], strength: 0, pay: 0, loss: 0 };
     // One after another, always whoever does the most for the team; then the best of all the teams on the way is taken, as a few too many may be better than too few.

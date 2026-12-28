@@ -52,13 +52,13 @@ export interface ClientSeen {
   readonly villagerId: string;
   /** What the player reads of them: the view lays it where they are seen. */
   readonly tag: HTMLElement;
-  /** Whether they pay, once they have heard how it went. */
-  readonly pays: boolean;
+  /** Whether what they asked for is done, as they hear: then they pay with whatever there is to pay with. */
+  readonly isServed: boolean;
   /** What they asked for, and who has it, if it was brought. */
   readonly takes: { readonly propId: string; readonly broughtBy: string | null } | null;
 }
 
-/** What the band brings home, who waits for it there, and what the player reads of what it came to, which the view lays over the chest its gold goes into. */
+/** What the band brings home but for what the client takes there for them, who waits for it there, and what the player reads of what it came to, which the view lays over the chest its gold goes into. */
 export interface Haul {
   readonly finds: readonly Find[];
   readonly pay: readonly Payment[];

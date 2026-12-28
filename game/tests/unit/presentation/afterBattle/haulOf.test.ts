@@ -4,8 +4,8 @@ import type { ClientModel, LootLineModel } from "../../../../src/application/vie
 import { ClientTag } from "../../../../src/presentation/afterBattle/clientTag";
 import { haulOf } from "../../../../src/presentation/afterBattle/haulOf";
 
-const line = (lootId: string, funds: number, more: Partial<LootLineModel> = {}): LootLineModel => ({ lootId, isCoin: false, pieces: 1, by: null, inBothArms: false, isPay: false, name: lootId, detail: "", funds, amount: `+${funds}`, ...more });
-const CLIENT: ClientModel = { villagerId: "fence", name: "Lambrecht", trade: "Fence", waits: "Waits", verdict: "Pays", pays: true, takes: null };
+const line = (lootId: string, funds: number, more: Partial<LootLineModel> = {}): LootLineModel => ({ lootId, isCoin: false, pieces: 1, by: null, inBothArms: false, isPay: false, isTakenHome: false, name: lootId, detail: "", funds, amount: `+${funds}`, ...more });
+const CLIENT: ClientModel = { villagerId: "fence", name: "Lambrecht", trade: "Fence", waits: "Waits", verdict: "Pays", isServed: true, takes: null };
 const sum = document.createElement("p");
 const haul = (loot: readonly LootLineModel[], client: ClientModel | null = null) => haulOf({ loot, client, total: { label: "", funds: 0, currency: "gold" } }, sum, client && new ClientTag(client));
 
@@ -30,9 +30,15 @@ describe("what a battle brought, as it is shown", () => {
     const special = haul(loot, CLIENT);
     expect(special.pay.map(({ lootId, spoil, share, pieces, isCoin }) => [lootId, spoil, share, pieces, isCoin])).toEqual([["coin", 0, 1, 60, true], ["toe", 1, 1, 2, false]]);
     expect(special.finds.map(({ spoil }) => spoil)).toEqual([2]);
-    expect(special.client).toMatchObject({ villagerId: "fence", pays: true, takes: null });
+    expect(special.client).toMatchObject({ villagerId: "fence", isServed: true, takes: null });
     const ordinary = haul(loot);
     expect(ordinary.pay).toEqual([]);
     expect(ordinary.finds.map(({ spoil }) => spoil)).toEqual([0, 1, 1, 2]);
+  });
+
+  it("leaves out what the client takes home, as that is neither paid nor sold", () => {
+    const { pay, finds } = haul([line("toe", 0, { isPay: true, isTakenHome: true }), line("candlestick", 40)], CLIENT);
+    expect(pay).toEqual([]);
+    expect(finds.map(({ lootId, spoil }) => [lootId, spoil])).toEqual([["candlestick", 1]]);
   });
 });

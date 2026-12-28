@@ -28,6 +28,9 @@ export interface Deal {
 
 /** How the client answers: what they do about it. */
 export interface Answer {
+  /** Whether what they asked for is done. */
+  readonly isServed: boolean;
+  /** Whether they have anything to pay with. */
   readonly pays: boolean;
   /** Who has what they asked for in their arms; null where there is nothing to give them. */
   readonly brings: string | null;
@@ -46,17 +49,18 @@ export const PASSING = PASSES.takes;
 const ARMS_OUT: Pose = { ...LADEN.stands, loaded: false };
 
 /** Somebody of the band brings the client what they asked for, or word of it, and is paid, or isn't; they stay there until they are sent on. */
-export function deal(field: Field, clientId: string, { pays, brings }: Answer, now: number): Deal {
+export function deal(field: Field, clientId: string, { isServed, pays, brings }: Answer, now: number): Deal {
   const client = field.performerOf(clientId);
   const at = field.spotOf(clientId);
   const speaker = brings ?? nearestTo(field, at, now);
   const spokenTo = speaker ? goesTo(field, speaker, clientId, now) : now;
   const answers = spokenTo + (speaker && !brings ? LASTS.talk : LOOKED_AT);
-  if (!pays) {
+  if (!isServed) {
     return { answers, pays: [], passes: null, over: client.thereafter(answers, refuses(at), stays(standing(at), 0)) };
   }
-  const paid = client.thereafter(answers, ...Array.from({ length: PAYS }, () => emptiesPockets(at)), stays(standing(at), 0));
-  const throws = Array.from({ length: PAYS }, (_, round) => HAND_OPENS.emptyPocket.map((opens) => ({ by: clientId, at: answers + round * LASTS.emptyPocket + opens }))).flat();
+  const times = pays ? PAYS : 0;
+  const paid = client.thereafter(answers, ...Array.from({ length: times }, () => emptiesPockets(at)), stays(standing(at), 0));
+  const throws = Array.from({ length: times }, (_, round) => HAND_OPENS.emptyPocket.map((opens) => ({ by: clientId, at: answers + round * LASTS.emptyPocket + opens }))).flat();
   if (!brings) return { answers, pays: throws, passes: null, over: paid };
   client.thereafter(paid, stays(standing(at, ARMS_OUT), 0));
   const passes = { from: brings, at: paid + PASSES.heldOut };

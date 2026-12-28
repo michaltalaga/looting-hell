@@ -247,6 +247,12 @@ describe("chooseMission", () => {
     expect(run(company, { type: "chooseMission", missionId: "devils-arrears" }, ctx).phase).toBe("muster");
   });
 
+  it("goes for a relic only once the band has built where to keep it", () => {
+    const forTheToe: Command = { type: "chooseMission", missionId: "relic-procession" };
+    expect(refusalOf(attempt(camp, forTheToe, ctx))).toEqual({ code: "noPlaceForRelic", improvementId: "reliquary" });
+    expect(run(withLevels(camp, { reliquary: 1 }), forTheToe, ctx)).toMatchObject({ phase: "muster", missionId: "relic-procession" });
+  });
+
   it("goes nowhere in hell behind a gate that is shut, not even with what opens it, until the band has opened it", () => {
     const toDis: Command = { type: "chooseMission", missionId: "counting-house" };
     for (const shut of [camp, withToe]) expect(refusalOf(attempt(shut, toDis, ctx))).toEqual({ code: "unknownMission", missionId: "counting-house" });
@@ -364,7 +370,9 @@ describe("recordBattle", () => {
     expect(state.phase).toBe("aftermath");
     expect(reward?.funds).toBeGreaterThanOrEqual(paid.min);
     expect(reward?.funds).toBeLessThanOrEqual(paid.max);
-    expect(state.funds).toBe(500 + 20 + (reward?.funds ?? 0));
+    const besides = state.lastAftermath?.loot.filter((line) => line !== reward).reduce((sum, { funds }) => sum + funds, 0) ?? 0;
+    expect(besides).toBeGreaterThanOrEqual(20);
+    expect(state.funds).toBe(500 + besides + (reward?.funds ?? 0));
     expect(state.lastAftermath?.missionId).toBe(mission.id);
     expect(state.battlesSinceUpkeep).toBe(1);
     expect(state.warband.battlesPlayed).toBe(1);
@@ -372,7 +380,7 @@ describe("recordBattle", () => {
       reportId: "report-1",
       opponentName: "the Malebranche",
       outcome: "won",
-      fundsGained: 20 + (reward?.funds ?? 0),
+      fundsGained: besides + (reward?.funds ?? 0),
     });
     expect(state.lastAftermath?.fighters.map((f) => f.name)).toEqual(mustering.warband.fighters.map((f) => f.name));
     expect(outcome.events.map((e) => e.type).slice(-2)).toEqual(["battleRecorded", "phaseChanged"]);
@@ -661,7 +669,7 @@ describe("queries", () => {
   it("takes the mission chosen, or the first on offer for a game saved before missions", () => {
     expect(chosenMission(ctx, { ...camp, missionId: "counting-house" })?.id).toBe("counting-house");
     const { missionId: _none, ...older } = camp;
-    expect(chosenMission(ctx, older)?.id).toBe(firstMission(ctx, camp).id);
+    expect(chosenMission(ctx, older)?.id).toBe(missionsOffered(ctx, camp)[0]?.id);
   });
 
   it("names a battlefield's size only where the mission does", () => {

@@ -1,22 +1,23 @@
 import type { AftermathRecord } from "../../domain/model/aftermath";
 import { isMissionDone } from "../../domain/model/aftermath";
-import type { MissionDefinition, MissionObjective } from "../../domain/model/mission";
+import type { MissionDefinition } from "../../domain/model/mission";
+import { relicWonBy } from "../../domain/model/mission";
 import type { CampaignContext } from "../campaignContext";
-import type { ClientModel } from "./viewModel";
+import type { ClientModel, RelicHome } from "./viewModel";
 
-/** What a client says of what they asked for: before the mission, while they wait for the band to come back, and as they pay or don't. */
+/** What a client says of what they asked for: before the mission, while they wait for the band to come back, and as they get it or don't. */
 interface ClientWords {
   readonly terms: string;
   readonly waits: string;
-  readonly pays: string;
+  readonly served: string;
   readonly refuses: string;
 }
 
-/** Who has a mission done, and what they pay for, as it stands on its sheet; null where nobody asked for it. */
+/** Who has a mission done, and what they pay for or want to take home, as it stands on its sheet; null where nobody asked for it. */
 export function clientTerms(mission: MissionDefinition, context: CampaignContext): string | null {
-  const { objective } = mission;
+  const words = wordsOf(mission, context);
   const client = clientOf(mission, context);
-  return client && objective ? `${client.name}, ${client.trade.toLowerCase()}, pays ${wordsOf(objective).terms}` : null;
+  return client && words ? `${client.name}, ${client.trade.toLowerCase()}, ${words.terms}` : null;
 }
 
 /** Whoever had the mission done, as they wait for the band to come back from it, and what comes of that; null where nobody did. */
@@ -24,29 +25,40 @@ export function clientModel(aftermath: AftermathRecord, context: CampaignContext
   const { missionId, broughtBy } = aftermath;
   const mission = missionId ? context.missions.mission(missionId) : undefined;
   const client = mission && clientOf(mission, context);
-  if (!mission?.objective || !client) return null;
+  const words = mission && wordsOf(mission, context);
+  if (!mission?.objective || !words || !client) return null;
   const { objective } = mission;
-  const pays = isMissionDone(aftermath);
-  const words = wordsOf(objective);
+  const isServed = isMissionDone(aftermath);
   return {
     villagerId: client.id,
     name: client.name,
     trade: client.trade,
     waits: words.waits,
-    verdict: pays ? words.pays : words.refuses,
-    pays,
-    takes: pays && objective.type === "bring" ? { propId: objective.propId, broughtBy: broughtBy ?? null } : null,
+    verdict: isServed ? words.served : words.refuses,
+    isServed,
+    takes: isServed && objective.type === "bring" ? { propId: objective.propId, broughtBy: broughtBy ?? null } : null,
   };
+}
+
+/** The relic a battle was fought for and won, which whoever wanted it takes home; null for any other battle. */
+export function relicHome(aftermath: AftermathRecord, context: CampaignContext): RelicHome | null {
+  const mission = aftermath.missionId ? context.missions.mission(aftermath.missionId) : undefined;
+  const [relic, client] = mission && isMissionDone(aftermath) ? [relicWonBy(mission, context.theme.loot), clientOf(mission, context)] : [];
+  return relic && client ? { lootId: relic.id, bearerId: client.id } : null;
 }
 
 const clientOf = ({ client }: MissionDefinition, { theme }: CampaignContext) => theme.clients?.find(({ id }) => id === client);
 
-function wordsOf(objective: MissionObjective): ClientWords {
+/** Null for a mission that isn't about anything. A relic is the band's own, so whoever wants it pays nothing and takes it home for them. */
+function wordsOf(mission: MissionDefinition, { theme }: CampaignContext): ClientWords | null {
+  const { objective } = mission;
+  if (!objective) return null;
   const { name } = objective;
+  if (relicWonBy(mission, theme.loot)) return { terms: `comes for ${name} and takes it home`, waits: `Waits for ${name}`, served: `Takes ${name} home`, refuses: `Goes home without ${name}` };
   switch (objective.type) {
     case "bring":
-      return { terms: `once ${name} is brought`, waits: `Waits for ${name}`, pays: `Takes ${name} and pays`, refuses: `Without ${name}, no pay` };
+      return { terms: `pays once ${name} is brought`, waits: `Waits for ${name}`, served: `Takes ${name} and pays`, refuses: `Without ${name}, no pay` };
     case "kill":
-      return { terms: `once ${name} is dead`, waits: `Waits for word of ${name}`, pays: `Hears that ${name} is dead, and pays`, refuses: `While ${name} lives, no pay` };
+      return { terms: `pays once ${name} is dead`, waits: `Waits for word of ${name}`, served: `Hears that ${name} is dead, and pays`, refuses: `While ${name} lives, no pay` };
   }
 }

@@ -149,10 +149,18 @@ export interface HireModel {
   readonly fighter: RosterRowModel & { readonly action: ActionModel };
 }
 
+/** A relic brought home from a battle: which kind of loot it is, and the villager who carries it home and puts it where it is kept, by id. */
+export interface RelicHome {
+  readonly lootId: string;
+  readonly bearerId: string;
+}
+
 /** The band's last battle, and who went, by their ids; null, and nobody, for a band that has yet to fight. */
 export interface LastBattle {
   readonly id: string | null;
   readonly team: readonly string[];
+  /** The relic it was fought for and won; null where there was none, or nobody came for it. */
+  readonly relic: RelicHome | null;
 }
 
 export interface CampScreenModel {
@@ -295,6 +303,8 @@ export interface LootLineModel {
   readonly inBothArms: boolean;
   /** Whether it is what the mission pays. */
   readonly isPay: boolean;
+  /** Whether it is what the client was brought and takes home for the band, so that it is neither paid nor sold. */
+  readonly isTakenHome: boolean;
   readonly name: string;
   /** Where it came from and went. */
   readonly detail: string;
@@ -314,7 +324,7 @@ export interface ClientModel {
   readonly waits: string;
   readonly verdict: string;
   /** Whether what they asked for is done. */
-  readonly pays: boolean;
+  readonly isServed: boolean;
   /** The thing they are handed, by its prop, and which fighter brought it, where that is known; null where there is none to hand over. */
   readonly takes: { readonly propId: string; readonly broughtBy: string | null } | null;
 }

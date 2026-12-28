@@ -2,7 +2,7 @@
   {
     "id": "relic-procession",
     "name": "Waylay the relic procession",
-    "description": "Devils parade a stolen saint's toe in a gilded reliquary. Sister Odilia has two such toes already: it is the reliquary she wants. The toe is yours, and they say no gate stays shut before it.",
+    "description": "Devils parade the toe of St. Servatius on a red cushion, and laugh at it. Sister Odilia will come to the gate of Hell herself to fetch it. There is no gold in it, but they say no gate stays shut before that toe.",
     "terrains": [
       "brimstone-waste"
     ],
@@ -18,8 +18,8 @@
     },
     "objective": {
       "type": "bring",
-      "propId": "gilded-reliquary",
-      "name": "the reliquary"
+      "propId": "toe-on-cushion",
+      "name": "the toe"
     },
     "client": "relic-keeper",
     "reward": [
@@ -27,11 +27,6 @@
         "lootId": "toe-of-st-servatius",
         "min": 1,
         "max": 1
-      },
-      {
-        "lootId": "mammons-gold",
-        "min": 100,
-        "max": 150
       }
     ]
   },

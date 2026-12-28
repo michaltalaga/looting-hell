@@ -168,6 +168,8 @@ export function describeRefusal(refusal: Refusal, state: CampaignState, context:
       return "Nobody knows of a way there.";
     case "wayBarred":
       return `Needs the ${lootName(context, refusal.lootId)}.`;
+    case "noPlaceForRelic":
+      return `Build the ${improvementName(context, refusal.improvementId)} first: a relic needs a place to lie.`;
     case "nobodyFit":
       return "Nobody is fit to fight.";
     case "wrongPhase":

@@ -20,6 +20,6 @@ export class ClientTag {
   /** They have heard how it went. */
   answer(): void {
     this.says.textContent = this.model.verdict;
-    this.element.classList.add(this.model.pays ? "pays" : "refuses");
+    this.element.classList.add(this.model.isServed ? "served" : "refuses");
   }
 }

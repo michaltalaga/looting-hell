@@ -166,7 +166,7 @@
         "turn": -20,
         "doing": "nod",
         "round": [
-          { "x": 1.3, "out": 1.25, "turn": 168, "doing": "rummage", "levels": [1] },
+          { "x": 1.64, "out": 1.22, "turn": 168, "doing": "rummage", "levels": [1] },
           { "x": -1.0, "out": 1.9, "turn": 165, "doing": "pray", "levels": [1] },
           { "x": 0.0, "out": 1.22, "turn": 180, "doing": "hang-up", "levels": [2] },
           { "x": -1.45, "out": 2.3, "turn": 170, "doing": "pray", "levels": [2] }

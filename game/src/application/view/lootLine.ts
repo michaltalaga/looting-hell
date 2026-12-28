@@ -1,16 +1,17 @@
 import type { AftermathRecord, LootLine } from "../../domain/model/aftermath";
 import type { LootDefinition } from "../../domain/model/loot";
 import type { CampaignContext } from "../campaignContext";
-import type { LootLineModel } from "./viewModel";
+import type { ClientModel, LootLineModel } from "./viewModel";
 import { lootName, signedMoney } from "./words";
 
 const NOTHING = "—";
 
-/** One kind of loot a battle brought: what it is, who carried it out or that it is the mission's pay, where it went and what it was worth. */
-export function lootLine(line: LootLine, { fighters }: Pick<AftermathRecord, "fighters">, context: CampaignContext): LootLineModel {
+/** One kind of loot a battle brought: what it is, who carried it out or that it is the mission's pay, where it went and what it was worth. `client`: whoever had the mission done, who takes a relic home. */
+export function lootLine(line: LootLine, { fighters }: Pick<AftermathRecord, "fighters">, client: Pick<ClientModel, "name"> | null, context: CampaignContext): LootLineModel {
   const loot = context.theme.loot.find(({ id }) => id === line.lootId);
   const isCoin = loot?.kind === "currency";
   const bearer = fighters.find(({ fighterId }) => fighterId === line.by);
+  const isTakenHome = client !== null && line.reward === true && loot?.kept === true;
   const from = line.reward ? ["Mission prize"] : bearer ? [`Carried out by ${bearer.name}`] : [];
   return {
     lootId: line.lootId,
@@ -19,9 +20,10 @@ export function lootLine(line: LootLine, { fighters }: Pick<AftermathRecord, "fi
     by: bearer?.fighterId ?? null,
     inBothArms: bearer !== undefined && loot?.carried?.bulk === "hands",
     isPay: line.reward === true,
+    isTakenHome,
     funds: line.funds,
     name: nameOf(line, loot, context),
-    detail: [...from, isCoin ? "Into the coffer" : fateOf(line)].join(" · "),
+    detail: [...from, isCoin ? "Into the coffer" : isTakenHome ? `Taken home by ${client.name}` : fateOf(line)].join(" · "),
     amount: line.funds > 0 ? signedMoney(line.funds, context) : NOTHING,
   };
 }

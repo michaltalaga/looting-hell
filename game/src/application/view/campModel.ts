@@ -11,12 +11,13 @@ import { homeRulesOf, wagesOf, warbandTypeOf } from "../campaignContext";
 import { fighterCapacity, healCost, hireCost, missionsOffered } from "../queries";
 import { READY } from "../../domain/model/fighter";
 import { newFighter } from "../fighterFactory";
+import { relicHome } from "./clientModel";
 import { commandAction } from "./commandAction";
 import { fighterFacts } from "./fighterFacts";
 import { linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
 import type { StatModel } from "./fighterFactsModel";
-import type { ActionModel, BadgeModel, CampScreenModel, ChoiceModel, HireModel, ImprovementCardModel, ImprovementStatus, RosterRowModel, TearDownModel } from "./viewModel";
+import type { ActionModel, BadgeModel, CampScreenModel, ChoiceModel, HireModel, ImprovementCardModel, ImprovementStatus, LastBattle, RosterRowModel, TearDownModel } from "./viewModel";
 import { describeRefusal, levelAfter, missesMissions, missionName, money, plural, signedMoney } from "./words";
 import type { Wage } from "../../domain/model/warband";
 
@@ -43,7 +44,7 @@ export function campModel(campaign: CampaignState, context: CampaignContext, { s
     tagline: skin.homeTagline,
     bandLabel: `${state.warband.fighters.length} of ${capacity} places`,
     ...bandRows(state, context, statuses),
-    lastBattle: { id: state.lastAftermath?.reportId ?? null, team: state.lastAftermath?.fighters.map(({ fighterId }) => fighterId) ?? [] },
+    lastBattle: lastBattleOf(state, context),
     hires: hireableRecruits(state, context).map((recruit) => hireModel(recruit, state, context)),
     improvements: rules.improvements().map((improvement) => improvementCard(improvement, improvementTools, state, context)),
     missions: missionsOffered(context, state).map((mission) => missionCard(mission, state, context)),
@@ -51,6 +52,10 @@ export function campModel(campaign: CampaignState, context: CampaignContext, { s
     toMap: context.theme.hell ? commandAction(skin.phaseNames.map, { type: "goTo", phase: "map" }, state, context) : null,
     promptsVillagers,
   };
+}
+
+function lastBattleOf({ lastAftermath }: CampaignState, context: CampaignContext): LastBattle {
+  return lastAftermath ? { id: lastAftermath.reportId, team: lastAftermath.fighters.map(({ fighterId }) => fighterId), relic: relicHome(lastAftermath, context) } : { id: null, team: [], relic: null };
 }
 
 /** All that is told of everybody in the band, and of its dead. */

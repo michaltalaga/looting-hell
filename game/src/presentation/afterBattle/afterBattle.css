@@ -257,7 +257,7 @@
   color: var(--muted);
   font-size: 1rem;
 }
-.client-tag.pays .client-says {
+.client-tag.served .client-says {
   color: var(--gold);
 }
 .client-tag.refuses .client-says {

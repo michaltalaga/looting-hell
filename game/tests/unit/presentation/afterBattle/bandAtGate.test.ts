@@ -28,7 +28,7 @@ const finds = (large: string | null, small: string | null): readonly Find[] => [
   { lootId: "cup", spoil: 1, share: 0.5, funds: 40, by: small, inArms: false, isCoin: false, price: document.createElement("p") },
 ];
 const PAY: readonly Payment[] = [{ lootId: "gold", spoil: 2, share: 1, funds: 60, pieces: 60, isCoin: true }, { lootId: "toe", spoil: 3, share: 1, funds: 30, pieces: 2, isCoin: false }];
-const client = (pays: boolean, broughtBy: string | null): ClientSeen => ({ villagerId: "priest", tag: document.createElement("div"), pays, takes: broughtBy === null ? null : { propId: "reliquary", broughtBy } });
+const client = (isServed: boolean, broughtBy: string | null): ClientSeen => ({ villagerId: "priest", tag: document.createElement("div"), isServed, takes: broughtBy === null ? null : { propId: "reliquary", broughtBy } });
 
 const person = (id: string, fell: boolean, recruitId = "rioter"): Fought => ({ id, recruitId, lastingInjuries: [], scar: null, fell, fate: null, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), tag: document.createElement("button"), covering: document.createElement("div") });
 

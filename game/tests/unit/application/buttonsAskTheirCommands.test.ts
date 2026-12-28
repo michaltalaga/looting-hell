@@ -53,7 +53,7 @@ describe("a button that gives a command", () => {
     const wentTo = (state: CampaignState) => mapModel(state, ctx).levels.flatMap(({ districts }) => districts.map(({ raid }) => raid));
     expect(wentTo(camp).length).toBeGreaterThan(0);
     for (const state of [camp, allWounded]) for (const { action } of [...boardModel(state, ctx).missions, ...wentTo(state)]) expectToAgree(action, state);
-    const { intent } = boardModel(camp, ctx).missions[0]!.action;
+    const { intent } = boardModel(camp, ctx).missions.find(({ action }) => action.enabled)!.action;
     expect(refusalOf(attempt(allWounded, intent as Command, ctx)).code).toBe("nobodyFit");
   });
 

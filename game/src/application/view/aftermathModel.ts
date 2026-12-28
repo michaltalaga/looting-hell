@@ -25,6 +25,7 @@ export function aftermathModel(state: CampaignState, context: CampaignContext, d
   if (!record) throw new Error("The aftermath screen needs a recorded battle");
   const fell = record.fighters.filter((fighter) => fighter.takenOutBy !== null);
   const stood = record.fighters.filter((fighter) => fighter.takenOutBy === null);
+  const client = clientModel(record, context);
   const bill = upkeepBill(context, state, record.fighters.map((fighter) => fighter.fighterId), state.battlesSinceUpkeep);
   return {
     kind: "aftermath",
@@ -46,8 +47,8 @@ export function aftermathModel(state: CampaignState, context: CampaignContext, d
     succession: successionOf(record, state, context),
     fallen: fell.map((fighter) => fallen(fighter, state, context)).toSorted((a, b) => GRAVEST_FIRST.indexOf(a.fate) - GRAVEST_FIRST.indexOf(b.fate)),
     standing: stood.map((fighter) => veteran(fighter, state, context)),
-    loot: record.loot.map((line) => lootLine(line, record, context)),
-    client: clientModel(record, context),
+    loot: record.loot.map((line) => lootLine(line, record, client, context)),
+    client,
     total: { label: "Gained on this mission", funds: record.fundsGained, currency: context.theme.skin.currencyName },
     upkeepNote: `Upkeep for this mission, ${money(bill.buildings + bill.wages, context)} (wages ${money(bill.wages, context)}, buildings ${money(bill.buildings, context)}), is paid at ${context.theme.skin.homeShortName.toLowerCase()}.`,
     details: {
