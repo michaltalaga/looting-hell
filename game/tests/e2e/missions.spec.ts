@@ -157,7 +157,7 @@ test("clicking who goes grows the bill, and nobody goes until picked", async ({ 
   await takeMission(page, "Plunder the sunken farm");
   const quick = page.getByRole("button", { name: "Quick battle" });
   await expect(quick).toBeDisabled();
-  await expect(quick).toHaveAttribute("title", "Choose at least one fighter.");
+  await expect(quick).toHaveAttribute("data-tip", "Choose at least one fighter.");
   await expect(setOut(page)).toBeDisabled();
   await expect(cost(page)).toHaveText("30 gold");
   await expect(left(page)).toHaveText("120 to 210 gold");

@@ -44,30 +44,43 @@ export function strengthsIn(fights: readonly Fought[], typeIds: readonly string[
   // Each number is looked for as its logarithm, as only how many times more matters.
   const start = [...typeIds.map(() => 0), ...missionIds.map(() => usualTeam), Math.log(FIRST_GUESS_STEEPNESS)];
   const firmness = [...typeIds.map(() => TYPES_ALIKE), ...missionIds.map(() => GUARDS_UNKNOWN), STEEPNESS_USUAL];
-  const counted = fights.map(({ team, missionId, isWon }) => ({ isWon, mission: missionIds.indexOf(missionId), counts: typeIds.map((id) => team.filter(({ typeId }) => typeId === id).length) }));
+  const counted = fights.map(({ team, missionId, isWon }) => {
+    const [went, guards] = [headcount(team, typeIds), types + missionIds.indexOf(missionId)];
+    return { isWon, went, guards, of: [...went.map(({ type }) => type), guards, steep] };
+  });
   const found = likeliest(start, firmness, (numbers) => {
     const steepness = Math.exp(numbers[steep] ?? 0);
     const each = typeIds.map((_, at) => Math.exp(numbers[at] ?? 0));
-    return counted.map(({ isWon, mission, counts }) => {
-      const strength = sum(counts.map((count, at) => count * (each[at] ?? 0)));
-      const lean = steepness * (Math.log(strength) - (numbers[types + mission] ?? 0));
-      const slopes = numbers.map((_, at) => {
-        if (at < types) return (steepness * (counts[at] ?? 0) * (each[at] ?? 0)) / strength;
-        if (at === steep) return lean;
-        return at === types + mission ? -steepness : 0;
-      });
-      return { cameOff: isWon, lean, slopes };
+    return counted.map(({ isWon, went, guards, of }) => {
+      const strength = went.reduce((all, { type, count }) => all + count * (each[type] ?? 0), 0);
+      const lean = steepness * (Math.log(strength) - (numbers[guards] ?? 0));
+      const slopes = went.map(({ type, count }) => (steepness * count * (each[type] ?? 0)) / strength);
+      slopes.push(-steepness, lean);
+      return { cameOff: isWon, lean, of, slopes };
     });
   });
   const named = (ids: readonly string[], from: number) => Object.fromEntries(ids.map((id, at) => [id, Math.exp(found[from + at] ?? 0)]));
   return { strength: named(typeIds, 0), guards: named(missionIds, types), steepness: Math.exp(found[steep] ?? 0) };
 }
 
+/** How many of each type went, by where the type is in the list; whoever is none of these isn't counted. */
+function headcount(team: Fought["team"], typeIds: readonly string[]): readonly { readonly type: number; readonly count: number }[] {
+  const counts = typeIds.map(() => 0);
+  for (const { typeId } of team) {
+    const type = typeIds.indexOf(typeId);
+    if (type >= 0) counts[type] = (counts[type] ?? 0) + 1;
+  }
+  return counts.flatMap((count, type) => (count > 0 ? [{ type, count }] : []));
+}
+
 /** All that these missions teach. `priceOf` tells what a fighter of a type costs. */
 export function practiceFrom(tales: readonly MissionTale[], typeIds: readonly string[], missionIds: readonly string[], priceOf: (typeId: string) => number): Practice {
   const strengths = strengthsIn(tales, typeIds, missionIds);
-  const each = tales.flatMap(({ team, missionId }) => team.map(({ fell }) => ({ fell, ahead: Math.log(teamStrength(team, strengths.strength) / (strengths.guards[missionId] ?? 1)) })));
-  const [even = 0, steepness = 0] = likeliest([0, 0], [1, 1], ([at = 0, by = 0]) => each.map(({ fell, ahead }) => ({ cameOff: fell, lean: at - by * ahead, slopes: [1, -ahead] })));
+  const each = tales.flatMap(({ team, missionId }) => {
+    const ahead = Math.log(teamStrength(team, strengths.strength) / (strengths.guards[missionId] ?? 1));
+    return team.map(({ fell }) => ({ cameOff: fell, of: [0, 1], slopes: [1, -ahead], ahead }));
+  });
+  const [even = 0, steepness = 0] = likeliest([0, 0], [1, 1], ([at = 0, by = 0]) => each.map(({ cameOff, of, slopes, ahead }) => ({ cameOff, lean: at - by * ahead, of, slopes })));
   const fallen = tales.flatMap(({ team }) => team.filter(({ fell }) => fell));
   const lost = sum(fallen.filter(({ died }) => died).map(({ typeId }) => priceOf(typeId))) + sum(tales.map(({ healing }) => healing));
   return {
@@ -80,8 +93,9 @@ export function practiceFrom(tales: readonly MissionTale[], typeIds: readonly st
 
 /** What each mission brings by these, wages aside. */
 export function takesIn(tales: readonly MissionTale[], missionIds: readonly string[]): Practice["takes"] {
-  const takeOf = (missionId: string, isWon: boolean) => mean(tales.filter((tale) => tale.missionId === missionId && tale.isWon === isWon).map(({ gold }) => sum(Object.values(gold).filter((amount) => amount > 0))));
-  return Object.fromEntries(missionIds.map((id) => [id, { won: takeOf(id, true), lost: takeOf(id, false) }]));
+  const brought = new Map(missionIds.map((id) => [id, { won: [] as number[], lost: [] as number[] }]));
+  for (const { missionId, isWon, gold } of tales) brought.get(missionId)?.[isWon ? "won" : "lost"].push(sum(Object.values(gold).filter((amount) => amount > 0)));
+  return Object.fromEntries([...brought].map(([id, { won, lost }]) => [id, { won: mean(won), lost: mean(lost) }]));
 }
 
 /** What a player expects of a mission for a team so strong. */

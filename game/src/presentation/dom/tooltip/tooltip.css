@@ -1,0 +1,18 @@
+/* What is told of whatever the mouse is on (`Tooltip`), over everything else on the page. What it looks like is the page's own to say. */
+.tooltip {
+  position: fixed;
+  inset: 0 auto auto 0;
+  overflow: visible;
+  width: max-content;
+  max-width: min(300px, calc(100vw - 16px));
+  height: max-content;
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+  animation: tooltip-comes 0.12s ease-out;
+}
+@keyframes tooltip-comes {
+  from {
+    opacity: 0;
+  }
+}

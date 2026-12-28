@@ -23,13 +23,21 @@ export interface NewOnMap {
   readonly spread: HTMLElement;
   /** What the new levels are called, written right on the parchment. */
   readonly names: readonly HTMLElement[];
-  /** The strips of paper with their districts' names. */
-  readonly strips: readonly HTMLElement[];
+  /** The marks of their districts. */
+  readonly marks: readonly HTMLElement[];
+}
+
+/** Something that is about to be put on a map. */
+export interface Coming {
+  /** Kept once nothing on the map gives away what is to come. */
+  readonly isHidden: Promise<void>;
+  /** Puts it there, before the player's eyes. */
+  begin(): void;
 }
 
 /** Whoever puts on a map what the band has found out, before the player's eyes. Without one it is simply there. */
 export interface MapHand {
   /** Has what is likely to come next ready, so that nobody waits for it. */
   prepare(picture: MapPicture, change: MapChange): void;
-  put(what: NewOnMap): void;
+  put(what: NewOnMap): Coming;
 }

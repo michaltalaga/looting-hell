@@ -38,6 +38,7 @@ td,
   background-image: none !important;
   filter: none;
 }
-.with-signs .pips .pip.pip.pip {
+.with-signs .pips .pip.pip.pip,
+button.hell-map-place-mark:not(.in-pixels *) {
   background: #b8b4aa;
 }

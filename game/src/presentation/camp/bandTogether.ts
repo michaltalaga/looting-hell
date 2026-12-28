@@ -29,7 +29,7 @@ export function bandTogether({ look, pictures }: CampSetting, band: readonly Ban
     const name = `${figure.name}, ${figure.role}`;
     return el(
       "span",
-      { className: "together-place", attrs: { role: "img", "aria-label": name, title: name } },
+      { className: "together-place", attrs: { role: "img", "aria-label": name }, tip: name },
       pictureSlot("together-figure", (room) => pictures.fighter(look, fighter, fighter.recovering, room), () => figureSvg(figure, STAND_IN_HEIGHT)),
     );
   });

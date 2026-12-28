@@ -73,6 +73,19 @@
         "negativePrompt": "metal nib, steel, fountain pen, collar, ring, hand, paper, text",
         "seed": 2
       }
+    },
+    "brush": {
+      "about": "The painter's brush that lays the colours on the map",
+      "model": "ming-image-0.2-design@1",
+      "licence": "MIT",
+      "job": "1c6e89c3-cdc0-411f-8ba1-0ec2bf77f926",
+      "prompt": "One single old painter's brush alone, standing aslant: its soft pointed tip points down at the lower left corner of the picture, its long thin handle rises straight to the upper right corner. A real painter's brush of about the year 1490: a thick soft tuft of dark brown squirrel hair, full and round like a drop and drawn to a point, bound with waxed thread into a short piece of pale horny goose quill, and that quill pushed onto a long plain whittled stick of dark worn wood. The hair is wet and loaded with thick rust-brown and dried-blood-red paint, its very tip darkest; old smears of ochre, black and red paint and grime all along the stick. Drawn by hand as Bosch and Bruegel painted: wiry brown-black pen lines, thin washes of tempera in umber, ochre, bone and rust. Grimdark, solemn. The whole brush is in the picture with room round it. Alone on a plain pure black background, nothing else in the picture: no hand, no pot, no palette, no paper, no shadow.",
+      "negativePrompt": "hand, fingers, metal ferrule, steel, chrome, modern brush, flat brush, bristle broom, feather, paint pot, palette, paper, two brushes, text, letters, frame, white background, photo, 3d render, cartoon",
+      "seed": 1,
+      "size": [
+        1024,
+        1024
+      ]
     }
   }
 }

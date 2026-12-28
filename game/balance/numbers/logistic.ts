@@ -3,10 +3,11 @@ export function chanceOf(lean: number): number {
   return 1 / (1 + Math.exp(-lean));
 }
 
-/** What is known of one try: whether it came off, and as what. `slopes` tells how much `lean` changes with each of the numbers looked for. */
+/** What is known of one try: whether it came off, and as what. `lean` changes with a few of the numbers looked for alone: `of` says with which, and `slopes` how much with each of those. */
 export interface Try {
   readonly cameOff: boolean;
   readonly lean: number;
+  readonly of: readonly number[];
   readonly slopes: readonly number[];
 }
 
@@ -27,23 +28,28 @@ export function likeliest(start: readonly number[], firmness: readonly number[],
   for (let step = 0; step < MOST_STEPS; step += 1) {
     const pull = numbers.map((number, at) => (firmness[at] ?? 0) * ((start[at] ?? 0) - number));
     const bend = numbers.map((_, row) => numbers.map((__, column) => (row === column ? (firmness[row] ?? 0) : 0)));
-    for (const { cameOff, lean, slopes } of looksLike(numbers)) {
-      const chance = chanceOf(lean);
-      const weight = chance * (1 - chance);
-      slopes.forEach((slope, row) => {
-        if (slope === 0) return;
-        pull[row] = (pull[row] ?? 0) + slope * ((cameOff ? 1 : 0) - chance);
-        const line = bend[row] as number[];
-        slopes.forEach((other, column) => {
-          line[column] = (line[column] ?? 0) + slope * other * weight;
-        });
-      });
-    }
+    for (const one of looksLike(numbers)) lay(one, pull, bend);
     const change = solved(bend, pull).map((by) => Math.max(-LONGEST_STEP, Math.min(LONGEST_STEP, by)));
     numbers = numbers.map((number, at) => number + (change[at] ?? 0));
     if (change.every((by) => Math.abs(by) < SETTLED)) break;
   }
   return numbers;
+}
+
+/** Adds what one try says to where the numbers are pulled, and how that bends. Every simulated player learns from thousands of tries, step by step, so only the numbers a try is about are gone through. */
+function lay({ cameOff, lean, of, slopes }: Try, pull: number[], bend: readonly number[][]): void {
+  const chance = chanceOf(lean);
+  const weight = chance * (1 - chance);
+  for (let nth = 0; nth < of.length; nth += 1) {
+    const row = of[nth] as number;
+    const slope = slopes[nth] as number;
+    pull[row] = (pull[row] as number) + slope * ((cameOff ? 1 : 0) - chance);
+    const line = bend[row] as number[];
+    for (let other = 0; other < of.length; other += 1) {
+      const column = of[other] as number;
+      line[column] = (line[column] as number) + slope * (slopes[other] as number) * weight;
+    }
+  }
 }
 
 /** Solves so many equations for as many numbers (Gauss, the largest first). */

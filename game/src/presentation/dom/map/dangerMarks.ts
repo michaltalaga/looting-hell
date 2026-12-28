@@ -12,5 +12,5 @@ export function dangerMarks({ marks, of, label }: DistrictModel["danger"], all =
     skull.classList.toggle("danger-none", index >= marks);
     return skull;
   });
-  return el("span", { className: "danger-marks", attrs: { role: "img", "aria-label": label, title: label } }, ...skulls);
+  return el("span", { className: "danger-marks", attrs: { role: "img", "aria-label": label }, tip: label }, ...skulls);
 }

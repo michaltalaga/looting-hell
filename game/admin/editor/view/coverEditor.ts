@@ -20,7 +20,7 @@ export function coverEditor(field: FileField, schema: RecordSchema, target: Edit
   const status = h("span", { className: "file-status", attrs: { role: "status" } });
   const upload = h("div", { className: "cover-upload" }, h("label", { className: "button-like" }, "Upload a picture", filePicker(field, target, [field.key], status)), status);
   const picture = current && files
-    ? h("a", { className: "cover-picture", attrs: { href: files.url(current), target: "_blank", title: "Opens it full size" } }, h("img", { attrs: { src: files.url(current), alt: field.label } }))
+    ? h("a", { className: "cover-picture", attrs: { href: files.url(current), target: "_blank" }, tip: "Opens it full size" }, h("img", { attrs: { src: files.url(current), alt: field.label } }))
     : h("div", { className: "cover-picture none" }, h("span", {}, `No ${what} yet`), upload);
   const colours = schema.fields.find((candidate): candidate is ColorsField => candidate.kind === "colors" && candidate.fromPicture?.key === field.key);
   const change = foldable(sectionKey(target, [], "change-cover"), sectionsOf(target), false, "cover-change", [current ? `Change the ${what}` : "Draw it from a prompt", swatches(colours, target)], current ? upload : null, ...changes);
@@ -29,5 +29,5 @@ export function coverEditor(field: FileField, schema: RecordSchema, target: Edit
 
 function swatches(colours: ColorsField | undefined, target: EditTarget): HTMLElement {
   const taken = colours ? asArray(valueAt(target, [colours.key])).map((colour) => textOf(colour)) : [];
-  return h("span", { className: "swatches", attrs: { "data-testid": `colours-${colours?.key ?? ""}`, title: "The colours taken from the picture" } }, ...taken.map((colour) => h("span", { className: "swatch", attrs: { style: `background:${colour}`, title: colour } })));
+  return h("span", { className: "swatches", attrs: { "data-testid": `colours-${colours?.key ?? ""}` }, tip: "The colours taken from the picture" }, ...taken.map((colour) => h("span", { className: "swatch", attrs: { style: `background:${colour}` }, tip: colour })));
 }

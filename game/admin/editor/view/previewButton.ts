@@ -9,7 +9,8 @@ const HANDLE = "M10 10 14.5 14.5";
 export function previewButton(title: string, show: () => void): HTMLButtonElement {
   return h("button", {
     className: "item-preview",
-    attrs: { type: "button", title: "Show in the preview", "aria-label": `Preview ${title}`, "aria-pressed": "false" },
+    attrs: { type: "button", "aria-label": `Preview ${title}`, "aria-pressed": "false" },
+    tip: "Show in the preview",
     on: {
       click: (event) => {
         // It stands on a line that opens at a click: looking at an item doesn't open it.

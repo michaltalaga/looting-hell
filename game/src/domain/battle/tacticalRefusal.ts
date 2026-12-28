@@ -23,6 +23,8 @@ export type TacticalRefusal =
   | { readonly code: "alreadyActed"; readonly fighterId: string }
   | { readonly code: "anotherActing"; readonly fighterId: string }
   | { readonly code: "notActing"; readonly fighterId: string }
+  /** Whoever acts has done something in their turn, so it can't be taken back. */
+  | { readonly code: "alreadyBegun"; readonly fighterId: string }
   | { readonly code: "tooFar" }
   | { readonly code: "alreadyStruck" }
   /** Whoever acts has done all that a turn allows. */

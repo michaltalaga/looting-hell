@@ -53,6 +53,10 @@ export class Chosen {
     this.ids = this.everybody;
   }
 
+  pickNobody(): void {
+    this.ids = new Set();
+  }
+
   /** Picks those of the player's own among these who can still go anywhere, instead of those picked before or beside them. */
   pick(fighterIds: readonly BattleFighterId[], add = false): void {
     const { everybody } = this;

@@ -12,6 +12,23 @@
   initial-value: 1;
 }
 
+/* Where maps lie over the camp. */
+.hell-map-place {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: rgb(8 5 4 / 0.74);
+  outline: none;
+}
+/* The next is laid out under the one before the player, and that one then fades off it. */
+.hell-map.getting-ready,
+.hell-map-sheet.waits {
+  visibility: hidden;
+}
+.hell-map.fading-off {
+  opacity: 0;
+}
+
 .hell-map {
   /* Between what floats over the screen and the buttons at its foot, all of the map is in sight. */
   --high: calc(100dvh - var(--hud-room) - var(--ways-room));
@@ -19,11 +36,8 @@
   --gap: clamp(14px, 2vw, 40px);
   --ink: #22140c;
   position: absolute;
-  z-index: 1;
   inset: 0;
   overflow: hidden auto;
-  background: rgb(8 5 4 / 0.74);
-  outline: none;
 }
 .hell-map > .ways {
   position: fixed;
@@ -76,7 +90,10 @@
 .hell-map-unrolled {
   position: relative;
   height: calc(var(--foot) * var(--point));
+  /* What is still rolled up is cut off at the roll; at the other sides the name of a place near the edge may stand out a little. */
   overflow: clip;
+  overflow-clip-margin: 4rem;
+  clip-path: inset(-4rem -4rem 0);
 }
 .hell-map-spread {
   position: absolute;
@@ -101,16 +118,23 @@
 .hell-map-sheet.being-drawn .covering {
   pointer-events: none;
 }
-/* The quill stands on its tip, which is at the lower left corner of its picture. */
-.hell-map-quill {
+/* The quill and the brush stand on their tips, which are at the lower left corner of their pictures. */
+.hell-map-tool {
   position: absolute;
   z-index: 3;
   inset: 0 auto auto 0;
-  width: calc(236 * var(--point));
-  aspect-ratio: 520 / 627;
+  width: calc(var(--across-it) * var(--point));
   transform: translate(calc(var(--x) * var(--point)), calc(var(--y) * var(--point) - 100%)) rotate(var(--leans));
   transform-origin: 0 100%;
   pointer-events: none;
+}
+.hell-map-quill {
+  --across-it: 236;
+  aspect-ratio: 520 / 627;
+}
+.hell-map-brush {
+  --across-it: 256;
+  aspect-ratio: 520 / 601;
 }
 /* What is still rolled up, a little wider than the rest as its ends don't lie even. */
 .hell-map-roll {
@@ -146,7 +170,7 @@
 }
 
 .hell-map-level,
-.hell-map-district {
+.hell-map-place-mark {
   position: absolute;
   z-index: 1;
   border: 0;
@@ -157,6 +181,9 @@
 }
 /* The levels are named by the hand that drew the map, right on its parchment. */
 .hell-map-level {
+  left: calc(var(--x) * var(--point));
+  top: calc(var(--y) * var(--point));
+  max-width: calc(var(--at-most) * var(--point));
   padding: 2px 4px;
   font-size: clamp(0.95rem, 2.5cqw, 1.9rem);
   line-height: 1.05;
@@ -168,27 +195,67 @@
   color: #8a1c0e;
   outline: none;
 }
-/* The districts are named on strips of paper laid on it, as their ground is too dark to write on. */
-.hell-map-district {
+/* The districts are marked as towns are on old maps. Round each is more to be pointed at than is seen. */
+.hell-map-place-mark {
+  --dot: clamp(16px, 2.7cqw, 32px);
+  --round: 8px;
+  left: calc(var(--x) * var(--point) - var(--dot) / 2 - var(--round));
+  top: calc(var(--y) * var(--point) - var(--dot) / 2 - var(--round));
+  width: calc(var(--dot) + 2 * var(--round));
+  height: calc(var(--dot) + 2 * var(--round));
+  padding: var(--round);
+}
+.hell-map-place-mark > svg {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.7));
+}
+.hell-map-place-mark > .in-pixels {
+  display: none;
+}
+.hell-map-place-mark :is(.edge, .ring) {
+  fill: #1c110b;
+}
+.hell-map-place-mark :is(.bare, .gap) {
+  fill: #e2d0b3;
+}
+.hell-map-place-mark .town {
+  fill: #a01a10;
+}
+.hell-map-place-mark:is(.pointed, :focus-visible) {
+  z-index: 2;
+  outline: none;
+}
+.hell-map-place-mark:is(.pointed, :focus-visible) > svg {
+  filter: brightness(1.25) drop-shadow(0 0 5px rgb(255 214 150 / 0.95));
+}
+/* The one that is told of. */
+.hell-map-place-mark.selected :is(.bare, .gap) {
+  fill: #f6c453;
+}
+.hell-map-place-mark.selected > svg {
+  filter: drop-shadow(0 0 6px rgb(255 190 84 / 0.95));
+}
+/* What it is called, and how dangerous it is, stands over it for whoever points at it. */
+.hell-map-place-mark .hell-map-tip {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: max-content;
+  transform: translateX(-50%);
+  visibility: hidden;
+}
+.hell-map-place-mark:is(.pointed, :focus-visible) .hell-map-tip {
+  visibility: visible;
+}
+.hell-map-tip .tip-words {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: max-content;
-  padding: 0.15em 0.45em 0.2em;
-  background: linear-gradient(100deg, #cdb98a, #dfcfa8 30%, #d6c497 75%, #c4ae7e);
-  box-shadow: 0 2px 5px rgb(0 0 0 / 0.6), inset 0 0 0.4em rgb(110 76 36 / 0.5);
-  font-size: clamp(0.82rem, 1.65cqw, 1.35rem);
-  line-height: 1;
-  text-align: center;
-  text-wrap: balance;
-  transform: translate(-50%, -100%);
+  gap: 3px;
 }
-.hell-map-district:is(:hover, .pointed, :focus-visible, .selected) {
-  filter: brightness(1.13);
-  outline: none;
-}
-.hell-map-district.selected {
-  box-shadow: 0 0 0 2px #8a1c0e, 0 2px 8px rgb(0 0 0 / 0.6), inset 0 0 0.4em rgb(110 76 36 / 0.5);
+.hell-map-tip .danger-marks {
+  color: #d9583f;
 }
 
 /* What opens the way further down lies on the roll that hides it: a slip of parchment with the relic on it. */
@@ -293,9 +360,9 @@
   inset: 0;
   image-rendering: pixelated;
 }
-.hell-map-sheet.in-pixels .hell-map-quill {
+.hell-map-sheet.in-pixels .hell-map-tool {
   image-rendering: pixelated;
-  width: round(236 * var(--point), 6px);
+  width: round(var(--across-it) * var(--point), 6px);
   transform: translate(round(var(--x) * var(--point), 6px), calc(round(var(--y) * var(--point), 6px) - 100%));
 }
 .in-pixels .hell-map-roll {
@@ -305,9 +372,18 @@
 .in-pixels .hell-map-level {
   font: 18px/18px var(--pixel-quill-18);
 }
-.in-pixels .hell-map-district {
-  padding: 2px 5px 3px;
-  font: 16px/15px var(--pixel-quill-16);
+.in-pixels .hell-map-place-mark {
+  --dot: calc(9 * var(--pixel));
+  --round: calc(3 * var(--pixel));
+  left: calc(round(var(--x) * var(--point), var(--pixel)) - 7 * var(--pixel));
+  top: calc(round(var(--y) * var(--point), var(--pixel)) - 7 * var(--pixel));
+}
+.in-pixels .hell-map-place-mark > svg {
+  display: none;
+}
+.in-pixels .hell-map-place-mark > .in-pixels {
+  display: block;
+  shape-rendering: crispEdges;
 }
 .in-pixels .hell-map-key {
   font: 16px/17px var(--pixel-quill-16);
@@ -327,9 +403,6 @@
 @container map (min-width: 1000px) {
   .in-pixels .hell-map-level {
     font: 28px/28px var(--pixel-quill-28);
-  }
-  .in-pixels .hell-map-district {
-    font: 21px/20px var(--pixel-quill-21);
   }
   .in-pixels .hell-map-key {
     font: 21px/20px var(--pixel-quill-21);
@@ -366,16 +439,22 @@
     padding: 0;
     font-size: 0.64rem;
   }
-  .hell-map-district,
   .hell-map-key {
     font-size: 0.62rem;
+  }
+  /* The nearer to a side a place lies, the more its name leans away from it, or it would be cut off there. */
+  .hell-map-place-mark .hell-map-tip {
+    transform: translateX(calc(-100% * var(--x) / var(--across)));
   }
 }
 
 /* It unrolls as it is taken out, and further as a way down is opened. */
 @media (prefers-reduced-motion: no-preference) {
-  .hell-map.arriving {
+  .hell-map-place {
     animation: map-dusk 300ms ease-out;
+  }
+  .hell-map.fading-off {
+    animation: map-fades 300ms ease-in;
   }
   .hell-map-sheet.unrolls {
     animation: map-unrolls 1900ms cubic-bezier(0.45, 0, 0.3, 1);
@@ -383,9 +462,9 @@
   .hell-map-sheet.waits {
     animation-play-state: paused;
   }
-  /* The strips are laid on once their place is drawn. */
-  .being-drawn .hell-map-district:not(.undrawn) {
-    animation: map-strip-laid 260ms ease-out;
+  /* The marks are put on once their places are painted. */
+  .hell-map-place-mark.drawn-now {
+    animation: map-marked 260ms ease-out;
   }
   .hell-map.arriving .hell-map-sheet.unrolls {
     animation-duration: 800ms;
@@ -409,10 +488,15 @@
     --foot: var(--foot-before);
   }
 }
-@keyframes map-strip-laid {
+@keyframes map-marked {
   from {
     opacity: 0;
-    scale: 1.25;
+    scale: 1.8;
+  }
+}
+@keyframes map-fades {
+  from {
+    opacity: 1;
   }
 }
 @keyframes map-key-glows {

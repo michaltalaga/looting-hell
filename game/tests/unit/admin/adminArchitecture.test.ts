@@ -18,15 +18,18 @@ const GAME_MODELS = resolve(ADMIN, "../src/domain/model");
 /** What the gallery may borrow from the editor: its helpers for drawing a page. */
 const EDITOR_VIEW_HELPERS = [join(EDITOR, "view", "dom.ts"), join(EDITOR, "view", "pageLinks.ts")];
 
+/** What any part may borrow from the game: how a page tells of what the mouse is on, which knows the page alone. */
+const PAGE_HELPERS = ["tip.ts", "tooltip.ts"].map((file) => resolve(ADMIN, "../src/presentation/dom/tooltip", file));
+
 /** What the stage may borrow from the game: what knows Babylon or the page alone. */
-const GAME_HELPERS = ["battle/babylon/bakedRows.ts", "battle/babylon/fitting.ts", "battle/babylon/modelFile.ts", "battle/babylon/modelPieces.ts", "battle/babylon/retireEngine.ts", "battle/babylon/shots/bentLimbs.ts", "battle/babylon/shots/bowstring.ts", "battle/babylon/studioCanvas.ts", "dom/clicks.ts"].map((file) => resolve(ADMIN, "../src/presentation", file));
+const GAME_HELPERS = ["battle/babylon/bakedRows.ts", "battle/babylon/fitting.ts", "battle/babylon/modelFile.ts", "battle/babylon/modelPieces.ts", "battle/babylon/retireEngine.ts", "battle/babylon/shots/bentLimbs.ts", "battle/babylon/shots/bowstring.ts", "battle/babylon/studioCanvas.ts", "dom/clicks.ts"].map((file) => resolve(ADMIN, "../src/presentation", file)).concat(PAGE_HELPERS);
 
 const isInside = (path: string, folder: string) => !relative(folder, path).startsWith("..");
 const editorFiles = sourceFiles(EDITOR);
 
 describe("the content editor's architecture", () => {
-  it.each(editorFiles.map((file) => [relative(ADMIN, file), file]))("%s knows no game: it imports only the editor's own files", (_name, file) => {
-    for (const specifier of importsOf(file).filter((s) => s.startsWith("."))) expect(isInside(resolve(dirname(file), specifier), EDITOR), `${relative(ADMIN, file)} imports ${specifier}`).toBe(true);
+  it.each(editorFiles.map((file) => [relative(ADMIN, file), file]))("%s knows no game: it imports only the editor's own files and the page's helpers", (_name, file) => {
+    for (const target of importsOf(file).filter((s) => s.startsWith(".")).map((s) => resolve(dirname(file), s))) expect(isInside(target, EDITOR) || PAGE_HELPERS.includes(target), `${relative(ADMIN, file)} imports ${relative(ADMIN, target)}`).toBe(true);
   });
 
   it.each(sourceFiles(BLENDER).map((file) => [relative(ADMIN, file), file]))("%s runs Blender for any game: it imports only Node's modules and its own files", (_name, file) => {

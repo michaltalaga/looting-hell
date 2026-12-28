@@ -91,7 +91,7 @@ const viewer = (page: Page) => page.getByTestId("panel").locator(".stage");
 /** A warband's concept art, big at the top of its page, and the colours taken from it. */
 const cover = (page: Page) => page.locator("[data-cover='conceptArt']");
 const coverPicture = (page: Page) => cover(page).locator(".cover-picture img");
-const colours = (page: Page) => cover(page).locator(".swatch").evaluateAll((swatches) => swatches.map((swatch) => swatch.getAttribute("title")));
+const colours = (page: Page) => cover(page).locator(".swatch").evaluateAll((swatches) => swatches.map((swatch) => swatch.getAttribute("data-tip")));
 /** Pictures of concept art to upload, from the gallery's test pictures. */
 const CONCEPT_ART = join(ADMIN_CONCEPT_ART, "megs-mob.jpg");
 const uploadConceptArt = (page: Page, file: string) => page.getByLabel("Choose the concept art file").setInputFiles(file);

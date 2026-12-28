@@ -109,6 +109,9 @@ export async function hellMap(page: Page) {
   return map;
 }
 
+/** The map of hell before the player: as the game changes, another is made ready under it, unseen, which it then fades off. */
+export const mapInFront = (page: Page) => page.getByTestId("map-screen").locator(".hell-map:not(.getting-ready, .fading-off)");
+
 /** Goes looting in a district of hell, to pick who goes. Before a band's first mission the ferry's landing has three imps to rob, and nothing is easier. */
 export async function takeRaid(page: Page, district = "Ferry Landing") {
   const map = await hellMap(page);

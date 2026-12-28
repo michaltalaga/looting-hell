@@ -44,6 +44,16 @@ They used to stand wherever a screen had room: far left, far right or in the mid
 
 One component lays them out (`presentation/dom/ways.ts`), and every screen that is checked for its size is checked for this too (`tests/e2e/buttonPlaces.ts`).
 
+## Hover texts
+
+Everything that shows as the mouse rests on something is on one small sheet of the game's own (Michal, 2026-12-28: "all hovers should be styled, not such browser-like ones"). It is the warband's own note, held over a fire until nearly black: the same nails and torn edges as the cards, but pale words on dark, so it stands out from the parchment it mostly lies on and is read over the picture as well. In pixel art it is pixel art, and before a warband is chosen a plain dark sheet.
+
+- **It stands over what it tells of**, or under it where there is no room, and never leaves the window. On something as large as a 3D view it is by the mouse.
+- **It comes after a third of a second**, at once for whoever goes on along a row of signs, and stays silent after a press, as that one has read enough.
+- **It has no numbers or buttons to go to**: whatever a player must have read to decide is on the screen itself.
+
+The names over people, buildings and things pointed at in a 3D scene are another thing, plates of that scene. The editor uses the same mechanism with a plain sheet.
+
 ## The mouse cursor
 
 The cursor is a piece of the kit as well: an ordinary arrow made of what the warband is made of, so nobody has to learn how to point with it. Mad Meg's is an old plank with a nail in it (Michal, 2026-12-27, "for now", his pick out of eleven arrows). A warband without one, and the pages that are no warband's, wear hers.
