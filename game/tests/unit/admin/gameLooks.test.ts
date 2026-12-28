@@ -11,9 +11,11 @@ import { hexesOver } from "../../../src/composition/battlefieldProviders";
 import { boardLooks } from "../../../src/composition/boardLooks.ts";
 import { GAME_LOOKS } from "../../../src/composition/gameLooks.ts";
 import { stillAir } from "../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere.ts";
+import { BabylonCanvas } from "../../../src/presentation/battle/babylon/babylonCanvas.ts";
 import { LIE } from "../../../src/presentation/battle/babylon/liquid/liquidSheet.ts";
-import { PixelStage } from "../../../src/presentation/battle/babylon/pixel/pixelStage.ts";
+import { PixelBoard } from "../../../src/presentation/battle/babylon/pixel/pixelBoard.ts";
 import { slabGround } from "../../../src/presentation/battle/babylon/slabGround.ts";
+import type { BattleStage } from "../../../src/presentation/battle/stage/battleStage.ts";
 import { PIXEL_SETTING } from "../support/boardLooks";
 import { withCubeTextures } from "../support/cubeTextures.ts";
 import { tinyFigure, tinyPart } from "./stage/tinyModels.ts";
@@ -52,9 +54,9 @@ describe("the versions the editor shows things in", () => {
   it("are for a place full quality first, then each of the battle's pixel looks under its own id and name", () => {
     const looks = boardLooks({ read: () => Promise.reject(new Error("not read")), modelUrl: () => null }, { setting: { ground: slabGround(hexesOver), atmosphere: stillAir }, pixelSetting: PIXEL_SETTING });
     const inPixels = looks.filter((look) => {
-      const drawnBy = look.stage(engine);
-      drawnBy.dispose();
-      return drawnBy instanceof PixelStage;
+      const stage = look.stage(new BabylonCanvas(engine)) as BattleStage;
+      stage.dispose();
+      return stage["engine"] instanceof PixelBoard;
     });
     const [best, ...places] = PLACE_VERSIONS;
     expect(best.id).toBe(GAME_VERSIONS[0].id);

@@ -5,11 +5,13 @@ import { hexesOver } from "../../../src/composition/battlefieldProviders";
 import type { LookSources, Setting3D } from "../../../src/composition/boardLooks";
 import { boardLookIn, boardLooks } from "../../../src/composition/boardLooks";
 import { stillAir } from "../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
+import { BabylonCanvas } from "../../../src/presentation/battle/babylon/babylonCanvas";
+import type { PixelBoard } from "../../../src/presentation/battle/babylon/pixel/pixelBoard";
 import type { PixelLens } from "../../../src/presentation/battle/babylon/pixel/pixelLens";
 import { FLAT } from "../../../src/presentation/battle/babylon/pixel/pixelLens";
-import type { PixelStage } from "../../../src/presentation/battle/babylon/pixel/pixelStage";
 import { slabGround } from "../../../src/presentation/battle/babylon/slabGround";
 import { modelPath } from "../../../src/presentation/battle/modelCatalogue";
+import type { BattleStage } from "../../../src/presentation/battle/stage/battleStage";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { PIXEL_SETTING } from "../support/boardLooks";
 import { isServed } from "../support/publicFiles";
@@ -42,8 +44,8 @@ describe("the hex battle's looks", () => {
   it("see depth with perspective, as the camp does, unless a page asks for parallel rays", () => {
     const holdsStill = (lens?: PixelLens) => {
       const engine = engineOnPage();
-      const stage = boardLookIn(boardLooks(SOURCES, { ...CHOICES, lens }), { id: "pixel-3" }).stage(engine) as PixelStage;
-      const seen = stage["camera"]["lens"].holdsStill;
+      const stage = boardLookIn(boardLooks(SOURCES, { ...CHOICES, lens }), { id: "pixel-3" }).stage(new BabylonCanvas(engine)) as BattleStage;
+      const seen = (stage["engine"] as PixelBoard).canvas.camera["lens"].holdsStill;
       stage.dispose();
       engine.dispose();
       return seen;
@@ -55,7 +57,7 @@ describe("the hex battle's looks", () => {
   it("each make a stage of their own", () => {
     for (const look of looks) {
       const engine = engineOnPage();
-      const stage = look.stage(engine);
+      const stage = look.stage(new BabylonCanvas(engine));
       expect(stage.isReady, look.id).toBe(false);
       stage.dispose();
       engine.dispose();

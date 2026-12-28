@@ -1,15 +1,15 @@
 import type { EmptyBattlefield } from "../../../src/composition/composeBattlefield.ts";
 import type { FieldSize, PropDefinition, TerrainType } from "../../../src/domain/model/battlefield.ts";
-import type { EngineFactory } from "../../../src/presentation/battle/babylon/battleStage.ts";
 import type { BoardLook } from "../../../src/presentation/battle/boardLook.ts";
 import type { OpeningSight } from "../../../src/presentation/battle/boardSight.ts";
 import type { ModelUrl } from "../../../src/presentation/battle/modelCatalogue.ts";
 import { openingOnWhole } from "../../../src/presentation/battle/tactics/openingView.ts";
+import type { EngineCanvasMaker } from "../../../src/presentation/engine/engineCanvas.ts";
 import { idOf } from "../../editor/json.ts";
 import type { PanelView, RecordPanel } from "../../editor/schema.ts";
 import { PickOne } from "../../stage/pickOne.ts";
-import { VersionSwitch } from "../../stage/versions.ts";
 import type { Version, Versions } from "../../stage/versions.ts";
+import { VersionSwitch } from "../../stage/versions.ts";
 import { BattlefieldView } from "./battlefieldView.ts";
 import { TERRAINS } from "./terrains.ts";
 
@@ -21,7 +21,7 @@ const OWN_SIZE = { label: "Small", size: undefined };
 
 /** What the panel is given by the composition root. */
 export interface BattlefieldSources {
-  readonly makeEngine: EngineFactory;
+  readonly drawOn: EngineCanvasMaker;
   /** The sizes a mission may ask for besides a kind's own. */
   readonly sizes: readonly FieldSize[];
   /** Makes a battlefield as the game does, in this size or its kind's own, or says what is wrong with its kind: the same number gives the same dice. */
@@ -51,7 +51,7 @@ function mountBattlefield(host: HTMLElement, record: PanelView, sources: Battlef
   const lookOf = sources.looks((collection, id) => record.madeFileUrl(collection, id), openingOnWhole(() => view.aspect));
   const picker = new VersionSwitch(host.ownerDocument, sources.versions, () => view.wear(lookOf(picker.current)));
   const sizes = new PickOne<{ readonly label: string; readonly size: FieldSize | undefined }>(host.ownerDocument, [OWN_SIZE, ...sources.sizes.map((size) => ({ label: size.name, size }))], () => draw());
-  const view = new BattlefieldView(host, sources.makeEngine, lookOf(picker.current), { next: () => turnTo(number + 1), back: () => turnTo(number - 1) }, { sizes: sizes.element, versions: picker.element });
+  const view = new BattlefieldView(host, sources.drawOn, lookOf(picker.current), { next: () => turnTo(number + 1), back: () => turnTo(number - 1) }, { sizes: sizes.element, versions: picker.element });
   const draw = () => {
     const content = record.content();
     // The editor's records are the theme's own data files, so they have the theme's shapes.

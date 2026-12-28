@@ -1,6 +1,5 @@
 import { Color3, Color4, DirectionalLight, Engine, FreeCamera, Matrix, MeshBuilder, Scene, StandardMaterial, Vector3 } from "@babylonjs/core";
 import type { LiquidKind } from "../../../src/domain/model/scenery";
-import type { CellLattice } from "../../../src/presentation/battle/babylon/cellLattice";
 import type { LiquidBody } from "../../../src/presentation/battle/babylon/liquid/liquidBody";
 import { WET_BANK } from "../../../src/presentation/battle/babylon/liquid/liquidBody";
 import { LIQUID_LOOKS } from "../../../src/presentation/battle/babylon/liquid/liquidLooks";
@@ -8,6 +7,7 @@ import { LiquidMaterials } from "../../../src/presentation/battle/babylon/liquid
 import { LiquidSheet } from "../../../src/presentation/battle/babylon/liquid/liquidSheet";
 import { LiquidView } from "../../../src/presentation/battle/babylon/liquid/liquidView";
 import { LOWEST_PITCH } from "../../../src/presentation/battle/boardSight";
+import type { CellLattice } from "../../../src/presentation/battle/ground/cellLattice";
 
 /** Runs in the browser: a pool of each liquid on pale ground, drawn by the game's own shader and looked at as low as a battle lets the player, for `liquid.spec.ts`. */
 

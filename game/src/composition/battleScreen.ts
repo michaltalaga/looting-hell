@@ -1,5 +1,6 @@
 import type { OfferedOptions } from "../application/view/offeredOptions";
-import { boardEngine } from "../presentation/battle/babylon/boardEngine";
+import { babylonCanvases } from "../presentation/battle/babylon/babylonCanvas";
+import { webglEngine } from "../presentation/battle/babylon/webglEngine";
 import type { BoardLook } from "../presentation/battle/boardLook";
 import type { ModelFiles } from "../presentation/battle/modelCatalogue";
 import { modelCatalogue } from "../presentation/battle/modelCatalogue";
@@ -33,7 +34,7 @@ export interface BattleScreenParts {
 /** The screen a battle is fought on, shown in this element with its titles and its options, whoever fights and whatever for. */
 export function battleScreen(host: HTMLElement, { look, warbandTypeId, place, announce, options }: BattleScreenParts): { readonly screen: TacticsScreen; readonly dispose: () => void } {
   dressBattle(host, warbandTypeId);
-  const screen = new TacticsScreen(host, boardEngine, look);
+  const screen = new TacticsScreen(host, babylonCanvases(webglEngine), look);
   const splash = { ...browserSplash(window), announce };
   screen.openWith({ place, ...splash });
   screen.endWith(splash);

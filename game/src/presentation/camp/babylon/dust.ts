@@ -1,4 +1,4 @@
-import type { FlyingDrop } from "../../battle/babylon/blood/spatter";
+import type { FlyingDrop } from "../../battle/blood/spatter";
 import { fraction } from "../../battle/fraction";
 import type { Spot } from "../../space/vector3";
 

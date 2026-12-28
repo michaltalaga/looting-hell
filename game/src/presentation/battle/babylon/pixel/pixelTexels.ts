@@ -1,5 +1,5 @@
-import type { Cover } from "../groundCover";
-import { COVERS } from "../groundCover";
+import type { Cover } from "../../ground/groundCover";
+import { COVERS } from "../../ground/groundCover";
 import { SHINES_BELOW } from "./pixelShaders";
 import { TILE_SIZE } from "./pixelTile";
 

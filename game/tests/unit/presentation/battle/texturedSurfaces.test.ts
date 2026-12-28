@@ -1,9 +1,7 @@
 import { Matrix, Mesh, NullEngine, PBRMaterial, Scene, StandardMaterial, Texture, VertexBuffer, VertexData } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { hexesOver } from "../../../../src/composition/battlefieldProviders";
-import { BoardView } from "../../../../src/presentation/battle/babylon/boardView";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
-import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
 import { planarMapped } from "../../../../src/presentation/battle/babylon/planarMapping";
 import { ShapeBuilder } from "../../../../src/presentation/battle/babylon/shapeBuilder";
 import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
@@ -131,7 +129,7 @@ describe("textured surfaces", () => {
     expect(((surfaces.ground("ground") as PBRMaterial).albedoTexture as Texture).url).toBe(surfacePicture("earth", "albedo"));
     const board = shownBoard({ surfaces: [{ kind: "road", area: { x0: 7, z0: 0, x1: 13, z1: 20 } }] });
     const slab = slabGround(hexesOver)(scene, surfaces);
-    await new BoardView(scene, slab, surfaces, new ModelLibrary(scene, () => Promise.reject(new Error("no models"))), () => null).show({ board, props: [] });
+    slab.show(board, []);
     const patch = scene.getMeshByName("cells road") as Mesh;
     expect(patch.material).toBe(road);
     expect(patch.isVerticesDataPresent(VertexBuffer.ColorKind)).toBe(true);

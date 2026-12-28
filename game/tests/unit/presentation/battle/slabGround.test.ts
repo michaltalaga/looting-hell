@@ -4,9 +4,9 @@ import type { BoardPicture } from "../../../../src/application/view/battle/board
 import { hexesOver } from "../../../../src/composition/battlefieldProviders";
 import type { PropDefinition } from "../../../../src/domain/model/battlefield";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
-import { SLAB_DEPTH, slabLattice } from "../../../../src/presentation/battle/babylon/groundCover";
 import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
 import type { SurfaceLook } from "../../../../src/presentation/battle/babylon/surfaceLook";
+import { SLAB_DEPTH, slabLattice } from "../../../../src/presentation/battle/ground/groundCover";
 import { HEX_SIZE } from "../../../../src/rules/battle/hexLattice";
 import { shownBoard } from "../../support/battleShown";
 

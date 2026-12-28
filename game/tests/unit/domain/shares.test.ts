@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { eased, shareOf, within } from "../../../src/domain/shares";
+import { between, eased, shareOf, within } from "../../../src/domain/shares";
 
 describe("shares", () => {
   it("stay between nothing and all of it", () => {
     expect([-3, 0, 0.4, 1, 7].map(within)).toEqual([0, 0, 0.4, 1, 1]);
+  });
+
+  it("are numbers kept between two others", () => {
+    expect([1, 2, 3, 9].map((value) => between(value, 2, 4))).toEqual([2, 2, 3, 4]);
   });
 
   it("say how far a value has come, whichever way it goes", () => {

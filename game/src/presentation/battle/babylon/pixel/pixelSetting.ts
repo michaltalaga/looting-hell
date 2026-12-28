@@ -3,6 +3,7 @@ import type { BoardHighlights } from "../../../../application/view/battle/boardH
 import type { BoardCells, BoardPicture } from "../../../../application/view/battle/boardPicture";
 import type { PropLook } from "../../../../domain/model/scenery";
 import type { Spot } from "../../../space/vector3";
+import type { GlowingPiece } from "../../stage/scenery/glowingPieces";
 import type { StoreysInView } from "../../storeysInView";
 import type { PixelBeyond } from "./pixelBeyond";
 import type { PixelCamera } from "./pixelCamera";
@@ -27,14 +28,14 @@ export interface PixelBoardFires {
   readonly drawn: readonly Mesh[];
   /** What the fires, and whatever else shines, light round them. */
   readonly lamps: readonly PixelLamp[];
-  /** Lights this board's glowing props in place of those before. */
-  show(board: BoardPicture, props: readonly PropLook[]): void;
+  /** Lights these pieces of a board in place of those before. */
+  show(glowing: readonly GlowingPiece[]): void;
   /** Turns those in view to the viewer. */
   draw(camera: PixelCamera, shows: (at: Spot) => boolean): void;
   dispose(): void;
 }
 
-/** What lies under and round a board in pixel art, as `StageLooks` says it of one in smooth 3D: the composition root chooses it. */
+/** What lies under and round a board in pixel art, as `SmoothLooks` says it of one in smooth 3D: the composition root chooses it. */
 export interface PixelSetting {
   /** What the picture shows where nothing stands. */
   readonly beyond: PixelBeyond;

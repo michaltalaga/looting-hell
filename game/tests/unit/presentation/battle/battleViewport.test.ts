@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { NullEngine } from "@babylonjs/core";
 import { describe, expect, it, vi } from "vitest";
 import { BattleViewport } from "../../../../src/presentation/battle/battleViewport";
 import type { Sight } from "../../../../src/presentation/battle/boardSight";
 import type { BoardStage } from "../../../../src/presentation/battle/boardStage";
+import { stillCanvas } from "../../support/stillCanvas";
 
 const FRAME_SECONDS = 0.5;
 
@@ -41,7 +41,7 @@ describe("keys that do something while held", () => {
   function pageWithBoard(keysFrom?: Document) {
     const turns: number[] = [];
     const stage = { pan: () => {}, turn: (radians: number) => turns.push(radians), zoom: () => {}, dispose: () => {} } as unknown as BoardStage;
-    const viewport = new BattleViewport(() => new NullEngine(), () => stage, keysFrom);
+    const viewport = new BattleViewport(stillCanvas, () => stage, keysFrom);
     const pressed = vi.fn(() => false);
     viewport.attach({ click: () => {}, key: pressed, holdable: [HOLD] });
     const panel = document.body.appendChild(document.createElement("button"));
@@ -151,7 +151,7 @@ describe("the mouse over the board", () => {
       },
       dispose: () => {},
     } as unknown as BoardStage;
-    const viewport = new BattleViewport(() => new NullEngine(), () => stage);
+    const viewport = new BattleViewport(stillCanvas, () => stage);
     const click = vi.fn();
     viewport.attach({ click, key: () => false, holdable: [] });
     document.body.append(viewport.canvas);

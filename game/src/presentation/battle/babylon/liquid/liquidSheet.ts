@@ -1,7 +1,7 @@
-import { VertexData } from "@babylonjs/core";
 import type { Mesh } from "@babylonjs/core";
+import { VertexData } from "@babylonjs/core";
 import type { Point } from "../../../../domain/battle/point";
-import type { CellLattice, LatticeCell } from "../cellLattice";
+import type { CellLattice, LatticeCell } from "../../ground/cellLattice";
 import type { Lie, LiquidBody } from "./liquidBody";
 import { WET_BANK } from "./liquidBody";
 

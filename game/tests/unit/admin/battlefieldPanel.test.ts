@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { NullEngine } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { JsonObject } from "../../../admin/editor/json.ts";
 import { battlefieldPanel } from "../../../admin/lootingHell/terrain/battlefieldPanel.ts";
@@ -14,9 +13,12 @@ import { SeededRandom } from "../../../src/infrastructure/random/seededRandom.ts
 import type { BoardLook } from "../../../src/presentation/battle/boardLook.ts";
 import type { GridStage, StageFrame } from "../../../src/presentation/battle/boardStage.ts";
 import { propOf } from "../support/battleFixtures.ts";
+import { stillCanvas } from "../support/stillCanvas.ts";
 import { FakeView } from "./fakePanelView.ts";
 import { FULL, pressVersion, twoVersions } from "./stage/fakeVersions.ts";
 
+/** Seconds to a frame. */
+const FRAME_SECONDS = 1 / 60;
 /** Longer than the panel waits after an edit before it makes the battlefield anew. */
 const AFTER_EDITS = 1000;
 const HUTS: JsonObject = { prop: "hut", count: { min: 2, max: 2 }, place: "scatter" };
@@ -93,11 +95,7 @@ beforeEach(() => {
   field(HUTS, crates(3));
   host = document.createElement("div");
   const panel = battlefieldPanel({
-    makeEngine: () => {
-      const engine = new NullEngine();
-      engine.runRenderLoop = (draw) => (frame = draw);
-      return engine;
-    },
+    drawOn: () => ({ ...stillCanvas(), onFrame: (draw) => (frame = () => draw?.(FRAME_SECONDS)) }),
     sizes: [LARGE],
     make: (terrain, props, number, size) => composeBattlefield(terrain, props, new SeededRandom(number), size),
     looks: () => (version) => (version.shows === "pixel" ? looks.pixel : looks.full),

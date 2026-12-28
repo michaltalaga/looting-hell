@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { glowingPieces } from "../../../../src/presentation/battle/babylon/glowingPieces";
+import { glowingPieces } from "../../../../src/presentation/battle/stage/scenery/glowingPieces";
 import { propOf } from "../../support/battleFixtures";
 import { shownBoard } from "../../support/battleShown";
 

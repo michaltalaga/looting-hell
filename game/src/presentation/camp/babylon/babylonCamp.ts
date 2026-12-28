@@ -1,22 +1,20 @@
 import type { AbstractEngine } from "@babylonjs/core";
 import { PBRMaterial, Scene } from "@babylonjs/core";
+import type { EngineFactory } from "../../battle/babylon/babylonCanvas";
+import { BabylonCanvas } from "../../battle/babylon/babylonCanvas";
 import type { FighterDress } from "../../battle/babylon/babylonFigures";
 import { BabylonFigures } from "../../battle/babylon/babylonFigures";
 import { BabylonThings } from "../../battle/babylon/babylonThings";
 import type { ReadModel } from "../../battle/babylon/modelLibrary";
 import { ModelLibrary } from "../../battle/babylon/modelLibrary";
-import { retireEngine } from "../../battle/babylon/retireEngine";
 import type { Vector3 } from "../../space/vector3";
 import type { CampCanvas, CampCanvasMaker, CampEngine, CampPlace, Opening, Ringed, Shaft, Spotlight, Vapour } from "../campEngine";
 import type { CampPose } from "../people/campPose";
 import type { CampDrawing, CampDrawingMaker } from "./campDrawing";
 
-/** Makes the engine that draws on the canvas: WebGL in the browser. */
-export type CampEngineFactory = (canvas: HTMLCanvasElement) => AbstractEngine;
-
 /** What Babylon draws a camp with. */
 export interface CampDrawnBy {
-  readonly makeEngine: CampEngineFactory;
+  readonly makeEngine: EngineFactory;
   readonly readModel: ReadModel;
   readonly drawn: CampDrawingMaker;
 }
@@ -25,17 +23,16 @@ export interface CampDrawnBy {
 const GIVES_BACK = 0.4;
 
 /** Draws camps with Babylon, in the style of this drawing. */
-export const babylonCamps = (by: CampDrawnBy): CampCanvasMaker => (canvas) => new BabylonCanvas(canvas, by);
+export const babylonCamps = (by: CampDrawnBy): CampCanvasMaker => (canvas) => new BabylonCampCanvas(by.makeEngine(canvas), by);
 
-class BabylonCanvas implements CampCanvas {
-  private readonly engine: AbstractEngine;
+class BabylonCampCanvas extends BabylonCanvas implements CampCanvas {
   private readonly scene: Scene;
   private readonly library: ModelLibrary;
   private readonly drawn: CampDrawingMaker;
 
-  constructor(canvas: HTMLCanvasElement, { makeEngine, readModel, drawn }: CampDrawnBy) {
-    this.engine = makeEngine(canvas);
-    this.scene = new Scene(this.engine);
+  constructor(engine: AbstractEngine, { readModel, drawn }: CampDrawnBy) {
+    super(engine);
+    this.scene = new Scene(engine);
     this.scene.skipPointerMovePicking = true;
     this.library = new ModelLibrary(this.scene, readModel);
     this.drawn = drawn;
@@ -45,25 +42,12 @@ class BabylonCanvas implements CampCanvas {
     return new BabylonCamp(this.scene, this.library, this.drawn(this.scene, place));
   }
 
-  onFrame(draw: (() => void) | null): void {
-    this.engine.stopRenderLoop();
-    if (draw) this.engine.runRenderLoop(draw);
-  }
-
-  resize(): void {
-    this.engine.resize();
-  }
-
   get aspect(): number {
     return this.engine.getRenderWidth() / this.engine.getRenderHeight();
   }
 
-  get isGone(): boolean {
-    return this.engine.isDisposed;
-  }
-
-  dispose(): void {
-    retireEngine(this.engine, () => this.scene.dispose());
+  override dispose(): void {
+    super.dispose(() => this.scene.dispose());
   }
 }
 

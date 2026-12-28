@@ -6,8 +6,8 @@ import type { Footprint } from "../../../../src/domain/battle/footprint";
 import { covers } from "../../../../src/domain/battle/footprint";
 import type { Point } from "../../../../src/domain/battle/point";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
-import { cutAlong } from "../../../../src/presentation/battle/babylon/houseFloors";
 import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
+import { cutAlong } from "../../../../src/presentation/battle/ground/houseFloors";
 import { HOUSE_PROPS, housed, TALL_HOUSE, TALL_HOUSE_PROPS } from "../../support/houses";
 
 const areaOf = (corners: readonly Point[]) => Math.abs(corners.reduce((sum, { x, z }, index) => sum + x * corners[(index + 1) % corners.length]!.z - corners[(index + 1) % corners.length]!.x * z, 0)) / 2;

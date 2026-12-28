@@ -1,10 +1,13 @@
-import type { Scene } from "@babylonjs/core";
 import type { BattleMoment } from "../../../application/view/battle/battleToShow";
 import type { Point } from "../../../domain/battle/point";
 import { heightOf } from "../../../domain/battle/point";
 import { Vector3 } from "../../space/vector3";
+import type { Spattered } from "../blood/spatter";
+import { Spatter } from "../blood/spatter";
+import { spillOf } from "../blood/spill";
+import type { BoardEngine } from "../boardEngine";
 import type { BodyPart, StageFrame } from "../boardStage";
-import type { FighterCrowd } from "../crowd/fighterCrowd";
+import type { FighterCrowd, FighterPose } from "../crowd/fighterCrowd";
 import type { Puff } from "../crowd/shots/powder";
 import { Powder } from "../crowd/shots/powder";
 import type { FighterFigure } from "../fighterFigure";
@@ -15,16 +18,11 @@ import { PART_HEIGHTS } from "../pickOnBoard";
 import type { StoreysInView } from "../storeysInView";
 import { GROUND_IN_VIEW } from "../storeysInView";
 import type { SeenThing } from "../thingUnder";
-import type { Spattered } from "./blood/spatter";
-import { Spatter } from "./blood/spatter";
-import { spillOf } from "./blood/spill";
-import { drawnWhole } from "./drawnWhole";
-import type { MovingParts } from "./movingParts";
-import { boardSeen } from "./movingParts";
+import type { MovingParts } from "./scenery/movingParts";
+import { boardSeen } from "./scenery/movingParts";
 
 /** A frame never moves things on by more than this, in seconds, however long it took. */
 const LONGEST_STEP = 0.1;
-const MS_PER_SECOND = 1000;
 
 /** Nobody is in view anywhere. */
 const NOWHERE = () => false;
@@ -37,25 +35,24 @@ export function over(at: Point, metres: number): Vector3 {
 /** Where a part is of a fighter standing here. */
 export const partAt = (at: Point, part: BodyPart): Vector3 => over(at, PART_HEIGHTS[part]);
 
-/** What draws the parts of a battle that every look has. */
+/** What a battle goes on with on a stage. */
 export interface StageParts {
-  readonly scene: Scene;
+  readonly engine: Pick<BoardEngine, "sinceLast" | "isWhole">;
   readonly crowd: FighterCrowd;
   /** What moves on the board beside the fighters. */
   readonly moving: { follow(...on: Parameters<MovingParts["follow"]>): void };
-  readonly footPools: { draw(lights: readonly FootLight[]): void };
 }
 
 /**
  * A battle as it goes on on a stage, the same in every look: its fighters and the light at their feet, its houses,
- * the blood its blows spill and the smoke of its shots, and whether all of it is in the picture yet. The stage has the
- * ground, the camera and the light, and draws blood and smoke its own way.
+ * the blood its blows spill and the smoke of its shots, and whether all of it is in the picture yet.
  */
 export class StagePlay {
   private readonly spatter = new Spatter();
   private readonly parts: StageParts;
   private readonly footLights = new FootLights();
   private readonly powder = new Powder();
+  private lit: readonly FootLight[] = [];
   private lastFrame: StageFrame | null = null;
   private expected: readonly FighterFigure[] = [];
   private boardIsComing = true;
@@ -70,7 +67,7 @@ export class StagePlay {
 
   /** How many seconds this frame moves things on by. */
   get step(): number {
-    return Math.min(this.parts.scene.getEngine().getDeltaTime() / MS_PER_SECOND, LONGEST_STEP);
+    return Math.min(this.parts.engine.sinceLast, LONGEST_STEP);
   }
 
   /** Whether the board and every fighter's models are in the last picture drawn, with nothing still loading. */
@@ -109,17 +106,28 @@ export class StagePlay {
   /** Shows the battle as it is now, this many seconds after the last frame; `boardIsComing` while the models of its board load. */
   follow(frame: StageFrame, seconds: number, boardIsComing: boolean): void {
     const { field, figureOf } = frame;
-    const { crowd, moving, footPools } = this.parts;
+    const { crowd, moving } = this.parts;
     this.lastFrame = frame;
     this.boardIsComing = boardIsComing;
     this.hasBoard ||= !boardIsComing;
     const { shows } = this;
     moving.follow(boardSeen(frame), seconds);
     crowd.draw(field.fighters, figureOf, field.clock, { ...field, shows });
-    footPools.draw(this.footLights.follow(frame, seconds).filter(({ at }) => shows(at)));
+    this.lit = this.footLights.follow(frame, seconds).filter(({ at }) => shows(at));
     this.spatter.step(seconds, field.board);
     this.powder.step(seconds);
     this.powder.fire(crowd.loosed);
+  }
+
+  /** The light at the feet of those in view. */
+  get feet(): readonly FootLight[] {
+    return this.lit;
+  }
+
+  /** How everybody in view holds themselves now. */
+  get poses(): readonly FighterPose[] {
+    const { lastFrame, parts: { crowd }, shows } = this;
+    return lastFrame?.field.fighters.filter(({ at }) => shows(at)).flatMap((fighter) => crowd.poseOf(fighter.id, lastFrame.figureOf(fighter)) ?? []) ?? [];
   }
 
   /** The blood in view, as it flies and lies now. */
@@ -161,7 +169,7 @@ export class StagePlay {
 
   /** The stage has just drawn its picture. */
   drawn(): void {
-    // Asking after every mesh takes long, so it is asked only until all are there.
-    this.whole = this.loaded && (this.whole || drawnWhole(this.parts.scene));
+    // Looking at all there is takes long, so it is asked only until all are there.
+    this.whole = this.loaded && (this.whole || this.parts.engine.isWhole());
   }
 }

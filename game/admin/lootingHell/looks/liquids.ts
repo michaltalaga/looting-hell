@@ -1,9 +1,9 @@
 import type { PropDefinition } from "../../../src/domain/model/battlefield.ts";
-import type { CellLattice } from "../../../src/presentation/battle/babylon/cellLattice.ts";
 import { boardLiquids } from "../../../src/presentation/battle/babylon/liquid/boardLiquids.ts";
 import { WET_BANK } from "../../../src/presentation/battle/babylon/liquid/liquidBody.ts";
-import { asArray } from "../../editor/json.ts";
+import type { CellLattice } from "../../../src/presentation/battle/ground/cellLattice.ts";
 import type { JsonObject } from "../../editor/json.ts";
+import { asArray } from "../../editor/json.ts";
 import type { Surface } from "../../stage/figure.ts";
 
 /** About how wide the squares of ground are that its liquid is laid on, in metres. */

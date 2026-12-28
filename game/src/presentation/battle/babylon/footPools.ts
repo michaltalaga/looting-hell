@@ -3,9 +3,9 @@ import { Color3, Constants, MeshBuilder, StandardMaterial } from "@babylonjs/cor
 import { Matrix } from "../../space/matrix";
 import type { FootLight } from "../footLight";
 import { reachOf } from "../footLight";
+import { lyingOn } from "../ground/leaning";
 import { poolSpot } from "./atmosphere/softSpots";
 import { InstanceBatch } from "./instanceBatch";
-import { lyingOn } from "./leaning";
 
 /** How the light at fighters' feet looks: a square on the ground drawn with this material, in the colour each light has. */
 export interface FootPoolLook {

@@ -30,8 +30,8 @@ const SHOWN = "application/view/";
  */
 const SHARED = ["shares", "battle/point", "battle/footprint", "battle/storeys", "model/look", "model/missile", "model/scenery", "model/sound", "model/cursorInPixels", "ports/eventBus", "ports/pictureStore", "ports/randomSource", "ports/settingStore"].map((file) => `domain/${file}`);
 
-/** The only folders that may import a package: the 3D views, providers of the presentation interfaces. */
-const BABYLON_FOLDERS = [join("presentation", "battle", "babylon"), join("presentation", "camp", "babylon"), join("presentation", "gate", "babylon"), join("presentation", "afterBattle", "babylon"), join("presentation", "muster", "babylon")];
+/** The folders of the presentation that may import a package: what draws in 3D with Babylon, behind interfaces that know of no engine. */
+const DRAWN_WITH_BABYLON = /^presentation\/(.+\/)?babylon\//;
 const BABYLON_PACKAGES = /^@babylonjs\//;
 /** Entry points wire real objects together, so they may import anything. */
 const ENTRY_POINTS = ["page.ts", "siteFiles.ts", "main.ts", "title.ts", "games.ts", "tacticsOverlay.ts", "trial.ts", "localEditing.ts"];
@@ -59,7 +59,7 @@ describe("architecture", () => {
     expect(allowed, `no rule for layer ${layer}`).toBeDefined();
     for (const specifier of importsOf(file)) {
       if (!specifier.startsWith(".")) {
-        const babylonAllowed = BABYLON_FOLDERS.some((folder) => relative(SRC, file).startsWith(folder)) && BABYLON_PACKAGES.test(specifier);
+        const babylonAllowed = DRAWN_WITH_BABYLON.test(nameOf(file)) && BABYLON_PACKAGES.test(specifier);
         expect(babylonAllowed, `${relative(SRC, file)} imports the package ${specifier}`).toBe(true);
         continue;
       }
@@ -76,6 +76,12 @@ describe("architecture", () => {
     const isKnown = (name: string) => name.startsWith("presentation/") || name.startsWith(SHOWN) || SHARED.includes(name);
     const beyond = files.filter((file) => layerOf(file) === "presentation").flatMap((file) => ownImports(file).filter((name) => !isKnown(name)).map((name) => `${nameOf(file)} reads ${name}`));
     expect(beyond).toEqual([]);
+  });
+
+  it("draws in 3D with an engine that nothing else knows, so that another could take its place: only the composition root picks it", () => {
+    const beside = files.filter((file) => layerOf(file) === "presentation" && !DRAWN_WITH_BABYLON.test(nameOf(file)));
+    const knowing = beside.flatMap((file) => ownImports(file).filter((name) => DRAWN_WITH_BABYLON.test(name)).map((name) => `${nameOf(file)} knows ${name}`));
+    expect(knowing).toEqual([]);
   });
 
   it("says what there is to see in plain terms, which need nothing else of the game", () => {

@@ -1,19 +1,20 @@
 import { InternalTexture, InternalTextureSource, NullEngine } from "@babylonjs/core";
 import { hexesOver } from "../../../src/composition/battlefieldProviders";
 import { stillAir } from "../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
-import { BattleStage } from "../../../src/presentation/battle/babylon/battleStage";
 import { FlatSurfaces } from "../../../src/presentation/battle/babylon/flatSurfaces";
 import { NOTHING_BEYOND } from "../../../src/presentation/battle/babylon/pixel/pixelBeyond";
+import { PixelBoard } from "../../../src/presentation/battle/babylon/pixel/pixelBoard";
 import { PixelFires } from "../../../src/presentation/battle/babylon/pixel/pixelFires";
 import { pixelSlab } from "../../../src/presentation/battle/babylon/pixel/pixelGround";
 import type { PixelLens } from "../../../src/presentation/battle/babylon/pixel/pixelLens";
 import { FLAT, PERSPECTIVE } from "../../../src/presentation/battle/babylon/pixel/pixelLens";
 import { sunFor } from "../../../src/presentation/battle/babylon/pixel/pixelLight";
 import type { PixelSetting } from "../../../src/presentation/battle/babylon/pixel/pixelSetting";
-import { PixelStage } from "../../../src/presentation/battle/babylon/pixel/pixelStage";
 import { slabGround } from "../../../src/presentation/battle/babylon/slabGround";
+import { SmoothBoard } from "../../../src/presentation/battle/babylon/smoothBoard";
 import type { SightKeeper } from "../../../src/presentation/battle/boardSight";
 import type { BoardStage } from "../../../src/presentation/battle/boardStage";
+import { BattleStage } from "../../../src/presentation/battle/stage/battleStage";
 
 /** The size of the picture, and how wide an art pixel is in it, in pixels. */
 export const WIDTH = 1200;
@@ -42,9 +43,9 @@ export function stageLooks({ beforeEach, afterEach }: { readonly beforeEach: (re
 
   afterEach(() => engine.dispose());
 
-  const pixelsThrough = (lens: PixelLens): Look => (sights) => new PixelStage(engine, NO_FILES, () => null, { ...PIXEL_SETTING, pixelSize: PIXEL, lens, sights });
+  const pixelsThrough = (lens: PixelLens): Look => (sights) => new BattleStage(new PixelBoard(engine, NO_FILES, { ...PIXEL_SETTING, pixelSize: PIXEL, lens }), () => null, sights);
   return {
-    smooth: (sights) => new BattleStage(engine, NO_FILES, () => null, { surfaces: (scene) => new FlatSurfaces(scene), ground: slabGround(hexesOver), atmosphere: stillAir, sights }),
+    smooth: (sights) => new BattleStage(new SmoothBoard(engine, NO_FILES, { surfaces: (scene) => new FlatSurfaces(scene), ground: slabGround(hexesOver), atmosphere: stillAir }), () => null, sights),
     pixels: pixelsThrough(FLAT),
     pixelsInPerspective: pixelsThrough(PERSPECTIVE),
   };

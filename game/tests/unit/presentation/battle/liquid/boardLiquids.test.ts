@@ -2,13 +2,13 @@ import { Mesh, NullEngine, Scene, StandardMaterial, VertexBuffer } from "@babylo
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { SceneryPiece } from "../../../../../src/domain/battle/board";
 import type { LiquidKind, PropLiquid } from "../../../../../src/domain/model/scenery";
-import { slabLattice } from "../../../../../src/presentation/battle/babylon/groundCover";
 import { boardLiquids, streamsOver } from "../../../../../src/presentation/battle/babylon/liquid/boardLiquids";
 import { WET_BANK } from "../../../../../src/presentation/battle/babylon/liquid/liquidBody";
 import { LiquidMaterials } from "../../../../../src/presentation/battle/babylon/liquid/liquidMaterials";
 import type { LiquidSheet } from "../../../../../src/presentation/battle/babylon/liquid/liquidSheet";
 import { LIE, RUN } from "../../../../../src/presentation/battle/babylon/liquid/liquidSheet";
 import { LiquidView } from "../../../../../src/presentation/battle/babylon/liquid/liquidView";
+import { slabLattice } from "../../../../../src/presentation/battle/ground/groundCover";
 import { HexSpace } from "../../../../../src/rules/battle/hexSpace";
 import { boardOf, propOf } from "../../../support/battleFixtures";
 

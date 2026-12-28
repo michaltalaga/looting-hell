@@ -1,4 +1,4 @@
-import type { Cover, Under } from "../groundCover";
+import type { Cover, Under } from "../../ground/groundCover";
 import { PixelTile, TILE_SIZE } from "./pixelTile";
 
 /** Paints a tile. */

@@ -6,8 +6,7 @@ import { coverSpots } from "../dom/coverings";
 import type { PointerPlace } from "../dom/dragging";
 import { listenForDrags } from "../dom/dragging";
 import { el } from "../dom/elements";
-import type { EngineFactory } from "./babylon/battleStage";
-import { retireEngine } from "./babylon/retireEngine";
+import type { EngineCanvas, EngineCanvasMaker } from "../engine/engineCanvas";
 import { BoardHand } from "./boardHand";
 import type { BoardStage, Placed } from "./boardStage";
 import type { Picture } from "./clearPart";
@@ -18,8 +17,7 @@ import type { BoxInput } from "./pickBox";
 import { PickBox } from "./pickBox";
 import { signPlace } from "./signPlace";
 
-const MS_PER_SECOND = 1000;
-/** How fast held keys move the camera: its aim in metres a second, its turn in radians a second, its zoom in steps a second (see BattleStage.zoom). */
+/** How fast held keys move the camera: its aim in metres a second, its turn in radians a second, its zoom in steps a second (see BoardStage.zoom). */
 const PAN_SPEED = 14;
 const TURN_SPEED = 1.6;
 const ZOOM_SPEED = 1.2;
@@ -64,8 +62,8 @@ export interface PlacedSign extends Placed {
   readonly pointsThere: boolean;
 }
 
-/** Makes the stage that draws the board, on the viewport's engine. */
-export type StageFactory<Stage extends BoardStage> = (engine: ReturnType<EngineFactory>) => Stage;
+/** Makes the stage that draws the board, on the viewport's canvas. */
+export type StageFactory<Stage extends BoardStage> = (canvas: EngineCanvas) => Stage;
 
 /**
  * The 3D board of a battle screen: its canvas, the stage drawn on it, a camera moved by the mouse and
@@ -79,7 +77,8 @@ export class BattleViewport<Stage extends BoardStage> {
   readonly frameRate: HTMLElement;
   /** The box being drawn on the board, to lie over it. */
   readonly box: HTMLElement;
-  readonly engine: ReturnType<EngineFactory>;
+  /** What draws on the canvas. */
+  private readonly drawing: EngineCanvas;
   private shown: Stage;
   private readonly resizes: ResizeObserver | null;
   private readonly meter = new FrameRateMeter();
@@ -94,15 +93,15 @@ export class BattleViewport<Stage extends BoardStage> {
   private input: BoardInput | null = null;
 
   /** `keysFrom` is where keys are heard: the board alone, or the whole page where nothing else needs them, so that they work after a click on a panel too. */
-  constructor(makeEngine: EngineFactory, makeStage: StageFactory<Stage>, keysFrom?: GlobalEventHandlers) {
+  constructor(drawOn: EngineCanvasMaker, makeStage: StageFactory<Stage>, keysFrom?: GlobalEventHandlers) {
     this.canvas = el("canvas", { className: "battle-canvas", attrs: { "data-testid": "battlefield", tabindex: "0" } });
     this.tags = el("div", { className: "battle-tags" }, this.marks, this.names, this.signs);
     this.light = el("div", { className: "coverings", attrs: { "aria-hidden": "true" } }, this.lit);
     this.frameRate = el("div", { className: "frame-rate", attrs: { "data-testid": "frame-rate" }, tip: "Frame rate" });
-    this.engine = makeEngine(this.canvas);
-    this.shown = makeStage(this.engine);
+    this.drawing = drawOn(this.canvas);
+    this.shown = makeStage(this.drawing);
     const View = this.canvas.ownerDocument.defaultView ?? window;
-    this.resizes = "ResizeObserver" in View ? new View.ResizeObserver(() => this.engine.resize()) : null;
+    this.resizes = "ResizeObserver" in View ? new View.ResizeObserver(() => this.drawing.resize()) : null;
     this.resizes?.observe(this.canvas);
     this.hand = new BoardHand(this.canvas, () => this.shown, () => this.input?.nears?.());
     const box = new PickBox(this.canvas, () => this.input);
@@ -125,7 +124,7 @@ export class BattleViewport<Stage extends BoardStage> {
   /** Draws the board on another stage from now on; the one before is taken down. */
   restage(makeStage: StageFactory<Stage>): void {
     this.shown.dispose();
-    this.shown = makeStage(this.engine);
+    this.shown = makeStage(this.drawing);
   }
 
   /** The canvas's size on the page, in pixels. */
@@ -166,8 +165,8 @@ export class BattleViewport<Stage extends BoardStage> {
   /** Calls `frame` before every picture from now on, with the seconds since the last one. */
   run(frame: (seconds: number) => void): void {
     // The canvas was made before the page laid it out: without its true size, the first frame would choose the camera's view for a small default one.
-    this.engine.resize();
-    this.engine.runRenderLoop(() => frame(this.engine.getDeltaTime() / MS_PER_SECOND));
+    this.drawing.resize();
+    this.drawing.onFrame(frame);
   }
 
   /** A frame's upkeep before the battle moves on: the frame rate is counted and the camera follows held keys and the wheel. */
@@ -241,7 +240,7 @@ export class BattleViewport<Stage extends BoardStage> {
   dispose(): void {
     for (const stop of this.stopListening) stop();
     this.resizes?.disconnect();
-    retireEngine(this.engine, () => this.stage.dispose());
+    this.drawing.dispose(() => this.stage.dispose());
   }
 
   private showFrameRate({ perSecond, frameMs }: FrameRateReading): void {

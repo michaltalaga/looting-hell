@@ -3,7 +3,7 @@ import { Color3, Mesh, VertexData } from "@babylonjs/core";
 import { Matrix } from "../../../space/matrix";
 import { Quaternion } from "../../../space/quaternion";
 import { Vector3 } from "../../../space/vector3";
-import type { Spattered } from "../blood/spatter";
+import type { Spattered } from "../../blood/spatter";
 import { InstanceBatch } from "../instanceBatch";
 import type { PixelCamera } from "./pixelCamera";
 import type { PixelMaterials } from "./pixelMaterials";

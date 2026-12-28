@@ -1,7 +1,7 @@
 import type { BaseTexture, Scene } from "@babylonjs/core";
 import { Color3, Constants, RawTexture, ShaderMaterial, Texture } from "@babylonjs/core";
 import type { LiquidKind } from "../../../../domain/model/scenery";
-import { COVERS } from "../groundCover";
+import { COVERS } from "../../ground/groundCover";
 import { WIND } from "../wind/looseCloth";
 import type { LandTexture, PixelLand } from "./pixelLand";
 import { landTexture, LEVEL_LAND } from "./pixelLand";

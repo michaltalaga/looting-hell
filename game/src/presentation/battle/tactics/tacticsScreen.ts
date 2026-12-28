@@ -9,7 +9,7 @@ import type { PropLook } from "../../../domain/model/scenery";
 import type { Unsubscribe } from "../../../domain/ports/eventBus";
 import { SHOWS_MORE } from "../../dom/cameraKeys";
 import { el } from "../../dom/elements";
-import type { EngineFactory } from "../babylon/battleStage";
+import type { EngineCanvasMaker } from "../../engine/engineCanvas";
 import { BattleViewport } from "../battleViewport";
 import { BlowMarks } from "../blows/blowMarks";
 import type { BoardLook } from "../boardLook";
@@ -62,11 +62,11 @@ export class TacticsScreen implements TacticalView {
   private figures: BattleFigures | null = null;
   private stopListening: Unsubscribe | null = null;
 
-  constructor(root: HTMLElement, makeEngine: EngineFactory, look: BoardLook) {
+  constructor(root: HTMLElement, drawOn: EngineCanvasMaker, look: BoardLook) {
     const { emit, floors } = this;
     this.look = look;
     this.blows.drawIn(look.squares);
-    const viewport = this.viewport = new BattleViewport(makeEngine, look.stage, root.ownerDocument);
+    const viewport = this.viewport = new BattleViewport(drawOn, look.stage, root.ownerDocument);
     this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } });
     const interludes = this.interludes = new Interludes(this.element);
     this.panels = new Panels({

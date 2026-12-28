@@ -1,6 +1,6 @@
 import { spotIn, wayIn } from "../../../space/matrix";
 import { Vector3 } from "../../../space/vector3";
-import { pieceMatrix } from "../piecePlace";
+import { pieceMatrix } from "../../stage/scenery/piecePlace";
 import type { LiquidPiece } from "./groundBodies";
 import { turningAt } from "./groundBodies";
 import type { LiquidSheet } from "./liquidSheet";

@@ -1,10 +1,10 @@
-import type { BoardPicture } from "../../../../application/view/battle/boardPicture";
-import type { Footprint } from "../../../../domain/battle/footprint";
-import { liesBetween } from "../../../../domain/battle/footprint";
-import { heightOf } from "../../../../domain/battle/point";
-import { heightBelow, STOREY } from "../../../../domain/battle/storeys";
-import type { Spillage } from "../../fighterFigure";
-import { fraction } from "../../fraction";
+import type { BoardPicture } from "../../../application/view/battle/boardPicture";
+import type { Footprint } from "../../../domain/battle/footprint";
+import { liesBetween } from "../../../domain/battle/footprint";
+import { heightOf } from "../../../domain/battle/point";
+import { heightBelow, STOREY } from "../../../domain/battle/storeys";
+import type { Spillage } from "../fighterFigure";
+import { fraction } from "../fraction";
 import type { Spill } from "./spill";
 
 /** Drops a blow spills: at least this many, more for each wound it takes, and never more than this. */

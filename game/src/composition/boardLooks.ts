@@ -1,17 +1,19 @@
-import type { StageLooks } from "../presentation/battle/babylon/battleStage";
+import { engineOf } from "../presentation/battle/babylon/babylonCanvas";
 import { FlatSurfaces } from "../presentation/battle/babylon/flatSurfaces";
-import { GridBattleStage } from "../presentation/battle/babylon/gridBattleStage";
 import type { ReadModel } from "../presentation/battle/babylon/modelLibrary";
+import { PixelBoard } from "../presentation/battle/babylon/pixel/pixelBoard";
 import type { PixelLens } from "../presentation/battle/babylon/pixel/pixelLens";
 import { PERSPECTIVE } from "../presentation/battle/babylon/pixel/pixelLens";
 import type { PixelSetting } from "../presentation/battle/babylon/pixel/pixelSetting";
-import { PixelStage } from "../presentation/battle/babylon/pixel/pixelStage";
+import type { SmoothLooks } from "../presentation/battle/babylon/smoothBoard";
+import { SmoothBoard } from "../presentation/battle/babylon/smoothBoard";
 import { TexturedSurfaces } from "../presentation/battle/babylon/texturedSurfaces";
 import type { BoardLook } from "../presentation/battle/boardLook";
 import { SightKeeper } from "../presentation/battle/boardSight";
 import { figureOf } from "../presentation/battle/fighterFigure";
 import type { ModelUrl } from "../presentation/battle/modelCatalogue";
 import { pixelFigureOf } from "../presentation/battle/pixelFigure";
+import { BattleStage } from "../presentation/battle/stage/battleStage";
 import { lookPicture } from "./lookPictures";
 import { DRAWN_ID, DRAWN_SQUARES, PIXEL_SIZES, pixelStyleId } from "./pixelSizes";
 
@@ -22,7 +24,7 @@ export interface LookSources {
 }
 
 /** What lies under and round the board in the smooth 3D look, and how the fighters on it are lit. */
-export type Setting3D = Pick<StageLooks, "ground" | "atmosphere" | "fighterLight">;
+export type Setting3D = Pick<SmoothLooks, "ground" | "atmosphere" | "fighterLight">;
 
 /** What a page chooses for its looks. */
 export interface LookChoices {
@@ -52,12 +54,7 @@ export function boardLooks({ read, modelUrl }: LookSources, { setting, pixelSett
     id,
     name,
     picture: lookPicture(`boards/${id}`),
-    stage: (engine) =>
-      new GridBattleStage(engine, read, smoothModels(modelUrl), {
-        surfaces: (scene) => new TexturedSurfaces(scene, new FlatSurfaces(scene)),
-        sights,
-        ...dressedAs,
-      }),
+    stage: (canvas) => new BattleStage(new SmoothBoard(engineOf(canvas), read, { surfaces: (scene) => new TexturedSurfaces(scene, new FlatSurfaces(scene)), ...dressedAs }), smoothModels(modelUrl), sights),
     figureOf: ({ look, fitOf }) => (look ? figureOf(look, modelUrl, fitOf) : null),
     propModel: (propId) => smoothModels(modelUrl)("props", propId),
   });
@@ -68,7 +65,7 @@ export function boardLooks({ read, modelUrl }: LookSources, { setting, pixelSett
       name: `Pixel ${pixelSize}`,
       picture: lookPicture(`boards/${pixelStyleId(pixelSize)}`),
       squares: pixelSize,
-      stage: (engine) => new PixelStage(engine, read, modelUrl, { ...pixelSetting, pixelSize, lens, sights }),
+      stage: (canvas) => new BattleStage(new PixelBoard(engineOf(canvas), read, { ...pixelSetting, pixelSize, lens }), modelUrl, sights),
       figureOf: (order) => pixelFigureOf(order, modelUrl),
       propModel: (propId) => modelUrl("props", propId),
     })),

@@ -1,11 +1,8 @@
 import type { Scene } from "@babylonjs/core";
 import { Color3, Mesh, VertexData } from "@babylonjs/core";
-import type { BoardPicture } from "../../../../application/view/battle/boardPicture";
-import type { PropLook } from "../../../../domain/model/scenery";
 import { Matrix } from "../../../space/matrix";
 import type { Vector3 } from "../../../space/vector3";
-import type { BoardFire, GlowingPiece } from "../glowingPieces";
-import { glowingPieces } from "../glowingPieces";
+import type { BoardFire, GlowingPiece } from "../../stage/scenery/glowingPieces";
 import { InstanceBatch } from "../instanceBatch";
 import { hueOf } from "./oklab";
 import type { PixelCamera } from "./pixelCamera";
@@ -82,9 +79,9 @@ export class PixelFires implements PixelBoardFires {
     return this.shining;
   }
 
-  /** Lights this board's glowing props. */
-  show(board: BoardPicture, props: readonly PropLook[]): void {
-    this.light(glowingPieces(board, props).map((piece) => ({ ...piece, reach: reachOf(piece) })));
+  /** Lights a board's glowing pieces. */
+  show(glowing: readonly GlowingPiece[]): void {
+    this.light(glowing.map((piece) => ({ ...piece, reach: reachOf(piece) })));
   }
 
   /** Lights these, and puts out the rest. */

@@ -10,11 +10,6 @@ import { spotAsHigh } from "../../storeysInView";
 import { engineVector } from "../engineSpace";
 import type { PixelLens } from "./pixelLens";
 
-/** How steeply it looks down at the start, in radians. */
-const START_PITCH = 0.62;
-/** Which way it looks at the start: up the board, a little across, so hexes and houses show two sides. */
-export const START_YAW = -0.42;
-
 /** A spot in the picture, in art pixels from its bottom left corner, and how deep it lies from the camera, in metres. */
 export interface PictureSpot {
   readonly x: number;
@@ -37,10 +32,10 @@ export interface Standpoint {
 export class PixelCamera {
   readonly camera: FreeCamera;
   /** Its turn about the upright, in radians: 0 looks along +z. */
-  yaw = START_YAW;
+  yaw = 0;
   /** How high over the ground its aim is, in metres. */
   aimHeight = 0;
-  private tilt = START_PITCH;
+  private tilt = LOWEST_PITCH;
   private aim: Point = { x: 0, z: 0 };
   private columns = 1;
   private rows = 1;
@@ -100,20 +95,8 @@ export class PixelCamera {
     this.aimHeight = eye.y - ahead * Math.sin(pitch);
   }
 
-  startView(): void {
-    this.yaw = START_YAW;
-    this.tilt = START_PITCH;
-  }
-
-  /** Moves the aim, in metres to its right and forward as it looks. */
-  pan(right: number, forward: number): void {
-    const [sin, cos] = [Math.sin(this.yaw), Math.cos(this.yaw)];
-    this.aimAt({ x: this.aim.x + cos * right + sin * forward, z: this.aim.z - sin * right + cos * forward });
-  }
-
-  /** Readies the camera for a picture of this size and density, keeping its aim within `bounds`, where there are any. */
-  place(picture: { readonly columns: number; readonly rows: number; readonly density: number }, bounds: { readonly width: number; readonly depth: number } | null): void {
-    if (bounds) this.aim = { x: Math.min(bounds.width, Math.max(0, this.aim.x)), z: Math.min(bounds.depth, Math.max(0, this.aim.z)) };
+  /** Readies the camera for a picture of this size and density. */
+  place(picture: { readonly columns: number; readonly rows: number; readonly density: number }): void {
     this.columns = picture.columns;
     this.rows = picture.rows;
     this.perMetre = picture.density;

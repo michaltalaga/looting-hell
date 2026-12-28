@@ -1,7 +1,7 @@
 import type { PieceShown } from "../../../../application/view/battle/boardPicture";
 import type { Point } from "../../../../domain/battle/point";
 import type { LiquidForm, LiquidKind, PropLook } from "../../../../domain/model/scenery";
-import type { CellLattice } from "../cellLattice";
+import type { CellLattice } from "../../ground/cellLattice";
 import { fillVessel } from "./fullVessels";
 import type { LiquidPiece } from "./groundBodies";
 import { poolOf, streamsOf } from "./groundBodies";

@@ -1,3 +1,4 @@
+import type { EngineCanvas } from "../engine/engineCanvas";
 import type { FigureEngine } from "../engine/figureEngine";
 import type { ThingEngine } from "../engine/thingEngine";
 import type { Eye } from "../space/eye";
@@ -102,20 +103,13 @@ export interface CampEngine extends CampShow {
   draw(poses: readonly CampPose[]): void;
 }
 
-/** An engine that draws on one canvas. */
-export interface CampCanvas {
+/** An engine that draws camps on one canvas. */
+export interface CampCanvas extends EngineCanvas {
   /** Sets up a camp to be drawn there. */
   camp(place: CampPlace): CampEngine;
-  /** Asks for a picture again and again from now on, as often as the screen shows one; null no more. */
-  onFrame(draw: (() => void) | null): void;
-  /** The canvas has another size on the page. */
-  resize(): void;
   /** How many times as wide as high its picture is. */
   readonly aspect: number;
-  /** Whether it has been put away for good. */
-  readonly isGone: boolean;
-  dispose(): void;
 }
 
-/** Makes the engine that draws on a canvas. */
+/** Makes the engine that draws camps on a canvas. */
 export type CampCanvasMaker = (canvas: HTMLCanvasElement) => CampCanvas;

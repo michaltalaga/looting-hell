@@ -1,10 +1,10 @@
 import { NOTHING_LIT } from "../../../src/application/view/battle/boardHighlights.ts";
 import type { EmptyBattlefield } from "../../../src/composition/composeBattlefield.ts";
-import type { EngineFactory } from "../../../src/presentation/battle/babylon/battleStage.ts";
 import { BattleViewport } from "../../../src/presentation/battle/battleViewport.ts";
 import type { BoardLook } from "../../../src/presentation/battle/boardLook.ts";
 import type { GridStage } from "../../../src/presentation/battle/boardStage.ts";
 import { setTip } from "../../../src/presentation/dom/tooltip/tip.ts";
+import type { EngineCanvasMaker } from "../../../src/presentation/engine/engineCanvas.ts";
 import { button, h } from "../../editor/view/dom.ts";
 
 /** How the camera is moved, as in the battle itself. */
@@ -35,9 +35,9 @@ export class BattlefieldView {
   private look: BoardLook;
   private field: EmptyBattlefield | null = null;
 
-  constructor(host: HTMLElement, makeEngine: EngineFactory, look: BoardLook, turns: BattlefieldTurns, { sizes, versions }: BattlefieldSwitches) {
+  constructor(host: HTMLElement, drawOn: EngineCanvasMaker, look: BoardLook, turns: BattlefieldTurns, { sizes, versions }: BattlefieldSwitches) {
     this.look = look;
-    this.viewport = new BattleViewport(makeEngine, look.stage);
+    this.viewport = new BattleViewport(drawOn, look.stage);
     setTip(this.viewport.canvas, CONTROLS);
     this.back = button("‹", () => turns.back(), { className: "small", attrs: { "aria-label": "Previous battlefield" } });
     const next = button("Next battlefield ›", () => turns.next(), { className: "small primary" });

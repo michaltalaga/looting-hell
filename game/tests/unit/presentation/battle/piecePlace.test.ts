@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { spotOf } from "../../../../src/domain/battle/footprint";
-import { pieceMatrix } from "../../../../src/presentation/battle/babylon/piecePlace";
+import { pieceMatrix } from "../../../../src/presentation/battle/stage/scenery/piecePlace";
 import { spotIn } from "../../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../../src/presentation/space/vector3";
 

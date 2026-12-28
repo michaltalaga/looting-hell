@@ -1,9 +1,9 @@
 import { Color3, VertexData } from "@babylonjs/core";
-import type { LatticeEdge } from "./cellLattice";
-import type { Under } from "./groundCover";
-import { SLAB_DEPTH } from "./groundCover";
-import { planarMapped } from "./planarMapping";
 import { fraction } from "../fraction";
+import type { LatticeEdge } from "../ground/cellLattice";
+import type { Under } from "../ground/groundCover";
+import { SLAB_DEPTH } from "../ground/groundCover";
+import { planarMapped } from "./planarMapping";
 
 /** How many facets a cell's side is cut into along its edge. */
 const FACETS_ALONG = 2;

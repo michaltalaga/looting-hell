@@ -4,9 +4,9 @@ import type { BattleMoment } from "../../../../src/application/view/battle/battl
 import { covers } from "../../../../src/domain/battle/footprint";
 import type { Level } from "../../../../src/domain/battle/storeys";
 import { STOREY } from "../../../../src/domain/battle/storeys";
-import { Spatter } from "../../../../src/presentation/battle/babylon/blood/spatter";
-import type { Spill } from "../../../../src/presentation/battle/babylon/blood/spill";
-import { spillOf } from "../../../../src/presentation/battle/babylon/blood/spill";
+import { Spatter } from "../../../../src/presentation/battle/blood/spatter";
+import type { Spill } from "../../../../src/presentation/battle/blood/spill";
+import { spillOf } from "../../../../src/presentation/battle/blood/spill";
 import type { StageFrame } from "../../../../src/presentation/battle/boardStage";
 import type { FighterFigure, Spillage } from "../../../../src/presentation/battle/fighterFigure";
 import { BLOOD } from "../../../../src/presentation/battle/fighterFigure";

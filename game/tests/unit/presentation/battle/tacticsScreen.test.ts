@@ -12,16 +12,18 @@ import { isOnFloor, levelOf } from "../../../../src/domain/battle/storeys";
 import type { BattleReport } from "../../../../src/domain/contracts/battleReport";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { stillAir } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
-import { Spatter } from "../../../../src/presentation/battle/babylon/blood/spatter";
+import { babylonCanvases, engineOf } from "../../../../src/presentation/battle/babylon/babylonCanvas";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
-import { GridBattleStage } from "../../../../src/presentation/battle/babylon/gridBattleStage";
 import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
+import { SmoothBoard } from "../../../../src/presentation/battle/babylon/smoothBoard";
+import { Spatter } from "../../../../src/presentation/battle/blood/spatter";
 import type { BoardLook } from "../../../../src/presentation/battle/boardLook";
 import type { Sight } from "../../../../src/presentation/battle/boardSight";
 import { SightKeeper } from "../../../../src/presentation/battle/boardSight";
 import { figureOf } from "../../../../src/presentation/battle/fighterFigure";
 import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogue";
 import { modelPath } from "../../../../src/presentation/battle/modelCatalogue";
+import { BattleStage } from "../../../../src/presentation/battle/stage/battleStage";
 import { TacticsScreen } from "../../../../src/presentation/battle/tactics/tacticsScreen";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
 import { tinyFigure } from "../../admin/stage/tinyModels";
@@ -36,7 +38,7 @@ const lookNamed = (id: string, sights?: SightKeeper): BoardLook => ({
   id,
   name: id,
   picture: null,
-  stage: (engine) => new GridBattleStage(engine, read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), ground: slabGround(hexesOver), atmosphere: stillAir, sights }),
+  stage: (canvas) => new BattleStage(new SmoothBoard(engineOf(canvas), read, { surfaces: (scene) => new FlatSurfaces(scene), ground: slabGround(hexesOver), atmosphere: stillAir }), modelUrl, sights),
   figureOf: ({ look, fitOf }) => (look ? figureOf(look, modelUrl, fitOf) : null),
   portraitOf: ({ body }) => (id === "bare" ? null : `${id}/${body}.webp`),
 });
@@ -51,6 +53,8 @@ let screen: TacticsScreen;
 let tactics: ComposedTactics;
 let reports: BattleReport[];
 
+/** What draws the battle on the screen. */
+const board = () => (screen.stage as BattleStage)["engine"] as SmoothBoard;
 /** The first mission, fought on this kind of battlefield. */
 const foughtOn = (terrain: string) => ({ ...encounterOf(context(), LOOTING_HELL.missions[0]!), terrains: [terrain] });
 
@@ -58,7 +62,7 @@ const foughtOn = (terrain: string) => ({ ...encounterOf(context(), LOOTING_HELL.
 function open(more: Partial<TacticsHost> = {}, look = LOOKS[0] as BoardLook): void {
   root = document.createElement("div");
   document.body.append(root);
-  screen = new TacticsScreen(root, () => new NullEngine(), look);
+  screen = new TacticsScreen(root, babylonCanvases(() => new NullEngine()), look);
   const ctx = context();
   reports = [];
   tactics = composeTactics({ roster: previewMuster(ctx, mustered(ctx)).roster, view: screen, random: new SeededRandom(NOBODY_IN_SIGHT), finish: (report) => reports.push(report), ...more });
@@ -205,7 +209,7 @@ describe("the hex battle's screen", () => {
       screen.frame(0.016);
       return drawn.mock.lastCall?.[1].pointed;
     };
-    const rims = () => (screen.stage as GridBattleStage)["cells"]["rim"]!.mesh.thinInstanceCount;
+    const rims = () => board()["cells"]["rim"]!.mesh.thinInstanceCount;
     const walksThere = () => canvas().hasAttribute("data-walks-there");
     const at = freeSpot();
     const spot = onScreen(at);
@@ -598,7 +602,7 @@ describe("the hex battle's screen", () => {
       }
       expect(isExpecting()).toBe(false);
     };
-    const expected = vi.spyOn(GridBattleStage.prototype, "expect");
+    const expected = vi.spyOn(BattleStage.prototype, "expect");
     screen.offerLooks(LOOKS, () => {});
     (root.querySelector(".tray-button") as HTMLButtonElement).click();
     (root.querySelector('[data-look="other"]') as HTMLButtonElement).click();
@@ -637,7 +641,7 @@ describe("the hex battle's screen", () => {
       screen.frame(0.016);
       return drawn.mock.calls.at(-1)![1];
     };
-    const lit = () => (screen.stage as GridBattleStage)["cells"]["fills"]!.mesh.thinInstanceCount;
+    const lit = () => board()["cells"]["fills"]!.mesh.thinInstanceCount;
     expect(litNow().open).toEqual([]);
     const { walks } = tactics.battle.highlights;
     expect(lit()).toBe(walks.length + 1);
@@ -1146,10 +1150,10 @@ describe("the hex battle's screen", () => {
   it("points at the door that a click is on, and shows the houses' insides while left Alt is held", async () => {
     await untilReady();
     const pointAt = vi.spyOn(tactics.battle, "handle");
-    vi.spyOn(GridBattleStage.prototype, "pick").mockReturnValueOnce({ doorId: "the back door" });
+    vi.spyOn(BattleStage.prototype, "pick").mockReturnValueOnce({ doorId: "the back door" });
     click(WIDTH / 2, HEIGHT / 2);
     expect(pointAt).toHaveBeenLastCalledWith({ type: "pointAtDoor", doorId: "the back door" });
-    const drawn = vi.spyOn(GridBattleStage.prototype, "draw");
+    const drawn = vi.spyOn(BattleStage.prototype, "draw");
     const looksInside = () => {
       screen.frame(0.016);
       return drawn.mock.lastCall![0].looksInside;

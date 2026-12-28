@@ -4,10 +4,10 @@ import type { BoardHighlights, WatchedCells } from "../../../../application/view
 import type { Footprint } from "../../../../domain/battle/footprint";
 import { seenFrom } from "../../../../domain/battle/footprint";
 import type { Point } from "../../../../domain/battle/point";
+import type { LatticeCell, PatchCell } from "../../ground/cellLattice";
+import { keyOf, patchOf } from "../../ground/cellLattice";
+import { lyingOn } from "../../ground/leaning";
 import { LIT_CELLS } from "../../marks/litCells";
-import type { LatticeCell, PatchCell } from "../cellLattice";
-import { keyOf, patchOf } from "../cellLattice";
-import { lyingOn } from "../leaning";
 
 /** The number that says how a cell is lit has the place of its light among `LIT_CELLS` in its lowest bits, counted from 1: none is 0. */
 const NOT_LIT = 0;

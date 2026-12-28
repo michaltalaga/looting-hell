@@ -6,12 +6,12 @@ import type { Point } from "../../../domain/battle/point";
 import { heightOf } from "../../../domain/battle/point";
 import { Matrix as Place } from "../../space/matrix";
 import { ENEMY_LIGHT, WAY_OUT_LIGHT } from "../footLight";
+import { keyOf, patchOf, waysOver } from "../ground/cellLattice";
+import { lyingOn } from "../ground/leaning";
 import type { LitKind } from "../marks/litCells";
 import { LIT_CELLS } from "../marks/litCells";
 import type { StoreysInView } from "../storeysInView";
-import { keyOf, patchOf, waysOver } from "./cellLattice";
 import { InstanceBatch } from "./instanceBatch";
-import { lyingOn } from "./leaning";
 
 /** How far above the ground the grid and its lit cells sit, so the ground never covers them, in metres. */
 const GRID_LIFT = 0.025;

@@ -3,9 +3,9 @@ import { Color3, Mesh, MeshBuilder, StandardMaterial, VertexData } from "@babylo
 import { Matrix } from "../../../space/matrix";
 import { Quaternion } from "../../../space/quaternion";
 import { Vector3 } from "../../../space/vector3";
+import type { FlyingDrop, Spattered, Spot } from "../../blood/spatter";
 import { fraction } from "../../fraction";
 import { InstanceBatch } from "../instanceBatch";
-import type { FlyingDrop, Spattered, Spot } from "./spatter";
 
 /** How much longer than wide a drop is drawn for each metre a second it flies: a streak reads as flying. */
 const STREAK = 0.6;

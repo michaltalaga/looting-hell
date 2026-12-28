@@ -1,4 +1,4 @@
-import { Color3, DirectionalLight, HemisphericLight, Mesh, NullEngine, PointLight, Scene } from "@babylonjs/core";
+import { Color3, DirectionalLight, HemisphericLight, Mesh, NullEngine, Scene } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FieldPicture, FighterShown } from "../../../../src/application/view/battle/battlePicture";
 import type { BattleMoment } from "../../../../src/application/view/battle/battleToShow";
@@ -8,11 +8,10 @@ import type { FighterLook } from "../../../../src/domain/model/look";
 import type { PropKind } from "../../../../src/domain/model/scenery";
 import { stillAir } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
 import { BabylonFigures } from "../../../../src/presentation/battle/babylon/babylonFigures";
+import { BabylonProps } from "../../../../src/presentation/battle/babylon/babylonProps";
 import type { BakeOptions } from "../../../../src/presentation/battle/babylon/bakedBody";
 import { bakeBody } from "../../../../src/presentation/battle/babylon/bakedBody";
 import type { BakedPart } from "../../../../src/presentation/battle/babylon/bakedPart";
-import { BattleStage } from "../../../../src/presentation/battle/babylon/battleStage";
-import { BoardView } from "../../../../src/presentation/battle/babylon/boardView";
 import { engineVector } from "../../../../src/presentation/battle/babylon/engineSpace";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
 import { InstanceBatch } from "../../../../src/presentation/battle/babylon/instanceBatch";
@@ -21,6 +20,8 @@ import { partName } from "../../../../src/presentation/battle/babylon/modelPiece
 import { applyMood } from "../../../../src/presentation/battle/babylon/mood";
 import { placeholderShape } from "../../../../src/presentation/battle/babylon/placeholders";
 import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
+import { SmoothBoard } from "../../../../src/presentation/battle/babylon/smoothBoard";
+import { LEAST_HIGH, mostHigh } from "../../../../src/presentation/battle/boardSight";
 import { FALLS } from "../../../../src/presentation/battle/crowd/falls";
 import { FighterCrowd } from "../../../../src/presentation/battle/crowd/fighterCrowd";
 import type { FighterFigure } from "../../../../src/presentation/battle/fighterFigure";
@@ -28,6 +29,8 @@ import { figureOf } from "../../../../src/presentation/battle/fighterFigure";
 import { fraction } from "../../../../src/presentation/battle/fraction";
 import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogue";
 import { modelPath } from "../../../../src/presentation/battle/modelCatalogue";
+import { BattleStage } from "../../../../src/presentation/battle/stage/battleStage";
+import { BoardScenery } from "../../../../src/presentation/battle/stage/scenery/boardScenery";
 import { BAKE_FPS } from "../../../../src/presentation/figures/body";
 import { Matrix, spotIn } from "../../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../../src/presentation/space/vector3";
@@ -111,20 +114,19 @@ describe("placeholders", () => {
   });
 });
 
-describe("the board view", () => {
+describe("the board's scenery", () => {
   const HOUSE = propOf("house", { width: HOUSE_WIDTH, depth: 4, height: 5 }, { kind: "building", shape: "house" });
   const LAMP = propOf("lamp", { height: 3 }, { kind: "light", shape: "lamp-post", glow: "#ffaa33" });
   const TREE = propOf("tree", { height: 5 }, { kind: "tree", shape: "dead-tree" });
   const BROKEN = propOf("broken", {}, { shape: "crate" });
   const PROPS: readonly PropDefinition[] = [HOUSE, LAMP, TREE, BROKEN];
 
-  function view() {
+  function scenery() {
     const scene = new Scene(engine);
-    const surfaces = new FlatSurfaces(scene);
-    return { scene, view: new BoardView(scene, ground(scene, surfaces), surfaces, new ModelLibrary(scene, read), modelUrl) };
+    const props = new BabylonProps(scene, new FlatSurfaces(scene), new ModelLibrary(scene, read));
+    return { scene, props, scenery: new BoardScenery(props, modelUrl) };
   }
 
-  const groundMeshes = (scene: Scene) => scene.meshes.filter((mesh) => mesh.metadata === "ground");
   const board = shownBoard({
     pieces: [
       { propId: "house", at: { x: 3, z: 10 }, turn: 1 },
@@ -135,31 +137,32 @@ describe("the board view", () => {
     ],
   });
 
-  it("draws the ground, each prop once for all its pieces, and lights only a few lamps", async () => {
-    const { scene, view: boardView } = view();
-    expect(await boardView.show({ board, props: PROPS })).toBe(true);
-    expect(groundMeshes(scene)).not.toHaveLength(0);
+  it("is each prop drawn once for all its pieces, put up once every model has loaded", async () => {
+    const { scene, props, scenery: shown } = scenery();
+    const before = vi.fn(() => expect(props.drawn).toEqual([]));
+    expect(await shown.show({ board, props: PROPS }, before)).toBe(true);
+    expect(before).toHaveBeenCalledOnce();
     expect(drawnCount(scene, "house")).toBe(2);
     expect(scene.meshes.filter((mesh) => mesh.name.startsWith("lamp ")).every((mesh) => (mesh as Mesh).thinInstanceCount === 9)).toBe(true);
-    const lamps = scene.lights.filter((light) => light instanceof PointLight);
-    expect(lamps.length).toBeGreaterThan(0);
-    expect(lamps.length).toBeLessThan(9);
     // A model that can't be read is drawn as its stand-in.
     expect(scene.meshes.some((mesh) => mesh.name.startsWith("broken ") && (mesh as Mesh).thinInstanceCount === 1)).toBe(true);
-    expect(boardView.casters.length).toBeGreaterThan(0);
+    expect(props.drawn.length).toBeGreaterThan(0);
     expect(reads).toEqual([modelPath("props", "house"), modelPath("props", "broken")]);
   });
 
-  it("puts the next board in place of the last, and draws nothing for a board overtaken before it loaded", async () => {
-    const { scene, view: boardView } = view();
-    const first = boardView.show({ board, props: PROPS });
-    const second = boardView.show({ board: shownBoard(), props: PROPS });
+  it("gives way to the next board's, and nothing is put up for a board overtaken before it loaded", async () => {
+    const { scene, props, scenery: shown } = scenery();
+    const overtaken = vi.fn();
+    const first = shown.show({ board, props: PROPS }, overtaken);
+    const second = shown.show({ board: shownBoard(), props: PROPS }, () => undefined);
     expect(await first).toBe(false);
     expect(await second).toBe(true);
+    expect(overtaken).not.toHaveBeenCalled();
     expect(drawnCount(scene, "house")).toBe(0);
-    expect(scene.lights).toHaveLength(0);
-    boardView.dispose();
-    expect(groundMeshes(scene)).toHaveLength(0);
+    await shown.show({ board, props: PROPS }, () => undefined);
+    expect(drawnCount(scene, "house")).toBe(2);
+    shown.dispose();
+    expect(props.drawn).toEqual([]);
   });
 });
 
@@ -513,8 +516,11 @@ describe("the battle stage", () => {
     }
   }
 
+  let board: SmoothBoard;
+  const newStage = (readModel = read) => new BattleStage(board = new SmoothBoard(engine, readModel, { surfaces: (scene) => new FlatSurfaces(scene), ground, atmosphere: stillAir }), modelUrl);
+
   async function readyStage() {
-    const stage = new BattleStage(engine, read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), ground, atmosphere: stillAir });
+    const stage = newStage();
     stage.draw(frame());
     expect(stage.isReady).toBe(false);
     await drawUntilReady(stage);
@@ -548,13 +554,13 @@ describe("the battle stage", () => {
 
   it("lights the ground at the feet of everybody still standing", async () => {
     const stage = await readyStage();
-    expect(drawnCount(stage.scene, "foot light")).toBe(2);
+    expect(drawnCount(board.scene, "foot light")).toBe(2);
     stage.dispose();
   });
 
   it("shows blood where a blow wounds, flying and then lying on the ground, and none for a miss", async () => {
     const stage = await readyStage();
-    const drawn = (name: string) => drawnCount(stage.scene, name);
+    const drawn = (name: string) => drawnCount(board.scene, name);
     stage.announce({ type: "blowLanded", attackerId: "a", defenderId: "b", wounds: 0, isCritical: false });
     stage.draw(frame());
     expect(drawn("blood drops")).toBe(0);
@@ -582,7 +588,7 @@ describe("the battle stage", () => {
     const stage = await readyStage();
     expect(stage.isReady).toBe(true);
     // Aimed at the middle of the board.
-    expect(stage.camera.target.x).toBe(10);
+    expect(board.camera.target.x).toBe(10);
     stage.dispose();
   });
 
@@ -627,25 +633,26 @@ describe("the battle stage", () => {
   it("pans its aim across the board, never off it", async () => {
     const stage = await readyStage();
     stage.pan(0, 3);
-    expect(stage.camera.target.z).toBeGreaterThan(10);
+    expect(board.camera.target.z).toBeGreaterThan(10);
     stage.pan(100, 0);
     stage.draw(frame());
-    expect(stage.camera.target.x).toBeLessThanOrEqual(STATE.board.width);
-    expect(stage.camera.target.x).toBeGreaterThan(10);
+    expect(board.camera.target.x).toBeLessThanOrEqual(STATE.board.width);
+    expect(board.camera.target.x).toBeGreaterThan(10);
     stage.dispose();
   });
 
   it("turns round its aim and zooms, never nearer or farther than its limits", async () => {
     const stage = await readyStage();
-    const { alpha, radius } = stage.camera;
+    const { alpha, radius } = board.camera;
     stage.turn(0.5);
-    expect(stage.camera.alpha).toBeCloseTo(alpha + 0.5);
+    expect(board.camera.alpha).toBeCloseTo(alpha + 0.5);
     stage.zoom(0.5);
-    expect(stage.camera.radius).toBeLessThan(radius);
+    expect(board.camera.radius).toBeLessThan(radius);
     stage.zoom(100);
-    expect(stage.camera.radius).toBe(stage.camera.lowerRadiusLimit);
+    expect(stage.sight?.metresHigh).toBe(LEAST_HIGH);
     stage.zoom(-100);
-    expect(stage.camera.radius).toBe(stage.camera.upperRadiusLimit);
+    expect(stage.sight?.metresHigh).toBe(mostHigh(STATE.board));
+    expect(board.camera.radius).toBeGreaterThan(radius);
     stage.dispose();
   });
 
@@ -655,7 +662,7 @@ describe("the battle stage", () => {
       boardArrives = resolve;
     });
     const late = (url: string) => (url === modelPath("props", "house") ? arrived.then(() => read(url)) : read(url));
-    const stage = new BattleStage(engine, late, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), ground, atmosphere: stillAir });
+    const stage = newStage(late);
     const state = { ...STATE, board: shownBoard({ pieces: [{ propId: "house", at: { x: 3, z: 10 }, turn: 1 as const }] }) };
     const shown = { ...frame(state), props: [propOf("house", { width: HOUSE_WIDTH })] };
     for (let frames = 0; frames < 100 && (frames === 0 || stage.crowd.loading); frames += 1) {
@@ -664,11 +671,11 @@ describe("the battle stage", () => {
     }
     stage.draw(shown);
     expect(stage.crowd.loading).toBe(false);
-    expect(["baked body", "foot light"].map((name) => drawnCount(stage.scene, name))).toEqual([0, 0]);
+    expect(["baked body", "foot light"].map((name) => drawnCount(board.scene, name))).toEqual([0, 0]);
     boardArrives();
     await stage.ready;
     stage.draw(shown);
-    expect(["baked body", "foot light"].map((name) => drawnCount(stage.scene, name))).toEqual([3, 2]);
+    expect(["baked body", "foot light"].map((name) => drawnCount(board.scene, name))).toEqual([3, 2]);
     stage.dispose();
   });
 
@@ -679,7 +686,7 @@ describe("the battle stage", () => {
     expect(stage.isReady).toBe(false);
     await drawUntilReady(stage, wider);
     expect(stage.isReady).toBe(true);
-    expect(stage.camera.target.x).toBe(20);
+    expect(board.camera.target.x).toBe(20);
     stage.dispose();
   });
 
@@ -690,21 +697,20 @@ describe("the battle stage", () => {
     stage.dispose();
   });
 
-  it("keeps the light and the camera when the board changes on the same terrain, and starts afresh on another", async () => {
+  it("is lit as each board says, looked at as before while the terrain stays the same, and afresh on another", async () => {
     const stage = await readyStage();
-    const opening = stage.camera.alpha;
+    const opening = board.camera.alpha;
     stage.turn(0.5);
     const withCrate = { ...STATE, board: { ...STATE.board, mood: DARK, pieces: [{ propId: "crate", at: { x: 5, z: 10 }, turn: 0 as const }] } };
-    const fog = stage.scene.fogDensity;
+    const fog = board.scene.fogDensity;
     stage.draw(frame(withCrate));
     await drawUntilReady(stage, withCrate);
-    expect(stage.scene.fogDensity).toBe(fog);
-    expect(stage.camera.alpha).toBeCloseTo(opening + 0.5);
+    expect(board.scene.fogDensity).toBeGreaterThan(fog);
+    expect(board.camera.alpha).toBeCloseTo(opening + 0.5);
     const cave = { ...STATE, board: shownBoard({ terrainId: "cave", mood: DARK }) };
     stage.draw(frame(cave));
     await drawUntilReady(stage, cave);
-    expect(stage.scene.fogDensity).toBeGreaterThan(fog);
-    expect(stage.camera.alpha).toBe(opening);
+    expect(board.camera.alpha).toBe(opening);
     stage.dispose();
   });
 });

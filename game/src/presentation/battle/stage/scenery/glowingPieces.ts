@@ -1,7 +1,7 @@
-import type { BoardPicture, PieceShown } from "../../../application/view/battle/boardPicture";
-import type { PropLook } from "../../../domain/model/scenery";
-import { spotIn } from "../../space/matrix";
-import { Vector3 } from "../../space/vector3";
+import type { BoardPicture, PieceShown } from "../../../../application/view/battle/boardPicture";
+import type { PropLook } from "../../../../domain/model/scenery";
+import { spotIn } from "../../../space/matrix";
+import { Vector3 } from "../../../space/vector3";
 import { pieceMatrix } from "./piecePlace";
 
 /** Where a prop's light hangs when nothing burns on it, as a share of its height: a lantern's glass, a pool's surface. */

@@ -1,9 +1,9 @@
-import type { BattleMoment } from "../../../../application/view/battle/battleToShow";
-import type { Point } from "../../../../domain/battle/point";
-import { heightOf as heightOver } from "../../../../domain/battle/point";
-import type { StageFrame } from "../../boardStage";
-import type { FighterFigure, Spillage } from "../../fighterFigure";
-import { spillageOf } from "../../fighterFigure";
+import type { BattleMoment } from "../../../application/view/battle/battleToShow";
+import type { Point } from "../../../domain/battle/point";
+import { heightOf as heightOver } from "../../../domain/battle/point";
+import type { StageFrame } from "../boardStage";
+import type { FighterFigure, Spillage } from "../fighterFigure";
+import { spillageOf } from "../fighterFigure";
 
 /** How far up a body a blow lands, as a share of its height. */
 const STRUCK_AT = 0.62;

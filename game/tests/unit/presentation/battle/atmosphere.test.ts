@@ -1,15 +1,12 @@
 import { ArcRotateCamera, Color3, Color4, DirectionalLight, Mesh, NullEngine, ParticleSystem, PointLight, Scene, Vector3 } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { hexesOver } from "../../../../src/composition/battlefieldProviders";
 import type { Glow } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
 import { stillAir } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
 import { HELL_DUSK, HellAtmosphere } from "../../../../src/presentation/battle/babylon/atmosphere/hellAtmosphere";
 import { applyLook } from "../../../../src/presentation/battle/babylon/atmosphere/particleLook";
 import { gradePicture, GRIM_GRADE } from "../../../../src/presentation/battle/babylon/atmosphere/pictureGrading";
-import { BoardView } from "../../../../src/presentation/battle/babylon/boardView";
-import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
-import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
-import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
+import { BoardLamps } from "../../../../src/presentation/battle/babylon/boardLamps";
+import { glowingPieces } from "../../../../src/presentation/battle/stage/scenery/glowingPieces";
 import { propOf } from "../../support/battleFixtures";
 import { shownBoard } from "../../support/battleShown";
 
@@ -230,7 +227,7 @@ describe("a particle look", () => {
 });
 
 describe("the board's glows", () => {
-  it("tells where each glowing piece's fire burns, the widest first lit by real lights, the rest left dark", async () => {
+  it("tells where each glowing piece's fire burns, the widest first lit by real lights, the rest left dark, until they are put out", () => {
     const lantern = propOf("lantern", { width: 0.4, height: 3 }, { kind: "light", glow: "#ffaa33", fires: [{ right: 0, front: 0, height: 2.7, width: 0.3 }] });
     const brazier = propOf("brazier", { width: 0.7, height: 1 }, { kind: "light", glow: "#ff5522", fires: [{ right: 0, front: 0, height: 0.9, width: 0.7 }] });
     const board = shownBoard({
@@ -239,15 +236,16 @@ describe("the board's glows", () => {
         { propId: "brazier", at: { x: 10, z: 12 }, turn: 0 },
       ],
     });
-    const surfaces = new FlatSurfaces(scene);
-    const view = new BoardView(scene, slabGround(hexesOver)(scene, surfaces), surfaces, new ModelLibrary(scene, () => Promise.reject(new Error("no models"))), () => null);
-    await view.show({ board, props: [lantern, brazier] });
-    expect(view.glows).toHaveLength(9);
-    expect(view.glows[0]?.propId).toBe("brazier");
-    expect(view.glows[0]?.light).not.toBeNull();
-    expect(view.glows[0]?.at.y).toBeLessThan(1);
-    expect(view.glows.filter((glow) => glow.light === null).length).toBeGreaterThan(0);
-    await view.show({ board: shownBoard(), props: [lantern, brazier] });
-    expect(view.glows).toHaveLength(0);
+    const lamps = new BoardLamps(scene);
+    const glows = lamps.kindle(board, glowingPieces(board, [lantern, brazier]));
+    expect(glows).toHaveLength(9);
+    expect(glows[0]?.propId).toBe("brazier");
+    expect(glows[0]?.light).not.toBeNull();
+    expect(glows[0]?.at.y).toBeLessThan(1);
+    expect(glows.filter((glow) => glow.light === null).length).toBeGreaterThan(0);
+    const lit = () => scene.lights.filter((light) => light instanceof PointLight).length;
+    expect(lit()).toBeGreaterThan(0);
+    lamps.putOut();
+    expect(lit()).toBe(0);
   });
 });

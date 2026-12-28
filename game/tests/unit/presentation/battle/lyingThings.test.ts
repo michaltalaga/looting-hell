@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ThingShown } from "../../../../src/application/view/battle/battlePicture";
-import { LyingThings } from "../../../../src/presentation/battle/babylon/lyingThings";
+import { LyingThings } from "../../../../src/presentation/battle/stage/scenery/lyingThings";
 import { GROUND_IN_VIEW, StoreysInView } from "../../../../src/presentation/battle/storeysInView";
 import { spotIn } from "../../../../src/presentation/space/matrix";
 import { Vector3 } from "../../../../src/presentation/space/vector3";

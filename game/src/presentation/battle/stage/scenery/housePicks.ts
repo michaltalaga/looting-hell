@@ -1,10 +1,10 @@
-import type { Footprint } from "../../../domain/battle/footprint";
-import { covers, spotOf } from "../../../domain/battle/footprint";
-import type { Point } from "../../../domain/battle/point";
-import type { Matrix } from "../../space/matrix";
-import { spotIn } from "../../space/matrix";
-import { Vector3 } from "../../space/vector3";
-import { distanceTo } from "../uprightUnder";
+import type { Footprint } from "../../../../domain/battle/footprint";
+import { covers, spotOf } from "../../../../domain/battle/footprint";
+import type { Point } from "../../../../domain/battle/point";
+import type { Matrix } from "../../../space/matrix";
+import { spotIn } from "../../../space/matrix";
+import { Vector3 } from "../../../space/vector3";
+import { distanceTo } from "../../uprightUnder";
 
 /** What of a house a click is on: a door, or the roof, which means the ground it hides. */
 export type HousePick = { readonly doorId: string } | { readonly ground: Point };
