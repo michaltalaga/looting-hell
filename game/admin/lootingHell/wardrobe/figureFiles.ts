@@ -1,13 +1,15 @@
 import { existsSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
+import { DRESSED_LOOKS } from "../../../src/themes/trialBattle/dressedLooks.ts";
+import type { DressedLook } from "../../../src/themes/trialBattle/dressedLooks.ts";
 import { readRecords } from "../../editor/server/contentFiles.ts";
 import { readJsonObject, writeJson } from "../../editor/server/jsonFile.ts";
 import { MADE_FROM_FILE } from "../../editor/server/madeFilesApi.ts";
 import type { JsonObject } from "../../editor/json.ts";
 import { lootingHellFiles } from "../contentFiles.ts";
-import { BATTLE_LOOKS, BATTLE_MODELS, battleFigures, battleModel, drawnFrom } from "./battleFigures.ts";
-import type { BattleFigure, BattleLook } from "./battleFigures.ts";
+import { BATTLE_MODELS, battleFigures, battleModel, drawnFrom } from "./battleFigures.ts";
+import type { BattleFigure } from "./battleFigures.ts";
 
 /** The content a figure is put together from. */
 const COLLECTIONS: readonly string[] = ["parts", "equipment", "warbands", "villagers", "figures"];
@@ -60,9 +62,9 @@ export class FigureFiles {
   /** Takes away the portraits of a figure whose models were made anew: a battle shows how a name begins in their place, until they are taken again. */
   async dropPortraits({ id, outfit }: BattleFigure): Promise<void> {
     const pictured = ["", ...outfit.injuries.map((injury) => `-${injury.id}`)];
-    for (const look of BATTLE_LOOKS) for (const hurt of pictured) await rm(join(this.game, PORTRAITS, `${pictureOf(look, id)}${hurt}.webp`), { force: true });
+    for (const look of DRESSED_LOOKS) for (const hurt of pictured) await rm(join(this.game, PORTRAITS, `${pictureOf(look, id)}${hurt}.webp`), { force: true });
   }
 }
 
 /** What a figure's pictures in a look are named for: its model there. */
-const pictureOf = (look: BattleLook, id: string): string => battleModel(look, id).replace(/^\/models\/|\.glb$/g, "");
+const pictureOf = (look: DressedLook, id: string): string => battleModel(look, id).replace(/^\/models\/|\.glb$/g, "");

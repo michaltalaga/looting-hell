@@ -1,3 +1,5 @@
+import { DRESSED_LOOKS } from "../../../src/themes/trialBattle/dressedLooks.ts";
+import type { DressedLook } from "../../../src/themes/trialBattle/dressedLooks.ts";
 import { idOf } from "../../editor/json.ts";
 import type { Json, JsonObject } from "../../editor/json.ts";
 import type { ContentSnapshot } from "../../editor/schema.ts";
@@ -28,14 +30,11 @@ export type HasModel = (address: string) => boolean;
 
 /** Where the models made of the figures are on the site, a folder for each look. */
 export const BATTLE_MODELS = "/models/trial/dressed";
-/** The looks the game may draw a figure in, each with a model of its own (`src/themes/trialBattle/dressedModels.ts`). */
-export const BATTLE_LOOKS = ["smooth", "sculpted", "drawn"] as const;
-export type BattleLook = (typeof BATTLE_LOOKS)[number];
 
 /** What `handling` says of a figure that holds nothing it fights with. */
 const EMPTY_HAND = "empty-handed";
 
-export const battleModel = (look: BattleLook, id: string): string => `${BATTLE_MODELS}/${look}/${id}.glb`;
+export const battleModel = (look: DressedLook, id: string): string => `${BATTLE_MODELS}/${look}/${id}.glb`;
 
 /** Every dressed figure of the content, a fighter type's, a villager's or a ready one, by its id. A creature is none: its model is made whole. */
 export function battleFigures(content: ContentSnapshot, hasModel: HasModel): readonly BattleFigure[] {
@@ -54,12 +53,12 @@ export function battleFigures(content: ContentSnapshot, hasModel: HasModel): rea
 
 /** Which models each look draws each figure from, as the game reads it (`src/themes/trialBattle/content/dressedFigures.json`): only those there are. */
 export function drawnFrom(figures: readonly BattleFigure[], hasModel: HasModel): JsonObject {
-  const looksOf = ({ id, outfit, attached }: BattleFigure) => BATTLE_LOOKS.filter((look) => hasModel(battleModel(look, id))).map((look) => [look, { body: onSite(battleModel(look, id)), ...(outfit.fleshless ? { fleshless: true } : {}), held: attached.map((thing) => heldIn(look, thing, hasModel)) }]);
+  const looksOf = ({ id, outfit, attached }: BattleFigure) => DRESSED_LOOKS.filter((look) => hasModel(battleModel(look, id))).map((look) => [look, { body: onSite(battleModel(look, id)), ...(outfit.fleshless ? { fleshless: true } : {}), held: attached.map((thing) => heldIn(look, thing, hasModel)) }]);
   return Object.fromEntries(figures.map((figure) => [figure.id, Object.fromEntries(looksOf(figure))]));
 }
 
 /** A thing held as a look draws it: from a copy of its own, where it has one. */
-function heldIn(look: BattleLook, { model, bone, turn, offset, loaded }: Attachment, hasModel: HasModel): Json {
+function heldIn(look: DressedLook, { model, bone, turn, offset, loaded }: Attachment, hasModel: HasModel): Json {
   const own = `${BATTLE_MODELS}/${look}/held/${model.split("/").at(-1)}`;
   return { model: onSite(hasModel(own) ? own : model), bone, fit: { turn: inAxes(turn), offset: inAxes(offset) }, ...(loaded ? { loaded } : {}) };
 }

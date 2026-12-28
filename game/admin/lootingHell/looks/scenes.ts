@@ -1,12 +1,9 @@
 import { TRIAL_FIGURES } from "../../../src/composition/trialFigures.ts";
-import type { FigureSet } from "../../../src/composition/trialFigures.ts";
-import { WHOLE } from "../../../src/presentation/battle/dressedFigure.ts";
 import { grimScenery } from "../../../src/presentation/battle/grimScenery.ts";
 import { injured } from "../../../src/presentation/battle/injuredFigure.ts";
 import { trialFiguresFor3D, trialFiguresForPixels } from "../../../src/presentation/battle/trialFigure.ts";
 import type { TrialFigures } from "../../../src/presentation/battle/trialFigure.ts";
 import { LOOT_MODELS } from "../../../src/themes/lootingHell/camp.ts";
-import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels.ts";
 import { asArray, idOf, isJsonObject, objectAt, textOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
 import type { PanelView } from "../../editor/schema.ts";
@@ -23,50 +20,23 @@ import { outfitOf } from "../wardrobe/outfit.ts";
 import { BUILDING_MOVES } from "./buildingMoves.ts";
 import { liquidsOf } from "./liquids.ts";
 import { BLANK_LOOK, lookFigure, partFits } from "./look.ts";
-import { HELD_IN_PIXELS } from "./pixelFigures.ts";
+import { DRAWN_MODELS } from "./otherModels/drawnModels.ts";
+import type { OtherModels, OwnedFigureShown } from "./otherModels/otherModels.ts";
+import { figureInPixels, SCULPTED_MODELS } from "./otherModels/sculptedModels.ts";
 import type { PixelFigures } from "./pixelFigures.ts";
+import { sideBySide } from "./scene.ts";
+import type { Describe, OtherScene, Scene } from "./scene.ts";
 
-/** What a 3D view shows for its record. */
-export interface Scene {
-  /** At the best quality there is. */
-  readonly figures: readonly Figure[];
-  /** The same from each of the other models that the game's looks draw it from, where there are such: each look is offered only where its own are here. Asked for only when it is to be shown, as what isn't made yet is then made. */
-  readonly alsoAs?: Partial<Record<FigureSet, () => PixelArt>>;
-  /** Whether nothing better was made yet than the simple models drawn for pixel art. */
-  readonly simple?: boolean;
-  /** What can't be shown yet, and why. */
-  readonly notes: readonly string[];
-}
+export type { Describe, Scene } from "./scene.ts";
 
-/** A scene in pixel art, or drawn. */
-export interface PixelArt {
-  readonly figures: readonly Figure[];
-  /** Said while some of the figures still show as they were, as they are being made as they are now. */
-  readonly making?: string;
-  /** What couldn't be made, and why. */
-  readonly notes: readonly string[];
-}
-
-/** What to show for a record as it stands now, with the models made so far. */
-export type Describe = (record: JsonObject, view: PanelView, pixels: PixelFigures) => Scene;
+/** The models besides the best that dressed figures may be shown from: one more is a line here. */
+const OTHER_MODELS: readonly OtherModels[] = [SCULPTED_MODELS, DRAWN_MODELS];
 
 const nothing = (note: string): Scene => ({ figures: [], notes: [note] });
 const NOT_MADE = nothing("No model yet: generate it.");
 
 /** The dressed figure that shows how big things are: one whose arms hang at its sides, with nothing in its hands, in either version. */
 const SCALE_FIGURE = "drummer";
-/** Where the models of what is held are. */
-const HELD = "/models/wardrobe/held/";
-/** What a model for pixel art calls the body itself, among the pieces it is made of. */
-const BODY_PIECE = "body";
-const MAKING = "Making it in pixel art…";
-const DRAWN_NOTE = "As an AI last drew it: what was changed since shows once it is drawn again.";
-
-/** A figure as the content has it, and as it is shown at its best. */
-interface OwnedFigureShown {
-  readonly own: JsonObject;
-  readonly figure: Figure;
-}
 
 const figuresNow = (view: PanelView): readonly JsonObject[] => figuresIn(view.content()).map(({ figure }) => figure);
 /** Who shows how big things are; any other man where that one was deleted, none where there are no men. */
@@ -80,52 +50,12 @@ function figureNow(view: PanelView, figure: JsonObject): Figure {
   return dressedFigure(figure, (collection, own) => view.madeFileUrl(collection, own), partFits(view.content()), partHandlings(view.content()));
 }
 
-/** The same as the game's pixel looks draw it: the creature it is, or the model sculpted for them of what it has on. One that never had a model stands in for it as it is in full quality. */
-function figureInPixels(record: JsonObject, shown: Figure, pixels: PixelFigures): PixelArt {
-  const { id, whole } = bodyOf(record);
-  const creature = whole ? trialFiguresForPixels(id) : null;
-  if (creature) return { figures: [{ ...figureInGame(creature), part: BODY_PART, label: shown.label }], notes: [] };
-  const { model, making, failed } = pixels.modelOf(idOf(record), outfitOf(record, shown));
-  return {
-    figures: [model ? sculptedAs(shown, model) : shown],
-    ...(making === undefined ? {} : { making: making || MAKING }),
-    notes: failed === undefined ? [] : [`It couldn't be made in pixel art as it is now: ${failed}`],
-  };
-}
-
-/** A dressed figure in one model sculpted for pixel art, with what it holds as sculpted for it too. */
-function sculptedAs({ model: body, part, worn = [], attached = [], moves = [], label }: Figure, model: string): Figure {
-  const pieces = Object.fromEntries([[BODY_PIECE, part], ...worn.map((piece) => [pieceOf(piece.model), piece.part])]) as Record<string, string | undefined>;
-  return {
-    model,
-    // The model the game has of it holds more: what its lasting injuries would leave.
-    show: [WHOLE],
-    body,
-    pieces,
-    attached: attached.map((held) => ({ ...held, model: held.model.replace(HELD, HELD_IN_PIXELS) })),
-    // Its clips are named after the moves they show.
-    moves: moves.map((move) => ({ ...move, clip: move.id })),
-    label,
-  };
-}
-
-/** Dressed figures from each of the models the game has of them besides their best. */
-const inEveryLook = (shown: readonly OwnedFigureShown[], pixels: PixelFigures): Scene["alsoAs"] => ({ pixel: () => sideBySide(shown.map(({ own, figure }) => figureInPixels(own, figure, pixels))), ...figuresDrawn(shown) });
-
-/** Figures as an AI drew them on their models (`pipeline/drawn/`); nothing where one of them hasn't been. */
-function figuresDrawn(shown: readonly OwnedFigureShown[]): Scene["alsoAs"] {
-  const drawn = shown.flatMap(({ own, figure: { label, moves = [] } }) => {
-    const { [idOf(own)]: made } = DRESSED_MODELS.drawn;
-    const inGame = made && TRIAL_FIGURES.drawn(idOf(own));
-    return inGame ? [{ ...figureInGame(inGame), moves: moves.map((move) => ({ ...move, clip: move.id })), label }] : [];
-  });
-  return drawn.length === shown.length ? { drawn: () => ({ figures: drawn, notes: [DRAWN_NOTE] }) } : {};
-}
-
-/** Several scenes in pixel art as one, side by side. */
-function sideBySide(scenes: readonly PixelArt[]): PixelArt {
-  const making = scenes.find((scene) => scene.making !== undefined)?.making;
-  return { figures: scenes.flatMap(({ figures }) => figures), ...(making === undefined ? {} : { making }), notes: scenes.flatMap(({ notes }) => notes) };
+/** Dressed figures from each of the other models that the game's looks draw them from, as far as all of them have one. */
+function inEveryLook(shown: readonly OwnedFigureShown[], pixels: PixelFigures): Scene["alsoAs"] {
+  return Object.fromEntries(OTHER_MODELS.flatMap(({ set, sceneOf }) => {
+    const scenes = shown.flatMap((each) => sceneOf(each, pixels) ?? []);
+    return scenes.length === shown.length ? [[set, () => sideBySide(scenes.map((scene) => scene()))]] : [];
+  }));
 }
 
 /** A dressed figure with nothing in its hands but this. */
@@ -137,7 +67,7 @@ function scaleFigure(view: PanelView): Figure[] {
 }
 
 /** The same as the pixel looks draw it. */
-function scaleFigureInPixels(view: PanelView, pixels: PixelFigures): PixelArt {
+function scaleFigureInPixels(view: PanelView, pixels: PixelFigures): OtherScene {
   const record = forScale(view);
   if (!record) return { figures: [], notes: [] };
   const drawn = figureInPixels(record, figureNow(view, record), pixels);

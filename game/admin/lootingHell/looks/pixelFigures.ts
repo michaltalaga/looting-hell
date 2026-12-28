@@ -1,6 +1,7 @@
 import type { Json } from "../../editor/json.ts";
 import { madeState } from "../../editor/madeFiles.ts";
 import type { MadeFiles, MakeResult } from "../../editor/madeFiles.ts";
+import { BATTLE_MODELS, battleModel } from "../wardrobe/battleFigures.ts";
 import { outfitJson } from "../wardrobe/outfit.ts";
 import type { Outfit } from "../wardrobe/outfit.ts";
 import { messageOf } from "../../editor/messageOf.ts";
@@ -8,7 +9,7 @@ import { messageOf } from "../../editor/messageOf.ts";
 /** What the server's maker of these models calls them. */
 export const PIXEL_DRAFTS = "pixel-drafts";
 /** Where the game's own models of dressed figures for pixel art are, by the figures' ids, with a note of what each was made from. */
-const IN_GAME = "/models/trial/dressed/sculpted";
+const IN_GAME = `${BATTLE_MODELS}/sculpted`;
 export const IN_GAME_MADE_FROM = `${IN_GAME}/made.json`;
 /** Where what figures hold is, sculpted for pixel art as they are. */
 export const HELD_IN_PIXELS = `${IN_GAME}/held/`;
@@ -135,7 +136,7 @@ export class MadePixelFigures implements PixelFigures {
   }
 }
 
-const modelInGame = (figureId: string): string => `${IN_GAME}/${figureId}.glb`;
+const modelInGame = (figureId: string): string => battleModel("sculpted", figureId);
 
 const HASH_START = 0xcbf29ce484222325n;
 const HASH_PRIME = 0x100000001b3n;

@@ -3,11 +3,11 @@ import { dirname, join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Blender } from "../../../admin/blender/blender.ts";
 import type { JsonObject } from "../../../admin/editor/json.ts";
-import { BATTLE_LOOKS } from "../../../admin/lootingHell/wardrobe/battleFigures.ts";
 import type { BattleFigure } from "../../../admin/lootingHell/wardrobe/battleFigures.ts";
 import { FigureFiles } from "../../../admin/lootingHell/wardrobe/figureFiles.ts";
 import { figureMaker } from "../../../admin/lootingHell/wardrobe/figureMaker.ts";
 import { outfitJson } from "../../../admin/lootingHell/wardrobe/outfit.ts";
+import { DRESSED_LOOKS } from "../../../src/themes/trialBattle/dressedLooks.ts";
 import { GAME } from "../support/publicFiles.ts";
 import { scratchFolder } from "../support/scratchFolder.ts";
 
@@ -59,7 +59,7 @@ describe("the game's models of its dressed figures", () => {
         say("sculpting");
         if (failing.includes(id)) throw new Error("the clay cracked");
         made.push(id);
-        for (const look of BATTLE_LOOKS) writeFileSync(join(folder, look, `${id}.glb`), `${id} as it is now`);
+        for (const look of DRESSED_LOOKS) writeFileSync(join(folder, look, `${id}.glb`), `${id} as it is now`);
         writeFileSync(inGame(MADE_FROM), JSON.stringify({ ...json(MADE_FROM), [id]: outfitJson(outfit) }));
       },
     };
