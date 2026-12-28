@@ -82,8 +82,7 @@ def with_camp_moves(library: Glb, camp: Glb) -> GlbWriter:
     clips = [(clip["name"], theirs.clip(clip["name"])) for clip in camp.json["animations"] if clip["name"] not in (*moves, FOLD_ARMS)]
     times, pose = folded_arms.arms_folded(body)
     clips.append((FOLD_ARMS, pose.keys(times)))
-    # The right hand goes on holding what it holds.
-    clips += [(name, {key: keys for key, keys in made(body, name, move).items() if not key[0].endswith(RIGHT_FINGERS)}) for name, move in moves.items()]
+    clips += [(name, still_holding(move, made(body, name, move))) for name, move in moves.items()]
     writer.json["animations"] = [write_clip(writer, name, keys, theirs.nodes, None, UNHURRIED if name in chores.MOVES else FRAMES_A_SECOND) for name, keys in clips]
     return writer
 
@@ -95,7 +94,7 @@ def with_arms_full(library: Glb, camp: Glb) -> GlbWriter:
     writer.json |= {key: value for key, value in camp.json.items() if key in ("scene", "scenes", "nodes")}
     times, pose = jogged(body)
     body.learned[JOG] = in_place(body) | pose.keys(times, (HIPS,))
-    clips = [(name, {key: keys for key, keys in made(body, name, move).items() if not key[0].endswith(RIGHT_FINGERS)}) for name, move in loot.moves(body).items() if name in loot.IN_BATTLE]
+    clips = [(name, still_holding(move, made(body, name, move))) for name, move in loot.moves(body).items() if name in loot.IN_BATTLE]
     writer.json["animations"] = [write_clip(writer, name, keys, theirs.nodes, None, FRAMES_A_SECOND) for name, keys in clips]
     return writer
 
@@ -106,6 +105,11 @@ def made(body: Body, name: str, move: Move) -> dict:
     print(f"  {name}: {times[-1]:.2f} s" + (f", a hand is off by {off * 100:.0f} cm" if off > FAR else ""))
     body.learned[name] = pose.keys(times)
     return body.learned[name]
+
+
+def still_holding(move: Move, keys: dict) -> dict:
+    """A move's keys without those of the right hand's fingers, which go on holding what they hold, unless the move says itself how they are."""
+    return keys if move.closed is not None else {key: values for key, values in keys.items() if not key[0].endswith(RIGHT_FINGERS)}
 
 
 def in_place(body: Body) -> dict:
