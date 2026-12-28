@@ -6,6 +6,7 @@ import { composeGame } from "./composition/composeGame";
 import { composeOptions } from "./composition/composeOptions";
 import { mapQuill } from "./composition/mapQuill";
 import { missionSheets } from "./composition/missionSheets";
+import { PLAIN_VIEWS } from "./composition/plainViews";
 import { playersGames } from "./composition/playersGames";
 import { battleSplashes, campSounds, composeSound } from "./composition/composeSound";
 import { showDice } from "./composition/showDice";
@@ -29,7 +30,6 @@ import { campPictureStore } from "./composition/pictureStores";
 import { CAMPAIGN_KITS } from "./composition/uiKits";
 import { CampStyles } from "./presentation/camp/campStyles";
 import { fighterCard } from "./presentation/camp/fighterCard";
-import { plainCampScene } from "./presentation/camp/plainCampScene";
 import { KeptSeenBand } from "./presentation/camp/road/seenBand";
 import { SteeringHint } from "./presentation/camp/steeringHint";
 import { markLook } from "./presentation/dom/markLook";
@@ -105,7 +105,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
   const game = composeGame({
     view: new DomStrategicView(
       app,
-      { styles, standIn: plainCampScene, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), dice: showDice(window.navigator), seen: new KeptSeenBand(tabSettings(window), gameId), ...editing },
+      { styles, standIns: PLAIN_VIEWS, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), dice: showDice(window.navigator), seen: new KeptSeenBand(tabSettings(window), gameId), ...editing },
       { missions, map: new PaintedMap(FUNNEL, drawing, missions, mapQuill(window, paints, sounds)) },
       CAMPAIGN_KITS,
       { options: [new OptionsTray(options, links).element], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },

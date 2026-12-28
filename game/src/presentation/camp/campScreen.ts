@@ -12,7 +12,7 @@ import "./camp.css";
 import { cardSlot } from "./cardSlot";
 import type { CampListener } from "./campMoments";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneFighter } from "./campScene";
-import type { CampStyles } from "./campStyles";
+import type { CampStyles, StandIns } from "./campStyles";
 import { Hiring } from "./hiring";
 import { MapOver } from "./mapOver";
 import { pictureSlot } from "./picture";
@@ -30,8 +30,8 @@ import type { FighterTypeEditor } from "./typeEditor";
 export interface CampScreenParts {
   /** How the camp is drawn. */
   readonly styles: CampStyles;
-  /** Shown in place of the camp in a browser that can't draw it in 3D: everything that can be picked there. */
-  readonly standIn: CampSceneMaker;
+  /** Shown in a browser that can't draw the camp in 3D: everything that can be picked there. */
+  readonly standIns: StandIns;
   /** Rolls what is only for show, such as what a smith is making. */
   readonly dice: RandomSource;
   /** Keeps how the player saw the band last, also for when the page is loaded anew; without it, that is kept for as long as this page is open. */
@@ -194,7 +194,7 @@ export class CampScreen {
   }
 
   private make(setting: CampSetting): void {
-    const { styles, standIn, hint } = this.parts;
+    const { styles, standIns, hint } = this.parts;
     const hear: CampListener = (moment) => {
       this.parts.hear?.(moment);
       hint?.hear(moment);
@@ -204,7 +204,7 @@ export class CampScreen {
     const raise = (makeScene: CampSceneMaker) => {
       if (this.making !== making || !this.model) return;
       this.scene = makeScene(setting, (target) => this.pick(target), (missions) => this.missions.strip(missions), this.whereabouts, hear, () => this.roomBesideCard());
-      this.isStoodIn = makeScene === standIn;
+      this.isStoodIn = makeScene === standIns.camp;
       this.making = null;
       this.ensureScene(this.model);
       this.reading.comeUp(false);
@@ -212,7 +212,7 @@ export class CampScreen {
     };
     styles.chosen.camp().then(raise).catch((error: unknown) => {
       console.warn("The camp couldn't be shown in 3D", error);
-      raise(standIn);
+      raise(standIns.camp);
     });
   }
 

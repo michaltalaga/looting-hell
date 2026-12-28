@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Intent } from "../../../../src/application/view/intent";
 import type { MusterScreenModel } from "../../../../src/application/view/viewModel";
 import { CampStyles } from "../../../../src/presentation/camp/campStyles";
+import { musterCards } from "../../../../src/presentation/muster/musterCards";
 import { MusterScreen } from "../../../../src/presentation/muster/musterScreen";
 import type { MusterPlace, MusterViewMaker } from "../../../../src/presentation/muster/musterView";
 import { style, twoLooks } from "../camp/campFixtures";
@@ -36,7 +37,7 @@ const written: MusterViewMaker = (_setting, given) => {
 };
 const using = (load: () => Promise<MusterViewMaker>) => {
   look = twoLooks();
-  screen = new MusterScreen(parchments(), new CampStyles([{ ...style("3d"), muster: load }, { ...style("pixel"), muster: load }], look));
+  screen = new MusterScreen(parchments(), new CampStyles([{ ...style("3d"), muster: load }, { ...style("pixel"), muster: load }], look), musterCards);
 };
 /** Draws the screen, and lets the view load. */
 const show = async (model: MusterScreenModel, inBattle = false) => {

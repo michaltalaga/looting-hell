@@ -8,7 +8,6 @@ import { actionButton, el } from "../dom/elements";
 import { withGold } from "../dom/goldText";
 import { Tray } from "../dom/tray";
 import { ways } from "../dom/ways";
-import { musterCards } from "./musterCards";
 import type { MusterView, MusterViewMaker } from "./musterView";
 import "../camp/camp.css";
 import "./muster.css";
@@ -41,15 +40,17 @@ interface Shown {
 export class MusterScreen {
   private readonly quests: MissionBoardView;
   private readonly styles: CampStyles;
+  private readonly standIn: MusterViewMaker;
   private shown: Shown | null = null;
   /** The whole screen, as last drawn. */
   private screen: HTMLElement | null = null;
   private readonly numbers = new Tray("muster-numbers", buttonClass("other"));
 
-  /** The band is drawn in the style the camp is drawn in. */
-  constructor(quests: MissionBoardView, styles: CampStyles) {
+  /** The band is drawn in the style the camp is drawn in, or by `standIn` where that can't be drawn. */
+  constructor(quests: MissionBoardView, styles: CampStyles, standIn: MusterViewMaker) {
     this.quests = quests;
     this.styles = styles;
+    this.standIn = standIn;
   }
 
   /** `inBattle`: those picked are on their way into a battle, which needs the room the band takes: it goes dark, and is gone. */
@@ -107,7 +108,7 @@ export class MusterScreen {
     return shown;
   }
 
-  /** The band in the style the camp is drawn in, or as cards where that can't be drawn. */
+  /** The band in the style the camp is drawn in, or as its stand-in shows it. */
   private opened(key: string, warbandType: string): Shown {
     const shown: Shown = { key, stage: el("div", { className: "muster-stage", attrs: { role: "group", "aria-label": "Band" } }), room: el("div", { className: "muster-room", attrs: { "aria-hidden": "true" } }), side: el("aside", { className: "quest-beside muster-side", attrs: { "aria-label": "The mission", "data-testid": "muster-mission" } }), view: null, hasSetOut: false, leaving: null, choices: [], press: () => undefined };
     const setting = this.styles.settingFor(warbandType);
@@ -120,7 +121,7 @@ export class MusterScreen {
     };
     this.styles.chosen.muster().then(showWith).catch((error: unknown) => {
       console.warn("The band couldn't be shown in 3D while a team is picked", error);
-      showWith(musterCards);
+      showWith(this.standIn);
     });
     return shown;
   }

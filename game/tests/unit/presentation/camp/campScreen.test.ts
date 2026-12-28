@@ -6,6 +6,7 @@ import type { Intent } from "../../../../src/application/view/intent";
 import { strategicViewModel } from "../../../../src/application/view/strategicViewModel";
 import type { MapScreenModel } from "../../../../src/application/view/mapScreenModel";
 import type { BoardScreenModel, CampScreenModel, ImprovementCardModel, TearDownModel } from "../../../../src/application/view/viewModel";
+import { PLAIN_VIEWS } from "../../../../src/composition/plainViews";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, Prompter, SheetsOver, StandingBoard } from "../../../../src/presentation/camp/campScene";
 import { PICKED } from "../../../../src/presentation/dom/clicks";
 import { CampScreen } from "../../../../src/presentation/camp/campScreen";
@@ -108,7 +109,7 @@ const without3d = () => {
 };
 
 function open(overrides: Partial<CampScreenParts> = {}): void {
-  screen = new CampScreen({ styles: drawnBy(), standIn: recording("standIn"), dice: { next: () => dice.shift() ?? 0 }, ...overrides }, waysOn());
+  screen = new CampScreen({ styles: drawnBy(), standIns: { ...PLAIN_VIEWS, camp: recording("standIn") }, dice: { next: () => dice.shift() ?? 0 }, ...overrides }, waysOn());
   document.body.append(screen.element);
   element = screen.element;
   screen.render(model, (intent) => intents.push(intent));
@@ -772,7 +773,7 @@ describe("the camp screen", () => {
     });
 
     it("stands before the board at once when the game is opened there or comes back from the line-up", async () => {
-      screen = new CampScreen({ styles: withBoard(), standIn: recording("standIn"), dice: { next: () => 0 } }, waysOn());
+      screen = new CampScreen({ styles: withBoard(), standIns: { ...PLAIN_VIEWS, camp: recording("standIn") }, dice: { next: () => 0 } }, waysOn());
       element = screen.renderBoard(board, emit);
       // Painted planks stand in until the camp can be seen.
       expect(reading()).toBe("planks");

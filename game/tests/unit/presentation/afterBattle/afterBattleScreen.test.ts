@@ -5,6 +5,7 @@ import type { MissionNameModel } from "../../../../src/application/view/missionC
 import type { AftermathScreenModel, ClientModel, FallenModel, Fate, GrowthModel, LootLineModel, RosterRowModel, VeteranModel } from "../../../../src/application/view/viewModel";
 import type { Intent } from "../../../../src/application/view/intent";
 import type { AfterBattleMoment } from "../../../../src/presentation/afterBattle/afterBattleMoments";
+import { bandInPictures } from "../../../../src/presentation/afterBattle/bandInPictures";
 import { AfterBattleScreen } from "../../../../src/presentation/afterBattle/afterBattleScreen";
 import type { AfterBattleViewMaker, Fought, Haul, LootTold } from "../../../../src/presentation/afterBattle/afterBattleView";
 import { TELLING_PACES } from "../../../../src/presentation/afterBattle/tellingPaces";
@@ -114,7 +115,7 @@ const quests = {
 };
 const open = async (model = MODEL, afterBattle = () => Promise.resolve(written)) => {
   const styles = new CampStyles([{ ...style("3d"), afterBattle }, { ...style("pixel"), afterBattle }], look);
-  screen = new AfterBattleScreen(model, { styles, quests, announce: (moment) => moments.push(moment), pace }, (intent) => asked.push(intent));
+  screen = new AfterBattleScreen(model, { styles, standIn: bandInPictures, quests, announce: (moment) => moments.push(moment), pace }, (intent) => asked.push(intent));
   document.body.append(screen.element);
   await vi.advanceTimersByTimeAsync(A_WHILE);
   told = told.filter((what) => what !== "as always");
