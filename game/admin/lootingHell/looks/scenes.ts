@@ -258,7 +258,7 @@ function partsOfHouse(prop: JsonObject): readonly { readonly id: string; readonl
 
 /**
  * A prop beside the figure for scale, a house to go into in its parts: the grim one that stands in for it in ordinary 3D, where there is one. In pixel
- * art, both, as the battle has the one in its grim mood and the other in its bright one.
+ * art, its own model, and both where the battle has the one in its grim mood and the other in its bright one.
  */
 export const propScene: Describe = (record, view, pixels) => {
   const id = idOf(record);
@@ -272,8 +272,12 @@ export const propScene: Describe = (record, view, pixels) => {
     return model ? [{ model, scenery, label }] : [];
   });
   const drawn = [{ model: best, scenery, surfaces, ...(parts.length > 0 ? { label: "Ground floor" } : {}) }, ...parts];
-  const pixelArt = isGrimOnItsOwn(record) || !plain || best === plain ? drawn : [{ ...drawn[0], label: GRIM_IN_PIXELS }, { model: plain, scenery, surfaces, label: PLAIN_IN_PIXELS }];
-  return { figures: [...drawn, ...scaleFigure(view)], alsoAs: { pixel: () => sideBySide([{ figures: pixelArt, notes: [] }, scaleFigureInPixels(view, pixels)]) }, simple: best === plain && !isGrimOnItsOwn(record), notes: [] };
+  const inPixels = () => {
+    if (isGrimOnItsOwn(record) || !plain || best === plain) return drawn;
+    const own = { model: plain, scenery, surfaces };
+    return record["grimInPixels"] === true ? [{ ...drawn[0], label: GRIM_IN_PIXELS }, { ...own, label: PLAIN_IN_PIXELS }] : [own];
+  };
+  return { figures: [...drawn, ...scaleFigure(view)], alsoAs: { pixel: () => sideBySide([{ figures: inPixels(), notes: [] }, scaleFigureInPixels(view, pixels)]) }, simple: best === plain && !isGrimOnItsOwn(record), notes: [] };
 };
 
 /** What is on a building's plot before anything is built there (`pipeline/camp/shapes.py`). */

@@ -11,5 +11,6 @@
   },
   "cover": "light",
   "blocksMovement": false,
-  "glow": null
+  "glow": null,
+  "grimInPixels": true
 }

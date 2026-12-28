@@ -138,6 +138,14 @@ describe("the trial battle", () => {
     }
   });
 
+  it("draws Hell's scenery in full quality in ordinary 3D and as made for pixel art in pixels, where only what belongs above ground turns grim", () => {
+    const { bright, grimdark } = trialLooks({ read: readModel, modelUrl: (collection, id) => `${collection}/${id}` }, openingOnBand(1280, 800));
+    const drawnBy = (looks: typeof bright, id: string) => ["pew", "barrel"].map((prop) => looks.find((look) => look.id === id)?.propModel?.(prop));
+    for (const looks of [bright, grimdark]) expect(drawnBy(looks, FIRST_TRIAL_LOOK)).toEqual(["props/grim-pew", "props/grim-barrel"]);
+    expect(drawnBy(grimdark, "pixel-2")).toEqual(["props/pew", "props/grim-barrel"]);
+    expect(drawnBy(bright, "pixel-2")).toEqual(["props/pew", "props/barrel"]);
+  });
+
   it("has somebody stand in, in every look, for a fighter whose type was deleted since they were hired", () => {
     const { bright, grimdark } = trialLooks({ read: readModel, modelUrl: () => null }, openingOnBand(1280, 800));
     for (const look of [...bright, ...grimdark]) {

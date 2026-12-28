@@ -3,7 +3,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { PART_SHAPES } from "../../../admin/lootingHell/looks/parts.ts";
-import { isGrim, PROP_SHAPES } from "../../../admin/lootingHell/terrain/propShapes.ts";
+import { isGrim } from "../../../admin/lootingHell/terrain/grimShapes.ts";
+import { PROP_SHAPES } from "../../../admin/lootingHell/terrain/propShapes.ts";
 import { CREATURES } from "../../../src/themes/lootingHell/creatures.ts";
 
 const PIPELINE = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../pipeline");

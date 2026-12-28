@@ -18,5 +18,6 @@
     "front": -0.25
   },
   "glow": null,
-  "hasFront": true
+  "hasFront": true,
+  "grimInPixels": true
 }

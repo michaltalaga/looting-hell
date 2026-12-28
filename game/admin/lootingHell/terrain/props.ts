@@ -6,7 +6,8 @@ import type { JsonObject } from "../../editor/json.ts";
 import { optionsOf } from "../../editor/schema.ts";
 import type { Collection, Field, Option } from "../../editor/schema.ts";
 import { BLANK_SOURCE, PICTURE_DRAFTS, sourceFields, sourceOf } from "../sources/modelSource.ts";
-import { isGrim, PROP_SHAPES } from "./propShapes.ts";
+import { isGrim } from "./grimShapes.ts";
+import { PROP_SHAPES } from "./propShapes.ts";
 
 /** What a prop is, which a terrain's generator may use to place it: houses in rows, trees scattered. */
 export const PROP_KINDS: readonly (Option & { readonly plural: string })[] = Object.entries(
@@ -173,6 +174,7 @@ export const PROPS: Collection = {
       HOUSE,
       { kind: "ref", key: "lineStart", label: "In a line, begins with", collection: "props", none: "Nothing else", beside: "made" },
       { kind: "boolean", key: "hasFront", label: "Has a front (faces the player)", beside: "made" },
+      { kind: "boolean", key: "grimInPixels", label: "In pixel art, its full-quality model where all is grim", beside: "made" },
     ],
     blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, kind: "other", ...BLANK_SOURCE, size: { width: 1, depth: 1, height: 1 }, cover: "none", blocksMovement: true, glow: null }),
   },

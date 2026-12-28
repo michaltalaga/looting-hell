@@ -12,5 +12,6 @@
   "cover": "heavy",
   "blocksMovement": true,
   "glow": "#8ff0d0",
-  "hasFront": true
+  "hasFront": true,
+  "grimInPixels": true
 }

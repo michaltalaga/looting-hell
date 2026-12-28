@@ -8,7 +8,7 @@ import type { Json, JsonObject } from "../../editor/json.ts";
 import type { Maker } from "../../editor/server/madeFilesApi.ts";
 import { sourceFile } from "../../editor/server/sourcesApi.ts";
 import { meshFromPicture } from "../sources/aiSources.ts";
-import { isGrim } from "../terrain/propShapes.ts";
+import { isGrim } from "../terrain/grimShapes.ts";
 import { PIXEL_DRAFTS } from "./pixelFigures.ts";
 
 /** The Blender release the pipeline's scripts are written for. */

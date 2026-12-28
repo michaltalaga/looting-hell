@@ -90,11 +90,14 @@ const drawnInHell = (light: HellLight): Setting3D => adriftInHell({ ...light, gr
 /** What each of the game's looks draws the figures on trial as, by its id. */
 const FIGURES_IN: ReadonlyMap<string, TrialFigures> = new Map(GAME_LOOKS.map(({ id, figures }) => [id, TRIAL_FIGURES[figures]]));
 
-/** The trial's looks in each mood, the same ones in both, all opening on the same view and keeping it from one to another. In the grim one, the pixel looks show the scenery made grim too. `lens`: how the pixel looks see depth, where not as the game's battles do. */
+/** The props whose grim model pixel art draws too, where the land is cursed. Hell's own are grim as they are, and were made for pixel art, in which a model full of detail turns to mud. */
+const GRIM_IN_PIXELS: ReadonlySet<string> = new Set(LOOTING_HELL.battlefield?.props.filter(({ grimInPixels }) => grimInPixels).map(({ id }) => id));
+
+/** The trial's looks in each mood, the same ones in both, all opening on the same view and keeping it from one to another. In the grim one, the pixel looks show the ordinary scenery made grim too. `lens`: how the pixel looks see depth, where not as the game's battles do. */
 export function trialLooks(sources: LookSources, opening: OpeningSight, lens?: PixelLens): Readonly<Record<TrialMood, readonly BoardLook[]>> {
   const sights = new SightKeeper(opening);
   return {
-    grimdark: looksIn(HELL_DUSK, { ...sources, modelUrl: grimScenery(sources.modelUrl) }, sights, lens).map((look) => ({ ...look, boardAs: grimBoard })),
+    grimdark: looksIn(HELL_DUSK, { ...sources, modelUrl: grimScenery(sources.modelUrl, (id) => GRIM_IN_PIXELS.has(id)) }, sights, lens).map((look) => ({ ...look, boardAs: grimBoard })),
     bright: looksIn(HELL_DAY, sources, sights, lens),
   };
 }

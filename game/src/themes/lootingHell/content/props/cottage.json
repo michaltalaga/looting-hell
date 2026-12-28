@@ -17,5 +17,6 @@
     "right": 0.1,
     "front": 0.05
   },
-  "glow": null
+  "glow": null,
+  "grimInPixels": true
 }

@@ -12,5 +12,6 @@
   "cover": "light",
   "blocksMovement": true,
   "glow": null,
-  "hasFront": true
+  "hasFront": true,
+  "grimInPixels": true
 }

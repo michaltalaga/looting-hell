@@ -1,4 +1,5 @@
 import type { Option } from "../../editor/schema.ts";
+import { GRIM_SHAPES } from "./grimShapes.ts";
 
 /** Things of the world above: houses, trees, what stands in a street or a village. */
 const EARTHLY: readonly Option[] = [
@@ -210,60 +211,8 @@ const HELLISH: readonly Option[] = [
   { id: "lords_box", label: "Lord's box" },
 ];
 
-/** Earthly things again, sculpted and painted in the grim style of the dressed figures (`pipeline/scenery/`). */
-const GRIM: readonly Option[] = [
-  { id: "grim_barrel", label: "Barrel, grim" },
-  { id: "grim_black_spring", label: "Spring of the black river, grim" },
-  { id: "grim_blood_spring", label: "Spring of boiling blood, grim" },
-  { id: "grim_bread_oven", label: "Oven, grim" },
-  { id: "grim_broad_tree", label: "Broad tree, grim" },
-  { id: "grim_broken_cart", label: "Overturned cart, grim" },
-  { id: "grim_broken_column", label: "Broken column, grim" },
-  { id: "grim_bush", label: "Bush, grim" },
-  { id: "grim_cart", label: "Cart, grim" },
-  { id: "grim_chair", label: "Chair, grim" },
-  { id: "grim_coffin", label: "Open coffin, grim" },
-  { id: "grim_cottage", label: "Thatched cottage, grim" },
-  { id: "grim_crate", label: "Crate, grim" },
-  { id: "grim_dead_tree", label: "Dead tree, grim" },
-  { id: "grim_farmhouse", label: "Farmhouse to go into, its lower half" },
-  { id: "grim_farmhouse_door", label: "Farmhouse to go into, its door" },
-  { id: "grim_farmhouse_top", label: "Farmhouse to go into, its roof" },
-  { id: "grim_tall_farmhouse", label: "Tall farmhouse to go into, its ground floor" },
-  { id: "grim_tall_farmhouse_cellar", label: "Tall farmhouse to go into, its cellar" },
-  { id: "grim_tall_farmhouse_top", label: "Tall farmhouse to go into, its roof" },
-  { id: "grim_tall_farmhouse_upper", label: "Tall farmhouse to go into, its upper floor" },
-  { id: "grim_fence", label: "Fence, grim" },
-  { id: "grim_haystack", label: "Haystack, grim" },
-  { id: "grim_house", label: "House, grim" },
-  { id: "grim_iron_fence", label: "Graveyard railings, grim" },
-  { id: "grim_lamp_post", label: "Lamp post, grim" },
-  { id: "grim_laundry_line", label: "Sinners' laundry, grim" },
-  { id: "grim_market_stall", label: "Soul market stall, grim" },
-  { id: "grim_mausoleum", label: "Mausoleum, grim" },
-  { id: "grim_notice_board", label: "Notice board, grim" },
-  { id: "grim_pine", label: "Pine, grim" },
-  { id: "grim_pitch_spring", label: "Spring of boiling pitch, grim" },
-  { id: "grim_puppet_booth", label: "Puppet booth, grim" },
-  { id: "grim_reliquary", label: "Reliquary to carry off" },
-  { id: "grim_rock", label: "Rock, grim" },
-  { id: "grim_ruin", label: "Burnt ruin, grim" },
-  { id: "grim_stocks", label: "Stocks, grim" },
-  { id: "grim_straw_dummy", label: "Straw man, grim" },
-  { id: "grim_strongbox", label: "Strongbox to carry off" },
-  { id: "grim_stump", label: "Stump, grim" },
-  { id: "grim_table", label: "Table, grim" },
-  { id: "grim_tall_house", label: "Tall house, grim" },
-  { id: "grim_tombstone", label: "Tombstone, grim" },
-  { id: "grim_well", label: "Well, grim" },
-];
-const GRIM_IDS: ReadonlySet<string> = new Set(GRIM.map(({ id }) => id));
-
-/** Whether a shape is one of the grim ones, in full quality, which `pipeline/scenery/` makes rather than props.py. */
-export const isGrim = (shape: string): boolean => GRIM_IDS.has(shape);
-
 /**
  * The shapes the pipeline's props.py builds, and the grim ones of its scenery/shapes.py, at the prop's size, in the
  * order of their names. A new one is a builder there and a line here.
  */
-export const PROP_SHAPES: readonly Option[] = [...EARTHLY, ...HELLISH, ...GRIM].sort((a, b) => a.label.localeCompare(b.label));
+export const PROP_SHAPES: readonly Option[] = [...EARTHLY, ...HELLISH, ...GRIM_SHAPES].sort((a, b) => a.label.localeCompare(b.label));

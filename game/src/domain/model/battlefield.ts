@@ -120,6 +120,8 @@ export interface PropDefinition {
   readonly lineStart?: string | null;
   /** Whether it is made to be looked at from its front, like a face or an oven's mouth: placed freely, it faces the board's near side (-Z). */
   readonly hasFront?: boolean;
+  /** Whether pixel art, too, draws its grim twin where the land is cursed, as its own model is too bright for that. Without it pixel art keeps the model made for pixel art. */
+  readonly grimInPixels?: boolean;
   /** Which stand-in shape to draw until the prop has a model. */
   readonly shape: string;
 }

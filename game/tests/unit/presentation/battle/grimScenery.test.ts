@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { isGrim } from "../../../../admin/lootingHell/terrain/propShapes.ts";
+import { isGrim } from "../../../../admin/lootingHell/terrain/grimShapes.ts";
 import { grimScenery, isGrimId } from "../../../../src/presentation/battle/grimScenery";
 import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogue";
 import { GAME } from "../../support/publicFiles";
@@ -16,6 +16,7 @@ const SPARE = { width: 0.25, depth: 0.25, height: 0.5 } as const;
 interface Prop {
   readonly id: string;
   readonly shape: string;
+  readonly grimInPixels?: boolean;
   readonly size: { readonly width: number; readonly depth: number; readonly height: number };
 }
 
@@ -32,6 +33,15 @@ describe("the grim scenery", () => {
     expect(grim("props", "bench")).toBe("/props/bench.glb");
     expect(grim("props", "nowhere")).toBeNull();
     expect(grim("parts", "pike")).toBe("/parts/pike.glb");
+  });
+
+  it("leaves those as they were that a look has a model of its own for", () => {
+    const grim = grimScenery((collection, id) => `/${collection}/${id}.glb`, (id) => id === "fence");
+    expect(["fence", "gallows"].map((id) => grim("props", id))).toEqual(["/props/grim-fence.glb", "/props/gallows.glb"]);
+  });
+
+  it("is there for every prop that pixel art is to draw grim", () => {
+    for (const { id } of props.filter(({ grimInPixels }) => grimInPixels)) expect(grimProps.some((prop) => prop.id === `grim-${id}`), id).toBe(true);
   });
 
   it("is of the plain props' own kinds, each about the size of the one it stands in for, so nothing on the board has to move", () => {
