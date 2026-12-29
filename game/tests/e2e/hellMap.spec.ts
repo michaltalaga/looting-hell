@@ -241,6 +241,8 @@ for (const { look, within } of [{ look: "3d", within: 1 }, { look: `pixel-${PIXE
     await hasRelics(page, ["toe-of-st-servatius", "arm-of-st-christopher", "feather-of-gabriel", "coals-of-st-lawrence"]);
     await chooseLook(page, look);
     await hellMap(page);
+    // It unrolls as it is opened, and a way opened before the end of that has no map to compare with.
+    await atRest(roll(page));
     await noteTwoMaps(page);
     for (const opened of [2, 3, 4, 5]) {
       await slip(page).click();
