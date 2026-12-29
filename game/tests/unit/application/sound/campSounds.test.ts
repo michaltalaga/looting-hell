@@ -45,7 +45,7 @@ describe("the camp's sounds", () => {
 
   it("let the map be heard as it unrolls", () => {
     const { player, camp } = setUp();
-    camp.hear(changed([{ type: "wayOpened", levelId: "dis" }]));
+    camp.hear(changed([{ type: "wayOpened", levelId: "the-storm" }]));
     expect(player.heard()).toEqual(["parchment"]);
   });
 

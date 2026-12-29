@@ -151,7 +151,7 @@ test("an admin gives the band relics, with which it opens levels of hell, and mi
   await done.getByRole("button", { name: "Silence the cantor" }).click();
   await expect(tray).toContainText("Gone from the missions board");
   await relics.getByRole("button", { name: "Toe of St. Servatius" }).click();
-  await expect(tray).toContainText("Opens the way to Dis, the Walled City");
+  await expect(tray).toContainText("Opens the way to The Storm");
   await expectToFit(page, "the relics and the missions chosen by an admin");
   await page.mouse.move(0, 0);
   await expect(tray).toHaveScreenshot("milestones-chosen.png", KIT_CARD_LAYOUT);
@@ -159,16 +159,16 @@ test("an admin gives the band relics, with which it opens levels of hell, and mi
   const saved = page.waitForResponse(isSave);
   await save.click();
   const wayDown = mapInFront(page).locator("[data-below]");
-  await expect(wayDown).toContainText("Toe of St. Servatius");
+  await expect(wayDown).toHaveAttribute("aria-label", /Toe of St\. Servatius/);
   await expect(save).toBeDisabled();
   await saved;
 
   await page.reload();
-  await expect(wayDown).toContainText("Toe of St. Servatius");
+  await expect(wayDown).toHaveAttribute("aria-label", /Toe of St\. Servatius/);
   await expect(districts).toHaveCount(5);
-  await page.getByRole("button", { name: "Open the way" }).click();
-  await expect(page.getByTestId("map-screen").locator(".hell-map-quill")).toBeVisible();
-  // The player needn't wait until the level is drawn: a click has it there, and does nothing else, where it would leave the map otherwise.
+  await page.getByRole("button", { name: "Press the relic to it" }).click();
+  await expect(page.getByTestId("map-screen").locator(".seal-breaking canvas")).toBeVisible();
+  // The player needn't wait until the seal is gone and the level drawn: a click has it there, and does nothing else, where it would leave the map otherwise.
   await page.mouse.click(4, 400);
   await expect(page.getByTestId("map-screen").locator("[data-district]:visible")).toHaveCount(9);
   await page.keyboard.press("Escape");

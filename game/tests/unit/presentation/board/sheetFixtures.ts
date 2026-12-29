@@ -3,9 +3,12 @@ import type { MissionPictures } from "../../../../src/presentation/board/mission
 import { ParchmentBoard } from "../../../../src/presentation/dom/board/parchmentBoard";
 import type { PaintTools } from "../../../../src/presentation/dom/board/sheetDrawing";
 import { SmoothSheets } from "../../../../src/presentation/dom/board/sheetDrawing";
+import type { FoldTools } from "../../../../src/presentation/dom/map/folded/foldedMap";
 import type { MapHand } from "../../../../src/presentation/dom/map/mapHand";
 import { MapOver } from "../../../../src/presentation/dom/map/mapOver";
+import type { LevelPlace, MapPicture } from "../../../../src/presentation/dom/map/mapPicture";
 import { PaintedMap } from "../../../../src/presentation/dom/map/paintedMap";
+import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
 
 /** Tools with which nothing can be painted, for tests that paint nothing. */
 const NONE: PaintTools = {
@@ -18,12 +21,31 @@ export function parchments(pictures: MissionPictures = new Map(), tools: PaintTo
   return new ParchmentBoard(pictures, () => new SmoothSheets(tools));
 }
 
-/** Where anything is on `paintedMap`: all in one spot, whichever level it is, but each level with a picture of its own. */
-const ONE_PLACE = new Proxy({}, { get: (_, id) => ({ url: `${String(id)}.webp`, begins: 10, outline: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], name: { x: 5, y: 5, wide: 50 }, mark: { x: 5, y: 5 }, foot: 20 + String(id).length, roll: 8 }) });
+const HELL = LOOTING_HELL.hell ?? [];
+/** How far one level is below another on `MAP_PICTURE`, and how much of that is folded up at each. */
+const [LEVEL, FOLDED] = [100, 60] as const;
+const placeOf = (id: string, depth: number): LevelPlace => {
+  const foot = LEVEL * (depth + 1);
+  const isLast = depth === HELL.length - 1;
+  return { url: `${id}.webp`, begins: foot - LEVEL, foot, name: { x: 5, y: foot - LEVEL / 2, wide: 50 }, ...(!isLast && { fold: { top: foot - FOLDED, seal: { url: `seal-of-${id}.webp`, sign: ["###", "#o#"] } } }) };
+};
 
-/** A map of hell drawn as in ordinary 3D that has a place for whatever it is asked for, drawn on by `hand`. */
-export function paintedMap(hand: MapHand | null = null, missions = parchments()): PaintedMap {
-  return new PaintedMap({ rollUrl: "roll.webp", wide: 100, high: 50, colours: [], levels: ONE_PLACE, districts: ONE_PLACE }, () => new SmoothSheets(NONE), missions, hand);
+/** A picture of hell with all of its levels one under another, each but the last with a fold, and all of their districts in one spot. */
+export const MAP_PICTURE: MapPicture = {
+  wide: 200,
+  high: LEVEL * HELL.length,
+  wax: { size: 40, over: 10, sootyUrl: "sooty.webp" },
+  colours: [],
+  levels: Object.fromEntries(HELL.map(({ id }, depth) => [id, placeOf(id, depth)])),
+  districts: Object.fromEntries(HELL.flatMap(({ districts }) => districts.map(({ id }) => [id, { outline: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], mark: { x: 5, y: 5 } }]))),
+};
+
+/** With these nothing is folded either, and nothing moves. */
+const NOTHING_FOLDS: FoldTools = { ...NONE, nextFrame: () => undefined, pace: (apart) => [apart], isStill: () => false, sounds: { wax: () => undefined, skin: () => undefined } };
+
+/** A map of hell drawn as in ordinary 3D, drawn on by `hand`; nothing on it is folded where its tools draw nothing, as these. */
+export function paintedMap(hand: MapHand | null = null, missions = parchments(), tools = NOTHING_FOLDS): PaintedMap {
+  return new PaintedMap(MAP_PICTURE, () => new SmoothSheets(tools), missions, tools, hand);
 }
 
 /** The ways on from the camp: the missions' board, and such a map. */

@@ -667,14 +667,460 @@
     ]
   },
   {
-    "id": "dis",
+    "id": "the-storm",
+    "name": "The Storm",
+    "about": "Whoever loved too much is blown about here for ever. The devils stand in the lee of things.",
+    "barrier": {
+      "words": "The map is folded shut here, under the seal of St. Servatius.",
+      "why": "Saint Peter gave Servatius a key to heaven. Anything shut opens for his foot.",
+      "lootId": "toe-of-st-servatius",
+      "foundAfter": 2
+    },
+    "districts": [
+      {
+        "id": "judges-seat",
+        "name": "The Judge's Seat",
+        "about": "Minos winds his tail round himself once for every level a sinner has to fall. There is a fee for that.",
+        "raids": [
+          {
+            "id": "court-fees",
+            "name": "Break into the court of fees",
+            "description": "Nobody is sentenced before the fee is paid, and it goes up while they wait. The vault is right under the seat.",
+            "terrains": [
+              "mammons-vault"
+            ],
+            "size": "large",
+            "guards": {
+              "name": "the judge's clerks and wardens",
+              "groups": [
+                {
+                  "foe": "clerk-devil",
+                  "count": 4
+                },
+                {
+                  "foe": "horned-warden",
+                  "count": 3
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 4,
+                "max": 5
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 3,
+                  "amount": {
+                    "min": 60,
+                    "max": 100
+                  }
+                },
+                {
+                  "loot": "painting",
+                  "weight": 1
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 2
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 2
+                }
+              ]
+            }
+          },
+          {
+            "id": "bailiffs-return",
+            "name": "Waylay the bailiffs",
+            "description": "The bailiffs are on their way back over the waste with the fines, bent against the wind, and their sacks are full.",
+            "terrains": [
+              "brimstone-waste"
+            ],
+            "size": "medium",
+            "guards": {
+              "name": "the bailiffs and their escort",
+              "groups": [
+                {
+                  "foe": "clerk-devil",
+                  "count": 3
+                },
+                {
+                  "foe": "fiend",
+                  "count": 3
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 4,
+                "max": 5
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 3,
+                  "amount": {
+                    "min": 70,
+                    "max": 110
+                  }
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 2
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 2
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "waiting-ground",
+        "name": "The Waiting Ground",
+        "about": "The damned stand in line for their sentence. Mourners weep for them meanwhile, paid by the hour.",
+        "raids": [
+          {
+            "id": "hired-tears",
+            "name": "Rob the hired mourners",
+            "description": "They have been paid in advance by popes, bankers and an emperor, and have just stopped to rest.",
+            "terrains": [
+              "black-chapel"
+            ],
+            "guards": {
+              "name": "the hired mourners",
+              "groups": [
+                {
+                  "foe": "hypocrite",
+                  "count": 5
+                },
+                {
+                  "foe": "cantor",
+                  "count": 1
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 4,
+                "max": 5
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 2,
+                  "amount": {
+                    "min": 50,
+                    "max": 90
+                  }
+                },
+                {
+                  "loot": "painting",
+                  "weight": 1
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 2
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "wedding-of-the-dead",
+            "name": "Come to a wedding of the dead",
+            "description": "Two who died for love are wed today, for one hour and a high fee. The Malebranche have come up to drink to them.",
+            "terrains": [
+              "black-chapel"
+            ],
+            "size": "medium",
+            "guards": {
+              "name": "the wedding guests",
+              "groups": [
+                {
+                  "foe": "malebranche",
+                  "count": 4
+                },
+                {
+                  "foe": "hypocrite",
+                  "count": 2
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 4,
+                "max": 5
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 2,
+                  "amount": {
+                    "min": 70,
+                    "max": 100
+                  }
+                },
+                {
+                  "loot": "painting",
+                  "weight": 1
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 2
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 2
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "record-tower",
+        "name": "The Record Tower",
+        "about": "Every sentence is written down here, in a hand that nobody can read.",
+        "raids": [
+          {
+            "id": "scriveners-night",
+            "name": "Rob the scriveners",
+            "description": "The scriveners work by silver candlelight, and look up from the page only when the wind takes it.",
+            "terrains": [
+              "library-of-sins"
+            ],
+            "guards": {
+              "name": "the scriveners",
+              "groups": [
+                {
+                  "foe": "clerk-devil",
+                  "count": 6
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 3,
+                "max": 5
+              },
+              "goods": [
+                {
+                  "loot": "painting",
+                  "weight": 1
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 2
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 4
+                }
+              ]
+            }
+          },
+          {
+            "id": "bought-sentences",
+            "name": "Open the bought sentences",
+            "description": "What popes and princes paid to have changed hangs behind a locked grille, with what they paid.",
+            "terrains": [
+              "library-of-sins"
+            ],
+            "size": "medium",
+            "guards": {
+              "name": "the keepers of the rolls",
+              "groups": [
+                {
+                  "foe": "clerk-devil",
+                  "count": 3
+                },
+                {
+                  "foe": "horned-warden",
+                  "count": 3
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 4,
+                "max": 5
+              },
+              "goods": [
+                {
+                  "loot": "painting",
+                  "weight": 2
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 2
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 3
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "windmills",
+        "name": "The Windmills",
+        "about": "The wind never drops here, so the devils had mills built. They drive the hammers of half of Hell.",
+        "raids": [
+          {
+            "id": "millers-strongroom",
+            "name": "Empty the millers' strongroom",
+            "description": "The millers are paid in whatever is due to be hammered flat. It lies in a heap under the wheel.",
+            "terrains": [
+              "hells-forge"
+            ],
+            "guards": {
+              "name": "the millers",
+              "groups": [
+                {
+                  "foe": "fiend",
+                  "count": 5
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 4,
+                "max": 6
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 3,
+                  "amount": {
+                    "min": 60,
+                    "max": 100
+                  }
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 4
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "load-of-chains",
+            "name": "Seize a load of chains",
+            "description": "A load leaves for the lower levels today, and the money for it has just come.",
+            "terrains": [
+              "hells-forge"
+            ],
+            "size": "medium",
+            "guards": {
+              "name": "the millers and the escort",
+              "groups": [
+                {
+                  "foe": "fiend",
+                  "count": 3
+                },
+                {
+                  "foe": "horned-warden",
+                  "count": 3
+                }
+              ]
+            },
+            "reward": [],
+            "hoard": {
+              "count": {
+                "min": 4,
+                "max": 5
+              },
+              "goods": [
+                {
+                  "loot": "mammons-gold",
+                  "weight": 3,
+                  "amount": {
+                    "min": 80,
+                    "max": 120
+                  }
+                },
+                {
+                  "loot": "silver-chalice",
+                  "weight": 2
+                },
+                {
+                  "loot": "brass-candlestick",
+                  "weight": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "the-mire",
+    "name": "The Mire",
+    "about": "Rain, hail and mud, and a dog with three heads that likes gluttons.",
+    "barrier": {
+      "words": "The map is folded shut here, under the seal of St. Sebastian.",
+      "why": "The seal has been waiting for the one that missed.",
+      "lootId": "arrow-of-st-sebastian",
+      "foundAfter": 3
+    },
+    "districts": []
+  },
+  {
+    "id": "the-boulders",
+    "name": "The Boulders",
+    "about": "Misers and spendthrifts roll stones at each other, and neither side has ever won.",
+    "barrier": {
+      "words": "The map is folded shut here, under the seal of St. Anthony.",
+      "why": "His pig wore it. No dog of Hell barks while it rings.",
+      "lootId": "bell-of-st-anthony",
+      "foundAfter": 0
+    },
+    "districts": []
+  },
+  {
+    "id": "black-marsh",
+    "name": "The Black Marsh",
+    "about": "The angry fight in it. The sullen lie at the bottom, and only bubbles tell of them.",
+    "barrier": {
+      "words": "The map is folded shut here, under the seal of St. Gudula.",
+      "why": "The Devil blew it out every night, and an angel lit it again. It has only to come near the wax.",
+      "lootId": "candle-of-st-gudula",
+      "foundAfter": 0
+    },
+    "districts": []
+  },
+  {
+    "id": "city-of-dis",
     "name": "Dis, the Walled City",
     "about": "Tax clerks, smiths and heretics, and wardens enough for all of them.",
     "barrier": {
-      "words": "Iron walls all round. The devils shut the gate in Dante's face too.",
-      "why": "Saint Peter gave Servatius a key to heaven. Any gate opens for his foot.",
-      "lootId": "toe-of-st-servatius",
-      "foundAfter": 2
+      "words": "The map is folded shut here, under the seal of St. Dunstan.",
+      "why": "He had the Devil by the nose with them once. No devil has come near them since.",
+      "lootId": "tongs-of-st-dunstan",
+      "foundAfter": 0
     },
     "districts": [
       {
@@ -1081,7 +1527,7 @@
     "name": "The River of Blood",
     "about": "Tyrants boil in it up to their eyebrows.",
     "barrier": {
-      "words": "A river of boiling blood, too deep to wade.",
+      "words": "The map is folded shut here, under the seal of St. Christopher.",
       "why": "He carried travellers over a river on his shoulders.",
       "lootId": "arm-of-st-christopher",
       "foundAfter": 3
@@ -1093,8 +1539,8 @@
     "name": "The Ten Ditches",
     "about": "Liars, forgers and false priests, each kind in a ditch of its own.",
     "barrier": {
-      "words": "A cliff nobody can climb. Dante rode down on Geryon, the beast of fraud.",
-      "why": "Surely a parrot's. The beast of fraud honours a good fake.",
+      "words": "The map is folded shut here, under the seal of the Archangel Gabriel.",
+      "why": "Surely a parrot's. But the seal was pressed by a forger, and honours a good fake.",
       "lootId": "feather-of-gabriel",
       "foundAfter": 0
     },
@@ -1105,8 +1551,8 @@
     "name": "The Ice",
     "about": "Traitors lie frozen in it, with the Devil in the middle.",
     "barrier": {
-      "words": "A well guarded by giants, and a cold that kills.",
-      "why": "He was roasted on them, and they never went out.",
+      "words": "The map is folded shut here, under the seal of St. Lawrence.",
+      "why": "He was roasted on them, and they never went out. Wax does not like that.",
       "lootId": "coals-of-st-lawrence",
       "foundAfter": 0
     },

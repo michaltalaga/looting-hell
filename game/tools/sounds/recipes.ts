@@ -75,6 +75,16 @@ const PENCIL = "writing/pencil-write.flac";
 const scratched = (from: number, to: number): Shot => ({ ...fading(0.06, { file: PENCIL, from, to, filter: "highpass=f=900,treble=g=4:f=4500" }), fadeIn: 0.01 });
 /** The same strokes, slow and without their hard part: wet hair over parchment. */
 const brushed = (from: number, to: number): Shot => ({ ...fading(0.2, { file: PENCIL, from, to, filter: `${slowed(0.5)},highpass=f=260,lowpass=f=1500` }), fadeIn: 0.12 });
+/** Seconds that a seal's wax cracks before it falls apart, as it is seen to (`WHEN` in the map's `sealBreaking.ts`). */
+const WAX_CRACKS = 1.05;
+/** Old wax: small dry cracks that come ever closer, dull as nothing in it rings, until all of it gives at once. */
+const waxed = (small: readonly number[], last: number): Shot =>
+  fading(
+    0.2,
+    ...[0, 0.24, 0.43, 0.58, 0.71, 0.82, 0.91].map((at, index): Cut => ({ file: `bones/${small[index % small.length]}.ogg`, at, gain: -15 + index * 1.2, filter: `${slowed(1.3)},highpass=f=300,lowpass=f=3800` })),
+    { file: `bones/${last}.ogg`, at: WAX_CRACKS, gain: -4, filter: `${slowed(0.85)},lowpass=f=3200` },
+    { file: "flesh/item_stone_01.ogg", at: WAX_CRACKS + 0.01, gain: -5, filter: "lowpass=f=2800" },
+  );
 const HEART = "heart/heartbeat-slow.flac";
 /**
  * One of the two blows of a heart's beat as it is heard from inside the body, so deep (`rate`) and so long: it swells for a moment,
@@ -155,6 +165,9 @@ export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
   parchment: each("household/bookFlip2.ogg", "household/bookFlip3.ogg"),
   quill: [scratched(0, 0.29), scratched(0.21, 0.5), scratched(0.65, 0.9), scratched(0.9, 1.18)],
   brush: [brushed(0, 0.29), brushed(0.21, 0.5), brushed(0.65, 0.9), brushed(0.9, 1.18)],
+  "wax-breaks": [waxed([1, 4, 2, 6], 5), waxed([6, 2, 9, 4], 8)],
+  // A stiff skin comes down on a table.
+  "skin-lands": ["bookFlip2", "bookFlip3"].map((flip, take) => fading(0.2, { file: `household/${flip}.ogg`, filter: `${slowed(0.62)},lowpass=f=4200` }, { file: `household/bookPlace${take + 1}.ogg`, at: 0.02, gain: 2, filter: slowed(0.7) }, { file: "falls/stomp_01.ogg", at: 0.03, gain: -9, filter: "lowpass=f=700" })),
   coins: each("coins/item_coins_01.ogg", "coins/item_coins_02.ogg", "coins/item_coins_03.ogg"),
 
   hammering: stretches(PLANKS, [0.15, 2.2], [3.95, 6], [6.1, 7.75]),

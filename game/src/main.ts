@@ -108,7 +108,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
     view: new DomStrategicView(
       app,
       { styles, standIns: PLAIN_VIEWS, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), dice: showDice(window.navigator), leisure, seen: new KeptSeenBand(tabSettings(window), gameId), ...editing },
-      { missions, map: new MapOver(new PaintedMap(RAID_MAP, drawing, missions, mapMaker(window, paints, sounds))) },
+      { missions, map: new MapOver(new PaintedMap(RAID_MAP, drawing, missions, ...mapMaker(window, paints, sounds))) },
       CAMPAIGN_KITS,
       { options: [optionsTray(options, links)], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },
     ),

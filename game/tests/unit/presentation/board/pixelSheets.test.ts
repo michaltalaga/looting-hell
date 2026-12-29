@@ -71,6 +71,14 @@ describe("the missions' sheets as pixel art", () => {
     for (let at = 0; at < points.length; at += 4) expect([...points.slice(at, at + 3)]).toEqual([0x6e, 0x23, 0x19]);
   });
 
+  it.each([["as pixel art", PixelSheets], ["as it was painted", SmoothSheets]] as const)("gives a strip of a map %s, as large as it is asked for, but none in a browser that draws nothing", async (_, Sheets) => {
+    const { paint, made } = recordingTools(recordingContext().context);
+    const size = { wide: 20, high: 40 } as const;
+    expect(await new Sheets(paint, PIXEL).mapStrip("hell.webp", ["#6e2319"], size, { from: 10, to: 25 })).not.toBeNull();
+    expect(sizeNow(made.at(-1)!)).toEqual([size.wide, 15]);
+    expect(await new Sheets(recordingTools(null).paint, PIXEL).mapStrip("hell.webp", ["#6e2319"], size, { from: 0, to: 10 })).toBeNull();
+  });
+
   it("shows a film over a map in the map's own pixels, and only where the film lies", () => {
     const { context, painted } = recordingContext([120, 40, 20, 255]);
     const { paint } = recordingTools(context);

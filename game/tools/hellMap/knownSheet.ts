@@ -6,7 +6,7 @@ const LINE = { high: 3, below: 2, ink: [38, 24, 15] } as const;
 /** Beside its ends the parchment is only stained by what is drawn next to it: that goes over into the bare one softly, over so many points at the most. */
 const STAIN = 70;
 
-/** A map drawn no further down than an edge that goes across it, `rim`, and beyond its ends no further than those: below lies its bare parchment, as `bareSheet` makes it. */
+/** A map drawn no further down than an edge that goes across it, `rim`, and beyond its ends no further than those: below lies the same parchment as it was before anything was drawn on it, `bare`. */
 export function knownSheet(map: Picture, bare: Picture, rim: readonly Spot[]): Picture {
   const { width, height } = map;
   const pixels = map.pixels.slice();
@@ -17,11 +17,10 @@ export function knownSheet(map: Picture, bare: Picture, rim: readonly Spot[]): P
     const beside = Math.max(0, left - x, x - right);
     for (let y = Math.max(0, Math.floor(line)); y < height; y += 1) {
       const at = (y * width + x) * 4;
-      const isBare = (bare.pixels[at + 3] as number) / 255;
       const [begun, over] = beside > 0 ? [0, covers((y + 1 - line) / Math.min(STAIN, beside))] : [covers(y + 1 - line), covers(y + 1 - line - LINE.high)];
       for (const [colour, ink] of LINE.ink.entries()) {
         const drawn = (map.pixels[at + colour] as number) * (1 - begun) + ink * begun;
-        pixels[at + colour] = (map.pixels[at + colour] as number) * (1 - isBare) + (drawn * (1 - over) + (bare.pixels[at + colour] as number) * over) * isBare;
+        pixels[at + colour] = drawn * (1 - over) + (bare.pixels[at + colour] as number) * over;
       }
     }
   }

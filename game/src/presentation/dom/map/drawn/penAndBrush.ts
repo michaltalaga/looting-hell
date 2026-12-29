@@ -1,23 +1,18 @@
-import type { FramePace } from "../../../camp/framePace";
 import type { Picture } from "../../../picture";
 import type { PaintTools } from "../../board/sheetDrawing";
+import type { Frames } from "../frames";
 import type { Coming, MapChange, MapHand, NewOnMap } from "../mapHand";
 import type { MapPicture } from "../mapPicture";
 import { LevelDrawing } from "./levelDrawing";
 import { Unfinished } from "./unfinished";
 
 /** What a page draws a map with. */
-export interface HandTools extends PaintTools {
-  /** Calls back before the page is drawn next, with the time in milliseconds. */
-  readonly nextFrame: (callback: (now: number) => void) => void;
-  readonly pace: FramePace;
-  /** Whether the player wants nothing to move: then nothing is drawn before their eyes. */
-  readonly isStill: () => boolean;
+export interface HandTools extends PaintTools, Frames {
   /** What each is heard with while it goes over the parchment, called again and again. */
   readonly sounds: { readonly pen: () => void; readonly brush: () => void };
 }
 
-const SIMPLY_THERE: Coming = { isHidden: Promise.resolve(), begin: () => undefined };
+const SIMPLY_THERE: Coming = { isHidden: Promise.resolve(), begin: () => Promise.resolve() };
 /** What comes next is worked out only once the map has been taken out, or drawn on, and lies still, in milliseconds: it takes so long that whatever moves on the page would stop for it. */
 const ONCE_IT_LIES = 1100;
 const lyingStill = () => new Promise((resolve) => setTimeout(resolve, ONCE_IT_LIES));
@@ -43,10 +38,7 @@ export class PenAndBrush implements MapHand {
     const drawing = new LevelDrawing(what, this.tools, this.unfinished(what.picture, what.change).catch(() => null));
     return {
       isHidden: drawing.isHidden,
-      begin: () => {
-        this.lastIsThere = drawing.isThere;
-        drawing.begin();
-      },
+      begin: (hurry) => (this.lastIsThere = drawing.begin(hurry)),
     };
   }
 

@@ -19,18 +19,32 @@ export interface LevelPlace {
   readonly begins: number;
   /** Where the first letter of its name stands. */
   readonly name: NamePlace;
-  /** How far down the picture is unrolled then. */
+  /** How far down the parchment lies open then: to where it is folded, or to its end. */
   readonly foot: number;
-  /** How thick a roll the rest of it makes then, in the same points; none for the last level. */
-  readonly roll?: number;
+  /** The rest of it, folded up over that; none for the last level. */
+  readonly fold?: SealedFold;
+}
+
+/** What of a map is folded up, and the seal that holds it. */
+export interface SealedFold {
+  /** How far down the parchment its free edge lies. */
+  readonly top: number;
+  readonly seal: Seal;
+}
+
+/** A seal of red wax, as it is once the band knows what breaks it. */
+export interface Seal {
+  readonly url: string;
+  /** What it is stamped with, in pixel art: rows of its pixels, `#` for what stands out of the wax and `o` for a line cut into that. */
+  readonly sign: readonly string[];
 }
 
 /** A painted map of hell, and where its levels and their districts are on it, by their ids. Every picture of it is as wide and high. */
 export interface MapPicture {
   readonly wide: number;
   readonly high: number;
-  /** A picture of the parchment rolled up, as wide as it is with its ends. */
-  readonly rollUrl: string;
+  /** The wax that holds what is folded: how large a seal is, how much of it lies over the free edge on the sheet itself, and a picture of one so black with soot that nobody can tell what it is stamped with. */
+  readonly wax: { readonly size: number; readonly over: number; readonly sootyUrl: string };
   /** The few colours it is brought to where the game is drawn as pixel art, such as `#1c110b`. */
   readonly colours: readonly string[];
   readonly levels: Readonly<Record<string, LevelPlace>>;

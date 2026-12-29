@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { MapScreenModel } from "../../../../src/application/view/mapScreenModel";
 import type { Emit } from "../../../../src/application/view/intent";
 import { MapOver } from "../../../../src/presentation/dom/map/mapOver";
-import type { MapSpreader, Spreading } from "../../../../src/presentation/dom/map/spreadMap";
+import type { MapShown, MapSpreader, Spreading } from "../../../../src/presentation/dom/map/spreadMap";
 import { PageSurface } from "../../../../src/presentation/dom/ui/pageSurface";
 import { line } from "../../../../src/presentation/ui/pieces";
 
@@ -20,6 +20,9 @@ interface StandIn {
   lookedAt: string;
   /** Has all of it be there. */
   readonly complete: () => Promise<void>;
+  /** What it was told to give way to, and where; and has it be done with that. */
+  gaveWay: { readonly to: MapShown; readonly place: HTMLElement } | null;
+  readonly letGo: () => Promise<void>;
 }
 
 let maps: StandIn[];
@@ -27,15 +30,26 @@ let intents: unknown[];
 let screen: HTMLElement;
 let page: PageSurface;
 let over: MapOver;
+/** Whether a map has something to do before the next may take its place. */
+let takesItsTime: boolean;
 
 const spreader: MapSpreader = {
   spread(_, emit, spreading) {
-    const whole = Promise.withResolvers<void>();
+    const [whole, way] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
+    const done = (what: PromiseWithResolvers<void>) => () => (what.resolve(), new Promise<void>((resolve) => setTimeout(resolve)));
     const element = document.createElement("div");
     element.innerHTML = '<button data-focus="dot">Dot</button>';
-    const map: StandIn = { element, spreading, emit, begun: 0, lookedAt: "somewhere", complete: () => (whole.resolve(), new Promise((resolve) => setTimeout(resolve))) };
+    const map: StandIn = { element, spreading, emit, begun: 0, lookedAt: "somewhere", complete: done(whole), gaveWay: null, letGo: done(way) };
+    if (!takesItsTime) way.resolve();
     const deepest = `level ${maps.push(map)}`;
-    return { element, isWhole: whole.promise, begin: () => (map.begun += 1), lookAt: (id) => (map.lookedAt = id ?? ""), shown: () => ({ lookedAt: map.lookedAt, deepest }) };
+    return {
+      element,
+      isWhole: whole.promise,
+      begin: () => (map.begun += 1),
+      lookAt: (id) => (map.lookedAt = id ?? ""),
+      shown: () => ({ lookedAt: map.lookedAt, deepest, moved: 0 }),
+      giveWay: (to, place) => ((map.gaveWay = { to, place }), way.promise),
+    };
   },
 };
 const spread = (): StandIn => {
@@ -48,7 +62,7 @@ const dot = ({ element }: StandIn) => element.querySelector("button") as HTMLEle
 const isSeen = ({ element }: StandIn) => element.isConnected && !element.classList.contains("getting-ready");
 
 beforeEach(() => {
-  [maps, intents] = [[], []];
+  [maps, intents, takesItsTime] = [[], [], false];
   document.body.innerHTML = "<section></section>";
   screen = document.body.firstElementChild as HTMLElement;
   page = new PageSurface(screen);
@@ -62,6 +76,25 @@ describe("the map of hell over the camp", () => {
     expect(first.begun).toBe(0);
     await first.complete();
     expect(first.begun).toBe(1);
+  });
+
+  it("arrives as it is taken out, and not again as it is only laid out anew", async () => {
+    const first = spread();
+    expect(first.element.classList).toContain("arriving");
+    await first.complete();
+    expect(spread().element.classList).not.toContain("arriving");
+  });
+
+  it("stays before the player until it has done what it does for the next, told what that shows, however long all of that is there", async () => {
+    takesItsTime = true;
+    const first = spread();
+    await first.complete();
+    const next = spread();
+    await next.complete();
+    expect(first.gaveWay).toEqual({ to: { lookedAt: "somewhere", deepest: "level 2", moved: 0 }, place: first.element.parentElement });
+    expect([isSeen(first), isSeen(next), next.begun]).toEqual([true, false, 0]);
+    await first.letGo();
+    expect([isSeen(first), isSeen(next), next.begun]).toEqual([false, true, 1]);
   });
 
   it("stays as it was seen last until all of the next is there, which then lies in its place", async () => {
@@ -81,7 +114,7 @@ describe("the map of hell over the camp", () => {
     first.lookedAt = "elsewhere";
     const last = spread();
     expect(lying()).toEqual([first, last]);
-    expect(last.spreading.before).toEqual({ lookedAt: "elsewhere", deepest: "level 1" });
+    expect(last.spreading.before).toEqual({ lookedAt: "elsewhere", deepest: "level 1", moved: 0 });
     await skipped.complete();
     expect([isSeen(first), skipped.begun]).toEqual([true, 0]);
     first.lookedAt = "elsewhere again";

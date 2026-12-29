@@ -1,56 +1,100 @@
 {
-  "made": "2026-12-28",
+  "made": "2026-12-28 and 2026-12-29",
   "by": "tAIverns",
   "model": "flux-3-image-klein@1",
   "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
-  "then": "npm run bake:map, in game/: cut out of the table it was drawn on",
-  "maps": {
-    "funnel": {
-      "prompt": "An old map of Hell, seen as a cut through the earth: one immense funnel-shaped pit of brown rock, very wide at the top and narrowing to a point at the bottom, with exactly five broad curved terraces one below another. The top terrace is by far the widest and tallest; on it stand from left to right, with empty rock between them: a wooden jetty with a crooked toll tower by a dark river, a small flat rowing boat full of people; a crooked lane of tall narrow half-timbered pawnshops with hanging signs; a crowded market of ragged tents and stalls; a huge open kitchen of brick ovens and cauldrons hung over wood fires in thick smoke; a bare field with a mine shaft where people roll boulders. The second terrace is one long dark city wall with glowing iron towers. The third is a river of dark blood beside a wood of bare thorn trees. The fourth is many narrow ditches crossed by small stone bridges. The fifth, at the bottom point, is a small pale frozen lake with one huge black horned shape stuck in the ice to its chest. Drawn by hand about the year 1490 as Botticelli drew Dante and Bosch painted hell: wiry brown-black pen lines, visible hatching, uneven thin washes of tempera on one old sheet of calfskin, flat old-fashioned perspective: ochre, bone, soot black, rust, dried-blood red and a little dull verdigris; cracked and worn, with bare parchment round the drawing. Every building and tool is of the 1400s: crooked half-timbered houses with hanging signs, brick ovens and open hearths, iron cauldrons hung on chains, small wooden boats with one oar. Tiny bowed people, small against everything. Solemn, silent, hopeless, grimdark; nothing comic, nothing of a fairy tale. Great detail, crisp drawing, clear bold shapes that read from afar. No writing, no letters, no labels.",
-      "negativePrompt": "street lamps, gas lamps, lampposts, glass shop windows, metal pipes, factory chimneys, steamboat, tarmac, Victorian, smooth airbrush, glossy, text, letters, writing, numbers, labels, signature, watermark, photo, 3d render, modern, comic, cartoon, cute, bright sky, blue sky, green grass, blurry, frame of a picture on a wall, hands holding",
-      "seed": 21,
-      "cfg": 2.5,
-      "steps": 16,
-      "size": [
-        1536,
-        1024
-      ],
-      "mended": {
-        "by": "image.edit of the same model, only the mended piece laid back into the drawing",
-        "job": "7ff6ded1-3500-4e11-b8c0-48f7caf043af",
-        "houses": {
-          "prompt": "Replace the tall half-timbered houses with one great heap of enormous cracked clay jugs and burst wooden barrels, lying on their sides and piled three high, filling the same place and just as tall as the houses were. Devils live and trade in them: each mouth is a dark round doorway with a dim lantern glow inside, shelves of pawned cups, rings and crowns, and a plank for a counter. Bosch and Bruegel painted such dwellings. Keep everything else exactly as it is: the same wiry brown-black pen lines and thin washes on old parchment, the same ground, the same colours, the same place in the picture.",
-          "negativePrompt": "house, roof, gable, half-timbered, window panes, chimney, cottage, text, letters, writing, signboard, photo, 3d render, cartoon, cute, modern, blurry",
-          "seed": 1
+  "then": "npm run bake:map, in game/: a picture of it for each level, bare below that one's edge; the seals; the quill and the brush cut out",
+  "pictures": {
+    "nine-levels": {
+      "about": "Our camp on the ground and the nine levels under it, on one long sheet. Drawn in pieces by image.edit over plain sketches of the pit, one piece taking its hand from the one before, and joined by a script along the levels' edges",
+      "negativePrompt": "text, letters, writing, numbers, labels, signature, street lamps, lampposts, factory chimneys, metal pipes, Victorian, modern, naked workers, loincloth, brown skin, slaves, chains on people, photo, 3d render, smooth airbrush, glossy, comic, cartoon, cute, blue sky, green grass, blurry, houses on the bare parchment, extra terraces",
+      "pieces": {
+        "the camp and the ground over the first level": {
+          "prompt": "Finish this sketch as one piece of an old hand-drawn map of Hell, in exactly the same hand as the second picture and as the lower terrace of the sketch, which is finished already: about the year 1490, as Bosch painted, wiry brown-black pen lines, visible hatching, uneven thin washes of tempera on old calfskin, ochre, bone, soot black, rust, dried-blood red. The sketch is a cut through the earth. At its TOP is the surface of the ground, dull withered grass and trodden mud, with the camp of a band of looters on it; under that a tall wall of brown rock, and at the foot of the wall the first terrace of Hell, deep under the ground. Keep every thing exactly where it is and as large as it is. On the ground stand, from the left to the right: a tall crooked tavern of dark planks with a mossy shingle roof, glowing red windows and a huge horned ox skull hung on its front, with a bench and barrels by it; a bonesetter's grey tent with a red and white striped awning; a watch tower on a stone foot, with a blue-grey pointed roof, a bronze bell and a red rag; a stall with a yellow and black striped awning full of gilded church silver; a low wooden notice board with parchments nailed to it between two lanterns; an open forge under a shingle roof with a brick chimney and a cauldron; a golden winged altarpiece under a small roof of its own; a few crooked wooden crosses; bare dead trees; breaking wheels on poles; lamps on poles; a hand cart. A cobbled road runs from the left edge to the right; on it six ragged looters of about 1490, men and women in patched hose, skirts, kettle hats and coifs, with pikes and sacks, walk to the right. On the right the road ends at the GATE OF HELL: a whole hill of cracked grey rock that is a giant's dead face, with two deep black eye holes from whose rims naked pale dead people hang, and a wide open round mouth, a ribbed tunnel glowing red at its end, drawn in the same pen and dull washes as everything else, with cracks and hatching. From its foot a narrow way hewn into the brown rock wall zigzags down to the level below. The front edge of the ground is a thin ragged line of turf with roots hanging from it. The wall under it is a real cracked brown cliff with hatching, and from under the gate a narrow dark stair hewn in the rock winds down it to the terrace below. The lower terrace with its pier, boat, jars, tents, brick ovens and mine stays exactly as it is, and the brown cliff under it too. Grimdark, hopeless, great detail, clear bold shapes that read from afar, everything of the 1400s. The bare parchment round it stays empty. No writing, no letters.",
+          "size": [
+            1536,
+            704
+          ]
         },
-        "boat": {
-          "prompt": "Replace the people in the boat with six gaunt old souls as pale as chalk, wrapped in long grey burial shrouds, bald or in white linen coifs, sitting upright and well apart from each other, and a tall hooded ferryman standing at the back with a long oar, as Bosch and Bruegel painted them. Keep everything else exactly as it is: the same wiry brown-black pen lines and thin washes on old parchment, the same ground, the same colours, the same place in the picture.",
-          "negativePrompt": "crowd, brown skin, loincloth, chains, slaves, hats, text, photo, cartoon",
-          "seed": 2
+        "the hill of the gate and the stair, mended": {
+          "prompt": "A piece of an old hand-drawn map of about the year 1490, in the manner of Bosch: wiry brown-black pen lines, hatching, thin washes on calfskin. Keep everything where it is, and the same hand and colours. Redraw two things only. First, the outline of the grey hill with the face: it is a rugged natural crag of cracked weathered rock, broken boulders, ledges and dead roots along its whole ridge, its edge uneven and rough against the bare parchment, with no black outline round it; the two dark eye holes with pale dead people hanging out of them and the round ribbed mouth glowing red stay as they are. Second, the way in the brown cliff under the grass: a narrow old stair hewn into the rock face, worn uneven stone steps with a dark hollow behind them, that goes down to the right, turns once at a small landing and goes on down to the left as far as the sandy ground of the terrace. The rest stays exactly as it is: the walking looters, the crosses, the dead tree, the grass, the smoking brick ovens, the pit with boulders. No writing.",
+          "negativePrompt": "thick black outline, clean outline, smooth dome, zigzag line, spring, ruler, ladder, fence, wooden stairs, text, letters, photo, 3d render, smooth airbrush, cartoon, cute, bright colours, blur",
+          "size": [
+            1072,
+            832
+          ]
+        },
+        "the first level": "Cut out of the funnel that was the map before (git history, 2026-12-28), its prompts with it",
+        "the storm, the mire": {
+          "prompt": "Finish this sketch as one piece of an old hand-drawn map of Hell, in exactly the same hand as the second picture: about the year 1490, as Botticelli drew Dante and Bosch painted hell, wiry brown-black pen lines, visible hatching, uneven thin washes of tempera on old calfskin, ochre, bone, soot black, rust, dried-blood red, a little dull verdigris. The sketch is a cut through a deep pit of brown rock with wide terraces one below another. Keep each terrace, its front edge, the outline of the pit and the bare parchment round it exactly where they are in the sketch; make the rock walls real cracked cliffs with hatching and the terraces real trodden ground, and build on them: on the UPPER terrace a black whirlwind sweeps from the left edge to the right edge over the ground and against the cliff, a great dark band of storm cloud in which pale shrouded souls are blown along like a flock of starlings; under it on the left a high judge's seat of black stone where a huge horned judge with a very long tail coiled round himself sits before a short queue of souls, and on the right three crooked wooden post windmills with torn sails turning in the storm. On the LOWER terrace grey rain and hail slant down on a field of black mud with puddles in which a few pale souls lie; in the middle a huge kennel of rough timber with one gigantic black three-headed dog chained before it; on the left long wooden pig troughs and crooked pigsties with smoke, on the right a shambles: a tall slaughter shed with meat hooks and carcasses. The damned are tiny against everything: gaunt old souls as pale as chalk, bald or in white linen coifs, in long grey burial shrouds, well apart from each other. Solemn, silent, hopeless, grimdark; great detail, clear bold shapes that read from afar, everything of the 1400s. The bare parchment stays empty. No writing, no letters.",
+          "size": [
+            1536,
+            1024
+          ]
+        },
+        "the boulders, the black marsh": {
+          "prompt": "Finish this sketch as one piece of an old hand-drawn map of Hell, in exactly the same hand as the second picture: about the year 1490, as Botticelli drew Dante and Bosch painted hell, wiry brown-black pen lines, visible hatching, uneven thin washes of tempera on old calfskin, ochre, bone, soot black, rust, dried-blood red, a little dull verdigris. The sketch is a cut through a deep pit of brown rock with wide terraces one below another. Keep each terrace, its front edge, the outline of the pit and the bare parchment round it exactly where they are in the sketch; make the rock walls real cracked cliffs with hatching and the terraces real trodden ground, and build on them: on the UPPER terrace, bare stony ground where souls push great round boulders against each other from both sides; in the middle stands a squat fortress-like mint of dark stone with iron-bound doors, glowing furnace mouths and heaps of gold coins before it; on the right a tall timber weigh-house with one enormous pair of balance scales hanging from its beam. On the LOWER terrace a wide black swamp with reeds, mist and rotten tree stumps from side to side, pale souls up to the waist in its water; on the left a tall thin stone signal tower with two small fires burning at its top, on the right a crooked boathouse on stilts with a landing stage and one small flat boat with a hooded oarsman. The damned are tiny against everything: gaunt old souls as pale as chalk, bald or in white linen coifs, in long grey burial shrouds, well apart from each other. Solemn, silent, hopeless, grimdark; great detail, clear bold shapes that read from afar, everything of the 1400s. The bare parchment stays empty. No writing, no letters.",
+          "size": [
+            1536,
+            832
+          ]
+        },
+        "dis": {
+          "prompt": "Finish this piece of an old hand-drawn map of Hell. The swamp's edge at the top and the river of blood with the thorn trees and the centaurs at the bottom are finished: keep them exactly as they are. Between them lies one wide empty terrace of plain sketched ground under a plain sketched brown cliff. Fill that empty terrace in the same hand, with the same wiry brown-black pen lines, hatching and thin old washes, as Bosch painted hell about 1490: the walled city of Dis stands on it from its left end to its right end, a long high wall of black iron and stone with many tall pointed towers whose narrow windows glow red, crooked black roofs crowded behind the wall, one great shut iron gate in the middle; before the wall on the open ground a row of open stone tombs with flames coming out of them, and a few tiny pale souls in long grey burial shrouds and white coifs. The towers reach halfway up the cliff behind them. Make the sketched cliffs real cracked rock with hatching, like the rock round the finished parts. Keep the front edge of the terrace, the outline of the pit and the bare parchment exactly where they are. The bare parchment stays empty. No writing, no letters.",
+          "size": [
+            1536,
+            688
+          ]
+        },
+        "the river of blood": {
+          "prompt": "Finish this sketch as one piece of an old hand-drawn map of Hell, in exactly the same hand as the second picture: about the year 1490, as Botticelli drew Dante and Bosch painted hell, wiry brown-black pen lines, visible hatching, uneven thin washes of tempera on old calfskin, ochre, bone, soot black, rust, dried-blood red, a little dull verdigris. The sketch is a cut through a deep pit of brown rock with wide terraces one below another. Keep each terrace, its front edge, the outline of the pit and the bare parchment round it exactly where they are in the sketch; make the rock walls real cracked cliffs with hatching and the terraces real trodden ground, and build on them: on the UPPER terrace a long dark city wall of black iron and stone with many tall towers whose windows glow red, crooked roofs behind it, one great shut gate in the middle, and before the wall a few open stone tombs with flames coming out of them. On the LOWER terrace a wide river of dark red blood runs along the front from side to side with two horsemen-like centaurs with bows on its bank; behind it on the left a wood of bare black thorn trees, on the right a desert of grey sand on which small flakes of fire fall. The damned are tiny against everything: gaunt old souls as pale as chalk, bald or in white linen coifs, in long grey burial shrouds, well apart from each other. Solemn, silent, hopeless, grimdark; great detail, clear bold shapes that read from afar, everything of the 1400s. The bare parchment stays empty. No writing, no letters.",
+          "size": [
+            1536,
+            688
+          ]
+        },
+        "its centaurs, horses at first": {
+          "prompt": "Change only the two horses in this piece of an old hand-drawn map of Hell. Each becomes a centaur as in Dante's hell: the horse's body and four legs stay as they are, but in place of the horse's neck and head there rises the upper body of a grim bearded man of about 1490 with long hair, bare armed, in a leather jerkin, drawing a longbow with an arrow aimed at the river. No horse's head is left and no bow on a horse's back. Same wiry brown-black pen lines, hatching and old thin washes. Everything else stays exactly as it is: the dark red river of blood, the bare thorn trees, the grey sand with little fires, the cliff. No writing.",
+          "size": [
+            1536,
+            704
+          ]
+        },
+        "the ten ditches, the ice": {
+          "prompt": "Finish this sketch as one piece of an old hand-drawn map of Hell, in exactly the same hand as the second picture: about the year 1490, as Botticelli drew Dante and Bosch painted hell, wiry brown-black pen lines, visible hatching, uneven thin washes of tempera on old calfskin, ochre, bone, soot black, rust, dried-blood red, a little dull verdigris. The sketch is a cut through a deep pit of brown rock with wide terraces one below another. Keep each terrace, its front edge, the outline of the pit and the bare parchment round it exactly where they are in the sketch; make the rock walls real cracked cliffs with hatching and the terraces real trodden ground, and build on them: on the UPPER terrace ten narrow deep ditches lie side by side across the ground from the back to the front, each with black water or fire or snakes in it, crossed by one long row of small stone bridges running from the left to the right, a few horned devils with long hooks standing on the bridges. The LOWEST, the pale one, is a frozen lake of cracked white and grey ice at the bottom of the pit; in its middle one gigantic black horned Lucifer with bat's wings is stuck in the ice up to the chest, a few pale faces are frozen in the ice round him. Under the lake there is only rock narrowing to the point of the pit. The damned are tiny against everything: gaunt old souls as pale as chalk, bald or in white linen coifs, in long grey burial shrouds, well apart from each other. Solemn, silent, hopeless, grimdark; great detail, clear bold shapes that read from afar, everything of the 1400s. The bare parchment stays empty. No writing, no letters.",
+          "size": [
+            1536,
+            608
+          ]
         }
       }
     },
-    "roll": {
-      "about": "The end of the map that is still rolled up",
-      "prompt": "One long roll of old calfskin parchment lying straight across the whole picture from the left edge to the right edge, seen exactly from the front, level and horizontal: the rolled-up lower end of a large old map. A plain cylinder of parchment, evenly thick, with a few fine cracks, brown water stains and a darker torn outer edge running along it; its two ends are ragged and worn, and the thin wound layers of skin show there. Drawn by hand about the year 1490: wiry brown-black pen lines, fine hatching along the underside for shadow, uneven thin washes of tempera in ochre, tan and bone. It is lit from above, its underside dark. Alone on a plain pure black background. No rods, no handles, no knobs, no ribbon, no seal, no writing.",
-      "negativePrompt": "wooden rod, handle, knob, ribbon, seal, text, letters, writing, two rolls, open scroll, table, hands, photo, 3d render, cartoon, vertical, tilted",
-      "seed": 2,
-      "cfg": 2.5,
-      "steps": 16,
-      "size": [
-        1536,
-        384
-      ]
-    },
     "bare": {
-      "about": "The funnel's parchment with nothing drawn on it, seen until the quill has drawn a level",
+      "about": "The same parchment with nothing drawn on it, made longer by a script to the length of nine levels: seen until the pen has drawn a level",
       "by": "image.edit of the finished funnel",
       "job": "85fd47ce-0f55-4628-9e8a-aa5077a2a0d9",
       "prompt": "Remove the whole drawing. Only the same empty sheet of old parchment is left: bare calfskin with its stains, fine cracks, creases and torn edges, evenly pale ochre and bone everywhere, with nothing drawn, painted or written on it. Keep the torn edges, the stains at the corners and the sheet's size and place exactly as they are.",
       "negativePrompt": "drawing, lines, funnel, pit, houses, people, smoke, trees, river, brown rock, text, letters, shadow",
-      "seed": 2,
+      "seed": 2
+    },
+    "seals": {
+      "about": "The wax under each fold, with a sign of the relic that breaks it. Cut out of the black, and the sign raised and lit, by a script, so that it is read at the size of a coin; sooty.webp, on a seal nobody has found out about yet, is the same wax with no sign, blackened by the same script",
+      "model": "ming-image-0.2-design@1",
+      "licence": "MIT",
+      "prompt": "One single large round seal of dark blood-red beeswax, seen exactly from straight above, alone in the middle of a pure black background with wide black margins. It was pressed by hand in the 1500s: a thick uneven rim of squeezed-out wax with drips at its edge, a round sunken field inside. The field holds one single sign and nothing else, filling it from edge to edge, in high bold relief made of the very same red wax: %s. Very simple and thick, no small details, readable from far away as a dark round sunken field with one bright raised shape. Everything is one colour, dark red wax, with soft light from the upper left on the raised parts, a few small cracks. No people, no letters, no writing, no ribbon, no paper.",
+      "signs": {
+        "foot": "the print of one bare human foot, its sole seen from below, upright, with five separate round toes at the top and a big toe",
+        "hand": "one open human hand seen from its palm, upright, with four fingers and a thumb spread apart, cut off straight at the wrist by a plain cuff",
+        "feather": "one large bird's feather standing slantwise, broad, with its quill at the lower left",
+        "arrow": "one thick arrow lying aslant from the lower left to the upper right, with a broad barbed head at the upper right and two broad feathers at the lower left",
+        "bell": "one plain round church bell seen from the side, with a loop at its top and its clapper showing under its wide lip",
+        "candle": "one thick upright candle in a low round dish with a ring handle, with one large pointed flame at its top",
+        "tongs": "one pair of thick blacksmith's tongs standing upright and slightly open, two long handles below, a rivet, and two curved jaws at the top like a beak",
+        "gridiron": "one square iron gridiron for roasting, five thick upright bars in a square frame with one long handle straight down from its middle"
+      },
+      "seed": 21,
       "size": [
-        1536,
+        1024,
         1024
       ]
     },

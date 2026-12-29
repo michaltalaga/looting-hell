@@ -271,15 +271,15 @@ describe("camp screen", () => {
   });
 
   it("says of each relic kept what it opens, as far as the band knows, and nothing of a level it hasn't found the way to", () => {
-    const [dis, river] = LOOTING_HELL.hell!.slice(1) as [HellLevel, HellLevel];
+    const [next, further] = LOOTING_HELL.hell!.slice(1) as [HellLevel, HellLevel];
     const keeping = (lootId: string, waysOpened: readonly string[] = []) => ({ ...camp, warband: { ...camp.warband, stash: [{ lootId, amount: 1 }], waysOpened } });
     const opens = (state: typeof camp) => card(campModel(withLevels(state, { reliquary: 1 }), ctx), "reliquary").relics.map((relic) => relic.opens)[0]!;
-    const [toe, arm] = [dis, river].map(({ barrier }) => barrier!.lootId) as [string, string];
-    const told = [opens(keeping(toe)), opens(keeping(arm)), opens(keeping(toe, [dis.id])), opens(keeping(arm, [dis.id]))];
+    const [toe, arrow] = [next, further].map(({ barrier }) => barrier!.lootId) as [string, string];
+    const told = [opens(keeping(toe)), opens(keeping(arrow)), opens(keeping(toe, [next.id])), opens(keeping(arrow, [next.id]))];
     expect(new Set(told.slice(0, 3)).size, "one that fits, one nobody knows, and one that has been used").toBe(3);
     expect(told[3], "the way that it opens is the next one now").toBe(told[0]);
-    expect(told[2]).toContain(dis.name);
-    for (const words of [told[0], told[1], told[3]]) for (const { name } of [dis, river]) expect(words).not.toContain(name);
+    expect(told[2]).toContain(next.name);
+    for (const words of [told[0], told[1], told[3]]) for (const { name } of [next, further]) expect(words).not.toContain(name);
   });
 
   it("tells each relic's story, as it is written with the loot, and none where nothing is written", () => {
@@ -525,7 +525,7 @@ describe("the map of hell", () => {
   const having = (more: Partial<typeof camp.warband>) => ({ ...camp, warband: { ...camp.warband, ...more } });
   const found = having({ missionsDone: ["toll-gate", "cold-ovens"] });
   const keeping = having({ stash: [{ lootId: "toe-of-st-servatius", amount: 1 }] });
-  const inDis = having({ waysOpened: ["dis"] });
+  const inTheStorm = having({ waysOpened: ["the-storm"] });
 
   it("is looked at in the camp, from the gate down, and there is none in a theme without a hell", () => {
     const { screen } = strategicViewModel(run(camp, { type: "goTo", phase: "map" }, ctx), ctx, { notice: null, busy: false });
@@ -541,13 +541,13 @@ describe("the map of hell", () => {
       const told = JSON.stringify([below, boardModel(state, ctx).missions]);
       for (const { name, about } of LOOTING_HELL.hell!.slice(1)) for (const secret of [name, about]) expect(told).not.toContain(secret);
     }
-    expect(mapModel(inDis, ctx).levels.map(({ levelId }) => levelId)).toEqual(["outskirts", "dis"]);
-    expect(level(inDis, "dis").districts.length).toBeGreaterThan(0);
+    expect(mapModel(inTheStorm, ctx).levels.map(({ levelId }) => levelId)).toEqual(["outskirts", "the-storm"]);
+    expect(level(inTheStorm, "the-storm").districts.length).toBeGreaterThan(0);
   });
 
   it("tells which relic the way further down takes only once that is found, and so does the sheet of the mission that has it", () => {
     const opening = (state: typeof camp) => boardModel(state, ctx).missions.filter(({ opens }) => opens !== null);
-    expect(mapModel(camp, ctx).below).toMatchObject({ levelId: "dis", way: null });
+    expect(mapModel(camp, ctx).below).toMatchObject({ levelId: "the-storm", way: null });
     expect(opening(camp)).toEqual([]);
     const [toe] = opening(found);
     expect(toe?.missionId).toBe("relic-procession");
@@ -555,14 +555,21 @@ describe("the map of hell", () => {
     expect(way).toMatchObject({ key: { lootId: "toe-of-st-servatius", name: LOOTING_HELL.loot.find(({ id }) => id === "toe-of-st-servatius")!.name, isKept: false }, open: { enabled: false } });
     expect(way?.where).toContain(toe?.name);
     // Nothing on the board opens the next one yet.
-    const next = mapModel(having({ waysOpened: ["dis"], missionsDone: raidsOf(LOOTING_HELL.hell!).map(({ id }) => id) }), ctx).below?.way;
-    expect(next?.key.lootId).toBe("arm-of-st-christopher");
+    const next = mapModel(having({ waysOpened: ["the-storm"], missionsDone: raidsOf(LOOTING_HELL.hell!).map(({ id }) => id) }), ctx).below?.way;
+    expect(next?.key.lootId).toBe("arrow-of-st-sebastian");
     expect(next?.where).not.toContain(toe?.name);
   });
 
   it("offers to open the way to whoever keeps the relic, and has none left at the bottom of hell", () => {
-    expect(mapModel(keeping, ctx).below?.way).toMatchObject({ key: { isKept: true }, where: null, open: { enabled: true, intent: { type: "openWay", levelId: "dis" } } });
+    expect(mapModel(keeping, ctx).below?.way).toMatchObject({ key: { isKept: true }, where: null, open: { enabled: true, intent: { type: "openWay", levelId: "the-storm" } } });
     expect(mapModel(having({ waysOpened: LOOTING_HELL.hell!.map(({ id }) => id) }), ctx).below).toBeNull();
+  });
+
+  it("goes on from the first level for a band whose way led to one that hell has no more, with the relic that opened it", () => {
+    const before = having({ waysOpened: ["dis"], stash: [{ lootId: "toe-of-st-servatius", amount: 1 }], missionsDone: ["counting-house"] });
+    const { levels, below } = mapModel(before, ctx);
+    expect(levels.map(({ levelId }) => levelId)).toEqual(["outskirts"]);
+    expect(below?.way?.open).toMatchObject({ enabled: true, intent: { type: "openWay", levelId: "the-storm" } });
   });
 
   it("shows what is to be had in a district, and how dangerous it is, which grows with its guards", () => {

@@ -1,28 +1,4 @@
-/* A map of hell spread out over the camp: the painted parchment, unrolled as far as the band has got, what lies on it, and beside it a sheet of what is known of whatever is looked at. */
-
-/* How far down the map is unrolled, how thick its roll is, and how high it is with that, in its picture's own points: declared as numbers, or they couldn't move. */
-@property --foot {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
-}
-@property --roll {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
-}
-@property --tall {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 1;
-}
-
-/* How far the roll stands out at each end. */
-@property --over {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
-}
+/* A map of hell spread out over the camp: the painted parchment, open as far as the band has got, what lies on it, and beside it a sheet of what is known of whatever is looked at. */
 
 /* Where maps lie over the camp. */
 .hell-map-place {
@@ -53,7 +29,8 @@
   --ink: #22140c;
   position: absolute;
   inset: 0;
-  overflow: hidden auto;
+  /* What of a long map goes out of sight is moved by the map itself. */
+  overflow: clip;
 }
 .hell-map > .ways {
   position: fixed;
@@ -65,6 +42,7 @@
   gap: var(--gap);
   min-height: 100%;
   padding: var(--hud-room) var(--gap) var(--ways-room);
+  touch-action: none;
 }
 .hell-map-told {
   flex: none;
@@ -88,16 +66,20 @@
   text-wrap: balance;
 }
 
-.hell-map-sheet {
-  /* As large as there is room for what is unrolled, and for what was before. */
+/* The map is longer than there is room for: it is as wide as leaves room for what is new on it, whichever level that is, and the rest of it goes up out of sight. A whole number of any look's points is all of it wide and high. */
+.hell-map-table {
+  --seen: 920;
   --most: min(100vw - var(--note) - 3 * var(--gap), 1536px);
-  --room: min(var(--high) * var(--across) / var(--tall), var(--most));
-  --room-before: min(var(--high) * var(--across) / var(--tall-before), var(--most));
-  --wide: var(--room);
+  --room: min(var(--high) * var(--across) / var(--seen), var(--most));
+  --wide: round(down, var(--room), 16px);
   --point: calc(var(--wide) / var(--across));
   position: relative;
   flex: none;
   width: var(--wide);
+  height: var(--high);
+}
+.hell-map-sheet {
+  position: relative;
   filter: drop-shadow(0 14px 18px rgb(0 0 0 / 0.7));
   isolation: isolate;
   color: var(--ink);
@@ -105,10 +87,10 @@
   /* Its letters grow with it. */
   container: map / inline-size;
 }
-.hell-map-unrolled {
+.hell-map-open {
   position: relative;
-  height: calc(var(--foot) * var(--point));
-  /* What is still rolled up is cut off at the roll; at the other sides the name of a place near the edge may stand out a little. */
+  height: calc(var(--open, var(--down)) * var(--point));
+  /* What lies folded is cut off at the fold; at the other sides the name of a place near the edge may stand out a little. */
   overflow: clip;
   overflow-clip-margin: 4rem;
   clip-path: inset(-4rem -4rem 0);
@@ -133,7 +115,7 @@
 .hell-map-sheet .undrawn {
   visibility: hidden;
 }
-.hell-map-sheet.being-drawn .hell-map-roll {
+.hell-map-sheet.being-drawn .hell-map-below {
   pointer-events: none;
 }
 /* The quill and the brush stand on their tips, which are at the lower left corner of their pictures. */
@@ -154,15 +136,18 @@
   --across-it: 256;
   aspect-ratio: 520 / 601;
 }
-/* What is still rolled up, a little wider than the rest as its ends don't lie even. */
-.hell-map-roll {
-  --over: calc(24 * var(--point));
-  position: relative;
+/* What lies folded over the sheet, and the panel that swings down as a fold is undone. */
+:is(.hell-map-parcel, .hell-map-swinging, .hell-map-crease, .hell-map-wax) {
+  position: absolute;
+  pointer-events: none;
+}
+.hell-map-swinging {
+  z-index: 2;
+}
+/* All of what is folded up is clicked to open it, and the seal lies on it. */
+.hell-map-below {
+  position: absolute;
   z-index: 1;
-  display: block;
-  width: calc(100% + 2 * var(--over));
-  height: calc(var(--roll) * var(--point));
-  margin: calc(-6 * var(--point)) calc(-1 * var(--over)) 0;
   padding: 0;
   border: 0;
   background: none;
@@ -170,23 +155,61 @@
   font: inherit;
   cursor: var(--cursor-lit, pointer);
 }
-.hell-map-roll .hell-map-picture {
-  filter: drop-shadow(0 -3px 5px rgb(0 0 0 / 0.55));
-}
-/* The last of it, gone once the map lies there whole. It keeps some height, as a picture in pixels needs room to be made in. */
-.hell-map-roll.running-out {
-  min-height: 6px;
-  pointer-events: none;
-}
-.running-out .hell-map-picture {
-  visibility: hidden;
-}
-.hell-map-roll:is(:hover, :focus-visible, .selected) {
+.hell-map-below:is(:hover, :focus-visible, .selected) {
   outline: none;
 }
-.hell-map-roll:is(:hover, :focus-visible) .hell-map-picture {
-  filter: drop-shadow(0 -3px 5px rgb(0 0 0 / 0.55)) brightness(1.1);
+.hell-map-below.folded-away,
+.hell-map-below.breaking .hell-map-wax,
+.hell-map-below .hell-map-pressed {
+  visibility: hidden;
 }
+.hell-map-below:is(:hover, :focus-visible) .hell-map-wax {
+  filter: brightness(1.18);
+}
+.hell-map-below.selected .hell-map-wax {
+  filter: drop-shadow(0 0 5px rgb(255 190 84 / 0.95));
+}
+.hell-map-below.selected:is(:hover, :focus-visible) .hell-map-wax {
+  filter: brightness(1.18) drop-shadow(0 0 5px rgb(255 190 84 / 0.95));
+}
+.hell-map-sheet:has(.hell-map-below:is(:hover, :focus-visible)) .hell-map-parcel {
+  filter: brightness(1.06);
+}
+/* The band has what breaks it: it only has to be pressed to it. */
+.hell-map-below.fits .hell-map-wax {
+  filter: drop-shadow(0 0 9px rgb(255 190 84));
+}
+.hell-map-pressed {
+  position: absolute;
+}
+.hell-map-pressed :is(img, canvas) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* Whoever breaks it has no other way on meanwhile. */
+.hell-map.gives-way .ways-right {
+  visibility: hidden;
+}
+
+/* A relic pressed to a seal, and the wax falling to pieces, over all of the screen: from one spot, the middle of the seal. */
+.seal-breaking {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+.seal-breaking > canvas {
+  position: absolute;
+}
+.seal-breaking .hell-map-pressed {
+  bottom: 0;
+  left: 0;
+}
+.seal-breaking.in-squares > canvas {
+  image-rendering: pixelated;
+}
+
 .hell-map-sheet .covering {
   --glow: rgb(255 214 150);
   cursor: var(--cursor-lit, pointer);
@@ -208,12 +231,13 @@
 }
 /* The levels are named by the hand that drew the map, right on its parchment. */
 .hell-map-level {
-  left: calc(var(--x) * var(--point));
+  /* Held by the right end of its room, so that a word too long for that reaches over the pit and not off the parchment. */
+  right: calc(100% - (var(--x) + var(--at-most)) * var(--point));
   top: calc(var(--y) * var(--point));
-  width: max-content;
-  max-width: calc(var(--at-most) * var(--point));
+  width: calc(var(--at-most) * var(--point));
+  min-width: min-content;
   padding: 2px 4px;
-  font-size: clamp(0.95rem, 2.5cqw, 1.9rem);
+  font-size: clamp(0.95rem, 2.35cqw, 1.8rem);
   line-height: 1.05;
   text-align: left;
   text-wrap: balance;
@@ -287,32 +311,6 @@
   color: #d9583f;
 }
 
-/* What opens the way further down lies on the roll that hides it: a slip of parchment with the relic on it. */
-.hell-map-key {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: flex;
-  align-items: center;
-  gap: 0.4em;
-  width: max-content;
-  padding: 0.05em 0.8em 0.05em 0.25em;
-  background: linear-gradient(100deg, #d6c69b, #ecdfbd 30%, #e3d4ab 75%, #cdb988);
-  box-shadow: 0 3px 8px rgb(0 0 0 / 0.75), inset 0 0 0.6em rgb(110 76 36 / 0.55);
-  font-size: clamp(0.85rem, 1.95cqw, 1.6rem);
-  line-height: 1;
-  transform: translate(-50%, -50%);
-}
-.hell-map-roll:is(:hover, :focus-visible) .hell-map-key {
-  filter: brightness(1.08);
-}
-.hell-map-roll.selected .hell-map-key {
-  box-shadow: 0 0 0 2px #8a1c0e, 0 3px 8px rgb(0 0 0 / 0.75), inset 0 0 0.6em rgb(110 76 36 / 0.55);
-}
-/* The band has the relic: it only has to be laid there. */
-.hell-map-roll .hell-map-key.fits {
-  box-shadow: 0 0 0 2px #ffdf8e, 0 0 22px 7px rgb(255 190 84 / 0.85), inset 0 0 0.6em rgb(110 76 36 / 0.55);
-}
 .hell-map-relic {
   flex: none;
   width: 2.9em;
@@ -378,14 +376,8 @@
   color: #8a1c0e;
 }
 
-/* In pixel art its letters are cut into pixels, each cut at one or two times its size; and the map is a whole number of art pixels wide and high. */
-.hell-map-sheet.in-pixels {
-  --wide: round(down, var(--room), 36px);
-  --wide-before: round(down, var(--room-before), 36px);
-  /* How many times as large it was before: one length by another, which CSS divides only so. */
-  --larger: tan(atan2(var(--wide-before), var(--wide)));
-}
-.hell-map-sheet.in-pixels .hell-map-picture {
+/* In pixel art its letters are cut into pixels, each cut at one or two times its size. */
+.hell-map-sheet.in-pixels :is(.hell-map-picture, .hell-map-parcel, .hell-map-swinging, .hell-map-crease, .hell-map-wax) {
   image-rendering: pixelated;
 }
 .hell-map-sheet.in-pixels .hell-map-film {
@@ -396,10 +388,6 @@
   image-rendering: pixelated;
   width: round(var(--across-it) * var(--point), 6px);
   transform: translate(round(var(--x) * var(--point), 6px), calc(round(var(--y) * var(--point), 6px) - 100%));
-}
-.in-pixels .hell-map-roll {
-  --over: round(24 * var(--point), 6px);
-  height: round(var(--roll) * var(--point), 6px);
 }
 .in-pixels .hell-map-level {
   font: 18px/18px var(--pixel-quill-18);
@@ -417,12 +405,6 @@
   display: block;
   shape-rendering: crispEdges;
 }
-.in-pixels .hell-map-key {
-  font: 16px/17px var(--pixel-quill-16);
-}
-.in-pixels .hell-map-key-state {
-  font: 16px/17px var(--pixel-quill-16);
-}
 .in-pixels .hell-map-needed {
   font: inherit;
 }
@@ -432,7 +414,6 @@
 .in-pixels .hell-map-raid {
   font: 24px/25px var(--pixel-quill-24);
 }
-/* The levels' names go by the window, not by the map: that gets smaller as it is unrolled, and letters in pixels would jump from one size to another. */
 @media (min-width: 1500px) and (min-height: 680px) {
   .in-pixels .hell-map-level {
     font: 24px/24px var(--pixel-quill-24);
@@ -443,12 +424,6 @@
     font: 28px/28px var(--pixel-quill-28);
   }
 }
-@container map (min-width: 1000px) {
-  .in-pixels .hell-map-key {
-    font: 21px/20px var(--pixel-quill-21);
-  }
-}
-
 @media (min-width: 1600px) {
   .hell-map .quest-sheet.in-pixels {
     font: 24px/26px var(--pixel-quill-24);
@@ -462,12 +437,14 @@
 @media (max-width: 700px) {
   .hell-map {
     --note: calc(100vw - 16px);
+    overflow: hidden auto;
   }
-  .hell-map-sheet {
+  .hell-map-table {
     --room: calc(100vw - 12px);
-    --room-before: var(--room);
+    height: auto;
   }
   .hell-map-room {
+    touch-action: auto;
     flex-direction: column;
     justify-content: flex-start;
     gap: 8px;
@@ -480,8 +457,8 @@
     padding: 0;
     font-size: 0.64rem;
   }
-  .hell-map-key {
-    font-size: 0.62rem;
+  .in-pixels .hell-map-level {
+    font: 16px/16px var(--pixel-quill-16);
   }
   /* The nearer to a side a place lies, the more its name leans away from it, or it would be cut off there. */
   .hell-map-place-mark .hell-map-tip {
@@ -489,81 +466,28 @@
   }
 }
 
-/* It unrolls as it is taken out, and further as a way down is opened. */
 @media (prefers-reduced-motion: no-preference) {
   .hell-map-place {
     animation: map-dusk 300ms ease-out;
   }
+  .hell-map.arriving .hell-map-table {
+    animation: map-laid-down 420ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
   .hell-map.fading-off {
     animation: map-fades 300ms ease-in;
-  }
-  /* It lies just as the one before did until that has faded off, or both would be seen beside each other. */
-  .hell-map-sheet.unrolls {
-    --unrolling: 1900ms cubic-bezier(0.45, 0, 0.3, 1) 300ms backwards;
-    animation: map-unrolls var(--unrolling);
-  }
-  .hell-map-roll .hell-map-picture {
-    transition: filter 200ms ease-out;
-  }
-  .running-out .hell-map-picture {
-    animation: map-runs-out var(--unrolling);
-  }
-  .hell-map-sheet.waits,
-  .waits .running-out .hell-map-picture {
-    animation-play-state: paused;
   }
   /* The marks are put on once their places are painted. */
   .hell-map-place-mark.drawn-now {
     animation: map-marked 260ms ease-out;
   }
-  .hell-map.arriving .hell-map-sheet.unrolls {
-    --unrolling: 800ms cubic-bezier(0.45, 0, 0.3, 1);
-  }
-  /* A picture in pixels is made anew for every size, so it has its last from the first, and is only shown as large as the one before was. What is in whole pixels on it, whatever its size, is so meanwhile too. */
-  .hell-map-sheet.in-pixels.unrolls {
-    animation-name: map-unrolls-in-pixels;
-  }
-  .hell-map-sheet.in-pixels.unrolls .hell-map-roll {
-    animation: map-roll-in-pixels var(--unrolling);
-  }
-  .hell-map-sheet.in-pixels.unrolls :is(.hell-map-level, .hell-map-place-mark:not(.drawn-now)) {
-    animation: map-keeps-size var(--unrolling);
-  }
-  .hell-map-sheet.in-pixels.unrolls.waits :is(.hell-map-roll, .hell-map-level, .hell-map-place-mark) {
-    animation-play-state: paused;
-  }
-  .hell-map-key.fits {
-    animation: map-key-glows 1100ms ease-in-out infinite alternate;
+  .hell-map-below.fits .hell-map-wax {
+    animation: map-seal-glows 1100ms ease-in-out infinite alternate;
   }
 }
-@keyframes map-unrolls {
+@keyframes map-laid-down {
   from {
-    --foot: var(--foot-before);
-    --roll: var(--roll-before);
-    --tall: var(--tall-before);
-  }
-}
-@keyframes map-unrolls-in-pixels {
-  from {
-    --foot: var(--foot-before);
-    scale: var(--larger);
-  }
-}
-@keyframes map-roll-in-pixels {
-  from {
-    --over: calc(round(24 * var(--wide-before) / var(--across), 6px) / var(--larger));
-    height: calc(round(var(--roll-before) * var(--wide-before) / var(--across), 6px) / var(--larger));
-  }
-}
-@keyframes map-keeps-size {
-  from {
-    scale: calc(1 / var(--larger));
-    max-width: calc(var(--at-most) * var(--wide-before) / var(--across));
-  }
-}
-@keyframes map-runs-out {
-  from {
-    visibility: visible;
+    translate: 0 -34px;
+    scale: 1.03;
   }
 }
 @keyframes map-marked {
@@ -577,9 +501,9 @@
     opacity: 1;
   }
 }
-@keyframes map-key-glows {
+@keyframes map-seal-glows {
   from {
-    box-shadow: 0 0 0 2px #d9a94e, 0 0 8px 2px rgb(255 190 84 / 0.5), inset 0 0 0.6em rgb(110 76 36 / 0.55);
+    filter: drop-shadow(0 0 2px rgb(255 190 84 / 0.4));
   }
 }
 @keyframes map-dusk {

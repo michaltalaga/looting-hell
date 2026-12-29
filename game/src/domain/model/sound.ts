@@ -13,6 +13,8 @@ export type GameSound =
   | "parchment"
   | "quill"
   | "brush"
+  | "wax-breaks"
+  | "skin-lands"
   | "coins"
   | "board-driven"
   | "timber-lands"

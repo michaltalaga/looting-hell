@@ -18,7 +18,7 @@ import type { Solid } from "../support/solids";
 import { DrawnBand, offFloor, solidOf, surfaceOf } from "../support/solids";
 
 const KEEPER = "relic-keeper";
-const RELICS = ["toe-of-st-servatius", "arm-of-st-christopher", "feather-of-gabriel", "coals-of-st-lawrence"];
+const RELICS = LOOTING_HELL.loot.filter(({ kept }) => kept).map(({ id }) => id);
 const LEVELS = [1, 2];
 /** The Reliquary has no more windows than this. */
 const MOST = 12;

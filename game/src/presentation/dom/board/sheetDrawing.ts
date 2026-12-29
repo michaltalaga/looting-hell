@@ -2,7 +2,7 @@ import type { MissionCardModel } from "../../../application/view/missionCardMode
 import type { Picture } from "../../picture";
 import { fontReady, pageFont } from "../fonts/pageFont";
 import { GOLD_PICTURES } from "../paintedIcons";
-import { layPicture } from "./layPicture";
+import { layPicture, pictureOf } from "./layPicture";
 import type { MissionPictures, SheetStrip } from "../../board/missionBoardView";
 import type { SheetHang } from "./sheetHang";
 import { hangOf } from "./sheetHang";
@@ -23,6 +23,18 @@ export interface Painting {
   readonly isPainted: Promise<void>;
 }
 
+/** How finely a look draws: one of its points is so many of the page's pixels wide, and in pixel art each of them is to be seen. */
+export interface Grain {
+  readonly size: number;
+  readonly isPixelArt: boolean;
+}
+
+/** A part of a map right across it, from so far down to so far. */
+export interface Strip {
+  readonly from: number;
+  readonly to: number;
+}
+
 /** A picture that changes from moment to moment, laid over a map. */
 export interface Film {
   readonly element: HTMLCanvasElement;
@@ -38,6 +50,7 @@ export interface FilmPlace {
 
 /** How the missions' sheets are drawn in one of the game's looks. It draws the ones to be read on the page and, as one picture, the same ones seen from across the camp, so that they look alike. */
 export interface SheetDrawing {
+  readonly grain: Grain;
   /** Tells the styles of a sheet, and of all that is on it, that it is drawn so; gives what has them forget it. */
   mark(sheet: HTMLElement): () => void;
   /** How the sheet at this place on the board hangs. */
@@ -48,10 +61,15 @@ export interface SheetDrawing {
   print(url: string): HTMLElement;
   /** A map painted on a parchment of its own, to fill the room it is given; `colours`: the few it is brought to as pixel art. */
   map(url: string, colours: readonly string[]): Painting;
+  /** What is on a strip of such a map, drawn so many of the look's points wide and high; null in a browser that draws none. */
+  mapStrip(url: string, colours: readonly string[], size: { readonly wide: number; readonly high: number }, strip: Strip): Promise<Picture | null>;
   /** A film over such a map; null in a browser that draws none. */
   film(place: FilmPlace, colours: readonly string[]): Film | null;
   strip(missions: readonly MissionCardModel[], pictures: MissionPictures): Promise<SheetStrip | null>;
 }
+
+/** The finest that is drawn on a canvas for a screen with more dots than the page has pixels: beyond that nobody sees more, and it takes long. */
+const FINEST = 1.5;
 
 /** The sheets as they are in ordinary 3D: parchment and prints as they were painted, hung a little askew. */
 export class SmoothSheets implements SheetDrawing {
@@ -59,6 +77,10 @@ export class SmoothSheets implements SheetDrawing {
 
   constructor(tools: PaintTools) {
     this.tools = tools;
+  }
+
+  get grain(): Grain {
+    return { size: 1 / Math.min(FINEST, Math.max(1, window.devicePixelRatio)), isPixelArt: false };
   }
 
   mark(sheet: HTMLElement): () => void {
@@ -82,6 +104,16 @@ export class SmoothSheets implements SheetDrawing {
   map(url: string): Painting {
     const element = this.print(url);
     return { element, isPainted: element.decode().catch(() => undefined) };
+  }
+
+  async mapStrip(url: string, _: readonly string[], { wide, high }: { readonly wide: number; readonly high: number }, { from, to }: Strip): Promise<Picture | null> {
+    const image = await this.tools.loadImage(url);
+    const [across, down] = [image.naturalWidth / wide, image.naturalHeight / high];
+    const context = this.tools.makeCanvas(wide, to - from).getContext("2d", { willReadFrequently: true });
+    if (!context) return null;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(image, 0, from * down, wide * across, (to - from) * down, 0, 0, wide, to - from);
+    return pictureOf(context);
   }
 
   film({ from, to, high }: FilmPlace): Film | null {

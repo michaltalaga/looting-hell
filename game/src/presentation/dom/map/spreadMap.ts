@@ -8,6 +8,8 @@ export interface MapShown {
   readonly lookedAt: string | null;
   /** The deepest level on it, by its id. */
   readonly deepest: string | null;
+  /** How far the player has moved it up or down, in the page's pixels. */
+  readonly moved: number;
 }
 
 /** The map of hell, spread out on the page to be looked at. */
@@ -20,6 +22,8 @@ export interface SpreadMap {
   /** Tells of this on it, a district or a level by its id, if there is one of that name. */
   lookAt(id: string | null): void;
   shown(): MapShown;
+  /** What it does before the player's eyes as one that shows this is to take its place, over all that is in `place`; kept once that may be there. */
+  giveWay(next: MapShown, place: HTMLElement): Promise<void>;
 }
 
 /** How a map is spread out. */

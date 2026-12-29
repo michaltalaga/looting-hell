@@ -15,7 +15,7 @@ import { placeMark } from "./placeMark";
 /** Something on a map to be looked at. */
 export interface Sight {
   readonly id: string;
-  /** What is clicked to look at it: its name on the map, its mark there, or the roll that hides it. */
+  /** What is clicked to look at it: its name on the map, its mark there, or the seal that hides it. */
   readonly button: HTMLButtonElement;
   /** What lights it up on the picture, and is clicked just as well; null for what has its button alone. */
   readonly covering: HTMLElement | null;
@@ -33,16 +33,15 @@ export function levelSight({ levelId, name, about }: LevelModel, sheets: Sheets,
   return { id: levelId, button, covering: null, told: () => sheets.page(name, tale(about)), way: () => null };
 }
 
-/** What lies below the deepest level that the band gets into: the roll of what is still hidden, with a slip on it that shows the relic it takes once the band has found the way. A click on that opens it, if the band has the relic. */
+/** What lies below the deepest level that the band gets into: it is folded up under a seal, which shows by its stamp what breaks it once the band has found the way. A click on that opens it, if the band has the relic. */
 export function belowSight({ levelId, way, unknown }: BelowModel, sheets: Sheets, relicSlot: RelicSlot, emit: Emit, look: (id: string) => void): Sight {
   const open = () => {
     look(levelId);
     if (way?.open.enabled) emit(way.open.intent);
   };
-  const slip = way && el("span", { className: `hell-map-key${way.open.enabled ? " fits" : ""}` }, elementOf(relicSlot("hell-map-relic", way.key.lootId)), elementOf(keyWords(way.key)));
   const name = way ? `${way.heading}. ${needed(way.key)} ${way.key.name}` : unknown.heading;
   // As the level is to be looked at once it is open, it has the same place for the keyboard.
-  const button = el("button", { className: "hell-map-roll", attrs: { type: "button", "data-below": levelId, "data-focus": `level ${levelId}`, "aria-label": name }, onClick: open }, slip);
+  const button = el("button", { className: `hell-map-below${way?.open.enabled ? " fits" : ""}`, attrs: { type: "button", "data-below": levelId, "data-focus": `level ${levelId}`, "aria-label": name }, tip: name, onClick: open });
   return {
     id: levelId,
     button,

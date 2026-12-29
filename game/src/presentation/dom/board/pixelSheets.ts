@@ -1,11 +1,12 @@
 import type { MissionCardModel } from "../../../application/view/missionCardModel";
+import type { Picture } from "../../picture";
 import { rgbOf } from "../../picture";
 import { GOLD_PICTURES } from "../paintedIcons";
-import { layPicture } from "./layPicture";
+import { layPicture, pictureOf } from "./layPicture";
 import type { MissionPictures, SheetStrip } from "../../board/missionBoardView";
 import { pixelled } from "./pixels";
 import type { Paints } from "./pixels";
-import type { Film, FilmPlace, Painting, PaintTools, SheetDrawing, Unwritten } from "./sheetDrawing";
+import type { Film, FilmPlace, Grain, Painting, PaintTools, SheetDrawing, Strip, Unwritten } from "./sheetDrawing";
 import { inFonts, paintedStrip } from "./sheetDrawing";
 import type { SheetHang } from "./sheetHang";
 import { hangOf } from "./sheetHang";
@@ -56,6 +57,10 @@ export class PixelSheets implements SheetDrawing {
     this.pixelSize = pixelSize;
   }
 
+  get grain(): Grain {
+    return { size: this.pixelSize, isPixelArt: true };
+  }
+
   /** With how large its pixels are. */
   mark(sheet: HTMLElement): () => void {
     sheet.classList.add("in-pixels");
@@ -84,6 +89,15 @@ export class PixelSheets implements SheetDrawing {
   map(url: string, colours: readonly string[]): Painting {
     const { promise, resolve } = Promise.withResolvers<void>();
     return { element: this.canvas(url, "map", { colours: colours.map(rgbOf) }, resolve), isPainted: promise };
+  }
+
+  async mapStrip(url: string, colours: readonly string[], { wide, high }: { readonly wide: number; readonly high: number }, { from, to }: Strip): Promise<Picture | null> {
+    const image = await this.tools.loadImage(url);
+    const whole = this.paintedOnce(url, image, "map", { colours: colours.map(rgbOf) }, wide, high);
+    const context = this.tools.makeCanvas(wide, to - from).getContext("2d", { willReadFrequently: true });
+    if (!context) return null;
+    context.drawImage(whole, 0, -from);
+    return pictureOf(context);
   }
 
   /** Each frame is brought to the same pixels as the map under it, so it covers all of that. */
