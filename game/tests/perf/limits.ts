@@ -67,7 +67,7 @@ export interface Jump {
 
 /**
  * How many times its baseline's a time must be, scaled by the speed test, before it isn't the machine: in CI the same page's
- * frame took from half to twice its baseline's in a day of runs, and making things ready, beside the drawing on two cores, 2.5 times.
+ * frame took from half to twice its baseline's in a day of runs, and making things ready, beside the drawing on the CPU, 2.5 times.
  */
 const JUMPS: Record<TimeMetric, number> = { frameCpuMs: 3, makingReadyMs: 5 };
 const TIMES = Object.keys(JUMPS) as TimeMetric[];

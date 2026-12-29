@@ -1,3 +1,4 @@
+import { availableParallelism } from "node:os";
 import { defineConfig, devices } from "@playwright/test";
 import type { PageOptions } from "./tests/e2e/fixtures.ts";
 import { FRAMES_PER_SECOND } from "./tests/e2e/frameCap.ts";
@@ -22,11 +23,21 @@ const TEST_SIGN_IN_SECRET = "browser-tests-only-not-the-deployed-secret";
 /** Settings `wrangler dev` gives the Worker in the tests: the test provider's server, and the test secret. */
 const TEST_SETTINGS = { TEST_SIGN_IN_URL: SIGN_IN_PROVIDER_URL, BETTER_AUTH_SECRET: TEST_SIGN_IN_SECRET };
 const WRANGLER_VARS = Object.entries(TEST_SETTINGS).map(([name, value]) => `--var ${name}:${value}`).join(" ");
+/** How many cores one of CI's machines has. */
+const CORES_IN_CI = 4;
+const CORES = availableParallelism();
+/** How many tests run at once: one for each core of a machine like CI's, and half as many as a larger one has, so that whoever sits at it can go on working. */
+const AT_ONCE = Math.max(Math.min(CORES, CORES_IN_CI), Math.floor(CORES / 2));
 /**
- * Specs that draw 3D scenes on the CPU: a battle, what comes before and after it, the camp, the editor's battlefields. They load the machine so
- * heavily that other tests beside them time out (CI has two cores), so they run after the others, one at a time.
+ * Specs that draw 3D scenes on the CPU: a battle, what comes before and after it, the camp, the editor's battlefields. They load the machine
+ * more than others do, so they run after those, and fewer at a time.
  */
 const HEAVY_3D_SPECS = ["**/tactics.spec.ts", "**/trial.spec.ts", "**/freeMovement.spec.ts", "**/camp3d.spec.ts", "**/afterBattle3d.spec.ts", "**/muster3d.spec.ts", "**/admin/battlefield.spec.ts", "**/admin/fromTheGame.spec.ts"];
+/**
+ * How many of them run at once. One alone leaves two thirds of a machine like CI's idle, as a page waits for its last frame before
+ * it draws the next; beside two others each takes 10 to 25% longer (measured 2026-12-28), so all of them are over in half the time.
+ */
+const HEAVY_3D_AT_ONCE = 3;
 /** How long those specs wait for what a frame draws, such as a tag over a fighter's head: one frame drawn on the CPU can take longer than what the others wait. */
 const HEAVY_3D_EXPECT_TIMEOUT_MS = 30_000;
 /** How long a click there waits for what it is to click: one that can never come then says so, in place of using up all of the test's five minutes and saying nothing. */
@@ -61,6 +72,7 @@ const CHROMIUM = {
 
 export default defineConfig<PageOptions>({
   fullyParallel: true,
+  workers: AT_ONCE,
   reporter: [["list"], ["./tests/e2e/retriedTests.ts"]],
   // Outside CI, a missing screenshot baseline is written (look at it before committing it). CI never
   // writes one, so a baseline that wasn't committed fails CI.
@@ -73,7 +85,7 @@ export default defineConfig<PageOptions>({
   },
   projects: [
     { name: "chromium", testDir: "tests/e2e", testIgnore: HEAVY_3D_SPECS, use: CHROMIUM },
-    { name: "chromium-3d", testDir: "tests/e2e", testMatch: HEAVY_3D_SPECS, expect: { ...EXPECT, timeout: HEAVY_3D_EXPECT_TIMEOUT_MS }, use: { ...CHROMIUM, actionTimeout: HEAVY_3D_ACTION_TIMEOUT_MS }, dependencies: ["chromium"], workers: 1, retries: HEAVY_3D_RETRIES, snapshotPathTemplate: SAME_BROWSER_SNAPSHOTS },
+    { name: "chromium-3d", testDir: "tests/e2e", testMatch: HEAVY_3D_SPECS, expect: { ...EXPECT, timeout: HEAVY_3D_EXPECT_TIMEOUT_MS }, use: { ...CHROMIUM, actionTimeout: HEAVY_3D_ACTION_TIMEOUT_MS }, dependencies: ["chromium"], workers: HEAVY_3D_AT_ONCE, retries: HEAVY_3D_RETRIES, snapshotPathTemplate: SAME_BROWSER_SNAPSHOTS },
     // The performance check (docs/engineering/performance.md): after every other test and one page at a
     // time, so nothing else runs on the machine while it times frames.
     { name: "perf", testDir: "tests/perf", use: CHROMIUM, dependencies: ["chromium", "chromium-3d"], workers: 1, timeout: PERF_TEST_TIMEOUT_MS },
