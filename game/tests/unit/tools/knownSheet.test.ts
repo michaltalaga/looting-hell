@@ -11,9 +11,9 @@ const picture = (colourAt: (x: number, y: number) => readonly number[]): Picture
   height: HIGH,
   pixels: Uint8ClampedArray.from(Array.from({ length: WIDE * HIGH }, (_, at) => colourAt(at % WIDE, Math.floor(at / WIDE))).flat()),
 });
-/** Something painted from the top to the foot, and the parchment under it, see-through at the left where the map shows its own. */
+/** Something painted from the top to the foot, and the parchment it is painted on. */
 const map = picture(() => [...PAINT, 255]);
-const bare = picture((x) => [...BARE, x < 5 ? 0 : 255]);
+const bare = picture(() => [...BARE, 255]);
 /** An edge that falls from left to right and ends before both sides. */
 const RIM = [{ x: 15, y: 10 }, { x: 45, y: 20 }] as const;
 const known = knownSheet(map, bare, RIM);
@@ -36,9 +36,5 @@ describe("a map as far as one of its levels", () => {
     const steps = Array.from({ length: HIGH - 1 }, (_, y) => Math.abs((at(50 + 9, y + 1)[0] as number) - (at(50 + 9, y)[0] as number)));
     expect(Math.max(...steps)).toBeLessThan((BARE[0]! - PAINT[0]!) / 5);
     expect(at(59, 39)).toEqual(BARE);
-  });
-
-  it("keeps the map's own parchment where that was never drawn on", () => {
-    expect(at(2, 39)).toEqual(PAINT);
   });
 });

@@ -20,9 +20,11 @@ from part import Prop
 from planned import Plan
 
 SHAPES: dict[str, Callable[[], Prop]] = {
+    "grim_arrow_on_cushion": relics.arrow_on_cushion,
     "grim_backpack": finds.backpack,
     "grim_arm_on_cushion": relics.arm_on_cushion,
     "grim_barrel": goods.barrel,
+    "grim_bell_on_cushion": relics.bell_on_cushion,
     "grim_black_spring": springs.black_spring,
     "grim_blood_spring": springs.blood_spring,
     "grim_bread_oven": fire.bread_oven,
@@ -30,6 +32,7 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "grim_broken_cart": carts.broken_cart,
     "grim_broken_column": graves.broken_column,
     "grim_bush": woods.bush,
+    "grim_candle_on_cushion": relics.candle_on_cushion,
     "grim_candlestick": finds.candlestick,
     "grim_cart": carts.cart,
     "grim_chair": goods.chair,
@@ -76,6 +79,7 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "grim_tall_house": homes.tall_house,
     "grim_tombstone": graves.tombstone,
     "grim_toe_on_cushion": relics.toe_on_cushion,
+    "grim_tongs_on_cushion": relics.tongs_on_cushion,
     "grim_well": yard.well,
     **INFERNAL,
 }

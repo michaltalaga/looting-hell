@@ -51,6 +51,8 @@ const CAMP = kind("camp", {
   parchment: ["Parchment", 0.5],
   quill: ["A quill draws", 0.22],
   brush: ["A brush paints", 0.2],
+  "wax-breaks": ["A seal breaks", 0.4],
+  "skin-lands": ["The folded map comes down", 0.45],
   hammering: ["Hammering", 0.3],
   sawing: ["Sawing", 0.15],
   "board-driven": ["A board is knocked on", 0.3],

@@ -1,5 +1,7 @@
 import type { Film } from "../../board/sheetDrawing";
 import type { Spot } from "../../../space/spot";
+import { everyFrame } from "../frames";
+import type { Hurry } from "../hurry";
 import type { Coming, NewOnMap } from "../mapHand";
 import { HeldTool, PAINTBRUSH, QUILL } from "./heldTool";
 import type { HandTools } from "./penAndBrush";
@@ -8,23 +10,21 @@ import type { Unfinished } from "./unfinished";
 import { lower, oneAfterAnother } from "./work";
 import { Writing } from "./writing";
 
-/** Seconds from the map's beginning to unroll until the pen is put to it, and from when that has done its work until the brush is. */
-const PAUSES = { pen: 1.9, brush: COMING + 0.2 } as const;
+/** Seconds from when it is to be drawn until the pen is put to it, and from when that has done its work until the brush is. */
+const PAUSES = { pen: COMING, brush: COMING + 0.2 } as const;
 /** Seconds between two sounds of a tool. */
 const HEARD_EVERY = { pen: 0.3, brush: 0.42 } as const;
 
 /** One level being drawn and then painted on a map that lies on the screen. Until it is, none of it is to be seen. */
 export class LevelDrawing implements Coming {
   readonly isHidden: Promise<void>;
-  /** Kept once all of it is there, drawn to the end or hurried. */
-  readonly isThere: Promise<void>;
+  private readonly isThere: Promise<void>;
   private readonly tellThere: () => void;
   private readonly what: NewOnMap;
   private readonly tools: HandTools;
   private readonly quill: HeldTool;
   private readonly brush: HeldTool;
   private readonly writings: readonly Writing[];
-  private readonly skipping = new AbortController();
   private film: Film | null = null;
   /** What shows it as it is now, so many seconds after it was shown last, and says whether that was the last of it; null where that can't be shown. */
   private show: ((passed: number) => boolean) | null = null;
@@ -40,30 +40,23 @@ export class LevelDrawing implements Coming {
     this.writings = what.names.map((name) => new Writing(name, (spot) => this.onPicture(spot)));
     what.sheet.classList.add("being-drawn");
     for (const each of [...what.names, ...what.marks]) each.classList.add("undrawn");
-    // A key is heard wherever the keyboard is: whatever had it may have gone with the map before.
-    for (const [type, where] of [["click", what.screen], ["keydown", what.screen.ownerDocument]] as const) where.addEventListener(type, (event: Event) => this.skip(event), { capture: true, signal: this.skipping.signal });
     this.isHidden = unfinished.then((known) => this.hide(known));
     ({ promise: this.isThere, resolve: this.tellThere } = Promise.withResolvers<void>());
   }
 
-  begin(): void {
+  begin(hurry: Hurry): Promise<void> {
     const { show } = this;
-    if (this.isOver) return;
-    if (!show) {
-      this.finish();
-      return;
-    }
-    let last: number | null = null;
-    const goOn = (now: number) => {
-      if (this.isOver) return;
-      const apart = last === null ? 0 : (now - last) / 1000;
-      last = now;
-      const passed = this.tools.pace(apart).reduce((sum, step) => sum + step, 0);
-      this.seconds += passed;
-      if (!this.what.sheet.isConnected || show(passed)) this.finish();
-      else this.tools.nextFrame(goOn);
-    };
-    this.tools.nextFrame(goOn);
+    hurry.whenAsked(() => this.finish());
+    if (!show) this.finish();
+    else if (!this.isOver)
+      everyFrame(this.tools, (passed) => {
+        if (this.isOver) return false;
+        this.seconds += passed;
+        const isLast = !this.what.sheet.isConnected || show(passed);
+        if (isLast) this.finish();
+        return !isLast;
+      });
+    return this.isThere;
   }
 
   /** Lays bare parchment over what is to be drawn. */
@@ -82,20 +75,12 @@ export class LevelDrawing implements Coming {
   /** Has all of it there. */
   private finish(): void {
     this.isOver = true;
-    this.skipping.abort();
     for (const each of [this.film, this.quill, this.brush]) each?.element.remove();
     for (const writing of this.writings) writing.finish();
     const { sheet, marks } = this.what;
     for (const mark of marks) mark.classList.remove("undrawn");
     sheet.classList.remove("being-drawn");
     this.tellThere();
-  }
-
-  /** A click or a key that hurries it does nothing besides, unless it is one on a button: so nobody who is in a hurry is out of the map at once. */
-  private skip(event: Event): void {
-    if (!this.what.sheet.isConnected || (event instanceof KeyboardEvent && event.repeat)) return;
-    if (!(event.target instanceof Element && event.target.closest("button"))) event.stopPropagation();
-    this.finish();
   }
 
   /** The pen draws and writes, then the brush paints, and what is dry is marked. */

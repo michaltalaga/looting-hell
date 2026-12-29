@@ -1,0 +1,16 @@
+{
+  "id": "tongs-on-cushion",
+  "name": "Tongs of St. Dunstan on their cushion",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_tongs_on_cushion",
+  "size": {
+    "width": 0.62,
+    "depth": 0.36,
+    "height": 0.66
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null,
+  "hasFront": true
+}

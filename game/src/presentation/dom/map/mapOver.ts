@@ -9,7 +9,7 @@ import type { MapSpreader, SpreadMap } from "./spreadMap";
 
 /**
  * The map of hell as it is looked at in the camp: spread out over its screen. It is laid out anew with each change of the game,
- * but the player never sees that: the one before them stays until all of the next is there, right under it, and then fades off it.
+ * but the player never sees that: the one before them stays until all of the next is there, right under it, and has done what it does for that, and then fades off it.
  */
 export class MapOver implements HellMapView {
   private readonly spreader: MapSpreader;
@@ -39,10 +39,12 @@ export class MapOver implements HellMapView {
     this.next?.element.remove();
     // One that is only there until the next is ready leads nowhere any more: what it offered has been done.
     const map: SpreadMap = this.spreader.spread(model, (intent) => this.isLast(map) && emit(intent), { before: this.lying?.shown() ?? null, relicSlot });
-    if (this.lying) {
+    let gaveWay = Promise.resolve();
+    if (this.lying && this.place) {
       this.next = map;
       map.element.classList.add("getting-ready");
       this.lying.element.before(map.element);
+      gaveWay = this.lying.giveWay(map.shown(), this.place);
     } else {
       this.lying = map;
       map.element.classList.add("arriving");
@@ -50,7 +52,7 @@ export class MapOver implements HellMapView {
       this.laid = drawing(new OnPage(this.place), "map");
       this.takeKeys(this.place);
     }
-    void map.isWhole.then(() => this.isLast(map) && this.show(map));
+    void Promise.all([map.isWhole, gaveWay]).then(() => this.isLast(map) && this.show(map));
   }
 
   goBack(): void {

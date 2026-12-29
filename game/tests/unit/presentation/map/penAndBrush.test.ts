@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SmoothSheets } from "../../../../src/presentation/dom/board/sheetDrawing";
 import type { HandTools } from "../../../../src/presentation/dom/map/drawn/penAndBrush";
 import { PenAndBrush } from "../../../../src/presentation/dom/map/drawn/penAndBrush";
+import { Hurry } from "../../../../src/presentation/dom/map/hurry";
 import type { MapPicture } from "../../../../src/presentation/dom/map/mapPicture";
 import type { Picture } from "../../../../src/presentation/picture";
 import { bare, finished, HIGH, WIDE } from "./inkedPictures";
@@ -11,8 +12,8 @@ import { bare, finished, HIGH, WIDE } from "./inkedPictures";
 const FRAME = 50;
 /** More frames than any level takes to be drawn. */
 const ENOUGH = 1000;
-const PICTURE: MapPicture = { rollUrl: "roll.webp", wide: WIDE, high: HIGH * 2, colours: [], levels: {}, districts: {} };
-const CHANGE = { was: "outskirts.webp", is: "dis.webp", from: HIGH, to: HIGH * 2 } as const;
+const PICTURE: MapPicture = { wide: WIDE, high: HIGH * 2, wax: { size: 10, over: 5, sootyUrl: "sooty.webp" }, colours: [], levels: {}, districts: {} };
+const CHANGE = { was: "outskirts.webp", is: "the-storm.webp", from: HIGH, to: HIGH * 2 } as const;
 const PICTURES: Readonly<Record<string, Picture>> = { [CHANGE.is]: finished, [CHANGE.was]: bare };
 
 let now: number;
@@ -23,6 +24,7 @@ let screen: HTMLElement;
 let sheet: HTMLElement;
 let name: HTMLElement;
 let mark: HTMLElement;
+let hurry: Hurry;
 
 /** A canvas that knows only which picture was drawn on it. */
 function canvas(): HTMLCanvasElement {
@@ -49,13 +51,13 @@ const tools = (more: Partial<HandTools> = {}): HandTools => ({
   ...more,
 });
 
-const NEW = () => ({ picture: PICTURE, change: CHANGE, screen, sheet, spread: sheet.firstElementChild as HTMLElement, names: [name], marks: [mark] });
+const NEW = () => ({ picture: PICTURE, change: CHANGE, sheet, spread: sheet.firstElementChild as HTMLElement, names: [name], marks: [mark] });
 const put = (own = tools()) => new PenAndBrush(own).put({ ...NEW(), drawing: new SmoothSheets(own) });
 /** Put on a map that lies before the player as soon as nothing on it gives away what is to come. */
 const begun = async (own = tools()) => {
   const coming = put(own);
   await coming.isHidden;
-  coming.begin();
+  void coming.begin(hurry);
 };
 /** Goes on by a frame; whether anything is still to come. */
 const goOn = () => {
@@ -73,10 +75,11 @@ const there = (tool: "quill" | "brush") => Number(sheet.querySelector<HTMLElemen
 
 beforeEach(() => {
   [now, frames, loaded, heard] = [0, [], [], []];
-  document.body.innerHTML = '<div><div class="sheet"><div><canvas class="hell-map-picture"></canvas><button>Dis</button><button>Tax House</button></div></div></div>';
+  document.body.innerHTML = '<div><div class="sheet"><div><canvas class="hell-map-picture"></canvas><button>The Storm</button><button>Windmills</button></div></div></div>';
   screen = document.body.firstElementChild as HTMLElement;
   sheet = screen.firstElementChild as HTMLElement;
   [name, mark] = sheet.querySelectorAll("button") as unknown as [HTMLElement, HTMLElement];
+  hurry = new Hurry(screen);
   // Nothing is laid out here: the words stand on one line of their own.
   Range.prototype.getClientRects = () => [{ left: 0, right: 60, top: 0, bottom: 20 }] as unknown as DOMRectList;
 });
@@ -91,7 +94,7 @@ describe("a pen and a brush that put on the map what is new", () => {
     expect(sheet.querySelector(".hell-map-picture + .hell-map-film")).not.toBeNull();
     expect([isHidden(name), isHidden(mark)]).toEqual([true, true]);
     expect(frames, "nothing moves before the player sees the map").toEqual([]);
-    coming.begin();
+    void coming.begin(hurry);
     expect(frames).toHaveLength(1);
   });
 
@@ -126,60 +129,26 @@ describe("a pen and a brush that put on the map what is new", () => {
     for (const tool of ["pen", "brush"]) expect(heard.filter((each) => each === tool).length).toBeGreaterThan(2);
   });
 
-  it.each(["click", "keydown"])("has all of it there at once at a %s, whether it has begun or not", async (type) => {
+  it("has all of it there at once for whoever is in a hurry, before it has begun or after, and says so", async () => {
     const coming = put();
-    screen.dispatchEvent(new Event(type));
-    expect(isAllThere()).toBe(true);
     await coming.isHidden;
-    coming.begin();
+    screen.click();
+    expect(isAllThere(), "it waits for its turn").toBe(false);
+    await coming.begin(hurry);
     expect(isAllThere()).toBe(true);
     expect(frames).toEqual([]);
 
-    await begun();
+    hurry = new Hurry(screen);
+    const next = put();
+    await next.isHidden;
+    const isThere = next.begin(hurry);
     goOn();
-    screen.dispatchEvent(new Event(type));
+    expect(isAllThere()).toBe(false);
+    screen.click();
+    await isThere;
     expect(isAllThere()).toBe(true);
     expect(goOn(), "and nothing more comes").toBe(false);
     expect(isAllThere()).toBe(true);
-  });
-
-  it("takes a click or a key that hurries it for no more than that, but one on a button for that too", () => {
-    const heard: string[] = [];
-    for (const type of ["click", "keydown"]) document.body.addEventListener(type, () => heard.push(type));
-    const back = screen.appendChild(document.createElement("button"));
-    for (const type of ["click", "keydown"]) {
-      put();
-      sheet.dispatchEvent(new Event(type, { bubbles: true }));
-      expect(isAllThere()).toBe(true);
-      expect(heard).toEqual([]);
-    }
-    put();
-    back.click();
-    expect(isAllThere()).toBe(true);
-    expect(heard).toEqual(["click"]);
-    screen.click();
-    expect(heard, "and once it is drawn, for what it is").toEqual(["click", "click"]);
-  });
-
-  it("hears a key wherever the keyboard is, as what had it may be gone with the map before, but none once it is off the page", () => {
-    const dialog = document.body.appendChild(document.createElement("div"));
-    dialog.append(screen);
-    put();
-    dialog.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true }));
-    expect(isAllThere()).toBe(true);
-
-    const heard = vi.fn();
-    document.body.addEventListener("keydown", heard);
-    put();
-    screen.remove();
-    dialog.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true }));
-    expect(heard).toHaveBeenCalledOnce();
-  });
-
-  it("goes on while a key is held that was down before", () => {
-    put();
-    screen.dispatchEvent(new KeyboardEvent("keydown", { repeat: true }));
-    expect(isBeingDrawn()).toBe(true);
   });
 
   it("stops once the map is put away", async () => {
@@ -206,7 +175,7 @@ describe("a pen and a brush that put on the map what is new", () => {
   });
 
   describe("with something more that is likely to come next", () => {
-    const NEXT = { ...CHANGE, was: CHANGE.is, is: "river-of-blood.webp" } as const;
+    const NEXT = { ...CHANGE, was: CHANGE.is, is: "the-mire.webp" } as const;
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
 
@@ -227,7 +196,7 @@ describe("a pen and a brush that put on the map what is new", () => {
       const coming = hand.put({ ...NEW(), drawing: new SmoothSheets(own) });
       await coming.isHidden;
       hand.prepare(PICTURE, NEXT);
-      coming.begin();
+      void coming.begin(hurry);
       goOn();
       await vi.runAllTimersAsync();
       expect(loaded).not.toContain(NEXT.is);

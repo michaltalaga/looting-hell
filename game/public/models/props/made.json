@@ -31,6 +31,14 @@
       "height": 2.5
     }
   },
+  "arrow-on-cushion": {
+    "shape": "grim_arrow_on_cushion",
+    "size": {
+      "width": 0.62,
+      "depth": 0.36,
+      "height": 0.7
+    }
+  },
   "backpack": {
     "shape": "grim_backpack",
     "size": {
@@ -117,6 +125,14 @@
       "width": 2.6,
       "depth": 1.7,
       "height": 3.0
+    }
+  },
+  "bell-on-cushion": {
+    "shape": "grim_bell_on_cushion",
+    "size": {
+      "width": 0.62,
+      "depth": 0.36,
+      "height": 0.65
     }
   },
   "black-altar": {
@@ -381,6 +397,14 @@
       "width": 2.85,
       "depth": 1.55,
       "height": 1.7
+    }
+  },
+  "candle-on-cushion": {
+    "shape": "grim_candle_on_cushion",
+    "size": {
+      "width": 0.62,
+      "depth": 0.36,
+      "height": 0.57
     }
   },
   "candles": {
@@ -3717,6 +3741,14 @@
       "width": 1.0,
       "depth": 1.9,
       "height": 1.3
+    }
+  },
+  "tongs-on-cushion": {
+    "shape": "grim_tongs_on_cushion",
+    "size": {
+      "width": 0.62,
+      "depth": 0.36,
+      "height": 0.66
     }
   },
   "tool-barrel": {

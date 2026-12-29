@@ -20,7 +20,7 @@ export { DRESSED_MODELS, INJURY_MARKS, STAND_IN_FIGURE } from "../themes/looting
 export { WHOLE_FOR_3D, WHOLE_FOR_PIXELS } from "../themes/lootingHell/figures/wholeModels";
 
 /** Its missions' pictures, and the map one picks a raid on. */
-export { FUNNEL as RAID_MAP } from "../themes/lootingHell/hellMap/funnel";
+export { NINE_LEVELS as RAID_MAP } from "../themes/lootingHell/hellMap/nineLevels";
 export { MISSION_PICTURES } from "../themes/lootingHell/missionPictures";
 
 /** What its screens wear, and the mouse on them. */

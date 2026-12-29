@@ -23,6 +23,54 @@
     }
   },
   {
+    "id": "arrow-of-st-sebastian",
+    "name": "Arrow of St. Sebastian",
+    "kind": "item",
+    "kept": true,
+    "story": "They tied him to a tree and shot him so full of arrows that he looked like a hedgehog, and he got over it. One arrow missed. The archer who shot it is said to have been thrown out of the guild; the arrow has worked wonders ever since, for shame.",
+    "carried": {
+      "bulk": "hands",
+      "prop": "arrow-on-cushion",
+      "name": "the arrow"
+    }
+  },
+  {
+    "id": "bell-of-st-anthony",
+    "name": "Bell of St. Anthony's pig",
+    "kind": "item",
+    "kept": true,
+    "story": "Saint Anthony sat in the desert, plucked at by every devil there is, and minded none of them. His monks' pigs could go where they liked in town, as long as they wore his bell. This one's pig walked into Hell once, ate what it found, and walked out again.",
+    "carried": {
+      "bulk": "hands",
+      "prop": "bell-on-cushion",
+      "name": "the bell"
+    }
+  },
+  {
+    "id": "candle-of-st-gudula",
+    "name": "Candle of St. Gudula",
+    "kind": "item",
+    "kept": true,
+    "story": "She went to church in Brussels every morning before it was light. The Devil sat on a wall and blew out her candle each time, and each time an angel lit it again. In the end the Devil gave up. The candle never got any shorter.",
+    "carried": {
+      "bulk": "hands",
+      "prop": "candle-on-cushion",
+      "name": "the candle"
+    }
+  },
+  {
+    "id": "tongs-of-st-dunstan",
+    "name": "Tongs of St. Dunstan",
+    "kind": "item",
+    "kept": true,
+    "story": "He was a bishop and a smith. The Devil came into his forge as a pretty girl, but with hooves under the skirt, so Dunstan went on talking until the tongs were red hot, and then took hold of the nose. It was heard three miles off.",
+    "carried": {
+      "bulk": "hands",
+      "prop": "tongs-on-cushion",
+      "name": "the tongs"
+    }
+  },
+  {
     "id": "arm-of-st-christopher",
     "name": "Arm of St. Christopher",
     "kind": "item",

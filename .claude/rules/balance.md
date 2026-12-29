@@ -2,7 +2,7 @@
 
 `npm run balance` in `game/` plays whole campaigns by the game's own rules and says whether the economy is as Michal wants it, and which fighters and missions are out of line. Why it is as it is: `docs/design/balance.md`.
 
-- **Run it after any change to prices, wages, prizes, buildings, stats, weapons, guards or battle rules**, and say in your answer what it changed. `npm run balance -- --help` lists what it takes; all of a warband takes a few minutes. For now that is `--band mad-megs-mob` alone (Michal, 2026-12-28).
+- **Don't run it for now unless Michal asks** (2026-12-29: "don't worry about balance yet, it hasn't even been started"). Once he takes balance up, run it after any change to prices, wages, prizes, buildings, stats, weapons, guards or battle rules, and say in your answer what it changed. `npm run balance -- --help` lists what it takes; all of a warband takes a few minutes. For now that is `--band mad-megs-mob` alone (Michal, 2026-12-28).
 - **Try a change before you suggest it**: `--set archer.cost=85` plays the game as it is and as it would be, with the same dice, and writes nothing. Several `--set` go together; `*` stands for every id or field, `x1.2` for so many times what it is.
 - **It plays on half of the computer's cores** and leaves the rest free (Michal, 2026-12-29). In a cloud session, where nobody else works, `--threads 4` takes all of them.
 - **Trying one price after another is quick**: battles are remembered (`balance/memory/`, in `node_modules/.balance`), so a run that differs from one before only in prices, wages or prizes fights but what comes out otherwise. After any change to the code or the content the first run fights all of them again.

@@ -30,7 +30,7 @@ function belowModel(way: WayDown, state: CampaignState, context: CampaignContext
   return {
     levelId: way.levelId,
     way: way.isFound ? wayDownModel(way, state, context) : null,
-    unknown: { heading: "Further down", about: "Nobody in the band knows the way yet. Whoever goes looting here often enough may find it." },
+    unknown: { heading: "Further down", about: "The map goes on, but it is folded up, and the seal on it is black with soot. Whoever goes looting here often enough may find out what breaks it." },
   };
 }
 
@@ -41,7 +41,7 @@ function wayDownModel({ levelId, barrier: { words, why, lootId }, canOpen }: Way
     key: { lootId, name: lootName(context, lootId), isKept: canOpen },
     why,
     where: canOpen ? null : whereToBeHad(lootId, state, context),
-    open: commandAction("Open the way", { type: "openWay", levelId }, state, context),
+    open: commandAction("Press the relic to it", { type: "openWay", levelId }, state, context),
   };
 }
 

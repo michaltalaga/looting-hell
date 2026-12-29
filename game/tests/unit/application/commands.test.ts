@@ -254,9 +254,10 @@ describe("chooseMission", () => {
   });
 
   it("goes nowhere in hell behind a gate that is shut, not even with what opens it, until the band has opened it", () => {
-    const toDis: Command = { type: "chooseMission", missionId: "counting-house" };
-    for (const shut of [camp, withToe]) expect(refusalOf(attempt(shut, toDis, ctx))).toEqual({ code: "unknownMission", missionId: "counting-house" });
-    expect(run(run(withToe, { type: "openWay", levelId: "dis" }, ctx), toDis, ctx).missionId).toBe("counting-house");
+    const missionId = "court-fees";
+    const toTheStorm: Command = { type: "chooseMission", missionId };
+    for (const shut of [camp, withToe]) expect(refusalOf(attempt(shut, toTheStorm, ctx))).toEqual({ code: "unknownMission", missionId });
+    expect(run(run(withToe, { type: "openWay", levelId: "the-storm" }, ctx), toTheStorm, ctx).missionId).toBe(missionId);
   });
 
   it("refuses an unknown mission and the wrong phase", () => {
@@ -266,25 +267,25 @@ describe("chooseMission", () => {
 });
 
 describe("openWay", () => {
-  const toDis: Command = { type: "openWay", levelId: "dis" };
+  const further: Command = { type: "openWay", levelId: "the-storm" };
 
   it.each(["camp", "map"] as const)("opens the way down for good with the relic, which the band keeps, from the %s", (phase) => {
-    const outcome = attempt(inPhase(withToe, phase), toDis, ctx);
+    const outcome = attempt(inPhase(withToe, phase), further, ctx);
     if (!outcome.ok) throw new Error("refused");
-    expect(outcome.events).toEqual([{ type: "wayOpened", levelId: "dis" }]);
-    expect(outcome.state).toEqual({ ...inPhase(withToe, phase), warband: { ...withToe.warband, waysOpened: ["dis"] } });
-    expect(refusalOf(attempt(outcome.state, toDis, ctx)).code).toBe("unknownWay");
+    expect(outcome.events).toEqual([{ type: "wayOpened", levelId: "the-storm" }]);
+    expect(outcome.state).toEqual({ ...inPhase(withToe, phase), warband: { ...withToe.warband, waysOpened: ["the-storm"] } });
+    expect(refusalOf(attempt(outcome.state, further, ctx)).code).toBe("unknownWay");
   });
 
   it("refuses a way that nobody has found, one that is found but barred, and one further down", () => {
-    expect(refusalOf(attempt(camp, toDis, ctx))).toEqual({ code: "unknownWay", levelId: "dis" });
+    expect(refusalOf(attempt(camp, further, ctx))).toEqual({ code: "unknownWay", levelId: "the-storm" });
     const found = { ...camp, warband: { ...camp.warband, missionsDone: ["toll-gate", "cold-ovens"] } };
-    expect(refusalOf(attempt(found, toDis, ctx))).toEqual({ code: "wayBarred", lootId: TOE });
-    expect(refusalOf(attempt(withToe, { type: "openWay", levelId: "river-of-blood" }, ctx)).code).toBe("unknownWay");
+    expect(refusalOf(attempt(found, further, ctx))).toEqual({ code: "wayBarred", lootId: TOE });
+    expect(refusalOf(attempt(withToe, { type: "openWay", levelId: "the-mire" }, ctx)).code).toBe("unknownWay");
   });
 
   it("refuses while a team is picked", () => {
-    expect(refusalOf(attempt(inPhase(withToe, "muster"), toDis, ctx)).code).toBe("wrongPhase");
+    expect(refusalOf(attempt(inPhase(withToe, "muster"), further, ctx)).code).toBe("wrongPhase");
   });
 });
 

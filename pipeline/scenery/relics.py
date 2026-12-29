@@ -73,6 +73,92 @@ def coals_reliquary() -> Prop:
     return Prop(parts, 256, mud=0.0, moss=0.0, shade_reach=0.08)
 
 
+def gilt_foot(high: float, wide: float, seed: int) -> Part:
+    """The foot a relic stands on, a knot halfway up its stem and a plate this wide on top."""
+    return lathe([(0.070, 0.0), (0.068, 0.012), (0.034, 0.024), (0.017, high * 0.42), (0.029, high * 0.55), (0.017, high * 0.68), (wide, high - 0.012), (wide * 1.05, high), (0.0, high)], "gilt", 10, seed=seed)
+
+
+def arrow_reliquary() -> Prop:
+    """The arrow that missed a saint, upright and whole as arrows that hit nothing are, in a gilt cage with a crown for a lid."""
+    foot, lid, cage = 0.080, 0.335, 0.045
+    parts: list[Part] = [
+        gilt_foot(foot, cage + 0.004, 1),
+        lathe([(cage + 0.006, lid), (cage + 0.008, lid + 0.010), (0.028, lid + 0.026), (0.010, lid + 0.040), (0.013, lid + 0.050), (0.0, lid + 0.060)], "gilt", 10, seed=2),
+        pole([(0, 0, foot), (0, 0, lid - 0.066)], [0.0078, 0.0078], "horn", 6, seed=4),
+        lathe([(0.0088, lid - 0.084), (0.0098, lid - 0.070), (0.0, lid - 0.064)], "iron", 6, seed=5),
+        beam((0, 0, lid - 0.072), (0, 0, lid - 0.012), 0.044, 0.010, "church_silver", 6, cuts=0, bend=0, rough=0, ends=("sawn", "sharp")),
+    ]
+    # One post behind it and one at each side, so that nothing stands before it.
+    parts += [pole([(cage * np.cos(turn), cage * np.sin(turn), foot - 0.004), (cage * np.cos(turn), cage * np.sin(turn), lid + 0.004)], [0.0050, 0.0050], "gilt", 5, seed=7 + index) for index, turn in enumerate(np.radians((90, 200, 340)))]
+    parts += [vane(np.radians(turn), foot + 0.008, 12 + index) for index, turn in enumerate((-160, -20, 90))]
+    return Prop(parts, 256, mud=0.0, moss=0.0, shade_reach=0.05)
+
+
+def vane(turn: float, low: float, seed: int) -> Part:
+    """One of the three feathers at an arrow's foot, slanting up to its shaft."""
+    long, wide = 0.105, 0.031
+    up = np.linspace(0, 1, 5)
+    out = wide * np.interp(up, (0, 0.25, 0.75, 1.0), (0.45, 1.0, 0.80, 0.10))
+    away = np.array((np.cos(turn), np.sin(turn), 0), np.float32)
+    surface = np.array([[away * (0.004 + side * far) + (0, 0, low + long * high + 0.012 * side) for side in (0.0, 0.5, 1.0)] for high, far in zip(up, out)], np.float32)
+    flat = np.array([[(side * far, long * high, 0.0) for side in (0.0, 0.5, 1.0)] for high, far in zip(up, out)], np.float32)
+    return sheet(surface, flat, "bandage", seed=seed)
+
+
+def bell_reliquary() -> Prop:
+    """The bell off the neck of a saint's pig, its snout cast on the front, hung under a gilt arch."""
+    foot, out, spring = 0.075, 0.070, 0.225
+    bow = [(out * np.cos(turn), 0.0, spring + 0.085 * np.sin(turn)) for turn in np.linspace(0, np.pi, 9)]
+    parts: list[Part] = [
+        gilt_foot(foot, out + 0.014, 1),
+        pole([(out, 0, foot - 0.004), *bow, (-out, 0, foot - 0.004)], [0.0085] * 11, "gilt", 6, seed=2),
+        lathe([(0.007, 0.0), (0.014, 0.010), (0.006, 0.022), (0.010, 0.032), (0.0, 0.040)], "gilt", 7, (0, 0, spring + 0.088), seed=3),
+        lathe([(0.0, 0.142), (0.050, 0.126), (0.056, 0.124), (0.055, 0.134), (0.043, 0.152), (0.036, 0.186), (0.031, 0.208), (0.017, 0.222), (0.0, 0.225)], "bronze", 14, seed=4),
+        ring((0, 0, 0.202), 0.0335, 0.0030, paint="bronze", sides=14, seed=5),
+        lathe([(0.0, 0.100), (0.011, 0.105), (0.012, 0.115), (0.006, 0.124), (0.005, 0.142)], "iron", 7, seed=6),
+        moved(ring((0, 0, 0), 0.0135, 0.0040, paint="iron", sides=9, seed=7), (0, 0, 0.237), turned((90, 0, 0))),
+        moved(ring((0, 0, 0), 0.0125, 0.0036, paint="iron", sides=9, seed=8), (0, 0, 0.257), turned((90, 0, 90))),
+        moved(ring((0, 0, 0), 0.0215, 0.0036, paint="iron", sides=10, seed=9), (0, 0, 0.288), turned((90, 0, 0))),
+    ]
+    front = turned((90 - 10, 0, 0))
+    parts.append(lathe([(0.017, -0.006), (0.0165, 0.010), (0.0, 0.010)], "bronze", 9, (0, -0.0385, 0.168), front, seed=10))
+    parts += [lathe([(0.0048, 0.0), (0.0, 0.0012)], "pit", 5, (side * 0.0070, -0.0494, 0.1700), front, seed=11 + side) for side in (-1, 1)]
+    return Prop(parts, 256, mud=0.0, moss=0.0, shade_reach=0.08)
+
+
+def candle_reliquary() -> Prop:
+    """The stump of a candle that the devil blew out every night and that lit again each time, in a dish full of what ran off it."""
+    dish, wick = 0.100, 0.232
+    parts: list[Part] = [
+        gilt_foot(dish - 0.020, 0.030, 1),
+        lathe([(0.022, dish - 0.024), (0.066, dish - 0.012), (0.094, dish + 0.012), (0.098, dish + 0.018), (0.090, dish + 0.016), (0.060, dish - 0.002), (0.0, dish - 0.002)], "gilt", 14, seed=2),
+        mound((0, 0, dish - 0.002), 0.072, 0.016, "wax", 3, rough=0.16, sides=13),
+        lathe([(0.041, dish), (0.036, dish + 0.040), (0.037, dish + 0.080), (0.039, wick - 0.030), (0.033, wick - 0.022), (0.0, wick - 0.030)], "wax", 11, seed=4, rough=0.05),
+        pole([(0, 0, wick - 0.034), (0.002, 0, wick - 0.008)], [0.0030, 0.0022], "charred", 5, seed=5),
+        pole([(0.002, 0, wick - 0.012), (0.003, 0, wick + 0.004), (-0.001, 0, wick + 0.022), (0.002, 0, wick + 0.046)], [0.005, 0.0115, 0.0075, 0.0006], "flame", 6, 1, 6, 0.05),
+    ]
+    # What ran down its side, and one drop past the dish's edge.
+    for index, (turn, low) in enumerate(((-105, 0.018), (-60, 0.048), (-20, 0.012), (70, 0.030), (160, 0.022), (215, 0.056))):
+        x, y = np.cos(np.radians(turn)), np.sin(np.radians(turn))
+        parts.append(pole([(0.036 * x, 0.036 * y, wick - 0.026), (0.040 * x, 0.040 * y, wick - 0.036), (0.040 * x, 0.040 * y, dish + low + 0.010), (0.041 * x, 0.041 * y, dish + low)], [0.005, 0.0065, 0.0055, 0.0085], "wax", 5, seed=7 + index))
+    parts.append(pole([(-0.062, -0.030, dish + 0.010), (-0.086, -0.044, dish + 0.022), (-0.092, -0.047, dish + 0.004), (-0.090, -0.046, dish - 0.030)], [0.012, 0.010, 0.007, 0.009], "wax", 6, 1, 14))
+    return Prop(parts, 256, mud=0.0, moss=0.0, shade_reach=0.08)
+
+
+def tongs_reliquary() -> Prop:
+    """The smith's tongs a saint took the devil by the nose with, their jaws up, bound shut with a gilt band."""
+    foot, pivot = 0.085, 0.235
+    parts: list[Part] = [gilt_foot(foot, 0.040, 1)]
+    for side in (-1, 1):
+        # Each arm runs from its handle through the rivet to the jaw on the other side.
+        parts.append(pole([(side * 0.020, side * 0.004, foot - 0.006), (side * 0.024, side * 0.004, foot + 0.060), (side * 0.012, side * 0.005, pivot - 0.030), (-side * 0.004, side * 0.005, pivot)], [0.0095, 0.0090, 0.0095, 0.0125], "iron", 6, 1, 2 + side))
+        parts.append(pole([(-side * 0.004, side * 0.005, pivot), (-side * 0.034, side * 0.002, pivot + 0.034), (-side * 0.040, 0, pivot + 0.064), (-side * 0.026, 0, pivot + 0.096), (-side * 0.0085, 0, pivot + 0.112)], [0.0125, 0.0115, 0.0110, 0.0105, 0.0085], "iron", 6, 1, 5 + side))
+    parts.append(lathe([(0.0125, -0.019), (0.0125, 0.017), (0.006, 0.022), (0.0, 0.022)], "iron", 8, (0, 0, pivot), turned((90, 0, 0)), seed=8))
+    parts.append(lathe([(0.030, 0.0), (0.036, 0.004), (0.036, 0.020), (0.030, 0.024)], "gilt", 12, (0, 0, foot + 0.050), seed=9))
+    parts.append(lathe([(0.0085, 0.0), (0.006, 0.006), (0.0, 0.008)], "blood_glass", 7, (0, -0.036, foot + 0.062), turned((90, 0, 0)), seed=10))
+    return Prop(parts, 256, mud=0.0, moss=0.0, shade_reach=0.08)
+
+
 HALF_WIDE, HALF_DEEP, THICK = 0.29, 0.165, 0.105
 """Half the width and half the depth of the cushion, and how thick it is where nothing presses it, in metres: with its tassels it is as wide as the hands of whoever bears it are apart (`pipeline/handling/loot.py`)."""
 SUNK = 0.022
@@ -119,3 +205,7 @@ toe_on_cushion = on_cushion(toe_reliquary, 1.9)
 arm_on_cushion = on_cushion(arm_reliquary, 1.42)
 feather_on_cushion = on_cushion(feather_reliquary, 1.6)
 coals_on_cushion = on_cushion(coals_reliquary, 1.05)
+arrow_on_cushion = on_cushion(arrow_reliquary, 1.55)
+bell_on_cushion = on_cushion(bell_reliquary, 1.6)
+candle_on_cushion = on_cushion(candle_reliquary, 1.75)
+tongs_on_cushion = on_cushion(tongs_reliquary, 1.65)

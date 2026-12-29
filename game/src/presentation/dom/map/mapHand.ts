@@ -1,4 +1,5 @@
 import type { SheetDrawing } from "../board/sheetDrawing";
+import type { Hurry } from "./hurry";
 import type { MapPicture } from "./mapPicture";
 
 /** What becomes of a map as the way to a further level is opened. */
@@ -16,10 +17,8 @@ export interface NewOnMap {
   readonly picture: MapPicture;
   readonly change: MapChange;
   readonly drawing: SheetDrawing;
-  /** The whole screen of the map. */
-  readonly screen: HTMLElement;
   readonly sheet: HTMLElement;
-  /** What of the picture is seen: all that is above the roll. */
+  /** What its picture lies on, as large as all of it is. */
   readonly spread: HTMLElement;
   /** What the new levels are called, written right on the parchment. */
   readonly names: readonly HTMLElement[];
@@ -31,8 +30,8 @@ export interface NewOnMap {
 export interface Coming {
   /** Kept once nothing on the map gives away what is to come. */
   readonly isHidden: Promise<void>;
-  /** Puts it there, before the player's eyes. */
-  begin(): void;
+  /** Puts it there, before the player's eyes, or at once if they are in a hurry; kept once it is. */
+  begin(hurry: Hurry): Promise<void>;
 }
 
 /** Whoever puts on a map what the band has found out, before the player's eyes. Without one it is simply there. */
